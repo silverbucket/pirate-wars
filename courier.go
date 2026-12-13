@@ -23,6 +23,7 @@ func (gs *GameState) updateCourier() {
 		}
 		gs.courierPaid = gs.job.reward
 		gs.hold.Gold += gs.courierPaid
+		gs.record(logEntry{Event: paidLetter, Gold: gs.courierPaid})
 		if gs.markedLead == gs.job.mark() {
 			gs.markedLead = tavern.Rumor{}
 		}
@@ -42,6 +43,9 @@ func (j courierJob) mark() tavern.Rumor {
 }
 
 func (gs *GameState) takeLetter() {
+	if !gs.job.accepted {
+		gs.record(logEntry{Event: tookLetter, Destination: gs.job.destination})
+	}
 	gs.job.accepted = true
 	gs.markedLead = gs.job.mark()
 }

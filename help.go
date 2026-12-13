@@ -50,6 +50,7 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 				{"Enter / O", "Dock at a town on the next cell over"},
 				{"X", "Examine ships and towns in sight"},
 				{"M", "Open the world minimap"},
+				{"G", "Captain's log at sea or in port. Left / right to browse."},
 				{"H", "Hail a ship you have come alongside"},
 			},
 		},

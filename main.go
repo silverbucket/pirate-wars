@@ -49,6 +49,10 @@ var (
 )
 
 type GameState struct {
+	history       []logEntry
+	logPage       int
+	logReturnView int
+
 	seed        uint64
 	paused      bool
 	initialized bool

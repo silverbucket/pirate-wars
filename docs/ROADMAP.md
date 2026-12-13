@@ -25,7 +25,9 @@ At Coral Gate a tavern lead named Port Indigo. The chart showed unlabelled dots.
 
 A scripted helm test at 1280×800 used Enter, J, Escape and M, then changed sail and heading through the input handler. Seed 42 paid 11 gold for 37 steps to Port Indigo. Seed 0 needed 724 ticks for 105 steps to Coral Gate, about three minutes at normal speed. The script furled sails to turn and did not measure human play time. Replaying that route with the fixed update clock took 10,859 updates at normal speed and 1,949 when the script requested 8× in clear water. Both runs took 724 voyage ticks and paid 18 gold. The script pressed F 33 times. Test a single-command speed toggle if repeated inputs prove distracting in manual play.
 
-Next, record trade and courier outcomes in a captain’s log so players can reconstruct how they earned their first refit. Use a delivery interrupted by a save as the first persistence scenario.
+The captain’s log playtest on seed 42 at 1280×800 used G in the merchant screen. The starting 50 gold dropped to 38 for two rum, rose to 49 on delivery and 57 on sale, then fell to 17 for fine sails. The letter covered the trading loss. After eight more trades, tapping Older showed the original five entries with their original balances.
+
+Next, interrupt the same delivery with a save. Resume paused, finish the route and compare the log, wind, traders and prices with an uninterrupted voyage.
 
 ## After each playtest
 

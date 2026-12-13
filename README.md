@@ -49,6 +49,7 @@ and is not something you can trim your way out of.
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
+| `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | World minimap |
 | `Space` | Pause or resume sailing |
 | `F` | Cycle travel time through 1×, 2×, 4× and 8× |
