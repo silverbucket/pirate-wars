@@ -24,6 +24,7 @@ var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different game version or settings")
 
 type voyageSave struct {
+	Company                  *shipCompany
 	Version                  int
 	Seed                     uint64
 	Sailing                  sailing.Config
@@ -49,7 +50,9 @@ type voyageSave struct {
 func (gs *GameState) snapshot() voyageSave {
 	wind, _ := gs.windSource.MarshalBinary()
 	traders, _ := gs.traderSource.MarshalBinary()
+	company := gs.company
 	s := voyageSave{
+		Company: &company,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
@@ -81,6 +84,13 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errIncompatible
 	}
 	gs := newVoyage(logger, s.Seed)
+	// Voyages saved before crew existed start with the seeded company.
+	if s.Company != nil {
+		if !s.Company.valid() {
+			return nil, errInvalidVoyage
+		}
+		gs.company = *s.Company
+	}
 	if s.FineSails {
 		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
 	}
@@ -142,7 +152,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
 			return nil, errInvalidVoyage
 		}
-		gs.job = newLetter(s.Letter, s.Steps)
+		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.Duty)
 		gs.job.accepted = true
 	}
 	for _, e := range s.History {

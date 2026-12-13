@@ -48,7 +48,7 @@ func (gs *GameState) newShipStatus() shipStatus {
 	}
 	if gs.wind != nil {
 		s.Point = sailing.ClassifyPointOfSail(s.Heading, gs.wind.Facing)
-		s.PointMult = gs.sailingCfg.PointOfSailMultiplier(s.Point)
+		s.PointMult = gs.playerSailing().PointOfSailMultiplier(s.Point)
 	}
 	return s
 }

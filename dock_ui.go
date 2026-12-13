@@ -20,6 +20,7 @@ const (
 	dockPageMerchant
 	dockPageTavern
 	dockPageShipwright
+	dockPageCrew
 )
 
 // goodDotColor gives each trade commodity an instant visual cue in the market table.
@@ -167,6 +168,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageCrew:
+		return gs.crewScreen()
 	case dockPageMerchant:
 		return gs.dockMerchantScreen(gs.dockTown)
 	case dockPageTavern:
@@ -181,12 +184,14 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 // dockMenuScreen is the dock landing page.
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	km := dockKeyMap()
+	openCrew := func() { gs.openDockPage(dockPageCrew) }
 	openMerchant := func() { gs.openDockPage(dockPageMerchant) }
 	openShipwright := func() { gs.openDockPage(dockPageShipwright) }
 
 	rows := gs.courierRows()
 	rows = append(rows,
 		overlayRow{kind: rowSection, text: "PORT SERVICES"},
+		overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · %s", gs.company.Officer.Name, gs.company.Duty), subtext: fmt.Sprintf("%d hands · Compare passages and assign your first officer", gs.company.Hands), accentColor: colorHeadingNeedle, cardAction: openCrew, buttons: []overlayAction{{label: barLabelFor(km, "Crew"), style: btnInfo, do: openCrew}}},
 		overlayRow{
 			kind:        rowCallout,
 			text:        "Merchant Exchange",

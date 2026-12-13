@@ -37,7 +37,11 @@ The save playtest on seed 42 at 1280×800 opened V and tapped Save at tick 99. L
 
 For #75, a screen-guided run of seed 9 at 1280×800 used Enter, J, Escape, D, 1, V then S, F and Enter. I chose commands between captured frames with the clock stopped for observation. The wind and compass showed a turn from running to close hauled, but three F presses were needed for 8× and the arrival banner only said the ship slowed down. Silver Sound paid 8 gold. The 8 key now toggles fast travel and a marked arrival shows the port and docking key alongside any warning. The scripted seed 0 replay took 11 speed commands instead of 33 with the same 724 ticks, 1,949 updates and 18 gold. Seed 42 paid 11 gold in 285 ticks. Check learnability separately with a first-time player.
 
-Next, give the captain a named first officer and a collective crew. Before adding recurring costs, test whether the officer gives the player a reason to choose a different opening route. Keep the same seed and compare the resulting decisions and log entries.
+## Life at sea playtests
+
+For #76 and #77 the 1280×800 scripted run on seed 5 used Enter, K, N or a tap on Quartermaster, then J. Both runs saved and reloaded before sailing. Captain Anne Reed had twelve hands and Finch, a reef pilot. As navigator, Finch helped deliver to Old Lantern for 20 gold. The script rerouted around traffic twice and spent 842 ticks covering a route quoted at 129 steps. As quartermaster, Finch offered Port Marigold at 159 steps. It took 384 ticks, paid 21 after Finch’s share and earned 3 more on five rum. Each run gave Finch one XP. On seed 42 Magpie found no profitable five-unit shipment to either port. The local letter alone paid 11 gold.
+
+Next, show food endurance and the time until payday before departure. A route’s step count cannot promise an arrival time. Test a delay at sea and leave room for a diversion.
 
 ## After each playtest
 

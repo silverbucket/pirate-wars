@@ -17,13 +17,15 @@ type courierJob struct {
 // updateCourier runs once on arrival, never while drawing the dock.
 func (gs *GameState) updateCourier() {
 	gs.courierPaid = 0
+	gs.offers = [2]courierJob{}
 	if gs.job.accepted {
 		if gs.job.destination != gs.dockTown.GetID() {
 			return
 		}
 		gs.courierPaid = gs.job.reward
 		gs.hold.Gold += gs.courierPaid
-		gs.record(logEntry{Event: paidLetter, Gold: gs.courierPaid})
+		gs.company.Officer.XP++
+		gs.record(logEntry{Event: paidLetter, Gold: gs.courierPaid, Duty: gs.company.Duty})
 		if gs.markedLead == gs.job.mark() {
 			gs.markedLead = tavern.Rumor{}
 		}
@@ -32,14 +34,28 @@ func (gs *GameState) updateCourier() {
 	if gs.world == nil || gs.player == nil || gs.towns == nil {
 		return
 	}
-	dest, steps := dock.NearestPort(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID())
-	if dest != nil {
-		gs.job = newLetter(dest.GetID(), steps)
+	routes := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID())
+	for i, r := range routes {
+		if r.Port != nil {
+			gs.offers[i] = gs.newLetter(r.Port.GetID(), r.Steps, duties[i])
+		}
+	}
+	gs.selectOffer()
+}
+
+func (gs *GameState) selectOffer() {
+	gs.job = gs.offers[0]
+	if gs.company.Duty == quartermaster {
+		gs.job = gs.offers[1]
 	}
 }
 
-func newLetter(destination string, steps int) courierJob {
-	return courierJob{destination: destination, steps: steps, reward: 8 + steps/10}
+func (gs *GameState) newLetter(destination string, steps int, duty assignment) courierJob {
+	reward := 8 + steps/10
+	if duty == quartermaster {
+		reward -= gs.company.Officer.Share
+	}
+	return courierJob{destination: destination, steps: steps, reward: reward}
 }
 
 func (j courierJob) mark() tavern.Rumor {
@@ -48,7 +64,7 @@ func (j courierJob) mark() tavern.Rumor {
 
 func (gs *GameState) takeLetter() {
 	if !gs.job.accepted {
-		gs.record(logEntry{Event: tookLetter, Destination: gs.job.destination})
+		gs.record(logEntry{Event: tookLetter, Duty: gs.company.Duty, Destination: gs.job.destination})
 	}
 	gs.job.accepted = true
 	gs.markedLead = gs.job.mark()
@@ -60,7 +76,7 @@ func (gs *GameState) courierRows() []overlayRow {
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,
 			text:        "Letter Delivered!",
-			subtext:     fmt.Sprintf("Harbourmaster paid your courier fee of %d gold.", gs.courierPaid),
+			subtext:     fmt.Sprintf("Harbourmaster paid %d gold. %s earned 1 XP.", gs.courierPaid, gs.company.Officer.Name),
 			badge:       fmt.Sprintf("+%dg", gs.courierPaid),
 			badgeColor:  colorGood,
 			badgeBg:     colorGoodBg,
@@ -69,6 +85,9 @@ func (gs *GameState) courierRows() []overlayRow {
 		})
 	}
 	if gs.job.destination == "" {
+		if gs.offers[0].destination != "" {
+			rows = append(rows, overlayRow{text: "No second route. Assign a navigator in Crew (K) for local work."})
+		}
 		return rows
 	}
 	port := gs.towns.GetByID(gs.job.destination)

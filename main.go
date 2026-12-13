@@ -54,6 +54,9 @@ var (
 type GameState struct {
 	windSource, traderSource *rand.PCG
 
+	company shipCompany
+	offers  [2]courierJob
+
 	history       []logEntry
 	logPage       int
 	logReturnView int
@@ -129,6 +132,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		clock:        economy.NewClock(economyCfg.TicksPerDay),
 		hold:         player.NewHold(economyCfg),
 	}
+	gs.company = startingCompany(seed)
 	gs.logger = logger
 	gs.world = world.Init(gs.logger, rand.New(rand.NewPCG(seed, 2)))
 	gs.towns = town.Init(gs.world, gs.logger, economyCfg, rand.New(rand.NewPCG(seed, 3)))

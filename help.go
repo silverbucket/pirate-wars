@@ -48,7 +48,7 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 		{
 			title: "General",
 			rows: [][2]string{
-				{"V", "Save or load a voyage from the sailing map"},
+				{"V / K", "Save or load at sea / assign crew in port (N or Q)"},
 				{"? / F1", "Open or close Ship's Articles"},
 				{"Esc", "Back out one screen or leave port"},
 				{"F3 / Ctrl+Q", "Toggle debug telemetry / Quit voyage (with confirmation)"},

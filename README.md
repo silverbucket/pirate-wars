@@ -46,6 +46,7 @@ and is not something you can trim your way out of.
 | `Enter` / `O` | Dock at an adjacent town |
 | `H` | Hail a ship you have come alongside |
 | `X` | Examine ships and towns in sight |
+| `K` | Inspect the crew at the dock. N assigns a navigator and Q a quartermaster. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
@@ -67,8 +68,18 @@ Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
 under your operating system’s user configuration directory. Keep the same
 sailing and economy settings. Incompatible saves leave the current voyage intact.
 
-At the dock, look for a letter bound for the nearest other port reachable by water.
-Press **J** to accept and mark it. The price is fixed and the letter takes no cargo
+Press **K** at the dock to compare two reachable destinations and estimates for
+five units of cargo. Your navigator sails faster close hauled and takes local
+letters. A quartermaster can broker the second route for a share already deducted
+from the displayed reward. Each officer has a different bonus and share.
+Accepting a letter locks the assignment until delivery and earns the officer
+one experience point on arrival. Use **V** at sea to check your company.
+
+The first time you load a save from before crews were introduced, the voyage
+seed supplies your captain and crew. You start with a navigator, so close-hauled
+speed changes on those voyages.
+
+Press **J** to accept a letter and mark its destination. The price is fixed and the letter takes no cargo
 space. Dock at the named port to collect payment. You can carry one letter at a
 time. Clearing the mark or following a tavern lead keeps the letter aboard.
 
