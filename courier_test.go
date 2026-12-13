@@ -46,4 +46,8 @@ func TestCourierPaysOnceAtDestination(t *testing.T) {
 	if gs.hold.Gold != gold+job.reward || gs.courierPaid != 0 {
 		t.Fatal("paid twice")
 	}
+	if len(gs.history) != 2 || gs.history[0].Event != tookLetter || gs.history[0].Destination != target.GetID() ||
+		gs.history[1].Event != paidLetter || gs.history[1].Gold != job.reward || gs.history[1].Balance != gs.hold.Gold {
+		t.Fatalf("want one acceptance and one payment, got %+v", gs.history)
+	}
 }

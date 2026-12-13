@@ -149,6 +149,8 @@ func (m *GameState) handleKeyPress(name string) {
 		m.processInput(name, dockKeyMap())
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeLog:
+		m.processInput(name, logKeyMap())
 	case world.ViewTypeHelp:
 		m.processInput(name, helpKeyMap())
 	case world.ViewTypeQuitConfirm:
@@ -453,6 +455,7 @@ func sailingKeyMap() KeyMap {
 				ViewType = world.ViewTypeHelp
 			},
 		},
+		logItem(),
 		quitItem(),
 	}
 }
@@ -546,6 +549,7 @@ func dockKeyMap() KeyMap {
 			disabledReason: "Check the dock menu for an available letter or an active delivery.",
 			exec:           (*GameState).takeLetter,
 		},
+		logItem(),
 		quitItem(),
 	}
 }
@@ -617,6 +621,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Dock", dockKeyMap()
 	case world.ViewTypeHail:
 		return "Hail", hailKeyMap()
+	case world.ViewTypeLog:
+		return "Captain's log", logKeyMap()
 	case world.ViewTypeHelp:
 		return "Help", helpKeyMap()
 	case world.ViewTypeQuitConfirm:

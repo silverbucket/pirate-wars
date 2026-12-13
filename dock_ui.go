@@ -74,10 +74,16 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 				good.Label(), market.Stock(good), market.BuyPrice(good), market.SellPrice(good, gs.economyCfg)),
 			buttons: []overlayAction{
 				{label: "Buy", do: func() {
-					economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1)
+					before := gs.hold.Gold
+					if n := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1); n > 0 {
+						gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: n, Gold: gs.hold.Gold - before})
+					}
 				}},
 				{label: "Sell", do: func() {
-					economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1)
+					before := gs.hold.Gold
+					if n := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1); n > 0 {
+						gs.record(logEntry{Event: soldCargo, Good: good, Quantity: n, Gold: gs.hold.Gold - before})
+					}
 				}},
 			},
 		})
@@ -130,6 +136,7 @@ func (gs *GameState) buyFineSails() {
 	}
 	gs.hold.Gold -= gs.economyCfg.SailUpgradeCost
 	gs.hold.FineSailsPurchased = true
+	gs.record(logEntry{Event: fittedSails, Gold: -gs.economyCfg.SailUpgradeCost})
 	gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
 }
 

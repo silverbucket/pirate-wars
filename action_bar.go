@@ -78,7 +78,7 @@ func (gs *GameState) buildButtons() []button {
 // hasOverlay reports whether the current view draws a modal panel over the map.
 func hasOverlay() bool {
 	switch ViewType {
-	case world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
+	case world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
 		return true
 	}
 	return false
