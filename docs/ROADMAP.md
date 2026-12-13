@@ -21,7 +21,7 @@ The [architecture assessment](ARCHITECTURE.md) covers the simulation boundaries.
 
 The harbour change starts with sails furled and a choice between visiting a named port and setting sail. At 1280×800, seeds 0, 42 and 43 opened within docking range. Enter opened the dock, Escape returned to the ship and 1 sent it into open water. On seed 42 the first berth crowded the left edge, so placement now leaves room to centre the ship.
 
-At Coral Gate a tavern lead named Port Indigo. The chart showed unlabelled dots. Next, let the captain mark the destination and read its bearing. Track time spent sailing without a decision before tuning acceleration.
+At Coral Gate a tavern lead named Port Indigo. The chart showed unlabelled dots. A chart mark now carries the report and bearing back to sea. On seeds 42 and 43 the sampled leads were 415 and 503 tiles away. Next, measure time spent sailing without a decision and test a closer lead alongside long-distance opportunities.
 
 ## After each playtest
 

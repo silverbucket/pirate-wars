@@ -6,6 +6,7 @@ import (
 
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/user_action"
 	"pirate-wars/cmd/world"
 
@@ -321,6 +322,14 @@ func miniMapKeyMap() KeyMap {
 				ViewType = world.ViewTypeMainMap
 			},
 		},
+		{
+			key:            []string{"C"},
+			cat:            KeyCatAction,
+			label:          "Clear mark",
+			barEnabled:     func(m *GameState) bool { return m.markedLead.TownID != "" },
+			disabledReason: "No destination marked.",
+			exec:           func(m *GameState) { m.markedLead = tavern.Rumor{} },
+		},
 		quitItem(),
 	}
 }
@@ -494,6 +503,22 @@ func dockKeyMap() KeyMap {
 			exec: func(m *GameState) {
 				m.closeDock()
 			},
+		},
+		{
+			key:            []string{"T"},
+			cat:            KeyCatAction,
+			label:          "Tavern",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu },
+			disabledReason: "Return to the dock menu to visit the tavern.",
+			exec:           (*GameState).openTavern,
+		},
+		{
+			key:            []string{"P"},
+			cat:            KeyCatAction,
+			label:          "Mark on chart",
+			barEnabled:     func(m *GameState) bool { return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" },
+			disabledReason: "Visit the tavern for a lead first.",
+			exec:           (*GameState).markRumor,
 		},
 		quitItem(),
 	}

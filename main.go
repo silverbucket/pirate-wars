@@ -18,6 +18,7 @@ import (
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/player"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
@@ -63,7 +64,8 @@ type GameState struct {
 	hold        player.Hold
 	dockTown    *town.Town
 	dockPage    dockPage
-	tavernRumor string
+	tavernRumor tavern.Rumor
+	markedLead  tavern.Rumor
 	hailData    hail.Payload
 
 	buttons     []button
@@ -291,6 +293,15 @@ func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.Viewab
 	drawText(screen, "Wind", x+80, y, colorWindNeedle)
 	y += gfx.LineHeight + 6
 
+	if port := gs.markedPort(); port != nil && examine.GetName() == "" {
+		drawText(screen, "Chart mark", x, y+8, colorHeading)
+		drawText(screen, port.GetName(), x, y+28, colorText)
+		drawText(screen, bearingTo(gs.player.GetPos(), port), x, y+46, colorHeadingNeedle)
+		for i, line := range wrapText(gs.markedLead.Text, 24) {
+			drawText(screen, line, x, y+72+i*gfx.LineHeight, colorTextDim)
+		}
+	}
+
 	// The examine block used to render its headings over empty values whenever
 	// nothing was focused, spending four lines of a 170px panel on blanks.
 	if examine.GetName() != "" {
@@ -327,6 +338,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 
 	region := overlayRegion()
+	fillRect(screen, region, colorScrim)
 	legendHeight := gfx.LineHeight + 10
 	b := gs.minimapTex.Bounds()
 
@@ -350,10 +362,12 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	cw, ch := gs.world.MinimapCellSize()
 	cw, ch = cw*float32(scale), ch*float32(scale)
+	project := func(pos common.Coordinates) image.Point {
+		return image.Pt(originX+int(float32(pos.X)*cw), originY+int(float32(pos.Y)*ch))
+	}
 	marker := func(pos common.Coordinates, size int, c color.Color) {
-		x := originX + int(float32(pos.X)*cw)
-		y := originY + int(float32(pos.Y)*ch)
-		fillRect(screen, image.Rect(x-size/2, y-size/2, x-size/2+size, y-size/2+size), c)
+		point := project(pos)
+		fillRect(screen, image.Rect(0, 0, size, size).Add(point.Sub(image.Pt(size/2, size/2))), c)
 	}
 
 	for _, t := range gs.towns.GetTowns() {
@@ -370,8 +384,13 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		originY+int(float32(vpr.Y+vpr.Rows)*ch),
 	), colorHeadingNeedle)
 
+	marker(gs.player.GetPos(), 11, colorPanel)
 	marker(gs.player.GetPos(), 7, color.White)
+	if port := gs.markedPort(); port != nil {
+		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName())
+	}
 
+	fillRect(screen, image.Rect(mapRect.Min.X, mapRect.Max.Y, mapRect.Max.X, mapRect.Max.Y+legendHeight), colorPanel)
 	legendY := mapRect.Max.Y + 6
 	drawText(screen, "Your ship", mapRect.Min.X+6, legendY, colorText)
 	drawText(screen, "Towns", mapRect.Min.X+90, legendY, colorHeading)
