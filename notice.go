@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -42,6 +43,14 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	text := gs.activeNotice()
 	if text == "" && gs.paused && ViewType == world.ViewTypeMainMap {
 		text = "Paused    [Space] Resume sailing"
+	}
+	if ViewType == world.ViewTypeMainMap && !gs.paused && gs.player != nil && gs.player.GetSail() != sailing.SailFurled {
+		if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() {
+			if text != "" {
+				text += "    /    "
+			}
+			text += port.GetName() + "    [Enter] Dock"
+		}
 	}
 	if text == "" {
 		return

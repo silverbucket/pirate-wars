@@ -13,7 +13,7 @@ func (gs *GameState) togglePause() {
 	gs.travelRate = 1
 }
 
-func (gs *GameState) cycleRate() {
+func (gs *GameState) changeRate(rate int) {
 	if gs.travelRate >= 8 {
 		gs.travelRate = 1
 		return
@@ -22,7 +22,7 @@ func (gs *GameState) cycleRate() {
 		gs.setNotice(reason)
 		return
 	}
-	gs.travelRate *= 2
+	gs.travelRate = rate
 }
 
 func (gs *GameState) slowReason() string {
