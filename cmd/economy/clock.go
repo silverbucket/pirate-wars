@@ -38,3 +38,8 @@ func (c *Clock) TimeOfDay() string {
 	minutes := totalMinutes % 60
 	return fmt.Sprintf("%02d:%02d", hours, minutes)
 }
+
+// ClockAt resumes an existing voyage without replaying elapsed ticks.
+func ClockAt(ticksPerDay, tick int) *Clock {
+	return &Clock{ticksPerDay: ticksPerDay, tick: tick}
+}

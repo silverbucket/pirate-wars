@@ -59,6 +59,7 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 			rows: [][2]string{
 				{"?", "Show this screen"},
 				{"Esc", "Back out of any screen"},
+				{"V", "Save or load a voyage from the sailing map"},
 				{"F3", "Debug overlay"},
 				{"Ctrl+Q", "Quit"},
 			},
@@ -98,7 +99,7 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 	return overlayScreen{
 		title: "Abandon the voyage?",
 		rows: []overlayRow{
-			{text: "Your cargo, gold and charts are not saved.", dim: true},
+			{text: "Unsaved progress will be lost. Use V at sea to save.", dim: true},
 			{text: ""},
 			{buttons: []overlayAction{
 				{label: "Quit (Y)", do: gs.confirmQuit},

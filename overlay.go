@@ -77,12 +77,12 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 		for i := len(r.buttons) - 1; i >= 0; i-- {
 			b := r.buttons[i]
 			w := gfx.TextWidth(b.label) + buttonPadding*2
-			if r.text == "" && w < 200 {
+			if r.text == "" && len(r.buttons) == 1 && w < 200 {
 				w = 200
 			}
 			rect := image.Rect(x-w, y, x, y+buttonHeight)
-			if r.text == "" {
-				// Button-only rows are centred.
+			if r.text == "" && len(r.buttons) == 1 {
+				// A single standalone button is centred.
 				rect = image.Rect(panel.Min.X+(panel.Dx()-w)/2, y, panel.Min.X+(panel.Dx()+w)/2, y+buttonHeight)
 			}
 			buttons = append(buttons, button{label: b.label, rect: rect, enabled: true, action: b.do})
@@ -142,6 +142,8 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 
 func (gs *GameState) currentOverlayScreen() overlayScreen {
 	switch ViewType {
+	case world.ViewTypeVoyage:
+		return gs.voyageScreen()
 	case world.ViewTypeLog:
 		return gs.logScreen()
 	case world.ViewTypeDock:

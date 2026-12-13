@@ -221,15 +221,22 @@ func (ts *Towns) GetByID(id string) *Town {
 	return nil
 }
 
+func (t *Town) Alongside(pos common.Coordinates) bool {
+	for _, cell := range t.pos {
+		if common.IsPositionAdjacent(pos, cell) {
+			return true
+		}
+	}
+	return false
+}
+
 func (ts *Towns) AdjacentTown(pos common.Coordinates, world interface{ IsPassableByBoat(common.Coordinates) bool }) *Town {
 	if world == nil || !world.IsPassableByBoat(pos) {
 		return nil
 	}
 	for i := range ts.list {
-		for _, tp := range ts.list[i].GetPositions() {
-			if common.IsPositionAdjacent(pos, tp) {
-				return &ts.list[i]
-			}
+		if ts.list[i].Alongside(pos) {
+			return &ts.list[i]
 		}
 	}
 	return nil

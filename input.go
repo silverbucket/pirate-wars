@@ -149,6 +149,8 @@ func (m *GameState) handleKeyPress(name string) {
 		m.processInput(name, dockKeyMap())
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeVoyage:
+		m.processInput(name, voyageKeyMap())
 	case world.ViewTypeLog:
 		m.processInput(name, logKeyMap())
 	case world.ViewTypeHelp:
@@ -285,8 +287,7 @@ func keyName(k ebiten.Key, shift bool) string {
 	return ""
 }
 
-// keyQuit opens the confirmation rather than exiting. Nothing persists between
-// runs, so quitting is the most destructive key on the board.
+// keyQuit opens the confirmation rather than exiting.
 func keyQuit(m *GameState) {
 	m.quitReturnView = ViewType
 	ViewType = world.ViewTypeQuitConfirm
@@ -456,6 +457,7 @@ func sailingKeyMap() KeyMap {
 			},
 		},
 		logItem(),
+		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
 		quitItem(),
 	}
 }
@@ -621,6 +623,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Dock", dockKeyMap()
 	case world.ViewTypeHail:
 		return "Hail", hailKeyMap()
+	case world.ViewTypeVoyage:
+		return "Voyage", voyageKeyMap()
 	case world.ViewTypeLog:
 		return "Captain's log", logKeyMap()
 	case world.ViewTypeHelp:

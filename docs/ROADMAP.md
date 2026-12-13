@@ -27,7 +27,9 @@ A scripted helm test at 1280×800 used Enter, J, Escape and M, then changed sail
 
 The captain’s log playtest on seed 42 at 1280×800 used G in the merchant screen. The starting 50 gold dropped to 38 for two rum, rose to 49 on delivery and 57 on sale, then fell to 17 for fine sails. The letter covered the trading loss. After eight more trades, tapping Older showed the original five entries with their original balances.
 
-Next, interrupt the same delivery with a save. Resume paused, finish the route and compare the log, wind, traders and prices with an uninterrupted voyage.
+The save playtest on seed 42 at 1280×800 opened V and tapped Save at tick 99. Loading held the ship at tick 99 until Space. The uninterrupted and resumed traces matched for all 285 ticks across ship movement, wind, traders, markets and the log. Launching again with seed 43 and pressing V then R restored seed 42, the letter for Port Indigo and 38 gold. The arrival check exposed a trade bug. Shallow water cost ten movement points, so traders looking for a cost below three could miss the quay. Traders now use the same harbour adjacency rule as the player.
+
+Next, give the captain a named first officer and a collective crew. Before adding recurring costs, test whether the officer gives the player a reason to choose a different opening route. Keep the same seed and compare the resulting decisions and log entries.
 
 ## After each playtest
 
