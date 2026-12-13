@@ -26,7 +26,7 @@ type button struct {
 
 const (
 	buttonHeight  = 34
-	buttonPadding = 12
+	buttonPadding = 10
 	buttonGap     = 6
 	// Leaves room for the view label above the action bar buttons.
 	actionBarLabelHeight = 20

@@ -178,3 +178,27 @@ var ColorPossibilities = []color.Color{
 	color.RGBA{125, 125, 125, 255}, // grey
 	color.RGBA{255, 255, 255, 255}, // white
 }
+
+// Navigation is the part of a ship that changes during a passage.
+type Navigation struct {
+	ID              string
+	Position        common.Coordinates
+	Facing          common.Facing
+	Sail            sailing.SailSetting
+	Speed, Progress float64
+}
+
+func (a *Avatar) Navigation() Navigation {
+	return Navigation{a.id, a.pos, a.facing, a.sail, a.lastSpeed, a.speedProgress}
+}
+
+func (a *Avatar) RestoreNavigation(n Navigation) bool {
+	if a.id != n.ID || n.Facing < common.FacingN || n.Facing > common.FacingNW || n.Sail < sailing.SailFull || n.Sail > sailing.SailFurled || n.Progress < 0 || n.Speed < 0 {
+		return false
+	}
+	a.pos, a.prevPos = n.Position, n.Position
+	a.SetHeading(n.Facing)
+	a.sail, a.lastSpeed, a.speedProgress = n.Sail, n.Speed, n.Progress
+	a.movedThisTick = false
+	return true
+}

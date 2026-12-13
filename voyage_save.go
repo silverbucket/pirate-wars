@@ -1,0 +1,197 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/entities"
+	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/tavern"
+
+	"go.uber.org/zap"
+)
+
+// Bump this when the seed generates different terrain, ports or routes.
+const voyageVersion = 1
+
+var errInvalidVoyage = errors.New("damaged voyage")
+var errIncompatible = errors.New("different game version or settings")
+
+type voyageSave struct {
+	Version                  int
+	Seed                     uint64
+	Sailing                  sailing.Config
+	Economy                  economy.Config
+	Tick                     int
+	WindSource, TraderSource []byte
+	Wind                     common.Facing
+	Strength                 int
+	Player                   entities.Navigation
+	Turned                   bool
+	Alongside, Hailed        string
+	Traders                  []npc.Passage
+	Markets                  map[string][3]int
+	Gold                     int
+	Cargo                    [3]int
+	FineSails                bool
+	Mark                     tavern.Rumor
+	Letter                   string
+	Steps                    int
+	History                  []logEntry
+}
+
+func (gs *GameState) snapshot() voyageSave {
+	wind, _ := gs.windSource.MarshalBinary()
+	traders, _ := gs.traderSource.MarshalBinary()
+	s := voyageSave{
+		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
+		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
+		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
+		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
+		Mark: gs.markedLead, History: gs.history,
+	}
+	if gs.job.accepted {
+		s.Letter, s.Steps = gs.job.destination, gs.job.steps
+	}
+	for _, g := range economy.AllGoods {
+		s.Cargo[g] = gs.hold.Cargo.Amount(g)
+	}
+	for _, t := range gs.towns.GetTowns() {
+		var stock [3]int
+		for _, g := range economy.AllGoods {
+			stock[g] = t.Market().Stock(g)
+		}
+		s.Markets[t.GetID()] = stock
+	}
+	for _, n := range gs.npcs.GetList() {
+		s.Traders = append(s.Traders, n.Passage())
+	}
+	return s
+}
+
+// Restore into a fresh world. No change reaches the current voyage on failure.
+func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
+	if s.Version != voyageVersion {
+		return nil, errIncompatible
+	}
+	gs := newVoyage(logger, s.Seed)
+	if s.FineSails {
+		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
+	}
+	if s.Sailing != gs.sailingCfg || s.Economy != gs.economyCfg {
+		return nil, errIncompatible
+	}
+	if s.Gold < 0 || !gs.wind.Restore(s.Wind, s.Strength, s.Tick) ||
+		gs.windSource.UnmarshalBinary(s.WindSource) != nil || gs.traderSource.UnmarshalBinary(s.TraderSource) != nil {
+		return nil, errInvalidVoyage
+	}
+	gs.clock = economy.ClockAt(s.Economy.TicksPerDay, s.Tick)
+	gs.hold.Gold, gs.hold.FineSailsPurchased = s.Gold, s.FineSails
+	for g, n := range s.Cargo {
+		if gs.hold.Cargo.Add(economy.Good(g), n) != n {
+			return nil, errInvalidVoyage
+		}
+	}
+	towns := gs.towns.GetTowns()
+	if len(s.Markets) != len(towns) {
+		return nil, errInvalidVoyage
+	}
+	for i := range towns {
+		stock, ok := s.Markets[towns[i].GetID()]
+		if !ok {
+			return nil, errInvalidVoyage
+		}
+		for g, n := range stock {
+			if n < 0 {
+				return nil, errInvalidVoyage
+			}
+			towns[i].Market().SetStock(economy.Good(g), n, s.Economy)
+		}
+	}
+	validPosition := func(p common.Coordinates) bool { return common.Inbounds(p) && gs.world.IsPassableByBoat(p) }
+	ships := gs.npcs.GetList()
+	if len(s.Traders) != len(ships) || !validPosition(s.Player.Position) || !gs.player.RestoreNavigation(s.Player) {
+		return nil, errInvalidVoyage
+	}
+	for i, p := range s.Traders {
+		if !validPosition(p.Ship.Position) || !ships[i].RestorePassage(p) {
+			return nil, errInvalidVoyage
+		}
+	}
+	occupied := gs.buildOccupancy()
+	if len(occupied) != 1+len(ships) {
+		return nil, errInvalidVoyage
+	}
+	for _, id := range []string{s.Alongside, s.Hailed} {
+		if id != "" && gs.npcs.GetByID(id) == nil {
+			return nil, errInvalidVoyage
+		}
+	}
+	gs.turnedThisTick, gs.alongsideNpcID, gs.lastHailedNpcID = s.Turned, s.Alongside, s.Hailed
+	if s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil {
+		return nil, errInvalidVoyage
+	}
+	gs.markedLead = s.Mark
+	if s.Letter != "" {
+		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
+			return nil, errInvalidVoyage
+		}
+		gs.job = newLetter(s.Letter, s.Steps)
+		gs.job.accepted = true
+	}
+	for _, e := range s.History {
+		if e.Tick < 0 || e.Tick > s.Tick || gs.towns.GetByID(e.PortID) == nil || (e.Event == tookLetter && gs.towns.GetByID(e.Destination) == nil) {
+			return nil, errInvalidVoyage
+		}
+	}
+	gs.history = s.History
+	gs.paused = true
+	return gs, nil
+}
+
+func (gs *GameState) saveVoyage(path string) error {
+	data, err := json.Marshal(gs.snapshot())
+	if err != nil {
+		return err
+	}
+	digest := sha256.Sum256(data)
+	f, err := os.CreateTemp(filepath.Dir(path), ".voyage-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(append(digest[:], data...))
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+
+func (gs *GameState) loadVoyage(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if len(data) < sha256.Size || sha256.Sum256(data[sha256.Size:]) != [sha256.Size]byte(data[:sha256.Size]) {
+		return errInvalidVoyage
+	}
+	var s voyageSave
+	if json.Unmarshal(data[sha256.Size:], &s) != nil {
+		return errInvalidVoyage
+	}
+	candidate, err := s.restore(gs.logger)
+	if err != nil {
+		return err
+	}
+	*gs = *candidate
+	return nil
+}

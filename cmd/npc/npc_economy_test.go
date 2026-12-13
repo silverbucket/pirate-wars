@@ -25,3 +25,16 @@ func TestTraderDumpsOneGoodAtTown(t *testing.T) {
 		t.Fatalf("town stock = %d, want %d", got, startStock+9)
 	}
 }
+
+func TestTradeRouteNeedsSeparateBerths(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	a := town.NewTownForTest(common.Coordinates{X: 3, Y: 4}, cfg)
+	b := town.NewTownForTest(common.Coordinates{X: 5, Y: 4}, cfg)
+	shared := common.Coordinates{X: 4, Y: 4}
+	if separatePorts(a, b, func(p common.Coordinates) bool { return p == shared }) {
+		t.Fatal("trader could unload at both towns from one berth")
+	}
+	if !separatePorts(a, b, func(p common.Coordinates) bool { return p.X != 4 }) {
+		t.Fatal("shared land is not a berth")
+	}
+}

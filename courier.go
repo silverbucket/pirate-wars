@@ -34,8 +34,12 @@ func (gs *GameState) updateCourier() {
 	}
 	dest, steps := dock.NearestPort(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID())
 	if dest != nil {
-		gs.job = courierJob{destination: dest.GetID(), steps: steps, reward: 8 + steps/10}
+		gs.job = newLetter(dest.GetID(), steps)
 	}
+}
+
+func newLetter(destination string, steps int) courierJob {
+	return courierJob{destination: destination, steps: steps, reward: 8 + steps/10}
 }
 
 func (j courierJob) mark() tavern.Rumor {
