@@ -252,6 +252,8 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "/"
 	}
 	switch k {
+	case ebiten.KeySpace:
+		return "Space"
 	case ebiten.KeyArrowLeft:
 		return "Left"
 	case ebiten.KeyArrowRight:
@@ -404,6 +406,20 @@ func sailingKeyMap() KeyMap {
 			exec: func(m *GameState) {
 				ViewType = world.ViewTypeMiniMap
 			},
+		},
+		{
+			key:   []string{"Space"},
+			label: "Pause",
+			cat:   KeyCatAction,
+			exec:  (*GameState).togglePause,
+		},
+		{
+			key:            []string{"F"},
+			label:          "Speed",
+			cat:            KeyCatAction,
+			barEnabled:     func(gs *GameState) bool { return !gs.paused },
+			disabledReason: "Resume with Space first.",
+			exec:           (*GameState).cycleRate,
 		},
 		{
 			key:   []string{"1"},

@@ -23,7 +23,9 @@ The harbour change starts with sails furled and a choice between visiting a name
 
 At Coral Gate a tavern lead named Port Indigo. The chart showed unlabelled dots. A chart mark now carries the report and bearing back to sea. On seeds 42 and 43 the sampled leads were 415 and 503 tiles away. Two of five sampled openings had no profitable outbound trade at initial quotes. A courier letter now offers a paid passage to the nearest other dock reachable by water.
 
-A scripted helm test at 1280×800 used Enter, J, Escape and M, then changed sail and heading through the input handler. Seed 42 paid 11 gold for 37 steps to Port Indigo. Seed 0 needed 724 ticks for 105 steps to Coral Gate, about three minutes at normal speed. The script furled sails to turn and did not measure human play time. Next, test pause and accelerated travel on this crossing, especially near ships and land.
+A scripted helm test at 1280×800 used Enter, J, Escape and M, then changed sail and heading through the input handler. Seed 42 paid 11 gold for 37 steps to Port Indigo. Seed 0 needed 724 ticks for 105 steps to Coral Gate, about three minutes at normal speed. The script furled sails to turn and did not measure human play time. Replaying that route with the fixed update clock took 10,859 updates at normal speed and 1,949 when the script requested 8× in clear water. Both runs took 724 voyage ticks and paid 18 gold. The script pressed F 33 times. Test a single-command speed toggle if repeated inputs prove distracting in manual play.
+
+Next, record trade and courier outcomes in a captain’s log so players can reconstruct how they earned their first refit. Use a delivery interrupted by a save as the first persistence scenario.
 
 ## After each playtest
 
