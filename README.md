@@ -50,6 +50,8 @@ and is not something you can trim your way out of.
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
 | `M` | World minimap |
+| `Space` | Pause or resume sailing |
+| `F` | Cycle travel time through 1×, 2×, 4× and 8× |
 | `C` | Clear the marked lead while viewing the map |
 | `?` / `F1` | Help screen |
 | `Esc` | Back out of any screen |
@@ -60,6 +62,11 @@ At the dock, look for a letter bound for the nearest other port reachable by wat
 Press **J** to accept and mark it. The price is fixed and the letter takes no cargo
 space. Dock at the named port to collect payment. You can carry one letter at a
 time. Clearing the mark or following a tavern lead keeps the letter aboard.
+
+All menus pause the voyage. In open water, **F** accelerates the entire
+simulation. Steering, adjusting sail, opening a screen or pausing restores
+normal speed. Travel also returns to 1× when a ship comes alongside, a port
+comes within docking range or land is within two cells straight ahead.
 
 A marked lead stays in the side panel after you leave port. Its bearing and distance point straight to the destination, which may take you across land. Use the chart to plan around the coast. Marking another report replaces the first.
 

@@ -70,11 +70,12 @@ type GameState struct {
 	courierPaid int
 	hailData    hail.Payload
 
-	buttons     []button
-	startedAt   time.Time
-	lastTickAt  time.Time
-	splashImage *ebiten.Image
-	minimapTex  *ebiten.Image
+	buttons      []button
+	startedAt    time.Time
+	travelRate   int
+	tickProgress int
+	splashImage  *ebiten.Image
+	minimapTex   *ebiten.Image
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -105,7 +106,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	economyCfg := economy.LoadConfig("economy.cfg")
 	gs := GameState{
 		seed:        seed,
-		paused:      true,
+		travelRate:  1,
 		initialized: false,
 		sailingCfg:  sailingCfg,
 		wind:        sailing.NewWindWithRNG(sailingCfg, stream(1)),
@@ -122,26 +123,13 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	return &gs
 }
 
-// processTick advances one sailing tick: the clock, ship movement, and the
-// terrain animation. Only the main map moves ships, so the overlays are pauses.
+// processTick advances the entire voyage together. Reading a screen is free.
 func (gs *GameState) processTick() {
-	if gs.paused {
+	if gs.paused || ViewType != world.ViewTypeMainMap {
 		return
 	}
-
-	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock || ViewType == world.ViewTypeHail {
-		gs.clock.Tick()
-	}
-
-	if ViewType == world.ViewTypeMainMap {
-		gs.resolveSailingTick()
-	} else {
-		// A glide replays every tick while its moved-flag stands; off the
-		// sailing map nothing re-resolves movement, so clear them here.
-		gs.player.ClearMovedFlag()
-		gs.npcs.ClearMovedFlags()
-	}
-
+	gs.clock.Tick()
+	gs.resolveSailingTick()
 	gs.world.AdvanceAnimation()
 }
 
@@ -166,7 +154,6 @@ func (gs *GameState) Update() error {
 		}
 		return nil
 	}
-	gs.paused = false
 
 	if gs.buttons == nil {
 		gs.refreshActionBar()
@@ -179,10 +166,7 @@ func (gs *GameState) Update() error {
 		return ebiten.Termination
 	}
 
-	tick := gs.sailingCfg.TickDuration()
-	if time.Since(gs.lastTickAt) >= tick {
-		gs.lastTickAt = time.Now()
-		gs.processTick()
+	if gs.advanceTravel(ebiten.TPS()) {
 		gs.refreshActionBar()
 	}
 	gs.applyHover()
@@ -206,7 +190,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	viewport := screen.SubImage(viewportRect).(*ebiten.Image)
 	highlight := ExamineData.GetFocusedEntity()
 	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), highlight, world.Motion{
-		Time:        time.Since(gs.startedAt).Seconds(),
+		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
 	})
 
@@ -222,7 +206,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	if hasOverlay() {
 		gs.drawOverlay(screen)
 	}
-	if ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
+	if !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
 		if port := gs.adjacentDockTown(); port != nil {
 			drawHarbour(screen, port.GetName())
 		}
@@ -265,6 +249,7 @@ func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.Viewab
 	x := sidePanelRect.Min.X + 8
 	y := 10
 	drawText(screen, "Ship Status", x, y, colorHeading)
+	drawText(screen, gs.travelLabel(), x+98, y, colorHeadingNeedle)
 	y += gfx.LineHeight + 4
 
 	status := gs.newShipStatus()
@@ -433,7 +418,6 @@ func main() {
 	flag.Parse()
 	gs := newVoyage(logger, *seed)
 	gs.startedAt = time.Now()
-	gs.lastTickAt = time.Now()
 	gs.splashImage = loadSplash()
 	gs.refreshActionBar()
 

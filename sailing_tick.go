@@ -90,6 +90,7 @@ func tackPlayerStarboard(m *GameState) {
 
 // tack applies one octant of helm, at most once per sailing tick.
 func (m *GameState) tack(turn func(common.Facing) common.Facing) {
+	m.travelRate = 1
 	if m.turnedThisTick {
 		return
 	}
@@ -128,15 +129,18 @@ func (m *GameState) tryHailAdjacent() bool {
 
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.
 func setPlayerSail(m *GameState, sail sailing.SailSetting) {
+	m.travelRate = 1
 	m.player.SetSail(sail)
 }
 
 // trimPlayerSailMore sets one step more canvas, clamped at full.
 func trimPlayerSailMore(m *GameState) {
+	m.travelRate = 1
 	m.player.SetSail(m.player.GetSail().More())
 }
 
 // trimPlayerSailLess sets one step less canvas, clamped at furled.
 func trimPlayerSailLess(m *GameState) {
+	m.travelRate = 1
 	m.player.SetSail(m.player.GetSail().Less())
 }

@@ -15,8 +15,8 @@ import (
 
 // Motion carries the clocks the renderer animates against.
 type Motion struct {
-	// Time is seconds since boot: the swell, wake churn and glide smoothing
-	// all run on real time so they stay fluid however long a tick is.
+	// Time is interpolated voyage time in seconds. It stops while paused
+	// and scales with travel speed so the camera follows the ship.
 	Time float64
 	// TickSeconds is the sailing tick length, which converts a ship's speed
 	// (cells per tick) into an on-screen rate (cells per second).

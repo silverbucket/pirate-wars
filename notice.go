@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -39,6 +40,9 @@ func (gs *GameState) activeNotice() string {
 // drawNotice renders the current message as a banner near the top of the map.
 func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	text := gs.activeNotice()
+	if text == "" && gs.paused && ViewType == world.ViewTypeMainMap {
+		text = "Paused    [Space] Resume sailing"
+	}
 	if text == "" {
 		return
 	}

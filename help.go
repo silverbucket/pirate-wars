@@ -27,6 +27,8 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 				{"A / D", "Tack one octant to port / starboard"},
 				{"", "Turns are relative to your heading, not the compass."},
 				{"", "One turn per tick: a ship cannot spin on the spot."},
+				{"Space", "Pause or resume. Menus stop the voyage too."},
+				{"F", "Cycle 1x, 2x, 4x, 8x. Steering restores 1x."},
 				{"W / S", "Set more / less sail"},
 				{"1 / 2 / 3", "Jump to full / half / furled sail"},
 				{"", "Furled sail means stopped, not slow."},
