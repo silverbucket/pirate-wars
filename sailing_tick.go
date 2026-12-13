@@ -90,10 +90,10 @@ func tackPlayerStarboard(m *GameState) {
 
 // tack applies one octant of helm, at most once per sailing tick.
 func (m *GameState) tack(turn func(common.Facing) common.Facing) {
+	m.travelRate = 1
 	if m.turnedThisTick {
 		return
 	}
-	m.travelRate = 1
 	m.turnedThisTick = true
 	m.player.SetHeading(turn(m.player.GetFacing()))
 }

@@ -55,14 +55,10 @@ func (gs *GameState) advanceTravel(tps int) bool {
 		gs.travelRate = 1
 		return false
 	}
-	interval := gs.sailingCfg.TickMS * tps
+	interval := max(1, gs.sailingCfg.TickMS) * tps
 	gs.tickProgress += 1000 * gs.travelRate
 	advanced := false
-	// Bound work even with a custom tick shorter than an update.
-	for range 8 {
-		if gs.tickProgress < interval {
-			break
-		}
+	for gs.tickProgress >= interval {
 		gs.tickProgress -= interval
 		gs.processTick()
 		advanced = true
@@ -75,7 +71,6 @@ func (gs *GameState) advanceTravel(tps int) bool {
 			}
 		}
 	}
-	gs.tickProgress %= interval
 	return advanced
 }
 

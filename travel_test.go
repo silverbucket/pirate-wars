@@ -72,7 +72,7 @@ func TestShipAlongsideInterruptsFastTravel(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.handleKeyPress("1")
-	for range 30 {
+	for range 45 {
 		gs.advanceTravel(60)
 	}
 	gs.handleKeyPress("F")
@@ -81,11 +81,36 @@ func TestShipAlongsideInterruptsFastTravel(t *testing.T) {
 	}
 	gs.sailingCfg.NPCSkipPercent = 100
 	pos := gs.player.GetPos()
-	gs.npcs.GetList()[0].SetPos(common.AddDirection(pos, common.FacingToDelta(common.FacingE)))
-	for range 8 {
+	delta := common.FacingToDelta(gs.player.GetFacing())
+	gs.npcs.GetList()[0].SetPos(common.AddDirection(common.AddDirection(pos, delta), delta))
+	before := gs.clock.CurrentTick()
+	gs.advanceTravel(4)
+	if gs.travelRate != 1 || gs.clock.CurrentTick() != before+1 || !common.IsPositionAdjacent(gs.player.GetPos(), gs.npcs.GetList()[0].GetPos()) {
+		t.Fatal("did not stop acceleration on the tick the ship came alongside")
+	}
+}
+
+func TestShortTicksAndHelmBrake(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.sailingCfg.TickMS = 1
+	gs.handleKeyPress("1")
+	for range 3 {
 		gs.advanceTravel(60)
 	}
-	if gs.travelRate != 1 {
-		t.Fatal("passed an adjacent ship at accelerated speed")
+	if got := gs.clock.CurrentTick(); got != 50 {
+		t.Errorf("expected 50 one-millisecond ticks, got %d", got)
+	}
+	gs.handleKeyPress("A")
+	heading := gs.player.GetFacing()
+	gs.handleKeyPress("F")
+	if gs.travelRate != 2 {
+		t.Fatal("did not accelerate")
+	}
+	gs.handleKeyPress("D")
+	if gs.travelRate != 1 || gs.player.GetFacing() != heading {
+		t.Fatal("second helm order should brake without a second turn")
 	}
 }
