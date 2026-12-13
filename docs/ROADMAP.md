@@ -15,6 +15,12 @@ These are planning labels. Each row describes a playtest to pass before expandin
 | 0.9 Careers | Backgrounds, ambitions, retirement, summaries, seeds and alternate starts | Finish a career and choose a different strategy for the next. |
 | 1.0 Release | Balance, onboarding, audio, accessibility, performance, save compatibility and packaging | Start from a clean install, learn unaided, resume and finish a career. |
 
+## Tracking
+
+The [Pirate Wars project](https://github.com/users/silverbucket/projects/2) tracks each playable change through Backlog, Ready, In progress, Review, Playtest and Done. Use the [issue template](../.github/ISSUE_TEMPLATE/playable-change.md). Link the merge and observed playtest result before marking an issue done.
+
+[Life at sea](https://github.com/silverbucket/pirate-wars/milestone/2) starts with crew identity (#76) and officer choices (#77), followed by food (#78), wages and morale (#79), repairs (#80) and a profitable and failed voyage (#81).
+
 ## Opening playtest
 
 The [architecture assessment](ARCHITECTURE.md) covers the simulation boundaries. Trade quotes and repeatable seeds have landed. On build `d5c2648`, seed 42 showed only open sea on the first frame at 1280×800. The captain had no visible destination.
@@ -28,6 +34,8 @@ A scripted helm test at 1280×800 used Enter, J, Escape and M, then changed sail
 The captain’s log playtest on seed 42 at 1280×800 used G in the merchant screen. The starting 50 gold dropped to 38 for two rum, rose to 49 on delivery and 57 on sale, then fell to 17 for fine sails. The letter covered the trading loss. After eight more trades, tapping Older showed the original five entries with their original balances.
 
 The save playtest on seed 42 at 1280×800 opened V and tapped Save at tick 99. Loading held the ship at tick 99 until Space. The uninterrupted and resumed traces matched for all 285 ticks across ship movement, wind, traders, markets and the log. Launching again with seed 43 and pressing V then R restored seed 42, the letter for Port Indigo and 38 gold. The arrival check exposed a trade bug. Shallow water cost ten movement points, so traders looking for a cost below three could miss the quay. Traders now use the same harbour adjacency rule as the player.
+
+For #75, a screen-guided run of seed 9 at 1280×800 used Enter, J, Escape, D, 1, V then S, F and Enter. I chose commands between captured frames with the clock stopped for observation. The wind and compass showed a turn from running to close hauled, but three F presses were needed for 8× and the arrival banner only said the ship slowed down. Silver Sound paid 8 gold. The 8 key now toggles fast travel and a marked arrival shows the port and docking key alongside any warning. The scripted seed 0 replay took 11 speed commands instead of 33 with the same 724 ticks, 1,949 updates and 18 gold. Seed 42 paid 11 gold in 285 ticks. Check learnability separately with a first-time player.
 
 Next, give the captain a named first officer and a collective crew. Before adding recurring costs, test whether the officer gives the player a reason to choose a different opening route. Keep the same seed and compare the resulting decisions and log entries.
 

@@ -274,6 +274,8 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "F1"
 	case ebiten.KeyF3:
 		return "F3"
+	case ebiten.KeyDigit8, ebiten.KeyNumpad8:
+		return "8"
 	case ebiten.KeyDigit1, ebiten.KeyNumpad1:
 		return "1"
 	case ebiten.KeyDigit2, ebiten.KeyNumpad2:
@@ -422,7 +424,13 @@ func sailingKeyMap() KeyMap {
 			cat:            KeyCatAction,
 			barEnabled:     func(gs *GameState) bool { return !gs.paused },
 			disabledReason: "Resume with Space first.",
-			exec:           (*GameState).cycleRate,
+			exec:           func(gs *GameState) { gs.changeRate(gs.travelRate * 2) },
+		},
+		{
+			key: []string{"8"}, label: "Fast travel", cat: KeyCatAdmin,
+			barEnabled:     func(gs *GameState) bool { return !gs.paused },
+			disabledReason: "Resume with Space first.",
+			exec:           func(gs *GameState) { gs.changeRate(8) },
 		},
 		{
 			key:   []string{"1"},

@@ -53,6 +53,7 @@ and is not something you can trim your way out of.
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | World minimap |
 | `Space` | Pause or resume sailing |
+| `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
 | `F` | Cycle travel time through 1×, 2×, 4× and 8× |
 | `C` | Clear the marked lead while viewing the map |
 | `?` / `F1` | Help screen |

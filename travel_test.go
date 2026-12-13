@@ -53,6 +53,14 @@ func TestFastTravelStopsAtCoast(t *testing.T) {
 	first := common.AddDirection(start, delta)
 	coast := common.AddDirection(common.AddDirection(first, delta), delta)
 	gs.world.SetPositionType(coast, common.TerrainTypeBeach)
+	gs.handleKeyPress("8")
+	if gs.travelRate != 8 {
+		t.Fatal("shortcut did not accelerate")
+	}
+	gs.handleKeyPress("8")
+	if gs.travelRate != 1 {
+		t.Fatal("shortcut did not brake")
+	}
 	for range 3 {
 		gs.handleKeyPress("F")
 	}
