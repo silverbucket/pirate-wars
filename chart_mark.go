@@ -41,19 +41,21 @@ func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship imag
 	strokeRect(screen, ring, colorHeading)
 	w, h := gfx.TextWidth(name)+18, gfx.LineHeight+10
 	x := max(chart.Min.X, min(point.X-w/2, chart.Max.X-w))
-	y := point.Y - h - 12
-	if y < chart.Min.Y {
-		y = point.Y + 12
-	}
-	label := image.Rect(x, y, x+w, y+h)
-	// Keep the ship visible as it approaches the destination.
-	if ship.In(label.Inset(-8)) {
-		label = label.Add(image.Pt(0, 2*(point.Y-y)-h))
-		if !label.In(chart) {
-			return
+	y := max(chart.Min.Y, min(point.Y-h/2, chart.Max.Y-h))
+	// Prefer a centred name. Near an edge, try the sides or leave room
+	// for the ship between the port and its label.
+	for _, origin := range []image.Point{
+		{X: x, Y: point.Y - h - 12}, {X: x, Y: point.Y + 12},
+		{X: point.X + 12, Y: y}, {X: point.X - w - 12, Y: y},
+		{X: x, Y: point.Y - h - 56}, {X: x, Y: point.Y + 56},
+	} {
+		label := image.Rect(0, 0, w, h).Add(origin)
+		if !label.In(chart) || ship.In(label.Inset(-8)) {
+			continue
 		}
+		fillRect(screen, label, colorPanel)
+		strokeRect(screen, label, colorHeading)
+		drawText(screen, name, origin.X+9, origin.Y+5, colorHeading)
+		return
 	}
-	fillRect(screen, label, colorPanel)
-	strokeRect(screen, label, colorHeading)
-	drawText(screen, name, label.Min.X+9, label.Min.Y+5, colorHeading)
 }
