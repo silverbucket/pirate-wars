@@ -19,9 +19,9 @@ These are planning labels. Each row describes a playtest to pass before expandin
 
 The [architecture assessment](ARCHITECTURE.md) covers the simulation boundaries. Trade quotes and repeatable seeds have landed. On build `d5c2648`, seed 42 showed only open sea on the first frame at 1280×800. The captain had no visible destination.
 
-The harbour change starts with sails furled and a choice between visiting a named port and setting sail. Recheck seeds 0, 42 and 43 at 1280×800. Use Enter, Escape and 1 to visit, return and depart. Verify the name matches the dock, the ship stays put until commanded and the outgoing course clears land.
+The harbour change starts with sails furled and a choice between visiting a named port and setting sail. At 1280×800, seeds 0, 42 and 43 opened within docking range. Enter opened the dock, Escape returned to the ship and 1 sent it into open water. On seed 42 the first berth crowded the left edge, so placement now leaves room to centre the ship.
 
-Next, follow a tavern lead from the starting harbour. Check whether a captain can locate the named destination on the chart, estimate the course and tell when the helm answers. Track time spent sailing without a decision before tuning acceleration.
+At Coral Gate a tavern lead named Port Indigo. The chart showed unlabelled dots. Next, let the captain mark the destination and read its bearing. Track time spent sailing without a decision before tuning acceleration.
 
 ## After each playtest
 

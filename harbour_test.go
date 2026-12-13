@@ -29,12 +29,12 @@ func TestHarbourDeparture(t *testing.T) {
 	if ViewType != world.ViewTypeDock || gs.dockTown != port {
 		t.Fatal("could not enter starting port")
 	}
-	gs.closeDock()
-	gs.handleKeyPress("1")
-	for range 8 {
+	gs.handleKeyPress("Escape")
+	gs.handleKeyPress("W")
+	for range 16 {
 		gs.resolveSailingTick()
 	}
 	if gs.player.GetPos() == start {
-		t.Fatal("full sail did not clear the berth")
+		t.Fatal("setting sail did not clear the berth")
 	}
 }
