@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/entities"
@@ -41,6 +41,7 @@ type Npc struct {
 }
 
 type Npcs struct {
+	rng    *rand.Rand
 	logger *zap.SugaredLogger
 	list   []Npc
 }
@@ -74,15 +75,15 @@ func (n *Npc) SetTestState(name string, dest town.Town, good economy.Good, amoun
 	n.traderAmount = amount
 }
 
-func (n *Npc) loadTraderCargo(cfg economy.Config) {
-	n.traderGood = economy.AllGoods[rand.Intn(len(economy.AllGoods))]
+func (n *Npc) loadTraderCargo(cfg economy.Config, rng *rand.Rand) {
+	n.traderGood = economy.AllGoods[rng.IntN(len(economy.AllGoods))]
 	min, max := cfg.TraderCargoMin, cfg.TraderCargoMax
 	if max < min {
 		max = min
 	}
 	amount := min
 	if max > min {
-		amount = min + rand.Intn(max-min+1)
+		amount = min + rng.IntN(max-min+1)
 	}
 	n.traderAmount = amount
 }
@@ -155,14 +156,14 @@ func (ns *Npcs) ForEach(fn func(n Npc)) {
 }
 
 func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Config) {
-	pos := world.RandomPositionDeepWater()
+	pos := world.ReserveDeepWaterSpawn()
 	tradeTowns := []town.Town{}
 
 	tryCount := 0
 	for {
 		tryCount++
 
-		newTown, _ := towns.GetRandomTown()
+		newTown, _ := towns.GetRandomTown(ns.rng)
 		// ensure towns are unique
 		if len(tradeTowns) > 2 {
 			break
@@ -181,13 +182,13 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 		tradeTowns = append(tradeTowns, newTown)
 	}
 
-	// c := entities.ColorPossibilities[rand.Intn(len(entities.ColorPossibilities)-1)]
-	flag := common.GetRandomFlag()
+	// c := entities.ColorPossibilities[rng.IntN(len(entities.ColorPossibilities)-1)]
+	flag := common.GetRandomFlag(ns.rng)
 
 	npc := Npc{
 		eType:  "NPC",
 		logger: ns.logger,
-		name:   common.GenerateCaptainName(),
+		name:   common.GenerateCaptainName(ns.rng),
 		flag:   flag.Name,
 		ship:   flag.Ship,
 		avatar: entities.CreateAvatar(pos, flag.Ship, flag.Color),
@@ -197,13 +198,14 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 			tadeRoute:   tradeTowns,
 		},
 	}
-	npc.loadTraderCargo(cfg)
+	npc.loadTraderCargo(cfg, ns.rng)
 	ns.logger.Infof("[%v] NPC created at %d, %d", npc.id, pos.X, pos.Y)
 	ns.list = append(ns.list, npc)
 }
 
-func Init(towns *town.Towns, world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config) *Npcs {
+func Init(towns *town.Towns, world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *rand.Rand) *Npcs {
 	ns := Npcs{
+		rng:    rng,
 		logger: logger,
 	}
 	for i := 0; i < common.TotalNpcs; i++ {
@@ -237,7 +239,7 @@ func (ns *Npcs) ClearMovedFlags() {
 
 func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy) {
 	for i := range ns.list {
-		if rand.Intn(100) < cfg.NPCSkipPercent {
+		if ns.rng.IntN(100) < cfg.NPCSkipPercent {
 			continue
 		}
 
@@ -250,7 +252,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 				npc.dumpCargoAtTown(live, econCfg)
 			}
 			npc.agenda.tradeTarget = npc.agenda.tradeTarget ^ 1
-			npc.loadTraderCargo(econCfg)
+			npc.loadTraderCargo(econCfg, ns.rng)
 			targetTown = &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
 			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.id, oldTown.GetPos(), targetTown.GetPos()))
 		}

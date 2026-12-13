@@ -2,10 +2,12 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"image"
 	"image/color"
 	"log"
+	"math/rand/v2"
 	"time"
 
 	"pirate-wars/cmd/common"
@@ -46,6 +48,7 @@ var (
 )
 
 type GameState struct {
+	seed        uint64
 	paused      bool
 	initialized bool
 	logger      *zap.SugaredLogger
@@ -89,21 +92,27 @@ type GameState struct {
 
 // initGameState builds the world, towns, NPCs and player for a new voyage.
 func initGameState(logger *zap.SugaredLogger) *GameState {
+	return newVoyage(logger, rand.Uint64())
+}
+
+func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
+	stream := func(domain uint64) *rand.Rand { return rand.New(rand.NewPCG(seed, domain)) }
 	sailingCfg := sailing.LoadConfig("sailing.cfg")
 	economyCfg := economy.LoadConfig("economy.cfg")
 	gs := GameState{
+		seed:        seed,
 		paused:      true,
 		initialized: false,
 		sailingCfg:  sailingCfg,
-		wind:        sailing.NewWind(sailingCfg),
+		wind:        sailing.NewWindWithRNG(sailingCfg, stream(1)),
 		economyCfg:  economyCfg,
 		clock:       economy.NewClock(economyCfg.TicksPerDay),
 		hold:        player.NewHold(economyCfg),
 	}
 	gs.logger = logger
-	gs.world = world.Init(gs.logger)
-	gs.towns = town.Init(gs.world, gs.logger, economyCfg)
-	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg)
+	gs.world = world.Init(gs.logger, stream(2))
+	gs.towns = town.Init(gs.world, gs.logger, economyCfg, stream(3))
+	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, stream(4))
 	gs.player = player.Create(gs.world)
 	gs.initialized = true
 	return &gs
@@ -384,7 +393,7 @@ func (gs *GameState) minimapBounds() image.Rectangle {
 
 // drawDebugOverlay prints window, viewport and world geometry behind F3.
 func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
-	drawTextBlock(screen, debugOverlayText(gs.player.GetPos(), gs.wind), 8, 8, colorHeading)
+	drawTextBlock(screen, debugOverlayText(gs.player.GetPos(), gs.wind)+fmt.Sprintf("Seed: %d", gs.seed), 8, 8, colorHeading)
 }
 
 // main boots the game and hands the loop to Ebiten.
@@ -394,7 +403,9 @@ func main() {
 	logger.Info(fmt.Sprintf("Window Dimensions %+v", window.Window))
 	logger.Info(fmt.Sprintf("Viewable Area %+v", window.ViewPort))
 
-	gs := initGameState(logger)
+	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
+	flag.Parse()
+	gs := newVoyage(logger, *seed)
 	gs.startedAt = time.Now()
 	gs.lastTickAt = time.Now()
 	gs.splashImage = loadSplash()

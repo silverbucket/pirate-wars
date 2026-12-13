@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math/rand"
+	randv2 "math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/resources"
@@ -130,7 +131,7 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 	}
 
 	town := Town{
-		id:          common.GenID(c),
+		id:          "t" + common.GenID(c),
 		pos:         []common.Coordinates{c},
 		terrainType: common.TerrainTypeTown,
 		logger:      ts.logger,
@@ -185,12 +186,12 @@ func (ts *Towns) initializeTowns(fn func() common.Coordinates, world *world.MapV
 	return townList
 }
 
-func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config) *Towns {
+func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *randv2.Rand) *Towns {
 	ts := Towns{
 		logger: logger,
 		list:   []Town{},
 	}
-	ts.list = ts.initializeTowns(common.RandomPosition, world, cfg)
+	ts.list = ts.initializeTowns(func() common.Coordinates { return common.RandomPosition(rng) }, world, cfg)
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
 	return &ts
 }
@@ -218,11 +219,11 @@ func (ts *Towns) AdjacentTown(pos common.Coordinates, world interface{ IsPassabl
 	return nil
 }
 
-func (ts *Towns) GetRandomTown() (Town, error) {
+func (ts *Towns) GetRandomTown(rng *randv2.Rand) (Town, error) {
 	if len(ts.list) == 0 {
 		return Town{}, errors.New("no towns found")
 	}
-	return ts.list[rand.Intn(len(ts.list))], nil
+	return ts.list[rng.IntN(len(ts.list))], nil
 }
 
 func (ts *Towns) GetTowns() []Town {
@@ -232,7 +233,7 @@ func (ts *Towns) GetTowns() []Town {
 // NewTownForTest builds a minimal town for unit tests.
 func NewTownForTest(pos common.Coordinates, cfg economy.Config) Town {
 	return Town{
-		id:          common.GenID(pos),
+		id:          "t" + common.GenID(pos),
 		pos:         []common.Coordinates{pos},
 		terrainType: common.TerrainTypeTown,
 		color:       color.RGBA{189, 55, 31, 255},
