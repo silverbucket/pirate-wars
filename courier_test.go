@@ -24,6 +24,9 @@ func TestCourierPaysOnceAtDestination(t *testing.T) {
 	gs.closeDock()
 	gs.handleKeyPress("M")
 	gs.handleKeyPress("C")
+	if gs.markedPort() != nil {
+		t.Fatal("chart mark did not clear")
+	}
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Enter")
 	if gs.job != job || gs.hold.Gold != gold {
