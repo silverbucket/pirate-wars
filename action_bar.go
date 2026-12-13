@@ -51,6 +51,31 @@ func (gs *GameState) isEnabled(k keyItem) bool {
 	return k.barEnabled == nil || k.barEnabled(gs)
 }
 
+// barButtonStyle highlights contextually important commands so the player spots
+// live port/ship actions or active time controls immediately.
+func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
+	if !enabled {
+		return btnDefault
+	}
+	switch k.label {
+	case "Dock", "Hail", "Courier letter", "Mark on chart":
+		return btnSuccess
+	case "Pause":
+		if gs.paused {
+			return btnWarn
+		}
+	case "Speed":
+		if gs.travelRate > 1 {
+			return btnInfo
+		}
+	case "Leave dock", "Dismiss", "Exit minimap", "Exit examine", "Close log", "Close help", "Keep sailing":
+		return btnPrimary
+	case "Quit":
+		return btnDanger
+	}
+	return btnDefault
+}
+
 // buildButtons returns every tap target for this frame: the action bar plus any
 // open overlay screen. Ebiten hit-tests these rects each frame, so a rebuild
 // never leaves a stale widget under the pointer.
@@ -59,10 +84,12 @@ func (gs *GameState) buildButtons() []button {
 	specs := make([]barSpec, 0, len(items))
 	for _, k := range items {
 		item := k
+		enabled := gs.isEnabled(item)
 		specs = append(specs, barSpec{
 			label:          item.barLabel(),
-			enabled:        gs.isEnabled(item),
+			enabled:        enabled,
 			disabledReason: item.disabledReason,
+			style:          gs.barButtonStyle(item, enabled),
 			action:         func() { item.exec(gs) },
 		})
 	}

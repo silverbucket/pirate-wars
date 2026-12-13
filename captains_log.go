@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image/color"
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
@@ -49,28 +50,110 @@ func (gs *GameState) record(entry logEntry) {
 }
 
 func (gs *GameState) logScreen() overlayScreen {
-	rows := []overlayRow{{heading: true, text: fmt.Sprintf("Starting purse  %d     Change  %+d     Gold aboard  %d", gs.economyCfg.StartingGold, gs.hold.Gold-gs.economyCfg.StartingGold, gs.hold.Gold)}}
-	if len(gs.history) == 0 {
-		rows = append(rows, overlayRow{text: "Your first trade, letter or refit will appear here.", dim: true})
+	delta := gs.hold.Gold - gs.economyCfg.StartingGold
+	deltaColor := color.Color(colorGood)
+	if delta < 0 {
+		deltaColor = colorDanger
+	} else if delta == 0 {
+		deltaColor = colorTextMuted
 	}
+
+	rows := []overlayRow{
+		{
+			kind: rowKPI,
+			kpis: []kpiCell{
+				{label: "STARTING PURSE", value: fmt.Sprintf("%dg", gs.economyCfg.StartingGold), color: colorText},
+				{label: "NET VOYAGE CHANGE", value: fmt.Sprintf("%+dg", delta), color: deltaColor},
+				{label: "GOLD ABOARD", value: fmt.Sprintf("%dg", gs.hold.Gold), color: colorHeading},
+			},
+		},
+	}
+	if len(gs.history) == 0 {
+		rows = append(rows, overlayRow{
+			kind:        rowCallout,
+			text:        "No ledger entries yet",
+			subtext:     "Your first trade, courier letter, or shipwright refit will be recorded here.",
+			italic:      true,
+			accentColor: colorPanelEdge,
+		})
+	} else {
+		rows = append(rows, overlayRow{
+			kind: rowTableHeader,
+			cols: []tableCol{
+				{x: 12, text: "DAY · PORT"},
+				{x: 205, text: "ENTRY"},
+				{x: 518, text: "CHANGE", right: true},
+				{x: 622, text: "BALANCE", right: true},
+			},
+		})
+	}
+
 	end := len(gs.history) - gs.logPage*logPageSize
+	rowIdx := 0
 	for i := end - 1; i >= max(0, end-logPageSize); i-- {
 		e := gs.history[i]
 		action := string(e.Event)
 		switch e.Event {
 		case boughtCargo, soldCargo:
-			action += fmt.Sprintf(" %d x %s", e.Quantity, e.Good.Label())
+			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
 		case tookLetter:
 			action += " for " + gs.towns.GetByID(e.Destination).GetName()
 		}
 		day := gs.clock.TicksPerDay()
 		minutes := (e.Tick % day) * 1440 / day
-		stamp := fmt.Sprintf("Day %d   %02d:%02d   /   %s", 1+e.Tick/day, minutes/60, minutes%60, gs.towns.GetByID(e.PortID).GetName())
-		rows = append(rows, overlayRow{text: ""}, overlayRow{text: stamp, dim: true}, overlayRow{text: fmt.Sprintf("%-40s %+5d gold     Balance %d", action, e.Gold, e.Balance)})
+		portName := gs.towns.GetByID(e.PortID).GetName()
+		stamp := fmt.Sprintf("D%d %02d:%02d · %s", 1+e.Tick/day, minutes/60, minutes%60, portName)
+
+		goldStr := "—"
+		goldClr := color.Color(colorTextDim)
+		var pillBg, pillEd color.Color
+		if e.Gold > 0 {
+			goldStr = fmt.Sprintf("+%dg", e.Gold)
+			goldClr = colorGood
+			pillBg = colorGoodBg
+			pillEd = colorGoodEdge
+		} else if e.Gold < 0 {
+			goldStr = fmt.Sprintf("%dg", e.Gold)
+			goldClr = colorDanger
+			pillBg = colorDangerBg
+			pillEd = colorDangerEdge
+		}
+
+		rows = append(rows, overlayRow{
+			kind:    rowTableRow,
+			height:  34,
+			striped: rowIdx%2 == 1,
+			text:    fmt.Sprintf("%s  %s  %+d gold  Balance %d", stamp, action, e.Gold, e.Balance),
+			cols: []tableCol{
+				{x: 12, text: stamp, color: colorTextMuted, mono: false},
+				{x: 205, text: action, color: colorText, bold: false},
+				{x: 525, text: goldStr, color: goldClr, right: true, mono: true, bold: true, pillBg: pillBg, pillEd: pillEd},
+				{x: 622, text: fmt.Sprintf("%dg", e.Balance), color: colorHeading, right: true, mono: true, bold: true},
+			},
+		})
+		rowIdx++
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: barLabelFor(logKeyMap(), "Close log"), do: gs.closeLog}}})
+
 	pages := max(1, (len(gs.history)+logPageSize-1)/logPageSize)
-	return overlayScreen{title: fmt.Sprintf("Captain's log    /    %d of %d", gs.logPage+1, pages), rows: rows}
+	actions := []overlayAction{}
+	if (gs.logPage+1)*logPageSize < len(gs.history) {
+		actions = append(actions, overlayAction{label: "Older (←)", style: btnDefault, do: func() { gs.logPage++ }})
+	}
+	if gs.logPage > 0 {
+		actions = append(actions, overlayAction{label: "Newer (→)", style: btnDefault, do: func() { gs.logPage-- }})
+	}
+	actions = append(actions, overlayAction{label: barLabelFor(logKeyMap(), "Close log"), style: btnPrimary, do: gs.closeLog})
+
+	rows = append(rows,
+		overlayRow{kind: rowSpacer},
+		overlayRow{buttons: actions},
+	)
+	return overlayScreen{
+		title:    "Captain's Log",
+		subtitle: "Voyage Ledger",
+		badge:    fmt.Sprintf("Page %d of %d", gs.logPage+1, pages),
+		rows:     rows,
+	}
 }
 
 func (gs *GameState) closeLog() { ViewType = gs.logReturnView }

@@ -164,7 +164,7 @@ func (world *MapView) Draw(
 		blitRotated(dst, v.ship.GetTileImageFacing(v.octant()), v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
 	}
 
-	if h.X >= 0 && highlight.IsHighlighted() && highlightVisible {
+	if h.X >= 0 && highlight.IsHighlighted() {
 		hx, hy := float64(h.X)*cell, float64(h.Y)*cell
 		// If the highlight sits on a ship, the ring rides its glide.
 		for _, v := range views {

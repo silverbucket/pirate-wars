@@ -28,7 +28,7 @@ var Window Dimensions = Dimensions{
 }
 
 var SidePanel Dimensions = Dimensions{
-	Width:  170,
+	Width:  232,
 	Height: Window.Height,
 }
 
@@ -36,7 +36,7 @@ var SidePanel Dimensions = Dimensions{
 // window width so the row has room for every view's commands.
 var ActionMenu Dimensions = Dimensions{
 	Width:  Window.Width,
-	Height: 68,
+	Height: 76,
 }
 
 // CellSize matches native tileset pixels so ship art is readable at follow-cam zoom.

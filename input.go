@@ -524,12 +524,28 @@ func dockKeyMap() KeyMap {
 			},
 		},
 		{
+			key:            []string{"M"},
+			cat:            KeyCatAction,
+			label:          "Merchant",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageMerchant },
+			disabledReason: "Already at the merchant exchange.",
+			exec:           func(m *GameState) { m.openDockPage(dockPageMerchant) },
+		},
+		{
 			key:            []string{"T"},
 			cat:            KeyCatAction,
 			label:          "Tavern",
 			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu },
 			disabledReason: "Return to the dock menu to visit the tavern.",
 			exec:           (*GameState).openTavern,
+		},
+		{
+			key:            []string{"S"},
+			cat:            KeyCatAction,
+			label:          "Shipwright",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageShipwright },
+			disabledReason: "Already at the shipwright yard.",
+			exec:           func(m *GameState) { m.openDockPage(dockPageShipwright) },
 		},
 		{
 			key:            []string{"P"},
