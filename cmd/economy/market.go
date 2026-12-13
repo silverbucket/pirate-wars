@@ -85,49 +85,34 @@ func (m *TownMarket) RemoveStock(g Good, amount int) int {
 	return removed
 }
 
-// BuyFromTown moves good from town stock to player cargo; returns units bought.
+// BuyFromTown reprices each unit so a batch costs the same as repeated dock clicks.
 func BuyFromTown(market *TownMarket, cargo *CargoHold, gold *int, cfg Config, g Good, qty int) int {
-	if qty <= 0 || gold == nil {
+	if gold == nil {
 		return 0
 	}
-	price := market.BuyPrice(g)
-	if price <= 0 {
-		return 0
+	bought := 0
+	for bought < qty && market.Stock(g) > 0 {
+		price := market.BuyPrice(g)
+		if price <= 0 || *gold < price || cargo.Add(g, 1) == 0 {
+			break
+		}
+		*gold -= price
+		market.SetStock(g, market.Stock(g)-1, cfg)
+		bought++
 	}
-	affordable := *gold / price
-	if affordable <= 0 {
-		return 0
-	}
-	want := qty
-	if want > affordable {
-		want = affordable
-	}
-	available := market.Stock(g)
-	if want > available {
-		want = available
-	}
-	added := cargo.Add(g, want)
-	if added <= 0 {
-		return 0
-	}
-	market.RemoveStock(g, added)
-	*gold -= added * price
-	market.RecalcBuyPrices(cfg)
-	return added
+	return bought
 }
 
-// SellToTown moves good from player cargo to town stock; returns units sold.
+// SellToTown pays the current offer for each unit as the shortage eases.
 func SellToTown(market *TownMarket, cargo *CargoHold, gold *int, cfg Config, g Good, qty int) int {
-	if qty <= 0 || gold == nil {
+	if gold == nil {
 		return 0
 	}
-	removed := cargo.Remove(g, qty)
-	if removed <= 0 {
-		return 0
+	sold := 0
+	for sold < qty && cargo.Remove(g, 1) > 0 {
+		*gold += market.SellPrice(g, cfg)
+		market.SetStock(g, market.Stock(g)+1, cfg)
+		sold++
 	}
-	sellPrice := market.SellPrice(g, cfg)
-	market.AddStock(g, removed)
-	*gold += removed * sellPrice
-	market.RecalcBuyPrices(cfg)
-	return removed
+	return sold
 }
