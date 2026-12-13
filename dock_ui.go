@@ -88,13 +88,20 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 
 // dockTavernScreen shows the rumour picked up on entering the tavern.
 func (gs *GameState) dockTavernScreen() overlayScreen {
-	rumor := gs.tavernRumor
+	rumor := gs.tavernRumor.Text
 	if rumor == "" {
 		rumor = "The tavern has no fresh leads."
 	}
 	rows := []overlayRow{}
 	for _, line := range wrapText(rumor, 68) {
 		rows = append(rows, overlayRow{text: line})
+	}
+	if gs.tavernRumor.TownID != "" {
+		if gs.tavernRumor == gs.markedLead {
+			rows = append(rows, overlayRow{text: "Marked on your chart. Leave port and press M to view it.", heading: true})
+		} else {
+			rows = append(rows, overlayRow{buttons: []overlayAction{{label: barLabelFor(dockKeyMap(), "Mark on chart"), do: gs.markRumor}}})
+		}
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back", do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: "Tavern", rows: rows}
@@ -197,7 +204,7 @@ func (gs *GameState) openDock(t *town.Town) {
 func (gs *GameState) closeDock() {
 	gs.dockTown = nil
 	gs.dockPage = dockPageMenu
-	gs.tavernRumor = ""
+	gs.tavernRumor = tavern.Rumor{}
 	ViewType = world.ViewTypeMainMap
 }
 

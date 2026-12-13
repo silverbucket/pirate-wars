@@ -8,9 +8,13 @@ import (
 	"pirate-wars/cmd/town"
 )
 
-// PickRumor returns one live intel line for a tavern visit.
-// Prefers ship intel when traders are sailing with cargo; otherwise town shortages.
-func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, seed int) string {
+// Rumor keeps the destination tied to the report even after a trader changes course.
+type Rumor struct {
+	Text   string
+	TownID string
+}
+
+func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, seed int) Rumor {
 	ship := collectShipRumors(npcs)
 	short := collectTownShortRumors(cfg, towns)
 
@@ -25,37 +29,41 @@ func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, seed int) 
 		}
 		return short[seed%len(short)]
 	default:
-		return "The tavern has no fresh leads."
+		return Rumor{Text: "The tavern has no fresh leads."}
 	}
 }
 
-func collectShipRumors(npcs *npc.Npcs) []string {
+func collectShipRumors(npcs *npc.Npcs) []Rumor {
 	if npcs == nil {
 		return nil
 	}
-	var out []string
+	var out []Rumor
 	list := npcs.GetList()
 	for i := range list {
 		n := list[i]
 		if n.TraderAmount() <= 0 {
 			continue
 		}
+		dest, ok := n.DestinationTown()
+		if !ok {
+			continue
+		}
 		p := hail.PayloadFromNPC(&n)
-		out = append(out, fmt.Sprintf("%s sails for %s carrying %s.", p.Name, p.Dest, p.Cargo))
+		out = append(out, Rumor{TownID: dest.GetID(), Text: fmt.Sprintf("%s sails for %s carrying %s.", p.Name, p.Dest, p.Cargo)})
 	}
 	return out
 }
 
-func collectTownShortRumors(cfg economy.Config, towns *town.Towns) []string {
+func collectTownShortRumors(cfg economy.Config, towns *town.Towns) []Rumor {
 	if towns == nil {
 		return nil
 	}
-	var out []string
+	var out []Rumor
 	for _, t := range towns.GetTowns() {
 		market := t.Market()
 		for _, g := range economy.AllGoods {
 			if economy.IsShortOnGood(cfg, market.Stock(g), g) {
-				out = append(out, fmt.Sprintf("%s is short on %s (stock %d).", t.GetName(), g.Label(), market.Stock(g)))
+				out = append(out, Rumor{TownID: t.GetID(), Text: fmt.Sprintf("%s is short on %s (stock %d).", t.GetName(), g.Label(), market.Stock(g))})
 			}
 		}
 	}

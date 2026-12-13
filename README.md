@@ -46,11 +46,16 @@ and is not something you can trim your way out of.
 | `Enter` / `O` | Dock at an adjacent town |
 | `H` | Hail a ship you have come alongside |
 | `X` | Examine ships and towns in sight |
+| `T` | Visit the tavern from the dock menu |
+| `P` | Mark the current tavern lead on your chart |
 | `M` | World minimap |
+| `C` | Clear the marked lead while viewing the map |
 | `?` / `F1` | Help screen |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |
+
+A marked lead stays in the side panel after you leave port. Its bearing and distance point straight to the destination, which may take you across land. Use the chart to plan around the coast. Marking another report replaces the first.
 
 Every binding is also named on the action bar at the bottom of the window, and
 every bar button is clickable.
