@@ -7,6 +7,7 @@ import (
 	"pirate-wars/cmd/gfx"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 // noticeDuration is how long a transient message stays on screen.
@@ -51,4 +52,23 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	fillRect(screen, rect, colorNoticeBg)
 	strokeRect(screen, rect, colorHeading)
 	drawText(screen, text, x+12, y+7, colorHeading)
+}
+
+// drawHarbour stays visible until the captain docks or sets sail.
+func drawHarbour(screen *ebiten.Image, name string) {
+	mid := viewportRect.Min.X + viewportRect.Dx()/2
+	half := max(146, gfx.TextWidth(name)+22)
+	y := viewportRect.Min.Y + 20
+	panel := image.Rect(mid-half, y, mid+half, y+70)
+	fillRect(screen, panel, colorNoticeBg)
+	strokeRect(screen, panel, colorHeading)
+	op := &text.DrawOptions{}
+	op.GeoM.Scale(2, 2)
+	op.GeoM.Translate(float64(mid-gfx.TextWidth(name)), float64(y+8))
+	op.ColorScale.ScaleWithColor(colorHeading)
+	text.Draw(screen, name, gfx.Face(), op)
+	drawText(screen, "[Enter]", mid-118, y+44, colorHeadingNeedle)
+	drawText(screen, "Visit port", mid-68, y+44, colorText)
+	drawText(screen, "[W]", mid+30, y+44, colorHeadingNeedle)
+	drawText(screen, "Set sail", mid+56, y+44, colorText)
 }
