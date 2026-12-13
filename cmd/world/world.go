@@ -141,6 +141,9 @@ func (world *MapView) IsLand(c common.Coordinates) bool {
 	return false
 }
 
+// SpawnReserved reports whether a trader already starts on this tile.
+func (world *MapView) SpawnReserved(pos common.Coordinates) bool { return world.reserved[pos] }
+
 func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for {
 		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}

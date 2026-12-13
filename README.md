@@ -10,7 +10,7 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 
 ## Overview
 
-You are a pirate, sailing the seas. You sail by wind, trade between towns, and
+Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
 
 NPC traders sail their own routes between towns. Towns are generated across the

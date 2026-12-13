@@ -113,7 +113,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.world = world.Init(gs.logger, stream(2))
 	gs.towns = town.Init(gs.world, gs.logger, economyCfg, stream(3))
 	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, stream(4))
-	gs.player = player.Create(gs.world)
+	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing)
 	gs.initialized = true
 	return &gs
 }
@@ -217,6 +217,11 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 
 	if hasOverlay() {
 		gs.drawOverlay(screen)
+	}
+	if ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
+		if port := gs.adjacentDockTown(); port != nil {
+			drawHarbour(screen, port.GetName())
+		}
 	}
 	gs.drawNotice(screen)
 	if debugOverlayVisible {

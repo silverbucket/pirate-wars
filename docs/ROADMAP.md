@@ -15,11 +15,13 @@ These are planning labels. Each row describes a playtest to pass before expandin
 | 0.9 Careers | Backgrounds, ambitions, retirement, summaries, seeds and alternate starts | Finish a career and choose a different strategy for the next. |
 | 1.0 Release | Balance, onboarding, audio, accessibility, performance, save compatibility and packaging | Start from a clean install, learn unaided, resume and finish a career. |
 
-## Next decisions
+## Opening playtest
 
-1. Trace generation, randomness, time, identity, UI coupling and persistence in the existing code. Document boundaries and a test sequence before moving packages.
-2. Establish a repeatable opening voyage. Record time to first choice, missed inputs, idle stretches and confusing prices. Use the same seed when comparing changes.
-3. Prioritize the biggest observed obstacle. Make one visible improvement at a time alongside the simulation work.
+The [architecture assessment](ARCHITECTURE.md) covers the simulation boundaries. Trade quotes and repeatable seeds have landed. On build `d5c2648`, seed 42 showed only open sea on the first frame at 1280×800. The captain had no visible destination.
+
+The harbour change starts with sails furled and a choice between visiting a named port and setting sail. Recheck seeds 0, 42 and 43 at 1280×800. Use Enter, Escape and 1 to visit, return and depart. Verify the name matches the dock, the ship stays put until commanded and the outgoing course clears land.
+
+Next, follow a tavern lead from the starting harbour. Check whether a captain can locate the named destination on the chart, estimate the course and tell when the helm answers. Track time spent sailing without a decision before tuning acceleration.
 
 ## After each playtest
 

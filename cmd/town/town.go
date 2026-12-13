@@ -22,6 +22,7 @@ type Towns struct {
 }
 
 type Town struct {
+	name        string
 	id          string
 	pos         []common.Coordinates
 	terrainType common.TerrainType
@@ -80,6 +81,9 @@ func (t *Town) SetTerrainType(tt common.TerrainType) {
 }
 
 func (t *Town) GetName() string {
+	if t.name != "" {
+		return t.name
+	}
 	return t.id
 }
 
@@ -192,6 +196,18 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		list:   []Town{},
 	}
 	ts.list = ts.initializeTowns(func() common.Coordinates { return common.RandomPosition(rng) }, world, cfg)
+	// Assign names after placement so changing the list cannot move a port.
+	names := [common.TotalTowns]string{
+		"Saltwind", "Heron Bay", "Old Lantern", "Port Marigold", "Santa Luz",
+		"Blackwater", "Copper Key", "Tern Haven", "Port Cinder", "Gull Point",
+		"Rose Cay", "Rum Harbour", "Pearl Reach", "Needle Rock", "Windward",
+		"Bell Shoal", "Saint Orla", "Bitter Bay", "Crown Reef", "Greenhook",
+		"Red Bluff", "Port Indigo", "Silver Sound", "Driftwood", "Moon Key",
+		"Coral Gate", "Sable Cove", "Cape Finch", "Palmwater", "Port Ember",
+	}
+	for i, index := range rng.Perm(len(names)) {
+		ts.list[i].name = names[index]
+	}
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
 	return &ts
 }
