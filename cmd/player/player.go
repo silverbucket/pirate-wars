@@ -8,6 +8,6 @@ import (
 )
 
 func Create(world *world.MapView) *entities.Avatar {
-	p := entities.CreateAvatar(world.RandomPositionDeepWater(), common.ShipWhite, color.White)
+	p := entities.CreateAvatar(world.ReserveDeepWaterSpawn(), common.ShipWhite, color.White)
 	return &p
 }

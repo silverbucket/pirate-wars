@@ -1,12 +1,13 @@
 package sailing
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"pirate-wars/cmd/common"
 )
 
 // Wind is map-wide wind state: direction the wind blows (downwind) and strength 0–3.
 type Wind struct {
+	rng      *rand.Rand
 	Facing   common.Facing
 	Strength int
 	ticks    int
@@ -14,7 +15,10 @@ type Wind struct {
 }
 
 func NewWind(cfg Config) *Wind {
-	w := &Wind{cfg: cfg}
+	return NewWindWithRNG(cfg, rand.New(rand.NewPCG(rand.Uint64(), 0)))
+}
+func NewWindWithRNG(cfg Config, rng *rand.Rand) *Wind {
+	w := &Wind{cfg: cfg, rng: rng}
 	w.randomize()
 	return w
 }
@@ -25,7 +29,7 @@ func NewFixedWind(cfg Config, facing common.Facing, strength int) *Wind {
 }
 
 func (w *Wind) randomize() {
-	w.Facing = common.Facing(rand.Intn(8))
+	w.Facing = common.Facing(w.rng.IntN(8))
 	min := w.cfg.WindStrengthMin
 	max := w.cfg.WindStrengthMax
 	if max < min {
@@ -34,12 +38,15 @@ func (w *Wind) randomize() {
 	if max == min {
 		w.Strength = min
 	} else {
-		w.Strength = min + rand.Intn(max-min+1)
+		w.Strength = min + w.rng.IntN(max-min+1)
 	}
 }
 
 // Tick advances wind drift; call once per sailing tick.
 func (w *Wind) Tick() {
+	if w.rng == nil {
+		return
+	}
 	w.ticks++
 	if w.ticks >= w.cfg.WindDriftTicks {
 		w.ticks = 0
@@ -50,7 +57,7 @@ func (w *Wind) Tick() {
 func (w *Wind) drift() {
 	// Slowly rotate facing by ±1 step around the compass.
 	delta := 1
-	if rand.Intn(2) == 0 {
+	if w.rng.IntN(2) == 0 {
 		delta = -1
 	}
 	w.Facing = common.RotateFacing(w.Facing, delta)
@@ -61,7 +68,7 @@ func (w *Wind) drift() {
 		max = min
 	}
 	if max > min {
-		change := rand.Intn(3) - 1 // -1, 0, or +1
+		change := w.rng.IntN(3) - 1 // -1, 0, or +1
 		w.Strength += change
 		if w.Strength < min {
 			w.Strength = min

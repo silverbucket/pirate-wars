@@ -2,7 +2,7 @@ package common
 
 import (
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 	"strings"
 
 	"golang.org/x/text/cases"
@@ -34,14 +34,14 @@ var Flags = []Flag{
 	{Ship: ShipYellow, Name: "Spanish", Color: color.RGBA{231, 186, 35, 255}},
 }
 
-func roll() bool {
-	return rand.Intn(2) == 0
-}
-func grab(s []string) string {
-	return s[rand.Intn(len(s))]
-}
+func GenerateCaptainName(rng *rand.Rand) string {
+	roll := func() bool {
+		return rng.IntN(2) == 0
+	}
+	grab := func(s []string) string {
+		return s[rng.IntN(len(s))]
+	}
 
-func GenerateCaptainName() string {
 	var title = []string{"Captain", "Admiral", "Apprentice", "Pirate", "Skipper", "Commander", "Boatswain", "Officer",
 		"Traitor", "Ghostly", "Commodore", "Agent", "Seaman", "Rebel", "Privateer", "First Mate", "Buccaneer", "Sir"}
 	var name = []string{"Gleeson", "Orvin", "Ripley", "Preston", "Eldon", "Dorset", "Falk", "Jorge", "Frederick",
@@ -108,6 +108,6 @@ func GenerateCaptainName() string {
 	return cases.Title(language.English).String(strings.Join(fullName, " "))
 }
 
-func GetRandomFlag() Flag {
-	return Flags[rand.Intn(len(Flags))]
+func GetRandomFlag(rng *rand.Rand) Flag {
+	return Flags[rng.IntN(len(Flags))]
 }

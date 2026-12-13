@@ -147,7 +147,7 @@ func (a *Avatar) GetTileImageFacing(f common.Facing) image.Image {
 func CreateAvatar(pos common.Coordinates, ship common.ShipType, c color.Color) Avatar {
 	facing := common.FacingN
 	return Avatar{
-		id:     common.GenID(pos),
+		id:     "s" + common.GenID(pos),
 		pos:    pos,
 		ship:   ship,
 		facing: facing,

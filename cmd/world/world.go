@@ -4,7 +4,7 @@ import (
 	"image"
 	"image/color"
 
-	"math/rand"
+	"math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/terrain"
@@ -43,6 +43,8 @@ var WorldProps = Props{
 }
 
 type MapView struct {
+	spawnRNG     *rand.Rand
+	reserved     map[common.Coordinates]bool
 	logger       *zap.SugaredLogger
 	terrain      *terrain.Terrain
 	minimap      *image.RGBA
@@ -139,25 +141,27 @@ func (world *MapView) IsLand(c common.Coordinates) bool {
 	return false
 }
 
-func (world *MapView) RandomPositionDeepWater() common.Coordinates {
+func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for {
-		c := common.Coordinates{X: rand.Intn(common.WorldCols-2) + 1, Y: rand.Intn(common.WorldRows-2) + 1}
-		//terrain.Logger.Info(fmt.Sprintf("Random position deep water at: %v, %v", c, terrain.World.GetPositionType(c)))
-		if world.GetPositionType(c) == common.TerrainTypeDeepWater {
+		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
+		if !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
+			world.reserved[c] = true
 			return c
 		}
 	}
 }
-func Init(logger *zap.SugaredLogger) *MapView {
+func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 	t := &terrain.Terrain{}
 	world := MapView{
+		spawnRNG:     rng,
+		reserved:     make(map[common.Coordinates]bool),
 		logger:       logger,
 		terrain:      t,
 		overlayItems: []OverlayItems{},
 	}
 
 	world.logger.Info("Initializing world...")
-	noise := opensimplex.New(rand.Int63())
+	noise := opensimplex.New(rng.Int64())
 
 	for x := 0; x < common.WorldCols; x++ {
 		for y := 0; y < common.WorldRows; y++ {
