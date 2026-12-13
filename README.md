@@ -16,6 +16,10 @@ examine or hail the ships you meet.
 NPC traders sail their own routes between towns. Towns are generated across the
 map and can be docked at to trade goods, drink in the tavern, and refit.
 
+## Replay an opening
+
+Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.
+
 ## Sailing
 
 You steer by **tacking**, not by pointing at a compass direction. `A` and `D`

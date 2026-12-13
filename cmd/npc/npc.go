@@ -182,7 +182,6 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 		tradeTowns = append(tradeTowns, newTown)
 	}
 
-	// c := entities.ColorPossibilities[rng.IntN(len(entities.ColorPossibilities)-1)]
 	flag := common.GetRandomFlag(ns.rng)
 
 	npc := Npc{

@@ -64,3 +64,14 @@ func TestMinimapImage(t *testing.T) {
 		t.Fatalf("minimap width = %d, want %d", img.Bounds().Dx(), window.MiniMapArea.Width)
 	}
 }
+
+func TestSpawnRetriesOccupiedCell(t *testing.T) {
+	rng := func() *rand.Rand { return rand.New(rand.NewPCG(11, 22)) }
+	w := Init(zap.NewNop().Sugar(), rng())
+	w.spawnRNG = rng()
+	first := w.ReserveDeepWaterSpawn()
+	w.spawnRNG = rng()
+	if second := w.ReserveDeepWaterSpawn(); second == first {
+		t.Fatal("reused occupied ship spawn")
+	}
+}

@@ -144,7 +144,6 @@ func (world *MapView) IsLand(c common.Coordinates) bool {
 func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for {
 		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
-		//terrain.Logger.Info(fmt.Sprintf("Random position deep water at: %v, %v", c, terrain.World.GetPositionType(c)))
 		if !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
 			world.reserved[c] = true
 			return c
@@ -154,7 +153,8 @@ func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 	t := &terrain.Terrain{}
 	world := MapView{
-		spawnRNG: rng, reserved: make(map[common.Coordinates]bool),
+		spawnRNG:     rng,
+		reserved:     make(map[common.Coordinates]bool),
 		logger:       logger,
 		terrain:      t,
 		overlayItems: []OverlayItems{},

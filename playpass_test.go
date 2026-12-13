@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"strconv"
 	"strings"
 	"testing"
@@ -218,8 +218,7 @@ func TestPlayPassSailingLoop(t *testing.T) {
 	}
 
 	// Q6: wind shifts once on a long reach (100 ticks @ wind_drift_ticks=100).
-	rand.Seed(42)
-	driftWind := sailing.NewWind(cfg)
+	driftWind := sailing.NewWindWithRNG(cfg, rand.New(rand.NewPCG(42, 1)))
 	startFacing := driftWind.Facing
 	startStrength := driftWind.Strength
 	facings := []string{fmt.Sprintf("tick0:%s", driftWind.Label())}
