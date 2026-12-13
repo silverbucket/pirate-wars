@@ -63,7 +63,11 @@ every bar button is clickable.
 ### Towns
 * Towns don't spawn towns in small land-locked areas, however larger inaccessible areas can form with the terrain generation.
 
-## Todo
+## Development
+
+See the [vision](docs/VISION.md), [game design](docs/GAME_DESIGN.md) and [playable milestones](docs/ROADMAP.md) for planned work.
+
+## Historical ideas
 
 #### Visuals
 * ~~Use Tilemaps~~
