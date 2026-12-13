@@ -520,6 +520,16 @@ func dockKeyMap() KeyMap {
 			disabledReason: "Visit the tavern for a lead first.",
 			exec:           (*GameState).markRumor,
 		},
+		{
+			key:   []string{"J"},
+			cat:   KeyCatAction,
+			label: "Courier letter",
+			barEnabled: func(m *GameState) bool {
+				return m.dockPage == dockPageMenu && m.job.destination != "" && (!m.job.accepted || m.markedLead != m.job.mark())
+			},
+			disabledReason: "Check the dock menu for an available letter or an active delivery.",
+			exec:           (*GameState).takeLetter,
+		},
 		quitItem(),
 	}
 }

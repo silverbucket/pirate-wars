@@ -66,6 +66,8 @@ type GameState struct {
 	dockPage    dockPage
 	tavernRumor tavern.Rumor
 	markedLead  tavern.Rumor
+	job         courierJob
+	courierPaid int
 	hailData    hail.Payload
 
 	buttons     []button

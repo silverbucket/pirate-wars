@@ -48,12 +48,12 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	return overlayScreen{
 		title: fmt.Sprintf("Dock - %s", gs.dockTown.GetName()),
-		rows: []overlayRow{
+		rows: append(gs.courierRows(), []overlayRow{
 			{buttons: []overlayAction{{label: "Merchant", do: func() { gs.openDockPage(dockPageMerchant) }}}},
 			{buttons: []overlayAction{{label: "Tavern", do: gs.openTavern}}},
 			{buttons: []overlayAction{{label: "Shipwright", do: func() { gs.openDockPage(dockPageShipwright) }}}},
 			{buttons: []overlayAction{{label: barLabelFor(dockKeyMap(), "Leave dock"), do: gs.closeDock}}},
-		},
+		}...),
 	}
 }
 
@@ -162,6 +162,7 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 // enterDock opens the dock overlay for a town.
 func (gs *GameState) enterDock(t *town.Town) {
 	gs.dockTown = t
+	gs.updateCourier()
 	gs.dockPage = dockPageMenu
 	ViewType = world.ViewTypeDock
 }

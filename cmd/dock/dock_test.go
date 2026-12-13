@@ -33,3 +33,23 @@ func TestCanDockDelegatesToAdjacentTown(t *testing.T) {
 		t.Fatal("should dock from adjacent water")
 	}
 }
+
+func TestNearestPortSkipsIsolatedHarbour(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	port := func(x, y int) town.Town { return town.NewTownForTest(common.Coordinates{X: x, Y: y}, cfg) }
+	home, isolated, reachable := port(1, 2), port(2, 5), port(9, 2)
+	ports := town.TestTownsWith(home, isolated, reachable)
+	water := stubWorld{}
+	for x := 2; x <= 8; x++ {
+		water[common.CoordToKey(common.Coordinates{X: x, Y: 2})] = true
+	}
+	start := common.Coordinates{X: 2, Y: 2}
+	dest, steps := NearestPort(start, water, ports, home.GetID())
+	if dest == nil || dest.GetID() != reachable.GetID() || steps != 6 {
+		t.Fatalf("expected the reachable port six steps away, got %d steps", steps)
+	}
+	delete(water, common.CoordToKey(common.Coordinates{X: 5, Y: 2}))
+	if dest, _ := NearestPort(start, water, ports, home.GetID()); dest != nil {
+		t.Fatal("offered a delivery across land")
+	}
+}

@@ -46,6 +46,7 @@ and is not something you can trim your way out of.
 | `Enter` / `O` | Dock at an adjacent town |
 | `H` | Hail a ship you have come alongside |
 | `X` | Examine ships and towns in sight |
+| `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
 | `M` | World minimap |
@@ -54,6 +55,11 @@ and is not something you can trim your way out of.
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |
+
+At the dock, look for a letter bound for the nearest other port reachable by water.
+Press **J** to accept and mark it. The price is fixed and the letter takes no cargo
+space. Dock at the named port to collect payment. You can carry one letter at a
+time. Clearing the mark or following a tavern lead keeps the letter aboard.
 
 A marked lead stays in the side panel after you leave port. Its bearing and distance point straight to the destination, which may take you across land. Use the chart to plan around the coast. Marking another report replaces the first.
 
