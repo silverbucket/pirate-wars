@@ -174,6 +174,15 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
+	case dockPageStores:
+		switch name {
+		case "B":
+			m.buyFood()
+			return true
+		case "O":
+			m.payArrears()
+			return true
+		}
 	case dockPageMerchant:
 		n := len(economy.AllGoods)
 		switch name {
@@ -604,6 +613,7 @@ func dockKeyMap() KeyMap {
 				gs.openDockPage(dockPageCrew)
 			}
 		}},
+		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
 		dutyItem("N", navigator), dutyItem("Q", quartermaster),
 		{
 			key:            []string{"M"},

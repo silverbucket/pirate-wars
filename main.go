@@ -55,6 +55,7 @@ type GameState struct {
 	windSource, traderSource *rand.PCG
 
 	company shipCompany
+	stores  upkeep
 	offers  [2]courierJob
 
 	history       []logEntry
@@ -88,10 +89,10 @@ type GameState struct {
 	merchantQty   int
 	tavernVisited bool
 	startedAt     time.Time
-	travelRate   int
-	tickProgress int
-	splashImage  *ebiten.Image
-	minimapTex   *ebiten.Image
+	travelRate    int
+	tickProgress  int
+	splashImage   *ebiten.Image
+	minimapTex    *ebiten.Image
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -133,6 +134,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		hold:         player.NewHold(economyCfg),
 	}
 	gs.company = startingCompany(seed)
+	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
 	gs.world = world.Init(gs.logger, rand.New(rand.NewPCG(seed, 2)))
 	gs.towns = town.Init(gs.world, gs.logger, economyCfg, rand.New(rand.NewPCG(seed, 3)))
@@ -149,6 +151,7 @@ func (gs *GameState) processTick() {
 	}
 	gs.clock.Tick()
 	gs.resolveSailingTick()
+	gs.upkeepTick()
 	gs.world.AdvanceAnimation()
 }
 
@@ -572,6 +575,26 @@ func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.Viewab
 		}
 	}
 	y = sailCard.Max.Y + 10
+	if examine.GetName() == "" && gs.clock != nil {
+		drawCard(screen, image.Rect(x, y, rightX, y+72), 8, colorPanelRaised, colorSubtleEdge)
+		foodColor, payColor := colorText, colorText
+		if gs.stores.Food <= 1 {
+			foodColor = colorWarn
+		}
+		_, due := gs.payday()
+		if due > gs.hold.Gold || gs.stores.Arrears > 0 {
+			payColor = colorWarn
+		}
+		drawTextFace(screen, fmt.Sprintf("Food %dd · Morale %d", gs.stores.Food, gs.stores.Morale), x+10, y+8, gfx.FaceSmall(), foodColor)
+		drawTextFace(screen, gs.payForecast(), x+10, y+28, gfx.FaceSmall(), payColor)
+		hint := "Supplies at port (U)"
+		if gs.stores.Morale < lowMorale {
+			hint = "Low morale · Speed -25%"
+			foodColor = colorDanger
+		}
+		drawTextFace(screen, hint, x+10, y+48, gfx.FaceSmall(), foodColor)
+		y += 82
+	}
 
 	// 5. Contextual Bottom Card (Examine > Chart Mark > Docked / Calm Sea Status).
 	availH := sidePanelRect.Max.Y - y - 10

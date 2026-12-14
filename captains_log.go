@@ -21,6 +21,7 @@ const (
 
 // Keep the facts, including the amount actually paid, independent of later prices.
 type logEntry struct {
+	Morale      int
 	Duty        assignment
 	Tick        int
 	PortID      string
@@ -34,7 +35,9 @@ type logEntry struct {
 
 func (gs *GameState) record(entry logEntry) {
 	entry.Tick = gs.clock.CurrentTick()
-	entry.PortID = gs.dockTown.GetID()
+	if gs.dockTown != nil {
+		entry.PortID = gs.dockTown.GetID()
+	}
 	entry.Balance = gs.hold.Gold
 	// The dock clock is stopped. Show consecutive clicks on one commodity
 	// as a single shipment, even when the quote changed between units.
@@ -95,6 +98,9 @@ func (gs *GameState) logScreen() overlayScreen {
 	for i := end - 1; i >= max(0, end-logPageSize); i-- {
 		e := gs.history[i]
 		action := string(e.Event)
+		if e.Morale != 0 {
+			action += fmt.Sprintf(" · morale %+d", e.Morale)
+		}
 		switch e.Event {
 		case boughtCargo, soldCargo:
 			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
@@ -112,7 +118,10 @@ func (gs *GameState) logScreen() overlayScreen {
 		}
 		day := gs.clock.TicksPerDay()
 		minutes := (e.Tick % day) * 1440 / day
-		portName := gs.towns.GetByID(e.PortID).GetName()
+		portName := "At sea"
+		if e.PortID != "" {
+			portName = gs.towns.GetByID(e.PortID).GetName()
+		}
 		timeStamp := fmt.Sprintf("D%d %02d:%02d", 1+e.Tick/day, minutes/60, minutes%60)
 
 		goldStr := "—"

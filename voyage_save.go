@@ -24,6 +24,7 @@ var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different game version or settings")
 
 type voyageSave struct {
+	Stores                   *upkeep
 	Company                  *shipCompany
 	Version                  int
 	Seed                     uint64
@@ -51,8 +52,9 @@ func (gs *GameState) snapshot() voyageSave {
 	wind, _ := gs.windSource.MarshalBinary()
 	traders, _ := gs.traderSource.MarshalBinary()
 	company := gs.company
+	stores := gs.stores
 	s := voyageSave{
-		Company: &company,
+		Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
@@ -85,6 +87,13 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs := newVoyage(logger, s.Seed)
 	// Voyages saved before crew existed start with the seeded company.
+	if s.Stores != nil {
+		u := *s.Stores
+		if u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears%wages != 0 || u.Arrears/wages > s.Tick/gs.clock.TicksPerDay()/2 {
+			return nil, errInvalidVoyage
+		}
+		gs.stores = u
+	}
 	if s.Company != nil {
 		if !s.Company.valid() {
 			return nil, errInvalidVoyage
@@ -156,7 +165,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.job.accepted = true
 	}
 	for _, e := range s.History {
-		if e.Tick < 0 || e.Tick > s.Tick || gs.towns.GetByID(e.PortID) == nil || (e.Event == tookLetter && gs.towns.GetByID(e.Destination) == nil) {
+		if e.Tick < 0 || e.Tick > s.Tick || (e.PortID != "" && gs.towns.GetByID(e.PortID) == nil) || (e.Event == tookLetter && gs.towns.GetByID(e.Destination) == nil) {
 			return nil, errInvalidVoyage
 		}
 	}
