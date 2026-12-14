@@ -76,9 +76,17 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 		f.Close()
 		fmt.Printf("captured %s\n", outPath)
 	}
-	// Also emit a crisp 2× zoomed close-up centered on the sailing ship in shot 17.
-	if c.shots[c.idx].name == "17-sailing-shallow-coast" {
+	// Also emit a crisp 2× zoomed close-up centered on the sailing ship in shot 17,
+	// and 3× zoomed crops of the seawall joins at Coral Gate, Pearl Reach, and Port Indigo.
+	switch c.shots[c.idx].name {
+	case "17-sailing-shallow-coast":
 		saveShipCloseup(img, filepath.Join(c.dir, "22-ship-closeup-wake.png"))
+	case "01-harbour-start":
+		saveZoomCrop(img, 240, 110, 230, 230, 3, filepath.Join(c.dir, "23a-seawall-coral-gate-3x.png"))
+	case "20-second-port-highland":
+		saveZoomCrop(img, 290, 175, 240, 220, 3, filepath.Join(c.dir, "23b-seawall-pearl-reach-3x.png"))
+	case "21-third-port-bay":
+		saveZoomCrop(img, 210, 170, 240, 200, 3, filepath.Join(c.dir, "23c-seawall-port-indigo-3x.png"))
 	}
 	c.idx++
 	c.wait = 0
@@ -94,16 +102,22 @@ func (c *captureRunner) Layout(w, h int) (int, int) {
 func saveShipCloseup(src *image.RGBA, outPath string) {
 	// Player ship sits near the center of viewportRect (0, 0, 819, 540).
 	cx, cy := viewportRect.Dx()/2, viewportRect.Dy()/2
-	const cropW, cropH = 300, 220
-	x0, y0 := cx-cropW/2, cy-cropH/2
-	zoom := image.NewRGBA(image.Rect(0, 0, cropW*2, cropH*2))
-	for y := 0; y < cropH; y++ {
-		for x := 0; x < cropW; x++ {
-			p := src.RGBAAt(x0+x, y0+y)
-			zoom.SetRGBA(x*2, y*2, p)
-			zoom.SetRGBA(x*2+1, y*2, p)
-			zoom.SetRGBA(x*2, y*2+1, p)
-			zoom.SetRGBA(x*2+1, y*2+1, p)
+	saveZoomCrop(src, cx-150, cy-110, 300, 220, 2, outPath)
+}
+
+func saveZoomCrop(src *image.RGBA, x0, y0, w, h, scale int, outPath string) {
+	b := src.Bounds()
+	zoom := image.NewRGBA(image.Rect(0, 0, w*scale, h*scale))
+	for y := 0; y < h; y++ {
+		sy := min(max(y0+y, b.Min.Y), b.Max.Y-1)
+		for x := 0; x < w; x++ {
+			sx := min(max(x0+x, b.Min.X), b.Max.X-1)
+			p := src.RGBAAt(sx, sy)
+			for dy := 0; dy < scale; dy++ {
+				for dx := 0; dx < scale; dx++ {
+					zoom.SetRGBA(x*scale+dx, y*scale+dy, p)
+				}
+			}
 		}
 	}
 	if f, err := os.Create(outPath); err == nil {
@@ -469,6 +483,43 @@ func TestMain(m *testing.M) {
 					}
 					gs.player.SetPos(bestWater)
 					gs.player.SetHeading(common.FacingSW)
+					gs.handleKeyPress("1")
+				},
+			},
+			{
+				name: "24-highland-cluster",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					// Find a water cell directly adjacent to a large Highland/Rock ridge
+					// so a full highland cluster sits cleanly inside the viewport.
+					bestScore := -1
+					bestWater := gs.player.GetPos()
+					w, h := gs.world.GetWidth(), gs.world.GetHeight()
+					for y := 8; y < h-8; y += 2 {
+						for x := 8; x < w-8; x += 2 {
+							tt := gs.world.GetPositionType(common.Coordinates{X: x, Y: y})
+							if tt != common.TerrainTypeShallowWater && tt != common.TerrainTypeOpenWater {
+								continue
+							}
+							score := 0
+							for dy := -3; dy <= 3; dy++ {
+								for dx := -4; dx <= 4; dx++ {
+									nt := gs.world.GetPositionType(common.Coordinates{X: x + dx, Y: y + dy})
+									if nt == common.TerrainTypeHighland {
+										score += 2
+									} else if nt == common.TerrainTypeRock || nt == common.TerrainTypePeak {
+										score += 3
+									}
+								}
+							}
+							if score > bestScore {
+								bestScore = score
+								bestWater = common.Coordinates{X: x, Y: y}
+							}
+						}
+					}
+					gs.player.SetPos(bestWater)
+					gs.player.SetHeading(common.FacingE)
 					gs.handleKeyPress("1")
 				},
 			},

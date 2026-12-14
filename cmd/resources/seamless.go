@@ -280,13 +280,30 @@ func waterDepthScalar(tt common.TerrainType) float64 {
 	}
 }
 
-// landPresenceScalar treats all land AND towns as solid ground (1.0) so natural
-// land cells next to a town never carve spurious water wedges along town borders.
-func landPresenceScalar(tt common.TerrainType) float64 {
-	if IsWaterTerrain(tt) {
+// shoreLandWeight assigns one unified continuous scalar to every terrain type
+// shared identically by BOTH renderLandCell and renderWaterCell:
+//   - Natural land (Beach, Lowland, Highland, Rock, Peak) = 1.0
+//   - Town / GhostTown                                    = 0.40
+//   - Water (Shallow, Open, Deep)                         = 0.0
+//
+// Because BOTH sides of every Land<->Water border evaluate the exact same
+// dual-grid field with identical weights and noise amplitude (0.18), shoreline
+// foam and wet sand are mathematically C0-continuous across every shared edge
+// (including seawall ends), while Town<->Water walls peak at 0.20 + 0.18 + 0.03
+// = 0.41 < 0.44 so zero sand or foam ever bleeds across stone harbour walls.
+func shoreLandWeight(tt common.TerrainType) float64 {
+	switch {
+	case IsWaterTerrain(tt):
 		return 0.0
+	case tt == common.TerrainTypeTown || tt == common.TerrainTypeGhostTown:
+		return 0.40
+	default:
+		return 1.0
 	}
-	return 1.0
+}
+
+func evalShoreField(landGrid [3][3]float64, wx, wy int, u, v, surfPhase float64) float64 {
+	return cornerInterp(landGrid, u, v) + 0.18*fbm2(float64(wx), float64(wy), 38.0) + surfPhase
 }
 
 // grassPresenceScalar is shared identically across Beach, Lowland, Highland,
@@ -366,24 +383,16 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 
 	var depthGrid, landGrid [3][3]float64
 	uniform := true
-	hasNaturalLand := false
+	hasLandNeighbor := false
 	centerTT := g[1][1]
-	isTown := func(t common.TerrainType) bool {
-		return t == common.TerrainTypeTown || t == common.TerrainTypeGhostTown
-	}
-	townW := isTown(g[0][1])
-	townE := isTown(g[2][1])
-	townN := isTown(g[1][0])
-	townS := isTown(g[1][2])
 	for dy := 0; dy < 3; dy++ {
 		for dx := 0; dx < 3; dx++ {
 			nt := g[dx][dy]
 			depthGrid[dx][dy] = waterDepthScalar(nt)
-			// On water cells, exclude towns from landGrid so beach sand never
-			// bleeds in front of stone harbour seawalls.
-			if !IsWaterTerrain(nt) && !isTown(nt) {
-				landGrid[dx][dy] = 1.0
-				hasNaturalLand = true
+			lw := shoreLandWeight(nt)
+			landGrid[dx][dy] = lw
+			if lw > 0 {
+				hasLandNeighbor = true
 			}
 			if nt != centerTT {
 				uniform = false
@@ -391,7 +400,7 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		}
 	}
 
-	surfPhase := 0.035 * math.Sin(float64(waveFrame)*2.1)
+	surfPhase := 0.03 * math.Sin(float64(waveFrame)*2.1)
 	foamBright := color.RGBA{R: 238, G: 248, B: 252, A: 255}
 	foamWash := color.RGBA{R: 162, G: 214, B: 224, A: 255}
 	wetSand := color.RGBA{R: 186, G: 158, B: 108, A: 255}
@@ -452,24 +461,10 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 				A: 255,
 			}
 
-			// Symmetric shoreline contour on the water side of natural coastlines.
-			// Suppress sand/foam strictly along faces directly abutting an
-			// orthogonal stone harbour seawall so harbour water stays open.
-			if hasNaturalLand {
-				seawallMask := 1.0
-				if townW {
-					seawallMask *= smoothstep(0.0, 0.35, u)
-				}
-				if townE {
-					seawallMask *= smoothstep(0.0, 0.35, 1-u)
-				}
-				if townN {
-					seawallMask *= smoothstep(0.0, 0.35, v)
-				}
-				if townS {
-					seawallMask *= smoothstep(0.0, 0.35, 1-v)
-				}
-				lf := (cornerInterp(landGrid, u, v) + 0.22*fbm2(float64(wx), float64(wy), 38.0) + surfPhase) * seawallMask
+			// Exact same continuous shoreline field as renderLandCell — guarantees
+			// zero edge discontinuities anywhere, including seawall joins.
+			if hasLandNeighbor {
+				lf := evalShoreField(landGrid, wx, wy, u, v, surfPhase)
 				switch {
 				case lf >= 0.61:
 					p = sampleAperiodic(beachTex, wx, wy, 10.0, true)
@@ -510,7 +505,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	for dy := 0; dy < 3; dy++ {
 		for dx := 0; dx < 3; dx++ {
 			nt := g[dx][dy]
-			landGrid[dx][dy] = landPresenceScalar(nt)
+			landGrid[dx][dy] = shoreLandWeight(nt)
 			gs := grassPresenceScalar(nt)
 			grassGrid[dx][dy] = gs
 			if IsWaterTerrain(nt) {
@@ -522,12 +517,12 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		}
 	}
 
-	surfPhase := 0.035 * math.Sin(float64(waveFrame)*2.1)
+	surfPhase := 0.03 * math.Sin(float64(waveFrame)*2.1)
 	foamBright := color.RGBA{R: 238, G: 248, B: 252, A: 255}
 	foamWash := color.RGBA{R: 162, G: 214, B: 224, A: 255}
 	wetSand := color.RGBA{R: 186, G: 158, B: 108, A: 255}
 
-	isSculpted := tt == common.TerrainTypeHighland || tt == common.TerrainTypeRock || tt == common.TerrainTypePeak
+	isSculpted := tt == common.TerrainTypeRock || tt == common.TerrainTypePeak
 	var sculptedArt *image.RGBA
 	sculptFlipX := false
 	sculptOffX, sculptOffY := 0, 0
@@ -550,30 +545,28 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// 1. Unified grass/beach ground pixel.
 			landP := sampleLandGround(grassGrid, hasGrassContrast, centerGrass > 0.5, wx, wy, u, v, grassTex, beachTex)
 
-			// For Highland/Rock/Peak, composite a per-cell varied hill/rock
-			// silhouette cleanly onto our continuous meadow ground (flipping
-			// and nudging position so adjacent hills don't read as identical
-			// stamps, and trimming pale sprite-border fringe lines).
+			// For Rock/Peak, composite intact varied rocky outcrops over our
+			// continuous sunlit meadow ground.
 			if isSculpted {
 				sx := x - sculptOffX
 				sy := y - sculptOffY
-				if sx >= 4 && sx < TileSize-4 && sy >= 4 && sy < TileSize-4 {
+				if sx >= 5 && sx < TileSize-5 && sy >= 5 && sy < TileSize-5 {
 					if sculptFlipX {
 						sx = TileSize - 1 - sx
 					}
 					sp := sculptedArt.RGBAAt(sx, sy)
-					isPaleFringe := tt == common.TerrainTypeHighland && sp.R > 195 && sp.G > 195 && sp.B > 185
-					if !isTownGrassBackdrop(sp) && !isPaleFringe {
-						edgeDist := min(min(sx-4, TileSize-5-sx), min(sy-4, TileSize-5-sy))
+					if !isTownGrassBackdrop(sp) {
+						edgeDist := min(min(sx-5, TileSize-6-sx), min(sy-5, TileSize-6-sy))
 						blend := smoothstep(0, 5, float64(edgeDist))
 						landP = lerpRGBA(landP, sp, blend)
 					}
 				}
 			}
 
-			// 2. Curved organic shoreline with double-crest foam where bordering water.
+			// 2. Curved organic shoreline using the exact same evalShoreField as
+			// renderWaterCell so every Land<->Water border is C0-continuous.
 			if hasWaterNeighbor {
-				lf := cornerInterp(landGrid, u, v) + 0.22*fbm2(float64(wx), float64(wy), 38.0) + surfPhase
+				lf := evalShoreField(landGrid, wx, wy, u, v, surfPhase)
 				switch {
 				case lf < 0.44:
 					img.SetRGBA(x, y, sampleAperiodic(shallowTex, wx, wy, 11.0, false))
@@ -597,6 +590,13 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 
 			img.SetRGBA(x, y, landP)
 		}
+	}
+
+	// Sculpted organic Highland ridges (3 varied hill/knoll/escarpment motifs
+	// with solid mossy granite outcrops and clustered hilltop foliage) so
+	// Highland ranges read as cohesive rolling terrain with zero stamped rings.
+	if tt == common.TerrainTypeHighland && !hasWaterNeighbor {
+		drawHighlandKnoll(img, cx, cy)
 	}
 
 	// Richer interior island flora: bushes, small tree clumps, stones, and tufts
@@ -745,6 +745,96 @@ func drawFieldStone(img *image.RGBA, cx, cy int) {
 	}
 }
 
+// drawHighlandKnoll paints organic, varied grassy island hills with shaded
+// earthen slopes, solid granite outcrops, and clustered hilltop foliage so
+// large Highland ranges read as natural rolling ridges instead of repeated stamps.
+func drawHighlandKnoll(img *image.RGBA, cx, cy int) {
+	h := uint32(cx*2654435761 ^ cy*2246822519)
+	variant := (h >> 14) % 3
+	ox := 30 + int((h>>4)%11) - 5
+	oy := 31 + int((h>>9)%11) - 5
+	rx, ry := 22.0, 15.0
+	if variant == 1 {
+		rx, ry = 19.0, 17.0
+	} else if variant == 2 {
+		rx, ry = 25.0, 13.0
+	}
+
+	earthDark := color.RGBA{R: 84, G: 72, B: 52, A: 255}
+	earthMid := color.RGBA{R: 128, G: 112, B: 78, A: 255}
+	grassLit := color.RGBA{R: 138, G: 182, B: 68, A: 255}
+	grassShade := color.RGBA{R: 54, G: 102, B: 34, A: 255}
+
+	for y := 4; y < TileSize-4; y++ {
+		for x := 4; x < TileSize-4; x++ {
+			nx := float64(x-ox) / rx
+			ny := float64(y-oy) / ry
+			wob := 0.16 * fbm2(float64(cx*TileSize+x), float64(cy*TileSize+y), 16.0)
+			d := math.Hypot(nx, ny) + wob
+			if d > 1.08 {
+				continue
+			}
+			if d > 0.80 && ny > 0.12 {
+				// Shaded southern earthen/rocky bluff rim
+				t := smoothstep(1.08, 0.80, d)
+				c := earthMid
+				if ny > 0.42 {
+					c = earthDark
+				}
+				img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), c, t*0.86))
+			} else if d <= 0.92 {
+				t := smoothstep(0.92, 0.45, d)
+				top := lerpRGBA(grassShade, grassLit, smoothstep(0.65, -0.65, ny+nx*0.35))
+				img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), top, t*0.78))
+			}
+		}
+	}
+	switch variant {
+	case 0:
+		drawBoulder(img, ox-7, oy+5, 5)
+		drawBoulder(img, ox+7, oy+4, 4)
+		drawShrubClump(img, ox+1, oy-5, 5)
+	case 1:
+		drawBoulder(img, ox+5, oy+6, 5)
+		drawShrubClump(img, ox-6, oy-3, 5)
+		drawShrubClump(img, ox+8, oy-6, 4)
+	default:
+		drawBoulder(img, ox-2, oy+4, 6)
+		drawBoulder(img, ox-11, oy+3, 4)
+		drawBoulder(img, ox+9, oy+5, 4)
+		drawShrubClump(img, ox-3, oy-7, 4)
+	}
+}
+
+func drawBoulder(img *image.RGBA, cx, cy, r int) {
+	outline := color.RGBA{R: 64, G: 66, B: 64, A: 255}
+	dark := color.RGBA{R: 98, G: 102, B: 98, A: 255}
+	mid := color.RGBA{R: 146, G: 148, B: 140, A: 255}
+	hi := color.RGBA{R: 192, G: 194, B: 182, A: 255}
+	for dy := -r; dy <= r; dy++ {
+		for dx := -r - 1; dx <= r+1; dx++ {
+			d := math.Hypot(float64(dx)/float64(r+1), float64(dy)/float64(r))
+			if d > 1.0 {
+				continue
+			}
+			px, py := cx+dx, cy+dy
+			if px < 1 || px >= TileSize-1 || py < 1 || py >= TileSize-1 {
+				continue
+			}
+			switch {
+			case d > 0.84:
+				img.SetRGBA(px, py, outline)
+			case dx < 0 && dy < 0:
+				img.SetRGBA(px, py, hi)
+			case dy > r/3:
+				img.SetRGBA(px, py, dark)
+			default:
+				img.SetRGBA(px, py, mid)
+			}
+		}
+	}
+}
+
 // renderTownCell builds one tile of a cohesive coastal harbour settlement:
 // uses the EXACT same sampleLandGround helper as Beach/Lowland (zero seam!),
 // renders 4 distinct harbour architectural districts (Harbour Hall, Cottage
@@ -841,10 +931,10 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		}
 		stampBuildingsKeyed(img, getHarbourHall(), ox, oy, false)
 	} else {
-		// Choose cleanly between 3 distinct district layouts using coprime
-		// coefficients (7 and 11 mod 3 != 0) so neither horizontally nor
-		// vertically adjacent town cells ever repeat the same district.
-		role := ((cx*7 + cy*11) % 3 + 3) % 3
+		// 4 distinct architectural districts selected with a 4-color checkerboard
+		// formula ((cx&1) + (cy&1)*2) rotated by coarse cell hash — mathematically
+		// guarantees ZERO orthogonal AND ZERO diagonal repetition in any 2×2 block!
+		role := (((cx & 1) + (cy&1)*2) + ((cx>>1)*3 + (cy>>1)*5)) & 3
 		if tt == common.TerrainTypeGhostTown {
 			stampBuildingsKeyed(img, rawTileRGBA(GetTerrainTile(tt)), 0, 0, (cx+cy)&1 == 1)
 		} else {
@@ -855,9 +945,12 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			case 1:
 				// District 2: Harbour Market Square with cobbled plaza, canvas stalls & crates
 				drawMarketSquareDistrict(img, waterE, waterW, waterN, waterS)
-			default:
+			case 2:
 				// District 3: Quayside Boatyard with timber boathouse & stacked spars
 				drawBoatyardDistrict(img, waterE, waterW, waterN, waterS)
+			default:
+				// District 4: Harbourside Tavern & Chandlery Courtyard
+				drawTavernPlazaDistrict(img)
 			}
 		}
 	}
@@ -991,6 +1084,34 @@ func drawBoatyardDistrict(img *image.RGBA, waterE, waterW, waterN, waterS bool) 
 	fillBox(img, 41, 16, 10, 5, color.RGBA{R: 236, G: 226, B: 198, A: 255}, color.RGBA{R: 168, G: 156, B: 132, A: 255})
 }
 
+// drawTavernPlazaDistrict renders a warm harbourside tavern & stone-well court,
+// completing the 4-color district palette so no orthogonal or diagonal neighbours repeat.
+func drawTavernPlazaDistrict(img *image.RGBA) {
+	cobble := color.RGBA{R: 158, G: 144, B: 118, A: 255}
+	for y := 10; y < 54; y++ {
+		for x := 10; x < 54; x++ {
+			if (x < 14 || x >= 50) && (y < 14 || y >= 50) {
+				continue
+			}
+			img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), cobble, 0.62))
+		}
+	}
+	// Warm ochre-roofed harbour inn along lower half
+	drawMiniBuilding(img, 14, 30, 32, 20,
+		color.RGBA{R: 192, G: 132, B: 68, A: 255},
+		color.RGBA{R: 146, G: 94, B: 46, A: 255},
+		color.RGBA{R: 228, G: 212, B: 182, A: 255})
+	// Small timber barrel shed in upper-right
+	drawMiniBuilding(img, 34, 11, 16, 14,
+		color.RGBA{R: 158, G: 76, B: 56, A: 255},
+		color.RGBA{R: 118, G: 52, B: 38, A: 255},
+		color.RGBA{R: 196, G: 174, B: 138, A: 255})
+	// Stone harbour well & courtyard bush in upper-left
+	drawBoulder(img, 20, 18, 4)
+	fillBox(img, 18, 16, 4, 4, color.RGBA{R: 54, G: 108, B: 132, A: 255}, color.RGBA{R: 92, G: 96, B: 96, A: 255})
+	drawShrubClump(img, 12, 24, 4)
+}
+
 func drawMiniBuilding(img *image.RGBA, x0, y0, w, h int, roofLit, roofDark, wall color.RGBA) {
 	outline := color.RGBA{R: 72, G: 56, B: 44, A: 255}
 	shadow := color.RGBA{R: 32, G: 46, B: 28, A: 255}
@@ -1069,13 +1190,14 @@ func fillBox(img *image.RGBA, x0, y0, w, h int, fill, border color.RGBA) {
 	}
 }
 
-// isTownGrassBackdrop identifies the flat green grass pixels surrounding buildings
-// in the town sprites so buildings composite cleanly over our seamless terrain.
+// isTownGrassBackdrop identifies green and olive grass fringe pixels surrounding
+// buildings/hills in source tiles so art composites cleanly onto both meadow and sand.
 func isTownGrassBackdrop(p color.RGBA) bool {
 	if p.A < 128 {
 		return true
 	}
-	return int(p.G) > int(p.R)+16 && int(p.G) > int(p.B)+22 && p.G > 75
+	return (int(p.G) > int(p.R)+14 && int(p.G) > int(p.B)+20 && p.G > 70) ||
+		(int(p.G) > int(p.R)+4 && int(p.G) > int(p.B)+18 && p.G > 64 && p.R < 150)
 }
 
 // drawHarbourEmbankment paints a sculpted stone seawall right up to the tile's

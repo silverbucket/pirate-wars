@@ -117,39 +117,42 @@ func drawWakeNorth(frame int) *image.NRGBA {
 	return img
 }
 
-// drawBowWaveNorth paints a vivid, curling white foam bow wave parting the sea
-// right ahead of a north-bound prow and flaring past both cheeks of the hull.
+// drawBowWaveNorth paints a crisp, unbroken whitewater bow wave hugging the
+// wooden prow tightly and curling smoothly back past both cheeks of the hull.
 func drawBowWaveNorth(frame int) *image.NRGBA {
 	s := TileSize
 	img := image.NewNRGBA(image.Rect(0, 0, s, s))
 	cx := float64(s) / 2
-	prowY := 7.0
-	for y := 4; y < 34; y++ {
+	prowY := 11.5
+	for y := 8; y < 38; y++ {
 		dy := float64(y) - prowY
-		if dy < -1.5 {
+		if dy < -2.5 {
 			continue
 		}
-		// Wide parabolic whitewater moustache flaring visibly past both sides of the bow.
-		armX := 3.5 + math.Sqrt(math.Max(0, dy+1.5))*4.9
-		fade := math.Max(0, 1.0-dy/24.0)
+		// Starts tight at the stem (armX=0 at dy=-1.5) so the front forms one
+		// continuous, thick whitewater crest hugging the hull with zero gap.
+		armX := math.Sqrt(math.Max(0, dy+1.5)) * 4.1
+		fade := math.Max(0, 1.0-math.Max(0, dy)/24.0)
 		for x := 0; x < s; x++ {
 			dx := math.Abs(float64(x) - cx)
 			dist := math.Abs(dx - armX)
-			// Bright white crest right on the bow wave curve + soft spray wash just inside.
-			if dist <= 3.0 {
-				n := 0.82 + 0.18*fbm2(float64(x)+float64(frame)*7, dy*1.4, 5.0)
-				a := fade * (1.0 - dist/3.0) * 250 * n
+			// Thickest, brightest foam right at the bow tip (dy in -2..5),
+			// tapering cleanly as it sweeps back along port & starboard cheeks.
+			crestW := 3.6 - math.Min(1.2, math.Max(0, dy)*0.06)
+			if dist <= crestW {
+				n := 0.86 + 0.14*fbm2(float64(x)+float64(frame)*7, dy*1.3, 5.0)
+				a := fade * (1.0 - dist/crestW) * 255 * n
 				if a > 12 {
-					if a > 245 {
-						a = 245
+					if a > 248 {
+						a = 248
 					}
-					img.SetNRGBA(x, y, color.NRGBA{R: 246, G: 253, B: 255, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 248, G: 254, B: 255, A: uint8(a)})
 				}
-			} else if dx < armX && dy < 7 {
-				// Foamy prow cushion right at the stem
-				a := (1.0 - dy/7.0) * (1.0 - dx/armX) * 140
+			} else if dx < armX && dy < 10 {
+				// Dense sunlit whitewater cushion directly beneath the bow
+				a := (1.0 - math.Max(0, dy)/10.0) * (1.0 - dx/(armX+1)) * 185
 				if a > 14 {
-					img.SetNRGBA(x, y, color.NRGBA{R: 210, G: 242, B: 250, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 224, G: 246, B: 254, A: uint8(a)})
 				}
 			}
 		}

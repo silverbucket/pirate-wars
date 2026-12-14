@@ -74,3 +74,53 @@ func TestTownAdjacentLandHasNoWaterNotch(t *testing.T) {
 		}
 	}
 }
+
+// TestLandWaterBorderContinuityNearTown renders BOTH a coastal Land tile and
+// its neighbouring Water tile directly beside a Town seawall corner and verifies
+// that pixel colors transition continuously across their shared 64px border
+// (no straight grass-to-water discontinuity at seawall ends).
+func TestLandWaterBorderContinuityNearTown(t *testing.T) {
+	// 4×3 mini-map around a southern seawall corner (Pearl Reach geometry):
+	//   col 0: Town   Town   Water
+	//   col 1: Town   Town   Water  <-- Water tile at (1, 2)
+	//   col 2: Low    Low    Beach  <-- Land tile at (2, 2) sharing border with (1, 2)
+	//   col 3: Low    Low    Low
+	mini := [4][4]common.TerrainType{
+		{common.TerrainTypeTown, common.TerrainTypeTown, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater},
+		{common.TerrainTypeTown, common.TerrainTypeTown, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater},
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeBeach, common.TerrainTypeBeach},
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland},
+	}
+	gridFor := func(cx, cy int) CellGrid3x3 {
+		var g CellGrid3x3
+		for dy := -1; dy <= 1; dy++ {
+			for dx := -1; dx <= 1; dx++ {
+				g[dx+1][dy+1] = mini[cx+dx][cy+dy]
+			}
+		}
+		return g
+	}
+
+	waterTile := RenderWorldTerrainTile(1, 2, 0, gridFor(1, 2))
+	landTile := RenderWorldTerrainTile(2, 2, 0, gridFor(2, 2))
+
+	// Compare right edge of waterTile (x=63) with left edge of landTile (x=0).
+	var sumDiff float64
+	maxDiff := 0.0
+	for y := 0; y < TileSize; y++ {
+		r1, g1, b1, _ := waterTile.At(TileSize-1, y).RGBA()
+		r2, g2, b2, _ := landTile.At(0, y).RGBA()
+		dr := math.Abs(float64(r1>>8) - float64(r2>>8))
+		dg := math.Abs(float64(g1>>8) - float64(g2>>8))
+		db := math.Abs(float64(b1>>8) - float64(b2>>8))
+		d := (dr + dg + db) / 3.0
+		sumDiff += d
+		if d > maxDiff {
+			maxDiff = d
+		}
+	}
+	avgDiff := sumDiff / float64(TileSize)
+	if avgDiff > 16.0 {
+		t.Fatalf("abrupt discontinuity across Land<->Water border near Town corner: avg channel diff %.2f (max %.2f)", avgDiff, maxDiff)
+	}
+}

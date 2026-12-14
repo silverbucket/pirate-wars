@@ -156,9 +156,7 @@ func (world *MapView) Draw(
 			blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
 		}
 		if bowWave := resources.GetBowWave(v.octant(), frame); bowWave != nil {
-			bx := (v.x + dx*0.16) * cell
-			by := (v.y + dy*0.16) * cell
-			blitRotatedAlpha(dst, bowWave, bx-camX, by-camY, v.tilt(), alpha)
+			blitRotatedAlpha(dst, bowWave, v.x*cell-camX, v.y*cell-camY, v.tilt(), alpha)
 		}
 	}
 
