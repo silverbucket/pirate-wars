@@ -202,10 +202,12 @@ func (gs *GameState) drawBearing(dst *ebiten.Image) {
 	camX, camY := gs.world.LastCamera()
 	cell := float64(window.CellSize)
 	x, y := (float64(at.X)+.5)*cell-camX, (float64(at.Y)+.5)*cell-camY
-	if image.Pt(int(x), int(y)).In(viewportRect) {
+	// The command deck covers the bottom strip of the rendered map.
+	visible := overlayRegion()
+	if image.Pt(int(x), int(y)).In(visible) {
 		return
 	}
-	cx, cy := float64(viewportRect.Dx())/2, float64(viewportRect.Dy())/2
+	cx, cy := float64(visible.Dx())/2, float64(visible.Dy())/2
 	dx, dy := x-cx, y-cy
 	scale := min((cx-98)/math.Abs(dx), (cy-62)/math.Abs(dy))
 	p := image.Pt(int(cx+dx*scale), int(cy+dy*scale))
