@@ -205,7 +205,7 @@ func clampByte(v float64) uint8 {
 // Smooth deterministic world-space value noise in [-1, 1] for organic contours
 // and multi-tile lighting variation that stay 100% continuous across tile borders.
 func hash2D(ix, iy int) float64 {
-	h := uint32(ix*374761393 + iy*668265263)
+	h := uint32(ix)*374761393 + uint32(iy)*668265263
 	h = (h ^ (h >> 13)) * 1274126177
 	h = h ^ (h >> 16)
 	return float64(h&0xFFFF)/32767.5 - 1.0
@@ -668,7 +668,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 					case rSlope < -0.020:
 						crag = lerpRGBA(rockMid, rockShade, smoothstep(0.020, 0.095, -rSlope))
 					default:
-						crag = lerpRGBA(rockShade, rockLit, smoothstep(-0.020, 0.022, rSlope))
+						crag = lerpRGBA(rockMid, rockLit, smoothstep(-0.020, 0.022, rSlope))
 					}
 					rockBlend := smoothstep(0.42, 0.65, rf)
 					landP = lerpRGBA(landP, crag, rockBlend)
@@ -783,7 +783,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 // scatterMeadowDetails places organic pixel-art shrub/tree clumps, mossy stones,
 // grass tufts, and tiny sunlit blossoms across interior Lowland cells.
 func scatterMeadowDetails(img *image.RGBA, cx, cy int) {
-	h := uint32(cx*73856093 ^ cy*19349663)
+	h := mixHash(cx, cy)
 	tuftDark := color.RGBA{R: 46, G: 94, B: 24, A: 255}
 	tuftLight := color.RGBA{R: 136, G: 184, B: 64, A: 255}
 	blossom := color.RGBA{R: 242, G: 220, B: 138, A: 255}

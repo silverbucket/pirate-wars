@@ -33,10 +33,22 @@ func (world *MapView) waterNeighbors(c common.Coordinates) resources.WaterNeighb
 	}
 }
 
-// typeAt returns the terrain type at (x, y), or fallback out of bounds.
+// typeAt returns the terrain type at (x, y), clamping out-of-bounds coordinates
+// to the map edge so border cells sample consistent neighbors.
 func (world *MapView) typeAt(x, y int, fallback common.TerrainType) common.TerrainType {
-	if x < 0 || y < 0 || x >= world.GetWidth() || y >= world.GetHeight() {
+	w, h := world.GetWidth(), world.GetHeight()
+	if w <= 0 || h <= 0 {
 		return fallback
+	}
+	if x < 0 {
+		x = 0
+	} else if x >= w {
+		x = w - 1
+	}
+	if y < 0 {
+		y = 0
+	} else if y >= h {
+		y = h - 1
 	}
 	return world.terrain.Cells[x][y]
 }
