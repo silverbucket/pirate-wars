@@ -23,6 +23,7 @@ func helpScreenSections() []helpSection {
 				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
 				{"Space", "Pause or resume. F cycles time, 8 toggles fast travel."},
 				{"M", "Open the chart. Tap a port to mark it, C to clear."},
+				{"K", "Manage the crew. C shows your captain’s record."},
 				{"V", "Captain’s quarters. S saves, R loads."},
 				{"G", "Read the log at sea or in port. ← / → turns pages."},
 			}},
@@ -34,7 +35,7 @@ func helpScreenSections() []helpSection {
 		}},
 		{title: "In port", rows: [][2]string{
 			{"↑ / ↓", "Choose a stop, Enter to visit. Esc goes back or leaves port."},
-			{"K / J", "Assign crew duties or take a courier letter at the dock."},
+			{"H / J", "Recruit heroes and hands or take a courier letter."},
 			{"M", "Visit the merchant. B buys and V sells the selected goods."},
 			{"T / S / U", "Visit the tavern, shipwright or supplies."},
 		}},

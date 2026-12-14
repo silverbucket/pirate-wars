@@ -25,7 +25,8 @@ func (gs *GameState) updateCourier() {
 		gs.courierPaid = gs.job.reward
 		gs.hold.Gold += gs.courierPaid
 		gs.company.Officer.XP++
-		gs.record(logEntry{Event: paidLetter, Gold: gs.courierPaid, Duty: gs.company.Duty})
+		gs.company.Deliveries++
+		gs.record(logEntry{Event: paidLetter, Officer: gs.company.Officer.Name, Gold: gs.courierPaid, Duty: gs.company.Duty})
 		if gs.markedLead == gs.job.mark() {
 			gs.markedLead = tavern.Rumor{}
 		}
@@ -34,13 +35,17 @@ func (gs *GameState) updateCourier() {
 	if gs.world == nil || gs.player == nil || gs.towns == nil {
 		return
 	}
-	routes := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID())
+	gs.previewRoutes(gs.dockTown.GetID())
+	gs.selectOffer()
+}
+
+func (gs *GameState) previewRoutes(home string) {
+	routes := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, home)
 	for i, r := range routes {
 		if r.Port != nil {
 			gs.offers[i] = gs.newLetter(r.Port.GetID(), r.Steps, duties[i])
 		}
 	}
-	gs.selectOffer()
 }
 
 func (gs *GameState) selectOffer() {
@@ -51,9 +56,13 @@ func (gs *GameState) selectOffer() {
 }
 
 func (gs *GameState) newLetter(destination string, steps int, duty assignment) courierJob {
+	return letterQuote(destination, steps, duty, gs.company.Officer.Share)
+}
+
+func letterQuote(destination string, steps int, duty assignment, share int) courierJob {
 	reward := 8 + steps/10
 	if duty == quartermaster {
-		reward -= gs.company.Officer.Share
+		reward -= share
 	}
 	return courierJob{destination: destination, steps: steps, reward: reward}
 }
@@ -87,7 +96,7 @@ func (gs *GameState) courierRows() []overlayRow {
 	}
 	if gs.job.destination == "" {
 		if gs.offers[0].destination != "" {
-			rows = append(rows, overlayRow{text: "No second route. Assign a navigator in Crew (K) for local work."})
+			rows = append(rows, overlayRow{text: "No second route. Return to your ship (Esc, K) to assign a navigator."})
 		}
 		return rows
 	}

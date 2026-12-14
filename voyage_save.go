@@ -55,6 +55,7 @@ func (gs *GameState) snapshot() voyageSave {
 	wind, _ := gs.windSource.MarshalBinary()
 	traders, _ := gs.traderSource.MarshalBinary()
 	company := gs.company
+	company.Companions = append([]officer(nil), gs.company.Companions...)
 	stores := gs.stores
 	s := voyageSave{
 		Damage: gs.damage, Company: &company, Stores: &stores,
@@ -107,6 +108,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 		gs.company = *s.Company
+		gs.company.Companions = append([]officer(nil), s.Company.Companions...)
 	}
 	if s.FineSails {
 		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
@@ -180,7 +182,12 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.Duty)
 		gs.job.accepted = true
 	}
+	// Older saves recorded deliveries only in the log.
+	gs.company.Deliveries = 0
 	for _, e := range s.History {
+		if e.Event == paidLetter {
+			gs.company.Deliveries++
+		}
 		if e.Tick < 0 || e.Tick > s.Tick || (e.PortID != "" && gs.towns.GetByID(e.PortID) == nil) || (e.Event == tookLetter && gs.towns.GetByID(e.Destination) == nil) {
 			return nil, errInvalidVoyage
 		}

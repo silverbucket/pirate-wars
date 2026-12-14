@@ -110,3 +110,23 @@ Waiting with sails furled and ignoring empty stores also ended a voyage on
 day 10. The log (G) showed missed meals. Loading the departure save reproduced
 the loss. N started a fresh company. These timings use a scripted helm in the
 running game. Manual steering and traffic can change the outcome.
+
+## Recruitment and captain playtest
+
+On the crew branch based on `3bb12fa`, the scripted 1280×800 run used seed
+42 to compare a local hire with the starting officer. At Coral Gate, Enter,
+H, R and B hired Barbara Morse and one deckhand. The purse fell from 50 to
+34 gold. M and B bought one rum. H, Right and F gave it to Barbara for a
+toast to a lost crew. The hold was empty and 28 gold remained.
+
+Escape twice, K and Right showed Barbara with 1 XP and a 34% navigator
+bonus. N and C showed Captain Storm Oiltown with 1 XP and 1 extra morale
+per payday. After closing both pages and sailing at full sail for 15 ticks,
+K still showed Barbara on duty and 13 hands. The route quotes had disappeared
+in open water.
+
+Both heroes were pearl divers with the same favor. Try more varied requests
+before expanding the number of favors per hero. Check whether a full crew
+of 18 hands makes trader demands too easy at the current flat wage.
+
+The [company implementation plan](COMPANY.md) tracks the next playable steps from captain creation through independent commands.

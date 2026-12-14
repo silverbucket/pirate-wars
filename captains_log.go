@@ -21,6 +21,7 @@ const (
 
 // Keep the facts, including the amount actually paid, independent of later prices.
 type logEntry struct {
+	Officer     string
 	Morale      int
 	Duty        assignment
 	Tick        int
@@ -91,8 +92,8 @@ func (gs *GameState) logScreen() overlayScreen {
 			}
 		case paidLetter:
 			icon = letterIcon
-			if e.Duty != "" {
-				action = fmt.Sprintf("Letter delivered · %s +1 XP", gs.company.Officer.Name)
+			if e.Officer != "" {
+				action = fmt.Sprintf("Letter delivered · %s +1 XP", e.Officer)
 			}
 		}
 		day := gs.clock.TicksPerDay()

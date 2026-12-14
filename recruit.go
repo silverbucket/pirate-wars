@@ -1,0 +1,143 @@
+package main
+
+import (
+	"fmt"
+
+	"pirate-wars/cmd/economy"
+)
+
+const (
+	maxHands  = 18
+	handPrice = 4
+	heroPrice = 12
+)
+
+func (gs *GameState) face(index int) int {
+	if index >= len(gs.faces) {
+		return 0
+	}
+	return gs.faces[index]
+}
+
+func (gs *GameState) localRecruit() officer {
+	if gs.towns != nil && gs.dockTown != nil {
+		for i, t := range gs.towns.GetTowns() {
+			if t.GetID() == gs.dockTown.GetID() {
+				return gs.recruits[i]
+			}
+		}
+	}
+	return officer{}
+}
+
+func (gs *GameState) canHire(hero officer) bool {
+	if hero.Home == 0 {
+		return false
+	}
+	for i := 0; i <= len(gs.company.Companions); i++ {
+		if gs.company.hero(i).Home == hero.Home {
+			return false
+		}
+	}
+	return true
+}
+
+func (gs *GameState) hireHero() {
+	hero := gs.localRecruit()
+	if !gs.canHire(hero) || gs.hold.Gold < heroPrice {
+		return
+	}
+	gs.hold.Gold -= heroPrice
+	gs.company.Companions = append(gs.company.Companions, hero)
+	gs.heroIndex = len(gs.company.Companions)
+	gs.record(logEntry{Event: logEvent("Hired " + hero.Name), Gold: -heroPrice})
+}
+
+func (gs *GameState) hireHand() {
+	if gs.company.Hands >= maxHands || gs.hold.Gold < handPrice {
+		return
+	}
+	gs.hold.Gold -= handPrice
+	gs.company.Hands++
+	gs.record(logEntry{Event: "Hired a hand", Gold: -handPrice})
+}
+
+func (o officer) favor() (string, economy.Good) {
+	switch o.Background {
+	case "Former smuggler":
+		return "Patch a smuggler’s sail", economy.GoodCloth
+	case "Reef pilot":
+		return "Sew flags to mark the reef", economy.GoodCloth
+	case "Packet runner":
+		return "Restock the family inn", economy.GoodRum
+	case "Sailmaker":
+		return "Supply the new sail loft", economy.GoodCloth
+	case "Pearl diver":
+		return "Toast the lost crew", economy.GoodRum
+	default:
+		return "Welcome the new pilots", economy.GoodRum
+	}
+}
+
+func (gs *GameState) helpHero() {
+	hero := gs.company.hero(gs.heroIndex)
+	_, good := hero.favor()
+	if hero.FavorDone || gs.hold.Cargo.Remove(good, 1) != 1 {
+		return
+	}
+	hero.FavorDone = true
+	hero.XP++
+	gs.record(logEntry{Event: logEvent("Helped " + hero.Name + " · 1 " + good.String())})
+}
+
+func (gs *GameState) recruitKey(key string) bool {
+	switch key {
+	case "R":
+		gs.hireHero()
+	case "B":
+		gs.hireHand()
+	case "F":
+		gs.helpHero()
+	case "Left":
+		gs.cycleHero(-1)
+	case "Right":
+		gs.cycleHero(1)
+	default:
+		return false
+	}
+	return true
+}
+
+func (gs *GameState) recruitScreen() overlayScreen {
+	hero := gs.localRecruit()
+	card := overlayRow{kind: rowCallout, text: hero.Name + " · " + hero.Background, subtext: hero.Ambition}
+	if gs.canHire(hero) {
+		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", heroPrice), style: btnPrimary, do: gs.hireHero, disabled: gs.hold.Gold < heroPrice, disabledReason: "Not enough gold"}}
+	} else {
+		card.badge = "ABOARD"
+	}
+	rows := []overlayRow{
+		{kind: rowSection, text: "LOCAL HERO   ·   ASSIGN DUTIES ABOARD YOUR SHIP (K)"},
+		card,
+		{kind: rowKPI, kpis: []kpiCell{
+			{label: "NAVIGATOR", value: fmt.Sprintf("+%d%% close-hauled speed", hero.CloseBonus)},
+			{label: "QUARTERMASTER", value: fmt.Sprintf("Second route · %dg share", hero.Share)},
+		}},
+		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d", gs.company.Hands, maxHands), subtext: "Outnumber traders to win demands.", buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: gs.hold.Gold < handPrice || gs.company.Hands >= maxHands}}},
+		{kind: rowSection, text: "CREW FAVORS   ·   1 XP EACH FOR YOU AND YOUR HERO"},
+	}
+	mate := gs.company.hero(gs.heroIndex)
+	task, good := mate.favor()
+	favor := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(mate.Home+1)), text: mate.Name, subtext: task + " · 1 " + good.String()}
+	if mate.FavorDone {
+		favor.badge = "DONE"
+	} else {
+		favor.buttons = []overlayAction{{label: "Give 1 (F)", style: btnInfo, do: gs.helpHero, disabled: gs.hold.Cargo.Amount(good) < 1, disabledReason: "Buy " + good.String() + " at the merchant."}}
+	}
+	rows = append(rows, favor)
+	if len(gs.company.Companions) > 0 {
+		rows = append(rows, gs.heroControls())
+	}
+	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Recruit", rows: rows}
+}

@@ -15,7 +15,7 @@ import (
 )
 
 var commandIcon = map[string]menuIcon{
-	"Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
+	"Crew": hatIcon, "Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
 	"Tack port": wheelIcon, "Tack starboard": wheelIcon, "Examine": spyglassIcon,
 	"Minimap": chartIcon, "Pause": glassIcon, "Speed": sunIcon, "Log": bookIcon, "Voyage": lanternIcon,
 }
@@ -225,7 +225,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ViewType == world.ViewTypeMiniMap {
 		note = "Tap a port to mark its bearing."
 	} else if port := gs.adjacentDockTown(); port != nil {
-		title, detail, note, icon = port.GetName(), "Alongside", "Trade, assign duties or take a letter.", anchorIcon
+		title, detail, note, icon = port.GetName(), "Alongside", "Trade, recruit or take a letter.", anchorIcon
 	}
 	icon.draw(dst, x, y, 40)
 	drawTextFace(dst, truncateText(title, r.Dx()-47, gfx.FaceHeading()), x+47, y+1, gfx.FaceHeading(), menuGold)

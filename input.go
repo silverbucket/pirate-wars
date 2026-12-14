@@ -156,6 +156,8 @@ func (m *GameState) handleKeyPress(name string) {
 		m.processInput(name, hailKeyMap())
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
+	case world.ViewTypeCrew:
+		m.processInput(name, crewKeyMap())
 	case world.ViewTypeVoyage:
 		m.processInput(name, voyageKeyMap())
 	case world.ViewTypeLog:
@@ -198,6 +200,8 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			choices[m.dockFocus%n]()
 		}
 		return true
+	case dockPageRecruit:
+		return m.recruitKey(name)
 	case dockPageStores:
 		switch name {
 		case "B":
@@ -568,6 +572,7 @@ func sailingKeyMap() KeyMap {
 			exec:  (*GameState).openHelp,
 		},
 		logItem(),
+		{key: []string{"K"}, label: "Crew", cat: KeyCatAux, exec: (*GameState).openCrew},
 		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
 		quitItem(),
 	}
@@ -649,17 +654,9 @@ func dockKeyMap() KeyMap {
 				m.closeDock()
 			},
 		},
-		{key: []string{"K"}, cat: KeyCatAction, label: "Crew", barEnabled: func(gs *GameState) bool {
-			return gs.dockTown != nil
-		}, exec: func(gs *GameState) {
-			if gs.dockPage == dockPageCrew {
-				gs.openDockPage(dockPageMenu)
-			} else {
-				gs.openDockPage(dockPageCrew)
-			}
-		}},
+		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
-		dutyItem("N", navigator), dutyItem("Q", quartermaster),
+
 		{
 			key:            []string{"M"},
 			cat:            KeyCatAction,
@@ -783,6 +780,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Hail", hailKeyMap()
 	case world.ViewTypeVoyage:
 		return "Voyage", voyageKeyMap()
+	case world.ViewTypeCrew:
+		return "Crew", crewKeyMap()
 	case world.ViewTypeLoss:
 		return "Voyage lost", lossKeyMap()
 	case world.ViewTypeLog:

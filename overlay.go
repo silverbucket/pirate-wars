@@ -309,6 +309,8 @@ func (gs *GameState) currentOverlayScreen() overlayScreen {
 	switch ViewType {
 	case world.ViewTypeLoss:
 		return gs.lossScreen()
+	case world.ViewTypeCrew:
+		return gs.crewScreen()
 	case world.ViewTypeVoyage:
 		return gs.voyageScreen()
 	case world.ViewTypeLog:
