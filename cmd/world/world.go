@@ -4,7 +4,7 @@ import (
 	"image"
 	"image/color"
 
-	"math/rand"
+	"math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/terrain"
@@ -27,6 +27,12 @@ const ViewTypeHelp = 6
 
 // ViewTypeQuitConfirm guards Ctrl+Q, which otherwise ends the voyage instantly.
 const ViewTypeQuitConfirm = 7
+const ViewTypeLog = 8
+const ViewTypeVoyage = 9
+const ViewTypeLoss = 10
+const ViewTypeTitle = 11
+const ViewTypeCrew = 12
+const ViewTypeCreator = 13
 
 type Props struct {
 	scale       float64
@@ -43,6 +49,8 @@ var WorldProps = Props{
 }
 
 type MapView struct {
+	spawnRNG     *rand.Rand
+	reserved     map[common.Coordinates]bool
 	logger       *zap.SugaredLogger
 	terrain      *terrain.Terrain
 	minimap      *image.RGBA
@@ -50,6 +58,12 @@ type MapView struct {
 	// glides is renderer-only smoothing state: each ship's on-screen position
 	// chasing its logical cell. See visualPos in render.go.
 	glides map[string]*glideState
+	// cellCache caches synthesized world-space terrain tiles per (x, y, waveFrame).
+	cellCache map[cellTileKey]image.Image
+	// lastCamX/Y cache the smoothed camera top-left used on the most recent Draw
+	// so HUD overlays like floating port nameplates stay locked to the terrain.
+	lastCamX float64
+	lastCamY float64
 }
 
 type MinimapOverlay struct {
@@ -139,25 +153,30 @@ func (world *MapView) IsLand(c common.Coordinates) bool {
 	return false
 }
 
-func (world *MapView) RandomPositionDeepWater() common.Coordinates {
+// SpawnReserved reports whether a trader already starts on this tile.
+func (world *MapView) SpawnReserved(pos common.Coordinates) bool { return world.reserved[pos] }
+
+func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for {
-		c := common.Coordinates{X: rand.Intn(common.WorldCols-2) + 1, Y: rand.Intn(common.WorldRows-2) + 1}
-		//terrain.Logger.Info(fmt.Sprintf("Random position deep water at: %v, %v", c, terrain.World.GetPositionType(c)))
-		if world.GetPositionType(c) == common.TerrainTypeDeepWater {
+		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
+		if !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
+			world.reserved[c] = true
 			return c
 		}
 	}
 }
-func Init(logger *zap.SugaredLogger) *MapView {
+func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 	t := &terrain.Terrain{}
 	world := MapView{
+		spawnRNG:     rng,
+		reserved:     make(map[common.Coordinates]bool),
 		logger:       logger,
 		terrain:      t,
 		overlayItems: []OverlayItems{},
 	}
 
 	world.logger.Info("Initializing world...")
-	noise := opensimplex.New(rand.Int63())
+	noise := opensimplex.New(rng.Int64())
 
 	for x := 0; x < common.WorldCols; x++ {
 		for y := 0; y < common.WorldRows; y++ {

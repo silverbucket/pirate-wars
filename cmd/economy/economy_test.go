@@ -121,7 +121,7 @@ func TestLoadConfigTicksPerDay(t *testing.T) {
 	if cfg.SellPercent != 80 {
 		t.Fatalf("sell_percent = %d, want 80", cfg.SellPercent)
 	}
-	if cfg.PriceBandLowPercent != 80 || cfg.PriceBandHighPercent != 120 {
-		t.Fatalf("price bands = %d/%d, want 80/120", cfg.PriceBandLowPercent, cfg.PriceBandHighPercent)
+	if cfg.PriceBandLowPercent != 65 || cfg.PriceBandHighPercent != 135 {
+		t.Fatalf("price bands = %d/%d, want 65/135", cfg.PriceBandLowPercent, cfg.PriceBandHighPercent)
 	}
 }

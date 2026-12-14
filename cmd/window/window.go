@@ -28,7 +28,7 @@ var Window Dimensions = Dimensions{
 }
 
 var SidePanel Dimensions = Dimensions{
-	Width:  170,
+	Width:  232,
 	Height: Window.Height,
 }
 
@@ -36,7 +36,7 @@ var SidePanel Dimensions = Dimensions{
 // window width so the row has room for every view's commands.
 var ActionMenu Dimensions = Dimensions{
 	Width:  Window.Width,
-	Height: 68,
+	Height: 76,
 }
 
 // CellSize matches native tileset pixels so ship art is readable at follow-cam zoom.
@@ -64,26 +64,20 @@ var MiniMapArea Dimensions = Dimensions{
 	Height: 700,
 }
 
+// GetViewportRegion includes partially visible cells at the settled camera
+// position. The camera centres on the full render area, then the action bar
+// covers the bottom strip.
 func GetViewportRegion(pos common.Coordinates) Region {
-	// viewable range is based on columns in grid and ratio of ViewableArea
-	vp := Region{
-		Cols: ViewPort.Region.Cols,
-		Rows: ViewPort.Region.Rows,
-		X:    int(pos.X - ViewPort.Region.Cols/2),
-		Y:    int(pos.Y - ViewPort.Region.Rows/2),
+	w, h := ViewPort.Dimensions.Width, ViewPort.Dimensions.Height
+	left := max(0, min(pos.X*CellSize+CellSize/2-w/2, common.WorldCols*CellSize-w))
+	top := max(0, min(pos.Y*CellSize+CellSize/2-h/2, common.WorldRows*CellSize-h))
+	right := left + w
+	bottom := top + min(h, Window.Height-ActionMenu.Height)
+	return Region{
+		X: left / CellSize, Y: top / CellSize,
+		Cols: (right+CellSize-1)/CellSize - left/CellSize,
+		Rows: (bottom+CellSize-1)/CellSize - top/CellSize,
 	}
-
-	if vp.X < 0 {
-		vp.X = 0
-	} else if vp.X+vp.Cols > common.WorldCols {
-		vp.X = common.WorldCols - vp.Cols
-	}
-	if vp.Y < 0 {
-		vp.Y = 0
-	} else if vp.Y+vp.Rows > common.WorldRows {
-		vp.Y = common.WorldRows - vp.Rows
-	}
-	return vp
 }
 
 func (v *Region) IsPositionWithin(c common.Coordinates) bool {

@@ -3,7 +3,7 @@ package common
 import (
 	"fmt"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 )
 
 const (
@@ -31,11 +31,8 @@ var Directions = []Coordinates{
 	{0, 1},   // right
 }
 
-var letterRunes = []rune("abcdefghijklmnopqrstuvwxyz")
-
 func GenID(pos Coordinates) string {
-	b := letterRunes[rand.Intn(len(letterRunes))]
-	return fmt.Sprintf("%v%03d%03d", string(b), pos.X, pos.Y)
+	return fmt.Sprintf("%03d%03d", pos.X, pos.Y)
 }
 
 func Inbounds(c Coordinates) bool {
@@ -52,8 +49,8 @@ func IsPositionAdjacent(p Coordinates, t Coordinates) bool {
 	return false
 }
 
-func RandomPosition() Coordinates {
-	return Coordinates{X: rand.Intn(WorldCols - 1), Y: rand.Intn(WorldRows - 1)}
+func RandomPosition(rng *rand.Rand) Coordinates {
+	return Coordinates{X: rng.IntN(WorldCols - 1), Y: rng.IntN(WorldRows - 1)}
 }
 
 func AddDirection(p Coordinates, d Coordinates) Coordinates {

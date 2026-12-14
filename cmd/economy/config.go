@@ -51,8 +51,8 @@ func DefaultConfig() Config {
 		TraderCargoMin:       5,
 		TraderCargoMax:       15,
 		SellPercent:          80,
-		PriceBandLowPercent:  80,
-		PriceBandHighPercent: 120,
+		PriceBandLowPercent:  65,
+		PriceBandHighPercent: 135,
 		ShortStockSlack:      2,
 	}
 }

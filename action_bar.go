@@ -1,6 +1,8 @@
 package main
 
 import (
+	"image"
+
 	"pirate-wars/cmd/world"
 )
 
@@ -20,10 +22,6 @@ func (gs *GameState) actionBarCaption() string {
 
 // actionBarItems returns the commands that get their own button in the current
 // view, one per action, each labelled with all of its keys.
-//
-// Unavailable commands stay in the list and render disabled. Dropping them
-// reflowed every button to their right, so the row moved under the pointer as
-// the player drifted past a town.
 func (gs *GameState) actionBarItems() []keyItem {
 	_, keyMap := actionBarContext()
 	items := make([]keyItem, 0, len(keyMap))
@@ -51,34 +49,183 @@ func (gs *GameState) isEnabled(k keyItem) bool {
 	return k.barEnabled == nil || k.barEnabled(gs)
 }
 
-// buildButtons returns every tap target for this frame: the action bar plus any
-// open overlay screen. Ebiten hit-tests these rects each frame, so a rebuild
-// never leaves a stale widget under the pointer.
-func (gs *GameState) buildButtons() []button {
-	items := gs.actionBarItems()
-	specs := make([]barSpec, 0, len(items))
-	for _, k := range items {
-		item := k
-		specs = append(specs, barSpec{
-			label:          item.barLabel(),
-			enabled:        gs.isEnabled(item),
-			disabledReason: item.disabledReason,
-			action:         func() { item.exec(gs) },
-		})
+// barButtonStyle highlights contextually important commands so the player spots
+// live port/ship actions or active time controls immediately.
+func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
+	if !enabled {
+		return btnDefault
 	}
-	buttons := buttonRow(actionBarRect, specs)
+	switch k.label {
+	case "Dock", "Hail", "Courier letter", "Mark on chart":
+		return btnSuccess
+	case "Pause":
+		if gs.paused {
+			return btnWarn
+		}
+	case "Speed":
+		if gs.travelRate > 1 {
+			return btnInfo
+		}
+	case "Leave dock", "Dismiss", "Exit minimap", "Exit examine", "Close log", "Close help", "Keep sailing":
+		return btnPrimary
+	case "Quit":
+		return btnDanger
+	}
+	return btnDefault
+}
 
+// barDisplayLabel returns an optional live visual override without changing
+// the underlying button label used for stable layout and test contracts.
+func (gs *GameState) barDisplayLabel(k keyItem) string {
+	switch k.label {
+	case "Leave dock":
+		if gs.dockPage != dockPageMenu {
+			return "Back to dock (Esc)"
+		}
+	case "Minimap":
+		return "Chart (M)"
+	case "Estimate":
+		if gs.preview != nil {
+			return "Back (V)"
+		}
+	case "Exit minimap":
+		return "Close (M/Enter/Esc)"
+	case "Examine left":
+		return "Previous (←/H/A)"
+	case "Examine right":
+		return "Next (→/L/D)"
+	case "Pause":
+		if gs.paused {
+			return "Resume (Space)"
+		}
+	case "Speed":
+		return "Cycle time (F)"
+	}
+	return ""
+}
+
+// Keep the helm in fixed positions as actions become available.
+func (gs *GameState) buildButtons() []button {
+	if ViewType == world.ViewTypeTitle {
+		return gs.titleButtons()
+	}
 	if hasOverlay() {
-		_, overlayButtons := gs.overlayLayout(gs.currentOverlayScreen())
-		buttons = append(buttons, overlayButtons...)
+		return gs.menuButtons()
+	}
+	items := gs.actionBarItems()
+	buttons := make([]button, 0, len(items))
+	for i, k := range items {
+		r := actionBarRect.Inset(6)
+		if ViewType == world.ViewTypeMainMap {
+			step := r.Dx() / len(items)
+			r.Min.X += step * i
+			r.Max.X = r.Min.X + step - 4
+		} else {
+			width := min(220, (r.Dx()-280)/len(items))
+			r.Min.X += 260 + width*i
+			r.Max.X = r.Min.X + width - 10
+			r = r.Inset(10)
+		}
+		enabled := gs.isEnabled(k)
+		buttons = append(buttons, button{rect: r, label: k.barLabel(), displayLabel: gs.barDisplayLabel(k), icon: commandIcon[k.label], enabled: enabled, disabledReason: k.disabledReason, style: gs.barButtonStyle(k, enabled), action: func() { k.exec(gs) }})
 	}
 	return buttons
+}
+
+// The same rectangles drive rendering, hover and touch.
+func (gs *GameState) sideCommands() []button {
+	_, km := actionBarContext()
+	var out []button
+	x := sidePanelRect.Min.X + 10
+	preset, admin := 0, 0
+	for _, item := range km {
+		label := item.barLabel()
+		var r image.Rectangle
+		style := btnGhost
+		switch item.cat {
+		case KeyCatSailPreset:
+			left := x + preset*72
+			r = image.Rect(left, 272, left+68, 308)
+			if gs.player != nil && gs.player.GetSail().Label() == item.label {
+				style = btnSuccess
+			}
+			preset++
+		case KeyCatAdmin:
+			// One slot starts a course or runs the active one.
+			if (item.label == "Set course" && gs.course.Active) || (item.label == "Run course" && !gs.course.Active) {
+				continue
+			}
+			left, y := x+(admin%2)*108, 628+(admin/2)*32
+			r = image.Rect(left, y, left+104, y+29)
+			if item.label == "Run course" && gs.travelRate == courseRunRate {
+				label = "Normal (R)"
+				style = btnPrimary
+			}
+			if item.label == "Orders" {
+				label = gs.course.orderLabel() + " (B)"
+			}
+			if item.label == "Track / stop" {
+				label = "Find ship (T)"
+				if gs.pursuit.ID != "" {
+					label = "Break off (T)"
+					style = btnPrimary
+				}
+			}
+			if item.label == "Fast travel" {
+				label = "Fast ×8 (8)"
+				if gs.travelRate == 8 {
+					label = "Normal (8)"
+					style = btnPrimary
+				}
+			}
+			admin++
+		default:
+			continue
+		}
+		out = append(out, button{rect: r, label: label, enabled: gs.isEnabled(item), disabledReason: item.disabledReason, style: style, action: func() { gs.processInput(item.key[0], km) }})
+	}
+	return out
+}
+
+func (gs *GameState) buildAuxTargets() []auxHitTarget {
+	if hasOverlay() {
+		return gs.overlayCardTargets(gs.currentOverlayScreen())
+	}
+	var out []auxHitTarget
+	if ViewType == world.ViewTypeMiniMap && gs.preview != nil {
+		for i := range gs.preview.choices {
+			out = append(out, auxHitTarget{rect: gs.passageCard(i), action: func() { gs.preview.selected = i }})
+		}
+	}
+	for _, b := range gs.sideCommands() {
+		out = append(out, auxHitTarget{rect: b.rect, action: b.action})
+	}
+	if ViewType == world.ViewTypeMainMap {
+		out = append(out, auxHitTarget{rect: helmTurn(-1), action: func() { tackPlayerPort(gs) }}, auxHitTarget{rect: helmTurn(1), action: func() { tackPlayerStarboard(gs) }})
+	}
+	return out
+}
+
+// liveAuxTargets combines cached auxiliary targets with live banner hit regions
+// (which can appear or disappear when transient notices expire).
+func (gs *GameState) liveAuxTargets() []auxHitTarget {
+	if hasOverlay() {
+		return gs.auxTargets
+	}
+	banners := gs.bannerAuxTargets()
+	if len(banners) == 0 {
+		return gs.auxTargets
+	}
+	out := make([]auxHitTarget, 0, len(gs.auxTargets)+len(banners))
+	out = append(out, gs.auxTargets...)
+	out = append(out, banners...)
+	return out
 }
 
 // hasOverlay reports whether the current view draws a modal panel over the map.
 func hasOverlay() bool {
 	switch ViewType {
-	case world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
+	case world.ViewTypeCreator, world.ViewTypeCrew, world.ViewTypeLoss, world.ViewTypeVoyage, world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
 		return true
 	}
 	return false

@@ -9,6 +9,7 @@ import (
 
 // resolveSailingTick advances wind, then the player, then every NPC.
 func (m *GameState) resolveSailingTick() {
+	previousWind := m.wind.Facing
 	m.wind.Tick()
 
 	// Steering is rationed per tick, not per frame. Key presses are read at the
@@ -22,8 +23,24 @@ func (m *GameState) resolveSailingTick() {
 
 	occupancy := m.buildOccupancy()
 
+	var before float64
+	if target := m.quarry(); target != nil {
+		before = m.rangeTo(target)
+	}
+	if m.course.Active {
+		if m.wind.Facing != previousWind {
+			m.revisePassage()
+		}
+		m.steerCourse()
+	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
+	if m.course.Active {
+		m.checkCourse()
+	}
+	if m.pursuit.ID != "" {
+		m.updatePursuit(before)
+	}
 }
 
 // buildOccupancy indexes every ship by cell so a tick can detect collisions.
@@ -38,7 +55,7 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 
 // resolvePlayerMovement accumulates speed and steps the player one cell when due.
 func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
-	speed := m.sailingCfg.EffectiveSpeed(m.player.GetFacing(), m.player.GetSail(), m.wind)
+	speed := m.playerSailing().EffectiveSpeed(m.player.GetFacing(), m.player.GetSail(), m.wind)
 	m.player.SetLastSpeed(speed)
 	if !m.player.AccumulateSpeed(speed) {
 		return
@@ -72,6 +89,11 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	)
 	if moved {
 		m.player.SetPos(newPos)
+		// Rebase a waypoint leg only after the captain actually leaves the
+		// plotted line. Taking the helm alone must not change rounding at a coast.
+		if !m.course.Active && len(m.course.Points) > 0 {
+			m.course.LegStart = newPos
+		}
 		occupancy[common.CoordToKey(newPos)] = m.player.GetID()
 		delete(occupancy, common.CoordToKey(m.player.GetPreviousPos()))
 	}
@@ -90,6 +112,8 @@ func tackPlayerStarboard(m *GameState) {
 
 // tack applies one octant of helm, at most once per sailing tick.
 func (m *GameState) tack(turn func(common.Facing) common.Facing) {
+	m.takeHelm()
+	m.travelRate = 1
 	if m.turnedThisTick {
 		return
 	}
@@ -97,46 +121,77 @@ func (m *GameState) tack(turn func(common.Facing) common.Facing) {
 	m.player.SetHeading(turn(m.player.GetFacing()))
 }
 
-// hailTarget returns the NPC the player is currently alongside, if any.
-//
-// Adjacency is rechecked rather than trusted: alongsideNpcID is recorded when
-// the player's step is blocked, and the NPCs then move later in the same tick.
-// A player lying still — furled sails, or in irons — never runs the movement
-// path that would clear it, so the recorded ship can be halfway across the map
-// by the time H is pressed.
-func (m *GameState) hailTarget() *npc.Npc {
-	if m == nil || m.npcs == nil || m.player == nil || m.alongsideNpcID == "" {
+// Use current positions even when a trader moved alongside a stationary player.
+// Fleet order keeps cycling stable while the hail screen pauses the voyage.
+func (m *GameState) nearbyShips() []*npc.Npc {
+	if m == nil || m.player == nil || m.npcs == nil {
 		return nil
 	}
-	target := m.npcs.GetByID(m.alongsideNpcID)
-	if target == nil || !common.IsPositionAdjacent(m.player.GetPos(), target.GetPos()) {
-		return nil
+	var ships []*npc.Npc
+	list := m.npcs.GetList()
+	for i := range list {
+		if common.IsPositionAdjacent(m.player.GetPos(), list[i].GetPos()) {
+			ships = append(ships, &list[i])
+		}
 	}
-	return target
+	return ships
 }
 
-// tryHailAdjacent opens the hail screen for the ship alongside.
+func (m *GameState) hailTarget() *npc.Npc {
+	ships := m.nearbyShips()
+	for _, ship := range ships {
+		if ship.GetID() == m.pursuit.ID {
+			return ship
+		}
+	}
+	for _, ship := range ships {
+		if ship.GetID() == m.alongsideNpcID {
+			return ship
+		}
+	}
+	if len(ships) == 0 {
+		return nil
+	}
+	return ships[0]
+}
+
 func (m *GameState) tryHailAdjacent() bool {
 	target := m.hailTarget()
 	if target == nil {
 		return false
 	}
-	m.lastHailedNpcID = m.alongsideNpcID
+	m.lastHailedNpcID = target.GetID()
 	m.openHail(hail.PayloadFromNPC(target))
 	return true
 }
 
+func (m *GameState) cycleHail(step int) {
+	ships := m.nearbyShips()
+	for i, ship := range ships {
+		if ship.GetID() == m.hailData.NpcID {
+			m.openHail(hail.PayloadFromNPC(ships[(i+step+len(ships))%len(ships)]))
+			return
+		}
+	}
+}
+
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.
 func setPlayerSail(m *GameState, sail sailing.SailSetting) {
+	m.takeHelm()
+	m.travelRate = 1
 	m.player.SetSail(sail)
 }
 
 // trimPlayerSailMore sets one step more canvas, clamped at full.
 func trimPlayerSailMore(m *GameState) {
+	m.takeHelm()
+	m.travelRate = 1
 	m.player.SetSail(m.player.GetSail().More())
 }
 
 // trimPlayerSailLess sets one step less canvas, clamped at furled.
 func trimPlayerSailLess(m *GameState) {
+	m.takeHelm()
+	m.travelRate = 1
 	m.player.SetSail(m.player.GetSail().Less())
 }

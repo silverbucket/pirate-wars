@@ -11,13 +11,18 @@ import (
 // DirectionalWakeFrames is the churn cycle length for the directional wake.
 const DirectionalWakeFrames = 2
 
-var directionalWakeCache [8][DirectionalWakeFrames]image.Image
+// wakeCanvasSize is 1.75x TileSize (112px) so the sunlit V-wake stretches
+// cleanly aft from the visible stern for ~1.5 ship lengths.
+const wakeCanvasSize = 112
 
-// GetDirectionalWake returns the V-shaped wake for a ship on the given
-// heading: two foam arms spreading aft from the stern, with churn between
-// them. The base art is drawn for a north-facing ship (wake opening
-// southward) and rotated like the hull sprites, so the wake always trails
-// the ship's true course.
+var (
+	directionalWakeCache [8][DirectionalWakeFrames]image.Image
+	bowWaveCache         [8][DirectionalWakeFrames]image.Image
+)
+
+// GetDirectionalWake returns a prominent, sunlit V-shaped stern wake for a ship
+// on the given heading: crisp continuous white foam arms opening aft from the
+// visible stern with turquoise wash and sparkling rudder churn between them.
 func GetDirectionalWake(facing common.Facing, frame int) image.Image {
 	f := int(facing)
 	if f < 0 || f >= 8 {
@@ -34,50 +39,119 @@ func GetDirectionalWake(facing common.Facing, frame int) image.Image {
 	return img
 }
 
-// drawWakeNorth paints the wake for a north-bound ship on a TileSize canvas.
-// The stern sits near the top of the tile (the tile is placed one cell aft of
-// the hull), and the V opens downward, widening and fading with distance.
+// GetBowWave returns a curling white foam bow wave hugging a moving ship's prow.
+func GetBowWave(facing common.Facing, frame int) image.Image {
+	f := int(facing)
+	if f < 0 || f >= 8 {
+		return nil
+	}
+	frame = ((frame % DirectionalWakeFrames) + DirectionalWakeFrames) % DirectionalWakeFrames
+	if cached := bowWaveCache[f][frame]; cached != nil {
+		return cached
+	}
+	base := drawBowWaveNorth(frame)
+	img := RotateSprite(base, float64(f)*math.Pi/4)
+	bowWaveCache[f][frame] = img
+	return img
+}
+
+// drawWakeNorth paints a crisp, sustained 112px V-wake starting right behind the
+// visible stern of a north-bound vessel.
 func drawWakeNorth(frame int) *image.NRGBA {
-	s := TileSize
+	s := wakeCanvasSize
 	img := image.NewNRGBA(image.Rect(0, 0, s, s))
 	cx := float64(s) / 2
-	spread := 0.26 // arm slope: px of half-width per px aft
+	startY := 8.0
+	trailLen := float64(s) - startY - 2
+	spread := 0.23
 
-	for y := 0; y < s; y++ {
-		// dist runs 0 at the stern line (top of tile) to 1 at full trail;
-		// the squared fade dies off well before the tile edge so the wake
-		// reads as disturbed water, not a jet stream.
-		dist := float64(y) / float64(s)
-		halfW := 3 + spread*float64(y)
-		fade := (1 - dist) * (1 - dist)
+	for y := int(startY); y < s; y++ {
+		dy := float64(y) - startY
+		dist := dy / trailLen
+		halfW := 5.5 + spread*dy
+		// Sustain strong brightness through the first half of the wake before tapering.
+		fade := math.Pow(1-dist, 0.95)
+		// Soft lead-in over the first 4px right off the stern transom.
+		leadIn := math.Min(1.0, dy/4.0)
 		for x := 0; x < s; x++ {
 			dx := math.Abs(float64(x) - cx)
-			if dx > halfW+1.5 {
+			if dx > halfW+3.5 {
 				continue
 			}
 			var a float64
+			isCrest := false
 			edge := halfW - dx
 			switch {
-			case edge >= -1.5 && edge < 2:
-				// Foam arm broken into travelling dashes, with real gaps
-				// between them so the trail sparkles rather than streams.
-				dash := math.Sin(float64(y)*0.55 + float64(frame)*math.Pi)
-				if dash > -0.15 {
-					a = fade * (70 + 45*dash)
+			case edge >= -2.4 && edge < 4.2:
+				ripple := 0.84 + 0.16*math.Sin(dy*0.38+float64(frame)*math.Pi)
+				profile := 1.0 - math.Abs(edge-0.9)/3.4
+				if profile < 0 {
+					profile = 0
 				}
-			case edge >= 2:
-				// Sparse churn specks between the arms.
-				n := math.Sin(float64(x)*1.1+float64(y)*0.7+float64(frame)*2.1) *
-					math.Sin(float64(y)*0.9-float64(x)*0.5)
-				if n > 0.72 {
-					a = fade * 55 * n
+				a = leadIn * fade * (180 + 75*profile) * ripple
+				isCrest = true
+			case edge >= 4.2:
+				// Organic streaky whitewater stern churn driven by longitudinal
+				// continuous noise (no regular sine-grid dots).
+				a = leadIn * fade * 84
+				streak := fbm2(float64(x)*1.6+float64(frame)*3.7, dy*0.32-float64(frame)*11.0, 7.5)
+				bubbles := fbm2(float64(x)*2.4+41.0, dy*1.1+float64(frame)*19.0, 4.2)
+				churn := 0.65*streak + 0.35*bubbles
+				if churn > 0.16 {
+					a += leadIn * fade * 175 * math.Min(1.0, (churn-0.16)*1.8)
+					isCrest = true
 				}
 			}
-			if a > 4 {
-				if a > 130 {
-					a = 130
+			if a > 8 {
+				if a > 246 {
+					a = 246
 				}
-				img.SetNRGBA(x, y, color.NRGBA{R: 235, G: 248, B: 252, A: uint8(a)})
+				if isCrest {
+					img.SetNRGBA(x, y, color.NRGBA{R: 244, G: 252, B: 255, A: uint8(a)})
+				} else {
+					img.SetNRGBA(x, y, color.NRGBA{R: 136, G: 218, B: 236, A: uint8(a)})
+				}
+			}
+		}
+	}
+	return img
+}
+
+// drawBowWaveNorth paints a crisp, unbroken whitewater bow wave hugging the
+// wooden stempost tightly, with a bright foaming prow crest and curling cheeks.
+func drawBowWaveNorth(frame int) *image.NRGBA {
+	s := TileSize
+	img := image.NewNRGBA(image.Rect(0, 0, s, s))
+	cx := float64(s) / 2
+	prowY := 9.5
+	for y := 6; y < 38; y++ {
+		dy := float64(y) - prowY
+		if dy < -2.8 {
+			continue
+		}
+		// Tight, unbroken whitewater moustache hugging the stempost (armX=0 at tip)
+		// and flaring cleanly around both bow cheeks with zero detached gap.
+		armX := math.Sqrt(math.Max(0, dy+2.4)) * 4.55
+		fade := math.Max(0, 1.0-math.Max(0, dy)/25.0)
+		for x := 0; x < s; x++ {
+			dx := math.Abs(float64(x) - cx)
+			dist := math.Abs(dx - armX)
+			crestW := 4.2 - math.Min(1.3, math.Max(0, dy)*0.05)
+			if dist <= crestW {
+				n := 0.90 + 0.10*fbm2(float64(x)+float64(frame)*7, dy*1.3, 5.0)
+				a := fade * (1.0 - dist/crestW) * 255 * n
+				if a > 12 {
+					if a > 252 {
+						a = 252
+					}
+					img.SetNRGBA(x, y, color.NRGBA{R: 252, G: 255, B: 255, A: uint8(a)})
+				}
+			} else if dx < armX && dy < 12 {
+				// Solid bright whitewater foam cushion hugging the prow stem
+				a := (1.0 - math.Max(0, dy)/12.0) * 230
+				if a > 14 {
+					img.SetNRGBA(x, y, color.NRGBA{R: 240, G: 251, B: 255, A: uint8(a)})
+				}
 			}
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math/rand"
+	randv2 "math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/resources"
@@ -21,6 +22,7 @@ type Towns struct {
 }
 
 type Town struct {
+	name        string
 	id          string
 	pos         []common.Coordinates
 	terrainType common.TerrainType
@@ -79,6 +81,9 @@ func (t *Town) SetTerrainType(tt common.TerrainType) {
 }
 
 func (t *Town) GetName() string {
+	if t.name != "" {
+		return t.name
+	}
 	return t.id
 }
 
@@ -130,7 +135,7 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 	}
 
 	town := Town{
-		id:          common.GenID(c),
+		id:          "t" + common.GenID(c),
 		pos:         []common.Coordinates{c},
 		terrainType: common.TerrainTypeTown,
 		logger:      ts.logger,
@@ -185,12 +190,24 @@ func (ts *Towns) initializeTowns(fn func() common.Coordinates, world *world.MapV
 	return townList
 }
 
-func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config) *Towns {
+func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *randv2.Rand) *Towns {
 	ts := Towns{
 		logger: logger,
 		list:   []Town{},
 	}
-	ts.list = ts.initializeTowns(common.RandomPosition, world, cfg)
+	ts.list = ts.initializeTowns(func() common.Coordinates { return common.RandomPosition(rng) }, world, cfg)
+	// Assign names after placement so changing the list cannot move a port.
+	names := [common.TotalTowns]string{
+		"Saltwind", "Heron Bay", "Old Lantern", "Port Marigold", "Santa Luz",
+		"Blackwater", "Copper Key", "Tern Haven", "Port Cinder", "Gull Point",
+		"Rose Cay", "Rum Harbour", "Pearl Reach", "Needle Rock", "Windward",
+		"Bell Shoal", "Saint Orla", "Bitter Bay", "Crown Reef", "Greenhook",
+		"Red Bluff", "Port Indigo", "Silver Sound", "Driftwood", "Moon Key",
+		"Coral Gate", "Sable Cove", "Cape Finch", "Palmwater", "Port Ember",
+	}
+	for i, index := range rng.Perm(len(names)) {
+		ts.list[i].name = names[index]
+	}
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
 	return &ts
 }
@@ -204,25 +221,32 @@ func (ts *Towns) GetByID(id string) *Town {
 	return nil
 }
 
+func (t *Town) Alongside(pos common.Coordinates) bool {
+	for _, cell := range t.pos {
+		if common.IsPositionAdjacent(pos, cell) {
+			return true
+		}
+	}
+	return false
+}
+
 func (ts *Towns) AdjacentTown(pos common.Coordinates, world interface{ IsPassableByBoat(common.Coordinates) bool }) *Town {
 	if world == nil || !world.IsPassableByBoat(pos) {
 		return nil
 	}
 	for i := range ts.list {
-		for _, tp := range ts.list[i].GetPositions() {
-			if common.IsPositionAdjacent(pos, tp) {
-				return &ts.list[i]
-			}
+		if ts.list[i].Alongside(pos) {
+			return &ts.list[i]
 		}
 	}
 	return nil
 }
 
-func (ts *Towns) GetRandomTown() (Town, error) {
+func (ts *Towns) GetRandomTown(rng *randv2.Rand) (Town, error) {
 	if len(ts.list) == 0 {
 		return Town{}, errors.New("no towns found")
 	}
-	return ts.list[rand.Intn(len(ts.list))], nil
+	return ts.list[rng.IntN(len(ts.list))], nil
 }
 
 func (ts *Towns) GetTowns() []Town {
@@ -232,7 +256,7 @@ func (ts *Towns) GetTowns() []Town {
 // NewTownForTest builds a minimal town for unit tests.
 func NewTownForTest(pos common.Coordinates, cfg economy.Config) Town {
 	return Town{
-		id:          common.GenID(pos),
+		id:          "t" + common.GenID(pos),
 		pos:         []common.Coordinates{pos},
 		terrainType: common.TerrainTypeTown,
 		color:       color.RGBA{189, 55, 31, 255},

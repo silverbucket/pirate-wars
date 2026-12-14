@@ -1,0 +1,94 @@
+package main
+
+import (
+	"fmt"
+
+	"pirate-wars/cmd/hail"
+	"pirate-wars/cmd/npc"
+)
+
+// Always use the selected contact. The first ship alongside may be a different trader.
+func (gs *GameState) hailedTrader() *npc.Npc {
+	for _, ship := range gs.nearbyShips() {
+		if ship.GetID() == gs.hailData.NpcID {
+			return ship
+		}
+	}
+	return nil
+}
+
+func (gs *GameState) prizeSize(ship *npc.Npc) int {
+	return min(ship.TraderAmount()/2, gs.hold.Cargo.FreeSpace())
+}
+
+func (gs *GameState) canDemand() bool {
+	ship := gs.hailedTrader()
+	return ship != nil && ship.Response() == npc.NoDemand && gs.prizeSize(ship) > 0
+}
+
+func (gs *GameState) canClaim() bool {
+	ship := gs.hailedTrader()
+	return ship != nil && ship.Response() == npc.Yielded && gs.prizeSize(ship) > 0
+}
+
+func (gs *GameState) demandCargo() {
+	if !gs.canDemand() {
+		return
+	}
+	ship := gs.hailedTrader()
+	ship.AnswerDemand(gs.company.Hands)
+	gs.notoriety++
+	event := logEvent("Demand refused · +1 notoriety")
+	if ship.Response() == npc.Yielded {
+		event = "Trader yields · +1 notoriety"
+	}
+	gs.record(logEntry{Event: event})
+}
+
+func (gs *GameState) claimCargo() {
+	ship := gs.hailedTrader()
+	if ship == nil {
+		return
+	}
+	taken := ship.TransferPrize(&gs.hold.Cargo)
+	if taken == 0 {
+		return
+	}
+	gs.hailData = hail.PayloadFromNPC(ship)
+	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
+}
+
+func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
+	row := overlayRow{kind: rowCallout, accentColor: colorBrass}
+	qty := gs.prizeSize(ship)
+	switch {
+	case ship.Response() == npc.Claimed:
+		row.text = "Prize aboard"
+		row.subtext = "The trader keeps the rest. No further demands on this leg."
+		row.accentColor = colorGood
+	case ship.Response() == npc.Refused:
+		row.text = "The captain refuses"
+		row.subtext = "No cargo changed hands. Dismiss to let the ship pass."
+		row.accentColor = colorWarn
+	case ship.TraderAmount() < 2:
+		row.text = "No divisible cargo"
+		row.subtext = "This trader has too little cargo to split."
+	case qty == 0:
+		row.text = "Your hold is full"
+		row.subtext = "Make space before asking for a share."
+	case ship.Response() == npc.Yielded:
+		row.text = fmt.Sprintf("The captain yields · Take %d %s", qty, ship.TraderGood().Label())
+		row.subtext = fmt.Sprintf("One claim only. They keep %d units for delivery.", ship.TraderAmount()-qty)
+		row.accentColor = colorGood
+		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
+	default:
+		answer := "Will yield"
+		if ship.TraderHands() >= gs.company.Hands {
+			answer = "Will refuse"
+		}
+		row.text = fmt.Sprintf("%s · %d hands to your %d", answer, ship.TraderHands(), gs.company.Hands)
+		row.subtext = fmt.Sprintf("Ask for %d %s · +1 notoriety even if refused.", qty, ship.TraderGood().Label())
+		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
+	}
+	return row
+}

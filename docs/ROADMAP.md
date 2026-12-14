@@ -1,0 +1,232 @@
+# Playable milestones
+
+These are planning labels. Each row describes a playtest to pass before expanding that system. Start with the [vision](VISION.md) and [first voyage](GAME_DESIGN.md).
+
+| Stage | Deliver | Playtest |
+| --- | --- | --- |
+| 0.1 Foundations | Assess state ownership, then ship seeded voyages, clock controls, event log, save/resume and price fixes in small PRs | Repeat a route after reload. Confirm the same wind, traders and prices. See a helm response immediately and stop accelerated travel safely. |
+| 0.2 Life at sea | Captain, ordinary crew, first officer identity, morale, food, pay, repairs and loss | Budget a profitable round trip. Explain a failed voyage from visible warnings. |
+| 0.3 Piracy | Pursuit, demands, surrender, abstract boarding, casualties, prizes and notoriety | Make a living by interception. Escape a stronger vessel by reading the wind. |
+| 0.4 The company | [Delegate sailing](#delegating-a-crossing), hire and promote heroes, combine duties, earn specializations and survive injuries | Replay a crossing with different recruits and change what you delegate. |
+| 0.5 Living markets | Regional production, consumption, merchant decisions, contraband and contracts | Compare prices after a trader arrives and after it is diverted. |
+| 0.6 Allegiances | Reputation, patrols, commissions, bounties, wars and truces | Return to a friendly harbour and find a rival port closed for a known reason. |
+| 0.7 Uncharted waters | Partial charts, storms, wrecks, landmarks, treasure and expeditions | Fund a voyage through discoveries alone. |
+| 0.8 Rivals | Relationships, ambitions, mutiny, independent captains and delayed events | Meet a former companion whose choices reflect shared history. |
+| 0.8a [Independent commands](#independent-commands) | Promote a trusted officer and dispatch a second ship | Weigh the proceeds of a trading mission against losing that officer aboard your ship. |
+| 0.9 Careers | Backgrounds, ambitions, retirement, summaries, seeds and alternate starts | Finish a career and choose a different strategy for the next. |
+| 1.0 Release | Balance, onboarding, audio, accessibility, performance, save compatibility and packaging | Start from a clean install, learn unaided, resume and finish a career. |
+
+## Delegating a crossing
+
+The seed 0 replay still needed 11 speed commands after #75. Players report that steering remains tedious. Start [crew delegation](GAME_DESIGN.md#giving-orders-at-sea) with a crossing before expanding the roster.
+
+1. **Hand over the helm.** On seed 42, take the Port Indigo letter and plot waypoints on the chart. A trained helmsman should follow them without repeated helm or speed inputs. Take over mid-leg, hand back the course and reload. Check that the ship stops safely at the berth or explains a blocked leg. Repeat with green hands who can only hold a heading.
+2. **Set course.** Repeat with a capable navigator and helmsman. Select Port Indigo without plotting turns. Compare arrival time, damage and interventions with manual sailing. Replay seed 0 and count speed commands on the longer crossing.
+3. **Choose when to intervene.** Replay the same contact under Avoid contact and Hunting. Check that the first crew keeps clear and the second offers a pursuit decision. Compare real time, accelerated travel and running until interrupted from the same save.
+
+### First delegated sailing playtest
+
+On the working build based on `3bb12fa`, the scripted 1280×800 game on seed 42
+started with Enter, J, Escape, M. From Coral Gate, Right, W three times, Down
+twice and Space placed (348,147). A, Left twice, Down and Space placed
+(336,148). N and R handed off and accelerated. D took the helm, then N and R
+returned it. The crew reached Port Indigo at tick 348. Enter, J, Escape, M,
+N and R sent the newly qualified navigator back to Coral Gate. Arrival was
+tick 707 with full hull. Enter left 66 gold after two deliveries and payday.
+
+With 1 XP supplied at departure, the seed 0 test used one R command. The
+navigator planned 112 steps and arrived at Coral Gate on tick 818 with full
+hull. A one-ration warning restored normal speed. The earlier full-sail
+script arrived in 724 ticks. Test whether a first-time captain can place
+precise waypoints near a port dot and understand the time cost of safe trim.
+The starting watch can follow points. A separate green watch, individual
+helmsman progression and specialist abilities remain future work.
+
+After integrating recruitment on `1294d89`, the same seed 42 handback
+exposed a rounding error. Resuming without moving shifted the plotted line
+into the coast at tick 82. The helm now keeps the original leg until the
+captain moves. The 1280×800 replay reached Port Indigo at tick 348 and
+Coral Gate at tick 706 with full hull and 66 gold. K showed Hailey Xensor
+as navigator with 2 XP. The seed 0 test now reached Coral Gate at tick 821.
+
+### Reading a wind shift
+
+On a working build based on `1a9b85b`, a scripted 1280×800 run gave seed
+0's Falk Johnson 1 XP and the Explorer attribute allocation. Tapping Crew
+showed the wind perk. Escape, Enter, J, Escape, N and R sent the ship to
+Coral Gate. A banner named Falk when he adjusted course at tick 200.
+The crew stayed at 64× and arrived on tick 548 with full hull. Reloading
+at tick 199 produced the same final voyage state.
+
+Across seeds 0 through 11, compare with the Merchant allocation and two
+extra close-hauled bonus points to match sailing speed. Reading wind shifts
+saved time on four crossings, tied on seven and cost 11 ticks on seed 10.
+Seed 0 took 767 ticks without the perk. All ships arrived with full hull.
+The crew can only estimate the current wind. Check whether players notice
+the benefit at high speed before adding more alerts.
+
+### Comparing passages
+
+On the working build based on `eb07458`, seed 42 at 1280×800 started with
+a test navigator at 1 XP. Enter, J, Escape, M and a tap on Estimate showed
+45 tiles with four shoals in 18 hours for Follow wind. Fewest tiles showed
+37 tiles with 31 shoals in 83 hours. With two rations and 2 gold aboard,
+the second card warned of a shortfall of one ration and 4 gold. Tapping
+that card, then pressing N and R, slowed the ship at the one-ration warning.
+R resumed acceleration. The ship reached Port Indigo on tick 341 with full
+hull. This was about 34 hours. The chart now shows the next wind shift so
+the player can judge how long the departure conditions will last.
+
+### Remaining delegation playtests
+
+Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
+
+1. Compare a dedicated helmsman with a navigator covering two posts. Show the workload cost, who is steering and which orders a green watch needs help with.
+2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
+3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
+4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
+5. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
+6. Revisit independent ships after the single-ship playtests pass.
+
+## Independent commands
+
+Defer fleet management until one ship can reliably navigate, trade, handle encounters, pay and feed its crew, and resume orders after a reload. Officers must retain their skills and history across assignments.
+
+Start with one additional ship and one trading mission. On seed 42 with two seaworthy ships, promote a trusted helmsman, assign cargo and send them from Coral Gate to Port Indigo while you sail elsewhere. Verify the vacancy aboard your ship, the delivery in Port Indigo's market and a report accounting for cargo, expenses and proceeds. Reload mid-mission and check that the delivery and settlement each happen once. Replay with the helmsman aboard and compare your own crossing.
+
+Add independent exploration, escort and raiding missions after the trading playtest passes and each activity works under direct command.
+
+## Tracking
+
+The [Pirate Wars project](https://github.com/users/silverbucket/projects/2) tracks each playable change through Backlog, Ready, In progress, Review, Playtest and Done. Use the [issue template](../.github/ISSUE_TEMPLATE/playable-change.md). Link the merge and observed playtest result before marking an issue done.
+
+[Life at sea](https://github.com/silverbucket/pirate-wars/milestone/2) starts with crew identity (#76) and officer choices (#77), followed by food (#78), wages and morale (#79), repairs (#80) and a profitable and failed voyage (#81).
+
+## Opening playtest
+
+The [architecture assessment](ARCHITECTURE.md) covers the simulation boundaries. Trade quotes and repeatable seeds have landed. On build `d5c2648`, seed 42 showed only open sea on the first frame at 1280×800. The captain had no visible destination.
+
+The harbour change starts with sails furled and a choice between visiting a named port and setting sail. At 1280×800, seeds 0, 42 and 43 opened within docking range. Enter opened the dock, Escape returned to the ship and 1 sent it into open water. On seed 42 the first berth crowded the left edge, so placement now leaves room to centre the ship.
+
+At Coral Gate a tavern lead named Port Indigo. The chart showed unlabelled dots. A chart mark now carries the report and bearing back to sea. On seeds 42 and 43 the sampled leads were 415 and 503 tiles away. Two of five sampled openings had no profitable outbound trade at initial quotes. A courier letter now offers a paid passage to the nearest other dock reachable by water.
+
+A scripted helm test at 1280×800 used Enter, J, Escape and M, then changed sail and heading through the input handler. Seed 42 paid 11 gold for 37 steps to Port Indigo. Seed 0 needed 724 ticks for 105 steps to Coral Gate, about three minutes at normal speed. The script furled sails to turn and did not measure human play time. Replaying that route with the fixed update clock took 10,859 updates at normal speed and 1,949 when the script requested 8× in clear water. Both runs took 724 voyage ticks and paid 18 gold. The script pressed F 33 times. Test a single-command speed toggle if repeated inputs prove distracting in manual play.
+
+The captain’s log playtest on seed 42 at 1280×800 used G in the merchant screen. The starting 50 gold dropped to 38 for two rum, rose to 49 on delivery and 57 on sale, then fell to 17 for fine sails. The letter covered the trading loss. After eight more trades, tapping Older showed the original five entries with their original balances.
+
+The save playtest on seed 42 at 1280×800 opened V and tapped Save at tick 99. Loading held the ship at tick 99 until Space. The uninterrupted and resumed traces matched for all 285 ticks across ship movement, wind, traders, markets and the log. Launching again with seed 43 and pressing V then R restored seed 42, the letter for Port Indigo and 38 gold. The arrival check exposed a trade bug. Shallow water cost ten movement points, so traders looking for a cost below three could miss the quay. Traders now use the same harbour adjacency rule as the player.
+
+For #75, a screen-guided run of seed 9 at 1280×800 used Enter, J, Escape, D, 1, V then S, F and Enter. I chose commands between captured frames with the clock stopped for observation. The wind and compass showed a turn from running to close hauled, but three F presses were needed for 8× and the arrival banner only said the ship slowed down. Silver Sound paid 8 gold. The 8 key now toggles fast travel and a marked arrival shows the port and docking key alongside any warning. The scripted seed 0 replay took 11 speed commands instead of 33 with the same 724 ticks, 1,949 updates and 18 gold. Seed 42 paid 11 gold in 285 ticks. Check learnability separately with a first-time player.
+
+## Life at sea playtests
+
+For #76 and #77 the 1280×800 scripted run on seed 5 used Enter, K, N or a tap on Quartermaster, then J. Both runs saved and reloaded before sailing. Captain Anne Reed had twelve hands and Finch, a reef pilot. As navigator, Finch helped deliver to Old Lantern for 20 gold. The script rerouted around traffic twice and spent 842 ticks covering a route quoted at 129 steps. As quartermaster, Finch offered Port Marigold at 159 steps. It took 384 ticks, paid 21 after Finch’s share and earned 3 more on five rum. Each run gave Finch one XP. On seed 42 Magpie found no profitable five-unit shipment to either port. The local letter alone paid 11 gold.
+
+Next, show food endurance and the time until payday before departure. A route’s step count cannot promise an arrival time. Test a delay at sea and leave room for a diversion.
+
+## First contact
+
+On seed 42 at 1280×800, leave the sails furled at Coral Gate. On day 3
+at 09:42 (tick 577), Admiral Nolif Crowther passes one tile southeast
+with 11 cloth. H previously required a collision. H now opens the passing
+ship’s manifest. With a second trader placed to the west, clicking Next ship
+and pressing Left switched between the two manifests without advancing time.
+
+Follow [Piracy](https://github.com/silverbucket/pirate-wars/milestone/3)
+from adjacent contact (#21) to pursuit (#88), demands (#89), contested prizes
+(#90), notoriety (#91) and a voyage funded by captured goods (#92).
+
+## First demand
+
+For #89, a scripted run on seed 42 at 1280×800 saved beside Admiral Nolif
+Crowther at tick 577, then replayed that save. Letting the trader pass put 11
+cloth into Coral Gate's market at tick 582. Pressing D and clicking Take cargo
+moved five into the hold, and the same trader delivered six on the same tick. A
+reload and a second hail offered nothing more. With a second trader placed to
+the west, 13 hands refused the captain's 12 and kept all 15 rum. Each demand
+cost one notoriety.
+
+Two limits to carry forward. The panel predicts the answer exactly, so the only
+open question is whether the cargo is worth the notoriety, which has no effect
+until #91. While the player's ship sat at the Coral Gate berth, the arriving
+trader waited outside for 500 ticks. Check whether blocking a quay should be
+possible before prices depend on deliveries.
+
+## After each playtest
+
+Record the build, seed, controls, window size, intended decision, observed result and next adjustment. Separate measured outcomes from impressions. Check the game in motion for visual changes. Include a quiet crossing and a busy harbour. Can the player identify heading, danger and the next action without opening help?
+
+Update the next slice with the evidence. Remove a mechanic if it consistently adds clicks without changing decisions. Keep detailed plans close to implementation.
+
+## Provisioning playtest
+
+On seed 42 at 1280×800, Enter → U → B bought one extra ration at Coral Gate.
+Two letters paid 11 gold each. Saving and restoring before sailing back from
+Port Indigo preserved the next payday. The crew ate two rations and received
+6 gold by tick 529. The ship returned with 64 gold, three rations and 80 morale.
+Replacing the missing ration would leave a 12 gold profit. Use that margin to
+judge the cost of repairs in #80.
+
+With a test purse of 2 gold, Supplies showed a 4 gold shortfall before departure.
+Waiting through day 7 left 12 gold overdue. G showed two missed paydays and one
+missed meal, each costing 20 morale. The helm showed the 25% speed penalty.
+
+## Life at sea acceptance playtest
+
+On seed 42 at 1280×800, take the letter at Coral Gate (Enter, J), leave
+with Escape and use full sail (1) on the shortest passable route. At Port
+Indigo the shipwright (S) quoted 3 gold for 72% hull and a 10% speed penalty.
+Repairing (R) cut the return from 281 to 266 ticks. Two letters earned 22 gold.
+Two repairs cost 6, wages cost 6 and replacing two rations (U, B twice) cost 4.
+Both the original run and a replay from the departure save finished on tick
+541 with 56 gold, full hull, four rations and 80 morale.
+
+Skipping repairs for three legs left 22% hull. Save before the fourth leg
+(V, S). Ignoring the shoal warnings at full sail sank the ship eight tiles from
+Coral Gate on tick 1068. Reloading (R, Space) reproduced the loss. Switching
+to half sail (2) instead preserved 22% hull and got the crew home on tick
+1272, at the cost of a missed meal. The shipwright quoted 8 gold.
+
+Waiting with sails furled and ignoring empty stores also ended a voyage on
+day 10. The log (G) showed missed meals. Loading the departure save reproduced
+the loss. N started a fresh company. These timings use a scripted helm in the
+running game. Manual steering and traffic can change the outcome.
+
+## Recruitment and captain playtest
+
+On the crew branch based on `3bb12fa`, the scripted 1280×800 run used seed
+42 to compare a local hire with the starting officer. At Coral Gate, Enter,
+H, R and B hired Barbara Morse and one deckhand. The purse fell from 50 to
+34 gold. M and B bought one rum. H, Right and F gave it to Barbara for a
+toast to a lost crew. The hold was empty and 28 gold remained.
+
+Escape twice, K and Right showed Barbara with 1 XP and a 34% navigator
+bonus. N and C showed Captain Storm Oiltown with 1 XP and 1 extra morale
+per payday. After closing both pages and sailing at full sail for 15 ticks,
+K still showed Barbara on duty and 13 hands. The route quotes had disappeared
+in open water.
+
+Both heroes were pearl divers with the same favor. Try more varied requests
+before expanding the number of favors per hero. Check whether a full crew
+of 18 hands makes trader demands too easy at the current flat wage.
+
+The [company implementation plan](COMPANY.md) tracks the next playable steps from captain creation through independent commands.
+
+## Captain creation and advancement
+
+In the character build based on `cb5c1f9`, a scripted 1280×800 run on
+seed 42 used Enter and R to roll Morse Xensor. C opened a blank signature.
+After typing Grace Pike, Enter, Right, Up and B chose a different face,
+age 31 and the Merchant background. A, Left, Down and Right moved one
+point from Leadership to Seamanship. Enter twice started the voyage.
+
+K, C and P showed Grace’s portrait, 4 Leadership and 5 Seamanship.
+Returning to the record showed a combined hiring discount of 2 gold.
+The quick voyage on the same seed offered a 1 gold discount instead.
+The save test restored a custom portrait and the edited attributes while
+the wind, traders and markets matched the unedited seed.
+
+The delivery test advanced both captain and first officer after three
+letters. Spending one point on each improved close-hauled speed and
+reduced hiring costs. Repeated inputs spent nothing extra. Check how
+easily a player notices an available point during a longer voyage.

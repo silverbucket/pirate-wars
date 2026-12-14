@@ -2,11 +2,14 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"image"
 	"image/color"
 	"log"
-	"time"
+	"math"
+	"math/rand/v2"
+	"strings"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
@@ -16,29 +19,22 @@ import (
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/player"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 	"go.uber.org/zap"
 )
 
 const BASE_LOG_LEVEL = zap.DebugLevel
 const DEV_MODE = true
 
-const splashDuration = 2 * time.Second
-
 var ViewType = world.ViewTypeMainMap
 
-// Screen regions. The viewport keeps the historic 854×728 size; the action bar
-// is drawn as an opaque strip over its bottom edge.
-//
-// The bar spans the full window width and the side panel stops above it, rather
-// than the bar stopping at the panel. The panel's lower half is empty below the
-// compass, and the bar was within 2px of overflowing once Hail joined it —
-// buttonRow drops anything that does not fit, silently.
+// The command deck covers the lower edge of the sailing viewport.
 var (
 	viewportRect  = image.Rect(0, 0, window.ViewPort.Dimensions.Width, window.ViewPort.Dimensions.Height)
 	actionBarRect = image.Rect(0, window.Window.Height-window.ActionMenu.Height, window.Window.Width, window.Window.Height)
@@ -46,6 +42,26 @@ var (
 )
 
 type GameState struct {
+	windSource, traderSource *rand.PCG
+
+	course      shipCourse
+	company     shipCompany
+	creator     creatorState
+	sheetOpen   bool
+	statIndex   int
+	captainPage bool
+	heroIndex   int
+	recruits    [common.TotalTowns]officer
+	faces       []int
+	stores      upkeep
+	damage      int
+	offers      [2]courierJob
+
+	history       []logEntry
+	logPage       int
+	logReturnView int
+
+	seed        uint64
 	paused      bool
 	initialized bool
 	logger      *zap.SugaredLogger
@@ -60,14 +76,26 @@ type GameState struct {
 	hold        player.Hold
 	dockTown    *town.Town
 	dockPage    dockPage
-	tavernRumor string
+	tavernRumor tavern.Rumor
+	markedLead  tavern.Rumor
+	job         courierJob
+	courierPaid int
 	hailData    hail.Payload
+	pursuit     pursuit
+	notoriety   int
 
-	buttons     []button
-	startedAt   time.Time
-	lastTickAt  time.Time
-	splashImage *ebiten.Image
-	minimapTex  *ebiten.Image
+	buttons        []button
+	auxTargets     []auxHitTarget
+	dockFocus      int
+	merchantSel    int
+	merchantQty    int
+	tavernVisited  bool
+	helpReturnView int
+	travelRate     int
+	tickProgress   int
+	minimapTex     *ebiten.Image
+	chartCursor    *common.Coordinates
+	preview        *passagePreview
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -89,46 +117,49 @@ type GameState struct {
 
 // initGameState builds the world, towns, NPCs and player for a new voyage.
 func initGameState(logger *zap.SugaredLogger) *GameState {
+	return newVoyage(logger, rand.Uint64())
+}
+
+func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
+	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
 	sailingCfg := sailing.LoadConfig("sailing.cfg")
 	economyCfg := economy.LoadConfig("economy.cfg")
 	gs := GameState{
-		paused:      true,
-		initialized: false,
-		sailingCfg:  sailingCfg,
-		wind:        sailing.NewWind(sailingCfg),
-		economyCfg:  economyCfg,
-		clock:       economy.NewClock(economyCfg.TicksPerDay),
-		hold:        player.NewHold(economyCfg),
+		seed:         seed,
+		windSource:   windSource,
+		traderSource: traderSource,
+		travelRate:   1,
+		initialized:  false,
+		sailingCfg:   sailingCfg,
+		wind:         sailing.NewWindWithRNG(sailingCfg, rand.New(windSource)),
+		economyCfg:   economyCfg,
+		clock:        economy.NewClock(economyCfg.TicksPerDay),
+		hold:         player.NewHold(economyCfg),
 	}
+	gs.faces = rand.New(rand.NewPCG(seed, 6)).Perm(len(portraitStyles))
+	gs.company, gs.recruits = generateCompany(seed, gs.faces)
+	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
-	gs.world = world.Init(gs.logger)
-	gs.towns = town.Init(gs.world, gs.logger, economyCfg)
-	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg)
-	gs.player = player.Create(gs.world)
+	gs.world = world.Init(gs.logger, rand.New(rand.NewPCG(seed, 2)))
+	gs.towns = town.Init(gs.world, gs.logger, economyCfg, rand.New(rand.NewPCG(seed, 3)))
+	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, rand.New(traderSource))
+	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing)
 	gs.initialized = true
 	return &gs
 }
 
-// processTick advances one sailing tick: the clock, ship movement, and the
-// terrain animation. Only the main map moves ships, so the overlays are pauses.
+// processTick advances the entire voyage together. Reading a screen is free.
 func (gs *GameState) processTick() {
-	if gs.paused {
+	if gs.paused || ViewType != world.ViewTypeMainMap {
 		return
 	}
-
-	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock || ViewType == world.ViewTypeHail {
-		gs.clock.Tick()
+	gs.clock.Tick()
+	gs.resolveSailingTick()
+	gs.checkHull()
+	if gs.damage < maxDamage {
+		gs.upkeepTick()
 	}
-
-	if ViewType == world.ViewTypeMainMap {
-		gs.resolveSailingTick()
-	} else {
-		// A glide replays every tick while its moved-flag stands; off the
-		// sailing map nothing re-resolves movement, so clear them here.
-		gs.player.ClearMovedFlag()
-		gs.npcs.ClearMovedFlags()
-	}
-
+	gs.checkLoss()
 	gs.world.AdvanceAnimation()
 }
 
@@ -144,17 +175,6 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 
 // Update implements ebiten.Game.
 func (gs *GameState) Update() error {
-	if gs.showingSplash() {
-		// Any key or click skips the title card. A fixed unskippable wait is a
-		// toll charged on every launch, and it is paid most often by whoever is
-		// restarting the game the most.
-		if len(pressedKeyNames()) > 0 || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-			gs.startedAt = time.Now().Add(-splashDuration)
-		}
-		return nil
-	}
-	gs.paused = false
-
 	if gs.buttons == nil {
 		gs.refreshActionBar()
 	}
@@ -166,36 +186,62 @@ func (gs *GameState) Update() error {
 		return ebiten.Termination
 	}
 
-	tick := gs.sailingCfg.TickDuration()
-	if time.Since(gs.lastTickAt) >= tick {
-		gs.lastTickAt = time.Now()
-		gs.processTick()
+	if gs.advanceTravel(ebiten.TPS()) {
 		gs.refreshActionBar()
 	}
 	gs.applyHover()
 	return nil
 }
 
-// showingSplash reports whether the title card still owns the screen.
-func (gs *GameState) showingSplash() bool {
-	return time.Since(gs.startedAt) < splashDuration
-}
-
 // Draw implements ebiten.Game.
 func (gs *GameState) Draw(screen *ebiten.Image) {
-	screen.Fill(colorPanel)
+	screen.Fill(colorBgDeep)
 
-	if gs.showingSplash() {
+	if ViewType == world.ViewTypeTitle {
 		gs.drawSplash(screen)
+		gs.drawNotice(screen)
 		return
 	}
 
+	if hasOverlay() {
+		gs.drawOverlay(screen)
+		gs.drawNotice(screen)
+		if debugOverlayVisible {
+			gs.drawDebugOverlay(screen)
+		}
+		return
+	}
 	viewport := screen.SubImage(viewportRect).(*ebiten.Image)
 	highlight := ExamineData.GetFocusedEntity()
-	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), highlight, world.Motion{
-		Time:        time.Since(gs.startedAt).Seconds(),
+	motion := world.Motion{
+		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
-	})
+	}
+	if gs.wind.Strength > 0 {
+		motion.WindX, motion.WindY = facingVector(gs.wind.Facing)
+	}
+	focus := highlight
+	if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
+		focus = ship
+	}
+	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
+
+	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
+	var harbourPort *town.Town
+	if showHarbourBanner {
+		harbourPort = gs.adjacentDockTown()
+	}
+
+	// Subtle atmospheric edge framing along the ocean viewport perimeter.
+	drawViewportVignette(screen, overlayRegion())
+
+	// Draw subtle floating port nameplates locked to the renderer's smoothed camera.
+	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeExamine {
+		gs.drawViewportPortLabels(screen, harbourPort)
+		if ViewType == world.ViewTypeMainMap {
+			gs.drawBearing(viewport)
+		}
+	}
 
 	if ViewType == world.ViewTypeMiniMap {
 		gs.drawMinimap(screen)
@@ -206,12 +252,33 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawSidePanel(screen, highlight)
 	gs.drawActionBar(screen)
 
-	if hasOverlay() {
-		gs.drawOverlay(screen)
+	if harbourPort != nil {
+		drawHarbour(screen, harbourPort.GetName())
 	}
 	gs.drawNotice(screen)
 	if debugOverlayVisible {
 		gs.drawDebugOverlay(screen)
+	}
+}
+
+// drawViewportVignette applies a gentle dark-navy feather along the inner edges
+// of the ocean viewport so the world sits physically inside its brass frame.
+func drawViewportVignette(screen *ebiten.Image, r image.Rectangle) {
+	bands := []struct {
+		thickness int
+		alpha     uint8
+	}{
+		{thickness: 18, alpha: 14},
+		{thickness: 9, alpha: 24},
+		{thickness: 3, alpha: 42},
+	}
+	for _, b := range bands {
+		c := nrgba(8, 14, 22, b.alpha)
+		t := b.thickness
+		fillRect(screen, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+t), c)
+		fillRect(screen, image.Rect(r.Min.X, r.Max.Y-t, r.Max.X, r.Max.Y), c)
+		fillRect(screen, image.Rect(r.Min.X, r.Min.Y+t, r.Min.X+t, r.Max.Y-t), c)
+		fillRect(screen, image.Rect(r.Max.X-t, r.Min.Y+t, r.Max.X, r.Max.Y-t), c)
 	}
 }
 
@@ -220,171 +287,244 @@ func (gs *GameState) Layout(int, int) (int, int) {
 	return window.Window.Width, window.Window.Height
 }
 
-// drawSplash paints the title card, or a text fallback when the art is missing.
-func (gs *GameState) drawSplash(screen *ebiten.Image) {
-	if gs.splashImage != nil {
-		op := &ebiten.DrawImageOptions{}
-		b := gs.splashImage.Bounds()
-		op.GeoM.Translate(
-			float64(window.Window.Width-b.Dx())/2,
-			float64(window.Window.Height-b.Dy())/2,
-		)
-		screen.DrawImage(gs.splashImage, op)
+// drawViewportPortLabels places crisp floating nameplates anchored to the
+// renderer's smoothed camera so labels glide seamlessly with their towns.
+func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town.Town) {
+	if gs.towns == nil || gs.player == nil || gs.world == nil {
 		return
 	}
-	msg := "PIRATE WARS"
-	drawText(screen, msg, (window.Window.Width-gfx.TextWidth(msg))/2, window.Window.Height/2, colorHeading)
-	hint := "press any key"
-	drawText(screen, hint, (window.Window.Width-gfx.TextWidth(hint))/2, window.Window.Height/2+gfx.LineHeight*2, colorTextDim)
-}
+	cell := float64(window.CellSize)
+	camX, camY := gs.world.LastCamera()
 
-// drawSidePanel renders the ship's instruments: the sailing readout, the compass
-// showing heading against wind, and the examine block when something is focused.
-func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.ViewableEntity) {
-	fillRect(screen, sidePanelRect, colorPanel)
-	strokeRect(screen, sidePanelRect, colorPanelEdge)
-
-	x := sidePanelRect.Min.X + 8
-	y := 10
-	drawText(screen, "Ship Status", x, y, colorHeading)
-	y += gfx.LineHeight + 4
-
-	status := gs.newShipStatus()
-	for _, line := range status.statusLines() {
-		c := colorText
-		if line.warn {
-			c = colorWarn
+	f := gfx.FaceSmall()
+	th := gfx.TextHeightFace(f)
+	for _, t := range gs.towns.GetTowns() {
+		if skipPort != nil && t.GetID() == skipPort.GetID() {
+			continue
 		}
-		drawText(screen, line.label, x, y, colorTextDim)
-		drawText(screen, line.value, x+48, y, c)
-		y += gfx.LineHeight
-	}
-
-	if reason := status.stallReason(); reason != "" {
-		y += 4
-		for _, line := range wrapText(reason, 25) {
-			drawText(screen, line, x, y, colorWarn)
-			y += gfx.LineHeight
+		positions := t.GetPositions()
+		if len(positions) == 0 {
+			continue
 		}
-	}
-
-	y += 10 + gfx.LineHeight
-	compass := image.Rect(x+16, y, x+16+compassSize, y+compassSize)
-	drawCompass(screen, compass, status.Heading, gs.wind)
-	y = compass.Max.Y + gfx.LineHeight
-
-	drawText(screen, "Heading", x, y, colorHeadingNeedle)
-	drawText(screen, "Wind", x+80, y, colorWindNeedle)
-	y += gfx.LineHeight + 6
-
-	// The examine block used to render its headings over empty values whenever
-	// nothing was focused, spending four lines of a 170px panel on blanks.
-	if examine.GetName() != "" {
-		drawText(screen, "Examine", x, y, colorHeading)
-		y += gfx.LineHeight + 4
-		drawTextBlock(screen, examinePanelText(examine), x, y, colorTextDim)
+		minX, maxX, minY := positions[0].X, positions[0].X, positions[0].Y
+		for _, p := range positions[1:] {
+			if p.X < minX {
+				minX = p.X
+			}
+			if p.X > maxX {
+				maxX = p.X
+			}
+			if p.Y < minY {
+				minY = p.Y
+			}
+		}
+		cx := int(math.Round((float64(minX+maxX)/2.0+0.5)*cell - camX))
+		topY := int(math.Round(float64(minY)*cell - camY))
+		if cx < 44 || cx > viewportRect.Dx()-44 || topY < 28 || topY > actionBarRect.Min.Y-24 {
+			continue
+		}
+		name := t.GetName()
+		tw := gfx.TextWidthFace(name, f)
+		w := tw + 18
+		h := th + 8
+		r := image.Rect(cx-w/2, topY-h-8, cx+w/2, topY-8)
+		if r.Min.Y < 8 {
+			r = image.Rect(cx-w/2, topY+int(cell)+8, cx+w/2, topY+int(cell)+8+h)
+		}
+		drawDropShadow(screen, r, 6)
+		fillRoundedRect(screen, r, 6, nrgba(15, 22, 33, 226))
+		strokeRoundedRect(screen, r, 6, 1, colorBrass)
+		drawTextFace(screen, name, r.Min.X+9, r.Min.Y+(h-th)/2, f, colorBrassBright)
 	}
 }
 
-// drawActionBar renders the cheat-sheet bar: the legend line naming the view plus
-// the heading and admin keys, above one button per available command.
-func (gs *GameState) drawActionBar(screen *ebiten.Image) {
-	fillRect(screen, actionBarRect, colorPanel)
-	strokeRect(screen, actionBarRect, colorPanelEdge)
-	drawText(screen, gs.actionBarCaption(), actionBarRect.Min.X+6, actionBarRect.Min.Y+4, colorTextDim)
-	for _, b := range gs.buttons {
-		if b.rect.Overlaps(actionBarRect) {
-			drawButton(screen, b)
-		}
-	}
-}
+const (
+	minimapHeaderHeight = 40
+	minimapLegendHeight = 32
+)
 
-// drawMinimap renders the world chart: the cached terrain raster, town markers,
-// the player, and an outline of the area currently on screen.
-//
-// The chart is fitted to the space above the action bar with a strip left for
-// the legend, rather than assuming the raster fits. At 700px it ran to y=714
-// against a bar starting at y=700, and the legend below it landed inside the bar
-// entirely.
+// drawMinimap renders the world chart framed by dedicated top header and bottom
+// legend bars so zero UI badges can ever obscure islands, ports, or ship markers.
 func (gs *GameState) drawMinimap(screen *ebiten.Image) {
-	// The terrain never changes, so the raster uploads once for the whole run.
 	if gs.minimapTex == nil {
 		gs.minimapTex = ebiten.NewImageFromImage(gs.world.MinimapBase())
 	}
 
 	region := overlayRegion()
-	legendHeight := gfx.LineHeight + 10
-	b := gs.minimapTex.Bounds()
+	drawBoards(screen, region)
+	fullCard := gs.minimapBounds()
+	originX, topY := fullCard.Min.X, fullCard.Min.Y
+	w := fullCard.Dx()
+	h := fullCard.Dy() - minimapHeaderHeight - minimapLegendHeight
+	scale := float64(w) / float64(gs.minimapTex.Bounds().Dx())
+	mapY := topY + minimapHeaderHeight
+	headerRect := image.Rect(originX, topY, originX+w, mapY)
+	mapRect := image.Rect(originX, mapY, originX+w, mapY+h)
+	legendRect := image.Rect(originX, mapRect.Max.Y, originX+w, mapRect.Max.Y+minimapLegendHeight)
 
-	scale := 1.0
-	if avail := float64(region.Dy() - legendHeight); avail < float64(b.Dy()) {
-		scale = avail / float64(b.Dy())
+	gs.drawPortList(screen, fullCard)
+	drawDropShadow(screen, fullCard, 6)
+
+	// Top chart header bar (keeps title & compass medallion cleanly outside map data).
+	fillRect(screen, headerRect, menuInk)
+	drawDivider(screen, headerRect.Min.X, headerRect.Max.X, headerRect.Max.Y-1, colorBrassDim)
+	tf := menuLabel
+	drawTextFace(screen, "World Chart", headerRect.Min.X+14, headerRect.Min.Y+(minimapHeaderHeight-gfx.TextHeightFace(tf))/2, tf, colorBrassBright)
+
+	if port := gs.chartPortAt(image.Pt(ebiten.CursorPosition())); port != nil {
+		drawTextCentered(screen, port.GetName()+"   ·   "+bearingTo(gs.player.GetPos(), port), headerRect.Min.X+w/2, topY+12, gfx.FaceHeading(), colorText)
 	}
-	w := int(float64(b.Dx()) * scale)
-	h := int(float64(b.Dy()) * scale)
+	// Compact North pointer inside top-right of the header bar.
+	ncx := float32(headerRect.Max.X - 24)
+	ncy := float32(headerRect.Min.Y + minimapHeaderHeight/2)
+	drawTriangle(screen, ncx, ncy-6, ncx+3.5, ncy+4, ncx-3.5, ncy+4, colorBrassBright)
+	drawTextRight(screen, "N", int(ncx)-8, headerRect.Min.Y+(minimapHeaderHeight-gfx.TextHeightFace(tf))/2, tf, colorBrassBright)
 
-	originX := region.Min.X + (region.Dx()-w)/2
-	originY := region.Min.Y + (region.Dy()-legendHeight-h)/2
-
+	// Chart terrain raster.
 	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
 	op.GeoM.Scale(scale, scale)
-	op.GeoM.Translate(float64(originX), float64(originY))
+	op.GeoM.Translate(float64(originX), float64(mapY))
 	screen.DrawImage(gs.minimapTex, op)
 
-	mapRect := image.Rect(originX, originY, originX+w, originY+h)
-	strokeRect(screen, mapRect, colorPanelEdge)
+	// Subtle cartographic lat/lon rhumb grid over the chart.
+	gridClr := nrgba(238, 222, 182, 32)
+	for i := 1; i < 8; i++ {
+		gx := float32(originX + w*i/8)
+		gy := float32(mapY + h*i/8)
+		vector.StrokeLine(screen, gx, float32(mapY), gx, float32(mapY+h), 1, gridClr, false)
+		vector.StrokeLine(screen, float32(originX), gy, float32(originX+w), gy, 1, gridClr, false)
+	}
 
 	cw, ch := gs.world.MinimapCellSize()
 	cw, ch = cw*float32(scale), ch*float32(scale)
-	marker := func(pos common.Coordinates, size int, c color.Color) {
-		x := originX + int(float32(pos.X)*cw)
-		y := originY + int(float32(pos.Y)*ch)
-		fillRect(screen, image.Rect(x-size/2, y-size/2, x-size/2+size, y-size/2+size), c)
+	project := func(pos common.Coordinates) image.Point {
+		return chartPoint(mapRect, pos)
 	}
 
+	// Highlight the same port when pointing at its name or its marker.
+	hover := gs.chartPortAt(image.Pt(ebiten.CursorPosition()))
 	for _, t := range gs.towns.GetTowns() {
-		marker(t.GetPos(), 5, t.GetColor())
+		pt := project(t.GetPos())
+		if hover != nil && hover.GetID() == t.GetID() {
+			vector.StrokeCircle(screen, float32(pt.X), float32(pt.Y), 12, 2, menuGold, true)
+		}
+		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 4.5, colorBgDeep, true)
+		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 3.0, color.RGBA{R: 236, G: 112, B: 88, A: 255}, true)
 	}
 
-	// The chart is otherwise scale-less: without this the player cannot tell how
-	// much of the world one screen covers, or which way the view extends.
+	// On-screen viewport frame with comfortable minimum footprint so the cyan
+	// frame stays clearly separated around the white directional ship chevron.
 	vpr := window.GetViewportRegion(gs.player.GetPos())
-	strokeRect(screen, image.Rect(
+	vpRect := image.Rect(
 		originX+int(float32(vpr.X)*cw),
-		originY+int(float32(vpr.Y)*ch),
+		mapY+int(float32(vpr.Y)*ch),
 		originX+int(float32(vpr.X+vpr.Cols)*cw),
-		originY+int(float32(vpr.Y+vpr.Rows)*ch),
-	), colorHeadingNeedle)
+		mapY+int(float32(vpr.Y+vpr.Rows)*ch),
+	)
+	if vpRect.Dx() < 28 {
+		pad := (28 - vpRect.Dx()) / 2
+		vpRect.Min.X -= pad
+		vpRect.Max.X += pad
+	}
+	if vpRect.Dy() < 22 {
+		pad := (22 - vpRect.Dy()) / 2
+		vpRect.Min.Y -= pad
+		vpRect.Max.Y += pad
+	}
+	vpRect = vpRect.Intersect(mapRect.Inset(2))
+	fillRect(screen, vpRect, nrgba(86, 214, 236, 36))
+	strokeRoundedRect(screen, vpRect.Inset(-1), 3, 1.5, colorBgDeep)
+	strokeRoundedRect(screen, vpRect, 3, 1.8, colorHeadingNeedle)
 
-	marker(gs.player.GetPos(), 7, color.White)
+	// Marked port beacon & dashed bearing line.
+	if port := gs.markedPort(); port != nil {
+		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName(), gs.preview == nil && len(gs.course.Points) == 0 && len(gs.course.Route) == 0)
+	}
+	gs.drawChartCourse(screen, mapRect)
 
-	legendY := mapRect.Max.Y + 6
-	drawText(screen, "Your ship", mapRect.Min.X+6, legendY, colorText)
-	drawText(screen, "Towns", mapRect.Min.X+90, legendY, colorHeading)
-	drawText(screen, "On screen", mapRect.Min.X+160, legendY, colorHeadingNeedle)
+	// High-contrast directional player ship chevron drawn last for top priority,
+	// comfortably centered inside the cyan On screen viewport frame.
+	shipPt := project(gs.player.GetPos())
+	sx, sy := float32(shipPt.X), float32(shipPt.Y)
+	hx, hy := facingVector(gs.player.GetFacing())
+	hpx, hpy := -hy, hx
+	drawTriangle(screen,
+		sx+float32(hx)*7.5, sy+float32(hy)*7.5,
+		sx-float32(hx)*4.5+float32(hpx)*5.2, sy-float32(hy)*4.5+float32(hpy)*5.2,
+		sx-float32(hx)*4.5-float32(hpx)*5.2, sy-float32(hy)*4.5-float32(hpy)*5.2,
+		colorBgDeep)
+	drawTriangle(screen,
+		sx+float32(hx)*6.0, sy+float32(hy)*6.0,
+		sx-float32(hx)*3.2+float32(hpx)*3.8, sy-float32(hy)*3.2+float32(hpy)*3.8,
+		sx-float32(hx)*3.2-float32(hpx)*3.8, sy-float32(hy)*3.2-float32(hpy)*3.8,
+		color.White)
+
+	// Bottom legend strip with actual visual swatches.
+	fillRect(screen, legendRect, menuInk)
+	drawDivider(screen, legendRect.Min.X, legendRect.Max.X, legendRect.Min.Y, colorBrassDim)
+
+	lx := legendRect.Min.X + 16
+	ly := legendRect.Min.Y + minimapLegendHeight/2
+	sf := gfx.FaceSmall()
+	sth := gfx.TextHeightFace(sf)
+
+	drawTriangle(screen, float32(lx+5), float32(ly), float32(lx-4), float32(ly-4), float32(lx-4), float32(ly+4), color.White)
+	drawTextFace(screen, "Your ship", lx+11, ly-sth/2, sf, colorText)
+	lx += 96
+
+	vector.DrawFilledCircle(screen, float32(lx), float32(ly), 3.5, color.RGBA{R: 236, G: 112, B: 88, A: 255}, true)
+	drawTextFace(screen, "Ports", lx+10, ly-sth/2, sf, colorText)
+	lx += 68
+
+	strokeRoundedRect(screen, image.Rect(lx-5, ly-5, lx+7, ly+5), 2, 1.5, colorHeadingNeedle)
+	drawTextFace(screen, "On screen", lx+14, ly-sth/2, sf, colorHeadingNeedle)
+	lx += 102
+
+	if gs.markedPort() != nil {
+		vector.StrokeCircle(screen, float32(lx), float32(ly), 4.5, 1.5, colorBrassBright, true)
+		drawTextFace(screen, "Marked bearing", lx+11, ly-sth/2, sf, colorBrassBright)
+	}
+
+	strokeRect(screen, fullCard, colorBrass)
+	strokeRect(screen, fullCard.Inset(-1), colorBrassDim)
 }
 
-// minimapBounds is the chart plus its legend, for the layout test.
+// minimapBounds includes the header and legend, shared by drawing and picking.
 func (gs *GameState) minimapBounds() image.Rectangle {
 	region := overlayRegion()
-	legendHeight := gfx.LineHeight + 10
+	chromeH := minimapHeaderHeight + minimapLegendHeight
 	side := window.MiniMapArea.Height
 
 	scale := 1.0
-	if avail := float64(region.Dy() - legendHeight); avail < float64(side) {
+	if avail := float64(region.Dy() - chromeH - 12); avail < float64(side) {
 		scale = avail / float64(side)
 	}
 	w := int(float64(window.MiniMapArea.Width) * scale)
 	h := int(float64(side) * scale)
 
 	originX := region.Min.X + (region.Dx()-w)/2
-	originY := region.Min.Y + (region.Dy()-legendHeight-h)/2
-	return image.Rect(originX, originY, originX+w, originY+h+legendHeight)
+	originY := region.Min.Y + (region.Dy()-chromeH-h)/2
+	return image.Rect(originX, originY, originX+w, originY+h+chromeH)
 }
 
 // drawDebugOverlay prints window, viewport and world geometry behind F3.
 func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
-	drawTextBlock(screen, debugOverlayText(gs.player.GetPos(), gs.wind), 8, 8, colorHeading)
+	info := debugOverlayText(gs.player.GetPos(), gs.wind) + fmt.Sprintf("Seed: %d", gs.seed)
+	lines := strings.Split(strings.TrimRight(info, "\n"), "\n")
+	f := gfx.FaceMono()
+	maxW := 0
+	for _, l := range lines {
+		if lw := gfx.TextWidthFace(l, f); lw > maxW {
+			maxW = lw
+		}
+	}
+	r := image.Rect(10, 10, 10+maxW+20, 10+len(lines)*17+16)
+	fillRoundedRect(screen, r, 6, nrgba(13, 18, 26, 228))
+	strokeRoundedRect(screen, r, 6, 1, colorBrassDim)
+	for i, l := range lines {
+		drawTextFace(screen, l, r.Min.X+10, r.Min.Y+8+i*17, f, colorHeading)
+	}
 }
 
 // main boots the game and hands the loop to Ebiten.
@@ -394,10 +534,10 @@ func main() {
 	logger.Info(fmt.Sprintf("Window Dimensions %+v", window.Window))
 	logger.Info(fmt.Sprintf("Viewable Area %+v", window.ViewPort))
 
-	gs := initGameState(logger)
-	gs.startedAt = time.Now()
-	gs.lastTickAt = time.Now()
-	gs.splashImage = loadSplash()
+	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
+	flag.Parse()
+	gs := newVoyage(logger, *seed)
+	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 
 	ebiten.SetWindowSize(window.Window.Width, window.Window.Height)

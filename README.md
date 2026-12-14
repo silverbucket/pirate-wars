@@ -10,11 +10,24 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 
 ## Overview
 
-You are a pirate, sailing the seas. You sail by wind, trade between towns, and
+At the title, press **Enter** to create your captain, **Space** for a quick voyage, **R** to load a save or **F1** for controls. You can also tap the buttons. The clock stays stopped until you choose a voyage.
+
+Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
 
 NPC traders sail their own routes between towns. Towns are generated across the
 map and can be docked at to trade goods, drink in the tavern, and refit.
+
+## Merchant demands
+
+Hail a trader to compare crews. A smaller crew yields, while an equal or
+larger crew refuses. Demanding costs one notoriety either way. You can claim
+up to half the load, rounded down, once per shipment. The trader delivers
+the rest to its destination. Check the captain’s log for the result.
+
+## Replay an opening
+
+Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.
 
 ## Sailing
 
@@ -23,14 +36,63 @@ turn one octant to port or starboard **relative to your current heading**, and
 the helm answers once per sailing tick — a ship cannot spin on the spot.
 
 Your speed is `hull x sail x point of sail x wind`, a spread of roughly 45x
-between the best and worst combinations. The side panel reports every term, and
-the compass shows your heading against the wind: needles together is a run
-(fastest), opposed is in irons (a standstill).
+between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per voyage hour. Speeding up time advances the clock and the entire fleet together.
 
 **Furled sail is a dead stop, not a slow crawl.** `S` at furled takes all the
 canvas off her and the ship stops; the panel names that as the cause, and `W`
 sets sail again. It is distinct from being *becalmed*, which is wind strength 0
 and is not something you can trim your way out of.
+
+### Shallows and repairs
+
+Use **2** for half sail in pale coastal water. At full sail, each shallow
+tile costs one point of hull. Every ten points lost cuts speed by 5%.
+Visit the shipwright with **S** at the dock and press **R** to repair.
+Each ten points of damage or part thereof costs one gold.
+
+At zero hull the ship sinks. At zero morale the crew walks out. On the loss
+screen, **G** opens the log, **R** loads your last save and **N** starts
+a new voyage. Losing a voyage leaves your save untouched.
+
+The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
+
+Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to mark a bearing. Marking another port keeps your courier job. Tap the destination again to restore the letter marker. Bearings point straight across the chart, so steer around land.
+
+### Handing over the helm
+
+Open **M** and tap water to plot up to 32 waypoints. For precise placement,
+move the cursor with the arrow keys (one tile) or WASD (ten tiles), then
+press **Space** to add a point. **N** sends the crew along the straight legs.
+They turn, use half sail in shoals and furl at the last point. If land or
+traffic blocks a leg, they stop and ask for a new course.
+
+Earn 1 XP by delivering a letter or doing a hero’s favor. With that hero assigned as navigator,
+tap a port or cycle nearby ports with **P**, then press **N**. Choosing
+a port replaces your waypoints. The navigator weighs wind and shoals,
+reroutes around blocking ships and stops in docking range. **Enter** docks.
+Changing to an unqualified officer or a quartermaster cancels a port course.
+The mark stays on the chart. Assign a qualified navigator and press **N** to resume.
+
+On the chart press **V** to estimate your waypoint course or compare two
+passages to a marked port. Tap a card or press **1** for the wind-aware
+route or **2** for the fewest water tiles. Press **N** to sail the selected
+route. **V** dismisses the comparison without committing. A shortest route
+keeps its distance priority even if the wind shifts. Both routes use half
+sail in shallows and respect traffic orders.
+
+The chart estimates hours, meals and pay at the current wind and crew speed.
+It includes overdue wages. Check the time until the next wind shift and
+leave room for delays. Red amounts show projected shortfalls.
+
+Use **B** to change standing orders for delegated sailing. **Passage** allows
+nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
+if the crew cannot keep clear. **Hunt** stops for a merchant within five
+tiles. Press **X** to inspect or **N** to continue past the sighting.
+
+Steer or adjust sail to take over. **N** hands back the remaining course.
+**R** toggles 64× time while the crew steers. The world still advances
+tick by tick. A warning about stores or pay returns time to normal.
+Saving keeps the course and orders. Loading pauses at normal speed.
 
 ### Keybindings
 
@@ -40,13 +102,102 @@ and is not something you can trim your way out of.
 | `W` / `S` | Set more / less sail |
 | `1` / `2` / `3` | Jump to full / half / furled sail |
 | `Enter` / `O` | Dock at an adjacent town |
-| `H` | Hail a ship you have come alongside |
+| `D` / `C` | While hailing, demand cargo and claim a surrendered share. Escape lets the trader pass. |
+| `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
+| `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns in sight |
-| `M` | World minimap |
+| `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
+| `K` | Manage crew at sea. ← / → selects a hero, N or Q assigns a duty, C opens captain stats. |
+| `H` | In town, open Recruit. R hires the local hero, B hires a deckhand and F completes a favor. |
+| `J` | Take a courier letter or restore its mark from the dock menu |
+| `T` | Visit the tavern from the dock menu |
+| `P` | Mark the current tavern lead on your chart |
+| `V` | Estimate a course on the chart. Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
+| `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
+| `M` | Open the chart at sea or visit the merchant in port |
+| `Space` | Pause or resume sailing |
+| `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
+| `F` | Cycle travel time through 1×, 2×, 4× and 8× |
+| `N` | Set or resume a course at sea or from the chart |
+| `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
+| `R` | Toggle 64× time on a crewed course |
+| `C` | Clear the course and marked lead on the chart. Keep standing orders. |
 | `?` / `F1` | Help screen |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |
+
+From the sailing map, press **V**, then **S** to save. On the next launch,
+press **R** at the title or **V**, then **R** at sea to load. The voyage opens paused at normal speed.
+Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
+under your operating system’s user configuration directory. Keep the same
+sailing and economy settings. Incompatible saves leave the current voyage intact.
+
+At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
+shops with the shortcuts along the bottom. In the market, tap a cargo row to
+inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
+with **V**. **Esc** returns to the dock, then to sea.
+
+In captain creation, edit the suggested captain or press **R** for another roll.
+Press **C** for a custom captain, type a name and confirm with **Enter**.
+Use **N** to rename, **← / →** to change portraits, **↑ / ↓** for age and
+**B** to cycle backgrounds. Choose a background before redistributing its
+40 points with **A**. Press **Enter** to accept, then again to set sail.
+
+Each town has a different hero. Press **H** in port to compare skills and
+hire the local hero for up to 12 gold. A deckhand costs 4 gold, up to 18 hands.
+Hands count together when demanding cargo. Heroes stay aboard when you
+change first officers. Use **← / →** on Recruit to browse their favors.
+Give the requested cargo with **F** once per hero to earn 1 XP each.
+
+Press **K** at the helm to choose a first officer and duty. Alongside a
+town you can compare two reachable destinations and estimates for
+five units of cargo. Your navigator sails faster close hauled and takes local
+letters. A quartermaster can broker the second route for a share already deducted
+from the displayed reward. Each officer has a different bonus and share.
+Accepting a letter locks the assignment until delivery and earns the officer
+and captain 1 XP each on arrival.
+
+Press **K**, then **C** for your captain’s record. Each delivery increases
+close-hauled speed by 1% up to 10%. Each favor adds 1 morale when you
+pay wages, up to 5 extra morale.
+
+From the roster or captain’s record, **P** opens the selected character’s
+profile. Every 3 XP grants a level and an attribute point. Use **↑ / ↓**
+and **Enter** or tap Improve to spend it. Each attribute caps at 10.
+The captain and active first officer each contribute one bonus per two
+combined ranks above 10 in a pair.
+
+- Leadership and Charisma restore extra morale on payday.
+- Seamanship and Knowledge increase close-hauled speed. A navigator with
+  1 XP and at least 12 combined ranks in those two attributes also checks
+  the next 12 steps after each wind shift. They change course if they find
+  a quicker passage in the current wind. Later shifts can change the outcome.
+  They always respect your hand-plotted waypoints.
+- Cunning and Commerce reduce hero hiring costs.
+- Courage and Luck reduce morale lost to hunger and missed pay.
+
+You start with four daily rations and 75 morale, including when loading a
+voyage from before supplies were introduced. At midnight all hands share one
+ration. Crew pay comes out of your purse every second midnight, starting on
+day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
+payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
+ship sails 25% slower. Check the captain’s log for the cause of each change.
+
+The first time you load a save from before crews were introduced, the voyage
+seed supplies your captain and crew. You start with a navigator, so close-hauled
+speed changes on those voyages.
+
+Press **J** to accept a letter and mark its destination. The price is fixed and the letter takes no cargo
+space. Dock at the named port to collect payment. You can carry one letter at a
+time. Clearing the mark or following a tavern lead keeps the letter aboard.
+
+All menus pause the voyage. In open water, **F** accelerates the entire
+simulation. Steering, adjusting sail, opening a screen or pausing restores
+normal speed. Travel also returns to 1× when a ship comes alongside, a port
+comes within docking range or land is within two cells straight ahead.
+
+A marked lead stays in the side panel after you leave port. Its bearing and distance point straight to the destination, which may take you across land. Use the chart to plan around the coast. Marking another report replaces the first.
 
 Every binding is also named on the action bar at the bottom of the window, and
 every bar button is clickable.
@@ -63,7 +214,11 @@ every bar button is clickable.
 ### Towns
 * Towns don't spawn towns in small land-locked areas, however larger inaccessible areas can form with the terrain generation.
 
-## Todo
+## Development
+
+See the [vision](docs/VISION.md), [game design](docs/GAME_DESIGN.md) and [playable milestones](docs/ROADMAP.md) for planned work.
+
+## Historical ideas
 
 #### Visuals
 * ~~Use Tilemaps~~

@@ -2,10 +2,13 @@ package main
 
 import (
 	"fmt"
+	"image/color"
+	"strings"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/hail"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
@@ -19,7 +22,128 @@ const (
 	dockPageMerchant
 	dockPageTavern
 	dockPageShipwright
+	dockPageRecruit
+	dockPageStores
 )
+
+// tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
+// Zero defaults to 1; -1 represents Max (fill hold / sell entire stack).
+func (gs *GameState) tradeBatchSize() int {
+	if gs.merchantQty == 0 {
+		return 1
+	}
+	return gs.merchantQty
+}
+
+func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good) int {
+	qty := gs.tradeBatchSize()
+	if qty < 0 {
+		qty = gs.hold.Cargo.FreeSpace()
+	}
+	if qty <= 0 {
+		return 0
+	}
+	if stock := market.Stock(good); qty > stock {
+		qty = stock
+	}
+	return qty
+}
+
+func (gs *GameState) sellUnitsFor(good economy.Good) int {
+	have := gs.hold.Cargo.Amount(good)
+	qty := gs.tradeBatchSize()
+	if qty < 0 || qty > have {
+		return have
+	}
+	return qty
+}
+
+// previewBuyTrade simulates a per-unit repriced batch purchase without mutating
+// the live market, returning the exact executable unit count, total gold cost,
+// and an explanatory disabled reason when 0 units can be purchased.
+func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Good) (units, totalGold int, reason string) {
+	if market == nil {
+		return 0, 0, "No merchant available."
+	}
+	stock := market.Stock(good)
+	free := gs.hold.Cargo.FreeSpace()
+	unitPrice := market.BuyPrice(good)
+	switch {
+	case stock <= 0:
+		return 0, 0, fmt.Sprintf("Port has no %s in stock.", good.Label())
+	case free <= 0:
+		return 0, 0, "Cargo hold is full."
+	case gs.hold.Gold < unitPrice:
+		return 0, 0, fmt.Sprintf("Need %d gold to buy %s.", unitPrice, good.Label())
+	}
+	want := gs.buyUnitsFor(market, good)
+	if want <= 0 {
+		return 0, 0, ""
+	}
+	// Simulate on value copies so live market and cargo remain untouched.
+	simMarket := *market
+	simCargo := gs.hold.Cargo
+	simGold := gs.hold.Gold
+	n := economy.BuyFromTown(&simMarket, &simCargo, &simGold, gs.economyCfg, good, want)
+	return n, gs.hold.Gold - simGold, ""
+}
+
+// previewSellTrade simulates a per-unit repriced batch sale without mutating
+// the live market, returning exact executable unit count, total proceeds, and reason.
+func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.Good) (units, totalGold int, reason string) {
+	if market == nil {
+		return 0, 0, "No merchant available."
+	}
+	have := gs.hold.Cargo.Amount(good)
+	if have <= 0 {
+		return 0, 0, fmt.Sprintf("No %s in your cargo hold to sell.", good.Label())
+	}
+	want := gs.sellUnitsFor(good)
+	if want <= 0 {
+		return 0, 0, ""
+	}
+	simMarket := *market
+	simCargo := gs.hold.Cargo
+	simGold := gs.hold.Gold
+	n := economy.SellToTown(&simMarket, &simCargo, &simGold, gs.economyCfg, good, want)
+	return n, simGold - gs.hold.Gold, ""
+}
+
+func (gs *GameState) buyGoodAtDock(good economy.Good) {
+	if gs.dockTown == nil {
+		return
+	}
+	market := gs.dockTown.Market()
+	n, _, reason := gs.previewBuyTrade(market, good)
+	if n <= 0 {
+		if reason != "" {
+			gs.setNotice(reason)
+		}
+		return
+	}
+	before := gs.hold.Gold
+	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
+		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
+	}
+}
+
+func (gs *GameState) sellGoodAtDock(good economy.Good) {
+	if gs.dockTown == nil {
+		return
+	}
+	market := gs.dockTown.Market()
+	n, _, reason := gs.previewSellTrade(market, good)
+	if n <= 0 {
+		if reason != "" {
+			gs.setNotice(reason)
+		}
+		return
+	}
+	before := gs.hold.Gold
+	if sold := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); sold > 0 {
+		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: gs.hold.Gold - before})
+	}
+}
 
 // dockOverlayScreen routes to the current page of the dock.
 func (gs *GameState) dockOverlayScreen() overlayScreen {
@@ -28,11 +152,15 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 			title: "Dock",
 			rows: []overlayRow{
 				{text: "No town nearby.", dim: true},
-				{buttons: []overlayAction{{label: barLabelFor(dockKeyMap(), "Leave dock"), do: gs.closeDock}}},
+				{buttons: []overlayAction{{label: barLabelFor(dockKeyMap(), "Leave dock"), style: btnGhost, do: gs.closeDock}}},
 			},
 		}
 	}
 	switch gs.dockPage {
+	case dockPageStores:
+		return gs.storesScreen()
+	case dockPageRecruit:
+		return gs.recruitScreen()
 	case dockPageMerchant:
 		return gs.dockMerchantScreen(gs.dockTown)
 	case dockPageTavern:
@@ -46,94 +174,357 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 
 // dockMenuScreen is the dock landing page.
 func (gs *GameState) dockMenuScreen() overlayScreen {
-	return overlayScreen{
-		title: fmt.Sprintf("Dock - %s", gs.dockTown.GetName()),
-		rows: []overlayRow{
-			{buttons: []overlayAction{{label: "Merchant", do: func() { gs.openDockPage(dockPageMerchant) }}}},
-			{buttons: []overlayAction{{label: "Tavern", do: gs.openTavern}}},
-			{buttons: []overlayAction{{label: "Shipwright", do: func() { gs.openDockPage(dockPageShipwright) }}}},
-			{buttons: []overlayAction{{label: barLabelFor(dockKeyMap(), "Leave dock"), do: gs.closeDock}}},
-		},
+	rows := gs.courierRows()
+	km := dockKeyMap()
+	rows = append(rows, overlayRow{kind: rowSection, text: "ASHORE"})
+	for _, stop := range []struct {
+		icon         menuIcon
+		name, detail string
+		page         dockPage
+	}{
+		{hatIcon, "Recruit", "Hire heroes and hands · Help your companions", dockPageRecruit},
+		{purseIcon, "Merchant", "Trade rum, powder and cloth", dockPageMerchant},
+		{mugIcon, "Tavern", "Hear rumours and mark a port on your chart", dockPageTavern},
+		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
+		{breadIcon, "Supplies", "Payday · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
+	} {
+		open := func() { gs.openDockPage(stop.page) }
+		if stop.page == dockPageTavern {
+			open = gs.openTavern
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, height: 72, icon: stop.icon, text: stop.name, subtext: stop.detail, cardAction: open, buttons: []overlayAction{{label: barLabelFor(km, stop.name), do: open}}})
 	}
+	index := 0
+	for i := range rows {
+		if rows[i].cardAction != nil {
+			rows[i].selected = index == gs.dockFocus
+			index++
+		}
+	}
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Where to, Captain?", rows: rows}
 }
 
-// dockMerchantScreen lists the town market with a buy and sell button per good.
+// dockMerchantScreen lists the town market with aligned columns, keyboard row
+// selection, batch quantity toggles, and per-good Buy/Sell buttons.
+// Row 0 is the table header; rows 1..3 are the commodities with Buy at buttons[0]
+// and Sell at buttons[1].
 func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	market := t.Market()
+	batch := gs.tradeBatchSize()
+
 	rows := []overlayRow{
 		{
-			text: fmt.Sprintf("Gold: %d   Cargo: %d/%d",
-				gs.hold.Gold, gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity()),
-			dim: true,
+			kind: rowTableHeader,
+			cols: []tableCol{
+				{x: 72, text: "Goods"},
+				{x: 188, text: "Hold", right: true},
+				{x: 251, text: "Stock", right: true},
+				{x: 316, text: "Your deal"},
+			},
 		},
 	}
-	for _, g := range economy.AllGoods {
+	var selectedSummary string
+	for i, g := range economy.AllGoods {
 		good := g
+		inHold := gs.hold.Cargo.Amount(good)
+		stock := market.Stock(good)
+		buyPrice := market.BuyPrice(good)
+		sellPrice := market.SellPrice(good, gs.economyCfg)
+
+		buyN, buyTotal, buyReason := gs.previewBuyTrade(market, good)
+		sellN, sellTotal, sellReason := gs.previewSellTrade(market, good)
+		canBuy := buyN > 0
+		canSell := sellN > 0
+
+		buyBtnLabel, sellBtnLabel := "Cannot buy", "None aboard"
+		if canBuy {
+			buyBtnLabel = fmt.Sprintf("Buy ×%d · %dg", buyN, buyTotal)
+		}
+		if canSell {
+			sellBtnLabel = fmt.Sprintf("Sell ×%d · +%dg", sellN, sellTotal)
+		} else if inHold > 0 {
+			sellBtnLabel = "Cannot sell"
+		}
+		if i == gs.merchantSel {
+			selectedSummary = fmt.Sprintf("%s   ·   ↑/↓ Select    B Buy    V Sell    ·    Prices shift with every unit.", good.Label())
+			if canBuy {
+				buyBtnLabel += " (B)"
+			}
+			if canSell {
+				sellBtnLabel += " (V)"
+			}
+		}
+		holdText := "—"
+		holdColor := color.Color(colorTextDim)
+		if inHold > 0 {
+			holdText = fmt.Sprintf("%d", inHold)
+			holdColor = colorHeading
+		}
+
+		stockColor := color.Color(colorText)
+		if stock <= 4 {
+			stockColor = colorWarn
+		} else if stock >= 15 {
+			stockColor = colorGood
+		}
+
+		// Reserve fixed column widths across transaction states so buying or
+		// selling the last unit never shifts adjacent Buy/Sell targets under the pointer.
+		const btnMinW = 158
+		var details []string
+		if batch != 1 {
+			if canBuy {
+				switch {
+				case buyN == stock && buyN != batch:
+					details = append(details, fmt.Sprintf("Only %d in port", buyN))
+				case buyN == gs.hold.Cargo.FreeSpace() && buyN != batch:
+					details = append(details, fmt.Sprintf("Room for %d", buyN))
+				case buyN != batch:
+					details = append(details, fmt.Sprintf("Your gold buys %d", buyN))
+				}
+				if rise := buyTotal - buyN*buyPrice; rise > 0 {
+					details = append(details, fmt.Sprintf("%d × %dg + %dg as stock falls", buyN, buyPrice, rise))
+				}
+			} else {
+				details = append(details, buyReason)
+			}
+			if canSell && sellN != batch {
+				details = append(details, fmt.Sprintf("Only %d aboard", sellN))
+			}
+		}
+		height := 68
+		if len(details) > 0 {
+			height += 22
+		}
+		// Buy = warm brass (gold spent); Sell = emerald (gold earned).
 		rows = append(rows, overlayRow{
+			kind:     rowTableRow,
+			striped:  i%2 == 1,
+			selected: i == gs.merchantSel,
+			height:   height, detail: strings.Join(details, "    ·    "), icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
-				good.Label(), market.Stock(good), market.BuyPrice(good), market.SellPrice(good, gs.economyCfg)),
+				good.Label(), stock, buyPrice, sellPrice),
+			cols: []tableCol{
+				{x: 72, text: good.Label(), color: colorText, bold: true},
+				{x: 188, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
+				{x: 251, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
+			},
 			buttons: []overlayAction{
-				{label: "Buy", do: func() {
-					economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1)
-				}},
-				{label: "Sell", do: func() {
-					economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1)
-				}},
+				{
+					label:          buyBtnLabel,
+					disabled:       !canBuy,
+					disabledReason: buyReason,
+					style:          btnPrimary,
+					minWidth:       btnMinW,
+					do: func() {
+						gs.merchantSel = i
+						gs.buyGoodAtDock(good)
+					},
+				},
+				{
+					label:          sellBtnLabel,
+					disabled:       !canSell,
+					disabledReason: sellReason,
+					style:          btnSuccess,
+					minWidth:       btnMinW,
+					do: func() {
+						gs.merchantSel = i
+						gs.sellGoodAtDock(good)
+					},
+				},
 			},
 		})
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back", do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: fmt.Sprintf("Merchant - %s", t.GetName()), rows: rows}
+
+	qtyStyle := func(v int) buttonStyle {
+		if batch == v {
+			return btnInfo
+		}
+		return btnDefault
+	}
+	rows = append(rows,
+		overlayRow{
+			text:   selectedSummary,
+			dim:    true,
+			height: 38,
+		},
+		overlayRow{buttons: []overlayAction{
+			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
+			{label: "Up to 5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
+			{label: "Max (3)", style: qtyStyle(-1), do: func() { gs.merchantQty = -1 }},
+			{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
+		}},
+	)
+	return overlayScreen{
+		title:    fmt.Sprintf("Merchant — %s", t.GetName()),
+		subtitle: "Market Day",
+		rows:     rows,
+	}
 }
 
 // dockTavernScreen shows the rumour picked up on entering the tavern.
 func (gs *GameState) dockTavernScreen() overlayScreen {
-	rumor := gs.tavernRumor
+	rumor := gs.tavernRumor.Text
 	if rumor == "" {
-		rumor = "The tavern has no fresh leads."
+		rumor = "The tavern has no fresh leads today."
 	}
-	rows := []overlayRow{}
-	for _, line := range wrapText(rumor, 68) {
-		rows = append(rows, overlayRow{text: line})
+	quoted := fmt.Sprintf("“%s”", rumor)
+	lines := wrapTextPixels(quoted, overlayWidth-2*overlayPadding-64, gfx.FaceTitle())
+
+	rows := []overlayRow{
+		{kind: rowSection, text: "OVERHEARD AT THE BAR"},
+		{
+			kind:        rowCallout,
+			quoteLines:  lines,
+			text:        rumor,
+			italic:      true,
+			accentColor: colorBrass,
+		},
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back", do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: "Tavern", rows: rows}
+
+	var actions []overlayAction
+	if gs.tavernRumor.TownID != "" {
+		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {
+			detail := bearingTo(gs.player.GetPos(), port)
+			if gs.markedPort() != nil {
+				detail += "   ·   Replaces your current chart mark"
+			}
+			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, text: port.GetName(), subtext: detail})
+		}
+		if gs.tavernRumor == gs.markedLead {
+			rows = append(rows, overlayRow{
+				kind:        rowCallout,
+				text:        "Marked on your chart",
+				subtext:     "Leave port and press M to view the bearing on your World Chart.",
+				badge:       "CHARTED",
+				badgeColor:  colorGood,
+				badgeBg:     colorGoodBg,
+				badgeEdge:   colorGoodEdge,
+				accentColor: colorGood,
+			})
+		} else {
+			actions = append(actions, overlayAction{
+				label: barLabelFor(dockKeyMap(), "Mark on chart"),
+				style: btnSuccess,
+				do:    gs.markRumor,
+			})
+		}
+	}
+	actions = append(actions, overlayAction{
+		label: "Back (Esc)",
+		style: btnGhost,
+		do:    func() { gs.openDockPage(dockPageMenu) },
+	})
+	rows = append(rows,
+		overlayRow{kind: rowSpacer},
+		overlayRow{buttons: actions},
+	)
+	return overlayScreen{
+		title:    fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
+		subtitle: "Loose Lips",
+		rows:     rows,
+	}
 }
 
 // dockShipwrightScreen offers the one-time hull speed refit.
 func (gs *GameState) dockShipwrightScreen() overlayScreen {
-	status := fmt.Sprintf("Fine sails - %d gold (+%.2f hull speed, once)",
-		gs.economyCfg.SailUpgradeCost, gs.economyCfg.SailUpgradeHullBonus)
-	rows := []overlayRow{{text: status}}
-	if gs.hold.FineSailsPurchased {
-		rows = []overlayRow{{text: "Fine sails already fitted.", dim: true}}
-	} else if gs.hold.Gold < gs.economyCfg.SailUpgradeCost {
-		rows = append(rows, overlayRow{text: "Not enough gold.", dim: true})
-	} else {
-		rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Buy fine sails", do: gs.buyFineSails}}})
+	cost := gs.economyCfg.SailUpgradeCost
+	bonus := gs.economyCfg.SailUpgradeHullBonus
+
+	rows := []overlayRow{
+		gs.repairRow(),
+		{kind: rowSection, text: "AVAILABLE REFITS"},
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back", do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: "Shipwright", rows: rows}
+
+	var actions []overlayAction
+	switch {
+	case gs.hold.FineSailsPurchased:
+		rows = append(rows, overlayRow{
+			kind:        rowCallout,
+			text:        "Fine Sails",
+			subtext:     fmt.Sprintf("+%.2f base hull speed permanently fitted to your galleon.", bonus),
+			badge:       "FITTED",
+			badgeColor:  colorGood,
+			badgeBg:     colorGoodBg,
+			badgeEdge:   colorGoodEdge,
+			accentColor: colorGood,
+		})
+	case gs.hold.Gold < cost:
+		rows = append(rows, overlayRow{
+			kind: rowCallout,
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
+			subtext:     fmt.Sprintf("One-time rigging upgrade. You need %d more gold to afford this refit.", cost-gs.hold.Gold),
+			badge:       fmt.Sprintf("%dg", cost),
+			badgeColor:  colorDanger,
+			badgeBg:     colorDangerBg,
+			badgeEdge:   colorDangerEdge,
+			accentColor: colorWarn,
+		})
+	default:
+		rows = append(rows, overlayRow{
+			kind: rowCallout,
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
+			subtext:     fmt.Sprintf("Catch lighter winds. Your purse drops from %d to %d gold.", gs.hold.Gold, gs.hold.Gold-cost),
+			badge:       fmt.Sprintf("%dg", cost),
+			badgeColor:  colorBrassBright,
+			badgeBg:     colorPrimaryBg,
+			badgeEdge:   colorBrass,
+			accentColor: colorHeadingNeedle,
+		})
+		actions = append(actions, overlayAction{
+			label: "Buy fine sails (Enter)",
+			style: btnSuccess,
+			do:    gs.buyFineSails,
+		})
+	}
+	actions = append(actions, overlayAction{
+		label: "Back (Esc)",
+		style: btnGhost,
+		do:    func() { gs.openDockPage(dockPageMenu) },
+	})
+	rows = append(rows,
+		overlayRow{kind: rowSpacer},
+		overlayRow{buttons: actions},
+	)
+	return overlayScreen{
+		title:    fmt.Sprintf("Shipwright — %s", gs.dockTown.GetName()),
+		subtitle: "Hull & Rigging",
+		rows:     rows,
+	}
 }
 
-// buyFineSails applies the shipwright refit if it is affordable and unfitted.
+// buyFineSails applies the shipwright refit if it is affordable and unfitted,
+// or reports why it cannot be fitted.
 func (gs *GameState) buyFineSails() {
-	if gs.hold.FineSailsPurchased || gs.hold.Gold < gs.economyCfg.SailUpgradeCost {
+	if gs.hold.FineSailsPurchased {
+		gs.setNotice("Fine sails are already fitted to your galleon.")
+		return
+	}
+	if gs.hold.Gold < gs.economyCfg.SailUpgradeCost {
+		gs.setNotice(fmt.Sprintf("Need %d gold for fine sails (%d more).",
+			gs.economyCfg.SailUpgradeCost, gs.economyCfg.SailUpgradeCost-gs.hold.Gold))
 		return
 	}
 	gs.hold.Gold -= gs.economyCfg.SailUpgradeCost
 	gs.hold.FineSailsPurchased = true
+	gs.record(logEntry{Event: fittedSails, Gold: -gs.economyCfg.SailUpgradeCost})
 	gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
 }
 
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
+	if p == dockPageRecruit {
+		gs.heroIndex = 0
+	}
 }
 
-// openTavern picks a fresh rumour and shows the tavern page.
+// openTavern picks a fresh rumour once per port visit and shows the tavern page.
 func (gs *GameState) openTavern() {
-	gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, int(gs.clock.CurrentTick()))
+	if !gs.tavernVisited {
+		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, int(gs.clock.CurrentTick()))
+		gs.tavernVisited = true
+	}
 	gs.dockPage = dockPageTavern
 }
 
@@ -154,8 +545,14 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 
 // enterDock opens the dock overlay for a town.
 func (gs *GameState) enterDock(t *town.Town) {
+	gs.clearCourse()
 	gs.dockTown = t
+	gs.updateCourier()
 	gs.dockPage = dockPageMenu
+	gs.dockFocus = 0
+	gs.merchantSel = 0
+	gs.merchantQty = 1
+	gs.tavernVisited = false
 	ViewType = world.ViewTypeDock
 }
 
@@ -197,7 +594,8 @@ func (gs *GameState) openDock(t *town.Town) {
 func (gs *GameState) closeDock() {
 	gs.dockTown = nil
 	gs.dockPage = dockPageMenu
-	gs.tavernRumor = ""
+	gs.tavernRumor = tavern.Rumor{}
+	gs.tavernVisited = false
 	ViewType = world.ViewTypeMainMap
 }
 

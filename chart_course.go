@@ -1,0 +1,157 @@
+package main
+
+import (
+	"fmt"
+	"image"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/gfx"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+func (gs *GameState) chartWaterBounds() image.Rectangle {
+	r := gs.minimapBounds()
+	r.Min.Y += minimapHeaderHeight
+	r.Max.Y -= minimapLegendHeight
+	return r
+}
+
+// One chart pixel can cover multiple tiles. Pick the first tile that
+// chartPoint projects to this pixel. The arrow keys allow exact corrections.
+func (gs *GameState) tapChart(p image.Point) bool {
+	if port := gs.chartPortAt(p); port != nil {
+		gs.preview = nil
+		gs.pinPort(port)
+		return true
+	}
+	r := gs.chartWaterBounds()
+	if !p.In(r) {
+		return false
+	}
+	gs.preview = nil
+	d := p.Sub(r.Min)
+	at := common.Coordinates{
+		X: (d.X*common.WorldCols + r.Dx() - 1) / r.Dx(),
+		Y: (d.Y*common.WorldRows + r.Dy() - 1) / r.Dy(),
+	}
+	gs.chartCursor = &at
+	gs.addWaypoint(at)
+	return true
+}
+
+var chartSteps = map[string]common.Coordinates{
+	"Left": {X: -1}, "Right": {X: 1}, "Up": {Y: -1}, "Down": {Y: 1},
+	"A": {X: -10}, "D": {X: 10}, "W": {Y: -10}, "S": {Y: 10},
+}
+
+func (gs *GameState) chartKey(key string) bool {
+	switch key {
+	case "1", "2":
+		if gs.preview != nil && len(gs.preview.choices) == 2 {
+			gs.preview.selected = int(key[0] - '1')
+		}
+	case "P":
+		gs.preview = nil
+		ports := gs.nearbyPorts()
+		if len(ports) > 0 {
+			next := 0
+			for i, port := range ports {
+				if port.GetID() == gs.markedLead.TownID {
+					next = (i + 1) % len(ports)
+					break
+				}
+			}
+			gs.pinPort(ports[next])
+		}
+	case "Space":
+		if gs.chartCursor == nil {
+			gs.setNotice("Move the chart cursor with the arrow keys first.")
+		} else {
+			gs.addWaypoint(*gs.chartCursor)
+		}
+	default:
+		step, ok := chartSteps[key]
+		if !ok {
+			return false
+		}
+		gs.preview = nil
+		at := gs.player.GetPos()
+		if gs.chartCursor != nil {
+			at = *gs.chartCursor
+		} else if n := len(gs.course.Points); n > 0 {
+			at = gs.course.Points[n-1]
+		}
+		at.X = min(common.WorldCols-1, max(0, at.X+step.X))
+		at.Y = min(common.WorldRows-1, max(0, at.Y+step.Y))
+		gs.chartCursor = &at
+	}
+	return true
+}
+
+func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
+	from := chartPoint(chart, gs.player.GetPos())
+	path := gs.course.Points
+	if len(path) == 0 {
+		path = gs.course.Route
+	}
+	if gs.preview != nil {
+		path = gs.preview.choices[gs.preview.selected].path
+	}
+	if len(path) > 0 {
+		var line vector.Path
+		line.MoveTo(float32(from.X), float32(from.Y))
+		for _, at := range path {
+			p := chartPoint(chart, at)
+			line.LineTo(float32(p.X), float32(p.Y))
+		}
+		op := &vector.DrawPathOptions{AntiAlias: true}
+		op.ColorScale.ScaleWithColor(colorHeadingNeedle)
+		vector.StrokePath(dst, &line, &vector.StrokeOptions{Width: 2}, op)
+	}
+	for i, at := range gs.course.Points {
+		p := chartPoint(chart, at)
+		vector.DrawFilledCircle(dst, float32(p.X), float32(p.Y), 8, colorBgDeep, true)
+		vector.StrokeCircle(dst, float32(p.X), float32(p.Y), 8, 1.5, colorHeadingNeedle, true)
+		drawTextCentered(dst, fmt.Sprint(i+1), p.X, p.Y-gfx.TextHeightFace(gfx.FaceSmall())/2, gfx.FaceSmall(), colorText)
+	}
+	if gs.chartCursor != nil {
+		p := chartPoint(chart, *gs.chartCursor)
+		ink := colorGood
+		if !gs.world.IsPassableByBoat(*gs.chartCursor) {
+			ink = colorDanger
+		}
+		vector.StrokeCircle(dst, float32(p.X), float32(p.Y), 12, 2, ink, true)
+	}
+}
+
+func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
+	cx := (chart.Max.X + sidePanelRect.Min.X) / 2
+	if gs.preview != nil {
+		gs.drawPassages(dst, cx)
+		return
+	}
+	compassIcon.draw(dst, cx-48, 28, 96)
+	drawTextCentered(dst, "Course", cx, 138, menuLabel, menuGold)
+	ornament(dst, cx, 178, 72)
+	drawTextCentered(dst, truncateText(gs.courseLabel(), sidePanelRect.Min.X-chart.Max.X-12, gfx.FaceHeading()), cx, 200, gfx.FaceHeading(), colorHeadingNeedle)
+	drawTextCentered(dst, "Orders · "+gs.course.orderLabel(), cx, 228, gfx.FaceMedium(), colorText)
+	help := []string{"Tap water to plot.", "Arrows move 1 tile.", "WASD moves 10.", "Space adds a point.", "", "Tap a port to mark", "or cycle with P."}
+	if gs.canPlotPort() {
+		help = append(help, "N sails to a mark", "or follows points.")
+	} else {
+		help = append(help, "Port routes need a", "navigator with 1 XP.", "N follows points.")
+	}
+	for i, line := range help {
+		drawTextCentered(dst, line, cx, 292+i*24, gfx.FaceBody(), colorText)
+	}
+	if gs.chartCursor != nil {
+		at := *gs.chartCursor
+		label, ink := "Water", colorGood
+		if !gs.world.IsPassableByBoat(at) {
+			label, ink = "Land", colorDanger
+		}
+		drawTextCentered(dst, fmt.Sprintf("%s · %d, %d", label, at.X, at.Y), cx, 567, gfx.FaceMedium(), ink)
+	}
+}

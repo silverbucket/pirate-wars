@@ -3,6 +3,7 @@ package world
 import (
 	"image"
 	"image/color"
+	"math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/window"
@@ -42,7 +43,7 @@ func (av AvatarMock) Highlight(b bool)    {}
 func TestWorldInit(t *testing.T) {
 	c := common.Coordinates{X: 10, Y: 10}
 	logger := initTestLogger()
-	world := Init(logger)
+	world := Init(logger, rand.New(rand.NewPCG(1, 2)))
 	world.SetPositionType(c, 99)
 	tt := world.GetPositionType(c)
 	if tt != 99 {
@@ -54,12 +55,23 @@ func TestWorldInit(t *testing.T) {
 func TestMinimapImage(t *testing.T) {
 	avatar := AvatarMock{pos: common.Coordinates{X: 100, Y: 100}, char: '@'}
 	logger := initTestLogger()
-	world := Init(logger)
+	world := Init(logger, rand.New(rand.NewPCG(1, 2)))
 	img := world.MinimapImage(avatar.GetPos(), entities.ViewableEntities{})
 	if img == nil {
 		t.Fatal("expected minimap image")
 	}
 	if img.Bounds().Dx() != window.MiniMapArea.Width {
 		t.Fatalf("minimap width = %d, want %d", img.Bounds().Dx(), window.MiniMapArea.Width)
+	}
+}
+
+func TestSpawnRetriesOccupiedCell(t *testing.T) {
+	rng := func() *rand.Rand { return rand.New(rand.NewPCG(11, 22)) }
+	w := Init(zap.NewNop().Sugar(), rng())
+	w.spawnRNG = rng()
+	first := w.ReserveDeepWaterSpawn()
+	w.spawnRNG = rng()
+	if second := w.ReserveDeepWaterSpawn(); second == first {
+		t.Fatal("reused occupied ship spawn")
 	}
 }

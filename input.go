@@ -2,10 +2,13 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"strings"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/user_action"
 	"pirate-wars/cmd/world"
 
@@ -18,8 +21,7 @@ var ExamineData = user_action.Examine()
 const KeyCatAdmin = 0
 
 // KeyCatSailPreset marks the 1/2/3 shortcuts that jump straight to a sail state.
-// They live on the bar legend rather than getting a button each, so the bar stays
-// narrow now that W/S are the primary sail controls.
+// Their buttons sit under the compass.
 const KeyCatSailPreset = 1
 const KeyCatAction = 3
 const KeyCatAux = 4
@@ -124,6 +126,9 @@ func barLabelFor(km KeyMap, label string) string {
 
 // handleInput dispatches this frame's key presses and pointer taps.
 func (m *GameState) handleInput() {
+	if ViewType == world.ViewTypeCreator {
+		m.creatorText()
+	}
 	for _, name := range pressedKeyNames() {
 		m.handleKeyPress(name)
 	}
@@ -138,16 +143,32 @@ func (m *GameState) handleKeyPress(name string) {
 	}
 
 	switch ViewType {
+	case world.ViewTypeCreator:
+		m.processInput(name, creatorKeyMap())
+	case world.ViewTypeTitle:
+		m.processInput(name, titleKeyMap())
 	case world.ViewTypeMainMap:
 		m.processInput(name, sailingKeyMap())
 	case world.ViewTypeMiniMap:
-		m.processInput(name, miniMapKeyMap())
+		if !m.chartKey(name) {
+			m.processInput(name, miniMapKeyMap())
+		}
 	case world.ViewTypeExamine:
 		m.processInput(name, examineKeyMap())
 	case world.ViewTypeDock:
-		m.processInput(name, dockKeyMap())
+		if !m.handleDockSubpageKey(name) {
+			m.processInput(name, dockKeyMap())
+		}
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeLoss:
+		m.processInput(name, lossKeyMap())
+	case world.ViewTypeCrew:
+		m.processInput(name, crewKeyMap())
+	case world.ViewTypeVoyage:
+		m.processInput(name, voyageKeyMap())
+	case world.ViewTypeLog:
+		m.processInput(name, logKeyMap())
 	case world.ViewTypeHelp:
 		m.processInput(name, helpKeyMap())
 	case world.ViewTypeQuitConfirm:
@@ -159,11 +180,92 @@ func (m *GameState) handleKeyPress(name string) {
 	m.refreshActionBar()
 }
 
+// handleDockSubpageKey provides keyboard navigation and transactions inside
+// Merchant and Shipwright subpages while keeping global dock shortcuts active.
+func (m *GameState) handleDockSubpageKey(name string) bool {
+	if m.dockTown == nil {
+		return false
+	}
+	switch m.dockPage {
+	case dockPageMenu:
+		if name != "Up" && name != "Down" && name != "Enter" {
+			return false
+		}
+		var choices []func()
+		for _, r := range m.dockMenuScreen().rows {
+			if r.cardAction != nil {
+				choices = append(choices, r.cardAction)
+			}
+		}
+		n := len(choices)
+		switch name {
+		case "Up":
+			m.dockFocus = (m.dockFocus + n - 1) % n
+		case "Down":
+			m.dockFocus = (m.dockFocus + 1) % n
+		case "Enter":
+			choices[m.dockFocus%n]()
+		}
+		return true
+	case dockPageRecruit:
+		return m.recruitKey(name)
+	case dockPageStores:
+		switch name {
+		case "B":
+			m.buyFood()
+			return true
+		case "O":
+			m.payArrears()
+			return true
+		}
+	case dockPageMerchant:
+		n := len(economy.AllGoods)
+		switch name {
+		case "Up":
+			m.merchantSel = (m.merchantSel - 1 + n) % n
+			return true
+		case "Down":
+			m.merchantSel = (m.merchantSel + 1) % n
+			return true
+		case "1":
+			m.merchantQty = 1
+			return true
+		case "2":
+			m.merchantQty = 5
+			return true
+		case "3":
+			m.merchantQty = -1
+			return true
+		case "B", "Enter":
+			if m.merchantSel >= 0 && m.merchantSel < n {
+				m.buyGoodAtDock(economy.AllGoods[m.merchantSel])
+			}
+			return true
+		case "V", "X":
+			if m.merchantSel >= 0 && m.merchantSel < n {
+				m.sellGoodAtDock(economy.AllGoods[m.merchantSel])
+			}
+			return true
+		}
+	case dockPageShipwright:
+		if name == "R" {
+			m.repairHull()
+			return true
+		}
+		if name == "Enter" || name == "B" {
+			m.buyFineSails()
+			return true
+		}
+	}
+	return false
+}
+
 // refreshActionBar rebuilds the tap targets for the current view. Ebiten hit-tests
 // these rectangles every frame, so rebuilding cannot orphan a live button the way
 // swapping Fyne widgets under the pointer did.
 func (m *GameState) refreshActionBar() {
 	m.buttons = m.buildButtons()
+	m.auxTargets = m.buildAuxTargets()
 }
 
 // processInput runs the command bound to name, or reports why it cannot run.
@@ -200,6 +302,10 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
+	if ViewType == world.ViewTypeMiniMap && m.tapChart(image.Pt(x, y)) {
+		m.refreshActionBar()
+		return
+	}
 	for _, b := range m.buttons {
 		if x >= b.rect.Min.X && x < b.rect.Max.X && y >= b.rect.Min.Y && y < b.rect.Max.Y {
 			if !b.enabled {
@@ -210,6 +316,15 @@ func (m *GameState) tap(x, y int) {
 			}
 			if b.action != nil {
 				b.action()
+			}
+			m.refreshActionBar()
+			return
+		}
+	}
+	for _, aux := range m.liveAuxTargets() {
+		if x >= aux.rect.Min.X && x < aux.rect.Max.X && y >= aux.rect.Min.Y && y < aux.rect.Max.Y {
+			if aux.action != nil {
+				aux.action()
 			}
 			m.refreshActionBar()
 			return
@@ -251,6 +366,10 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "/"
 	}
 	switch k {
+	case ebiten.KeyBackspace:
+		return "Backspace"
+	case ebiten.KeySpace:
+		return "Space"
 	case ebiten.KeyArrowLeft:
 		return "Left"
 	case ebiten.KeyArrowRight:
@@ -267,6 +386,8 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "F1"
 	case ebiten.KeyF3:
 		return "F3"
+	case ebiten.KeyDigit8, ebiten.KeyNumpad8:
+		return "8"
 	case ebiten.KeyDigit1, ebiten.KeyNumpad1:
 		return "1"
 	case ebiten.KeyDigit2, ebiten.KeyNumpad2:
@@ -280,8 +401,7 @@ func keyName(k ebiten.Key, shift bool) string {
 	return ""
 }
 
-// keyQuit opens the confirmation rather than exiting. Nothing persists between
-// runs, so quitting is the most destructive key on the board.
+// keyQuit opens the confirmation rather than exiting.
 func keyQuit(m *GameState) {
 	m.quitReturnView = ViewType
 	ViewType = world.ViewTypeQuitConfirm
@@ -318,7 +438,35 @@ func miniMapKeyMap() KeyMap {
 			cat:   KeyCatAux,
 			label: "Exit minimap",
 			exec: func(m *GameState) {
+				m.chartCursor = nil
+				m.preview = nil
 				ViewType = world.ViewTypeMainMap
+			},
+		},
+		{key: []string{"N"}, cat: KeyCatAction, label: "Set course", exec: func(m *GameState) {
+			m.chartCursor = nil
+			m.startCourse()
+		}},
+		{key: []string{"V"}, cat: KeyCatAction, label: "Estimate", exec: func(m *GameState) {
+			if m.preview != nil {
+				m.preview = nil
+				return
+			}
+			m.comparePassages()
+		}},
+		{key: []string{"B"}, cat: KeyCatAction, label: "Orders", exec: (*GameState).cycleOrder},
+		{
+			key:   []string{"C"},
+			cat:   KeyCatAction,
+			label: "Clear chart",
+			barEnabled: func(m *GameState) bool {
+				return m.markedLead.TownID != "" || len(m.course.Points) > 0 || m.course.PortID != "" || m.chartCursor != nil
+			},
+			disabledReason: "No course or destination marked.",
+			exec: func(m *GameState) {
+				m.chartCursor = nil
+				m.clearCourse()
+				m.markedLead = tavern.Rumor{}
 			},
 		},
 		quitItem(),
@@ -328,6 +476,19 @@ func miniMapKeyMap() KeyMap {
 // sailingKeyMap drives the main map: steering, sail, and the world commands.
 func sailingKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"N"}, label: "Set course", cat: KeyCatAdmin, exec: (*GameState).startCourse},
+		{key: []string{"R"}, label: "Run course", cat: KeyCatAdmin, exec: func(gs *GameState) {
+			if !gs.course.Active || gs.paused {
+				gs.setNotice("Resume a course first · N to set course, Space to unpause")
+				return
+			}
+			if gs.travelRate == courseRunRate {
+				gs.travelRate = 1
+			} else {
+				gs.travelRate = courseRunRate
+			}
+		}},
+		{key: []string{"B"}, label: "Orders", cat: KeyCatAdmin, exec: (*GameState).cycleOrder},
 		{
 			key:            []string{"Enter", "O"},
 			label:          "Dock",
@@ -381,6 +542,9 @@ func sailingKeyMap() KeyMap {
 			},
 		},
 		{
+			key: []string{"T"}, label: "Track / stop", cat: KeyCatAdmin, exec: (*GameState).togglePursuit,
+		},
+		{
 			key:   []string{"X"},
 			label: "Examine",
 			cat:   KeyCatAction,
@@ -395,6 +559,26 @@ func sailingKeyMap() KeyMap {
 			exec: func(m *GameState) {
 				ViewType = world.ViewTypeMiniMap
 			},
+		},
+		{
+			key:   []string{"Space"},
+			label: "Pause",
+			cat:   KeyCatAction,
+			exec:  (*GameState).togglePause,
+		},
+		{
+			key:            []string{"F"},
+			label:          "Speed",
+			cat:            KeyCatAction,
+			barEnabled:     func(gs *GameState) bool { return !gs.paused },
+			disabledReason: "Resume with Space first.",
+			exec:           func(gs *GameState) { gs.changeRate(gs.travelRate * 2) },
+		},
+		{
+			key: []string{"8"}, label: "Fast travel", cat: KeyCatAdmin,
+			barEnabled:     func(gs *GameState) bool { return !gs.paused },
+			disabledReason: "Resume with Space first.",
+			exec:           func(gs *GameState) { gs.changeRate(8) },
 		},
 		{
 			key:   []string{"1"},
@@ -424,10 +608,11 @@ func sailingKeyMap() KeyMap {
 			key:   []string{"?", "F1"},
 			label: "Help",
 			cat:   KeyCatAdmin,
-			exec: func(m *GameState) {
-				ViewType = world.ViewTypeHelp
-			},
+			exec:  (*GameState).openHelp,
 		},
+		logItem(),
+		{key: []string{"K"}, label: "Crew", cat: KeyCatAux, exec: (*GameState).openCrew},
+		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
 		quitItem(),
 	}
 }
@@ -471,7 +656,16 @@ func quitConfirmKeyMap() KeyMap {
 
 // hailKeyMap drives the hail overlay.
 func hailKeyMap() KeyMap {
+	cycle := func(key, label string, step int) keyItem {
+		return keyItem{key: []string{key}, label: label, cat: KeyCatAction,
+			barEnabled:     func(gs *GameState) bool { return len(gs.nearbyShips()) > 1 },
+			disabledReason: "Only one ship alongside.",
+			exec:           func(gs *GameState) { gs.cycleHail(step) }}
+	}
 	return KeyMap{
+		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
+		{key: []string{"D"}, label: "Demand", cat: KeyCatAction, barEnabled: (*GameState).canDemand, disabledReason: "No demand available for this shipment.", exec: (*GameState).demandCargo},
+		{key: []string{"C"}, label: "Take cargo", cat: KeyCatAction, barEnabled: (*GameState).canClaim, disabledReason: "No cargo to claim from this ship.", exec: (*GameState).claimCargo},
 		{
 			key:   []string{"Enter", "Escape", "X"},
 			label: "Dismiss",
@@ -492,9 +686,61 @@ func dockKeyMap() KeyMap {
 			label: "Leave dock",
 			cat:   KeyCatAction,
 			exec: func(m *GameState) {
+				if m.dockPage != dockPageMenu {
+					m.openDockPage(dockPageMenu)
+					return
+				}
 				m.closeDock()
 			},
 		},
+		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
+		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
+
+		{
+			key:            []string{"M"},
+			cat:            KeyCatAction,
+			label:          "Merchant",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageMerchant },
+			disabledReason: "Already at the merchant exchange.",
+			exec:           func(m *GameState) { m.openDockPage(dockPageMerchant) },
+		},
+		{
+			key:            []string{"T"},
+			cat:            KeyCatAction,
+			label:          "Tavern",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageTavern },
+			disabledReason: "Already in the harbour tavern.",
+			exec:           (*GameState).openTavern,
+		},
+		{
+			key:            []string{"S"},
+			cat:            KeyCatAction,
+			label:          "Shipwright",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageShipwright },
+			disabledReason: "Already at the shipwright yard.",
+			exec:           func(m *GameState) { m.openDockPage(dockPageShipwright) },
+		},
+		{
+			key:   []string{"P"},
+			cat:   KeyCatAction,
+			label: "Mark on chart",
+			barEnabled: func(m *GameState) bool {
+				return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" && m.tavernRumor != m.markedLead
+			},
+			disabledReason: "Visit the tavern for an unmarked lead first.",
+			exec:           (*GameState).markRumor,
+		},
+		{
+			key:   []string{"J"},
+			cat:   KeyCatAction,
+			label: "Courier letter",
+			barEnabled: func(m *GameState) bool {
+				return m.dockPage == dockPageMenu && m.job.destination != "" && (!m.job.accepted || m.markedLead != m.job.mark())
+			},
+			disabledReason: "Check the dock menu for an available letter or an active delivery.",
+			exec:           (*GameState).takeLetter,
+		},
+		logItem(),
 		quitItem(),
 	}
 }
@@ -502,6 +748,7 @@ func dockKeyMap() KeyMap {
 // examineKeyMap drives the examine view and its focus cycling.
 func examineKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"T"}, label: "Track ship", cat: KeyCatAction, barEnabled: func(*GameState) bool { return ExamineData.GetFocusedEntity().GetType() == "NPC" }, disabledReason: "Choose a trader to track.", exec: (*GameState).followShip},
 		{
 			key:   []string{"X", "Enter", "Escape"},
 			label: "Exit examine",
@@ -511,17 +758,21 @@ func examineKeyMap() KeyMap {
 			},
 		},
 		{
-			key:   []string{"Left", "H", "A"},
-			label: "Examine left",
-			cat:   KeyCatAux,
+			key:            []string{"Left", "H", "A"},
+			label:          "Examine left",
+			cat:            KeyCatAux,
+			barEnabled:     func(*GameState) bool { return ExamineData.Count() > 1 },
+			disabledReason: "Only one target in sight.",
 			exec: func(m *GameState) {
 				ExamineData.FocusLeft()
 			},
 		},
 		{
-			key:   []string{"Right", "L", "D"},
-			label: "Examine right",
-			cat:   KeyCatAux,
+			key:            []string{"Right", "L", "D"},
+			label:          "Examine right",
+			cat:            KeyCatAux,
+			barEnabled:     func(*GameState) bool { return ExamineData.Count() > 1 },
+			disabledReason: "Only one target in sight.",
 			exec: func(m *GameState) {
 				ExamineData.FocusRight()
 			},
@@ -566,6 +817,16 @@ func actionBarContext() (string, KeyMap) {
 		return "Dock", dockKeyMap()
 	case world.ViewTypeHail:
 		return "Hail", hailKeyMap()
+	case world.ViewTypeVoyage:
+		return "Voyage", voyageKeyMap()
+	case world.ViewTypeCrew:
+		return "Crew", crewKeyMap()
+	case world.ViewTypeCreator:
+		return "Create captain", creatorKeyMap()
+	case world.ViewTypeLoss:
+		return "Voyage lost", lossKeyMap()
+	case world.ViewTypeLog:
+		return "Captain's log", logKeyMap()
 	case world.ViewTypeHelp:
 		return "Help", helpKeyMap()
 	case world.ViewTypeQuitConfirm:

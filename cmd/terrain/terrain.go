@@ -24,16 +24,16 @@ type TypeQualities struct {
 }
 
 var TypeLookup = map[common.TerrainType]TypeQualities{
-	common.TerrainTypeDeepWater:    {color: color.RGBA{2, 0, 121, 255}, tile: resources.GetTerrainTile(common.TerrainTypeDeepWater), Passable: true, RequiresBoat: true},
-	common.TerrainTypeOpenWater:    {color: color.RGBA{0, 19, 222, 255}, tile: resources.GetTerrainTile(common.TerrainTypeOpenWater), Passable: true, RequiresBoat: true},
-	common.TerrainTypeShallowWater: {color: color.RGBA{0, 33, 243, 255}, tile: resources.GetTerrainTile(common.TerrainTypeShallowWater), Passable: true, RequiresBoat: true},
-	common.TerrainTypeBeach:        {color: color.RGBA{205, 170, 109, 125}, tile: resources.GetTerrainTile(common.TerrainTypeBeach), Passable: true, RequiresBoat: false},
-	common.TerrainTypeLowland:      {color: color.RGBA{65, 152, 10, 255}, tile: resources.GetTerrainTile(common.TerrainTypeLowland), Passable: true, RequiresBoat: false},
-	common.TerrainTypeHighland:     {color: color.RGBA{192, 155, 40, 255}, tile: resources.GetTerrainTile(common.TerrainTypeHighland), Passable: true, RequiresBoat: false},
-	common.TerrainTypeRock:         {color: color.RGBA{150, 150, 150, 255}, tile: resources.GetTerrainTile(common.TerrainTypeRock), Passable: true, RequiresBoat: false},
-	common.TerrainTypePeak:         {color: color.RGBA{229, 229, 229, 255}, tile: resources.GetTerrainTile(common.TerrainTypePeak), Passable: false, RequiresBoat: false},
-	common.TerrainTypeTown:         {color: color.RGBA{246, 104, 94, 255}, tile: resources.GetTerrainTile(common.TerrainTypeTown), Passable: true, RequiresBoat: false},
-	common.TerrainTypeGhostTown:    {color: color.RGBA{147, 62, 56, 255}, tile: resources.GetTerrainTile(common.TerrainTypeGhostTown), Passable: true, RequiresBoat: false},
+	common.TerrainTypeDeepWater:    {color: color.RGBA{18, 43, 76, 255}, tile: resources.GetTerrainTile(common.TerrainTypeDeepWater), Passable: true, RequiresBoat: true},
+	common.TerrainTypeOpenWater:    {color: color.RGBA{30, 72, 114, 255}, tile: resources.GetTerrainTile(common.TerrainTypeOpenWater), Passable: true, RequiresBoat: true},
+	common.TerrainTypeShallowWater: {color: color.RGBA{64, 138, 164, 255}, tile: resources.GetTerrainTile(common.TerrainTypeShallowWater), Passable: true, RequiresBoat: true},
+	common.TerrainTypeBeach:        {color: color.RGBA{218, 194, 144, 255}, tile: resources.GetTerrainTile(common.TerrainTypeBeach), Passable: true, RequiresBoat: false},
+	common.TerrainTypeLowland:      {color: color.RGBA{92, 140, 78, 255}, tile: resources.GetTerrainTile(common.TerrainTypeLowland), Passable: true, RequiresBoat: false},
+	common.TerrainTypeHighland:     {color: color.RGBA{168, 142, 78, 255}, tile: resources.GetTerrainTile(common.TerrainTypeHighland), Passable: true, RequiresBoat: false},
+	common.TerrainTypeRock:         {color: color.RGBA{124, 128, 130, 255}, tile: resources.GetTerrainTile(common.TerrainTypeRock), Passable: true, RequiresBoat: false},
+	common.TerrainTypePeak:         {color: color.RGBA{218, 214, 204, 255}, tile: resources.GetTerrainTile(common.TerrainTypePeak), Passable: false, RequiresBoat: false},
+	common.TerrainTypeTown:         {color: color.RGBA{218, 86, 72, 255}, tile: resources.GetTerrainTile(common.TerrainTypeTown), Passable: true, RequiresBoat: false},
+	common.TerrainTypeGhostTown:    {color: color.RGBA{124, 76, 74, 255}, tile: resources.GetTerrainTile(common.TerrainTypeGhostTown), Passable: true, RequiresBoat: false},
 }
 
 func GetColor(tt common.TerrainType) color.RGBA {
