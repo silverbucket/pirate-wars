@@ -11,11 +11,15 @@ import (
 // DirectionalWakeFrames is the churn cycle length for the directional wake.
 const DirectionalWakeFrames = 2
 
+// wakeCanvasSize is 1.5x TileSize (96px) so the V-shaped foam trail extends
+// ~1.5 tiles aft of the stern as a continuous, unmistakable sea wake.
+const wakeCanvasSize = TileSize + TileSize/2
+
 var directionalWakeCache [8][DirectionalWakeFrames]image.Image
 
-// GetDirectionalWake returns the V-shaped wake for a ship on the given
-// heading: two foam arms spreading aft from the stern, with turquoise-white
-// churn between them.
+// GetDirectionalWake returns a prominent V-shaped wake for a ship on the given
+// heading: continuous crisp white foam arms spreading aft from the stern, with
+// sunlit turquoise wash and bubbling rudder eddies between them.
 func GetDirectionalWake(facing common.Facing, frame int) image.Image {
 	f := int(facing)
 	if f < 0 || f >= 8 {
@@ -32,51 +36,58 @@ func GetDirectionalWake(facing common.Facing, frame int) image.Image {
 	return img
 }
 
-// drawWakeNorth paints a crisp, layered sea wake for a north-bound ship.
+// drawWakeNorth paints a crisp, continuous 96px sea wake for a north-bound ship.
 func drawWakeNorth(frame int) *image.NRGBA {
-	s := TileSize
+	s := wakeCanvasSize
 	img := image.NewNRGBA(image.Rect(0, 0, s, s))
 	cx := float64(s) / 2
-	spread := 0.28 // arm slope: px of half-width per px aft
+	// Stern sits near y=16 so the wake opens cleanly southward across 78px.
+	startY := 14.0
+	trailLen := float64(s) - startY - 2
+	spread := 0.25
 
-	for y := 0; y < s; y++ {
-		dist := float64(y) / float64(s)
-		halfW := 4 + spread*float64(y)
-		fade := (1 - dist) * (1 - dist*0.85)
+	for y := int(startY); y < s; y++ {
+		dy := float64(y) - startY
+		dist := dy / trailLen
+		halfW := 5.0 + spread*dy
+		// Strong near stern, tapering gracefully toward tail.
+		fade := math.Pow(1-dist, 1.35)
 		for x := 0; x < s; x++ {
 			dx := math.Abs(float64(x) - cx)
-			if dx > halfW+2.2 {
+			if dx > halfW+3.0 {
 				continue
 			}
 			var a float64
 			isCrest := false
 			edge := halfW - dx
 			switch {
-			case edge >= -1.8 && edge < 2.6:
-				// Crisp white-foam V arms broken into travelling crests.
-				dash := math.Sin(float64(y)*0.52 + float64(frame)*math.Pi)
-				if dash > -0.25 {
-					a = fade * (105 + 65*dash)
-					isCrest = true
+			case edge >= -2.2 && edge < 3.6:
+				// Continuous bright white foam arms with subtle travelling ripples.
+				ripple := 0.80 + 0.20*math.Sin(dy*0.42+float64(frame)*math.Pi)
+				profile := 1.0 - math.Abs(edge-0.7)/3.2
+				if profile < 0 {
+					profile = 0
 				}
-			case edge >= 2.6:
-				// Soft turquoise wash + sparkle eddies behind the rudder.
-				a = fade * 34
-				n := math.Sin(float64(x)*1.05+float64(y)*0.68+float64(frame)*2.1) *
-					math.Sin(float64(y)*0.85-float64(x)*0.48)
-				if n > 0.62 {
-					a += fade * 80 * n
+				a = fade * (155 + 90*profile) * ripple
+				isCrest = true
+			case edge >= 3.6:
+				// Rich turquoise-white propeller/rudder wash + sparkling central churn.
+				a = fade * 76
+				n := math.Sin(float64(x)*0.85+dy*0.55+float64(frame)*2.2) *
+					math.Sin(dy*0.75-float64(x)*0.45)
+				if n > 0.35 {
+					a += fade * 135 * n
 					isCrest = true
 				}
 			}
-			if a > 4 {
-				if a > 175 {
-					a = 175
+			if a > 6 {
+				if a > 235 {
+					a = 235
 				}
 				if isCrest {
-					img.SetNRGBA(x, y, color.NRGBA{R: 232, G: 248, B: 254, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 236, G: 250, B: 255, A: uint8(a)})
 				} else {
-					img.SetNRGBA(x, y, color.NRGBA{R: 138, G: 214, B: 228, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 132, G: 214, B: 230, A: uint8(a)})
 				}
 			}
 		}

@@ -526,6 +526,7 @@ func drawButton(dst *ebiten.Image, b button) {
 type barSpec struct {
 	label          string
 	displayLabel   string
+	minWidth       int // reserves stable width across dynamic label swaps (e.g. Pause/Resume)
 	enabled        bool
 	disabledReason string
 	style          buttonStyle
@@ -548,6 +549,9 @@ func buttonRow(bounds image.Rectangle, specs []barSpec) []button {
 			shown = spec.displayLabel
 		}
 		w := max(gfx.TextWidth(spec.label), buttonContentWidth(shown)) + buttonPadding*2
+		if spec.minWidth > w {
+			w = spec.minWidth
+		}
 		if x+w > bounds.Max.X-buttonGap {
 			break
 		}
@@ -577,10 +581,12 @@ func (gs *GameState) applyHover() {
 			shape = ebiten.CursorShapePointer
 		}
 	}
-	for _, aux := range gs.auxTargets {
-		if x >= aux.rect.Min.X && x < aux.rect.Max.X && y >= aux.rect.Min.Y && y < aux.rect.Max.Y {
-			shape = ebiten.CursorShapePointer
-			break
+	if shape == ebiten.CursorShapeDefault {
+		for _, aux := range gs.liveAuxTargets() {
+			if x >= aux.rect.Min.X && x < aux.rect.Max.X && y >= aux.rect.Min.Y && y < aux.rect.Max.Y {
+				shape = ebiten.CursorShapePointer
+				break
+			}
 		}
 	}
 	ebiten.SetCursorShape(shape)

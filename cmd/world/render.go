@@ -139,25 +139,30 @@ func (world *MapView) Draw(
 	}
 
 	// Wakes go under every hull so a ship can sail over a neighbour's trail.
-	// A wake shows whenever the smoothed hull is actually in motion, which at
-	// steady sail is continuous — not only on the ticks a cell step landed.
-	// It trails the true heading, so it swings through a turn with the hull.
+	// The 96px wake sprite is centred 0.72 cells aft of the hull and scaled in
+	// opacity by speed so full-sail ships cut a prominent trail across any water.
 	for _, v := range views {
 		if !v.moving {
 			continue
 		}
 		dx, dy := v.direction()
-		wx := (v.x - dx*0.85) * cell
-		wy := (v.y - dy*0.85) * cell
-		frame := int(motion.Time*3) % resources.DirectionalWakeFrames
-		blitRotated(dst, resources.GetDirectionalWake(v.octant(), frame), wx-camX, wy-camY, v.tilt())
+		wakeImg := resources.GetDirectionalWake(v.octant(), int(motion.Time*3)%resources.DirectionalWakeFrames)
+		if wakeImg == nil {
+			continue
+		}
+		wb := wakeImg.Bounds()
+		// Centre of wake placed 0.65 cells aft of the ship's centre.
+		wcx := (v.x + 0.5 - dx*0.65) * cell
+		wcy := (v.y + 0.5 - dy*0.65) * cell
+		alpha := float32(clamp(0.45+v.ship.GetLastSpeed()*1.1, 0.55, 1.0))
+		blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
 	}
 
 	for _, v := range views {
 		roll, bob := swell(v.ship, motion.Time)
 		sprite := v.ship.GetTileImageFacing(v.octant())
-		// Soft sunlit drop shadow cast onto the ocean surface beneath each vessel.
-		blitShadowRotated(dst, sprite, v.x*cell-camX+4, v.y*cell-camY+bob+6, roll+v.tilt())
+		// Grounded sunlit drop shadow cast onto the ocean surface beneath each vessel.
+		blitShadowRotated(dst, sprite, v.x*cell-camX+5, v.y*cell-camY+bob+7, roll+v.tilt())
 		blitRotated(dst, sprite, v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
 	}
 
@@ -173,11 +178,13 @@ func (world *MapView) Draw(
 		blit(dst, resources.GetExamineRingOverlay(window.CellSize), hx-camX, hy-camY)
 	}
 
-	// Player chrome rides the player's smoothed position, drawn last so
-	// nothing can cover the heading readout. The bow marker shows the
-	// ordered heading immediately — instant feedback that the helm answered,
-	// while the hull itself carves round a beat later.
-	blit(dst, resources.GetPlayerMarkerOverlay(window.CellSize), player.x*cell-camX, player.y*cell-camY)
+	// Player chrome rides the player's smoothed position. Soften the corner
+	// brackets while actively sailing so they never overpower the hull or wake.
+	markerAlpha := float32(0.88)
+	if player.moving {
+		markerAlpha = 0.48
+	}
+	blitAlpha(dst, resources.GetPlayerMarkerOverlay(window.CellSize), player.x*cell-camX, player.y*cell-camY, markerAlpha)
 	blit(dst, resources.GetBowMarkerOverlay(window.CellSize, avatar.GetFacing()), player.x*cell-camX, player.y*cell-camY)
 }
 
@@ -408,7 +415,7 @@ func (world *MapView) LastCamera() (float64, float64) {
 	return world.lastCamX, world.lastCamY
 }
 
-// blitShadowRotated draws a translucent dark-navy hull shadow on the water.
+// blitShadowRotated draws a grounded dark-navy hull shadow on the water.
 func blitShadowRotated(dst *ebiten.Image, src image.Image, x, y, rad float64) {
 	tex := gfx.Texture(src)
 	if tex == nil {
@@ -417,7 +424,33 @@ func blitShadowRotated(dst *ebiten.Image, src image.Image, x, y, rad float64) {
 	b := tex.Bounds()
 	op := &ebiten.DrawImageOptions{}
 	op.Filter = ebiten.FilterLinear
-	op.ColorScale.Scale(0.06, 0.12, 0.22, 0.34)
+	op.ColorScale.Scale(0.03, 0.07, 0.14, 0.52)
+	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
+	op.GeoM.Rotate(rad)
+	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
+	dst.DrawImage(tex, op)
+}
+
+func blitAlpha(dst *ebiten.Image, src image.Image, x, y float64, alpha float32) {
+	tex := gfx.Texture(src)
+	if tex == nil {
+		return
+	}
+	op := &ebiten.DrawImageOptions{}
+	op.ColorScale.ScaleAlpha(alpha)
+	op.GeoM.Translate(x, y)
+	dst.DrawImage(tex, op)
+}
+
+func blitRotatedAlpha(dst *ebiten.Image, src image.Image, x, y, rad float64, alpha float32) {
+	tex := gfx.Texture(src)
+	if tex == nil {
+		return
+	}
+	b := tex.Bounds()
+	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
+	op.ColorScale.ScaleAlpha(alpha)
 	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
 	op.GeoM.Rotate(rad)
 	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)

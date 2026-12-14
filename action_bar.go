@@ -77,14 +77,22 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 	return btnDefault
 }
 
-// barDisplayLabel returns an optional live visual override (such as "Resume (Space)"
-// while paused) without changing the underlying button label used for stable layout.
+// barDisplayLabel returns an optional live visual override without changing
+// the underlying button label used for stable layout and test contracts.
 func (gs *GameState) barDisplayLabel(k keyItem) string {
 	switch k.label {
 	case "Leave dock":
 		if gs.dockPage != dockPageMenu {
 			return "Back to dock (Esc)"
 		}
+	case "Minimap":
+		return "Chart (M)"
+	case "Exit minimap":
+		return "Close chart (M/Enter/Esc)"
+	case "Examine left":
+		return "Previous (←/H/A)"
+	case "Examine right":
+		return "Next (→/L/D)"
 	case "Pause":
 		if gs.paused {
 			return "Resume (Space)"
@@ -95,6 +103,18 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		}
 	}
 	return ""
+}
+
+// barMinWidth reserves consistent width across dynamic label swaps (such as
+// Pause/Resume or Speed/Speed 8x) so buttons to the right never shift.
+func barMinWidth(k keyItem) int {
+	switch k.label {
+	case "Pause":
+		return buttonContentWidth("Resume (Space)") + buttonPadding*2
+	case "Speed":
+		return buttonContentWidth("Speed 8x (F)") + buttonPadding*2
+	}
+	return 0
 }
 
 // buildButtons returns every primary tap target for this frame: the action bar
@@ -110,6 +130,7 @@ func (gs *GameState) buildButtons() []button {
 		specs = append(specs, barSpec{
 			label:          item.barLabel(),
 			displayLabel:   gs.barDisplayLabel(item),
+			minWidth:       barMinWidth(item),
 			enabled:        enabled,
 			disabledReason: item.disabledReason,
 			style:          gs.barButtonStyle(item, enabled),
@@ -207,8 +228,9 @@ func (gs *GameState) layoutTopStrip() (pillText, pillSub string, presets, admins
 	return pillText, pillSub, presets, admins
 }
 
-// buildAuxTargets collects clickable regions for top-strip presets/admin items,
-// active floating banners, and full-card overlay callouts.
+// buildAuxTargets collects clickable regions for top-strip presets/admin items
+// and full-card overlay callouts. Floating banners are resolved dynamically in
+// liveAuxTargets so expiring notices never leave a banner unclickable.
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
 	var out []auxHitTarget
 	_, _, presets, admins := gs.layoutTopStrip()
@@ -222,9 +244,23 @@ func (gs *GameState) buildAuxTargets() []auxHitTarget {
 	}
 	if hasOverlay() {
 		out = append(out, gs.overlayCardTargets(gs.currentOverlayScreen())...)
-	} else {
-		out = append(out, gs.bannerAuxTargets()...)
 	}
+	return out
+}
+
+// liveAuxTargets combines cached auxiliary targets with live banner hit regions
+// (which can appear or disappear when transient notices expire).
+func (gs *GameState) liveAuxTargets() []auxHitTarget {
+	if hasOverlay() {
+		return gs.auxTargets
+	}
+	banners := gs.bannerAuxTargets()
+	if len(banners) == 0 {
+		return gs.auxTargets
+	}
+	out := make([]auxHitTarget, 0, len(gs.auxTargets)+len(banners))
+	out = append(out, gs.auxTargets...)
+	out = append(out, banners...)
 	return out
 }
 

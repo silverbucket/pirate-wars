@@ -40,6 +40,7 @@ func ResetWaterBlendCache() {
 	waterVariantCache = map[waterVariantKey]image.Image{}
 	waterMeanCache = map[common.TerrainType]color.NRGBA{}
 	ResetLandBlendCache()
+	ResetSeamlessCache()
 }
 
 // waterTileVariant returns a seamlessly edge-softened, subtly varied copy of a

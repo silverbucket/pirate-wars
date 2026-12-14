@@ -850,11 +850,24 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName())
 	}
 
-	// High-contrast player ship beacon drawn last for top priority.
+	// High-contrast directional player ship chevron drawn last for top priority,
+	// clearly distinct from the rectangular cyan On screen viewport frame.
 	shipPt := project(gs.player.GetPos())
-	vector.DrawFilledCircle(screen, float32(shipPt.X), float32(shipPt.Y), 6.5, nrgba(86, 214, 236, 75), true)
-	drawDiamond(screen, float32(shipPt.X), float32(shipPt.Y), 5.5, colorBgDeep)
-	drawDiamond(screen, float32(shipPt.X), float32(shipPt.Y), 3.8, color.White)
+	sx, sy := float32(shipPt.X), float32(shipPt.Y)
+	hx, hy := facingVector(gs.player.GetFacing())
+	hpx, hpy := -hy, hx
+	// Dark halo behind chevron
+	drawTriangle(screen,
+		sx+float32(hx)*9.5, sy+float32(hy)*9.5,
+		sx-float32(hx)*5.5+float32(hpx)*6.5, sy-float32(hy)*5.5+float32(hpy)*6.5,
+		sx-float32(hx)*5.5-float32(hpx)*6.5, sy-float32(hy)*5.5-float32(hpy)*6.5,
+		colorBgDeep)
+	// Crisp white-cyan directional arrow
+	drawTriangle(screen,
+		sx+float32(hx)*7.5, sy+float32(hy)*7.5,
+		sx-float32(hx)*4.0+float32(hpx)*4.8, sy-float32(hy)*4.0+float32(hpy)*4.8,
+		sx-float32(hx)*4.0-float32(hpx)*4.8, sy-float32(hy)*4.0-float32(hpy)*4.8,
+		color.White)
 
 	// Bottom legend strip with actual visual swatches.
 	fillRect(screen, legendRect, colorModalHeader)
@@ -865,7 +878,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	sf := gfx.FaceSmall()
 	sth := gfx.TextHeightFace(sf)
 
-	drawDiamond(screen, float32(lx), float32(ly), 4.5, color.White)
+	drawTriangle(screen, float32(lx+5), float32(ly), float32(lx-4), float32(ly-4), float32(lx-4), float32(ly+4), color.White)
 	drawTextFace(screen, "Your ship", lx+11, ly-sth/2, sf, colorText)
 	lx += 96
 

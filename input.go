@@ -267,7 +267,7 @@ func (m *GameState) tap(x, y int) {
 			return
 		}
 	}
-	for _, aux := range m.auxTargets {
+	for _, aux := range m.liveAuxTargets() {
 		if x >= aux.rect.Min.X && x < aux.rect.Max.X && y >= aux.rect.Min.Y && y < aux.rect.Max.Y {
 			if aux.action != nil {
 				aux.action()
@@ -646,17 +646,21 @@ func examineKeyMap() KeyMap {
 			},
 		},
 		{
-			key:   []string{"Left", "H", "A"},
-			label: "Examine left",
-			cat:   KeyCatAux,
+			key:            []string{"Left", "H", "A"},
+			label:          "Examine left",
+			cat:            KeyCatAux,
+			barEnabled:     func(*GameState) bool { return ExamineData.Count() > 1 },
+			disabledReason: "Only one target in sight.",
 			exec: func(m *GameState) {
 				ExamineData.FocusLeft()
 			},
 		},
 		{
-			key:   []string{"Right", "L", "D"},
-			label: "Examine right",
-			cat:   KeyCatAux,
+			key:            []string{"Right", "L", "D"},
+			label:          "Examine right",
+			cat:            KeyCatAux,
+			barEnabled:     func(*GameState) bool { return ExamineData.Count() > 1 },
+			disabledReason: "Only one target in sight.",
 			exec: func(m *GameState) {
 				ExamineData.FocusRight()
 			},

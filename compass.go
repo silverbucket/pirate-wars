@@ -50,8 +50,8 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	vector.DrawFilledCircle(dst, cx, cy, r*0.58, colorCompassInner, true)
 	vector.StrokeCircle(dst, cx, cy, r*0.58, 1, nrgba(64, 86, 114, 120), true)
 
-	// Crosshairs stay strictly inside the inner ring so they never pierce N/E/S/W.
-	innerR := r * 0.50
+	// Crosshairs stay strictly inside the inner dial well clear of N/E/S/W.
+	innerR := r * 0.44
 	vector.StrokeLine(dst, cx, cy-innerR, cx, cy+innerR, 1, nrgba(68, 90, 118, 90), true)
 	vector.StrokeLine(dst, cx-innerR, cy, cx+innerR, cy, 1, nrgba(68, 90, 118, 90), true)
 
@@ -102,57 +102,56 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	drawTextFace(dst, "W", int(cx-r+10), int(cy)-ch/2, cf, colorTextDim)
 	_ = cw
 
-	// Wind indicator: subtle golden wind axis across dial + prominent golden
-	// downwind pennant chevron riding on the outer bezel so it stays unmistakably
-	// legible even when the heading needle points in the exact same direction.
+	// Wind indicator: subtle golden wind axis confined inside the inner dial
+	// (strictly clear of N/E/S/W labels) + prominent golden downwind chevron
+	// riding outside the brass rim so heading and wind stay legible at any angle.
 	if wind != nil {
 		wx, wy := facingVector(wind.Facing)
 		px, py := -wy, wx
-		// Subtle upwind-to-downwind breeze line behind the heading needle.
-		tailX := cx - float32(wx)*(r-16)
-		tailY := cy - float32(wy)*(r-16)
-		headX := cx + float32(wx)*(r-12)
-		headY := cy + float32(wy)*(r-12)
-		drawDashedLine(dst, tailX, tailY, headX, headY, 4, 3, 1.6, nrgba(242, 206, 118, 175))
-		// Small golden tail fletch at upwind end.
+		dialR := r - 23
+		tailX := cx - float32(wx)*dialR
+		tailY := cy - float32(wy)*dialR
+		headX := cx + float32(wx)*dialR
+		headY := cy + float32(wy)*dialR
+		drawDashedLine(dst, tailX, tailY, headX, headY, 4, 3, 1.5, nrgba(242, 206, 118, 170))
+		// Small golden tail fletch strictly inside the inner dial.
 		vector.StrokeLine(dst,
-			tailX+float32(px)*4, tailY+float32(py)*4,
-			tailX+float32(wx)*4, tailY+float32(wy)*4, 1.5, colorBrass, true)
+			tailX+float32(px)*3.5, tailY+float32(py)*3.5,
+			tailX+float32(wx)*3.5, tailY+float32(wy)*3.5, 1.5, colorBrass, true)
 		vector.StrokeLine(dst,
-			tailX-float32(px)*4, tailY-float32(py)*4,
-			tailX+float32(wx)*4, tailY+float32(wy)*4, 1.5, colorBrass, true)
+			tailX-float32(px)*3.5, tailY-float32(py)*3.5,
+			tailX+float32(wx)*3.5, tailY+float32(wy)*3.5, 1.5, colorBrass, true)
 
-		// Outer-rim golden wind chevron pointing downwind, outside the cyan needle tip.
-		rimTipX := cx + float32(wx)*(r+3)
-		rimTipY := cy + float32(wy)*(r+3)
-		rimBaseX := cx + float32(wx)*(r-7)
-		rimBaseY := cy + float32(wy)*(r-7)
-		// Dark halo for high contrast against the brass rim.
+		// Outer-rim golden wind chevron pointing downwind, outside the lettering ring.
+		rimTipX := cx + float32(wx)*(r+4)
+		rimTipY := cy + float32(wy)*(r+4)
+		rimBaseX := cx + float32(wx)*(r-5)
+		rimBaseY := cy + float32(wy)*(r-5)
 		drawTriangle(dst,
 			rimTipX+float32(wx)*1.5, rimTipY+float32(wy)*1.5,
-			rimBaseX+float32(px)*7, rimBaseY+float32(py)*7,
-			rimBaseX-float32(px)*7, rimBaseY-float32(py)*7,
+			rimBaseX+float32(px)*6.5, rimBaseY+float32(py)*6.5,
+			rimBaseX-float32(px)*6.5, rimBaseY-float32(py)*6.5,
 			colorBgDeep)
 		drawTriangle(dst,
 			rimTipX, rimTipY,
-			rimBaseX+float32(px)*5.5, rimBaseY+float32(py)*5.5,
-			rimBaseX-float32(px)*5.5, rimBaseY-float32(py)*5.5,
+			rimBaseX+float32(px)*5.2, rimBaseY+float32(py)*5.2,
+			rimBaseX-float32(px)*5.2, rimBaseY-float32(py)*5.2,
 			colorWindNeedle)
 	}
 
-	// Player heading needle: bold sea-cyan pointer from center to inner track (r-15),
-	// staying cleanly inside the outer golden wind chevron.
+	// Player heading needle: bold sea-cyan pointer confined cleanly inside the
+	// cardinal lettering ring (r-25) with clear breathing room below N/E/S/W.
 	hx, hy := facingVector(heading)
 	hpx, hpy := -hy, hx
-	hTipX := cx + float32(hx)*(r-16)
-	hTipY := cy + float32(hy)*(r-16)
-	vector.DrawFilledCircle(dst, hTipX, hTipY, 5.5, nrgba(86, 214, 236, 75), true)
+	hTipX := cx + float32(hx)*(r-25)
+	hTipY := cy + float32(hy)*(r-25)
+	vector.DrawFilledCircle(dst, hTipX, hTipY, 5, nrgba(86, 214, 236, 75), true)
 	drawTriangle(dst,
 		hTipX, hTipY,
 		cx+float32(hpx)*3.8, cy+float32(hpy)*3.8,
 		cx-float32(hpx)*3.8, cy-float32(hpy)*3.8,
 		colorHeadingNeedle)
-	vector.StrokeLine(dst, cx, cy, cx-float32(hx)*10, cy-float32(hy)*10, 2, nrgba(48, 118, 138, 195), true)
+	vector.StrokeLine(dst, cx, cy, cx-float32(hx)*9, cy-float32(hy)*9, 2, nrgba(48, 118, 138, 195), true)
 
 	// Central brass pivot boss.
 	vector.DrawFilledCircle(dst, cx, cy, 4.5, colorBrass, true)
