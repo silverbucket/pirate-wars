@@ -45,6 +45,9 @@ type GameState struct {
 	windSource, traderSource *rand.PCG
 
 	company     shipCompany
+	creator     creatorState
+	sheetOpen   bool
+	statIndex   int
 	captainPage bool
 	heroIndex   int
 	recruits    [common.TotalTowns]officer

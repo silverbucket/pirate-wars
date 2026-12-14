@@ -169,6 +169,25 @@ func TestMain(m *testing.M) {
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "32-creator", setup: func(gs *GameState) {
+				*gs = *base()
+				ViewType = world.ViewTypeTitle
+				gs.handleKeyPress("Enter")
+				gs.handleKeyPress("R")
+			}},
+			{name: "33-sign", setup: func(gs *GameState) { gs.handleKeyPress("C"); gs.creator.typeName([]rune("Grace Pike")) }},
+			{name: "34-stats", setup: func(gs *GameState) {
+				for _, key := range []string{"Enter", "Right", "Up", "B", "A", "Left", "Down", "Right"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "35-profile", setup: func(gs *GameState) {
+				for _, key := range []string{"Enter", "Enter", "K", "C", "P"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "36-record", setup: func(gs *GameState) { gs.handleKeyPress("Escape") }},
+			{name: "37-hero", setup: func(gs *GameState) { gs.handleKeyPress("Escape"); gs.handleKeyPress("P") }},
 			{name: "30-pursuit", setup: func(gs *GameState) {
 				*gs = *base()
 				for range 577 {

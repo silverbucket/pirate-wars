@@ -130,3 +130,22 @@ before expanding the number of favors per hero. Check whether a full crew
 of 18 hands makes trader demands too easy at the current flat wage.
 
 The [company implementation plan](COMPANY.md) tracks the next playable steps from captain creation through independent commands.
+
+## Captain creation and advancement
+
+In the character build based on `cb5c1f9`, a scripted 1280×800 run on
+seed 42 used Enter and R to roll Morse Xensor. C opened a blank signature.
+After typing Grace Pike, Enter, Right, Up and B chose a different face,
+age 31 and the Merchant background. A, Left, Down and Right moved one
+point from Leadership to Seamanship. Enter twice started the voyage.
+
+K, C and P showed Grace’s portrait, 4 Leadership and 5 Seamanship.
+Returning to the record showed a combined hiring discount of 2 gold.
+The quick voyage on the same seed offered a 1 gold discount instead.
+The save test restored a custom portrait and the edited attributes while
+the wind, traders and markets matched the unedited seed.
+
+The delivery test advanced both captain and first officer after three
+letters. Spending one point on each improved close-hauled speed and
+reduced hiring costs. Repeated inputs spent nothing extra. Check how
+easily a player notices an available point during a longer voyage.

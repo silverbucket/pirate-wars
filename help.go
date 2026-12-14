@@ -80,7 +80,7 @@ func (gs *GameState) closeHelp() {
 // quitConfirmScreen asks before ending the voyage. Safe option on the left,
 // destructive Quit on the right — matching the action bar ordering.
 func (gs *GameState) quitConfirmScreen() overlayScreen {
-	if gs.quitReturnView == world.ViewTypeTitle || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+	if gs.quitReturnView == world.ViewTypeCreator || gs.quitReturnView == world.ViewTypeTitle || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
 		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
 			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
 			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},

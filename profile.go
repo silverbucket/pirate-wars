@@ -1,0 +1,128 @@
+package main
+
+import "fmt"
+
+// Each pair contributes one point per two ranks above ten. Only the captain
+// and serving first officer contribute, so changing officers is a tradeoff.
+type talent int
+
+const (
+	command talent = iota
+	sailingSkill
+	bargaining
+	resilience
+)
+
+var attributePairs = [...][2]int{{0, 6}, {1, 5}, {2, 3}, {4, 7}}
+var talentLabels = [...]string{"Payday morale", "Close-hauled speed", "Hiring discount", "Resist hardship"}
+
+func attributeEffect(i int) string {
+	for skill, pair := range attributePairs {
+		if i == pair[0] || i == pair[1] {
+			return talentLabels[skill]
+		}
+	}
+	return ""
+}
+
+func (p character) bonus(skill talent) int {
+	pair := attributePairs[skill]
+	return max(0, p.Attributes[pair[0]]+p.Attributes[pair[1]]-10) / 2
+}
+
+func (c *shipCompany) bonus(skill talent) int {
+	return c.Profile.bonus(skill) + c.Officer.Profile.bonus(skill)
+}
+
+func (c *shipCompany) captainXP() int { return c.Deliveries + c.favors() }
+
+func (c *shipCompany) heroCost() int { return heroPrice - c.bonus(bargaining) }
+
+func (c *shipCompany) paydayMorale() int { return 5 + c.leadership() + c.bonus(command) }
+
+func (c *shipCompany) hardship() int { return 20 - c.bonus(resilience) }
+
+func (gs *GameState) toggleProfile() {
+	gs.sheetOpen = !gs.sheetOpen
+	gs.statIndex = 0
+}
+
+func (gs *GameState) selectStat(step int) {
+	if gs.sheetOpen {
+		gs.statIndex = (gs.statIndex + step + len(attributeNames)) % len(attributeNames)
+	}
+}
+
+func (gs *GameState) profile() (*character, string, int) {
+	c := &gs.company
+	if gs.captainPage {
+		return &c.Profile, c.Captain, c.captainXP()
+	}
+	hero := c.hero(gs.heroIndex)
+	return &hero.Profile, hero.Name, hero.XP
+}
+
+func (gs *GameState) improveStat() {
+	if !gs.sheetOpen {
+		return
+	}
+	p, _, xp := gs.profile()
+	p.improve(gs.statIndex, xp)
+}
+
+func (gs *GameState) profileScreen() overlayScreen {
+	p, name, xp := gs.profile()
+	points := p.points(xp)
+	service := fmt.Sprintf("%d letters   ·   %d favors", gs.company.Deliveries, gs.company.favors())
+	if !gs.captainPage {
+		h := gs.company.hero(gs.heroIndex)
+		favor := "Favor available"
+		letters := xp
+		if h.FavorDone {
+			favor = "Favor complete"
+			letters--
+		}
+		service = fmt.Sprintf("%d letters   ·   %s", max(0, letters), favor)
+	}
+	rows := []overlayRow{
+		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
+		{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: p.Ambition},
+		{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)},
+	}
+	for i, n := range p.Attributes {
+		rows = append(rows, overlayRow{kind: rowTableRow, height: 39, selected: i == gs.statIndex, striped: i%2 == 0,
+			cardAction: func() { gs.statIndex = i },
+			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 164, text: fmt.Sprintf("%2d / 10", n), mono: true, color: menuGold}, {x: 265, text: attributeEffect(i)}},
+			buttons:    []overlayAction{{label: "Improve", style: btnInfo, disabled: points == 0 || n >= maxAttribute, do: func() { gs.statIndex = i; gs.improveStat() }}},
+		})
+	}
+	rows = append(rows, overlayRow{text: "Each pair earns +1 per 2 ranks above 10 for captain and first officer."}, overlayRow{buttons: []overlayAction{{label: "Back (Esc/P)", style: btnGhost, do: gs.backFromCrew}}})
+	return overlayScreen{title: "Profile", subtitle: name, rows: rows}
+}
+
+func (gs *GameState) restoreProfiles() bool {
+	c := &gs.company
+	if c.Portrait < 0 || c.Portrait > len(gs.faces) {
+		return false
+	}
+	if c.Portrait > 0 {
+		gs.setCaptainPortrait(c.Portrait - 1)
+	}
+	if c.Profile == (character{}) {
+		c.Profile = generatedCharacter(gs.seed, 0)
+	}
+	if !c.Profile.valid() || c.Profile.Spent > c.captainXP()/xpPerLevel {
+		return false
+	}
+	for i := 0; i <= len(c.Companions); i++ {
+		hero := c.hero(i)
+		if hero.Profile == (character{}) {
+			hero.Profile = generatedCharacter(gs.seed, hero.Home+1)
+			hero.Profile.Background, hero.Profile.Ambition = hero.Background, hero.Ambition
+		}
+		if !hero.Profile.valid() || hero.Profile.Spent > hero.XP/xpPerLevel {
+			return false
+		}
+	}
+	return true
+}

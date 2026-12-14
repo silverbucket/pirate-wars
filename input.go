@@ -126,6 +126,9 @@ func barLabelFor(km KeyMap, label string) string {
 
 // handleInput dispatches this frame's key presses and pointer taps.
 func (m *GameState) handleInput() {
+	if ViewType == world.ViewTypeCreator {
+		m.creatorText()
+	}
 	for _, name := range pressedKeyNames() {
 		m.handleKeyPress(name)
 	}
@@ -140,6 +143,8 @@ func (m *GameState) handleKeyPress(name string) {
 	}
 
 	switch ViewType {
+	case world.ViewTypeCreator:
+		m.processInput(name, creatorKeyMap())
 	case world.ViewTypeTitle:
 		m.processInput(name, titleKeyMap())
 	case world.ViewTypeMainMap:
@@ -362,6 +367,8 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "/"
 	}
 	switch k {
+	case ebiten.KeyBackspace:
+		return "Backspace"
 	case ebiten.KeySpace:
 		return "Space"
 	case ebiten.KeyArrowLeft:
@@ -782,6 +789,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Voyage", voyageKeyMap()
 	case world.ViewTypeCrew:
 		return "Crew", crewKeyMap()
+	case world.ViewTypeCreator:
+		return "Create captain", creatorKeyMap()
 	case world.ViewTypeLoss:
 		return "Voyage lost", lossKeyMap()
 	case world.ViewTypeLog:
