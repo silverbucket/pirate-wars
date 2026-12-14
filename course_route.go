@@ -2,6 +2,7 @@ package main
 
 import (
 	"container/heap"
+	"image"
 	"math"
 	"slices"
 
@@ -44,34 +45,48 @@ func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
 		return []common.Coordinates{}
 	}
 
-	// Zero means unvisited, negative means reserved by traffic.
-	best := make([]float64, common.WorldRows*common.WorldCols)
-	for _, ship := range gs.npcs.GetList() {
-		pos := ship.GetPos()
-		best[common.CoordToKey(pos)] = -1
-		if avoid {
-			for _, d := range common.Directions {
-				if n := common.AddDirection(pos, d); common.Inbounds(n) {
-					best[common.CoordToKey(n)] = -1
-				}
-			}
-		}
-	}
-
 	// Shared quays must resolve to this port when the captain presses Enter.
 	berths := make(map[common.Coordinates]bool)
 	for _, tile := range port.GetPositions() {
 		for _, d := range common.Directions {
 			p := common.AddDirection(tile, d)
-			if common.Inbounds(p) && best[common.CoordToKey(p)] == 0 && gs.towns.AdjacentTown(p, gs.world) == port {
+			if common.Inbounds(p) && gs.towns.AdjacentTown(p, gs.world) == port {
 				berths[p] = true
 			}
 		}
 	}
-	if len(berths) == 0 {
-		return nil
+	// A town extends one cell from its centre, and a berth one more.
+	return gs.findPassage(port.GetPos(), 2, berths, avoid, image.Rect(0, 0, common.WorldRows, common.WorldCols))
+}
+
+func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets map[common.Coordinates]bool, avoid bool, area image.Rectangle) []common.Coordinates {
+	start := gs.player.GetPos()
+	key := func(p common.Coordinates) int { return (p.X-area.Min.X)*area.Dy() + p.Y - area.Min.Y }
+	inside := func(p common.Coordinates) bool { return image.Pt(p.X, p.Y).In(area) }
+	// Zero means unvisited, negative means reserved by traffic.
+	best := make([]float64, area.Dx()*area.Dy())
+	for _, ship := range gs.npcs.GetList() {
+		pos := ship.GetPos()
+		if inside(pos) {
+			best[key(pos)] = -1
+		}
+		if avoid {
+			for _, d := range common.Directions {
+				if n := common.AddDirection(pos, d); inside(n) {
+					best[key(n)] = -1
+				}
+			}
+		}
 	}
 
+	for p := range targets {
+		if !inside(p) || best[key(p)] < 0 {
+			delete(targets, p)
+		}
+	}
+	if len(targets) == 0 {
+		return nil
+	}
 	// Price each heading once under the current wind. The fastest heading
 	// gives A* a lower bound per remaining tile, even for diagonal moves.
 	cfg := gs.playerSailing()
@@ -87,18 +102,18 @@ func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
 	}
 
 	back := make([]int8, len(best))
-	best[common.CoordToKey(start)] = 1
+	best[key(start)] = 1
 	queue := routeQueue{{pos: start, cost: 1}}
 	for len(queue) > 0 {
 		step := heap.Pop(&queue).(routeStep)
-		if step.cost != best[common.CoordToKey(step.pos)] {
+		if step.cost != best[key(step.pos)] {
 			continue
 		}
-		if berths[step.pos] {
+		if targets[step.pos] {
 			var route []common.Coordinates
 			for p := step.pos; p != start; {
 				route = append(route, p)
-				d := common.Directions[back[common.CoordToKey(p)]]
+				d := common.Directions[back[key(p)]]
 				p.X -= d.X
 				p.Y -= d.Y
 			}
@@ -107,10 +122,10 @@ func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
 		}
 		for i, d := range common.Directions {
 			p := common.AddDirection(step.pos, d)
-			if !common.Inbounds(p) {
+			if !inside(p) {
 				continue
 			}
-			k := common.CoordToKey(p)
+			k := key(p)
 			if best[k] < 0 || !gs.world.IsPassableByBoat(p) {
 				continue
 			}
@@ -123,11 +138,58 @@ func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
 				continue
 			}
 			best[k], back[k] = cost, int8(i)
-			// A town extends one cell from its centre, and a berth one more.
-			dx, dy := p.X-port.GetPos().X, p.Y-port.GetPos().Y
-			left := max(0, max(dx, -dx, dy, -dy)-2)
+			dx, dy := p.X-goal.X, p.Y-goal.Y
+			left := max(0, max(dx, -dx, dy, -dy)-radius)
 			heap.Push(&queue, routeStep{p, cost, cost + float64(left)*fastest})
 		}
 	}
 	return nil
+}
+
+// On a wind shift, compare the next stretch with a new passage to the
+// same tile. Keep the rest of the route, including the chosen berth.
+func (gs *GameState) revisePassage() {
+	c := &gs.course
+	if len(c.Route) == 0 || !gs.company.Officer.readsWind() || gs.wind.StrengthFactor() == 0 {
+		return
+	}
+	// Inspect twelve steps with four extra tiles of room to tack. A
+	// long ocean crossing should not require searching the world each shift.
+	const horizon = 12
+	const reach = horizon + 4
+	n := min(horizon, len(c.Route))
+	start := gs.player.GetPos()
+	goal := c.Route[n-1]
+	area := image.Rect(start.X-reach, start.Y-reach, start.X+reach+1, start.Y+reach+1).Intersect(image.Rect(0, 0, common.WorldRows, common.WorldCols))
+	path := gs.findPassage(goal, 0, map[common.Coordinates]bool{goal: true}, c.Order == "Avoid", area)
+	if len(path) == 0 || gs.passageTicks(path) >= gs.passageTicks(c.Route[:n]) {
+		return
+	}
+	c.Route = append(path, c.Route[n:]...)
+	gs.setNotice(gs.company.Officer.Name + " adjusted course for the wind")
+}
+
+// Estimate ticks at the present wind. A turn beyond one octant takes
+// extra ticks under furled sail before the ship can make way.
+func (gs *GameState) passageTicks(path []common.Coordinates) int {
+	cfg := gs.playerSailing()
+	nav := gs.player.Navigation()
+	ticks := 0
+	for _, p := range path {
+		direction, _ := common.FacingFromDelta(p.X-nav.Position.X, p.Y-nav.Position.Y)
+		ticks += max(0, common.FacingSeparation(direction, nav.Facing)-1)
+		sail := sailing.SailFull
+		if gs.world.GetPositionType(p) == common.TerrainTypeShallowWater {
+			sail = sailing.SailHalf
+		}
+		speed := cfg.EffectiveSpeed(direction, sail, gs.wind)
+		if speed <= 0 {
+			return math.MaxInt
+		}
+		steps := max(1, int(math.Ceil((1-nav.Progress)/speed)))
+		ticks += steps
+		nav.Progress += float64(steps)*speed - 1
+		nav.Position, nav.Facing = p, direction
+	}
+	return ticks
 }

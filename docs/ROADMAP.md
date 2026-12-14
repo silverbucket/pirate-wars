@@ -49,6 +49,22 @@ captain moves. The 1280×800 replay reached Port Indigo at tick 348 and
 Coral Gate at tick 706 with full hull and 66 gold. K showed Hailey Xensor
 as navigator with 2 XP. The seed 0 test now reached Coral Gate at tick 821.
 
+### Reading a wind shift
+
+On a working build based on `1a9b85b`, a scripted 1280×800 run gave seed
+0's Falk Johnson 1 XP and the Explorer attribute allocation. Tapping Crew
+showed the wind perk. Escape, Enter, J, Escape, N and R sent the ship to
+Coral Gate. A banner named Falk when he adjusted course at tick 200.
+The crew stayed at 64× and arrived on tick 548 with full hull. Reloading
+at tick 199 produced the same final voyage state.
+
+Across seeds 0 through 11, compare with the Merchant allocation and two
+extra close-hauled bonus points to match sailing speed. Reading wind shifts
+saved time on four crossings, tied on seven and cost 11 ticks on seed 10.
+Seed 0 took 767 ticks without the perk. All ships arrived with full hull.
+The crew can only estimate the current wind. Check whether players notice
+the benefit at high speed before adding more alerts.
+
 ## Independent commands
 
 Defer fleet management until one ship can reliably navigate, trade, handle encounters, pay and feed its crew, and resume orders after a reload. Officers must retain their skills and history across assignments.
