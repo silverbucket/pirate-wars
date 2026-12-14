@@ -38,7 +38,7 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 
 // resolvePlayerMovement accumulates speed and steps the player one cell when due.
 func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
-	speed := m.sailingCfg.EffectiveSpeed(m.player.GetFacing(), m.player.GetSail(), m.wind)
+	speed := m.playerSailing().EffectiveSpeed(m.player.GetFacing(), m.player.GetSail(), m.wind)
 	m.player.SetLastSpeed(speed)
 	if !m.player.AccumulateSpeed(speed) {
 		return

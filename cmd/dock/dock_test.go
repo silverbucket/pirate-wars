@@ -44,12 +44,13 @@ func TestNearestPortSkipsIsolatedHarbour(t *testing.T) {
 		water[common.CoordToKey(common.Coordinates{X: x, Y: 2})] = true
 	}
 	start := common.Coordinates{X: 2, Y: 2}
-	dest, steps := NearestPort(start, water, ports, home.GetID())
-	if dest == nil || dest.GetID() != reachable.GetID() || steps != 6 {
+	routes := NearbyPorts(start, water, ports, home.GetID())
+	dest, steps := routes[0].Port, routes[0].Steps
+	if routes[1].Port != nil || dest == nil || dest.GetID() != reachable.GetID() || steps != 6 {
 		t.Fatalf("expected the reachable port six steps away, got %d steps", steps)
 	}
 	delete(water, common.CoordToKey(common.Coordinates{X: 5, Y: 2}))
-	if dest, _ := NearestPort(start, water, ports, home.GetID()); dest != nil {
+	if NearbyPorts(start, water, ports, home.GetID())[0].Port != nil {
 		t.Fatal("offered a delivery across land")
 	}
 }

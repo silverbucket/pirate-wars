@@ -34,7 +34,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 	return overlayScreen{
 		title:    "Captain's Quarters",
 		subtitle: "Save & Load Voyage",
-		rows: []overlayRow{
+		rows: append(gs.company.roster(), []overlayRow{
 			{
 				kind: rowKPI,
 				kpis: []kpiCell{
@@ -51,7 +51,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 			},
 			{kind: rowSpacer},
 			{buttons: buttons},
-		},
+		}...),
 	}
 }
 

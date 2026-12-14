@@ -21,6 +21,7 @@ const (
 
 // Keep the facts, including the amount actually paid, independent of later prices.
 type logEntry struct {
+	Duty        assignment
 	Tick        int
 	PortID      string
 	Event       logEvent
@@ -98,7 +99,16 @@ func (gs *GameState) logScreen() overlayScreen {
 		case boughtCargo, soldCargo:
 			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
 		case tookLetter:
-			action += " for " + gs.towns.GetByID(e.Destination).GetName()
+			dest := gs.towns.GetByID(e.Destination).GetName()
+			if e.Duty != "" {
+				action = fmt.Sprintf("Letter · %s · %s", e.Duty, dest)
+			} else {
+				action += " for " + dest
+			}
+		case paidLetter:
+			if e.Duty != "" {
+				action = fmt.Sprintf("Paid · %s · %s +1 XP", e.Duty, gs.company.Officer.Name)
+			}
 		}
 		day := gs.clock.TicksPerDay()
 		minutes := (e.Tick % day) * 1440 / day

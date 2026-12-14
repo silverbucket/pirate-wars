@@ -595,6 +595,16 @@ func dockKeyMap() KeyMap {
 				m.closeDock()
 			},
 		},
+		{key: []string{"K"}, cat: KeyCatAction, label: "Crew", barEnabled: func(gs *GameState) bool {
+			return gs.dockTown != nil && (gs.dockPage == dockPageMenu || gs.dockPage == dockPageCrew)
+		}, exec: func(gs *GameState) {
+			if gs.dockPage == dockPageCrew {
+				gs.openDockPage(dockPageMenu)
+			} else {
+				gs.openDockPage(dockPageCrew)
+			}
+		}},
+		dutyItem("N", navigator), dutyItem("Q", quartermaster),
 		{
 			key:            []string{"M"},
 			cat:            KeyCatAction,

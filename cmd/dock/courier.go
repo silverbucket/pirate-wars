@@ -5,9 +5,15 @@ import (
 	"pirate-wars/cmd/town"
 )
 
-// NearestPort searches actual sailing steps from the ship, ignoring temporary
+type Passage struct {
+	Port  *town.Town
+	Steps int
+}
+
+// NearbyPorts finds the two closest distinct destinations, ignoring temporary
 // traffic. A town's centre can be inland, so search for dockable water instead.
-func NearestPort(start common.Coordinates, chart boatWorld, ports *town.Towns, homeID string) (*town.Town, int) {
+func NearbyPorts(start common.Coordinates, chart boatWorld, ports *town.Towns, homeID string) [2]Passage {
+	var routes [2]Passage
 	// Only test docking near a quay. AdjacentTown resolves shared berths in
 	// exactly the same order as the player's Enter command.
 	berths := make(map[common.Coordinates]bool)
@@ -29,7 +35,12 @@ func NearestPort(start common.Coordinates, chart boatWorld, ports *town.Towns, h
 		for _, pos := range frontier {
 			if berths[pos] {
 				if t := ports.AdjacentTown(pos, chart); t != nil && t.GetID() != homeID {
-					return t, steps
+					if routes[0].Port == nil {
+						routes[0] = Passage{t, steps}
+					} else if routes[0].Port != t {
+						routes[1] = Passage{t, steps}
+						return routes
+					}
 				}
 			}
 			for _, d := range common.Directions {
@@ -45,5 +56,5 @@ func NearestPort(start common.Coordinates, chart boatWorld, ports *town.Towns, h
 		}
 		frontier, next = next, frontier[:0]
 	}
-	return nil, 0
+	return routes
 }
