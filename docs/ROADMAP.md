@@ -77,6 +77,24 @@ R resumed acceleration. The ship reached Port Indigo on tick 341 with full
 hull. This was about 34 hours. The chart now shows the next wind shift so
 the player can judge how long the departure conditions will last.
 
+### Watch orders
+
+On the build based on `ac1bdf9`, a scripted run at 1280×800 on seed 42
+used V and a tap on Watch orders. Keys 1, 3 twice and 4 three times set
+merchant sightings to Pause, ports to Notify and wind corrections to Log.
+W, Escape, Enter, J, Escape, N and R sent a navigator with 1 XP to Port
+Indigo. Placing a trader alongside during 64× travel paused the voyage at
+tick 13. G showed the sighting. Escape, Space and R resumed the passage
+without repeating the alert. Arrival was tick 357 with full hull. The save
+test repeated this with two traders in range and one leaving and returning.
+
+After integrating the specialist lookout from `eeb2d79`, the same crossing
+with B twice for Hunt and two traders appearing together at tick 13 showed
+one banner with a count of two. G showed both names. Escape, N and R
+resumed without a second stop and reached Port Indigo at tick 357.
+
+Next, let the captain act on a sighting by delegating an interception.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.

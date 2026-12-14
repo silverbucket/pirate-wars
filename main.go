@@ -44,10 +44,12 @@ var (
 type GameState struct {
 	windSource, traderSource *rand.PCG
 
+	watch       watchSettings
 	course      shipCourse
 	company     shipCompany
 	creator     creatorState
 	sheetOpen   bool
+	watchOpen   bool
 	statIndex   int
 	companyPage companyPage
 	heroIndex   int
