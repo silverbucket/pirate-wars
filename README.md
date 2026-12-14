@@ -16,6 +16,13 @@ examine or hail the ships you meet.
 NPC traders sail their own routes between towns. Towns are generated across the
 map and can be docked at to trade goods, drink in the tavern, and refit.
 
+## Merchant demands
+
+Hail a trader to compare crews. A smaller crew yields, while an equal or
+larger crew refuses. Demanding costs one notoriety either way. You can claim
+up to half the load, rounded down, once per shipment. The trader delivers
+the rest to its destination. Check the captain’s log for the result.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.
@@ -55,6 +62,7 @@ a new voyage. Losing a voyage leaves your save untouched.
 | `W` / `S` | Set more / less sail |
 | `1` / `2` / `3` | Jump to full / half / furled sail |
 | `Enter` / `O` | Dock at an adjacent town |
+| `D` / `C` | While hailing, demand cargo and claim a surrendered share. Escape lets the trader pass. |
 | `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns in sight |

@@ -38,6 +38,7 @@ type Npc struct {
 	agenda       Agenda
 	traderGood   economy.Good
 	traderAmount int
+	response     DemandResponse
 }
 
 type Npcs struct {
@@ -76,6 +77,7 @@ func (n *Npc) SetTestState(name string, dest town.Town, good economy.Good, amoun
 }
 
 func (n *Npc) loadTraderCargo(cfg economy.Config, rng *rand.Rand) {
+	n.response = NoDemand
 	n.traderGood = economy.AllGoods[rng.IntN(len(economy.AllGoods))]
 	min, max := cfg.TraderCargoMin, cfg.TraderCargoMax
 	if max < min {
@@ -347,20 +349,22 @@ type Passage struct {
 	Destination string
 	Good        economy.Good
 	Amount      int
+	Response    DemandResponse
 }
 
 func (n *Npc) Passage() Passage {
 	dest, _ := n.DestinationTown()
-	return Passage{n.avatar.Navigation(), n.agenda.tradeTarget, dest.GetID(), n.traderGood, n.traderAmount}
+	return Passage{n.avatar.Navigation(), n.agenda.tradeTarget, dest.GetID(), n.traderGood, n.traderAmount, n.response}
 }
 
 func (n *Npc) RestorePassage(p Passage) bool {
-	if p.Amount < 0 || p.Good < economy.GoodRum || p.Good > economy.GoodCloth {
+	if p.Response > Claimed || p.Amount < 0 || p.Good < economy.GoodRum || p.Good > economy.GoodCloth {
 		return false
 	}
 	if p.Target < 0 || p.Target > 1 || p.Target >= len(n.agenda.tadeRoute) || n.agenda.tadeRoute[p.Target].GetID() != p.Destination {
 		return false
 	}
+	n.response = p.Response
 	n.agenda.tradeTarget = p.Target
 	n.traderGood, n.traderAmount = p.Good, p.Amount
 	return n.avatar.RestoreNavigation(p.Ship)
