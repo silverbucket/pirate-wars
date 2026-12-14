@@ -48,3 +48,16 @@ Next, show food endurance and the time until payday before departure. A route’
 Record the build, seed, controls, window size, intended decision, observed result and next adjustment. Separate measured outcomes from impressions. Check the game in motion for visual changes. Include a quiet crossing and a busy harbour. Can the player identify heading, danger and the next action without opening help?
 
 Update the next slice with the evidence. Remove a mechanic if it consistently adds clicks without changing decisions. Keep detailed plans close to implementation.
+
+## Provisioning playtest
+
+On seed 42 at 1280×800, Enter → U → B bought one extra ration at Coral Gate.
+Two letters paid 11 gold each. Saving and restoring before sailing back from
+Port Indigo preserved the next payday. The crew ate two rations and received
+6 gold by tick 529. The ship returned with 64 gold, three rations and 80 morale.
+Replacing the missing ration would leave a 12 gold profit. Use that margin to
+judge the cost of repairs in #80.
+
+With a test purse of 2 gold, Supplies showed a 4 gold shortfall before departure.
+Waiting through day 7 left 12 gold overdue. G showed two missed paydays and one
+missed meal, each costing 20 morale. The helm showed the 25% speed penalty.

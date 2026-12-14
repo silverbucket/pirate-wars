@@ -46,6 +46,7 @@ and is not something you can trim your way out of.
 | `Enter` / `O` | Dock at an adjacent town |
 | `H` | Hail a ship you have come alongside |
 | `X` | Examine ships and towns in sight |
+| `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
 | `K` | Inspect the crew at the dock. N assigns a navigator and Q a quartermaster. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
@@ -74,6 +75,13 @@ letters. A quartermaster can broker the second route for a share already deducte
 from the displayed reward. Each officer has a different bonus and share.
 Accepting a letter locks the assignment until delivery and earns the officer
 one experience point on arrival. Use **V** at sea to check your company.
+
+You start with four daily rations and 75 morale, including when loading a
+voyage from before supplies were introduced. At midnight all hands share one
+ration. Crew pay comes out of your purse every second midnight, starting on
+day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
+payday costs 20 morale. Paying the crew restores 5. Below 40 morale your
+ship sails 25% slower. Check the captain’s log for the cause of each change.
 
 The first time you load a save from before crews were introduced, the voyage
 seed supplies your captain and crew. You start with a navigator, so close-hauled

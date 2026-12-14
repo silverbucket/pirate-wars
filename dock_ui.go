@@ -21,6 +21,7 @@ const (
 	dockPageTavern
 	dockPageShipwright
 	dockPageCrew
+	dockPageStores
 )
 
 // goodDotColor gives each trade commodity an instant visual cue in the market table.
@@ -168,6 +169,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageStores:
+		return gs.storesScreen()
 	case dockPageCrew:
 		return gs.crewScreen()
 	case dockPageMerchant:
@@ -230,7 +233,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		},
 		overlayRow{kind: rowSpacer},
 		overlayRow{buttons: []overlayAction{{
-			label: barLabelFor(km, "Leave dock"),
+			label: "Supplies (U)", style: btnInfo, do: func() { gs.openDockPage(dockPageStores) }}, {label: barLabelFor(km, "Leave dock"),
 			style: btnGhost,
 			do:    gs.closeDock,
 		}}},

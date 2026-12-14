@@ -1,0 +1,129 @@
+package main
+
+import "fmt"
+
+const (
+	foodPrice = 2
+	maxFood   = 8
+	wages     = 6
+	lowMorale = 40
+)
+
+type upkeep struct {
+	Food, Morale, Arrears int
+}
+
+func (gs *GameState) payday() (day, gold int) {
+	elapsed := gs.clock.CurrentTick() / gs.clock.TicksPerDay()
+	return elapsed - elapsed%2 + 3, wages + gs.stores.Arrears
+}
+
+func (gs *GameState) payForecast() string {
+	day, due := gs.payday()
+	s := fmt.Sprintf("Day %d · Pay %dg", day, due)
+	if due > gs.hold.Gold {
+		s += fmt.Sprintf(" · Short %dg", due-gs.hold.Gold)
+	}
+	return s
+}
+
+func (gs *GameState) moraleEvent(event logEvent, delta, cost int) {
+	u := &gs.stores
+	before := u.Morale
+	u.Morale = min(100, max(0, before+delta))
+	gs.hold.Gold -= cost
+	gs.record(logEntry{Event: event, Morale: u.Morale - before, Gold: -cost})
+}
+
+func (gs *GameState) settlePay() {
+	gs.moraleEvent("Crew paid", 5, gs.stores.Arrears)
+	gs.stores.Arrears = 0
+}
+
+// Charge once at the day boundary. A warning ends the current travel batch.
+func (gs *GameState) upkeepTick() {
+	tick, day := gs.clock.CurrentTick(), gs.clock.TicksPerDay()
+	if tick%day != 0 {
+		return
+	}
+	u := &gs.stores
+	hungry := u.Food == 0
+	if hungry {
+		gs.moraleEvent("Missed meal", -20, 0)
+	} else {
+		u.Food--
+	}
+	if tick/day%2 == 0 {
+		u.Arrears += wages
+		if gs.hold.Gold >= u.Arrears {
+			gs.settlePay()
+		} else {
+			gs.moraleEvent("Wages overdue", -20, 0)
+		}
+	}
+	msg := ""
+	switch {
+	case hungry:
+		msg = "Missed meal · Restock at port"
+	case u.Food == 0:
+		msg = "Last ration eaten · Restock before tomorrow"
+	case u.Food == 1:
+		msg = "One ration left · Find a port"
+	}
+	if u.Arrears > 0 {
+		if msg != "" {
+			msg += " · "
+		}
+		msg += fmt.Sprintf("Owe crew %dg", u.Arrears)
+	}
+	if msg != "" {
+		gs.travelRate = 1
+		gs.tickProgress = 0
+		gs.setNotice(fmt.Sprintf("%s · Morale %d", msg, u.Morale))
+	}
+}
+
+func (gs *GameState) buyFood() {
+	if gs.stores.Food >= maxFood || gs.hold.Gold < foodPrice {
+		return
+	}
+	gs.stores.Food++
+	gs.hold.Gold -= foodPrice
+	gs.record(logEntry{Event: "One crew ration", Gold: -foodPrice})
+}
+
+func (gs *GameState) payArrears() {
+	if gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
+		gs.settlePay()
+	}
+}
+
+func (gs *GameState) storesScreen() overlayScreen {
+	u := gs.stores
+	endurance := "No rations left"
+	if u.Food > 0 {
+		endurance = fmt.Sprintf("%d / %d rations · Fed through day %d", u.Food, maxFood, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()+u.Food)
+	}
+	foodReason := ""
+	if u.Food >= maxFood {
+		foodReason = "Stores full"
+	} else if gs.hold.Gold < foodPrice {
+		foodReason = "Need 2 gold"
+	}
+	payReason := ""
+	if u.Arrears == 0 {
+		payReason = "No overdue wages"
+	} else if gs.hold.Gold < u.Arrears {
+		payReason = "Need the full amount"
+	}
+	return overlayScreen{title: "Ship's stores", subtitle: fmt.Sprintf("%d hands aboard", gs.company.Hands), rows: []overlayRow{
+		{kind: rowSection, text: "PROVISIONS"},
+		{kind: rowCallout, text: endurance, subtext: "One ration feeds all hands at midnight.", accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowSection, text: "CREW PAY"},
+		{kind: rowCallout, text: gs.payForecast(), subtext: fmt.Sprintf("6g every two days, plus %dg overdue.", u.Arrears), accentColor: colorHeadingNeedle, buttons: []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: payReason != "", disabledReason: payReason}}},
+		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
+		{text: "Each missed meal or payday costs 20 morale. Paying restores 5."},
+		{text: "Below 40 morale, your crew sails 25% slower."},
+		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},
+	}}
+}
