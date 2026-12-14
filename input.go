@@ -759,8 +759,18 @@ func dockKeyMap() KeyMap {
 
 // examineKeyMap drives the examine view and its focus cycling.
 func examineKeyMap() KeyMap {
+	shipAction := func(key, label string, run func(*GameState)) keyItem {
+		return keyItem{
+			key: []string{key}, label: label, cat: KeyCatAction,
+			barEnabled:     func(*GameState) bool { return ExamineData.GetFocusedEntity().GetType() == "NPC" },
+			disabledReason: "Select a merchant ship first.",
+			exec:           run,
+		}
+	}
 	return KeyMap{
-		{key: []string{"T"}, label: "Track ship", cat: KeyCatAction, barEnabled: func(*GameState) bool { return ExamineData.GetFocusedEntity().GetType() == "NPC" }, disabledReason: "Choose a trader to track.", exec: (*GameState).followShip},
+		shipAction("T", "Track ship", (*GameState).followShip),
+		shipAction("S", "Shadow", func(gs *GameState) { gs.orderPursuit(shadow) }),
+		shipAction("I", "Intercept", func(gs *GameState) { gs.orderPursuit(intercept) }),
 		{
 			key:   []string{"X", "Enter", "Escape"},
 			label: "Exit examine",

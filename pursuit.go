@@ -15,6 +15,7 @@ import (
 
 // Trend describes the last change in range, even between movement ticks.
 type pursuit struct {
+	Mode  pursuitMode
 	ID    string
 	Trend int
 }
@@ -31,16 +32,26 @@ func (gs *GameState) quarry() *npc.Npc {
 	return ship
 }
 
-func (gs *GameState) followShip() {
+func (gs *GameState) followShip() { gs.orderPursuit(0) }
+
+func (gs *GameState) orderPursuit(mode pursuitMode) {
 	target := ExamineData.GetFocusedEntity()
 	if target.GetType() != "NPC" {
 		return
 	}
 	gs.takeHelm()
-	gs.pursuit = pursuit{ID: target.GetID()}
+	gs.pursuit = pursuit{ID: target.GetID(), Mode: mode}
 	gs.closeExamine()
 	gs.travelRate = 1
-	gs.setNotice("Tracking " + target.GetName() + " · Steer with A / D")
+	switch mode {
+	case intercept:
+		gs.setNotice("Intercepting " + target.GetName() + " · T to stop")
+		gs.checkIntercept()
+	case shadow:
+		gs.setNotice("Shadowing " + target.GetName() + " · T to stop")
+	default:
+		gs.setNotice("Tracking " + target.GetName() + " · Steer with A / D")
+	}
 }
 
 func (gs *GameState) togglePursuit() {
@@ -48,8 +59,16 @@ func (gs *GameState) togglePursuit() {
 		gs.openExamine()
 		return
 	}
+	gs.endPursuit("Pursuit ended.")
+}
+
+func (gs *GameState) endPursuit(message string) {
+	if gs.pursuit.Mode != 0 {
+		gs.stopCourse(message)
+	} else {
+		gs.setNotice(message)
+	}
 	gs.pursuit = pursuit{}
-	gs.setNotice("Pursuit ended.")
 }
 
 func (gs *GameState) rangeTo(ship *npc.Npc) float64 {
@@ -60,10 +79,10 @@ func (gs *GameState) rangeTo(ship *npc.Npc) float64 {
 func (gs *GameState) updatePursuit(before float64) {
 	ship := gs.quarry()
 	if ship == nil {
-		gs.pursuit = pursuit{}
-		gs.setNotice("Trader lost from sight.")
+		gs.endPursuit("Trader lost from sight.")
 		return
 	}
+	gs.checkIntercept()
 	after := gs.rangeTo(ship)
 	switch {
 	case after < before:
@@ -76,7 +95,14 @@ func (gs *GameState) updatePursuit(before float64) {
 func (gs *GameState) drawPursuit(screen *ebiten.Image, ship *npc.Npc, card image.Rectangle) {
 	x, y := card.Min.X, card.Min.Y
 	spyglassIcon.draw(screen, x, y, 43)
-	drawTextFace(screen, "In pursuit", x+50, y+5, menuLabel, menuGold)
+	title := "In pursuit"
+	switch gs.pursuit.Mode {
+	case shadow:
+		title = "Shadowing"
+	case intercept:
+		title = "Intercepting"
+	}
+	drawTextFace(screen, title, x+50, y+5, menuLabel, menuGold)
 	drawTextFace(screen, truncateText(ship.GetName(), card.Dx(), gfx.FaceHeading()), x, y+43, gfx.FaceHeading(), colorText)
 	from, to := gs.player.GetPos(), ship.GetPos()
 	octant := int(math.Round(math.Atan2(float64(to.X-from.X), float64(from.Y-to.Y)) * 4 / math.Pi))

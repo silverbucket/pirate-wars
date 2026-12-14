@@ -65,6 +65,10 @@ func (c shipCourse) orderLabel() string {
 }
 
 func (gs *GameState) takeHelm() {
+	if gs.pursuit.Mode != 0 {
+		gs.pursuit.Mode = 0
+		gs.setNotice("You have the helm · T to stop tracking")
+	}
 	if gs.course.Active {
 		gs.course.Active = false
 		gs.course.Route = nil
@@ -208,6 +212,11 @@ func (gs *GameState) steerCourse() {
 			return
 		}
 	}
+	gs.steerStep(next)
+}
+
+func (gs *GameState) steerStep(next common.Coordinates) {
+	from := gs.player.GetPos()
 	want, ok := common.FacingFromDelta(next.X-from.X, next.Y-from.Y)
 	if !ok {
 		gs.stopCourse("Off course · N to replot")

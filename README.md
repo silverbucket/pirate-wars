@@ -112,6 +112,19 @@ Press **G** for individual reports. The crew remembers ships in range across sav
 supply warnings and financial records still apply. Use **Esc** twice to
 return to sea. Save the voyage to keep your preferences.
 
+### Following a merchant
+
+Press **X** and use **← / →** to select a merchant. Choose who steers.
+
+- **T** tracks the ship’s bearing and distance while you steer.
+- **S** orders the crew to shadow the merchant, aiming to stay 2–3 tiles away.
+- **I** orders the crew to intercept. The game pauses alongside so you can
+  press **H** to hail or **Space** to resume. The crew waits for your decision.
+
+The crew follows at normal speed. Steer or trim sail to take the helm
+and keep tracking. Press **T** at sea to break off pursuit. Press **N**
+to resume your plotted course. If paused, press **Space** to start the clock.
+
 ### Keybindings
 
 | Key | Command |
@@ -124,6 +137,7 @@ return to sea. Save the voyage to keep your preferences.
 | `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns in sight |
+| `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
 | `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
 | `K` | Manage crew at sea. ← / → selects a hero, N or Q assigns a duty, C opens captain stats. |
 | `H` | In town, open Recruit. R hires the local hero, B hires a deckhand and F completes a favor. |
