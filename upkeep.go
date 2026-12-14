@@ -36,7 +36,7 @@ func (gs *GameState) moraleEvent(event logEvent, delta, cost int) {
 }
 
 func (gs *GameState) settlePay() {
-	gs.moraleEvent("Crew paid", 5, gs.stores.Arrears)
+	gs.moraleEvent("Crew paid", 5+gs.company.leadership(), gs.stores.Arrears)
 	gs.stores.Arrears = 0
 }
 
@@ -128,7 +128,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 		pay,
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},
-		{text: "Each missed meal or payday costs 20 morale. Paying restores 5."},
+		{text: fmt.Sprintf("Each missed meal or payday costs 20 morale. Paying restores %d.", 5+gs.company.leadership())},
 		{text: "Below 40 morale, speed drops 25%. At zero, the crew leaves."},
 		{kind: rowSpacer},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},

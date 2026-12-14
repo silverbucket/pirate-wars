@@ -100,10 +100,13 @@ const (
 	bellIcon
 	flagIcon
 	sunIcon
+	portraitIcon
 )
 
 func (icon menuIcon) draw(dst *ebiten.Image, x, y, size int) {
-	if icon >= wheelIcon {
+	if icon >= portraitIcon {
+		drawTile(dst, "heroes.jpg", 6, int(icon-portraitIcon), image.Rect(x, y, x+size, y+size))
+	} else if icon >= wheelIcon {
 		drawTile(dst, "deck.png", 3, int(icon-wheelIcon), image.Rect(x, y, x+size, y+size))
 	} else if icon != 0 {
 		drawTile(dst, "icons.png", 4, int(icon)-1, image.Rect(x, y, x+size, y+size))
@@ -120,7 +123,7 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 			return 2, mugIcon
 		case dockPageShipwright:
 			return 3, hammerIcon
-		case dockPageCrew:
+		case dockPageRecruit:
 			return 4, hatIcon
 		case dockPageStores:
 			return 7, breadIcon
@@ -134,6 +137,8 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 		return 5, skullIcon
 	case world.ViewTypeHelp:
 		return 5, compassIcon
+	case world.ViewTypeCrew:
+		return 4, hatIcon
 	case world.ViewTypeVoyage:
 		return 5, lanternIcon
 	}
@@ -157,7 +162,14 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	// Blend the portrait into the planks along its two open edges.
 	side := panel.Min.X + 26
 	sheet, index, cols := "port.jpg", scene, 3
-	if scene >= 6 {
+	if ViewType == world.ViewTypeCrew {
+		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.hero(gs.heroIndex).Home+1)
+		if gs.captainPage {
+			index = gs.face(0)
+		}
+	} else if ViewType == world.ViewTypeDock && gs.dockPage == dockPageRecruit {
+		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.localRecruit().Home+1)
+	} else if scene >= 6 {
 		sheet, index, cols = "sea.jpg", scene-6, 2
 	}
 	drawTile(dst, sheet, cols, index, image.Rect(0, 0, side, side))
@@ -237,8 +249,8 @@ func (gs *GameState) menuButtons() []button {
 			if gs.dockPage != dockPageMenu {
 				continue
 			}
-		case "Crew", "Merchant", "Tavern", "Shipwright", "Supplies":
-			if gs.dockPage == dockPageMenu || gs.dockPage == dockPageCrew && item.label == "Crew" || gs.dockPage == dockPageStores && item.label == "Supplies" {
+		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
+			if gs.dockPage == dockPageMenu || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
 				continue
 			}
 		case "Log":

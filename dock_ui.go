@@ -22,7 +22,7 @@ const (
 	dockPageMerchant
 	dockPageTavern
 	dockPageShipwright
-	dockPageCrew
+	dockPageRecruit
 	dockPageStores
 )
 
@@ -159,8 +159,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 	switch gs.dockPage {
 	case dockPageStores:
 		return gs.storesScreen()
-	case dockPageCrew:
-		return gs.crewScreen()
+	case dockPageRecruit:
+		return gs.recruitScreen()
 	case dockPageMerchant:
 		return gs.dockMerchantScreen(gs.dockTown)
 	case dockPageTavern:
@@ -182,7 +182,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		name, detail string
 		page         dockPage
 	}{
-		{hatIcon, "Crew", fmt.Sprintf("%s · %s · %d hands", gs.company.Officer.Name, gs.company.Duty, gs.company.Hands), dockPageCrew},
+		{hatIcon, "Recruit", "Hire heroes and hands · Help your companions", dockPageRecruit},
 		{purseIcon, "Merchant", "Trade rum, powder and cloth", dockPageMerchant},
 		{mugIcon, "Tavern", "Hear rumours and mark a port on your chart", dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
@@ -514,6 +514,9 @@ func (gs *GameState) buyFineSails() {
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
+	if p == dockPageRecruit {
+		gs.heroIndex = 0
+	}
 }
 
 // openTavern picks a fresh rumour once per port visit and shows the tavern page.

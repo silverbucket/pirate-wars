@@ -184,7 +184,26 @@ func TestMain(m *testing.M) {
 				sail(gs)
 				gs.handleKeyPress("8")
 			}},
-			{name: "26-crew", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("K") }},
+			{name: "26-recruit", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("H") }},
+			{name: "26-hired", setup: func(gs *GameState) { gs.handleKeyPress("R"); gs.handleKeyPress("B") }},
+			{name: "26-favor", setup: func(gs *GameState) {
+				for _, key := range []string{"M", "B", "H", "Right", "F"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "26-crew", setup: func(gs *GameState) {
+				for _, key := range []string{"Escape", "Escape", "K", "Right"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "26-captain", setup: func(gs *GameState) { gs.handleKeyPress("N"); gs.handleKeyPress("C") }},
+			{name: "26-at-sea", setup: func(gs *GameState) {
+				for _, key := range []string{"Escape", "Escape", "1"} {
+					gs.handleKeyPress(key)
+				}
+				sail(gs)
+				gs.handleKeyPress("K")
+			}},
 			{name: "27-stores", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("U") }},
 			{name: "28-loss", setup: func(gs *GameState) { *gs = *base(); gs.damage = maxDamage; gs.checkLoss() }},
 			{name: "29-letter", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("J") }},

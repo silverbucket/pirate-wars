@@ -71,7 +71,8 @@ Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to ma
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns in sight |
 | `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
-| `K` | Inspect the crew at the dock. N assigns a navigator and Q a quartermaster. |
+| `K` | Manage crew at sea. ← / → selects a hero, N or Q assigns a duty, C opens captain stats. |
+| `H` | In town, open Recruit. R hires the local hero, B hires a deckhand and F completes a favor. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
@@ -98,18 +99,29 @@ shops with the shortcuts along the bottom. In the market, tap a cargo row to
 inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
 with **V**. **Esc** returns to the dock, then to sea.
 
-Press **K** at the dock to compare two reachable destinations and estimates for
+Each town has a different hero. Press **H** in port to compare skills and
+hire the local hero for 12 gold. A deckhand costs 4 gold, up to 18 hands.
+Hands count together when demanding cargo. Heroes stay aboard when you
+change first officers. Use **← / →** on Recruit to browse their favors.
+Give the requested cargo with **F** once per hero to earn 1 XP each.
+
+Press **K** at the helm to choose a first officer and duty. Alongside a
+town you can compare two reachable destinations and estimates for
 five units of cargo. Your navigator sails faster close hauled and takes local
 letters. A quartermaster can broker the second route for a share already deducted
 from the displayed reward. Each officer has a different bonus and share.
 Accepting a letter locks the assignment until delivery and earns the officer
-one experience point on arrival. Use **V** at sea to check your company.
+and captain 1 XP each on arrival.
+
+Press **K**, then **C** for your captain’s record. Each delivery increases
+close-hauled speed by 1% up to 10%. Each favor adds 1 morale when you
+pay wages, up to 5 extra morale.
 
 You start with four daily rations and 75 morale, including when loading a
 voyage from before supplies were introduced. At midnight all hands share one
 ration. Crew pay comes out of your purse every second midnight, starting on
 day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
-payday costs 20 morale. Paying the crew restores 5. Below 40 morale your
+payday costs 20 morale. Paying the crew restores 5 plus your leadership bonus. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
 
 The first time you load a save from before crews were introduced, the voyage

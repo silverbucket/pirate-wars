@@ -148,11 +148,11 @@ func TestTackKeysDoNotChangeSail(t *testing.T) {
 
 // TestHeadingSnapBindingsGone checks the old compass keys no longer steer.
 //
-// H is on this list as a former heading key but is bound again, to Hail, so it
+// H and K are former heading keys now bound to Hail and Crew. Each
 // is checked for steering only. The rest must be unbound outright.
 func TestHeadingSnapBindingsGone(t *testing.T) {
 	dropped := []string{"Q", "E", "Z", "C", "Y", "U", "B", "N", "H", "J", "K", "L", "Left", "Right", "Up", "Down"}
-	reboundElsewhere := map[string]bool{"H": true}
+	reboundElsewhere := map[string]bool{"H": true, "K": true}
 
 	bound := map[string]string{}
 	for _, item := range sailingKeyMap() {
