@@ -219,6 +219,15 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return m.recruitKey(name)
 	case dockPageStores:
 		switch name {
+		case "Q":
+			m.cycleProvisions()
+			return true
+		case "L":
+			m.cycleLimit()
+			return true
+		case "R":
+			m.toggleReserve()
+			return true
 		case "B":
 			m.buyFood()
 			return true

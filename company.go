@@ -164,13 +164,15 @@ func (gs *GameState) tradeAdvice(job courierJob) string {
 	dest := gs.towns.GetByID(job.destination)
 	best := 0
 	advice := ""
+	budget := gs.spendableGold()
 	for _, g := range economy.AllGoods {
 		buy, sell, hold := *origin.Market(), *dest.Market(), gs.hold
+		hold.Gold = budget
 		if economy.BuyFromTown(&buy, &hold.Cargo, &hold.Gold, gs.economyCfg, g, 5) != 5 {
 			continue
 		}
 		economy.SellToTown(&sell, &hold.Cargo, &hold.Gold, gs.economyCfg, g, 5)
-		if gain := hold.Gold - gs.hold.Gold; gain > best {
+		if gain := hold.Gold - budget; gain > best {
 			best = gain
 			advice = fmt.Sprintf("5 x %s could earn another %d gold.", g.Label(), gain)
 		}

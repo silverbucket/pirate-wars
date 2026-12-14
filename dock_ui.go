@@ -58,6 +58,20 @@ func (gs *GameState) sellUnitsFor(good economy.Good) int {
 	return qty
 }
 
+// Keep keyboard commands and their button previews on the same budget.
+func (gs *GameState) purchaseReason(cost int) string {
+	if gs.spendableGold() >= cost {
+		return ""
+	}
+	if gs.hold.Gold >= cost {
+		return "Wages reserved · U then R to release"
+	}
+	if gs.stores.Reserve {
+		return fmt.Sprintf("Need %dg free after reserving wages.", cost)
+	}
+	return fmt.Sprintf("Need %d more gold.", cost-gs.hold.Gold)
+}
+
 // previewBuyTrade simulates a per-unit repriced batch purchase without mutating
 // the live market, returning the exact executable unit count, total gold cost,
 // and an explanatory disabled reason when 0 units can be purchased.
@@ -73,8 +87,9 @@ func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Go
 		return 0, 0, fmt.Sprintf("Port has no %s in stock.", good.Label())
 	case free <= 0:
 		return 0, 0, "Cargo hold is full."
-	case gs.hold.Gold < unitPrice:
-		return 0, 0, fmt.Sprintf("Need %d gold to buy %s.", unitPrice, good.Label())
+	}
+	if reason := gs.purchaseReason(unitPrice); reason != "" {
+		return 0, 0, reason
 	}
 	want := gs.buyUnitsFor(market, good)
 	if want <= 0 {
@@ -83,9 +98,10 @@ func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Go
 	// Simulate on value copies so live market and cargo remain untouched.
 	simMarket := *market
 	simCargo := gs.hold.Cargo
-	simGold := gs.hold.Gold
+	budget := gs.spendableGold()
+	simGold := budget
 	n := economy.BuyFromTown(&simMarket, &simCargo, &simGold, gs.economyCfg, good, want)
-	return n, gs.hold.Gold - simGold, ""
+	return n, budget - simGold, ""
 }
 
 // previewSellTrade simulates a per-unit repriced batch sale without mutating
@@ -430,6 +446,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	cost := gs.economyCfg.SailUpgradeCost
 	bonus := gs.economyCfg.SailUpgradeHullBonus
+	reason := gs.purchaseReason(cost)
 
 	rows := []overlayRow{
 		gs.repairRow(),
@@ -449,11 +466,11 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			badgeEdge:   colorGoodEdge,
 			accentColor: colorGood,
 		})
-	case gs.hold.Gold < cost:
+	case reason != "":
 		rows = append(rows, overlayRow{
 			kind: rowCallout,
 			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
-			subtext:     fmt.Sprintf("One-time rigging upgrade. You need %d more gold to afford this refit.", cost-gs.hold.Gold),
+			subtext:     reason,
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorDanger,
 			badgeBg:     colorDangerBg,
@@ -500,9 +517,8 @@ func (gs *GameState) buyFineSails() {
 		gs.setNotice("Fine sails are already fitted to your galleon.")
 		return
 	}
-	if gs.hold.Gold < gs.economyCfg.SailUpgradeCost {
-		gs.setNotice(fmt.Sprintf("Need %d gold for fine sails (%d more).",
-			gs.economyCfg.SailUpgradeCost, gs.economyCfg.SailUpgradeCost-gs.hold.Gold))
+	if reason := gs.purchaseReason(gs.economyCfg.SailUpgradeCost); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	gs.hold.Gold -= gs.economyCfg.SailUpgradeCost
@@ -514,6 +530,9 @@ func (gs *GameState) buyFineSails() {
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
+	if p == dockPageStores {
+		gs.estimateStores()
+	}
 	if p == dockPageRecruit {
 		gs.heroIndex = 0
 	}
@@ -592,6 +611,7 @@ func (gs *GameState) openDock(t *town.Town) {
 
 // closeDock leaves the dock and clears its per-visit state.
 func (gs *GameState) closeDock() {
+	gs.provisionOnDeparture()
 	gs.dockTown = nil
 	gs.dockPage = dockPageMenu
 	gs.tavernRumor = tavern.Rumor{}

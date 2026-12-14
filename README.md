@@ -256,6 +256,26 @@ day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
 payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
 
+### Quartermaster orders and wage reserves
+
+Open **Supplies (U)** in port. Both orders start off and persist across saves.
+
+- **R** protects the next payday and all overdue wages from purchases.
+  The dock shows the gold you can spend. Press **R** again to release it.
+  **O** pays overdue wages even while the reserve is active.
+- **Q** cycles through Passage + 2, four, six or eight rations, then Off.
+  Assign a quartermaster at sea with **K**, **Q**, **K** first. Passage + 2
+  uses the marked port, current wind and two spare meals. If the route
+  cannot be estimated, choose a fixed target.
+- **L** cycles the spending cap per departure through 16, 4 and 8 gold.
+
+The quartermaster buys missing rations when you leave port. They always
+leave funds for overdue wages and the next payday and allow for extra
+paydays in the passage estimate. The order pauses if you change the first
+officer’s duty. Check the departure notice for shortages and **G** for
+the purchase. Wind shifts, detours and changing your route after departure
+can change what you need.
+
 The first time you load a save from before crews were introduced, the voyage
 seed supplies your captain and crew. You start with a navigator, so close-hauled
 speed changes on those voyages.
