@@ -31,7 +31,8 @@ type AvatarReadOnly interface {
 	GetPreviousPos() common.Coordinates
 	GetFacing() common.Facing
 	GetTileImage() image.Image
-	GetTileImageFacing(f common.Facing) image.Image
+	GetShipType() common.ShipType
+	GetSail() sailing.SailSetting
 	GetViewableRange() window.Dimensions
 	GetLastSpeed() float64
 	IsHighlighted() bool
@@ -71,6 +72,8 @@ func (a *Avatar) GetFacing() common.Facing {
 func (a *Avatar) SetSail(s sailing.SailSetting) {
 	a.sail = s
 }
+
+func (a *Avatar) GetShipType() common.ShipType { return a.ship }
 
 func (a *Avatar) GetSail() sailing.SailSetting {
 	return a.sail
@@ -134,14 +137,6 @@ func (a *Avatar) GetViewableRange() window.Dimensions {
 
 func (a *Avatar) GetTileImage() image.Image {
 	return a.image
-}
-
-// GetTileImageFacing returns the hull sprite for an arbitrary heading. The
-// renderer draws the hull along its smoothed trail direction, which turns a
-// segment later than the logical facing — otherwise a tacking ship rotates
-// while still sliding along its old course.
-func (a *Avatar) GetTileImageFacing(f common.Facing) image.Image {
-	return resources.GetShipTile(a.ship, f)
 }
 
 func CreateAvatar(pos common.Coordinates, ship common.ShipType, c color.Color) Avatar {

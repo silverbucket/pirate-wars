@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/window"
 )
 
@@ -20,17 +21,18 @@ type stubShip struct {
 	moved  bool
 }
 
-func (s *stubShip) GetID() string                                  { return s.id }
-func (s *stubShip) GetPos() common.Coordinates                     { return s.pos }
-func (s *stubShip) GetPreviousPos() common.Coordinates             { return s.prev }
-func (s *stubShip) GetFacing() common.Facing                       { return s.facing }
-func (s *stubShip) GetTileImage() image.Image                      { return nil }
-func (s *stubShip) GetTileImageFacing(f common.Facing) image.Image { return nil }
-func (s *stubShip) GetViewableRange() window.Dimensions            { return window.Dimensions{} }
-func (s *stubShip) GetLastSpeed() float64                          { return s.speed }
-func (s *stubShip) IsHighlighted() bool                            { return false }
-func (s *stubShip) GetColor() color.Color                          { return color.White }
-func (s *stubShip) MovedThisTick() bool                            { return s.moved }
+func (s *stubShip) GetShipType() common.ShipType        { return common.ShipWhite }
+func (s *stubShip) GetSail() sailing.SailSetting        { return sailing.SailFull }
+func (s *stubShip) GetID() string                       { return s.id }
+func (s *stubShip) GetPos() common.Coordinates          { return s.pos }
+func (s *stubShip) GetPreviousPos() common.Coordinates  { return s.prev }
+func (s *stubShip) GetFacing() common.Facing            { return s.facing }
+func (s *stubShip) GetTileImage() image.Image           { return nil }
+func (s *stubShip) GetViewableRange() window.Dimensions { return window.Dimensions{} }
+func (s *stubShip) GetLastSpeed() float64               { return s.speed }
+func (s *stubShip) IsHighlighted() bool                 { return false }
+func (s *stubShip) GetColor() color.Color               { return color.White }
+func (s *stubShip) MovedThisTick() bool                 { return s.moved }
 
 // TestGlideIsFrameContinuous drives the smoother through a realistic sailing
 // pattern — speed below one cell per tick, so cell steps land irregularly —
@@ -249,5 +251,23 @@ func TestGlideSwingsBowAtRest(t *testing.T) {
 	// blink.
 	if frames < 30 {
 		t.Fatalf("turn took only %d frames; it should be a visible swing", frames)
+	}
+}
+
+func TestWakeRetainsSamplesAfterStoppingThenExpires(t *testing.T) {
+	var trail wakeTrail
+	for i := range 31 {
+		trail.advance(float64(i*6), 12, float64(i)/20, .05, 6)
+	}
+	if trail.count != len(trail.samples) || trail.samples[10].x != 120 {
+		t.Fatal("wake lost its travelled path")
+	}
+	trail.advance(180, 12, 1.9, .4, 0)
+	if trail.count == 0 || trail.samples[0].x != 180 || trail.samples[0].t != 1.5 {
+		t.Fatal("stopping moved or instantly erased foam")
+	}
+	trail.advance(180, 12, 4, 2.1, 0)
+	if trail.count > 1 || trail.speed > .01 {
+		t.Fatal("foam did not disperse at rest")
 	}
 }

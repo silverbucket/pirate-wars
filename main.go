@@ -214,10 +214,12 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	viewport := screen.SubImage(viewportRect).(*ebiten.Image)
 	highlight := ExamineData.GetFocusedEntity()
 	motion := world.Motion{
+		TravelRate:  gs.travelRate,
 		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
 	}
 	if gs.wind.Strength > 0 {
+		motion.Breeze = min(1, float64(gs.wind.Strength)/3)
 		motion.WindX, motion.WindY = facingVector(gs.wind.Facing)
 	}
 	focus := highlight

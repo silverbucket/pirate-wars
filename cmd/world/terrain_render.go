@@ -5,6 +5,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/resources"
+	"pirate-wars/cmd/window"
 )
 
 type cellTileKey struct {
@@ -55,35 +56,44 @@ func (world *MapView) typeAt(x, y int, fallback common.TerrainType) common.Terra
 
 // trimCellCache bounds RAM and GPU texture memory once per frame before any
 // terrain tile is queued for drawing, avoiding mid-frame texture deallocation.
-func (world *MapView) trimCellCache() {
+func (world *MapView) trimCellCache(x, y, w, h float64) {
 	if len(world.cellCache) <= 1500 {
 		return
 	}
 	for k, old := range world.cellCache {
+		// Retain the current viewport and a small border to avoid a
+		// full terrain rebuild in one frame during long crossings.
+		size := float64(window.CellSize)
+		dx, dy := float64(k.x)*size-x, float64(k.y)*size-y
+		if dx >= -2*size && dx <= w+size && dy >= -2*size && dy <= h+size {
+			continue
+		}
 		gfx.Evict(old)
 		delete(world.cellCache, k)
 	}
 }
 
 // terrainTileAt returns the cached, world-space continuous 64×64 tile for pos.
-// Static interior land cells share frame 0; water and coastal cells cache per
-// wave frame so animated waves and lapping surf stay smooth at 60 FPS.
+// Only surf and quay edges need multiple frames. Offshore the shader
+// animates a single cached base, even at accelerated travel speeds.
 func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
 	tt := world.terrain.Cells[pos.X][pos.Y]
 	var grid resources.CellGrid3x3
-	hasWater := resources.IsWaterTerrain(tt)
+	var hasLand, hasWater bool
 	for dy := -1; dy <= 1; dy++ {
 		for dx := -1; dx <= 1; dx++ {
 			nt := world.typeAt(pos.X+dx, pos.Y+dy, tt)
 			grid[dx+1][dy+1] = nt
 			if resources.IsWaterTerrain(nt) {
 				hasWater = true
+			} else {
+				hasLand = true
 			}
 		}
 	}
 
 	frame := 0
-	if hasWater {
+	if hasWater && hasLand {
 		frame = resources.CurrentWaveFrame()
 	}
 

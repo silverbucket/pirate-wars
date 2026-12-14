@@ -1,0 +1,26 @@
+//kage:unit pixels
+
+package main
+
+func noise(p vec2) float {
+ p = fract(p*vec2(.1031,.11369))
+ p += dot(p,p.yx+19.19)
+ return fract(p.x*p.y)
+}
+
+// World coordinates anchor foam flecks to the water. Only the envelope
+// expands with distance astern as the ship passes through.
+func Fragment(dst vec4, world vec2, trail vec4) vec4 {
+	across, back := abs(trail.x), trail.y
+	u := world.x*.49+world.y*.31
+	v := world.y*.62-world.x*.27
+	roll := sin(u+1.6*sin(v*.43)+1.4*sin(world.y*.29))
+ grit := noise(floor(world))
+	bubbles := sin(v+roll*2.7)*.27+roll*.24+.42*sin(u*1.21+v*1.33+roll*2.1)+.72*(grit-.5)
+	edge := 5.2+.22*back-across+1.65*roll+2.2*(grit-.5)
+	rim := (1-smoothstep(.15,3.8,abs(edge)))*(.33+.67*smoothstep(-.64,.52,bubbles))
+	churn := smoothstep(-1,4,edge)*(.14+.68*smoothstep(.19,.89,bubbles))
+	foam := min(1.,rim+churn)
+	a := foam*trail.a*(1-smoothstep(7.,100.,back))
+	return vec4(mix(vec3(.39,.84,.97),vec3(1),foam),1)*a
+}

@@ -153,11 +153,11 @@ func getSeamlessBase(tt common.TerrainType, frame int) *image.RGBA {
 			// as restful, sunlit sea where ships and wakes stand out effortlessly.
 			switch tt {
 			case common.TerrainTypeDeepWater:
-				p = calmContrast(p, mr, mg, mb, 0.72)
+				p = calmContrast(p, mr, mg, mb, 0.48)
 			case common.TerrainTypeOpenWater:
-				p = calmContrast(p, mr, mg, mb, 0.78)
+				p = calmContrast(p, mr, mg, mb, 0.52)
 			case common.TerrainTypeShallowWater:
-				p = calmContrast(p, mr, mg, mb, 0.90)
+				p = calmContrast(p, mr, mg, mb, 0.42)
 			}
 			out.SetRGBA(x, y, p)
 		}
@@ -425,9 +425,9 @@ func RenderWorldTerrainTile(cx, cy, waveFrame int, g CellGrid3x3) image.Image {
 
 func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, TileSize, TileSize))
-	shallowTex := getSeamlessBase(common.TerrainTypeShallowWater, waveFrame)
-	openTex := getSeamlessBase(common.TerrainTypeOpenWater, waveFrame)
-	deepTex := getSeamlessBase(common.TerrainTypeDeepWater, waveFrame)
+	shallowTex := getSeamlessBase(common.TerrainTypeShallowWater, 0)
+	openTex := getSeamlessBase(common.TerrainTypeOpenWater, 0)
+	deepTex := getSeamlessBase(common.TerrainTypeDeepWater, 0)
 	beachTex := getSeamlessBase(common.TerrainTypeBeach, 0)
 	grassTex := getSeamlessBase(common.TerrainTypeLowland, 0)
 
@@ -470,7 +470,7 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			u := (float64(x) + 0.5) / float64(TileSize)
 
 			// Broad sunlit ocean swell light across ~2.5 tiles.
-			swell := fbm2(float64(wx)+float64(waveFrame)*7, float64(wy)-float64(waveFrame)*4, 150.0)
+			swell := fbm2(float64(wx), float64(wy), 150.0)
 
 			var p color.RGBA
 			if uniform {
@@ -554,7 +554,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, TileSize, TileSize))
 	tt := g[1][1]
 
-	shallowTex := getSeamlessBase(common.TerrainTypeShallowWater, waveFrame)
+	shallowTex := getSeamlessBase(common.TerrainTypeShallowWater, 0)
 	beachTex := getSeamlessBase(common.TerrainTypeBeach, 0)
 	grassTex := getSeamlessBase(common.TerrainTypeLowland, 0)
 
@@ -728,7 +728,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 				switch {
 				case lf < 0.44:
 					wp := sampleAperiodic(shallowTex, wx, wy, 11.0, false)
-					swell := fbm2(float64(wx)+float64(waveFrame)*7, float64(wy)-float64(waveFrame)*4, 150.0) * 8.5
+					swell := fbm2(float64(wx), float64(wy), 150.0) * 8.5
 					wp = color.RGBA{
 						R: clampByte(float64(wp.R) + swell*0.70),
 						G: clampByte(float64(wp.G) + swell*0.95),
@@ -740,7 +740,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 				case lf < 0.49:
 					t := smoothstep(0.44, 0.49, lf)
 					wp := sampleAperiodic(shallowTex, wx, wy, 11.0, false)
-					swell := fbm2(float64(wx)+float64(waveFrame)*7, float64(wy)-float64(waveFrame)*4, 150.0) * 8.5
+					swell := fbm2(float64(wx), float64(wy), 150.0) * 8.5
 					wp = color.RGBA{
 						R: clampByte(float64(wp.R) + swell*0.70),
 						G: clampByte(float64(wp.G) + swell*0.95),
