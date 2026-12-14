@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"strings"
 
 	"pirate-wars/cmd/economy"
@@ -20,8 +21,7 @@ var ExamineData = user_action.Examine()
 const KeyCatAdmin = 0
 
 // KeyCatSailPreset marks the 1/2/3 shortcuts that jump straight to a sail state.
-// They live on the bar legend rather than getting a button each, so the bar stays
-// narrow now that W/S are the primary sail controls.
+// Their buttons sit under the compass.
 const KeyCatSailPreset = 1
 const KeyCatAction = 3
 const KeyCatAux = 4
@@ -140,6 +140,8 @@ func (m *GameState) handleKeyPress(name string) {
 	}
 
 	switch ViewType {
+	case world.ViewTypeTitle:
+		m.processInput(name, titleKeyMap())
 	case world.ViewTypeMainMap:
 		m.processInput(name, sailingKeyMap())
 	case world.ViewTypeMiniMap:
@@ -176,6 +178,26 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
+	case dockPageMenu:
+		if name != "Up" && name != "Down" && name != "Enter" {
+			return false
+		}
+		var choices []func()
+		for _, r := range m.dockMenuScreen().rows {
+			if r.cardAction != nil {
+				choices = append(choices, r.cardAction)
+			}
+		}
+		n := len(choices)
+		switch name {
+		case "Up":
+			m.dockFocus = (m.dockFocus + n - 1) % n
+		case "Down":
+			m.dockFocus = (m.dockFocus + 1) % n
+		case "Enter":
+			choices[m.dockFocus%n]()
+		}
+		return true
 	case dockPageStores:
 		switch name {
 		case "B":
@@ -269,6 +291,13 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
+	if ViewType == world.ViewTypeMiniMap {
+		if port := m.chartPortAt(image.Pt(x, y)); port != nil {
+			m.pinPort(port)
+			m.refreshActionBar()
+			return
+		}
+	}
 	for _, b := range m.buttons {
 		if x >= b.rect.Min.X && x < b.rect.Max.X && y >= b.rect.Min.Y && y < b.rect.Max.Y {
 			if !b.enabled {
@@ -536,9 +565,7 @@ func sailingKeyMap() KeyMap {
 			key:   []string{"?", "F1"},
 			label: "Help",
 			cat:   KeyCatAdmin,
-			exec: func(m *GameState) {
-				ViewType = world.ViewTypeHelp
-			},
+			exec:  (*GameState).openHelp,
 		},
 		logItem(),
 		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
@@ -623,7 +650,7 @@ func dockKeyMap() KeyMap {
 			},
 		},
 		{key: []string{"K"}, cat: KeyCatAction, label: "Crew", barEnabled: func(gs *GameState) bool {
-			return gs.dockTown != nil && (gs.dockPage == dockPageMenu || gs.dockPage == dockPageCrew)
+			return gs.dockTown != nil
 		}, exec: func(gs *GameState) {
 			if gs.dockPage == dockPageCrew {
 				gs.openDockPage(dockPageMenu)

@@ -66,6 +66,7 @@ func (gs *GameState) takeLetter() {
 	if !gs.job.accepted {
 		gs.record(logEntry{Event: tookLetter, Duty: gs.company.Duty, Destination: gs.job.destination})
 	}
+	gs.dockFocus = 0
 	gs.job.accepted = true
 	gs.markedLead = gs.job.mark()
 }
@@ -74,7 +75,7 @@ func (gs *GameState) courierRows() []overlayRow {
 	var rows []overlayRow
 	if gs.courierPaid > 0 {
 		rows = append(rows, overlayRow{
-			kind:        rowCallout,
+			kind: rowCallout, height: 72, icon: coinIcon,
 			text:        "Letter Delivered!",
 			subtext:     fmt.Sprintf("Harbourmaster paid %d gold. %s earned 1 XP.", gs.courierPaid, gs.company.Officer.Name),
 			badge:       fmt.Sprintf("+%dg", gs.courierPaid),
@@ -101,13 +102,13 @@ func (gs *GameState) courierRows() []overlayRow {
 	accent := colorGood
 
 	if gs.job.accepted {
-		detail = "Sealed letter aboard · Dock at destination to collect payment"
+		detail = "Dock there to collect your gold"
 		label = "Restore mark (J)"
-		badge = "ABOARD"
+		badge = "Letter aboard"
 	}
 	row := overlayRow{
-		kind:        rowCallout,
-		text:        title,
+		kind: rowCallout,
+		icon: letterIcon, text: title,
 		subtext:     detail,
 		badge:       badge,
 		badgeColor:  badgeFg,
@@ -119,5 +120,5 @@ func (gs *GameState) courierRows() []overlayRow {
 		row.cardAction = gs.takeLetter
 		row.buttons = []overlayAction{{label: label, style: btnSuccess, do: gs.takeLetter}}
 	}
-	return append(rows, overlayRow{kind: rowSection, text: "HARBOURMASTER DISPATCH"}, row)
+	return append(rows, overlayRow{kind: rowSection, text: "SEALED ORDERS"}, row)
 }

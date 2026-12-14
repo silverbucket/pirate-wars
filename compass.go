@@ -56,15 +56,15 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	vector.StrokeLine(dst, cx-innerR, cy, cx+innerR, cy, 1, nrgba(68, 90, 118, 90), true)
 
 	// Favorable downwind arc & headwind danger arc so point-of-sail reads visually.
-	if wind != nil {
+	if wind != nil && wind.Strength > 0 {
 		wx, wy := facingVector(wind.Facing)
 		windAng := float32(math.Atan2(wy, wx))
 
 		// Favorable tailwind sector (±55° around downwind direction).
-		drawCompassArc(dst, cx, cy, r-4, windAng-0.96, windAng+0.96, 4.0, nrgba(96, 216, 156, 95))
+		drawCompassArc(dst, cx, cy, r-4, windAng-0.96, windAng+0.96, 4.0, nrgba(96, 216, 156, 235))
 		// In-irons headwind sector (±26° directly opposite downwind).
 		oppAng := windAng + math.Pi
-		drawCompassArc(dst, cx, cy, r-4, oppAng-0.46, oppAng+0.46, 4.0, nrgba(238, 116, 120, 105))
+		drawCompassArc(dst, cx, cy, r-4, oppAng-0.46, oppAng+0.46, 4.0, nrgba(238, 116, 120, 235))
 	}
 
 	// 16 minor ticks and 8 major octant ticks.
@@ -105,7 +105,7 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	// Wind indicator: subtle golden wind axis confined inside the inner dial
 	// (strictly clear of N/E/S/W labels) + prominent golden downwind chevron
 	// riding outside the brass rim so heading and wind stay legible at any angle.
-	if wind != nil {
+	if wind != nil && wind.Strength > 0 {
 		wx, wy := facingVector(wind.Facing)
 		px, py := -wy, wx
 		dialR := r - 27

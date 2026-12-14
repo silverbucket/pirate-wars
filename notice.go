@@ -167,7 +167,7 @@ func drawDiamond(dst *ebiten.Image, cx, cy, r float32, c color.Color) {
 // harbourBannerLayout returns the placard bounds and clickable rects for Visit port / Set sail.
 func harbourBannerLayout(name string) (panel, visitRect, sailRect image.Rectangle) {
 	mid := viewportRect.Min.X + viewportRect.Dx()/2
-	nameW := gfx.TextWidthFace(name, gfx.FaceDisplay())
+	nameW := gfx.TextWidthFace(name, menuHeading)
 	fPrompt := gfx.FaceSmall()
 	fKey := gfx.FaceKeycap()
 	k1W := gfx.TextWidthFace("Enter", fKey) + 10
@@ -177,13 +177,13 @@ func harbourBannerLayout(name string) (panel, visitRect, sailRect image.Rectangl
 	sepW := 26
 	promptW := k1W + 6 + l1W + sepW + k2W + 6 + l2W
 
-	w := max(max(nameW+72, promptW+54), 328)
-	h := 96
+	w := max(max(nameW+150, promptW+54), 328)
+	h := 112
 	y := viewportRect.Min.Y + 18
 	panel = image.Rect(mid-w/2, y, mid+w/2, y+h)
 
 	x := mid - promptW/2
-	rowY := panel.Min.Y + 62
+	rowY := panel.Min.Y + 76
 	rowH := 26
 	visitRect = image.Rect(x-6, rowY, x+k1W+6+l1W+6, rowY+rowH)
 	sailX := x + k1W + 6 + l1W + sepW
@@ -198,14 +198,13 @@ func drawHarbour(screen *ebiten.Image, name string) {
 	panel, visitRect, sailRect := harbourBannerLayout(name)
 
 	drawDropShadow(screen, panel, 10)
-	fillRoundedRect(screen, panel, 10, colorNoticeBg)
-	strokeRoundedRect(screen, panel, 10, 1.5, colorBrass)
-	strokeRoundedRect(screen, panel.Inset(3), 7, 1, nrgba(148, 122, 74, 110))
-
-	drawTextCentered(screen, "HARBOUR ANCHORAGE", mid, panel.Min.Y+10, gfx.FaceMicro(), colorBrass)
-	drawTextCentered(screen, name, mid, panel.Min.Y+25, gfx.FaceDisplay(), colorBrassBright)
-	drawDivider(screen, panel.Min.X+24, panel.Max.X-24, panel.Min.Y+56, colorSubtleEdge)
-
+	fillRect(screen, panel, menuInk)
+	strokeRect(screen, panel, colorBrass)
+	strokeRect(screen, panel.Inset(4), colorBrassDim)
+	anchorIcon.draw(screen, panel.Min.X+18, panel.Min.Y+14, 48)
+	drawTextCentered(screen, "AT ANCHOR", mid, panel.Min.Y+10, gfx.FaceMicro(), colorBrass)
+	drawTextCentered(screen, name, mid, panel.Min.Y+20, menuHeading, menuGold)
+	ornament(screen, mid, panel.Min.Y+68, panel.Dx()/2-26)
 	mx, my := ebiten.CursorPosition()
 	if mx >= visitRect.Min.X && mx < visitRect.Max.X && my >= visitRect.Min.Y && my < visitRect.Max.Y {
 		fillRoundedRect(screen, visitRect, 5, colorGoodBg)

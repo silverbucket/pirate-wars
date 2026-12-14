@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
@@ -56,23 +55,7 @@ func (gs *GameState) record(entry logEntry) {
 
 func (gs *GameState) logScreen() overlayScreen {
 	delta := gs.hold.Gold - gs.economyCfg.StartingGold
-	deltaColor := color.Color(colorGood)
-	if delta < 0 {
-		deltaColor = colorDanger
-	} else if delta == 0 {
-		deltaColor = colorTextMuted
-	}
-
-	rows := []overlayRow{
-		{
-			kind: rowKPI,
-			kpis: []kpiCell{
-				{label: "STARTING PURSE", value: fmt.Sprintf("%dg", gs.economyCfg.StartingGold), color: colorText},
-				{label: "NET VOYAGE CHANGE", value: fmt.Sprintf("%+dg", delta), color: deltaColor},
-				{label: "GOLD ABOARD", value: fmt.Sprintf("%dg", gs.hold.Gold), color: colorHeading},
-			},
-		},
-	}
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Departure purse   %d gold     ·     Voyage total   %+d gold", gs.economyCfg.StartingGold, delta)}}
 	if len(gs.history) == 0 {
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,
@@ -81,31 +64,25 @@ func (gs *GameState) logScreen() overlayScreen {
 			italic:      true,
 			accentColor: colorPanelEdge,
 		})
-	} else {
-		rows = append(rows, overlayRow{
-			kind: rowTableHeader,
-			cols: []tableCol{
-				{x: 12, text: "TIME"},
-				{x: 92, text: "PORT"},
-				{x: 214, text: "ENTRY"},
-				{x: 518, text: "CHANGE", right: true},
-				{x: 622, text: "BALANCE", right: true},
-			},
-		})
 	}
 
 	end := len(gs.history) - gs.logPage*logPageSize
-	rowIdx := 0
+
 	for i := end - 1; i >= max(0, end-logPageSize); i-- {
 		e := gs.history[i]
+		icon := coinIcon
 		action := string(e.Event)
 		if e.Morale != 0 {
 			action += fmt.Sprintf(" · morale %+d", e.Morale)
 		}
 		switch e.Event {
+		case fittedSails:
+			icon = shipIcon
 		case boughtCargo, soldCargo, claimedPrize:
+			icon = rumIcon + menuIcon(e.Good)
 			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
 		case tookLetter:
+			icon = letterIcon
 			dest := gs.towns.GetByID(e.Destination).GetName()
 			if e.Duty != "" {
 				action = fmt.Sprintf("Letter · %s · %s", e.Duty, dest)
@@ -113,8 +90,9 @@ func (gs *GameState) logScreen() overlayScreen {
 				action += " for " + dest
 			}
 		case paidLetter:
+			icon = letterIcon
 			if e.Duty != "" {
-				action = fmt.Sprintf("Paid · %s · %s +1 XP", e.Duty, gs.company.Officer.Name)
+				action = fmt.Sprintf("Letter delivered · %s +1 XP", gs.company.Officer.Name)
 			}
 		}
 		day := gs.clock.TicksPerDay()
@@ -125,40 +103,16 @@ func (gs *GameState) logScreen() overlayScreen {
 		}
 		timeStamp := fmt.Sprintf("D%d %02d:%02d", 1+e.Tick/day, minutes/60, minutes%60)
 
-		goldStr := "—"
-		goldClr := color.Color(colorTextDim)
-		goldX := 518
-		var pillBg, pillEd color.Color
-		if e.Gold > 0 {
-			goldStr = fmt.Sprintf("+%dg", e.Gold)
-			goldClr = colorGood
-			pillBg = colorGoodBg
-			pillEd = colorGoodEdge
-			goldX = 525 // 7px pill right-padding puts numeric right edge flush at 518
-		} else if e.Gold < 0 {
-			goldStr = fmt.Sprintf("%dg", e.Gold)
-			goldClr = colorDanger
-			pillBg = colorDangerBg
-			pillEd = colorDangerEdge
-			goldX = 525
+		entry := overlayRow{kind: rowCallout, icon: icon, height: 56, text: action, subtext: fmt.Sprintf("%s    ·    %s    ·    Purse %dg", timeStamp, portName, e.Balance)}
+		if e.Gold != 0 {
+			entry.badge = fmt.Sprintf("%+dg", e.Gold)
+			entry.badgeColor, entry.badgeEdge, entry.badgeBg = colorGood, colorGoodEdge, colorGoodBg
+			if e.Gold < 0 {
+				entry.badgeColor, entry.badgeEdge, entry.badgeBg = colorDanger, colorDangerEdge, colorDangerBg
+			}
 		}
-
-		rows = append(rows, overlayRow{
-			kind:    rowTableRow,
-			height:  34,
-			striped: rowIdx%2 == 1,
-			text:    fmt.Sprintf("%s %s  %s  %+d gold  Balance %d", timeStamp, portName, action, e.Gold, e.Balance),
-			cols: []tableCol{
-				{x: 12, text: timeStamp, color: colorTextDim, mono: true},
-				{x: 92, maxW: 114, text: portName, color: colorTextMuted},
-				{x: 214, maxW: 244, text: action, color: colorText},
-				{x: goldX, text: goldStr, color: goldClr, right: true, mono: true, bold: e.Gold != 0, pillBg: pillBg, pillEd: pillEd},
-				{x: 622, text: fmt.Sprintf("%dg", e.Balance), color: colorHeading, right: true, mono: true, bold: true},
-			},
-		})
-		rowIdx++
+		rows = append(rows, entry)
 	}
-
 	pages := max(1, (len(gs.history)+logPageSize-1)/logPageSize)
 	actions := []overlayAction{}
 	if (gs.logPage+1)*logPageSize < len(gs.history) {
@@ -167,7 +121,7 @@ func (gs *GameState) logScreen() overlayScreen {
 	if gs.logPage > 0 {
 		actions = append(actions, overlayAction{label: "Newer (→)", style: btnDefault, do: func() { gs.logPage-- }})
 	}
-	actions = append(actions, overlayAction{label: barLabelFor(logKeyMap(), "Close log"), style: btnPrimary, do: gs.closeLog})
+	actions = append(actions, overlayAction{label: barLabelFor(logKeyMap(), "Close log"), style: btnGhost, do: gs.closeLog})
 
 	rows = append(rows,
 		overlayRow{kind: rowSpacer},
@@ -175,7 +129,7 @@ func (gs *GameState) logScreen() overlayScreen {
 	)
 	return overlayScreen{
 		title:    "Captain's Log",
-		subtitle: "Voyage Ledger",
+		subtitle: "Tales of the Voyage",
 		badge:    fmt.Sprintf("Page %d of %d", gs.logPage+1, pages),
 		rows:     rows,
 	}

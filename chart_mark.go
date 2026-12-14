@@ -5,10 +5,13 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
+	"pirate-wars/cmd/window"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -89,4 +92,141 @@ func drawDashedLine(dst *ebiten.Image, x0, y0, x1, y1, dashLen, gapLen, width fl
 		}
 		vector.StrokeLine(dst, x0+ux*d, y0+uy*d, x0+ux*end, y0+uy*end, width, c, true)
 	}
+}
+
+func chartPoint(r image.Rectangle, at common.Coordinates) image.Point {
+	return r.Min.Add(image.Pt(at.X*r.Dx()/common.WorldCols, at.Y*r.Dy()/common.WorldRows))
+}
+
+// Pick the closest dot when hit areas overlap in crowded bays.
+func (gs *GameState) chartPortAt(p image.Point) *town.Town {
+	if gs.towns == nil {
+		return nil
+	}
+	r := gs.minimapBounds()
+	r.Min.Y += minimapHeaderHeight
+	r.Max.Y -= minimapLegendHeight
+	if !p.In(r) {
+		if gs.player != nil && p.X < r.Min.X {
+			for i, port := range gs.nearbyPorts() {
+				if p.In(portRow(i)) {
+					return port
+				}
+			}
+		}
+		return nil
+	}
+	best := 15 * 15
+	var port *town.Town
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		delta := p.Sub(chartPoint(r, ports[i].GetPos()))
+		dx, dy := delta.X, delta.Y
+		if d := dx*dx + dy*dy; d < best {
+			port = &ports[i]
+			best = d
+		}
+	}
+	return port
+}
+
+func (gs *GameState) pinPort(port *town.Town) {
+	id := port.GetID()
+	switch {
+	case gs.job.accepted && id == gs.job.destination:
+		gs.markedLead = gs.job.mark()
+	case id == gs.markedLead.TownID:
+		return
+	case id == gs.tavernRumor.TownID:
+		gs.markedLead = gs.tavernRumor
+	default:
+		gs.markedLead = tavern.Rumor{TownID: id, Text: "Straight bearing. Watch for islands and shoals."}
+	}
+}
+
+// The chart is paused. Sort a copy so looking at ports never changes town order.
+func (gs *GameState) nearbyPorts() []*town.Town {
+	from := gs.player.GetPos()
+	distance := func(t *town.Town) int {
+		at := t.GetPos()
+		dx, dy := at.X-from.X, at.Y-from.Y
+		return dx*dx + dy*dy
+	}
+	towns := gs.towns.GetTowns()
+	ports := make([]*town.Town, len(towns))
+	for i := range towns {
+		ports[i] = &towns[i]
+	}
+	slices.SortStableFunc(ports, func(a, b *town.Town) int { return distance(a) - distance(b) })
+	return ports[:min(6, len(ports))]
+}
+
+func portRow(i int) image.Rectangle {
+	y := 153 + i*78
+	return image.Rect(16, y, 188, y+66)
+}
+
+func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
+	anchorIcon.draw(dst, 67, 22, 70)
+	drawTextCentered(dst, "Nearby ports", 102, 95, menuLabel, menuGold)
+	ornament(dst, 102, 134, 74)
+	cursor := image.Pt(ebiten.CursorPosition())
+	for i, port := range gs.nearbyPorts() {
+		r := portRow(i)
+		if cursor.In(r) || gs.markedPort() == port {
+			fillRect(dst, r, colorGoodBg)
+			strokeRect(dst, r, colorBrass)
+		} else {
+			fillRect(dst, r, nrgba(1, 12, 16, 146))
+		}
+		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), 102, r.Min.Y+12, gfx.FaceHeading(), colorText)
+		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), 102, r.Min.Y+37, gfx.FaceMedium(), colorHeadingNeedle)
+	}
+	cx := (chart.Max.X + sidePanelRect.Min.X) / 2
+	compassIcon.draw(dst, cx-68, 192, 136)
+	drawTextCentered(dst, "Bearings", cx, 350, menuLabel, menuGold)
+	ornament(dst, cx, 394, 72)
+	for i, line := range []string{"Tap a port or its dot", "to move the mark.", "", "Bearings run straight.", "Steer around land", "and watch for shoals."} {
+		drawTextCentered(dst, line, cx, 415+i*20, gfx.FaceBody(), colorText)
+	}
+}
+
+// A bearing follows the rim of the sailing view. It points across land just
+// like the chart, without drawing a false navigable route through islands.
+func (gs *GameState) drawBearing(dst *ebiten.Image) {
+	port := gs.markedPort()
+	if port == nil || gs.paused || gs.activeNotice() != "" || gs.adjacentDockTown() != nil {
+		return
+	}
+	at := port.GetPos()
+	camX, camY := gs.world.LastCamera()
+	cell := float64(window.CellSize)
+	x, y := (float64(at.X)+.5)*cell-camX, (float64(at.Y)+.5)*cell-camY
+	// The command deck covers the bottom strip of the rendered map.
+	visible := overlayRegion()
+	if image.Pt(int(x), int(y)).In(visible) {
+		return
+	}
+	cx, cy := float64(visible.Dx())/2, float64(visible.Dy())/2
+	dx, dy := x-cx, y-cy
+	scale := min((cx-98)/math.Abs(dx), (cy-62)/math.Abs(dy))
+	p := image.Pt(int(cx+dx*scale), int(cy+dy*scale))
+	r := image.Rect(-75, -23, 75, 23).Add(p)
+	drawBoards(dst, r)
+	icon := anchorIcon
+	if gs.job.accepted && port.GetID() == gs.job.destination {
+		icon = letterIcon
+	}
+	icon.draw(dst, r.Min.X+4, r.Min.Y+4, 38)
+	drawTextFace(dst, truncateText(port.GetName(), 103, gfx.FaceHeading()), r.Min.X+44, r.Min.Y+3, gfx.FaceHeading(), menuGold)
+	drawTextFace(dst, bearingTo(gs.player.GetPos(), port), r.Min.X+44, p.Y+1, gfx.FaceMedium(), colorText)
+	length := math.Hypot(dx, dy)
+	ux, uy := float32(dx/length), float32(dy/length)
+	bx, by := float32(p.X), float32(p.Y)
+	if math.Abs(dx)*scale >= cx-99 {
+		bx += float32(math.Copysign(78, dx))
+	} else {
+		by += float32(math.Copysign(26, dy))
+	}
+	drawTriangle(dst, bx+ux*16, by+uy*16, bx-uy*8, by+ux*8, bx+uy*8, by-ux*8, menuGold)
 }

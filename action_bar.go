@@ -1,11 +1,8 @@
 package main
 
 import (
-	"fmt"
 	"image"
-	"strings"
 
-	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 )
 
@@ -98,152 +95,93 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 			return "Resume (Space)"
 		}
 	case "Speed":
-		if gs.travelRate > 1 {
-			return fmt.Sprintf("Speed %dx (F)", gs.travelRate)
-		}
+		return "Cycle time (F)"
 	}
 	return ""
 }
 
-// barMinWidth reserves consistent width across dynamic label swaps (such as
-// Pause/Resume or Speed/Speed 8x) so buttons to the right never shift.
-func barMinWidth(k keyItem) int {
-	switch k.label {
-	case "Pause":
-		return buttonContentWidth("Resume (Space)") + buttonPadding*2
-	case "Speed":
-		return buttonContentWidth("Speed 8x (F)") + buttonPadding*2
-	}
-	return 0
-}
-
-// buildButtons returns every primary tap target for this frame: the action bar
-// plus any open overlay screen.
+// Keep the helm in fixed positions as actions become available.
 func (gs *GameState) buildButtons() []button {
-	items := gs.actionBarItems()
-	specs := make([]barSpec, 0, len(items))
-	for _, k := range items {
-		item := k
-		enabled := gs.isEnabled(item)
-		groupBreak := ViewType == world.ViewTypeMainMap &&
-			(item.label == "More sail" || item.label == "Examine" || item.label == "Pause")
-		specs = append(specs, barSpec{
-			label:          item.barLabel(),
-			displayLabel:   gs.barDisplayLabel(item),
-			minWidth:       barMinWidth(item),
-			enabled:        enabled,
-			disabledReason: item.disabledReason,
-			style:          gs.barButtonStyle(item, enabled),
-			groupBreak:     groupBreak,
-			action:         func() { item.exec(gs) },
-		})
+	if ViewType == world.ViewTypeTitle {
+		return gs.titleButtons()
 	}
-	buttons := buttonRow(actionBarRect, specs)
-
 	if hasOverlay() {
-		_, overlayButtons := gs.overlayLayout(gs.currentOverlayScreen())
-		buttons = append(buttons, overlayButtons...)
+		return gs.menuButtons()
+	}
+	items := gs.actionBarItems()
+	buttons := make([]button, 0, len(items))
+	for i, k := range items {
+		r := actionBarRect.Inset(6)
+		if ViewType == world.ViewTypeMainMap {
+			step := r.Dx() / len(items)
+			r.Min.X += step * i
+			r.Max.X = r.Min.X + step - 4
+		} else {
+			width := min(220, (r.Dx()-280)/len(items))
+			r.Min.X += 260 + width*i
+			r.Max.X = r.Min.X + width - 10
+			r = r.Inset(10)
+		}
+		enabled := gs.isEnabled(k)
+		buttons = append(buttons, button{rect: r, label: k.barLabel(), displayLabel: gs.barDisplayLabel(k), icon: commandIcon[k.label], enabled: enabled, disabledReason: k.disabledReason, style: gs.barButtonStyle(k, enabled), action: func() { k.exec(gs) }})
 	}
 	return buttons
 }
 
-// topStripItem is a clickable non-button shortcut rendered in the action bar's
-// top strip (sail presets on the left, Help and Quit on the right).
-type topStripItem struct {
-	item keyItem
-	rect image.Rectangle
-}
-
-// layoutTopStrip computes exact rectangles for top-strip presets and admin links
-// so drawing and pointer hit-testing share one authoritative layout.
-func (gs *GameState) layoutTopStrip() (pillText, pillSub string, presets, admins []topStripItem) {
-	title, keyMap := actionBarContext()
-	switch ViewType {
-	case world.ViewTypeMiniMap:
-		pillText = "WORLD CHART"
-	case world.ViewTypeExamine:
-		pillText = "EXAMINE"
-		if title != "" && title != "Examine" {
-			pillSub = title
-		}
-	default:
-		pillText = strings.ToUpper(title)
-	}
-
-	topY := actionBarRect.Min.Y + 4
-	x := actionBarRect.Min.X + 8
-	if pillText != "" {
-		pillW := gfx.TextWidthFace(pillText, gfx.FaceMicro()) + 16
-		x += pillW + 12
-	}
-	if pillSub != "" {
-		x += gfx.TextWidthFace(pillSub, gfx.FaceSmall()) + 16
-	}
-
-	var presetItems, adminItems []keyItem
-	for _, k := range keyMap {
-		if k.label == "" {
+// The same rectangles drive rendering, hover and touch.
+func (gs *GameState) sideCommands() []button {
+	_, km := actionBarContext()
+	var out []button
+	x := sidePanelRect.Min.X + 10
+	preset, admin := 0, 0
+	for _, item := range km {
+		label := item.barLabel()
+		var r image.Rectangle
+		style := btnGhost
+		switch item.cat {
+		case KeyCatSailPreset:
+			left := x + preset*72
+			r = image.Rect(left, 272, left+68, 308)
+			if gs.player != nil && gs.player.GetSail().Label() == item.label {
+				style = btnSuccess
+			}
+			preset++
+		case KeyCatAdmin:
+			left, y := x+(admin%2)*108, 644+(admin/2)*38
+			r = image.Rect(left, y, left+104, y+33)
+			if item.label == "Track / stop" {
+				label = "Find ship (T)"
+				if gs.pursuit.ID != "" {
+					label = "Break off (T)"
+					style = btnPrimary
+				}
+			}
+			if item.label == "Fast travel" {
+				label = "Fast ×8 (8)"
+				if gs.travelRate == 8 {
+					label = "Normal (8)"
+					style = btnPrimary
+				}
+			}
+			admin++
+		default:
 			continue
 		}
-		switch k.cat {
-		case KeyCatSailPreset:
-			presetItems = append(presetItems, k)
-		case KeyCatAdmin:
-			adminItems = append(adminItems, k)
-		}
+		out = append(out, button{rect: r, label: label, enabled: gs.isEnabled(item), disabledReason: item.disabledReason, style: style, action: func() { gs.processInput(item.key[0], km) }})
 	}
-
-	sf := gfx.FaceSmall()
-	kf := gfx.FaceKeycap()
-	h := gfx.TextHeightFace(kf) + 6
-
-	if len(presetItems) > 0 {
-		x += gfx.TextWidthFace("Sail:", sf) + 8
-		for _, p := range presetItems {
-			kw := gfx.TextWidthFace(p.keyList(), kf) + 10
-			lw := gfx.TextWidthFace(p.label, sf)
-			w := kw + 4 + lw + 6
-			presets = append(presets, topStripItem{
-				item: p,
-				rect: image.Rect(x-3, topY-1, x-3+w, topY-1+h),
-			})
-			x += w + 6
-		}
-	}
-
-	rx := actionBarRect.Max.X - 8
-	admins = make([]topStripItem, len(adminItems))
-	for i := len(adminItems) - 1; i >= 0; i-- {
-		a := adminItems[i]
-		lw := gfx.TextWidthFace(a.label, sf)
-		kw := gfx.TextWidthFace(a.keyList(), kf) + 10
-		w := kw + 5 + lw + 8
-		rx -= w
-		admins[i] = topStripItem{
-			item: a,
-			rect: image.Rect(rx, topY-1, rx+w, topY-1+h),
-		}
-		rx -= 8
-	}
-	return pillText, pillSub, presets, admins
+	return out
 }
 
-// buildAuxTargets collects clickable regions for top-strip presets/admin items
-// and full-card overlay callouts. Floating banners are resolved dynamically in
-// liveAuxTargets so expiring notices never leave a banner unclickable.
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
-	var out []auxHitTarget
-	_, _, presets, admins := gs.layoutTopStrip()
-	for _, p := range presets {
-		item := p.item
-		out = append(out, auxHitTarget{rect: p.rect, action: func() { item.exec(gs) }})
-	}
-	for _, a := range admins {
-		item := a.item
-		out = append(out, auxHitTarget{rect: a.rect, action: func() { item.exec(gs) }})
-	}
 	if hasOverlay() {
-		out = append(out, gs.overlayCardTargets(gs.currentOverlayScreen())...)
+		return gs.overlayCardTargets(gs.currentOverlayScreen())
+	}
+	var out []auxHitTarget
+	for _, b := range gs.sideCommands() {
+		out = append(out, auxHitTarget{rect: b.rect, action: b.action})
+	}
+	if ViewType == world.ViewTypeMainMap {
+		out = append(out, auxHitTarget{rect: helmTurn(-1), action: func() { tackPlayerPort(gs) }}, auxHitTarget{rect: helmTurn(1), action: func() { tackPlayerStarboard(gs) }})
 	}
 	return out
 }

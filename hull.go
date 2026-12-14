@@ -44,7 +44,7 @@ func (gs *GameState) repairHull() {
 }
 
 func (gs *GameState) repairRow() overlayRow {
-	r := overlayRow{kind: rowCallout, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
+	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
 	if gs.damage > 0 {
 		cost := gs.repairCost()
 		r.accentColor = colorWarn
@@ -83,17 +83,18 @@ func (gs *GameState) lossScreen() overlayScreen {
 		advice = "Hull integrity reached zero. Use half sail in shallows and repair at port."
 	}
 	var buttons []overlayAction
-	for _, item := range lossKeyMap()[:3] {
-		buttons = append(buttons, overlayAction{label: item.barLabel(), style: btnInfo, do: func() { item.exec(gs) }})
+	styles := []buttonStyle{btnGhost, btnDefault, btnPrimary}
+	for i, item := range lossKeyMap()[:3] {
+		buttons = append(buttons, overlayAction{label: item.barLabel(), style: styles[i], do: func() { item.exec(gs) }})
 	}
-	return overlayScreen{title: "Voyage lost", subtitle: fmt.Sprintf("Captain %s · Day %d", gs.company.Captain, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()), rows: []overlayRow{
+	return overlayScreen{title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{
 		{kind: rowCallout, text: cause, subtext: advice, accentColor: colorDanger},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "HULL", value: fmt.Sprintf("%d%%", maxDamage-gs.damage), color: colorText},
 			{label: "MORALE", value: fmt.Sprint(gs.stores.Morale), color: colorText},
 			{label: "WAGES OWED", value: fmt.Sprintf("%dg", gs.stores.Arrears), color: colorText},
 		}},
-		{text: "Review the captain's log or start again. Your last save is untouched."},
+		{height: 50, text: "Review the captain's log or start again. Your last save is untouched."},
 		{buttons: buttons},
 	}}
 }

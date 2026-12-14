@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 )
 
@@ -15,79 +14,49 @@ type helpSection struct {
 }
 
 // helpScreenSections is the game's manual.
-func helpScreenSections(cfg sailing.Config) []helpSection {
+func helpScreenSections() []helpSection {
 	return []helpSection{
 		{
-			title: "Sailing",
+			title: "At the helm",
 			rows: [][2]string{
-				{"A / D", "Tack port / starboard (relative to heading, one turn per tick)"},
-				{"W / S", "Set more / less sail — Furled sail stops the ship completely"},
-				{"1 / 2 / 3", "Jump directly to Full / Half / Furled sail"},
-				{"Space", "Pause or resume sailing (menus pause the voyage too)"},
-				{"F / 8", "Cycle 1x–8x speed / toggle 8x fast travel (steering restores 1x)"},
-			},
-		},
-		{
-			title: "Speed & Wind",
-			rows: [][2]string{
-				{"", fmt.Sprintf("Speed = hull × sail × point of sail × wind (run ×%.2f, in irons crawls at ×%.2f).",
-					cfg.PointOfSailRun, cfg.PointOfSailIrons)},
-				{"", "Compass: cyan needle is your heading; gold outer chevron is downwind."},
-			},
-		},
-		{
-			title: "Ports & Ships",
-			rows: [][2]string{
-				{"Enter / O", "Dock at an adjacent harbour (M Merchant, T Tavern, S Shipwright)"},
-				{"X", "Examine · ← / → select · T tracks a ship or stops pursuit at sea"},
-				{"M", "Open the World Chart and view marked bearings"},
-				{"G", "Captain's log at sea or in port (← / → for pages)"},
-				{"H", "Hail adjacent traders · ← / → switch ships"},
-			},
-		},
-		{
-			title: "General",
-			rows: [][2]string{
-				{"V / K", "Save or load at sea / assign crew in port (N or Q)"},
-				{"? / F1", "Open or close Ship's Articles"},
-				{"Esc", "Back out one screen or leave port"},
-				{"F3 / Ctrl+Q", "Toggle debug telemetry / Quit voyage (with confirmation)"},
-			},
-		},
+				{"A / D", "Tack relative to the bow. Cyan shows heading, gold shows wind."},
+				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
+				{"Space", "Pause or resume. F cycles time, 8 toggles fast travel."},
+				{"M", "Open the chart. Tap a port to mark it, C to clear."},
+				{"V", "Captain’s quarters. S saves, R loads."},
+				{"G", "Read the log at sea or in port. ← / → turns pages."},
+			}},
+		{title: "Alongside", rows: [][2]string{
+			{"X", "Examine nearby ships and towns. ← / → selects a target."},
+			{"T", "Track the selected ship or break off pursuit at sea."},
+			{"H", "Hail a trader. D demands cargo, C claims a prize."},
+			{"Enter / O", "Dock at a nearby port."},
+		}},
+		{title: "In port", rows: [][2]string{
+			{"↑ / ↓", "Choose a stop, Enter to visit. Esc goes back or leaves port."},
+			{"K / J", "Assign crew duties or take a courier letter at the dock."},
+			{"M", "Visit the merchant. B buys and V sells the selected goods."},
+			{"T / S / U", "Visit the tavern, shipwright or supplies."},
+		}},
 	}
 }
 
 // helpOverlayScreen renders the manual as an overlay panel with crisp keycaps.
 func (gs *GameState) helpOverlayScreen() overlayScreen {
 	rows := []overlayRow{}
-	for _, section := range helpScreenSections(gs.sailingCfg) {
+	for _, section := range helpScreenSections() {
 		rows = append(rows, overlayRow{
 			kind:   rowSection,
 			text:   strings.ToUpper(section.title),
-			height: 20,
+			height: 24,
 		})
 		for _, r := range section.rows {
-			if r[0] == "" {
-				rows = append(rows, overlayRow{
-					text:   r[1],
-					dim:    true,
-					height: 17,
-				})
-			} else {
-				rows = append(rows, overlayRow{
-					kind:   rowKeycap,
-					keycap: r[0],
-					desc:   r[1],
-					text:   fmt.Sprintf("%s %s", r[0], r[1]),
-					height: 22,
-				})
-			}
+			rows = append(rows, overlayRow{kind: rowKeycap, keycap: r[0], desc: r[1], text: fmt.Sprintf("%s %s", r[0], r[1]), height: 22})
 		}
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSpacer, height: 10},
-		overlayRow{buttons: []overlayAction{
-			{label: barLabelFor(helpKeyMap(), "Close help"), style: btnPrimary, do: gs.closeHelp},
+		overlayRow{kind: rowSpacer, height: 16}, overlayRow{buttons: []overlayAction{
+			{label: "Close help (Esc)", style: btnGhost, do: gs.closeHelp},
 		}},
 	)
 	return overlayScreen{
@@ -97,21 +66,32 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 	}
 }
 
-// closeHelp returns to sailing from the help screen.
+func (gs *GameState) openHelp() {
+	gs.helpReturnView = ViewType
+	ViewType = world.ViewTypeHelp
+}
+
+// Return to the title when the articles were opened before setting sail.
 func (gs *GameState) closeHelp() {
-	ViewType = world.ViewTypeMainMap
+	ViewType = gs.helpReturnView
 }
 
 // quitConfirmScreen asks before ending the voyage. Safe option on the left,
 // destructive Quit on the right — matching the action bar ordering.
 func (gs *GameState) quitConfirmScreen() overlayScreen {
+	if gs.quitReturnView == world.ViewTypeTitle || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
+			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
+			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},
+		}}}}
+	}
 	return overlayScreen{
 		title:    "Abandon the Voyage?",
-		subtitle: "Confirm Exit",
+		subtitle: "Last call, Captain!",
 		rows: []overlayRow{
 			{
 				kind:        rowCallout,
-				text:        "Unsaved Voyage Progress",
+				text:        "Leave the helm?",
 				subtext:     "Unsaved progress will be lost. Press V at sea to save your voyage.",
 				accentColor: colorDanger,
 			},

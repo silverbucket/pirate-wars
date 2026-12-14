@@ -8,6 +8,8 @@ import (
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
 )
 
 type testBoatWorld map[int]bool
@@ -79,5 +81,34 @@ func TestCannotDockFromLand(t *testing.T) {
 	}
 	if gs.dockTown != nil {
 		t.Fatal("dockTown should remain nil on land")
+	}
+}
+
+func TestDockNavigationAndMarketSelection(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ViewType = world.ViewTypeMainMap
+	for _, key := range []string{"Enter", "Up", "Enter"} {
+		gs.handleKeyPress(key)
+	}
+	if gs.dockPage != dockPageStores {
+		t.Fatal("Up should wrap from the courier to supplies")
+	}
+	for _, key := range []string{"Escape", "Down", "Enter", "Down", "Enter"} {
+		gs.handleKeyPress(key)
+	}
+	if !gs.job.accepted || gs.dockPage != dockPageMerchant {
+		t.Fatal("accepting the letter should leave the remaining stops navigable")
+	}
+	gold := gs.hold.Gold
+	powder := gs.auxTargets[1].rect
+	gs.tap(powder.Min.X+15, powder.Min.Y+20)
+	if gs.merchantSel != 1 || gs.hold.Gold != gold {
+		t.Fatal("inspecting powder should not place an order")
+	}
+	gs.handleKeyPress("B")
+	if gs.hold.Cargo.Amount(economy.GoodPowder) != 1 {
+		t.Fatal("keyboard purchase ignored the tapped row")
 	}
 }

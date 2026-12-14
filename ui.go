@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -29,6 +30,7 @@ const (
 // button is a tap-friendly text button drawn by the Ebiten UI.
 type button struct {
 	label        string
+	icon         menuIcon
 	displayLabel string // optional visual override (e.g. "Resume (Space)" while paused)
 	rect         image.Rectangle
 	// enabled false keeps the button on the bar but greys it out and ignores
@@ -61,9 +63,7 @@ var (
 	colorPanel       = color.RGBA{R: 19, G: 26, B: 37, A: 255}
 	colorPanelRaised = color.RGBA{R: 26, G: 36, B: 50, A: 255}
 	colorPanelWell   = color.RGBA{R: 14, G: 20, B: 29, A: 255}
-	colorModalBg     = color.RGBA{R: 21, G: 29, B: 41, A: 255}
 	colorModalHeader = color.RGBA{R: 28, G: 38, B: 54, A: 255}
-	colorRowStripe   = color.RGBA{R: 25, G: 34, B: 48, A: 255}
 	colorScrim       = color.NRGBA{R: 8, G: 12, B: 19, A: 185}
 
 	// Borders & nautical brass trim.
@@ -314,7 +314,7 @@ func wrapTextPixels(s string, maxW int, f text.Face) []string {
 
 // drawPill draws a rounded status pill and returns its total width.
 func drawPill(dst *ebiten.Image, label string, x, y int, bg, edge, fg color.Color) int {
-	f := gfx.FaceMicro()
+	f := gfx.FaceHeading()
 	tw := gfx.TextWidthFace(label, f)
 	th := gfx.TextHeightFace(f)
 	padX := 8
@@ -366,13 +366,6 @@ func drawProgressBar(dst *ebiten.Image, r image.Rectangle, frac float64, fill co
 		fr := image.Rect(r.Min.X+1, r.Min.Y+1, r.Min.X+1+fillW, r.Max.Y-1)
 		fillRoundedRect(dst, fr, rad, fill)
 	}
-}
-
-// drawCoinIcon draws a crisp golden doubloon pip.
-func drawCoinIcon(dst *ebiten.Image, cx, cy, r float32) {
-	vector.DrawFilledCircle(dst, cx, cy, r, colorBrass, true)
-	vector.DrawFilledCircle(dst, cx-0.5, cy-0.5, r*0.72, colorBrassBright, true)
-	vector.StrokeCircle(dst, cx, cy, r, 1, colorBrassDim, true)
 }
 
 // splitButtonLabel separates "Action (Key)" into ("Action", "Key", true) when a
@@ -445,130 +438,6 @@ func buttonPalette(b button) (fill, edge, fg color.Color) {
 	}
 }
 
-// drawButton renders a rounded beveled button with balanced keycap-pill formatting.
-func drawButton(dst *ebiten.Image, b button) {
-	fill, edge, fg := buttonPalette(b)
-	const radius = 6
-	fillRoundedRect(dst, b.rect, radius, fill)
-	if b.enabled {
-		sheenAlpha := uint8(24)
-		if b.hovered {
-			sheenAlpha = 46
-		}
-		vector.StrokeLine(dst,
-			float32(b.rect.Min.X)+radius, float32(b.rect.Min.Y)+1.5,
-			float32(b.rect.Max.X)-radius, float32(b.rect.Min.Y)+1.5,
-			1, nrgba(255, 248, 230, sheenAlpha), false)
-	}
-	strokeRoundedRect(dst, b.rect, radius, 1, edge)
-
-	shown := b.label
-	if b.displayLabel != "" {
-		shown = b.displayLabel
-	}
-
-	f := gfx.FaceButton()
-	th := gfx.TextHeightFace(f)
-	if name, keys, ok := splitButtonLabel(shown); ok {
-		kf := gfx.FaceKeycap()
-		nw := gfx.TextWidthFace(name, f)
-		kw := gfx.TextWidthFace(keys, kf) + 8
-		gap := 5
-		total := nw + gap + kw
-		if total <= b.rect.Dx()-4 {
-			startX := b.rect.Min.X + (b.rect.Dx()-total)/2
-			ty := b.rect.Min.Y + (b.rect.Dy()-th)/2
-			drawTextFace(dst, name, startX, ty, f, fg)
-
-			kh := gfx.TextHeightFace(kf) + 4
-			ky := b.rect.Min.Y + (b.rect.Dy()-kh)/2
-			kr := image.Rect(startX+nw+gap, ky, startX+nw+gap+kw, ky+kh)
-			kbg := color.Color(colorKeycapBg)
-			kedge := color.Color(colorKeycapEdge)
-			kfg := color.Color(colorKeycapText)
-			if !b.enabled {
-				kbg = nrgba(15, 20, 28, 175)
-				kedge = colorButtonOffEdge
-				kfg = colorTextOff
-			} else {
-				switch b.style {
-				case btnSuccess:
-					kedge = colorGoodEdge
-					kfg = colorGood
-				case btnPrimary:
-					kedge = colorPrimaryEdge
-					kfg = colorHeading
-				case btnWarn:
-					kedge = colorWarnEdge
-					kfg = colorWarn
-				case btnInfo:
-					kedge = colorInfoEdge
-					kfg = colorHeadingNeedle
-				case btnDanger:
-					kedge = colorDangerEdge
-					kfg = colorDanger
-				}
-			}
-			fillRoundedRect(dst, kr, 4, kbg)
-			strokeRoundedRect(dst, kr, 4, 1, kedge)
-			drawTextFace(dst, keys, kr.Min.X+4, kr.Min.Y+(kh-gfx.TextHeightFace(kf))/2, kf, kfg)
-			return
-		}
-	}
-
-	tw := gfx.TextWidthFace(shown, f)
-	tx := b.rect.Min.X + (b.rect.Dx()-tw)/2
-	ty := b.rect.Min.Y + (b.rect.Dy()-th)/2
-	drawTextFace(dst, shown, tx, ty, f, fg)
-}
-
-// barSpec is one command's worth of action bar button.
-type barSpec struct {
-	label          string
-	displayLabel   string
-	minWidth       int // reserves stable width across dynamic label swaps (e.g. Pause/Resume)
-	enabled        bool
-	disabledReason string
-	style          buttonStyle
-	groupBreak     bool // adds a subtle visual divider gap before this button
-	action         func()
-}
-
-// buttonRow lays buttons out left to right inside bounds, measuring each button's
-// actual drawn width (including keycap pills) and adding subtle group spacing.
-func buttonRow(bounds image.Rectangle, specs []barSpec) []button {
-	buttons := make([]button, 0, len(specs))
-	x := bounds.Min.X + 8
-	y := bounds.Min.Y + actionBarLabelHeight + (bounds.Dy()-actionBarLabelHeight-buttonHeight)/2
-	for _, spec := range specs {
-		if spec.groupBreak && len(buttons) > 0 {
-			x += 9
-		}
-		shown := spec.label
-		if spec.displayLabel != "" {
-			shown = spec.displayLabel
-		}
-		w := max(gfx.TextWidth(spec.label), buttonContentWidth(shown)) + buttonPadding*2
-		if spec.minWidth > w {
-			w = spec.minWidth
-		}
-		if x+w > bounds.Max.X-buttonGap {
-			break
-		}
-		buttons = append(buttons, button{
-			label:          spec.label,
-			displayLabel:   spec.displayLabel,
-			rect:           image.Rect(x, y, x+w, y+buttonHeight),
-			enabled:        spec.enabled,
-			disabledReason: spec.disabledReason,
-			style:          spec.style,
-			action:         spec.action,
-		})
-		x += w + buttonGap
-	}
-	return buttons
-}
-
 // applyHover marks the button under the pointer and switches the cursor, so a
 // mouse gets the same affordance feedback the keyboard gets from the legend.
 func (gs *GameState) applyHover() {
@@ -588,6 +457,9 @@ func (gs *GameState) applyHover() {
 				break
 			}
 		}
+	}
+	if ViewType == world.ViewTypeMiniMap && gs.chartPortAt(image.Pt(x, y)) != nil {
+		shape = ebiten.CursorShapePointer
 	}
 	ebiten.SetCursorShape(shape)
 }

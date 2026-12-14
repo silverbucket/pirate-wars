@@ -10,6 +10,8 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 
 ## Overview
 
+At the title, press **Enter** for a new voyage, **R** to load a save or **F1** for controls. You can also tap the buttons. The clock stays stopped until you choose a voyage.
+
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
 
@@ -34,9 +36,7 @@ turn one octant to port or starboard **relative to your current heading**, and
 the helm answers once per sailing tick — a ship cannot spin on the spot.
 
 Your speed is `hull x sail x point of sail x wind`, a spread of roughly 45x
-between the best and worst combinations. The side panel reports every term, and
-the compass shows your heading against the wind: needles together is a run
-(fastest), opposed is in irons (a standstill).
+between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per voyage hour. Speeding up time advances the clock and the entire fleet together.
 
 **Furled sail is a dead stop, not a slow crawl.** `S` at furled takes all the
 canvas off her and the ship stops; the panel names that as the cause, and `W`
@@ -53,6 +53,10 @@ Each ten points of damage or part thereof costs one gold.
 At zero hull the ship sinks. At zero morale the crew walks out. On the loss
 screen, **G** opens the log, **R** loads your last save and **N** starts
 a new voyage. Losing a voyage leaves your save untouched.
+
+The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
+
+Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to mark a bearing. Marking another port keeps your courier job. Tap the destination again to restore the letter marker. Bearings point straight across the chart, so steer around land.
 
 ### Keybindings
 
@@ -73,7 +77,7 @@ a new voyage. Losing a voyage leaves your save untouched.
 | `P` | Mark the current tavern lead on your chart |
 | `V` | Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
-| `M` | World minimap |
+| `M` | Open the chart at sea or visit the merchant in port |
 | `Space` | Pause or resume sailing |
 | `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
 | `F` | Cycle travel time through 1×, 2×, 4× and 8× |
@@ -84,10 +88,15 @@ a new voyage. Losing a voyage leaves your save untouched.
 | `Ctrl+Q` | Quit (asks first) |
 
 From the sailing map, press **V**, then **S** to save. On the next launch,
-press **V**, then **R** to load. The voyage opens paused at normal speed.
+press **R** at the title or **V**, then **R** at sea to load. The voyage opens paused at normal speed.
 Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
 under your operating system’s user configuration directory. Keep the same
 sailing and economy settings. Incompatible saves leave the current voyage intact.
+
+At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
+shops with the shortcuts along the bottom. In the market, tap a cargo row to
+inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
+with **V**. **Esc** returns to the dock, then to sea.
 
 Press **K** at the dock to compare two reachable destinations and estimates for
 five units of cargo. Your navigator sails faster close hauled and takes local
