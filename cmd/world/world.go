@@ -29,6 +29,7 @@ const ViewTypeHelp = 6
 const ViewTypeQuitConfirm = 7
 const ViewTypeLog = 8
 const ViewTypeVoyage = 9
+const ViewTypeLoss = 10
 
 type Props struct {
 	scale       float64

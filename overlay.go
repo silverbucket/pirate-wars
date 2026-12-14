@@ -300,6 +300,8 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 
 func (gs *GameState) currentOverlayScreen() overlayScreen {
 	switch ViewType {
+	case world.ViewTypeLoss:
+		return gs.lossScreen()
 	case world.ViewTypeVoyage:
 		return gs.voyageScreen()
 	case world.ViewTypeLog:

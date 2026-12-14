@@ -152,6 +152,8 @@ func (m *GameState) handleKeyPress(name string) {
 		}
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeLoss:
+		m.processInput(name, lossKeyMap())
 	case world.ViewTypeVoyage:
 		m.processInput(name, voyageKeyMap())
 	case world.ViewTypeLog:
@@ -213,6 +215,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageShipwright:
+		if name == "R" {
+			m.repairHull()
+			return true
+		}
 		if name == "Enter" || name == "B" {
 			m.buyFineSails()
 			return true
@@ -737,6 +743,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Hail", hailKeyMap()
 	case world.ViewTypeVoyage:
 		return "Voyage", voyageKeyMap()
+	case world.ViewTypeLoss:
+		return "Voyage lost", lossKeyMap()
 	case world.ViewTypeLog:
 		return "Captain's log", logKeyMap()
 	case world.ViewTypeHelp:

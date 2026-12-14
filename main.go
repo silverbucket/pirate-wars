@@ -56,6 +56,7 @@ type GameState struct {
 
 	company shipCompany
 	stores  upkeep
+	damage  int
 	offers  [2]courierJob
 
 	history       []logEntry
@@ -151,7 +152,11 @@ func (gs *GameState) processTick() {
 	}
 	gs.clock.Tick()
 	gs.resolveSailingTick()
-	gs.upkeepTick()
+	gs.checkHull()
+	if gs.damage < maxDamage {
+		gs.upkeepTick()
+	}
+	gs.checkLoss()
 	gs.world.AdvanceAnimation()
 }
 
@@ -576,7 +581,7 @@ func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.Viewab
 	}
 	y = sailCard.Max.Y + 10
 	if examine.GetName() == "" && gs.clock != nil {
-		drawCard(screen, image.Rect(x, y, rightX, y+72), 8, colorPanelRaised, colorSubtleEdge)
+		drawCard(screen, image.Rect(x, y, rightX, y+92), 8, colorPanelRaised, colorSubtleEdge)
 		foodColor, payColor := colorText, colorText
 		if gs.stores.Food <= 1 {
 			foodColor = colorWarn
@@ -593,7 +598,14 @@ func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.Viewab
 			foodColor = colorDanger
 		}
 		drawTextFace(screen, hint, x+10, y+48, gfx.FaceSmall(), foodColor)
-		y += 82
+		hullColor := colorText
+		if gs.damage >= 70 {
+			hullColor = colorDanger
+		} else if gs.damage > 0 {
+			hullColor = colorWarn
+		}
+		drawTextFace(screen, gs.hullLabel(), x+10, y+68, gfx.FaceSmall(), hullColor)
+		y += 102
 	}
 
 	// 5. Contextual Bottom Card (Examine > Chart Mark > Docked / Calm Sea Status).
