@@ -27,6 +27,8 @@ type character struct {
 	Health     int
 	Attributes [8]int
 	Spent      int
+	HelmTiles  int
+	HelmPerk   helmPerk
 }
 
 func startingAttributes(background string) [8]int {
@@ -87,6 +89,9 @@ func generatedCharacter(seed uint64, id int) character {
 }
 
 func (p character) valid() bool {
+	if p.HelmTiles < 0 || p.HelmTiles > helmGoal || p.HelmPerk > halfSailPerk || (p.HelmPerk != noHelmPerk && p.HelmTiles < helmGoal) {
+		return false
+	}
 	if p.Age < minAge || p.Age > maxAge || p.Health < 1 || p.Health > 100 ||
 		p.Background == "" || p.Ambition == "" || p.Traits[0] == "" ||
 		p.Traits[1] == "" || p.Traits[0] == p.Traits[1] || p.Spent < 0 {

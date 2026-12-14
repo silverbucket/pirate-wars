@@ -266,6 +266,18 @@ day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
 payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
 
+### Helm specializations
+
+Every tile you steer manually trains your captain. When sailing a course,
+shadowing or intercepting, the hero steering earns the practice instead.
+Green hands holding a heading earn collective training only.
+
+After 60 tiles at the helm, open **K**, select a hero with **← / →** or
+the captain with **C**, and press **P**. Choose **1** for 10% more speed
+under full sail or **2** for 40% more speed under half sail. You can leave
+the choice open. Once selected, the bonus is permanent and applies only
+when that person steers. Route estimates use the assigned helmsman.
+
 ### Training and promotion
 
 At sea, **K** then **U** shows watch training. Each tile sailed earns the

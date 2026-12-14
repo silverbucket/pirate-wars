@@ -260,6 +260,8 @@ func crewKeyMap() KeyMap {
 		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
 		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
 		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
+		{key: []string{"1"}, label: "Full sail bonus", exec: func(gs *GameState) { gs.chooseHelmPerk(fullSailPerk) }},
+		{key: []string{"2"}, label: "Half sail bonus", exec: func(gs *GameState) { gs.chooseHelmPerk(halfSailPerk) }},
 		{key: []string{"M"}, label: "Promote hand", exec: (*GameState).promoteHand},
 		{key: []string{"O"}, label: "Repair orders", exec: (*GameState).cycleRepairOrder},
 		{key: []string{"E"}, label: "Helmsman", exec: (*GameState).toggleHelm},

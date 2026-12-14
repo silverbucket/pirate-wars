@@ -104,10 +104,11 @@ func (gs *GameState) profileScreen() overlayScreen {
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
 		{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
+		gs.practiceRow(p),
 		{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)},
 	}
 	for i, n := range p.Attributes {
-		rows = append(rows, overlayRow{kind: rowTableRow, height: 39, selected: i == gs.statIndex, striped: i%2 == 0,
+		rows = append(rows, overlayRow{kind: rowTableRow, height: 36, selected: i == gs.statIndex, striped: i%2 == 0,
 			cardAction: func() { gs.statIndex = i },
 			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 164, text: fmt.Sprintf("%2d / 10", n), mono: true, color: menuGold}, {x: 265, text: attributeEffect(i)}},
 			buttons:    []overlayAction{{label: "Improve", style: btnInfo, disabled: points == 0 || n >= maxAttribute, do: func() { gs.statIndex = i; gs.improveStat() }}},

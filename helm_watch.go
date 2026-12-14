@@ -68,7 +68,10 @@ func (gs *GameState) toggleHelm() {
 // Route estimates include the watch even before the crew takes the helm.
 func (gs *GameState) watchSailing() sailing.Config {
 	cfg := gs.baseSailing()
-	cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(gs.company.helmsman()))/100
+	if hero := gs.company.helmsman(); hero != nil {
+		cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(hero))/100
+		cfg = hero.Profile.HelmPerk.apply(cfg)
+	}
 	return cfg
 }
 
@@ -76,7 +79,7 @@ func (gs *GameState) playerSailing() sailing.Config {
 	if gs.course.Active || gs.pursuit.Mode != 0 {
 		return gs.watchSailing()
 	}
-	return gs.baseSailing()
+	return gs.company.Profile.HelmPerk.apply(gs.baseSailing())
 }
 
 func (gs *GameState) holdHeading() {
