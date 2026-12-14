@@ -34,9 +34,7 @@ turn one octant to port or starboard **relative to your current heading**, and
 the helm answers once per sailing tick — a ship cannot spin on the spot.
 
 Your speed is `hull x sail x point of sail x wind`, a spread of roughly 45x
-between the best and worst combinations. The side panel reports every term, and
-the compass shows your heading against the wind: needles together is a run
-(fastest), opposed is in irons (a standstill).
+between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per voyage hour. Speeding up time advances the clock and the entire fleet together.
 
 **Furled sail is a dead stop, not a slow crawl.** `S` at furled takes all the
 canvas off her and the ship stops; the panel names that as the cause, and `W`
@@ -53,6 +51,10 @@ Each ten points of damage or part thereof costs one gold.
 At zero hull the ship sinks. At zero morale the crew walks out. On the loss
 screen, **G** opens the log, **R** loads your last save and **N** starts
 a new voyage. Losing a voyage leaves your save untouched.
+
+The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
+
+Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to mark a bearing. Marking another port keeps your courier job. Tap the destination again to restore the letter marker. Bearings point straight across the chart, so steer around land.
 
 ### Keybindings
 

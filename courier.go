@@ -104,7 +104,7 @@ func (gs *GameState) courierRows() []overlayRow {
 	if gs.job.accepted {
 		detail = "Dock there to collect your gold"
 		label = "Restore mark (J)"
-		badge = "ABOARD"
+		badge = "Letter aboard"
 	}
 	row := overlayRow{
 		kind: rowCallout,

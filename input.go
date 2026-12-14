@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"strings"
 
 	"pirate-wars/cmd/economy"
@@ -20,8 +21,7 @@ var ExamineData = user_action.Examine()
 const KeyCatAdmin = 0
 
 // KeyCatSailPreset marks the 1/2/3 shortcuts that jump straight to a sail state.
-// They live on the bar legend rather than getting a button each, so the bar stays
-// narrow now that W/S are the primary sail controls.
+// Their buttons sit under the compass.
 const KeyCatSailPreset = 1
 const KeyCatAction = 3
 const KeyCatAux = 4
@@ -289,6 +289,13 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
+	if ViewType == world.ViewTypeMiniMap {
+		if port := m.chartPortAt(image.Pt(x, y)); port != nil {
+			m.pinPort(port)
+			m.refreshActionBar()
+			return
+		}
+	}
 	for _, b := range m.buttons {
 		if x >= b.rect.Min.X && x < b.rect.Max.X && y >= b.rect.Min.Y && y < b.rect.Max.Y {
 			if !b.enabled {

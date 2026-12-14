@@ -17,7 +17,8 @@ import (
 type Motion struct {
 	// Time is interpolated voyage time in seconds. It stops while paused
 	// and scales with travel speed so the camera follows the ship.
-	Time float64
+	Time         float64
+	WindX, WindY float64
 	// TickSeconds is the sailing tick length, which converts a ship's speed
 	// (cells per tick) into an on-screen rate (cells per second).
 	TickSeconds float64
@@ -134,6 +135,13 @@ func (world *MapView) Draw(
 		}
 	}
 
+	// Draw overlapping foliage only after all the surrounding terrain.
+	for x := max(0, col0-1); x < common.WorldCols && float64(x)*cell < camX+vw+cell; x++ {
+		for y := max(0, row0-1); y < common.WorldRows && float64(y)*cell < camY+vh+cell; y++ {
+			at := common.Coordinates{X: x, Y: y}
+			drawScenery(dst, at, world.GetPositionType(at), float64(x)*cell-camX, float64(y)*cell-camY, cell, motion)
+		}
+	}
 	h := highlight.GetPos()
 	if h.X >= 0 && !highlight.IsHighlighted() {
 		highlight.Highlight(true)

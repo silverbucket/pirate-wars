@@ -86,10 +86,21 @@ const (
 	skullIcon
 	compassIcon
 	lanternIcon
+	wheelIcon
+	spyglassIcon
+	chartIcon
+	sailIcon
+	glassIcon
+	bookIcon
+	bellIcon
+	flagIcon
+	sunIcon
 )
 
 func (icon menuIcon) draw(dst *ebiten.Image, x, y, size int) {
-	if icon != 0 {
+	if icon >= wheelIcon {
+		drawTile(dst, "deck.png", 3, int(icon-wheelIcon), image.Rect(x, y, x+size, y+size))
+	} else if icon != 0 {
 		drawTile(dst, "icons.png", 4, int(icon)-1, image.Rect(x, y, x+size, y+size))
 	}
 }
@@ -121,7 +132,7 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 	case world.ViewTypeVoyage:
 		return 5, lanternIcon
 	}
-	return 5, scrollIcon
+	return 5, bookIcon
 }
 
 func ornament(dst *ebiten.Image, x, y, half int) {
@@ -167,16 +178,24 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	drawTextCentered(dst, title, left+2, h-217, face, menuInk)
 	drawTextCentered(dst, title, left, h-220, face, colorText)
 	ornament(dst, left, h-126, 187)
-	for i, stat := range []struct {
-		icon  menuIcon
-		label string
-	}{
-		{coinIcon, fmt.Sprintf("%d gold", gs.hold.Gold)},
-		{shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())},
-		{breadIcon, fmt.Sprintf("%dd food", gs.stores.Food)}} {
-		x := left - 219 + i*152
-		stat.icon.draw(dst, x, h-103, 39)
-		drawTextFace(dst, stat.label, x+47, h-94, gfx.FaceTitle(), menuGold)
+	if ViewType == world.ViewTypeLoss {
+		cause := "Morale 0 · The crew deserted"
+		if gs.damage >= maxDamage {
+			cause = "Hull 0% · Lost in the shoals"
+		}
+		drawTextCentered(dst, cause, left, h-92, gfx.FaceTitle(), colorWarn)
+	} else {
+		for i, stat := range []struct {
+			icon  menuIcon
+			label string
+		}{
+			{coinIcon, fmt.Sprintf("%d gold", gs.hold.Gold)},
+			{shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())},
+			{breadIcon, fmt.Sprintf("%d rations", gs.stores.Food)}} {
+			x := left - 219 + i*152
+			stat.icon.draw(dst, x, h-103, 39)
+			drawTextFace(dst, stat.label, x+47, h-94, gfx.FaceTitle(), menuGold)
+		}
 	}
 	y := panel.Min.Y - 9
 	size := min(72, y-24)
@@ -288,8 +307,8 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	fillRect(dst, r, bg)
 	if b.enabled {
 		for i := 0; i < r.Dy()/2; i++ {
-			fillRect(dst, image.Rect(r.Min.X+1, r.Min.Y+i, r.Max.X-1, r.Min.Y+i+1), nrgba(255, 221, 147, uint8(38-i*2)))
-			fillRect(dst, image.Rect(r.Min.X+1, r.Max.Y-i-1, r.Max.X-1, r.Max.Y-i), nrgba(0, 0, 0, uint8(72-i*3)))
+			fillRect(dst, image.Rect(r.Min.X+1, r.Min.Y+i, r.Max.X-1, r.Min.Y+i+1), nrgba(255, 221, 147, uint8(38*(r.Dy()/2-i)/(r.Dy()/2))))
+			fillRect(dst, image.Rect(r.Min.X+1, r.Max.Y-i-1, r.Max.X-1, r.Max.Y-i), nrgba(0, 0, 0, uint8(72*(r.Dy()/2-i)/(r.Dy()/2))))
 		}
 		drawDivider(dst, r.Min.X+2, r.Max.X-2, r.Max.Y-3, nrgba(0, 0, 0, 130))
 		for _, x := range []int{r.Min.X, r.Max.X - 1} {

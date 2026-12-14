@@ -44,7 +44,7 @@ func (gs *GameState) repairHull() {
 }
 
 func (gs *GameState) repairRow() overlayRow {
-	r := overlayRow{kind: rowCallout, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
+	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
 	if gs.damage > 0 {
 		cost := gs.repairCost()
 		r.accentColor = colorWarn

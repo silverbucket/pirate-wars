@@ -73,11 +73,10 @@ func (gs *GameState) updatePursuit(before float64) {
 }
 
 func (gs *GameState) drawPursuit(screen *ebiten.Image, ship *npc.Npc, card image.Rectangle) {
-	drawCard(screen, card, 8, colorPanelRaised, colorHeadingNeedle)
-	x, y := card.Min.X+10, card.Min.Y+8
-	drawTextFace(screen, "PURSUIT", x, y, gfx.FaceMicro(), colorHeadingNeedle)
-	drawTextRight(screen, "T · Break off", card.Max.X-10, y, gfx.FaceSmall(), colorTextMuted)
-	drawTextFace(screen, truncateText(ship.GetName(), card.Dx()-20, gfx.FaceHeading()), x, y+20, gfx.FaceHeading(), colorText)
+	x, y := card.Min.X, card.Min.Y
+	spyglassIcon.draw(screen, x, y, 43)
+	drawTextFace(screen, "In pursuit", x+50, y+5, menuLabel, menuGold)
+	drawTextFace(screen, truncateText(ship.GetName(), card.Dx(), gfx.FaceHeading()), x, y+43, gfx.FaceHeading(), colorText)
 	from, to := gs.player.GetPos(), ship.GetPos()
 	octant := int(math.Round(math.Atan2(float64(to.X-from.X), float64(from.Y-to.Y)) * 4 / math.Pi))
 	bearing := common.FacingLabel(common.RotateFacing(common.FacingN, octant))
@@ -90,6 +89,6 @@ func (gs *GameState) drawPursuit(screen *ebiten.Image, ship *npc.Npc, card image
 	case gs.pursuit.Trend > 0:
 		trend, ink = "Widening", colorWarn
 	}
-	drawTextFace(screen, fmt.Sprintf("%s · %.1f tiles", bearing, gs.rangeTo(ship)), x, y+43, gfx.FaceSmall(), colorText)
-	drawTextRight(screen, trend, card.Max.X-10, y+43, gfx.FaceSmall(), ink)
+	drawTextFace(screen, fmt.Sprintf("%s · %.1f tiles", bearing, gs.rangeTo(ship)), x, y+68, gfx.FaceMedium(), colorText)
+	drawTextRight(screen, trend, card.Max.X, y+68, gfx.FaceMedium(), ink)
 }

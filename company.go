@@ -108,7 +108,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 			}
 			route := "No letter at this port"
 			if offer.destination != "" {
-				route = fmt.Sprintf("%s   ·   %d tiles   ·   %d gold net", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
+				route = fmt.Sprintf("%s   ·   %d tiles by water   ·   %d gold net", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
 			}
 			row := overlayRow{kind: rowCallout, height: 106, icon: icon, text: string(duty), subtext: perk, detail: route}
 			if duty == gs.company.Duty {

@@ -14,7 +14,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
-	"pirate-wars/cmd/hail"
+
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/user_action"
 	"pirate-wars/cmd/world"
@@ -156,10 +156,37 @@ func TestMain(m *testing.M) {
 		return gs
 	}
 
+	sail := func(gs *GameState) {
+		dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+		tickSec := gs.sailingCfg.TickDuration().Seconds()
+		for range 15 {
+			gs.processTick()
+			gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+				Time:        float64(gs.clock.CurrentTick()) * tickSec,
+				TickSeconds: tickSec,
+			})
+		}
+		gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+	}
 	runner := &captureRunner{
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "30-pursuit", setup: func(gs *GameState) {
+				*gs = *base()
+				for range 577 {
+					gs.processTick()
+				}
+				gs.handleKeyPress("X")
+				gs.handleKeyPress("T")
+				gs.notice = notice{}
+			}},
+			{name: "31-fast-travel", setup: func(gs *GameState) {
+				*gs = *base()
+				gs.handleKeyPress("1")
+				sail(gs)
+				gs.handleKeyPress("8")
+			}},
 			{name: "26-crew", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("K") }},
 			{name: "27-stores", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("U") }},
 			{name: "28-loss", setup: func(gs *GameState) { *gs = *base(); gs.damage = maxDamage; gs.checkLoss() }},
@@ -178,16 +205,7 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress("J")
 					gs.handleKeyPress("Escape")
 					gs.handleKeyPress("1") // full sail
-					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
-					tickSec := gs.sailingCfg.TickDuration().Seconds()
-					for range 15 {
-						gs.processTick()
-						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
-							Time:        float64(gs.clock.CurrentTick()) * tickSec,
-							TickSeconds: tickSec,
-						})
-					}
-					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+					sail(gs)
 				},
 			},
 			{
@@ -277,16 +295,10 @@ func TestMain(m *testing.M) {
 				name: "11-hail",
 				setup: func(gs *GameState) {
 					*gs = *base()
-					npcs := gs.npcs.GetList()
-					if len(npcs) > 0 {
-						gs.openHail(hail.PayloadFromNPC(&npcs[0]))
-					} else {
-						gs.openHail(hail.Payload{
-							Name:  "Captain Vance",
-							Dest:  "Port Indigo",
-							Cargo: "Rum x6",
-						})
+					for range 577 {
+						gs.processTick()
 					}
+					gs.handleKeyPress("H")
 				},
 			},
 			{

@@ -174,6 +174,9 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap + 4
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
+		if r.kind == rowTableRow && r.detail != "" {
+			rowH -= 22
+		}
 		btnY := y + (rowH-buttonHeight)/2
 		if btnY < y {
 			btnY = y
@@ -341,8 +344,8 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 		rowH := overlayRowHeight(r) - overlayRowGap
 		switch r.kind {
 		case rowSection:
-			drawTextFace(screen, r.text, innerX, y+5, gfx.FaceMedium(), menuGold)
-			tw := gfx.TextWidthFace(r.text, gfx.FaceMedium())
+			drawTextFace(screen, r.text, innerX, y+4, gfx.FaceHeading(), menuGold)
+			tw := gfx.TextWidthFace(r.text, gfx.FaceHeading())
 			drawDivider(screen, innerX+tw+10, innerX+innerW, y+10, colorSubtleEdge)
 
 		case rowTableHeader:
@@ -359,11 +362,17 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 
 		case rowTableRow:
 			rowRect := image.Rect(innerX, y, innerX+innerW, y+rowH)
-			if r.selected || r.cardAction != nil && image.Pt(mx, my).In(rowRect) {
+			if r.selected {
 				fillRect(screen, rowRect, nrgba(172, 109, 31, 104))
 				strokeRect(screen, rowRect, colorBrass)
+			} else if r.cardAction != nil && image.Pt(mx, my).In(rowRect) {
+				strokeRect(screen, rowRect, colorHeadingNeedle)
 			} else if r.striped {
 				fillRect(screen, rowRect, nrgba(1, 10, 14, 124))
+			}
+			if r.detail != "" {
+				rowH -= 22
+				drawTextFace(screen, r.detail, innerX+72, y+rowH-1, gfx.FaceBody(), colorBrassBright)
 			}
 			r.icon.draw(screen, innerX+7, y+4, rowH-8)
 			for _, col := range r.cols {
@@ -398,13 +407,15 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			if accent == nil {
 				accent = colorBrass
 			}
-			hot := r.selected || r.cardAction != nil && image.Pt(mx, my).In(cardRect)
-			if hot {
+			if r.selected {
 				fillRect(screen, cardRect, nrgba(159, 90, 25, 133))
 				strokeRect(screen, cardRect, menuGold)
 				drawDiamond(screen, float32(innerX-8), float32(y+rowH/2), 6, menuGold)
 			} else {
 				fillRect(screen, cardRect, nrgba(1, 13, 16, 115))
+				if r.cardAction != nil && image.Pt(mx, my).In(cardRect) {
+					strokeRect(screen, cardRect, colorHeadingNeedle)
+				}
 				drawDivider(screen, innerX, innerX+innerW, y+rowH-1, nrgba(221, 179, 107, 90))
 			}
 			tx := innerX + 18
@@ -449,7 +460,7 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 					if fg == nil {
 						fg = colorBrassBright
 					}
-					pillH := gfx.TextHeightFace(gfx.FaceMicro()) + 6
+					pillH := gfx.TextHeightFace(gfx.FaceHeading()) + 6
 					pillY := headY + (hh-pillH)/2
 					drawPill(screen, r.badge, tx+tw+10, pillY, bg, ed, fg)
 				}

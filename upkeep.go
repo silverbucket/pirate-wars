@@ -116,17 +116,16 @@ func (gs *GameState) storesScreen() overlayScreen {
 	} else if gs.hold.Gold < foodPrice {
 		foodReason = "Need 2 gold"
 	}
-	payReason := ""
-	if u.Arrears == 0 {
-		payReason = "No overdue wages"
-	} else if gs.hold.Gold < u.Arrears {
-		payReason = "Need the full amount"
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: "6 gold every two days. All wages paid.", accentColor: colorHeadingNeedle}
+	if u.Arrears > 0 {
+		pay.subtext = fmt.Sprintf("6 gold every two days, plus %d gold overdue.", u.Arrears)
+		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
 	}
 	return overlayScreen{title: "Ship's stores", subtitle: "Feed the Crew", rows: []overlayRow{
 		{kind: rowSection, text: "PROVISIONS"},
-		{kind: rowCallout, text: endurance, subtext: fmt.Sprintf("One ration feeds all %d hands at midnight.", gs.company.Hands), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("One ration feeds all %d hands at midnight.", gs.company.Hands), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "CREW PAY"},
-		{kind: rowCallout, text: gs.payForecast(), subtext: fmt.Sprintf("6g every two days, plus %dg overdue.", u.Arrears), accentColor: colorHeadingNeedle, buttons: []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: payReason != "", disabledReason: payReason}}},
+		pay,
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},
 		{text: "Each missed meal or payday costs 20 morale. Paying restores 5."},

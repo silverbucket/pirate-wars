@@ -17,33 +17,27 @@ type helpSection struct {
 func helpScreenSections() []helpSection {
 	return []helpSection{
 		{
-			title: "Sailing",
+			title: "At the helm",
 			rows: [][2]string{
-				{"A / D", "Tack left or right relative to the bow, once per tick"},
-				{"", "Cyan points where you steer. Gold points downwind."},
-				{"W / S", "Raise or lower sail. Furl to stop."},
-				{"1 / 2 / 3", "Full / Half / Furled sail"},
-				{"Space", "Pause or resume sailing (menus pause the voyage too)"},
-				{"F / 8", "Cycle speed or toggle fast travel. Steering restores 1×."},
-			},
-		},
-		{
-			title: "Ports & Ships",
-			rows: [][2]string{
-				{"Enter / O", "Dock nearby. M trades, T visits the tavern, S opens the yard."},
-				{"X", "Examine · ← / → select · T tracks a ship or stops pursuit at sea"},
-				{"M", "Open the World Chart and view marked bearings"},
-				{"G", "Captain's log at sea or in port (← / → for pages)"},
-				{"H", "Hail adjacent traders · ← / → switch ships"},
-			},
-		},
-		{
-			title: "General",
-			rows: [][2]string{
-				{"V / K", "Save or load at sea / assign crew in port (N or Q)"},
-				{"Esc", "Back or leave port. At the dock, choose with ↑/↓ and Enter."},
-			},
-		},
+				{"A / D", "Tack relative to the bow. Cyan shows heading, gold shows wind."},
+				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
+				{"Space", "Pause or resume. F cycles speed, 8 toggles fast travel."},
+				{"M", "Open the chart. Tap a port to mark it, C to clear."},
+				{"V", "Captain’s quarters. S saves, R loads."},
+				{"G", "Read the log at sea or in port. ← / → turns pages."},
+			}},
+		{title: "Alongside", rows: [][2]string{
+			{"X", "Examine nearby ships and towns. ← / → selects a target."},
+			{"T", "Track the selected ship or break off pursuit at sea."},
+			{"H", "Hail a trader. D demands cargo, C claims a prize."},
+			{"Enter / O", "Dock at a nearby port."},
+		}},
+		{title: "In port", rows: [][2]string{
+			{"↑ / ↓", "Choose a stop, Enter to visit. Esc goes back or leaves port."},
+			{"K / J", "Assign crew duties or take a courier letter at the dock."},
+			{"M", "Visit the merchant. B buys and V sells the selected goods."},
+			{"T / S / U", "Visit the tavern, shipwright or supplies."},
+		}},
 	}
 }
 
@@ -54,24 +48,10 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 		rows = append(rows, overlayRow{
 			kind:   rowSection,
 			text:   strings.ToUpper(section.title),
-			height: 31,
+			height: 24,
 		})
 		for _, r := range section.rows {
-			if r[0] == "" {
-				rows = append(rows, overlayRow{
-					text: r[1],
-					dim:  true,
-					kind: rowKeycap, desc: r[1], height: 18,
-				})
-			} else {
-				rows = append(rows, overlayRow{
-					kind:   rowKeycap,
-					keycap: r[0],
-					desc:   r[1],
-					text:   fmt.Sprintf("%s %s", r[0], r[1]),
-					height: 24,
-				})
-			}
+			rows = append(rows, overlayRow{kind: rowKeycap, keycap: r[0], desc: r[1], text: fmt.Sprintf("%s %s", r[0], r[1]), height: 22})
 		}
 	}
 	rows = append(rows,

@@ -55,7 +55,7 @@ func (gs *GameState) record(entry logEntry) {
 
 func (gs *GameState) logScreen() overlayScreen {
 	delta := gs.hold.Gold - gs.economyCfg.StartingGold
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("SAILED WITH %dg    ·    %+d GOLD SINCE DEPARTURE", gs.economyCfg.StartingGold, delta)}}
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Departure purse   %d gold     ·     Voyage total   %+d gold", gs.economyCfg.StartingGold, delta)}}
 	if len(gs.history) == 0 {
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,
@@ -92,7 +92,7 @@ func (gs *GameState) logScreen() overlayScreen {
 		case paidLetter:
 			icon = letterIcon
 			if e.Duty != "" {
-				action = fmt.Sprintf("Paid · %s · %s +1 XP", e.Duty, gs.company.Officer.Name)
+				action = fmt.Sprintf("Letter delivered · %s +1 XP", gs.company.Officer.Name)
 			}
 		}
 		day := gs.clock.TicksPerDay()

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image/color"
+	"strings"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/dock"
@@ -218,8 +219,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 				{x: 72, text: "Goods"},
 				{x: 188, text: "Hold", right: true},
 				{x: 251, text: "Stock", right: true},
-				{x: 310, text: "Buy", right: true},
-				{x: 364, text: "Sell", right: true},
+				{x: 316, text: "Your deal"},
 			},
 		},
 	}
@@ -236,41 +236,24 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		canBuy := buyN > 0
 		canSell := sellN > 0
 
-		buyBtnLabel := "Buy"
-		sellBtnLabel := "Sell"
-		if batch != 1 {
+		buyBtnLabel, sellBtnLabel := "Cannot buy", "None aboard"
+		if canBuy {
+			buyBtnLabel = fmt.Sprintf("Buy ×%d · %dg", buyN, buyTotal)
+		}
+		if canSell {
+			sellBtnLabel = fmt.Sprintf("Sell ×%d · +%dg", sellN, sellTotal)
+		} else if inHold > 0 {
+			sellBtnLabel = "Cannot sell"
+		}
+		if i == gs.merchantSel {
+			selectedSummary = fmt.Sprintf("%s   ·   ↑/↓ Select    B Buy    V Sell    ·    Prices shift with every unit.", good.Label())
 			if canBuy {
-				buyBtnLabel = fmt.Sprintf("Buy ×%d · %dg", buyN, buyTotal)
-			} else if batch == 5 {
-				buyBtnLabel = "Buy ×5"
-			} else {
-				buyBtnLabel = "Buy Max"
+				buyBtnLabel += " (B)"
 			}
 			if canSell {
-				sellBtnLabel = fmt.Sprintf("Sell ×%d · +%dg", sellN, sellTotal)
-			} else if batch == 5 {
-				sellBtnLabel = "Sell ×5"
-			} else {
-				sellBtnLabel = "Sell All"
+				sellBtnLabel += " (V)"
 			}
 		}
-
-		if i == gs.merchantSel {
-			if batch != 1 {
-				bPart := "Buy unavailable"
-				if canBuy {
-					bPart = fmt.Sprintf("Buy ×%d for %dg", buyN, buyTotal)
-				}
-				sPart := "Sell unavailable"
-				if canSell {
-					sPart = fmt.Sprintf("Sell ×%d for +%dg", sellN, sellTotal)
-				}
-				selectedSummary = fmt.Sprintf("%s batch: %s · %s  (↑/↓ Select · B Buy · V Sell)", good.Label(), bPart, sPart)
-			} else {
-				selectedSummary = "↑/↓ Select  ·  B Buy  ·  V Sell  ·  1/2/3 Batch  ·  Prices shift per unit"
-			}
-		}
-
 		holdText := "—"
 		holdColor := color.Color(colorTextDim)
 		if inHold > 0 {
@@ -287,25 +270,44 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 
 		// Reserve fixed column widths across transaction states so buying or
 		// selling the last unit never shifts adjacent Buy/Sell targets under the pointer.
-		btnMinW := 76
+		const btnMinW = 158
+		var details []string
 		if batch != 1 {
-			btnMinW = 112
+			if canBuy {
+				switch {
+				case buyN == stock && buyN != batch:
+					details = append(details, fmt.Sprintf("Only %d in port", buyN))
+				case buyN == gs.hold.Cargo.FreeSpace() && buyN != batch:
+					details = append(details, fmt.Sprintf("Room for %d", buyN))
+				case buyN != batch:
+					details = append(details, fmt.Sprintf("Your gold buys %d", buyN))
+				}
+				if rise := buyTotal - buyN*buyPrice; rise > 0 {
+					details = append(details, fmt.Sprintf("%d × %dg + %dg as stock falls", buyN, buyPrice, rise))
+				}
+			} else {
+				details = append(details, buyReason)
+			}
+			if canSell && sellN != batch {
+				details = append(details, fmt.Sprintf("Only %d aboard", sellN))
+			}
 		}
-
+		height := 68
+		if len(details) > 0 {
+			height += 22
+		}
 		// Buy = warm brass (gold spent); Sell = emerald (gold earned).
 		rows = append(rows, overlayRow{
 			kind:     rowTableRow,
 			striped:  i%2 == 1,
 			selected: i == gs.merchantSel,
-			height:   68, icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
+			height:   height, detail: strings.Join(details, "    ·    "), icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
 				good.Label(), stock, buyPrice, sellPrice),
 			cols: []tableCol{
 				{x: 72, text: good.Label(), color: colorText, bold: true},
 				{x: 188, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
 				{x: 251, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
-				{x: 310, text: fmt.Sprintf("%dg", buyPrice), color: colorHeading, right: true, mono: true, bold: true},
-				{x: 364, text: fmt.Sprintf("%dg", sellPrice), color: colorGood, right: true, mono: true, bold: true},
 			},
 			buttons: []overlayAction{
 				{
@@ -348,7 +350,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		},
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
-			{label: "×5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
+			{label: "Up to 5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
 			{label: "Max (3)", style: qtyStyle(-1), do: func() { gs.merchantQty = -1 }},
 			{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
 		}},
@@ -382,6 +384,13 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 
 	var actions []overlayAction
 	if gs.tavernRumor.TownID != "" {
+		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {
+			detail := bearingTo(gs.player.GetPos(), port)
+			if gs.markedPort() != nil {
+				detail += "   ·   Replaces your current chart mark"
+			}
+			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, text: port.GetName(), subtext: detail})
+		}
 		if gs.tavernRumor == gs.markedLead {
 			rows = append(rows, overlayRow{
 				kind:        rowCallout,
@@ -442,8 +451,8 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		})
 	case gs.hold.Gold < cost:
 		rows = append(rows, overlayRow{
-			kind:        rowCallout,
-			text:        fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
+			kind: rowCallout,
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
 			subtext:     fmt.Sprintf("One-time rigging upgrade. You need %d more gold to afford this refit.", cost-gs.hold.Gold),
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorDanger,
@@ -453,9 +462,9 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		})
 	default:
 		rows = append(rows, overlayRow{
-			kind:        rowCallout,
-			text:        fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
-			subtext:     "Tighter linen canvas that catches lighter airs. One-time vessel refit.",
+			kind: rowCallout,
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
+			subtext:     fmt.Sprintf("Catch lighter winds. Your purse drops from %d to %d gold.", gs.hold.Gold, gs.hold.Gold-cost),
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorBrassBright,
 			badgeBg:     colorPrimaryBg,
