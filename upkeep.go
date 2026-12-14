@@ -11,6 +11,7 @@ const (
 
 type upkeep struct {
 	Food, Morale, Arrears int
+	Portions              int
 	Reserve               bool
 	Provision, Limit      int
 }
@@ -49,16 +50,11 @@ func (gs *GameState) upkeepTick() {
 		return
 	}
 	u := &gs.stores
-	hungry := u.Food == 0
+	hungry := !gs.serveMeal()
 	if hungry {
 		gs.moraleEvent("Missed meal", -gs.company.hardship(), 0)
 		if u.Morale == 0 {
 			return
-		}
-	} else {
-		u.Food--
-		if gs.company.specialist(cook) != nil && u.Morale < 100 {
-			gs.moraleEvent("Cook’s hot meal", 1, 0)
 		}
 	}
 	if tick/day%2 == 0 {
@@ -71,14 +67,15 @@ func (gs *GameState) upkeepTick() {
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
 	}
+	left := gs.mealsLeft()
 	msg := ""
 	switch {
 	case hungry:
 		msg = "Missed meal · Restock at port"
-	case u.Food == 0:
-		msg = "Last ration eaten · Restock before tomorrow"
-	case u.Food == 1:
-		msg = "One ration left · Find a port"
+	case left == 0:
+		msg = "Last meal eaten · Restock before tomorrow"
+	case left == 1:
+		msg = "One meal left · Find a port"
 	}
 	if u.Arrears > 0 {
 		if msg != "" {
@@ -118,8 +115,8 @@ func (gs *GameState) payArrears() {
 func (gs *GameState) storesScreen() overlayScreen {
 	u := gs.stores
 	endurance := "No rations left"
-	if u.Food > 0 {
-		endurance = fmt.Sprintf("%d / %d rations · Fed through day %d", u.Food, maxFood, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()+u.Food)
+	if gs.mealsLeft() > 0 {
+		endurance = fmt.Sprintf("Rations %d / %d · Fed through day %d", u.Food, maxFood, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()+gs.mealsLeft())
 	}
 	foodReason := gs.purchaseReason(foodPrice)
 	if u.Food >= maxFood {
@@ -132,7 +129,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 	}
 	return overlayScreen{title: "Ship's stores", subtitle: "Feed the Crew", rows: []overlayRow{
 		{kind: rowSection, text: "PROVISIONS"},
-		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("One ration feeds all %d hands at midnight.", gs.company.Hands), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("All %d hands · Meals left including galley savings · %d", gs.company.Hands, gs.mealsLeft()), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "CREW PAY"},
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},

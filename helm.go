@@ -174,7 +174,8 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	drawTextRight(dst, fmt.Sprintf("%d/%d hold", s.CargoTotal, s.CargoCapacity), right, 409, gfx.FaceMedium(), colorText)
 	breadIcon.draw(dst, x, 437, 30)
 	foodInk, moraleInk, payInk, hullInk := colorText, colorGood, colorText, colorGood
-	if gs.stores.Food <= 1 {
+	meals := gs.mealsLeft()
+	if meals <= 1 {
 		foodInk = colorWarn
 	}
 	morale := fmt.Sprintf("Morale %d", gs.stores.Morale)
@@ -189,7 +190,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	} else if gs.damage > 0 {
 		hullInk = colorWarn
 	}
-	drawTextFace(dst, fmt.Sprintf("%d rations", gs.stores.Food), x+35, 445, gfx.FaceMedium(), foodInk)
+	drawTextFace(dst, fmt.Sprintf("%d meals", meals), x+35, 445, gfx.FaceMedium(), foodInk)
 	dayDue, due := gs.payday()
 	drawTextRight(dst, fmt.Sprintf("Day %d pay · %dg", dayDue, due), right, 445, gfx.FaceMedium(), payInk)
 	drawTextFace(dst, morale, x, 476, gfx.FaceMedium(), colorText)

@@ -154,9 +154,14 @@ func (gs *GameState) postsScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: header})
 	for i, duty := range specialistDuties {
-		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: duty.perk()}
+		current := c.specialist(duty)
+		candidate := hero
+		if gs.heroIndex == 0 {
+			candidate = current
+		}
+		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: duty.perk(candidate)}
 		label, style := "Assign", btnInfo
-		if current := c.specialist(duty); current != nil {
+		if current != nil {
 			row.badge = current.Name
 			label = "Replace"
 			if current == hero {

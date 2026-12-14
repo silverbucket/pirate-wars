@@ -16,16 +16,17 @@ func (gs *GameState) handsScreen() overlayScreen {
 		risk = fmt.Sprintf("Low morale costs 25%% speed. Reach %d to recover. At zero, the crew deserts.", lowMorale)
 	}
 
+	meals := gs.mealsLeft()
 	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
 	food := overlayRow{kind: rowCallout, icon: breadIcon,
-		text:    fmt.Sprintf("%d / %d rations", u.Food, maxFood),
-		subtext: fmt.Sprintf("Fed through day %d. All hands share one ration at midnight.", day+u.Food),
+		text:    fmt.Sprintf("Rations · %d / %d", u.Food, maxFood),
+		subtext: fmt.Sprintf("Fed through day %d · Meals left %d · Galley bonus +%d", day+meals, meals, meals-u.Food),
 	}
-	if u.Food == 0 {
+	if meals == 0 {
 		food.badge, food.badgeColor = "EMPTY", colorDanger
 		food.subtext = fmt.Sprintf("Buy rations in Supplies before midnight or lose %d morale.", c.hardship())
-	} else if c.specialist(cook) != nil {
-		food.badge = cook.perk()
+	} else if hero := c.specialist(cook); hero != nil {
+		food.badge = fmt.Sprintf("%s · +%d morale", hero.Name, hero.cooking().morale)
 	}
 
 	payDay, due := gs.payday()

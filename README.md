@@ -220,7 +220,7 @@ them or choose another hero to replace them.
 | Surgeon | D | Lose 4 less morale per missed meal or payday |
 | Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
 | Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
-| Cook | B | Gain 1 morale at midnight when the crew eats |
+| Cook | B | Gain 1–3 morale per meal and stretch supplies with skill |
 
 Open **Heroes** to compare duties. Alongside a
 town you can compare two reachable destinations and estimates for
@@ -251,10 +251,24 @@ combined ranks above 10 in a pair.
 
 You start with four daily rations and 75 morale, including when loading a
 voyage from before supplies were introduced. At midnight all hands share one
-ration. Crew pay comes out of your purse every second midnight, starting on
+meal. Crew pay comes out of your purse every second midnight, starting on
 day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
 payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
+
+### Galley and endurance
+
+A new cook gives 1 morale per meal. With 1 XP or at least 12 combined
+Commerce and Knowledge, the cook gives 2 morale and makes an extra meal
+from every three rations. With both, the cook gives 3 morale and makes an
+extra meal from every two rations. The galley keeps saved portions through
+crew changes and reloads. A complete extra meal is served before opening
+another ration.
+
+The helm shows meals left. **K**, **U** shows how many of those meals
+come from the cook’s savings. Chart estimates and the quartermaster’s
+Passage + 2 order count how many whole rations you need with the current
+cook. Fixed orders still count rations.
 
 ### Quartermaster orders and wage reserves
 
