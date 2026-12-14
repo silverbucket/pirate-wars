@@ -51,9 +51,9 @@ func TestSeamlessTileWrapContinuity(t *testing.T) {
 	}
 }
 
-// TestTownAdjacentLandHasNoWaterNotch verifies that a natural land cell
-// sitting directly beside a Town and bordering diagonal Water keeps solid land
-// all the way to its Town-facing border (no carved water notch).
+// TestTownAdjacentLandHasNoWaterNotch verifies across 100 world positions that
+// a natural land cell sitting directly beside a Town and bordering Water keeps
+// dry land (neither blue water nor white sea foam) along its dry Town-facing edge.
 func TestTownAdjacentLandHasNoWaterNotch(t *testing.T) {
 	// Town on west ([0][1]), Water on south-west ([0][2]) and south ([1][2]),
 	// Lowland in center ([1][1]), north ([1][0]), east ([2][1]), etc.
@@ -62,14 +62,62 @@ func TestTownAdjacentLandHasNoWaterNotch(t *testing.T) {
 		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeShallowWater},
 		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland},
 	}
-	tile := RenderWorldTerrainTile(10, 10, 0, g)
-	// Along the upper two-thirds of the Town-facing west edge (x=0..4, y=8..36),
-	// pixels must be green meadow/land (G > B), never turquoise sea water (B > G).
-	for y := 8; y <= 36; y++ {
-		for x := 0; x <= 4; x++ {
-			r, gr, bl, _ := tile.At(x, y).RGBA()
-			if bl > gr+0x1000 && r < gr {
-				t.Fatalf("unexpected water pixel at (%d,%d) next to town border: rgb=(%d,%d,%d)", x, y, r>>8, gr>>8, bl>>8)
+	for cx := 5; cx < 15; cx++ {
+		for cy := 5; cy < 15; cy++ {
+			tile := RenderWorldTerrainTile(cx, cy, 0, g)
+			// Along the dry upper two-thirds of the Town-facing west edge (x=0..4, y=6..36),
+			// pixels must be dry meadow/land — neither turquoise water nor white sea foam.
+			for y := 6; y <= 36; y++ {
+				for x := 0; x <= 4; x++ {
+					r, gr, bl, _ := tile.At(x, y).RGBA()
+					rr, gg, bb := r>>8, gr>>8, bl>>8
+					if bb > gg+16 && rr < gg {
+						t.Fatalf("cell(%d,%d) unexpected water pixel at (%d,%d) next to town: rgb=(%d,%d,%d)", cx, cy, x, y, rr, gg, bb)
+					}
+					if rr > 195 && gg > 205 && bb > 205 {
+						t.Fatalf("cell(%d,%d) unexpected dry-land foam pixel at (%d,%d) next to town: rgb=(%d,%d,%d)", cx, cy, x, y, rr, gg, bb)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestLowlandCoastContinuity verifies across 50 world positions that a diagonal
+// Lowland<->Water coastline transitions continuously in BOTH shoreline shape AND
+// ground color across the shared border (no beach-vs-grass color jump).
+func TestLowlandCoastContinuity(t *testing.T) {
+	mini := [4][4]common.TerrainType{
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeShallowWater},
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater},
+		{common.TerrainTypeLowland, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater},
+		{common.TerrainTypeShallowWater, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater, common.TerrainTypeShallowWater},
+	}
+	gridFor := func(cx, cy int) CellGrid3x3 {
+		var g CellGrid3x3
+		for dy := -1; dy <= 1; dy++ {
+			for dx := -1; dx <= 1; dx++ {
+				g[dx+1][dy+1] = mini[cx+dx][cy+dy]
+			}
+		}
+		return g
+	}
+	for ox := 0; ox < 10; ox++ {
+		for oy := 0; oy < 5; oy++ {
+			// Land tile at (1,1) shares right border with Water tile at (2,1).
+			landTile := RenderWorldTerrainTile(10+ox, 10+oy, 0, gridFor(1, 1))
+			waterTile := RenderWorldTerrainTile(11+ox, 10+oy, 0, gridFor(2, 1))
+			var sumDiff float64
+			for y := 0; y < TileSize; y++ {
+				r1, g1, b1, _ := landTile.At(TileSize-1, y).RGBA()
+				r2, g2, b2, _ := waterTile.At(0, y).RGBA()
+				sumDiff += (math.Abs(float64(r1>>8)-float64(r2>>8)) +
+					math.Abs(float64(g1>>8)-float64(g2>>8)) +
+					math.Abs(float64(b1>>8)-float64(b2>>8))) / 3.0
+			}
+			avgDiff := sumDiff / float64(TileSize)
+			if avgDiff > 15.0 {
+				t.Fatalf("pos(%d,%d) discontinuity across diagonal Lowland<->Water border: avg channel diff %.2f", 10+ox, 10+oy, avgDiff)
 			}
 		}
 	}

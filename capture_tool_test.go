@@ -85,8 +85,11 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 		saveZoomCrop(img, 240, 110, 230, 230, 3, filepath.Join(c.dir, "23a-seawall-coral-gate-3x.png"))
 	case "20-second-port-highland":
 		saveZoomCrop(img, 290, 175, 240, 220, 3, filepath.Join(c.dir, "23b-seawall-pearl-reach-3x.png"))
+		saveZoomCrop(img, 540, 330, 220, 210, 3, filepath.Join(c.dir, "23d-seawall-pearl-reach-se-3x.png"))
 	case "21-third-port-bay":
 		saveZoomCrop(img, 210, 170, 240, 200, 3, filepath.Join(c.dir, "23c-seawall-port-indigo-3x.png"))
+	case "24-highland-cluster":
+		saveZoomCrop(img, 140, 100, 220, 200, 3, filepath.Join(c.dir, "24b-coast-highland-3x.png"))
 	}
 	c.idx++
 	c.wait = 0

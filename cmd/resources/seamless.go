@@ -380,10 +380,12 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	openTex := getSeamlessBase(common.TerrainTypeOpenWater, waveFrame)
 	deepTex := getSeamlessBase(common.TerrainTypeDeepWater, waveFrame)
 	beachTex := getSeamlessBase(common.TerrainTypeBeach, 0)
+	grassTex := getSeamlessBase(common.TerrainTypeLowland, 0)
 
-	var depthGrid, landGrid [3][3]float64
+	var depthGrid, landGrid, grassGrid [3][3]float64
 	uniform := true
 	hasLandNeighbor := false
+	hasGrassContrast := false
 	centerTT := g[1][1]
 	for dy := 0; dy < 3; dy++ {
 		for dx := 0; dx < 3; dx++ {
@@ -391,8 +393,13 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			depthGrid[dx][dy] = waterDepthScalar(nt)
 			lw := shoreLandWeight(nt)
 			landGrid[dx][dy] = lw
+			gs := grassPresenceScalar(nt)
+			grassGrid[dx][dy] = gs
 			if lw > 0 {
 				hasLandNeighbor = true
+			}
+			if gs > 0 {
+				hasGrassContrast = true
 			}
 			if nt != centerTT {
 				uniform = false
@@ -461,16 +468,20 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 				A: 255,
 			}
 
-			// Exact same continuous shoreline field as renderLandCell — guarantees
-			// zero edge discontinuities anywhere, including seawall joins.
+			// Exact same continuous shoreline field AND unified sampleLandGround
+			// color as renderLandCell — guarantees zero edge discontinuities on
+			// Beach coasts, Lowland coasts, and seawall joins alike.
 			if hasLandNeighbor {
 				lf := evalShoreField(landGrid, wx, wy, u, v, surfPhase)
 				switch {
 				case lf >= 0.61:
-					p = sampleAperiodic(beachTex, wx, wy, 10.0, true)
+					p = sampleLandGround(grassGrid, hasGrassContrast, false, wx, wy, u, v, grassTex, beachTex)
 				case lf >= 0.54:
 					t := smoothstep(0.54, 0.61, lf)
-					p = lerpRGBA(wetSand, sampleAperiodic(beachTex, wx, wy, 10.0, true), t)
+					sandP := sampleAperiodic(beachTex, wx, wy, 10.0, true)
+					landP := sampleLandGround(grassGrid, hasGrassContrast, false, wx, wy, u, v, grassTex, beachTex)
+					wet := lerpRGBA(wetSand, sandP, t)
+					p = lerpRGBA(wet, landP, t*0.55)
 				case lf >= 0.49:
 					t := smoothstep(0.49, 0.54, lf)
 					p = lerpRGBA(foamBright, wetSand, t*0.45)
@@ -498,10 +509,18 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	beachTex := getSeamlessBase(common.TerrainTypeBeach, 0)
 	grassTex := getSeamlessBase(common.TerrainTypeLowland, 0)
 
-	var landGrid, grassGrid [3][3]float64
+	var landGrid, grassGrid, hillGrid, rockGrid [3][3]float64
 	hasWaterNeighbor := false
 	hasGrassContrast := false
+	hasHillPresence := false
+	hasRockPresence := false
 	centerGrass := grassPresenceScalar(tt)
+	isTown := func(t common.TerrainType) bool {
+		return t == common.TerrainTypeTown || t == common.TerrainTypeGhostTown
+	}
+	townW, townE, townN, townS := isTown(g[0][1]), isTown(g[2][1]), isTown(g[1][0]), isTown(g[1][2])
+	waterW, waterE, waterN, waterS := IsWaterTerrain(g[0][1]), IsWaterTerrain(g[2][1]), IsWaterTerrain(g[1][0]), IsWaterTerrain(g[1][2])
+
 	for dy := 0; dy < 3; dy++ {
 		for dx := 0; dx < 3; dx++ {
 			nt := g[dx][dy]
@@ -514,6 +533,14 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			if gs != centerGrass {
 				hasGrassContrast = true
 			}
+			if nt == common.TerrainTypeHighland || nt == common.TerrainTypeRock || nt == common.TerrainTypePeak {
+				hillGrid[dx][dy] = 1.0
+				hasHillPresence = true
+			}
+			if nt == common.TerrainTypeRock || nt == common.TerrainTypePeak {
+				rockGrid[dx][dy] = 1.0
+				hasRockPresence = true
+			}
 		}
 	}
 
@@ -522,17 +549,13 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	foamWash := color.RGBA{R: 162, G: 214, B: 224, A: 255}
 	wetSand := color.RGBA{R: 186, G: 158, B: 108, A: 255}
 
-	isSculpted := tt == common.TerrainTypeRock || tt == common.TerrainTypePeak
-	var sculptedArt *image.RGBA
-	sculptFlipX := false
-	sculptOffX, sculptOffY := 0, 0
-	if isSculpted {
-		sculptedArt = rawTileRGBA(GetTerrainTile(tt))
-		sh := uint32(cx*73856093 ^ cy*19349663)
-		sculptFlipX = (sh & 1) == 1
-		sculptOffX = int((sh>>2)%7) - 3
-		sculptOffY = int((sh>>6)%7) - 3
-	}
+	// Continuous sunlit upland ridge & craggy rock palettes for Highland/Rock/Peak.
+	uplandLit := color.RGBA{R: 146, G: 184, B: 74, A: 255}
+	uplandSlope := color.RGBA{R: 62, G: 108, B: 38, A: 255}
+	uplandBluff := color.RGBA{R: 118, G: 102, B: 72, A: 255}
+	rockLit := color.RGBA{R: 172, G: 170, B: 158, A: 255}
+	rockMid := color.RGBA{R: 126, G: 128, B: 122, A: 255}
+	rockShade := color.RGBA{R: 78, G: 82, B: 80, A: 255}
 
 	baseX, baseY := cx*TileSize, cy*TileSize
 	for y := 0; y < TileSize; y++ {
@@ -545,35 +568,128 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// 1. Unified grass/beach ground pixel.
 			landP := sampleLandGround(grassGrid, hasGrassContrast, centerGrass > 0.5, wx, wy, u, v, grassTex, beachTex)
 
-			// For Rock/Peak, composite intact varied rocky outcrops over our
-			// continuous sunlit meadow ground.
-			if isSculpted {
-				sx := x - sculptOffX
-				sy := y - sculptOffY
-				if sx >= 5 && sx < TileSize-5 && sy >= 5 && sy < TileSize-5 {
-					if sculptFlipX {
-						sx = TileSize - 1 - sx
-					}
-					sp := sculptedArt.RGBAAt(sx, sy)
-					if !isTownGrassBackdrop(sp) {
-						edgeDist := min(min(sx-5, TileSize-6-sx), min(sy-5, TileSize-6-sy))
-						blend := smoothstep(0, 5, float64(edgeDist))
-						landP = lerpRGBA(landP, sp, blend)
+			// 2. Continuous world-space Highland ridge elevation & terraced slopes
+			// (no 64px tile stamps or reversed smoothsteps — ridges flow organically
+			// across multi-tile island highlands with sunlit crests & earthen bluffs).
+			if hasHillPresence {
+				hf := cornerInterp(hillGrid, u, v) + 0.24*fbm2(float64(wx), float64(wy), 46.0)
+				if hf > 0.36 {
+					// Approximate north-west to south-east directional slope gradient
+					// so hills have authentic sunlit top-left crests and shaded SE bluffs.
+					hfNW := cornerInterp(hillGrid, math.Max(0, u-0.06), math.Max(0, v-0.06)) +
+						0.24*fbm2(float64(wx-4), float64(wy-4), 46.0)
+					slope := hf - hfNW // positive on NW sunlit slope, negative on SE shaded bluff
+					elev := smoothstep(0.36, 0.72, hf)
+					switch {
+					case slope < -0.055 && hf < 0.78:
+						// Shaded rocky earthen escarpment rim along southern edge of hills
+						rimT := smoothstep(0.055, 0.14, -slope) * elev
+						landP = lerpRGBA(landP, uplandBluff, rimT*0.78)
+					case slope > 0.04:
+						// Sunlit upland grass crest
+						crestT := smoothstep(0.04, 0.13, slope) * elev
+						landP = lerpRGBA(landP, uplandLit, crestT*0.52)
+					default:
+						// Elevated rolling hill plateau with subtle ridge contour bands
+						ridge := 0.5 + 0.5*math.Sin(hf*14.0+fbm2(float64(wx), float64(wy), 22.0)*2.5)
+						hillTone := lerpRGBA(uplandSlope, uplandLit, 0.35+0.45*ridge)
+						landP = lerpRGBA(landP, hillTone, elev*0.42)
 					}
 				}
 			}
 
-			// 2. Curved organic shoreline using the exact same evalShoreField as
-			// renderWaterCell so every Land<->Water border is C0-continuous.
+			// 3. Seamless organic granite crags for Rock/Peak (zero square grey stamps).
+			if hasRockPresence {
+				rf := cornerInterp(rockGrid, u, v) + 0.28*fbm2(float64(wx)+19.0, float64(wy)+31.0, 28.0)
+				if rf > 0.42 {
+					rfNW := cornerInterp(rockGrid, math.Max(0, u-0.05), math.Max(0, v-0.05)) +
+						0.28*fbm2(float64(wx+16), float64(wy+28), 28.0)
+					rSlope := rf - rfNW
+					grain := fbm2(float64(wx)*1.8, float64(wy)*1.8, 9.0)
+					crag := rockMid
+					if rSlope > 0.03 || grain > 0.28 {
+						crag = rockLit
+					} else if rSlope < -0.03 || grain < -0.25 {
+						crag = rockShade
+					}
+					rockBlend := smoothstep(0.42, 0.64, rf)
+					landP = lerpRGBA(landP, crag, rockBlend)
+				}
+			}
+
+			// 4. Curved organic shoreline using the exact same evalShoreField as
+			// renderWaterCell. Add a dry-land boost strictly along edges abutting
+			// an orthogonal Town (fading cleanly to 0 at any edge shared with Water)
+			// so foam NEVER appears on dry meadow against a town wall while keeping
+			// every shared Land<->Water border bit-for-bit C0-continuous.
 			if hasWaterNeighbor {
 				lf := evalShoreField(landGrid, wx, wy, u, v, surfPhase)
+				var townBoost float64
+				if townW {
+					fade := 1.0
+					if waterS {
+						fade *= 1.0 - smoothstep(0.55, 1.0, v)
+					}
+					if waterN {
+						fade *= smoothstep(0.0, 0.45, v)
+					}
+					townBoost = math.Max(townBoost, 0.40*(1.0-smoothstep(0.0, 0.42, u))*fade)
+				}
+				if townE {
+					fade := 1.0
+					if waterS {
+						fade *= 1.0 - smoothstep(0.55, 1.0, v)
+					}
+					if waterN {
+						fade *= smoothstep(0.0, 0.45, v)
+					}
+					townBoost = math.Max(townBoost, 0.40*smoothstep(0.58, 1.0, u)*fade)
+				}
+				if townN {
+					fade := 1.0
+					if waterE {
+						fade *= 1.0 - smoothstep(0.55, 1.0, u)
+					}
+					if waterW {
+						fade *= smoothstep(0.0, 0.45, u)
+					}
+					townBoost = math.Max(townBoost, 0.40*(1.0-smoothstep(0.0, 0.42, v))*fade)
+				}
+				if townS {
+					fade := 1.0
+					if waterE {
+						fade *= 1.0 - smoothstep(0.55, 1.0, u)
+					}
+					if waterW {
+						fade *= smoothstep(0.0, 0.45, u)
+					}
+					townBoost = math.Max(townBoost, 0.40*smoothstep(0.58, 1.0, v)*fade)
+				}
+				lf += townBoost
+
 				switch {
 				case lf < 0.44:
-					img.SetRGBA(x, y, sampleAperiodic(shallowTex, wx, wy, 11.0, false))
+					wp := sampleAperiodic(shallowTex, wx, wy, 11.0, false)
+					swell := fbm2(float64(wx)+float64(waveFrame)*7, float64(wy)-float64(waveFrame)*4, 150.0) * 8.5
+					wp = color.RGBA{
+						R: clampByte(float64(wp.R) + swell*0.70),
+						G: clampByte(float64(wp.G) + swell*0.95),
+						B: clampByte(float64(wp.B) + swell*1.10),
+						A: 255,
+					}
+					img.SetRGBA(x, y, wp)
 					continue
 				case lf < 0.49:
 					t := smoothstep(0.44, 0.49, lf)
-					img.SetRGBA(x, y, lerpRGBA(sampleAperiodic(shallowTex, wx, wy, 11.0, false), foamWash, t*0.8))
+					wp := sampleAperiodic(shallowTex, wx, wy, 11.0, false)
+					swell := fbm2(float64(wx)+float64(waveFrame)*7, float64(wy)-float64(waveFrame)*4, 150.0) * 8.5
+					wp = color.RGBA{
+						R: clampByte(float64(wp.R) + swell*0.70),
+						G: clampByte(float64(wp.G) + swell*0.95),
+						B: clampByte(float64(wp.B) + swell*1.10),
+						A: 255,
+					}
+					img.SetRGBA(x, y, lerpRGBA(wp, foamWash, t*0.8))
 					continue
 				case lf < 0.54:
 					t := smoothstep(0.49, 0.54, lf)
@@ -592,11 +708,10 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		}
 	}
 
-	// Sculpted organic Highland ridges (3 varied hill/knoll/escarpment motifs
-	// with solid mossy granite outcrops and clustered hilltop foliage) so
-	// Highland ranges read as cohesive rolling terrain with zero stamped rings.
+	// Sparse irregular hillside boulders & clustered shrubs on Highland ridges
+	// (only ~55% of cells get an outcrop, jittered widely so zero 64px grid forms).
 	if tt == common.TerrainTypeHighland && !hasWaterNeighbor {
-		drawHighlandKnoll(img, cx, cy)
+		drawHighlandAccents(img, cx, cy)
 	}
 
 	// Richer interior island flora: bushes, small tree clumps, stones, and tufts
@@ -745,64 +860,60 @@ func drawFieldStone(img *image.RGBA, cx, cy int) {
 	}
 }
 
-// drawHighlandKnoll paints organic, varied grassy island hills with shaded
-// earthen slopes, solid granite outcrops, and clustered hilltop foliage so
-// large Highland ranges read as natural rolling ridges instead of repeated stamps.
-func drawHighlandKnoll(img *image.RGBA, cx, cy int) {
+// drawHighlandAccents scatters irregular mossy granite outcrops and hilltop
+// shrub clusters across continuous Highland ridges (never on a uniform 64px grid).
+func drawHighlandAccents(img *image.RGBA, cx, cy int) {
 	h := uint32(cx*2654435761 ^ cy*2246822519)
-	variant := (h >> 14) % 3
-	ox := 30 + int((h>>4)%11) - 5
-	oy := 31 + int((h>>9)%11) - 5
-	rx, ry := 22.0, 15.0
-	if variant == 1 {
-		rx, ry = 19.0, 17.0
-	} else if variant == 2 {
-		rx, ry = 25.0, 13.0
-	}
+	ox := 16 + int((h>>4)%(TileSize-32))
+	oy := 16 + int((h>>10)%(TileSize-32))
 
-	earthDark := color.RGBA{R: 84, G: 72, B: 52, A: 255}
-	earthMid := color.RGBA{R: 128, G: 112, B: 78, A: 255}
-	grassLit := color.RGBA{R: 138, G: 182, B: 68, A: 255}
-	grassShade := color.RGBA{R: 54, G: 102, B: 34, A: 255}
-
-	for y := 4; y < TileSize-4; y++ {
-		for x := 4; x < TileSize-4; x++ {
-			nx := float64(x-ox) / rx
-			ny := float64(y-oy) / ry
-			wob := 0.16 * fbm2(float64(cx*TileSize+x), float64(cy*TileSize+y), 16.0)
-			d := math.Hypot(nx, ny) + wob
-			if d > 1.08 {
-				continue
-			}
-			if d > 0.80 && ny > 0.12 {
-				// Shaded southern earthen/rocky bluff rim
-				t := smoothstep(1.08, 0.80, d)
-				c := earthMid
-				if ny > 0.42 {
-					c = earthDark
+	// Sculpted local knoll shading using strictly ascending smoothstep bounds.
+	if (h & 3) != 0 {
+		rx, ry := 16.0+float64((h>>16)%8), 12.0+float64((h>>20)%6)
+		earthDark := color.RGBA{R: 86, G: 74, B: 52, A: 255}
+		earthMid := color.RGBA{R: 128, G: 112, B: 78, A: 255}
+		grassLit := color.RGBA{R: 148, G: 188, B: 74, A: 255}
+		grassShade := color.RGBA{R: 54, G: 102, B: 34, A: 255}
+		for y := 4; y < TileSize-4; y++ {
+			for x := 4; x < TileSize-4; x++ {
+				nx := float64(x-ox) / rx
+				ny := float64(y-oy) / ry
+				wob := 0.16 * fbm2(float64(cx*TileSize+x), float64(cy*TileSize+y), 14.0)
+				d := math.Hypot(nx, ny) + wob
+				if d > 1.05 {
+					continue
 				}
-				img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), c, t*0.86))
-			} else if d <= 0.92 {
-				t := smoothstep(0.92, 0.45, d)
-				top := lerpRGBA(grassShade, grassLit, smoothstep(0.65, -0.65, ny+nx*0.35))
-				img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), top, t*0.78))
+				if d > 0.76 && ny > 0.14 {
+					t := 1.0 - smoothstep(0.76, 1.05, d)
+					c := earthMid
+					if ny > 0.42 {
+						c = earthDark
+					}
+					img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), c, t*0.80))
+				} else if d <= 0.88 {
+					t := 1.0 - smoothstep(0.42, 0.88, d)
+					sun := 1.0 - smoothstep(-0.65, 0.65, ny+nx*0.35)
+					top := lerpRGBA(grassShade, grassLit, sun)
+					img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), top, t*0.58))
+				}
 			}
 		}
 	}
-	switch variant {
+
+	// Irregular boulder/shrub accents (~55% of highland cells) so boulders never
+	// line up on a 64px lattice.
+	switch (h >> 2) % 5 {
 	case 0:
-		drawBoulder(img, ox-7, oy+5, 5)
-		drawBoulder(img, ox+7, oy+4, 4)
-		drawShrubClump(img, ox+1, oy-5, 5)
+		drawBoulder(img, ox-4, oy+4, 5)
+		drawBoulder(img, ox+5, oy+2, 3)
 	case 1:
-		drawBoulder(img, ox+5, oy+6, 5)
-		drawShrubClump(img, ox-6, oy-3, 5)
-		drawShrubClump(img, ox+8, oy-6, 4)
-	default:
-		drawBoulder(img, ox-2, oy+4, 6)
-		drawBoulder(img, ox-11, oy+3, 4)
-		drawBoulder(img, ox+9, oy+5, 4)
-		drawShrubClump(img, ox-3, oy-7, 4)
+		drawShrubClump(img, ox, oy-2, 6)
+		drawBoulder(img, ox+6, oy+5, 4)
+	case 2:
+		drawShrubClump(img, ox-4, oy, 5)
+		drawShrubClump(img, ox+6, oy-3, 4)
+	case 3:
+		drawBoulder(img, ox, oy+3, 5)
 	}
 }
 
@@ -931,10 +1042,10 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		}
 		stampBuildingsKeyed(img, getHarbourHall(), ox, oy, false)
 	} else {
-		// 4 distinct architectural districts selected with a 4-color checkerboard
-		// formula ((cx&1) + (cy&1)*2) rotated by coarse cell hash — mathematically
-		// guarantees ZERO orthogonal AND ZERO diagonal repetition in any 2×2 block!
-		role := (((cx & 1) + (cy&1)*2) + ((cx>>1)*3 + (cy>>1)*5)) & 3
+		// Pure 4-color parity checkerboard guarantees a bijection onto {0, 1, 2, 3}
+		// in every 2×2 window anywhere on the map: zero orthogonal AND zero
+		// diagonal district repetition across 100% of settlements.
+		role := (cx & 1) + (cy&1)*2
 		if tt == common.TerrainTypeGhostTown {
 			stampBuildingsKeyed(img, rawTileRGBA(GetTerrainTile(tt)), 0, 0, (cx+cy)&1 == 1)
 		} else {
