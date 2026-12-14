@@ -22,10 +22,6 @@ type shipCourse struct {
 	Active, Short          bool
 }
 
-func (gs *GameState) canPlotPort() bool {
-	return gs.company.Duty == navigator && gs.company.Officer.XP >= 1
-}
-
 func (gs *GameState) courseLabel() string {
 	if gs.course.Active && gs.company.helmsman() == nil {
 		return "Hold heading"
@@ -145,7 +141,7 @@ func (gs *GameState) startCourse() {
 			return
 		}
 		if !gs.canPlotPort() {
-			gs.setNotice("Port routes need a navigator with 1 XP · Plot waypoints instead")
+			gs.setNotice(gs.plotHint())
 			return
 		}
 		if port == gs.adjacentDockTown() {

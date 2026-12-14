@@ -137,13 +137,16 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	ornament(dst, cx, 178, 72)
 	drawTextCentered(dst, truncateText(gs.courseLabel(), sidePanelRect.Min.X-chart.Max.X-12, gfx.FaceHeading()), cx, 200, gfx.FaceHeading(), colorHeadingNeedle)
 	drawTextCentered(dst, "Orders · "+gs.course.orderLabel(), cx, 228, gfx.FaceMedium(), colorText)
+	drawTextCentered(dst, gs.plannerLabel(), cx, 252, gfx.FaceMedium(), menuGold)
 	help := []string{"Tap water to plot.", "Arrows move 1 tile.", "WASD moves 10.", "Space adds a point.", "", "Tap a port to mark", "or cycle with P."}
 	if gs.company.helmsman() == nil {
 		help = append(help, "N holds heading.", "Assign a helmsman", "with K, A, E at sea.")
 	} else if gs.canPlotPort() {
 		help = append(help, "N sails to a mark", "or follows points.")
+	} else if gs.company.captainCanPlot() {
+		help = append(help, "T to plot as captain.", "N follows points.")
 	} else {
-		help = append(help, "Port routes need a", "navigator with 1 XP.", "N follows points.")
+		help = append(help, "Earn 1 XP to plot", "a port route.", "N follows points.")
 	}
 	for i, line := range help {
 		drawTextCentered(dst, line, cx, 292+i*24, gfx.FaceBody(), colorText)

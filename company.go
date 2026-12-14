@@ -48,15 +48,16 @@ func (o officer) dutyPerk(duty assignment) string {
 }
 
 type shipCompany struct {
-	Profile    character
-	Portrait   int // One-based tile chosen during creation. Zero keeps the seeded captain.
-	Captain    string
-	Officer    officer
-	Companions []officer
-	Deliveries int `json:"-"`
-	Duty       assignment
-	Hands      int
-	Helm       int
+	Profile      character
+	Portrait     int // One-based tile chosen during creation. Zero keeps the seeded captain.
+	Captain      string
+	Officer      officer
+	Companions   []officer
+	Deliveries   int `json:"-"`
+	Duty         assignment
+	Hands        int
+	Helm         int
+	CaptainPlots bool
 }
 
 // Portraits in heroes.jpg, in row order.
@@ -207,7 +208,7 @@ func (gs *GameState) assign(duty assignment) {
 	c.Duty = duty
 	if gs.course.PortID != "" && !gs.canPlotPort() {
 		gs.clearCourse()
-		gs.setNotice("Port course cancelled · Assign a navigator with 1 XP to resume")
+		gs.setNotice("Port course stopped · Check plotting options on chart (M)")
 	}
 	gs.heroIndex = 0
 }
