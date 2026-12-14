@@ -62,8 +62,24 @@ func (gs *GameState) shipScreen() overlayScreen {
 	cfg := gs.playerSailing()
 	speed := cfg.EffectiveSpeed(s.Heading, s.Sail, s.Wind) * float64(gs.clock.TicksPerDay()) / 24
 	helm := "You have the helm"
-	if gs.course.Active {
-		helm = "Crew at the helm"
+	order := gs.courseLabel() + "   ·   " + gs.course.orderLabel() + " orders"
+	if gs.course.Active || gs.pursuit.Mode != 0 {
+		helm = gs.company.helmName() + " at the helm"
+		if hero := gs.company.helmsman(); hero != nil {
+			helm += fmt.Sprintf("   ·   %+d%% speed", gs.company.helmBonus(hero))
+		} else {
+			order = "Holding heading and sail only. Assign a helmsman with A, E."
+		}
+	}
+	if ship := gs.quarry(); ship != nil {
+		action := "Tracking"
+		switch gs.pursuit.Mode {
+		case shadow:
+			action = "Shadowing"
+		case intercept:
+			action = "Intercepting"
+		}
+		order = action + " " + ship.GetName()
 	}
 	sails := "Standard sails"
 	if gs.hold.FineSailsPurchased {
@@ -89,7 +105,7 @@ func (gs *GameState) shipScreen() overlayScreen {
 			{label: "SAIL", value: s.Sail.Label()},
 			{label: "SPEED", value: fmt.Sprintf("%.1f tiles/h", speed)},
 		}},
-		{kind: rowCallout, icon: wheelIcon, text: helm, subtext: gs.courseLabel() + "   ·   " + gs.course.orderLabel() + " orders"},
+		{kind: rowCallout, icon: wheelIcon, text: helm, subtext: order},
 		{kind: rowSection, text: "SEAWORTHINESS"},
 		{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: repair},
 		{kind: rowCallout, icon: sailIcon, text: "Rigging", subtext: sails},

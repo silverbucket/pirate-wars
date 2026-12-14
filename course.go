@@ -27,6 +27,9 @@ func (gs *GameState) canPlotPort() bool {
 }
 
 func (gs *GameState) courseLabel() string {
+	if gs.course.Active && gs.company.helmsman() == nil {
+		return "Hold heading"
+	}
 	if n := len(gs.course.Points); n > 0 {
 		if n == 1 {
 			return "1 waypoint"
@@ -130,6 +133,10 @@ func (gs *GameState) plannedRoute(id string) []common.Coordinates {
 }
 
 func (gs *GameState) startCourse() {
+	if gs.company.helmsman() == nil {
+		gs.holdHeading()
+		return
+	}
 	c := &gs.course
 	if len(c.Points) == 0 {
 		port := gs.markedPort()
@@ -162,7 +169,7 @@ func (gs *GameState) startCourse() {
 	c.Active = true
 	gs.pursuit = pursuit{}
 	ViewType = world.ViewTypeMainMap
-	gs.setNotice("Crew has the helm · " + gs.courseLabel() + " · R to run")
+	gs.setNotice(gs.company.helmName() + " at helm · " + gs.courseLabel() + " · R to run")
 }
 
 // Follow each leg as a straight line, rounding the next step onto the grid.
@@ -189,6 +196,10 @@ func (gs *GameState) trafficBlocks(at common.Coordinates) bool {
 // Choose helm and sail only. The normal movement tick still charges speed,
 // checks occupancy and moves traders before the watch reports the result.
 func (gs *GameState) steerCourse() {
+	if gs.company.helmsman() == nil {
+		gs.checkHeading()
+		return
+	}
 	c := &gs.course
 	from := gs.player.GetPos()
 	var next common.Coordinates
@@ -253,7 +264,7 @@ func (gs *GameState) checkCourse() {
 			c.PortID = ""
 			return
 		}
-	} else if c.Points[0] == pos {
+	} else if len(c.Points) > 0 && c.Points[0] == pos {
 		c.LegStart = pos
 		c.Points = c.Points[1:]
 		if len(c.Points) == 0 {

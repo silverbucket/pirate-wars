@@ -104,13 +104,29 @@ screen for the selected merchant. The captain still had to choose a demand.
 
 Separate tests resumed an interception after reload, held two to three
 tiles from a repositioned merchant and used T then N to return to the
-Port Indigo course. Next, compare watch assignments on the same passage.
+Port Indigo course.
+
+### Staffing the helm
+
+On the build based on `c02e22b`, two scripted 1280×800 runs on seed 42
+hired Barbara Morse in Coral Gate and gave navigator Hailey Xensor 1 XP.
+K, A, Right and a tap on Assign (E) put Barbara at the helm. B added
+galley duty. The helm bonus fell from +12% to +2%. The ship page showed
+Barbara, the active bonus and the Port Indigo course. Both runs used N
+and R and stopped at full hull. Barbara arrived at tick 348 on helm duty
+alone and tick 355 when she also cooked. The navigator covering the helm
+without a recruit reached the same port at tick 355 in the route test.
+
+On a fresh voyage K, A, E, K, 2 and N gave green hands the current
+heading at half sail. D returned control to the captain. Tests also
+checked a reload at sea, stops before rocks, shoals and waypoint turns,
+and relieving and replacing the helmsman mid-passage.
 
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
-1. Compare a dedicated helmsman with a navigator covering two posts. Show the workload cost, who is steering and which orders a green watch needs help with.
+1. Compare the captain plotting a passage with a navigator planning it. Keep the same helmsman on both voyages.
 2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
 3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
 4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.

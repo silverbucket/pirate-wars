@@ -104,7 +104,7 @@ func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets ma
 	}
 	// Each move costs one tile on a shortest path. For a wind-aware path,
 	// price each heading once and use the fastest as A*'s lower bound.
-	cfg := gs.playerSailing()
+	cfg := gs.watchSailing()
 	var costs [8][2]float64
 	fastest := math.Inf(1)
 	for i, d := range common.Directions {
@@ -190,7 +190,7 @@ func (gs *GameState) revisePassage() {
 // Estimate ticks at the present wind. A turn beyond one octant takes
 // extra ticks under furled sail before the ship can make way.
 func (gs *GameState) passageTicks(path []common.Coordinates) int {
-	cfg := gs.playerSailing()
+	cfg := gs.watchSailing()
 	nav := gs.player.Navigation()
 	ticks := 0
 	for _, p := range path {

@@ -132,6 +132,13 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 0)
+	// Keep the same helmsman on both voyages so a change of navigator
+	// affects route selection without changing trim.
+	helm := gs.recruits[0]
+	helm.Station = lookout
+	helm.Profile.Attributes = startingAttributes("Merchant")
+	gs.company.Companions = []officer{helm}
+	gs.company.Helm = helm.Home + 1
 	mate := &gs.company.Officer
 	mate.XP = 1
 	mate.Profile.Attributes = startingAttributes("Explorer")

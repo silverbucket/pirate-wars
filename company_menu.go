@@ -69,13 +69,21 @@ func (p companyPage) label() string {
 }
 
 func (gs *GameState) heroPost() string {
+	hero := gs.company.hero(gs.heroIndex)
+	post := string(hero.Station)
 	if gs.heroIndex == 0 {
-		return "First officer"
+		post = "First officer"
 	}
-	if duty := gs.company.hero(gs.heroIndex).Station; duty != "" {
-		return string(duty)
+	if hero == gs.company.helmsman() {
+		if post == "" {
+			return "Helmsman"
+		}
+		return post + " + helm"
 	}
-	return "Off watch"
+	if post == "" {
+		return "Off watch"
+	}
+	return post
 }
 
 func (gs *GameState) staff(duty assignment) {
@@ -94,6 +102,7 @@ func (gs *GameState) staff(duty assignment) {
 }
 
 func (gs *GameState) postsScreen() overlayScreen {
+	const postHeight = 54
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
 	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%s   ·   %s   ·   %d XP", hero.Name, gs.heroPost(), hero.XP)}}
@@ -102,6 +111,23 @@ func (gs *GameState) postsScreen() overlayScreen {
 	} else {
 		rows = append(rows, overlayRow{text: "Hire another hero in port (H) to fill specialist posts."})
 	}
+	helmLabel, helmStyle := "Assign (E)", btnInfo
+	steering := hero == c.helmsman()
+	if steering {
+		helmLabel, helmStyle = "Relieve (E)", btnGhost
+	}
+	work := "Dedicated helm"
+	if c.sharedHelm(hero) {
+		work = "Shared (−10 points)"
+	}
+	if !steering {
+		work = "Preview · " + work
+	}
+	rows = append(rows, overlayRow{
+		kind: rowCallout, height: postHeight, text: "Helmsman", badge: c.helmName(), selected: steering,
+		subtext: fmt.Sprintf("%s · %+d%% speed", work, c.helmBonus(hero)),
+		buttons: []overlayAction{{label: helmLabel, style: helmStyle, do: gs.toggleHelm}},
+	})
 	header := "FIRST OFFICER   ·   PREVIEW FOR " + hero.Name
 	if gs.job.accepted {
 		header = "FIRST OFFICER   ·   LOCKED UNTIL DELIVERY"
@@ -112,7 +138,7 @@ func (gs *GameState) postsScreen() overlayScreen {
 		if gs.heroIndex == 0 {
 			label = "Switch"
 		}
-		row := overlayRow{kind: rowCallout, height: 56, text: string(duty), subtext: hero.dutyPerk(duty)}
+		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: hero.dutyPerk(duty)}
 		if duty == c.Duty {
 			row.badge = c.Officer.Name
 			row.selected = gs.heroIndex == 0
@@ -122,13 +148,13 @@ func (gs *GameState) postsScreen() overlayScreen {
 		}
 		rows = append(rows, row)
 	}
-	header = "SPECIALISTS   ·   ONE POST PER COMPANION"
+	header = "SPECIALISTS   ·   ONE SPECIALTY PER COMPANION"
 	if gs.heroIndex == 0 && len(c.Companions) > 0 {
 		header = "SPECIALISTS   ·   CHOOSE ANOTHER HERO WITH ← →"
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: header})
 	for i, duty := range specialistDuties {
-		row := overlayRow{kind: rowCallout, height: 56, text: string(duty), subtext: duty.perk()}
+		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: duty.perk()}
 		label, style := "Assign", btnInfo
 		if current := c.specialist(duty); current != nil {
 			row.badge = current.Name
