@@ -1,0 +1,163 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+// Zero leaves supplies under manual control. Fixed orders count rations
+// aboard, so a full order costs nothing on the next visit.
+const provisionPassage = 1
+
+var provisionOrders = [...]int{0, provisionPassage, 4, 6, maxFood}
+var provisionLimits = [...]int{0, 4, 8}
+
+func (gs *GameState) spendableGold() int {
+	if !gs.stores.Reserve {
+		return gs.hold.Gold
+	}
+	return max(0, gs.hold.Gold-wages-gs.stores.Arrears)
+}
+
+func (gs *GameState) toggleReserve() { gs.stores.Reserve = !gs.stores.Reserve }
+
+func (gs *GameState) cycleProvisions() {
+	u := &gs.stores
+	if gs.company.Duty != quartermaster {
+		u.Provision = 0
+		gs.setNotice("Assign a quartermaster at sea · K then Q")
+		return
+	}
+	i := slices.Index(provisionOrders[:], u.Provision)
+	u.Provision = provisionOrders[(i+1)%len(provisionOrders)]
+	gs.estimateStores()
+}
+
+func (gs *GameState) cycleLimit() {
+	i := slices.Index(provisionLimits[:], gs.stores.Limit)
+	gs.stores.Limit = provisionLimits[(i+1)%len(provisionLimits)]
+}
+
+// The clock stops at dock. Compute the route on entry to Supplies and
+// again at departure in case the captain changed the mark or refitted.
+func (gs *GameState) estimateStores() {
+	gs.storePassage = passageEstimate{}
+	if gs.stores.Provision != provisionPassage || gs.company.Duty != quartermaster {
+		return
+	}
+	if port := gs.markedPort(); port != nil && port != gs.dockTown {
+		gs.storePassage = gs.estimatePassage(gs.plannedRoute(port.GetID()))
+	}
+}
+
+type provisionQuote struct {
+	target, buy, keep int
+	issue             string
+}
+
+func (gs *GameState) provisionQuote() provisionQuote {
+	u := gs.stores
+	q := provisionQuote{target: u.Provision, keep: wages + u.Arrears}
+	if u.Provision == 0 {
+		return provisionQuote{}
+	}
+	if gs.company.Duty != quartermaster {
+		return provisionQuote{issue: "Paused · Assign a quartermaster at sea (K, Q)"}
+	}
+	if u.Provision == provisionPassage {
+		if gs.markedPort() == nil || gs.markedPort() == gs.dockTown {
+			return provisionQuote{issue: "Mark another port or take a letter first"}
+		}
+		if !gs.storePassage.Valid {
+			return provisionQuote{issue: "No estimate · Choose a fixed target"}
+		}
+		q.target = gs.storePassage.Meals + 2
+		q.keep = max(q.keep, gs.storePassage.Wages)
+	}
+	budget := max(0, gs.hold.Gold-q.keep)
+	if u.Limit > 0 {
+		budget = min(budget, u.Limit)
+	}
+	q.buy = min(max(0, q.target-u.Food), maxFood-u.Food, budget/foodPrice)
+	switch {
+	case gs.hold.Gold < q.keep:
+		q.issue = fmt.Sprintf("Pay short %dg", q.keep-gs.hold.Gold)
+	case q.target > maxFood:
+		q.issue = fmt.Sprintf("Need %d · Stores hold %d", q.target, maxFood)
+	case u.Food+q.buy < q.target:
+		q.issue = fmt.Sprintf("Short %d", q.target-u.Food-q.buy)
+	}
+	return q
+}
+
+func (gs *GameState) provisionOnDeparture() {
+	if gs.dockTown == nil || gs.stores.Provision == 0 {
+		return
+	}
+	gs.estimateStores()
+	q := gs.provisionQuote()
+	report := ""
+	if q.buy > 0 {
+		cost := q.buy * foodPrice
+		gs.stores.Food += q.buy
+		gs.hold.Gold -= cost
+		report = fmt.Sprintf("%s bought %d rations", gs.company.Officer.Name, q.buy)
+		if q.buy == 1 {
+			report = gs.company.Officer.Name + " bought 1 ration"
+		}
+		gs.record(logEntry{Event: logEvent(report), Gold: -cost})
+		report += fmt.Sprintf(" · %dg", cost)
+	}
+	if q.issue != "" {
+		if report != "" {
+			report += " · "
+		}
+		report += q.issue
+	}
+	if report != "" {
+		gs.setNotice(report)
+	}
+}
+
+func (gs *GameState) reserveRow() overlayRow {
+	u := gs.stores
+	reserve := "Protect (R)"
+	if u.Reserve {
+		reserve = "Release (R)"
+	}
+	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: fmt.Sprintf("Wage reserve · %dg protected", gs.hold.Gold-gs.spendableGold()), subtext: fmt.Sprintf("Next pay and debt · %dg due · %dg free to spend", wages+u.Arrears, gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
+}
+
+func (gs *GameState) provisionRow() overlayRow {
+	u := gs.stores
+	mode := "Off"
+	detail := "Top up at departure. Keep gold for wages."
+	switch u.Provision {
+	case 0:
+	case provisionPassage:
+		mode = "Passage + 2"
+	default:
+		mode = fmt.Sprintf("%d rations", u.Provision)
+	}
+	q := gs.provisionQuote()
+	if q.target > 0 {
+		detail = fmt.Sprintf("Buy %d for %dg · Keep %dg for pay", q.buy, q.buy*foodPrice, q.keep)
+	}
+	if q.issue != "" {
+		detail = q.issue
+		if q.buy > 0 {
+			detail = fmt.Sprintf("Buy %d for %dg · %s", q.buy, q.buy*foodPrice, q.issue)
+		}
+	}
+	if gs.company.Duty != quartermaster && u.Provision == 0 {
+		detail = "Assign a quartermaster at sea with K then Q."
+	}
+	limit := u.Limit
+	if limit == 0 {
+		limit = maxFood * foodPrice
+	}
+	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: "Departure · " + mode, subtext: detail, buttons: []overlayAction{
+		{label: "Order (Q)", style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.Duty != quartermaster && u.Provision == 0, disabledReason: "Needs quartermaster"},
+		{label: fmt.Sprintf("Cap %dg (L)", limit), style: btnGhost, do: gs.cycleLimit},
+	}}
+}

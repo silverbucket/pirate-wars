@@ -11,6 +11,8 @@ const (
 
 type upkeep struct {
 	Food, Morale, Arrears int
+	Reserve               bool
+	Provision, Limit      int
 }
 
 func (gs *GameState) payday() (day, gold int) {
@@ -95,7 +97,11 @@ func (gs *GameState) upkeepTick() {
 }
 
 func (gs *GameState) buyFood() {
-	if gs.stores.Food >= maxFood || gs.hold.Gold < foodPrice {
+	if gs.stores.Food >= maxFood {
+		return
+	}
+	if reason := gs.purchaseReason(foodPrice); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	gs.stores.Food++
@@ -115,11 +121,9 @@ func (gs *GameState) storesScreen() overlayScreen {
 	if u.Food > 0 {
 		endurance = fmt.Sprintf("%d / %d rations · Fed through day %d", u.Food, maxFood, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()+u.Food)
 	}
-	foodReason := ""
+	foodReason := gs.purchaseReason(foodPrice)
 	if u.Food >= maxFood {
 		foodReason = "Stores full"
-	} else if gs.hold.Gold < foodPrice {
-		foodReason = "Need 2 gold"
 	}
 	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: "6 gold every two days. All wages paid.", accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
@@ -130,7 +134,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 		{kind: rowSection, text: "PROVISIONS"},
 		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("One ration feeds all %d hands at midnight.", gs.company.Hands), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "CREW PAY"},
-		pay,
+		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},
 		{text: fmt.Sprintf("Each missed meal or payday costs %d morale. Paying restores %d.", gs.company.hardship(), gs.company.paydayMorale())},

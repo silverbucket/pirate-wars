@@ -136,11 +136,26 @@ took over plotting. The ship reached Cape Finch on tick 504. All three
 arrivals had full hull. A separate test reloaded the shortest passage to
 Cape Finch and confirmed the crew could not take over without a navigator.
 
+### Quartermaster provisioning
+
+Two scripted 1280×800 voyages on seed 42 based on `b10e6c7` started
+with an Explorer captain, empty stores and 50 gold. K, Q, K, Enter, J
+and U opened Supplies with a letter for Cape Finch. Tapping Order and
+pressing R set Passage + 2 and protected 6 gold. L set the cap to 4 gold.
+The preview showed two rations and a shortfall of one. M showed 44 gold
+free at the merchant. U and L raised the cap to 8. Leaving port bought
+three rations for 6 gold in one log entry. The manual run used B three times.
+
+Both runs used M, T, N and R to sail and arrived at tick 519 with full
+hull, 38 gold, 80 morale, one ration and no debt. The shift in wind meant
+two meals were needed on a passage initially estimated at one. Keep the
+extra meals visible when comparing the cook’s contribution.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
-1. Use the Cape Finch letter to compare manual purchases with quartermaster provisioning and a wage reserve.
+1. Compare food use and morale over several midnights with and without a skilled cook.
 2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
 3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
 4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.

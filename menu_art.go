@@ -214,11 +214,15 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		}
 		drawTextCentered(dst, cause, left, h-92, gfx.FaceTitle(), colorWarn)
 	} else {
+		gold := fmt.Sprintf("%d gold", gs.hold.Gold)
+		if ViewType == world.ViewTypeDock && gs.stores.Reserve {
+			gold = fmt.Sprintf("%dg free", gs.spendableGold())
+		}
 		for i, stat := range []struct {
 			icon  menuIcon
 			label string
 		}{
-			{coinIcon, fmt.Sprintf("%d gold", gs.hold.Gold)},
+			{coinIcon, gold},
 			{shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())},
 			{breadIcon, fmt.Sprintf("%d rations", gs.stores.Food)}} {
 			x := left - 219 + i*152

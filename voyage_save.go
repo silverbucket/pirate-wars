@@ -148,6 +148,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		if u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears%wages != 0 || u.Arrears/wages > s.Tick/gs.clock.TicksPerDay()/2 {
 			return nil, errInvalidVoyage
 		}
+		if !slices.Contains(provisionOrders[:], u.Provision) || !slices.Contains(provisionLimits[:], u.Limit) {
+			return nil, errInvalidVoyage
+		}
 		gs.stores = u
 	}
 	if s.Company != nil {

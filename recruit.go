@@ -44,7 +44,11 @@ func (gs *GameState) canHire(hero officer) bool {
 
 func (gs *GameState) hireHero() {
 	hero := gs.localRecruit()
-	if !gs.canHire(hero) || gs.hold.Gold < gs.company.heroCost() {
+	if !gs.canHire(hero) {
+		return
+	}
+	if reason := gs.purchaseReason(gs.company.heroCost()); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	gs.hold.Gold -= gs.company.heroCost()
@@ -54,7 +58,11 @@ func (gs *GameState) hireHero() {
 }
 
 func (gs *GameState) hireHand() {
-	if gs.company.Hands >= maxHands || gs.hold.Gold < handPrice {
+	if gs.company.Hands >= maxHands {
+		return
+	}
+	if reason := gs.purchaseReason(handPrice); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	gs.hold.Gold -= handPrice
@@ -112,9 +120,14 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	hero := gs.localRecruit()
 	card := overlayRow{kind: rowCallout, text: hero.Name + " · " + hero.Background, subtext: hero.Ambition}
 	if gs.canHire(hero) {
-		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: gs.hold.Gold < gs.company.heroCost(), disabledReason: "Not enough gold"}}
+		reason := gs.purchaseReason(gs.company.heroCost())
+		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: reason != "", disabledReason: reason}}
 	} else {
 		card.badge = "ABOARD"
+	}
+	handReason := gs.purchaseReason(handPrice)
+	if gs.company.Hands >= maxHands {
+		handReason = "Crew full"
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: "LOCAL HERO   ·   ASSIGN DUTIES ABOARD YOUR SHIP (K)"},
@@ -123,7 +136,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 			{label: "NAVIGATOR", value: fmt.Sprintf("+%d%% close-hauled speed", hero.CloseBonus)},
 			{label: "QUARTERMASTER", value: fmt.Sprintf("Second route · %dg share", hero.Share)},
 		}},
-		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d", gs.company.Hands, maxHands), subtext: "Outnumber traders to win demands.", buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: gs.hold.Gold < handPrice || gs.company.Hands >= maxHands}}},
+		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d", gs.company.Hands, maxHands), subtext: "Outnumber traders to win demands.", buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: handReason != "", disabledReason: handReason}}},
 		{kind: rowSection, text: "CREW FAVORS   ·   1 XP EACH FOR YOU AND YOUR HERO"},
 	}
 	mate := gs.company.hero(gs.heroIndex)

@@ -42,7 +42,11 @@ func (gs *GameState) checkHull() {
 
 func (gs *GameState) repairHull() {
 	cost := gs.repairCost()
-	if cost == 0 || gs.hold.Gold < cost {
+	if cost == 0 {
+		return
+	}
+	if reason := gs.purchaseReason(cost); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	gs.hold.Gold -= cost
@@ -54,9 +58,10 @@ func (gs *GameState) repairRow() overlayRow {
 	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
 	if gs.damage > 0 {
 		cost := gs.repairCost()
+		reason := gs.purchaseReason(cost)
 		r.accentColor = colorWarn
 		r.subtext = "Restore hull to 100%. At zero, the ship sinks."
-		r.buttons = []overlayAction{{label: fmt.Sprintf("Repair · %dg (R)", cost), style: btnPrimary, do: gs.repairHull, disabled: gs.hold.Gold < cost, disabledReason: "Not enough gold"}}
+		r.buttons = []overlayAction{{label: fmt.Sprintf("Repair · %dg (R)", cost), style: btnPrimary, do: gs.repairHull, disabled: reason != "", disabledReason: reason}}
 	}
 	return r
 }

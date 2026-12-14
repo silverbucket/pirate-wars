@@ -63,19 +63,21 @@ type GameState struct {
 	logPage       int
 	logReturnView int
 
-	seed        uint64
-	paused      bool
-	initialized bool
-	logger      *zap.SugaredLogger
-	world       *world.MapView
-	player      *entities.Avatar
-	npcs        *npc.Npcs
-	towns       *town.Towns
-	sailingCfg  sailing.Config
-	wind        *sailing.Wind
-	economyCfg  economy.Config
-	clock       *economy.Clock
-	hold        player.Hold
+	seed         uint64
+	paused       bool
+	initialized  bool
+	logger       *zap.SugaredLogger
+	world        *world.MapView
+	player       *entities.Avatar
+	npcs         *npc.Npcs
+	towns        *town.Towns
+	sailingCfg   sailing.Config
+	wind         *sailing.Wind
+	economyCfg   economy.Config
+	clock        *economy.Clock
+	hold         player.Hold
+	storePassage passageEstimate
+
 	dockTown    *town.Town
 	dockPage    dockPage
 	tavernRumor tavern.Rumor
