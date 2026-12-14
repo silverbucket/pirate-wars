@@ -439,12 +439,20 @@ func miniMapKeyMap() KeyMap {
 			label: "Exit minimap",
 			exec: func(m *GameState) {
 				m.chartCursor = nil
+				m.preview = nil
 				ViewType = world.ViewTypeMainMap
 			},
 		},
 		{key: []string{"N"}, cat: KeyCatAction, label: "Set course", exec: func(m *GameState) {
 			m.chartCursor = nil
 			m.startCourse()
+		}},
+		{key: []string{"V"}, cat: KeyCatAction, label: "Estimate", exec: func(m *GameState) {
+			if m.preview != nil {
+				m.preview = nil
+				return
+			}
+			m.comparePassages()
 		}},
 		{key: []string{"B"}, cat: KeyCatAction, label: "Orders", exec: (*GameState).cycleOrder},
 		{

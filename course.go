@@ -18,7 +18,7 @@ type shipCourse struct {
 	Points, Route          []common.Coordinates
 	LegStart               common.Coordinates
 	PortID, Order, WatchID string
-	Active                 bool
+	Active, Short          bool
 }
 
 func (gs *GameState) canPlotPort() bool {
@@ -49,6 +49,10 @@ func (gs *GameState) cycleOrder() {
 		c.Order = ""
 	}
 	c.WatchID = ""
+	if gs.preview != nil {
+		gs.comparePassages()
+		return
+	}
 	gs.setNotice("Orders · " + c.orderLabel())
 }
 
@@ -76,6 +80,7 @@ func (gs *GameState) stopCourse(message string) {
 }
 
 func (gs *GameState) clearCourse() {
+	gs.preview = nil
 	if gs.course.Active {
 		gs.stopCourse("Course cancelled")
 	}
@@ -106,9 +111,17 @@ func (gs *GameState) addWaypoint(at common.Coordinates) {
 	if len(c.Points) == 0 {
 		c.LegStart = from
 	}
+	c.Short = false
 	c.PortID = ""
 	c.Points = append(c.Points, at)
 	gs.setNotice(gs.courseLabel() + " · N to sail")
+}
+
+func (gs *GameState) plannedRoute(id string) []common.Coordinates {
+	if gs.course.Short {
+		return gs.shortPortRoute(id, gs.course.Order == "Avoid")
+	}
+	return gs.portRoute(id, gs.course.Order == "Avoid")
 }
 
 func (gs *GameState) startCourse() {
@@ -127,13 +140,20 @@ func (gs *GameState) startCourse() {
 			gs.setNotice("Already alongside · Enter to dock at sea")
 			return
 		}
-		route := gs.portRoute(port.GetID(), c.Order == "Avoid")
+		var route []common.Coordinates
+		if gs.preview != nil {
+			c.Short = gs.preview.selected == 1
+			route = gs.preview.choices[gs.preview.selected].path
+		} else {
+			route = gs.plannedRoute(port.GetID())
+		}
 		if len(route) == 0 {
 			gs.setNotice("No clear passage · Check traffic and orders")
 			return
 		}
 		c.PortID, c.Route = port.GetID(), route
 	}
+	gs.preview = nil
 	c.Active = true
 	gs.pursuit = pursuit{}
 	ViewType = world.ViewTypeMainMap
@@ -169,7 +189,7 @@ func (gs *GameState) steerCourse() {
 	var next common.Coordinates
 	if c.PortID != "" {
 		if gs.trafficBlocks(c.Route[0]) {
-			c.Route = gs.portRoute(c.PortID, c.Order == "Avoid")
+			c.Route = gs.plannedRoute(c.PortID)
 			if len(c.Route) == 0 {
 				gs.stopCourse("Traffic blocks the passage · N to retry")
 				return
@@ -219,6 +239,7 @@ func (gs *GameState) checkCourse() {
 		}
 		if len(c.Route) == 0 {
 			gs.stopCourse("Arrived at " + gs.courseLabel() + " · Enter to dock")
+			c.Short = false
 			c.PortID = ""
 			return
 		}

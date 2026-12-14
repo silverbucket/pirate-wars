@@ -65,6 +65,29 @@ Seed 0 took 767 ticks without the perk. All ships arrived with full hull.
 The crew can only estimate the current wind. Check whether players notice
 the benefit at high speed before adding more alerts.
 
+### Comparing passages
+
+On the working build based on `eb07458`, seed 42 at 1280×800 started with
+a test navigator at 1 XP. Enter, J, Escape, M and a tap on Estimate showed
+45 tiles with four shoals in 18 hours for Follow wind. Fewest tiles showed
+37 tiles with 31 shoals in 83 hours. With two rations and 2 gold aboard,
+the second card warned of a shortfall of one ration and 4 gold. Tapping
+that card, then pressing N and R, slowed the ship at the one-ration warning.
+R resumed acceleration. The ship reached Port Indigo on tick 341 with full
+hull. This was about 34 hours. The chart now shows the next wind shift so
+the player can judge how long the departure conditions will last.
+
+### Remaining delegation playtests
+
+Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
+
+1. Compare a dedicated helmsman with a navigator covering two posts. Show the workload cost, who is steering and which orders a green watch needs help with.
+2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
+3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
+4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
+5. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
+6. Revisit independent ships after the single-ship playtests pass.
+
 ## Independent commands
 
 Defer fleet management until one ship can reliably navigate, trade, handle encounters, pay and feed its crew, and resume orders after a reload. Officers must retain their skills and history across assignments.

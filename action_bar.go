@@ -84,8 +84,12 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		}
 	case "Minimap":
 		return "Chart (M)"
+	case "Estimate":
+		if gs.preview != nil {
+			return "Back (V)"
+		}
 	case "Exit minimap":
-		return "Close chart (M/Enter/Esc)"
+		return "Close (M/Enter/Esc)"
 	case "Examine left":
 		return "Previous (←/H/A)"
 	case "Examine right":
@@ -188,6 +192,11 @@ func (gs *GameState) buildAuxTargets() []auxHitTarget {
 		return gs.overlayCardTargets(gs.currentOverlayScreen())
 	}
 	var out []auxHitTarget
+	if ViewType == world.ViewTypeMiniMap && gs.preview != nil {
+		for i := range gs.preview.choices {
+			out = append(out, auxHitTarget{rect: gs.passageCard(i), action: func() { gs.preview.selected = i }})
+		}
+	}
 	for _, b := range gs.sideCommands() {
 		out = append(out, auxHitTarget{rect: b.rect, action: b.action})
 	}
