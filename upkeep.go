@@ -122,14 +122,16 @@ func (gs *GameState) storesScreen() overlayScreen {
 	} else if gs.hold.Gold < u.Arrears {
 		payReason = "Need the full amount"
 	}
-	return overlayScreen{title: "Ship's stores", subtitle: fmt.Sprintf("%d hands aboard", gs.company.Hands), rows: []overlayRow{
+	return overlayScreen{title: "Ship's stores", subtitle: "Feed the Crew", rows: []overlayRow{
 		{kind: rowSection, text: "PROVISIONS"},
-		{kind: rowCallout, text: endurance, subtext: "One ration feeds all hands at midnight.", accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, text: endurance, subtext: fmt.Sprintf("One ration feeds all %d hands at midnight.", gs.company.Hands), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "CREW PAY"},
 		{kind: rowCallout, text: gs.payForecast(), subtext: fmt.Sprintf("6g every two days, plus %dg overdue.", u.Arrears), accentColor: colorHeadingNeedle, buttons: []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: payReason != "", disabledReason: payReason}}},
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
+		{kind: rowMorale, height: 12},
 		{text: "Each missed meal or payday costs 20 morale. Paying restores 5."},
 		{text: "Below 40 morale, speed drops 25%. At zero, the crew leaves."},
+		{kind: rowSpacer},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},
 	}}
 }

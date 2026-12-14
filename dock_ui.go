@@ -7,6 +7,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/hail"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
@@ -23,20 +24,6 @@ const (
 	dockPageCrew
 	dockPageStores
 )
-
-// goodDotColor gives each trade commodity an instant visual cue in the market table.
-func goodDotColor(g economy.Good) color.Color {
-	switch g {
-	case economy.GoodRum:
-		return color.RGBA{R: 235, G: 168, B: 74, A: 255}
-	case economy.GoodPowder:
-		return color.RGBA{R: 224, G: 108, B: 104, A: 255}
-	case economy.GoodCloth:
-		return color.RGBA{R: 112, G: 186, B: 232, A: 255}
-	default:
-		return colorBrass
-	}
-}
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
 // Zero defaults to 1; -1 represents Max (fill hold / sell entire stack).
@@ -186,63 +173,34 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 
 // dockMenuScreen is the dock landing page.
 func (gs *GameState) dockMenuScreen() overlayScreen {
-	km := dockKeyMap()
-	openCrew := func() { gs.openDockPage(dockPageCrew) }
-	openMerchant := func() { gs.openDockPage(dockPageMerchant) }
-	openShipwright := func() { gs.openDockPage(dockPageShipwright) }
-
 	rows := gs.courierRows()
-	rows = append(rows,
-		overlayRow{kind: rowSection, text: "PORT SERVICES"},
-		overlayRow{kind: rowCallout, text: fmt.Sprintf("First officer %s · %s", gs.company.Officer.Name, gs.company.Duty), subtext: fmt.Sprintf("%d hands aboard · Review duties and letter offers", gs.company.Hands), accentColor: colorHeadingNeedle, cardAction: openCrew, buttons: []overlayAction{{label: barLabelFor(km, "Crew"), style: btnInfo, do: openCrew}}},
-		overlayRow{
-			kind:        rowCallout,
-			text:        "Merchant Exchange",
-			subtext:     "Buy and sell rum, powder, and cloth at local port rates",
-			accentColor: colorBrass,
-			cardAction:  openMerchant,
-			buttons: []overlayAction{{
-				label: barLabelFor(km, "Merchant"),
-				style: btnPrimary,
-				do:    openMerchant,
-			}},
-		},
-		overlayRow{
-			kind:        rowCallout,
-			text:        "Harbour Tavern",
-			subtext:     "Hear trader rumours and chart profitable shortage leads",
-			accentColor: colorGood,
-			cardAction:  gs.openTavern,
-			buttons: []overlayAction{{
-				label: barLabelFor(km, "Tavern"),
-				style: btnDefault,
-				do:    gs.openTavern,
-			}},
-		},
-		overlayRow{
-			kind:        rowCallout,
-			text:        "Shipwright Yard",
-			subtext:     "Repair hull damage or fit fine sails",
-			accentColor: colorHeadingNeedle,
-			cardAction:  openShipwright,
-			buttons: []overlayAction{{
-				label: barLabelFor(km, "Shipwright"),
-				style: btnDefault,
-				do:    openShipwright,
-			}},
-		},
-		overlayRow{kind: rowSpacer},
-		overlayRow{buttons: []overlayAction{{
-			label: "Supplies (U)", style: btnInfo, do: func() { gs.openDockPage(dockPageStores) }}, {label: barLabelFor(km, "Leave dock"),
-			style: btnGhost,
-			do:    gs.closeDock,
-		}}},
-	)
-	return overlayScreen{
-		title:    gs.dockTown.GetName(),
-		subtitle: "Harbour Dock",
-		rows:     rows,
+	km := dockKeyMap()
+	rows = append(rows, overlayRow{kind: rowSection, text: "ASHORE"})
+	for _, stop := range []struct {
+		icon         menuIcon
+		name, detail string
+		page         dockPage
+	}{
+		{hatIcon, "Crew", fmt.Sprintf("%s · %s · %d hands", gs.company.Officer.Name, gs.company.Duty, gs.company.Hands), dockPageCrew},
+		{purseIcon, "Merchant", "Trade rum, powder and cloth", dockPageMerchant},
+		{mugIcon, "Tavern", "Hear rumours and mark a port on your chart", dockPageTavern},
+		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
+		{breadIcon, "Supplies", "Payday · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
+	} {
+		open := func() { gs.openDockPage(stop.page) }
+		if stop.page == dockPageTavern {
+			open = gs.openTavern
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, height: 72, icon: stop.icon, text: stop.name, subtext: stop.detail, cardAction: open, buttons: []overlayAction{{label: barLabelFor(km, stop.name), do: open}}})
 	}
+	index := 0
+	for i := range rows {
+		if rows[i].cardAction != nil {
+			rows[i].selected = index == gs.dockFocus
+			index++
+		}
+	}
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Where to, Captain?", rows: rows}
 }
 
 // dockMerchantScreen lists the town market with aligned columns, keyboard row
@@ -257,11 +215,11 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		{
 			kind: rowTableHeader,
 			cols: []tableCol{
-				{x: 30, text: "COMMODITY"},
-				{x: 170, text: "IN HOLD", right: true},
-				{x: 248, text: "STOCK", right: true},
-				{x: 318, text: "BUY", right: true},
-				{x: 382, text: "SELL", right: true},
+				{x: 72, text: "Goods"},
+				{x: 188, text: "Hold", right: true},
+				{x: 251, text: "Stock", right: true},
+				{x: 310, text: "Buy", right: true},
+				{x: 364, text: "Sell", right: true},
 			},
 		},
 	}
@@ -339,15 +297,15 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			kind:     rowTableRow,
 			striped:  i%2 == 1,
 			selected: i == gs.merchantSel,
-			dotColor: goodDotColor(good),
+			height:   68, icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
 				good.Label(), stock, buyPrice, sellPrice),
 			cols: []tableCol{
-				{x: 30, text: good.Label(), color: colorText, bold: true},
-				{x: 170, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
-				{x: 248, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
-				{x: 318, text: fmt.Sprintf("%dg", buyPrice), color: colorHeading, right: true, mono: true, bold: true},
-				{x: 382, text: fmt.Sprintf("%dg", sellPrice), color: colorGood, right: true, mono: true, bold: true},
+				{x: 72, text: good.Label(), color: colorText, bold: true},
+				{x: 188, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
+				{x: 251, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
+				{x: 310, text: fmt.Sprintf("%dg", buyPrice), color: colorHeading, right: true, mono: true, bold: true},
+				{x: 364, text: fmt.Sprintf("%dg", sellPrice), color: colorGood, right: true, mono: true, bold: true},
 			},
 			buttons: []overlayAction{
 				{
@@ -386,7 +344,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		overlayRow{
 			text:   selectedSummary,
 			dim:    true,
-			height: 18,
+			height: 38,
 		},
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
@@ -397,7 +355,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	)
 	return overlayScreen{
 		title:    fmt.Sprintf("Merchant — %s", t.GetName()),
-		subtitle: "Trade Goods",
+		subtitle: "Market Day",
 		rows:     rows,
 	}
 }
@@ -409,7 +367,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 		rumor = "The tavern has no fresh leads today."
 	}
 	quoted := fmt.Sprintf("“%s”", rumor)
-	lines := wrapText(quoted, 66)
+	lines := wrapTextPixels(quoted, overlayWidth-2*overlayPadding-64, gfx.FaceTitle())
 
 	rows := []overlayRow{
 		{kind: rowSection, text: "OVERHEARD AT THE BAR"},
@@ -454,7 +412,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	)
 	return overlayScreen{
 		title:    fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
-		subtitle: "Rumours & Leads",
+		subtitle: "Loose Lips",
 		rows:     rows,
 	}
 }
@@ -521,7 +479,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	)
 	return overlayScreen{
 		title:    fmt.Sprintf("Shipwright — %s", gs.dockTown.GetName()),
-		subtitle: "Vessel Upgrades",
+		subtitle: "Hull & Rigging",
 		rows:     rows,
 	}
 }
@@ -578,6 +536,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.dockTown = t
 	gs.updateCourier()
 	gs.dockPage = dockPageMenu
+	gs.dockFocus = 0
 	gs.merchantSel = 0
 	gs.merchantQty = 1
 	gs.tavernVisited = false

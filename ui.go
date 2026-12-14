@@ -61,9 +61,7 @@ var (
 	colorPanel       = color.RGBA{R: 19, G: 26, B: 37, A: 255}
 	colorPanelRaised = color.RGBA{R: 26, G: 36, B: 50, A: 255}
 	colorPanelWell   = color.RGBA{R: 14, G: 20, B: 29, A: 255}
-	colorModalBg     = color.RGBA{R: 21, G: 29, B: 41, A: 255}
 	colorModalHeader = color.RGBA{R: 28, G: 38, B: 54, A: 255}
-	colorRowStripe   = color.RGBA{R: 25, G: 34, B: 48, A: 255}
 	colorScrim       = color.NRGBA{R: 8, G: 12, B: 19, A: 185}
 
 	// Borders & nautical brass trim.

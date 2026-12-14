@@ -22,7 +22,7 @@ func voyageKeyMap() KeyMap {
 
 func (gs *GameState) voyageScreen() overlayScreen {
 	km := voyageKeyMap()
-	styles := []buttonStyle{btnPrimary, btnInfo, btnGhost}
+	styles := []buttonStyle{btnPrimary, btnDefault, btnGhost}
 	buttons := make([]overlayAction, 0, 3)
 	for i, item := range km[:3] {
 		exec := item.exec
@@ -47,8 +47,8 @@ func (gs *GameState) voyageScreen() overlayScreen {
 			},
 			{
 				kind:        rowCallout,
-				text:        "Single Voyage Save Slot",
-				subtext:     "Save replaces your previous voyage. Load discards unsaved progress and returns paused (Space to resume).",
+				text:        "One place in the logbook",
+				subtext:     "Save overwrites your last voyage. Load loses unsaved progress. Space resumes sailing.",
 				accentColor: colorBrass,
 			},
 			{kind: rowSpacer},

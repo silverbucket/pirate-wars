@@ -60,7 +60,7 @@ func (gs *GameState) playerSailing() sailing.Config {
 
 func (c shipCompany) roster() []overlayRow {
 	return []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("ABOARD   ·   CAPTAIN %s (YOU)   ·   %d HANDS", c.Captain, c.Hands)},
+		{kind: rowSection, text: fmt.Sprintf("Aboard   ·   Captain %s (you)   ·   %d hands", c.Captain, c.Hands)},
 		{kind: rowCallout, text: fmt.Sprintf("First officer %s · %s", c.Officer.Name, c.Duty), badge: fmt.Sprintf("%d XP", c.Officer.XP), subtext: c.Officer.Background + ". " + c.Officer.Ambition, accentColor: colorHeadingNeedle},
 	}
 }
@@ -70,7 +70,7 @@ func (c shipCompany) roster() []overlayRow {
 func (gs *GameState) tradeAdvice(job courierJob) string {
 	dest := gs.towns.GetByID(job.destination)
 	best := 0
-	advice := "No profitable five-unit load within budget and space."
+	advice := ""
 	for _, g := range economy.AllGoods {
 		buy, sell, hold := *gs.dockTown.Market(), *dest.Market(), gs.hold
 		if economy.BuyFromTown(&buy, &hold.Cargo, &hold.Gold, gs.economyCfg, g, 5) != 5 {
@@ -97,36 +97,37 @@ func (gs *GameState) crewScreen() overlayScreen {
 	if gs.job.accepted {
 		rows = append(rows, overlayRow{heading: true, text: "Duty locked · Letter for " + gs.towns.GetByID(gs.job.destination).GetName()}, overlayRow{text: "Deliver it to earn 1 XP and unlock reassignment."})
 	} else {
-		rows = append(rows, overlayRow{heading: true, text: fmt.Sprintf("What should %s do?", gs.company.Officer.Name)},
-			overlayRow{text: "Switch duties for free. Accept a letter at the dock to lock in that duty."})
+		rows = append(rows, overlayRow{kind: rowSection, text: "CHOOSE A DUTY   ·   TAKING A LETTER LOCKS IT IN"})
 		for i, duty := range duties {
 			offer := gs.offers[i]
-			detail := fmt.Sprintf("Sail %d%% faster close to the wind. Get the nearest letter.", gs.company.Officer.CloseBonus)
+			icon := compassIcon
+			perk := fmt.Sprintf("Sail %d%% faster close to the wind.", gs.company.Officer.CloseBonus)
 			if duty == quartermaster {
-				detail = "This port has no second letter to broker."
-				if offer.destination != "" {
-					detail = fmt.Sprintf("Get a different letter. Pay shown after a %d gold share.", gs.company.Officer.Share)
-				}
+				icon = purseIcon
+				perk = fmt.Sprintf("Broker a second route for a %d gold share.", gs.company.Officer.Share)
 			}
-			row := overlayRow{kind: rowCallout, text: string(duty), subtext: detail, accentColor: colorBrass}
+			route := "No letter at this port"
+			if offer.destination != "" {
+				route = fmt.Sprintf("%s   ·   %d tiles   ·   %d gold net", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
+			}
+			row := overlayRow{kind: rowCallout, height: 106, icon: icon, text: string(duty), subtext: perk, detail: route}
 			if duty == gs.company.Duty {
-				row.badge = "CURRENT DUTY"
+				row.selected = true
+				row.badge = "ON DUTY"
 				row.accentColor = colorGood
 			} else if duty == navigator || offer.destination != "" {
 				row.cardAction = func() { gs.assign(duty) }
-				row.buttons = []overlayAction{{label: barLabelFor(dockKeyMap(), "Switch to "+string(duty)), style: btnInfo, do: row.cardAction}}
+				row.buttons = []overlayAction{{label: "Assign (" + []string{"N", "Q"}[i] + ")", style: btnInfo, do: row.cardAction}}
 			}
 			rows = append(rows, row)
-			if offer.destination == "" {
-				rows = append(rows, overlayRow{dim: true, text: "No letter available for this duty."})
-				continue
+			if offer.destination != "" {
+				if tip := gs.tradeAdvice(offer); tip != "" {
+					rows = append(rows, overlayRow{text: tip + " Prices may change.", dim: true})
+				}
 			}
-			port := gs.towns.GetByID(offer.destination)
-			rows = append(rows, overlayRow{text: fmt.Sprintf("%s    /    %d steps    /    %d gold", port.GetName(), offer.steps, offer.reward)}, overlayRow{dim: true, text: gs.tradeAdvice(offer)})
 		}
-		rows = append(rows, overlayRow{text: "Cargo estimates use current prices. Traders can change them.", dim: true})
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (K)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
+	rows = append(rows, overlayRow{kind: rowSpacer}, overlayRow{buttons: []overlayAction{{label: "Back (Esc/K)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: "Your crew", subtitle: "First officer duties", rows: rows}
 }
 

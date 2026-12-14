@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 )
 
@@ -15,30 +14,23 @@ type helpSection struct {
 }
 
 // helpScreenSections is the game's manual.
-func helpScreenSections(cfg sailing.Config) []helpSection {
+func helpScreenSections() []helpSection {
 	return []helpSection{
 		{
 			title: "Sailing",
 			rows: [][2]string{
-				{"A / D", "Tack port / starboard (relative to heading, one turn per tick)"},
-				{"W / S", "Set more / less sail — Furled sail stops the ship completely"},
-				{"1 / 2 / 3", "Jump directly to Full / Half / Furled sail"},
+				{"A / D", "Tack left or right relative to the bow, once per tick"},
+				{"", "Cyan points where you steer. Gold points downwind."},
+				{"W / S", "Raise or lower sail. Furl to stop."},
+				{"1 / 2 / 3", "Full / Half / Furled sail"},
 				{"Space", "Pause or resume sailing (menus pause the voyage too)"},
-				{"F / 8", "Cycle 1x–8x speed / toggle 8x fast travel (steering restores 1x)"},
-			},
-		},
-		{
-			title: "Speed & Wind",
-			rows: [][2]string{
-				{"", fmt.Sprintf("Speed = hull × sail × point of sail × wind (run ×%.2f, in irons crawls at ×%.2f).",
-					cfg.PointOfSailRun, cfg.PointOfSailIrons)},
-				{"", "Compass: cyan needle is your heading; gold outer chevron is downwind."},
+				{"F / 8", "Cycle speed or toggle fast travel. Steering restores 1×."},
 			},
 		},
 		{
 			title: "Ports & Ships",
 			rows: [][2]string{
-				{"Enter / O", "Dock at an adjacent harbour (M Merchant, T Tavern, S Shipwright)"},
+				{"Enter / O", "Dock nearby. M trades, T visits the tavern, S opens the yard."},
 				{"X", "Examine · ← / → select · T tracks a ship or stops pursuit at sea"},
 				{"M", "Open the World Chart and view marked bearings"},
 				{"G", "Captain's log at sea or in port (← / → for pages)"},
@@ -49,9 +41,7 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 			title: "General",
 			rows: [][2]string{
 				{"V / K", "Save or load at sea / assign crew in port (N or Q)"},
-				{"? / F1", "Open or close Ship's Articles"},
-				{"Esc", "Back out one screen or leave port"},
-				{"F3 / Ctrl+Q", "Toggle debug telemetry / Quit voyage (with confirmation)"},
+				{"Esc", "Back or leave port. At the dock, choose with ↑/↓ and Enter."},
 			},
 		},
 	}
@@ -60,18 +50,18 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 // helpOverlayScreen renders the manual as an overlay panel with crisp keycaps.
 func (gs *GameState) helpOverlayScreen() overlayScreen {
 	rows := []overlayRow{}
-	for _, section := range helpScreenSections(gs.sailingCfg) {
+	for _, section := range helpScreenSections() {
 		rows = append(rows, overlayRow{
 			kind:   rowSection,
 			text:   strings.ToUpper(section.title),
-			height: 20,
+			height: 31,
 		})
 		for _, r := range section.rows {
 			if r[0] == "" {
 				rows = append(rows, overlayRow{
-					text:   r[1],
-					dim:    true,
-					height: 17,
+					text: r[1],
+					dim:  true,
+					kind: rowKeycap, desc: r[1], height: 18,
 				})
 			} else {
 				rows = append(rows, overlayRow{
@@ -79,15 +69,14 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 					keycap: r[0],
 					desc:   r[1],
 					text:   fmt.Sprintf("%s %s", r[0], r[1]),
-					height: 22,
+					height: 24,
 				})
 			}
 		}
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSpacer, height: 10},
-		overlayRow{buttons: []overlayAction{
-			{label: barLabelFor(helpKeyMap(), "Close help"), style: btnPrimary, do: gs.closeHelp},
+		overlayRow{kind: rowSpacer, height: 16}, overlayRow{buttons: []overlayAction{
+			{label: "Close help (Esc)", style: btnGhost, do: gs.closeHelp},
 		}},
 	)
 	return overlayScreen{
@@ -107,11 +96,11 @@ func (gs *GameState) closeHelp() {
 func (gs *GameState) quitConfirmScreen() overlayScreen {
 	return overlayScreen{
 		title:    "Abandon the Voyage?",
-		subtitle: "Confirm Exit",
+		subtitle: "Last call, Captain!",
 		rows: []overlayRow{
 			{
 				kind:        rowCallout,
-				text:        "Unsaved Voyage Progress",
+				text:        "Leave the helm?",
 				subtext:     "Unsaved progress will be lost. Press V at sea to save your voyage.",
 				accentColor: colorDanger,
 			},

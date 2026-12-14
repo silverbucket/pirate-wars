@@ -73,7 +73,7 @@ a new voyage. Losing a voyage leaves your save untouched.
 | `P` | Mark the current tavern lead on your chart |
 | `V` | Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
-| `M` | World minimap |
+| `M` | Open the chart at sea or visit the merchant in port |
 | `Space` | Pause or resume sailing |
 | `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
 | `F` | Cycle travel time through 1×, 2×, 4× and 8× |
@@ -88,6 +88,11 @@ press **V**, then **R** to load. The voyage opens paused at normal speed.
 Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
 under your operating system’s user configuration directory. Keep the same
 sailing and economy settings. Incompatible saves leave the current voyage intact.
+
+At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
+shops with the shortcuts along the bottom. In the market, tap a cargo row to
+inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
+with **V**. **Esc** returns to the dock, then to sea.
 
 Press **K** at the dock to compare two reachable destinations and estimates for
 five units of cargo. Your navigator sails faster close hauled and takes local

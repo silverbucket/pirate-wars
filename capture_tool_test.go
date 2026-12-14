@@ -160,6 +160,10 @@ func TestMain(m *testing.M) {
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "26-crew", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("K") }},
+			{name: "27-stores", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("U") }},
+			{name: "28-loss", setup: func(gs *GameState) { *gs = *base(); gs.damage = maxDamage; gs.checkLoss() }},
+			{name: "29-letter", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("J") }},
 			{
 				name: "01-harbour-start",
 				setup: func(gs *GameState) {

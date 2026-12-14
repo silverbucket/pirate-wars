@@ -88,6 +88,7 @@ type GameState struct {
 
 	buttons       []button
 	auxTargets    []auxHitTarget
+	dockFocus     int
 	merchantSel   int
 	merchantQty   int
 	tavernVisited bool
@@ -216,6 +217,14 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		return
 	}
 
+	if hasOverlay() {
+		gs.drawOverlay(screen)
+		gs.drawNotice(screen)
+		if debugOverlayVisible {
+			gs.drawDebugOverlay(screen)
+		}
+		return
+	}
 	viewport := screen.SubImage(viewportRect).(*ebiten.Image)
 	highlight := ExamineData.GetFocusedEntity()
 	motion := world.Motion{
@@ -251,9 +260,6 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawSidePanel(screen, highlight, harbourPort != nil)
 	gs.drawActionBar(screen)
 
-	if hasOverlay() {
-		gs.drawOverlay(screen)
-	}
 	if harbourPort != nil {
 		drawHarbour(screen, harbourPort.GetName())
 	}

@@ -120,6 +120,9 @@ func barMinWidth(k keyItem) int {
 // buildButtons returns every primary tap target for this frame: the action bar
 // plus any open overlay screen.
 func (gs *GameState) buildButtons() []button {
+	if hasOverlay() {
+		return gs.menuButtons()
+	}
 	items := gs.actionBarItems()
 	specs := make([]barSpec, 0, len(items))
 	for _, k := range items {
@@ -138,13 +141,7 @@ func (gs *GameState) buildButtons() []button {
 			action:         func() { item.exec(gs) },
 		})
 	}
-	buttons := buttonRow(actionBarRect, specs)
-
-	if hasOverlay() {
-		_, overlayButtons := gs.overlayLayout(gs.currentOverlayScreen())
-		buttons = append(buttons, overlayButtons...)
-	}
-	return buttons
+	return buttonRow(actionBarRect, specs)
 }
 
 // topStripItem is a clickable non-button shortcut rendered in the action bar's
@@ -232,6 +229,9 @@ func (gs *GameState) layoutTopStrip() (pillText, pillSub string, presets, admins
 // and full-card overlay callouts. Floating banners are resolved dynamically in
 // liveAuxTargets so expiring notices never leave a banner unclickable.
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
+	if hasOverlay() {
+		return gs.overlayCardTargets(gs.currentOverlayScreen())
+	}
 	var out []auxHitTarget
 	_, _, presets, admins := gs.layoutTopStrip()
 	for _, p := range presets {
@@ -241,9 +241,6 @@ func (gs *GameState) buildAuxTargets() []auxHitTarget {
 	for _, a := range admins {
 		item := a.item
 		out = append(out, auxHitTarget{rect: a.rect, action: func() { item.exec(gs) }})
-	}
-	if hasOverlay() {
-		out = append(out, gs.overlayCardTargets(gs.currentOverlayScreen())...)
 	}
 	return out
 }

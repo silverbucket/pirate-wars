@@ -176,6 +176,26 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
+	case dockPageMenu:
+		if name != "Up" && name != "Down" && name != "Enter" {
+			return false
+		}
+		var choices []func()
+		for _, r := range m.dockMenuScreen().rows {
+			if r.cardAction != nil {
+				choices = append(choices, r.cardAction)
+			}
+		}
+		n := len(choices)
+		switch name {
+		case "Up":
+			m.dockFocus = (m.dockFocus + n - 1) % n
+		case "Down":
+			m.dockFocus = (m.dockFocus + 1) % n
+		case "Enter":
+			choices[m.dockFocus%n]()
+		}
+		return true
 	case dockPageStores:
 		switch name {
 		case "B":
@@ -623,7 +643,7 @@ func dockKeyMap() KeyMap {
 			},
 		},
 		{key: []string{"K"}, cat: KeyCatAction, label: "Crew", barEnabled: func(gs *GameState) bool {
-			return gs.dockTown != nil && (gs.dockPage == dockPageMenu || gs.dockPage == dockPageCrew)
+			return gs.dockTown != nil
 		}, exec: func(gs *GameState) {
 			if gs.dockPage == dockPageCrew {
 				gs.openDockPage(dockPageMenu)
