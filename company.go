@@ -56,6 +56,7 @@ type shipCompany struct {
 	Deliveries int `json:"-"`
 	Duty       assignment
 	Hands      int
+	Helm       int
 }
 
 // Portraits in heroes.jpg, in row order.
@@ -117,7 +118,7 @@ func (c *shipCompany) valid() bool {
 		}
 		seen[o.Home], names[o.Name] = true, true
 	}
-	return seen[0] && c.validStations()
+	return seen[0] && c.validStations() && (c.Helm == greenWatch || c.helmsman() != nil)
 }
 
 func (c *shipCompany) favors() int {
@@ -134,7 +135,7 @@ func (c *shipCompany) navigation() int { return min(10, c.Deliveries) }
 func (c *shipCompany) leadership() int { return min(5, c.favors()) }
 
 // Adjust the player's point of sail without changing traders or saved settings.
-func (gs *GameState) playerSailing() sailing.Config {
+func (gs *GameState) baseSailing() sailing.Config {
 	cfg := gs.sailingCfg
 	cfg.HullSpeed *= 1 - float64(gs.hullPenalty())/100
 	if gs.company.Hands > 0 && gs.stores.Morale < lowMorale {
@@ -198,6 +199,9 @@ func (gs *GameState) assign(duty assignment) {
 	}
 	c := &gs.company
 	selected := c.hero(gs.heroIndex)
+	if c.Helm == 0 && gs.heroIndex != 0 {
+		c.Helm = c.Officer.Home + 1
+	}
 	selected.Station = ""
 	c.Officer, *selected = *selected, c.Officer
 	c.Duty = duty
@@ -235,6 +239,7 @@ func crewKeyMap() KeyMap {
 		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
 		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
 		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
+		{key: []string{"E"}, label: "Helmsman", exec: (*GameState).toggleHelm},
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},
 		{key: []string{"Q"}, label: "Quartermaster", exec: func(gs *GameState) { gs.assign(quartermaster) }},
 		{key: []string{"Left"}, label: "Previous hero", exec: func(gs *GameState) {

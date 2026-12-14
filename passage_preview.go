@@ -25,6 +25,10 @@ type passageChoice struct {
 }
 
 func (gs *GameState) comparePassages() {
+	if gs.company.helmsman() == nil {
+		gs.setNotice("Assign a helmsman first · K, A, E at sea")
+		return
+	}
 	shortSelected := gs.course.Short
 	if gs.preview != nil {
 		shortSelected = gs.preview.selected == 1

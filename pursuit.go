@@ -39,6 +39,10 @@ func (gs *GameState) orderPursuit(mode pursuitMode) {
 	if target.GetType() != "NPC" {
 		return
 	}
+	if mode != 0 && gs.company.helmsman() == nil {
+		gs.setNotice("Green hands can only hold heading · T to track manually")
+		return
+	}
 	gs.takeHelm()
 	gs.pursuit = pursuit{ID: target.GetID(), Mode: mode}
 	gs.closeExamine()

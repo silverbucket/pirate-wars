@@ -105,7 +105,7 @@ func (gs *GameState) validCourse(c shipCourse) bool {
 		return false
 	}
 	if c.PortID == "" {
-		if len(c.Route) != 0 || len(c.Points) > maxWaypoints || (c.Active && len(c.Points) == 0) {
+		if len(c.Route) != 0 || len(c.Points) > maxWaypoints || (c.Active && len(c.Points) == 0 && gs.company.helmsman() != nil) {
 			return false
 		}
 		for _, p := range c.Points {
@@ -116,7 +116,7 @@ func (gs *GameState) validCourse(c shipCourse) bool {
 		return true
 	}
 	port := gs.towns.GetByID(c.PortID)
-	if port == nil || !gs.canPlotPort() || len(c.Points) != 0 {
+	if port == nil || (c.Active && gs.company.helmsman() == nil) || !gs.canPlotPort() || len(c.Points) != 0 {
 		return false
 	}
 	if !c.Active {
@@ -218,7 +218,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.notoriety = s.Notoriety
 	gs.pursuit = s.Pursuit
-	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active) {
+	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage
 	}
 	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {

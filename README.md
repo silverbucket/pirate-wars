@@ -60,6 +60,18 @@ Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to ma
 
 ### Handing over the helm
 
+The first officer steers by default. Press **K**, **A**, then **← / →** to
+compare heroes. Press **E** to put the selected hero at the helm. Press
+**E** again to leave green hands on watch. Set sail and press **N** to
+have them hold your heading and sail setting. They stop before a waypoint
+turn, land, traffic or shoals at full sail. Assign a helmsman for port
+routes and pursuit.
+
+A dedicated helmsman adds 10% speed while steering. A first officer or
+specialist who also steers gives up those ten percentage points. Every
+helmsman adds 2% per sailing skill bonus point and 2% per XP up to 5 XP.
+The helm bonus applies only when you delegate.
+
 Open **M** and tap water to plot up to 32 waypoints. For precise placement,
 move the cursor with the arrow keys (one tile) or WASD (ten tiles), then
 press **Space** to add a point. **N** sends the crew along the straight legs.
@@ -191,8 +203,9 @@ while you review the watch.
 
 On Assignments, use **← / →** to choose a hero. **N** or **Q** promotes
 them to first officer as navigator or quartermaster. This frees their
-previous post. You can give each other hero one specialist post. Use
-the same key to relieve them or choose another hero to replace them.
+specialist post. Each companion can hold one specialty alongside
+the helm assignment (**E**). Press the specialty key again to relieve
+them or choose another hero to replace them.
 
 | Post | Key | Effect |
 | --- | --- | --- |

@@ -218,7 +218,11 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		gs.drawPursuit(dst, ship, r)
 		return
 	} else if gs.course.Active {
-		title, detail, note = gs.courseLabel(), "Crew · "+gs.course.orderLabel(), "Steer or trim to take the helm. B changes orders."
+		title, detail = gs.courseLabel(), gs.company.helmName()
+		note = gs.course.orderLabel() + " (B) · Steer or trim to take the helm."
+		if gs.company.helmsman() == nil {
+			note = gs.course.orderLabel() + " (B) · Holding heading and sail only."
+		}
 	} else if port := gs.markedPort(); port != nil {
 		title, detail, note = port.GetName(), bearingTo(gs.player.GetPos(), port), gs.markedLead.Text
 		if gs.job.accepted && gs.job.destination == port.GetID() {
