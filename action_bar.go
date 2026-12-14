@@ -102,6 +102,9 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 
 // Keep the helm in fixed positions as actions become available.
 func (gs *GameState) buildButtons() []button {
+	if ViewType == world.ViewTypeTitle {
+		return gs.titleButtons()
+	}
 	if hasOverlay() {
 		return gs.menuButtons()
 	}

@@ -48,8 +48,7 @@ var (
 	menuSheets  = map[string]*ebiten.Image{}
 )
 
-// The paintings and inventory icons are packed in square cells.
-func drawTile(dst *ebiten.Image, name string, columns, index int, r image.Rectangle) {
+func menuImage(name string) *ebiten.Image {
 	sheet := menuSheets[name]
 	if sheet == nil {
 		img, _, err := image.Decode(bytes.NewReader(menuFile(name)))
@@ -59,6 +58,12 @@ func drawTile(dst *ebiten.Image, name string, columns, index int, r image.Rectan
 		sheet = ebiten.NewImageFromImage(img)
 		menuSheets[name] = sheet
 	}
+	return sheet
+}
+
+// The paintings and inventory icons are packed in square cells.
+func drawTile(dst *ebiten.Image, name string, columns, index int, r image.Rectangle) {
+	sheet := menuImage(name)
 	size := sheet.Bounds().Dx() / columns
 	cell := image.Rect(0, 0, size, size).Add(image.Pt(index%columns*size, index/columns*size)).Inset(2)
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
@@ -326,6 +331,13 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	}
 	f := gfx.FaceMedium()
 	kw := gfx.TextWidthFace(key, gfx.FaceHeading()) + 10
+	if b.icon != 0 {
+		cy := r.Min.Y + r.Dy()/2
+		b.icon.draw(dst, r.Min.X+14, cy-23, 46)
+		drawTextFace(dst, name, r.Min.X+78, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), fg)
+		drawMenuKey(dst, key, r.Max.X-kw-20, cy, b.enabled)
+		return
+	}
 	if gfx.TextWidthFace(name, f)+kw+14 > r.Dx() {
 		f = gfx.FaceButton()
 	}

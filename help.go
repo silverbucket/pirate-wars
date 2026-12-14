@@ -21,7 +21,7 @@ func helpScreenSections() []helpSection {
 			rows: [][2]string{
 				{"A / D", "Tack relative to the bow. Cyan shows heading, gold shows wind."},
 				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
-				{"Space", "Pause or resume. F cycles speed, 8 toggles fast travel."},
+				{"Space", "Pause or resume. F cycles time, 8 toggles fast travel."},
 				{"M", "Open the chart. Tap a port to mark it, C to clear."},
 				{"V", "Captain’s quarters. S saves, R loads."},
 				{"G", "Read the log at sea or in port. ← / → turns pages."},
@@ -66,14 +66,25 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 	}
 }
 
-// closeHelp returns to sailing from the help screen.
+func (gs *GameState) openHelp() {
+	gs.helpReturnView = ViewType
+	ViewType = world.ViewTypeHelp
+}
+
+// Return to the title when the articles were opened before setting sail.
 func (gs *GameState) closeHelp() {
-	ViewType = world.ViewTypeMainMap
+	ViewType = gs.helpReturnView
 }
 
 // quitConfirmScreen asks before ending the voyage. Safe option on the left,
 // destructive Quit on the right — matching the action bar ordering.
 func (gs *GameState) quitConfirmScreen() overlayScreen {
+	if gs.quitReturnView == world.ViewTypeTitle || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
+			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
+			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},
+		}}}}
+	}
 	return overlayScreen{
 		title:    "Abandon the Voyage?",
 		subtitle: "Last call, Captain!",

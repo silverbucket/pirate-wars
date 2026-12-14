@@ -10,6 +10,8 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 
 ## Overview
 
+At the title, press **Enter** for a new voyage, **R** to load a save or **F1** for controls. You can also tap the buttons. The clock stays stopped until you choose a voyage.
+
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
 
@@ -86,7 +88,7 @@ Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to ma
 | `Ctrl+Q` | Quit (asks first) |
 
 From the sailing map, press **V**, then **S** to save. On the next launch,
-press **V**, then **R** to load. The voyage opens paused at normal speed.
+press **R** at the title or **V**, then **R** at sea to load. The voyage opens paused at normal speed.
 Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
 under your operating system’s user configuration directory. Keep the same
 sailing and economy settings. Incompatible saves leave the current voyage intact.

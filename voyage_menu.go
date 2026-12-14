@@ -58,7 +58,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 }
 
 func (gs *GameState) voyageFile(save bool) {
-	if ViewType != world.ViewTypeLoss {
+	if ViewType != world.ViewTypeLoss && ViewType != world.ViewTypeTitle {
 		ViewType = world.ViewTypeMainMap
 	}
 	base, err := os.UserConfigDir()

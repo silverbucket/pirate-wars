@@ -10,7 +10,6 @@ import (
 	"math"
 	"math/rand/v2"
 	"strings"
-	"time"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
@@ -26,15 +25,12 @@ import (
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"go.uber.org/zap"
 )
 
 const BASE_LOG_LEVEL = zap.DebugLevel
 const DEV_MODE = true
-
-const splashDuration = 8 * time.Second
 
 var ViewType = world.ViewTypeMainMap
 
@@ -80,17 +76,16 @@ type GameState struct {
 	pursuit     pursuit
 	notoriety   int
 
-	buttons       []button
-	auxTargets    []auxHitTarget
-	dockFocus     int
-	merchantSel   int
-	merchantQty   int
-	tavernVisited bool
-	startedAt     time.Time
-	travelRate    int
-	tickProgress  int
-	splashImage   *ebiten.Image
-	minimapTex    *ebiten.Image
+	buttons        []button
+	auxTargets     []auxHitTarget
+	dockFocus      int
+	merchantSel    int
+	merchantQty    int
+	tavernVisited  bool
+	helpReturnView int
+	travelRate     int
+	tickProgress   int
+	minimapTex     *ebiten.Image
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -169,16 +164,6 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 
 // Update implements ebiten.Game.
 func (gs *GameState) Update() error {
-	if gs.showingSplash() {
-		// Any key or click skips the title card immediately.
-		if len(inpututil.AppendJustPressedKeys(nil)) > 0 ||
-			inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) ||
-			inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
-			gs.startedAt = time.Now().Add(-splashDuration)
-		}
-		return nil
-	}
-
 	if gs.buttons == nil {
 		gs.refreshActionBar()
 	}
@@ -197,17 +182,13 @@ func (gs *GameState) Update() error {
 	return nil
 }
 
-// showingSplash reports whether the title card still owns the screen.
-func (gs *GameState) showingSplash() bool {
-	return time.Since(gs.startedAt) < splashDuration
-}
-
 // Draw implements ebiten.Game.
 func (gs *GameState) Draw(screen *ebiten.Image) {
 	screen.Fill(colorBgDeep)
 
-	if gs.showingSplash() {
+	if ViewType == world.ViewTypeTitle {
 		gs.drawSplash(screen)
+		gs.drawNotice(screen)
 		return
 	}
 
@@ -344,66 +325,6 @@ func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town
 		strokeRoundedRect(screen, r, 6, 1, colorBrass)
 		drawTextFace(screen, name, r.Min.X+9, r.Min.Y+(h-th)/2, f, colorBrassBright)
 	}
-}
-
-// drawSplash paints the clean framed maritime painting with a gilded title
-// crest in the sky and a bottom prompt pill.
-func (gs *GameState) drawSplash(screen *ebiten.Image) {
-	screen.Fill(colorBgDeep)
-
-	if gs.splashImage != nil {
-		b := gs.splashImage.Bounds()
-		availH := float64(window.Window.Height - 56)
-		scale := availH / float64(b.Dy())
-		dw := int(math.Round(float64(b.Dx()) * scale))
-		dh := int(math.Round(float64(b.Dy()) * scale))
-		ox := (window.Window.Width - dw) / 2
-		oy := (window.Window.Height - dh) / 2
-
-		frame := image.Rect(ox, oy, ox+dw, oy+dh)
-		drawDropShadow(screen, frame, 4)
-
-		op := &ebiten.DrawImageOptions{}
-		op.Filter = ebiten.FilterLinear
-		op.GeoM.Scale(scale, scale)
-		op.GeoM.Translate(float64(ox), float64(oy))
-		screen.DrawImage(gs.splashImage, op)
-
-		// Single cohesive nautical double-brass frame around the canvas.
-		strokeRect(screen, frame.Inset(-2), colorBrass)
-		strokeRect(screen, frame.Inset(-7), colorBrassDim)
-
-		// Gilded maritime title crest centered cleanly in the upper sky.
-		midX := window.Window.Width / 2
-		plateW := 410
-		plateH := 92
-		plateY := oy + 32
-		plate := image.Rect(midX-plateW/2, plateY, midX+plateW/2, plateY+plateH)
-		drawDropShadow(screen, plate, 10)
-		fillRoundedRect(screen, plate, 10, nrgba(15, 22, 33, 214))
-		strokeRoundedRect(screen, plate, 10, 1.5, colorBrassBright)
-		strokeRoundedRect(screen, plate.Inset(4), 7, 1, nrgba(180, 148, 86, 130))
-
-		// Subtle text shadow + bright parchment-gold title.
-		title := "Pirate Wars"
-		drawTextCentered(screen, title, midX+1, plateY+15, menuHeading, nrgba(5, 8, 14, 180))
-		drawTextCentered(screen, title, midX, plateY+14, menuHeading, colorBrassBright)
-		drawDivider(screen, plate.Min.X+44, plate.Max.X-44, plateY+61, colorBrassDim)
-		drawTextCentered(screen, "GOLD, GLORY & A FAIR WIND", midX, plateY+68, gfx.FaceMicro(), colorText)
-	} else {
-		drawTextCentered(screen, "Pirate Wars", window.Window.Width/2, window.Window.Height/2-24, menuHeading, colorBrassBright)
-	}
-
-	// Refined bottom prompt pill.
-	prompt := "Press any key or click to set sail"
-	pf := gfx.FaceMedium()
-	pw := gfx.TextWidthFace(prompt, pf) + 38
-	ph := gfx.TextHeightFace(pf) + 16
-	pr := image.Rect((window.Window.Width-pw)/2, window.Window.Height-74, (window.Window.Width+pw)/2, window.Window.Height-74+ph)
-	drawDropShadow(screen, pr, float32(ph)/2)
-	fillRoundedRect(screen, pr, float32(ph)/2, nrgba(16, 23, 35, 238))
-	strokeRoundedRect(screen, pr, float32(ph)/2, 1.2, colorBrass)
-	drawTextCentered(screen, prompt, window.Window.Width/2, pr.Min.Y+(ph-gfx.TextHeightFace(pf))/2, pf, colorText)
 }
 
 const (
@@ -604,8 +525,7 @@ func main() {
 	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
 	flag.Parse()
 	gs := newVoyage(logger, *seed)
-	gs.startedAt = time.Now()
-	gs.splashImage = loadSplash()
+	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 
 	ebiten.SetWindowSize(window.Window.Width, window.Window.Height)

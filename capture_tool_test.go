@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
-	"time"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
@@ -149,8 +148,6 @@ func TestMain(m *testing.M) {
 	base := func() *GameState {
 		ExamineData = user_action.Examine()
 		gs := newVoyage(logger, 42)
-		gs.startedAt = time.Now().Add(-20 * time.Second)
-		gs.splashImage = loadSplash()
 		ViewType = world.ViewTypeMainMap
 		gs.refreshActionBar()
 		return gs
@@ -305,7 +302,7 @@ func TestMain(m *testing.M) {
 				name: "12-splash",
 				setup: func(gs *GameState) {
 					*gs = *base()
-					gs.startedAt = time.Now()
+					ViewType = world.ViewTypeTitle
 				},
 			},
 			{

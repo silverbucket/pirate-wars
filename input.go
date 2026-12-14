@@ -140,6 +140,8 @@ func (m *GameState) handleKeyPress(name string) {
 	}
 
 	switch ViewType {
+	case world.ViewTypeTitle:
+		m.processInput(name, titleKeyMap())
 	case world.ViewTypeMainMap:
 		m.processInput(name, sailingKeyMap())
 	case world.ViewTypeMiniMap:
@@ -563,9 +565,7 @@ func sailingKeyMap() KeyMap {
 			key:   []string{"?", "F1"},
 			label: "Help",
 			cat:   KeyCatAdmin,
-			exec: func(m *GameState) {
-				ViewType = world.ViewTypeHelp
-			},
+			exec:  (*GameState).openHelp,
 		},
 		logItem(),
 		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
