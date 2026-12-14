@@ -42,7 +42,7 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 				{"X", "Examine ships and ports in sight (← / → to cycle targets)"},
 				{"M", "Open the World Chart and view marked bearings"},
 				{"G", "Captain's log at sea or in port (← / → for pages)"},
-				{"H", "Hail a trader you have come alongside"},
+				{"H", "Hail adjacent traders · ← / → switch ships"},
 			},
 		},
 		{

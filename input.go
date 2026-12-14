@@ -582,7 +582,14 @@ func quitConfirmKeyMap() KeyMap {
 
 // hailKeyMap drives the hail overlay.
 func hailKeyMap() KeyMap {
+	cycle := func(key, label string, step int) keyItem {
+		return keyItem{key: []string{key}, label: label, cat: KeyCatAction,
+			barEnabled:     func(gs *GameState) bool { return len(gs.nearbyShips()) > 1 },
+			disabledReason: "Only one ship alongside.",
+			exec:           func(gs *GameState) { gs.cycleHail(step) }}
+	}
 	return KeyMap{
+		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
 		{
 			key:   []string{"Enter", "Escape", "X"},
 			label: "Dismiss",

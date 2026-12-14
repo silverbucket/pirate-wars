@@ -17,7 +17,7 @@ import (
 // dismissing the modal re-triggered on the next step — about every 400ms at full
 // sail — until the player happened to turn away.
 func TestBumpingAShipOffersAHailRatherThanForcingOne(t *testing.T) {
-	gs := initGameState(zap.NewNop().Sugar())
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ViewType = world.ViewTypeMainMap
 
 	npcs := gs.npcs.GetList()
@@ -76,7 +76,7 @@ func TestHailIsDisabledWithNoShipAlongside(t *testing.T) {
 // that would clear it, so the recorded ship can be far away by the time H is
 // pressed. Adjacency is rechecked at use.
 func TestHailTargetGoesStaleWhenTheShipSailsOff(t *testing.T) {
-	gs := initGameState(zap.NewNop().Sugar())
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ViewType = world.ViewTypeMainMap
 
 	npcs := gs.npcs.GetList()
@@ -114,7 +114,7 @@ func TestHailTargetGoesStaleWhenTheShipSailsOff(t *testing.T) {
 
 // TestHailPromptDoesNotRepeatForTheSameShip covers the re-fire loop directly.
 func TestHailPromptDoesNotRepeatForTheSameShip(t *testing.T) {
-	gs := initGameState(zap.NewNop().Sugar())
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ViewType = world.ViewTypeMainMap
 
 	npcs := gs.npcs.GetList()
@@ -134,5 +134,46 @@ func TestHailPromptDoesNotRepeatForTheSameShip(t *testing.T) {
 
 	if gs.lastHailedNpcID != npcs[0].GetID() {
 		t.Fatal("a hailed ship should be remembered so the prompt does not repeat")
+	}
+}
+
+func TestHailPassingTradersWithoutBumping(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ships := gs.npcs.GetList()
+	at := gs.player.GetPos()
+	ships[0].SetPos(common.Coordinates{X: at.X + 1, Y: at.Y + 1})
+	ships[1].SetPos(common.Coordinates{X: at.X - 1, Y: at.Y})
+	ships[2].SetPos(common.Coordinates{X: at.X, Y: at.Y - 1})
+	gs.handleKeyPress("H")
+	if ViewType != world.ViewTypeHail || gs.hailData.NpcID != ships[0].GetID() {
+		t.Fatal("missed diagonal trader")
+	}
+	gs.handleKeyPress("Right")
+	if gs.hailData.NpcID != ships[1].GetID() || gs.hailData.Name != ships[1].GetName() {
+		t.Fatal("wrong second contact")
+	}
+	gs.handleKeyPress("Left")
+	if gs.hailData.NpcID != ships[0].GetID() {
+		t.Fatal("could not return to first contact")
+	}
+	gs.handleKeyPress("Left")
+	if gs.hailData.NpcID != ships[2].GetID() {
+		t.Fatal("left did not wrap to the third ship")
+	}
+	gs.handleKeyPress("Escape")
+	gs.alongsideNpcID = ships[0].GetID()
+	gs.handleKeyPress("H")
+	gs.handleKeyPress("Right")
+	gs.handleKeyPress("Escape")
+	if gs.lastHailedNpcID != ships[0].GetID() {
+		t.Fatal("cycling reset the bump prompt")
+	}
+	ships[0].SetPos(common.Coordinates{X: at.X + 2, Y: at.Y + 1})
+	gs.handleKeyPress("H")
+	if gs.hailData.NpcID != ships[1].GetID() {
+		t.Fatal("stale bump hid passing trader")
 	}
 }
