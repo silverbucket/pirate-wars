@@ -619,6 +619,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			rows = append(rows, overlayRow{text: line})
 		}
 	}
+	if ship := gs.hailedTrader(); ship != nil {
+		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("YOUR HOLD   %d / %d    ·    NOTORIETY   %d", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety)}, gs.demandRow(ship))
+	}
 	rows = append(rows, overlayRow{kind: rowSpacer})
 	rows = append(rows, overlayRow{buttons: []overlayAction{
 		{label: barLabelFor(hailKeyMap(), "Dismiss"), style: btnPrimary, do: gs.closeHail},

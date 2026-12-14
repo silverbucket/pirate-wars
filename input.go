@@ -593,6 +593,8 @@ func hailKeyMap() KeyMap {
 	}
 	return KeyMap{
 		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
+		{key: []string{"D"}, label: "Demand", cat: KeyCatAction, barEnabled: (*GameState).canDemand, disabledReason: "No demand available for this shipment.", exec: (*GameState).demandCargo},
+		{key: []string{"C"}, label: "Take cargo", cat: KeyCatAction, barEnabled: (*GameState).canClaim, disabledReason: "No cargo to claim from this ship.", exec: (*GameState).claimCargo},
 		{
 			key:   []string{"Enter", "Escape", "X"},
 			label: "Dismiss",

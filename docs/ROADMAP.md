@@ -55,6 +55,22 @@ Follow [Piracy](https://github.com/silverbucket/pirate-wars/milestone/3)
 from adjacent contact (#21) to pursuit (#88), demands (#89), contested prizes
 (#90), notoriety (#91) and a voyage funded by captured goods (#92).
 
+## First demand
+
+For #89, a scripted run on seed 42 at 1280×800 saved beside Admiral Nolif
+Crowther at tick 577, then replayed that save. Letting the trader pass put 11
+cloth into Coral Gate's market at tick 582. Pressing D and clicking Take cargo
+moved five into the hold, and the same trader delivered six on the same tick. A
+reload and a second hail offered nothing more. With a second trader placed to
+the west, 13 hands refused the captain's 12 and kept all 15 rum. Each demand
+cost one notoriety.
+
+Two limits to carry forward. The panel predicts the answer exactly, so the only
+open question is whether the cargo is worth the notoriety, which has no effect
+until #91. While the player's ship sat at the Coral Gate berth, the arriving
+trader waited outside for 500 ticks. Check whether blocking a quay should be
+possible before prices depend on deliveries.
+
 ## After each playtest
 
 Record the build, seed, controls, window size, intended decision, observed result and next adjustment. Separate measured outcomes from impressions. Check the game in motion for visual changes. Include a quiet crossing and a busy harbour. Can the player identify heading, danger and the next action without opening help?

@@ -84,6 +84,7 @@ type GameState struct {
 	courierPaid int
 	hailData    hail.Payload
 	pursuit     pursuit
+	notoriety   int
 
 	buttons       []button
 	auxTargets    []auxHitTarget

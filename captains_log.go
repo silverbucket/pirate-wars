@@ -11,12 +11,13 @@ import (
 type logEvent string
 
 const (
-	boughtCargo logEvent = "Bought"
-	soldCargo   logEvent = "Sold"
-	tookLetter  logEvent = "Accepted letter"
-	paidLetter  logEvent = "Delivered letter"
-	fittedSails logEvent = "Fitted fine sails"
-	logPageSize          = 8
+	claimedPrize logEvent = "Prize"
+	boughtCargo  logEvent = "Bought"
+	soldCargo    logEvent = "Sold"
+	tookLetter   logEvent = "Accepted letter"
+	paidLetter   logEvent = "Delivered letter"
+	fittedSails  logEvent = "Fitted fine sails"
+	logPageSize           = 8
 )
 
 // Keep the facts, including the amount actually paid, independent of later prices.
@@ -41,7 +42,7 @@ func (gs *GameState) record(entry logEntry) {
 	entry.Balance = gs.hold.Gold
 	// The dock clock is stopped. Show consecutive clicks on one commodity
 	// as a single shipment, even when the quote changed between units.
-	if n := len(gs.history); n > 0 && entry.Quantity > 0 {
+	if n := len(gs.history); n > 0 && entry.Quantity > 0 && entry.Event != claimedPrize {
 		last := &gs.history[n-1]
 		if last.Tick == entry.Tick && last.PortID == entry.PortID && last.Event == entry.Event && last.Good == entry.Good {
 			last.Quantity += entry.Quantity
@@ -102,7 +103,7 @@ func (gs *GameState) logScreen() overlayScreen {
 			action += fmt.Sprintf(" · morale %+d", e.Morale)
 		}
 		switch e.Event {
-		case boughtCargo, soldCargo:
+		case boughtCargo, soldCargo, claimedPrize:
 			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
 		case tookLetter:
 			dest := gs.towns.GetByID(e.Destination).GetName()
