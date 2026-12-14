@@ -21,6 +21,7 @@ const (
 var duties = [2]assignment{navigator, quartermaster}
 
 type officer struct {
+	Profile                    character
 	Name, Background, Ambition string
 	CloseBonus, Share          int
 	XP                         int
@@ -29,6 +30,8 @@ type officer struct {
 }
 
 type shipCompany struct {
+	Profile    character
+	Portrait   int // One-based tile chosen during creation. Zero keeps the seeded captain.
 	Captain    string
 	Officer    officer
 	Companions []officer
@@ -64,9 +67,11 @@ func generateCompany(seed uint64, faces []int) (shipCompany, [common.TotalTowns]
 	ambitions := []string{"Saving for a ship.", "Charting the shoals.", "Restoring a family inn.", "Opening a sail loft.", "Seeking a lost wreck.", "Training new pilots."}
 	mate := func(home int) officer {
 		i := rng.IntN(len(backgrounds))
-		return officer{Name: name(home + 1), Home: home, Background: backgrounds[i], Ambition: ambitions[i], CloseBonus: 15 + rng.IntN(21), Share: 1 + rng.IntN(4)}
+		profile := generatedCharacter(seed, home+1)
+		profile.Background, profile.Ambition = backgrounds[i], ambitions[i]
+		return officer{Profile: profile, Name: name(home + 1), Home: home, Background: backgrounds[i], Ambition: ambitions[i], CloseBonus: 15 + rng.IntN(21), Share: 1 + rng.IntN(4)}
 	}
-	c := shipCompany{Captain: name(0), Officer: mate(0), Duty: navigator, Hands: 12}
+	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Officer: mate(0), Duty: navigator, Hands: 12}
 	var recruits [common.TotalTowns]officer
 	for i := range recruits {
 		recruits[i] = mate(i + 1)
@@ -117,7 +122,7 @@ func (gs *GameState) playerSailing() sailing.Config {
 	if gs.company.Hands > 0 && gs.stores.Morale < lowMorale {
 		cfg.HullSpeed *= 0.75
 	}
-	bonus := gs.company.navigation()
+	bonus := gs.company.navigation() + gs.company.bonus(sailingSkill)
 	if gs.company.Duty == navigator {
 		bonus += gs.company.Officer.CloseBonus
 	}
@@ -155,6 +160,7 @@ func (gs *GameState) tradeAdvice(job courierJob) string {
 
 func (gs *GameState) openCrew() {
 	ViewType = world.ViewTypeCrew
+	gs.sheetOpen = false
 	gs.captainPage = false
 	gs.heroIndex = 0
 	gs.offers = [2]courierJob{}
@@ -169,7 +175,7 @@ func (gs *GameState) cycleHero(step int) {
 }
 
 func (gs *GameState) assign(duty assignment) {
-	if gs.captainPage || gs.job.accepted {
+	if gs.sheetOpen || gs.captainPage || gs.job.accepted {
 		return
 	}
 	c := &gs.company
@@ -180,6 +186,10 @@ func (gs *GameState) assign(duty assignment) {
 }
 
 func (gs *GameState) backFromCrew() {
+	if gs.sheetOpen {
+		gs.sheetOpen = false
+		return
+	}
 	if gs.captainPage {
 		gs.captainPage = false
 		return
@@ -189,17 +199,21 @@ func (gs *GameState) backFromCrew() {
 
 func crewKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"P"}, label: "Profile", exec: (*GameState).toggleProfile},
+		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
+		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
+		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
 		{key: []string{"K", "Escape"}, label: "Back", exec: (*GameState).backFromCrew},
-		{key: []string{"C"}, label: "Captain", exec: func(gs *GameState) { gs.captainPage = !gs.captainPage }},
+		{key: []string{"C"}, label: "Captain", exec: func(gs *GameState) { gs.sheetOpen = false; gs.captainPage = !gs.captainPage }},
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},
 		{key: []string{"Q"}, label: "Quartermaster", exec: func(gs *GameState) { gs.assign(quartermaster) }},
 		{key: []string{"Left"}, label: "Previous hero", exec: func(gs *GameState) {
-			if !gs.captainPage {
+			if !gs.sheetOpen && !gs.captainPage {
 				gs.cycleHero(-1)
 			}
 		}},
 		{key: []string{"Right"}, label: "Next hero", exec: func(gs *GameState) {
-			if !gs.captainPage {
+			if !gs.sheetOpen && !gs.captainPage {
 				gs.cycleHero(1)
 			}
 		}},
@@ -215,6 +229,9 @@ func (gs *GameState) heroControls() overlayRow {
 }
 
 func (gs *GameState) crewScreen() overlayScreen {
+	if gs.sheetOpen {
+		return gs.profileScreen()
+	}
 	if gs.captainPage {
 		return gs.captainScreen()
 	}
@@ -262,6 +279,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 		}
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{
+		{label: "Hero profile (P)", style: btnInfo, do: gs.toggleProfile},
 		{label: "Captain stats (C)", style: btnPrimary, do: func() { gs.captainPage = true }},
 		{label: "Back (Esc/K)", style: btnGhost, do: gs.backFromCrew},
 	}})
@@ -273,7 +291,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 	return overlayScreen{title: "Captain", subtitle: c.Captain, rows: []overlayRow{
 		{kind: rowSection, text: "SERVICE RECORD"},
 		{kind: rowKPI, kpis: []kpiCell{
-			{label: "EXPERIENCE", value: fmt.Sprintf("%d XP", c.Deliveries+c.favors())},
+			{label: "EXPERIENCE", value: fmt.Sprintf("%d XP", c.captainXP())},
 			{label: "NOTORIETY", value: fmt.Sprint(gs.notoriety)},
 			{label: "NET GOLD", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.economyCfg.StartingGold)},
 		}},
@@ -283,8 +301,15 @@ func (gs *GameState) captainScreen() overlayScreen {
 			{label: "MORALE", value: fmt.Sprintf("%d / 100", gs.stores.Morale)},
 		}},
 		{kind: rowSection, text: "CAPTAIN’S SKILLS   ·   EACH DELIVERY OR FAVOR EARNS 1 XP"},
-		{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Navigation · +%d%% close-hauled speed", c.navigation()), subtext: "Each letter delivered adds 1% speed, up to 10%."},
-		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Leadership · +%d morale on payday", c.leadership()), subtext: "Each hero favor adds 1 morale when you pay the crew, up to 5."},
-		{buttons: []overlayAction{{label: "Back to crew (Esc/C)", style: btnGhost, do: gs.backFromCrew}}},
+		{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Navigation · +%d%% close-hauled speed", c.navigation()), subtext: "Each delivery adds 1% up to 10%. Crew attributes add another bonus."},
+		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Leadership · +%d morale on payday", c.leadership()), subtext: "Each favor adds 1 morale on payday, up to 5."},
+		{kind: rowSection, text: "CAPTAIN AND FIRST OFFICER   ·   ATTRIBUTE BONUSES"},
+		{kind: rowKPI, kpis: []kpiCell{
+			{label: "PAYDAY", value: fmt.Sprintf("+%d morale", c.bonus(command))},
+			{label: "CLOSE-HAULED", value: fmt.Sprintf("+%d%% speed", c.bonus(sailingSkill))},
+			{label: "HERO HIRE", value: fmt.Sprintf("−%dg", c.bonus(bargaining))},
+			{label: "HARDSHIP", value: fmt.Sprintf("Save %d morale", c.bonus(resilience))},
+		}},
+		{buttons: []overlayAction{{label: "Profile (P)", style: btnInfo, do: gs.toggleProfile}, {label: "Back to crew (Esc/C)", style: btnGhost, do: gs.backFromCrew}}},
 	}}
 }

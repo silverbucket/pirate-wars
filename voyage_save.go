@@ -192,6 +192,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 	}
+	if !gs.restoreProfiles() {
+		return nil, errInvalidVoyage
+	}
 	gs.history = s.History
 	gs.paused = true
 	return gs, nil

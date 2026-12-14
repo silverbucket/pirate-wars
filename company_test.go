@@ -104,9 +104,9 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	}
 	gs.hold.Gold = 50
 	gs.refreshActionBar()
-	tap("Hire · 12g (R)")
+	tap("Hire · 11g (R)")
 	press("R", "B", "F")
-	if len(gs.company.Companions) != 1 || gs.company.Hands != 13 || gs.hold.Gold != 34 || gs.company.Officer != original || gs.company.favors() != 0 {
+	if len(gs.company.Companions) != 1 || gs.company.Hands != 13 || gs.hold.Gold != 35 || gs.company.Officer != original || gs.company.favors() != 0 {
 		t.Fatal("wrong hire, charge or favor")
 	}
 	_, good := local.favor()
@@ -138,7 +138,7 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	gs = loaded
 	ViewType = world.ViewTypeMainMap
 	press("Enter", "H", "R")
-	if gs.hold.Gold != 34 || gs.localRecruit().Name != local.Name {
+	if gs.hold.Gold != 35 || gs.localRecruit().Name != local.Name {
 		t.Fatal("duplicate hire")
 	}
 	gs.stores.Arrears = wages
@@ -149,7 +149,7 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	for range 10 {
 		press("B")
 	}
-	if gs.company.Hands != maxHands || gs.hold.Gold != 8 {
+	if gs.company.Hands != maxHands || gs.hold.Gold != 9 {
 		t.Fatal("berth limit")
 	}
 }

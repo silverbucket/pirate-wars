@@ -10,7 +10,7 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 
 ## Overview
 
-At the title, press **Enter** for a new voyage, **R** to load a save or **F1** for controls. You can also tap the buttons. The clock stays stopped until you choose a voyage.
+At the title, press **Enter** to create your captain, **Space** for a quick voyage, **R** to load a save or **F1** for controls. You can also tap the buttons. The clock stays stopped until you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
@@ -99,8 +99,14 @@ shops with the shortcuts along the bottom. In the market, tap a cargo row to
 inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
 with **V**. **Esc** returns to the dock, then to sea.
 
+In captain creation, edit the suggested captain or press **R** for another roll.
+Press **C** for a custom captain, type a name and confirm with **Enter**.
+Use **N** to rename, **← / →** to change portraits, **↑ / ↓** for age and
+**B** to cycle backgrounds. Choose a background before redistributing its
+40 points with **A**. Press **Enter** to accept, then again to set sail.
+
 Each town has a different hero. Press **H** in port to compare skills and
-hire the local hero for 12 gold. A deckhand costs 4 gold, up to 18 hands.
+hire the local hero for up to 12 gold. A deckhand costs 4 gold, up to 18 hands.
 Hands count together when demanding cargo. Heroes stay aboard when you
 change first officers. Use **← / →** on Recruit to browse their favors.
 Give the requested cargo with **F** once per hero to earn 1 XP each.
@@ -117,11 +123,22 @@ Press **K**, then **C** for your captain’s record. Each delivery increases
 close-hauled speed by 1% up to 10%. Each favor adds 1 morale when you
 pay wages, up to 5 extra morale.
 
+From the roster or captain’s record, **P** opens the selected character’s
+profile. Every 3 XP grants a level and an attribute point. Use **↑ / ↓**
+and **Enter** or tap Improve to spend it. Each attribute caps at 10.
+The captain and active first officer each contribute one bonus per two
+combined ranks above 10 in a pair.
+
+- Leadership and Charisma restore extra morale on payday.
+- Seamanship and Knowledge increase close-hauled speed.
+- Cunning and Commerce reduce hero hiring costs.
+- Courage and Luck reduce morale lost to hunger and missed pay.
+
 You start with four daily rations and 75 morale, including when loading a
 voyage from before supplies were introduced. At midnight all hands share one
 ration. Crew pay comes out of your purse every second midnight, starting on
 day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
-payday costs 20 morale. Paying the crew restores 5 plus your leadership bonus. Below 40 morale your
+payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
 
 The first time you load a save from before crews were introduced, the voyage

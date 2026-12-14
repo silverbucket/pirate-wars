@@ -44,13 +44,13 @@ func (gs *GameState) canHire(hero officer) bool {
 
 func (gs *GameState) hireHero() {
 	hero := gs.localRecruit()
-	if !gs.canHire(hero) || gs.hold.Gold < heroPrice {
+	if !gs.canHire(hero) || gs.hold.Gold < gs.company.heroCost() {
 		return
 	}
-	gs.hold.Gold -= heroPrice
+	gs.hold.Gold -= gs.company.heroCost()
 	gs.company.Companions = append(gs.company.Companions, hero)
 	gs.heroIndex = len(gs.company.Companions)
-	gs.record(logEntry{Event: logEvent("Hired " + hero.Name), Gold: -heroPrice})
+	gs.record(logEntry{Event: logEvent("Hired " + hero.Name), Gold: -gs.company.heroCost()})
 }
 
 func (gs *GameState) hireHand() {
@@ -112,7 +112,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	hero := gs.localRecruit()
 	card := overlayRow{kind: rowCallout, text: hero.Name + " · " + hero.Background, subtext: hero.Ambition}
 	if gs.canHire(hero) {
-		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", heroPrice), style: btnPrimary, do: gs.hireHero, disabled: gs.hold.Gold < heroPrice, disabledReason: "Not enough gold"}}
+		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: gs.hold.Gold < gs.company.heroCost(), disabledReason: "Not enough gold"}}
 	} else {
 		card.badge = "ABOARD"
 	}
