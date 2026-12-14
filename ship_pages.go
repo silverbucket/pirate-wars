@@ -47,6 +47,7 @@ func (gs *GameState) handsScreen() overlayScreen {
 		}},
 		{kind: rowMorale, height: 12},
 		{text: risk},
+		gs.trainingRow(),
 		{kind: rowSection, text: "STORES AND PAY"},
 		food, pay,
 		{kind: rowSection, text: "MORALE CHANGES"},

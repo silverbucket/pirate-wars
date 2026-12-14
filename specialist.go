@@ -19,7 +19,7 @@ var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, c
 func (d assignment) perk(candidate *officer) string {
 	switch d {
 	case firstMate:
-		return "+3 morale when wages are paid"
+		return "+3 payday morale · Mentors deckhands"
 	case surgeon:
 		return "Missed meals or pay cost 4 less morale"
 	case carpenter:

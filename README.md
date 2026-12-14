@@ -225,7 +225,7 @@ them or choose another hero to replace them.
 
 | Post | Key | Effect |
 | --- | --- | --- |
-| First mate | F | Gain 3 extra morale when paying the crew |
+| First mate | F | Mentor deckhands and gain 3 extra morale on payday |
 | Surgeon | D | Lose 4 less morale per missed meal or payday |
 | Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
 | Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
@@ -265,6 +265,19 @@ meal. Crew pay comes out of your purse every second midnight, starting on
 day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
 payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
+
+### Training and promotion
+
+At sea, **K** then **U** shows watch training. Each tile sailed earns the
+deckhands one point, two with a first mate, or three with a first mate
+who has at least 1 XP. At 80 points a sailor passes the watch trial. The
+log records the event and your voyage continues.
+
+Press **M** on the Crew page to promote the candidate, or leave the offer
+open. Promotion turns one deckhand into a named hero with 1 XP. You need
+at least two hands to train and promote. **P** shows the new hero’s profile
+and mentor. **A** opens assignments. Training starts over after promotion.
+The four spare portraits allow four promotions per voyage.
 
 ### Galley and endurance
 
