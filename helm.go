@@ -217,6 +217,8 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
+	} else if gs.course.Active {
+		title, detail, note = gs.courseLabel(), "Crew · "+gs.course.orderLabel(), "Steer or trim to take the helm. B changes orders."
 	} else if port := gs.markedPort(); port != nil {
 		title, detail, note = port.GetName(), bearingTo(gs.player.GetPos(), port), gs.markedLead.Text
 		if gs.job.accepted && gs.job.destination == port.GetID() {
@@ -231,7 +233,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	drawTextFace(dst, truncateText(title, r.Dx()-47, gfx.FaceHeading()), x+47, y+1, gfx.FaceHeading(), menuGold)
 	drawTextFace(dst, truncateText(detail, r.Dx()-47, gfx.FaceMedium()), x+47, y+23, gfx.FaceMedium(), colorHeadingNeedle)
 	for i, line := range wrapTextPixels(note, r.Dx(), gfx.FaceSmall()) {
-		if i >= 3 {
+		if i >= 2 {
 			break
 		}
 		drawTextFace(dst, line, x, y+45+i*16, gfx.FaceSmall(), colorText)

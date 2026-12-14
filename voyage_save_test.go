@@ -9,10 +9,51 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
 )
+
+func TestSavedSailingOrders(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.company.Officer.XP = 1
+	ports := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, gs.adjacentDockTown().GetID())
+	id := ports[0].Port.GetID()
+	route := gs.portRoute(id, false)
+	if len(route) < 2 {
+		t.Fatal("expected a passage from Coral Gate")
+	}
+	path := filepath.Join(t.TempDir(), "voyage.sav")
+	for _, course := range []shipCourse{
+		{Active: true, PortID: id, Route: route, Order: "Avoid"},
+		{Active: true, LegStart: gs.player.GetPos(), Points: route[:2], Order: "Hunt", WatchID: gs.npcs.GetList()[0].GetID()},
+	} {
+		gs.course = course
+		if err := gs.saveVoyage(path); err != nil {
+			t.Fatal(err)
+		}
+		gs.course = shipCourse{}
+		if err := gs.loadVoyage(path); err != nil {
+			t.Fatal(err)
+		}
+		if !gs.paused || !reflect.DeepEqual(gs.course, course) {
+			t.Fatalf("changed course on reload: %+v", gs.course)
+		}
+	}
+	for _, bad := range []shipCourse{
+		{Active: true},
+		{Order: "Unknown"},
+		{Points: []common.Coordinates{{X: -1}}},
+		{Points: route[:1], PortID: id},
+		{Active: true, PortID: id, Route: route[:1]},
+		{Active: true, PortID: id, Route: route[len(route)-1:]},
+	} {
+		if gs.validCourse(bad) {
+			t.Errorf("accepted invalid sailing order: %+v", bad)
+		}
+	}
+}
 
 func TestResumePassage(t *testing.T) {
 	old := ViewType

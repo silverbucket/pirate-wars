@@ -1,0 +1,85 @@
+package main
+
+import (
+	"slices"
+	"testing"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/town"
+
+	"go.uber.org/zap"
+)
+
+func TestPortRoute(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }
+	// Fence in a small bay with a shared berth at (8,4).
+	for x := 0; x <= 10; x++ {
+		for y := 0; y <= 8; y++ {
+			var terrain common.TerrainType = common.TerrainTypeDeepWater
+			if x == 0 || x >= 9 || y == 0 || y == 8 {
+				terrain = common.TerrainTypeRock
+			}
+			gs.world.SetPositionType(at(x, y), terrain)
+		}
+	}
+	start := at(1, 4)
+	gs.player.SetPos(start)
+	other := town.NewTownForTest(at(9, 3), gs.economyCfg)
+	target := town.NewTownForTest(at(9, 4), gs.economyCfg)
+	gs.towns = town.TestTownsWith(other, target)
+	gs.npcs = npc.TestNpcsWith(npc.Npc{})
+	ship := at(4, 4)
+	gs.npcs.GetList()[0].SetPos(ship)
+	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
+	for _, avoid := range []bool{false, true} {
+		route := gs.portRoute(target.GetID(), avoid)
+		if len(route) == 0 || route[len(route)-1] != at(8, 5) {
+			t.Fatalf("avoid=%t, want unambiguous berth (8,5), got %v", avoid, route)
+		}
+		if !slices.Equal(route, gs.portRoute(target.GetID(), avoid)) {
+			t.Fatal("identical conditions produced different courses")
+		}
+		from := start
+		for _, p := range route {
+			if !common.IsPositionAdjacent(from, p) || !gs.world.IsPassableByBoat(p) || p == ship || (avoid && common.IsPositionAdjacent(ship, p)) {
+				t.Fatalf("avoid=%t, unsafe step %v to %v", avoid, from, p)
+			}
+			from = p
+		}
+	}
+
+	gs.npcs.GetList()[0].SetPos(at(7, 5))
+	if gs.portRoute(target.GetID(), true) != nil || gs.portRoute(target.GetID(), false) == nil {
+		t.Fatal("only Avoid should rule out the berth next to the ship")
+	}
+	// With the wind blowing west, tack diagonally rather than sailing in
+	// irons. Leave a deep passage on both sides of a shallow tile.
+	gs.npcs = npc.TestNpcsWith()
+	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingW, 2)
+	shoal := at(3, 4)
+	gs.world.SetPositionType(shoal, common.TerrainTypeShallowWater)
+	route := gs.portRoute(target.GetID(), false)
+	if len(route) == 0 || slices.Contains(route, shoal) {
+		t.Fatalf("expected a deep-water route, got %v", route)
+	}
+	from := start
+	for _, p := range route {
+		if p.Y == from.Y && p.X > from.X {
+			t.Fatalf("steered straight into the wind on route %v", route)
+		}
+		from = p
+	}
+	for y := 1; y <= 7; y++ {
+		gs.world.SetPositionType(at(5, y), common.TerrainTypeRock)
+	}
+	if gs.portRoute(target.GetID(), false) != nil {
+		t.Fatal("plotted a passage across land")
+	}
+	gs.player.SetPos(at(8, 5))
+	if route := gs.portRoute(target.GetID(), false); route == nil || len(route) != 0 {
+		t.Fatalf("already dockable, got %v", route)
+	}
+}

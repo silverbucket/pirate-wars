@@ -545,6 +545,7 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 
 // enterDock opens the dock overlay for a town.
 func (gs *GameState) enterDock(t *town.Town) {
+	gs.clearCourse()
 	gs.dockTown = t
 	gs.updateCourier()
 	gs.dockPage = dockPageMenu

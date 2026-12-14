@@ -458,8 +458,12 @@ func (gs *GameState) applyHover() {
 			}
 		}
 	}
-	if ViewType == world.ViewTypeMiniMap && gs.chartPortAt(image.Pt(x, y)) != nil {
-		shape = ebiten.CursorShapePointer
+	if ViewType == world.ViewTypeMiniMap {
+		if gs.chartPortAt(image.Pt(x, y)) != nil {
+			shape = ebiten.CursorShapePointer
+		} else if image.Pt(x, y).In(gs.chartWaterBounds()) {
+			shape = ebiten.CursorShapeCrosshair
+		}
 	}
 	ebiten.SetCursorShape(shape)
 }

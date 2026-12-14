@@ -26,8 +26,14 @@ func (m *GameState) resolveSailingTick() {
 	if target := m.quarry(); target != nil {
 		before = m.rangeTo(target)
 	}
+	if m.course.Active {
+		m.steerCourse()
+	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
+	if m.course.Active {
+		m.checkCourse()
+	}
 	if m.pursuit.ID != "" {
 		m.updatePursuit(before)
 	}
@@ -79,6 +85,11 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	)
 	if moved {
 		m.player.SetPos(newPos)
+		// Rebase a waypoint leg only after the captain actually leaves the
+		// plotted line. Taking the helm alone must not change rounding at a coast.
+		if !m.course.Active && len(m.course.Points) > 0 {
+			m.course.LegStart = newPos
+		}
 		occupancy[common.CoordToKey(newPos)] = m.player.GetID()
 		delete(occupancy, common.CoordToKey(m.player.GetPreviousPos()))
 	}
@@ -97,6 +108,7 @@ func tackPlayerStarboard(m *GameState) {
 
 // tack applies one octant of helm, at most once per sailing tick.
 func (m *GameState) tack(turn func(common.Facing) common.Facing) {
+	m.takeHelm()
 	m.travelRate = 1
 	if m.turnedThisTick {
 		return
@@ -161,18 +173,21 @@ func (m *GameState) cycleHail(step int) {
 
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.
 func setPlayerSail(m *GameState, sail sailing.SailSetting) {
+	m.takeHelm()
 	m.travelRate = 1
 	m.player.SetSail(sail)
 }
 
 // trimPlayerSailMore sets one step more canvas, clamped at full.
 func trimPlayerSailMore(m *GameState) {
+	m.takeHelm()
 	m.travelRate = 1
 	m.player.SetSail(m.player.GetSail().More())
 }
 
 // trimPlayerSailLess sets one step less canvas, clamped at furled.
 func trimPlayerSailLess(m *GameState) {
+	m.takeHelm()
 	m.travelRate = 1
 	m.player.SetSail(m.player.GetSail().Less())
 }

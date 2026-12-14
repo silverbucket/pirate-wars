@@ -58,6 +58,31 @@ The wheel shows your next heading on either side. Tap a heading to turn or use t
 
 Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to mark a bearing. Marking another port keeps your courier job. Tap the destination again to restore the letter marker. Bearings point straight across the chart, so steer around land.
 
+### Handing over the helm
+
+Open **M** and tap water to plot up to 32 waypoints. For precise placement,
+move the cursor with the arrow keys (one tile) or WASD (ten tiles), then
+press **Space** to add a point. **N** sends the crew along the straight legs.
+They turn, use half sail in shoals and furl at the last point. If land or
+traffic blocks a leg, they stop and ask for a new course.
+
+Earn 1 XP by delivering a letter or doing a hero’s favor. With that hero assigned as navigator,
+tap a port or cycle nearby ports with **P**, then press **N**. Choosing
+a port replaces your waypoints. The navigator weighs wind and shoals,
+reroutes around blocking ships and stops in docking range. **Enter** docks.
+Changing to an unqualified officer or a quartermaster cancels a port course.
+The mark stays on the chart. Assign a qualified navigator and press **N** to resume.
+
+Use **B** to change standing orders for delegated sailing. **Passage** allows
+nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
+if the crew cannot keep clear. **Hunt** stops for a merchant within five
+tiles. Press **X** to inspect or **N** to continue past the sighting.
+
+Steer or adjust sail to take over. **N** hands back the remaining course.
+**R** toggles 64× time while the crew steers. The world still advances
+tick by tick. A warning about stores or pay returns time to normal.
+Saving keeps the course and orders. Loading pauses at normal speed.
+
 ### Keybindings
 
 | Key | Command |
@@ -82,7 +107,10 @@ Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to ma
 | `Space` | Pause or resume sailing |
 | `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
 | `F` | Cycle travel time through 1×, 2×, 4× and 8× |
-| `C` | Clear the marked lead while viewing the map |
+| `N` | Set or resume a course at sea or from the chart |
+| `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
+| `R` | Toggle 64× time on a crewed course |
+| `C` | Clear the course and marked lead on the chart. Keep standing orders. |
 | `?` / `F1` | Help screen |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |

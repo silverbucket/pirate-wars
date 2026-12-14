@@ -20,6 +20,41 @@ Begin with background, a strength, a drawback, a role and experience earned thro
 
 For example, Magpie is a resourceful former smuggler who wants a ship. As navigator she recognizes an unmarked inlet. As quartermaster she can find a buyer for stolen cloth. Her friend the carpenter may follow if she leaves over unpaid shares. Giving her a captured vessel could create a friendly captain who knows the player's habits.
 
+An ordinary hand can distinguish themselves in an event and become a named hero. Keep the rest of the hands collective. Captains and officers learn the same skills through relevant work. Let the player choose specializations as experience grows. Mentors, personality, injuries and events shape how each person develops.
+
+On a sloop, one person can cover several duties. Show which tasks suffer when duties compete. A captain who knows navigation can plot a course and hire a helmsman first. Promoting that helmsman to command a second ship later leaves a real vacancy aboard the first.
+
+## Giving orders at sea
+
+The crew's skills determine what they can do. Standing orders determine what they may do. The player chooses how much of the crossing to watch. Show the current order, who has the helm and why the ship needs attention. Let the captain take over immediately and hand back the remaining course explicitly.
+
+| Watch | What the captain can delegate |
+| --- | --- |
+| Green hands | Hold the chosen heading and sail setting. Call for help before an unsafe approach. |
+| Trained helmsman | Follow waypoints the captain plots on the chart, turn and trim sail. Ask for a new course if the passage is blocked. |
+| Experienced navigator and helmsman | Select a known port and give **Set course**. The navigator plots a passage and revises it around obstacles. The helmsman executes it and stops within docking range. |
+| Specialists | Compare arrival estimates under changing winds, attempt difficult passages, plot interceptions or find shortcuts in unfamiliar waters. |
+
+Use the same wind, turning limits, traffic and hull wear as manual sailing. Show the proposed route and uncertainties before departure. Inexperience usually costs time. When the crew reaches its limits, explain the danger and offer a safer alternative or manual control. A dangerous attempt beyond the crew's ability requires an informed order.
+
+Change orders underway. With **Avoid contact**, a damaged ship gives traffic room and reports when it cannot keep clear. With **Hunting**, the lookout reports promising prizes and waits for the captain to choose whether to pursue. Sighting a target never authorizes an attack.
+
+Let players sail in real time, accelerate, run until interrupted or pause to issue orders. Keep the world advancing on each voyage tick during travel. Let players choose which routine sightings pause, notify or go in the log. Stop for arrival and decisions the crew cannot safely resolve. An ordinary course correction should never require another speed command.
+
+### Beyond the helm
+
+Give each specialist a decision they can handle and show the result when it matters.
+
+| Duty | Example order and visible result |
+| --- | --- |
+| Quartermaster | Reserve wages and provision for the planned crossing. Flag a shortfall before departure. |
+| Cook | Stretch stores on a long passage. Show the extra meals and effect on morale. |
+| Lookout | Watch for prizes. Identify a merchant early enough to intercept. |
+| Boatswain | Keep the ship under way. Report repairs completed at sea and materials spent. |
+| Master gunner | Preserve the prize. Coordinate fire and report when the target can no longer flee. |
+| Master-at-arms | Defend the deck or lead a boarding party. Report casualties and surrender. |
+| Surgeon | Treat the wounded. Show who survived and when they can return to duty. |
+
 ## Systems that meet at sea
 
 | System | Player decision | Consequence to expose |

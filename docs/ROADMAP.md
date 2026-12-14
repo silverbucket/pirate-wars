@@ -7,13 +7,55 @@ These are planning labels. Each row describes a playtest to pass before expandin
 | 0.1 Foundations | Assess state ownership, then ship seeded voyages, clock controls, event log, save/resume and price fixes in small PRs | Repeat a route after reload. Confirm the same wind, traders and prices. See a helm response immediately and stop accelerated travel safely. |
 | 0.2 Life at sea | Captain, ordinary crew, first officer identity, morale, food, pay, repairs and loss | Budget a profitable round trip. Explain a failed voyage from visible warnings. |
 | 0.3 Piracy | Pursuit, demands, surrender, abstract boarding, casualties, prizes and notoriety | Make a living by interception. Escape a stronger vessel by reading the wind. |
-| 0.4 The company | Hire heroes, assign roles, earn perks, survive injuries and mourn losses | Replay a seed with different recruits and change plans because of them. |
+| 0.4 The company | [Delegate sailing](#delegating-a-crossing), hire and promote heroes, combine duties, earn specializations and survive injuries | Replay a crossing with different recruits and change what you delegate. |
 | 0.5 Living markets | Regional production, consumption, merchant decisions, contraband and contracts | Compare prices after a trader arrives and after it is diverted. |
 | 0.6 Allegiances | Reputation, patrols, commissions, bounties, wars and truces | Return to a friendly harbour and find a rival port closed for a known reason. |
 | 0.7 Uncharted waters | Partial charts, storms, wrecks, landmarks, treasure and expeditions | Fund a voyage through discoveries alone. |
 | 0.8 Rivals | Relationships, ambitions, mutiny, independent captains and delayed events | Meet a former companion whose choices reflect shared history. |
+| 0.8a [Independent commands](#independent-commands) | Promote a trusted officer and dispatch a second ship | Weigh the proceeds of a trading mission against losing that officer aboard your ship. |
 | 0.9 Careers | Backgrounds, ambitions, retirement, summaries, seeds and alternate starts | Finish a career and choose a different strategy for the next. |
 | 1.0 Release | Balance, onboarding, audio, accessibility, performance, save compatibility and packaging | Start from a clean install, learn unaided, resume and finish a career. |
+
+## Delegating a crossing
+
+The seed 0 replay still needed 11 speed commands after #75. Players report that steering remains tedious. Start [crew delegation](GAME_DESIGN.md#giving-orders-at-sea) with a crossing before expanding the roster.
+
+1. **Hand over the helm.** On seed 42, take the Port Indigo letter and plot waypoints on the chart. A trained helmsman should follow them without repeated helm or speed inputs. Take over mid-leg, hand back the course and reload. Check that the ship stops safely at the berth or explains a blocked leg. Repeat with green hands who can only hold a heading.
+2. **Set course.** Repeat with a capable navigator and helmsman. Select Port Indigo without plotting turns. Compare arrival time, damage and interventions with manual sailing. Replay seed 0 and count speed commands on the longer crossing.
+3. **Choose when to intervene.** Replay the same contact under Avoid contact and Hunting. Check that the first crew keeps clear and the second offers a pursuit decision. Compare real time, accelerated travel and running until interrupted from the same save.
+
+### First delegated sailing playtest
+
+On the working build based on `3bb12fa`, the scripted 1280×800 game on seed 42
+started with Enter, J, Escape, M. From Coral Gate, Right, W three times, Down
+twice and Space placed (348,147). A, Left twice, Down and Space placed
+(336,148). N and R handed off and accelerated. D took the helm, then N and R
+returned it. The crew reached Port Indigo at tick 348. Enter, J, Escape, M,
+N and R sent the newly qualified navigator back to Coral Gate. Arrival was
+tick 707 with full hull. Enter left 66 gold after two deliveries and payday.
+
+With 1 XP supplied at departure, the seed 0 test used one R command. The
+navigator planned 112 steps and arrived at Coral Gate on tick 818 with full
+hull. A one-ration warning restored normal speed. The earlier full-sail
+script arrived in 724 ticks. Test whether a first-time captain can place
+precise waypoints near a port dot and understand the time cost of safe trim.
+The starting watch can follow points. A separate green watch, individual
+helmsman progression and specialist abilities remain future work.
+
+After integrating recruitment on `1294d89`, the same seed 42 handback
+exposed a rounding error. Resuming without moving shifted the plotted line
+into the coast at tick 82. The helm now keeps the original leg until the
+captain moves. The 1280×800 replay reached Port Indigo at tick 348 and
+Coral Gate at tick 706 with full hull and 66 gold. K showed Hailey Xensor
+as navigator with 2 XP. The seed 0 test now reached Coral Gate at tick 821.
+
+## Independent commands
+
+Defer fleet management until one ship can reliably navigate, trade, handle encounters, pay and feed its crew, and resume orders after a reload. Officers must retain their skills and history across assignments.
+
+Start with one additional ship and one trading mission. On seed 42 with two seaworthy ships, promote a trusted helmsman, assign cargo and send them from Coral Gate to Port Indigo while you sail elsewhere. Verify the vacancy aboard your ship, the delivery in Port Indigo's market and a report accounting for cargo, expenses and proceeds. Reload mid-mission and check that the delivery and settlement each happen once. Replay with the helmsman aboard and compare your own crossing.
+
+Add independent exploration, escort and raiding missions after the trading playtest passes and each activity works under direct command.
 
 ## Tracking
 

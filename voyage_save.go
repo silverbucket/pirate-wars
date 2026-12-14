@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
@@ -44,6 +45,7 @@ type voyageSave struct {
 	Cargo                    [3]int
 	FineSails                bool
 	Mark                     tavern.Rumor
+	Course                   shipCourse
 	Pursuit                  pursuit
 	Notoriety                int
 	Letter                   string
@@ -63,7 +65,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
-		Mark: gs.markedLead, History: gs.history,
+		Mark: gs.markedLead, Course: gs.course.clone(), History: gs.history,
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety,
 	}
 	if gs.job.accepted {
@@ -83,6 +85,49 @@ func (gs *GameState) snapshot() voyageSave {
 		s.Traders = append(s.Traders, n.Passage())
 	}
 	return s
+}
+
+// Keep the remaining route. Replanning on load could pick a different passage
+// if the wind or traffic changed since the navigator plotted it.
+func (c shipCourse) clone() shipCourse {
+	c.Points = slices.Clone(c.Points)
+	c.Route = slices.Clone(c.Route)
+	return c
+}
+
+func (gs *GameState) validCourse(c shipCourse) bool {
+	if !common.Inbounds(c.LegStart) {
+		return false
+	}
+	if c.Order != "" && c.Order != "Avoid" && c.Order != "Hunt" {
+		return false
+	}
+	if c.PortID == "" {
+		if len(c.Route) != 0 || len(c.Points) > maxWaypoints || (c.Active && len(c.Points) == 0) {
+			return false
+		}
+		for _, p := range c.Points {
+			if !common.Inbounds(p) || !gs.world.IsPassableByBoat(p) {
+				return false
+			}
+		}
+		return true
+	}
+	port := gs.towns.GetByID(c.PortID)
+	if port == nil || !gs.canPlotPort() || len(c.Points) != 0 {
+		return false
+	}
+	if !c.Active {
+		return len(c.Route) == 0
+	}
+	from := gs.player.GetPos()
+	for _, step := range c.Route {
+		if !common.Inbounds(step) || !common.IsPositionAdjacent(from, step) || !gs.world.IsPassableByBoat(step) {
+			return false
+		}
+		from = step
+	}
+	return len(c.Route) > 0 && gs.towns.AdjacentTown(from, gs.world) == port
 }
 
 // Restore into a fresh world. No change reaches the current voyage on failure.
@@ -175,6 +220,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.markedLead = s.Mark
+	if !gs.validCourse(s.Course) {
+		return nil, errInvalidVoyage
+	}
+	gs.course = s.Course.clone()
 	if s.Letter != "" {
 		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
 			return nil, errInvalidVoyage
