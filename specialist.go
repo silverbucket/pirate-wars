@@ -12,7 +12,7 @@ const (
 
 var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, cook}
 
-func (d assignment) perk() string {
+func (d assignment) perk(candidate *officer) string {
 	switch d {
 	case firstMate:
 		return "+3 morale when wages are paid"
@@ -20,10 +20,13 @@ func (d assignment) perk() string {
 		return "Missed meals or pay cost 4 less morale"
 	case carpenter:
 		return "Repairs cost 1g less, minimum 1g"
+	case cook:
+		if candidate == nil {
+			return "Raise morale and stretch stores"
+		}
+		return candidate.cooking().perk()
 	case lookout:
 		return "Hunt spots traders 2 tiles farther"
-	case cook:
-		return "+1 morale per meal"
 	}
 	return ""
 }

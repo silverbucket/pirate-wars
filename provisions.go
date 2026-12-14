@@ -71,7 +71,7 @@ func (gs *GameState) provisionQuote() provisionQuote {
 		if !gs.storePassage.Valid {
 			return provisionQuote{issue: "No estimate · Choose a fixed target"}
 		}
-		q.target = gs.storePassage.Meals + 2
+		q.target = gs.rationsFor(gs.storePassage.Meals + 2)
 		q.keep = max(q.keep, gs.storePassage.Wages)
 	}
 	budget := max(0, gs.hold.Gold-q.keep)

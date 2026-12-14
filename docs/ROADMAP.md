@@ -151,11 +151,21 @@ hull, 38 gold, 80 morale, one ration and no debt. The shift in wind meant
 two meals were needed on a passage initially estimated at one. Keep the
 extra meals visible when comparing the cook’s contribution.
 
+### Galley and endurance
+
+Two scripted 1280×800 runs on seed 42 based on `0091579` hired Barbara
+Morse with Enter, H and R. Both used the Merchant attribute preset and
+1 XP for Barbara, four rations and 50 morale. In one run K, A, Right
+and a tap on Assign (B) put Barbara in the galley. U showed six meals.
+After four midnights, the crew had one ration, two meals left and 72 morale.
+G showed the extra meal saved on day 3 and served on day 4. With Barbara
+off watch the crew had no meals left and 60 morale. Both had 27 gold.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
-1. Compare food use and morale over several midnights with and without a skilled cook.
+1. Compare hull wear with and without a boatswain, including a repair budget and a shortage of materials.
 2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
 3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
 4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
