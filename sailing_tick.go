@@ -98,33 +98,53 @@ func (m *GameState) tack(turn func(common.Facing) common.Facing) {
 	m.player.SetHeading(turn(m.player.GetFacing()))
 }
 
-// hailTarget returns the NPC the player is currently alongside, if any.
-//
-// Adjacency is rechecked rather than trusted: alongsideNpcID is recorded when
-// the player's step is blocked, and the NPCs then move later in the same tick.
-// A player lying still — furled sails, or in irons — never runs the movement
-// path that would clear it, so the recorded ship can be halfway across the map
-// by the time H is pressed.
-func (m *GameState) hailTarget() *npc.Npc {
-	if m == nil || m.npcs == nil || m.player == nil || m.alongsideNpcID == "" {
+// Use current positions even when a trader moved alongside a stationary player.
+// Fleet order keeps cycling stable while the hail screen pauses the voyage.
+func (m *GameState) nearbyShips() []*npc.Npc {
+	if m == nil || m.player == nil || m.npcs == nil {
 		return nil
 	}
-	target := m.npcs.GetByID(m.alongsideNpcID)
-	if target == nil || !common.IsPositionAdjacent(m.player.GetPos(), target.GetPos()) {
-		return nil
+	var ships []*npc.Npc
+	list := m.npcs.GetList()
+	for i := range list {
+		if common.IsPositionAdjacent(m.player.GetPos(), list[i].GetPos()) {
+			ships = append(ships, &list[i])
+		}
 	}
-	return target
+	return ships
 }
 
-// tryHailAdjacent opens the hail screen for the ship alongside.
+func (m *GameState) hailTarget() *npc.Npc {
+	ships := m.nearbyShips()
+	for _, ship := range ships {
+		if ship.GetID() == m.alongsideNpcID {
+			return ship
+		}
+	}
+	if len(ships) == 0 {
+		return nil
+	}
+	return ships[0]
+}
+
 func (m *GameState) tryHailAdjacent() bool {
 	target := m.hailTarget()
 	if target == nil {
 		return false
 	}
-	m.lastHailedNpcID = m.alongsideNpcID
+	m.lastHailedNpcID = target.GetID()
 	m.openHail(hail.PayloadFromNPC(target))
 	return true
+}
+
+func (m *GameState) cycleHail(step int) {
+	ships := m.nearbyShips()
+	for i, ship := range ships {
+		if ship.GetID() == m.hailData.NpcID {
+			m.openHail(hail.PayloadFromNPC(ships[(i+step+len(ships))%len(ships)]))
+			return
+		}
+	}
 }
 
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.

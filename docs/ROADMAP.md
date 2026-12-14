@@ -43,6 +43,18 @@ For #76 and #77 the 1280×800 scripted run on seed 5 used Enter, K, N or a tap o
 
 Next, show food endurance and the time until payday before departure. A route’s step count cannot promise an arrival time. Test a delay at sea and leave room for a diversion.
 
+## First contact
+
+On seed 42 at 1280×800, leave the sails furled at Coral Gate. On day 3
+at 09:42 (tick 577), Admiral Nolif Crowther passes one tile southeast
+with 11 cloth. H previously required a collision. H now opens the passing
+ship’s manifest. With a second trader placed to the west, clicking Next ship
+and pressing Left switched between the two manifests without advancing time.
+
+Follow [Piracy](https://github.com/silverbucket/pirate-wars/milestone/3)
+from adjacent contact (#21) to pursuit (#88), demands (#89), contested prizes
+(#90), notoriety (#91) and a voyage funded by captured goods (#92).
+
 ## After each playtest
 
 Record the build, seed, controls, window size, intended decision, observed result and next adjustment. Separate measured outcomes from impressions. Check the game in motion for visual changes. Include a quiet crossing and a busy harbour. Can the player identify heading, danger and the next action without opening help?

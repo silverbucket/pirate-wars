@@ -1,10 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"unicode/utf8"
 
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
@@ -578,13 +580,26 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 // hailOverlayScreen shows what a hailed ship has to say.
 func (gs *GameState) hailOverlayScreen() overlayScreen {
 	p := gs.hailData
+	detail := "Hailing across the water — cargo and port of call declared"
+	ships := gs.nearbyShips()
+	for i, ship := range ships {
+		if ship.GetID() == p.NpcID {
+			at, from := ship.GetPos(), gs.player.GetPos()
+			bearing, _ := common.FacingFromDelta(at.X-from.X, at.Y-from.Y)
+			detail = fmt.Sprintf("Alongside · 1 tile %s", common.FacingLabel(bearing))
+			if len(ships) > 1 {
+				detail += fmt.Sprintf("    ·    Ship %d of %d", i+1, len(ships))
+			}
+			break
+		}
+	}
 	rows := []overlayRow{}
 	if p.Name != "" {
 		rows = append(rows,
 			overlayRow{
 				kind:        rowCallout,
 				text:        p.Name,
-				subtext:     "Hailing across the water — cargo and port of call declared",
+				subtext:     detail,
 				badge:       "TRADER",
 				badgeColor:  colorHeadingNeedle,
 				badgeBg:     colorInfoBg,
@@ -610,7 +625,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 	}})
 	return overlayScreen{
 		title:    "Ship Hail",
-		subtitle: "Speaking Trumpet",
+		subtitle: "Traders alongside",
 		rows:     rows,
 	}
 }
