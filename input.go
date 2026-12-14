@@ -265,6 +265,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageShipwright:
+		if name == "K" {
+			m.buyKit()
+			return true
+		}
 		if name == "R" {
 			m.repairHull()
 			return true

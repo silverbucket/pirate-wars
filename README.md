@@ -50,6 +50,15 @@ tile costs one point of hull. Every ten points lost cuts speed by 5%.
 Visit the shipwright with **S** at the dock and press **R** to repair.
 Each ten points of damage or part thereof costs one gold. A carpenter saves one gold per repair, with a minimum bill of one gold.
 
+For repairs at sea, buy up to three kits at the shipwright with **K**
+for 2 gold each. At sea open **K**, **A**, select a companion and press
+**T** to assign a boatswain. At midnight they use one kit if hull is
+at or below 90%. Open **K**, **S** from the helm and press **O** to cycle
+between 90%, 75% and Hold kits. The order and unused kits survive a reload.
+
+A kit restores 10 hull, plus 5 for 1 XP and 5 for at least 12 combined
+Seamanship and Knowledge. **G** shows the repair and remaining kits.
+
 At zero hull the ship sinks. At zero morale the crew walks out. On the loss
 screen, **G** opens the log, **R** loads your last save and **N** starts
 a new voyage. Losing a voyage leaves your save untouched.
@@ -221,6 +230,7 @@ them or choose another hero to replace them.
 | Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
 | Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
 | Cook | B | Gain 1–3 morale per meal and stretch supplies with skill |
+| Boatswain | T | Use a repair kit at midnight to restore up to 10–20 hull |
 
 Open **Heroes** to compare duties. Alongside a
 town you can compare two reachable destinations and estimates for

@@ -12,6 +12,8 @@ const (
 type upkeep struct {
 	Food, Morale, Arrears int
 	Portions              int
+	Kits                  int
+	Repairs               repairOrder
 	Reserve               bool
 	Provision, Limit      int
 }
@@ -67,6 +69,7 @@ func (gs *GameState) upkeepTick() {
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
 	}
+	gs.repairAtSea()
 	left := gs.mealsLeft()
 	msg := ""
 	switch {

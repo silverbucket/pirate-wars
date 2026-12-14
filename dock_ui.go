@@ -449,7 +449,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	reason := gs.purchaseReason(cost)
 
 	rows := []overlayRow{
-		gs.repairRow(),
+		gs.repairRow(), gs.kitRow(),
 		{kind: rowSection, text: "AVAILABLE REFITS"},
 	}
 
