@@ -91,11 +91,14 @@ func drawWakeNorth(frame int) *image.NRGBA {
 				a = leadIn * fade * (180 + 75*profile) * ripple
 				isCrest = true
 			case edge >= 4.2:
-				a = leadIn * fade * 92
-				n := math.Sin(float64(x)*0.80+dy*0.50+float64(frame)*2.2) *
-					math.Sin(dy*0.70-float64(x)*0.45)
-				if n > 0.28 {
-					a += leadIn * fade * 155 * n
+				// Organic streaky whitewater stern churn driven by longitudinal
+				// continuous noise (no regular sine-grid dots).
+				a = leadIn * fade * 84
+				streak := fbm2(float64(x)*1.6+float64(frame)*3.7, dy*0.32-float64(frame)*11.0, 7.5)
+				bubbles := fbm2(float64(x)*2.4+41.0, dy*1.1+float64(frame)*19.0, 4.2)
+				churn := 0.65*streak + 0.35*bubbles
+				if churn > 0.16 {
+					a += leadIn * fade * 175 * math.Min(1.0, (churn-0.16)*1.8)
 					isCrest = true
 				}
 			}
@@ -114,33 +117,40 @@ func drawWakeNorth(frame int) *image.NRGBA {
 	return img
 }
 
-// drawBowWaveNorth paints a crisp parabolic curling bow spray at a north-bound prow.
+// drawBowWaveNorth paints a vivid, curling white foam bow wave parting the sea
+// right ahead of a north-bound prow and flaring past both cheeks of the hull.
 func drawBowWaveNorth(frame int) *image.NRGBA {
 	s := TileSize
 	img := image.NewNRGBA(image.Rect(0, 0, s, s))
 	cx := float64(s) / 2
-	prowY := 14.0
-	for y := 10; y < 30; y++ {
+	prowY := 7.0
+	for y := 4; y < 34; y++ {
 		dy := float64(y) - prowY
-		if dy < -1 {
+		if dy < -1.5 {
 			continue
 		}
-		// Parabolic moustache curving outward from the bow tip.
-		armX := math.Sqrt(math.Max(0, dy+1.2)) * 3.6
-		fade := math.Max(0, 1.0-dy/16.0)
+		// Wide parabolic whitewater moustache flaring visibly past both sides of the bow.
+		armX := 3.5 + math.Sqrt(math.Max(0, dy+1.5))*4.9
+		fade := math.Max(0, 1.0-dy/24.0)
 		for x := 0; x < s; x++ {
 			dx := math.Abs(float64(x) - cx)
 			dist := math.Abs(dx - armX)
-			if dist > 2.6 {
-				continue
-			}
-			ripple := 0.85 + 0.15*math.Sin(dy*0.9+float64(frame)*math.Pi)
-			a := fade * (1.0 - dist/2.6) * 230 * ripple
-			if a > 12 {
-				if a > 240 {
-					a = 240
+			// Bright white crest right on the bow wave curve + soft spray wash just inside.
+			if dist <= 3.0 {
+				n := 0.82 + 0.18*fbm2(float64(x)+float64(frame)*7, dy*1.4, 5.0)
+				a := fade * (1.0 - dist/3.0) * 250 * n
+				if a > 12 {
+					if a > 245 {
+						a = 245
+					}
+					img.SetNRGBA(x, y, color.NRGBA{R: 246, G: 253, B: 255, A: uint8(a)})
 				}
-				img.SetNRGBA(x, y, color.NRGBA{R: 242, G: 252, B: 255, A: uint8(a)})
+			} else if dx < armX && dy < 7 {
+				// Foamy prow cushion right at the stem
+				a := (1.0 - dy/7.0) * (1.0 - dx/armX) * 140
+				if a > 14 {
+					img.SetNRGBA(x, y, color.NRGBA{R: 210, G: 242, B: 250, A: uint8(a)})
+				}
 			}
 		}
 	}

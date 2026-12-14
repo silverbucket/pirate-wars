@@ -280,10 +280,10 @@ func waterDepthScalar(tt common.TerrainType) float64 {
 	}
 }
 
-// naturalLandScalar identifies natural coastal land (excluding Towns, which
-// render sculpted stone harbour seawalls rather than sandy beaches).
-func naturalLandScalar(tt common.TerrainType) float64 {
-	if IsWaterTerrain(tt) || tt == common.TerrainTypeTown || tt == common.TerrainTypeGhostTown {
+// landPresenceScalar treats all land AND towns as solid ground (1.0) so natural
+// land cells next to a town never carve spurious water wedges along town borders.
+func landPresenceScalar(tt common.TerrainType) float64 {
+	if IsWaterTerrain(tt) {
 		return 0.0
 	}
 	return 1.0
@@ -368,17 +368,25 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	uniform := true
 	hasNaturalLand := false
 	centerTT := g[1][1]
+	isTown := func(t common.TerrainType) bool {
+		return t == common.TerrainTypeTown || t == common.TerrainTypeGhostTown
+	}
+	townW := isTown(g[0][1])
+	townE := isTown(g[2][1])
+	townN := isTown(g[1][0])
+	townS := isTown(g[1][2])
 	for dy := 0; dy < 3; dy++ {
 		for dx := 0; dx < 3; dx++ {
 			nt := g[dx][dy]
 			depthGrid[dx][dy] = waterDepthScalar(nt)
-			nl := naturalLandScalar(nt)
-			landGrid[dx][dy] = nl
+			// On water cells, exclude towns from landGrid so beach sand never
+			// bleeds in front of stone harbour seawalls.
+			if !IsWaterTerrain(nt) && !isTown(nt) {
+				landGrid[dx][dy] = 1.0
+				hasNaturalLand = true
+			}
 			if nt != centerTT {
 				uniform = false
-			}
-			if nl > 0 {
-				hasNaturalLand = true
 			}
 		}
 	}
@@ -444,11 +452,24 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 				A: 255,
 			}
 
-			// Symmetric shoreline contour on the water side of natural coastlines
-			// (excluding town seawalls so beaches curve smoothly into harbour walls
-			// with zero horizontal cutoff).
+			// Symmetric shoreline contour on the water side of natural coastlines.
+			// Suppress sand/foam strictly along faces directly abutting an
+			// orthogonal stone harbour seawall so harbour water stays open.
 			if hasNaturalLand {
-				lf := cornerInterp(landGrid, u, v) + 0.22*fbm2(float64(wx), float64(wy), 38.0) + surfPhase
+				seawallMask := 1.0
+				if townW {
+					seawallMask *= smoothstep(0.0, 0.35, u)
+				}
+				if townE {
+					seawallMask *= smoothstep(0.0, 0.35, 1-u)
+				}
+				if townN {
+					seawallMask *= smoothstep(0.0, 0.35, v)
+				}
+				if townS {
+					seawallMask *= smoothstep(0.0, 0.35, 1-v)
+				}
+				lf := (cornerInterp(landGrid, u, v) + 0.22*fbm2(float64(wx), float64(wy), 38.0) + surfPhase) * seawallMask
 				switch {
 				case lf >= 0.61:
 					p = sampleAperiodic(beachTex, wx, wy, 10.0, true)
@@ -489,7 +510,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	for dy := 0; dy < 3; dy++ {
 		for dx := 0; dx < 3; dx++ {
 			nt := g[dx][dy]
-			landGrid[dx][dy] = naturalLandScalar(nt)
+			landGrid[dx][dy] = landPresenceScalar(nt)
 			gs := grassPresenceScalar(nt)
 			grassGrid[dx][dy] = gs
 			if IsWaterTerrain(nt) {
@@ -508,8 +529,14 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 
 	isSculpted := tt == common.TerrainTypeHighland || tt == common.TerrainTypeRock || tt == common.TerrainTypePeak
 	var sculptedArt *image.RGBA
+	sculptFlipX := false
+	sculptOffX, sculptOffY := 0, 0
 	if isSculpted {
 		sculptedArt = rawTileRGBA(GetTerrainTile(tt))
+		sh := uint32(cx*73856093 ^ cy*19349663)
+		sculptFlipX = (sh & 1) == 1
+		sculptOffX = int((sh>>2)%7) - 3
+		sculptOffY = int((sh>>6)%7) - 3
 	}
 
 	baseX, baseY := cx*TileSize, cy*TileSize
@@ -523,15 +550,24 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// 1. Unified grass/beach ground pixel.
 			landP := sampleLandGround(grassGrid, hasGrassContrast, centerGrass > 0.5, wx, wy, u, v, grassTex, beachTex)
 
-			// For Highland/Rock/Peak, composite the intact authored hill/rock
-			// silhouette cleanly onto our continuous meadow ground (keying out
-			// flat green backdrop pixels so hills rise organically out of grass).
+			// For Highland/Rock/Peak, composite a per-cell varied hill/rock
+			// silhouette cleanly onto our continuous meadow ground (flipping
+			// and nudging position so adjacent hills don't read as identical
+			// stamps, and trimming pale sprite-border fringe lines).
 			if isSculpted {
-				sp := sculptedArt.RGBAAt(x, y)
-				if !isTownGrassBackdrop(sp) {
-					edgeDist := min(min(x, TileSize-1-x), min(y, TileSize-1-y))
-					blend := smoothstep(0, 6, float64(edgeDist))
-					landP = lerpRGBA(landP, sp, blend)
+				sx := x - sculptOffX
+				sy := y - sculptOffY
+				if sx >= 4 && sx < TileSize-4 && sy >= 4 && sy < TileSize-4 {
+					if sculptFlipX {
+						sx = TileSize - 1 - sx
+					}
+					sp := sculptedArt.RGBAAt(sx, sy)
+					isPaleFringe := tt == common.TerrainTypeHighland && sp.R > 195 && sp.G > 195 && sp.B > 185
+					if !isTownGrassBackdrop(sp) && !isPaleFringe {
+						edgeDist := min(min(sx-4, TileSize-5-sx), min(sy-4, TileSize-5-sy))
+						blend := smoothstep(0, 5, float64(edgeDist))
+						landP = lerpRGBA(landP, sp, blend)
+					}
 				}
 			}
 
@@ -607,33 +643,75 @@ func scatterMeadowDetails(img *image.RGBA, cx, cy int) {
 	}
 }
 
+// drawShrubClump paints an organic, irregular multi-lobed cluster of pixel-art
+// foliage with stippled sunlit leaves and a soft cast shadow (never a hard circle).
 func drawShrubClump(img *image.RGBA, cx, cy, r int) {
-	shadow := color.RGBA{R: 30, G: 64, B: 18, A: 255}
-	deep := color.RGBA{R: 42, G: 92, B: 28, A: 255}
-	mid := color.RGBA{R: 68, G: 132, B: 40, A: 255}
+	shadow := color.RGBA{R: 30, G: 62, B: 18, A: 255}
+	deep := color.RGBA{R: 40, G: 88, B: 26, A: 255}
+	mid := color.RGBA{R: 66, G: 126, B: 38, A: 255}
 	lit := color.RGBA{R: 112, G: 168, B: 56, A: 255}
+	hi := color.RGBA{R: 146, G: 194, B: 74, A: 255}
 
-	for dy := -r - 1; dy <= r+2; dy++ {
-		for dx := -r - 1; dx <= r+2; dx++ {
+	seed := uint32(cx*92821 ^ cy*68917 ^ r*31)
+	type lobe struct{ ox, oy, rad float64 }
+	lobes := []lobe{
+		{0, 0, float64(r) * 0.68},
+		{-float64(r) * 0.45, float64(r) * 0.18, float64(r) * 0.56},
+		{float64(r) * 0.42, float64(r) * 0.22, float64(r) * 0.52},
+		{-float64(r) * 0.18, -float64(r) * 0.36, float64(r) * 0.54},
+		{float64(r) * 0.28, -float64(r) * 0.24, float64(r) * 0.46},
+	}
+	// Slight per-shrub asymmetry
+	for i := range lobes {
+		seed = seed*1664525 + 1013904223
+		lobes[i].ox += (float64((seed>>8)&7)/7.0 - 0.5) * 1.6
+		lobes[i].oy += (float64((seed>>16)&7)/7.0 - 0.5) * 1.6
+	}
+
+	// Pass 1: soft ground shadow
+	for dy := -r - 2; dy <= r+3; dy++ {
+		for dx := -r - 2; dx <= r+3; dx++ {
 			px, py := cx+dx, cy+dy
 			if px < 1 || px >= TileSize-1 || py < 1 || py >= TileSize-1 {
 				continue
 			}
-			// Soft cast shadow shifted (+2, +2)
-			sd := math.Hypot(float64(dx-2), float64(dy-2))
-			if sd <= float64(r)*0.95 {
-				img.SetRGBA(px, py, lerpRGBA(img.RGBAAt(px, py), shadow, 0.55))
+			for _, lb := range lobes {
+				if math.Hypot(float64(dx-2)-lb.ox, float64(dy-2)-lb.oy) <= lb.rad {
+					img.SetRGBA(px, py, lerpRGBA(img.RGBAAt(px, py), shadow, 0.45))
+					break
+				}
 			}
-			d := math.Hypot(float64(dx), float64(dy))
-			if d > float64(r) {
+		}
+	}
+	// Pass 2: layered irregular leaf clusters with organic leaf stippling
+	for dy := -r - 2; dy <= r+2; dy++ {
+		for dx := -r - 2; dx <= r+2; dx++ {
+			px, py := cx+dx, cy+dy
+			if px < 1 || px >= TileSize-1 || py < 1 || py >= TileSize-1 {
 				continue
 			}
-			// Sunlit top-left highlight, shaded bottom-right canopy
-			light := float64(-dx-dy) / float64(r*2)
+			bestNorm := 9.0
+			bestLobe := lobe{}
+			for _, lb := range lobes {
+				nd := math.Hypot(float64(dx)-lb.ox, float64(dy)-lb.oy) / lb.rad
+				if nd < bestNorm {
+					bestNorm = nd
+					bestLobe = lb
+				}
+			}
+			if bestNorm > 1.0 {
+				continue
+			}
+			lx := (float64(dx) - bestLobe.ox) / bestLobe.rad
+			ly := (float64(dy) - bestLobe.oy) / bestLobe.rad
+			stipple := hash2D(px*3+cx, py*3+cy) * 0.28
+			shade := (-lx*0.65 - ly*0.75) + stipple
 			switch {
-			case light > 0.25 && d < float64(r)*0.78:
+			case shade > 0.55 && bestNorm < 0.72:
+				img.SetRGBA(px, py, hi)
+			case shade > 0.12:
 				img.SetRGBA(px, py, lit)
-			case light > -0.18:
+			case shade > -0.35:
 				img.SetRGBA(px, py, mid)
 			default:
 				img.SetRGBA(px, py, deep)
@@ -745,8 +823,8 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	}
 
 	// Assign a distinct architectural district role per town cell so no port
-	// ever repeats cloned cottage squares.
-	useHall := tt == common.TerrainTypeTown && onWater && !townN && !townNW
+	// ever repeats cloned buildings or spawns two flagship halls side-by-side.
+	useHall := tt == common.TerrainTypeTown && onWater && !townN && !townW && !townNW
 	if useHall {
 		// District 0: Flagship Harbourmaster's Hall shifted cleanly inland from
 		// any waterfront seawall so the teal roof and eaves are never clipped.
@@ -763,9 +841,10 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		}
 		stampBuildingsKeyed(img, getHarbourHall(), ox, oy, false)
 	} else {
-		// Choose cleanly between 3 distinct district layouts based on relative
-		// position within the town so adjacent cells always differ.
-		role := ((cx*3 + cy*5) % 3 + 3) % 3
+		// Choose cleanly between 3 distinct district layouts using coprime
+		// coefficients (7 and 11 mod 3 != 0) so neither horizontally nor
+		// vertically adjacent town cells ever repeat the same district.
+		role := ((cx*7 + cy*11) % 3 + 3) % 3
 		if tt == common.TerrainTypeGhostTown {
 			stampBuildingsKeyed(img, rawTileRGBA(GetTerrainTile(tt)), 0, 0, (cx+cy)&1 == 1)
 		} else {
@@ -803,14 +882,16 @@ func rawTileRGBA(src image.Image) *image.RGBA {
 }
 
 func stampBuildingsKeyed(img, artSrc *image.RGBA, offX, offY int, flipX bool) {
+	// Trim outer 5px rim of source cottage/hall tiles to strip thin cream
+	// border lines present in the raw tileset cells.
 	for y := 0; y < TileSize; y++ {
 		sy := y - offY
-		if sy < 3 || sy >= TileSize-3 {
+		if sy < 5 || sy >= TileSize-5 {
 			continue
 		}
 		for x := 0; x < TileSize; x++ {
 			sx := x - offX
-			if sx < 3 || sx >= TileSize-3 {
+			if sx < 5 || sx >= TileSize-5 {
 				continue
 			}
 			sampleX := sx
@@ -911,35 +992,47 @@ func drawBoatyardDistrict(img *image.RGBA, waterE, waterW, waterN, waterS bool) 
 }
 
 func drawMiniBuilding(img *image.RGBA, x0, y0, w, h int, roofLit, roofDark, wall color.RGBA) {
-	outline := color.RGBA{R: 44, G: 36, B: 30, A: 255}
+	outline := color.RGBA{R: 72, G: 56, B: 44, A: 255}
 	shadow := color.RGBA{R: 32, G: 46, B: 28, A: 255}
 	// Cast drop shadow down-right
-	for y := y0 + 3; y < min(TileSize-2, y0+h+3); y++ {
-		for x := x0 + 3; x < min(TileSize-2, x0+w+3); x++ {
-			img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), shadow, 0.45))
+	for y := y0 + 2; y < min(TileSize-2, y0+h+3); y++ {
+		for x := x0 + 2; x < min(TileSize-2, x0+w+3); x++ {
+			img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), shadow, 0.38))
 		}
 	}
-	// Walls (lower third)
+	// Walls (lower third) with warm plaster shading
 	wallY := y0 + h*2/3
 	fillBox(img, x0+1, wallY, w-2, y0+h-wallY, wall, outline)
-	// Pitched gable roof
+	// Pitched gable roof with subtle shingle grain matching the tileset cottages
 	midY := y0 + (wallY-y0)/2
 	for y := y0; y <= wallY; y++ {
 		for x := x0; x < x0+w; x++ {
 			if x == x0 || x == x0+w-1 || y == y0 || y == wallY {
-				img.SetRGBA(x, y, outline)
+				img.SetRGBA(x, y, lerpRGBA(roofDark, outline, 0.65))
 			} else if y == midY {
-				img.SetRGBA(x, y, color.RGBA{R: 214, G: 196, B: 166, A: 255}) // roof ridge
+				img.SetRGBA(x, y, color.RGBA{R: 218, G: 202, B: 174, A: 255}) // roof ridge
 			} else if y < midY {
-				img.SetRGBA(x, y, roofLit)
+				c := roofLit
+				if ((x + y*2) % 4) == 0 {
+					c = lerpRGBA(roofLit, roofDark, 0.25)
+				}
+				img.SetRGBA(x, y, c)
 			} else {
-				img.SetRGBA(x, y, roofDark)
+				c := roofDark
+				if ((x + y*2) % 4) == 0 {
+					c = lerpRGBA(roofDark, outline, 0.22)
+				}
+				img.SetRGBA(x, y, c)
 			}
 		}
 	}
-	// Tiny doorway
+	// Tiny timber doorway + warm sunlit window
 	dx := x0 + w/2 - 1
-	fillBox(img, dx, y0+h-5, 3, 5, color.RGBA{R: 86, G: 58, B: 36, A: 255}, outline)
+	fillBox(img, dx, y0+h-5, 3, 5, color.RGBA{R: 96, G: 66, B: 42, A: 255}, outline)
+	if w >= 20 {
+		img.SetRGBA(x0+4, y0+h-4, color.RGBA{R: 244, G: 216, B: 146, A: 255})
+		img.SetRGBA(x0+w-5, y0+h-4, color.RGBA{R: 244, G: 216, B: 146, A: 255})
+	}
 }
 
 func drawMarketStall(img *image.RGBA, x0, y0, w, h int, stripe color.RGBA) {

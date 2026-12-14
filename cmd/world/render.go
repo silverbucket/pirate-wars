@@ -104,6 +104,7 @@ func (world *MapView) Draw(
 	highlight entities.ViewableEntity,
 	motion Motion,
 ) {
+	world.trimCellCache()
 	cell := float64(window.CellSize)
 	vw := float64(dst.Bounds().Dx())
 	vh := float64(dst.Bounds().Dy())
@@ -155,7 +156,9 @@ func (world *MapView) Draw(
 			blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
 		}
 		if bowWave := resources.GetBowWave(v.octant(), frame); bowWave != nil {
-			blitRotatedAlpha(dst, bowWave, v.x*cell-camX, v.y*cell-camY, v.tilt(), alpha)
+			bx := (v.x + dx*0.16) * cell
+			by := (v.y + dy*0.16) * cell
+			blitRotatedAlpha(dst, bowWave, bx-camX, by-camY, v.tilt(), alpha)
 		}
 	}
 

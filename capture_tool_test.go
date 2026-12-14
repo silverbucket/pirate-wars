@@ -76,6 +76,10 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 		f.Close()
 		fmt.Printf("captured %s\n", outPath)
 	}
+	// Also emit a crisp 2× zoomed close-up centered on the sailing ship in shot 17.
+	if c.shots[c.idx].name == "17-sailing-shallow-coast" {
+		saveShipCloseup(img, filepath.Join(c.dir, "22-ship-closeup-wake.png"))
+	}
 	c.idx++
 	c.wait = 0
 	if c.idx >= len(c.shots) {
@@ -85,6 +89,28 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 
 func (c *captureRunner) Layout(w, h int) (int, int) {
 	return c.gs.Layout(w, h)
+}
+
+func saveShipCloseup(src *image.RGBA, outPath string) {
+	// Player ship sits near the center of viewportRect (0, 0, 819, 540).
+	cx, cy := viewportRect.Dx()/2, viewportRect.Dy()/2
+	const cropW, cropH = 300, 220
+	x0, y0 := cx-cropW/2, cy-cropH/2
+	zoom := image.NewRGBA(image.Rect(0, 0, cropW*2, cropH*2))
+	for y := 0; y < cropH; y++ {
+		for x := 0; x < cropW; x++ {
+			p := src.RGBAAt(x0+x, y0+y)
+			zoom.SetRGBA(x*2, y*2, p)
+			zoom.SetRGBA(x*2+1, y*2, p)
+			zoom.SetRGBA(x*2, y*2+1, p)
+			zoom.SetRGBA(x*2+1, y*2+1, p)
+		}
+	}
+	if f, err := os.Create(outPath); err == nil {
+		_ = png.Encode(f, zoom)
+		f.Close()
+		fmt.Printf("captured %s\n", outPath)
+	}
 }
 
 func TestMain(m *testing.M) {
@@ -129,13 +155,10 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress("1") // full sail
 					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
 					tickSec := gs.sailingCfg.TickDuration().Seconds()
-					const baseT = 20.0
-					const steps = 16
-					gs.startedAt = time.Now().Add(-time.Duration((baseT + float64(steps)*tickSec + 0.10) * float64(time.Second)))
-					for i := 1; i <= steps; i++ {
+					for range 15 {
 						gs.processTick()
 						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
-							Time:        baseT + float64(i)*tickSec,
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
 							TickSeconds: tickSec,
 						})
 					}
@@ -301,15 +324,10 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress("1") // full sail along Coral Gate coastline
 					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
 					tickSec := gs.sailingCfg.TickDuration().Seconds()
-					const baseT = 20.0
-					const steps = 6
-					// Backdate startedAt past splashDuration so Draw's time.Since(startedAt)
-					// continues monotonically right after the seeded glide frames (v.moving == true).
-					gs.startedAt = time.Now().Add(-time.Duration((baseT + float64(steps)*tickSec + 0.10) * float64(time.Second)))
-					for i := 1; i <= steps; i++ {
+					for range 6 {
 						gs.processTick()
 						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
-							Time:        baseT + float64(i)*tickSec,
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
 							TickSeconds: tickSec,
 						})
 					}
@@ -388,6 +406,69 @@ func TestMain(m *testing.M) {
 					}
 					gs.player.SetPos(bestWater)
 					gs.player.SetHeading(common.FacingSE)
+					gs.handleKeyPress("1")
+				},
+			},
+			{
+				name: "21-third-port-bay",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					// Pick a third port nestled into a bay with natural land on >= 2 sides.
+					startPort := gs.adjacentDockTown()
+					bestScore := -1
+					bestWater := gs.player.GetPos()
+					seen := map[string]bool{}
+					if startPort != nil {
+						seen[startPort.GetName()] = true
+					}
+					seen["Pearl Reach"] = true
+					for _, t := range gs.towns.GetTowns() {
+						if seen[t.GetName()] {
+							continue
+						}
+						pos := t.GetPos()
+						var wpos common.Coordinates
+						ok := false
+						for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}} {
+							c := common.Coordinates{X: pos.X + d[0], Y: pos.Y + d[1]}
+							if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+								continue
+							}
+							tt := gs.world.GetPositionType(c)
+							if tt == common.TerrainTypeShallowWater || tt == common.TerrainTypeOpenWater {
+								wpos = c
+								ok = true
+								break
+							}
+						}
+						if !ok {
+							continue
+						}
+						// Score ports surrounded by both land and bay water on multiple sides.
+						landSides := 0
+						waterSides := 0
+						for dy := -2; dy <= 2; dy++ {
+							for dx := -2; dx <= 2; dx++ {
+								c := common.Coordinates{X: pos.X + dx, Y: pos.Y + dy}
+								if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+									continue
+								}
+								tt := gs.world.GetPositionType(c)
+								if tt == common.TerrainTypeBeach || tt == common.TerrainTypeLowland {
+									landSides++
+								} else if tt == common.TerrainTypeShallowWater || tt == common.TerrainTypeOpenWater {
+									waterSides++
+								}
+							}
+						}
+						score := min(landSides, waterSides)
+						if score > bestScore {
+							bestScore = score
+							bestWater = wpos
+						}
+					}
+					gs.player.SetPos(bestWater)
+					gs.player.SetHeading(common.FacingSW)
 					gs.handleKeyPress("1")
 				},
 			},

@@ -41,6 +41,18 @@ func (world *MapView) typeAt(x, y int, fallback common.TerrainType) common.Terra
 	return world.terrain.Cells[x][y]
 }
 
+// trimCellCache bounds RAM and GPU texture memory once per frame before any
+// terrain tile is queued for drawing, avoiding mid-frame texture deallocation.
+func (world *MapView) trimCellCache() {
+	if len(world.cellCache) <= 1500 {
+		return
+	}
+	for k, old := range world.cellCache {
+		gfx.Evict(old)
+		delete(world.cellCache, k)
+	}
+}
+
 // terrainTileAt returns the cached, world-space continuous 64×64 tile for pos.
 // Static interior land cells share frame 0; water and coastal cells cache per
 // wave frame so animated waves and lapping surf stay smooth at 60 FPS.
@@ -69,13 +81,6 @@ func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
 	key := cellTileKey{x: pos.X, y: pos.Y, frame: frame}
 	if cached, ok := world.cellCache[key]; ok {
 		return cached
-	}
-	// Bound RAM and GPU texture memory if the captain sails across thousands of cells.
-	if len(world.cellCache) > 1500 {
-		for k, old := range world.cellCache {
-			gfx.Evict(old)
-			delete(world.cellCache, k)
-		}
 	}
 	tile := resources.RenderWorldTerrainTile(pos.X, pos.Y, frame, grid)
 	world.cellCache[key] = tile

@@ -319,6 +319,13 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			stockColor = colorGood
 		}
 
+		// Reserve fixed column widths across transaction states so buying or
+		// selling the last unit never shifts adjacent Buy/Sell targets under the pointer.
+		btnMinW := 76
+		if batch != 1 {
+			btnMinW = 112
+		}
+
 		// Buy = warm brass (gold spent); Sell = emerald (gold earned).
 		rows = append(rows, overlayRow{
 			kind:     rowTableRow,
@@ -340,6 +347,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 					disabled:       !canBuy,
 					disabledReason: buyReason,
 					style:          btnPrimary,
+					minWidth:       btnMinW,
 					do: func() {
 						gs.merchantSel = i
 						gs.buyGoodAtDock(good)
@@ -350,6 +358,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 					disabled:       !canSell,
 					disabledReason: sellReason,
 					style:          btnSuccess,
+					minWidth:       btnMinW,
 					do: func() {
 						gs.merchantSel = i
 						gs.sellGoodAtDock(good)

@@ -20,6 +20,7 @@ type overlayAction struct {
 	disabled       bool
 	disabledReason string
 	style          buttonStyle
+	minWidth       int // reserves stable column width across state changes (e.g. Merchant Buy/Sell)
 }
 
 type rowKind int
@@ -152,6 +153,9 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 		}
 		for i, b := range r.buttons {
 			w := max(gfx.TextWidth(b.label), buttonContentWidth(b.label)) + buttonPadding*2 + 8
+			if b.minWidth > w {
+				w = b.minWidth
+			}
 			if w < 66 {
 				w = 66
 			}

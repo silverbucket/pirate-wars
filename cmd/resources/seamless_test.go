@@ -50,3 +50,27 @@ func TestSeamlessTileWrapContinuity(t *testing.T) {
 		}
 	}
 }
+
+// TestTownAdjacentLandHasNoWaterNotch verifies that a natural land cell
+// sitting directly beside a Town and bordering diagonal Water keeps solid land
+// all the way to its Town-facing border (no carved water notch).
+func TestTownAdjacentLandHasNoWaterNotch(t *testing.T) {
+	// Town on west ([0][1]), Water on south-west ([0][2]) and south ([1][2]),
+	// Lowland in center ([1][1]), north ([1][0]), east ([2][1]), etc.
+	g := CellGrid3x3{
+		{common.TerrainTypeLowland, common.TerrainTypeTown, common.TerrainTypeShallowWater},
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeShallowWater},
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland},
+	}
+	tile := RenderWorldTerrainTile(10, 10, 0, g)
+	// Along the upper two-thirds of the Town-facing west edge (x=0..4, y=8..36),
+	// pixels must be green meadow/land (G > B), never turquoise sea water (B > G).
+	for y := 8; y <= 36; y++ {
+		for x := 0; x <= 4; x++ {
+			r, gr, bl, _ := tile.At(x, y).RGBA()
+			if bl > gr+0x1000 && r < gr {
+				t.Fatalf("unexpected water pixel at (%d,%d) next to town border: rgb=(%d,%d,%d)", x, y, r>>8, gr>>8, bl>>8)
+			}
+		}
+	}
+}
