@@ -27,7 +27,8 @@ type officer struct {
 	CloseBonus, Share          int
 	XP                         int
 	FavorDone                  bool
-	Home                       int // One-based town index, or zero for the starting officer.
+	Home                       int // Stable ID. Zero is the starting officer, then towns, then deck promotions.
+	Mentor                     string
 }
 
 func (o officer) readsWind() bool {
@@ -58,6 +59,8 @@ type shipCompany struct {
 	Hands        int
 	Helm         int
 	CaptainPlots bool
+	Training     int
+	Teacher      string
 }
 
 // Portraits in heroes.jpg, in row order.
@@ -110,14 +113,29 @@ func (c *shipCompany) valid() bool {
 	if c.Captain == "" || c.Hands <= 0 || c.Hands > maxHands || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
 		return false
 	}
+	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {
+		return false
+	}
 	seen := map[int]bool{}
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
 		o := c.hero(i)
-		if o.Home < 0 || o.Home > common.TotalTowns || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share >= 8 || o.CloseBonus <= 0 || o.CloseBonus > 100 {
+		if o.Home < 0 || o.Home > lastHeroID || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share >= 8 || o.CloseBonus <= 0 || o.CloseBonus > 100 {
+			return false
+		}
+		if o.Home > common.TotalTowns {
+			if o.Mentor == "" || o.XP < 1 {
+				return false
+			}
+		} else if o.Mentor != "" {
 			return false
 		}
 		seen[o.Home], names[o.Name] = true, true
+	}
+	for id := common.TotalTowns + 1; id < c.nextPromotion(); id++ {
+		if !seen[id] {
+			return false
+		}
 	}
 	return seen[0] && c.validStations() && (c.Helm == greenWatch || c.helmsman() != nil)
 }
@@ -242,6 +260,7 @@ func crewKeyMap() KeyMap {
 		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
 		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
 		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
+		{key: []string{"M"}, label: "Promote hand", exec: (*GameState).promoteHand},
 		{key: []string{"O"}, label: "Repair orders", exec: (*GameState).cycleRepairOrder},
 		{key: []string{"E"}, label: "Helmsman", exec: (*GameState).toggleHelm},
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},

@@ -174,13 +174,28 @@ kits. The other had 75% and one kit. Both had 31 gold. G showed one
 repair. In a separate run starting at 50%, Barbara reached 70% on the
 first midnight and stayed there on the second with the locker empty.
 
+### Training the watch
+
+On the build based on `41b9288`, two scripted 1280×800 runs on seed 42
+hired Barbara Morse and gave Hailey Xensor 1 XP as navigator. Both took
+the Port Indigo letter and arrived at tick 355 using N and R. Without a
+first mate the watch had 45 of 80 points. Assigning Barbara with K, A,
+Right and F gave two points per tile. The watch trial passed on tile 40
+without interrupting the crossing.
+
+After saving and reloading, K and U showed the candidate. Tapping Promote
+turned one of 12 hands into a hero with 1 XP. P showed Barbara as mentor
+and zero deliveries. Escape, A and E placed the new hero at the helm.
+G showed both the trial and the promotion. A replay test then delivered
+the letter, made the graduate navigator and reloaded with the helm intact.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
 1. Replay a single contact under Avoid and Hunt from the same save. Compare the interventions needed to evade, shadow and intercept.
 2. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
-3. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
+3. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare earned specializations after repeated service.
 4. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
 5. Revisit independent ships after the single-ship playtests pass.
 

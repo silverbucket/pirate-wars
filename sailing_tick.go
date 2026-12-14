@@ -91,6 +91,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	)
 	if moved {
 		m.player.SetPos(newPos)
+		m.trainHands()
 		// Rebase a waypoint leg only after the captain actually leaves the
 		// plotted line. Taking the helm alone must not change rounding at a coast.
 		if !m.course.Active && len(m.course.Points) > 0 {

@@ -85,6 +85,7 @@ func (gs *GameState) improveStat() {
 func (gs *GameState) profileScreen() overlayScreen {
 	p, name, xp := gs.profile()
 	points := p.points(xp)
+	ambition := p.Ambition
 	service := fmt.Sprintf("%d letters   ·   %d favors", gs.company.Deliveries, gs.company.favors())
 	if gs.companyPage != captainPage {
 		h := gs.company.hero(gs.heroIndex)
@@ -94,11 +95,15 @@ func (gs *GameState) profileScreen() overlayScreen {
 			favor = "Favor complete"
 			letters--
 		}
+		if h.Mentor != "" {
+			ambition = "Trained by " + h.Mentor + " · " + ambition
+			letters--
+		}
 		service = fmt.Sprintf("%d letters   ·   %s", max(0, letters), favor)
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
-		{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: p.Ambition},
+		{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
 		{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)},
 	}
 	for i, n := range p.Attributes {
