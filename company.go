@@ -242,6 +242,7 @@ func crewKeyMap() KeyMap {
 		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
 		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
 		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
+		{key: []string{"O"}, label: "Repair orders", exec: (*GameState).cycleRepairOrder},
 		{key: []string{"E"}, label: "Helmsman", exec: (*GameState).toggleHelm},
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},
 		{key: []string{"Q"}, label: "Quartermaster", exec: func(gs *GameState) { gs.assign(quartermaster) }},

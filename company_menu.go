@@ -17,7 +17,7 @@ const (
 	shipPage
 )
 
-var postKeys = [...]string{"F", "D", "R", "L", "B"}
+var postKeys = [...]string{"F", "D", "R", "L", "B", "T"}
 
 func (gs *GameState) inCompany() bool {
 	return ViewType == world.ViewTypeCrew || ViewType == world.ViewTypeLog && gs.logReturnView == world.ViewTypeCrew
@@ -102,7 +102,7 @@ func (gs *GameState) staff(duty assignment) {
 }
 
 func (gs *GameState) postsScreen() overlayScreen {
-	const postHeight = 54
+	const postHeight = 48
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
 	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%s   ·   %s   ·   %d XP", hero.Name, gs.heroPost(), hero.XP)}}

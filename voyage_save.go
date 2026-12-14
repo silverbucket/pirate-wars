@@ -145,6 +145,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	// Voyages saved before crew existed start with the seeded company.
 	if s.Stores != nil {
 		u := *s.Stores
+		if u.Kits < 0 || u.Kits > maxKits || u.Repairs > repairHold {
+			return nil, errInvalidVoyage
+		}
 		if u.Portions < 0 || u.Portions > mealPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears%wages != 0 || u.Arrears/wages > s.Tick/gs.clock.TicksPerDay()/2 {
 			return nil, errInvalidVoyage
 		}

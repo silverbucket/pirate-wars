@@ -1,8 +1,12 @@
 package main
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+)
 
 const (
+	boatswain assignment = "Boatswain"
 	firstMate assignment = "First mate"
 	surgeon   assignment = "Surgeon"
 	carpenter assignment = "Carpenter"
@@ -10,7 +14,7 @@ const (
 	cook      assignment = "Cook"
 )
 
-var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, cook}
+var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, cook, boatswain}
 
 func (d assignment) perk(candidate *officer) string {
 	switch d {
@@ -25,6 +29,11 @@ func (d assignment) perk(candidate *officer) string {
 			return "Raise morale and stretch stores"
 		}
 		return candidate.cooking().perk()
+	case boatswain:
+		if candidate == nil {
+			return "Repair at sea with kits from the shipwright"
+		}
+		return fmt.Sprintf("Up to +%d hull per kit · Orders on Ship (S)", candidate.patchSize())
 	case lookout:
 		return "Hunt spots traders 2 tiles farther"
 	}

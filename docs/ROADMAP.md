@@ -161,16 +161,28 @@ After four midnights, the crew had one ration, two meals left and 72 morale.
 G showed the extra meal saved on day 3 and served on day 4. With Barbara
 off watch the crew had no meals left and 60 morale. Both had 27 gold.
 
+### Repairs at sea
+
+Two scripted 1280×800 runs on seed 42 based on `5b532d2` hired Barbara
+Morse and bought one 2g kit at the shipwright. The test gave Barbara
+1 XP and Explorer attributes. In one run K, A, Right and a tap on Assign (T)
+put her on boatswain duty. S and O set the repair threshold to 75% hull.
+
+Starting at 76% hull, crossing one shallow tile at full sail took both
+ships to 75%. After two midnights the staffed ship had 95% hull and no
+kits. The other had 75% and one kit. Both had 31 gold. G showed one
+repair. In a separate run starting at 50%, Barbara reached 70% on the
+first midnight and stayed there on the second with the locker empty.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
-1. Compare hull wear with and without a boatswain, including a repair budget and a shortage of materials.
-2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
-3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
-4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
-5. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
-6. Revisit independent ships after the single-ship playtests pass.
+1. Replay a single contact under Avoid and Hunt from the same save. Compare the interventions needed to evade, shadow and intercept.
+2. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
+3. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
+4. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
+5. Revisit independent ships after the single-ship playtests pass.
 
 ## Independent commands
 

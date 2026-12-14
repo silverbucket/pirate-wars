@@ -109,6 +109,7 @@ func (gs *GameState) shipScreen() overlayScreen {
 		{kind: rowCallout, icon: wheelIcon, text: helm, subtext: order},
 		{kind: rowSection, text: "SEAWORTHINESS"},
 		{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: repair},
+		gs.seaRepairRow(),
 		{kind: rowCallout, icon: sailIcon, text: "Rigging", subtext: sails},
 		{kind: rowSection, text: fmt.Sprintf("CARGO   ·   %d / %d   ·   %d FREE", s.CargoTotal, s.CargoCapacity, gs.hold.Cargo.FreeSpace())},
 		cargo,
