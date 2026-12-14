@@ -252,15 +252,24 @@ func (gs *GameState) checkCourse() {
 		}
 	}
 	if c.Order == "Hunt" {
-		if ship := gs.npcs.GetByID(c.WatchID); ship != nil && gs.rangeTo(ship) <= 5 {
+		radius := 5.0
+		if gs.company.specialist(lookout) != nil {
+			radius = 7
+		}
+
+		if ship := gs.npcs.GetByID(c.WatchID); ship != nil && gs.rangeTo(ship) <= radius {
 			return
 		}
 		c.WatchID = ""
 		ships := gs.npcs.GetList()
 		for i := range ships {
-			if gs.rangeTo(&ships[i]) <= 5 {
+			if distance := gs.rangeTo(&ships[i]); distance <= radius {
 				c.WatchID = ships[i].GetID()
-				gs.stopCourse(ships[i].GetName() + " sighted · X to examine or N to continue")
+				if distance > 5 {
+					gs.stopCourse("Lookout · Trader " + tileBearing(pos, ships[i].GetPos()) + " · N to continue")
+				} else {
+					gs.stopCourse(ships[i].GetName() + " sighted · X to examine or N to continue")
+				}
 				return
 			}
 		}

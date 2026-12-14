@@ -1,0 +1,99 @@
+package main
+
+import (
+	"fmt"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
+)
+
+func (gs *GameState) handsScreen() overlayScreen {
+	c, u := &gs.company, gs.stores
+	morale := kpiCell{label: "MORALE", value: fmt.Sprintf("%d / 100", u.Morale), color: colorGood}
+	risk := fmt.Sprintf("Below %d morale, speed drops 25%%. At zero, the crew deserts.", lowMorale)
+	if u.Morale < lowMorale {
+		morale.color = colorDanger
+		risk = fmt.Sprintf("Low morale costs 25%% speed. Reach %d to recover. At zero, the crew deserts.", lowMorale)
+	}
+
+	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
+	food := overlayRow{kind: rowCallout, icon: breadIcon,
+		text:    fmt.Sprintf("%d / %d rations", u.Food, maxFood),
+		subtext: fmt.Sprintf("Fed through day %d. All hands share one ration at midnight.", day+u.Food),
+	}
+	if u.Food == 0 {
+		food.badge, food.badgeColor = "EMPTY", colorDanger
+		food.subtext = fmt.Sprintf("Buy rations in Supplies before midnight or lose %d morale.", c.hardship())
+	} else if c.specialist(cook) != nil {
+		food.badge = cook.perk()
+	}
+
+	payDay, due := gs.payday()
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Day %d · Pay %dg", payDay, due),
+		subtext: fmt.Sprintf("%dg every two days. All wages paid to date.", wages)}
+	if u.Arrears > 0 {
+		pay.subtext = fmt.Sprintf("Includes %dg overdue. Settle the debt in Supplies.", u.Arrears)
+	}
+	if due > gs.hold.Gold {
+		pay.badge, pay.badgeColor = fmt.Sprintf("Short %dg", due-gs.hold.Gold), colorDanger
+	}
+
+	return overlayScreen{title: "Crew", subtitle: "Life aboard", rows: []overlayRow{
+		{kind: rowKPI, kpis: []kpiCell{
+			{label: "DECKHANDS", value: fmt.Sprintf("%d / %d", c.Hands, maxHands)},
+			{label: "HEROES", value: fmt.Sprint(1 + len(c.Companions))},
+			morale,
+		}},
+		{kind: rowMorale, height: 12},
+		{text: risk},
+		{kind: rowSection, text: "STORES AND PAY"},
+		food, pay,
+		{kind: rowSection, text: "MORALE CHANGES"},
+		{kind: rowKPI, kpis: []kpiCell{
+			{label: "CREW PAID", value: fmt.Sprintf("+%d", c.paydayMorale()), color: colorGood},
+			{label: "MISSED PAYDAY", value: fmt.Sprintf("−%d", c.hardship()), color: colorDanger},
+			{label: "MISSED MEAL", value: fmt.Sprintf("−%d", c.hardship()), color: colorDanger},
+		}},
+	}}
+}
+
+func (gs *GameState) shipScreen() overlayScreen {
+	s := gs.newShipStatus()
+	cfg := gs.playerSailing()
+	speed := cfg.EffectiveSpeed(s.Heading, s.Sail, s.Wind) * float64(gs.clock.TicksPerDay()) / 24
+	helm := "You have the helm"
+	if gs.course.Active {
+		helm = "Crew at the helm"
+	}
+	sails := "Standard sails"
+	if gs.hold.FineSailsPurchased {
+		sails = "Fine sails"
+	}
+	if gs.sailingCfg.PointOfSailClose > 0 {
+		sails += fmt.Sprintf("   ·   %+.0f%% close-hauled speed", 100*(cfg.PointOfSailClose/gs.sailingCfg.PointOfSailClose-1))
+	}
+	if gs.stores.Morale < lowMorale {
+		sails += "   ·   Low morale −25%"
+	}
+	repair := "Use half sail in shoals to protect the hull."
+	if gs.damage > 0 {
+		repair = fmt.Sprintf("Shipwright repairs cost %dg. Use half sail in shoals.", gs.repairCost())
+	}
+	cargo := overlayRow{kind: rowKPI}
+	for _, good := range economy.AllGoods {
+		cargo.kpis = append(cargo.kpis, kpiCell{label: good.Label(), value: fmt.Sprint(gs.hold.Cargo.Amount(good))})
+	}
+	return overlayScreen{title: "Ship", subtitle: "Galleon", rows: []overlayRow{
+		{kind: rowKPI, kpis: []kpiCell{
+			{label: "HEADING", value: common.FacingLabel(s.Heading)},
+			{label: "SAIL", value: s.Sail.Label()},
+			{label: "SPEED", value: fmt.Sprintf("%.1f tiles/h", speed)},
+		}},
+		{kind: rowCallout, icon: wheelIcon, text: helm, subtext: gs.courseLabel() + "   ·   " + gs.course.orderLabel() + " orders"},
+		{kind: rowSection, text: "SEAWORTHINESS"},
+		{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: repair},
+		{kind: rowCallout, icon: sailIcon, text: "Rigging", subtext: sails},
+		{kind: rowSection, text: fmt.Sprintf("CARGO   ·   %d / %d   ·   %d FREE", s.CargoTotal, s.CargoCapacity, gs.hold.Cargo.FreeSpace())},
+		cargo,
+	}}
+}

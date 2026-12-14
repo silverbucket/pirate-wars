@@ -168,7 +168,11 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeVoyage:
 		m.processInput(name, voyageKeyMap())
 	case world.ViewTypeLog:
-		m.processInput(name, logKeyMap())
+		if m.inCompany() {
+			m.processInput(name, append(logKeyMap(), companyNav()...))
+		} else {
+			m.processInput(name, logKeyMap())
+		}
 	case world.ViewTypeHelp:
 		m.processInput(name, helpKeyMap())
 	case world.ViewTypeQuitConfirm:

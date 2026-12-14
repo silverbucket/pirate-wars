@@ -32,6 +32,7 @@ type captureRunner struct {
 	shots []shotSpec
 	dir   string
 	idx   int
+	ready bool
 	wait  int
 	done  bool
 }
@@ -40,7 +41,9 @@ func (c *captureRunner) Update() error {
 	if c.done {
 		return ebiten.Termination
 	}
-	if c.wait == 0 && c.idx < len(c.shots) {
+	// The engine can run multiple updates between draws, or draw twice without an update.
+	if !c.ready && c.idx < len(c.shots) {
+		c.ready = true
 		c.shots[c.idx].setup(c.gs)
 		c.gs.refreshActionBar()
 	}
@@ -49,7 +52,7 @@ func (c *captureRunner) Update() error {
 
 func (c *captureRunner) Draw(screen *ebiten.Image) {
 	c.gs.Draw(screen)
-	if c.done || c.idx >= len(c.shots) {
+	if !c.ready || c.done || c.idx >= len(c.shots) {
 		return
 	}
 	c.wait++
@@ -95,6 +98,7 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 		saveZoomCrop(img, 560, 300, 250, 235, 3, filepath.Join(c.dir, "24b-coast-highland-3x.png"))
 	}
 	c.idx++
+	c.ready = false
 	c.wait = 0
 	if c.idx >= len(c.shots) {
 		c.done = true
@@ -169,6 +173,23 @@ func TestMain(m *testing.M) {
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "38-posts", setup: func(gs *GameState) {
+				*gs = *base()
+				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "B"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "39-hands", setup: func(gs *GameState) { gs.handleKeyPress("U") }},
+			{name: "40-ship", setup: func(gs *GameState) { gs.handleKeyPress("S") }},
+			{name: "41-journal", setup: func(gs *GameState) { gs.handleKeyPress("G") }},
+			{name: "42-midnight", setup: func(gs *GameState) {
+				gs.handleKeyPress("K")
+				for range gs.clock.TicksPerDay() {
+					gs.processTick()
+				}
+				gs.handleKeyPress("K")
+				gs.handleKeyPress("U")
+			}},
 			{name: "32-creator", setup: func(gs *GameState) {
 				*gs = *base()
 				ViewType = world.ViewTypeTitle
@@ -215,6 +236,7 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress(key)
 				}
 			}},
+			{name: "43-skilled-post", setup: func(gs *GameState) { gs.handleKeyPress("A") }},
 			{name: "26-captain", setup: func(gs *GameState) { gs.handleKeyPress("N"); gs.handleKeyPress("C") }},
 			{name: "26-at-sea", setup: func(gs *GameState) {
 				for _, key := range []string{"Escape", "Escape", "1"} {

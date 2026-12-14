@@ -1,0 +1,147 @@
+package main
+
+import (
+	"fmt"
+	"image"
+
+	"pirate-wars/cmd/world"
+)
+
+type companyPage int
+
+const (
+	heroesPage companyPage = iota
+	captainPage
+	handsPage
+	postsPage
+	shipPage
+)
+
+var postKeys = [...]string{"F", "D", "R", "L", "B"}
+
+func (gs *GameState) inCompany() bool {
+	return ViewType == world.ViewTypeCrew || ViewType == world.ViewTypeLog && gs.logReturnView == world.ViewTypeCrew
+}
+
+func companyNav() KeyMap {
+	page := func(key string, target companyPage) keyItem {
+		return keyItem{label: target.label(), key: []string{key}, exec: func(gs *GameState) {
+			if target == captainPage && gs.companyPage == captainPage && ViewType == world.ViewTypeCrew {
+				gs.backFromCrew()
+				return
+			}
+			gs.sheetOpen = false
+			gs.companyPage = target
+			ViewType = world.ViewTypeCrew
+		}}
+	}
+	journal := logItem()
+	journal.label = "Journal"
+	return KeyMap{
+		page("C", captainPage),
+		page("H", heroesPage),
+		page("U", handsPage),
+		page("A", postsPage),
+		page("S", shipPage),
+		journal,
+		{label: "Helm", key: []string{"K"}, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
+	}
+}
+
+func (gs *GameState) companyButtons() []button {
+	var buttons []button
+	x, y := 32, actionBarRect.Min.Y+14
+	for _, item := range companyNav() {
+		label := item.barLabel()
+		w := menuButtonWidth(label) + 18
+		style := btnGhost
+		if ViewType == world.ViewTypeLog && item.label == "Journal" || ViewType == world.ViewTypeCrew && item.label == gs.companyPage.label() {
+			style = btnPrimary
+		}
+		buttons = append(buttons, button{rect: image.Rect(x, y, x+w, y+38), label: label, style: style, enabled: true, action: func() { gs.handleKeyPress(item.key[0]) }})
+		x += w + 9
+	}
+	return buttons
+}
+
+func (p companyPage) label() string {
+	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship"}[p]
+}
+
+func (gs *GameState) heroPost() string {
+	if gs.heroIndex == 0 {
+		return "First officer"
+	}
+	if duty := gs.company.hero(gs.heroIndex).Station; duty != "" {
+		return string(duty)
+	}
+	return "Off watch"
+}
+
+func (gs *GameState) staff(duty assignment) {
+	if gs.companyPage != postsPage || gs.sheetOpen || gs.heroIndex == 0 {
+		return
+	}
+	hero := gs.company.hero(gs.heroIndex)
+	if hero.Station == duty {
+		hero.Station = ""
+		return
+	}
+	if prev := gs.company.specialist(duty); prev != nil {
+		prev.Station = ""
+	}
+	hero.Station = duty
+}
+
+func (gs *GameState) postsScreen() overlayScreen {
+	c := &gs.company
+	hero := c.hero(gs.heroIndex)
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%s   ·   %s   ·   %d XP", hero.Name, gs.heroPost(), hero.XP)}}
+	if len(c.Companions) > 0 {
+		rows = append(rows, gs.heroControls())
+	} else {
+		rows = append(rows, overlayRow{text: "Hire another hero in port (H) to fill specialist posts."})
+	}
+	header := "FIRST OFFICER   ·   PREVIEW FOR " + hero.Name
+	if gs.job.accepted {
+		header = "FIRST OFFICER   ·   LOCKED UNTIL DELIVERY"
+	}
+	rows = append(rows, overlayRow{kind: rowSection, text: header})
+	for i, duty := range duties {
+		label := "Promote"
+		if gs.heroIndex == 0 {
+			label = "Switch"
+		}
+		row := overlayRow{kind: rowCallout, height: 56, text: string(duty), subtext: hero.dutyPerk(duty)}
+		if duty == c.Duty {
+			row.badge = c.Officer.Name
+			row.selected = gs.heroIndex == 0
+		}
+		if !row.selected && !gs.job.accepted {
+			row.buttons = []overlayAction{{label: label + " (" + []string{"N", "Q"}[i] + ")", style: btnInfo, do: func() { gs.assign(duty) }}}
+		}
+		rows = append(rows, row)
+	}
+	header = "SPECIALISTS   ·   ONE POST PER COMPANION"
+	if gs.heroIndex == 0 && len(c.Companions) > 0 {
+		header = "SPECIALISTS   ·   CHOOSE ANOTHER HERO WITH ← →"
+	}
+	rows = append(rows, overlayRow{kind: rowSection, text: header})
+	for i, duty := range specialistDuties {
+		row := overlayRow{kind: rowCallout, height: 56, text: string(duty), subtext: duty.perk()}
+		label, style := "Assign", btnInfo
+		if current := c.specialist(duty); current != nil {
+			row.badge = current.Name
+			label = "Replace"
+			if current == hero {
+				row.selected = true
+				label, style = "Relieve", btnGhost
+			}
+		}
+		if gs.heroIndex != 0 {
+			row.buttons = []overlayAction{{label: label + " (" + postKeys[i] + ")", style: style, do: func() { gs.staff(duty) }}}
+		}
+		rows = append(rows, row)
+	}
+	return overlayScreen{title: "Assignments", subtitle: fmt.Sprintf("Hero %d of %d", gs.heroIndex+1, len(c.Companions)+1), rows: rows}
+}

@@ -49,7 +49,7 @@ type GameState struct {
 	creator     creatorState
 	sheetOpen   bool
 	statIndex   int
-	captainPage bool
+	companyPage companyPage
 	heroIndex   int
 	recruits    [common.TotalTowns]officer
 	faces       []int

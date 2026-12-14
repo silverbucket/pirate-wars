@@ -21,6 +21,7 @@ const (
 var duties = [2]assignment{navigator, quartermaster}
 
 type officer struct {
+	Station                    assignment
 	Profile                    character
 	Name, Background, Ambition string
 	CloseBonus, Share          int
@@ -31,6 +32,19 @@ type officer struct {
 
 func (o officer) readsWind() bool {
 	return o.XP >= 1 && o.Profile.bonus(sailingSkill) > 0
+}
+
+func (o officer) dutyPerk(duty assignment) string {
+	if duty == quartermaster {
+		return fmt.Sprintf("Second route for a %d gold share.", o.Share)
+	}
+	ability := "Plot port routes at 1 XP."
+	if o.readsWind() {
+		ability = "Reroutes on wind shifts."
+	} else if o.XP >= 1 {
+		ability = "Plots port routes."
+	}
+	return fmt.Sprintf("+%d%% close hauled · %s", o.CloseBonus, ability)
 }
 
 type shipCompany struct {
@@ -103,7 +117,7 @@ func (c *shipCompany) valid() bool {
 		}
 		seen[o.Home], names[o.Name] = true, true
 	}
-	return seen[0]
+	return seen[0] && c.validStations()
 }
 
 func (c *shipCompany) favors() int {
@@ -165,7 +179,7 @@ func (gs *GameState) tradeAdvice(job courierJob) string {
 func (gs *GameState) openCrew() {
 	ViewType = world.ViewTypeCrew
 	gs.sheetOpen = false
-	gs.captainPage = false
+	gs.companyPage = heroesPage
 	gs.heroIndex = 0
 	gs.offers = [2]courierJob{}
 	if port := gs.adjacentDockTown(); port != nil && !gs.job.accepted && gs.world != nil && gs.towns != nil {
@@ -179,11 +193,12 @@ func (gs *GameState) cycleHero(step int) {
 }
 
 func (gs *GameState) assign(duty assignment) {
-	if gs.sheetOpen || gs.captainPage || gs.job.accepted {
+	if !gs.browsingHeroes() || gs.job.accepted {
 		return
 	}
 	c := &gs.company
 	selected := c.hero(gs.heroIndex)
+	selected.Station = ""
 	c.Officer, *selected = *selected, c.Officer
 	c.Duty = duty
 	if gs.course.PortID != "" && !gs.canPlotPort() {
@@ -198,35 +213,46 @@ func (gs *GameState) backFromCrew() {
 		gs.sheetOpen = false
 		return
 	}
-	if gs.captainPage {
-		gs.captainPage = false
+	if gs.companyPage != heroesPage {
+		gs.companyPage = heroesPage
 		return
 	}
 	ViewType = world.ViewTypeMainMap
 }
 
+func (gs *GameState) browsingHeroes() bool {
+	return !gs.sheetOpen && (gs.companyPage == heroesPage || gs.companyPage == postsPage)
+}
+
 func crewKeyMap() KeyMap {
-	return KeyMap{
-		{key: []string{"P"}, label: "Profile", exec: (*GameState).toggleProfile},
+	km := KeyMap{
+		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
+		{key: []string{"P"}, label: "Profile", exec: func(gs *GameState) {
+			if gs.companyPage == heroesPage || gs.companyPage == captainPage || gs.companyPage == postsPage {
+				gs.toggleProfile()
+			}
+		}},
 		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
 		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
 		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
-		{key: []string{"K", "Escape"}, label: "Back", exec: (*GameState).backFromCrew},
-		{key: []string{"C"}, label: "Captain", exec: func(gs *GameState) { gs.sheetOpen = false; gs.captainPage = !gs.captainPage }},
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},
 		{key: []string{"Q"}, label: "Quartermaster", exec: func(gs *GameState) { gs.assign(quartermaster) }},
 		{key: []string{"Left"}, label: "Previous hero", exec: func(gs *GameState) {
-			if !gs.sheetOpen && !gs.captainPage {
+			if gs.browsingHeroes() {
 				gs.cycleHero(-1)
 			}
 		}},
 		{key: []string{"Right"}, label: "Next hero", exec: func(gs *GameState) {
-			if !gs.sheetOpen && !gs.captainPage {
+			if gs.browsingHeroes() {
 				gs.cycleHero(1)
 			}
 		}},
 		quitItem(),
 	}
+	for i, duty := range specialistDuties {
+		km = append(km, keyItem{key: []string{postKeys[i]}, label: string(duty), exec: func(gs *GameState) { gs.staff(duty) }})
+	}
+	return append(km, companyNav()...)
 }
 
 func (gs *GameState) heroControls() overlayRow {
@@ -240,14 +266,21 @@ func (gs *GameState) crewScreen() overlayScreen {
 	if gs.sheetOpen {
 		return gs.profileScreen()
 	}
-	if gs.captainPage {
+	switch gs.companyPage {
+	case captainPage:
 		return gs.captainScreen()
+	case handsPage:
+		return gs.handsScreen()
+	case shipPage:
+		return gs.shipScreen()
+	case postsPage:
+		return gs.postsScreen()
 	}
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("Captain %s   ·   %d hands   ·   Morale %d", c.Captain, c.Hands, gs.stores.Morale)},
-		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: hero.Ambition},
+		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: gs.heroPost() + "   ·   " + hero.Ambition},
 	}
 	if len(c.Companions) > 0 {
 		rows = append(rows, gs.heroControls())
@@ -259,15 +292,9 @@ func (gs *GameState) crewScreen() overlayScreen {
 	for i, duty := range duties {
 		offer := gs.offers[i]
 		icon := compassIcon
-		perk := fmt.Sprintf("+%d%% close hauled · Plot port routes at 1 XP.", hero.CloseBonus)
-		if hero.readsWind() {
-			perk = fmt.Sprintf("+%d%% close hauled · Reroutes on wind shifts.", hero.CloseBonus)
-		} else if hero.XP >= 1 {
-			perk = fmt.Sprintf("+%d%% close hauled · Plots port routes.", hero.CloseBonus)
-		}
+		perk := hero.dutyPerk(duty)
 		if duty == quartermaster {
 			icon = purseIcon
-			perk = fmt.Sprintf("Second route for a %d gold share.", hero.Share)
 			if offer.destination != "" {
 				offer = letterQuote(offer.destination, offer.steps, duty, hero.Share)
 			}
@@ -293,8 +320,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{
 		{label: "Hero profile (P)", style: btnInfo, do: gs.toggleProfile},
-		{label: "Captain stats (C)", style: btnPrimary, do: func() { gs.captainPage = true }},
-		{label: "Back (Esc/K)", style: btnGhost, do: gs.backFromCrew},
+		{label: "Captain stats (C)", style: btnPrimary, do: func() { gs.companyPage = captainPage }},
+		{label: "Helm (Esc)", style: btnGhost, do: gs.backFromCrew},
 	}})
 	return overlayScreen{title: "Your crew", subtitle: fmt.Sprintf("Hero %d of %d", gs.heroIndex+1, len(c.Companions)+1), rows: rows}
 }

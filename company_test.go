@@ -120,7 +120,7 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	press("Right", "Q", "C", "N")
 	local.XP++
 	local.FavorDone = true
-	if !gs.captainPage || gs.company.Officer != local || gs.company.Duty != quartermaster || gs.company.Companions[0] != original {
+	if gs.companyPage != captainPage || gs.company.Officer != local || gs.company.Duty != quartermaster || gs.company.Companions[0] != original {
 		t.Fatal("lost hero or assignment")
 	}
 	before := gs.snapshot()

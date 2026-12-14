@@ -48,7 +48,7 @@ and is not something you can trim your way out of.
 Use **2** for half sail in pale coastal water. At full sail, each shallow
 tile costs one point of hull. Every ten points lost cuts speed by 5%.
 Visit the shipwright with **S** at the dock and press **R** to repair.
-Each ten points of damage or part thereof costs one gold.
+Each ten points of damage or part thereof costs one gold. A carpenter saves one gold per repair, with a minimum bill of one gold.
 
 At zero hull the ship sinks. At zero morale the crew walks out. On the loss
 screen, **G** opens the log, **R** loads your last save and **N** starts
@@ -87,7 +87,8 @@ leave room for delays. Red amounts show projected shortfalls.
 Use **B** to change standing orders for delegated sailing. **Passage** allows
 nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
 if the crew cannot keep clear. **Hunt** stops for a merchant within five
-tiles. Press **X** to inspect or **N** to continue past the sighting.
+tiles. A lookout extends this to seven tiles and calls out the bearing.
+Press **X** to inspect visible ships or **N** to continue past the sighting.
 
 Steer or adjust sail to take over. **N** hands back the remaining course.
 **R** toggles 64× time while the crew steers. The world still advances
@@ -150,7 +151,27 @@ Hands count together when demanding cargo. Heroes stay aboard when you
 change first officers. Use **← / →** on Recruit to browse their favors.
 Give the requested cargo with **F** once per hero to earn 1 XP each.
 
-Press **K** at the helm to choose a first officer and duty. Alongside a
+### Ship’s company
+
+Press **K** at the helm to open the company. Use the footer to jump between
+Captain (**C**), Heroes (**H**), Crew (**U**), Assignments (**A**), Ship
+(**S**) and Journal (**G**). **K** returns to the helm. The clock stops
+while you review the watch.
+
+On Assignments, use **← / →** to choose a hero. **N** or **Q** promotes
+them to first officer as navigator or quartermaster. This frees their
+previous post. You can give each other hero one specialist post. Use
+the same key to relieve them or choose another hero to replace them.
+
+| Post | Key | Effect |
+| --- | --- | --- |
+| First mate | F | Gain 3 extra morale when paying the crew |
+| Surgeon | D | Lose 4 less morale per missed meal or payday |
+| Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
+| Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
+| Cook | B | Gain 1 morale at midnight when the crew eats |
+
+Open **Heroes** to compare duties. Alongside a
 town you can compare two reachable destinations and estimates for
 five units of cargo. Your navigator sails faster close hauled and takes local
 letters. A quartermaster can broker the second route for a share already deducted

@@ -38,9 +38,21 @@ func (c *shipCompany) captainXP() int { return c.Deliveries + c.favors() }
 
 func (c *shipCompany) heroCost() int { return heroPrice - c.bonus(bargaining) }
 
-func (c *shipCompany) paydayMorale() int { return 5 + c.leadership() + c.bonus(command) }
+func (c *shipCompany) paydayMorale() int {
+	gain := 5 + c.leadership() + c.bonus(command)
+	if c.specialist(firstMate) != nil {
+		gain += 3
+	}
+	return gain
+}
 
-func (c *shipCompany) hardship() int { return 20 - c.bonus(resilience) }
+func (c *shipCompany) hardship() int {
+	loss := 20 - c.bonus(resilience)
+	if c.specialist(surgeon) != nil {
+		loss -= 4
+	}
+	return loss
+}
 
 func (gs *GameState) toggleProfile() {
 	gs.sheetOpen = !gs.sheetOpen
@@ -55,7 +67,7 @@ func (gs *GameState) selectStat(step int) {
 
 func (gs *GameState) profile() (*character, string, int) {
 	c := &gs.company
-	if gs.captainPage {
+	if gs.companyPage == captainPage {
 		return &c.Profile, c.Captain, c.captainXP()
 	}
 	hero := c.hero(gs.heroIndex)
@@ -74,7 +86,7 @@ func (gs *GameState) profileScreen() overlayScreen {
 	p, name, xp := gs.profile()
 	points := p.points(xp)
 	service := fmt.Sprintf("%d letters   ·   %d favors", gs.company.Deliveries, gs.company.favors())
-	if !gs.captainPage {
+	if gs.companyPage != captainPage {
 		h := gs.company.hero(gs.heroIndex)
 		favor := "Favor available"
 		letters := xp

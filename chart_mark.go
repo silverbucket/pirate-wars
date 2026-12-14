@@ -33,7 +33,10 @@ func bearingTo(from common.Coordinates, port *town.Town) string {
 			return "Within docking range"
 		}
 	}
-	to := port.GetPos()
+	return tileBearing(from, port.GetPos())
+}
+
+func tileBearing(from, to common.Coordinates) string {
 	dx, dy := float64(to.X-from.X), float64(to.Y-from.Y)
 	octant := int(math.Round(math.Atan2(dx, -dy) * 4 / math.Pi))
 	facing := common.RotateFacing(common.FacingN, octant)
