@@ -330,20 +330,13 @@ func TestNpcsWith(npcs ...Npc) *Npcs {
 
 func (ns *Npcs) GetVisible(c common.Coordinates, vr window.Dimensions) Npcs {
 	vp := window.GetViewportRegion(c)
-	viewable := map[int]Npc{}
-	keys := []int{}
-	for _, npc := range ns.list {
-		p := npc.GetPos()
-		if vp.IsPositionWithin(p) {
-			keys = append(keys, p.X)
-			viewable[p.X] = npc
+	sorted := Npcs{}
+	for _, ship := range ns.list {
+		if vp.IsPositionWithin(ship.GetPos()) {
+			sorted.list = append(sorted.list, ship)
 		}
 	}
-	sorted := Npcs{}
-	sort.Ints(keys)
-	for _, key := range keys {
-		sorted.list = append(sorted.list, viewable[key])
-	}
+	sort.SliceStable(sorted.list, func(i, j int) bool { return sorted.list[i].GetPos().X < sorted.list[j].GetPos().X })
 	return sorted
 }
 

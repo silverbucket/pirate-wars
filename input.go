@@ -470,6 +470,9 @@ func sailingKeyMap() KeyMap {
 			},
 		},
 		{
+			key: []string{"T"}, label: "Track / stop", cat: KeyCatAdmin, exec: (*GameState).togglePursuit,
+		},
+		{
 			key:   []string{"X"},
 			label: "Examine",
 			cat:   KeyCatAction,
@@ -680,6 +683,7 @@ func dockKeyMap() KeyMap {
 // examineKeyMap drives the examine view and its focus cycling.
 func examineKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"T"}, label: "Track ship", cat: KeyCatAction, barEnabled: func(*GameState) bool { return ExamineData.GetFocusedEntity().GetType() == "NPC" }, disabledReason: "Choose a trader to track.", exec: (*GameState).followShip},
 		{
 			key:   []string{"X", "Enter", "Escape"},
 			label: "Exit examine",

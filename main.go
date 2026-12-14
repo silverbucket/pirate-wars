@@ -83,6 +83,7 @@ type GameState struct {
 	job         courierJob
 	courierPaid int
 	hailData    hail.Payload
+	pursuit     pursuit
 
 	buttons       []button
 	auxTargets    []auxHitTarget
@@ -220,7 +221,11 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
 	}
-	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), highlight, motion)
+	focus := highlight
+	if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
+		focus = ship
+	}
+	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
 
 	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
 	var harbourPort *town.Town
@@ -675,6 +680,10 @@ func (gs *GameState) drawSidePanel(screen *ebiten.Image, examine entities.Viewab
 		return
 	}
 
+	if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
+		gs.drawPursuit(screen, ship, image.Rect(x, y, rightX, y+72))
+		return
+	}
 	if port := gs.markedPort(); port != nil {
 		noteLines := wrapTextPixels(gs.markedLead.Text, w-22, gfx.FaceSmall())
 		cardH := 78 + len(noteLines)*16 + 10

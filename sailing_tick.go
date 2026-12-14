@@ -22,8 +22,15 @@ func (m *GameState) resolveSailingTick() {
 
 	occupancy := m.buildOccupancy()
 
+	var before float64
+	if target := m.quarry(); target != nil {
+		before = m.rangeTo(target)
+	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
+	if m.pursuit.ID != "" {
+		m.updatePursuit(before)
+	}
 }
 
 // buildOccupancy indexes every ship by cell so a tick can detect collisions.
@@ -116,6 +123,11 @@ func (m *GameState) nearbyShips() []*npc.Npc {
 
 func (m *GameState) hailTarget() *npc.Npc {
 	ships := m.nearbyShips()
+	for _, ship := range ships {
+		if ship.GetID() == m.pursuit.ID {
+			return ship
+		}
+	}
 	for _, ship := range ships {
 		if ship.GetID() == m.alongsideNpcID {
 			return ship

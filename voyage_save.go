@@ -44,6 +44,7 @@ type voyageSave struct {
 	Cargo                    [3]int
 	FineSails                bool
 	Mark                     tavern.Rumor
+	Pursuit                  pursuit
 	Letter                   string
 	Steps                    int
 	History                  []logEntry
@@ -61,6 +62,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
 		Mark: gs.markedLead, History: gs.history,
+		Pursuit: gs.pursuit,
 	}
 	if gs.job.accepted {
 		s.Letter, s.Steps = gs.job.destination, gs.job.steps
@@ -159,6 +161,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.turnedThisTick, gs.alongsideNpcID, gs.lastHailedNpcID = s.Turned, s.Alongside, s.Hailed
 	if s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil {
+		return nil, errInvalidVoyage
+	}
+	gs.pursuit = s.Pursuit
+	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {
 		return nil, errInvalidVoyage
 	}
 	gs.markedLead = s.Mark
