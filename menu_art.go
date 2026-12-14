@@ -137,7 +137,17 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 		return 5, skullIcon
 	case world.ViewTypeHelp:
 		return 5, compassIcon
-	case world.ViewTypeCreator, world.ViewTypeCrew:
+	case world.ViewTypeCrew:
+		switch gs.companyPage {
+		case handsPage:
+			return 4, hatIcon
+		case shipPage:
+			return 6, shipIcon
+		case postsPage:
+			return 4, wheelIcon
+		}
+		return 4, hatIcon
+	case world.ViewTypeCreator:
 		return 4, hatIcon
 	case world.ViewTypeVoyage:
 		return 5, lanternIcon
@@ -164,9 +174,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	sheet, index, cols := "port.jpg", scene, 3
 	if ViewType == world.ViewTypeCreator {
 		sheet, cols, index = "heroes.jpg", 6, gs.creatorFace()
-	} else if ViewType == world.ViewTypeCrew {
+	} else if ViewType == world.ViewTypeCrew && gs.companyPage != shipPage && gs.companyPage != handsPage {
 		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.hero(gs.heroIndex).Home+1)
-		if gs.captainPage {
+		if gs.companyPage == captainPage {
 			index = gs.face(0)
 		}
 	} else if ViewType == world.ViewTypeDock && gs.dockPage == dockPageRecruit {
@@ -240,6 +250,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
 	_, buttons := gs.overlayLayout(gs.currentOverlayScreen())
+	if gs.inCompany() {
+		buttons = append(buttons, gs.companyButtons()...)
+	}
 	_, km := actionBarContext()
 	x := actionBarRect.Max.X - overlayWidth - 26 + overlayPadding
 	for _, item := range km {

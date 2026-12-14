@@ -254,3 +254,32 @@ their backs uppermost. Crossing wakes stayed below the hulls, and the
 faction marks stayed on the same panel through the tack. At tick 53 the game
 reported land ahead and normal speed. The next shoal warning at 05:36
 recommended half sail.
+
+## Specialist watch playtest
+
+In the company build based on `1a9b85b`, a scripted 1280×800 run on seed
+42 used Enter, H and R to hire Barbara Morse for 11 gold at Coral Gate.
+Escape twice, K, A, Right and B put her on cook duty. U showed 75 morale
+and four rations. S showed a furled ship at full hull and G showed the hire.
+K returned to the helm. After 240 ticks at anchor, K and U showed three
+rations and 76 morale. The navigation bar kept the crew, ship and journal
+within one tap of Assignments.
+
+In a controlled Hunt test a trader seven tiles away triggered a lookout
+report. The same contact passed unnoticed without a lookout. Resuming the
+order did not repeat the report. With no specialists, the automatic port
+crossings reached Port Indigo at tick 357 on seed 42 and Coral Gate at tick
+817 on seed 0, both with full hull.
+
+Next, compare the cost of carrying extra hands against the benefits of
+specialists before revisiting the 18-hand limit.
+
+After rebasing onto `eb07458`, the seed 42 favor run used K, Right and A
+after returning to the helm. Assignments showed Barbara Morse at 1 XP
+with a 34% close-hauled bonus and the ability to reroute on wind shifts.
+
+On the build based on `3a7ccf6`, multiple engine updates before a draw
+repeated the capture script’s commands. The midnight shot showed day 6.
+After running each setup once, the same seed 42 sequence showed day 2,
+39 gold, 76 morale and three rations. The separate favor sequence left
+29 gold and one XP for Barbara. The fix is confined to the capture runner.

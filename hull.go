@@ -11,7 +11,14 @@ import (
 const maxDamage = 100
 
 func (gs *GameState) hullPenalty() int { return gs.damage / 10 * 5 }
-func (gs *GameState) repairCost() int  { return (gs.damage + 9) / 10 }
+func (gs *GameState) repairCost() int {
+	cost := (gs.damage + 9) / 10
+	if cost > 1 && gs.company.specialist(carpenter) != nil {
+		cost--
+	}
+	return cost
+}
+
 func (gs *GameState) hullLabel() string {
 	if gs.hullPenalty() == 0 {
 		return fmt.Sprintf("Hull %d%% · No drag", maxDamage-gs.damage)

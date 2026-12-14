@@ -55,6 +55,9 @@ func (gs *GameState) upkeepTick() {
 		}
 	} else {
 		u.Food--
+		if gs.company.specialist(cook) != nil && u.Morale < 100 {
+			gs.moraleEvent("Cook’s hot meal", 1, 0)
+		}
 	}
 	if tick/day%2 == 0 {
 		u.Arrears += wages
