@@ -306,6 +306,29 @@ func evalShoreField(landGrid [3][3]float64, wx, wy int, u, v, surfPhase float64)
 	return cornerInterp(landGrid, u, v) + 0.18*fbm2(float64(wx), float64(wy), 38.0) + surfPhase
 }
 
+// mixHash provides a strong avalanche 32-bit mix of (cx, cy) so neighbouring
+// cells along rows or columns have zero spatial correlation.
+func mixHash(cx, cy int) uint32 {
+	h := uint32(cx)*0x9E3779B1 ^ uint32(cy)*0x85EBCA77
+	h ^= h >> 16
+	h *= 0x7FEB352D
+	h ^= h >> 15
+	h *= 0x846CA68B
+	h ^= h >> 16
+	return h
+}
+
+// evalHighlandElev returns a continuous world-space elevation scalar for
+// Highland/Rock/Peak terrain so hills, sunlit crests, and shadowed bluffs
+// wrap smoothly across tile borders with zero 64px grid artifacts.
+func evalHighlandElev(hillGrid [3][3]float64, wx, wy int, u, v float64) float64 {
+	base := cornerInterp(hillGrid, u, v)
+	// Multi-scale organic ridge undulation in continuous world coordinates.
+	ridge := 0.26*fbm2(float64(wx), float64(wy), 54.0) +
+		0.14*(1.0-math.Abs(fbm2(float64(wx)+137.0, float64(wy)+89.0, 34.0)))
+	return base + ridge
+}
+
 // grassPresenceScalar is shared identically across Beach, Lowland, Highland,
 // Rock, Peak, and Town so every land-to-beach border is C0-continuous.
 func grassPresenceScalar(tt common.TerrainType) float64 {
@@ -549,13 +572,16 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	foamWash := color.RGBA{R: 162, G: 214, B: 224, A: 255}
 	wetSand := color.RGBA{R: 186, G: 158, B: 108, A: 255}
 
-	// Continuous sunlit upland ridge & craggy rock palettes for Highland/Rock/Peak.
-	uplandLit := color.RGBA{R: 146, G: 184, B: 74, A: 255}
-	uplandSlope := color.RGBA{R: 62, G: 108, B: 38, A: 255}
-	uplandBluff := color.RGBA{R: 118, G: 102, B: 72, A: 255}
-	rockLit := color.RGBA{R: 172, G: 170, B: 158, A: 255}
-	rockMid := color.RGBA{R: 126, G: 128, B: 122, A: 255}
-	rockShade := color.RGBA{R: 78, G: 82, B: 80, A: 255}
+	// Continuous sunlit upland ridge & craggy granite palettes for Highland/Rock/Peak.
+	uplandSun := color.RGBA{R: 164, G: 196, B: 80, A: 255}
+	uplandMid := color.RGBA{R: 96, G: 148, B: 52, A: 255}
+	uplandShadow := color.RGBA{R: 48, G: 88, B: 34, A: 255}
+	uplandBluff := color.RGBA{R: 112, G: 92, B: 62, A: 255}
+	uplandBluffDark := color.RGBA{R: 78, G: 64, B: 46, A: 255}
+	rockSnow := color.RGBA{R: 204, G: 202, B: 190, A: 255}
+	rockLit := color.RGBA{R: 166, G: 164, B: 152, A: 255}
+	rockMid := color.RGBA{R: 118, G: 120, B: 114, A: 255}
+	rockShade := color.RGBA{R: 68, G: 74, B: 74, A: 255}
 
 	baseX, baseY := cx*TileSize, cy*TileSize
 	for y := 0; y < TileSize; y++ {
@@ -568,51 +594,62 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// 1. Unified grass/beach ground pixel.
 			landP := sampleLandGround(grassGrid, hasGrassContrast, centerGrass > 0.5, wx, wy, u, v, grassTex, beachTex)
 
-			// 2. Continuous world-space Highland ridge elevation & terraced slopes
-			// (no 64px tile stamps or reversed smoothsteps — ridges flow organically
-			// across multi-tile island highlands with sunlit crests & earthen bluffs).
+			// 2. Strong continuous world-space Highland relief: directional NW->SE
+			// hill-shading across a 6px gradient produces unmistakable sunlit crests,
+			// lush rolling upland slopes, and shaded earthen bluffs at 1× zoom with
+			// zero 64px tile stamps or clipping.
 			if hasHillPresence {
-				hf := cornerInterp(hillGrid, u, v) + 0.24*fbm2(float64(wx), float64(wy), 46.0)
-				if hf > 0.36 {
-					// Approximate north-west to south-east directional slope gradient
-					// so hills have authentic sunlit top-left crests and shaded SE bluffs.
-					hfNW := cornerInterp(hillGrid, math.Max(0, u-0.06), math.Max(0, v-0.06)) +
-						0.24*fbm2(float64(wx-4), float64(wy-4), 46.0)
-					slope := hf - hfNW // positive on NW sunlit slope, negative on SE shaded bluff
-					elev := smoothstep(0.36, 0.72, hf)
+				hf := evalHighlandElev(hillGrid, wx, wy, u, v)
+				if hf > 0.34 {
+					// Sample 6px northwest in continuous world space for crisp relief.
+					uNW := u - 6.0/float64(TileSize)
+					vNW := v - 6.0/float64(TileSize)
+					hfNW := evalHighlandElev(hillGrid, wx-6, wy-6, uNW, vNW)
+					slope := hf - hfNW // positive = rising SE (NW sunlit face); negative = dropping SE (SE bluff)
+					elev := smoothstep(0.34, 0.72, hf)
+
 					switch {
-					case slope < -0.055 && hf < 0.78:
-						// Shaded rocky earthen escarpment rim along southern edge of hills
-						rimT := smoothstep(0.055, 0.14, -slope) * elev
-						landP = lerpRGBA(landP, uplandBluff, rimT*0.78)
-					case slope > 0.04:
-						// Sunlit upland grass crest
-						crestT := smoothstep(0.04, 0.13, slope) * elev
-						landP = lerpRGBA(landP, uplandLit, crestT*0.52)
+					case slope < -0.022:
+						// Shaded southeastern hillside & rocky earthen bluff
+						st := smoothstep(0.022, 0.11, -slope) * elev
+						bluffTone := lerpRGBA(uplandShadow, uplandBluff, smoothstep(0.04, 0.10, -slope))
+						if -slope > 0.085 {
+							bluffTone = lerpRGBA(bluffTone, uplandBluffDark, smoothstep(0.085, 0.14, -slope))
+						}
+						landP = lerpRGBA(landP, bluffTone, st*0.86)
+					case slope > 0.018:
+						// Sunlit northwestern ridge crest
+						ct := smoothstep(0.018, 0.10, slope) * elev
+						landP = lerpRGBA(landP, uplandSun, ct*0.68)
 					default:
-						// Elevated rolling hill plateau with subtle ridge contour bands
-						ridge := 0.5 + 0.5*math.Sin(hf*14.0+fbm2(float64(wx), float64(wy), 22.0)*2.5)
-						hillTone := lerpRGBA(uplandSlope, uplandLit, 0.35+0.45*ridge)
-						landP = lerpRGBA(landP, hillTone, elev*0.42)
+						// Elevated upland meadow with subtle warm/cool topographic modulation
+						top := lerpRGBA(uplandMid, uplandSun, smoothstep(0.55, 1.10, hf)*0.55)
+						landP = lerpRGBA(landP, top, elev*0.36)
 					}
 				}
 			}
 
-			// 3. Seamless organic granite crags for Rock/Peak (zero square grey stamps).
+			// 3. Sculpted multi-tile granite mountain crags for Rock/Peak with crisp
+			// directional NW->SE cliff facets (zero flat grey camouflage or stamps).
 			if hasRockPresence {
-				rf := cornerInterp(rockGrid, u, v) + 0.28*fbm2(float64(wx)+19.0, float64(wy)+31.0, 28.0)
-				if rf > 0.42 {
-					rfNW := cornerInterp(rockGrid, math.Max(0, u-0.05), math.Max(0, v-0.05)) +
-						0.28*fbm2(float64(wx+16), float64(wy+28), 28.0)
+				rf := cornerInterp(rockGrid, u, v) + 0.28*fbm2(float64(wx)+19.0, float64(wy)+31.0, 32.0) +
+					0.12*(1.0-math.Abs(fbm2(float64(wx)*1.7, float64(wy)*1.7, 16.0)))
+				if rf > 0.44 {
+					rfNW := cornerInterp(rockGrid, u-5.0/float64(TileSize), v-5.0/float64(TileSize)) +
+						0.28*fbm2(float64(wx+14), float64(wy+26), 32.0) +
+						0.12*(1.0-math.Abs(fbm2(float64(wx-5)*1.7, float64(wy-5)*1.7, 16.0)))
 					rSlope := rf - rfNW
-					grain := fbm2(float64(wx)*1.8, float64(wy)*1.8, 9.0)
-					crag := rockMid
-					if rSlope > 0.03 || grain > 0.28 {
-						crag = rockLit
-					} else if rSlope < -0.03 || grain < -0.25 {
-						crag = rockShade
+					striation := fbm2(float64(wx)*2.0, float64(wy)*1.1, 10.0)
+					var crag color.RGBA
+					switch {
+					case rSlope > 0.032:
+						crag = lerpRGBA(rockLit, rockSnow, smoothstep(0.032, 0.11, rSlope)*0.65)
+					case rSlope < -0.025:
+						crag = lerpRGBA(rockMid, rockShade, smoothstep(0.025, 0.10, -rSlope))
+					default:
+						crag = lerpRGBA(rockShade, rockLit, 0.45+0.30*striation)
 					}
-					rockBlend := smoothstep(0.42, 0.64, rf)
+					rockBlend := smoothstep(0.44, 0.66, rf)
 					landP = lerpRGBA(landP, crag, rockBlend)
 				}
 			}
@@ -860,60 +897,31 @@ func drawFieldStone(img *image.RGBA, cx, cy int) {
 	}
 }
 
-// drawHighlandAccents scatters irregular mossy granite outcrops and hilltop
-// shrub clusters across continuous Highland ridges (never on a uniform 64px grid).
+// drawHighlandAccents scatters sparse (~30%), well-mixed granite boulders and
+// hilltop shrub clusters over the continuous world-space Highland relief so the
+// elevation shading dominates with zero 64px orchard rows or clipped knolls.
 func drawHighlandAccents(img *image.RGBA, cx, cy int) {
-	h := uint32(cx*2654435761 ^ cy*2246822519)
-	ox := 16 + int((h>>4)%(TileSize-32))
-	oy := 16 + int((h>>10)%(TileSize-32))
-
-	// Sculpted local knoll shading using strictly ascending smoothstep bounds.
-	if (h & 3) != 0 {
-		rx, ry := 16.0+float64((h>>16)%8), 12.0+float64((h>>20)%6)
-		earthDark := color.RGBA{R: 86, G: 74, B: 52, A: 255}
-		earthMid := color.RGBA{R: 128, G: 112, B: 78, A: 255}
-		grassLit := color.RGBA{R: 148, G: 188, B: 74, A: 255}
-		grassShade := color.RGBA{R: 54, G: 102, B: 34, A: 255}
-		for y := 4; y < TileSize-4; y++ {
-			for x := 4; x < TileSize-4; x++ {
-				nx := float64(x-ox) / rx
-				ny := float64(y-oy) / ry
-				wob := 0.16 * fbm2(float64(cx*TileSize+x), float64(cy*TileSize+y), 14.0)
-				d := math.Hypot(nx, ny) + wob
-				if d > 1.05 {
-					continue
-				}
-				if d > 0.76 && ny > 0.14 {
-					t := 1.0 - smoothstep(0.76, 1.05, d)
-					c := earthMid
-					if ny > 0.42 {
-						c = earthDark
-					}
-					img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), c, t*0.80))
-				} else if d <= 0.88 {
-					t := 1.0 - smoothstep(0.42, 0.88, d)
-					sun := 1.0 - smoothstep(-0.65, 0.65, ny+nx*0.35)
-					top := lerpRGBA(grassShade, grassLit, sun)
-					img.SetRGBA(x, y, lerpRGBA(img.RGBAAt(x, y), top, t*0.58))
-				}
-			}
-		}
+	h := mixHash(cx, cy)
+	// Only ~30% of Highland cells receive an accent (3 of every 10).
+	if (h % 10) >= 3 {
+		return
 	}
+	hx := mixHash(cx*3+17, cy*5+31)
+	hy := mixHash(cx*7+53, cy*11+97)
+	ox := 12 + int(hx%uint32(TileSize-24))
+	oy := 12 + int(hy%uint32(TileSize-24))
 
-	// Irregular boulder/shrub accents (~55% of highland cells) so boulders never
-	// line up on a 64px lattice.
-	switch (h >> 2) % 5 {
+	switch (h >> 8) % 3 {
 	case 0:
-		drawBoulder(img, ox-4, oy+4, 5)
-		drawBoulder(img, ox+5, oy+2, 3)
+		drawBoulder(img, ox, oy, 4+int((h>>12)&1))
+		if (h & 16) != 0 {
+			drawBoulder(img, ox+6, oy+3, 3)
+		}
 	case 1:
-		drawShrubClump(img, ox, oy-2, 6)
-		drawBoulder(img, ox+6, oy+5, 4)
-	case 2:
-		drawShrubClump(img, ox-4, oy, 5)
-		drawShrubClump(img, ox+6, oy-3, 4)
-	case 3:
-		drawBoulder(img, ox, oy+3, 5)
+		drawShrubClump(img, ox, oy, 5+int((h>>13)&1))
+	default:
+		drawShrubClump(img, ox-3, oy-2, 4)
+		drawBoulder(img, ox+4, oy+3, 4)
 	}
 }
 

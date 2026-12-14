@@ -172,3 +172,60 @@ func TestLandWaterBorderContinuityNearTown(t *testing.T) {
 		t.Fatalf("abrupt discontinuity across Land<->Water border near Town corner: avg channel diff %.2f (max %.2f)", avgDiff, maxDiff)
 	}
 }
+
+// TestHighlandRidgeVisibilityAndAccentSpread verifies that continuous Highland
+// terrain produces readable tonal relief (sunlit crests vs shaded bluffs) and
+// that mixHash spreads accents sparsely (~30%) without row correlation.
+func TestHighlandRidgeVisibilityAndAccentSpread(t *testing.T) {
+	// Verify accent density across 400 cells stays near 30% (20%..40%) and
+	// vertical offsets across consecutive columns have high variance.
+	accents := 0
+	var oyDiffs float64
+	prevOY := -1
+	for cy := 10; cy < 30; cy++ {
+		prevOY = -1
+		for cx := 10; cx < 30; cx++ {
+			h := mixHash(cx, cy)
+			if (h % 10) < 3 {
+				accents++
+			}
+			oy := int(mixHash(cx*7+53, cy*11+97) % uint32(TileSize-24))
+			if prevOY >= 0 {
+				oyDiffs += math.Abs(float64(oy - prevOY))
+			}
+			prevOY = oy
+		}
+	}
+	if accents < 80 || accents > 160 {
+		t.Fatalf("highland accent count %d/400 outside expected sparse band [80..160]", accents)
+	}
+	avgStep := oyDiffs / float64(20*19)
+	if avgStep < 8.0 {
+		t.Fatalf("highland vertical offset step %.2f across adjacent columns is too correlated", avgStep)
+	}
+
+	// Verify continuous Highland slope relief produces visible luminance spread
+	// between sunlit NW faces and shaded SE bluffs.
+	g := CellGrid3x3{
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland},
+		{common.TerrainTypeLowland, common.TerrainTypeHighland, common.TerrainTypeHighland},
+		{common.TerrainTypeLowland, common.TerrainTypeHighland, common.TerrainTypeRock},
+	}
+	tile := RenderWorldTerrainTile(12, 12, 0, g)
+	minL, maxL := 255.0, 0.0
+	for y := 0; y < TileSize; y++ {
+		for x := 0; x < TileSize; x++ {
+			r, gr, bl, _ := tile.At(x, y).RGBA()
+			l := 0.299*float64(r>>8) + 0.587*float64(gr>>8) + 0.114*float64(bl>>8)
+			if l < minL {
+				minL = l
+			}
+			if l > maxL {
+				maxL = l
+			}
+		}
+	}
+	if maxL-minL < 55.0 {
+		t.Fatalf("highland relief luminance spread %.1f too flat (min=%.1f max=%.1f)", maxL-minL, minL, maxL)
+	}
+}

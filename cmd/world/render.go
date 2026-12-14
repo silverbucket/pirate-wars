@@ -139,9 +139,16 @@ func (world *MapView) Draw(
 		highlight.Highlight(true)
 	}
 
-	// Wakes and curling bow waves go under every hull so a ship can sail over a
-	// neighbour's trail. The 112px V-wake is centred 0.90 cells aft of the hull
-	// so its brightest white foam starts right behind the visible stern transom.
+	// Pass 1: Grounded hull drop shadows on the water surface — drawn BEFORE
+	// wakes and bow waves so shadows never darken bright white bow foam on SE headings.
+	for _, v := range views {
+		roll, bob := swell(v.ship, motion.Time)
+		sprite := v.ship.GetTileImageFacing(v.octant())
+		blitShadowRotated(dst, sprite, v.x*cell-camX+5, v.y*cell-camY+bob+7, roll+v.tilt())
+	}
+
+	// Pass 2: Stern V-wakes and curling whitewater bow waves sit cleanly above
+	// the water & shadow and directly beneath the wooden hull.
 	for _, v := range views {
 		if !v.moving {
 			continue
@@ -156,17 +163,16 @@ func (world *MapView) Draw(
 			blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
 		}
 		if bowWave := resources.GetBowWave(v.octant(), frame); bowWave != nil {
-			bx := (v.x + dx*0.06) * cell
-			by := (v.y + dy*0.06) * cell
+			bx := (v.x + dx*0.03) * cell
+			by := (v.y + dy*0.03) * cell
 			blitRotatedAlpha(dst, bowWave, bx-camX, by-camY, v.tilt(), alpha)
 		}
 	}
 
+	// Pass 3: Ship hulls on top of shadows, wakes, and bow waves.
 	for _, v := range views {
 		roll, bob := swell(v.ship, motion.Time)
 		sprite := v.ship.GetTileImageFacing(v.octant())
-		// Grounded sunlit drop shadow cast onto the ocean surface beneath each vessel.
-		blitShadowRotated(dst, sprite, v.x*cell-camX+5, v.y*cell-camY+bob+7, roll+v.tilt())
 		blitRotated(dst, sprite, v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
 	}
 

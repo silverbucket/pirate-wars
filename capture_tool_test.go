@@ -81,6 +81,10 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 	switch c.shots[c.idx].name {
 	case "17-sailing-shallow-coast":
 		saveShipCloseup(img, filepath.Join(c.dir, "22-ship-closeup-wake.png"))
+	case "22b-sailing-nw":
+		saveShipCloseup(img, filepath.Join(c.dir, "22b-bow-nw-2x.png"))
+	case "22c-sailing-east":
+		saveShipCloseup(img, filepath.Join(c.dir, "22c-bow-east-2x.png"))
 	case "01-harbour-start":
 		saveZoomCrop(img, 240, 110, 230, 230, 3, filepath.Join(c.dir, "23a-seawall-coral-gate-3x.png"))
 	case "20-second-port-highland":
@@ -493,8 +497,8 @@ func TestMain(m *testing.M) {
 				name: "24-highland-cluster",
 				setup: func(gs *GameState) {
 					*gs = *base()
-					// Find a water cell directly adjacent to a large Highland/Rock ridge
-					// so a full highland cluster sits cleanly inside the viewport.
+					// Find the water cell whose viewport (12×8 tiles) frames the
+					// richest Highland + Rock/Peak mountain ridge on the map.
 					bestScore := -1
 					bestWater := gs.player.GetPos()
 					w, h := gs.world.GetWidth(), gs.world.GetHeight()
@@ -504,17 +508,18 @@ func TestMain(m *testing.M) {
 							if tt != common.TerrainTypeShallowWater && tt != common.TerrainTypeOpenWater {
 								continue
 							}
-							score := 0
-							for dy := -3; dy <= 3; dy++ {
-								for dx := -4; dx <= 4; dx++ {
+							hiCount, rockCount := 0, 0
+							for dy := -4; dy <= 4; dy++ {
+								for dx := -6; dx <= 6; dx++ {
 									nt := gs.world.GetPositionType(common.Coordinates{X: x + dx, Y: y + dy})
 									if nt == common.TerrainTypeHighland {
-										score += 2
+										hiCount++
 									} else if nt == common.TerrainTypeRock || nt == common.TerrainTypePeak {
-										score += 3
+										rockCount++
 									}
 								}
 							}
+							score := hiCount*2 + rockCount*8
 							if score > bestScore {
 								bestScore = score
 								bestWater = common.Coordinates{X: x, Y: y}
@@ -524,6 +529,67 @@ func TestMain(m *testing.M) {
 					gs.player.SetPos(bestWater)
 					gs.player.SetHeading(common.FacingE)
 					gs.handleKeyPress("1")
+				},
+			},
+			{
+				name: "22b-sailing-nw",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingNW, 2)
+					gs.player.SetPos(common.Coordinates{X: 112, Y: 70})
+					// Ensure open water for a 6-step NW full-sail run
+					for dy := -10; dy <= 10; dy++ {
+						for dx := -10; dx <= 10; dx++ {
+							cx, cy := gs.player.GetPos().X+dx, gs.player.GetPos().Y+dy
+							if cx < 10 || cy < 10 || cx >= gs.world.GetWidth()-10 || cy >= gs.world.GetHeight()-10 {
+								continue
+							}
+							ok := true
+							for k := 0; k <= 6; k++ {
+								tt := gs.world.GetPositionType(common.Coordinates{X: cx - k, Y: cy - k})
+								if tt != common.TerrainTypeOpenWater && tt != common.TerrainTypeDeepWater && tt != common.TerrainTypeShallowWater {
+									ok = false
+									break
+								}
+							}
+							if ok {
+								gs.player.SetPos(common.Coordinates{X: cx, Y: cy})
+								goto foundNW
+							}
+						}
+					}
+				foundNW:
+					gs.player.SetHeading(common.FacingNW)
+					gs.handleKeyPress("1")
+					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					for range 6 {
+						gs.processTick()
+						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
+							TickSeconds: tickSec,
+						})
+					}
+					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+				},
+			},
+			{
+				name: "22c-sailing-east",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
+					gs.player.SetHeading(common.FacingE)
+					gs.handleKeyPress("1")
+					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					for range 6 {
+						gs.processTick()
+						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
+							TickSeconds: tickSec,
+						})
+					}
+					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
 				},
 			},
 		},

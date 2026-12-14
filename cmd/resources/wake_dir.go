@@ -123,33 +123,34 @@ func drawBowWaveNorth(frame int) *image.NRGBA {
 	s := TileSize
 	img := image.NewNRGBA(image.Rect(0, 0, s, s))
 	cx := float64(s) / 2
-	prowY := 9.0
-	for y := 5; y < 38; y++ {
+	prowY := 9.5
+	for y := 6; y < 38; y++ {
 		dy := float64(y) - prowY
-		if dy < -3.0 {
+		if dy < -2.8 {
 			continue
 		}
-		// Tight, unbroken parabolic moustache originating right at the stempost
-		// and flaring cleanly past both port & starboard bow cheeks.
-		armX := 1.4 + math.Sqrt(math.Max(0, dy+2.2))*4.35
-		fade := math.Max(0, 1.0-math.Max(0, dy)/26.0)
+		// Tight, unbroken whitewater moustache hugging the stempost (armX=0 at tip)
+		// and flaring cleanly around both bow cheeks with zero detached gap.
+		armX := math.Sqrt(math.Max(0, dy+2.4)) * 4.55
+		fade := math.Max(0, 1.0-math.Max(0, dy)/25.0)
 		for x := 0; x < s; x++ {
 			dx := math.Abs(float64(x) - cx)
 			dist := math.Abs(dx - armX)
-			crestW := 3.8 - math.Min(1.2, math.Max(0, dy)*0.05)
+			crestW := 4.2 - math.Min(1.3, math.Max(0, dy)*0.05)
 			if dist <= crestW {
-				n := 0.88 + 0.12*fbm2(float64(x)+float64(frame)*7, dy*1.3, 5.0)
+				n := 0.90 + 0.10*fbm2(float64(x)+float64(frame)*7, dy*1.3, 5.0)
 				a := fade * (1.0 - dist/crestW) * 255 * n
 				if a > 12 {
-					if a > 250 {
-						a = 250
+					if a > 252 {
+						a = 252
 					}
-					img.SetNRGBA(x, y, color.NRGBA{R: 250, G: 254, B: 255, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 252, G: 255, B: 255, A: uint8(a)})
 				}
-			} else if dx < armX && dy < 10 {
-				a := (1.0 - math.Max(0, dy)/10.0) * (1.0 - dx/(armX+1)) * 215
+			} else if dx < armX && dy < 12 {
+				// Solid bright whitewater foam cushion hugging the prow stem
+				a := (1.0 - math.Max(0, dy)/12.0) * 230
 				if a > 14 {
-					img.SetNRGBA(x, y, color.NRGBA{R: 232, G: 248, B: 255, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 240, G: 251, B: 255, A: uint8(a)})
 				}
 			}
 		}
