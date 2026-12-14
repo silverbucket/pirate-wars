@@ -24,6 +24,7 @@ var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different game version or settings")
 
 type voyageSave struct {
+	Damage                   int
 	Stores                   *upkeep
 	Company                  *shipCompany
 	Version                  int
@@ -54,7 +55,7 @@ func (gs *GameState) snapshot() voyageSave {
 	company := gs.company
 	stores := gs.stores
 	s := voyageSave{
-		Company: &company, Stores: &stores,
+		Damage: gs.damage, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
@@ -85,7 +86,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Version != voyageVersion {
 		return nil, errIncompatible
 	}
+	if s.Damage < 0 || s.Damage >= maxDamage {
+		return nil, errInvalidVoyage
+	}
 	gs := newVoyage(logger, s.Seed)
+	gs.damage = s.Damage
 	// Voyages saved before crew existed start with the seeded company.
 	if s.Stores != nil {
 		u := *s.Stores

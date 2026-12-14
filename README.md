@@ -36,6 +36,17 @@ canvas off her and the ship stops; the panel names that as the cause, and `W`
 sets sail again. It is distinct from being *becalmed*, which is wind strength 0
 and is not something you can trim your way out of.
 
+### Shallows and repairs
+
+Use **2** for half sail in pale coastal water. At full sail, each shallow
+tile costs one point of hull. Every ten points lost cuts speed by 5%.
+Visit the shipwright with **S** at the dock and press **R** to repair.
+Each ten points of damage or part thereof costs one gold.
+
+At zero hull the ship sinks. At zero morale the crew walks out. On the loss
+screen, **G** opens the log, **R** loads your last save and **N** starts
+a new voyage. Losing a voyage leaves your save untouched.
+
 ### Keybindings
 
 | Key | Command |

@@ -48,6 +48,7 @@ func (c shipCompany) valid() bool {
 // Adjust the player's point of sail without changing traders or saved settings.
 func (gs *GameState) playerSailing() sailing.Config {
 	cfg := gs.sailingCfg
+	cfg.HullSpeed *= 1 - float64(gs.hullPenalty())/100
 	if gs.company.Hands > 0 && gs.stores.Morale < lowMorale {
 		cfg.HullSpeed *= 0.75
 	}

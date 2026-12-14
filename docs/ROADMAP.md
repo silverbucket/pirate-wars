@@ -61,3 +61,24 @@ judge the cost of repairs in #80.
 With a test purse of 2 gold, Supplies showed a 4 gold shortfall before departure.
 Waiting through day 7 left 12 gold overdue. G showed two missed paydays and one
 missed meal, each costing 20 morale. The helm showed the 25% speed penalty.
+
+## Life at sea acceptance playtest
+
+On seed 42 at 1280×800, take the letter at Coral Gate (Enter, J), leave
+with Escape and use full sail (1) on the shortest passable route. At Port
+Indigo the shipwright (S) quoted 3 gold for 72% hull and a 10% speed penalty.
+Repairing (R) cut the return from 281 to 266 ticks. Two letters earned 22 gold.
+Two repairs cost 6, wages cost 6 and replacing two rations (U, B twice) cost 4.
+Both the original run and a replay from the departure save finished on tick
+541 with 56 gold, full hull, four rations and 80 morale.
+
+Skipping repairs for three legs left 22% hull. Save before the fourth leg
+(V, S). Ignoring the shoal warnings at full sail sank the ship eight tiles from
+Coral Gate on tick 1068. Reloading (R, Space) reproduced the loss. Switching
+to half sail (2) instead preserved 22% hull and got the crew home on tick
+1272, at the cost of a missed meal. The shipwright quoted 8 gold.
+
+Waiting with sails furled and ignoring empty stores also ended a voyage on
+day 10. The log (G) showed missed meals. Loading the departure save reproduced
+the loss. N started a fresh company. These timings use a scripted helm in the
+running game. Manual steering and traffic can change the outcome.

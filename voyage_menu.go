@@ -13,7 +13,9 @@ func voyageKeyMap() KeyMap {
 	return KeyMap{
 		{key: []string{"S"}, label: "Save", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(true) }},
 		{key: []string{"R"}, label: "Load", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(false) }},
-		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
+		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) {
+			ViewType = world.ViewTypeMainMap
+		}},
 		quitItem(),
 	}
 }
@@ -56,7 +58,9 @@ func (gs *GameState) voyageScreen() overlayScreen {
 }
 
 func (gs *GameState) voyageFile(save bool) {
-	ViewType = world.ViewTypeMainMap
+	if ViewType != world.ViewTypeLoss {
+		ViewType = world.ViewTypeMainMap
+	}
 	base, err := os.UserConfigDir()
 	if err != nil {
 		gs.setNotice("Cannot locate the save folder.")
@@ -78,6 +82,7 @@ func (gs *GameState) voyageFile(save bool) {
 	err = gs.loadVoyage(path)
 	switch {
 	case err == nil:
+		ViewType = world.ViewTypeMainMap
 		gs.setNotice("Voyage loaded. Press Space to resume.")
 	case errors.Is(err, os.ErrNotExist):
 		gs.setNotice("No saved voyage yet.")

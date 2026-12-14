@@ -222,7 +222,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		overlayRow{
 			kind:        rowCallout,
 			text:        "Shipwright Yard",
-			subtext:     "Fit vessel upgrades and rigging improvements",
+			subtext:     "Repair hull damage or fit fine sails",
 			accentColor: colorHeadingNeedle,
 			cardAction:  openShipwright,
 			buttons: []overlayAction{{
@@ -465,6 +465,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	bonus := gs.economyCfg.SailUpgradeHullBonus
 
 	rows := []overlayRow{
+		gs.repairRow(),
 		{kind: rowSection, text: "AVAILABLE REFITS"},
 	}
 

@@ -50,6 +50,9 @@ func (gs *GameState) upkeepTick() {
 	hungry := u.Food == 0
 	if hungry {
 		gs.moraleEvent("Missed meal", -20, 0)
+		if u.Morale == 0 {
+			return
+		}
 	} else {
 		u.Food--
 	}
@@ -79,6 +82,9 @@ func (gs *GameState) upkeepTick() {
 	if msg != "" {
 		gs.travelRate = 1
 		gs.tickProgress = 0
+		if u.Morale <= 20 {
+			msg += " · Crew leaves at zero"
+		}
 		gs.setNotice(fmt.Sprintf("%s · Morale %d", msg, u.Morale))
 	}
 }
@@ -123,7 +129,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 		{kind: rowCallout, text: gs.payForecast(), subtext: fmt.Sprintf("6g every two days, plus %dg overdue.", u.Arrears), accentColor: colorHeadingNeedle, buttons: []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: payReason != "", disabledReason: payReason}}},
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
 		{text: "Each missed meal or payday costs 20 morale. Paying restores 5."},
-		{text: "Below 40 morale, your crew sails 25% slower."},
+		{text: "Below 40 morale, speed drops 25%. At zero, the crew leaves."},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},
 	}}
 }
