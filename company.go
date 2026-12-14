@@ -56,8 +56,8 @@ func (gs *GameState) playerSailing() sailing.Config {
 
 func (c shipCompany) roster() []overlayRow {
 	return []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("CAPTAIN %s   ·   %d FIT HANDS", c.Captain, c.Hands)},
-		{kind: rowCallout, text: fmt.Sprintf("%s · %s", c.Officer.Name, c.Duty), badge: fmt.Sprintf("%d XP", c.Officer.XP), subtext: c.Officer.Background + ". " + c.Officer.Ambition, accentColor: colorHeadingNeedle},
+		{kind: rowSection, text: fmt.Sprintf("ABOARD   ·   CAPTAIN %s (YOU)   ·   %d HANDS", c.Captain, c.Hands)},
+		{kind: rowCallout, text: fmt.Sprintf("First officer %s · %s", c.Officer.Name, c.Duty), badge: fmt.Sprintf("%d XP", c.Officer.XP), subtext: c.Officer.Background + ". " + c.Officer.Ambition, accentColor: colorHeadingNeedle},
 	}
 }
 
@@ -91,27 +91,30 @@ func (gs *GameState) crewScreen() overlayScreen {
 	rows := gs.company.roster()
 	rows = append(rows, overlayRow{text: ""})
 	if gs.job.accepted {
-		rows = append(rows, overlayRow{heading: true, text: "Letter aboard for " + gs.towns.GetByID(gs.job.destination).GetName()}, overlayRow{text: "Deliver it to earn 1 XP and unlock reassignment."})
+		rows = append(rows, overlayRow{heading: true, text: "Duty locked · Letter for " + gs.towns.GetByID(gs.job.destination).GetName()}, overlayRow{text: "Deliver it to earn 1 XP and unlock reassignment."})
 	} else {
-		rows = append(rows, overlayRow{text: "Choose a duty. Taking a letter locks it until delivery."})
+		rows = append(rows, overlayRow{heading: true, text: fmt.Sprintf("What should %s do?", gs.company.Officer.Name)},
+			overlayRow{text: "Switch duties for free. Accept a letter at the dock to lock in that duty."})
 		for i, duty := range duties {
 			offer := gs.offers[i]
-			detail := fmt.Sprintf("Sail %d%% faster close hauled. Take the nearest letter.", gs.company.Officer.CloseBonus)
+			detail := fmt.Sprintf("Sail %d%% faster close to the wind. Get the nearest letter.", gs.company.Officer.CloseBonus)
 			if duty == quartermaster {
-				detail = fmt.Sprintf("Broker the second route. Pay shown after a %d gold share.", gs.company.Officer.Share)
+				detail = "This port has no second letter to broker."
+				if offer.destination != "" {
+					detail = fmt.Sprintf("Get a different letter. Pay shown after a %d gold share.", gs.company.Officer.Share)
+				}
 			}
 			row := overlayRow{kind: rowCallout, text: string(duty), subtext: detail, accentColor: colorBrass}
 			if duty == gs.company.Duty {
-				row.badge = "ASSIGNED"
+				row.badge = "CURRENT DUTY"
 				row.accentColor = colorGood
-			}
-			if duty == navigator || offer.destination != "" {
+			} else if duty == navigator || offer.destination != "" {
 				row.cardAction = func() { gs.assign(duty) }
-				row.buttons = []overlayAction{{label: barLabelFor(dockKeyMap(), string(duty)), style: btnInfo, do: row.cardAction}}
+				row.buttons = []overlayAction{{label: barLabelFor(dockKeyMap(), "Switch to "+string(duty)), style: btnInfo, do: row.cardAction}}
 			}
 			rows = append(rows, row)
 			if offer.destination == "" {
-				rows = append(rows, overlayRow{dim: true, text: "No route available."})
+				rows = append(rows, overlayRow{dim: true, text: "No letter available for this duty."})
 				continue
 			}
 			port := gs.towns.GetByID(offer.destination)
@@ -120,13 +123,13 @@ func (gs *GameState) crewScreen() overlayScreen {
 		rows = append(rows, overlayRow{text: "Cargo estimates use current prices. Traders can change them.", dim: true})
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (K)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: "Ship's Company", subtitle: "Officers & passages", rows: rows}
+	return overlayScreen{title: "Your crew", subtitle: "First officer duties", rows: rows}
 }
 
 func dutyItem(key string, duty assignment) keyItem {
-	return keyItem{key: []string{key}, label: string(duty), cat: KeyCatAction,
+	return keyItem{key: []string{key}, label: "Switch to " + string(duty), cat: KeyCatAction,
 		barEnabled: func(gs *GameState) bool {
-			return gs.dockPage == dockPageCrew && !gs.job.accepted && (duty == navigator || gs.offers[1].destination != "")
+			return gs.dockPage == dockPageCrew && gs.company.Duty != duty && !gs.job.accepted && (duty == navigator || gs.offers[1].destination != "")
 		},
 		exec: func(gs *GameState) { gs.assign(duty) }}
 }

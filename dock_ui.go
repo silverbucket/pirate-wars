@@ -191,7 +191,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	rows := gs.courierRows()
 	rows = append(rows,
 		overlayRow{kind: rowSection, text: "PORT SERVICES"},
-		overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · %s", gs.company.Officer.Name, gs.company.Duty), subtext: fmt.Sprintf("%d hands · Compare passages and assign your first officer", gs.company.Hands), accentColor: colorHeadingNeedle, cardAction: openCrew, buttons: []overlayAction{{label: barLabelFor(km, "Crew"), style: btnInfo, do: openCrew}}},
+		overlayRow{kind: rowCallout, text: fmt.Sprintf("First officer %s · %s", gs.company.Officer.Name, gs.company.Duty), subtext: fmt.Sprintf("%d hands aboard · Review duties and letter offers", gs.company.Hands), accentColor: colorHeadingNeedle, cardAction: openCrew, buttons: []overlayAction{{label: barLabelFor(km, "Crew"), style: btnInfo, do: openCrew}}},
 		overlayRow{
 			kind:        rowCallout,
 			text:        "Merchant Exchange",
