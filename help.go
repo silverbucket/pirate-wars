@@ -29,7 +29,8 @@ func helpScreenSections() []helpSection {
 			}},
 		{title: "Alongside", rows: [][2]string{
 			{"X", "Examine nearby ships and towns. ← / → selects a target."},
-			{"T", "Track the selected ship or break off pursuit at sea."},
+			{"T", "Track and steer yourself. T at sea ends any pursuit."},
+			{"S / I", "In the spyglass, shadow at 2–3 tiles or intercept and pause."},
 			{"H", "Hail a trader. D demands cargo, C claims a prize."},
 			{"Enter / O", "Dock at a nearby port."},
 		}},

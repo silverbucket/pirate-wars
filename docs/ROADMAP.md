@@ -93,7 +93,18 @@ with B twice for Hunt and two traders appearing together at tick 13 showed
 one banner with a count of two. G showed both names. Escape, N and R
 resumed without a second stop and reached Port Indigo at tick 357.
 
-Next, let the captain act on a sighting by delegating an interception.
+### Following a merchant
+
+On the build based on `fa7b402`, a scripted 1280×800 run on seed 42
+waited off Coral Gate until tick 570. X and the arrow keys selected
+Admiral Nolif Crowther six tiles away. S put the crew in charge and the
+helm showed Shadowing. At tick 573, X and I changed the order to Intercept.
+The crew furled sail and paused alongside at tick 575. H opened the hail
+screen for the selected merchant. The captain still had to choose a demand.
+
+Separate tests resumed an interception after reload, held two to three
+tiles from a repositioned merchant and used T then N to return to the
+Port Indigo course. Next, compare watch assignments on the same passage.
 
 ### Remaining delegation playtests
 

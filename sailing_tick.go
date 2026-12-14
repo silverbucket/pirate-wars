@@ -32,6 +32,8 @@ func (m *GameState) resolveSailingTick() {
 			m.revisePassage()
 		}
 		m.steerCourse()
+	} else if m.pursuit.Mode != 0 {
+		m.steerPursuit()
 	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)

@@ -90,6 +90,8 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		}
 	case "Exit minimap":
 		return "Close (M/Enter/Esc)"
+	case "Exit examine":
+		return "Exit (X/Enter/Esc)"
 	case "Examine left":
 		return "Previous (←/H/A)"
 	case "Examine right":

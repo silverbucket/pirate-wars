@@ -26,6 +26,9 @@ func (gs *GameState) changeRate(rate int) {
 }
 
 func (gs *GameState) slowReason() string {
+	if gs.pursuit.Mode != 0 {
+		return "Normal speed while following a ship."
+	}
 	if gs.course.Active {
 		return ""
 	}
