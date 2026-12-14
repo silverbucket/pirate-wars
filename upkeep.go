@@ -62,7 +62,9 @@ func (gs *GameState) upkeepTick() {
 	if tick/day%2 == 0 {
 		u.Arrears += wages
 		if gs.hold.Gold >= u.Arrears {
+			paid := u.Arrears
 			gs.settlePay()
+			gs.reportPay(paid)
 		} else {
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}

@@ -166,7 +166,11 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeCrew:
 		m.processInput(name, crewKeyMap())
 	case world.ViewTypeVoyage:
-		m.processInput(name, voyageKeyMap())
+		if m.watchOpen {
+			m.watchKey(name)
+		} else {
+			m.processInput(name, voyageKeyMap())
+		}
 	case world.ViewTypeLog:
 		if m.inCompany() {
 			m.processInput(name, append(logKeyMap(), companyNav()...))
@@ -398,6 +402,10 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "2"
 	case ebiten.KeyDigit3, ebiten.KeyNumpad3:
 		return "3"
+	case ebiten.KeyDigit4, ebiten.KeyNumpad4:
+		return "4"
+	case ebiten.KeyDigit5, ebiten.KeyNumpad5:
+		return "5"
 	}
 	if k >= ebiten.KeyA && k <= ebiten.KeyZ {
 		return string(rune('A' + int(k-ebiten.KeyA)))

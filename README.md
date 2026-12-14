@@ -86,7 +86,7 @@ leave room for delays. Red amounts show projected shortfalls.
 
 Use **B** to change standing orders for delegated sailing. **Passage** allows
 nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
-if the crew cannot keep clear. **Hunt** stops for a merchant within five
+if the crew cannot keep clear. By default **Hunt** stops for a merchant within five
 tiles. A lookout extends this to seven tiles and calls out the bearing.
 Press **X** to inspect visible ships or **N** to continue past the sighting.
 
@@ -94,6 +94,23 @@ Steer or adjust sail to take over. **N** hands back the remaining course.
 **R** toggles 64× time while the crew steers. The world still advances
 tick by tick. A warning about stores or pay returns time to normal.
 Saving keeps the course and orders. Loading pauses at normal speed.
+
+### Watch orders
+
+At sea press **V**, then **W**. Tap a row or press **1–5** to choose how
+the crew reports merchant sightings outside Hunt, Hunt contacts, passing
+ports, course adjustments after wind shifts and successful paydays.
+
+- **Default** keeps the behavior shown under the event.
+- **Pause** freezes the voyage and records the event. **Space** resumes the course.
+- **Notify** shows a banner without slowing the ship.
+- **Log** adds the event to the captain’s log without a banner.
+- **Ignore** silences that report.
+
+When several merchants appear together, Default Hunt and Notify show the count.
+Press **G** for individual reports. The crew remembers ships in range across saves. Arrivals, blocked courses,
+supply warnings and financial records still apply. Use **Esc** twice to
+return to sea. Save the voyage to keep your preferences.
 
 ### Keybindings
 

@@ -184,7 +184,7 @@ func (gs *GameState) revisePassage() {
 		return
 	}
 	c.Route = append(path, c.Route[n:]...)
-	gs.setNotice(gs.company.Officer.Name + " adjusted course for the wind")
+	gs.watchReport(watchWind, gs.company.Officer.Name+" adjusted course for the wind")
 }
 
 // Estimate ticks at the present wind. A turn beyond one octant takes

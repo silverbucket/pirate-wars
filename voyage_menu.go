@@ -13,6 +13,7 @@ func voyageKeyMap() KeyMap {
 	return KeyMap{
 		{key: []string{"S"}, label: "Save", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(true) }},
 		{key: []string{"R"}, label: "Load", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(false) }},
+		{key: []string{"W"}, label: "Watch orders", cat: KeyCatAction, exec: func(gs *GameState) { gs.watchOpen = true }},
 		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) {
 			ViewType = world.ViewTypeMainMap
 		}},
@@ -21,10 +22,13 @@ func voyageKeyMap() KeyMap {
 }
 
 func (gs *GameState) voyageScreen() overlayScreen {
+	if gs.watchOpen {
+		return gs.watchScreen()
+	}
 	km := voyageKeyMap()
-	styles := []buttonStyle{btnPrimary, btnDefault, btnGhost}
-	buttons := make([]overlayAction, 0, 3)
-	for i, item := range km[:3] {
+	styles := []buttonStyle{btnPrimary, btnDefault, btnInfo, btnGhost}
+	buttons := make([]overlayAction, 0, len(styles))
+	for i, item := range km[:len(styles)] {
 		exec := item.exec
 		buttons = append(buttons, overlayAction{
 			label: barLabelFor(km, item.label),
@@ -35,7 +39,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
 	return overlayScreen{
 		title:    "Captain's Quarters",
-		subtitle: "Save & Load Voyage",
+		subtitle: "Voyage & Watch Orders",
 		rows: append(gs.company.roster(), []overlayRow{
 			{
 				kind: rowKPI,

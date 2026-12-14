@@ -153,8 +153,8 @@ func TestRejectedSaveKeepsLiveVoyage(t *testing.T) {
 func TestVoyagePanelActionsDoNotOverlap(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	_, buttons := gs.overlayLayout(gs.voyageScreen())
-	if len(buttons) != 3 {
-		t.Fatal("missing save, load or back")
+	if len(buttons) != 4 {
+		t.Fatal("missing save, load, watch orders or back")
 	}
 	for i, b := range buttons {
 		for _, other := range buttons[:i] {

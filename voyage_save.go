@@ -46,6 +46,7 @@ type voyageSave struct {
 	FineSails                bool
 	Mark                     tavern.Rumor
 	Course                   shipCourse
+	Watch                    watchSettings
 	Pursuit                  pursuit
 	Notoriety                int
 	Letter                   string
@@ -65,7 +66,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
-		Mark: gs.markedLead, Course: gs.course.clone(), History: gs.history,
+		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety,
 	}
 	if gs.job.accepted {
@@ -92,6 +93,7 @@ func (gs *GameState) snapshot() voyageSave {
 func (c shipCourse) clone() shipCourse {
 	c.Points = slices.Clone(c.Points)
 	c.Route = slices.Clone(c.Route)
+	c.OtherShips = slices.Clone(c.OtherShips)
 	return c
 }
 
@@ -220,10 +222,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.markedLead = s.Mark
-	if !gs.validCourse(s.Course) {
+	if !gs.validCourse(s.Course) || !s.Watch.valid() {
 		return nil, errInvalidVoyage
 	}
 	gs.course = s.Course.clone()
+	gs.watch = s.Watch
 	if s.Letter != "" {
 		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
 			return nil, errInvalidVoyage
