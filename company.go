@@ -182,6 +182,10 @@ func (gs *GameState) assign(duty assignment) {
 	selected := c.hero(gs.heroIndex)
 	c.Officer, *selected = *selected, c.Officer
 	c.Duty = duty
+	if gs.course.PortID != "" && !gs.canPlotPort() {
+		gs.clearCourse()
+		gs.setNotice("Port course cancelled · Assign a navigator with 1 XP to resume")
+	}
 	gs.heroIndex = 0
 }
 
@@ -251,7 +255,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 	for i, duty := range duties {
 		offer := gs.offers[i]
 		icon := compassIcon
-		perk := fmt.Sprintf("+%d%% speed close to the wind.", hero.CloseBonus)
+		perk := fmt.Sprintf("+%d%% close hauled · Plot port routes at 1 XP.", hero.CloseBonus)
 		if duty == quartermaster {
 			icon = purseIcon
 			perk = fmt.Sprintf("Second route for a %d gold share.", hero.Share)

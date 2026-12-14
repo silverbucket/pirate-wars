@@ -44,6 +44,7 @@ var (
 type GameState struct {
 	windSource, traderSource *rand.PCG
 
+	course      shipCourse
 	company     shipCompany
 	creator     creatorState
 	sheetOpen   bool
@@ -93,6 +94,7 @@ type GameState struct {
 	travelRate     int
 	tickProgress   int
 	minimapTex     *ebiten.Image
+	chartCursor    *common.Coordinates
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -436,8 +438,9 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	// Marked port beacon & dashed bearing line.
 	if port := gs.markedPort(); port != nil {
-		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName())
+		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName(), len(gs.course.Points) == 0 && len(gs.course.Route) == 0)
 	}
+	gs.drawChartCourse(screen, mapRect)
 
 	// High-contrast directional player ship chevron drawn last for top priority,
 	// comfortably centered inside the cyan On screen viewport frame.

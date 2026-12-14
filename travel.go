@@ -26,6 +26,9 @@ func (gs *GameState) changeRate(rate int) {
 }
 
 func (gs *GameState) slowReason() string {
+	if gs.course.Active {
+		return ""
+	}
 	if gs.player.GetSail() == sailing.SailFurled {
 		return "Set sail before speeding up."
 	}

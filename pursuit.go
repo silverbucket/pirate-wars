@@ -36,6 +36,7 @@ func (gs *GameState) followShip() {
 	if target.GetType() != "NPC" {
 		return
 	}
+	gs.takeHelm()
 	gs.pursuit = pursuit{ID: target.GetID()}
 	gs.closeExamine()
 	gs.travelRate = 1

@@ -3,6 +3,8 @@ package main
 import (
 	"testing"
 
+	"go.uber.org/zap"
+
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/town"
@@ -33,5 +35,36 @@ func TestTavernMarkSurvivesDeparture(t *testing.T) {
 	gs.handleKeyPress("C")
 	if gs.markedPort() != nil {
 		t.Fatal("mark survived clearing the chart")
+	}
+}
+
+func TestPlotAndReplaceCourseOnChart(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ViewType = world.ViewTypeMainMap
+	gs.handleKeyPress("M")
+	r := gs.chartWaterBounds()
+	p := chartPoint(r, common.Coordinates{X: 377, Y: 175})
+	gs.tap(p.X, p.Y)
+	if len(gs.course.Points) != 1 || chartPoint(r, gs.course.Points[0]) != p {
+		t.Fatalf("chart tap at %v plotted %v", p, gs.course.Points)
+	}
+	second := gs.course.Points[0]
+	second.Y++
+	gs.handleKeyPress("Down")
+	gs.handleKeyPress("Space")
+	if len(gs.course.Points) != 2 || gs.course.Points[1] != second {
+		t.Fatalf("expected exact one-tile correction to %v, got %v", second, gs.course.Points)
+	}
+	for _, key := range []string{"B", "N", "M", "P"} {
+		gs.handleKeyPress(key)
+	}
+	if gs.course.Active || len(gs.course.Points) > 0 || gs.markedPort() == nil || gs.course.Order != "Avoid" {
+		t.Fatalf("new mark should replace the course and preserve orders: %+v", gs.course)
+	}
+	gs.handleKeyPress("C")
+	if gs.markedPort() != nil || gs.chartCursor != nil || gs.course.Order != "Avoid" {
+		t.Fatal("clearing chart should leave only standing orders")
 	}
 }

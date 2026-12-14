@@ -150,7 +150,9 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeMainMap:
 		m.processInput(name, sailingKeyMap())
 	case world.ViewTypeMiniMap:
-		m.processInput(name, miniMapKeyMap())
+		if !m.chartKey(name) {
+			m.processInput(name, miniMapKeyMap())
+		}
 	case world.ViewTypeExamine:
 		m.processInput(name, examineKeyMap())
 	case world.ViewTypeDock:
@@ -300,12 +302,9 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
-	if ViewType == world.ViewTypeMiniMap {
-		if port := m.chartPortAt(image.Pt(x, y)); port != nil {
-			m.pinPort(port)
-			m.refreshActionBar()
-			return
-		}
+	if ViewType == world.ViewTypeMiniMap && m.tapChart(image.Pt(x, y)) {
+		m.refreshActionBar()
+		return
 	}
 	for _, b := range m.buttons {
 		if x >= b.rect.Min.X && x < b.rect.Max.X && y >= b.rect.Min.Y && y < b.rect.Max.Y {
@@ -439,16 +438,28 @@ func miniMapKeyMap() KeyMap {
 			cat:   KeyCatAux,
 			label: "Exit minimap",
 			exec: func(m *GameState) {
+				m.chartCursor = nil
 				ViewType = world.ViewTypeMainMap
 			},
 		},
+		{key: []string{"N"}, cat: KeyCatAction, label: "Set course", exec: func(m *GameState) {
+			m.chartCursor = nil
+			m.startCourse()
+		}},
+		{key: []string{"B"}, cat: KeyCatAction, label: "Orders", exec: (*GameState).cycleOrder},
 		{
-			key:            []string{"C"},
-			cat:            KeyCatAction,
-			label:          "Clear mark",
-			barEnabled:     func(m *GameState) bool { return m.markedLead.TownID != "" },
-			disabledReason: "No destination marked.",
-			exec:           func(m *GameState) { m.markedLead = tavern.Rumor{} },
+			key:   []string{"C"},
+			cat:   KeyCatAction,
+			label: "Clear chart",
+			barEnabled: func(m *GameState) bool {
+				return m.markedLead.TownID != "" || len(m.course.Points) > 0 || m.course.PortID != "" || m.chartCursor != nil
+			},
+			disabledReason: "No course or destination marked.",
+			exec: func(m *GameState) {
+				m.chartCursor = nil
+				m.clearCourse()
+				m.markedLead = tavern.Rumor{}
+			},
 		},
 		quitItem(),
 	}
@@ -457,6 +468,19 @@ func miniMapKeyMap() KeyMap {
 // sailingKeyMap drives the main map: steering, sail, and the world commands.
 func sailingKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"N"}, label: "Set course", cat: KeyCatAdmin, exec: (*GameState).startCourse},
+		{key: []string{"R"}, label: "Run course", cat: KeyCatAdmin, exec: func(gs *GameState) {
+			if !gs.course.Active || gs.paused {
+				gs.setNotice("Resume a course first · N to set course, Space to unpause")
+				return
+			}
+			if gs.travelRate == courseRunRate {
+				gs.travelRate = 1
+			} else {
+				gs.travelRate = courseRunRate
+			}
+		}},
+		{key: []string{"B"}, label: "Orders", cat: KeyCatAdmin, exec: (*GameState).cycleOrder},
 		{
 			key:            []string{"Enter", "O"},
 			label:          "Dock",

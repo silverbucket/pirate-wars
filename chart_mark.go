@@ -40,12 +40,13 @@ func bearingTo(from common.Coordinates, port *town.Town) string {
 	return fmt.Sprintf("%s   %.0f tiles", common.FacingLabel(facing), math.Hypot(dx, dy))
 }
 
-func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship image.Point, name string) {
-	// Dashed brass bearing course line connecting ship to destination.
-	drawDashedLine(screen,
-		float32(ship.X), float32(ship.Y),
-		float32(point.X), float32(point.Y),
-		6, 5, 1.8, nrgba(238, 207, 126, 200))
+func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship image.Point, name string, bearing bool) {
+	if bearing {
+		drawDashedLine(screen,
+			float32(ship.X), float32(ship.Y),
+			float32(point.X), float32(point.Y),
+			6, 5, 1.8, nrgba(238, 207, 126, 200))
+	}
 
 	// Concentric golden beacon rings around destination port.
 	px, py := float32(point.X), float32(point.Y)
@@ -103,9 +104,7 @@ func (gs *GameState) chartPortAt(p image.Point) *town.Town {
 	if gs.towns == nil {
 		return nil
 	}
-	r := gs.minimapBounds()
-	r.Min.Y += minimapHeaderHeight
-	r.Max.Y -= minimapLegendHeight
+	r := gs.chartWaterBounds()
 	if !p.In(r) {
 		if gs.player != nil && p.X < r.Min.X {
 			for i, port := range gs.nearbyPorts() {
@@ -116,7 +115,7 @@ func (gs *GameState) chartPortAt(p image.Point) *town.Town {
 		}
 		return nil
 	}
-	best := 15 * 15
+	best := 7 * 7
 	var port *town.Town
 	ports := gs.towns.GetTowns()
 	for i := range ports {
@@ -132,6 +131,10 @@ func (gs *GameState) chartPortAt(p image.Point) *town.Town {
 
 func (gs *GameState) pinPort(port *town.Town) {
 	id := port.GetID()
+	gs.chartCursor = nil
+	if id != gs.markedLead.TownID || len(gs.course.Points) > 0 {
+		gs.clearCourse()
+	}
 	switch {
 	case gs.job.accepted && id == gs.job.destination:
 		gs.markedLead = gs.job.mark()
@@ -182,13 +185,7 @@ func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), 102, r.Min.Y+12, gfx.FaceHeading(), colorText)
 		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), 102, r.Min.Y+37, gfx.FaceMedium(), colorHeadingNeedle)
 	}
-	cx := (chart.Max.X + sidePanelRect.Min.X) / 2
-	compassIcon.draw(dst, cx-68, 192, 136)
-	drawTextCentered(dst, "Bearings", cx, 350, menuLabel, menuGold)
-	ornament(dst, cx, 394, 72)
-	for i, line := range []string{"Tap a port or its dot", "to move the mark.", "", "Bearings run straight.", "Steer around land", "and watch for shoals."} {
-		drawTextCentered(dst, line, cx, 415+i*20, gfx.FaceBody(), colorText)
-	}
+	gs.drawCourseGuide(dst, chart)
 }
 
 // A bearing follows the rim of the sailing view. It points across land just

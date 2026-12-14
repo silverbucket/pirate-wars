@@ -147,8 +147,19 @@ func (gs *GameState) sideCommands() []button {
 			}
 			preset++
 		case KeyCatAdmin:
-			left, y := x+(admin%2)*108, 644+(admin/2)*38
-			r = image.Rect(left, y, left+104, y+33)
+			// One slot starts a course or runs the active one.
+			if (item.label == "Set course" && gs.course.Active) || (item.label == "Run course" && !gs.course.Active) {
+				continue
+			}
+			left, y := x+(admin%2)*108, 628+(admin/2)*32
+			r = image.Rect(left, y, left+104, y+29)
+			if item.label == "Run course" && gs.travelRate == courseRunRate {
+				label = "Normal (R)"
+				style = btnPrimary
+			}
+			if item.label == "Orders" {
+				label = gs.course.orderLabel() + " (B)"
+			}
 			if item.label == "Track / stop" {
 				label = "Find ship (T)"
 				if gs.pursuit.ID != "" {
