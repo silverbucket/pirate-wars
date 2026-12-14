@@ -158,7 +158,11 @@ The captain and active first officer each contribute one bonus per two
 combined ranks above 10 in a pair.
 
 - Leadership and Charisma restore extra morale on payday.
-- Seamanship and Knowledge increase close-hauled speed.
+- Seamanship and Knowledge increase close-hauled speed. A navigator with
+  1 XP and at least 12 combined ranks in those two attributes also checks
+  the next 12 steps after each wind shift. They change course if they find
+  a quicker passage in the current wind. Later shifts can change the outcome.
+  They always respect your hand-plotted waypoints.
 - Cunning and Commerce reduce hero hiring costs.
 - Courage and Luck reduce morale lost to hunger and missed pay.
 

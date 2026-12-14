@@ -29,6 +29,10 @@ type officer struct {
 	Home                       int // One-based town index, or zero for the starting officer.
 }
 
+func (o officer) readsWind() bool {
+	return o.XP >= 1 && o.Profile.bonus(sailingSkill) > 0
+}
+
 type shipCompany struct {
 	Profile    character
 	Portrait   int // One-based tile chosen during creation. Zero keeps the seeded captain.
@@ -256,6 +260,11 @@ func (gs *GameState) crewScreen() overlayScreen {
 		offer := gs.offers[i]
 		icon := compassIcon
 		perk := fmt.Sprintf("+%d%% close hauled · Plot port routes at 1 XP.", hero.CloseBonus)
+		if hero.readsWind() {
+			perk = fmt.Sprintf("+%d%% close hauled · Reroutes on wind shifts.", hero.CloseBonus)
+		} else if hero.XP >= 1 {
+			perk = fmt.Sprintf("+%d%% close hauled · Plots port routes.", hero.CloseBonus)
+		}
 		if duty == quartermaster {
 			icon = purseIcon
 			perk = fmt.Sprintf("Second route for a %d gold share.", hero.Share)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/town"
+	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
 )
@@ -81,5 +83,55 @@ func TestPortRoute(t *testing.T) {
 	gs.player.SetPos(at(8, 5))
 	if route := gs.portRoute(target.GetID(), false); route == nil || len(route) != 0 {
 		t.Fatalf("already dockable, got %v", route)
+	}
+}
+
+func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 0)
+	mate := &gs.company.Officer
+	mate.XP = 1
+	mate.Profile.Attributes = startingAttributes("Explorer")
+	for _, key := range []string{"Enter", "J", "Escape", "N"} {
+		gs.handleKeyPress(key)
+	}
+	if !gs.course.Active {
+		t.Fatal(gs.activeNotice())
+	}
+	for range 199 {
+		gs.processTick()
+	}
+	save := gs.snapshot()
+	restore := func() *GameState {
+		g, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.handleKeyPress("Space")
+		return g
+	}
+	replay, ordinary := restore(), restore()
+	// Make the officers equally fast so only their route choice differs.
+	relief := &ordinary.company.Officer
+	relief.CloseBonus += relief.Profile.bonus(sailingSkill)
+	relief.Profile.Attributes = startingAttributes("Merchant")
+	if ordinary.playerSailing() != gs.playerSailing() {
+		t.Fatal("different sailing conditions")
+	}
+	for _, g := range []*GameState{gs, replay, ordinary} {
+		for range 1000 {
+			if !g.course.Active {
+				break
+			}
+			g.processTick()
+		}
+		if g.course.Active || g.adjacentDockTown() != g.markedPort() || g.damage != 0 {
+			t.Fatal("unsafe arrival")
+		}
+	}
+	if gs.clock.CurrentTick() >= ordinary.clock.CurrentTick() || !reflect.DeepEqual(gs.snapshot(), replay.snapshot()) {
+		t.Fatalf("arrival ticks: skilled %d, replay %d, ordinary %d", gs.clock.CurrentTick(), replay.clock.CurrentTick(), ordinary.clock.CurrentTick())
 	}
 }

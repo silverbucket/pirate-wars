@@ -9,6 +9,7 @@ import (
 
 // resolveSailingTick advances wind, then the player, then every NPC.
 func (m *GameState) resolveSailingTick() {
+	previousWind := m.wind.Facing
 	m.wind.Tick()
 
 	// Steering is rationed per tick, not per frame. Key presses are read at the
@@ -27,6 +28,9 @@ func (m *GameState) resolveSailingTick() {
 		before = m.rangeTo(target)
 	}
 	if m.course.Active {
+		if m.wind.Facing != previousWind {
+			m.revisePassage()
+		}
 		m.steerCourse()
 	}
 	m.resolvePlayerMovement(occupancy)
