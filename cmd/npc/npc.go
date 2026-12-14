@@ -107,6 +107,9 @@ func (n *Npc) GetName() string {
 func (n *Npc) GetType() string {
 	return n.eType
 }
+func (n *Npc) GetShipType() common.ShipType { return n.ship }
+func (n *Npc) GetSail() sailing.SailSetting { return n.avatar.GetSail() }
+
 func (n *Npc) GetFlag() string {
 	return n.flag
 }
@@ -129,10 +132,6 @@ func (n *Npc) GetID() string {
 
 func (n *Npc) GetTileImage() image.Image {
 	return n.avatar.GetTileImage()
-}
-
-func (n *Npc) GetTileImageFacing(f common.Facing) image.Image {
-	return n.avatar.GetTileImageFacing(f)
 }
 
 func (n *Npc) GetViewableRange() window.Dimensions {

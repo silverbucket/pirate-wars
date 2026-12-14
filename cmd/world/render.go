@@ -8,6 +8,7 @@ import (
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/resources"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/window"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -19,9 +20,11 @@ type Motion struct {
 	// and scales with travel speed so the camera follows the ship.
 	Time         float64
 	WindX, WindY float64
+	Breeze       float64 // wind strength from calm (0) to strong (1)
 	// TickSeconds is the sailing tick length, which converts a ship's speed
 	// (cells per tick) into an on-screen rate (cells per second).
 	TickSeconds float64
+	TravelRate  int
 }
 
 // Heading sweep tuning. A ship's on-screen heading is a continuous angle
@@ -46,11 +49,15 @@ const (
 // glideState is a ship's renderer-side motion trail: the cells it stepped
 // through, stamped with when the renderer saw each step land.
 type glideState struct {
-	path    []crumb
-	gap     float64 // smoothed seconds between recent steps
-	lastTr  float64 // monotonic render-time cursor
-	lastNow float64 // wall time of the previous frame, for rate limiting
-	heading float64 // on-screen heading, radians clockwise from north
+	lastX, lastY float64
+	path         []crumb
+	gap          float64 // smoothed seconds between recent steps
+	lastTr       float64 // monotonic render-time cursor
+	wake         wakeTrail
+	canvas       float64
+	bank         float64
+	lastNow      float64 // voyage time of the previous frame, for rate limiting
+	heading      float64 // on-screen heading, radians clockwise from north
 	// prevAngle is the heading of the segment most recently dropped off the
 	// front of the trail, so the sweep through that corner can finish after
 	// the cursor has passed it.
@@ -72,27 +79,10 @@ type shipView struct {
 	ship    entities.AvatarReadOnly
 	x, y    float64
 	heading float64 // radians clockwise from north
+	wake    *wakeTrail
+	canvas  float64
+	bank    float64
 	moving  bool
-}
-
-// octant is the nearest of the eight sprite facings to the heading.
-func (v shipView) octant() common.Facing {
-	n := int(math.Round(v.heading/(math.Pi/4))) % 8
-	if n < 0 {
-		n += 8
-	}
-	return common.Facing(n)
-}
-
-// tilt is the residual rotation from the octant sprite to the true heading,
-// in [-π/8, π/8], applied on the GPU when the sprite is drawn.
-func (v shipView) tilt() float64 {
-	return arc(facingAngle(v.octant()), v.heading)
-}
-
-// direction is the unit vector the hull points along, in screen space.
-func (v shipView) direction() (dx, dy float64) {
-	return math.Sin(v.heading), -math.Cos(v.heading)
 }
 
 // Draw renders the tilemap viewport centred on the player's smoothed position
@@ -105,7 +95,6 @@ func (world *MapView) Draw(
 	highlight entities.ViewableEntity,
 	motion Motion,
 ) {
-	world.trimCellCache()
 	cell := float64(window.CellSize)
 	vw := float64(dst.Bounds().Dx())
 	vh := float64(dst.Bounds().Dy())
@@ -122,7 +111,18 @@ func (world *MapView) Draw(
 	world.lastCamX = camX
 	world.lastCamY = camY
 
+	world.trimCellCache(camX, camY, vw, vh)
+	terrain := world.ocean.begin(dst.Bounds())
+	visible := views[:0]
+	for _, v := range views {
+		x, y := (v.x+.5)*cell-camX, (v.y+.5)*cell-camY
+		if x > -150 && y > -150 && x < vw+150 && y < vh+150 {
+			visible = append(visible, v)
+		}
+	}
+	views = visible
 	// Terrain pass: every cell overlapping the viewport.
+	var towns []common.Coordinates
 	col0 := int(camX / cell)
 	row0 := int(camY / cell)
 	for x := col0; float64(x)*cell < camX+vw; x++ {
@@ -131,13 +131,23 @@ func (world *MapView) Draw(
 				continue
 			}
 			pos := common.Coordinates{X: x, Y: y}
-			blit(dst, world.terrainTileAt(pos), float64(x)*cell-camX, float64(y)*cell-camY)
+			if tt := world.GetPositionType(pos); tt == common.TerrainTypeTown || tt == common.TerrainTypeGhostTown {
+				towns = append(towns, pos)
+				continue
+			}
+			blit(terrain, world.terrainTileAt(pos), float64(x)*cell-camX, float64(y)*cell-camY)
 		}
 	}
 
+	now := motion.Time
+	motion = world.ocean.draw(dst, camX, camY, motion)
+	// Town roofs and painted shutters can share the ocean palette.
+	for _, pos := range towns {
+		blit(dst, world.terrainTileAt(pos), float64(pos.X)*cell-camX, float64(pos.Y)*cell-camY)
+	}
 	// Draw overlapping foliage only after all the surrounding terrain.
-	for x := max(0, col0-1); x < common.WorldCols && float64(x)*cell < camX+vw+cell; x++ {
-		for y := max(0, row0-1); y < common.WorldRows && float64(y)*cell < camY+vh+cell; y++ {
+	for x := max(0, col0-2); x < common.WorldCols && float64(x)*cell < camX+vw+2*cell; x++ {
+		for y := max(0, row0-2); y < common.WorldRows && float64(y)*cell < camY+vh+2*cell; y++ {
 			at := common.Coordinates{X: x, Y: y}
 			drawScenery(dst, at, world.GetPositionType(at), float64(x)*cell-camX, float64(y)*cell-camY, cell, motion)
 		}
@@ -147,41 +157,12 @@ func (world *MapView) Draw(
 		highlight.Highlight(true)
 	}
 
-	// Pass 1: Grounded hull drop shadows on the water surface — drawn BEFORE
-	// wakes and bow waves so shadows never darken bright white bow foam on SE headings.
+	// Keep every wake below every hull in close traffic.
 	for _, v := range views {
-		roll, bob := swell(v.ship, motion.Time)
-		sprite := v.ship.GetTileImageFacing(v.octant())
-		blitShadowRotated(dst, sprite, v.x*cell-camX+5, v.y*cell-camY+bob+7, roll+v.tilt())
+		drawWake(dst, v, camX, camY, cell, now)
 	}
-
-	// Pass 2: Stern V-wakes and curling whitewater bow waves sit cleanly above
-	// the water & shadow and directly beneath the wooden hull.
 	for _, v := range views {
-		if !v.moving {
-			continue
-		}
-		dx, dy := v.direction()
-		frame := int(motion.Time*3) % resources.DirectionalWakeFrames
-		alpha := float32(clamp(0.55+v.ship.GetLastSpeed()*1.05, 0.65, 1.0))
-		if wakeImg := resources.GetDirectionalWake(v.octant(), frame); wakeImg != nil {
-			wb := wakeImg.Bounds()
-			wcx := (v.x + 0.5 - dx*0.92) * cell
-			wcy := (v.y + 0.5 - dy*0.92) * cell
-			blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
-		}
-		if bowWave := resources.GetBowWave(v.octant(), frame); bowWave != nil {
-			bx := (v.x + dx*0.03) * cell
-			by := (v.y + dy*0.03) * cell
-			blitRotatedAlpha(dst, bowWave, bx-camX, by-camY, v.tilt(), alpha)
-		}
-	}
-
-	// Pass 3: Ship hulls on top of shadows, wakes, and bow waves.
-	for _, v := range views {
-		roll, bob := swell(v.ship, motion.Time)
-		sprite := v.ship.GetTileImageFacing(v.octant())
-		blitRotated(dst, sprite, v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
+		world.fleet.draw(dst, v, (v.x+.5)*cell-camX, (v.y+.5)*cell-camY, motion)
 	}
 
 	if h.X >= 0 && highlight.IsHighlighted() {
@@ -198,12 +179,18 @@ func (world *MapView) Draw(
 
 	// Player chrome rides the player's smoothed position. Soften the corner
 	// brackets while actively sailing so they never overpower the hull or wake.
-	markerAlpha := float32(0.88)
+	markerAlpha := float32(.40)
 	if player.moving {
-		markerAlpha = 0.48
+		markerAlpha = 0.13
 	}
 	blitAlpha(dst, resources.GetPlayerMarkerOverlay(window.CellSize), player.x*cell-camX, player.y*cell-camY, markerAlpha)
-	blit(dst, resources.GetBowMarkerOverlay(window.CellSize, avatar.GetFacing()), player.x*cell-camX, player.y*cell-camY)
+	var bow ebiten.DrawImageOptions
+	bow.GeoM.Translate(-cell/2, -cell/2-13)
+	roll, bob := swell(player.ship, motion.Time)
+	bow.GeoM.Rotate(player.heading + roll*(.4+motion.Breeze))
+	bow.GeoM.Translate((player.x+.5)*cell-camX, (player.y+.5)*cell-camY+bob*(.5+motion.Breeze))
+	bow.Filter = ebiten.FilterLinear
+	dst.DrawImage(gfx.Texture(resources.GetBowMarkerOverlay(window.CellSize, common.FacingN)), &bow)
 }
 
 // visualPos resolves a ship's on-screen position in fractional cells, the
@@ -236,6 +223,8 @@ func (world *MapView) visualPos(ship entities.AvatarReadOnly, motion Motion) shi
 	st, ok := world.glides[ship.GetID()]
 	if !ok {
 		st = &glideState{path: []crumb{{px, py, now}}, lastTr: now, lastNow: now, heading: facingAngle(ship.GetFacing())}
+		st.canvas = canvasSet(ship.GetSail())
+		st.lastX, st.lastY = px, py
 		world.glides[ship.GetID()] = st
 	}
 
@@ -263,7 +252,10 @@ func (world *MapView) visualPos(ship entities.AvatarReadOnly, motion Motion) shi
 			st.lastTr = now
 			st.hasPrev = false
 			st.heading = facingAngle(ship.GetFacing())
-			return shipView{ship: ship, x: px, y: py, heading: st.heading}
+			st.bank = 0
+			st.wake = wakeTrail{}
+			st.lastX, st.lastY = px, py
+			return st.resolve(ship, px, py, st.heading, false, 0)
 		}
 		observed := now - last.t
 		if observed > 2.2*gap {
@@ -355,8 +347,25 @@ func (st *glideState) resolve(ship entities.AvatarReadOnly, x, y, desired float6
 	if lim := turnRate * dt; math.Abs(step) > lim {
 		step = math.Copysign(lim, d)
 	}
+	if dt > 0 {
+		st.bank += (step/(dt*turnRate) - st.bank) * (1 - math.Exp(-dt/.14))
+	}
 	st.heading = math.Remainder(st.heading+step, 2*math.Pi)
-	return shipView{ship: ship, x: x, y: y, heading: st.heading, moving: moving}
+	st.canvas += (canvasSet(ship.GetSail()) - st.canvas) * (1 - math.Exp(-dt/.14))
+	cell := float64(window.CellSize)
+	st.wake.advance((x+.5)*cell, (y+.5)*cell, st.lastNow, dt, math.Hypot(x-st.lastX, y-st.lastY)*cell)
+	st.lastX, st.lastY = x, y
+	return shipView{canvas: st.canvas, wake: &st.wake, ship: ship, x: x, y: y, heading: st.heading, moving: moving, bank: st.bank}
+}
+
+func canvasSet(s sailing.SailSetting) float64 {
+	switch s {
+	case sailing.SailFull:
+		return 1
+	case sailing.SailHalf:
+		return .4
+	}
+	return 0
 }
 
 // sweep blends from one heading to the next across a window centred on the
@@ -433,22 +442,6 @@ func (world *MapView) LastCamera() (float64, float64) {
 	return world.lastCamX, world.lastCamY
 }
 
-// blitShadowRotated draws a grounded dark-navy hull shadow on the water.
-func blitShadowRotated(dst *ebiten.Image, src image.Image, x, y, rad float64) {
-	tex := gfx.Texture(src)
-	if tex == nil {
-		return
-	}
-	b := tex.Bounds()
-	op := &ebiten.DrawImageOptions{}
-	op.Filter = ebiten.FilterLinear
-	op.ColorScale.Scale(0.03, 0.07, 0.14, 0.52)
-	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
-	op.GeoM.Rotate(rad)
-	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
-	dst.DrawImage(tex, op)
-}
-
 func blitAlpha(dst *ebiten.Image, src image.Image, x, y float64, alpha float32) {
 	tex := gfx.Texture(src)
 	if tex == nil {
@@ -457,36 +450,5 @@ func blitAlpha(dst *ebiten.Image, src image.Image, x, y float64, alpha float32) 
 	op := &ebiten.DrawImageOptions{}
 	op.ColorScale.ScaleAlpha(alpha)
 	op.GeoM.Translate(x, y)
-	dst.DrawImage(tex, op)
-}
-
-func blitRotatedAlpha(dst *ebiten.Image, src image.Image, x, y, rad float64, alpha float32) {
-	tex := gfx.Texture(src)
-	if tex == nil {
-		return
-	}
-	b := tex.Bounds()
-	op := &ebiten.DrawImageOptions{}
-	op.Filter = ebiten.FilterLinear
-	op.ColorScale.ScaleAlpha(alpha)
-	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
-	op.GeoM.Rotate(rad)
-	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
-	dst.DrawImage(tex, op)
-}
-
-// blitRotated draws a sprite rotated about its own centre — the swell roll
-// and the residual heading between octant sprites.
-func blitRotated(dst *ebiten.Image, src image.Image, x, y, rad float64) {
-	tex := gfx.Texture(src)
-	if tex == nil {
-		return
-	}
-	b := tex.Bounds()
-	op := &ebiten.DrawImageOptions{}
-	op.Filter = ebiten.FilterLinear
-	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
-	op.GeoM.Rotate(rad)
-	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
 	dst.DrawImage(tex, op)
 }

@@ -58,6 +58,8 @@ type MapView struct {
 	// glides is renderer-only smoothing state: each ship's on-screen position
 	// chasing its logical cell. See visualPos in render.go.
 	glides map[string]*glideState
+	ocean  oceanSurface
+	fleet  shipPainter
 	// cellCache caches synthesized world-space terrain tiles per (x, y, waveFrame).
 	cellCache map[cellTileKey]image.Image
 	// lastCamX/Y cache the smoothed camera top-left used on the most recent Draw

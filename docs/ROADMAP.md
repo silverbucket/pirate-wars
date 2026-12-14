@@ -230,3 +230,27 @@ The delivery test advanced both captain and first officer after three
 letters. Spending one point on each improved close-hauled speed and
 reduced hiring costs. Repeated inputs spent nothing extra. Check how
 easily a player notices an available point during a longer voyage.
+
+## Sailing presentation playtest
+
+On the visual revision based on `3bb12fa`, the scripted 1280×800 seed 42
+run left Coral Gate with 1, turned with D, reduced sail with 2, turned
+back with A, furled with 3 and paused with Space. The bow cue followed
+the turn while the compass showed the ordered course. Foam stayed on the
+old track and faded after stopping. Three successive paused captures
+matched byte for byte. An 8× departure from open water returned to 1×
+between ticks 42 and 53.
+
+With ten traders staged off the quay, a single triangular sail, mixed rig
+and wide paired squares distinguished traders under the same flag. The
+player kept the three-mast galleon. Under fixed southeast and northwest
+winds, the pod surfaced in sequence and gulls banked independently.
+The next manual check is whether a player can recognise a returning
+trader by its rig and colours before hailing it.
+
+The follow-up run added a strong east wind, a close-up of westbound
+dolphins and four staged traders on intersecting courses. The pods kept
+their backs uppermost. Crossing wakes stayed below the hulls, and the
+faction marks stayed on the same panel through the tack. At tick 53 the game
+reported land ahead and normal speed. The next shoal warning at 05:36
+recommended half sail.

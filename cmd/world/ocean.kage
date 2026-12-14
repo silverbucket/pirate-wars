@@ -1,0 +1,47 @@
+//kage:unit pixels
+
+package main
+
+var Camera vec2
+var Drift vec2
+var Wind vec2
+var Time float
+var Breeze float
+
+func Fragment(dst vec4, src vec2, color vec4) vec4 {
+	base := imageSrc0UnsafeAt(src)
+	// Towns are drawn separately. Fade out at the sand and foam on
+	// mixed shoreline tiles, keeping turquoise shallows in the pass.
+	water := smoothstep(.10,.24,base.b-base.r)*smoothstep(.0,.065,base.b-base.g)
+	if water == 0 { return base }
+	p := src-imageSrc0Origin()+floor(Camera+.5)
+	// The long swell travels entirely with the integrated wind. The
+	// shorter cross sea rolls over it, breaking up the sunlit faces.
+	q := p-Drift
+	a := sin(q.x*.026+q.y*.039+1.16*sin(q.x*.039-q.y*.017)+.78*sin(q.x*.014+q.y*.063))
+	b := sin(q.y*.067-q.x*.017+a*1.6+.44*sin(Time*.93))
+	r := p-Drift*.57
+	fold := sin(r.x*.083+r.y*.12+1.6*b+.8*sin(Time*1.17))
+	// Crossfade fixed wave trains as the wind veers. Rotating world
+	// coordinates here would sweep the sea sideways at distant ports.
+	phase := .55*sin(r.x*.23+r.y*.12)+fold*2.7+a
+	chopY := sin(r.y*.42+r.x*.094+phase)
+	chopX := sin(r.x*.42+r.y*.094+phase)
+	eastWest := smoothstep(.66,.96,abs(Wind.x))
+	chop := mix(chopY,chopX,eastWest)
+	crossY := sin(r.y*.61-r.x*.18+b*2.2+Time*1.13)
+	crossX := sin(r.x*.61-r.y*.14+a*2.2+Time*1.13)
+	cross := mix(crossY,crossX,eastWest)
+	ridge := .51*chop+.26*cross+.23*fold
+	light := .5+.26*a+.24*b
+	glint := smoothstep(.77,1.0,ridge)*smoothstep(.49,.94,light)
+	crest := smoothstep(.45,.95,ridge)*(.22+.78*light)
+	depth := smoothstep(.44,.81,base.g)
+	sea := base.rgb*vec3(.69,.94,.91)+vec3(0,.044,.024)
+	sea += vec3(.014,.036,.041)*(light-.5)*2
+	sea += vec3(.009,.025,.032)*(fold*.58+ridge)*(.6+Breeze)
+	sea += vec3(.072,.139,.15)*crest*(.44+Breeze)
+	sea = mix(sea, vec3(.92,1,1),glint*(.27+.21*Breeze))
+	sea += vec3(0,-.013,.003)*depth
+	return vec4(mix(base.rgb,sea,water),1)
+}
