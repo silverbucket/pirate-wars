@@ -104,6 +104,7 @@ func (world *MapView) Draw(
 	highlight entities.ViewableEntity,
 	motion Motion,
 ) {
+	world.trimCellCache()
 	cell := float64(window.CellSize)
 	vw := float64(dst.Bounds().Dx())
 	vh := float64(dst.Bounds().Dy())
@@ -117,6 +118,8 @@ func (world *MapView) Draw(
 	// Camera top-left in world pixels, clamped to the world.
 	camX := clamp((player.x+0.5)*cell-vw/2, 0, float64(common.WorldCols)*cell-vw)
 	camY := clamp((player.y+0.5)*cell-vh/2, 0, float64(common.WorldRows)*cell-vh)
+	world.lastCamX = camX
+	world.lastCamY = camY
 
 	// Terrain pass: every cell overlapping the viewport.
 	col0 := int(camX / cell)
@@ -131,40 +134,49 @@ func (world *MapView) Draw(
 		}
 	}
 
-	highlightVisible := false
 	h := highlight.GetPos()
-	if h.X >= 0 {
-		if !highlight.IsHighlighted() {
-			highlight.Highlight(true)
-		}
-		_, _, _, a := highlight.GetColor().RGBA()
-		highlightVisible = a > 0
+	if h.X >= 0 && !highlight.IsHighlighted() {
+		highlight.Highlight(true)
 	}
 
-	// Wakes go under every hull so a ship can sail over a neighbour's trail.
-	// A wake shows whenever the smoothed hull is actually in motion, which at
-	// steady sail is continuous — not only on the ticks a cell step landed.
-	// It trails the true heading, so it swings through a turn with the hull.
+	// Pass 1: Grounded hull drop shadows on the water surface — drawn BEFORE
+	// wakes and bow waves so shadows never darken bright white bow foam on SE headings.
+	for _, v := range views {
+		roll, bob := swell(v.ship, motion.Time)
+		sprite := v.ship.GetTileImageFacing(v.octant())
+		blitShadowRotated(dst, sprite, v.x*cell-camX+5, v.y*cell-camY+bob+7, roll+v.tilt())
+	}
+
+	// Pass 2: Stern V-wakes and curling whitewater bow waves sit cleanly above
+	// the water & shadow and directly beneath the wooden hull.
 	for _, v := range views {
 		if !v.moving {
 			continue
 		}
 		dx, dy := v.direction()
-		wx := (v.x - dx*0.85) * cell
-		wy := (v.y - dy*0.85) * cell
 		frame := int(motion.Time*3) % resources.DirectionalWakeFrames
-		blitRotated(dst, resources.GetDirectionalWake(v.octant(), frame), wx-camX, wy-camY, v.tilt())
-	}
-
-	for _, v := range views {
-		if v.ship.IsHighlighted() && !highlightVisible {
-			continue
+		alpha := float32(clamp(0.55+v.ship.GetLastSpeed()*1.05, 0.65, 1.0))
+		if wakeImg := resources.GetDirectionalWake(v.octant(), frame); wakeImg != nil {
+			wb := wakeImg.Bounds()
+			wcx := (v.x + 0.5 - dx*0.92) * cell
+			wcy := (v.y + 0.5 - dy*0.92) * cell
+			blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
 		}
-		roll, bob := swell(v.ship, motion.Time)
-		blitRotated(dst, v.ship.GetTileImageFacing(v.octant()), v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
+		if bowWave := resources.GetBowWave(v.octant(), frame); bowWave != nil {
+			bx := (v.x + dx*0.03) * cell
+			by := (v.y + dy*0.03) * cell
+			blitRotatedAlpha(dst, bowWave, bx-camX, by-camY, v.tilt(), alpha)
+		}
 	}
 
-	if h.X >= 0 && highlight.IsHighlighted() && highlightVisible {
+	// Pass 3: Ship hulls on top of shadows, wakes, and bow waves.
+	for _, v := range views {
+		roll, bob := swell(v.ship, motion.Time)
+		sprite := v.ship.GetTileImageFacing(v.octant())
+		blitRotated(dst, sprite, v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
+	}
+
+	if h.X >= 0 && highlight.IsHighlighted() {
 		hx, hy := float64(h.X)*cell, float64(h.Y)*cell
 		// If the highlight sits on a ship, the ring rides its glide.
 		for _, v := range views {
@@ -176,11 +188,13 @@ func (world *MapView) Draw(
 		blit(dst, resources.GetExamineRingOverlay(window.CellSize), hx-camX, hy-camY)
 	}
 
-	// Player chrome rides the player's smoothed position, drawn last so
-	// nothing can cover the heading readout. The bow marker shows the
-	// ordered heading immediately — instant feedback that the helm answered,
-	// while the hull itself carves round a beat later.
-	blit(dst, resources.GetPlayerMarkerOverlay(window.CellSize), player.x*cell-camX, player.y*cell-camY)
+	// Player chrome rides the player's smoothed position. Soften the corner
+	// brackets while actively sailing so they never overpower the hull or wake.
+	markerAlpha := float32(0.88)
+	if player.moving {
+		markerAlpha = 0.48
+	}
+	blitAlpha(dst, resources.GetPlayerMarkerOverlay(window.CellSize), player.x*cell-camX, player.y*cell-camY, markerAlpha)
 	blit(dst, resources.GetBowMarkerOverlay(window.CellSize, avatar.GetFacing()), player.x*cell-camX, player.y*cell-camY)
 }
 
@@ -402,6 +416,54 @@ func blit(dst *ebiten.Image, src image.Image, x, y float64) {
 	}
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Translate(x, y)
+	dst.DrawImage(tex, op)
+}
+
+// LastCamera returns the smoothed camera top-left in world pixels from the most
+// recent Draw, keeping viewport overlays locked to moving terrain.
+func (world *MapView) LastCamera() (float64, float64) {
+	return world.lastCamX, world.lastCamY
+}
+
+// blitShadowRotated draws a grounded dark-navy hull shadow on the water.
+func blitShadowRotated(dst *ebiten.Image, src image.Image, x, y, rad float64) {
+	tex := gfx.Texture(src)
+	if tex == nil {
+		return
+	}
+	b := tex.Bounds()
+	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
+	op.ColorScale.Scale(0.03, 0.07, 0.14, 0.52)
+	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
+	op.GeoM.Rotate(rad)
+	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
+	dst.DrawImage(tex, op)
+}
+
+func blitAlpha(dst *ebiten.Image, src image.Image, x, y float64, alpha float32) {
+	tex := gfx.Texture(src)
+	if tex == nil {
+		return
+	}
+	op := &ebiten.DrawImageOptions{}
+	op.ColorScale.ScaleAlpha(alpha)
+	op.GeoM.Translate(x, y)
+	dst.DrawImage(tex, op)
+}
+
+func blitRotatedAlpha(dst *ebiten.Image, src image.Image, x, y, rad float64, alpha float32) {
+	tex := gfx.Texture(src)
+	if tex == nil {
+		return
+	}
+	b := tex.Bounds()
+	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
+	op.ColorScale.ScaleAlpha(alpha)
+	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
+	op.GeoM.Rotate(rad)
+	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
 	dst.DrawImage(tex, op)
 }
 

@@ -24,7 +24,8 @@ func TestResumePassage(t *testing.T) {
 	a.openDockPage(dockPageMerchant)
 	a.dockOverlayScreen().rows[1].buttons[0].do()
 	a.buyFineSails()
-	a.handleKeyPress("Escape")
+	a.handleKeyPress("Escape") // back to dock menu
+	a.handleKeyPress("Escape") // leave dock to sea
 	a.handleKeyPress("1")
 	for range a.sailingCfg.WindDriftTicks - 1 {
 		a.processTick()

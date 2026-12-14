@@ -57,22 +57,48 @@ func (gs *GameState) takeLetter() {
 func (gs *GameState) courierRows() []overlayRow {
 	var rows []overlayRow
 	if gs.courierPaid > 0 {
-		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter delivered. Earned %d gold.", gs.courierPaid), heading: true})
+		rows = append(rows, overlayRow{
+			kind:        rowCallout,
+			text:        "Letter Delivered!",
+			subtext:     fmt.Sprintf("Harbourmaster paid your courier fee of %d gold.", gs.courierPaid),
+			badge:       fmt.Sprintf("+%dg", gs.courierPaid),
+			badgeColor:  colorGood,
+			badgeBg:     colorGoodBg,
+			badgeEdge:   colorGoodEdge,
+			accentColor: colorGood,
+		})
 	}
 	if gs.job.destination == "" {
 		return rows
 	}
 	port := gs.towns.GetByID(gs.job.destination)
-	title := fmt.Sprintf("Letter for %s   /   %d gold", port.GetName(), gs.job.reward)
-	detail := fmt.Sprintf("%d sailing steps by the shortest water route. No cargo space needed.", gs.job.steps)
+	title := fmt.Sprintf("Dispatch to %s", port.GetName())
+	detail := fmt.Sprintf("%d tiles by water · No cargo space needed", gs.job.steps)
 	label := "Take letter (J)"
+	badge := fmt.Sprintf("+%dg", gs.job.reward)
+	badgeFg := colorGood
+	badgeBg := colorGoodBg
+	badgeEd := colorGoodEdge
+	accent := colorGood
+
 	if gs.job.accepted {
-		detail = "Letter aboard. Dock at the destination to get paid."
+		detail = "Sealed letter aboard · Dock at destination to collect payment"
 		label = "Restore mark (J)"
+		badge = "ABOARD"
 	}
-	row := overlayRow{text: title, heading: true}
+	row := overlayRow{
+		kind:        rowCallout,
+		text:        title,
+		subtext:     detail,
+		badge:       badge,
+		badgeColor:  badgeFg,
+		badgeBg:     badgeBg,
+		badgeEdge:   badgeEd,
+		accentColor: accent,
+	}
 	if !gs.job.accepted || gs.markedLead != gs.job.mark() {
-		row.buttons = []overlayAction{{label: label, do: gs.takeLetter}}
+		row.cardAction = gs.takeLetter
+		row.buttons = []overlayAction{{label: label, style: btnSuccess, do: gs.takeLetter}}
 	}
-	return append(rows, row, overlayRow{text: detail, dim: true})
+	return append(rows, overlayRow{kind: rowSection, text: "HARBOURMASTER DISPATCH"}, row)
 }

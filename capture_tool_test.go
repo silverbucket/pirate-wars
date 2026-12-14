@@ -1,0 +1,615 @@
+//go:build capture
+
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/hail"
+	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/user_action"
+	"pirate-wars/cmd/world"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"go.uber.org/zap"
+)
+
+type shotSpec struct {
+	name  string
+	setup func(gs *GameState)
+}
+
+type captureRunner struct {
+	gs    *GameState
+	shots []shotSpec
+	dir   string
+	idx   int
+	wait  int
+	done  bool
+}
+
+func (c *captureRunner) Update() error {
+	if c.done {
+		return ebiten.Termination
+	}
+	if c.wait == 0 && c.idx < len(c.shots) {
+		c.shots[c.idx].setup(c.gs)
+		c.gs.refreshActionBar()
+	}
+	return nil
+}
+
+func (c *captureRunner) Draw(screen *ebiten.Image) {
+	c.gs.Draw(screen)
+	if c.done || c.idx >= len(c.shots) {
+		return
+	}
+	c.wait++
+	if c.wait < 2 {
+		return
+	}
+	b := screen.Bounds()
+	pix := make([]byte, 4*b.Dx()*b.Dy())
+	screen.ReadPixels(pix)
+	img := &image.RGBA{
+		Pix:    pix,
+		Stride: 4 * b.Dx(),
+		Rect:   image.Rect(0, 0, b.Dx(), b.Dy()),
+	}
+	outPath := filepath.Join(c.dir, c.shots[c.idx].name+".png")
+	f, err := os.Create(outPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "create %s: %v\n", outPath, err)
+	} else {
+		if err := png.Encode(f, img); err != nil {
+			fmt.Fprintf(os.Stderr, "encode %s: %v\n", outPath, err)
+		}
+		f.Close()
+		fmt.Printf("captured %s\n", outPath)
+	}
+	// Also emit a crisp 2× zoomed close-up centered on the sailing ship in shot 17,
+	// and 3× zoomed crops of the seawall joins at Coral Gate, Pearl Reach, and Port Indigo.
+	switch c.shots[c.idx].name {
+	case "17-sailing-shallow-coast":
+		saveShipCloseup(img, filepath.Join(c.dir, "22-ship-closeup-wake.png"))
+	case "22b-sailing-nw":
+		saveShipCloseup(img, filepath.Join(c.dir, "22b-bow-nw-2x.png"))
+	case "22c-sailing-east":
+		saveShipCloseup(img, filepath.Join(c.dir, "22c-bow-east-2x.png"))
+	case "01-harbour-start":
+		saveZoomCrop(img, 240, 110, 230, 230, 3, filepath.Join(c.dir, "23a-seawall-coral-gate-3x.png"))
+	case "20-second-port-highland":
+		saveZoomCrop(img, 290, 175, 240, 220, 3, filepath.Join(c.dir, "23b-seawall-pearl-reach-3x.png"))
+		saveZoomCrop(img, 540, 330, 220, 210, 3, filepath.Join(c.dir, "23d-seawall-pearl-reach-se-3x.png"))
+	case "21-third-port-bay":
+		saveZoomCrop(img, 210, 170, 240, 200, 3, filepath.Join(c.dir, "23c-seawall-port-indigo-3x.png"))
+	case "24-highland-cluster":
+		saveZoomCrop(img, 560, 300, 250, 235, 3, filepath.Join(c.dir, "24b-coast-highland-3x.png"))
+	}
+	c.idx++
+	c.wait = 0
+	if c.idx >= len(c.shots) {
+		c.done = true
+	}
+}
+
+func (c *captureRunner) Layout(w, h int) (int, int) {
+	return c.gs.Layout(w, h)
+}
+
+func saveShipCloseup(src *image.RGBA, outPath string) {
+	// Player ship sits near the center of viewportRect (0, 0, 819, 540).
+	cx, cy := viewportRect.Dx()/2, viewportRect.Dy()/2
+	saveZoomCrop(src, cx-150, cy-110, 300, 220, 2, outPath)
+}
+
+func saveZoomCrop(src *image.RGBA, x0, y0, w, h, scale int, outPath string) {
+	b := src.Bounds()
+	zoom := image.NewRGBA(image.Rect(0, 0, w*scale, h*scale))
+	for y := 0; y < h; y++ {
+		sy := min(max(y0+y, b.Min.Y), b.Max.Y-1)
+		for x := 0; x < w; x++ {
+			sx := min(max(x0+x, b.Min.X), b.Max.X-1)
+			p := src.RGBAAt(sx, sy)
+			for dy := 0; dy < scale; dy++ {
+				for dx := 0; dx < scale; dx++ {
+					zoom.SetRGBA(x*scale+dx, y*scale+dy, p)
+				}
+			}
+		}
+	}
+	if f, err := os.Create(outPath); err == nil {
+		_ = png.Encode(f, zoom)
+		f.Close()
+		fmt.Printf("captured %s\n", outPath)
+	}
+}
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	dir := os.Getenv("CAPTURE_DIR")
+	if dir == "" {
+		dir = "/tmp/pw-shots"
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fmt.Fprintf(os.Stderr, "mkdir %s: %v\n", dir, err)
+		os.Exit(1)
+	}
+
+	logger := zap.NewNop().Sugar()
+	base := func() *GameState {
+		ExamineData = user_action.Examine()
+		gs := newVoyage(logger, 42)
+		gs.startedAt = time.Now().Add(-20 * time.Second)
+		gs.splashImage = loadSplash()
+		ViewType = world.ViewTypeMainMap
+		gs.refreshActionBar()
+		return gs
+	}
+
+	runner := &captureRunner{
+		gs:  base(),
+		dir: dir,
+		shots: []shotSpec{
+			{
+				name: "01-harbour-start",
+				setup: func(gs *GameState) {
+					*gs = *base()
+				},
+			},
+			{
+				name: "02-sailing",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.handleKeyPress("J")
+					gs.handleKeyPress("Escape")
+					gs.handleKeyPress("1") // full sail
+					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					for range 15 {
+						gs.processTick()
+						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
+							TickSeconds: tickSec,
+						})
+					}
+					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+				},
+			},
+			{
+				name: "03-dock-menu",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+				},
+			},
+			{
+				name: "04-merchant",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.openDockPage(dockPageMerchant)
+					market := gs.dockTown.Market()
+					before := gs.hold.Gold
+					if n := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, economy.GoodRum, 2); n > 0 {
+						gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: n, Gold: gs.hold.Gold - before})
+					}
+				},
+			},
+			{
+				name: "05-tavern",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.openTavern()
+				},
+			},
+			{
+				name: "06-shipwright",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.openDockPage(dockPageShipwright)
+				},
+			},
+			{
+				name: "07-minimap",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.handleKeyPress("J")
+					gs.handleKeyPress("Escape")
+					gs.handleKeyPress("M")
+				},
+			},
+			{
+				name: "08-captains-log",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.handleKeyPress("J")
+					dest := gs.markedPort()
+					// Buy 2 rum at Coral Gate (50g -> 38g)
+					gs.buyGoodAtDock(economy.GoodRum)
+					gs.buyGoodAtDock(economy.GoodRum)
+					// Simulate arriving at destination port to deliver letter & sell rum profitably
+					if dest != nil {
+						for range 120 {
+							gs.clock.Tick()
+						}
+						gs.enterDock(dest)
+						gs.sellGoodAtDock(economy.GoodRum)
+						gs.sellGoodAtDock(economy.GoodRum)
+						gs.buyFineSails()
+					}
+					gs.handleKeyPress("G")
+				},
+			},
+			{
+				name: "09-examine",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("X")
+				},
+			},
+			{
+				name: "10-help",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("?")
+				},
+			},
+			{
+				name: "11-hail",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					npcs := gs.npcs.GetList()
+					if len(npcs) > 0 {
+						gs.openHail(hail.PayloadFromNPC(&npcs[0]))
+					} else {
+						gs.openHail(hail.Payload{
+							Name:  "Captain Vance",
+							Dest:  "Port Indigo",
+							Cargo: "Rum x6",
+						})
+					}
+				},
+			},
+			{
+				name: "12-splash",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.startedAt = time.Now()
+				},
+			},
+			{
+				name: "13-paused-sailing",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("1")
+					gs.player.SetSail(sailing.SailHalf)
+					gs.paused = true
+				},
+			},
+			{
+				name: "14-quit-confirm",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("ctrl+q")
+				},
+			},
+			{
+				name: "15-examine-ship",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					npcs := gs.npcs.GetList()
+					if len(npcs) > 0 {
+						ship := &npcs[0]
+						p := gs.player.GetPos()
+						spot := common.Coordinates{X: p.X + 3, Y: p.Y - 1}
+						if gs.world.IsPassableByBoat(spot) {
+							ship.SetPos(spot)
+						}
+						ExamineData = user_action.Examine()
+						ExamineData.AddItem(ship)
+						if port := gs.adjacentDockTown(); port != nil {
+							ExamineData.AddItem(port)
+						}
+						ViewType = world.ViewTypeExamine
+					}
+				},
+			},
+			{
+				name: "16-sailing-in-irons",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("1")
+					gs.player.SetHeading(common.OppositeFacing(gs.wind.Facing))
+					gs.processTick()
+				},
+			},
+			{
+				name: "17-sailing-shallow-coast",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("1") // full sail along Coral Gate coastline
+					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					for range 6 {
+						gs.processTick()
+						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
+							TickSeconds: tickSec,
+						})
+					}
+					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+				},
+			},
+			{
+				name: "18-compass-cardinal-north",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
+					gs.player.SetHeading(common.FacingN)
+					gs.handleKeyPress("1")
+					gs.processTick()
+				},
+			},
+			{
+				name: "19-merchant-batch",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("Enter")
+					gs.openDockPage(dockPageMerchant)
+					gs.buyGoodAtDock(economy.GoodRum)
+					gs.buyGoodAtDock(economy.GoodRum)
+					gs.merchantSel = 1 // Powder (with 38g, x5 batch previews exact affordable qty & cost!)
+					gs.merchantQty = 5
+				},
+			},
+			{
+				name: "20-second-port-highland",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					// Pick a different port near Highland/Rock terrain to verify biome & port diversity.
+					startPort := gs.adjacentDockTown()
+					bestScore := -1
+					bestWater := gs.player.GetPos()
+					for _, t := range gs.towns.GetTowns() {
+						if startPort != nil && t.GetName() == startPort.GetName() {
+							continue
+						}
+						pos := t.GetPos()
+						var wpos common.Coordinates
+						ok := false
+						for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}} {
+							c := common.Coordinates{X: pos.X + d[0], Y: pos.Y + d[1]}
+							if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+								continue
+							}
+							tt := gs.world.GetPositionType(c)
+							if tt == common.TerrainTypeShallowWater || tt == common.TerrainTypeOpenWater || tt == common.TerrainTypeDeepWater {
+								wpos = c
+								ok = true
+								break
+							}
+						}
+						if !ok {
+							continue
+						}
+						score := 0
+						for dy := -5; dy <= 5; dy++ {
+							for dx := -6; dx <= 6; dx++ {
+								c := common.Coordinates{X: wpos.X + dx, Y: wpos.Y + dy}
+								if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+									continue
+								}
+								tt := gs.world.GetPositionType(c)
+								if tt == common.TerrainTypeHighland || tt == common.TerrainTypeRock || tt == common.TerrainTypePeak {
+									score++
+								}
+							}
+						}
+						if score > bestScore {
+							bestScore = score
+							bestWater = wpos
+						}
+					}
+					gs.player.SetPos(bestWater)
+					gs.player.SetHeading(common.FacingSE)
+					gs.handleKeyPress("1")
+				},
+			},
+			{
+				name: "21-third-port-bay",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					// Pick a third port nestled into a bay with natural land on >= 2 sides.
+					startPort := gs.adjacentDockTown()
+					bestScore := -1
+					bestWater := gs.player.GetPos()
+					seen := map[string]bool{}
+					if startPort != nil {
+						seen[startPort.GetName()] = true
+					}
+					seen["Pearl Reach"] = true
+					for _, t := range gs.towns.GetTowns() {
+						if seen[t.GetName()] {
+							continue
+						}
+						pos := t.GetPos()
+						var wpos common.Coordinates
+						ok := false
+						for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}} {
+							c := common.Coordinates{X: pos.X + d[0], Y: pos.Y + d[1]}
+							if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+								continue
+							}
+							tt := gs.world.GetPositionType(c)
+							if tt == common.TerrainTypeShallowWater || tt == common.TerrainTypeOpenWater {
+								wpos = c
+								ok = true
+								break
+							}
+						}
+						if !ok {
+							continue
+						}
+						// Score ports surrounded by both land and bay water on multiple sides.
+						landSides := 0
+						waterSides := 0
+						for dy := -2; dy <= 2; dy++ {
+							for dx := -2; dx <= 2; dx++ {
+								c := common.Coordinates{X: pos.X + dx, Y: pos.Y + dy}
+								if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+									continue
+								}
+								tt := gs.world.GetPositionType(c)
+								if tt == common.TerrainTypeBeach || tt == common.TerrainTypeLowland {
+									landSides++
+								} else if tt == common.TerrainTypeShallowWater || tt == common.TerrainTypeOpenWater {
+									waterSides++
+								}
+							}
+						}
+						score := min(landSides, waterSides)
+						if score > bestScore {
+							bestScore = score
+							bestWater = wpos
+						}
+					}
+					gs.player.SetPos(bestWater)
+					gs.player.SetHeading(common.FacingSW)
+					gs.handleKeyPress("1")
+				},
+			},
+			{
+				name: "24-highland-cluster",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					// Find the water cell whose viewport (12×8 tiles) frames the
+					// richest Highland + Rock/Peak mountain ridge on the map.
+					bestScore := -1
+					bestWater := gs.player.GetPos()
+					w, h := gs.world.GetWidth(), gs.world.GetHeight()
+					for y := 8; y < h-8; y += 2 {
+						for x := 8; x < w-8; x += 2 {
+							tt := gs.world.GetPositionType(common.Coordinates{X: x, Y: y})
+							if tt != common.TerrainTypeShallowWater && tt != common.TerrainTypeOpenWater {
+								continue
+							}
+							hiCount, rockCount := 0, 0
+							for dy := -4; dy <= 4; dy++ {
+								for dx := -6; dx <= 6; dx++ {
+									nt := gs.world.GetPositionType(common.Coordinates{X: x + dx, Y: y + dy})
+									if nt == common.TerrainTypeHighland {
+										hiCount++
+									} else if nt == common.TerrainTypeRock || nt == common.TerrainTypePeak {
+										rockCount++
+									}
+								}
+							}
+							score := hiCount*2 + rockCount*8
+							if score > bestScore {
+								bestScore = score
+								bestWater = common.Coordinates{X: x, Y: y}
+							}
+						}
+					}
+					gs.player.SetPos(bestWater)
+					gs.player.SetHeading(common.FacingE)
+					gs.handleKeyPress("1")
+				},
+			},
+			{
+				name: "25-voyage-quarters",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("V")
+				},
+			},
+			{
+				name: "22b-sailing-nw",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingNW, 2)
+					gs.player.SetPos(common.Coordinates{X: 112, Y: 70})
+					// Ensure open water for a 6-step NW full-sail run
+					for dy := -10; dy <= 10; dy++ {
+						for dx := -10; dx <= 10; dx++ {
+							cx, cy := gs.player.GetPos().X+dx, gs.player.GetPos().Y+dy
+							if cx < 10 || cy < 10 || cx >= gs.world.GetWidth()-10 || cy >= gs.world.GetHeight()-10 {
+								continue
+							}
+							ok := true
+							for k := 0; k <= 6; k++ {
+								tt := gs.world.GetPositionType(common.Coordinates{X: cx - k, Y: cy - k})
+								if tt != common.TerrainTypeOpenWater && tt != common.TerrainTypeDeepWater && tt != common.TerrainTypeShallowWater {
+									ok = false
+									break
+								}
+							}
+							if ok {
+								gs.player.SetPos(common.Coordinates{X: cx, Y: cy})
+								goto foundNW
+							}
+						}
+					}
+				foundNW:
+					gs.player.SetHeading(common.FacingNW)
+					gs.handleKeyPress("1")
+					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					for range 6 {
+						gs.processTick()
+						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
+							TickSeconds: tickSec,
+						})
+					}
+					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+				},
+			},
+			{
+				name: "22c-sailing-east",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
+					gs.player.SetHeading(common.FacingE)
+					gs.handleKeyPress("1")
+					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					for range 6 {
+						gs.processTick()
+						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+							Time:        float64(gs.clock.CurrentTick()) * tickSec,
+							TickSeconds: tickSec,
+						})
+					}
+					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
+				},
+			},
+		},
+	}
+
+	ebiten.SetWindowSize(runner.gs.Layout(0, 0))
+	ebiten.SetWindowTitle("Pirate Wars Capture")
+	opts := &ebiten.RunGameOptions{InitUnfocused: true}
+	if err := ebiten.RunGameWithOptions(runner, opts); err != nil && err != ebiten.Termination {
+		fmt.Fprintf(os.Stderr, "capture failed: %v\n", err)
+		os.Exit(1)
+	}
+	os.Exit(0)
+}
+
+func TestCaptureDummy(t *testing.T) {}

@@ -3,8 +3,14 @@ package world
 import (
 	"image"
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/resources"
 )
+
+type cellTileKey struct {
+	x, y  int
+	frame int
+}
 
 func (world *MapView) AdvanceAnimation() {
 	resources.AdvanceWaveAnimation()
@@ -27,35 +33,68 @@ func (world *MapView) waterNeighbors(c common.Coordinates) resources.WaterNeighb
 	}
 }
 
-// typeAt returns the terrain type at (x, y), or fallback out of bounds.
+// typeAt returns the terrain type at (x, y), clamping out-of-bounds coordinates
+// to the map edge so border cells sample consistent neighbors.
 func (world *MapView) typeAt(x, y int, fallback common.TerrainType) common.TerrainType {
-	if x < 0 || y < 0 || x >= world.GetWidth() || y >= world.GetHeight() {
+	w, h := world.GetWidth(), world.GetHeight()
+	if w <= 0 || h <= 0 {
 		return fallback
+	}
+	if x < 0 {
+		x = 0
+	} else if x >= w {
+		x = w - 1
+	}
+	if y < 0 {
+		y = 0
+	} else if y >= h {
+		y = h - 1
 	}
 	return world.terrain.Cells[x][y]
 }
 
+// trimCellCache bounds RAM and GPU texture memory once per frame before any
+// terrain tile is queued for drawing, avoiding mid-frame texture deallocation.
+func (world *MapView) trimCellCache() {
+	if len(world.cellCache) <= 1500 {
+		return
+	}
+	for k, old := range world.cellCache {
+		gfx.Evict(old)
+		delete(world.cellCache, k)
+	}
+}
+
+// terrainTileAt returns the cached, world-space continuous 64×64 tile for pos.
+// Static interior land cells share frame 0; water and coastal cells cache per
+// wave frame so animated waves and lapping surf stay smooth at 60 FPS.
 func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
 	tt := world.terrain.Cells[pos.X][pos.Y]
-
-	if resources.IsWaterTerrain(tt) {
-		// Edges shared with a different water depth are dithered toward it,
-		// so the depth bands read as one shelving sea, not stacked rectangles.
-		ctx := resources.WaterContext{
-			N: world.typeAt(pos.X, pos.Y-1, tt),
-			E: world.typeAt(pos.X+1, pos.Y, tt),
-			S: world.typeAt(pos.X, pos.Y+1, tt),
-			W: world.typeAt(pos.X-1, pos.Y, tt),
-		}
-		return resources.GetBlendedWaterTile(tt, resources.CurrentWaveFrame(), ctx)
-	}
-
-	if resources.IsCoastLandTerrain(tt) {
-		coast := resources.GetCoastTileFrame(world.waterNeighbors(pos), resources.CurrentWaveFrame())
-		if coast != nil {
-			return coast
+	var grid resources.CellGrid3x3
+	hasWater := resources.IsWaterTerrain(tt)
+	for dy := -1; dy <= 1; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			nt := world.typeAt(pos.X+dx, pos.Y+dy, tt)
+			grid[dx+1][dy+1] = nt
+			if resources.IsWaterTerrain(nt) {
+				hasWater = true
+			}
 		}
 	}
 
-	return resources.GetTerrainTile(tt)
+	frame := 0
+	if hasWater {
+		frame = resources.CurrentWaveFrame()
+	}
+
+	if world.cellCache == nil {
+		world.cellCache = map[cellTileKey]image.Image{}
+	}
+	key := cellTileKey{x: pos.X, y: pos.Y, frame: frame}
+	if cached, ok := world.cellCache[key]; ok {
+		return cached
+	}
+	tile := resources.RenderWorldTerrainTile(pos.X, pos.Y, frame, grid)
+	world.cellCache[key] = tile
+	return tile
 }

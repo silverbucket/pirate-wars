@@ -20,7 +20,7 @@ func TestTavernMarkSurvivesDeparture(t *testing.T) {
 	gs.economyCfg = cfg
 	home := town.NewTownForTest(common.Coordinates{X: 13, Y: 15}, cfg)
 	gs.enterDock(&home)
-	for _, key := range []string{"T", "P", "Escape", "M"} {
+	for _, key := range []string{"T", "P", "Escape", "Escape", "M"} {
 		gs.handleKeyPress(key)
 	}
 	target := gs.markedPort()

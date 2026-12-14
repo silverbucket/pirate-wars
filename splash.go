@@ -8,16 +8,19 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// loadSplash returns the title image, or nil when the asset is not installed.
+// loadSplash returns the clean title painting, falling back to the legacy
+// titled image or nil when no asset is installed.
 func loadSplash() *ebiten.Image {
-	f, err := os.Open("./assets/pirate-wars.png")
-	if err != nil {
-		return nil
+	for _, path := range []string{"./assets/pirate-wars-orig.png", "./assets/pirate-wars.png"} {
+		f, err := os.Open(path)
+		if err != nil {
+			continue
+		}
+		img, _, decErr := image.Decode(f)
+		f.Close()
+		if decErr == nil {
+			return ebiten.NewImageFromImage(img)
+		}
 	}
-	defer f.Close()
-	img, _, err := image.Decode(f)
-	if err != nil {
-		return nil
-	}
-	return ebiten.NewImageFromImage(img)
+	return nil
 }

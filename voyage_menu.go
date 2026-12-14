@@ -20,19 +20,39 @@ func voyageKeyMap() KeyMap {
 
 func (gs *GameState) voyageScreen() overlayScreen {
 	km := voyageKeyMap()
-	buttons := []overlayAction{}
-	for _, item := range km[:3] {
-		buttons = append(buttons, overlayAction{label: barLabelFor(km, item.label), do: func() { item.exec(gs) }})
+	styles := []buttonStyle{btnPrimary, btnInfo, btnGhost}
+	buttons := make([]overlayAction, 0, 3)
+	for i, item := range km[:3] {
+		exec := item.exec
+		buttons = append(buttons, overlayAction{
+			label: barLabelFor(km, item.label),
+			style: styles[i],
+			do:    func() { exec(gs) },
+		})
 	}
-	return overlayScreen{title: "Captain's quarters", rows: []overlayRow{
-		{heading: true, text: fmt.Sprintf("Day %d    %s    /    %d gold", 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay(), gs.clock.TimeOfDay(), gs.hold.Gold)},
-		{text: ""},
-		{text: "Save replaces your previous voyage in the only slot."},
-		{text: "Load discards unsaved progress and returns to sea paused."},
-		{text: "Press Space to resume after loading.", dim: true},
-		{text: ""},
-		{buttons: buttons},
-	}}
+	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
+	return overlayScreen{
+		title:    "Captain's Quarters",
+		subtitle: "Save & Load Voyage",
+		rows: []overlayRow{
+			{
+				kind: rowKPI,
+				kpis: []kpiCell{
+					{label: "VOYAGE DAY", value: fmt.Sprintf("Day %d", day), color: colorText},
+					{label: "SHIP'S CLOCK", value: gs.clock.TimeOfDay(), color: colorHeading},
+					{label: "GOLD ABOARD", value: fmt.Sprintf("%dg", gs.hold.Gold), color: colorBrassBright},
+				},
+			},
+			{
+				kind:        rowCallout,
+				text:        "Single Voyage Save Slot",
+				subtext:     "Save replaces your previous voyage. Load discards unsaved progress and returns paused (Space to resume).",
+				accentColor: colorBrass,
+			},
+			{kind: rowSpacer},
+			{buttons: buttons},
+		},
+	}
 }
 
 func (gs *GameState) voyageFile(save bool) {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/tavern"
@@ -146,7 +147,9 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeExamine:
 		m.processInput(name, examineKeyMap())
 	case world.ViewTypeDock:
-		m.processInput(name, dockKeyMap())
+		if !m.handleDockSubpageKey(name) {
+			m.processInput(name, dockKeyMap())
+		}
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
 	case world.ViewTypeVoyage:
@@ -164,11 +167,57 @@ func (m *GameState) handleKeyPress(name string) {
 	m.refreshActionBar()
 }
 
+// handleDockSubpageKey provides keyboard navigation and transactions inside
+// Merchant and Shipwright subpages while keeping global dock shortcuts active.
+func (m *GameState) handleDockSubpageKey(name string) bool {
+	if m.dockTown == nil {
+		return false
+	}
+	switch m.dockPage {
+	case dockPageMerchant:
+		n := len(economy.AllGoods)
+		switch name {
+		case "Up":
+			m.merchantSel = (m.merchantSel - 1 + n) % n
+			return true
+		case "Down":
+			m.merchantSel = (m.merchantSel + 1) % n
+			return true
+		case "1":
+			m.merchantQty = 1
+			return true
+		case "2":
+			m.merchantQty = 5
+			return true
+		case "3":
+			m.merchantQty = -1
+			return true
+		case "B", "Enter":
+			if m.merchantSel >= 0 && m.merchantSel < n {
+				m.buyGoodAtDock(economy.AllGoods[m.merchantSel])
+			}
+			return true
+		case "V", "X":
+			if m.merchantSel >= 0 && m.merchantSel < n {
+				m.sellGoodAtDock(economy.AllGoods[m.merchantSel])
+			}
+			return true
+		}
+	case dockPageShipwright:
+		if name == "Enter" || name == "B" {
+			m.buyFineSails()
+			return true
+		}
+	}
+	return false
+}
+
 // refreshActionBar rebuilds the tap targets for the current view. Ebiten hit-tests
 // these rectangles every frame, so rebuilding cannot orphan a live button the way
 // swapping Fyne widgets under the pointer did.
 func (m *GameState) refreshActionBar() {
 	m.buttons = m.buildButtons()
+	m.auxTargets = m.buildAuxTargets()
 }
 
 // processInput runs the command bound to name, or reports why it cannot run.
@@ -215,6 +264,15 @@ func (m *GameState) tap(x, y int) {
 			}
 			if b.action != nil {
 				b.action()
+			}
+			m.refreshActionBar()
+			return
+		}
+	}
+	for _, aux := range m.liveAuxTargets() {
+		if x >= aux.rect.Min.X && x < aux.rect.Max.X && y >= aux.rect.Min.Y && y < aux.rect.Max.Y {
+			if aux.action != nil {
+				aux.action()
 			}
 			m.refreshActionBar()
 			return
@@ -530,23 +588,45 @@ func dockKeyMap() KeyMap {
 			label: "Leave dock",
 			cat:   KeyCatAction,
 			exec: func(m *GameState) {
+				if m.dockPage != dockPageMenu {
+					m.openDockPage(dockPageMenu)
+					return
+				}
 				m.closeDock()
 			},
+		},
+		{
+			key:            []string{"M"},
+			cat:            KeyCatAction,
+			label:          "Merchant",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageMerchant },
+			disabledReason: "Already at the merchant exchange.",
+			exec:           func(m *GameState) { m.openDockPage(dockPageMerchant) },
 		},
 		{
 			key:            []string{"T"},
 			cat:            KeyCatAction,
 			label:          "Tavern",
-			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu },
-			disabledReason: "Return to the dock menu to visit the tavern.",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageTavern },
+			disabledReason: "Already in the harbour tavern.",
 			exec:           (*GameState).openTavern,
 		},
 		{
-			key:            []string{"P"},
+			key:            []string{"S"},
 			cat:            KeyCatAction,
-			label:          "Mark on chart",
-			barEnabled:     func(m *GameState) bool { return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" },
-			disabledReason: "Visit the tavern for a lead first.",
+			label:          "Shipwright",
+			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageShipwright },
+			disabledReason: "Already at the shipwright yard.",
+			exec:           func(m *GameState) { m.openDockPage(dockPageShipwright) },
+		},
+		{
+			key:   []string{"P"},
+			cat:   KeyCatAction,
+			label: "Mark on chart",
+			barEnabled: func(m *GameState) bool {
+				return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" && m.tavernRumor != m.markedLead
+			},
+			disabledReason: "Visit the tavern for an unmarked lead first.",
 			exec:           (*GameState).markRumor,
 		},
 		{
@@ -576,17 +656,21 @@ func examineKeyMap() KeyMap {
 			},
 		},
 		{
-			key:   []string{"Left", "H", "A"},
-			label: "Examine left",
-			cat:   KeyCatAux,
+			key:            []string{"Left", "H", "A"},
+			label:          "Examine left",
+			cat:            KeyCatAux,
+			barEnabled:     func(*GameState) bool { return ExamineData.Count() > 1 },
+			disabledReason: "Only one target in sight.",
 			exec: func(m *GameState) {
 				ExamineData.FocusLeft()
 			},
 		},
 		{
-			key:   []string{"Right", "L", "D"},
-			label: "Examine right",
-			cat:   KeyCatAux,
+			key:            []string{"Right", "L", "D"},
+			label:          "Examine right",
+			cat:            KeyCatAux,
+			barEnabled:     func(*GameState) bool { return ExamineData.Count() > 1 },
+			disabledReason: "Only one target in sight.",
 			exec: func(m *GameState) {
 				ExamineData.FocusRight()
 			},

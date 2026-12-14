@@ -12,8 +12,8 @@ import (
 // blue water, the brown hulls, or the cream sails — so the marker stays legible
 // wherever the ship happens to be.
 var (
-	bowFill    = color.RGBA{R: 90, G: 230, B: 255, A: 255}
-	bowOutline = color.RGBA{R: 10, G: 20, B: 30, A: 255}
+	bowFill    = color.NRGBA{R: 112, G: 226, B: 244, A: 225}
+	bowOutline = color.NRGBA{R: 14, G: 28, B: 42, A: 230}
 )
 
 type bowKey struct {
@@ -51,12 +51,12 @@ func GetBowMarkerOverlay(size int, f common.Facing) image.Image {
 	}
 
 	half := float64(size) / 2
-	reach := half - float64(size)/16
+	reach := half - float64(size)/26
 	tipX, tipY := half+dx*reach, half+dy*reach
 
-	// Base sits behind the tip, spread perpendicular to the heading.
-	length := float64(size) / 5
-	width := float64(size) / 7
+	// Compact sleek chevron sitting just ahead of the prow without covering the hull art.
+	length := float64(size) / 7.5
+	width := float64(size) / 10.5
 	baseX, baseY := tipX-dx*length, tipY-dy*length
 	px, py := -dy, dx
 
@@ -66,9 +66,8 @@ func GetBowMarkerOverlay(size int, f common.Facing) image.Image {
 		{baseX - px*width, baseY - py*width},
 	}
 
-	// Outline first, then the fill inset by a pixel, so the chevron keeps its
-	// edge over both the pale sails and the dark water.
-	fillTriangle(img, expandTriangle(tri, 1.6), bowOutline)
+	// Subtle dark edge for contrast over both bright surf and dark water.
+	fillTriangle(img, expandTriangle(tri, 1.15), bowOutline)
 	fillTriangle(img, tri, bowFill)
 
 	bowMarkerCache[key] = img
