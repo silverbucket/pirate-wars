@@ -35,6 +35,18 @@ func Texture(img image.Image) *ebiten.Image {
 	return tex
 }
 
+// Evict removes img from the texture cache and releases its GPU allocation.
+// Used when bounded terrain tile caches evict old cells.
+func Evict(img image.Image) {
+	if img == nil {
+		return
+	}
+	if tex, ok := textureCache[img]; ok {
+		tex.Deallocate()
+		delete(textureCache, img)
+	}
+}
+
 // LineHeight is the baseline vertical advance for standard body text.
 const LineHeight = 18
 

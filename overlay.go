@@ -142,6 +142,25 @@ func overlayRowHeight(r overlayRow) int {
 func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) {
 	panel, rows := gs.overlayPanel(s)
 
+	// Pre-compute uniform column widths for tabular row buttons (e.g. Merchant
+	// Buy/Sell columns) so buttons align vertically across every row and never
+	// shift horizontally when a row transitions between disabled and enabled.
+	tableColWidths := map[int]int{}
+	for _, r := range rows {
+		if r.kind != rowTableRow {
+			continue
+		}
+		for i, b := range r.buttons {
+			w := max(gfx.TextWidth(b.label), buttonContentWidth(b.label)) + buttonPadding*2 + 8
+			if w < 66 {
+				w = 66
+			}
+			if w > tableColWidths[i] {
+				tableColWidths[i] = w
+			}
+		}
+	}
+
 	var buttons []button
 	// Content begins 12px below the 38px header band for balanced top/bottom rhythm.
 	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap + 4
@@ -190,6 +209,8 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 				if r.kind == rowCallout && w < 138 {
 					// Uniform right-aligned CTA column on dock & service cards.
 					w = 138
+				} else if r.kind == rowTableRow && tableColWidths[i] > 0 {
+					w = tableColWidths[i]
 				} else if w < 66 {
 					w = 66
 				}

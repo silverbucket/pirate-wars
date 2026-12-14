@@ -833,7 +833,8 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 3.0, color.RGBA{R: 236, G: 112, B: 88, A: 255}, true)
 	}
 
-	// Stronger on-screen viewport rectangle so it reads clearly distinct from ship marker.
+	// On-screen viewport frame with comfortable minimum footprint so the cyan
+	// frame stays clearly separated around the white directional ship chevron.
 	vpr := window.GetViewportRegion(gs.player.GetPos())
 	vpRect := image.Rect(
 		originX+int(float32(vpr.X)*cw),
@@ -841,9 +842,20 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		originX+int(float32(vpr.X+vpr.Cols)*cw),
 		mapY+int(float32(vpr.Y+vpr.Rows)*ch),
 	)
-	fillRect(screen, vpRect, nrgba(86, 214, 236, 44))
-	strokeRoundedRect(screen, vpRect.Inset(-1), 2, 1.5, colorBgDeep)
-	strokeRoundedRect(screen, vpRect, 2, 1.8, colorHeadingNeedle)
+	if vpRect.Dx() < 28 {
+		pad := (28 - vpRect.Dx()) / 2
+		vpRect.Min.X -= pad
+		vpRect.Max.X += pad
+	}
+	if vpRect.Dy() < 22 {
+		pad := (22 - vpRect.Dy()) / 2
+		vpRect.Min.Y -= pad
+		vpRect.Max.Y += pad
+	}
+	vpRect = vpRect.Intersect(mapRect.Inset(2))
+	fillRect(screen, vpRect, nrgba(86, 214, 236, 36))
+	strokeRoundedRect(screen, vpRect.Inset(-1), 3, 1.5, colorBgDeep)
+	strokeRoundedRect(screen, vpRect, 3, 1.8, colorHeadingNeedle)
 
 	// Marked port beacon & dashed bearing line.
 	if port := gs.markedPort(); port != nil {
@@ -851,22 +863,20 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 
 	// High-contrast directional player ship chevron drawn last for top priority,
-	// clearly distinct from the rectangular cyan On screen viewport frame.
+	// comfortably centered inside the cyan On screen viewport frame.
 	shipPt := project(gs.player.GetPos())
 	sx, sy := float32(shipPt.X), float32(shipPt.Y)
 	hx, hy := facingVector(gs.player.GetFacing())
 	hpx, hpy := -hy, hx
-	// Dark halo behind chevron
-	drawTriangle(screen,
-		sx+float32(hx)*9.5, sy+float32(hy)*9.5,
-		sx-float32(hx)*5.5+float32(hpx)*6.5, sy-float32(hy)*5.5+float32(hpy)*6.5,
-		sx-float32(hx)*5.5-float32(hpx)*6.5, sy-float32(hy)*5.5-float32(hpy)*6.5,
-		colorBgDeep)
-	// Crisp white-cyan directional arrow
 	drawTriangle(screen,
 		sx+float32(hx)*7.5, sy+float32(hy)*7.5,
-		sx-float32(hx)*4.0+float32(hpx)*4.8, sy-float32(hy)*4.0+float32(hpy)*4.8,
-		sx-float32(hx)*4.0-float32(hpx)*4.8, sy-float32(hy)*4.0-float32(hpy)*4.8,
+		sx-float32(hx)*4.5+float32(hpx)*5.2, sy-float32(hy)*4.5+float32(hpy)*5.2,
+		sx-float32(hx)*4.5-float32(hpx)*5.2, sy-float32(hy)*4.5-float32(hpy)*5.2,
+		colorBgDeep)
+	drawTriangle(screen,
+		sx+float32(hx)*6.0, sy+float32(hy)*6.0,
+		sx-float32(hx)*3.2+float32(hpx)*3.8, sy-float32(hy)*3.2+float32(hpy)*3.8,
+		sx-float32(hx)*3.2-float32(hpx)*3.8, sy-float32(hy)*3.2-float32(hpy)*3.8,
 		color.White)
 
 	// Bottom legend strip with actual visual swatches.

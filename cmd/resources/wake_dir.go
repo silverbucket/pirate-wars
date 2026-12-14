@@ -11,15 +11,18 @@ import (
 // DirectionalWakeFrames is the churn cycle length for the directional wake.
 const DirectionalWakeFrames = 2
 
-// wakeCanvasSize is 1.5x TileSize (96px) so the V-shaped foam trail extends
-// ~1.5 tiles aft of the stern as a continuous, unmistakable sea wake.
-const wakeCanvasSize = TileSize + TileSize/2
+// wakeCanvasSize is 1.75x TileSize (112px) so the sunlit V-wake stretches
+// cleanly aft from the visible stern for ~1.5 ship lengths.
+const wakeCanvasSize = 112
 
-var directionalWakeCache [8][DirectionalWakeFrames]image.Image
+var (
+	directionalWakeCache [8][DirectionalWakeFrames]image.Image
+	bowWaveCache         [8][DirectionalWakeFrames]image.Image
+)
 
-// GetDirectionalWake returns a prominent V-shaped wake for a ship on the given
-// heading: continuous crisp white foam arms spreading aft from the stern, with
-// sunlit turquoise wash and bubbling rudder eddies between them.
+// GetDirectionalWake returns a prominent, sunlit V-shaped stern wake for a ship
+// on the given heading: crisp continuous white foam arms opening aft from the
+// visible stern with turquoise wash and sparkling rudder churn between them.
 func GetDirectionalWake(facing common.Facing, frame int) image.Image {
 	f := int(facing)
 	if f < 0 || f >= 8 {
@@ -36,59 +39,108 @@ func GetDirectionalWake(facing common.Facing, frame int) image.Image {
 	return img
 }
 
-// drawWakeNorth paints a crisp, continuous 96px sea wake for a north-bound ship.
+// GetBowWave returns a curling white foam bow wave hugging a moving ship's prow.
+func GetBowWave(facing common.Facing, frame int) image.Image {
+	f := int(facing)
+	if f < 0 || f >= 8 {
+		return nil
+	}
+	frame = ((frame % DirectionalWakeFrames) + DirectionalWakeFrames) % DirectionalWakeFrames
+	if cached := bowWaveCache[f][frame]; cached != nil {
+		return cached
+	}
+	base := drawBowWaveNorth(frame)
+	img := RotateSprite(base, float64(f)*math.Pi/4)
+	bowWaveCache[f][frame] = img
+	return img
+}
+
+// drawWakeNorth paints a crisp, sustained 112px V-wake starting right behind the
+// visible stern of a north-bound vessel.
 func drawWakeNorth(frame int) *image.NRGBA {
 	s := wakeCanvasSize
 	img := image.NewNRGBA(image.Rect(0, 0, s, s))
 	cx := float64(s) / 2
-	// Stern sits near y=16 so the wake opens cleanly southward across 78px.
-	startY := 14.0
+	startY := 8.0
 	trailLen := float64(s) - startY - 2
-	spread := 0.25
+	spread := 0.23
 
 	for y := int(startY); y < s; y++ {
 		dy := float64(y) - startY
 		dist := dy / trailLen
-		halfW := 5.0 + spread*dy
-		// Strong near stern, tapering gracefully toward tail.
-		fade := math.Pow(1-dist, 1.35)
+		halfW := 5.5 + spread*dy
+		// Sustain strong brightness through the first half of the wake before tapering.
+		fade := math.Pow(1-dist, 0.95)
+		// Soft lead-in over the first 4px right off the stern transom.
+		leadIn := math.Min(1.0, dy/4.0)
 		for x := 0; x < s; x++ {
 			dx := math.Abs(float64(x) - cx)
-			if dx > halfW+3.0 {
+			if dx > halfW+3.5 {
 				continue
 			}
 			var a float64
 			isCrest := false
 			edge := halfW - dx
 			switch {
-			case edge >= -2.2 && edge < 3.6:
-				// Continuous bright white foam arms with subtle travelling ripples.
-				ripple := 0.80 + 0.20*math.Sin(dy*0.42+float64(frame)*math.Pi)
-				profile := 1.0 - math.Abs(edge-0.7)/3.2
+			case edge >= -2.4 && edge < 4.2:
+				ripple := 0.84 + 0.16*math.Sin(dy*0.38+float64(frame)*math.Pi)
+				profile := 1.0 - math.Abs(edge-0.9)/3.4
 				if profile < 0 {
 					profile = 0
 				}
-				a = fade * (155 + 90*profile) * ripple
+				a = leadIn * fade * (180 + 75*profile) * ripple
 				isCrest = true
-			case edge >= 3.6:
-				// Rich turquoise-white propeller/rudder wash + sparkling central churn.
-				a = fade * 76
-				n := math.Sin(float64(x)*0.85+dy*0.55+float64(frame)*2.2) *
-					math.Sin(dy*0.75-float64(x)*0.45)
-				if n > 0.35 {
-					a += fade * 135 * n
+			case edge >= 4.2:
+				a = leadIn * fade * 92
+				n := math.Sin(float64(x)*0.80+dy*0.50+float64(frame)*2.2) *
+					math.Sin(dy*0.70-float64(x)*0.45)
+				if n > 0.28 {
+					a += leadIn * fade * 155 * n
 					isCrest = true
 				}
 			}
-			if a > 6 {
-				if a > 235 {
-					a = 235
+			if a > 8 {
+				if a > 246 {
+					a = 246
 				}
 				if isCrest {
-					img.SetNRGBA(x, y, color.NRGBA{R: 236, G: 250, B: 255, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 244, G: 252, B: 255, A: uint8(a)})
 				} else {
-					img.SetNRGBA(x, y, color.NRGBA{R: 132, G: 214, B: 230, A: uint8(a)})
+					img.SetNRGBA(x, y, color.NRGBA{R: 136, G: 218, B: 236, A: uint8(a)})
 				}
+			}
+		}
+	}
+	return img
+}
+
+// drawBowWaveNorth paints a crisp parabolic curling bow spray at a north-bound prow.
+func drawBowWaveNorth(frame int) *image.NRGBA {
+	s := TileSize
+	img := image.NewNRGBA(image.Rect(0, 0, s, s))
+	cx := float64(s) / 2
+	prowY := 14.0
+	for y := 10; y < 30; y++ {
+		dy := float64(y) - prowY
+		if dy < -1 {
+			continue
+		}
+		// Parabolic moustache curving outward from the bow tip.
+		armX := math.Sqrt(math.Max(0, dy+1.2)) * 3.6
+		fade := math.Max(0, 1.0-dy/16.0)
+		for x := 0; x < s; x++ {
+			dx := math.Abs(float64(x) - cx)
+			dist := math.Abs(dx - armX)
+			if dist > 2.6 {
+				continue
+			}
+			ripple := 0.85 + 0.15*math.Sin(dy*0.9+float64(frame)*math.Pi)
+			a := fade * (1.0 - dist/2.6) * 230 * ripple
+			if a > 12 {
+				if a > 240 {
+					a = 240
+				}
+				img.SetNRGBA(x, y, color.NRGBA{R: 242, G: 252, B: 255, A: uint8(a)})
 			}
 		}
 	}

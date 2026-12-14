@@ -128,11 +128,15 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress("Escape")
 					gs.handleKeyPress("1") // full sail
 					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
-					for range 16 {
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					const baseT = 20.0
+					const steps = 16
+					gs.startedAt = time.Now().Add(-time.Duration((baseT + float64(steps)*tickSec + 0.10) * float64(time.Second)))
+					for i := 1; i <= steps; i++ {
 						gs.processTick()
 						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
-							Time:        float64(gs.clock.CurrentTick()) * gs.sailingCfg.TickDuration().Seconds(),
-							TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
+							Time:        baseT + float64(i)*tickSec,
+							TickSeconds: tickSec,
 						})
 					}
 					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
@@ -296,11 +300,17 @@ func TestMain(m *testing.M) {
 					*gs = *base()
 					gs.handleKeyPress("1") // full sail along Coral Gate coastline
 					dummy := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
-					for range 5 {
+					tickSec := gs.sailingCfg.TickDuration().Seconds()
+					const baseT = 20.0
+					const steps = 6
+					// Backdate startedAt past splashDuration so Draw's time.Since(startedAt)
+					// continues monotonically right after the seeded glide frames (v.moving == true).
+					gs.startedAt = time.Now().Add(-time.Duration((baseT + float64(steps)*tickSec + 0.10) * float64(time.Second)))
+					for i := 1; i <= steps; i++ {
 						gs.processTick()
 						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
-							Time:        float64(gs.clock.CurrentTick()) * gs.sailingCfg.TickDuration().Seconds(),
-							TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
+							Time:        baseT + float64(i)*tickSec,
+							TickSeconds: tickSec,
 						})
 					}
 					gs.tickProgress = gs.sailingCfg.TickMS * ebiten.TPS() / 2
@@ -326,6 +336,59 @@ func TestMain(m *testing.M) {
 					gs.buyGoodAtDock(economy.GoodRum)
 					gs.merchantSel = 1 // Powder (with 38g, x5 batch previews exact affordable qty & cost!)
 					gs.merchantQty = 5
+				},
+			},
+			{
+				name: "20-second-port-highland",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					// Pick a different port near Highland/Rock terrain to verify biome & port diversity.
+					startPort := gs.adjacentDockTown()
+					bestScore := -1
+					bestWater := gs.player.GetPos()
+					for _, t := range gs.towns.GetTowns() {
+						if startPort != nil && t.GetName() == startPort.GetName() {
+							continue
+						}
+						pos := t.GetPos()
+						var wpos common.Coordinates
+						ok := false
+						for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}} {
+							c := common.Coordinates{X: pos.X + d[0], Y: pos.Y + d[1]}
+							if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+								continue
+							}
+							tt := gs.world.GetPositionType(c)
+							if tt == common.TerrainTypeShallowWater || tt == common.TerrainTypeOpenWater || tt == common.TerrainTypeDeepWater {
+								wpos = c
+								ok = true
+								break
+							}
+						}
+						if !ok {
+							continue
+						}
+						score := 0
+						for dy := -5; dy <= 5; dy++ {
+							for dx := -6; dx <= 6; dx++ {
+								c := common.Coordinates{X: wpos.X + dx, Y: wpos.Y + dy}
+								if c.X < 0 || c.Y < 0 || c.X >= gs.world.GetWidth() || c.Y >= gs.world.GetHeight() {
+									continue
+								}
+								tt := gs.world.GetPositionType(c)
+								if tt == common.TerrainTypeHighland || tt == common.TerrainTypeRock || tt == common.TerrainTypePeak {
+									score++
+								}
+							}
+						}
+						if score > bestScore {
+							bestScore = score
+							bestWater = wpos
+						}
+					}
+					gs.player.SetPos(bestWater)
+					gs.player.SetHeading(common.FacingSE)
+					gs.handleKeyPress("1")
 				},
 			},
 		},

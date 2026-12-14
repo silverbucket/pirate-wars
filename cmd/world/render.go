@@ -138,24 +138,25 @@ func (world *MapView) Draw(
 		highlight.Highlight(true)
 	}
 
-	// Wakes go under every hull so a ship can sail over a neighbour's trail.
-	// The 96px wake sprite is centred 0.72 cells aft of the hull and scaled in
-	// opacity by speed so full-sail ships cut a prominent trail across any water.
+	// Wakes and curling bow waves go under every hull so a ship can sail over a
+	// neighbour's trail. The 112px V-wake is centred 0.90 cells aft of the hull
+	// so its brightest white foam starts right behind the visible stern transom.
 	for _, v := range views {
 		if !v.moving {
 			continue
 		}
 		dx, dy := v.direction()
-		wakeImg := resources.GetDirectionalWake(v.octant(), int(motion.Time*3)%resources.DirectionalWakeFrames)
-		if wakeImg == nil {
-			continue
+		frame := int(motion.Time*3) % resources.DirectionalWakeFrames
+		alpha := float32(clamp(0.55+v.ship.GetLastSpeed()*1.05, 0.65, 1.0))
+		if wakeImg := resources.GetDirectionalWake(v.octant(), frame); wakeImg != nil {
+			wb := wakeImg.Bounds()
+			wcx := (v.x + 0.5 - dx*0.92) * cell
+			wcy := (v.y + 0.5 - dy*0.92) * cell
+			blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
 		}
-		wb := wakeImg.Bounds()
-		// Centre of wake placed 0.65 cells aft of the ship's centre.
-		wcx := (v.x + 0.5 - dx*0.65) * cell
-		wcy := (v.y + 0.5 - dy*0.65) * cell
-		alpha := float32(clamp(0.45+v.ship.GetLastSpeed()*1.1, 0.55, 1.0))
-		blitRotatedAlpha(dst, wakeImg, wcx-float64(wb.Dx())/2-camX, wcy-float64(wb.Dy())/2-camY, v.tilt(), alpha)
+		if bowWave := resources.GetBowWave(v.octant(), frame); bowWave != nil {
+			blitRotatedAlpha(dst, bowWave, v.x*cell-camX, v.y*cell-camY, v.tilt(), alpha)
+		}
 	}
 
 	for _, v := range views {

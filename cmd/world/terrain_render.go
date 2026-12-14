@@ -3,6 +3,7 @@ package world
 import (
 	"image"
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/resources"
 )
 
@@ -69,9 +70,12 @@ func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
 	if cached, ok := world.cellCache[key]; ok {
 		return cached
 	}
-	// Bound memory if the captain charts thousands of cells in one long session.
-	if len(world.cellCache) > 6000 {
-		world.cellCache = map[cellTileKey]image.Image{}
+	// Bound RAM and GPU texture memory if the captain sails across thousands of cells.
+	if len(world.cellCache) > 1500 {
+		for k, old := range world.cellCache {
+			gfx.Evict(old)
+			delete(world.cellCache, k)
+		}
 	}
 	tile := resources.RenderWorldTerrainTile(pos.X, pos.Y, frame, grid)
 	world.cellCache[key] = tile

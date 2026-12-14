@@ -108,7 +108,7 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	if wind != nil {
 		wx, wy := facingVector(wind.Facing)
 		px, py := -wy, wx
-		dialR := r - 23
+		dialR := r - 27
 		tailX := cx - float32(wx)*dialR
 		tailY := cy - float32(wy)*dialR
 		headX := cx + float32(wx)*dialR
@@ -116,11 +116,11 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 		drawDashedLine(dst, tailX, tailY, headX, headY, 4, 3, 1.5, nrgba(242, 206, 118, 170))
 		// Small golden tail fletch strictly inside the inner dial.
 		vector.StrokeLine(dst,
-			tailX+float32(px)*3.5, tailY+float32(py)*3.5,
-			tailX+float32(wx)*3.5, tailY+float32(wy)*3.5, 1.5, colorBrass, true)
+			tailX+float32(px)*3.2, tailY+float32(py)*3.2,
+			tailX+float32(wx)*3.2, tailY+float32(wy)*3.2, 1.5, colorBrass, true)
 		vector.StrokeLine(dst,
-			tailX-float32(px)*3.5, tailY-float32(py)*3.5,
-			tailX+float32(wx)*3.5, tailY+float32(wy)*3.5, 1.5, colorBrass, true)
+			tailX-float32(px)*3.2, tailY-float32(py)*3.2,
+			tailX+float32(wx)*3.2, tailY+float32(wy)*3.2, 1.5, colorBrass, true)
 
 		// Outer-rim golden wind chevron pointing downwind, outside the lettering ring.
 		rimTipX := cx + float32(wx)*(r+4)
@@ -140,12 +140,12 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	}
 
 	// Player heading needle: bold sea-cyan pointer confined cleanly inside the
-	// cardinal lettering ring (r-25) with clear breathing room below N/E/S/W.
+	// cardinal lettering ring (r-27) with generous breathing room below N/E/S/W.
 	hx, hy := facingVector(heading)
 	hpx, hpy := -hy, hx
-	hTipX := cx + float32(hx)*(r-25)
-	hTipY := cy + float32(hy)*(r-25)
-	vector.DrawFilledCircle(dst, hTipX, hTipY, 5, nrgba(86, 214, 236, 75), true)
+	hTipX := cx + float32(hx)*(r-27)
+	hTipY := cy + float32(hy)*(r-27)
+	vector.DrawFilledCircle(dst, hTipX, hTipY, 3.6, nrgba(86, 214, 236, 70), true)
 	drawTriangle(dst,
 		hTipX, hTipY,
 		cx+float32(hpx)*3.8, cy+float32(hpy)*3.8,
