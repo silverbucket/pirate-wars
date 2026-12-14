@@ -56,6 +56,7 @@ a new voyage. Losing a voyage leaves your save untouched.
 | `1` / `2` / `3` | Jump to full / half / furled sail |
 | `Enter` / `O` | Dock at an adjacent town |
 | `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
+| `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns in sight |
 | `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
 | `K` | Inspect the crew at the dock. N assigns a navigator and Q a quartermaster. |
