@@ -80,8 +80,9 @@ func (gs *GameState) logScreen() overlayScreen {
 		rows = append(rows, overlayRow{
 			kind: rowTableHeader,
 			cols: []tableCol{
-				{x: 12, text: "DAY · PORT"},
-				{x: 205, text: "ENTRY"},
+				{x: 12, text: "TIME"},
+				{x: 92, text: "PORT"},
+				{x: 214, text: "ENTRY"},
 				{x: 518, text: "CHANGE", right: true},
 				{x: 622, text: "BALANCE", right: true},
 			},
@@ -102,32 +103,36 @@ func (gs *GameState) logScreen() overlayScreen {
 		day := gs.clock.TicksPerDay()
 		minutes := (e.Tick % day) * 1440 / day
 		portName := gs.towns.GetByID(e.PortID).GetName()
-		stamp := fmt.Sprintf("D%d %02d:%02d · %s", 1+e.Tick/day, minutes/60, minutes%60, portName)
+		timeStamp := fmt.Sprintf("D%d %02d:%02d", 1+e.Tick/day, minutes/60, minutes%60)
 
 		goldStr := "—"
 		goldClr := color.Color(colorTextDim)
+		goldX := 518
 		var pillBg, pillEd color.Color
 		if e.Gold > 0 {
 			goldStr = fmt.Sprintf("+%dg", e.Gold)
 			goldClr = colorGood
 			pillBg = colorGoodBg
 			pillEd = colorGoodEdge
+			goldX = 525 // 7px pill right-padding puts numeric right edge flush at 518
 		} else if e.Gold < 0 {
 			goldStr = fmt.Sprintf("%dg", e.Gold)
 			goldClr = colorDanger
 			pillBg = colorDangerBg
 			pillEd = colorDangerEdge
+			goldX = 525
 		}
 
 		rows = append(rows, overlayRow{
 			kind:    rowTableRow,
 			height:  34,
 			striped: rowIdx%2 == 1,
-			text:    fmt.Sprintf("%s  %s  %+d gold  Balance %d", stamp, action, e.Gold, e.Balance),
+			text:    fmt.Sprintf("%s %s  %s  %+d gold  Balance %d", timeStamp, portName, action, e.Gold, e.Balance),
 			cols: []tableCol{
-				{x: 12, text: stamp, color: colorTextMuted, mono: false},
-				{x: 205, text: action, color: colorText, bold: false},
-				{x: 525, text: goldStr, color: goldClr, right: true, mono: true, bold: true, pillBg: pillBg, pillEd: pillEd},
+				{x: 12, text: timeStamp, color: colorTextDim, mono: true},
+				{x: 92, maxW: 114, text: portName, color: colorTextMuted},
+				{x: 214, maxW: 244, text: action, color: colorText},
+				{x: goldX, text: goldStr, color: goldClr, right: true, mono: true, bold: e.Gold != 0, pillBg: pillBg, pillEd: pillEd},
 				{x: 622, text: fmt.Sprintf("%dg", e.Balance), color: colorHeading, right: true, mono: true, bold: true},
 			},
 		})

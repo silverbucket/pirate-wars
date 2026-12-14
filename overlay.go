@@ -37,6 +37,7 @@ const (
 
 type tableCol struct {
 	x      int
+	maxW   int
 	text   string
 	color  color.Color
 	right  bool
@@ -64,6 +65,7 @@ type overlayRow struct {
 	kind        rowKind
 	height      int
 	striped     bool
+	selected    bool
 	dotColor    color.Color
 	accentColor color.Color
 	badge       string
@@ -72,6 +74,8 @@ type overlayRow struct {
 	badgeEdge   color.Color
 	keycap      string
 	desc        string
+	quoteLines  []string // multi-line uniform quote paragraph inside rowCallout
+	cardAction  func()   // makes an entire rowCallout card clickable
 	cols        []tableCol
 	kpis        []kpiCell
 }
@@ -90,10 +94,7 @@ const (
 )
 
 // overlayRegion is the area a modal panel may use: the map viewport, stopping
-// above the action bar. The scrim is scoped to the same rectangle so the bar
-// stays readable behind an open overlay — its keys are still live — and so does
-// the side panel, which is where the gold and cargo a player is trading against
-// are shown.
+// above the action bar.
 func overlayRegion() image.Rectangle {
 	r := viewportRect
 	if r.Max.Y > actionBarRect.Min.Y {
@@ -109,19 +110,22 @@ func overlayRowHeight(r overlayRow) int {
 	h := gfx.LineHeight
 	switch r.kind {
 	case rowSection:
-		h = 24
+		h = 22
 	case rowTableHeader:
 		h = 22
 	case rowTableRow:
 		h = 44
 	case rowCallout:
-		if r.subtext != "" {
+		switch {
+		case len(r.quoteLines) > 0:
+			h = max(48, 22+len(r.quoteLines)*20)
+		case r.subtext != "":
 			h = 62
-		} else {
+		default:
 			h = 46
 		}
 	case rowKeycap:
-		h = 22
+		h = 21
 	case rowKPI:
 		h = 54
 	case rowSpacer:
@@ -139,7 +143,8 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 	panel, rows := gs.overlayPanel(s)
 
 	var buttons []button
-	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap
+	// Content begins 12px below the 38px header band for balanced top/bottom rhythm.
+	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap + 4
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
 		btnY := y + (rowH-buttonHeight)/2
@@ -148,11 +153,10 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 		}
 
 		if r.text == "" && r.kind == rowNormal && len(r.buttons) > 0 {
-			// Button-only rows are centred horizontally, supporting one or multiple buttons.
 			widths := make([]int, len(r.buttons))
 			totalW := 0
 			for i, b := range r.buttons {
-				w := gfx.TextWidth(b.label) + buttonPadding*2 + 12
+				w := max(gfx.TextWidth(b.label), buttonContentWidth(b.label)) + buttonPadding*2 + 12
 				if len(r.buttons) == 1 && w < 220 {
 					w = 220
 				} else if len(r.buttons) > 1 && w < 140 {
@@ -180,12 +184,14 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 			if r.kind == rowCallout || r.kind == rowTableRow {
 				x -= 10
 			}
-			// Buttons are laid out right to left so labels keep a stable left margin.
 			for i := len(r.buttons) - 1; i >= 0; i-- {
 				b := r.buttons[i]
-				w := gfx.TextWidth(b.label) + buttonPadding*2 + 8
-				if w < 64 {
-					w = 64
+				w := max(gfx.TextWidth(b.label), buttonContentWidth(b.label)) + buttonPadding*2 + 8
+				if r.kind == rowCallout && w < 138 {
+					// Uniform right-aligned CTA column on dock & service cards.
+					w = 138
+				} else if w < 66 {
+					w = 66
 				}
 				rect := image.Rect(x-w, btnY, x, btnY+buttonHeight)
 				buttons = append(buttons, button{
@@ -202,6 +208,26 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 		y += overlayRowHeight(r)
 	}
 	return panel, buttons
+}
+
+// overlayCardTargets returns clickable full-card regions for interactive callout rows.
+func (gs *GameState) overlayCardTargets(s overlayScreen) []auxHitTarget {
+	panel, rows := gs.overlayPanel(s)
+	innerX := panel.Min.X + overlayPadding
+	innerW := panel.Dx() - overlayPadding*2
+	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap + 4
+	var out []auxHitTarget
+	for _, r := range rows {
+		rowH := overlayRowHeight(r) - overlayRowGap
+		if r.kind == rowCallout && r.cardAction != nil {
+			out = append(out, auxHitTarget{
+				rect:   image.Rect(innerX, y, innerX+innerW, y+rowH),
+				action: r.cardAction,
+			})
+		}
+		y += overlayRowHeight(r)
+	}
+	return out
 }
 
 // overlayPanel sizes the panel and returns the rows to render in it.
@@ -273,28 +299,19 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	fillRect(screen, overlayRegion(), colorScrim)
 
 	panel, rows := gs.overlayPanel(s)
-	_, buttons := gs.overlayLayout(s)
-
-	// Sync live hover state so modal buttons highlight smoothly under the cursor.
 	mx, my := ebiten.CursorPosition()
-	for i := range buttons {
-		r := buttons[i].rect
-		buttons[i].hovered = mx >= r.Min.X && mx < r.Max.X && my >= r.Min.Y && my < r.Max.Y
-	}
 
 	// Layered shadow + nautical brass-trimmed modal body.
 	drawDropShadow(screen, panel, 10)
 	fillRoundedRect(screen, panel, 10, colorModalBg)
 
-	// Distinct elevated header band.
-	headerH := overlayPadding + gfx.LineHeight + overlayRowGap - 4
+	// Distinct elevated header band (38px tall -> clean 12px gap before first row).
+	headerH := 38
 	headerRect := image.Rect(panel.Min.X+1, panel.Min.Y+1, panel.Max.X-1, panel.Min.Y+headerH)
 	fillRoundedRect(screen, headerRect, 9, colorModalHeader)
-	// Flatten the bottom corners of the header band so it meets the divider cleanly.
 	fillRect(screen, image.Rect(headerRect.Min.X, headerRect.Max.Y-8, headerRect.Max.X, headerRect.Max.Y), colorModalHeader)
 	drawDivider(screen, panel.Min.X+1, panel.Max.X-1, headerRect.Max.Y, colorBrassDim)
 
-	// Outer brass border and subtle inner corner accents.
 	strokeRoundedRect(screen, panel, 10, 1.5, colorBrass)
 
 	// Title + optional subtitle + right-aligned header badge.
@@ -311,7 +328,7 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	if s.badge != "" {
 		bf := gfx.FaceMonoBold()
 		bw := gfx.TextWidthFace(s.badge, bf) + 18
-		bh := gfx.TextHeightFace(bf) + 8
+		bh := gfx.TextHeightFace(bf) + 6
 		bx := panel.Max.X - overlayPadding - bw
 		by := panel.Min.Y + (headerH-bh)/2
 		br := image.Rect(bx, by, bx+bw, by+bh)
@@ -322,7 +339,7 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 
 	innerX := panel.Min.X + overlayPadding
 	innerW := panel.Dx() - overlayPadding*2
-	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap
+	y := panel.Min.Y + overlayPadding + gfx.LineHeight + overlayRowGap + 4
 
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
@@ -346,14 +363,22 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 
 		case rowTableRow:
 			rowRect := image.Rect(innerX, y, innerX+innerW, y+rowH)
+			bg := colorPanelWell
+			edge := colorSubtleEdge
 			if r.striped {
-				fillRoundedRect(screen, rowRect, 6, colorRowStripe)
-			} else {
-				fillRoundedRect(screen, rowRect, 6, colorPanelWell)
+				bg = colorRowStripe
 			}
-			strokeRoundedRect(screen, rowRect, 6, 1, colorSubtleEdge)
+			if r.selected {
+				bg = color.RGBA{R: 30, G: 42, B: 58, A: 255}
+				edge = colorBrass
+			}
+			fillRoundedRect(screen, rowRect, 6, bg)
+			strokeRoundedRect(screen, rowRect, 6, 1, edge)
+			if r.selected {
+				fillRoundedRect(screen, image.Rect(rowRect.Min.X+1, rowRect.Min.Y+5, rowRect.Min.X+4, rowRect.Max.Y-5), 1.5, colorBrassBright)
+			}
 			if r.dotColor != nil {
-				vector.DrawFilledCircle(screen, float32(innerX+14), float32(y+rowH/2), 4, r.dotColor, true)
+				vector.DrawFilledCircle(screen, float32(innerX+16), float32(y+rowH/2), 4.2, r.dotColor, true)
 			}
 			for _, col := range r.cols {
 				f := gfx.FaceBody()
@@ -368,10 +393,14 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 				if c == nil {
 					c = colorText
 				}
+				txt := col.text
+				if col.maxW > 0 {
+					txt = truncateText(txt, col.maxW, f)
+				}
 				th := gfx.TextHeightFace(f)
 				ty := y + (rowH-th)/2
 				if col.pillBg != nil {
-					pw := gfx.TextWidthFace(col.text, f) + 14
+					pw := gfx.TextWidthFace(txt, f) + 14
 					ph := th + 6
 					px := innerX + col.x
 					if col.right {
@@ -382,11 +411,11 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 					if col.pillEd != nil {
 						strokeRoundedRect(screen, pr, 5, 1, col.pillEd)
 					}
-					drawTextFace(screen, col.text, px+7, pr.Min.Y+(ph-th)/2, f, c)
+					drawTextFace(screen, txt, px+7, pr.Min.Y+(ph-th)/2, f, c)
 				} else if col.right {
-					drawTextRight(screen, col.text, innerX+col.x, ty, f, c)
+					drawTextRight(screen, txt, innerX+col.x, ty, f, c)
 				} else {
-					drawTextFace(screen, col.text, innerX+col.x, ty, f, c)
+					drawTextFace(screen, txt, innerX+col.x, ty, f, c)
 				}
 			}
 
@@ -396,15 +425,32 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			if accent == nil {
 				accent = colorBrass
 			}
-			drawCard(screen, cardRect, 7, colorPanelRaised, colorPanelEdge)
-			// Left accent stripe.
+			cardBg := colorPanelRaised
+			cardEdge := colorPanelEdge
+			if r.cardAction != nil && mx >= cardRect.Min.X && mx < cardRect.Max.X && my >= cardRect.Min.Y && my < cardRect.Max.Y {
+				cardBg = color.RGBA{R: 32, G: 44, B: 62, A: 255}
+				cardEdge = colorBrassDim
+			}
+			drawCard(screen, cardRect, 7, cardBg, cardEdge)
 			fillRoundedRect(screen, image.Rect(cardRect.Min.X+1, cardRect.Min.Y+5, cardRect.Min.X+4, cardRect.Max.Y-5), 1.5, accent)
 
 			tx := innerX + 14
-			if r.subtext != "" {
-				drawTextFace(screen, r.text, tx, y+10, gfx.FaceHeading(), colorHeading)
+			switch {
+			case len(r.quoteLines) > 0:
+				qf := gfx.FaceItalic()
+				lineH := 20
+				totalH := len(r.quoteLines) * lineH
+				startY := y + (rowH-totalH)/2
+				for i, line := range r.quoteLines {
+					drawTextFace(screen, line, tx, startY+i*lineH, qf, colorText)
+				}
+			case r.subtext != "":
+				hf := gfx.FaceHeading()
+				hh := gfx.TextHeightFace(hf)
+				headY := y + 10
+				drawTextFace(screen, r.text, tx, headY, hf, colorHeading)
 				if r.badge != "" {
-					tw := gfx.TextWidthFace(r.text, gfx.FaceHeading())
+					tw := gfx.TextWidthFace(r.text, hf)
 					bg := r.badgeBg
 					if bg == nil {
 						bg = colorPrimaryBg
@@ -417,14 +463,16 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 					if fg == nil {
 						fg = colorBrassBright
 					}
-					drawPill(screen, r.badge, tx+tw+10, y+9, bg, ed, fg)
+					pillH := gfx.TextHeightFace(gfx.FaceMicro()) + 6
+					pillY := headY + (hh-pillH)/2
+					drawPill(screen, r.badge, tx+tw+10, pillY, bg, ed, fg)
 				}
 				subF := gfx.FaceSmall()
 				if r.italic {
 					subF = gfx.FaceItalic()
 				}
 				drawTextFace(screen, r.subtext, tx, y+34, subF, colorTextMuted)
-			} else {
+			default:
 				f := gfx.FaceBody()
 				c := colorText
 				if r.heading {
@@ -440,11 +488,11 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 
 		case rowKeycap:
 			if r.keycap != "" {
-				kh := gfx.TextHeightFace(gfx.FaceKeycap()) + 5
+				kh := gfx.TextHeightFace(gfx.FaceKeycap()) + 4
 				drawKeycap(screen, r.keycap, innerX, y+(rowH-kh)/2, true)
-				drawTextFace(screen, r.desc, innerX+104, y+(rowH-gfx.TextHeightFace(gfx.FaceBody()))/2, gfx.FaceBody(), colorText)
+				drawTextFace(screen, r.desc, innerX+106, y+(rowH-gfx.TextHeightFace(gfx.FaceSmall()))/2, gfx.FaceSmall(), colorText)
 			} else {
-				drawTextFace(screen, r.desc, innerX+104, y+(rowH-gfx.TextHeightFace(gfx.FaceSmall()))/2, gfx.FaceSmall(), colorTextMuted)
+				drawTextFace(screen, r.desc, innerX+106, y+(rowH-gfx.TextHeightFace(gfx.FaceSmall()))/2, gfx.FaceSmall(), colorTextMuted)
 			}
 
 		case rowKPI:
@@ -460,7 +508,8 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 					if vc == nil {
 						vc = colorText
 					}
-					drawTextFace(screen, k.value, cr.Min.X+12, cr.Min.Y+25, gfx.FaceTitle(), vc)
+					val := truncateText(k.value, cellW-24, gfx.FaceTitle())
+					drawTextFace(screen, val, cr.Min.X+12, cr.Min.Y+25, gfx.FaceTitle(), vc)
 				}
 			}
 
@@ -488,8 +537,12 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 		y += overlayRowHeight(r)
 	}
 
-	for _, b := range buttons {
-		drawButton(screen, b)
+	// Draw authoritative overlay buttons directly from gs.buttons (single source of
+	// truth for geometry and hover state).
+	for _, b := range gs.buttons {
+		if !b.rect.Overlaps(actionBarRect) {
+			drawButton(screen, b)
+		}
 	}
 }
 
@@ -502,7 +555,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			overlayRow{
 				kind:        rowCallout,
 				text:        p.Name,
-				subtext:     "Speaking trumpet hail from an adjacent vessel",
+				subtext:     "Hailing across the water — cargo and port of call declared",
 				badge:       "TRADER",
 				badgeColor:  colorHeadingNeedle,
 				badgeBg:     colorInfoBg,
@@ -542,8 +595,6 @@ func (gs *GameState) currentExamineEntity() entities.ViewableEntity {
 }
 
 // wrapText breaks s into lines of at most width characters on word boundaries.
-// Widths count runes, not bytes: measuring with len() wrapped any line holding a
-// non-ASCII character early, and town and captain names are generated text.
 func wrapText(s string, width int) []string {
 	var lines []string
 	line := ""

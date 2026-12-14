@@ -36,6 +36,68 @@ func goodDotColor(g economy.Good) color.Color {
 	}
 }
 
+// tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
+// Zero defaults to 1; -1 represents Max (fill hold / sell entire stack).
+func (gs *GameState) tradeBatchSize() int {
+	if gs.merchantQty == 0 {
+		return 1
+	}
+	return gs.merchantQty
+}
+
+func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good) int {
+	qty := gs.tradeBatchSize()
+	if qty < 0 {
+		qty = gs.hold.Cargo.FreeSpace()
+	}
+	if qty <= 0 {
+		return 0
+	}
+	if stock := market.Stock(good); qty > stock {
+		qty = stock
+	}
+	return qty
+}
+
+func (gs *GameState) sellUnitsFor(good economy.Good) int {
+	have := gs.hold.Cargo.Amount(good)
+	qty := gs.tradeBatchSize()
+	if qty < 0 || qty > have {
+		return have
+	}
+	return qty
+}
+
+func (gs *GameState) buyGoodAtDock(good economy.Good) {
+	if gs.dockTown == nil {
+		return
+	}
+	market := gs.dockTown.Market()
+	qty := gs.buyUnitsFor(market, good)
+	if qty <= 0 {
+		return
+	}
+	before := gs.hold.Gold
+	if n := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, qty); n > 0 {
+		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: n, Gold: gs.hold.Gold - before})
+	}
+}
+
+func (gs *GameState) sellGoodAtDock(good economy.Good) {
+	if gs.dockTown == nil {
+		return
+	}
+	market := gs.dockTown.Market()
+	qty := gs.sellUnitsFor(good)
+	if qty <= 0 {
+		return
+	}
+	before := gs.hold.Gold
+	if n := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, qty); n > 0 {
+		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: n, Gold: gs.hold.Gold - before})
+	}
+}
+
 // dockOverlayScreen routes to the current page of the dock.
 func (gs *GameState) dockOverlayScreen() overlayScreen {
 	if gs.dockTown == nil {
@@ -59,14 +121,12 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 	}
 }
 
-// dockHeaderBadge returns a compact live purse + hold badge for dock modals.
-func (gs *GameState) dockHeaderBadge() string {
-	return fmt.Sprintf("Gold %dg  ·  Hold %d/%d", gs.hold.Gold, gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())
-}
-
 // dockMenuScreen is the dock landing page.
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	km := dockKeyMap()
+	openMerchant := func() { gs.openDockPage(dockPageMerchant) }
+	openShipwright := func() { gs.openDockPage(dockPageShipwright) }
+
 	rows := gs.courierRows()
 	rows = append(rows,
 		overlayRow{kind: rowSection, text: "PORT SERVICES"},
@@ -74,18 +134,20 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 			kind:        rowCallout,
 			text:        "Merchant Exchange",
 			subtext:     "Buy and sell rum, powder, and cloth at local port rates",
-			accentColor: colorGood,
+			accentColor: colorBrass,
+			cardAction:  openMerchant,
 			buttons: []overlayAction{{
 				label: barLabelFor(km, "Merchant"),
 				style: btnPrimary,
-				do:    func() { gs.openDockPage(dockPageMerchant) },
+				do:    openMerchant,
 			}},
 		},
 		overlayRow{
 			kind:        rowCallout,
 			text:        "Harbour Tavern",
 			subtext:     "Hear trader rumours and chart profitable shortage leads",
-			accentColor: colorBrass,
+			accentColor: colorGood,
+			cardAction:  gs.openTavern,
 			buttons: []overlayAction{{
 				label: barLabelFor(km, "Tavern"),
 				style: btnDefault,
@@ -97,10 +159,11 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 			text:        "Shipwright Yard",
 			subtext:     "Fit vessel upgrades and rigging improvements",
 			accentColor: colorHeadingNeedle,
+			cardAction:  openShipwright,
 			buttons: []overlayAction{{
 				label: barLabelFor(km, "Shipwright"),
 				style: btnDefault,
-				do:    func() { gs.openDockPage(dockPageShipwright) },
+				do:    openShipwright,
 			}},
 		},
 		overlayRow{kind: rowSpacer},
@@ -113,25 +176,37 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	return overlayScreen{
 		title:    gs.dockTown.GetName(),
 		subtitle: "Harbour Dock",
-		badge:    gs.dockHeaderBadge(),
 		rows:     rows,
 	}
 }
 
-// dockMerchantScreen lists the town market with a buy and sell button per good.
+// dockMerchantScreen lists the town market with aligned columns, keyboard row
+// selection, batch quantity toggles, and per-good Buy/Sell buttons.
 // Row 0 is the table header; rows 1..3 are the commodities with Buy at buttons[0]
 // and Sell at buttons[1].
 func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	market := t.Market()
+	batch := gs.tradeBatchSize()
+	buyLbl := "Buy"
+	sellLbl := "Sell"
+	switch batch {
+	case 5:
+		buyLbl = "Buy ×5"
+		sellLbl = "Sell ×5"
+	case -1:
+		buyLbl = "Buy Max"
+		sellLbl = "Sell All"
+	}
+
 	rows := []overlayRow{
 		{
 			kind: rowTableHeader,
 			cols: []tableCol{
-				{x: 28, text: "COMMODITY"},
-				{x: 192, text: "IN HOLD", right: true},
-				{x: 282, text: "PORT STOCK", right: true},
-				{x: 368, text: "BUY", right: true},
-				{x: 444, text: "SELL", right: true},
+				{x: 30, text: "COMMODITY"},
+				{x: 184, text: "IN HOLD", right: true},
+				{x: 274, text: "PORT STOCK", right: true},
+				{x: 356, text: "BUY", right: true},
+				{x: 428, text: "SELL", right: true},
 			},
 		},
 	}
@@ -169,59 +244,68 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			stockColor = colorGood
 		}
 
+		// Buy = warm brass (gold spent); Sell = emerald (gold earned).
 		rows = append(rows, overlayRow{
 			kind:     rowTableRow,
 			striped:  i%2 == 1,
+			selected: i == gs.merchantSel,
 			dotColor: goodDotColor(good),
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
 				good.Label(), stock, buyPrice, sellPrice),
 			cols: []tableCol{
-				{x: 28, text: good.Label(), color: colorText, bold: true},
-				{x: 192, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
-				{x: 282, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
-				{x: 368, text: fmt.Sprintf("%dg", buyPrice), color: colorHeading, right: true, mono: true, bold: true},
-				{x: 444, text: fmt.Sprintf("%dg", sellPrice), color: colorGood, right: true, mono: true},
+				{x: 30, text: good.Label(), color: colorText, bold: true},
+				{x: 184, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
+				{x: 274, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
+				{x: 356, text: fmt.Sprintf("%dg", buyPrice), color: colorHeading, right: true, mono: true, bold: true},
+				{x: 428, text: fmt.Sprintf("%dg", sellPrice), color: colorGood, right: true, mono: true, bold: true},
 			},
 			buttons: []overlayAction{
 				{
-					label:          "Buy",
+					label:          buyLbl,
 					disabled:       !canBuy,
 					disabledReason: buyReason,
-					style:          btnSuccess,
+					style:          btnPrimary,
 					do: func() {
-						before := gs.hold.Gold
-						if n := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1); n > 0 {
-							gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: n, Gold: gs.hold.Gold - before})
-						}
+						gs.merchantSel = i
+						gs.buyGoodAtDock(good)
 					},
 				},
 				{
-					label:          "Sell",
+					label:          sellLbl,
 					disabled:       !canSell,
 					disabledReason: fmt.Sprintf("No %s in your cargo hold to sell.", good.Label()),
-					style:          btnPrimary,
+					style:          btnSuccess,
 					do: func() {
-						before := gs.hold.Gold
-						if n := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, 1); n > 0 {
-							gs.record(logEntry{Event: soldCargo, Good: good, Quantity: n, Gold: gs.hold.Gold - before})
-						}
+						gs.merchantSel = i
+						gs.sellGoodAtDock(good)
 					},
 				},
 			},
 		})
 	}
+
+	qtyStyle := func(v int) buttonStyle {
+		if batch == v {
+			return btnInfo
+		}
+		return btnDefault
+	}
 	rows = append(rows,
-		overlayRow{text: "Click Buy or Sell to trade 1 unit · Local prices shift with port stock.", dim: true, height: 18},
-		overlayRow{buttons: []overlayAction{{
-			label: "Back",
-			style: btnGhost,
-			do:    func() { gs.openDockPage(dockPageMenu) },
-		}}},
+		overlayRow{
+			text:   "↑/↓ Select  ·  B Buy  ·  V Sell  ·  1/2/3 Batch  ·  Prices shift with stock",
+			dim:    true,
+			height: 18,
+		},
+		overlayRow{buttons: []overlayAction{
+			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
+			{label: "×5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
+			{label: "Max (3)", style: qtyStyle(-1), do: func() { gs.merchantQty = -1 }},
+			{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
+		}},
 	)
 	return overlayScreen{
 		title:    fmt.Sprintf("Merchant — %s", t.GetName()),
 		subtitle: "Trade Goods",
-		badge:    gs.dockHeaderBadge(),
 		rows:     rows,
 	}
 }
@@ -232,28 +316,18 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	if rumor == "" {
 		rumor = "The tavern has no fresh leads today."
 	}
+	quoted := fmt.Sprintf("“%s”", rumor)
+	lines := wrapText(quoted, 66)
+
 	rows := []overlayRow{
 		{kind: rowSection, text: "OVERHEARD AT THE BAR"},
-	}
-	wrapped := wrapText(rumor, 64)
-	if len(wrapped) == 1 {
-		rows = append(rows, overlayRow{
+		{
 			kind:        rowCallout,
-			text:        fmt.Sprintf("%q", wrapped[0]),
+			quoteLines:  lines,
+			text:        rumor,
 			italic:      true,
 			accentColor: colorBrass,
-		})
-	} else {
-		rows = append(rows, overlayRow{
-			kind:        rowCallout,
-			text:        wrapped[0],
-			subtext:     wrapped[1],
-			italic:      true,
-			accentColor: colorBrass,
-		})
-		for _, extra := range wrapped[2:] {
-			rows = append(rows, overlayRow{text: extra, italic: true})
-		}
+		},
 	}
 
 	var actions []overlayAction
@@ -262,7 +336,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 			rows = append(rows, overlayRow{
 				kind:        rowCallout,
 				text:        "Marked on your chart",
-				subtext:     "Leave port and press M to view the bearing and route.",
+				subtext:     "Leave port and press M to view the bearing on your World Chart.",
 				badge:       "CHARTED",
 				badgeColor:  colorGood,
 				badgeBg:     colorGoodBg,
@@ -272,13 +346,13 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 		} else {
 			actions = append(actions, overlayAction{
 				label: barLabelFor(dockKeyMap(), "Mark on chart"),
-				style: btnPrimary,
+				style: btnSuccess,
 				do:    gs.markRumor,
 			})
 		}
 	}
 	actions = append(actions, overlayAction{
-		label: "Back",
+		label: "Back (Esc)",
 		style: btnGhost,
 		do:    func() { gs.openDockPage(dockPageMenu) },
 	})
@@ -289,7 +363,6 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	return overlayScreen{
 		title:    fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
 		subtitle: "Rumours & Leads",
-		badge:    gs.dockHeaderBadge(),
 		rows:     rows,
 	}
 }
@@ -333,19 +406,19 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			text:        fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
 			subtext:     "Tighter linen canvas that catches lighter airs. One-time vessel refit.",
 			badge:       fmt.Sprintf("%dg", cost),
-			badgeColor:  colorGood,
-			badgeBg:     colorGoodBg,
-			badgeEdge:   colorGoodEdge,
+			badgeColor:  colorBrassBright,
+			badgeBg:     colorPrimaryBg,
+			badgeEdge:   colorBrass,
 			accentColor: colorHeadingNeedle,
 		})
 		actions = append(actions, overlayAction{
-			label: "Buy fine sails",
+			label: "Buy fine sails (Enter)",
 			style: btnSuccess,
 			do:    gs.buyFineSails,
 		})
 	}
 	actions = append(actions, overlayAction{
-		label: "Back",
+		label: "Back (Esc)",
 		style: btnGhost,
 		do:    func() { gs.openDockPage(dockPageMenu) },
 	})
@@ -356,7 +429,6 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	return overlayScreen{
 		title:    fmt.Sprintf("Shipwright — %s", gs.dockTown.GetName()),
 		subtitle: "Vessel Upgrades",
-		badge:    gs.dockHeaderBadge(),
 		rows:     rows,
 	}
 }
@@ -377,9 +449,12 @@ func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
 }
 
-// openTavern picks a fresh rumour and shows the tavern page.
+// openTavern picks a fresh rumour once per port visit and shows the tavern page.
 func (gs *GameState) openTavern() {
-	gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, int(gs.clock.CurrentTick()))
+	if !gs.tavernVisited {
+		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, int(gs.clock.CurrentTick()))
+		gs.tavernVisited = true
+	}
 	gs.dockPage = dockPageTavern
 }
 
@@ -403,6 +478,9 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.dockTown = t
 	gs.updateCourier()
 	gs.dockPage = dockPageMenu
+	gs.merchantSel = 0
+	gs.merchantQty = 1
+	gs.tavernVisited = false
 	ViewType = world.ViewTypeDock
 }
 
@@ -445,6 +523,7 @@ func (gs *GameState) closeDock() {
 	gs.dockTown = nil
 	gs.dockPage = dockPageMenu
 	gs.tavernRumor = tavern.Rumor{}
+	gs.tavernVisited = false
 	ViewType = world.ViewTypeMainMap
 }
 

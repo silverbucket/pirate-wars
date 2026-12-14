@@ -69,22 +69,18 @@ func (gs *GameState) courierRows() []overlayRow {
 	}
 	port := gs.towns.GetByID(gs.job.destination)
 	title := fmt.Sprintf("Dispatch to %s", port.GetName())
-	detail := fmt.Sprintf("%d steps by water · No cargo space needed", gs.job.steps)
+	detail := fmt.Sprintf("%d tiles by water · No cargo space needed", gs.job.steps)
 	label := "Take letter (J)"
 	badge := fmt.Sprintf("+%dg", gs.job.reward)
-	badgeFg := colorBrassBright
-	badgeBg := colorPrimaryBg
-	badgeEd := colorBrass
-	accent := colorBrass
+	badgeFg := colorGood
+	badgeBg := colorGoodBg
+	badgeEd := colorGoodEdge
+	accent := colorGood
 
 	if gs.job.accepted {
 		detail = "Sealed letter aboard · Dock at destination to collect payment"
 		label = "Restore mark (J)"
 		badge = "ABOARD"
-		badgeFg = colorGood
-		badgeBg = colorGoodBg
-		badgeEd = colorGoodEdge
-		accent = colorGood
 	}
 	row := overlayRow{
 		kind:        rowCallout,
@@ -97,6 +93,7 @@ func (gs *GameState) courierRows() []overlayRow {
 		accentColor: accent,
 	}
 	if !gs.job.accepted || gs.markedLead != gs.job.mark() {
+		row.cardAction = gs.takeLetter
 		row.buttons = []overlayAction{{label: label, style: btnSuccess, do: gs.takeLetter}}
 	}
 	return append(rows, overlayRow{kind: rowSection, text: "HARBOURMASTER DISPATCH"}, row)

@@ -1,6 +1,11 @@
 package main
 
 import (
+	"fmt"
+	"image"
+	"strings"
+
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 )
 
@@ -20,10 +25,6 @@ func (gs *GameState) actionBarCaption() string {
 
 // actionBarItems returns the commands that get their own button in the current
 // view, one per action, each labelled with all of its keys.
-//
-// Unavailable commands stay in the list and render disabled. Dropping them
-// reflowed every button to their right, so the row moved under the pointer as
-// the player drifted past a town.
 func (gs *GameState) actionBarItems() []keyItem {
 	_, keyMap := actionBarContext()
 	items := make([]keyItem, 0, len(keyMap))
@@ -76,20 +77,43 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 	return btnDefault
 }
 
-// buildButtons returns every tap target for this frame: the action bar plus any
-// open overlay screen. Ebiten hit-tests these rects each frame, so a rebuild
-// never leaves a stale widget under the pointer.
+// barDisplayLabel returns an optional live visual override (such as "Resume (Space)"
+// while paused) without changing the underlying button label used for stable layout.
+func (gs *GameState) barDisplayLabel(k keyItem) string {
+	switch k.label {
+	case "Leave dock":
+		if gs.dockPage != dockPageMenu {
+			return "Back to dock (Esc)"
+		}
+	case "Pause":
+		if gs.paused {
+			return "Resume (Space)"
+		}
+	case "Speed":
+		if gs.travelRate > 1 {
+			return fmt.Sprintf("Speed %dx (F)", gs.travelRate)
+		}
+	}
+	return ""
+}
+
+// buildButtons returns every primary tap target for this frame: the action bar
+// plus any open overlay screen.
 func (gs *GameState) buildButtons() []button {
 	items := gs.actionBarItems()
 	specs := make([]barSpec, 0, len(items))
 	for _, k := range items {
 		item := k
 		enabled := gs.isEnabled(item)
+		groupBreak := ViewType == world.ViewTypeMainMap &&
+			(item.label == "More sail" || item.label == "Examine" || item.label == "Pause")
 		specs = append(specs, barSpec{
 			label:          item.barLabel(),
+			displayLabel:   gs.barDisplayLabel(item),
 			enabled:        enabled,
 			disabledReason: item.disabledReason,
 			style:          gs.barButtonStyle(item, enabled),
+			groupBreak:     groupBreak,
 			action:         func() { item.exec(gs) },
 		})
 	}
@@ -100,6 +124,108 @@ func (gs *GameState) buildButtons() []button {
 		buttons = append(buttons, overlayButtons...)
 	}
 	return buttons
+}
+
+// topStripItem is a clickable non-button shortcut rendered in the action bar's
+// top strip (sail presets on the left, Help and Quit on the right).
+type topStripItem struct {
+	item keyItem
+	rect image.Rectangle
+}
+
+// layoutTopStrip computes exact rectangles for top-strip presets and admin links
+// so drawing and pointer hit-testing share one authoritative layout.
+func (gs *GameState) layoutTopStrip() (pillText, pillSub string, presets, admins []topStripItem) {
+	title, keyMap := actionBarContext()
+	switch ViewType {
+	case world.ViewTypeMiniMap:
+		pillText = "WORLD CHART"
+	case world.ViewTypeExamine:
+		pillText = "EXAMINE"
+		if title != "" && title != "Examine" {
+			pillSub = title
+		}
+	default:
+		pillText = strings.ToUpper(title)
+	}
+
+	topY := actionBarRect.Min.Y + 4
+	x := actionBarRect.Min.X + 8
+	if pillText != "" {
+		pillW := gfx.TextWidthFace(pillText, gfx.FaceMicro()) + 16
+		x += pillW + 12
+	}
+	if pillSub != "" {
+		x += gfx.TextWidthFace(pillSub, gfx.FaceSmall()) + 16
+	}
+
+	var presetItems, adminItems []keyItem
+	for _, k := range keyMap {
+		if k.label == "" {
+			continue
+		}
+		switch k.cat {
+		case KeyCatSailPreset:
+			presetItems = append(presetItems, k)
+		case KeyCatAdmin:
+			adminItems = append(adminItems, k)
+		}
+	}
+
+	sf := gfx.FaceSmall()
+	kf := gfx.FaceKeycap()
+	h := gfx.TextHeightFace(kf) + 6
+
+	if len(presetItems) > 0 {
+		x += gfx.TextWidthFace("Sail:", sf) + 8
+		for _, p := range presetItems {
+			kw := gfx.TextWidthFace(p.keyList(), kf) + 10
+			lw := gfx.TextWidthFace(p.label, sf)
+			w := kw + 4 + lw + 6
+			presets = append(presets, topStripItem{
+				item: p,
+				rect: image.Rect(x-3, topY-1, x-3+w, topY-1+h),
+			})
+			x += w + 6
+		}
+	}
+
+	rx := actionBarRect.Max.X - 8
+	admins = make([]topStripItem, len(adminItems))
+	for i := len(adminItems) - 1; i >= 0; i-- {
+		a := adminItems[i]
+		lw := gfx.TextWidthFace(a.label, sf)
+		kw := gfx.TextWidthFace(a.keyList(), kf) + 10
+		w := kw + 5 + lw + 8
+		rx -= w
+		admins[i] = topStripItem{
+			item: a,
+			rect: image.Rect(rx, topY-1, rx+w, topY-1+h),
+		}
+		rx -= 8
+	}
+	return pillText, pillSub, presets, admins
+}
+
+// buildAuxTargets collects clickable regions for top-strip presets/admin items,
+// active floating banners, and full-card overlay callouts.
+func (gs *GameState) buildAuxTargets() []auxHitTarget {
+	var out []auxHitTarget
+	_, _, presets, admins := gs.layoutTopStrip()
+	for _, p := range presets {
+		item := p.item
+		out = append(out, auxHitTarget{rect: p.rect, action: func() { item.exec(gs) }})
+	}
+	for _, a := range admins {
+		item := a.item
+		out = append(out, auxHitTarget{rect: a.rect, action: func() { item.exec(gs) }})
+	}
+	if hasOverlay() {
+		out = append(out, gs.overlayCardTargets(gs.currentOverlayScreen())...)
+	} else {
+		out = append(out, gs.bannerAuxTargets()...)
+	}
+	return out
 }
 
 // hasOverlay reports whether the current view draws a modal panel over the map.

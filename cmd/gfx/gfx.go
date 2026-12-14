@@ -48,18 +48,19 @@ var (
 	srcMono     = mustFaceSource(gomono.TTF)
 	srcMonoBold = mustFaceSource(gomonobold.TTF)
 
-	faceDisplay  = makeFace(srcBold, 22)
-	faceTitle    = makeFace(srcBold, 17)
-	faceHeading  = makeFace(srcBold, 13.5)
-	faceBody     = makeFace(srcRegular, 13)
-	faceMedium   = makeFace(srcMedium, 12.5)
-	faceButton   = makeFace(srcMedium, 11.5)
-	faceSmall    = makeFace(srcRegular, 11.5)
-	faceMicro    = makeFace(srcBold, 10)
-	faceKeycap   = makeFace(srcMonoBold, 10.5)
+	faceSplash   = makeFace(srcBold, 38)
+	faceDisplay  = makeFace(srcBold, 23)
+	faceTitle    = makeFace(srcBold, 17.5)
+	faceHeading  = makeFace(srcBold, 14)
+	faceBody     = makeFace(srcRegular, 13.5)
+	faceMedium   = makeFace(srcMedium, 13)
+	faceButton   = makeFace(srcMedium, 12)
+	faceSmall    = makeFace(srcRegular, 12)
+	faceMicro    = makeFace(srcBold, 10.5)
+	faceKeycap   = makeFace(srcMonoBold, 11)
 	faceMono     = makeFace(srcMono, 12.5)
 	faceMonoBold = makeFace(srcMonoBold, 13)
-	faceItalic   = makeFace(srcItalic, 12.5)
+	faceItalic   = makeFace(srcItalic, 13)
 )
 
 func mustFaceSource(ttf []byte) *text.GoTextFaceSource {
@@ -84,6 +85,9 @@ func makeFace(src *text.GoTextFaceSource, size float64) text.Face {
 
 // Face is the default UI body face.
 func Face() text.Face { return faceBody }
+
+// FaceSplash is used for the gilded splash title crest.
+func FaceSplash() text.Face { return faceSplash }
 
 // FaceDisplay is used for major titles such as harbour banners.
 func FaceDisplay() text.Face { return faceDisplay }

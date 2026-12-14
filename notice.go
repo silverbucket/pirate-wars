@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -16,10 +17,6 @@ import (
 const noticeDuration = 2500 * time.Millisecond
 
 // notice is a short-lived message shown across the top of the viewport.
-//
-// Several commands used to fail silently — examining with nothing in sight,
-// docking away from a town — which leaves the player unable to tell a broken
-// key from an unmet condition.
 type notice struct {
 	text    string
 	shownAt time.Time
@@ -38,6 +35,19 @@ func (gs *GameState) activeNotice() string {
 	return gs.notice.text
 }
 
+// pausedBannerRect computes the paused banner frame for both drawing and hit-testing.
+func pausedBannerRect() image.Rectangle {
+	mid := viewportRect.Min.X + viewportRect.Dx()/2
+	y := viewportRect.Min.Y + 18
+	fHead := gfx.FaceHeading()
+	fBody := gfx.FaceSmall()
+	pW := gfx.TextWidthFace("PAUSED", fHead)
+	rW := gfx.TextWidthFace("Resume sailing", fBody)
+	kW := gfx.TextWidthFace("Space", gfx.FaceKeycap()) + 10
+	w := 18 + 14 + pW + 16 + kW + 8 + rW + 18
+	return image.Rect(mid-w/2, y, mid+w/2, y+38)
+}
+
 // drawNotice renders the current message or paused state as a sleek floating banner.
 func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	msg := gs.activeNotice()
@@ -49,39 +59,32 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		return
 	}
 
-	mid := viewportRect.Min.X + viewportRect.Dx()/2
-	y := viewportRect.Min.Y + 18
-
 	if isPausedBanner {
-		// Rich paused banner with pause icon + Space keycap.
-		fHead := gfx.FaceHeading()
-		fBody := gfx.FaceSmall()
-		pW := gfx.TextWidthFace("PAUSED", fHead)
-		rW := gfx.TextWidthFace("Resume sailing", fBody)
-		kW := gfx.TextWidthFace("Space", gfx.FaceKeycap()) + 10
-		w := 18 + 14 + pW + 16 + kW + 8 + rW + 18
-		h := 36
-		rect := image.Rect(mid-w/2, y, mid+w/2, y+h)
+		rect := pausedBannerRect()
+		h := rect.Dy()
 		drawDropShadow(screen, rect, 8)
 		fillRoundedRect(screen, rect, 8, colorNoticeBg)
 		strokeRoundedRect(screen, rect, 8, 1.2, colorWarn)
 
-		// Pause double-bar icon.
 		ix := float32(rect.Min.X + 16)
-		iy := float32(rect.Min.Y + 11)
+		iy := float32(rect.Min.Y + 12)
 		vector.DrawFilledRect(screen, ix, iy, 3.5, 14, colorWarn, false)
 		vector.DrawFilledRect(screen, ix+6, iy, 3.5, 14, colorWarn, false)
 
+		fHead := gfx.FaceHeading()
+		fBody := gfx.FaceSmall()
+		pW := gfx.TextWidthFace("PAUSED", fHead)
 		cx := rect.Min.X + 34
 		drawTextFace(screen, "PAUSED", cx, rect.Min.Y+(h-gfx.TextHeightFace(fHead))/2, fHead, colorWarn)
 		cx += pW + 14
-		// Vertical divider dot
 		vector.DrawFilledCircle(screen, float32(cx-7), float32(rect.Min.Y+h/2), 1.5, colorPanelEdge, true)
-		kw := drawKeycap(screen, "Space", cx, rect.Min.Y+(h-gfx.TextHeightFace(gfx.FaceKeycap())-5)/2, true)
+		kw := drawKeycap(screen, "Space", cx, rect.Min.Y+(h-gfx.TextHeightFace(gfx.FaceKeycap())-4)/2, true)
 		drawTextFace(screen, "Resume sailing", cx+kw+8, rect.Min.Y+(h-gfx.TextHeightFace(fBody))/2, fBody, colorText)
 		return
 	}
 
+	mid := viewportRect.Min.X + viewportRect.Dx()/2
+	y := viewportRect.Min.Y + 18
 	f := gfx.FaceMedium()
 	tw := gfx.TextWidthFace(msg, f)
 	th := gfx.TextHeightFace(f)
@@ -92,7 +95,6 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	fillRoundedRect(screen, rect, 8, colorNoticeBg)
 	strokeRoundedRect(screen, rect, 8, 1.2, colorBrass)
 
-	// Accent diamond indicator on left.
 	dx := float32(rect.Min.X + 15)
 	dy := float32(rect.Min.Y + h/2)
 	drawDiamond(screen, dx, dy, 4, colorBrassBright)
@@ -111,31 +113,10 @@ func drawDiamond(dst *ebiten.Image, cx, cy, r float32, c color.Color) {
 	vector.FillPath(dst, &p, nil, op)
 }
 
-// drawHarbour stays visible until the captain docks or sets sail, framed as an
-// inviting maritime arrival placard with crisp keycap prompts.
-func drawHarbour(screen *ebiten.Image, name string) {
+// harbourBannerLayout returns the placard bounds and clickable rects for Visit port / Set sail.
+func harbourBannerLayout(name string) (panel, visitRect, sailRect image.Rectangle) {
 	mid := viewportRect.Min.X + viewportRect.Dx()/2
 	nameW := gfx.TextWidthFace(name, gfx.FaceDisplay())
-	promptW := 272
-	w := max(max(nameW+68, promptW+48), 320)
-	h := 94
-	y := viewportRect.Min.Y + 18
-	panel := image.Rect(mid-w/2, y, mid+w/2, y+h)
-
-	drawDropShadow(screen, panel, 10)
-	fillRoundedRect(screen, panel, 10, colorNoticeBg)
-	strokeRoundedRect(screen, panel, 10, 1.5, colorBrass)
-	strokeRoundedRect(screen, panel.Inset(3), 7, 1, nrgba(148, 122, 74, 110))
-
-	// Micro-header above port name.
-	drawTextCentered(screen, "HARBOUR ANCHORAGE", mid, panel.Min.Y+10, gfx.FaceMicro(), colorBrass)
-	// Crisp display port name.
-	drawTextCentered(screen, name, mid, panel.Min.Y+25, gfx.FaceDisplay(), colorBrassBright)
-
-	// Subtle brass hairline separating title and prompts.
-	drawDivider(screen, panel.Min.X+24, panel.Max.X-24, panel.Min.Y+55, colorSubtleEdge)
-
-	// Keycap prompts centered cleanly on the bottom strip.
 	fPrompt := gfx.FaceSmall()
 	fKey := gfx.FaceKeycap()
 	k1W := gfx.TextWidthFace("Enter", fKey) + 10
@@ -143,18 +124,80 @@ func drawHarbour(screen *ebiten.Image, name string) {
 	k2W := gfx.TextWidthFace("W", fKey) + 10
 	l2W := gfx.TextWidthFace("Set sail", fPrompt)
 	sepW := 26
-	totalW := k1W + 6 + l1W + sepW + k2W + 6 + l2W
+	promptW := k1W + 6 + l1W + sepW + k2W + 6 + l2W
 
-	x := mid - totalW/2
-	rowY := panel.Min.Y + 64
-	keyH := gfx.TextHeightFace(fKey) + 5
-	txtY := rowY + (keyH-gfx.TextHeightFace(fPrompt))/2
+	w := max(max(nameW+72, promptW+54), 328)
+	h := 96
+	y := viewportRect.Min.Y + 18
+	panel = image.Rect(mid-w/2, y, mid+w/2, y+h)
 
-	x += drawKeycap(screen, "Enter", x, rowY, true) + 6
-	drawTextFace(screen, "Visit port", x, txtY, fPrompt, colorText)
-	x += l1W + sepW/2
-	vector.DrawFilledCircle(screen, float32(x), float32(rowY+keyH/2), 1.8, colorBrassDim, true)
-	x += sepW/2
-	x += drawKeycap(screen, "W", x, rowY, true) + 6
-	drawTextFace(screen, "Set sail", x, txtY, fPrompt, colorText)
+	x := mid - promptW/2
+	rowY := panel.Min.Y + 62
+	rowH := 26
+	visitRect = image.Rect(x-6, rowY, x+k1W+6+l1W+6, rowY+rowH)
+	sailX := x + k1W + 6 + l1W + sepW
+	sailRect = image.Rect(sailX-6, rowY, sailX+k2W+6+l2W+6, rowY+rowH)
+	return panel, visitRect, sailRect
+}
+
+// drawHarbour stays visible until the captain docks or sets sail, framed as an
+// inviting maritime arrival placard with clickable keycap prompts.
+func drawHarbour(screen *ebiten.Image, name string) {
+	mid := viewportRect.Min.X + viewportRect.Dx()/2
+	panel, visitRect, sailRect := harbourBannerLayout(name)
+
+	drawDropShadow(screen, panel, 10)
+	fillRoundedRect(screen, panel, 10, colorNoticeBg)
+	strokeRoundedRect(screen, panel, 10, 1.5, colorBrass)
+	strokeRoundedRect(screen, panel.Inset(3), 7, 1, nrgba(148, 122, 74, 110))
+
+	drawTextCentered(screen, "HARBOUR ANCHORAGE", mid, panel.Min.Y+10, gfx.FaceMicro(), colorBrass)
+	drawTextCentered(screen, name, mid, panel.Min.Y+25, gfx.FaceDisplay(), colorBrassBright)
+	drawDivider(screen, panel.Min.X+24, panel.Max.X-24, panel.Min.Y+56, colorSubtleEdge)
+
+	mx, my := ebiten.CursorPosition()
+	if mx >= visitRect.Min.X && mx < visitRect.Max.X && my >= visitRect.Min.Y && my < visitRect.Max.Y {
+		fillRoundedRect(screen, visitRect, 5, colorGoodBg)
+	}
+	if mx >= sailRect.Min.X && mx < sailRect.Max.X && my >= sailRect.Min.Y && my < sailRect.Max.Y {
+		fillRoundedRect(screen, sailRect, 5, colorButtonHover)
+	}
+
+	fPrompt := gfx.FaceSmall()
+	fKey := gfx.FaceKeycap()
+	keyH := gfx.TextHeightFace(fKey) + 4
+	rowY := visitRect.Min.Y + (visitRect.Dy()-keyH)/2
+	txtY := visitRect.Min.Y + (visitRect.Dy()-gfx.TextHeightFace(fPrompt))/2
+
+	vx := visitRect.Min.X + 6
+	vx += drawKeycap(screen, "Enter", vx, rowY, true) + 6
+	drawTextFace(screen, "Visit port", vx, txtY, fPrompt, colorGood)
+
+	dotX := (visitRect.Max.X + sailRect.Min.X) / 2
+	vector.DrawFilledCircle(screen, float32(dotX), float32(visitRect.Min.Y+visitRect.Dy()/2), 1.8, colorBrassDim, true)
+
+	sx := sailRect.Min.X + 6
+	sx += drawKeycap(screen, "W", sx, rowY, true) + 6
+	drawTextFace(screen, "Set sail", sx, txtY, fPrompt, colorText)
+}
+
+// bannerAuxTargets registers clickable hit areas for active floating banners.
+func (gs *GameState) bannerAuxTargets() []auxHitTarget {
+	var out []auxHitTarget
+	if gs.paused && ViewType == world.ViewTypeMainMap && gs.activeNotice() == "" {
+		out = append(out, auxHitTarget{
+			rect:   pausedBannerRect(),
+			action: gs.togglePause,
+		})
+	}
+	if !gs.paused && ViewType == world.ViewTypeMainMap && gs.player != nil && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
+		if port := gs.adjacentDockTown(); port != nil {
+			_, visitRect, sailRect := harbourBannerLayout(port.GetName())
+			out = append(out,
+				auxHitTarget{rect: visitRect, action: func() { gs.tryOpenDock() }},
+				auxHitTarget{rect: sailRect, action: func() { trimPlayerSailMore(gs) }},
+			)
+		}
+	}
+	return out
 }

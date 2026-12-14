@@ -17,13 +17,13 @@ var (
 	// colorHeadingNeedle matches the bow chevron drawn on the player's ship, so
 	// the same cyan means "where you are pointed" in both places.
 	colorHeadingNeedle = color.RGBA{R: 86, G: 214, B: 236, A: 255}
-	colorWindNeedle    = color.RGBA{R: 238, G: 204, B: 118, A: 255}
+	colorWindNeedle    = color.RGBA{R: 242, G: 206, B: 118, A: 255}
 	colorCompassFace   = color.RGBA{R: 15, G: 22, B: 33, A: 255}
-	colorCompassInner  = color.RGBA{R: 20, G: 30, B: 44, A: 255}
+	colorCompassInner  = color.RGBA{R: 21, G: 31, B: 46, A: 255}
 )
 
 // compassSize is the diameter of the side panel compass in pixels.
-const compassSize = 124
+const compassSize = 128
 
 // facingVector returns the unit screen-space direction for a facing, with
 // diagonals normalised so all eight needles are the same length.
@@ -36,8 +36,8 @@ func facingVector(f common.Facing) (float64, float64) {
 	return x, y
 }
 
-// drawCompass renders a nautical brass compass rose with heading needle,
-// downwind wind vane, favorable-wind sector arc, and cardinal points.
+// drawCompass renders a nautical brass compass rose with geometrically distinct
+// wind and heading indicators so aligned downwind courses remain unmistakably clear.
 func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facing, wind *sailing.Wind) {
 	cx := float32(bounds.Min.X + bounds.Dx()/2)
 	cy := float32(bounds.Min.Y + bounds.Dy()/2)
@@ -47,12 +47,13 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	vector.DrawFilledCircle(dst, cx, cy+1.5, r+2, nrgba(5, 8, 14, 140), true)
 	vector.DrawFilledCircle(dst, cx, cy, r+1, colorBrassDim, true)
 	vector.DrawFilledCircle(dst, cx, cy, r-1, colorCompassFace, true)
-	vector.DrawFilledCircle(dst, cx, cy, r*0.70, colorCompassInner, true)
-	vector.StrokeCircle(dst, cx, cy, r*0.70, 1, nrgba(64, 86, 114, 120), true)
+	vector.DrawFilledCircle(dst, cx, cy, r*0.58, colorCompassInner, true)
+	vector.StrokeCircle(dst, cx, cy, r*0.58, 1, nrgba(64, 86, 114, 120), true)
 
-	// Subtle compass rose crosshairs.
-	vector.StrokeLine(dst, cx, cy-r+15, cx, cy+r-15, 1, nrgba(64, 86, 114, 75), true)
-	vector.StrokeLine(dst, cx-r+15, cy, cx+r-15, cy, 1, nrgba(64, 86, 114, 75), true)
+	// Crosshairs stay strictly inside the inner ring so they never pierce N/E/S/W.
+	innerR := r * 0.50
+	vector.StrokeLine(dst, cx, cy-innerR, cx, cy+innerR, 1, nrgba(68, 90, 118, 90), true)
+	vector.StrokeLine(dst, cx-innerR, cy, cx+innerR, cy, 1, nrgba(68, 90, 118, 90), true)
 
 	// Favorable downwind arc & headwind danger arc so point-of-sail reads visually.
 	if wind != nil {
@@ -60,10 +61,10 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 		windAng := float32(math.Atan2(wy, wx))
 
 		// Favorable tailwind sector (±55° around downwind direction).
-		drawCompassArc(dst, cx, cy, r-4, windAng-0.96, windAng+0.96, 4.0, nrgba(92, 212, 152, 85))
+		drawCompassArc(dst, cx, cy, r-4, windAng-0.96, windAng+0.96, 4.0, nrgba(96, 216, 156, 95))
 		// In-irons headwind sector (±26° directly opposite downwind).
 		oppAng := windAng + math.Pi
-		drawCompassArc(dst, cx, cy, r-4, oppAng-0.46, oppAng+0.46, 4.0, nrgba(234, 110, 114, 95))
+		drawCompassArc(dst, cx, cy, r-4, oppAng-0.46, oppAng+0.46, 4.0, nrgba(238, 116, 120, 105))
 	}
 
 	// 16 minor ticks and 8 major octant ticks.
@@ -78,7 +79,7 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 			clr = colorBrassDim
 		}
 		if i%4 == 0 {
-			inner = r - 9
+			inner = r - 8
 			clr = colorBrass
 			width = 1.5
 		}
@@ -91,55 +92,67 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	// Outer brass ring highlight.
 	vector.StrokeCircle(dst, cx, cy, r-0.5, 1.5, colorBrass, true)
 
-	// Cardinal points tucked neatly inside/around the dial.
+	// Cardinal points tucked cleanly in the clear band between ticks and inner ring.
 	cf := gfx.FaceMicro()
 	ch := gfx.TextHeightFace(cf)
-	drawTextCentered(dst, "N", int(cx), int(cy-r+11), cf, colorBrassBright)
-	drawTextCentered(dst, "S", int(cx), int(cy+r-11)-ch, cf, colorTextDim)
-	drawTextFace(dst, "E", int(cx+r-17), int(cy)-ch/2, cf, colorTextDim)
+	cw := gfx.TextWidthFace("W", cf)
+	drawTextCentered(dst, "N", int(cx), int(cy-r+10), cf, colorBrassBright)
+	drawTextCentered(dst, "S", int(cx), int(cy+r-10)-ch, cf, colorTextDim)
+	drawTextFace(dst, "E", int(cx+r-10)-gfx.TextWidthFace("E", cf), int(cy)-ch/2, cf, colorTextDim)
 	drawTextFace(dst, "W", int(cx-r+10), int(cy)-ch/2, cf, colorTextDim)
+	_ = cw
 
-	// Wind vane: golden arrow pointing downwind (matching masthead pennant).
+	// Wind indicator: subtle golden wind axis across dial + prominent golden
+	// downwind pennant chevron riding on the outer bezel so it stays unmistakably
+	// legible even when the heading needle points in the exact same direction.
 	if wind != nil {
 		wx, wy := facingVector(wind.Facing)
 		px, py := -wy, wx
-		tailX := cx - float32(wx)*(r-15)
-		tailY := cy - float32(wy)*(r-15)
-		tipX := cx + float32(wx)*(r-13)
-		tipY := cy + float32(wy)*(r-13)
+		// Subtle upwind-to-downwind breeze line behind the heading needle.
+		tailX := cx - float32(wx)*(r-16)
+		tailY := cy - float32(wy)*(r-16)
+		headX := cx + float32(wx)*(r-12)
+		headY := cy + float32(wy)*(r-12)
+		drawDashedLine(dst, tailX, tailY, headX, headY, 4, 3, 1.6, nrgba(242, 206, 118, 175))
+		// Small golden tail fletch at upwind end.
+		vector.StrokeLine(dst,
+			tailX+float32(px)*4, tailY+float32(py)*4,
+			tailX+float32(wx)*4, tailY+float32(wy)*4, 1.5, colorBrass, true)
+		vector.StrokeLine(dst,
+			tailX-float32(px)*4, tailY-float32(py)*4,
+			tailX+float32(wx)*4, tailY+float32(wy)*4, 1.5, colorBrass, true)
 
-		// Shaft
-		vector.StrokeLine(dst, tailX, tailY, tipX-float32(wx)*5, tipY-float32(wy)*5, 2.2, colorWindNeedle, true)
-		// Subtle tail fletching
-		vector.StrokeLine(dst,
-			tailX+float32(px)*4-float32(wx)*2, tailY+float32(py)*4-float32(wy)*2,
-			tailX+float32(wx)*4, tailY+float32(wy)*4, 1.5, colorBrassDim, true)
-		vector.StrokeLine(dst,
-			tailX-float32(px)*4-float32(wx)*2, tailY-float32(py)*4-float32(wy)*2,
-			tailX+float32(wx)*4, tailY+float32(wy)*4, 1.5, colorBrassDim, true)
-		// Arrowhead triangle
+		// Outer-rim golden wind chevron pointing downwind, outside the cyan needle tip.
+		rimTipX := cx + float32(wx)*(r+3)
+		rimTipY := cy + float32(wy)*(r+3)
+		rimBaseX := cx + float32(wx)*(r-7)
+		rimBaseY := cy + float32(wy)*(r-7)
+		// Dark halo for high contrast against the brass rim.
 		drawTriangle(dst,
-			tipX, tipY,
-			tipX-float32(wx)*9+float32(px)*4.5, tipY-float32(wy)*9+float32(py)*4.5,
-			tipX-float32(wx)*9-float32(px)*4.5, tipY-float32(wy)*9-float32(py)*4.5,
+			rimTipX+float32(wx)*1.5, rimTipY+float32(wy)*1.5,
+			rimBaseX+float32(px)*7, rimBaseY+float32(py)*7,
+			rimBaseX-float32(px)*7, rimBaseY-float32(py)*7,
+			colorBgDeep)
+		drawTriangle(dst,
+			rimTipX, rimTipY,
+			rimBaseX+float32(px)*5.5, rimBaseY+float32(py)*5.5,
+			rimBaseX-float32(px)*5.5, rimBaseY-float32(py)*5.5,
 			colorWindNeedle)
 	}
 
-	// Player heading needle: bold sea-cyan pointer from pivot to bezel.
+	// Player heading needle: bold sea-cyan pointer from center to inner track (r-15),
+	// staying cleanly inside the outer golden wind chevron.
 	hx, hy := facingVector(heading)
 	hpx, hpy := -hy, hx
-	hTipX := cx + float32(hx)*(r-11)
-	hTipY := cy + float32(hy)*(r-11)
-	// Soft cyan glow behind tip.
-	vector.DrawFilledCircle(dst, hTipX, hTipY, 6, nrgba(86, 214, 236, 70), true)
-	// Tapered needle body.
+	hTipX := cx + float32(hx)*(r-16)
+	hTipY := cy + float32(hy)*(r-16)
+	vector.DrawFilledCircle(dst, hTipX, hTipY, 5.5, nrgba(86, 214, 236, 75), true)
 	drawTriangle(dst,
 		hTipX, hTipY,
-		cx+float32(hpx)*3.5, cy+float32(hpy)*3.5,
-		cx-float32(hpx)*3.5, cy-float32(hpy)*3.5,
+		cx+float32(hpx)*3.8, cy+float32(hpy)*3.8,
+		cx-float32(hpx)*3.8, cy-float32(hpy)*3.8,
 		colorHeadingNeedle)
-	// Short dark counterweight tail.
-	vector.StrokeLine(dst, cx, cy, cx-float32(hx)*10, cy-float32(hy)*10, 2, nrgba(48, 118, 138, 190), true)
+	vector.StrokeLine(dst, cx, cy, cx-float32(hx)*10, cy-float32(hy)*10, 2, nrgba(48, 118, 138, 195), true)
 
 	// Central brass pivot boss.
 	vector.DrawFilledCircle(dst, cx, cy, 4.5, colorBrass, true)

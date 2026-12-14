@@ -117,6 +117,8 @@ func (world *MapView) Draw(
 	// Camera top-left in world pixels, clamped to the world.
 	camX := clamp((player.x+0.5)*cell-vw/2, 0, float64(common.WorldCols)*cell-vw)
 	camY := clamp((player.y+0.5)*cell-vh/2, 0, float64(common.WorldRows)*cell-vh)
+	world.lastCamX = camX
+	world.lastCamY = camY
 
 	// Terrain pass: every cell overlapping the viewport.
 	col0 := int(camX / cell)
@@ -131,14 +133,9 @@ func (world *MapView) Draw(
 		}
 	}
 
-	highlightVisible := false
 	h := highlight.GetPos()
-	if h.X >= 0 {
-		if !highlight.IsHighlighted() {
-			highlight.Highlight(true)
-		}
-		_, _, _, a := highlight.GetColor().RGBA()
-		highlightVisible = a > 0
+	if h.X >= 0 && !highlight.IsHighlighted() {
+		highlight.Highlight(true)
 	}
 
 	// Wakes go under every hull so a ship can sail over a neighbour's trail.
@@ -157,11 +154,11 @@ func (world *MapView) Draw(
 	}
 
 	for _, v := range views {
-		if v.ship.IsHighlighted() && !highlightVisible {
-			continue
-		}
 		roll, bob := swell(v.ship, motion.Time)
-		blitRotated(dst, v.ship.GetTileImageFacing(v.octant()), v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
+		sprite := v.ship.GetTileImageFacing(v.octant())
+		// Soft sunlit drop shadow cast onto the ocean surface beneath each vessel.
+		blitShadowRotated(dst, sprite, v.x*cell-camX+4, v.y*cell-camY+bob+6, roll+v.tilt())
+		blitRotated(dst, sprite, v.x*cell-camX, v.y*cell-camY+bob, roll+v.tilt())
 	}
 
 	if h.X >= 0 && highlight.IsHighlighted() {
@@ -402,6 +399,28 @@ func blit(dst *ebiten.Image, src image.Image, x, y float64) {
 	}
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Translate(x, y)
+	dst.DrawImage(tex, op)
+}
+
+// LastCamera returns the smoothed camera top-left in world pixels from the most
+// recent Draw, keeping viewport overlays locked to moving terrain.
+func (world *MapView) LastCamera() (float64, float64) {
+	return world.lastCamX, world.lastCamY
+}
+
+// blitShadowRotated draws a translucent dark-navy hull shadow on the water.
+func blitShadowRotated(dst *ebiten.Image, src image.Image, x, y, rad float64) {
+	tex := gfx.Texture(src)
+	if tex == nil {
+		return
+	}
+	b := tex.Bounds()
+	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
+	op.ColorScale.Scale(0.06, 0.12, 0.22, 0.34)
+	op.GeoM.Translate(-float64(b.Dx())/2, -float64(b.Dy())/2)
+	op.GeoM.Rotate(rad)
+	op.GeoM.Translate(x+float64(b.Dx())/2, y+float64(b.Dy())/2)
 	dst.DrawImage(tex, op)
 }
 

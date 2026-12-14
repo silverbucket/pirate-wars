@@ -15,49 +15,41 @@ type helpSection struct {
 }
 
 // helpScreenSections is the game's manual.
-//
-// The action bar names every binding, but it cannot explain the two things a new
-// captain has no way to discover: that A and D turn relative to the current
-// heading rather than snapping to a compass point, and that furled sails are a
-// dead stop rather than a slow crawl.
 func helpScreenSections(cfg sailing.Config) []helpSection {
 	return []helpSection{
 		{
 			title: "Sailing",
 			rows: [][2]string{
-				{"A / D", "Tack one octant to port / starboard (relative to heading, 1/tick)"},
-				{"W / S", "Set more / less sail — Furled sail means stopped, not slow"},
+				{"A / D", "Tack port / starboard (relative to heading, one turn per tick)"},
+				{"W / S", "Set more / less sail — Furled sail stops the ship completely"},
 				{"1 / 2 / 3", "Jump directly to Full / Half / Furled sail"},
-				{"Space", "Pause or resume (menus pause the voyage automatically)"},
-				{"F", "Cycle voyage speed 1x, 2x, 4x, 8x (steering or coast restores 1x)"},
+				{"Space / F", "Pause/resume sailing, or cycle 1x–8x voyage speed"},
 			},
 		},
 		{
 			title: "Speed & Wind",
 			rows: [][2]string{
-				{"", "Speed = hull × sail × point of sail × wind."},
-				{"", fmt.Sprintf("Running with the wind ×%.2f; pointed into the wind (in irons) ×%.2f.",
+				{"", fmt.Sprintf("Speed = hull × sail × point of sail × wind (run ×%.2f, in irons crawls at ×%.2f).",
 					cfg.PointOfSailRun, cfg.PointOfSailIrons)},
-				{"", "Compass: cyan heading and gold wind together is fast; opposed is a standstill."},
+				{"", "Compass: cyan needle is your heading; gold outer chevron is downwind."},
 			},
 		},
 		{
 			title: "Ports & Ships",
 			rows: [][2]string{
-				{"Enter / O", "Dock at an adjacent harbour town"},
-				{"X", "Examine ships and towns in sight (← / → to cycle)"},
-				{"M", "Open the world chart / minimap"},
+				{"Enter / O", "Dock at an adjacent harbour (M Merchant, T Tavern, S Shipwright)"},
+				{"X", "Examine ships and ports in sight (← / → to cycle targets)"},
+				{"M", "Open the World Chart and view marked bearings"},
 				{"G", "Captain's log at sea or in port (← / → for pages)"},
-				{"H", "Hail a ship you have come alongside"},
+				{"H", "Hail a trader you have come alongside"},
 			},
 		},
 		{
 			title: "General",
 			rows: [][2]string{
 				{"? / F1", "Open or close Ship's Articles"},
-				{"Esc", "Back out of any screen"},
-				{"F3", "Toggle debug telemetry overlay"},
-				{"Ctrl+Q", "Quit voyage (asks for confirmation)"},
+				{"Esc", "Back out one screen or leave port"},
+				{"F3 / Ctrl+Q", "Toggle debug telemetry / Quit voyage (with confirmation)"},
 			},
 		},
 	}
@@ -68,8 +60,9 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 	rows := []overlayRow{}
 	for _, section := range helpScreenSections(gs.sailingCfg) {
 		rows = append(rows, overlayRow{
-			kind: rowSection,
-			text: strings.ToUpper(section.title),
+			kind:   rowSection,
+			text:   strings.ToUpper(section.title),
+			height: 20,
 		})
 		for _, r := range section.rows {
 			if r[0] == "" {
@@ -90,7 +83,7 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 		}
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSpacer},
+		overlayRow{kind: rowSpacer, height: 10},
 		overlayRow{buttons: []overlayAction{
 			{label: barLabelFor(helpKeyMap(), "Close help"), style: btnPrimary, do: gs.closeHelp},
 		}},
@@ -107,8 +100,8 @@ func (gs *GameState) closeHelp() {
 	ViewType = world.ViewTypeMainMap
 }
 
-// quitConfirmScreen asks before ending the voyage. Nothing is saved between
-// runs, so an unguarded Ctrl+Q next to Q on the keyboard throws the session away.
+// quitConfirmScreen asks before ending the voyage. Safe option on the left,
+// destructive Quit on the right — matching the action bar ordering.
 func (gs *GameState) quitConfirmScreen() overlayScreen {
 	return overlayScreen{
 		title:    "Abandon the Voyage?",
@@ -122,16 +115,15 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 			},
 			{kind: rowSpacer},
 			{buttons: []overlayAction{
-				{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},
 				{label: barLabelFor(quitConfirmKeyMap(), "Keep sailing"), style: btnPrimary, do: gs.cancelQuit},
+				{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},
 			}},
 		},
 	}
 }
 
 // cancelQuit dismisses the quit confirmation and restores the screen it was
-// raised from. Ctrl+Q is bound in every view, so returning to the main map would
-// discard an open dock, hail, minimap or examine as the price of a mis-key.
+// raised from.
 func (gs *GameState) cancelQuit() {
 	ViewType = gs.quitReturnView
 }
