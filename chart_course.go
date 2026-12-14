@@ -22,6 +22,7 @@ func (gs *GameState) chartWaterBounds() image.Rectangle {
 // chartPoint projects to this pixel. The arrow keys allow exact corrections.
 func (gs *GameState) tapChart(p image.Point) bool {
 	if port := gs.chartPortAt(p); port != nil {
+		gs.preview = nil
 		gs.pinPort(port)
 		return true
 	}
@@ -29,6 +30,7 @@ func (gs *GameState) tapChart(p image.Point) bool {
 	if !p.In(r) {
 		return false
 	}
+	gs.preview = nil
 	d := p.Sub(r.Min)
 	at := common.Coordinates{
 		X: (d.X*common.WorldCols + r.Dx() - 1) / r.Dx(),
@@ -46,7 +48,12 @@ var chartSteps = map[string]common.Coordinates{
 
 func (gs *GameState) chartKey(key string) bool {
 	switch key {
+	case "1", "2":
+		if gs.preview != nil && len(gs.preview.choices) == 2 {
+			gs.preview.selected = int(key[0] - '1')
+		}
 	case "P":
+		gs.preview = nil
 		ports := gs.nearbyPorts()
 		if len(ports) > 0 {
 			next := 0
@@ -69,6 +76,7 @@ func (gs *GameState) chartKey(key string) bool {
 		if !ok {
 			return false
 		}
+		gs.preview = nil
 		at := gs.player.GetPos()
 		if gs.chartCursor != nil {
 			at = *gs.chartCursor
@@ -87,6 +95,9 @@ func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
 	path := gs.course.Points
 	if len(path) == 0 {
 		path = gs.course.Route
+	}
+	if gs.preview != nil {
+		path = gs.preview.choices[gs.preview.selected].path
 	}
 	if len(path) > 0 {
 		var line vector.Path
@@ -117,6 +128,10 @@ func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
 
 func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	cx := (chart.Max.X + sidePanelRect.Min.X) / 2
+	if gs.preview != nil {
+		gs.drawPassages(dst, cx)
+		return
+	}
 	compassIcon.draw(dst, cx-48, 28, 96)
 	drawTextCentered(dst, "Course", cx, 138, menuLabel, menuGold)
 	ornament(dst, cx, 178, 72)

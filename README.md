@@ -73,6 +73,17 @@ reroutes around blocking ships and stops in docking range. **Enter** docks.
 Changing to an unqualified officer or a quartermaster cancels a port course.
 The mark stays on the chart. Assign a qualified navigator and press **N** to resume.
 
+On the chart press **V** to estimate your waypoint course or compare two
+passages to a marked port. Tap a card or press **1** for the wind-aware
+route or **2** for the fewest water tiles. Press **N** to sail the selected
+route. **V** dismisses the comparison without committing. A shortest route
+keeps its distance priority even if the wind shifts. Both routes use half
+sail in shallows and respect traffic orders.
+
+The chart estimates hours, meals and pay at the current wind and crew speed.
+It includes overdue wages. Check the time until the next wind shift and
+leave room for delays. Red amounts show projected shortfalls.
+
 Use **B** to change standing orders for delegated sailing. **Passage** allows
 nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
 if the crew cannot keep clear. **Hunt** stops for a merchant within five
@@ -101,7 +112,7 @@ Saving keeps the course and orders. Loading pauses at normal speed.
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
-| `V` | Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
+| `V` | Estimate a course on the chart. Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | Open the chart at sea or visit the merchant in port |
 | `Space` | Pause or resume sailing |

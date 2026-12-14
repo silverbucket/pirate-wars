@@ -95,6 +95,7 @@ type GameState struct {
 	tickProgress   int
 	minimapTex     *ebiten.Image
 	chartCursor    *common.Coordinates
+	preview        *passagePreview
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -438,7 +439,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	// Marked port beacon & dashed bearing line.
 	if port := gs.markedPort(); port != nil {
-		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName(), len(gs.course.Points) == 0 && len(gs.course.Route) == 0)
+		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName(), gs.preview == nil && len(gs.course.Points) == 0 && len(gs.course.Route) == 0)
 	}
 	gs.drawChartCourse(screen, mapRect)
 

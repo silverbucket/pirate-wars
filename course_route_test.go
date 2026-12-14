@@ -86,6 +86,47 @@ func TestPortRoute(t *testing.T) {
 	}
 }
 
+func TestShortestPassageKeepsClearance(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }
+	for x := 1; x <= 8; x++ {
+		for y := 1; y <= 8; y++ {
+			gs.world.SetPositionType(at(x, y), common.TerrainTypeDeepWater)
+		}
+	}
+	gs.player.SetPos(at(1, 1))
+	port := town.NewTownForTest(at(9, 9), gs.economyCfg)
+	gs.towns = town.TestTownsWith(port)
+	gs.npcs = npc.TestNpcsWith()
+	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingNW, 2)
+
+	// Seven diagonal steps sail straight into the wind. Tacking is faster.
+	short := gs.shortPortRoute(port.GetID(), false)
+	tacks := gs.portRoute(port.GetID(), false)
+	if len(short) != 7 || len(tacks) <= len(short) || gs.passageTicks(short) <= gs.passageTicks(tacks) {
+		t.Fatalf("want shorter and slower direct route, got %v versus %v", short, tacks)
+	}
+
+	gs.company.Officer.XP = 1
+	gs.company.Officer.Profile.Attributes = startingAttributes("Explorer")
+	gs.course = shipCourse{Active: true, Short: true, PortID: port.GetID(), Route: slices.Clone(short)}
+	gs.revisePassage()
+	if !slices.Equal(gs.course.Route, short) {
+		t.Fatal("navigator overrode the captain's choice of the shortest route")
+	}
+
+	// To pass the trader, the two axes must diverge by one tile in
+	// Passage or three under Avoid. Each costs one extra step.
+	gs.npcs = npc.TestNpcsWith(npc.Npc{})
+	gs.npcs.GetList()[0].SetPos(at(4, 4))
+	if path := gs.shortPortRoute(port.GetID(), false); len(path) != 8 {
+		t.Fatalf("expected one step around traffic, got %v", path)
+	}
+	if path := gs.shortPortRoute(port.GetID(), true); len(path) != 10 {
+		t.Fatalf("expected three steps for clearance, got %v", path)
+	}
+}
+
 func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
