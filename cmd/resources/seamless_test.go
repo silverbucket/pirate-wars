@@ -229,3 +229,62 @@ func TestHighlandRidgeVisibilityAndAccentSpread(t *testing.T) {
 		t.Fatalf("highland relief luminance spread %.1f too flat (min=%.1f max=%.1f)", maxL-minL, minL, maxL)
 	}
 }
+
+// TestHighlandCrossTileSlopeContinuity verifies that the biquadratic B-spline
+// eliminates shading seams across shared borders between Highland and Lowland
+// tiles (border color step matches interior texture step).
+func TestHighlandCrossTileSlopeContinuity(t *testing.T) {
+	mini := [4][4]common.TerrainType{
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland},
+		{common.TerrainTypeLowland, common.TerrainTypeHighland, common.TerrainTypeHighland, common.TerrainTypeLowland},
+		{common.TerrainTypeLowland, common.TerrainTypeHighland, common.TerrainTypeRock, common.TerrainTypeLowland},
+		{common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland, common.TerrainTypeLowland},
+	}
+	gridFor := func(cx, cy int) CellGrid3x3 {
+		var g CellGrid3x3
+		for dy := -1; dy <= 1; dy++ {
+			for dx := -1; dx <= 1; dx++ {
+				g[dx+1][dy+1] = mini[cx+dx][cy+dy]
+			}
+		}
+		return g
+	}
+	// Check vertical border between Highland (1,1) and Highland/Rock (2,1),
+	// and horizontal border between Highland (1,1) and Highland (1,2).
+	tA := RenderWorldTerrainTile(11, 11, 0, gridFor(1, 1))
+	tB := RenderWorldTerrainTile(12, 11, 0, gridFor(2, 1))
+	tC := RenderWorldTerrainTile(11, 12, 0, gridFor(1, 2))
+
+	var borderX, innerX, borderY, innerY float64
+	for i := 0; i < TileSize; i++ {
+		r1, g1, b1, _ := tA.At(TileSize-1, i).RGBA()
+		r2, g2, b2, _ := tB.At(0, i).RGBA()
+		borderX += (math.Abs(float64(r1>>8)-float64(r2>>8)) +
+			math.Abs(float64(g1>>8)-float64(g2>>8)) +
+			math.Abs(float64(b1>>8)-float64(b2>>8))) / 3.0
+
+		r3, g3, b3, _ := tA.At(TileSize-2, i).RGBA()
+		innerX += (math.Abs(float64(r1>>8)-float64(r3>>8)) +
+			math.Abs(float64(g1>>8)-float64(g3>>8)) +
+			math.Abs(float64(b1>>8)-float64(b3>>8))) / 3.0
+
+		ry1, gy1, by1, _ := tA.At(i, TileSize-1).RGBA()
+		ry2, gy2, by2, _ := tC.At(i, 0).RGBA()
+		borderY += (math.Abs(float64(ry1>>8)-float64(ry2>>8)) +
+			math.Abs(float64(gy1>>8)-float64(gy2>>8)) +
+			math.Abs(float64(by1>>8)-float64(by2>>8))) / 3.0
+
+		ry3, gy3, by3, _ := tA.At(i, TileSize-2).RGBA()
+		innerY += (math.Abs(float64(ry1>>8)-float64(ry3>>8)) +
+			math.Abs(float64(gy1>>8)-float64(gy3>>8)) +
+			math.Abs(float64(by1>>8)-float64(by3>>8))) / 3.0
+	}
+	avgBX, avgIX := borderX/TileSize, innerX/TileSize
+	avgBY, avgIY := borderY/TileSize, innerY/TileSize
+	if avgBX > avgIX*1.45+2.0 {
+		t.Fatalf("highland horizontal cross-tile seam: border step %.2f vs interior %.2f", avgBX, avgIX)
+	}
+	if avgBY > avgIY*1.45+2.0 {
+		t.Fatalf("highland vertical cross-tile seam: border step %.2f vs interior %.2f", avgBY, avgIY)
+	}
+}

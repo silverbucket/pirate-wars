@@ -318,15 +318,41 @@ func mixHash(cx, cy int) uint32 {
 	return h
 }
 
-// evalHighlandElev returns a continuous world-space elevation scalar for
-// Highland/Rock/Peak terrain so hills, sunlit crests, and shadowed bluffs
-// wrap smoothly across tile borders with zero 64px grid artifacts.
-func evalHighlandElev(hillGrid [3][3]float64, wx, wy int, u, v float64) float64 {
-	base := cornerInterp(hillGrid, u, v)
-	// Multi-scale organic ridge undulation in continuous world coordinates.
-	ridge := 0.26*fbm2(float64(wx), float64(wy), 54.0) +
-		0.14*(1.0-math.Abs(fbm2(float64(wx)+137.0, float64(wy)+89.0, 34.0)))
-	return base + ridge
+// bsplineInterp evaluates a C1-continuous biquadratic B-spline over a 3×3 cell
+// neighborhood. Both value AND analytical first derivatives (du, dv) match
+// identically across every 64px tile border (zero slope discontinuity).
+func bsplineInterp(vals [3][3]float64, u, v float64) (val, du, dv float64) {
+	wu := [3]float64{0.5 * (1 - u) * (1 - u), 0.5 + u*(1-u), 0.5 * u * u}
+	wv := [3]float64{0.5 * (1 - v) * (1 - v), 0.5 + v*(1-v), 0.5 * v * v}
+	dwu := [3]float64{-(1 - u), 1 - 2*u, u}
+	dwv := [3]float64{-(1 - v), 1 - 2*v, v}
+	for dy := 0; dy < 3; dy++ {
+		for dx := 0; dx < 3; dx++ {
+			c := vals[dx][dy]
+			val += c * wu[dx] * wv[dy]
+			du += c * dwu[dx] * wv[dy]
+			dv += c * wu[dx] * dwv[dy]
+		}
+	}
+	return val, du, dv
+}
+
+// evalHighlandElevAndSlope returns C1-continuous world-space elevation AND
+// NW->SE directional slope over a 3×3 Highland neighborhood, eliminating all
+// 64px slope seams across tile boundaries.
+func evalHighlandElevAndSlope(hillGrid [3][3]float64, wx, wy int, u, v float64) (elev, slope float64) {
+	base, du, dv := bsplineInterp(hillGrid, u, v)
+	fade := smoothstep(0.0, 0.30, base)
+	ridge := func(x, y float64) float64 {
+		return 0.24*fbm2(x, y, 56.0) + 0.12*(1.0-math.Abs(fbm2(x+137.0, y+89.0, 36.0)))
+	}
+	rHere := ridge(float64(wx), float64(wy))
+	rNW := ridge(float64(wx-6), float64(wy-6))
+	elev = base + fade*rHere
+	// Analytical C1 base step over 6px (6/64 of a tile) + continuous world-space noise step.
+	step := 6.0 / float64(TileSize)
+	slope = (du+dv)*step + fade*(rHere-rNW)
+	return elev, slope
 }
 
 // grassPresenceScalar is shared identically across Beach, Lowland, Highland,
@@ -594,62 +620,57 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// 1. Unified grass/beach ground pixel.
 			landP := sampleLandGround(grassGrid, hasGrassContrast, centerGrass > 0.5, wx, wy, u, v, grassTex, beachTex)
 
-			// 2. Strong continuous world-space Highland relief: directional NW->SE
-			// hill-shading across a 6px gradient produces unmistakable sunlit crests,
-			// lush rolling upland slopes, and shaded earthen bluffs at 1× zoom with
-			// zero 64px tile stamps or clipping.
+			// 2. C1-continuous world-space Highland relief via biquadratic B-spline:
+			// both height and analytical NW->SE slope match seamlessly across every
+			// 64px tile border (zero straight lighting seams).
 			if hasHillPresence {
-				hf := evalHighlandElev(hillGrid, wx, wy, u, v)
+				hf, slope := evalHighlandElevAndSlope(hillGrid, wx, wy, u, v)
 				if hf > 0.34 {
-					// Sample 6px northwest in continuous world space for crisp relief.
-					uNW := u - 6.0/float64(TileSize)
-					vNW := v - 6.0/float64(TileSize)
-					hfNW := evalHighlandElev(hillGrid, wx-6, wy-6, uNW, vNW)
-					slope := hf - hfNW // positive = rising SE (NW sunlit face); negative = dropping SE (SE bluff)
 					elev := smoothstep(0.34, 0.72, hf)
-
 					switch {
-					case slope < -0.022:
+					case slope < -0.020:
 						// Shaded southeastern hillside & rocky earthen bluff
-						st := smoothstep(0.022, 0.11, -slope) * elev
-						bluffTone := lerpRGBA(uplandShadow, uplandBluff, smoothstep(0.04, 0.10, -slope))
-						if -slope > 0.085 {
-							bluffTone = lerpRGBA(bluffTone, uplandBluffDark, smoothstep(0.085, 0.14, -slope))
+						st := smoothstep(0.020, 0.11, -slope) * elev
+						bluffTone := lerpRGBA(uplandShadow, uplandBluff, smoothstep(0.045, 0.105, -slope))
+						if -slope > 0.088 {
+							bluffTone = lerpRGBA(bluffTone, uplandBluffDark, smoothstep(0.088, 0.14, -slope))
 						}
-						landP = lerpRGBA(landP, bluffTone, st*0.86)
+						landP = lerpRGBA(landP, bluffTone, st*0.84)
 					case slope > 0.018:
 						// Sunlit northwestern ridge crest
 						ct := smoothstep(0.018, 0.10, slope) * elev
-						landP = lerpRGBA(landP, uplandSun, ct*0.68)
+						landP = lerpRGBA(landP, uplandSun, ct*0.66)
 					default:
-						// Elevated upland meadow with subtle warm/cool topographic modulation
+						// Elevated upland meadow with smooth topographic modulation
 						top := lerpRGBA(uplandMid, uplandSun, smoothstep(0.55, 1.10, hf)*0.55)
-						landP = lerpRGBA(landP, top, elev*0.36)
+						landP = lerpRGBA(landP, top, elev*0.35)
 					}
 				}
 			}
 
-			// 3. Sculpted multi-tile granite mountain crags for Rock/Peak with crisp
-			// directional NW->SE cliff facets (zero flat grey camouflage or stamps).
+			// 3. Sculpted C1-continuous granite mountain crags for Rock/Peak using
+			// biquadratic B-spline + broad directional light/shadow cliff masses.
 			if hasRockPresence {
-				rf := cornerInterp(rockGrid, u, v) + 0.28*fbm2(float64(wx)+19.0, float64(wy)+31.0, 32.0) +
-					0.12*(1.0-math.Abs(fbm2(float64(wx)*1.7, float64(wy)*1.7, 16.0)))
-				if rf > 0.44 {
-					rfNW := cornerInterp(rockGrid, u-5.0/float64(TileSize), v-5.0/float64(TileSize)) +
-						0.28*fbm2(float64(wx+14), float64(wy+26), 32.0) +
-						0.12*(1.0-math.Abs(fbm2(float64(wx-5)*1.7, float64(wy-5)*1.7, 16.0)))
-					rSlope := rf - rfNW
-					striation := fbm2(float64(wx)*2.0, float64(wy)*1.1, 10.0)
+				rBase, rdu, rdv := bsplineInterp(rockGrid, u, v)
+				rFade := smoothstep(0.0, 0.30, rBase)
+				cragNoise := func(x, y float64) float64 {
+					return 0.24*fbm2(x+19.0, y+31.0, 42.0) + 0.10*(1.0-math.Abs(fbm2(x, y, 22.0)))
+				}
+				cnHere := cragNoise(float64(wx), float64(wy))
+				cnNW := cragNoise(float64(wx-6), float64(wy-6))
+				rf := rBase + rFade*cnHere
+				if rf > 0.42 {
+					rSlope := (rdu+rdv)*(6.0/float64(TileSize)) + rFade*(cnHere-cnNW)
 					var crag color.RGBA
 					switch {
-					case rSlope > 0.032:
-						crag = lerpRGBA(rockLit, rockSnow, smoothstep(0.032, 0.11, rSlope)*0.65)
-					case rSlope < -0.025:
-						crag = lerpRGBA(rockMid, rockShade, smoothstep(0.025, 0.10, -rSlope))
+					case rSlope > 0.022:
+						crag = lerpRGBA(rockLit, rockSnow, smoothstep(0.022, 0.10, rSlope)*0.65)
+					case rSlope < -0.020:
+						crag = lerpRGBA(rockMid, rockShade, smoothstep(0.020, 0.095, -rSlope))
 					default:
-						crag = lerpRGBA(rockShade, rockLit, 0.45+0.30*striation)
+						crag = lerpRGBA(rockShade, rockLit, smoothstep(-0.020, 0.022, rSlope))
 					}
-					rockBlend := smoothstep(0.44, 0.66, rf)
+					rockBlend := smoothstep(0.42, 0.65, rf)
 					landP = lerpRGBA(landP, crag, rockBlend)
 				}
 			}
