@@ -49,7 +49,7 @@ func (gs *GameState) comparePassages() {
 			return
 		}
 		if !gs.canPlotPort() {
-			gs.setNotice("Port routes need a navigator with 1 XP · Plot waypoints instead")
+			gs.setNotice(gs.plotHint())
 			return
 		}
 		avoid := gs.course.Order == "Avoid"
@@ -99,6 +99,9 @@ func (gs *GameState) drawPassages(dst *ebiten.Image, cx int) {
 	drawTextCentered(dst, "Passage", cx, 37, menuLabel, menuGold)
 	drawTextCentered(dst, truncateText(gs.courseLabel(), gs.passageCard(0).Dx(), gfx.FaceHeading()), cx, 84, gfx.FaceHeading(), colorText)
 	drawTextCentered(dst, gs.course.orderLabel()+" orders", cx, 112, gfx.FaceMedium(), colorHeadingNeedle)
+	if len(p.choices) > 1 {
+		drawTextCentered(dst, gs.plannerLabel(), cx, 132, gfx.FaceMedium(), menuGold)
+	}
 	cursor := image.Pt(ebiten.CursorPosition())
 	for i, choice := range p.choices {
 		r := gs.passageCard(i)

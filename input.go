@@ -466,6 +466,7 @@ func miniMapKeyMap() KeyMap {
 			}
 			m.comparePassages()
 		}},
+		{key: []string{"T"}, cat: KeyCatAction, label: "Plot yourself", exec: (*GameState).switchPlanner},
 		{key: []string{"B"}, cat: KeyCatAction, label: "Orders", exec: (*GameState).cycleOrder},
 		{
 			key:   []string{"C"},

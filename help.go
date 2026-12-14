@@ -22,7 +22,7 @@ func helpScreenSections() []helpSection {
 				{"A / D", "Tack relative to the bow. Cyan shows heading, gold shows wind."},
 				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
 				{"Space", "Pause or resume. F cycles time, 8 toggles fast travel."},
-				{"M", "Chart. Tap water for waypoints or mark a port. N sets course."},
+				{"M", "Chart. Tap water or a port. T to plot yourself. N sets course."},
 				{"K", "Company. C for captain, A for posts, U for crew, S for ship."},
 				{"V", "Captain’s quarters. S saves, R loads."},
 				{"G", "Read the log at sea or in port. ← / → turns pages."},

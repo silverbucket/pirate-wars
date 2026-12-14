@@ -168,7 +168,8 @@ func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets ma
 // same tile. Keep the rest of the route, including the chosen berth.
 func (gs *GameState) revisePassage() {
 	c := &gs.course
-	if c.Short || len(c.Route) == 0 || !gs.company.Officer.readsWind() || gs.wind.StrengthFactor() == 0 {
+	reader := gs.company.windReader()
+	if c.Short || len(c.Route) == 0 || reader == "" || gs.wind.StrengthFactor() == 0 {
 		return
 	}
 	// Inspect twelve steps with four extra tiles of room to tack. A
@@ -184,7 +185,7 @@ func (gs *GameState) revisePassage() {
 		return
 	}
 	c.Route = append(path, c.Route[n:]...)
-	gs.watchReport(watchWind, gs.company.Officer.Name+" adjusted course for the wind")
+	gs.watchReport(watchWind, reader+" adjusted course for the wind")
 }
 
 // Estimate ticks at the present wind. A turn beyond one octant takes

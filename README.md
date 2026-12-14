@@ -82,8 +82,15 @@ Earn 1 XP by delivering a letter or doing a hero’s favor. With that hero assig
 tap a port or cycle nearby ports with **P**, then press **N**. Choosing
 a port replaces your waypoints. The navigator weighs wind and shoals,
 reroutes around blocking ships and stops in docking range. **Enter** docks.
-Changing to an unqualified officer or a quartermaster cancels a port course.
+When the crew plots, replacing the navigator with an unqualified officer or a quartermaster cancels a port course.
 The mark stays on the chart. Assign a qualified navigator and press **N** to resume.
+
+Press **T** on the chart to plot port routes yourself. You need 1 captain
+XP or at least 12 combined Seamanship and Knowledge. With both, you also
+revise wind-aware routes when the wind shifts. The watch still steers,
+and the first officer can serve as quartermaster. Press **T** again to
+return plotting to the crew. An active port passage stays with you until
+a qualified navigator can take over. Saving keeps your choice.
 
 On the chart press **V** to estimate your waypoint course or compare two
 passages to a marked port. Tap a card or press **1** for the wind-aware

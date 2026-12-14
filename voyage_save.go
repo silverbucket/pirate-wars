@@ -225,11 +225,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.markedLead = s.Mark
-	if !gs.validCourse(s.Course) || !s.Watch.valid() {
-		return nil, errInvalidVoyage
-	}
-	gs.course = s.Course.clone()
-	gs.watch = s.Watch
 	if s.Letter != "" {
 		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
 			return nil, errInvalidVoyage
@@ -250,6 +245,15 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !gs.restoreProfiles() {
 		return nil, errInvalidVoyage
 	}
+	// Captain navigation depends on XP reconstructed from the log.
+	if gs.company.CaptainPlots && !gs.company.captainCanPlot() {
+		return nil, errInvalidVoyage
+	}
+	if !gs.validCourse(s.Course) || !s.Watch.valid() {
+		return nil, errInvalidVoyage
+	}
+	gs.course = s.Course.clone()
+	gs.watch = s.Watch
 	gs.history = s.History
 	gs.paused = true
 	return gs, nil

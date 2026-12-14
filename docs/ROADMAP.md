@@ -122,11 +122,25 @@ heading at half sail. D returned control to the captain. Tests also
 checked a reload at sea, stops before rocks, shoals and waypoint turns,
 and relieving and replacing the helmsman mid-passage.
 
+### Captain-led navigation
+
+Three scripted 1280×800 voyages on seed 42 based on `43e743f` used an
+Explorer captain, Hailey Xensor with 1 XP at the helm and the default
+wind-aware passage. Enter, J, Escape, M, V, N and R reached Port Indigo
+on tick 354. Tapping Plot yourself (T) before V changed the chart and
+estimate to Captain plots. The same ship reached Port Indigo on tick 354.
+
+K, Q and K before accepting the letter made Hailey quartermaster and
+kept her at the helm. The chart showed Waypoints only until the captain
+took over plotting. The ship reached Cape Finch on tick 504. All three
+arrivals had full hull. A separate test reloaded the shortest passage to
+Cape Finch and confirmed the crew could not take over without a navigator.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
-1. Compare the captain plotting a passage with a navigator planning it. Keep the same helmsman on both voyages.
+1. Use the Cape Finch letter to compare manual purchases with quartermaster provisioning and a wage reserve.
 2. Repeat a voyage with different alerts and standing orders. Shadow a merchant, intercept it or avoid contact. Stop before committing the captain to a fight.
 3. Delegate supply purchases, wage reserves, cooking and repairs within a budget. Compare endurance, hull and morale with the same voyage under manual management.
 4. Train hands through service and mentorship. Promote a sailor through an event, then reassign the new hero without losing their history. Check warnings and consequences when the captain exceeds the watch’s abilities.
