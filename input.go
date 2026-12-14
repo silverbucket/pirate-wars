@@ -152,6 +152,8 @@ func (m *GameState) handleKeyPress(name string) {
 		}
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeVoyage:
+		m.processInput(name, voyageKeyMap())
 	case world.ViewTypeLog:
 		m.processInput(name, logKeyMap())
 	case world.ViewTypeHelp:
@@ -330,6 +332,8 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "F1"
 	case ebiten.KeyF3:
 		return "F3"
+	case ebiten.KeyDigit8, ebiten.KeyNumpad8:
+		return "8"
 	case ebiten.KeyDigit1, ebiten.KeyNumpad1:
 		return "1"
 	case ebiten.KeyDigit2, ebiten.KeyNumpad2:
@@ -343,8 +347,7 @@ func keyName(k ebiten.Key, shift bool) string {
 	return ""
 }
 
-// keyQuit opens the confirmation rather than exiting. Nothing persists between
-// runs, so quitting is the most destructive key on the board.
+// keyQuit opens the confirmation rather than exiting.
 func keyQuit(m *GameState) {
 	m.quitReturnView = ViewType
 	ViewType = world.ViewTypeQuitConfirm
@@ -479,7 +482,13 @@ func sailingKeyMap() KeyMap {
 			cat:            KeyCatAction,
 			barEnabled:     func(gs *GameState) bool { return !gs.paused },
 			disabledReason: "Resume with Space first.",
-			exec:           (*GameState).cycleRate,
+			exec:           func(gs *GameState) { gs.changeRate(gs.travelRate * 2) },
+		},
+		{
+			key: []string{"8"}, label: "Fast travel", cat: KeyCatAdmin,
+			barEnabled:     func(gs *GameState) bool { return !gs.paused },
+			disabledReason: "Resume with Space first.",
+			exec:           func(gs *GameState) { gs.changeRate(8) },
 		},
 		{
 			key:   []string{"1"},
@@ -514,6 +523,7 @@ func sailingKeyMap() KeyMap {
 			},
 		},
 		logItem(),
+		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
 		quitItem(),
 	}
 }
@@ -705,6 +715,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Dock", dockKeyMap()
 	case world.ViewTypeHail:
 		return "Hail", hailKeyMap()
+	case world.ViewTypeVoyage:
+		return "Voyage", voyageKeyMap()
 	case world.ViewTypeLog:
 		return "Captain's log", logKeyMap()
 	case world.ViewTypeHelp:

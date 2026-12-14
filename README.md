@@ -49,15 +49,23 @@ and is not something you can trim your way out of.
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
+| `V` | Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | World minimap |
 | `Space` | Pause or resume sailing |
+| `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
 | `F` | Cycle travel time through 1×, 2×, 4× and 8× |
 | `C` | Clear the marked lead while viewing the map |
 | `?` / `F1` | Help screen |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |
+
+From the sailing map, press **V**, then **S** to save. On the next launch,
+press **V**, then **R** to load. The voyage opens paused at normal speed.
+Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
+under your operating system’s user configuration directory. Keep the same
+sailing and economy settings. Incompatible saves leave the current voyage intact.
 
 At the dock, look for a letter bound for the nearest other port reachable by water.
 Press **J** to accept and mark it. The price is fixed and the letter takes no cargo

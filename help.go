@@ -23,7 +23,8 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 				{"A / D", "Tack port / starboard (relative to heading, one turn per tick)"},
 				{"W / S", "Set more / less sail — Furled sail stops the ship completely"},
 				{"1 / 2 / 3", "Jump directly to Full / Half / Furled sail"},
-				{"Space / F", "Pause/resume sailing, or cycle 1x–8x voyage speed"},
+				{"Space", "Pause or resume sailing (menus pause the voyage too)"},
+				{"F / 8", "Cycle 1x–8x speed / toggle 8x fast travel (steering restores 1x)"},
 			},
 		},
 		{
@@ -47,6 +48,7 @@ func helpScreenSections(cfg sailing.Config) []helpSection {
 		{
 			title: "General",
 			rows: [][2]string{
+				{"V", "Save or load a voyage from the sailing map"},
 				{"? / F1", "Open or close Ship's Articles"},
 				{"Esc", "Back out one screen or leave port"},
 				{"F3 / Ctrl+Q", "Toggle debug telemetry / Quit voyage (with confirmation)"},
@@ -110,7 +112,7 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 			{
 				kind:        rowCallout,
 				text:        "Unsaved Voyage Progress",
-				subtext:     "Your cargo, gold, courier contracts, and charts are not saved between runs.",
+				subtext:     "Unsaved progress will be lost. Press V at sea to save your voyage.",
 				accentColor: colorDanger,
 			},
 			{kind: rowSpacer},

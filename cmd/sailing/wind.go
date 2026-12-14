@@ -88,3 +88,12 @@ func (w *Wind) StrengthFactor() float64 {
 func (w *Wind) Label() string {
 	return common.FacingLabel(w.Facing)
 }
+
+func (w *Wind) Restore(facing common.Facing, strength, elapsed int) bool {
+	if facing < common.FacingN || facing > common.FacingNW || strength < w.cfg.WindStrengthMin || strength > max(w.cfg.WindStrengthMin, w.cfg.WindStrengthMax) || elapsed < 0 {
+		return false
+	}
+	w.Facing, w.Strength = facing, strength
+	w.ticks = elapsed % max(1, w.cfg.WindDriftTicks)
+	return true
+}

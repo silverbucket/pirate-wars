@@ -28,6 +28,7 @@ const ViewTypeHelp = 6
 // ViewTypeQuitConfirm guards Ctrl+Q, which otherwise ends the voyage instantly.
 const ViewTypeQuitConfirm = 7
 const ViewTypeLog = 8
+const ViewTypeVoyage = 9
 
 type Props struct {
 	scale       float64

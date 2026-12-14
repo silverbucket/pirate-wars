@@ -155,33 +155,46 @@ func (ns *Npcs) ForEach(fn func(n Npc)) {
 	}
 }
 
-func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Config) {
-	pos := world.ReserveDeepWaterSpawn()
-	tradeTowns := []town.Town{}
-
-	tryCount := 0
-	for {
-		tryCount++
-
-		newTown, _ := towns.GetRandomTown(ns.rng)
-		// ensure towns are unique
-		if len(tradeTowns) > 2 {
-			break
-		} else if len(tradeTowns) == 2 {
-			if common.CoordsMatch(newTown.GetPos(), tradeTowns[0].GetPos()) || !newTown.AccessibleFrom(pos) {
-				// either same town, or inaccessible from position
-				if tryCount > 20 {
-					// abort creation
-					//ns.logger.Info(fmt.Sprintf("Failed creating npc at position %d, skipping [town: %v, accessible?: %v]", pos, newTown.GetPos(), newTown.AccessibleFrom(pos)))
-					return
-				}
-				// try again
-				continue
+// A trader must leave its current berth before it can unload again.
+func separatePorts(a, b town.Town, water func(common.Coordinates) bool) bool {
+	if a.GetID() == b.GetID() {
+		return false
+	}
+	for _, cell := range a.GetPositions() {
+		for _, dir := range common.Directions {
+			p := common.AddDirection(cell, dir)
+			if common.Inbounds(p) && b.Alongside(p) && water(p) {
+				return false
 			}
 		}
-		tradeTowns = append(tradeTowns, newTown)
 	}
+	return true
+}
 
+func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Config) {
+	// Keep the original route draws so unrelated ships retain their seeded
+	// names, cargo and destinations. Use the spare port if the first pair overlaps.
+	first, err := towns.GetRandomTown(ns.rng)
+	if err != nil {
+		return
+	}
+	second, _ := towns.GetRandomTown(ns.rng)
+	for attempt := 0; ; attempt++ {
+		spare, _ := towns.GetRandomTown(ns.rng)
+		if first.GetID() != spare.GetID() {
+			if !separatePorts(first, second, world.IsPassableByBoat) {
+				second = spare
+			}
+			if separatePorts(first, second, world.IsPassableByBoat) {
+				break
+			}
+		}
+		if attempt >= 18 {
+			return
+		}
+	}
+	_, _ = towns.GetRandomTown(ns.rng) // original final draw
+	pos := world.ReserveDeepWaterSpawn()
 	flag := common.GetRandomFlag(ns.rng)
 
 	npc := Npc{
@@ -194,7 +207,7 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 		agenda: Agenda{
 			goal:        GoalTypeTrade,
 			tradeTarget: 0,
-			tadeRoute:   tradeTowns,
+			tadeRoute:   []town.Town{first, second},
 		},
 	}
 	npc.loadTraderCargo(cfg, ns.rng)
@@ -245,7 +258,8 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		npc := &ns.list[i]
 		targetTown := &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
 
-		if targetTown.HeatMap.GetCost(npc.avatar.GetPos()) < 3 {
+		// Shallow water adds ten to route cost even at the quay.
+		if targetTown.Alongside(npc.GetPos()) {
 			oldTown := npc.agenda.tadeRoute[npc.agenda.tradeTarget]
 			if live := towns.GetByID(oldTown.GetID()); live != nil {
 				npc.dumpCargoAtTown(live, econCfg)
@@ -331,4 +345,30 @@ func (ns *Npcs) GetVisible(c common.Coordinates, vr window.Dimensions) Npcs {
 		sorted.list = append(sorted.list, viewable[key])
 	}
 	return sorted
+}
+
+// Passage records the current leg of the route generated from the voyage seed.
+type Passage struct {
+	Ship        entities.Navigation
+	Target      int
+	Destination string
+	Good        economy.Good
+	Amount      int
+}
+
+func (n *Npc) Passage() Passage {
+	dest, _ := n.DestinationTown()
+	return Passage{n.avatar.Navigation(), n.agenda.tradeTarget, dest.GetID(), n.traderGood, n.traderAmount}
+}
+
+func (n *Npc) RestorePassage(p Passage) bool {
+	if p.Amount < 0 || p.Good < economy.GoodRum || p.Good > economy.GoodCloth {
+		return false
+	}
+	if p.Target < 0 || p.Target > 1 || p.Target >= len(n.agenda.tadeRoute) || n.agenda.tadeRoute[p.Target].GetID() != p.Destination {
+		return false
+	}
+	n.agenda.tradeTarget = p.Target
+	n.traderGood, n.traderAmount = p.Good, p.Amount
+	return n.avatar.RestoreNavigation(p.Ship)
 }

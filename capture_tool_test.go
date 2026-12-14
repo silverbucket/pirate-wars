@@ -532,6 +532,13 @@ func TestMain(m *testing.M) {
 				},
 			},
 			{
+				name: "25-voyage-quarters",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.handleKeyPress("V")
+				},
+			},
+			{
 				name: "22b-sailing-nw",
 				setup: func(gs *GameState) {
 					*gs = *base()

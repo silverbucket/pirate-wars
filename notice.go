@@ -48,14 +48,41 @@ func pausedBannerRect() image.Rectangle {
 	return image.Rect(mid-w/2, y, mid+w/2, y+38)
 }
 
-// drawNotice renders the current message or paused state as a sleek floating banner.
+// arrivalDockPort returns the marked destination port when the captain arrives
+// alongside it under sail (used for the arrival docking prompt).
+func (gs *GameState) arrivalDockPort() string {
+	if ViewType != world.ViewTypeMainMap || gs.paused || gs.player == nil || gs.player.GetSail() == sailing.SailFurled {
+		return ""
+	}
+	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() {
+		return port.GetName()
+	}
+	return ""
+}
+
+// arrivalBannerRect computes the floating arrival docking banner bounds.
+func arrivalBannerRect(portName string) image.Rectangle {
+	mid := viewportRect.Min.X + viewportRect.Dx()/2
+	y := viewportRect.Min.Y + 18
+	fHead := gfx.FaceHeading()
+	fBody := gfx.FaceSmall()
+	pW := gfx.TextWidthFace(portName, fHead)
+	kW := gfx.TextWidthFace("Enter", gfx.FaceKeycap()) + 10
+	dW := gfx.TextWidthFace("Dock", fBody)
+	w := 18 + 14 + pW + 16 + kW + 8 + dW + 18
+	return image.Rect(mid-w/2, y, mid+w/2, y+38)
+}
+
+// drawNotice renders the current message, paused state, or destination arrival
+// docking prompt as a sleek floating banner.
 func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	msg := gs.activeNotice()
 	isPausedBanner := false
 	if msg == "" && gs.paused && ViewType == world.ViewTypeMainMap {
 		isPausedBanner = true
 	}
-	if msg == "" && !isPausedBanner {
+	arrivalPort := gs.arrivalDockPort()
+	if msg == "" && !isPausedBanner && arrivalPort == "" {
 		return
 	}
 
@@ -81,6 +108,30 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		kw := drawKeycap(screen, "Space", cx, rect.Min.Y+(h-gfx.TextHeightFace(gfx.FaceKeycap())-4)/2, true)
 		drawTextFace(screen, "Resume sailing", cx+kw+8, rect.Min.Y+(h-gfx.TextHeightFace(fBody))/2, fBody, colorText)
 		return
+	}
+
+	if msg == "" && arrivalPort != "" {
+		rect := arrivalBannerRect(arrivalPort)
+		h := rect.Dy()
+		drawDropShadow(screen, rect, 8)
+		fillRoundedRect(screen, rect, 8, colorNoticeBg)
+		strokeRoundedRect(screen, rect, 8, 1.3, colorGoodEdge)
+
+		drawDiamond(screen, float32(rect.Min.X+18), float32(rect.Min.Y+h/2), 4, colorGood)
+		fHead := gfx.FaceHeading()
+		fBody := gfx.FaceSmall()
+		pW := gfx.TextWidthFace(arrivalPort, fHead)
+		cx := rect.Min.X + 32
+		drawTextFace(screen, arrivalPort, cx, rect.Min.Y+(h-gfx.TextHeightFace(fHead))/2, fHead, colorBrassBright)
+		cx += pW + 16
+		vector.DrawFilledCircle(screen, float32(cx-8), float32(rect.Min.Y+h/2), 1.5, colorPanelEdge, true)
+		kw := drawKeycap(screen, "Enter", cx, rect.Min.Y+(h-gfx.TextHeightFace(gfx.FaceKeycap())-4)/2, true)
+		drawTextFace(screen, "Dock", cx+kw+8, rect.Min.Y+(h-gfx.TextHeightFace(fBody))/2, fBody, colorGood)
+		return
+	}
+
+	if arrivalPort != "" {
+		msg += "  ·  " + arrivalPort + " [Enter] Dock"
 	}
 
 	mid := viewportRect.Min.X + viewportRect.Dx()/2
@@ -198,6 +249,12 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 				auxHitTarget{rect: sailRect, action: func() { trimPlayerSailMore(gs) }},
 			)
 		}
+	}
+	if portName := gs.arrivalDockPort(); portName != "" && gs.activeNotice() == "" {
+		out = append(out, auxHitTarget{
+			rect:   arrivalBannerRect(portName),
+			action: func() { gs.tryOpenDock() },
+		})
 	}
 	return out
 }

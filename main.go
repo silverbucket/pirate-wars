@@ -52,6 +52,8 @@ var (
 )
 
 type GameState struct {
+	windSource, traderSource *rand.PCG
+
 	history       []logEntry
 	logPage       int
 	logReturnView int
@@ -112,23 +114,25 @@ func initGameState(logger *zap.SugaredLogger) *GameState {
 }
 
 func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
-	stream := func(domain uint64) *rand.Rand { return rand.New(rand.NewPCG(seed, domain)) }
+	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
 	sailingCfg := sailing.LoadConfig("sailing.cfg")
 	economyCfg := economy.LoadConfig("economy.cfg")
 	gs := GameState{
-		seed:        seed,
-		travelRate:  1,
-		initialized: false,
-		sailingCfg:  sailingCfg,
-		wind:        sailing.NewWindWithRNG(sailingCfg, stream(1)),
-		economyCfg:  economyCfg,
-		clock:       economy.NewClock(economyCfg.TicksPerDay),
-		hold:        player.NewHold(economyCfg),
+		seed:         seed,
+		windSource:   windSource,
+		traderSource: traderSource,
+		travelRate:   1,
+		initialized:  false,
+		sailingCfg:   sailingCfg,
+		wind:         sailing.NewWindWithRNG(sailingCfg, rand.New(windSource)),
+		economyCfg:   economyCfg,
+		clock:        economy.NewClock(economyCfg.TicksPerDay),
+		hold:         player.NewHold(economyCfg),
 	}
 	gs.logger = logger
-	gs.world = world.Init(gs.logger, stream(2))
-	gs.towns = town.Init(gs.world, gs.logger, economyCfg, stream(3))
-	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, stream(4))
+	gs.world = world.Init(gs.logger, rand.New(rand.NewPCG(seed, 2)))
+	gs.towns = town.Init(gs.world, gs.logger, economyCfg, rand.New(rand.NewPCG(seed, 3)))
+	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, rand.New(traderSource))
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing)
 	gs.initialized = true
 	return &gs

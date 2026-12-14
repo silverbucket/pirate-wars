@@ -1,0 +1,89 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"pirate-wars/cmd/world"
+)
+
+func voyageKeyMap() KeyMap {
+	return KeyMap{
+		{key: []string{"S"}, label: "Save", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(true) }},
+		{key: []string{"R"}, label: "Load", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(false) }},
+		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
+		quitItem(),
+	}
+}
+
+func (gs *GameState) voyageScreen() overlayScreen {
+	km := voyageKeyMap()
+	styles := []buttonStyle{btnPrimary, btnInfo, btnGhost}
+	buttons := make([]overlayAction, 0, 3)
+	for i, item := range km[:3] {
+		exec := item.exec
+		buttons = append(buttons, overlayAction{
+			label: barLabelFor(km, item.label),
+			style: styles[i],
+			do:    func() { exec(gs) },
+		})
+	}
+	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
+	return overlayScreen{
+		title:    "Captain's Quarters",
+		subtitle: "Save & Load Voyage",
+		rows: []overlayRow{
+			{
+				kind: rowKPI,
+				kpis: []kpiCell{
+					{label: "VOYAGE DAY", value: fmt.Sprintf("Day %d", day), color: colorText},
+					{label: "SHIP'S CLOCK", value: gs.clock.TimeOfDay(), color: colorHeading},
+					{label: "GOLD ABOARD", value: fmt.Sprintf("%dg", gs.hold.Gold), color: colorBrassBright},
+				},
+			},
+			{
+				kind:        rowCallout,
+				text:        "Single Voyage Save Slot",
+				subtext:     "Save replaces your previous voyage. Load discards unsaved progress and returns paused (Space to resume).",
+				accentColor: colorBrass,
+			},
+			{kind: rowSpacer},
+			{buttons: buttons},
+		},
+	}
+}
+
+func (gs *GameState) voyageFile(save bool) {
+	ViewType = world.ViewTypeMainMap
+	base, err := os.UserConfigDir()
+	if err != nil {
+		gs.setNotice("Cannot locate the save folder.")
+		return
+	}
+	dir := filepath.Join(base, "pirate-wars")
+	path := filepath.Join(dir, "voyage.sav")
+	if save {
+		if err = os.MkdirAll(dir, 0700); err == nil {
+			err = gs.saveVoyage(path)
+		}
+		if err != nil {
+			gs.setNotice("Save failed. Check folder permissions and free space.")
+			return
+		}
+		gs.setNotice("Voyage saved.")
+		return
+	}
+	err = gs.loadVoyage(path)
+	switch {
+	case err == nil:
+		gs.setNotice("Voyage loaded. Press Space to resume.")
+	case errors.Is(err, os.ErrNotExist):
+		gs.setNotice("No saved voyage yet.")
+	case errors.Is(err, errIncompatible):
+		gs.setNotice("Save requires the original game version and settings.")
+	default:
+		gs.setNotice("Cannot read save. Current voyage kept.")
+	}
+}
