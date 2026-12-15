@@ -8,13 +8,15 @@ import (
 
 func (gs *GameState) fleetKey(key string) bool {
 	switch key {
-	case "F", "X", "E", "P":
+	case "F", "X", "E", "P", "A":
 		if gs.fleet.Port != "" && gs.fleet.Destination == "" && len(gs.order.ports) > 0 {
 			mission := surveyMission
 			if key == "F" {
 				mission = followMission
 			} else if key == "E" {
 				mission = escortMission
+			} else if key == "A" {
+				mission = raidMission
 			} else if key == "P" {
 				mission = patrolMission
 			}
@@ -97,6 +99,9 @@ func (gs *GameState) fleetScreen() overlayScreen {
 				route := gs.order.ports[gs.order.index]
 				dest := route.Port
 				hint := "Price may change · Collect your officer there."
+				if gs.order.mission == raidMission {
+					hint = "Sell up to 5 here · No raids during truces."
+				}
 				if gs.order.mission == surveyMission || gs.order.mission == patrolMission {
 					hint = "Collect your officer at the destination."
 				}
@@ -119,6 +124,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{
 				choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"), choice(patrolMission, "Patrol", "P"),
 			}}, overlayRow{buttons: []overlayAction{
+				choice(raidMission, "Raid", "A"),
 				{label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
 			}})
 		}
@@ -179,7 +185,9 @@ func (gs *GameState) missionReport(atYard bool) []overlayRow {
 		expenses += cost
 	}
 	rows := []overlayRow{{kind: rowCallout, icon: hatIcon, text: "Captain " + gs.company.Away.Name, subtext: status}, {text: fmt.Sprintf("%d company hands · %d hired · %dg per leg", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, cost)}}
-	if f.Mission == patrolMission {
+	if f.Mission == raidMission {
+		rows = append(rows, gs.raidReport(expenses)...)
+	} else if f.Mission == patrolMission {
 		rows = append(rows, gs.patrolRow(expenses))
 		if n := f.Sightings.count(); n > 0 {
 			last := gs.npcs.GetByID(f.Sightings[n-1])
@@ -230,7 +238,9 @@ func (gs *GameState) missionReport(atYard bool) []overlayRow {
 		if f.Delivered {
 			detail = "Return empty. Keep the sale proceeds."
 		}
-		if f.Mission == patrolMission {
+		if f.Mission == raidMission && f.Units == 0 {
+			detail = "Stop raiding and return empty."
+		} else if f.Mission == patrolMission {
 			detail = "Abandon the patrol and forgo payment."
 			if f.Delivered {
 				detail = "Return with the patrol payment."
@@ -263,6 +273,13 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 }
 
 func (gs *GameState) sloopTaskRow() overlayRow {
+	if gs.order.mission == raidMission {
+		target := rivalFlag(gs.commission)
+		if target == "" {
+			target = "rival"
+		}
+		return overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Raid · One %s demand within %d tiles", target, raidRange), subtext: fmt.Sprintf("Below %d hands yield · Spend letter either way · %s −1", raidStrength(gs.order.hands), target)}
+	}
 	if gs.order.mission == patrolMission {
 		return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · Watch within %d tiles · No cargo", sightingRange), subtext: fmt.Sprintf("%dg per distinct merchant on arrival · Max %dg · 3 earn +1 XP", sightingPay, sightingPay*patrolLimit)}
 	}

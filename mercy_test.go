@@ -78,9 +78,22 @@ func TestMerchantRemembersRelease(t *testing.T) {
 		t.Fatal("new demand should cancel the favor")
 	}
 	reload(offer)
+	// This is a new shipment. A remembered favor alone keeps it off the
+	// sloop's list until the merchant changes captains.
+	gs.npcs = npc.TestNpcsWith(*gs.hailedTrader())
+	gs.commission = "English"
+	gs.fleet = tradeSloop{Mission: raidMission, RaidIssuer: gs.commission, OrderedBy: gs.company.Command.ID, Position: gs.player.GetPos()}
+	gs.raidMerchant()
+	if gs.fleet.RaidShip != "" || gs.commission == "" || !gs.canGrantPassage() {
+		t.Fatal("sloop took the new shipment from a captain who owed a favor")
+	}
 	gs.hailedTrader().AppointCaptain("Another captain")
 	if gs.canGrantPassage() {
 		t.Fatal("new captain inherited a favor")
+	}
+	gs.raidMerchant()
+	if gs.fleet.RaidShip != id || gs.commission != "" || gs.fleet.Units != 3 {
+		t.Fatal("new captain incorrectly protected from the sloop")
 	}
 	for i, p := range offer.Traders {
 		if p.SparedBy == 0 {

@@ -46,12 +46,12 @@ func (gs *GameState) demandCargo() {
 	consequence := "+1 notoriety"
 	if gs.licensed(flag) {
 		consequence = gs.commission + " commission used"
-		gs.commission = ""
+		gs.spendCommission()
 	} else {
 		gs.raiseNotoriety(1)
 		if gs.commission != "" && gs.commission == flag {
 			consequence += ", commission lost"
-			gs.commission = ""
+			gs.spendCommission()
 		}
 	}
 	gs.changeStanding(flag, -1)
