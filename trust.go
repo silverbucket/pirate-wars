@@ -40,6 +40,9 @@ func (o officer) trustMorale(id int) int {
 }
 
 func (o officer) trustLabel(id int) string {
+	if o.Promise.betrayed(id) {
+		return "Betrayed"
+	}
 	switch o.trustMorale(id) {
 	case 2:
 		return "Loyal"

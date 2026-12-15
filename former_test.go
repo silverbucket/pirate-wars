@@ -84,6 +84,14 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 	if !gs.company.Former.Met || gs.stores.Morale != morale+10 {
 		t.Fatal("expected exactly one reunion toast")
 	}
+	betrayal := before
+	betrayal.Company.Former.Hero.Vouched = true
+	betrayal.Company.Former.Hero.Promise = payPromise{State: resented}
+	reload(betrayal)
+	keys("H", "D")
+	if gs.stores.Morale != morale || gs.hailedTrader().Response() != npc.Refused {
+		t.Fatal("a broken pledge should outweigh the favor on reunion")
+	}
 	before.Company.Former.Hero.PayTrust = -4
 	reload(before)
 	keys("H", "D")

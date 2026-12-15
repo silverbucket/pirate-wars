@@ -105,3 +105,66 @@ func TestMutinyOnPayday(t *testing.T) {
 		t.Fatalf("settlement: %+v, %dg", gs.stores, gs.hold.Gold)
 	}
 }
+
+func TestPaydayPromise(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	reload := func(save voyageSave) {
+		t.Helper()
+		v, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = v
+		ViewType = world.ViewTypeMainMap
+		gs.handleKeyPress("Space")
+	}
+	for range 239 {
+		gs.processTick()
+	}
+	gs.company.Officer.PayTrust = 3
+	gs.stores.Morale, gs.stores.Food, gs.hold.Gold = 32, 0, 8
+	gs.processTick()
+	gs.handleKeyPress("V")
+	gs.buyFood()
+	first := gs.snapshot()
+	if first.Company.Officer.Promise.State != promised {
+		t.Fatal("missing guarantee")
+	}
+	reload(first)
+	for range 240 {
+		gs.processTick()
+	}
+	if gs.company.Officer.Promise.State != respected || gs.stores.Morale != 43 || gs.hold.Gold != 0 {
+		t.Fatal("keeping the promise should boost payday morale")
+	}
+	reload(first)
+	gs.buyFood()
+	for range 240 {
+		gs.processTick()
+	}
+	reload(gs.snapshot())
+	h := &gs.company.Officer
+	if !h.Promise.betrayed(0) || h.trustLabel(0) != "Betrayed" || gs.stores.Arrears != 6 {
+		t.Fatal("broken promise lost on reload")
+	}
+	gs.hold.Gold = 6
+	gs.payArrears()
+	if gs.stores.Morale != 19 || !h.Promise.betrayed(0) {
+		t.Fatal("late pay erased resentment")
+	}
+	reload(first)
+	gs.company.Companions = []officer{gs.recruits[0]}
+	gs.company.Companions[0].Station = firstMate
+	gs.loseCaptain()
+	reload(gs.snapshot())
+	if gs.company.Officer.Promise.State != noPromise || !gs.company.Officer.Vouched {
+		t.Fatal("succession should release the promise without restoring the guarantee")
+	}
+	first.Company.Officer.Vouched = false
+	if _, err := first.restore(gs.logger); err == nil {
+		t.Fatal("accepted a promise without an officer guarantee")
+	}
+}

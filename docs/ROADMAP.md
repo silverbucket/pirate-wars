@@ -1374,3 +1374,26 @@ wound due at tick 578. Anous took command. Reload and press
 K, H, Right, P. Barbara now showed Loyal at +3 under Anous.
 Each healer earns this point once. Company pay, favors and goals
 still count across changes of command.
+
+### The first officer’s word
+
+On the build based on `0410755`, play seed 42 at Moon Key at
+1280×800. At tick 239 set Hailey’s pay trust to +3, morale to 32,
+gold to eight and rations to zero. At tick 240 the hands demanded
+a share. Tap Vouch and press Enter, U, B, Escape twice. Save.
+K, H, P showed Hailey’s promise to pay six gold on day three.
+The crew had 34 morale and one meal.
+
+Reload and wait until tick 480. The crew ate, received six gold
+and reached 43 morale. Hailey’s profile showed Respect and +2 pay
+morale as first officer. Reload the same save and buy a second
+ration. At tick 480 the crew had food but lacked two gold for pay.
+Morale fell to 16. G showed the broken promise and the unpaid
+wages. After another reload the profile showed Betrayed, +1 trust
+from earlier wages and −2 pay morale from resentment.
+
+For a separate reunion check, buy cargo, hire Barbara at Moon Key,
+do her favor and part ways. Give her the broken promise for this
+replay and reload. Select her ship with X and the arrows, then I.
+At tick 852, H showed her reason for refusing. Morale stayed at
+81. D confirmed refusal despite her nine hands facing twelve.
