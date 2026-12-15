@@ -1224,3 +1224,19 @@ Reload tick 497 and let the sale finish. On tick 2368 Fleet showed
 20g received, 17g before cargo cost and a bearing southeast to Port
 Indigo, 695 tiles away. Keep orders at the shipwright so players
 can check a distant sale without committing to a return voyage.
+
+### A hungry watch
+
+On the build based on `b37ae74` at 1280×800, use seed 42 with eight
+hands, one wounded and no rations at Moon Key. At tick 240 press K
+and tap Crew. The wound remained untreated. The warning identified
+two hands at risk and one ration needed. Save and skip the next
+meal. On tick 480 K, U showed five ready, one wounded, two sick and
+a 24% speed penalty. The four-gold payroll still covered all eight.
+
+Reload tick 480. Enter, U and a tap on Buy 1 spent two gold. Leave
+port and wait for midnight. At tick 720 one sick hand had returned
+and the speed penalty fell to 16%. Reload tick 240 instead and use
+Enter, U, B before the second midnight. All eight were ready on tick
+480, with 62 morale. Keep one missed meal as a chance to change
+course before illness spreads.

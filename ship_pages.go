@@ -28,6 +28,9 @@ func (gs *GameState) handsScreen() overlayScreen {
 	if meals == 0 {
 		food.badge, food.badgeColor = "SHORT", colorDanger
 		food.subtext = fmt.Sprintf("Buy %d more in Supplies before midnight or lose %d morale.", gs.rationsFor(1)-u.Food, c.hardship())
+		if c.MissedMeal && c.illnessRisk() > 0 {
+			food.subtext = fmt.Sprintf("Buy %d in Supplies · Hands at risk of illness · %d", gs.rationsFor(1)-u.Food, c.illnessRisk())
+		}
 	} else if hero := c.specialist(cook); hero != nil {
 		food.badge = fmt.Sprintf("%s · +%d morale", hero.Name, hero.cooking().morale)
 	}

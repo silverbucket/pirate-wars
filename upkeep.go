@@ -62,9 +62,19 @@ func (gs *GameState) upkeepTick() {
 	}
 	u := &gs.stores
 	hungry := !gs.serveMeal()
+	ill := 0
 	if hungry {
-		gs.moraleEvent("Missed meal", -gs.company.hardship(), 0)
+		event := logEvent("Missed meal")
+		if gs.company.MissedMeal {
+			ill = gs.company.illnessRisk()
+			gs.company.Sick += ill
+			if ill > 0 {
+				event = logEvent(fmt.Sprintf("Missed meal · %d fell ill", ill))
+			}
+		}
+		gs.moraleEvent(event, -gs.company.hardship(), 0)
 	}
+	gs.company.MissedMeal = hungry
 	if tick/day%2 == 0 {
 		onTime := u.Arrears == 0
 		u.Arrears += crewPay(gs.company.Hands)
@@ -80,13 +90,20 @@ func (gs *GameState) upkeepTick() {
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
 	}
-	gs.recoverHands()
+	if !hungry {
+		gs.recoverHands()
+	}
 	gs.repairAtSea()
 	left := gs.mealsLeft()
 	msg := ""
 	switch {
+	case ill > 0:
+		msg = fmt.Sprintf("Missed meal · %d fell ill · Restock", ill)
 	case hungry:
-		msg = "Missed meal · Restock at port"
+		msg = "Missed meal · No recovery"
+		if gs.company.illnessRisk() > 0 {
+			msg = "Missed meal · Illness if hungry again"
+		}
 	case left == 0:
 		msg = "Last meal eaten · Restock before tomorrow"
 	case left == 1:

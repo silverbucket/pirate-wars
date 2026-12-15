@@ -72,10 +72,10 @@ In **K → A**, select a companion and press **V** to assign a master-at-arms.
 They prevent one to three injuries based on Leadership, Charisma and XP
 and earn 1 XP for each boarding they lead.
 
-Wounded hands still need food and pay. Only ready hands count toward
+Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.
-Open **K → U** to see how long recovery will take. One hand returns each
-midnight. A surgeon (**K → A**, select a companion, **D**) restores two,
+Open **K → U** to see how long recovery will take. One hand returns after
+each midnight meal. A surgeon (**K → A**, select a companion, **D**) restores two,
 or three with at least 1 XP or a combined Courage and Luck of 12 or more.
 Check **G** for surrender and recovery reports.
 
@@ -317,7 +317,7 @@ them or choose another hero to replace them.
 | Post | Key | Effect |
 | --- | --- | --- |
 | First mate | F | Mentor deckhands and gain 3 extra morale on payday |
-| Surgeon | D | Lose 4 less morale per missed meal or payday and restore 2–3 wounded hands nightly |
+| Surgeon | D | Lose 4 less morale per missed meal or payday and restore 2–3 hands per meal |
 | Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
 | Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
 | Cook | B | Gain 1–3 morale per meal and stretch supplies with skill |
@@ -358,6 +358,11 @@ meal. Crew pay comes out of your purse every second midnight, starting on
 day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
 payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
 ship sails 25% slower. Check the captain’s log for the cause of each change.
+
+A missed meal pauses recovery. From the second missed meal in a row,
+up to two hands fall ill each hungry night. The last ready hand stays
+on watch. A full meal stops the streak and restores sick hands before
+the wounded. Check **K → U** for the risk and meals needed to recover.
 
 ### Helm specializations
 
