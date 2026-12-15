@@ -16,7 +16,7 @@ func (gs *GameState) spendableGold() int {
 	if !gs.stores.Reserve {
 		return gs.hold.Gold
 	}
-	return max(0, gs.hold.Gold-wages-gs.stores.Arrears)
+	return max(0, gs.hold.Gold-gs.payDue())
 }
 
 func (gs *GameState) toggleReserve() { gs.stores.Reserve = !gs.stores.Reserve }
@@ -57,7 +57,7 @@ type provisionQuote struct {
 
 func (gs *GameState) provisionQuote() provisionQuote {
 	u := gs.stores
-	q := provisionQuote{target: u.Provision, keep: wages + u.Arrears}
+	q := provisionQuote{target: u.Provision, keep: gs.payDue()}
 	if u.Provision == 0 {
 		return provisionQuote{}
 	}
@@ -125,7 +125,7 @@ func (gs *GameState) reserveRow() overlayRow {
 	if u.Reserve {
 		reserve = "Release (R)"
 	}
-	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: fmt.Sprintf("Wage reserve · %dg protected", gs.hold.Gold-gs.spendableGold()), subtext: fmt.Sprintf("Next pay and debt · %dg due · %dg free to spend", wages+u.Arrears, gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
+	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: fmt.Sprintf("Wage reserve · %dg protected", gs.hold.Gold-gs.spendableGold()), subtext: fmt.Sprintf("Next pay and debt · %dg due · %dg free to spend", gs.payDue(), gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
 }
 
 func (gs *GameState) provisionRow() overlayRow {
@@ -150,7 +150,7 @@ func (gs *GameState) provisionRow() overlayRow {
 		}
 	}
 	if gs.company.Duty != quartermaster && u.Provision == 0 {
-		detail = "Assign a quartermaster at sea with K then Q."
+		detail = "At sea, K then Q for quartermaster."
 	}
 	limit := u.Limit
 	if limit == 0 {

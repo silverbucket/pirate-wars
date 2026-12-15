@@ -37,7 +37,7 @@ func TestWatchStationConflicts(t *testing.T) {
 
 func TestSpecialistUpkeep(t *testing.T) {
 	gs := GameState{
-		company: shipCompany{Companions: []officer{{Station: cook}, {Station: firstMate}, {Station: surgeon}}},
+		company: shipCompany{Hands: 12, Companions: []officer{{Station: cook}, {Station: firstMate}, {Station: surgeon}}},
 		clock:   economy.ClockAt(240, 480),
 		stores:  upkeep{Food: 1, Morale: 60},
 	}

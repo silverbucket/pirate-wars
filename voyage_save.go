@@ -160,7 +160,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		if u.Kits < 0 || u.Kits > maxKits || u.Repairs > repairHold {
 			return nil, errInvalidVoyage
 		}
-		if u.Portions < 0 || u.Portions > mealPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears%wages != 0 || u.Arrears/wages > s.Tick/gs.clock.TicksPerDay()/2 {
+		// Debt preserves each missed payroll, including older flat-rate saves.
+		paydays := s.Tick / gs.clock.TicksPerDay() / 2
+		if u.Portions < 0 || u.Portions > mealPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears > paydays*crewPay(maxHands) {
 			return nil, errInvalidVoyage
 		}
 		if !slices.Contains(provisionOrders[:], u.Provision) || !slices.Contains(provisionLimits[:], u.Limit) {

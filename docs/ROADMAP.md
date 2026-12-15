@@ -618,3 +618,25 @@ ship alongside.
 Keep both Clash and Board within one tile, including diagonals. The
 decision after refusal is whether to risk hull or ready hands. Neither
 option skips the approach or allows a demand from shadowing range.
+
+### Paying a larger crew
+
+On the build based on `f8257d4`, scripted 1280×800 games on seed 42
+compared 12 hands with 18. Enter, H, a tap on Hire 1 and five presses
+of B filled the berths at Moon Key. The first hire changed the two-day
+payroll from 6 to 7 gold. The second kept it at 7. A full crew cost 9.
+Wounded hands still draw pay. With 10 gold, Enter, U, R, H and B blocked
+the first hire because it would leave only 6 gold for the larger watch.
+
+Both crews used the first delegated sailing waypoints for two letters,
+reloaded on tick 479 and returned on tick 572. Enter, U and B twice
+restored four rations. Both had full hull. Twelve hands finished with
+62 gold. Eighteen finished with 35 after 24 gold in hiring fees and
+3 extra gold in wages.
+
+In separate runs waiting at Moon Key until tick 938, H and D brought
+a refusal from Admiral Salvodor against 12 hands. Both 14 and 18 won
+surrender. With 14, C claimed seven rum. Selling for 21 gold, paying
+twice and replacing four rations left 41 gold on tick 960. The extra
+four hires would have bought no advantage against this trader. Keep the
+18-hand limit and compare food endurance on the next long crossing.
