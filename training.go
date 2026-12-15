@@ -116,7 +116,7 @@ func (gs *GameState) trainingRow() overlayRow {
 		hero := gs.graduate(id)
 		row.text = hero.Name + " · Passed the watch trial"
 		row.subtext = fmt.Sprintf("1 XP · Trained by %s · Costs 1 hand", hero.Mentor)
-		if penalty := watchPenalty(c.readyHands() - 1); penalty > 0 {
+		if penalty := c.watchPenalty(c.readyHands() - 1); penalty > 0 {
 			row.subtext = fmt.Sprintf("1 XP · Costs 1 hand · %d ready after · −%d%% speed", c.readyHands()-1, penalty)
 		}
 		row.buttons = []overlayAction{{label: "Promote (M)", style: btnInfo, do: gs.promoteHand}}

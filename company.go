@@ -64,6 +64,7 @@ type shipCompany struct {
 	Deliveries   int `json:"-"`
 	Duty         assignment
 	Hands        int
+	Capstan      bool
 	Wounded      int
 	Sick         int
 	MissedMeal   bool
@@ -130,7 +131,7 @@ func (c *shipCompany) valid() bool {
 		roster.Away = officer{}
 		return roster.valid()
 	}
-	if c.Captain == "" || c.Hands <= 0 || c.Hands > maxHands || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
+	if c.Captain == "" || c.Hands <= 0 || c.Hands > c.berths() || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
 		return false
 	}
 	if c.Wounded < 0 || c.Wounded >= c.Hands || c.Sick < 0 || c.Sick >= c.Hands-c.Wounded {
@@ -191,19 +192,11 @@ func (c *shipCompany) favors() int {
 func (c *shipCompany) navigation() int { return min(10, c.Deliveries) }
 func (c *shipCompany) leadership() int { return min(5, c.favors()) }
 
-// Eight fit hands can work the galleon's sails at full speed. Even the
-// last hand can limp home while the wounded recover.
-const sailingWatch = 8
-
-func watchPenalty(ready int) int {
-	return 8 * max(0, sailingWatch-ready)
-}
-
 func (gs *GameState) baseSailing() sailing.Config {
 	cfg := gs.sailingCfg
 	cfg.HullSpeed *= 1 - float64(gs.hullPenalty())/100
 	if gs.company.Hands > 0 {
-		cfg.HullSpeed *= 1 - float64(watchPenalty(gs.company.readyHands()))/100
+		cfg.HullSpeed *= 1 - float64(gs.company.watchPenalty(gs.company.readyHands()))/100
 		if gs.stores.Morale < lowMorale {
 			cfg.HullSpeed *= 0.75
 		}

@@ -1253,3 +1253,24 @@ Reload and press H, C to keep all five at 80 morale. Reload again
 and press H, S, C, S. Only the first claim counted. The merchant
 kept six cloth in both cases. Offer the split only when at least
 two units fit and morale can improve.
+
+### Trading berths for a smaller watch
+
+On the build based on `64bf92b` at 1280×800, use seed 42. Enter,
+S, 2, Enter starts Long passage. For this comparison give the
+navigator 1 XP and start with two wounded hands. Save at Moon Key.
+Enter, S and a tap on Fit spent 8g, leaving 38g. Reload the fitted
+ship. K, S showed a full watch of six. Return to the helm with K.
+Enter, J, Escape, N, R reached Rum Harbour on tick 358. Enter left
+49g and eight meals. Reload before fitting and repeat. The same
+letter arrived on tick 364 with 57g after payment. Six ticks saved
+on this run alone hardly justify the price. Keep the capstan as
+insurance for crews that expect repeated shortages. Reload the
+fitted ship and press Enter, S, Y. All 18 berths returned, with no
+refund and a 16% speed penalty at six ready.
+
+Restart with Prize crew (Enter, S, 3, Enter). Enter, H, B, B hired
+two more hands. S, W declined the refit with all 18 still aboard
+and 26g in the purse. Leave port and wait at Moon Key. After the
+9g payroll, H, D, C on tick 577 took five cloth. No full meal
+remained. Extra hands make the next supply stop more urgent.

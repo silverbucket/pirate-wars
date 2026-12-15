@@ -61,8 +61,8 @@ func (c *shipCompany) sickbayRow() overlayRow {
 		row.accentColor = colorWarn
 		row.subtext = fmt.Sprintf("%s · %d per meal · Meals to full strength %d", c.caregiver(), rate, c.nightsToRecover(0))
 	}
-	if penalty := watchPenalty(c.readyHands()); penalty > 0 {
-		row.badge, row.badgeColor = fmt.Sprintf("−%d%% speed · Need %d ready", penalty, sailingWatch), colorWarn
+	if penalty := c.watchPenalty(c.readyHands()); penalty > 0 {
+		row.badge, row.badgeColor = fmt.Sprintf("−%d%% speed · Need %d ready", penalty, c.fullWatch()), colorWarn
 	}
 	return row
 }

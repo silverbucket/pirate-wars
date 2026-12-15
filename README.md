@@ -304,6 +304,12 @@ Hands count together when demanding cargo. Heroes stay aboard when you
 change first officers. Use **← / →** on Recruit to browse their favors.
 Give the requested cargo with **F** once per hero to earn 1 XP each.
 
+Eight ready hands sail at full speed. Each missing hand costs 8% speed.
+At the shipwright (**S**), press **W** to fit a geared capstan for 8 gold.
+It lowers the full watch to six and leaves 12 berths. Fit it with at most
+12 hands aboard. **Y** removes it without a refund and restores 18 berths.
+Wages and meals still depend on all deckhands, sick or fit.
+
 ### Ship’s company
 
 Press **K** at the helm to open the company. Use the footer to jump between

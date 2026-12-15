@@ -47,7 +47,7 @@ func (gs *GameState) handsScreen() overlayScreen {
 
 	return overlayScreen{title: "Crew", subtitle: "Life aboard", rows: []overlayRow{
 		{kind: rowKPI, kpis: []kpiCell{
-			{label: "DECKHANDS", value: fmt.Sprintf("%d / %d", c.Hands, maxHands)},
+			{label: "DECKHANDS", value: fmt.Sprintf("%d / %d", c.Hands, c.berths())},
 			{label: "HEROES", value: fmt.Sprint(1 + len(c.Companions))},
 			morale,
 		}},
@@ -100,8 +100,11 @@ func (gs *GameState) shipScreen() overlayScreen {
 	if gs.stores.Morale < lowMorale {
 		sails += "   ·   Low morale −25%"
 	}
-	rigging := "Rigging"
-	if penalty := watchPenalty(gs.company.readyHands()); penalty > 0 {
+	rigging := fmt.Sprintf("Rigging · Full watch %d", gs.company.fullWatch())
+	if gs.company.Capstan {
+		rigging = fmt.Sprintf("Geared capstan · Full watch %d", gs.company.fullWatch())
+	}
+	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 		rigging += fmt.Sprintf(" · %d ready · −%d%% speed", gs.company.readyHands(), penalty)
 	}
 	repair := "Use half sail in shoals to protect the hull."

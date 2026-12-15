@@ -58,7 +58,7 @@ func (gs *GameState) hireHero() {
 }
 
 func (gs *GameState) handHireReason() string {
-	if gs.company.Hands >= maxHands {
+	if gs.company.Hands >= gs.company.berths() {
 		return "Crew full"
 	}
 	if reason := gs.purchaseReason(handPrice); reason != "" {
@@ -156,7 +156,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	handReason := gs.handHireReason()
 	hands := gs.company.Hands
 	payroll := fmt.Sprintf("Pay %dg every two days · Crew full", crewPay(hands))
-	if hands < maxHands {
+	if hands < gs.company.berths() {
 		payroll = fmt.Sprintf("Pay %dg → %dg every two days · Meals %d → %d", crewPay(hands), crewPay(hands+1), gs.mealsLeft(), gs.mealsFor(hands+1))
 	}
 	rows := []overlayRow{
@@ -166,7 +166,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 			{label: "NAVIGATOR", value: fmt.Sprintf("+%d%% close-hauled speed", hero.CloseBonus)},
 			{label: "QUARTERMASTER", value: fmt.Sprintf("Second route · %dg share", hero.Share)},
 		}},
-		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d · %d ready", hands, maxHands, gs.company.readyHands()), subtext: payroll, buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: handReason != "", disabledReason: handReason}}},
+		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d · %d ready", hands, gs.company.berths(), gs.company.readyHands()), subtext: payroll, buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: handReason != "", disabledReason: handReason}}},
 		{kind: rowSection, text: "CREW FAVORS   ·   +2 TRUST   ·   1 XP EACH"},
 	}
 	mate := gs.company.hero(gs.heroIndex)
