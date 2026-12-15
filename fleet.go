@@ -190,7 +190,12 @@ func (gs *GameState) recallSloop() {
 	if f.following() && len(f.Route) <= 1 {
 		return
 	}
-	if gs.dockTown == nil || f.Destination == "" || f.ReturnPort != "" || (f.Delivered && f.Destination == gs.dockTown.GetID()) || gs.purchaseReason(gs.company.sloopCostPerLeg()) != "" {
+	if gs.dockTown == nil || f.Destination == "" || f.ReturnPort != "" || (f.Delivered && f.Destination == gs.dockTown.GetID()) {
+		return
+	}
+	cost := gs.company.sloopCostPerLeg()
+	if reason := gs.purchaseReason(cost); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	port := gs.dockTown
@@ -204,7 +209,6 @@ func (gs *GameState) recallSloop() {
 	if len(route) == 0 {
 		f.AtSea = false
 	}
-	cost := gs.company.sloopCostPerLeg()
 	gs.hold.Gold -= cost
 	gs.setNotice("Recall sent · Meet " + gs.company.Away.Name + " at " + port.GetName())
 	gs.record(logEntry{Event: logEvent("Recalled " + gs.company.Away.Name + " to " + port.GetName()), Gold: -cost})
