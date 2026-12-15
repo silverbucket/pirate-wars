@@ -70,7 +70,7 @@ func (gs *GameState) hideoutHint() string {
 	if reason := gs.hideoutBlock(); reason != "" {
 		return reason
 	}
-	return "Enter to collect · Refills four days after emptying"
+	return fmt.Sprintf("Enter takes %d rations. Refills %d days after emptying.", min(gs.hideoutFood(), maxFood-gs.stores.Food), hideoutDays)
 }
 
 func (gs *GameState) collectHideout() {

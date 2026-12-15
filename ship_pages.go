@@ -22,8 +22,8 @@ func (gs *GameState) handsScreen() overlayScreen {
 	meals := gs.mealsLeft()
 	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
 	food := overlayRow{kind: rowCallout, icon: breadIcon,
-		text:    fmt.Sprintf("Rations · %d / %d", u.Food, maxFood),
-		subtext: fmt.Sprintf("Fed through day %d · Meals left %d · Saved portions %d", day+meals, meals, u.Portions),
+		text:    fmt.Sprintf("Food for %d nights", meals),
+		subtext: fmt.Sprintf("Fed through day %d with %d rations and %d leftover portions.", day+meals, u.Food, u.Portions),
 	}
 	if meals == 0 {
 		food.badge, food.badgeColor = "SHORT", colorDanger

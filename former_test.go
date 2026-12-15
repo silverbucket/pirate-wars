@@ -28,7 +28,7 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "F")
+	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "H")
 	h := gs.company.Companions[0]
 	gs.company.Helm = h.Home + 1
 	keys("L")

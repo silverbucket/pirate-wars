@@ -40,7 +40,22 @@ func (gs *GameState) partReason(h *officer) string {
 	return ""
 }
 
+func (gs *GameState) localCompanionIndex() int {
+	home := gs.localRecruit().Home
+	for i, h := range gs.company.Companions {
+		if h.Home == home {
+			return i + 1
+		}
+	}
+	return 0
+}
+
 func (gs *GameState) askPartWays() {
+	i := gs.localCompanionIndex()
+	if i == 0 {
+		return
+	}
+	gs.heroIndex = i
 	if reason := gs.partReason(gs.company.hero(gs.heroIndex)); reason != "" {
 		gs.setNotice(reason)
 		return

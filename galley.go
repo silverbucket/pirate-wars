@@ -1,7 +1,5 @@
 package main
 
-import "fmt"
-
 // One ration feeds the starting twelve hands. A cook stretches only
 // newly opened rations. Portions already prepared survive watch changes.
 const rationPortions = 6
@@ -27,13 +25,6 @@ func (o *officer) cooking() cooking {
 	}
 }
 
-func (g cooking) perk() string {
-	if g.portions == 0 {
-		return "+1 morale · Earn 1 XP to stretch stores"
-	}
-	return fmt.Sprintf("+%d morale · +%d portions per ration", g.morale, g.portions)
-}
-
 func (gs *GameState) portionsPerRation() int {
 	return rationPortions + gs.company.specialist(cook).cooking().portions
 }
@@ -43,7 +34,11 @@ func (gs *GameState) mealsFor(hands int) int {
 }
 
 func (gs *GameState) mealsFrom(hands, food int) int {
-	return (gs.stores.Portions + food*gs.portionsPerRation()) / max(1, handPairs(hands))
+	return gs.mealsWithCook(hands, food, gs.company.specialist(cook).cooking())
+}
+
+func (gs *GameState) mealsWithCook(hands, food int, g cooking) int {
+	return (gs.stores.Portions + food*(rationPortions+g.portions)) / max(1, handPairs(hands))
 }
 
 func (gs *GameState) mealsLeft() int { return gs.mealsFor(gs.company.aboardHands()) }

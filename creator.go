@@ -253,18 +253,40 @@ func (gs *GameState) creatorScreen() overlayScreen {
 func (gs *GameState) creatorStats() overlayScreen {
 	c := &gs.creator
 	left := c.remaining()
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%d points left   ·   ↑ ↓ Select    ← refund    → spend", left)}}
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%d points left    ↑ ↓ Select    ← Refund    → Spend    Spend all points to accept", left)},
+		{text: "Skills use two attributes. The first bonus comes at 12 combined points, then every 2 points."}}
 	for i, n := range c.stats {
-		skill, _ := attributePair(i)
+		skill, other := attributePair(i)
+		pair := fmt.Sprintf("With %s → %s", attributeNames[other], talentLabels[skill])
 		rows = append(rows, overlayRow{kind: rowTableRow, selected: c.selected == i, striped: i%2 == 0,
 			cardAction: func() { c.selected = i },
-			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 165, text: fmt.Sprintf("%2d / 10", n), mono: true, bold: true, color: menuGold}, {x: 255, text: talentLabels[skill], maxW: 210, color: colorTextMuted}},
+			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 165, text: fmt.Sprintf("%2d / 10", n), mono: true, bold: true, color: menuGold}, {x: 241, text: pair, maxW: 325, color: colorTextMuted}},
 			buttons: []overlayAction{
 				{label: "Refund", disabled: n <= minAttribute, do: func() { c.adjust(i, -1) }},
 				{label: "Spend", style: btnInfo, disabled: n >= maxAttribute || left == 0, do: func() { c.adjust(i, 1) }},
 			},
 		})
 	}
-	rows = append(rows, overlayRow{text: "Each pair earns +1 per 2 ranks above 10. Spend all points to continue."}, overlayRow{buttons: []overlayAction{gs.creatorButton("Cancel", "Escape", btnGhost, false), gs.creatorButton("Accept", "Enter", btnPrimary, left != 0)}})
+	preview := gs.company
+	preview.Profile.Attributes = c.stats
+	skill, other := attributePair(c.selected)
+	total := c.stats[c.selected] + c.stats[other]
+	progress := fmt.Sprintf("%s and %s total %d.", attributeNames[c.selected], attributeNames[other], total)
+	if total < 2*maxAttribute {
+		progress += fmt.Sprintf(" Next bonus at %d.", 12+2*preview.Profile.bonus(skill))
+	}
+	effect := fmt.Sprintf("With your first officer, payday raises morale by %d.", preview.paydayMorale())
+	switch skill {
+	case bargaining:
+		effect = fmt.Sprintf("Specialists cost %dg with your first officer. Deckhands still cost %dg.", preview.heroCost(), handPrice)
+	case resilience:
+		effect = fmt.Sprintf("With your first officer, a missed meal or payday costs %d morale.", preview.hardship())
+	case sailingSkill:
+		effect = "Reach 12 to plot port routes yourself before earning XP."
+		if preview.Profile.bonus(skill) > 0 {
+			effect = fmt.Sprintf("You can plot port routes and sail %d%% faster close to the wind.", preview.Profile.bonus(skill))
+		}
+	}
+	rows = append(rows, overlayRow{text: progress}, overlayRow{text: effect}, overlayRow{buttons: []overlayAction{gs.creatorButton("Cancel", "Escape", btnGhost, false), gs.creatorButton("Accept", "Enter", btnPrimary, left != 0)}})
 	return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "Starting attributes", rows: rows}
 }

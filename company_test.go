@@ -109,6 +109,14 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	}
 	_, good := local.favor()
 	gs.hold.Cargo.Add(good, 2)
+	press("F")
+	if gs.hold.Cargo.Amount(good) != 2 {
+		t.Fatal("Recruit spent cargo without showing a request")
+	}
+	press("C")
+	if gs.dockPage != dockPageRequests || gs.requestScreen().rows[1].text != local.Name {
+		t.Fatal("expected the new hire’s request")
+	}
 	press("F", "F")
 	if gs.company.leadership() != 1 || gs.hold.Cargo.Amount(good) != 1 {
 		t.Fatal("favor should consume one good once")

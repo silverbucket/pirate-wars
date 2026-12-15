@@ -101,12 +101,15 @@ func (gs *GameState) homeScreen() overlayScreen {
 			action = "Move home"
 			screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("%s · %d/%d stored", port.GetName(), h.total(), sloopCapacity), subtext: bearingTo(gs.player.GetPos(), port), buttons: []overlayAction{{label: "Mark home (P)", disabled: gs.markedLead.TownID == h.Port, do: func() { gs.homeKey("P") }}}})
 		}
+		if h.Port != "" && gs.job.accepted && gs.markedLead.TownID == gs.job.destination && h.Port != gs.job.destination {
+			screen.rows = append(screen.rows, overlayRow{text: "Marking home replaces your chart mark. You keep the letter. Press J at the quay to mark it again."})
+		}
 		reason := gs.homeReason()
 		detail := reason
 		if detail == "" {
 			detail = "One warehouse per company. Move it only when empty."
 		}
-		screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: shipIcon, text: "Store a sloop load ashore", subtext: fmt.Sprintf("Leave up to %d goods here. Return to this port to collect.", sloopCapacity)},
+		screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: shipIcon, text: "Open a warehouse here", subtext: fmt.Sprintf("Store up to %d goods from your hold. Return here to collect them.", sloopCapacity)},
 			overlayRow{text: detail},
 			overlayRow{buttons: []overlayAction{{label: fmt.Sprintf("%s %dg (B)", action, homeCost), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: func() { gs.homeKey("B") }}}})
 	} else {
@@ -114,6 +117,9 @@ func (gs *GameState) homeScreen() overlayScreen {
 		for i, g := range economy.AllGoods {
 			aboard := gs.hold.Cargo.Amount(g)
 			store, load := fmt.Sprint(i+1), fmt.Sprint(i+4)
+			if aboard > 0 && h.total() < sloopCapacity && gs.losesBuyer(g, 1) {
+				screen.rows = append(screen.rows, overlayRow{text: "Storing " + g.String() + " ends the tavern offer. Loading it again won’t restore the offer."})
+			}
 			screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: g.Label(), subtext: fmt.Sprintf("%d aboard · %d ashore", aboard, h.Goods[g]), buttons: []overlayAction{
 				{label: "Store (" + store + ")", disabled: aboard == 0 || h.total() == sloopCapacity, do: func() { gs.homeKey(store) }},
 				{label: "Load (" + load + ")", disabled: h.Goods[g] == 0 || gs.hold.Cargo.FreeSpace() == 0, do: func() { gs.homeKey(load) }},

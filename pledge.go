@@ -90,9 +90,9 @@ func (gs *GameState) promiseDetail(h *officer) string {
 	}
 	switch h.Promise.morale(gs.company.Command.ID) {
 	case 2:
-		return "You kept your promise · Respect · +2 pay morale as first officer"
+		return "You kept your word. With me as first officer, the crew gains 2 extra morale on payday."
 	case -2:
-		return "You let me down · Resentment · −2 pay morale as first officer"
+		return "You broke your word. With me as first officer, the crew gains 2 less morale on payday."
 	}
 	return gs.company.trustDetail(h)
 }

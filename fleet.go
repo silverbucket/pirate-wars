@@ -86,26 +86,36 @@ func (gs *GameState) orderUnits() int {
 	return min(sloopCapacity, gs.hold.Cargo.Amount(gs.order.good))
 }
 
-func (gs *GameState) dispatchReason() string {
-	c := &gs.company
+func (c *shipCompany) commandBlock() string {
 	h := c.helmsman()
-	if len(gs.order.ports) == 0 {
-		return "No routes available."
-	}
-	dest := gs.order.ports[gs.order.index].Port
 	switch {
-	case gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() || gs.fleet.Destination != "":
-		return "Sloop unavailable."
 	case h == nil || h == &c.Officer:
-		return "Assign a companion to the helm · K, A, select, E."
+		return "At sea, assign a companion other than your first officer to the helm (K, A, then E)."
 	case h.Profile.TreatBy != 0:
 		return "Treat their wound before dispatch."
 	case h.Station != "":
 		return "Relieve your helmsman of their other post."
 	case h.trust(c.Command.ID) < 3:
-		return "Needs +3 trust · Help them and pay on time."
+		return "Needs 3 trust. Help this sailor and pay on time."
 	case c.Spyglass == h.glassID():
 		return "Stow their spyglass in Gear first."
+	}
+	return ""
+}
+
+func (gs *GameState) dispatchReason() string {
+	c := &gs.company
+	if len(gs.order.ports) == 0 {
+		return "No routes available."
+	}
+	dest := gs.order.ports[gs.order.index].Port
+	if gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() || gs.fleet.Destination != "" {
+		return "Sloop unavailable."
+	}
+	if reason := c.commandBlock(); reason != "" {
+		return reason
+	}
+	switch {
 	case dest == nil:
 		return "No route to another port."
 	case !gs.order.mission.convoy() && gs.standing(dest.GetFlag()).Reopens != 0:

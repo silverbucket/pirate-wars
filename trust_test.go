@@ -28,7 +28,7 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "F", "F", "Escape", "Escape", "K", "Right", "Q", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "F", "Escape", "Escape", "K", "Right", "Q", "Escape")
 	c := &gs.company
 	if len(c.Companions) != 1 || c.Officer.trust(0) != 2 || c.Companions[0].trust(0) != 0 {
 		t.Fatal("favor should follow only the promoted recruit")

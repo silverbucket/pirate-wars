@@ -45,14 +45,14 @@ func (o officer) goal() ambitionGoal {
 
 func (o officer) ambitionText() string {
 	if !o.FavorDone {
-		return o.Ambition + " Start with a favor at Recruit."
+		return o.Ambition + " First, help them in Recruit → Crew requests."
 	}
 	if o.AmbitionDone {
 		return ambitionResults[o.goal()] + " · +1 XP and trust"
 	}
 	switch o.goal() {
 	case earnShare:
-		return "Earn a delivery share as quartermaster."
+		return "Sign a new letter with this sailor as quartermaster, then deliver it."
 	case chartLight:
 		return "Survey a new lighthouse as first officer."
 	case supplyInn:

@@ -112,9 +112,9 @@ func (gs *GameState) homecomingScreen() overlayScreen {
 	return overlayScreen{title: "Homecoming", subtitle: h.Name, rows: []overlayRow{
 		{kind: rowSection, text: "Final chapter   ·   " + portName},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: ambitionResults[h.goal()], subtext: story.question},
-		{kind: rowCallout, icon: wheelIcon, text: "For myself · +1 XP", subtext: story.personal, buttons: []overlayAction{{label: "Personal (1)", style: btnInfo, do: func() { gs.finishHomecoming(personalLegacy) }, disabled: reason != "", disabledReason: reason}}},
+		{kind: rowCallout, icon: wheelIcon, text: h.Name + " gains 1 XP", subtext: story.personal, buttons: []overlayAction{{label: "Personal (1)", style: btnInfo, do: func() { gs.finishHomecoming(personalLegacy) }, disabled: reason != "", disabledReason: reason}}},
 		{kind: rowCallout, icon: anchorIcon, text: standing, subtext: story.public, buttons: []overlayAction{{label: "Town (2)", style: btnInfo, do: func() { gs.finishHomecoming(publicLegacy) }, disabled: publicReason != "", disabledReason: publicReason}}},
-		{text: "Choose one ending. " + publicReason},
+		{text: "This ends " + h.Name + "’s story. Your voyage continues. " + publicReason},
 		{buttons: []overlayAction{{label: "Decide later (Esc)", style: btnGhost, do: gs.backFromCrew}}},
 	}}
 }

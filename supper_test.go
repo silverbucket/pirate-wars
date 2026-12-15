@@ -28,7 +28,7 @@ func TestSharedSupper(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "F", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape")
 	gs.company.Profile.Health = 60
 	gs.company.Companions[0].Profile.Health = 60
 	first := gs.snapshot()

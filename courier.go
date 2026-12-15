@@ -143,17 +143,6 @@ func (gs *GameState) letterBudget() (string, string) {
 	food := foodPrice * gs.rationsFor(p.Meals)
 	net := gs.job.reward - p.Wages - food
 	heading := fmt.Sprintf("Est. %dh · Wages %dg · Food %dg · Net %+dg", p.Hours, p.Wages, food, net)
-	// A favor is optional. Only quote the extra purchase if still needed.
-	officer := gs.company.Officer
-	if gs.company.Duty == navigator && officer.XP == 0 && !officer.FavorDone &&
-		!gs.company.captainCanPlot() && gs.company.trainedCompanion() == nil {
-		_, good := officer.favor()
-		market := gs.dockTown.Market()
-		if gs.hold.Cargo.Amount(good) == 0 && market.Stock(good) > 0 {
-			price := market.BuyPrice(good)
-			detail = fmt.Sprintf("Planned route %d tiles · Optional favor · %dg for %s leaves %+dg net", p.Steps, price, good, net-price)
-		}
-	}
 	return heading, detail
 }
 

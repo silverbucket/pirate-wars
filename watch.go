@@ -50,9 +50,15 @@ func (w *watchSettings) cycle(event watchEvent)         { w[event] = w[event].ne
 
 func (gs *GameState) watchDefault(event watchEvent) string {
 	if event == watchTraders && gs.course.Order == "Avoid" {
-		return "Alongside only"
+		return "Report only ships that come alongside. Keep sailing."
 	}
-	return [...]string{"Ignore", "Furl sails", "Ignore", "Notify", "Log"}[event]
+	return [...]string{
+		watchTraders: "Sail past merchants without an alert.",
+		watchPrizes:  "Furl sails when a merchant appears. Time keeps passing.",
+		watchPorts:   "Pass ports without an alert.",
+		watchWind:    "Show a banner when the navigator changes course.",
+		watchPay:     "Record the payment in the log without stopping.",
+	}[event]
 }
 
 // Safety warnings and arrivals never go through these preferences. Payday

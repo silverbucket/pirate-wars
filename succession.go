@@ -21,9 +21,13 @@ func (c *shipCompany) knownCaptain(id int) bool {
 	})
 }
 
+func (h *officer) fitToSucceed() bool {
+	return h != nil && h.Profile.Health > boardingInjury && h.Profile.TreatBy == 0
+}
+
 func (c *shipCompany) successor() *officer {
 	h := c.specialist(firstMate)
-	if h == nil || h.Profile.Health <= boardingInjury || h.Profile.TreatBy != 0 {
+	if !h.fitToSucceed() {
 		return nil
 	}
 	return h

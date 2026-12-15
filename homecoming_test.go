@@ -49,7 +49,7 @@ func TestHomecoming(t *testing.T) {
 		t.Fatal("failed to arrive")
 	}
 	home := gs.player.GetPos()
-	keys("Enter", "M", "B", "Escape", "H", "R", "F", "Escape", "Escape", "K", "Right", "Z", "4")
+	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape", "K", "Right", "Z", "4")
 	if gs.companyPage != bondsPage {
 		t.Fatal("skipped ambition")
 	}

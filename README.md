@@ -153,17 +153,22 @@ Check **G** for surrender and recovery reports.
 
 ## Trading sloop
 
-At a shipwright press **L** for Fleet. Buy a sloop for 12 gold and
-assign a trusted companion (+3) to the helm. Pick a port with ← / →
-and goods with ↑ / ↓. Press **Space** to send zero, one or two ready
-hands from your ship. Each leg costs 1 gold for supplies plus 1 per
+At a shipwright press **L** for Fleet. Before spending 12 gold on a
+sloop, check who can command it. The helmsman must be a companion with
+at least 3 trust, no serious wound, no specialist post and no spyglass.
+Your first officer cannot take the sloop. The captain you send will leave
+your flagship, so plan who will take the helm in their place.
+
+Pick a port with ← / → and goods with ↑ / ↓. Press **Space** to preview
+sending zero, one or two ready hands from your ship. Each leg costs 1 gold for supplies plus 1 per
 hired hand, from 3 gold for a hired watch to 1 for two of your own.
 Your hands keep their pay and berths. While away they eat on the
 sloop and cannot help sail your flagship. The preview shows the speed
 penalty and how many meals remain for everyone aboard the flagship,
 including sick and wounded hands. Keep one ready hand aboard.
 
-Press **X** to switch between Trade and Survey, then **D** to dispatch.
+Choose **1** for Trade or **X** for Survey. The Dispatch button shows
+the selected mission and cost. Press **D** to send the ship.
 Trade carries up to five goods. Survey leaves the cargo aboard your
 ship and charts the water along the sloop’s route. Finish a survey
 with at least one new chart square to earn 1 XP for the officer.
@@ -368,6 +373,7 @@ Saving keeps the course and orders. Loading pauses at normal speed.
 At sea press **V**, then **W**. Tap a row or press **1–5** to choose how
 the crew reports merchant sightings outside Hunt, Hunt contacts, passing
 ports, course adjustments after wind shifts and successful paydays.
+Each row describes what happens now. Its button names the next setting.
 
 - **Default** keeps the behavior shown under the event.
 - **Pause** freezes the voyage and records the event. **Space** resumes the course.
@@ -412,7 +418,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
 | `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
 | `K` | Manage crew at sea. ← / → selects a hero, N or Q assigns a duty, C opens captain stats. |
-| `H` | In town, open Recruit. R hires the local hero, B hires a deckhand and F completes a favor. |
+| `H` | In town, open Recruit. R hires the local hero, B hires a deckhand and C opens Crew requests. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
@@ -464,13 +470,15 @@ fine sails. In the market **↑ / ↓** still selects goods.
 Each town has a different hero. Press **H** in port to compare skills and
 hire the local hero for up to 12 gold. **R** hires immediately. Press
 **Space** to meet them first, then **1** to hire at the usual rate or
-**2** to spend another 5 gold on training. A sponsored hero starts
-with 1 XP and remembers the lesson in Bonds. **Esc** walks away.
+**2** to hire and train them for 5 gold extra. A trained sailor starts
+with 1 XP and can plot routes as soon as you make them navigator.
+They remember the lesson in Bonds. **Esc** walks away.
 
 A deckhand costs 4 gold, up to 18 hands.
 Hands count together when demanding cargo. Heroes stay aboard when you
-change first officers. Use **← / →** on Recruit to browse their favors.
-Give the requested cargo with **F** once per hero to earn 1 XP each.
+change first officers. From Recruit, press **C** for Crew requests and **← / →** to choose a sailor.
+Press **F** to give them the item they asked for. You and the sailor each earn 1 XP,
+and their trust in you rises by 2. Each sailor asks for help once.
 At a companion’s home port, **L** asks whether to part ways permanently.
 Choose **Keep aboard** or press **Esc** to cancel. **Y** confirms departure.
 

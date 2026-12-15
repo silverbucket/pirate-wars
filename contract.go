@@ -41,7 +41,10 @@ func (gs *GameState) contractRow() (overlayRow, bool) {
 		return row, true
 	}
 	row.text = fmt.Sprintf("%s · %d %s for %dg", dest.GetName(), contractLot, good.Label(), pay)
-	row.subtext = fmt.Sprintf("With letter · Dock within %dh · Replaces smuggling", 24*gs.contractTerm()/gs.clock.TicksPerDay())
+	row.subtext = fmt.Sprintf("Sign to take the %dg letter too. Only cargo is due within %dh. No tavern deal on arrival.", gs.job.reward, 24*gs.contractTerm()/gs.clock.TicksPerDay())
+	if gs.job.accepted {
+		row.subtext = fmt.Sprintf("Deliver within %dh for extra pay. You keep the letter but lose the tavern deal.", 24*gs.contractTerm()/gs.clock.TicksPerDay())
+	}
 	short := contractLot - gs.hold.Cargo.Amount(good)
 	label := "Sign (C)"
 	if short > 0 {

@@ -23,6 +23,7 @@ const (
 	dockPageTavern
 	dockPageShipwright
 	dockPageRecruit
+	dockPageRequests
 	dockPageStores
 	dockPageFlags
 	dockPageFleet
@@ -69,7 +70,7 @@ func (gs *GameState) purchaseReason(cost int) string {
 		return ""
 	}
 	if gs.hold.Gold >= cost {
-		return "Wages reserved · U then R to release"
+		return fmt.Sprintf("Wages reserved. Buying leaves pay %dg short. U, R to release.", gs.payDue()-(gs.hold.Gold-cost))
 	}
 	if gs.stores.Reserve {
 		return fmt.Sprintf("Need %dg free after reserving wages.", cost)
@@ -205,6 +206,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 			{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "This hero will leave your crew permanently.", subtext: "In one day, they’ll take command of a merchant ship. You can’t hire them again."},
 			{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: func() { gs.dockPage = dockPageRecruit }}, {label: "Part ways (Y)", style: btnWarn, do: gs.partWays}}},
 		}}
+	case dockPageRequests:
+		return gs.requestScreen()
 	case dockPageRecruit:
 		return gs.recruitScreen()
 	case dockPageMerchant:
@@ -222,7 +225,7 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	rows := gs.courierRows()
 	km := dockKeyMap()
-	recruit := "Hire crew or help a hero earn experience"
+	recruit := "Hire a specialist or deckhands, or check crew requests."
 	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, gs.company.fullWatch())
 	}
@@ -348,6 +351,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			if canSell && sellN != batch {
 				details = append(details, fmt.Sprintf("Only %d aboard", sellN))
 			}
+		}
+		if gs.losesBuyer(good, sellN) {
+			details = []string{"Selling this much ends the tavern offer, even if you buy it back."}
 		}
 		height := 68
 		if len(details) > 0 {
@@ -526,7 +532,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	case reason != "":
 		rows = append(rows, overlayRow{
 			kind: rowCallout,
-			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.2f to %.2f tiles per tick", gs.sailingCfg.HullSpeed, gs.sailingCfg.HullSpeed+bonus),
 			subtext:     reason,
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorDanger,
@@ -537,7 +543,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	default:
 		rows = append(rows, overlayRow{
 			kind: rowCallout,
-			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.2f to %.2f tiles per tick", gs.sailingCfg.HullSpeed, gs.sailingCfg.HullSpeed+bonus),
 			subtext:     fmt.Sprintf("Sail faster on every trip. You’ll have %d gold left after paying %d.", gs.hold.Gold-cost, cost),
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorBrassBright,

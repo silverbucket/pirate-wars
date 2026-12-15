@@ -51,15 +51,15 @@ func (gs *GameState) dutyPreview(o *officer, duty assignment) string {
 	stops := gs.course.PortID != "" && !gs.company.CaptainPlots && (duty != navigator || o.XP < 1)
 	if stops {
 		if duty == quartermaster {
-			return fmt.Sprintf("Stops port course · Takes %dg per new letter", o.Share)
+			return fmt.Sprintf("Stops this trip. Takes %dg per new letter.", o.Share)
 		}
-		return fmt.Sprintf("Stops port course · +%d%% close-hauled speed", o.CloseBonus)
+		return fmt.Sprintf("Stops this trip. +%d%% close to the wind.", o.CloseBonus)
 	}
 	if duty == quartermaster {
 		if gs.job.accepted {
-			return fmt.Sprintf("Can order rations · Takes %dg per new letter", o.Share)
+			return fmt.Sprintf("Orders food. Takes %dg per new letter.", o.Share)
 		}
-		return fmt.Sprintf("Second route · Takes %dg from pay · Ration orders", o.Share)
+		return fmt.Sprintf("Orders food. Takes %dg for a different route.", o.Share)
 	}
 	if gs.stores.Provision != 0 && gs.company.Duty == quartermaster {
 		plot := "Plot at 1 XP"
@@ -510,17 +510,23 @@ func (gs *GameState) crewScreen() overlayScreen {
 				offer = letterQuote(offer.destination, offer.steps, duty, hero.Share)
 			}
 		}
+		if gs.course.PortID != "" && !c.CaptainPlots && (duty != navigator || hero.XP < 1) && gs.towns != nil && gs.towns.GetByID(gs.course.PortID) != nil {
+			perk = fmt.Sprintf("Cancels the course to %s. Assign a trained navigator and plot again.", gs.towns.GetByID(gs.course.PortID).GetName())
+		}
 		row := overlayRow{kind: rowCallout, icon: icon, text: string(duty), subtext: perk}
 		if offer.destination != "" {
 			row.height = 106
-			row.detail = fmt.Sprintf("Letter offer   ·   %s   ·   Shortest route %d tiles   ·   Pays %d gold after shares", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
+			row.detail = fmt.Sprintf("Deliver to %s (%d tiles) for %dg.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
+			if duty == quartermaster {
+				row.detail = fmt.Sprintf("%s (%d tiles) pays you %dg after the %dg share.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward, hero.Share)
+			}
 		}
 		if gs.heroIndex == 0 && duty == c.Duty {
 			row.selected = true
 			row.badge = "ON DUTY"
 		} else if !hero.Profile.Mortal {
 			row.cardAction = func() { gs.assign(duty) }
-			row.buttons = []overlayAction{{label: gs.dutyAction(i), style: btnGhost, do: row.cardAction}}
+			row.buttons = []overlayAction{{label: dutyAction(i), style: btnGhost, do: row.cardAction}}
 		}
 		rows = append(rows, row)
 		if offer.destination != "" {
