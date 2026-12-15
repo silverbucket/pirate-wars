@@ -74,6 +74,23 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	}
 	gs.handleKeyPress("Escape")
 	deliver(gs, 6)
+
+	gs = restore(start)
+	gs.stores.Morale = 97
+	gs.handleKeyPress("H")
+	gs.handleKeyPress("D")
+	gs.handleKeyPress("S")
+	gs.handleKeyPress("Escape")
+	gs = restore(gs.snapshot())
+	gs.handleKeyPress("H")
+	gs.handleKeyPress("C")
+	gs.handleKeyPress("S")
+	last := gs.history[len(gs.history)-1]
+	if gs.hold.Cargo.Amount(economy.GoodCloth) != 4 || gs.stores.Morale != 100 || last.Morale != 3 || last.Event != "Crew share · 1 Cloth" || gs.notoriety != 1 {
+		t.Fatalf("shared prize after reload: %+v", gs.history)
+	}
+	gs.handleKeyPress("Escape")
+	deliver(gs, 6)
 }
 
 func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
@@ -93,6 +110,10 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 	gs.hold.Cargo.Remove(economy.GoodRum, 1)
 	ship := gs.hailedTrader()
 	gs.handleKeyPress("D")
+	gs.handleKeyPress("S")
+	if !gs.canClaim() || gs.canSharePrize() {
+		t.Fatal("one free slot must preserve the ordinary claim")
+	}
 	gs.handleKeyPress("C")
 	if ship.TraderAmount() != 10 || gs.hold.Cargo.Amount(economy.GoodCloth) != 1 {
 		t.Fatal("partial prize lost goods")

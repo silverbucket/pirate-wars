@@ -619,6 +619,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			risk = fmt.Sprintf("%s · Fine up to %dg", gs.cutter.name(), cutterFine)
 		}
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("YOUR HOLD   %d / %d    ·    NOTORIETY   %d    ·    %s", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
+		if gs.canSharePrize() {
+			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: fmt.Sprintf("Keep %d · Morale %d → %d", gs.prizeSize(ship)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus()), buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
+		}
 		if ship.Response() == npc.Refused {
 			rows = append(rows, gs.clashRow(ship), gs.boardRow(ship))
 		}

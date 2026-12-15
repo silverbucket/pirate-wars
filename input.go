@@ -782,6 +782,7 @@ func hailKeyMap() KeyMap {
 		{key: []string{"B"}, label: "Board", cat: KeyCatAction, barEnabled: (*GameState).canBoard, disabledReason: "Requires a refusal, cargo space and enough ready hands.", exec: (*GameState).board},
 		{key: []string{"J"}, label: "Clash", cat: KeyCatAction, barEnabled: (*GameState).canClash, disabledReason: "Requires a refusal, cargo space and enough hull.", exec: (*GameState).clash},
 		{key: []string{"C"}, label: "Take cargo", cat: KeyCatAction, barEnabled: (*GameState).canClaim, disabledReason: "No cargo to claim from this ship.", exec: (*GameState).claimCargo},
+		{key: []string{"S"}, label: "Share", cat: KeyCatAction, barEnabled: (*GameState).canSharePrize, disabledReason: "Needs two prize goods and morale below 100.", exec: (*GameState).sharePrize},
 		{
 			key:   []string{"Enter", "Escape", "X"},
 			label: "Dismiss",

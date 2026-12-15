@@ -63,7 +63,23 @@ func (gs *GameState) demandCargo() {
 	gs.record(logEntry{Event: event})
 }
 
-func (gs *GameState) claimCargo() {
+func (gs *GameState) shareBonus() int {
+	return min(8, 100-gs.stores.Morale)
+}
+
+func (gs *GameState) canSharePrize() bool {
+	return gs.canClaim() && gs.prizeSize(gs.hailedTrader()) >= 2 && gs.shareBonus() > 0
+}
+
+func (gs *GameState) sharePrize() {
+	if gs.canSharePrize() {
+		gs.takePrize(true)
+	}
+}
+
+func (gs *GameState) claimCargo() { gs.takePrize(false) }
+
+func (gs *GameState) takePrize(share bool) {
 	ship := gs.hailedTrader()
 	if ship == nil {
 		return
@@ -74,6 +90,10 @@ func (gs *GameState) claimCargo() {
 	}
 	gs.hailData = hail.PayloadFromNPC(ship)
 	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
+	if share {
+		gs.hold.Cargo.Remove(ship.TraderGood(), 1)
+		gs.moraleEvent(logEvent("Crew share · 1 "+ship.TraderGood().Label()), gs.shareBonus(), 0)
+	}
 	if gs.bountyTarget(ship.GetID()) {
 		gs.bounty.Won = true
 		gs.setNotice(fmt.Sprintf("Bounty earned · Dock at %s for %dg", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))

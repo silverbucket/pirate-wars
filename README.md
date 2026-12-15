@@ -50,7 +50,10 @@ map and can be docked at to trade goods, drink in the tavern, and refit.
 Hail a trader to compare crews. A smaller crew yields, while an equal or
 larger crew refuses. Demanding costs one notoriety either way. You can claim
 up to half the load, rounded down, once per shipment. The trader delivers
-the rest to its destination. Check the captain’s log for the result.
+the rest to its destination. Press **C** to keep the prize. If at least
+two goods fit and morale is below 100, **S** gives one to the crew
+for up to 8 morale and keeps the rest. Both choices settle the claim.
+Check the captain’s log for the result.
 
 After a refusal, **Escape** lets the trader go. **J** orders a clash to
 force surrender. Check the projected hull damage and prize first. A clash
