@@ -356,6 +356,8 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		})
 	}
 
+	industry := t.Industry()
+	made, used := t.NightlyChange(gs.economyCfg)
 	qtyStyle := func(v int) buttonStyle {
 		if batch == v {
 			return btnInfo
@@ -363,6 +365,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		return btnDefault
 	}
 	rows = append(rows,
+		overlayRow{kind: rowSection, text: fmt.Sprintf("MIDNIGHT   ·   %s +%d   ·   %s −%d   ·   At current stock", industry.Product.Label(), made, industry.Demand.Label(), used)},
 		overlayRow{
 			text:   selectedSummary,
 			dim:    true,

@@ -680,3 +680,19 @@ the refusal with the companion assigned via K, A, Right, V and boarding
 with B left eight ready. After the same reload tick, arrival on tick
 717 left two meals and time to dock before midnight. Keep eight as the
 full-speed watch. The first hand back can matter before everyone heals.
+
+### Regional markets and a diverted delivery
+
+On the build based on `dcb7cc4`, the scripted 1280×800 game on seed 42
+opened Moon Key's merchant with Enter, M. Without local industry the
+opening stocks of 13 rum, 8 powder and 16 cloth stayed fixed through
+tick 577. With industry, reloading on tick 239 and advancing once left
+10 rum and 11 powder. Powder fell from 10 to 9 gold. Cloth stayed at 16.
+
+Compare two runs from tick 577. Waiting for the merchant to deliver all
+11 cloth left 27 at 4 gold on tick 720. After H, D, C and Escape diverted
+five, the port had 22 at 5 gold instead. In both runs local demand left
+four rum and production brought powder to 17. Enter, M, Up, 3 and a tap
+on Sell paid 17 gold for the five cloth and restored the other run's
+stock and price. Next, have traders source their next cargo from real
+surpluses so repeated arrivals cannot create goods from nothing.
