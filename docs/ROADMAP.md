@@ -932,3 +932,20 @@ tick 48 and Barbara reached 2 XP and +3 trust. G recorded her
 recovery. Reassigning Hailey after another reload kept Barbara’s
 achievement on her profile. Keep the reward tied to the person
 who did the work.
+
+### A hearing before desertion
+
+On the build based on `498cecd`, play seed 42 at 1280×800. Wait at
+Moon Key without resupplying. On day 10 at tick 2160, the hands
+stopped work with 9 morale and no meals left. Hailey had gained
+enough trust from wages to vouch for the captain.
+
+Replay from tick 239 with 32 morale and no food at 8×. The missed
+meal paused travel at 14 morale. Tapping Pay spent six of 50 gold
+and restored morale to 40. On a second run, G, Escape and R refused
+the demand. Reloading and missing the next meal ended the voyage at
+tick 480. With no gold and Hailey at +3 trust, V raised morale to
+34 and her guarantee stayed spent after reload. At zero morale with
+no gold or trusted officer, only refusal ended the meeting. Keep
+the guarantee personal and let the crew reopen talks only after
+morale recovers to 40.

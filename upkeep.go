@@ -9,6 +9,7 @@ const (
 )
 
 type upkeep struct {
+	Heard                 bool
 	Food, Morale, Arrears int
 	Portions              int
 	Kits                  int
@@ -63,14 +64,11 @@ func (gs *GameState) upkeepTick() {
 	hungry := !gs.serveMeal()
 	if hungry {
 		gs.moraleEvent("Missed meal", -gs.company.hardship(), 0)
-		if u.Morale == 0 {
-			return
-		}
 	}
 	if tick/day%2 == 0 {
 		onTime := u.Arrears == 0
 		u.Arrears += crewPay(gs.company.Hands)
-		if gs.hold.Gold >= u.Arrears {
+		if u.Morale > 0 && gs.hold.Gold >= u.Arrears {
 			if onTime {
 				gs.company.rememberPay(1)
 			}
@@ -155,7 +153,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},
 		{text: fmt.Sprintf("Each missed meal or payday costs %d morale. Paying restores %d.", gs.company.hardship(), gs.company.paydayMorale())},
-		{text: "Below 40 morale, speed drops 25%. At zero, the crew leaves."},
+		{text: "Below 40 morale, speed drops 25%. At 20 the crew demands a share."},
 		{kind: rowSpacer},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},
 	}}

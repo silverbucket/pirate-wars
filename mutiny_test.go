@@ -1,0 +1,107 @@
+package main
+
+import (
+	"testing"
+
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+func TestMutinyChoicesAndRecovery(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	reload := func(s voyageSave) {
+		t.Helper()
+		v, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = v
+		ViewType = world.ViewTypeMainMap
+		keys("Space")
+	}
+	for range 239 {
+		gs.processTick()
+	}
+	gs.stores.Morale = 32
+	gs.stores.Food = 0
+	before := gs.snapshot()
+	gs.travelRate = 8
+	gs.processTick()
+	keys("G", "Escape", "V")
+	gs.processTick()
+	if ViewType != world.ViewTypeMutiny || gs.clock.CurrentTick() != 240 || gs.travelRate != 1 || gs.stores.Morale != 14 {
+		t.Fatalf("meeting should pause travel and reject neutral officer: view %d, tick %d, rate %d, stores %+v", ViewType, gs.clock.CurrentTick(), gs.travelRate, gs.stores)
+	}
+	keys("P")
+	if ViewType != world.ViewTypeMainMap || gs.hold.Gold != 44 || gs.stores.Morale != 40 || gs.stores.Heard {
+		t.Fatalf("payment: %dg, %+v", gs.hold.Gold, gs.stores)
+	}
+
+	reload(before)
+	gs.processTick()
+	keys("R")
+	reload(gs.snapshot())
+	for range 240 {
+		gs.processTick()
+	}
+	if ViewType != world.ViewTypeLoss || gs.clock.CurrentTick() != 480 {
+		t.Fatal("refusal must survive reload until desertion")
+	}
+
+	reload(before)
+	gs.company.Officer.PayTrust = 3
+	gs.hold.Gold = 0
+	gs.processTick()
+	keys("P", "V")
+	reload(gs.snapshot())
+	if !gs.company.Officer.Vouched || !gs.stores.Heard || gs.stores.Morale != 34 || gs.hold.Gold != 0 {
+		t.Fatalf("officer guarantee: %+v", gs.stores)
+	}
+	gs.stores.Morale = 40
+	gs.processTick()
+	gs.stores.Morale = 20
+	gs.processTick()
+	keys("V")
+	if ViewType != world.ViewTypeMutiny || gs.stores.Morale != 20 {
+		t.Fatal("recovery should allow another hearing but no second guarantee")
+	}
+	keys("R")
+	gs.damage = maxDamage
+	gs.stores.Heard = false
+	gs.processTick()
+	if ViewType != world.ViewTypeLoss {
+		t.Fatal("sinking must take precedence")
+	}
+}
+
+func TestMutinyOnPayday(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	for range 479 {
+		gs.processTick()
+	}
+	gs.stores.Morale = 10
+	gs.stores.Food = 0
+	gs.hold.Gold = 11
+	gs.processTick()
+	gs.handleKeyPress("P")
+	if ViewType != world.ViewTypeMutiny || gs.stores.Morale != 0 || gs.stores.Arrears != 6 || gs.hold.Gold != 11 {
+		t.Fatalf("must cover bonus and wages: %+v, %dg", gs.stores, gs.hold.Gold)
+	}
+	gs.hold.Gold = 12
+	gs.handleKeyPress("P")
+	if gs.stores.Morale != 40 || gs.stores.Arrears != 0 || gs.hold.Gold != 0 || ViewType != world.ViewTypeMainMap {
+		t.Fatalf("settlement: %+v, %dg", gs.stores, gs.hold.Gold)
+	}
+}

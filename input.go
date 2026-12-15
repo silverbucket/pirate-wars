@@ -174,6 +174,8 @@ func (m *GameState) handleKeyPress(name string) {
 		}
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeMutiny:
+		m.processInput(name, mutinyKeyMap())
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
 	case world.ViewTypeCrew:
@@ -932,6 +934,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Crew", crewKeyMap()
 	case world.ViewTypeCreator:
 		return "Create captain", creatorKeyMap()
+	case world.ViewTypeMutiny:
+		return "Mutiny", mutinyKeyMap()
 	case world.ViewTypeLoss:
 		return "Voyage lost", lossKeyMap()
 	case world.ViewTypeLog:
