@@ -11,9 +11,10 @@ import (
 
 // Four-tile squares keep the entire survey in 5 KB per voyage.
 const (
-	surveySize = 4
-	surveyCols = common.WorldCols / surveySize
-	surveyRows = common.WorldRows / surveySize
+	sightRadius = 5
+	surveySize  = 4
+	surveyCols  = common.WorldCols / surveySize
+	surveyRows  = common.WorldRows / surveySize
 )
 
 type survey [(surveyCols*surveyRows + 7) / 8]byte
@@ -24,10 +25,11 @@ func (s *survey) charted(pos common.Coordinates) bool {
 }
 
 func (gs *GameState) surveyAround(pos common.Coordinates) {
-	gs.surveyRadius(pos, 5)
+	gs.surveyRadius(pos, sightRadius)
 }
 
-func (gs *GameState) surveyRadius(pos common.Coordinates, radius int) {
+func (gs *GameState) surveyRadius(pos common.Coordinates, radius int) int {
+	added := 0
 	cx, cy := pos.X/surveySize, pos.Y/surveySize
 	for y := max(0, cy-radius); y <= min(surveyRows-1, cy+radius); y++ {
 		for x := max(0, cx-radius); x <= min(surveyCols-1, cx+radius); x++ {
@@ -37,19 +39,25 @@ func (gs *GameState) surveyRadius(pos common.Coordinates, radius int) {
 			i := y*surveyCols + x
 			mask := byte(1 << (i % 8))
 			if gs.survey[i/8]&mask == 0 {
+				added++
 				gs.survey[i/8] |= mask
 				gs.minimapTex = nil
 			}
 		}
 	}
+	return added
 }
 
-func (s *survey) coverage() string {
+func (s *survey) squares() int {
 	n := 0
 	for _, b := range s {
 		n += bits.OnesCount8(b)
 	}
-	return fmt.Sprintf("%.1f%% charted", 100*float64(n)/float64(surveyCols*surveyRows))
+	return n
+}
+
+func (s *survey) coverage() string {
+	return fmt.Sprintf("%.1f%% charted", 100*float64(s.squares())/float64(surveyCols*surveyRows))
 }
 
 // Leave broad, hatched land silhouettes beyond the surveyed coast.

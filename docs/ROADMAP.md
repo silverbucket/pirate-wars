@@ -1549,3 +1549,21 @@ hands and all five rum back aboard.
 Replay the dispatch save with two hired hands. Press D without
 changing the watch. The purse fell to 64 and Hailey reached Old
 Lantern on tick 47. K, W showed 3 gold paid and a 3 gold recall.
+
+### Sending a survey ahead
+
+On the 1280×800 build based on `46a1ac6`, use the seed 42 Coral
+Gate setup from Sharing hands across two ships. Leave the eight
+hands aboard the flagship. Save with Port Indigo selected, tap
+Survey and press D, Escape twice. Keep the flagship at Coral Gate.
+
+At tick 497 press K, W. Jorge had charted 465 new squares, bringing
+coverage from 5.3% to 6.5%. Save and reload, then Enter, S, L, C
+and Escape twice. He returned on tick 844 with those discoveries
+intact. Reload tick 497 and let the sloop finish. At tick 2368 the
+report showed 1,970 new squares and 1 XP. All five rum stayed aboard.
+Reload, advance a tick and press M. The chart showed a continuous
+survey to Port Indigo, 10.2% coverage and no second reward.
+
+Replay the dispatch save with Trade. Arrival still took 2368 ticks.
+The sale brought in 20 gold and chart coverage stayed at 5.3%.

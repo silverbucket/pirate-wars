@@ -126,9 +126,14 @@ hired hand, from 3 gold for a hired watch to 1 for two of your own.
 Your hands keep their pay and berths. While away they eat on the
 sloop and cannot help sail your flagship. Keep one ready hand aboard.
 
-**D** sends the officer with up to five goods. Watch the gold ring
-on the chart. The sloop shares the
-water with your ship and merchants. It waits for passing traffic,
+Press **X** to switch between Trade and Survey, then **D** to dispatch.
+Trade carries up to five goods. Survey leaves the cargo aboard your
+ship and charts the water along the sloop’s route. Finish a survey
+with at least one new chart square to earn 1 XP for the officer.
+An early recall keeps the discoveries and ends the survey without XP.
+
+Watch the gold ring on the chart. The sloop shares the water with
+your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows
 when it is waiting. A moored sloop leaves the berth free.
 At sea, press **K** then **W** to check progress, sale proceeds

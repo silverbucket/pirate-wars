@@ -18,9 +18,18 @@ const (
 	sloopCapacity = 5
 )
 
+type sloopMission uint8
+
+const (
+	tradeMission sloopMission = iota // Older saves always carry trade goods.
+	surveyMission
+)
+
 // Port is the sloop's berth before dispatch and after collection. A passage
 // stays on the books after settlement until the officer rejoins in person.
 type tradeSloop struct {
+	Mission           sloopMission
+	Mapped            int
 	Port, Destination string
 	OrderedBy         int    // The officer accepted this captain’s orders before any succession.
 	ReturnPort        string // A recall leaves the original sale and its receipt intact.
@@ -29,17 +38,18 @@ type tradeSloop struct {
 	Position          common.Coordinates
 	Route             []common.Coordinates
 	Progress          float64
-	Delivered         bool
+	Delivered         bool // Sale settled or survey filed at destination.
 	// Dispatch shares a quay with the flagship until the first step.
 	AtSea   bool
 	Blocked int
 }
 
 type fleetOrder struct {
-	hands int
-	ports []dock.Passage
-	index int
-	good  economy.Good
+	mission sloopMission
+	hands   int
+	ports   []dock.Passage
+	index   int
+	good    economy.Good
 }
 
 func (gs *GameState) openFleet() {
@@ -95,7 +105,7 @@ func (gs *GameState) dispatchReason() string {
 		return "Destination closed to your flag."
 	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
 		return "Keep at least one ready hand aboard."
-	case gs.orderUnits() == 0:
+	case gs.order.mission == tradeMission && gs.orderUnits() == 0:
 		return "Buy cargo at the merchant or change goods."
 	}
 	return gs.purchaseReason(gs.order.cost())
@@ -123,13 +133,18 @@ func (gs *GameState) dispatch() {
 	gs.preview = nil
 	f := &gs.fleet
 	f.OrderedBy = c.Command.ID
-	f.Good, f.Units = gs.order.good, gs.orderUnits()
+	f.Mission = gs.order.mission
 	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
-	gs.hold.Cargo.Remove(f.Good, f.Units)
-	gs.checkContrabandLot()
+	task := "Survey to " + dest.GetName()
+	if f.Mission == tradeMission {
+		f.Good, f.Units = gs.order.good, gs.orderUnits()
+		gs.hold.Cargo.Remove(f.Good, f.Units)
+		gs.checkContrabandLot()
+		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
+	}
 	cost := gs.company.sloopCostPerLeg()
 	gs.hold.Gold -= cost
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s · %d %s to %s", c.Away.Name, f.Units, f.Good, dest.GetName())), Gold: -cost})
+	gs.record(logEntry{Event: logEvent(c.Away.Name + " · " + task), Gold: -cost})
 }
 
 func (f tradeSloop) target() string {
@@ -181,7 +196,7 @@ func (gs *GameState) collectSloop() {
 		return
 	}
 	f := gs.fleet
-	if !f.Delivered {
+	if !f.Delivered && f.Mission == tradeMission {
 		gs.hold.Cargo.Add(f.Good, f.Units)
 	}
 	c := &gs.company
@@ -260,6 +275,9 @@ func (gs *GameState) fleetTick() {
 		}
 		f.Progress--
 		f.Position = next
+		if f.Mission == surveyMission && f.ReturnPort == "" {
+			f.Mapped += gs.surveyRadius(next, sightRadius)
+		}
 		f.Route = f.Route[1:]
 		f.AtSea = len(f.Route) > 0
 		if len(f.Route) > 0 {
@@ -278,11 +296,22 @@ func (gs *GameState) fleetTick() {
 	if gs.standing(dest.GetFlag()).Reopens != 0 {
 		return
 	}
-	f.Proceeds = sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
 	f.Delivered = true
+	gs.travelRate, gs.tickProgress = 1, 0
+	if f.Mission == surveyMission {
+		reward := ""
+		if f.Mapped > 0 {
+			gs.company.Away.XP++
+			reward = " · +1 XP"
+		}
+		msg := fmt.Sprintf("%s · %d new squares at %s%s", gs.company.Away.Name, f.Mapped, dest.GetName(), reward)
+		gs.record(logEntry{Event: logEvent(msg), PortID: f.Destination})
+		gs.setNotice(msg)
+		return
+	}
+	f.Proceeds = sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
 	gs.hold.Gold += f.Proceeds
 	gs.company.Away.XP++
-	gs.travelRate, gs.tickProgress = 1, 0
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, gs.company.sloopCostPerLeg())), PortID: f.Destination, Gold: f.Proceeds})
 	gs.setNotice(fmt.Sprintf("Sloop +%dg · Collect %s at %s", f.Proceeds, gs.company.Away.Name, dest.GetName()))
 }
@@ -304,7 +333,7 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	if f.Destination == "" {
-		return f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+		return f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
 	}
 	if !gs.company.knownCaptain(f.OrderedBy) {
 		return false
@@ -313,7 +342,19 @@ func (gs *GameState) validFleet() bool {
 	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
 		return false
 	}
-	if !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity || math.IsNaN(f.Progress) || f.Progress < 0 || f.Progress >= 1 {
+	switch f.Mission {
+	case tradeMission:
+		if f.Mapped != 0 || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity {
+			return false
+		}
+	case surveyMission:
+		if f.Mapped < 0 || f.Good != 0 || f.Units != 0 || f.Proceeds != 0 || f.Delivered && f.Mapped > 0 && h.XP == 0 {
+			return false
+		}
+	default:
+		return false
+	}
+	if math.IsNaN(f.Progress) || f.Progress < 0 || f.Progress >= 1 {
 		return false
 	}
 	if f.Proceeds < 0 || (!f.Delivered && f.Proceeds != 0) || (len(f.Route) == 0 && f.Progress != 0) {
