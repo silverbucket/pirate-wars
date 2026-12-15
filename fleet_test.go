@@ -99,6 +99,54 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if gs.fleet.Port != dest.GetID() || gs.company.Away != (officer{}) || len(gs.company.Companions) != 1 || gs.company.Companions[0] != hero {
 		t.Fatal("lost officer history or berth")
 	}
+	for _, departure := range []voyageSave{mid, after} {
+		reload(departure)
+		keys("Enter", "S", "L")
+		home := gs.dockTown.GetID()
+		balance := gs.hold.Gold
+		commander := gs.company.Away
+		keys("C", "C", "R")
+		if gs.fleet.ReturnPort != home || len(gs.fleet.Route) < 2 || gs.hold.Gold != balance-passageCost || gs.company.Away != commander {
+			t.Fatal("recall should charge once and keep the commander at sea")
+		}
+		keys("Escape", "Escape")
+		gs.fleetTick()
+		returning := gs.snapshot()
+		reload(returning)
+		dest := gs.towns.GetByID(gs.fleet.Destination)
+		stock := dest.Market().Stock(economy.GoodRum)
+		// Isolate settlement from merchant traffic, payroll and meals.
+		for range 5000 {
+			gs.fleetTick()
+			if gs.fleet.waiting() {
+				break
+			}
+		}
+		gs.fleetTick()
+		if !gs.fleet.waiting() || gs.hold.Gold != balance-passageCost || dest.Market().Stock(economy.GoodRum) != stock || gs.company.Away != commander {
+			t.Fatal("return changed cargo proceeds, market or experience")
+		}
+		reload(gs.snapshot())
+		keys("Enter", "S", "L")
+		want := 0
+		if !departure.Fleet.Delivered {
+			want = departure.Fleet.Units
+			gs.hold.Cargo.Add(economy.GoodCloth, gs.hold.Cargo.Capacity())
+			keys("R")
+			if gs.company.Away != commander || gs.hold.Cargo.Amount(economy.GoodRum) != 0 {
+				t.Fatal("unloaded without room")
+			}
+			gs.hold.Cargo.Remove(economy.GoodCloth, gs.hold.Cargo.Capacity())
+		}
+		keys("R", "R")
+		if gs.fleet.Port != home || gs.company.Away != (officer{}) || len(gs.company.Companions) != 1 || gs.company.Companions[0] != commander || gs.hold.Cargo.Amount(economy.GoodRum) != want {
+			t.Fatal("wrong cargo or officer after recall")
+		}
+		returning.Fleet.ReturnPort = "unknown"
+		if _, err := returning.restore(gs.logger); err == nil {
+			t.Fatal("accepted unknown return port")
+		}
+	}
 	mid.Fleet.Route[0] = mid.Fleet.Position
 	if _, err := mid.restore(gs.logger); err == nil {
 		t.Fatal("accepted invalid sailing step")

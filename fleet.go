@@ -21,6 +21,7 @@ const (
 // stays on the books after settlement until the officer rejoins in person.
 type tradeSloop struct {
 	Port, Destination string
+	ReturnPort        string // A recall leaves the original sale and its receipt intact.
 	Good              economy.Good
 	Units, Proceeds   int
 	Position          common.Coordinates
@@ -118,16 +119,59 @@ func (gs *GameState) dispatch() {
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s · %d %s to %s", c.Away.Name, f.Units, f.Good, dest.GetName())), Gold: -passageCost})
 }
 
-func (gs *GameState) collectSloop() {
-	f := gs.fleet
-	if !f.Delivered || gs.dockTown == nil || gs.dockTown.GetID() != f.Destination {
+func (f tradeSloop) target() string {
+	if f.ReturnPort != "" {
+		return f.ReturnPort
+	}
+	return f.Destination
+}
+
+func (f tradeSloop) waiting() bool {
+	return len(f.Route) == 0 && (f.ReturnPort != "" || f.Delivered)
+}
+
+func (gs *GameState) recallSloop() {
+	f := &gs.fleet
+	if gs.dockTown == nil || f.Destination == "" || f.ReturnPort != "" || (f.Delivered && f.Destination == gs.dockTown.GetID()) || gs.purchaseReason(passageCost) != "" {
 		return
+	}
+	port := gs.dockTown
+	route := gs.routeToPort(f.Position, port.GetID(), false, waterSteps)
+	if route == nil {
+		gs.setNotice("No clear passage · Try again when traffic moves")
+		return
+	}
+	f.ReturnPort, f.Route, f.Progress = port.GetID(), route, 0
+	gs.hold.Gold -= passageCost
+	gs.setNotice("Recall sent · Meet " + gs.company.Away.Name + " at " + port.GetName())
+	gs.record(logEntry{Event: logEvent("Recalled " + gs.company.Away.Name + " to " + port.GetName()), Gold: -passageCost})
+}
+
+func (gs *GameState) rejoinReason() string {
+	f := gs.fleet
+	if !f.waiting() || gs.dockTown == nil || gs.dockTown.GetID() != f.target() {
+		return "Meet the sloop at its berth."
+	}
+	if !f.Delivered && gs.hold.Cargo.FreeSpace() < f.Units {
+		return fmt.Sprintf("Free %d cargo spaces to unload.", f.Units-gs.hold.Cargo.FreeSpace())
+	}
+	return ""
+}
+
+func (gs *GameState) collectSloop() {
+	if gs.rejoinReason() != "" {
+		return
+	}
+	f := gs.fleet
+	if !f.Delivered {
+		gs.hold.Cargo.Add(f.Good, f.Units)
 	}
 	c := &gs.company
 	c.Companions = append(c.Companions, c.Away)
 	gs.record(logEntry{Event: logEvent(c.Away.Name + " rejoined the company")})
+	gs.setNotice(c.Away.Name + " rejoined the company")
 	c.Away = officer{}
-	gs.fleet = tradeSloop{Port: f.Destination}
+	gs.fleet = tradeSloop{Port: f.target()}
 	gs.openFleet()
 }
 
@@ -135,7 +179,7 @@ func (gs *GameState) collectSloop() {
 // flagship. The live market prices each unit when it actually reaches port.
 func (gs *GameState) fleetTick() {
 	f := &gs.fleet
-	if f.Destination == "" || f.Delivered {
+	if f.Destination == "" || f.waiting() {
 		return
 	}
 	if len(f.Route) > 0 {
@@ -163,6 +207,13 @@ func (gs *GameState) fleetTick() {
 			return
 		}
 		f.Progress = 0
+		if f.ReturnPort != "" {
+			port := gs.towns.GetByID(f.ReturnPort)
+			gs.travelRate, gs.tickProgress = 1, 0
+			gs.record(logEntry{Event: logEvent(gs.company.Away.Name + " returned by sloop"), PortID: f.ReturnPort})
+			gs.setNotice("Sloop back · Meet " + gs.company.Away.Name + " at " + port.GetName())
+			return
+		}
 	}
 	dest := gs.towns.GetByID(f.Destination)
 	if gs.standing(dest.GetFlag()).Reopens != 0 {
@@ -191,7 +242,7 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	if f.Destination == "" {
-		return h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+		return f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
 	}
 	dest := gs.towns.GetByID(f.Destination)
 	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust() < 3 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
@@ -200,7 +251,10 @@ func (gs *GameState) validFleet() bool {
 	if !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity || math.IsNaN(f.Progress) || f.Progress < 0 || f.Progress >= 1 {
 		return false
 	}
-	if f.Delivered && (len(f.Route) != 0 || f.Proceeds < 0) || !f.Delivered && f.Proceeds != 0 || len(f.Route) == 0 && f.Progress != 0 {
+	if f.Proceeds < 0 || (!f.Delivered && f.Proceeds != 0) || (len(f.Route) == 0 && f.Progress != 0) {
+		return false
+	}
+	if f.Delivered && f.ReturnPort == "" && len(f.Route) > 0 {
 		return false
 	}
 	pos := f.Position
@@ -213,5 +267,6 @@ func (gs *GameState) validFleet() bool {
 		}
 		pos = next
 	}
-	return gs.towns.AdjacentTown(pos, gs.world) == dest
+	target := gs.towns.GetByID(f.target())
+	return target != nil && gs.towns.AdjacentTown(pos, gs.world) == target
 }

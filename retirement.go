@@ -114,10 +114,10 @@ func (gs *GameState) careerScreen() overlayScreen {
 	}
 	if c.Away.Name != "" {
 		state := "bound for"
-		if gs.fleet.Delivered {
+		if gs.fleet.waiting() {
 			state = "waiting at"
 		}
-		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · Sloop %s %s", c.Away.Name, state, gs.towns.GetByID(gs.fleet.Destination).GetName())})
+		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · Sloop %s %s", c.Away.Name, state, gs.towns.GetByID(gs.fleet.target()).GetName())})
 	}
 	actions := []overlayAction{{label: "Log (G)", style: btnInfo, do: func() { logItem().exec(gs) }}}
 	if gs.ending == sailingCareer {

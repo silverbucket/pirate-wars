@@ -79,6 +79,20 @@ midnight. A surgeon (**K → A**, select a companion, **D**) restores two,
 or three with at least 1 XP or a combined Courage and Luck of 12 or more.
 Check **G** for surrender and recovery reports.
 
+## Trading sloop
+
+At a shipwright press **L** for Fleet. Buy a sloop for 12 gold and
+assign a trusted companion (+3) to the helm. Pick a port with ← / →
+and goods with ↑ / ↓. **D** sends the officer with up to five goods
+for 3 gold. Watch the gold ring on the chart.
+
+To bring the sloop to your current port, open Fleet and press **C**.
+Recall costs another 3 gold. Before delivery this cancels the sale
+and returns the goods. After delivery you keep the payment and the
+sloop comes back empty. Leave port so time can pass. At the meeting
+port press **R** in Fleet to collect the officer and any unsold cargo.
+Make room in your hold first. The officer returns without a post.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.
