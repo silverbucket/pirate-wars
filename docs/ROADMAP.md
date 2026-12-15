@@ -1122,3 +1122,20 @@ fell from 1,120 MB to 113 MB. Peak memory was unmeasured.
 On seeds 0, 10, 42 and 99, hashes of all 30 town
 IDs and all 800×800 route costs per town matched the earlier build.
 Keep the same save version and merchant routes.
+
+### Resuming earlier voyages
+
+On the build based on `0c436e5`, load seed 42 saves made at tick
+100 by `88b2ee7`, `4a0a1c2`, `3977de4` and `a067c89`. All four
+resumed a letter crossing with 44g and paid once on tick 358.
+Keep the first connected-seas save in testdata. Its old route
+starts the replay one tile away from the more recent saves.
+
+At 1280×800, use a temporary profile. R on the title screen rejected
+a version 1 save from `050c8b6` and explained the chart mismatch.
+Tap Load voyage with a changed hull speed, then press R with a
+changed day length. Each notice named the settings file to restore.
+Tap Load voyage with the connected-seas save. It opened paused at
+tick 100. V, S, V, R, Space resumed the newly written save. Enter at
+Rum Harbour left 55g and one delivery. Keep version 1 tied to the
+original chart so ships cannot resume on different terrain.
