@@ -1,0 +1,86 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+const (
+	patrolLimit   = 5
+	sightingRange = 12
+	sightingPay   = 2
+)
+
+type patrolReport [patrolLimit]string
+
+func (r patrolReport) count() int {
+	if n := slices.Index(r[:], ""); n >= 0 {
+		return n
+	}
+	return len(r)
+}
+
+// Count actual ships seen underway, once each, even if a trader changes cargo.
+func (gs *GameState) sightTraders() {
+	f := &gs.fleet
+	count := f.Sightings.count()
+	if count == patrolLimit {
+		return
+	}
+	ships := gs.npcs.GetList()
+	for i := range ships {
+		n := &ships[i]
+		if !closeTo(f.Position, n.GetPos(), sightingRange) || slices.Contains(f.Sightings[:count], n.GetID()) {
+			continue
+		}
+		f.Sightings[count] = n.GetID()
+		count++
+		if count == patrolLimit {
+			return
+		}
+	}
+}
+
+func (gs *GameState) validPatrol() bool {
+	f := &gs.fleet
+	n := f.Sightings.count()
+	for i, id := range f.Sightings {
+		if i >= n {
+			if id != "" {
+				return false
+			}
+		} else if gs.npcs.GetByID(id) == nil || slices.Contains(f.Sightings[:i], id) {
+			return false
+		}
+	}
+	return !f.Delivered || f.Proceeds == n*sightingPay && (n < 3 || gs.company.Away.XP > 0)
+}
+
+func (gs *GameState) filePatrol() {
+	f := &gs.fleet
+	n := f.Sightings.count()
+	f.Proceeds = n * sightingPay
+	gs.hold.Gold += f.Proceeds
+	msg := fmt.Sprintf("Patrol · Ships logged %d · +%dg", n, f.Proceeds)
+	if n >= 3 {
+		gs.company.Away.XP++
+		msg += " · +1 XP"
+	}
+	gs.record(logEntry{Event: logEvent(msg), Gold: f.Proceeds, PortID: f.Destination})
+	gs.setNotice(msg)
+}
+
+func (gs *GameState) patrolRow(expenses int) overlayRow {
+	f := &gs.fleet
+	n := f.Sightings.count()
+	detail := fmt.Sprintf("Worth %dg on arrival · Three ships earn +1 XP", n*sightingPay)
+	if f.Delivered {
+		detail = fmt.Sprintf("Paid %dg · Net %+dg", f.Proceeds, f.Proceeds-expenses)
+		if n >= 3 {
+			detail += " · +1 XP"
+		}
+	} else if f.ReturnPort != "" {
+		detail = "Patrol cancelled · No payment"
+	}
+	return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · %d/%d ships · %dg expenses", n, patrolLimit, expenses), subtext: detail}
+}

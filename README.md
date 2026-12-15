@@ -147,6 +147,12 @@ three hull points per hour to one. **2** for half sail prevents
 storm damage entirely. Check cover in Fleet (**K**, **W**). Slow
 down if the escort falls behind. Recalling it ends the watch.
 
+Choose **P** for Patrol, select a port and dispatch with **D**. The
+sloop leaves your goods aboard and logs distinct merchants within
+12 tiles as it sails. The destination pays 2 gold per ship, up to 10.
+Three or more sightings earn the officer 1 XP. A quiet route can cost
+more than it pays. Recall before arrival forfeits the payment and XP.
+
 Watch the gold ring on the chart. The sloop shares the water with
 your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows
