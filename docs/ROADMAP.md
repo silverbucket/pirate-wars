@@ -2026,6 +2026,8 @@ with Knowledge from 13 to 14 and the speed bonus from 1% to 2%.
 Enter alone on Recruit showed one hint. Down highlighted Hire and
 left 50g aboard. Enter then hired Barbara for 11g. Repeated presses
 and a double-click left her aboard. L opened a separate question.
+Both Quit and Ctrl+Q opened the quit prompt. Esc returned to the
+same question with Barbara aboard and shop shortcuts still blocked.
 Down and Enter kept her aboard. L then clicking Part ways confirmed
 departure. A Cook had to leave the post first and a first officer
 needed a replacement. Sponsoring Barbara for 16g instead left 34g

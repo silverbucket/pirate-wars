@@ -331,6 +331,8 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	switch m.dockPage {
 	case dockPagePartWays:
 		switch name {
+		case "ctrl+q":
+			return false
 		case "Escape":
 			m.dockPage = dockPageRecruit
 		case "Y":
