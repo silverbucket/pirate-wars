@@ -91,7 +91,6 @@ func (gs *GameState) voyageFile(save bool) {
 	switch {
 	case err == nil:
 		ViewType = world.ViewTypeMainMap
-		gs.setNotice("Voyage loaded. Press Space to resume.")
 	case errors.Is(err, os.ErrNotExist):
 		gs.setNotice("No saved voyage yet.")
 	case errors.Is(err, errIncompatible):
