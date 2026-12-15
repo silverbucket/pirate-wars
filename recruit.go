@@ -31,7 +31,7 @@ func (gs *GameState) localRecruit() officer {
 }
 
 func (gs *GameState) canHire(hero officer) bool {
-	if hero.Home == 0 || hero.Home == gs.company.Former.Hero.Home {
+	if hero.Home == 0 || hero.Home == gs.company.Away.Home || hero.Home == gs.company.Former.Hero.Home {
 		return false
 	}
 	for i := 0; i <= len(gs.company.Companions); i++ {
@@ -138,6 +138,9 @@ func (gs *GameState) recruitScreen() overlayScreen {
 		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: reason != "", disabledReason: reason}}
 	} else {
 		card.badge = "ABOARD"
+		if hero.Home != 0 && hero.Home == gs.company.Away.Home {
+			card.badge = "ON COMMAND"
+		}
 		if hero.Home != 0 && hero.Home == gs.company.Former.Hero.Home {
 			card = gs.formerCard()
 		} else if gs.heroIndex > 0 && gs.company.hero(gs.heroIndex).Home == hero.Home && gs.company.Former.Hero.Home == 0 {

@@ -1,0 +1,217 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"slices"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/dock"
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/sailing"
+)
+
+const (
+	sloopCost     = 12
+	passageCost   = 3
+	sloopCapacity = 5
+)
+
+// Port is the sloop's berth before dispatch and after collection. A passage
+// stays on the books after settlement until the officer rejoins in person.
+type tradeSloop struct {
+	Port, Destination string
+	Good              economy.Good
+	Units, Proceeds   int
+	Position          common.Coordinates
+	Route             []common.Coordinates
+	Progress          float64
+	Delivered         bool
+}
+
+type fleetOrder struct {
+	ports []dock.Passage
+	index int
+	good  economy.Good
+}
+
+func (gs *GameState) openFleet() {
+	gs.order = fleetOrder{}
+	if gs.fleet.Destination == "" && (gs.fleet.Port == "" || gs.fleet.Port == gs.dockTown.GetID()) {
+		gs.order.ports = dock.ReachablePorts(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID(), len(gs.towns.GetTowns()))
+		for _, g := range economy.AllGoods {
+			if gs.hold.Cargo.Amount(g) > 0 {
+				gs.order.good = g
+				break
+			}
+		}
+	}
+	gs.openDockPage(dockPageFleet)
+}
+
+func (gs *GameState) buySloop() {
+	if gs.dockTown == nil || gs.fleet.Port != "" || gs.purchaseReason(sloopCost) != "" {
+		return
+	}
+	gs.fleet.Port = gs.dockTown.GetID()
+	gs.hold.Gold -= sloopCost
+	gs.record(logEntry{Event: "Bought a trading sloop", Gold: -sloopCost})
+}
+
+func (gs *GameState) orderUnits() int {
+	return min(sloopCapacity, gs.hold.Cargo.Amount(gs.order.good))
+}
+
+func (gs *GameState) dispatchReason() string {
+	c := &gs.company
+	h := c.helmsman()
+	if len(gs.order.ports) == 0 {
+		return "No routes available."
+	}
+	dest := gs.order.ports[gs.order.index].Port
+	switch {
+	case gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() || gs.fleet.Destination != "":
+		return "Sloop unavailable."
+	case h == nil || h == &c.Officer:
+		return "Assign a companion to the helm · K, A, select, E."
+	case h.Station != "":
+		return "Relieve your helmsman of their other post."
+	case h.trust() < 3:
+		return "Needs +3 trust · Help them and pay on time."
+	case c.Spyglass == h.glassID():
+		return "Stow their spyglass in Gear first."
+	case dest == nil:
+		return "No route to another port."
+	case gs.standing(dest.GetFlag()).Reopens != 0:
+		return "Destination closed to your flag."
+	case gs.orderUnits() == 0:
+		return "Buy cargo at the merchant or change goods."
+	}
+	return gs.purchaseReason(passageCost)
+}
+
+func (gs *GameState) dispatch() {
+	if gs.dispatchReason() != "" {
+		return
+	}
+	dest := gs.order.ports[gs.order.index].Port
+	route := gs.shortPortRoute(dest.GetID(), false)
+	if len(route) == 0 {
+		gs.setNotice("No clear passage · Try again when traffic moves")
+		return
+	}
+	c := &gs.company
+	h := c.helmsman()
+	c.Away = *h
+	i := slices.Index(c.Companions, *h)
+	c.Companions = slices.Delete(c.Companions, i, i+1)
+	c.Helm = greenWatch
+	gs.heroIndex = 0
+	gs.takeHelm()
+	gs.preview = nil
+	f := &gs.fleet
+	f.Good, f.Units = gs.order.good, gs.orderUnits()
+	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
+	gs.hold.Cargo.Remove(f.Good, f.Units)
+	gs.checkContrabandLot()
+	gs.hold.Gold -= passageCost
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s · %d %s to %s", c.Away.Name, f.Units, f.Good, dest.GetName())), Gold: -passageCost})
+}
+
+func (gs *GameState) collectSloop() {
+	f := gs.fleet
+	if !f.Delivered || gs.dockTown == nil || gs.dockTown.GetID() != f.Destination {
+		return
+	}
+	c := &gs.company
+	c.Companions = append(c.Companions, c.Away)
+	gs.record(logEntry{Event: logEvent(c.Away.Name + " rejoined the company")})
+	c.Away = officer{}
+	gs.fleet = tradeSloop{Port: f.Destination}
+	gs.openFleet()
+}
+
+// The sloop follows its own plotted sea passage using the same wind as the
+// flagship. The live market prices each unit when it actually reaches port.
+func (gs *GameState) fleetTick() {
+	f := &gs.fleet
+	if f.Destination == "" || f.Delivered {
+		return
+	}
+	if len(f.Route) > 0 {
+		next := f.Route[0]
+		heading, _ := common.FacingFromDelta(next.X-f.Position.X, next.Y-f.Position.Y)
+		sail := sailing.SailFull
+		if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater {
+			sail = sailing.SailHalf
+		}
+		h := &gs.company.Away
+		cfg := gs.sailingCfg
+		if gs.hold.FineSailsPurchased {
+			cfg.HullSpeed -= gs.economyCfg.SailUpgradeHullBonus
+		}
+		cfg = h.Profile.HelmPerk.apply(cfg)
+		cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(h))/100
+		f.Progress += cfg.EffectiveSpeed(heading, sail, gs.wind)
+		if f.Progress < 1 {
+			return
+		}
+		f.Progress--
+		f.Position = next
+		f.Route = f.Route[1:]
+		if len(f.Route) > 0 {
+			return
+		}
+		f.Progress = 0
+	}
+	dest := gs.towns.GetByID(f.Destination)
+	if gs.standing(dest.GetFlag()).Reopens != 0 {
+		return
+	}
+	f.Proceeds = sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
+	f.Delivered = true
+	gs.hold.Gold += f.Proceeds
+	gs.company.Away.XP++
+	gs.travelRate, gs.tickProgress = 1, 0
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, passageCost)), PortID: f.Destination, Gold: f.Proceeds})
+	gs.setNotice(fmt.Sprintf("Sloop +%dg · Collect %s at %s", f.Proceeds, gs.company.Away.Name, dest.GetName()))
+}
+
+func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int) int {
+	hold := economy.NewCargoHold(n)
+	hold.Add(g, n)
+	gold := 0
+	economy.SellToTown(m, &hold, &gold, cfg, g, n)
+	return gold
+}
+
+func (gs *GameState) validFleet() bool {
+	f, h := gs.fleet, gs.company.Away
+	if f.Port != "" && gs.towns.GetByID(f.Port) == nil {
+		return false
+	}
+	if f.Destination == "" {
+		return h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+	}
+	dest := gs.towns.GetByID(f.Destination)
+	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust() < 3 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+		return false
+	}
+	if !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity || math.IsNaN(f.Progress) || f.Progress < 0 || f.Progress >= 1 {
+		return false
+	}
+	if f.Delivered && (len(f.Route) != 0 || f.Proceeds < 0) || !f.Delivered && f.Proceeds != 0 || len(f.Route) == 0 && f.Progress != 0 {
+		return false
+	}
+	pos := f.Position
+	if !common.Inbounds(pos) || !gs.world.IsPassableByBoat(pos) {
+		return false
+	}
+	for _, next := range f.Route {
+		if !common.Inbounds(next) || !common.IsPositionAdjacent(pos, next) || !gs.world.IsPassableByBoat(next) {
+			return false
+		}
+		pos = next
+	}
+	return gs.towns.AdjacentTown(pos, gs.world) == dest
+}
