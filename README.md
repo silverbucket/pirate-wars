@@ -89,6 +89,13 @@ You can also treat a specific person from their profile. Ordinary recovery
 pauses until treatment or the deadline. Missing it leaves a permanent
 scar and costs 10 maximum health, down to a floor of 40.
 
+A scarred companion can die if you leave another serious wound untreated.
+Check the warning before boarding. The company gives a final reminder six
+hours before the deadline. The companion cannot take command or become
+first officer while dying. If they die, their posts fall vacant and their
+spyglass returns to storage. You cannot hire them again. Open **K → Y**
+for the memorial and use **← / →** to browse the people you lost.
+
 Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.
 Open **K → U** to see how long recovery will take. One hand returns after
@@ -328,7 +335,7 @@ Wages and meals still depend on all deckhands, sick or fit.
 
 Press **K** at the helm to open the company. Use the footer to jump between
 Captain (**C**), Heroes (**H**), Crew (**U**), Assignments (**A**), Ship
-(**S**), Gear (**I**), Fleet (**W**) and Journal (**G**). **K** returns to the helm. The clock stops
+(**S**), Gear (**I**), Fleet (**W**), Memorial (**Y**) and Journal (**G**). **K** returns to the helm. The clock stops
 while you review the watch.
 
 On Assignments, use **← / →** to choose a hero. **N** or **Q** promotes

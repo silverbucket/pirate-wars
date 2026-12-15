@@ -17,6 +17,7 @@ const (
 	shipPage
 	gearPage
 	fleetPage
+	memorialPage
 )
 
 var postKeys = [...]string{"F", "D", "R", "L", "B", "T", "J", "V"}
@@ -47,6 +48,7 @@ func companyNav() KeyMap {
 		page("S", shipPage),
 		page("I", gearPage),
 		page("W", fleetPage),
+		page("Y", memorialPage),
 		journal,
 		{label: "Helm", key: []string{"K"}, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
 	}
@@ -57,7 +59,7 @@ func (gs *GameState) companyButtons() []button {
 	x, y := 32, actionBarRect.Min.Y+14
 	for _, item := range companyNav() {
 		label := item.barLabel()
-		w := menuButtonWidth(label) + 8
+		w := menuButtonWidth(label) + 2
 		style := btnGhost
 		if ViewType == world.ViewTypeLog && item.label == "Journal" || ViewType == world.ViewTypeCrew && item.label == gs.companyPage.label() {
 			style = btnPrimary
@@ -69,7 +71,7 @@ func (gs *GameState) companyButtons() []button {
 }
 
 func (p companyPage) label() string {
-	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet"}[p]
+	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet", "Memorial"}[p]
 }
 
 func (gs *GameState) heroPost() string {
@@ -147,7 +149,9 @@ func (gs *GameState) postsScreen() overlayScreen {
 			row.badge = c.Officer.Name
 			row.selected = gs.heroIndex == 0
 		}
-		if !row.selected && !gs.job.accepted {
+		if hero.Profile.Mortal {
+			row.subtext = "Treat the wound before promotion (X)."
+		} else if !row.selected && !gs.job.accepted {
 			row.buttons = []overlayAction{{label: label + " (" + []string{"N", "Q"}[i] + ")", style: btnInfo, do: func() { gs.assign(duty) }}}
 		}
 		rows = append(rows, row)

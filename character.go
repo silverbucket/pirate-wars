@@ -26,6 +26,7 @@ type character struct {
 	Ambition   string
 	Health     int
 	TreatBy    int
+	Mortal     bool
 	Scars      int
 	Attributes [8]int
 	Spent      int
@@ -85,6 +86,9 @@ func generatedCharacter(seed uint64, id int) character {
 }
 
 func (p character) valid() bool {
+	if p.Mortal && (p.TreatBy == 0 || p.Scars == 0) {
+		return false
+	}
 	if p.HelmTiles < 0 || p.HelmTiles > helmGoal || p.HelmPerk > halfSailPerk || (p.HelmPerk != noHelmPerk && p.HelmTiles < helmGoal) {
 		return false
 	}
