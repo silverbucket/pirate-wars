@@ -541,3 +541,41 @@ the clock instead opened a nine-tile gap by tick 595.
 Each three points of notoriety can draw one cutter if it has a clear
 approach. It gives up after 60 ticks. Compare the fine and shoal repairs
 against selling the first prize immediately in #92.
+
+### Paying for a voyage with prizes
+
+For #92, scripted 1280×800 games based on `263012d` started with 50 gold,
+four rations and full hull. Every settled run restored those stores and
+paid 6 gold in wages. The hail screen shows a local sale quote only within
+docking range. Once claimed, it prices all units of that good aboard.
+
+**Seed 42, Moon Key, 11 hands.** At tick 577, H, D and J followed by a
+tap on Take cargo claimed five cloth. The merchant paid the quoted 21 gold
+with Escape, Enter, M, Up, 3 and V. That was the gross sale before customs
+caught up. Replaying from the claim, turn north with one A per tick for
+12 ticks, press 1 and reload at tick 593. The cutter gave up at tick 637.
+Use 3, M, S, Down four times, Space, Escape and N to return to (347,175).
+The merchant now paid 17 gold. S and R repaired 18 damage for 2 gold.
+U and B three times replaced three rations for 6 gold.
+
+| Choice | Tick | Gold after expenses | Net | Ready hands |
+| --- | ---: | ---: | ---: | ---: |
+| Let the trader pass and sail the same loop | 722 | 37 | −13 | 11 |
+| Deliver two letters instead | 722 | 60 | +10 | 11 |
+| Sell the cloth on return | 722 | 53 | +3 | 11 |
+| Wait for a second prize before selling both | 864 | 65 | +15 | 11 |
+
+The peaceful loop returned at tick 716 and waited through midnight.
+The courier used the first delegated sailing waypoints and earned 11 gold
+each way. The second prize came from H, D and C at tick 864. Three rum
+sold for 12 gold and raised notoriety to four before payday at tick 960.
+
+**Seed 9, Needle Rock, 12 hands.** Save at tick 236. H, D and C took three
+cloth. Selling immediately paid 12 gold. Waiting until tick 480 paid 9.
+After replacing two rations for 4 gold, the immediate sale left 52 gold,
+the delayed sale 49 and letting the ship pass 40. All 12 remained ready.
+
+Keep the current prices. A single prize can cover expenses or fall short,
+and courier work beat the first prize on seed 42. For living markets,
+measure how much of the price change comes from the remaining delivery
+and how much comes from other traffic.

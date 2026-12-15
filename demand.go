@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/hail"
 	"pirate-wars/cmd/npc"
 )
@@ -94,4 +95,29 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}
 	return row
+}
+
+// Quote only a market the captain can reach without advancing the clock.
+// After a claim the cargo is fungible, so quote the whole stack aboard.
+func (gs *GameState) prizeQuote(ship *npc.Npc) (kpiCell, bool) {
+	port := gs.adjacentDockTown()
+	if port == nil {
+		return kpiCell{}, false
+	}
+	good := ship.TraderGood()
+	qty := gs.prizeSize(ship)
+	label := "PRIZE VALUE HERE"
+	if ship.Response() == npc.Claimed {
+		qty = gs.hold.Cargo.Amount(good)
+		label = "YOUR GOODS HERE"
+	}
+	if qty == 0 {
+		return kpiCell{}, false
+	}
+	market := *port.Market()
+	cargo := economy.NewCargoHold(qty)
+	cargo.Add(good, qty)
+	gold := 0
+	economy.SellToTown(&market, &cargo, &gold, gs.economyCfg, good, qty)
+	return kpiCell{label: label, value: fmt.Sprintf("%d %s · %dg", qty, good.Label(), gold), color: colorGood}, true
 }
