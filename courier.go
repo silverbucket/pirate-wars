@@ -90,6 +90,37 @@ func (gs *GameState) takeLetter() {
 	gs.markedLead = gs.job.mark()
 }
 
+// Route planning belongs to entering the quay, never the draw loop.
+// Visiting a shop or hiring hands can change the next estimate.
+func (gs *GameState) estimateLetter() {
+	gs.letterPassage = passageEstimate{}
+	if gs.job.destination != "" && gs.wind != nil && gs.world != nil && gs.clock != nil {
+		gs.letterPassage = gs.estimatePassage(gs.plannedRoute(gs.job.destination))
+	}
+}
+
+func (gs *GameState) letterBudget() (string, string) {
+	p := gs.letterPassage
+	detail := fmt.Sprintf("%d tiles by water · No cargo space needed", gs.job.steps)
+	if !p.Valid {
+		return "SEALED ORDERS · NO ROUTE ESTIMATE", detail
+	}
+	food := foodPrice * gs.rationsFor(p.Meals)
+	net := gs.job.reward - p.Wages - food
+	heading := fmt.Sprintf("EST. %dh · Wages %dg · Food %dg · Net %+dg", p.Hours, p.Wages, food, net)
+	// A favor is optional. Only quote the extra purchase if still needed.
+	officer := gs.company.Officer
+	if gs.company.Duty == navigator && !gs.company.CaptainPlots && officer.XP == 0 && !officer.FavorDone {
+		_, good := officer.favor()
+		market := gs.dockTown.Market()
+		if gs.hold.Cargo.Amount(good) == 0 && market.Stock(good) > 0 {
+			price := market.BuyPrice(good)
+			detail = fmt.Sprintf("%d tiles · Net with %dg %s favor %+dg", gs.job.steps, price, good, net-price)
+		}
+	}
+	return heading, detail
+}
+
 func (gs *GameState) courierRows() []overlayRow {
 	var rows []overlayRow
 	if gs.courierPaid > 0 {
@@ -116,7 +147,7 @@ func (gs *GameState) courierRows() []overlayRow {
 	}
 	port := gs.towns.GetByID(gs.job.destination)
 	title := fmt.Sprintf("Dispatch to %s", port.GetName())
-	detail := fmt.Sprintf("%d tiles by water · No cargo space needed", gs.job.steps)
+	heading, detail := gs.letterBudget()
 	label := "Take letter (J)"
 	badge := fmt.Sprintf("+%dg", gs.job.reward)
 	badgeFg := colorGood
@@ -125,12 +156,11 @@ func (gs *GameState) courierRows() []overlayRow {
 	accent := colorGood
 
 	if gs.job.accepted {
-		detail = "Dock there to collect your gold"
 		if gs.job.due != 0 {
 			detail = gs.contractLabel()
 		}
 		label = "Restore mark (J)"
-		badge = "Letter aboard"
+		badge = fmt.Sprintf("Aboard · %dg", gs.job.reward)
 	}
 	row := overlayRow{
 		kind: rowCallout,
@@ -146,5 +176,5 @@ func (gs *GameState) courierRows() []overlayRow {
 		row.cardAction = gs.takeLetter
 		row.buttons = []overlayAction{{label: label, style: btnSuccess, do: gs.takeLetter}}
 	}
-	return append(rows, overlayRow{kind: rowSection, text: "SEALED ORDERS"}, row)
+	return append(rows, overlayRow{kind: rowSection, text: heading}, row)
 }

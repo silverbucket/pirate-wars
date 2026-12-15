@@ -1090,3 +1090,23 @@ After reload, bell volume reached one seventh at tick 311 and full
 volume on tick 358. Enter left 55 gold. Escape, F1, S, Escape stopped
 both clips. This checks playback state and levels. Listening on
 speakers and headphones remains a separate mix check.
+
+### Budgeting a first letter
+
+On the build based on `8b31983`, use seed 10 at 1280×800. Enter
+at Heron Bay. The 16g offer to Copper Key estimated 6g wages and
+4g food, leaving 6g or a loss of 1g with the cloth favor. Tap Take
+letter. M, Up, 1, B bought cloth for 7g. H, F and Escape trained the
+navigator and removed the optional purchase from the estimate.
+Escape, N, R and Enter delivered on tick 659. U, B, B, Escape
+restored four rations with 49g left. J, Escape, N, R and Enter
+delivered the return letter on tick 1006. Replacing two rations
+again left 55g. Keep the one-time training tradeoff visible.
+
+Repeat the first delivery on seeds 0–15, 42 and 99, buying the
+officer’s requested good. All 18 arrived. Counting replacement
+food, wages and the favor, 17 earned gold and seed 10 lost one.
+The current-wind estimate matched 15 results. Seed 2 earned 2g
+more, seed 42 earned 2g less and seed 15 earned 8g less. Crossing
+a payday can erase the quoted margin. Keep the estimate separate
+from the guaranteed payment.

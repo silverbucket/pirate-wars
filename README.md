@@ -380,6 +380,12 @@ The first time you load a save from before crews were introduced, the voyage
 seed supplies your captain and crew. You start with a navigator, so close-hauled
 speed changes on those voyages.
 
+The quay estimates the letter’s net pay at the current wind. It deducts
+wages due through arrival (including arrears) and the cost of replacing
+rations used. A second figure includes buying a missing favor item to
+train your navigator. Sailing manually skips that purchase. Weather,
+detours and changes to your watch can move the actual cost.
+
 Press **J** to accept a letter and mark its destination. The price is fixed and the letter takes no cargo
 space. Dock at the named port to collect payment. You can carry one letter at a
 time. Clearing the mark or following a tavern lead keeps the letter aboard.
