@@ -93,7 +93,7 @@ func assertNoFlavorRumor(t *testing.T, rumor string) {
 func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
 	cfg := economy.DefaultConfig()
 	here := town.NewTownForTest(common.Coordinates{X: 1}, cfg)
-	dest := town.NewTownForTest(common.Coordinates{X: 2}, cfg)
+	dest := town.NewTownForTest(common.Coordinates{X: 3, Y: 4}, cfg)
 	g := economy.GoodCloth
 	here.Market().SetStock(g, cfg.ClothStockMax, cfg)
 	dest.Market().SetStock(g, cfg.ClothStockMax, cfg)
@@ -103,7 +103,7 @@ func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
 	dest.Market().SetStock(g, cfg.ClothStockMin, cfg)
 	towns := town.TestTownsWith(here, dest)
 	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, 0)
-	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "6g each, maybe 3g after delivery") || !strings.Contains(lead.Text, "here costs 3g") {
+	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "5 tiles out. Bid 6g now, 3g with that load alone") || !strings.Contains(lead.Text, "Buy here from 3g") {
 		t.Fatal(lead)
 	}
 	if note := lead.HelmNote(economy.ClockAt(240, 0)); note != "Cloth · Cost 3g · Bid 6g\n~3g after delivery · fresh" {
