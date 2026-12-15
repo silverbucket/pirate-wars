@@ -16,6 +16,7 @@ const (
 	postsPage
 	shipPage
 	gearPage
+	fleetPage
 )
 
 var postKeys = [...]string{"F", "D", "R", "L", "B", "T", "J", "V"}
@@ -45,6 +46,7 @@ func companyNav() KeyMap {
 		page("A", postsPage),
 		page("S", shipPage),
 		page("I", gearPage),
+		page("W", fleetPage),
 		journal,
 		{label: "Helm", key: []string{"K"}, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
 	}
@@ -55,7 +57,7 @@ func (gs *GameState) companyButtons() []button {
 	x, y := 32, actionBarRect.Min.Y+14
 	for _, item := range companyNav() {
 		label := item.barLabel()
-		w := menuButtonWidth(label) + 18
+		w := menuButtonWidth(label) + 8
 		style := btnGhost
 		if ViewType == world.ViewTypeLog && item.label == "Journal" || ViewType == world.ViewTypeCrew && item.label == gs.companyPage.label() {
 			style = btnPrimary
@@ -67,7 +69,7 @@ func (gs *GameState) companyButtons() []button {
 }
 
 func (p companyPage) label() string {
-	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear"}[p]
+	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet"}[p]
 }
 
 func (gs *GameState) heroPost() string {

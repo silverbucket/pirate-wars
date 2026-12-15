@@ -34,6 +34,15 @@ func TestCompanyPagesAndStaffing(t *testing.T) {
 		t.Fatalf("no enabled %q", label)
 	}
 	press("K")
+	tap("Fleet (W)")
+	if gs.companyPage != fleetPage || !strings.Contains(gs.crewScreen().rows[0].text, "Buy a sloop") {
+		t.Fatal("missing fleet introduction")
+	}
+	press("G")
+	tap("Fleet (W)")
+	if ViewType != world.ViewTypeCrew || gs.companyPage != fleetPage {
+		t.Fatal("journal did not return to fleet")
+	}
 	tap("Assignments (A)")
 	press("B")
 	if !c.validStations() || c.specialist(cook) != nil {
