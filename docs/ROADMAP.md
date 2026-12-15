@@ -1586,3 +1586,22 @@ to Old Lantern.
 
 Replay with Trade to Port Indigo. Hailey still arrived at tick 47.
 K, W showed Jorge 546 tiles from his own destination.
+
+### A storm watch off Moon Key
+
+On the 1280×800 build based on `c98829d`, seed 42, start with 120
+gold and eight rations. Hire Barbara with Enter, H, R and set her
+pay trust to +3. Press Escape, M, 2, B to buy five rum. Escape twice,
+K, A, Right, E, K put Barbara at the helm. Buy the sloop with Enter,
+S, L, B. Save here.
+
+Tap Escort, then Dispatch. All five rum stayed aboard the flagship.
+Leave port and wait until tick 310. Press 2 and sail southeast.
+The escort signalled a squall by tick 370. Save at tick 399 with
+Barbara at (352,180) and the flagship at (353,181). Reload and press
+1. At tick 400 the hull read 99% and the helm showed one point of
+damage per hour. Reload and press 2. The hull stayed at 100%.
+
+Replay the dispatch save with F, D. Follow loaded all five rum.
+The ordinary warning appeared between ticks 380 and 385. At tick
+400 the ships were in the same positions and full sail left 97% hull.

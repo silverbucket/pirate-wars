@@ -8,8 +8,10 @@ import (
 	"pirate-wars/cmd/common"
 )
 
+func (m sloopMission) convoy() bool { return m == followMission || m == escortMission }
+
 func (f tradeSloop) following() bool {
-	return f.Mission == followMission && f.ReturnPort == ""
+	return f.Mission.convoy() && f.ReturnPort == ""
 }
 
 // The last tile in the wake is the flagship itself. Never sail onto it.
@@ -73,13 +75,22 @@ func (gs *GameState) followReport(atYard bool) []overlayRow {
 		{kind: rowCallout, icon: hatIcon, text: gs.company.Away.Name + " · Following the flagship", subtext: status},
 		{kind: rowCallout, icon: shipIcon, text: cargo, subtext: fmt.Sprintf("%d company hands · %d hired · %dg expenses", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, gs.company.sloopCostPerLeg())},
 	}
+	if f.Mission == escortMission {
+		rows[0].text = gs.company.Away.Name + " · Escorting the flagship"
+		rows[1].text = "Storm watch · No cargo"
+		detail := "Out of range · Slow down to regain cover."
+		if gs.escortInRange() {
+			detail = "Early warning · Full sail costs 1 hull per hour instead of 3."
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Escort range · %d tiles", escortRange), subtext: detail})
+	}
 	if atYard && len(f.Route) <= 1 {
 		reason := gs.rejoinReason()
-		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Unload at " + gs.dockTown.GetName(), subtext: reason, buttons: []overlayAction{{label: "Rejoin (R)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.collectSloop}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Rejoin at " + gs.dockTown.GetName(), subtext: reason, buttons: []overlayAction{{label: "Rejoin (R)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.collectSloop}}})
 	} else if atYard {
 		cost := gs.company.sloopCostPerLeg()
 		reason := gs.purchaseReason(cost)
-		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Meet at " + gs.dockTown.GetName(), subtext: "End Follow and sail here even if you leave.", buttons: []overlayAction{{label: fmt.Sprintf("Recall %dg (C)", cost), disabled: reason != "", disabledReason: reason, do: gs.recallSloop}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Meet at " + gs.dockTown.GetName(), subtext: "Leave formation and sail here even if you leave.", buttons: []overlayAction{{label: fmt.Sprintf("Recall %dg (C)", cost), disabled: reason != "", disabledReason: reason, do: gs.recallSloop}}})
 	}
 	return rows
 }

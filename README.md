@@ -140,6 +140,13 @@ and press **L**, **R**. The officer and goods return without a sale
 or another fee. If you have to leave before the sloop arrives, recall
 it to that port to end Follow and arrange a later pickup.
 
+For a storm watch, press **E** for Escort and **D** to dispatch.
+The sloop follows without cargo. Within four tiles it doubles the
+squall warning distance and reduces full-sail storm damage from
+three hull points per hour to one. **2** for half sail prevents
+storm damage entirely. Check cover in Fleet (**K**, **W**). Slow
+down if the escort falls behind. Recalling it ends the watch.
+
 Watch the gold ring on the chart. The sloop shares the water with
 your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows

@@ -195,7 +195,7 @@ func (gs *GameState) processTick() {
 	if gs.paused || ViewType != world.ViewTypeMainMap {
 		return
 	}
-	warned := gs.inSquall(gs.player.GetPos(), lookoutRange)
+	warned := gs.inSquall(gs.player.GetPos(), gs.squallWarningRange())
 	gs.clock.Tick()
 	gs.reopenPorts()
 	if gs.clock.CurrentTick()%gs.clock.TicksPerDay() == 0 {
