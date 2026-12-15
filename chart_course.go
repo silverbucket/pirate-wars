@@ -31,6 +31,13 @@ func (gs *GameState) tapChart(p image.Point) bool {
 		return false
 	}
 	gs.preview = nil
+	if h := gs.hideout; h.established() {
+		delta := p.Sub(chartPoint(r, h.Site))
+		if delta.X*delta.X+delta.Y*delta.Y <= 7*7 {
+			gs.plotApproach(h.Site, "Hideout")
+			return true
+		}
+	}
 	if l := gs.lightAt(r, p); l != nil {
 		gs.plotLight(l)
 		return true
@@ -54,6 +61,11 @@ var chartSteps = map[string]common.Coordinates{
 
 func (gs *GameState) chartKey(key string) bool {
 	switch key {
+	case "H":
+		if gs.hideout.established() {
+			gs.preview = nil
+			gs.plotApproach(gs.hideout.Site, "Hideout")
+		}
 	case "G":
 		if l := gs.treasureClue(); l != nil {
 			gs.preview = nil

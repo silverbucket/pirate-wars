@@ -614,10 +614,14 @@ func sailingKeyMap() KeyMap {
 			label: "Dock",
 			cat:   KeyCatAction,
 			barEnabled: func(gs *GameState) bool {
-				return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil || gs.landing() != nil
+				return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil || gs.landing() != nil || gs.atHideout()
 			},
 			disabledReason: "No town within reach. Sail alongside one first.",
 			exec: func(m *GameState) {
+				if m.atHideout() {
+					m.collectHideout()
+					return
+				}
 				if m.landing() != nil {
 					m.openExpedition()
 					return

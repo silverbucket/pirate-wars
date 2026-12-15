@@ -96,6 +96,58 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	if gs.expeditionOpen || gs.landing() != nil {
 		t.Fatal("beach paid twice")
 	}
+	t.Run("hideout", func(t *testing.T) {
+		reload(beach)
+		keys("Enter", "3")
+		tick(40)
+		mid := gs.snapshot()
+		reload(mid)
+		tick(40)
+		if !gs.atHideout() || gs.hideoutFood() != 2 || gs.stores.Food != 2 || gs.hold.Gold != beach.Gold || gs.trailBlock(hideoutTrail) == "" {
+			t.Fatal("hideout should replace the other rewards")
+		}
+		built := gs.snapshot()
+		gs.stores.Food = maxFood - 1
+		keys("Enter", "Enter")
+		reload(gs.snapshot())
+		if gs.hideoutFood() != 1 || gs.stores.Food != maxFood || gs.hideout.Refill != 0 {
+			t.Fatal("partial pickup must leave one ration ashore")
+		}
+		reload(built)
+		keys("Enter", "Enter")
+		empty := gs.snapshot()
+		if empty.Hideout.Refill != 1222 || gs.stores.Food != 4 {
+			t.Fatal("incorrect refill deadline or duplicate pickup")
+		}
+		reload(empty)
+		keys("M", "D", "Space")
+		sail()
+		keys("M", "H")
+		if len(gs.course.Points) == 0 || gs.atHideout() {
+			t.Fatal("no return course")
+		}
+		sail()
+		if !gs.atHideout() {
+			t.Fatal("missed the hideout")
+		}
+		tick(empty.Hideout.Refill - gs.clock.CurrentTick() - 1)
+		keys("Enter")
+		if gs.hideoutFood() != 0 || gs.stores.Food != 0 {
+			t.Fatal("early pickup")
+		}
+		tick(1)
+		reload(gs.snapshot())
+		keys("Enter", "Enter")
+		if gs.stores.Food != 2 || gs.hideoutFood() != 0 || gs.hideout.Refill != 2182 {
+			t.Fatal("refill lost or repeated")
+		}
+		for _, bad := range []hideout{{Food: 1}, {Site: built.Hideout.Site, Food: 3}, {Site: built.Hideout.Site, Food: 1, Refill: 1222}, {Site: built.Hideout.Site, Refill: 1223}} {
+			built.Hideout = bad
+			if _, err := built.restore(gs.logger); err == nil {
+				t.Fatalf("invalid hideout accepted %+v", bad)
+			}
+		}
+	})
 	saved.Trip.Route = len(trails)
 	if _, err := saved.restore(gs.logger); err == nil {
 		t.Fatal("invalid trail restored")

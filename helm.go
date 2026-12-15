@@ -292,6 +292,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
+	} else if gs.atHideout() {
+		title, detail, icon = "Beach hideout", fmt.Sprintf("Food %d/%d", gs.hideoutFood(), hideoutStock), breadIcon
+		note = gs.hideoutHint()
 	} else if gs.landing() != nil {
 		title, detail, icon = "Treasure Beach", "Inland trails", compassIcon
 		note = "Enter to plan a shore expedition."

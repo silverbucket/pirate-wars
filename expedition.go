@@ -21,6 +21,7 @@ var trails = [...]struct {
 }{
 	{"Spring trail", "+12 morale and a repair kit", 4, 1, hammerIcon},
 	{"Ridge trail", "16 gold and a wider survey", 12, 2, compassIcon},
+	{"Hideout", "2 rations · 4-day refill", 8, 1, breadIcon},
 }
 
 func (gs *GameState) landing() *treasure {
@@ -55,6 +56,8 @@ func (gs *GameState) trailCost(i int) int {
 
 func (gs *GameState) trailBlock(i int) string {
 	switch {
+	case i == hideoutTrail && gs.hideout.established():
+		return "You already have a hideout."
 	case gs.cutter != nil:
 		return "Lose the patrol first."
 	case gs.player.GetSail() != sailing.SailFurled || !gs.manual():
@@ -81,7 +84,7 @@ func (gs *GameState) closeExpedition() {
 
 func (gs *GameState) expeditionKey(key string) {
 	switch key {
-	case "1", "2":
+	case "1", "2", "3":
 		gs.startExpedition(int(key[0] - '1'))
 	case "Escape":
 		gs.closeExpedition()
@@ -146,7 +149,11 @@ func (gs *GameState) expeditionTick() {
 	gs.trip = expedition{}
 	c.explored = true
 	gs.travelRate, gs.tickProgress = 1, 0
-	if i == 0 {
+	if i == hideoutTrail {
+		gs.hideout = hideout{Site: c.pos, Food: hideoutStock}
+		gs.record(logEntry{Event: "Established a beach hideout"})
+		gs.setNotice("Hideout ready · Enter for food · Green ring on chart")
+	} else if i == 0 {
 		gs.moraleEvent("Spring trail", 12, 0)
 		gs.stores.Kits = min(maxKits, gs.stores.Kits+1)
 		gs.setNotice(fmt.Sprintf("Spring trail · Morale %d · Kits %d/%d", gs.stores.Morale, gs.stores.Kits, maxKits))

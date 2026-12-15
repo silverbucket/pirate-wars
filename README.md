@@ -191,6 +191,19 @@ At another shipwright, press **O**, **P** to mark home on the chart.
 You can move home for 4 gold with **O**, **B** once the warehouse
 is empty. Goods stay in the town where you left them.
 
+## Beach hideout
+
+After digging up a silver chest, press **Enter** to choose a trail.
+Choose **3** to establish your company’s only hideout. The party
+takes one meal and needs eight hours ashore. Stay furled until they
+return. The forecast includes any midnight meal aboard.
+
+Take the helm, furl sails with **3** and press **Enter** alongside
+to collect up to two rations. Leave any excess ashore. Four days
+after you empty the cache, it holds two rations again. The chart
+legend shows the supply count. Within 55 tiles, tap the green ring
+or press **H** on the chart to plot an approach, then **N** to sail.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.

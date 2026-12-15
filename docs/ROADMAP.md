@@ -1665,3 +1665,22 @@ The warehouse emptied and the hold was full again.
 Restore the five-unit warehouse and place the flagship at Port Indigo.
 Enter, S, O, P marked Coral Gate 691 tiles northwest. The shipwright
 refused to move the warehouse while the goods were still there.
+
+### A return to the beach hideout
+
+On the 1280×800 build based on `136d334`, seed 42, repeat the silver
+chest hunt. At tick 182 press Enter to explore. Tap Go (3) and press
+8. The eight-hour forecast included midnight and showed two meals.
+Reload halfway through the work. At tick 262, day 2 at 02:12, food
+had fallen from four to two. The green ring appeared on the beach.
+Enter brought food back to four. Reload and press Enter again. The
+helm gave day 6 at 02:12 as the next refill.
+
+M, D, Space, N took the ship ten tiles east to (352,203) by tick
+301. M, H plotted the return. Clear with C and tap the green ring.
+The same single waypoint appeared. Close the chart and press N.
+At tick 352 the crew stopped beside the hideout. Keep sails furled
+through four more midnight meals. Enter at tick 1221 left food at
+zero. At tick 1222 Enter supplied two rations and the helm showed
+the next refill on day 10. The chart legend shows the remaining
+stock so the player can check before retracing the route.

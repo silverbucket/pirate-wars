@@ -59,6 +59,7 @@ type GameState struct {
 	watchOpen      bool
 	expeditionOpen bool
 	trip           expedition
+	hideout        hideout
 	fleet          tradeSloop
 	home           homePort
 	order          fleetOrder
@@ -600,6 +601,11 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	if gs.markedPort() != nil {
 		vector.StrokeCircle(screen, float32(lx), float32(ly), 4.5, 1.5, colorBrassBright, true)
 		drawTextFace(screen, "Marked bearing", lx+11, ly-sth/2, sf, colorBrassBright)
+		lx += 142
+	}
+	if gs.hideout.established() && lx+120 < legendRect.Max.X {
+		vector.StrokeCircle(screen, float32(lx), float32(ly), 5, 2, colorGood, true)
+		drawTextFace(screen, fmt.Sprintf("Hideout H · %d/%d", gs.hideoutFood(), hideoutStock), lx+11, ly-sth/2, sf, colorGood)
 	}
 
 	strokeRect(screen, fullCard, colorBrass)

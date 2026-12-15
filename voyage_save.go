@@ -48,6 +48,7 @@ type voyageSave struct {
 	Treasure                 map[string]bool
 	Explored                 []string
 	Trip                     expedition
+	Hideout                  hideout
 	Turned                   bool
 	Helm                     manualHelm
 	LastTurn                 int
@@ -99,6 +100,7 @@ func (gs *GameState) snapshot() voyageSave {
 	s.Guided = gs.guided
 	s.Wrecks = make(map[string]bool)
 	s.Trip = gs.trip
+	s.Hideout = gs.hideout
 	s.Treasure = make(map[string]bool)
 	for _, w := range gs.wrecks {
 		if w.light != nil && w.light.visited {
@@ -414,6 +416,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 	}
 	if explored != len(s.Explored) || restoredTreasure != len(s.Treasure) || restoredLights != len(s.Lights) || restoredWrecks != len(s.Wrecks) {
+		return nil, errInvalidVoyage
+	}
+	gs.hideout = s.Hideout
+	if !gs.validHideout() || s.Trip.Route == hideoutTrail && gs.hideout.established() {
 		return nil, errInvalidVoyage
 	}
 	if t := s.Trip; t != (expedition{}) {
