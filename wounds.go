@@ -59,11 +59,12 @@ func (gs *GameState) woundTick() {
 	}
 }
 
-func (gs *GameState) treatmentCost() int {
-	if h := gs.company.specialist(surgeon); h != nil && h.Profile.TreatBy == 0 {
-		return 0
+func (gs *GameState) treatment() (cost, id int, name string) {
+	c := &gs.company
+	if h := c.specialist(surgeon); h != nil && h.Profile.TreatBy == 0 {
+		return 0, h.Home + 1, h.Name
 	}
-	return 1
+	return 1, c.Command.ID, c.Captain
 }
 
 func (gs *GameState) nextPatient() (*character, string, int) {
@@ -99,7 +100,7 @@ func (gs *GameState) treatWound() {
 		return
 	}
 	p, name, _ := gs.profile()
-	cost := gs.treatmentCost()
+	cost, id, healer := gs.treatment()
 	if p.TreatBy == 0 || gs.stores.Food < cost {
 		return
 	}
@@ -111,18 +112,29 @@ func (gs *GameState) treatWound() {
 	if cost != 0 {
 		msg += " · One ration used"
 	}
+	if p != &gs.company.Profile {
+		h := gs.company.hero(gs.heroIndex)
+		if !h.CaredBy[id] {
+			h.CaredBy[id] = true
+			msg += " · Trust +1 in " + healer
+		}
+	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.setNotice(msg)
 }
 
 func (gs *GameState) treatmentRow(p *character) overlayRow {
-	detail := "One ration or a fit surgeon · +30 health."
-	if gs.treatmentCost() == 0 {
-		detail = "Surgeon ready · +30 health · No ration needed."
+	cost, id, healer := gs.treatment()
+	detail := "Captain · 1 ration · +30 health"
+	if cost == 0 {
+		detail = healer + " · Free · +30 health"
+	}
+	if p != &gs.company.Profile && !gs.company.hero(gs.heroIndex).CaredBy[id] {
+		detail += " · +1 trust in healer"
 	}
 	warning := "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health"
 	if p.Mortal {
 		warning = "Death without treatment by " + gs.returnTime(p.TreatBy)
 	}
-	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < gs.treatmentCost(), disabledReason: "Need a ration or a surgeon.", do: gs.treatWound}}}
+	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < cost, disabledReason: "Need a ration or a surgeon.", do: gs.treatWound}}}
 }

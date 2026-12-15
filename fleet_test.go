@@ -52,7 +52,8 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if gs.fleet.Destination != "" || gs.hold.Gold != gold {
 		t.Fatal("untrusted officer sailed")
 	}
-	gs.company.helmsman().PayTrust = 3
+	gs.company.helmsman().PayTrust = 2
+	gs.company.helmsman().CaredBy[0] = true
 	hero := *gs.company.helmsman()
 	keys("D", "D", "R")
 	if gs.fleet.Units != 5 || gs.fleet.Good != economy.GoodRum || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != gold-passageCost || gs.towns.GetByID(gs.fleet.Destination).GetName() != "Port Indigo" {
@@ -68,6 +69,27 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if port := gs.adjacentDockTown(); port == nil || port.GetName() != "Old Lantern" || len(gs.fleet.Route) == 0 {
 		t.Fatal("flagship and sloop should take separate routes")
 	}
+	// A change of command cannot undo the trust that launched a voyage.
+	priorView := ViewType
+	branch := gs.snapshot()
+	branch.Company.Companions = []officer{gs.recruits[0]}
+	branch.Company.Companions[0].Station = firstMate
+	next, err := branch.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next.loseCaptain()
+	if next.company.Command.ID == 0 || next.company.Away.trust(next.company.Command.ID) != 2 {
+		t.Fatal("the successor inherited personal trust")
+	}
+	if _, err := next.snapshot().restore(gs.logger); err != nil {
+		t.Fatal(err)
+	}
+	branch.Fleet.OrderedBy = len(portraitStyles)
+	if _, err := branch.restore(gs.logger); err == nil {
+		t.Fatal("invalid dispatch captain accepted")
+	}
+	ViewType = priorView
 	checkReport := func(want string) {
 		t.Helper()
 		before := gs.snapshot()

@@ -41,7 +41,7 @@ func (c *shipCompany) captainXP() int {
 func (c *shipCompany) heroCost() int { return heroPrice - c.bonus(bargaining) }
 
 func (c *shipCompany) paydayMorale() int {
-	gain := 5 + c.leadership() + c.bonus(command) + c.Officer.trustMorale()
+	gain := 5 + c.leadership() + c.bonus(command) + c.Officer.trustMorale(c.Command.ID)
 	if c.specialist(firstMate) != nil {
 		gain += 3
 	}
@@ -112,7 +112,7 @@ func (gs *GameState) profileScreen() overlayScreen {
 	rows := []overlayRow{}
 	if gs.companyPage != captainPage {
 		h := gs.company.hero(gs.heroIndex)
-		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(), subtext: "First officer · At +3 trust, +2 payday morale. At −3, −2 morale."})
+		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(gs.company.Command.ID), subtext: gs.company.trustDetail(h)})
 	}
 	if p.Health < p.maxHealth() {
 		service = fmt.Sprintf("+%d per midnight meal", 10*gs.company.recoveryRate())

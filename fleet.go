@@ -21,6 +21,7 @@ const (
 // stays on the books after settlement until the officer rejoins in person.
 type tradeSloop struct {
 	Port, Destination string
+	OrderedBy         int    // The officer accepted this captain’s orders before any succession.
 	ReturnPort        string // A recall leaves the original sale and its receipt intact.
 	Good              economy.Good
 	Units, Proceeds   int
@@ -82,7 +83,7 @@ func (gs *GameState) dispatchReason() string {
 		return "Treat their wound before dispatch."
 	case h.Station != "":
 		return "Relieve your helmsman of their other post."
-	case h.trust() < 3:
+	case h.trust(c.Command.ID) < 3:
 		return "Needs +3 trust · Help them and pay on time."
 	case c.Spyglass == h.glassID():
 		return "Stow their spyglass in Gear first."
@@ -116,6 +117,7 @@ func (gs *GameState) dispatch() {
 	gs.takeHelm()
 	gs.preview = nil
 	f := &gs.fleet
+	f.OrderedBy = c.Command.ID
 	f.Good, f.Units = gs.order.good, gs.orderUnits()
 	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
 	gs.hold.Cargo.Remove(f.Good, f.Units)
@@ -294,10 +296,16 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	if f.Destination == "" {
-		return f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+		return f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+	}
+	if f.OrderedBy < 0 || f.OrderedBy >= len(portraitStyles) {
+		return false
+	}
+	if f.OrderedBy != gs.company.Command.ID && !slices.ContainsFunc(gs.company.Memorial, func(e memorialEntry) bool { return e.Post == "Captain" && e.Home+1 == f.OrderedBy }) {
+		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust() < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
 		return false
 	}
 	if !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity || math.IsNaN(f.Progress) || f.Progress < 0 || f.Progress >= 1 {

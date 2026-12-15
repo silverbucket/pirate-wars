@@ -57,7 +57,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 		}
 		hero := "No helmsman"
 		if h := c.helmsman(); h != nil {
-			hero = fmt.Sprintf("%s · Trust %+d · +%d%% watch speed", h.Name, h.trust(), c.helmBonus(h))
+			hero = fmt.Sprintf("%s · Trust %+d · +%d%% watch speed", h.Name, h.trust(c.Command.ID), c.helmBonus(h))
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: hero, subtext: "Send a companion with +3 trust. The flagship loses its helmsman."})
 		if len(gs.order.ports) > 0 {

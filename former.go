@@ -92,7 +92,7 @@ func (gs *GameState) formerCard() overlayRow {
 	row := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(f.Hero.Home+1)), text: f.Hero.Name + " · Seeking command", subtext: "News due " + gs.returnTime(f.Due)}
 	if n := gs.npcs.GetByID(f.Ship); n != nil {
 		row.text = "Captain " + f.Hero.Name + " · " + n.GetFlag()
-		row.subtext = fmt.Sprintf("%s · %s · Hail alongside", f.Hero.trustLabel(), tileBearing(gs.player.GetPos(), n.GetPos()))
+		row.subtext = fmt.Sprintf("%s · %s · Hail alongside", f.Hero.trustLabel(gs.company.Command.ID), tileBearing(gs.player.GetPos(), n.GetPos()))
 		if d, ok := n.DestinationTown(); ok {
 			row.subtext = tileBearing(gs.player.GetPos(), n.GetPos()) + " · Bound for " + d.GetName() + " · X when in sight"
 		}
@@ -116,11 +116,11 @@ func (gs *GameState) meetFormer(id string) {
 		return
 	}
 	f.Met = true
-	gs.moraleEvent(logEvent("Reunion · "+f.Hero.Name), f.reunionMorale(), 0)
+	gs.moraleEvent(logEvent("Reunion · "+f.Hero.Name), f.reunionMorale(gs.company.Command.ID), 0)
 }
 
-func (f formerCaptain) reunionMorale() int {
-	if f.Hero.trust() > 0 {
+func (f formerCaptain) reunionMorale(id int) int {
+	if f.Hero.trust(id) > 0 {
 		return 10
 	}
 	return 0
@@ -128,21 +128,21 @@ func (f formerCaptain) reunionMorale() int {
 
 func (gs *GameState) demandStrength(ship *npc.Npc) int {
 	f := gs.company.Former
-	if f.Ship != "" && f.Ship == ship.GetID() && f.Hero.trust() < 0 {
+	if f.Ship != "" && f.Ship == ship.GetID() && f.Hero.trust(gs.company.Command.ID) < 0 {
 		return 0
 	}
 	return gs.company.readyHands()
 }
 
-func (f formerCaptain) greeting() overlayRow {
+func (f formerCaptain) greeting(id int) overlayRow {
 	line := "We sail under different flags now. Fair winds."
-	if f.Hero.trust() > 0 {
+	if f.Hero.trust(id) > 0 {
 		line = "You looked after me. My crew raises a toast to yours."
 	}
-	if f.Hero.trust() < 0 {
+	if f.Hero.trust(id) < 0 {
 		line = "I remember the missed wages. I’ll refuse every demand."
 	}
-	return overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Captain %s · %s · First hail %+d morale", f.Hero.Name, f.Hero.trustLabel(), f.reunionMorale()), subtext: line}
+	return overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Captain %s · %s · First hail %+d morale", f.Hero.Name, f.Hero.trustLabel(id), f.reunionMorale(id)), subtext: line}
 }
 
 func (gs *GameState) validFormer() bool {
