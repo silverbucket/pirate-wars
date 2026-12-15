@@ -178,6 +178,19 @@ shipwright. In Fleet press **B** to buy the sloop back for 6 gold.
 The officer returns with 2 less trust, along with your hands and any
 unsold goods. Completed sales stay in your purse.
 
+## Home port
+
+At the shipwright press **O** and **B** to establish a home port for
+4 gold. Its warehouse holds five goods. Store rum, powder or cloth
+with **1**, **2** or **3**. Load them back aboard with **4**, **5**
+or **6**. Each press moves one unit. If your hold is full when your
+sloop returns, store goods ashore before collecting the officer.
+
+At sea, **K**, **W** shows your home port and how much is stored.
+At another shipwright, press **O**, **P** to mark home on the chart.
+You can move home for 4 gold with **O**, **B** once the warehouse
+is empty. Goods stay in the town where you left them.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.

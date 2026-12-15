@@ -1644,3 +1644,24 @@ opened the tavern with all 28 gold intact. S, L, B bought the sloop
 back. A second B cost nothing. Reload before the purchase and tap
 Buy back and reload. All eight hands were ready, the purse held
 22 gold and Fleet showed the sloop berthed at Coral Gate.
+
+### Making room at home
+
+Use the Coral Gate dispatch setup on the 1280×800 build based on
+`a85ba15`, seed 42. With 120 starting gold the merchant only sold
+eight powder after hiring Jorge, buying rum, opening a warehouse and
+dispatching the sloop. Repeat with 500 starting gold to fill the hold.
+
+At the shipwright tap Home port and press B. The purse fell from
+459 to 455 gold. S, L, B, F, D sent five rum with Jorge. M, 3,
+Down, B filled all 20 spaces with powder. S, L, R left Jorge alongside
+and suggested storing five goods ashore. S, O, tap Store on powder,
+then press 2 five times. The warehouse stopped at five and the hold
+at 15. Save and reload. Enter, S, L, R brought Jorge back with five
+rum. The purse stayed at 270 gold. Sell five units at the merchant
+and return with S, O. Tap Load on powder and press 5 four times.
+The warehouse emptied and the hold was full again.
+
+Restore the five-unit warehouse and place the flagship at Port Indigo.
+Enter, S, O, P marked Coral Gate 691 tiles northwest. The shipwright
+refused to move the warehouse while the goods were still there.

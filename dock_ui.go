@@ -27,6 +27,7 @@ const (
 	dockPageFlags
 	dockPageFleet
 	dockPageInterview
+	dockPageHome
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -186,6 +187,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageHome:
+		return gs.homeScreen()
 	case dockPageFleet:
 		return gs.fleetScreen()
 	case dockPageFlags:
@@ -539,6 +542,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		})
 	}
 	rows = append(rows, gs.capstanRow())
+	actions = append(actions, overlayAction{label: "Home port (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }})
 	actions = append(actions, overlayAction{label: "Fleet (L)", style: btnInfo, do: gs.openFleet})
 	actions = append(actions, overlayAction{
 		label: "Back (Esc)",

@@ -60,6 +60,7 @@ type GameState struct {
 	expeditionOpen bool
 	trip           expedition
 	fleet          tradeSloop
+	home           homePort
 	order          fleetOrder
 	statIndex      int
 	companyPage    companyPage

@@ -80,7 +80,7 @@ func (gs *GameState) logScreen() overlayScreen {
 		switch e.Event {
 		case fittedSails:
 			icon = shipIcon
-		case boughtCargo, soldCargo, smuggledCargo, claimedPrize:
+		case boughtCargo, soldCargo, smuggledCargo, claimedPrize, storedCargo, loadedCargo:
 			icon = rumIcon + menuIcon(e.Good)
 			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
 		case tookLetter:
