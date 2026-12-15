@@ -58,6 +58,14 @@ func TestFollowFlagship(t *testing.T) {
 		t.Fatal("sloop should still be following")
 	}
 	lag := gs.snapshot()
+	keys("Enter", "S", "L")
+	gs.stores.Reserve = true
+	gs.hold.Gold = gs.payDue()
+	keys("C")
+	if !gs.fleet.following() || gs.hold.Gold != gs.payDue() || !strings.Contains(gs.activeNotice(), "Wages reserved") {
+		t.Fatal("recall should explain the protected payroll and leave the convoy intact")
+	}
+	reload(lag)
 	keys("Enter", "S", "L", "R", "Escape", "Escape")
 	if !gs.fleet.following() {
 		t.Fatal("unloaded distant sloop")

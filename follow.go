@@ -63,7 +63,7 @@ func (gs *GameState) followReport(atYard bool) []overlayRow {
 	}
 	status := fmt.Sprintf("%d tiles behind · Furl to let the sloop catch up.", len(f.Route))
 	if atYard {
-		status = fmt.Sprintf("%d tiles behind · Leave port to let time pass.", len(f.Route))
+		status = fmt.Sprintf("%d tiles back · Wait furled at sea to skip the fee.", len(f.Route))
 	}
 	if f.Blocked > 0 {
 		status = "Waiting for traffic · Following your wake."
@@ -90,7 +90,11 @@ func (gs *GameState) followReport(atYard bool) []overlayRow {
 	} else if atYard {
 		cost := gs.company.sloopCostPerLeg()
 		reason := gs.purchaseReason(cost)
-		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Meet at " + gs.dockTown.GetName(), subtext: "Leave formation and sail here even if you leave.", buttons: []overlayAction{{label: fmt.Sprintf("Recall %dg (C)", cost), disabled: reason != "", disabledReason: reason, do: gs.recallSloop}}})
+		detail := "Leave formation and sail here even if you leave."
+		if reason != "" {
+			detail = reason
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Meet at " + gs.dockTown.GetName(), subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Recall %dg (C)", cost), disabled: reason != "", disabledReason: reason, do: gs.recallSloop}}})
 	}
 	return rows
 }

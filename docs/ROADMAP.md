@@ -1829,3 +1829,16 @@ the note with the reopening time and patrol range.
 On seed 42, wait one tick before Enter, T, P, Escape twice. After
 30 more ticks, Rum Harbour’s report showed a powder shortage, nine
 in stock and an 8g bid from three hours ago.
+
+### Waiting instead of paying for recall
+
+On the build based on `8676446`, repeat the 1280×800 seed 42 convoy
+to Old Lantern. At tick 47 dock and open Fleet (S, L). Set the purse
+to 4g with all four reserved for wages and save. C previously left
+the arrival message in place. Now the row and notice explain the
+reserve. With no gold, tapping Recall showed a 3g shortfall.
+
+Reload and wait at sea with sails furled. On tick 162, Enter, S, L and
+a tap on Rejoin recovered Jorge and five rum with all 4g intact.
+Reload again. From Fleet use U, R to release the reserve, then S, L,
+C. Jorge accepted the recall and 1g remained.
