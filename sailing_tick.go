@@ -39,7 +39,11 @@ func (m *GameState) resolveSailingTick() {
 	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
-	m.chaseTick(occupancy)
+	if m.cutter != nil {
+		m.chaseTick(occupancy)
+	} else {
+		m.checkPatrol(occupancy)
+	}
 	if m.course.Active {
 		m.checkCourse()
 	}

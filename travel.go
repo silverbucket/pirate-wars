@@ -27,7 +27,7 @@ func (gs *GameState) changeRate(rate int) {
 
 func (gs *GameState) slowReason() string {
 	if gs.cutter != nil {
-		return "Normal speed while customs gives chase."
+		return gs.cutter.name() + " in pursuit · Normal speed only"
 	}
 	if gs.pursuit.Mode != 0 {
 		return "Normal speed while following a ship."

@@ -33,7 +33,7 @@ func (gs *GameState) contrabandRow() (overlayRow, bool) {
 		row := overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(good), accentColor: colorWarn,
 			text: fmt.Sprintf("Smuggle %d %s · This visit only", contrabandLot, good.Label())}
 		if gs.cutter != nil {
-			row.subtext = "Customs in pursuit. The buyer won’t risk a deal."
+			row.subtext = gs.cutter.name() + " in pursuit. The buyer won’t risk a deal."
 		} else {
 			legal := gs.lotValue(*gs.dockTown.Market(), good)
 			row.subtext = fmt.Sprintf("Legal %dg · +%d notoriety · Customs fine up to %dg", legal, notorietyStep, cutterFine)
