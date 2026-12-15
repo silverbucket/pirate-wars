@@ -841,3 +841,14 @@ Escape, Enter, J, Escape, N sailed the letter route to Rum Harbour.
 At tick 358, M showed 5.4% charted. Reloading preserved the newly
 surveyed channel and the destination mark. Keep public port bearings
 and route planning available for the first voyage.
+
+### A squall overtakes Moon Key
+
+On the build based on `a6469c9`, leave the ship furled at Moon Key
+on seed 42, 1280×800. M at tick 350 showed a squall west of port
+moving east. Close the chart and advance at 8×. By tick 382 the
+lookout had returned travel to 1× and recommended half sail.
+Save on tick 399. Pressing 1 brought the hull to 97% at 16:00
+even while the ship was in irons. Reloading and pressing 2 instead
+kept the hull at 100%. Rain darkened the water without obscuring
+the ship or the safe sail message. By tick 480 the sky cleared.
