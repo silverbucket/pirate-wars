@@ -112,7 +112,14 @@ func (gs *GameState) profileScreen() overlayScreen {
 	rows := []overlayRow{}
 	if gs.companyPage != captainPage {
 		h := gs.company.hero(gs.heroIndex)
-		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(gs.company.Command.ID), subtext: gs.promiseDetail(h)})
+		detail := gs.promiseDetail(h)
+		if h.afraidOf(gs.company.Command.ID) {
+			detail = fmt.Sprintf("Afraid to board · Assign helm (A, E) for %d course tiles", h.Fear.Remaining)
+			if gs.company.helmsman() == h {
+				detail = fmt.Sprintf("Regaining confidence · %d / %d tiles steered on course", confidenceDistance-h.Fear.Remaining, confidenceDistance)
+			}
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(gs.company.Command.ID), subtext: detail})
 	}
 	if p.Health < p.maxHealth() {
 		service = fmt.Sprintf("+%d per midnight meal", 10*gs.company.recoveryRate())

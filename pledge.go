@@ -32,12 +32,7 @@ func (h *officer) validPromise(c *shipCompany) bool {
 	if p.State == promised {
 		return false
 	}
-	for _, e := range c.Memorial {
-		if e.Post == "Captain" && e.Home+1 == p.Captain {
-			return true
-		}
-	}
-	return false
+	return c.knownCaptain(p.Captain)
 }
 
 func (p payPromise) betrayed(id int) bool {

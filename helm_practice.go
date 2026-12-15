@@ -46,6 +46,7 @@ func (gs *GameState) practiceHelm() {
 		if hero == nil {
 			return
 		}
+		gs.rebuildConfidence(hero)
 		p, name = &hero.Profile, hero.Name
 	}
 	if p.HelmTiles >= helmGoal {
