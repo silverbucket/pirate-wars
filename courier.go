@@ -30,6 +30,9 @@ func (gs *GameState) updateCourier() {
 		gs.company.Deliveries++
 		gs.changeStanding(gs.dockTown.GetFlag(), 1)
 		gs.record(logEntry{Event: paidLetter, Officer: gs.company.Officer.Name, Gold: gs.courierPaid, Duty: gs.company.Duty})
+		if gs.company.Duty == quartermaster {
+			gs.fulfill(&gs.company.Officer, earnShare)
+		}
 		if gs.job.due != 0 {
 			gs.settleContract()
 		}

@@ -160,6 +160,14 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 	if sold := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); sold > 0 {
 		gs.checkContrabandLot()
 		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: gs.hold.Gold - before})
+		if sold >= 3 {
+			switch good {
+			case economy.GoodRum:
+				gs.fulfill(&gs.company.Officer, supplyInn)
+			case economy.GoodCloth:
+				gs.fulfill(&gs.company.Officer, supplyLoft)
+			}
+		}
 	}
 }
 
