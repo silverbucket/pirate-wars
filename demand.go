@@ -122,6 +122,8 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		cost := "+1 notoriety"
 		if gs.licensed(flag) {
 			cost = "Licensed · +0 notoriety"
+		} else if gs.commission != "" && rivalFlag(gs.commission) == flag {
+			cost = "Truce · +1 notoriety"
 		} else if gs.commission != "" && flag == gs.commission {
 			cost = "+1 notoriety · Lose license"
 		}

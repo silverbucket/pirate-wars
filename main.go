@@ -173,6 +173,7 @@ func (gs *GameState) processTick() {
 	gs.reopenPorts()
 	if gs.clock.CurrentTick()%gs.clock.TicksPerDay() == 0 {
 		gs.towns.AdvanceMarkets(gs.economyCfg)
+		gs.treatyTick()
 	}
 	gs.resolveSailingTick()
 	gs.checkHull()

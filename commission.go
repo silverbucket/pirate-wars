@@ -23,7 +23,8 @@ func rivalFlag(issuer string) string {
 }
 
 func (gs *GameState) licensed(flag string) bool {
-	return gs.commission != "" && rivalFlag(gs.commission) == flag
+	truce, _ := gs.treaty(gs.commission)
+	return !truce && gs.commission != "" && rivalFlag(gs.commission) == flag
 }
 
 func (gs *GameState) takeCommission() {
@@ -31,7 +32,7 @@ func (gs *GameState) takeCommission() {
 		return
 	}
 	flag := gs.dockTown.GetFlag()
-	if gs.standing(flag).Score <= 0 {
+	if truce, _ := gs.treaty(flag); truce || gs.standing(flag).Score <= 0 {
 		return
 	}
 	gs.changeStanding(flag, -1)
@@ -48,7 +49,12 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	target := rivalFlag(issuer)
 	offer := overlayRow{kind: rowCallout, icon: letterIcon, text: issuer + " letter · " + target + " ships",
 		subtext: "In force · Covers one demand, even if refused.", accentColor: colorBrass}
-	if gs.commission == "" {
+	if truce, _ := gs.treaty(issuer); truce {
+		offer.subtext = "No commissions during a truce."
+		if gs.commission != "" {
+			offer.subtext = "Suspended · Demands cost notoriety until war resumes."
+		}
+	} else if gs.commission == "" {
 		locked := gs.standing(local).Score <= 0
 		offer.subtext = fmt.Sprintf("Costs 1 %s standing. Refusal uses the letter.", local)
 		if locked {
@@ -56,8 +62,8 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		}
 		offer.buttons = []overlayAction{{label: "Accept (C)", style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn friendly standing first."}}
 	}
-	rows := []overlayRow{{kind: rowSection, text: "LETTER OF MARQUE"}, offer,
-		{text: fmt.Sprintf("One demand costs no notoriety. You lose 1 %s standing.", target)},
+	rows := []overlayRow{{kind: rowSection, text: "LETTER OF MARQUE   ·   " + gs.warStatus(issuer)}, offer,
+		{text: fmt.Sprintf("At war, one licensed demand costs 0 notoriety and 1 %s standing.", target)},
 		{text: fmt.Sprintf("Force costs +2 notoriety. Demands against %s ships void this letter.", issuer)},
 		gs.bountyRow(),
 		{kind: rowSection, text: fmt.Sprintf("FLAGS   ·   NOTORIETY %d   ·   PORTS CLOSE AT −2", gs.notoriety)}}
