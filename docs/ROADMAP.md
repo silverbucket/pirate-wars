@@ -1805,3 +1805,13 @@ sailing. Clicking the banner resumed the crossing. R accelerated it
 without a stale prompt. Enter at Rum Harbour, Escape, V, C, Y retired
 Storm Oiltown with 55g and no debt. The save checksum stayed unchanged.
 Repeat with R, Space, R from the title for the same keyboard behavior.
+
+### A long name at retirement
+
+On the 1280×800 build based on `fbed8cf`, use seed 42. Press Enter,
+N, type 22 capital Ws, then press Enter twice. Open and close Crew
+with K, K. Press V, C and click Retire. The full name used to push
+the end of Moon Key past the right edge. With the heading fitted to
+the panel, both the captain and port fit. G showed the log title
+clear of the page count. Repeating V, C, Y with Storm Oiltown kept
+the regular heading size.
