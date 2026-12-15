@@ -34,6 +34,24 @@ The captain leads by default. In **K → A**, select a companion and press
 **J** to appoint a master gunner. They prevent 4–14 points of hull damage
 based on XP, Courage and Luck. Each clash they lead earns 1 XP.
 
+### Boarding and recovery
+
+After a refusal, **B** orders boarding instead of a clash. You keep your
+hull intact but take the displayed number of injuries and gain two more
+notoriety. You must have room for a prize and leave at least one hand on
+duty. **C** claims the cargo after surrender. **Escape** lets you leave.
+
+In **K → A**, select a companion and press **V** to assign a master-at-arms.
+They prevent one to three injuries based on Leadership, Charisma and XP
+and earn 1 XP for each boarding they lead.
+
+Wounded hands still need food and pay. Only ready hands count toward
+demands and encounters. Training and promotion require two ready hands.
+Open **K → U** to see how long recovery will take. One hand returns each
+midnight. A surgeon (**K → A**, select a companion, **D**) restores two,
+or three with at least 1 XP or a combined Courage and Luck of 12 or more.
+Check **G** for surrender and recovery reports.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.

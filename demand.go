@@ -36,7 +36,7 @@ func (gs *GameState) demandCargo() {
 		return
 	}
 	ship := gs.hailedTrader()
-	ship.AnswerDemand(gs.company.Hands)
+	ship.AnswerDemand(gs.company.readyHands())
 	gs.notoriety++
 	event := logEvent("Demand refused · +1 notoriety")
 	if ship.Response() == npc.Yielded {
@@ -83,10 +83,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
 	default:
 		answer := "Will yield"
-		if ship.TraderHands() >= gs.company.Hands {
+		if ship.TraderHands() >= gs.company.readyHands() {
 			answer = "Will refuse"
 		}
-		row.text = fmt.Sprintf("%s · %d hands to your %d", answer, ship.TraderHands(), gs.company.Hands)
+		row.text = fmt.Sprintf("%s · %d hands to your %d ready", answer, ship.TraderHands(), gs.company.readyHands())
 		row.subtext = fmt.Sprintf("Ask for %d %s · +1 notoriety even if refused.", qty, ship.TraderGood().Label())
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}

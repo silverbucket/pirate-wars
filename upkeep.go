@@ -69,6 +69,7 @@ func (gs *GameState) upkeepTick() {
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
 	}
+	gs.recoverHands()
 	gs.repairAtSea()
 	left := gs.mealsLeft()
 	msg := ""

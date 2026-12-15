@@ -211,6 +211,18 @@ the Clash button produced that result. Both runs ended at 3 notoriety.
 Only C moved the five cloth. G showed the refusal, who forced surrender,
 the cost and the separate claim.
 
+### Boarding and recovery
+
+Three scripted 1280×800 runs on the build based on `0bd3042` repeated
+the seed 42 refusal with 11 hands at tick 577. Tapping Board after D left
+four wounded under the captain and three after assigning Barbara Morse
+as master-at-arms with K, A, Right and Assign (V). C claimed five cloth
+each time. K, U showed the ready hands and recovery forecast. At tick 720
+one hand returned on each watch without a surgeon. In a third run the
+captain led, then Barbara took the surgeon post with D before midnight.
+Three returned, leaving ten ready and one wounded. Both encounter posts
+fit the assignments screen after moving the selected hero into the heading.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
@@ -218,7 +230,7 @@ Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orde
 1. Replay a single contact under Avoid and Hunt from the same save. Compare the interventions needed to evade, shadow and intercept.
 2. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
 3. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare specialist development beyond the helm after repeated service.
-4. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
+4. Compare repeat encounters while hands recover. Check how a weakened crew changes the choice to withdraw, clash or board.
 5. Revisit independent ships after the single-ship playtests pass.
 
 ## Independent commands

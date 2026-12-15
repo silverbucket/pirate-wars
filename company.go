@@ -57,6 +57,7 @@ type shipCompany struct {
 	Deliveries   int `json:"-"`
 	Duty         assignment
 	Hands        int
+	Wounded      int
 	Helm         int
 	CaptainPlots bool
 	Training     int
@@ -111,6 +112,9 @@ func (c *shipCompany) hero(i int) *officer {
 
 func (c *shipCompany) valid() bool {
 	if c.Captain == "" || c.Hands <= 0 || c.Hands > maxHands || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
+		return false
+	}
+	if c.Wounded < 0 || c.readyHands() < 1 {
 		return false
 	}
 	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {

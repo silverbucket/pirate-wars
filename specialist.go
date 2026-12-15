@@ -6,6 +6,7 @@ import (
 )
 
 const (
+	masterAtArms assignment = "Master-at-arms"
 	masterGunner assignment = "Master gunner"
 	boatswain    assignment = "Boatswain"
 	firstMate    assignment = "First mate"
@@ -15,10 +16,15 @@ const (
 	cook         assignment = "Cook"
 )
 
-var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, cook, boatswain, masterGunner}
+var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, cook, boatswain, masterGunner, masterAtArms}
 
 func (d assignment) perk(candidate *officer) string {
 	switch d {
+	case masterAtArms:
+		if candidate == nil {
+			return "Reduce injuries when boarding"
+		}
+		return fmt.Sprintf("Boarding injuries −%d", candidate.handsSaved())
 	case masterGunner:
 		if candidate == nil {
 			return "Force surrender after a refused demand"
@@ -27,7 +33,10 @@ func (d assignment) perk(candidate *officer) string {
 	case firstMate:
 		return "+3 payday morale · Mentors deckhands"
 	case surgeon:
-		return "Missed meals or pay cost 4 less morale"
+		if candidate == nil {
+			return "Save 4 morale · Heal 2–3 hands nightly"
+		}
+		return fmt.Sprintf("Save 4 morale · Heal %d hands nightly", candidate.treatmentRate())
 	case carpenter:
 		return "Repairs cost 1g less, minimum 1g"
 	case cook:
