@@ -45,6 +45,10 @@ func helpScreenSections() []helpSection {
 
 // helpOverlayScreen renders the manual as an overlay panel with crisp keycaps.
 func (gs *GameState) helpOverlayScreen() overlayScreen {
+	sound := "On"
+	if gs.settings.Muted {
+		sound = "Muted"
+	}
 	motion := "Full"
 	if gs.settings.ReducedMotion {
 		motion = "Reduced"
@@ -63,6 +67,7 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 	rows = append(rows,
 		overlayRow{kind: rowSpacer, height: 16}, overlayRow{buttons: []overlayAction{
 			{label: "Motion · " + motion + " (M)", do: gs.toggleMotion},
+			{label: "Sound · " + sound + " (S)", do: gs.toggleSound},
 			{label: "Close help (Esc)", style: btnGhost, do: gs.closeHelp},
 		}},
 	)

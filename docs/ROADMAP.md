@@ -1075,3 +1075,18 @@ restored full motion. Repeat to reduce it again. The watch reached
 Rum Harbour on tick 358 and Enter left 55 gold, matching the
 original crossing. Keep the preference across voyages and preserve
 the storm tint even when rain streaks are hidden.
+
+### Canvas and harbour sound
+
+On the build based on `bc45640`, press F1 at 1280×800 and tap Sound.
+The label changed to Muted. Escape, F started seed 42 without opening
+an audio device. F1, S, Escape, W enabled sound and raised sail at
+Moon Key. The first snap can arrive while the device is starting.
+Keep the cue until ready unless the player furls sail or mutes it.
+
+Press 3 and repeat the guided delivery. Playback on macOS showed
+both clips active as sail rose. At tick 100 the bells were silent.
+After reload, bell volume reached one seventh at tick 311 and full
+volume on tick 358. Enter left 55 gold. Escape, F1, S, Escape stopped
+both clips. This checks playback state and levels. Listening on
+speakers and headphones remains a separate mix check.
