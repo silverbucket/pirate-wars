@@ -86,6 +86,10 @@ func (l *lighthouse) directions() string {
 }
 
 func (gs *GameState) checkDigSite(at common.Coordinates, pixel *image.Point) bool {
+	if h := gs.hideout; h.established() && at == h.Site {
+		gs.plotApproach(h.Site, "Hideout")
+		return true
+	}
 	for _, w := range gs.wrecks {
 		l := w.light
 		if l == nil || !l.visited || l.cache == nil || l.cache.opened {
@@ -128,7 +132,8 @@ func (gs *GameState) drawChests(dst *ebiten.Image, chart image.Rectangle) {
 			continue
 		}
 		c := w.light.cache
-		if !c.marked || c.opened {
+		isHideout := gs.hideout.established() && gs.hideout.Site == c.pos
+		if !c.marked || c.opened && !isHideout {
 			continue
 		}
 		p := chartPoint(chart, c.pos)
@@ -138,10 +143,21 @@ func (gs *GameState) drawChests(dst *ebiten.Image, chart image.Rectangle) {
 				continue
 			}
 			fillRoundedRect(dst, image.Rect(p.X-43, p.Y-41, p.X+43, p.Y-16), 5, colorBgDeep)
-			drawTextCentered(dst, "Treasure", p.X, p.Y-39, gfx.FaceSmall(), colorBrassBright)
+			label := "Treasure"
+			if isHideout {
+				label = "Hideout"
+			}
+			drawTextCentered(dst, label, p.X, p.Y-39, gfx.FaceSmall(), colorBrassBright)
 		}
 		x, y := float32(p.X), float32(p.Y)
 		vector.DrawFilledCircle(dst, x, y, 10, colorBgDeep, true)
+		if isHideout {
+			vector.StrokeCircle(dst, x, y, 7, 2, colorGood, true)
+			if gs.hideoutFood() > 0 {
+				vector.DrawFilledCircle(dst, x, y, 3, colorGood, true)
+			}
+			continue
+		}
 		for _, d := range []float32{-6, 6} {
 			vector.StrokeLine(dst, x-6, y-d, x+6, y+d, 3, colorDanger, true)
 		}
