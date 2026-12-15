@@ -18,7 +18,8 @@ func (gs *GameState) validWound(p *character) bool {
 
 func (gs *GameState) woundTick() {
 	now := gs.clock.CurrentTick()
-	check := func(p *character, name string) {
+	captain := gs.company.Command.ID
+	check := func(p *character, name string, h *officer) {
 		if p.TreatBy == 0 {
 			return
 		}
@@ -27,6 +28,12 @@ func (gs *GameState) woundTick() {
 			p.TreatBy = 0
 			p.Scars++
 			msg := fmt.Sprintf("%s scarred · Maximum health %d", name, p.maxHealth())
+			if h != nil {
+				h.Fear = boardingFear{Captain: captain, Remaining: confidenceDistance}
+				if h.afraidOf(gs.company.Command.ID) {
+					msg += " · Afraid to board · See profile"
+				}
+			}
 			gs.record(logEntry{Event: logEvent(msg)})
 			gs.setNotice(msg)
 		case p.TreatBy-now == gs.clock.TicksPerDay()/4:
@@ -47,7 +54,7 @@ func (gs *GameState) woundTick() {
 			return
 		}
 	} else {
-		check(&c.Profile, c.Captain)
+		check(&c.Profile, c.Captain, nil)
 	}
 	for i := len(c.Companions); i >= 0; i-- {
 		h := c.hero(i)
@@ -55,7 +62,7 @@ func (gs *GameState) woundTick() {
 			gs.loseCompanion(i - 1)
 			continue
 		}
-		check(&h.Profile, h.Name)
+		check(&h.Profile, h.Name, h)
 	}
 }
 
@@ -133,6 +140,9 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 		detail += " · +1 trust in healer"
 	}
 	warning := "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health"
+	if p != &gs.company.Profile {
+		warning = "Treat by " + gs.returnTime(p.TreatBy) + " · Scar and fear if missed"
+	}
 	if p.Mortal {
 		warning = "Death without treatment by " + gs.returnTime(p.TreatBy)
 	}

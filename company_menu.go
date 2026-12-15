@@ -168,6 +168,9 @@ func (gs *GameState) postsScreen() overlayScreen {
 			candidate = current
 		}
 		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: duty.perk(candidate)}
+		if duty == masterAtArms && candidate.afraidOf(c.Command.ID) {
+			row.subtext = fmt.Sprintf("Afraid · Needs %d course tiles at helm", candidate.Fear.Remaining)
+		}
 		label, style := "Assign", btnInfo
 		if current != nil {
 			row.badge = current.Name

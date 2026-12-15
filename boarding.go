@@ -28,7 +28,7 @@ func (gs *GameState) canBoard() bool {
 		return false
 	}
 	_, leader, wounds := gs.boardingCost(ship)
-	return leader.Health > boardingInjury && gs.company.readyHands() > wounds
+	return leader.Health > boardingInjury && gs.company.readyHands() > wounds && !gs.company.specialist(masterAtArms).afraidOf(gs.company.Command.ID)
 }
 
 func (gs *GameState) board() {
@@ -63,6 +63,7 @@ func (gs *GameState) board() {
 func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 	name, leader, wounds := gs.boardingCost(ship)
 	ready := gs.company.readyHands()
+	hero := gs.company.specialist(masterAtArms)
 	row := overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · Board for surrender", name), accentColor: colorWarn,
 		subtext: fmt.Sprintf("%d wounded · %d ready · Meals to recover %d · +2 notoriety", wounds, ready-wounds, gs.company.nightsToRecover(wounds))}
 	switch {
@@ -70,6 +71,9 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 		row.subtext = "No room for a prize."
 	case leader.TreatBy != 0:
 		row.subtext = "Treat in Company (K, X) before " + gs.returnTime(leader.TreatBy)
+	case hero.afraidOf(gs.company.Command.ID):
+		row.text = name + " · Afraid to board"
+		row.subtext = fmt.Sprintf("Let me steer a course for %d more tiles · Assign helm (K, A, E)", hero.Fear.Remaining)
 	case leader.Health <= boardingInjury:
 		row.subtext = fmt.Sprintf("Health %d · Need over %d. Rest after a meal or change leader.", leader.Health, boardingInjury)
 	case ready <= wounds:
@@ -78,6 +82,9 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 		row.text = fmt.Sprintf("%s · Board · Health %d → %d", name, leader.Health, leader.Health-boardingInjury)
 		if leader.Health-boardingInjury <= boardingInjury {
 			row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat within 24h or scar", wounds)
+			if leader != &gs.company.Profile {
+				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat in 24h or scar and fear", wounds)
+			}
 			if leader.Scars > 0 {
 				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Leader dies without care in 24h", wounds)
 			}

@@ -298,10 +298,7 @@ func (gs *GameState) validFleet() bool {
 	if f.Destination == "" {
 		return f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
 	}
-	if f.OrderedBy < 0 || f.OrderedBy >= len(portraitStyles) {
-		return false
-	}
-	if f.OrderedBy != gs.company.Command.ID && !slices.ContainsFunc(gs.company.Memorial, func(e memorialEntry) bool { return e.Post == "Captain" && e.Home+1 == f.OrderedBy }) {
+	if !gs.company.knownCaptain(f.OrderedBy) {
 		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)

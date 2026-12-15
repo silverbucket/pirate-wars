@@ -12,6 +12,15 @@ type commandRecord struct {
 	FavorDone                    bool
 }
 
+func (c *shipCompany) knownCaptain(id int) bool {
+	if id < 0 || id >= len(portraitStyles) {
+		return false
+	}
+	return id == c.Command.ID || slices.ContainsFunc(c.Memorial, func(e memorialEntry) bool {
+		return e.Post == "Captain" && e.Home+1 == id
+	})
+}
+
 func (c *shipCompany) successor() *officer {
 	h := c.specialist(firstMate)
 	if h == nil || h.Profile.Health <= boardingInjury || h.Profile.TreatBy != 0 {

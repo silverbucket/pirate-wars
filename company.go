@@ -30,6 +30,7 @@ type officer struct {
 	FavorDone                  bool
 	Vouched                    bool
 	Promise                    payPromise
+	Fear                       boardingFear
 	AmbitionDone               bool
 	Taught                     int
 	PayTrust                   int
@@ -159,7 +160,7 @@ func (c *shipCompany) valid() bool {
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
 		o := c.hero(i)
-		if !o.validAmbition() || !o.validPromise(c) {
+		if !o.validAmbition() || !o.validPromise(c) || !o.validFear(c) {
 			return false
 		}
 		if o.PayTrust < -5 || o.PayTrust > 3 {

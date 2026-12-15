@@ -1397,3 +1397,25 @@ do her favor and part ways. Give her the broken promise for this
 replay and reload. Select her ship with X and the arrows, then I.
 At tick 852, H showed her reason for refusing. Morale stayed at
 81. D confirmed refusal despite her nine hands facing twelve.
+
+### Confidence after a missed treatment
+
+On the build based on `1bcb063`, play seed 42 at 1280×800 with
+11 hands. Hire Barbara Morse and assign her master-at-arms.
+Give her 60 health at tick 577. Press H, D, tap Board and press
+C, Escape. Save and press K, X. The deadline and risk of a scar
+and fear fit beside Treat. Press X, K. At tick 864 H, D offered
+boarding again with Barbara at 70 health.
+
+Reload and let the wound scar at tick 817. The profile showed
+90 maximum health. At tick 864 apply one recovery meal’s healing
+to isolate the effect of fear at 40 health. H, D, B left the
+encounter unresolved. Barbara asked to steer for 20 tiles.
+
+Press Escape, K, A, select Barbara and tap Assign (E). Give the
+navigator 1 XP for this replay. K, Enter, J, Escape, N, R set a
+course to Rum Harbour. Save at tick 999. K, H, select Barbara
+and press P. Confidence showed 10 of 20 tiles and helm practice
+10 of 60. Reload and resume. At tick 1057 the helm reported that
+Barbara had overcome her fear. The scar stayed. Count actual
+course movement under that hero, even after helm practice is full.
