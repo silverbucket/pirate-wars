@@ -31,13 +31,16 @@ func (t *Town) NightlyChange(cfg economy.Config) (made, used int) {
 	return min(3, max(0, capacity-t.market.Stock(industry.Product))), min(3, t.market.Stock(industry.Demand))
 }
 
+func (t *Town) AdvanceMarket(cfg economy.Config) {
+	industry := t.Industry()
+	made, used := t.NightlyChange(cfg)
+	t.market.AddStock(industry.Product, made)
+	t.market.RemoveStock(industry.Demand, used)
+	t.market.RecalcBuyPrices(cfg)
+}
+
 func (ts *Towns) AdvanceMarkets(cfg economy.Config) {
 	for i := range ts.list {
-		t := &ts.list[i]
-		industry := t.Industry()
-		made, used := t.NightlyChange(cfg)
-		t.market.AddStock(industry.Product, made)
-		t.market.RemoveStock(industry.Demand, used)
-		t.market.RecalcBuyPrices(cfg)
+		ts.list[i].AdvanceMarket(cfg)
 	}
 }
