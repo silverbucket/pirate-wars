@@ -61,6 +61,21 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 	} else {
 		add(mugIcon, favor, fmt.Sprintf("Bring 1 %s to Recruit · Select %s and press F.", good.Label(), h.Name))
 	}
+	if h.AmbitionDone {
+		story := homecomings[h.goal()]
+		switch h.Homecoming {
+		case personalLegacy:
+			add(bookIcon, "For myself · +1 XP", story.personal)
+		case publicLegacy:
+			add(anchorIcon, "For the town · +1 standing", story.public)
+		default:
+			line := gs.homecomingReason(h)
+			if line == "" {
+				line = story.question
+			}
+			add(anchorIcon, "Homecoming · Final chapter", line)
+		}
+	}
 	if h.Supper.Choice != noSupper {
 		title, line := h.supperMemory(c)
 		add(portrait(h.Supper.Captain), title, line)
@@ -150,6 +165,9 @@ func (gs *GameState) bondsScreen() overlayScreen {
 		rows = append(rows, gs.heroControls())
 	}
 	buttons := []overlayAction{{label: "Profile (P)", style: btnInfo, do: gs.toggleProfile}}
+	if h.AmbitionDone && h.Homecoming == noHomecoming {
+		buttons = append(buttons, overlayAction{label: "Homecoming (4)", style: btnSuccess, do: gs.openHomecoming})
+	}
 	if gs.canInvite() {
 		buttons = append(buttons, overlayAction{label: "Supper (Space)", style: btnSuccess, do: gs.openConversation})
 	} else if c.wantsToTalk(h) {

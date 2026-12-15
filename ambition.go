@@ -88,6 +88,9 @@ func (gs *GameState) mentorWatch() {
 }
 
 func (o officer) validAmbition() bool {
+	if o.Homecoming != noHomecoming && (!o.AmbitionDone || o.Homecoming > publicLegacy || o.Homecoming == personalLegacy && o.XP < 3) {
+		return false
+	}
 	if o.AmbitionDone && (!o.FavorDone || o.XP < 2) {
 		return false
 	}

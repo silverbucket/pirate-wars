@@ -338,6 +338,13 @@ Hands count together when demanding cargo. Heroes stay aboard when you
 change first officers. Use **← / →** on Recruit to browse their favors.
 Give the requested cargo with **F** once per hero to earn 1 XP each.
 
+At the helm, press **K**, select a hero and open Bonds with **Z**.
+Follow their ambition, then press **4** to preview their homecoming.
+Return to their recruiting port, or any open port for the starting
+officer and promoted hands. Choose **1** for another point of hero XP
+or **2** for one point of local standing. **Esc** leaves the choice open.
+The hero remembers your decision even if you change their duties.
+
 Eight ready hands sail at full speed. Each missing hand costs 8% speed.
 At the shipwright (**S**), press **W** to fit a geared capstan for 8 gold.
 It lowers the full watch to six and leaves 12 berths. Fit it with at most
