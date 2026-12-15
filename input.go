@@ -813,6 +813,10 @@ func examineKeyMap() KeyMap {
 		}
 	}
 	return KeyMap{
+		{key: []string{"Space"}, label: "Hail", cat: KeyCatAdmin,
+			barEnabled:     func(gs *GameState) bool { return gs.selectedContact() != nil },
+			disabledReason: "Select a merchant one tile away, including diagonally.",
+			exec:           (*GameState).hailSelected},
 		shipAction("T", "Track ship", (*GameState).followShip),
 		shipAction("S", "Shadow", func(gs *GameState) { gs.orderPursuit(shadow) }),
 		shipAction("I", "Intercept", func(gs *GameState) { gs.orderPursuit(intercept) }),
@@ -857,6 +861,7 @@ func (m *GameState) openExamine() {
 		return
 	}
 
+	m.notice = notice{}
 	ExamineData = user_action.Examine()
 	ViewType = world.ViewTypeExamine
 	npcs.ForEach(func(n npc.Npc) {

@@ -600,3 +600,21 @@ the first tile beyond each sighting limit. The glass belongs to the
 company. When departures and deaths become playable, return it to the
 locker before removing its holder. Check whether a distant report gives
 enough direction to follow a merchant outside the visible chart.
+
+### Hailing a selected ship
+
+For #21, a scripted 1280×800 game based on `894c5e4` used seed 42.
+Wait at Moon Key until tick 570. X and the arrows selected Admiral Nolif
+Crowther. Space explained the one-tile limit. I closed the gap and paused
+at (348,176) on tick 575 without a bump. H showed 11 cloth.
+
+After Escape, a second merchant was staged one tile east. X selected
+Traitor Gladwin Zell. Tapping Hail showed 15 rum. Right returned to
+Crowther’s 11 cloth. Reloading the two-ship save and using X and Space
+on Zell showed the same 15 rum without changing the pursuit. Escape,
+Space, D and 1 took the ship to (353,184) by tick 605. H reported no
+ship alongside.
+
+Keep both Clash and Board within one tile, including diagonals. The
+decision after refusal is whether to risk hull or ready hands. Neither
+option skips the approach or allows a demand from shadowing range.

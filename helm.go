@@ -231,15 +231,19 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		detail = focus.GetName()
 		from, to := gs.player.GetPos(), focus.GetPos()
 		distance := int(math.Round(math.Hypot(float64(to.X-from.X), float64(to.Y-from.Y))))
+		rangeLabel := fmt.Sprintf("%d tiles", distance)
+		if common.IsPositionAdjacent(from, to) {
+			rangeLabel = "Alongside"
+		}
 		kind := "Harbour"
 		if focus.GetType() == "NPC" {
 			kind = focus.GetFlag() + " merchant"
 		}
-		note = fmt.Sprintf("%s · %d tiles", kind, distance)
+		note = kind + " · " + rangeLabel
 		if ship := gs.npcs.GetByID(focus.GetID()); ship != nil {
 			if gs.company.Spyglass == glassCaptain {
 				title = fmt.Sprintf("%s   %d / %d", focus.GetFlag(), ExamineData.CurrentIndex(), ExamineData.Count())
-				note = fmt.Sprintf("%d tiles · %d hands · %d %s", distance, ship.TraderHands(), ship.TraderAmount(), ship.TraderGood().Label())
+				note = fmt.Sprintf("%s · %d hands · %d %s", rangeLabel, ship.TraderHands(), ship.TraderAmount(), ship.TraderGood().Label())
 			}
 			if dest, ok := ship.DestinationTown(); ok {
 				status := "Bound for "

@@ -181,9 +181,31 @@ func (m *GameState) tryHailAdjacent() bool {
 	if target == nil {
 		return false
 	}
+	m.hailShip(target)
+	return true
+}
+
+func (m *GameState) hailShip(target *npc.Npc) {
+	m.notice = notice{}
 	m.lastHailedNpcID = target.GetID()
 	m.openHail(hail.PayloadFromNPC(target))
-	return true
+}
+
+// Examine holds a snapshot. Recheck the selected ID against live contacts
+// rather than falling back to another merchant alongside.
+func (m *GameState) selectedContact() *npc.Npc {
+	focus := ExamineData.GetFocusedEntity()
+	if focus.GetType() != "NPC" {
+		return nil
+	}
+	return m.contactByID(focus.GetID())
+}
+
+func (m *GameState) hailSelected() {
+	if target := m.selectedContact(); target != nil {
+		m.closeExamine()
+		m.hailShip(target)
+	}
 }
 
 func (m *GameState) cycleHail(step int) {

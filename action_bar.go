@@ -163,6 +163,13 @@ func (gs *GameState) sideCommands() []button {
 			}
 			left, y := x+(admin%2)*108, 628+(admin/2)*32
 			r = image.Rect(left, y, left+104, y+29)
+			if item.label == "Hail" {
+				// Keep the range visible even while the selected ship is too far away.
+				label = "Hail at 1 tile (Space)"
+				r.Max.X = sidePanelRect.Max.X - 10
+				admin++
+				style = gs.barButtonStyle(item, gs.isEnabled(item))
+			}
 			if item.label == "Run course" && gs.travelRate == courseRunRate {
 				label = "Normal (R)"
 				style = btnPrimary

@@ -23,15 +23,15 @@ func helpScreenSections() []helpSection {
 				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
 				{"Space", "Pause or resume. F cycles time, 8 toggles fast travel."},
 				{"M", "Chart. Tap water or a port. T to plot yourself. N sets course."},
-				{"K", "Company. C for captain, A for posts, U for crew, S for ship."},
+				{"K", "Company. C captain, A posts, U crew, S ship, I gear."},
 				{"V", "Captain’s quarters. S saves, R loads."},
 				{"G", "Read the log at sea or in port. ← / → turns pages."},
 			}},
 		{title: "Alongside", rows: [][2]string{
-			{"X", "Examine nearby ships and towns. ← / → selects a target."},
+			{"X", "Choose a ship with ← / →. Space hails it from one tile away."},
 			{"T", "Track and steer yourself. T at sea ends any pursuit."},
 			{"S / I", "In the spyglass, shadow at 2–3 tiles or intercept and pause."},
-			{"H", "Hail a trader. D demands cargo, C claims a prize."},
+			{"H", "Hail alongside. D demands, J clashes, B boards, C claims."},
 			{"Enter / O", "Dock at a nearby port."},
 		}},
 		{title: "In port", rows: [][2]string{
