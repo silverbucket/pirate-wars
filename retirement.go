@@ -85,7 +85,9 @@ func (gs *GameState) careerScreen() overlayScreen {
 		cause += " · " + gs.adjacentDockTown().GetName()
 	} else if gs.ending == lostCareer {
 		title = "Voyage lost"
-		if gs.damage >= maxDamage {
+		if gs.captainLost {
+			cause += " · Died of wounds"
+		} else if gs.damage >= maxDamage {
 			cause += " · Shipwreck"
 		} else {
 			cause += " · Desertion"

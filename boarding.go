@@ -39,8 +39,8 @@ func (gs *GameState) board() {
 	name, leader, wounds := gs.boardingCost(ship)
 	ship.Concede()
 	leader.Health -= boardingInjury
-	if leader.Health <= boardingInjury && leader.Scars < maxScars {
-		leader.Mortal = leader.Scars > 0 && leader != &gs.company.Profile
+	if leader.Health <= boardingInjury {
+		leader.Mortal = leader.Scars > 0
 		leader.TreatBy = gs.clock.CurrentTick() + gs.clock.TicksPerDay()
 		gs.travelRate, gs.tickProgress = 1, 0
 	}
@@ -76,9 +76,9 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 		row.subtext = fmt.Sprintf("Unsafe · %d ready, %d injuries expected. Keep one on duty.", ready, wounds)
 	default:
 		row.text = fmt.Sprintf("%s · Board · Health %d → %d", name, leader.Health, leader.Health-boardingInjury)
-		if leader.Health-boardingInjury <= boardingInjury && leader.Scars < maxScars {
+		if leader.Health-boardingInjury <= boardingInjury {
 			row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat within 24h or scar", wounds)
-			if leader.Scars > 0 && leader != &gs.company.Profile {
+			if leader.Scars > 0 {
 				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Leader dies without care in 24h", wounds)
 			}
 		}

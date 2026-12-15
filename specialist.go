@@ -31,7 +31,7 @@ func (d assignment) perk(candidate *officer) string {
 		}
 		return fmt.Sprintf("Prevent %d hull damage in a clash", candidate.hullSaved())
 	case firstMate:
-		return "+3 payday morale · Mentors deckhands"
+		return "+3 payday morale · Mentor · Successor above 30 health"
 	case surgeon:
 		if candidate == nil {
 			return "Save 4 morale · Heal 2–3 hands per meal"

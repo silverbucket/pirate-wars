@@ -34,7 +34,9 @@ func (c *shipCompany) bonus(skill talent) int {
 	return c.Profile.bonus(skill) + c.Officer.Profile.bonus(skill)
 }
 
-func (c *shipCompany) captainXP() int { return c.Deliveries + c.favors() }
+func (c *shipCompany) captainXP() int {
+	return c.Command.StartingXP + (c.Deliveries + c.favors() - c.Command.PriorService)
+}
 
 func (c *shipCompany) heroCost() int { return heroPrice - c.bonus(bargaining) }
 
@@ -122,6 +124,12 @@ func (gs *GameState) profileScreen() overlayScreen {
 	if p.TreatBy != 0 {
 		action = gs.treatmentRow(p)
 		service = "Serious wound"
+		if p == &gs.company.Profile && p.Mortal {
+			service = "No fit first mate · K, A, F"
+			if h := gs.company.successor(); h != nil {
+				service = "Successor · " + h.Name
+			}
+		}
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
 		overlayRow{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
@@ -148,6 +156,9 @@ func (gs *GameState) restoreProfiles() bool {
 	}
 	if c.Profile == (character{}) {
 		c.Profile = generatedCharacter(gs.seed, 0)
+	}
+	if c.Command.PriorService > c.Deliveries+c.favors() {
+		return false
 	}
 	if !gs.validWound(&c.Profile) || !c.Profile.valid() || c.Profile.Spent > c.captainXP()/xpPerLevel {
 		return false

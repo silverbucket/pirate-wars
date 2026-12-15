@@ -1332,3 +1332,24 @@ vacant and the spyglass was stowed. Reload and press K, Y. Her
 entry remained. K, Enter, H, R at Moon Key showed In memoriam
 and left the purse at 25g. Reserve lost identities even after a
 deckhand earns a promotion.
+
+### Who takes command
+
+On the build based on `4391116` at 1280×800, use seed 42 with
+11 hands. Hire Barbara Morse and wait at Moon Key until tick 577.
+Give Captain Storm Oiltown one scar and 50 health for this replay.
+Barbara carries the spyglass. H, D warned that the captain could
+die and the voyage would end without a fit first mate. Tap Board,
+press C, Escape and save. K, X and a tap on Treat saved Storm.
+Health reached 60 at tick 817.
+
+Reload and let the deadline pass. At tick 817 the loss screen
+showed Storm’s portrait, 100% hull and no successor. C confirmed
+death from wounds. Reload the same injury, press K, A, Right,
+tap Assign (F) and press E. Return to the helm and press K, X.
+The profile now named Barbara as successor. Reload at the six-hour
+warning on tick 757. At 817 Barbara took command with the glass,
+five cloth and 25g. Hailey remained first officer. Both first mate
+and helm were vacant. Reload again and press K, Y to see Storm’s
+portrait and service. At Moon Key, Enter, H, R could not hire
+Barbara a second time.

@@ -68,7 +68,7 @@ func (gs *GameState) repairRow() overlayRow {
 }
 
 func (gs *GameState) checkLoss() {
-	if gs.damage < maxDamage && gs.stores.Morale > 0 {
+	if !gs.captainLost && gs.damage < maxDamage && gs.stores.Morale > 0 {
 		return
 	}
 	gs.tickProgress = 0
@@ -91,7 +91,10 @@ func lossKeyMap() KeyMap {
 
 func (gs *GameState) lossScreen() overlayScreen {
 	cause, advice := "The crew abandoned ship", "Morale reached zero. Keep food and wages in reserve."
-	if gs.damage >= maxDamage {
+	if gs.captainLost {
+		cause = "The captain died of an untreated wound"
+		advice = "No fit first mate. Assign one above 30 health in Company."
+	} else if gs.damage >= maxDamage {
 		cause = "The ship broke up in the shoals"
 		advice = "Hull integrity reached zero. Use half sail in shallows and repair at port."
 	}

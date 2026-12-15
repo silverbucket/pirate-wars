@@ -180,8 +180,8 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	// Blend the portrait into the planks along its two open edges.
 	side := panel.Min.X + 26
 	sheet, index, cols := "port.jpg", scene, 3
-	if ViewType == world.ViewTypeCareer {
-		sheet, cols, index = "heroes.jpg", 6, gs.face(0)
+	if ViewType == world.ViewTypeCareer || ViewType == world.ViewTypeLoss && gs.captainLost {
+		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.Command.ID)
 	} else if ViewType == world.ViewTypeCreator {
 		sheet, cols, index = "heroes.jpg", 6, gs.creatorFace()
 	} else if ViewType == world.ViewTypeCrew && gs.companyPage == memorialPage {
@@ -193,7 +193,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	} else if ViewType == world.ViewTypeCrew && gs.companyPage != shipPage && gs.companyPage != fleetPage && gs.companyPage != handsPage {
 		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.hero(gs.heroIndex).Home+1)
 		if gs.companyPage == captainPage {
-			index = gs.face(0)
+			index = gs.face(gs.company.Command.ID)
 		}
 	} else if ViewType == world.ViewTypeDock && gs.dockPage == dockPageRecruit {
 		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.localRecruit().Home+1)
@@ -225,7 +225,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	ornament(dst, left, h-126, 187)
 	if ViewType == world.ViewTypeLoss {
 		cause := "Morale 0 · The crew deserted"
-		if gs.damage >= maxDamage {
+		if gs.captainLost {
+			cause = "No successor"
+		} else if gs.damage >= maxDamage {
 			cause = "Hull 0% · Lost in the shoals"
 		}
 		drawTextCentered(dst, cause, left, h-92, gfx.FaceTitle(), colorWarn)
