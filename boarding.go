@@ -12,12 +12,14 @@ func (o *officer) handsSaved() int {
 	return 1 + min(2, min(o.XP, 2)+o.Profile.bonus(command))
 }
 
-func (gs *GameState) boardingCost(ship *npc.Npc) (string, int) {
+const boardingInjury = 30
+
+func (gs *GameState) boardingCost(ship *npc.Npc) (string, *character, int) {
 	wounds := 4 + max(0, ship.TraderHands()-gs.company.readyHands())/2
 	if hero := gs.company.specialist(masterAtArms); hero != nil {
-		return hero.Name, wounds - hero.handsSaved()
+		return hero.Name, &hero.Profile, wounds - hero.handsSaved()
 	}
-	return "Captain", wounds
+	return "Captain", &gs.company.Profile, wounds
 }
 
 func (gs *GameState) canBoard() bool {
@@ -25,8 +27,8 @@ func (gs *GameState) canBoard() bool {
 	if ship == nil || ship.Response() != npc.Refused || gs.prizeSize(ship) == 0 {
 		return false
 	}
-	_, wounds := gs.boardingCost(ship)
-	return gs.company.readyHands() > wounds
+	_, leader, wounds := gs.boardingCost(ship)
+	return leader.Health > boardingInjury && gs.company.readyHands() > wounds
 }
 
 func (gs *GameState) board() {
@@ -34,27 +36,31 @@ func (gs *GameState) board() {
 		return
 	}
 	ship := gs.hailedTrader()
-	name, wounds := gs.boardingCost(ship)
+	name, leader, wounds := gs.boardingCost(ship)
 	ship.Concede()
+	leader.Health -= boardingInjury
 	gs.company.Wounded += wounds
 	gs.raiseNotoriety(2)
 	if hero := gs.company.specialist(masterAtArms); hero != nil {
 		hero.XP++
 	}
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s won surrender · %d wounded · +2 notoriety", name, wounds))})
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s boarded · Health %d · %d wounded · +2 notoriety", name, leader.Health, wounds))})
 }
 
 func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
-	name, wounds := gs.boardingCost(ship)
+	name, leader, wounds := gs.boardingCost(ship)
 	ready := gs.company.readyHands()
 	row := overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · Board for surrender", name), accentColor: colorWarn,
 		subtext: fmt.Sprintf("%d wounded · %d ready · Meals to recover %d · +2 notoriety", wounds, ready-wounds, gs.company.nightsToRecover(wounds))}
 	switch {
 	case gs.prizeSize(ship) == 0:
 		row.subtext = "No room for a prize."
+	case leader.Health <= boardingInjury:
+		row.subtext = fmt.Sprintf("Health %d · Need over %d. Rest after a meal or change leader.", leader.Health, boardingInjury)
 	case ready <= wounds:
 		row.subtext = fmt.Sprintf("Unsafe · %d ready, %d injuries expected. Keep one on duty.", ready, wounds)
 	default:
+		row.text = fmt.Sprintf("%s · Board · Health %d → %d", name, leader.Health, leader.Health-boardingInjury)
 		if penalty := gs.company.watchPenalty(ready - wounds); penalty > 0 {
 			row.badge, row.badgeColor = fmt.Sprintf("−%d%% speed", penalty), colorWarn
 		}

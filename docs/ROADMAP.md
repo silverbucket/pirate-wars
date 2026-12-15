@@ -1274,3 +1274,22 @@ two more hands. S, W declined the refit with all 18 still aboard
 and 26g in the purse. Leave port and wait at Moon Key. After the
 9g payroll, H, D, C on tick 577 took five cloth. No full meal
 remained. Extra hands make the next supply stop more urgent.
+
+### The cost of leading a boarding party
+
+On the build based on `c4598df` at 1280×800, use seed 42 with
+11 hands. Enter, H, R hired Barbara Morse at Moon Key. Leave
+port and press H, D on tick 577. Save the refusal. Tap Board,
+then C, Escape, K, C, P. The captain had 70 health and four
+hands were wounded. A, Right, D, K put Barbara in surgery.
+At tick 720 the captain was back at 100 and one hand was still
+wounded.
+
+Reload the refusal. K, A, Right, V, K, H named Barbara as leader
+and showed health falling from 100 to 70. B, C, Escape, K, H,
+Right, P confirmed 70 health and 1 XP. The captain stayed at 100.
+Reload after the claim. On tick 720 G showed Barbara at 80 and
+two hands still wounded. Repeat the refusal with the captain at
+30 health. The button was absent and B explained the threshold
+without taking the prize. Keep health attached to the person
+when posts change.

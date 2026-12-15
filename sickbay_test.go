@@ -126,3 +126,20 @@ func TestLastHandAndSharedTreatment(t *testing.T) {
 		t.Fatal("surgeon must share three treatments across sick and wounded")
 	}
 }
+
+func TestLeaderRecoveryFollowsPerson(t *testing.T) {
+	gs := GameState{company: shipCompany{Hands: 8, Profile: character{Health: 70}, Officer: officer{Profile: character{Health: 85}}, Companions: []officer{{Name: "Anne", Profile: character{Health: 70}, Station: masterAtArms}}}, stores: upkeep{Morale: 100}}
+	gs.clock = economy.ClockAt(240, 240)
+	gs.upkeepTick()
+	c := &gs.company
+	if c.Profile.Health != 70 || c.Companions[0].Profile.Health != 70 {
+		t.Fatal("recovered without food")
+	}
+	c.Companions[0].Station = surgeon
+	gs.stores.Food = 1
+	gs.clock = economy.ClockAt(240, 480)
+	gs.upkeepTick()
+	if c.Profile.Health != 90 || c.Officer.Profile.Health != 100 || c.Companions[0].Profile.Health != 90 {
+		t.Fatal("reassignment lost injury or treatment rate")
+	}
+}
