@@ -158,6 +158,7 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 		return
 	}
 	before := gs.hold.Gold
+	defer gs.recognizeAmbition(gs.careerProgress())
 	if sold := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); sold > 0 {
 		gs.checkContrabandLot()
 		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: gs.hold.Gold - before})

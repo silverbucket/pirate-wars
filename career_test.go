@@ -1,0 +1,91 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+func TestCaptainCareerAcrossReload(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ViewType = world.ViewTypeTitle
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	keys("Enter")
+	for range backgrounds {
+		if gs.creator.profile.Background == "Naval officer" {
+			break
+		}
+		keys("B")
+	}
+	keys("Enter", "Enter", "M", "B", "Up", "B", "Escape", "H", "F", "Escape", "Escape")
+	for i := 1; i <= 3; i++ {
+		keys("Enter", "J", "Escape", "N", "R")
+		for range 1000 {
+			if !gs.course.Active {
+				break
+			}
+			gs.processTick()
+		}
+		keys("Enter", "Escape")
+		if gs.careerProgress() != i {
+			t.Fatalf("delivery %d: %s", i, gs.ambitionStatus())
+		}
+		save := gs.snapshot()
+		// Existing voyages may have the old narrative ambition.
+		save.Company.Profile.Ambition = "Command a fleet under my own flag."
+		loaded, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = loaded
+		ViewType = world.ViewTypeMainMap
+		keys("Space")
+		if gs.careerProgress() != i {
+			t.Fatal("lost service on reload")
+		}
+	}
+	keys("Enter", "Escape", "V")
+	if !strings.Contains(gs.ambitionRow().text, "Fleet courier") {
+		t.Fatal(gs.ambitionStatus())
+	}
+	gs.voyageScreen()
+	gs.captainScreen()
+	earned := 0
+	for _, e := range gs.history {
+		if e.Event == "Title earned · Fleet courier" {
+			earned++
+		}
+	}
+	if earned != 1 {
+		t.Fatalf("recorded title %d times", earned)
+	}
+}
+
+func TestCareerProgressCountsDistinctAchievements(t *testing.T) {
+	gs := &GameState{history: []logEntry{
+		{Event: soldCargo, PortID: "a", Quantity: 2},
+		{Event: soldCargo, PortID: "a", Quantity: 1},
+		{Event: soldCargo, PortID: "b", Quantity: 3},
+		{Event: smuggledCargo, PortID: "c", Quantity: 2 * contrabandLot},
+	}, wrecks: []wreck{{recovered: true, light: &lighthouse{visited: true}}, {recovered: true, light: &lighthouse{}}}}
+	for _, tc := range []struct {
+		background string
+		want       int
+	}{
+		{"Merchant", 2}, {"Smuggler", 2}, {"Explorer", 1}, {"Shipwreck survivor", 2},
+	} {
+		gs.company.Profile.Background = tc.background
+		if got := gs.careerProgress(); got != tc.want {
+			t.Errorf("%s: got %d, want %d", tc.background, got, tc.want)
+		}
+	}
+}

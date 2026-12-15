@@ -996,3 +996,20 @@ sloop's berth in Port Indigo. Tap Rejoin. Jorge returned with 1 XP
 and the sloop stayed in port. This first order uses a hired crew
 and tracks the sloop on the chart. Test recall and shared traffic
 before extending orders to escort and exploration.
+
+### A captain’s ambition
+
+On the build based on `e03c655`, play seed 42 at 1280×800. Press
+Enter, cycle B to Naval officer and tap Take command. V showed
+zero of three sealed letters delivered. Buy rum and cloth, help
+Hailey with H, F and accept a letter. Leave port, N, R and Enter
+delivered it at Rum Harbour on tick 358. K, C showed one of three.
+Reload, return to Moon Key on tick 610 and repeat to Rum Harbour.
+The third delivery on tick 728 earned Fleet courier with 64 gold
+aboard. G recorded the title once. Reloading and opening V retained
+the title, as did a controlled hull loss.
+
+Count work already recorded on a voyage, including saves made before
+these goals existed. Merchant sales count distinct ports. Smugglers
+count lots sold, explorers count lighthouse surveys and survivors
+count recovered strongboxes. Titles leave the player free to sail on.

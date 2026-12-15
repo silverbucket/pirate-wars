@@ -52,13 +52,7 @@ func startingAttributes(background string) [8]int {
 func (p *character) setBackground(index int) {
 	p.Background = backgrounds[index]
 	p.Attributes = startingAttributes(p.Background)
-	p.Ambition = [...]string{
-		"Command a fleet under my own flag.",
-		"Own a warehouse in every port.",
-		"Steal back the governor’s silver.",
-		"Chart a passage nobody has sailed.",
-		"Find the shipmates I lost at sea.",
-	}[index]
+	p.Ambition = goalFor(p.Background).task
 }
 
 func customCharacter() character {
