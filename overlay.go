@@ -574,6 +574,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			at, from := ship.GetPos(), gs.player.GetPos()
 			bearing, _ := common.FacingFromDelta(at.X-from.X, at.Y-from.Y)
 			detail = fmt.Sprintf("%s   ·   1 tile %s", gs.portStanding(ship.GetFlag()), common.FacingLabel(bearing))
+			if gs.bountyTarget(ship.GetID()) {
+				detail += fmt.Sprintf(" · %dg bounty", bountyPay)
+			}
 			if len(ships) > 1 {
 				detail += fmt.Sprintf("    ·    Ship %d of %d", i+1, len(ships))
 			}

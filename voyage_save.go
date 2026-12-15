@@ -55,6 +55,7 @@ type voyageSave struct {
 	Notoriety                int
 	Relations                standings
 	Commission               string
+	Bounty                   bounty
 	Cutter                   *entities.Navigation
 	ChaseTicks               int
 	PatrolFlag               string
@@ -78,7 +79,7 @@ func (gs *GameState) snapshot() voyageSave {
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
-		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission,
+		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	if gs.job.accepted {
 		s.Letter, s.Steps = gs.job.destination, gs.job.steps
@@ -258,6 +259,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.commission = s.Commission
+	if !gs.validBounty(s.Bounty) {
+		return nil, errInvalidVoyage
+	}
+	gs.bounty = s.Bounty
 	if s.Cutter != nil {
 		nav := *s.Cutter
 		if s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {

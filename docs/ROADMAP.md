@@ -802,3 +802,18 @@ despite the refusal. B and C took seven rum and left notoriety at two.
 Replaying the same approach without the commission kept the English
 standing but reached three notoriety and drew customs. Keep the
 commission limited to the demand. Escalation still carries a cost.
+
+### Bounty on an inbound merchant
+
+On the build based on `1f7bf49`, the scripted 1280×800 game on seed 42
+repeated the two-letter voyage with a navigator at 1 XP. At Moon Key
+on tick 593, F and C took the English commission. Tapping Take bounty
+named Admiral Salvodor for 10 gold. The notice gave a bearing southeast
+and a distance of 100 tiles. After a reload, the same two waypoints
+led to the south berth. The lookout announced the target in sight.
+On tick 938 the helm showed Alongside and H confirmed the bounty.
+
+D, B, C earned the reward but left the purse at 66 gold. After another
+reload the trader unloaded. Enter on tick 948 paid the promised 10 gold.
+In a replay without claiming cargo the bounty expired at unloading and
+the unused commission remained valid. Keep the two offers independent.

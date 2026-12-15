@@ -9,6 +9,7 @@ import (
 
 // resolveSailingTick advances wind, then the player, then every NPC.
 func (m *GameState) resolveSailingTick() {
+	bountyVisible := m.bountyInSight() != nil
 	previousWind := m.wind.Facing
 	m.wind.Tick()
 
@@ -39,6 +40,7 @@ func (m *GameState) resolveSailingTick() {
 	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
+	m.checkBounty(bountyVisible)
 	if m.cutter != nil {
 		m.chaseTick(occupancy)
 	} else {
@@ -166,6 +168,11 @@ func (m *GameState) hailTarget() *npc.Npc {
 	ships := m.nearbyShips()
 	for _, ship := range ships {
 		if ship.GetID() == m.pursuit.ID {
+			return ship
+		}
+	}
+	for _, ship := range ships {
+		if m.bountyTarget(ship.GetID()) {
 			return ship
 		}
 	}
