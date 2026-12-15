@@ -8,6 +8,7 @@ import (
 
 type gameSettings struct {
 	ReducedMotion bool
+	Muted         bool
 	path          string
 }
 
@@ -23,6 +24,11 @@ func readSettings(dir string) gameSettings {
 
 func (gs *GameState) toggleMotion() {
 	gs.settings.ReducedMotion = !gs.settings.ReducedMotion
+	gs.saveSettings()
+}
+
+func (gs *GameState) toggleSound() {
+	gs.settings.Muted = !gs.settings.Muted
 	gs.saveSettings()
 }
 

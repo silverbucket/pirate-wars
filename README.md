@@ -20,6 +20,8 @@ Press **Enter** to create your captain, **Space** for a quick voyage,
 **R** to load a save or **F1** for controls. The clock stays stopped until
 you choose a voyage.
 
+Harbour bells grow louder near the quay. Raising sail makes the canvas snap. The harbour marker and sail buttons keep these cues visible with sound muted.
+
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
 
@@ -229,7 +231,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
 | `R` | Toggle 64× time on a crewed course |
 | `C` | Clear the course and marked lead on the chart. Keep standing orders. |
-| `?` / `F1` | Help screen. Press `M` there to reduce motion across voyages. Ship movement and storm warnings remain visible. |
+| `?` / `F1` | Help screen. Press `M` there to reduce motion or `S` to mute sound across voyages. Ship movement and storm warnings remain visible. |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |
