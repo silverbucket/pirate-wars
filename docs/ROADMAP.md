@@ -817,3 +817,16 @@ D, B, C earned the reward but left the purse at 66 gold. After another
 reload the trader unloaded. Enter on tick 948 paid the promised 10 gold.
 In a replay without claiming cargo the bounty expired at unloading and
 the unused commission remained valid. Keep the two offers independent.
+
+### Wars and truces
+
+On the build based on `f750e0c`, repeat the 1280×800 seed 42 bounty
+voyage. On day 3 the English letter showed war until day 5 and the
+posting gave both deadlines, unloading and day 5. From tick 938, leave
+the merchant alone. The cargo unloaded first. At tick 960 the last
+meal warning took priority at sea. After reload, Enter and F showed the
+letter suspended until day 7 with no new postings. At tick 1440 the
+same letter covered French ships again. Replaying H, D, B, C on tick
+938 instead secured the prize. Docking during the truce on tick 960
+raised the purse from 60 to 70 gold after payroll. Keep earned rewards
+safe and show treaty dates before the captain commits.

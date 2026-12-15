@@ -263,6 +263,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.bounty = s.Bounty
+	gs.cancelTruceBounty() // Voyages saved before treaties may have a wartime posting.
 	if s.Cutter != nil {
 		nav := *s.Cutter
 		if s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {

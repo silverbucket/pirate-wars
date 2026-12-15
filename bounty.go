@@ -16,6 +16,9 @@ type bounty struct {
 
 // Post the largest rival cargo still inbound. Ties follow seeded fleet order.
 func (gs *GameState) bountyOffer() *npc.Npc {
+	if truce, _ := gs.treaty(gs.dockTown.GetFlag()); truce {
+		return nil
+	}
 	rival := rivalFlag(gs.dockTown.GetFlag())
 	var best *npc.Npc
 	ships := gs.npcs.GetList()
@@ -35,12 +38,18 @@ func (gs *GameState) bountyRow() overlayRow {
 	b := gs.bounty
 	row := overlayRow{kind: rowCallout, icon: coinIcon, height: 72, text: "No bounty posted", subtext: "Check again when rival shipments are inbound."}
 	if b.Ship == "" {
+		flag := gs.dockTown.GetFlag()
+		if truce, _ := gs.treaty(flag); truce {
+			row.subtext = gs.warStatus(flag) + " · Existing prizes still pay."
+			return row
+		}
 		n := gs.bountyOffer()
 		if n == nil {
 			return row
 		}
 		row.text = fmt.Sprintf("%dg · %s", bountyPay, n.GetName())
-		row.subtext = fmt.Sprintf("%s · Take a prize before unloading · No license included", n.GetFlag())
+		_, next := gs.treaty(flag)
+		row.subtext = fmt.Sprintf("%s · Prize before unloading or D%d · No license included", n.GetFlag(), next)
 		row.buttons = []overlayAction{{label: "Take bounty (B)", style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
@@ -50,7 +59,8 @@ func (gs *GameState) bountyRow() overlayRow {
 	if b.Won {
 		row.subtext = "Prize confirmed · Dock at " + home + " for payment."
 	} else {
-		row.subtext = "Claim before unloading at " + home + " · " + tileBearing(gs.player.GetPos(), n.GetPos())
+		_, next := gs.treaty(gs.towns.GetByID(b.Port).GetFlag())
+		row.subtext = fmt.Sprintf("Before D%d or unloading at %s · %s", next, home, tileBearing(gs.player.GetPos(), n.GetPos()))
 		row.buttons = []overlayAction{{label: "Abandon (B)", style: btnGhost, do: gs.bountyAction}}
 	}
 	return row
