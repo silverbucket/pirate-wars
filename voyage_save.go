@@ -39,6 +39,7 @@ type voyageSave struct {
 	Player                   entities.Navigation
 	Survey                   []byte
 	Wrecks                   map[string]bool
+	Lights                   []string
 	Turned                   bool
 	Helm                     manualHelm
 	LastTurn                 int
@@ -85,6 +86,9 @@ func (gs *GameState) snapshot() voyageSave {
 	}
 	s.Wrecks = make(map[string]bool)
 	for _, w := range gs.wrecks {
+		if w.light != nil && w.light.visited {
+			s.Lights = append(s.Lights, w.port)
+		}
 		if w.known || w.recovered {
 			s.Wrecks[w.port] = w.recovered
 		}
@@ -341,14 +345,19 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.watch = s.Watch
 	gs.history = s.History
 	restoredWrecks := 0
+	restoredLights := 0
 	for i := range gs.wrecks {
 		w := &gs.wrecks[i]
+		if w.light != nil && slices.Contains(s.Lights, w.port) {
+			w.light.visited = true
+			restoredLights++
+		}
 		if recovered, ok := s.Wrecks[w.port]; ok {
 			w.known, w.recovered = true, recovered
 			restoredWrecks++
 		}
 	}
-	if restoredWrecks != len(s.Wrecks) {
+	if restoredLights != len(s.Lights) || restoredWrecks != len(s.Wrecks) {
 		return nil, errInvalidVoyage
 	}
 	if s.Survey != nil {
