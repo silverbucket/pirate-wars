@@ -149,7 +149,11 @@ func (gs *GameState) profileScreen() overlayScreen {
 			buttons:    []overlayAction{{label: "Improve", style: btnInfo, disabled: points == 0 || n >= maxAttribute, do: func() { gs.statIndex = i; gs.improveStat() }}},
 		})
 	}
-	rows = append(rows, overlayRow{text: "Each pair earns +1 per 2 ranks above 10 for captain and first officer."}, overlayRow{buttons: []overlayAction{{label: "Back (Esc/P)", style: btnGhost, do: gs.backFromCrew}}})
+	buttons := []overlayAction{{label: "Back (Esc/P)", style: btnGhost, do: gs.backFromCrew}}
+	if gs.companyPage != captainPage && gs.companyPage != bondsPage {
+		buttons = append(buttons, overlayAction{label: "Bonds (Z)", style: btnInfo, do: gs.openBonds})
+	}
+	rows = append(rows, overlayRow{text: "Each pair earns +1 per 2 ranks above 10 for captain and first officer."}, overlayRow{buttons: buttons})
 	return overlayScreen{title: "Profile", subtitle: name, rows: rows}
 }
 
