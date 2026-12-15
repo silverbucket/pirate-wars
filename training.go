@@ -15,7 +15,7 @@ const trainingGoal = 80
 const lastHeroID = len(portraitStyles) - 2
 
 func (c *shipCompany) nextPromotion() int {
-	id := max(common.TotalTowns+1, c.Away.Home+1)
+	id := max(common.TotalTowns+1, c.Away.Home+1, c.Command.ID)
 	for _, e := range c.Memorial {
 		id = max(id, e.Home+1)
 	}

@@ -89,12 +89,25 @@ You can also treat a specific person from their profile. Ordinary recovery
 pauses until treatment or the deadline. Missing it leaves a permanent
 scar and costs 10 maximum health, down to a floor of 40.
 
-A scarred companion can die if you leave another serious wound untreated.
+A scarred captain or companion can die if another serious wound goes untreated.
 Check the warning before boarding. The company gives a final reminder six
 hours before the deadline. The companion cannot take command or become
 first officer while dying. If they die, their posts fall vacant and their
 spyglass returns to storage. You cannot hire them again. Open **K → Y**
 for the memorial and use **← / →** to browse the people you lost.
+
+### Succession
+
+A first mate above 30 health takes command if the captain dies. Without
+one the voyage ends. To choose a successor, press **K → A**, select a
+companion with **← / →** and press **F**. You can still change the watch
+during the treatment window. **K → X** shows who would take command
+on the wounded captain’s profile.
+
+The new captain keeps their own skills, XP and portrait. Their former
+posts fall vacant. The first officer keeps handling navigation or trade.
+The ship, cargo, contracts, chart and company history carry over. New
+deliveries and favors earn XP for the current captain.
 
 Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.

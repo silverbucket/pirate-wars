@@ -57,6 +57,7 @@ type shipCompany struct {
 	Profile      character
 	Portrait     int // One-based tile chosen during creation. Zero keeps the seeded captain.
 	Captain      string
+	Command      commandRecord
 	Officer      officer
 	Companions   []officer
 	Memorial     []memorialEntry
@@ -141,10 +142,18 @@ func (c *shipCompany) valid() bool {
 	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {
 		return false
 	}
-	if c.Officer.Profile.Mortal || c.Profile.Mortal {
+	if c.Officer.Profile.Mortal || c.Command.ID < 0 || c.Command.ID > lastHeroID+1 || c.Command.StartingXP < 0 || c.Command.PriorService < 0 {
 		return false
 	}
 	seen := map[int]bool{}
+	if c.Command.ID != 0 {
+		if !c.fallen(-1) || int(c.Spyglass) == c.Command.ID {
+			return false
+		}
+		seen[c.Command.ID-1] = true
+	} else if c.Command != (commandRecord{}) || c.fallen(-1) {
+		return false
+	}
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
 		o := c.hero(i)
@@ -167,7 +176,10 @@ func (c *shipCompany) valid() bool {
 		seen[o.Home], names[o.Name] = true, true
 	}
 	for _, e := range c.Memorial {
-		if e.Home < 0 || e.Home > lastHeroID || seen[e.Home] || e.Name == "" || names[e.Name] || e.XP < 1 || e.Age < minAge || e.Age > maxAge || e.Background == "" || e.Post == "" || c.Spyglass == glassOwner(e.Home+1) {
+		if e.XP < 0 || (e.Home == -1 || e.XP == 0) && e.Post != "Captain" {
+			return false
+		}
+		if e.Home < -1 || e.Home > lastHeroID || seen[e.Home] || e.Name == "" || names[e.Name] || e.Age < minAge || e.Age > maxAge || e.Background == "" || e.Post == "" || c.Spyglass > 0 && c.Spyglass == glassOwner(e.Home+1) {
 			return false
 		}
 		seen[e.Home], names[e.Name] = true, true
@@ -185,6 +197,9 @@ func (c *shipCompany) valid() bool {
 
 func (c *shipCompany) favors() int {
 	n := 0
+	if c.Command.FavorDone {
+		n++
+	}
 	for _, e := range c.Memorial {
 		if e.FavorDone {
 			n++

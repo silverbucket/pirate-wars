@@ -50,6 +50,7 @@ type GameState struct {
 	windSource, traderSource *rand.PCG
 
 	ending         careerEnd
+	captainLost    bool
 	watch          watchSettings
 	course         shipCourse
 	company        shipCompany
@@ -219,6 +220,9 @@ func (gs *GameState) processTick() {
 		gs.formerTick()
 		gs.upkeepTick()
 		gs.woundTick()
+		if gs.captainLost {
+			return
+		}
 		if gs.stores.Morale > 0 {
 			gs.expeditionTick()
 		}

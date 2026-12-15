@@ -624,6 +624,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 		if ship.Response() == npc.Refused {
 			rows = append(rows, gs.clashRow(ship), gs.boardRow(ship))
+			if _, p, _ := gs.boardingCost(ship); p == &gs.company.Profile && p.Scars > 0 && p.Health <= 2*boardingInjury && gs.canBoard() {
+				rows = append(rows, overlayRow{text: gs.company.successionHint()})
+			}
 		}
 	}
 	rows = append(rows, overlayRow{kind: rowSpacer})

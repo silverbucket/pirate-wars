@@ -13,7 +13,7 @@ func (gs *GameState) validWound(p *character) bool {
 		return true
 	}
 	left := p.TreatBy - gs.clock.CurrentTick()
-	return p.Scars < maxScars && p.TreatBy > 0 && p.Health <= boardingInjury && left > 0 && left <= gs.clock.TicksPerDay()
+	return (p.Scars < maxScars || p.Mortal) && p.TreatBy > 0 && p.Health <= boardingInjury && left > 0 && left <= gs.clock.TicksPerDay()
 }
 
 func (gs *GameState) woundTick() {
@@ -41,7 +41,14 @@ func (gs *GameState) woundTick() {
 		gs.travelRate, gs.tickProgress = 1, 0
 	}
 	c := &gs.company
-	check(&c.Profile, c.Captain)
+	if c.Profile.Mortal && c.Profile.TreatBy <= now {
+		gs.loseCaptain()
+		if gs.captainLost {
+			return
+		}
+	} else {
+		check(&c.Profile, c.Captain)
+	}
 	for i := len(c.Companions); i >= 0; i-- {
 		h := c.hero(i)
 		if i > 0 && h.Profile.Mortal && h.Profile.TreatBy <= now {
