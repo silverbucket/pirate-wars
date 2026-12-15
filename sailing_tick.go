@@ -39,7 +39,7 @@ func (m *GameState) resolveSailingTick() {
 		m.steerPursuit()
 	}
 	m.resolvePlayerMovement(occupancy)
-	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
+	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, m.engagement())
 	m.checkBounty(bountyVisible)
 	if m.cutter != nil {
 		m.chaseTick(occupancy)
@@ -49,7 +49,9 @@ func (m *GameState) resolveSailingTick() {
 	if m.course.Active {
 		m.checkCourse()
 	}
-	if m.pursuit.ID != "" {
+	if m.fighting() {
+		m.battleTick()
+	} else if m.pursuit.ID != "" {
 		m.updatePursuit(before)
 	}
 }
@@ -109,7 +111,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 			return
 		}
 		m.alongsideNpcID = occupantID
-		if m.npcs.GetByID(occupantID) != nil && m.lastHailedNpcID != occupantID {
+		if !m.fighting() && m.npcs.GetByID(occupantID) != nil && m.lastHailedNpcID != occupantID {
 			m.setNotice("Ship alongside. Press H to hail.")
 		}
 		return

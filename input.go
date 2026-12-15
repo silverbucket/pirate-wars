@@ -146,6 +146,9 @@ func (m *GameState) handleInput() {
 			}
 		}
 		m.holdHelm(left, right)
+		if m.fighting() && (ebiten.IsKeyPressed(ebiten.KeyF) || ebiten.IsKeyPressed(ebiten.KeyR)) {
+			m.volley(ebiten.IsKeyPressed(ebiten.KeyR))
+		}
 	}
 }
 
@@ -274,7 +277,7 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeTitle:
 		m.processInput(name, titleKeyMap())
 	case world.ViewTypeMainMap:
-		m.processInput(name, sailingKeyMap())
+		m.processInput(name, m.helmKeys())
 	case world.ViewTypeMiniMap:
 		if !m.chartKey(name) {
 			m.processInput(name, miniMapKeyMap())
@@ -940,6 +943,7 @@ func hailKeyMap() KeyMap {
 		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
 		{key: []string{"D"}, label: "Demand", cat: KeyCatAction, barEnabled: (*GameState).canDemand, disabledReason: "No demand available for this shipment.", exec: (*GameState).demandCargo},
 		{key: []string{"B"}, label: "Board", cat: KeyCatAction, barEnabled: (*GameState).canBoard, disabledReason: "Need a refusal, hold space, ready hands and a willing leader above 30 health.", exec: (*GameState).board},
+		{key: []string{"F"}, label: "Battle", cat: KeyCatAction, barEnabled: (*GameState).canBattle, exec: (*GameState).startBattle},
 		{key: []string{"J"}, label: "Clash", cat: KeyCatAction, barEnabled: (*GameState).canClash, disabledReason: "Requires a refusal, cargo space and enough hull.", exec: (*GameState).clash},
 		{key: []string{"G"}, label: "Safe passage", cat: KeyCatAction, barEnabled: (*GameState).canGrantPassage, exec: (*GameState).grantPassage},
 		{key: []string{"C"}, label: "Take cargo", cat: KeyCatAction, barEnabled: (*GameState).canClaim, disabledReason: "No cargo to claim from this ship.", exec: (*GameState).claimCargo},

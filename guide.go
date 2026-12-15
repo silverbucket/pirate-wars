@@ -20,7 +20,7 @@ func (gs *GameState) beginGuide() {
 }
 
 func (gs *GameState) showGuide() bool {
-	return gs.guided && (ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock && gs.dockPage != dockPagePartWays)
+	return !gs.fighting() && gs.guided && (ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock && gs.dockPage != dockPagePartWays)
 }
 
 func (gs *GameState) firstVoyageHint() (string, string) {

@@ -253,7 +253,7 @@ func (ns *Npcs) ClearMovedFlags() {
 	}
 }
 
-func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy) {
+func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy, battle Engagement) {
 	for i := range ns.list {
 		if ns.rng.IntN(100) < cfg.NPCSkipPercent {
 			continue
@@ -263,7 +263,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		targetTown := &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
 
 		// Shallow water adds ten to route cost even at the quay.
-		if targetTown.Alongside(npc.GetPos()) {
+		if npc.GetID() != battle.ID && targetTown.Alongside(npc.GetPos()) {
 			oldTown := npc.agenda.tadeRoute[npc.agenda.tradeTarget]
 			npc.agenda.tradeTarget ^= 1
 			targetTown = &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
@@ -273,7 +273,13 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		}
 
 		npcpos := npc.GetPos()
-		target, ok := traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
+		var target common.Coordinates
+		var ok bool
+		if npc.GetID() == battle.ID {
+			target, ok = battle.next(npc, cfg, wind, occupancy, world.IsPassableByBoat)
+		} else {
+			target, ok = traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
+		}
 		npc.waiting = !ok
 		if !ok {
 			npc.avatar.SetLastSpeed(0)
@@ -283,6 +289,9 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		npc.avatar.SetHeading(facing)
 
 		speed := cfg.EffectiveSpeed(npc.avatar.GetFacing(), npc.avatar.GetSail(), wind)
+		if npc.GetID() == battle.ID {
+			speed *= battle.Pace
+		}
 		npc.avatar.SetLastSpeed(speed)
 		if !npc.avatar.AccumulateSpeed(speed) {
 			continue

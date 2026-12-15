@@ -315,6 +315,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	highlight := ExamineData.GetFocusedEntity()
 	motion := world.Motion{
 		Reduced:     gs.settings.ReducedMotion,
+		Exchange:    gs.battleMotion(),
 		TravelRate:  gs.travelRate,
 		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
@@ -335,7 +336,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawChests(viewport, image.Rectangle{})
 	gs.drawRain(viewport)
 
-	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
+	showHarbourBanner := !gs.fighting() && !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
 	var harbourPort *town.Town
 	if showHarbourBanner {
 		harbourPort = gs.adjacentDockTown()
@@ -349,6 +350,9 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		gs.drawViewportPortLabels(screen, harbourPort)
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
+			if gs.fighting() {
+				gs.drawBattle(viewport)
+			}
 		}
 	}
 

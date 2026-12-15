@@ -9,6 +9,13 @@ Press F for a guided letter delivery. Follow the prompts on the left.
 F1 opens the controls. From there M reduces motion.
 Escape returns to the game. Space pauses or resumes sailing.
 
+Battle at Crown Reef
+Press B at the title, then Space to start sailing. Steer with A and D.
+Keep moving and turn until the dotted arcs glow. Hold F for a broadside
+or R to slow the merchant. Dodge the red circles. Green means the fort
+is helping you. Stay within five tiles or press T to break off. When
+the merchant yields, come alongside and press H to hail.
+
 Save and return
 At sea press V, then S to save. This replaces the previous save.
 Quitting does not save. Next time press R on the title screen,

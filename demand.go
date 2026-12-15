@@ -121,6 +121,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			row.text += fmt.Sprintf(" · Prize %d %s", qty, ship.TraderGood().Label())
 		}
 		row.subtext = "Dismiss to withdraw without further cost."
+		if gs.canBattle() {
+			row.subtext = gs.nearFort(ship).label() + " · +2 notoriety · Risk sinking"
+			row.buttons = []overlayAction{{label: "Battle (F)", style: btnDanger, do: gs.startBattle}}
+		}
 		row.accentColor = colorWarn
 	case ship.TraderAmount() < 2:
 		row.text = "No divisible cargo"

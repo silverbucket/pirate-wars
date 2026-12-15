@@ -15,9 +15,11 @@ import (
 
 // Trend describes the last change in range, even between movement ticks.
 type pursuit struct {
-	Mode  pursuitMode
-	ID    string
-	Trend int
+	Battle  battle
+	Waiting int // Ticks a defeated merchant waits for the flagship to come alongside.
+	Mode    pursuitMode
+	ID      string
+	Trend   int
 }
 
 func (gs *GameState) quarry() *npc.Npc {
@@ -85,6 +87,16 @@ func (gs *GameState) updatePursuit(before float64) {
 	if ship == nil {
 		gs.endPursuit("Trader lost from sight.")
 		return
+	}
+	if gs.pursuit.Waiting > 0 {
+		gs.pursuit.Waiting--
+		if common.IsPositionAdjacent(gs.player.GetPos(), ship.GetPos()) {
+			gs.pursuit.Waiting = 0
+			gs.stopCourse("They yield · H to hail")
+			gs.paused = true
+		} else if gs.pursuit.Waiting == 0 {
+			gs.setNotice("The merchant is sailing again")
+		}
 	}
 	gs.checkIntercept()
 	after := gs.rangeTo(ship)

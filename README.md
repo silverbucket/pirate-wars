@@ -34,7 +34,7 @@ at Rum Harbour. Press **Z** or tap **End guide** to dismiss the hints.
 You can save and resume the crossing, then keep sailing after delivery.
 
 Press **Enter** to create your captain, **Space** for a quick voyage,
-**R** to load a save or **F1** for controls. The clock stays stopped until
+**B** for [Battle at Crown Reef](#naval-battles), **R** to load a save or **F1** for controls. The clock stays stopped until
 you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
@@ -75,6 +75,29 @@ or there is no room for a prize. Press **C** separately to claim cargo.
 The captain leads by default. In **K → A**, select a companion and press
 **J** to appoint a master gunner. They prevent 4–14 points of hull damage
 based on XP, Courage and Luck. Each clash they lead earns 1 XP.
+
+### Naval battles
+
+Press **B** at the title to start a playable voyage at Crown Reef. The
+merchant has just refused your demand and its home fort is watching.
+Press **Space** when ready. In a regular voyage, hail a trader with **H**,
+demand cargo with **D** and choose **F** after a refusal. Starting a battle
+adds two notoriety. Customs can still give chase.
+
+* Steer with **A/D** or the arrows and adjust sail with **W/S**. Keep the
+  rival within five tiles. Sail clear of the red circles before they close.
+* Hold **F** for a broadside or **R** to slow the rival at the cost of less
+  resolve damage. The dotted arcs turn gold when you have an opening.
+  You must move to a new tile between volleys. The weather gauge shortens
+  recovery, so watch the wind as you turn.
+* Ports with three or more tiles have forts. Within five tiles a fort
+  backs its own flag or opposes an embargoed captain. Positive standing
+  earns support against foreign traders and neutrality against local ones.
+  Green circles show friendly support. You must finish the fight yourself.
+* **Space** pauses, **V** opens the voyage menu and **T** breaks off.
+  At default speed the merchant must yield within 30 seconds. Once its
+  colors come down, close alongside and press **H**, then **C** to claim
+  the prize. A helmsman can bring you alongside when you resume.
 
 ### Boarding and recovery
 
@@ -646,12 +669,12 @@ See the [vision](docs/VISION.md), [game design](docs/GAME_DESIGN.md) and [playab
 * Engage with NPCs
 * Improved NPC AI
 * Hire/Dig channels pathways?
-* Land defenses/fortifications
+* ~~Harbour forts~~
 * ~~Don't allow overlap of ships (collision detection)~~
 * ~~Wind direction determines ease of travel~~ (consume more food when going against wind)
 
 ### Ships 
-* Fire from boat
+* ~~Fire from boat~~
 * Upgrade
 * Repair
 * Buy/capture 
@@ -660,5 +683,4 @@ See the [vision](docs/VISION.md), [game design](docs/GAME_DESIGN.md) and [playab
 * Appoint Captains?
 
 ### Misc
-* Combat: the game is called Pirate Wars and currently has no combat
 * Persistence between runs

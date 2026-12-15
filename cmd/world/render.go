@@ -16,7 +16,8 @@ import (
 
 // Motion carries the clocks the renderer animates against.
 type Motion struct {
-	Reduced bool
+	Exchange *Exchange
+	Reduced  bool
 	// Time is interpolated voyage time in seconds. It stops while paused
 	// and scales with travel speed so the camera follows the ship.
 	Time         float64
@@ -197,6 +198,10 @@ func (world *MapView) Draw(
 		blit(dst, resources.GetExamineRingOverlay(window.CellSize), hx-camX, hy-camY)
 	}
 
+	if e := motion.Exchange; e != nil {
+		e.draw(dst, views, camX, camY, cell)
+	}
+
 	// Player chrome rides the player's smoothed position. Soften the corner
 	// brackets while actively sailing so they never overpower the hull or wake.
 	markerAlpha := float32(.40)
@@ -314,6 +319,9 @@ func (world *MapView) visualPos(ship entities.AvatarReadOnly, motion Motion) shi
 	// per step read as a stutter at low speeds, where each cadence-estimate
 	// correction used to halt the cursor outright.
 	target := now - gap - 1.2*tickSecs
+	if motion.Exchange != nil && motion.Exchange.Target == ship.GetID() {
+		target = now - tickSecs
+	}
 	rate := clamp(1+(target-st.lastTr)*1.5, 0.6, 1.35)
 	tr := st.lastTr + rate*dt
 	st.lastTr = tr
