@@ -58,6 +58,7 @@ type shipCompany struct {
 	Captain      string
 	Officer      officer
 	Companions   []officer
+	Former       formerCaptain
 	Deliveries   int `json:"-"`
 	Duty         assignment
 	Hands        int
@@ -160,6 +161,9 @@ func (c *shipCompany) valid() bool {
 
 func (c *shipCompany) favors() int {
 	n := 0
+	if c.Former.Hero.FavorDone {
+		n++
+	}
 	for i := 0; i <= len(c.Companions); i++ {
 		if c.hero(i).FavorDone {
 			n++

@@ -282,8 +282,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.commission = s.Commission
-	if !gs.validBounty(s.Bounty) {
+	if !gs.validFormer() || !gs.validBounty(s.Bounty) {
 		return nil, errInvalidVoyage
+	}
+	if f := gs.company.Former; f.Ship != "" {
+		gs.npcs.GetByID(f.Ship).AppointCaptain(f.Hero.Name)
 	}
 	gs.bounty = s.Bounty
 	gs.cancelTruceBounty() // Voyages saved before treaties may have a wartime posting.

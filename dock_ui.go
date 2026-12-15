@@ -666,6 +666,7 @@ func (gs *GameState) closeDock() {
 // openHail shows a hail payload over the map.
 func (gs *GameState) openHail(payload hail.Payload) {
 	gs.hailData = payload
+	gs.meetFormer(payload.NpcID)
 	ViewType = world.ViewTypeHail
 }
 

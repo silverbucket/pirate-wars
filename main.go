@@ -205,6 +205,7 @@ func (gs *GameState) processTick() {
 	gs.checkHull()
 	gs.squallTick(warned)
 	if gs.damage < maxDamage {
+		gs.formerTick()
 		gs.upkeepTick()
 		if gs.stores.Morale > 0 {
 			gs.expeditionTick()
