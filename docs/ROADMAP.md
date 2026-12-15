@@ -876,3 +876,15 @@ brought the ship alongside the striped tower at tick 120. The lookout
 reported a coastal survey and the chart reached 6.0%. Another reload
 preserved the survey and the visited marker. The chart can guide a
 second leg without sending the captain back to a tavern.
+
+### The silver chest
+
+On the build based on `93cb87c`, repeat the 1280×800 seed 42 crossing
+to Moon Key Light. After a reload, M and G placed the cursor on the
+tower and showed 7 west, 11 south. A, Right three times, S, Down and
+Space marked the beach at 341,202. Clearing and tapping that chart
+pixel plotted the same three waypoints. Reload and press N. At tick
+182 the ship stopped beside a red cross. Enter raised the purse
+from 62 to 80 gold. Enter after another reload left it at 80.
+Keep the clue visible while moving the cursor and use the exact tile
+for keyboard answers, since chart pixels can span several tiles.

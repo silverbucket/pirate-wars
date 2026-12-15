@@ -41,7 +41,9 @@ func (gs *GameState) tapChart(p image.Point) bool {
 		Y: (d.Y*common.WorldRows + r.Dy() - 1) / r.Dy(),
 	}
 	gs.chartCursor = &at
-	gs.addWaypoint(at)
+	if !gs.checkDigSite(at, &p) {
+		gs.addWaypoint(at)
+	}
 	return true
 }
 
@@ -52,6 +54,15 @@ var chartSteps = map[string]common.Coordinates{
 
 func (gs *GameState) chartKey(key string) bool {
 	switch key {
+	case "G":
+		if l := gs.treasureClue(); l != nil {
+			gs.preview = nil
+			at := l.pos
+			gs.chartCursor = &at
+			if l.cache.marked {
+				gs.plotApproach(l.cache.pos, "Treasure")
+			}
+		}
 	case "L":
 		gs.plotLight(gs.nearestLight())
 	case "1", "2":
@@ -75,7 +86,9 @@ func (gs *GameState) chartKey(key string) bool {
 		if gs.chartCursor == nil {
 			gs.setNotice("Move the chart cursor with the arrow keys first.")
 		} else {
-			gs.addWaypoint(*gs.chartCursor)
+			if !gs.checkDigSite(*gs.chartCursor, nil) {
+				gs.addWaypoint(*gs.chartCursor)
+			}
 		}
 	default:
 		step, ok := chartSteps[key]
@@ -159,7 +172,15 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	for i, line := range help {
 		drawTextCentered(dst, line, cx, 292+i*24, gfx.FaceBody(), colorText)
 	}
-	if l := gs.nearestLight(); l != nil {
+	if l := gs.treasureClue(); l != nil {
+		drawTextCentered(dst, truncateText(l.name, sidePanelRect.Min.X-chart.Max.X-8, gfx.FaceMedium()), cx, 594, gfx.FaceMedium(), colorBrassBright)
+		clue, hint := l.directions(), "G starts · Space plots"
+		if l.cache.marked {
+			clue, hint = "Treasure marked", "G plots · N sails"
+		}
+		drawTextCentered(dst, clue, cx, 618, gfx.FaceSmall(), colorText)
+		drawTextCentered(dst, hint, cx, 642, gfx.FaceSmall(), colorText)
+	} else if l := gs.nearestLight(); l != nil {
 		drawTextCentered(dst, truncateText(l.name, sidePanelRect.Min.X-chart.Max.X-8, gfx.FaceMedium()), cx, 594, gfx.FaceMedium(), colorBrassBright)
 		drawTextCentered(dst, tileBearing(gs.player.GetPos(), l.pos), cx, 618, gfx.FaceSmall(), colorText)
 		drawTextCentered(dst, "L plots a course", cx, 642, gfx.FaceSmall(), colorText)
