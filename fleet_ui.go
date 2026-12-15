@@ -112,6 +112,9 @@ func (gs *GameState) sloopReport() []overlayRow {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Waiting at " + port.GetName(), subtext: reason, buttons: []overlayAction{{label: "Rejoin (R)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.collectSloop}}})
 	} else {
 		progress := fmt.Sprintf("%d tiles left · Gold ring on the chart", len(f.Route))
+		if f.Blocked > 0 {
+			progress = fmt.Sprintf("Waiting for traffic · %d tiles left", len(f.Route))
+		}
 		if len(f.Route) == 0 {
 			progress = "Waiting for the port to reopen"
 		}

@@ -83,8 +83,7 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 	inside := func(p common.Coordinates) bool { return image.Pt(p.X, p.Y).In(area) }
 	// Zero means unvisited, negative means reserved by traffic.
 	best := make([]float64, area.Dx()*area.Dy())
-	for _, ship := range gs.npcs.GetList() {
-		pos := ship.GetPos()
+	reserve := func(pos common.Coordinates) {
 		if inside(pos) {
 			best[key(pos)] = -1
 		}
@@ -95,6 +94,19 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 				}
 			}
 		}
+	}
+
+	for _, ship := range gs.npcs.GetList() {
+		reserve(ship.GetPos())
+	}
+	if gs.fleet.AtSea && gs.fleet.Position != start {
+		reserve(gs.fleet.Position)
+	}
+	if gs.player.GetPos() != start {
+		reserve(gs.player.GetPos())
+	}
+	if gs.cutter != nil {
+		reserve(gs.cutter.GetPos())
 	}
 
 	for p := range targets {

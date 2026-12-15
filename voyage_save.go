@@ -321,6 +321,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			}
 			gs.cutter = newCutter(nav.Position)
 		}
+		if gs.fleet.AtSea && gs.fleet.Position == nav.Position {
+			return nil, errInvalidVoyage
+		}
 		gs.cutter.ticks = s.ChaseTicks
 		if !gs.cutter.RestoreNavigation(nav) {
 			return nil, errInvalidVoyage

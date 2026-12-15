@@ -9,6 +9,8 @@ import (
 	"golang.org/x/text/language"
 )
 
+const SloopID = "company-sloop"
+
 type Flag struct {
 	Ship  ShipType
 	Name  string

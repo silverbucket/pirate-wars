@@ -67,6 +67,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 		t.Fatal("flagship and sloop should take separate routes")
 	}
 	mid := gs.snapshot()
+	t.Run("shared traffic", func(t *testing.T) { checkSloopTraffic(t, mid) })
 	reload(mid)
 	dest := gs.towns.GetByID(gs.fleet.Destination)
 	for range 3000 {
@@ -80,7 +81,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 			break
 		}
 	}
-	if !gs.fleet.Delivered {
+	if !gs.fleet.Delivered || gs.fleet.AtSea {
 		t.Fatal("no delivery")
 	}
 	after := gs.snapshot()
@@ -123,7 +124,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 			}
 		}
 		gs.fleetTick()
-		if !gs.fleet.waiting() || gs.hold.Gold != balance-passageCost || dest.Market().Stock(economy.GoodRum) != stock || gs.company.Away != commander {
+		if gs.fleet.AtSea || !gs.fleet.waiting() || gs.hold.Gold != balance-passageCost || dest.Market().Stock(economy.GoodRum) != stock || gs.company.Away != commander {
 			t.Fatal("return changed cargo proceeds, market or experience")
 		}
 		reload(gs.snapshot())
@@ -154,5 +155,61 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	after.Company.Companions = append(after.Company.Companions, hero)
 	if _, err := after.restore(gs.logger); err == nil {
 		t.Fatal("accepted duplicate commander")
+	}
+}
+
+func checkSloopTraffic(t *testing.T, mid voyageSave) {
+	t.Helper()
+	gs, err := mid.restore(zap.NewNop().Sugar())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &gs.fleet
+	if !f.AtSea || gs.buildOccupancy()[common.CoordToKey(f.Position)] != common.SloopID || !gs.trafficBlocks(f.Position) {
+		t.Fatal("sloop missing from traffic")
+	}
+	// A passing trader should delay the sloop without advancing its sail progress.
+	pos, next, progress := f.Position, f.Route[0], f.Progress
+	ship := &gs.npcs.GetList()[0]
+	old := ship.GetPos()
+	ship.SetPos(next)
+	gs.fleetTick()
+	if f.Blocked != 1 || f.Position != pos || f.Progress != progress {
+		t.Fatal("entered occupied tile")
+	}
+	saved := gs.snapshot()
+	ship.SetPos(old)
+	gs.fleetTick()
+	if f.Blocked != 0 {
+		t.Fatal("waited after traffic cleared")
+	}
+	gs, err = saved.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		gs.fleetTick()
+	}
+	f = &gs.fleet
+	if f.Blocked != 0 || f.Position == next || f.Route[0] == next {
+		t.Fatal("no detour after reloading into blocked passage")
+	}
+	// Force a conflict at the final berth, then let the flagship move away.
+	f.Position = f.Route[len(f.Route)-2]
+	f.Route = f.Route[len(f.Route)-1:]
+	f.Progress = .999
+	gs.player.SetPos(f.Route[0])
+	gs.fleetTick()
+	if f.Delivered || f.Blocked != 1 || !f.AtSea {
+		t.Fatal("sold through occupied berth")
+	}
+	gs.player.SetPos(f.Position)
+	if gs.validFleet() {
+		t.Fatal("accepted overlapping fleet")
+	}
+	gs.player.SetPos(mid.Player.Position)
+	gs.fleetTick()
+	if !f.Delivered || f.AtSea || gs.buildOccupancy()[common.CoordToKey(f.Position)] == common.SloopID {
+		t.Fatal("failed to release berth")
 	}
 }

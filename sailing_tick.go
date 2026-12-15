@@ -64,6 +64,9 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 	if m.cutter != nil {
 		ships[cutterID] = m.cutter.GetPos()
 	}
+	if m.fleet.AtSea {
+		ships[common.SloopID] = m.fleet.Position
+	}
 	return sailing.NewOccupancy(ships)
 }
 
@@ -98,6 +101,10 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 		// short of a ship on purpose; auto-opening meant an interruption nobody
 		// asked for, and dismissing it re-triggered on the next step — roughly
 		// every 400ms at full sail — until the player happened to turn away.
+		if occupantID == common.SloopID {
+			m.setNotice("Trading sloop alongside · Give way")
+			return
+		}
 		if occupantID == cutterID {
 			return
 		}
