@@ -24,7 +24,7 @@ func TestPickRumorShipIntelNamesRealNPC(t *testing.T) {
 	trader.SetTestState("Anne Bonny", dest, economy.GoodCloth, 12)
 	npcs := npc.TestNpcsWith(trader)
 
-	lead := PickRumor(cfg, npcs, town.TestTownsWith(dest), 0)
+	lead := PickRumor(cfg, npcs, town.TestTownsWith(dest), nil, 0)
 	if lead.TownID != dest.GetID() {
 		t.Fatal("trader lead lost its destination")
 	}
@@ -46,7 +46,7 @@ func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	shortTown := town.NewTownForTest(common.Coordinates{X: 5, Y: 6}, cfg)
 	shortTown.Market().SetStock(economy.GoodPowder, cfg.PowderStockMin, cfg)
 
-	lead := PickRumor(cfg, npc.TestNpcsWith(), town.TestTownsWith(shortTown), 1)
+	lead := PickRumor(cfg, npc.TestNpcsWith(), town.TestTownsWith(shortTown), nil, 1)
 	if lead.TownID != shortTown.GetID() {
 		t.Fatal("shortage lead lost its port")
 	}
@@ -72,7 +72,7 @@ func TestPickRumorNeverUsesFlavorLines(t *testing.T) {
 	towns := town.TestTownsWith(dest, shortTown)
 
 	for seed := 0; seed < 8; seed++ {
-		rumor := PickRumor(cfg, npcs, towns, seed).Text
+		rumor := PickRumor(cfg, npcs, towns, nil, seed).Text
 		assertNoFlavorRumor(t, rumor)
 	}
 }
@@ -84,5 +84,26 @@ func assertNoFlavorRumor(t *testing.T, rumor string) {
 		if strings.Contains(lower, flavor) {
 			t.Fatalf("rumor = %q contains flavor line %q", rumor, flavor)
 		}
+	}
+}
+
+func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	here := town.NewTownForTest(common.Coordinates{X: 1}, cfg)
+	dest := town.NewTownForTest(common.Coordinates{X: 2}, cfg)
+	g := economy.GoodCloth
+	here.Market().SetStock(g, cfg.ClothStockMax, cfg)
+	dest.Market().SetStock(g, cfg.ClothStockMax, cfg)
+	var local, trader npc.Npc
+	local.SetTestState("Local", here, g, 12)
+	trader.SetTestState("Anne", dest, g, 12)
+	dest.Market().SetStock(g, cfg.ClothStockMin, cfg)
+	towns := town.TestTownsWith(here, dest)
+	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, 0)
+	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "6g each, maybe 3g after delivery") || !strings.Contains(lead.Text, "here costs 3g") {
+		t.Fatal(lead)
+	}
+	if *towns.GetByID(dest.GetID()).Market() != *dest.Market() {
+		t.Fatal("rumor changed stock")
 	}
 }

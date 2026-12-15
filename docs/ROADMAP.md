@@ -1775,3 +1775,19 @@ letter and favor sequence. At the quay and after reloading at sea,
 the hint called for a helmsman. K, A, tap Assign (E), K restored
 Hailey to the helm. N, R and Enter at tick 358 paid 11 gold at Rum
 Harbour. Both replays used the normal assignment and letter rules.
+
+### A merchant race from the tavern
+
+On the build based on `50963ae`, play seed 0 at 1280×800. Enter, T, P
+marked Port Cinder 58 tiles east. The tavern named a ship carrying 13
+cloth. The port paid 5g, with a possible fall to 2g after delivery.
+M, Up, 1, B, B bought two cloth for 8g. H, F spent one on a recruit.
+Escape twice, N, R reached Port Cinder on tick 573. Enter, M, Up, V
+sold the remaining cloth for 6g after two nights of local demand. The
+purse held 42g after wages. A favorable unit price alone did not fund
+the crossing.
+
+On seed 42, Enter, T and a tap on Mark on chart selected Rum Harbour
+30 tiles northwest. The first rum cost 6g against a 4g bid that could
+fall to 3g. The wreck 26 tiles east was still available. Keep the
+unprofitable lead honest when no merchant offers a profitable race.

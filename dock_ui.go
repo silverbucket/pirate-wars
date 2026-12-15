@@ -594,7 +594,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 // openTavern picks a fresh rumour once per port visit and shows the tavern page.
 func (gs *GameState) openTavern() {
 	if !gs.tavernVisited {
-		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, int(gs.clock.CurrentTick()))
+		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, int(gs.clock.CurrentTick()))
 		gs.tavernVisited = true
 	}
 	gs.dockPage = dockPageTavern
