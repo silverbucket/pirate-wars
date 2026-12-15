@@ -71,6 +71,7 @@ func (gs *GameState) ambitionStatus() string {
 func (gs *GameState) ambitionRow() overlayRow {
 	goal := goalFor(gs.company.Profile.Background)
 	row := overlayRow{kind: rowCallout, icon: hatIcon, text: gs.ambitionStatus(), subtext: goal.hint}
+	row.buttons = []overlayAction{{label: "Career (C)", style: btnInfo, do: func() { careerItem().exec(gs) }}}
 	if gs.careerProgress() >= goal.target {
 		row.accentColor = colorGood
 		row.subtext = "Your title is secure. Keep sailing as long as you like."

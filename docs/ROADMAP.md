@@ -1013,3 +1013,20 @@ Count work already recorded on a voyage, including saves made before
 these goals existed. Merchant sales count distinct ports. Smugglers
 count lots sold, explorers count lighthouse surveys and survivors
 count recovered strongboxes. Titles leave the player free to sail on.
+
+### Retirement and replay
+
+On the build based on `d18bacb`, repeat the 1280×800 seed 42 Fleet
+courier run. Reload at tick 728 next to Rum Harbour. Open V and
+tap Career. Escape backed out without retiring. C and a tap on
+Retire closed the career. The summary showed the captain’s portrait,
+64 gold, a gain of 14 after wages, three letters, one favor, 5.5%
+charted and Hailey loyal at 4 XP. G and Escape returned from the
+log to the retired captain. Escape could not resume sailing.
+
+Tap Same seed, cycle B to Explorer and take command. This voyage
+began with 50 gold, no history and two lighthouse surveys to make.
+Plot the Moon Key wreck and sail for 20 ticks. V, C, Y left the
+retirement option disabled away from port. After a controlled
+shipwreck, C showed the cause and N opened creation on a fresh
+seed. Keep the manual save separate from the career ending.

@@ -1,0 +1,140 @@
+package main
+
+import (
+	"fmt"
+
+	"pirate-wars/cmd/world"
+)
+
+type careerEnd int
+
+const (
+	sailingCareer careerEnd = iota
+	retiredCareer
+	lostCareer
+)
+
+func careerItem() keyItem {
+	return keyItem{key: []string{"C"}, label: "Career", cat: KeyCatAction, exec: func(gs *GameState) {
+		if ViewType == world.ViewTypeLoss {
+			gs.ending = lostCareer
+		}
+		gs.notice = notice{}
+		ViewType = world.ViewTypeCareer
+	}}
+}
+
+func (gs *GameState) retirementReason() string {
+	port := gs.adjacentDockTown()
+	switch {
+	case port == nil:
+		return "Sail to an open port to retire."
+	case gs.standing(port.GetFlag()).Reopens != 0:
+		return "This port is closed. Find another harbour."
+	case gs.cutter != nil:
+		return "Lose the patrol before retiring."
+	}
+	return ""
+}
+
+func (gs *GameState) retire() {
+	if ViewType != world.ViewTypeCareer || gs.ending != sailingCareer || gs.retirementReason() != "" {
+		return
+	}
+	gs.ending = retiredCareer
+	port := gs.adjacentDockTown()
+	gs.record(logEntry{Event: "Retired from command", PortID: port.GetID()})
+}
+
+func (gs *GameState) nextCareer(same bool) {
+	if ViewType != world.ViewTypeCareer || gs.ending == sailingCareer {
+		return
+	}
+	if same {
+		*gs = *newVoyage(gs.logger, gs.seed)
+	} else {
+		*gs = *initGameState(gs.logger)
+	}
+	gs.openCreator()
+}
+
+func careerKeyMap() KeyMap {
+	return KeyMap{
+		logItem(),
+		{key: []string{"Y"}, label: "Retire", exec: (*GameState).retire},
+		{key: []string{"S"}, label: "Same seed", exec: func(gs *GameState) { gs.nextCareer(true) }},
+		{key: []string{"N"}, label: "New seed", exec: func(gs *GameState) { gs.nextCareer(false) }},
+		{key: []string{"Escape"}, label: "Back", exec: func(gs *GameState) {
+			switch gs.ending {
+			case sailingCareer:
+				ViewType = world.ViewTypeVoyage
+			case lostCareer:
+				ViewType = world.ViewTypeLoss
+			}
+		}},
+		quitItem(),
+	}
+}
+
+func (gs *GameState) careerScreen() overlayScreen {
+	c := &gs.company
+	title := "Career"
+	cause := "Captain " + c.Captain
+	if gs.ending == retiredCareer {
+		title = "Retired"
+		cause += " · " + gs.adjacentDockTown().GetName()
+	} else if gs.ending == lostCareer {
+		title = "Voyage lost"
+		if gs.damage >= maxDamage {
+			cause += " · Shipwreck"
+		} else {
+			cause += " · Desertion"
+		}
+	}
+	rows := []overlayRow{
+		{kind: rowSection, text: fmt.Sprintf("%s   ·   SEED %d", c.Profile.Background, gs.seed)},
+		{kind: rowCallout, icon: hatIcon, text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Notoriety %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
+		{kind: rowKPI, kpis: []kpiCell{
+			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
+			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
+			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.stores.Arrears-gs.economyCfg.StartingGold)},
+		}},
+		{kind: rowCallout, icon: wheelIcon, text: "First officer · " + c.Officer.Name, subtext: fmt.Sprintf("%s · %d XP · Companions %d · Hands %d", c.Officer.trustLabel(), c.Officer.XP, len(c.Companions), c.Hands)},
+	}
+	if c.Former.Hero.Name != "" {
+		h := c.Former.Hero
+		story := "Left to seek command"
+		if c.Former.Ship != "" {
+			story = "Took command of a merchant ship"
+		}
+		if c.Former.Met {
+			story = "Met again at sea"
+		}
+		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · %s · %s", h.Name, story, h.trustLabel())})
+	}
+	if c.Away.Name != "" {
+		state := "bound for"
+		if gs.fleet.Delivered {
+			state = "waiting at"
+		}
+		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · Sloop %s %s", c.Away.Name, state, gs.towns.GetByID(gs.fleet.Destination).GetName())})
+	}
+	actions := []overlayAction{{label: "Log (G)", style: btnInfo, do: func() { logItem().exec(gs) }}}
+	if gs.ending == sailingCareer {
+		reason := gs.retirementReason()
+		detail := reason
+		if reason == "" {
+			detail = "Retire at " + gs.adjacentDockTown().GetName() + "? This ends your career and leaves your last save intact."
+		}
+		rows = append(rows, overlayRow{text: detail})
+		actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeVoyage }}, overlayAction{label: "Retire (Y)", style: btnWarn, disabled: reason != "", disabledReason: reason, do: gs.retire})
+	} else {
+		rows = append(rows, overlayRow{text: "Create a new captain on this chart or try a new seed. Your last save is untouched."})
+		if gs.ending == lostCareer {
+			actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeLoss }})
+		}
+		actions = append(actions, overlayAction{label: "Same seed (S)", style: btnPrimary, do: func() { gs.nextCareer(true) }}, overlayAction{label: "New seed (N)", style: btnInfo, do: func() { gs.nextCareer(false) }})
+	}
+	rows = append(rows, overlayRow{buttons: actions})
+	return overlayScreen{title: title, subtitle: cause, rows: rows}
+}

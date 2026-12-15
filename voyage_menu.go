@@ -17,7 +17,7 @@ func voyageKeyMap() KeyMap {
 		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) {
 			ViewType = world.ViewTypeMainMap
 		}},
-		quitItem(),
+		careerItem(), quitItem(),
 	}
 }
 

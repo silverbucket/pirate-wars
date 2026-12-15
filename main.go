@@ -44,6 +44,7 @@ var (
 type GameState struct {
 	windSource, traderSource *rand.PCG
 
+	ending         careerEnd
 	watch          watchSettings
 	course         shipCourse
 	company        shipCompany

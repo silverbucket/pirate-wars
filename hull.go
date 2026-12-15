@@ -85,7 +85,7 @@ func lossKeyMap() KeyMap {
 			*gs = *initGameState(gs.logger)
 			ViewType = world.ViewTypeMainMap
 		}},
-		quitItem(),
+		careerItem(), quitItem(),
 	}
 }
 
@@ -96,8 +96,8 @@ func (gs *GameState) lossScreen() overlayScreen {
 		advice = "Hull integrity reached zero. Use half sail in shallows and repair at port."
 	}
 	var buttons []overlayAction
-	styles := []buttonStyle{btnGhost, btnDefault, btnPrimary}
-	for i, item := range lossKeyMap()[:3] {
+	styles := []buttonStyle{btnGhost, btnDefault, btnPrimary, btnInfo}
+	for i, item := range lossKeyMap()[:len(styles)] {
 		buttons = append(buttons, overlayAction{label: item.barLabel(), style: styles[i], do: func() { item.exec(gs) }})
 	}
 	return overlayScreen{title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{

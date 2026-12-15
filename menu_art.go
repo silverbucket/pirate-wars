@@ -131,6 +131,8 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 		return 0, anchorIcon
 	case world.ViewTypeHail:
 		return 6, shipIcon
+	case world.ViewTypeCareer:
+		return 4, bookIcon
 	case world.ViewTypeMutiny:
 		return 4, hatIcon
 	case world.ViewTypeLoss:
@@ -176,7 +178,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	// Blend the portrait into the planks along its two open edges.
 	side := panel.Min.X + 26
 	sheet, index, cols := "port.jpg", scene, 3
-	if ViewType == world.ViewTypeCreator {
+	if ViewType == world.ViewTypeCareer {
+		sheet, cols, index = "heroes.jpg", 6, gs.face(0)
+	} else if ViewType == world.ViewTypeCreator {
 		sheet, cols, index = "heroes.jpg", 6, gs.creatorFace()
 	} else if ViewType == world.ViewTypeCrew && gs.companyPage != shipPage && gs.companyPage != handsPage {
 		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.hero(gs.heroIndex).Home+1)
