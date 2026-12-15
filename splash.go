@@ -14,6 +14,7 @@ var splashTitle = menuFont(146)
 func titleKeyMap() KeyMap {
 	return KeyMap{
 		{key: []string{"Enter"}, label: "Create captain", exec: (*GameState).openCreator},
+		{key: []string{"F"}, label: "Guided voyage", exec: (*GameState).beginGuide},
 		{key: []string{"Space"}, label: "Quick voyage", exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
 		{key: []string{"R"}, label: "Load voyage", exec: func(gs *GameState) { gs.voyageFile(false) }},
 		{key: []string{"F1", "?"}, label: "Controls", exec: (*GameState).openHelp},
@@ -22,15 +23,15 @@ func titleKeyMap() KeyMap {
 }
 
 func (gs *GameState) titleButtons() []button {
-	icons := [...]menuIcon{hatIcon, shipIcon, bookIcon, wheelIcon, 0}
+	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, bookIcon, wheelIcon, 0}
 	var buttons []button
 	for i, item := range titleKeyMap() {
-		r := image.Rect(142, 467, 470, 525).Add(image.Pt(0, i*68))
+		r := image.Rect(142, 448, 470, 502).Add(image.Pt(0, i*63))
 		style := btnGhost
 		if i == 0 {
 			style = btnPrimary
 		}
-		if i == 4 {
+		if item.label == "Quit" {
 			r = image.Rect(1130, 734, 1250, 772)
 		}
 		buttons = append(buttons, button{

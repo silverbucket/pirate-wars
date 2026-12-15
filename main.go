@@ -44,6 +44,7 @@ var (
 )
 
 type GameState struct {
+	guided                   bool
 	unlocks                  careerUnlocks
 	windSource, traderSource *rand.PCG
 
@@ -272,6 +273,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 
 	if hasOverlay() {
 		gs.drawOverlay(screen)
+		gs.drawGuide(screen)
 		gs.drawNotice(screen)
 		if debugOverlayVisible {
 			gs.drawDebugOverlay(screen)
@@ -326,6 +328,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	// their borders or captions.
 	gs.drawSidePanel(screen, highlight)
 	gs.drawActionBar(screen)
+	gs.drawGuide(screen)
 
 	if harbourPort != nil {
 		drawHarbour(screen, harbourPort.GetName())

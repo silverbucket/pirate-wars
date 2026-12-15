@@ -1048,3 +1048,18 @@ from the tavern and press N. At tick 79 Enter recovered 12 gold,
 enough to pay and resupply. The challenge unlock belongs to the
 player, separate from the voyage save. Quick voyage keeps the
 standard start.
+
+### A guided first delivery
+
+On the build based on `1f2c7b6`, tap Guided voyage at 1280×800.
+This opening uses seed 42. Enter visited Moon Key. Tap Take letter
+and press M. Selecting cloth instead of rum prompted a correction.
+On replay, 1, B spent six gold on rum. H and a tap on Give 1
+trained Hailey. Escape twice, N and R sent the ship to Rum Harbour.
+Reload on tick 100. Space resumed the crossing and the hint changed
+to collecting pay on tick 358. Enter paid 11 gold, leaving 55 gold
+and three meals. Escape left the port and cleared the guide.
+
+Keep the guide optional. These scripted keyboard and pointer checks
+show that the prompts follow play. A first-time player still needs
+to try the opening unaided.

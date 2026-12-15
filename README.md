@@ -10,7 +10,15 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 
 ## Overview
 
-At the title, press **Enter** to create your captain, **Space** for a quick voyage, **R** to load a save or **F1** for controls. You can also tap the buttons. The clock stays stopped until you choose a voyage.
+For a guided first delivery, press **F** at the title or tap **Guided voyage**.
+The guide uses seed 42. It starts at Moon Key and follows your progress
+through buying supplies for a favor, plotting a route and collecting pay
+at Rum Harbour. Press **Z** or tap **End guide** to dismiss the hints.
+You can save and resume the crossing, then keep sailing after delivery.
+
+Press **Enter** to create your captain, **Space** for a quick voyage,
+**R** to load a save or **F1** for controls. The clock stays stopped until
+you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.

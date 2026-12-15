@@ -150,6 +150,10 @@ func (m *GameState) handleInput() {
 
 // handleKeyPress routes one key through the current view's key map.
 func (m *GameState) handleKeyPress(name string) {
+	if name == "Z" && m.showGuide() {
+		m.guided = false
+		return
+	}
 	if name == "F3" {
 		debugOverlayVisible = !debugOverlayVisible
 		return
@@ -378,6 +382,13 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
+	if m.showGuide() && image.Pt(x, y).In(guideRect()) {
+		r := guideRect()
+		if x >= r.Max.X-132 && y < r.Min.Y+42 {
+			m.guided = false
+		}
+		return
+	}
 	if ViewType == world.ViewTypeMiniMap && m.tapChart(image.Pt(x, y)) {
 		m.refreshActionBar()
 		return
