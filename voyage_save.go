@@ -302,7 +302,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.shiftTick, gs.oldWind = s.ShiftTick, s.OldWind
 	gs.helm, gs.lastTurn = s.Helm, s.LastTurn
 	gs.turnedThisTick, gs.alongsideNpcID, gs.lastHailedNpcID = s.Turned, s.Alongside, s.Hailed
-	if s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil {
+	if s.Mark.HeardAt < 0 || s.Mark.HeardAt > s.Tick || (s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil) {
 		return nil, errInvalidVoyage
 	}
 	if s.Notoriety < 0 || !s.Relations.valid(s.Tick, gs.clock.TicksPerDay()) {

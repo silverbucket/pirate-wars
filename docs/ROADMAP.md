@@ -1815,3 +1815,17 @@ the end of Moon Key past the right edge. With the heading fitted to
 the panel, both the captain and port fit. G showed the log title
 clear of the page count. Repeating V, C, Y with Storm Oiltown kept
 the regular heading size.
+
+### A dated price at the helm
+
+On the 1280×800 build based on `5f75446`, start seed 0. Press Enter,
+T, tap Mark on chart and press Escape twice. The long merchant name
+previously left the helm note ending in “They” before any prices.
+The two lines now show cloth at a cost of 4g, a bid of 5g and about
+2g after delivery. Save on tick 280 and reload. The same prices were
+one day old. Lowering standing with Port Cinder’s flag to −2 replaced
+the note with the reopening time and patrol range.
+
+On seed 42, wait one tick before Enter, T, P, Escape twice. After
+30 more ticks, Rum Harbour’s report showed a powder shortage, nine
+in stock and an 8g bid from three hours ago.
