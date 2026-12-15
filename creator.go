@@ -16,10 +16,12 @@ import (
 
 // Keep edits separate from the seeded voyage until the player takes command.
 type creatorState struct {
-	name    string
-	face    int
-	profile character
-	rolls   uint64
+	departure     departure
+	choosingStart bool
+	name          string
+	face          int
+	profile       character
+	rolls         uint64
 
 	editingName  bool
 	replaceName  bool
@@ -127,7 +129,7 @@ func (c *creatorState) adjust(i, delta int) {
 
 func creatorKeyMap() KeyMap {
 	km := KeyMap{quitItem()}
-	for _, k := range []string{"C", "N", "R", "B", "A", "Up", "Down", "Left", "Right", "Enter", "Escape", "Backspace"} {
+	for _, k := range []string{"C", "N", "R", "B", "A", "S", "1", "2", "3", "4", "Up", "Down", "Left", "Right", "Enter", "Escape", "Backspace"} {
 		km = append(km, keyItem{key: []string{k}, exec: func(gs *GameState) { gs.creatorKey(k) }})
 	}
 	return km
@@ -151,6 +153,10 @@ func (gs *GameState) creatorKey(key string) {
 		}
 		return
 	}
+	if c.choosingStart {
+		gs.departureKey(key)
+		return
+	}
 	if c.editingStats {
 		switch key {
 		case "Up":
@@ -172,8 +178,10 @@ func (gs *GameState) creatorKey(key string) {
 		return
 	}
 	switch key {
+	case "S":
+		c.choosingStart = true
 	case "C":
-		*c = creatorState{profile: customCharacter(), editingName: true, face: c.face, rolls: c.rolls}
+		*c = creatorState{departure: c.departure, profile: customCharacter(), editingName: true, face: c.face, rolls: c.rolls}
 	case "N":
 		c.editingName = true
 		c.input = c.name
@@ -197,12 +205,13 @@ func (gs *GameState) creatorKey(key string) {
 	case "Escape":
 		ViewType = world.ViewTypeTitle
 	case "Enter":
-		if c.name == "" || !c.profile.valid() {
+		if c.name == "" || !c.profile.valid() || gs.startBlock(c.departure) != "" {
 			return
 		}
 		gs.setCaptainPortrait(c.face)
 		gs.company.Captain = c.name
 		gs.company.Profile = c.profile
+		gs.applyStart()
 		ViewType = world.ViewTypeMainMap
 	}
 }
@@ -213,6 +222,9 @@ func (gs *GameState) creatorButton(label, key string, style buttonStyle, disable
 
 func (gs *GameState) creatorScreen() overlayScreen {
 	c := &gs.creator
+	if c.choosingStart {
+		return gs.departureScreen()
+	}
 	button := gs.creatorButton
 	if c.editingName {
 		name := strings.TrimSpace(c.input)
@@ -239,7 +251,7 @@ func (gs *GameState) creatorScreen() overlayScreen {
 	}
 	p := c.profile
 	rows := []overlayRow{
-		{buttons: []overlayAction{button("Custom", "C", btnInfo, false), button("Roll again", "R", btnInfo, false)}},
+		{buttons: []overlayAction{button("Custom", "C", btnInfo, false), button("Roll again", "R", btnInfo, false), button("Start · "+gs.outfit(c.departure).name, "S", btnGhost, false)}},
 		{kind: rowCallout, text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: fmt.Sprintf("Portrait %d of %d", c.face+1, len(portraitStyles))}}, buttons: []overlayAction{button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: fmt.Sprintf("Age %d", p.Age)}}, buttons: []overlayAction{button("Younger", "Down", btnGhost, p.Age == minAge), button("Older", "Up", btnGhost, p.Age == maxAge)}},

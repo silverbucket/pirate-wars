@@ -445,6 +445,6 @@ func (gs *GameState) loadVoyage(path string) error {
 	if err != nil {
 		return err
 	}
-	*gs = *candidate
+	gs.replaceVoyage(candidate)
 	return nil
 }
