@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -37,6 +38,10 @@ func TestCaptainCreationLeavesSeededWorldIntact(t *testing.T) {
 	rolled := gs.creator
 	if ViewType != world.ViewTypeCreator || !rolled.profile.valid() || rolled.name == "" || rolled.name == gs.company.Captain {
 		t.Fatalf("invalid roll %+v", rolled)
+	}
+	keys("X")
+	if gs.creator.face != rolled.face^1 || gs.creator.profile != rolled.profile {
+		t.Fatal("switching sex should change only the portrait")
 	}
 	keys("Right", "Up", "B", "Escape")
 	if ViewType != world.ViewTypeTitle || !reflect.DeepEqual(gs.snapshot(), initial) || !slices.Equal(gs.faces, originalFaces) {
@@ -75,23 +80,35 @@ func TestCaptainCreationLeavesSeededWorldIntact(t *testing.T) {
 	if ViewType != world.ViewTypeMainMap || gs.company.Captain != draft.name || gs.company.Profile != draft.profile || gs.face(0) != draft.face {
 		t.Fatal("lost custom captain")
 	}
-	faces := slices.Clone(gs.faces)
-	slices.Sort(faces)
-	for i, tile := range faces {
-		if tile != i {
-			t.Fatal("portrait no longer unique")
-		}
+	if !slices.Equal(gs.faces, originalFaces) {
+		t.Fatal("custom captain changed a hero portrait")
 	}
 	saved := gs.snapshot()
 	loaded, err := saved.restore(gs.logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(loaded.company, gs.company) || !slices.Equal(loaded.faces, gs.faces) {
+	if !reflect.DeepEqual(loaded.company, gs.company) || loaded.face(0) != draft.face {
 		t.Fatal("captain changed on load")
 	}
 	saved.Company = initial.Company
 	if !reflect.DeepEqual(saved, initial) {
 		t.Fatal("captain edits changed the rest of the voyage")
+	}
+}
+
+func TestSavedCaptainPortraits(t *testing.T) {
+	var gs GameState
+	var used [portraitCount]bool
+	for slot := range savedFaces {
+		gs.company.Portrait = slot + 1
+		id := gs.face(0)
+		if id < 0 || id >= portraitCount || used[id] {
+			t.Fatalf("save slot %d maps to invalid or duplicate portrait %d", slot+1, id)
+		}
+		used[id] = true
+		if slot < len(portraitStyles) && (id%2 == 1) != (portraitStyles[slot] == common.Masculine) {
+			t.Fatalf("legacy portrait %d changed sex", slot+1)
+		}
 	}
 }

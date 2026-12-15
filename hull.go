@@ -103,7 +103,7 @@ func (gs *GameState) lossScreen() overlayScreen {
 	for i, item := range lossKeyMap()[:len(styles)] {
 		buttons = append(buttons, overlayAction{label: item.barLabel(), style: styles[i], do: func() { item.exec(gs) }})
 	}
-	return overlayScreen{title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{
+	return overlayScreen{icon: skullIcon, title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{
 		{kind: rowCallout, text: cause, subtext: advice, accentColor: colorDanger},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "HULL", value: fmt.Sprintf("%d%%", maxDamage-gs.damage), color: colorText},

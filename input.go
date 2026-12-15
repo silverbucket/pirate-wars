@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"time"
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
@@ -148,12 +149,120 @@ func (m *GameState) handleInput() {
 	}
 }
 
-// handleKeyPress routes one key through the current view's key map.
+// These pages have no vertical selection of their own. Left and right
+// still browse people on the crew and recruitment pages.
+func (m *GameState) actionFocusPage() bool {
+	switch ViewType {
+	case world.ViewTypeCrew:
+		switch m.companyPage {
+		case heroesPage, captainPage, handsPage, postsPage, shipPage, gearPage, fleetPage,
+			bondsPage, supperPage, trialPage, talkPage, homecomingPage:
+			return !m.sheetOpen
+		}
+	case world.ViewTypeDock:
+		switch m.dockPage {
+		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
+			dockPageFlags, dockPageInterview, dockPageHome, dockPagePartWays:
+			return true
+		}
+	case world.ViewTypeVoyage:
+		return true
+	}
+	return false
+}
+
+func (m *GameState) focusHint() string {
+	if ViewType == world.ViewTypeCreator || ViewType == world.ViewTypeCrew && m.companyPage == bondsPage {
+		return "Tab  Choose, then Enter"
+	}
+	return "↑ ↓  Choose, then Enter"
+}
+
+func (m *GameState) focusAction(key string) bool {
+	if ViewType == world.ViewTypeCreator && !m.creator.editingName && !m.creator.editingStats {
+		if key != "Tab" && key != "Shift+Tab" && (key != "Enter" || m.menuFocus.Empty()) {
+			return false
+		}
+	} else if !m.actionFocusPage() {
+		return false
+	}
+	if ViewType == world.ViewTypeCrew && m.companyPage == bondsPage && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
+		return false // Arrows turn pages and browse heroes.
+	}
+	if key == "Left" || key == "Right" {
+		if ViewType == world.ViewTypeCrew && (m.browsingHeroes() || m.companyPage == gearPage) || ViewType == world.ViewTypeDock && m.dockPage == dockPageRecruit {
+			return false
+		}
+	} else if key != "Up" && key != "Down" && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
+		return false
+	}
+	var choices []button
+	current := -1
+	for _, b := range m.buttons {
+		_, shortcut, _ := splitButtonLabel(b.label)
+		if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
+			continue
+		}
+		if b.rect == m.menuFocus {
+			current = len(choices)
+		}
+		choices = append(choices, b)
+	}
+	if len(choices) == 0 {
+		return false
+	}
+	// Enter must not select a new action after a purchase changes the page.
+	if key == "Enter" && current < 0 {
+		if ViewType == world.ViewTypeCrew && m.companyPage == trialPage {
+			return false
+		}
+		if m.activeNotice() == "" {
+			// Keep the pending sea alert for when this menu closes.
+			m.notice.text, m.notice.shownAt = m.focusHint(), time.Now()
+		}
+		return true
+	}
+	if key == "Enter" {
+		chosen := choices[current]
+		if !chosen.enabled {
+			return true // At an age limit, Enter must not fall through to Take command.
+		}
+		m.menuFocus = image.Rectangle{}
+		chosen.action()
+		m.refreshActionBar()
+		// Repeated purchases and cycling a watch order stay on the same control.
+		for _, b := range m.buttons {
+			if (b.enabled || ViewType == world.ViewTypeCreator) && b.rect == chosen.rect && b.label == chosen.label {
+				m.menuFocus = b.rect
+				break
+			}
+		}
+		return true
+	}
+	next := (current + 1) % len(choices)
+	if key == "Up" || key == "Left" || key == "Shift+Tab" {
+		next = (max(0, current) + len(choices) - 1) % len(choices)
+	}
+	m.menuFocus = choices[next].rect
+	m.focusPointer = image.Pt(ebiten.CursorPosition())
+	return true
+}
+
+// handleKeyPress routes one key through the current view’s key map.
 func (m *GameState) handleKeyPress(name string) {
+	if m.notice.text == m.focusHint() {
+		m.notice.text = ""
+	}
 	if name == "Z" && m.showGuide() {
 		m.guided = false
+		m.menuFocus = image.Rectangle{}
+		m.refreshActionBar()
 		return
 	}
+	if m.focusAction(name) {
+		return
+	}
+	m.menuFocus = image.Rectangle{}
 	if name == "F3" {
 		debugOverlayVisible = !debugOverlayVisible
 		return
@@ -220,6 +329,16 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
+	case dockPagePartWays:
+		switch name {
+		case "ctrl+q":
+			return false
+		case "Escape":
+			m.dockPage = dockPageRecruit
+		case "Y":
+			m.partWays()
+		}
+		return true
 	case dockPageFlags:
 		if name == "B" {
 			m.bountyAction()
@@ -246,20 +365,24 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		if name != "Up" && name != "Down" && name != "Enter" {
 			return false
 		}
-		var choices []func()
+		var choices []overlayRow
+		current := 0
 		for _, r := range m.dockMenuScreen().rows {
+			if r.selected {
+				current = len(choices)
+			}
 			if r.cardAction != nil {
-				choices = append(choices, r.cardAction)
+				choices = append(choices, r)
 			}
 		}
 		n := len(choices)
 		switch name {
 		case "Up":
-			m.dockFocus = (m.dockFocus + n - 1) % n
+			m.dockFocus = choices[(current+n-1)%n].shop
 		case "Down":
-			m.dockFocus = (m.dockFocus + 1) % n
+			m.dockFocus = choices[(current+1)%n].shop
 		case "Enter":
-			choices[m.dockFocus%n]()
+			choices[current].cardAction()
 		}
 		return true
 	case dockPageInterview:
@@ -351,7 +474,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			m.repairHull()
 			return true
 		}
-		if name == "Enter" || name == "B" {
+		if name == "B" {
 			m.buyFineSails()
 			return true
 		}
@@ -404,13 +527,17 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
-	if m.showGuide() && image.Pt(x, y).In(guideRect()) {
-		r := guideRect()
-		if x >= r.Max.X-132 && y < r.Min.Y+42 {
-			m.guided = false
+	if m.notice.text == m.focusHint() {
+		m.notice.text = ""
+	}
+	if m.showGuide() && image.Pt(x, y).In(m.guideRect()) {
+		r := m.guideRect()
+		if x >= r.Max.X-132 && y >= r.Max.Y-42 {
+			m.handleKeyPress("Z")
 		}
 		return
 	}
+	m.menuFocus = image.Rectangle{}
 	if ViewType == world.ViewTypeMiniMap && m.tapChart(image.Pt(x, y)) {
 		m.refreshActionBar()
 		return
@@ -475,6 +602,11 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "/"
 	}
 	switch k {
+	case ebiten.KeyTab:
+		if shift {
+			return "Shift+Tab"
+		}
+		return "Tab"
 	case ebiten.KeyBackspace:
 		return "Backspace"
 	case ebiten.KeySpace:
@@ -567,7 +699,7 @@ func miniMapKeyMap() KeyMap {
 			}
 			m.comparePassages()
 		}},
-		{key: []string{"T"}, cat: KeyCatAction, label: "Plot yourself", exec: (*GameState).switchPlanner},
+		{key: []string{"T"}, cat: KeyCatAction, label: "Plot yourself", barEnabled: func(gs *GameState) bool { return gs.company.CaptainPlots || gs.company.captainCanPlot() }, disabledReason: captainPlotRequirement, exec: (*GameState).switchPlanner},
 		{key: []string{"B"}, cat: KeyCatAction, label: "Orders", exec: (*GameState).cycleOrder},
 		{
 			key:   []string{"C"},
@@ -749,8 +881,11 @@ func sailingKeyMap() KeyMap {
 			exec:  (*GameState).openHelp,
 		},
 		logItem(),
-		{key: []string{"K"}, label: "Crew", cat: KeyCatAux, exec: (*GameState).openCrew},
-		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) { ViewType = world.ViewTypeVoyage }},
+		{key: []string{"K"}, label: "Company", cat: KeyCatAux, exec: (*GameState).openCrew},
+		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) {
+			gs.notice.atSea, gs.notice.text = gs.activeNotice(), ""
+			ViewType = world.ViewTypeVoyage
+		}},
 		quitItem(),
 	}
 }
@@ -880,7 +1015,7 @@ func dockKeyMap() KeyMap {
 			cat:   KeyCatAction,
 			label: "Courier letter",
 			barEnabled: func(m *GameState) bool {
-				return m.dockPage == dockPageMenu && m.job.destination != "" && (!m.job.accepted || m.markedLead != m.job.mark())
+				return m.dockPage == dockPageMenu && m.job.destination != "" && (!m.job.accepted || m.markedLead.TownID != m.job.destination)
 			},
 			disabledReason: "Check the dock menu for an available letter or an active delivery.",
 			exec:           (*GameState).takeLetter,
@@ -980,7 +1115,7 @@ func actionBarContext() (string, KeyMap) {
 	case world.ViewTypeVoyage:
 		return "Voyage", voyageKeyMap()
 	case world.ViewTypeCrew:
-		return "Crew", crewKeyMap()
+		return "Company", crewKeyMap()
 	case world.ViewTypeCreator:
 		return "Create captain", creatorKeyMap()
 	case world.ViewTypeCareer:

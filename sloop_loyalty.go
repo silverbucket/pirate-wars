@@ -91,7 +91,7 @@ func (gs *GameState) claimedReport(atYard bool) []overlayRow {
 		units = 0
 	}
 	rows := []overlayRow{
-		{kind: rowCallout, icon: hatIcon, text: gs.company.Away.Name + " claimed the sloop", subtext: status},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Away.Home+1)), text: gs.company.Away.Name + " claimed the sloop", subtext: status},
 		{text: fmt.Sprintf("%d missed paydays · %d hands away · %d goods aboard", f.MissedPay, gs.company.SloopHands, units)},
 		{text: fmt.Sprintf("Buy back for %dg at the shipwright (S, L, B) · −2 trust", buybackCost)},
 	}

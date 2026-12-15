@@ -16,13 +16,13 @@ const (
 var attributePairs = [...][2]int{{0, 6}, {1, 5}, {2, 3}, {4, 7}}
 var talentLabels = [...]string{"Payday morale", "Close-hauled speed", "Hiring discount", "Resist hardship"}
 
-func attributeEffect(i int) string {
+func attributePair(i int) (talent, int) {
 	for skill, pair := range attributePairs {
 		if i == pair[0] || i == pair[1] {
-			return talentLabels[skill]
+			return talent(skill), pair[0] + pair[1] - i
 		}
 	}
-	return ""
+	panic("invalid attribute")
 }
 
 func (p character) bonus(skill talent) int {
@@ -88,44 +88,35 @@ func (gs *GameState) profileScreen() overlayScreen {
 	p, name, xp := gs.profile()
 	points := p.points(xp)
 	var ambition string
+	face, title := gs.face(gs.company.Command.ID), "Captain profile"
 	service := fmt.Sprintf("%d letters   ·   %d favors", gs.company.Deliveries, gs.company.favors())
 	if gs.companyPage != captainPage {
 		h := gs.company.hero(gs.heroIndex)
-		favor := "Favor available"
-		letters := xp
-		ambition = h.ambitionText()
-		if h.AmbitionDone {
-			letters--
+		face, title = gs.face(h.Home+1), "Hero profile"
+		_, good := h.favor()
+		favor := "Favor at Recruit · 1 " + good.String()
+		letters := 0
+		for _, entry := range gs.history {
+			if entry.Event == paidLetter && entry.Officer == h.Name {
+				letters++
+			}
 		}
+		ambition = h.ambitionText()
 		if h.FavorDone {
 			favor = "Favor complete"
-			letters--
 		}
 		if h.Mentor != "" {
 			ambition = "Trained by " + h.Mentor + " · " + ambition
-			letters--
 		}
-		service = fmt.Sprintf("%d letters   ·   %s", max(0, letters), favor)
+		service = fmt.Sprintf("Delivered %d   ·   %s", letters, favor)
 	} else {
 		ambition = gs.ambitionStatus()
 	}
-	rows := []overlayRow{}
-	if gs.companyPage != captainPage {
-		h := gs.company.hero(gs.heroIndex)
-		detail := gs.promiseDetail(h)
-		if h.afraidOf(gs.company.Command.ID) {
-			detail = fmt.Sprintf("Afraid to board · Assign helm (A, E) for %d course tiles", h.Fear.Remaining)
-			if gs.company.helmsman() == h {
-				detail = fmt.Sprintf("Regaining confidence · %d / %d tiles steered on course", confidenceDistance-h.Fear.Remaining, confidenceDistance)
-			}
-		}
-		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(gs.company.Command.ID), subtext: detail})
-	}
 	if p.Health < p.maxHealth() {
-		service = fmt.Sprintf("+%d per midnight meal", gs.company.mealHealing(p))
+		service += fmt.Sprintf("   ·   +%d per midnight meal", gs.company.mealHealing(p))
 	}
 	if p.Scars > 0 {
-		service = fmt.Sprintf("Scars %d · Max health %d", p.Scars, p.maxHealth())
+		service = fmt.Sprintf("Scars %d · %s", p.Scars, service)
 	}
 	action := gs.practiceRow(p)
 	if p.TreatBy != 0 {
@@ -138,32 +129,64 @@ func (gs *GameState) profileScreen() overlayScreen {
 			}
 		}
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
-		overlayRow{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
-		action,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)})
+	hint := fmt.Sprintf("Attributes   ·   %d XP until the next point", xpPerLevel-xp%xpPerLevel)
+	if p.Spent == len(p.Attributes)*maxAttribute-startingTotal {
+		hint = "Attributes   ·   All at maximum"
+	} else if points > 0 {
+		hint = fmt.Sprintf("Points available   %d   ·   ↑ ↓ Select    Enter Improve", points)
+	}
+	rows := []overlayRow{
+		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d/%d   ·   %s", p.Background, p.Age, p.Health, p.maxHealth(), service)},
+		{kind: rowCallout, height: 84, icon: portraitIcon + menuIcon(face), badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: name + "   ·   " + p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
+	}
+	if gs.companyPage != captainPage {
+		h := gs.company.hero(gs.heroIndex)
+		detail := gs.promiseDetail(h)
+		if h.afraidOf(gs.company.Command.ID) {
+			detail = fmt.Sprintf("Afraid to board · In Assignments, give them the helm for %d tiles on a course.", h.Fear.Remaining)
+			if gs.company.helmsman() == h {
+				detail = fmt.Sprintf("Regaining confidence · %d / %d tiles steered on course", confidenceDistance-h.Fear.Remaining, confidenceDistance)
+			}
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, height: 56, text: h.trustSummary(gs.company.Command.ID), subtext: detail})
+	}
+	hint += "   ·   Pair bonuses apply to captain and first officer"
+	rows = append(rows, action, overlayRow{kind: rowSection, text: hint})
 	for i, n := range p.Attributes {
-		rows = append(rows, overlayRow{kind: rowTableRow, height: 36, selected: i == gs.statIndex, striped: i%2 == 0,
-			cardAction: func() { gs.statIndex = i },
-			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 164, text: fmt.Sprintf("%2d / 10", n), mono: true, color: menuGold}, {x: 265, text: attributeEffect(i)}},
-			buttons:    []overlayAction{{label: "Improve", style: btnInfo, disabled: points == 0 || n >= maxAttribute, do: func() { gs.statIndex = i; gs.improveStat() }}},
-		})
+		skill, partner := attributePair(i)
+		bonus := p.bonus(skill)
+		total := n + p.Attributes[partner]
+		progress := fmt.Sprintf("%d total · Next at %d", total, 12+2*bonus)
+		if total == 2*maxAttribute {
+			progress = "Maximum"
+		}
+		unit := [...]string{sailingSkill: "%", bargaining: "g", resilience: " morale"}
+		effect := fmt.Sprintf("With %s · %s +%d%s", attributeNames[partner], talentLabels[skill], bonus, unit[skill])
+		row := overlayRow{kind: rowTableRow, height: 31, selected: points > 0 && i == gs.statIndex, striped: i%2 == 0,
+			cols: []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 149, text: fmt.Sprintf("%2d / 10", n), mono: true, color: menuGold}, {x: 235, text: effect}, {x: 552, text: progress}},
+		}
+		if points > 0 && n < maxAttribute {
+			style := btnGhost
+			if row.selected {
+				style = btnInfo
+			}
+			row.cardAction = func() { gs.statIndex = i }
+			row.buttons = []overlayAction{{label: "Improve", style: style, do: func() { gs.statIndex = i; gs.improveStat() }}}
+		}
+		rows = append(rows, row)
 	}
 	buttons := []overlayAction{{label: "Back (Esc/P)", style: btnGhost, do: gs.backFromCrew}}
 	if gs.companyPage != captainPage && gs.companyPage != bondsPage {
 		buttons = append(buttons, overlayAction{label: "Bonds (Z)", style: btnInfo, do: gs.openBonds})
 	}
-	rows = append(rows, overlayRow{text: "Each pair earns +1 per 2 ranks above 10 for captain and first officer."}, overlayRow{buttons: buttons})
-	return overlayScreen{title: "Profile", subtitle: name, rows: rows}
+	rows = append(rows, overlayRow{buttons: buttons})
+	return overlayScreen{title: title, rows: rows}
 }
 
 func (gs *GameState) restoreProfiles() bool {
 	c := &gs.company
-	if c.Portrait < 0 || c.Portrait > len(gs.faces) {
+	if c.Portrait < 0 || c.Portrait > portraitCount {
 		return false
-	}
-	if c.Portrait > 0 {
-		gs.setCaptainPortrait(c.Portrait - 1)
 	}
 	if c.Profile == (character{}) {
 		c.Profile = generatedCharacter(gs.seed, 0)

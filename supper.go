@@ -166,8 +166,8 @@ func (gs *GameState) supperScreen() overlayScreen {
 	}
 	bonus := 5 * h.friendshipStrength()
 	return overlayScreen{title: "Supper", subtitle: h.Name, rows: []overlayRow{
-		{kind: rowSection, text: "ONE INVITATION   ·   " + supplies},
-		{kind: rowCallout, icon: bookIcon, text: "I’ve saved you a seat, Captain.", subtext: supperStories[h.goal()]},
+		{kind: rowSection, text: "One invitation   ·   " + supplies},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "I’ve saved you a seat, Captain.", subtext: supperStories[h.goal()]},
 		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Friends · Both heal +%d per midnight meal.", bonus), "Together (1)"),
 		option(crewFeast, mugIcon, "Invite the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Feast (2)"),
 		{text: "A friend aboard helps most after fulfilling a personal ambition (+10)."},

@@ -168,7 +168,8 @@ func (gs *GameState) startCourse() {
 	c.Waiting = 0
 	gs.pursuit = pursuit{}
 	ViewType = world.ViewTypeMainMap
-	gs.setNotice(gs.company.helmName() + " at helm · " + gs.courseLabel() + " · R to run")
+	gs.setNotice(gs.company.helmName() + " at helm · " + gs.courseLabel() + " · R to speed up")
+	gs.notice.watchSpecific = true
 }
 
 // Follow each leg as a straight line, rounding the next step onto the grid.

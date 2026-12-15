@@ -48,7 +48,7 @@ func (gs *GameState) handsScreen() overlayScreen {
 		pay.badge, pay.badgeColor = fmt.Sprintf("Short %dg", due-gs.hold.Gold), colorDanger
 	}
 
-	return overlayScreen{title: "Crew", subtitle: "Life aboard", rows: []overlayRow{
+	return overlayScreen{icon: anchorIcon, title: "Crew", subtitle: "Life aboard", rows: []overlayRow{
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "DECKHANDS", value: fmt.Sprintf("%d / %d", c.Hands, c.berths())},
 			{label: "HEROES", value: fmt.Sprint(1 + len(c.Companions))},
@@ -58,9 +58,9 @@ func (gs *GameState) handsScreen() overlayScreen {
 		{text: risk},
 		c.sickbayRow(),
 		gs.trainingRow(),
-		{kind: rowSection, text: "STORES AND PAY"},
+		{kind: rowSection, text: "Stores and pay"},
 		food, pay,
-		{kind: rowSection, text: "MORALE CHANGES"},
+		{kind: rowSection, text: "Morale changes"},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "CREW PAID", value: fmt.Sprintf("+%d", c.paydayMorale()), color: colorGood},
 			{label: "MISSED PAYDAY", value: fmt.Sprintf("−%d", c.hardship()), color: colorDanger},
@@ -118,18 +118,18 @@ func (gs *GameState) shipScreen() overlayScreen {
 	for _, good := range economy.AllGoods {
 		cargo.kpis = append(cargo.kpis, kpiCell{label: good.Label(), value: fmt.Sprint(gs.hold.Cargo.Amount(good))})
 	}
-	return overlayScreen{title: "Ship", subtitle: "Galleon", rows: []overlayRow{
+	return overlayScreen{icon: shipIcon, title: "Ship", subtitle: "Galleon", rows: []overlayRow{
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "HEADING", value: common.FacingLabel(s.Heading)},
 			{label: "SAIL", value: s.Sail.Label()},
 			{label: "SPEED", value: fmt.Sprintf("%.1f tiles/h", speed)},
 		}},
 		{kind: rowCallout, icon: wheelIcon, text: helm, subtext: order},
-		{kind: rowSection, text: "SEAWORTHINESS"},
+		{kind: rowSection, text: "Seaworthiness"},
 		{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: repair},
 		gs.seaRepairRow(),
 		{kind: rowCallout, icon: sailIcon, text: rigging, subtext: sails},
-		{kind: rowSection, text: fmt.Sprintf("CARGO   ·   %d / %d   ·   %d FREE", s.CargoTotal, s.CargoCapacity, gs.hold.Cargo.FreeSpace())},
+		{kind: rowSection, text: fmt.Sprintf("Cargo   ·   %d / %d   ·   %d free", s.CargoTotal, s.CargoCapacity, gs.hold.Cargo.FreeSpace())},
 		cargo,
 	}}
 }

@@ -25,8 +25,8 @@ func (gs *GameState) interviewScreen() overlayScreen {
 	standard := gs.purchaseReason(price)
 	sponsor := gs.purchaseReason(price + sponsorshipCost)
 	return overlayScreen{title: h.Name, subtitle: h.Background, rows: []overlayRow{
-		{kind: rowSection, text: "ON THE QUAY   ·   " + gs.dockTown.GetName()},
-		{kind: rowCallout, icon: bookIcon, text: h.Ambition, subtext: personalStories[h.goal()]},
+		{kind: rowSection, text: "On the quay   ·   " + gs.dockTown.GetName()},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: h.Ambition, subtext: personalStories[h.goal()]},
 		{kind: rowCallout, icon: lanternIcon, text: "Before we sail", subtext: recruitStories[h.goal()].request},
 		{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Sign on · %dg", price), subtext: "Learn on the voyage. Start at 0 XP.", buttons: []overlayAction{{label: "Hire (1)", style: btnInfo, do: gs.hireHero, disabled: standard != "", disabledReason: standard}}},
 		{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Include a lesson · %dg total", price+sponsorshipCost), subtext: "Pay for training ashore. Start at 1 XP.", buttons: []overlayAction{{label: "Sponsor (2)", style: btnInfo, do: func() { gs.signHero(true) }, disabled: sponsor != "", disabledReason: sponsor}}},

@@ -13,10 +13,16 @@ const (
 )
 
 func (gs *GameState) face(index int) int {
-	if index >= len(gs.faces) {
-		return 0
+	if index == 0 && gs.company.Portrait > 0 {
+		return savedFaces[gs.company.Portrait-1]
 	}
-	return gs.faces[index]
+	if index < 0 || index >= len(gs.faces) {
+		return portraitCount
+	}
+	if index == 0 {
+		return savedFaces[gs.faces[0]]
+	}
+	return portraitCount + gs.faces[index]
 }
 
 func (gs *GameState) localRecruit() officer {
@@ -94,20 +100,66 @@ func (gs *GameState) hireHand() {
 	gs.record(logEntry{Event: "Hired a hand", Gold: -handPrice})
 }
 
+// Keep each request, its cost and its reply together. A completed
+// favor stays on the hero even after a change of duty.
+type crewFavor struct {
+	ask, thanks string
+	good        economy.Good
+}
+
+var favors = map[string]crewFavor{
+	"Former smuggler": {"My old boat’s sail is torn. Can you spare some cloth?", "Thanks, Captain. She’ll catch the wind again.", economy.GoodCloth},
+	"Reef pilot":      {"Can I have some cloth? I’ll sew flags to mark the reef.", "Those flags could save a ship. Thank you.", economy.GoodCloth},
+	"Packet runner":   {"Our family inn’s run dry. Can I send them some rum?", "Mum will save you a seat by the fire.", economy.GoodRum},
+	"Sailmaker":       {"Could I have some cloth for the first sail in my new loft?", "My first sail! Come see it when it’s finished.", economy.GoodCloth},
+	"Pearl diver":     {"I lost my crew in a wreck. May I have some rum for a toast?", "To the friends I lost. Thank you, Captain.", economy.GoodRum},
+	"Harbour guide":   {"My apprentices made pilot. Spare some rum to celebrate?", "They’ll raise a glass to you tonight.", economy.GoodRum},
+	"Deckhand":        {"Can I share some rum with the hands who trained me?", "They taught me every knot I know. Thanks, Captain.", economy.GoodRum},
+}
+
 func (o officer) favor() (string, economy.Good) {
+	f, ok := favors[o.Background]
+	if !ok {
+		f = favors["Deckhand"]
+	}
+	switch {
+	case o.Home != 0 && o.Background == "Pearl diver" && o.Home%3 == 0:
+		f.ask, f.thanks = "My diving partner found her first pearl. Rum for a toast?", "She’s keeping that pearl. Thank you for the toast."
+	case o.Home != 0 && o.Background == "Pearl diver" && o.Home%3 == 2:
+		f.ask, f.thanks = "The oyster crew pulled me out of a rip. Rum for them?", "They drank to calm seas and a long life."
+	case o.Home != 0 && o.Background == "Pearl diver":
+		f = crewFavor{"A fisherman fixed my nets. Can I thank him with some rum?", "He says we’re even now. Thank you, Captain.", economy.GoodRum}
+	case o.Home%3 == 1 && f.good == economy.GoodCloth:
+		f.ask, f.thanks = "Spare some cloth? My hammock split last night.", "I can sleep off the deck again. Thank you."
+	case o.Home%3 == 2 && f.good == economy.GoodCloth:
+		f.ask, f.thanks = "Could I sew a sea bag from some of our cloth?", "No more chasing my kit across the deck. Thanks!"
+	case o.Home%3 == 1:
+		f.ask, f.thanks = "My sister just got her own ship. May I send her some rum?", "She’ll crack it open on her first night at sea."
+	case o.Home%3 == 2:
+		f.ask, f.thanks = "Could I take some rum to the fiddler at the inn?", "He promised to play your favorite tune tonight."
+	}
+	if o.FavorDone {
+		return f.thanks, f.good
+	}
+	return f.ask, f.good
+}
+
+func (o officer) introduction() string {
 	switch o.Background {
 	case "Former smuggler":
-		return "Patch a smuggler’s sail", economy.GoodCloth
+		return "I know every quiet cove. I’m saving for a ship of my own."
 	case "Reef pilot":
-		return "Sew flags to mark the reef", economy.GoodCloth
+		return "I’ve been charting the shoals. I can guide you through."
 	case "Packet runner":
-		return "Restock the family inn", economy.GoodRum
+		return "I carried mail for years. My wages go to our family inn."
 	case "Sailmaker":
-		return "Supply the new sail loft", economy.GoodCloth
+		return "I’ve stitched a hundred sails. One day I’ll have my own loft."
 	case "Pearl diver":
-		return "Toast the lost crew", economy.GoodRum
+		return "I know these waters. I’m looking for a wreck out there."
+	case "Harbour guide":
+		return "I teach pilots how to bring a ship safely into port."
 	default:
-		return "Welcome the new pilots", economy.GoodRum
+		return "I’m looking for a berth, Captain."
 	}
 }
 
@@ -128,7 +180,7 @@ func (gs *GameState) recruitKey(key string) bool {
 	case "Space":
 		gs.meetRecruit()
 	case "L":
-		gs.partWays()
+		gs.askPartWays()
 	case "R":
 		gs.hireHero()
 	case "B":
@@ -147,64 +199,76 @@ func (gs *GameState) recruitKey(key string) bool {
 
 func (gs *GameState) recruitScreen() overlayScreen {
 	hero := gs.localRecruit()
-	card := overlayRow{kind: rowCallout, text: hero.Name + " · " + hero.Background, subtext: hero.Ambition}
-	if gs.canHire(hero) {
-		reason := gs.purchaseReason(gs.company.heroCost())
-		card.buttons = []overlayAction{{label: "Meet (Space)", style: btnInfo, do: gs.meetRecruit}, {label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: reason != "", disabledReason: reason}}
-	} else {
-		card.badge = "ABOARD"
-		if gs.company.Command.ID == hero.Home+1 {
-			card.badge = "CAPTAIN"
-			card.subtext = "Now commands this company."
-		}
-		if gs.company.fallen(hero.Home) {
-			card.badge = "IN MEMORIAM"
-			card.subtext = "Remembered in Company (K, Y)."
-		}
-		if hero.Home != 0 && hero.Home == gs.company.Away.Home {
-			card.badge = "ON COMMAND"
-		}
-		if hero.Home != 0 && hero.Home == gs.company.Former.Hero.Home {
-			card = gs.formerCard()
-		} else if gs.heroIndex > 0 && gs.company.hero(gs.heroIndex).Home == hero.Home && gs.company.Former.Hero.Home == 0 {
-			reason := gs.partReason(gs.company.hero(gs.heroIndex))
-			card.badge = ""
-			card.subtext = "Leaves permanently to seek command in one day."
-			if reason != "" {
-				card.subtext = reason
+	card := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(hero.Home+1)), text: hero.Name + " · " + hero.Background, subtext: "“" + hero.introduction() + "”"}
+	c := &gs.company
+	heading := "Local hero"
+	controls := gs.heroControls()
+	compare := false
+	switch {
+	case c.Command.ID == hero.Home+1:
+		card.badge, card.subtext = "CAPTAIN", "You command this company."
+	case c.fallen(hero.Home):
+		card.badge, card.subtext = "IN MEMORIAM", "At sea, open Company (K), then Memorial (Y)."
+	case hero.Home != 0 && hero.Home == c.Away.Home:
+		card.badge, card.subtext = "ON COMMAND", "Away commanding your trading sloop."
+	case hero.Home != 0 && hero.Home == c.Former.Hero.Home:
+		heading = "News of a former companion"
+		card = gs.formerCard()
+	case gs.canHire(hero):
+		compare = true
+		heading = "Local hero   ·   Compare duties before hiring"
+		reason := gs.purchaseReason(c.heroCost())
+		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", c.heroCost()), do: gs.hireHero, disabled: reason != "", disabledReason: reason}, {label: "Meet (Space)", do: gs.meetRecruit}}
+	default:
+		compare = true
+		heading = "Assign roles at sea   ·   Company (K) → Assignments (A)"
+		card.badge, card.subtext = "ABOARD", "“I’m with you, Captain. Just say the word.”"
+		if c.hero(gs.heroIndex).Home == hero.Home && c.Former.Hero.Home == 0 {
+			reason := gs.partReason(c.hero(gs.heroIndex))
+			if reason != "" && gs.activeNotice() != reason {
+				card.detail = "Before parting ways · " + reason
 			}
-			card.buttons = []overlayAction{{label: "Part ways (L)", style: btnWarn, do: gs.partWays, disabled: reason != "", disabledReason: reason}}
+			// Keep dismissal away from the spot the player just clicked to hire.
+			controls.buttons = append(controls.buttons, overlayAction{label: "Part ways (L)", style: btnWarn, do: gs.askPartWays, disabled: reason != "", disabledReason: reason})
 		}
 	}
 	handReason := gs.handHireReason()
 	hands := gs.company.Hands
 	payroll := fmt.Sprintf("Pay %dg every two days · Crew full", crewPay(hands))
 	if hands < gs.company.berths() {
-		payroll = fmt.Sprintf("Pay %dg → %dg every two days · Meals %d → %d", crewPay(hands), crewPay(hands+1), gs.mealsLeft(), gs.mealsFor(gs.company.aboardHands()+1))
+		payroll = fmt.Sprintf("Pay %dg → %dg every two days · Meals left aboard %d → %d", crewPay(hands), crewPay(hands+1), gs.mealsLeft(), gs.mealsFor(gs.company.aboardHands()+1))
 	}
-	rows := []overlayRow{
-		{kind: rowSection, text: "LOCAL HERO   ·   ASSIGN DUTIES ABOARD YOUR SHIP (K)"},
-		card,
-		{kind: rowKPI, kpis: []kpiCell{
+	rows := []overlayRow{{kind: rowSection, text: heading}, card}
+	if compare {
+		rows = append(rows, overlayRow{kind: rowKPI, kpis: []kpiCell{
 			{label: "NAVIGATOR", value: fmt.Sprintf("+%d%% close-hauled speed", hero.CloseBonus)},
-			{label: "QUARTERMASTER", value: fmt.Sprintf("Second route · %dg share", hero.Share)},
-		}},
-		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d · %d ready", hands, gs.company.berths(), gs.company.readyHands()), subtext: payroll, buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: handReason != "", disabledReason: handReason}}},
-		{kind: rowSection, text: "CREW FAVORS   ·   +2 TRUST   ·   1 XP EACH"},
+			{label: "QUARTERMASTER", value: fmt.Sprintf("Second route · Takes %dg from pay", hero.Share)},
+		}})
 	}
 	mate := gs.company.hero(gs.heroIndex)
-	task, good := mate.favor()
-	favor := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(mate.Home+1)), text: mate.Name, subtext: task + " · 1 " + good.String()}
+	rows = append(rows, overlayRow{kind: rowSection, text: "Selected crew member   ·   Optional favor   ·   Once per hero · +2 trust and 1 XP each"})
+	line, good := mate.favor()
+	favor := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(mate.Home+1)), text: mate.Name, subtext: "“" + line + "”"}
+	amount := gs.hold.Cargo.Amount(good)
 	if mate.FavorDone {
+		favor.detail = "Gave 1 " + good.String() + " · 1 XP each · " + mate.ambitionText()
 		favor.badge = "DONE"
-		favor.subtext = mate.ambitionText()
 	} else {
-		favor.buttons = []overlayAction{{label: "Give 1 (F)", style: btnInfo, do: gs.helpHero, disabled: gs.hold.Cargo.Amount(good) < 1, disabledReason: "Buy " + good.String() + " at the merchant."}}
+		favor.detail = fmt.Sprintf("You have %d %s aboard.", amount, good)
+		if amount == 0 {
+			favor.detail = "No " + good.String() + " aboard. Buy some from the merchant (M)."
+		}
+		favor.buttons = []overlayAction{{label: "Give 1 " + good.String() + " (F)", style: btnPrimary, do: gs.helpHero, disabled: amount == 0, disabledReason: "Buy " + good.String() + " at the merchant."}}
+	}
+	if mate.Home == hero.Home {
+		// Keep the speaker and request together under one portrait.
+		favor.icon, favor.text, favor.height = 0, "A favor for "+mate.Name, 104
 	}
 	rows = append(rows, favor)
 	if len(gs.company.Companions) > 0 {
-		rows = append(rows, gs.heroControls())
+		rows = append(rows, controls)
 	}
+	rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Deckhands · %d / %d · %d ready", hands, gs.company.berths(), gs.company.readyHands()), subtext: payroll, buttons: []overlayAction{{label: fmt.Sprintf("Hire deckhand · %dg (B)", handPrice), do: gs.hireHand, style: btnGhost, disabled: handReason != "", disabledReason: handReason}}})
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Recruit", rows: rows}
 }

@@ -79,7 +79,7 @@ func careerKeyMap() KeyMap {
 func (gs *GameState) careerScreen() overlayScreen {
 	c := &gs.company
 	title := "Career"
-	cause := "Captain " + c.Captain
+	cause := "You · Captain " + c.Captain
 	if gs.ending == retiredCareer {
 		title = "Retired"
 		cause += " · " + gs.adjacentDockTown().GetName()
@@ -95,13 +95,13 @@ func (gs *GameState) careerScreen() overlayScreen {
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   SEED %d", c.Profile.Background, gs.seed)},
-		{kind: rowCallout, icon: hatIcon, text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Notoriety %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
+		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Notoriety %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
 			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.stores.Arrears-gs.economyCfg.StartingGold)},
 		}},
-		{kind: rowCallout, icon: wheelIcon, text: "First officer · " + c.Officer.Name, subtext: fmt.Sprintf("%s · %d XP · Companions %d · Hands %d", c.Officer.trustLabel(c.Command.ID), c.Officer.XP, len(c.Companions), c.Hands)},
+		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Officer.Home+1)), text: "First officer · " + c.Officer.Name, subtext: fmt.Sprintf("%s · %d XP · Companions %d · Hands %d", c.Officer.trustLabel(c.Command.ID), c.Officer.XP, len(c.Companions), c.Hands)},
 	}
 	if c.Former.Hero.Name != "" {
 		h := c.Former.Hero

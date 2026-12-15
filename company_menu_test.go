@@ -48,7 +48,14 @@ func TestCompanyPagesAndStaffing(t *testing.T) {
 	if !c.validStations() || c.specialist(cook) != nil {
 		t.Fatal("first officer also became cook")
 	}
+	press("Down")
+	if gs.menuFocus.Empty() {
+		t.Fatal("Down did not focus a crew action")
+	}
 	tap("Next (→)")
+	if gs.heroIndex != 1 || !gs.menuFocus.Empty() {
+		t.Fatal("mouse navigation kept the previous hero’s keyboard focus")
+	}
 	tap("Assign (B)")
 	if c.specialist(cook) != c.hero(1) {
 		t.Fatal("tap failed to assign cook")
@@ -78,12 +85,24 @@ func TestCompanyPagesAndStaffing(t *testing.T) {
 	if c.Officer.Home != gs.recruits[1].Home || c.specialist(lookout) != nil || !c.valid() {
 		t.Fatal("promotion left a second post")
 	}
-	press("K", "Enter", "J", "Escape", "K", "A", "Right", "D", "Q")
-	if !gs.job.accepted || c.Officer.Home != gs.recruits[1].Home || c.specialist(surgeon) != c.hero(1) {
-		t.Fatal("delivery should lock only the first officer")
+	press("K", "Enter", "J", "Escape", "K", "A", "Right", "D")
+	posts := gs.postsScreen()
+	if _, shown := gs.overlayPanel(posts); len(shown) != len(posts.rows) {
+		t.Fatal("letter hid a post")
 	}
-	press("P", "L", "Escape", "Escape", "Escape")
-	if ViewType != world.ViewTypeMainMap || c.specialist(surgeon) == nil || gs.clock.CurrentTick() != 0 {
+	letter := gs.job
+	tap("Promote (Q)")
+	if !letter.accepted || gs.job != letter || c.Officer.Home != gs.recruits[0].Home || c.Duty != quartermaster || c.specialist(surgeon) != nil {
+		t.Fatal("promotion changed the letter or retained a specialty")
+	}
+	xp := c.Officer.XP
+	gs.enterDock(gs.towns.GetByID(letter.destination))
+	if c.Officer.XP != xp+1 {
+		t.Fatal("delivery did not credit the serving officer")
+	}
+	gs.closeDock()
+	press("K", "Right", "P", "L", "Escape", "Escape", "Escape")
+	if ViewType != world.ViewTypeMainMap || gs.clock.CurrentTick() != 0 {
 		t.Fatal("bad return path or watch changed during profile")
 	}
 }

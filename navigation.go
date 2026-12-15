@@ -6,6 +6,16 @@ func (c *shipCompany) captainCanPlot() bool {
 	return c.captainXP() > 0 || c.Profile.bonus(sailingSkill) > 0
 }
 
+func (c *shipCompany) trainedCompanion() *officer {
+	for i := range c.Companions {
+		h := &c.Companions[i]
+		if h.XP > 0 && !h.Profile.Mortal {
+			return h
+		}
+	}
+	return nil
+}
+
 func (gs *GameState) canPlotPort() bool {
 	c := &gs.company
 	if c.CaptainPlots {
@@ -32,11 +42,13 @@ func (gs *GameState) plotHint() string {
 	return "Port routes need 1 XP for captain or navigator · Plot waypoints instead"
 }
 
+const captainPlotRequirement = "Captain needs 1 XP or 12 combined Seamanship and Knowledge"
+
 func (gs *GameState) switchPlanner() {
 	c := &gs.company
 	if !c.CaptainPlots {
 		if !c.captainCanPlot() {
-			gs.setNotice("Captain needs 1 XP or 12 combined Seamanship and Knowledge")
+			gs.setNotice(captainPlotRequirement)
 			return
 		}
 		c.CaptainPlots = true

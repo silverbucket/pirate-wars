@@ -45,7 +45,8 @@ func (w watchSettings) valid() bool {
 }
 
 func (w watchSettings) mode(event watchEvent) watchMode { return w[event] }
-func (w *watchSettings) cycle(event watchEvent)         { w[event] = (w[event] + 1) % (watchIgnore + 1) }
+func (m watchMode) next() watchMode                     { return (m + 1) % (watchIgnore + 1) }
+func (w *watchSettings) cycle(event watchEvent)         { w[event] = w[event].next() }
 
 func (gs *GameState) watchDefault(event watchEvent) string {
 	if event == watchTraders && gs.course.Order == "Avoid" {

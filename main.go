@@ -70,6 +70,7 @@ type GameState struct {
 	bondPage       int
 	recruits       [common.TotalTowns]officer
 	faces          []int
+	portraits      map[int]int
 	stores         upkeep
 	damage         int
 	offers         [2]courierJob
@@ -100,6 +101,7 @@ type GameState struct {
 	markedLead     tavern.Rumor
 	job            courierJob
 	courierPaid    int
+	shareResult    string
 	contrabandOpen bool
 	contractResult string
 	hailData       hail.Payload
@@ -112,7 +114,9 @@ type GameState struct {
 
 	buttons        []button
 	auxTargets     []auxHitTarget
-	dockFocus      int
+	dockFocus      dockPage
+	menuFocus      image.Rectangle
+	focusPointer   image.Point
 	merchantSel    int
 	merchantQty    int
 	tavernVisited  bool
@@ -299,7 +303,9 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	if hasOverlay() {
 		gs.drawOverlay(screen)
 		gs.drawGuide(screen)
-		gs.drawNotice(screen)
+		if ViewType != world.ViewTypeCrew { // Crew notices share the menu heading.
+			gs.drawNotice(screen)
+		}
 		if debugOverlayVisible {
 			gs.drawDebugOverlay(screen)
 		}
@@ -456,6 +462,8 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	region := overlayRegion()
 	drawBoards(screen, region)
+	drawBoard(screen, image.Rect(1, 6, gs.minimapBounds().Min.X-2, region.Max.Y-6))
+	drawBoard(screen, image.Rect(gs.minimapBounds().Max.X+2, 6, sidePanelRect.Min.X-1, region.Max.Y-6))
 	fullCard := gs.minimapBounds()
 	originX, topY := fullCard.Min.X, fullCard.Min.Y
 	w := fullCard.Dx()

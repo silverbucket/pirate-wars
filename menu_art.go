@@ -7,9 +7,7 @@ import (
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
-	"math"
 	"strings"
-	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -40,9 +38,8 @@ var (
 		}
 		return f
 	}()
-	menuTitle   = menuFont(64)
+	menuTitle   = menuFont(60)
 	menuHeading = menuFont(38)
-	menuCompact = menuFont(29)
 	menuLabel   = menuFont(24)
 	menuGold    = nrgba(255, 215, 132, 255)
 	menuInk     = nrgba(5, 19, 21, 255)
@@ -105,63 +102,11 @@ const (
 )
 
 func (icon menuIcon) draw(dst *ebiten.Image, x, y, size int) {
-	if icon >= portraitIcon {
-		drawTile(dst, "heroes.jpg", 6, int(icon-portraitIcon), image.Rect(x, y, x+size, y+size))
-	} else if icon >= wheelIcon {
+	if icon >= wheelIcon {
 		drawTile(dst, "deck.png", 3, int(icon-wheelIcon), image.Rect(x, y, x+size, y+size))
 	} else if icon != 0 {
 		drawTile(dst, "icons.png", 4, int(icon)-1, image.Rect(x, y, x+size, y+size))
 	}
-}
-
-func (gs *GameState) menuScene() (int, menuIcon) {
-	switch ViewType {
-	case world.ViewTypeDock:
-		switch gs.dockPage {
-		case dockPageMerchant:
-			return 1, purseIcon
-		case dockPageTavern:
-			return 2, mugIcon
-		case dockPageShipwright, dockPageHome:
-			return 3, hammerIcon
-		case dockPageRecruit, dockPageInterview:
-			return 4, hatIcon
-		case dockPageStores:
-			return 7, breadIcon
-		}
-		return 0, anchorIcon
-	case world.ViewTypeHail:
-		return 6, shipIcon
-	case world.ViewTypeCareer:
-		return 4, bookIcon
-	case world.ViewTypeMutiny:
-		return 4, hatIcon
-	case world.ViewTypeLoss:
-		return 8, skullIcon
-	case world.ViewTypeQuitConfirm:
-		return 5, skullIcon
-	case world.ViewTypeHelp:
-		return 5, compassIcon
-	case world.ViewTypeCrew:
-		switch gs.companyPage {
-		case handsPage:
-			return 4, hatIcon
-		case memorialPage:
-			return 8, anchorIcon
-		case shipPage, fleetPage:
-			return 6, shipIcon
-		case gearPage:
-			return 4, spyglassIcon
-		case postsPage:
-			return 4, wheelIcon
-		}
-		return 4, hatIcon
-	case world.ViewTypeCreator:
-		return 4, hatIcon
-	case world.ViewTypeVoyage:
-		return 5, lanternIcon
-	}
-	return 5, bookIcon
 }
 
 func ornament(dst *ebiten.Image, x, y, half int) {
@@ -173,131 +118,182 @@ func ornament(dst *ebiten.Image, x, y, half int) {
 	drawDiamond(dst, float32(x), float32(y), 3, menuInk)
 }
 
-func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel image.Rectangle) {
-	w, h := dst.Bounds().Dx(), dst.Bounds().Dy()
-	scene, icon := gs.menuScene()
-	drawTile(dst, "sea.jpg", 2, 3, dst.Bounds())
-	fillRect(dst, dst.Bounds(), nrgba(3, 18, 22, 171))
-	// Blend the portrait into the planks along its two open edges.
-	side := panel.Min.X + 26
-	sheet, index, cols := "port.jpg", scene, 3
-	if ViewType == world.ViewTypeCareer || ViewType == world.ViewTypeLoss && gs.captainLost {
-		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.Command.ID)
-	} else if ViewType == world.ViewTypeCreator {
-		sheet, cols, index = "heroes.jpg", 6, gs.creatorFace()
-	} else if ViewType == world.ViewTypeCrew && gs.companyPage == memorialPage {
-		if entries := gs.company.Memorial; len(entries) > 0 {
-			sheet, cols, index = "heroes.jpg", 6, gs.face(entries[gs.memorialIndex].Home+1)
-		} else {
-			sheet, index, cols = "sea.jpg", 2, 2
-		}
-	} else if ViewType == world.ViewTypeCrew && gs.companyPage != shipPage && gs.companyPage != fleetPage && gs.companyPage != handsPage {
-		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.hero(gs.heroIndex).Home+1)
-		if gs.companyPage == captainPage {
-			index = gs.face(gs.company.Command.ID)
-		}
-	} else if ViewType == world.ViewTypeDock && (gs.dockPage == dockPageRecruit || gs.dockPage == dockPageInterview) {
-		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.localRecruit().Home+1)
-	} else if scene >= 6 {
-		sheet, index, cols = "sea.jpg", scene-6, 2
-	}
-	drawTile(dst, sheet, cols, index, image.Rect(0, 0, side, side))
-	fillRect(dst, image.Rect(0, side, side, h), menuInk)
-	for i := 0; i < 100; i++ {
-		a := uint8(255 * i / 99)
-		fillRect(dst, image.Rect(side-200+2*i, 0, side-198+2*i, side), nrgba(5, 19, 21, a))
-		fillRect(dst, image.Rect(0, side-200+2*i, side, side-198+2*i), nrgba(5, 19, 21, a))
-		fillRect(dst, image.Rect(side+2*i, 0, side+2*i+2, h), nrgba(5, 19, 21, 255-a))
-	}
-	cx := panel.Min.X + panel.Dx()/2
-	title, sub, _ := strings.Cut(s.title, " — ")
-	left := panel.Min.X / 2
-	face := menuTitle
-	if gfx.TextWidthFace(title, face) > panel.Min.X-36 {
-		face = menuHeading
-	}
-	caption := fmt.Sprintf("DAY %d     ·     %s", 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay(), gs.clock.TimeOfDay())
-	if sub != "" {
-		caption = strings.ToUpper(sub) + "     ·     " + caption
-	}
-	drawTextCentered(dst, caption, left, h-248, gfx.FaceHeading(), menuGold)
-	drawTextCentered(dst, title, left+2, h-217, face, menuInk)
-	drawTextCentered(dst, title, left, h-220, face, colorText)
-	ornament(dst, left, h-126, 187)
-	if ViewType == world.ViewTypeLoss {
-		cause := "Morale 0 · The crew deserted"
-		if gs.captainLost {
-			cause = "No successor"
-		} else if gs.damage >= maxDamage {
-			cause = "Hull 0% · Lost in the shoals"
-		}
-		drawTextCentered(dst, cause, left, h-92, gfx.FaceTitle(), colorWarn)
-	} else {
-		gold := fmt.Sprintf("%d gold", gs.hold.Gold)
-		if ViewType == world.ViewTypeDock && gs.stores.Reserve {
-			gold = fmt.Sprintf("%dg free", gs.spendableGold())
-		}
-		rations := fmt.Sprintf("%d rations", gs.stores.Food)
-		if gs.stores.Food == 1 {
-			rations = "1 ration"
-		}
-		for i, stat := range []struct {
-			icon  menuIcon
-			label string
-		}{
-			{coinIcon, gold},
-			{shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())},
-			{breadIcon, rations}} {
-			x := left - 219 + i*152
-			stat.icon.draw(dst, x, h-103, 39)
-			drawTextFace(dst, stat.label, x+47, h-94, gfx.FaceTitle(), menuGold)
-		}
-	}
-	y := panel.Min.Y - 9
-	size := min(72, y-24)
-	if size > 30 {
-		bob := 0
-		if !gs.settings.ReducedMotion {
-			bob = int(2 * math.Sin(float64(time.Now().UnixMilli())/420))
-		}
-		icon.draw(dst, cx-size/2, y-size-9+bob, size)
-	}
-	width := panel.Dx() - 2*overlayPadding
-	if s.badge != "" {
-		width -= 2 * (gfx.TextWidthFace(s.badge, gfx.FaceMedium()) + 12)
-	}
-	heading := menuHeading
-	for _, smaller := range []text.Face{menuCompact, menuLabel} {
-		if gfx.TextWidthFace(s.subtitle, heading) <= width {
+func (gs *GameState) scenicPage() bool {
+	return ViewType == world.ViewTypeVoyage || ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu && gs.dockTown != nil
+}
+
+// A port keeps the same scenery and matching shops on every visit.
+func (gs *GameState) backdrop() (string, int) {
+	switch ViewType {
+	case world.ViewTypeDock:
+		if gs.towns == nil || gs.dockTown == nil {
 			break
 		}
-		heading = smaller
+		harbor := 0
+		for i, t := range gs.towns.GetTowns() {
+			if t.GetID() == gs.dockTown.GetID() {
+				harbor = int((gs.seed + uint64(i)) % 8)
+				break
+			}
+		}
+		theme := [...]int{0, 1, 2, 3, 0, 1, 2, 1}[harbor]
+		switch gs.dockPage {
+		case dockPageTavern:
+			return "inn", theme
+		case dockPageMerchant:
+			return "market", theme
+		case dockPageShipwright, dockPageHome:
+			return "yard", theme
+		case dockPageStores:
+			return "stores", theme
+		}
+		if harbor >= 4 {
+			return "island", harbor - 4
+		}
+		return "harbor", harbor
+	case world.ViewTypeCrew:
+		switch gs.companyPage {
+		case captainPage:
+			return "ship", 0
+		case handsPage:
+			return "ship", 2
+		case postsPage:
+			return "ship", 3
+		}
+	case world.ViewTypeLog, world.ViewTypeCreator, world.ViewTypeQuitConfirm, world.ViewTypeHelp:
+		return "ship", 0
 	}
-	offset := (gfx.TextHeightFace(menuHeading) - gfx.TextHeightFace(heading)) / 2
-	drawTextCentered(dst, truncateText(s.subtitle, width, heading), cx, y-9+offset, heading, menuGold)
-	ornament(dst, cx, y+47, 213)
-	if s.badge != "" {
-		drawTextRight(dst, s.badge, panel.Max.X-overlayPadding, y+8, gfx.FaceMedium(), colorText)
-	}
-	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu {
-		drawTextFace(dst, "↑ ↓   Choose     Enter   Select", cx+8, h-49, gfx.FaceMedium(), menuGold)
-	}
-	strokeRect(dst, image.Rect(8, 8, w-8, h-8), colorBrassDim)
-	for _, x := range []int{9, w - 9} {
-		for _, y := range []int{9, h - 9} {
-			drawDiamond(dst, float32(x), float32(y), 6, menuGold)
+	return "ship", 1
+}
+
+func drawPainting(dst, src *ebiten.Image, r image.Rectangle) {
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+	op.GeoM.Scale(float64(r.Dx())/float64(src.Bounds().Dx()), float64(r.Dy())/float64(src.Bounds().Dy()))
+	op.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y))
+	dst.DrawImage(src, op)
+}
+
+// Stretch only the center and edges so the brass corners stay square.
+func drawBoard(dst *ebiten.Image, r image.Rectangle) {
+	wood := menuImage("board.jpg")
+	fillRect(dst, r.Add(image.Pt(4, 8)), nrgba(8, 4, 0, 138))
+	xs := [4]int{0, 64, wood.Bounds().Dx() - 64, wood.Bounds().Dx()}
+	ys := [4]int{0, 64, wood.Bounds().Dy() - 64, wood.Bounds().Dy()}
+	dx := [4]int{r.Min.X, r.Min.X + 38, r.Max.X - 38, r.Max.X}
+	dy := [4]int{r.Min.Y, r.Min.Y + 38, r.Max.Y - 38, r.Max.Y}
+	for i := range 3 {
+		for j := range 3 {
+			cell := image.Rect(xs[i], ys[j], xs[i+1], ys[j+1])
+			drawPainting(dst, wood.SubImage(cell).(*ebiten.Image), image.Rect(dx[i], dy[j], dx[i+1], dy[j+1]))
 		}
 	}
 }
 
+func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel image.Rectangle) {
+	if ViewType == world.ViewTypeVoyage {
+		drawPainting(dst, menuImage("journal.jpg"), dst.Bounds())
+	} else {
+		name, tile := gs.backdrop()
+		sheet := menuImage("scene-" + name + ".jpg")
+		w, h := sheet.Bounds().Dx()/2, sheet.Bounds().Dy()/2
+		cell := image.Rect(0, 0, w, h).Add(image.Pt(tile%2*w, tile/2*h)).Inset(4)
+		// Cover the viewport without stretching the scenery.
+		scale := max(float64(dst.Bounds().Dx())/float64(cell.Dx()), float64(dst.Bounds().Dy())/float64(cell.Dy()))
+		op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+		op.GeoM.Scale(scale, scale)
+		op.GeoM.Translate((float64(dst.Bounds().Dx())-float64(cell.Dx())*scale)/2, (float64(dst.Bounds().Dy())-float64(cell.Dy())*scale)/2)
+		dst.DrawImage(sheet.SubImage(cell).(*ebiten.Image), op)
+	}
+	fillRect(dst, dst.Bounds(), nrgba(7, 12, 16, 56))
+	for i := 0; i < 80; i++ {
+		y := dst.Bounds().Max.Y - 320 + i*4
+		fillRect(dst, image.Rect(0, y, dst.Bounds().Max.X, y+4), nrgba(4, 13, 16, uint8(min(234, i*3))))
+	}
+	if gs.scenicPage() {
+		// Deepen the shadow behind the date and title on sunlit quays.
+		for i := range 64 {
+			y := 410 + i*6
+			fillRect(dst, image.Rect(0, y, dst.Bounds().Max.X, y+6), nrgba(3, 10, 12, uint8(min(150, i*6))))
+		}
+	}
+	drawBoard(dst, panel.Inset(-14))
+	x, y, right := panel.Min.X+overlayPadding, panel.Min.Y, panel.Max.X-overlayPadding
+	day := fmt.Sprintf("Day %d   ·   %s", 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay(), gs.clock.TimeOfDay())
+	coins, food := gs.hold.Gold, gs.stores.Food
+	if ViewType == world.ViewTypeCreator {
+		start := gs.outfit(gs.creator.departure)
+		coins, food = start.gold, start.food
+	}
+	gold := fmt.Sprintf("%d gold", coins)
+	if ViewType == world.ViewTypeDock && gs.stores.Reserve {
+		gold = fmt.Sprintf("%dg free", gs.spendableGold())
+	}
+	rations := fmt.Sprintf("%d rations", food)
+	if food == 1 {
+		rations = "1 ration"
+	}
+	resources := fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), rations)
+	if gs.scenicPage() {
+		cx := panel.Min.X / 2
+		drawTextCentered(dst, day, cx, 550, gfx.FaceHeading(), menuGold)
+		drawTextCentered(dst, s.title, cx+2, 577, menuTitle, menuInk)
+		drawTextCentered(dst, s.title, cx, 574, menuTitle, colorText)
+		ornament(dst, cx, 658, 185)
+		for i, stat := range []struct {
+			icon  menuIcon
+			label string
+		}{
+			{coinIcon, gold}, {shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())}, {breadIcon, rations}} {
+			left := cx - 226 + i*154
+			stat.icon.draw(dst, left, 679, 38)
+			drawTextFace(dst, stat.label, left+43, 688, gfx.FaceTitle(), menuGold)
+		}
+		cx = panel.Min.X + panel.Dx()/2
+		s.icon.draw(dst, cx-gfx.TextWidthFace(s.subtitle, menuHeading)/2-52, y+1, 42)
+		drawTextCentered(dst, s.subtitle, cx, y, menuHeading, menuGold)
+		ornament(dst, cx, y+51, 218)
+		if ViewType == world.ViewTypeDock {
+			drawTextCentered(dst, gs.focusHint(), cx, actionBarRect.Min.Y+24, gfx.FaceMedium(), menuGold)
+		}
+		return
+	}
+	titleX := x
+	if s.icon != 0 {
+		s.icon.draw(dst, x, y+5, 36)
+		titleX += 46
+	}
+	drawTextFace(dst, s.title, titleX, y+2, menuHeading, menuGold)
+	sub := strings.TrimSpace(s.subtitle + "   " + s.badge)
+	subX := titleX + gfx.TextWidthFace(s.title, menuHeading) + 20
+	available := right - subX - gfx.TextWidthFace(resources, gfx.FaceHeading()) - 16
+	if msg := gs.activeNotice(); ViewType == world.ViewTypeCrew && msg != "" {
+		drawTextFace(dst, truncateText(msg, available, gfx.FaceMedium()), subX, y+17, gfx.FaceMedium(), colorWarn)
+	} else {
+		face := gfx.FaceTitle()
+		if gfx.TextWidthFace(sub, face) > available {
+			face = gfx.FaceMedium()
+		}
+		drawTextFace(dst, truncateText(sub, available, face), subX, y+17, face, colorText)
+	}
+	drawTextRight(dst, day, right, y+6, gfx.FaceMedium(), colorTextMuted)
+	drawTextRight(dst, resources, right, y+25, gfx.FaceHeading(), menuGold)
+	drawDivider(dst, x, right, y+45, colorBrassDim)
+}
+
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
-	_, buttons := gs.overlayLayout(gs.currentOverlayScreen())
+	panel, buttons := gs.overlayLayout(gs.currentOverlayScreen())
 	if gs.inCompany() {
 		buttons = append(buttons, gs.companyButtons()...)
 	}
 	_, km := actionBarContext()
-	x := actionBarRect.Max.X - overlayWidth - 26 + overlayPadding
+	if ViewType == world.ViewTypeDock && gs.dockPage == dockPagePartWays {
+		km = KeyMap{quitItem()}
+	}
+	x := panel.Min.X + overlayPadding
+	if gs.scenicPage() {
+		x = 32
+	}
 	for _, item := range km {
 		if !gs.isEnabled(item) {
 			continue
@@ -360,7 +356,7 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 		fg = colorText
 		switch b.style {
 		case btnSuccess, btnInfo:
-			bg = nrgba(12, 104, 89, 255)
+			bg = nrgba(10, 65, 60, 255)
 			edge = colorGood
 			fg = colorText
 		case btnPrimary:
@@ -373,27 +369,16 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 			bg = nrgba(3, 19, 21, 165)
 			edge = nrgba(205, 176, 117, 95)
 		}
-		if b.hovered {
+		if r == gs.menuFocus {
+			bg, edge, fg = menuGold, colorBrassBright, menuInk
+		} else if b.hovered {
 			bg = nrgba(144, 83, 27, 255)
 			edge = menuGold
 		}
 	}
 	fillRect(dst, r.Add(image.Pt(0, 3)), nrgba(0, 0, 0, 155))
 	fillRect(dst, r, bg)
-	if b.enabled {
-		for i := 0; i < r.Dy()/2; i++ {
-			fillRect(dst, image.Rect(r.Min.X+1, r.Min.Y+i, r.Max.X-1, r.Min.Y+i+1), nrgba(255, 221, 147, uint8(38*(r.Dy()/2-i)/(r.Dy()/2))))
-			fillRect(dst, image.Rect(r.Min.X+1, r.Max.Y-i-1, r.Max.X-1, r.Max.Y-i), nrgba(0, 0, 0, uint8(72*(r.Dy()/2-i)/(r.Dy()/2))))
-		}
-		drawDivider(dst, r.Min.X+2, r.Max.X-2, r.Max.Y-3, nrgba(0, 0, 0, 130))
-		for _, x := range []int{r.Min.X, r.Max.X - 1} {
-			for _, y := range []int{r.Min.Y, r.Max.Y - 1} {
-				drawDiamond(dst, float32(x), float32(y), 3, edge)
-			}
-		}
-	}
 	strokeRect(dst, r, edge)
-	drawDivider(dst, r.Min.X+2, r.Max.X-2, r.Min.Y+2, nrgba(255, 232, 175, 48))
 	name, key, ok := splitButtonLabel(b.label)
 	if !ok {
 		drawTextCentered(dst, b.label, r.Min.X+r.Dx()/2, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceMedium()))/2, gfx.FaceMedium(), fg)

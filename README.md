@@ -429,9 +429,16 @@ with **V**. **Esc** returns to the dock, then to sea.
 
 In captain creation, edit the suggested captain or press **R** for another roll.
 Press **C** for a custom captain, type a name and confirm with **Enter**.
-Use **N** to rename, **← / →** to change portraits, **↑ / ↓** for age and
+Use **Tab** or **Shift+Tab** to move between actions and **Enter** to choose, or click a button.
+Use **N** to rename, **← / →** to browse faces, **X** to switch sex,
+**↑ / ↓** to change age and
 **B** to cycle backgrounds. Choose a background before redistributing its
 40 points with **A**. Press **Enter** to accept, then again to set sail.
+
+In crew menus, the captain’s quarters and most shops, **↑ / ↓** moves
+between actions and **Enter** selects the highlighted one. Click an action
+directly. Focus or hover over it to see its shortcut. On the Shipwright page **B** buys
+fine sails. In the market **↑ / ↓** still selects goods.
 
 Each town has a different hero. Press **H** in port to compare skills and
 hire the local hero for up to 12 gold. **R** hires immediately. Press
@@ -443,6 +450,8 @@ A deckhand costs 4 gold, up to 18 hands.
 Hands count together when demanding cargo. Heroes stay aboard when you
 change first officers. Use **← / →** on Recruit to browse their favors.
 Give the requested cargo with **F** once per hero to earn 1 XP each.
+At a companion’s home port, **L** asks whether to part ways permanently.
+Choose **Keep aboard** or press **Esc** to cancel. **Y** confirms departure.
 
 At the helm, press **K**, select a hero and open Bonds with **Z**.
 Follow their ambition, then press **4** to preview their homecoming.
@@ -485,9 +494,13 @@ Open **Heroes** to compare duties. Alongside a
 town you can compare two reachable destinations and estimates for
 five units of cargo. Your navigator sails faster close hauled and takes local
 letters. A quartermaster can broker the second route for a share already deducted
-from the displayed reward. Each officer has a different bonus and share.
-Accepting a letter locks the assignment until delivery and earns the officer
-and captain 1 XP each on arrival.
+from the displayed reward. On delivery, only the quartermaster who brokered
+the letter gets credit toward the share ambition. Each officer has a different bonus and share.
+You can switch duties or promote a hero while carrying a letter. The destination
+and net pay stay the same. The captain and the first officer serving at delivery
+each earn 1 XP. Losing a qualified navigator stops a navigator-plotted port course.
+Return to the helm with **K**, then open the chart with **M** to replot.
+Courses plotted by the captain continue.
 
 Press **K**, then **C** for your captain’s record. Each delivery increases
 close-hauled speed by 1% up to 10%. Each favor adds 1 morale when you
@@ -543,7 +556,7 @@ Press **M** on the Crew page to promote the candidate, or leave the offer
 open. Promotion turns one deckhand into a named hero with 1 XP. You need
 at least two hands to train and promote. **P** shows the new hero’s profile
 and mentor. **A** opens assignments. Training starts over after promotion.
-The four spare portraits allow four promotions per voyage.
+You can promote up to four deckhands per voyage.
 
 ### Galley and endurance
 

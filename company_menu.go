@@ -55,22 +55,22 @@ func companyNav() KeyMap {
 		page("W", fleetPage),
 		page("Y", memorialPage),
 		journal,
-		{label: "Helm", key: []string{"K"}, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
+		{label: "Back to sea", key: []string{"K"}, exec: (*GameState).leaveCrew},
 	}
 }
 
 func (gs *GameState) companyButtons() []button {
 	var buttons []button
-	x, y := 32, actionBarRect.Min.Y+14
+	x, y := 12, actionBarRect.Min.Y+14
 	for _, item := range companyNav() {
 		label := item.barLabel()
-		w := menuButtonWidth(label) + 2
+		w := menuButtonWidth(label) - 8
 		style := btnGhost
 		if ViewType == world.ViewTypeLog && item.label == "Journal" || ViewType == world.ViewTypeCrew && item.label == gs.companyPage.label() {
 			style = btnPrimary
 		}
 		buttons = append(buttons, button{rect: image.Rect(x, y, x+w, y+38), label: label, style: style, enabled: true, action: func() { gs.handleKeyPress(item.key[0]) }})
-		x += w + 9
+		x += w + 5
 	}
 	return buttons
 }
@@ -83,7 +83,7 @@ func (gs *GameState) heroPost() string {
 	hero := gs.company.hero(gs.heroIndex)
 	post := string(hero.Station)
 	if gs.heroIndex == 0 {
-		post = "First officer"
+		post = "First officer · " + string(gs.company.Duty)
 	}
 	if hero == gs.company.helmsman() {
 		if post == "" {
@@ -112,60 +112,153 @@ func (gs *GameState) staff(duty assignment) {
 	hero.Station = duty
 }
 
-func (gs *GameState) postsScreen() overlayScreen {
-	const postHeight = 40
+func (gs *GameState) heroCount() string {
+	return fmt.Sprintf("Hero %d of %d", gs.heroIndex+1, len(gs.company.Companions)+1)
+}
+
+func (gs *GameState) profileAction() overlayAction {
+	p, _, xp := gs.profile()
+	label := "Profile"
+	style := btnDefault
+	if n := p.points(xp); n > 0 {
+		label = fmt.Sprintf("Profile · +%d", n)
+		style = btnInfo
+	}
+	return overlayAction{label: label + " (P)", do: gs.toggleProfile, style: style}
+}
+
+func (gs *GameState) heroCard() overlayRow {
+	hero := gs.company.hero(gs.heroIndex)
+	row := overlayRow{kind: rowCallout, height: 64, icon: portraitIcon + menuIcon(gs.face(hero.Home+1)), text: hero.Name, subtext: fmt.Sprintf("%s   ·   %d XP", gs.heroPost(), hero.XP), buttons: []overlayAction{gs.profileAction()}}
+	if len(gs.company.Companions) > 0 {
+		row.buttons = append(row.buttons, gs.heroControls().buttons...)
+	}
+	return row
+}
+
+func (gs *GameState) officerHeading() overlayRow {
+	if gs.company.hero(gs.heroIndex).Profile.Mortal {
+		return overlayRow{kind: rowSection, text: "First officer   ·   Treat the wound before promotion (X)"}
+	}
+	if gs.heroIndex == 0 {
+		return overlayRow{kind: rowSection, text: "First officer   ·   Choose one duty"}
+	}
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
-	var rows []overlayRow
-	if len(c.Companions) > 0 {
-		controls := gs.heroControls()
-		controls.buttons = append(controls.buttons, overlayAction{label: "Helm trial (3)", style: btnInfo, do: gs.openTrial})
-		rows = append(rows, controls)
-	} else {
-		rows = append(rows, overlayRow{text: "Hire another hero in port (H) to fill specialist posts."})
+	title := "First officer   ·   Choose a duty to promote"
+	if hero.Station != "" {
+		title += "   ·   " + string(hero.Station) + " becomes vacant"
 	}
-	helmLabel, helmStyle := "Assign (E)", btnInfo
+	detail := "Replaces " + c.Officer.Name
+	if c.helmsman() == &c.Officer {
+		bonus := c.helmBonus(&c.Officer)
+		detail = fmt.Sprintf("Replaces %s, who keeps steering. Helm speed bonus +%d%% → +%d%%.", c.Officer.Name, bonus, bonus+dedicatedHelmBonus)
+	} else if hero == c.helmsman() && !c.sharedHelm(hero) {
+		bonus := c.helmBonus(hero)
+		detail += fmt.Sprintf("   ·   Promotion cuts helm bonus from +%d%% to +%d%%", bonus, bonus-dedicatedHelmBonus)
+	}
+	return overlayRow{kind: rowSection, height: 50, text: title, subtext: detail}
+}
+
+func (gs *GameState) dutyAction(i int) string {
+	verb := "Switch"
+	if gs.heroIndex != 0 {
+		verb = "Promote"
+	}
+	return verb + " (" + []string{"N", "Q"}[i] + ")"
+}
+
+func postRow(role, perk, holder string, selected bool, action overlayAction) overlayRow {
+	if holder == "" {
+		holder = "Vacant"
+	}
+	row := overlayRow{kind: rowTableRow, height: 31, cols: []tableCol{
+		{x: 12, text: role, bold: true, color: menuGold}, {x: 160, text: perk}, {x: 525, text: holder, bold: selected},
+	}}
+	if action.do != nil {
+		action.minWidth = 128
+		row.buttons = []overlayAction{action}
+	}
+	return row
+}
+
+func (gs *GameState) postsScreen() overlayScreen {
+	c := &gs.company
+	hero := c.hero(gs.heroIndex)
+	card := gs.heroCard()
+	if len(c.Companions) > 0 {
+		card.buttons = append(card.buttons, overlayAction{label: "Helm trial (3)", do: gs.openTrial})
+	}
+	rows := []overlayRow{card}
+	if gs.job.accepted {
+		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter to %s   ·   %d gold guaranteed after shares   ·   First officer at delivery earns 1 XP", gs.towns.GetByID(gs.job.destination).GetName(), gs.job.reward)})
+	}
+	previewLabel := "Preview with " + hero.Name
+	if gs.heroIndex == 0 {
+		previewLabel = "Duty changes and current specialist effects"
+	}
+	rows = append(rows, overlayRow{kind: rowTableHeader, height: 24, cols: []tableCol{
+		{x: 12, text: "Post"}, {x: 160, text: previewLabel}, {x: 525, text: "On duty now"}, {x: 777, text: "Action"},
+	}})
+	helm := overlayAction{label: "Assign (E)", do: gs.toggleHelm}
 	steering := hero == c.helmsman()
 	if steering {
-		helmLabel, helmStyle = "Relieve (E)", btnGhost
+		helm.label = "Relieve (E)"
 	}
-	work := "Dedicated helm"
-	if c.sharedHelm(hero) {
-		work = "Shared (−10 points)"
+	work := "Helm only"
+	if hero == &c.Officer {
+		work = "Keep " + string(c.Duty) + " duty"
+	} else if hero.Station != "" {
+		work = "Keep " + string(hero.Station) + " post"
 	}
-	if !steering {
-		work = "Preview · " + work
+	bonus := c.helmBonus(hero)
+	preview := fmt.Sprintf("%s · Speed +%d%% → +%d%%", work, c.helmBonus(c.helmsman()), bonus)
+	if steering {
+		preview = fmt.Sprintf("Relieve · Speed bonus +%d%% → 0%%", bonus)
+		if bonus == 0 {
+			preview = "Green hands take over · No automatic turns"
+		}
+		if gs.course.Active || gs.pursuit.Mode != 0 {
+			preview = "Relieve stops auto-steering"
+			if bonus > 0 {
+				preview += fmt.Sprintf(" · +%d%% → 0%%", bonus)
+			}
+		}
+	} else if gs.course.Active && c.helmsman() == nil {
+		preview = fmt.Sprintf("Stops heading hold · +%d%% speed", bonus)
+		if len(gs.course.Points) > 0 {
+			preview = fmt.Sprintf("Pauses route · N resumes at +%d%%", bonus)
+		}
 	}
-	rows = append(rows, overlayRow{
-		kind: rowCallout, height: postHeight, text: "Helmsman", badge: c.helmName(), selected: steering,
-		subtext: fmt.Sprintf("%s · %+d%% speed", work, c.helmBonus(hero)),
-		buttons: []overlayAction{{label: helmLabel, style: helmStyle, do: gs.toggleHelm}},
-	})
-	header := "FIRST OFFICER   ·   PREVIEW FOR " + hero.Name
-	if gs.job.accepted {
-		header = "FIRST OFFICER   ·   LOCKED UNTIL DELIVERY"
-	}
-	rows = append(rows, overlayRow{kind: rowSection, text: header})
+	rows = append(rows, postRow("Helmsman", preview, c.helmName(), steering, helm), gs.officerHeading())
 	for i, duty := range duties {
-		label := "Promote"
-		if gs.heroIndex == 0 {
-			label = "Switch"
-		}
-		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: hero.dutyPerk(duty)}
+		holder := "—"
 		if duty == c.Duty {
-			row.badge = c.Officer.Name
-			row.selected = gs.heroIndex == 0
+			holder = c.Officer.Name
 		}
-		if hero.Profile.Mortal {
-			row.subtext = "Treat the wound before promotion (X)."
-		} else if !row.selected && !gs.job.accepted {
-			row.buttons = []overlayAction{{label: label + " (" + []string{"N", "Q"}[i] + ")", style: btnInfo, do: func() { gs.assign(duty) }}}
+		active := gs.heroIndex == 0 && duty == c.Duty
+		var action overlayAction
+		if !active && !hero.Profile.Mortal {
+			action = overlayAction{label: gs.dutyAction(i), do: func() { gs.assign(duty) }}
 		}
-		rows = append(rows, row)
+		rows = append(rows, postRow(string(duty), gs.dutyPreview(hero, duty), holder, active, action))
 	}
-	header = "SPECIALISTS   ·   ONE SPECIALTY PER COMPANION"
-	if gs.heroIndex == 0 && len(c.Companions) > 0 {
-		header = "SPECIALISTS   ·   CHOOSE ANOTHER HERO WITH ← →"
+	header := "Specialists   ·   One specialty per companion"
+	if steering && !c.sharedHelm(hero) {
+		header = fmt.Sprintf("Specialists   ·   Assigning a specialty cuts helm bonus from +%d%% to +%d%%", bonus, bonus-dedicatedHelmBonus)
+	} else if helm := c.helmsman(); helm != nil && helm.Station != "" {
+		action := "Replace the"
+		if steering {
+			action = "Leave the post of"
+		}
+		speed := c.helmBonus(helm)
+		header = fmt.Sprintf("Specialists   ·   %s %s to raise helm speed from +%d%% to +%d%%", action, helm.Station, speed, speed+dedicatedHelmBonus)
+	}
+	if gs.heroIndex == 0 {
+		header = "Specialists   ·   Current posts   ·   Choose a companion with ← → to preview"
+		if len(c.Companions) == 0 {
+			header = "Specialists   ·   Companions only   ·   Hire in port (H)"
+		}
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: header})
 	for i, duty := range specialistDuties {
@@ -174,25 +267,24 @@ func (gs *GameState) postsScreen() overlayScreen {
 		if gs.heroIndex == 0 {
 			candidate = current
 		}
-		row := overlayRow{kind: rowCallout, height: postHeight, text: string(duty), subtext: duty.perk(candidate)}
+		effect := duty.perk(candidate)
 		if duty == masterAtArms && candidate.afraidOf(c.Command.ID) {
-			row.subtext = fmt.Sprintf("Afraid · Needs %d course tiles at helm", candidate.Fear.Remaining)
+			effect = fmt.Sprintf("Afraid · Needs %d course tiles at helm", candidate.Fear.Remaining)
 		}
-		label, style := "Assign", btnInfo
+		holder, label := "", "Assign"
 		if current != nil {
-			row.badge = current.Name
-			label = "Replace"
+			holder, label = current.Name, "Replace"
 			if current == hero {
-				row.selected = true
-				label, style = "Relieve", btnGhost
+				label = "Leave post"
 			}
 		}
+		var action overlayAction
 		if gs.heroIndex != 0 {
-			row.buttons = []overlayAction{{label: label + " (" + postKeys[i] + ")", style: style, do: func() { gs.staff(duty) }}}
+			action = overlayAction{label: label + " (" + postKeys[i] + ")", do: func() { gs.staff(duty) }}
 		}
-		rows = append(rows, row)
+		rows = append(rows, postRow(string(duty), effect, holder, current == hero, action))
 	}
-	return overlayScreen{title: "Assignments", subtitle: fmt.Sprintf("%s · %d XP", hero.Name, hero.XP), rows: rows}
+	return overlayScreen{icon: wheelIcon, title: "Assignments", subtitle: gs.heroCount(), rows: rows}
 }
 
 func (gs *GameState) crewChoice(key string) bool {

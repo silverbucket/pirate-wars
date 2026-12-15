@@ -37,27 +37,6 @@ func (gs *GameState) openCreator() {
 	ViewType = world.ViewTypeCreator
 }
 
-func (gs *GameState) creatorFace() int { return gs.creator.face }
-
-func (gs *GameState) setCaptainPortrait(tile int) {
-	i := slices.Index(gs.faces, tile)
-	if i < 0 {
-		return
-	}
-	// Keep the displaced hero's portrait style where a matching spare exists.
-	if i > 0 && i <= common.TotalTowns+1 && portraitStyles[tile] != portraitStyles[gs.faces[0]] {
-		for j := common.TotalTowns + 2; j < len(gs.faces); j++ {
-			if portraitStyles[gs.faces[j]] == portraitStyles[tile] {
-				gs.faces[i], gs.faces[j] = gs.faces[j], gs.faces[i]
-				i = j
-				break
-			}
-		}
-	}
-	gs.faces[0], gs.faces[i] = gs.faces[i], gs.faces[0]
-	gs.company.Portrait = tile + 1
-}
-
 func (gs *GameState) captainNameTaken(name string) bool {
 	if strings.EqualFold(name, gs.company.Officer.Name) {
 		return true
@@ -74,9 +53,9 @@ func (gs *GameState) rollCaptain() {
 	c := &gs.creator
 	c.rolls++
 	rng := rand.New(rand.NewPCG(gs.seed, c.rolls+100))
-	c.face = rng.IntN(len(portraitStyles))
+	c.face = rng.IntN(portraitCount)
 	for {
-		c.name = common.GenerateCrewName(rng, portraitStyles[c.face])
+		c.name = common.GenerateCrewName(rng, []common.NameStyle{common.Feminine, common.Masculine}[c.face%2])
 		if !gs.captainNameTaken(c.name) {
 			break
 		}
@@ -129,7 +108,7 @@ func (c *creatorState) adjust(i, delta int) {
 
 func creatorKeyMap() KeyMap {
 	km := KeyMap{quitItem()}
-	for _, k := range []string{"C", "N", "R", "B", "A", "S", "1", "2", "3", "4", "Up", "Down", "Left", "Right", "Enter", "Escape", "Backspace"} {
+	for _, k := range []string{"C", "N", "R", "X", "B", "A", "S", "1", "2", "3", "4", "Up", "Down", "Left", "Right", "Enter", "Escape", "Backspace"} {
 		km = append(km, keyItem{key: []string{k}, exec: func(gs *GameState) { gs.creatorKey(k) }})
 	}
 	return km
@@ -189,9 +168,11 @@ func (gs *GameState) creatorKey(key string) {
 	case "R":
 		gs.rollCaptain()
 	case "Left":
-		c.face = (c.face + len(portraitStyles) - 1) % len(portraitStyles)
+		c.face = (c.face + portraitCount - 2) % portraitCount
 	case "Right":
-		c.face = (c.face + 1) % len(portraitStyles)
+		c.face = (c.face + 2) % portraitCount
+	case "X":
+		c.face ^= 1
 	case "Up":
 		c.profile.Age = min(maxAge, c.profile.Age+1)
 	case "Down":
@@ -208,7 +189,7 @@ func (gs *GameState) creatorKey(key string) {
 		if c.name == "" || !c.profile.valid() || gs.startBlock(c.departure) != "" {
 			return
 		}
-		gs.setCaptainPortrait(c.face)
+		gs.company.Portrait = slices.Index(savedFaces[:], c.face) + 1
 		gs.company.Captain = c.name
 		gs.company.Profile = c.profile
 		gs.applyStart()
@@ -236,9 +217,9 @@ func (gs *GameState) creatorScreen() overlayScreen {
 		if taken {
 			help = "A sailor already uses this name. Try another."
 		}
-		return overlayScreen{title: "Captain", subtitle: "Sign the ship’s articles", rows: []overlayRow{
-			{kind: rowSection, text: "YOUR NAME"},
-			{kind: rowCallout, text: c.input + "_", subtext: help, selected: true},
+		return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "Sign the ship’s articles", rows: []overlayRow{
+			{kind: rowSection, text: "Your name"},
+			{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: c.input + "_", subtext: help, selected: true},
 			{buttons: []overlayAction{button("Delete", "Backspace", btnGhost, c.input == ""), button("Cancel", "Escape", btnGhost, false), button("Accept", "Enter", btnPrimary, name == "" || taken)}},
 		}}
 	}
@@ -252,10 +233,10 @@ func (gs *GameState) creatorScreen() overlayScreen {
 	p := c.profile
 	rows := []overlayRow{
 		{buttons: []overlayAction{button("Custom", "C", btnInfo, false), button("Roll again", "R", btnInfo, false), button("Start · "+gs.outfit(c.departure).name, "S", btnGhost, false)}},
-		{kind: rowCallout, text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
-		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: fmt.Sprintf("Portrait %d of %d", c.face+1, len(portraitStyles))}}, buttons: []overlayAction{button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
+		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Portrait   ·   " + []string{"Female", "Male"}[c.face%2]}}, buttons: []overlayAction{button("Switch sex", "X", btnGhost, false), button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: fmt.Sprintf("Age %d", p.Age)}}, buttons: []overlayAction{button("Younger", "Down", btnGhost, p.Age == minAge), button("Older", "Up", btnGhost, p.Age == maxAge)}},
-		{kind: rowSection, text: "BACKGROUND   ·   CHANGING IT RESETS ATTRIBUTES"},
+		{kind: rowSection, text: "Background   ·   Changing it resets attributes"},
 		{kind: rowCallout, text: p.Background, subtext: p.Ambition, buttons: []overlayAction{button("Change", "B", btnGhost, false)}},
 	}
 	for i := 0; i < len(p.Attributes); i += 4 {
@@ -266,17 +247,18 @@ func (gs *GameState) creatorScreen() overlayScreen {
 		rows = append(rows, row)
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{button("Back", "Escape", btnGhost, false), button("Attributes", "A", btnInfo, false), button("Take command", "Enter", btnPrimary, c.name == "")}})
-	return overlayScreen{title: "Captain", subtitle: "Create your captain", rows: rows}
+	return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "Create your captain", rows: rows}
 }
 
 func (gs *GameState) creatorStats() overlayScreen {
 	c := &gs.creator
 	left := c.remaining()
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   ↑ ↓ SELECT    ← REFUND    → SPEND", left)}}
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%d points left   ·   ↑ ↓ Select    ← refund    → spend", left)}}
 	for i, n := range c.stats {
+		skill, _ := attributePair(i)
 		rows = append(rows, overlayRow{kind: rowTableRow, selected: c.selected == i, striped: i%2 == 0,
 			cardAction: func() { c.selected = i },
-			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 165, text: fmt.Sprintf("%2d / 10", n), mono: true, bold: true, color: menuGold}, {x: 255, text: attributeEffect(i), maxW: 210, color: colorTextMuted}},
+			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 165, text: fmt.Sprintf("%2d / 10", n), mono: true, bold: true, color: menuGold}, {x: 255, text: talentLabels[skill], maxW: 210, color: colorTextMuted}},
 			buttons: []overlayAction{
 				{label: "Refund", disabled: n <= minAttribute, do: func() { c.adjust(i, -1) }},
 				{label: "Spend", style: btnInfo, disabled: n >= maxAttribute || left == 0, do: func() { c.adjust(i, 1) }},
@@ -284,5 +266,5 @@ func (gs *GameState) creatorStats() overlayScreen {
 		})
 	}
 	rows = append(rows, overlayRow{text: "Each pair earns +1 per 2 ranks above 10. Spend all points to continue."}, overlayRow{buttons: []overlayAction{gs.creatorButton("Cancel", "Escape", btnGhost, false), gs.creatorButton("Accept", "Enter", btnPrimary, left != 0)}})
-	return overlayScreen{title: "Captain", subtitle: "Starting attributes", rows: rows}
+	return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "Starting attributes", rows: rows}
 }

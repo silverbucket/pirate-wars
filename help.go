@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 
 	"pirate-wars/cmd/world"
 )
@@ -57,7 +56,7 @@ func (gs *GameState) helpOverlayScreen() overlayScreen {
 	for _, section := range helpScreenSections() {
 		rows = append(rows, overlayRow{
 			kind:   rowSection,
-			text:   strings.ToUpper(section.title),
+			text:   section.title,
 			height: 24,
 		})
 		for _, r := range section.rows {

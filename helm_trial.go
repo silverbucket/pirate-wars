@@ -96,11 +96,12 @@ func (gs *GameState) scoreTrial(h *officer) {
 	gs.travelRate, gs.tickProgress = 1, 0
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.setNotice(msg)
+	gs.notice.watchSpecific = t.total() == trialDistance/2
 }
 
 func (c *shipCompany) trialStory(t *helmTrial, side int) (string, string) {
 	rival := t.Heroes[1-side]
-	title := fmt.Sprintf("%s %d · Me %d", c.bondName(rival+1), t.Tiles[1-side], t.Tiles[side])
+	title := fmt.Sprintf("%s %d · %s %d", c.bondName(t.Heroes[side]+1), t.Tiles[side], c.bondName(rival+1), t.Tiles[1-side])
 	if t.total() < trialDistance {
 		if !c.trialAboard(t) {
 			if c.Away.Name != "" && c.Away.Home == rival {
@@ -108,7 +109,7 @@ func (c *shipCompany) trialStory(t *helmTrial, side int) (string, string) {
 			}
 			return title, "Our trial ended before we could settle it."
 		}
-		return title, fmt.Sprintf("My rival at the helm · %d course tiles left.", trialDistance-t.total())
+		return title, fmt.Sprintf("%d tiles left on our course trial.", trialDistance-t.total())
 	}
 	switch {
 	case t.Tiles[side] > trialDistance/2:
@@ -157,17 +158,21 @@ func (gs *GameState) startTrial() {
 func (gs *GameState) trialScreen() overlayScreen {
 	c := &gs.company
 	h := c.hero(gs.heroIndex)
-	rows := []overlayRow{{kind: rowSection, text: "ONE TRIAL PER HERO   ·   20 COURSE TILES"}}
+	rows := []overlayRow{{kind: rowSection, text: "One trial per hero   ·   20 tiles on a plotted course"}}
 	if t, side := c.trial(h); t != nil {
 		title, detail := c.trialStory(t, side)
-		rows = append(rows, overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(t.Heroes[1-side]+1)), text: title, subtext: detail})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: title, subtext: detail})
 	} else {
 		reason := gs.trialReason()
 		intro := "The current helmsman starts. Change watches in Assignments."
 		if reason != "" {
 			intro = reason
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, icon: wheelIcon, text: "At the helm · " + c.helmName(), subtext: intro})
+		icon := wheelIcon
+		if helm := c.helmsman(); helm != nil {
+			icon = portraitIcon + menuIcon(gs.face(helm.Home+1))
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, icon: icon, text: "At the helm · " + c.helmName(), subtext: intro})
 		if reason == "" {
 			rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Start trial (Enter)", style: btnSuccess, do: gs.startTrial}}})
 		}

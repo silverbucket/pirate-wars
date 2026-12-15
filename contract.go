@@ -23,7 +23,7 @@ func (gs *GameState) contractTerms() (economy.Good, int) {
 func (gs *GameState) contractLabel() string {
 	good, pay := gs.contractTerms()
 	if gs.clock.CurrentTick() > gs.job.due {
-		return "Contract expired · Keep cargo · Letter still pays"
+		return "Contract expired. Keep the cargo. Letter still pays."
 	}
 	day := gs.clock.TicksPerDay()
 	return fmt.Sprintf("%d %s · %dg · Due D%d %s", contractLot, good.Label(), pay, 1+gs.job.due/day, economy.ClockAt(day, gs.job.due).TimeOfDay())
@@ -75,9 +75,9 @@ func (gs *GameState) settleContract() {
 	good, pay := gs.contractTerms()
 	switch {
 	case gs.clock.CurrentTick() > gs.job.due:
-		gs.contractResult = "Contract expired · Cargo kept"
+		gs.contractResult = "Cargo contract expired · Keep or sell the cargo"
 	case gs.hold.Cargo.Amount(good) < contractLot:
-		gs.contractResult = "Contract short · Cargo kept"
+		gs.contractResult = "Too little cargo · Keep or sell what’s aboard"
 	default:
 		gs.hold.Cargo.Remove(good, contractLot)
 		market := gs.dockTown.Market()

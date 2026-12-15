@@ -18,9 +18,11 @@ const noticeDuration = 2500 * time.Millisecond
 
 // notice is a short-lived message shown across the top of the viewport.
 type notice struct {
-	text      string
-	shownAt   time.Time
-	discovery bool
+	discovery     bool
+	text          string
+	atSea         string
+	shownAt       time.Time
+	watchSpecific bool // A departure or trial reminder names the current watch.
 }
 
 // setNotice replaces any message on screen with text.
@@ -41,10 +43,18 @@ func (gs *GameState) discoveryHint(action string) string {
 	return "Furl sails (3) and press Enter to " + action + "."
 }
 
+// Restore the sea alert unless a menu action replaced it.
+func (gs *GameState) restoreSeaNotice() {
+	if gs.notice.atSea != "" {
+		gs.notice.text, gs.notice.atSea = gs.notice.atSea, ""
+		gs.notice.shownAt = time.Now()
+	}
+}
+
 // activeNotice returns the message still within its display window, or "".
 func (gs *GameState) activeNotice() string {
 	if time.Since(gs.notice.shownAt) <= noticeDuration {
-		if gs.notice.discovery {
+		if gs.notice.discovery && gs.notice.atSea == "" {
 			if gs.nearbyChest() != nil {
 				return "Treasure ashore · " + gs.discoveryHint("dig")
 			}
@@ -165,6 +175,9 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 
 	mid := viewportRect.Min.X + viewportRect.Dx()/2
 	y := viewportRect.Min.Y + 18
+	if ViewType == world.ViewTypeMiniMap {
+		y += 46
+	}
 	f := gfx.FaceMedium()
 	tw := gfx.TextWidthFace(msg, f)
 	th := gfx.TextHeightFace(f)

@@ -5,15 +5,16 @@ import (
 	"math"
 
 	"pirate-wars/cmd/economy"
-	"pirate-wars/cmd/hail"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/town"
+	"slices"
 )
 
 // Rumor keeps the destination tied to the report even after a trader changes course.
 type Rumor struct {
 	Text    string
 	TownID  string
+	Summary string `json:",omitempty"`
 	Quote   string `json:",omitempty"`
 	HeardAt int    `json:",omitempty"`
 }
@@ -35,15 +36,16 @@ func (r Rumor) HelmNote(clock *economy.Clock) string {
 }
 
 func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, here *town.Town, tick int) Rumor {
-	ship := collectShipRumors(cfg, npcs, towns, here)
-	short := collectTownShortRumors(cfg, towns)
+	local := func(r Rumor) bool { return here != nil && r.TownID == here.GetID() }
+	ship := slices.DeleteFunc(collectShipRumors(cfg, npcs, towns, here), local)
+	short := slices.DeleteFunc(collectTownShortRumors(cfg, towns), local)
 
 	choices := ship
 	if len(ship) == 0 || (len(short) > 0 && tick%2 != 0) {
 		choices = short
 	}
 	if len(choices) == 0 {
-		return Rumor{Text: "The tavern has no fresh leads."}
+		return Rumor{Text: "Haven’t heard anything worth passing on today."}
 	}
 	lead := choices[tick%len(choices)]
 	if lead.Quote != "" {
@@ -70,8 +72,13 @@ func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, he
 		if !ok {
 			continue
 		}
-		p := hail.PayloadFromNPC(&n)
-		lead := Rumor{TownID: dest.GetID(), Text: fmt.Sprintf("%s sails for %s carrying %s.", p.Name, p.Dest, p.Cargo)}
+		unit := "crates"
+		if n.TraderAmount() == 1 {
+			unit = "crate"
+		}
+		lead := Rumor{TownID: dest.GetID(),
+			Summary: fmt.Sprintf("%d %s of %s · %s", n.TraderAmount(), unit, n.TraderGood().Label(), n.GetName()),
+			Text:    fmt.Sprintf("I saw %s loading up for %s. Counted %d %s of %s.", n.GetName(), dest.GetName(), n.TraderAmount(), unit, n.TraderGood().Label())}
 		out = append(out, lead)
 		if towns == nil || here == nil || here.GetID() == lead.TownID {
 			continue
@@ -105,17 +112,17 @@ func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, he
 		}
 		ship := n.GetPos()
 		remaining := int(math.Round(math.Hypot(float64(to.X-ship.X), float64(to.Y-ship.Y))))
-		unit := "tiles"
+		distanceUnit := "tiles"
 		if remaining == 1 {
-			unit = "tile"
+			distanceUnit = "tile"
 		}
-		lead.Text = fmt.Sprintf("%s takes %d %s to %s. Ship %d %s out. Bid %dg now, %dg with that load alone.", p.Name, n.TraderAmount(), g.Label(), p.Dest, remaining, unit, now, after)
+		lead.Text = fmt.Sprintf("%s takes %d %s to %s. Ship %d %s out. Bid %dg now, %dg with that load alone.", n.GetName(), n.TraderAmount(), g.Label(), dest.GetName(), remaining, distanceUnit, now, after)
 		lead.Quote = g.Label()
 		if available {
-			lead.Quote += fmt.Sprintf(" · Cost %dg", cost)
+			lead.Quote += fmt.Sprintf(" · Origin %dg", cost)
 			lead.Text += fmt.Sprintf(" Buy here from %dg.", cost)
 		}
-		lead.Quote += fmt.Sprintf(" · Bid %dg\n~%dg after delivery", now, after)
+		lead.Quote += fmt.Sprintf(" · Bid %dg\nEst. %dg after cargo", now, after)
 		best, bestDistance, profitable = lead, distance, margin
 	}
 	if best.TownID != "" {
@@ -135,7 +142,7 @@ func collectTownShortRumors(cfg economy.Config, towns *town.Towns) []Rumor {
 			if economy.IsShortOnGood(cfg, market.Stock(g), g) {
 				out = append(out, Rumor{
 					TownID: t.GetID(),
-					Text:   fmt.Sprintf("%s is short on %s (stock %d).", t.GetName(), g.Label(), market.Stock(g)),
+					Text:   fmt.Sprintf("You trade with %s? They’re down to %d units of %s.", t.GetName(), market.Stock(g), g.Label()),
 					Quote:  fmt.Sprintf("%s shortage · Stock %d\nBid %dg", g.Label(), market.Stock(g), market.SellPrice(g, cfg)),
 				})
 			}

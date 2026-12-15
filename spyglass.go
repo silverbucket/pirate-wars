@@ -47,7 +47,7 @@ func (gs *GameState) recoverGlass() {
 	}
 	gs.company.Spyglass = glassStowed
 	gs.record(logEntry{Event: "Recovered a brass spyglass at the tavern"})
-	gs.setNotice("Spyglass stowed · At sea open Crew (K), then Gear (I)")
+	gs.setNotice("Spyglass stowed · At sea open Company (K), then Gear (I)")
 }
 
 func (gs *GameState) giveGlass(owner glassOwner) {
@@ -84,7 +84,7 @@ func (gs *GameState) gearKey(key string) bool {
 func (gs *GameState) gearScreen() overlayScreen {
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
-	s := overlayScreen{title: "Personal gear", subtitle: "Brass spyglass"}
+	s := overlayScreen{icon: spyglassIcon, title: "Personal gear", subtitle: "Brass spyglass"}
 	if c.Spyglass == glassMissing {
 		s.rows = []overlayRow{{kind: rowCallout, icon: spyglassIcon, text: "No spyglass aboard", subtext: "Visit a harbour tavern (T) to look for salvage."}}
 		return s
@@ -107,7 +107,11 @@ func (gs *GameState) gearScreen() overlayScreen {
 		current.buttons = []overlayAction{{label: "Stow (3)", do: func() { gs.giveGlass(glassStowed) }}}
 	}
 	choice := func(id glassOwner, key, name, benefit string) overlayRow {
-		row := overlayRow{kind: rowCallout, text: name, subtext: benefit}
+		face := hero.Home + 1
+		if id == glassCaptain {
+			face = c.Command.ID
+		}
+		row := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(face)), text: name, subtext: benefit}
 		if id == c.Spyglass {
 			row.selected = true
 			row.badge = "EQUIPPED"
@@ -117,10 +121,10 @@ func (gs *GameState) gearScreen() overlayScreen {
 		return row
 	}
 	s.rows = []overlayRow{
-		{kind: rowSection, text: "CURRENT HOLDER"},
+		{kind: rowSection, text: "Current holder"},
 		current,
-		{kind: rowSection, text: "CHOOSE WHO USES THE GLASS   ·   ONLY ONE BONUS AT A TIME"},
-		choice(glassCaptain, "1", "Captain "+c.Captain, fmt.Sprintf("X reveals merchant cargo and hands · Hunt %d tiles", base)),
+		{kind: rowSection, text: "Who gets the spyglass?   ·   Choose one bonus"},
+		choice(glassCaptain, "1", c.Captain+" · Captain (you)", fmt.Sprintf("X reveals merchant cargo and hands · Hunt %d tiles", base)),
 		choice(hero.glassID(), "2", hero.Name+" · "+gs.heroPost(), fmt.Sprintf("Hunt %d tiles · +%d from the glass · No cargo view", c.huntRange(hero), c.huntRange(hero)-base)),
 	}
 	if len(c.Companions) > 0 {

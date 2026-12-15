@@ -36,8 +36,8 @@ func TestOfficerKeepsIdentityAndEarnsOnceAcrossAssignments(t *testing.T) {
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("K")
 	gs.handleKeyPress("N")
-	if gs.company.Duty != quartermaster || !gs.job.accepted {
-		t.Fatal("changed duty with a letter aboard")
+	if gs.company.Duty != navigator || !gs.job.accepted {
+		t.Fatal("could not change duty with a letter aboard")
 	}
 	gs.handleKeyPress("Escape")
 	path := filepath.Join(t.TempDir(), "voyage.sav")
@@ -47,7 +47,7 @@ func TestOfficerKeepsIdentityAndEarnsOnceAcrossAssignments(t *testing.T) {
 	if err := gs.loadVoyage(path); err != nil {
 		t.Fatal(err)
 	}
-	if len(gs.history) != 1 || gs.history[0].Duty != quartermaster || gs.company.Duty != quartermaster || gs.job.reward != remote.reward || gs.company.Officer != before.Company.Officer {
+	if len(gs.history) != 1 || gs.history[0].Duty != quartermaster || gs.company.Duty != navigator || gs.job.reward != remote.reward || gs.company.Officer != before.Company.Officer {
 		t.Fatal("lost duty or terms on load")
 	}
 	port := gs.towns.GetByID(remote.destination)
@@ -61,11 +61,9 @@ func TestOfficerKeepsIdentityAndEarnsOnceAcrossAssignments(t *testing.T) {
 	if err := gs.loadVoyage(path); err != nil {
 		t.Fatal(err)
 	}
-	gs.handleKeyPress("K")
-	gs.handleKeyPress("N")
 	want := before.Company.Officer
 	want.XP++
-	if gs.company.navigation() != 1 || gs.playerSailing().PointOfSailClose <= bonus || gs.company.Duty != navigator || gs.company.Officer != want || gs.hold.Gold != before.Gold+remote.reward || len(gs.history) != 2 || gs.history[1].Duty != quartermaster {
+	if gs.company.navigation() != 1 || gs.playerSailing().PointOfSailClose <= bonus || gs.company.Duty != navigator || gs.company.Officer != want || gs.hold.Gold != before.Gold+remote.reward || len(gs.history) != 2 || gs.history[1].Duty != navigator {
 		t.Fatalf("wrong service record: %+v %+v", gs.company, gs.history)
 	}
 }
@@ -116,7 +114,7 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 		t.Fatal("favor should consume one good once")
 	}
 	press("Escape", "Escape")
-	tap("Crew (K)")
+	tap("Company (K)")
 	press("Right", "Q", "C", "N")
 	local.XP++
 	local.FavorDone = true
@@ -132,8 +130,8 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(loaded.company, *before.Company) || !reflect.DeepEqual(loaded.faces, gs.faces) {
-		t.Fatal("crew or portrait changed on restore")
+	if !reflect.DeepEqual(loaded.company, *before.Company) {
+		t.Fatal("crew changed on restore")
 	}
 	gs = loaded
 	ViewType = world.ViewTypeMainMap
@@ -156,13 +154,14 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 
 func TestUniqueTownHeroes(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 5)
-	seen := map[int]bool{gs.face(0): true, gs.face(1): true}
+	gs.castPortraits()
+	seen := map[int]bool{gs.portraits[gs.face(1)]: true}
 	names := map[string]bool{gs.company.Captain: true, gs.company.Officer.Name: true}
 	for i := range gs.towns.GetTowns() {
 		gs.dockTown = &gs.towns.GetTowns()[i]
 		hero := gs.localRecruit()
-		face := gs.face(hero.Home + 1)
-		if hero.Name == "" || names[hero.Name] || seen[face] {
+		face, ok := gs.portraits[gs.face(hero.Home+1)]
+		if !ok || hero.Name == "" || names[hero.Name] || seen[face] {
 			t.Fatalf("missing or duplicate hero at %s", gs.dockTown.GetName())
 		}
 		seen[face], names[hero.Name] = true, true

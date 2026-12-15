@@ -55,7 +55,7 @@ func (gs *GameState) practiceHelm() {
 	}
 	p.HelmTiles++
 	if p.HelmTiles == helmGoal {
-		report := name + " earned a helm choice · K then profile (P)"
+		report := name + " earned a helm bonus · K, select with ← →, then P"
 		if p == &gs.company.Profile {
 			report = "Captain earned a helm choice · K, C, P"
 		}
@@ -84,11 +84,11 @@ func (gs *GameState) practiceRow(p *character) overlayRow {
 		row.text = "Helm · " + p.HelmPerk.label()
 		row.subtext = "Applies only while steering."
 	} else if p.HelmTiles == helmGoal {
-		row.text = "Choose a helm bonus"
+		row.text = "Choose a speed bonus"
 		row.subtext = "Permanent · Only while steering"
 		row.buttons = []overlayAction{
-			{label: "Full +10% (1)", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
-			{label: "Half +40% (2)", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},
+			{label: "Full sail +10% (1)", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
+			{label: "Half sail +40% (2)", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},
 		}
 	}
 	return row

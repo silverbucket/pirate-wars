@@ -103,7 +103,7 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   %s aboard", gs.company.Hands, u.Morale, mealCount(gs.mealsLeft()))},
 		{text: "The hands have stopped work. The ship’s clock is paused."},
 		{kind: rowCallout, icon: purseIcon, text: "Pay the crew", subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
-		{kind: rowCallout, icon: hatIcon, text: "Ask " + gs.company.Officer.Name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Officer.Home+1)), text: "Ask " + gs.company.Officer.Name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
 		{text: hint},
 		{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}},

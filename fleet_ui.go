@@ -68,7 +68,7 @@ func (gs *GameState) fleetKey(key string) bool {
 func (gs *GameState) fleetScreen() overlayScreen {
 	f := gs.fleet
 	c := &gs.company
-	rows := []overlayRow{{kind: rowSection, text: "INDEPENDENT COMMAND   ·   TRADING SLOOP"}}
+	rows := []overlayRow{{kind: rowSection, text: "Independent command   ·   Trading sloop"}}
 	switch {
 	case f.Destination != "":
 		rows = append(rows, gs.sloopReport(true)...)
@@ -84,10 +84,12 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: "Buy a sloop", subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Buy %dg (B)", sloopCost), style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buySloop}}})
 		}
 		hero := "No helmsman"
+		icon := wheelIcon
 		if h := c.helmsman(); h != nil {
+			icon = portraitIcon + menuIcon(gs.face(h.Home+1))
 			hero = fmt.Sprintf("%s · Trust %+d · +%d%% watch speed", h.Name, h.trust(c.Command.ID), c.helmBonus(h))
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: hero, subtext: "Send a companion with +3 trust. The flagship loses its helmsman."})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: icon, text: hero, subtext: "Send a companion with +3 trust. The flagship loses its helmsman."})
 		if len(gs.order.ports) > 0 {
 			rows = append(rows, gs.sloopWatchRow())
 			if gs.order.mission == escortMission {
@@ -184,7 +186,7 @@ func (gs *GameState) missionReport(atYard bool) []overlayRow {
 		status = "Recalled to " + port.GetName()
 		expenses += cost
 	}
-	rows := []overlayRow{{kind: rowCallout, icon: hatIcon, text: "Captain " + gs.company.Away.Name, subtext: status}, {text: fmt.Sprintf("%d company hands · %d hired · %dg per leg", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, cost)}}
+	rows := []overlayRow{{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Away.Home+1)), text: "Captain " + gs.company.Away.Name, subtext: status}, {text: fmt.Sprintf("%d company hands · %d hired · %dg per leg", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, cost)}}
 	if f.Mission == raidMission {
 		rows = append(rows, gs.raidReport(expenses)...)
 	} else if f.Mission == patrolMission {

@@ -171,18 +171,41 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	drawTextCentered(dst, truncateText(gs.courseLabel(), sidePanelRect.Min.X-chart.Max.X-12, gfx.FaceHeading()), cx, 200, gfx.FaceHeading(), colorHeadingNeedle)
 	drawTextCentered(dst, "Orders · "+gs.course.orderLabel(), cx, 228, gfx.FaceMedium(), colorText)
 	drawTextCentered(dst, gs.plannerLabel(), cx, 252, gfx.FaceMedium(), menuGold)
-	help := []string{"Tap water to plot.", "Arrows move 1 tile.", "WASD moves 10.", "Space adds a point.", "", "Tap a port to mark", "or cycle with P."}
-	if gs.company.helmsman() == nil {
-		help = append(help, "N holds heading.", "Assign a helmsman", "with K, A, E at sea.")
-	} else if gs.canPlotPort() {
-		help = append(help, "N sails to a mark", "or follows points.")
-	} else if gs.company.captainCanPlot() {
-		help = append(help, "T to plot as captain.", "N follows points.")
-	} else {
-		help = append(help, "Earn 1 XP to plot", "a port route.", "N follows points.")
+	port := gs.markedPort()
+	title, hint := "Choose a port", "Choose a name on the left or a dot on the chart."
+	switch {
+	case len(gs.course.Points) == 0 && port != nil && port == gs.adjacentDockTown():
+		title, hint = "Alongside", "Close the chart (M), then choose Dock (Enter)."
+		if gs.standing(port.GetFlag()).Reopens > 0 {
+			title, hint = "Port closed", gs.portStanding(port.GetFlag())
+		}
+	case gs.company.helmsman() == nil:
+		title, hint = "No helmsman", "For port routes, close the chart (M). Pick a helmsman in Company (K), Assignments (A)."
+	case len(gs.course.Points) > 0:
+		title, hint = "Follow your route", "Set course (N) follows the points. Clear chart (C) removes them."
+	case !gs.canPlotPort():
+		title, hint = "Manual route", "Port routes need 1 XP as captain or navigator, or 12 total Seamanship and Knowledge as captain."
+		if gs.company.captainCanPlot() {
+			hint = "Choose Plot yourself (T) or assign a navigator with 1 XP."
+		}
+	case port != nil:
+		title, hint = "Port marked", "Choose Estimate (V) to plan or Set course (N) to sail."
 	}
-	for i, line := range help {
-		drawTextCentered(dst, line, cx, 292+i*24, gfx.FaceBody(), colorText)
+	drawTextCentered(dst, title, cx, 300, menuLabel, menuGold)
+	for i, line := range wrapTextPixels(hint, 166, gfx.FaceMedium()) {
+		drawTextCentered(dst, line, cx, 333+i*19, gfx.FaceMedium(), colorText)
+	}
+	follow := "N sets sail."
+	if gs.company.helmsman() == nil {
+		follow = "Set sail, then N holds your heading. Steer each turn."
+		if gs.course.PortID != "" || len(gs.course.Points) == 0 && port != nil {
+			follow = "Clear chart (C) before using N to hold a heading."
+		}
+	}
+	ornament(dst, cx, 442, 68)
+	drawTextCentered(dst, "Waypoints", cx, 460, menuLabel, menuGold)
+	for i, line := range wrapTextPixels("Click water or use arrows and Space. WASD moves 10 tiles. "+follow, 168, gfx.FaceMedium()) {
+		drawTextCentered(dst, line, cx, 492+i*19, gfx.FaceMedium(), colorText)
 	}
 	if l := gs.treasureClue(); l != nil {
 		drawTextCentered(dst, truncateText(l.name, sidePanelRect.Min.X-chart.Max.X-8, gfx.FaceMedium()), cx, 594, gfx.FaceMedium(), colorBrassBright)
@@ -205,6 +228,6 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		} else if !gs.world.IsPassableByBoat(at) {
 			label, ink = "Land", colorDanger
 		}
-		drawTextCentered(dst, fmt.Sprintf("%s · %d, %d", label, at.X, at.Y), cx, 567, gfx.FaceMedium(), ink)
+		drawTextCentered(dst, fmt.Sprintf("%s · %d, %d", label, at.X, at.Y), cx, 670, gfx.FaceMedium(), ink)
 	}
 }

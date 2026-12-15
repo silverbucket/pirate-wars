@@ -28,6 +28,7 @@ const (
 	dockPageFleet
 	dockPageInterview
 	dockPageHome
+	dockPagePartWays
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -197,6 +198,13 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		return gs.storesScreen()
 	case dockPageInterview:
 		return gs.interviewScreen()
+
+	case dockPagePartWays:
+		h := gs.company.hero(gs.heroIndex)
+		return overlayScreen{title: "Part ways with " + h.Name + "?", rows: []overlayRow{
+			{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "This hero will leave your crew permanently.", subtext: "In one day, they’ll take command of a merchant ship. You can’t hire them again."},
+			{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: func() { gs.dockPage = dockPageRecruit }}, {label: "Part ways (Y)", style: btnWarn, do: gs.partWays}}},
+		}}
 	case dockPageRecruit:
 		return gs.recruitScreen()
 	case dockPageMerchant:
@@ -214,7 +222,7 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	rows := gs.courierRows()
 	km := dockKeyMap()
-	recruit := "Hire heroes and hands · Help your companions"
+	recruit := "Hire crew or help a hero earn experience"
 	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, gs.company.fullWatch())
 	}
@@ -224,32 +232,33 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	} else if gs.job.destination != "" {
 		tavernDetail = "Rumours, chart leads and smuggling tips"
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: "ASHORE"})
+	rows = append(rows, overlayRow{kind: rowSection, text: "Ashore"})
 	for _, stop := range []struct {
 		icon         menuIcon
 		name, detail string
 		page         dockPage
 	}{
-		{hatIcon, "Recruit", recruit, dockPageRecruit},
+		{anchorIcon, "Recruit", recruit, dockPageRecruit},
 		{purseIcon, "Merchant", "Trade goods and sign delivery contracts", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs, sails and fleet", dockPageShipwright},
-		{breadIcon, "Supplies", "Payday · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
+		{breadIcon, "Supplies", "Rations and pay · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
 	} {
 		open := func() { gs.openDockPage(stop.page) }
 		if stop.page == dockPageTavern {
 			open = gs.openTavern
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, height: 72, icon: stop.icon, text: stop.name, subtext: stop.detail, cardAction: open, buttons: []overlayAction{{label: barLabelFor(km, stop.name), do: open}}})
+		rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: stop.icon, text: stop.name, subtext: stop.detail, shop: stop.page, cardAction: open, buttons: []overlayAction{{label: barLabelFor(km, stop.name), do: open}}})
 	}
-	index := 0
-	for i := range rows {
-		if rows[i].cardAction != nil {
-			rows[i].selected = index == gs.dockFocus
-			index++
+	// Keep the selected shop when the letter action appears or disappears.
+	selected := -1
+	for i, row := range rows {
+		if row.cardAction != nil && (selected < 0 || row.shop == gs.dockFocus) {
+			selected = i
 		}
 	}
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: gs.portStanding(gs.dockTown.GetFlag()), rows: rows}
+	rows[selected].selected = true
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: gs.portStanding(gs.dockTown.GetFlag()), icon: anchorIcon, rows: rows}
 }
 
 // dockMerchantScreen lists the town market with aligned columns, keyboard row
@@ -264,10 +273,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		{
 			kind: rowTableHeader,
 			cols: []tableCol{
-				{x: 72, text: "Goods"},
-				{x: 188, text: "Hold", right: true},
-				{x: 251, text: "Stock", right: true},
-				{x: 316, text: "Your deal"},
+				{x: 60, text: "Goods"},
+				{x: 285, text: "Hold", right: true},
+				{x: 435, text: "Stock", right: true},
+				{x: 545, text: "Buy"}, {x: 710, text: "Sell"},
 			},
 		},
 	}
@@ -294,7 +303,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			sellBtnLabel = "Cannot sell"
 		}
 		if i == gs.merchantSel {
-			selectedSummary = fmt.Sprintf("%s   ·   ↑/↓ Select    B Buy    V Sell    ·    Prices shift with every unit.", good.Label())
+			selectedSummary = fmt.Sprintf("%s   ·   ↑/↓ Select    B Buy    V Sell    ·    Choose how many to trade below. Prices change with each unit.", good.Label())
 			if canBuy {
 				buyBtnLabel += " (B)"
 			}
@@ -344,7 +353,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		if len(details) > 0 {
 			height += 22
 		}
-		// Buy = warm brass (gold spent); Sell = emerald (gold earned).
+		buyStyle, sellStyle := btnGhost, btnGhost
+		if i == gs.merchantSel {
+			buyStyle, sellStyle = btnPrimary, btnSuccess
+		}
 		rows = append(rows, overlayRow{
 			kind:     rowTableRow,
 			striped:  i%2 == 1,
@@ -353,16 +365,16 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
 				good.Label(), stock, buyPrice, sellPrice),
 			cols: []tableCol{
-				{x: 72, text: good.Label(), color: colorText, bold: true},
-				{x: 188, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
-				{x: 251, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
+				{x: 60, text: good.Label(), color: colorText, bold: true},
+				{x: 285, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
+				{x: 435, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
 			},
 			buttons: []overlayAction{
 				{
 					label:          buyBtnLabel,
 					disabled:       !canBuy,
 					disabledReason: buyReason,
-					style:          btnPrimary,
+					style:          buyStyle,
 					minWidth:       btnMinW,
 					do: func() {
 						gs.merchantSel = i
@@ -373,7 +385,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 					label:          sellBtnLabel,
 					disabled:       !canSell,
 					disabledReason: sellReason,
-					style:          btnSuccess,
+					style:          sellStyle,
 					minWidth:       btnMinW,
 					do: func() {
 						gs.merchantSel = i
@@ -410,9 +422,8 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		}},
 	)
 	return overlayScreen{
-		title:    fmt.Sprintf("Merchant — %s", t.GetName()),
-		subtitle: "Market Day",
-		rows:     rows,
+		title: fmt.Sprintf("Merchant — %s", t.GetName()),
+		rows:  rows,
 	}
 }
 
@@ -426,7 +437,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	lines := wrapTextPixels(quoted, overlayWidth-2*overlayPadding-64, gfx.FaceTitle())
 
 	rows := []overlayRow{
-		{kind: rowSection, text: "OVERHEARD AT THE BAR"},
+		{kind: rowSection, text: "The barkeep leans in"},
 		{
 			kind:        rowCallout,
 			quoteLines:  lines,
@@ -448,7 +459,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	var actions []overlayAction
 	if gs.tavernRumor.TownID != "" {
 		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {
-			detail := bearingTo(gs.player.GetPos(), port)
+			detail := bearingTo(gs.player.GetPos(), port) + "   ·   Mark this port to see its direction at sea."
 			if gs.markedPort() != nil {
 				detail += "   ·   Replaces your current chart mark"
 			}
@@ -483,9 +494,8 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 		overlayRow{buttons: actions},
 	)
 	return overlayScreen{
-		title:    fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
-		subtitle: "Loose Lips",
-		rows:     rows,
+		title: fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
+		rows:  rows,
 	}
 }
 
@@ -497,7 +507,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 
 	rows := []overlayRow{
 		gs.repairRow(), gs.kitRow(),
-		{kind: rowSection, text: "AVAILABLE REFITS"},
+		{kind: rowSection, text: "Available refits"},
 	}
 
 	var actions []overlayAction
@@ -528,7 +538,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		rows = append(rows, overlayRow{
 			kind: rowCallout,
 			icon: sailIcon, text: fmt.Sprintf("Fine Sails  (+%.2f hull speed)", bonus),
-			subtext:     fmt.Sprintf("Catch lighter winds. Your purse drops from %d to %d gold.", gs.hold.Gold, gs.hold.Gold-cost),
+			subtext:     fmt.Sprintf("Sail faster on every trip. You’ll have %d gold left after paying %d.", gs.hold.Gold-cost, cost),
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorBrassBright,
 			badgeBg:     colorPrimaryBg,
@@ -536,7 +546,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			accentColor: colorHeadingNeedle,
 		})
 		actions = append(actions, overlayAction{
-			label: "Buy fine sails (Enter)",
+			label: "Buy fine sails (B)",
 			style: btnSuccess,
 			do:    gs.buyFineSails,
 		})
@@ -554,9 +564,8 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		overlayRow{buttons: actions},
 	)
 	return overlayScreen{
-		title:    fmt.Sprintf("Shipwright — %s", gs.dockTown.GetName()),
-		subtitle: "Hull & Rigging",
-		rows:     rows,
+		title: fmt.Sprintf("Shipwright — %s", gs.dockTown.GetName()),
+		rows:  rows,
 	}
 }
 
@@ -581,6 +590,9 @@ func (gs *GameState) buyFineSails() {
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
 	if p == dockPageMenu {
+		if gs.dockFocus == dockPageMenu && gs.job.accepted && gs.markedLead.TownID == gs.job.destination {
+			gs.dockFocus = dockPageRecruit
+		}
 		gs.estimateLetter()
 	}
 	if p == dockPageStores {
@@ -594,7 +606,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 // openTavern picks a fresh rumour once per port visit and shows the tavern page.
 func (gs *GameState) openTavern() {
 	if !gs.tavernVisited {
-		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, int(gs.clock.CurrentTick()))
+		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, gs.clock.CurrentTick())
 		gs.tavernVisited = true
 	}
 	gs.dockPage = dockPageTavern
@@ -618,12 +630,13 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 // enterDock opens the dock overlay for a town.
 func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
+	gs.notice = notice{}
 	gs.dockTown = t
 	gs.updateCourier()
 	gs.collectBounty()
 	gs.contrabandOpen = gs.contractResult == "" && gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
+	gs.dockFocus = dockPageMenu
 	gs.openDockPage(dockPageMenu)
-	gs.dockFocus = 0
 	gs.merchantSel = 0
 	gs.merchantQty = 1
 	gs.tavernVisited = false

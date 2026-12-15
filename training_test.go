@@ -62,6 +62,8 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 	if graduate.XP != 1 || !strings.Contains(offer, graduate.Name) || graduate.Mentor != before.Company.Teacher {
 		t.Fatal("wrong graduate", graduate)
 	}
+	gs.castPortraits()
+	painting := gs.portraits[gs.face(graduate.Home+1)]
 	press("A", "E", "K", "Enter", "Escape", "K", "Right", "Right", "N")
 	if gs.company.Officer != graduate || gs.company.helmsman() != &gs.company.Officer {
 		t.Fatal("officer promotion changed identity or lost helm")
@@ -70,9 +72,13 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 	if err != nil || after.company.Officer != graduate || after.company.helmsman() != &after.company.Officer {
 		t.Fatal("lost promoted hero on reload", err)
 	}
+	after.castPortraits()
+	if cell, ok := after.portraits[after.face(after.company.Officer.Home+1)]; !ok || cell != painting {
+		t.Fatal("graduate changed paintings after promotion and reload")
+	}
 }
 
-func TestTrainingRatesAndPortraits(t *testing.T) {
+func TestTrainingRatesAndPromotionLimit(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	c := &gs.company
 	gs.trainHands()
@@ -92,13 +98,13 @@ func TestTrainingRatesAndPortraits(t *testing.T) {
 		gs.companyPage = handsPage
 		gs.promoteHand()
 		h := c.hero(len(c.Companions))
-		if !c.valid() || h.Home != id || gs.face(h.Home+1) == gs.face(0) {
+		if !c.valid() || h.Home != id {
 			t.Fatal("invalid graduate", h)
 		}
 	}
 	gs.trainHands()
 	if c.Training != 0 {
-		t.Fatal("trained beyond available portraits")
+		t.Fatal("trained beyond the promotion limit")
 	}
 	c.Training = trainingGoal
 	if c.valid() {

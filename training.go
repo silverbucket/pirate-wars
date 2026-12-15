@@ -10,8 +10,8 @@ import (
 
 const trainingGoal = 80
 
-// The first two portraits belong to the captain and starting officer.
-// Town recruits keep the next slots. Deck promotions use the spare portraits.
+// The seeded name styles reserve two slots for the captain and starting
+// officer. Four slots after the town recruits are available for promotions.
 const lastHeroID = len(portraitStyles) - 2
 
 func (c *shipCompany) nextPromotion() int {
@@ -65,7 +65,7 @@ func (gs *GameState) graduate(id int) officer {
 	profile := generatedCharacter(gs.seed, id+1)
 	profile.Background = "Deckhand"
 	profile.Ambition = "Train the next watch."
-	style := portraitStyles[gs.face(id+1)]
+	style := portraitStyles[gs.faces[id+1]]
 	name := common.GenerateCrewName(rng, style)
 	for gs.graduateNameTaken(name) {
 		name = common.GenerateCrewName(rng, style)
@@ -110,9 +110,9 @@ func (gs *GameState) promoteHand() {
 
 func (gs *GameState) trainingRow() overlayRow {
 	c := &gs.company
-	row := overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Watch training · %d / %d", c.Training, trainingGoal), subtext: "1 per tile sailed · Assign a first mate to mentor the watch."}
+	row := overlayRow{kind: rowCallout, icon: bellIcon, text: fmt.Sprintf("Watch training · %d / %d", c.Training, trainingGoal), subtext: fmt.Sprintf("At %d points you can promote a deckhand to hero. Sail one tile for 1 point.", trainingGoal)}
 	if mentor := c.specialist(firstMate); mentor != nil {
-		row.subtext = fmt.Sprintf("%s mentors the watch · %d per tile sailed", mentor.Name, c.trainingRate())
+		row.subtext = fmt.Sprintf("%s trains deckhands · %d points per tile · Promote a deckhand at %d", mentor.Name, c.trainingRate(), trainingGoal)
 	}
 	id := c.nextPromotion()
 	switch {
@@ -122,10 +122,12 @@ func (gs *GameState) trainingRow() overlayRow {
 		row.subtext = "Need two ready hands. Recruit or wait for recovery."
 	case c.Training == trainingGoal:
 		hero := gs.graduate(id)
+		row.icon = portraitIcon + menuIcon(gs.face(id+1))
 		row.text = hero.Name + " · Passed the watch trial"
-		row.subtext = fmt.Sprintf("1 XP · Trained by %s · Costs 1 hand", hero.Mentor)
+		row.subtext = "“I’ve passed my watch trial. Will you promote me, Captain?”"
+		row.detail = fmt.Sprintf("Trained by %s · One deckhand becomes a hero with 1 XP", hero.Mentor)
 		if penalty := c.watchPenalty(c.readyHands() - 1); penalty > 0 {
-			row.subtext = fmt.Sprintf("1 XP · Costs 1 hand · %d ready after · −%d%% speed", c.readyHands()-1, penalty)
+			row.detail = fmt.Sprintf("1 XP · Costs 1 hand · %d ready after · −%d%% speed", c.readyHands()-1, penalty)
 		}
 		row.buttons = []overlayAction{{label: "Promote (M)", style: btnInfo, do: gs.promoteHand}}
 	}

@@ -1972,3 +1972,144 @@ Plot the starting berth and return at tick 375. Enter, U, B spent
 Buy another ration. Five gold and four meals remained, with no debt,
 letters or cargo sales. The standard start finished the same test
 with 52g and four meals after paying 6g in wages.
+
+## Reading the watch and changing officers
+
+Try seed 42 at 1280×800. The [dock](screenshots/dock.jpg), [market](screenshots/market.jpg)
+and [quarters](screenshots/voyage.jpg) put the board over the scene.
+Compare the [Moon Key tavern](screenshots/tavern.jpg) with the
+[Rose Cay tavern](screenshots/jungle-tavern.jpg). The game selects
+eight harbor views and four variations per shop by port and seed.
+
+### Who is speaking?
+
+At Moon Key, Enter then H showed [Hailey asking for rum](screenshots/recruit.jpg)
+to toast the friends she lost. R hired Barbara, who wanted to celebrate
+her diving partner’s first pearl. M, B and H bought one rum and returned to Hailey.
+[Give 1 rum](screenshots/favorReady.jpg) removed one rum and showed
+[her reply and both XP awards](screenshots/favorDone.jpg). In the guide,
+Z and a click on End guide both recentered Recruit and Merchant. The
+buttons used to stay 156 pixels to the right. All four checks now
+showed zero displacement. Down moved focus on Supplies without buying.
+Enter bought the selected ration. Clicking Next on Heroes cleared focus.
+
+The [captain](screenshots/captain.jpg) has a gold frame and a You label.
+In [creation](screenshots/creator.jpg), X switches sex and age crosses
+five painted stages per face across 20 pairs. With Switch sex focused,
+moving the pointer over Take command kept Enter on Switch sex.
+After 90 Enter presses on Younger or Older the draft stayed open
+at 18 or 80. Tab and Shift+Tab moved off the disabled control. Long
+passage showed 46 gold and six rations before and after taking command.
+A fitted capstan showed 12 berths. A captain at 70 health showed the
+recovery per midnight meal.
+
+The game picks from 150 crew paintings by age and name style, then
+varies crop, direction and warmth by seed. Across 300 seeds every
+35-person cast used distinct paintings. All 36 legacy captain slots
+kept their sex with new art. Four graduates from an old save kept
+their portraits aboard and away on the trading sloop. Jasper previously
+changed paintings when away. The watch trial, promotion and mentor
+profile also kept one portrait for the graduate.
+
+Barbara beat Hailey 12–8 in the helm trial. Each account showed the
+speaker’s portrait. In a separate trial, K, A, Right, E, K at the halfway
+pause changed helmsmen without losing the course or repeating the alert.
+Space resumed sailing and ten tiles each earned both heroes 4%.
+
+At Supper, sharing a ration recorded a friendship. Barbara’s profile
+showed 3 XP and zero deliveries. At 60/90 health it showed her scar
+and 15 health per midnight meal. Raising Seamanship took the pair
+with Knowledge from 13 to 14 and the speed bonus from 1% to 2%.
+
+### Can I safely change the watch?
+
+Enter alone on Recruit showed one hint. Down highlighted Hire and
+left 50g aboard. Enter then hired Barbara for 11g. Repeated presses
+and a double-click left her aboard. L opened a separate question.
+Both Quit and Ctrl+Q opened the quit prompt. Esc returned to the
+same question with Barbara aboard and shop shortcuts still blocked.
+Down and Enter kept her aboard. L then clicking Part ways confirmed
+departure. A Cook had to leave the post first and a first officer
+needed a replacement. Sponsoring Barbara for 16g instead left 34g
+and the guide recommended promoting her to navigate.
+
+### Who gets paid?
+
+On [Assignments](screenshots/letter.jpg), all eleven posts fit with
+a letter aboard. Barbara’s preview showed +34% while Hailey, on duty,
+gave +26%. [Keyboard focus](screenshots/focus.jpg) stayed on Promote
+after one pixel of pointer movement. The previous officer kept steering
+and gained the dedicated helm bonus. Assigning Barbara as Cook while
+she steered cut her bonus from 12% to 2%. Replacing her as Cook restored
+12%. Promoting her straight from Cook left it at 2% as shown.
+
+After signing a timed order for three cloth and promoting Barbara,
+a reload kept the deadline at tick 480. Delivery paid 11 gold for
+the letter and 18 for the cargo. Barbara earned 1 XP. At tick 481 an
+undelivered contract expired but the letter still paid. A save with
+50 extra gold added to the quote was rejected. On the second route
+a former smuggler earned share credit for brokering a 16-gold letter
+even after changing duty. Taking over a navigator’s letter gave no
+share credit. With a different officer delivering after a reload,
+the signer and delivery officer each received the correct credit.
+
+Switching away from the navigator [stopped the port course](screenshots/midway.jpg).
+Captain-plotted courses continued. The [sailing panel](screenshots/sail.jpg)
+showed 5.5 tiles/h under full sail. After helm reassignment it showed
+0.0 tiles/h while furled and one N prompt to resume. Shadow and
+Intercept restarted through the spyglass. The [chart](screenshots/chart.jpg)
+shows Rum Harbour marked. Marking Moon Key alongside suggested M then
+Enter, which docked the ship. With a staged
+lighthouse clue, G then Right showed coordinates below the shortcut.
+
+### What survives a change of plans?
+
+- **Staffing.** Hailey’s 3g share left 16g for Santa Luz. Barbara’s
+  1g share left 18g in preview, after promotion and at the dock.
+  Food reduced the estimate to 16g net. With Barbara as a former
+  smuggler, the receipt named Hailey for delivery XP and Barbara
+  for her share, 1 XP and trust. A ration order showed the pause
+  warning beside both the 1 XP requirement and the trained preview.
+- **Succession.** Staged reloads paid 18g after Barbara died, took
+  command or left. Another paid 14g with Jorge away on the sloop.
+  Hailey earned 1 XP on each delivery. As captain Barbara kept her
+  portrait, gained the gold frame and saw one active objective.
+  Her receipt showed the 1g share already deducted at signing.
+- **Guided crossings.** After clearing the mark and reloading, plotting
+  as captain with Hailey as quartermaster paid 16g at Santa Luz.
+  Starting with an empty helm and assigning Hailey paid 11g at Rum
+  Harbour. Each receipt named her for the delivery XP. With no
+  helmsman, clearing the mark and pressing M, 2, N held a heading.
+- **Marks and trade.** After M, C, M cleared Rum Harbour, P on the
+  chart or J in port restored it. With a manual waypoint set, the
+  guide and chart both warned that choosing a port would replace
+  it. P replaced the waypoint. From Moon Key to Rum Harbour, Heroes showed the shortest
+  route (37 tiles), the dock the planned route (45 tiles), and the
+  chart the direct distance (30 tiles).
+  A staged detour to Santa Luz changed the remaining estimate to
+  219 tiles and 75 hours. The signed quote stayed at 11g.
+  After Enter without a selection, leaving Voyage or Recruit restored
+  the Moon Key banner immediately. Swapping to Barbara just after departure
+  kept the course and dismissed Hailey’s sailing announcement.
+  Relieving the watch showed “Steering stopped” back at sea.
+  After reassignment the helm panel offered N to resume.
+  A staged tavern report survived
+  reselecting the port and reloading. The lookout showed Anne Bonny’s
+  12 crates of cloth beside the 11g letter. The Moon Key tavern
+  showed the trader 238 tiles out, a 4g rum bid and an estimated
+  3g bid after that shipment. The 4g rum bid aged from
+  fresh to one day old across a reload. At a staged berth the bid
+  stayed visible alongside, on the chart and after the 11g delivery.
+- **Dock selection.** Select each shop and use T, P, Esc to mark a
+  report for the letter’s port, then another port. Across all ten
+  transitions Enter opened the same highlighted shop as the Mark
+  destination action appeared or gave way to the Marked badge.
+  At Coral Gate’s shipwright, Right changed the sloop destination
+  from Old Lantern to Driftwood and Down changed rum to powder.
+  Left and Up restored the original orders.
+
+**Balance question.** A quartermaster can broker the longer route
+and hand it to a navigator immediately. The agreed share still comes
+out of the payment. Compare travel time and meals across more routes
+before changing the incentive. Check whether players expect a replaced
+first officer to keep steering when they promote a specialist.

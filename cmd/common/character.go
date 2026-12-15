@@ -68,6 +68,17 @@ var pirateNames = []struct {
 	{"Titus", Masculine}, {"Anthony", Masculine},
 }
 
+// CrewNameStyle recovers the first-name style used for a saved crew member.
+func CrewNameStyle(name string) NameStyle {
+	first, _, _ := strings.Cut(name, " ")
+	for _, n := range pirateNames {
+		if n.name == first {
+			return n.style
+		}
+	}
+	return AnyName
+}
+
 func GenerateCaptainName(rng *rand.Rand) string {
 	return generateName(rng, AnyName, false)
 }

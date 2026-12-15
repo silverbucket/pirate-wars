@@ -36,7 +36,16 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 		t.Fatal("helmsman left while assigned")
 	}
 	gs.company.Helm = 0
-	keys("L", "R", "Escape", "Escape")
+	gs.refreshActionBar()
+	keys("Down", "Enter")
+	if gs.dockPage != dockPagePartWays || len(gs.company.Companions) != 1 {
+		t.Fatal("parting needs confirmation")
+	}
+	keys("Down", "Enter")
+	if gs.dockPage != dockPageRecruit || len(gs.company.Companions) != 1 {
+		t.Fatal("first choice should keep the companion")
+	}
+	keys("L", "Y", "R", "Escape", "Escape")
 	if len(gs.company.Companions) != 0 || gs.company.Former.Hero != h || gs.company.captainXP() != 1 {
 		t.Fatal("departure lost service history or let the same recruit sign on twice")
 	}

@@ -9,6 +9,7 @@ import (
 // Helm stores Home + 1 so the assignment follows a hero through promotions.
 // Older voyages use zero, with the first officer covering the wheel.
 const greenWatch = -1
+const dedicatedHelmBonus = 10
 
 func (c *shipCompany) helmsman() *officer {
 	if c.Helm == 0 {
@@ -40,7 +41,7 @@ func (c *shipCompany) helmBonus(h *officer) int {
 	}
 	bonus := 2 * (h.Profile.bonus(sailingSkill) + min(h.XP, 5))
 	if !c.sharedHelm(h) {
-		bonus += 10
+		bonus += dedicatedHelmBonus
 	}
 	return bonus + c.trialBonus(h)
 }
@@ -53,14 +54,39 @@ func (gs *GameState) toggleHelm() {
 	hero := c.hero(gs.heroIndex)
 	if c.helmsman() == hero {
 		c.Helm = greenWatch
-		if gs.course.Active || gs.pursuit.Mode != 0 {
-			gs.stopCourse("Helmsman relieved · Set sail and press N to hold heading")
+		if gs.course.PortID != "" || len(gs.course.Points) > 0 || gs.pursuit.ID != "" {
+			gs.notice = notice{}
+		}
+		if gs.pursuit.Mode != 0 || gs.course.Active {
+			message := "Steering stopped · Assign a helmsman to resume"
+			if gs.pursuit.Mode != 0 {
+				message = "Pursuit stopped · Assign a helmsman to pursue again"
+			}
+			gs.stopCourse(message)
+			gs.notice.atSea = message
 		}
 	} else {
-		if gs.course.Active && c.helmsman() == nil {
-			gs.stopCourse("Helmsman assigned · N for a new course")
+		if c.helmsman() == nil {
+			message := "Open the chart (M)"
+			if !gs.course.Active && gs.pursuit.ID != "" {
+				message = "Pick a ship with X to pursue"
+			} else if gs.course.PortID != "" || len(gs.course.Points) > 0 {
+				message = "Press N to resume"
+			}
+			hint := "Back to sea (K) · " + message
+			if gs.course.Active {
+				gs.stopCourse(hint)
+			} else {
+				gs.setNotice(hint)
+			}
+			if gs.course.PortID == "" && len(gs.course.Points) == 0 {
+				gs.notice.atSea = message
+			}
 		}
 		c.Helm = hero.Home + 1
+		if gs.notice.watchSpecific {
+			gs.notice = notice{}
+		}
 	}
 	gs.preview = nil
 }
