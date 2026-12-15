@@ -317,7 +317,10 @@ func (p *shipPainter) draw(dst *ebiten.Image, v shipView, x, y float64, m Motion
 		p.target = ebiten.NewImage(160, 160)
 	}
 	r := rigFor(v.ship.GetID(), v.ship.GetShipType())
-	roll, bob := swell(v.ship, m.Time)
+	if m.Reduced {
+		v.bank = 0
+	}
+	roll, bob := m.swell(v.ship)
 	angle := v.heading + roll*(.4+m.Breeze)
 	s, c := math.Sincos(v.heading)
 	wx := (c*m.WindX + s*m.WindY) * m.Breeze

@@ -35,6 +35,9 @@ func drawScenery(dst *ebiten.Image, at common.Coordinates, terrain common.Terrai
 			return
 		}
 	case common.TerrainTypeOpenWater, common.TerrainTypeDeepWater:
+		if motion.Reduced {
+			return
+		}
 		if h%23 == 1 && (motion.WindX != 0 || motion.WindY != 0) {
 			drawGust(dst, x+cell/2, y+cell/2, motion, float64(h%997)/997)
 			return

@@ -417,12 +417,16 @@ func (gs *GameState) saveVoyage(path string) error {
 		return err
 	}
 	digest := sha256.Sum256(data)
-	f, err := os.CreateTemp(filepath.Dir(path), ".voyage-*")
+	return writeAtomic(path, append(digest[:], data...))
+}
+
+func writeAtomic(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(f.Name())
-	_, err = f.Write(append(digest[:], data...))
+	_, err = f.Write(data)
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
 	}

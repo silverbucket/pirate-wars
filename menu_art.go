@@ -241,7 +241,11 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	y := panel.Min.Y - 9
 	size := min(72, y-24)
 	if size > 30 {
-		icon.draw(dst, cx-size/2, y-size-9+int(2*math.Sin(float64(time.Now().UnixMilli())/420)), size)
+		bob := 0
+		if !gs.settings.ReducedMotion {
+			bob = int(2 * math.Sin(float64(time.Now().UnixMilli())/420))
+		}
+		icon.draw(dst, cx-size/2, y-size-9+bob, size)
 	}
 	drawTextCentered(dst, s.subtitle, cx, y-9, menuHeading, menuGold)
 	ornament(dst, cx, y+47, 213)

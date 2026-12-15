@@ -133,6 +133,9 @@ func (gs *GameState) shiftAge() float64 {
 
 func (gs *GameState) windAngle() float64 {
 	angle := float64(gs.wind.Facing) * math.Pi / 4
+	if gs.settings.ReducedMotion {
+		return angle
+	}
 	u := min(1, gs.shiftAge()/1.2)
 	return angle + math.Remainder(float64(gs.oldWind)*math.Pi/4-angle, 2*math.Pi)*(1-u*u*(3-2*u))
 }
