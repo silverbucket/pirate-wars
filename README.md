@@ -136,7 +136,9 @@ and goods with ↑ / ↓. Press **Space** to send zero, one or two ready
 hands from your ship. Each leg costs 1 gold for supplies plus 1 per
 hired hand, from 3 gold for a hired watch to 1 for two of your own.
 Your hands keep their pay and berths. While away they eat on the
-sloop and cannot help sail your flagship. Keep one ready hand aboard.
+sloop and cannot help sail your flagship. The preview shows the speed
+penalty and how many meals remain for everyone aboard the flagship,
+including sick and wounded hands. Keep one ready hand aboard.
 
 Press **X** to switch between Trade and Survey, then **D** to dispatch.
 Trade carries up to five goods. Survey leaves the cargo aboard your

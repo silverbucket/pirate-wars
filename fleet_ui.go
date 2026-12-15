@@ -263,11 +263,14 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 	n := gs.order.hands
 	c := &gs.company
 	ready := c.readyHands() - n
-	detail := fmt.Sprintf("Flagship · %d ready · Full speed", ready)
-	if ready < 1 {
-		detail = "Keep at least one ready hand aboard."
-	} else if penalty := c.watchPenalty(ready); penalty > 0 {
-		detail = fmt.Sprintf("Flagship · %d ready · −%d%% speed", ready, penalty)
+	detail := "Keep at least one ready hand aboard."
+	if ready > 0 {
+		speed := "Full speed"
+		if penalty := c.watchPenalty(ready); penalty > 0 {
+			speed = fmt.Sprintf("−%d%% speed", penalty)
+		}
+		meals := gs.mealsFor(c.aboardHands() - n)
+		detail = fmt.Sprintf("Flagship · %d ready · %s · %s", ready, speed, mealCount(meals))
 	}
 	return overlayRow{kind: rowCallout, icon: wheelIcon, text: fmt.Sprintf("%d of ours · %d hired · %dg per leg", n, sloopWatch-n, gs.order.cost()), subtext: detail, buttons: []overlayAction{{label: "Hands (Space)", style: btnInfo, do: func() { gs.fleetKey("Space") }}}}
 }
