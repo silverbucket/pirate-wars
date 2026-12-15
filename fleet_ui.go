@@ -28,7 +28,11 @@ func (gs *GameState) fleetKey(key string) bool {
 			gs.order.hands = (gs.order.hands + 1) % (sloopWatch + 1)
 		}
 	case "B":
-		gs.buySloop()
+		if gs.sloopClaimed() {
+			gs.buyBackSloop()
+		} else {
+			gs.buySloop()
+		}
 	case "D":
 		gs.dispatch()
 	case "C":
@@ -104,7 +108,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			reason := gs.dispatchReason()
 			msg := reason
 			if msg == "" {
-				msg = "Your hands keep their pay and berths until pickup."
+				msg = fmt.Sprintf("Lose command after %d missed paydays.", sloopPatience(gs.company.helmsman().trust(gs.company.Command.ID)))
 			}
 			choice := func(m sloopMission, label, key string) overlayAction {
 				if gs.order.mission == m {
@@ -148,6 +152,16 @@ func (gs *GameState) fleetOverview() overlayScreen {
 }
 
 func (gs *GameState) sloopReport(atYard bool) []overlayRow {
+	if gs.sloopClaimed() {
+		return gs.claimedReport(atYard)
+	}
+	rows := gs.missionReport(atYard)
+	if gs.fleet.MissedPay > 0 {
+		return append([]overlayRow{{text: gs.sloopDeadline()}}, rows...)
+	}
+	return rows
+}
+func (gs *GameState) missionReport(atYard bool) []overlayRow {
 	f := gs.fleet
 	if f.following() {
 		return gs.followReport(atYard)

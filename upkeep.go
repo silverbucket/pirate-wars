@@ -51,7 +51,7 @@ func (gs *GameState) moraleEvent(event logEvent, delta, cost int) {
 
 func (gs *GameState) settlePay() {
 	gs.moraleEvent("Crew paid", gs.company.paydayMorale(), gs.stores.Arrears)
-	gs.stores.Arrears = 0
+	gs.clearArrears()
 }
 
 // Charge once at the day boundary. A warning ends the current travel batch.
@@ -75,6 +75,7 @@ func (gs *GameState) upkeepTick() {
 		gs.moraleEvent(event, -gs.company.hardship(), 0)
 	}
 	gs.company.MissedMeal = hungry
+	sloopMsg := ""
 	promiseResult := ""
 	if tick/day%2 == 0 {
 		onTime := u.Arrears == 0
@@ -95,6 +96,7 @@ func (gs *GameState) upkeepTick() {
 			}
 			gs.company.rememberPay(-2)
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
+			sloopMsg = gs.missSloopPay()
 		}
 	}
 	if !hungry && u.Morale > 0 {
@@ -126,6 +128,9 @@ func (gs *GameState) upkeepTick() {
 	if msg != "" {
 		if promiseResult != "" {
 			msg = promiseResult + " · " + msg
+		}
+		if sloopMsg != "" {
+			msg = fmt.Sprintf("%s · Owe %dg", sloopMsg, u.Arrears)
 		}
 		gs.travelRate = 1
 		gs.tickProgress = 0

@@ -43,6 +43,7 @@ type routeMetric int
 const (
 	sailingTime routeMetric = iota
 	waterSteps
+	unreservedSteps
 )
 
 func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
@@ -96,21 +97,23 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 		}
 	}
 
-	for _, ship := range gs.npcs.GetList() {
-		reserve(ship.GetPos())
-	}
-	if gs.fleet.AtSea && gs.fleet.Position != start {
-		if gs.fleet.following() && inside(gs.fleet.Position) {
-			best[key(gs.fleet.Position)] = -1
-		} else {
-			reserve(gs.fleet.Position)
+	if metric != unreservedSteps {
+		for _, ship := range gs.npcs.GetList() {
+			reserve(ship.GetPos())
 		}
-	}
-	if gs.player.GetPos() != start {
-		reserve(gs.player.GetPos())
-	}
-	if gs.cutter != nil {
-		reserve(gs.cutter.GetPos())
+		if gs.fleet.AtSea && gs.fleet.Position != start {
+			if gs.fleet.following() && inside(gs.fleet.Position) {
+				best[key(gs.fleet.Position)] = -1
+			} else {
+				reserve(gs.fleet.Position)
+			}
+		}
+		if gs.player.GetPos() != start {
+			reserve(gs.player.GetPos())
+		}
+		if gs.cutter != nil {
+			reserve(gs.cutter.GetPos())
+		}
 	}
 
 	for p := range targets {

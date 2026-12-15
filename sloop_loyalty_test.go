@@ -1,0 +1,122 @@
+package main
+
+import (
+	"go.uber.org/zap"
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/world"
+	"testing"
+)
+
+func TestSloopLoyalty(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	reload := func(save voyageSave) {
+		t.Helper()
+		v, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = v
+		ViewType = world.ViewTypeMainMap
+		keys("Space")
+	}
+	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
+	gs.hold.Gold = 120
+	gs.company.Hands = 8
+	gs.stores.Food = 8
+	keys("Enter", "H", "R")
+	gs.company.Companions[0].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	for range gs.order.ports {
+		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
+			break
+		}
+		keys("Left")
+	}
+	keys("Space", "Space", "D", "Escape", "Escape")
+	gs.hold.Gold = 0
+	for range 480 {
+		gs.processTick()
+	}
+	warn := gs.snapshot()
+	if gs.fleet.MissedPay != 1 || gs.sloopClaimed() || gs.stores.Arrears != 4 {
+		t.Fatal("missing grace period")
+	}
+	reload(warn)
+	gs.hold.Gold = 20
+	keys("Enter", "U", "O", "Escape", "Escape")
+	if gs.fleet.MissedPay != 0 || gs.hold.Gold != 16 {
+		t.Fatal("late pay failed")
+	}
+	for range 480 {
+		gs.processTick()
+	}
+	if gs.fleet.ReturnPort != "" || gs.hold.Gold != 12 {
+		t.Fatal("paid mission ended early")
+	}
+
+	reload(warn)
+	for range 480 {
+		gs.processTick()
+	}
+	if !gs.sloopClaimed() || gs.fleet.ReturnPort != gs.fleet.Port || len(gs.fleet.Route) == 0 {
+		t.Fatal("did not sail home")
+	}
+	claimed := gs.snapshot()
+	reload(claimed)
+	gs.hold.Gold = 40
+	for range 3000 {
+		if gs.fleet.waiting() {
+			break
+		}
+		gs.processTick()
+	}
+	reload(gs.snapshot())
+	keys("Enter", "S", "L", "R", "C")
+	if !gs.sloopClaimed() || gs.hold.Gold != 28 || gs.fleet.Delivered || gs.company.readyHands() != 6 {
+		t.Fatal("bypassed claim or traded on return")
+	}
+	keys("T")
+	if gs.dockPage != dockPageTavern || !gs.sloopClaimed() || gs.hold.Gold != 28 {
+		t.Fatal("visiting the tavern must not buy back the sloop")
+	}
+	gs.hold.Gold = 5
+	keys("S", "L", "B")
+	if !gs.sloopClaimed() {
+		t.Fatal("free buyback")
+	}
+	gs.hold.Gold = 28
+	keys("B", "B")
+	reload(gs.snapshot())
+	if gs.hold.Gold != 22 || gs.hold.Cargo.Total() != 5 || gs.company.readyHands() != 8 || gs.company.Away.Name != "" || gs.company.Companions[0].PayTrust != 1 || gs.fleet.Destination != "" {
+		t.Fatal("buyback must restore crew and cargo once")
+	}
+	for _, misses := range []int{-1, 2, 3} {
+		broken := warn
+		broken.Fleet.MissedPay = misses
+		if _, err := broken.restore(gs.logger); err == nil {
+			t.Fatalf("accepted %d missed paydays", misses)
+		}
+	}
+	reload(warn)
+	gs.company.Away.FavorDone = true
+	for range 480 {
+		gs.processTick()
+	}
+	if gs.sloopClaimed() || gs.fleet.MissedPay != 2 {
+		t.Fatal("trusted captain gave no extra time")
+	}
+	for range 480 {
+		gs.processTick()
+	}
+	if !gs.sloopClaimed() {
+		t.Fatal("third payday never triggered claim")
+	}
+}

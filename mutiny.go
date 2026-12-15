@@ -46,7 +46,7 @@ func (gs *GameState) answerCrew(key string) {
 		if gs.hold.Gold < cost {
 			return
 		}
-		u.Arrears = 0
+		gs.clearArrears()
 		gs.moraleEvent("Crew bonus and arrears", lowMorale-u.Morale, cost)
 		msg = "Crew paid · Morale restored to 40"
 	case "V":

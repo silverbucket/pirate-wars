@@ -167,6 +167,17 @@ sloop comes back empty. Leave port so time can pass. At the meeting
 port press **R** in Fleet to collect the officer, hands and unsold cargo.
 Make room in your hold first. The officer returns without a post.
 
+Watch payroll while your officer is away, even when waiting in port.
+After two consecutive missed paydays they claim the sloop and sail
+back to the departure port. At +4 trust or higher they wait for a
+third miss. Check the deadline in Fleet (**K**, **W**). Pay the debt
+in Supplies (**U**, **O**) before then to keep command.
+
+After a claim, settle wages and meet the officer at the departure
+shipwright. In Fleet press **B** to buy the sloop back for 6 gold.
+The officer returns with 2 less trust, along with your hands and any
+unsold goods. Completed sales stay in your purse.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.

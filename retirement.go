@@ -114,7 +114,9 @@ func (gs *GameState) careerScreen() overlayScreen {
 		}
 		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · %s · %s", h.Name, story, h.trustLabel(c.Command.ID))})
 	}
-	if gs.fleet.following() && gs.fleet.Mission == escortMission {
+	if gs.sloopClaimed() {
+		rows = append(rows, overlayRow{text: c.Away.Name + " claimed the sloop over unpaid wages"})
+	} else if gs.fleet.following() && gs.fleet.Mission == escortMission {
 		rows = append(rows, overlayRow{text: c.Away.Name + " · Escorting the flagship"})
 	} else if gs.fleet.following() {
 		rows = append(rows, overlayRow{text: c.Away.Name + " · Following the flagship"})
