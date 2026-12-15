@@ -29,6 +29,7 @@ var errEconomyConfig = errors.New("different economy settings")
 type voyageSave struct {
 	Guided                   bool
 	Fleet                    tradeSloop
+	Home                     homePort
 	Damage                   int
 	Stores                   *upkeep
 	Company                  *shipCompany
@@ -86,7 +87,7 @@ func (gs *GameState) snapshot() voyageSave {
 	company.Companions = append([]officer(nil), gs.company.Companions...)
 	stores := gs.stores
 	s := voyageSave{
-		Fleet: fleet, Damage: gs.damage, Company: &company, Stores: &stores,
+		Home: gs.home, Fleet: fleet, Damage: gs.damage, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
@@ -304,6 +305,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.commission = s.Commission
+	gs.home = s.Home
+	if !gs.validHome() {
+		return nil, errInvalidVoyage
+	}
 	gs.fleet = s.Fleet
 	gs.fleet.Route = slices.Clone(s.Fleet.Route)
 	if !gs.validFleet() || !gs.validFormer() || !gs.validBounty(s.Bounty) {

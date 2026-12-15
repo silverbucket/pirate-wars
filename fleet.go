@@ -218,7 +218,11 @@ func (gs *GameState) transferReason() string {
 		return "Meet the sloop at its berth."
 	}
 	if !f.Delivered && gs.hold.Cargo.FreeSpace() < f.Units {
-		return fmt.Sprintf("Free %d cargo spaces to unload.", f.Units-gs.hold.Cargo.FreeSpace())
+		need := f.Units - gs.hold.Cargo.FreeSpace()
+		if gs.home.Port == gs.dockTown.GetID() && sloopCapacity-gs.home.total() >= need {
+			return fmt.Sprintf("Store %d goods ashore (S, O).", need)
+		}
+		return fmt.Sprintf("Free %d cargo spaces to unload.", need)
 	}
 	return ""
 }

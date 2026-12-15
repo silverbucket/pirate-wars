@@ -121,7 +121,7 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 			return 1, purseIcon
 		case dockPageTavern:
 			return 2, mugIcon
-		case dockPageShipwright:
+		case dockPageShipwright, dockPageHome:
 			return 3, hammerIcon
 		case dockPageRecruit, dockPageInterview:
 			return 4, hatIcon

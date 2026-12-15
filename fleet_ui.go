@@ -148,6 +148,10 @@ func (gs *GameState) fleetOverview() overlayScreen {
 			{kind: rowCallout, icon: hatIcon, text: "Give the helm to a companion with +3 trust", subtext: "Relieve them of other posts and stow their spyglass first."},
 		}
 	}
+	if h := gs.home; h.Port != "" {
+		port := gs.towns.GetByID(h.Port)
+		screen.rows = append(screen.rows, overlayRow{text: fmt.Sprintf("Home · %s · %d/%d stored (S, O)", port.GetName(), h.total(), sloopCapacity)})
+	}
 	return screen
 }
 
