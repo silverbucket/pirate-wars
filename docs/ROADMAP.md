@@ -1791,3 +1791,17 @@ On seed 42, Enter, T and a tap on Mark on chart selected Rum Harbour
 30 tiles northwest. The first rum cost 6g against a 4g bid that could
 fall to 3g. The wreck 26 tiles east was still available. Keep the
 unprofitable lead honest when no merchant offers a profitable race.
+
+### Resume directly from the pause banner
+
+On the Linux ARM64 package based on `5e2879f`, at 1280×800 on seed 42,
+start the guided letter with reduced motion and muted sound. Save with
+V, S after setting course. On a fresh launch, R, Space, R left “Press
+Space to resume” over a ship already sailing at 64×. The load message
+also hid the clickable pause banner.
+
+After removing the duplicate message, R immediately showed Resume
+sailing. Clicking the banner resumed the crossing. R accelerated it
+without a stale prompt. Enter at Rum Harbour, Escape, V, C, Y retired
+Storm Oiltown with 55g and no debt. The save checksum stayed unchanged.
+Repeat with R, Space, R from the title for the same keyboard behavior.
