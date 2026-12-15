@@ -11,7 +11,13 @@ func (o officer) favorTrust() int {
 	return 0
 }
 
-func (o officer) trust() int { return o.PayTrust + o.favorTrust() }
+func (o officer) trust() int {
+	score := o.PayTrust + o.favorTrust()
+	if o.AmbitionDone {
+		score++
+	}
+	return score
+}
 
 func (c *shipCompany) rememberPay(delta int) {
 	for i := 0; i <= len(c.Companions); i++ {
@@ -47,5 +53,9 @@ func (o officer) trustLabel() string {
 }
 
 func (o officer) trustSummary() string {
-	return fmt.Sprintf("%s · Trust %+d · Favor +%d · Pay %+d", o.trustLabel(), o.trust(), o.favorTrust(), o.PayTrust)
+	summary := fmt.Sprintf("%s · Trust %+d · Favor +%d · Pay %+d", o.trustLabel(), o.trust(), o.favorTrust(), o.PayTrust)
+	if o.AmbitionDone {
+		summary += " · Goal +1"
+	}
+	return summary
 }

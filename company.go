@@ -27,6 +27,8 @@ type officer struct {
 	CloseBonus, Share          int
 	XP                         int
 	FavorDone                  bool
+	AmbitionDone               bool
+	Taught                     int
 	PayTrust                   int
 	Home                       int // Stable ID. Zero is the starting officer, then towns, then deck promotions.
 	Mentor                     string
@@ -126,6 +128,9 @@ func (c *shipCompany) valid() bool {
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
 		o := c.hero(i)
+		if !o.validAmbition() {
+			return false
+		}
 		if o.PayTrust < -5 || o.PayTrust > 3 {
 			return false
 		}
@@ -334,7 +339,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 	hero := c.hero(gs.heroIndex)
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("Captain %s   ·   %d hands   ·   Morale %d", c.Captain, c.Hands, gs.stores.Morale)},
-		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: fmt.Sprintf("%s · Trust %+d · %s", gs.heroPost(), hero.trust(), hero.Ambition)},
+		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: fmt.Sprintf("%s · Trust %+d · %s", gs.heroPost(), hero.trust(), hero.ambitionText())},
 	}
 	if len(c.Companions) > 0 {
 		rows = append(rows, gs.heroControls())

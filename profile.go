@@ -91,6 +91,10 @@ func (gs *GameState) profileScreen() overlayScreen {
 		h := gs.company.hero(gs.heroIndex)
 		favor := "Favor available"
 		letters := xp
+		ambition = h.ambitionText()
+		if h.AmbitionDone {
+			letters--
+		}
 		if h.FavorDone {
 			favor = "Favor complete"
 			letters--

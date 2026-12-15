@@ -82,6 +82,7 @@ func (gs *GameState) sightLights() {
 			continue
 		}
 		l.visited = true
+		gs.fulfill(&gs.company.Officer, chartLight)
 		gs.surveyRadius(l.pos, 12)
 		gs.record(logEntry{Event: logEvent(l.name + " · Coast surveyed")})
 		msg := l.name + " · Coast surveyed · M for chart"

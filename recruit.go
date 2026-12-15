@@ -158,7 +158,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	favor := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(mate.Home+1)), text: mate.Name, subtext: task + " · 1 " + good.String()}
 	if mate.FavorDone {
 		favor.badge = "DONE"
-		favor.subtext = mate.trustSummary()
+		favor.subtext = mate.ambitionText()
 	} else {
 		favor.buttons = []overlayAction{{label: "Give 1 (F)", style: btnInfo, do: gs.helpHero, disabled: gs.hold.Cargo.Amount(good) < 1, disabledReason: "Buy " + good.String() + " at the merchant."}}
 	}

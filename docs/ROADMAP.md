@@ -919,3 +919,16 @@ left Barbara neutral and Hailey wary at −2. Sell the rum, pay arrears
 in Supplies and assign Hailey as navigator. The pay warning now
 confirms settlement and her profile still remembers the missed wages.
 Keep favors personal and pay history tied to who was aboard.
+
+### A diver’s ambition
+
+On the build based on `34b0ea6`, play seed 42 at 1280×800. Buy rum
+at Moon Key, hire Barbara Morse and tap Give 1. Her profile now
+asks her to salvage a wreck as first officer. Save before assigning
+duties. With Hailey in command, the wreck paid 12 gold on tick 54
+and Barbara stayed at 1 XP and +2 trust. Reload and use K, Right,
+Q to appoint Barbara. The same recovery paid the same gold on
+tick 48 and Barbara reached 2 XP and +3 trust. G recorded her
+recovery. Reassigning Hailey after another reload kept Barbara’s
+achievement on her profile. Keep the reward tied to the person
+who did the work.
