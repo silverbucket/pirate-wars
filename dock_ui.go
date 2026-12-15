@@ -210,7 +210,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		page         dockPage
 	}{
 		{hatIcon, "Recruit", recruit, dockPageRecruit},
-		{purseIcon, "Merchant", "Trade rum, powder and cloth", dockPageMerchant},
+		{purseIcon, "Merchant", "Trade goods and sign delivery contracts", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
 		{breadIcon, "Supplies", "Payday · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
@@ -365,6 +365,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 
 	industry := t.Industry()
 	made, used := t.NightlyChange(gs.economyCfg)
+	if row, ok := gs.contractRow(); ok {
+		rows = append(rows, row)
+	}
 	qtyStyle := func(v int) buttonStyle {
 		if batch == v {
 			return btnInfo
@@ -587,7 +590,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
 	gs.dockTown = t
 	gs.updateCourier()
-	gs.contrabandOpen = gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
+	gs.contrabandOpen = gs.contractResult == "" && gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
 	gs.dockPage = dockPageMenu
 	gs.dockFocus = 0
 	gs.merchantSel = 0

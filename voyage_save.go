@@ -57,6 +57,7 @@ type voyageSave struct {
 	ChaseTicks               int
 	Letter                   string
 	Steps                    int
+	ContractDue              int
 	History                  []logEntry
 }
 
@@ -78,6 +79,7 @@ func (gs *GameState) snapshot() voyageSave {
 	}
 	if gs.job.accepted {
 		s.Letter, s.Steps = gs.job.destination, gs.job.steps
+		s.ContractDue = gs.job.due
 	}
 	for _, g := range economy.AllGoods {
 		s.Cargo[g] = gs.hold.Cargo.Amount(g)
@@ -274,6 +276,12 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.Duty)
 		gs.job.accepted = true
+	}
+	if s.ContractDue != 0 {
+		if !gs.job.accepted || s.ContractDue < gs.contractTerm() || s.ContractDue-gs.contractTerm() > s.Tick {
+			return nil, errInvalidVoyage
+		}
+		gs.job.due = s.ContractDue
 	}
 	// Older saves recorded deliveries only in the log.
 	gs.company.Deliveries = 0

@@ -85,6 +85,7 @@ type GameState struct {
 	job            courierJob
 	courierPaid    int
 	contrabandOpen bool
+	contractResult string
 	hailData       hail.Payload
 	pursuit        pursuit
 	notoriety      int
