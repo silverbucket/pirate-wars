@@ -42,11 +42,22 @@ func (gs *GameState) demandCargo() {
 	}
 	ship := gs.hailedTrader()
 	ship.AnswerDemand(gs.company.readyHands())
-	gs.raiseNotoriety(1)
-	gs.changeStanding(ship.GetFlag(), -1)
-	event := logEvent("Demand refused · +1 notoriety")
+	flag := ship.GetFlag()
+	consequence := "+1 notoriety"
+	if gs.licensed(flag) {
+		consequence = gs.commission + " commission used"
+		gs.commission = ""
+	} else {
+		gs.raiseNotoriety(1)
+		if gs.commission != "" && gs.commission == flag {
+			consequence += ", commission lost"
+			gs.commission = ""
+		}
+	}
+	gs.changeStanding(flag, -1)
+	event := logEvent("Demand refused · " + consequence)
 	if ship.Response() == npc.Yielded {
-		event = "Trader yields · +1 notoriety"
+		event = logEvent("Trader yields · " + consequence)
 	}
 	event += logEvent(fmt.Sprintf(" · %s %d", ship.GetFlag(), gs.standing(ship.GetFlag()).Score))
 	gs.record(logEntry{Event: event})
@@ -104,7 +115,13 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		} else if r.Score <= -1 {
 			effect = fmt.Sprintf("%s patrol · Shut %dh", flag, 24*embargoDays)
 		}
-		row.subtext = fmt.Sprintf("%d %s · +1 notoriety · %s", qty, ship.TraderGood().Label(), effect)
+		cost := "+1 notoriety"
+		if gs.licensed(flag) {
+			cost = "Licensed · +0 notoriety"
+		} else if gs.commission != "" && flag == gs.commission {
+			cost = "+1 notoriety · Lose license"
+		}
+		row.subtext = fmt.Sprintf("%d %s · %s · %s", qty, ship.TraderGood().Label(), cost, effect)
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}
 	return row

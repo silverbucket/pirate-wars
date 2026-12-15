@@ -24,6 +24,7 @@ const (
 	dockPageShipwright
 	dockPageRecruit
 	dockPageStores
+	dockPageFlags
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -174,6 +175,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageFlags:
+		return gs.flagsScreen()
 	case dockPageStores:
 		return gs.storesScreen()
 	case dockPageRecruit:

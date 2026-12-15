@@ -1,0 +1,74 @@
+package main
+
+import (
+	"testing"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	keys("Enter", "F", "C")
+	if gs.commission != "" {
+		t.Fatal("neutral captain received a letter of marque")
+	}
+	gs.changeStanding("English", 1)
+	keys("C", "C", "Escape", "Escape")
+	if gs.commission != "English" || gs.standing("English").Score != 0 {
+		t.Fatal("commission should cost one standing once")
+	}
+	save := gs.snapshot()
+	restore := func(s voyageSave) {
+		t.Helper()
+		g, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = g
+		ViewType = world.ViewTypeMainMap
+		keys("Space")
+		for range 577 {
+			gs.processTick()
+		}
+	}
+	restore(save)
+	keys("H", "D", "D", "C")
+	if gs.commission != "" || gs.notoriety != 0 || gs.standing("French").Score != -1 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
+		t.Fatal("licensed prize did not consume the commission and cost rival standing")
+	}
+	keys("Escape")
+	for range 361 {
+		gs.processTick()
+	}
+	keys("H", "D")
+	if gs.notoriety != 1 {
+		t.Fatal("commission covered a second demand")
+	}
+	save.Commission = "Dutch"
+	restore(save)
+	keys("H", "D")
+	if gs.commission != "Dutch" || gs.notoriety != 1 {
+		t.Fatal("unrelated demand spent a commission")
+	}
+	save.Commission = "French"
+	restore(save)
+	keys("H", "D")
+	if gs.commission != "" || gs.notoriety != 1 {
+		t.Fatal("demand against issuer did not revoke commission")
+	}
+	save.Commission = "Unknown"
+	if _, err := save.restore(gs.logger); err == nil {
+		t.Fatal("accepted unknown issuer")
+	}
+}
