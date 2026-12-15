@@ -102,12 +102,26 @@ func (gs *GameState) checkHeading() {
 	from := gs.player.GetPos()
 	next := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
 	c := &gs.course
-	switch {
-	case len(c.Points) > 0 && waypointStep(c.LegStart, from, c.Points[0]) != next:
-		gs.stopCourse("Turn needed · Set heading and sail, then N")
-	case !common.Inbounds(next) || !gs.world.IsPassableByBoat(next) || gs.trafficBlocks(next):
-		gs.stopCourse("Green hands stopped short of danger · Take the helm")
-	case gs.world.GetPositionType(next) == common.TerrainTypeShallowWater && gs.player.GetSail() == sailing.SailFull:
-		gs.stopCourse("Shoals ahead · 2 for half sail, then N")
+	if len(c.Points) > 0 {
+		step := waypointStep(c.LegStart, from, c.Points[0])
+		if step != next {
+			heading, _ := common.FacingFromDelta(step.X-from.X, step.Y-from.Y)
+			gs.callCaptain("Turn " + common.FacingLabel(heading) + " with A/D · Set sail, then N")
+			return
+		}
 	}
+	switch {
+	case !common.Inbounds(next) || !gs.world.IsPassableByBoat(next):
+		gs.callCaptain("Land ahead · Turn with A/D or replot on M")
+	case gs.trafficBlocks(next):
+		gs.callCaptain("Traffic ahead · Wait for clearance, then 2 and N")
+	case gs.world.GetPositionType(next) == common.TerrainTypeShallowWater && gs.player.GetSail() == sailing.SailFull:
+		gs.callCaptain("Shoals · 2 then N for safety · Manual 1 costs 1 hull per tile")
+	}
+}
+
+// Keep the reason available after the banner fades on a long crossing.
+func (gs *GameState) callCaptain(reason string) {
+	gs.stopCourse(reason)
+	gs.record(logEntry{Event: logEvent(reason)})
 }
