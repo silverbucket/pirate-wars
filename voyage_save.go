@@ -426,6 +426,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.course = s.Course.clone()
+	if !gs.validBattle() {
+		return nil, errInvalidVoyage
+	}
 	gs.watch = s.Watch
 	gs.history = s.History
 	restoredWrecks := 0

@@ -6,7 +6,7 @@ These are planning labels. Each row describes a playtest to pass before expandin
 | --- | --- | --- |
 | 0.1 Foundations | Assess state ownership, then ship seeded voyages, clock controls, event log, save/resume and price fixes in small PRs | Repeat a route after reload. Confirm the same wind, traders and prices. See a helm response immediately and stop accelerated travel safely. |
 | 0.2 Life at sea | Captain, ordinary crew, first officer identity, morale, food, pay, repairs and loss | Budget a profitable round trip. Explain a failed voyage from visible warnings. |
-| 0.3 Piracy | Pursuit, demands, surrender, abstract boarding, casualties, prizes and notoriety | Make a living by interception. Escape a stronger vessel by reading the wind. |
+| 0.3 Piracy | Pursuit, demands, [naval battles](#naval-battles), surrender, abstract boarding, casualties, prizes and notoriety | Make a living by interception. Escape a stronger vessel by reading the wind. |
 | 0.4 The company | [Delegate sailing](#delegating-a-crossing), hire and promote heroes, combine duties, earn specializations and survive injuries | Replay a crossing with different recruits and change what you delegate. |
 | 0.5 Living markets | Regional production, consumption, merchant decisions, contraband and contracts | Compare prices after a trader arrives and after it is diverted. |
 | 0.6 Allegiances | Reputation, patrols, commissions, bounties, wars and truces | Return to a friendly harbour and find a rival port closed for a known reason. |
@@ -210,6 +210,31 @@ and finished with 84 hull. In the second, K, A, Right and a tap on Assign
 the Clash button produced that result. Both runs ended at 3 notoriety.
 Only C moved the five cloth. G showed the refusal, who forced surrender,
 the cost and the separate claim.
+
+### Naval battles
+
+On the working build based on `8738f25`, a scripted 1280×800 run tapped
+Battle at Crown Reef (seed 8), resumed with Space and tapped Broadside at
+tick 4. The red fort ring covered the harbour. Turning left 45° at ticks
+8, 18 and 28 (16 fine turns each) and pressing F at 18, 26 and 34 took the
+fight beyond the fort. The last incoming splash landed astern. The Cutthroat
+struck colors at tick 37 with 86% of our hull left. Customs collected 8 gold.
+Space let the helmsman close and H offered the prize. A separate straight
+run pressing F every tick lost the trader at tick 43 with 77% hull left.
+Saving at tick 5 preserved both incoming warnings and the outgoing volley.
+In eight simulated held-key runs, holding F and making three half-second
+A turns ten ticks apart led to four surrenders and four escapes as the
+first turn moved from tick 5 to tick 12.
+
+In a regular seed 8 voyage at tick 683, with French standing set to +1,
+H and D brought up Morse's refusal. Tapping Battle and pressing 2 brought
+up a green fort ring. The fort missed the moving trader. Tapping Rigging
+at tick 688 slowed Morse and reduced resolve to 8. Break off at tick 692
+returned the helm to ordinary sailing.
+
+Next, watch an unaided player try the opening. Check whether they can read
+the arcs, evade the first warning and understand why the fort intervenes.
+The scripted runs do not cover first-time comprehension or release sign-off.
 
 ### Boarding and recovery
 

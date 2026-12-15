@@ -90,7 +90,7 @@ func pausedBannerRect() image.Rectangle {
 // arrivalDockPort returns the marked destination port when the captain arrives
 // alongside it under sail (used for the arrival docking prompt).
 func (gs *GameState) arrivalDockPort() string {
-	if ViewType != world.ViewTypeMainMap || gs.paused || gs.player == nil || gs.player.GetSail() == sailing.SailFurled {
+	if gs.fighting() || ViewType != world.ViewTypeMainMap || gs.paused || gs.player == nil || gs.player.GetSail() == sailing.SailFurled {
 		return ""
 	}
 	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() {
@@ -282,7 +282,7 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 			action: gs.togglePause,
 		})
 	}
-	if !gs.paused && ViewType == world.ViewTypeMainMap && gs.player != nil && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
+	if !gs.fighting() && !gs.paused && ViewType == world.ViewTypeMainMap && gs.player != nil && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
 		if port := gs.adjacentDockTown(); port != nil {
 			_, visitRect, sailRect := harbourBannerLayout(port.GetName())
 			out = append(out,

@@ -15,6 +15,7 @@ import (
 )
 
 var commandIcon = map[string]menuIcon{
+	"Broadside": powderIcon, "Rigging": sailIcon, "Break off": flagIcon,
 	"Company": hatIcon, "Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
 	"Tack port": wheelIcon, "Tack starboard": wheelIcon, "Examine": spyglassIcon,
 	"Minimap": chartIcon, "Pause": glassIcon, "Speed": sunIcon, "Log": bookIcon, "Voyage": lanternIcon,
@@ -173,6 +174,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if blocked != "" {
 			msg = blocked
 		}
+		if gs.fighting() && s.Sail == sailing.SailFurled {
+			msg = "Raise sail to make a pass"
+		}
 		if gs.paused {
 			msg = "Space to resume"
 		}
@@ -295,6 +299,16 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		title, detail, icon = fmt.Sprintf("%s · %dg", gs.cutter.name(), cutterFine), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
 		beam := func(offset int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, offset)) }
 		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %d ticks", beam(2), beam(-2), escapeRange, chaseLimit-gs.cutter.ticks)
+	} else if gs.fighting() {
+		title, icon = "Battle stations", powderIcon
+		detail, _ = gs.clashCost(gs.quarry())
+		note = "F hits resolve. R tears sails for four seconds."
+		if gs.escortInRange() {
+			note = "Your escort adds 1 damage while close."
+		}
+	} else if gs.pursuit.Waiting > 0 {
+		title, detail, icon = "Colors struck", fmt.Sprintf("Waiting %d ticks", gs.pursuit.Waiting), flagIcon
+		note = "Come alongside and hail to claim the prize."
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return

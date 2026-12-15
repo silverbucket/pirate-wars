@@ -6,10 +6,17 @@ import (
 	"pirate-wars/cmd/world"
 )
 
+func (gs *GameState) commandContext() (string, KeyMap) {
+	if ViewType == world.ViewTypeMainMap && gs.fighting() {
+		return "Battle", gs.helmKeys()
+	}
+	return actionBarContext()
+}
+
 // actionBarCaption is the legend line: the view name plus the sail presets and
 // admin keys that have no button of their own. Every binding stays visible.
 func (gs *GameState) actionBarCaption() string {
-	title, keyMap := actionBarContext()
+	title, keyMap := gs.commandContext()
 	caption := title
 	if legend := keyMap.legend(); legend != "" {
 		if caption != "" {
@@ -23,7 +30,7 @@ func (gs *GameState) actionBarCaption() string {
 // actionBarItems returns the commands that get their own button in the current
 // view, one per action, each labelled with all of its keys.
 func (gs *GameState) actionBarItems() []keyItem {
-	_, keyMap := actionBarContext()
+	_, keyMap := gs.commandContext()
 	items := make([]keyItem, 0, len(keyMap))
 	for _, k := range keyMap {
 		if !k.isBarButton() {
@@ -56,6 +63,12 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 		return btnDefault
 	}
 	switch k.label {
+	case "Broadside", "Rigging":
+		if ship := gs.quarry(); gs.fighting() && ship != nil && gs.opening(ship) == "" {
+			return btnSuccess
+		}
+	case "Break off":
+		return btnDanger
 	case "Dock", "Hail", "Courier letter", "Mark on chart":
 		return btnSuccess
 	case "Pause":
@@ -154,7 +167,7 @@ func (gs *GameState) buildButtons() []button {
 
 // The same rectangles drive rendering, hover and touch.
 func (gs *GameState) sideCommands() []button {
-	_, km := actionBarContext()
+	_, km := gs.commandContext()
 	var out []button
 	x := sidePanelRect.Min.X + 10
 	preset, admin := 0, 0

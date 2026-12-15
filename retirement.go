@@ -27,6 +27,8 @@ func careerItem() keyItem {
 func (gs *GameState) retirementReason() string {
 	port := gs.adjacentDockTown()
 	switch {
+	case gs.fighting():
+		return "Finish the battle or break off before retiring."
 	case port == nil:
 		return "Sail to an open port to retire."
 	case gs.standing(port.GetFlag()).Reopens != 0:

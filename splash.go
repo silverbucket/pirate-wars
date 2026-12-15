@@ -16,6 +16,7 @@ func titleKeyMap() KeyMap {
 		{key: []string{"Enter"}, label: "Create captain", exec: (*GameState).openCreator},
 		{key: []string{"F"}, label: "Guided voyage", exec: (*GameState).beginGuide},
 		{key: []string{"Space"}, label: "Quick voyage", exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
+		{key: []string{"B"}, label: "Battle at Crown Reef", exec: (*GameState).beginBattleVoyage},
 		{key: []string{"R"}, label: "Load voyage", exec: func(gs *GameState) { gs.voyageFile(false) }},
 		{key: []string{"F1", "?"}, label: "Controls", exec: (*GameState).openHelp},
 		quitItem(),
@@ -23,13 +24,16 @@ func titleKeyMap() KeyMap {
 }
 
 func (gs *GameState) titleButtons() []button {
-	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, bookIcon, wheelIcon, 0}
+	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, skullIcon, bookIcon, wheelIcon, 0}
 	var buttons []button
 	for i, item := range titleKeyMap() {
-		r := image.Rect(142, 448, 470, 502).Add(image.Pt(0, i*63))
+		r := image.Rect(142, 442, 470, 490).Add(image.Pt(0, i*55))
 		style := btnGhost
 		if i == 0 {
 			style = btnPrimary
+		}
+		if item.label == "Battle at Crown Reef" {
+			style = btnDanger
 		}
 		if item.label == "Quit" {
 			r = image.Rect(1130, 734, 1250, 772)
