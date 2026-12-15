@@ -140,9 +140,15 @@ func (a *Avatar) GetTileImage() image.Image {
 }
 
 func CreateAvatar(pos common.Coordinates, ship common.ShipType, c color.Color) Avatar {
+	return CreateAvatarWithID("s"+common.GenID(pos), pos, ship, c)
+}
+
+// CreateAvatarWithID lets ships entering an existing voyage use an identity
+// independent of their spawn tile.
+func CreateAvatarWithID(id string, pos common.Coordinates, ship common.ShipType, c color.Color) Avatar {
 	facing := common.FacingN
 	return Avatar{
-		id:     "s" + common.GenID(pos),
+		id:     id,
 		pos:    pos,
 		ship:   ship,
 		facing: facing,

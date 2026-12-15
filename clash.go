@@ -35,7 +35,7 @@ func (gs *GameState) clash() {
 	name, cost := gs.clashCost(ship)
 	ship.Concede()
 	gs.damage += cost
-	gs.notoriety += 2
+	gs.raiseNotoriety(2)
 	gs.preview = nil
 	if hero := gs.company.specialist(masterGunner); hero != nil {
 		hero.XP++

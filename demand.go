@@ -37,7 +37,7 @@ func (gs *GameState) demandCargo() {
 	}
 	ship := gs.hailedTrader()
 	ship.AnswerDemand(gs.company.readyHands())
-	gs.notoriety++
+	gs.raiseNotoriety(1)
 	event := logEvent("Demand refused · +1 notoriety")
 	if ship.Response() == npc.Yielded {
 		event = "Trader yields · +1 notoriety"

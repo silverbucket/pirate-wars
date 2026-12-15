@@ -39,6 +39,7 @@ func (m *GameState) resolveSailingTick() {
 	}
 	m.resolvePlayerMovement(occupancy)
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy)
+	m.chaseTick(occupancy)
 	if m.course.Active {
 		m.checkCourse()
 	}
@@ -53,6 +54,9 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 	ships[m.player.GetID()] = m.player.GetPos()
 	for _, n := range m.npcs.GetList() {
 		ships[n.GetID()] = n.GetPos()
+	}
+	if m.cutter != nil {
+		ships[cutterID] = m.cutter.GetPos()
 	}
 	return sailing.NewOccupancy(ships)
 }
@@ -88,6 +92,9 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 		// short of a ship on purpose; auto-opening meant an interruption nobody
 		// asked for, and dismissing it re-triggered on the next step — roughly
 		// every 400ms at full sail — until the player happened to turn away.
+		if occupantID == cutterID {
+			return
+		}
 		m.alongsideNpcID = occupantID
 		if m.npcs.GetByID(occupantID) != nil && m.lastHailedNpcID != occupantID {
 			m.setNotice("Ship alongside. Press H to hail.")

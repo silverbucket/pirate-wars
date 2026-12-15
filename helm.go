@@ -249,6 +249,10 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				note += " · " + status + dest.GetName()
 			}
 		}
+	} else if gs.cutter != nil && ViewType == world.ViewTypeMainMap {
+		title, detail, icon = fmt.Sprintf("Customs · %dg max", cutterFine), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
+		beam := func(offset int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, offset)) }
+		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %d ticks", beam(2), beam(-2), escapeRange, chaseLimit-gs.cutter.ticks)
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
