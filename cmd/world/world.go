@@ -34,6 +34,7 @@ const ViewTypeTitle = 11
 const ViewTypeCrew = 12
 const ViewTypeCreator = 13
 const ViewTypeMutiny = 14
+const ViewTypeCareer = 15
 
 type Props struct {
 	scale       float64

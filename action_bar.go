@@ -248,7 +248,7 @@ func (gs *GameState) liveAuxTargets() []auxHitTarget {
 // hasOverlay reports whether the current view draws a modal panel over the map.
 func hasOverlay() bool {
 	switch ViewType {
-	case world.ViewTypeCreator, world.ViewTypeCrew, world.ViewTypeMutiny, world.ViewTypeLoss, world.ViewTypeVoyage, world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
+	case world.ViewTypeCareer, world.ViewTypeCreator, world.ViewTypeCrew, world.ViewTypeMutiny, world.ViewTypeLoss, world.ViewTypeVoyage, world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
 		return true
 	}
 	return false
