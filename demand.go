@@ -43,10 +43,12 @@ func (gs *GameState) demandCargo() {
 	ship := gs.hailedTrader()
 	ship.AnswerDemand(gs.company.readyHands())
 	gs.raiseNotoriety(1)
+	gs.changeStanding(ship.GetFlag(), -1)
 	event := logEvent("Demand refused · +1 notoriety")
 	if ship.Response() == npc.Yielded {
 		event = "Trader yields · +1 notoriety"
 	}
+	event += logEvent(fmt.Sprintf(" · %s %d", ship.GetFlag(), gs.standing(ship.GetFlag()).Score))
 	gs.record(logEntry{Event: event})
 }
 
@@ -95,7 +97,12 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			answer = "Will refuse"
 		}
 		row.text = fmt.Sprintf("%s · %d hands to your %d ready", answer, ship.TraderHands(), gs.company.readyHands())
-		row.subtext = fmt.Sprintf("Ask for %d %s · +1 notoriety even if refused.", qty, ship.TraderGood().Label())
+		flag := ship.GetFlag()
+		effect := fmt.Sprintf("%s −1", flag)
+		if gs.standing(flag).Score <= -1 {
+			effect = fmt.Sprintf("%s ports close for %dh", flag, 24*embargoDays)
+		}
+		row.subtext = fmt.Sprintf("%d %s · +1 notoriety · %s", qty, ship.TraderGood().Label(), effect)
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}
 	return row

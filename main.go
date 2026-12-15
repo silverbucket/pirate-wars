@@ -89,6 +89,7 @@ type GameState struct {
 	hailData       hail.Payload
 	pursuit        pursuit
 	notoriety      int
+	relations      standings
 	cutter         *customsCutter
 
 	buttons        []button
@@ -167,6 +168,7 @@ func (gs *GameState) processTick() {
 		return
 	}
 	gs.clock.Tick()
+	gs.reopenPorts()
 	if gs.clock.CurrentTick()%gs.clock.TicksPerDay() == 0 {
 		gs.towns.AdvanceMarkets(gs.economyCfg)
 	}

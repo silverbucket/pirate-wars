@@ -103,7 +103,13 @@ func (t *Town) GetTileImage() image.Image {
 }
 
 func (t *Town) GetFlag() string {
-	return "NA"
+	if len(t.pos) == 0 {
+		return "NA"
+	}
+	// Adjacent coastal districts fly different flags without consuming
+	// a random draw from the voyage seed.
+	p := t.GetPos()
+	return common.Flags[(p.X/40+p.Y/40)%len(common.Flags)].Name
 }
 
 func (t *Town) AccessibleFrom(c common.Coordinates) bool {

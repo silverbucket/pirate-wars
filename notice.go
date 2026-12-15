@@ -30,6 +30,11 @@ func (gs *GameState) setNotice(text string) {
 // activeNotice returns the message still within its display window, or "".
 func (gs *GameState) activeNotice() string {
 	if gs.notice.text == "" || time.Since(gs.notice.shownAt) > noticeDuration {
+		if ViewType == world.ViewTypeMainMap && !gs.paused && gs.player != nil {
+			if port := gs.adjacentDockTown(); port != nil && gs.standing(port.GetFlag()).Reopens != 0 && (gs.player.GetSail() == sailing.SailFurled || gs.markedPort() == port) {
+				return gs.refusal(port.GetFlag())
+			}
+		}
 		return ""
 	}
 	return gs.notice.text

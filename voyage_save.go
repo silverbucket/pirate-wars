@@ -53,6 +53,7 @@ type voyageSave struct {
 	Watch                    watchSettings
 	Pursuit                  pursuit
 	Notoriety                int
+	Relations                standings
 	Cutter                   *entities.Navigation
 	ChaseTicks               int
 	Letter                   string
@@ -75,7 +76,7 @@ func (gs *GameState) snapshot() voyageSave {
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
-		Pursuit: gs.pursuit, Notoriety: gs.notoriety,
+		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations,
 	}
 	if gs.job.accepted {
 		s.Letter, s.Steps = gs.job.destination, gs.job.steps
@@ -245,10 +246,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil {
 		return nil, errInvalidVoyage
 	}
-	if s.Notoriety < 0 {
+	if s.Notoriety < 0 || !s.Relations.valid(s.Tick, gs.clock.TicksPerDay()) {
 		return nil, errInvalidVoyage
 	}
 	gs.notoriety = s.Notoriety
+	gs.relations = s.Relations
 	if s.Cutter != nil {
 		nav := *s.Cutter
 		if s.Notoriety < notorietyStep || s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {

@@ -28,6 +28,7 @@ func (gs *GameState) updateCourier() {
 		gs.hold.Gold += gs.courierPaid
 		gs.company.Officer.XP++
 		gs.company.Deliveries++
+		gs.changeStanding(gs.dockTown.GetFlag(), 1)
 		gs.record(logEntry{Event: paidLetter, Officer: gs.company.Officer.Name, Gold: gs.courierPaid, Duty: gs.company.Duty})
 		if gs.job.due != 0 {
 			gs.settleContract()

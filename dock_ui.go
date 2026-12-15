@@ -228,7 +228,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 			index++
 		}
 	}
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Where to, Captain?", rows: rows}
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: gs.portStanding(gs.dockTown.GetFlag()), rows: rows}
 }
 
 // dockMerchantScreen lists the town market with aligned columns, keyboard row
@@ -606,6 +606,10 @@ func (gs *GameState) tryOpenDock() bool {
 	}
 	t := gs.adjacentDockTown()
 	if t == nil {
+		return false
+	}
+	if gs.standing(t.GetFlag()).Reopens != 0 {
+		gs.setNotice(gs.refusal(t.GetFlag()))
 		return false
 	}
 	gs.openDock(t)
