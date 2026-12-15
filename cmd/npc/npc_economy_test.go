@@ -38,3 +38,44 @@ func TestTradeRouteNeedsSeparateBerths(t *testing.T) {
 		t.Fatal("shared land is not a berth")
 	}
 }
+
+func TestTradeAtUsesLocalSurplusAndMarginalPrices(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	a := town.NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg)
+	b := town.NewTownForTest(common.Coordinates{X: 20, Y: 1}, cfg)
+	for _, g := range economy.AllGoods {
+		lo, hi := cfg.StockRange(g)
+		a.Market().SetStock(g, hi, cfg)
+		b.Market().SetStock(g, lo, cfg)
+	}
+	before := *b.Market()
+	n := Npc{traderGood: economy.GoodPowder, traderAmount: 6, response: Claimed}
+	n.tradeAt(&a, &b, cfg, economy.GoodRum, 15)
+	if n.Response() != NoDemand || n.TraderGood() != economy.GoodCloth || n.TraderAmount() != 5 {
+		t.Fatalf("unexpected return shipment %d %s", n.TraderAmount(), n.TraderGood())
+	}
+	if *b.Market() != before || a.Market().Stock(economy.GoodPowder) != 31 || a.Market().Stock(economy.GoodRum) != 30 || a.Market().Stock(economy.GoodCloth) != 23 {
+		t.Fatalf("expected one delivery and one purchase, got %+v and %+v", a.Market(), b.Market())
+	}
+	n.tradeAt(&b, &a, cfg, economy.GoodRum, 15)
+	if n.TraderAmount() != 0 || b.Market().Stock(economy.GoodCloth) != 17 {
+		t.Fatal("expected an empty return from a shortage")
+	}
+}
+
+func TestMerchantAnticipatesDemandWithoutChangingDestination(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	a := town.NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg)
+	b := town.NewTownForTest(common.Coordinates{X: 241, Y: 1}, cfg)
+	a.Market().SetStock(economy.GoodRum, 30, cfg)
+	b.Market().SetStock(economy.GoodRum, 22, cfg)
+	for _, g := range []economy.Good{economy.GoodPowder, economy.GoodCloth} {
+		a.Market().SetStock(g, 0, cfg)
+	}
+	before := *b.Market()
+	n := Npc{}
+	n.tradeAt(&a, &b, cfg, economy.GoodPowder, 2)
+	if *b.Market() != before || n.TraderAmount() != 2 || n.TraderGood() != economy.GoodRum || a.Market().Stock(economy.GoodRum) != 28 {
+		t.Fatalf("expected two rum for future demand, got %d %s", n.TraderAmount(), n.TraderGood())
+	}
+}

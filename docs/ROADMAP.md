@@ -696,3 +696,21 @@ four rum and production brought powder to 17. Enter, M, Up, 3 and a tap
 on Sell paid 17 gold for the five cloth and restored the other run's
 stock and price. Next, have traders source their next cargo from real
 surpluses so repeated arrivals cannot create goods from nothing.
+
+### Merchants buying the return cargo
+
+On the build based on `a28c56e`, a scripted 1280×800 game on seed 42
+used Enter, T, I for the spyglass and K, I, 1 to equip it. Reloading
+on tick 579, resuming with Space and examining with X showed Admiral
+Nolif Crowther leaving Moon Key empty for Port Cinder. The town had
+received 11 cloth. Tapping Hail and pressing D left notoriety at zero.
+After a separate reload on tick 943, Admiral Salvodor delivered 14 rum
+and left for Windward with seven cloth. The market went from 27 cloth
+at 4 gold to 20 at 6. The spyglass showed seven cloth and nine hands.
+
+In ten simulated days on seed 42 with the player kept supplied at Moon
+Key, current prices alone filled 87 of 203 departures. Allowing one
+night of production and demand on long routes filled 90. Estimating
+one night per 80 tiles up to three nights filled 93 with 517 units.
+Keep that forecast for now. Empty return legs give the spyglass a use
+before pursuit. Watch for too few prizes once the initial cargoes arrive.

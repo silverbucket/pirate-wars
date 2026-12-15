@@ -77,18 +77,16 @@ func (n *Npc) SetTestState(name string, dest town.Town, good economy.Good, amoun
 	n.traderAmount = amount
 }
 
-func (n *Npc) loadTraderCargo(cfg economy.Config, rng *rand.Rand) {
-	n.response = NoDemand
-	n.traderGood = economy.AllGoods[rng.IntN(len(economy.AllGoods))]
-	min, max := cfg.TraderCargoMin, cfg.TraderCargoMax
-	if max < min {
-		max = min
+// Keep the two original draws per leg so market changes don't reroll
+// traffic. At sea on day one they describe cargo already aboard. In port
+// they set a preferred good for ties and a freight limit.
+func freightTerms(cfg economy.Config, rng *rand.Rand) (economy.Good, int) {
+	preferred := economy.AllGoods[rng.IntN(len(economy.AllGoods))]
+	limit := cfg.TraderCargoMin
+	if cfg.TraderCargoMax > limit {
+		limit += rng.IntN(cfg.TraderCargoMax - limit + 1)
 	}
-	amount := min
-	if max > min {
-		amount = min + rng.IntN(max-min+1)
-	}
-	n.traderAmount = amount
+	return preferred, limit
 }
 
 func (n *Npc) DestinationTown() (town.Town, bool) {
@@ -212,7 +210,7 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 			tadeRoute:   []town.Town{first, second},
 		},
 	}
-	npc.loadTraderCargo(cfg, ns.rng)
+	npc.traderGood, npc.traderAmount = freightTerms(cfg, ns.rng)
 	ns.logger.Infof("[%v] NPC created at %d, %d", npc.id, pos.X, pos.Y)
 	ns.list = append(ns.list, npc)
 }
@@ -263,12 +261,10 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		// Shallow water adds ten to route cost even at the quay.
 		if targetTown.Alongside(npc.GetPos()) {
 			oldTown := npc.agenda.tadeRoute[npc.agenda.tradeTarget]
-			if live := towns.GetByID(oldTown.GetID()); live != nil {
-				npc.dumpCargoAtTown(live, econCfg)
-			}
-			npc.agenda.tradeTarget = npc.agenda.tradeTarget ^ 1
-			npc.loadTraderCargo(econCfg, ns.rng)
+			npc.agenda.tradeTarget ^= 1
 			targetTown = &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
+			preferred, limit := freightTerms(econCfg, ns.rng)
+			npc.tradeAt(towns.GetByID(oldTown.GetID()), towns.GetByID(targetTown.GetID()), econCfg, preferred, limit)
 			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.id, oldTown.GetPos(), targetTown.GetPos()))
 		}
 
