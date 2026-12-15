@@ -151,7 +151,9 @@ func (gs *GameState) bondsScreen() overlayScreen {
 	}
 	buttons := []overlayAction{{label: "Profile (P)", style: btnInfo, do: gs.toggleProfile}}
 	if gs.canInvite() {
-		buttons = append(buttons, overlayAction{label: "Supper (Space)", style: btnSuccess, do: gs.openSupper})
+		buttons = append(buttons, overlayAction{label: "Supper (Space)", style: btnSuccess, do: gs.openConversation})
+	} else if c.wantsToTalk(h) {
+		buttons = append(buttons, overlayAction{label: "Talk (Space)", style: btnSuccess, do: gs.openConversation})
 	}
 	buttons = append(buttons, overlayAction{label: "Heroes (Esc)", style: btnGhost, do: gs.backFromCrew})
 	rows = append(rows, overlayRow{buttons: buttons})

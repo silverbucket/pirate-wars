@@ -121,6 +121,9 @@ func (gs *GameState) careerScreen() overlayScreen {
 		}
 		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · Sloop %s %s", c.Away.Name, state, gs.towns.GetByID(gs.fleet.target()).GetName())})
 	}
+	if h := c.partner(); gs.ending == retiredCareer && h != nil {
+		rows = append(rows, c.partnerEnding(h))
+	}
 	actions := []overlayAction{{label: "Log (G)", style: btnInfo, do: func() { logItem().exec(gs) }}}
 	if gs.ending == sailingCareer {
 		reason := gs.retirementReason()

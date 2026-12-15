@@ -185,7 +185,11 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
 	case world.ViewTypeCrew:
-		if m.companyPage == supperPage && name == "1" {
+		if m.companyPage == talkPage && name == "1" {
+			m.replyAfterWatch(partners)
+		} else if m.companyPage == talkPage && name == "2" {
+			m.replyAfterWatch(closeFriends)
+		} else if m.companyPage == supperPage && name == "1" {
 			m.shareSupper(privateTable)
 		} else if m.companyPage == supperPage && name == "2" {
 			m.shareSupper(crewFeast)

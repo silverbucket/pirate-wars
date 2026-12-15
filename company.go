@@ -159,11 +159,18 @@ func (c *shipCompany) valid() bool {
 	} else if c.Command != (commandRecord{}) || c.fallen(-1) {
 		return false
 	}
+	hasPartner := false
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
 		o := c.hero(i)
 		if !o.validAmbition() || !o.validPromise(c) || !o.validFear(c) || !o.validSupper(c) {
 			return false
+		}
+		if o.partnerOf(c.Command.ID) {
+			if hasPartner {
+				return false
+			}
+			hasPartner = true
 		}
 		if o.PayTrust < -5 || o.PayTrust > 3 {
 			return false
@@ -326,7 +333,7 @@ func (gs *GameState) backFromCrew() {
 		gs.companyPage = postsPage
 		return
 	}
-	if gs.companyPage == supperPage {
+	if gs.companyPage == supperPage || gs.companyPage == talkPage {
 		gs.companyPage = bondsPage
 		return
 	}
@@ -344,7 +351,7 @@ func (gs *GameState) browsingHeroes() bool {
 func crewKeyMap() KeyMap {
 	km := KeyMap{
 		{key: []string{"3"}, label: "Helm trial", exec: (*GameState).openTrial},
-		{key: []string{"Space"}, label: "Supper", exec: (*GameState).openSupper},
+		{key: []string{"Space"}, label: "Conversation", exec: (*GameState).openConversation},
 		{key: []string{"Z"}, label: "Bonds", exec: (*GameState).openBonds},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
 		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
@@ -405,6 +412,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 	switch gs.companyPage {
 	case trialPage:
 		return gs.trialScreen()
+	case talkPage:
+		return gs.talkScreen()
 	case supperPage:
 		return gs.supperScreen()
 	case bondsPage:
