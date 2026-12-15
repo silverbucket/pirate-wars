@@ -106,6 +106,10 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 		}
 		add(portrait(id), "Treated my wounds · "+c.bondName(id), detail)
 	}
+	if t, side := c.trial(h); t != nil {
+		title, line := c.trialStory(t, side)
+		add(portrait(t.Heroes[1-side]+1), "Helm rival · "+title, line)
+	}
 	if h.Mentor != "" {
 		add(wheelIcon, "My mentor · "+h.Mentor, "I learned my trade on the watch before earning a post.")
 	}

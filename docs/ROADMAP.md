@@ -1461,3 +1461,25 @@ Return to the helm, reload and wait until tick 240. Both had
 supper would leave too little for tonight. With no rations both
 choices stayed disabled. A friend’s ambition doubles their help
 at midnight. Only the strongest friendship aboard helps the captain.
+
+### Rival watches
+
+On the build based on `3724068`, play seed 42 at 1280×800.
+Enter, M, B, Escape, H, F, R, Escape, J, Escape gave Hailey the
+experience to plot a course and brought Barbara aboard. Press K,
+A, Right, tap Helm trial and tap Start trial. Hailey kept the
+wheel. Press K, N, R. The voyage paused at tick 38 with Hailey
+ten tiles ahead. The prompt named Barbara and explained how to
+change watches. Save here.
+
+Press Space and keep Hailey at the helm. She won 20 to zero at
+tick 73. Her watch bonus went from 2% to 8%. K, Z and a tap on
+Next showed Barbara’s account of the longer watch.
+
+Reload, resume, press K, A, Right and tap Assign (E). Press 3 to
+see Barbara’s zero against Hailey’s ten. Return to the helm. At
+tick 69 the trial ended in a draw. Reload again and press K,
+Right, Z. Barbara remembered the equal watches. Hailey now had
+6% and Barbara 16%, up from 2% and 12%. The shared bonus depends
+on both heroes remaining aboard. A solo winner keeps their bonus
+on independent command.

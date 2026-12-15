@@ -42,7 +42,7 @@ func (c *shipCompany) helmBonus(h *officer) int {
 	if !c.sharedHelm(h) {
 		bonus += 10
 	}
-	return bonus
+	return bonus + c.trialBonus(h)
 }
 
 func (gs *GameState) toggleHelm() {
