@@ -17,8 +17,8 @@ func provisionVoyage(t *testing.T) *GameState {
 	for _, key := range []string{"K", "Q", "K", "Enter", "J", "U"} {
 		gs.handleKeyPress(key)
 	}
-	if gs.company.Duty != quartermaster || !gs.job.accepted || gs.dockPage != dockPageStores || gs.markedPort() == nil || gs.markedPort().GetName() != "Cape Finch" {
-		t.Fatal("expected Cape Finch dispatch and quartermaster at the stores")
+	if gs.company.Duty != quartermaster || !gs.job.accepted || gs.dockPage != dockPageStores || gs.markedPort() == nil || gs.markedPort().GetID() != gs.job.destination {
+		t.Fatal("expected marked dispatch destination and quartermaster at the stores")
 	}
 	return gs
 }
