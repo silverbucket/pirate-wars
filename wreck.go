@@ -17,6 +17,7 @@ import (
 const wreckGold = 12
 
 type wreck struct {
+	light            *lighthouse
 	port             string
 	pos              common.Coordinates
 	known, recovered bool
@@ -99,8 +100,20 @@ func (gs *GameState) plotWreck() {
 		return
 	}
 	w.known = true
-	p := w.pos
-	area := image.Rect(p.X-40, p.Y-40, p.X+41, p.Y+41).Intersect(image.Rect(0, 0, common.WorldCols, common.WorldRows))
+	gs.plotApproach(w.pos, "Wreck")
+}
+
+func (gs *GameState) plotApproach(p common.Coordinates, name string) {
+	start := gs.player.GetPos()
+	if common.IsPositionAdjacent(start, p) {
+		gs.setNotice("Already alongside")
+		return
+	}
+	if !closeTo(start, p, 55) {
+		gs.setNotice(name + " · Approach within 55 tiles to plot")
+		return
+	}
+	area := image.Rect(p.X-64, p.Y-64, p.X+65, p.Y+65).Intersect(image.Rect(0, 0, common.WorldCols, common.WorldRows))
 	targets := make(map[common.Coordinates]bool)
 	for _, dir := range common.Directions {
 		at := common.AddDirection(p, dir)
@@ -110,7 +123,7 @@ func (gs *GameState) plotWreck() {
 	}
 	route := gs.findPassage(p, 1, targets, gs.course.Order == "Avoid", area, waterSteps)
 	if len(route) == 0 {
-		gs.setNotice("Wreck marked · Traffic blocks the approach")
+		gs.setNotice(name + " · No clear approach")
 		return
 	}
 	var points []common.Coordinates
@@ -122,14 +135,18 @@ func (gs *GameState) plotWreck() {
 		prev = at
 	}
 	if len(points) > maxWaypoints {
-		gs.setNotice("Wreck marked · Plot a shorter course")
+		gs.setNotice(name + " · Plot a shorter course")
 		return
 	}
 	gs.clearCourse()
 	for _, at := range points {
 		gs.addWaypoint(at)
 	}
-	gs.setNotice("Wreck plotted · Leave port and press N to sail")
+	if gs.dockTown != nil {
+		gs.setNotice("Wreck plotted · Leave port and press N to sail")
+	} else {
+		gs.setNotice(name + " plotted · N to sail")
+	}
 }
 
 func (gs *GameState) nearbyWreck() *wreck {
@@ -150,7 +167,11 @@ func (gs *GameState) salvage(w *wreck) {
 	w.recovered = true
 	gs.hold.Gold += wreckGold
 	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: wreckGold})
-	gs.setNotice(fmt.Sprintf("Strongbox recovered · +%dg", wreckGold))
+	msg := fmt.Sprintf("Strongbox · +%dg", wreckGold)
+	if l := w.light; l != nil && !l.visited {
+		msg += " · " + l.name + " · M then L to plot"
+	}
+	gs.setNotice(msg)
 }
 
 func (gs *GameState) drawWrecks(dst *ebiten.Image, chart image.Rectangle) {

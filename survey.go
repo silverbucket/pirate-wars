@@ -24,7 +24,10 @@ func (s *survey) charted(pos common.Coordinates) bool {
 }
 
 func (gs *GameState) surveyAround(pos common.Coordinates) {
-	const radius = 5
+	gs.surveyRadius(pos, 5)
+}
+
+func (gs *GameState) surveyRadius(pos common.Coordinates, radius int) {
 	cx, cy := pos.X/surveySize, pos.Y/surveySize
 	for y := max(0, cy-radius); y <= min(surveyRows-1, cy+radius); y++ {
 		for x := max(0, cx-radius); x <= min(surveyCols-1, cx+radius); x++ {

@@ -865,3 +865,14 @@ nothing. M, A twice, Left five times, Space, Escape and N sailed back
 to the starting berth. Enter at tick 276 showed 62 gold, three rations
 and an intact hull. Replacing the one ration for 2 gold would leave
 10 gold profit, without accepting a letter or selling cargo.
+
+### From the wreck to Moon Key Light
+
+On the build based on `7e0daa3`, repeat the 1280×800 seed 42 wreck
+hunt. The strongbox named Moon Key Light. After a reload, M showed
+the light 29 tiles southwest and 5.5% charted. Tapping its triangle
+plotted two waypoints. C then L drew the same approach. Escape and N
+brought the ship alongside the striped tower at tick 120. The lookout
+reported a coastal survey and the chart reached 6.0%. Another reload
+preserved the survey and the visited marker. The chart can guide a
+second leg without sending the captain back to a tavern.

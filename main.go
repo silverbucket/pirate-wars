@@ -168,6 +168,9 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.placeWrecks()
+	for i := range gs.wrecks {
+		gs.wrecks[i].light = gs.findLight(&gs.wrecks[i])
+	}
 	gs.initialized = true
 	return &gs
 }
@@ -191,6 +194,7 @@ func (gs *GameState) processTick() {
 		gs.setNotice("Wreck alongside · Furl (3) and salvage (Enter)")
 	}
 	gs.surveyAround(gs.player.GetPos())
+	gs.sightLights()
 	gs.checkHull()
 	gs.squallTick(warned)
 	if gs.damage < maxDamage {
@@ -272,6 +276,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		focus = ship
 	}
 	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
+	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawRain(viewport)
 
@@ -455,6 +460,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	gs.drawSquall(screen, mapRect)
 	gs.drawWrecks(screen, mapRect)
+	gs.drawLights(screen, mapRect)
 
 	// Highlight the same port when pointing at its name or its marker.
 	hover := gs.chartPortAt(image.Pt(ebiten.CursorPosition()))

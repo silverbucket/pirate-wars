@@ -31,6 +31,10 @@ func (gs *GameState) tapChart(p image.Point) bool {
 		return false
 	}
 	gs.preview = nil
+	if l := gs.lightAt(r, p); l != nil {
+		gs.plotLight(l)
+		return true
+	}
 	d := p.Sub(r.Min)
 	at := common.Coordinates{
 		X: (d.X*common.WorldCols + r.Dx() - 1) / r.Dx(),
@@ -48,6 +52,8 @@ var chartSteps = map[string]common.Coordinates{
 
 func (gs *GameState) chartKey(key string) bool {
 	switch key {
+	case "L":
+		gs.plotLight(gs.nearestLight())
 	case "1", "2":
 		if gs.preview != nil && len(gs.preview.choices) == 2 {
 			gs.preview.selected = int(key[0] - '1')
@@ -152,6 +158,11 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	}
 	for i, line := range help {
 		drawTextCentered(dst, line, cx, 292+i*24, gfx.FaceBody(), colorText)
+	}
+	if l := gs.nearestLight(); l != nil {
+		drawTextCentered(dst, truncateText(l.name, sidePanelRect.Min.X-chart.Max.X-8, gfx.FaceMedium()), cx, 594, gfx.FaceMedium(), colorBrassBright)
+		drawTextCentered(dst, tileBearing(gs.player.GetPos(), l.pos), cx, 618, gfx.FaceSmall(), colorText)
+		drawTextCentered(dst, "L plots a course", cx, 642, gfx.FaceSmall(), colorText)
 	}
 	if gs.chartCursor != nil {
 		at := *gs.chartCursor
