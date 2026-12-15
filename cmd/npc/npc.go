@@ -39,6 +39,7 @@ type Npc struct {
 	traderGood   economy.Good
 	traderAmount int
 	response     DemandResponse
+	waiting      bool
 }
 
 type Npcs struct {
@@ -271,29 +272,15 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.id, oldTown.GetPos(), targetTown.GetPos()))
 		}
 
-		opts := []town.DirectionCost{}
-		for _, dir := range common.Directions {
-			n := common.AddDirection(npc.GetPos(), dir)
-			if !common.Inbounds(n) {
-				continue
-			}
-			opts = append(opts, town.DirectionCost{Pos: n, Cost: targetTown.HeatMap.GetCost(n)})
-		}
-
-		pick := town.DecideDirection(opts, targetTown.GetPos())
-		target := pick.Pos
 		npcpos := npc.GetPos()
-
-		if target.X == npcpos.X && target.Y == npcpos.Y {
-			ns.logger.Debug(fmt.Sprintf("[%v] NPC stuck at %+v! Travelling to town at %v (cost %v)", npc.id, npcpos, targetTown.GetPos(), pick.Cost))
+		target, ok := traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
+		npc.waiting = !ok
+		if !ok {
+			npc.avatar.SetLastSpeed(0)
 			continue
 		}
-
-		dx := target.X - npcpos.X
-		dy := target.Y - npcpos.Y
-		if facing, ok := common.FacingFromDelta(dx, dy); ok {
-			npc.avatar.SetHeading(facing)
-		}
+		facing, _ := common.FacingFromDelta(target.X-npcpos.X, target.Y-npcpos.Y)
+		npc.avatar.SetHeading(facing)
 
 		speed := cfg.EffectiveSpeed(npc.avatar.GetFacing(), npc.avatar.GetSail(), wind)
 		npc.avatar.SetLastSpeed(speed)
@@ -367,4 +354,66 @@ func (n *Npc) RestorePassage(p Passage) bool {
 	n.agenda.tradeTarget = p.Target
 	n.traderGood, n.traderAmount = p.Good, p.Amount
 	return n.avatar.RestoreNavigation(p.Ship)
+}
+
+func (n *Npc) Waiting() bool { return n.waiting }
+
+// Follow the port's shared cost field offshore. If traffic blocks the
+// preferred step, look past the queue for a way back onto the route.
+// Near port search for any free berth, even across a cost ridge.
+func traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
+	cost := port.HeatMap.GetCost(start)
+	best := cost
+	var next common.Coordinates
+	for _, d := range common.Directions {
+		p := common.AddDirection(start, d)
+		if !common.Inbounds(p) || !water(p) {
+			continue
+		}
+		if c := port.HeatMap.GetCost(p); c >= 0 && c < cost && c <= best {
+			best, next = c, p
+		}
+	}
+	if _, blocked := occupied[common.CoordToKey(next)]; best < cost && !blocked {
+		return next, true
+	}
+
+	const radius = 9
+	center := port.GetPos()
+	near := max(center.X-start.X, start.X-center.X, center.Y-start.Y, start.Y-center.Y) <= radius-2
+	type node struct {
+		pos, first common.Coordinates
+		depth      int
+	}
+	var seen [2*radius + 1][2*radius + 1]bool
+	seen[radius][radius] = true
+	queue := []node{{pos: start}}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if cur.depth == radius {
+			continue
+		}
+		for _, d := range common.Directions {
+			p := common.AddDirection(cur.pos, d)
+			visited := &seen[radius+p.X-start.X][radius+p.Y-start.Y]
+			if *visited || !common.Inbounds(p) {
+				continue
+			}
+			*visited = true
+			if _, blocked := occupied[common.CoordToKey(p)]; blocked || !water(p) {
+				continue
+			}
+			first := cur.first
+			if cur.depth == 0 {
+				first = p
+			}
+			c := port.HeatMap.GetCost(p)
+			if port.Alongside(p) || (!near && c >= 0 && c < cost) {
+				return first, true
+			}
+			queue = append(queue, node{p, first, cur.depth + 1})
+		}
+	}
+	return start, false
 }

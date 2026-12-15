@@ -12,10 +12,12 @@ func (m *GameState) resolveSailingTick() {
 	previousWind := m.wind.Facing
 	m.wind.Tick()
 
-	// Steering is rationed per tick, not per frame. Key presses are read at the
-	// render rate, so without this a ship could be spun through all eight octants
-	// between two ticks, for free — which makes the wind model decorative,
-	// because the best heading is always one keypress away at no cost.
+	if previousWind != m.wind.Facing {
+		m.shiftTick, m.oldWind = m.clock.CurrentTick(), previousWind
+	}
+	if !m.manual() {
+		m.helm = manualHelm{}
+	}
 	m.turnedThisTick = false
 
 	m.player.ClearMovedFlag()
@@ -57,14 +59,27 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 
 // resolvePlayerMovement accumulates speed and steps the player one cell when due.
 func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
-	speed := m.playerSailing().EffectiveSpeed(m.player.GetFacing(), m.player.GetSail(), m.wind)
+	speed := m.sailingSpeed()
+	m.helm.Rudder = 0
 	m.player.SetLastSpeed(speed)
 	if !m.player.AccumulateSpeed(speed) {
 		return
 	}
 
 	from := m.player.GetPos()
-	delta := common.FacingToDelta(m.player.GetFacing())
+	heading := m.player.GetFacing()
+	delta := common.FacingToDelta(heading)
+	nextHelm := m.helm
+	if m.manual() {
+		delta = nextHelm.step(m.bearing())
+	}
+	step, crossed := common.FacingFromDirection(delta)
+	if !crossed {
+		m.helm = nextHelm
+		return
+	}
+	// A blocked step spends the movement interval at the current tile.
+	m.helm.ErrorX, m.helm.ErrorY = 0, 0
 	target := common.Coordinates{X: from.X + delta.X, Y: from.Y + delta.Y}
 
 	if occupantID, bumped := occupancy.OccupantAt(target, m.player.GetID()); bumped {
@@ -84,13 +99,15 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 
 	newPos, moved := sailing.TryStep(
 		from,
-		m.player.GetFacing(),
+		step,
 		m.player.GetID(),
 		occupancy,
 		m.world.IsPassableByBoat,
 	)
 	if moved {
 		m.player.SetPos(newPos)
+		m.player.SetHeading(heading)
+		m.helm = nextHelm
 		m.practiceHelm()
 		m.trainHands()
 		// Rebase a waypoint leg only after the captain actually leaves the
@@ -103,26 +120,19 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	}
 }
 
-// tackPlayerPort turns the ship one octant to port. The player steers by tacking
-// relative to the current heading, not by pointing at a compass direction.
-func tackPlayerPort(m *GameState) {
-	m.tack(common.TackPort)
-}
+func tackPlayerPort(m *GameState)      { m.tack(-1) }
+func tackPlayerStarboard(m *GameState) { m.tack(1) }
 
-// tackPlayerStarboard turns the ship one octant to starboard.
-func tackPlayerStarboard(m *GameState) {
-	m.tack(common.TackStarboard)
-}
-
-// tack applies one octant of helm, at most once per sailing tick.
-func (m *GameState) tack(turn func(common.Facing) common.Facing) {
-	m.takeHelm()
+func (m *GameState) tack(direction int) {
+	if m.pointerPress {
+		m.pointerTurn = direction
+	}
 	m.travelRate = 1
-	if m.turnedThisTick {
+	if m.turnedThisTick && m.lastTurn == direction && m.manual() {
 		return
 	}
-	m.turnedThisTick = true
-	m.player.SetHeading(turn(m.player.GetFacing()))
+	m.turnedThisTick, m.lastTurn = true, direction
+	m.turnMarks(float64(direction))
 }
 
 // Use current positions even when a trader moved alongside a stationary player.

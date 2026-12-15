@@ -38,6 +38,10 @@ type voyageSave struct {
 	Strength                 int
 	Player                   entities.Navigation
 	Turned                   bool
+	Helm                     manualHelm
+	LastTurn                 int
+	ShiftTick                int
+	OldWind                  common.Facing
 	Alongside, Hailed        string
 	Traders                  []npc.Passage
 	Markets                  map[string][3]int
@@ -64,7 +68,8 @@ func (gs *GameState) snapshot() voyageSave {
 		Damage: gs.damage, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
-		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
+		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
+		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety,
@@ -215,6 +220,16 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 	}
+	// A reversal can offset the unfinished interval by twice its length.
+	maxOffset := .5 + 2*s.Player.Progress + 1e-9
+	if s.Helm.Rudder < -16 || s.Helm.Rudder > 16 || s.Helm.Fine < -2 || s.Helm.Fine >= 2 || s.Helm.ErrorX < -maxOffset || s.Helm.ErrorX > maxOffset || s.Helm.ErrorY < -maxOffset || s.Helm.ErrorY > maxOffset {
+		return nil, errInvalidVoyage
+	}
+	if s.ShiftTick < 0 || s.ShiftTick > s.Tick || s.OldWind < common.FacingN || s.OldWind > common.FacingNW || s.Course.Waiting < 0 || s.Course.Waiting >= trafficWait {
+		return nil, errInvalidVoyage
+	}
+	gs.shiftTick, gs.oldWind = s.ShiftTick, s.OldWind
+	gs.helm, gs.lastTurn = s.Helm, s.LastTurn
 	gs.turnedThisTick, gs.alongsideNpcID, gs.lastHailedNpcID = s.Turned, s.Alongside, s.Hailed
 	if s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil {
 		return nil, errInvalidVoyage

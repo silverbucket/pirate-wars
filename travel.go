@@ -44,8 +44,9 @@ func (gs *GameState) slowReason() string {
 			return "Normal speed. Ship alongside."
 		}
 	}
-	delta := common.FacingToDelta(gs.player.GetFacing())
+	helm := gs.helm
 	for range 2 {
+		delta := helm.step(gs.bearing())
 		pos = common.AddDirection(pos, delta)
 		if !common.Inbounds(pos) || !gs.world.IsPassableByBoat(pos) {
 			return "Normal speed. Land ahead."

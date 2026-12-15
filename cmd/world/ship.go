@@ -270,6 +270,7 @@ func (p *shipPainter) build(r rig, canvas float64, windX, windY, heel, t float64
 		}
 		p.line(ink, 3.2, point{0, y + 6}, point{heel, y - 7})
 		p.line(brass, 1.1, point{0, y + 6}, point{heel, y - 7})
+		start := len(p.vertices)
 		if r.profile == sloop || (r.profile == brig && i == 1) {
 			span := 24.
 			if r.masts == 2 {
@@ -279,6 +280,10 @@ func (p *shipPainter) build(r rig, canvas float64, windX, windY, heel, t float64
 			p.triangle(r, y-10, span, reach, side, r.profile == sloop)
 		} else {
 			p.canvas(r, y-5, width, drop, trim, puff, i == 0)
+		}
+		// The yards and cloth move with the masthead as the ship heels.
+		for j := start; j < len(p.vertices); j++ {
+			p.vertices[j].DstX += float32(heel * 1.6)
 		}
 		p.line(ink, 3.6, point{heel - 2.6, y - 7}, point{heel + 2.6, y - 7})
 		p.line(brass, 1.6, point{heel - 1.8, y - 7.5}, point{heel + 1.8, y - 7.5})
@@ -317,14 +322,14 @@ func (p *shipPainter) draw(dst *ebiten.Image, v shipView, x, y float64, m Motion
 	s, c := math.Sincos(v.heading)
 	wx := (c*m.WindX + s*m.WindY) * m.Breeze
 	wy := (c*m.WindY - s*m.WindX) * m.Breeze
-	p.build(r, v.canvas, wx, wy, wx*2+v.bank*2+roll*20, m.Time)
+	p.build(r, v.canvas, wx, wy, wx*3*v.canvas-v.bank*5+roll*17, m.Time)
 	// Rotate before downsampling so subpixel lines have consistent
 	// coverage even at diagonal headings.
 	s, c = math.Sincos(angle)
 	for i := range p.vertices {
 		a := &p.vertices[i]
 		dy := float64(a.DstY - 80)
-		dx := float64(a.DstX-80) + (.048*v.bank+roll*.48)*dy
+		dx := float64(a.DstX-80) + roll*.48*dy
 		a.DstX = 80 + float32(dx*c-dy*s)
 		a.DstY = 80 + float32(dx*s+dy*c)
 	}

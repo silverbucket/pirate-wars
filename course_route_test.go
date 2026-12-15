@@ -131,7 +131,9 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 0)
+	// Seed 0 now takes the same fast route with either officer. Seed 5
+	// still benefits from changing tack after the save.
+	gs := newVoyage(zap.NewNop().Sugar(), 5)
 	// Keep the same helmsman on both voyages so a change of navigator
 	// affects route selection without changing trim.
 	helm := gs.recruits[0]
@@ -181,5 +183,58 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	}
 	if gs.clock.CurrentTick() >= ordinary.clock.CurrentTick() || !reflect.DeepEqual(gs.snapshot(), replay.snapshot()) {
 		t.Fatalf("arrival ticks: skilled %d, replay %d, ordinary %d", gs.clock.CurrentTick(), replay.clock.CurrentTick(), ordinary.clock.CurrentTick())
+	}
+}
+
+func TestPortCourseLooksAheadAndWaitsForBerth(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.company.Officer.XP = 1
+	gs.sailingCfg.NPCSkipPercent = 100
+	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
+	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }
+	for x := 0; x <= 10; x++ {
+		for y := 0; y <= 8; y++ {
+			var terrain common.TerrainType = common.TerrainTypeDeepWater
+			if x == 0 || x >= 9 || y == 0 || y == 8 {
+				terrain = common.TerrainTypeRock
+			}
+			gs.world.SetPositionType(at(x, y), terrain)
+		}
+	}
+	gs.player.SetPos(at(1, 4))
+	port := town.NewTownForTest(at(9, 4), gs.economyCfg)
+	gs.towns = town.TestTownsWith(port)
+	ships := gs.npcs.GetList()
+	path := gs.portRoute(port.GetID(), false)
+	gs.course = shipCourse{PortID: port.GetID(), Route: path, Active: true}
+	ships[0].SetPos(path[2])
+	if !gs.clearPassage() || slices.Contains(gs.course.Route, path[2]) {
+		t.Fatal("missed traffic three tiles ahead")
+	}
+	ships[0].SetPos(gs.course.Route[len(gs.course.Route)-1])
+	gs.player.SetPos(at(7, 4))
+	gs.course.Route = []common.Coordinates{ships[0].GetPos()}
+	if !gs.clearPassage() || gs.course.Route[0] == ships[0].GetPos() {
+		t.Fatal("failed to choose a free berth")
+	}
+	for i := range 3 {
+		ships[i].SetPos(at(8, 3+i))
+	}
+	gs.processTick()
+	if !gs.course.Active || gs.course.Waiting != 1 || gs.player.GetSail() != sailing.SailFurled {
+		t.Fatal("did not wait safely with all berths occupied")
+	}
+	ships[1].SetPos(at(4, 4))
+	for range 20 {
+		if !gs.course.Active {
+			break
+		}
+		gs.processTick()
+	}
+	if gs.course.Active || gs.player.GetPos() != at(8, 4) || gs.damage != 0 {
+		t.Fatal("did not resume into the free berth", gs.player.GetPos())
 	}
 }
