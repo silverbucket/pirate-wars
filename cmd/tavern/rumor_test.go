@@ -47,6 +47,9 @@ func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	shortTown.Market().SetStock(economy.GoodPowder, cfg.PowderStockMin, cfg)
 
 	lead := PickRumor(cfg, npc.TestNpcsWith(), town.TestTownsWith(shortTown), nil, 1)
+	if lead.HeardAt != 1 || !strings.Contains(lead.HelmNote(economy.ClockAt(240, 21)), "2h old") {
+		t.Fatal("shortage age should start at the report")
+	}
 	if lead.TownID != shortTown.GetID() {
 		t.Fatal("shortage lead lost its port")
 	}
@@ -102,6 +105,9 @@ func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
 	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, 0)
 	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "6g each, maybe 3g after delivery") || !strings.Contains(lead.Text, "here costs 3g") {
 		t.Fatal(lead)
+	}
+	if note := lead.HelmNote(economy.ClockAt(240, 0)); note != "Cloth · Cost 3g · Bid 6g\n~3g after delivery · fresh" {
+		t.Fatal(note)
 	}
 	if *towns.GetByID(dest.GetID()).Market() != *dest.Market() {
 		t.Fatal("rumor changed stock")

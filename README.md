@@ -45,6 +45,11 @@ examine or hail the ships you meet.
 NPC traders sail their own routes between towns. Towns are generated across the
 map and can be docked at to trade goods, drink in the tavern, and refit.
 
+In the tavern, press **P** to mark a lead. At the helm, Cost is the
+first unit’s price where you heard the report. Bid is what the destination
+paid then. The estimate after delivery assumes only that shipment
+changes the stock. Check the report’s age before buying.
+
 ## Merchant demands
 
 Hail a trader to compare crews. A smaller crew yields, while an equal or

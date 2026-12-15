@@ -68,3 +68,37 @@ func TestPlotAndReplaceCourseOnChart(t *testing.T) {
 		t.Fatal("clearing chart should leave only standing orders")
 	}
 }
+
+func TestMarketReportAcrossReload(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 0)
+	for _, key := range []string{"Enter", "T", "P", "Escape", "Escape"} {
+		gs.handleKeyPress(key)
+	}
+	lead := gs.markedLead
+	if lead.Quote == "" {
+		t.Fatal("missing trade quote")
+	}
+	for range gs.clock.TicksPerDay() {
+		gs.processTick()
+	}
+	s := gs.snapshot()
+	loaded, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.markedLead != lead || loaded.markedLead.HelmNote(loaded.clock) != lead.Quote+" · 1d old" {
+		t.Fatal("reload refreshed the quote")
+	}
+	s.Mark.HeardAt = s.Tick + 1
+	if _, err := s.restore(gs.logger); err == nil {
+		t.Fatal("accepted a report from the future")
+	}
+	s.Mark.Quote, s.Mark.HeardAt = "", 0
+	legacy, err := s.restore(gs.logger)
+	if err != nil || legacy.markedLead.HelmNote(legacy.clock) != lead.Text {
+		t.Fatal("changed a legacy mark", err)
+	}
+}

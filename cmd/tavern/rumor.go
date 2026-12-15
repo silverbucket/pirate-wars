@@ -10,27 +10,44 @@ import (
 
 // Rumor keeps the destination tied to the report even after a trader changes course.
 type Rumor struct {
-	Text   string
-	TownID string
+	Text    string
+	TownID  string
+	Quote   string `json:",omitempty"`
+	HeardAt int    `json:",omitempty"`
 }
 
-func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, here *town.Town, seed int) Rumor {
+// HelmNote uses the original prices even when the port has since traded.
+func (r Rumor) HelmNote(clock *economy.Clock) string {
+	if r.Quote == "" {
+		return r.Text
+	}
+	elapsed := clock.CurrentTick() - r.HeardAt
+	day := max(1, clock.TicksPerDay())
+	age := "fresh"
+	if elapsed >= day {
+		age = fmt.Sprintf("%dd old", elapsed/day)
+	} else if hours := elapsed * 24 / day; hours > 0 {
+		age = fmt.Sprintf("%dh old", hours)
+	}
+	return r.Quote + " · " + age
+}
+
+func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, here *town.Town, tick int) Rumor {
 	ship := collectShipRumors(cfg, npcs, towns, here)
 	short := collectTownShortRumors(cfg, towns)
 
-	switch {
-	case len(ship) > 0 && len(short) == 0:
-		return ship[seed%len(ship)]
-	case len(short) > 0 && len(ship) == 0:
-		return short[seed%len(short)]
-	case len(ship) > 0 && len(short) > 0:
-		if seed%2 == 0 {
-			return ship[seed%len(ship)]
-		}
-		return short[seed%len(short)]
-	default:
+	choices := ship
+	if len(ship) == 0 || (len(short) > 0 && tick%2 != 0) {
+		choices = short
+	}
+	if len(choices) == 0 {
 		return Rumor{Text: "The tavern has no fresh leads."}
 	}
+	lead := choices[tick%len(choices)]
+	if lead.Quote != "" {
+		lead.HeardAt = tick
+	}
+	return lead
 }
 
 func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, here *town.Town) []Rumor {
@@ -85,9 +102,12 @@ func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, he
 			continue
 		}
 		lead.Text = fmt.Sprintf("%s takes %d %s to %s. They pay %dg each, maybe %dg after delivery.", p.Name, n.TraderAmount(), g.Label(), p.Dest, now, after)
+		lead.Quote = g.Label()
 		if available {
+			lead.Quote += fmt.Sprintf(" · Cost %dg", cost)
 			lead.Text += fmt.Sprintf(" First one here costs %dg.", cost)
 		}
+		lead.Quote += fmt.Sprintf(" · Bid %dg\n~%dg after delivery", now, after)
 		best, bestDistance, profitable = lead, distance, margin
 	}
 	if best.TownID != "" {
@@ -105,7 +125,11 @@ func collectTownShortRumors(cfg economy.Config, towns *town.Towns) []Rumor {
 		market := t.Market()
 		for _, g := range economy.AllGoods {
 			if economy.IsShortOnGood(cfg, market.Stock(g), g) {
-				out = append(out, Rumor{TownID: t.GetID(), Text: fmt.Sprintf("%s is short on %s (stock %d).", t.GetName(), g.Label(), market.Stock(g))})
+				out = append(out, Rumor{
+					TownID: t.GetID(),
+					Text:   fmt.Sprintf("%s is short on %s (stock %d).", t.GetName(), g.Label(), market.Stock(g)),
+					Quote:  fmt.Sprintf("%s shortage · Stock %d\nBid %dg", g.Label(), market.Stock(g), market.SellPrice(g, cfg)),
+				})
 			}
 		}
 	}

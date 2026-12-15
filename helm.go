@@ -330,7 +330,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			note = gs.course.orderLabel() + " (B) · Holding heading and sail only."
 		}
 	} else if port := gs.markedPort(); port != nil {
-		title, detail, note = port.GetName(), bearingTo(gs.player.GetPos(), port), gs.markedLead.Text
+		title, detail, note = port.GetName(), bearingTo(gs.player.GetPos(), port), gs.markedLead.HelmNote(gs.clock)
 		if gs.job.accepted && gs.job.destination == port.GetID() {
 			if gs.job.due != 0 {
 				note = gs.contractLabel()
