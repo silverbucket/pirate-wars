@@ -20,11 +20,11 @@ func (gs *GameState) handsScreen() overlayScreen {
 	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
 	food := overlayRow{kind: rowCallout, icon: breadIcon,
 		text:    fmt.Sprintf("Rations · %d / %d", u.Food, maxFood),
-		subtext: fmt.Sprintf("Fed through day %d · Meals left %d · Galley bonus +%d", day+meals, meals, meals-u.Food),
+		subtext: fmt.Sprintf("Fed through day %d · Meals left %d · Saved portions %d", day+meals, meals, u.Portions),
 	}
 	if meals == 0 {
-		food.badge, food.badgeColor = "EMPTY", colorDanger
-		food.subtext = fmt.Sprintf("Buy rations in Supplies before midnight or lose %d morale.", c.hardship())
+		food.badge, food.badgeColor = "SHORT", colorDanger
+		food.subtext = fmt.Sprintf("Buy %d more in Supplies before midnight or lose %d morale.", gs.rationsFor(1)-u.Food, c.hardship())
 	} else if hero := c.specialist(cook); hero != nil {
 		food.badge = fmt.Sprintf("%s · +%d morale", hero.Name, hero.cooking().morale)
 	}

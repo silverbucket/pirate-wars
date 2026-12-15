@@ -2,9 +2,9 @@ package main
 
 import "fmt"
 
-// A saved meal is made from six portions. A cook can set aside two
-// or three per ration. Serving leftovers never earns more portions.
-const mealPortions = 6
+// One ration feeds the starting twelve hands. A cook stretches only
+// newly opened rations. Portions already prepared survive watch changes.
+const rationPortions = 6
 
 type cooking struct {
 	morale, portions int
@@ -31,37 +31,42 @@ func (g cooking) perk() string {
 	if g.portions == 0 {
 		return "+1 morale · Earn 1 XP to stretch stores"
 	}
-	return fmt.Sprintf("+%d morale · Extra meal per %d rations", g.morale, mealPortions/g.portions)
+	return fmt.Sprintf("+%d morale · +%d portions per ration", g.morale, g.portions)
 }
 
-func (gs *GameState) mealsLeft() int {
-	g := gs.company.specialist(cook).cooking()
-	return gs.stores.Food + (gs.stores.Portions+gs.stores.Food*g.portions)/mealPortions
+func (gs *GameState) portionsPerRation() int {
+	return rationPortions + gs.company.specialist(cook).cooking().portions
 }
+
+func (gs *GameState) mealsFor(hands int) int {
+	return (gs.stores.Portions + gs.stores.Food*gs.portionsPerRation()) / max(1, handPairs(hands))
+}
+
+func (gs *GameState) mealsLeft() int { return gs.mealsFor(gs.company.Hands) }
 
 // Invert mealsLeft, rounding up to the next whole ration.
 func (gs *GameState) rationsFor(meals int) int {
-	per := mealPortions + gs.company.specialist(cook).cooking().portions
-	return (max(0, meals*mealPortions-gs.stores.Portions) + per - 1) / per
+	per := gs.portionsPerRation()
+	return (max(0, meals*handPairs(gs.company.Hands)-gs.stores.Portions) + per - 1) / per
 }
 
 func (gs *GameState) serveMeal() bool {
 	u := &gs.stores
-	hero := gs.company.specialist(cook)
-	g := hero.cooking()
-	if u.Portions >= mealPortions {
-		u.Portions -= mealPortions
-		gs.moraleEvent("Extra meal from the galley", g.morale, 0)
-		return true
-	}
-	if u.Food == 0 {
+	opened := gs.rationsFor(1)
+	if opened > u.Food {
 		return false
 	}
-	u.Food--
-	u.Portions += g.portions
-	if u.Portions >= mealPortions {
+	need := handPairs(gs.company.Hands)
+	hero := gs.company.specialist(cook)
+	g := hero.cooking()
+	u.Food -= opened
+	u.Portions += opened*(rationPortions+g.portions) - need
+	switch {
+	case opened == 0:
+		gs.moraleEvent("Meal from saved portions", g.morale, 0)
+	case hero != nil && g.portions > 0 && u.Portions >= need:
 		gs.moraleEvent(logEvent(hero.Name+" saved an extra meal"), g.morale, 0)
-	} else if hero != nil && u.Morale < 100 {
+	case hero != nil && u.Morale < 100:
 		gs.moraleEvent("Cook’s hot meal", g.morale, 0)
 	}
 	return true
