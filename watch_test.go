@@ -121,3 +121,61 @@ func TestSimultaneousSightings(t *testing.T) {
 		})
 	}
 }
+
+func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	for range 570 {
+		gs.processTick()
+	}
+	gs.company.Officer.XP = 1
+	keys := func(list ...string) {
+		for _, key := range list {
+			gs.handleKeyPress(key)
+		}
+	}
+	keys("Enter", "J", "Escape")
+	start := gs.snapshot()
+	restore := func(s voyageSave) {
+		t.Helper()
+		loaded, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = loaded
+		keys("Space")
+	}
+	restore(start)
+	keys("B", "N", "R")
+	for range 9 {
+		gs.processTick()
+	}
+	id := gs.course.WatchID
+	if id == "" || !gs.course.Active || gs.travelRate != courseRunRate || !strings.Contains(gs.activeNotice(), "came alongside") || len(gs.history) != len(start.History)+1 {
+		t.Fatal("expected a single close contact report without slowing down", gs.activeNotice())
+	}
+	restore(gs.snapshot())
+	gs.processTick()
+	if gs.course.WatchID != id || len(gs.history) != len(start.History)+1 {
+		t.Fatal("repeated report on reload")
+	}
+	restore(start)
+	gs.watch[watchTraders] = watchIgnore
+	keys("B", "N", "R")
+	for range 10 {
+		gs.processTick()
+	}
+	if len(gs.history) != len(start.History) || gs.course.WatchID != "" {
+		t.Fatal("ignored contact reported")
+	}
+	restore(start)
+	keys("B", "B", "N", "R")
+	for range 3 {
+		gs.processTick()
+	}
+	if gs.course.Active || gs.course.WatchID != id || gs.notoriety != 0 || gs.travelRate != 1 {
+		t.Fatal("Hunt should stop at the earlier sighting for orders")
+	}
+}
