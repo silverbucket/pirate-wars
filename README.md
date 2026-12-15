@@ -240,7 +240,13 @@ From the sailing map, press **V**, then **S** to save. On the next launch,
 press **R** at the title or **V**, then **R** at sea to load. The voyage opens paused at normal speed.
 Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
 under your operating system’s user configuration directory. Keep the same
-sailing and economy settings. Incompatible saves leave the current voyage intact.
+sailing and economy settings. If loading fails, the current voyage and file
+stay intact. Copy the file before saving another voyage.
+
+Version 2 saves start with [connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
+Version 1 uses a different chart. Open those saves with the original build.
+For a settings mismatch, restore the named `sailing.cfg` or `economy.cfg`
+from the original game folder and retry.
 
 At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
 shops with the shortcuts along the bottom. In the market, tap a cargo row to
@@ -375,10 +381,6 @@ paydays in the passage estimate. The order pauses if you change the first
 officer’s duty. Check the departure notice for shortages and **G** for
 the purchase. Wind shifts, detours and changing your route after departure
 can change what you need.
-
-The first time you load a save from before crews were introduced, the voyage
-seed supplies your captain and crew. You start with a navigator, so close-hauled
-speed changes on those voyages.
 
 The quay estimates the letter’s net pay at the current wind. It deducts
 wages due through arrival (including arrears) and the cost of replacing

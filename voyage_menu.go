@@ -95,7 +95,11 @@ func (gs *GameState) voyageFile(save bool) {
 	case errors.Is(err, os.ErrNotExist):
 		gs.setNotice("No saved voyage yet.")
 	case errors.Is(err, errIncompatible):
-		gs.setNotice("Save requires the original game version and settings.")
+		gs.setNotice("Different chart version. Open this save in the original game.")
+	case errors.Is(err, errSailingConfig):
+		gs.setNotice("Sailing settings changed. Restore the original sailing.cfg.")
+	case errors.Is(err, errEconomyConfig):
+		gs.setNotice("Economy settings changed. Restore the original economy.cfg.")
 	default:
 		gs.setNotice("Cannot read save. Current voyage kept.")
 	}

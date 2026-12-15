@@ -22,7 +22,9 @@ import (
 const voyageVersion = 2
 
 var errInvalidVoyage = errors.New("damaged voyage")
-var errIncompatible = errors.New("different game version or settings")
+var errIncompatible = errors.New("different chart version")
+var errSailingConfig = errors.New("different sailing settings")
+var errEconomyConfig = errors.New("different economy settings")
 
 type voyageSave struct {
 	Guided                   bool
@@ -188,9 +190,19 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs := newVoyage(logger, s.Seed)
+	// Check the settings before interpreting payroll days or crew limits.
+	if s.Economy != gs.economyCfg {
+		return nil, errEconomyConfig
+	}
+	if s.FineSails {
+		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
+	}
+	if s.Sailing != gs.sailingCfg {
+		return nil, errSailingConfig
+	}
 	gs.guided = s.Guided
 	gs.damage = s.Damage
-	// Voyages saved before crew existed start with the seeded company.
+	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {
 		u := *s.Stores
 		if u.Kits < 0 || u.Kits > maxKits || u.Repairs > repairHold {
@@ -212,12 +224,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.company = *s.Company
 		gs.company.Companions = append([]officer(nil), s.Company.Companions...)
-	}
-	if s.FineSails {
-		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
-	}
-	if s.Sailing != gs.sailingCfg || s.Economy != gs.economyCfg {
-		return nil, errIncompatible
 	}
 	if s.Gold < 0 || !gs.wind.Restore(s.Wind, s.Strength, s.Tick) ||
 		gs.windSource.UnmarshalBinary(s.WindSource) != nil || gs.traderSource.UnmarshalBinary(s.TraderSource) != nil {
