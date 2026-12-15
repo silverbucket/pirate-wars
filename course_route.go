@@ -100,7 +100,11 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 		reserve(ship.GetPos())
 	}
 	if gs.fleet.AtSea && gs.fleet.Position != start {
-		reserve(gs.fleet.Position)
+		if gs.fleet.following() && inside(gs.fleet.Position) {
+			best[key(gs.fleet.Position)] = -1
+		} else {
+			reserve(gs.fleet.Position)
+		}
 	}
 	if gs.player.GetPos() != start {
 		reserve(gs.player.GetPos())

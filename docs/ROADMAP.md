@@ -1567,3 +1567,22 @@ survey to Port Indigo, 10.2% coverage and no second reward.
 
 Replay the dispatch save with Trade. Arrival still took 2368 ticks.
 The sale brought in 20 gold and chart coverage stayed at 5.3%.
+
+### A convoy to Old Lantern
+
+Use the 1280×800 build based on `68952db`, seed 42, and the same
+Coral Gate save as Sending a survey ahead. Tap Follow, then Dispatch.
+Jorge loaded all five rum. Press Escape twice, K, A, E, K to give
+Hailey the wheel. Enter, J, Escape, N, R set her sailing with the
+letter. Save at tick 23. K, W showed the sloop two tiles behind.
+
+Reload and sail on. At Old Lantern on tick 47, Enter, S, L showed
+Jorge four tiles behind. Leave the dock and wait with sails furled.
+The first run still had three tiles left after 80 ticks in light
+headwinds. The revised build signalled when Jorge came alongside at
+tick 162. Enter, S, L and a tap on Rejoin returned Jorge and all
+five rum. The purse stayed at 72 gold and the sloop moved its berth
+to Old Lantern.
+
+Replay with Trade to Port Indigo. Hailey still arrived at tick 47.
+K, W showed Jorge 546 tiles from his own destination.

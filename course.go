@@ -184,7 +184,7 @@ func waypointStep(start, from, to common.Coordinates) common.Coordinates {
 }
 
 func (gs *GameState) trafficBlocks(at common.Coordinates) bool {
-	if gs.fleet.AtSea && (gs.fleet.Position == at || gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.fleet.Position)) {
+	if gs.fleet.AtSea && (gs.fleet.Position == at || !gs.fleet.following() && gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.fleet.Position)) {
 		return true
 	}
 	for _, ship := range gs.npcs.GetList() {
