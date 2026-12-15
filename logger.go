@@ -1,33 +1,41 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
+
+	"pirate-wars/cmd/common"
+
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
-	"os"
-	"pirate-wars/cmd/common"
 )
 
-func createLogger() *zap.SugaredLogger {
-	// truncate file
-	configFile, err := os.OpenFile(common.LogFile, os.O_TRUNC|os.O_CREATE, 0664)
-	if err != nil {
-		panic(err)
+// A desktop launch can start in a read-only directory. Logging is optional.
+func logOutput() *os.File {
+	if cache, err := os.UserCacheDir(); err == nil {
+		dir := filepath.Join(cache, "pirate-wars")
+		if os.MkdirAll(dir, 0700) == nil {
+			if f, err := os.OpenFile(filepath.Join(dir, common.LogFile), os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0600); err == nil {
+				return f
+			}
+		}
 	}
-	if err = configFile.Close(); err != nil {
-		panic(err)
+	return os.Stderr
+}
+
+func createLogger() (*zap.SugaredLogger, func()) {
+	output := logOutput()
+	enc := zap.NewProductionEncoderConfig()
+	enc.EncodeTime = zapcore.ISO8601TimeEncoder
+	core := zapcore.NewCore(zapcore.NewConsoleEncoder(enc), zapcore.Lock(output), BASE_LOG_LEVEL)
+	logger := zap.New(core, zap.AddCaller(), zap.AddStacktrace(zap.ErrorLevel))
+	if DEV_MODE {
+		logger = logger.WithOptions(zap.Development())
 	}
-	// create logger
-	cfg := zap.NewProductionConfig()
-	cfg.OutputPaths = []string{common.LogFile}
-	cfg.Level = zap.NewAtomicLevelAt(BASE_LOG_LEVEL)
-	cfg.Development = DEV_MODE
-	cfg.DisableCaller = false
-	cfg.DisableStacktrace = false
-	cfg.Encoding = "console"
-	encoderConfig := zap.NewProductionEncoderConfig()
-	encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
-	cfg.EncoderConfig = encoderConfig
-	logger := zap.Must(cfg.Build())
-	defer logger.Sync()
-	return logger.Sugar()
+	return logger.Sugar(), func() {
+		_ = logger.Sync()
+		if output != os.Stderr {
+			_ = output.Close()
+		}
+	}
 }

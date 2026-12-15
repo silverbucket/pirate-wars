@@ -152,8 +152,8 @@ func initGameState(logger *zap.SugaredLogger) *GameState {
 
 func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
-	sailingCfg := sailing.LoadConfig("sailing.cfg")
-	economyCfg := economy.LoadConfig("economy.cfg")
+	sailingCfg := sailing.LoadConfig(gameConfigPath("sailing.cfg"))
+	economyCfg := economy.LoadConfig(gameConfigPath("economy.cfg"))
 	gs := GameState{
 		seed:         seed,
 		windSource:   windSource,
@@ -625,7 +625,8 @@ func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
 
 // main boots the game and hands the loop to Ebiten.
 func main() {
-	logger := createLogger()
+	logger, closeLogger := createLogger()
+	defer closeLogger()
 	logger.Info("Starting...")
 	logger.Info(fmt.Sprintf("Window Dimensions %+v", window.Window))
 	logger.Info(fmt.Sprintf("Viewable Area %+v", window.ViewPort))
@@ -645,7 +646,7 @@ func main() {
 	ebiten.SetWindowIcon(windowIcons())
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)
 
-	if err := ebiten.RunGame(&soundGame{GameState:gs}); err != nil && !errors.Is(err, ebiten.Termination) {
+	if err := ebiten.RunGame(&soundGame{GameState: gs}); err != nil && !errors.Is(err, ebiten.Termination) {
 		log.Fatalf("pirate-wars exited: %v", err)
 	}
 	logger.Info("Exiting...")

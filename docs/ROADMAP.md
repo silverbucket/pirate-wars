@@ -1139,3 +1139,17 @@ Tap Load voyage with the connected-seas save. It opened paused at
 tick 100. V, S, V, R, Space resumed the newly written save. Enter at
 Rum Harbour left 55g and one delivery. Keep version 1 tied to the
 original chart so ships cannot resume on different terrain.
+
+### Launching from an installed folder
+
+The macOS build at `9de9db2` exited before the title when launched
+from a read-only working folder. Creating pirate-wars.log failed.
+Run the updated binary with `-seed 42` from that folder with a
+read-only install and a fresh home directory. The process stayed
+up and logged world creation to the user cache. Block the cache
+and repeat. Standard error received the same startup messages.
+
+Set hull speed to 0.62 and the day to 205 ticks beside the binary.
+Put conflicting values of 0.11 and 17 in the working directory.
+The installed voyage opened with 0.62 and 205. Keep both tunable
+files next to the executable in release archives.

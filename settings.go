@@ -42,3 +42,15 @@ func (gs *GameState) saveSettings() {
 		gs.setNotice("Settings changed for this session only")
 	}
 }
+
+// Installed copies ship their tunables beside the executable. Go run and
+// go test use a temporary executable and read the project files instead.
+func gameConfigPath(name string) string {
+	if exe, err := os.Executable(); err == nil {
+		path := filepath.Join(filepath.Dir(exe), name)
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			return path
+		}
+	}
+	return name
+}
