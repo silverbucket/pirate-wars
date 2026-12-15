@@ -398,6 +398,9 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 		},
 	}
 
+	if gs.company.Spyglass == glassMissing {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it to your company. Equip it in Gear (K, I).", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
+	}
 	var actions []overlayAction
 	if gs.tavernRumor.TownID != "" {
 		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {

@@ -237,6 +237,10 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		}
 		note = fmt.Sprintf("%s · %d tiles", kind, distance)
 		if ship := gs.npcs.GetByID(focus.GetID()); ship != nil {
+			if gs.company.Spyglass == glassCaptain {
+				title = fmt.Sprintf("%s   %d / %d", focus.GetFlag(), ExamineData.CurrentIndex(), ExamineData.Count())
+				note = fmt.Sprintf("%d tiles · %d hands · %d %s", distance, ship.TraderHands(), ship.TraderAmount(), ship.TraderGood().Label())
+			}
 			if dest, ok := ship.DestinationTown(); ok {
 				status := "Bound for "
 				if ship.Waiting() {
@@ -246,7 +250,11 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				} else if sailing.ClassifyPointOfSail(ship.GetFacing(), gs.wind.Facing) == sailing.PointIrons {
 					status = "In irons toward "
 				}
-				note += " · " + status + dest.GetName()
+				if gs.company.Spyglass == glassCaptain {
+					note += "\n" + status + dest.GetName()
+				} else {
+					note += " · " + status + dest.GetName()
+				}
 			}
 		}
 	} else if gs.cutter != nil && ViewType == world.ViewTypeMainMap {

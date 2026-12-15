@@ -177,7 +177,9 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
 	case world.ViewTypeCrew:
-		m.processInput(name, crewKeyMap())
+		if m.companyPage != gearPage || !m.gearKey(name) {
+			m.processInput(name, crewKeyMap())
+		}
 	case world.ViewTypeVoyage:
 		if m.watchOpen {
 			m.watchKey(name)
@@ -208,6 +210,11 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
+	case dockPageTavern:
+		if name == "I" {
+			m.recoverGlass()
+			return true
+		}
 	case dockPageMenu:
 		if name != "Up" && name != "Down" && name != "Enter" {
 			return false

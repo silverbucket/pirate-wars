@@ -579,3 +579,24 @@ Keep the current prices. A single prize can cover expenses or fall short,
 and courier work beat the first prize on seed 42. For living markets,
 measure how much of the price change comes from the remaining delivery
 and how much comes from other traffic.
+
+### A recovered spyglass
+
+For #97, a scripted 1280×800 game based on `1b10eba` used seed 42 at
+Moon Key. Enter, T and a tap on Recover picked up one brass spyglass.
+H, R, Escape twice, K, A, Right and L hired Barbara Morse and posted her
+as lookout. Gear (I) compared the captain’s cargo view with Barbara’s
+nine-tile Hunt range. Pressing 1 kept the glass with the captain.
+
+At tick 573, X showed Admiral Nolif Crowther four tiles away with 11 hands,
+11 cloth and Moon Key as destination. Escape, K, I, Right and a tap on
+Transfer gave Barbara the glass. With a merchant staged nine tiles east,
+Hunt stopped and named the contact. Back in the company, A, Right, B
+and I showed Barbara as cook with a six-tile range. Reloading preserved
+the wearer and range. Tapping Stow restored five tiles.
+
+The test also moved the wearer into the first officer slot and checked
+the first tile beyond each sighting limit. The glass belongs to the
+company. When departures and deaths become playable, return it to the
+locker before removing its holder. Check whether a distant report gives
+enough direction to follow a merchant outside the visible chart.
