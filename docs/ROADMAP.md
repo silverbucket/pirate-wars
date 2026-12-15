@@ -1908,3 +1908,21 @@ showed a 32% penalty and 16 meals. Press D and Escape twice. Save,
 reload and open K, U. Crew confirmed four ready, two wounded and
 16 meals. With six wounded before dispatch, the warning to keep a
 ready hand aboard replaced the forecast.
+
+### Racing a delivery
+
+On macOS at 1280×800, press Enter then T on seeds 0, 2, 9 and 42.
+The old report gave only our distance. At Sable Cove the new report
+put the merchant 827 tiles from Port Cinder, with our 58 tiles below.
+At Port Cinder on seed 2 the race to Saltwind looked much closer
+at 216 versus 152 tiles. All four reports fit. Tap Mark on chart on
+seed 0 or use P on seed 42, then Escape twice. The helm kept the
+destination and dated bid.
+
+Follow the opening merchant on seeds 0–10 and 42 while replenishing
+the waiting player's food and gold. All 12 unloaded the quoted amount.
+Only three opening estimates matched the eventual bid. At Saltwind on
+seed 2, eight powder cut the bid from 8g to 5g at tick 539. At Rum
+Harbour on seed 42 the bid had already fallen to 2g before the rum
+arrived and stayed there. The tavern now says the estimate accounts
+for that load alone.

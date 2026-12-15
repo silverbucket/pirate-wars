@@ -2,6 +2,8 @@ package tavern
 
 import (
 	"fmt"
+	"math"
+
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/hail"
 	"pirate-wars/cmd/npc"
@@ -101,11 +103,17 @@ func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, he
 		if best.TownID != "" && margin == profitable && distance >= bestDistance {
 			continue
 		}
-		lead.Text = fmt.Sprintf("%s takes %d %s to %s. They pay %dg each, maybe %dg after delivery.", p.Name, n.TraderAmount(), g.Label(), p.Dest, now, after)
+		ship := n.GetPos()
+		remaining := int(math.Round(math.Hypot(float64(to.X-ship.X), float64(to.Y-ship.Y))))
+		unit := "tiles"
+		if remaining == 1 {
+			unit = "tile"
+		}
+		lead.Text = fmt.Sprintf("%s takes %d %s to %s. Ship %d %s out. Bid %dg now, %dg with that load alone.", p.Name, n.TraderAmount(), g.Label(), p.Dest, remaining, unit, now, after)
 		lead.Quote = g.Label()
 		if available {
 			lead.Quote += fmt.Sprintf(" · Cost %dg", cost)
-			lead.Text += fmt.Sprintf(" First one here costs %dg.", cost)
+			lead.Text += fmt.Sprintf(" Buy here from %dg.", cost)
 		}
 		lead.Quote += fmt.Sprintf(" · Bid %dg\n~%dg after delivery", now, after)
 		best, bestDistance, profitable = lead, distance, margin
