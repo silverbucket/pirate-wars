@@ -42,6 +42,7 @@ var (
 	}()
 	menuTitle   = menuFont(64)
 	menuHeading = menuFont(38)
+	menuCompact = menuFont(29)
 	menuLabel   = menuFont(24)
 	menuGold    = nrgba(255, 215, 132, 255)
 	menuInk     = nrgba(5, 19, 21, 255)
@@ -261,7 +262,19 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		}
 		icon.draw(dst, cx-size/2, y-size-9+bob, size)
 	}
-	drawTextCentered(dst, s.subtitle, cx, y-9, menuHeading, menuGold)
+	width := panel.Dx() - 2*overlayPadding
+	if s.badge != "" {
+		width -= 2 * (gfx.TextWidthFace(s.badge, gfx.FaceMedium()) + 12)
+	}
+	heading := menuHeading
+	for _, smaller := range []text.Face{menuCompact, menuLabel} {
+		if gfx.TextWidthFace(s.subtitle, heading) <= width {
+			break
+		}
+		heading = smaller
+	}
+	offset := (gfx.TextHeightFace(menuHeading) - gfx.TextHeightFace(heading)) / 2
+	drawTextCentered(dst, truncateText(s.subtitle, width, heading), cx, y-9+offset, heading, menuGold)
 	ornament(dst, cx, y+47, 213)
 	if s.badge != "" {
 		drawTextRight(dst, s.badge, panel.Max.X-overlayPadding, y+8, gfx.FaceMedium(), colorText)
