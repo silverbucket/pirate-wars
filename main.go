@@ -52,6 +52,8 @@ type GameState struct {
 	watchOpen      bool
 	expeditionOpen bool
 	trip           expedition
+	fleet          tradeSloop
+	order          fleetOrder
 	statIndex      int
 	companyPage    companyPage
 	heroIndex      int
@@ -205,6 +207,7 @@ func (gs *GameState) processTick() {
 	gs.checkHull()
 	gs.squallTick(warned)
 	if gs.damage < maxDamage {
+		gs.fleetTick()
 		gs.formerTick()
 		gs.upkeepTick()
 		if gs.stores.Morale > 0 {
@@ -517,6 +520,12 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 	gs.drawChartCourse(screen, mapRect)
 	gs.drawChests(screen, mapRect)
+	if gs.fleet.Destination != "" {
+		pt := project(gs.fleet.Position)
+		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 6, colorBgDeep, true)
+		vector.StrokeCircle(screen, float32(pt.X), float32(pt.Y), 5, 2, menuGold, true)
+		drawTextFace(screen, "Sloop", pt.X+8, pt.Y-9, menuLabel, menuGold)
+	}
 
 	// High-contrast directional player ship chevron drawn last for top priority,
 	// comfortably centered inside the cyan On screen viewport frame.

@@ -25,6 +25,7 @@ const (
 	dockPageRecruit
 	dockPageStores
 	dockPageFlags
+	dockPageFleet
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -183,6 +184,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageFleet:
+		return gs.fleetScreen()
 	case dockPageFlags:
 		return gs.flagsScreen()
 	case dockPageStores:
@@ -223,7 +226,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		{hatIcon, "Recruit", recruit, dockPageRecruit},
 		{purseIcon, "Merchant", "Trade goods and sign delivery contracts", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
-		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
+		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs, sails and fleet", dockPageShipwright},
 		{breadIcon, "Supplies", "Payday · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
 	} {
 		open := func() { gs.openDockPage(stop.page) }
@@ -531,6 +534,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			do:    gs.buyFineSails,
 		})
 	}
+	actions = append(actions, overlayAction{label: "Fleet (L)", style: btnInfo, do: gs.openFleet})
 	actions = append(actions, overlayAction{
 		label: "Back (Esc)",
 		style: btnGhost,

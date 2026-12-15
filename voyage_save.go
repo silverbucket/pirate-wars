@@ -25,6 +25,7 @@ var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different game version or settings")
 
 type voyageSave struct {
+	Fleet                    tradeSloop
 	Damage                   int
 	Stores                   *upkeep
 	Company                  *shipCompany
@@ -74,11 +75,13 @@ type voyageSave struct {
 func (gs *GameState) snapshot() voyageSave {
 	wind, _ := gs.windSource.MarshalBinary()
 	traders, _ := gs.traderSource.MarshalBinary()
+	fleet := gs.fleet
+	fleet.Route = slices.Clone(fleet.Route)
 	company := gs.company
 	company.Companions = append([]officer(nil), gs.company.Companions...)
 	stores := gs.stores
 	s := voyageSave{
-		Damage: gs.damage, Company: &company, Stores: &stores,
+		Fleet: fleet, Damage: gs.damage, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
@@ -282,7 +285,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.commission = s.Commission
-	if !gs.validFormer() || !gs.validBounty(s.Bounty) {
+	gs.fleet = s.Fleet
+	gs.fleet.Route = slices.Clone(s.Fleet.Route)
+	if !gs.validFleet() || !gs.validFormer() || !gs.validBounty(s.Bounty) {
 		return nil, errInvalidVoyage
 	}
 	if f := gs.company.Former; f.Ship != "" {

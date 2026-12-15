@@ -967,3 +967,32 @@ and a toast that raised morale from 81 to 91. Reloading and hailing
 again kept morale at 91. Replay from the departure save with pay
 trust set to −4. The favor left her wary at −2. She remembered the
 missed wages and refused D with nine hands against our twelve.
+
+### A second ship under independent command
+
+For [#119](https://github.com/silverbucket/pirate-wars/issues/119),
+use the build based on `86ed6c8`, seed 42, 1280×800. The test starts
+at Coral Gate (192,157) with 120 gold, eight meals, Hailey at 1 XP
+and the local recruit set to +3 pay trust after hiring. Hire Jorge
+Hunter with H, R. Buy five rum with M, 2, B. Leave port and use
+K, A, Right, E, K to give Jorge the wheel. Enter, S and tap Fleet.
+Buy the sloop with B for 12 gold. Tap Cargo and use Up to return
+to rum. Use Left to select Port Indigo, 564 tiles away. Both markets
+offered 20 gold. The sloop's three gold expenses made this shipment
+worse than a local sale. Keep the comparison visible before dispatch.
+
+Tap Dispatch. The purse fell from 67 to 64 and green hands took
+over. Reassign Hailey with K, A, E, K. Take the letter and sail
+with N, R to Old Lantern. Hailey arrived on tick 47. Reload the
+pre-dispatch save and keep Jorge aboard to arrive on tick 44.
+
+In the dispatch run, the chart showed the sloop underway. Reload
+on tick 497 with 431 tiles left. At tick 2368 Port Indigo's stock
+rose from zero to five rum and the purse rose from 48 to 68. Reload
+and advance another tick. Both balances held. The Fleet report
+showed 20 gold proceeds and three expenses. R at Old Lantern could
+not recall Jorge. For the pickup check place the flagship at the
+sloop's berth in Port Indigo. Tap Rejoin. Jorge returned with 1 XP
+and the sloop stayed in port. This first order uses a hired crew
+and tracks the sloop on the chart. Test recall and shared traffic
+before extending orders to escort and exploration.

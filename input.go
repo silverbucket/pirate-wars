@@ -308,7 +308,13 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			}
 			return true
 		}
+	case dockPageFleet:
+		return m.fleetKey(name)
 	case dockPageShipwright:
+		if name == "L" {
+			m.openFleet()
+			return true
+		}
 		if name == "K" {
 			m.buyKit()
 			return true

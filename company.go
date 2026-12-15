@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 
 	"pirate-wars/cmd/common"
@@ -59,6 +60,7 @@ type shipCompany struct {
 	Officer      officer
 	Companions   []officer
 	Former       formerCaptain
+	Away         officer
 	Deliveries   int `json:"-"`
 	Duty         assignment
 	Hands        int
@@ -117,6 +119,15 @@ func (c *shipCompany) hero(i int) *officer {
 }
 
 func (c *shipCompany) valid() bool {
+	if c.Away != (officer{}) {
+		if c.Away.Station != "" || c.Spyglass == c.Away.glassID() || c.Helm == c.Away.Home+1 {
+			return false
+		}
+		roster := *c
+		roster.Companions = append(slices.Clone(c.Companions), c.Away)
+		roster.Away = officer{}
+		return roster.valid()
+	}
 	if c.Captain == "" || c.Hands <= 0 || c.Hands > maxHands || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
 		return false
 	}
@@ -161,6 +172,9 @@ func (c *shipCompany) valid() bool {
 
 func (c *shipCompany) favors() int {
 	n := 0
+	if c.Away.FavorDone {
+		n++
+	}
 	if c.Former.Hero.FavorDone {
 		n++
 	}
