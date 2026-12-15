@@ -23,6 +23,7 @@ type sloopMission uint8
 const (
 	tradeMission sloopMission = iota // Older saves always carry trade goods.
 	surveyMission
+	followMission
 )
 
 // Port is the sloop's berth before dispatch and after collection. A passage
@@ -101,7 +102,7 @@ func (gs *GameState) dispatchReason() string {
 		return "Stow their spyglass in Gear first."
 	case dest == nil:
 		return "No route to another port."
-	case gs.standing(dest.GetFlag()).Reopens != 0:
+	case gs.order.mission != followMission && gs.standing(dest.GetFlag()).Reopens != 0:
 		return "Destination closed to your flag."
 	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
 		return "Keep at least one ready hand aboard."
@@ -116,10 +117,16 @@ func (gs *GameState) dispatch() {
 		return
 	}
 	dest := gs.order.ports[gs.order.index].Port
-	route := gs.shortPortRoute(dest.GetID(), false)
-	if len(route) == 0 {
-		gs.setNotice("No clear passage · Try again when traffic moves")
-		return
+	var route []common.Coordinates
+	if gs.order.mission == followMission {
+		// Keep the departure port on the order until the ships reunite.
+		dest = gs.dockTown
+	} else {
+		route = gs.shortPortRoute(dest.GetID(), false)
+		if len(route) == 0 {
+			gs.setNotice("No clear passage · Try again when traffic moves")
+			return
+		}
 	}
 	c := &gs.company
 	h := c.helmsman()
@@ -136,11 +143,14 @@ func (gs *GameState) dispatch() {
 	f.Mission = gs.order.mission
 	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
 	task := "Survey to " + dest.GetName()
-	if f.Mission == tradeMission {
+	if f.Mission == tradeMission || f.Mission == followMission {
 		f.Good, f.Units = gs.order.good, gs.orderUnits()
 		gs.hold.Cargo.Remove(f.Good, f.Units)
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
+	}
+	if f.following() {
+		task = fmt.Sprintf("Follow flagship · %d goods", f.Units)
 	}
 	cost := gs.company.sloopCostPerLeg()
 	gs.hold.Gold -= cost
@@ -160,6 +170,9 @@ func (f tradeSloop) waiting() bool {
 
 func (gs *GameState) recallSloop() {
 	f := &gs.fleet
+	if f.following() && len(f.Route) <= 1 {
+		return
+	}
 	if gs.dockTown == nil || f.Destination == "" || f.ReturnPort != "" || (f.Delivered && f.Destination == gs.dockTown.GetID()) || gs.purchaseReason(gs.company.sloopCostPerLeg()) != "" {
 		return
 	}
@@ -182,7 +195,11 @@ func (gs *GameState) recallSloop() {
 
 func (gs *GameState) rejoinReason() string {
 	f := gs.fleet
-	if !f.waiting() || gs.dockTown == nil || gs.dockTown.GetID() != f.target() {
+	if f.following() {
+		if len(f.Route) > 1 || gs.dockTown == nil {
+			return "Wait for the sloop to come alongside."
+		}
+	} else if !f.waiting() || gs.dockTown == nil || gs.dockTown.GetID() != f.target() {
 		return "Meet the sloop at its berth."
 	}
 	if !f.Delivered && gs.hold.Cargo.FreeSpace() < f.Units {
@@ -196,7 +213,7 @@ func (gs *GameState) collectSloop() {
 		return
 	}
 	f := gs.fleet
-	if !f.Delivered && f.Mission == tradeMission {
+	if !f.Delivered && f.Units > 0 {
 		gs.hold.Cargo.Add(f.Good, f.Units)
 	}
 	c := &gs.company
@@ -205,7 +222,7 @@ func (gs *GameState) collectSloop() {
 	gs.setNotice(c.Away.Name + " rejoined the company")
 	c.Away = officer{}
 	c.SloopHands = 0
-	gs.fleet = tradeSloop{Port: f.target()}
+	gs.fleet = tradeSloop{Port: gs.dockTown.GetID()}
 	gs.openFleet()
 }
 
@@ -233,7 +250,13 @@ func (gs *GameState) clearSloopPassage() bool {
 	}
 	f.Blocked++
 	if f.Blocked == 4 || f.Blocked == trafficWait {
-		if route := gs.routeToPort(f.Position, f.target(), false, waterSteps); len(route) > 0 {
+		var route []common.Coordinates
+		if f.following() {
+			route = gs.followDetour()
+		} else {
+			route = gs.routeToPort(f.Position, f.target(), false, waterSteps)
+		}
+		if len(route) > 0 {
 			f.Route = route
 			f.Blocked = 0
 			return true
@@ -250,6 +273,9 @@ func (gs *GameState) clearSloopPassage() bool {
 func (gs *GameState) fleetTick() {
 	f := &gs.fleet
 	if f.Destination == "" || f.waiting() {
+		return
+	}
+	if f.following() && !gs.followWake() {
 		return
 	}
 	if len(f.Route) > 0 {
@@ -280,6 +306,10 @@ func (gs *GameState) fleetTick() {
 		}
 		f.Route = f.Route[1:]
 		f.AtSea = len(f.Route) > 0
+		if f.following() && len(f.Route) == 1 && !gs.player.MovedThisTick() && gs.adjacentDockTown() != nil {
+			gs.travelRate, gs.tickProgress = 1, 0
+			gs.setNotice("Sloop alongside · Rejoin at the shipwright (S, L, R)")
+		}
 		if len(f.Route) > 0 {
 			return
 		}
@@ -339,10 +369,14 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if f.Port == "" || dest == nil || (f.Destination == f.Port) != (f.Mission == followMission) || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
 		return false
 	}
 	switch f.Mission {
+	case followMission:
+		if f.Mapped != 0 || f.Delivered || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 0 || f.Units > sloopCapacity {
+			return false
+		}
 	case tradeMission:
 		if f.Mapped != 0 || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity {
 			return false
@@ -372,6 +406,9 @@ func (gs *GameState) validFleet() bool {
 			return false
 		}
 		pos = next
+	}
+	if f.following() {
+		return pos == gs.player.GetPos() && (f.AtSea || gs.towns.AdjacentTown(f.Position, gs.world) == gs.towns.GetByID(f.Port))
 	}
 	target := gs.towns.GetByID(f.target())
 	return target != nil && gs.towns.AdjacentTown(pos, gs.world) == target

@@ -132,6 +132,14 @@ ship and charts the water along the sloop’s route. Finish a survey
 with at least one new chart square to earn 1 XP for the officer.
 An early recall keeps the discoveries and ends the survey without XP.
 
+For extra cargo space, press **F** for Follow and **D** to dispatch.
+The sloop carries up to five goods in your wake. Sail to any open
+port and let it catch up. Time stops in menus, so wait at the helm
+with sails furled. When the sloop comes alongside, open the shipwright
+and press **L**, **R**. The officer and goods return without a sale
+or another fee. If you have to leave before the sloop arrives, recall
+it to that port to end Follow and arrange a later pickup.
+
 Watch the gold ring on the chart. The sloop shares the water with
 your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows

@@ -248,7 +248,7 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 		next := f.Route[0]
 		heading, _ := common.FacingFromDelta(next.X-f.Position.X, next.Y-f.Position.Y)
 		ship.SetHeading(heading)
-		if f.Blocked > 0 {
+		if f.Blocked > 0 || f.following() && len(f.Route) == 1 {
 			ship.SetSail(sailing.SailFurled)
 		} else if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater {
 			ship.SetSail(sailing.SailHalf)

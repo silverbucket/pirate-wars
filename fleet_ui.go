@@ -8,13 +8,16 @@ import (
 
 func (gs *GameState) fleetKey(key string) bool {
 	switch key {
-	case "X":
+	case "F", "X":
 		if gs.fleet.Port != "" && gs.fleet.Destination == "" && len(gs.order.ports) > 0 {
-			if gs.order.mission == tradeMission {
-				gs.order.mission = surveyMission
-			} else {
-				gs.order.mission = tradeMission
+			mission := surveyMission
+			if key == "F" {
+				mission = followMission
 			}
+			if gs.order.mission == mission {
+				mission = tradeMission
+			}
+			gs.order.mission = mission
 		}
 	case "Space":
 		if gs.fleet.Destination == "" && len(gs.order.ports) > 0 {
@@ -37,7 +40,7 @@ func (gs *GameState) fleetKey(key string) bool {
 			gs.order.index = (gs.order.index + step + n) % n
 		}
 	case "Up", "Down":
-		if gs.order.mission != tradeMission {
+		if gs.order.mission == surveyMission {
 			return true
 		}
 		step := 1
@@ -77,14 +80,18 @@ func (gs *GameState) fleetScreen() overlayScreen {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: hero, subtext: "Send a companion with +3 trust. The flagship loses its helmsman."})
 		if len(gs.order.ports) > 0 {
 			rows = append(rows, gs.sloopWatchRow())
-			route := gs.order.ports[gs.order.index]
-			dest := route.Port
-			hint := "Price may change · Collect your officer there."
-			if gs.order.mission == surveyMission {
-				hint = "Collect your officer at the destination."
+			if gs.order.mission == followMission {
+				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: "Follow the flagship", subtext: "Sail in your wake. Rejoin alongside at any port."}, gs.sloopTaskRow())
+			} else {
+				route := gs.order.ports[gs.order.index]
+				dest := route.Port
+				hint := "Price may change · Collect your officer there."
+				if gs.order.mission == surveyMission {
+					hint = "Collect your officer at the destination."
+				}
+				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("%s · %d tiles", dest.GetName(), route.Steps), subtext: hint, buttons: []overlayAction{{label: "Port (→)", disabled: len(gs.order.ports) < 2, do: func() { gs.fleetKey("Right") }}}},
+					gs.sloopTaskRow())
 			}
-			rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("%s · %d tiles", dest.GetName(), route.Steps), subtext: hint, buttons: []overlayAction{{label: "Port (→)", disabled: len(gs.order.ports) < 2, do: func() { gs.fleetKey("Right") }}}},
-				gs.sloopTaskRow())
 		}
 		if f.Port != "" {
 			reason := gs.dispatchReason()
@@ -92,11 +99,15 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			if msg == "" {
 				msg = "Your hands keep their pay and berths until pickup."
 			}
+			follow := "Follow (F)"
+			if gs.order.mission == followMission {
+				follow = "Trade (F)"
+			}
 			toggle := "Survey (X)"
 			if gs.order.mission == surveyMission {
 				toggle = "Trade (X)"
 			}
-			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{{label: toggle, style: btnInfo, do: func() { gs.fleetKey("X") }}, {label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch}}})
+			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{{label: follow, style: btnInfo, do: func() { gs.fleetKey("F") }}, {label: toggle, style: btnInfo, do: func() { gs.fleetKey("X") }}, {label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch}}})
 		}
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
@@ -109,7 +120,7 @@ func (gs *GameState) fleetOverview() overlayScreen {
 	switch {
 	case f.Destination != "":
 		screen.rows = gs.sloopReport(false)
-		if f.ReturnPort == "" {
+		if f.ReturnPort == "" && !(f.following() && len(f.Route) <= 1) {
 			screen.rows = append(screen.rows, overlayRow{text: fmt.Sprintf("Recall at a shipwright (S, L) for %dg.", gs.company.sloopCostPerLeg())})
 		}
 	case f.Port != "":
@@ -129,6 +140,9 @@ func (gs *GameState) fleetOverview() overlayScreen {
 
 func (gs *GameState) sloopReport(atYard bool) []overlayRow {
 	f := gs.fleet
+	if f.following() {
+		return gs.followReport(atYard)
+	}
 	port := gs.towns.GetByID(f.target())
 	status := gs.towns.GetByID(f.Port).GetName() + " → " + port.GetName()
 	cost := gs.company.sloopCostPerLeg()
@@ -138,7 +152,9 @@ func (gs *GameState) sloopReport(atYard bool) []overlayRow {
 		expenses += cost
 	}
 	rows := []overlayRow{{kind: rowCallout, icon: hatIcon, text: "Captain " + gs.company.Away.Name, subtext: status}, {text: fmt.Sprintf("%d company hands · %d hired · %dg per leg", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, cost)}}
-	if f.Mission == surveyMission {
+	if f.Mission == followMission {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Convoy · %d goods · %dg expenses", f.Units, expenses), subtext: "Follow ended · Unload when the officer rejoins."})
+	} else if f.Mission == surveyMission {
 		detail := "Mapping the passage · " + gs.survey.coverage()
 		switch {
 		case f.Delivered && f.Mapped > 0:
@@ -210,8 +226,13 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 	if gs.order.mission == surveyMission {
 		return overlayRow{kind: rowCallout, icon: bookIcon, text: "Survey the passage · No cargo", subtext: "Map as you sail. Finish with new squares for +1 XP."}
 	}
-	dest := gs.order.ports[gs.order.index].Port
 	g, n := gs.order.good, gs.orderUnits()
+	row := overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: fmt.Sprintf("Load %d %s · %d aboard", n, g, gs.hold.Cargo.Amount(g)), buttons: []overlayAction{{label: "Cargo (↓)", do: func() { gs.fleetKey("Down") }}}}
+	if gs.order.mission == followMission {
+		row.subtext = "Return goods at pickup. No automatic sale."
+		return row
+	}
+	dest := gs.order.ports[gs.order.index].Port
 	m := *dest.Market()
 	quote := sloopSale(&m, gs.economyCfg, g, n)
 	local := *gs.dockTown.Market()
@@ -220,5 +241,6 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 	if n == 0 {
 		detail = "No cargo of this kind aboard."
 	}
-	return overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: fmt.Sprintf("Load %d %s · %d aboard", n, g, gs.hold.Cargo.Amount(g)), subtext: detail, buttons: []overlayAction{{label: "Cargo (↓)", do: func() { gs.fleetKey("Down") }}}}
+	row.subtext = detail
+	return row
 }
