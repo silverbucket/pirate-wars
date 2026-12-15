@@ -785,3 +785,20 @@ ticks and pressing 1 took the ship east across the wind. It escaped on
 tick 1350 with all 32 gold. The short response window made a warning
 on approach important. Keep the range visible before departure and
 limit each flag to one patrol per closure.
+
+### A letter of marque
+
+On the build based on `dc3e6c9`, a scripted 1280×800 game on seed 42
+started with a navigator at 1 XP. Enter, F, C at Moon Key showed that
+neutral standing could not earn a commission. Two letters with J and
+delegated passages with N brought the ship to Rum Harbour on tick 358
+and back on tick 593. The Flags page showed Friendly +1 with both
+the French and English. Tapping Accept spent the English point.
+
+After a reload, waypoints (347,173) and (347,175) brought the ship
+alongside Admiral Salvodor on tick 938. H showed a licensed demand,
+no notoriety and a loss of one French standing. D used the commission
+despite the refusal. B and C took seven rum and left notoriety at two.
+Replaying the same approach without the commission kept the English
+standing but reached three notoriety and drew customs. Keep the
+commission limited to the demand. Escalation still carries a cost.

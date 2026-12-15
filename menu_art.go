@@ -243,7 +243,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		drawTextRight(dst, s.badge, panel.Max.X-overlayPadding, y+8, gfx.FaceMedium(), colorText)
 	}
 	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu {
-		drawTextFace(dst, "↑ ↓   Choose     Enter   Select", cx-60, h-49, gfx.FaceMedium(), menuGold)
+		drawTextFace(dst, "↑ ↓   Choose     Enter   Select", cx+8, h-49, gfx.FaceMedium(), menuGold)
 	}
 	strokeRect(dst, image.Rect(8, 8, w-8, h-8), colorBrassDim)
 	for _, x := range []int{9, w - 9} {
@@ -266,12 +266,12 @@ func (gs *GameState) menuButtons() []button {
 			continue
 		}
 		switch item.label {
-		case "Leave dock":
+		case "Leave dock", "Flags":
 			if gs.dockPage != dockPageMenu {
 				continue
 			}
 		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
-			if gs.dockPage == dockPageMenu || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
+			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
 				continue
 			}
 		case "Log":

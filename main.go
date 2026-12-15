@@ -90,6 +90,7 @@ type GameState struct {
 	pursuit        pursuit
 	notoriety      int
 	relations      standings
+	commission     string
 	cutter         *customsCutter
 
 	buttons        []button

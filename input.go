@@ -210,6 +210,11 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
+	case dockPageFlags:
+		if name == "C" {
+			m.takeCommission()
+			return true
+		}
 	case dockPageTavern:
 		if name == "R" {
 			m.smuggle()
@@ -757,6 +762,7 @@ func dockKeyMap() KeyMap {
 				m.closeDock()
 			},
 		},
+		{key: []string{"F"}, cat: KeyCatAdmin, label: "Flags", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
 
