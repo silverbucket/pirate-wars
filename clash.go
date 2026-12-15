@@ -46,7 +46,7 @@ func (gs *GameState) clash() {
 func (gs *GameState) clashRow(ship *npc.Npc) overlayRow {
 	name, cost := gs.clashCost(ship)
 	row := overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · Force surrender", name), accentColor: colorWarn,
-		subtext: fmt.Sprintf("Hull %d → %d · +2 notoriety · Prize %d %s", maxDamage-gs.damage, maxDamage-gs.damage-cost, gs.prizeSize(ship), ship.TraderGood().Label())}
+		subtext: fmt.Sprintf("Hull %d → %d · Drag %d%% · +2 notoriety", maxDamage-gs.damage, maxDamage-gs.damage-cost, hullDrag(gs.damage+cost))}
 	switch {
 	case gs.prizeSize(ship) == 0:
 		row.subtext = "No room for a prize. Free space in your hold."

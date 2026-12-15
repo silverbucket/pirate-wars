@@ -68,7 +68,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.accentColor = colorGood
 	case ship.Response() == npc.Refused:
 		row.text = "The captain refuses"
-		row.subtext = "Dismiss to let the ship pass."
+		if qty > 0 {
+			row.text += fmt.Sprintf(" · Prize %d %s", qty, ship.TraderGood().Label())
+		}
+		row.subtext = "Dismiss to withdraw without further cost."
 		row.accentColor = colorWarn
 	case ship.TraderAmount() < 2:
 		row.text = "No divisible cargo"

@@ -48,7 +48,7 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 	name, wounds := gs.boardingCost(ship)
 	ready := gs.company.readyHands()
 	row := overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · Board for surrender", name), accentColor: colorWarn,
-		subtext: fmt.Sprintf("%d wounded · %d still ready · +2 notoriety", wounds, ready-wounds)}
+		subtext: fmt.Sprintf("%d wounded · %d ready · Nights to recover %d · +2 notoriety", wounds, ready-wounds, gs.company.nightsToRecover(wounds))}
 	switch {
 	case gs.prizeSize(ship) == 0:
 		row.subtext = "No room for a prize."

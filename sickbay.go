@@ -34,6 +34,11 @@ func (gs *GameState) recoverHands() {
 	gs.record(logEntry{Event: logEvent(report)})
 }
 
+func (c *shipCompany) nightsToRecover(extraWounds int) int {
+	rate := c.recoveryRate()
+	return (c.Wounded + extraWounds + rate - 1) / rate
+}
+
 func (c *shipCompany) sickbayRow() overlayRow {
 	rate := c.recoveryRate()
 	row := overlayRow{kind: rowCallout, height: 56,
@@ -41,7 +46,7 @@ func (c *shipCompany) sickbayRow() overlayRow {
 		subtext: fmt.Sprintf("%s · Nightly recovery limit %d", c.caregiver(), rate)}
 	if c.Wounded > 0 {
 		row.accentColor = colorWarn
-		row.subtext = fmt.Sprintf("%s · %d per night · Midnights to full strength %d", c.caregiver(), rate, (c.Wounded+rate-1)/rate)
+		row.subtext = fmt.Sprintf("%s · %d per night · Midnights to full strength %d", c.caregiver(), rate, c.nightsToRecover(0))
 	}
 	return row
 }
