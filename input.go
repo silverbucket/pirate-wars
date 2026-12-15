@@ -211,6 +211,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageFlags:
+		if name == "B" {
+			m.bountyAction()
+			return true
+		}
 		if name == "C" {
 			m.takeCommission()
 			return true

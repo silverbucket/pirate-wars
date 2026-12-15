@@ -59,9 +59,10 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	rows := []overlayRow{{kind: rowSection, text: "LETTER OF MARQUE"}, offer,
 		{text: fmt.Sprintf("One demand costs no notoriety. You lose 1 %s standing.", target)},
 		{text: fmt.Sprintf("Force costs +2 notoriety. Demands against %s ships void this letter.", issuer)},
+		gs.bountyRow(),
 		{kind: rowSection, text: fmt.Sprintf("FLAGS   ·   NOTORIETY %d   ·   PORTS CLOSE AT −2", gs.notoriety)}}
 	for _, f := range common.Flags {
-		row := overlayRow{kind: rowCallout, height: 48, text: gs.portStanding(f.Name)}
+		row := overlayRow{kind: rowCallout, height: 40, text: gs.portStanding(f.Name)}
 		if f.Name == local {
 			row.text += " · Local flag"
 			row.heading = true

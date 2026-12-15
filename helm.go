@@ -251,6 +251,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				}
 				note = fmt.Sprintf("%s · %d hands · %s", rangeLabel, ship.TraderHands(), cargo)
 			}
+			if gs.bountyTarget(ship.GetID()) {
+				title = fmt.Sprintf("Bounty · %dg", bountyPay)
+			}
 			if dest, ok := ship.DestinationTown(); ok {
 				status := "Bound for "
 				if ship.Waiting() {
@@ -274,6 +277,12 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
+	} else if target := gs.bountyInSight(); target != nil {
+		title, detail, icon = fmt.Sprintf("Bounty · %dg", bountyPay), target.GetName(), coinIcon
+		note = tileBearing(gs.player.GetPos(), target.GetPos()) + " · X to examine"
+		if common.IsPositionAdjacent(gs.player.GetPos(), target.GetPos()) {
+			note = "Alongside · H to hail"
+		}
 	} else if gs.course.Active {
 		title, detail = gs.courseLabel(), gs.company.helmName()
 		note = gs.course.orderLabel() + " (B) · Steer or trim to take the helm."

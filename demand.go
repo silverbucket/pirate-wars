@@ -74,6 +74,10 @@ func (gs *GameState) claimCargo() {
 	}
 	gs.hailData = hail.PayloadFromNPC(ship)
 	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
+	if gs.bountyTarget(ship.GetID()) {
+		gs.bounty.Won = true
+		gs.setNotice(fmt.Sprintf("Bounty earned · Dock at %s for %dg", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+	}
 }
 
 func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {

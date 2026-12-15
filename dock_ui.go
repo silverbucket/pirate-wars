@@ -593,6 +593,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
 	gs.dockTown = t
 	gs.updateCourier()
+	gs.collectBounty()
 	gs.contrabandOpen = gs.contractResult == "" && gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
 	gs.dockPage = dockPageMenu
 	gs.dockFocus = 0
