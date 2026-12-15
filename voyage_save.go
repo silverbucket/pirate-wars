@@ -425,6 +425,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			gs.survey[i] |= b
 		}
 	}
+	if gs.fleet.Mapped > gs.survey.squares() {
+		return nil, errInvalidVoyage
+	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.paused = true
 	return gs, nil

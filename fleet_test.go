@@ -332,3 +332,105 @@ func TestSloopWatch(t *testing.T) {
 		t.Fatal("accepted an empty watch")
 	}
 }
+
+func TestSloopSurvey(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
+	gs.surveyAround(gs.player.GetPos())
+	gs.hold.Gold = 120
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.helmsman().PayTrust = 3
+	for range gs.order.ports {
+		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
+			break
+		}
+		keys("Left")
+	}
+	keys("D")
+	if gs.fleet.Destination != "" {
+		t.Fatal("empty trade accepted")
+	}
+	gold := gs.hold.Gold
+	initial := gs.survey.squares()
+	keys("X", "D", "Escape", "Escape")
+	if gs.fleet.Mission != surveyMission || gs.hold.Gold != gold-passageCost || gs.survey.squares() != initial {
+		t.Fatal("survey must start without cargo or advance knowledge")
+	}
+	start := gs.snapshot()
+	for range 500 {
+		gs.processTick()
+		if gs.fleet.Mapped > 0 {
+			break
+		}
+	}
+	f := gs.fleet
+	if f.Mapped == 0 || f.Mapped != gs.survey.squares()-initial || f.Delivered || !gs.survey.charted(f.Position) {
+		t.Fatalf("mapped %d, chart change %d, arrived %t, position charted %t", f.Mapped, gs.survey.squares()-initial, f.Delivered, gs.survey.charted(f.Position))
+	}
+	mid := gs.snapshot()
+	reload := func(save voyageSave) {
+		t.Helper()
+		v, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = v
+		ViewType = world.ViewTypeMainMap
+		keys("Space")
+	}
+	finish := func() {
+		t.Helper()
+		for range 5000 {
+			if gs.fleet.waiting() {
+				return
+			}
+			gs.fleetTick()
+		}
+		t.Fatal("sloop did not arrive")
+	}
+	reload(mid)
+	keys("Enter", "S", "L", "C", "Escape", "Escape")
+	finish()
+	if gs.fleet.Delivered || gs.company.Away.XP != 0 || gs.fleet.Mapped != f.Mapped {
+		t.Fatal("recall lost the survey or credited completion")
+	}
+	reload(mid)
+	market := gs.towns.GetByID(f.Destination).Market()
+	before := *market
+	balance := gs.hold.Gold
+	finish()
+	if !gs.fleet.Delivered || gs.fleet.Mapped <= f.Mapped || gs.company.Away.XP != 1 || balance != gs.hold.Gold || !reflect.DeepEqual(before, *market) {
+		t.Fatal("survey should award XP without a sale")
+	}
+	complete := gs.snapshot()
+	reload(complete)
+	gs.fleetTick()
+	if gs.company.Away.XP != 1 || gs.fleet.Mapped != complete.Fleet.Mapped {
+		t.Fatal("repeated survey reward")
+	}
+	reload(start)
+	for i := range gs.survey {
+		gs.survey[i] = 255
+	}
+	finish()
+	if gs.company.Away.XP != 0 || gs.fleet.Mapped != 0 {
+		t.Fatal("credited known waters")
+	}
+	for _, bad := range []func(*tradeSloop){
+		func(f *tradeSloop) { f.Units = 1 }, func(f *tradeSloop) { f.Proceeds = 1 }, func(f *tradeSloop) { f.Mapped = surveyRows * surveyCols }, func(f *tradeSloop) { f.Mission = 255 },
+	} {
+		invalid := mid
+		bad(&invalid.Fleet)
+		if _, err := invalid.restore(gs.logger); err == nil {
+			t.Fatal("accepted invalid survey")
+		}
+	}
+}
