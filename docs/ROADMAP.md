@@ -1893,3 +1893,18 @@ square sails as the ships turned.
 Press X and Right twelve times. The lookout identified the fourth
 column as Dutch. Tap Next four times to check the fifth. The lookout
 identified Commodore Elvira as Spanish, bound for Bell Shoal.
+
+### Feeding the flagship after dispatch
+
+On the 1280×800 build based on `2b11fe7`, seed 42, repeat the Coral
+Gate dispatch with eight hands and eight rations. Select Port Indigo.
+The preview used to show the fee and speed but left out the meals.
+Tap Hands once. Seven ready hands meant an 8% speed penalty and 12
+meals. Press Space. Six ready hands meant a 16% penalty and 16 meals.
+
+Set two of the eight hands to wounded. Four could sail the flagship
+after dispatch, but all six aboard still needed food. The preview
+showed a 32% penalty and 16 meals. Press D and Escape twice. Save,
+reload and open K, U. Crew confirmed four ready, two wounded and
+16 meals. With six wounded before dispatch, the warning to keep a
+ready hand aboard replaced the forecast.
