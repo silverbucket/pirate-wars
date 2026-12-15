@@ -74,3 +74,62 @@ func TestGuidedFirstDelivery(t *testing.T) {
 		t.Fatal("ending hints changed the crossing")
 	}
 }
+
+func TestGuideRecoversWatchAfterAcceptingLetter(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	for _, tc := range []struct {
+		name       string
+		setup, fix []string
+		hint       string
+		pay        int
+	}{
+		{"quartermaster", []string{"K", "Q", "K"}, []string{"M", "T", "N"}, "Plot as captain", 16},
+		{"green hands", []string{"K", "A", "E", "K"}, []string{"K", "A", "E", "K", "N"}, "Assign a helmsman", 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			gs := newVoyage(zap.NewNop().Sugar(), 42)
+			ViewType = world.ViewTypeTitle
+			keys := func(names ...string) {
+				for _, key := range names {
+					gs.handleKeyPress(key)
+				}
+			}
+			check := func(want string) {
+				t.Helper()
+				if title, detail := gs.firstVoyageHint(); title != want {
+					t.Fatalf("expected %q, got %q %q", want, title, detail)
+				}
+			}
+			keys("F")
+			keys(tc.setup...)
+			keys("Enter", "J", "M", "1", "B", "H", "F", "Escape")
+			check(tc.hint)
+			keys("Escape")
+			loaded, err := gs.snapshot().restore(gs.logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gs = loaded
+			keys("Space", "M", "C", "M")
+			check("Find your destination")
+			keys("Enter", "J", "Escape")
+			check(tc.hint)
+			keys(tc.fix...)
+			if !gs.course.Active || gs.course.PortID != gs.job.destination {
+				t.Fatal("suggested controls did not set a course for the letter")
+			}
+			for range 600 {
+				if !gs.course.Active {
+					break
+				}
+				gs.processTick()
+			}
+			check("Collect your pay")
+			keys("Enter")
+			if gs.courierPaid != tc.pay {
+				t.Fatalf("reward %d", gs.courierPaid)
+			}
+		})
+	}
+}
