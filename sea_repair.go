@@ -73,7 +73,7 @@ func (gs *GameState) seaRepairRow() overlayRow {
 	u := gs.stores
 	order := "Hold kits"
 	if threshold := u.Repairs.threshold(); threshold > 0 {
-		order = fmt.Sprintf("Hull ≤%d%%", threshold)
+		order = fmt.Sprintf("Repair at %d%% hull or less", threshold)
 	}
 	detail := "Assign a boatswain (A, T) and buy kits at the shipwright."
 	if hero := gs.company.specialist(boatswain); hero != nil {
@@ -83,7 +83,7 @@ func (gs *GameState) seaRepairRow() overlayRow {
 		}
 	}
 	return overlayRow{kind: rowCallout, icon: hammerIcon, text: fmt.Sprintf("Kits %d/%d · %s", u.Kits, maxKits, order), subtext: detail,
-		buttons: []overlayAction{{label: "Orders (O)", style: btnInfo, do: gs.cycleRepairOrder}}}
+		buttons: []overlayAction{{label: "Change repair rule (O)", style: btnInfo, do: gs.cycleRepairOrder}}}
 }
 
 // Repairs use prepaid stores only. Midnight upkeep runs after hull loss

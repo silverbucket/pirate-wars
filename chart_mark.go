@@ -139,10 +139,10 @@ func (gs *GameState) pinPort(port *town.Town) {
 		gs.clearCourse()
 	}
 	switch {
-	case gs.job.accepted && id == gs.job.destination:
-		gs.markedLead = gs.job.mark()
 	case id == gs.markedLead.TownID:
 		return
+	case gs.job.accepted && id == gs.job.destination:
+		gs.markedLead = gs.job.mark()
 	case id == gs.tavernRumor.TownID:
 		gs.markedLead = gs.tavernRumor
 	default:
@@ -175,7 +175,7 @@ func portRow(i int) image.Rectangle {
 func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 	anchorIcon.draw(dst, 67, 22, 70)
 	drawTextCentered(dst, "Nearby ports", 102, 95, menuLabel, menuGold)
-	ornament(dst, 102, 134, 74)
+	drawTextCentered(dst, "Direct distances", 102, 124, gfx.FaceSmall(), colorTextMuted)
 	cursor := image.Pt(ebiten.CursorPosition())
 	for i, port := range gs.nearbyPorts() {
 		r := portRow(i)
@@ -193,6 +193,12 @@ func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 		}
 		drawTextCentered(dst, gs.portStanding(port.GetFlag()), 102, r.Min.Y+44, gfx.FaceSmall(), ink)
 	}
+	action, effect := "Click a port or", "press P to cycle."
+	if len(gs.course.Points) > 0 {
+		action, effect = "Click a port or press P", "to replace waypoints."
+	}
+	drawTextCentered(dst, action, 102, 637, gfx.FaceMedium(), menuGold)
+	drawTextCentered(dst, effect, 102, 659, gfx.FaceMedium(), colorText)
 	gs.drawCourseGuide(dst, chart)
 }
 

@@ -30,25 +30,25 @@ func (gs *GameState) watchKey(key string) {
 
 func (gs *GameState) watchScreen() overlayScreen {
 	rows := []overlayRow{
-		{kind: rowSection, text: "WHILE THE CREW STEERS"},
-		{text: "Tap a report or press 1–5 to cycle Default, Pause, Notify, Log or Ignore."},
+		{kind: rowSection, text: "While the crew steers"},
+		{text: "Each press of Change sets the next response to that event."},
 	}
 	for _, row := range watchRows {
 		mode := gs.watch.mode(row.event)
-		style := btnDefault
-		if mode != watchAutomatic {
-			style = btnInfo
+		setting := mode.String()
+		if mode == watchAutomatic {
+			setting = gs.watchDefault(row.event) + " (default)"
 		}
 		cycle := func() { gs.watch.cycle(row.event) }
 		rows = append(rows, overlayRow{
 			kind: rowCallout, height: 68, icon: row.icon, text: row.title,
-			subtext: "Default · " + gs.watchDefault(row.event), cardAction: cycle,
-			buttons: []overlayAction{{label: mode.String() + " (" + row.key + ")", style: style, do: cycle}},
+			subtext: setting + "   ·   Change to " + mode.next().String(), cardAction: cycle,
+			buttons: []overlayAction{{label: "Change (" + row.key + ")", do: cycle}},
 		})
 	}
 	rows = append(rows,
 		overlayRow{text: "Arrivals and safety warnings always stay on. Pay stays in the log."},
 		overlayRow{buttons: []overlayAction{{label: "Back (Esc/W)", style: btnGhost, do: func() { gs.watchOpen = false }}}},
 	)
-	return overlayScreen{title: "Captain's Quarters", subtitle: "Watch Orders", rows: rows}
+	return overlayScreen{icon: bellIcon, title: "Captain's Quarters", subtitle: "Watch orders", rows: rows}
 }

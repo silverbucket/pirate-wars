@@ -110,7 +110,7 @@ func (p character) valid() bool {
 func (p character) level(xp int) int { return 1 + max(0, xp)/xpPerLevel }
 
 func (p character) points(xp int) int {
-	return max(0, p.level(xp)-1-p.Spent)
+	return max(0, min(p.level(xp)-1, len(p.Attributes)*maxAttribute-startingTotal)-p.Spent)
 }
 
 func (p *character) improve(index, xp int) bool {

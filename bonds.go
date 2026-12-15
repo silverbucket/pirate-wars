@@ -123,7 +123,7 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 	}
 	if t, side := c.trial(h); t != nil {
 		title, line := c.trialStory(t, side)
-		add(portrait(t.Heroes[1-side]+1), "Helm rival · "+title, line)
+		add(portrait(h.Home+1), "Helm trial · "+title, line)
 	}
 	if h.Sponsored {
 		add(purseIcon, "My first day · +1 XP", recruitStories[h.goal()].memory)
@@ -153,9 +153,9 @@ func (gs *GameState) bondsScreen() overlayScreen {
 	page := min(gs.bondPage, pages-1)
 	start := page * bondsPerPage
 	rows := []overlayRow{
-		{kind: rowSection, text: "CAPTAIN   ·   " + c.Captain},
-		{kind: rowCallout, height: 66, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: h.trustSummary(c.Command.ID), subtext: "As first officer · +2 pay morale at +3 trust, −2 at −3 trust."},
-		{kind: rowSection, text: fmt.Sprintf("MY STORY   ·   %d / %d", page+1, pages)},
+		{kind: rowSection, text: "Trust in Captain " + c.Captain + " (you)"},
+		{kind: rowCallout, height: 66, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: h.trustSummary(c.Command.ID), subtext: "As first officer · +2 pay morale at +3 trust, −2 at −3 trust."},
+		{kind: rowSection, text: fmt.Sprintf("My story   ·   %d / %d", page+1, pages)},
 	}
 	rows = append(rows, entries[start:min(len(entries), start+bondsPerPage)]...)
 	if pages > 1 {

@@ -103,10 +103,11 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		}
 	case "Plot yourself":
 		if gs.company.CaptainPlots {
-			return "Crew plots (T)"
+			return "Use crew (T)"
 		}
+		return "Plot yourself (T)"
 	case "Exit minimap":
-		return "Close (M/Enter/Esc)"
+		return "Close (M/Esc)"
 	case "Exit examine":
 		return "Exit (X/Enter/Esc)"
 	case "Examine left":

@@ -24,8 +24,12 @@ func (gs *GameState) toggleReserve() { gs.stores.Reserve = !gs.stores.Reserve }
 func (gs *GameState) cycleProvisions() {
 	u := &gs.stores
 	if gs.company.Duty != quartermaster {
+		if u.Provision == 0 {
+			gs.setNotice("Needs quartermaster")
+			return
+		}
 		u.Provision = 0
-		gs.setNotice("Assign a quartermaster at sea · K then Q")
+		gs.setNotice("Ration order cancelled")
 		return
 	}
 	i := slices.Index(provisionOrders[:], u.Provision)
@@ -121,9 +125,9 @@ func (gs *GameState) provisionOnDeparture() {
 
 func (gs *GameState) reserveRow() overlayRow {
 	u := gs.stores
-	reserve := "Protect (R)"
+	reserve := "Reserve wages (R)"
 	if u.Reserve {
-		reserve = "Release (R)"
+		reserve = "Allow spending (R)"
 	}
 	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: fmt.Sprintf("Wage reserve · %dg protected", gs.hold.Gold-gs.spendableGold()), subtext: fmt.Sprintf("Next pay and debt · %dg due · %dg free to spend", gs.payDue(), gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
 }
@@ -135,7 +139,7 @@ func (gs *GameState) provisionRow() overlayRow {
 	switch u.Provision {
 	case 0:
 	case provisionPassage:
-		mode = "Passage + 2"
+		mode = "Trip + 2 meals"
 	default:
 		mode = fmt.Sprintf("%d rations", u.Provision)
 	}
@@ -152,12 +156,16 @@ func (gs *GameState) provisionRow() overlayRow {
 	if gs.company.Duty != quartermaster && u.Provision == 0 {
 		detail = "At sea, K then Q for quartermaster."
 	}
+	targetAction := "Change target (Q)"
+	if gs.company.Duty != quartermaster && u.Provision != 0 {
+		targetAction = "Cancel order (Q)"
+	}
 	limit := u.Limit
 	if limit == 0 {
 		limit = maxFood * foodPrice
 	}
-	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: "Departure · " + mode, subtext: detail, buttons: []overlayAction{
-		{label: "Order (Q)", style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.Duty != quartermaster && u.Provision == 0, disabledReason: "Needs quartermaster"},
-		{label: fmt.Sprintf("Cap %dg (L)", limit), style: btnGhost, do: gs.cycleLimit},
+	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Auto-buy at departure · %s · %dg limit", mode, limit), subtext: detail, buttons: []overlayAction{
+		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.Duty != quartermaster && u.Provision == 0, disabledReason: "Needs quartermaster"},
+		{label: "Change limit (L)", style: btnGhost, do: gs.cycleLimit},
 	}}
 }

@@ -20,7 +20,7 @@ func (gs *GameState) beginGuide() {
 }
 
 func (gs *GameState) showGuide() bool {
-	return gs.guided && (ViewType == world.ViewTypeDock || ViewType == world.ViewTypeMainMap)
+	return gs.guided && (ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock && gs.dockPage != dockPagePartWays)
 }
 
 func (gs *GameState) firstVoyageHint() (string, string) {
@@ -46,7 +46,13 @@ func (gs *GameState) firstVoyageHint() (string, string) {
 	if gs.job.accepted {
 		if gs.markedLead.TownID != gs.job.destination || len(gs.course.Points) > 0 {
 			name := gs.towns.GetByID(gs.job.destination).GetName()
-			return "Find your destination", "On the chart (M), tap " + name + " to replace the course. Or restore the letter with J in port."
+			hint := "On the chart (M), select " + name + " by clicking it. For listed ports, cycle with P."
+			if len(gs.course.Points) > 0 {
+				hint = "Selecting a port replaces your waypoints. " + hint
+			} else if gs.markedLead.TownID != gs.job.destination {
+				hint += " In port, use Mark destination (J)."
+			}
+			return "Find your destination", hint
 		}
 		if title, hint := gs.guideWatchHint(); title != "" {
 			return title, hint
@@ -55,27 +61,41 @@ func (gs *GameState) firstVoyageHint() (string, string) {
 			return "Set course for " + gs.markedPort().GetName(), "N gives the helm to " + gs.company.helmName() + ". R speeds up the crossing."
 		}
 	}
+	if gs.job.accepted && !gs.canPlotPort() && gs.company.Officer.XP == 0 {
+		if gs.company.Duty != navigator {
+			return "Switch to navigator", "In Company (K), switch to Navigator (N). Your officer needs 1 XP to plot a route."
+		}
+		if port != nil {
+			return "Train your navigator", "Return to port with Enter. Help your officer to earn the first XP."
+		}
+	}
 	if port == nil {
 		return "Back to port", "Use M for the chart. Steer with A and D, sail with 2 and stop with 3."
-	}
-	if gs.job.accepted {
-		return "Earn plotting experience", "Return to port with Enter. Help your officer to earn the first XP."
 	}
 	return "Your first delivery", "Visit " + port.GetName() + " with Enter. Take a sealed letter to earn gold. The clock stops in port."
 }
 
-// A sealed letter locks the first officer's duty. A favor also earns the
-// captain experience, so a quartermaster can stay on duty for the crossing.
 func (gs *GameState) guideWatchHint() (string, string) {
 	leave := ""
 	if ViewType == world.ViewTypeDock {
-		leave = "Esc to leave port. "
+		leave = "Leave dock (Esc). "
+		if gs.dockPage != dockPageMenu {
+			leave = "Go back to the quay, then Leave dock (Esc). "
+		}
 	}
-	if gs.company.helmsman() == nil {
-		return "Assign a helmsman", leave + "Use K, A, E to put your officer at the helm. K returns to sea."
+	if gs.company.helmsman() == nil && (ViewType != world.ViewTypeDock || gs.canPlotPort() || gs.company.captainCanPlot()) {
+		return "Assign a helmsman", leave + "Open Company (K), then Assignments (A). Assign the helm with E and return to sea with K."
 	}
 	if !gs.canPlotPort() && gs.company.captainCanPlot() {
 		return "Plot as captain", leave + "Open the chart (M), press T to plot yourself, then N to set course."
+	}
+	if !gs.canPlotPort() && gs.company.Officer.XP > 0 {
+		return "For automatic sailing", leave + "Open Company (K), choose Navigator (N), then K to return. You can also steer manually."
+	}
+	if !gs.canPlotPort() {
+		if h := gs.company.trainedCompanion(); h != nil {
+			return "Choose a navigator", leave + "Open Company (K). Use Next to find " + h.Name + ", then Promote (N) under Navigator."
+		}
 	}
 	return "", ""
 }
@@ -83,21 +103,25 @@ func (gs *GameState) guideWatchHint() (string, string) {
 func (gs *GameState) firstPortHint() (string, string) {
 	h := gs.company.Officer
 	_, good := h.favor()
-	if !gs.job.accepted || gs.markedLead != gs.job.mark() {
+	if !gs.job.accepted || gs.markedLead.TownID != gs.job.destination {
 		if gs.dockPage != dockPageMenu {
 			return "Return to the quay", "Esc takes you back to the harbourmaster."
 		}
 		if gs.job.destination == "" {
 			return "No letter here", "Leave port with Esc. Try another harbour or explore on your own."
 		}
-		return "Mark the destination", "J marks " + gs.towns.GetByID(gs.job.destination).GetName() + " on the chart. The letter takes no cargo space."
+		port := gs.towns.GetByID(gs.job.destination).GetName()
+		if gs.job.accepted {
+			return "Mark destination", "Choose Mark destination (J) to put " + port + " back on your chart."
+		}
+		return "Take the letter", "Take letter (J) accepts the delivery and marks " + port + " on your chart. It takes no cargo space."
 	}
-	if gs.canPlotPort() || gs.company.captainCanPlot() {
+	if title, hint := gs.guideWatchHint(); title != "" {
+		return title, hint
+	}
+	if gs.canPlotPort() {
 		if gs.dockPage != dockPageMenu {
 			return "Ready to sail", "Esc returns to the quay to check your sailing orders."
-		}
-		if title, hint := gs.guideWatchHint(); title != "" {
-			return title, hint
 		}
 		return "Leave port", "Esc returns to your ship. Use N to sail to the marked port."
 	}
@@ -117,28 +141,34 @@ func (gs *GameState) firstPortHint() (string, string) {
 		return "Help " + h.Name, "Open Recruit (H) to give your officer one " + good.String() + "."
 	}
 	if gs.heroIndex != 0 {
-		return "Choose your officer", "Use the arrows to select " + h.Name + "."
+		return "Choose your officer", "Use Previous or Next to select " + h.Name + "."
 	}
 	return "Earn the first XP", "Give one " + good.String() + " with F. You earn 1 XP and can plot a port route."
 }
 
-func guideRect() image.Rectangle {
+func (gs *GameState) guideRect() image.Rectangle {
+	r := image.Rect(18, 542, 487, 688)
 	if ViewType == world.ViewTypeDock {
-		return image.Rect(36, 375, 505, 493)
+		r = image.Rect(36, 310, 505, 456)
+		if !gs.scenicPage() {
+			r = image.Rect(20, 250, 316, 396)
+		}
 	}
-	return image.Rect(18, 570, 487, 688)
+	_, detail := gs.firstVoyageHint()
+	r.Max.Y = r.Min.Y + 82 + 22*len(wrapTextPixels(detail, r.Dx()-32, gfx.FaceMedium()))
+	return r
 }
 
 func (gs *GameState) drawGuide(dst *ebiten.Image) {
 	if !gs.showGuide() {
 		return
 	}
-	r := guideRect()
+	r := gs.guideRect()
 	title, detail := gs.firstVoyageHint()
 	fillRoundedRect(dst, r, 8, colorNoticeBg)
 	strokeRoundedRect(dst, r, 8, 1.3, colorBrass)
 	drawTextFace(dst, title, r.Min.X+16, r.Min.Y+12, menuLabel, menuGold)
-	drawTextRight(dst, "End guide (Z)", r.Max.X-15, r.Min.Y+12, gfx.FaceSmall(), colorHeading)
+	drawTextRight(dst, "End guide (Z)", r.Max.X-15, r.Max.Y-28, gfx.FaceSmall(), colorHeading)
 	for i, line := range wrapTextPixels(detail, r.Dx()-32, gfx.FaceMedium()) {
 		drawTextFace(dst, line, r.Min.X+16, r.Min.Y+42+i*22, gfx.FaceMedium(), colorText)
 	}

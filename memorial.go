@@ -6,9 +6,9 @@ import (
 )
 
 type memorialEntry struct {
-	Home, Tick, XP, Age    int
-	Name, Background, Post string
-	FavorDone              bool
+	Home, Tick, XP, Age, Share int
+	Name, Background, Post     string
+	FavorDone                  bool
 }
 
 func (c *shipCompany) fallen(home int) bool {
@@ -38,7 +38,7 @@ func (gs *GameState) loseCompanion(i int) {
 	if c.Spyglass == h.glassID() {
 		c.Spyglass = glassStowed
 	}
-	c.Memorial = append(c.Memorial, memorialEntry{Home: h.Home, Tick: gs.clock.CurrentTick(), XP: h.XP, Age: h.Profile.Age, Name: h.Name, Background: h.Background, Post: post, FavorDone: h.FavorDone})
+	c.Memorial = append(c.Memorial, memorialEntry{Home: h.Home, Share: h.Share, Tick: gs.clock.CurrentTick(), XP: h.XP, Age: h.Profile.Age, Name: h.Name, Background: h.Background, Post: post, FavorDone: h.FavorDone})
 	c.Companions = slices.Delete(c.Companions, i, i+1)
 	gs.heroIndex = 0
 	gs.memorialIndex = len(c.Memorial) - 1
@@ -58,14 +58,18 @@ func (gs *GameState) memorialScreen() overlayScreen {
 	entries := gs.company.Memorial
 	s := overlayScreen{title: "Memorial", subtitle: "In remembrance"}
 	if len(entries) == 0 {
-		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred companion can die from another untreated wound."}, {text: "Check Company (K) for wounds. Treat with a ration or a surgeon."}}
+		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred companion can die from another untreated wound."}, {text: "Open Heroes (H) to check for wounds. Treat with a ration or a surgeon."}}
 		return s
 	}
 	e := entries[gs.memorialIndex]
+	post := "Last post · " + e.Post
+	if e.Post == "Off watch" {
+		post = "Served as a companion"
+	}
 	s.subtitle = e.Name
 	s.rows = []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d", e.Background, e.Age)},
-		{kind: rowCallout, icon: hatIcon, text: e.Post, subtext: fmt.Sprintf("Service with the company · %d XP", e.XP)},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(e.Home+1)), text: post, subtext: fmt.Sprintf("Service with the company · %d XP", e.XP)},
 		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated boarding wound", subtext: gs.returnTime(e.Tick)},
 	}
 	if e.FavorDone {

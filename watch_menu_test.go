@@ -38,13 +38,13 @@ func TestWatchOrdersControls(t *testing.T) {
 			t.Fatalf("key %s did not set Pause", row.key)
 		}
 	}
-	tap("Pause (4)")
+	tap("Change (4)")
 	tap("Back (Esc/W)")
 	if gs.watchOpen || ViewType != world.ViewTypeVoyage {
 		t.Fatal("back should return to voyage menu")
 	}
 	gs.handleKeyPress("W")
-	tap("Pause (5)")
+	tap("Change (5)")
 	if gs.watch.mode(watchPay) != watchNotify || gs.watch.mode(watchWind) != watchNotify || gs.watch.mode(watchPorts) != watchPause {
 		t.Fatal("changing one order should preserve the others")
 	}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -15,6 +14,7 @@ func voyageKeyMap() KeyMap {
 		{key: []string{"R"}, label: "Load", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(false) }},
 		{key: []string{"W"}, label: "Watch orders", cat: KeyCatAction, exec: func(gs *GameState) { gs.watchOpen = true }},
 		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) {
+			gs.restoreSeaNotice()
 			ViewType = world.ViewTypeMainMap
 		}},
 		careerItem(), quitItem(),
@@ -39,24 +39,16 @@ func (gs *GameState) voyageScreen() overlayScreen {
 			do:    func() { exec(gs) },
 		})
 	}
-	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
 	return overlayScreen{
+		icon:     lanternIcon,
 		title:    "Captain's Quarters",
-		subtitle: "Voyage & Watch Orders",
-		rows: append(gs.company.roster(), []overlayRow{
+		subtitle: "Voyage and watch orders",
+		rows: append(gs.roster(), []overlayRow{
 			gs.ambitionRow(),
 			{
-				kind: rowKPI,
-				kpis: []kpiCell{
-					{label: "VOYAGE DAY", value: fmt.Sprintf("Day %d", day), color: colorText},
-					{label: "SHIP'S CLOCK", value: gs.clock.TimeOfDay(), color: colorHeading},
-					{label: "GOLD ABOARD", value: fmt.Sprintf("%dg", gs.hold.Gold), color: colorBrassBright},
-				},
-			},
-			{
 				kind:        rowCallout,
-				text:        "One place in the logbook",
-				subtext:     "Save overwrites your last voyage. Load loses unsaved progress. Space resumes sailing.",
+				text:        "One save slot",
+				subtext:     "Save overwrites this slot. Loading loses unsaved progress. After loading, press Space to sail.",
 				accentColor: colorBrass,
 			},
 			{kind: rowSpacer},

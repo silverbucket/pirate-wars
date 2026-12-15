@@ -20,14 +20,18 @@ type formerCaptain struct {
 func (gs *GameState) partReason(h *officer) string {
 	c := &gs.company
 	switch {
-	case h == &c.Officer || h.Home == 0 || h.Home != gs.localRecruit().Home:
+	case h.Home == 0 || h.Home != gs.localRecruit().Home:
 		return "Select the local companion."
+	case h == &c.Officer:
+		return "At sea, promote another hero to first officer."
 	case c.Former.Hero.Home != 0:
 		return "Another companion has already left."
 	case h.Profile.TreatBy != 0:
 		return "Treat their wound before they leave."
-	case h.Station != "" || h == c.helmsman():
-		return "Relieve them of duty first."
+	case h.Station != "":
+		return "Assignments · Leave the " + string(h.Station) + " post first."
+	case h == c.helmsman():
+		return "Assignments · Relieve the helmsman first."
 	case c.Spyglass == h.glassID():
 		return "Stow their spyglass first."
 	case len(gs.npcs.GetList()) == 0:
@@ -36,7 +40,19 @@ func (gs *GameState) partReason(h *officer) string {
 	return ""
 }
 
+func (gs *GameState) askPartWays() {
+	if reason := gs.partReason(gs.company.hero(gs.heroIndex)); reason != "" {
+		gs.setNotice(reason)
+		return
+	}
+	gs.dockPage = dockPagePartWays
+}
+
 func (gs *GameState) partWays() {
+	if gs.dockPage != dockPagePartWays {
+		return
+	}
+	gs.dockPage = dockPageRecruit
 	c := &gs.company
 	h := c.hero(gs.heroIndex)
 	if gs.partReason(h) != "" {

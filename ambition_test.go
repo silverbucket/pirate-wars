@@ -111,7 +111,15 @@ func TestAmbitionTasks(t *testing.T) {
 	gs.company.Officer.Background = "Former smuggler"
 	gs.company.Officer.AmbitionDone = false
 	gs.company.Duty = quartermaster
-	gs.job = courierJob{destination: gs.dockTown.GetID(), accepted: true, reward: 10}
+	gs.job = gs.newLetter(gs.dockTown.GetID(), 50, navigator)
+	gs.job.accepted = true
+	gs.updateCourier()
+	if gs.company.Officer.AmbitionDone {
+		t.Fatal("earned a share on a navigator's letter")
+	}
+	gs.job = gs.newLetter(gs.dockTown.GetID(), 50, quartermaster)
+	gs.job.accepted = true
+	gs.company.Duty = navigator
 	gs.updateCourier()
 	if !gs.company.Officer.AmbitionDone {
 		t.Fatal("missing share credit")

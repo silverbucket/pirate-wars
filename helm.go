@@ -15,14 +15,15 @@ import (
 )
 
 var commandIcon = map[string]menuIcon{
-	"Crew": hatIcon, "Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
+	"Company": hatIcon, "Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
 	"Tack port": wheelIcon, "Tack starboard": wheelIcon, "Examine": spyglassIcon,
 	"Minimap": chartIcon, "Pause": glassIcon, "Speed": sunIcon, "Log": bookIcon, "Voyage": lanternIcon,
 }
 
 func drawBoards(dst *ebiten.Image, r image.Rectangle) {
-	drawTile(dst, "sea.jpg", 2, 3, r)
-	fillRect(dst, r, nrgba(4, 20, 23, 174))
+	wood := menuImage("board.jpg")
+	drawPainting(dst, wood.SubImage(wood.Bounds().Inset(70)).(*ebiten.Image), r)
+	fillRect(dst, r, nrgba(14, 7, 3, 118))
 	strokeRect(dst, r, colorBrassDim)
 }
 
@@ -68,9 +69,9 @@ func (gs *GameState) drawActionBar(dst *ebiten.Image) {
 		}
 		switch key {
 		case "A":
-			name = "← Port"
+			name = "Turn left"
 		case "D":
-			name = "Starboard →"
+			name = "Turn right"
 		case "W":
 			name = "↑ Raise sail"
 			if gs.player.GetSail() == sailing.SailFurled {
@@ -90,6 +91,7 @@ func helmTurn(step int) image.Rectangle {
 
 func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEntity) {
 	drawBoards(dst, sidePanelRect)
+	drawBoard(dst, image.Rect(sidePanelRect.Min.X, 524, sidePanelRect.Max.X, 623))
 	x, right := sidePanelRect.Min.X+12, sidePanelRect.Max.X-12
 	cx := (x + right) / 2
 	s := gs.newShipStatus()
@@ -151,6 +153,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	}
 	if s.Sail == sailing.SailFurled {
 		point = "Stopped"
+		s.Speed = 0
 	} else if s.Wind.Strength == 0 {
 		point = "Becalmed"
 	}
@@ -159,6 +162,11 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	drawProgressBar(dst, image.Rect(x, 344, right, 351), s.Speed/0.75, colorHeadingNeedle)
 	if live {
 		msg, ink := s.stallReason(), colorWarn
+		if s.Sail == sailing.SailFurled && gs.course.Active {
+			msg = "Crew will raise sail automatically"
+		} else if s.Sail == sailing.SailFurled && gs.company.helmsman() != nil && (len(gs.course.Points) > 0 || gs.course.PortID != "" && gs.canPlotPort()) {
+			msg = "Press N to resume your course"
+		}
 		if gs.course.Waiting > 0 {
 			msg = "Traffic ahead · Waiting for space"
 		}
@@ -202,8 +210,6 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 			}
 		}
 		drawTextCentered(dst, msg, cx, 360, gfx.FaceSmall(), ink)
-	} else {
-		drawTextCentered(dst, "Time stands still", cx, 360, gfx.FaceBody(), colorBrassBright)
 	}
 	ornament(dst, cx, 389, 98)
 	coinIcon.draw(dst, x, 401, 30)
@@ -235,13 +241,13 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	drawTextRight(dst, fmt.Sprintf("Hull %d%%", maxDamage-gs.damage), right, 476, gfx.FaceMedium(), colorText)
 	drawProgressBar(dst, image.Rect(x, 499, cx-7, 508), float64(gs.stores.Morale)/100, moraleInk)
 	drawProgressBar(dst, image.Rect(cx+7, 499, right, 508), float64(maxDamage-gs.damage)/100, hullInk)
-	ornament(dst, cx, 529, 98)
-	gs.drawLookout(dst, focus, image.Rect(x, 540, right, 634))
+
+	gs.drawLookout(dst, focus, image.Rect(x+5, 532, right-5, 618))
 }
 
 func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntity, r image.Rectangle) {
 	x, y := r.Min.X, r.Min.Y
-	title, detail, note, icon := "Open waters", "No port marked", "Open the chart to pick a port.", chartIcon
+	title, detail, note, icon := "Open waters", "No port marked", "M opens the chart. Pick a port.", chartIcon
 	if focus.GetName() != "" {
 		icon = spyglassIcon
 		title = fmt.Sprintf("In sight   %d / %d", ExamineData.CurrentIndex(), ExamineData.Count())
@@ -315,8 +321,8 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			note = "Alongside · H to hail"
 		}
 	} else if gs.course.Active {
-		title, detail = gs.courseLabel(), gs.company.helmName()
-		note = gs.course.orderLabel() + " (B) · Steer or trim to take the helm."
+		title, detail = gs.courseLabel(), "Helm · "+gs.company.helmName()
+		note = "Turn or change sail to take over."
 		if gs.job.due != 0 && gs.job.destination == gs.course.PortID {
 			note = gs.contractLabel()
 		}
@@ -330,26 +336,47 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			note = gs.course.orderLabel() + " (B) · Holding heading and sail only."
 		}
 	} else if port := gs.markedPort(); port != nil {
-		title, detail, note = port.GetName(), bearingTo(gs.player.GetPos(), port), gs.markedLead.HelmNote(gs.clock)
+		title, detail, note = port.GetName(), tileBearing(gs.player.GetPos(), port.GetPos())+" direct", gs.markedLead.Summary
+		if note == "" || gs.markedLead.Quote != "" {
+			note = gs.markedLead.HelmNote(gs.clock)
+		}
+		alongside := port == gs.adjacentDockTown()
+		if alongside {
+			detail = "Alongside"
+			if gs.markedLead.Quote == "" && gs.markedLead.Summary == "" {
+				note = "Press Enter to dock."
+				if ViewType == world.ViewTypeMiniMap {
+					note = "Close the chart (M), then press Enter to dock."
+				}
+			}
+		}
 		if gs.job.accepted && gs.job.destination == port.GetID() {
+			icon = letterIcon
 			if gs.job.due != 0 {
 				note = gs.contractLabel()
+			} else if alongside || gs.markedLead.Summary != "" || gs.markedLead.Quote != "" {
+				if !alongside {
+					detail += fmt.Sprintf(" · %dg", gs.job.reward)
+				} else {
+					detail += fmt.Sprintf(" · Letter %dg", gs.job.reward)
+				}
+			} else {
+				note = fmt.Sprintf("Letter delivery · %d gold", gs.job.reward)
 			}
-			icon = letterIcon
 		}
 		note = gs.approachNote(port.GetFlag(), note)
 	} else if ViewType == world.ViewTypeMiniMap {
-		note = "Tap a port to mark its bearing."
+		note = "Choose a port on the map or list."
 	} else if port := gs.adjacentDockTown(); port != nil {
-		title, detail, note, icon = port.GetName(), "Alongside", "Trade, recruit or take a letter.", anchorIcon
+		title, detail, note, icon = port.GetName(), "Alongside", gs.approachNote(port.GetFlag(), "Press Enter to dock."), anchorIcon
 	}
 	icon.draw(dst, x, y, 40)
 	drawTextFace(dst, truncateText(title, r.Dx()-47, gfx.FaceHeading()), x+47, y+1, gfx.FaceHeading(), menuGold)
 	drawTextFace(dst, truncateText(detail, r.Dx()-47, gfx.FaceMedium()), x+47, y+23, gfx.FaceMedium(), colorHeadingNeedle)
-	for i, line := range wrapTextPixels(note, r.Dx(), gfx.FaceSmall()) {
+	for i, line := range wrapTextPixels(note, r.Dx()-16, gfx.FaceSmall()) {
 		if i >= 2 {
 			break
 		}
-		drawTextFace(dst, line, x, y+45+i*16, gfx.FaceSmall(), colorText)
+		drawTextFace(dst, line, x+8, y+42+i*15, gfx.FaceSmall(), colorText)
 	}
 }

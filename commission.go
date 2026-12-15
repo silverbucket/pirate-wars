@@ -62,11 +62,11 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		}
 		offer.buttons = []overlayAction{{label: "Accept (C)", style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn friendly standing first."}}
 	}
-	rows := []overlayRow{{kind: rowSection, text: "LETTER OF MARQUE   ·   " + gs.warStatus(issuer)}, offer,
+	rows := []overlayRow{{kind: rowSection, height: 28, text: "Letter of marque   ·   " + gs.warStatus(issuer)}, offer,
 		{text: fmt.Sprintf("At war, one licensed demand costs 0 notoriety and 1 %s standing.", target)},
 		{text: fmt.Sprintf("Force costs +2 notoriety. Demands against %s ships void this letter.", issuer)},
 		gs.bountyRow(),
-		{kind: rowSection, text: fmt.Sprintf("FLAGS   ·   NOTORIETY %d   ·   PORTS CLOSE AT −2", gs.notoriety)}}
+		{kind: rowSection, text: fmt.Sprintf("Flags   ·   Notoriety %d   ·   Ports close at −2", gs.notoriety)}}
 	for _, f := range common.Flags {
 		row := overlayRow{kind: rowCallout, height: 40, text: gs.portStanding(f.Name)}
 		if f.Name == local {
@@ -79,5 +79,5 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		rows = append(rows, row)
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Flags & Commissions", rows: rows}
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Flags and commissions", rows: rows}
 }

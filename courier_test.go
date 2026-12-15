@@ -65,11 +65,11 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	}
 	keys("Enter")
 	heading, detail := gs.letterBudget()
-	if !strings.Contains(heading, "Wages 6g · Food 4g · Net +6g") || !strings.Contains(detail, "Net with 7g cloth favor -1g") {
+	if !strings.Contains(heading, "Wages 6g · Food 4g · Net +6g") || !strings.Contains(detail, "7g for cloth") || !strings.Contains(detail, "-1g net") {
 		t.Fatalf("untrained offer %s %s", heading, detail)
 	}
 	keys("J", "M", "Up", "1", "B", "Escape")
-	if _, detail := gs.letterBudget(); strings.Contains(detail, "favor") {
+	if _, detail := gs.letterBudget(); strings.Contains(detail, "7g for cloth") {
 		t.Fatal("charged twice for cloth already aboard")
 	}
 	keys("H", "F", "Escape")
@@ -85,5 +85,45 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	gs.letterPassage = passageEstimate{}
 	if heading, _ := gs.letterBudget(); strings.Contains(heading, "Net") {
 		t.Fatal("quoted profit without a route")
+	}
+}
+
+// A captain or a memorial entry no longer has an officer record. The
+// letter must still load at the price agreed before the change of command.
+func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	for _, fate := range []string{"captain", "memorial"} {
+		t.Run(fate, func(t *testing.T) {
+			ViewType = world.ViewTypeMainMap
+			gs := newVoyage(zap.NewNop().Sugar(), 42)
+			for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "Right", "Q", "K", "Enter", "J", "Escape", "K", "Right", "N", "K"} {
+				gs.handleKeyPress(key)
+			}
+			letter := gs.job
+			if !letter.accepted || gs.letterBroker() != gs.company.hero(1) {
+				t.Fatal("expected the companion to have signed the letter")
+			}
+			// Memorial records are valid only from the first midnight onward.
+			for range gs.clock.TicksPerDay() {
+				gs.processTick()
+			}
+			if fate == "captain" {
+				gs.company.hero(1).Station = firstMate
+				gs.loseCaptain()
+			} else {
+				gs.company.hero(1).XP = 1 // A memorial entry includes prior service.
+				gs.loseCompanion(0)
+			}
+			save := gs.snapshot()
+			loaded, err := save.restore(gs.logger)
+			if err != nil || loaded.job != letter {
+				t.Fatalf("signed letter lost on reload: %v", err)
+			}
+			save.LetterReward++
+			if _, err := save.restore(gs.logger); err == nil {
+				t.Fatal("accepted a changed payment")
+			}
+		})
 	}
 }

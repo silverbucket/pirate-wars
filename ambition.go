@@ -45,7 +45,7 @@ func (o officer) goal() ambitionGoal {
 
 func (o officer) ambitionText() string {
 	if !o.FavorDone {
-		return o.Ambition + " · Start with a favor at Recruit."
+		return o.Ambition + " Start with a favor at Recruit."
 	}
 	if o.AmbitionDone {
 		return ambitionResults[o.goal()] + " · +1 XP and trust"

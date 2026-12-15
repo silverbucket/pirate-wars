@@ -130,8 +130,9 @@ func (gs *GameState) logScreen() overlayScreen {
 		overlayRow{buttons: actions},
 	)
 	return overlayScreen{
+		icon:     bookIcon,
 		title:    "Captain's Log",
-		subtitle: "Tales of the Voyage",
+		subtitle: "Voyage history",
 		badge:    fmt.Sprintf("Page %d of %d", gs.logPage+1, pages),
 		rows:     rows,
 	}

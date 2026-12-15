@@ -74,6 +74,8 @@ type voyageSave struct {
 	Letter                   string
 	Steps                    int
 	ContractDue              int
+	LetterReward             int
+	LetterBroker             int
 	History                  []logEntry
 }
 
@@ -117,7 +119,8 @@ func (gs *GameState) snapshot() voyageSave {
 		}
 	}
 	if gs.job.accepted {
-		s.Letter, s.Steps = gs.job.destination, gs.job.steps
+		s.Letter, s.Steps, s.LetterReward = gs.job.destination, gs.job.steps, gs.job.reward
+		s.LetterBroker = gs.job.broker
 		s.ContractDue = gs.job.due
 	}
 	for _, g := range economy.AllGoods {
@@ -365,6 +368,35 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.Duty)
+		// Older saves locked the signing officer in place until delivery.
+		if s.LetterReward != 0 {
+			gross := letterQuote(s.Letter, s.Steps, navigator, 0).reward
+			gs.job.broker = s.LetterBroker
+			// Every roster exit must retain the signer’s share to validate the agreed pay.
+			if s.LetterBroker != 0 {
+				share := 0
+				if broker := gs.letterBroker(); broker != nil {
+					share = broker.Share
+				} else if gs.company.Command.ID == s.LetterBroker {
+					share = gs.company.Command.Share
+				} else {
+					for _, e := range gs.company.Memorial {
+						if e.Home+1 == s.LetterBroker {
+							share = e.Share
+							break
+						}
+					}
+				}
+				if share < 1 || share > maxOfficerShare {
+					return nil, errInvalidVoyage
+				}
+				gross -= share
+			}
+			if s.LetterReward != gross {
+				return nil, errInvalidVoyage
+			}
+			gs.job.reward = s.LetterReward
+		}
 		gs.job.accepted = true
 	}
 	if s.ContractDue != 0 {
