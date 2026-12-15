@@ -680,7 +680,7 @@ func main() {
 	ebiten.SetWindowIcon(windowIcons())
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)
 
-	if err := ebiten.RunGame(&soundGame{GameState: gs}); err != nil && !errors.Is(err, ebiten.Termination) {
+	if err := ebiten.RunGame(gs); err != nil && !errors.Is(err, ebiten.Termination) {
 		log.Fatalf("pirate-wars exited: %v", err)
 	}
 	logger.Info("Exiting...")

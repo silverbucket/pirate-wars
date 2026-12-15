@@ -6,7 +6,7 @@ open a terminal in this folder and run ./pirate-wars. Keep the two
 
 First voyage
 Press F for a guided letter delivery. Follow the prompts on the left.
-F1 opens the controls. From there M reduces motion and S mutes sound.
+F1 opens the controls. From there M reduces motion.
 Escape returns to the game. Space pauses or resumes sailing.
 
 Save and return

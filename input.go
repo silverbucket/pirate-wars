@@ -893,7 +893,6 @@ func sailingKeyMap() KeyMap {
 // helpKeyMap drives the controls screen.
 func helpKeyMap() KeyMap {
 	return KeyMap{
-		{key: []string{"S"}, label: "Toggle sound", cat: KeyCatAction, exec: (*GameState).toggleSound},
 		{key: []string{"M"}, label: "Toggle reduced motion", cat: KeyCatAction, exec: (*GameState).toggleMotion},
 		{
 			key:   []string{"Escape", "Enter", "?", "F1"},

@@ -1139,6 +1139,13 @@ the storm tint even when rain streaks are hidden.
 
 ### Canvas and harbour sound
 
+Players heard the looping bells as beeping. The game now runs silently
+until we revisit sound effects. In a scripted seed 42 check, F1 showed
+Motion and Close help. S left Help unchanged and M reduced motion.
+Escape, F, W raised half sail and S furled it again.
+
+#### Earlier playback test
+
 On the build based on `bc45640`, press F1 at 1280×800 and tap Sound.
 The label changed to Muted. Escape, F started seed 42 without opening
 an audio device. F1, S, Escape, W enabled sound and raised sail at
