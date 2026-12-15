@@ -145,6 +145,8 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 		switch gs.companyPage {
 		case handsPage:
 			return 4, hatIcon
+		case memorialPage:
+			return 8, anchorIcon
 		case shipPage, fleetPage:
 			return 6, shipIcon
 		case gearPage:
@@ -182,6 +184,12 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		sheet, cols, index = "heroes.jpg", 6, gs.face(0)
 	} else if ViewType == world.ViewTypeCreator {
 		sheet, cols, index = "heroes.jpg", 6, gs.creatorFace()
+	} else if ViewType == world.ViewTypeCrew && gs.companyPage == memorialPage {
+		if entries := gs.company.Memorial; len(entries) > 0 {
+			sheet, cols, index = "heroes.jpg", 6, gs.face(entries[gs.memorialIndex].Home+1)
+		} else {
+			sheet, index, cols = "sea.jpg", 2, 2
+		}
 	} else if ViewType == world.ViewTypeCrew && gs.companyPage != shipPage && gs.companyPage != fleetPage && gs.companyPage != handsPage {
 		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.company.hero(gs.heroIndex).Home+1)
 		if gs.companyPage == captainPage {

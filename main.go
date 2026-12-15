@@ -63,6 +63,7 @@ type GameState struct {
 	statIndex      int
 	companyPage    companyPage
 	heroIndex      int
+	memorialIndex  int
 	recruits       [common.TotalTowns]officer
 	faces          []int
 	stores         upkeep

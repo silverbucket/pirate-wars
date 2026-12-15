@@ -16,6 +16,9 @@ const lastHeroID = len(portraitStyles) - 2
 
 func (c *shipCompany) nextPromotion() int {
 	id := max(common.TotalTowns+1, c.Away.Home+1)
+	for _, e := range c.Memorial {
+		id = max(id, e.Home+1)
+	}
 	for i := 0; i <= len(c.Companions); i++ {
 		id = max(id, c.hero(i).Home+1)
 	}
@@ -71,6 +74,11 @@ func (gs *GameState) graduate(id int) officer {
 }
 
 func (gs *GameState) graduateNameTaken(name string) bool {
+	for _, e := range gs.company.Memorial {
+		if strings.EqualFold(name, e.Name) {
+			return true
+		}
+	}
 	if strings.EqualFold(name, gs.company.Away.Name) || gs.captainNameTaken(name) || strings.EqualFold(name, gs.company.Captain) {
 		return true
 	}

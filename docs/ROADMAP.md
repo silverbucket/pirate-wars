@@ -1313,3 +1313,22 @@ P. Her maximum stayed at 90. For the other treatment choice,
 repeat the first refusal with the captain at 50 health. Board,
 claim, dismiss and assign Barbara as surgeon. K, X, X restored
 the captain from 20 to 50 and left both rations aboard.
+
+### Remembering a lost companion
+
+On the build based on `3ab1e44`, use seed 42 at 1280×800 with
+11 hands. Hire Barbara Morse and assign both master-at-arms and
+helm. For this replay give Barbara one scar, 50 health and the
+spyglass at tick 577. H, D showed that another boarding would
+leave 20 health and that she would die without care in 24 hours.
+Tap Board, press C, Escape and save. K, X and a tap on Treat
+used one ration. At tick 817 Barbara was still at the helm.
+
+Reload after the claim. The six-hour warning appeared at tick
+757. At 817 press K and tap Memorial. Barbara’s portrait, age,
+background, both posts and 1 XP appeared with the cause and time
+of death. The watch reverted to green hands, master-at-arms was
+vacant and the spyglass was stowed. Reload and press K, Y. Her
+entry remained. K, Enter, H, R at Moon Key showed In memoriam
+and left the purse at 25g. Reserve lost identities even after a
+deckhand earns a promotion.

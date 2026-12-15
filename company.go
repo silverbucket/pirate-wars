@@ -59,6 +59,7 @@ type shipCompany struct {
 	Captain      string
 	Officer      officer
 	Companions   []officer
+	Memorial     []memorialEntry
 	Former       formerCaptain
 	Away         officer
 	Deliveries   int `json:"-"`
@@ -140,6 +141,9 @@ func (c *shipCompany) valid() bool {
 	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {
 		return false
 	}
+	if c.Officer.Profile.Mortal || c.Profile.Mortal {
+		return false
+	}
 	seen := map[int]bool{}
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
@@ -162,6 +166,12 @@ func (c *shipCompany) valid() bool {
 		}
 		seen[o.Home], names[o.Name] = true, true
 	}
+	for _, e := range c.Memorial {
+		if e.Home < 0 || e.Home > lastHeroID || seen[e.Home] || e.Name == "" || names[e.Name] || e.XP < 1 || e.Age < minAge || e.Age > maxAge || e.Background == "" || e.Post == "" || c.Spyglass == glassOwner(e.Home+1) {
+			return false
+		}
+		seen[e.Home], names[e.Name] = true, true
+	}
 	for id := common.TotalTowns + 1; id < c.nextPromotion(); id++ {
 		if !seen[id] {
 			return false
@@ -175,6 +185,11 @@ func (c *shipCompany) valid() bool {
 
 func (c *shipCompany) favors() int {
 	n := 0
+	for _, e := range c.Memorial {
+		if e.FavorDone {
+			n++
+		}
+	}
 	if c.Away.FavorDone {
 		n++
 	}
@@ -261,6 +276,10 @@ func (gs *GameState) assign(duty assignment) {
 	}
 	c := &gs.company
 	selected := c.hero(gs.heroIndex)
+	if selected.Profile.Mortal {
+		gs.setNotice("Treat the wound before promotion (X)")
+		return
+	}
 	if c.Helm == 0 && gs.heroIndex != 0 {
 		c.Helm = c.Officer.Home + 1
 	}
@@ -312,11 +331,15 @@ func crewKeyMap() KeyMap {
 		{key: []string{"Left"}, label: "Previous hero", exec: func(gs *GameState) {
 			if gs.browsingHeroes() || gs.companyPage == gearPage {
 				gs.cycleHero(-1)
+			} else if gs.companyPage == memorialPage {
+				gs.turnMemorial(-1)
 			}
 		}},
 		{key: []string{"Right"}, label: "Next hero", exec: func(gs *GameState) {
 			if gs.browsingHeroes() || gs.companyPage == gearPage {
 				gs.cycleHero(1)
+			} else if gs.companyPage == memorialPage {
+				gs.turnMemorial(1)
 			}
 		}},
 		quitItem(),
@@ -339,6 +362,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case memorialPage:
+		return gs.memorialScreen()
 	case fleetPage:
 		return gs.fleetOverview()
 	case gearPage:
@@ -386,6 +411,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		if gs.heroIndex == 0 && duty == c.Duty {
 			row.selected = true
 			row.badge = "ON DUTY"
+		} else if hero.Profile.Mortal {
+			row.subtext = "Treat the wound before promotion (X)."
 		} else if !gs.job.accepted {
 			row.cardAction = func() { gs.assign(duty) }
 			row.buttons = []overlayAction{{label: "Assign (" + []string{"N", "Q"}[i] + ")", style: btnInfo, do: row.cardAction}}

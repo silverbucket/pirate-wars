@@ -30,7 +30,11 @@ func (gs *GameState) woundTick() {
 			gs.record(logEntry{Event: logEvent(msg)})
 			gs.setNotice(msg)
 		case p.TreatBy-now == gs.clock.TicksPerDay()/4:
-			gs.setNotice(name + " · 6h to treat · Company (K), Wounds (X)")
+			if p.Mortal {
+				gs.setNotice(name + " will die in 6h without care · K, X")
+			} else {
+				gs.setNotice(name + " · 6h to treat · Company (K), Wounds (X)")
+			}
 		default:
 			return
 		}
@@ -38,8 +42,12 @@ func (gs *GameState) woundTick() {
 	}
 	c := &gs.company
 	check(&c.Profile, c.Captain)
-	for i := 0; i <= len(c.Companions); i++ {
+	for i := len(c.Companions); i >= 0; i-- {
 		h := c.hero(i)
+		if i > 0 && h.Profile.Mortal && h.Profile.TreatBy <= now {
+			gs.loseCompanion(i - 1)
+			continue
+		}
 		check(&h.Profile, h.Name)
 	}
 }
@@ -89,6 +97,7 @@ func (gs *GameState) treatWound() {
 		return
 	}
 	gs.stores.Food -= cost
+	p.Mortal = false
 	p.TreatBy = 0
 	p.Health = min(p.maxHealth(), p.Health+boardingInjury)
 	msg := fmt.Sprintf("%s treated · Health %d", name, p.Health)
@@ -104,5 +113,9 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 	if gs.treatmentCost() == 0 {
 		detail = "Surgeon ready · +30 health · No ration needed."
 	}
-	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health", subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < gs.treatmentCost(), disabledReason: "Need a ration or a surgeon.", do: gs.treatWound}}}
+	warning := "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health"
+	if p.Mortal {
+		warning = "Death without treatment by " + gs.returnTime(p.TreatBy)
+	}
+	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < gs.treatmentCost(), disabledReason: "Need a ration or a surgeon.", do: gs.treatWound}}}
 }

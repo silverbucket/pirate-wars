@@ -40,6 +40,7 @@ func (gs *GameState) board() {
 	ship.Concede()
 	leader.Health -= boardingInjury
 	if leader.Health <= boardingInjury && leader.Scars < maxScars {
+		leader.Mortal = leader.Scars > 0 && leader != &gs.company.Profile
 		leader.TreatBy = gs.clock.CurrentTick() + gs.clock.TicksPerDay()
 		gs.travelRate, gs.tickProgress = 1, 0
 	}
@@ -50,6 +51,9 @@ func (gs *GameState) board() {
 	}
 	if leader.TreatBy != 0 {
 		msg := fmt.Sprintf("%s · Treat by %s · Company (K), Wounds (X)", name, gs.returnTime(leader.TreatBy))
+		if leader.Mortal {
+			msg = fmt.Sprintf("%s will die without care by %s · K, X", name, gs.returnTime(leader.TreatBy))
+		}
 		gs.setNotice(msg)
 		gs.record(logEntry{Event: logEvent(msg)})
 	}
@@ -74,6 +78,9 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 		row.text = fmt.Sprintf("%s · Board · Health %d → %d", name, leader.Health, leader.Health-boardingInjury)
 		if leader.Health-boardingInjury <= boardingInjury && leader.Scars < maxScars {
 			row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat within 24h or scar", wounds)
+			if leader.Scars > 0 && leader != &gs.company.Profile {
+				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Leader dies without care in 24h", wounds)
+			}
 		}
 		if penalty := gs.company.watchPenalty(ready - wounds); penalty > 0 {
 			row.badge, row.badgeColor = fmt.Sprintf("−%d%% speed", penalty), colorWarn
