@@ -165,6 +165,9 @@ func (gs *GameState) processTick() {
 		return
 	}
 	gs.clock.Tick()
+	if gs.clock.CurrentTick()%gs.clock.TicksPerDay() == 0 {
+		gs.towns.AdvanceMarkets(gs.economyCfg)
+	}
 	gs.resolveSailingTick()
 	gs.checkHull()
 	if gs.damage < maxDamage {

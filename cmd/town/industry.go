@@ -1,0 +1,43 @@
+package town
+
+import "pirate-wars/cmd/economy"
+
+// Nearby ports share an industry. A boundary should be close enough to
+// cross on a provisioning run. Derive it from the chart so loading a voyage
+// never needs a new roll or a second copy of local stock.
+const regionSize = 80
+
+type Industry struct {
+	Product, Demand economy.Good
+}
+
+func (t *Town) Industry() Industry {
+	p := t.GetPos()
+	switch (p.X/regionSize + p.Y/regionSize) % 3 {
+	case 0:
+		return Industry{economy.GoodPowder, economy.GoodRum}
+	case 1:
+		return Industry{economy.GoodCloth, economy.GoodPowder}
+	default:
+		return Industry{economy.GoodRum, economy.GoodCloth}
+	}
+}
+
+// NightlyChange reports actual units, including a partial day's output
+// near capacity. A delivery above the local production cap stays in port.
+func (t *Town) NightlyChange(cfg economy.Config) (made, used int) {
+	industry := t.Industry()
+	_, capacity := cfg.StockRange(industry.Product)
+	return min(3, max(0, capacity-t.market.Stock(industry.Product))), min(3, t.market.Stock(industry.Demand))
+}
+
+func (ts *Towns) AdvanceMarkets(cfg economy.Config) {
+	for i := range ts.list {
+		t := &ts.list[i]
+		industry := t.Industry()
+		made, used := t.NightlyChange(cfg)
+		t.market.AddStock(industry.Product, made)
+		t.market.RemoveStock(industry.Demand, used)
+		t.market.RecalcBuyPrices(cfg)
+	}
+}
