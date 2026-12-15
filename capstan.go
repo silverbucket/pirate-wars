@@ -27,7 +27,7 @@ func (c *shipCompany) watchPenalty(ready int) int {
 
 func (gs *GameState) capstanReason() string {
 	if gs.company.Hands > capstanBerths {
-		return fmt.Sprintf("%d hands aboard · Only %d berths after fitting.", gs.company.Hands, capstanBerths)
+		return fmt.Sprintf("%d hands on payroll · Only %d berths after fitting.", gs.company.Hands, capstanBerths)
 	}
 	return gs.purchaseReason(capstanPrice)
 }

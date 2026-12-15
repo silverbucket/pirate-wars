@@ -6,7 +6,7 @@ import (
 	"pirate-wars/cmd/npc"
 )
 
-func (c *shipCompany) readyHands() int { return c.Hands - c.Wounded - c.Sick }
+func (c *shipCompany) readyHands() int { return c.aboardHands() - c.Wounded - c.Sick }
 
 func (o *officer) handsSaved() int {
 	return 1 + min(2, min(o.XP, 2)+o.Profile.bonus(command))

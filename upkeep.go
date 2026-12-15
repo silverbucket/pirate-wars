@@ -175,7 +175,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 	}
 	return overlayScreen{title: "Ship's stores", subtitle: "Feed the Crew", rows: []overlayRow{
 		{kind: rowSection, text: "PROVISIONS"},
-		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("%d hands · %d per night · %d portions per ration · %d saved", gs.company.Hands, handPairs(gs.company.Hands), gs.portionsPerRation(), u.Portions), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("%d hands · %d per night · %d portions per ration · %d saved", gs.company.aboardHands(), handPairs(gs.company.aboardHands()), gs.portionsPerRation(), u.Portions), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "CREW PAY"},
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},

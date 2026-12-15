@@ -150,7 +150,7 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 
 func (gs *GameState) supperScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
-	after := gs.mealsFrom(gs.company.Hands, max(0, gs.stores.Food-1))
+	after := gs.mealsFrom(gs.company.aboardHands(), max(0, gs.stores.Food-1))
 	supplies := fmt.Sprintf("1 ration · %s left after supper", mealCount(after))
 	if gs.stores.Food == 0 {
 		supplies = "No unopened ration · Restock in Supplies"

@@ -38,6 +38,9 @@ func (gs *GameState) handsScreen() overlayScreen {
 	payDay, due := gs.payday()
 	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Day %d · Pay %dg", payDay, due),
 		subtext: fmt.Sprintf("%dg every two days · 1g per pair of hands, rounded up.", crewPay(c.Hands))}
+	if c.SloopHands > 0 {
+		pay.subtext = fmt.Sprintf("%d aboard · %d on sloop · All keep pay and berths.", c.aboardHands(), c.SloopHands)
+	}
 	if u.Arrears > 0 {
 		pay.subtext = fmt.Sprintf("Includes %dg overdue. Settle the debt in Supplies.", u.Arrears)
 	}

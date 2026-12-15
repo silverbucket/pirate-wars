@@ -1529,3 +1529,23 @@ was still available. Space, 1 hired her for 11 gold, leaving 39 and
 starting her at 0 XP. In a repeat with 17 gold and 6 reserved for
 wages, Sponsor was dim. Pressing 2 kept all 17 gold and showed the
 reserve warning. The standard hire remained available.
+
+### Sharing hands across two ships
+
+On the 1280×800 build based on `0803e6d`, use the seed 42 Coral
+Gate setup from A second ship under independent command with eight
+hands. Save before dispatch. Tap Hands, then press Space. With two
+of our hands selected, the preview showed six left ready, −16% speed
+and 1 gold for the passage. Tap Dispatch. Jorge left with five rum.
+The purse fell from 67 to 66. Meals rose from 12 to 16. Payroll
+stayed at 4 gold.
+
+Give Hailey the helm and take the Old Lantern letter as before. She
+arrived on tick 55. Reload at tick 505. Open Enter, S, L and tap Recall.
+The receipt showed 2 gold total expenses. Leave port, advance 30 ticks
+and reload. On tick 1156, Enter, S, L and Rejoin brought Jorge, both
+hands and all five rum back aboard.
+
+Replay the dispatch save with two hired hands. Press D without
+changing the watch. The purse fell to 64 and Hailey reached Old
+Lantern on tick 47. K, W showed 3 gold paid and a 3 gold recall.
