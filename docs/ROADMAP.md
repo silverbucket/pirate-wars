@@ -1353,3 +1353,24 @@ five cloth and 25g. Hailey remained first officer. Both first mate
 and helm were vacant. Reload again and press K, Y to see Storm’s
 portrait and service. At Moon Key, Enter, H, R could not hire
 Barbara a second time.
+
+### Who earned the crew’s trust
+
+On the build based on `76f3b80`, use seed 42 at 1280×800 with
+11 hands. Hire Barbara Morse and assign her master-at-arms.
+At tick 577 set her health to 50. H, D, B, C, Escape left her at
+20 health. For the comparison add Anous Klappertown to the roster,
+set Barbara’s pay trust to +2 and save with two rations.
+
+Press K, X and tap Treat. Storm spent a ration and Barbara’s
+profile showed Loyal at +3, including Care +1. Reload and press
+K, A, Right twice, D, K to assign Anous as surgeon. K, X, X
+restored the same 30 health and kept both rations. Barbara stayed
+Friendly at +2 and named Anous as the person she would trust in
+command. All eight attributes remained visible.
+
+Reload, press K, A, Right twice, F, K and give Storm a mortal
+wound due at tick 578. Anous took command. Reload and press
+K, H, Right, P. Barbara now showed Loyal at +3 under Anous.
+Each healer earns this point once. Company pay, favors and goals
+still count across changes of command.

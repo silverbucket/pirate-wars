@@ -32,7 +32,8 @@ type officer struct {
 	AmbitionDone               bool
 	Taught                     int
 	PayTrust                   int
-	Home                       int // Stable ID. Zero is the starting officer, then towns, then deck promotions.
+	CaredBy                    [len(portraitStyles)]bool // Indexed by command ID, including the original captain at zero.
+	Home                       int                       // Stable ID. Zero is the starting officer, then towns, then deck promotions.
 	Mentor                     string
 }
 
@@ -164,6 +165,9 @@ func (c *shipCompany) valid() bool {
 			return false
 		}
 		if o.Home < 0 || o.Home > lastHeroID || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share >= 8 || o.CloseBonus <= 0 || o.CloseBonus > 100 {
+			return false
+		}
+		if o.CaredBy[o.Home+1] {
 			return false
 		}
 		if o.Home > common.TotalTowns {
@@ -396,7 +400,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 	hero := c.hero(gs.heroIndex)
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("Captain %s   ·   %d hands   ·   Morale %d", c.Captain, c.Hands, gs.stores.Morale)},
-		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: fmt.Sprintf("%s · Trust %+d · %s", gs.heroPost(), hero.trust(), hero.ambitionText())},
+		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: fmt.Sprintf("%s · Trust %+d · %s", gs.heroPost(), hero.trust(c.Command.ID), hero.ambitionText())},
 	}
 	if len(c.Companions) > 0 {
 		rows = append(rows, gs.heroControls())

@@ -53,7 +53,7 @@ func TestAmbitionCreditsOnlyTheLeadingDiver(t *testing.T) {
 	keys("K", "Right", "Q", "Escape")
 	wreckRun()
 	h := gs.company.Officer
-	if !h.AmbitionDone || h.trust() != 3 || h.XP != 2 || gs.fulfill(&gs.company.Officer, findWreck) {
+	if !h.AmbitionDone || h.trust(0) != 3 || h.XP != 2 || gs.fulfill(&gs.company.Officer, findWreck) {
 		t.Fatal("expected one reward for the leading diver")
 	}
 	keys("K", "Right", "N", "Escape")

@@ -101,7 +101,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
 			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.stores.Arrears-gs.economyCfg.StartingGold)},
 		}},
-		{kind: rowCallout, icon: wheelIcon, text: "First officer · " + c.Officer.Name, subtext: fmt.Sprintf("%s · %d XP · Companions %d · Hands %d", c.Officer.trustLabel(), c.Officer.XP, len(c.Companions), c.Hands)},
+		{kind: rowCallout, icon: wheelIcon, text: "First officer · " + c.Officer.Name, subtext: fmt.Sprintf("%s · %d XP · Companions %d · Hands %d", c.Officer.trustLabel(c.Command.ID), c.Officer.XP, len(c.Companions), c.Hands)},
 	}
 	if c.Former.Hero.Name != "" {
 		h := c.Former.Hero
@@ -112,7 +112,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 		if c.Former.Met {
 			story = "Met again at sea"
 		}
-		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · %s · %s", h.Name, story, h.trustLabel())})
+		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · %s · %s", h.Name, story, h.trustLabel(c.Command.ID))})
 	}
 	if c.Away.Name != "" {
 		state := "bound for"
