@@ -72,7 +72,8 @@ type shipCompany struct {
 	Away         officer
 	Deliveries   int `json:"-"`
 	Duty         assignment
-	Hands        int
+	Hands        int // Total payroll and berths, including hands on the sloop.
+	SloopHands   int
 	Capstan      bool
 	Wounded      int
 	Sick         int
@@ -131,6 +132,9 @@ func (c *shipCompany) hero(i int) *officer {
 }
 
 func (c *shipCompany) valid() bool {
+	if c.SloopHands < 0 || c.SloopHands > sloopWatch || c.SloopHands > 0 && (c.Away.Name == "" || c.SloopHands >= c.Hands-c.Wounded-c.Sick) {
+		return false
+	}
 	if c.Away != (officer{}) {
 		if c.Away.Station != "" || c.Spyglass == c.Away.glassID() || c.Helm == c.Away.Home+1 {
 			return false
@@ -138,6 +142,7 @@ func (c *shipCompany) valid() bool {
 		roster := *c
 		roster.Companions = append(slices.Clone(c.Companions), c.Away)
 		roster.Away = officer{}
+		roster.SloopHands = 0
 		return roster.valid()
 	}
 	if c.Captain == "" || c.Hands <= 0 || c.Hands > c.berths() || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
@@ -261,7 +266,7 @@ func (gs *GameState) baseSailing() sailing.Config {
 
 func (c shipCompany) roster() []overlayRow {
 	return []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("Aboard   ·   Captain %s (you)   ·   %d hands", c.Captain, c.Hands)},
+		{kind: rowSection, text: fmt.Sprintf("Aboard   ·   Captain %s (you)   ·   %d hands", c.Captain, c.aboardHands())},
 		{kind: rowCallout, text: fmt.Sprintf("First officer %s · %s", c.Officer.Name, c.Duty), badge: fmt.Sprintf("%d XP", c.Officer.XP), subtext: c.Officer.Background + ". " + c.Officer.Ambition, accentColor: colorHeadingNeedle},
 	}
 }
@@ -444,7 +449,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
 	rows := []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("Captain %s   ·   %d hands   ·   Morale %d", c.Captain, c.Hands, gs.stores.Morale)},
+		{kind: rowSection, text: fmt.Sprintf("Captain %s   ·   %d hands   ·   Morale %d", c.Captain, c.aboardHands(), gs.stores.Morale)},
 		{kind: rowCallout, text: hero.Name + " · " + hero.Background, badge: fmt.Sprintf("%d XP", hero.XP), subtext: fmt.Sprintf("%s · Trust %+d · %s", gs.heroPost(), hero.trust(c.Command.ID), hero.ambitionText())},
 	}
 	if len(c.Companions) > 0 {

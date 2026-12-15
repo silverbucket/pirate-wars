@@ -46,12 +46,12 @@ func (gs *GameState) mealsFrom(hands, food int) int {
 	return (gs.stores.Portions + food*gs.portionsPerRation()) / max(1, handPairs(hands))
 }
 
-func (gs *GameState) mealsLeft() int { return gs.mealsFor(gs.company.Hands) }
+func (gs *GameState) mealsLeft() int { return gs.mealsFor(gs.company.aboardHands()) }
 
 // Invert mealsLeft, rounding up to the next whole ration.
 func (gs *GameState) rationsFor(meals int) int {
 	per := gs.portionsPerRation()
-	return (max(0, meals*handPairs(gs.company.Hands)-gs.stores.Portions) + per - 1) / per
+	return (max(0, meals*handPairs(gs.company.aboardHands())-gs.stores.Portions) + per - 1) / per
 }
 
 func (gs *GameState) serveMeal() bool {
@@ -60,7 +60,7 @@ func (gs *GameState) serveMeal() bool {
 	if opened > u.Food {
 		return false
 	}
-	need := handPairs(gs.company.Hands)
+	need := handPairs(gs.company.aboardHands())
 	hero := gs.company.specialist(cook)
 	g := hero.cooking()
 	u.Food -= opened

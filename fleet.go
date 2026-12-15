@@ -13,7 +13,8 @@ import (
 
 const (
 	sloopCost     = 12
-	passageCost   = 3
+	sloopWatch    = 2
+	passageCost   = 1 + sloopWatch // Provisions plus one gold per hired hand.
 	sloopCapacity = 5
 )
 
@@ -35,6 +36,7 @@ type tradeSloop struct {
 }
 
 type fleetOrder struct {
+	hands int
 	ports []dock.Passage
 	index int
 	good  economy.Good
@@ -91,10 +93,12 @@ func (gs *GameState) dispatchReason() string {
 		return "No route to another port."
 	case gs.standing(dest.GetFlag()).Reopens != 0:
 		return "Destination closed to your flag."
+	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
+		return "Keep at least one ready hand aboard."
 	case gs.orderUnits() == 0:
 		return "Buy cargo at the merchant or change goods."
 	}
-	return gs.purchaseReason(passageCost)
+	return gs.purchaseReason(gs.order.cost())
 }
 
 func (gs *GameState) dispatch() {
@@ -110,6 +114,7 @@ func (gs *GameState) dispatch() {
 	c := &gs.company
 	h := c.helmsman()
 	c.Away = *h
+	c.SloopHands = gs.order.hands
 	i := slices.Index(c.Companions, *h)
 	c.Companions = slices.Delete(c.Companions, i, i+1)
 	c.Helm = greenWatch
@@ -122,8 +127,9 @@ func (gs *GameState) dispatch() {
 	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
 	gs.hold.Cargo.Remove(f.Good, f.Units)
 	gs.checkContrabandLot()
-	gs.hold.Gold -= passageCost
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s · %d %s to %s", c.Away.Name, f.Units, f.Good, dest.GetName())), Gold: -passageCost})
+	cost := gs.company.sloopCostPerLeg()
+	gs.hold.Gold -= cost
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s · %d %s to %s", c.Away.Name, f.Units, f.Good, dest.GetName())), Gold: -cost})
 }
 
 func (f tradeSloop) target() string {
@@ -139,7 +145,7 @@ func (f tradeSloop) waiting() bool {
 
 func (gs *GameState) recallSloop() {
 	f := &gs.fleet
-	if gs.dockTown == nil || f.Destination == "" || f.ReturnPort != "" || (f.Delivered && f.Destination == gs.dockTown.GetID()) || gs.purchaseReason(passageCost) != "" {
+	if gs.dockTown == nil || f.Destination == "" || f.ReturnPort != "" || (f.Delivered && f.Destination == gs.dockTown.GetID()) || gs.purchaseReason(gs.company.sloopCostPerLeg()) != "" {
 		return
 	}
 	port := gs.dockTown
@@ -153,9 +159,10 @@ func (gs *GameState) recallSloop() {
 	if len(route) == 0 {
 		f.AtSea = false
 	}
-	gs.hold.Gold -= passageCost
+	cost := gs.company.sloopCostPerLeg()
+	gs.hold.Gold -= cost
 	gs.setNotice("Recall sent · Meet " + gs.company.Away.Name + " at " + port.GetName())
-	gs.record(logEntry{Event: logEvent("Recalled " + gs.company.Away.Name + " to " + port.GetName()), Gold: -passageCost})
+	gs.record(logEntry{Event: logEvent("Recalled " + gs.company.Away.Name + " to " + port.GetName()), Gold: -cost})
 }
 
 func (gs *GameState) rejoinReason() string {
@@ -182,6 +189,7 @@ func (gs *GameState) collectSloop() {
 	gs.record(logEntry{Event: logEvent(c.Away.Name + " rejoined the company")})
 	gs.setNotice(c.Away.Name + " rejoined the company")
 	c.Away = officer{}
+	c.SloopHands = 0
 	gs.fleet = tradeSloop{Port: f.target()}
 	gs.openFleet()
 }
@@ -275,7 +283,7 @@ func (gs *GameState) fleetTick() {
 	gs.hold.Gold += f.Proceeds
 	gs.company.Away.XP++
 	gs.travelRate, gs.tickProgress = 1, 0
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, passageCost)), PortID: f.Destination, Gold: f.Proceeds})
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, gs.company.sloopCostPerLeg())), PortID: f.Destination, Gold: f.Proceeds})
 	gs.setNotice(fmt.Sprintf("Sloop +%dg · Collect %s at %s", f.Proceeds, gs.company.Away.Name, dest.GetName()))
 }
 
@@ -327,3 +335,7 @@ func (gs *GameState) validFleet() bool {
 	target := gs.towns.GetByID(f.target())
 	return target != nil && gs.towns.AdjacentTown(pos, gs.world) == target
 }
+
+func (c *shipCompany) aboardHands() int     { return c.Hands - c.SloopHands }
+func (c *shipCompany) sloopCostPerLeg() int { return passageCost - c.SloopHands }
+func (o fleetOrder) cost() int              { return passageCost - o.hands }

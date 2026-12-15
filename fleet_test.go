@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -96,7 +97,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 		keys("K", "W")
 		screen := gs.crewScreen()
 		_, buttons := gs.overlayLayout(screen)
-		if screen.title != "Fleet" || len(buttons) != 0 || len(screen.rows) < 3 || !strings.Contains(screen.rows[2].text, want) {
+		if screen.title != "Fleet" || len(buttons) != 0 || !slices.ContainsFunc(screen.rows, func(row overlayRow) bool { return strings.Contains(row.text, want) }) {
 			t.Fatalf("unexpected fleet report: %+v", screen)
 		}
 		keys("D", "R", "K")
@@ -251,5 +252,83 @@ func checkSloopTraffic(t *testing.T, mid voyageSave) {
 	gs.fleetTick()
 	if !f.Delivered || f.AtSea || gs.buildOccupancy()[common.CoordToKey(f.Position)] == common.SloopID {
 		t.Fatal("failed to release berth")
+	}
+}
+
+func TestSloopWatch(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	gs.company.Hands = 8
+	gs.hold.Gold = 120
+	gs.stores.Food = 8
+	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.helmsman().PayTrust = 3
+	gold := gs.hold.Gold
+	keys("Space")
+	if gs.order.cost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "−8%") {
+		t.Fatal("mixed watch preview")
+	}
+	keys("Space")
+	gs.company.Wounded = 4
+	gs.company.Sick = 2
+	keys("D")
+	if gs.company.SloopHands != 0 || gs.hold.Gold != gold || gs.dispatchReason() == "" {
+		t.Fatal("took the last ready hand")
+	}
+	gs.company.Wounded, gs.company.Sick = 0, 0
+	gs.stores.Reserve = true
+	gs.hold.Gold = gs.payDue()
+	keys("D")
+	if gs.company.SloopHands != 0 || gs.hold.Gold != 4 {
+		t.Fatal("spent payroll")
+	}
+	gs.hold.Gold = gold
+	keys("D", "D", "Escape", "Escape")
+	if gs.hold.Gold != gold-1 || gs.company.readyHands() != 6 || gs.mealsLeft() != 16 || gs.payDue() != 4 || gs.company.SloopHands != 2 {
+		t.Fatal("dispatch changed payroll or failed to transfer crew")
+	}
+	for range 24 {
+		gs.processTick()
+	}
+	away := gs.snapshot()
+	restored, err := away.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gs = restored
+	ViewType = world.ViewTypeMainMap
+	keys("Space", "Enter", "S", "L", "C", "C", "Escape", "Escape")
+	if gs.hold.Gold != gold-2 || gs.company.readyHands() != 6 || gs.fleet.ReturnPort == "" {
+		t.Fatal("recall fee or premature return")
+	}
+	for range 150 {
+		if gs.fleet.waiting() {
+			break
+		}
+		gs.processTick()
+	}
+	keys("Enter", "S", "L", "R", "R")
+	if gs.company.readyHands() != 8 || gs.company.SloopHands != 0 || gs.hold.Cargo.Total() != 5 || gs.mealsLeft() != 12 {
+		t.Fatal("crew or cargo did not rejoin once")
+	}
+	gs.company.SloopHands = 1
+	if gs.company.valid() {
+		t.Fatal("reserved hands without an officer")
+	}
+	away.Company.SloopHands = 3
+	if _, err := away.restore(gs.logger); err == nil {
+		t.Fatal("accepted oversized watch")
+	}
+	away.Company.SloopHands = 2
+	away.Company.Sick = 6
+	if _, err := away.restore(gs.logger); err == nil {
+		t.Fatal("accepted an empty watch")
 	}
 }
