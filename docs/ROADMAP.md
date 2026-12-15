@@ -1483,3 +1483,20 @@ Right, Z. Barbara remembered the equal watches. Hailey now had
 6% and Barbara 16%, up from 2% and 12%. The shared bonus depends
 on both heroes remaining aboard. A solo winner keeps their bonus
 on independent command.
+
+### After the watch
+
+On the 1280×800 build based on `f7be2e6`, seed 42, press Enter, M,
+B, Escape, H, R, F, Escape twice. Share supper with Barbara via K,
+Right, Z, Space, 1. Press Escape, Q, Escape to make her first officer.
+Plot the wreck with Enter, T, W, Escape twice, N. Salvage with Enter
+at tick 48. Save here.
+
+K, Z showed trust +3 and a Talk button. Tap Talk and Partners. The
+journal remembered Barbara and Storm as partners. After a reload, plot
+the starting berth and press N. At tick 287, V, C, Y showed them rowing
+out to lay flowers over the wreck each year.
+
+Reload the earlier save and press K, Z, Space, Escape. Barbara waited.
+Space, 2 recorded close friends and removed the invitation. Both answers
+kept her recovery at 20 health per midnight meal.

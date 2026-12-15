@@ -24,10 +24,14 @@ var supperStories = [...]string{
 type sharedSupper struct {
 	Captain int
 	Choice  supperChoice
+	Reply   personalReply
 }
 
 func (h *officer) validSupper(c *shipCompany) bool {
 	s := h.Supper
+	if s.Reply != undecided && (s.Reply > closeFriends || s.Choice != privateTable || !h.AmbitionDone || h.Profile.Age < 18) {
+		return false
+	}
 	if s.Choice == noSupper {
 		return s.Captain == 0
 	}
@@ -68,6 +72,21 @@ func (h *officer) supperMemory(c *shipCompany) (string, string) {
 		return "A feast with " + name, "We passed the dishes down the deck. Even the last watch sang."
 	}
 	title := "My friend · " + name
+	if h.Supper.Reply == partners {
+		if h.Promise.betrayed(id) {
+			return "Love lost · " + name, "You broke your promise to the hands. I couldn’t stay."
+		}
+		if id != c.Command.ID {
+			return "In memory of " + name, "I miss our walks on deck after the last watch."
+		}
+		if h.afraidOf(id) {
+			return "My partner · " + name, "I still love you, but I need time to trust you again."
+		}
+		return "My partner · " + name, "We fell in love after the watch. We each recover +10 per meal."
+	}
+	if h.Supper.Reply == closeFriends {
+		title = "Close friends · " + name
+	}
 	if h.Promise.betrayed(id) {
 		return "A friendship lost · " + name, "I can’t forget the wages you promised."
 	}
@@ -84,12 +103,6 @@ func (h *officer) supperMemory(c *shipCompany) (string, string) {
 func (gs *GameState) canInvite() bool {
 	h := gs.company.hero(gs.heroIndex)
 	return h.FavorDone && h.Supper.Choice == noSupper
-}
-
-func (gs *GameState) openSupper() {
-	if gs.companyPage == bondsPage && !gs.sheetOpen && gs.canInvite() {
-		gs.companyPage = supperPage
-	}
 }
 
 func (gs *GameState) supperReason(choice supperChoice) string {
