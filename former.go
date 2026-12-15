@@ -120,7 +120,7 @@ func (gs *GameState) meetFormer(id string) {
 }
 
 func (f formerCaptain) reunionMorale(id int) int {
-	if f.Hero.trust(id) > 0 {
+	if !f.Hero.Promise.betrayed(id) && f.Hero.trust(id) > 0 {
 		return 10
 	}
 	return 0
@@ -128,7 +128,7 @@ func (f formerCaptain) reunionMorale(id int) int {
 
 func (gs *GameState) demandStrength(ship *npc.Npc) int {
 	f := gs.company.Former
-	if f.Ship != "" && f.Ship == ship.GetID() && f.Hero.trust(gs.company.Command.ID) < 0 {
+	if f.Ship != "" && f.Ship == ship.GetID() && (f.Hero.Promise.betrayed(gs.company.Command.ID) || f.Hero.trust(gs.company.Command.ID) < 0) {
 		return 0
 	}
 	return gs.company.readyHands()
@@ -141,6 +141,9 @@ func (f formerCaptain) greeting(id int) overlayRow {
 	}
 	if f.Hero.trust(id) < 0 {
 		line = "I remember the missed wages. I’ll refuse every demand."
+	}
+	if f.Hero.Promise.betrayed(id) {
+		line = "I gave them my word. You left them unpaid. I owe you nothing."
 	}
 	return overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Captain %s · %s · First hail %+d morale", f.Hero.Name, f.Hero.trustLabel(id), f.reunionMorale(id)), subtext: line}
 }

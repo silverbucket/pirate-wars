@@ -55,8 +55,10 @@ func (gs *GameState) answerCrew(key string) {
 		}
 		h := &gs.company.Officer
 		h.Vouched = true
-		gs.moraleEvent(logEvent(h.Name+" vouched for the captain"), 20, 0)
-		msg = fmt.Sprintf("%s vouched · Morale %d", h.Name, u.Morale)
+		h.Promise = payPromise{Captain: gs.company.Command.ID, State: promised}
+		day, due := gs.payday()
+		gs.moraleEvent(logEvent(fmt.Sprintf("%s vouched · Pay the crew on day %d", h.Name, day)), 20, 0)
+		msg = fmt.Sprintf("%s vouched · Morale %d · Pay %dg on day %d", h.Name, u.Morale, due, day)
 	case "R":
 		gs.record(logEntry{Event: "Refused the crew’s demands"})
 		msg = "Demands refused · At zero morale the crew deserts"
@@ -86,9 +88,12 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		pay += fmt.Sprintf(" Short %dg.", cost-gs.hold.Gold)
 	}
 	reason := gs.guaranteeReason()
-	offer := "Once per officer · +20 morale · Debt remains."
+	day, due := gs.payday()
+	offer := fmt.Sprintf("Once · +20 morale · Day %d payroll (%dg)", day, due)
+	hint := "Promise full wages. As first officer, they give +2 pay morale for respect or −2 for resentment."
 	if reason != "" {
 		offer = reason
+		hint = "Check the log for missed meals and wages. A settlement does not refill stores."
 	}
 	refuse := "Desertion at zero · No more talks until morale 40."
 	if u.Morale == 0 {
@@ -100,7 +105,7 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		{kind: rowCallout, icon: purseIcon, text: "Pay the crew", subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
 		{kind: rowCallout, icon: hatIcon, text: "Ask " + gs.company.Officer.Name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
-		{text: "Check the log for missed meals and wages. A settlement does not refill stores."},
+		{text: hint},
 		{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}},
 	}}
 }

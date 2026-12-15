@@ -75,6 +75,7 @@ func (gs *GameState) upkeepTick() {
 		gs.moraleEvent(event, -gs.company.hardship(), 0)
 	}
 	gs.company.MissedMeal = hungry
+	promiseResult := ""
 	if tick/day%2 == 0 {
 		onTime := u.Arrears == 0
 		u.Arrears += crewPay(gs.company.Hands)
@@ -82,10 +83,16 @@ func (gs *GameState) upkeepTick() {
 			if onTime {
 				gs.company.rememberPay(1)
 			}
+			if gs.resolvePromises(respected) {
+				promiseResult = "Promise kept"
+			}
 			paid := u.Arrears
 			gs.settlePay()
 			gs.reportPay(paid)
 		} else {
+			if gs.resolvePromises(resented) {
+				promiseResult = "Promise broken"
+			}
 			gs.company.rememberPay(-2)
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
@@ -117,6 +124,9 @@ func (gs *GameState) upkeepTick() {
 		msg += fmt.Sprintf("Owe crew %dg", u.Arrears)
 	}
 	if msg != "" {
+		if promiseResult != "" {
+			msg = promiseResult + " · " + msg
+		}
 		gs.travelRate = 1
 		gs.tickProgress = 0
 		if u.Morale <= 20 {

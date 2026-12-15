@@ -44,6 +44,7 @@ func (gs *GameState) loseCaptain() {
 		gs.checkLoss()
 		return
 	}
+	gs.resolvePromises(noPromise)
 	next := *h
 	if c.helmsman() == h {
 		c.Helm = greenWatch
