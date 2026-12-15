@@ -11,7 +11,7 @@ func (o *officer) hullSaved() int {
 }
 
 func (gs *GameState) clashCost(ship *npc.Npc) (string, int) {
-	cost := 16 + 2*max(0, ship.TraderHands()-gs.company.Hands)
+	cost := 16 + 2*max(0, ship.TraderHands()-gs.company.readyHands())
 	if hero := gs.company.specialist(masterGunner); hero != nil {
 		return hero.Name, cost - hero.hullSaved()
 	}

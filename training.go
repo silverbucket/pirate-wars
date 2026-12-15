@@ -37,7 +37,7 @@ func (c *shipCompany) trainingRate() int {
 // without interrupting an accelerated passage.
 func (gs *GameState) trainHands() {
 	c := &gs.company
-	if c.Hands < 2 || c.Training == trainingGoal || c.nextPromotion() > lastHeroID {
+	if c.readyHands() < 2 || c.Training == trainingGoal || c.nextPromotion() > lastHeroID {
 		return
 	}
 	c.Training = min(trainingGoal, c.Training+c.trainingRate())
@@ -84,7 +84,7 @@ func (gs *GameState) graduateNameTaken(name string) bool {
 
 func (gs *GameState) promoteHand() {
 	c := &gs.company
-	if gs.companyPage != handsPage || gs.sheetOpen || c.Hands < 2 || c.Training != trainingGoal {
+	if gs.companyPage != handsPage || gs.sheetOpen || c.readyHands() < 2 || c.Training != trainingGoal {
 		return
 	}
 	id := c.nextPromotion()
@@ -110,8 +110,8 @@ func (gs *GameState) trainingRow() overlayRow {
 	switch {
 	case id > lastHeroID:
 		row.text, row.subtext = "All watch promotions awarded", "Review your heroes and assignments."
-	case c.Hands < 2:
-		row.subtext = "Hire another hand to keep the deck staffed."
+	case c.readyHands() < 2:
+		row.subtext = "Need two ready hands. Recruit or wait for recovery."
 	case c.Training == trainingGoal:
 		hero := gs.graduate(id)
 		row.text = hero.Name + " · Passed the watch trial"
