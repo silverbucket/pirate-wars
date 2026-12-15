@@ -34,9 +34,9 @@ func (d assignment) perk(candidate *officer) string {
 		return "+3 payday morale · Mentors deckhands"
 	case surgeon:
 		if candidate == nil {
-			return "Save 4 morale · Heal 2–3 hands nightly"
+			return "Save 4 morale · Heal 2–3 hands per meal"
 		}
-		return fmt.Sprintf("Save 4 morale · Heal %d hands nightly", candidate.treatmentRate())
+		return fmt.Sprintf("Save 4 morale · Heal %d hands per meal", candidate.treatmentRate())
 	case carpenter:
 		return "Repairs cost 1g less, minimum 1g"
 	case cook:

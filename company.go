@@ -65,6 +65,8 @@ type shipCompany struct {
 	Duty         assignment
 	Hands        int
 	Wounded      int
+	Sick         int
+	MissedMeal   bool
 	Helm         int
 	Spyglass     glassOwner
 	CaptainPlots bool
@@ -131,7 +133,7 @@ func (c *shipCompany) valid() bool {
 	if c.Captain == "" || c.Hands <= 0 || c.Hands > maxHands || c.Deliveries < 0 || (c.Duty != navigator && c.Duty != quartermaster) {
 		return false
 	}
-	if c.Wounded < 0 || c.readyHands() < 1 {
+	if c.Wounded < 0 || c.Wounded >= c.Hands || c.Sick < 0 || c.Sick >= c.Hands-c.Wounded {
 		return false
 	}
 	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {
