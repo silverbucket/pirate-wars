@@ -78,16 +78,17 @@ type GameState struct {
 	hold         player.Hold
 	storePassage passageEstimate
 
-	dockTown    *town.Town
-	dockPage    dockPage
-	tavernRumor tavern.Rumor
-	markedLead  tavern.Rumor
-	job         courierJob
-	courierPaid int
-	hailData    hail.Payload
-	pursuit     pursuit
-	notoriety   int
-	cutter      *customsCutter
+	dockTown       *town.Town
+	dockPage       dockPage
+	tavernRumor    tavern.Rumor
+	markedLead     tavern.Rumor
+	job            courierJob
+	courierPaid    int
+	contrabandOpen bool
+	hailData       hail.Payload
+	pursuit        pursuit
+	notoriety      int
+	cutter         *customsCutter
 
 	buttons        []button
 	auxTargets     []auxHitTarget

@@ -211,6 +211,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageTavern:
+		if name == "R" {
+			m.smuggle()
+			return true
+		}
 		if name == "I" {
 			m.recoverGlass()
 			return true

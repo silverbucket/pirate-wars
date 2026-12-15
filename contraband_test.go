@@ -1,0 +1,69 @@
+package main
+
+import (
+	"testing"
+
+	"go.uber.org/zap"
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/world"
+)
+
+func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, name := range names {
+			gs.handleKeyPress(name)
+		}
+	}
+	gs.company.Officer.XP = 1
+	keys("Enter", "J", "M", "Up", "B", "B", "B", "Escape", "Escape", "N")
+	for range 500 {
+		if !gs.course.Active {
+			break
+		}
+		gs.processTick()
+	}
+	arrival := gs.snapshot()
+	dock := func() {
+		t.Helper()
+		loaded, err := arrival.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = loaded
+		ViewType = world.ViewTypeMainMap
+		keys("Space", "Enter")
+		if !gs.contrabandOpen {
+			t.Fatal("missing buyer on arrival")
+		}
+	}
+	dock()
+	keys("M", "Up", "3", "V")
+	legal := gs.hold.Gold
+	market := *gs.dockTown.Market()
+	keys("1", "B", "B", "B", "T", "R")
+	if gs.contrabandOpen || gs.notoriety != 0 || gs.hold.Cargo.Amount(economy.GoodCloth) != 3 {
+		t.Fatal("local purchase qualified as imports")
+	}
+	dock()
+	keys("Escape", "Enter", "T", "R")
+	if gs.contrabandOpen || gs.notoriety != 0 {
+		t.Fatal("buyer returned after undocking")
+	}
+	dock()
+	keys("T", "R", "R")
+	if gs.hold.Gold != legal+6 || *gs.dockTown.Market() != market || gs.hold.Cargo.Total() != 0 || gs.notoriety != 3 || gs.cutter == nil {
+		t.Fatal("smuggled sale should match legal stock, add six gold and start one chase")
+	}
+	keys("Escape", "Escape")
+	restored, err := gs.snapshot().restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.cutter == nil || restored.notoriety != 3 || restored.hold.Gold != legal+6 || restored.contrabandOpen {
+		t.Fatal("reload changed the deal")
+	}
+}

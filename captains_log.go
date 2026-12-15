@@ -10,13 +10,14 @@ import (
 type logEvent string
 
 const (
-	claimedPrize logEvent = "Prize"
-	boughtCargo  logEvent = "Bought"
-	soldCargo    logEvent = "Sold"
-	tookLetter   logEvent = "Accepted letter"
-	paidLetter   logEvent = "Delivered letter"
-	fittedSails  logEvent = "Fitted fine sails"
-	logPageSize           = 8
+	claimedPrize  logEvent = "Prize"
+	boughtCargo   logEvent = "Bought"
+	soldCargo     logEvent = "Sold"
+	smuggledCargo logEvent = "Smuggled"
+	tookLetter    logEvent = "Accepted letter"
+	paidLetter    logEvent = "Delivered letter"
+	fittedSails   logEvent = "Fitted fine sails"
+	logPageSize            = 8
 )
 
 // Keep the facts, including the amount actually paid, independent of later prices.
@@ -79,7 +80,7 @@ func (gs *GameState) logScreen() overlayScreen {
 		switch e.Event {
 		case fittedSails:
 			icon = shipIcon
-		case boughtCargo, soldCargo, claimedPrize:
+		case boughtCargo, soldCargo, smuggledCargo, claimedPrize:
 			icon = rumIcon + menuIcon(e.Good)
 			action += fmt.Sprintf(" %d × %s", e.Quantity, e.Good.Label())
 		case tookLetter:
