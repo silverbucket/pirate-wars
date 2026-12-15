@@ -220,3 +220,22 @@ func TestSailMoreLessClamp(t *testing.T) {
 		t.Fatalf("less from furled should clamp, got %s", got.Label())
 	}
 }
+
+func TestFastHullDoesNotBankExtraSteps(t *testing.T) {
+	cfg := DefaultConfig()
+	wind := &Wind{cfg: cfg, Facing: common.FacingE, Strength: 2}
+	cfg.HullSpeed = 1.5 / (cfg.PointOfSailRun * cfg.WindFactorFresh)
+	cfg.SailFull, cfg.SailHalf = 1, 0.25
+	progress := 0.125
+	for range 4 {
+		if !AccumulateSpeed(&progress, cfg.EffectiveSpeed(common.FacingE, SailFull, wind)) {
+			t.Fatal("fast hull missed a full sail step")
+		}
+	}
+	if progress != 0.125 {
+		t.Fatalf("full sail left %v progress, want only the original fraction", progress)
+	}
+	if AccumulateSpeed(&progress, cfg.EffectiveSpeed(common.FacingE, SailHalf, wind)) {
+		t.Fatal("excess full sail speed carried over to half sail")
+	}
+}

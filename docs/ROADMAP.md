@@ -189,13 +189,24 @@ and zero deliveries. Escape, A and E placed the new hero at the helm.
 G showed both the trial and the promotion. A replay test then delivered
 the letter, made the graduate navigator and reloaded with the helm intact.
 
+### Helm specializations
+
+On the build based on `edd78fd`, a scripted 1280×800 voyage on seed 0
+gave Falk Johnson 1 XP and took the Coral Gate letter. Enter, J, Escape
+and N put Falk at the helm. He earned a specialization on tile 60 at
+tick 283. Three replays loaded this save and opened K, P. Tapping the
+full sail bonus led to arrival at tick 735. Pressing 2 for half sail
+led to tick 739. Leaving the choice open led to tick 762. All three
+runs ended at the berth with full hull. Tests checked the captain’s
+manual practice, the last waypoint, shadowing, reload and shoal estimates.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
 1. Replay a single contact under Avoid and Hunt from the same save. Compare the interventions needed to evade, shadow and intercept.
 2. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
-3. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare earned specializations after repeated service.
+3. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare specialist development beyond the helm after repeated service.
 4. Test delegated encounters, boarding, surrender, casualties, treatment and recovery with different specialists. Keep command decisions available to the captain and record what each officer accomplished.
 5. Revisit independent ships after the single-ship playtests pass.
 
