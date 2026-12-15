@@ -254,7 +254,11 @@ func (gs *GameState) checkCourse() {
 			c.Route = c.Route[1:]
 		}
 		if len(c.Route) == 0 {
-			gs.stopCourse("Arrived at " + gs.courseLabel() + " · Enter to dock")
+			msg := "Arrived at " + gs.courseLabel() + " · Enter to dock"
+			if port := gs.towns.GetByID(c.PortID); port != nil && gs.standing(port.GetFlag()).Reopens != 0 {
+				msg = gs.refusal(port.GetFlag())
+			}
+			gs.stopCourse(msg)
 			c.Short = false
 			c.PortID = ""
 			return

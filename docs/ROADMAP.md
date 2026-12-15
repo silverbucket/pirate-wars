@@ -748,3 +748,24 @@ the contract. From the same arrival save, waiting until tick 481 paid
 the letter alone and left 34 gold after wages, with all three cloth
 available to trade. Keep the missing cargo cost beside the offer so
 players can decline a poor deal or fill it with goods already aboard.
+
+### A flag remembers a demand
+
+On the build based on `339809d`, scripted 1280×800 games on seed 42
+started with a navigator at 1 XP. Enter, J, Escape and N reached French
+Rum Harbour on tick 358. Enter paid 11 gold and showed Friendly +1.
+
+For the comparison, Enter, J, U and three purchases with B allowed a
+longer wait off English Moon Key. H, D on tick 577 left French standing
+at −1. H on tick 938 warned that another demand would close French ports.
+Tapping Demand and opening M showed Rum Harbour shut, with English and
+Dutch ports still neutral. A one-day closure ended before arrival, so
+the second demand made no difference to this trip. Try two days.
+
+After reloading on tick 938 and using N, the revised run arrived on
+tick 1316. Enter showed hostile standing and reopening on day 6 at
+21:48, matching the chart. The letter stayed aboard. Enter on tick
+1418 paid 11 gold and brought French standing back to neutral while
+notoriety stayed at two. Dismissing the second hail instead allowed
+immediate delivery on tick 1316. Keep the two-day closure and show the
+same deadline when plotting, arriving and trying to enter.

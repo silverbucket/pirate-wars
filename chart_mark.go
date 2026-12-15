@@ -185,8 +185,13 @@ func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 		} else {
 			fillRect(dst, r, nrgba(1, 12, 16, 146))
 		}
-		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), 102, r.Min.Y+12, gfx.FaceHeading(), colorText)
-		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), 102, r.Min.Y+37, gfx.FaceMedium(), colorHeadingNeedle)
+		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), 102, r.Min.Y+1, gfx.FaceHeading(), colorText)
+		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), 102, r.Min.Y+25, gfx.FaceSmall(), colorHeadingNeedle)
+		ink := colorBrass
+		if gs.standing(port.GetFlag()).Reopens != 0 {
+			ink = colorDanger
+		}
+		drawTextCentered(dst, gs.portStanding(port.GetFlag()), 102, r.Min.Y+44, gfx.FaceSmall(), ink)
 	}
 	gs.drawCourseGuide(dst, chart)
 }

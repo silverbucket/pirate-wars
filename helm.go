@@ -294,6 +294,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			}
 			icon = letterIcon
 		}
+		if gs.standing(port.GetFlag()).Reopens != 0 {
+			note = gs.portStanding(port.GetFlag())
+		}
 	} else if ViewType == world.ViewTypeMiniMap {
 		note = "Tap a port to mark its bearing."
 	} else if port := gs.adjacentDockTown(); port != nil {
