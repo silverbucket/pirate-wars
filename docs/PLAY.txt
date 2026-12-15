@@ -1,0 +1,21 @@
+PIRATE WARS
+
+Extract the entire archive. On macOS open Pirate Wars.app. On Linux
+open a terminal in this folder and run ./pirate-wars. Keep the two
+.cfg files with the game. You need a graphical desktop.
+
+First voyage
+Press F for a guided letter delivery. Follow the prompts on the left.
+F1 opens the controls. From there M reduces motion and S mutes sound.
+Escape returns to the game. Space pauses or resumes sailing.
+
+Save and return
+At sea press V, then S to save. This replaces the previous save.
+Quitting does not save. Next time press R on the title screen,
+then Space to resume. Saves live in the pirate-wars folder in
+your user configuration directory.
+
+Finish a career
+Press V at sea to check your ambition. Earn a title or keep sailing
+as long as you like. Beside an open port press V, C to review your
+career and Y to retire. Retirement leaves your manual save intact.

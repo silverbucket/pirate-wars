@@ -55,3 +55,7 @@ jobs:
 
     - name: Tests
       run: ${{ matrix.runner }} make test
+
+    - name: Build and verify native package
+      if: matrix.go-version == 'stable'
+      run: make package

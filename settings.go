@@ -43,11 +43,15 @@ func (gs *GameState) saveSettings() {
 	}
 }
 
-// Installed copies ship their tunables beside the executable. Go run and
+// Installed copies ship tunables beside the binary or in app resources. Go run and
 // go test use a temporary executable and read the project files instead.
 func gameConfigPath(name string) string {
 	if exe, err := os.Executable(); err == nil {
-		path := filepath.Join(filepath.Dir(exe), name)
+		dir := filepath.Dir(exe)
+		if filepath.Base(dir) == "MacOS" && filepath.Base(filepath.Dir(dir)) == "Contents" {
+			dir = filepath.Join(filepath.Dir(dir), "Resources")
+		}
+		path := filepath.Join(dir, name)
 		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
 			return path
 		}
