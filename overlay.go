@@ -10,6 +10,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -600,6 +601,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 	}
 	if ship := gs.hailedTrader(); ship != nil {
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("YOUR HOLD   %d / %d    ·    NOTORIETY   %d", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety)}, gs.demandRow(ship))
+		if ship.Response() == npc.Refused {
+			rows = append(rows, gs.clashRow(ship))
+		}
 	}
 	rows = append(rows, overlayRow{kind: rowSpacer})
 	rows = append(rows, overlayRow{buttons: []overlayAction{
