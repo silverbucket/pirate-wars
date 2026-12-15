@@ -88,6 +88,7 @@ type GameState struct {
 	hold         player.Hold
 	storePassage passageEstimate
 
+	letterPassage  passageEstimate
 	dockTown       *town.Town
 	dockPage       dockPage
 	tavernRumor    tavern.Rumor

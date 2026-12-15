@@ -572,6 +572,9 @@ func (gs *GameState) buyFineSails() {
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
+	if p == dockPageMenu {
+		gs.estimateLetter()
+	}
 	if p == dockPageStores {
 		gs.estimateStores()
 	}
@@ -611,7 +614,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.updateCourier()
 	gs.collectBounty()
 	gs.contrabandOpen = gs.contractResult == "" && gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
-	gs.dockPage = dockPageMenu
+	gs.openDockPage(dockPageMenu)
 	gs.dockFocus = 0
 	gs.merchantSel = 0
 	gs.merchantQty = 1
