@@ -1,0 +1,105 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
+)
+
+const raidRange = 8
+
+// The letter backs one demand. Company hands add leverage over hired hands.
+func raidStrength(hands int) int { return 11 + hands }
+
+// Both ships draw on the same letter. A replacement must never reactivate
+// orders the captain gave under an earlier commission.
+func (gs *GameState) spendCommission() {
+	gs.commission = ""
+	f := &gs.fleet
+	if f.Mission == raidMission && f.RaidShip == "" && !f.Delivered && f.ReturnPort == "" {
+		f.RaidIssuer = ""
+		gs.record(logEntry{Event: "Sloop raid cancelled · Letter gone"})
+	}
+}
+
+func (gs *GameState) raidMerchant() {
+	f := &gs.fleet
+	flag := rivalFlag(f.RaidIssuer)
+	if f.Mission != raidMission || f.Delivered || f.RaidShip != "" || f.ReturnPort != "" || f.RaidIssuer == "" || f.RaidIssuer != gs.commission || !gs.licensed(flag) {
+		return
+	}
+	ships := gs.npcs.GetList()
+	for i := range ships {
+		n := &ships[i]
+		if n.GetFlag() != flag || n.Response() != npc.NoDemand || n.TraderAmount() < 2 || !closeTo(f.Position, n.GetPos(), raidRange) {
+			continue
+		}
+		// Leave personal encounters and named bounties to the flagship.
+		if gs.bountyTarget(n.GetID()) || gs.company.Former.Ship == n.GetID() || n.RemembersRelease(f.OrderedBy) || gs.pursuit.ID == n.GetID() {
+			continue
+		}
+		f.RaidShip = n.GetID()
+		gs.spendCommission()
+		gs.changeStanding(flag, -1)
+		n.AnswerDemand(raidStrength(gs.company.SloopHands))
+		hold := economy.NewCargoHold(sloopCapacity)
+		f.Units = n.TransferPrize(&hold)
+		result := "Refused"
+		if f.Units > 0 {
+			f.Good = n.TraderGood()
+			result = fmt.Sprintf("%d %s", f.Units, f.Good)
+		}
+		msg := fmt.Sprintf("Sloop · %s · Letter spent · %s −1", result, flag)
+		gs.record(logEntry{Event: logEvent(msg + " · " + n.GetName())})
+		gs.travelRate, gs.tickProgress = 1, 0
+		gs.setNotice(msg)
+		return
+	}
+}
+
+func (gs *GameState) validRaid() bool {
+	f := gs.fleet
+	if f.Mapped != 0 || f.Units < 0 || f.Units > sloopCapacity || !slices.Contains(economy.AllGoods, f.Good) {
+		return false
+	}
+	if f.Units == 0 && (f.Good != 0 || f.Proceeds != 0) {
+		return false
+	}
+	if f.RaidIssuer != "" && rivalFlag(f.RaidIssuer) == "" {
+		return false
+	}
+	if f.RaidShip == "" {
+		return f.Units == 0 && (f.Delivered || f.ReturnPort != "" || f.RaidIssuer == "" || gs.commission == f.RaidIssuer)
+	}
+	ship := gs.npcs.GetByID(f.RaidShip)
+	return ship != nil && f.RaidIssuer != "" && ship.GetFlag() == rivalFlag(f.RaidIssuer) && (!f.Delivered || f.Units == 0 || gs.company.Away.XP > 0)
+}
+
+func (gs *GameState) raidReport(expenses int) []overlayRow {
+	f := gs.fleet
+	title := "Raid · " + rivalFlag(f.RaidIssuer) + " shipping"
+	detail := fmt.Sprintf("%s · Strength %d · %dg expenses", gs.warStatus(f.RaidIssuer), raidStrength(gs.company.SloopHands), expenses)
+	switch {
+	case f.RaidIssuer == "":
+		title, detail = "Raid cancelled", "Letter lost or used aboard the flagship."
+	case f.RaidShip == "" && (f.Delivered || f.ReturnPort != ""):
+		detail = "No demand · Letter unused by sloop."
+	case f.RaidShip != "" && f.Units == 0:
+		detail = "Refused · Letter spent · No cargo."
+	case f.Units > 0:
+		title = fmt.Sprintf("Raid · %d %s · Letter spent", f.Units, f.Good)
+		detail = "Sell at destination · Recall to keep the goods."
+		if f.Delivered {
+			detail = fmt.Sprintf("Sold for %dg · Net %+dg · +1 XP", f.Proceeds, f.Proceeds-expenses)
+		} else if f.ReturnPort != "" {
+			detail = "Unload when the officer rejoins."
+		}
+	}
+	rows := []overlayRow{{kind: rowCallout, icon: shipIcon, text: title, subtext: detail}}
+	if f.RaidShip != "" {
+		rows = append(rows, overlayRow{text: gs.npcs.GetByID(f.RaidShip).GetName()})
+	}
+	return rows
+}

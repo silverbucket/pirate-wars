@@ -26,24 +26,26 @@ const (
 	followMission
 	escortMission
 	patrolMission
+	raidMission
 )
 
 // Port is the sloop's berth before dispatch and after collection. A passage
 // stays on the books after settlement until the officer rejoins in person.
 type tradeSloop struct {
-	Sightings         patrolReport
-	Mission           sloopMission
-	Mapped            int
-	Port, Destination string
-	MissedPay         int
-	OrderedBy         int    // The officer accepted this captain’s orders before any succession.
-	ReturnPort        string // A recall leaves the original sale and its receipt intact.
-	Good              economy.Good
-	Units, Proceeds   int
-	Position          common.Coordinates
-	Route             []common.Coordinates
-	Progress          float64
-	Delivered         bool // Sale settled or survey filed at destination.
+	RaidIssuer, RaidShip string
+	Sightings            patrolReport
+	Mission              sloopMission
+	Mapped               int
+	Port, Destination    string
+	MissedPay            int
+	OrderedBy            int    // The officer accepted this captain’s orders before any succession.
+	ReturnPort           string // A recall leaves the original sale and its receipt intact.
+	Good                 economy.Good
+	Units, Proceeds      int
+	Position             common.Coordinates
+	Route                []common.Coordinates
+	Progress             float64
+	Delivered            bool // Sale settled or survey filed at destination.
 	// Dispatch shares a quay with the flagship until the first step.
 	AtSea   bool
 	Blocked int
@@ -110,6 +112,10 @@ func (gs *GameState) dispatchReason() string {
 		return "Destination closed to your flag."
 	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
 		return "Keep at least one ready hand aboard."
+	case gs.order.mission == raidMission && gs.commission == "":
+		return "Take a letter of marque in Flags (F)."
+	case gs.order.mission == raidMission && !gs.licensed(rivalFlag(gs.commission)):
+		return "Letter suspended · " + gs.warStatus(gs.commission)
 	case gs.order.mission == tradeMission && gs.orderUnits() == 0:
 		return "Buy cargo at the merchant or change goods."
 	}
@@ -153,7 +159,10 @@ func (gs *GameState) dispatch() {
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
 	}
-	if f.Mission == patrolMission {
+	if f.Mission == raidMission {
+		f.RaidIssuer = gs.commission
+		task = "Raid " + rivalFlag(f.RaidIssuer) + " shipping en route to " + dest.GetName()
+	} else if f.Mission == patrolMission {
 		task = "Patrol to " + dest.GetName()
 	} else if f.Mission == escortMission {
 		task = "Escort flagship · Storm watch"
@@ -320,6 +329,9 @@ func (gs *GameState) fleetTick() {
 		}
 		f.Progress--
 		f.Position = next
+		if f.Mission == raidMission {
+			gs.raidMerchant()
+		}
 		if f.Mission == patrolMission && f.ReturnPort == "" {
 			gs.sightTraders()
 		}
@@ -369,6 +381,12 @@ func (gs *GameState) fleetTick() {
 		gs.setNotice(msg)
 		return
 	}
+	if f.Mission == raidMission && f.Units == 0 {
+		msg := "Raid ended · No prize at " + dest.GetName()
+		gs.record(logEntry{Event: logEvent(msg), PortID: f.Destination})
+		gs.setNotice(msg)
+		return
+	}
 	f.Proceeds = sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
 	gs.hold.Gold += f.Proceeds
 	gs.company.Away.XP++
@@ -386,6 +404,9 @@ func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int)
 
 func (gs *GameState) validFleet() bool {
 	f, h := gs.fleet, gs.company.Away
+	if f.Mission != raidMission && (f.RaidIssuer != "" || f.RaidShip != "") {
+		return false
+	}
 	if f.Mission != patrolMission && f.Sightings != (patrolReport{}) {
 		return false
 	}
@@ -416,6 +437,10 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	switch f.Mission {
+	case raidMission:
+		if !gs.validRaid() {
+			return false
+		}
 	case patrolMission:
 		if f.Mapped != 0 || f.Good != 0 || f.Units != 0 || !gs.validPatrol() {
 			return false

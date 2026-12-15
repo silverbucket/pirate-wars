@@ -1702,3 +1702,25 @@ seven cloth bound for Windward. G raised food from four to five and
 protected all seven cloth. Replay the same offer with D. The offer
 disappeared, notoriety reached two and French ports closed for 48
 hours. The new prize of three cloth was worth 12 gold at Moon Key.
+
+### One licensed demand at sea
+
+On the 1280×800 build based on `ddf4238`, seed 42, use the Coral Gate
+dispatch setup with eight hands, eight rations and five rum. Select
+Port Indigo. Tap Raid and press D. Without a letter the shipwright
+directed the captain to Flags. The fifth button clipped the edge of
+the order panel. Moving Raid beside Dispatch kept all choices visible.
+
+Supply a French commission for the replay. Press Space twice, D and
+Escape twice. On tick 800 Jorge took five of Seaman Lollie’s 13 rum.
+The letter was spent, English standing fell to −1 and notoriety stayed
+at zero. K, W showed the cargo. Save and reload. At tick 2368 Port
+Indigo paid 20 gold. The report showed 19 after expenses and 1 XP.
+Reload at tick 800. Enter, S, L, tap Recall and leave port. At tick
+1709 Enter, S, L, R brought Jorge back and raised the hold from five
+to ten rum without a sale.
+
+Repeat with the same letter and two hired hands instead. The preview
+showed that crews below 11 would yield. Lollie’s 12 refused on tick
+800. The letter and standing cost were the same. Keep the forecast
+visible beside the flagship speed penalty for assigning company hands.

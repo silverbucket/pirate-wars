@@ -160,6 +160,19 @@ sloop leaves your goods aboard and logs distinct merchants within
 Three or more sightings earn the officer 1 XP. A quiet route can cost
 more than it pays. Recall before arrival forfeits the payment and XP.
 
+For a licensed raid, take a letter of marque in Flags, then choose
+**A** in Fleet and dispatch with **D**. The officer makes one demand
+on a rival shipment within eight tiles. The sloop skips protected
+ships, former companions, your bounty and your pursuit target.
+Crews with fewer than 11 hands yield. Each company hand assigned
+to the sloop raises that threshold by one. A refusal still spends the
+letter and costs one standing with the rival. There is no escalation.
+
+The sloop sells up to five prize goods at its destination. Recall
+before delivery to keep them instead. Truces suspend demands.
+If the flagship spends or loses the letter first, the sloop continues
+to port without raiding. An unused letter stays with the company.
+
 Watch the gold ring on the chart. The sloop shares the water with
 your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows
