@@ -333,7 +333,12 @@ Use **N** to rename, **← / →** to change portraits, **↑ / ↓** for age an
 40 points with **A**. Press **Enter** to accept, then again to set sail.
 
 Each town has a different hero. Press **H** in port to compare skills and
-hire the local hero for up to 12 gold. A deckhand costs 4 gold, up to 18 hands.
+hire the local hero for up to 12 gold. **R** hires immediately. Press
+**Space** to meet them first, then **1** to hire at the usual rate or
+**2** to spend another 5 gold on training. A sponsored hero starts
+with 1 XP and remembers the lesson in Bonds. **Esc** walks away.
+
+A deckhand costs 4 gold, up to 18 hands.
 Hands count together when demanding cargo. Heroes stay aboard when you
 change first officers. Use **← / →** on Recruit to browse their favors.
 Give the requested cargo with **F** once per hero to earn 1 XP each.

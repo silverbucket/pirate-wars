@@ -123,7 +123,7 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 			return 2, mugIcon
 		case dockPageShipwright:
 			return 3, hammerIcon
-		case dockPageRecruit:
+		case dockPageRecruit, dockPageInterview:
 			return 4, hatIcon
 		case dockPageStores:
 			return 7, breadIcon
@@ -195,7 +195,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		if gs.companyPage == captainPage {
 			index = gs.face(gs.company.Command.ID)
 		}
-	} else if ViewType == world.ViewTypeDock && gs.dockPage == dockPageRecruit {
+	} else if ViewType == world.ViewTypeDock && (gs.dockPage == dockPageRecruit || gs.dockPage == dockPageInterview) {
 		sheet, cols, index = "heroes.jpg", 6, gs.face(gs.localRecruit().Home+1)
 	} else if scene >= 6 {
 		sheet, index, cols = "sea.jpg", scene-6, 2

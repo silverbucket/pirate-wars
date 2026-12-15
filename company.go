@@ -28,6 +28,7 @@ type officer struct {
 	CloseBonus, Share          int
 	XP                         int
 	FavorDone                  bool
+	Sponsored                  bool
 	Vouched                    bool
 	Promise                    payPromise
 	Supper                     sharedSupper
@@ -172,6 +173,9 @@ func (c *shipCompany) valid() bool {
 				return false
 			}
 			hasPartner = true
+		}
+		if o.Sponsored && (o.Home <= 0 || o.Home > common.TotalTowns || o.XP < 1) {
+			return false
 		}
 		if o.PayTrust < -5 || o.PayTrust > 3 {
 			return false

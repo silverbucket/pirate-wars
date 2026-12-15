@@ -262,6 +262,18 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			choices[m.dockFocus%n]()
 		}
 		return true
+	case dockPageInterview:
+		switch name {
+		case "Escape":
+			m.dockPage = dockPageRecruit
+		case "1":
+			m.hireHero()
+		case "2":
+			m.signHero(true)
+		default:
+			return false
+		}
+		return true
 	case dockPageRecruit:
 		return m.recruitKey(name)
 	case dockPageStores:

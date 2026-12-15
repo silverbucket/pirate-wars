@@ -1515,3 +1515,17 @@ kept 2 XP and her journal described carving the names into the quay.
 Reload and press K, Z, 4, Escape, 4, 1. She wrote the story in her
 diver’s log and reached 3 XP. After saving and reloading, K, Z, 4, 2
 left that ending intact.
+
+### Meeting a recruit
+
+On the 1280×800 build based on `184254d`, seed 42, save at Moon Key
+before opening the dock. Press Enter, H and tap Meet. Barbara asked
+for a lesson on currents. Tap Sponsor. Her hire and lesson cost 16
+gold, leaving 34. Press Escape twice, save and reload. K, Right, Z
+showed 1 XP and her memory of the old diver.
+
+Reload the original save and press Enter, H, Space, Escape. Barbara
+was still available. Space, 1 hired her for 11 gold, leaving 39 and
+starting her at 0 XP. In a repeat with 17 gold and 6 reserved for
+wages, Sponsor was dim. Pressing 2 kept all 17 gold and showed the
+reserve warning. The standard hire remained available.

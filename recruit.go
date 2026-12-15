@@ -42,19 +42,32 @@ func (gs *GameState) canHire(hero officer) bool {
 	return true
 }
 
-func (gs *GameState) hireHero() {
+func (gs *GameState) hireHero() { gs.signHero(false) }
+
+func (gs *GameState) signHero(sponsor bool) {
 	hero := gs.localRecruit()
 	if !gs.canHire(hero) {
 		return
 	}
-	if reason := gs.purchaseReason(gs.company.heroCost()); reason != "" {
+	cost := gs.company.heroCost()
+	event := "Hired " + hero.Name
+	if sponsor {
+		cost += sponsorshipCost
+		hero.Sponsored = true
+		hero.XP++
+		event += " · Sponsored training +1 XP"
+	}
+	if reason := gs.purchaseReason(cost); reason != "" {
 		gs.setNotice(reason)
 		return
 	}
-	gs.hold.Gold -= gs.company.heroCost()
+	gs.hold.Gold -= cost
+	if gs.dockPage == dockPageInterview {
+		gs.dockPage = dockPageRecruit
+	}
 	gs.company.Companions = append(gs.company.Companions, hero)
 	gs.heroIndex = len(gs.company.Companions)
-	gs.record(logEntry{Event: logEvent("Hired " + hero.Name), Gold: -gs.company.heroCost()})
+	gs.record(logEntry{Event: logEvent(event), Gold: -cost})
 }
 
 func (gs *GameState) handHireReason() string {
@@ -112,6 +125,8 @@ func (gs *GameState) helpHero() {
 
 func (gs *GameState) recruitKey(key string) bool {
 	switch key {
+	case "Space":
+		gs.meetRecruit()
 	case "L":
 		gs.partWays()
 	case "R":
@@ -135,7 +150,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	card := overlayRow{kind: rowCallout, text: hero.Name + " · " + hero.Background, subtext: hero.Ambition}
 	if gs.canHire(hero) {
 		reason := gs.purchaseReason(gs.company.heroCost())
-		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: reason != "", disabledReason: reason}}
+		card.buttons = []overlayAction{{label: "Meet (Space)", style: btnInfo, do: gs.meetRecruit}, {label: fmt.Sprintf("Hire · %dg (R)", gs.company.heroCost()), style: btnPrimary, do: gs.hireHero, disabled: reason != "", disabledReason: reason}}
 	} else {
 		card.badge = "ABOARD"
 		if gs.company.Command.ID == hero.Home+1 {
