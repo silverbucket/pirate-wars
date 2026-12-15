@@ -714,3 +714,20 @@ night of production and demand on long routes filled 90. Estimating
 one night per 80 tiles up to three nights filled 93 with 517 units.
 Keep that forecast for now. Empty return legs give the spyglass a use
 before pursuit. Watch for too few prizes once the initial cargoes arrive.
+
+### Contraband under cover of a dispatch
+
+On the build based on `851f75e`, a scripted 1280×800 game on seed 42
+started with a navigator at 1 XP. Enter, J, T revealed a buyer for three
+cloth in Rum Harbour. The first tip gave only the premium, which hid a
+bad trade. The revised tip quoted 12 gold at departure prices. M, Up
+and B three times cost 21 gold. Escape twice and N reached the berth
+on tick 358. Reloading there and docking paid 11 gold for the letter.
+
+At the tavern the new quote was 15 gold against a legal 9. Tapping
+Smuggle left 55 gold and started a chase. R did not pay again. Staying
+put cost 8 gold, leaving 47. From the same save, Enter, M, Up, 3 and V
+left 49 gold and no pursuit. On the return letter with eight rum aboard,
+the Moon Key tavern offered 18 instead of 12 on tick 593. R sold only
+three and left five aboard. Keep the buyer optional at arrival and show
+the current quote before departure. A premium alone cannot promise profit.

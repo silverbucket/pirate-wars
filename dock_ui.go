@@ -157,6 +157,7 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 	}
 	before := gs.hold.Gold
 	if sold := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); sold > 0 {
+		gs.checkContrabandLot()
 		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: gs.hold.Gold - before})
 	}
 }
@@ -196,6 +197,12 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	if penalty := watchPenalty(gs.company.readyHands()); penalty > 0 {
 		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, sailingWatch)
 	}
+	tavernDetail := "Hear rumours and mark a port on your chart"
+	if gs.contrabandOpen {
+		tavernDetail = "Contraband buyer · Offer expires when you leave"
+	} else if gs.job.destination != "" {
+		tavernDetail = "Rumours, chart leads and smuggling tips"
+	}
 	rows = append(rows, overlayRow{kind: rowSection, text: "ASHORE"})
 	for _, stop := range []struct {
 		icon         menuIcon
@@ -204,7 +211,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	}{
 		{hatIcon, "Recruit", recruit, dockPageRecruit},
 		{purseIcon, "Merchant", "Trade rum, powder and cloth", dockPageMerchant},
-		{mugIcon, "Tavern", "Hear rumours and mark a port on your chart", dockPageTavern},
+		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
 		{breadIcon, "Supplies", "Payday · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
 	} {
@@ -408,6 +415,9 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	if gs.company.Spyglass == glassMissing {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it to your company. Equip it in Gear (K, I).", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
 	}
+	if row, ok := gs.contrabandRow(); ok {
+		rows = append(rows, row)
+	}
 	var actions []overlayAction
 	if gs.tavernRumor.TownID != "" {
 		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {
@@ -577,6 +587,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
 	gs.dockTown = t
 	gs.updateCourier()
+	gs.contrabandOpen = gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
 	gs.dockPage = dockPageMenu
 	gs.dockFocus = 0
 	gs.merchantSel = 0
@@ -621,6 +632,7 @@ func (gs *GameState) openDock(t *town.Town) {
 
 // closeDock leaves the dock and clears its per-visit state.
 func (gs *GameState) closeDock() {
+	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.dockTown = nil
 	gs.dockPage = dockPageMenu

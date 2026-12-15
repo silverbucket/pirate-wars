@@ -104,6 +104,7 @@ func (gs *GameState) helpHero() {
 	if hero.FavorDone || gs.hold.Cargo.Remove(good, 1) != 1 {
 		return
 	}
+	gs.checkContrabandLot()
 	hero.FavorDone = true
 	hero.XP++
 	gs.record(logEntry{Event: logEvent("Helped " + hero.Name + " · 1 " + good.String())})
