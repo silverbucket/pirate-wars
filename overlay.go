@@ -561,9 +561,16 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 func (gs *GameState) hailOverlayScreen() overlayScreen {
 	p := gs.hailData
 	detail := "“Fair winds, Captain! What brings you alongside?”"
+	manifest := []kpiCell{
+		{label: "BOUND FOR", value: p.Dest, color: colorHeading},
+		{label: "IN THE HOLD", value: p.Cargo, color: colorText},
+	}
 	ships := gs.nearbyShips()
 	for i, ship := range ships {
 		if ship.GetID() == p.NpcID {
+			if quote, ok := gs.prizeQuote(ship); ok {
+				manifest = append(manifest, quote)
+			}
 			at, from := ship.GetPos(), gs.player.GetPos()
 			bearing, _ := common.FacingFromDelta(at.X-from.X, at.Y-from.Y)
 			detail = fmt.Sprintf("“What say you, Captain?”   ·   1 tile %s", common.FacingLabel(bearing))
@@ -588,10 +595,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			},
 			overlayRow{
 				kind: rowKPI,
-				kpis: []kpiCell{
-					{label: "BOUND FOR", value: p.Dest, color: colorHeading},
-					{label: "IN THE HOLD", value: p.Cargo, color: colorText},
-				},
+				kpis: manifest,
 			},
 		)
 	} else {

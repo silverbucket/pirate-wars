@@ -1,0 +1,93 @@
+package main
+
+import (
+	"testing"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+// The first unit pays 5g, but five cloth sell for only 21g. The remaining
+// shipment depresses that quote again if the captain sails away first.
+func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	logger := zap.NewNop().Sugar()
+	gs := newVoyage(logger, 42)
+	gs.company.Hands = 11
+	keys := func(list ...string) {
+		for _, key := range list {
+			gs.handleKeyPress(key)
+		}
+	}
+	for range 577 {
+		gs.processTick()
+	}
+	home := gs.player.GetPos()
+	keys("H", "D")
+	ship := gs.hailedTrader()
+	if ship == nil {
+		t.Fatal("missing incoming cloth shipment")
+	}
+	market := gs.adjacentDockTown().Market()
+	before := *market
+	quote, ok := gs.prizeQuote(ship)
+	if !ok || quote.value != "5 Cloth · 21g" || *market != before || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != 44 {
+		t.Fatalf("refusal quote changed the voyage or mispriced the prize: %+v", quote)
+	}
+	keys("J", "C")
+	if held, ok := gs.prizeQuote(ship); !ok || held.value != quote.value {
+		t.Fatal("the claimed stack lost its current sale value")
+	}
+	keys("Escape")
+	start := gs.snapshot()
+	keys("Enter", "M", "Up", "3", "V")
+	if gs.hold.Gold != 65 || gs.hold.Cargo.Total() != 0 {
+		t.Fatal("immediate sale should match the quote")
+	}
+
+	var err error
+	gs, err = start.restore(logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ViewType = world.ViewTypeMainMap
+	keys("Space")
+	for range 12 {
+		keys("A")
+		gs.processTick()
+	}
+	keys("1")
+	for range chaseLimit {
+		if gs.cutter == nil {
+			break
+		}
+		gs.processTick()
+	}
+	if gs.cutter != nil || gs.hold.Gold != 44 || gs.adjacentDockTown() != nil {
+		t.Fatal("expected escape into open water")
+	}
+	if _, ok := gs.prizeQuote(gs.npcs.GetByID(ship.GetID())); ok {
+		t.Fatal("stale harbour quote at sea")
+	}
+	keys("3")
+	gs.addWaypoint(home)
+	keys("N")
+	for range 240 {
+		if !gs.course.Active {
+			break
+		}
+		gs.processTick()
+	}
+	if gs.player.GetPos() != home || gs.damage != 18 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
+		t.Fatal("failed to bring the prize back through the shoals")
+	}
+	keys("Enter", "M", "Up", "3", "V", "S", "R", "U", "B", "B", "B")
+	// 50 starting gold + 17 sale - 6 wages - 2 repairs - 6 food.
+	if gs.hold.Gold != 53 || gs.hold.Cargo.Total() != 0 || gs.stores.Food != 4 || gs.stores.Arrears != 0 || gs.damage != 0 || gs.company.readyHands() != 11 {
+		t.Fatalf("voyage did not pay for itself: %+v", gs.history)
+	}
+}
