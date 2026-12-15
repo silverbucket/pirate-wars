@@ -10,6 +10,7 @@ const (
 	Yielded
 	Refused
 	Claimed
+	SafePassage
 )
 
 func (n *Npc) Response() DemandResponse { return n.response }
@@ -21,6 +22,7 @@ func (n *Npc) AnswerDemand(hands int) {
 	if n.response != NoDemand || n.traderAmount < 2 {
 		return
 	}
+	n.sparedBy = 0
 	n.response = Refused
 	if hands > n.TraderHands() {
 		n.response = Yielded
@@ -44,4 +46,26 @@ func (n *Npc) Concede() {
 	if n.response == Refused {
 		n.response = Yielded
 	}
+}
+
+// A release protects this shipment. The captain remembers the favor after
+// unloading, when a new demand or one peaceful crossing can settle it.
+func (n *Npc) RemembersRelease(captain int) bool {
+	return n.sparedBy == captain+1
+}
+
+func (n *Npc) GrantPassage(captain int) bool {
+	switch n.response {
+	case Yielded:
+		n.sparedBy = captain + 1
+	case NoDemand:
+		if !n.RemembersRelease(captain) {
+			return false
+		}
+		n.sparedBy = 0
+	default:
+		return false
+	}
+	n.response = SafePassage
+	return true
 }

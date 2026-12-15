@@ -55,6 +55,13 @@ two goods fit and morale is below 100, **S** gives one to the crew
 for up to 8 morale and keeps the rest. Both choices settle the claim.
 Check the captain’s log for the result.
 
+After a surrender, **G** releases the whole shipment. The demand
+still counts against you and you give up any bounty on that shipment.
+Hail the same captain after delivery and they’ll offer one ration
+for safe passage. Press **G** to accept and leave the new cargo alone,
+or make another demand and lose the offer. If your food locker is
+full, you can wait. A change of captain on either ship ends the offer.
+
 After a refusal, **Escape** lets the trader go. **J** orders a clash to
 force surrender. Check the projected hull damage and prize first. A clash
 costs two more notoriety and is unavailable if it would sink your ship
