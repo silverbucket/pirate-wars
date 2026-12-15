@@ -8,10 +8,12 @@ import (
 
 func (gs *GameState) fleetKey(key string) bool {
 	switch key {
-	case "F", "X", "E", "P", "A":
+	case "1", "F", "X", "E", "P", "A":
 		if gs.fleet.Port != "" && gs.fleet.Destination == "" && len(gs.order.ports) > 0 {
 			mission := surveyMission
-			if key == "F" {
+			if key == "1" {
+				mission = tradeMission
+			} else if key == "F" {
 				mission = followMission
 			} else if key == "E" {
 				mission = escortMission
@@ -77,7 +79,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	default:
 		if f.Port == "" {
 			reason := gs.purchaseReason(sloopCost)
-			detail := "Five cargo spaces · 1g provisions + 1g per hired hand."
+			detail := "Send five goods with a trusted companion. Each trip costs 1g plus 1g per hired hand."
 			if reason != "" {
 				detail = reason
 			}
@@ -87,9 +89,13 @@ func (gs *GameState) fleetScreen() overlayScreen {
 		icon := wheelIcon
 		if h := c.helmsman(); h != nil {
 			icon = portraitIcon + menuIcon(gs.face(h.Home+1))
-			hero = fmt.Sprintf("%s · Trust %+d · +%d%% watch speed", h.Name, h.trust(c.Command.ID), c.helmBonus(h))
+			hero = fmt.Sprintf("Helmsman %s has %d trust", h.Name, h.trust(c.Command.ID))
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, icon: icon, text: hero, subtext: "Send a companion with +3 trust. The flagship loses its helmsman."})
+		plan := "This sailor will captain the sloop. You’ll need another helmsman on your ship."
+		if block := c.commandBlock(); block != "" {
+			plan = "Cannot dispatch yet. " + block
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, height: 76, icon: icon, text: hero, subtext: plan})
 		if len(gs.order.ports) > 0 {
 			rows = append(rows, gs.sloopWatchRow())
 			if gs.order.mission == escortMission {
@@ -100,7 +106,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			} else {
 				route := gs.order.ports[gs.order.index]
 				dest := route.Port
-				hint := "Price may change · Collect your officer there."
+				hint := "Collect your officer here after the sale. Prices may change."
 				if gs.order.mission == raidMission {
 					hint = "Sell up to 5 here · No raids during truces."
 				}
@@ -115,19 +121,20 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			reason := gs.dispatchReason()
 			msg := reason
 			if msg == "" {
-				msg = fmt.Sprintf("Lose command after %d missed paydays.", sloopPatience(gs.company.helmsman().trust(gs.company.Command.ID)))
+				h := c.helmsman()
+				msg = fmt.Sprintf("After %d missed paydays, %s claims the sloop. Recover it for %dg plus back pay and lose 2 trust.", sloopPatience(h.trust(c.Command.ID)), h.Name, buybackCost)
 			}
 			choice := func(m sloopMission, label, key string) overlayAction {
 				if gs.order.mission == m {
-					label = "Trade"
+					return overlayAction{label: label + " selected", disabled: true}
 				}
 				return overlayAction{label: label + " (" + key + ")", style: btnInfo, do: func() { gs.fleetKey(key) }}
 			}
 			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{
-				choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"), choice(patrolMission, "Patrol", "P"),
+				choice(tradeMission, "Trade", "1"), choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"), choice(patrolMission, "Patrol", "P"),
 			}}, overlayRow{buttons: []overlayAction{
 				choice(raidMission, "Raid", "A"),
-				{label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
+				{label: fmt.Sprintf("Dispatch %s for %dg (D)", [...]string{"trade ship", "survey", "convoy", "escort", "patrol", "raid"}[gs.order.mission], gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
 			}})
 		}
 	}
@@ -274,7 +281,15 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 		meals := gs.mealsFor(c.aboardHands() - n)
 		detail = fmt.Sprintf("Flagship · %d ready · %s · %s", ready, speed, mealCount(meals))
 	}
-	return overlayRow{kind: rowCallout, icon: wheelIcon, text: fmt.Sprintf("%d of ours · %d hired · %dg per leg", n, sloopWatch-n, gs.order.cost()), subtext: detail, buttons: []overlayAction{{label: "Hands (Space)", style: btnInfo, do: func() { gs.fleetKey("Space") }}}}
+	next := gs.order
+	next.hands = (n + 1) % (sloopWatch + 1)
+	if left := c.readyHands() - next.hands; left > 0 {
+		detail += fmt.Sprintf(". Next option costs %dg with %d left ready.", next.cost(), left)
+	} else {
+		detail += " The next crew would leave your ship short."
+	}
+	crew := [...]string{"Hire both deckhands", "Send one deckhand and hire one", "Send two of your deckhands"}
+	return overlayRow{kind: rowCallout, icon: wheelIcon, text: fmt.Sprintf("%s for %dg per trip", crew[n], gs.order.cost()), subtext: detail, buttons: []overlayAction{{label: "Change crew (Space)", style: btnInfo, do: func() { gs.fleetKey("Space") }}}}
 }
 
 func (gs *GameState) sloopTaskRow() overlayRow {
@@ -286,15 +301,19 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 		return overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Raid · One %s demand within %d tiles", target, raidRange), subtext: fmt.Sprintf("Below %d hands yield · Spend letter either way · %s −1", raidStrength(gs.order.hands), target)}
 	}
 	if gs.order.mission == patrolMission {
-		return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · Watch within %d tiles · No cargo", sightingRange), subtext: fmt.Sprintf("%dg per distinct merchant on arrival · Max %dg · 3 earn +1 XP", sightingPay, sightingPay*patrolLimit)}
+		return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · Watch within %d tiles · No cargo", sightingRange), subtext: fmt.Sprintf("Earn %dg per merchant ship, up to %dg. Your sloop captain earns 1 XP for spotting three different ships.", sightingPay, sightingPay*patrolLimit)}
 	}
 	if gs.order.mission == surveyMission {
-		return overlayRow{kind: rowCallout, icon: bookIcon, text: "Survey the passage · No cargo", subtext: "Map as you sail. Finish with new squares for +1 XP."}
+		return overlayRow{kind: rowCallout, icon: bookIcon, text: "Survey the passage · No cargo", subtext: "The sloop captain earns 1 XP for mapping new waters."}
 	}
 	g, n := gs.order.good, gs.orderUnits()
 	row := overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: fmt.Sprintf("Load %d %s · %d aboard", n, g, gs.hold.Cargo.Amount(g)), buttons: []overlayAction{{label: "Cargo (↓)", do: func() { gs.fleetKey("Down") }}}}
+	if gs.losesBuyer(g, n) {
+		row.height = 98
+		row.detail = "Sending this cargo ends the tavern offer."
+	}
 	if gs.order.mission == followMission {
-		row.subtext = "Return goods at pickup. No automatic sale."
+		row.subtext = "Your goods stay on the sloop until you rejoin it in port."
 		return row
 	}
 	dest := gs.order.ports[gs.order.index].Port
@@ -302,9 +321,16 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 	quote := sloopSale(&m, gs.economyCfg, g, n)
 	local := *gs.dockTown.Market()
 	here := sloopSale(&local, gs.economyCfg, g, n)
-	detail := fmt.Sprintf("Here %dg · There %dg less %dg · Difference %+dg", here, quote, gs.order.cost(), quote-gs.order.cost()-here)
+	net := quote - gs.order.cost()
+	detail := fmt.Sprintf("Sell here for %dg. The sloop earns the same after costs at current prices.", here)
+	if net > here {
+		detail = fmt.Sprintf("Sell here for %dg or send the sloop for %dg after costs. That earns %dg more.", here, net, net-here)
+	}
+	if net < here {
+		detail = fmt.Sprintf("Sell here for %dg or send the sloop for %dg after costs. Selling here earns %dg more.", here, net, here-net)
+	}
 	if n == 0 {
-		detail = "No cargo of this kind aboard."
+		detail = "Buy goods at the merchant or choose another cargo."
 	}
 	row.subtext = detail
 	return row

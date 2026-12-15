@@ -21,7 +21,7 @@ var trails = [...]struct {
 }{
 	{"Spring trail", "+12 morale and a repair kit", 4, 1, hammerIcon},
 	{"Ridge trail", "16 gold and a wider survey", 12, 2, compassIcon},
-	{"Hideout", "2 rations · 4-day refill", 8, 1, breadIcon},
+	{"Hideout", "2 rations here. Refills 4 days after emptying.", 8, 1, breadIcon},
 }
 
 func (gs *GameState) landing() *treasure {
@@ -107,10 +107,15 @@ func (gs *GameState) expeditionScreen() overlayScreen {
 			reward = "+12 morale · Kit locker full"
 		}
 		detail := fmt.Sprintf("%s · Return %s · %s", meals, gs.returnTime(gs.trailDue(i)), reward)
+		title := fmt.Sprintf("%s · %dh", t.name, t.hours)
+		if i == hideoutTrail {
+			title = fmt.Sprintf("Hideout · Return %s", gs.returnTime(gs.trailDue(i)))
+			detail = meals + " · " + reward
+		}
 		if reason != "" {
 			detail = meals + " · " + reason
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, height: 82, icon: t.icon, text: fmt.Sprintf("%s · %dh", t.name, t.hours), subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Go (%d)", i+1), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: func() { gs.startExpedition(i) }}}})
+		rows = append(rows, overlayRow{kind: rowCallout, height: 82, icon: t.icon, text: title, subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Go (%d)", i+1), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: func() { gs.startExpedition(i) }}}})
 	}
 	rows = append(rows, overlayRow{text: "Wages and deadlines still apply. Recalling the party costs the packed meals."}, overlayRow{buttons: []overlayAction{{label: "Stay aboard (Esc)", style: btnGhost, do: gs.closeExpedition}}})
 	return overlayScreen{title: "Treasure Beach", subtitle: "Shore Expedition", rows: rows}

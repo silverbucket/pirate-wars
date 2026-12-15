@@ -173,6 +173,37 @@ func TestMain(m *testing.M) {
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "choices-sloop", setup: func(gs *GameState) {
+				*gs = *base()
+				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "choices-patrol", setup: func(gs *GameState) {
+				gs.company.Companions[0].PayTrust = 3
+				for _, key := range []string{"B", "P"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "choices-watch", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("V"); gs.handleKeyPress("W") }},
+			{name: "choices-supper", setup: func(gs *GameState) {
+				*gs = *base()
+				gs.company.Officer.FavorDone = true
+				gs.handleKeyPress("K")
+				gs.handleKeyPress("Z")
+				gs.companyPage = supperPage
+			}},
+			{name: "choices-mutiny", setup: func(gs *GameState) {
+				gs.stores.Morale = 12
+				gs.company.Officer.PayTrust = 1
+				ViewType = world.ViewTypeMutiny
+			}},
+			{name: "choices-interview", setup: func(gs *GameState) {
+				*gs = *base()
+				for _, key := range []string{"Enter", "H", "Space"} {
+					gs.handleKeyPress(key)
+				}
+			}},
 			{name: "38-posts", setup: func(gs *GameState) {
 				*gs = *base()
 				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "B"} {
@@ -224,10 +255,17 @@ func TestMain(m *testing.M) {
 				sail(gs)
 				gs.handleKeyPress("8")
 			}},
+			{name: "26-quay", setup: func(gs *GameState) {
+				*gs = *newVoyage(logger, 10)
+				ViewType = world.ViewTypeMainMap
+				gs.handleKeyPress("Enter")
+			}},
+			{name: "26-poor", setup: func(gs *GameState) { gs.hold.Gold = 2; gs.handleKeyPress("H") }},
+			{name: "26-request", setup: func(gs *GameState) { gs.handleKeyPress("C") }},
 			{name: "26-recruit", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("H") }},
 			{name: "26-hired", setup: func(gs *GameState) { gs.handleKeyPress("R"); gs.handleKeyPress("B") }},
 			{name: "26-favor", setup: func(gs *GameState) {
-				for _, key := range []string{"M", "B", "H", "Right", "F"} {
+				for _, key := range []string{"M", "B", "H", "C", "Right", "F"} {
 					gs.handleKeyPress(key)
 				}
 			}},

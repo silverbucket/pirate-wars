@@ -73,7 +73,7 @@ func (gs *GameState) provisionQuote() provisionQuote {
 			return provisionQuote{issue: "Mark another port or take a letter first"}
 		}
 		if !gs.storePassage.Valid {
-			return provisionQuote{issue: "No estimate · Choose a fixed target"}
+			return provisionQuote{issue: "Trip time unknown. Set a target of 4 or 6 rations."}
 		}
 		q.target = gs.rationsFor(gs.storePassage.Meals + 2)
 		q.keep = max(q.keep, gs.storePassage.Wages)

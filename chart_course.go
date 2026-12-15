@@ -186,7 +186,7 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	case !gs.canPlotPort():
 		title, hint = "Manual route", "Port routes need 1 XP as captain or navigator, or 12 total Seamanship and Knowledge as captain."
 		if gs.company.captainCanPlot() {
-			hint = "Choose Plot yourself (T) or assign a navigator with 1 XP."
+			hint = "Press T to plot the route yourself. Your helmsman will steer."
 		}
 	case port != nil:
 		title, hint = "Port marked", "Choose Estimate (V) to plan or Set course (N) to sail."
@@ -209,9 +209,9 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	}
 	if l := gs.treasureClue(); l != nil {
 		drawTextCentered(dst, truncateText(l.name, sidePanelRect.Min.X-chart.Max.X-8, gfx.FaceMedium()), cx, 594, gfx.FaceMedium(), colorBrassBright)
-		clue, hint := l.directions(), "G starts · Space plots"
+		clue, hint := l.directions(), "G finds the lighthouse"
 		if l.cache.marked {
-			clue, hint = "Treasure marked", "G plots · N sails"
+			clue, hint = "Treasure marked", "G plots to treasure"
 		}
 		drawTextCentered(dst, clue, cx, 618, gfx.FaceSmall(), colorText)
 		drawTextCentered(dst, hint, cx, 642, gfx.FaceSmall(), colorText)

@@ -134,14 +134,17 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 	cost, id, healer := gs.treatment()
 	detail := "Captain · 1 ration · +30 health"
 	if cost == 0 {
-		detail = healer + " · Free · +30 health"
+		detail = healer + " · +30 health free"
 	}
 	if p != &gs.company.Profile && !gs.company.hero(gs.heroIndex).CaredBy[id] {
 		detail += " · +1 trust in healer"
 	}
 	warning := "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health"
 	if p != &gs.company.Profile {
-		warning = "Treat by " + gs.returnTime(p.TreatBy) + " · Scar and fear if missed"
+		warning = fmt.Sprintf("Treat by %s or lose 10 max health permanently", gs.returnTime(p.TreatBy))
+		if !p.Mortal {
+			detail += fmt.Sprintf(". Fear fades after steering %d course tiles.", confidenceDistance)
+		}
 	}
 	if p.Mortal {
 		warning = "Death without treatment by " + gs.returnTime(p.TreatBy)

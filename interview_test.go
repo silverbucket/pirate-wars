@@ -41,7 +41,7 @@ func TestRecruitInterview(t *testing.T) {
 	first := gs.snapshot()
 	keys("Enter", "H")
 	tap("Meet (Space)")
-	tap("Sponsor (2)")
+	tap("Hire and train (2)")
 	keys("2", "R", "Escape", "Escape")
 	reload(gs.snapshot())
 	h := gs.company.hero(1)

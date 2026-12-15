@@ -83,26 +83,31 @@ func mutinyKeyMap() KeyMap {
 func (gs *GameState) mutinyScreen() overlayScreen {
 	u := gs.stores
 	cost := gs.payDue()
-	pay := fmt.Sprintf("%dg bonus + %dg overdue · Restore morale to 40.", crewPay(gs.company.Hands), u.Arrears)
+	pay := "Restore morale to 40."
+	title := "Pay a crew bonus"
+	if u.Arrears > 0 {
+		title = fmt.Sprintf("Pay a %dg bonus and %dg in back wages", crewPay(gs.company.Hands), u.Arrears)
+	}
 	if cost > gs.hold.Gold {
 		pay += fmt.Sprintf(" Short %dg.", cost-gs.hold.Gold)
 	}
 	reason := gs.guaranteeReason()
 	day, due := gs.payday()
-	offer := fmt.Sprintf("Once · +20 morale · Day %d payroll (%dg)", day, due)
-	hint := "Promise full wages. As first officer, they give +2 pay morale for respect or −2 for resentment."
+	pay += fmt.Sprintf(" Regular wages of %dg are still due on day %d.", crewPay(gs.company.Hands), day)
+	offer := fmt.Sprintf("Once per officer. Morale rises to %d. You promise %dg on day %d.", u.Morale+20, due, day)
+	hint := "If this officer vouches, talks end until morale reaches 40. Keep your word for +2 payday morale or lose 2 if you break it."
 	if reason != "" {
 		offer = reason
 		hint = "Check the log for missed meals and wages. A settlement does not refill stores."
 	}
-	refuse := "Desertion at zero · No more talks until morale 40."
+	refuse := "The crew deserts at zero morale. They won’t negotiate again until morale reaches 40."
 	if u.Morale == 0 {
 		refuse = "The crew takes command. Your voyage ends."
 	}
 	return overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   %s aboard", gs.company.Hands, u.Morale, mealCount(gs.mealsLeft()))},
 		{text: "The hands have stopped work. The ship’s clock is paused."},
-		{kind: rowCallout, icon: purseIcon, text: "Pay the crew", subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
+		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Officer.Home+1)), text: "Ask " + gs.company.Officer.Name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
 		{text: hint},

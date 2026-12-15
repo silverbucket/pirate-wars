@@ -84,8 +84,16 @@ func (gs *GameState) practiceRow(p *character) overlayRow {
 		row.text = "Helm · " + p.HelmPerk.label()
 		row.subtext = "Applies only while steering."
 	} else if p.HelmTiles == helmGoal {
-		row.text = "Choose a speed bonus"
-		row.subtext = "Permanent · Only while steering"
+		_, name, _ := gs.profile()
+		row.text = name + "’s permanent steering bonus"
+		cfg := gs.baseSailing()
+		if p != &gs.company.Profile {
+			cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(gs.company.hero(gs.heroIndex)))/100
+		}
+		heading := gs.player.GetFacing()
+		full := fullSailPerk.apply(cfg).EffectiveSpeed(heading, sailing.SailFull, gs.wind)
+		half := halfSailPerk.apply(cfg).EffectiveSpeed(heading, sailing.SailHalf, gs.wind)
+		row.subtext = fmt.Sprintf("On this heading in this wind, full sail gives %.2f or half sail %.2f tiles per tick.", full, half)
 		row.buttons = []overlayAction{
 			{label: "Full sail +10% (1)", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
 			{label: "Half sail +40% (2)", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},

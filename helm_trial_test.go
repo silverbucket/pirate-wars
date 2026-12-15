@@ -35,7 +35,7 @@ func TestWatchRivals(t *testing.T) {
 		}
 		t.Fatalf("trial stalled at %+v", gs.company.Trials[0])
 	}
-	keys("Enter", "M", "B", "Escape", "H", "F", "R", "Escape", "J", "Escape", "K", "A", "3", "Enter")
+	keys("Enter", "M", "B", "Escape", "H", "C", "F", "H", "R", "Escape", "J", "Escape", "K", "A", "3", "Enter")
 	if len(gs.company.Trials) != 0 {
 		t.Fatal("challenged own watch")
 	}

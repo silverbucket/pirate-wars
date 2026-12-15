@@ -91,7 +91,7 @@ func TestCompanyPagesAndStaffing(t *testing.T) {
 		t.Fatal("letter hid a post")
 	}
 	letter := gs.job
-	tap("Promote (Q)")
+	tap("Make Quartermaster (Q)")
 	if !letter.accepted || gs.job != letter || c.Officer.Home != gs.recruits[0].Home || c.Duty != quartermaster || c.specialist(surgeon) != nil {
 		t.Fatal("promotion changed the letter or retained a specialty")
 	}

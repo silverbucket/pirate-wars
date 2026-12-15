@@ -32,9 +32,18 @@ func TestGuidedFirstDelivery(t *testing.T) {
 	hint("Rum Harbour")
 	keys("J", "M", "Up")
 	hint("Choose rum")
+	purse := gs.hold.Gold
+	gs.hold.Gold = 0
+	hint("Short")
+	_, good := gs.company.Officer.favor()
+	gs.hold.Gold = gs.dockTown.Market().BuyPrice(good)
+	gs.stores.Reserve = true
+	hint("Gold set aside for wages")
+	gs.stores.Reserve = false
+	gs.hold.Gold = purse
 	keys("Down", "1", "B")
 	hint("Recruit")
-	keys("H", "F", "Escape", "Escape")
+	keys("H", "C", "F", "Escape", "Escape")
 	hint("Set course")
 	keys("N", "R")
 	for range 100 {
@@ -103,7 +112,7 @@ func TestGuideRecoversWatchAfterAcceptingLetter(t *testing.T) {
 			}
 			keys("F")
 			keys(tc.setup...)
-			keys("Enter", "J", "M", "1", "B", "H", "F", "Escape")
+			keys("Enter", "J", "M", "1", "B", "H", "C", "F", "Escape")
 			check(tc.hint)
 			keys("Escape")
 			loaded, err := gs.snapshot().restore(gs.logger)

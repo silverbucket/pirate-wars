@@ -2145,3 +2145,83 @@ and hand it to a navigator immediately. The agreed share still comes
 out of the payment. Compare travel time and meals across more routes
 before changing the incentive. Check whether players expect a replaced
 first officer to keep steering when they promote a specialist.
+
+## Can a new captain explain the choice?
+
+The dock and Recruit screenshots exposed two problems to check before adding
+more first-voyage prompts. A button covered part of the letter estimate.
+A companion's request appeared beside a different sailor's hiring terms.
+The player couldn't tell whether the item was needed for the delivery or
+the hire. Test each decision with the guide off first. Ask the player what
+the button will do, what it will cost and who benefits before they press it.
+
+### Dock and hiring replay
+
+In the 1280×800 capture on seed 10, the Copper Key letter paid 16g.
+The estimate showed 6g for wages, 4g for food and 6g left. The route
+description ended before Take letter. With the purse set to 2g, Recruit
+showed a 6g shortfall for the specialist and 2g for a deckhand. The
+deckhand preview showed wages rising from 6g to 7g and meals falling
+from four to three. Crew requests showed Frederick's request for cloth,
+the merchant's 7g price and the navigation skill he would gain.
+
+On seed 42, hiring a specialist and a deckhand left the first officer
+in place. After buying rum, H, C, Right, F gave it to Barbara. Her reply
+confirmed the gift, the experience for both people and her change in trust.
+
+### Next playtests
+
+The [extended audit](PLAYER_CHOICES.md) covers 36 more choices, from captain creation to succession. Start with the five prediction tests at the end.
+
+| Priority | Where the player hesitates | What the screen should explain |
+| --- | --- | --- |
+| High | On seed 42, both first officer buttons say “Promote”. The quartermaster “Takes 1g from pay” beside an 18g offer. | Name the role on each button. Say that the Santa Luz letter pays you 18g after Barbara takes her 1g share. The Rum Harbour letter is an alternative. |
+| High | Company says “Stops port course” next to a speed bonus. | Before the player switches officers, name the current destination and say whether the ship will stop. Show how to resume. |
+| High | Merchant says “With letter” and “Replaces smuggling”. | Explain that signing accepts the letter too. Separate the cargo deadline and payment from the letter payment. Say which opportunity the player gives up. |
+| High | The guide says “Make room in the hold” even when the player only lacks gold. | Test a full hold, a short purse and reserved wages separately. Suggest an action that fixes the actual shortage. |
+| High | Fleet compares “Here” and “There” with “Difference”. | Compare selling locally with sending the sloop. Show proceeds after dispatch costs and how much more or less the player would earn at current prices. |
+| Medium | The chart changes “G starts” to “G plots”. | Say that G moves the cursor to the lighthouse before the discovery. Afterward it plots an approach to the treasure. |
+| Medium | Supplies says “No estimate” and “Choose a fixed target”. | Explain that the quartermaster cannot estimate food for this crossing. Offer to stock up to four or six rations. |
+| Medium | The patrol offer ends with “3 earn +1 XP”. | “Your sloop captain earns 1 XP for spotting at least three different merchant ships.” |
+| Medium | A promise ends with “Respect” and “+2 pay morale as first officer”. | Keep the sailor’s reply in their own voice. Below it, say “If this sailor is first officer on payday, crew morale rises by 2 extra points.” |
+| Medium | The ship page lists rations, meals and saved portions together. | Lead with how long the crew can eat. Show the purchase needed for the planned trip before explaining leftover portions. |
+
+Repeat with long names, a disabled action and the guide visible. Check that
+the explanation fits beside the button and that a keyboard player can find
+the next action without hovering.
+
+### Replaying the revised choices
+
+These observations come from scripted play at 1280×800, with seed 42
+unless otherwise specified. The [audit](PLAYER_CHOICES.md) keeps the old
+wording so future playtests can compare what a new player understands.
+
+- **Character creation.** After reallocating points, selecting Seamanship
+  showed 5 Seamanship and 5 Knowledge for a total of 10. The preview
+  identified 12 as the threshold for plotting a route without XP.
+- **Hiring and assignments.** Meeting Barbara showed an 11g hire and a
+  16g hire with training. On the cheaper path, assigning her as cook and
+  previewing a promotion showed that the cook post would open and Hailey
+  would keep steering. One capture exposed the surgeon description running
+  into the next column. Shortening it restored the gap.
+- **Trade.** At Moon Key, the merchant offered 18g for three cloth at Rum
+  Harbour. The offer showed the separate 11g letter payment and the 48-hour
+  cargo deadline. A test with a tavern buyer checked the warning when
+  moving one of three goods into storage and its absence with four goods.
+- **Fleet.** At zero trust the preview explained why Barbara could not sail.
+  With trust set to 3, buying the sloop and choosing Patrol showed a 3g
+  dispatch cost and the risk of losing the sloop after two missed paydays.
+  The Trade button stayed visible while Patrol was selected.
+- **Watch orders.** The default hunting order said the ship would furl
+  sails while time continued. The button offered to pause instead.
+  The control test changed the order by keyboard and then by clicking.
+- **Supper and mutiny.** The supper preview showed three meals remaining
+  and a choice between friendship and raising morale from 75 to 83.
+  With morale set to 12, paying a bonus offered to restore morale to 40 while vouching
+  offered 32. The regular 6g payday on day 3 remained visible.
+
+Layout checks covered nine seeds, including low gold, a wage reserve,
+a wound and different fleet orders. These checks measure whether the
+choices fit. The next playtest should ask a first-time player to predict
+the consequences before pressing a button, especially when a choice
+closes another opportunity.

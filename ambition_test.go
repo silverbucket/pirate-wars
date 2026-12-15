@@ -43,7 +43,7 @@ func TestAmbitionCreditsOnlyTheLeadingDiver(t *testing.T) {
 		}
 		keys("Enter")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "F", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape")
 	before := gs.snapshot()
 	wreckRun()
 	if gs.company.Officer.AmbitionDone || gs.company.hero(1).AmbitionDone {

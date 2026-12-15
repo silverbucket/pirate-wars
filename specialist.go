@@ -18,7 +18,7 @@ const (
 
 var specialistDuties = [...]assignment{firstMate, surgeon, carpenter, lookout, cook, boatswain, masterGunner, masterAtArms}
 
-func (d assignment) perk(candidate *officer) string {
+func (gs *GameState) postEffect(d assignment, candidate *officer) string {
 	switch d {
 	case masterAtArms:
 		if candidate == nil {
@@ -31,19 +31,27 @@ func (d assignment) perk(candidate *officer) string {
 		}
 		return fmt.Sprintf("Prevent %d hull damage in a clash", candidate.hullSaved())
 	case firstMate:
-		return "+3 payday morale · Mentor · Successor above 30 health"
+		if candidate == nil {
+			return "Trains hands and takes command if you die."
+		}
+		if !candidate.fitToSucceed() {
+			return "Cannot inherit. Heal wounds and exceed 30 HP."
+		}
+		return "Takes command if you die. +3 morale on payday."
 	case surgeon:
 		if candidate == nil {
-			return "Save 4 morale · Heal 2–3 hands per meal"
+			return "Lose 4 less morale for missed meals or pay."
 		}
-		return fmt.Sprintf("Save 4 morale · Heal %d hands per meal", candidate.treatmentRate())
+		return fmt.Sprintf("Heals %d. Missed meals or pay cost 4 less morale.", candidate.treatmentRate())
 	case carpenter:
 		return "Repairs cost 1g less, minimum 1g"
 	case cook:
 		if candidate == nil {
 			return "Raise morale and stretch stores"
 		}
-		return candidate.cooking().perk()
+		g := candidate.cooking()
+		meals := gs.mealsWithCook(gs.company.aboardHands(), gs.stores.Food, g)
+		return fmt.Sprintf("Food lasts %d nights. +%d morale per meal.", meals, g.morale)
 	case boatswain:
 		if candidate == nil {
 			return "Repair at sea with kits from the shipwright"

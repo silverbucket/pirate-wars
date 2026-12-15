@@ -141,11 +141,25 @@ func (gs *GameState) drawPassages(dst *ebiten.Image, cx int) {
 	ticks := period - gs.clock.CurrentTick()%period
 	day := gs.clock.TicksPerDay()
 	shift := fmt.Sprintf("Wind shifts in ~%d h", (ticks*24+day-1)/day)
-	lines := []string{"Needed / aboard", "At current wind", shift, "", "Tap a route or use 1 / 2.", "N sets course.", "V returns to chart."}
+	comparison := "Current wind"
+	if len(p.choices) == 2 {
+		a, b := p.choices[0].estimate, p.choices[1].estimate
+		if a.Valid && b.Valid {
+			switch {
+			case a.Hours == b.Hours:
+				comparison = "Same travel time"
+			case a.Hours < b.Hours:
+				comparison = fmt.Sprintf("1 saves %d hours", b.Hours-a.Hours)
+			default:
+				comparison = fmt.Sprintf("2 saves %d hours", a.Hours-b.Hours)
+			}
+		}
+	}
+	lines := []string{"Needed / aboard", comparison, shift, "Each shallow tile costs", "1 hull at full sail.", "Half sail is safe.", "Choose 1 or 2.", "N sails. V goes back."}
 	if len(p.choices) == 1 {
-		lines[4] = "Follow plotted points."
+		lines[6] = "Follow plotted points."
 	}
 	for i, s := range lines {
-		drawTextCentered(dst, s, cx, 497+i*24, gfx.FaceMedium(), colorText)
+		drawTextCentered(dst, s, cx, 495+i*22, gfx.FaceMedium(), colorText)
 	}
 }

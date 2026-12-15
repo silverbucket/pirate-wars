@@ -151,11 +151,11 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 func (gs *GameState) supperScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
 	after := gs.mealsFrom(gs.company.aboardHands(), max(0, gs.stores.Food-1))
-	supplies := fmt.Sprintf("1 ration · %s left after supper", mealCount(after))
+	supplies := fmt.Sprintf("The crew will have %s left.", mealCount(after))
 	if gs.stores.Food == 0 {
 		supplies = "No unopened ration · Restock in Supplies"
 	} else if after == 0 {
-		supplies = "1 ration · Too little left for tonight’s meal"
+		supplies = "Too little food left for tonight’s meal"
 	}
 	option := func(choice supperChoice, icon menuIcon, title, detail, label string) overlayRow {
 		reason := gs.supperReason(choice)
@@ -166,12 +166,12 @@ func (gs *GameState) supperScreen() overlayScreen {
 	}
 	bonus := 5 * h.friendshipStrength()
 	return overlayScreen{title: "Supper", subtitle: h.Name, rows: []overlayRow{
-		{kind: rowSection, text: "One invitation   ·   " + supplies},
+		{kind: rowSection, text: "Supper    " + supplies},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "I’ve saved you a seat, Captain.", subtext: supperStories[h.goal()]},
-		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Friends · Both heal +%d per midnight meal.", bonus), "Together (1)"),
+		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Become friends. Your midnight meals restore up to %d extra health.", bonus), "Together (1)"),
 		option(crewFeast, mugIcon, "Invite the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Feast (2)"),
-		{text: "A friend aboard helps most after fulfilling a personal ambition (+10)."},
-		{text: "Only your closest friend adds to your recovery."},
+		{text: "You can accept this invitation only once. Either choice uses one ration."},
+		{text: "Only your closest friend aboard improves your recovery. Fulfilling their ambition raises the bonus to 10 health."},
 		{buttons: []overlayAction{{label: "Decide later (Esc)", style: btnGhost, do: gs.backFromCrew}}},
 	}}
 }

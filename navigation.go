@@ -73,7 +73,10 @@ func (gs *GameState) switchPlanner() {
 
 func (gs *GameState) plannerLabel() string {
 	if !gs.canPlotPort() {
-		return "Waypoints only"
+		if gs.company.captainCanPlot() {
+			return "Plot as captain (T)"
+		}
+		return "Plot waypoints"
 	}
 	if gs.company.CaptainPlots {
 		return "Captain plots"

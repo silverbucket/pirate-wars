@@ -28,7 +28,7 @@ func TestAfterWatch(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "F", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape")
 	keys("K", "Right", "Z", "Space", "1", "Escape", "Q", "Escape")
 	c := &gs.company
 	h := &c.Officer

@@ -65,14 +65,14 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	}
 	keys("Enter")
 	heading, detail := gs.letterBudget()
-	if !strings.Contains(heading, "Wages 6g · Food 4g · Net +6g") || !strings.Contains(detail, "7g for cloth") || !strings.Contains(detail, "-1g net") {
+	if !strings.Contains(heading, "Wages 6g · Food 4g · Net +6g") || !strings.Contains(detail, "No cargo space needed") {
 		t.Fatalf("untrained offer %s %s", heading, detail)
 	}
 	keys("J", "M", "Up", "1", "B", "Escape")
-	if _, detail := gs.letterBudget(); strings.Contains(detail, "7g for cloth") {
-		t.Fatal("charged twice for cloth already aboard")
+	if _, after := gs.letterBudget(); after != detail {
+		t.Fatal("personal purchases changed the letter description")
 	}
-	keys("H", "F", "Escape")
+	keys("H", "C", "F", "Escape")
 	if gs.letterPassage != gs.estimatePassage(gs.plannedRoute(gs.job.destination)) || gs.job.reward != 16 || gs.hold.Gold != 43 {
 		t.Fatal("quay should refresh the estimate while preserving fixed pay")
 	}

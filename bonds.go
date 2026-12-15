@@ -59,7 +59,7 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 	if h.FavorDone {
 		add(mugIcon, favor+" · Favor complete", h.ambitionText())
 	} else {
-		add(mugIcon, favor, fmt.Sprintf("Bring 1 %s to Recruit · Select %s and press F.", good.Label(), h.Name))
+		add(mugIcon, favor, fmt.Sprintf("At Recruit (H), open Crew requests (C). Give 1 %s to %s with F.", good.Label(), h.Name))
 	}
 	if h.AmbitionDone {
 		story := homecomings[h.goal()]

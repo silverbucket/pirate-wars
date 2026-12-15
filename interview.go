@@ -28,8 +28,8 @@ func (gs *GameState) interviewScreen() overlayScreen {
 		{kind: rowSection, text: "On the quay   ·   " + gs.dockTown.GetName()},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: h.Ambition, subtext: personalStories[h.goal()]},
 		{kind: rowCallout, icon: lanternIcon, text: "Before we sail", subtext: recruitStories[h.goal()].request},
-		{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Sign on · %dg", price), subtext: "Learn on the voyage. Start at 0 XP.", buttons: []overlayAction{{label: "Hire (1)", style: btnInfo, do: gs.hireHero, disabled: standard != "", disabledReason: standard}}},
-		{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Include a lesson · %dg total", price+sponsorshipCost), subtext: "Pay for training ashore. Start at 1 XP.", buttons: []overlayAction{{label: "Sponsor (2)", style: btnInfo, do: func() { gs.signHero(true) }, disabled: sponsor != "", disabledReason: sponsor}}},
+		{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Sign on · %dg", price), subtext: "This sailor starts with no experience. A first delivery as your officer earns 1 XP.", buttons: []overlayAction{{label: "Hire (1)", style: btnInfo, do: gs.hireHero, disabled: standard != "", disabledReason: standard}}},
+		{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Include a lesson · %dg total", price+sponsorshipCost), subtext: "Starts with 1 XP. Assign this sailor as navigator to plot routes right away.", buttons: []overlayAction{{label: "Hire and train (2)", style: btnInfo, do: func() { gs.signHero(true) }, disabled: sponsor != "", disabledReason: sponsor}}},
 		{text: sponsor},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.dockPage = dockPageRecruit }}}},
 	}}

@@ -127,23 +127,36 @@ func (gs *GameState) firstPortHint() (string, string) {
 	}
 	if gs.hold.Cargo.Amount(good) == 0 {
 		if gs.dockPage != dockPageMerchant {
-			return "Train your officer", "Open Merchant (M). Buy one " + good.String() + " for " + h.Name + "’s favor."
+			return "Train your navigator", fmt.Sprintf("%s needs 1 XP to plot a course. Buy one %s for %dg at the Merchant (M) to give them.", h.Name, good, gs.dockTown.Market().BuyPrice(good))
 		}
-		if gs.hold.Cargo.FreeSpace() == 0 || gs.spendableGold() < gs.dockTown.Market().BuyPrice(good) {
+		price := gs.dockTown.Market().BuyPrice(good)
+		if gs.dockTown.Market().Stock(good) == 0 {
+			return "Out of stock", "Try another port or plot waypoints on the chart to sail without training."
+		}
+		if gs.hold.Cargo.FreeSpace() == 0 {
 			return "Make room in the hold", "Select spare goods with the arrows and sell with V to free gold and space."
+		}
+		if gs.spendableGold() < price {
+			if gs.hold.Gold >= price {
+				return "Gold set aside for wages", gs.purchaseReason(price)
+			}
+			return fmt.Sprintf("Short %dg for %s", price-gs.hold.Gold, good), "Sell spare goods with V or plot waypoints on the chart without buying anything."
 		}
 		if economy.AllGoods[gs.merchantSel] != good {
 			return "Choose " + good.String(), "Use the up and down arrows to select " + good.String() + " for the favor."
 		}
-		return "Buy one " + good.String(), "Select quantity 1 and press B to buy. A favor gives you both 1 XP."
+		return "Buy one " + good.String(), "Select quantity 1 and press B to buy. Give it to your navigator to earn 1 XP each."
 	}
-	if gs.dockPage != dockPageRecruit {
-		return "Help " + h.Name, "Open Recruit (H) to give your officer one " + good.String() + "."
+	if gs.dockPage == dockPageRecruit {
+		return "Crew requests", "Open Crew requests (C) to help " + h.Name + "."
+	}
+	if gs.dockPage != dockPageRequests {
+		return "Help " + h.Name, "Open Recruit (H), then Crew requests (C) to give your officer one " + good.String() + "."
 	}
 	if gs.heroIndex != 0 {
 		return "Choose your officer", "Use Previous or Next to select " + h.Name + "."
 	}
-	return "Earn the first XP", "Give one " + good.String() + " with F. You earn 1 XP and can plot a port route."
+	return "Train your navigator", "Give one " + good.String() + " with F. Your navigator earns 1 XP and can plot a course."
 }
 
 func (gs *GameState) guideRect() image.Rectangle {

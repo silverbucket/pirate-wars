@@ -69,13 +69,13 @@ func (gs *GameState) outfit(d departure) outfit {
 	gold := gs.economyCfg.StartingGold
 	switch d {
 	case passageStart:
-		return outfit{"Long passage", "One injury slows the ship.", 8, 6, gold - (6-gs.stores.Food)*foodPrice, 0}
+		return outfit{"Long passage", "Eight ready hands give full speed. One injury slows you.", 8, 6, gold - (6-gs.stores.Food)*foodPrice, 0}
 	case prizeStart:
 		return outfit{"Prize crew", "Stronger in encounters.", 16, 4, gold - (16-gs.company.Hands)*handPrice, 0}
 	case hardshipStart:
-		return outfit{"Hardship", "Find a wreck before payday.", 6, 1, 0, 40}
+		return outfit{"Hardship", "Try the tavern for a wreck to salvage.", 6, 1, 0, 40}
 	default:
-		return outfit{"Standard", "Four hands to spare.", gs.company.Hands, gs.stores.Food, gold, 0}
+		return outfit{"Standard", "You need 8 ready hands for full speed.", gs.company.Hands, gs.stores.Food, gold, 0}
 	}
 }
 
@@ -122,7 +122,7 @@ func (gs *GameState) departureScreen() overlayScreen {
 		o := gs.outfit(d)
 		reason := gs.startBlock(d)
 		text := fmt.Sprintf("%s · %dg · %d hands · %s", o.name, o.gold, o.hands, mealCount(o.food*rationPortions/handPairs(o.hands)))
-		detail := fmt.Sprintf("%d%% hull · %dg payday · %s", maxDamage-o.damage, crewPay(o.hands), o.detail)
+		detail := fmt.Sprintf("%d%% hull. Wages of %dg due on day 3. %s", maxDamage-o.damage, crewPay(o.hands), o.detail)
 		if reason != "" {
 			detail = reason
 		}

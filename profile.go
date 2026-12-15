@@ -14,7 +14,7 @@ const (
 )
 
 var attributePairs = [...][2]int{{0, 6}, {1, 5}, {2, 3}, {4, 7}}
-var talentLabels = [...]string{"Payday morale", "Close-hauled speed", "Hiring discount", "Resist hardship"}
+var talentLabels = [...]string{"Payday morale", "Close-hauled speed", "Specialist discount", "Morale saved"}
 
 func attributePair(i int) (talent, int) {
 	for skill, pair := range attributePairs {
@@ -94,7 +94,7 @@ func (gs *GameState) profileScreen() overlayScreen {
 		h := gs.company.hero(gs.heroIndex)
 		face, title = gs.face(h.Home+1), "Hero profile"
 		_, good := h.favor()
-		favor := "Favor at Recruit · 1 " + good.String()
+		favor := "Request (H, C) · 1 " + good.String()
 		letters := 0
 		for _, entry := range gs.history {
 			if entry.Event == paidLetter && entry.Officer == h.Name {

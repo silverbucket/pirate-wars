@@ -164,7 +164,7 @@ func (m *GameState) actionFocusPage() bool {
 		}
 	case world.ViewTypeDock:
 		switch m.dockPage {
-		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
+		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageRequests, dockPageStores,
 			dockPageFlags, dockPageInterview, dockPageHome, dockPagePartWays:
 			return true
 		}
@@ -193,7 +193,7 @@ func (m *GameState) focusAction(key string) bool {
 		return false // Arrows turn pages and browse heroes.
 	}
 	if key == "Left" || key == "Right" {
-		if ViewType == world.ViewTypeCrew && (m.browsingHeroes() || m.companyPage == gearPage) || ViewType == world.ViewTypeDock && m.dockPage == dockPageRecruit {
+		if ViewType == world.ViewTypeCrew && (m.browsingHeroes() || m.companyPage == gearPage) || ViewType == world.ViewTypeDock && m.dockPage == dockPageRequests {
 			return false
 		}
 	} else if key != "Up" && key != "Down" && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
@@ -402,6 +402,8 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return true
 	case dockPageRecruit:
 		return m.recruitKey(name)
+	case dockPageRequests:
+		return m.requestKey(name)
 	case dockPageStores:
 		switch name {
 		case "Q":
