@@ -32,7 +32,7 @@ func (gs *GameState) slowReason() string {
 	if gs.pursuit.Mode != 0 {
 		return "Normal speed while following a ship."
 	}
-	if gs.course.Active {
+	if gs.course.Active || gs.trip.Due != 0 && gs.player.GetSail() == sailing.SailFurled {
 		return ""
 	}
 	if gs.player.GetSail() == sailing.SailFurled {

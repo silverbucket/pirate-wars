@@ -177,6 +177,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 				}
 			}
 		}
+		if !gs.paused && gs.trip.Due != 0 {
+			msg, ink = "Setting sail recalls the party", colorWarn
+		}
 		if msg == "" && gs.world.GetPositionType(gs.player.GetPos()) == common.TerrainTypeShallowWater {
 			if s.Sail == sailing.SailFull {
 				msg, ink = "Shoals! Half sail [2] saves hull", colorDanger
@@ -222,7 +225,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	} else if gs.damage > 0 {
 		hullInk = colorWarn
 	}
-	drawTextFace(dst, fmt.Sprintf("%d meals", meals), x+35, 445, gfx.FaceMedium(), foodInk)
+	drawTextFace(dst, mealCount(meals), x+35, 445, gfx.FaceMedium(), foodInk)
 	dayDue, due := gs.payday()
 	drawTextRight(dst, fmt.Sprintf("Day %d pay · %dg", dayDue, due), right, 445, gfx.FaceMedium(), payInk)
 	drawTextFace(dst, morale, x, 476, gfx.FaceMedium(), colorText)
@@ -286,6 +289,13 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
+	} else if gs.landing() != nil {
+		title, detail, icon = "Treasure Beach", "Inland trails", compassIcon
+		note = "Enter to plan a shore expedition."
+		if gs.trip.Due != 0 {
+			title, detail = trails[gs.trip.Route].name, "Return "+gs.returnTime(gs.trip.Due)
+			note = "Keep sails furled · F speeds up the wait."
+		}
 	} else if gs.nearbyChest() != nil {
 		title, detail, icon = "Treasure ashore", fmt.Sprintf("Silver · %dg", chestGold), coinIcon
 		note = "Furl sails (3) and press Enter to dig."

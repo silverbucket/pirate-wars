@@ -181,7 +181,9 @@ func (m *GameState) handleKeyPress(name string) {
 			m.processInput(name, crewKeyMap())
 		}
 	case world.ViewTypeVoyage:
-		if m.watchOpen {
+		if m.expeditionOpen {
+			m.expeditionKey(name)
+		} else if m.watchOpen {
 			m.watchKey(name)
 		} else {
 			m.processInput(name, voyageKeyMap())
@@ -569,10 +571,14 @@ func sailingKeyMap() KeyMap {
 			label: "Dock",
 			cat:   KeyCatAction,
 			barEnabled: func(gs *GameState) bool {
-				return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil
+				return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil || gs.landing() != nil
 			},
 			disabledReason: "No town within reach. Sail alongside one first.",
 			exec: func(m *GameState) {
+				if m.landing() != nil {
+					m.openExpedition()
+					return
+				}
 				if c := m.nearbyChest(); c != nil {
 					m.dig(c)
 					return

@@ -41,6 +41,8 @@ type voyageSave struct {
 	Wrecks                   map[string]bool
 	Lights                   []string
 	Treasure                 map[string]bool
+	Explored                 []string
+	Trip                     expedition
 	Turned                   bool
 	Helm                     manualHelm
 	LastTurn                 int
@@ -86,12 +88,16 @@ func (gs *GameState) snapshot() voyageSave {
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	s.Wrecks = make(map[string]bool)
+	s.Trip = gs.trip
 	s.Treasure = make(map[string]bool)
 	for _, w := range gs.wrecks {
 		if w.light != nil && w.light.visited {
 			s.Lights = append(s.Lights, w.port)
 			if c := w.light.cache; c != nil && c.marked {
 				s.Treasure[w.port] = c.opened
+				if c.explored {
+					s.Explored = append(s.Explored, w.port)
+				}
 			}
 		}
 		if w.known || w.recovered {
@@ -352,6 +358,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	restoredWrecks := 0
 	restoredLights := 0
 	restoredTreasure := 0
+	explored := 0
 	for i := range gs.wrecks {
 		w := &gs.wrecks[i]
 		if w.light != nil && slices.Contains(s.Lights, w.port) {
@@ -360,6 +367,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			if opened, ok := s.Treasure[w.port]; ok && w.light.cache != nil {
 				w.light.cache.marked, w.light.cache.opened = true, opened
 				restoredTreasure++
+				if opened && slices.Contains(s.Explored, w.port) {
+					w.light.cache.explored = true
+					explored++
+				}
 			}
 		}
 		if recovered, ok := s.Wrecks[w.port]; ok {
@@ -367,8 +378,14 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			restoredWrecks++
 		}
 	}
-	if restoredTreasure != len(s.Treasure) || restoredLights != len(s.Lights) || restoredWrecks != len(s.Wrecks) {
+	if explored != len(s.Explored) || restoredTreasure != len(s.Treasure) || restoredLights != len(s.Lights) || restoredWrecks != len(s.Wrecks) {
 		return nil, errInvalidVoyage
+	}
+	if t := s.Trip; t != (expedition{}) {
+		if t.Route < 0 || t.Route >= len(trails) || t.Due <= s.Tick || t.Due > gs.trailDue(t.Route) || gs.landing() == nil {
+			return nil, errInvalidVoyage
+		}
+		gs.trip = t
 	}
 	if s.Survey != nil {
 		if len(s.Survey) != len(gs.survey) {
