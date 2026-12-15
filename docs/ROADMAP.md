@@ -1605,3 +1605,22 @@ damage per hour. Reload and press 2. The hull stayed at 100%.
 Replay the dispatch save with F, D. Follow loaded all five rum.
 The ordinary warning appeared between ticks 380 and 385. At tick
 400 the ships were in the same positions and full sail left 97% hull.
+
+### Patrolling a trade route
+
+On the 1280×800 build based on `da379de`, seed 42, use the Coral Gate
+dispatch save from Sending a survey ahead. Tap Patrol and press D,
+Escape twice. On tick 804, K, W showed two ships and a potential
+4 gold. The second merchant’s name clipped the edge of the report.
+The revised layout gives the last sighting its own line.
+
+Save, reload and recall with Enter, S, L, C. Leave the dock. On tick
+1704 Jorge returned with the same two sightings and no pay. Reload at
+tick 804 and let him reach Port Indigo. At tick 2368, five sightings
+paid 10 gold, 7 after passage expenses. Jorge earned 1 XP and all
+five rum stayed aboard the flagship. Save, reload and advance one tick.
+The purse stayed at 58 gold and Jorge kept 1 XP.
+
+Replay the dispatch save with Old Lantern selected. P, D sent Jorge
+on a short patrol. At tick 116 he reported one ship, The Snake.
+The harbour paid 2 gold against 3 spent. He earned no XP.

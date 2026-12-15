@@ -8,13 +8,15 @@ import (
 
 func (gs *GameState) fleetKey(key string) bool {
 	switch key {
-	case "F", "X", "E":
+	case "F", "X", "E", "P":
 		if gs.fleet.Port != "" && gs.fleet.Destination == "" && len(gs.order.ports) > 0 {
 			mission := surveyMission
 			if key == "F" {
 				mission = followMission
 			} else if key == "E" {
 				mission = escortMission
+			} else if key == "P" {
+				mission = patrolMission
 			}
 			if gs.order.mission == mission {
 				mission = tradeMission
@@ -42,7 +44,7 @@ func (gs *GameState) fleetKey(key string) bool {
 			gs.order.index = (gs.order.index + step + n) % n
 		}
 	case "Up", "Down":
-		if gs.order.mission == surveyMission || gs.order.mission == escortMission {
+		if gs.order.mission != tradeMission && gs.order.mission != followMission {
 			return true
 		}
 		step := 1
@@ -91,7 +93,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 				route := gs.order.ports[gs.order.index]
 				dest := route.Port
 				hint := "Price may change · Collect your officer there."
-				if gs.order.mission == surveyMission {
+				if gs.order.mission == surveyMission || gs.order.mission == patrolMission {
 					hint = "Collect your officer at the destination."
 				}
 				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("%s · %d tiles", dest.GetName(), route.Steps), subtext: hint, buttons: []overlayAction{{label: "Port (→)", disabled: len(gs.order.ports) < 2, do: func() { gs.fleetKey("Right") }}}},
@@ -111,7 +113,8 @@ func (gs *GameState) fleetScreen() overlayScreen {
 				return overlayAction{label: label + " (" + key + ")", style: btnInfo, do: func() { gs.fleetKey(key) }}
 			}
 			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{
-				choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"),
+				choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"), choice(patrolMission, "Patrol", "P"),
+			}}, overlayRow{buttons: []overlayAction{
 				{label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
 			}})
 		}
@@ -158,7 +161,13 @@ func (gs *GameState) sloopReport(atYard bool) []overlayRow {
 		expenses += cost
 	}
 	rows := []overlayRow{{kind: rowCallout, icon: hatIcon, text: "Captain " + gs.company.Away.Name, subtext: status}, {text: fmt.Sprintf("%d company hands · %d hired · %dg per leg", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, cost)}}
-	if f.Mission == escortMission {
+	if f.Mission == patrolMission {
+		rows = append(rows, gs.patrolRow(expenses))
+		if n := f.Sightings.count(); n > 0 {
+			last := gs.npcs.GetByID(f.Sightings[n-1])
+			rows = append(rows, overlayRow{text: "Last seen · " + last.GetName()})
+		}
+	} else if f.Mission == escortMission {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Escort recalled · %dg expenses", expenses), subtext: "Storm watch ended."})
 	} else if f.Mission == followMission {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Convoy · %d goods · %dg expenses", f.Units, expenses), subtext: "Follow ended · Unload when the officer rejoins."})
@@ -203,7 +212,12 @@ func (gs *GameState) sloopReport(atYard bool) []overlayRow {
 		if f.Delivered {
 			detail = "Return empty. Keep the sale proceeds."
 		}
-		if f.Mission == surveyMission {
+		if f.Mission == patrolMission {
+			detail = "Abandon the patrol and forgo payment."
+			if f.Delivered {
+				detail = "Return with the patrol payment."
+			}
+		} else if f.Mission == surveyMission {
 			detail = "Keep the survey and return."
 			if !f.Delivered {
 				detail = "Stop mapping. Keep discoveries but forgo XP."
@@ -231,6 +245,9 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 }
 
 func (gs *GameState) sloopTaskRow() overlayRow {
+	if gs.order.mission == patrolMission {
+		return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · Watch within %d tiles · No cargo", sightingRange), subtext: fmt.Sprintf("%dg per distinct merchant on arrival · Max %dg · 3 earn +1 XP", sightingPay, sightingPay*patrolLimit)}
+	}
 	if gs.order.mission == surveyMission {
 		return overlayRow{kind: rowCallout, icon: bookIcon, text: "Survey the passage · No cargo", subtext: "Map as you sail. Finish with new squares for +1 XP."}
 	}

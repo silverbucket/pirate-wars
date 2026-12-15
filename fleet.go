@@ -25,11 +25,13 @@ const (
 	surveyMission
 	followMission
 	escortMission
+	patrolMission
 )
 
 // Port is the sloop's berth before dispatch and after collection. A passage
 // stays on the books after settlement until the officer rejoins in person.
 type tradeSloop struct {
+	Sightings         patrolReport
 	Mission           sloopMission
 	Mapped            int
 	Port, Destination string
@@ -150,7 +152,9 @@ func (gs *GameState) dispatch() {
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
 	}
-	if f.Mission == escortMission {
+	if f.Mission == patrolMission {
+		task = "Patrol to " + dest.GetName()
+	} else if f.Mission == escortMission {
 		task = "Escort flagship · Storm watch"
 	} else if f.following() {
 		task = fmt.Sprintf("Follow flagship · %d goods", f.Units)
@@ -304,6 +308,9 @@ func (gs *GameState) fleetTick() {
 		}
 		f.Progress--
 		f.Position = next
+		if f.Mission == patrolMission && f.ReturnPort == "" {
+			gs.sightTraders()
+		}
 		if f.Mission == surveyMission && f.ReturnPort == "" {
 			f.Mapped += gs.surveyRadius(next, sightRadius)
 		}
@@ -331,6 +338,10 @@ func (gs *GameState) fleetTick() {
 	}
 	f.Delivered = true
 	gs.travelRate, gs.tickProgress = 1, 0
+	if f.Mission == patrolMission {
+		gs.filePatrol()
+		return
+	}
 	if f.Mission == surveyMission {
 		reward := ""
 		if f.Mapped > 0 {
@@ -359,6 +370,9 @@ func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int)
 
 func (gs *GameState) validFleet() bool {
 	f, h := gs.fleet, gs.company.Away
+	if f.Mission != patrolMission && f.Sightings != (patrolReport{}) {
+		return false
+	}
 	if f.Blocked < 0 || f.Blocked >= trafficWait || (len(f.Route) == 0 && (f.AtSea || f.Blocked != 0)) || (f.AtSea && gs.sloopBlocked(f.Position)) {
 		return false
 	}
@@ -376,6 +390,10 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	switch f.Mission {
+	case patrolMission:
+		if f.Mapped != 0 || f.Good != 0 || f.Units != 0 || !gs.validPatrol() {
+			return false
+		}
 	case escortMission:
 		if f.Mapped != 0 || f.Delivered || f.Units != 0 || f.Good != 0 {
 			return false
