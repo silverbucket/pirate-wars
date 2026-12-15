@@ -134,5 +134,5 @@ func (gs *GameState) validBounty(b bounty) bool {
 		return false
 	}
 	dest, ok := n.DestinationTown()
-	return b.Won || (ok && dest.GetID() == b.Port && n.Response() != npc.Claimed && n.TraderAmount() >= 2)
+	return b.Won || (ok && dest.GetID() == b.Port && n.Response() != npc.Claimed && n.Response() != npc.SafePassage && n.TraderAmount() >= 2)
 }

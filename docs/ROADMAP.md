@@ -1684,3 +1684,21 @@ through four more midnight meals. Enter at tick 1221 left food at
 zero. At tick 1222 Enter supplied two rations and the helm showed
 the next refill on day 10. The chart legend shows the remaining
 stock so the player can check before retracing the route.
+
+### A merchant remembers safe passage
+
+On the 1280×800 build based on `6af3cbd`, seed 42, stay at Moon Key
+until tick 577. H, D and a tap on Release left Admiral Nolif Crowther
+with 11 cloth and the player at one notoriety. Dismiss, save, reload
+and hail again. C could no longer take the cloth. Escape, D, 1 let
+Crowther unload. At tick 580 furl with 3, save and reload. H showed
+an empty hold for Port Cinder and a ration offer. Tap Agree. After
+another reload, H, D, C, G left food at three and notoriety at one.
+
+Repeat with 16 hands and eight rations from departure. At tick 943
+H, D, G released Admiral Salvodor with 14 rum. Escape and advance
+one tick. Save, reload and hail. He remembered the release and had
+seven cloth bound for Windward. G raised food from four to five and
+protected all seven cloth. Replay the same offer with D. The offer
+disappeared, notoriety reached two and French ports closed for 48
+hours. The new prize of three cloth was worth 12 gold at Moon Key.

@@ -271,6 +271,13 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	for i, p := range s.Traders {
+		// Restore command before the memories belonging to that captain.
+		if f := gs.company.Former; f.Ship != "" && f.Ship == ships[i].GetID() {
+			ships[i].AppointCaptain(f.Hero.Name)
+		}
+		if p.SparedBy != 0 && !gs.company.knownCaptain(p.SparedBy-1) {
+			return nil, errInvalidVoyage
+		}
 		if !validPosition(p.Ship.Position) || !ships[i].RestorePassage(p) {
 			return nil, errInvalidVoyage
 		}
@@ -315,9 +322,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.fleet.Route = slices.Clone(s.Fleet.Route)
 	if !gs.validFleet() || !gs.validFormer() || !gs.validBounty(s.Bounty) {
 		return nil, errInvalidVoyage
-	}
-	if f := gs.company.Former; f.Ship != "" {
-		gs.npcs.GetByID(f.Ship).AppointCaptain(f.Hero.Name)
 	}
 	gs.bounty = s.Bounty
 	gs.cancelTruceBounty() // Voyages saved before treaties may have a wartime posting.

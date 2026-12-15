@@ -622,6 +622,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if gs.canSharePrize() {
 			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: fmt.Sprintf("Keep %d · Morale %d → %d", gs.prizeSize(ship)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus()), buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
 		}
+		if ship.Response() == npc.Yielded || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID) {
+			rows = append(rows, gs.passageRow(ship))
+		}
 		if ship.Response() == npc.Refused {
 			rows = append(rows, gs.clashRow(ship), gs.boardRow(ship))
 			if _, p, _ := gs.boardingCost(ship); p == &gs.company.Profile && p.Scars > 0 && p.Health <= 2*boardingInjury && gs.canBoard() {

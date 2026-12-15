@@ -39,6 +39,7 @@ type Npc struct {
 	traderGood   economy.Good
 	traderAmount int
 	response     DemandResponse
+	sparedBy     int // Captain ID plus one. Zero means no favor.
 	waiting      bool
 }
 
@@ -101,7 +102,7 @@ func (n *Npc) DestinationTown() (town.Town, bool) {
 }
 
 // AppointCaptain keeps the same vessel, passage and cargo under new command.
-func (n *Npc) AppointCaptain(name string) { n.name = name }
+func (n *Npc) AppointCaptain(name string) { n.name = name; n.sparedBy = 0 }
 
 func (n *Npc) GetName() string {
 	return n.name
@@ -335,20 +336,25 @@ type Passage struct {
 	Good        economy.Good
 	Amount      int
 	Response    DemandResponse
+	SparedBy    int
 }
 
 func (n *Npc) Passage() Passage {
 	dest, _ := n.DestinationTown()
-	return Passage{n.avatar.Navigation(), n.agenda.tradeTarget, dest.GetID(), n.traderGood, n.traderAmount, n.response}
+	return Passage{n.avatar.Navigation(), n.agenda.tradeTarget, dest.GetID(), n.traderGood, n.traderAmount, n.response, n.sparedBy}
 }
 
 func (n *Npc) RestorePassage(p Passage) bool {
-	if p.Response > Claimed || p.Amount < 0 || p.Good < economy.GoodRum || p.Good > economy.GoodCloth {
+	if p.Response > SafePassage || p.Amount < 0 || p.Good < economy.GoodRum || p.Good > economy.GoodCloth {
 		return false
 	}
 	if p.Target < 0 || p.Target > 1 || p.Target >= len(n.agenda.tadeRoute) || n.agenda.tadeRoute[p.Target].GetID() != p.Destination {
 		return false
 	}
+	if p.SparedBy < 0 || p.SparedBy != 0 && p.Response != NoDemand && p.Response != SafePassage {
+		return false
+	}
+	n.sparedBy = p.SparedBy
 	n.response = p.Response
 	n.agenda.tradeTarget = p.Target
 	n.traderGood, n.traderAmount = p.Good, p.Amount
