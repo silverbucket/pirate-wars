@@ -82,7 +82,7 @@ func lossKeyMap() KeyMap {
 		logItem(),
 		{key: []string{"R"}, cat: KeyCatAction, label: "Load save", exec: func(gs *GameState) { gs.voyageFile(false) }},
 		{key: []string{"N"}, cat: KeyCatAction, label: "New voyage", exec: func(gs *GameState) {
-			*gs = *initGameState(gs.logger)
+			gs.replaceVoyage(initGameState(gs.logger))
 			ViewType = world.ViewTypeMainMap
 		}},
 		careerItem(), quitItem(),

@@ -9,6 +9,8 @@ import (
 	"log"
 	"math"
 	"math/rand/v2"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"pirate-wars/cmd/common"
@@ -42,6 +44,7 @@ var (
 )
 
 type GameState struct {
+	unlocks                  careerUnlocks
 	windSource, traderSource *rand.PCG
 
 	ending         careerEnd
@@ -622,6 +625,9 @@ func main() {
 	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
 	flag.Parse()
 	gs := newVoyage(logger, *seed)
+	if dir, err := os.UserConfigDir(); err == nil {
+		gs.unlocks = readUnlocks(filepath.Join(dir, "pirate-wars"))
+	}
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 

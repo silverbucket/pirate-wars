@@ -1030,3 +1030,21 @@ Plot the Moon Key wreck and sail for 20 ticks. V, C, Y left the
 retirement option disabled away from port. After a controlled
 shipwreck, C showed the cause and N opened creation on a fresh
 seed. Keep the manual save separate from the career ending.
+
+### Different starts on one chart
+
+On the build based on `6103194`, play seed 42 at 1280×800. Enter
+creation and tap Start. Hardship stayed locked on 4. Tap Choose
+for Long passage, take command and wait until tick 480. Eight hands
+left 42 gold and seven meals after payday. Replay with S, 3, Enter.
+The prize crew’s sixteen hands left 26 gold and one meal. Keep the
+watch and food costs visible together before the captain commits.
+
+Earn Fleet courier at tick 728, retire and tap Same seed. S now
+offered Hardship. Reopen the creator with the same temporary player
+profile and tap Choose on Hardship. Six hands, two meals, 60% hull
+and no gold left little margin. Reload, plot the Moon Key wreck
+from the tavern and press N. At tick 79 Enter recovered 12 gold,
+enough to pay and resupply. The challenge unlock belongs to the
+player, separate from the voyage save. Quick voyage keeps the
+standard start.

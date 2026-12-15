@@ -74,7 +74,7 @@ func (gs *GameState) ambitionRow() overlayRow {
 	row.buttons = []overlayAction{{label: "Career (C)", style: btnInfo, do: func() { careerItem().exec(gs) }}}
 	if gs.careerProgress() >= goal.target {
 		row.accentColor = colorGood
-		row.subtext = "Your title is secure. Keep sailing as long as you like."
+		row.subtext = "Hardship start unlocked. Keep sailing or retire in port."
 	}
 	return row
 }
@@ -86,6 +86,7 @@ func (gs *GameState) recognizeAmbition(before int) {
 	if before >= goal.target || gs.careerProgress() < goal.target {
 		return
 	}
+	gs.unlockHardship()
 	msg := "Title earned · " + goal.title
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.setNotice(msg + " · V for career")

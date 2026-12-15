@@ -51,9 +51,9 @@ func (gs *GameState) nextCareer(same bool) {
 		return
 	}
 	if same {
-		*gs = *newVoyage(gs.logger, gs.seed)
+		gs.replaceVoyage(newVoyage(gs.logger, gs.seed))
 	} else {
-		*gs = *initGameState(gs.logger)
+		gs.replaceVoyage(initGameState(gs.logger))
 	}
 	gs.openCreator()
 }
