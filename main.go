@@ -104,6 +104,7 @@ type GameState struct {
 	travelRate     int
 	tickProgress   int
 	minimapTex     *ebiten.Image
+	survey         survey
 	chartCursor    *common.Coordinates
 	preview        *passagePreview
 
@@ -160,6 +161,10 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.towns = town.Init(gs.world, gs.logger, economyCfg, rand.New(rand.NewPCG(seed, 3)))
 	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, rand.New(traderSource))
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing)
+	for _, port := range gs.towns.GetTowns() {
+		gs.surveyAround(port.GetPos())
+	}
+	gs.surveyAround(gs.player.GetPos())
 	gs.initialized = true
 	return &gs
 }
@@ -176,6 +181,7 @@ func (gs *GameState) processTick() {
 		gs.treatyTick()
 	}
 	gs.resolveSailingTick()
+	gs.surveyAround(gs.player.GetPos())
 	gs.checkHull()
 	if gs.damage < maxDamage {
 		gs.upkeepTick()
@@ -375,7 +381,7 @@ const (
 // legend bars so zero UI badges can ever obscure islands, ports, or ship markers.
 func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	if gs.minimapTex == nil {
-		gs.minimapTex = ebiten.NewImageFromImage(gs.world.MinimapBase())
+		gs.minimapTex = ebiten.NewImageFromImage(gs.surveyedMap())
 	}
 
 	region := overlayRegion()
@@ -401,6 +407,8 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	if port := gs.chartPortAt(image.Pt(ebiten.CursorPosition())); port != nil {
 		drawTextCentered(screen, port.GetName()+"   ·   "+bearingTo(gs.player.GetPos(), port), headerRect.Min.X+w/2, topY+12, gfx.FaceHeading(), colorText)
+	} else {
+		drawTextCentered(screen, gs.survey.coverage()+"   ·   Sail to survey shaded waters", headerRect.Min.X+w/2+28, topY+12, gfx.FaceSmall(), colorText)
 	}
 	// Compact North pointer inside top-right of the header bar.
 	ncx := float32(headerRect.Max.X - 24)
