@@ -39,7 +39,7 @@ func (c *shipCompany) captainXP() int { return c.Deliveries + c.favors() }
 func (c *shipCompany) heroCost() int { return heroPrice - c.bonus(bargaining) }
 
 func (c *shipCompany) paydayMorale() int {
-	gain := 5 + c.leadership() + c.bonus(command)
+	gain := 5 + c.leadership() + c.bonus(command) + c.Officer.trustMorale()
 	if c.specialist(firstMate) != nil {
 		gain += 3
 	}
@@ -101,12 +101,15 @@ func (gs *GameState) profileScreen() overlayScreen {
 		}
 		service = fmt.Sprintf("%d letters   ·   %s", max(0, letters), favor)
 	}
-	rows := []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
-		{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
-		gs.practiceRow(p),
-		{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)},
+	rows := []overlayRow{}
+	if gs.companyPage != captainPage {
+		h := gs.company.hero(gs.heroIndex)
+		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(), subtext: "First officer · At +3 trust, +2 payday morale. At −3, −2 morale."})
 	}
+	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
+		overlayRow{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
+		gs.practiceRow(p),
+		overlayRow{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)})
 	for i, n := range p.Attributes {
 		rows = append(rows, overlayRow{kind: rowTableRow, height: 36, selected: i == gs.statIndex, striped: i%2 == 0,
 			cardAction: func() { gs.statIndex = i },

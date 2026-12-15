@@ -904,3 +904,18 @@ time and warned about recalling the party. Reload on tick 214 and
 resume. On tick 302 the wider survey and 16 gold arrived at 06:12
 as promised, with one meal left and travel back at 1×. Keep the
 clock running so long expeditions compete with trading deadlines.
+
+### Trust survives a change of duty
+
+On the build based on `065f739`, play seed 42 at 1280×800. Buy rum
+and cloth at Moon Key, hire Barbara Morse and tap Give 1. K, Right
+and Q put her in charge as quartermaster. Tapping Hero profile showed
++2 trust for the favor. Reload and reach tick 480 with 26 gold.
+Paying six gold on time made Barbara loyal at +3 and raised morale
+to 83. Hailey Xensor gained just the +1 for wages.
+
+Replay with a maximum rum purchase leaving two gold. Missing pay
+left Barbara neutral and Hailey wary at −2. Sell the rum, pay arrears
+in Supplies and assign Hailey as navigator. The pay warning now
+confirms settlement and her profile still remembers the missed wages.
+Keep favors personal and pay history tied to who was aboard.
