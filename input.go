@@ -220,6 +220,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageTavern:
+		if name == "W" {
+			m.plotWreck()
+			return true
+		}
 		if name == "R" {
 			m.smuggle()
 			return true
@@ -564,9 +568,13 @@ func sailingKeyMap() KeyMap {
 			key:            []string{"Enter", "O"},
 			label:          "Dock",
 			cat:            KeyCatAction,
-			barEnabled:     func(gs *GameState) bool { return gs.adjacentDockTown() != nil },
+			barEnabled:     func(gs *GameState) bool { return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil },
 			disabledReason: "No town within reach. Sail alongside one first.",
 			exec: func(m *GameState) {
+				if w := m.nearbyWreck(); w != nil {
+					m.salvage(w)
+					return
+				}
 				m.tryOpenDock()
 			},
 		},

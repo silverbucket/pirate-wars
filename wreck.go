@@ -1,0 +1,187 @@
+package main
+
+import (
+	"fmt"
+	"image"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/town"
+	"pirate-wars/cmd/window"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+const wreckGold = 12
+
+type wreck struct {
+	port             string
+	pos              common.Coordinates
+	known, recovered bool
+}
+
+// Follow an open run of water from a berth. Keep wrecks away from
+// docking prompts and each other, even where neighbouring bays overlap.
+func (gs *GameState) placeWrecks() {
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		port := &ports[i]
+		if pos, ok := gs.wreckSite(port); ok {
+			gs.wrecks = append(gs.wrecks, wreck{port: port.GetID(), pos: pos})
+		}
+	}
+}
+
+func (gs *GameState) wreckSite(port *town.Town) (common.Coordinates, bool) {
+	var berths []common.Coordinates
+	for _, tile := range port.GetPositions() {
+		for _, dir := range common.Directions {
+			p := common.AddDirection(tile, dir)
+			if common.Inbounds(p) && gs.towns.AdjacentTown(p, gs.world) == port {
+				berths = append(berths, p)
+			}
+		}
+	}
+	for _, distance := range []int{26, 20, 14} {
+		for _, start := range berths {
+			for _, dir := range common.Directions {
+				if p, ok := gs.wreckRun(start, dir, distance); ok {
+					return p, true
+				}
+			}
+		}
+	}
+	return common.Coordinates{}, false
+}
+
+func (gs *GameState) wreckRun(p, dir common.Coordinates, distance int) (common.Coordinates, bool) {
+	for range distance {
+		p = common.AddDirection(p, dir)
+		if !common.Inbounds(p) || !gs.world.IsPassableByBoat(p) {
+			return p, false
+		}
+	}
+	for _, port := range gs.towns.GetTowns() {
+		if closeTo(p, port.GetPos(), 6) {
+			return p, false
+		}
+	}
+	for _, w := range gs.wrecks {
+		if closeTo(p, w.pos, 8) {
+			return p, false
+		}
+	}
+	return p, true
+}
+
+func closeTo(a, b common.Coordinates, r int) bool {
+	dx, dy := a.X-b.X, a.Y-b.Y
+	return dx*dx+dy*dy <= r*r
+}
+
+func (gs *GameState) localWreck() *wreck {
+	if gs.dockTown != nil {
+		for i := range gs.wrecks {
+			w := &gs.wrecks[i]
+			if w.port == gs.dockTown.GetID() && !w.recovered {
+				return w
+			}
+		}
+	}
+	return nil
+}
+
+func (gs *GameState) plotWreck() {
+	w := gs.localWreck()
+	if w == nil || gs.dockPage != dockPageTavern {
+		return
+	}
+	w.known = true
+	p := w.pos
+	area := image.Rect(p.X-40, p.Y-40, p.X+41, p.Y+41).Intersect(image.Rect(0, 0, common.WorldCols, common.WorldRows))
+	targets := make(map[common.Coordinates]bool)
+	for _, dir := range common.Directions {
+		at := common.AddDirection(p, dir)
+		if common.Inbounds(at) && gs.world.IsPassableByBoat(at) {
+			targets[at] = true
+		}
+	}
+	route := gs.findPassage(p, 1, targets, gs.course.Order == "Avoid", area, waterSteps)
+	if len(route) == 0 {
+		gs.setNotice("Wreck marked · Traffic blocks the approach")
+		return
+	}
+	var points []common.Coordinates
+	prev := gs.player.GetPos()
+	for i, at := range route {
+		if i == len(route)-1 || at.X-prev.X != route[i+1].X-at.X || at.Y-prev.Y != route[i+1].Y-at.Y {
+			points = append(points, at)
+		}
+		prev = at
+	}
+	if len(points) > maxWaypoints {
+		gs.setNotice("Wreck marked · Plot a shorter course")
+		return
+	}
+	gs.clearCourse()
+	for _, at := range points {
+		gs.addWaypoint(at)
+	}
+	gs.setNotice("Wreck plotted · Leave port and press N to sail")
+}
+
+func (gs *GameState) nearbyWreck() *wreck {
+	for i := range gs.wrecks {
+		w := &gs.wrecks[i]
+		if !w.recovered && (w.pos == gs.player.GetPos() || common.IsPositionAdjacent(w.pos, gs.player.GetPos())) {
+			return w
+		}
+	}
+	return nil
+}
+
+func (gs *GameState) salvage(w *wreck) {
+	if gs.player.GetSail() != sailing.SailFurled {
+		gs.setNotice("Furl sails (3) to recover the strongbox")
+		return
+	}
+	w.recovered = true
+	gs.hold.Gold += wreckGold
+	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: wreckGold})
+	gs.setNotice(fmt.Sprintf("Strongbox recovered · +%dg", wreckGold))
+}
+
+func (gs *GameState) drawWrecks(dst *ebiten.Image, chart image.Rectangle) {
+	for _, w := range gs.wrecks {
+		if w.recovered || (!w.known && !gs.survey.charted(w.pos)) {
+			continue
+		}
+		p := chartPoint(chart, w.pos)
+		x, y := float32(p.X), float32(p.Y)
+		vector.DrawFilledCircle(dst, x, y, 7, colorBgDeep, true)
+		for _, d := range []float32{-4, 4} {
+			vector.StrokeLine(dst, x-4, y-d, x+4, y+d, 2, colorBrassBright, true)
+		}
+	}
+}
+
+func (gs *GameState) drawWreckSites(dst *ebiten.Image) {
+	cx, cy := gs.world.LastCamera()
+	for _, w := range gs.wrecks {
+		if w.recovered {
+			continue
+		}
+		x := int((float64(w.pos.X)+.5)*float64(window.CellSize) - cx)
+		y := int((float64(w.pos.Y)+.5)*float64(window.CellSize) - cy)
+		if !image.Pt(x, y).In(dst.Bounds()) {
+			continue
+		}
+		fillRoundedRect(dst, image.Rect(x-35, y-42, x+35, y-18), 5, colorBgDeep)
+		drawTextCentered(dst, "Wreck", x, y-40, gfx.FaceSmall(), colorBrassBright)
+		vector.StrokeLine(dst, float32(x-17), float32(y-5), float32(x+14), float32(y+7), 9, colorBgDeep, true)
+		vector.StrokeLine(dst, float32(x), float32(y), float32(x+10), float32(y-17), 4, colorBrass, true)
+		vector.StrokeLine(dst, float32(x-17), float32(y-7), float32(x+14), float32(y+5), 3, colorBrass, true)
+	}
+}

@@ -38,6 +38,7 @@ type voyageSave struct {
 	Strength                 int
 	Player                   entities.Navigation
 	Survey                   []byte
+	Wrecks                   map[string]bool
 	Turned                   bool
 	Helm                     manualHelm
 	LastTurn                 int
@@ -81,6 +82,12 @@ func (gs *GameState) snapshot() voyageSave {
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
+	}
+	s.Wrecks = make(map[string]bool)
+	for _, w := range gs.wrecks {
+		if w.known || w.recovered {
+			s.Wrecks[w.port] = w.recovered
+		}
 	}
 	if gs.job.accepted {
 		s.Letter, s.Steps = gs.job.destination, gs.job.steps
@@ -333,6 +340,17 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.course = s.Course.clone()
 	gs.watch = s.Watch
 	gs.history = s.History
+	restoredWrecks := 0
+	for i := range gs.wrecks {
+		w := &gs.wrecks[i]
+		if recovered, ok := s.Wrecks[w.port]; ok {
+			w.known, w.recovered = true, recovered
+			restoredWrecks++
+		}
+	}
+	if restoredWrecks != len(s.Wrecks) {
+		return nil, errInvalidVoyage
+	}
 	if s.Survey != nil {
 		if len(s.Survey) != len(gs.survey) {
 			return nil, errInvalidVoyage
