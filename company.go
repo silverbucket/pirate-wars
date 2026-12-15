@@ -30,6 +30,7 @@ type officer struct {
 	FavorDone                  bool
 	Vouched                    bool
 	Promise                    payPromise
+	Supper                     sharedSupper
 	Fear                       boardingFear
 	AmbitionDone               bool
 	Taught                     int
@@ -160,7 +161,7 @@ func (c *shipCompany) valid() bool {
 	names := map[string]bool{c.Captain: true}
 	for i := 0; i <= len(c.Companions); i++ {
 		o := c.hero(i)
-		if !o.validAmbition() || !o.validPromise(c) || !o.validFear(c) {
+		if !o.validAmbition() || !o.validPromise(c) || !o.validFear(c) || !o.validSupper(c) {
 			return false
 		}
 		if o.PayTrust < -5 || o.PayTrust > 3 {
@@ -320,6 +321,10 @@ func (gs *GameState) backFromCrew() {
 		gs.sheetOpen = false
 		return
 	}
+	if gs.companyPage == supperPage {
+		gs.companyPage = bondsPage
+		return
+	}
 	if gs.companyPage != heroesPage {
 		gs.companyPage = heroesPage
 		return
@@ -333,6 +338,7 @@ func (gs *GameState) browsingHeroes() bool {
 
 func crewKeyMap() KeyMap {
 	km := KeyMap{
+		{key: []string{"Space"}, label: "Supper", exec: (*GameState).openSupper},
 		{key: []string{"Z"}, label: "Bonds", exec: (*GameState).openBonds},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
 		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
@@ -385,6 +391,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case supperPage:
+		return gs.supperScreen()
 	case bondsPage:
 		return gs.bondsScreen()
 	case memorialPage:

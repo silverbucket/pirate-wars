@@ -39,7 +39,11 @@ func (gs *GameState) portionsPerRation() int {
 }
 
 func (gs *GameState) mealsFor(hands int) int {
-	return (gs.stores.Portions + gs.stores.Food*gs.portionsPerRation()) / max(1, handPairs(hands))
+	return gs.mealsFrom(hands, gs.stores.Food)
+}
+
+func (gs *GameState) mealsFrom(hands, food int) int {
+	return (gs.stores.Portions + food*gs.portionsPerRation()) / max(1, handPairs(hands))
 }
 
 func (gs *GameState) mealsLeft() int { return gs.mealsFor(gs.company.Hands) }

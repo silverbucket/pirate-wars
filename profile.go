@@ -122,7 +122,7 @@ func (gs *GameState) profileScreen() overlayScreen {
 		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(gs.company.Command.ID), subtext: detail})
 	}
 	if p.Health < p.maxHealth() {
-		service = fmt.Sprintf("+%d per midnight meal", 10*gs.company.recoveryRate())
+		service = fmt.Sprintf("+%d per midnight meal", gs.company.mealHealing(p))
 	}
 	if p.Scars > 0 {
 		service = fmt.Sprintf("Scars %d · Max health %d", p.Scars, p.maxHealth())
