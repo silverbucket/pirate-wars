@@ -20,6 +20,7 @@ const (
 type customsCutter struct {
 	entities.Avatar
 	ticks int
+	flag  string
 }
 
 func newCutter(pos common.Coordinates) *customsCutter {
@@ -74,11 +75,14 @@ func (gs *GameState) chaseTick(occupied sailing.Occupancy) {
 		gs.moveCutter(occupied, player)
 	}
 	message := "Escaped the customs cutter"
+	if c.flag != "" {
+		message = "Escaped the " + c.name()
+	}
 	fine := 0
 	if common.IsPositionAdjacent(c.GetPos(), player) {
 		fine = min(cutterFine, gs.hold.Gold)
 		gs.hold.Gold -= fine
-		message = fmt.Sprintf("Customs caught you · Paid %dg", fine)
+		message = fmt.Sprintf("%s caught you · Paid %dg", c.name(), fine)
 	} else if c.ticks < chaseLimit && cutterRange(c.GetPos(), player) < escapeRange {
 		return
 	}

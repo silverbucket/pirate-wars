@@ -56,6 +56,7 @@ type voyageSave struct {
 	Relations                standings
 	Cutter                   *entities.Navigation
 	ChaseTicks               int
+	PatrolFlag               string
 	Letter                   string
 	Steps                    int
 	ContractDue              int
@@ -99,6 +100,7 @@ func (gs *GameState) snapshot() voyageSave {
 		nav := gs.cutter.Navigation()
 		s.Cutter = &nav
 		s.ChaseTicks = gs.cutter.ticks
+		s.PatrolFlag = gs.cutter.flag
 	}
 	return s
 }
@@ -253,15 +255,26 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.relations = s.Relations
 	if s.Cutter != nil {
 		nav := *s.Cutter
-		if s.Notoriety < notorietyStep || s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {
+		if s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {
 			return nil, errInvalidVoyage
 		}
-		gs.cutter = newCutter(nav.Position)
+		if s.PatrolFlag != "" {
+			idx := factionIndex(s.PatrolFlag)
+			if idx < 0 || !gs.relations[idx].Patrolled {
+				return nil, errInvalidVoyage
+			}
+			gs.cutter = newPatrol(nav.Position, common.Flags[idx])
+		} else {
+			if s.Notoriety < notorietyStep {
+				return nil, errInvalidVoyage
+			}
+			gs.cutter = newCutter(nav.Position)
+		}
 		gs.cutter.ticks = s.ChaseTicks
 		if !gs.cutter.RestoreNavigation(nav) {
 			return nil, errInvalidVoyage
 		}
-	} else if s.ChaseTicks != 0 {
+	} else if s.ChaseTicks != 0 || s.PatrolFlag != "" {
 		return nil, errInvalidVoyage
 	}
 	gs.pursuit = s.Pursuit

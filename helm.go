@@ -268,7 +268,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			}
 		}
 	} else if gs.cutter != nil && ViewType == world.ViewTypeMainMap {
-		title, detail, icon = fmt.Sprintf("Customs · %dg max", cutterFine), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
+		title, detail, icon = fmt.Sprintf("%s · %dg", gs.cutter.name(), cutterFine), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
 		beam := func(offset int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, offset)) }
 		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %d ticks", beam(2), beam(-2), escapeRange, chaseLimit-gs.cutter.ticks)
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
@@ -279,6 +279,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		note = gs.course.orderLabel() + " (B) · Steer or trim to take the helm."
 		if gs.job.due != 0 && gs.job.destination == gs.course.PortID {
 			note = gs.contractLabel()
+		}
+		if port := gs.markedPort(); port != nil && port.GetID() == gs.course.PortID {
+			note = gs.approachNote(port.GetFlag(), note)
 		}
 		if gs.course.Waiting > 0 {
 			note = "Waiting for traffic · Retrying passage"
@@ -294,9 +297,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			}
 			icon = letterIcon
 		}
-		if gs.standing(port.GetFlag()).Reopens != 0 {
-			note = gs.portStanding(port.GetFlag())
-		}
+		note = gs.approachNote(port.GetFlag(), note)
 	} else if ViewType == world.ViewTypeMiniMap {
 		note = "Tap a port to mark its bearing."
 	} else if port := gs.adjacentDockTown(); port != nil {

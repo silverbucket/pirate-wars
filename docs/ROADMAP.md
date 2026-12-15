@@ -769,3 +769,19 @@ tick 1316. Enter showed hostile standing and reopening on day 6 at
 notoriety stayed at two. Dismissing the second hail instead allowed
 immediate delivery on tick 1316. Keep the two-day closure and show the
 same deadline when plotting, arriving and trying to enter.
+
+### A patrol from the closed harbour
+
+On the build based on `ab1eef3`, a scripted 1280×800 game repeated
+the two seed 42 demands at Moon Key. After tapping Demand on tick 938,
+Escape, M showed the French closure and a patrol within seven tiles on
+the marked destination. Escape, N and R sent the crew to Rum Harbour.
+On tick 1301 a French patrol left the berth at (335,147) with the ship
+at (340,146). Time returned to normal. Notoriety was still only two.
+
+Reloading at launch and staying on course cost 8 gold on tick 1309.
+From the same save, turning starboard with D once per tick for twelve
+ticks and pressing 1 took the ship east across the wind. It escaped on
+tick 1350 with all 32 gold. The short response window made a warning
+on approach important. Keep the range visible before departure and
+limit each flag to one patrol per closure.

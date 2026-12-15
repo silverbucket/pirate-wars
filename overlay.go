@@ -606,7 +606,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 	if ship := gs.hailedTrader(); ship != nil {
 		risk := fmt.Sprintf("Customs at %d · Fine up to %dg", gs.notoriety+notorietyStep-gs.notoriety%notorietyStep, cutterFine)
 		if gs.cutter != nil {
-			risk = fmt.Sprintf("Customs in pursuit · Fine up to %dg", cutterFine)
+			risk = fmt.Sprintf("%s · Fine up to %dg", gs.cutter.name(), cutterFine)
 		}
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("YOUR HOLD   %d / %d    ·    NOTORIETY   %d    ·    %s", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
 		if ship.Response() == npc.Refused {

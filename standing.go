@@ -10,8 +10,9 @@ import (
 const embargoDays = 2
 
 type reputation struct {
-	Score   int
-	Reopens int
+	Score     int
+	Reopens   int
+	Patrolled bool
 }
 
 // Use the same flag order as seeded merchants. An older voyage starts
@@ -45,6 +46,7 @@ func (gs *GameState) changeStanding(flag string, delta int) {
 		r.Reopens = gs.clock.CurrentTick() + embargoDays*gs.clock.TicksPerDay()
 	} else {
 		r.Reopens = 0
+		r.Patrolled = false
 	}
 }
 
@@ -53,6 +55,10 @@ func (gs *GameState) reopenPorts() {
 		if r.Reopens > 0 && gs.clock.CurrentTick() >= r.Reopens {
 			if gs.notice.text == gs.refusal(common.Flags[i].Name) {
 				gs.notice = notice{}
+			}
+			if gs.cutter != nil && gs.cutter.flag == common.Flags[i].Name {
+				gs.setNotice(gs.cutter.name() + " recalled · Ports reopened")
+				gs.cutter = nil
 			}
 			gs.relations[i] = reputation{Score: -1}
 		}
@@ -68,7 +74,7 @@ func (s standings) valid(tick, day int) bool {
 			if r.Reopens <= tick || r.Reopens > tick+embargoDays*day {
 				return false
 			}
-		} else if r.Reopens != 0 {
+		} else if r.Reopens != 0 || r.Patrolled {
 			return false
 		}
 	}

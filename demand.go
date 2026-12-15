@@ -99,8 +99,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.text = fmt.Sprintf("%s · %d hands to your %d ready", answer, ship.TraderHands(), gs.company.readyHands())
 		flag := ship.GetFlag()
 		effect := fmt.Sprintf("%s −1", flag)
-		if gs.standing(flag).Score <= -1 {
-			effect = fmt.Sprintf("%s ports close for %dh", flag, 24*embargoDays)
+		if r := gs.standing(flag); r.Patrolled {
+			effect = fmt.Sprintf("%s ports shut %dh", flag, 24*embargoDays)
+		} else if r.Score <= -1 {
+			effect = fmt.Sprintf("%s patrol · Shut %dh", flag, 24*embargoDays)
 		}
 		row.subtext = fmt.Sprintf("%d %s · +1 notoriety · %s", qty, ship.TraderGood().Label(), effect)
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
