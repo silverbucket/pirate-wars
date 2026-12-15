@@ -15,17 +15,26 @@ type lighthouse struct {
 	pos     common.Coordinates
 	name    string
 	visited bool
+	cache   *treasure
 }
 
 // Search outward through connected water. A lighthouse in the wreck's
 // papers must have a reachable approach on the same side of the coast.
 func (gs *GameState) findLight(w *wreck) *lighthouse {
+	p, ok := gs.findShore(w.pos, 19, 36, gs.lightSite)
+	if !ok {
+		return nil
+	}
+	return &lighthouse{pos: p, name: gs.towns.GetByID(w.port).GetName() + " Light"}
+}
+
+func (gs *GameState) findShore(start common.Coordinates, minDistance, steps int, accept func(common.Coordinates) bool) (common.Coordinates, bool) {
 	type step struct {
 		at       common.Coordinates
 		distance int
 	}
-	queue := []step{{w.pos, 0}}
-	seen := map[common.Coordinates]bool{w.pos: true}
+	queue := []step{{start, 0}}
+	seen := map[common.Coordinates]bool{start: true}
 	for len(queue) > 0 {
 		s := queue[0]
 		queue = queue[1:]
@@ -36,17 +45,17 @@ func (gs *GameState) findLight(w *wreck) *lighthouse {
 			}
 			seen[p] = true
 			if gs.world.IsPassableByBoat(p) {
-				if s.distance < 36 {
+				if s.distance < steps {
 					queue = append(queue, step{p, s.distance + 1})
 				}
 				continue
 			}
-			if !closeTo(p, w.pos, 19) && gs.lightSite(p) {
-				return &lighthouse{pos: p, name: gs.towns.GetByID(w.port).GetName() + " Light"}
+			if !closeTo(p, start, minDistance) && accept(p) {
+				return p, true
 			}
 		}
 	}
-	return nil
+	return common.Coordinates{}, false
 }
 
 func (gs *GameState) lightSite(p common.Coordinates) bool {
@@ -75,7 +84,11 @@ func (gs *GameState) sightLights() {
 		l.visited = true
 		gs.surveyRadius(l.pos, 12)
 		gs.record(logEntry{Event: logEvent(l.name + " · Coast surveyed")})
-		gs.setNotice(l.name + " · Coast surveyed · M for chart")
+		msg := l.name + " · Coast surveyed · M for chart"
+		if l.cache != nil {
+			msg = l.name + " · Treasure clue · M then G"
+		}
+		gs.setNotice(msg)
 		gs.travelRate, gs.tickProgress = 1, 0
 	}
 }

@@ -565,12 +565,18 @@ func sailingKeyMap() KeyMap {
 		}},
 		{key: []string{"B"}, label: "Orders", cat: KeyCatAdmin, exec: (*GameState).cycleOrder},
 		{
-			key:            []string{"Enter", "O"},
-			label:          "Dock",
-			cat:            KeyCatAction,
-			barEnabled:     func(gs *GameState) bool { return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil },
+			key:   []string{"Enter", "O"},
+			label: "Dock",
+			cat:   KeyCatAction,
+			barEnabled: func(gs *GameState) bool {
+				return gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil
+			},
 			disabledReason: "No town within reach. Sail alongside one first.",
 			exec: func(m *GameState) {
+				if c := m.nearbyChest(); c != nil {
+					m.dig(c)
+					return
+				}
 				if w := m.nearbyWreck(); w != nil {
 					m.salvage(w)
 					return

@@ -171,6 +171,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	for i := range gs.wrecks {
 		gs.wrecks[i].light = gs.findLight(&gs.wrecks[i])
 	}
+	gs.buryTreasure()
 	gs.initialized = true
 	return &gs
 }
@@ -195,6 +196,10 @@ func (gs *GameState) processTick() {
 	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.sightLights()
+	if gs.player.MovedThisTick() && gs.nearbyChest() != nil {
+		gs.travelRate, gs.tickProgress = 1, 0
+		gs.setNotice("Treasure ashore · Furl (3) and dig (Enter)")
+	}
 	gs.checkHull()
 	gs.squallTick(warned)
 	if gs.damage < maxDamage {
@@ -278,6 +283,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
 	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
+	gs.drawChests(viewport, image.Rectangle{})
 	gs.drawRain(viewport)
 
 	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
@@ -502,6 +508,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		drawChartMark(screen, mapRect, project(port.GetPos()), project(gs.player.GetPos()), port.GetName(), gs.preview == nil && len(gs.course.Points) == 0 && len(gs.course.Route) == 0)
 	}
 	gs.drawChartCourse(screen, mapRect)
+	gs.drawChests(screen, mapRect)
 
 	// High-contrast directional player ship chevron drawn last for top priority,
 	// comfortably centered inside the cyan On screen viewport frame.

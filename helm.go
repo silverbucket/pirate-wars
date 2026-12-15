@@ -286,6 +286,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
+	} else if gs.nearbyChest() != nil {
+		title, detail, icon = "Treasure ashore", fmt.Sprintf("Silver · %dg", chestGold), coinIcon
+		note = "Furl sails (3) and press Enter to dig."
 	} else if gs.nearbyWreck() != nil {
 		title, detail, icon = "Wreck alongside", fmt.Sprintf("Strongbox · %dg", wreckGold), anchorIcon
 		note = "Furl sails (3) and press Enter to salvage."

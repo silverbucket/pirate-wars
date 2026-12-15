@@ -40,6 +40,7 @@ type voyageSave struct {
 	Survey                   []byte
 	Wrecks                   map[string]bool
 	Lights                   []string
+	Treasure                 map[string]bool
 	Turned                   bool
 	Helm                     manualHelm
 	LastTurn                 int
@@ -85,9 +86,13 @@ func (gs *GameState) snapshot() voyageSave {
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	s.Wrecks = make(map[string]bool)
+	s.Treasure = make(map[string]bool)
 	for _, w := range gs.wrecks {
 		if w.light != nil && w.light.visited {
 			s.Lights = append(s.Lights, w.port)
+			if c := w.light.cache; c != nil && c.marked {
+				s.Treasure[w.port] = c.opened
+			}
 		}
 		if w.known || w.recovered {
 			s.Wrecks[w.port] = w.recovered
@@ -346,18 +351,23 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.history = s.History
 	restoredWrecks := 0
 	restoredLights := 0
+	restoredTreasure := 0
 	for i := range gs.wrecks {
 		w := &gs.wrecks[i]
 		if w.light != nil && slices.Contains(s.Lights, w.port) {
 			w.light.visited = true
 			restoredLights++
+			if opened, ok := s.Treasure[w.port]; ok && w.light.cache != nil {
+				w.light.cache.marked, w.light.cache.opened = true, opened
+				restoredTreasure++
+			}
 		}
 		if recovered, ok := s.Wrecks[w.port]; ok {
 			w.known, w.recovered = true, recovered
 			restoredWrecks++
 		}
 	}
-	if restoredLights != len(s.Lights) || restoredWrecks != len(s.Wrecks) {
+	if restoredTreasure != len(s.Treasure) || restoredLights != len(s.Lights) || restoredWrecks != len(s.Wrecks) {
 		return nil, errInvalidVoyage
 	}
 	if s.Survey != nil {

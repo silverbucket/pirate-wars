@@ -79,6 +79,9 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 func (gs *GameState) barDisplayLabel(k keyItem) string {
 	switch k.label {
 	case "Dock":
+		if gs.nearbyChest() != nil {
+			return "Dig (Enter)"
+		}
 		if gs.nearbyWreck() != nil {
 			return "Salvage (Enter)"
 		}
