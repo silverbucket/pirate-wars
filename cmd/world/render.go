@@ -16,6 +16,7 @@ import (
 
 // Motion carries the clocks the renderer animates against.
 type Motion struct {
+	Reduced bool
 	// Time is interpolated voyage time in seconds. It stops while paused
 	// and scales with travel speed so the camera follows the ship.
 	Time         float64
@@ -121,7 +122,10 @@ func (world *MapView) Draw(
 	world.lastCamY = camY
 
 	world.trimCellCache(camX, camY, vw, vh)
-	terrain := world.ocean.begin(dst.Bounds())
+	terrain := dst
+	if !motion.Reduced {
+		terrain = world.ocean.begin(dst.Bounds())
+	}
 	visible := views[:0]
 	for _, v := range views {
 		x, y := (v.x+.5)*cell-camX, (v.y+.5)*cell-camY
@@ -148,8 +152,13 @@ func (world *MapView) Draw(
 		}
 	}
 
+	// Keep the navigation clock live for visualPos. Freeze only scenery and canvas.
 	now := motion.Time
-	motion = world.ocean.draw(dst, camX, camY, motion)
+	if motion.Reduced {
+		motion.Time = 0
+	} else {
+		motion = world.ocean.draw(dst, camX, camY, motion)
+	}
 	// Town roofs and painted shutters can share the ocean palette.
 	for _, pos := range towns {
 		blit(dst, world.terrainTileAt(pos), float64(pos.X)*cell-camX, float64(pos.Y)*cell-camY)
@@ -167,8 +176,10 @@ func (world *MapView) Draw(
 	}
 
 	// Keep every wake below every hull in close traffic.
-	for _, v := range views {
-		drawWake(dst, v, camX, camY, cell, now)
+	if !motion.Reduced {
+		for _, v := range views {
+			drawWake(dst, v, camX, camY, cell, now)
+		}
 	}
 	for _, v := range views {
 		world.fleet.draw(dst, v, (v.x+.5)*cell-camX, (v.y+.5)*cell-camY, motion)
@@ -195,7 +206,7 @@ func (world *MapView) Draw(
 	blitAlpha(dst, resources.GetPlayerMarkerOverlay(window.CellSize), player.x*cell-camX, player.y*cell-camY, markerAlpha)
 	var bow ebiten.DrawImageOptions
 	bow.GeoM.Translate(-cell/2, -cell/2-13)
-	roll, bob := swell(player.ship, motion.Time)
+	roll, bob := motion.swell(player.ship)
 	bow.GeoM.Rotate(player.heading + roll*(.4+motion.Breeze))
 	bow.GeoM.Translate((player.x+.5)*cell-camX, (player.y+.5)*cell-camY+bob*(.5+motion.Breeze))
 	bow.Filter = ebiten.FilterLinear
@@ -486,7 +497,11 @@ func arc(from, to float64) float64 {
 
 // swell returns the hull's roll (radians) and bob (pixels) at time t. Each
 // ship gets a phase from its ID so the fleet rides the sea independently.
-func swell(ship entities.AvatarReadOnly, t float64) (roll, bob float64) {
+func (m Motion) swell(ship entities.AvatarReadOnly) (roll, bob float64) {
+	if m.Reduced {
+		return 0, 0
+	}
+	t := m.Time
 	var phase float64
 	for _, c := range ship.GetID() {
 		phase += float64(c)

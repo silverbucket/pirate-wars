@@ -46,6 +46,7 @@ var (
 type GameState struct {
 	guided                   bool
 	unlocks                  careerUnlocks
+	settings                 gameSettings
 	windSource, traderSource *rand.PCG
 
 	ending         careerEnd
@@ -222,7 +223,9 @@ func (gs *GameState) processTick() {
 	if !gs.checkMutiny() {
 		gs.checkLoss()
 	}
-	gs.world.AdvanceAnimation()
+	if !gs.settings.ReducedMotion {
+		gs.world.AdvanceAnimation()
+	}
 }
 
 // visibleNPCs adapts the NPC list to the read-only view the renderer takes.
@@ -251,7 +254,7 @@ func (gs *GameState) Update() error {
 		return ebiten.Termination
 	}
 
-	if !gs.paused && ViewType == world.ViewTypeMainMap {
+	if !gs.settings.ReducedMotion && !gs.paused && ViewType == world.ViewTypeMainMap {
 		gs.rainFrame++
 	}
 	if gs.advanceTravel(ebiten.TPS()) {
@@ -283,6 +286,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	viewport := screen.SubImage(viewportRect).(*ebiten.Image)
 	highlight := ExamineData.GetFocusedEntity()
 	motion := world.Motion{
+		Reduced:     gs.settings.ReducedMotion,
 		TravelRate:  gs.travelRate,
 		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
@@ -629,6 +633,7 @@ func main() {
 	flag.Parse()
 	gs := newVoyage(logger, *seed)
 	if dir, err := os.UserConfigDir(); err == nil {
+		gs.settings = readSettings(filepath.Join(dir, "pirate-wars"))
 		gs.unlocks = readUnlocks(filepath.Join(dir, "pirate-wars"))
 	}
 	ViewType = world.ViewTypeTitle

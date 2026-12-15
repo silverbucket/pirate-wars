@@ -1063,3 +1063,15 @@ and three meals. Escape left the port and cleared the guide.
 Keep the guide optional. These scripted keyboard and pointer checks
 show that the prompts follow play. A first-time player still needs
 to try the opening unaided.
+
+### Reduced motion
+
+On the build based on `a99203c` at 1280×800, press F1 on the title
+screen and tap Motion. The button changed to Reduced. Escape and F
+started the guided voyage on seed 42. Repeat the rum purchase and
+letter crossing above. After reloading at tick 100 the ship and
+compass remained readable against still water. F1, M, Escape
+restored full motion. Repeat to reduce it again. The watch reached
+Rum Harbour on tick 358 and Enter left 55 gold, matching the
+original crossing. Keep the preference across voyages and preserve
+the storm tint even when rain streaks are hidden.

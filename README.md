@@ -229,7 +229,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
 | `R` | Toggle 64× time on a crewed course |
 | `C` | Clear the course and marked lead on the chart. Keep standing orders. |
-| `?` / `F1` | Help screen |
+| `?` / `F1` | Help screen. Press `M` there to reduce motion across voyages. Ship movement and storm warnings remain visible. |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |

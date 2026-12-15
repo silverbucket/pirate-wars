@@ -85,6 +85,9 @@ func (gs *GameState) drawRain(dst *ebiten.Image) {
 	}
 	b := dst.Bounds()
 	fillRect(dst, b, nrgba(12, 21, 48, 88))
+	if gs.settings.ReducedMotion {
+		return
+	}
 	var streaks vector.Path
 	for i := range 220 {
 		f := gs.rainFrame * (6 + i%4)
