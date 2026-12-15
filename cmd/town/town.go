@@ -131,13 +131,9 @@ func (t *Town) MakeGhostTown(world *world.MapView) {
 }
 
 func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg economy.Config) Town {
-	var heatMap = make([][]HeatMapCost, common.WorldRows)
-
+	heatMap := make([]HeatMapCost, common.WorldRows*common.WorldCols)
 	for i := range heatMap {
-		heatMap[i] = make([]HeatMapCost, common.WorldCols)
-		for j := range heatMap[i] {
-			heatMap[i][j] = -1
-		}
+		heatMap[i] = HeatmapUnprocessed
 	}
 
 	town := Town{
@@ -153,14 +149,13 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 	}
 
 	world.SetPositionType(c, common.TerrainTypeTown)
-	heatMap[c.X][c.Y] = 0
+	town.HeatMap.SetCost(c, 0)
 
 	// grow towns
 	for _, a := range world.GetAdjacentCoords(c) {
 		p := world.GetPositionType(a)
 		if (p == common.TerrainTypeLowland || p == common.TerrainTypeBeach) && world.IsAdjacentToOcean(a) {
 			world.SetPositionType(a, common.TerrainTypeTown)
-			//HeatMap[a.X][a.Y] = 0
 			town.pos = append(town.pos, a)
 		}
 	}

@@ -102,3 +102,11 @@ func TestVoyageConnectedByWater(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkVoyageOpening(b *testing.B) {
+	logger := zap.NewNop().Sugar()
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = newVoyage(logger, 42)
+	}
+}

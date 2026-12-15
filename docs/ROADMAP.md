@@ -1110,3 +1110,15 @@ The current-wind estimate matched 15 results. Seed 2 earned 2g
 more, seed 42 earned 2g less and seed 15 earned 8g less. Crossing
 a payday can erase the quoted margin. Keep the estimate separate
 from the guaranteed payment.
+
+### Opening a voyage
+
+On an Apple M4 Pro, compare seed 42 on `a89bdff` with the same
+build using two reusable search layers and compact town cost grids.
+Run `go test -run '^$' -bench BenchmarkVoyageOpening -benchtime=8x -count=3 .`
+with the same benchmark on each build. The median time to create
+a voyage fell from 369 ms to 304 ms. Total allocations per opening
+fell from 1,120 MB to 113 MB. Peak memory was unmeasured.
+On seeds 0, 10, 42 and 99, hashes of all 30 town
+IDs and all 800×800 route costs per town matched the earlier build.
+Keep the same save version and merchant routes.
