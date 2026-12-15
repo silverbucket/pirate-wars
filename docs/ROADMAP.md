@@ -1949,3 +1949,26 @@ seed 2, eight powder cut the bid from 8g to 5g at tick 539. At Rum
 Harbour on seed 42 the bid had already fallen to 2g before the rum
 arrived and stayed there. The tavern now says the estimate accounts
 for that load alone.
+
+### Arriving with sails already furled
+
+On the 1280×800 build based on `2c3ced5`, play seed 42. Press Enter,
+T and tap Plot wreck. Escape twice, save, reload, resume with Space
+and press N. At tick 54 the crew had furled the sails, yet the banner
+and helm still asked for 3 and the speed read 5.0 tiles/h beside
+Stopped. Both prompts now say to press Enter and speed reads 0.0.
+Press 1 then 3 without advancing time. The furl instruction appears
+and clears with the sail setting. Enter recovered 12g.
+
+Follow Moon Key Light to the [buried treasure](#the-silver-chest).
+At tick 182 the crew stopped alongside the beach. Press 2 then 3.
+Both prompts switched from furling to digging. Enter paid 18g once.
+
+For a separate [salvage round trip](#a-voyage-paid-for-by-salvage),
+repeat with the Hardship start unlocked. Start with no gold. Recover
+12g at tick 79, reload and press Enter again. The wreck stayed empty.
+Plot the starting berth and return at tick 375. Enter, U, B spent
+2g on food. Escape twice and wait until tick 480 for the 3g payroll.
+Buy another ration. Five gold and four meals remained, with no debt,
+letters or cargo sales. The standard start finished the same test
+with 52g and four meals after paying 6g in wages.

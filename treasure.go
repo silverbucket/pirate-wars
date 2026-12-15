@@ -116,7 +116,7 @@ func (gs *GameState) nearbyChest() *treasure {
 
 func (gs *GameState) dig(c *treasure) {
 	if gs.player.GetSail() != sailing.SailFurled {
-		gs.setNotice("Furl sails (3) before digging")
+		gs.showDiscoveryNotice()
 		return
 	}
 	c.opened = true

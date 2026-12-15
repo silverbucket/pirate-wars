@@ -304,10 +304,10 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		}
 	} else if gs.nearbyChest() != nil {
 		title, detail, icon = "Treasure ashore", fmt.Sprintf("Silver · %dg", chestGold), coinIcon
-		note = "Furl sails (3) and press Enter to dig."
+		note = gs.discoveryHint("dig")
 	} else if gs.nearbyWreck() != nil {
 		title, detail, icon = "Wreck alongside", fmt.Sprintf("Strongbox · %dg", wreckGold), anchorIcon
-		note = "Furl sails (3) and press Enter to salvage."
+		note = gs.discoveryHint("salvage")
 	} else if target := gs.bountyInSight(); target != nil {
 		title, detail, icon = fmt.Sprintf("Bounty · %dg", bountyPay), target.GetName(), coinIcon
 		note = tileBearing(gs.player.GetPos(), target.GetPos()) + " · X to examine"

@@ -44,7 +44,10 @@ func (gs *GameState) newShipStatus() shipStatus {
 	if gs.player != nil {
 		s.Heading = gs.player.GetFacing()
 		s.Sail = gs.player.GetSail()
-		s.Speed = gs.player.GetLastSpeed()
+		// A course can furl after the last movement of the tick.
+		if s.Sail != sailing.SailFurled || gs.sailingCfg.SailFurled != 0 {
+			s.Speed = gs.player.GetLastSpeed()
+		}
 	}
 	if gs.wind != nil {
 		s.Point = sailing.ClassifyPointOfSail(s.Heading, gs.wind.Facing)
