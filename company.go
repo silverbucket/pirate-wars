@@ -65,6 +65,7 @@ type shipCompany struct {
 	Officer      officer
 	Companions   []officer
 	Memorial     []memorialEntry
+	Trials       []helmTrial
 	Former       formerCaptain
 	Away         officer
 	Deliveries   int `json:"-"`
@@ -199,7 +200,7 @@ func (c *shipCompany) valid() bool {
 	if c.Spyglass < glassCaptain || (c.Spyglass > 0 && !seen[int(c.Spyglass)-1]) {
 		return false
 	}
-	return seen[0] && c.validStations() && (c.Helm == greenWatch || c.helmsman() != nil)
+	return seen[0] && c.validTrials(seen) && c.validStations() && (c.Helm == greenWatch || c.helmsman() != nil)
 }
 
 func (c *shipCompany) favors() int {
@@ -321,6 +322,10 @@ func (gs *GameState) backFromCrew() {
 		gs.sheetOpen = false
 		return
 	}
+	if gs.companyPage == trialPage {
+		gs.companyPage = postsPage
+		return
+	}
 	if gs.companyPage == supperPage {
 		gs.companyPage = bondsPage
 		return
@@ -338,6 +343,7 @@ func (gs *GameState) browsingHeroes() bool {
 
 func crewKeyMap() KeyMap {
 	km := KeyMap{
+		{key: []string{"3"}, label: "Helm trial", exec: (*GameState).openTrial},
 		{key: []string{"Space"}, label: "Supper", exec: (*GameState).openSupper},
 		{key: []string{"Z"}, label: "Bonds", exec: (*GameState).openBonds},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
@@ -349,7 +355,13 @@ func crewKeyMap() KeyMap {
 		}},
 		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.moveCrewSelection(1) }},
 		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.moveCrewSelection(-1) }},
-		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
+		{key: []string{"Enter"}, label: "Improve", exec: func(gs *GameState) {
+			if gs.companyPage == trialPage {
+				gs.startTrial()
+			} else {
+				gs.improveStat()
+			}
+		}},
 		{key: []string{"1"}, label: "Full sail bonus", exec: func(gs *GameState) { gs.chooseHelmPerk(fullSailPerk) }},
 		{key: []string{"2"}, label: "Half sail bonus", exec: func(gs *GameState) { gs.chooseHelmPerk(halfSailPerk) }},
 		{key: []string{"M"}, label: "Promote hand", exec: (*GameState).promoteHand},
@@ -391,6 +403,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case trialPage:
+		return gs.trialScreen()
 	case supperPage:
 		return gs.supperScreen()
 	case bondsPage:

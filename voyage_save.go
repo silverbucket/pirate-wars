@@ -82,6 +82,7 @@ func (gs *GameState) snapshot() voyageSave {
 	fleet.Route = slices.Clone(fleet.Route)
 	company := gs.company
 	company.Memorial = slices.Clone(company.Memorial)
+	company.Trials = slices.Clone(company.Trials)
 	company.Companions = append([]officer(nil), gs.company.Companions...)
 	stores := gs.stores
 	s := voyageSave{
@@ -225,6 +226,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.company = *s.Company
 		gs.company.Memorial = slices.Clone(s.Company.Memorial)
+		gs.company.Trials = slices.Clone(s.Company.Trials)
 		for _, e := range gs.company.Memorial {
 			if e.Tick < gs.clock.TicksPerDay() || e.Tick > s.Tick {
 				return nil, errInvalidVoyage

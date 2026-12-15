@@ -20,6 +20,7 @@ const (
 	memorialPage
 	bondsPage
 	supperPage
+	trialPage
 )
 
 var postKeys = [...]string{"F", "D", "R", "L", "B", "T", "J", "V"}
@@ -73,7 +74,7 @@ func (gs *GameState) companyButtons() []button {
 }
 
 func (p companyPage) label() string {
-	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet", "Memorial", "Bonds", "Supper"}[p]
+	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet", "Memorial", "Bonds", "Supper", "Helm trial"}[p]
 }
 
 func (gs *GameState) heroPost() string {
@@ -115,7 +116,9 @@ func (gs *GameState) postsScreen() overlayScreen {
 	hero := c.hero(gs.heroIndex)
 	var rows []overlayRow
 	if len(c.Companions) > 0 {
-		rows = append(rows, gs.heroControls())
+		controls := gs.heroControls()
+		controls.buttons = append(controls.buttons, overlayAction{label: "Helm trial (3)", style: btnInfo, do: gs.openTrial})
+		rows = append(rows, controls)
 	} else {
 		rows = append(rows, overlayRow{text: "Hire another hero in port (H) to fill specialist posts."})
 	}
