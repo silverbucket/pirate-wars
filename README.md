@@ -75,6 +75,12 @@ In **K → A**, select a companion and press **V** to assign a master-at-arms.
 They prevent one to three injuries based on Leadership, Charisma and XP
 and earn 1 XP for each boarding they lead.
 
+Boarding costs its leader 30 health. The preview names the leader and
+shows their remaining health. At 30 or below, change leaders or wait.
+A midnight meal restores 10 health to each injured person aboard, or
+20–30 with a surgeon. Check **P** on Captain or Heroes for the rate.
+Moving someone to a different post preserves their injury.
+
 Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.
 Open **K → U** to see how long recovery will take. One hand returns after

@@ -90,7 +90,8 @@ func (gs *GameState) upkeepTick() {
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
 	}
-	if !hungry {
+	if !hungry && u.Morale > 0 {
+		gs.recoverLeaders()
 		gs.recoverHands()
 	}
 	gs.repairAtSea()

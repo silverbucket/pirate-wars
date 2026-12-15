@@ -112,6 +112,9 @@ func (gs *GameState) profileScreen() overlayScreen {
 		h := gs.company.hero(gs.heroIndex)
 		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(), subtext: "First officer · At +3 trust, +2 payday morale. At −3, −2 morale."})
 	}
+	if p.Health < 100 {
+		service = fmt.Sprintf("+%d per midnight meal", 10*gs.company.recoveryRate())
+	}
 	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
 		overlayRow{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
 		gs.practiceRow(p),
