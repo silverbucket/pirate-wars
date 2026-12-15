@@ -8,11 +8,13 @@ import (
 
 func (gs *GameState) fleetKey(key string) bool {
 	switch key {
-	case "F", "X":
+	case "F", "X", "E":
 		if gs.fleet.Port != "" && gs.fleet.Destination == "" && len(gs.order.ports) > 0 {
 			mission := surveyMission
 			if key == "F" {
 				mission = followMission
+			} else if key == "E" {
+				mission = escortMission
 			}
 			if gs.order.mission == mission {
 				mission = tradeMission
@@ -40,7 +42,7 @@ func (gs *GameState) fleetKey(key string) bool {
 			gs.order.index = (gs.order.index + step + n) % n
 		}
 	case "Up", "Down":
-		if gs.order.mission == surveyMission {
+		if gs.order.mission == surveyMission || gs.order.mission == escortMission {
 			return true
 		}
 		step := 1
@@ -80,7 +82,10 @@ func (gs *GameState) fleetScreen() overlayScreen {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: hero, subtext: "Send a companion with +3 trust. The flagship loses its helmsman."})
 		if len(gs.order.ports) > 0 {
 			rows = append(rows, gs.sloopWatchRow())
-			if gs.order.mission == followMission {
+			if gs.order.mission == escortMission {
+				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Escort · Stay within %d tiles", escortRange), subtext: "Follow the flagship with storm gear in place of cargo."},
+					overlayRow{kind: rowCallout, icon: shipIcon, text: "Early squall warning · Half sail stays safe", subtext: "At full sail lose 1 hull per hour instead of 3 in squalls."})
+			} else if gs.order.mission == followMission {
 				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: "Follow the flagship", subtext: "Sail in your wake. Rejoin alongside at any port."}, gs.sloopTaskRow())
 			} else {
 				route := gs.order.ports[gs.order.index]
@@ -99,15 +104,16 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			if msg == "" {
 				msg = "Your hands keep their pay and berths until pickup."
 			}
-			follow := "Follow (F)"
-			if gs.order.mission == followMission {
-				follow = "Trade (F)"
+			choice := func(m sloopMission, label, key string) overlayAction {
+				if gs.order.mission == m {
+					label = "Trade"
+				}
+				return overlayAction{label: label + " (" + key + ")", style: btnInfo, do: func() { gs.fleetKey(key) }}
 			}
-			toggle := "Survey (X)"
-			if gs.order.mission == surveyMission {
-				toggle = "Trade (X)"
-			}
-			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{{label: follow, style: btnInfo, do: func() { gs.fleetKey("F") }}, {label: toggle, style: btnInfo, do: func() { gs.fleetKey("X") }}, {label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch}}})
+			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{
+				choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"),
+				{label: fmt.Sprintf("Dispatch %dg (D)", gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
+			}})
 		}
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
@@ -152,7 +158,9 @@ func (gs *GameState) sloopReport(atYard bool) []overlayRow {
 		expenses += cost
 	}
 	rows := []overlayRow{{kind: rowCallout, icon: hatIcon, text: "Captain " + gs.company.Away.Name, subtext: status}, {text: fmt.Sprintf("%d company hands · %d hired · %dg per leg", gs.company.SloopHands, sloopWatch-gs.company.SloopHands, cost)}}
-	if f.Mission == followMission {
+	if f.Mission == escortMission {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Escort recalled · %dg expenses", expenses), subtext: "Storm watch ended."})
+	} else if f.Mission == followMission {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Convoy · %d goods · %dg expenses", f.Units, expenses), subtext: "Follow ended · Unload when the officer rejoins."})
 	} else if f.Mission == surveyMission {
 		detail := "Mapping the passage · " + gs.survey.coverage()

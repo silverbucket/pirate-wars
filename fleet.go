@@ -24,6 +24,7 @@ const (
 	tradeMission sloopMission = iota // Older saves always carry trade goods.
 	surveyMission
 	followMission
+	escortMission
 )
 
 // Port is the sloop's berth before dispatch and after collection. A passage
@@ -102,7 +103,7 @@ func (gs *GameState) dispatchReason() string {
 		return "Stow their spyglass in Gear first."
 	case dest == nil:
 		return "No route to another port."
-	case gs.order.mission != followMission && gs.standing(dest.GetFlag()).Reopens != 0:
+	case !gs.order.mission.convoy() && gs.standing(dest.GetFlag()).Reopens != 0:
 		return "Destination closed to your flag."
 	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
 		return "Keep at least one ready hand aboard."
@@ -118,7 +119,7 @@ func (gs *GameState) dispatch() {
 	}
 	dest := gs.order.ports[gs.order.index].Port
 	var route []common.Coordinates
-	if gs.order.mission == followMission {
+	if gs.order.mission.convoy() {
 		// Keep the departure port on the order until the ships reunite.
 		dest = gs.dockTown
 	} else {
@@ -149,7 +150,9 @@ func (gs *GameState) dispatch() {
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
 	}
-	if f.following() {
+	if f.Mission == escortMission {
+		task = "Escort flagship · Storm watch"
+	} else if f.following() {
 		task = fmt.Sprintf("Follow flagship · %d goods", f.Units)
 	}
 	cost := gs.company.sloopCostPerLeg()
@@ -369,10 +372,14 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if f.Port == "" || dest == nil || (f.Destination == f.Port) != (f.Mission == followMission) || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if f.Port == "" || dest == nil || (f.Destination == f.Port) != f.Mission.convoy() || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
 		return false
 	}
 	switch f.Mission {
+	case escortMission:
+		if f.Mapped != 0 || f.Delivered || f.Units != 0 || f.Good != 0 {
+			return false
+		}
 	case followMission:
 		if f.Mapped != 0 || f.Delivered || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 0 || f.Units > sloopCapacity {
 			return false

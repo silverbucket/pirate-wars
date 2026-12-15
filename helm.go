@@ -168,12 +168,15 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if gs.paused {
 			msg = "Space to resume"
 		}
-		if !gs.paused && gs.inSquall(gs.player.GetPos(), lookoutRange) {
+		if !gs.paused && gs.inSquall(gs.player.GetPos(), gs.squallWarningRange()) {
 			msg, ink = "Squall nearby · Half sail [2]", colorWarn
 			if gs.inSquall(gs.player.GetPos(), 0) {
 				msg, ink = "Squall · Sails safe", colorGood
 				if s.Sail == sailing.SailFull {
 					msg, ink = "Squall · −3 hull/h · Half sail [2]", colorDanger
+					if gs.escortInRange() {
+						msg = "Escort · −1 hull/h · Half sail [2]"
+					}
 				}
 			}
 		}

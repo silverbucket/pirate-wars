@@ -51,3 +51,99 @@ func TestSquallWarningAndReefingAcrossReload(t *testing.T) {
 		t.Fatal("helmsman set full sail in squall")
 	}
 }
+
+func TestStormEscort(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	keys := func(names ...string) {
+		for _, key := range names {
+			gs.handleKeyPress(key)
+		}
+	}
+	reload := func(save voyageSave) {
+		t.Helper()
+		v, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = v
+		ViewType = world.ViewTypeMainMap
+		keys("Space")
+	}
+	gs.hold.Gold = 120
+	gs.stores.Food = 8
+	keys("Enter", "H", "R")
+	gs.company.Companions[0].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B", "Escape", "Escape")
+	start := gs.snapshot()
+	sail := func(order string) int {
+		t.Helper()
+		keys("Enter", "S", "L", order, "D", "Escape", "Escape")
+		for range 310 {
+			gs.processTick()
+		}
+		keys("2")
+		gs.travelRate = 8
+		warning := 0
+		for range 89 {
+			gs.processTick()
+			if warning == 0 && gs.travelRate == 1 {
+				warning = gs.clock.CurrentTick()
+			}
+		}
+		if warning == 0 || !gs.fleet.AtSea || !gs.inSquall(gs.player.GetPos(), 0) {
+			t.Fatal("expected a warning followed by a squall at sea")
+		}
+		return warning
+	}
+	early := sail("E")
+	if !gs.escortInRange() || gs.hold.Cargo.Total() != 5 || gs.fleet.Units != 0 {
+		t.Fatal("escort took cargo or fell behind")
+	}
+	before := gs.snapshot()
+	reload(before)
+	keys("1")
+	gs.processTick()
+	if gs.damage != 1 {
+		t.Fatal("missing escort after reload")
+	}
+	reload(before)
+	keys("2")
+	gs.processTick()
+	if gs.damage != 0 {
+		t.Fatal("half sail unsafe")
+	}
+	reload(before)
+	gs.fleet.Position = gs.player.GetPos()
+	gs.fleet.Position.X += escortRange
+	if !gs.escortInRange() {
+		t.Fatal("escort excluded at limit")
+	}
+	gs.fleet.Position.X++
+	if gs.escortInRange() || gs.squallWarningRange() != lookoutRange {
+		t.Fatal("distant escort still on watch")
+	}
+	keys("1")
+	gs.processTick()
+	if gs.damage != 3 {
+		t.Fatal("distant escort helped")
+	}
+	reload(before)
+	gs.fleet.ReturnPort = gs.fleet.Port
+	if gs.escortInRange() {
+		t.Fatal("recalled escort still on watch")
+	}
+	before.Fleet.Units = 1
+	if _, err := before.restore(gs.logger); err == nil {
+		t.Fatal("accepted cargo on escort")
+	}
+	reload(start)
+	ordinary := sail("F")
+	keys("1")
+	gs.processTick()
+	if gs.damage != 3 || ordinary <= early || gs.fleet.Units != 5 {
+		t.Fatalf("follow warning %d, escort %d, damage %d", ordinary, early, gs.damage)
+	}
+}
