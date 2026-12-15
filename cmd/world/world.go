@@ -50,6 +50,7 @@ var WorldProps = Props{
 
 type MapView struct {
 	spawnRNG     *rand.Rand
+	oceanWater   [common.WorldRows][common.WorldCols]bool
 	reserved     map[common.Coordinates]bool
 	logger       *zap.SugaredLogger
 	terrain      *terrain.Terrain
@@ -91,16 +92,17 @@ func (world *MapView) SetMapItem(m OverlayItems) {
 	world.overlayItems = append(world.overlayItems, m)
 }
 
-func (world *MapView) IsAdjacentToWater(c common.Coordinates) bool {
-	adjacentCoords := world.GetAdjacentCoords(c)
-	isAdjacentWater := false
-	for _, a := range adjacentCoords {
-		if world.GetPositionType(a) == common.TerrainTypeShallowWater {
-			isAdjacentWater = true
-			break
+func (world *MapView) InOcean(p common.Coordinates) bool {
+	return common.Inbounds(p) && world.oceanWater[p.X][p.Y]
+}
+
+func (world *MapView) IsAdjacentToOcean(c common.Coordinates) bool {
+	for _, a := range world.GetAdjacentCoords(c) {
+		if world.InOcean(a) && world.GetPositionType(a) == common.TerrainTypeShallowWater {
+			return true
 		}
 	}
-	return isAdjacentWater
+	return false
 }
 
 func (world *MapView) GetAdjacentCoords(c common.Coordinates) []common.Coordinates {
@@ -161,7 +163,7 @@ func (world *MapView) SpawnReserved(pos common.Coordinates) bool { return world.
 func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for {
 		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
-		if !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
+		if world.InOcean(c) && !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
 			world.reserved[c] = true
 			return c
 		}
@@ -228,6 +230,7 @@ func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 		}
 	}
 
+	world.connectSeas()
 	world.generateMinimapImage()
 	return &world
 }

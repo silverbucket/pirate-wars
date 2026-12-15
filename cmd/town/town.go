@@ -152,7 +152,7 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 	// grow towns
 	for _, a := range world.GetAdjacentCoords(c) {
 		p := world.GetPositionType(a)
-		if (p == common.TerrainTypeLowland || p == common.TerrainTypeBeach) && world.IsAdjacentToWater(a) {
+		if (p == common.TerrainTypeLowland || p == common.TerrainTypeBeach) && world.IsAdjacentToOcean(a) {
 			world.SetPositionType(a, common.TerrainTypeTown)
 			//HeatMap[a.X][a.Y] = 0
 			town.pos = append(town.pos, a)
@@ -162,32 +162,15 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 	return town
 }
 
-func (ts *Towns) initializeTowns(fn func() common.Coordinates, world *world.MapView, cfg economy.Config) []Town {
-	ts.logger.Info(fmt.Sprintf("Initializing %v towns", common.TotalTowns))
-	// Local to this call: a package-level accumulator carried towns over from any
-	// previous Init, so a second world started with the first world's towns.
-	townList := []Town{}
-	for i := 0; i < common.TotalTowns; i++ {
-		for {
-			c := fn()
-			if c.X > 1 && c.Y > 1 &&
-				c.X < common.WorldCols-1 && c.Y < common.WorldRows &&
-				world.GetPositionType(c) == common.TerrainTypeBeach {
-
-				if world.IsAdjacentToWater(c) {
-					town := ts.CreateTown(c, world, cfg)
-					if town.generateHeatMap(world) {
-						ts.logger.Info(fmt.Sprintf("[%v] Town created at %v", town.id, c))
-						townList = append(townList, town)
-						break
-					} else {
-						town.MakeGhostTown(world)
-					}
-				}
-			}
+// Docking picks the first adjacent town. A new port needs at least one
+// ocean berth that isn't already claimed by an earlier town.
+func (ts *Towns) hasFreeBerth(c common.Coordinates, chart *world.MapView) bool {
+	for _, p := range chart.GetAdjacentCoords(c) {
+		if chart.InOcean(p) && ts.AdjacentTown(p, chart) == nil {
+			return true
 		}
 	}
-	return townList
+	return false
 }
 
 func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *randv2.Rand) *Towns {
@@ -195,7 +178,20 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		logger: logger,
 		list:   []Town{},
 	}
-	ts.list = ts.initializeTowns(func() common.Coordinates { return common.RandomPosition(rng) }, world, cfg)
+	for len(ts.list) < common.TotalTowns {
+		c := common.RandomPosition(rng)
+		if c.X <= 1 || c.Y <= 1 || world.GetPositionType(c) != common.TerrainTypeBeach ||
+			!world.IsAdjacentToOcean(c) || !ts.hasFreeBerth(c, world) {
+			continue
+		}
+		town := ts.CreateTown(c, world, cfg)
+		if !town.generateHeatMap(world) {
+			town.MakeGhostTown(world)
+			continue
+		}
+		ts.logger.Infof("[%v] Town created at %v", town.id, c)
+		ts.list = append(ts.list, town)
+	}
 	// Assign names after placement so changing the list cannot move a port.
 	names := [common.TotalTowns]string{
 		"Saltwind", "Heron Bay", "Old Lantern", "Port Marigold", "Santa Luz",

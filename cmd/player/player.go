@@ -40,7 +40,7 @@ func clearDeparture(chart *world.MapView, pos, delta common.Coordinates) bool {
 		return false
 	}
 	for range 6 {
-		if !common.Inbounds(pos) || !chart.IsPassableByBoat(pos) || chart.SpawnReserved(pos) {
+		if !chart.InOcean(pos) || chart.SpawnReserved(pos) {
 			return false
 		}
 		pos = common.AddDirection(pos, delta)

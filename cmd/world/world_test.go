@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
+	"pirate-wars/cmd/terrain"
 	"pirate-wars/cmd/window"
 	"testing"
 
@@ -73,5 +74,59 @@ func TestSpawnRetriesOccupiedCell(t *testing.T) {
 	w.spawnRNG = rng()
 	if second := w.ReserveDeepWaterSpawn(); second == first {
 		t.Fatal("reused occupied ship spawn")
+	}
+}
+
+func TestOceanConnectsEnclosedCorner(t *testing.T) {
+	w := MapView{terrain: &terrain.Terrain{}}
+	// The zero value is deep water. Seal off a corner, leaving a diagonal
+	// passage between two tiles on the ocean side.
+	for i := 0; i <= 20; i++ {
+		w.SetPositionType(common.Coordinates{X: i, Y: 20}, common.TerrainTypeBeach)
+		w.SetPositionType(common.Coordinates{X: 20, Y: i}, common.TerrainTypeBeach)
+	}
+	w.SetPositionType(common.Coordinates{X: 21, Y: 0}, common.TerrainTypeShallowWater)
+	w.SetPositionType(common.Coordinates{X: 22, Y: 0}, common.TerrainTypeBeach)
+	w.SetPositionType(common.Coordinates{X: 21, Y: 1}, common.TerrainTypeBeach)
+	// Leave a single inland lake surrounded by land.
+	lake := common.Coordinates{X: 100, Y: 100}
+	for _, p := range w.GetAdjacentCoords(lake) {
+		w.SetPositionType(p, common.TerrainTypeLowland)
+	}
+	w.connectSeas()
+	if !w.InOcean(common.Coordinates{}) || !w.InOcean(common.Coordinates{X: 21, Y: 0}) || w.InOcean(lake) {
+		t.Fatal("expected the corner and diagonal inlet to join the sea, but not the tiny lake")
+	}
+	cuts := 0
+	for _, row := range w.terrain.Cells {
+		for _, tile := range row {
+			if tile == common.TerrainTypeOpenWater {
+				cuts++
+			}
+		}
+	}
+	if cuts != 1 {
+		t.Fatalf("expected a single cut through the beach, got %d", cuts)
+	}
+}
+
+func TestOnlyTinyInlandLakesRemainDisconnected(t *testing.T) {
+	for _, seed := range []uint64{0, 13, 16, 17} {
+		w := Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(seed, 2)))
+		var seen [common.WorldRows][common.WorldCols]bool
+		start := w.ReserveDeepWaterSpawn()
+		w.floodWater(nil, start, &seen)
+		for x := range seen {
+			for y := range seen[x] {
+				p := common.Coordinates{X: x, Y: y}
+				if seen[x][y] || !w.IsPassableByBoat(p) {
+					continue
+				}
+				lake := w.floodWater(nil, p, &seen)
+				if len(lake) >= minSeaTiles || touchesEdge(lake) {
+					t.Fatalf("seed %d: disconnected sea of %d tiles at %v", seed, len(lake), p)
+				}
+			}
+		}
 	}
 }
