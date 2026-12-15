@@ -1754,3 +1754,24 @@ five and cut speed by 40%. The larger crew secured the prize without
 injury but needed supplies before midnight. Keep the meal warning
 alongside the ration count. The two voyages had different starting
 budgets and jobs, so the final purses alone cannot price a new hire.
+
+### Recovering the guided watch
+
+On the 1280×800 build based on `7e6f173`, start Guided voyage with F.
+K, Q, K made Hailey quartermaster. Enter, J accepted Santa Luz’s
+letter and locked that choice. M, 1, B, H, F, Escape gave her rum.
+The old hint said to sail with N, then to reassign the navigator.
+Neither command could plot the route. The favor gave the captain
+1 XP too, so the guide now points to captain-led plotting.
+
+Leave port, save, reload and resume with Space. M, C, M cleared
+the mark. The hint named Santa Luz. Enter, J, Escape restored the
+destination. M, tap Plot yourself, N, R sent Hailey to Santa Luz
+with the captain plotting. Enter at tick 476 paid 16 gold. Hailey
+remained quartermaster.
+
+Restart the guide. K, A, E, K relieved the helmsman. Repeat the
+letter and favor sequence. At the quay and after reloading at sea,
+the hint called for a helmsman. K, A, tap Assign (E), K restored
+Hailey to the helm. N, R and Enter at tick 358 paid 11 gold at Rum
+Harbour. Both replays used the normal assignment and letter rules.
