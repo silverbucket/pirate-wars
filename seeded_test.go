@@ -58,3 +58,47 @@ func TestSeededVoyagesStayInStep(t *testing.T) {
 		t.Fatal("replay never left the starting cell")
 	}
 }
+
+// Walk actual sailing steps from the player, independently of generation and
+// trader heat maps. A shared berth only counts for the town Enter opens.
+func TestVoyageConnectedByWater(t *testing.T) {
+	for _, seed := range []uint64{0, 1, 13, 42} {
+		gs := newVoyage(zap.NewNop().Sugar(), seed)
+		start := gs.player.GetPos()
+		var seen [common.WorldRows][common.WorldCols]bool
+		seen[start.X][start.Y] = true
+		queue := []common.Coordinates{start}
+		for len(queue) > 0 {
+			p := queue[0]
+			queue = queue[1:]
+			for _, d := range common.Directions {
+				q := common.AddDirection(p, d)
+				if common.Inbounds(q) && !seen[q.X][q.Y] && gs.world.IsPassableByBoat(q) {
+					seen[q.X][q.Y] = true
+					queue = append(queue, q)
+				}
+			}
+		}
+		for _, ship := range gs.npcs.GetList() {
+			if p := ship.GetPos(); !seen[p.X][p.Y] {
+				t.Errorf("seed %d: trader at %v cut off from player at %v", seed, p, start)
+				break
+			}
+		}
+		ports := gs.towns.GetTowns()
+		for i := range ports {
+			port := &ports[i]
+			reachable := false
+			for _, quay := range port.GetPositions() {
+				for _, p := range gs.world.GetAdjacentCoords(quay) {
+					if seen[p.X][p.Y] && gs.towns.AdjacentTown(p, gs.world) == port {
+						reachable = true
+					}
+				}
+			}
+			if !reachable {
+				t.Errorf("seed %d: %s has no reachable berth", seed, port.GetName())
+			}
+		}
+	}
+}

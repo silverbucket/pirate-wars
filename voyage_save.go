@@ -19,7 +19,7 @@ import (
 )
 
 // Bump this when the seed generates different terrain, ports or routes.
-const voyageVersion = 1
+const voyageVersion = 2
 
 var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different game version or settings")

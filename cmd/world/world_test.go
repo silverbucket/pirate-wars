@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
+	"pirate-wars/cmd/terrain"
 	"pirate-wars/cmd/window"
 	"testing"
 
@@ -73,5 +74,22 @@ func TestSpawnRetriesOccupiedCell(t *testing.T) {
 	w.spawnRNG = rng()
 	if second := w.ReserveDeepWaterSpawn(); second == first {
 		t.Fatal("reused occupied ship spawn")
+	}
+}
+
+func TestOceanExcludesEnclosedCorner(t *testing.T) {
+	w := MapView{terrain: &terrain.Terrain{}}
+	// The zero value is deep water. Seal off a corner, leaving a diagonal
+	// passage between two tiles on the ocean side.
+	for i := 0; i <= 20; i++ {
+		w.SetPositionType(common.Coordinates{X: i, Y: 20}, common.TerrainTypeBeach)
+		w.SetPositionType(common.Coordinates{X: 20, Y: i}, common.TerrainTypeBeach)
+	}
+	w.SetPositionType(common.Coordinates{X: 21, Y: 0}, common.TerrainTypeShallowWater)
+	w.SetPositionType(common.Coordinates{X: 22, Y: 0}, common.TerrainTypeBeach)
+	w.SetPositionType(common.Coordinates{X: 21, Y: 1}, common.TerrainTypeBeach)
+	w.markOcean()
+	if w.InOcean(common.Coordinates{}) || !w.InOcean(common.Coordinates{X: 21, Y: 0}) {
+		t.Fatal("expected only the larger sea and its diagonal inlet to be eligible")
 	}
 }

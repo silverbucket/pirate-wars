@@ -50,6 +50,7 @@ var WorldProps = Props{
 
 type MapView struct {
 	spawnRNG     *rand.Rand
+	oceanWater   [common.WorldRows][common.WorldCols]bool
 	reserved     map[common.Coordinates]bool
 	logger       *zap.SugaredLogger
 	terrain      *terrain.Terrain
@@ -91,16 +92,53 @@ func (world *MapView) SetMapItem(m OverlayItems) {
 	world.overlayItems = append(world.overlayItems, m)
 }
 
-func (world *MapView) IsAdjacentToWater(c common.Coordinates) bool {
-	adjacentCoords := world.GetAdjacentCoords(c)
-	isAdjacentWater := false
-	for _, a := range adjacentCoords {
-		if world.GetPositionType(a) == common.TerrainTypeShallowWater {
-			isAdjacentWater = true
-			break
+// markOcean finds the largest water component using the same eight steps as
+// sailing. Keep enclosed water on the chart, but exclude it from placement.
+// Scan order breaks ties without consuming random numbers.
+func (world *MapView) markOcean() {
+	var seen [common.WorldRows][common.WorldCols]bool
+	// Retain each component as a contiguous stretch of the flood-fill queue.
+	water := make([]common.Coordinates, 0, common.WorldRows*common.WorldCols)
+	var largest []common.Coordinates
+	for x := range seen {
+		for y := range seen[x] {
+			start := common.Coordinates{X: x, Y: y}
+			if seen[x][y] || !world.IsPassableByBoat(start) {
+				continue
+			}
+			seen[x][y] = true
+			first := len(water)
+			water = append(water, start)
+			for i := first; i < len(water); i++ {
+				for _, d := range common.Directions {
+					p := common.AddDirection(water[i], d)
+					if common.Inbounds(p) && !seen[p.X][p.Y] && world.IsPassableByBoat(p) {
+						seen[p.X][p.Y] = true
+						water = append(water, p)
+					}
+				}
+			}
+			if len(water)-first > len(largest) {
+				largest = water[first:]
+			}
 		}
 	}
-	return isAdjacentWater
+	for _, p := range largest {
+		world.oceanWater[p.X][p.Y] = true
+	}
+}
+
+func (world *MapView) InOcean(p common.Coordinates) bool {
+	return common.Inbounds(p) && world.oceanWater[p.X][p.Y]
+}
+
+func (world *MapView) IsAdjacentToOcean(c common.Coordinates) bool {
+	for _, a := range world.GetAdjacentCoords(c) {
+		if world.InOcean(a) && world.GetPositionType(a) == common.TerrainTypeShallowWater {
+			return true
+		}
+	}
+	return false
 }
 
 func (world *MapView) GetAdjacentCoords(c common.Coordinates) []common.Coordinates {
@@ -161,7 +199,7 @@ func (world *MapView) SpawnReserved(pos common.Coordinates) bool { return world.
 func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for {
 		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
-		if !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
+		if world.InOcean(c) && !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
 			world.reserved[c] = true
 			return c
 		}
@@ -228,6 +266,7 @@ func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 		}
 	}
 
+	world.markOcean()
 	world.generateMinimapImage()
 	return &world
 }
