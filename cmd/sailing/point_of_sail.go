@@ -84,14 +84,17 @@ func (cfg Config) PointOfSailMultiplier(pos PointOfSail) float64 {
 	}
 }
 
-// EffectiveSpeed computes hull × sail × point-of-sail × wind strength for HUD and movement rolls.
+// EffectiveSpeed caps movement at the one tile a tick can resolve. Apply
+// the same limit to route estimates and the HUD so surplus speed never
+// becomes progress that can be spent after reducing sail.
 func (cfg Config) EffectiveSpeed(heading common.Facing, sail SailSetting, wind *Wind) float64 {
 	if wind == nil {
 		return 0
 	}
 	pos := ClassifyPointOfSail(heading, wind.Facing)
-	return cfg.HullSpeed *
+	speed := cfg.HullSpeed *
 		cfg.SailMultiplier(sail) *
 		cfg.PointOfSailMultiplier(pos) *
 		wind.StrengthFactor()
+	return min(speed, 1)
 }
