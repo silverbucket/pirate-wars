@@ -1724,3 +1724,33 @@ Repeat with the same letter and two hired hands instead. The preview
 showed that crews below 11 would yield. Lollie’s 12 refused on tick
 800. The letter and standing cost were the same. Keep the forecast
 visible beside the flagship speed penalty for assigning company hands.
+
+### Eight hands or eighteen
+
+On merged build `b764e6f` at 1280×800, use seed 42. Check both
+companies at tick 577 after the first payday. Keep the starting
+captain and use the departure screen to change the crew.
+
+**Trade with eight.** Enter, S, 2, Enter chose Long passage. At Moon
+Key press Enter, M, 1, B twice, Up, B to buy two rum and one cloth.
+Escape, H, F gave Hailey one rum and her first XP. Escape twice,
+Enter, J, Escape, N, R sent her to Rum Harbour. Reload at tick 240
+and resume with Space. At tick 358 Enter paid 11 gold for the letter.
+M, 3, V, Up, V sold the remaining rum and cloth for 7 gold together.
+Leave port and wait until tick 577. K, U showed 41 gold after 4 in
+wages, seven meals left, 45 of 80 watch training points and 83 morale.
+
+**Intercept with eighteen.** Restart and use Enter, S, 3, Enter for
+Prize crew. Enter, H, tap Hire 1 and press B to fill the berths.
+Leave port and stay at Moon Key. Reload at tick 479 and resume.
+Payroll took 9 gold. At tick 577 H, D made Admiral Nolif Crowther
+yield. Tap Take cargo. Escape, Enter, M, Up, 3, V sold five cloth
+for 21 gold. The company had 38 gold, 80 morale and one notoriety.
+K, U warned that the last ration could not feed the whole crew.
+
+**Check the same merchant.** Repeat Long passage and wait at Moon Key
+until tick 577. Crowther refused eight hands. Boarding would wound
+five and cut speed by 40%. The larger crew secured the prize without
+injury but needed supplies before midnight. Keep the meal warning
+alongside the ration count. The two voyages had different starting
+budgets and jobs, so the final purses alone cannot price a new hire.
