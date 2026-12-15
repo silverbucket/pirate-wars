@@ -22,6 +22,9 @@ func voyageKeyMap() KeyMap {
 }
 
 func (gs *GameState) voyageScreen() overlayScreen {
+	if gs.expeditionOpen {
+		return gs.expeditionScreen()
+	}
 	if gs.watchOpen {
 		return gs.watchScreen()
 	}

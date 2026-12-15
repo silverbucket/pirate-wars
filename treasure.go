@@ -14,8 +14,8 @@ import (
 )
 
 type treasure struct {
-	pos            common.Coordinates
-	opened, marked bool
+	pos                      common.Coordinates
+	opened, marked, explored bool
 }
 
 const chestGold = 18
@@ -118,7 +118,7 @@ func (gs *GameState) dig(c *treasure) {
 	c.opened = true
 	gs.hold.Gold += chestGold
 	gs.record(logEntry{Event: "Buried treasure", Gold: chestGold})
-	gs.setNotice(fmt.Sprintf("Silver chest · +%dg", chestGold))
+	gs.setNotice(fmt.Sprintf("Silver chest · +%dg · Enter to explore inland", chestGold))
 }
 
 func (gs *GameState) drawChests(dst *ebiten.Image, chart image.Rectangle) {

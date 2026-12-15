@@ -44,20 +44,22 @@ var (
 type GameState struct {
 	windSource, traderSource *rand.PCG
 
-	watch       watchSettings
-	course      shipCourse
-	company     shipCompany
-	creator     creatorState
-	sheetOpen   bool
-	watchOpen   bool
-	statIndex   int
-	companyPage companyPage
-	heroIndex   int
-	recruits    [common.TotalTowns]officer
-	faces       []int
-	stores      upkeep
-	damage      int
-	offers      [2]courierJob
+	watch          watchSettings
+	course         shipCourse
+	company        shipCompany
+	creator        creatorState
+	sheetOpen      bool
+	watchOpen      bool
+	expeditionOpen bool
+	trip           expedition
+	statIndex      int
+	companyPage    companyPage
+	heroIndex      int
+	recruits       [common.TotalTowns]officer
+	faces          []int
+	stores         upkeep
+	damage         int
+	offers         [2]courierJob
 
 	history       []logEntry
 	logPage       int
@@ -204,6 +206,9 @@ func (gs *GameState) processTick() {
 	gs.squallTick(warned)
 	if gs.damage < maxDamage {
 		gs.upkeepTick()
+		if gs.stores.Morale > 0 {
+			gs.expeditionTick()
+		}
 	}
 	gs.checkLoss()
 	gs.world.AdvanceAnimation()

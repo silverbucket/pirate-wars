@@ -888,3 +888,19 @@ pixel plotted the same three waypoints. Reload and press N. At tick
 from 62 to 80 gold. Enter after another reload left it at 80.
 Keep the clue visible while moving the cursor and use the exact tile
 for keyboard answers, since chart pixels can span several tiles.
+
+### Shore parties on Treasure Beach
+
+On the build based on `f0319e4`, play the 1280×800 seed 42 silver
+chest hunt. At tick 182 press Enter again. With four meals aboard,
+the four-hour spring trail quoted one meal. Tapping Go (1) and
+pressing 8 returned the party at 22:12 with a repair kit, morale
+up from 75 to 87 and three meals left. On a separate replay, setting
+half sail recalled the party without refunding the packed meal.
+
+From the same beach save, Enter, 2 and 8 sent the ridge party inland.
+The preview included the midnight meal. The helm showed the return
+time and warned about recalling the party. Reload on tick 214 and
+resume. On tick 302 the wider survey and 16 gold arrived at 06:12
+as promised, with one meal left and travel back at 1×. Keep the
+clock running so long expeditions compete with trading deadlines.
