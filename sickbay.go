@@ -31,12 +31,12 @@ func (c *shipCompany) illnessRisk() int {
 // Named crew recover independently of their current assignment.
 func (gs *GameState) recoverLeaders() {
 	c := &gs.company
-	rate := 10 * c.recoveryRate()
+
 	heal := func(p *character, name string) {
 		if p.Health <= 0 || p.TreatBy != 0 || p.Health >= p.maxHealth() {
 			return
 		}
-		p.Health = min(p.maxHealth(), p.Health+rate)
+		p.Health = min(p.maxHealth(), p.Health+c.mealHealing(p))
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s recovering · Health %d", name, p.Health))})
 	}
 	heal(&c.Profile, c.Captain)

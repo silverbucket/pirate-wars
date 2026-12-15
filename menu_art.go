@@ -236,13 +236,17 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		if ViewType == world.ViewTypeDock && gs.stores.Reserve {
 			gold = fmt.Sprintf("%dg free", gs.spendableGold())
 		}
+		rations := fmt.Sprintf("%d rations", gs.stores.Food)
+		if gs.stores.Food == 1 {
+			rations = "1 ration"
+		}
 		for i, stat := range []struct {
 			icon  menuIcon
 			label string
 		}{
 			{coinIcon, gold},
 			{shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())},
-			{breadIcon, fmt.Sprintf("%d rations", gs.stores.Food)}} {
+			{breadIcon, rations}} {
 			x := left - 219 + i*152
 			stat.icon.draw(dst, x, h-103, 39)
 			drawTextFace(dst, stat.label, x+47, h-94, gfx.FaceTitle(), menuGold)

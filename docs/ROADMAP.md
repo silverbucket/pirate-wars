@@ -1441,3 +1441,23 @@ succession and reload, K, Right, Z showed Anous as captain with
 Care +1. Barbara still named Storm in the accounts of her scar
 and unpaid wages. Keep the voyage log for dated events and the
 Bonds page for what each hero remembers.
+
+### A seat at supper
+
+On the build based on `f057100`, use seed 42 at 1280×800. Press
+Enter, M, B, Escape, H, R, F and Escape twice. Give Barbara Morse
+and Storm Oiltown 60 health each for this comparison. Save with
+four rations and 75 morale. Press K, Right, Z and tap Supper.
+Barbara offered to tell a story about her lost crew. The choice
+showed one ration spent and three meals left. Tap Together.
+Bonds showed Affection +1 and named Storm. Return to the helm,
+reload and wait until midnight. At tick 240 both had 75 health,
+two rations remained and morale stayed at 75.
+
+Reload before supper. Press K, Right, Z, Space, Escape. Deferring
+kept all four rations. Press Space, 2. Feast raised morale to 83.
+Return to the helm, reload and wait until tick 240. Both had
+70 health. Repeat with one ration. The invitation warned that
+supper would leave too little for tonight. With no rations both
+choices stayed disabled. A friend’s ambition doubles their help
+at midnight. Only the strongest friendship aboard helps the captain.

@@ -61,6 +61,10 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 	} else {
 		add(mugIcon, favor, fmt.Sprintf("Bring 1 %s to Recruit · Select %s and press F.", good.Label(), h.Name))
 	}
+	if h.Supper.Choice != noSupper {
+		title, line := h.supperMemory(c)
+		add(portrait(h.Supper.Captain), title, line)
+	}
 	if h.Vouched {
 		p := h.Promise
 		switch p.State {
@@ -141,6 +145,11 @@ func (gs *GameState) bondsScreen() overlayScreen {
 	if len(c.Companions) > 0 {
 		rows = append(rows, gs.heroControls())
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Profile (P)", style: btnInfo, do: gs.toggleProfile}, {label: "Heroes (Esc)", style: btnGhost, do: gs.backFromCrew}}})
+	buttons := []overlayAction{{label: "Profile (P)", style: btnInfo, do: gs.toggleProfile}}
+	if gs.canInvite() {
+		buttons = append(buttons, overlayAction{label: "Supper (Space)", style: btnSuccess, do: gs.openSupper})
+	}
+	buttons = append(buttons, overlayAction{label: "Heroes (Esc)", style: btnGhost, do: gs.backFromCrew})
+	rows = append(rows, overlayRow{buttons: buttons})
 	return overlayScreen{title: "Bonds", subtitle: h.Name, rows: rows}
 }
