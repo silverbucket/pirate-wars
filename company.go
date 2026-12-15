@@ -292,6 +292,7 @@ func (gs *GameState) browsingHeroes() bool {
 
 func crewKeyMap() KeyMap {
 	km := KeyMap{
+		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
 		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
 		{key: []string{"P"}, label: "Profile", exec: func(gs *GameState) {
 			if gs.companyPage == heroesPage || gs.companyPage == captainPage || gs.companyPage == postsPage {
@@ -359,6 +360,9 @@ func (gs *GameState) crewScreen() overlayScreen {
 	}
 	if len(c.Companions) > 0 {
 		rows = append(rows, gs.heroControls())
+	}
+	if p, name, _ := gs.nextPatient(); p.TreatBy != 0 {
+		rows[0] = overlayRow{kind: rowCallout, height: 56, text: name + " · Treat before " + gs.returnTime(p.TreatBy), buttons: []overlayAction{{label: "Wounds (X)", style: btnWarn, do: gs.openPatient}}}
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("FIRST OFFICER   ·   %s   ·   %s", c.Officer.Name, c.Duty)})
 	if gs.job.accepted {

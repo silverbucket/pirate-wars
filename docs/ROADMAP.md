@@ -1293,3 +1293,23 @@ two hands still wounded. Repeat the refusal with the captain at
 30 health. The button was absent and B explained the threshold
 without taking the prize. Keep health attached to the person
 when posts change.
+
+### A day to treat a serious wound
+
+On the build based on `e200fb8`, repeat seed 42 at 1280×800 with
+11 hands. Hire Barbara Morse and assign her as master-at-arms.
+At ticks 577 and 864 use H, D, B, C, Escape. At 938 press H, D.
+Barbara had 50 health. The preview showed 20 after boarding and
+a day to prevent a scar. Tap Board, claim and dismiss. Save here.
+K and a tap on Wounds opened Barbara’s profile. The treatment
+prompt initially hid Luck. With the shorter prompt all eight
+attributes remained visible. Tap Treat to spend the last ration
+and restore 50 health.
+
+Reload at tick 938 and wait. Midnight used the last ration. The
+six-hour reminder appeared on tick 1118. On tick 1178 Barbara
+still had 20 health, now with a scar. Reload and check K, H, Right,
+P. Her maximum stayed at 90. For the other treatment choice,
+repeat the first refusal with the captain at 50 health. Board,
+claim, dismiss and assign Barbara as surgeon. K, X, X restored
+the captain from 20 to 50 and left both rations aboard.

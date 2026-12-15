@@ -217,6 +217,7 @@ func (gs *GameState) processTick() {
 		gs.fleetTick()
 		gs.formerTick()
 		gs.upkeepTick()
+		gs.woundTick()
 		if gs.stores.Morale > 0 {
 			gs.expeditionTick()
 		}

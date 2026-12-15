@@ -78,6 +78,8 @@ func (gs *GameState) dispatchReason() string {
 		return "Sloop unavailable."
 	case h == nil || h == &c.Officer:
 		return "Assign a companion to the helm · K, A, select, E."
+	case h.Profile.TreatBy != 0:
+		return "Treat their wound before dispatch."
 	case h.Station != "":
 		return "Relieve your helmsman of their other post."
 	case h.trust() < 3:
@@ -295,7 +297,7 @@ func (gs *GameState) validFleet() bool {
 		return f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust() < 3 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if f.Port == "" || dest == nil || f.Destination == f.Port || h.Name == "" || h.trust() < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
 		return false
 	}
 	if !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity || math.IsNaN(f.Progress) || f.Progress < 0 || f.Progress >= 1 {
