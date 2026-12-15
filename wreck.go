@@ -161,7 +161,7 @@ func (gs *GameState) nearbyWreck() *wreck {
 
 func (gs *GameState) salvage(w *wreck) {
 	if gs.player.GetSail() != sailing.SailFurled {
-		gs.setNotice("Furl sails (3) to recover the strongbox")
+		gs.showDiscoveryNotice()
 		return
 	}
 	defer gs.recognizeAmbition(gs.careerProgress())

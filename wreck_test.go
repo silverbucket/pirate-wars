@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/common"
@@ -47,11 +48,8 @@ func TestTavernWreckPaysOnceAfterFurling(t *testing.T) {
 	if found := gs.nearbyWreck(); found == nil || !found.known || found.pos != w.pos || !common.IsPositionAdjacent(found.pos, gs.player.GetPos()) {
 		t.Fatal("course did not end beside the marked wreck")
 	}
-	keys("1", "Enter")
-	if gs.hold.Gold != gold {
-		t.Fatal("salvaged under sail")
-	}
-	keys("3", "Enter", "Enter")
+	checkDiscoveryPrompt(t, gs, "salvage")
+	keys("Enter", "Enter")
 	if gs.hold.Gold != gold+wreckGold || gs.nearbyWreck() != nil {
 		t.Fatal("strongbox did not pay exactly once")
 	}
@@ -65,4 +63,24 @@ func TestTavernWreckPaysOnceAfterFurling(t *testing.T) {
 	if _, err := s.restore(gs.logger); err == nil {
 		t.Fatal("accepted unknown wreck")
 	}
+}
+
+// Check the banner before the next tick, including after a blocked attempt.
+func checkDiscoveryPrompt(t *testing.T, gs *GameState, verb string) {
+	t.Helper()
+	gold := gs.hold.Gold
+	ready := func() {
+		t.Helper()
+		if hint := gs.activeNotice(); strings.Contains(hint, "Furl") || !strings.Contains(hint, "Enter to "+verb) || gs.newShipStatus().Speed != 0 {
+			t.Fatalf("furled at %v tiles/tick with hint %q", gs.newShipStatus().Speed, hint)
+		}
+	}
+	ready()
+	gs.handleKeyPress("1")
+	gs.handleKeyPress("Enter")
+	if hint := gs.activeNotice(); !strings.Contains(hint, "Furl") || gs.hold.Gold != gold {
+		t.Fatalf("attempted %s under sail: %q, gold %d", verb, hint, gs.hold.Gold)
+	}
+	gs.handleKeyPress("3")
+	ready()
 }

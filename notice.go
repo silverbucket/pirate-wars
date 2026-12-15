@@ -18,8 +18,9 @@ const noticeDuration = 2500 * time.Millisecond
 
 // notice is a short-lived message shown across the top of the viewport.
 type notice struct {
-	text    string
-	shownAt time.Time
+	text      string
+	shownAt   time.Time
+	discovery bool
 }
 
 // setNotice replaces any message on screen with text.
@@ -27,17 +28,40 @@ func (gs *GameState) setNotice(text string) {
 	gs.notice = notice{text: text, shownAt: time.Now()}
 }
 
+// The watch can furl on arrival, and the player can change sail while
+// the banner is visible. Resolve the next action when drawing it.
+func (gs *GameState) showDiscoveryNotice() {
+	gs.notice = notice{shownAt: time.Now(), discovery: true}
+}
+
+func (gs *GameState) discoveryHint(action string) string {
+	if gs.player.GetSail() == sailing.SailFurled {
+		return "Press Enter to " + action + "."
+	}
+	return "Furl sails (3) and press Enter to " + action + "."
+}
+
 // activeNotice returns the message still within its display window, or "".
 func (gs *GameState) activeNotice() string {
-	if gs.notice.text == "" || time.Since(gs.notice.shownAt) > noticeDuration {
-		if ViewType == world.ViewTypeMainMap && !gs.paused && gs.player != nil {
-			if port := gs.adjacentDockTown(); port != nil && gs.standing(port.GetFlag()).Reopens != 0 && (gs.player.GetSail() == sailing.SailFurled || gs.markedPort() == port) {
-				return gs.refusal(port.GetFlag())
+	if time.Since(gs.notice.shownAt) <= noticeDuration {
+		if gs.notice.discovery {
+			if gs.nearbyChest() != nil {
+				return "Treasure ashore · " + gs.discoveryHint("dig")
 			}
+			if gs.nearbyWreck() != nil {
+				return "Wreck alongside · " + gs.discoveryHint("salvage")
+			}
+		} else if gs.notice.text != "" {
+			return gs.notice.text
 		}
-		return ""
 	}
-	return gs.notice.text
+
+	if ViewType == world.ViewTypeMainMap && !gs.paused && gs.player != nil {
+		if port := gs.adjacentDockTown(); port != nil && gs.standing(port.GetFlag()).Reopens != 0 && (gs.player.GetSail() == sailing.SailFurled || gs.markedPort() == port) {
+			return gs.refusal(port.GetFlag())
+		}
+	}
+	return ""
 }
 
 // pausedBannerRect computes the paused banner frame for both drawing and hit-testing.

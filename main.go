@@ -208,13 +208,13 @@ func (gs *GameState) processTick() {
 	gs.resolveSailingTick()
 	if near == nil && gs.nearbyWreck() != nil {
 		gs.travelRate, gs.tickProgress = 1, 0
-		gs.setNotice("Wreck alongside · Furl (3) and salvage (Enter)")
+		gs.showDiscoveryNotice()
 	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.sightLights()
 	if gs.player.MovedThisTick() && gs.nearbyChest() != nil {
 		gs.travelRate, gs.tickProgress = 1, 0
-		gs.setNotice("Treasure ashore · Furl (3) and dig (Enter)")
+		gs.showDiscoveryNotice()
 	}
 	gs.checkHull()
 	gs.squallTick(warned)

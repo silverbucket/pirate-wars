@@ -69,11 +69,8 @@ func TestTreasureClueAndSinglePayment(t *testing.T) {
 	reload()
 	sail()
 	gold := gs.hold.Gold
-	keys("1", "Enter")
-	if gs.hold.Gold != gold {
-		t.Fatal("dug under sail")
-	}
-	keys("3", "Enter", "Enter")
+	checkDiscoveryPrompt(t, gs, "dig")
+	keys("Enter", "Enter")
 	reload()
 	keys("Enter")
 	if gs.hold.Gold != gold+chestGold || gs.nearbyChest() != nil || gs.treasureClue() != nil {
