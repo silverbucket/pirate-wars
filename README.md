@@ -103,8 +103,10 @@ The first officer steers by default. Press **K**, **A**, then **← / →** to
 compare heroes. Press **E** to put the selected hero at the helm. Press
 **E** again to leave green hands on watch. Set sail and press **N** to
 have them hold your heading and sail setting. They stop before a waypoint
-turn, land, traffic or shoals at full sail. Assign a helmsman for port
-routes and pursuit.
+turn, land, traffic or shoals at full sail. The notice and captain’s log
+(**G**) explain the stop. At shoals, **2** then **N** resumes safely at
+half sail. Taking the helm at full sail (**1**) costs one hull per
+shallow tile. Assign a helmsman for port routes and pursuit.
 
 A dedicated helmsman adds 10% speed while steering. A first officer or
 specialist who also steers gives up those ten percentage points. Every

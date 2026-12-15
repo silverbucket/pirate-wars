@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/common"
@@ -119,7 +120,7 @@ func TestGreenWatchHoldsHeadingUntilLand(t *testing.T) {
 			t.Fatal("green hands changed heading or sail setting")
 		}
 	}
-	if gs.course.Active || gs.player.GetPos() != water || gs.player.GetSail() != sailing.SailFurled || gs.damage != 0 {
+	if gs.course.Active || gs.player.GetPos() != water || !strings.Contains(gs.activeNotice(), "Land ahead") || gs.player.GetSail() != sailing.SailFurled || gs.damage != 0 {
 		t.Fatal("watch failed to stop safely before land", gs.activeNotice())
 	}
 }
@@ -145,7 +146,7 @@ func TestGreenWatchStopsForShoalsAndTurns(t *testing.T) {
 	gs.handleKeyPress("2")
 	gs.handleKeyPress("N")
 	gs.processTick()
-	if gs.course.Active || len(gs.course.Points) != 1 || gs.player.GetPos() != from || gs.player.GetSail() != sailing.SailFurled {
+	if gs.course.Active || len(gs.course.Points) != 1 || gs.player.GetPos() != from || gs.player.GetSail() != sailing.SailFurled || !strings.Contains(gs.activeNotice(), "Turn "+common.FacingLabel(common.TackStarboard(gs.player.GetFacing()))) {
 		t.Fatal("watch attempted turn or discarded orders")
 	}
 }
@@ -171,5 +172,105 @@ func TestRelievingHelmStopsPassage(t *testing.T) {
 	gs.company.Helm = common.TotalTowns + 2
 	if gs.company.valid() {
 		t.Fatal("accepted a missing helmsman")
+	}
+}
+
+func TestGreenWatchExplainsShoalCostAndSafeOrder(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	for _, manual := range []bool{false, true} {
+		ViewType = world.ViewTypeMainMap
+		gs := newVoyage(zap.NewNop().Sugar(), 42)
+		from := gs.player.GetPos()
+		ahead := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
+		gs.world.SetPositionType(ahead, common.TerrainTypeShallowWater)
+		for _, key := range []string{"K", "A", "E", "K", "1", "N", "R"} {
+			gs.handleKeyPress(key)
+		}
+		gs.advanceTravel(4)
+		if gs.course.Active || gs.travelRate != 1 || gs.player.GetPos() != from || !strings.Contains(gs.activeNotice(), "1 hull per tile") || len(gs.history) == 0 || string(gs.history[len(gs.history)-1].Event) != gs.activeNotice() {
+			t.Fatal("missing shoal warning or unsafe movement", gs.activeNotice())
+		}
+		want := 0
+		if manual {
+			gs.handleKeyPress("1")
+			want = 1
+		} else {
+			gs.handleKeyPress("2")
+			gs.handleKeyPress("N")
+		}
+		for range 100 {
+			gs.processTick()
+			if gs.player.GetPos() != from {
+				break
+			}
+		}
+		if gs.player.GetPos() != ahead || gs.damage != want {
+			t.Fatalf("manual=%v: position %v, damage %d", manual, gs.player.GetPos(), gs.damage)
+		}
+	}
+}
+
+func TestGreenWatchWaitsForTraffic(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	from := gs.player.GetPos()
+	ahead := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
+	gs.world.SetPositionType(ahead, common.TerrainTypeDeepWater)
+	gs.npcs.GetList()[0].SetPos(ahead)
+	gs.company.Helm = greenWatch
+	gs.handleKeyPress("2")
+	gs.handleKeyPress("N")
+	gs.processTick()
+	if gs.course.Active || gs.player.GetPos() != from || !strings.Contains(gs.activeNotice(), "Traffic ahead") {
+		t.Fatal("missing traffic warning", gs.activeNotice())
+	}
+}
+
+func TestGreenWatchResumesAtManuallyReachedWaypoint(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	for _, another := range []bool{false, true} {
+		ViewType = world.ViewTypeMainMap
+		gs := newVoyage(zap.NewNop().Sugar(), 42)
+		gs.company.Helm = greenWatch
+		from := gs.player.GetPos()
+		delta := common.FacingToDelta(gs.player.GetFacing())
+		first := common.AddDirection(from, delta)
+		last := common.AddDirection(first, delta)
+		gs.world.SetPositionType(first, common.TerrainTypeDeepWater)
+		gs.world.SetPositionType(last, common.TerrainTypeDeepWater)
+		gs.addWaypoint(first)
+		if another {
+			gs.addWaypoint(last)
+		}
+		gs.handleKeyPress("2")
+		for range 100 {
+			gs.processTick()
+			if gs.player.GetPos() != from {
+				break
+			}
+		}
+		if gs.player.GetPos() != first {
+			t.Fatal("manual approach missed waypoint")
+		}
+		entries := len(gs.history)
+		gs.handleKeyPress("2")
+		gs.handleKeyPress("N")
+		for range 100 {
+			gs.processTick()
+			if !gs.course.Active {
+				break
+			}
+		}
+		want := first
+		if another {
+			want = last
+		}
+		if gs.player.GetPos() != want || len(gs.course.Points) != 0 || gs.player.GetSail() != sailing.SailFurled || gs.activeNotice() != "Final waypoint reached" || len(gs.history) != entries {
+			t.Fatalf("resume at waypoint (another=%v): pos %v, queued %v, notice %q", another, gs.player.GetPos(), gs.course.Points, gs.activeNotice())
+		}
 	}
 }

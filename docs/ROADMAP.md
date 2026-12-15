@@ -237,16 +237,45 @@ paused travel alongside at tick 577. H hailed the same merchant. Neither
 order made a demand. The regression test also reloads alongside and
 checks the Ignore preference.
 
-### Remaining delegation playtests
+### Watch limits, voyage costs and repeated encounters
 
-Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
+The following checks ran on the build based on `56336b1`. See the
+[company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea).
 
-1. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
-2. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare specialist development beyond the helm after repeated service.
-3. Compare repeat encounters while hands recover. Check how a weakened crew changes the choice to withdraw, clash or board.
-4. Revisit independent ships after the single-ship playtests pass.
+**Watch limits.** In two scripted 1280×800 runs on seed 42, the first
+tile ahead was set to shallow water. K, A, E, K put green hands in charge.
+Full sail, N and R brought the ship to a stop on tick 1 before entering
+the shoals. The banner and G explained both options. With 2 then N the
+watch crossed at tick 5 without damage. Taking manual control with 1
+crossed at tick 3 and cost one hull. Tests also checked separate calls
+for land, traffic and a required turn.
+
+Two follow-up 1280×800 runs on seed 42 used deep water for the first
+two tiles ahead. With green hands available, the captain sailed manually
+to the first plotted waypoint at tick 4. Pressing 2 then N there ended a
+one-point course at tick 5 without moving again. With a second waypoint
+straight ahead, the watch carried on and stopped there at tick 8. Both
+runs showed “Final waypoint reached” and no spurious turn in the log.
+
+**Tight budget.** In the seed 42 voyage test, 12 gold covered a 2 gold
+repair kit, two rations at 2 gold each and 6 gold in protected wages.
+The quartermaster’s order bought food on departure. A second kit was
+blocked. The boatswain restored 90 hull to 100 at midnight. After a reload
+the watch reached the marked port, made payroll without arrears and
+served a third meal from the cook’s savings.
+
+**Repeated encounters.** The seed 42 replay started with 11 hands.
+Barbara Morse led a boarding at tick 577. Three were wounded and one
+recovered at tick 720. A nine-hand trader refused at tick 864. Withdrawing
+cost only the demand. Barbara’s 1 XP reduced the next equal boarding to
+two injuries, or carried over to save hull when reassigned as master
+gunner. A third merchant with 13 hands appeared at tick 938. Repeated
+boarding left three ready hands and full hull. Two clashes left nine ready
+and 82 hull. Barbara reached 3 XP on both paths.
 
 ## Independent commands
+
+Track the first independent trading voyage in [#119](https://github.com/silverbucket/pirate-wars/issues/119).
 
 Defer fleet management until one ship can reliably navigate, trade, handle encounters, pay and feed its crew, and resume orders after a reload. Officers must retain their skills and history across assignments.
 
