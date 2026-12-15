@@ -1,0 +1,72 @@
+package main
+
+import (
+	"testing"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	logger := zap.NewNop().Sugar()
+	gs := newVoyage(logger, 42)
+	gs.company.Hands = 11
+	keys := func(list ...string) {
+		for _, key := range list {
+			gs.handleKeyPress(key)
+		}
+	}
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "J", "K")
+	for range 577 {
+		gs.processTick()
+	}
+	keys("H", "J", "D", "Escape")
+	if gs.damage != 0 || gs.notoriety != 1 || gs.company.specialist(masterGunner) == nil {
+		t.Fatal("refusal or dismissal triggered combat")
+	}
+	reload := func() {
+		t.Helper()
+		loaded, err := gs.snapshot().restore(logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = loaded
+		gs.paused = false
+		keys("H")
+	}
+	reload()
+	ship := gs.hailedTrader()
+	if !gs.canClash() || ship.Response() != npc.Refused {
+		t.Fatal("missing refusal")
+	}
+	_, cost := gs.clashCost(ship)
+	if cost != 8 {
+		t.Fatalf("expected 8 hull cost, got %d", cost)
+	}
+	gs.damage = maxDamage - cost
+	keys("J")
+	gs.damage = 0
+	gs.hold.Cargo.Add(economy.GoodRum, gs.hold.Cargo.Capacity())
+	keys("J")
+	if ship.Response() != npc.Refused || gs.notoriety != 1 || gs.damage != 0 {
+		t.Fatal("unsafe or full hold clash")
+	}
+	gs.hold.Cargo.Remove(economy.GoodRum, gs.hold.Cargo.Capacity())
+	keys("J", "J", "Escape")
+	reload()
+	keys("J")
+	hero := gs.company.specialist(masterGunner)
+	if !gs.canClaim() || gs.hold.Cargo.Total() != 0 || hero.XP != 1 || hero.hullSaved() != 10 || gs.damage != cost || gs.notoriety != 3 {
+		t.Fatal("surrender, XP or cost did not persist exactly once")
+	}
+	keys("C", "J", "C")
+	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.damage != cost || gs.notoriety != 3 || hero.XP != 1 {
+		t.Fatal("repeated clash or claim")
+	}
+}

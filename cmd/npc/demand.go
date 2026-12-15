@@ -38,3 +38,10 @@ func (n *Npc) TransferPrize(hold *economy.CargoHold) int {
 	}
 	return taken
 }
+
+// Concede changes only a refusal on this shipment. Cargo still needs a claim.
+func (n *Npc) Concede() {
+	if n.response == Refused {
+		n.response = Yielded
+	}
+}

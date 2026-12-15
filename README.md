@@ -25,6 +25,15 @@ larger crew refuses. Demanding costs one notoriety either way. You can claim
 up to half the load, rounded down, once per shipment. The trader delivers
 the rest to its destination. Check the captain’s log for the result.
 
+After a refusal, **Escape** lets the trader go. **J** orders a clash to
+force surrender. Check the projected hull damage and prize first. A clash
+costs two more notoriety and is unavailable if it would sink your ship
+or there is no room for a prize. Press **C** separately to claim cargo.
+
+The captain leads by default. In **K → A**, select a companion and press
+**J** to appoint a master gunner. They prevent 4–14 points of hull damage
+based on XP, Courage and Luck. Each clash they lead earns 1 XP.
+
 ## Replay an opening
 
 Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.

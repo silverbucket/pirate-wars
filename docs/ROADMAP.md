@@ -200,6 +200,17 @@ led to tick 739. Leaving the choice open led to tick 762. All three
 runs ended at the berth with full hull. Tests checked the captain’s
 manual practice, the last waypoint, shadowing, reload and shoal estimates.
 
+### Delegating a refused demand
+
+On the build based on `60cac5f`, two scripted 1280×800 runs used seed 42
+with 11 hands and hired Barbara Morse. At tick 577 the trader carrying
+11 cloth refused the demand. In the first run the captain led the clash
+and finished with 84 hull. In the second, K, A, Right and a tap on Assign
+(J) put Barbara in charge. The hail preview showed 92 hull remaining and
+the Clash button produced that result. Both runs ended at 3 notoriety.
+Only C moved the five cloth. G showed the refusal, who forced surrender,
+the cost and the separate claim.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
