@@ -275,13 +275,51 @@ and 82 hull. Barbara reached 3 XP on both paths.
 
 ## Independent commands
 
-Track the first independent trading voyage in [#119](https://github.com/silverbucket/pirate-wars/issues/119).
+The [first trading voyage](#a-second-ship-under-independent-command)
+for [#119](https://github.com/silverbucket/pirate-wars/issues/119)
+put a trusted helmsman in command of a sloop. The two ships
+[share the channel](#sharing-the-channel). Check the
+[fleet report](#reading-the-fleet-report-at-sea) for delays, expenses,
+proceeds and the meeting port. A [recall](#recall-the-trading-sloop)
+before delivery returns the goods. After delivery the captain brings
+back the empty sloop and keeps the experience.
 
-Defer fleet management until one ship can reliably navigate, trade, handle encounters, pay and feed its crew, and resume orders after a reload. Officers must retain their skills and history across assignments.
+### Who should sail to Port Indigo?
 
-Start with one additional ship and one trading mission. On seed 42 with two seaworthy ships, promote a trusted helmsman, assign cargo and send them from Coral Gate to Port Indigo while you sail elsewhere. Verify the vacancy aboard your ship, the delivery in Port Indigo's market and a report accounting for cargo, expenses and proceeds. Reload mid-mission and check that the delivery and settlement each happen once. Replay with the helmsman aboard and compare your own crossing.
+On `f5109f0`, seed 42 at 1280×800, use the Coral Gate setup from
+[sharing hands](#sharing-hands-across-two-ships). Save after buying
+the sloop with B. Jorge Hunter has the helm. The flagship has eight
+hands, eight rations, five rum and 67 gold. Reload for each row and
+resume with Space. Make the sale or dispatch choice described below.
+Take the same letter to Old Lantern with Enter, J, Escape, N, R.
+Press Enter on arrival to collect 8 gold. Leave port, wait at sea,
+save and reload at tick 500. Compare balances at tick 2369.
 
-Add independent exploration, escort and raiding missions after the trading playtest passes and each activity works under direct command.
+| Sale of five rum | Sloop fee | Old Lantern arrival tick | Gold left | Meals left |
+| --- | ---: | ---: | ---: | ---: |
+| Coral Gate before departure | 0 | 44 | 79 | 3 |
+| Old Lantern on arrival | 0 | 44 | 69 | 3 |
+| Port Indigo with two hired hands | 3 | 47 | 76 | 3 |
+| Port Indigo with one hired hand and one company hand | 2 | 51 | 77 | 3 |
+| Port Indigo with two company hands | 1 | 55 | 78 | 7 |
+
+Keep Jorge aboard for the first two runs. Enter, M, 3, V sold all
+five rum for 20 gold at Coral Gate or 10 at Old Lantern. Escape
+twice returned to sea.
+
+For Port Indigo, press Enter, S, L and cycle Left to the destination.
+The default hires both sailors. Tap Hands once for a mixed watch
+or twice for two company hands. Tap Dispatch or press D. Green
+hands took the helm. Escape twice, K, A, E, K put Hailey in charge.
+On tick 2368 Port Indigo's stock rose from zero to five and the purse
+rose by 20 gold. Save, reload and advance one tick. K, W showed the
+same sale and expenses. Stock stayed at five and Jorge kept 1 XP.
+
+Selling at Coral Gate left the most gold and kept Jorge aboard.
+Sending two company hands left enough food for seven meals for the
+six hands aboard. The flagship arrived 11 ticks later. Jorge and
+both hands were still at Port Indigo. Show the projected meals with
+the speed penalty before dispatch.
 
 ## Tracking
 
