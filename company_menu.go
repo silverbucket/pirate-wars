@@ -15,6 +15,7 @@ const (
 	handsPage
 	postsPage
 	shipPage
+	gearPage
 )
 
 var postKeys = [...]string{"F", "D", "R", "L", "B", "T", "J", "V"}
@@ -43,6 +44,7 @@ func companyNav() KeyMap {
 		page("U", handsPage),
 		page("A", postsPage),
 		page("S", shipPage),
+		page("I", gearPage),
 		journal,
 		{label: "Helm", key: []string{"K"}, exec: func(gs *GameState) { ViewType = world.ViewTypeMainMap }},
 	}
@@ -65,7 +67,7 @@ func (gs *GameState) companyButtons() []button {
 }
 
 func (p companyPage) label() string {
-	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship"}[p]
+	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear"}[p]
 }
 
 func (gs *GameState) heroPost() string {

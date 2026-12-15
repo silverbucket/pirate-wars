@@ -59,6 +59,7 @@ type shipCompany struct {
 	Hands        int
 	Wounded      int
 	Helm         int
+	Spyglass     glassOwner
 	CaptainPlots bool
 	Training     int
 	Teacher      string
@@ -140,6 +141,9 @@ func (c *shipCompany) valid() bool {
 		if !seen[id] {
 			return false
 		}
+	}
+	if c.Spyglass < glassCaptain || (c.Spyglass > 0 && !seen[int(c.Spyglass)-1]) {
+		return false
 	}
 	return seen[0] && c.validStations() && (c.Helm == greenWatch || c.helmsman() != nil)
 }
@@ -272,12 +276,12 @@ func crewKeyMap() KeyMap {
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},
 		{key: []string{"Q"}, label: "Quartermaster", exec: func(gs *GameState) { gs.assign(quartermaster) }},
 		{key: []string{"Left"}, label: "Previous hero", exec: func(gs *GameState) {
-			if gs.browsingHeroes() {
+			if gs.browsingHeroes() || gs.companyPage == gearPage {
 				gs.cycleHero(-1)
 			}
 		}},
 		{key: []string{"Right"}, label: "Next hero", exec: func(gs *GameState) {
-			if gs.browsingHeroes() {
+			if gs.browsingHeroes() || gs.companyPage == gearPage {
 				gs.cycleHero(1)
 			}
 		}},
@@ -301,6 +305,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case gearPage:
+		return gs.gearScreen()
 	case captainPage:
 		return gs.captainScreen()
 	case handsPage:

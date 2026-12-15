@@ -143,6 +143,8 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 			return 4, hatIcon
 		case shipPage:
 			return 6, shipIcon
+		case gearPage:
+			return 4, spyglassIcon
 		case postsPage:
 			return 4, wheelIcon
 		}
