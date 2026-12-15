@@ -88,6 +88,8 @@ for 3 gold. Watch the gold ring on the chart. The sloop shares the
 water with your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows
 when it is waiting. A moored sloop leaves the berth free.
+At sea, press **K** then **W** to check progress, sale proceeds
+and where to meet your officer. Give orders at the shipwright.
 
 To bring the sloop to your current port, open Fleet and press **C**.
 Recall costs another 3 gold. Before delivery this cancels the sale
@@ -303,7 +305,7 @@ Give the requested cargo with **F** once per hero to earn 1 XP each.
 
 Press **K** at the helm to open the company. Use the footer to jump between
 Captain (**C**), Heroes (**H**), Crew (**U**), Assignments (**A**), Ship
-(**S**) and Journal (**G**). **K** returns to the helm. The clock stops
+(**S**), Gear (**I**), Fleet (**W**) and Journal (**G**). **K** returns to the helm. The clock stops
 while you review the watch.
 
 On Assignments, use **← / →** to choose a hero. **N** or **Q** promotes

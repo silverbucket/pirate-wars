@@ -43,7 +43,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	rows := []overlayRow{{kind: rowSection, text: "INDEPENDENT COMMAND   ·   TRADING SLOOP"}}
 	switch {
 	case f.Destination != "":
-		rows = append(rows, gs.sloopReport()...)
+		rows = append(rows, gs.sloopReport(true)...)
 	case f.Port != "" && f.Port != gs.dockTown.GetID():
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + gs.towns.GetByID(f.Port).GetName(), subtext: "Visit that shipwright to dispatch your sloop."})
 	default:
@@ -88,7 +88,31 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	return overlayScreen{title: "Fleet", subtitle: gs.dockTown.GetName(), rows: rows}
 }
 
-func (gs *GameState) sloopReport() []overlayRow {
+func (gs *GameState) fleetOverview() overlayScreen {
+	f := gs.fleet
+	screen := overlayScreen{title: "Fleet", subtitle: "Trading sloop"}
+	switch {
+	case f.Destination != "":
+		screen.rows = gs.sloopReport(false)
+		if f.ReturnPort == "" {
+			screen.rows = append(screen.rows, overlayRow{text: fmt.Sprintf("Recall at a shipwright (S, L) for %dg.", passageCost)})
+		}
+	case f.Port != "":
+		port := gs.towns.GetByID(f.Port)
+		screen.rows = []overlayRow{
+			{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port)},
+			{text: "Visit the shipwright there (S, L) to dispatch your sloop."},
+		}
+	default:
+		screen.rows = []overlayRow{
+			{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Buy a sloop for %dg at a shipwright (S, L)", sloopCost), subtext: fmt.Sprintf("Carry up to %d goods · Crew and provisions cost %dg per trip.", sloopCapacity, passageCost)},
+			{kind: rowCallout, icon: hatIcon, text: "Give the helm to a companion with +3 trust", subtext: "Relieve them of other posts and stow their spyglass first."},
+		}
+	}
+	return screen
+}
+
+func (gs *GameState) sloopReport(atYard bool) []overlayRow {
 	f := gs.fleet
 	port := gs.towns.GetByID(f.target())
 	status := gs.towns.GetByID(f.Port).GetName() + " → " + port.GetName()
@@ -107,7 +131,9 @@ func (gs *GameState) sloopReport() []overlayRow {
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("%d %s · %dg expenses", f.Units, f.Good, expenses), subtext: detail})
 	}
-	if f.waiting() {
+	if f.waiting() && !atYard {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Waiting at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port) + " · Rejoin at the shipwright (S, L, R)."})
+	} else if f.waiting() {
 		reason := gs.rejoinReason()
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Waiting at " + port.GetName(), subtext: reason, buttons: []overlayAction{{label: "Rejoin (R)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.collectSloop}}})
 	} else {
@@ -120,7 +146,7 @@ func (gs *GameState) sloopReport() []overlayRow {
 		}
 		rows = append(rows, overlayRow{text: progress})
 	}
-	if f.ReturnPort == "" && (!f.Delivered || gs.dockTown != port) {
+	if atYard && f.ReturnPort == "" && (!f.Delivered || gs.dockTown != port) {
 		reason := gs.purchaseReason(passageCost)
 		detail := "Cancel the sale and bring the cargo back here."
 		if f.Delivered {

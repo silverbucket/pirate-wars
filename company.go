@@ -343,6 +343,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case fleetPage:
+		return gs.fleetOverview()
 	case gearPage:
 		return gs.gearScreen()
 	case captainPage:

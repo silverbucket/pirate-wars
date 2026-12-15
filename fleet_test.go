@@ -1,6 +1,8 @@
 package main
 
 import (
+	"reflect"
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/common"
@@ -66,9 +68,24 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if port := gs.adjacentDockTown(); port == nil || port.GetName() != "Old Lantern" || len(gs.fleet.Route) == 0 {
 		t.Fatal("flagship and sloop should take separate routes")
 	}
+	checkReport := func(want string) {
+		t.Helper()
+		before := gs.snapshot()
+		keys("K", "W")
+		screen := gs.crewScreen()
+		_, buttons := gs.overlayLayout(screen)
+		if screen.title != "Fleet" || len(buttons) != 0 || len(screen.rows) < 3 || !strings.Contains(screen.rows[2].text, want) {
+			t.Fatalf("unexpected fleet report: %+v", screen)
+		}
+		keys("D", "R", "K")
+		if ViewType != world.ViewTypeMainMap || !reflect.DeepEqual(before.Fleet, gs.snapshot().Fleet) {
+			t.Fatal("report changed orders")
+		}
+	}
 	mid := gs.snapshot()
 	t.Run("shared traffic", func(t *testing.T) { checkSloopTraffic(t, mid) })
 	reload(mid)
+	checkReport("tiles left")
 	dest := gs.towns.GetByID(gs.fleet.Destination)
 	for range 3000 {
 		market := dest.Market()
@@ -86,6 +103,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	}
 	after := gs.snapshot()
 	reload(after)
+	checkReport("Waiting at Port Indigo")
 	gs.processTick()
 	if gs.hold.Gold != after.Gold || gs.towns.GetByID(gs.fleet.Destination).Market().Stock(economy.GoodRum) != dest.Market().Stock(economy.GoodRum) {
 		t.Fatal("duplicate settlement")

@@ -1208,3 +1208,19 @@ Reload and tap Rejoin on tick 939 to recover five rum. Without
 recall, Port Indigo paid 20g on tick 2368. Press C to call the
 sloop back and reload. The empty return took 569 tiles and ended
 on tick 3725. Enter, S, L, R collected Jorge with 1 XP.
+
+### Reading the fleet report at sea
+
+On the build based on `d6698b5`, repeat the 1280×800 seed 42 traffic
+test. Press K and tap Fleet. The report showed Jorge waiting for
+traffic with 560 tiles left. In the moving replay on tick 497,
+K, W, G, W returned from the journal with 431 tiles left. K returned
+to the helm. Recall at Old Lantern showed 139 tiles back and 6g
+spent. On tick 939 Fleet showed the officer within docking range.
+Rejoin at the shipwright and check Fleet again. The sloop stayed at
+Old Lantern and all five rum were aboard the flagship.
+
+Reload tick 497 and let the sale finish. On tick 2368 Fleet showed
+20g received, 17g before cargo cost and a bearing southeast to Port
+Indigo, 695 tiles away. Keep orders at the shipwright so players
+can check a distant sale without committing to a return voyage.
