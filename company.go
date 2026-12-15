@@ -289,6 +289,7 @@ func (gs *GameState) openCrew() {
 func (gs *GameState) cycleHero(step int) {
 	n := 1 + len(gs.company.Companions)
 	gs.heroIndex = (gs.heroIndex + n + step) % n
+	gs.bondPage = 0
 }
 
 func (gs *GameState) assign(duty assignment) {
@@ -332,15 +333,16 @@ func (gs *GameState) browsingHeroes() bool {
 
 func crewKeyMap() KeyMap {
 	km := KeyMap{
+		{key: []string{"Z"}, label: "Bonds", exec: (*GameState).openBonds},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
 		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
 		{key: []string{"P"}, label: "Profile", exec: func(gs *GameState) {
-			if gs.companyPage == heroesPage || gs.companyPage == captainPage || gs.companyPage == postsPage {
+			if gs.companyPage == heroesPage || gs.companyPage == captainPage || gs.companyPage == postsPage || gs.companyPage == bondsPage {
 				gs.toggleProfile()
 			}
 		}},
-		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.selectStat(1) }},
-		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.selectStat(-1) }},
+		{key: []string{"Down"}, label: "Next attribute", exec: func(gs *GameState) { gs.moveCrewSelection(1) }},
+		{key: []string{"Up"}, label: "Previous attribute", exec: func(gs *GameState) { gs.moveCrewSelection(-1) }},
 		{key: []string{"Enter"}, label: "Improve", exec: (*GameState).improveStat},
 		{key: []string{"1"}, label: "Full sail bonus", exec: func(gs *GameState) { gs.chooseHelmPerk(fullSailPerk) }},
 		{key: []string{"2"}, label: "Half sail bonus", exec: func(gs *GameState) { gs.chooseHelmPerk(halfSailPerk) }},
@@ -350,14 +352,14 @@ func crewKeyMap() KeyMap {
 		{key: []string{"N"}, label: "Navigator", exec: func(gs *GameState) { gs.assign(navigator) }},
 		{key: []string{"Q"}, label: "Quartermaster", exec: func(gs *GameState) { gs.assign(quartermaster) }},
 		{key: []string{"Left"}, label: "Previous hero", exec: func(gs *GameState) {
-			if gs.browsingHeroes() || gs.companyPage == gearPage {
+			if gs.browsingHeroes() || gs.companyPage == gearPage || gs.companyPage == bondsPage && !gs.sheetOpen {
 				gs.cycleHero(-1)
 			} else if gs.companyPage == memorialPage {
 				gs.turnMemorial(-1)
 			}
 		}},
 		{key: []string{"Right"}, label: "Next hero", exec: func(gs *GameState) {
-			if gs.browsingHeroes() || gs.companyPage == gearPage {
+			if gs.browsingHeroes() || gs.companyPage == gearPage || gs.companyPage == bondsPage && !gs.sheetOpen {
 				gs.cycleHero(1)
 			} else if gs.companyPage == memorialPage {
 				gs.turnMemorial(1)
@@ -383,6 +385,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case bondsPage:
+		return gs.bondsScreen()
 	case memorialPage:
 		return gs.memorialScreen()
 	case fleetPage:
@@ -447,7 +451,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{
 		{label: "Hero profile (P)", style: btnInfo, do: gs.toggleProfile},
-		{label: "Captain stats (C)", style: btnPrimary, do: func() { gs.companyPage = captainPage }},
+		{label: "Bonds (Z)", style: btnPrimary, do: gs.openBonds},
 		{label: "Helm (Esc)", style: btnGhost, do: gs.backFromCrew},
 	}})
 	return overlayScreen{title: "Your crew", subtitle: fmt.Sprintf("Hero %d of %d", gs.heroIndex+1, len(c.Companions)+1), rows: rows}

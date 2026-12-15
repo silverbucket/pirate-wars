@@ -1419,3 +1419,25 @@ and press P. Confidence showed 10 of 20 tiles and helm practice
 10 of 60. Reload and resume. At tick 1057 the helm reported that
 Barbara had overcome her fear. The scar stayed. Count actual
 course movement under that hero, even after helm practice is full.
+
+### A hero’s account of the voyage
+
+On the build based on `334c2bf` at 1280×800, use seed 42. Press
+Enter, M, B, Escape, H, R, F, Escape twice and K. Tap Bonds to
+see Hailey’s request. Tap Next. Barbara recalled the lost crew,
+showed the completed toast and asked to salvage a wreck as first
+officer. Escape, P opened her profile with Bonds next to Back.
+The Captain tab and C still open the captain’s sheet.
+
+For the longer account, at tick 240 give Barbara a pending wage
+promise, a scar, 12 tiles of confidence left to earn and four
+people who have treated her. Reload. K, Right, P and a tap on
+Bonds showed both the day three payroll and the fear of boarding.
+Tap More to see Hailey, Anous and Rackham with their portraits.
+Left returned to Hailey’s first page. Browsing spent no points.
+
+Replay with Storm’s promise broken and Anous as first mate. After
+succession and reload, K, Right, Z showed Anous as captain with
+Care +1. Barbara still named Storm in the accounts of her scar
+and unpaid wages. Keep the voyage log for dated events and the
+Bonds page for what each hero remembers.
