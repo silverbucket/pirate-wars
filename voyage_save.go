@@ -37,6 +37,7 @@ type voyageSave struct {
 	Wind                     common.Facing
 	Strength                 int
 	Player                   entities.Navigation
+	Survey                   []byte
 	Turned                   bool
 	Helm                     manualHelm
 	LastTurn                 int
@@ -75,7 +76,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Damage: gs.damage, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
-		Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
+		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
@@ -332,6 +333,15 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.course = s.Course.clone()
 	gs.watch = s.Watch
 	gs.history = s.History
+	if s.Survey != nil {
+		if len(s.Survey) != len(gs.survey) {
+			return nil, errInvalidVoyage
+		}
+		for i, b := range s.Survey {
+			gs.survey[i] |= b
+		}
+	}
+	gs.surveyAround(gs.player.GetPos())
 	gs.paused = true
 	return gs, nil
 }

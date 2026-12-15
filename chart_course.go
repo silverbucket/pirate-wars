@@ -119,7 +119,9 @@ func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
 	if gs.chartCursor != nil {
 		p := chartPoint(chart, *gs.chartCursor)
 		ink := colorGood
-		if !gs.world.IsPassableByBoat(*gs.chartCursor) {
+		if !gs.survey.charted(*gs.chartCursor) {
+			ink = colorBrassBright
+		} else if !gs.world.IsPassableByBoat(*gs.chartCursor) {
 			ink = colorDanger
 		}
 		vector.StrokeCircle(dst, float32(p.X), float32(p.Y), 12, 2, ink, true)
@@ -154,7 +156,9 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	if gs.chartCursor != nil {
 		at := *gs.chartCursor
 		label, ink := "Water", colorGood
-		if !gs.world.IsPassableByBoat(at) {
+		if !gs.survey.charted(at) {
+			label, ink = "Uncharted", colorBrassBright
+		} else if !gs.world.IsPassableByBoat(at) {
 			label, ink = "Land", colorDanger
 		}
 		drawTextCentered(dst, fmt.Sprintf("%s · %d, %d", label, at.X, at.Y), cx, 567, gfx.FaceMedium(), ink)

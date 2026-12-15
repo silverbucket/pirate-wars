@@ -830,3 +830,14 @@ same letter covered French ships again. Replaying H, D, B, C on tick
 938 instead secured the prize. Docking during the truce on tick 960
 raised the purse from 60 to 70 gold after payroll. Keep earned rewards
 safe and show treaty dates before the captain commits.
+
+### A chart that fills in under sail
+
+On the build based on `abde7eb`, play seed 42 at 1280×800 with the
+navigator at 1 XP. M showed 5.3% charted with detailed port approaches
+and muted, approximate coasts farther out. Six presses of D moved the
+cursor to 407,175. It read Uncharted and coverage stayed at 5.3%.
+Escape, Enter, J, Escape, N sailed the letter route to Rum Harbour.
+At tick 358, M showed 5.4% charted. Reloading preserved the newly
+surveyed channel and the destination mark. Keep public port bearings
+and route planning available for the first voyage.
