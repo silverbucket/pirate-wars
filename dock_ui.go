@@ -659,6 +659,9 @@ func (gs *GameState) openDock(t *town.Town) {
 
 // closeDock leaves the dock and clears its per-visit state.
 func (gs *GameState) closeDock() {
+	if gs.company.Deliveries > 0 {
+		gs.guided = false
+	}
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.dockTown = nil
