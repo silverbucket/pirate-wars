@@ -189,7 +189,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		}
 		if msg == "" {
 			msg, ink = "← / → Fine steering · Hold to turn", colorText
-			if penalty := watchPenalty(gs.company.readyHands()); penalty > 0 {
+			if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 				msg, ink = fmt.Sprintf("%d ready · −%d%% speed", gs.company.readyHands(), penalty), colorWarn
 			} else if penalty := gs.hullPenalty(); penalty > 0 {
 				msg, ink = fmt.Sprintf("Hull damage · −%d%% speed", penalty), colorWarn

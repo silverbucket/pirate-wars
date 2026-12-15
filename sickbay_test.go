@@ -81,7 +81,7 @@ func TestIllnessAcrossMeals(t *testing.T) {
 	}
 	gs = resume(first)
 	midnight(gs, 2)
-	if gs.company.Sick != 2 || gs.company.readyHands() != 5 || gs.company.nightsToRecover(0) != 3 || watchPenalty(gs.company.readyHands()) != 24 {
+	if gs.company.Sick != 2 || gs.company.readyHands() != 5 || gs.company.nightsToRecover(0) != 3 || gs.company.watchPenalty(gs.company.readyHands()) != 24 {
 		t.Fatal("illness did not reduce watch strength")
 	}
 	sick := gs.snapshot()

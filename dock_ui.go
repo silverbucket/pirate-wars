@@ -209,8 +209,8 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	rows := gs.courierRows()
 	km := dockKeyMap()
 	recruit := "Hire heroes and hands · Help your companions"
-	if penalty := watchPenalty(gs.company.readyHands()); penalty > 0 {
-		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, sailingWatch)
+	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
+		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, gs.company.fullWatch())
 	}
 	tavernDetail := "Hear rumours and mark a port on your chart"
 	if gs.contrabandOpen {
@@ -483,7 +483,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	}
 }
 
-// dockShipwrightScreen offers the one-time hull speed refit.
+// dockShipwrightScreen offers repairs, refits and fleet management.
 func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	cost := gs.economyCfg.SailUpgradeCost
 	bonus := gs.economyCfg.SailUpgradeHullBonus
@@ -535,6 +535,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			do:    gs.buyFineSails,
 		})
 	}
+	rows = append(rows, gs.capstanRow())
 	actions = append(actions, overlayAction{label: "Fleet (L)", style: btnInfo, do: gs.openFleet})
 	actions = append(actions, overlayAction{
 		label: "Back (Esc)",

@@ -317,6 +317,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	case dockPageFleet:
 		return m.fleetKey(name)
 	case dockPageShipwright:
+		if name == "W" || name == "Y" {
+			m.refitCapstan(name == "W")
+			return true
+		}
 		if name == "L" {
 			m.openFleet()
 			return true
