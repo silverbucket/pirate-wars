@@ -508,3 +508,16 @@ With the player anchored for 2,000 ticks on each of seeds 0, 1, 5, 9, 42
 and 43, the longest observed pause among the 150 traders per voyage was
 66 ticks. On seed 42 the incoming trader completed its Moon Key delivery
 while the player occupied a berth.
+
+### Withdrawing or contesting a prize
+
+For #90, a scripted 1280×800 run based on `bd59c66` used seed 42 and
+11 hands at Moon Key. At tick 577, H and D showed five cloth above both
+choices. Escape left the ship undamaged with all hands ready, an empty
+hold and one notoriety. Replaying from before the demand, tapping Board
+then pressing C left seven ready and four nights of recovery. J then C
+left 84 hull and 5% drag. Both contests ended with five cloth and three
+notoriety. Repeating each and reloading the results matched the previews.
+
+At 10 hull the prize stayed visible even though Clash was unsafe. For #91,
+test whether the drag changes which heading lets the ship escape pursuit.

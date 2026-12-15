@@ -10,7 +10,8 @@ import (
 
 const maxDamage = 100
 
-func (gs *GameState) hullPenalty() int { return gs.damage / 10 * 5 }
+func hullDrag(damage int) int          { return damage / 10 * 5 }
+func (gs *GameState) hullPenalty() int { return hullDrag(gs.damage) }
 func (gs *GameState) repairCost() int {
 	cost := (gs.damage + 9) / 10
 	if cost > 1 && gs.company.specialist(carpenter) != nil {
