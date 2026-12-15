@@ -33,10 +33,10 @@ func (gs *GameState) recoverLeaders() {
 	c := &gs.company
 	rate := 10 * c.recoveryRate()
 	heal := func(p *character, name string) {
-		if p.Health <= 0 || p.Health >= 100 {
+		if p.Health <= 0 || p.TreatBy != 0 || p.Health >= p.maxHealth() {
 			return
 		}
-		p.Health = min(100, p.Health+rate)
+		p.Health = min(p.maxHealth(), p.Health+rate)
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s recovering · Health %d", name, p.Health))})
 	}
 	heal(&c.Profile, c.Captain)

@@ -25,6 +25,8 @@ type character struct {
 	Traits     [2]string
 	Ambition   string
 	Health     int
+	TreatBy    int
+	Scars      int
 	Attributes [8]int
 	Spent      int
 	HelmTiles  int
@@ -86,7 +88,7 @@ func (p character) valid() bool {
 	if p.HelmTiles < 0 || p.HelmTiles > helmGoal || p.HelmPerk > halfSailPerk || (p.HelmPerk != noHelmPerk && p.HelmTiles < helmGoal) {
 		return false
 	}
-	if p.Age < minAge || p.Age > maxAge || p.Health < 1 || p.Health > 100 ||
+	if p.Age < minAge || p.Age > maxAge || p.Health < 1 || p.Scars < 0 || p.Scars > maxScars || p.Health > p.maxHealth() ||
 		p.Background == "" || p.Ambition == "" || p.Traits[0] == "" ||
 		p.Traits[1] == "" || p.Traits[0] == p.Traits[1] || p.Spent < 0 {
 		return false

@@ -24,6 +24,8 @@ func (gs *GameState) partReason(h *officer) string {
 		return "Select the local companion."
 	case c.Former.Hero.Home != 0:
 		return "Another companion has already left."
+	case h.Profile.TreatBy != 0:
+		return "Treat their wound before they leave."
 	case h.Station != "" || h == c.helmsman():
 		return "Relieve them of duty first."
 	case c.Spyglass == h.glassID():
@@ -154,7 +156,7 @@ func (gs *GameState) validFormer() bool {
 		return false
 	}
 	original := gs.recruits[h.Home-1]
-	if h.Name != original.Name || h.Background != original.Background || h.Ambition != original.Ambition || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if h.Name != original.Name || h.Background != original.Background || h.Ambition != original.Ambition || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
 		return false
 	}
 	// Check the departed hero against the same roster rules, including duplicate IDs.

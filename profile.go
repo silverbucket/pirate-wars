@@ -112,12 +112,20 @@ func (gs *GameState) profileScreen() overlayScreen {
 		h := gs.company.hero(gs.heroIndex)
 		rows = append(rows, overlayRow{kind: rowCallout, height: 64, icon: hatIcon, text: h.trustSummary(), subtext: "First officer · At +3 trust, +2 payday morale. At −3, −2 morale."})
 	}
-	if p.Health < 100 {
+	if p.Health < p.maxHealth() {
 		service = fmt.Sprintf("+%d per midnight meal", 10*gs.company.recoveryRate())
+	}
+	if p.Scars > 0 {
+		service = fmt.Sprintf("Scars %d · Max health %d", p.Scars, p.maxHealth())
+	}
+	action := gs.practiceRow(p)
+	if p.TreatBy != 0 {
+		action = gs.treatmentRow(p)
+		service = "Serious wound"
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d   ·   Health %d   ·   %s", p.Background, p.Age, p.Health, service)},
 		overlayRow{kind: rowCallout, height: 64, badge: fmt.Sprintf("Lv %d · %d XP", p.level(xp), xp), text: p.Traits[0] + " · " + p.Traits[1], subtext: ambition},
-		gs.practiceRow(p),
+		action,
 		overlayRow{kind: rowSection, text: fmt.Sprintf("%d POINTS LEFT   ·   1 EVERY %d XP   ·   ↑ ↓ SELECT    ENTER IMPROVE", points, xpPerLevel)})
 	for i, n := range p.Attributes {
 		rows = append(rows, overlayRow{kind: rowTableRow, height: 36, selected: i == gs.statIndex, striped: i%2 == 0,
@@ -141,7 +149,7 @@ func (gs *GameState) restoreProfiles() bool {
 	if c.Profile == (character{}) {
 		c.Profile = generatedCharacter(gs.seed, 0)
 	}
-	if !c.Profile.valid() || c.Profile.Spent > c.captainXP()/xpPerLevel {
+	if !gs.validWound(&c.Profile) || !c.Profile.valid() || c.Profile.Spent > c.captainXP()/xpPerLevel {
 		return false
 	}
 	for i := 0; i <= len(c.Companions); i++ {
@@ -150,7 +158,7 @@ func (gs *GameState) restoreProfiles() bool {
 			hero.Profile = generatedCharacter(gs.seed, hero.Home+1)
 			hero.Profile.Background, hero.Profile.Ambition = hero.Background, hero.Ambition
 		}
-		if !hero.Profile.valid() || hero.Profile.Spent > hero.XP/xpPerLevel {
+		if !gs.validWound(&hero.Profile) || !hero.Profile.valid() || hero.Profile.Spent > hero.XP/xpPerLevel {
 			return false
 		}
 	}

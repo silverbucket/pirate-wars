@@ -81,6 +81,14 @@ A midnight meal restores 10 health to each injured person aboard, or
 20–30 with a surgeon. Check **P** on Captain or Heroes for the rate.
 Moving someone to a different post preserves their injury.
 
+If boarding will leave the leader at 30 health or less, watch for the
+scar warning. You have 24 game hours. Press **K**, then **X** to see
+the most urgent wound. Press **X** on that profile to restore 30 health
+for one ration. A surgeon without a serious wound saves the ration.
+You can also treat a specific person from their profile. Ordinary recovery
+pauses until treatment or the deadline. Missing it leaves a permanent
+scar and costs 10 maximum health, down to a floor of 40.
+
 Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.
 Open **K → U** to see how long recovery will take. One hand returns after
