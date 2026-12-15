@@ -228,3 +228,49 @@ func TestGreenWatchWaitsForTraffic(t *testing.T) {
 		t.Fatal("missing traffic warning", gs.activeNotice())
 	}
 }
+
+func TestGreenWatchResumesAtManuallyReachedWaypoint(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	for _, another := range []bool{false, true} {
+		ViewType = world.ViewTypeMainMap
+		gs := newVoyage(zap.NewNop().Sugar(), 42)
+		gs.company.Helm = greenWatch
+		from := gs.player.GetPos()
+		delta := common.FacingToDelta(gs.player.GetFacing())
+		first := common.AddDirection(from, delta)
+		last := common.AddDirection(first, delta)
+		gs.world.SetPositionType(first, common.TerrainTypeDeepWater)
+		gs.world.SetPositionType(last, common.TerrainTypeDeepWater)
+		gs.addWaypoint(first)
+		if another {
+			gs.addWaypoint(last)
+		}
+		gs.handleKeyPress("2")
+		for range 100 {
+			gs.processTick()
+			if gs.player.GetPos() != from {
+				break
+			}
+		}
+		if gs.player.GetPos() != first {
+			t.Fatal("manual approach missed waypoint")
+		}
+		entries := len(gs.history)
+		gs.handleKeyPress("2")
+		gs.handleKeyPress("N")
+		for range 100 {
+			gs.processTick()
+			if !gs.course.Active {
+				break
+			}
+		}
+		want := first
+		if another {
+			want = last
+		}
+		if gs.player.GetPos() != want || len(gs.course.Points) != 0 || gs.player.GetSail() != sailing.SailFurled || gs.activeNotice() != "Final waypoint reached" || len(gs.history) != entries {
+			t.Fatalf("resume at waypoint (another=%v): pos %v, queued %v, notice %q", another, gs.player.GetPos(), gs.course.Points, gs.activeNotice())
+		}
+	}
+}

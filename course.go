@@ -259,13 +259,25 @@ func (gs *GameState) checkCourse() {
 			c.PortID = ""
 			return
 		}
-	} else if len(c.Points) > 0 && c.Points[0] == pos {
-		c.LegStart = pos
-		c.Points = c.Points[1:]
-		if len(c.Points) == 0 {
-			gs.stopCourse("Final waypoint reached")
-			return
-		}
+	} else if gs.finishWaypoint() {
+		return
 	}
 	gs.checkWatch()
+}
+
+// A manual approach can leave the ship on the next waypoint when the
+// captain hands the course back. Only the final point ends the order.
+func (gs *GameState) finishWaypoint() bool {
+	c := &gs.course
+	pos := gs.player.GetPos()
+	if len(c.Points) == 0 || c.Points[0] != pos {
+		return false
+	}
+	c.LegStart = pos
+	c.Points = c.Points[1:]
+	if len(c.Points) > 0 {
+		return false
+	}
+	gs.stopCourse("Final waypoint reached")
+	return true
 }

@@ -250,6 +250,13 @@ watch crossed at tick 5 without damage. Taking manual control with 1
 crossed at tick 3 and cost one hull. Tests also checked separate calls
 for land, traffic and a required turn.
 
+Two follow-up 1280×800 runs on seed 42 used deep water for the first
+two tiles ahead. With green hands available, the captain sailed manually
+to the first plotted waypoint at tick 4. Pressing 2 then N there ended a
+one-point course at tick 5 without moving again. With a second waypoint
+straight ahead, the watch carried on and stopped there at tick 8. Both
+runs showed “Final waypoint reached” and no spurious turn in the log.
+
 **Tight budget.** In the seed 42 voyage test, 12 gold covered a 2 gold
 repair kit, two rations at 2 gold each and 6 gold in protected wages.
 The quartermaster’s order bought food on departure. A second kit was

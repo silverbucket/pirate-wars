@@ -99,13 +99,20 @@ func (gs *GameState) holdHeading() {
 }
 
 func (gs *GameState) checkHeading() {
+	if gs.finishWaypoint() {
+		return
+	}
 	from := gs.player.GetPos()
 	next := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
 	c := &gs.course
 	if len(c.Points) > 0 {
 		step := waypointStep(c.LegStart, from, c.Points[0])
 		if step != next {
-			heading, _ := common.FacingFromDelta(step.X-from.X, step.Y-from.Y)
+			heading, ok := common.FacingFromDelta(step.X-from.X, step.Y-from.Y)
+			if !ok {
+				gs.callCaptain("Off course · M to replot or take the helm")
+				return
+			}
 			gs.callCaptain("Turn " + common.FacingLabel(heading) + " with A/D · Set sail, then N")
 			return
 		}
