@@ -1171,3 +1171,21 @@ resume with Space and use R to run the crossing. Enter paid 11g at
 Rum Harbour. Escape, V, C, Y retired Storm Oiltown with 55g, no debt,
 one favor and one delivery. The manual save stayed intact. This
 scripted desktop check leaves unaided first-time feedback open.
+
+### Recall the trading sloop
+
+On the build based on `ac3e86b`, repeat the controlled seed 42
+dispatch from Coral Gate at 1280×800. At Old Lantern on tick 497,
+Enter, S, L and a tap on Recall changed the purse from 66g to 63g.
+The sloop turned with 138 tiles to go. Leave port, advance 30 ticks
+and reload. On tick 1134 the return notice named Jorge and Old
+Lantern. Enter, S, L and a tap on Rejoin brought five rum and Jorge
+back with no sale or extra XP. Hailey kept the helm.
+
+Replay from tick 497 and let Jorge sell the rum for 20g on tick
+2368. Enter, S, L, C, C charged once, leaving 65g. Reload. The
+receipt kept the sale and showed 6g total expenses. Buy eight
+rations in Supplies and leave port. On tick 3719 Jorge returned
+empty with 1 XP. Enter, S, L, R collected him. The purse held 31g
+after provisioning and wages. Keep the meeting port fixed when
+the flagship leaves. Test shared traffic on both legs next.

@@ -46,21 +46,20 @@ const (
 )
 
 func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
-	return gs.routeToPort(portID, avoid, sailingTime)
+	return gs.routeToPort(gs.player.GetPos(), portID, avoid, sailingTime)
 }
 
 func (gs *GameState) shortPortRoute(portID string, avoid bool) []common.Coordinates {
-	return gs.routeToPort(portID, avoid, waterSteps)
+	return gs.routeToPort(gs.player.GetPos(), portID, avoid, waterSteps)
 }
 
 // Both routes end at a dockable berth. Traffic is a snapshot, so the helm
 // checks each step again before committing.
-func (gs *GameState) routeToPort(portID string, avoid bool, metric routeMetric) []common.Coordinates {
+func (gs *GameState) routeToPort(start common.Coordinates, portID string, avoid bool, metric routeMetric) []common.Coordinates {
 	port := gs.towns.GetByID(portID)
 	if port == nil {
 		return nil
 	}
-	start := gs.player.GetPos()
 	if gs.towns.AdjacentTown(start, gs.world) == port {
 		return []common.Coordinates{}
 	}
@@ -76,11 +75,10 @@ func (gs *GameState) routeToPort(portID string, avoid bool, metric routeMetric) 
 		}
 	}
 	// A town extends one cell from its centre, and a berth one more.
-	return gs.findPassage(port.GetPos(), 2, berths, avoid, image.Rect(0, 0, common.WorldRows, common.WorldCols), metric)
+	return gs.findPassage(start, port.GetPos(), 2, berths, avoid, image.Rect(0, 0, common.WorldRows, common.WorldCols), metric)
 }
 
-func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets map[common.Coordinates]bool, avoid bool, area image.Rectangle, metric routeMetric) []common.Coordinates {
-	start := gs.player.GetPos()
+func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, targets map[common.Coordinates]bool, avoid bool, area image.Rectangle, metric routeMetric) []common.Coordinates {
 	key := func(p common.Coordinates) int { return (p.X-area.Min.X)*area.Dy() + p.Y - area.Min.Y }
 	inside := func(p common.Coordinates) bool { return image.Pt(p.X, p.Y).In(area) }
 	// Zero means unvisited, negative means reserved by traffic.
@@ -195,7 +193,7 @@ func (gs *GameState) detour(horizon int) []common.Coordinates {
 	start, goal := gs.player.GetPos(), c.Route[horizon-1]
 	reach := horizon + 4
 	area := image.Rect(start.X-reach, start.Y-reach, start.X+reach+1, start.Y+reach+1).Intersect(image.Rect(0, 0, common.WorldRows, common.WorldCols))
-	path := gs.findPassage(goal, 0, map[common.Coordinates]bool{goal: true}, c.Order == "Avoid", area, sailingTime)
+	path := gs.findPassage(start, goal, 0, map[common.Coordinates]bool{goal: true}, c.Order == "Avoid", area, sailingTime)
 	if len(path) == 0 {
 		return nil
 	}

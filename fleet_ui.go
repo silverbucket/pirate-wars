@@ -12,6 +12,8 @@ func (gs *GameState) fleetKey(key string) bool {
 		gs.buySloop()
 	case "D":
 		gs.dispatch()
+	case "C":
+		gs.recallSloop()
 	case "R":
 		gs.collectSloop()
 	case "Left", "Right":
@@ -41,23 +43,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	rows := []overlayRow{{kind: rowSection, text: "INDEPENDENT COMMAND   ·   TRADING SLOOP"}}
 	switch {
 	case f.Destination != "":
-		dest := gs.towns.GetByID(f.Destination)
-		rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: "Captain " + c.Away.Name, subtext: gs.towns.GetByID(f.Port).GetName() + " → " + dest.GetName()})
-		cargo := fmt.Sprintf("%d %s · %dg expenses", f.Units, f.Good, passageCost)
-		if f.Delivered {
-			reason := ""
-			if gs.dockTown.GetID() != f.Destination {
-				reason = "Sail to " + dest.GetName() + " to collect the officer."
-			}
-			rows = append(rows, overlayRow{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Sold %d %s for %dg", f.Units, f.Good, f.Proceeds), subtext: fmt.Sprintf("Paid to purse · %dg expenses · %+dg before cargo cost", passageCost, f.Proceeds-passageCost)},
-				overlayRow{kind: rowCallout, icon: anchorIcon, text: "Waiting at " + dest.GetName(), subtext: reason, buttons: []overlayAction{{label: "Rejoin (R)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.collectSloop}}})
-		} else {
-			status := fmt.Sprintf("%d tiles left · Gold ring on the chart", len(f.Route))
-			if len(f.Route) == 0 {
-				status = "Waiting for the port to reopen"
-			}
-			rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: cargo, subtext: status}, overlayRow{text: "Sale at arrival prices. Collect your officer at " + dest.GetName() + "."})
-		}
+		rows = append(rows, gs.sloopReport()...)
 	case f.Port != "" && f.Port != gs.dockTown.GetID():
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + gs.towns.GetByID(f.Port).GetName(), subtext: "Visit that shipwright to dispatch your sloop."})
 	default:
@@ -100,4 +86,47 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: "Fleet", subtitle: gs.dockTown.GetName(), rows: rows}
+}
+
+func (gs *GameState) sloopReport() []overlayRow {
+	f := gs.fleet
+	port := gs.towns.GetByID(f.target())
+	status := gs.towns.GetByID(f.Port).GetName() + " → " + port.GetName()
+	expenses := passageCost
+	if f.ReturnPort != "" {
+		status = "Recalled to " + port.GetName()
+		expenses += passageCost
+	}
+	rows := []overlayRow{{kind: rowCallout, icon: hatIcon, text: "Captain " + gs.company.Away.Name, subtext: status}}
+	if f.Delivered {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Sold %d %s for %dg", f.Units, f.Good, f.Proceeds), subtext: fmt.Sprintf("Paid to purse · %dg expenses · %+dg before cargo cost", expenses, f.Proceeds-expenses)})
+	} else {
+		detail := "Sale at arrival prices"
+		if f.ReturnPort != "" {
+			detail = "Sale cancelled · Unload when the officer rejoins"
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("%d %s · %dg expenses", f.Units, f.Good, expenses), subtext: detail})
+	}
+	if f.waiting() {
+		reason := gs.rejoinReason()
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Waiting at " + port.GetName(), subtext: reason, buttons: []overlayAction{{label: "Rejoin (R)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.collectSloop}}})
+	} else {
+		progress := fmt.Sprintf("%d tiles left · Gold ring on the chart", len(f.Route))
+		if len(f.Route) == 0 {
+			progress = "Waiting for the port to reopen"
+		}
+		rows = append(rows, overlayRow{text: progress})
+	}
+	if f.ReturnPort == "" && (!f.Delivered || gs.dockTown != port) {
+		reason := gs.purchaseReason(passageCost)
+		detail := "Cancel the sale and bring the cargo back here."
+		if f.Delivered {
+			detail = "Return empty. Keep the sale proceeds."
+		}
+		if reason != "" {
+			detail = reason
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: "Recall to " + gs.dockTown.GetName(), subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Recall %dg (C)", passageCost), disabled: reason != "", disabledReason: reason, do: gs.recallSloop}}})
+	}
+	return rows
 }

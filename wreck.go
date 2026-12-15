@@ -121,7 +121,7 @@ func (gs *GameState) plotApproach(p common.Coordinates, name string) {
 			targets[at] = true
 		}
 	}
-	route := gs.findPassage(p, 1, targets, gs.course.Order == "Avoid", area, waterSteps)
+	route := gs.findPassage(gs.player.GetPos(), p, 1, targets, gs.course.Order == "Avoid", area, waterSteps)
 	if len(route) == 0 {
 		gs.setNotice(name + " · No clear approach")
 		return

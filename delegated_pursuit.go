@@ -56,7 +56,7 @@ func (gs *GameState) steerPursuit() {
 		}
 	}
 	area := image.Rect(from.X, from.Y, goal.X, goal.Y).Inset(-5).Intersect(image.Rect(0, 0, common.WorldRows, common.WorldCols))
-	route := gs.findPassage(goal, radius, targets, keepClear, area, sailingTime)
+	route := gs.findPassage(gs.player.GetPos(), goal, radius, targets, keepClear, area, sailingTime)
 	if len(route) == 0 {
 		gs.stopCourse("No clear approach · You have the helm")
 		return
