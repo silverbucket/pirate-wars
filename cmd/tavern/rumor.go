@@ -14,8 +14,8 @@ type Rumor struct {
 	TownID string
 }
 
-func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, seed int) Rumor {
-	ship := collectShipRumors(npcs)
+func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, here *town.Town, seed int) Rumor {
+	ship := collectShipRumors(cfg, npcs, towns, here)
 	short := collectTownShortRumors(cfg, towns)
 
 	switch {
@@ -33,11 +33,14 @@ func PickRumor(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, seed int) 
 	}
 }
 
-func collectShipRumors(npcs *npc.Npcs) []Rumor {
+func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, towns *town.Towns, here *town.Town) []Rumor {
 	if npcs == nil {
 		return nil
 	}
 	var out []Rumor
+	var best Rumor
+	var bestDistance int
+	var profitable bool
 	list := npcs.GetList()
 	for i := range list {
 		n := list[i]
@@ -49,7 +52,46 @@ func collectShipRumors(npcs *npc.Npcs) []Rumor {
 			continue
 		}
 		p := hail.PayloadFromNPC(&n)
-		out = append(out, Rumor{TownID: dest.GetID(), Text: fmt.Sprintf("%s sails for %s carrying %s.", p.Name, p.Dest, p.Cargo)})
+		lead := Rumor{TownID: dest.GetID(), Text: fmt.Sprintf("%s sails for %s carrying %s.", p.Name, p.Dest, p.Cargo)}
+		out = append(out, lead)
+		if towns == nil || here == nil || here.GetID() == lead.TownID {
+			continue
+		}
+		// The route stores a copy from departure. Quote the live market.
+		port := towns.GetByID(lead.TownID)
+		if port == nil {
+			continue
+		}
+		g := n.TraderGood()
+		market := *port.Market()
+		now := market.SellPrice(g, cfg)
+		short := economy.IsShortOnGood(cfg, market.Stock(g), g)
+		market.AddStock(g, n.TraderAmount())
+		market.RecalcBuyPrices(cfg)
+		after := market.SellPrice(g, cfg)
+		if after >= now {
+			continue
+		}
+		cost := here.Market().BuyPrice(g)
+		available := cost > 0 && here.Market().Stock(g) > 0
+		margin := available && cost < now
+		if !margin && (!short || profitable) {
+			continue
+		}
+		from, to := here.GetPos(), port.GetPos()
+		dx, dy := to.X-from.X, to.Y-from.Y
+		distance := dx*dx + dy*dy
+		if best.TownID != "" && margin == profitable && distance >= bestDistance {
+			continue
+		}
+		lead.Text = fmt.Sprintf("%s takes %d %s to %s. They pay %dg each, maybe %dg after delivery.", p.Name, n.TraderAmount(), g.Label(), p.Dest, now, after)
+		if available {
+			lead.Text += fmt.Sprintf(" First one here costs %dg.", cost)
+		}
+		best, bestDistance, profitable = lead, distance, margin
+	}
+	if best.TownID != "" {
+		return []Rumor{best}
 	}
 	return out
 }
