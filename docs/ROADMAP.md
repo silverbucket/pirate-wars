@@ -662,3 +662,21 @@ On seed 42 the first hire previewed four meals dropping to three.
 With 18 hands and one ration, tapping Buy 1 restored one full meal.
 From empty stores, Passage + 2 quoted five rations and kept 9 gold
 for wages. Keep the shortage warning even when the hold still has food.
+
+### Sailing short-handed
+
+On the build based on `b55b17f`, two scripted 1280×800 games on seed 42
+started with 11 hands and a navigator with 1 XP. Enter, H, R hired a
+companion. At Moon Key on tick 577, H and D drew a refusal. Tapping
+Board left four wounded. The boarding preview, Crew (K, U), Ship (S),
+dock and sailing display agreed on seven ready and 8% less speed.
+With a completed trial supplied for the preview, promotion would have
+left six ready and cost 16% speed in total.
+
+C claimed five cloth. Enter, J, Escape and N sent the letter to Rum
+Harbour. After a reload on tick 617 the penalty lasted until one hand
+recovered on tick 720. Arrival on tick 722 left one meal. Replaying
+the refusal with the companion assigned via K, A, Right, V and boarding
+with B left eight ready. After the same reload tick, arrival on tick
+717 left two meals and time to dock before midnight. Keep eight as the
+full-speed watch. The first hand back can matter before everyone heals.

@@ -192,13 +192,17 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	rows := gs.courierRows()
 	km := dockKeyMap()
+	recruit := "Hire heroes and hands · Help your companions"
+	if penalty := watchPenalty(gs.company.readyHands()); penalty > 0 {
+		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, sailingWatch)
+	}
 	rows = append(rows, overlayRow{kind: rowSection, text: "ASHORE"})
 	for _, stop := range []struct {
 		icon         menuIcon
 		name, detail string
 		page         dockPage
 	}{
-		{hatIcon, "Recruit", "Hire heroes and hands · Help your companions", dockPageRecruit},
+		{hatIcon, "Recruit", recruit, dockPageRecruit},
 		{purseIcon, "Merchant", "Trade rum, powder and cloth", dockPageMerchant},
 		{mugIcon, "Tavern", "Hear rumours and mark a port on your chart", dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs and fine sails", dockPageShipwright},
