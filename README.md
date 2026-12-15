@@ -357,7 +357,10 @@ return to sea. Save the voyage to keep your preferences.
 
 ### Following a merchant
 
-Press **X** and use **← / →** to select a merchant. Choose who steers.
+Read the mark on the sail relative to the bow. Dutch ships carry a white
+X, Spanish ships two dark bars, French ships a diamond, English ships an
+upright cross and pirates a skull. Press **X** and use **← / →** to select
+a merchant and check its flag. Choose who steers.
 
 - **T** tracks the ship’s bearing and distance while you steer.
 - **S** orders the crew to shadow the merchant, aiming to stay 2–3 tiles away.

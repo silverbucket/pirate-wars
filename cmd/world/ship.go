@@ -146,8 +146,7 @@ func (p *shipPainter) hull(r rig) {
 	p.line(brass, 1, point{0, -19 * r.length}, point{0, -29 * r.length})
 }
 
-// The central sail carries the faction mark. Retain the original
-// colour and symbol pair so flags remain readable in a crowded port.
+// The central sail carries a distinct symbol for each faction.
 func (p *shipPainter) badge(r rig, x, y float64) {
 	const white = 0xfff8de
 	stroke := func(x1, y1, x2, y2 float64) { p.line(white, 1.8, point{x + x1, y + y1}, point{x + x2, y + y2}) }
@@ -167,6 +166,11 @@ func (p *shipPainter) badge(r rig, x, y float64) {
 		for _, d := range []float64{-1, 1} {
 			stroke(0, -3.6, d*3.6, 0)
 			stroke(d*3.6, 0, 0, 3.6)
+		}
+	case common.ShipYellow:
+		// Dark bars stay legible on gold even when the sail turns.
+		for _, dy := range []float64{-2, 2} {
+			p.line(ink, 2, point{x - 4, y + dy}, point{x + 4, y + dy})
 		}
 	default:
 		stroke(-3.4, -3.4, 3.4, 3.4)
