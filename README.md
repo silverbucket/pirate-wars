@@ -16,6 +16,15 @@ then the working directory for development builds. Each launch writes
 `pirate-wars/pirate-wars.log` under the user cache directory. If the
 cache is unavailable, the game sends logs to standard error.
 
+### Native packages
+
+Run `make package` on macOS or Linux to build for the current machine.
+Extract the archive in `dist/` and read `PLAY.txt`. The macOS ZIP
+contains an ad hoc signed app for local testing. Public distribution
+still needs Developer ID signing and notarization. The app reads
+its configuration from `Contents/Resources`. The Linux tarball keeps
+both configuration files beside the executable.
+
 ## Overview
 
 For a guided first delivery, press **F** at the title or tap **Guided voyage**.

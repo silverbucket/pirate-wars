@@ -32,3 +32,7 @@ build:
 clean:
 	go clean
 	rm -f c.out
+
+.PHONY: package
+package:
+	sh scripts/package.sh

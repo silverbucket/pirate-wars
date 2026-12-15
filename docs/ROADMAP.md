@@ -1153,3 +1153,21 @@ Set hull speed to 0.62 and the day to 205 ticks beside the binary.
 Put conflicting values of 0.11 and 17 in the working directory.
 The installed voyage opened with 0.62 and 205. Keep both tunable
 files next to the executable in release archives.
+
+### A clean install
+
+On the build based on `2afff1c`, run `make package` on macOS and
+Debian Linux (both ARM64). Extract each archive into a folder with
+a space in its name. Start from another directory with a fresh home.
+The macOS app passed strict signature verification and logged world
+creation. Its ad hoc signature covers local testing. Distribution
+signing and notarization remain separate release work.
+
+On Linux at 1280×800, use F1, M, S, Escape, F to start the guided
+voyage with reduced motion and muted sound. Enter, J, M, 1, B, H,
+F and Escape twice prepared Hailey. N, V, S saved at sea with 44g.
+Pause, quit and launch the extracted game again. Click Load voyage,
+resume with Space and use R to run the crossing. Enter paid 11g at
+Rum Harbour. Escape, V, C, Y retired Storm Oiltown with 55g, no debt,
+one favor and one delivery. The manual save stayed intact. This
+scripted desktop check leaves unaided first-time feedback open.
