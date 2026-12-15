@@ -22,6 +22,7 @@ const (
 	supperPage
 	trialPage
 	talkPage
+	homecomingPage
 )
 
 var postKeys = [...]string{"F", "D", "R", "L", "B", "T", "J", "V"}
@@ -75,7 +76,7 @@ func (gs *GameState) companyButtons() []button {
 }
 
 func (p companyPage) label() string {
-	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet", "Memorial", "Bonds", "Supper", "Helm trial", "After the watch"}[p]
+	return [...]string{"Heroes", "Captain", "Crew", "Assignments", "Ship", "Gear", "Fleet", "Memorial", "Bonds", "Supper", "Helm trial", "After the watch", "Homecoming"}[p]
 }
 
 func (gs *GameState) heroPost() string {
@@ -192,4 +193,33 @@ func (gs *GameState) postsScreen() overlayScreen {
 		rows = append(rows, row)
 	}
 	return overlayScreen{title: "Assignments", subtitle: fmt.Sprintf("%s · %d XP", hero.Name, hero.XP), rows: rows}
+}
+
+func (gs *GameState) crewChoice(key string) bool {
+	if key != "1" && key != "2" {
+		return false
+	}
+	switch gs.companyPage {
+	case supperPage:
+		if key == "1" {
+			gs.shareSupper(privateTable)
+		} else {
+			gs.shareSupper(crewFeast)
+		}
+	case talkPage:
+		if key == "1" {
+			gs.replyAfterWatch(partners)
+		} else {
+			gs.replyAfterWatch(closeFriends)
+		}
+	case homecomingPage:
+		if key == "1" {
+			gs.finishHomecoming(personalLegacy)
+		} else {
+			gs.finishHomecoming(publicLegacy)
+		}
+	default:
+		return false
+	}
+	return true
 }

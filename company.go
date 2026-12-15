@@ -33,6 +33,7 @@ type officer struct {
 	Supper                     sharedSupper
 	Fear                       boardingFear
 	AmbitionDone               bool
+	Homecoming                 homecomingChoice
 	Taught                     int
 	PayTrust                   int
 	CaredBy                    [len(portraitStyles)]bool // Indexed by command ID, including the original captain at zero.
@@ -333,7 +334,7 @@ func (gs *GameState) backFromCrew() {
 		gs.companyPage = postsPage
 		return
 	}
-	if gs.companyPage == supperPage || gs.companyPage == talkPage {
+	if gs.companyPage == supperPage || gs.companyPage == talkPage || gs.companyPage == homecomingPage {
 		gs.companyPage = bondsPage
 		return
 	}
@@ -350,6 +351,7 @@ func (gs *GameState) browsingHeroes() bool {
 
 func crewKeyMap() KeyMap {
 	km := KeyMap{
+		{key: []string{"4"}, label: "Homecoming", exec: (*GameState).openHomecoming},
 		{key: []string{"3"}, label: "Helm trial", exec: (*GameState).openTrial},
 		{key: []string{"Space"}, label: "Conversation", exec: (*GameState).openConversation},
 		{key: []string{"Z"}, label: "Bonds", exec: (*GameState).openBonds},
@@ -410,6 +412,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.profileScreen()
 	}
 	switch gs.companyPage {
+	case homecomingPage:
+		return gs.homecomingScreen()
 	case trialPage:
 		return gs.trialScreen()
 	case talkPage:

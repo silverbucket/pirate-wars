@@ -1500,3 +1500,18 @@ out to lay flowers over the wreck each year.
 Reload the earlier save and press K, Z, Space, Escape. Barbara waited.
 Space, 2 recorded close friends and removed the invitation. Both answers
 kept her recovery at 20 health per midnight meal.
+
+### Barbara’s homecoming
+
+On the 1280×800 build based on `15a6311`, seed 42, repeat After the
+watch through the wreck at tick 48. Open K, Z and tap Homecoming.
+The first run exposed a missing page label that crashed the action
+bar. After the fix, Barbara asked to return to Moon Key. Both buttons
+were dim and pressing 1 and 2 at sea left the choice open.
+
+Reload, plot the starting berth and press N. Save at tick 287. Open
+K, Z, 4 and tap Town. English standing went from 0 to +1, Barbara
+kept 2 XP and her journal described carving the names into the quay.
+Reload and press K, Z, 4, Escape, 4, 1. She wrote the story in her
+diver’s log and reached 3 XP. After saving and reloading, K, Z, 4, 2
+left that ending intact.

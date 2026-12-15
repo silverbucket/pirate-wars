@@ -185,15 +185,7 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
 	case world.ViewTypeCrew:
-		if m.companyPage == talkPage && name == "1" {
-			m.replyAfterWatch(partners)
-		} else if m.companyPage == talkPage && name == "2" {
-			m.replyAfterWatch(closeFriends)
-		} else if m.companyPage == supperPage && name == "1" {
-			m.shareSupper(privateTable)
-		} else if m.companyPage == supperPage && name == "2" {
-			m.shareSupper(crewFeast)
-		} else if m.companyPage != gearPage || !m.gearKey(name) {
+		if !m.crewChoice(name) && (m.companyPage != gearPage || !m.gearKey(name)) {
 			m.processInput(name, crewKeyMap())
 		}
 	case world.ViewTypeVoyage:
