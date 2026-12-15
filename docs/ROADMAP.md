@@ -1842,3 +1842,16 @@ Reload and wait at sea with sails furled. On tick 162, Enter, S, L and
 a tap on Rejoin recovered Jorge and five rum with all 4g intact.
 Reload again. From Fleet use U, R to release the reserve, then S, L,
 C. Jorge accepted the recall and 1g remained.
+
+### Reading faction marks at sea
+
+On the 1280×800 build based on `080f069`, use seed 42 with reduced
+motion. Stage four traders per flag around (20, 20) in five columns.
+Compare north and southeast headings. Dutch and Spanish traders
+previously carried the same white X. The Spanish sail now has two
+dark bars on gold. Both marks stayed visible on triangular and
+square sails as the ships turned.
+
+Press X and Right twelve times. The lookout identified the fourth
+column as Dutch. Tap Next four times to check the fifth. The lookout
+identified Commodore Elvira as Spanish, bound for Bell Shoal.
