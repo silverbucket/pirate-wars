@@ -10,8 +10,12 @@ import (
 
 // Always use the selected contact. The first ship alongside may be a different trader.
 func (gs *GameState) hailedTrader() *npc.Npc {
+	return gs.contactByID(gs.hailData.NpcID)
+}
+
+func (gs *GameState) contactByID(id string) *npc.Npc {
 	for _, ship := range gs.nearbyShips() {
-		if ship.GetID() == gs.hailData.NpcID {
+		if ship.GetID() == id {
 			return ship
 		}
 	}

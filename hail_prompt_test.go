@@ -177,3 +177,46 @@ func TestHailPassingTradersWithoutBumping(t *testing.T) {
 		t.Fatal("stale bump hid passing trader")
 	}
 }
+
+func TestHailSelectedShipWithoutChangingPursuit(t *testing.T) {
+	old, examine := ViewType, ExamineData
+	defer func() { ViewType, ExamineData = old, examine }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	pos := gs.player.GetPos()
+	ships := gs.npcs.GetList()
+	other, target := &ships[0], &ships[1]
+	other.SetPos(common.Coordinates{X: pos.X + 1, Y: pos.Y})
+	target.SetPos(common.Coordinates{X: pos.X + 1, Y: pos.Y + 1})
+	gs.pursuit.ID = other.GetID()
+	selectTarget := func() {
+		t.Helper()
+		gs.handleKeyPress("X")
+		for range ExamineData.Count() {
+			if ExamineData.GetFocusedEntity().GetID() == target.GetID() {
+				return
+			}
+			gs.handleKeyPress("Right")
+		}
+		t.Fatal("missing second merchant")
+	}
+	selectTarget()
+	gs.handleKeyPress("Space")
+	if ViewType != world.ViewTypeHail || gs.hailedTrader() != target || gs.pursuit.ID != other.GetID() {
+		t.Fatal("hail changed the tracked ship or opened the wrong manifest")
+	}
+	gs.handleKeyPress("Escape")
+	selectTarget()
+	// Simulate a stale tap target. The other ship is still within reach.
+	target.SetPos(common.Coordinates{X: pos.X + 2, Y: pos.Y})
+	for _, b := range gs.sideCommands() {
+		if strings.HasPrefix(b.label, "Hail") {
+			gs.tap(b.rect.Min.X+3, b.rect.Min.Y+3)
+			if ViewType != world.ViewTypeExamine || !strings.Contains(gs.activeNotice(), "one tile") {
+				t.Fatal("stale selection hailed another ship")
+			}
+			return
+		}
+	}
+	t.Fatal("missing spyglass hail button")
+}
