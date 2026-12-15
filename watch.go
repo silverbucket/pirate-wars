@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"slices"
+
+	"pirate-wars/cmd/common"
 )
 
 // These indices are saved with the voyage. Append new events at the end.
@@ -46,6 +48,9 @@ func (w watchSettings) mode(event watchEvent) watchMode { return w[event] }
 func (w *watchSettings) cycle(event watchEvent)         { w[event] = (w[event] + 1) % (watchIgnore + 1) }
 
 func (gs *GameState) watchDefault(event watchEvent) string {
+	if event == watchTraders && gs.course.Order == "Avoid" {
+		return "Alongside only"
+	}
 	return [...]string{"Ignore", "Furl sails", "Ignore", "Notify", "Log"}[event]
 }
 
@@ -90,7 +95,8 @@ func (gs *GameState) checkWatch() {
 	if c.Order == "Hunt" {
 		event = watchPrizes
 	}
-	if gs.watch[event] == watchIgnore || event == watchTraders && gs.watch[event] == watchAutomatic {
+	closeOnly := c.Order == "Avoid" && gs.watch[event] == watchAutomatic
+	if gs.watch[event] == watchIgnore || c.Order == "" && gs.watch[event] == watchAutomatic {
 		c.WatchID, c.OtherShips = "", nil
 	} else {
 		ships := gs.npcs.GetList()
@@ -103,14 +109,16 @@ func (gs *GameState) checkWatch() {
 		for i := range ships {
 			ship := &ships[i]
 			distance := gs.rangeTo(ship)
-			if distance > radius {
+			if distance > radius || closeOnly && !common.IsPositionAdjacent(gs.player.GetPos(), ship.GetPos()) {
 				continue
 			}
 			id := ship.GetID()
 			seen = append(seen, id)
 			if id != c.WatchID && !slices.Contains(c.OtherShips, id) {
 				message := ship.GetName() + " sighted"
-				if distance > 5 {
+				if closeOnly {
+					message = ship.GetName() + " came alongside"
+				} else if distance > 5 {
 					message = "Lookout · " + ship.GetName() + " " + tileBearing(gs.player.GetPos(), ship.GetPos())
 				} else {
 					nearby = true
@@ -157,6 +165,15 @@ func (gs *GameState) reportContacts(event watchEvent, reports []string, nearby b
 			gs.record(logEntry{Event: logEvent(report)})
 		}
 		message = fmt.Sprintf("%d merchants sighted · G for details", len(reports))
+	}
+	if mode == watchAutomatic && event == watchTraders {
+		// A moving merchant closed the gap under Avoid. Keep sailing if
+		// the helmsman still has a safe route, even at accelerated speed.
+		if len(reports) == 1 {
+			gs.record(logEntry{Event: logEvent(message)})
+		}
+		gs.setNotice(message)
+		return
 	}
 	if mode == watchAutomatic {
 		if nearby {

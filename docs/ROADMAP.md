@@ -223,15 +223,28 @@ captain led, then Barbara took the surgeon post with D before midnight.
 Three returned, leaving ten ready and one wounded. Both encounter posts
 fit the assignments screen after moving the selected hero into the heading.
 
+### One merchant under Avoid and Hunt
+
+Three 1280×800 replays loaded the same seed 42 save at tick 570 with a
+Rum Harbour letter and a 1 XP navigator. Under Avoid, Admiral Nolif
+Crowther closed the gap at tick 579. The watch originally stayed silent.
+It now reports the close pass once and logs it without interrupting 64×
+travel. No course input was needed through tick 585.
+
+Under Hunt the watch stopped for orders at tick 573. X and S kept the
+merchant under observation through tick 585. Replaying with X and I
+paused travel alongside at tick 577. H hailed the same merchant. Neither
+order made a demand. The regression test also reloads alongside and
+checks the Ignore preference.
+
 ### Remaining delegation playtests
 
 Keep the [company plan](COMPANY.md) and [crew design](GAME_DESIGN.md#giving-orders-at-sea) together as the roster grows.
 
-1. Replay a single contact under Avoid and Hunt from the same save. Compare the interventions needed to evade, shadow and intercept.
-2. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
-3. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare specialist development beyond the helm after repeated service.
-4. Compare repeat encounters while hands recover. Check how a weakened crew changes the choice to withdraw, clash or board.
-5. Revisit independent ships after the single-ship playtests pass.
+1. Test provisions, protected wages, galley savings and repair kits together under a tight budget.
+2. Check warnings and consequences when the captain exceeds the watch’s abilities. Compare specialist development beyond the helm after repeated service.
+3. Compare repeat encounters while hands recover. Check how a weakened crew changes the choice to withdraw, clash or board.
+4. Revisit independent ships after the single-ship playtests pass.
 
 ## Independent commands
 

@@ -148,7 +148,9 @@ leave room for delays. Red amounts show projected shortfalls.
 
 Use **B** to change standing orders for delegated sailing. **Passage** allows
 nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
-if the crew cannot keep clear. By default **Hunt** stops for a merchant within five
+if the route is blocked. If a moving trader comes alongside while the route
+is still clear, the default watch reports it once in a notice and the log
+and keeps sailing. By default **Hunt** stops for a merchant within five
 tiles. A lookout extends this to seven tiles and calls out the bearing.
 Press **X** to inspect visible ships or **N** to continue past the sighting.
 
@@ -261,11 +263,13 @@ them or choose another hero to replace them.
 | Post | Key | Effect |
 | --- | --- | --- |
 | First mate | F | Mentor deckhands and gain 3 extra morale on payday |
-| Surgeon | D | Lose 4 less morale per missed meal or payday |
+| Surgeon | D | Lose 4 less morale per missed meal or payday and restore 2–3 wounded hands nightly |
 | Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
 | Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
 | Cook | B | Gain 1–3 morale per meal and stretch supplies with skill |
 | Boatswain | T | Use a repair kit at midnight to restore up to 10–20 hull |
+| Master gunner | J | Prevent 4–14 hull damage in a clash |
+| Master-at-arms | V | Prevent 1–3 boarding injuries |
 
 Open **Heroes** to compare duties. Alongside a
 town you can compare two reachable destinations and estimates for
