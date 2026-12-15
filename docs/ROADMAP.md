@@ -437,6 +437,29 @@ of 18 hands makes trader demands too easy at the current flat wage.
 
 The [company implementation plan](COMPANY.md) tracks the next playable steps from captain creation through independent commands.
 
+### Two hires for the return to Moon Key
+
+On the 1280×800 build based on `8c3a5ca`, save at the start of seed
+42. Press Enter, J, M, 1, B, H, F to take the letter, buy rum and
+grant Hailey’s favor. Tap Hire to bring Barbara Morse aboard for 11g.
+Press Escape twice, N, R and dock at Rum Harbour with Enter. On the
+second run, reload the starting save, resume with Space and wait until
+Rum Harbour to hire Anous Klappertown with H, R. Both runs reached
+tick 358 with 44g after hiring.
+
+Leave port and save. Press K, A, Right. Barbara offered +12% speed
+at the helm and Anous +10%. Tap Assign beside Helmsman for Barbara
+or press E for Anous. Press K, Enter, J, Escape, N, R. Save at tick
+410, reload, resume with Space and press R. Dock at Moon Key and
+press Escape, K, U to check the crew.
+
+Barbara arrived at tick 589 and Anous at 586. The larger speed bonus
+did not guarantee an earlier arrival. Both crews reached 83 morale.
+Reload the Rum Harbour save with Anous and tap Assign beside First
+mate (F) instead. Hailey steered home by tick 610. Morale reached 86
+and the crew page credited Anous with training Gaylord Pud. All three
+runs finished two deliveries with 49g, two meals and full hull.
+
 ## Captain creation and advancement
 
 In the character build based on `cb5c1f9`, a scripted 1280×800 run on
