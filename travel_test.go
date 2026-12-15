@@ -111,14 +111,14 @@ func TestShortTicksAndHelmBrake(t *testing.T) {
 	if got := gs.clock.CurrentTick(); got != 50 {
 		t.Errorf("expected 50 one-millisecond ticks, got %d", got)
 	}
+	heading := gs.bearing()
 	gs.handleKeyPress("A")
-	heading := gs.player.GetFacing()
 	gs.handleKeyPress("F")
 	if gs.travelRate != 2 {
 		t.Fatal("did not accelerate")
 	}
 	gs.handleKeyPress("D")
-	if gs.travelRate != 1 || gs.player.GetFacing() != heading {
-		t.Fatal("second helm order should brake without a second turn")
+	if gs.travelRate != 1 || gs.bearing() != heading {
+		t.Fatal("opposite helm order should brake and correct immediately")
 	}
 }

@@ -133,6 +133,19 @@ func (m *GameState) handleInput() {
 		m.handleKeyPress(name)
 	}
 	m.handlePointer()
+	ctrl := ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)
+	if ViewType == world.ViewTypeMainMap && !m.paused && m.manual() && !ctrl {
+		left := max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft))
+		right := max(inpututil.KeyPressDuration(ebiten.KeyD), inpututil.KeyPressDuration(ebiten.KeyArrowRight))
+		if duration := inpututil.MouseButtonPressDuration(ebiten.MouseButtonLeft); duration > 0 && m.pointerTurn != 0 {
+			if m.pointerTurn < 0 {
+				left = max(left, duration)
+			} else {
+				right = max(right, duration)
+			}
+		}
+		m.holdHelm(left, right)
+	}
 }
 
 // handleKeyPress routes one key through the current view's key map.
@@ -312,7 +325,10 @@ func (m *GameState) processInput(name string, km KeyMap) {
 func (m *GameState) handlePointer() {
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		x, y := ebiten.CursorPosition()
+		m.pointerTurn = 0
+		m.pointerPress = true
 		m.tap(x, y)
+		m.pointerPress = false
 		return
 	}
 	for _, id := range inpututil.AppendJustPressedTouchIDs(nil) {
@@ -503,6 +519,8 @@ func miniMapKeyMap() KeyMap {
 func sailingKeyMap() KeyMap {
 	return KeyMap{
 		{key: []string{"N"}, label: "Set course", cat: KeyCatAdmin, exec: (*GameState).startCourse},
+		{key: []string{"Left"}, cat: KeyCatAux, exec: func(gs *GameState) { gs.turnMarks(-fineTurn) }},
+		{key: []string{"Right"}, cat: KeyCatAux, exec: func(gs *GameState) { gs.turnMarks(fineTurn) }},
 		{key: []string{"R"}, label: "Run course", cat: KeyCatAdmin, exec: func(gs *GameState) {
 			if !gs.course.Active || gs.paused {
 				gs.setNotice("Resume a course first · N to set course, Space to unpause")

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -36,58 +37,19 @@ func pressSailingAcrossTicks(gs *GameState, key string) {
 	pressSailing(gs, key)
 }
 
-// TestTackStarboardWalksRingClockwise checks D turns one octant to starboard all
-// the way around, wrapping NW → N.
-func TestTackStarboardWalksRingClockwise(t *testing.T) {
-	gs := mainMapGameState()
-	gs.player.SetHeading(common.FacingN)
-
-	for i := 1; i <= len(sailingRing); i++ {
-		pressSailingAcrossTicks(gs, "D")
-		want := sailingRing[i%len(sailingRing)]
-		if got := gs.player.GetFacing(); got != want {
-			t.Fatalf("press %d: facing = %s, want %s",
-				i, common.FacingLabel(got), common.FacingLabel(want))
+func TestHelmTapsAroundCompass(t *testing.T) {
+	for key, sign := range map[string]int{"A": -1, "D": 1} {
+		gs := mainMapGameState()
+		for i := 1; i <= 32; i++ {
+			pressSailingAcrossTicks(gs, key)
+			want := float64((32+i*sign)%32) * math.Pi / 16
+			if math.Abs(gs.bearing()-want) > 1e-8 {
+				t.Fatalf("%s tap %d got %v want %v", key, i, gs.bearing(), want)
+			}
+			if i%4 == 0 && gs.player.GetFacing() != sailingRing[(8+sign*i/4)%8] {
+				t.Fatal("did not return to exact compass point")
+			}
 		}
-	}
-	if gs.player.GetFacing() != common.FacingN {
-		t.Fatal("eight starboard tacks should return to the starting heading")
-	}
-}
-
-// TestTackPortWalksRingAnticlockwise checks A turns one octant to port, wrapping
-// N → NW.
-func TestTackPortWalksRingAnticlockwise(t *testing.T) {
-	gs := mainMapGameState()
-	gs.player.SetHeading(common.FacingN)
-
-	for i := 1; i <= len(sailingRing); i++ {
-		pressSailingAcrossTicks(gs, "A")
-		want := sailingRing[(len(sailingRing)-i)%len(sailingRing)]
-		if got := gs.player.GetFacing(); got != want {
-			t.Fatalf("press %d: facing = %s, want %s",
-				i, common.FacingLabel(got), common.FacingLabel(want))
-		}
-	}
-	if gs.player.GetFacing() != common.FacingN {
-		t.Fatal("eight port tacks should return to the starting heading")
-	}
-}
-
-// TestTackFromNorth locks the two cases named in the control spec.
-func TestTackFromNorth(t *testing.T) {
-	gs := mainMapGameState()
-
-	gs.player.SetHeading(common.FacingN)
-	pressSailingAcrossTicks(gs, "D")
-	if got := gs.player.GetFacing(); got != common.FacingNE {
-		t.Fatalf("D from N = %s, want NE", common.FacingLabel(got))
-	}
-
-	gs.player.SetHeading(common.FacingN)
-	pressSailingAcrossTicks(gs, "A")
-	if got := gs.player.GetFacing(); got != common.FacingNW {
-		t.Fatalf("A from N = %s, want NW", common.FacingLabel(got))
 	}
 }
 
@@ -151,7 +113,7 @@ func TestTackKeysDoNotChangeSail(t *testing.T) {
 // Hail, Crew, Orders and Set course reuse former heading keys. Each
 // is checked for steering only. The rest must be unbound outright.
 func TestHeadingSnapBindingsGone(t *testing.T) {
-	dropped := []string{"Q", "E", "Z", "C", "Y", "U", "B", "N", "H", "J", "K", "L", "Left", "Right", "Up", "Down"}
+	dropped := []string{"Q", "E", "Z", "C", "Y", "U", "B", "N", "H", "J", "K", "L", "Up", "Down"}
 	reboundElsewhere := map[string]bool{"H": true, "K": true, "B": true, "N": true}
 
 	bound := map[string]string{}
@@ -180,30 +142,17 @@ func TestHeadingSnapBindingsGone(t *testing.T) {
 	}
 }
 
-// TestHelmAnswersOncePerTick is the cost that makes the wind model matter.
-//
-// Keys are read at the render rate and ticks are 250ms apart, so without a
-// ration the player could spin through all eight octants between two ticks at no
-// cost — and the choice between a slow close-hauled line and a longer fast reach
-// never arises if the best heading is always one free keypress away.
-func TestHelmAnswersOncePerTick(t *testing.T) {
+func TestRepeatedTapsDoNotQueue(t *testing.T) {
 	gs := mainMapGameState()
-	gs.player.SetHeading(common.FacingN)
-
-	tickHelm(gs)
-	pressSailing(gs, "D")
-	pressSailing(gs, "D")
-	pressSailing(gs, "D")
-	if got := gs.player.GetFacing(); got != common.FacingNE {
-		t.Fatalf("three tacks inside one tick turned to %s, want one octant to NE",
-			common.FacingLabel(got))
+	for range 3 {
+		pressSailing(gs, "D")
 	}
-
-	tickHelm(gs)
-	pressSailing(gs, "D")
-	if got := gs.player.GetFacing(); got != common.FacingE {
-		t.Fatalf("the helm should answer again on the next tick, got %s",
-			common.FacingLabel(got))
+	if gs.bearing() != markAngle {
+		t.Fatal("repeated taps stacked")
+	}
+	pressSailingAcrossTicks(gs, "D")
+	if gs.bearing() != 2*markAngle {
+		t.Fatal("helm did not respond on next tick")
 	}
 }
 

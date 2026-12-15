@@ -103,8 +103,14 @@ type GameState struct {
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
-	notice notice
-	// turnedThisTick rations the helm to one octant per sailing tick.
+	notice       notice
+	helm         manualHelm
+	pointerTurn  int
+	pointerPress bool
+	lastTurn     int
+	shiftTick    int
+	oldWind      common.Facing
+	// Suppress duplicate tacks without delaying an opposite correction.
 	turnedThisTick bool
 	// alongsideNpcID is the ship the player has come up against, offered as a
 	// Hail on the action bar; lastHailedNpcID stops the prompt repeating for a
@@ -222,6 +228,8 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
 	}
+	motion.ShiftAge = gs.shiftAge()
+	motion.Helm = gs.helmMotion()
 	if gs.wind.Strength > 0 {
 		motion.Breeze = min(1, float64(gs.wind.Strength)/3)
 		motion.WindX, motion.WindY = facingVector(gs.wind.Facing)

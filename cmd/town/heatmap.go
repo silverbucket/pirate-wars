@@ -125,17 +125,3 @@ func (town *Town) generateHeatMap(world *world.MapView) bool {
 //
 //	return viewport
 //}
-
-func DecideDirection(o []DirectionCost, dest common.Coordinates) DirectionCost {
-	lowestCost := MaxMovementCost
-	choice := DirectionCost{}
-	for _, e := range o {
-		if e.Cost <= lowestCost && e.Cost >= 0 {
-			lowestCost = e.Cost
-			//possibilities = append(possibilities, e.pos)
-			choice = e
-		}
-	}
-	//return common.ClosestTo(dest, possibilities)
-	return choice
-}

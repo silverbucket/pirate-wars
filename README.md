@@ -31,9 +31,12 @@ Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repositor
 
 ## Sailing
 
-You steer by **tacking**, not by pointing at a compass direction. `A` and `D`
-turn one octant to port or starboard **relative to your current heading**, and
-the helm answers once per sailing tick — a ship cannot spin on the spot.
+Tap `A` or `D` for an 11.25° turn to port or starboard. Hold either key or
+hold the left mouse button on a helm control to keep turning. Tap `←` or `→` for a
+2.8° correction. Release to keep that course. The ship carries speed
+through a tack or wind shift. Watch the gold arrow and streaks on the sea
+as the wind changes. Use `X` to see where a merchant is headed or why it
+is waiting.
 
 Your speed is `hull x sail x point of sail x wind`, a spread of roughly 45x
 between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per voyage hour. Speeding up time advances the clock and the entire fleet together.
@@ -106,7 +109,11 @@ passages to a marked port. Tap a card or press **1** for the wind-aware
 route or **2** for the fewest water tiles. Press **N** to sail the selected
 route. **V** dismisses the comparison without committing. A shortest route
 keeps its distance priority even if the wind shifts. Both routes use half
-sail in shallows and respect traffic orders.
+sail in shallows and respect traffic orders. Wind-aware routes account for
+time spent turning. On a port passage the crew checks three tiles ahead,
+looks for a way around traffic and can switch to a free berth. If the
+channel closes, the crew waits up to 24 ticks and resumes when clear.
+A blocked waypoint still needs your decision.
 
 The chart estimates hours, meals and pay at the current wind and crew speed.
 It includes overdue wages. Check the time until the next wind shift and
@@ -157,7 +164,8 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 
 | Key | Command |
 |-----|---------|
-| `A` / `D` | Tack one octant to port / starboard |
+| `A` / `D` | Tack to port / starboard, hold to turn |
+| `←` / `→` | Fine steering |
 | `W` / `S` | Set more / less sail |
 | `1` / `2` / `3` | Jump to full / half / furled sail |
 | `Enter` / `O` | Dock at an adjacent town |

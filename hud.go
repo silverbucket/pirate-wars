@@ -14,7 +14,7 @@ var debugOverlayVisible = false
 
 // shipStatus is everything the side panel reports about the player's ship.
 //
-// Steering is relative — A and D turn one octant from the current heading — so
+// Steering is relative — A and D turn one mark from the current heading — so
 // heading, sail and point of sail are state the player can no longer infer from
 // the key they last pressed. Speed is hull × sail × point-of-sail × wind, a
 // range of roughly 45× between the best and worst combinations, so all four

@@ -38,7 +38,7 @@ func facingVector(f common.Facing) (float64, float64) {
 
 // drawCompass renders a nautical brass compass rose with geometrically distinct
 // wind and heading indicators so aligned downwind courses remain unmistakably clear.
-func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facing, wind *sailing.Wind) {
+func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading, windAngle float64, wind *sailing.Wind) {
 	cx := float32(bounds.Min.X + bounds.Dx()/2)
 	cy := float32(bounds.Min.Y + bounds.Dy()/2)
 	r := float32(bounds.Dx()) / 2
@@ -57,7 +57,7 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 
 	// Favorable downwind arc & headwind danger arc so point-of-sail reads visually.
 	if wind != nil && wind.Strength > 0 {
-		wx, wy := facingVector(wind.Facing)
+		wx, wy := math.Sin(windAngle), -math.Cos(windAngle)
 		windAng := float32(math.Atan2(wy, wx))
 
 		// Favorable tailwind sector (±55° around downwind direction).
@@ -106,7 +106,7 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 	// (strictly clear of N/E/S/W labels) + prominent golden downwind chevron
 	// riding outside the brass rim so heading and wind stay legible at any angle.
 	if wind != nil && wind.Strength > 0 {
-		wx, wy := facingVector(wind.Facing)
+		wx, wy := math.Sin(windAngle), -math.Cos(windAngle)
 		px, py := -wy, wx
 		dialR := r - 27
 		tailX := cx - float32(wx)*dialR
@@ -141,7 +141,7 @@ func drawCompass(dst *ebiten.Image, bounds image.Rectangle, heading common.Facin
 
 	// Player heading needle: bold sea-cyan pointer confined cleanly inside the
 	// cardinal lettering ring (r-27) with generous breathing room below N/E/S/W.
-	hx, hy := facingVector(heading)
+	hx, hy := math.Sin(heading), -math.Cos(heading)
 	hpx, hpy := -hy, hx
 	hTipX := cx + float32(hx)*(r-27)
 	hTipY := cy + float32(hy)*(r-27)

@@ -405,3 +405,41 @@ repeated the capture script’s commands. The midnight shot showed day 6.
 After running each setup once, the same seed 42 sequence showed day 2,
 39 gold, 76 morale and three rations. The separate favor sequence left
 29 gold and one XP for Barbara. The fix is confined to the capture runner.
+
+### Finer helm steps
+
+On the working build based on `edd78fd`, a scripted 1280×800 replay
+on seed 42 started at (362,175) under a strong east wind. At full sail
+east, D ordered 101.25° and Left trimmed that to 98.44°. Holding A for
+32 updates ordered 87.19° on the tap, then 24 steps of about 1.41° each
+after the tap interval. The bow and wake curved through the turn.
+Releasing at 53.44° held that course until 3 furled sail. Check whether
+the smaller taps make it easier to line up a harbour entrance by hand.
+
+### Sideways drift on repeated turns
+
+On the working build based on `edd78fd`, a scripted 1280×800 replay on
+seed 42 started at (362,175) under a fixed strong east wind. At full sail
+east, holding D for 150 updates followed by A for 150 updates swept through
+the headwind and returned to east. The wake followed the bend. Over the
+last 30 updates before furling with 3, the ship travelled 79 pixels east
+and less than a tenth of a pixel sideways.
+
+In a separate 60 Hz frame test, the earlier low-speed trace reached 40°
+between the bow and the direction of travel. Preserving partial movement
+through a turn and limiting lateral correction kept the angle within 2°
+at 0.055, 0.33 and 0.68 tiles per tick over 1,500 frames each. This checks
+normal speed. At high acceleration a frame can span whole sailing ticks.
+
+### Sailing and traffic after the seas were connected
+
+On the build based on `88b2ee7`, the same seed 42 turn reversal returned
+the bow to east. The wake curved behind the stern. From frame 393 to 420
+the camera followed the ship 70 pixels east with 0.07 pixels of sideways
+movement. In a fresh voyage, Set Course took the 45-step passage to Rum
+Harbour and arrived at tick 358 with no damage.
+
+With the player anchored for 2,000 ticks on each of seeds 0, 1, 5, 9, 42
+and 43, the longest observed pause among the 150 traders per voyage was
+66 ticks. On seed 42 the incoming trader completed its Moon Key delivery
+while the player occupied a berth.

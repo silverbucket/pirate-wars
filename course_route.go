@@ -13,6 +13,7 @@ import (
 type routeStep struct {
 	pos            common.Coordinates
 	cost, estimate float64
+	turns          int
 }
 
 type routeQueue []routeStep
@@ -20,6 +21,10 @@ type routeQueue []routeStep
 func (q routeQueue) Len() int { return len(q) }
 func (q routeQueue) Less(i, j int) bool {
 	if q[i].estimate == q[j].estimate {
+		// Prefer longer straight runs on equally promising routes.
+		if q[i].turns != q[j].turns {
+			return q[i].turns < q[j].turns
+		}
 		return q[i].cost > q[j].cost
 	}
 	return q[i].estimate < q[j].estimate
@@ -106,9 +111,11 @@ func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets ma
 	// price each heading once and use the fastest as A*'s lower bound.
 	cfg := gs.watchSailing()
 	var costs [8][2]float64
+	var headings [8]common.Facing
 	fastest := math.Inf(1)
 	for i, d := range common.Directions {
 		facing, _ := common.FacingFromDirection(d)
+		headings[i] = facing
 		for _, sail := range []sailing.SailSetting{sailing.SailFull, sailing.SailHalf} {
 			costs[i][sail] = 1
 			if metric == sailingTime {
@@ -138,6 +145,10 @@ func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets ma
 			slices.Reverse(route)
 			return route
 		}
+		incoming := gs.player.GetFacing()
+		if step.pos != start {
+			incoming = headings[back[key(step.pos)]]
+		}
 		for i, d := range common.Directions {
 			p := common.AddDirection(step.pos, d)
 			if !inside(p) {
@@ -152,39 +163,58 @@ func (gs *GameState) findPassage(goal common.Coordinates, radius int, targets ma
 				sail = sailing.SailHalf
 			}
 			cost := step.cost + costs[i][sail]
+			// The watch can make one octant under sail. Charge the
+			// additional ticks it would spend turning with sails furled.
+			if metric == sailingTime {
+				cost += float64(max(0, common.FacingSeparation(incoming, headings[i])-1))
+			}
 			if best[k] != 0 && best[k] <= cost {
 				continue
 			}
 			best[k], back[k] = cost, int8(i)
 			dx, dy := p.X-goal.X, p.Y-goal.Y
 			left := max(0, max(dx, -dx, dy, -dy)-radius)
-			heap.Push(&queue, routeStep{p, cost, cost + float64(left)*fastest})
+			turns := step.turns
+			if step.pos != start && back[key(step.pos)] != int8(i) {
+				turns++
+			}
+			heap.Push(&queue, routeStep{p, cost, cost + float64(left)*fastest, turns})
 		}
 	}
 	return nil
 }
 
-// On a wind shift, compare the next stretch with a new passage to the
-// same tile. Keep the rest of the route, including the chosen berth.
+// Rejoin a passage beyond a local obstruction or headwind. Within
+// reach of port, reconsider every usable berth. The shortest route
+// always compares full paths so it keeps its distance guarantee.
+func (gs *GameState) detour(horizon int) []common.Coordinates {
+	c := &gs.course
+	if c.Short || len(c.Route) <= horizon {
+		return gs.plannedRoute(c.PortID)
+	}
+	start, goal := gs.player.GetPos(), c.Route[horizon-1]
+	reach := horizon + 4
+	area := image.Rect(start.X-reach, start.Y-reach, start.X+reach+1, start.Y+reach+1).Intersect(image.Rect(0, 0, common.WorldRows, common.WorldCols))
+	path := gs.findPassage(goal, 0, map[common.Coordinates]bool{goal: true}, c.Order == "Avoid", area, sailingTime)
+	if len(path) == 0 {
+		return nil
+	}
+	return append(path, c.Route[horizon:]...)
+}
+
 func (gs *GameState) revisePassage() {
 	c := &gs.course
 	reader := gs.company.windReader()
 	if c.Short || len(c.Route) == 0 || reader == "" || gs.wind.StrengthFactor() == 0 {
 		return
 	}
-	// Inspect twelve steps with four extra tiles of room to tack. A
-	// long ocean crossing should not require searching the world each shift.
-	const horizon = 12
-	const reach = horizon + 4
-	n := min(horizon, len(c.Route))
-	start := gs.player.GetPos()
-	goal := c.Route[n-1]
-	area := image.Rect(start.X-reach, start.Y-reach, start.X+reach+1, start.Y+reach+1).Intersect(image.Rect(0, 0, common.WorldRows, common.WorldCols))
-	path := gs.findPassage(goal, 0, map[common.Coordinates]bool{goal: true}, c.Order == "Avoid", area, sailingTime)
-	if len(path) == 0 || gs.passageTicks(path) >= gs.passageTicks(c.Route[:n]) {
+	// Compare the entire passage so a faster leg must repay any extra
+	// turn at the point where it rejoins the old route.
+	path := gs.detour(24)
+	if len(path) == 0 || gs.passageTicks(path) >= gs.passageTicks(c.Route) {
 		return
 	}
-	c.Route = append(path, c.Route[n:]...)
+	c.Route = path
 	gs.watchReport(watchWind, reader+" adjusted course for the wind")
 }
 
@@ -211,4 +241,55 @@ func (gs *GameState) passageTicks(path []common.Coordinates) int {
 		nav.Position, nav.Facing = p, direction
 	}
 	return ticks
+}
+
+const trafficWait = 24
+
+// Check three tiles ahead before turning into traffic. Prefer a local
+// detour that rejoins the plotted passage. Near port, consider every berth.
+// Keep the original route while waiting so it can resume as soon as clear.
+func (gs *GameState) clearPassage() bool {
+	c := &gs.course
+	blocked := -1
+	for i, p := range c.Route[:min(3, len(c.Route))] {
+		if gs.trafficBlocks(p) {
+			blocked = i
+			break
+		}
+	}
+	if blocked != 0 {
+		c.Waiting = 0
+		// Avoid repeating a full search every tick for a distant
+		// obstruction. Always check the immediate step.
+		if gs.clock.CurrentTick()%4 != 0 {
+			return true
+		}
+	}
+	if blocked < 0 {
+		return true
+	}
+
+	// Limit repeated searches while a channel is closed. An open next
+	// step always releases the ship immediately.
+	if c.Waiting%4 == 0 {
+		path := gs.detour(8)
+		if len(path) == 0 && blocked == 0 && !c.Short && len(c.Route) > 8 {
+			path = gs.plannedRoute(c.PortID)
+		}
+		// Don't commit to a long diversion for a ship that may move away.
+		if len(path) > 0 && (blocked == 0 || len(path) <= len(c.Route)+1) {
+			c.Route = path
+			c.Waiting = 0
+			return true
+		}
+	}
+	if blocked > 0 {
+		return true
+	}
+	c.Waiting++
+	gs.player.SetSail(sailing.SailFurled)
+	if c.Waiting >= trafficWait {
+		gs.stopCourse("Traffic still blocks the passage · N to retry")
+	}
+	return false
 }

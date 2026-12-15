@@ -24,6 +24,11 @@ type wakeTrail struct {
 	speed   float64
 }
 
+func stern(x, y, heading, cell, length float64) (float64, float64) {
+	s, c := math.Sincos(heading)
+	return (x+.5)*cell - s*19*length, (y+.5)*cell + c*19*length
+}
+
 func (w *wakeTrail) advance(x, y, now, dt, distance float64) {
 	if dt > 0 {
 		rate := clamp(distance/dt/145, 0, 1)
@@ -32,7 +37,12 @@ func (w *wakeTrail) advance(x, y, now, dt, distance float64) {
 	for w.count > 0 && now-w.samples[w.count-1].t > 1.8 {
 		w.count--
 	}
-	if w.count == 0 {
+	if distance == 0 {
+		return
+	}
+	// Do not connect a new departure to the old stern position
+	// after the ship has pivoted in place.
+	if w.count == 0 || math.Hypot(x-w.samples[0].x, y-w.samples[0].y) > distance+14 {
 		w.samples[0] = crumb{x, y, now}
 		w.count = 1
 		return
@@ -73,17 +83,17 @@ func drawWake(dst *ebiten.Image, v shipView, cx, cy, cell, now float64) {
 		}
 		foamShader = shader
 	}
+	if math.Abs(v.bank) > .03 {
+		drawTurnFoam(dst, v, r, cx, cy, x, y)
+	}
 	var vertices [42]ebiten.Vertex
 	var indices [120]uint16
 	var angle float64
-	gap := math.Hypot(x-w.samples[0].x, y-w.samples[0].y)
+	sx, sy := stern(v.x, v.y, v.heading, cell, r.length)
+	gap := math.Hypot(sx-w.samples[0].x, sy-w.samples[0].y)
 	n := 0
 	for i, a := range w.samples[:w.count] {
-		distance := float64(i)*6 + gap
-		back := distance - 16*r.length
-		if back < 0 {
-			continue
-		}
+		back := float64(i)*6 + gap
 		if back > 100 {
 			break
 		}
@@ -114,4 +124,34 @@ func drawWake(dst *ebiten.Image, v shipView, cx, cy, cell, now float64) {
 	if n >= 2 {
 		dst.DrawTrianglesShader(vertices[:2*n], indices[:6*(n-1)], foamShader, nil)
 	}
+}
+
+// The turning bow pushes water to the inside of the turn, while the
+// transom kicks out on the opposite side. Run a tapered strip of the
+// same world-anchored foam along each loaded section of the hull.
+func drawTurnFoam(dst *ebiten.Image, v shipView, r rig, cx, cy, x, y float64) {
+	s, c := math.Sincos(v.heading)
+	var vertices [20]ebiten.Vertex
+	var indices [48]uint16
+	for i := range 2 {
+		side := math.Copysign(1, v.bank) * float64(1-2*i)
+		for j := range 5 {
+			t := float64(j) / 4
+			back := (-24 + 28*t + 21*float64(i)) * r.length
+			width := 11 * r.beam
+			if i == 0 {
+				width *= 1 - (1-t)*(1-t)*.78
+			}
+			for k := range 2 {
+				across := side * (width - 3 + float64(k)*(7+8*math.Abs(v.bank)))
+				wx, wy := x+c*across-s*back, y+s*across+c*back
+				vertices[i*10+2*j+k] = ebiten.Vertex{DstX: float32(wx - cx), DstY: float32(wy - cy), SrcX: float32(wx), SrcY: float32(wy), ColorR: float32(k * 12), ColorG: float32(8 * t), ColorA: float32(math.Sin(math.Pi*t) * math.Abs(v.bank))}
+			}
+			if j < 4 {
+				k := uint16(i*10 + 2*j)
+				copy(indices[i*24+j*6:], []uint16{k, k + 1, k + 2, k + 1, k + 2, k + 3})
+			}
+		}
+	}
+	dst.DrawTrianglesShader(vertices[:], indices[:], foamShader, nil)
 }

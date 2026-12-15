@@ -19,7 +19,7 @@ func helpScreenSections() []helpSection {
 		{
 			title: "At the helm",
 			rows: [][2]string{
-				{"A / D", "Tack relative to the bow. Cyan shows heading, gold shows wind."},
+				{"A / D", "Turn relative to the bow. Hold to turn. ← / → for fine steering."},
 				{"W / S", "Raise or lower sail. 1 Full, 2 Half, 3 Furled to stop."},
 				{"Space", "Pause or resume. F cycles time, 8 toggles fast travel."},
 				{"M", "Chart. Tap water or a port. T to plot yourself. N sets course."},

@@ -20,6 +20,7 @@ type shipCourse struct {
 	PortID, Order, WatchID string
 	OtherShips             []string
 	Active, Short          bool
+	Waiting                int // consecutive ticks held for traffic on a port passage
 }
 
 func (gs *GameState) courseLabel() string {
@@ -70,6 +71,7 @@ func (gs *GameState) takeHelm() {
 	}
 	if gs.course.Active {
 		gs.course.Active = false
+		gs.course.Waiting = 0
 		gs.course.Route = nil
 		gs.travelRate = 1
 		gs.setNotice("You have the helm · N to resume course")
@@ -163,6 +165,7 @@ func (gs *GameState) startCourse() {
 	}
 	gs.preview = nil
 	c.Active = true
+	c.Waiting = 0
 	gs.pursuit = pursuit{}
 	ViewType = world.ViewTypeMainMap
 	gs.setNotice(gs.company.helmName() + " at helm · " + gs.courseLabel() + " · R to run")
@@ -200,12 +203,8 @@ func (gs *GameState) steerCourse() {
 	from := gs.player.GetPos()
 	var next common.Coordinates
 	if c.PortID != "" {
-		if gs.trafficBlocks(c.Route[0]) {
-			c.Route = gs.plannedRoute(c.PortID)
-			if len(c.Route) == 0 {
-				gs.stopCourse("Traffic blocks the passage · N to retry")
-				return
-			}
+		if !gs.clearPassage() {
+			return
 		}
 		next = c.Route[0]
 	} else {

@@ -25,6 +25,16 @@ type Motion struct {
 	// (cells per tick) into an on-screen rate (cells per second).
 	TickSeconds float64
 	TravelRate  int
+	Helm        *HelmMotion
+	ShiftAge    float64
+}
+
+// HelmMotion supplies the live course and fractional movement of the
+// player ship under either helm. Traders use their recorded tracks.
+type HelmMotion struct {
+	ID                                string
+	Bearing, Progress, ErrorX, ErrorY float64
+	Blocked                           bool
 }
 
 // Heading sweep tuning. A ship's on-screen heading is a continuous angle
@@ -56,6 +66,7 @@ type glideState struct {
 	wake         wakeTrail
 	canvas       float64
 	bank         float64
+	yaw          float64 // angular velocity of the player hull
 	lastNow      float64 // voyage time of the previous frame, for rate limiting
 	heading      float64 // on-screen heading, radians clockwise from north
 	// prevAngle is the heading of the segment most recently dropped off the
@@ -71,10 +82,8 @@ type crumb struct {
 }
 
 // shipView is one ship resolved for this frame: where to draw it, the heading
-// its hull shows, and whether it is visibly under way. The heading follows the
-// smoothed trail, not the logical facing — the logical facing flips the moment
-// the helm turns, while the hull is still finishing its old segment, and
-// drawing it rotated early looks like the ship is skidding sideways.
+// its hull shows, and whether it is visibly under way. The player ship
+// follows the helm directly. Other ships turn along the smoothed trail.
 type shipView struct {
 	ship    entities.AvatarReadOnly
 	x, y    float64
@@ -196,7 +205,7 @@ func (world *MapView) Draw(
 // visualPos resolves a ship's on-screen position in fractional cells, the
 // heading its hull should show, and whether it is visibly under way.
 //
-// Logical movement is quantised: a whole cell lands each time the speed
+// For ships without live helm input, movement is quantised: a whole cell lands each time the speed
 // accumulator fills, at uneven tick gaps. Rendering that directly is
 // teleports; lerping only across the landing tick is glide-stop-spurt. So
 // the renderer keeps a breadcrumb trail of the ship's recent steps and draws
@@ -223,6 +232,9 @@ func (world *MapView) visualPos(ship entities.AvatarReadOnly, motion Motion) shi
 	st, ok := world.glides[ship.GetID()]
 	if !ok {
 		st = &glideState{path: []crumb{{px, py, now}}, lastTr: now, lastNow: now, heading: facingAngle(ship.GetFacing())}
+		if h := motion.Helm; h != nil && h.ID == ship.GetID() {
+			st.heading = h.Bearing
+		}
 		st.canvas = canvasSet(ship.GetSail())
 		st.lastX, st.lastY = px, py
 		world.glides[ship.GetID()] = st
@@ -233,6 +245,10 @@ func (world *MapView) visualPos(ship entities.AvatarReadOnly, motion Motion) shi
 		dt = 0
 	}
 	st.lastNow = now
+
+	if h := motion.Helm; h != nil && h.ID == ship.GetID() {
+		return st.sail(ship, h, motion, px, py, tickSecs, dt)
+	}
 
 	// Expected seconds per cell: observed step gaps once we have them, the
 	// ship's speed as the estimate before that.
@@ -337,6 +353,59 @@ func (world *MapView) visualPos(ship entities.AvatarReadOnly, motion Motion) shi
 	return st.resolve(ship, x, y, desired, true, dt)
 }
 
+// sail turns the bow first. Water flowing over the rudder and pressure
+// across the sails change the rate of swing. Use the hull's course through
+// the turn to advance, keeping the simulation's tile track as a soft guide.
+func (st *glideState) sail(ship entities.AvatarReadOnly, h *HelmMotion, m Motion, px, py, tickSecs, dt float64) shipView {
+	st.path = append(st.path[:0], crumb{px, py, m.Time})
+	st.lastTr, st.gap, st.hasPrev = m.Time, 0, false
+	speed := ship.GetLastSpeed() / tickSecs
+	moving := ship.GetSail() != sailing.SailFurled && !h.Blocked && speed > 0
+	x, y := st.lastX, st.lastY
+	err := arc(st.heading, h.Bearing)
+	s, c := math.Sincos(st.heading)
+	cross := (c*m.WindX + s*m.WindY) * m.Breeze * st.canvas
+	// Weather helm helps the bow come up into the wind. Let a
+	// stationary ship still come about for a departure from the quay.
+	rate := clamp(1.95+.32*min(speed, 2)-.45*cross*math.Copysign(1, err), 1.7, turnRate)
+	target := clamp(err*8, -rate, rate)
+	st.yaw += (target - st.yaw) * (1 - math.Exp(-dt/.08))
+	step := st.yaw * dt
+	if step*err < 0 || math.Abs(step) > math.Abs(err) {
+		step = clamp(step, min(0, err), max(0, err))
+		st.yaw = 0
+	}
+	if moving {
+		// Move along the bow's mid-frame tangent. Heel moves the rig
+		// and wake, never the keel. Resolve grid error in hull space so
+		// a turn can't pull the ship sideways toward a new tile.
+		sn, cs := math.Sincos(st.heading + step*.5)
+		distance := speed * dt / max(math.Abs(sn), math.Abs(cs))
+		tx, ty := math.Sincos(h.Bearing)
+		f := h.Progress / max(math.Abs(tx), math.Abs(ty))
+		goalX, goalY := px+h.ErrorX+tx*f, py+h.ErrorY-ty*f
+		if dt >= tickSecs && m.TravelRate > 1 {
+			x, y = goalX, goalY
+		} else {
+			ox, oy := goalX-x, goalY-y
+			along := ox*sn - oy*cs
+			across := ox*cs + oy*sn
+			blend := 1 - math.Exp(-dt/.3)
+			advance := distance + clamp((along-distance)*blend, -.4*distance, .4*distance)
+			// Bound lateral alignment to two degrees even in light air.
+			limit := math.Tan(2*math.Pi/180) * advance
+			trim := clamp(across*blend, -limit, limit)
+			x += sn*advance + cs*trim
+			y += -cs*advance + sn*trim
+		}
+	} else if math.Hypot(px-x, py-y) > 1.5 {
+		blend := 1 - math.Exp(-dt/.25)
+		x += (px - x) * blend
+		y += (py - y) * blend
+	}
+	return st.finish(ship, x, y, step, moving, dt)
+}
+
 // resolve eases the on-screen heading toward the desired one and builds the
 // frame's view. The ease absorbs whatever the sweep could not plan for — a
 // helm order at rest, or a corner the trail learned about late — bounded to
@@ -347,13 +416,28 @@ func (st *glideState) resolve(ship entities.AvatarReadOnly, x, y, desired float6
 	if lim := turnRate * dt; math.Abs(step) > lim {
 		step = math.Copysign(lim, d)
 	}
+	return st.finish(ship, x, y, step, moving, dt)
+}
+
+func (st *glideState) finish(ship entities.AvatarReadOnly, x, y, step float64, moving bool, dt float64) shipView {
 	if dt > 0 {
-		st.bank += (step/(dt*turnRate) - st.bank) * (1 - math.Exp(-dt/.14))
+		load := 0.
+		if moving {
+			load = step / (dt * turnRate) * min(1, st.wake.speed*1.6)
+		}
+		st.bank += (load - st.bank) * (1 - math.Exp(-dt/.14))
 	}
 	st.heading = math.Remainder(st.heading+step, 2*math.Pi)
 	st.canvas += (canvasSet(ship.GetSail()) - st.canvas) * (1 - math.Exp(-dt/.14))
 	cell := float64(window.CellSize)
-	st.wake.advance((x+.5)*cell, (y+.5)*cell, st.lastNow, dt, math.Hypot(x-st.lastX, y-st.lastY)*cell)
+	// Sample the transom, which swings outside the bow's track.
+	// Rotating at anchor cannot lay down a trail of foam.
+	sx, sy := stern(x, y, st.heading, cell, rigFor(ship.GetID(), ship.GetShipType()).length)
+	distance := math.Hypot(x-st.lastX, y-st.lastY) * cell
+	if !moving {
+		distance = 0
+	}
+	st.wake.advance(sx, sy, st.lastNow, dt, distance)
 	st.lastX, st.lastY = x, y
 	return shipView{canvas: st.canvas, wake: &st.wake, ship: ship, x: x, y: y, heading: st.heading, moving: moving, bank: st.bank}
 }

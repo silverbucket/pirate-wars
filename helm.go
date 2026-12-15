@@ -104,7 +104,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
 	drawTextFace(dst, fmt.Sprintf("Day %d   ·   %s", day, s.TimeOfDay), x+56, 35, gfx.FaceMedium(), colorText)
 	wheelIcon.draw(dst, cx-94, 50, 188)
-	drawCompass(dst, image.Rect(cx-64, 78, cx+64, 206), s.Heading, gs.wind)
+	drawCompass(dst, image.Rect(cx-64, 78, cx+64, 206), gs.bearing(), gs.windAngle(), gs.wind)
 	cursor := image.Pt(ebiten.CursorPosition())
 	if live {
 		for i, key := range []string{"A", "D"} {
@@ -115,14 +115,22 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 				strokeRect(dst, r, colorBrass)
 			}
 			drawMenuKey(dst, key, r.Min.X+10, r.Min.Y+14, true)
-			drawTextCentered(dst, "to "+common.FacingLabel(common.RotateFacing(s.Heading, step)), r.Min.X+20, r.Min.Y+30, gfx.FaceMedium(), colorHeadingNeedle)
+			target := fmt.Sprintf("%.0f°", math.Mod((gs.bearing()+float64(step)*markAngle)*180/math.Pi+360, 360))
+			drawTextCentered(dst, target, r.Min.X+20, r.Min.Y+30, gfx.FaceMedium(), colorHeadingNeedle)
 		}
 	}
-	drawTextFace(dst, "Helm "+common.FacingLabel(s.Heading), x, 231, gfx.FaceHeading(), colorHeadingNeedle)
+	label := "Helm " + common.FacingLabel(s.Heading)
+	if gs.manual() && gs.helm.Fine != 0 {
+		label = fmt.Sprintf("%03.0f°", gs.bearing()*180/math.Pi)
+	}
+	drawTextFace(dst, label, x, 231, gfx.FaceHeading(), colorHeadingNeedle)
 	wind := "Calm"
 	if gs.wind.Strength > 0 {
 		strength := []string{"", "Light", "Fresh", "Strong"}[min(gs.wind.Strength, 3)]
 		wind = strength + " wind to " + gs.wind.Label()
+	}
+	if gs.shiftAge() < 4 {
+		wind = "Wind " + common.FacingLabel(gs.oldWind) + " → " + gs.wind.Label()
 	}
 	drawTextRight(dst, wind, right, 232, gfx.FaceMedium(), colorWindNeedle)
 	ornament(dst, cx, 259, 98)
@@ -133,7 +141,14 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	if !live {
 		drawTextCentered(dst, s.Sail.Label()+" sail", cx, 273, menuLabel, menuGold)
 	}
+	blocked := ""
+	if gs.manual() && s.Sail != sailing.SailFurled {
+		blocked = gs.obstruction()
+	}
 	point := s.Point.Label()
+	if blocked != "" {
+		s.Speed = 0
+	}
 	if s.Sail == sailing.SailFurled {
 		point = "Stopped"
 	} else if s.Wind.Strength == 0 {
@@ -144,6 +159,12 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	drawProgressBar(dst, image.Rect(x, 344, right, 351), s.Speed/0.75, colorHeadingNeedle)
 	if live {
 		msg, ink := s.stallReason(), colorWarn
+		if gs.course.Waiting > 0 {
+			msg = "Traffic ahead · Waiting for space"
+		}
+		if blocked != "" {
+			msg = blocked
+		}
 		if gs.paused {
 			msg = "Space to resume"
 		}
@@ -155,7 +176,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 			}
 		}
 		if msg == "" {
-			msg, ink = "Fair winds, Captain!", colorText
+			msg, ink = "← / → Fine steering · Hold to turn", colorText
 			if penalty := gs.hullPenalty(); penalty > 0 {
 				msg, ink = fmt.Sprintf("Hull damage · −%d%% speed", penalty), colorWarn
 			}
@@ -215,12 +236,28 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			kind = focus.GetFlag() + " merchant"
 		}
 		note = fmt.Sprintf("%s · %d tiles", kind, distance)
+		if ship := gs.npcs.GetByID(focus.GetID()); ship != nil {
+			if dest, ok := ship.DestinationTown(); ok {
+				status := "Bound for "
+				if ship.Waiting() {
+					status = "Waiting for passage to "
+				} else if dest.Alongside(ship.GetPos()) {
+					status = "Unloading at "
+				} else if sailing.ClassifyPointOfSail(ship.GetFacing(), gs.wind.Facing) == sailing.PointIrons {
+					status = "In irons toward "
+				}
+				note += " · " + status + dest.GetName()
+			}
+		}
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
 	} else if gs.course.Active {
 		title, detail = gs.courseLabel(), gs.company.helmName()
 		note = gs.course.orderLabel() + " (B) · Steer or trim to take the helm."
+		if gs.course.Waiting > 0 {
+			note = "Waiting for traffic · Retrying passage"
+		}
 		if gs.company.helmsman() == nil {
 			note = gs.course.orderLabel() + " (B) · Holding heading and sail only."
 		}

@@ -271,3 +271,88 @@ func TestWakeRetainsSamplesAfterStoppingThenExpires(t *testing.T) {
 		t.Fatal("foam did not disperse at rest")
 	}
 }
+
+func TestLiveHelmRespondsBeforeNextStep(t *testing.T) {
+	w := &MapView{}
+	ship := &stubShip{id: "helm", pos: common.Coordinates{X: 10, Y: 10}, speed: .03}
+	h := &HelmMotion{ID: ship.id}
+	m := Motion{Helm: h, TickSeconds: .25}
+	last := w.visualPos(ship, m)
+	for i := 1; i <= 60; i++ {
+		m.Time = float64(i) / 60
+		h.Progress = m.Time * ship.speed / m.TickSeconds
+		v := w.visualPos(ship, m)
+		if v.y >= last.y {
+			t.Fatal("stalled between slow cell crossings")
+		}
+		last = v
+	}
+	h.Bearing = math.Pi / 4
+	m.Time += 1. / 60
+	v := w.visualPos(ship, m)
+	if v.heading <= 0 || v.heading > turnRate/60+.0001 {
+		t.Fatalf("first frame turn %v", v.heading)
+	}
+	if paused := w.visualPos(ship, m); paused.heading != v.heading || paused.x != v.x || paused.y != v.y {
+		t.Fatal("motion advanced on pause")
+	}
+}
+
+func TestHelmCarvesTurnWithWindAndHeadway(t *testing.T) {
+	turn := func(wind float64) shipView {
+		w := &MapView{}
+		ship := &stubShip{id: "tack", pos: common.Coordinates{X: 10, Y: 10}, speed: .45}
+		h := &HelmMotion{ID: ship.id}
+		m := Motion{Helm: h, TickSeconds: .25, WindX: wind, Breeze: 1}
+		last := w.visualPos(ship, m)
+		for frame := 1; frame <= 30; frame++ {
+			m.Time = float64(frame) / 60
+			h.Progress = m.Time * ship.speed / m.TickSeconds
+			last = w.visualPos(ship, m)
+		}
+		// With 90% of a cell already sailed north, redirecting that
+		// progress east would cause a sideways hop or even a reversal.
+		h.Bearing = math.Pi / 4
+		for frame := 1; frame <= 10; frame++ {
+			m.Time += 1. / 60
+			h.Progress += ship.speed / (60 * m.TickSeconds)
+			if h.Progress >= 1 {
+				ship.pos.X++
+				ship.pos.Y--
+				h.Progress--
+			}
+			next := w.visualPos(ship, m)
+			if next.y >= last.y || next.heading <= last.heading {
+				t.Fatal("turn lost forward way or stopped swinging")
+			}
+			if frame == 1 && math.Abs(next.x-last.x) > .005 {
+				t.Fatal("helm moved ship sideways on first frame")
+			}
+			last = next
+		}
+		if last.bank <= 0 || last.x <= 10 || last.wake.count < 2 {
+			t.Fatal("missing heel, change of track or stern wash")
+		}
+		return last
+	}
+	into, away := turn(-1), turn(1)
+	if into.heading <= away.heading {
+		t.Fatal("crosswind had no effect on the turn")
+	}
+}
+
+func TestPivotDoesNotMakeWake(t *testing.T) {
+	w := &MapView{}
+	ship := &stubShip{id: "pivot", pos: common.Coordinates{X: 2, Y: 4}}
+	h := &HelmMotion{ID: ship.id}
+	m := Motion{Helm: h, TickSeconds: .25}
+	w.visualPos(ship, m)
+	h.Bearing = math.Pi / 2
+	for frame := 1; frame <= 60; frame++ {
+		m.Time = float64(frame) / 60
+		v := w.visualPos(ship, m)
+		if v.wake.count != 0 || v.bank != 0 || v.x != 2 || v.y != 4 {
+			t.Fatal("stationary turn generated headway")
+		}
+	}
+}
