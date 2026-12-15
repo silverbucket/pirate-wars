@@ -100,6 +100,9 @@ func (n *Npc) DestinationTown() (town.Town, bool) {
 	return n.agenda.tadeRoute[idx], true
 }
 
+// AppointCaptain keeps the same vessel, passage and cargo under new command.
+func (n *Npc) AppointCaptain(name string) { n.name = name }
+
 func (n *Npc) GetName() string {
 	return n.name
 }

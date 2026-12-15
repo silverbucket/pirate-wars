@@ -609,6 +609,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 	}
 	if ship := gs.hailedTrader(); ship != nil {
+		if f := gs.company.Former; f.Ship != "" && f.Ship == ship.GetID() {
+			rows = append(rows, f.greeting())
+		}
 		risk := fmt.Sprintf("Customs at %d · Fine up to %dg", gs.notoriety+notorietyStep-gs.notoriety%notorietyStep, cutterFine)
 		if gs.cutter != nil {
 			risk = fmt.Sprintf("%s · Fine up to %dg", gs.cutter.name(), cutterFine)

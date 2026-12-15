@@ -949,3 +949,21 @@ tick 480. With no gold and Hailey at +3 trust, V raised morale to
 no gold or trusted officer, only refusal ended the meeting. Keep
 the guarantee personal and let the crew reopen talks only after
 morale recovers to 40.
+
+### A familiar captain
+
+On the build based on `9021e39`, play seed 42 at 1280×800. Buy
+one rum at Moon Key, hire Barbara Morse and give her the rum. Tap
+Part ways on her card and try R again. Barbara stayed ashore and
+the captain kept credit for the favor. Reload and wait a day. At
+tick 240, Recruit identified Barbara as captain of a French trader
+bound for Moon Key. The nearest merchant in an earlier replay sailed
+away from the port. Prefer ships already inbound so waiting at home
+gives the player a chance to see their old companion again.
+
+At tick 838 the lookout spotted Barbara. X, select Barbara, then I
+brought us alongside on tick 852. H revealed seven rum in her hold
+and a toast that raised morale from 81 to 91. Reloading and hailing
+again kept morale at 91. Replay from the departure save with pay
+trust set to −4. The favor left her wary at −2. She remembered the
+missed wages and refused D with nine hands against our twelve.
