@@ -731,3 +731,20 @@ left 49 gold and no pursuit. On the return letter with eight rum aboard,
 the Moon Key tavern offered 18 instead of 12 on tick 593. R sold only
 three and left five aboard. Keep the buyer optional at arrival and show
 the current quote before departure. A premium alone cannot promise profit.
+
+### A fixed price with a deadline
+
+On the build based on `cf63e62`, a scripted 1280×800 game on seed 42
+with a navigator at 1 XP opened Enter, M, Up. The revised contract row
+showed 21 gold to buy the missing three cloth and 18 on delivery. B three
+times, 3 and a tap on Sign accepted the letter and fixed the price for
+48 hours. Escape twice and N set course. After a reload on tick 160 the
+helm still showed day 3 at midnight as the deadline.
+
+Enter on tick 358 paid 11 for the letter and 18 for the cloth, leaving
+58 gold. The same cargo had fetched 9 legally or 15 before customs at
+the tavern. Taking just the letter would still have saved 3 gold over
+the contract. From the same arrival save, waiting until tick 481 paid
+the letter alone and left 34 gold after wages, with all three cloth
+available to trade. Keep the missing cargo cost beside the offer so
+players can decline a poor deal or fill it with goods already aboard.

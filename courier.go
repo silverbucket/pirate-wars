@@ -12,11 +12,13 @@ type courierJob struct {
 	steps       int
 	reward      int
 	accepted    bool
+	due         int
 }
 
 // updateCourier runs once on arrival, never while drawing the dock.
 func (gs *GameState) updateCourier() {
 	gs.courierPaid = 0
+	gs.contractResult = ""
 	gs.offers = [2]courierJob{}
 	if gs.job.accepted {
 		if gs.job.destination != gs.dockTown.GetID() {
@@ -27,6 +29,9 @@ func (gs *GameState) updateCourier() {
 		gs.company.Officer.XP++
 		gs.company.Deliveries++
 		gs.record(logEntry{Event: paidLetter, Officer: gs.company.Officer.Name, Gold: gs.courierPaid, Duty: gs.company.Duty})
+		if gs.job.due != 0 {
+			gs.settleContract()
+		}
 		if gs.markedLead == gs.job.mark() {
 			gs.markedLead = tavern.Rumor{}
 		}
@@ -83,10 +88,14 @@ func (gs *GameState) takeLetter() {
 func (gs *GameState) courierRows() []overlayRow {
 	var rows []overlayRow
 	if gs.courierPaid > 0 {
+		receipt := fmt.Sprintf("Harbourmaster paid %d gold. %s earned 1 XP.", gs.courierPaid, gs.company.Officer.Name)
+		if gs.contractResult != "" {
+			receipt = gs.contractResult + " · Officer +1 XP"
+		}
 		rows = append(rows, overlayRow{
 			kind: rowCallout, height: 72, icon: coinIcon,
 			text:        "Letter Delivered!",
-			subtext:     fmt.Sprintf("Harbourmaster paid %d gold. %s earned 1 XP.", gs.courierPaid, gs.company.Officer.Name),
+			subtext:     receipt,
 			badge:       fmt.Sprintf("+%dg", gs.courierPaid),
 			badgeColor:  colorGood,
 			badgeBg:     colorGoodBg,
@@ -112,6 +121,9 @@ func (gs *GameState) courierRows() []overlayRow {
 
 	if gs.job.accepted {
 		detail = "Dock there to collect your gold"
+		if gs.job.due != 0 {
+			detail = gs.contractLabel()
+		}
 		label = "Restore mark (J)"
 		badge = "Letter aboard"
 	}

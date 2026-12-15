@@ -1,0 +1,91 @@
+package main
+
+import (
+	"fmt"
+	"math"
+
+	"pirate-wars/cmd/economy"
+)
+
+const contractLot = 3
+
+// Allow one day per 24 water tiles, rounded up. The offer is available
+// only at the dispatch office, so detours cannot restart the clock.
+func (gs *GameState) contractTerm() int {
+	return ((gs.job.steps + 23) / 24) * gs.clock.TicksPerDay()
+}
+
+func (gs *GameState) contractTerms() (economy.Good, int) {
+	good := gs.towns.GetByID(gs.job.destination).Industry().Demand
+	return good, contractLot * gs.economyCfg.Price(good)
+}
+
+func (gs *GameState) contractLabel() string {
+	good, pay := gs.contractTerms()
+	if gs.clock.CurrentTick() > gs.job.due {
+		return "Contract expired · Keep cargo · Letter still pays"
+	}
+	day := gs.clock.TicksPerDay()
+	return fmt.Sprintf("%d %s · %dg · Due D%d %s", contractLot, good.Label(), pay, 1+gs.job.due/day, economy.ClockAt(day, gs.job.due).TimeOfDay())
+}
+
+func (gs *GameState) contractRow() (overlayRow, bool) {
+	if gs.job.destination == "" || (gs.job.due == 0 && gs.offers[0].destination == "") {
+		return overlayRow{}, false
+	}
+	good, pay := gs.contractTerms()
+	dest := gs.towns.GetByID(gs.job.destination)
+	row := overlayRow{kind: rowCallout, height: 64, icon: letterIcon, text: "Contract · " + dest.GetName()}
+	if gs.job.due != 0 {
+		row.subtext = gs.contractLabel()
+		return row, true
+	}
+	row.text = fmt.Sprintf("%s · %d %s for %dg", dest.GetName(), contractLot, good.Label(), pay)
+	row.subtext = fmt.Sprintf("With letter · Dock within %dh · Replaces smuggling", 24*gs.contractTerm()/gs.clock.TicksPerDay())
+	short := contractLot - gs.hold.Cargo.Amount(good)
+	label := "Sign (C)"
+	if short > 0 {
+		market := *gs.dockTown.Market()
+		cargo := economy.NewCargoHold(short)
+		budget := math.MaxInt
+		if economy.BuyFromTown(&market, &cargo, &budget, gs.economyCfg, good, short) == short {
+			label = fmt.Sprintf("Need %d · %dg", short, math.MaxInt-budget)
+		} else {
+			label = "Short in port"
+		}
+	}
+	row.buttons = []overlayAction{{label: label, style: btnSuccess, disabled: short > 0, disabledReason: "Bring the full lot aboard first.", do: gs.signContract}}
+	return row, true
+}
+
+func (gs *GameState) signContract() {
+	if gs.dockTown == nil || gs.dockPage != dockPageMerchant || gs.job.due != 0 || gs.job.destination == "" || gs.offers[0].destination == "" {
+		return
+	}
+	good, _ := gs.contractTerms()
+	if gs.hold.Cargo.Amount(good) < contractLot {
+		return
+	}
+	gs.takeLetter()
+	gs.job.due = gs.clock.CurrentTick() + gs.contractTerm()
+	gs.record(logEntry{Event: logEvent("Signed · " + gs.contractLabel())})
+}
+
+func (gs *GameState) settleContract() {
+	good, pay := gs.contractTerms()
+	switch {
+	case gs.clock.CurrentTick() > gs.job.due:
+		gs.contractResult = "Contract expired · Cargo kept"
+	case gs.hold.Cargo.Amount(good) < contractLot:
+		gs.contractResult = "Contract short · Cargo kept"
+	default:
+		gs.hold.Cargo.Remove(good, contractLot)
+		market := gs.dockTown.Market()
+		market.SetStock(good, market.Stock(good)+contractLot, gs.economyCfg)
+		gs.hold.Gold += pay
+		gs.contractResult = fmt.Sprintf("Delivered %d %s · +%dg", contractLot, good.Label(), pay)
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Contract · Delivered %d %s", contractLot, good.Label())), Gold: pay})
+		return
+	}
+	gs.record(logEntry{Event: logEvent(gs.contractResult)})
+}

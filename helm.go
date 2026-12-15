@@ -277,6 +277,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if gs.course.Active {
 		title, detail = gs.courseLabel(), gs.company.helmName()
 		note = gs.course.orderLabel() + " (B) · Steer or trim to take the helm."
+		if gs.job.due != 0 && gs.job.destination == gs.course.PortID {
+			note = gs.contractLabel()
+		}
 		if gs.course.Waiting > 0 {
 			note = "Waiting for traffic · Retrying passage"
 		}
@@ -286,6 +289,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if port := gs.markedPort(); port != nil {
 		title, detail, note = port.GetName(), bearingTo(gs.player.GetPos(), port), gs.markedLead.Text
 		if gs.job.accepted && gs.job.destination == port.GetID() {
+			if gs.job.due != 0 {
+				note = gs.contractLabel()
+			}
 			icon = letterIcon
 		}
 	} else if ViewType == world.ViewTypeMiniMap {

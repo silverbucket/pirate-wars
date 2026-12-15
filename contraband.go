@@ -41,7 +41,7 @@ func (gs *GameState) contrabandRow() (overlayRow, bool) {
 		}
 		return row, true
 	}
-	if gs.job.destination == "" {
+	if gs.job.destination == "" || gs.job.due != 0 {
 		return overlayRow{}, false
 	}
 	dest := gs.towns.GetByID(gs.job.destination)
