@@ -37,7 +37,7 @@ func (gs *GameState) board() {
 	name, wounds := gs.boardingCost(ship)
 	ship.Concede()
 	gs.company.Wounded += wounds
-	gs.notoriety += 2
+	gs.raiseNotoriety(2)
 	if hero := gs.company.specialist(masterAtArms); hero != nil {
 		hero.XP++
 	}

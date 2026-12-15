@@ -521,3 +521,23 @@ notoriety. Repeating each and reloading the results matched the previews.
 
 At 10 hull the prize stayed visible even though Clash was unsafe. For #91,
 test whether the drag changes which heading lets the ship escape pursuit.
+
+### Escaping customs
+
+For #91, a scripted 1280×800 game based on `b4e1662` used seed 42 with
+11 hands at Moon Key. At tick 577, H and Escape let the trader pass with
+no pursuit. H and D warned of customs at three notoriety. Tapping Clash,
+then C and Escape left five cloth, 84 hull and a cutter six tiles south.
+G recorded the cause. The helm showed N and S across the fresh westward
+wind. The cutter was still below the bottom of the map at first sighting.
+
+From that save, tapping A once per tick twelve times and pressing 1 sent
+the ship north. The cutter gave up at tick 637 with 44 gold and 82 hull
+aboard. Four taps and 1 pointed east into the wind. Customs collected
+8 gold at tick 597, leaving 36 gold. Reloading four ticks after setting
+sail matched the uninterrupted outcomes. Turning north before advancing
+the clock instead opened a nine-tile gap by tick 595.
+
+Each three points of notoriety can draw one cutter if it has a clear
+approach. It gives up after 60 ticks. Compare the fine and shoal repairs
+against selling the first prize immediately in #92.

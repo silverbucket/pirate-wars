@@ -53,6 +53,8 @@ type voyageSave struct {
 	Watch                    watchSettings
 	Pursuit                  pursuit
 	Notoriety                int
+	Cutter                   *entities.Navigation
+	ChaseTicks               int
 	Letter                   string
 	Steps                    int
 	History                  []logEntry
@@ -89,6 +91,11 @@ func (gs *GameState) snapshot() voyageSave {
 	}
 	for _, n := range gs.npcs.GetList() {
 		s.Traders = append(s.Traders, n.Passage())
+	}
+	if gs.cutter != nil {
+		nav := gs.cutter.Navigation()
+		s.Cutter = &nav
+		s.ChaseTicks = gs.cutter.ticks
 	}
 	return s
 }
@@ -238,6 +245,19 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.notoriety = s.Notoriety
+	if s.Cutter != nil {
+		nav := *s.Cutter
+		if s.Notoriety < notorietyStep || s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {
+			return nil, errInvalidVoyage
+		}
+		gs.cutter = newCutter(nav.Position)
+		gs.cutter.ticks = s.ChaseTicks
+		if !gs.cutter.RestoreNavigation(nav) {
+			return nil, errInvalidVoyage
+		}
+	} else if s.ChaseTicks != 0 {
+		return nil, errInvalidVoyage
+	}
 	gs.pursuit = s.Pursuit
 	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage

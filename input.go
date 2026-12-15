@@ -526,6 +526,10 @@ func sailingKeyMap() KeyMap {
 				gs.setNotice("Resume a course first · N to set course, Space to unpause")
 				return
 			}
+			if reason := gs.slowReason(); reason != "" {
+				gs.setNotice(reason)
+				return
+			}
 			if gs.travelRate == courseRunRate {
 				gs.travelRate = 1
 			} else {

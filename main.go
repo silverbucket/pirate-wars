@@ -87,6 +87,7 @@ type GameState struct {
 	hailData    hail.Payload
 	pursuit     pursuit
 	notoriety   int
+	cutter      *customsCutter
 
 	buttons        []button
 	auxTargets     []auxHitTarget
@@ -179,6 +180,9 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	visible := make([]entities.AvatarReadOnly, 0, len(list))
 	for i := range list {
 		visible = append(visible, &list[i])
+	}
+	if gs.cutter != nil {
+		visible = append(visible, gs.cutter)
 	}
 	return visible
 }
