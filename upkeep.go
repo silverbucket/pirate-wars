@@ -18,7 +18,9 @@ type upkeep struct {
 }
 
 // Pay one gold per pair, rounding up. Wounded hands stay on the payroll.
-func crewPay(hands int) int { return (hands + 1) / 2 }
+func crewPay(hands int) int { return handPairs(hands) }
+
+func handPairs(hands int) int { return (hands + 1) / 2 }
 
 func (gs *GameState) payDue() int {
 	return crewPay(gs.company.Hands) + gs.stores.Arrears
@@ -124,8 +126,10 @@ func (gs *GameState) payArrears() {
 
 func (gs *GameState) storesScreen() overlayScreen {
 	u := gs.stores
-	endurance := "No rations left"
-	if gs.mealsLeft() > 0 {
+	var endurance string
+	if gs.mealsLeft() == 0 {
+		endurance = fmt.Sprintf("Rations %d / %d · Need %d more tonight", u.Food, maxFood, gs.rationsFor(1)-u.Food)
+	} else {
 		endurance = fmt.Sprintf("Rations %d / %d · Fed through day %d", u.Food, maxFood, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()+gs.mealsLeft())
 	}
 	foodReason := gs.purchaseReason(foodPrice)
@@ -139,7 +143,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 	}
 	return overlayScreen{title: "Ship's stores", subtitle: "Feed the Crew", rows: []overlayRow{
 		{kind: rowSection, text: "PROVISIONS"},
-		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("All %d hands · Meals left including galley savings · %d", gs.company.Hands, gs.mealsLeft()), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("%d hands · %d per night · %d portions per ration · %d saved", gs.company.Hands, handPairs(gs.company.Hands), gs.portionsPerRation(), u.Portions), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "CREW PAY"},
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("MORALE   %d / 100", u.Morale)},

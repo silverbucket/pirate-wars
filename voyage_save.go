@@ -162,7 +162,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		// Debt preserves each missed payroll, including older flat-rate saves.
 		paydays := s.Tick / gs.clock.TicksPerDay() / 2
-		if u.Portions < 0 || u.Portions > mealPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears > paydays*crewPay(maxHands) {
+		if u.Portions < 0 || u.Portions > rationPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears > paydays*crewPay(maxHands) {
 			return nil, errInvalidVoyage
 		}
 		if !slices.Contains(provisionOrders[:], u.Provision) || !slices.Contains(provisionLimits[:], u.Limit) {

@@ -640,3 +640,25 @@ surrender. With 14, C claimed seven rum. Selling for 21 gold, paying
 twice and replacing four rations left 41 gold on tick 960. The extra
 four hires would have bought no advantage against this trader. Keep the
 18-hand limit and compare food endurance on the next long crossing.
+
+### Feeding a larger crew
+
+On the build based on `6eddf5c`, scripted 1280×800 games on seed 15
+took the first letter with J, checked Supplies with U, then sailed with
+N under a navigator with 1 XP. Each run started with four rations,
+reloaded after the first meal on tick 240 and reached Port Ember on tick
+719. Waiting one tick to dock made the difference visible in K, U.
+
+- Twelve hands had one meal left and 81 morale.
+- After Enter, H and six hires with B, 18 hands had three saved portions
+  after the first night. They used those on the second. One ration alone
+  could not feed them on the third. Morale fell from 81 to 62 and the
+  crew page called for one more ration.
+- With a recruit assigned to the galley and given Merchant attributes
+  and 1 XP for this comparison, 18 hands had one meal left and 90 morale.
+  They had only 6 gold against the next payroll of 9.
+
+On seed 42 the first hire previewed four meals dropping to three.
+With 18 hands and one ration, tapping Buy 1 restored one full meal.
+From empty stores, Passage + 2 quoted five rations and kept 9 gold
+for wages. Keep the shortage warning even when the hold still has food.

@@ -140,7 +140,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	hands := gs.company.Hands
 	payroll := fmt.Sprintf("Pay %dg every two days · Crew full", crewPay(hands))
 	if hands < maxHands {
-		payroll = fmt.Sprintf("Pay %dg → %dg every two days · %d ready after hire", crewPay(hands), crewPay(hands+1), gs.company.readyHands()+1)
+		payroll = fmt.Sprintf("Pay %dg → %dg every two days · Meals %d → %d", crewPay(hands), crewPay(hands+1), gs.mealsLeft(), gs.mealsFor(hands+1))
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: "LOCAL HERO   ·   ASSIGN DUTIES ABOARD YOUR SHIP (K)"},
