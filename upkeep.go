@@ -5,7 +5,6 @@ import "fmt"
 const (
 	foodPrice = 2
 	maxFood   = 8
-	wages     = 6
 	lowMorale = 40
 )
 
@@ -18,9 +17,16 @@ type upkeep struct {
 	Provision, Limit      int
 }
 
+// Pay one gold per pair, rounding up. Wounded hands stay on the payroll.
+func crewPay(hands int) int { return (hands + 1) / 2 }
+
+func (gs *GameState) payDue() int {
+	return crewPay(gs.company.Hands) + gs.stores.Arrears
+}
+
 func (gs *GameState) payday() (day, gold int) {
 	elapsed := gs.clock.CurrentTick() / gs.clock.TicksPerDay()
-	return elapsed - elapsed%2 + 3, wages + gs.stores.Arrears
+	return elapsed - elapsed%2 + 3, gs.payDue()
 }
 
 func (gs *GameState) payForecast() string {
@@ -60,7 +66,7 @@ func (gs *GameState) upkeepTick() {
 		}
 	}
 	if tick/day%2 == 0 {
-		u.Arrears += wages
+		u.Arrears += crewPay(gs.company.Hands)
 		if gs.hold.Gold >= u.Arrears {
 			paid := u.Arrears
 			gs.settlePay()
@@ -126,9 +132,9 @@ func (gs *GameState) storesScreen() overlayScreen {
 	if u.Food >= maxFood {
 		foodReason = "Stores full"
 	}
-	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: "6 gold every two days. All wages paid.", accentColor: colorHeadingNeedle}
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands · %dg every two days. All wages paid.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
-		pay.subtext = fmt.Sprintf("6 gold every two days, plus %d gold overdue.", u.Arrears)
+		pay.subtext = fmt.Sprintf("%dg every two days, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
 	}
 	return overlayScreen{title: "Ship's stores", subtitle: "Feed the Crew", rows: []overlayRow{

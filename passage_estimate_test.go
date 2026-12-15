@@ -39,9 +39,10 @@ func TestPassageEstimate(t *testing.T) {
 
 	gs.clock = economy.ClockAt(3, 7)
 	gs.stores.Arrears = wages
+	gs.company.Hands = maxHands
 	gs.stores.Food = 0
 	before := gs.snapshot()
-	want.Hours, want.Meals, want.Wages = 88, 4, 3*wages
+	want.Hours, want.Meals, want.Wages = 88, 4, wages+2*9
 	if got := gs.estimatePassage(path); got != want {
 		t.Fatalf("two paydays and existing arrears: %+v", got)
 	}

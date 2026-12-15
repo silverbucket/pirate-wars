@@ -41,7 +41,7 @@ func (gs *GameState) estimatePassage(path []common.Coordinates) passageEstimate 
 	return passageEstimate{
 		Hours: (ticks*24 + day - 1) / day,
 		Meals: end - start,
-		Wages: gs.stores.Arrears + (end/2-start/2)*wages,
+		Wages: gs.stores.Arrears + (end/2-start/2)*crewPay(gs.company.Hands),
 		Steps: len(path), Shoals: shoals, Valid: true,
 	}
 }

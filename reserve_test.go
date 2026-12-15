@@ -52,7 +52,6 @@ func TestReserveProtectsRefitsAndHiring(t *testing.T) {
 		{"repair", gs.repairCost(), gs.repairHull},
 		{"sails", gs.economyCfg.SailUpgradeCost, gs.buyFineSails},
 		{"hero", gs.company.heroCost(), gs.hireHero},
-		{"hand", handPrice, gs.hireHand},
 	} {
 		t.Run(order.name, func(t *testing.T) {
 			gs.hold.Gold = wages + order.cost - 1
@@ -89,5 +88,29 @@ func TestTradeAdviceExcludesReservedWages(t *testing.T) {
 	gs.stores.Reserve = true
 	if gs.tradeAdvice(job) != "" {
 		t.Fatal("suggested spending reserved wages")
+	}
+}
+
+func TestHiringProtectsTheLargerPayroll(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.openDock(gs.adjacentDockTown())
+	gs.stores.Reserve = true
+	gs.hold.Gold = handPrice + 6
+	gs.handleKeyPress("H")
+	gs.handleKeyPress("B")
+	if gs.company.Hands != 12 || gs.hold.Gold != handPrice+6 || len(gs.history) != 0 || !strings.Contains(gs.activeNotice(), "Keep 7g") {
+		t.Fatal("hire spent the next payroll", gs.activeNotice())
+	}
+	gs.hold.Gold++
+	gs.handleKeyPress("B")
+	if gs.company.Hands != 13 || gs.hold.Gold != 7 || gs.spendableGold() != 0 || len(gs.history) != 1 {
+		t.Fatal("expected exactly seven gold reserved after hiring")
+	}
+	gs.hold.Gold += handPrice
+	gs.handleKeyPress("B")
+	if gs.company.Hands != 14 || gs.hold.Gold != 7 || gs.spendableGold() != 0 {
+		t.Fatal("the second hand in a pair should not increase wages")
 	}
 }
