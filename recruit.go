@@ -151,13 +151,14 @@ func (gs *GameState) recruitScreen() overlayScreen {
 			{label: "QUARTERMASTER", value: fmt.Sprintf("Second route · %dg share", hero.Share)},
 		}},
 		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Deckhands · %d / %d · %d ready", hands, maxHands, gs.company.readyHands()), subtext: payroll, buttons: []overlayAction{{label: fmt.Sprintf("Hire 1 · %dg (B)", handPrice), do: gs.hireHand, style: btnSuccess, disabled: handReason != "", disabledReason: handReason}}},
-		{kind: rowSection, text: "CREW FAVORS   ·   1 XP EACH FOR YOU AND YOUR HERO"},
+		{kind: rowSection, text: "CREW FAVORS   ·   +2 TRUST   ·   1 XP EACH"},
 	}
 	mate := gs.company.hero(gs.heroIndex)
 	task, good := mate.favor()
 	favor := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(mate.Home+1)), text: mate.Name, subtext: task + " · 1 " + good.String()}
 	if mate.FavorDone {
 		favor.badge = "DONE"
+		favor.subtext = mate.trustSummary()
 	} else {
 		favor.buttons = []overlayAction{{label: "Give 1 (F)", style: btnInfo, do: gs.helpHero, disabled: gs.hold.Cargo.Amount(good) < 1, disabledReason: "Buy " + good.String() + " at the merchant."}}
 	}

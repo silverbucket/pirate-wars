@@ -68,12 +68,17 @@ func (gs *GameState) upkeepTick() {
 		}
 	}
 	if tick/day%2 == 0 {
+		onTime := u.Arrears == 0
 		u.Arrears += crewPay(gs.company.Hands)
 		if gs.hold.Gold >= u.Arrears {
+			if onTime {
+				gs.company.rememberPay(1)
+			}
 			paid := u.Arrears
 			gs.settlePay()
 			gs.reportPay(paid)
 		} else {
+			gs.company.rememberPay(-2)
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 		}
 	}
@@ -121,6 +126,7 @@ func (gs *GameState) buyFood() {
 func (gs *GameState) payArrears() {
 	if gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
 		gs.settlePay()
+		gs.setNotice("Arrears paid · Late pay leaves trust unchanged")
 	}
 }
 
@@ -136,7 +142,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 	if u.Food >= maxFood {
 		foodReason = "Stores full"
 	}
-	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands · %dg every two days. All wages paid.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands · %dg every two days. Trust +1 on time, −2 if missed.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
 		pay.subtext = fmt.Sprintf("%dg every two days, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
