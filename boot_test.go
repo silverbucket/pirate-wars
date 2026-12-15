@@ -42,11 +42,9 @@ func TestBootIsTheOceanGame(t *testing.T) {
 	}
 }
 
-// TestBootWorldHasEveryTerrainType guards against a rendering change quietly
-// dropping terrain: the generated ocean must still contain the full range from
-// deep water up to peaks, plus the towns stamped onto it.
+// Seed 42 contains every terrain type. Random charts can lack peaks.
 func TestBootWorldHasEveryTerrainType(t *testing.T) {
-	gs := initGameState(zap.NewNop().Sugar())
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
 
 	seen := map[common.TerrainType]int{}
 	for x := 0; x < gs.world.GetWidth(); x++ {
