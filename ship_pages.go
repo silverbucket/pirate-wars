@@ -94,6 +94,10 @@ func (gs *GameState) shipScreen() overlayScreen {
 	if gs.stores.Morale < lowMorale {
 		sails += "   ·   Low morale −25%"
 	}
+	rigging := "Rigging"
+	if penalty := watchPenalty(gs.company.readyHands()); penalty > 0 {
+		rigging += fmt.Sprintf(" · %d ready · −%d%% speed", gs.company.readyHands(), penalty)
+	}
 	repair := "Use half sail in shoals to protect the hull."
 	if gs.damage > 0 {
 		repair = fmt.Sprintf("Shipwright repairs cost %dg. Use half sail in shoals.", gs.repairCost())
@@ -112,7 +116,7 @@ func (gs *GameState) shipScreen() overlayScreen {
 		{kind: rowSection, text: "SEAWORTHINESS"},
 		{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: repair},
 		gs.seaRepairRow(),
-		{kind: rowCallout, icon: sailIcon, text: "Rigging", subtext: sails},
+		{kind: rowCallout, icon: sailIcon, text: rigging, subtext: sails},
 		{kind: rowSection, text: fmt.Sprintf("CARGO   ·   %d / %d   ·   %d FREE", s.CargoTotal, s.CargoCapacity, gs.hold.Cargo.FreeSpace())},
 		cargo,
 	}}

@@ -55,6 +55,9 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 	case ready <= wounds:
 		row.subtext = fmt.Sprintf("Unsafe · %d ready, %d injuries expected. Keep one on duty.", ready, wounds)
 	default:
+		if penalty := watchPenalty(ready - wounds); penalty > 0 {
+			row.badge, row.badgeColor = fmt.Sprintf("−%d%% speed", penalty), colorWarn
+		}
 		row.buttons = []overlayAction{{label: "Board (B)", style: btnPrimary, do: gs.board}}
 	}
 	return row

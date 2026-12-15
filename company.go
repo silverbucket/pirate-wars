@@ -161,12 +161,22 @@ func (c *shipCompany) favors() int {
 func (c *shipCompany) navigation() int { return min(10, c.Deliveries) }
 func (c *shipCompany) leadership() int { return min(5, c.favors()) }
 
-// Adjust the player's point of sail without changing traders or saved settings.
+// Eight fit hands can work the galleon's sails at full speed. Even the
+// last hand can limp home while the wounded recover.
+const sailingWatch = 8
+
+func watchPenalty(ready int) int {
+	return 8 * max(0, sailingWatch-ready)
+}
+
 func (gs *GameState) baseSailing() sailing.Config {
 	cfg := gs.sailingCfg
 	cfg.HullSpeed *= 1 - float64(gs.hullPenalty())/100
-	if gs.company.Hands > 0 && gs.stores.Morale < lowMorale {
-		cfg.HullSpeed *= 0.75
+	if gs.company.Hands > 0 {
+		cfg.HullSpeed *= 1 - float64(watchPenalty(gs.company.readyHands()))/100
+		if gs.stores.Morale < lowMorale {
+			cfg.HullSpeed *= 0.75
+		}
 	}
 	bonus := gs.company.navigation() + gs.company.bonus(sailingSkill)
 	if gs.company.Duty == navigator {
