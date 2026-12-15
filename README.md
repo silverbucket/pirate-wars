@@ -8,6 +8,14 @@ A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/)
 ![Game Play Screenshot](https://storage.5apps.com/silverbucket/public/shares/250421-2238-Screenshot%202025-04-22%20at%2000.38.36.jpg)
 
 
+## Running the game
+
+Build with `make` and launch `./pirate-wars`. Keep `sailing.cfg` and
+`economy.cfg` next to the executable. The game checks there first,
+then the working directory for development builds. Each launch writes
+`pirate-wars/pirate-wars.log` under the user cache directory. If the
+cache is unavailable, the game sends logs to standard error.
+
 ## Overview
 
 For a guided first delivery, press **F** at the title or tap **Guided voyage**.
