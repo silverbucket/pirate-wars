@@ -236,6 +236,18 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	for i := range list {
 		visible = append(visible, &list[i])
 	}
+	if f := gs.fleet; f.AtSea {
+		ship := entities.CreateAvatarWithID(common.SloopID, f.Position, common.ShipWhite, colorBrass)
+		next := f.Route[0]
+		heading, _ := common.FacingFromDelta(next.X-f.Position.X, next.Y-f.Position.Y)
+		ship.SetHeading(heading)
+		if f.Blocked > 0 {
+			ship.SetSail(sailing.SailFurled)
+		} else if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater {
+			ship.SetSail(sailing.SailHalf)
+		}
+		visible = append(visible, &ship)
+	}
 	if gs.cutter != nil {
 		visible = append(visible, gs.cutter)
 	}

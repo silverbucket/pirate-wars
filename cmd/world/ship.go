@@ -30,6 +30,9 @@ type rig struct {
 }
 
 func rigFor(id string, kind common.ShipType) rig {
+	if id == common.SloopID {
+		return rig{sloop, kind, 1, .78, .68, 0x854020, 0x13798b, 0}
+	}
 	if kind == common.ShipWhite {
 		return rig{galleon, kind, 3, 1.08, 1, 0x854020, 0x13798b, 0}
 	}

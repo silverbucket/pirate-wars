@@ -84,7 +84,10 @@ Check **G** for surrender and recovery reports.
 At a shipwright press **L** for Fleet. Buy a sloop for 12 gold and
 assign a trusted companion (+3) to the helm. Pick a port with ← / →
 and goods with ↑ / ↓. **D** sends the officer with up to five goods
-for 3 gold. Watch the gold ring on the chart.
+for 3 gold. Watch the gold ring on the chart. The sloop shares the
+water with your ship and merchants. It waits for passing traffic,
+then seeks another route if the channel stays blocked. Fleet shows
+when it is waiting. A moored sloop leaves the berth free.
 
 To bring the sloop to your current port, open Fleet and press **C**.
 Recall costs another 3 gold. Before delivery this cancels the sale

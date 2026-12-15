@@ -28,6 +28,9 @@ type tradeSloop struct {
 	Route             []common.Coordinates
 	Progress          float64
 	Delivered         bool
+	// Dispatch shares a quay with the flagship until the first step.
+	AtSea   bool
+	Blocked int
 }
 
 type fleetOrder struct {
@@ -142,6 +145,10 @@ func (gs *GameState) recallSloop() {
 		return
 	}
 	f.ReturnPort, f.Route, f.Progress = port.GetID(), route, 0
+	f.Blocked = 0
+	if len(route) == 0 {
+		f.AtSea = false
+	}
 	gs.hold.Gold -= passageCost
 	gs.setNotice("Recall sent · Meet " + gs.company.Away.Name + " at " + port.GetName())
 	gs.record(logEntry{Event: logEvent("Recalled " + gs.company.Away.Name + " to " + port.GetName()), Gold: -passageCost})
@@ -175,6 +182,42 @@ func (gs *GameState) collectSloop() {
 	gs.openFleet()
 }
 
+// Trading ships move before the sloop, so check their final positions.
+func (gs *GameState) sloopBlocked(next common.Coordinates) bool {
+	if gs.player.GetPos() == next || gs.cutter != nil && gs.cutter.GetPos() == next {
+		return true
+	}
+	ships := gs.npcs.GetList()
+	for i := range ships {
+		if ships[i].GetPos() == next {
+			return true
+		}
+	}
+	return false
+}
+
+// Let passing traffic clear first. Keep the old path if every berth is
+// occupied and bound the cost of retrying a long crossing.
+func (gs *GameState) clearSloopPassage() bool {
+	f := &gs.fleet
+	if !gs.sloopBlocked(f.Route[0]) {
+		f.Blocked = 0
+		return true
+	}
+	f.Blocked++
+	if f.Blocked == 4 || f.Blocked == trafficWait {
+		if route := gs.routeToPort(f.Position, f.target(), false, waterSteps); len(route) > 0 {
+			f.Route = route
+			f.Blocked = 0
+			return true
+		}
+	}
+	if f.Blocked == trafficWait {
+		f.Blocked = 1
+	}
+	return false
+}
+
 // The sloop follows its own plotted sea passage using the same wind as the
 // flagship. The live market prices each unit when it actually reaches port.
 func (gs *GameState) fleetTick() {
@@ -183,6 +226,9 @@ func (gs *GameState) fleetTick() {
 		return
 	}
 	if len(f.Route) > 0 {
+		if !gs.clearSloopPassage() {
+			return
+		}
 		next := f.Route[0]
 		heading, _ := common.FacingFromDelta(next.X-f.Position.X, next.Y-f.Position.Y)
 		sail := sailing.SailFull
@@ -203,6 +249,7 @@ func (gs *GameState) fleetTick() {
 		f.Progress--
 		f.Position = next
 		f.Route = f.Route[1:]
+		f.AtSea = len(f.Route) > 0
 		if len(f.Route) > 0 {
 			return
 		}
@@ -238,6 +285,9 @@ func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int)
 
 func (gs *GameState) validFleet() bool {
 	f, h := gs.fleet, gs.company.Away
+	if f.Blocked < 0 || f.Blocked >= trafficWait || (len(f.Route) == 0 && (f.AtSea || f.Blocked != 0)) || (f.AtSea && gs.sloopBlocked(f.Position)) {
+		return false
+	}
 	if f.Port != "" && gs.towns.GetByID(f.Port) == nil {
 		return false
 	}

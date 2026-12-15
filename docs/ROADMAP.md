@@ -1189,3 +1189,22 @@ rations in Supplies and leave port. On tick 3719 Jorge returned
 empty with 1 XP. Enter, S, L, R collected him. The purse held 31g
 after provisioning and wages. Keep the meeting port fixed when
 the flagship leaves. Test shared traffic on both legs next.
+
+### Sharing the channel
+
+On the build based on `f145399`, repeat the 1280×800 seed 42 Coral
+Gate dispatch. Tap Dispatch, Escape twice and advance 15 ticks. The
+single-masted sloop was visible southeast of the flagship at (196,
+161). Place a merchant on its next tile (197,162) and advance the
+sloop once. Enter, S, L showed “Waiting for traffic” with 560 tiles
+left. Reload and keep the merchant still. On the fourth blocked
+tick the watch selected (195,162) and rejoined the original route
+at (196,163). Keep the existing route while a brief obstruction
+clears. A moored sloop releases its berth for pickup.
+
+Replay with moving merchants. Tap Recall at Old Lantern on tick
+497. The 139-tile return avoided the flagship’s occupied berth.
+Reload and tap Rejoin on tick 939 to recover five rum. Without
+recall, Port Indigo paid 20g on tick 2368. Press C to call the
+sloop back and reload. The empty return took 569 tiles and ended
+on tick 3725. Enter, S, L, R collected Jorge with 1 XP.
