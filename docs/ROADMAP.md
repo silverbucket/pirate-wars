@@ -852,3 +852,16 @@ Save on tick 399. Pressing 1 brought the hull to 97% at 16:00
 even while the ship was in irons. Reloading and pressing 2 instead
 kept the hull at 100%. Rain darkened the water without obscuring
 the ship or the safe sail message. By tick 480 the sky cleared.
+
+### A voyage paid for by salvage
+
+On the build based on `5fcfe6a`, start seed 42 at 1280×800. Enter,
+T and a tap on Plot wreck gave a waypoint 25 tiles east of Moon Key.
+After a reload, N brought the ship alongside the broken mast at tick
+54. The first playtest hid the wreck under the ship. Ending the route
+one tile short kept both in view and the helm offered Salvage.
+Enter recovered 12 gold. Reloading and pressing Enter again paid
+nothing. M, A twice, Left five times, Space, Escape and N sailed back
+to the starting berth. Enter at tick 276 showed 62 gold, three rations
+and an intact hull. Replacing the one ration for 2 gold would leave
+10 gold profit, without accepting a letter or selling cargo.

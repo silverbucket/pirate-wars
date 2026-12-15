@@ -418,6 +418,9 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 		},
 	}
 
+	if w := gs.localWreck(); w != nil {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Wreck · " + tileBearing(gs.player.GetPos(), w.pos), subtext: fmt.Sprintf("Strongbox · %dg · Furl (3) alongside and press Enter.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
+	}
 	if gs.company.Spyglass == glassMissing {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it to your company. Equip it in Gear (K, I).", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
 	}

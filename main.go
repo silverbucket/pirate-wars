@@ -105,6 +105,7 @@ type GameState struct {
 	tickProgress   int
 	minimapTex     *ebiten.Image
 	survey         survey
+	wrecks         []wreck
 	rainFrame      int
 	chartCursor    *common.Coordinates
 	preview        *passagePreview
@@ -166,6 +167,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		gs.surveyAround(port.GetPos())
 	}
 	gs.surveyAround(gs.player.GetPos())
+	gs.placeWrecks()
 	gs.initialized = true
 	return &gs
 }
@@ -182,7 +184,12 @@ func (gs *GameState) processTick() {
 		gs.towns.AdvanceMarkets(gs.economyCfg)
 		gs.treatyTick()
 	}
+	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
+	if near == nil && gs.nearbyWreck() != nil {
+		gs.travelRate, gs.tickProgress = 1, 0
+		gs.setNotice("Wreck alongside · Furl (3) and salvage (Enter)")
+	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.checkHull()
 	gs.squallTick(warned)
@@ -265,6 +272,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		focus = ship
 	}
 	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
+	gs.drawWreckSites(viewport)
 	gs.drawRain(viewport)
 
 	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
@@ -446,6 +454,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 
 	gs.drawSquall(screen, mapRect)
+	gs.drawWrecks(screen, mapRect)
 
 	// Highlight the same port when pointing at its name or its marker.
 	hover := gs.chartPortAt(image.Pt(ebiten.CursorPosition()))
