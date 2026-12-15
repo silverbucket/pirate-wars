@@ -407,7 +407,7 @@ func (gs *GameState) crewScreen() overlayScreen {
 func (gs *GameState) captainScreen() overlayScreen {
 	c := &gs.company
 	return overlayScreen{title: "Captain", subtitle: c.Captain, rows: []overlayRow{
-		{kind: rowSection, text: "SERVICE RECORD"},
+		{kind: rowSection, text: gs.ambitionStatus()},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "EXPERIENCE", value: fmt.Sprintf("%d XP", c.captainXP())},
 			{label: "NOTORIETY", value: fmt.Sprint(gs.notoriety)},

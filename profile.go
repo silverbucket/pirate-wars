@@ -85,7 +85,7 @@ func (gs *GameState) improveStat() {
 func (gs *GameState) profileScreen() overlayScreen {
 	p, name, xp := gs.profile()
 	points := p.points(xp)
-	ambition := p.Ambition
+	var ambition string
 	service := fmt.Sprintf("%d letters   ·   %d favors", gs.company.Deliveries, gs.company.favors())
 	if gs.companyPage != captainPage {
 		h := gs.company.hero(gs.heroIndex)
@@ -104,6 +104,8 @@ func (gs *GameState) profileScreen() overlayScreen {
 			letters--
 		}
 		service = fmt.Sprintf("%d letters   ·   %s", max(0, letters), favor)
+	} else {
+		ambition = gs.ambitionStatus()
 	}
 	rows := []overlayRow{}
 	if gs.companyPage != captainPage {

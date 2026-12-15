@@ -107,6 +107,7 @@ func (gs *GameState) lossScreen() overlayScreen {
 			{label: "MORALE", value: fmt.Sprint(gs.stores.Morale), color: colorText},
 			{label: "WAGES OWED", value: fmt.Sprintf("%dg", gs.stores.Arrears), color: colorText},
 		}},
+		{kind: rowSection, text: gs.ambitionStatus()},
 		{height: 50, text: "Review the captain's log or start again. Your last save is untouched."},
 		{buttons: buttons},
 	}}

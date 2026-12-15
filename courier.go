@@ -24,6 +24,7 @@ func (gs *GameState) updateCourier() {
 		if gs.job.destination != gs.dockTown.GetID() {
 			return
 		}
+		defer gs.recognizeAmbition(gs.careerProgress())
 		gs.courierPaid = gs.job.reward
 		gs.hold.Gold += gs.courierPaid
 		gs.company.Officer.XP++

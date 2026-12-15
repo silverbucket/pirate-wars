@@ -59,6 +59,7 @@ func (gs *GameState) smuggle() {
 	if gs.hold.Cargo.Amount(good) < contrabandLot {
 		return
 	}
+	defer gs.recognizeAmbition(gs.careerProgress())
 	gs.contrabandOpen = false
 	before := gs.hold.Gold
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, contrabandLot)

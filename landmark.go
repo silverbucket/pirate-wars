@@ -81,6 +81,7 @@ func (gs *GameState) sightLights() {
 		if l == nil || l.visited || !common.IsPositionAdjacent(gs.player.GetPos(), l.pos) {
 			continue
 		}
+		defer gs.recognizeAmbition(gs.careerProgress())
 		l.visited = true
 		gs.fulfill(&gs.company.Officer, chartLight)
 		gs.surveyRadius(l.pos, 12)

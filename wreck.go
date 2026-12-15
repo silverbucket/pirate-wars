@@ -164,6 +164,7 @@ func (gs *GameState) salvage(w *wreck) {
 		gs.setNotice("Furl sails (3) to recover the strongbox")
 		return
 	}
+	defer gs.recognizeAmbition(gs.careerProgress())
 	w.recovered = true
 	gs.hold.Gold += wreckGold
 	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: wreckGold})

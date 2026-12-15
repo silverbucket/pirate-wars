@@ -44,6 +44,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 		title:    "Captain's Quarters",
 		subtitle: "Voyage & Watch Orders",
 		rows: append(gs.company.roster(), []overlayRow{
+			gs.ambitionRow(),
 			{
 				kind: rowKPI,
 				kpis: []kpiCell{
