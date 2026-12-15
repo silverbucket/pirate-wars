@@ -125,6 +125,9 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 		title, line := c.trialStory(t, side)
 		add(portrait(t.Heroes[1-side]+1), "Helm rival · "+title, line)
 	}
+	if h.Sponsored {
+		add(purseIcon, "My first day · +1 XP", recruitStories[h.goal()].memory)
+	}
 	if h.Mentor != "" {
 		add(wheelIcon, "My mentor · "+h.Mentor, "I learned my trade on the watch before earning a post.")
 	}
