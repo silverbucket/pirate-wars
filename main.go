@@ -210,7 +210,9 @@ func (gs *GameState) processTick() {
 			gs.expeditionTick()
 		}
 	}
-	gs.checkLoss()
+	if !gs.checkMutiny() {
+		gs.checkLoss()
+	}
 	gs.world.AdvanceAnimation()
 }
 

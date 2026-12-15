@@ -131,6 +131,8 @@ func (gs *GameState) menuScene() (int, menuIcon) {
 		return 0, anchorIcon
 	case world.ViewTypeHail:
 		return 6, shipIcon
+	case world.ViewTypeMutiny:
+		return 4, hatIcon
 	case world.ViewTypeLoss:
 		return 8, skullIcon
 	case world.ViewTypeQuitConfirm:

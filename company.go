@@ -27,6 +27,7 @@ type officer struct {
 	CloseBonus, Share          int
 	XP                         int
 	FavorDone                  bool
+	Vouched                    bool
 	AmbitionDone               bool
 	Taught                     int
 	PayTrust                   int

@@ -10,10 +10,13 @@ import (
 func (gs *GameState) handsScreen() overlayScreen {
 	c, u := &gs.company, gs.stores
 	morale := kpiCell{label: "MORALE", value: fmt.Sprintf("%d / 100", u.Morale), color: colorGood}
-	risk := fmt.Sprintf("Below %d morale, speed drops 25%%. At zero, the crew deserts.", lowMorale)
+	risk := fmt.Sprintf("Below %d morale, speed drops 25%%. At 20, the crew demands a share.", lowMorale)
 	if u.Morale < lowMorale {
 		morale.color = colorDanger
-		risk = fmt.Sprintf("Low morale costs 25%% speed. Reach %d to recover. At zero, the crew deserts.", lowMorale)
+		risk = fmt.Sprintf("Low morale costs 25%% speed. Reach %d to recover. At 20, expect demands.", lowMorale)
+		if u.Heard {
+			risk = "Crew demands answered · Restore morale to 40. At zero the crew deserts."
+		}
 	}
 
 	meals := gs.mealsLeft()

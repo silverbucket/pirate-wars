@@ -33,6 +33,7 @@ const ViewTypeLoss = 10
 const ViewTypeTitle = 11
 const ViewTypeCrew = 12
 const ViewTypeCreator = 13
+const ViewTypeMutiny = 14
 
 type Props struct {
 	scale       float64
