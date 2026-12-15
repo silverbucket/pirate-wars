@@ -1624,3 +1624,23 @@ The purse stayed at 58 gold and Jorge kept 1 XP.
 Replay the dispatch save with Old Lantern selected. P, D sent Jorge
 on a short patrol. At tick 116 he reported one ship, The Snake.
 The harbour paid 2 gold against 3 spent. He earned no XP.
+
+### A sloop captain calls in the debt
+
+On the 1280×800 build based on `04c12df`, seed 42, use the Coral Gate
+dispatch setup with eight hands, eight rations and Jorge at +3 trust.
+Select Port Indigo. Space twice, D and Escape twice sent two hands and
+five rum. Set the purse to zero. At tick 480 the notice and K, W both
+gave day 5 as the deadline. Save and reload with 20 gold. Enter, U,
+tap Pay overdue and leave port. At tick 960 the next payment left
+12 gold and Jorge was still bound for Port Indigo.
+
+Reload the warning with zero gold. At tick 960 Jorge claimed the
+sloop and turned back with 229 tiles to go and 8 gold overdue.
+Save and reload with 40 gold. Payroll took 12 gold on day 7. Jorge
+still owned the sloop when he reached Coral Gate at tick 1775.
+Enter, S, L showed the five goods, two hands and trust cost. T
+opened the tavern with all 28 gold intact. S, L, B bought the sloop
+back. A second B cost nothing. Reload before the purchase and tap
+Buy back and reload. All eight hands were ready, the purse held
+22 gold and Fleet showed the sloop berthed at Coral Gate.

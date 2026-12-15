@@ -35,6 +35,7 @@ type tradeSloop struct {
 	Mission           sloopMission
 	Mapped            int
 	Port, Destination string
+	MissedPay         int
 	OrderedBy         int    // The officer accepted this captain’s orders before any succession.
 	ReturnPort        string // A recall leaves the original sale and its receipt intact.
 	Good              economy.Good
@@ -201,6 +202,13 @@ func (gs *GameState) recallSloop() {
 }
 
 func (gs *GameState) rejoinReason() string {
+	if gs.sloopClaimed() {
+		return "Buy back the sloop first."
+	}
+	return gs.transferReason()
+}
+
+func (gs *GameState) transferReason() string {
 	f := gs.fleet
 	if f.following() {
 		if len(f.Route) > 1 || gs.dockTown == nil {
@@ -328,6 +336,10 @@ func (gs *GameState) fleetTick() {
 			port := gs.towns.GetByID(f.ReturnPort)
 			gs.travelRate, gs.tickProgress = 1, 0
 			gs.record(logEntry{Event: logEvent(gs.company.Away.Name + " returned by sloop"), PortID: f.ReturnPort})
+			if gs.sloopClaimed() {
+				gs.setNotice("Buy back the sloop at " + port.GetName() + " (S, L, B)")
+				return
+			}
 			gs.setNotice("Sloop back · Meet " + gs.company.Away.Name + " at " + port.GetName())
 			return
 		}
@@ -380,9 +392,19 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	if f.Destination == "" {
-		return f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+		return f.MissedPay == 0 && f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
 	}
 	if !gs.company.knownCaptain(f.OrderedBy) {
+		return false
+	}
+	if f.MissedPay < 0 || f.MissedPay > gs.clock.CurrentTick()/(2*gs.clock.TicksPerDay()) || gs.missesLeft() < 0 {
+		return false
+	}
+	if gs.sloopClaimed() {
+		if f.ReturnPort != f.Port {
+			return false
+		}
+	} else if f.MissedPay > 0 && gs.stores.Arrears == 0 {
 		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)
