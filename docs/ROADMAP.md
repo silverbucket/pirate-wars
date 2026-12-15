@@ -1240,3 +1240,16 @@ and the speed penalty fell to 16%. Reload tick 240 instead and use
 Enter, U, B before the second midnight. All eight were ready on tick
 480, with 62 morale. Keep one missed meal as a chance to change
 course before illness spreads.
+
+### A share for the hands
+
+On the build based on `22b76be` at 1280×800, wait at Moon Key on
+seed 42 until tick 577. H, D brought up a prize of five cloth worth
+21g locally. Save the surrender. Tap Share to keep four cloth worth
+17g and raise morale from 80 to 88. Escape, G showed both the five
+cloth taken and the one given to the hands. The purse stayed at 44g.
+
+Reload and press H, C to keep all five at 80 morale. Reload again
+and press H, S, C, S. Only the first claim counted. The merchant
+kept six cloth in both cases. Offer the split only when at least
+two units fit and morale can improve.
