@@ -105,6 +105,7 @@ type GameState struct {
 	tickProgress   int
 	minimapTex     *ebiten.Image
 	survey         survey
+	rainFrame      int
 	chartCursor    *common.Coordinates
 	preview        *passagePreview
 
@@ -174,6 +175,7 @@ func (gs *GameState) processTick() {
 	if gs.paused || ViewType != world.ViewTypeMainMap {
 		return
 	}
+	warned := gs.inSquall(gs.player.GetPos(), lookoutRange)
 	gs.clock.Tick()
 	gs.reopenPorts()
 	if gs.clock.CurrentTick()%gs.clock.TicksPerDay() == 0 {
@@ -183,6 +185,7 @@ func (gs *GameState) processTick() {
 	gs.resolveSailingTick()
 	gs.surveyAround(gs.player.GetPos())
 	gs.checkHull()
+	gs.squallTick(warned)
 	if gs.damage < maxDamage {
 		gs.upkeepTick()
 	}
@@ -216,6 +219,9 @@ func (gs *GameState) Update() error {
 		return ebiten.Termination
 	}
 
+	if !gs.paused && ViewType == world.ViewTypeMainMap {
+		gs.rainFrame++
+	}
 	if gs.advanceTravel(ebiten.TPS()) {
 		gs.refreshActionBar()
 	}
@@ -259,6 +265,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		focus = ship
 	}
 	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
+	gs.drawRain(viewport)
 
 	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
 	var harbourPort *town.Town
@@ -437,6 +444,8 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	project := func(pos common.Coordinates) image.Point {
 		return chartPoint(mapRect, pos)
 	}
+
+	gs.drawSquall(screen, mapRect)
 
 	// Highlight the same port when pointing at its name or its marker.
 	hover := gs.chartPortAt(image.Pt(ebiten.CursorPosition()))
