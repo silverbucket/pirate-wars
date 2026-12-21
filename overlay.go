@@ -39,6 +39,9 @@ const (
 	rowKPI
 	rowSpacer
 	rowMorale
+	rowRoster
+	rowAttributes
+	rowRolePicker
 )
 
 type tableCol struct {
@@ -84,6 +87,8 @@ type overlayRow struct {
 	cardAction  func() // makes an entire rowCallout card clickable
 	cols        []tableCol
 	kpis        []kpiCell
+	attributes  [8]int
+	roles       []roleOption
 }
 
 type overlayScreen struct {
@@ -199,7 +204,7 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 				w := max(menuButtonWidth(b.label), buttonContentWidth(b.label)+28)
 				if len(r.buttons) == 1 && w < 220 {
 					w = 220
-				} else if len(r.buttons) > 1 && w < 140 {
+				} else if len(r.buttons) > 1 && len(r.buttons) < 6 && w < 140 {
 					w = 140
 				}
 				widths[i] = w
@@ -264,6 +269,16 @@ func (gs *GameState) overlayCardTargets(s overlayScreen) []auxHitTarget {
 	var out []auxHitTarget
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
+		if r.kind == rowRolePicker {
+			for i := range r.roles {
+				out = append(out, auxHitTarget{rect: roleRect(innerX+innerW, y, i), action: func() { gs.roleIndex = i }})
+			}
+		}
+		if r.kind == rowRoster {
+			for _, card := range gs.rosterCards(image.Rect(innerX, y, innerX+innerW, y+rowH)) {
+				out = append(out, auxHitTarget{rect: card.rect, action: card.choose})
+			}
+		}
 		if r.cardAction != nil {
 			out = append(out, auxHitTarget{
 				rect:   image.Rect(innerX, y, innerX+innerW, y+rowH),
@@ -376,6 +391,12 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
 		switch r.kind {
+		case rowAttributes:
+			drawAttributes(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r.attributes)
+		case rowRolePicker:
+			gs.drawRolePicker(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r.roles, image.Pt(mx, my))
+		case rowRoster:
+			gs.drawRoster(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), image.Pt(mx, my))
 		case rowSection:
 			drawTextFace(screen, r.text, innerX, y+4, gfx.FaceHeading(), menuGold)
 			if r.subtext != "" {

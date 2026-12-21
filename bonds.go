@@ -176,7 +176,7 @@ func (gs *GameState) bondsScreen() overlayScreen {
 	} else if c.wantsToTalk(h) {
 		buttons = append(buttons, overlayAction{label: "Talk (Space)", style: btnSuccess, do: gs.openConversation})
 	}
-	buttons = append(buttons, overlayAction{label: "Heroes (Esc)", style: btnGhost, do: gs.backFromCrew})
+	buttons = append(buttons, overlayAction{label: "Roster (Esc)", style: btnGhost, do: gs.backFromCrew})
 	rows = append(rows, overlayRow{buttons: buttons})
 	return overlayScreen{title: "Bonds", subtitle: h.Name, rows: rows}
 }

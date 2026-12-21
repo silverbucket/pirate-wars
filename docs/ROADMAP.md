@@ -2225,3 +2225,46 @@ a wound and different fleet orders. These checks measure whether the
 choices fit. The next playtest should ask a first-time player to predict
 the consequences before pressing a button, especially when a choice
 closes another opportunity.
+
+## Recognizing the company
+
+Players reported losing track of people while paging through individual
+records. Before expanding the roster, ask a new captain to identify who is
+steering, pick a gunner and predict which post a promotion will leave open.
+
+In a scripted 1280×800 run on seed 42, K showed Storm Oiltown as captain,
+Hailey Xensor as navigator at the helm and 12 ready deckhands. At Moon Key,
+the interview showed Barbara Morse could prevent 8 hull damage in a clash.
+After hiring her, K, Right, A, B and Escape showed her as cook with +1
+morale per meal. Her promotion preview warned that the cook post would
+open. With two more recruits added for the layout check, selecting Rackham
+and pressing N put him beside the captain as navigator. Hailey kept the
+helm and Barbara remained cook. The longer name was shortened on the
+portrait and shown in full in the selection heading.
+
+### Giving orders from the roster
+
+The portrait playtest left players thinking only two jobs existed. Put all
+11 posts on the roster and ask a new captain to move the first officer to
+their strongest specialty without visiting Assignments.
+
+In the 1280×800 seed 42 replay, K showed all 11 posts and explained the
+need for a second named sailor. After hiring Barbara, J opened the master
+gunner handoff for Hailey. N put Barbara on navigation and left Hailey
+steering and preventing 4 hull damage in a clash. B changed Hailey to cook,
+kept her at the helm and left the gunner post vacant. A five-sailor setup
+with a wound still showed all roles, treatment and both group controls.
+
+### Comparing a sailor’s stats with a role
+
+Showing every post at once pushed individual stats out of view. The roster
+now starts with the selected sailor’s attributes and opens the roles on
+demand. Assignments still shows the whole watch.
+
+In a scripted 1280×800 run on seed 42, K showed Hailey’s eight scores.
+C showed Storm’s own scores. After hiring Barbara, Right, Space and Up
+twice previewed master gunner while Barbara remained off watch. Courage 7
+and Luck 7 gave a total of 14. Enter closed the dropdown and her current
+post showed the same 8 hull damage prevented per clash. The pointer test
+selected cook, checked that previewing left the post vacant, then confirmed
+the assignment. Escape kept the cook in place when previewing boatswain.

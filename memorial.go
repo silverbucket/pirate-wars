@@ -58,7 +58,7 @@ func (gs *GameState) memorialScreen() overlayScreen {
 	entries := gs.company.Memorial
 	s := overlayScreen{title: "Memorial", subtitle: "In remembrance"}
 	if len(entries) == 0 {
-		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred companion can die from another untreated wound."}, {text: "Open Heroes (H) to check for wounds. Treat with a ration or a surgeon."}}
+		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred companion can die from another untreated wound."}, {text: "Open Roster (H) to check for wounds. Treat with a ration or a surgeon."}}
 		return s
 	}
 	e := entries[gs.memorialIndex]

@@ -113,7 +113,7 @@ and earn 1 XP for each boarding they lead.
 Boarding costs its leader 30 health. The preview names the leader and
 shows their remaining health. At 30 or below, change leaders or wait.
 A midnight meal restores 10 health to each injured person aboard, or
-20–30 with a surgeon. Check **P** on Captain or Heroes for the rate.
+20–30 with a surgeon. Check **P** on Captain or Roster for the rate.
 Moving someone to a different post preserves their injury.
 
 If boarding will leave the leader at 30 health or less, watch for the
@@ -498,18 +498,36 @@ Wages and meals still depend on all deckhands, sick or fit.
 ### Ship’s company
 
 Press **K** at the helm to open the company. Use the footer to jump between
-Captain (**C**), Heroes (**H**), Crew (**U**), Assignments (**A**), Ship
+Captain (**C**), Roster (**H**), Crew (**U**), Assignments (**A**), Ship
 (**S**), Gear (**I**), Fleet (**W**), Memorial (**Y**) and Journal (**G**). **K** returns to the helm. The clock stops
 while you review the watch.
 
-On Assignments, use **← / →** to choose a hero. **N** or **Q** promotes
-them to first officer as navigator or quartermaster. This frees their
-specialist post. Each companion can hold one specialty alongside
-the helm assignment (**E**). Press the specialty key again to relieve
-them or choose another hero to replace them.
+On the **Roster**, select your portrait for your record or Deckhands for the
+watch. Click a sailor or use **← / →** to see all eight attributes, health,
+trust, current duties and specialist strengths. Your captain’s record also
+shows all eight attributes.
+
+Choose **Change role** or press **Space**. Click a role or use **↑ / ↓** to
+preview its duties, current holder and effects with the selected sailor.
+Their stats stay visible while you compare. Use the action button or **Enter**
+to confirm, or **Escape** to cancel. **Assignments (A)** still shows the
+whole watch together.
+
+The first officer takes one of two duties, navigator or quartermaster. Each
+other named sailor can hold one specialist post. Either can also steer.
+To move your first officer to a specialist post, select the role and
+choose **Reassign…**. Pick a replacement with **← / →**, then choose **N** or **Q** to confirm
+both changes. **Escape** cancels. If the officer is your only named sailor,
+first hire a companion in port or promote a trained deckhand in Crew (**U**).
+
+Choosing an occupied post replaces its holder. Press the specialty key again
+to leave the post. Promoting a specialist to first officer frees their post.
 
 | Post | Key | Effect |
 | --- | --- | --- |
+| Helmsman | E | Follow routes and turn automatically. Steering alone adds 10% speed |
+| Navigator | N | Improve close-hauled speed and plot port routes at 1 XP |
+| Quartermaster | Q | Order provisions and broker an alternate letter for a share |
 | First mate | F | Mentor deckhands and gain 3 extra morale on payday |
 | Surgeon | D | Lose 4 less morale per missed meal or payday and restore 2–3 hands per meal |
 | Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
@@ -519,9 +537,14 @@ them or choose another hero to replace them.
 | Master gunner | J | Prevent 4–14 hull damage in a clash |
 | Master-at-arms | V | Prevent 1–3 boarding injuries |
 
-Open **Heroes** to compare duties. Alongside a
-town you can compare two reachable destinations and estimates for
-five units of cargo. Your navigator sails faster close hauled and takes local
+**Service record (5)** shows the selected sailor’s traits, trust, ambition
+and skill totals. Strongest and weakest compare the attribute pairs for
+boatswain, master gunner, master-at-arms and cook. A total of 12 unlocks a
+skill bonus. The result shown includes experience and applies when the sailor
+holds that post.
+
+Alongside a town, open the service record to compare two reachable
+destinations and estimates for five units of cargo. Your navigator sails faster close hauled and takes local
 letters. A quartermaster can broker the second route for a share already deducted
 from the displayed reward. On delivery, only the quartermaster who brokered
 the letter gets credit toward the share ambition. Each officer has a different bonus and share.

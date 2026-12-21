@@ -59,7 +59,7 @@ func (gs *GameState) dutyPreview(o *officer, duty assignment) string {
 		if gs.job.accepted {
 			return fmt.Sprintf("Orders food. Takes %dg per new letter.", o.Share)
 		}
-		return fmt.Sprintf("Orders food. Takes %dg for a different route.", o.Share)
+		return fmt.Sprintf("Orders food · Takes %dg per alternate letter.", o.Share)
 	}
 	if gs.stores.Provision != 0 && gs.company.Duty == quartermaster {
 		plot := "Plot at 1 XP"
@@ -328,11 +328,21 @@ func (gs *GameState) openCrew() {
 }
 
 func (gs *GameState) cycleHero(step int) {
+	if ViewType == world.ViewTypeCrew && gs.companyPage == rolePickerPage {
+		gs.companyPage = heroesPage
+	}
 	n := 1 + len(gs.company.Companions)
 	if n > 1 && ViewType == world.ViewTypeCrew {
 		gs.notice.text = ""
 	}
 	gs.heroIndex = (gs.heroIndex + n + step) % n
+	if ViewType == world.ViewTypeCrew && gs.companyPage == handoffPage && gs.heroIndex == 0 {
+		if step < 0 {
+			gs.heroIndex = n - 1
+		} else {
+			gs.heroIndex = 1
+		}
+	}
 	gs.bondPage = 0
 }
 
@@ -363,6 +373,11 @@ func (gs *GameState) assign(duty assignment) {
 		gs.setNotice("Back to sea (K), then open the chart (M)")
 		gs.notice.atSea = "Open the chart (M) to plot your route"
 	}
+	if gs.companyPage == handoffPage {
+		gs.companyPage = heroesPage
+		gs.staff(gs.handoffPost)
+		return
+	}
 	gs.heroIndex = 0
 }
 
@@ -378,6 +393,9 @@ func (gs *GameState) backFromCrew() {
 	if gs.companyPage == supperPage || gs.companyPage == talkPage || gs.companyPage == homecomingPage {
 		gs.companyPage = bondsPage
 		return
+	}
+	if gs.companyPage == handoffPage {
+		gs.heroIndex = 0
 	}
 	if gs.companyPage != heroesPage {
 		gs.companyPage = heroesPage
@@ -396,19 +414,30 @@ func (gs *GameState) leaveCrew() {
 }
 
 func (gs *GameState) browsingHeroes() bool {
+	return gs.onDutyBoard() || !gs.sheetOpen && (gs.companyPage == recordPage || gs.companyPage == handoffPage)
+}
+
+func (gs *GameState) onDutyBoard() bool {
 	return !gs.sheetOpen && (gs.companyPage == heroesPage || gs.companyPage == postsPage)
 }
 
 func crewKeyMap() KeyMap {
 	km := KeyMap{
+		{key: []string{"5"}, label: "Service record", exec: (*GameState).openRecord},
 		{key: []string{"4"}, label: "Homecoming", exec: (*GameState).openHomecoming},
 		{key: []string{"3"}, label: "Helm trial", exec: (*GameState).openTrial},
-		{key: []string{"Space"}, label: "Conversation", exec: (*GameState).openConversation},
+		{key: []string{"Space"}, label: "Role or conversation", exec: func(gs *GameState) {
+			if gs.companyPage == heroesPage && !gs.sheetOpen {
+				gs.toggleRolePicker()
+			} else {
+				gs.openConversation()
+			}
+		}},
 		{key: []string{"Z"}, label: "Bonds", exec: (*GameState).openBonds},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
 		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
 		{key: []string{"P"}, label: "Profile", exec: func(gs *GameState) {
-			if gs.companyPage == heroesPage || gs.companyPage == captainPage || gs.companyPage == postsPage || gs.companyPage == bondsPage {
+			if gs.companyPage == recordPage || gs.companyPage == heroesPage || gs.companyPage == captainPage || gs.companyPage == postsPage || gs.companyPage == bondsPage {
 				gs.toggleProfile()
 			}
 		}},
@@ -486,66 +515,133 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.shipScreen()
 	case postsPage:
 		return gs.postsScreen()
+	case recordPage:
+		return gs.recordScreen()
+	case handoffPage:
+		return gs.handoffScreen()
 	}
+	return gs.rosterScreen()
+}
+
+func (gs *GameState) openRecord() {
+	if gs.onDutyBoard() {
+		gs.companyPage = recordPage
+	}
+}
+
+func (gs *GameState) recordScreen() overlayScreen {
 	c := &gs.company
 	hero := c.hero(gs.heroIndex)
-	card := gs.heroCard()
-	card.height = 112
-	card.detail = fmt.Sprintf("%s · Trust %+d · %s", hero.Background, hero.trust(c.Command.ID), hero.ambitionText())
-	rows := []overlayRow{card}
+	rows := []overlayRow{
+		{kind: rowRoster, height: 144},
+		{kind: rowSection, text: fmt.Sprintf("%s   ·   %s   ·   %s   ·   %d HP   ·   %d XP   ·   Trust %+d", hero.Name, gs.heroPost(), hero.Background, hero.Profile.Health, hero.XP, hero.trust(c.Command.ID))},
+		{text: gs.currentWork(hero)},
+	}
+	rows = append(rows, hero.aptitudes()...)
+	rows = append(rows, overlayRow{text: fmt.Sprintf("%s, %s   ·   %s", hero.Profile.Traits[0], hero.Profile.Traits[1], hero.ambitionText()), dim: true})
 	if p, name, _ := gs.nextPatient(); p.TreatBy != 0 {
 		rows = append(rows, overlayRow{kind: rowCallout, height: 56, text: name + " · Treat before " + gs.returnTime(p.TreatBy), buttons: []overlayAction{{label: "Wounds (X)", style: btnWarn, do: gs.openPatient}}})
 	}
 	if gs.job.accepted {
-		rows = append(rows, overlayRow{icon: letterIcon, kind: rowCallout, text: fmt.Sprintf("Letter to %s   ·   %d gold guaranteed", gs.towns.GetByID(gs.job.destination).GetName(), gs.job.reward), subtext: "Any share is already deducted. Changing duties keeps this pay. First officer at delivery gains 1 XP."})
+		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter to %s · %dg guaranteed after shares · First officer at delivery gains 1 XP", gs.towns.GetByID(gs.job.destination).GetName(), gs.job.reward)})
 	}
 	rows = append(rows, gs.officerHeading())
 	for i, duty := range duties {
 		offer := gs.offers[i]
-		icon := compassIcon
 		perk := gs.dutyPreview(hero, duty)
-		if duty == quartermaster {
-			icon = purseIcon
-			if offer.destination != "" {
+		row := overlayRow{kind: rowTableRow, height: 38, cols: []tableCol{
+			{x: 12, text: string(duty), bold: true, color: menuGold}, {x: 160, text: perk},
+		}}
+		if offer.destination != "" {
+			if duty == quartermaster {
 				offer = letterQuote(offer.destination, offer.steps, duty, hero.Share)
 			}
-		}
-		if gs.course.PortID != "" && !c.CaptainPlots && (duty != navigator || hero.XP < 1) && gs.towns != nil && gs.towns.GetByID(gs.course.PortID) != nil {
-			perk = fmt.Sprintf("Cancels the course to %s. Assign a trained navigator and plot again.", gs.towns.GetByID(gs.course.PortID).GetName())
-		}
-		row := overlayRow{kind: rowCallout, icon: icon, text: string(duty), subtext: perk}
-		if offer.destination != "" {
-			row.height = 106
-			row.detail = fmt.Sprintf("Deliver to %s (%d tiles) for %dg.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
-			if duty == quartermaster {
-				row.detail = fmt.Sprintf("%s (%d tiles) pays you %dg after the %dg share.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward, hero.Share)
+			row.height += 22
+			row.detail = fmt.Sprintf("%s · %d tiles · %dg net", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
+			if tip := gs.tradeAdvice(offer); tip != "" {
+				row.detail += "   ·   " + tip + " Prices may change."
 			}
 		}
 		if gs.heroIndex == 0 && duty == c.Duty {
 			row.selected = true
-			row.badge = "ON DUTY"
+			row.cols = append(row.cols, tableCol{x: 715, text: "On duty", bold: true, color: menuGold})
 		} else if !hero.Profile.Mortal {
 			row.cardAction = func() { gs.assign(duty) }
 			row.buttons = []overlayAction{{label: dutyAction(i), style: btnGhost, do: row.cardAction}}
 		}
 		rows = append(rows, row)
-		if offer.destination != "" {
-			if tip := gs.tradeAdvice(offer); tip != "" {
-				rows = append(rows, overlayRow{text: tip + " Prices may change.", dim: true})
-			}
-		}
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{
-		{label: "Bonds (Z)", style: btnGhost, do: gs.openBonds},
-		{label: "Helm and specialist posts (A)", style: btnGhost, do: func() { gs.companyPage = postsPage }},
-	}})
-	return overlayScreen{icon: flagIcon, title: "Heroes", subtitle: gs.heroCount(), rows: rows}
+	rows = append(rows, overlayRow{buttons: []overlayAction{gs.profileAction(), {label: "Roster (Esc)", do: gs.backFromCrew}}})
+	return overlayScreen{icon: flagIcon, title: "Service record", subtitle: hero.Name, rows: rows}
+}
+
+func (gs *GameState) rosterScreen() overlayScreen {
+	c := &gs.company
+	h := c.hero(gs.heroIndex)
+	rows := []overlayRow{
+		{kind: rowRoster, height: 124},
+		{kind: rowSection, text: fmt.Sprintf("%s   ·   %s   ·   Level %d   ·   %d/%d HP   ·   %d XP   ·   Trust %+d", h.Name, h.Background, h.Profile.level(h.XP), h.Profile.Health, h.Profile.maxHealth(), h.XP, h.trust(c.Command.ID))},
+		attributeRow(h.Profile),
+	}
+	open := gs.companyPage == rolePickerPage
+	label := "Change role  ↓ (Space)"
+	if open {
+		label = "Close roles  ↑ (Esc)"
+	}
+	rows = append(rows, overlayRow{kind: rowTableRow, height: 42, striped: true, cols: []tableCol{{x: 12, text: "Current role", color: menuGold, bold: true}, {x: 132, text: gs.heroPost(), bold: true}}, buttons: []overlayAction{{label: label, minWidth: roleWidth, style: btnInfo, do: gs.toggleRolePicker}}})
+	if open {
+		options := gs.roleOptions()
+		rows = append(rows, overlayRow{kind: rowRolePicker, height: roleHeight * len(options), roles: options}, gs.roleActions(options[gs.roleIndex]))
+	} else {
+		start := len(rows)
+		if gs.heroIndex == 0 {
+			rows = append(rows, overlayRow{text: gs.dutyPreview(h, c.Duty), heading: true})
+		}
+		rows = append(rows, overlayRow{text: gs.currentWork(h)}, overlayRow{kind: rowSpacer, height: 9}, overlayRow{kind: rowSection, text: "Specialist skills   ·   If assigned"})
+		rows = append(rows, h.aptitudes()...)
+		rows = append(rows, overlayRow{kind: rowSection, text: h.Profile.Traits[0] + "   ·   " + h.Profile.Traits[1]}, overlayRow{text: h.ambitionText(), dim: true})
+		if p, name, _ := gs.nextPatient(); p.TreatBy != 0 {
+			rows = append(rows, overlayRow{text: name + " · Treat before " + gs.returnTime(p.TreatBy), heading: true})
+		}
+		// Keep the dropdown anchored while its preview replaces the summary.
+		space := roleHeight * roleCount
+		for _, row := range rows[start:] {
+			space -= overlayRowHeight(row)
+		}
+		if space > 0 {
+			rows = append(rows, overlayRow{kind: rowSpacer, height: space})
+		}
+		actions := []overlayAction{gs.profileAction(), {label: "Bonds (Z)", style: btnGhost, do: gs.openBonds}, {label: "Service record (5)", do: gs.openRecord}}
+		if p, _, _ := gs.nextPatient(); p.TreatBy != 0 {
+			actions = append(actions, overlayAction{label: "Wounds (X)", style: btnWarn, do: gs.openPatient})
+		}
+		if len(c.Companions) >= rosterSize {
+			start := gs.heroIndex / rosterSize * rosterSize
+			n := len(c.Companions) + 1
+			previous := start - rosterSize
+			if previous < 0 {
+				previous = (n - 1) / rosterSize * rosterSize
+			}
+			next := start + rosterSize
+			if next >= n {
+				next = 0
+			}
+			actions = append(actions, overlayAction{label: "Previous group", do: func() { gs.cycleHero(previous - gs.heroIndex) }}, overlayAction{label: "Next group", do: func() { gs.cycleHero(next - gs.heroIndex) }})
+		}
+		rows = append(rows, overlayRow{buttons: actions})
+	}
+	subtitle := "Select a portrait"
+	if len(c.Companions) > 0 {
+		subtitle += fmt.Sprintf("   ·   ← →   %d of %d", gs.heroIndex+1, len(c.Companions)+1)
+	}
+	return overlayScreen{icon: flagIcon, title: "Your company", subtitle: subtitle, rows: rows}
 }
 
 func (gs *GameState) captainScreen() overlayScreen {
 	c := &gs.company
 	return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "You", rows: []overlayRow{
-		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Command.ID)), text: c.Captain, subtext: fmt.Sprintf("%s   ·   Age %d", c.Profile.Background, c.Profile.Age), buttons: []overlayAction{gs.profileAction()}},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Command.ID)), text: c.Captain, subtext: fmt.Sprintf("%s   ·   Age %d   ·   Level %d   ·   %d/%d HP", c.Profile.Background, c.Profile.Age, c.Profile.level(c.captainXP()), c.Profile.Health, c.Profile.maxHealth()), buttons: []overlayAction{gs.profileAction()}},
+		attributeRow(c.Profile),
 		{kind: rowSection, text: gs.ambitionStatus()},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "EXPERIENCE", value: fmt.Sprintf("%d XP", c.captainXP())},
@@ -558,8 +654,8 @@ func (gs *GameState) captainScreen() overlayScreen {
 			{label: "MORALE", value: fmt.Sprintf("%d / 100", gs.stores.Morale)},
 		}},
 		{kind: rowSection, text: "Captain’s skills   ·   Each delivery or favor earns 1 XP"},
-		{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Navigation · +%d%% close-hauled speed", c.navigation()), subtext: "Each delivery adds 1% up to 10%. Crew attributes add another bonus."},
-		{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Leadership · +%d morale on payday", c.leadership()), subtext: "Each favor adds 1 morale on payday, up to 5."},
+		{text: fmt.Sprintf("Navigation · +%d%% close-hauled speed · Each delivery adds 1%% up to 10%%.", c.navigation())},
+		{text: fmt.Sprintf("Leadership · +%d morale on payday · Each favor adds 1 up to 5.", c.leadership())},
 		{kind: rowSection, text: "Captain and first officer   ·   attribute bonuses"},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PAYDAY", value: fmt.Sprintf("+%d morale", c.bonus(command))},
@@ -567,6 +663,6 @@ func (gs *GameState) captainScreen() overlayScreen {
 			{label: "HERO HIRE", value: fmt.Sprintf("%dg", c.heroCost())},
 			{label: "HARDSHIP", value: fmt.Sprintf("Save %d morale", c.bonus(resilience))},
 		}},
-		{buttons: []overlayAction{{label: "Back to heroes (Esc/C)", style: btnGhost, do: gs.backFromCrew}}},
+		{buttons: []overlayAction{{label: "Back to roster (Esc/C)", style: btnGhost, do: gs.backFromCrew}}},
 	}}
 }
