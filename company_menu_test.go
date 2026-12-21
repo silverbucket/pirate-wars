@@ -48,6 +48,10 @@ func TestCompanyPagesAndStaffing(t *testing.T) {
 	if !c.validStations() || c.specialist(cook) != nil {
 		t.Fatal("first officer also became cook")
 	}
+	if gs.companyPage != handoffPage {
+		t.Fatal("missing replacement choice")
+	}
+	press("Escape", "A")
 	press("Down")
 	if gs.menuFocus.Empty() {
 		t.Fatal("Down did not focus a crew action")

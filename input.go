@@ -158,7 +158,7 @@ func (m *GameState) actionFocusPage() bool {
 	switch ViewType {
 	case world.ViewTypeCrew:
 		switch m.companyPage {
-		case heroesPage, captainPage, handsPage, postsPage, shipPage, gearPage, fleetPage,
+		case heroesPage, recordPage, handoffPage, captainPage, handsPage, postsPage, shipPage, gearPage, fleetPage,
 			bondsPage, supperPage, trialPage, talkPage, homecomingPage:
 			return !m.sheetOpen
 		}
@@ -260,6 +260,9 @@ func (m *GameState) handleKeyPress(name string) {
 		m.guided = false
 		m.menuFocus = image.Rectangle{}
 		m.refreshActionBar()
+		return
+	}
+	if ViewType == world.ViewTypeCrew && m.companyPage == rolePickerPage && m.roleKey(name) {
 		return
 	}
 	if m.focusAction(name) {
@@ -571,6 +574,11 @@ func (m *GameState) tap(x, y int) {
 			return
 		}
 	}
+	if ViewType == world.ViewTypeCrew && m.companyPage == rolePickerPage {
+		m.toggleRolePicker()
+		m.refreshActionBar()
+	}
+
 }
 
 // pressedKeyNames maps this frame's just-pressed Ebiten keys to the key names

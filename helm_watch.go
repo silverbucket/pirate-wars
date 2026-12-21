@@ -47,7 +47,7 @@ func (c *shipCompany) helmBonus(h *officer) int {
 }
 
 func (gs *GameState) toggleHelm() {
-	if gs.companyPage != postsPage || gs.sheetOpen {
+	if !gs.onDutyBoard() {
 		return
 	}
 	c := &gs.company
