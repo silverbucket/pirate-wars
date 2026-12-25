@@ -23,7 +23,8 @@ type TypeQualities struct {
 	tile         image.Image
 }
 
-var TypeLookup = map[common.TerrainType]TypeQualities{
+// An array, since every pathfinding step reads it.
+var TypeLookup = [...]TypeQualities{
 	common.TerrainTypeDeepWater:    {color: color.RGBA{18, 43, 76, 255}, tile: resources.GetTerrainTile(common.TerrainTypeDeepWater), Passable: true, RequiresBoat: true},
 	common.TerrainTypeOpenWater:    {color: color.RGBA{30, 72, 114, 255}, tile: resources.GetTerrainTile(common.TerrainTypeOpenWater), Passable: true, RequiresBoat: true},
 	common.TerrainTypeShallowWater: {color: color.RGBA{64, 138, 164, 255}, tile: resources.GetTerrainTile(common.TerrainTypeShallowWater), Passable: true, RequiresBoat: true},
@@ -34,6 +35,7 @@ var TypeLookup = map[common.TerrainType]TypeQualities{
 	common.TerrainTypePeak:         {color: color.RGBA{218, 214, 204, 255}, tile: resources.GetTerrainTile(common.TerrainTypePeak), Passable: false, RequiresBoat: false},
 	common.TerrainTypeTown:         {color: color.RGBA{218, 86, 72, 255}, tile: resources.GetTerrainTile(common.TerrainTypeTown), Passable: true, RequiresBoat: false},
 	common.TerrainTypeGhostTown:    {color: color.RGBA{124, 76, 74, 255}, tile: resources.GetTerrainTile(common.TerrainTypeGhostTown), Passable: true, RequiresBoat: false},
+	common.TerrainTypeLowlandBrush: {},
 }
 
 func GetColor(tt common.TerrainType) color.RGBA {

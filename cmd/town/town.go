@@ -12,6 +12,7 @@ import (
 	"pirate-wars/cmd/resources"
 	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
+	"slices"
 
 	"go.uber.org/zap"
 )
@@ -207,6 +208,12 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 	}
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
 	return &ts
+}
+
+// Clone copies ports whose markets and highlights can change. Quays and heat maps
+// are fixed once Init returns, so both copies share them.
+func (ts *Towns) Clone() *Towns {
+	return &Towns{logger: ts.logger, list: slices.Clone(ts.list)}
 }
 
 func (ts *Towns) GetByID(id string) *Town {

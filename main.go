@@ -181,8 +181,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.company, gs.recruits = generateCompany(seed, gs.faces)
 	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
-	gs.world = world.Init(gs.logger, rand.New(rand.NewPCG(seed, 2)))
-	gs.towns = town.Init(gs.world, gs.logger, economyCfg, rand.New(rand.NewPCG(seed, 3)))
+	gs.world, gs.towns = openChart(gs.logger, seed, economyCfg)
 	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, rand.New(traderSource))
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing)
 	for _, port := range gs.towns.GetTowns() {
