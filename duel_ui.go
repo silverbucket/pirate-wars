@@ -40,13 +40,21 @@ func (gs *GameState) duelButtons() []button {
 			if d.trim() == rules.Full-rules.Trim(i) {
 				style = btnSuccess
 			}
-		case "Pause", "Restart", "Title":
-			i := map[string]int{"Pause": 0, "Restart": 1, "Title": 2}[item.label]
-			r = image.Rect(846+i*142, 12, 980+i*142, 46)
+		case "Pause", "Faster", "Restart", "Title":
+			i := map[string]int{"Pause": 0, "Faster": 1, "Restart": 2, "Title": 3}[item.label]
+			r = image.Rect(704+i*142, 12, 838+i*142, 46)
 			style = btnGhost
 			if i == 0 && d.paused {
 				shown, style = "Resume (Space)", btnPrimary
 			}
+			if i == 1 && d.fast {
+				shown, style = "Normal (F)", btnSuccess
+			}
+			if i == 2 && d.fight.Done() {
+				style = btnPrimary
+			}
+		case "Opening":
+			r, shown, style = image.Rect(838, 744, 1038, 780), openings[d.opening].name+" (N)", btnGhost
 		case "Crown Reef voyage":
 			if d.now.Step > 0 {
 				continue
@@ -79,7 +87,7 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		at := mix(pair[0].Position, pair[1].Position, t)
 		d.drawTrail(water, i, at, t)
 	}
-	d.drawCourse(water, t)
+	d.drawCourse(water)
 	for i, pair := range pairs {
 		x, y := d.screen(mix(pair[0].Position, pair[1].Position, t))
 		heading := pair[0].Heading + rules.Turn(pair[0].Heading, pair[1].Heading)*t
@@ -88,7 +96,8 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 			X: x, Y: y, Heading: heading * math.Pi / 180, Canvas: canvas, Bank: d.bank[i], Scale: d.zoom / 54}, look)
 		d.drawName(water, pair[1], x, y, i)
 	}
-	d.drawCompass(water, image.Pt(92, 96), t)
+	d.drawCompass(water, image.Pt(92, 96))
+	d.drawAdvice(water)
 	d.drawDuelPanel(dst)
 	for _, b := range gs.buttons {
 		gs.drawMenuButton(dst, b)
@@ -128,7 +137,12 @@ func (d *duel) drawTrail(dst *ebiten.Image, i int, at rules.Vec, t float64) {
 }
 
 // drawCourse dots the water your ship will cover if you hold these orders.
-func (d *duel) drawCourse(dst *ebiten.Image, t float64) {
+func (d *duel) drawCourse(dst *ebiten.Image) {
+	foe := d.now.Foe
+	for i := 4; i <= 24; i += 4 {
+		x, y := d.screen(foe.Position.Add(rules.Forward(foe.Heading).Scale(foe.Speed * float64(i) * rules.StepSeconds)))
+		vector.StrokeCircle(dst, float32(x), float32(y), 3, 1.5, nrgba(255, 150, 130, uint8(220-6*i)), true)
+	}
 	track := d.now.You.Track(d.now.Wind, d.heading(), d.trim(), 32)
 	for i := 3; i < len(track); i += 4 {
 		x, y := d.screen(track[i])
@@ -148,7 +162,7 @@ func (d *duel) drawName(dst *ebiten.Image, s rules.ShipView, x, y float64, i int
 
 // drawCompass shows the points of sailing for your hull. Red is head to
 // wind, where the ship has no drive.
-func (d *duel) drawCompass(dst *ebiten.Image, c image.Point, t float64) {
+func (d *duel) drawCompass(dst *ebiten.Image, c image.Point) {
 	const r = 62
 	cx, cy := float32(c.X), float32(c.Y)
 	vector.DrawFilledCircle(dst, cx, cy, r+17, nrgba(6, 20, 27, 215), true)
@@ -189,10 +203,59 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	v := d.now
 	drawTextFace(dst, "Practice duel", 20, 656, menuLabel, menuGold)
 	drawTextFace(dst, fmt.Sprintf("%.0f° off the wind · %.0f%% of best speed", v.Wind.OffWind(v.You.Heading), 100*v.You.Speed/v.You.Hull.Speed(135)), 20, 692, gfx.FaceMedium(), colorText)
-	drawTextFace(dst, "Red on the compass is too close to the wind to sail.", 20, 716, gfx.FaceSmall(), colorTextMuted)
+	drawTextFace(dst, gaugeText(v), 20, 716, gfx.FaceSmall(), colorTextMuted)
 	drawTextFace(dst, "Click the water to steer for it.", 20, 736, gfx.FaceSmall(), colorTextMuted)
 	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 672, menuLabel, menuGold)
 	drawTextCentered(dst, "HELM", 640, 704, gfx.FaceMicro(), colorTextMuted)
-	drawTextFace(dst, "Brig", 860, 656, menuLabel, menuGold)
-	drawTextFace(dst, fmt.Sprintf("%.1f lengths away", v.Range), 860, 692, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, "Brig", 838, 656, menuLabel, menuGold)
+	trend, ink := "holding her distance", color.Color(colorText)
+	if g := d.gaining(); g > .01 {
+		trend, ink = "falling behind", colorGood
+	} else if g < -.01 {
+		trend, ink = "gaining on you", colorDanger
+	}
+	drawTextFace(dst, fmt.Sprintf("%.1f lengths away, %s", v.Range, trend), 838, 688, gfx.FaceMedium(), ink)
+	drawTextFace(dst, fmt.Sprintf("Escape: %.1f lengths for 6 seconds", rules.EscapeRange), 838, 709, gfx.FaceSmall(), colorTextMuted)
+	drawProgressBar(dst, image.Rect(1050, 712, 1250, 721), max(v.Clear, (v.Range-4)/(rules.EscapeRange-4)*.8), colorGood)
+}
+
+func gaugeText(v rules.View) string {
+	switch v.Gauge {
+	case 1:
+		return "You're upwind of her. She must tack to reach you."
+	case -1:
+		return "She's upwind of you and can bear down at will."
+	}
+	return "Neither ship is upwind of the other."
+}
+
+// drawAdvice puts one line of help, or the ending, over the water.
+func (d *duel) drawAdvice(dst *ebiten.Image) {
+	if d.fight.Done() {
+		title, line := d.ending()
+		r := image.Rect(390, 76, 890, 216)
+		drawDropShadow(dst, r, 8)
+		fillRoundedRect(dst, r, 9, nrgba(7, 23, 30, 244))
+		strokeRoundedRect(dst, r, 9, 1.5, colorBrass)
+		drawTextCentered(dst, title, 640, 90, menuHeading, menuGold)
+		drawTextCentered(dst, line, 640, 146, gfx.FaceTitle(), colorText)
+		drawTextCentered(dst, "R  sail it again      N  another opening", 640, 180, gfx.FaceMedium(), colorTextMuted)
+		return
+	}
+	line, f := d.advice(), gfx.FaceTitle()
+	w := gfx.TextWidthFace(line, f)
+	r := image.Rect(640-w/2-16, 594, 640+w/2+16, 626)
+	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 226))
+	drawTextCentered(dst, line, 640, 600, f, colorText)
+}
+
+func (d *duel) ending() (title, line string) {
+	took := fmt.Sprintf("%.0f seconds", d.now.Seconds())
+	switch d.fight.Result().Cause {
+	case rules.Escaped:
+		return "You got away", "You left the brig behind in " + took + "."
+	case rules.Caught:
+		return "She caught you", "The brig came alongside after " + took + "."
+	}
+	return "A stalemate", "Neither ship could shake the other in five minutes."
 }

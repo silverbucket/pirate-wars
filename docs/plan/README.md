@@ -39,7 +39,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Gate 1: the owner opens the link and their save survives** | | | |
 | | **Stage B · One great duel** | | | |
 | 5 | TP-4 | A separate home for battle rules | – | playable |
-| 6 | NC-1 | Escape a brig by sailing better | TP-4 | planned |
+| 6 | NC-1 | Escape a brig by sailing better | TP-4 | playable |
 | 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | planned |
 | | **Gate 2: good sailing wins, by the numbers** | | | |
 | 8 | TP-5 | One way to stop time, one screen table | – | planned |

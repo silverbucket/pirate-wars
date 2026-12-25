@@ -88,6 +88,7 @@ func TestHullsStopAtContact(t *testing.T) {
 	f := begin(t, s)
 	bumps := 0
 	for range 60 {
+		f.near = 0
 		for _, m := range f.Step(Orders{}, Orders{}) {
 			if m.Kind == Contact {
 				bumps++
@@ -101,6 +102,7 @@ func TestHullsStopAtContact(t *testing.T) {
 		t.Fatalf("got %d contact moments at speed %v", bumps, f.ships[A].speed)
 	}
 	for range 200 {
+		f.near = 0
 		f.Step(Orders{Helm: true, Heading: 90}, Orders{Helm: true, Heading: 270})
 	}
 	if d := f.ships[A].pos.Distance(f.ships[B].pos); d < 1 {

@@ -167,6 +167,8 @@ type Kind string
 const (
 	Entry   Kind = "entry"
 	Contact Kind = "contact"
+	Gauge   Kind = "gauge" // Actor now holds the weather gauge
+	Finish  Kind = "finish"
 )
 
 // Moment is something worth showing. Moments are the only output of a step
@@ -177,6 +179,30 @@ type Moment struct {
 	Actor Side
 	At    Vec
 }
+
+// Cause is why a fight ended.
+type Cause string
+
+const (
+	Escaped Cause = "escaped" // the ships lost touch
+	Caught  Cause = "caught"  // the pursuer got alongside
+	Timeout Cause = "timeout" // neither ship could settle it
+)
+
+// Result is all the voyage learns of a finished fight.
+type Result struct {
+	EncounterID string
+	Cause       Cause
+	Steps       int
+}
+
+const (
+	escapeRange = 7.5
+	escapeSteps = 6 * stepsPerSecond
+	caughtRange = 1.15
+	caughtSteps = 2 * stepsPerSecond
+	limitSteps  = 300 * stepsPerSecond
+)
 
 type ship struct {
 	id       string
@@ -198,6 +224,10 @@ type Fight struct {
 	captains [2]captain
 	orders   [][2]Orders
 	pending  []Moment
+
+	gauge       int // which side is to windward: 1 A, -1 B, 0 neither
+	apart, near int // steps beyond escape range and within catching range
+	cause       Cause
 }
 
 // New starts a fight.
@@ -217,6 +247,7 @@ func New(s Setup) (*Fight, error) {
 		f.captains[i] = newCaptain(Side(i), from, s.Seed)
 		f.note(Entry, Side(i))
 	}
+	f.gauge = f.weather()
 	return f, nil
 }
 
@@ -227,6 +258,9 @@ func (f *Fight) note(k Kind, actor Side) {
 // Step advances the fight by StepSeconds. Both captains act on the same
 // starting state.
 func (f *Fight) Step(a, b Orders) []Moment {
+	if f.Done() {
+		return nil
+	}
 	f.orders = append(f.orders, [2]Orders{a, b})
 	for i, o := range [2]Orders{a, b} {
 		s := &f.ships[i]
@@ -239,9 +273,67 @@ func (f *Fight) Step(a, b Orders) []Moment {
 	}
 	f.move()
 	f.step++
+	f.judge()
 	moments := f.pending
 	f.pending = nil
 	return moments
+}
+
+// weather reports who holds the weather gauge. Within half a length of
+// level neither ship does.
+func (f *Fight) weather() int {
+	if f.setup.Wind.Strength == 0 {
+		return 0
+	}
+	lead := f.ships[B].pos.Sub(f.ships[A].pos).Dot(Forward(f.setup.Wind.Downwind))
+	switch {
+	case lead > .5:
+		return 1
+	case lead < -.5:
+		return -1
+	}
+	return 0
+}
+
+// judge ends the fight once a captain has got clear or been run down.
+func (f *Fight) judge() {
+	if g := f.weather(); g != f.gauge {
+		f.gauge = g
+		if g != 0 {
+			f.note(Gauge, map[int]Side{1: A, -1: B}[g])
+		}
+	}
+	gap := f.ships[A].pos.Distance(f.ships[B].pos)
+	f.apart = tally(f.apart, gap >= escapeRange)
+	f.near = tally(f.near, gap <= caughtRange)
+	switch {
+	case f.near >= caughtSteps:
+		f.finish(Caught)
+	case f.apart >= escapeSteps:
+		f.finish(Escaped)
+	case f.step >= limitSteps:
+		f.finish(Timeout)
+	}
+}
+
+func tally(n int, on bool) int {
+	if on {
+		return n + 1
+	}
+	return 0
+}
+
+func (f *Fight) finish(c Cause) {
+	f.cause = c
+	f.note(Finish, A)
+}
+
+// Done reports whether the fight is over.
+func (f *Fight) Done() bool { return f.cause != "" }
+
+// Result is the outcome of a finished fight.
+func (f *Fight) Result() Result {
+	return Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
 }
 
 // Record is a fight that can be sailed again.

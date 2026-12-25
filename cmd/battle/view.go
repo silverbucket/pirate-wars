@@ -19,6 +19,8 @@ type View struct {
 	Wind     Wind
 	You, Foe ShipView
 	Range    float64
+	Gauge    int     // 1 when you are to windward, -1 when they are
+	Clear    float64 // how much of the escape is done, 0 to 1
 }
 
 func (s *ship) view() ShipView {
@@ -30,11 +32,19 @@ func (f *Fight) View(side Side) View {
 	v := View{Step: f.step, Wind: f.setup.Wind, You: f.ships[side].view(), Foe: f.ships[side.other()].view()}
 	v.Foe.Ordered = v.Foe.Heading
 	v.Range = v.You.Position.Distance(v.Foe.Position)
+	v.Gauge = f.gauge
+	if side == B {
+		v.Gauge = -f.gauge
+	}
+	v.Clear = float64(f.apart) / escapeSteps
 	return v
 }
 
 // Seconds is how long the fight has run.
 func (v View) Seconds() float64 { return float64(v.Step) * StepSeconds }
+
+// EscapeRange is how far apart two ships must be to lose touch.
+const EscapeRange = escapeRange
 
 // Track is where a ship will be at each of the next steps if she steers for
 // a heading under the given sail.

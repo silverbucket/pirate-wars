@@ -205,3 +205,26 @@ func TestQuitFromDuelIsNotAVoyage(t *testing.T) {
 		t.Errorf("quitting a duel asks %q", got)
 	}
 }
+
+// The brig opening from the title can be escaped by sailing close to the
+// wind and lost by running from her.
+func TestDuelEscapeFromTheTitle(t *testing.T) {
+	for order, want := range map[float64]rules.Cause{330: rules.Escaped, 90: rules.Caught} {
+		gs := startDuel(t)
+		d := gs.duel
+		d.steer(order)
+		gs.handleKeyPress("Space")
+		gs.handleKeyPress("F")
+		runDuel(gs, 400)
+		if got := d.fight.Result().Cause; got != want {
+			t.Errorf("steering %v: %q, want %q", order, got, want)
+		}
+		if title, line := d.ending(); title == "" || line == "" {
+			t.Error("the ending says nothing")
+		}
+		gs.handleKeyPress("N")
+		if gs.duel.opening != 1 || gs.duel.now.Step != 0 || gs.duel.now.Gauge != -1 {
+			t.Error("N should open the next start")
+		}
+	}
+}
