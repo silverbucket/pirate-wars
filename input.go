@@ -265,6 +265,10 @@ func (m *GameState) handleKeyPress(name string) {
 	if ViewType == world.ViewTypeCrew && m.companyPage == rolePickerPage && m.roleKey(name) {
 		return
 	}
+	if ViewType == world.ViewTypeScene && m.sceneKey(name) {
+		m.refreshActionBar()
+		return
+	}
 	if m.focusAction(name) {
 		return
 	}
@@ -297,6 +301,8 @@ func (m *GameState) handleKeyPress(name string) {
 		m.processInput(name, careerKeyMap())
 	case world.ViewTypeMutiny:
 		m.processInput(name, mutinyKeyMap())
+	case world.ViewTypeScene:
+		m.processInput(name, sceneKeyMap())
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
 	case world.ViewTypeCrew:
@@ -1135,6 +1141,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Career", careerKeyMap()
 	case world.ViewTypeMutiny:
 		return "Mutiny", mutinyKeyMap()
+	case world.ViewTypeScene:
+		return "Scene", sceneKeyMap()
 	case world.ViewTypeLoss:
 		return "Voyage lost", lossKeyMap()
 	case world.ViewTypeLog:

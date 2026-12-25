@@ -307,7 +307,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			note = "Your escort adds 1 damage while close."
 		}
 	} else if gs.pursuit.Waiting > 0 {
-		title, detail, icon = "Colors struck", fmt.Sprintf("Waiting %d ticks", gs.pursuit.Waiting), flagIcon
+		title, detail, icon = "Colours struck", fmt.Sprintf("Waiting %d ticks", gs.pursuit.Waiting), flagIcon
 		note = "Come alongside and hail to claim the prize."
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)

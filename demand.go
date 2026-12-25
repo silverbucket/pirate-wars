@@ -10,6 +10,9 @@ import (
 
 // Always use the selected contact. The first ship alongside may be a different trader.
 func (gs *GameState) hailedTrader() *npc.Npc {
+	if gs.scene.Kind == victoryScene {
+		return gs.npcs.GetByID(gs.scene.Battle.Rival) // They come to you.
+	}
 	return gs.contactByID(gs.hailData.NpcID)
 }
 

@@ -36,6 +36,9 @@ const ViewTypeCreator = 13
 const ViewTypeMutiny = 14
 const ViewTypeCareer = 15
 
+// ViewTypeScene is the full-window story screen. The voyage waits behind it.
+const ViewTypeScene = 16
+
 type Props struct {
 	scale       float64
 	lacunarity  float64

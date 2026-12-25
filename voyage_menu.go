@@ -57,19 +57,22 @@ func (gs *GameState) voyageScreen() overlayScreen {
 	}
 }
 
+func voyagePath() (string, error) {
+	base, err := os.UserConfigDir()
+	return filepath.Join(base, "pirate-wars", "voyage.sav"), err
+}
+
 func (gs *GameState) voyageFile(save bool) {
-	if ViewType != world.ViewTypeLoss && ViewType != world.ViewTypeTitle {
+	if ViewType != world.ViewTypeLoss && ViewType != world.ViewTypeScene && ViewType != world.ViewTypeTitle {
 		ViewType = world.ViewTypeMainMap
 	}
-	base, err := os.UserConfigDir()
+	path, err := voyagePath()
 	if err != nil {
 		gs.setNotice("Cannot locate the save folder.")
 		return
 	}
-	dir := filepath.Join(base, "pirate-wars")
-	path := filepath.Join(dir, "voyage.sav")
 	if save {
-		if err = os.MkdirAll(dir, 0700); err == nil {
+		if err = os.MkdirAll(filepath.Dir(path), 0700); err == nil {
 			err = gs.saveVoyage(path)
 		}
 		if err != nil {
@@ -82,7 +85,7 @@ func (gs *GameState) voyageFile(save bool) {
 	err = gs.loadVoyage(path)
 	switch {
 	case err == nil:
-		ViewType = world.ViewTypeMainMap
+		ViewType = gs.seaView()
 	case errors.Is(err, os.ErrNotExist):
 		gs.setNotice("No saved voyage yet.")
 	case errors.Is(err, errIncompatible):

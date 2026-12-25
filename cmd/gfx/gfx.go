@@ -63,6 +63,7 @@ var (
 	faceSplash   = makeFace(srcBold, 38)
 	faceDisplay  = makeFace(srcBold, 23)
 	faceTitle    = makeFace(srcBold, 17.5)
+	faceStory    = makeFace(srcMedium, 19)
 	faceHeading  = makeFace(srcBold, 14)
 	faceBody     = makeFace(srcRegular, 13.5)
 	faceMedium   = makeFace(srcMedium, 13)
@@ -106,6 +107,9 @@ func FaceDisplay() text.Face { return faceDisplay }
 
 // FaceTitle is used for modal panel headers.
 func FaceTitle() text.Face { return faceTitle }
+
+// FaceStory is used for narration on the full-window scenes.
+func FaceStory() text.Face { return faceStory }
 
 // FaceHeading is used for section headers and prominent labels.
 func FaceHeading() text.Face { return faceHeading }

@@ -16,7 +16,7 @@ const (
 
 func careerItem() keyItem {
 	return keyItem{key: []string{"C"}, label: "Career", cat: KeyCatAction, exec: func(gs *GameState) {
-		if ViewType == world.ViewTypeLoss {
+		if ViewType == world.ViewTypeLoss || gs.scene.Kind == defeatScene {
 			gs.ending = lostCareer
 		}
 		gs.notice = notice{}
@@ -71,7 +71,7 @@ func careerKeyMap() KeyMap {
 			case sailingCareer:
 				ViewType = world.ViewTypeVoyage
 			case lostCareer:
-				ViewType = world.ViewTypeLoss
+				ViewType = gs.lossView()
 			}
 		}},
 		quitItem(),
@@ -144,7 +144,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 	} else {
 		rows = append(rows, overlayRow{text: "Create a new captain on this chart or try a new seed. Your last save is untouched."})
 		if gs.ending == lostCareer {
-			actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeLoss }})
+			actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = gs.lossView() }})
 		}
 		actions = append(actions, overlayAction{label: "Same seed (S)", style: btnPrimary, do: func() { gs.nextCareer(true) }}, overlayAction{label: "New seed (N)", style: btnInfo, do: func() { gs.nextCareer(false) }})
 	}

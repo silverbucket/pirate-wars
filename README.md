@@ -95,9 +95,10 @@ adds two notoriety. Customs can still give chase.
   earns support against foreign traders and neutrality against local ones.
   Green circles show friendly support. You must finish the fight yourself.
 * **Space** pauses, **V** opens the voyage menu and **T** breaks off.
-  At default speed the merchant must yield within 30 seconds. Once its
-  colors come down, close alongside and press **H**, then **C** to claim
-  the prize. A helmsman can bring you alongside when you resume.
+  At default speed the merchant must yield within 30 seconds. When its
+  colors come down, the captain comes aboard. Take the prize, share it
+  with the crew or send them home. If they sink you, the last pages say
+  who did it and what it cost. **Enter** turns a page.
 
 ### Boarding and recovery
 

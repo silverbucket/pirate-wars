@@ -29,7 +29,10 @@ func (gs *GameState) hullLabel() string {
 
 // Only actual movement at full sail across a shallow cell wears the hull.
 func (gs *GameState) checkHull() {
-	if !gs.player.MovedThisTick() || gs.player.GetSail() != sailing.SailFull || gs.world.GetPositionType(gs.player.GetPos()) != common.TerrainTypeShallowWater {
+	if gs.inScene() { // The battle ended this tick, so the ship is stopped.
+		return
+	}
+	if gs.damage >= maxDamage || !gs.player.MovedThisTick() || gs.player.GetSail() != sailing.SailFull || gs.world.GetPositionType(gs.player.GetPos()) != common.TerrainTypeShallowWater {
 		return
 	}
 	gs.damage++
@@ -74,7 +77,16 @@ func (gs *GameState) checkLoss() {
 	gs.tickProgress = 0
 	gs.travelRate = 1
 	gs.notice = notice{}
+	gs.scene = scene{}
 	ViewType = world.ViewTypeLoss
+}
+
+// Losing a battle has its own scene. Every other loss uses the panel below.
+func (gs *GameState) lossView() int {
+	if gs.scene.Kind == defeatScene {
+		return world.ViewTypeScene
+	}
+	return world.ViewTypeLoss
 }
 
 func lossKeyMap() KeyMap {
@@ -97,6 +109,10 @@ func (gs *GameState) lossScreen() overlayScreen {
 	} else if gs.damage >= maxDamage {
 		cause = "The ship broke up in the shoals"
 		advice = "Hull integrity reached zero. Use half sail in shallows and repair at port."
+		if gs.foundered {
+			cause = "The ship foundered in a squall"
+			advice = "Hull integrity reached zero. Use half sail in a squall and repair at port."
+		}
 	}
 	var buttons []overlayAction
 	styles := []buttonStyle{btnGhost, btnDefault, btnPrimary, btnInfo}
