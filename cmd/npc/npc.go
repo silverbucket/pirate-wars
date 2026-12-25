@@ -69,6 +69,20 @@ func (n *Npc) dumpCargoAtTown(t *town.Town, cfg economy.Config) {
 	n.traderAmount = 0
 }
 
+// NewForTest builds a trader with an empty hold, shuttling between two ports.
+func NewForTest(pos common.Coordinates, first, second town.Town) Npc {
+	flag := common.Flags[1]
+	return Npc{
+		eType:  "NPC",
+		logger: zap.NewNop().Sugar(),
+		name:   "Trader " + common.GenID(pos),
+		flag:   flag.Name,
+		ship:   flag.Ship,
+		avatar: entities.CreateAvatar(pos, flag.Ship, flag.Color),
+		agenda: Agenda{goal: GoalTypeTrade, tadeRoute: []town.Town{first, second}},
+	}
+}
+
 // SetTestState configures trader fields for unit tests.
 func (n *Npc) SetTestState(name string, dest town.Town, good economy.Good, amount int) {
 	n.name = name
@@ -322,7 +336,7 @@ func (ns *Npcs) GetList() []Npc {
 
 // TestNpcsWith returns an Npcs collection for unit tests.
 func TestNpcsWith(npcs ...Npc) *Npcs {
-	return &Npcs{list: npcs}
+	return &Npcs{list: npcs, rng: rand.New(rand.NewPCG(1, 2)), logger: zap.NewNop().Sugar()}
 }
 
 func (ns *Npcs) GetVisible(c common.Coordinates, vr window.Dimensions) Npcs {
