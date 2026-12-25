@@ -47,6 +47,7 @@ func (gs *GameState) board() {
 	}
 	gs.company.Wounded += wounds
 	gs.raiseNotoriety(2)
+	gs.learnFrom(victoryLesson)
 	if hero := gs.company.holder(firstMate); hero != nil {
 		hero.XP++
 	}

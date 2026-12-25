@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	maxHands  = 18
+	maxHands  = 20
 	handPrice = 4
 	heroPrice = 12
 )
@@ -108,7 +108,13 @@ func (gs *GameState) hireHand() {
 		return
 	}
 	gs.hold.Gold -= handPrice
-	gs.company.Hands++
+	c := &gs.company
+	before := grade(c.Experience)
+	c.Experience = c.withRecruits(1, recruitExperience)
+	c.Hands++
+	if after := grade(c.Experience); after != before {
+		gs.setNotice("Your hands are only " + after + " now")
+	}
 	gs.record(logEntry{Event: "Hired a hand", Gold: -handPrice})
 }
 
@@ -287,7 +293,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	if compare {
 		rows = append(rows, recruitWork(&hero))
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: "Hire deckhands"}, overlayRow{text: benefit},
+	rows = append(rows, overlayRow{kind: rowSection, text: "Hire deckhands"}, overlayRow{text: benefit, height: 21}, overlayRow{text: gs.recruitLesson(), height: 21},
 		overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("%d of %d berths filled, %d ready", hands, c.berths(), ready), subtext: payroll, detail: handReason, height: 104},
 		overlayRow{buttons: []overlayAction{{label: fmt.Sprintf("Hire deckhand · %dg (B)", handPrice), do: gs.hireHand, disabled: handReason != "", disabledReason: handReason}}},
 		overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})

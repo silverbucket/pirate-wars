@@ -44,7 +44,7 @@ func TestPassageEstimate(t *testing.T) {
 	gs.company.Hands = maxHands
 	gs.stores.Food = 0
 	before := gs.snapshot()
-	want.Days, want.Meals, want.Wages = 92, 4, wages+2*9
+	want.Days, want.Meals, want.Wages = 92, 4, wages+2*crewPay(maxHands)
 	if got := gs.estimatePassage(path); got != want {
 		t.Fatalf("two paydays and existing arrears: %+v", got)
 	}

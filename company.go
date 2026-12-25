@@ -43,8 +43,10 @@ type shipCompany struct {
 	Memorial     []memorialEntry
 	Former       formerCaptain
 	Away         officer
-	Deliveries   int `json:"-"`
-	Hands        int // Total payroll and berths, including hands on the sloop.
+	Deliveries   int     `json:"-"`
+	Hands        int     // Total payroll and berths, including hands on the sloop.
+	Experience   float64 // Shared by the hands, from 0 to 100.
+	LastFought   string  // The last ship they broke off from.
 	SloopHands   int
 	Capstan      bool
 	Wounded      int
@@ -89,7 +91,7 @@ func generateCompany(seed uint64, faces []int) (shipCompany, [common.TotalTowns]
 		profile.Background, profile.Ambition = backgrounds[i], ambitions[i]
 		return officer{Profile: profile, Name: name(home + 1), Home: home, Background: backgrounds[i], Ambition: ambitions[i], CloseBonus: 15 + rng.IntN(21), Share: 1 + rng.IntN(4)}
 	}
-	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Hands: 12}
+	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Hands: 12, Experience: startExperience}
 	first := mate(0)
 	first.Post = navigator
 	c.Officers = []officer{first}
@@ -133,7 +135,7 @@ func (c *shipCompany) valid() bool {
 	if c.SloopHands < 0 || c.SloopHands > sloopWatch || c.SloopHands > 0 && (c.Away.Name == "" || c.SloopHands >= c.Hands-c.Wounded-c.Sick) {
 		return false
 	}
-	if c.Captain == "" || c.Hands <= 0 || c.Hands > c.berths() || c.Deliveries < 0 || c.Spyglass < 0 {
+	if !c.validExperience() || c.Captain == "" || c.Hands <= 0 || c.Hands > c.berths() || c.Deliveries < 0 || c.Spyglass < 0 {
 		return false
 	}
 	if c.Wounded < 0 || c.Wounded >= c.Hands || c.Sick < 0 || c.Sick >= c.Hands-c.Wounded {
@@ -240,7 +242,7 @@ func (gs *GameState) baseSailing() sailing.Config {
 	cfg := gs.sailingCfg
 	cfg.HullSpeed *= 1 - float64(gs.hullPenalty())/100
 	if gs.company.Hands > 0 {
-		cfg.HullSpeed *= 1 - float64(gs.company.watchPenalty(gs.company.readyHands()))/100
+		cfg.HullSpeed *= gs.company.sailFactor(gs.company.readyHands())
 		if gs.stores.Morale < lowMorale {
 			cfg.HullSpeed *= 0.75
 		}

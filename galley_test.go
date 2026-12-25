@@ -94,7 +94,7 @@ func TestQuartermasterCountsGalleySavings(t *testing.T) {
 
 func TestFullWatchPortionsAndResupply(t *testing.T) {
 	gs := provisionVoyage(t)
-	gs.company.Hands = maxHands
+	gs.company.Hands = 18
 	gs.company.Wounded = 4
 	gs.stores.Food = 0
 	gs.handleKeyPress("Q")

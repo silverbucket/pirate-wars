@@ -582,7 +582,15 @@ Baseline check: a hired crew at 57 experience with no officers has every factor 
 Each is one or two pull requests, and playable. The numbers are thresholds to test against, not targets to defend.
 
 **CR-1 · Hands that get better.**
-*Goal:* hiring and losing hands changes how the ship behaves. *Scope:* experience, dilution, hull minimums, sail penalty, muster panel. Sloop only until 03 has a brig. *Files:* `company.go`, `boarding.go`, `recruit.go`, `upkeep.go`, `voyage_save.go`, new `hands.go`. *Checks:* dilution, factor and station tables match 3.2. Hiring then paying off never raises experience. Save and reload keep the exact value. Old saves are refused politely. *Notice:* you hesitate before replacing people. *Stop:* if four of five testers can't say what experience changed after three fights, show it in the battle strip before adding anything else. *Needs:* nothing for the panel, 01's stations for the effect.
+*Goal:* hiring and losing hands changes how the ship behaves. *Scope:* experience, dilution, hull minimums, sail penalty, muster panel. Sloop only until 03 has a brig. *Files:* `company.go`, `boarding.go`, `recruit.go`, `upkeep.go`, `voyage_save.go`, new `hands.go`. *Checks:* dilution, factor and station tables match 3.2. Hiring then paying off never raises experience. Save and reload keep the exact value. Old saves are refused politely. *Notice:* you hesitate before replacing people. *Stop:* if four of five testers can't say what experience changed after three fights, show it in the battle strip before adding anything else. *Needs:* nothing for the panel, 01's stations for the effect. *Status:* the panel is playable in `hands.go`. The effect in battle waits for NC-4.
+
+What building the panel settled:
+
+- **Old voyages load at 25 experience**, instead of being refused. The foundation allows one break before 1.0, and this didn't need it.
+- **Today's clash and boarding count as victories**, like the battle at the helm.
+- **Breaking off from the same ship twice in a row teaches nothing.** Otherwise it could be farmed.
+- **Nobody can be paid off yet,** so that part of the check has nothing to test.
+- **Being short of sail hands costs more than before.** One hand short is 13% slower instead of 8%. One hand alone sails at an eighth of full speed.
 
 **CR-2 · Five posts, one screen.**
 *Goal:* fewer menus, same powers. *Scope:* map old roles to new posts, delete eight pages, remove attributes, trials and confidence from play. *Files:* `company.go`, `company_menu.go`, `specialist.go`, `role_picker.go`, `roster.go`, `helm_watch.go`, `profile.go`, `creator.go`. *Checks:* every old post maps to exactly one new one. Posts never exceed the hull. The company bar is gone. Every sheet opens from the crew screen and closes back to it. Keyboard and pointer both reach everything at the smallest window. *Notice:* you can say who does what after ten seconds. *Stop:* if delegated sailing gets worse than today, restore the old helm rule before going on. *Needs:* nothing. Do this early, because it removes code others would build on. *Status:* playable.

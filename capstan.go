@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 const (
 	capstanPrice  = 8
@@ -21,8 +24,14 @@ func (c *shipCompany) fullWatch() int {
 	return 8
 }
 
+// sailFactor follows the plan: sail hands over the hull's minimum. One hand
+// can always bring the ship home.
+func (c *shipCompany) sailFactor(ready int) float64 {
+	return min(1, float64(max(1, ready))/float64(c.fullWatch()))
+}
+
 func (c *shipCompany) watchPenalty(ready int) int {
-	return 8 * max(0, c.fullWatch()-ready)
+	return int(math.Round(100 * (1 - c.sailFactor(ready))))
 }
 
 func (gs *GameState) capstanReason() string {
@@ -52,10 +61,10 @@ func (gs *GameState) refitCapstan(fit bool) {
 }
 
 func (gs *GameState) capstanRow() overlayRow {
-	row := overlayRow{kind: rowCallout, icon: wheelIcon, text: "Geared capstan", subtext: "Full speed with 6 ready instead of 8 · Berths 18 → 12"}
+	row := overlayRow{kind: rowCallout, icon: wheelIcon, text: "Geared capstan", subtext: fmt.Sprintf("Full speed with 6 ready instead of 8 · Berths %d → %d", maxHands, capstanBerths)}
 	if gs.company.Capstan {
 		row.text = "Geared capstan fitted · 6 ready for full speed"
-		row.subtext = "Remove without refund · 18 berths · Need 8 ready"
+		row.subtext = fmt.Sprintf("Remove without refund · %d berths · Need 8 ready", maxHands)
 		row.buttons = []overlayAction{{label: "Remove (Y)", do: func() { gs.refitCapstan(false) }}}
 	} else {
 		reason := gs.capstanReason()

@@ -60,10 +60,15 @@ func TestBoardingLeadershipAndConsentAcrossReload(t *testing.T) {
 	if gs.company.holder(firstMate) == nil || !gs.canClash() || gs.company.Wounded != 0 {
 		t.Fatal("expected a staffed but unresolved encounter")
 	}
+	learned := gs.company.Experience
 	keys("B")
 	wounded := gs.company.Wounded
+	learned = gs.company.Experience - learned
 	if wounded < 1 || wounded >= 4 || !gs.canClaim() || gs.canClash() || gs.hold.Cargo.Total() != 0 {
 		t.Fatalf("expected fewer wounds and an unclaimed surrender, got %d wounded and %d cargo", wounded, gs.hold.Cargo.Total())
+	}
+	if learned != victoryLesson+1 {
+		t.Fatalf("boarding with a First mate taught %v", learned)
 	}
 	keys("B", "J", "Escape")
 	restore(gs.snapshot())
