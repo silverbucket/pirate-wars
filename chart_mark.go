@@ -37,10 +37,12 @@ func bearingTo(from common.Coordinates, port *town.Town) string {
 }
 
 func tileBearing(from, to common.Coordinates) string {
-	dx, dy := float64(to.X-from.X), float64(to.Y-from.Y)
-	octant := int(math.Round(math.Atan2(dx, -dy) * 4 / math.Pi))
-	facing := common.RotateFacing(common.FacingN, octant)
-	return fmt.Sprintf("%s   %.0f tiles", common.FacingLabel(facing), math.Hypot(dx, dy))
+	return fmt.Sprintf("%s   %.0f tiles", compass(from, to), math.Hypot(float64(to.X-from.X), float64(to.Y-from.Y)))
+}
+
+func compass(from, to common.Coordinates) string {
+	octant := int(math.Round(math.Atan2(float64(to.X-from.X), float64(from.Y-to.Y)) * 4 / math.Pi))
+	return common.FacingLabel(common.RotateFacing(common.FacingN, octant))
 }
 
 func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship image.Point, name string, bearing bool) {
@@ -202,27 +204,43 @@ func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 	gs.drawCourseGuide(dst, chart)
 }
 
+// edgePoint finds where the line to a tile crosses the rim of the sailing
+// view, held inset from the edges. It returns the offset from the centre too.
+func (gs *GameState) edgePoint(at common.Coordinates, inset image.Point) (image.Point, [2]float64) {
+	camX, camY := gs.world.LastCamera()
+	cell := float64(window.CellSize)
+	visible := overlayRegion()
+	cx, cy := float64(visible.Dx())/2, float64(visible.Dy())/2
+	dx, dy := (float64(at.X)+.5)*cell-camX-cx, (float64(at.Y)+.5)*cell-camY-cy
+	scale := min((cx-float64(inset.X))/math.Abs(dx), (cy-float64(inset.Y))/math.Abs(dy))
+	return image.Pt(int(cx+dx*scale), int(cy+dy*scale)), [2]float64{dx, dy}
+}
+
+// bearingBoard reports where the marked port's board goes, if it shows. The
+// command deck covers the bottom strip of the rendered map.
+func (gs *GameState) bearingBoard() (image.Rectangle, bool) {
+	port := gs.markedPort()
+	if port == nil || gs.paused || gs.activeNotice() != "" || gs.adjacentDockTown() != nil {
+		return image.Rectangle{}, false
+	}
+	p, d := gs.edgePoint(port.GetPos(), image.Pt(98, 62))
+	visible := overlayRegion()
+	if image.Pt(int(d[0]+float64(visible.Dx())/2), int(d[1]+float64(visible.Dy())/2)).In(visible) {
+		return image.Rectangle{}, false
+	}
+	return image.Rect(-75, -23, 75, 23).Add(p), true
+}
+
 // A bearing follows the rim of the sailing view. It points across land just
 // like the chart, without drawing a false navigable route through islands.
 func (gs *GameState) drawBearing(dst *ebiten.Image) {
+	r, ok := gs.bearingBoard()
+	if !ok {
+		return
+	}
 	port := gs.markedPort()
-	if port == nil || gs.paused || gs.activeNotice() != "" || gs.adjacentDockTown() != nil {
-		return
-	}
-	at := port.GetPos()
-	camX, camY := gs.world.LastCamera()
-	cell := float64(window.CellSize)
-	x, y := (float64(at.X)+.5)*cell-camX, (float64(at.Y)+.5)*cell-camY
-	// The command deck covers the bottom strip of the rendered map.
-	visible := overlayRegion()
-	if image.Pt(int(x), int(y)).In(visible) {
-		return
-	}
-	cx, cy := float64(visible.Dx())/2, float64(visible.Dy())/2
-	dx, dy := x-cx, y-cy
-	scale := min((cx-98)/math.Abs(dx), (cy-62)/math.Abs(dy))
-	p := image.Pt(int(cx+dx*scale), int(cy+dy*scale))
-	r := image.Rect(-75, -23, 75, 23).Add(p)
+	p, d := gs.edgePoint(port.GetPos(), image.Pt(98, 62))
+	dx, dy := d[0], d[1]
 	drawBoards(dst, r)
 	icon := anchorIcon
 	if gs.job.accepted && port.GetID() == gs.job.destination {
@@ -234,7 +252,7 @@ func (gs *GameState) drawBearing(dst *ebiten.Image) {
 	length := math.Hypot(dx, dy)
 	ux, uy := float32(dx/length), float32(dy/length)
 	bx, by := float32(p.X), float32(p.Y)
-	if math.Abs(dx)*scale >= cx-99 {
+	if math.Abs(float64(p.X-overlayRegion().Dx()/2)) >= float64(overlayRegion().Dx())/2-99 {
 		bx += float32(math.Copysign(78, dx))
 	} else {
 		by += float32(math.Copysign(26, dy))

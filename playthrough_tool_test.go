@@ -24,13 +24,14 @@ import (
 //	PLAY="B Space 3 until:scene wait:200 shot:defeat Enter" PLAY_DIR=/tmp/shots go test -tags play -run TestPlay .
 //
 // Steps are a key name, wait:frames, ticks:n of the sailing
-// clock, until:scene, fight, click:x,y or shot:name.
+// clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
+// many tiles away, bounty to put a price on the nearest sail, or shot:name.
 type playthrough struct {
 	*GameState
 	steps      []string
 	dir        string
 	wait, idle int
-	from       int
+	from, met  int
 	shot       string
 }
 
@@ -82,6 +83,15 @@ func (p *playthrough) Update() error {
 		var x, y int
 		fmt.Sscanf(arg, "%d,%d", &x, &y)
 		p.tap(x, y)
+	case "meet":
+		var dx, dy int
+		fmt.Sscanf(arg, "%d,%d", &dx, &dy)
+		at := p.player.GetPos()
+		at.X, at.Y = at.X+dx, at.Y+dy
+		p.npcs.GetList()[p.met].SetPos(at)
+		p.met++
+	case "bounty":
+		p.bounty = bounty{Ship: p.sighted.sails[0].id}
 	case "shot":
 		p.shot = arg
 	default:

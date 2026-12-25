@@ -80,10 +80,7 @@ func (gs *GameState) placeName(at common.Coordinates) string {
 	if best <= offPort {
 		return "off " + nearest.GetName()
 	}
-	p := nearest.GetPos()
-	octant := int(math.Round(math.Atan2(float64(at.X-p.X), float64(p.Y-at.Y)) * 4 / math.Pi))
-	words := [...]string{"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"}
-	return words[(octant+8)%8] + " of " + nearest.GetName()
+	return bearingWords(nearest.GetPos(), at) + " of " + nearest.GetName()
 }
 
 // a Dutch merchant, an English merchant.

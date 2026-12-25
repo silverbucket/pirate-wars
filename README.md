@@ -76,6 +76,15 @@ The captain leads by default. In **K → A**, select a companion and press
 **J** to appoint a master gunner. They prevent 4–14 points of hull damage
 based on XP, Courage and Luck. Each clash they lead earns 1 XP.
 
+### Sails on the horizon
+
+A board at the edge of the view marks a ship up to 14 tiles away when clear
+water lies between you. It shows a sail first, then her trade and her load as
+she closes. By the time you can read her flag she is usually in view. At most
+three show. They never slow the
+voyage. The lookout speaks up only for a **Hunt** order, a bounty or a
+captain you once sent home.
+
 ### Naval battles
 
 Press **B** at the title to start a playable voyage at Crown Reef. The

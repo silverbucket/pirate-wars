@@ -70,7 +70,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | planned |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | planned |
-| 33 | BD-2 | A sail on the horizon | BD-1 | planned |
+| 33 | BD-2 | A sail on the horizon | BD-1 | playable |
 | 34 | NC-8 | Each calling fights its own way | NC-7, WP-1 | planned |
 | 35 | ES-5 | Rich cargo draws pursuit | ES-4, WP-1 | planned |
 | 36 | CA-2 | A quieter first quay, and Hailey | CR-2 | planned |
