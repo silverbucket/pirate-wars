@@ -11,8 +11,13 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// helmStep is one tap of the helm, a compass quarter point.
-const helmStep = 11.25
+const (
+	// helmStep is one tap of the helm, two compass points.
+	helmStep = 22.5
+	// helmLimit is how far ahead of the ship an order can get. She turns the
+	// shorter way, so an order past half a circle would swing her back.
+	helmLimit = 170
+)
 
 var (
 	duelWater = image.Rect(0, 0, 1280, 640)
@@ -88,7 +93,27 @@ func (gs *GameState) duelKeyMap() KeyMap {
 
 // Orders wait for the next step, so a paused captain can plan and change
 // their mind. The last order wins.
-func (d *duel) nudge(deg float64) { d.steer(d.heading() + deg) }
+func (d *duel) nudge(deg float64) {
+	ship := d.now.You.Heading
+	d.steer(ship + max(-helmLimit, min(helmLimit, rules.Turn(ship, d.heading())+deg)))
+}
+
+// hold keeps the helm over to one side, -1 for port or 1 for starboard. The
+// order stays a step ahead of the ship, so she turns that way for as long as
+// it's held and steadies soon after. While paused it repeats taps instead.
+func (d *duel) hold(side float64, updates int) {
+	if updates < 12 {
+		return
+	}
+	ship := d.now.You.Heading
+	if d.paused {
+		if updates%10 == 0 {
+			d.nudge(side * helmStep)
+		}
+	} else if side*rules.Turn(ship, d.heading()) < helmStep {
+		d.steer(ship + side*helmStep)
+	}
+}
 
 func (d *duel) steer(heading float64) {
 	d.orders.Helm, d.orders.Heading = true, rules.Compass(heading)
@@ -112,12 +137,13 @@ func (d *duel) trim() rules.Trim {
 	return d.now.You.Trim
 }
 
-// holdDuelHelm repeats a held key or helm button six times a second.
+// holdDuelHelm steers while a key or helm button is held.
 func (gs *GameState) holdDuelHelm() {
 	held := func(left, right int) {
-		again := func(n int) bool { return n >= 20 && n%10 == 0 }
-		if again(left) != again(right) {
-			gs.duel.nudge(map[bool]float64{true: -helmStep, false: helmStep}[again(left)])
+		if left > 0 && right == 0 {
+			gs.duel.hold(-1, left)
+		} else if right > 0 && left == 0 {
+			gs.duel.hold(1, right)
 		}
 	}
 	held(max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft)),

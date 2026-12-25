@@ -130,7 +130,7 @@ Reuse the map and action bar. All actions also have labelled buttons, Tab/Shift+
 
 | Keys | Pointer | Effect |
 | --- | --- | --- |
-| A/D, Left/Right | Tap port/starboard helm or click water | Adjust desired heading by 11.25° or 2.8125° respectively. Click sets bearing. Hold repeats at 6 taps/s. Release keeps the order. |
+| A/D, Left/Right | Tap port/starboard helm or click water | A tap adjusts the desired heading by 22.5°. Holding keeps the order 22.5° ahead of the ship, so she turns that way until release and then steadies. The order never leads by more than 170°, or she would take the shorter way back. Click sets bearing. |
 | W/S, 1/2/3 | Sail icons | Increase/decrease, full/half/furl |
 | Q/E | Port/starboard strip | Fire once. Ignore key repeat. Clicking an enemy only inspects. |
 | L, arrows, Enter | Load or Next under a side | Pick side, timing and shot. Show seconds lost and effective range. |

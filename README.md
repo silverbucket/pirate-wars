@@ -105,7 +105,8 @@ captain you once sent home.
 Press **B** at the title. This is the new sea battle being built for the
 game. It stands apart from your voyage, and nothing in it is saved.
 
-* **A/D** or the arrows turn the helm. Clicking the water steers for it.
+* Hold **A/D** or the arrows to turn. She steadies when you let go. Clicking
+  the water steers for it.
 * **1**, **2** and **3** set full sail, half sail or furl. **W/S** step
   through them.
 * The compass shows the wind in blue. The red arc is too close to the wind

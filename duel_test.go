@@ -74,6 +74,46 @@ func TestDuelOrdersWaitForResume(t *testing.T) {
 	}
 }
 
+// A held helm turns her the same way right round the compass, however long
+// it's held and however often it's tapped.
+func TestDuelHelmNeverSwingsBack(t *testing.T) {
+	for _, side := range []float64{-1, 1} {
+		for _, tapping := range []bool{false, true} {
+			gs := openDuel(t)
+			d := gs.duel
+			gs.handleKeyPress("Space")
+			turned, last := 0., d.now.You.Heading
+			for i := 0; i < 60*90 && turned < 400; i++ {
+				if tapping && i%6 == 0 {
+					gs.handleKeyPress(map[float64]string{-1: "A", 1: "D"}[side])
+				} else if !tapping {
+					d.hold(side, i)
+				}
+				gs.advanceTravel(60)
+				moved := side * rules.Turn(last, d.now.You.Heading)
+				if moved < 0 {
+					t.Fatalf("side %v, tapping %v: she swung back at %v", side, tapping, last)
+				}
+				turned, last = turned+moved, d.now.You.Heading
+			}
+			if turned < 400 {
+				t.Errorf("side %v, tapping %v: she only turned %.0f degrees", side, tapping, turned)
+			}
+			t.Logf("side %v, tapping %v: 400 degrees in %.0f s", side, tapping, d.now.Seconds())
+			if lead := side * rules.Turn(last, d.heading()); !tapping && lead > helmStep+1 {
+				t.Errorf("she'd run on %.0f degrees after letting go", lead)
+			}
+		}
+	}
+	gs := openDuel(t)
+	for i := range 200 { // planning a turn while paused
+		gs.duel.hold(1, i)
+	}
+	if got := gs.duel.heading(); got != helmLimit {
+		t.Errorf("a paused helm held to starboard ordered %v", got)
+	}
+}
+
 func TestDuelByPointer(t *testing.T) {
 	gs := openDuel(t)
 	tap := func(r image.Rectangle) { gs.tap(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2) }
