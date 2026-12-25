@@ -22,12 +22,12 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "J", "K")
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "2", "K")
 	for range 577 {
 		gs.processTick()
 	}
 	keys("H", "J", "D", "Escape")
-	if gs.damage != 0 || gs.notoriety != 1 || gs.company.specialist(masterGunner) == nil {
+	if gs.damage != 0 || gs.notoriety != 1 || gs.company.holder(gunner) == nil {
 		t.Fatal("refusal or dismissal triggered combat")
 	}
 	reload := func() {
@@ -46,8 +46,8 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 		t.Fatal("missing refusal")
 	}
 	_, cost := gs.clashCost(ship)
-	if cost != 8 {
-		t.Fatalf("expected 8 hull cost, got %d", cost)
+	if cost != 10 {
+		t.Fatalf("expected 10 hull cost, got %d", cost)
 	}
 	gs.damage = maxDamage - cost
 	keys("J")
@@ -61,8 +61,8 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 	keys("J", "J", "Escape")
 	reload()
 	keys("J")
-	hero := gs.company.specialist(masterGunner)
-	if !gs.canClaim() || gs.hold.Cargo.Total() != 0 || hero.XP != 1 || hero.hullSaved() != 10 || gs.damage != cost || gs.notoriety != 3 {
+	hero := gs.company.holder(gunner)
+	if !gs.canClaim() || gs.hold.Cargo.Total() != 0 || hero.XP != 1 || hero.hullSaved() != 8 || gs.damage != cost || gs.notoriety != 3 {
 		t.Fatal("surrender, XP or cost did not persist exactly once")
 	}
 	keys("C", "J", "C")

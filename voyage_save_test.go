@@ -17,7 +17,7 @@ import (
 
 func TestSavedSailingOrders(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	ports := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, gs.adjacentDockTown().GetID())
 	id := ports[0].Port.GetID()
 	route := gs.portRoute(id, false)
@@ -204,7 +204,7 @@ func TestFirstConnectedSeasSave(t *testing.T) {
 		gs.processTick()
 	}
 	gs.handleKeyPress("Enter")
-	if gs.clock.CurrentTick() != 358 || gs.company.Deliveries != 1 || gs.hold.Gold != 55 || gs.job.accepted {
+	if gs.clock.CurrentTick() != 297 || gs.company.Deliveries != 1 || gs.hold.Gold != 55 || gs.job.accepted {
 		t.Fatalf("arrival on tick %d with %dg and %d deliveries", gs.clock.CurrentTick(), gs.hold.Gold, gs.company.Deliveries)
 	}
 }

@@ -56,7 +56,6 @@ type GameState struct {
 	course         shipCourse
 	company        shipCompany
 	creator        creatorState
-	sheetOpen      bool
 	watchOpen      bool
 	expeditionOpen bool
 	trip           expedition
@@ -64,13 +63,13 @@ type GameState struct {
 	fleet          tradeSloop
 	home           homePort
 	order          fleetOrder
-	statIndex      int
 	companyPage    companyPage
 	heroIndex      int
-	handoffPost    assignment
-	roleIndex      int
+	crewIndex      int // Selected card on the crew screen.
+	pickedPost     assignment
+	pickIndex      int
 	memorialIndex  int
-	bondPage       int
+	storyPage      int
 	recruits       [common.TotalTowns]officer
 	faces          []int
 	portraits      map[int]int

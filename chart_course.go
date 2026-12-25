@@ -180,13 +180,13 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 			title, hint = "Port closed", gs.portStanding(port.GetFlag())
 		}
 	case gs.company.helmsman() == nil:
-		title, hint = "No helmsman", "For port routes, close the chart (M). Pick a helmsman in Company (K), Assignments (A)."
+		title, hint = "No Navigator", "For port routes, close the chart (M) and choose a Navigator in Crew (K)."
 	case len(gs.course.Points) > 0:
 		title, hint = "Follow your route", "Set course (N) follows the points. Clear chart (C) removes them."
 	case !gs.canPlotPort():
-		title, hint = "Manual route", "Port routes need 1 XP as captain or navigator, or 12 total Seamanship and Knowledge as captain."
+		title, hint = "Manual route", "You or your Navigator need 1 XP to plot port routes."
 		if gs.company.captainCanPlot() {
-			hint = "Press T to plot the route yourself. Your helmsman will steer."
+			hint = "Press T to plot the route yourself. Your Navigator will steer."
 		}
 	case port != nil:
 		title, hint = "Port marked", "Choose Estimate (V) to plan or Set course (N) to sail."

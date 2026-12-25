@@ -117,7 +117,7 @@ func (gs *GameState) departureKey(key string) {
 }
 
 func (gs *GameState) departureScreen() overlayScreen {
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("SEED %d   ·   SAME WORLD AND CAPTAIN ATTRIBUTES", gs.seed)}}
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("SEED %d   ·   SAME WORLD AND CAPTAIN", gs.seed)}}
 	for d := standardStart; d <= hardshipStart; d++ {
 		o := gs.outfit(d)
 		reason := gs.startBlock(d)

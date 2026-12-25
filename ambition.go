@@ -45,24 +45,24 @@ func (o officer) goal() ambitionGoal {
 
 func (o officer) ambitionText() string {
 	if !o.FavorDone {
-		return o.Ambition + " First, help them in Recruit → Crew requests."
+		return o.Ambition + " First, do them the favor they asked for."
 	}
 	if o.AmbitionDone {
 		return ambitionResults[o.goal()] + " · +1 XP and trust"
 	}
 	switch o.goal() {
 	case earnShare:
-		return "Sign a new letter with this sailor as quartermaster, then deliver it."
+		return "Sign the letter they find as Quartermaster, then deliver it."
 	case chartLight:
-		return "Survey a new lighthouse as first officer."
+		return "Survey a new lighthouse together."
 	case supplyInn:
-		return "Sell 3+ rum at once as first officer for the inn."
+		return "Sell 3 or more rum at once for the inn."
 	case supplyLoft:
-		return "Sell 3+ cloth at once as first officer for the loft."
+		return "Sell 3 or more cloth at once for the loft."
 	case findWreck:
-		return "Salvage a wreck as first officer."
+		return "Salvage a wreck together."
 	default:
-		return fmt.Sprintf("Mentor as first mate · %d/%d tiles sailed", o.Taught, teachingDistance)
+		return fmt.Sprintf("Teach the watch as First mate. %d of %d tiles sailed.", o.Taught, teachingDistance)
 	}
 }
 
@@ -76,8 +76,15 @@ func (gs *GameState) fulfill(o *officer, goal ambitionGoal) bool {
 	return true
 }
 
+// achieve credits every officer aboard who shares this goal.
+func (gs *GameState) achieve(goal ambitionGoal) {
+	for i := range gs.company.Officers {
+		gs.fulfill(gs.company.hero(i), goal)
+	}
+}
+
 func (gs *GameState) mentorWatch() {
-	h := gs.company.specialist(firstMate)
+	h := gs.company.holder(firstMate)
 	if h == nil || h.goal() != teachWatch || !h.FavorDone || h.AmbitionDone {
 		return
 	}

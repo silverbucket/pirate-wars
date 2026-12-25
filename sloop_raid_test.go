@@ -34,8 +34,8 @@ func TestSloopRaid(t *testing.T) {
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
-	gs.company.Companions[0].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.Officers[1].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	for range gs.order.ports {
 		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
 			break
@@ -71,12 +71,12 @@ func TestSloopRaid(t *testing.T) {
 		}
 		gs.processTick()
 	}
-	if !gs.fleet.Delivered || gs.fleet.Proceeds != 20 || gs.company.Away.XP != 1 || gs.hold.Gold != 70 {
-		t.Fatal("missing prize proceeds")
+	if !gs.fleet.Delivered || gs.fleet.Proceeds != 20 || gs.company.Away.XP != 1 || gs.hold.Gold != 69 {
+		t.Fatal("missing prize proceeds", gs.fleet.Proceeds, gs.company.Away.XP, gs.hold.Gold)
 	}
 	reload(gs.snapshot())
 	gs.processTick()
-	if gs.hold.Gold != 70 || gs.company.Away.XP != 1 {
+	if gs.hold.Gold != 69 || gs.company.Away.XP != 1 {
 		t.Fatal("repeated settlement")
 	}
 	reload(after)

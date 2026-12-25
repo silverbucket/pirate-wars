@@ -11,7 +11,7 @@ type courierJob struct {
 	destination string
 	steps       int
 	reward      int
-	broker      int // Signing quartermaster's Home + 1, or zero for a navigator.
+	broker      int // Home + 1 of the Quartermaster who found it, or zero for the harbourmaster's own.
 	accepted    bool
 	due         int
 }
@@ -29,12 +29,16 @@ func (gs *GameState) updateCourier() {
 		defer gs.recognizeAmbition(gs.careerProgress())
 		gs.courierPaid = gs.job.reward
 		gs.hold.Gold += gs.courierPaid
-		gs.company.Officer.XP++
+		for i := range gs.company.Officers {
+			if h := gs.company.hero(i); h.Post != "" {
+				h.XP++
+			}
+		}
 		gs.company.Deliveries++
 		gs.changeStanding(gs.dockTown.GetFlag(), 1)
-		gs.record(logEntry{Event: paidLetter, Officer: gs.company.Officer.Name, Gold: gs.courierPaid, Duty: gs.company.Duty})
+		gs.record(logEntry{Event: paidLetter, Gold: gs.courierPaid})
 		if gs.job.broker != 0 && gs.job.broker == gs.company.Command.ID {
-			gs.shareResult = fmt.Sprintf("Your %dg share as quartermaster was deducted when you signed.", gs.company.Command.Share)
+			gs.shareResult = fmt.Sprintf("Your %dg share as Quartermaster was deducted when you signed.", gs.company.Command.Share)
 		} else if broker := gs.letterBroker(); broker != nil && gs.fulfill(broker, earnShare) {
 			gs.shareResult = "For signing the letter · " + broker.Name + " earned a share · +1 XP and trust"
 		}
@@ -58,43 +62,68 @@ func (gs *GameState) previewRoutes(home string) {
 	routes := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, home)
 	for i, r := range routes {
 		if r.Port != nil {
-			gs.offers[i] = gs.newLetter(r.Port.GetID(), r.Steps, duties[i])
+			gs.offers[i] = gs.newLetter(r.Port.GetID(), r.Steps, letterFinders[i])
 		}
 	}
 }
 
 func (gs *GameState) selectOffer() {
 	gs.job = gs.offers[0]
-	if gs.company.Duty == quartermaster {
-		gs.job = gs.offers[1]
+}
+
+// The harbourmaster offers the first letter. A Quartermaster finds a second,
+// longer one and keeps a share.
+var letterFinders = [2]assignment{navigator, quartermaster}
+
+func (gs *GameState) otherLetter() (courierJob, bool) {
+	if gs.job.accepted || gs.company.holder(quartermaster) == nil || gs.offers[1].destination == "" {
+		return courierJob{}, false
+	}
+	if gs.job.broker != 0 {
+		return gs.offers[0], true
+	}
+	return gs.offers[1], true
+}
+
+// refreshLetters follows the Quartermaster. Their letter goes with them.
+func (gs *GameState) refreshLetters() {
+	if gs.job.accepted || gs.offers[1].destination == "" {
+		return
+	}
+	theirs := gs.job.destination == gs.offers[1].destination
+	gs.offers[1] = gs.newLetter(gs.offers[1].destination, gs.offers[1].steps, quartermaster)
+	if !theirs {
+		return
+	}
+	gs.job = gs.offers[1]
+	if gs.job.broker == 0 {
+		gs.job = gs.offers[0]
+	}
+	gs.estimateLetter()
+}
+
+func (gs *GameState) switchLetter() {
+	if job, ok := gs.otherLetter(); ok {
+		gs.job = job
+		gs.estimateLetter()
 	}
 }
 
 func (gs *GameState) newLetter(destination string, steps int, duty assignment) courierJob {
-	job := letterQuote(destination, steps, duty, gs.company.Officer.Share)
-	if duty == quartermaster {
-		job.broker = gs.company.Officer.Home + 1
+	h := gs.company.holder(quartermaster)
+	if duty != quartermaster || h == nil {
+		return letterQuote(destination, steps, navigator, 0)
 	}
+	job := letterQuote(destination, steps, duty, h.Share)
+	job.broker = h.Home + 1
 	return job
 }
 
 func (gs *GameState) letterBroker() *officer {
-	c := &gs.company
-	id := gs.job.broker
-	if id == 0 {
+	if gs.job.broker == 0 {
 		return nil
 	}
-	for i := 0; i <= len(c.Companions); i++ {
-		if h := c.hero(i); h.Home+1 == id {
-			return h
-		}
-	}
-	for _, h := range []*officer{&c.Away, &c.Former.Hero} {
-		if h.Name != "" && h.Home+1 == id {
-			return h
-		}
-	}
-	return nil
+	return gs.company.person(gs.job.broker)
 }
 
 func letterQuote(destination string, steps int, duty assignment, share int) courierJob {
@@ -111,7 +140,11 @@ func (j courierJob) mark() tavern.Rumor {
 
 func (gs *GameState) takeLetter() {
 	if !gs.job.accepted {
-		gs.record(logEntry{Event: tookLetter, Duty: gs.company.Duty, Destination: gs.job.destination})
+		duty := assignment("")
+		if gs.job.broker != 0 {
+			duty = quartermaster
+		}
+		gs.record(logEntry{Event: tookLetter, Duty: duty, Destination: gs.job.destination})
 	}
 	if gs.dockFocus == dockPageMenu {
 		gs.dockFocus = dockPageRecruit
@@ -149,9 +182,9 @@ func (gs *GameState) letterBudget() (string, string) {
 func (gs *GameState) courierRows() []overlayRow {
 	var rows []overlayRow
 	if gs.courierPaid > 0 {
-		receipt := fmt.Sprintf("Harbourmaster paid %d gold. %s earned 1 XP.", gs.courierPaid, gs.company.Officer.Name)
+		receipt := fmt.Sprintf("Harbourmaster paid %d gold. You and each posted officer earned 1 XP.", gs.courierPaid)
 		if gs.contractResult != "" {
-			receipt = gs.contractResult + " · " + gs.company.Officer.Name + " earned 1 XP."
+			receipt = gs.contractResult + " · You and each posted officer earned 1 XP."
 		}
 		height := 72
 		if gs.shareResult != "" {
@@ -169,9 +202,6 @@ func (gs *GameState) courierRows() []overlayRow {
 		})
 	}
 	if gs.job.destination == "" {
-		if gs.offers[0].destination != "" {
-			rows = append(rows, overlayRow{text: "No second route. Return to your ship (Esc, K) to assign a navigator."})
-		}
 		return rows
 	}
 	port := gs.towns.GetByID(gs.job.destination)
@@ -207,6 +237,16 @@ func (gs *GameState) courierRows() []overlayRow {
 	if !gs.job.accepted || gs.markedLead.TownID != gs.job.destination {
 		row.cardAction = gs.takeLetter
 		row.buttons = []overlayAction{{label: label, style: btnSuccess, do: gs.takeLetter}}
+	}
+	if other, ok := gs.otherLetter(); ok {
+		name := gs.towns.GetByID(other.destination).GetName()
+		h := gs.company.holder(quartermaster)
+		row.height = 104
+		note := fmt.Sprintf("%s has one to %s · %dg after a %dg share", h.Name, name, other.reward, h.Share)
+		if gs.job.broker != 0 {
+			note = fmt.Sprintf("The harbourmaster has one to %s · %dg", name, other.reward)
+		}
+		return append(rows, row, overlayRow{kind: rowCallout, height: 44, text: note, buttons: []overlayAction{{label: "Other letter (O)", style: btnInfo, do: gs.switchLetter}}})
 	}
 	return append(rows, row)
 }

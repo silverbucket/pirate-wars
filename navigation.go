@@ -1,15 +1,17 @@
 package main
 
-// Experience or training is enough to plan a passage. Reading wind
-// shifts on the way requires both, just as it does for the navigator.
-func (c *shipCompany) captainCanPlot() bool {
-	return c.captainXP() > 0 || c.Profile.bonus(sailingSkill) > 0
+// One piece of experience is enough to plan a passage and to read wind
+// shifts on the way, for the captain and the Navigator alike.
+func (c *shipCompany) captainCanPlot() bool { return c.captainXP() > 0 }
+
+func (c *shipCompany) navigatorCanPlot() bool {
+	h := c.holder(navigator)
+	return h != nil && h.XP >= 1
 }
 
-func (c *shipCompany) trainedCompanion() *officer {
-	for i := range c.Companions {
-		h := &c.Companions[i]
-		if h.XP > 0 && !h.Profile.Mortal {
+func (c *shipCompany) trainedOfficer() *officer {
+	for i := range c.Officers {
+		if h := &c.Officers[i]; h.XP > 0 {
 			return h
 		}
 	}
@@ -21,28 +23,28 @@ func (gs *GameState) canPlotPort() bool {
 	if c.CaptainPlots {
 		return c.captainCanPlot()
 	}
-	return c.Duty == navigator && c.Officer.XP >= 1
+	return c.navigatorCanPlot()
 }
 
 func (c *shipCompany) windReader() string {
 	if c.CaptainPlots {
-		if c.captainXP() > 0 && c.Profile.bonus(sailingSkill) > 0 {
+		if c.captainCanPlot() {
 			return c.Captain
 		}
-	} else if c.Duty == navigator && c.Officer.readsWind() {
-		return c.Officer.Name
+	} else if c.navigatorCanPlot() {
+		return c.holder(navigator).Name
 	}
 	return ""
 }
 
 func (gs *GameState) plotHint() string {
 	if gs.company.captainCanPlot() {
-		return "T on chart to plot as captain · Or assign a navigator with 1 XP"
+		return "T on chart to plot as captain · Or choose a Navigator with 1 XP"
 	}
-	return "Port routes need 1 XP for captain or navigator · Plot waypoints instead"
+	return "Port routes need 1 XP for you or your Navigator · Plot waypoints instead"
 }
 
-const captainPlotRequirement = "Captain needs 1 XP or 12 combined Seamanship and Knowledge"
+const captainPlotRequirement = "You need 1 XP to plot. Deliver a letter or help an officer"
 
 func (gs *GameState) switchPlanner() {
 	c := &gs.company
@@ -55,18 +57,18 @@ func (gs *GameState) switchPlanner() {
 		gs.setNotice("You plot port routes · The watch steers")
 		return
 	}
-	if c.Duty != navigator || c.Officer.XP < 1 {
+	if !c.navigatorCanPlot() {
 		if gs.course.PortID != "" && gs.course.Active {
-			gs.setNotice("Still navigating · Assign a navigator with 1 XP before handing over")
+			gs.setNotice("Still navigating · Choose a Navigator with 1 XP before handing over")
 			return
 		}
 		if len(gs.course.Points) == 0 {
 			gs.preview = nil
 			gs.course.PortID = ""
 		}
-		gs.setNotice("Crew needs a navigator with 1 XP for port routes")
+		gs.setNotice("Port routes need a Navigator with 1 XP")
 	} else {
-		gs.setNotice(c.Officer.Name + " plots port routes")
+		gs.setNotice(c.holder(navigator).Name + " plots port routes")
 	}
 	c.CaptainPlots = false
 }

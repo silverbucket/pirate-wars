@@ -1,0 +1,597 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+
+	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/world"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// Everything about the crew opens from crewPage and closes back to it.
+type companyPage int
+
+const (
+	crewPage companyPage = iota
+	personPage
+	postPage
+	captainPage
+	sloopPage
+	memorialPage
+	supperPage
+	talkPage
+	homecomingPage
+	partPage
+)
+
+const (
+	bandHeight  = 82
+	postHeight  = 238
+	spareTop    = bandHeight + postHeight + 44
+	spareHeight = 72
+	spareRow    = 3
+	spareShown  = 2 * spareRow
+)
+
+type crewCard struct {
+	rect   image.Rectangle
+	post   assignment // Set for the five post columns, filled or not.
+	hero   *officer   // Nil for a vacant post, the captain and an idle sloop.
+	index  int        // Place in Officers, or -1.
+	at     int        // Place in the reading order.
+	ashore bool
+	title  string // Role line for the cards below the posts.
+	face   int
+	open   func()
+}
+
+func (gs *GameState) openCrew() {
+	if gs.dockTown == nil {
+		gs.notice.atSea = gs.activeNotice()
+	}
+	gs.notice.text = ""
+	ViewType = world.ViewTypeCrew
+	gs.companyPage = crewPage
+	gs.crewIndex = 0
+	if gs.dockTown == nil { // The quay has its own letters laid out.
+		gs.offers = [2]courierJob{}
+		if port := gs.adjacentDockTown(); port != nil && !gs.job.accepted && gs.world != nil && gs.towns != nil {
+			gs.previewRoutes(port.GetID())
+		}
+	}
+	// Somebody without a post is the reason to be here.
+	c := &gs.company
+	if c.postsHeld() < c.postLimit() {
+		for i, h := range c.Officers {
+			if h.Post == "" {
+				gs.selectOfficer(i)
+				return
+			}
+		}
+	}
+}
+
+// crewCardList is the reading order of the screen: five posts, then you,
+// then officers without a post, then those ashore, then the sloop.
+func (gs *GameState) crewCardList() []crewCard {
+	c := &gs.company
+	var cards []crewCard
+	add := func(card crewCard, open func()) {
+		n := len(cards)
+		card.at = n
+		card.open = func() {
+			gs.crewIndex = n
+			open()
+		}
+		cards = append(cards, card)
+	}
+	for _, post := range posts {
+		card := crewCard{post: post, index: -1, open: func() { gs.pickOfficer(post) }}
+		for i := range c.Officers {
+			if c.Officers[i].Post == post {
+				card.hero, card.index = c.hero(i), i
+			}
+		}
+		if card.hero == nil {
+			add(card, func() { gs.pickOfficer(post) })
+			continue
+		}
+		card.face = gs.face(card.hero.Home + 1)
+		add(card, func() { gs.openPerson(card.index) })
+	}
+	add(crewCard{index: -1, title: "Captain (you)", face: gs.face(c.Command.ID)}, func() { gs.companyPage = captainPage })
+	for i := range c.Officers {
+		if h := c.hero(i); h.Post == "" {
+			add(crewCard{hero: h, index: i, title: "No post", face: gs.face(h.Home + 1)}, func() { gs.openPerson(i) })
+		}
+	}
+	for i, a := range c.Ashore {
+		title := "Waiting here for you"
+		if !gs.waitsHere(a) {
+			title = "Waits at " + gs.towns.GetByID(a.Port).GetName()
+		}
+		add(crewCard{hero: &c.Ashore[i].Officer, index: -1, ashore: true, title: title, face: gs.face(a.Officer.Home + 1)}, func() { gs.bringAboard(i) })
+	}
+	if c.Away.Name != "" {
+		add(crewCard{hero: &c.Away, index: -1, title: "Commands the sloop", face: gs.face(c.Away.Home + 1)}, func() { gs.companyPage = sloopPage })
+	} else if gs.fleet.Port != "" {
+		add(crewCard{index: -1, title: "Waiting for a captain", face: -1}, func() { gs.companyPage = sloopPage })
+	}
+	return cards
+}
+
+func (gs *GameState) selectedCard() crewCard {
+	cards := gs.crewCardList()
+	gs.crewIndex = max(0, min(gs.crewIndex, len(cards)-1))
+	return cards[gs.crewIndex]
+}
+
+func (gs *GameState) selectOfficer(index int) {
+	for i, card := range gs.crewCardList() {
+		if card.index == index {
+			gs.crewIndex = i
+			return
+		}
+	}
+}
+
+func spareRows(n int) int { return min(2, (n+spareRow-1)/spareRow) }
+
+func (gs *GameState) crewBoardHeight() int {
+	return spareTop + spareRows(len(gs.crewCardList())-len(posts))*(spareHeight+6)
+}
+
+// Drawing and pointer input share these positions. Old voyages can have more
+// officers than two rows hold, so the rows follow the selection.
+func (gs *GameState) crewCards(bounds image.Rectangle) []crewCard {
+	cards := gs.crewCardList()
+	n := len(posts)
+	first := n
+	if gs.crewIndex >= n {
+		first += (gs.crewIndex - n) / spareShown * spareShown
+	}
+	var shown []crewCard
+	const gap = 8
+	place := func(card crewCard, column, columns, y, height int) {
+		w := (bounds.Dx() - gap*(columns-1)) / columns
+		x := bounds.Min.X + column*(w+gap)
+		card.rect = image.Rect(x, y, x+w, y+height)
+		shown = append(shown, card)
+	}
+	for i, card := range cards[:n] {
+		place(card, i, n, bounds.Min.Y+bandHeight+10, postHeight)
+	}
+	for i, card := range cards[first:min(len(cards), first+spareShown)] {
+		place(card, i%spareRow, spareRow, bounds.Min.Y+spareTop+i/spareRow*(spareHeight+6), spareHeight)
+	}
+	return shown
+}
+
+// moveCrew keeps the arrows spatial: the posts on top, everybody else below.
+func (gs *GameState) moveCrew(key string) {
+	cards := len(gs.crewCardList())
+	n, extra := len(posts), cards-len(posts)
+	i := gs.crewIndex
+	switch key {
+	case "Left":
+		i = (i + cards - 1) % cards
+	case "Right":
+		i = (i + 1) % cards
+	case "Down":
+		if i < n {
+			i = n + min(i*spareRow/n, extra-1)
+		} else if i+spareRow < cards {
+			i += spareRow
+		} else if (i-n)/spareRow < (extra-1)/spareRow {
+			i = cards - 1
+		}
+	case "Up":
+		if i >= n+spareRow {
+			i -= spareRow
+		} else if i >= n {
+			i = min(n-1, (i-n)*n/spareRow+1)
+		}
+	}
+	gs.crewIndex = i
+	gs.notice.text = ""
+}
+
+func (h *officer) trustColor(id int) color.Color {
+	switch h.trustLabel(id) {
+	case "Loyal", "Friendly":
+		return colorGood
+	case "Wary":
+		return colorWarn
+	case "Resentful", "Betrayed":
+		return colorDanger
+	}
+	return colorTextMuted
+}
+
+func (p *character) healthWord() (string, color.Color) {
+	switch {
+	case p.Mortal:
+		return "Dying", colorDanger
+	case p.TreatBy != 0:
+		return "Badly hurt", colorDanger
+	case p.Health < p.maxHealth():
+		return "Hurt", colorWarn
+	}
+	return "Fit", colorGood
+}
+
+func (o officer) want() string {
+	if o.AmbitionDone {
+		return ambitionResults[o.goal()] + "."
+	}
+	return o.Ambition
+}
+
+func moraleWord(morale int) (string, color.Color) {
+	switch {
+	case morale >= 80:
+		return "Keen", colorGood
+	case morale >= lowMorale:
+		return "Steady", colorGood
+	case morale > mutinyThreshold:
+		return "Sullen", colorWarn
+	}
+	return "Close to mutiny", colorDanger
+}
+
+type bandCell struct {
+	label, value, detail string
+	ink                  color.Color
+}
+
+// The hands are one group. Nobody assigns them one by one.
+func (gs *GameState) crewBand() []bandCell {
+	c, u := &gs.company, gs.stores
+	hands := bandCell{label: "HANDS", value: fmt.Sprintf("%d of %d fit", c.readyHands(), c.aboardHands()), detail: fmt.Sprintf("%d to sail at full speed", c.fullWatch()), ink: colorText}
+	if hurt := c.Wounded + c.Sick; hurt > 0 {
+		hands.detail = fmt.Sprintf("%d hurt, fit in %s", hurt, nightCount(c.nightsToRecover(0)))
+		hands.ink = colorWarn
+	}
+	if penalty := c.watchPenalty(c.readyHands()); penalty > 0 {
+		hands.detail = fmt.Sprintf("Too few fit. %d%% slower", penalty)
+		if hurt := c.Wounded + c.Sick; hurt > 0 {
+			hands.detail = fmt.Sprintf("%d%% slower for %s", penalty, nightCount(c.nightsToSail()))
+		}
+		hands.ink = colorDanger
+	}
+	word, ink := moraleWord(u.Morale)
+	morale := bandCell{label: "MORALE", value: fmt.Sprintf("%s %d", word, u.Morale), detail: fmt.Sprintf("Next payday +%d", c.paydayMorale()), ink: ink}
+	if u.Morale < lowMorale {
+		morale.detail = "25% slower below 40"
+	}
+	meals := gs.mealsLeft()
+	food := bandCell{label: "FOOD", value: nightCount(meals), detail: fmt.Sprintf("%d of %d rations", u.Food, maxFood), ink: colorText}
+	if meals == 0 {
+		food.detail, food.ink = "Short tonight. Buy rations", colorDanger
+	}
+	day, due := gs.payday()
+	pay := bandCell{label: "PAY", value: fmt.Sprintf("%dg on day %d", due, day), detail: fmt.Sprintf("You have %dg", gs.hold.Gold), ink: colorText}
+	if u.Arrears > 0 {
+		pay.detail = fmt.Sprintf("%dg of it is overdue", u.Arrears)
+		pay.ink = colorWarn
+	}
+	if due > gs.hold.Gold {
+		pay.detail, pay.ink = fmt.Sprintf("You’re %dg short", due-gs.hold.Gold), colorDanger
+	}
+	return []bandCell{hands, morale, food, pay}
+}
+
+func nightCount(n int) string {
+	if n == 1 {
+		return "1 night"
+	}
+	return fmt.Sprintf("%d nights", n)
+}
+
+func officerCount(n int) string {
+	if n == 1 {
+		return "1 officer"
+	}
+	return fmt.Sprintf("%d officers", n)
+}
+
+func (gs *GameState) drawCrewBoard(dst *ebiten.Image, bounds image.Rectangle, mouse image.Point) {
+	cells := gs.crewBand()
+	w := bounds.Dx() / len(cells)
+	for i, cell := range cells {
+		x := bounds.Min.X + i*w
+		if i > 0 {
+			fillRect(dst, image.Rect(x-2, bounds.Min.Y+8, x-1, bounds.Min.Y+bandHeight-10), colorBrassDim)
+		}
+		x += 10
+		drawTextFace(dst, cell.label, x, bounds.Min.Y+2, gfx.FaceMedium(), menuGold)
+		drawTextFace(dst, truncateText(cell.value, w-18, gfx.FaceTitle()), x, bounds.Min.Y+22, gfx.FaceTitle(), cell.ink)
+		drawTextFace(dst, truncateText(cell.detail, w-18, gfx.FaceMedium()), x, bounds.Min.Y+53, gfx.FaceMedium(), colorText)
+	}
+	drawDivider(dst, bounds.Min.X, bounds.Max.X, bounds.Min.Y+bandHeight, colorBrassDim)
+
+	cards := gs.crewCards(bounds)
+	selected := gs.selectedCard()
+	for _, card := range cards {
+		chosen := card.at == selected.at
+		var edge color.Color = colorBrassDim
+		bg := nrgba(8, 4, 2, 100)
+		if chosen {
+			edge, bg = menuGold, nrgba(159, 90, 25, 133)
+		} else if mouse.In(card.rect) {
+			edge, bg = menuGold, nrgba(255, 232, 175, 16)
+		}
+		fillRect(dst, card.rect, bg)
+		strokeRect(dst, card.rect, edge)
+		if card.post != "" {
+			gs.drawPost(dst, card)
+		} else {
+			gs.drawSpare(dst, card)
+		}
+	}
+	n := len(gs.crewCardList())
+	heading := "Also in your company"
+	if hidden := n - len(cards); hidden > 0 {
+		arrow := "↓"
+		if gs.crewIndex >= len(posts) && (gs.crewIndex-len(posts))/spareShown == (n-len(posts)-1)/spareShown {
+			arrow = "↑"
+		}
+		heading += fmt.Sprintf("   ·   %d more with %s", hidden, arrow)
+	}
+	y := bounds.Min.Y + spareTop - 25
+	drawTextFace(dst, heading, bounds.Min.X, y, gfx.FaceHeading(), menuGold)
+	drawDivider(dst, bounds.Min.X+gfx.TextWidthFace(heading, gfx.FaceHeading())+10, bounds.Max.X, y+7, colorSubtleEdge)
+}
+
+func (gs *GameState) drawPost(dst *ebiten.Image, card crewCard) {
+	const size = 100
+	r := card.rect
+	x, y := (r.Min.X+r.Max.X)/2, r.Min.Y+8
+	drawTextCentered(dst, string(card.post), x, y, gfx.FaceHeading(), menuGold)
+	y += 25
+	frame := image.Rect(x-size/2, y, x+size/2, y+size)
+	wrap := func(s string, top, limit int, ink color.Color) {
+		for i, line := range wrapTextPixels(s, r.Dx()-16, gfx.FaceMedium()) {
+			if i == limit {
+				break
+			}
+			drawTextCentered(dst, line, x, top+i*18, gfx.FaceMedium(), ink)
+		}
+	}
+	h := card.hero
+	if h == nil {
+		fillRect(dst, frame, nrgba(8, 4, 2, 90))
+		strokeRect(dst, frame, colorBrassDim)
+		drawTextCentered(dst, "Empty", x, y+size/2-10, gfx.FaceHeading(), colorTextMuted)
+		wrap(vacancy(card.post)+".", frame.Max.Y+12, 3, colorWarn)
+		return
+	}
+	gs.drawPortrait(dst, card.face, frame.Min.X, frame.Min.Y, size)
+	y = frame.Max.Y + 6
+	drawTextCentered(dst, truncateText(h.Name, r.Dx()-10, gfx.FaceHeading()), x, y, gfx.FaceHeading(), colorText)
+	word, ink := h.trustLabel(gs.company.Command.ID), h.trustColor(gs.company.Command.ID)
+	if health, hue := h.Profile.healthWord(); health != "Fit" {
+		word, ink = health, hue
+	}
+	drawTextCentered(dst, word, x, y+22, gfx.FaceMedium(), ink)
+	wrap(postJob(card.post)+".", y+43, 1, menuGold)
+	wrap(h.want(), y+63, 2, colorText)
+}
+
+func (gs *GameState) drawSpare(dst *ebiten.Image, card crewCard) {
+	const size = 60
+	r := card.rect
+	x, y := r.Min.X+6, r.Min.Y+6
+	name := gs.company.Captain
+	word, ink := gs.company.Profile.healthWord()
+	if word == "Fit" {
+		word = gs.ambitionStatus()
+		ink = colorText
+	}
+	if card.face < 0 {
+		shipIcon.draw(dst, x+4, y+4, 52)
+		name, word = "Trading sloop", "Berthed at "+gs.towns.GetByID(gs.fleet.Port).GetName()
+	} else {
+		gs.drawPortrait(dst, card.face, x, y, size)
+	}
+	if h := card.hero; h != nil {
+		name = h.Name
+		word, ink = h.trustLabel(gs.company.Command.ID), h.trustColor(gs.company.Command.ID)
+		if health, hue := h.Profile.healthWord(); health != "Fit" {
+			word, ink = health, hue
+		}
+	}
+	x += size + 10
+	w := r.Max.X - x - 6
+	drawTextFace(dst, truncateText(name, w, gfx.FaceHeading()), x, y+1, gfx.FaceHeading(), colorText)
+	drawTextFace(dst, truncateText(card.title, w, gfx.FaceMedium()), x, y+21, gfx.FaceMedium(), menuGold)
+	drawTextFace(dst, truncateText(word, w, gfx.FaceMedium()), x, y+40, gfx.FaceMedium(), ink)
+}
+
+func (gs *GameState) crewBoardScreen() overlayScreen {
+	card := gs.selectedCard()
+	open := "Open (Enter)"
+	if card.post != "" && card.hero == nil {
+		open = "Fill the post (Enter)"
+	} else if card.ashore {
+		open = "Bring aboard (Enter)"
+	}
+	actions := []overlayAction{{label: open, style: btnPrimary, do: card.open}}
+	if card.index >= 0 {
+		actions = append(actions, overlayAction{label: "Change post (P)", style: btnInfo, do: gs.changePost})
+	}
+	if p, _, _ := gs.nextPatient(); p.TreatBy != 0 {
+		actions = append(actions, overlayAction{label: "Wounded (X)", style: btnWarn, do: gs.openPatient})
+	}
+	if gs.company.Training == trainingGoal {
+		reason := gs.promoteReason()
+		actions = append(actions, overlayAction{label: "Promote (H)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.promoteHand})
+	}
+	pages := []overlayAction{{label: "You (C)", do: gs.openCaptain}, {label: "Remembered (M)", do: gs.openMemorial}, {label: "Log (G)", do: gs.openLog}, {label: gs.crewExit() + " (K)", style: btnGhost, do: gs.leaveCrew}}
+	subtitle := fmt.Sprintf("Room to fill %d of %d posts", gs.company.postLimit(), len(posts))
+	return overlayScreen{icon: flagIcon, title: "Your crew", subtitle: subtitle, rows: []overlayRow{
+		{kind: rowCrewBoard, height: gs.crewBoardHeight()},
+		{buttons: actions},
+		{buttons: pages},
+	}}
+}
+
+func (gs *GameState) openCaptain() {
+	if ViewType == world.ViewTypeCrew {
+		gs.companyPage = captainPage
+		gs.crewIndex = len(posts)
+	}
+}
+
+func (gs *GameState) openMemorial() {
+	if ViewType == world.ViewTypeCrew {
+		gs.companyPage = memorialPage
+	}
+}
+
+func (gs *GameState) backFromCrew() {
+	switch gs.companyPage {
+	case crewPage:
+		gs.leaveCrew()
+	case supperPage, talkPage, homecomingPage, partPage:
+		gs.companyPage = personPage
+	case personPage:
+		gs.selectOfficer(gs.heroIndex)
+		gs.companyPage = crewPage
+	default:
+		gs.companyPage = crewPage
+	}
+}
+
+func (gs *GameState) crewExit() string {
+	if gs.dockTown != nil {
+		return "Back to port"
+	}
+	return "Back to sea"
+}
+
+// leaveCrew returns to the page the captain came from, ashore or at the helm.
+func (gs *GameState) leaveCrew() {
+	if gs.dockTown != nil {
+		gs.notice.text = ""
+		ViewType = world.ViewTypeDock
+		return
+	}
+	if gs.notice.atSea != "" {
+		gs.restoreSeaNotice()
+	} else {
+		gs.notice = notice{}
+	}
+	ViewType = world.ViewTypeMainMap
+}
+
+func crewKeyMap() KeyMap {
+	log := logItem()
+	km := KeyMap{
+		{key: []string{"Escape"}, label: "Back", exec: (*GameState).backFromCrew},
+		{key: []string{"K"}, label: "Close", exec: (*GameState).leaveCrew},
+		{key: []string{"Enter"}, label: "Open", exec: func(gs *GameState) {
+			switch gs.companyPage {
+			case crewPage:
+				gs.selectedCard().open()
+			case postPage:
+				gs.choosePost(gs.pickIndex)
+			}
+		}},
+		{key: []string{"P"}, label: "Change post", exec: (*GameState).changePost},
+		{key: []string{"C"}, label: "Captain", exec: (*GameState).openCaptain},
+		{key: []string{"M"}, label: "Remembered", exec: (*GameState).openMemorial},
+		{key: []string{"H"}, label: "Promote a hand", exec: (*GameState).promoteHand},
+		{key: []string{"F"}, label: "Give a favor", exec: (*GameState).helpHero},
+		{key: []string{"W"}, label: "Wait ashore", exec: (*GameState).leaveAshore},
+		{key: []string{"L"}, label: "Part ways", exec: (*GameState).askPartWays},
+		{key: []string{"Y"}, label: "Confirm parting", exec: (*GameState).partWays},
+		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
+		{key: []string{"O"}, label: "Repair orders", exec: (*GameState).cycleRepairOrder},
+		{key: []string{"Space"}, label: "Spend time together", exec: (*GameState).openConversation},
+		log, quitItem(),
+	}
+	for _, key := range []string{"Left", "Right", "Up", "Down"} {
+		km = append(km, keyItem{key: []string{key}, label: "Look " + key, exec: func(gs *GameState) { gs.crewArrow(key) }})
+	}
+	for i := range 9 {
+		km = append(km, keyItem{key: []string{fmt.Sprint(i + 1)}, label: fmt.Sprintf("Choice %d", i+1), exec: func(gs *GameState) { gs.crewChoice(i) }})
+	}
+	return km
+}
+
+func (gs *GameState) crewArrow(key string) {
+	step := 1
+	if key == "Left" || key == "Up" {
+		step = -1
+	}
+	sideways := key == "Left" || key == "Right"
+	switch gs.companyPage {
+	case crewPage:
+		gs.moveCrew(key)
+	case personPage:
+		if sideways {
+			gs.cycleHero(step)
+		} else {
+			gs.turnStory(step)
+		}
+	case postPage:
+		if n := len(gs.postChoices()); n > 0 && !sideways {
+			gs.pickIndex = (gs.pickIndex + n + step) % n
+		}
+	case memorialPage:
+		if sideways {
+			gs.turnMemorial(step)
+		}
+	}
+}
+
+func (gs *GameState) crewChoice(i int) {
+	switch gs.companyPage {
+	case postPage:
+		gs.choosePost(i)
+	case personPage, captainPage:
+		if i < 2 {
+			gs.chooseHelmPerk([...]helmPerk{fullSailPerk, halfSailPerk}[i])
+		}
+	case supperPage:
+		if i < 2 {
+			gs.shareSupper([...]supperChoice{privateTable, crewFeast}[i])
+		}
+	case talkPage:
+		if i < 2 {
+			gs.replyAfterWatch([...]personalReply{partners, closeFriends}[i])
+		}
+	case homecomingPage:
+		if i < 2 {
+			gs.finishHomecoming([...]homecomingChoice{personalLegacy, publicLegacy}[i])
+		}
+	}
+}
+
+func (gs *GameState) crewScreen() overlayScreen {
+	switch gs.companyPage {
+	case personPage:
+		return gs.personScreen()
+	case postPage:
+		return gs.postScreen()
+	case captainPage:
+		return gs.captainScreen()
+	case sloopPage:
+		return gs.sloopScreen()
+	case memorialPage:
+		return gs.memorialScreen()
+	case supperPage:
+		return gs.supperScreen()
+	case talkPage:
+		return gs.talkScreen()
+	case homecomingPage:
+		return gs.homecomingScreen()
+	case partPage:
+		return gs.partScreen()
+	}
+	return gs.crewBoardScreen()
+}

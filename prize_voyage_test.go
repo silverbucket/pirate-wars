@@ -87,7 +87,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	}
 	keys("Enter", "M", "Up", "3", "V", "S", "R", "U", "B", "B", "B")
 	// 50 starting gold + 17 sale - 6 wages - 2 repairs - 6 food.
-	if gs.hold.Gold != 53 || gs.hold.Cargo.Total() != 0 || gs.stores.Food != 4 || gs.stores.Arrears != 0 || gs.damage != 0 || gs.company.readyHands() != 11 {
+	if gs.hold.Gold != 53 || gs.hold.Cargo.Total() != 0 || gs.stores.Food != 5 || gs.stores.Arrears != 0 || gs.damage != 0 || gs.company.readyHands() != 11 {
 		t.Fatalf("voyage did not pay for itself: %+v", gs.history)
 	}
 }

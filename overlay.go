@@ -39,9 +39,8 @@ const (
 	rowKPI
 	rowSpacer
 	rowMorale
-	rowRoster
-	rowAttributes
-	rowRolePicker
+	rowCrewBoard
+	rowPerson
 )
 
 type tableCol struct {
@@ -87,8 +86,6 @@ type overlayRow struct {
 	cardAction  func() // makes an entire rowCallout card clickable
 	cols        []tableCol
 	kpis        []kpiCell
-	attributes  [8]int
-	roles       []roleOption
 }
 
 type overlayScreen struct {
@@ -269,14 +266,9 @@ func (gs *GameState) overlayCardTargets(s overlayScreen) []auxHitTarget {
 	var out []auxHitTarget
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
-		if r.kind == rowRolePicker {
-			for i := range r.roles {
-				out = append(out, auxHitTarget{rect: roleRect(innerX+innerW, y, i), action: func() { gs.roleIndex = i }})
-			}
-		}
-		if r.kind == rowRoster {
-			for _, card := range gs.rosterCards(image.Rect(innerX, y, innerX+innerW, y+rowH)) {
-				out = append(out, auxHitTarget{rect: card.rect, action: card.choose})
+		if r.kind == rowCrewBoard {
+			for _, card := range gs.crewCards(image.Rect(innerX, y, innerX+innerW, y+rowH)) {
+				out = append(out, auxHitTarget{rect: card.rect, action: card.open})
 			}
 		}
 		if r.cardAction != nil {
@@ -391,12 +383,10 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	for _, r := range rows {
 		rowH := overlayRowHeight(r) - overlayRowGap
 		switch r.kind {
-		case rowAttributes:
-			drawAttributes(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r.attributes)
-		case rowRolePicker:
-			gs.drawRolePicker(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r.roles, image.Pt(mx, my))
-		case rowRoster:
-			gs.drawRoster(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), image.Pt(mx, my))
+		case rowCrewBoard:
+			gs.drawCrewBoard(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), image.Pt(mx, my))
+		case rowPerson:
+			gs.drawPerson(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r)
 		case rowSection:
 			drawTextFace(screen, r.text, innerX, y+4, gfx.FaceHeading(), menuGold)
 			if r.subtext != "" {
@@ -422,7 +412,7 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			if r.selected {
 				fillRect(screen, rowRect, nrgba(172, 109, 31, 104))
 				strokeRect(screen, rowRect, colorBrass)
-			} else if r.cardAction != nil && !gs.sheetOpen && image.Pt(mx, my).In(rowRect) {
+			} else if r.cardAction != nil && image.Pt(mx, my).In(rowRect) {
 				strokeRect(screen, rowRect, colorBrassDim)
 			} else if r.striped {
 				fillRect(screen, rowRect, nrgba(1, 10, 14, 124))
@@ -613,7 +603,7 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	// Draw authoritative overlay buttons directly from gs.buttons (single source of
 	// truth for geometry and hover state).
 	guide := false
-	creator := ViewType == world.ViewTypeCreator && !gs.creator.editingName && !gs.creator.editingStats
+	creator := ViewType == world.ViewTypeCreator && !gs.creator.editingName
 	left, right := actionBarRect.Min.X, actionBarRect.Max.X
 	for _, b := range gs.buttons {
 		if b.rect.Overlaps(actionBarRect) {
@@ -627,10 +617,10 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 		if (creator || gs.actionFocusPage()) && !b.rect.Overlaps(actionBarRect) {
 			name, key, _ := splitButtonLabel(b.label)
 			b.hovered = b.hovered && (creator || gs.menuFocus.Empty())
-			defaultEnter := creator || ViewType == world.ViewTypeCrew && gs.companyPage == trialPage
+			defaultEnter := creator
 			if key != "←" && key != "→" && key != "↑" && key != "↓" && !strings.HasPrefix(key, "Esc") && !(defaultEnter && key == "Enter" && gs.menuFocus.Empty()) {
 				guide = true
-				if !focused && (!b.hovered || key == "Enter") {
+				if !focused && ViewType != world.ViewTypeCrew && (!b.hovered || key == "Enter") {
 					b.label = name
 				}
 			}

@@ -103,8 +103,14 @@ func (gs *GameState) careerScreen() overlayScreen {
 			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
 			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.stores.Arrears-gs.economyCfg.StartingGold)},
 		}},
-		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Officer.Home+1)), text: "First officer · " + c.Officer.Name, subtext: fmt.Sprintf("%s · %d XP · Companions %d · Hands %d", c.Officer.trustLabel(c.Command.ID), c.Officer.XP, len(c.Companions), c.Hands)},
 	}
+	crew := overlayRow{kind: rowCallout, height: 80, icon: anchorIcon, text: "You sailed without officers", subtext: fmt.Sprintf("%d hands", c.Hands)}
+	if h := c.spokesman(); h != nil {
+		crew.icon = portraitIcon + menuIcon(gs.face(h.Home+1))
+		crew.text = "Your crew · " + h.Name
+		crew.subtext = fmt.Sprintf("%s · %s · %d hands", h.trustLabel(c.Command.ID), officerCount(len(c.Officers)), c.Hands)
+	}
+	rows = append(rows, crew)
 	if c.Former.Hero.Name != "" {
 		h := c.Former.Hero
 		story := "Left to seek command"

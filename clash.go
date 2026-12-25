@@ -7,12 +7,12 @@ import (
 )
 
 func (o *officer) hullSaved() int {
-	return 4 + 2*min(3, o.XP) + 2*min(2, o.Profile.bonus(resilience))
+	return 6 + 2*min(3, o.XP)
 }
 
 func (gs *GameState) clashCost(ship *npc.Npc) (string, int) {
 	cost := 16 + 2*max(0, ship.TraderHands()-gs.company.readyHands())
-	if hero := gs.company.specialist(masterGunner); hero != nil {
+	if hero := gs.company.holder(gunner); hero != nil {
 		return hero.Name, cost - hero.hullSaved()
 	}
 	return "Captain", cost
@@ -37,7 +37,7 @@ func (gs *GameState) clash() {
 	gs.damage += cost
 	gs.raiseNotoriety(2)
 	gs.preview = nil
-	if hero := gs.company.specialist(masterGunner); hero != nil {
+	if hero := gs.company.holder(gunner); hero != nil {
 		hero.XP++
 	}
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s forced surrender · −%d hull · +2 notoriety", name, cost))})

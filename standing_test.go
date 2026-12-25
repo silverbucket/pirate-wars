@@ -13,7 +13,7 @@ func TestFlagClosesPortsAndReopensWithoutLosingDispatch(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)

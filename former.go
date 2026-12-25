@@ -21,60 +21,57 @@ func (gs *GameState) partReason(h *officer) string {
 	c := &gs.company
 	switch {
 	case h.Home == 0 || h.Home != gs.localRecruit().Home:
-		return "Select the local companion."
-	case h == &c.Officer:
-		return "At sea, promote another hero to first officer."
+		return "Select the officer from this port."
 	case c.Former.Hero.Home != 0:
-		return "Another companion has already left."
+		return "Another officer has already left."
 	case h.Profile.TreatBy != 0:
 		return "Treat their wound before they leave."
-	case h.Station != "":
-		return "Assignments · Leave the " + string(h.Station) + " post first."
-	case h == c.helmsman():
-		return "Assignments · Relieve the helmsman first."
-	case c.Spyglass == h.glassID():
-		return "Stow their spyglass first."
 	case len(gs.npcs.GetList()) == 0:
 		return "No traders here."
 	}
 	return ""
 }
 
-func (gs *GameState) localCompanionIndex() int {
-	home := gs.localRecruit().Home
-	for i, h := range gs.company.Companions {
-		if h.Home == home {
-			return i + 1
-		}
-	}
-	return 0
+// canPart offers the parting at the officer's home port only.
+func (gs *GameState) canPart(h *officer) bool {
+	return gs.dockTown != nil && h.Home != 0 && h.Home == gs.localRecruit().Home && gs.company.Former.Hero.Home == 0
 }
 
 func (gs *GameState) askPartWays() {
-	i := gs.localCompanionIndex()
-	if i == 0 {
+	h := gs.sheetOfficer()
+	if gs.companyPage != personPage || h == nil || !gs.canPart(h) {
 		return
 	}
-	gs.heroIndex = i
-	if reason := gs.partReason(gs.company.hero(gs.heroIndex)); reason != "" {
+	if reason := gs.partReason(h); reason != "" {
 		gs.setNotice(reason)
 		return
 	}
-	gs.dockPage = dockPagePartWays
+	gs.companyPage = partPage
+}
+
+func (gs *GameState) partScreen() overlayScreen {
+	h := gs.company.hero(gs.heroIndex)
+	return overlayScreen{title: "Part ways with " + h.Name + "?", rows: []overlayRow{
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "They will leave your crew for good.", subtext: "In one day they take command of a merchant ship. You can’t hire them again."},
+		{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: gs.backFromCrew}, {label: "Part ways (Y)", style: btnWarn, do: gs.partWays}}},
+	}}
 }
 
 func (gs *GameState) partWays() {
-	if gs.dockPage != dockPagePartWays {
+	if gs.companyPage != partPage {
 		return
 	}
-	gs.dockPage = dockPageRecruit
+	gs.companyPage = crewPage
 	c := &gs.company
 	h := c.hero(gs.heroIndex)
 	if gs.partReason(h) != "" {
 		return
 	}
+	steered := c.helmsman() != nil
+	h.Post = ""
 	c.Former = formerCaptain{Hero: *h, Due: gs.clock.CurrentTick() + gs.clock.TicksPerDay()}
-	c.Companions = slices.Delete(c.Companions, gs.heroIndex-1, gs.heroIndex)
+	c.Officers = slices.Delete(c.Officers, gs.heroIndex, gs.heroIndex+1)
+	gs.watchChanged(steered)
 	gs.heroIndex = 0
 	gs.record(logEntry{Event: logEvent(c.Former.Hero.Name + " left to seek command")})
 }
@@ -186,16 +183,16 @@ func (gs *GameState) validFormer() bool {
 		return true
 	}
 	h := f.Hero
-	if h.Home < 1 || h.Home > len(gs.recruits) || h.Station != "" || len(gs.npcs.GetList()) == 0 {
+	if h.Home < 1 || h.Home > len(gs.recruits) || h.Post != "" || len(gs.npcs.GetList()) == 0 {
 		return false
 	}
 	original := gs.recruits[h.Home-1]
-	if h.Name != original.Name || h.Background != original.Background || h.Ambition != original.Ambition || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if h.Name != original.Name || h.Background != original.Background || h.Ambition != original.Ambition || h.Profile.TreatBy != 0 || !h.Profile.valid() {
 		return false
 	}
 	// Check the departed hero against the same roster rules, including duplicate IDs.
 	roster := *c
-	roster.Companions = append(slices.Clone(c.Companions), h)
+	roster.Officers = append(slices.Clone(c.Officers), h)
 	if !roster.valid() {
 		return false
 	}

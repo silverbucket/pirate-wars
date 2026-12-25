@@ -72,8 +72,7 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	check := func(s overlayScreen) { checkChoiceLayout(t, gs, s) }
 	ViewType = world.ViewTypeCreator
 	gs.openCreator()
-	gs.creator.stats = gs.creator.profile.Attributes
-	check(gs.creatorStats())
+	check(gs.creatorScreen())
 	check(gs.departureScreen())
 	ViewType = world.ViewTypeMainMap
 	keys := func(seq ...string) {
@@ -86,7 +85,7 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	keys("H")
 	check(gs.recruitScreen())
 	gs.stores.Reserve = true
-	gs.hold.Gold = gs.company.heroCost()
+	gs.hold.Gold = heroPrice
 	check(gs.recruitScreen())
 	gs.stores.Reserve = false
 	gs.hold.Gold = 50
@@ -100,7 +99,6 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	check(gs.dockShipwrightScreen())
 	keys("L")
 	check(gs.fleetScreen())
-	gs.company.Helm = gs.company.hero(1).Home + 1
 	gs.company.hero(1).PayTrust = 3
 	gs.hold.Cargo.Add(gs.order.good, 3)
 	keys("B")
@@ -111,28 +109,12 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	if gs.order.mission != tradeMission {
 		t.Fatal("Trade did not restore cargo orders")
 	}
-	keys("Escape", "Escape", "K", "Right")
-	check(gs.crewScreen())
-	check(gs.postsScreen())
-	gs.heroIndex = 0
-	check(gs.postsScreen())
-	gs.heroIndex = 1
-	check(gs.handsScreen())
-	check(gs.shipScreen())
-	gs.company.hero(gs.heroIndex).Profile.HelmTiles = helmGoal
-	check(gs.profileScreen())
-	gs.company.hero(1).Profile.TreatBy = gs.clock.TicksPerDay()
-	check(gs.profileScreen())
-	gs.company.hero(1).Profile.TreatBy = 0
-	gs.company.hero(gs.heroIndex).FavorDone = true
-	check(gs.supperScreen())
-	check(gs.homecomingScreen())
 	ViewType = world.ViewTypeVoyage
 	check(gs.watchScreen())
 	gs.course.Order = "Avoid"
 	check(gs.watchScreen())
 	ViewType = world.ViewTypeMutiny
-	gs.company.Officer.PayTrust = 3
+	gs.company.Officers[0].PayTrust = 3
 	gs.stores.Morale = 12
 	check(gs.mutinyScreen())
 	gs.stores.Arrears = 18

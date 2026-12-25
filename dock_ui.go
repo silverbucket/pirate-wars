@@ -23,13 +23,11 @@ const (
 	dockPageTavern
 	dockPageShipwright
 	dockPageRecruit
-	dockPageRequests
 	dockPageStores
 	dockPageFlags
 	dockPageFleet
 	dockPageInterview
 	dockPageHome
-	dockPagePartWays
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -169,9 +167,9 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 		if sold >= 3 {
 			switch good {
 			case economy.GoodRum:
-				gs.fulfill(&gs.company.Officer, supplyInn)
+				gs.achieve(supplyInn)
 			case economy.GoodCloth:
-				gs.fulfill(&gs.company.Officer, supplyLoft)
+				gs.achieve(supplyLoft)
 			}
 		}
 	}
@@ -200,14 +198,6 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 	case dockPageInterview:
 		return gs.interviewScreen()
 
-	case dockPagePartWays:
-		h := gs.company.hero(gs.heroIndex)
-		return overlayScreen{title: "Part ways with " + h.Name + "?", rows: []overlayRow{
-			{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "This hero will leave your crew permanently.", subtext: "In one day, they’ll take command of a merchant ship. You can’t hire them again."},
-			{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: func() { gs.dockPage = dockPageRecruit }}, {label: "Part ways (Y)", style: btnWarn, do: gs.partWays}}},
-		}}
-	case dockPageRequests:
-		return gs.requestScreen()
 	case dockPageRecruit:
 		return gs.recruitScreen()
 	case dockPageMerchant:
@@ -225,7 +215,10 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 func (gs *GameState) dockMenuScreen() overlayScreen {
 	rows := gs.courierRows()
 	km := dockKeyMap()
-	recruit := "Hire a specialist or deckhands, or check crew requests."
+	recruit := "Hire an officer or deckhands."
+	if waiting := gs.waitingHere(); waiting != "" {
+		recruit = waiting + " Open Crew (K)."
+	}
 	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, gs.company.fullWatch())
 	}
@@ -456,8 +449,8 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	if w := gs.localWreck(); w != nil {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Wreck · " + tileBearing(gs.player.GetPos(), w.pos), subtext: fmt.Sprintf("Strongbox · %dg · Furl (3) alongside and press Enter.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
 	}
-	if gs.company.Spyglass == glassMissing {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it to your company. Equip it in Gear (K, I).", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
+	if !gs.company.hasGlass() {
+		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it. It shows cargo and hands, and spots ships a tile farther.", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
 	}
 	if row, ok := gs.contrabandRow(); ok {
 		rows = append(rows, row)

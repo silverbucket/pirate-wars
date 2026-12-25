@@ -314,7 +314,7 @@ func (gs *GameState) lookoutStrip() (r image.Rectangle, name string, lines []str
 		return image.Rectangle{}, "", nil
 	}
 	name = "Masthead"
-	if scout := gs.company.specialist(lookout); scout != nil {
+	if scout := gs.company.holder(navigator); scout != nil {
 		name = firstName(scout.Name)
 	}
 	visible := overlayRegion()

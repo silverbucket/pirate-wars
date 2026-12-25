@@ -29,21 +29,21 @@ Crew is also where trade and raiding meet. Gold becomes hands, hands become vict
 
 ## 2. What exists today
 
-All **read** in the code unless marked.
+All **read** in the code at `cdf1eaf` unless marked. CR-2 has since replaced the rows marked *done*. The code now lives in `posts.go`, `crew_screen.go`, `crew_sheet.go`, `ashore.go` and `crew_migrate.go`.
 
 | Code | What it does | Verdict |
 | --- | --- | --- |
-| `company.go` · `shipCompany`, `officer` | One first officer (Navigator or Quartermaster) plus any number of companions. Hands are a count, with wounded and sick counts. | Keep the people, IDs, portraits and collective hands. Drop the first officer as a separate kind. |
-| `company.go` · `duties`, `specialist.go` · `specialistDuties`, `role_picker.go` · `roleHelp` | Eleven roles: helmsman, two first officer duties, eight specialists. Most change one number. | Merge to five posts. |
-| `company_menu.go` · `companyPage` | Sixteen page constants, ten entries along the company bar. | Two screens. |
-| `character.go`, `profile.go` · `attributePairs` | Eight attributes, a point every 3 XP, four pair bonuses. Two personality traits are shown and change nothing. | Remove attributes from play. Make the first trait, called temper here, matter. |
+| `company.go` · `shipCompany`, `officer` | One first officer (Navigator or Quartermaster) plus any number of companions. Hands are a count, with wounded and sick counts. | Keep the people, IDs, portraits and collective hands. Drop the first officer as a separate kind. *Done.* |
+| `company.go` · `duties`, `specialist.go` · `specialistDuties`, `role_picker.go` · `roleHelp` | Eleven roles: helmsman, two first officer duties, eight specialists. Most change one number. | Merge to five posts. *Done.* |
+| `company_menu.go` · `companyPage` | Sixteen page constants, ten entries along the company bar. | Two screens. *Done:* the crew, and one person. |
+| `character.go`, `profile.go` · `attributePairs` | Eight attributes, a point every 3 XP, four pair bonuses. Two personality traits are shown and change nothing. | Remove attributes from play. *Done.* Make the first trait, called temper here, matter. |
 | `profile.go` · `captainXP` | Captain XP is deliveries plus favours. Battles, trade and discovery give none. | Replace with section 3.5. |
 | `watch.go`, `capstan.go` · `fullWatch`, `watchPenalty` | Eight ready hands for full speed, −8% per hand short, eighteen berths. More hands also strengthen demands and reduce boarding wounds. No hand has any experience. | Replace fixed limits with 03's hulls and 01's stations. |
 | `upkeep.go`, `galley.go`, `sickbay.go` | Nightly food, pay of 1g per two hands every second day, morale 0–100, recovery after meals. | Keep. Change what refills morale. |
 | `trust.go`, `pledge.go` · `payPromise` | Trust runs from pay (−5 to +3), a favour, an ambition and care. Kept and broken promises follow the officer. | Keep promises. Replace the small sum with regard on 06's −100 to 100 scale. |
 | `ambition.go`, `recruit.go` · `helpHero` | Give one crate, then finish one of six goals. | Keep the six goals. Replace the fetch step with a scene. |
 | `supper.go`, `after_watch.go`, `homecoming.go` | Three finished stories, reached through several menus. | Keep the text. Bring them on deck. |
-| `helm_trial.go`, `confidence.go` | A steering contest between two officers. Fear of boarding after a scar. | Remove both as systems. Their stories become scenes. |
+| `helm_trial.go`, `confidence.go` | A steering contest between two officers. Fear of boarding after a scar. | Remove both as systems. *Done.* Their stories become scenes in CR-5. |
 | `wounds.go`, `succession.go`, `memorial.go` | Health, a one-day treatment deadline, scars, death on a second untreated wound, a successor, a memorial. | Keep. With P1 the deadline is one career month. |
 | `former.go` | A dismissed companion takes over a real merchant ship and remembers you. One at a time. | Keep and widen. This is the best thing here. |
 | `training.go` · `promoteHand` | Sailing 80 points of distance lets a hand become an officer. | Keep promotion. Earn it through a scene. |
@@ -585,7 +585,16 @@ Each is one or two pull requests, and playable. The numbers are thresholds to te
 *Goal:* hiring and losing hands changes how the ship behaves. *Scope:* experience, dilution, hull minimums, sail penalty, muster panel. Sloop only until 03 has a brig. *Files:* `company.go`, `boarding.go`, `recruit.go`, `upkeep.go`, `voyage_save.go`, new `hands.go`. *Checks:* dilution, factor and station tables match 3.2. Hiring then paying off never raises experience. Save and reload keep the exact value. Old saves are refused politely. *Notice:* you hesitate before replacing people. *Stop:* if four of five testers can't say what experience changed after three fights, show it in the battle strip before adding anything else. *Needs:* nothing for the panel, 01's stations for the effect.
 
 **CR-2 · Five posts, one screen.**
-*Goal:* fewer menus, same powers. *Scope:* map old roles to new posts, delete eight pages, remove attributes, trials and confidence from play. *Files:* `company.go`, `company_menu.go`, `specialist.go`, `role_picker.go`, `roster.go`, `helm_watch.go`, `profile.go`, `creator.go`. *Checks:* every old post maps to exactly one new one. Posts never exceed the hull. The company bar is gone. Every sheet opens from the crew screen and closes back to it. Keyboard and pointer both reach everything at the smallest window. *Notice:* you can say who does what after ten seconds. *Stop:* if delegated sailing gets worse than today, restore the old helm rule before going on. *Needs:* nothing. Do this early, because it removes code others would build on.
+*Goal:* fewer menus, same powers. *Scope:* map old roles to new posts, delete eight pages, remove attributes, trials and confidence from play. *Files:* `company.go`, `company_menu.go`, `specialist.go`, `role_picker.go`, `roster.go`, `helm_watch.go`, `profile.go`, `creator.go`. *Checks:* every old post maps to exactly one new one. Posts never exceed the hull. The company bar is gone. Every sheet opens from the crew screen and closes back to it. Keyboard and pointer both reach everything at the smallest window. *Notice:* you can say who does what after ten seconds. *Stop:* if delegated sailing gets worse than today, restore the old helm rule before going on. *Needs:* nothing. Do this early, because it removes code others would build on. *Status:* playable.
+
+What building CR-2 settled:
+
+- **Sailing by delegation didn't get worse**, so the stop rule wasn't used. [The numbers](evidence/delegated-sailing.md).
+- **A fourth officer needs somewhere to go.** A sloop holds three. You can leave an officer ashore at a port and bring them back for free. CA-8 has to decide how people ashore age.
+- **The crew screen opens in port too.** The owner asked for it. Favors, waiting ashore and parting ways moved onto the officer’s page, so the separate requests page is gone.
+- **Old voyages load.** The foundation allows one break before 1.0, and this step didn't need it. Extra officers from an old save stay aboard without a post.
+- **All officers cost 12g.** The hiring discount came from an attribute.
+- **Nobody has played it yet.** The ten-second test passed with one fresh agent, which is not a person.
 
 **CR-3 · Skills, levels 1–3.**
 *Goal:* a first pick that changes how you fight. *Scope:* officer XP, the pick card, 24 skills for four posts. *Files:* new `skills.go` and `skills_data.go`, `company.go`, 01's battle files. *Checks:* each skill has a test showing play differs with and without it. Stacked factors stay inside caps for every combination. Same seed and picks give the same battle. *Notice:* after a pick you try something new in the next fight. *Stop:* run one helm script in equal ships, with and without the best build. If skills add more than 20 points to its win rate, halve them. *Needs:* CR-2, a finished duel from 01.

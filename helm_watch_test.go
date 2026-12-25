@@ -12,65 +12,35 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestHelmWatchFollowsHero(t *testing.T) {
+func TestNavigatorHasTheHelm(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	c := &gs.company
-	c.Companions = []officer{gs.recruits[0]}
-	if c.helmsman() != &c.Officer {
-		t.Fatal("first officer should cover an unstaffed helm")
-	}
-	for _, key := range []string{"K", "A", "Right", "E"} {
-		gs.handleKeyPress(key)
-	}
-	hero := c.hero(1)
-	if c.helmsman() != hero {
-		t.Fatal("selected companion did not take the helm")
-	}
-	dedicated := c.helmBonus(hero)
-	gs.handleKeyPress("B")
-	if c.specialist(cook) != hero || c.helmsman() != hero || c.helmBonus(hero) != dedicated-10 {
-		t.Fatal("sharing galley and helm should cost ten speed points")
-	}
-	loaded, err := gs.snapshot().restore(gs.logger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if loaded.company.helmsman() != loaded.company.hero(1) || loaded.company.specialist(cook) != loaded.company.hero(1) {
-		t.Fatal("shared duties lost on reload")
-	}
-	home := hero.Home
-	gs.handleKeyPress("N")
-	if c.Officer.Home != home || c.helmsman() != &c.Officer || c.helmBonus(&c.Officer) != dedicated-10 {
-		t.Fatal("promotion must keep the same person at the helm, now sharing navigation")
-	}
-}
-
-func TestHelmBonusOnlyDuringDelegation(t *testing.T) {
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	c := &gs.company
+	c.Officers = append(c.Officers, gs.recruits[0])
+	first, hero := c.hero(0), c.hero(1)
 	manual := gs.playerSailing()
-	c.Companions = []officer{gs.recruits[0]}
-	old := ViewType
-	defer func() { ViewType = old }()
-	ViewType = world.ViewTypeMainMap
-	for _, key := range []string{"K", "A", "Right", "E", "K"} {
+	if c.helmsman() != first {
+		t.Fatal("starting officer should steer")
+	}
+	for _, key := range []string{"K", "P", "1", "K"} {
 		gs.handleKeyPress(key)
 	}
-	hero := c.hero(1)
-	hero.Profile.Attributes[1], hero.Profile.Attributes[5] = 7, 7
-	hero.XP = 8
-	if got := c.helmBonus(hero); got != 24 {
-		t.Fatalf("dedicated helm with two sailing ranks and five credited XP got %d%%, want 24%%", got)
+	if c.helmsman() != hero || first.Post != "" {
+		t.Fatal("new Navigator did not take the helm")
 	}
+	hero.XP = 8
+	if got := c.helmBonus(hero); got != 20 {
+		t.Fatalf("five credited XP got %d%%, want 20%%", got)
+	}
+	manual.PointOfSailClose = gs.playerSailing().PointOfSailClose
 	if gs.playerSailing() != manual {
-		t.Fatal("a helmsman sped up manual sailing")
+		t.Fatal("a Navigator sped up manual sailing")
 	}
 	checkSpeed := func() {
 		t.Helper()
-		if got, want := gs.playerSailing().HullSpeed, manual.HullSpeed*1.24; math.Abs(got-want) > 1e-9 {
+		if got, want := gs.playerSailing().HullSpeed, manual.HullSpeed*1.2; math.Abs(got-want) > 1e-9 {
 			t.Fatalf("delegated hull speed %f, want %f", got, want)
 		}
 	}
@@ -90,7 +60,7 @@ func TestGreenWatchHoldsHeadingUntilLand(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for _, key := range []string{"K", "A", "E", "K", "2", "N"} {
+	for _, key := range []string{"K", "P", "6", "K", "2", "N"} {
 		gs.handleKeyPress(key)
 	}
 	if gs.company.helmsman() != nil || !gs.course.Active {
@@ -130,7 +100,7 @@ func TestGreenWatchStopsForShoalsAndTurns(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Helm = greenWatch
+	gs.company.Officers[0].Post = ""
 	from := gs.player.GetPos()
 	ahead := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
 	gs.world.SetPositionType(ahead, common.TerrainTypeShallowWater)
@@ -156,22 +126,18 @@ func TestRelievingHelmStopsPassage(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
-	for _, key := range []string{"Enter", "J", "Escape", "N", "R", "K", "A", "E", "K", "N"} {
+	gs.company.Officers[0].XP = 1
+	for _, key := range []string{"Enter", "J", "Escape", "N", "R", "K", "P", "6", "K", "N"} {
 		gs.handleKeyPress(key)
 	}
-	if gs.course.Active || gs.course.PortID == "" || gs.travelRate != 1 || gs.player.GetSail() != sailing.SailFurled {
+	if gs.course.Active || gs.markedPort() == nil || gs.travelRate != 1 || gs.player.GetSail() != sailing.SailFurled {
 		t.Fatal("green hands took a port order or lost the destination")
 	}
-	for _, key := range []string{"K", "A", "E", "K", "N"} {
+	for _, key := range []string{"K", "P", "1", "K", "N"} {
 		gs.handleKeyPress(key)
 	}
 	if !gs.course.Active || len(gs.course.Route) == 0 {
-		t.Fatal("could not resume after assigning a helmsman")
-	}
-	gs.company.Helm = common.TotalTowns + 2
-	if gs.company.valid() {
-		t.Fatal("accepted a missing helmsman")
+		t.Fatal("could not resume after choosing a Navigator")
 	}
 }
 
@@ -184,7 +150,7 @@ func TestGreenWatchExplainsShoalCostAndSafeOrder(t *testing.T) {
 		from := gs.player.GetPos()
 		ahead := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
 		gs.world.SetPositionType(ahead, common.TerrainTypeShallowWater)
-		for _, key := range []string{"K", "A", "E", "K", "1", "N", "R"} {
+		for _, key := range []string{"K", "P", "6", "K", "1", "N", "R"} {
 			gs.handleKeyPress(key)
 		}
 		gs.advanceTravel(4)
@@ -220,7 +186,7 @@ func TestGreenWatchWaitsForTraffic(t *testing.T) {
 	ahead := common.AddDirection(from, common.FacingToDelta(gs.player.GetFacing()))
 	gs.world.SetPositionType(ahead, common.TerrainTypeDeepWater)
 	gs.npcs.GetList()[0].SetPos(ahead)
-	gs.company.Helm = greenWatch
+	gs.company.Officers[0].Post = ""
 	gs.handleKeyPress("2")
 	gs.handleKeyPress("N")
 	gs.processTick()
@@ -235,7 +201,7 @@ func TestGreenWatchResumesAtManuallyReachedWaypoint(t *testing.T) {
 	for _, another := range []bool{false, true} {
 		ViewType = world.ViewTypeMainMap
 		gs := newVoyage(zap.NewNop().Sugar(), 42)
-		gs.company.Helm = greenWatch
+		gs.company.Officers[0].Post = ""
 		from := gs.player.GetPos()
 		delta := common.FacingToDelta(gs.player.GetFacing())
 		first := common.AddDirection(from, delta)

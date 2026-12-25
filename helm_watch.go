@@ -6,23 +6,10 @@ import (
 	"pirate-wars/cmd/world"
 )
 
-// Helm stores Home + 1 so the assignment follows a hero through promotions.
-// Older voyages use zero, with the first officer covering the wheel.
-const greenWatch = -1
-const dedicatedHelmBonus = 10
+const helmBase = 10
 
-func (c *shipCompany) helmsman() *officer {
-	if c.Helm == 0 {
-		return &c.Officer
-	}
-	for i := 0; i <= len(c.Companions); i++ {
-		hero := c.hero(i)
-		if hero.Home+1 == c.Helm {
-			return hero
-		}
-	}
-	return nil
-}
+// The Navigator steers. Without one, green hands can only hold a heading.
+func (c *shipCompany) helmsman() *officer { return c.holder(navigator) }
 
 func (c *shipCompany) helmName() string {
 	if h := c.helmsman(); h != nil {
@@ -31,64 +18,11 @@ func (c *shipCompany) helmName() string {
 	return "Green hands"
 }
 
-func (c *shipCompany) sharedHelm(h *officer) bool {
-	return h != nil && (h == &c.Officer || h.Station != "")
-}
-
 func (c *shipCompany) helmBonus(h *officer) int {
 	if h == nil {
 		return 0
 	}
-	bonus := 2 * (h.Profile.bonus(sailingSkill) + min(h.XP, 5))
-	if !c.sharedHelm(h) {
-		bonus += dedicatedHelmBonus
-	}
-	return bonus + c.trialBonus(h)
-}
-
-func (gs *GameState) toggleHelm() {
-	if !gs.onDutyBoard() {
-		return
-	}
-	c := &gs.company
-	hero := c.hero(gs.heroIndex)
-	if c.helmsman() == hero {
-		c.Helm = greenWatch
-		if gs.course.PortID != "" || len(gs.course.Points) > 0 || gs.pursuit.ID != "" {
-			gs.notice = notice{}
-		}
-		if gs.pursuit.Mode != 0 || gs.course.Active {
-			message := "Steering stopped · Assign a helmsman to resume"
-			if gs.pursuit.Mode != 0 {
-				message = "Pursuit stopped · Assign a helmsman to pursue again"
-			}
-			gs.stopCourse(message)
-			gs.notice.atSea = message
-		}
-	} else {
-		if c.helmsman() == nil {
-			message := "Open the chart (M)"
-			if !gs.course.Active && gs.pursuit.ID != "" {
-				message = "Pick a ship with X to pursue"
-			} else if gs.course.PortID != "" || len(gs.course.Points) > 0 {
-				message = "Press N to resume"
-			}
-			hint := "Back to sea (K) · " + message
-			if gs.course.Active {
-				gs.stopCourse(hint)
-			} else {
-				gs.setNotice(hint)
-			}
-			if gs.course.PortID == "" && len(gs.course.Points) == 0 {
-				gs.notice.atSea = message
-			}
-		}
-		c.Helm = hero.Home + 1
-		if gs.notice.watchSpecific {
-			gs.notice = notice{}
-		}
-	}
-	gs.preview = nil
+	return helmBase + 2*min(h.XP, 5)
 }
 
 // Route estimates include the watch even before the crew takes the helm.
@@ -110,7 +44,7 @@ func (gs *GameState) playerSailing() sailing.Config {
 
 func (gs *GameState) holdHeading() {
 	if gs.course.PortID != "" || (len(gs.course.Points) == 0 && gs.markedPort() != nil) {
-		gs.setNotice("Green hands cannot sail to port · K, A, E to assign a helmsman")
+		gs.setNotice("Green hands can’t sail to port · Choose a Navigator (K)")
 		return
 	}
 	if gs.player.GetSail() == sailing.SailFurled {

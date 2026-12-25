@@ -31,15 +31,15 @@ func TestFollowFlagship(t *testing.T) {
 	}
 	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
-	gs.company.Officer.XP = 1
-	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.Officers[0].XP = 1
+	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	gs.company.helmsman().PayTrust = 3
 	keys("F", "D", "Escape", "Escape")
 	if !gs.fleet.following() || gs.fleet.Units != 5 || gs.hold.Cargo.Total() != 0 {
 		t.Fatal("failed to load convoy")
 	}
 	reload(gs.snapshot())
-	keys("K", "A", "E", "K", "Enter", "J", "Escape", "N", "R")
+	keys("K", "P", "1", "K", "Enter", "J", "Escape", "N", "R")
 	for range 23 {
 		gs.processTick()
 	}

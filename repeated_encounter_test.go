@@ -32,7 +32,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			t.Fatalf("expected tick %d, reached %d", tick, gs.clock.CurrentTick())
 		}
 	}
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "V", "K")
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
 	waitUntil(t, 577)
 	keys("H", "D", "B", "C", "Escape")
 	if gs.company.Wounded != 3 || gs.company.readyHands() != 8 || gs.hold.Cargo.Total() != 5 || gs.notoriety != 3 {
@@ -53,7 +53,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			gs = loaded
 			keys("Space")
 			if order == "clash" {
-				keys("K", "A", "Right", "J", "K")
+				givePost(gs, 1, gunner)
 			}
 			waitUntil(t, 864)
 			keys("H", "D")
@@ -61,20 +61,20 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			if ship == nil || ship.TraderHands() != 9 || ship.Response() != npc.Refused || !gs.canBoard() || !gs.canClash() {
 				t.Fatal("nine ready hands should receive a refusal with both choices available")
 			}
-			if gs.company.Companions[0].XP != 1 {
+			if gs.company.Officers[1].XP != 1 {
 				t.Fatal("first boarding experience lost on reload or reassignment")
 			}
 			switch order {
 			case "withdraw":
 				keys("Escape")
-				if gs.company.Wounded != 2 || gs.damage != 0 || gs.notoriety != 4 || gs.hold.Cargo.Total() != 5 || gs.company.Companions[0].XP != 1 {
+				if gs.company.Wounded != 2 || gs.damage != 0 || gs.notoriety != 4 || gs.hold.Cargo.Total() != 5 || gs.company.Officers[1].XP != 1 {
 					t.Fatal("withdrawal should cost only the demand")
 				}
 				return
 			case "clash":
 				keys("J", "C", "Escape")
-				if gs.damage != 6 || gs.company.Wounded != 2 {
-					t.Fatalf("experienced gunner should cost six hull, got %d hull damage and %d wounded", gs.damage, gs.company.Wounded)
+				if gs.damage != 8 || gs.company.Wounded != 2 {
+					t.Fatalf("experienced gunner should cost eight hull, got %d hull damage and %d wounded", gs.damage, gs.company.Wounded)
 				}
 			case "board":
 				keys("B", "C", "Escape")
@@ -82,7 +82,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 					t.Fatalf("experienced leader should add only two injuries, got %d wounded", gs.company.Wounded)
 				}
 			}
-			if gs.hold.Cargo.Total() != 8 || gs.notoriety != 6 || gs.company.Companions[0].XP != 2 {
+			if gs.hold.Cargo.Total() != 8 || gs.notoriety != 6 || gs.company.Officers[1].XP != 2 {
 				t.Fatal("second prize, notoriety or experience was incorrect")
 			}
 
@@ -95,8 +95,8 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			}
 			if order == "clash" {
 				keys("J")
-				if gs.damage != 18 || gs.company.Wounded != 2 {
-					t.Fatal("second clash should cost twelve hull")
+				if gs.damage != 22 || gs.company.Wounded != 2 {
+					t.Fatal("second clash should cost fourteen hull")
 				}
 			} else {
 				keys("B")
@@ -104,7 +104,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 					t.Fatal("third boarding should add four injuries")
 				}
 			}
-			if !gs.canClaim() || gs.notoriety != 9 || gs.company.Companions[0].XP != 3 {
+			if !gs.canClaim() || gs.notoriety != 9 || gs.company.Officers[1].XP != 3 {
 				t.Fatal("third surrender or officer progression missing")
 			}
 		})

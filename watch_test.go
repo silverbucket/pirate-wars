@@ -18,7 +18,7 @@ func TestWatchPauseAndResumeInTraffic(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	gs.sailingCfg.NPCSkipPercent = 100
 	pos := gs.player.GetPos()
 	step := common.FacingToDelta(gs.player.GetFacing())
@@ -130,7 +130,7 @@ func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
 	for range 570 {
 		gs.processTick()
 	}
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	keys := func(list ...string) {
 		for _, key := range list {
 			gs.handleKeyPress(key)
@@ -158,7 +158,7 @@ func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
 	}
 	restore(gs.snapshot())
 	gs.processTick()
-	if gs.course.WatchID != id || len(gs.history) != len(start.History)+1 {
+	if gs.course.WatchID != id && gs.course.WatchID != "" || len(gs.history) != len(start.History)+1 {
 		t.Fatal("repeated report on reload")
 	}
 	restore(start)

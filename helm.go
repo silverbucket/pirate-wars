@@ -268,7 +268,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		}
 		note = kind + " · " + rangeLabel
 		if ship := gs.npcs.GetByID(focus.GetID()); ship != nil {
-			if gs.company.Spyglass == glassCaptain {
+			if gs.company.hasGlass() {
 				title = fmt.Sprintf("%s   %d / %d", focus.GetFlag(), ExamineData.CurrentIndex(), ExamineData.Count())
 				cargo := fmt.Sprintf("%d %s", ship.TraderAmount(), ship.TraderGood().Label())
 				if ship.TraderAmount() == 0 {
@@ -288,7 +288,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				} else if sailing.ClassifyPointOfSail(ship.GetFacing(), gs.wind.Facing) == sailing.PointIrons {
 					status = "In irons toward "
 				}
-				if gs.company.Spyglass == glassCaptain {
+				if gs.company.hasGlass() {
 					note += "\n" + status + dest.GetName()
 				} else {
 					note += " · " + status + dest.GetName()

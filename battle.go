@@ -274,7 +274,7 @@ func (gs *GameState) battleTick() {
 func (gs *GameState) winBattle(ship *npc.Npc) {
 	report := gs.reportBattle(ship)
 	ship.Concede()
-	if hero := gs.company.specialist(masterGunner); hero != nil {
+	if hero := gs.company.holder(gunner); hero != nil {
 		hero.XP++
 	}
 	gs.record(logEntry{Event: logEvent(ship.GetName() + " struck their colours")})

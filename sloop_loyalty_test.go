@@ -32,8 +32,8 @@ func TestSloopLoyalty(t *testing.T) {
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
-	gs.company.Companions[0].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.Officers[1].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	for range gs.order.ports {
 		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
 			break
@@ -95,7 +95,7 @@ func TestSloopLoyalty(t *testing.T) {
 	gs.hold.Gold = 28
 	keys("B", "B")
 	reload(gs.snapshot())
-	if gs.hold.Gold != 22 || gs.hold.Cargo.Total() != 5 || gs.company.readyHands() != 8 || gs.company.Away.Name != "" || gs.company.Companions[0].PayTrust != 1 || gs.fleet.Destination != "" {
+	if gs.hold.Gold != 22 || gs.hold.Cargo.Total() != 5 || gs.company.readyHands() != 8 || gs.company.Away.Name != "" || gs.company.Officers[1].PayTrust != 1 || gs.fleet.Destination != "" {
 		t.Fatal("buyback must restore crew and cargo once")
 	}
 	for _, misses := range []int{-1, 2, 3} {

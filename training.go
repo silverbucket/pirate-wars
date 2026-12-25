@@ -15,18 +15,18 @@ const trainingGoal = 80
 const lastHeroID = len(portraitStyles) - 2
 
 func (c *shipCompany) nextPromotion() int {
-	id := max(common.TotalTowns+1, c.Away.Home+1, c.Command.ID)
+	id := max(common.TotalTowns+1, c.Command.ID)
 	for _, e := range c.Memorial {
 		id = max(id, e.Home+1)
 	}
-	for i := 0; i <= len(c.Companions); i++ {
-		id = max(id, c.hero(i).Home+1)
+	for _, h := range c.people() {
+		id = max(id, h.Home+1)
 	}
 	return id
 }
 
 func (c *shipCompany) trainingRate() int {
-	mate := c.specialist(firstMate)
+	mate := c.holder(firstMate)
 	if mate == nil {
 		return 1
 	}
@@ -48,10 +48,10 @@ func (gs *GameState) trainHands() {
 		return
 	}
 	c.Teacher = c.Captain
-	if mentor := c.specialist(firstMate); mentor != nil {
+	if mentor := c.holder(firstMate); mentor != nil {
 		c.Teacher = mentor.Name
 	}
-	report := "A hand passed the watch trial · K, U to review"
+	report := "A hand is ready to be an officer · Crew (K)"
 	gs.record(logEntry{Event: logEvent(report)})
 	if gs.activeNotice() == "" {
 		gs.setNotice(report)
@@ -79,57 +79,38 @@ func (gs *GameState) graduateNameTaken(name string) bool {
 			return true
 		}
 	}
-	if strings.EqualFold(name, gs.company.Away.Name) || gs.captainNameTaken(name) || strings.EqualFold(name, gs.company.Captain) {
+	if gs.captainNameTaken(name) || strings.EqualFold(name, gs.company.Captain) {
 		return true
-	}
-	for _, h := range gs.company.Companions {
-		if strings.EqualFold(name, h.Name) {
-			return true
-		}
 	}
 	return false
 }
 
-func (gs *GameState) promoteHand() {
+// promoteReason is empty when a trained hand can become an officer.
+func (gs *GameState) promoteReason() string {
 	c := &gs.company
-	if gs.companyPage != handsPage || gs.sheetOpen || c.readyHands() < 2 || c.Training != trainingGoal {
-		return
+	switch {
+	case c.nextPromotion() > lastHeroID || c.Training != trainingGoal:
+		return "Nobody is ready yet."
+	case c.readyHands() < 2:
+		return "Needs two ready hands."
 	}
-	id := c.nextPromotion()
-	if id > lastHeroID {
-		return
-	}
-	hero := gs.graduate(id)
-	c.Hands--
-	c.Training, c.Teacher = 0, ""
-	c.Companions = append(c.Companions, hero)
-	gs.heroIndex = len(c.Companions)
-	gs.companyPage = heroesPage
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s promoted · Trained by %s", hero.Name, hero.Mentor))})
+	return c.berthReason()
 }
 
-func (gs *GameState) trainingRow() overlayRow {
+func (gs *GameState) promoteHand() {
 	c := &gs.company
-	row := overlayRow{kind: rowCallout, icon: bellIcon, text: fmt.Sprintf("Watch training · %d / %d", c.Training, trainingGoal), subtext: fmt.Sprintf("At %d points you can promote a deckhand to hero. Sail one tile for 1 point.", trainingGoal)}
-	if mentor := c.specialist(firstMate); mentor != nil {
-		row.subtext = fmt.Sprintf("%s trains deckhands · %d points per tile · Promote a deckhand at %d", mentor.Name, c.trainingRate(), trainingGoal)
+	if gs.companyPage != crewPage {
+		return
 	}
-	id := c.nextPromotion()
-	switch {
-	case id > lastHeroID:
-		row.text, row.subtext = "All watch promotions awarded", "Review your heroes and assignments."
-	case c.readyHands() < 2:
-		row.subtext = "Need two ready hands. Recruit or wait for recovery."
-	case c.Training == trainingGoal:
-		hero := gs.graduate(id)
-		row.icon = portraitIcon + menuIcon(gs.face(id+1))
-		row.text = hero.Name + " · Passed the watch trial"
-		row.subtext = "“I’ve passed my watch trial. Will you promote me, Captain?”"
-		row.detail = fmt.Sprintf("Trained by %s · One deckhand becomes a hero with 1 XP", hero.Mentor)
-		if penalty := c.watchPenalty(c.readyHands() - 1); penalty > 0 {
-			row.detail = fmt.Sprintf("1 XP · Costs 1 hand · %d ready after · −%d%% speed", c.readyHands()-1, penalty)
-		}
-		row.buttons = []overlayAction{{label: "Promote (M)", style: btnInfo, do: gs.promoteHand}}
+	if reason := gs.promoteReason(); reason != "" {
+		gs.setNotice(reason)
+		return
 	}
-	return row
+	hero := gs.graduate(c.nextPromotion())
+	c.Hands--
+	c.Training, c.Teacher = 0, ""
+	c.Officers = append(c.Officers, hero)
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s promoted · Trained by %s", hero.Name, hero.Mentor))})
+	gs.setNotice(hero.Name + " is an officer now · Give them a post (P)")
+	gs.openPerson(len(c.Officers) - 1)
 }

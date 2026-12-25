@@ -48,17 +48,24 @@ func TestHomecoming(t *testing.T) {
 		}
 		t.Fatal("failed to arrive")
 	}
+	open := func(names ...string) {
+		keys("K")
+		gs.openPerson(1)
+		gs.refreshActionBar()
+		keys(names...)
+	}
 	home := gs.player.GetPos()
-	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape", "K", "Right", "Z", "4")
-	if gs.companyPage != bondsPage {
+	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape", "K", "P", "4", "Enter", "Space", "Escape", "Space")
+	if gs.companyPage != supperPage {
 		t.Fatal("skipped ambition")
 	}
-	keys("Escape", "Q", "Escape", "Enter", "T", "W", "Escape", "Escape")
+	keys("2", "K", "Enter", "T", "W", "Escape", "Escape")
 	sail()
-	keys("Enter", "K", "Z")
-	tap("Homecoming (4)")
+	keys("Enter")
+	open()
+	tap("Homecoming (Space)")
 	keys("1", "2")
-	if gs.companyPage != homecomingPage || gs.company.Officer.Homecoming != noHomecoming || !strings.Contains(gs.homecomingReason(&gs.company.Officer), "Moon Key") {
+	if gs.companyPage != homecomingPage || gs.company.Officers[1].Homecoming != noHomecoming || !strings.Contains(gs.homecomingReason(&gs.company.Officers[1]), "Moon Key") {
 		t.Fatal("expected a return to the town of recruitment")
 	}
 	keys("K")
@@ -67,29 +74,29 @@ func TestHomecoming(t *testing.T) {
 	sail()
 	before := gs.snapshot()
 	flag := gs.adjacentDockTown().GetFlag()
-	keys("K", "Z", "4", "Escape", "4")
+	open("Space", "Escape", "Space")
 	tap("Town (2)")
 	keys("K")
 	reload(gs.snapshot())
-	h := &gs.company.Officer
+	h := &gs.company.Officers[1]
 	if h.Homecoming != publicLegacy || h.XP != 2 || gs.standing(flag).Score != 1 || !strings.Contains(gs.bondEntries(h)[1].subtext, "quay") {
 		t.Fatal("lost public ending")
 	}
 	reload(before)
 	gs.changeStanding(flag, 3)
-	keys("K", "Z", "4", "2")
+	open("Space", "2")
 	if gs.companyPage != homecomingPage {
 		t.Fatal("spent choice at maximum standing")
 	}
 	keys("1", "K")
 	reload(gs.snapshot())
-	keys("K", "Z", "4", "2")
-	h = &gs.company.Officer
+	open("Space", "2")
+	h = &gs.company.Officers[1]
 	if h.Homecoming != personalLegacy || h.XP != 3 || gs.standing(flag).Score != 3 || !strings.Contains(gs.bondEntries(h)[1].subtext, "diver") {
 		t.Fatal("lost or repeated personal ending")
 	}
 	for _, choice := range []homecomingChoice{personalLegacy, publicLegacy + 1} {
-		before.Company.Officer.Homecoming = choice
+		before.Company.Officers[1].Homecoming = choice
 		if before.Company.valid() {
 			t.Fatal("invalid homecoming accepted")
 		}

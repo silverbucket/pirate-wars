@@ -152,14 +152,10 @@ func (gs *GameState) backdrop() (string, int) {
 		}
 		return "harbor", harbor
 	case world.ViewTypeCrew:
-		switch gs.companyPage {
-		case captainPage:
+		if gs.companyPage == captainPage {
 			return "ship", 0
-		case handsPage:
-			return "ship", 2
-		case postsPage:
-			return "ship", 3
 		}
+		return "ship", 2
 	case world.ViewTypeLog, world.ViewTypeCreator, world.ViewTypeQuitConfirm, world.ViewTypeHelp:
 		return "ship", 0
 	}
@@ -283,13 +279,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
 	panel, buttons := gs.overlayLayout(gs.currentOverlayScreen())
-	if gs.inCompany() {
-		buttons = append(buttons, gs.companyButtons()...)
-	}
 	_, km := actionBarContext()
-	if ViewType == world.ViewTypeDock && gs.dockPage == dockPagePartWays {
-		km = KeyMap{quitItem()}
-	}
 	x := panel.Min.X + overlayPadding
 	if gs.scenicPage() {
 		x = 32
@@ -307,7 +297,7 @@ func (gs *GameState) menuButtons() []button {
 			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
 				continue
 			}
-		case "Log":
+		case "Crew", "Log":
 			if ViewType != world.ViewTypeDock {
 				continue
 			}

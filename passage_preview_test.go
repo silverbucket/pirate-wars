@@ -29,7 +29,7 @@ func TestComparePassagesBeforeSailing(t *testing.T) {
 		t.Fatal("manual leg did not get a single estimate")
 	}
 	press("C", "P", "P")
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	before := gs.snapshot()
 	press("V", "2")
 	if gs.preview == nil || gs.preview.selected != 1 || !reflect.DeepEqual(gs.snapshot(), before) {

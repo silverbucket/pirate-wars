@@ -29,14 +29,14 @@ func TestMemorialAcrossReload(t *testing.T) {
 		keys("Space")
 	}
 	gs.company.Hands = 11
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "V", "E", "K")
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
 	for range 577 {
 		gs.processTick()
 	}
-	h := &gs.company.Companions[0]
+	h := &gs.company.Officers[1]
 	h.Profile.Scars, h.Profile.Health = 1, 50
 	h.FavorDone = true
-	gs.company.Spyglass = h.glassID()
+	gs.company.Spyglass = 1
 	keys("H", "D")
 	if !strings.Contains(gs.boardRow(gs.hailedTrader()).subtext, "dies") {
 		t.Fatal("missing fatal injury preview")
@@ -51,10 +51,6 @@ func TestMemorialAcrossReload(t *testing.T) {
 		t.Fatal("treatment did not save the companion")
 	}
 	reload(injury)
-	keys("K", "Right", "Q", "K")
-	if gs.company.Officer.Profile.Mortal {
-		t.Fatal("promoted a dying companion")
-	}
 	for range 180 {
 		gs.processTick()
 	}
@@ -66,20 +62,20 @@ func TestMemorialAcrossReload(t *testing.T) {
 	}
 	reload(gs.snapshot())
 	c := &gs.company
-	if len(c.Memorial) != 1 || len(c.Companions) != 0 || c.specialist(masterAtArms) != nil || c.helmsman() != nil || c.Spyglass != glassStowed || c.favors() != 1 {
+	if len(c.Memorial) != 1 || len(c.Officers) != 1 || c.holder(firstMate) != nil || !c.hasGlass() || c.favors() != 1 {
 		t.Fatalf("incorrect roster after death: %+v", c)
 	}
-	keys("K", "Y")
+	keys("K", "M")
 	e := c.Memorial[0]
-	if e.Tick != 817 || e.Name != h.Name || e.Home != h.Home || e.XP != 1 || !strings.Contains(e.Post, "Helm") || gs.crewScreen().subtitle != h.Name {
+	if e.Tick != 817 || e.Name != h.Name || e.Home != h.Home || e.XP != 1 || e.Post != "First mate" || gs.crewScreen().subtitle != h.Name {
 		t.Fatalf("lost service history: %+v", e)
 	}
 	keys("K", "Enter", "H", "R")
-	if gs.canHire(gs.localRecruit()) || len(c.Companions) != 0 {
+	if gs.canHire(gs.localRecruit()) || len(c.Officers) != 1 {
 		t.Fatal("rehired deceased officer")
 	}
 	bad := gs.snapshot()
-	bad.Company.Memorial[0].Home = c.Officer.Home
+	bad.Company.Memorial[0].Home = c.Officers[0].Home
 	if c.Memorial[0].Home != e.Home || bad.Company.valid() {
 		t.Fatal("duplicate identity in memorial")
 	}
@@ -92,13 +88,13 @@ func TestMemorialReservesPromotionIdentity(t *testing.T) {
 	c.Teacher = c.Captain
 	hero := gs.graduate(id)
 	c.Teacher = ""
-	c.Companions = append(c.Companions, hero)
-	gs.loseCompanion(0)
+	c.Officers = append(c.Officers, hero)
+	gs.loseOfficer(1)
 	if c.nextPromotion() != id+1 || !gs.graduateNameTaken(hero.Name) || !c.valid() {
 		t.Fatal("lost promotion identity")
 	}
-	c.Companions = append(c.Companions, gs.recruits[0])
-	gs.loseCompanion(0)
+	c.Officers = append(c.Officers, gs.recruits[0])
+	gs.loseOfficer(1)
 	gs.turnMemorial(1)
 	if gs.memorialScreen().subtitle != hero.Name {
 		t.Fatal("could not revisit first memorial")

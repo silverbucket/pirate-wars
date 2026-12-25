@@ -38,12 +38,10 @@ func (gs *GameState) castPortraits() {
 		}
 	}
 	recoverStyle(gs.company.Command.ID-1, gs.company.Captain)
-	recoverStyle(gs.company.Away.Home, gs.company.Away.Name)
 	for _, e := range gs.company.Memorial {
 		recoverStyle(e.Home, e.Name)
 	}
-	for i := 0; i <= len(gs.company.Companions); i++ {
-		h := gs.company.hero(i)
+	for _, h := range gs.company.people() {
 		recoverStyle(h.Home, h.Name)
 	}
 	used := map[int]bool{}

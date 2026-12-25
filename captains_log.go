@@ -141,11 +141,13 @@ func (gs *GameState) logScreen() overlayScreen {
 func (gs *GameState) closeLog() { ViewType = gs.logReturnView }
 
 func logItem() keyItem {
-	return keyItem{key: []string{"G"}, label: "Log", cat: KeyCatAux, exec: func(gs *GameState) {
-		gs.logReturnView = ViewType
-		gs.logPage = 0
-		ViewType = world.ViewTypeLog
-	}}
+	return keyItem{key: []string{"G"}, label: "Log", cat: KeyCatAux, exec: (*GameState).openLog}
+}
+
+func (gs *GameState) openLog() {
+	gs.logReturnView = ViewType
+	gs.logPage = 0
+	ViewType = world.ViewTypeLog
 }
 
 func logKeyMap() KeyMap {

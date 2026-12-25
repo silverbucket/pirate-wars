@@ -24,7 +24,10 @@ func (gs *GameState) checkMutiny() bool {
 }
 
 func (gs *GameState) guaranteeReason() string {
-	h := gs.company.Officer
+	h := gs.company.spokesman()
+	if h == nil {
+		return "No officer aboard to speak for you."
+	}
 	if h.Vouched {
 		return "This officer has already vouched for you."
 	}
@@ -53,7 +56,7 @@ func (gs *GameState) answerCrew(key string) {
 		if gs.guaranteeReason() != "" {
 			return
 		}
-		h := &gs.company.Officer
+		h := gs.company.spokesman()
 		h.Vouched = true
 		h.Promise = payPromise{Captain: gs.company.Command.ID, State: promised}
 		day, due := gs.payday()
@@ -92,6 +95,10 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		pay += fmt.Sprintf(" Short %dg.", cost-gs.hold.Gold)
 	}
 	reason := gs.guaranteeReason()
+	face, name := hatIcon, "an officer"
+	if h := gs.company.spokesman(); h != nil {
+		face, name = portraitIcon+menuIcon(gs.face(h.Home+1)), h.Name
+	}
 	day, due := gs.payday()
 	pay += fmt.Sprintf(" Regular wages of %dg are still due on day %d.", crewPay(gs.company.Hands), day)
 	offer := fmt.Sprintf("Once per officer. Morale rises to %d. You promise %dg on day %d.", u.Morale+20, due, day)
@@ -108,7 +115,7 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   %s aboard", gs.company.Hands, u.Morale, mealCount(gs.mealsLeft()))},
 		{text: "The hands have stopped work. The ship’s clock is paused."},
 		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
-		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Officer.Home+1)), text: "Ask " + gs.company.Officer.Name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
+		{kind: rowCallout, icon: face, text: "Ask " + name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
 		{text: hint},
 		{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}},

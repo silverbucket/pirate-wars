@@ -16,8 +16,6 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
 	// Isolate the ordinary crew’s baseline from character bonuses.
-	gs.company.Profile.Attributes = startingAttributes("")
-	gs.company.Officer.Profile.Attributes = startingAttributes("")
 	gs.hold.Gold = 5
 	gs.stores.Food = 1
 	for range 2*gs.clock.TicksPerDay() - 1 {

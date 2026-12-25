@@ -75,11 +75,9 @@ func (gs *GameState) resolvePromises(outcome promiseState) bool {
 		gs.record(logEntry{Event: logEvent(msg)})
 		gs.setNotice(msg)
 	}
-	for i := 0; i <= len(c.Companions); i++ {
-		resolve(c.hero(i))
+	for _, h := range c.people() {
+		resolve(h)
 	}
-	resolve(&c.Away)
-	resolve(&c.Former.Hero)
 	return resolved
 }
 
@@ -90,9 +88,9 @@ func (gs *GameState) promiseDetail(h *officer) string {
 	}
 	switch h.Promise.morale(gs.company.Command.ID) {
 	case 2:
-		return "You kept your word. With me as first officer, the crew gains 2 extra morale on payday."
+		return "You kept your word. When I speak for you, payday lifts morale 2 more."
 	case -2:
-		return "You broke your word. With me as first officer, the crew gains 2 less morale on payday."
+		return "You broke your word. When I speak for you, payday lifts morale 2 less."
 	}
-	return gs.company.trustDetail(h)
+	return ""
 }

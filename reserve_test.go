@@ -51,7 +51,7 @@ func TestReserveProtectsRefitsAndHiring(t *testing.T) {
 	}{
 		{"repair", gs.repairCost(), gs.repairHull},
 		{"sails", gs.economyCfg.SailUpgradeCost, gs.buyFineSails},
-		{"hero", gs.company.heroCost(), gs.hireHero},
+		{"hero", heroPrice, gs.hireHero},
 	} {
 		t.Run(order.name, func(t *testing.T) {
 			gs.hold.Gold = wages + order.cost - 1

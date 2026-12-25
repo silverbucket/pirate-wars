@@ -1,32 +1,12 @@
 package main
 
-import "fmt"
-
-const bondsPerPage = 5
-
-func (gs *GameState) openBonds() {
-	if gs.companyPage != heroesPage && gs.companyPage != postsPage && gs.companyPage != bondsPage {
-		return
-	}
-	gs.sheetOpen = false
-	gs.companyPage = bondsPage
-	gs.bondPage = 0
-}
-
 // Memories refer to people, even after they change posts or leave the ship.
 func (c *shipCompany) bondName(id int) string {
 	if id == c.Command.ID {
 		return c.Captain
 	}
-	for i := 0; i <= len(c.Companions); i++ {
-		if h := c.hero(i); h.Home+1 == id {
-			return h.Name
-		}
-	}
-	for _, h := range []*officer{&c.Away, &c.Former.Hero} {
-		if h.Name != "" && h.Home+1 == id {
-			return h.Name
-		}
+	if h := c.person(id); h != nil {
+		return h.Name
 	}
 	for _, e := range c.Memorial {
 		if e.Home+1 == id {
@@ -55,12 +35,10 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 	if !h.AmbitionDone {
 		add(bookIcon, h.Background+" · "+h.Ambition, personalStories[h.goal()])
 	}
-	favor, good := h.favor()
+	favor, _ := h.favor()
 	if h.FavorDone {
 		add(mugIcon, favor+" · Favor complete", h.ambitionText())
-	} else {
-		add(mugIcon, favor, fmt.Sprintf("At Recruit (H), open Crew requests (C). Give 1 %s to %s with F.", good.Label(), h.Name))
-	}
+	} // Until then the page shows the request with its own button.
 	if h.AmbitionDone {
 		story := homecomings[h.goal()]
 		switch h.Homecoming {
@@ -100,12 +78,8 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 			add(purseIcon, "I stood up for the captain", "I can only give the crew my word once.")
 		}
 	}
-	if h.Fear.Remaining > 0 {
-		detail := "I won’t hold the new captain responsible for my scar."
-		if h.afraidOf(c.Command.ID) {
-			detail = fmt.Sprintf("I won’t board yet. Let me steer a course for %d more tiles.", h.Fear.Remaining)
-		}
-		add(portrait(h.Fear.Captain), "Left me wounded · "+c.bondName(h.Fear.Captain), detail)
+	if h.Profile.Scars > 0 {
+		add(anchorIcon, "My scars", "A wound went untreated for a day. I’ll carry that for good.")
 	}
 	for id, treated := range h.CaredBy {
 		if !treated {
@@ -121,10 +95,6 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 		}
 		add(portrait(id), "Treated my wounds · "+c.bondName(id), detail)
 	}
-	if t, side := c.trial(h); t != nil {
-		title, line := c.trialStory(t, side)
-		add(portrait(h.Home+1), "Helm trial · "+title, line)
-	}
 	if h.Sponsored {
 		add(purseIcon, "My first day · +1 XP", recruitStories[h.goal()].memory)
 	}
@@ -132,51 +102,4 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 		add(wheelIcon, "My mentor · "+h.Mentor, "I learned my trade on the watch before earning a post.")
 	}
 	return entries
-}
-
-func (gs *GameState) moveCrewSelection(step int) {
-	if gs.sheetOpen {
-		gs.selectStat(step)
-		return
-	}
-	if gs.companyPage == bondsPage {
-		n := len(gs.bondEntries(gs.company.hero(gs.heroIndex)))
-		gs.bondPage = max(0, min((n-1)/bondsPerPage, gs.bondPage+step))
-	}
-}
-
-func (gs *GameState) bondsScreen() overlayScreen {
-	c := &gs.company
-	h := c.hero(gs.heroIndex)
-	entries := gs.bondEntries(h)
-	pages := (len(entries) + bondsPerPage - 1) / bondsPerPage
-	page := min(gs.bondPage, pages-1)
-	start := page * bondsPerPage
-	rows := []overlayRow{
-		{kind: rowSection, text: "Trust in Captain " + c.Captain + " (you)"},
-		{kind: rowCallout, height: 66, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: h.trustSummary(c.Command.ID), subtext: "As first officer · +2 pay morale at +3 trust, −2 at −3 trust."},
-		{kind: rowSection, text: fmt.Sprintf("My story   ·   %d / %d", page+1, pages)},
-	}
-	rows = append(rows, entries[start:min(len(entries), start+bondsPerPage)]...)
-	if pages > 1 {
-		rows = append(rows, overlayRow{buttons: []overlayAction{
-			{label: "Back a page (↑)", disabled: page == 0, do: func() { gs.moveCrewSelection(-1) }},
-			{label: "More (↓)", disabled: page+1 == pages, do: func() { gs.moveCrewSelection(1) }},
-		}})
-	}
-	if len(c.Companions) > 0 {
-		rows = append(rows, gs.heroControls())
-	}
-	buttons := []overlayAction{{label: "Profile (P)", style: btnInfo, do: gs.toggleProfile}}
-	if h.AmbitionDone && h.Homecoming == noHomecoming {
-		buttons = append(buttons, overlayAction{label: "Homecoming (4)", style: btnSuccess, do: gs.openHomecoming})
-	}
-	if gs.canInvite() {
-		buttons = append(buttons, overlayAction{label: "Supper (Space)", style: btnSuccess, do: gs.openConversation})
-	} else if c.wantsToTalk(h) {
-		buttons = append(buttons, overlayAction{label: "Talk (Space)", style: btnSuccess, do: gs.openConversation})
-	}
-	buttons = append(buttons, overlayAction{label: "Roster (Esc)", style: btnGhost, do: gs.backFromCrew})
-	rows = append(rows, overlayRow{buttons: buttons})
-	return overlayScreen{title: "Bonds", subtitle: h.Name, rows: rows}
 }
