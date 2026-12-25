@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"os"
 	"slices"
 	"strings"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/town"
 )
 
@@ -204,7 +204,7 @@ func (gs *GameState) defeatPage() scenePage {
 }
 
 func fileExists(path string) bool {
-	_, err := os.Stat(path)
+	_, err := storage.Read(path)
 	return err == nil
 }
 

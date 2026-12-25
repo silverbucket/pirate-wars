@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pirate Wars</title>
+<link rel="icon" href="icon.png">
+<style>
+  body { margin: 0; background: #0b1622; color: #e8d9b0; font: 18px/1.5 Georgia, serif; }
+  #status { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; background: #0b1622; }
+  #status[hidden] { display: none; }
+  progress { width: min(320px, 70vw); justify-self: center; accent-color: #d8a94a; }
+</style>
+</head>
+<body>
+<div id="status"><div id="text" role="status">Loading Pirate Wars…</div><progress id="bar" max="1" value="0"></progress></div>
+<script src="wasm_exec.js?v=@BUILD@"></script>
+<script>
+const box = document.getElementById("status"), text = document.getElementById("text"), bar = document.getElementById("bar");
+function say(message) { text.textContent = message; bar.remove(); box.hidden = false; }
+
+// The game takes every key it sees. Leave these to the browser, so a player can
+// still reload the page, and Cmd+R isn't mistaken for the R command.
+for (const type of ["keydown", "keyup"]) {
+  addEventListener(type, e => {
+    if (e.metaKey || ["F5", "F11", "F12"].includes(e.key) || (e.ctrlKey && e.key.toLowerCase() === "r")) e.stopImmediatePropagation();
+  }, true);
+}
+
+async function start() {
+  if (location.protocol === "file:") return say("The browser version needs a web server. PLAY.txt explains how to start one.");
+  const response = await fetch("game.wasm?v=@BUILD@");
+  if (!response.ok) throw new Error(`game.wasm: ${response.status}`);
+  // Content-Length counts compressed bytes, so use the size known at build time.
+  const chunks = [], reader = response.body.getReader();
+  for (let size = 0;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.length;
+    bar.value = Math.min(1, size / @SIZE@);
+  }
+  const go = new Go();
+  let code = 0;
+  go.exit = c => { code = c; };
+  const bytes = await new Blob(chunks).arrayBuffer();
+  const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
+  text.textContent = "Drawing the chart…";
+  // The game adds its canvas once the world is built.
+  new MutationObserver((_, watch) => {
+    const canvas = document.querySelector("canvas");
+    if (canvas) { watch.disconnect(); box.hidden = true; canvas.focus(); }
+  }).observe(document.body, { childList: true });
+  await go.run(instance);
+  document.querySelector("canvas")?.remove();
+  say(code ? "The game stopped unexpectedly. Your last save is safe. Reload the page to sail again."
+           : "Fair winds, Captain. Close this tab, or reload the page to sail again.");
+}
+start().catch(err => { console.error(err); say("Pirate Wars could not start. Reload the page to try again."); });
+</script>
+</body>
+</html>

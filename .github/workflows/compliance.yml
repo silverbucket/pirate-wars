@@ -52,3 +52,20 @@ jobs:
     - name: Build and verify native package
       if: matrix.go-version == 'stable'
       run: make package
+
+  web-and-windows:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+
+    - name: Package for the browser and check saves in Chrome
+      run: make test-web
+
+    - name: Package for Windows
+      run: make package-windows

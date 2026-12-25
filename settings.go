@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"pirate-wars/cmd/storage"
 )
 
 type gameSettings struct {
@@ -14,7 +16,7 @@ type gameSettings struct {
 func readSettings(dir string) gameSettings {
 	path := filepath.Join(dir, "settings.json")
 	var s gameSettings
-	if data, err := os.ReadFile(path); err == nil && json.Unmarshal(data, &s) != nil {
+	if data, err := storage.Read(path); err == nil && json.Unmarshal(data, &s) != nil {
 		s = gameSettings{}
 	}
 	s.path = path
@@ -32,7 +34,7 @@ func (gs *GameState) saveSettings() {
 		return
 	}
 	data, err := json.Marshal(gs.settings)
-	if err != nil || os.MkdirAll(filepath.Dir(path), 0700) != nil || writeAtomic(path, data) != nil {
+	if err != nil || storage.Write(path, data) != nil {
 		gs.setNotice("Settings changed for this session only")
 	}
 }

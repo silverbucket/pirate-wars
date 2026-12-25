@@ -36,3 +36,22 @@ clean:
 .PHONY: package
 package:
 	sh scripts/package.sh
+
+.PHONY: package-web
+package-web:
+	GOOS=js GOARCH=wasm sh scripts/package.sh
+
+.PHONY: package-windows
+package-windows:
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 sh scripts/package.sh
+
+# Build the browser version and serve it to this computer only.
+.PHONY: play-web
+play-web: package-web
+	go run ./scripts/web
+
+# Storage rules under Node, then the packaged game in a real Chrome.
+.PHONY: test-web
+test-web: package-web
+	GOOS=js GOARCH=wasm go test -count=1 -exec "$$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/storage
+	PIRATE_WARS_WEB="$(CURDIR)/dist/pirate-wars-web.zip" go test -v -count=1 ./scripts/web

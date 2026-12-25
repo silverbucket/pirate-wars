@@ -67,4 +67,10 @@ func (gs *GameState) drawSplash(dst *ebiten.Image) {
 	for _, b := range gs.buttons {
 		gs.drawMenuButton(dst, b)
 	}
+	if gs.storageNote != "" {
+		r := image.Rect(520, 728, 1110, 772)
+		fillRoundedRect(dst, r, 6, colorNoticeBg)
+		strokeRoundedRect(dst, r, 6, 1.2, colorWarn)
+		drawTextCentered(dst, gs.storageNote, r.Min.X+r.Dx()/2, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceMedium()))/2, gfx.FaceMedium(), colorWarn)
+	}
 }

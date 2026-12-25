@@ -14,7 +14,18 @@ Build with `make` and launch `./pirate-wars`. Keep `sailing.cfg` and
 `economy.cfg` next to the executable. The game checks there first,
 then the working directory for development builds. Each launch writes
 `pirate-wars/pirate-wars.log` under the user cache directory. If the
-cache is unavailable, the game sends logs to standard error.
+cache is unavailable, the game sends logs to standard error. Normal play
+logs nothing. Add `-log=debug` for detail.
+
+### In a browser
+
+Run `make play-web`, then open http://localhost:8017. The game is served
+to your computer only. Saves, settings and unlocks stay in that browser at
+that address. If the browser blocks storage, the title screen says so.
+
+`make package-web` writes `dist/pirate-wars-web.zip`, with `index.html` at
+its root for a web host. `make test-web` needs Node and Chrome. It sails,
+saves, reloads the page, closes the browser and loads the same voyage.
 
 ### Native packages
 
@@ -23,7 +34,9 @@ Extract the archive in `dist/` and read `PLAY.txt`. The macOS ZIP
 contains an ad hoc signed app for local testing. Public distribution
 still needs Developer ID signing and notarization. The app reads
 its configuration from `Contents/Resources`. The Linux tarball keeps
-both configuration files beside the executable.
+both configuration files beside the executable. `make package-windows`
+builds a Windows ZIP from any machine. It's unsigned, so Windows warns
+before the first launch. Nobody has run it on a real PC yet.
 
 ## Overview
 

@@ -1,8 +1,13 @@
 PIRATE WARS
 
-Extract the entire archive. On macOS open Pirate Wars.app. On Linux
-open a terminal in this folder and run ./pirate-wars. Keep the two
-.cfg files with the game. You need a graphical desktop.
+Extract the entire archive. On macOS open Pirate Wars.app. On Windows
+run pirate-wars.exe. Windows may warn that the publisher is unknown.
+On Linux open a terminal in this folder and run ./pirate-wars. Keep the
+two .cfg files with the game. You need a graphical desktop.
+
+The browser version needs a web server. With Python installed, open a
+terminal in its folder, run  python3 -m http.server 8017  and visit
+http://localhost:8017. Always use the same address to find your saves.
 
 First voyage
 Press F for a guided letter delivery. Follow the prompts on the left.
@@ -26,7 +31,9 @@ Save and return
 At sea press V, then S to save. This replaces the previous save.
 Quitting does not save. Next time press R on the title screen,
 then Space to resume. Saves live in the pirate-wars folder in
-your user configuration directory.
+your user configuration directory. In a browser, they live in that
+browser. Clearing its site data deletes them, and a private window
+forgets them when it closes.
 
 Finish a career
 Press V at sea to check your ambition. Earn a title or keep sailing
