@@ -111,11 +111,19 @@ game. It stands apart from your voyage, and nothing in it is saved.
   through them.
 * The compass shows the wind in blue. The red arc is too close to the wind
   to sail. The gold ring is the heading you ordered.
-* The brig is hunting you. Get 7.5 ship lengths away for six seconds to
-  escape. She is faster downwind. Your sloop is faster close to the wind.
+* **Q** fires your port guns and **E** your starboard guns. Each side loads
+  on its own, so you can save one.
+* The brig has twice your guns. Red water is where her loaded sides reach.
+  Green water is behind her. A shot from there runs the length of her decks
+  and does two and a half times the damage.
+* She gives up when her resolve runs out. So does your crew. **Y** strikes
+  your own colours.
+* You can also get away. Stay 7.5 ship lengths off for six seconds. She is
+  faster downwind. Your sloop is faster close to the wind.
 * **Space** pauses. Orders given while paused apply when you resume.
-  **F** doubles the speed. **R** restarts, **N** changes where you
-  start and **Esc** returns to the title.
+  **F** doubles the speed. **R** restarts and **Esc** returns to
+  the title. Before or after a fight, **N** changes where you
+  start and **V** picks a green or an able captain.
 
 ### Naval battles
 

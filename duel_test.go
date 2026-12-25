@@ -206,25 +206,52 @@ func TestQuitFromDuelIsNotAVoyage(t *testing.T) {
 	}
 }
 
-// The brig opening from the title can be escaped by sailing close to the
-// wind and lost by running from her.
-func TestDuelEscapeFromTheTitle(t *testing.T) {
-	for order, want := range map[float64]rules.Cause{330: rules.Escaped, 90: rules.Caught} {
-		gs := startDuel(t)
-		d := gs.duel
-		d.steer(order)
-		gs.handleKeyPress("Space")
-		gs.handleKeyPress("F")
-		runDuel(gs, 400)
-		if got := d.fight.Result().Cause; got != want {
-			t.Errorf("steering %v: %q, want %q", order, got, want)
-		}
-		if title, line := d.ending(); title == "" || line == "" {
-			t.Error("the ending says nothing")
-		}
-		gs.handleKeyPress("N")
-		if gs.duel.opening != 1 || gs.duel.now.Step != 0 || gs.duel.now.Gauge != -1 {
-			t.Error("N should open the next start")
-		}
+// Keys Q and E fire, a side that can't says why, and the last stand asks.
+func TestDuelGunnery(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	d.fire(rules.Port)
+	if d.orders.Fire[rules.Port] || d.blocked(rules.Port) != "Doesn't bear" {
+		t.Fatalf("port guns pointing away: %q", d.blocked(rules.Port))
+	}
+	gs.handleKeyPress("E")
+	if !d.orders.Fire[rules.Starboard] {
+		t.Fatal("E did not order the starboard guns")
+	}
+	gs.handleKeyPress("Space")
+	runDuel(gs, 1)
+	if len(d.now.Shots) == 0 || d.blocked(rules.Starboard) == "" || d.now.You.Load[rules.Port] != 1 {
+		t.Fatalf("after firing: %d shots, %q", len(d.now.Shots), d.blocked(rules.Starboard))
+	}
+	d.tell(rules.Moment{Kind: rules.LastStand, Actor: rules.A})
+	if !d.paused || !d.asking {
+		t.Fatal("the last stand did not stop the fight")
+	}
+	gs.handleKeyPress("Space")
+	if d.paused || d.asking {
+		t.Fatal("Space did not fight on")
+	}
+	gs.handleKeyPress("N")
+	gs.handleKeyPress("V")
+	gs.handleKeyPress("O")
+	if gs.duel != d {
+		t.Fatal("a stray key threw the fight away")
+	}
+	gs.handleKeyPress("Y")
+	if !d.asking || d.orders.Strike {
+		t.Fatal("Y struck without asking")
+	}
+	gs.handleKeyPress("Y")
+	runDuel(gs, 20)
+	if r := d.fight.Result(); r.Ships[rules.A].Outcome != rules.Struck {
+		t.Fatalf("struck, got %+v", r)
+	}
+	if title, _ := d.ending(); title != "You struck your colours" {
+		t.Fatalf("ending says %q", title)
+	}
+	gs.handleKeyPress("N")
+	gs.handleKeyPress("V")
+	if gs.duel.opening != 1 || gs.duel.rival != 1 || gs.duel.now.Step != 0 || gs.duel.now.Gauge != -1 {
+		t.Fatal("N and V should set up the next fight")
 	}
 }

@@ -5,16 +5,44 @@ import "math"
 // captain decides for a ship nobody is steering by hand. It works from the
 // same View and gives the same Orders as the player.
 type captain struct {
-	side  Side
-	skill int
-	next  int // step of the next decision
+	skill   int
+	next    int  // step of the next decision
+	awake   bool // a green captain is slow to see that this is a fight
+	style   style
+	falling bool // bearing away to get moving again
 }
 
-func newCaptain(side Side, s Ship, _ uint64) captain {
-	return captain{side: side, skill: s.Skill}
+// style is what a captain cares about when choosing a course. Each is a
+// score for a whole look ahead, in points.
+type style struct {
+	shot     float64 // a loaded side bears
+	rake     float64 // a loaded side bears down her length
+	exposed  float64 // lying in her loaded arc
+	raked    float64 // lying end-on in her loaded arc, or with her close astern
+	windward float64
+	distance float64 // for each length away from the range they like
+	likes    float64
+	pinched  float64 // for each degree too close to the wind
+	further  int     // seconds to look past the usual six
 }
 
-const lookahead = 6 * stepsPerSecond
+func newCaptain(s Ship) captain {
+	c := captain{skill: s.Skill, awake: s.Skill > 1}
+	c.style = style{shot: 8, rake: 5, exposed: 5, raked: 12, windward: 2, distance: 1, likes: 3, pinched: .1, further: 2}
+	if s.Skill == 1 {
+		// A green captain wants only to bring guns to bear.
+		c.style = style{shot: 4, distance: 1, likes: 2.5}
+	}
+	return c
+}
+
+const (
+	lookahead  = 6 * stepsPerSecond
+	lookEvery  = 6 // steps between looks along a course
+	slowToWake = 10 * stepsPerSecond
+	closeWind  = 60. // degrees off the wind that still give good way
+	outOfHand  = 4.3 // too far off to choose a course by looking ahead
+)
 
 // patience is how many steps a captain sails on between decisions.
 func (c *captain) patience() int { return 18 - 2*c.skill }
@@ -24,23 +52,116 @@ func (f *Fight) Decide(side Side) Orders {
 	return f.captains[side].decide(f.View(side))
 }
 
-// decide sails six seconds ahead on each course worth trying and takes the
-// one that ends closest to the other ship.
 func (c *captain) decide(v View) Orders {
-	if v.Step < c.next {
-		return Orders{}
+	if len(v.Shots) > 0 || v.You.H < 100 || v.Range <= FightingRange || v.Step >= slowToWake {
+		c.awake = true
+	}
+	var o Orders
+	if v.You.R <= 10 && v.Range <= roundRange {
+		o.Strike = true
+		return o
+	}
+	for _, b := range []Battery{Port, Starboard} {
+		o.Fire[b] = c.style.wantsShot(v, b)
+	}
+	if !c.awake || v.Step < c.next {
+		return o
 	}
 	c.next = v.Step + c.patience()
-	there := v.Foe.Position.Add(Forward(v.Foe.Heading).Scale(v.Foe.Speed * lookahead * StepSeconds))
-	best, order := math.Inf(-1), Orders{}
-	for _, heading := range v.courses() {
-		track := v.You.Track(v.Wind, heading, Full, lookahead)
-		score := -track[lookahead-1].Distance(there) - .002*math.Abs(Turn(v.You.Heading, heading))
-		if score > best {
-			best, order = score, Orders{Helm: true, Heading: heading, Sail: true, Trim: Full}
+	switch {
+	case c.stalled(v):
+		o.Helm, o.Heading, o.Sail, o.Trim = true, v.fallOff(), true, Full
+	case v.Range > outOfHand && c.awake:
+		o.Helm, o.Heading, o.Sail, o.Trim = true, v.close(), true, Full
+	default:
+		o.Helm, o.Heading, o.Sail, o.Trim = c.style.course(v)
+	}
+	return o
+}
+
+// stalled reports a ship that has lost her way close to the wind, until she
+// is moving well again. An able captain luffs up on purpose to make a ship
+// astern overshoot, and bears away only when the other ship has stopped too.
+func (c *captain) stalled(v View) bool {
+	if c.skill > 1 && !v.Foe.Sitting {
+		c.falling = false
+		return false
+	}
+	limit := .05
+	if c.falling {
+		limit = .12
+	}
+	c.falling = v.You.Speed < limit && (c.falling || v.Wind.OffWind(v.You.Heading) < closeWind)
+	return c.falling
+}
+
+// fallOff turns away from the wind on the present tack to gather way.
+func (v View) fallOff() float64 {
+	from := v.Wind.Downwind + 180
+	return from + math.Copysign(110, Turn(from, v.You.Heading))
+}
+
+// wantsShot decides whether a side that bears should fire.
+func (s style) wantsShot(v View, b Battery) bool {
+	return v.Aim(b).Ready() && v.Range <= FightingRange
+}
+
+// course tries each heading a few seconds ahead and scores what it leads to.
+func (s style) course(v View) (bool, float64, bool, Trim) {
+	best, heading, trim := math.Inf(-1), v.You.Heading, v.You.Trim
+	for _, h := range v.courses() {
+		for _, t := range []Trim{Full, Half} {
+			if score := s.score(v, h, t); score > best {
+				best, heading, trim = score, h, t
+			}
 		}
 	}
-	return order
+	return true, heading, true, trim
+}
+
+func (s style) score(v View, heading float64, trim Trim) float64 {
+	you, foe := v.You.sailing(), v.Foe
+	you.ordered, you.trim = snap(Compass(heading)), trim
+	score := -.004 * math.Abs(Turn(v.You.Heading, heading))
+	looks := (lookahead + s.further*stepsPerSecond) / lookEvery
+	for i := 1; i <= looks*lookEvery; i++ {
+		you.sail(v.Wind)
+		you.pos = you.pos.Add(Forward(you.heading).Scale(you.speed * StepSeconds))
+		foe.Position = foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * StepSeconds))
+		if i%lookEvery != 0 {
+			continue
+		}
+		seconds := float64(i) * StepSeconds
+		gap := you.pos.Distance(foe.Position)
+		look := -s.distance * math.Abs(gap-s.likes)
+		look -= float64(s.pinched * max(0, closeWind-v.Wind.OffWind(you.heading)))
+		if gap < 2.5*hullRadius {
+			look -= 6
+		}
+		if lead := foe.Position.Sub(you.pos).Dot(Forward(v.Wind.Downwind)); lead > .5 {
+			look += s.windward
+		}
+		if gap <= 4 && math.Abs(Turn(you.heading+180, Bearing(you.pos, foe.Position))) < 45 {
+			look -= s.raked // she need only turn to rake
+		}
+		for b := range 2 {
+			b := Battery(b)
+			if v.You.Load[b]+seconds/hulls[v.You.Hull].load >= 1 && gap <= roundRange && bears(you.pos, you.heading, b, foe.Position) {
+				look += s.shot
+				if !v.NoRake && raked(foe.Position, foe.Heading, you.pos, gap) == SternRake {
+					look += s.rake
+				}
+			}
+			if foe.Load[b]+seconds/hulls[v.Foe.Hull].load >= 1 && gap <= roundRange && bears(foe.Position, foe.Heading, b, you.pos) {
+				look -= s.exposed
+				if !v.NoRake && raked(you.pos, you.heading, foe.Position, gap) != NoRake {
+					look -= s.raked
+				}
+			}
+		}
+		score += look / float64(looks)
+	}
+	return snap(score) // equal courses must stay equal on every build
 }
 
 // courses lists the headings a captain weighs up.
@@ -48,4 +169,22 @@ func (v View) courses() []float64 {
 	from := v.Wind.Downwind + 180
 	h, foe := v.You.Heading, Bearing(v.You.Position, v.Foe.Position)
 	return []float64{h, h - 30, h + 30, h - 60, h + 60, h - 90, h + 90, from - 60, from + 60, foe, foe - 90, foe + 90}
+}
+
+// close is the course towards the other ship, on whichever tack serves if she
+// lies too near the wind. It goes round before the wind, never through it.
+func (v View) close() float64 {
+	from := v.Wind.Downwind + 180
+	now, to := Turn(from, v.You.Heading), Turn(from, Bearing(v.You.Position, v.Foe.Position))
+	if math.Abs(to) < closeWind {
+		tack := now
+		if math.Abs(now-to) > 90 {
+			tack = to
+		}
+		to = math.Copysign(closeWind, tack)
+	}
+	if now*to < 0 && math.Abs(now-to) < 180 {
+		return v.Wind.Downwind
+	}
+	return from + to
 }

@@ -18,8 +18,8 @@ func duel(seed uint64) Setup {
 		Version: SetupVersion, RulesID: RulesID, EncounterID: "test", Seed: seed,
 		Wind: Wind{Downwind: 90, Strength: 2},
 		Ships: [2]Ship{
-			{ShipID: "you", CaptainID: "a", Hull: Sloop, Position: Vec{-2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
-			{ShipID: "foe", CaptainID: "b", Hull: Brig, Position: Vec{2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "you", CaptainID: "a", Hull: Sloop, Morale: 80, Position: Vec{-2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "foe", CaptainID: "b", Hull: Brig, Morale: 80, Position: Vec{2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
 		},
 	}
 }
@@ -71,6 +71,7 @@ func scribble(rng *rand.Rand) Orders {
 	if rng.IntN(40) == 0 {
 		o.Sail, o.Trim = true, Trim(rng.IntN(3))
 	}
+	o.Fire = [2]bool{rng.IntN(20) == 0, rng.IntN(20) == 0}
 	return o
 }
 
@@ -84,7 +85,7 @@ func digest(f *Fight, seen []Moment) uint64 {
 // macOS, Linux and in the browser's WebAssembly. Record a new value only
 // when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
-	const want = "2e5c35fc97e62d0d"
+	const want = "b033e741666d1f53"
 	h := fnv.New64a()
 	for seed := range uint64(40) {
 		r := wander(seed, 1200)
@@ -97,6 +98,15 @@ func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
 			t.Fatalf("seed %d: a replay ended differently", seed)
 		}
 		fmt.Fprintln(h, digest(f, seen))
+		if seed < 10 { // captains must reach the same decisions too
+			s := duel(seed)
+			s.Ships[A].Skill, s.Ships[B].Skill = 1+int(seed%5), 1+int(seed/2)
+			f := begin(t, s)
+			for !f.Done() {
+				f.Step(f.Decide(A), f.Decide(B))
+			}
+			fmt.Fprintln(h, digest(f, nil))
+		}
 	}
 	if got := fmt.Sprintf("%x", h.Sum64()); got != want {
 		t.Errorf("fights ended at %s, want %s", got, want)

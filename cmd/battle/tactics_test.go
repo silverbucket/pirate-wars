@@ -1,0 +1,366 @@
+package battle
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// planned sails by a captain's scoring, choosing again every second.
+func planned(s style, fire func(View, Battery) bool) func() helm {
+	return func() helm {
+		return func(v View) Orders {
+			var o Orders
+			for _, b := range []Battery{Port, Starboard} {
+				o.Fire[b] = fire(v, b)
+			}
+			if v.Step%stepsPerSecond == 0 {
+				o.Helm, o.Heading, o.Sail, o.Trim = s.course(v)
+			}
+			return o
+		}
+	}
+}
+
+func anyShot(v View, b Battery) bool { return v.Aim(b).Ready() }
+
+// withdraw steers the course that opens the range fastest.
+func withdraw() helm {
+	return func(v View) Orders {
+		best, order := 0., Orders{}
+		for _, h := range v.courses() {
+			track := v.You.Track(v.Wind, h, Full, 40)
+			there := v.Foe.Position.Add(Forward(v.Foe.Heading).Scale(v.Foe.Speed * 10))
+			if d := track[39].Distance(there); d > best {
+				best, order = d, steer(h)
+			}
+		}
+		if v.Step%4 != 0 {
+			return Orders{}
+		}
+		return order
+	}
+}
+
+var (
+	trading = style{shot: 9, distance: 2, likes: 2}
+)
+
+func thought(p planner) func() helm {
+	return func() helm {
+		var ahead plan
+		last := math.NaN()
+		return func(v View) Orders {
+			swing := 0.
+			if !math.IsNaN(last) {
+				swing = Turn(last, v.Foe.Heading)
+			}
+			last = v.Foe.Heading
+			var o Orders
+			if v.Step%stepsPerSecond == 0 {
+				ahead = p.choose(v, swing)
+				o = Orders{Helm: true, Heading: ahead.heading, Sail: true, Trim: ahead.trim}
+			}
+			for b := range 2 {
+				o.Fire[b] = p.shoots(v, Battery(b), ahead)
+			}
+			return o
+		}
+	}
+}
+
+// Well sailed is the best general plan found so far for the sloop. It stands
+// in for a good player and is never used by the game.
+var wellSailed = planner{seconds: 20, caution: 1, rakes: true, saves: true, close: .02, likes: 2}
+
+func without(change func(*planner)) func() helm {
+	p := wellSailed
+	change(&p)
+	return thought(p)
+}
+
+var tactics = map[string]func() helm{
+	"cross her stern":   thought(wellSailed),
+	"cross, fire early": without(func(p *planner) { p.saves = false }),
+	"ignore raking":     without(func(p *planner) { p.rakes = false }),
+	"trade broadsides":  planned(trading, anyShot),
+	"spin": func() helm {
+		return func(v View) Orders { o := steer(v.You.Heading + 90); o.Fire = [2]bool{true, true}; return o }
+	},
+	"sit still": func() helm {
+		return func(v View) Orders { return Orders{Sail: true, Trim: Furled, Fire: [2]bool{true, true}} }
+	},
+	"hold and shoot": func() helm { return func(v View) Orders { return Orders{Fire: [2]bool{true, true}} } },
+	"withdraw":       withdraw,
+	"tail and turn":  tailAndTurn,
+	"jam alongside":  jamAlongside,
+}
+
+// abeam turns whichever way brings a loaded side to bear soonest.
+func abeam(v View) float64 {
+	foe, best, heading := Bearing(v.You.Position, v.Foe.Position), math.Inf(1), v.You.Heading
+	for b, h := range []float64{foe + 90, foe - 90} {
+		if d := math.Abs(Turn(v.You.Heading, h)); v.You.Load[b] >= 1 && d < best {
+			best, heading = d, h
+		}
+	}
+	return heading
+}
+
+// Two cheap tricks that once beat an able captain without any thought for
+// the wind. tailAndTurn sits a length behind her and turns to fire.
+func tailAndTurn() helm {
+	return func(v View) Orders {
+		o := steer(Bearing(v.You.Position, v.Foe.Position.Add(Forward(v.Foe.Heading+180))))
+		if math.Abs(Turn(v.Foe.Heading, Bearing(v.You.Position, v.Foe.Position))) < 25 && v.Range < 3 {
+			o = steer(abeam(v))
+		}
+		o.Fire = [2]bool{true, true}
+		return o
+	}
+}
+
+// jamAlongside pushes against her windward side, where few guns bear.
+func jamAlongside() helm {
+	return func(v View) Orders {
+		p := v.Foe.Position.Add(Forward(v.Wind.Downwind + 180))
+		o := steer(Bearing(v.You.Position, p))
+		if v.You.Position.Distance(p) < .6 {
+			o = steer(abeam(v))
+		}
+		o.Fire = [2]bool{true, true}
+		return o
+	}
+}
+
+type tallyRow struct {
+	n, wins, losses, clear, late int
+	steps                        []int
+	hull, foe                    float64
+	rakes, taken                 int
+}
+
+func (r tallyRow) String() string {
+	sort.Ints(r.steps)
+	return fmt.Sprintf("won %3.0f%%  lost %3.0f%%  escaped %3.0f%%  timeout %3.0f%%  median %3.0fs  hull %3.0f  hers %3.0f  rakes %.1f for %.1f",
+		pct(r.wins, r.n), pct(r.losses, r.n), pct(r.clear, r.n), pct(r.late, r.n), float64(r.steps[r.n/2])*StepSeconds, r.hull/float64(r.n), r.foe/float64(r.n), float64(r.rakes)/float64(r.n), float64(r.taken)/float64(r.n))
+}
+
+func (r tallyRow) plus(o tallyRow) tallyRow {
+	r.n, r.wins, r.losses, r.clear, r.late = r.n+o.n, r.wins+o.wins, r.losses+o.losses, r.clear+o.clear, r.late+o.late
+	r.hull, r.foe, r.rakes, r.taken = r.hull+o.hull, r.foe+o.foe, r.rakes+o.rakes, r.taken+o.taken
+	r.steps = append(append([]int(nil), r.steps...), o.steps...)
+	return r
+}
+
+var starts = []string{"upwind", "downwind", "ahead", "astern"}
+
+func pct(a, b int) float64 { return 100 * float64(a) / float64(b) }
+
+// contest sails one tactic against the brig for each seed from each opening.
+func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to uint64, only ...string) tallyRow {
+	t.Helper()
+	var r tallyRow
+	at := openings()
+	for _, name := range only {
+		for seed := from; seed < to; seed++ {
+			s := at[name]
+			s.Seed, s.NoRake, s.Ships[B].Skill = seed, !rake, skill
+			if seed%2 == 1 { // the same start on the other tack
+				for i := range s.Ships {
+					s.Ships[i].Heading = 180
+				}
+			}
+			f, you := begin(t, s), tactic()
+			for !f.Done() {
+				for _, m := range f.Step(you(f.View(A)), f.Decide(B)) {
+					if m.Kind == Impact && m.Rake == SternRake {
+						if m.Actor == A {
+							r.rakes++
+						} else {
+							r.taken++
+						}
+					}
+				}
+			}
+			res := f.Result()
+			r.n++
+			r.steps = append(r.steps, res.Steps)
+			r.hull += res.Ships[A].H
+			r.foe += res.Ships[B].H
+			switch {
+			case res.Cause == Escaped:
+				r.clear++
+			case res.Cause == Timeout:
+				r.late++
+			case res.Ships[A].Outcome != Afloat:
+				r.losses++
+			default:
+				r.wins++
+			}
+		}
+	}
+	return r
+}
+
+// compare runs every tactic over the seeds and returns rows by name, and by
+// name and opening as "name/opening".
+func compare(t *testing.T, names []string, skill int, rake bool, from, to uint64) map[string]tallyRow {
+	t.Helper()
+	rows := map[string]tallyRow{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for _, name := range names {
+		for _, start := range starts {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				r := contest(t, tactics[name], skill, rake, from, to, start)
+				mu.Lock()
+				rows[name], rows[name+"/"+start] = rows[name].plus(r), r
+				mu.Unlock()
+			}()
+		}
+	}
+	wg.Wait()
+	return rows
+}
+
+func allTactics() []string {
+	var names []string
+	for n := range tactics {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// TestComparison is the staged comparison in section 7 of
+// docs/plan/01-naval-combat.md. Tune on the first 60 seeds. Look at the
+// fresh ones only to check a finished change. Each takes about a minute:
+//
+//	DUEL=tuning go test ./cmd/battle -run Comparison -v
+//	DUEL=fresh go test ./cmd/battle -run Comparison -v
+func TestComparison(t *testing.T) {
+	from, ok := map[string]uint64{"tuning": 0, "fresh": 300}[os.Getenv("DUEL")]
+	if !ok {
+		t.Skip("set DUEL=tuning or DUEL=fresh to sail every seed")
+	}
+	for _, skill := range []int{1, 3} {
+		for _, rake := range []bool{true, false} {
+			names := allTactics()
+			if !rake { // only the tactics that aim for it can tell
+				names = []string{"cross her stern", "trade broadsides"}
+			}
+			rows := compare(t, names, skill, rake, from, from+60)
+			for _, start := range starts {
+				names = append(names, "cross her stern/"+start)
+			}
+			for _, name := range names {
+				t.Logf("skill %d | raking %-5v | %-24s | %v", skill, rake, name, rows[name])
+			}
+		}
+	}
+}
+
+// Gate 2: good sailing beats a poor brig, and sitting still does not.
+func TestSailingWinsTheDuel(t *testing.T) {
+	if testing.Short() || runtime.GOOS == "js" { // a hundred seconds in WebAssembly
+		t.Skip()
+	}
+	rows := compare(t, allTactics(), 1, true, 0, 6)
+	for _, name := range allTactics() {
+		t.Logf("%-17s %v", name, rows[name])
+	}
+	cross := rows["cross her stern"]
+	if pct(cross.wins, cross.n) < 50 {
+		t.Errorf("a well-sailed sloop won %.0f%%, want at least half", pct(cross.wins, cross.n))
+	}
+	for name, r := range rows {
+		if !strings.HasPrefix(name, "cross") && r.wins >= cross.wins {
+			t.Errorf("%q wins %d of %d, as often as crossing her stern", name, r.wins, r.n)
+		}
+	}
+	for _, name := range []string{"sit still", "spin", "hold and shoot", "jam alongside"} {
+		if r := rows[name]; pct(r.wins, r.n) > 10 {
+			t.Errorf("%q wins %.0f%% without any seamanship", name, pct(r.wins, r.n))
+		}
+	}
+}
+
+// An able captain is harder, still beatable by sailing, and not by a trick.
+func TestAbleCaptainPunishesTricks(t *testing.T) {
+	if testing.Short() || runtime.GOOS == "js" {
+		t.Skip()
+	}
+	rows := compare(t, allTactics(), 3, true, 0, 6)
+	for _, name := range allTactics() {
+		t.Logf("%-17s %v", name, rows[name])
+	}
+	if r := rows["cross her stern"]; pct(r.wins, r.n) < 40 {
+		t.Errorf("a well-sailed sloop won only %.0f%%", pct(r.wins, r.n))
+	}
+	for name, r := range rows {
+		if !strings.HasPrefix(name, "cross") && pct(r.wins, r.n) > 35 {
+			t.Errorf("%q wins %.0f%%", name, pct(r.wins, r.n))
+		}
+	}
+}
+
+// Hulls that meet glance off. Neither ship can pin the other.
+func TestHullsDoNotLock(t *testing.T) {
+	s := openings()["ahead"]
+	s.Seed, s.Ships[B].Skill = 2, 1
+	f, you := begin(t, s), jamAlongside()
+	stuck, longest := 0, 0
+	for !f.Done() {
+		f.Step(you(f.View(A)), f.Decide(B))
+		if f.ships[A].touching && f.ships[A].speed == 0 && f.ships[B].speed == 0 {
+			stuck++
+		} else {
+			stuck = 0
+		}
+		longest = max(longest, stuck)
+	}
+	if longest > 10*stepsPerSecond {
+		t.Errorf("hulls locked for %d s", longest/stepsPerSecond)
+	}
+}
+
+// If raking changed no decisions it would only be a damage bonus.
+func TestRakingChangesDecisions(t *testing.T) {
+	turned, held, decisions := 0, 0, 0
+	for _, start := range starts {
+		f := begin(t, openings()[start])
+		blind := wellSailed
+		blind.rakes = false
+		you, last := tactics["cross her stern"](), f.View(B).You.Heading
+		for !f.Done() {
+			v := f.View(A)
+			swing := Turn(last, v.Foe.Heading)
+			last = v.Foe.Heading
+			if v.Step%stepsPerSecond == 0 && v.Range < 5 {
+				decisions++
+				knows, not := wellSailed.choose(v, swing), blind.choose(v, swing)
+				if math.Abs(Turn(knows.heading, not.heading)) > 20 {
+					turned++
+				}
+				for b := range 2 {
+					if v.Aim(Battery(b)).Ready() && blind.shoots(v, Battery(b), not) && !wellSailed.shoots(v, Battery(b), knows) {
+						held++
+					}
+				}
+			}
+			f.Step(you(v), f.Decide(B))
+		}
+	}
+	t.Logf("knowing about raking changed the course in %d of %d decisions and held %d ready broadsides", turned, decisions, held)
+	if turned*5 < decisions || held == 0 {
+		t.Errorf("raking hardly matters: %d of %d courses, %d shots held", turned, decisions, held)
+	}
+}

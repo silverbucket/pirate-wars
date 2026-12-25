@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 )
 
 const (
@@ -43,10 +44,12 @@ func (v Vec) Dot(w Vec) float64      { return float64(v.X*w.X) + float64(v.Y*w.Y
 func (v Vec) Length() float64        { return math.Sqrt(v.Dot(v)) }
 func (v Vec) Distance(w Vec) float64 { return v.Sub(w).Length() }
 
-// Forward is the unit vector along a heading.
+// Forward is the unit vector along a heading. It is rounded so that round
+// angles such as 30 degrees come out the same on every build.
 func Forward(heading float64) Vec {
+	const grid = 1 << 30
 	s, c := math.Sincos(heading * math.Pi / 180)
-	return Vec{s, -c}
+	return Vec{math.Round(s*grid) / grid, -math.Round(c*grid) / grid}
 }
 
 // Bearing is the heading from one point to another.
@@ -74,7 +77,9 @@ func Turn(from, to float64) float64 {
 }
 
 // Round once per step so every build stays on the same track. See
-// docs/plan/07-technical.md.
+// docs/plan/07-technical.md. Some builds fuse a*b + c into one operation with
+// one rounding, so round a product with snap or float64 before adding it to a
+// value that can land halfway between two steps of the grid.
 func snap(v float64) float64 { return math.Round(v*4096) / 4096 }
 
 type Trim int
@@ -100,6 +105,7 @@ type Ship struct {
 	Trim              Trim
 	MakingWay         bool
 	H, S              float64 // hull and sails remaining, 0-100
+	Morale            float64 // 0-100
 	Skill             int     // of the captain, 1-5
 }
 
@@ -112,6 +118,7 @@ type Setup struct {
 	Seed        uint64
 	Ships       [2]Ship
 	Wind        Wind
+	NoRake      bool // measure the fight without raking
 }
 
 // Validate reports why a setup cannot be fought.
@@ -137,6 +144,8 @@ func (s Setup) Validate() error {
 			return errors.New("battle: unknown trim")
 		case !finite(ship.H) || !finite(ship.S) || ship.H <= 0 || ship.H > 100 || ship.S < 0 || ship.S > 100:
 			return errors.New("battle: damage out of range")
+		case ship.Morale < 0 || ship.Morale > 100:
+			return errors.New("battle: morale out of range")
 		case ship.Skill < 1 || ship.Skill > 5:
 			return errors.New("battle: captain skill out of range")
 		}
@@ -159,16 +168,24 @@ type Orders struct {
 	Heading float64
 	Sail    bool // set Trim
 	Trim    Trim
+	Fire    [2]bool // port, starboard
+	Strike  bool    // haul down your colours
 }
 
 // Kind names a Moment.
 type Kind string
 
 const (
-	Entry   Kind = "entry"
-	Contact Kind = "contact"
-	Gauge   Kind = "gauge" // Actor now holds the weather gauge
-	Finish  Kind = "finish"
+	Entry     Kind = "entry"
+	Contact   Kind = "contact"
+	Gauge     Kind = "gauge" // Actor now holds the weather gauge
+	Finish    Kind = "finish"
+	Fire      Kind = "fire"
+	Miss      Kind = "miss"
+	Impact    Kind = "impact"
+	LastStand Kind = "last stand" // Actor should be asked whether to go on
+	Strike    Kind = "strike"
+	Sinking   Kind = "sinking"
 )
 
 // Moment is something worth showing. Moments are the only output of a step
@@ -178,42 +195,69 @@ type Moment struct {
 	Kind  Kind
 	Actor Side
 	At    Vec
+
+	// Gunnery
+	Battery      Battery
+	Range        float64
+	Pieces, Hits int
+	Rake         Rake
+	Hull         float64
 }
 
 // Cause is why a fight ended.
 type Cause string
 
 const (
-	Escaped Cause = "escaped" // the ships lost touch
-	Caught  Cause = "caught"  // the pursuer got alongside
-	Timeout Cause = "timeout" // neither ship could settle it
+	Escaped     Cause = "escaped" // the ships lost touch
+	Destroyed   Cause = "destroyed"
+	Surrendered Cause = "surrendered"
+	Timeout     Cause = "timeout" // neither ship could settle it
 )
+
+// Outcome is how one ship came out of it.
+type Outcome string
+
+const (
+	Afloat Outcome = ""
+	Struck Outcome = "struck"
+	Sunk   Outcome = "sunk"
+)
+
+// After is one ship at the end.
+type After struct {
+	ShipID  string
+	Outcome Outcome
+	H, S, R float64
+}
 
 // Result is all the voyage learns of a finished fight.
 type Result struct {
 	EncounterID string
 	Cause       Cause
 	Steps       int
+	Ships       [2]After
 }
 
 const (
 	escapeRange = 7.5
 	escapeSteps = 6 * stepsPerSecond
-	caughtRange = 1.15
-	caughtSteps = 2 * stepsPerSecond
 	limitSteps  = 300 * stepsPerSecond
 )
 
 type ship struct {
-	id       string
-	hull     Hull
-	pos      Vec
-	heading  float64
-	ordered  float64
-	speed    float64
-	trim     Trim
-	h, s     float64
-	touching bool
+	id            string
+	hull          Hull
+	pos           Vec
+	heading       float64
+	ordered       float64
+	speed         float64
+	trim          Trim
+	h, s, r       float64
+	work          [2]float64              // seconds of loading done on each side
+	turned, way   [stepsPerSecond]float64 // the last second of helm and speed
+	holed, warned bool
+	outcome       Outcome
+	touching      bool
 }
 
 // Fight is a duel in progress.
@@ -225,9 +269,11 @@ type Fight struct {
 	orders   [][2]Orders
 	pending  []Moment
 
-	gauge       int // which side is to windward: 1 A, -1 B, 0 neither
-	apart, near int // steps beyond escape range and within catching range
-	cause       Cause
+	gauge int // which side is to windward: 1 A, -1 B, 0 neither
+	apart int // steps beyond escape range
+	shots []shot
+	rolls *rand.Rand
+	cause Cause
 }
 
 // New starts a fight.
@@ -235,7 +281,7 @@ func New(s Setup) (*Fight, error) {
 	if err := s.Validate(); err != nil {
 		return nil, err
 	}
-	f := &Fight{setup: s}
+	f := &Fight{setup: s, rolls: rand.New(rand.NewPCG(s.Seed, 1))}
 	for i, from := range s.Ships {
 		to := &f.ships[i]
 		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S}
@@ -244,7 +290,12 @@ func New(s Setup) (*Fight, error) {
 		if from.MakingWay {
 			to.speed = snap(to.drive(s.Wind))
 		}
-		f.captains[i] = newCaptain(Side(i), from, s.Seed)
+		to.r = 60 + snap(.3*from.Morale)
+		to.work = [2]float64{hulls[to.hull].load, hulls[to.hull].load}
+		for k := range to.way {
+			to.way[k] = to.speed
+		}
+		f.captains[i] = newCaptain(from)
 		f.note(Entry, Side(i))
 	}
 	f.gauge = f.weather()
@@ -252,7 +303,12 @@ func New(s Setup) (*Fight, error) {
 }
 
 func (f *Fight) note(k Kind, actor Side) {
-	f.pending = append(f.pending, Moment{Step: f.step, Kind: k, Actor: actor, At: f.ships[actor].pos})
+	f.moment(Moment{Kind: k, Actor: actor, At: f.ships[actor].pos})
+}
+
+func (f *Fight) moment(m Moment) {
+	m.Step, m.Range, m.Hull = f.step, snap(m.Range), snap(m.Hull)
+	f.pending = append(f.pending, m)
 }
 
 // Step advances the fight by StepSeconds. Both captains act on the same
@@ -262,8 +318,16 @@ func (f *Fight) Step(a, b Orders) []Moment {
 		return nil
 	}
 	f.orders = append(f.orders, [2]Orders{a, b})
+	over := f.over() // nobody can strike to a ship that has already struck
 	for i, o := range [2]Orders{a, b} {
 		s := &f.ships[i]
+		if s.outcome != Afloat {
+			continue
+		}
+		if o.Strike && !over {
+			f.strike(Side(i))
+			continue
+		}
 		if o.Helm && finite(o.Heading) {
 			s.ordered = snap(Compass(o.Heading))
 		}
@@ -271,8 +335,17 @@ func (f *Fight) Step(a, b Orders) []Moment {
 			s.trim = o.Trim
 		}
 	}
+	if !f.over() && f.step < limitSteps {
+		f.fire([2]Orders{a, b})
+	}
 	f.move()
 	f.step++
+	for i := range f.ships {
+		f.ships[i].reload()
+	}
+	f.land()
+	f.settle()
+	f.offer()
 	f.judge()
 	moments := f.pending
 	f.pending = nil
@@ -295,8 +368,11 @@ func (f *Fight) weather() int {
 	return 0
 }
 
-// judge ends the fight once a captain has got clear or been run down.
+// judge ends the fight once a captain has got clear or time runs out.
 func (f *Fight) judge() {
+	if f.over() {
+		return
+	}
 	if g := f.weather(); g != f.gauge {
 		f.gauge = g
 		if g != 0 {
@@ -305,13 +381,10 @@ func (f *Fight) judge() {
 	}
 	gap := f.ships[A].pos.Distance(f.ships[B].pos)
 	f.apart = tally(f.apart, gap >= escapeRange)
-	f.near = tally(f.near, gap <= caughtRange)
 	switch {
-	case f.near >= caughtSteps:
-		f.finish(Caught)
-	case f.apart >= escapeSteps:
+	case f.apart >= escapeSteps && len(f.shots) == 0:
 		f.finish(Escaped)
-	case f.step >= limitSteps:
+	case f.step >= limitSteps && len(f.shots) == 0:
 		f.finish(Timeout)
 	}
 }
@@ -333,7 +406,11 @@ func (f *Fight) Done() bool { return f.cause != "" }
 
 // Result is the outcome of a finished fight.
 func (f *Fight) Result() Result {
-	return Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
+	r := Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
+	for i, s := range f.ships {
+		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, R: s.r}
+	}
+	return r
 }
 
 // Record is a fight that can be sailed again.

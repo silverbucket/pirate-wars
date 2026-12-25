@@ -7,6 +7,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | File | What it covers | Status |
 | --- | --- | --- |
 | [combat-prototype.md](combat-prototype.md) | Longer fights, shot roles, upwind advantage | Useful numbers. The design is now [01](../01-naval-combat.md). |
+| [naval-duel.md](naval-duel.md) | The practice duel after NC-2: tactics, tricks, captains, and the numbers changed | Current. Gate 2 passes. |
 | [economy-prototype.md](economy-prototype.md) | Smaller sea, regional trade, income by livelihood | Starting point for [03](../03-economy-ships.md) |
 | [crew-events-prototype.md](crew-events-prototype.md) | Interrupting sea events, with full event text | Starting point for [04](../04-crew.md) |
 | [first-session.md](first-session.md) | Opening, interface load, playtest protocol | Hailey's opening survives in [05](../05-career.md) |
