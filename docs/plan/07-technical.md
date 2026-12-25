@@ -480,9 +480,9 @@ The [working order](README.md) is right in spirit. The code says to change three
 | **F. Nations and names** | WP-2 to WP-8, with TP-10 before CR-7, WP-9 and CA-9 | By demand |
 | **G. Long haul** | ES-6 to ES-9, WP-10, WP-11, CA-10, CR-8, remaining BD | When people ask for more |
 
-**Watch the gate after NC-2.** If five people don't want a second duel, stop there. Stages C to G assume they do.
+**Watch the gate after NC-2.** If the duel fails its checks, stop there. [The README](README.md#gates-without-outside-players) says how to judge it without outside players. Stages C to G assume they do.
 
-**What can run beside the main line:** BD-1 works with today's battle, CR-2 only removes screens, CA-1 only relabels. Use them on days when the duel is stuck. Keep one gameplay slice open at a time.
+**What can run beside the main line:** BD-1 works with today's battle, CR-2 only removes screens, CA-1 only relabels. For parallel work, follow [the lanes](lanes.md).
 
 **If time runs short, cut in this order:** TP-9's nightly careers, save export, TP-10 as a separate package, the Windows ZIP. Never cut TP-2, TP-3 or TP-6.
 

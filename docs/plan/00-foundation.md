@@ -20,6 +20,11 @@ These came from the owner directly. Don't reverse them without asking.
 | D6 | Naval battles must be fun, realistic and won through naval tactics. Never two ships shooting until one dies. |
 | D7 | Battles must feel epic. The build-up, the victory and the loss should all land. |
 | D8 | The plan must live in the repository so nothing depends on a chat. |
+| D9 | A full career takes 6–9 hours to play. |
+| D10 | Captains and officers can die for good, but only after a clear warning and a chance to avoid it. |
+| D11 | You can execute a beaten captain, and you can leave an officer behind to save the rest. |
+| D12 | No outside players are available for now. See [how gates work without them](README.md#gates-without-outside-players). |
+| D13 | Several threads build the plan at once, in separate [lanes](lanes.md). Each may use several agents. |
 
 ## Proposals the owner has seen but not confirmed
 
@@ -30,8 +35,7 @@ Treat these as the working plan and flag them when they matter.
 - P3. A new career starts in a world that remembers the last one, without passing on raw power.
 - P4. About eight major recurring people to start with, plus your officers.
 - P5. Combat is the first gameplay built, after a shareable build and fast tests. Recovery from losing a ship comes before pirates who hunt you.
-- P6. A full career takes 6–9 hours to play. About a third of its months pass ashore. An earlier estimate of five hours counted only sailing.
-- P7. Captains and officers can die, but only after a clear warning and a chance to avoid it.
+- P6. About a third of a career's months pass ashore. An earlier estimate of five hours counted only sailing.
 
 ## Smaller choices, taken as defaults
 
@@ -41,9 +45,9 @@ The authors asked the owner about these. Work goes ahead on the answer given her
 | --- | --- |
 | Zero resolve forces a surrender? | Yes, after one warning that stops the fight and offers a choice |
 | Sail a captured ship yourself? | Not at first. Take the cargo, or send the hull for sale. |
-| Execute a beaten captain? | Yes, off-screen, with lasting consequences |
+| How is an execution shown? | Off-screen, with lasting consequences |
 | Name the dead? | Yes, in the victory scene and the log only |
-| Leave an officer behind to cover the boats? | Yes, always the player's choice |
+| Who decides that an officer stays behind? | Always the player |
 | Buy paintings and drum tracks? | Decide after BD-6 has been played |
 | Reload an earlier save? | Yes, with an optional strict mode |
 | Mate keeps the ship when a captain dies? | Yes, on death only |

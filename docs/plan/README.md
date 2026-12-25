@@ -23,11 +23,11 @@ You start small, trade and raid to grow a ship and crew, make friends and enemie
 
 ## Next step
 
-**TP-1, "Send someone a link".** A browser build that keeps its saves, with quieter logging. Then TP-2, TP-3 and CA-3, and five new people play today's game.
+**Six lanes can start now.** See [Working in parallel](lanes.md) for the lanes, their rules and where they wait for each other.
 
 ## The build order
 
-Work down the list. Keep one gameplay step open at a time. Each step's scope, checks and stop rule are in its own document. **This table settles the order.** Where a document suggests another, follow this one.
+This is the order for one person working alone. Parallel threads follow [the lanes](lanes.md) and the Needs column. Keep one step open per lane. Each step's scope, checks and stop rule are in its own document. **This table settles the order.** Where a document suggests another, follow this one.
 
 | # | Step | What it adds | Needs | Status |
 | ---: | --- | --- | --- | --- |
@@ -36,12 +36,12 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 | 2 | TP-2 | Tests in seconds | – | planned |
 | 3 | TP-3 | Saves you can trust | TP-1 | planned |
 | 4 | CA-3 | Autosave and Continue | TP-3 | planned |
-| | **Gate 1: five new people play today's game** | | | |
+| | **Gate 1: the owner opens the link and their save survives** | | | |
 | | **Stage B · One great duel** | | | |
-| 5 | TP-4 | A separate home for battle rules | TP-2 | planned |
+| 5 | TP-4 | A separate home for battle rules | – | planned |
 | 6 | NC-1 | Escape a brig by sailing better | TP-4 | planned |
 | 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | planned |
-| | **Gate 2: do three of five want a second duel?** | | | |
+| | **Gate 2: good sailing wins, by the numbers** | | | |
 | 8 | TP-5 | One way to stop time, one screen table | – | planned |
 | 9 | BD-1 | The scene screen. Says who sank you. | – | planned |
 | 10 | NC-3 | Chain and grape, split damage | NC-2 | planned |
@@ -52,7 +52,7 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 | 15 | NC-5 | Boarding | NC-4 | planned |
 | 16 | BD-5 | The victory scene | BD-1, NC-5 | planned |
 | 17 | NC-6 | Islands and shoals in the fight | NC-5 | planned |
-| | **Gate 3: does a full duel feel epic?** | | | |
+| | **Gate 3: the owner plays a full duel** | | | |
 | | **Stage C · It counts** | | | |
 | 18 | CR-2 | Five officer posts, one crew screen | – | planned |
 | 19 | CA-1 | Months, birthdays, ageing faces | – | planned |
@@ -62,7 +62,7 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 | 23 | CA-4 | Lose a ship and carry on. Bank ashore. | CA-1, CA-3, NC-7, TP-8 | planned |
 | 24 | BD-6 | The defeat scene | BD-1, CA-4 | planned |
 | | **Stage D · One rung up** | | | |
-| 25 | ES-1 | The smaller sea. Tag "Classic" first. | TP-2, NC-7 | planned |
+| 25 | ES-1 | The smaller sea. Tag "Classic" first. | TP-2, TP-3 | planned |
 | 26 | ES-2 | No dead ends | ES-1 | planned |
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | planned |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
@@ -70,12 +70,12 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | planned |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | planned |
-| 33 | BD-2 | A sail on the horizon | WP-1 | planned |
+| 33 | BD-2 | A sail on the horizon | BD-1 | planned |
 | 34 | NC-8 | Each calling fights its own way | NC-7, WP-1 | planned |
 | 35 | ES-5 | Rich cargo draws pursuit | ES-4, WP-1 | planned |
 | 36 | CA-2 | A quieter first quay, and Hailey | CR-2 | planned |
 | 37 | CA-5 | The first 90 minutes, ending in the brig | CA-2, CA-4, ES-4, WP-1 | planned |
-| | **Gate 4: the 90-minute test in [05](05-career.md#playtest-protocol)** | | | |
+| | **Gate 4: the owner plays from the first quay to the brig** | | | |
 | | **Stage E · A whole life** | | | |
 | 38 | CR-3 | Officer skills, levels 1–3 | CR-2, NC-6 | planned |
 | 39 | CR-4 | Morale under pressure | ES-3 | planned |
@@ -84,7 +84,7 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 | 42 | CA-7 | Retirement and endings | CA-6 | planned |
 | 43 | CR-6 | A captain who learns from everything | CR-3 | planned |
 | 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | planned |
-| | **Gate 5: the later-life test in [05](05-career.md#playtest-protocol)** | | | |
+| | **Gate 5: the owner plays a later-life save to retirement** | | | |
 | | **Stage F · Nations and names** | | | |
 | 45 | WP-2 | Pirates rob traders, and markets feel it | WP-1 | planned |
 | 46 | WP-3 | News carried by witnesses | WP-2, CA-1, TP-8 | planned |
@@ -97,7 +97,7 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 | 53 | WP-9 | The first two named people, and a former officer | WP-5, TP-10 | planned |
 | 54 | CR-7 | Officers hurt, gone and back again | CR-5, WP-9 | planned |
 | 55 | CA-9 | Death, and the mate takes over | CA-4, CA-7 | planned |
-| | **Gate 6: does anyone hope to meet a particular captain again?** | | | |
+| | **Gate 6: can the owner name a captain they want to meet again?** | | | |
 | | **Stage G · The long haul, in whatever order players ask for** | | | |
 | 56 | ES-6 | Sell a captured ship | ES-5, CA-4 | planned |
 | 57 | ES-7 | Special orders and smuggling | ES-5, WP-7 | planned |
@@ -113,11 +113,24 @@ Work down the list. Keep one gameplay step open at a time. Each step's scope, ch
 
 Status moves through *planned, building, playable, played, cut*. **Played** needs a person who didn't build it.
 
-### The gates are real
+### Gates without outside players
 
-66 steps is too much for one person to promise. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
+On 25 December 2026 the owner said nobody is available to test. Wherever a document asks for a number of outside players, use these rules until that changes:
 
-- **Gate 2 decides everything after it.** If people don't want a second duel after two rounds of changes, stop and rethink combat. Don't build around it.
+1. The step's script checks must pass.
+2. The builder plays the changed sequence and records what happened, with screenshots.
+3. The pull request says what the owner should try, in under ten minutes of play. The owner's reaction is the only evidence of fun we have.
+4. Work continues while a gate waits for the owner, unless its script checks fail.
+5. A step is *playable* until a person who didn't build it plays it. Never record it as *played* on an agent's word.
+
+Keep the player tests in the documents. They're postponed, not cancelled.
+
+**Gate 2 still matters most.** Use the comparison and rejection rules in [01, section 7](01-naval-combat.md#7-risks-and-what-would-prove-us-wrong). If a well-sailed sloop can't beat the poor brig in at least half the open-water starts, or raking changes no decisions, fix the duel before adding NC-3.
+
+### Where to stop
+
+66 steps is a lot, even in parallel. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
+
 - **Stage D is the first real version of the game.** If only stages A to D are ever finished, there's a complete small game: sail, trade, fight, lose, recover, buy a brig.
 - If stages E or F must shrink, keep ages, endings, one nation at a time and three named people.
 - Two steps in a row that change nothing on screen is a warning. Make the next one visible.
@@ -140,6 +153,8 @@ The documents were written in parallel. These rulings settle where they disagree
 | Regard stored in two places | One value per person, owned by 06 |
 | Two scene engines, in 02 and 04 | BD-1 builds the screen. CR-5 adds triggers and prices. |
 | Rules frozen in a save, or following the build? | Careers follow the build. |
+| ES-1 waits for the first duel in 03 | Only as a priority. Nothing in the duel depends on the size of the sea, so parallel lanes may do both. It needs TP-3, which keeps old saves safe. |
+| BD-2 listed after WP-1 | It works with today's ships, so it can land early. WP-1 gives it something to fear. |
 | Victory and build-up came late in 07's order | Moved into stage B, because the owner wants battles to feel epic from the first version. |
 
 ## What we know and don't

@@ -1,6 +1,6 @@
 # Pirate Wars development
 
-Read [the career plan](docs/plan/README.md) before planning gameplay changes. Start with [its foundation](docs/plan/00-foundation.md), which holds the owner's decisions and shared numbers. [The roadmap](docs/ROADMAP.md) records what was built before the plan. The design describes future play. Verify current behavior in the code.
+Read [the career plan](docs/plan/README.md) before planning gameplay changes. Start with [its foundation](docs/plan/00-foundation.md), which holds the owner's decisions and shared numbers. Several threads build it at once, so follow [the lane rules](docs/plan/lanes.md). [The roadmap](docs/ROADMAP.md) records what was built before the plan. The design describes future play. Verify current behavior in the code.
 
 Keep each slice playable. Prefer the existing sailing, trader and market systems when extending the world. Keep ordinary crew collective and named heroes independent of assignments.
 
