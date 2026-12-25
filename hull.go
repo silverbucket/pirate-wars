@@ -14,7 +14,7 @@ func hullDrag(damage int) int          { return damage / 10 * 5 }
 func (gs *GameState) hullPenalty() int { return hullDrag(gs.damage) }
 func (gs *GameState) repairCost() int {
 	cost := (gs.damage + 9) / 10
-	if cost > 1 && gs.company.specialist(carpenter) != nil {
+	if cost > 1 && gs.company.holder(bosun) != nil {
 		cost--
 	}
 	return cost
@@ -105,7 +105,7 @@ func (gs *GameState) lossScreen() overlayScreen {
 	cause, advice := "The crew abandoned ship", "Morale reached zero. Keep food and wages in reserve."
 	if gs.captainLost {
 		cause = "The captain died of an untreated wound"
-		advice = "No fit first mate. Assign one above 30 health in Company."
+		advice = "No fit first mate. Keep one above 30 health in Crew (K)."
 	} else if gs.damage >= maxDamage {
 		cause = "The ship broke up in the shoals"
 		advice = "Hull integrity reached zero. Use half sail in shallows and repair at port."

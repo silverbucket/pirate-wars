@@ -78,7 +78,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	reload(beach)
 	keys("Enter", "2", "8")
 	tick(32)
-	if gs.travelRate != 8 || gs.trip.Due != 302 {
+	if gs.travelRate != 8 || gs.trip.Due != beach.Tick+120 {
 		t.Fatal("cannot accelerate while waiting")
 	}
 	saved := gs.snapshot()
@@ -116,7 +116,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 		reload(built)
 		keys("Enter", "Enter")
 		empty := gs.snapshot()
-		if empty.Hideout.Refill != 1222 || gs.stores.Food != 4 {
+		if empty.Hideout.Refill != beach.Tick+1040 || gs.stores.Food != 4 {
 			t.Fatal("incorrect refill deadline or duplicate pickup")
 		}
 		reload(empty)
@@ -138,10 +138,10 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 		tick(1)
 		reload(gs.snapshot())
 		keys("Enter", "Enter")
-		if gs.stores.Food != 2 || gs.hideoutFood() != 0 || gs.hideout.Refill != 2182 {
+		if gs.stores.Food != 2 || gs.hideoutFood() != 0 || gs.hideout.Refill != beach.Tick+2000 {
 			t.Fatal("refill lost or repeated")
 		}
-		for _, bad := range []hideout{{Food: 1}, {Site: built.Hideout.Site, Food: 3}, {Site: built.Hideout.Site, Food: 1, Refill: 1222}, {Site: built.Hideout.Site, Refill: 1223}} {
+		for _, bad := range []hideout{{Food: 1}, {Site: built.Hideout.Site, Food: 3}, {Site: built.Hideout.Site, Food: 1, Refill: beach.Tick + 1040}, {Site: built.Hideout.Site, Refill: beach.Tick + 1041}} {
 			built.Hideout = bad
 			if _, err := built.restore(gs.logger); err == nil {
 				t.Fatalf("invalid hideout accepted %+v", bad)

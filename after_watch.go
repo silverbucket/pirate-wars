@@ -1,5 +1,7 @@
 package main
 
+import "slices"
+
 type personalReply uint8
 
 const (
@@ -32,16 +34,10 @@ func (h *officer) partnerOf(id int) bool {
 
 // A posting to the sloop or a command of their own keeps the relationship.
 func (c *shipCompany) partner() *officer {
-	for i := 0; i <= len(c.Companions); i++ {
-		if h := c.hero(i); h.partnerOf(c.Command.ID) {
+	for _, h := range c.people() {
+		if h.partnerOf(c.Command.ID) {
 			return h
 		}
-	}
-	if c.Away.partnerOf(c.Command.ID) {
-		return &c.Away
-	}
-	if c.Former.Hero.partnerOf(c.Command.ID) {
-		return &c.Former.Hero
 	}
 	return nil
 }
@@ -53,14 +49,10 @@ func (c *shipCompany) wantsToTalk(h *officer) bool {
 }
 
 func (gs *GameState) openConversation() {
-	if gs.companyPage != bondsPage || gs.sheetOpen {
+	if gs.companyPage != personPage || gs.sheetOfficer() == nil {
 		return
 	}
-	if gs.canInvite() {
-		gs.companyPage = supperPage
-	} else if gs.company.wantsToTalk(gs.company.hero(gs.heroIndex)) {
-		gs.companyPage = talkPage
-	}
+	gs.companyPage = gs.togetherPage(gs.sheetOfficer())
 }
 
 func (gs *GameState) replyAfterWatch(reply personalReply) {
@@ -79,8 +71,8 @@ func (gs *GameState) replyAfterWatch(reply personalReply) {
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.setNotice(msg)
-	gs.companyPage = bondsPage
-	gs.bondPage = 0
+	gs.companyPage = personPage
+	gs.storyPage = 0
 }
 
 func (gs *GameState) talkScreen() overlayScreen {
@@ -103,8 +95,8 @@ func (c *shipCompany) partnerEnding(h *officer) overlayRow {
 		line = "Your partner still sails. You meet on the quay between voyages."
 	case h == &c.Away:
 		line = "You keep a lantern lit for the sloop that will bring your partner home."
-	case h.afraidOf(c.Command.ID):
-		line = "You put the ship behind you. Trust will take longer to mend."
+	case slices.ContainsFunc(c.Ashore, func(a ashoreOfficer) bool { return a.Officer.Home == h.Home }):
+		line = "Your partner is waiting on the quay with a sea bag already unpacked."
 	}
 	return overlayRow{kind: rowCallout, icon: sunIcon, text: "Life with " + h.Name, subtext: line}
 }

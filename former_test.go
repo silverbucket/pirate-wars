@@ -28,25 +28,20 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "H")
-	h := gs.company.Companions[0]
-	gs.company.Helm = h.Home + 1
-	keys("L")
-	if len(gs.company.Companions) != 1 {
-		t.Fatal("helmsman left while assigned")
-	}
-	gs.company.Helm = 0
+	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F")
+	h := gs.company.Officers[1]
+	gs.company.Officers[1].Post = bosun
 	gs.refreshActionBar()
-	keys("Down", "Enter")
-	if gs.dockPage != dockPagePartWays || len(gs.company.Companions) != 1 {
+	keys("L")
+	if gs.companyPage != partPage || len(gs.company.Officers) != 2 {
 		t.Fatal("parting needs confirmation")
 	}
 	keys("Down", "Enter")
-	if gs.dockPage != dockPageRecruit || len(gs.company.Companions) != 1 {
+	if gs.companyPage != personPage || len(gs.company.Officers) != 2 {
 		t.Fatal("first choice should keep the companion")
 	}
-	keys("L", "Y", "R", "Escape", "Escape")
-	if len(gs.company.Companions) != 0 || gs.company.Former.Hero != h || gs.company.captainXP() != 1 {
+	keys("L", "Y", "K", "R", "Escape", "Escape")
+	if len(gs.company.Officers) != 1 || gs.company.Former.Hero != h || gs.company.captainXP() != 1 {
 		t.Fatal("departure lost service history or let the same recruit sign on twice")
 	}
 	reload(gs.snapshot())
@@ -107,7 +102,7 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 	if gs.stores.Morale != morale || gs.hailedTrader().Response() != npc.Refused || gs.hailedTrader().TraderHands() >= gs.company.readyHands() {
 		t.Fatal("missed wages should cause refusal despite a smaller crew")
 	}
-	before.Company.Companions = []officer{h}
+	before.Company.Officers = []officer{before.Company.Officers[0], h}
 	if _, err := before.restore(gs.logger); err == nil {
 		t.Fatal("accepted duplicate captain aboard")
 	}

@@ -35,15 +35,15 @@ func TestGuidedFirstDelivery(t *testing.T) {
 	purse := gs.hold.Gold
 	gs.hold.Gold = 0
 	hint("Short")
-	_, good := gs.company.Officer.favor()
+	_, good := gs.company.Officers[0].favor()
 	gs.hold.Gold = gs.dockTown.Market().BuyPrice(good)
 	gs.stores.Reserve = true
 	hint("Gold set aside for wages")
 	gs.stores.Reserve = false
 	gs.hold.Gold = purse
 	keys("Down", "1", "B")
-	hint("Recruit")
-	keys("H", "C", "F", "Escape", "Escape")
+	hint("Open Crew")
+	keys("H", "K", "Enter", "F", "K", "Escape", "Escape")
 	hint("Set course")
 	keys("N", "R")
 	for range 100 {
@@ -93,8 +93,8 @@ func TestGuideRecoversWatchAfterAcceptingLetter(t *testing.T) {
 		hint       string
 		pay        int
 	}{
-		{"quartermaster", []string{"K", "Q", "K"}, []string{"M", "T", "N"}, "Plot as captain", 16},
-		{"green hands", []string{"K", "A", "E", "K"}, []string{"K", "A", "E", "K", "N"}, "Assign a helmsman", 11},
+		{"quartermaster", []string{"K", "P", "5", "K"}, []string{"K", "P", "1", "K", "N"}, "Choose a Navigator", 11},
+		{"no post", []string{"K", "P", "6", "K"}, []string{"K", "P", "1", "K", "N"}, "Choose a Navigator", 11},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gs := newVoyage(zap.NewNop().Sugar(), 42)
@@ -112,7 +112,9 @@ func TestGuideRecoversWatchAfterAcceptingLetter(t *testing.T) {
 			}
 			keys("F")
 			keys(tc.setup...)
-			keys("Enter", "J", "M", "1", "B", "H", "C", "F", "Escape")
+			keys("Enter", "J", "M", "1", "B", "K")
+			gs.openPerson(0)
+			keys("F", "K", "Escape")
 			check(tc.hint)
 			keys("Escape")
 			loaded, err := gs.snapshot().restore(gs.logger)

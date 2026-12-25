@@ -20,7 +20,7 @@ func (gs *GameState) beginGuide() {
 }
 
 func (gs *GameState) showGuide() bool {
-	return !gs.fighting() && gs.guided && (ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock && gs.dockPage != dockPagePartWays)
+	return !gs.fighting() && gs.guided && (ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeDock)
 }
 
 func (gs *GameState) firstVoyageHint() (string, string) {
@@ -61,13 +61,8 @@ func (gs *GameState) firstVoyageHint() (string, string) {
 			return "Set course for " + gs.markedPort().GetName(), "N gives the helm to " + gs.company.helmName() + ". R speeds up the crossing."
 		}
 	}
-	if gs.job.accepted && !gs.canPlotPort() && gs.company.Officer.XP == 0 {
-		if gs.company.Duty != navigator {
-			return "Switch to navigator", "In Company (K), switch to Navigator (N). Your officer needs 1 XP to plot a route."
-		}
-		if port != nil {
-			return "Train your navigator", "Return to port with Enter. Help your officer to earn the first XP."
-		}
+	if gs.job.accepted && !gs.canPlotPort() && port != nil {
+		return "Train your Navigator", "Return to port with Enter. Help your Navigator to earn the first XP."
 	}
 	if port == nil {
 		return "Back to port", "Use M for the chart. Steer with A and D, sail with 2 and stop with 3."
@@ -84,25 +79,20 @@ func (gs *GameState) guideWatchHint() (string, string) {
 		}
 	}
 	if gs.company.helmsman() == nil && (ViewType != world.ViewTypeDock || gs.canPlotPort() || gs.company.captainCanPlot()) {
-		return "Assign a helmsman", leave + "Open Company (K), then Assignments (A). Assign the helm with E and return to sea with K."
+		return "Choose a Navigator", "Open Crew (K), choose the Navigator post with the arrows and press Enter. K closes it."
 	}
 	if !gs.canPlotPort() && gs.company.captainCanPlot() {
 		return "Plot as captain", leave + "Open the chart (M), press T to plot yourself, then N to set course."
 	}
-	if !gs.canPlotPort() && gs.company.Officer.XP > 0 {
-		return "For automatic sailing", leave + "Open Company (K), choose Navigator (N), then K to return. You can also steer manually."
-	}
 	if !gs.canPlotPort() {
-		if h := gs.company.trainedCompanion(); h != nil {
-			return "Choose a navigator", leave + "Open Company (K). Use Next to find " + h.Name + ", then Promote (N) under Navigator."
+		if h := gs.company.trainedOfficer(); h != nil {
+			return "Change your Navigator", "Open Crew (K), choose " + h.Name + " and press P. Make them Navigator to plot routes."
 		}
 	}
 	return "", ""
 }
 
 func (gs *GameState) firstPortHint() (string, string) {
-	h := gs.company.Officer
-	_, good := h.favor()
 	if !gs.job.accepted || gs.markedLead.TownID != gs.job.destination {
 		if gs.dockPage != dockPageMenu {
 			return "Return to the quay", "Esc takes you back to the harbourmaster."
@@ -119,6 +109,14 @@ func (gs *GameState) firstPortHint() (string, string) {
 	if title, hint := gs.guideWatchHint(); title != "" {
 		return title, hint
 	}
+	h := gs.company.holder(navigator)
+	if h == nil && len(gs.company.Officers) == 0 {
+		return "Hire an officer", "Open Recruit (H) and hire one. Then make them Navigator in Crew (K)."
+	}
+	if h == nil {
+		return "Choose a Navigator", "Open Crew (K). Choose the Navigator post and press Enter."
+	}
+	_, good := h.favor()
 	if gs.canPlotPort() {
 		if gs.dockPage != dockPageMenu {
 			return "Ready to sail", "Esc returns to the quay to check your sailing orders."
@@ -127,7 +125,7 @@ func (gs *GameState) firstPortHint() (string, string) {
 	}
 	if gs.hold.Cargo.Amount(good) == 0 {
 		if gs.dockPage != dockPageMerchant {
-			return "Train your navigator", fmt.Sprintf("%s needs 1 XP to plot a course. Buy one %s for %dg at the Merchant (M) to give them.", h.Name, good, gs.dockTown.Market().BuyPrice(good))
+			return "Train your Navigator", fmt.Sprintf("%s needs 1 XP to plot a course. Buy one %s for %dg at the Merchant (M) to give them.", h.Name, good, gs.dockTown.Market().BuyPrice(good))
 		}
 		price := gs.dockTown.Market().BuyPrice(good)
 		if gs.dockTown.Market().Stock(good) == 0 {
@@ -145,18 +143,9 @@ func (gs *GameState) firstPortHint() (string, string) {
 		if economy.AllGoods[gs.merchantSel] != good {
 			return "Choose " + good.String(), "Use the up and down arrows to select " + good.String() + " for the favor."
 		}
-		return "Buy one " + good.String(), "Select quantity 1 and press B to buy. Give it to your navigator to earn 1 XP each."
+		return "Buy one " + good.String(), "Select quantity 1 and press B to buy. Give it to your Navigator to earn 1 XP each."
 	}
-	if gs.dockPage == dockPageRecruit {
-		return "Crew requests", "Open Crew requests (C) to help " + h.Name + "."
-	}
-	if gs.dockPage != dockPageRequests {
-		return "Help " + h.Name, "Open Recruit (H), then Crew requests (C) to give your officer one " + good.String() + "."
-	}
-	if gs.heroIndex != 0 {
-		return "Choose your officer", "Use Previous or Next to select " + h.Name + "."
-	}
-	return "Train your navigator", "Give one " + good.String() + " with F. Your navigator earns 1 XP and can plot a course."
+	return "Help " + h.Name, "Open Crew (K) and " + h.Name + "’s page. Give one " + good.String() + " with F. They earn 1 XP and can plot a course."
 }
 
 func (gs *GameState) guideRect() image.Rectangle {

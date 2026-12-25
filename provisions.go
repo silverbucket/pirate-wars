@@ -23,9 +23,9 @@ func (gs *GameState) toggleReserve() { gs.stores.Reserve = !gs.stores.Reserve }
 
 func (gs *GameState) cycleProvisions() {
 	u := &gs.stores
-	if gs.company.Duty != quartermaster {
+	if gs.company.holder(quartermaster) == nil {
 		if u.Provision == 0 {
-			gs.setNotice("Needs quartermaster")
+			gs.setNotice("Needs a Quartermaster")
 			return
 		}
 		u.Provision = 0
@@ -46,7 +46,7 @@ func (gs *GameState) cycleLimit() {
 // again at departure in case the captain changed the mark or refitted.
 func (gs *GameState) estimateStores() {
 	gs.storePassage = passageEstimate{}
-	if gs.stores.Provision != provisionPassage || gs.company.Duty != quartermaster {
+	if gs.stores.Provision != provisionPassage || gs.company.holder(quartermaster) == nil {
 		return
 	}
 	if port := gs.markedPort(); port != nil && port != gs.dockTown {
@@ -65,8 +65,8 @@ func (gs *GameState) provisionQuote() provisionQuote {
 	if u.Provision == 0 {
 		return provisionQuote{}
 	}
-	if gs.company.Duty != quartermaster {
-		return provisionQuote{issue: "Paused · Assign a quartermaster at sea (K, Q)"}
+	if gs.company.holder(quartermaster) == nil {
+		return provisionQuote{issue: "Paused · Choose a Quartermaster (K)"}
 	}
 	if u.Provision == provisionPassage {
 		if gs.markedPort() == nil || gs.markedPort() == gs.dockTown {
@@ -105,9 +105,9 @@ func (gs *GameState) provisionOnDeparture() {
 		cost := q.buy * foodPrice
 		gs.stores.Food += q.buy
 		gs.hold.Gold -= cost
-		report = fmt.Sprintf("%s bought %d rations", gs.company.Officer.Name, q.buy)
+		report = fmt.Sprintf("%s bought %d rations", gs.company.holder(quartermaster).Name, q.buy)
 		if q.buy == 1 {
-			report = gs.company.Officer.Name + " bought 1 ration"
+			report = gs.company.holder(quartermaster).Name + " bought 1 ration"
 		}
 		gs.record(logEntry{Event: logEvent(report), Gold: -cost})
 		report += fmt.Sprintf(" · %dg", cost)
@@ -153,11 +153,11 @@ func (gs *GameState) provisionRow() overlayRow {
 			detail = fmt.Sprintf("Buy %d for %dg · %s", q.buy, q.buy*foodPrice, q.issue)
 		}
 	}
-	if gs.company.Duty != quartermaster && u.Provision == 0 {
-		detail = "At sea, K then Q for quartermaster."
+	if gs.company.holder(quartermaster) == nil && u.Provision == 0 {
+		detail = "Choose a Quartermaster (K)."
 	}
 	targetAction := "Change target (Q)"
-	if gs.company.Duty != quartermaster && u.Provision != 0 {
+	if gs.company.holder(quartermaster) == nil && u.Provision != 0 {
 		targetAction = "Cancel order (Q)"
 	}
 	limit := u.Limit
@@ -165,7 +165,7 @@ func (gs *GameState) provisionRow() overlayRow {
 		limit = maxFood * foodPrice
 	}
 	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Auto-buy at departure · %s · %dg limit", mode, limit), subtext: detail, buttons: []overlayAction{
-		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.Duty != quartermaster && u.Provision == 0, disabledReason: "Needs quartermaster"},
+		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.holder(quartermaster) == nil && u.Provision == 0, disabledReason: "Needs a Quartermaster"},
 		{label: "Change limit (L)", style: btnGhost, do: gs.cycleLimit},
 	}}
 }

@@ -109,7 +109,7 @@ func (gs *GameState) checkWatch() {
 		ships := gs.npcs.GetList()
 		radius := 5.0
 		if event == watchPrizes {
-			radius = float64(gs.company.huntRange(gs.company.glassHero()))
+			radius = float64(gs.company.huntRange())
 		}
 		var seen, reports []string
 		nearby := false
@@ -127,7 +127,7 @@ func (gs *GameState) checkWatch() {
 					message = ship.GetName() + " came alongside"
 				} else if distance > 5 {
 					source := "Lookout"
-					if event == watchPrizes && gs.company.glassHero() != nil && distance > float64(gs.company.huntRange(nil)) {
+					if event == watchPrizes && distance > float64(gs.company.eyeRange()) {
 						source = "Spyglass"
 					}
 					message = source + " · " + ship.GetName() + " " + tileBearing(gs.player.GetPos(), ship.GetPos())

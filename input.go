@@ -157,15 +157,11 @@ func (m *GameState) handleInput() {
 func (m *GameState) actionFocusPage() bool {
 	switch ViewType {
 	case world.ViewTypeCrew:
-		switch m.companyPage {
-		case heroesPage, recordPage, handoffPage, captainPage, handsPage, postsPage, shipPage, gearPage, fleetPage,
-			bondsPage, supperPage, trialPage, talkPage, homecomingPage:
-			return !m.sheetOpen
-		}
+		return m.companyPage != crewPage && m.companyPage != postPage
 	case world.ViewTypeDock:
 		switch m.dockPage {
-		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageRequests, dockPageStores,
-			dockPageFlags, dockPageInterview, dockPageHome, dockPagePartWays:
+		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
+			dockPageFlags, dockPageInterview, dockPageHome:
 			return true
 		}
 	case world.ViewTypeVoyage:
@@ -175,25 +171,25 @@ func (m *GameState) actionFocusPage() bool {
 }
 
 func (m *GameState) focusHint() string {
-	if ViewType == world.ViewTypeCreator || ViewType == world.ViewTypeCrew && m.companyPage == bondsPage {
+	if ViewType == world.ViewTypeCreator || ViewType == world.ViewTypeCrew && m.companyPage == personPage {
 		return "Tab  Choose, then Enter"
 	}
 	return "↑ ↓  Choose, then Enter"
 }
 
 func (m *GameState) focusAction(key string) bool {
-	if ViewType == world.ViewTypeCreator && !m.creator.editingName && !m.creator.editingStats {
+	if ViewType == world.ViewTypeCreator && !m.creator.editingName {
 		if key != "Tab" && key != "Shift+Tab" && (key != "Enter" || m.menuFocus.Empty()) {
 			return false
 		}
 	} else if !m.actionFocusPage() {
 		return false
 	}
-	if ViewType == world.ViewTypeCrew && m.companyPage == bondsPage && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
-		return false // Arrows turn pages and browse heroes.
+	if ViewType == world.ViewTypeCrew && m.companyPage == personPage && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
+		return false // Arrows turn the story and browse officers.
 	}
 	if key == "Left" || key == "Right" {
-		if ViewType == world.ViewTypeCrew && (m.browsingHeroes() || m.companyPage == gearPage) || ViewType == world.ViewTypeDock && m.dockPage == dockPageRequests {
+		if ViewType == world.ViewTypeCrew && m.companyPage == memorialPage {
 			return false
 		}
 	} else if key != "Up" && key != "Down" && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
@@ -216,9 +212,6 @@ func (m *GameState) focusAction(key string) bool {
 	}
 	// Enter must not select a new action after a purchase changes the page.
 	if key == "Enter" && current < 0 {
-		if ViewType == world.ViewTypeCrew && m.companyPage == trialPage {
-			return false
-		}
 		if m.activeNotice() == "" {
 			// Keep the pending sea alert for when this menu closes.
 			m.notice.text, m.notice.shownAt = m.focusHint(), time.Now()
@@ -262,9 +255,6 @@ func (m *GameState) handleKeyPress(name string) {
 		m.refreshActionBar()
 		return
 	}
-	if ViewType == world.ViewTypeCrew && m.companyPage == rolePickerPage && m.roleKey(name) {
-		return
-	}
 	if ViewType == world.ViewTypeScene && m.sceneKey(name) {
 		m.refreshActionBar()
 		return
@@ -306,9 +296,7 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeLoss:
 		m.processInput(name, lossKeyMap())
 	case world.ViewTypeCrew:
-		if !m.crewChoice(name) && (m.companyPage != gearPage || !m.gearKey(name)) {
-			m.processInput(name, crewKeyMap())
-		}
+		m.processInput(name, crewKeyMap())
 	case world.ViewTypeVoyage:
 		if m.expeditionOpen {
 			m.expeditionKey(name)
@@ -318,11 +306,7 @@ func (m *GameState) handleKeyPress(name string) {
 			m.processInput(name, voyageKeyMap())
 		}
 	case world.ViewTypeLog:
-		if m.inCompany() {
-			m.processInput(name, append(logKeyMap(), companyNav()...))
-		} else {
-			m.processInput(name, logKeyMap())
-		}
+		m.processInput(name, logKeyMap())
 	case world.ViewTypeHelp:
 		m.processInput(name, helpKeyMap())
 	case world.ViewTypeQuitConfirm:
@@ -341,16 +325,6 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return false
 	}
 	switch m.dockPage {
-	case dockPagePartWays:
-		switch name {
-		case "ctrl+q":
-			return false
-		case "Escape":
-			m.dockPage = dockPageRecruit
-		case "Y":
-			m.partWays()
-		}
-		return true
 	case dockPageFlags:
 		if name == "B" {
 			m.bountyAction()
@@ -374,6 +348,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageMenu:
+		if name == "O" {
+			m.switchLetter()
+			return true
+		}
 		if name != "Up" && name != "Down" && name != "Enter" {
 			return false
 		}
@@ -411,8 +389,6 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return true
 	case dockPageRecruit:
 		return m.recruitKey(name)
-	case dockPageRequests:
-		return m.requestKey(name)
 	case dockPageStores:
 		switch name {
 		case "Q":
@@ -480,7 +456,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			m.openFleet()
 			return true
 		}
-		if name == "K" {
+		if name == "C" {
 			m.buyKit()
 			return true
 		}
@@ -580,11 +556,6 @@ func (m *GameState) tap(x, y int) {
 			return
 		}
 	}
-	if ViewType == world.ViewTypeCrew && m.companyPage == rolePickerPage {
-		m.toggleRolePicker()
-		m.refreshActionBar()
-	}
-
 }
 
 // pressedKeyNames maps this frame's just-pressed Ebiten keys to the key names
@@ -658,6 +629,12 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "4"
 	case ebiten.KeyDigit5, ebiten.KeyNumpad5:
 		return "5"
+	case ebiten.KeyDigit6, ebiten.KeyNumpad6:
+		return "6"
+	case ebiten.KeyDigit7, ebiten.KeyNumpad7:
+		return "7"
+	case ebiten.KeyDigit9, ebiten.KeyNumpad9:
+		return "9"
 	}
 	if k >= ebiten.KeyA && k <= ebiten.KeyZ {
 		return string(rune('A' + int(k-ebiten.KeyA)))
@@ -900,7 +877,7 @@ func sailingKeyMap() KeyMap {
 			exec:  (*GameState).openHelp,
 		},
 		logItem(),
-		{key: []string{"K"}, label: "Company", cat: KeyCatAux, exec: (*GameState).openCrew},
+		{key: []string{"K"}, label: "Crew", cat: KeyCatAux, exec: (*GameState).openCrew},
 		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) {
 			gs.notice.atSea, gs.notice.text = gs.activeNotice(), ""
 			ViewType = world.ViewTypeVoyage
@@ -993,6 +970,7 @@ func dockKeyMap() KeyMap {
 		},
 		{key: []string{"F"}, cat: KeyCatAdmin, label: "Flags", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
+		{key: []string{"K"}, cat: KeyCatAdmin, label: "Crew", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil }, exec: (*GameState).openCrew},
 		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
 
 		{
@@ -1134,7 +1112,7 @@ func actionBarContext() (string, KeyMap) {
 	case world.ViewTypeVoyage:
 		return "Voyage", voyageKeyMap()
 	case world.ViewTypeCrew:
-		return "Company", crewKeyMap()
+		return "Crew", crewKeyMap()
 	case world.ViewTypeCreator:
 		return "Create captain", creatorKeyMap()
 	case world.ViewTypeCareer:

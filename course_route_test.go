@@ -107,8 +107,7 @@ func TestShortestPassageKeepsClearance(t *testing.T) {
 		t.Fatalf("want shorter and slower direct route, got %v versus %v", short, tacks)
 	}
 
-	gs.company.Officer.XP = 1
-	gs.company.Officer.Profile.Attributes = startingAttributes("Explorer")
+	gs.company.Officers[0].XP = 1
 	gs.course = shipCourse{Active: true, Short: true, PortID: port.GetID(), Route: slices.Clone(short)}
 	gs.revisePassage()
 	if !slices.Equal(gs.course.Route, short) {
@@ -131,19 +130,10 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	// Seed 0 now takes the same fast route with either officer. Seed 5
-	// still benefits from changing tack after the save.
+	// Seed 5 benefits from changing tack after the save.
 	gs := newVoyage(zap.NewNop().Sugar(), 5)
-	// Keep the same helmsman on both voyages so a change of navigator
-	// affects route selection without changing trim.
-	helm := gs.recruits[0]
-	helm.Station = lookout
-	helm.Profile.Attributes = startingAttributes("Merchant")
-	gs.company.Companions = []officer{helm}
-	gs.company.Helm = helm.Home + 1
-	mate := &gs.company.Officer
+	mate := &gs.company.Officers[0]
 	mate.XP = 1
-	mate.Profile.Attributes = startingAttributes("Explorer")
 	for _, key := range []string{"Enter", "J", "Escape", "N"} {
 		gs.handleKeyPress(key)
 	}
@@ -163,10 +153,8 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 		return g
 	}
 	replay, ordinary := restore(), restore()
-	// Make the officers equally fast so only their route choice differs.
-	relief := &ordinary.company.Officer
-	relief.CloseBonus += relief.Profile.bonus(sailingSkill)
-	relief.Profile.Attributes = startingAttributes("Merchant")
+	// Same ship and Navigator, but nobody reads the wind shifts.
+	ordinary.company.CaptainPlots = true
 	if ordinary.playerSailing() != gs.playerSailing() {
 		t.Fatal("different sailing conditions")
 	}
@@ -182,7 +170,7 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 		}
 	}
 	if gs.clock.CurrentTick() >= ordinary.clock.CurrentTick() || !reflect.DeepEqual(gs.snapshot(), replay.snapshot()) {
-		t.Fatalf("arrival ticks: skilled %d, replay %d, ordinary %d", gs.clock.CurrentTick(), replay.clock.CurrentTick(), ordinary.clock.CurrentTick())
+		t.Fatalf("arrival ticks: reader %d, replay %d, ordinary %d", gs.clock.CurrentTick(), replay.clock.CurrentTick(), ordinary.clock.CurrentTick())
 	}
 }
 
@@ -191,7 +179,7 @@ func TestPortCourseLooksAheadAndWaitsForBerth(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	gs.sailingCfg.NPCSkipPercent = 100
 	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
 	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }

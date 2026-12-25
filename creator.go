@@ -23,12 +23,9 @@ type creatorState struct {
 	profile       character
 	rolls         uint64
 
-	editingName  bool
-	replaceName  bool
-	input        string
-	editingStats bool
-	stats        [8]int
-	selected     int
+	editingName bool
+	replaceName bool
+	input       string
 }
 
 func (gs *GameState) openCreator() {
@@ -38,8 +35,10 @@ func (gs *GameState) openCreator() {
 }
 
 func (gs *GameState) captainNameTaken(name string) bool {
-	if strings.EqualFold(name, gs.company.Officer.Name) {
-		return true
+	for _, h := range gs.company.people() {
+		if strings.EqualFold(name, h.Name) {
+			return true
+		}
 	}
 	for _, r := range gs.recruits {
 		if strings.EqualFold(name, r.Name) {
@@ -90,25 +89,9 @@ func (c *creatorState) typeName(chars []rune) {
 	}
 }
 
-func (c *creatorState) remaining() int {
-	left := startingTotal
-	for _, n := range c.stats {
-		left -= n
-	}
-	return left
-}
-
-func (c *creatorState) adjust(i, delta int) {
-	c.selected = i
-	value := c.stats[i] + delta
-	if value >= minAttribute && value <= maxAttribute && delta <= c.remaining() {
-		c.stats[i] = value
-	}
-}
-
 func creatorKeyMap() KeyMap {
 	km := KeyMap{quitItem()}
-	for _, k := range []string{"C", "N", "R", "X", "B", "A", "S", "1", "2", "3", "4", "Up", "Down", "Left", "Right", "Enter", "Escape", "Backspace"} {
+	for _, k := range []string{"C", "N", "R", "X", "B", "S", "1", "2", "3", "4", "Up", "Down", "Left", "Right", "Enter", "Escape", "Backspace"} {
 		km = append(km, keyItem{key: []string{k}, exec: func(gs *GameState) { gs.creatorKey(k) }})
 	}
 	return km
@@ -136,26 +119,6 @@ func (gs *GameState) creatorKey(key string) {
 		gs.departureKey(key)
 		return
 	}
-	if c.editingStats {
-		switch key {
-		case "Up":
-			c.selected = (c.selected + len(c.stats) - 1) % len(c.stats)
-		case "Down":
-			c.selected = (c.selected + 1) % len(c.stats)
-		case "Left":
-			c.adjust(c.selected, -1)
-		case "Right":
-			c.adjust(c.selected, 1)
-		case "Enter":
-			if c.remaining() == 0 {
-				c.profile.Attributes = c.stats
-				c.editingStats = false
-			}
-		case "Escape":
-			c.editingStats = false
-		}
-		return
-	}
 	switch key {
 	case "S":
 		c.choosingStart = true
@@ -179,10 +142,6 @@ func (gs *GameState) creatorKey(key string) {
 		c.profile.Age = max(minAge, c.profile.Age-1)
 	case "B":
 		c.profile.setBackground((slices.Index(backgrounds, c.profile.Background) + 1) % len(backgrounds))
-	case "A":
-		c.editingStats = true
-		c.stats = c.profile.Attributes
-		c.selected = 0
 	case "Escape":
 		ViewType = world.ViewTypeTitle
 	case "Enter":
@@ -223,9 +182,6 @@ func (gs *GameState) creatorScreen() overlayScreen {
 			{buttons: []overlayAction{button("Delete", "Backspace", btnGhost, c.input == ""), button("Cancel", "Escape", btnGhost, false), button("Accept", "Enter", btnPrimary, name == "" || taken)}},
 		}}
 	}
-	if c.editingStats {
-		return gs.creatorStats()
-	}
 	name := c.name
 	if name == "" {
 		name = "Choose a name"
@@ -236,57 +192,9 @@ func (gs *GameState) creatorScreen() overlayScreen {
 		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Portrait   ·   " + []string{"Female", "Male"}[c.face%2]}}, buttons: []overlayAction{button("Switch sex", "X", btnGhost, false), button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: fmt.Sprintf("Age %d", p.Age)}}, buttons: []overlayAction{button("Younger", "Down", btnGhost, p.Age == minAge), button("Older", "Up", btnGhost, p.Age == maxAge)}},
-		{kind: rowSection, text: "Background   ·   Changing it resets attributes"},
+		{kind: rowSection, text: "Background   ·   It sets what you want from this career"},
 		{kind: rowCallout, text: p.Background, subtext: p.Ambition, buttons: []overlayAction{button("Change", "B", btnGhost, false)}},
 	}
-	for i := 0; i < len(p.Attributes); i += 4 {
-		row := overlayRow{kind: rowKPI}
-		for j := i; j < i+4; j++ {
-			row.kpis = append(row.kpis, kpiCell{label: attributeNames[j], value: fmt.Sprint(p.Attributes[j])})
-		}
-		rows = append(rows, row)
-	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{button("Back", "Escape", btnGhost, false), button("Attributes", "A", btnInfo, false), button("Take command", "Enter", btnPrimary, c.name == "")}})
+	rows = append(rows, overlayRow{buttons: []overlayAction{button("Back", "Escape", btnGhost, false), button("Take command", "Enter", btnPrimary, c.name == "")}})
 	return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "Create your captain", rows: rows}
-}
-
-func (gs *GameState) creatorStats() overlayScreen {
-	c := &gs.creator
-	left := c.remaining()
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("%d points left    ↑ ↓ Select    ← Refund    → Spend    Spend all points to accept", left)},
-		{text: "Skills use two attributes. The first bonus comes at 12 combined points, then every 2 points."}}
-	for i, n := range c.stats {
-		skill, other := attributePair(i)
-		pair := fmt.Sprintf("With %s → %s", attributeNames[other], talentLabels[skill])
-		rows = append(rows, overlayRow{kind: rowTableRow, selected: c.selected == i, striped: i%2 == 0,
-			cardAction: func() { c.selected = i },
-			cols:       []tableCol{{x: 14, text: attributeNames[i], bold: true}, {x: 165, text: fmt.Sprintf("%2d / 10", n), mono: true, bold: true, color: menuGold}, {x: 241, text: pair, maxW: 325, color: colorTextMuted}},
-			buttons: []overlayAction{
-				{label: "Refund", disabled: n <= minAttribute, do: func() { c.adjust(i, -1) }},
-				{label: "Spend", style: btnInfo, disabled: n >= maxAttribute || left == 0, do: func() { c.adjust(i, 1) }},
-			},
-		})
-	}
-	preview := gs.company
-	preview.Profile.Attributes = c.stats
-	skill, other := attributePair(c.selected)
-	total := c.stats[c.selected] + c.stats[other]
-	progress := fmt.Sprintf("%s and %s total %d.", attributeNames[c.selected], attributeNames[other], total)
-	if total < 2*maxAttribute {
-		progress += fmt.Sprintf(" Next bonus at %d.", 12+2*preview.Profile.bonus(skill))
-	}
-	effect := fmt.Sprintf("With your first officer, payday raises morale by %d.", preview.paydayMorale())
-	switch skill {
-	case bargaining:
-		effect = fmt.Sprintf("Specialists cost %dg with your first officer. Deckhands still cost %dg.", preview.heroCost(), handPrice)
-	case resilience:
-		effect = fmt.Sprintf("With your first officer, a missed meal or payday costs %d morale.", preview.hardship())
-	case sailingSkill:
-		effect = "Reach 12 to plot port routes yourself before earning XP."
-		if preview.Profile.bonus(skill) > 0 {
-			effect = fmt.Sprintf("You can plot port routes and sail %d%% faster close to the wind.", preview.Profile.bonus(skill))
-		}
-	}
-	rows = append(rows, overlayRow{text: progress}, overlayRow{text: effect}, overlayRow{buttons: []overlayAction{gs.creatorButton("Cancel", "Escape", btnGhost, false), gs.creatorButton("Accept", "Enter", btnPrimary, left != 0)}})
-	return overlayScreen{icon: hatIcon, title: "Captain", subtitle: "Starting attributes", rows: rows}
 }

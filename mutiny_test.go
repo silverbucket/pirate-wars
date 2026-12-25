@@ -38,7 +38,7 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	gs.processTick()
 	keys("G", "Escape", "V")
 	gs.processTick()
-	if ViewType != world.ViewTypeMutiny || gs.clock.CurrentTick() != 240 || gs.travelRate != 1 || gs.stores.Morale != 14 {
+	if ViewType != world.ViewTypeMutiny || gs.clock.CurrentTick() != 240 || gs.travelRate != 1 || gs.stores.Morale != 12 {
 		t.Fatalf("meeting should pause travel and reject neutral officer: view %d, tick %d, rate %d, stores %+v", ViewType, gs.clock.CurrentTick(), gs.travelRate, gs.stores)
 	}
 	keys("P")
@@ -58,12 +58,12 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	}
 
 	reload(before)
-	gs.company.Officer.PayTrust = 3
+	gs.company.Officers[0].PayTrust = 3
 	gs.hold.Gold = 0
 	gs.processTick()
 	keys("P", "V")
 	reload(gs.snapshot())
-	if !gs.company.Officer.Vouched || !gs.stores.Heard || gs.stores.Morale != 34 || gs.hold.Gold != 0 {
+	if !gs.company.Officers[0].Vouched || !gs.stores.Heard || gs.stores.Morale != 32 || gs.hold.Gold != 0 {
 		t.Fatalf("officer guarantee: %+v", gs.stores)
 	}
 	gs.stores.Morale = 40
@@ -124,21 +124,21 @@ func TestPaydayPromise(t *testing.T) {
 	for range 239 {
 		gs.processTick()
 	}
-	gs.company.Officer.PayTrust = 3
+	gs.company.Officers[0].PayTrust = 3
 	gs.stores.Morale, gs.stores.Food, gs.hold.Gold = 32, 0, 8
 	gs.processTick()
 	gs.handleKeyPress("V")
 	gs.buyFood()
 	first := gs.snapshot()
-	if first.Company.Officer.Promise.State != promised {
+	if first.Company.Officers[0].Promise.State != promised {
 		t.Fatal("missing guarantee")
 	}
 	reload(first)
 	for range 240 {
 		gs.processTick()
 	}
-	if gs.company.Officer.Promise.State != respected || gs.stores.Morale != 43 || gs.hold.Gold != 0 {
-		t.Fatal("keeping the promise should boost payday morale")
+	if gs.company.Officers[0].Promise.State != respected || gs.stores.Morale != 41 || gs.hold.Gold != 0 {
+		t.Fatal("keeping the promise should boost payday morale", gs.stores.Morale)
 	}
 	reload(first)
 	gs.buyFood()
@@ -146,24 +146,24 @@ func TestPaydayPromise(t *testing.T) {
 		gs.processTick()
 	}
 	reload(gs.snapshot())
-	h := &gs.company.Officer
+	h := &gs.company.Officers[0]
 	if !h.Promise.betrayed(0) || h.trustLabel(0) != "Betrayed" || gs.stores.Arrears != 6 {
 		t.Fatal("broken promise lost on reload")
 	}
 	gs.hold.Gold = 6
 	gs.payArrears()
-	if gs.stores.Morale != 19 || !h.Promise.betrayed(0) {
-		t.Fatal("late pay erased resentment")
+	if gs.stores.Morale != 15 || !h.Promise.betrayed(0) {
+		t.Fatal("late pay erased resentment", gs.stores.Morale)
 	}
 	reload(first)
-	gs.company.Companions = []officer{gs.recruits[0]}
-	gs.company.Companions[0].Station = firstMate
+	gs.company.Officers = []officer{gs.company.Officers[0], gs.recruits[0]}
+	gs.company.Officers[1].Post = firstMate
 	gs.loseCaptain()
 	reload(gs.snapshot())
-	if gs.company.Officer.Promise.State != noPromise || !gs.company.Officer.Vouched {
+	if gs.company.Officers[0].Promise.State != noPromise || !gs.company.Officers[0].Vouched {
 		t.Fatal("succession should release the promise without restoring the guarantee")
 	}
-	first.Company.Officer.Vouched = false
+	first.Company.Officers[0].Vouched = false
 	if _, err := first.restore(gs.logger); err == nil {
 		t.Fatal("accepted a promise without an officer guarantee")
 	}

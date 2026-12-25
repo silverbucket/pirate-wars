@@ -22,7 +22,7 @@ func TestCrewPassage(t *testing.T) {
 		if gs.course.Active || gs.markedPort() == nil || ViewType != world.ViewTypeMiniMap {
 			t.Fatal("untrained navigator accepted port order")
 		}
-		gs.company.Officer.XP = 1
+		gs.company.Officers[0].XP = 1
 		gs.handleKeyPress("N")
 		if !gs.course.Active {
 			t.Fatal(gs.activeNotice())
@@ -147,7 +147,7 @@ func TestReassignNavigatorAtSea(t *testing.T) {
 	press("Enter", "H", "R")
 	_, good := gs.company.hero(1).favor()
 	gs.hold.Cargo.Add(good, 1)
-	press("C", "F", "Escape", "Escape", "K", "Right", "N", "Escape", "M", "P", "P", "N", "R")
+	press("K", "Enter", "F", "K", "Escape", "Escape", "K", "P", "1", "K", "M", "P", "P", "N", "R")
 	if !gs.course.Active {
 		t.Fatal("experienced recruit could not plot a passage", gs.activeNotice())
 	}
@@ -155,7 +155,7 @@ func TestReassignNavigatorAtSea(t *testing.T) {
 	for range 40 {
 		gs.processTick()
 	}
-	press("K", "Right", "N", "Escape")
+	press("K", "P", "1", "K")
 	if gs.course.Active || gs.player.GetSail() != sailing.SailFurled || gs.travelRate != 1 || gs.markedPort() != port {
 		t.Fatal("untrained relief should stop safely and preserve the port mark")
 	}
@@ -164,12 +164,12 @@ func TestReassignNavigatorAtSea(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs = loaded
-	press("Space", "K", "Right", "N", "Escape", "N")
+	press("Space", "K", "P", "1", "K", "N")
 	if !gs.course.Active || gs.course.PortID != port.GetID() {
 		t.Fatal("experienced officer could not resume after reload")
 	}
-	press("K", "Q", "Escape")
+	givePost(gs, 1, quartermaster)
 	if gs.course.Active || !gs.validCourse(gs.course) {
-		t.Fatal("quartermaster retained navigator course")
+		t.Fatal("Quartermaster kept the Navigator’s course")
 	}
 }

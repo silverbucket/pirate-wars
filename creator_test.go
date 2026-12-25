@@ -67,13 +67,9 @@ func TestCaptainCreationLeavesSeededWorldIntact(t *testing.T) {
 	if gs.creator.name != "Ana d’Ávila" {
 		t.Fatalf("name editing triggered a shortcut or split a rune: %q", gs.creator.name)
 	}
-	keys("Right", "Up", "B", "A", "Left", "Enter")
-	if !gs.creator.editingStats || gs.creator.remaining() != 1 {
-		t.Fatal("accepted an incomplete allocation")
-	}
-	keys("Down", "Right", "Enter")
+	keys("Right", "Up", "B")
 	draft := gs.creator
-	if draft.profile.Age != 31 || draft.profile.Background != "Merchant" || draft.profile.Attributes[0] != 4 || draft.profile.Attributes[1] != 5 || !draft.profile.valid() {
+	if draft.profile.Age != 31 || draft.profile.Background != "Merchant" || !draft.profile.valid() {
 		t.Fatalf("unexpected captain %+v", draft)
 	}
 	tap("Take command (Enter)")

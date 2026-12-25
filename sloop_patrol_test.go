@@ -32,8 +32,8 @@ func TestPatrolPayment(t *testing.T) {
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
-	gs.company.Companions[0].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.Officers[1].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	for range gs.order.ports {
 		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
 			break

@@ -39,7 +39,7 @@ func (h *officer) validSupper(c *shipCompany) bool {
 }
 
 func (h *officer) affection(id int) int {
-	if h.Supper.Choice != privateTable || h.Supper.Captain != id || h.Promise.betrayed(id) || h.afraidOf(id) {
+	if h.Supper.Choice != privateTable || h.Supper.Captain != id || h.Promise.betrayed(id) {
 		return 0
 	}
 	return h.friendshipStrength()
@@ -56,7 +56,7 @@ func (h *officer) friendshipStrength() int {
 // Only the closest friend aboard contributes to the captain's recovery.
 func (c *shipCompany) mealHealing(p *character) int {
 	affection := 0
-	for i := 0; i <= len(c.Companions); i++ {
+	for i := range c.Officers {
 		h := c.hero(i)
 		if p == &h.Profile || p == &c.Profile {
 			affection = max(affection, h.affection(c.Command.ID))
@@ -79,9 +79,6 @@ func (h *officer) supperMemory(c *shipCompany) (string, string) {
 		if id != c.Command.ID {
 			return "In memory of " + name, "I miss our walks on deck after the last watch."
 		}
-		if h.afraidOf(id) {
-			return "My partner · " + name, "I still love you, but I need time to trust you again."
-		}
 		return "My partner · " + name, "We fell in love after the watch. We each recover +10 per meal."
 	}
 	if h.Supper.Reply == closeFriends {
@@ -92,9 +89,6 @@ func (h *officer) supperMemory(c *shipCompany) (string, string) {
 	}
 	if id != c.Command.ID {
 		return title, "I still miss our talks after the watch."
-	}
-	if h.afraidOf(id) {
-		return "Friendship strained · " + name, "I need to regain my confidence before we can help each other."
 	}
 	n := h.affection(id)
 	return title, fmt.Sprintf("Affection +%d · We help each other recover (+%d per midnight meal).", n, 5*n)
@@ -116,8 +110,6 @@ func (gs *GameState) supperReason(choice supperChoice) string {
 		return "Crew morale is already full."
 	case choice == privateTable && h.Promise.betrayed(gs.company.Command.ID):
 		return "I remember your broken promise."
-	case choice == privateTable && h.afraidOf(gs.company.Command.ID):
-		return "I need to regain my confidence first."
 	case choice == privateTable && h.trust(gs.company.Command.ID) < 2:
 		return "I need +2 trust before we talk alone."
 	}
@@ -144,8 +136,8 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 	}
 	gs.setNotice(msg)
 
-	gs.companyPage = bondsPage
-	gs.bondPage = 0
+	gs.companyPage = personPage
+	gs.storyPage = 0
 }
 
 func (gs *GameState) supperScreen() overlayScreen {

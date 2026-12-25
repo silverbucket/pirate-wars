@@ -14,7 +14,7 @@ func TestSurveyRequiresSailingAndSurvivesReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	initial := gs.survey
 	for _, port := range gs.towns.GetTowns() {
 		if !initial.charted(port.GetPos()) {

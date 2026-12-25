@@ -168,7 +168,7 @@ func (gs *GameState) salvage(w *wreck) {
 	w.recovered = true
 	gs.hold.Gold += wreckGold
 	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: wreckGold})
-	gs.fulfill(&gs.company.Officer, findWreck)
+	gs.achieve(findWreck)
 	msg := fmt.Sprintf("Strongbox · +%dg", wreckGold)
 	if l := w.light; l != nil && !l.visited {
 		msg += " · " + l.name + " · M then L to plot"

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-
 	"pirate-wars/cmd/sailing"
 )
 
@@ -46,8 +44,6 @@ func (gs *GameState) practiceHelm() {
 		if hero == nil {
 			return
 		}
-		gs.rebuildConfidence(hero)
-		gs.scoreTrial(hero)
 		p, name = &hero.Profile, hero.Name
 	}
 	if p.HelmTiles >= helmGoal {
@@ -55,9 +51,9 @@ func (gs *GameState) practiceHelm() {
 	}
 	p.HelmTiles++
 	if p.HelmTiles == helmGoal {
-		report := name + " earned a helm bonus · K, select with ← →, then P"
+		report := name + " can learn a helm skill · Crew (K)"
 		if p == &gs.company.Profile {
-			report = "Captain earned a helm choice · K, C, P"
+			report = "You can learn a helm skill · Crew (K), You (C)"
 		}
 		gs.record(logEntry{Event: logEvent(report)})
 		if gs.activeNotice() == "" {
@@ -66,38 +62,23 @@ func (gs *GameState) practiceHelm() {
 	}
 }
 
+// chooseHelmPerk acts on the sheet that is open, for an officer or the captain.
 func (gs *GameState) chooseHelmPerk(perk helmPerk) {
-	if !gs.sheetOpen {
-		return
-	}
-	p, name, _ := gs.profile()
-	if p.HelmTiles != helmGoal || p.HelmPerk != noHelmPerk {
+	p, name := gs.sheetProfile()
+	if p == nil || p.HelmTiles != helmGoal || p.HelmPerk != noHelmPerk {
 		return
 	}
 	p.HelmPerk = perk
 	gs.record(logEntry{Event: logEvent(name + " · " + perk.label())})
 }
 
-func (gs *GameState) practiceRow(p *character) overlayRow {
-	row := overlayRow{kind: rowCallout, height: 56, text: fmt.Sprintf("Helm practice · %d / %d tiles", p.HelmTiles, helmGoal), subtext: "Steer to unlock a permanent full or half sail bonus."}
-	if p.HelmPerk != noHelmPerk {
-		row.text = "Helm · " + p.HelmPerk.label()
-		row.subtext = "Applies only while steering."
-	} else if p.HelmTiles == helmGoal {
-		_, name, _ := gs.profile()
-		row.text = name + "’s permanent steering bonus"
-		cfg := gs.baseSailing()
-		if p != &gs.company.Profile {
-			cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(gs.company.hero(gs.heroIndex)))/100
-		}
-		heading := gs.player.GetFacing()
-		full := fullSailPerk.apply(cfg).EffectiveSpeed(heading, sailing.SailFull, gs.wind)
-		half := halfSailPerk.apply(cfg).EffectiveSpeed(heading, sailing.SailHalf, gs.wind)
-		row.subtext = fmt.Sprintf("On this heading in this wind, full sail gives %.2f or half sail %.2f tiles per tick.", full, half)
-		row.buttons = []overlayAction{
-			{label: "Full sail +10% (1)", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
-			{label: "Half sail +40% (2)", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},
-		}
+// practiceRow only appears when there is something to choose or remember.
+func (gs *GameState) practiceRow(p *character) (overlayRow, bool) {
+	if p.HelmPerk != noHelmPerk || p.HelmTiles < helmGoal {
+		return overlayRow{}, false
 	}
-	return row
+	return overlayRow{kind: rowCallout, height: 58, icon: wheelIcon, text: "Ready to learn a helm skill", subtext: "Works while they steer. You can’t change it later.", buttons: []overlayAction{
+		{label: "Full sail +10% (1)", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
+		{label: "Half sail +40% (2)", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},
+	}}, true
 }

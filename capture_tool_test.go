@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/common"
@@ -188,12 +190,12 @@ func TestMain(m *testing.M) {
 			}},
 			{name: "choices-sloop", setup: func(gs *GameState) {
 				*gs = *base()
-				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L"} {
+				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "Enter", "S", "L"} {
 					gs.handleKeyPress(key)
 				}
 			}},
 			{name: "choices-patrol", setup: func(gs *GameState) {
-				gs.company.Companions[0].PayTrust = 3
+				gs.company.Officers[1].PayTrust = 3
 				for _, key := range []string{"B", "P"} {
 					gs.handleKeyPress(key)
 				}
@@ -201,14 +203,14 @@ func TestMain(m *testing.M) {
 			{name: "choices-watch", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("V"); gs.handleKeyPress("W") }},
 			{name: "choices-supper", setup: func(gs *GameState) {
 				*gs = *base()
-				gs.company.Officer.FavorDone = true
-				gs.handleKeyPress("K")
-				gs.handleKeyPress("Z")
-				gs.companyPage = supperPage
+				gs.company.Officers[0].FavorDone = true
+				for _, key := range []string{"K", "Enter", "Space"} {
+					gs.handleKeyPress(key)
+				}
 			}},
 			{name: "choices-mutiny", setup: func(gs *GameState) {
 				gs.stores.Morale = 12
-				gs.company.Officer.PayTrust = 1
+				gs.company.Officers[0].PayTrust = 1
 				ViewType = world.ViewTypeMutiny
 			}},
 			{name: "choices-interview", setup: func(gs *GameState) {
@@ -217,22 +219,72 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress(key)
 				}
 			}},
-			{name: "38-posts", setup: func(gs *GameState) {
+			{name: "crew-start", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("K") }},
+			{name: "crew-hired", setup: func(gs *GameState) {
 				*gs = *base()
-				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "B"} {
+				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K"} {
 					gs.handleKeyPress(key)
 				}
 			}},
-			{name: "39-hands", setup: func(gs *GameState) { gs.handleKeyPress("U") }},
-			{name: "40-ship", setup: func(gs *GameState) { gs.handleKeyPress("S") }},
-			{name: "41-journal", setup: func(gs *GameState) { gs.handleKeyPress("G") }},
-			{name: "42-midnight", setup: func(gs *GameState) {
+			{name: "crew-post", setup: func(gs *GameState) { gs.handleKeyPress("P") }},
+			{name: "crew-vacant", setup: func(gs *GameState) {
+				for _, key := range []string{"Escape", "Up", "Enter"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "crew-person", setup: func(gs *GameState) {
+				*gs = *base()
 				gs.handleKeyPress("K")
-				for range gs.clock.TicksPerDay() {
+				gs.handleKeyPress("Enter")
+			}},
+			{name: "crew-full", setup: func(gs *GameState) { crewScene(gs, base()); gs.handleKeyPress("K") }},
+			{name: "crew-person-full", setup: func(gs *GameState) {
+				gs.handleKeyPress("Right")
+				gs.handleKeyPress("Right")
+				gs.handleKeyPress("Enter")
+			}},
+			{name: "crew-captain", setup: func(gs *GameState) { gs.handleKeyPress("C") }},
+			{name: "crew-sloop", setup: func(gs *GameState) { gs.companyPage = sloopPage }},
+			{name: "crew-memorial", setup: func(gs *GameState) { gs.handleKeyPress("M") }},
+			{name: "crew-busy", setup: func(gs *GameState) {
+				gs.companyPage = crewPage
+				gs.company.Training, gs.company.Teacher = trainingGoal, gs.company.Captain
+				gs.company.Officers[0].Profile.Health, gs.company.Officers[0].Profile.TreatBy = 20, 100
+			}},
+			{name: "crew-port-recruit", setup: func(gs *GameState) {
+				*gs = *base()
+				gs.company.Officers = append(gs.company.Officers, gs.recruits[0], gs.recruits[1])
+				gs.company.Officers[1].Post = quartermaster
+				ViewType = world.ViewTypeMainMap
+				for _, key := range []string{"Enter", "K", "Down", "Right", "Enter", "W", "K", "H"} {
+					gs.handleKeyPress(key)
+				}
+			}},
+			{name: "crew-port", setup: func(gs *GameState) { gs.handleKeyPress("K") }},
+			{name: "crew-port-person", setup: func(gs *GameState) { gs.openPerson(1) }},
+			{name: "crew-port-letters", setup: func(gs *GameState) { gs.handleKeyPress("K"); gs.handleKeyPress("Escape"); gs.handleKeyPress("O") }},
+			{name: "crew-port-fleet", setup: func(gs *GameState) {
+				gs.fleet.Port = gs.dockTown.GetID()
+				gs.company.Officers[1].PayTrust, gs.company.Officers[1].FavorDone = 3, true
+				gs.handleKeyPress("S")
+				gs.handleKeyPress("L")
+			}},
+			{name: "crew-old-voyage", setup: func(gs *GameState) {
+				*gs = *base()
+				for _, h := range gs.recruits[1:9] {
+					gs.company.Officers = append(gs.company.Officers, h)
+				}
+				gs.company.Officers[1].Post, gs.company.Officers[2].Post = quartermaster, gunner
+				gs.handleKeyPress("K")
+			}},
+			{name: "41-journal", setup: func(gs *GameState) { gs.handleKeyPress("G") }},
+			{name: "crew-midnight", setup: func(gs *GameState) {
+				*gs = *base()
+				for range 2 * gs.clock.TicksPerDay() {
 					gs.processTick()
 				}
+				gs.company.Wounded = 5
 				gs.handleKeyPress("K")
-				gs.handleKeyPress("U")
 			}},
 			{name: "32-creator", setup: func(gs *GameState) {
 				*gs = *base()
@@ -241,18 +293,6 @@ func TestMain(m *testing.M) {
 				gs.handleKeyPress("R")
 			}},
 			{name: "33-sign", setup: func(gs *GameState) { gs.handleKeyPress("C"); gs.creator.typeName([]rune("Grace Pike")) }},
-			{name: "34-stats", setup: func(gs *GameState) {
-				for _, key := range []string{"Enter", "Right", "Up", "B", "A", "Left", "Down", "Right"} {
-					gs.handleKeyPress(key)
-				}
-			}},
-			{name: "35-profile", setup: func(gs *GameState) {
-				for _, key := range []string{"Enter", "Enter", "K", "C", "P"} {
-					gs.handleKeyPress(key)
-				}
-			}},
-			{name: "36-record", setup: func(gs *GameState) { gs.handleKeyPress("Escape") }},
-			{name: "37-hero", setup: func(gs *GameState) { gs.handleKeyPress("Escape"); gs.handleKeyPress("P") }},
 			{name: "30-pursuit", setup: func(gs *GameState) {
 				*gs = *base()
 				for range 577 {
@@ -274,27 +314,13 @@ func TestMain(m *testing.M) {
 				gs.handleKeyPress("Enter")
 			}},
 			{name: "26-poor", setup: func(gs *GameState) { gs.hold.Gold = 2; gs.handleKeyPress("H") }},
-			{name: "26-request", setup: func(gs *GameState) { gs.handleKeyPress("C") }},
+			{name: "26-request", setup: func(gs *GameState) { gs.handleKeyPress("K"); gs.handleKeyPress("Enter") }},
 			{name: "26-recruit", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("H") }},
 			{name: "26-hired", setup: func(gs *GameState) { gs.handleKeyPress("R"); gs.handleKeyPress("B") }},
 			{name: "26-favor", setup: func(gs *GameState) {
-				for _, key := range []string{"M", "B", "H", "C", "Right", "F"} {
+				for _, key := range []string{"M", "B", "K", "Right", "F"} {
 					gs.handleKeyPress(key)
 				}
-			}},
-			{name: "26-crew", setup: func(gs *GameState) {
-				for _, key := range []string{"Escape", "Escape", "K", "Right"} {
-					gs.handleKeyPress(key)
-				}
-			}},
-			{name: "43-skilled-post", setup: func(gs *GameState) { gs.handleKeyPress("A") }},
-			{name: "26-captain", setup: func(gs *GameState) { gs.handleKeyPress("N"); gs.handleKeyPress("C") }},
-			{name: "26-at-sea", setup: func(gs *GameState) {
-				for _, key := range []string{"Escape", "Escape", "1"} {
-					gs.handleKeyPress(key)
-				}
-				sail(gs)
-				gs.handleKeyPress("K")
 			}},
 			{name: "27-stores", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("U") }},
 			{name: "28-loss", setup: func(gs *GameState) { *gs = *base(); gs.damage = maxDamage; gs.checkLoss() }},
@@ -726,6 +752,9 @@ func TestMain(m *testing.M) {
 		},
 	}
 
+	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
+		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
+	}
 	ebiten.SetWindowSize(runner.gs.Layout(0, 0))
 	ebiten.SetWindowTitle("Pirate Wars Capture")
 	opts := &ebiten.RunGameOptions{InitUnfocused: true}
@@ -734,6 +763,25 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	os.Exit(0)
+}
+
+// crewScene is a crew some way into a career, with somebody hurt, somebody
+// lost and one officer away.
+func crewScene(gs, fresh *GameState) {
+	*gs = *fresh
+	c := &gs.company
+	for i, h := range gs.recruits[1:4] {
+		h.Post = []assignment{bosun, firstMate, ""}[i]
+		h.XP, h.PayTrust = 2+i, 2-2*i
+		c.Officers = append(c.Officers, h)
+	}
+	c.Officers[0].XP, c.Officers[0].FavorDone = 4, true
+	c.Officers[2].Profile.Health = 60
+	c.Away = c.Officers[3]
+	c.Officers = c.Officers[:3]
+	gs.fleet = tradeSloop{Port: gs.towns.GetTowns()[0].GetID(), Destination: gs.towns.GetTowns()[2].GetID(), Units: 5, Route: make([]common.Coordinates, 9)}
+	gone := gs.recruits[6]
+	c.Memorial = []memorialEntry{{Home: gone.Home, Share: gone.Share, Tick: 200, XP: 3, Age: gone.Profile.Age, Name: gone.Name, Background: gone.Background, Post: string(gunner), FavorDone: true}}
 }
 
 func TestCaptureDummy(t *testing.T) {}

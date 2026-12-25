@@ -26,7 +26,7 @@ func (h *officer) fitToSucceed() bool {
 }
 
 func (c *shipCompany) successor() *officer {
-	h := c.specialist(firstMate)
+	h := c.holder(firstMate)
 	if !h.fitToSucceed() {
 		return nil
 	}
@@ -37,7 +37,7 @@ func (c *shipCompany) successionHint() string {
 	if h := c.successor(); h != nil {
 		return "Next captain · " + h.Name
 	}
-	return "Voyage ends without a fit first mate · Assign in K, A, F"
+	return "Voyage ends without a fit First mate · Choose one in Crew (K)"
 }
 
 func (gs *GameState) loseCaptain() {
@@ -59,17 +59,8 @@ func (gs *GameState) loseCaptain() {
 	}
 	gs.resolvePromises(noPromise)
 	next := *h
-	if c.helmsman() == h {
-		c.Helm = greenWatch
-	}
-	switch c.Spyglass {
-	case glassCaptain:
-		c.Spyglass = glassStowed
-	case h.glassID():
-		c.Spyglass = glassCaptain
-	}
-	i := slices.Index(c.Companions, next)
-	c.Companions = slices.Delete(c.Companions, i, i+1)
+	i := slices.Index(c.Officers, next)
+	c.Officers = slices.Delete(c.Officers, i, i+1)
 	c.Captain, c.Profile = next.Name, next.Profile
 	c.Command = commandRecord{ID: next.Home + 1, Share: next.Share, StartingXP: next.XP, FavorDone: next.FavorDone}
 	c.Command.PriorService = c.Deliveries + c.favors()

@@ -1,6 +1,6 @@
 package main
 
-// One ration feeds the starting twelve hands. A cook stretches only
+// One ration feeds the starting twelve hands. A Quartermaster stretches only
 // newly opened rations. Portions already prepared survive watch changes.
 const rationPortions = 6
 
@@ -12,21 +12,14 @@ func (o *officer) cooking() cooking {
 	if o == nil {
 		return cooking{}
 	}
-	trained := o.XP > 0
-	// Commerce and Knowledge reward cooks who can make the most of stores.
-	skilled := o.Profile.Attributes[3]+o.Profile.Attributes[5] >= 12
-	switch {
-	case trained && skilled:
-		return cooking{morale: 3, portions: 3}
-	case trained || skilled:
+	if o.XP > 0 {
 		return cooking{morale: 2, portions: 2}
-	default:
-		return cooking{morale: 1}
 	}
+	return cooking{morale: 1}
 }
 
 func (gs *GameState) portionsPerRation() int {
-	return rationPortions + gs.company.specialist(cook).cooking().portions
+	return rationPortions + gs.company.holder(quartermaster).cooking().portions
 }
 
 func (gs *GameState) mealsFor(hands int) int {
@@ -34,7 +27,7 @@ func (gs *GameState) mealsFor(hands int) int {
 }
 
 func (gs *GameState) mealsFrom(hands, food int) int {
-	return gs.mealsWithCook(hands, food, gs.company.specialist(cook).cooking())
+	return gs.mealsWithCook(hands, food, gs.company.holder(quartermaster).cooking())
 }
 
 func (gs *GameState) mealsWithCook(hands, food int, g cooking) int {
@@ -56,7 +49,7 @@ func (gs *GameState) serveMeal() bool {
 		return false
 	}
 	need := handPairs(gs.company.aboardHands())
-	hero := gs.company.specialist(cook)
+	hero := gs.company.holder(quartermaster)
 	g := hero.cooking()
 	u.Food -= opened
 	u.Portions += opened*(rationPortions+g.portions) - need
@@ -66,7 +59,7 @@ func (gs *GameState) serveMeal() bool {
 	case hero != nil && g.portions > 0 && u.Portions >= need:
 		gs.moraleEvent(logEvent(hero.Name+" saved an extra meal"), g.morale, 0)
 	case hero != nil && u.Morale < 100:
-		gs.moraleEvent("Cook’s hot meal", g.morale, 0)
+		gs.moraleEvent("Quartermaster’s hot meal", g.morale, 0)
 	}
 	return true
 }

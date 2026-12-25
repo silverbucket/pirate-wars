@@ -102,7 +102,19 @@ func (gs *GameState) sceneMoment(place string) string {
 }
 
 func (gs *GameState) officerFace() menuIcon {
-	return portraitIcon + menuIcon(gs.face(gs.company.Officer.Home+1))
+	h := gs.company.spokesman()
+	if h == nil {
+		return 0
+	}
+	return portraitIcon + menuIcon(gs.face(h.Home+1))
+}
+
+// rollCaller names whoever reads the muster. A ship can sail without officers.
+func (gs *GameState) rollCaller() string {
+	if h := gs.company.spokesman(); h != nil {
+		return firstName(h.Name)
+	}
+	return "An old hand"
 }
 
 func firstName(name string) string {
@@ -167,7 +179,7 @@ func (gs *GameState) defeatPage() scenePage {
 		}
 		return p
 	}
-	officer := firstName(gs.company.Officer.Name)
+	officer := gs.rollCaller()
 	item := lossKeyMap()
 	noSave := ""
 	if path, err := voyagePath(); err != nil || !fileExists(path) {
@@ -287,7 +299,7 @@ func (gs *GameState) victoryPage() scenePage {
 	s := gs.scene
 	r := s.Battle
 	ship := gs.npcs.GetByID(r.Rival)
-	officer := firstName(gs.company.Officer.Name)
+	officer := gs.rollCaller()
 	fill := strings.NewReplacer("{officer}", officer, "{captain}", r.Captain, "{hands}", sentence(countWord(ship.TraderHands())))
 	switch s.Page {
 	case 0:

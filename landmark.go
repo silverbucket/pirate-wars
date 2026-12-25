@@ -83,7 +83,7 @@ func (gs *GameState) sightLights() {
 		}
 		defer gs.recognizeAmbition(gs.careerProgress())
 		l.visited = true
-		gs.fulfill(&gs.company.Officer, chartLight)
+		gs.achieve(chartLight)
 		gs.surveyRadius(l.pos, 12)
 		gs.record(logEntry{Event: logEvent(l.name + " · Coast surveyed")})
 		msg := l.name + " · Coast surveyed · M for chart"

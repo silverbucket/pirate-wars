@@ -45,7 +45,7 @@ func TestRecruitInterview(t *testing.T) {
 	keys("2", "R", "Escape", "Escape")
 	reload(gs.snapshot())
 	h := gs.company.hero(1)
-	if len(gs.company.Companions) != 1 || gs.hold.Gold != 34 || !h.Sponsored || h.XP != 1 || !strings.Contains(gs.bondEntries(h)[2].subtext, "diver") {
+	if len(gs.company.Officers) != 2 || gs.hold.Gold != 50-heroPrice-sponsorshipCost || !h.Sponsored || h.XP != 1 || !strings.Contains(gs.bondEntries(h)[1].subtext, "diver") {
 		t.Fatal("sponsorship lost or repeated")
 	}
 	h.XP = 0
@@ -54,13 +54,13 @@ func TestRecruitInterview(t *testing.T) {
 	}
 	reload(first)
 	keys("Enter", "H", "Space", "Escape")
-	if gs.dockPage != dockPageRecruit || len(gs.company.Companions) != 0 || gs.hold.Gold != 50 {
+	if gs.dockPage != dockPageRecruit || len(gs.company.Officers) != 1 || gs.hold.Gold != 50 {
 		t.Fatal("walked away with a hire")
 	}
 	gs.stores.Reserve = true
-	gs.hold.Gold = gs.company.heroCost() + crewPay(gs.company.Hands)
+	gs.hold.Gold = heroPrice + crewPay(gs.company.Hands)
 	keys("Space", "2")
-	if gs.dockPage != dockPageInterview || len(gs.company.Companions) != 0 || gs.hold.Gold != 17 {
+	if gs.dockPage != dockPageInterview || len(gs.company.Officers) != 1 || gs.hold.Gold != heroPrice+wages {
 		t.Fatal("spent reserved wages")
 	}
 	keys("1")

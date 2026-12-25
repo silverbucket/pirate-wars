@@ -18,7 +18,7 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 			gs.handleKeyPress(name)
 		}
 	}
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	keys("Enter", "J", "M", "Up", "B", "B", "B", "Escape", "Escape", "N")
 	for range 500 {
 		if !gs.course.Active {

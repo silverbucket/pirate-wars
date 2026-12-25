@@ -1,6 +1,6 @@
 # Evidence
 
-Kept so later work doesn't have to rediscover it. Everything here was made on 25 December 2026 against commit `cdf1eaf`.
+Kept so later work doesn't have to rediscover it. Everything here was made on 25 December 2026 against commit `cdf1eaf`, unless the file says otherwise.
 
 **These come from scripted bots and code reading. No person has played any of it, so none of it is evidence of fun.**
 
@@ -12,6 +12,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [first-session.md](first-session.md) | Opening, interface load, playtest protocol | Hailey's opening survives in [05](../05-career.md) |
 | [build-and-saves.md](build-and-saves.md) | Browser build, saves, test coupling | Starting point for [07](../07-technical.md) |
 | [run-structure-superseded.md](run-structure-superseded.md) | A 20–30 minute timed run | **Rejected by the owner.** Kept for its genre research and code notes. |
+| [delegated-sailing.md](delegated-sailing.md) | Passages sailed by an officer, before and after CR-2 | Settles CR-2's stop rule |
 
 ## Known errors in these reports
 

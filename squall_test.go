@@ -75,8 +75,8 @@ func TestStormEscort(t *testing.T) {
 	gs.hold.Gold = 120
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
-	gs.company.Companions[0].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B", "Escape", "Escape")
+	gs.company.Officers[1].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B", "Escape", "Escape")
 	start := gs.snapshot()
 	sail := func(order string) int {
 		t.Helper()

@@ -54,7 +54,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 17 | NC-6 | Islands and shoals in the fight | NC-5 | planned |
 | | **Gate 3: the owner plays a full duel** | | | |
 | | **Stage C · It counts** | | | |
-| 18 | CR-2 | Five officer posts, one crew screen | – | planned |
+| 18 | CR-2 | Five officer posts, one crew screen | – | playable |
 | 19 | CA-1 | Months, birthdays, ageing faces | – | planned |
 | 20 | TP-6 | One kind of ship for everyone | TP-3 | planned |
 | 21 | NC-7 | The new duel replaces the old one at sea | NC-6, TP-6 | planned |

@@ -36,8 +36,8 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
 	gs.stores.Food = 8
-	gs.company.Officer.XP = 1
-	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	gs.company.Officers[0].XP = 1
+	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	if gs.dockTown.GetName() != "Coral Gate" || gs.fleet.Port != gs.dockTown.GetID() {
 		t.Fatal("missing sloop")
 	}
@@ -63,7 +63,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if gs.company.Away != hero || gs.company.helmsman() != nil || gs.watchSailing().HullSpeed >= speed || gs.canHire(hero) {
 		t.Fatal("command did not vacate the watch")
 	}
-	keys("Escape", "Escape", "K", "A", "E", "K", "Enter", "J", "Escape", "N", "R")
+	keys("Escape", "Escape", "K", "P", "1", "K", "Enter", "J", "Escape", "N", "R")
 	for range 497 {
 		gs.processTick()
 	}
@@ -73,8 +73,8 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	// A change of command cannot undo the trust that launched a voyage.
 	priorView := ViewType
 	branch := gs.snapshot()
-	branch.Company.Companions = []officer{gs.recruits[0]}
-	branch.Company.Companions[0].Station = firstMate
+	branch.Company.Officers = []officer{branch.Company.Officers[0], gs.recruits[0]}
+	branch.Company.Officers[1].Post = firstMate
 	next, err := branch.restore(gs.logger)
 	if err != nil {
 		t.Fatal(err)
@@ -94,10 +94,12 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	checkReport := func(want string) {
 		t.Helper()
 		before := gs.snapshot()
-		keys("K", "W")
+		keys("K")
+		gs.crewIndex = len(gs.crewCardList()) - 1
+		keys("Enter")
 		screen := gs.crewScreen()
 		_, buttons := gs.overlayLayout(screen)
-		if screen.title != "Fleet" || len(buttons) != 0 || !slices.ContainsFunc(screen.rows, func(row overlayRow) bool { return strings.Contains(row.text, want) }) {
+		if screen.title != "Trading sloop" || len(buttons) != 1 || !slices.ContainsFunc(screen.rows, func(row overlayRow) bool { return strings.Contains(row.text, want) }) {
 			t.Fatalf("unexpected fleet report: %+v", screen)
 		}
 		keys("D", "R", "K")
@@ -138,7 +140,8 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	gs.player.SetPos(gs.fleet.Position)
 	keys("Enter", "S", "L", "R", "R")
 	hero.XP++
-	if gs.fleet.Port != dest.GetID() || gs.company.Away != (officer{}) || len(gs.company.Companions) != 1 || gs.company.Companions[0] != hero {
+	hero.Post = "" // The first officer took the helm meanwhile.
+	if gs.fleet.Port != dest.GetID() || gs.company.Away != (officer{}) || len(gs.company.Officers) != 2 || gs.company.Officers[1] != hero {
 		t.Fatal("lost officer history or berth")
 	}
 	for _, departure := range []voyageSave{mid, after} {
@@ -181,7 +184,8 @@ func TestIndependentTradingVoyage(t *testing.T) {
 			gs.hold.Cargo.Remove(economy.GoodCloth, gs.hold.Cargo.Capacity())
 		}
 		keys("R", "R")
-		if gs.fleet.Port != home || gs.company.Away != (officer{}) || len(gs.company.Companions) != 1 || gs.company.Companions[0] != commander || gs.hold.Cargo.Amount(economy.GoodRum) != want {
+		commander.Post = ""
+		if gs.fleet.Port != home || gs.company.Away != (officer{}) || len(gs.company.Officers) != 2 || gs.company.Officers[1] != commander || gs.hold.Cargo.Amount(economy.GoodRum) != want {
 			t.Fatal("wrong cargo or officer after recall")
 		}
 		returning.Fleet.ReturnPort = "unknown"
@@ -193,7 +197,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if _, err := mid.restore(gs.logger); err == nil {
 		t.Fatal("accepted invalid sailing step")
 	}
-	after.Company.Companions = append(after.Company.Companions, hero)
+	after.Company.Officers = append(after.Company.Officers, hero)
 	if _, err := after.restore(gs.logger); err == nil {
 		t.Fatal("accepted duplicate commander")
 	}
@@ -268,7 +272,7 @@ func TestSloopWatch(t *testing.T) {
 	gs.company.Hands = 8
 	gs.hold.Gold = 120
 	gs.stores.Food = 8
-	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	gs.company.helmsman().PayTrust = 3
 	gold := gs.hold.Gold
 	keys("Space")
@@ -350,7 +354,7 @@ func TestSloopSurvey(t *testing.T) {
 	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.surveyAround(gs.player.GetPos())
 	gs.hold.Gold = 120
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L", "B")
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	gs.company.helmsman().PayTrust = 3
 	for range gs.order.ports {
 		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {

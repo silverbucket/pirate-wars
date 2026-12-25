@@ -51,22 +51,16 @@ func (gs *GameState) homecomingReason(h *officer) string {
 	return ""
 }
 
-func (gs *GameState) openHomecoming() {
-	if gs.companyPage != bondsPage || gs.sheetOpen {
-		return
-	}
-	h := gs.company.hero(gs.heroIndex)
-	if h.AmbitionDone && h.Homecoming == noHomecoming {
-		gs.companyPage = homecomingPage
-	}
-}
-
 func (gs *GameState) finishHomecoming(choice homecomingChoice) {
 	if gs.companyPage != homecomingPage {
 		return
 	}
 	h := gs.company.hero(gs.heroIndex)
-	if !h.AmbitionDone || h.Homecoming != noHomecoming || gs.homecomingReason(h) != "" {
+	if !h.AmbitionDone || h.Homecoming != noHomecoming {
+		return
+	}
+	if reason := gs.homecomingReason(h); reason != "" {
+		gs.setNotice(reason)
 		return
 	}
 	port := gs.adjacentDockTown()
@@ -88,8 +82,8 @@ func (gs *GameState) finishHomecoming(choice homecomingChoice) {
 	msg := h.Name + " · " + port.GetName() + " · " + reward
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.setNotice(msg)
-	gs.companyPage = bondsPage
-	gs.bondPage = 0
+	gs.companyPage = personPage
+	gs.storyPage = 0
 }
 
 func (gs *GameState) homecomingScreen() overlayScreen {

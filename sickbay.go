@@ -6,18 +6,18 @@ func (o *officer) treatmentRate() int {
 	if o == nil {
 		return 1
 	}
-	if o.XP > 0 || o.Profile.bonus(resilience) > 0 {
+	if o.XP > 0 {
 		return 3
 	}
 	return 2
 }
 
 func (c *shipCompany) recoveryRate() int {
-	return c.specialist(surgeon).treatmentRate()
+	return c.holder(quartermaster).treatmentRate()
 }
 
 func (c *shipCompany) caregiver() string {
-	if hero := c.specialist(surgeon); hero != nil {
+	if hero := c.holder(quartermaster); hero != nil {
 		return hero.Name
 	}
 	return "Crew"
@@ -40,7 +40,7 @@ func (gs *GameState) recoverLeaders() {
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s recovering · Health %d", name, p.Health))})
 	}
 	heal(&c.Profile, c.Captain)
-	for i := 0; i <= len(c.Companions); i++ {
+	for i := range c.Officers {
 		h := c.hero(i)
 		heal(&h.Profile, h.Name)
 	}
@@ -62,25 +62,15 @@ func (gs *GameState) recoverHands() {
 	gs.record(logEntry{Event: logEvent(report)})
 }
 
+// nightsToSail is how long the ship stays short of a full watch. It covers
+// every injury when the healed crew is still too small.
+func (c *shipCompany) nightsToSail() int {
+	rate := c.recoveryRate()
+	short := min(c.Wounded+c.Sick, c.fullWatch()-c.readyHands())
+	return (short + rate - 1) / rate
+}
+
 func (c *shipCompany) nightsToRecover(extraWounds int) int {
 	rate := c.recoveryRate()
 	return (c.Wounded + c.Sick + extraWounds + rate - 1) / rate
-}
-
-func (c *shipCompany) sickbayRow() overlayRow {
-	rate := c.recoveryRate()
-	row := overlayRow{kind: rowCallout, height: 56,
-		text:    fmt.Sprintf("%d ready · %d wounded", c.readyHands(), c.Wounded),
-		subtext: fmt.Sprintf("%s · After a meal, up to %d recover", c.caregiver(), rate)}
-	if c.Sick > 0 {
-		row.text += fmt.Sprintf(" · %d sick", c.Sick)
-	}
-	if c.Wounded+c.Sick > 0 {
-		row.accentColor = colorWarn
-		row.subtext = fmt.Sprintf("%s · %d per meal · Meals to full strength %d", c.caregiver(), rate, c.nightsToRecover(0))
-	}
-	if penalty := c.watchPenalty(c.readyHands()); penalty > 0 {
-		row.badge, row.badgeColor = fmt.Sprintf("−%d%% speed · Need %d ready", penalty, c.fullWatch()), colorWarn
-	}
-	return row
 }

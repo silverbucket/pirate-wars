@@ -28,30 +28,30 @@ func TestAfterWatch(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape")
-	keys("K", "Right", "Z", "Space", "1", "Escape", "Q", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
+	keys("K", "P", "4", "Enter", "Space", "1", "K")
 	c := &gs.company
-	h := &c.Officer
+	h := c.holder(firstMate)
 	if c.wantsToTalk(h) || !gs.fulfill(h, findWreck) || !c.wantsToTalk(h) {
 		t.Fatal("expected an invitation only after the wreck")
 	}
 	before := gs.snapshot()
-	keys("K", "Z", "Space", "Escape")
-	if h.Supper.Reply != undecided || gs.companyPage != bondsPage {
+	keys("K", "Right", "Right", "Right", "Enter", "Space", "Escape")
+	if h.Supper.Reply != undecided || gs.companyPage != personPage {
 		t.Fatal("deferral recorded a reply")
 	}
 	keys("Space", "2", "Space", "1", "K")
 	reload(gs.snapshot())
 	c = &gs.company
-	h = &c.Officer
+	h = c.holder(firstMate)
 	if h.Supper.Reply != closeFriends || c.partner() != nil || c.wantsToTalk(h) || c.mealHealing(&h.Profile) != 20 {
 		t.Fatal("friendship changed after a second answer or reload")
 	}
 	reload(before)
-	keys("K", "Z", "Space", "1", "K")
+	keys("K", "Right", "Right", "Right", "Enter", "Space", "1", "K")
 	reload(gs.snapshot())
 	c = &gs.company
-	h = &c.Officer
+	h = c.holder(firstMate)
 	if c.partner() != h || c.mealHealing(&h.Profile) != 20 || !strings.Contains(c.partnerEnding(h).subtext, "flowers") {
 		t.Fatal("missing partner or ending")
 	}
@@ -63,16 +63,16 @@ func TestAfterWatch(t *testing.T) {
 	for range 240 {
 		gs.processTick()
 	}
-	c.Companions[0].Station = firstMate
+	h.Post, c.Officers[0].Post = "", firstMate
 	gs.loseCaptain()
 	reload(gs.snapshot())
 	c = &gs.company
-	title, _ := c.Officer.supperMemory(c)
+	title, _ := c.Officers[0].supperMemory(c)
 	if c.partner() != nil || !strings.Contains(title, "In memory") {
 		t.Fatal("successor inherited relationship or lost history")
 	}
-	before.Company.Officer.Supper.Reply = partners
-	before.Company.Officer.AmbitionDone = false
+	before.Company.Officers[1].Supper.Reply = partners
+	before.Company.Officers[1].AmbitionDone = false
 	if before.Company.valid() {
 		t.Fatal("accepted a reply before the ambition")
 	}

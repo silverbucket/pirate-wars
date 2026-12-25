@@ -16,7 +16,7 @@ On the return trip a patrol appears. The nearest port knows the player's flag. T
 
 Ordinary sailors share wages, provisions, morale and a count of fit hands. Show how a shortage affects sailing before departure. Pay and prize shares affect loyalty. Give demands and a chance to negotiate before mutiny.
 
-Heroes are named people. Captain, navigator and quartermaster are assignments. A hero keeps their identity, history and relationships when reassigned, dismissed or promoted to an independent command.
+Heroes are named people. Navigator, Gunner, Bosun, First mate and Quartermaster are posts. A hero keeps their identity, history and relationships when reassigned, dismissed or promoted to an independent command.
 
 Begin with background, a strength, a drawback, a role and experience earned through service. Later add talents, perk choices, equipment, lasting injuries, loyalties and ambitions. Surface a trait at the moment it changes an option.
 
@@ -24,7 +24,7 @@ For example, Magpie is a resourceful former smuggler who wants a ship. As naviga
 
 An ordinary hand can distinguish themselves in an event and become a named hero. Keep the rest of the hands collective. Captains and officers learn the same skills through relevant work. Let the player choose specializations as experience grows. Mentors, personality, injuries and events shape how each person develops.
 
-On a sloop, one person can cover several duties. Show which tasks suffer when duties compete. A captain who knows navigation can plot a course and hire a helmsman first. Promoting that helmsman to command a second ship later leaves a real vacancy aboard the first.
+On a sloop, one person can cover several duties. Show which tasks suffer when duties compete. A captain can plot a course and hire a Navigator to steer it first. Promoting that Navigator to command a second ship later leaves a real vacancy aboard the first.
 
 ## Giving orders at sea
 
@@ -33,29 +33,27 @@ The crew's skills determine what they can do. Standing orders determine what the
 | Watch | What the captain can delegate |
 | --- | --- |
 | Green hands | Hold the chosen heading and sail setting. Call for help before an unsafe approach. |
-| Trained helmsman | Follow waypoints the captain plots on the chart, turn and trim sail. Ask for a new course if the passage is blocked. |
-| Experienced navigator and helmsman | Select a known port and give **Set course**. The navigator plots a passage and revises it around obstacles. The helmsman executes it and stops within docking range. |
-| Specialists | Compare arrival estimates under changing winds, attempt difficult passages, plot interceptions or find shortcuts in unfamiliar waters. |
+| New Navigator | Follow waypoints the captain plots on the chart, turn and trim sail. Ask for a new course if the passage is blocked. |
+| Experienced Navigator | Select a known port and give **Set course**. The Navigator plots a passage, revises it around obstacles and stops within docking range. |
+| Later Navigator skills | Compare arrival estimates under changing winds, attempt difficult passages, plot interceptions or find shortcuts in unfamiliar waters. |
 
 Use the same wind, turning limits, traffic and hull wear as manual sailing. Show the proposed route and uncertainties before departure. Inexperience usually costs time. When the crew reaches its limits, explain the danger and offer a safer alternative or manual control. A dangerous attempt beyond the crew's ability requires an informed order.
 
-Change orders underway. With **Avoid contact**, a damaged ship gives traffic room and reports when it cannot keep clear. With **Hunting**, the lookout reports promising prizes and waits for the captain to choose whether to pursue. Sighting a target never authorizes an attack.
+Change orders underway. With **Avoid contact**, a damaged ship gives traffic room and reports when it cannot keep clear. With **Hunting**, the Navigator reports promising prizes and waits for the captain to choose whether to pursue. Sighting a target never authorizes an attack.
 
 Let players sail in real time, accelerate, run until interrupted or pause to issue orders. Keep the world advancing on each voyage tick during travel. Let players choose which routine sightings pause, notify or go in the log. Stop for arrival and decisions the crew cannot safely resolve. An ordinary course correction should never require another speed command.
 
 ### Beyond the helm
 
-Give each specialist a decision they can handle and show the result when it matters.
+Give each officer a decision they can handle and show the result when it matters.
 
-| Duty | Example order and visible result |
+| Post | Example order and visible result |
 | --- | --- |
-| Quartermaster | Reserve wages and provision for the planned crossing. Flag a shortfall before departure. |
-| Cook | Stretch stores on a long passage. Show the extra meals and effect on morale. |
-| Lookout | Watch for prizes. Identify a merchant early enough to intercept. |
-| Boatswain | Keep the ship under way. Report repairs completed at sea and materials spent. |
-| Master gunner | Preserve the prize. Coordinate fire and report when the target can no longer flee. |
-| Master-at-arms | Defend the deck or lead a boarding party. Report casualties and surrender. |
-| Surgeon | Treat the wounded. Show who survived and when they can return to duty. |
+| Navigator | Follow the course, watch for prizes and identify a merchant early enough to intercept. |
+| Gunner | Preserve the prize. Coordinate fire and report when the target can no longer flee. |
+| Bosun | Keep the ship under way. Report repairs completed at sea and materials spent. |
+| First mate | Defend the deck or lead a boarding party. Report casualties and surrender. Take over if the captain falls. |
+| Quartermaster | Reserve wages and provision for the planned crossing. Flag a shortfall before departure. Treat the wounded, stretch stores and show who can return to duty and when. |
 
 ## Systems that meet at sea
 

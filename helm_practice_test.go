@@ -22,7 +22,7 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 	}
 	c := &gs.company
 	c.Profile.HelmTiles = helmGoal - 1
-	press("K", "C", "P", "1", "Escape", "K")
+	press("K", "C", "1", "Escape", "K")
 	gs.processTick()
 	if c.Profile.HelmTiles != helmGoal-1 || c.Profile.HelmPerk != noHelmPerk {
 		t.Fatal("earned a perk without steering")
@@ -34,15 +34,15 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 			break
 		}
 	}
-	if c.Profile.HelmTiles != helmGoal || c.Officer.Profile.HelmTiles != 0 || len(gs.history) != 1 {
+	if c.Profile.HelmTiles != helmGoal || c.Officers[0].Profile.HelmTiles != 0 || len(gs.history) != 1 {
 		t.Fatal("manual practice credited to wrong person")
 	}
-	press("K", "C", "P", "2", "1", "Escape", "K")
+	press("K", "C", "2", "1", "Escape", "K")
 	base := gs.sailingCfg
 	if c.Profile.HelmPerk != halfSailPerk || gs.playerSailing().SailHalf != base.SailHalf*1.4 || gs.watchSailing().SailHalf != base.SailHalf || len(gs.history) != 2 {
 		t.Fatal("captain bonus leaked or applied twice")
 	}
-	c.Officer.Profile.HelmTiles = helmGoal - 1
+	c.Officers[0].Profile.HelmTiles = helmGoal - 1
 	gs.addWaypoint(common.AddDirection(gs.player.GetPos(), common.FacingToDelta(gs.player.GetFacing())))
 	press("N")
 	for range 100 {
@@ -51,7 +51,7 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 			break
 		}
 	}
-	if gs.course.Active || c.Officer.Profile.HelmTiles != helmGoal {
+	if gs.course.Active || c.Officers[0].Profile.HelmTiles != helmGoal {
 		t.Fatal("final waypoint failed to credit helmsman")
 	}
 	loaded, err := gs.snapshot().restore(gs.logger)
@@ -59,7 +59,7 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs = loaded
-	press("K", "P", "1", "2", "Escape", "K")
+	press("K", "Enter", "1", "2", "Escape", "K")
 	if gs.watchSailing().SailFull != base.SailFull*1.1 || gs.playerSailing().SailFull != base.SailFull || len(gs.history) != 4 {
 		t.Fatal("helm bonus missing after reload or credited twice")
 	}
@@ -68,7 +68,7 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 	if err != nil || replay.watchSailing() != gs.watchSailing() {
 		t.Fatal("lost specialization", err)
 	}
-	save.Company.Officer.Profile.HelmTiles--
+	save.Company.Officers[0].Profile.HelmTiles--
 	if _, err := save.restore(gs.logger); err != errInvalidVoyage {
 		t.Fatal("accepted unearned perk")
 	}
@@ -77,17 +77,17 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 func TestHelmPracticePursuitAndForecast(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	c := &gs.company
-	c.Helm = greenWatch
+	c.Officers[0].Post = ""
 	gs.course.Active = true
 	gs.practiceHelm()
-	if c.Profile.HelmTiles != 0 || c.Officer.Profile.HelmTiles != 0 {
+	if c.Profile.HelmTiles != 0 || c.Officers[0].Profile.HelmTiles != 0 {
 		t.Fatal("green hands credited an officer")
 	}
 	gs.course.Active = false
-	c.Helm = 0
+	c.Officers[0].Post = navigator
 	gs.pursuit.Mode = shadow
 	gs.practiceHelm()
-	if c.Officer.Profile.HelmTiles != 1 {
+	if c.Officers[0].Profile.HelmTiles != 1 {
 		t.Fatal("shadowing failed to train helmsman")
 	}
 	gs.pursuit = pursuit{}
@@ -98,12 +98,12 @@ func TestHelmPracticePursuitAndForecast(t *testing.T) {
 	gs.world.SetPositionType(next, common.TerrainTypeShallowWater)
 	path := []common.Coordinates{next}
 	before := gs.passageTicks(path)
-	c.Officer.Profile.HelmTiles = helmGoal
-	c.Officer.Profile.HelmPerk = halfSailPerk
+	c.Officers[0].Profile.HelmTiles = helmGoal
+	c.Officers[0].Profile.HelmPerk = halfSailPerk
 	if gs.passageTicks(path) >= before {
 		t.Fatal("chart ignored half sail bonus")
 	}
-	c.Officer.Profile.HelmPerk = fullSailPerk
+	c.Officers[0].Profile.HelmPerk = fullSailPerk
 	if gs.passageTicks(path) != before {
 		t.Fatal("full sail perk applied in shoals")
 	}

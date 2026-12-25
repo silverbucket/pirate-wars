@@ -9,12 +9,10 @@ import (
 
 func TestGalleyForecastMatchesMeals(t *testing.T) {
 	for _, tc := range []struct {
-		background        string
 		xp, morale, extra int
-	}{{"", 0, 1, 0}, {"Merchant", 0, 2, 2}, {"", 1, 2, 2}, {"Merchant", 1, 3, 3}} {
-		hero := officer{Name: "Marin", Station: cook, XP: tc.xp}
-		hero.Profile.Attributes = startingAttributes(tc.background)
-		gs := GameState{clock: economy.NewClock(240), company: shipCompany{Hands: 12, Companions: []officer{hero}}}
+	}{{0, 1, 0}, {1, 2, 2}, {5, 2, 2}} {
+		hero := officer{Name: "Marin", Post: quartermaster, XP: tc.xp}
+		gs := GameState{clock: economy.NewClock(240), company: shipCompany{Hands: 12, Officers: []officer{hero}}}
 		gs.stores.Food = 6
 		if gs.mealsLeft() != 6+tc.extra {
 			t.Fatalf("wrong endurance for %+v", tc)
@@ -48,11 +46,10 @@ func TestGalleyForecastMatchesMeals(t *testing.T) {
 func TestExtraMealSurvivesReliefAndReload(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	hero := gs.recruits[0]
-	hero.Station = cook
+	hero.Post = quartermaster
 	hero.XP = 1
-	hero.Profile.Attributes = startingAttributes("Merchant")
-	gs.company.Companions = []officer{hero}
-	gs.stores.Food = 2
+	gs.company.Officers = []officer{gs.company.Officers[0], hero}
+	gs.stores.Food = 3
 	gs.stores.Morale = 100
 	gs.serveMeal()
 	saved := gs.snapshot()
@@ -61,10 +58,11 @@ func TestExtraMealSurvivesReliefAndReload(t *testing.T) {
 		t.Fatal(err)
 	}
 	loaded.serveMeal()
+	loaded.serveMeal()
 	if loaded.stores.Food != 0 || loaded.mealsLeft() != 1 || len(loaded.history) != 1 {
 		t.Fatal("no extra meal at full morale", loaded.history)
 	}
-	loaded.company.Companions[0].Station = ""
+	loaded.company.Officers[1].Post = ""
 	if !loaded.serveMeal() || loaded.serveMeal() || loaded.mealsLeft() != 0 {
 		t.Fatal("saved meal lost or duplicated after changing watch")
 	}
@@ -77,18 +75,19 @@ func TestExtraMealSurvivesReliefAndReload(t *testing.T) {
 func TestQuartermasterCountsGalleySavings(t *testing.T) {
 	gs := provisionVoyage(t)
 	gs.stores.Food = 0
+	gs.company.Hands = 14
+	gs.company.Officers[0].Post = navigator
 	hero := gs.recruits[0]
-	hero.Station = cook
+	hero.Post = quartermaster
 	hero.XP = 1
-	hero.Profile.Attributes = startingAttributes("Merchant")
-	gs.company.Companions = []officer{hero}
+	gs.company.Officers = []officer{gs.company.Officers[0], hero}
 	gs.handleKeyPress("Q")
-	if gs.storePassage.Meals != 1 || gs.provisionQuote().buy != 2 {
-		t.Fatal("expected two rations to cover one meal and two spare", gs.storePassage, gs.provisionQuote())
+	if gs.storePassage.Meals != 1 || gs.provisionQuote().buy != 3 {
+		t.Fatal("expected three rations to cover one meal and two spare", gs.storePassage, gs.provisionQuote())
 	}
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
-	if gs.stores.Food != 2 || gs.mealsLeft() != 3 {
+	if gs.stores.Food != 3 || gs.mealsLeft() != 3 {
 		t.Fatal("incorrect departure stock")
 	}
 }

@@ -27,15 +27,10 @@ func (order repairOrder) threshold() int {
 }
 
 func (o *officer) patchSize() int {
-	n := 10
 	if o.XP > 0 {
-		n += 5
+		return 15
 	}
-	// Seamanship and Knowledge also help with hull work.
-	if o.Profile.bonus(sailingSkill) > 0 {
-		n += 5
-	}
-	return n
+	return 10
 }
 
 func (gs *GameState) kitReason() string {
@@ -59,12 +54,12 @@ func (gs *GameState) kitRow() overlayRow {
 	reason := gs.kitReason()
 	return overlayRow{kind: rowCallout, icon: hammerIcon,
 		text:    fmt.Sprintf("Repair kits · %d / %d", gs.stores.Kits, maxKits),
-		subtext: "A boatswain uses one kit per repair at sea.",
-		buttons: []overlayAction{{label: fmt.Sprintf("Buy kit · %dg (K)", kitPrice), style: btnInfo, do: gs.buyKit, disabled: reason != "", disabledReason: reason}}}
+		subtext: "A Bosun uses one kit per repair at sea.",
+		buttons: []overlayAction{{label: fmt.Sprintf("Buy kit · %dg (C)", kitPrice), style: btnInfo, do: gs.buyKit, disabled: reason != "", disabledReason: reason}}}
 }
 
 func (gs *GameState) cycleRepairOrder() {
-	if gs.companyPage == shipPage && !gs.sheetOpen {
+	if h := gs.sheetOfficer(); gs.companyPage == personPage && h != nil && h.Post == bosun {
 		gs.stores.Repairs = (gs.stores.Repairs + 1) % (repairHold + 1)
 	}
 }
@@ -75,12 +70,9 @@ func (gs *GameState) seaRepairRow() overlayRow {
 	if threshold := u.Repairs.threshold(); threshold > 0 {
 		order = fmt.Sprintf("Repair at %d%% hull or less", threshold)
 	}
-	detail := "Assign a boatswain (A, T) and buy kits at the shipwright."
-	if hero := gs.company.specialist(boatswain); hero != nil {
-		detail = fmt.Sprintf("%s · Up to +%d hull at midnight", hero.Name, hero.patchSize())
-		if u.Kits == 0 {
-			detail = "Out of kits · Buy at the shipwright (K)"
-		}
+	detail := "One kit is used at midnight when the hull is low enough."
+	if u.Kits == 0 {
+		detail = "Out of kits. Buy more at a shipwright."
 	}
 	if u.Repairs == repairHold {
 		detail = "No kits will be used at midnight."
@@ -90,7 +82,7 @@ func (gs *GameState) seaRepairRow() overlayRow {
 	if next.threshold() > 0 {
 		label = fmt.Sprintf("Repair at %d%% (O)", next.threshold())
 	}
-	return overlayRow{kind: rowCallout, icon: hammerIcon, text: fmt.Sprintf("Kits %d/%d · %s", u.Kits, maxKits, order), subtext: detail,
+	return overlayRow{kind: rowCallout, height: 58, icon: hammerIcon, text: fmt.Sprintf("Kits %d of %d · %s", u.Kits, maxKits, order), subtext: detail,
 		buttons: []overlayAction{{label: label, style: btnInfo, do: gs.cycleRepairOrder}}}
 }
 
@@ -101,7 +93,7 @@ func (gs *GameState) repairAtSea() {
 	if u.Morale == 0 || u.Kits == 0 || gs.damage >= maxDamage || maxDamage-gs.damage > u.Repairs.threshold() {
 		return
 	}
-	hero := gs.company.specialist(boatswain)
+	hero := gs.company.holder(bosun)
 	if hero == nil {
 		return
 	}

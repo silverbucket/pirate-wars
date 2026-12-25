@@ -20,32 +20,23 @@ func (c *shipCompany) fallen(home int) bool {
 	return false
 }
 
-func (gs *GameState) loseCompanion(i int) {
+func (gs *GameState) loseOfficer(i int) {
 	c := &gs.company
-	h := c.Companions[i]
-	post := string(h.Station)
-	if c.helmsman() == &c.Companions[i] {
-		if post != "" {
-			post += " + "
-		}
-		post += "Helm"
-		gs.takeHelm()
-		c.Helm = greenWatch
-	}
+	h := c.Officers[i]
+	post := string(h.Post)
+	steered := c.helmsman() != nil
 	if post == "" {
 		post = "Off watch"
 	}
-	if c.Spyglass == h.glassID() {
-		c.Spyglass = glassStowed
-	}
 	c.Memorial = append(c.Memorial, memorialEntry{Home: h.Home, Share: h.Share, Tick: gs.clock.CurrentTick(), XP: h.XP, Age: h.Profile.Age, Name: h.Name, Background: h.Background, Post: post, FavorDone: h.FavorDone})
-	c.Companions = slices.Delete(c.Companions, i, i+1)
+	c.Officers = slices.Delete(c.Officers, i, i+1)
+	gs.watchChanged(steered)
 	gs.heroIndex = 0
 	gs.memorialIndex = len(c.Memorial) - 1
 	gs.preview = nil
 	gs.travelRate, gs.tickProgress = 1, 0
 	gs.record(logEntry{Event: logEvent(h.Name + " died of an untreated boarding wound")})
-	gs.setNotice(h.Name + " died · Memorial (K, Y)")
+	gs.setNotice(h.Name + " died · Remembered in Crew (K, M)")
 }
 
 func (gs *GameState) turnMemorial(step int) {
@@ -56,15 +47,16 @@ func (gs *GameState) turnMemorial(step int) {
 
 func (gs *GameState) memorialScreen() overlayScreen {
 	entries := gs.company.Memorial
-	s := overlayScreen{title: "Memorial", subtitle: "In remembrance"}
+	s := overlayScreen{title: "Remembered", subtitle: "Those we lost"}
+	back := overlayAction{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew}
 	if len(entries) == 0 {
-		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred companion can die from another untreated wound."}, {text: "Open Roster (H) to check for wounds. Treat with a ration or a surgeon."}}
+		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred officer can die from another untreated wound."}, {text: "Treat serious wounds within a day. It takes a ration, or a Quartermaster."}, {buttons: []overlayAction{back}}}
 		return s
 	}
 	e := entries[gs.memorialIndex]
 	post := "Last post · " + e.Post
 	if e.Post == "Off watch" {
-		post = "Served as a companion"
+		post = "Served without a post"
 	}
 	s.subtitle = e.Name
 	s.rows = []overlayRow{
@@ -76,7 +68,9 @@ func (gs *GameState) memorialScreen() overlayScreen {
 		s.rows = append(s.rows, overlayRow{text: "The captain earned their trust through a favor."})
 	}
 	if len(entries) > 1 {
-		s.rows = append(s.rows, overlayRow{text: fmt.Sprintf("%d of %d", gs.memorialIndex+1, len(entries))}, overlayRow{buttons: []overlayAction{{label: "Previous (←)", do: func() { gs.turnMemorial(-1) }}, {label: "Next (→)", do: func() { gs.turnMemorial(1) }}}})
+		s.rows = append(s.rows, overlayRow{text: fmt.Sprintf("%d of %d", gs.memorialIndex+1, len(entries))}, overlayRow{buttons: []overlayAction{{label: "Previous (←)", do: func() { gs.turnMemorial(-1) }}, {label: "Next (→)", do: func() { gs.turnMemorial(1) }}, back}})
+		return s
 	}
+	s.rows = append(s.rows, overlayRow{buttons: []overlayAction{back}})
 	return s
 }

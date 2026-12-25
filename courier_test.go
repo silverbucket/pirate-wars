@@ -72,7 +72,7 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	if _, after := gs.letterBudget(); after != detail {
 		t.Fatal("personal purchases changed the letter description")
 	}
-	keys("H", "C", "F", "Escape")
+	keys("H", "K", "Enter", "F", "K", "Escape")
 	if gs.letterPassage != gs.estimatePassage(gs.plannedRoute(gs.job.destination)) || gs.job.reward != 16 || gs.hold.Gold != 43 {
 		t.Fatal("quay should refresh the estimate while preserving fixed pay")
 	}
@@ -97,7 +97,7 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 		t.Run(fate, func(t *testing.T) {
 			ViewType = world.ViewTypeMainMap
 			gs := newVoyage(zap.NewNop().Sugar(), 42)
-			for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "Right", "Q", "K", "Enter", "J", "Escape", "K", "Right", "N", "K"} {
+			for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "P", "5", "K", "Enter", "O", "J", "Escape", "K", "Right", "Right", "Right", "Right", "P", "6", "K"} {
 				gs.handleKeyPress(key)
 			}
 			letter := gs.job
@@ -109,11 +109,11 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 				gs.processTick()
 			}
 			if fate == "captain" {
-				gs.company.hero(1).Station = firstMate
+				gs.company.hero(1).Post = firstMate
 				gs.loseCaptain()
 			} else {
 				gs.company.hero(1).XP = 1 // A memorial entry includes prior service.
-				gs.loseCompanion(0)
+				gs.loseOfficer(1)
 			}
 			save := gs.snapshot()
 			loaded, err := save.restore(gs.logger)

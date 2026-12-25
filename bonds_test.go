@@ -29,59 +29,59 @@ func TestHeroBondsAcrossSuccession(t *testing.T) {
 		}
 		t.Fatalf("no button %q", label)
 	}
-	page := func(want ...string) {
+	// Read every page of an officer's story.
+	story := func(index int, want ...string) {
 		t.Helper()
-		screen := gs.crewScreen()
-		_, rows := gs.overlayPanel(screen)
-		if len(rows) != len(screen.rows) || screen.title != "Bonds" {
-			t.Fatalf("incomplete page %s", screen.title)
-		}
-		text := screen.subtitle
-		for _, row := range rows {
-			text += " " + row.text + " " + row.subtext
+		keys("K")
+		gs.openPerson(index)
+		var text string
+		for range 12 {
+			checkChoiceLayout(t, gs, gs.crewScreen())
+			for _, row := range gs.crewScreen().rows {
+				text += " " + row.text + " " + row.subtext
+			}
+			keys("Down")
 		}
 		for _, part := range want {
 			if !strings.Contains(text, part) {
 				t.Fatalf("missing %q in %s", part, text)
 			}
 		}
+		keys("Escape", "Escape")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "C", "F", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
 	for range 240 {
 		gs.processTick()
 	}
 	c := &gs.company
-	c.Companions = append(c.Companions, gs.recruits[0], gs.recruits[1])
-	h := &c.Companions[0]
+	c.Officers = append(c.Officers, gs.recruits[0], gs.recruits[1])
+	h := &c.Officers[1]
 	h.Vouched = true
 	h.Promise = payPromise{State: promised}
 	h.Profile.Scars, h.Profile.Health = 1, 70
-	h.Fear = boardingFear{Remaining: 12}
 	for _, id := range []int{0, 1, 2, 3} {
 		h.CaredBy[id] = true
 	}
 	before := gs.snapshot()
+	story(0, c.Officers[0].Name, "I lost my crew")
+	story(1, "Favor complete", "day 3", "My scars", "Care counts once", c.Officers[0].Name, c.Officers[2].Name, c.Officers[3].Name)
 	keys("K")
-	tap("Bonds (Z)")
-	page(c.Officer.Name, "Recruit")
+	gs.openPerson(1)
+	gs.refreshActionBar()
+	tap("More story (↓)")
 	tap("Next (→)")
-	page(h.Name, "Favor complete", "day 3", "12 more tiles", "Care +1")
-	tap("More (↓)")
-	page(c.Officer.Name, c.Companions[1].Name, c.Companions[2].Name)
-	keys("P", "Down", "Escape")
-	page("2 / 2")
-	keys("Left", "Right", "N", "Q", "Enter", "1", "2")
-	page(h.Name, "1 / 2")
-	keys("Escape", "P")
-	tap("Bonds (Z)")
-	page(h.Name, "day 3")
+	tap("Previous (←)")
+	if gs.heroIndex != 1 || gs.storyPage != 0 {
+		t.Fatal("another officer should open on the first page")
+	}
+	tap("Back (Esc)")
 	keys("K")
 	if !reflect.DeepEqual(before, gs.snapshot()) {
 		t.Fatal("browsing memories changed voyage")
 	}
 	h.Promise.State = resented
-	oldName, heir := c.Captain, c.Companions[1].Name
-	c.Companions[1].Station = firstMate
+	oldName, heir := c.Captain, c.Officers[2].Name
+	c.Officers[2].Post = firstMate
 	gs.loseCaptain()
 	restored, err := gs.snapshot().restore(gs.logger)
 	if err != nil {
@@ -89,6 +89,9 @@ func TestHeroBondsAcrossSuccession(t *testing.T) {
 	}
 	gs = restored
 	ViewType = world.ViewTypeMainMap
-	keys("Space", "K", "Right", "Z")
-	page(heir, "Broke the promise · "+oldName, "Left me wounded · "+oldName, "Care +1")
+	keys("Space")
+	story(1, "Broke the promise · "+oldName, "Treated my wounds · "+oldName, "Care counts once")
+	if gs.company.Captain != heir {
+		t.Fatal("wrong captain")
+	}
 }

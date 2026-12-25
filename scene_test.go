@@ -81,10 +81,15 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 	}
 	readScene(gs)
 	cost := pageText(gs.currentScenePage())
-	for _, fact := range []string{gs.holdList(), fmt.Sprintf("%dg", gs.hold.Gold), fmt.Sprint(gs.company.aboardHands()), firstName(gs.company.Officer.Name)} {
+	for _, fact := range []string{gs.holdList(), fmt.Sprintf("%dg", gs.hold.Gold), fmt.Sprint(gs.company.aboardHands()), gs.rollCaller()} {
 		if !strings.Contains(cost, fact) {
 			t.Errorf("cost leaves out %q:\n%s", fact, cost)
 		}
+	}
+
+	gs.company.Officers = nil
+	if page := gs.currentScenePage(); !strings.Contains(pageText(page), "An old hand") || page.face != 0 {
+		t.Error("a ship without officers needs somebody to read the muster")
 	}
 
 	fort := sink(t, true)

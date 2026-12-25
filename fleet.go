@@ -52,6 +52,7 @@ type tradeSloop struct {
 }
 
 type fleetOrder struct {
+	captain int // Home + 1. Zero lets the most trusted officer go.
 	mission sloopMission
 	hands   int
 	ports   []dock.Passage
@@ -86,21 +87,47 @@ func (gs *GameState) orderUnits() int {
 	return min(sloopCapacity, gs.hold.Cargo.Amount(gs.order.good))
 }
 
-func (c *shipCompany) commandBlock() string {
-	h := c.helmsman()
+func (c *shipCompany) commandBlock(h *officer) string {
 	switch {
-	case h == nil || h == &c.Officer:
-		return "At sea, assign a companion other than your first officer to the helm (K, A, then E)."
+	case h == nil:
+		return "You need an officer aboard to command the sloop."
 	case h.Profile.TreatBy != 0:
 		return "Treat their wound before dispatch."
-	case h.Station != "":
-		return "Relieve your helmsman of their other post."
 	case h.trust(c.Command.ID) < 3:
-		return "Needs 3 trust. Help this sailor and pay on time."
-	case c.Spyglass == h.glassID():
-		return "Stow their spyglass in Gear first."
+		return "They don’t trust you enough yet. Help with their request and pay on time."
 	}
 	return ""
+}
+
+// sloopCaptain is the officer chosen for the next trip. Until the player picks
+// one, somebody who can go comes before somebody who can't.
+func (gs *GameState) sloopCaptain() *officer {
+	c := &gs.company
+	var best *officer
+	for i := range c.Officers {
+		h := c.hero(i)
+		if h.Home+1 == gs.order.captain {
+			return h
+		}
+		if best == nil || c.commandBlock(best) != "" && c.commandBlock(h) == "" {
+			best = h
+		}
+	}
+	return best
+}
+
+func (gs *GameState) nextSloopCaptain() {
+	c := &gs.company
+	h := gs.sloopCaptain()
+	if h == nil || gs.fleet.Destination != "" {
+		return
+	}
+	for i := range c.Officers {
+		if c.Officers[i].Home == h.Home {
+			gs.order.captain = c.Officers[(i+1)%len(c.Officers)].Home + 1
+			return
+		}
+	}
 }
 
 func (gs *GameState) dispatchReason() string {
@@ -112,7 +139,7 @@ func (gs *GameState) dispatchReason() string {
 	if gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() || gs.fleet.Destination != "" {
 		return "Sloop unavailable."
 	}
-	if reason := c.commandBlock(); reason != "" {
+	if reason := c.commandBlock(gs.sloopCaptain()); reason != "" {
 		return reason
 	}
 	switch {
@@ -149,15 +176,15 @@ func (gs *GameState) dispatch() {
 		}
 	}
 	c := &gs.company
-	h := c.helmsman()
+	h := gs.sloopCaptain()
+	steered := c.helmsman() != nil
 	c.Away = *h
 	c.SloopHands = gs.order.hands
-	i := slices.Index(c.Companions, *h)
-	c.Companions = slices.Delete(c.Companions, i, i+1)
-	c.Helm = greenWatch
+	i := slices.Index(c.Officers, *h)
+	c.Officers = slices.Delete(c.Officers, i, i+1)
 	gs.heroIndex = 0
 	gs.takeHelm()
-	gs.preview = nil
+	gs.watchChanged(steered)
 	f := &gs.fleet
 	f.OrderedBy = c.Command.ID
 	f.Mission = gs.order.mission
@@ -259,7 +286,8 @@ func (gs *GameState) collectSloop() {
 		gs.hold.Cargo.Add(f.Good, f.Units)
 	}
 	c := &gs.company
-	c.Companions = append(c.Companions, c.Away)
+	c.join(c.Away)
+	gs.refreshLetters()
 	gs.record(logEntry{Event: logEvent(c.Away.Name + " rejoined the company")})
 	gs.setNotice(c.Away.Name + " rejoined the company")
 	c.Away = officer{}
@@ -447,7 +475,7 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if f.Port == "" || dest == nil || (f.Destination == f.Port) != f.Mission.convoy() || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() || h.Profile.Spent > h.XP/xpPerLevel {
+	if f.Port == "" || dest == nil || (f.Destination == f.Port) != f.Mission.convoy() || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() {
 		return false
 	}
 	switch f.Mission {

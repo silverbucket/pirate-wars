@@ -9,14 +9,14 @@ import (
 func (c *shipCompany) readyHands() int { return c.aboardHands() - c.Wounded - c.Sick }
 
 func (o *officer) handsSaved() int {
-	return 1 + min(2, min(o.XP, 2)+o.Profile.bonus(command))
+	return 1 + min(2, o.XP)
 }
 
 const boardingInjury = 30
 
 func (gs *GameState) boardingCost(ship *npc.Npc) (string, *character, int) {
 	wounds := 4 + max(0, ship.TraderHands()-gs.company.readyHands())/2
-	if hero := gs.company.specialist(masterAtArms); hero != nil {
+	if hero := gs.company.holder(firstMate); hero != nil {
 		return hero.Name, &hero.Profile, wounds - hero.handsSaved()
 	}
 	return "Captain", &gs.company.Profile, wounds
@@ -28,7 +28,7 @@ func (gs *GameState) canBoard() bool {
 		return false
 	}
 	_, leader, wounds := gs.boardingCost(ship)
-	return leader.Health > boardingInjury && gs.company.readyHands() > wounds && !gs.company.specialist(masterAtArms).afraidOf(gs.company.Command.ID)
+	return leader.Health > boardingInjury && gs.company.readyHands() > wounds
 }
 
 func (gs *GameState) board() {
@@ -46,13 +46,13 @@ func (gs *GameState) board() {
 	}
 	gs.company.Wounded += wounds
 	gs.raiseNotoriety(2)
-	if hero := gs.company.specialist(masterAtArms); hero != nil {
+	if hero := gs.company.holder(firstMate); hero != nil {
 		hero.XP++
 	}
 	if leader.TreatBy != 0 {
-		msg := fmt.Sprintf("%s · Treat by %s · Company (K), Wounds (X)", name, gs.returnTime(leader.TreatBy))
+		msg := fmt.Sprintf("%s · Treat by %s · Crew (K), Wounded (X)", name, gs.returnTime(leader.TreatBy))
 		if leader.Mortal {
-			msg = fmt.Sprintf("%s will die without care by %s · K, X", name, gs.returnTime(leader.TreatBy))
+			msg = fmt.Sprintf("%s will die without care by %s · Crew (K), Wounded (X)", name, gs.returnTime(leader.TreatBy))
 		}
 		gs.setNotice(msg)
 		gs.record(logEntry{Event: logEvent(msg)})
@@ -63,17 +63,13 @@ func (gs *GameState) board() {
 func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 	name, leader, wounds := gs.boardingCost(ship)
 	ready := gs.company.readyHands()
-	hero := gs.company.specialist(masterAtArms)
 	row := overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · Board for surrender", name), accentColor: colorWarn,
 		subtext: fmt.Sprintf("%d wounded · %d ready · Meals to recover %d · +2 notoriety", wounds, ready-wounds, gs.company.nightsToRecover(wounds))}
 	switch {
 	case gs.prizeSize(ship) == 0:
 		row.subtext = "No room for a prize."
 	case leader.TreatBy != 0:
-		row.subtext = "Treat in Company (K, X) before " + gs.returnTime(leader.TreatBy)
-	case hero.afraidOf(gs.company.Command.ID):
-		row.text = name + " · Afraid to board"
-		row.subtext = fmt.Sprintf("Let me steer a course for %d more tiles · Assign helm (K, A, E)", hero.Fear.Remaining)
+		row.subtext = "Treat in Crew (K, X) before " + gs.returnTime(leader.TreatBy)
 	case leader.Health <= boardingInjury:
 		row.subtext = fmt.Sprintf("Health %d · Need over %d. Rest after a meal or change leader.", leader.Health, boardingInjury)
 	case ready <= wounds:
@@ -83,7 +79,7 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 		if leader.Health-boardingInjury <= boardingInjury {
 			row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat within 24h or scar", wounds)
 			if leader != &gs.company.Profile {
-				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat in 24h or scar and fear", wounds)
+				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat in 24h or scar", wounds)
 			}
 			if leader.Scars > 0 {
 				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Leader dies without care in 24h", wounds)

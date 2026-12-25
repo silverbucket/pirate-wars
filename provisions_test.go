@@ -14,10 +14,10 @@ func provisionVoyage(t *testing.T) *GameState {
 	t.Cleanup(func() { ViewType = old })
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for _, key := range []string{"K", "Q", "K", "Enter", "J", "U"} {
+	for _, key := range []string{"K", "P", "5", "K", "Enter", "O", "J", "U"} {
 		gs.handleKeyPress(key)
 	}
-	if gs.company.Duty != quartermaster || !gs.job.accepted || gs.dockPage != dockPageStores || gs.markedPort() == nil || gs.markedPort().GetID() != gs.job.destination {
+	if gs.company.Officers[0].Post != quartermaster || !gs.job.accepted || gs.dockPage != dockPageStores || gs.markedPort() == nil || gs.markedPort().GetID() != gs.job.destination {
 		t.Fatal("expected marked dispatch destination and quartermaster at the stores")
 	}
 	return gs

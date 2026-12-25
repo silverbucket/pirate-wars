@@ -39,6 +39,8 @@ func (gs *GameState) fleetKey(key string) bool {
 		}
 	case "D":
 		gs.dispatch()
+	case "N":
+		gs.nextSloopCaptain()
 	case "C":
 		gs.recallSloop()
 	case "R":
@@ -79,23 +81,33 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	default:
 		if f.Port == "" {
 			reason := gs.purchaseReason(sloopCost)
-			detail := "Send five goods with a trusted companion. Each trip costs 1g plus 1g per hired hand."
+			detail := "Send five goods with an officer who trusts you. Each trip costs 1g plus 1g per hired hand."
 			if reason != "" {
 				detail = reason
 			}
 			rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: "Buy a sloop", subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Buy %dg (B)", sloopCost), style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buySloop}}})
 		}
-		hero := "No helmsman"
+		hero := "No officer to command her"
 		icon := wheelIcon
-		if h := c.helmsman(); h != nil {
+		h := gs.sloopCaptain()
+		plan := "They leave their post on your ship until they rejoin."
+		if h != nil {
 			icon = portraitIcon + menuIcon(gs.face(h.Home+1))
-			hero = fmt.Sprintf("Helmsman %s has %d trust", h.Name, h.trust(c.Command.ID))
+			hero = h.Name + " · " + h.trustLabel(c.Command.ID)
+			if h.Post == "" {
+				plan = "They have no post, so your ship loses nothing."
+			} else {
+				plan = "Your " + string(h.Post) + ". " + vacancy(h.Post) + " while they’re away."
+			}
 		}
-		plan := "This sailor will captain the sloop. You’ll need another helmsman on your ship."
-		if block := c.commandBlock(); block != "" {
-			plan = "Cannot dispatch yet. " + block
+		if block := c.commandBlock(h); block != "" {
+			plan = block
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, height: 76, icon: icon, text: hero, subtext: plan})
+		card := overlayRow{kind: rowCallout, height: 76, icon: icon, text: hero, subtext: plan}
+		if len(c.Officers) > 1 {
+			card.buttons = []overlayAction{{label: "Officer (N)", style: btnInfo, do: gs.nextSloopCaptain}}
+		}
+		rows = append(rows, card)
 		if len(gs.order.ports) > 0 {
 			rows = append(rows, gs.sloopWatchRow())
 			if gs.order.mission == escortMission {
@@ -121,8 +133,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			reason := gs.dispatchReason()
 			msg := reason
 			if msg == "" {
-				h := c.helmsman()
-				msg = fmt.Sprintf("After %d missed paydays, %s claims the sloop. Recover it for %dg plus back pay and lose 2 trust.", sloopPatience(h.trust(c.Command.ID)), h.Name, buybackCost)
+				msg = fmt.Sprintf("After %d missed paydays, %s claims the sloop. Getting it back costs %dg, back pay and trust.", sloopPatience(h.trust(c.Command.ID)), h.Name, buybackCost)
 			}
 			choice := func(m sloopMission, label, key string) overlayAction {
 				if gs.order.mission == m {
@@ -140,34 +151,6 @@ func (gs *GameState) fleetScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: "Fleet", subtitle: gs.dockTown.GetName(), rows: rows}
-}
-
-func (gs *GameState) fleetOverview() overlayScreen {
-	f := gs.fleet
-	screen := overlayScreen{title: "Fleet", subtitle: "Trading sloop"}
-	switch {
-	case f.Destination != "":
-		screen.rows = gs.sloopReport(false)
-		if f.ReturnPort == "" && !(f.following() && len(f.Route) <= 1) {
-			screen.rows = append(screen.rows, overlayRow{text: fmt.Sprintf("Recall at a shipwright (S, L) for %dg.", gs.company.sloopCostPerLeg())})
-		}
-	case f.Port != "":
-		port := gs.towns.GetByID(f.Port)
-		screen.rows = []overlayRow{
-			{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port)},
-			{text: "Visit the shipwright there (S, L) to dispatch your sloop."},
-		}
-	default:
-		screen.rows = []overlayRow{
-			{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Buy a sloop for %dg at a shipwright (S, L)", sloopCost), subtext: fmt.Sprintf("Carry up to %d goods · 1g per leg plus 1g per hired hand.", sloopCapacity)},
-			{kind: rowCallout, icon: hatIcon, text: "Give the helm to a companion with +3 trust", subtext: "Relieve them of other posts and stow their spyglass first."},
-		}
-	}
-	if h := gs.home; h.Port != "" {
-		port := gs.towns.GetByID(h.Port)
-		screen.rows = append(screen.rows, overlayRow{text: fmt.Sprintf("Home · %s · %d/%d stored (S, O)", port.GetName(), h.total(), sloopCapacity)})
-	}
-	return screen
 }
 
 func (gs *GameState) sloopReport(atYard bool) []overlayRow {

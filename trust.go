@@ -1,7 +1,5 @@
 package main
 
-import "fmt"
-
 // Wages only count while the hero is aboard. Their personal favor
 // remains part of the relationship even after a change of duty.
 func (o officer) favorTrust() int {
@@ -23,7 +21,7 @@ func (o officer) trust(id int) int {
 }
 
 func (c *shipCompany) rememberPay(delta int) {
-	for i := 0; i <= len(c.Companions); i++ {
+	for i := range c.Officers {
 		h := c.hero(i)
 		h.PayTrust = max(-5, min(3, h.PayTrust+delta))
 	}
@@ -58,23 +56,21 @@ func (o officer) trustLabel(id int) string {
 	return "Neutral"
 }
 
-func (o officer) trustSummary(id int) string {
-	summary := fmt.Sprintf("%s · Trust %+d · Favor +%d · Pay %+d", o.trustLabel(id), o.trust(id), o.favorTrust(), o.PayTrust)
-	if o.AmbitionDone {
-		summary += " · Goal +1"
+// trustReason is the strongest memory behind the word on the sheet.
+func (o officer) trustReason(id int) string {
+	switch {
+	case o.Promise.betrayed(id):
+		return "You broke your word to the hands."
+	case o.PayTrust < 0 && o.trust(id) <= 0:
+		return "They remember the missed pay."
+	case o.AmbitionDone:
+		return "You helped them get what they wanted."
+	case o.CaredBy[id]:
+		return "You tended their wounds."
+	case o.FavorDone:
+		return "You helped when they asked."
+	case o.PayTrust > 0:
+		return "You pay on time."
 	}
-	if o.CaredBy[id] {
-		summary += " · Care +1"
-	}
-	return summary
-}
-
-func (c *shipCompany) trustDetail(h *officer) string {
-	for i := 0; i <= len(c.Companions); i++ {
-		other := c.hero(i)
-		if h.CaredBy[other.Home+1] {
-			return other.Name + " treated my wounds · +1 trust if captain"
-		}
-	}
-	return "First officer · At +3 trust, +2 payday morale. At −3, −2 morale."
+	return "Help them and pay on time to earn their trust."
 }

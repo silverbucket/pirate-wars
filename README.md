@@ -72,9 +72,9 @@ force surrender. Check the projected hull damage and prize first. A clash
 costs two more notoriety and is unavailable if it would sink your ship
 or there is no room for a prize. Press **C** separately to claim cargo.
 
-The captain leads by default. In **K → A**, select a companion and press
-**J** to appoint a master gunner. They prevent 4–14 points of hull damage
-based on XP, Courage and Luck. Each clash they lead earns 1 XP.
+The captain leads by default. Give an officer the Gunner post in **Crew
+(K)** and they save 6–12 points of hull, more with XP. Each clash they
+lead earns 1 XP.
 
 ### Sails on the horizon
 
@@ -116,58 +116,53 @@ hull intact but take the displayed number of injuries and gain two more
 notoriety. You must have room for a prize and leave at least one hand on
 duty. **C** claims the cargo after surrender. **Escape** lets you leave.
 
-In **K → A**, select a companion and press **V** to assign a master-at-arms.
-They prevent one to three injuries based on Leadership, Charisma and XP
-and earn 1 XP for each boarding they lead.
+A First mate leads boarders in your place. They save one to three hands,
+more with XP, and earn 1 XP for each boarding.
 
 Boarding costs its leader 30 health. The preview names the leader and
 shows their remaining health. At 30 or below, change leaders or wait.
 A midnight meal restores 10 health to each injured person aboard, or
-20–30 with a surgeon. Check **P** on Captain or Roster for the rate.
+20–30 with a Quartermaster.
 Moving someone to a different post preserves their injury.
 
 If boarding will leave the leader at 30 health or less, watch for the
 scar warning. You have 24 game hours. Press **K**, then **X** to see
-the most urgent wound. Press **X** on that profile to restore 30 health
-for one ration. A surgeon without a serious wound saves the ration.
-You can also treat a specific person from their profile. Ordinary recovery
+the most urgent wound. Press **X** again to restore 30 health for one
+ration. A Quartermaster without a serious wound saves the ration.
+You can also open a person from the crew screen and treat them there. Ordinary recovery
 pauses until treatment or the deadline. Missing it leaves a permanent
 scar and costs 10 maximum health, down to a floor of 40.
 
-A scarred captain or companion can die if another serious wound goes untreated.
-Check the warning before boarding. The company gives a final reminder six
-hours before the deadline. The companion cannot take command or become
-first officer while dying. If they die, their posts fall vacant and their
-spyglass returns to storage. You cannot hire them again. Open **K → Y**
-for the memorial and use **← / →** to browse the people you lost.
+A scarred captain or officer can die if another serious wound goes untreated.
+Check the warning before boarding. You get a final reminder six hours
+before the deadline. If an officer dies, their post falls vacant and you
+cannot hire them again. Open **K**, then **M** to remember the people you
+lost. **← / →** turns the pages.
 
 ### Succession
 
-A first mate above 30 health takes command if the captain dies. Without
-one the voyage ends. To choose a successor, press **K → A**, select a
-companion with **← / →** and press **F**. You can still change the watch
-during the treatment window. **K → X** shows who would take command
-on the wounded captain’s profile.
+A First mate above 30 health takes command if the captain dies. Without
+one the voyage ends. You can still change posts during the treatment
+window. Your own page (**K**, **C**) names who would take over.
 
-The new captain keeps their own skills, XP and portrait. Their former
-posts fall vacant. The first officer keeps handling navigation or trade.
-The ship, cargo, contracts, chart and company history carry over. New
-deliveries and favors earn XP for the current captain.
+The new captain keeps their own skills, XP and portrait. Their post falls
+vacant and everybody else keeps theirs. The ship, cargo, contracts, chart
+and company history carry over. New deliveries and favors earn XP for the
+current captain.
 
 Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.
-Open **K → U** to see how long recovery will take. One hand returns after
-each midnight meal. A surgeon (**K → A**, select a companion, **D**) restores two,
-or three with at least 1 XP or a combined Courage and Luck of 12 or more.
-Check **G** for surrender and recovery reports.
+The crew screen (**K**) shows how long recovery will take. One hand
+returns after each midnight meal. A Quartermaster restores two, or three
+with at least 1 XP. Check **G** for surrender and recovery reports.
 
 ## Trading sloop
 
 At a shipwright press **L** for Fleet. Before spending 12 gold on a
-sloop, check who can command it. The helmsman must be a companion with
-at least 3 trust, no serious wound, no specialist post and no spyglass.
-Your first officer cannot take the sloop. The captain you send will leave
-your flagship, so plan who will take the helm in their place.
+sloop, check who can command it. They need at least 3 trust and no
+serious wound. Press **N** to choose among your officers. The one you
+send leaves their post empty, and keeps their place aboard for the day
+they return.
 
 Pick a port with ← / → and goods with ↑ / ↓. Press **Space** to preview
 sending zero, one or two ready hands from your ship. Each leg costs 1 gold for supplies plus 1 per
@@ -196,7 +191,7 @@ For a storm watch, press **E** for Escort and **D** to dispatch.
 The sloop follows without cargo. Within four tiles it doubles the
 squall warning distance and reduces full-sail storm damage from
 three hull points per hour to one. **2** for half sail prevents
-storm damage entirely. Check cover in Fleet (**K**, **W**). Slow
+storm damage entirely. Check cover in Fleet (**K**, sloop card). Slow
 down if the escort falls behind. Recalling it ends the watch.
 
 Choose **P** for Patrol, select a port and dispatch with **D**. The
@@ -222,7 +217,7 @@ Watch the gold ring on the chart. The sloop shares the water with
 your ship and merchants. It waits for passing traffic,
 then seeks another route if the channel stays blocked. Fleet shows
 when it is waiting. A moored sloop leaves the berth free.
-At sea, press **K** then **W** to check progress, sale proceeds
+At sea, press **K** and open the sloop card to check progress, sale proceeds
 and where to meet your officer. Give orders at the shipwright.
 
 To bring the sloop to your current port, open Fleet and press **C**.
@@ -230,12 +225,12 @@ Recall costs the same as dispatch. Before delivery this cancels the sale
 and returns the goods. After delivery you keep the payment and the
 sloop comes back empty. Leave port so time can pass. At the meeting
 port press **R** in Fleet to collect the officer, hands and unsold cargo.
-Make room in your hold first. The officer returns without a post.
+Make room in your hold first. The officer takes their old post if it is still free.
 
 Watch payroll while your officer is away, even when waiting in port.
 After two consecutive missed paydays they claim the sloop and sail
 back to the departure port. At +4 trust or higher they wait for a
-third miss. Check the deadline in Fleet (**K**, **W**). Pay the debt
+third miss. Check the deadline in Fleet (**K**, sloop card). Pay the debt
 in Supplies (**U**, **O**) before then to keep command.
 
 After a claim, settle wages and meet the officer at the departure
@@ -251,7 +246,7 @@ with **1**, **2** or **3**. Load them back aboard with **4**, **5**
 or **6**. Each press moves one unit. If your hold is full when your
 sloop returns, store goods ashore before collecting the officer.
 
-At sea, **K**, **W** shows your home port and how much is stored.
+At sea, your own page (**K**, **C**) shows your home port and how much is stored.
 At another shipwright, press **O**, **P** to mark home on the chart.
 You can move home for 4 gold with **O**, **B** once the warehouse
 is empty. Goods stay in the town where you left them.
@@ -295,16 +290,15 @@ and is not something you can trim your way out of.
 Use **2** for half sail in pale coastal water. At full sail, each shallow
 tile costs one point of hull. Every ten points lost cuts speed by 5%.
 Visit the shipwright with **S** at the dock and press **R** to repair.
-Each ten points of damage or part thereof costs one gold. A carpenter saves one gold per repair, with a minimum bill of one gold.
+Each ten points of damage or part thereof costs one gold. A Bosun saves one gold per repair, with a minimum bill of one gold.
 
-For repairs at sea, buy up to three kits at the shipwright with **K**
-for 2 gold each. At sea open **K**, **A**, select a companion and press
-**T** to assign a boatswain. At midnight they use one kit if hull is
-at or below 90%. Open **K**, **S** from the helm and press **O** to cycle
-between 90%, 75% and Hold kits. The order and unused kits survive a reload.
+For repairs at sea, buy up to three kits at the shipwright with **C**
+for 2 gold each. A Bosun uses one at midnight if the hull is at or below
+90%. Open their page from the crew screen (**K**) and press **O** to cycle
+between 90%, 75% and off. The order and unused kits survive a reload.
 
-A kit restores 10 hull, plus 5 for 1 XP and 5 for at least 12 combined
-Seamanship and Knowledge. **G** shows the repair and remaining kits.
+A kit restores 10 hull, or 15 when the Bosun has 1 XP. **G** shows the
+repair and remaining kits.
 
 At zero hull the ship sinks. At zero morale the crew walks out. On the loss
 screen, **G** opens the log, **R** loads your last save and **N** starts
@@ -316,19 +310,15 @@ Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to ma
 
 ### Handing over the helm
 
-The first officer steers by default. Press **K**, **A**, then **← / →** to
-compare heroes. Press **E** to put the selected hero at the helm. Press
-**E** again to leave green hands on watch. Set sail and press **N** to
-have them hold your heading and sail setting. They stop before a waypoint
-turn, land, traffic or shoals at full sail. The notice and captain’s log
-(**G**) explain the stop. At shoals, **2** then **N** resumes safely at
-half sail. Taking the helm at full sail (**1**) costs one hull per
-shallow tile. Assign a helmsman for port routes and pursuit.
+Your Navigator steers. Without one, green hands can hold your heading and
+sail setting after you set sail and press **N**. They stop before a
+waypoint turn, land, traffic or shoals at full sail. The notice and
+captain’s log (**G**) explain the stop. At shoals, **2** then **N** resumes
+safely at half sail. Taking the helm at full sail (**1**) costs one hull
+per shallow tile. Port routes and pursuit need a Navigator.
 
-A dedicated helmsman adds 10% speed while steering. A first officer or
-specialist who also steers gives up those ten percentage points. Every
-helmsman adds 2% per sailing skill bonus point and 2% per XP up to 5 XP.
-The helm bonus applies only when you delegate.
+A Navigator sails 10% faster while steering, plus 2% per XP up to 5 XP.
+The bonus applies only when you delegate.
 
 Open **M** and tap water to plot up to 32 waypoints. For precise placement,
 move the cursor with the arrow keys (one tile) or WASD (ten tiles), then
@@ -336,17 +326,16 @@ press **Space** to add a point. **N** sends the crew along the straight legs.
 They turn, use half sail in shoals and furl at the last point. If land or
 traffic blocks a leg, they stop and ask for a new course.
 
-Earn 1 XP by delivering a letter or doing a hero’s favor. With that hero assigned as navigator,
+Earn 1 XP by delivering a letter or doing an officer’s favor. With that officer as Navigator,
 tap a port or cycle nearby ports with **P**, then press **N**. Choosing
 a port replaces your waypoints. The navigator weighs wind and shoals,
 reroutes around blocking ships and stops in docking range. **Enter** docks.
-When the crew plots, replacing the navigator with an unqualified officer or a quartermaster cancels a port course.
-The mark stays on the chart. Assign a qualified navigator and press **N** to resume.
+When the crew plots, losing the Navigator or choosing one without XP cancels a port course.
+The mark stays on the chart. Choose a Navigator with 1 XP and press **N** to resume.
 
 Press **T** on the chart to plot port routes yourself. You need 1 captain
-XP or at least 12 combined Seamanship and Knowledge. With both, you also
-revise wind-aware routes when the wind shifts. The watch still steers,
-and the first officer can serve as quartermaster. Press **T** again to
+XP. You then also revise wind-aware routes when the wind shifts. Your
+Navigator still steers. Press **T** again to
 return plotting to the crew. An active port passage stays with you until
 a qualified navigator can take over. Saving keeps your choice.
 
@@ -370,7 +359,7 @@ nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
 if the route is blocked. If a moving trader comes alongside while the route
 is still clear, the default watch reports it once in a notice and the log
 and keeps sailing. By default **Hunt** stops for a merchant within five
-tiles. A lookout extends this to seven tiles and calls out the bearing.
+tiles. A Navigator extends this to seven tiles and a spyglass adds one more.
 Press **X** to inspect visible ships or **N** to continue past the sighting.
 
 Steer or adjust sail to take over. **N** hands back the remaining course.
@@ -427,8 +416,8 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `X` | Examine ships and towns in sight |
 | `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
 | `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
-| `K` | Manage crew at sea. ← / → selects a hero, N or Q assigns a duty, C opens captain stats. |
-| `H` | In town, open Recruit. R hires the local hero, B hires a deckhand and C opens Crew requests. |
+| `K` | Open your crew, at sea or in port. Arrows choose, Enter opens, P changes a post and C opens your own page. |
+| `H` | In town, open Recruit. R hires the local officer and B hires a deckhand. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
@@ -469,35 +458,38 @@ Press **C** for a custom captain, type a name and confirm with **Enter**.
 Use **Tab** or **Shift+Tab** to move between actions and **Enter** to choose, or click a button.
 Use **N** to rename, **← / →** to browse faces, **X** to switch sex,
 **↑ / ↓** to change age and
-**B** to cycle backgrounds. Choose a background before redistributing its
-40 points with **A**. Press **Enter** to accept, then again to set sail.
+**B** to cycle backgrounds. Press **Enter** to accept, then again to set sail.
 
 In crew menus, the captain’s quarters and most shops, **↑ / ↓** moves
 between actions and **Enter** selects the highlighted one. Click an action
 directly. Focus or hover over it to see its shortcut. On the Shipwright page **B** buys
 fine sails. In the market **↑ / ↓** still selects goods.
 
-Each town has a different hero. Press **H** in port to compare skills and
-hire the local hero for up to 12 gold. **R** hires immediately. Press
+Each town has a different officer to hire. Press **H** in port to meet
+them. They cost 12 gold. **R** hires immediately. Press
 **Space** to meet them first, then **1** to hire at the usual rate or
 **2** to hire and train them for 5 gold extra. A trained sailor starts
-with 1 XP and can plot routes as soon as you make them navigator.
-They remember the lesson in Bonds. **Esc** walks away.
+with 1 XP and can plot routes as soon as you make them Navigator.
+**Esc** walks away.
 
 A deckhand costs 4 gold, up to 18 hands.
-Hands count together when demanding cargo. Heroes stay aboard when you
-change first officers. From Recruit, press **C** for Crew requests and **← / →** to choose a sailor.
-Press **F** to give them the item they asked for. You and the sailor each earn 1 XP,
-and their trust in you rises by 2. Each sailor asks for help once.
-At a companion’s home port, **L** asks whether to part ways permanently.
+Hands count together when demanding cargo. Each officer asks
+for one favor. Open their page (**K**, **Enter**) and press **F** to give
+them the item from your hold. You each earn 1 XP and their trust in you
+rises by 2.
+A sloop has room for three officers. In port, **W** on an officer’s page
+leaves them ashore. They wait there with their history and show on the
+crew screen. Dock at that port, choose them and press **Enter** to bring
+them back for free.
+At an officer’s home port, **L** on their page asks whether to part ways permanently.
 Choose **Keep aboard** or press **Esc** to cancel. **Y** confirms departure.
 
-At the helm, press **K**, select a hero and open Bonds with **Z**.
-Follow their ambition, then press **4** to preview their homecoming.
-Return to their recruiting port, or any open port for the starting
-officer and promoted hands. Choose **1** for another point of hero XP
-or **2** for one point of local standing. **Esc** leaves the choice open.
-The hero remembers your decision even if you change their duties.
+Open an officer’s page from the crew screen (**K**) to follow what they
+want. **Space** shares supper, talks or settles their homecoming when the
+time comes. For the homecoming, return to their recruiting port, or any
+open port for the starting officer and promoted hands. Choose **1** for
+another point of XP or **2** for one point of local standing. **Esc**
+leaves the choice open. They remember your decision in any post.
 
 Eight ready hands sail at full speed. Each missing hand costs 8% speed.
 At the shipwright (**S**), press **W** to fit a geared capstan for 8 gold.
@@ -505,83 +497,49 @@ It lowers the full watch to six and leaves 12 berths. Fit it with at most
 12 hands aboard. **Y** removes it without a refund and restores 18 berths.
 Wages and meals still depend on all deckhands, sick or fit.
 
-### Ship’s company
+### Your crew
 
-Press **K** at the helm to open the company. Use the footer to jump between
-Captain (**C**), Roster (**H**), Crew (**U**), Assignments (**A**), Ship
-(**S**), Gear (**I**), Fleet (**W**), Memorial (**Y**) and Journal (**G**). **K** returns to the helm. The clock stops
-while you review the watch.
+Press **K** at the helm or on any port page. One screen shows the hands, morale, food and pay
+on top, then the five officer posts, then everybody else in your company.
+The clock stops while you look. Arrows choose a card and **Enter** opens
+it. **P** changes the selected officer’s post, **C** opens your own page
+and **M** remembers the people you lost. **Esc** goes back a page. **K**
+closes the crew and returns you to the helm or the port page you came from.
 
-On the **Roster**, select your portrait for your record or Deckhands for the
-watch. Click a sailor or use **← / →** to see all eight attributes, health,
-trust, current duties and specialist strengths. Your captain’s record also
-shows all eight attributes.
+An officer’s page says what they do, what they want and what they
+remember. **← / →** visits the next officer. **↑ / ↓** turns the pages of
+their story.
 
-Choose **Change role** or press **Space**. Click a role or use **↑ / ↓** to
-preview its duties, current holder and effects with the selected sailor.
-Their stats stay visible while you compare. Use the action button or **Enter**
-to confirm, or **Escape** to cancel. **Assignments (A)** still shows the
-whole watch together.
-
-The first officer takes one of two duties, navigator or quartermaster. Each
-other named sailor can hold one specialist post. Either can also steer.
-To move your first officer to a specialist post, select the role and
-choose **Reassign…**. Pick a replacement with **← / →**, then choose **N** or **Q** to confirm
-both changes. **Escape** cancels. If the officer is your only named sailor,
-first hire a companion in port or promote a trained deckhand in Crew (**U**).
-
-Choosing an occupied post replaces its holder. Press the specialty key again
-to leave the post. Promoting a specialist to first officer frees their post.
-
-| Post | Key | Effect |
+| Post | What they do | Without one |
 | --- | --- | --- |
-| Helmsman | E | Follow routes and turn automatically. Steering alone adds 10% speed |
-| Navigator | N | Improve close-hauled speed and plot port routes at 1 XP |
-| Quartermaster | Q | Order provisions and broker an alternate letter for a share |
-| First mate | F | Mentor deckhands and gain 3 extra morale on payday |
-| Surgeon | D | Lose 4 less morale per missed meal or payday and restore 2–3 hands per meal |
-| Carpenter | R | Save 1 gold on repairs costing at least 2 gold |
-| Lookout | L | Spot merchants up to 7 tiles away on Hunt orders |
-| Cook | B | Gain 1–3 morale per meal and stretch supplies with skill |
-| Boatswain | T | Use a repair kit at midnight to restore up to 10–20 hull |
-| Master gunner | J | Prevent 4–14 hull damage in a clash |
-| Master-at-arms | V | Prevent 1–3 boarding injuries |
+| Navigator | Steers your routes and sails closer to the wind. Plots port routes at 1 XP. Sees traders at seven tiles instead of five | Green hands can only hold a heading |
+| Gunner | Saves 6–12 hull in a clash | You lead the guns |
+| Bosun | Uses a repair kit at midnight. Bigger port repairs cost 1 gold less | Nobody mends at sea |
+| First mate | Leads boarders and saves 1–3 hands. Payday lifts morale 3 more. Trains hands faster. Takes over if you fall | The voyage ends with you |
+| Quartermaster | Heals 2–3 hands a night, improves meals, stocks food as you leave port and finds a second letter for a share. Hunger and missed pay cost less morale | One hand heals a night |
 
-**Service record (5)** shows the selected sailor’s traits, trust, ambition
-and skill totals. Strongest and weakest compare the attribute pairs for
-boatswain, master gunner, master-at-arms and cook. A total of 12 unlocks a
-skill bonus. The result shown includes experience and applies when the sailor
-holds that post.
+A sloop has room to fill three of the five posts, so each choice leaves
+something undone. Giving an officer a filled post swaps the two. An
+officer without a post stays aboard and keeps their history.
 
-Alongside a town, open the service record to compare two reachable
-destinations and estimates for five units of cargo. Your navigator sails faster close hauled and takes local
-letters. A quartermaster can broker the second route for a share already deducted
-from the displayed reward. On delivery, only the quartermaster who brokered
-the letter gets credit toward the share ambition. Each officer has a different bonus and share.
-You can switch duties or promote a hero while carrying a letter. The destination
-and net pay stay the same. The captain and the first officer serving at delivery
-each earn 1 XP. Losing a qualified navigator stops a navigator-plotted port course.
-Return to the helm with **K**, then open the chart with **M** to replot.
-Courses plotted by the captain continue.
+A Quartermaster finds a second, longer letter at the quay. Press **O** to
+switch between the two before you accept one. The price shown already
+leaves out their share, and stays fixed if you change posts later. On
+delivery you and every officer with a post each earn 1 XP. A Navigator
+sails faster close hauled, by an amount that differs between officers.
 
-Press **K**, then **C** for your captain’s record. Each delivery increases
-close-hauled speed by 1% up to 10%. Each favor adds 1 morale when you
-pay wages, up to 5 extra morale.
+With 1 XP, whoever plots the route also checks the next 12 steps after
+each wind shift. They change course if they find a quicker passage. They
+always respect your hand-plotted waypoints.
 
-From the roster or captain’s record, **P** opens the selected character’s
-profile. Every 3 XP grants a level and an attribute point. Use **↑ / ↓**
-and **Enter** or tap Improve to spend it. Each attribute caps at 10.
-The captain and active first officer each contribute one bonus per two
-combined ranks above 10 in a pair.
+Your own page shows your record. Each delivery increases close-hauled
+speed by 1% up to 10%. Each favor adds 1 morale when you pay wages, up to
+5 extra morale.
 
-- Leadership and Charisma restore extra morale on payday.
-- Seamanship and Knowledge increase close-hauled speed. A navigator with
-  1 XP and at least 12 combined ranks in those two attributes also checks
-  the next 12 steps after each wind shift. They change course if they find
-  a quicker passage in the current wind. Later shifts can change the outcome.
-  They always respect your hand-plotted waypoints.
-- Cunning and Commerce reduce hero hiring costs.
-- Courage and Luck reduce morale lost to hunger and missed pay.
+Voyages saved before the five posts still load. Helmsman and lookout
+became Navigator, carpenter became Bosun, master-at-arms became First
+mate, and cook and surgeon became Quartermaster. If more than three posts
+were filled, the rest of your officers stay aboard without one.
 
 You start with four daily rations and 75 morale, including when loading a
 voyage from before supplies were introduced. At midnight all hands share one
@@ -593,46 +551,41 @@ ship sails 25% slower. Check the captain’s log for the cause of each change.
 A missed meal pauses recovery. From the second missed meal in a row,
 up to two hands fall ill each hungry night. The last ready hand stays
 on watch. A full meal stops the streak and restores sick hands before
-the wounded. Check **K → U** for the risk and meals needed to recover.
+the wounded. The crew screen (**K**) shows how long they need.
 
 ### Helm specializations
 
 Every tile you steer manually trains your captain. When sailing a course,
-shadowing or intercepting, the hero steering earns the practice instead.
+shadowing or intercepting, your Navigator earns the practice instead.
 Green hands holding a heading earn collective training only.
 
-After 60 tiles at the helm, open **K**, select a hero with **← / →** or
-the captain with **C**, and press **P**. Choose **1** for 10% more speed
+After 60 tiles at the helm, open that person’s page from the crew screen
+(**K**). Choose **1** for 10% more speed
 under full sail or **2** for 40% more speed under half sail. You can leave
 the choice open. Once selected, the bonus is permanent and applies only
-when that person steers. Route estimates use the assigned helmsman.
+when that person steers. Route estimates use your Navigator.
 
 ### Training and promotion
 
-At sea, **K** then **U** shows watch training. Each tile sailed earns the
-deckhands one point, two with a first mate, or three with a first mate
-who has at least 1 XP. At 80 points a sailor passes the watch trial. The
+Each tile sailed earns the deckhands one point, two with a First mate, or
+three with a First mate who has at least 1 XP. At 80 points a sailor passes the watch trial. The
 log records the event and your voyage continues.
 
-Press **M** on the Crew page to promote the candidate, or leave the offer
-open. Promotion turns one deckhand into a named hero with 1 XP. You need
-at least two hands to train and promote. **P** shows the new hero’s profile
-and mentor. **A** opens assignments. Training starts over after promotion.
+Press **H** on the crew screen to promote the candidate, or leave the offer
+open. Promotion turns one deckhand into a named officer with 1 XP. You need
+at least two hands and room for another officer. Training starts over after promotion.
 You can promote up to four deckhands per voyage.
 
 ### Galley and endurance
 
-A new cook gives 1 morale per meal. With 1 XP or at least 12 combined
-Commerce and Knowledge, the cook gives 2 morale and makes an extra meal
-from every three rations. With both, the cook gives 3 morale and makes an
-extra meal from every two rations. The galley keeps saved portions through
-crew changes and reloads. A complete extra meal is served before opening
-another ration.
+A Quartermaster gives 1 morale per meal. With 1 XP they give 2 and make an
+extra meal from every three rations. The galley keeps saved portions
+through crew changes and reloads. A complete extra meal is served before
+opening another ration.
 
-The helm shows meals left. **K**, **U** shows how many of those meals
-come from the cook’s savings. Chart estimates and the quartermaster’s
-Passage + 2 order count how many whole rations you need with the current
-cook. Fixed orders still count rations.
+The helm shows meals left. Chart estimates and the Quartermaster’s
+Passage + 2 order count how many whole rations you need. Fixed orders
+still count rations.
 
 ### Quartermaster orders and wage reserves
 
@@ -642,15 +595,14 @@ Open **Supplies (U)** in port. Both orders start off and persist across saves.
   The dock shows the gold you can spend. Press **R** again to release it.
   **O** pays overdue wages even while the reserve is active.
 - **Q** cycles through Passage + 2, four, six or eight rations, then Off.
-  Assign a quartermaster at sea with **K**, **Q**, **K** first. Passage + 2
+  You need a Quartermaster (**K**) first. Passage + 2
   uses the marked port, current wind and two spare meals. If the route
   cannot be estimated, choose a fixed target.
 - **L** cycles the spending cap per departure through 16, 4 and 8 gold.
 
 The quartermaster buys missing rations when you leave port. They always
 leave funds for overdue wages and the next payday and allow for extra
-paydays in the passage estimate. The order pauses if you change the first
-officer’s duty. Check the departure notice for shortages and **G** for
+paydays in the passage estimate. The order pauses while the post is empty. Check the departure notice for shortages and **G** for
 the purchase. Wind shifts, detours and changing your route after departure
 can change what you need.
 

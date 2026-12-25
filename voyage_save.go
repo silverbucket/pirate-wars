@@ -89,8 +89,8 @@ func (gs *GameState) snapshot() voyageSave {
 	fleet.Route = slices.Clone(fleet.Route)
 	company := gs.company
 	company.Memorial = slices.Clone(company.Memorial)
-	company.Trials = slices.Clone(company.Trials)
-	company.Companions = append([]officer(nil), gs.company.Companions...)
+	company.Officers = slices.Clone(company.Officers)
+	company.Ashore = slices.Clone(company.Ashore)
 	stores := gs.stores
 	s := voyageSave{
 		Home: gs.home, Fleet: fleet, Damage: gs.damage, Company: &company, Stores: &stores,
@@ -242,14 +242,14 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.company = *s.Company
 		gs.company.Memorial = slices.Clone(s.Company.Memorial)
-		gs.company.Trials = slices.Clone(s.Company.Trials)
+		gs.company.Officers = slices.Clone(s.Company.Officers)
+		gs.company.Ashore = slices.Clone(s.Company.Ashore)
 		for _, e := range gs.company.Memorial {
 			if e.Tick < gs.clock.TicksPerDay() || e.Tick > s.Tick {
 				return nil, errInvalidVoyage
 			}
 		}
 		gs.memorialIndex = max(0, len(gs.company.Memorial)-1)
-		gs.company.Companions = append([]officer(nil), s.Company.Companions...)
 	}
 	if s.Gold < 0 || !gs.wind.Restore(s.Wind, s.Strength, s.Tick) ||
 		gs.windSource.UnmarshalBinary(s.WindSource) != nil || gs.traderSource.UnmarshalBinary(s.TraderSource) != nil {
@@ -333,7 +333,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.fleet = s.Fleet
 	gs.fleet.Route = slices.Clone(s.Fleet.Route)
-	if !gs.validFleet() || !gs.validFormer() || !gs.validBounty(s.Bounty) {
+	if !gs.validFleet() || !gs.validAshore() || !gs.validFormer() || !gs.validBounty(s.Bounty) {
 		return nil, errInvalidVoyage
 	}
 	gs.bounty = s.Bounty
@@ -365,6 +365,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	} else if s.ChaseTicks != 0 || s.PatrolFlag != "" {
 		return nil, errInvalidVoyage
 	}
+	if gs.company.oldDuty != "" && gs.company.helmsman() == nil {
+		s.Pursuit.Mode = 0 // An older watch gave the chase to a helmsman without a post here.
+	}
 	gs.pursuit = s.Pursuit
 	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage
@@ -377,7 +380,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
 			return nil, errInvalidVoyage
 		}
-		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.Duty)
+		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.oldDuty)
 		// Older saves locked the signing officer in place until delivery.
 		if s.LetterReward != 0 {
 			gross := letterQuote(s.Letter, s.Steps, navigator, 0).reward
@@ -428,6 +431,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !gs.restoreProfiles() {
 		return nil, errInvalidVoyage
 	}
+	gs.settleOrders(&s)
 	// Captain navigation depends on XP reconstructed from the log.
 	if gs.company.CaptainPlots && !gs.company.captainCanPlot() {
 		return nil, errInvalidVoyage

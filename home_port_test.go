@@ -23,8 +23,8 @@ func TestHomePort(t *testing.T) {
 	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 500
 	keys("Enter", "H", "R")
-	gs.company.Companions[0].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "O")
+	gs.company.Officers[1].PayTrust = 3
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "O")
 	gold := gs.hold.Gold
 	home := gs.dockTown.GetID()
 	keys("B", "B")

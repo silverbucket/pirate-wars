@@ -49,7 +49,7 @@ func (gs *GameState) missSloopPay() string {
 		if len(route) == 0 {
 			f.AtSea = false
 		}
-		msg = gs.company.Away.Name + " claimed the sloop · Fleet (K, W)"
+		msg = gs.company.Away.Name + " claimed the sloop · Crew (K)"
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	return msg

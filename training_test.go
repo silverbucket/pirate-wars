@@ -2,7 +2,6 @@ package main
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 
 	"pirate-wars/cmd/common"
@@ -21,8 +20,8 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	press("Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "F", "K")
-	gs.company.Officer.XP = 1
+	press("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
+	gs.company.Officers[0].XP = 1
 	gs.processTick()
 	if gs.company.Training != 0 {
 		t.Fatal("trained at anchor")
@@ -38,11 +37,11 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 	if gs.adjacentDockTown() != gs.markedPort() || c.Training != trainingGoal || c.Teacher != c.hero(1).Name || c.Hands != 12 {
 		t.Fatal("watch trial did not produce an optional promotion")
 	}
-	press("K", "U")
 	before := gs.snapshot()
-	offer := gs.trainingRow().text
+	press("K")
+	offer := gs.graduate(c.nextPromotion()).Name
 	if !reflect.DeepEqual(before, gs.snapshot()) {
-		t.Fatal("preview changed voyage")
+		t.Fatal("opening the crew screen changed the voyage")
 	}
 	restored, err := before.restore(gs.logger)
 	if err != nil {
@@ -50,30 +49,31 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 	}
 	gs = restored
 	ViewType = world.ViewTypeMainMap
-	press("K", "A", "Right", "F", "U")
-	if gs.trainingRow().text != offer {
+	press("K", "Right", "Right", "Right", "P", "6")
+	if gs.company.holder(firstMate) != nil || gs.graduate(gs.company.nextPromotion()).Name != offer {
 		t.Fatal("changing mentor or reloading rerolled the offer")
 	}
-	press("M", "U", "M")
-	if gs.company.Hands != 11 || len(gs.company.Companions) != 2 || gs.company.Training != 0 || len(gs.history) != len(before.History)+1 {
+	press("H", "Escape", "H")
+	if gs.company.Hands != 11 || len(gs.company.Officers) != 3 || gs.company.Training != 0 || len(gs.history) != len(before.History)+1 {
 		t.Fatal("unexpected promotion cost or duplicate")
 	}
 	graduate := *gs.company.hero(2)
-	if graduate.XP != 1 || !strings.Contains(offer, graduate.Name) || graduate.Mentor != before.Company.Teacher {
+	if graduate.XP != 1 || offer != graduate.Name || graduate.Mentor != before.Company.Teacher {
 		t.Fatal("wrong graduate", graduate)
 	}
 	gs.castPortraits()
 	painting := gs.portraits[gs.face(graduate.Home+1)]
-	press("A", "E", "K", "Enter", "Escape", "K", "Right", "Right", "N")
-	if gs.company.Officer != graduate || gs.company.helmsman() != &gs.company.Officer {
+	graduate.Post = navigator
+	press("P", "1")
+	if *gs.company.hero(2) != graduate || gs.company.helmsman() != gs.company.hero(2) || gs.company.hero(0).Post != "" {
 		t.Fatal("officer promotion changed identity or lost helm")
 	}
 	after, err := gs.snapshot().restore(gs.logger)
-	if err != nil || after.company.Officer != graduate || after.company.helmsman() != &after.company.Officer {
+	if err != nil || *after.company.hero(2) != graduate || after.company.helmsman() != after.company.hero(2) {
 		t.Fatal("lost promoted hero on reload", err)
 	}
 	after.castPortraits()
-	if cell, ok := after.portraits[after.face(after.company.Officer.Home+1)]; !ok || cell != painting {
+	if cell, ok := after.portraits[after.face(graduate.Home+1)]; !ok || cell != painting {
 		t.Fatal("graduate changed paintings after promotion and reload")
 	}
 }
@@ -82,24 +82,29 @@ func TestTrainingRatesAndPromotionLimit(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	c := &gs.company
 	gs.trainHands()
-	c.Companions = []officer{gs.recruits[0]}
-	c.hero(1).Station = firstMate
+	c.Officers = []officer{c.Officers[0], gs.recruits[0]}
+	c.hero(1).Post = firstMate
 	gs.trainHands()
 	c.hero(1).XP = 1
 	gs.trainHands()
 	if c.Training != 6 {
 		t.Fatal("expected 1 + 2 + 3 practice")
 	}
-	gs.companyPage = handsPage
 	for id := common.TotalTowns + 1; id <= lastHeroID; id++ {
 		for range trainingGoal {
 			gs.trainHands()
 		}
-		gs.companyPage = handsPage
+		gs.companyPage = crewPage
 		gs.promoteHand()
-		h := c.hero(len(c.Companions))
+		h := c.hero(len(c.Officers) - 1)
 		if !c.valid() || h.Home != id {
 			t.Fatal("invalid graduate", h)
+		}
+		if id < lastHeroID {
+			// Four more would not fit aboard, so they wait in port.
+			h.Post = ""
+			c.Ashore = append(c.Ashore, ashoreOfficer{Officer: *h, Port: gs.towns.GetTowns()[0].GetID()})
+			c.Officers = c.Officers[:len(c.Officers)-1]
 		}
 	}
 	gs.trainHands()

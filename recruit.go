@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 
 	"pirate-wars/cmd/economy"
 )
@@ -37,15 +38,26 @@ func (gs *GameState) localRecruit() officer {
 }
 
 func (gs *GameState) canHire(hero officer) bool {
-	if gs.company.Command.ID == hero.Home+1 || gs.company.fallen(hero.Home) || hero.Home == 0 || hero.Home == gs.company.Away.Home || hero.Home == gs.company.Former.Hero.Home {
+	if gs.company.Command.ID == hero.Home+1 || gs.company.fallen(hero.Home) || hero.Home == 0 {
 		return false
 	}
-	for i := 0; i <= len(gs.company.Companions); i++ {
-		if gs.company.hero(i).Home == hero.Home {
-			return false
-		}
+	return gs.company.person(hero.Home+1) == nil
+}
+
+// hireReason puts the price first, since gold is easier to find than a berth.
+func (gs *GameState) hireReason(cost int) string {
+	if reason := gs.purchaseReason(cost); reason != "" {
+		return reason
 	}
-	return true
+	return gs.company.berthReason()
+}
+
+// recruitWork shows what sets this officer apart before you pay them.
+func recruitWork(h *officer) overlayRow {
+	return overlayRow{kind: rowKPI, kpis: []kpiCell{
+		{label: "AS NAVIGATOR", value: fmt.Sprintf("+%d%% close to the wind", h.CloseBonus)},
+		{label: "AS QUARTERMASTER", value: fmt.Sprintf("Keeps %dg a letter", h.Share)},
+	}}
 }
 
 func (gs *GameState) hireHero() { gs.signHero(false) }
@@ -55,7 +67,7 @@ func (gs *GameState) signHero(sponsor bool) {
 	if !gs.canHire(hero) {
 		return
 	}
-	cost := gs.company.heroCost()
+	cost := heroPrice
 	event := "Hired " + hero.Name
 	if sponsor {
 		cost += sponsorshipCost
@@ -63,7 +75,7 @@ func (gs *GameState) signHero(sponsor bool) {
 		hero.XP++
 		event += " · Sponsored training +1 XP"
 	}
-	if reason := gs.purchaseReason(cost); reason != "" {
+	if reason := gs.hireReason(cost); reason != "" {
 		gs.setNotice(reason)
 		return
 	}
@@ -71,8 +83,8 @@ func (gs *GameState) signHero(sponsor bool) {
 	if gs.dockPage == dockPageInterview {
 		gs.dockPage = dockPageRecruit
 	}
-	gs.company.Companions = append(gs.company.Companions, hero)
-	gs.heroIndex = len(gs.company.Companions)
+	gs.company.Officers = append(gs.company.Officers, hero)
+	gs.heroIndex = len(gs.company.Officers) - 1
 	gs.record(logEntry{Event: logEvent(event), Gold: -cost})
 }
 
@@ -163,44 +175,57 @@ func (o officer) introduction() string {
 	}
 }
 
+// helpHero hands over the favor from the officer's own page, at sea or in port.
 func (gs *GameState) helpHero() {
-	hero := gs.company.hero(gs.heroIndex)
+	hero := gs.sheetOfficer()
+	if hero == nil || gs.companyPage != personPage || hero.FavorDone {
+		return
+	}
 	_, good := hero.favor()
-	if hero.FavorDone || gs.hold.Cargo.Remove(good, 1) != 1 {
+	if gs.hold.Cargo.Remove(good, 1) != 1 {
+		gs.setNotice(gs.favorHint(good))
 		return
 	}
 	gs.checkContrabandLot()
 	hero.FavorDone = true
 	hero.XP++
-	gs.record(logEntry{Event: logEvent("Helped " + hero.Name + " · 1 " + good.String())})
+	msg := "Helped " + hero.Name + " · 1 " + good.String()
+	gs.record(logEntry{Event: logEvent(msg)})
+	gs.setNotice(msg + " · You both gain 1 XP")
+}
+
+func (gs *GameState) favorHint(good economy.Good) string {
+	if gs.dockTown == nil {
+		return "No " + good.String() + " aboard. Buy some in port."
+	}
+	market := gs.dockTown.Market()
+	if market.Stock(good) == 0 {
+		return "No " + good.String() + " for sale here. Try another port."
+	}
+	return fmt.Sprintf("Buy 1 %s for %dg at the Merchant (K, M).", good, market.BuyPrice(good))
+}
+
+func (gs *GameState) favorRow(h *officer) overlayRow {
+	line, good := h.favor()
+	amount := gs.hold.Cargo.Amount(good)
+	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP, and they trust you more.", amount, good)
+	if amount == 0 {
+		detail = gs.favorHint(good)
+	} else if gs.losesBuyer(good, 1) {
+		detail = "Giving this away ends the tavern offer, even if you buy it back."
+	}
+	return overlayRow{kind: rowCallout, height: 58, icon: rumIcon + menuIcon(good), text: "“" + line + "”", subtext: detail,
+		buttons: []overlayAction{{label: "Give 1 " + good.String() + " (F)", style: btnSuccess, do: gs.helpHero, disabled: amount == 0, disabledReason: detail}}}
 }
 
 func (gs *GameState) recruitKey(key string) bool {
 	switch key {
 	case "Space":
 		gs.meetRecruit()
-	case "L":
-		gs.askPartWays()
 	case "R":
 		gs.hireHero()
 	case "B":
 		gs.hireHand()
-	case "C":
-		gs.openDockPage(dockPageRequests)
-	default:
-		return false
-	}
-	return true
-}
-
-func (gs *GameState) requestKey(key string) bool {
-	switch key {
-	case "F":
-		gs.helpHero()
-	case "Left":
-		gs.cycleHero(-1)
-	case "Right":
-		gs.cycleHero(1)
 	default:
 		return false
 	}
@@ -212,33 +237,29 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	card := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(hero.Home+1)), text: hero.Name + " · " + hero.Background, subtext: "“" + hero.introduction() + "”"}
 	c := &gs.company
 	heading := "Local sailor"
-	var dismiss overlayRow
 	compare := false
 	switch {
 	case c.Command.ID == hero.Home+1:
 		card.badge, card.subtext = "CAPTAIN", "You command this company."
 	case c.fallen(hero.Home):
-		card.badge, card.subtext = "IN MEMORIAM", "At sea, open Company (K), then Memorial (Y)."
+		card.badge, card.subtext = "IN MEMORIAM", "Remembered in Crew (K, M)."
 	case hero.Home != 0 && hero.Home == c.Away.Home:
 		card.badge, card.subtext = "ON COMMAND", "Away commanding your trading sloop."
 	case hero.Home != 0 && hero.Home == c.Former.Hero.Home:
-		heading = "News of a former companion"
+		heading = "News of a former officer"
 		card = gs.formerCard()
+	case slices.ContainsFunc(c.Ashore, func(a ashoreOfficer) bool { return a.Officer.Home == hero.Home }):
+		card.badge, card.subtext = "ASHORE", "Waiting for you at a port. They come back for free."
 	case gs.canHire(hero):
 		compare = true
-		heading = "Hire a specialist"
-		reason := gs.purchaseReason(c.heroCost())
+		heading = "Hire an officer"
+		reason := gs.hireReason(heroPrice)
 		card.detail = reason
-		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", c.heroCost()), do: gs.hireHero, disabled: reason != "", disabledReason: reason}, {label: "Meet (Space)", do: gs.meetRecruit}}
+		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", heroPrice), do: gs.hireHero, disabled: reason != "", disabledReason: reason}, {label: "Meet (Space)", do: gs.meetRecruit}}
 	default:
 		compare = true
 		heading = "Already in your crew"
 		card.badge, card.subtext = "ABOARD", "“I’m with you, Captain. Just say the word.”"
-		if i := gs.localCompanionIndex(); i > 0 && c.Former.Hero.Home == 0 {
-			reason := gs.partReason(c.hero(i))
-			card.detail = reason
-			dismiss.buttons = []overlayAction{{label: "Part ways (L)", style: btnWarn, do: gs.askPartWays, disabled: reason != "", disabledReason: reason}}
-		}
 	}
 	handReason := gs.handHireReason()
 	hands := gs.company.Hands
@@ -264,55 +285,11 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	}
 	rows := []overlayRow{{kind: rowSection, text: heading}, card}
 	if compare {
-		rows = append(rows, overlayRow{text: "At sea, open Company (K) to make this sailor your first officer. Choose one role."},
-			overlayRow{kind: rowKPI, kpis: []kpiCell{
-				{label: "NAVIGATOR", value: fmt.Sprintf("Sail %d%% faster close to the wind", hero.CloseBonus)},
-				{label: "QUARTERMASTER", value: fmt.Sprintf("Keeps %dg for finding a new letter", hero.Share)},
-			}})
-	}
-	if len(dismiss.buttons) > 0 {
-		rows = append(rows, dismiss)
+		rows = append(rows, recruitWork(&hero))
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: "Hire deckhands"}, overlayRow{text: benefit},
 		overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("%d of %d berths filled, %d ready", hands, c.berths(), ready), subtext: payroll, detail: handReason, height: 104},
 		overlayRow{buttons: []overlayAction{{label: fmt.Sprintf("Hire deckhand · %dg (B)", handPrice), do: gs.hireHand, disabled: handReason != "", disabledReason: handReason}}},
-		overlayRow{buttons: []overlayAction{{label: "Crew requests (C)", do: func() { gs.openDockPage(dockPageRequests) }}, {label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
+		overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Recruit", rows: rows}
-}
-
-func (gs *GameState) requestScreen() overlayScreen {
-	mate := gs.company.hero(gs.heroIndex)
-	rows := []overlayRow{{kind: rowSection, text: "Each companion has one personal request. You decide whether to help."}}
-	line, good := mate.favor()
-	favor := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(mate.Home+1)), text: mate.Name, subtext: "“" + line + "”"}
-	amount := gs.hold.Cargo.Amount(good)
-	if mate.FavorDone {
-		favor.detail = "You gave 1 " + good.String() + ". You both earned 1 XP and their trust rose by 2."
-		favor.badge = "DONE"
-	} else {
-		favor.detail = fmt.Sprintf("You have %d %s aboard.", amount, good)
-		if amount == 0 {
-			market := gs.dockTown.Market()
-			favor.detail = fmt.Sprintf("Buy 1 %s for %dg at the Merchant (M).", good, market.BuyPrice(good))
-			if market.Stock(good) == 0 {
-				favor.detail = "No " + good.String() + " for sale here. Try another port."
-			}
-		}
-		favor.buttons = []overlayAction{{label: "Give 1 " + good.String() + " (F)", style: btnPrimary, do: gs.helpHero, disabled: amount == 0, disabledReason: favor.detail}}
-	}
-	rows = append(rows, favor)
-	if !mate.FavorDone {
-		if gs.losesBuyer(good, 1) {
-			rows = append(rows, overlayRow{text: "Giving this away ends the tavern offer, even if you buy it back."})
-		}
-		rows = append(rows, overlayRow{text: "Give the item to earn 1 XP for yourself and 1 XP for this sailor. Their trust in you rises by 2."})
-		if mate.XP == 0 && mate == &gs.company.Officer && gs.company.Duty == navigator {
-			rows = append(rows, overlayRow{text: "With 1 XP, your navigator can plot a course to a marked port."})
-		}
-	}
-	if len(gs.company.Companions) > 0 {
-		rows = append(rows, gs.heroControls())
-	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back to quay (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Crew requests", rows: rows}
 }

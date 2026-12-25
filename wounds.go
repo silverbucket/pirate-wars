@@ -2,7 +2,10 @@ package main
 
 import "fmt"
 
-const maxScars = 6
+const (
+	maxScars    = 6
+	noTreatment = "Need a ration or a Quartermaster."
+)
 
 func (p *character) maxHealth() int {
 	return 100 - 10*p.Scars
@@ -18,8 +21,7 @@ func (gs *GameState) validWound(p *character) bool {
 
 func (gs *GameState) woundTick() {
 	now := gs.clock.CurrentTick()
-	captain := gs.company.Command.ID
-	check := func(p *character, name string, h *officer) {
+	check := func(p *character, name string) {
 		if p.TreatBy == 0 {
 			return
 		}
@@ -28,19 +30,13 @@ func (gs *GameState) woundTick() {
 			p.TreatBy = 0
 			p.Scars++
 			msg := fmt.Sprintf("%s scarred · Maximum health %d", name, p.maxHealth())
-			if h != nil {
-				h.Fear = boardingFear{Captain: captain, Remaining: confidenceDistance}
-				if h.afraidOf(gs.company.Command.ID) {
-					msg += " · Afraid to board · See profile"
-				}
-			}
 			gs.record(logEntry{Event: logEvent(msg)})
 			gs.setNotice(msg)
 		case p.TreatBy-now == gs.clock.TicksPerDay()/4:
 			if p.Mortal {
-				gs.setNotice(name + " will die in 6h without care · K, X")
+				gs.setNotice(name + " will die in 6h without care · Crew (K), Wounded (X)")
 			} else {
-				gs.setNotice(name + " · 6h to treat · Company (K), Wounds (X)")
+				gs.setNotice(name + " · 6h to treat · Crew (K), Wounded (X)")
 			}
 		default:
 			return
@@ -54,21 +50,21 @@ func (gs *GameState) woundTick() {
 			return
 		}
 	} else {
-		check(&c.Profile, c.Captain, nil)
+		check(&c.Profile, c.Captain)
 	}
-	for i := len(c.Companions); i >= 0; i-- {
+	for i := len(c.Officers) - 1; i >= 0; i-- {
 		h := c.hero(i)
-		if i > 0 && h.Profile.Mortal && h.Profile.TreatBy <= now {
-			gs.loseCompanion(i - 1)
+		if h.Profile.Mortal && h.Profile.TreatBy <= now {
+			gs.loseOfficer(i)
 			continue
 		}
-		check(&h.Profile, h.Name, h)
+		check(&h.Profile, h.Name)
 	}
 }
 
 func (gs *GameState) treatment() (cost, id int, name string) {
 	c := &gs.company
-	if h := c.specialist(surgeon); h != nil && h.Profile.TreatBy == 0 {
+	if h := c.holder(quartermaster); h != nil && h.Profile.TreatBy == 0 {
 		return 0, h.Home + 1, h.Name
 	}
 	return 1, c.Command.ID, c.Captain
@@ -77,7 +73,7 @@ func (gs *GameState) treatment() (cost, id int, name string) {
 func (gs *GameState) nextPatient() (*character, string, int) {
 	c := &gs.company
 	p, name, index := &c.Profile, c.Captain, -1
-	for i := 0; i <= len(c.Companions); i++ {
+	for i := range c.Officers {
 		h := c.hero(i)
 		if due := h.Profile.TreatBy; due != 0 && (p.TreatBy == 0 || due < p.TreatBy) {
 			p, name, index = &h.Profile, h.Name, i
@@ -94,21 +90,19 @@ func (gs *GameState) openPatient() {
 	if i < 0 {
 		gs.companyPage = captainPage
 	} else {
-		gs.companyPage = heroesPage
-		gs.heroIndex = i
+		gs.openPerson(i)
 	}
-	gs.sheetOpen = true
-	gs.statIndex = 0
 }
 
 func (gs *GameState) treatWound() {
-	if !gs.sheetOpen {
+	p, name := gs.sheetProfile()
+	if p == nil || p.TreatBy == 0 {
 		gs.openPatient()
 		return
 	}
-	p, name, _ := gs.profile()
 	cost, id, healer := gs.treatment()
-	if p.TreatBy == 0 || gs.stores.Food < cost {
+	if gs.stores.Food < cost {
+		gs.setNotice(noTreatment)
 		return
 	}
 	gs.stores.Food -= cost
@@ -120,7 +114,7 @@ func (gs *GameState) treatWound() {
 		msg += " · One ration used"
 	}
 	if p != &gs.company.Profile {
-		h := gs.company.hero(gs.heroIndex)
+		h := gs.sheetOfficer()
 		if !h.CaredBy[id] {
 			h.CaredBy[id] = true
 			msg += " · Trust +1 in " + healer
@@ -136,18 +130,15 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 	if cost == 0 {
 		detail = healer + " · +30 health free"
 	}
-	if p != &gs.company.Profile && !gs.company.hero(gs.heroIndex).CaredBy[id] {
+	if p != &gs.company.Profile && !gs.sheetOfficer().CaredBy[id] {
 		detail += " · +1 trust in healer"
 	}
 	warning := "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health"
 	if p != &gs.company.Profile {
 		warning = fmt.Sprintf("Treat by %s or lose 10 max health permanently", gs.returnTime(p.TreatBy))
-		if !p.Mortal {
-			detail += fmt.Sprintf(". Fear fades after steering %d course tiles.", confidenceDistance)
-		}
 	}
 	if p.Mortal {
 		warning = "Death without treatment by " + gs.returnTime(p.TreatBy)
 	}
-	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < cost, disabledReason: "Need a ration or a surgeon.", do: gs.treatWound}}}
+	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < cost, disabledReason: noTreatment, do: gs.treatWound}}}
 }

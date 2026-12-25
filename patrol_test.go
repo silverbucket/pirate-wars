@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -14,7 +15,7 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.company.Officer.XP = 1
+	gs.company.Officers[0].XP = 1
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)
@@ -55,6 +56,8 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 			t.Fatal("fast travel during patrol")
 		}
 		if turn {
+			// A beam wind on the way out makes the escape possible.
+			gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingSW, 2)
 			for range 12 {
 				keys("D")
 				gs.processTick()

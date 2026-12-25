@@ -6,15 +6,18 @@ Use the last column to check the revised screens against live voyage data.
 The [replay notes](ROADMAP.md#replaying-the-revised-choices) distinguish
 scripted checks from questions that need a new player.
 
+The [five officer posts](plan/04-crew.md) replaced the old roles, attributes and
+company pages. Rows about those now say how they were settled.
+
 Start with **3 — major** where a player can lose something, commit to the wrong choice or get stuck. **2 — moderate** means the player can proceed but has to guess at the benefit or check another screen. Each link points to the relevant game code.
 
 ## First voyage
 
 | # | Severity | Original prompt | What the player needs before choosing |
 |---|---|---|---|
-| 1 | 3 | [Attributes](../creator.go) says “Each pair earns +1 per 2 ranks above 10.” Which pair? | Show the [paired attributes](../profile.go) together. At Seamanship 6 and Knowledge 5, preview “One more point in either skill lets you plot routes as captain.” Explain that [plotting](../navigation.go) also unlocks at 1 XP. |
-| 2 | 2 | [“Resist hardship”](../profile.go) sounds like a survival stat or a difficulty setting. | Preview the actual [morale loss](../upkeep.go) for a missed meal or payday. A point that does not cross a threshold should show how many more are needed. |
-| 3 | 2 | [“Hiring discount”](../profile.go) appears to apply to every hire. | Show the specialist fee before and after the change. [Deckhands](../recruit.go) still cost 4g each. |
+| 1 | 3 | [Attributes](../creator.go) says “Each pair earns +1 per 2 ranks above 10.” Which pair? | Settled by removal. Attributes are gone. A captain plots routes at 1 XP. |
+| 2 | 2 | [“Resist hardship”](../profile.go) sounds like a survival stat or a difficulty setting. | Settled by removal, with the attributes. The Quartermaster’s card says hunger and missed pay cost less morale. |
+| 3 | 2 | [“Hiring discount”](../profile.go) appears to apply to every hire. | Settled by removal. Every officer costs 12g to [hire](../recruit.go) and every deckhand 4g. |
 | 4 | 2 | [“Standard”](../departure.go) offers “Four hands to spare.” Spare for what? | “You start with 12 hands. You can lose four from the watch and still sail at full speed.” Show the same [eight-hand threshold](../capstan.go) for Long passage. |
 | 5 | 3 | [“Hardship”](../departure.go) says “Find a wreck before payday.” Is that a loss condition? | Label it as advice. “You have no gold. Ask at the tavern about a wreck to help pay your crew.” Show the date and amount due. Missing payroll has consequences even if you found a wreck. Any source of gold will do. |
 | 6 | 3 | [“Sponsor”](../interview.go) offers 1 XP for 5g extra. Does that hire the sailor too? | “Hire and train for 16g” on an 11g hire. “Make them navigator at sea and they can [plot a route to port](../navigation.go) right away.” Both options hire the person. |
@@ -23,18 +26,18 @@ Start with **3 — major** where a player can lose something, commit to the wron
 
 | # | Severity | Original prompt | What the player needs before choosing |
 |---|---|---|---|
-| 7 | 3 | [“First mate”](../specialist.go) and [“First officer”](../company.go) sound interchangeable. “Successor above 30 health” leaves the player to work out who qualifies. | “If you die, the first mate takes command.” Show the [actual successor](../succession.go) or why nobody qualifies. The first mate needs more than 30 health and no untreated serious wound. The first officer does not inherit the ship by title. |
-| 8 | 3 | [“Replace”](../company_menu.go) names only the post being filled. | Show both changes together. “Penny takes over as cook from Muff. You’ll have no surgeon.” The displaced sailor does not inherit Penny’s previous job. |
-| 9 | 2 | [“Save 4 morale”](../specialist.go) leaves the trigger unstated. | “The crew loses 4 fewer morale points each time it misses a meal or payday.” Keep this separate from the surgeon’s recovery rate. |
-| 10 | 2 | [Cook](../galley.go) offers “+2 morale · +2 portions per ration”. How many more nights will that buy? | Preview the number of meals with each cook using the current crew and food. Extra portions apply to newly opened rations. Morale rises when a meal is served. |
-| 11 | 2 | [“Profile · +2”](../company_menu.go) could mean a stat bonus, new messages or XP. | “Spend 2 attribute points.” Opening the profile lets you choose where to invest them. |
-| 12 | 3 | [“Start with a favor at Recruit”](../ambition.go) survives the move to Crew requests. It sounds like a suggestion. | “Complete this sailor’s request first. In port, open Recruit → Crew requests.” Show the next goal alongside it. Actions taken before the request do not complete the ambition. |
+| 7 | 3 | “First mate” and [“First officer”](../company.go) sound interchangeable. “Successor above 30 health” leaves the player to work out who qualifies. | Settled. “First officer” is gone. The [First mate](../posts.go) takes command if you die, and your own page names the [actual successor](../succession.go) or why nobody qualifies. They need more than 30 health and no untreated serious wound. |
+| 8 | 3 | “Replace” names only the post being filled. | Settled. The [post picker](../crew_sheet.go) shows both changes. Giving an officer a filled post swaps the two. |
+| 9 | 2 | “Save 4 morale” leaves the trigger unstated. | Now the [Quartermaster](../posts.go). Check that a player can say when it applies: each time the crew miss a meal or payday. |
+| 10 | 2 | [Cook](../galley.go) offers “+2 morale · +2 portions per ration”. How many more nights will that buy? | Now the [Quartermaster](../galley.go). Preview the number of meals with the current crew and food. Extra portions apply to newly opened rations. Morale rises when a meal is served. |
+| 11 | 2 | “Profile · +2” could mean a stat bonus, new messages or XP. | Settled by removal. There are no points to spend. |
+| 12 | 3 | [“Start with a favor at Recruit”](../ambition.go) survives the move to Crew requests. It sounds like a suggestion. | “Complete this sailor’s request first. Open their page in Crew.” Show the next goal alongside it. Actions taken before the request do not complete the ambition. |
 
 ## Sailing and orders
 
 | # | Severity | Original prompt | What the player needs before choosing |
 |---|---|---|---|
-| 13 | 3 | [“Waypoints only”](../navigation.go) describes a limitation even when the captain could take over planning. | When the captain qualifies, offer “Press T to plot a route yourself. Your helmsman will steer.” Otherwise explain how to place the next waypoint. |
+| 13 | 3 | [“Waypoints only”](../navigation.go) describes a limitation even when the captain could take over planning. | When the captain qualifies, offer “Press T to plot a route yourself. Your Navigator will steer.” Otherwise explain how to place the next waypoint. |
 | 14 | 2 | [“Follow wind” and “Fewest tiles”](../passage_preview.go) leave the tradeoff to arithmetic. | Compare the actual estimates. For example, “The longer route gets you there 3 hours earlier in this wind.” Show a tie or unavailable estimate honestly. |
 | 15 | 2 | [“4 shallow tiles”](../passage_preview.go) does not say whether the ship will take damage. | Explain the [sailing rule](../hull.go). “Each shallow tile costs 1 hull at full sail. Half sail is safe.” Avoid presenting the count as guaranteed damage. |
 | 16 | 3 | [Watch orders](../watch_menu.go) offers “Pause” beside a default of “Furl sails”. Both sound like stopping. | “Pause freezes time until Space. Furl sails stops the ship while time passes.” The [two actions](../watch.go) have different consequences for deadlines. |
@@ -57,8 +60,8 @@ Start with **3 — major** where a player can lose something, commit to the wron
 | # | Severity | Original prompt | What the player needs before choosing |
 |---|---|---|---|
 | 25 | 2 | [Fine Sails](../dock_ui.go) adds a decimal to “hull speed”. No baseline appears beside the price. | Compare estimated travel time for the marked trip with and without the upgrade, or show both base speeds in the same units. |
-| 26 | 3 | [“Hold kits”](../sea_repair.go) can still appear alongside a boatswain’s promised repair at midnight. | “Automatic repairs are off. Your boatswain will keep the kits.” Show the next threshold on the button. The rule cycles between 90%, 75% and off. |
-| 27 | 3 | [“Buy a sloop”](../fleet_ui.go) accepts money before the player knows if anyone can command it. | Check [crew eligibility](../fleet.go) before purchase. “You can buy the ship now, but your first officer can’t command it. Assign a companion with at least 3 trust to the helm.” Identify any remaining blocker for that person. |
+| 26 | 3 | [“Hold kits”](../sea_repair.go) can still appear alongside a boatswain’s promised repair at midnight. | “Automatic repairs are off. Your Bosun will keep the kits.” Show the next threshold on the button. The rule cycles between 90%, 75% and off. |
+| 27 | 3 | [“Buy a sloop”](../fleet_ui.go) accepts money before the player knows if anyone can command it. | Check [crew eligibility](../fleet.go) before purchase. “You can buy the ship now, but nobody aboard can command it. An officer needs at least 3 trust.” Identify any remaining blocker for that person. |
 | 28 | 3 | [“Lose command after 2 missed paydays”](../fleet_ui.go) sounds like the player loses the whole voyage. | Name the ship and person. “After two missed paydays, Barbara will claim the sloop. To get it back, clear the debt and pay 6g. Barbara loses 2 trust.” Use the [three-payday threshold](../sloop_loyalty.go) at trust 4 or higher. |
 | 29 | 2 | [The selected mission button becomes “Trade”](../fleet_ui.go). The player has to infer which mission Dispatch will send. | Keep the selected mission visible. Label the final action “Dispatch patrol for 3g” or “Send cargo for 3g” using the actual cost. Give Trade its own stable control. |
 | 30 | 2 | [“Hands”](../fleet_ui.go) beside “1 of ours · 1 hired” does not explain what pressing it changes. | Preview the next allocation, per-leg cost and ready hands left on the flagship. Make clear that the player is still planning and Dispatch commits the order. |
@@ -69,7 +72,7 @@ Start with **3 — major** where a player can lose something, commit to the wron
 |---|---|---|---|
 | 31 | 3 | [“One invitation”](../supper.go) leaves the scope unclear. Can we feast tonight and talk tomorrow? | “You can share supper with this sailor once. A feast lifts crew morale now. A private supper starts a friendship.” Both spend a ration and use that sailor’s invitation. |
 | 32 | 3 | [“For myself · +1 XP” and “Choose one ending”](../homecoming.go) blur whose story ends and who receives XP. | “Finish Penny’s story. Penny gains 1 XP, or your standing with the English rises by 1. Your voyage continues.” Use the actual sailor and flag. |
-| 33 | 3 | [“Scar and fear if missed”](../wounds.go) hides a permanent cost under a vague warning. | Show the new maximum health and the recovery path. A scar lowers maximum health by 10. Under this captain the sailor must [steer a course for 20 tiles](../confidence.go) to overcome fear. Use the separate death warning for a mortal wound. |
+| 33 | 3 | [“Scar and fear if missed”](../wounds.go) hides a permanent cost under a vague warning. | Show the new maximum health and the recovery path. A scar lowers maximum health by 10. Fear of boarding is gone. Use the separate death warning for a mortal wound. |
 | 34 | 3 | [“Pay the crew”](../mutiny.go) during a crisis sounds like paying next payday early. | “Pay a bonus and clear overdue wages now. Regular wages are still due on day 3.” Show the next [scheduled amount](../upkeep.go) without counting the cleared debt twice. |
 | 35 | 3 | [“Vouch”](../mutiny.go) says “Once” and “+20 morale”. Can another officer help if morale drops tomorrow? | “This officer can vouch for you only once. The crew won’t negotiate again until morale reaches 40.” Preview the resulting morale and the promised payroll date. |
 | 36 | 2 | [“Hideout · 2 rations · 4-day refill”](../expedition.go) sounds like an immediate reward on a repeating timer. | “Return here to collect up to two rations. The four-day wait begins when you [empty the hideout](../hideout.go).” Show how many rations the ship can take now. |
@@ -78,8 +81,8 @@ Start with **3 — major** where a player can lose something, commit to the wron
 
 Give a new player the following situations with the guide off. Before they act, ask them to predict what will happen. Afterward, check that the game lets them verify the result without opening the log.
 
-1. Put a first officer and a healthy first mate aboard. Ask who inherits the ship. Move the first mate to cook and ask again.
-2. Arrive with a letter and exactly three requested goods. Offer one to a companion. Ask whether the tavern buyer will still trade. Repeat with four goods.
-3. Put a boatswain and a kit aboard a damaged ship. Select Hold kits. Ask what will happen at midnight, then advance the clock.
+1. Put a Navigator and a healthy First mate aboard. Ask who inherits the ship. Move the First mate to Quartermaster and ask again.
+2. Arrive with a letter and exactly three requested goods. Offer one to an officer. Ask whether the tavern buyer will still trade. Repeat with four goods.
+3. Put a Bosun and a kit aboard a damaged ship. Select Hold kits. Ask what will happen at midnight, then advance the clock.
 4. Compare a private supper with a feast. Ask whether both are available on different nights with the same sailor.
 5. Open the fleet order with a commander at trust 3, then 4. Ask which ship is at risk, when it could be lost and how to recover it.
