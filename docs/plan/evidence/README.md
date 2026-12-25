@@ -11,6 +11,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [crew-events-prototype.md](crew-events-prototype.md) | Interrupting sea events, with full event text | Starting point for [04](../04-crew.md) |
 | [first-session.md](first-session.md) | Opening, interface load, playtest protocol | Hailey's opening survives in [05](../05-career.md) |
 | [build-and-saves.md](build-and-saves.md) | Browser build, saves, test coupling | Starting point for [07](../07-technical.md) |
+| [browser-build.md](browser-build.md) | Saves, frame rate and size of the TP-1 browser build | Current |
 | [run-structure-superseded.md](run-structure-superseded.md) | A 20–30 minute timed run | **Rejected by the owner.** Kept for its genre research and code notes. |
 | [delegated-sailing.md](delegated-sailing.md) | Passages sailed by an officer, before and after CR-2 | Settles CR-2's stop rule |
 

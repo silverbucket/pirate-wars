@@ -313,7 +313,6 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 
 		newPos, moved := sailing.TryStep(npcpos, npc.avatar.GetFacing(), npc.GetID(), occupancy, world.IsPassableByBoat)
 		if moved {
-			ns.logger.Info(fmt.Sprintf("[%v] NPC moving from %v to %v (color: %v)", npc.id, npcpos, newPos, npc.GetColor()))
 			npc.SetPos(newPos)
 			occupancy[common.CoordToKey(newPos)] = npc.GetID()
 			delete(occupancy, common.CoordToKey(npcpos))

@@ -4,6 +4,7 @@ set -eu
 os=$(go env GOOS)
 arch=$(go env GOARCH)
 name="pirate-wars-$os-$arch"
+[ "$os" != js ] || name=pirate-wars-web
 mkdir -p dist
 tmp=$(mktemp -d "$PWD/dist/.package.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -30,11 +31,24 @@ case "$os" in
         bin="$root/pirate-wars"
         cp assets/icon-256.png "$root/pirate-wars.png"
         ;;
+    windows)
+        cfg="$root"
+        bin="$root/pirate-wars.exe"
+        ;;
+    js)
+        cfg="$root"
+        bin="$root/game.wasm"
+        ;;
     *) echo "Unsupported package target: $os" >&2; exit 1 ;;
 esac
 
-go build -trimpath -o "$bin" .
-cp sailing.cfg economy.cfg "$cfg/"
+case "$os" in
+    windows) go build -trimpath -ldflags "-s -w -H=windowsgui" -o "$bin" . ;;
+    js) go build -trimpath -ldflags "-s -w" -o "$bin" . ;;
+    *) go build -trimpath -o "$bin" . ;;
+esac
+# The browser has no files to read. A test keeps its built-in values equal to these.
+[ "$os" = js ] || cp sailing.cfg economy.cfg "$cfg/"
 cp docs/PLAY.txt "$root/"
 licenses="$root/Licenses"
 mkdir "$licenses"
@@ -47,6 +61,13 @@ fi
 cp "$goroot/LICENSE" "$licenses/Go.txt"
 go list -deps -f '{{if and .Module (not .Module.Main)}}{{.Module.Path}} {{.Module.Dir}}{{end}}' . > "$tmp/deps"
 sort -u "$tmp/deps" > "$tmp/modules"
+if [ "$os" = js ]; then
+    cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$root/"
+    cp assets/icon-64.png "$root/icon.png"
+    build=$(cat "$bin" "$root/wasm_exec.js" | git hash-object --stdin | cut -c1-12)
+    size=$(wc -c < "$bin" | tr -d ' ')
+    sed -e "s/@BUILD@/$build/g" -e "s/@SIZE@/$size/g" scripts/web/index.html > "$root/index.html"
+fi
 while read -r module dir; do
     [ -n "$module" ] || continue
     mkdir -p "$licenses/$module"
@@ -62,6 +83,15 @@ if [ "$os" = darwin ]; then
     ditto -c -k --keepParent "$root" "$tmp/$archive"
     ditto -x -k "$tmp/$archive" "$tmp/check"
     codesign --verify --strict "$tmp/check/$name/Pirate Wars.app"
+elif [ "$os" = windows ]; then
+    archive="$name.zip"
+    (cd "$tmp" && zip -qr "$archive" "$name")
+    unzip -q "$tmp/$archive" -d "$tmp/check"
+elif [ "$os" = js ]; then
+    # Web hosts look for index.html at the root of the archive.
+    archive="$name.zip"
+    (cd "$root" && zip -qr "../$archive" .)
+    unzip -q "$tmp/$archive" -d "$tmp/check/$name"
 else
     archive="$name.tar.gz"
     tar -C "$tmp" -czf "$tmp/$archive" "$name"

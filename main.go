@@ -9,7 +9,6 @@ import (
 	"log"
 	"math"
 	"math/rand/v2"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -21,6 +20,7 @@ import (
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/player"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/window"
@@ -30,9 +30,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"go.uber.org/zap"
 )
-
-const BASE_LOG_LEVEL = zap.DebugLevel
-const DEV_MODE = true
 
 var ViewType = world.ViewTypeMainMap
 
@@ -47,6 +44,7 @@ type GameState struct {
 	guided                   bool
 	unlocks                  careerUnlocks
 	settings                 gameSettings
+	storageNote              string // Shown on the title when careers cannot be kept.
 	windSource, traderSource *rand.PCG
 
 	ending         careerEnd
@@ -680,16 +678,19 @@ func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
 
 // main boots the game and hands the loop to Ebiten.
 func main() {
-	logger, closeLogger := createLogger()
+	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
+	level := defaultLogLevel
+	flag.TextVar(&level, "log", level, "log `level`: debug, info, warn or error")
+	flag.Parse()
+	logger, closeLogger := createLogger(level)
 	defer closeLogger()
 	logger.Info("Starting...")
 	logger.Info(fmt.Sprintf("Window Dimensions %+v", window.Window))
 	logger.Info(fmt.Sprintf("Viewable Area %+v", window.ViewPort))
 
-	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
-	flag.Parse()
 	gs := newVoyage(logger, *seed)
-	if dir, err := os.UserConfigDir(); err == nil {
+	gs.storageNote = storage.Warning()
+	if dir, err := storage.ConfigDir(); err == nil {
 		gs.settings = readSettings(filepath.Join(dir, "pirate-wars"))
 		gs.unlocks = readUnlocks(filepath.Join(dir, "pirate-wars"))
 	}

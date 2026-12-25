@@ -71,7 +71,7 @@ Two warnings. Cross-machine agreement was tested on sampled seeds, so it is stro
 
 ### Already possible, not finished
 
-The browser version compiles and plays: 40.7 MB, 20.1 MB compressed. Windows, Linux and Intel Mac builds compile from a Mac. Nobody has run the Windows one. `scripts/package.sh` rejects Windows. CI runs Ubuntu and macOS on two Go versions and never builds for the browser.
+TP-1 landed. `make package-web` and `make package-windows` write ZIPs, and CI builds both. `cmd/storage` keeps saves, settings and unlocks in files or in `localStorage`. `make test-web` saves in a real Chrome, reloads, restarts the browser and loads the same voyage. [Measurements](evidence/browser-build.md). Nobody has run the Windows build.
 
 ## 3. The design
 
@@ -332,12 +332,12 @@ Run separate processes, not goroutines, for anything touching `GameState`. `View
 
 | Target | Now | Do |
 | --- | --- | --- |
-| Browser | Plays. Saves need the patch. | First choice for testers. ZIP with [`index.html` at its root](https://itch.io/docs/creators/html5), `wasm_exec.js` and the game. Show loading progress. |
-| Windows | Compiles, never run | ZIP with `.exe`, configs, licences. Test by hand on a real PC. Unsigned, so expect a warning. |
+| Browser | Plays and saves. | First choice for testers. ZIP with [`index.html` at its root](https://itch.io/docs/creators/html5), `wasm_exec.js` and the game. Show loading progress. |
+| Windows | ZIP builds, never run | ZIP with `.exe`, configs, licences. Test by hand on a real PC. Unsigned, so expect a warning. |
 | macOS | `make package` works, ad hoc signed | Keep. Add an Intel build when someone asks. |
 | Linux | `make package` works | Keep |
 
-Add the browser and Windows builds to CI as compile checks. Log at `Warn` in shared builds, delete the per-step trader line, and add `-log=debug` for yourself. In the browser, log warnings only.
+CI builds both the browser and Windows ZIPs. Every build logs at `Warn`. `-log=debug` shows more.
 
 ### 3.16 Budgets
 
@@ -348,11 +348,11 @@ Add the browser and Windows builds to CI as compile checks. Log at `Warn` in sha
 | New career | 0.38 s desktop, 0.76 s browser | 0.2 s, 0.5 s |
 | A skipped year | – | 1 s desktop, 5 s browser behind a scene |
 | Save | 0.08–0.5 ms to gather | 5 ms with writing, so no visible hitch |
-| Browser download | 20.1 MB | 25 MB with 02's 4 MB of audio |
+| Browser download | 20.2 MB | 25 MB with 02's 4 MB of audio |
 | `make test`, all packages | About 10 s. The root package alone took 158 s before TP-2. | 30 s |
-| Log | 3.9 MB per 1,000 ticks | Nothing in normal play |
+| Log | Nothing in 1,000 ticks | Nothing in normal play |
 
-Averages came from quiet runs on a fast laptop. Re-measure p95 on an ordinary one in TP-1.
+Averages came from quiet runs on a fast laptop. TP-1 could only slow down that laptop, so p95 on an ordinary one is still unknown.
 
 ### 3.17 Keeping the plan true
 

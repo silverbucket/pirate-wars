@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 
@@ -10,7 +11,11 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
+// Normal play writes nothing. Use -log=debug while developing.
+const defaultLogLevel = zapcore.WarnLevel
+
 // A desktop launch can start in a read-only directory. Logging is optional.
+// The browser has no cache directory, so its warnings reach the console.
 func logOutput() *os.File {
 	if cache, err := os.UserCacheDir(); err == nil {
 		dir := filepath.Join(cache, "pirate-wars")
@@ -23,16 +28,17 @@ func logOutput() *os.File {
 	return os.Stderr
 }
 
-func createLogger() (*zap.SugaredLogger, func()) {
-	output := logOutput()
+func newLogger(w io.Writer, level zapcore.Level) *zap.SugaredLogger {
 	enc := zap.NewProductionEncoderConfig()
 	enc.EncodeTime = zapcore.ISO8601TimeEncoder
-	core := zapcore.NewCore(zapcore.NewConsoleEncoder(enc), zapcore.Lock(output), BASE_LOG_LEVEL)
-	logger := zap.New(core, zap.AddCaller(), zap.AddStacktrace(zap.ErrorLevel))
-	if DEV_MODE {
-		logger = logger.WithOptions(zap.Development())
-	}
-	return logger.Sugar(), func() {
+	core := zapcore.NewCore(zapcore.NewConsoleEncoder(enc), zapcore.Lock(zapcore.AddSync(w)), level)
+	return zap.New(core, zap.AddCaller(), zap.AddStacktrace(zap.ErrorLevel)).Sugar()
+}
+
+func createLogger(level zapcore.Level) (*zap.SugaredLogger, func()) {
+	output := logOutput()
+	logger := newLogger(output, level)
+	return logger, func() {
 		_ = logger.Sync()
 		if output != os.Stderr {
 			_ = output.Close()

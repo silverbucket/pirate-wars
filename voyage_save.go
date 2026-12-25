@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 
 	"pirate-wars/cmd/common"
@@ -14,6 +12,7 @@ import (
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/tavern"
 
 	"go.uber.org/zap"
@@ -519,27 +518,11 @@ func (gs *GameState) saveVoyage(path string) error {
 		return err
 	}
 	digest := sha256.Sum256(data)
-	return writeAtomic(path, append(digest[:], data...))
-}
-
-func writeAtomic(path string, data []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.Write(data)
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
+	return storage.Write(path, append(digest[:], data...))
 }
 
 func (gs *GameState) loadVoyage(path string) error {
-	data, err := os.ReadFile(path)
+	data, err := storage.Read(path)
 	if err != nil {
 		return err
 	}

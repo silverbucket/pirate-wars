@@ -170,32 +170,53 @@ func roundedRectPathFloat(x0, y0, x1, y1, radius float32) *vector.Path {
 	return &p
 }
 
-// fillRoundedRect paints a smooth antialiased rounded rectangle.
-func fillRoundedRect(dst *ebiten.Image, r image.Rectangle, radius float32, c color.Color) {
-	if r.Empty() {
+// roundedMask names a white rounded rectangle at the origin. Width zero fills it.
+type roundedMask struct {
+	size          image.Point
+	radius, width float32
+}
+
+// Tessellating every keycap and panel edge each frame cost the browser build
+// more than half its time, so draw each shape once and tint the copy.
+var roundedMasks = map[roundedMask]*ebiten.Image{}
+
+func (m roundedMask) draw(dst *ebiten.Image, at image.Point, c color.Color) {
+	if m.size.X <= 0 || m.size.Y <= 0 {
 		return
 	}
-	op := &vector.DrawPathOptions{AntiAlias: true}
+	mask := roundedMasks[m]
+	if mask == nil {
+		if len(roundedMasks) >= 512 { // Bars that grow make a new shape per pixel.
+			for _, old := range roundedMasks {
+				old.Deallocate()
+			}
+			clear(roundedMasks)
+		}
+		mask = ebiten.NewImage(m.size.X, m.size.Y)
+		op := &vector.DrawPathOptions{AntiAlias: true}
+		if m.width == 0 {
+			vector.FillPath(mask, roundedRectPath(mask.Bounds(), m.radius), nil, op)
+		} else {
+			inset := m.width / 2
+			p := roundedRectPathFloat(inset, inset, float32(m.size.X)-inset, float32(m.size.Y)-inset, m.radius)
+			vector.StrokePath(mask, p, &vector.StrokeOptions{Width: m.width, LineJoin: vector.LineJoinRound}, op)
+		}
+		roundedMasks[m] = mask
+	}
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Translate(float64(at.X), float64(at.Y))
 	op.ColorScale.ScaleWithColor(c)
-	vector.FillPath(dst, roundedRectPath(r, radius), nil, op)
+	dst.DrawImage(mask, op)
+}
+
+// fillRoundedRect paints a smooth antialiased rounded rectangle.
+func fillRoundedRect(dst *ebiten.Image, r image.Rectangle, radius float32, c color.Color) {
+	roundedMask{size: r.Size(), radius: radius}.draw(dst, r.Min, c)
 }
 
 // strokeRoundedRect strokes a smooth antialiased rounded rectangle border.
 func strokeRoundedRect(dst *ebiten.Image, r image.Rectangle, radius, width float32, c color.Color) {
-	if r.Empty() {
-		return
-	}
-	inset := width / 2
-	p := roundedRectPathFloat(
-		float32(r.Min.X)+inset,
-		float32(r.Min.Y)+inset,
-		float32(r.Max.X)-inset,
-		float32(r.Max.Y)-inset,
-		radius,
-	)
-	op := &vector.DrawPathOptions{AntiAlias: true}
-	op.ColorScale.ScaleWithColor(c)
-	vector.StrokePath(dst, p, &vector.StrokeOptions{Width: width, LineJoin: vector.LineJoinRound}, op)
+	roundedMask{size: r.Size(), radius: radius, width: width}.draw(dst, r.Min, c)
 }
 
 // drawDropShadow paints a soft layered shadow beneath floating panels and banners.

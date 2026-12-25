@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/world"
 )
 
@@ -59,7 +60,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 }
 
 func voyagePath() (string, error) {
-	base, err := os.UserConfigDir()
+	base, err := storage.ConfigDir()
 	return filepath.Join(base, "pirate-wars", "voyage.sav"), err
 }
 
@@ -73,11 +74,8 @@ func (gs *GameState) voyageFile(save bool) {
 		return
 	}
 	if save {
-		if err = os.MkdirAll(filepath.Dir(path), 0700); err == nil {
-			err = gs.saveVoyage(path)
-		}
-		if err != nil {
-			gs.setNotice("Save failed. Check folder permissions and free space.")
+		if err = gs.saveVoyage(path); err != nil {
+			gs.setNotice(storage.SaveFailed)
 			return
 		}
 		gs.setNotice("Voyage saved.")

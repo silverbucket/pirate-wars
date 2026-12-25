@@ -2,10 +2,10 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/storage"
 )
 
 // An earned challenge belongs to the player, even when they load an earlier
@@ -17,8 +17,8 @@ type careerUnlocks struct {
 
 func readUnlocks(dir string) careerUnlocks {
 	u := careerUnlocks{path: filepath.Join(dir, "hardship.unlocked")}
-	info, err := os.Stat(u.path)
-	u.hardship = err == nil && info.Mode().IsRegular()
+	_, err := storage.Read(u.path)
+	u.hardship = err == nil
 	return u
 }
 
@@ -31,15 +31,8 @@ func (gs *GameState) unlockHardship() {
 	if u.path == "" {
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(u.path), 0700); err == nil {
-		f, err := os.OpenFile(u.path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-		if err == nil {
-			f.Close()
-			return
-		}
-		if os.IsExist(err) {
-			return
-		}
+	if storage.Write(u.path, nil) == nil {
+		return
 	}
 	gs.logger.Warn("Could not save the hardship unlock. It remains available this session.")
 }
