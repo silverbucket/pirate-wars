@@ -1,0 +1,139 @@
+//go:build play
+
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"pirate-wars/cmd/world"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"go.uber.org/zap"
+)
+
+// Play the real game loop in a real window from a written list of steps and
+// keep pictures. Saves go to a temporary folder, never to yours. Example:
+//
+//	PLAY="B Space 3 until:scene wait:200 shot:defeat Enter" PLAY_DIR=/tmp/shots go test -tags play -run TestPlay .
+//
+// Steps are a key name, wait:frames, ticks:n of the sailing
+// clock, until:scene, fight, click:x,y or shot:name.
+type playthrough struct {
+	*GameState
+	steps      []string
+	dir        string
+	wait, idle int
+	from       int
+	shot       string
+}
+
+func (p *playthrough) Update() error {
+	if err := p.GameState.Update(); err != nil {
+		return err
+	}
+	if p.shot != "" {
+		return nil
+	}
+	if p.wait > 0 {
+		p.wait--
+		return nil
+	}
+	if len(p.steps) == 0 {
+		return ebiten.Termination
+	}
+	step := p.steps[0]
+	verb, arg, _ := strings.Cut(step, ":")
+	switch verb {
+	case "wait":
+		fmt.Sscan(arg, &p.wait)
+	case "ticks":
+		var n int
+		fmt.Sscan(arg, &n)
+		if p.idle == 0 {
+			p.from = p.clock.CurrentTick()
+		}
+		if p.idle++; p.clock.CurrentTick() < p.from+n && p.idle < 3600 {
+			return nil
+		}
+		p.idle = 0
+	case "fight": // Turn until the arcs glow, fire, and repeat until it ends.
+		if ship := p.quarry(); p.fighting() && ship != nil {
+			switch p.opening(ship) {
+			case "":
+				p.handleKeyPress("F")
+			case "Turn your side to the rival":
+				p.handleKeyPress("Left")
+			}
+			return nil
+		}
+	case "until":
+		if p.idle++; ViewType != world.ViewTypeScene && p.idle < 3600 {
+			return nil
+		}
+		p.idle = 0
+	case "click":
+		var x, y int
+		fmt.Sscanf(arg, "%d,%d", &x, &y)
+		p.tap(x, y)
+	case "shot":
+		p.shot = arg
+	default:
+		p.handleKeyPress(step)
+	}
+	p.steps = p.steps[1:]
+	return nil
+}
+
+func (p *playthrough) Draw(screen *ebiten.Image) {
+	p.GameState.Draw(screen)
+	if p.shot == "" {
+		return
+	}
+	b := screen.Bounds()
+	img := image.NewRGBA(b)
+	screen.ReadPixels(img.Pix)
+	path := filepath.Join(p.dir, p.shot+".png")
+	if f, err := os.Create(path); err == nil {
+		err = png.Encode(f, img)
+		f.Close()
+		fmt.Println(path, err)
+	}
+	p.shot = ""
+}
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	home, err := os.MkdirTemp("", "pirate-wars-play")
+	if err != nil {
+		panic(err)
+	}
+	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
+		os.Setenv(env, home)
+	}
+	dir := os.Getenv("PLAY_DIR")
+	if dir == "" {
+		dir = home
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		panic(err)
+	}
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.settings.ReducedMotion = os.Getenv("PLAY_STILL") != ""
+	ViewType = world.ViewTypeTitle
+	gs.refreshActionBar()
+	ebiten.SetWindowSize(gs.Layout(0, 0))
+	game := &playthrough{GameState: gs, steps: strings.Fields(os.Getenv("PLAY")), dir: dir, wait: 5}
+	if err := ebiten.RunGameWithOptions(game, &ebiten.RunGameOptions{InitUnfocused: true}); err != nil {
+		panic(err)
+	}
+	os.Exit(0)
+}
+
+func TestPlay(t *testing.T) {}

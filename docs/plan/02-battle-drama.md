@@ -37,15 +37,16 @@ It serves pillar 4 (people remember) most directly, because the fate of a captai
 | `battle.go` `startBattle` | Closes the hail, slows time, clears the notice, starts | **Change.** No build-up at all. |
 | `cmd/world/exchange.go` `Exchange.draw`, `volleyTrail` | Arcs, shot trails, splashes, impact marks, drawn from the sailing clock so pausing freezes them | **Keep** the clock rule. Add smoke, splinters and damage you can see on the ship. |
 | `cmd/world/ship.go` `shipPainter` | Draws every hull, sail, yard and pennant from code | **Keep.** This is the best asset here. Torn sails, a missing mast and lowered colours are small geometry changes with no new art. |
-| `battle.go` `winBattle` | Pauses, then opens the hail menu if alongside, or shows a 2.5 second notice | **Replace.** Victory is currently a trade dialog. |
-| `hull.go` `checkLoss`, `lossScreen` | One "Voyage lost" panel with Load save and New voyage | **Replace** for battle losses |
+| `battle.go` `winBattle` | Opens the three-page victory scene, then returns to a paused sea | **Built in BD-1.** BD-5 adds the captain's fates and weights. |
+| `hull.go` `checkLoss`, `lossScreen` | Battle losses open the defeat scene. Shoals, squalls, wounds and mutiny keep the "Voyage lost" panel. | **Built in BD-1.** BD-6 replaces the ending with recovery. |
 | `notice.go` `setNotice` | One banner, always 2.5 seconds, the newest replaces the last | **Do not use** for battle lines. Customs fines can overwrite them. |
 | `mutiny.go`, plus `sea_event.go` in the [crew events patch](evidence/patches/crew-events.patch) | Stops time and asks a question | **Build on this** for scenes |
 | `memorial.go` `memorialEntry` | Remembers fallen officers | **Keep.** It assumes everyone died of an untreated boarding wound, so it needs a cause. |
 | `settings.go` | Reduced motion only | **Extend** with sound settings |
+| `scene.go`, `scene_data.go` | The scene screen. A scene is a kind, a script that builds pages, and saved facts. | **Add** scenes here. Lane 4 adds a kind to `sceneScript`. |
 | Audio | None. Removed in `c4767e8`. | **Rebuild differently.** See "Sound". |
 
-**A bug worth fixing first [tried].** If you are sunk by gunfire, the log says "Sunk in battle with The Cutthroat" and the loss screen says "The ship broke up in the shoals. Use half sail in shallows." `lossScreen` blames the shoals for every hull loss. The one thing a defeat must tell you is who did it.
+**A bug fixed in BD-1.** If you were sunk by gunfire, the log said "Sunk in battle with The Cutthroat" and the loss screen said "The ship broke up in the shoals. Use half sail in shallows." `lossScreen` blamed the shoals for every hull loss. The one thing a defeat must tell you is who did it.
 
 **Why the old sound was called beeping [code].** `git show c4767e8` has the removed file. It looped a 10 second clip of two synthesised sine bells at 659 and 493 Hz, with strikes at the same moments every time, whenever you were within 7 tiles of a port. A pure tone on a fixed timer is an alarm.
 

@@ -173,6 +173,19 @@ func TestMain(m *testing.M) {
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "scene-defeat-long-name", setup: func(gs *GameState) {
+				*gs = *base()
+				gs.beginBattleVoyage()
+				ship := gs.quarry()
+				ship.AppointCaptain("First Mate Shauntelle \"Soft Heart\" Woolworth of Isle of Klappertown Harbour")
+				gs.damage = maxDamage
+				gs.loseBattle(ship, "")
+				gs.sceneAge = 1000
+			}},
+			{name: "scene-defeat-fort", setup: func(gs *GameState) {
+				gs.scene.Battle.Fort = "Crown Reef"
+				gs.sceneAge = 1000
+			}},
 			{name: "choices-sloop", setup: func(gs *GameState) {
 				*gs = *base()
 				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "A", "Right", "E", "K", "Enter", "S", "L"} {

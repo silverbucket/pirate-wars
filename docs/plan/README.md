@@ -1,6 +1,6 @@
 # Pirate Wars career plan
 
-**Status, 25 December 2026: the design is complete and merged. Nothing in it has been built, and no person has played any of it.**
+**Status, 25 December 2026: the design is complete and merged. Building has begun; the build order below has each step's status. No person has played any of it.**
 
 You start small, trade and raid to grow a ship and crew, make friends and enemies, grow old, and retire on your renown. This folder says how to build that game. It doesn't rely on any chat or outside page.
 
@@ -43,7 +43,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | planned |
 | | **Gate 2: good sailing wins, by the numbers** | | | |
 | 8 | TP-5 | One way to stop time, one screen table | – | planned |
-| 9 | BD-1 | The scene screen. Says who sank you. | – | planned |
+| 9 | BD-1 | The scene screen. Says who sank you. | – | playable |
 | 10 | NC-3 | Chain and grape, split damage | NC-2 | planned |
 | 11 | BD-3 | Smoke, scars, torn sails, falling colours | NC-2 | planned |
 | 12 | BD-4 | Cannon and other sounds | BD-3 | planned |

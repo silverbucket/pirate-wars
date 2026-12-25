@@ -1,0 +1,363 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"math"
+	"os"
+	"slices"
+	"strings"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/town"
+)
+
+const (
+	defeatScene  sceneKind = "defeat"
+	victoryScene sceneKind = "victory"
+
+	defeatPages  = 2
+	victoryPages = 3
+
+	// Ports this close give their name to the water. Farther out, say which way.
+	offPort = 8
+)
+
+// battleReport keeps the facts a battle scene states, as they were when the
+// guns stopped.
+type battleReport struct {
+	Rival   string // Trader ID.
+	Captain string
+	Flag    string
+	Place   string
+	Fort    string // The port whose fort landed the last shot, if one did.
+	Good    economy.Good
+	Share   int // What you demanded.
+	Hull    int // What the guns cost you.
+}
+
+// One painting for each mood. Crops leave out the skull flags on the deck and
+// the fort, since neither the captain nor the port need be pirates.
+var (
+	shipGraves   = painting{sheet: "harbor", tile: 2, crop: image.Rect(330, 226, 764, 498), tint: [3]float32{.5, .56, .74}}
+	fortAtNight  = painting{sheet: "island", tile: 2, crop: image.Rect(250, 90, 764, 411)}
+	emptyBunks   = painting{sheet: "ship", tile: 2, tint: [3]float32{.44, .54, .72}}
+	eveningDeck  = painting{sheet: "ship", tile: 1, crop: image.Rect(236, 40, 764, 370)}
+	wheelAndSail = painting{sheet: "ship", tile: 3, tint: [3]float32{1, .84, .7}}
+)
+
+func (gs *GameState) reportBattle(ship *npc.Npc) battleReport {
+	return battleReport{
+		Rival: ship.GetID(), Captain: ship.GetName(), Flag: ship.GetFlag(), Place: gs.placeName(gs.player.GetPos()),
+		Good: ship.TraderGood(), Share: gs.prizeSize(ship), Hull: gs.pursuit.Battle.Taken,
+	}
+}
+
+func (gs *GameState) portAt(p common.Coordinates) string {
+	for _, port := range gs.towns.GetTowns() {
+		if port.GetPos() == p {
+			return port.GetName()
+		}
+	}
+	return ""
+}
+
+// placeName reads as part of a sentence, such as "off Crown Reef".
+func (gs *GameState) placeName(at common.Coordinates) string {
+	var nearest *town.Town
+	best := math.Inf(1)
+	for _, port := range gs.towns.GetTowns() {
+		p := port.GetPos()
+		if d := math.Hypot(float64(at.X-p.X), float64(at.Y-p.Y)); d < best {
+			best, nearest = d, &port
+		}
+	}
+	if nearest == nil {
+		return "in open water"
+	}
+	if best <= offPort {
+		return "off " + nearest.GetName()
+	}
+	p := nearest.GetPos()
+	octant := int(math.Round(math.Atan2(float64(at.X-p.X), float64(p.Y-at.Y)) * 4 / math.Pi))
+	words := [...]string{"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"}
+	return words[(octant+8)%8] + " of " + nearest.GetName()
+}
+
+// a Dutch merchant, an English merchant.
+func (r battleReport) vessel() string {
+	article := "a "
+	if strings.ContainsRune("AEIOU", rune(r.Flag[0])) {
+		article = "an "
+	}
+	return article + r.Flag + " merchant"
+}
+
+func (r battleReport) prize() string {
+	return fmt.Sprintf("%d %s", r.Share, strings.ToLower(r.Good.Label()))
+}
+
+// The paintings keep their own light, so the page gives the day and no hour.
+func (gs *GameState) sceneMoment(place string) string {
+	return strings.ToUpper(fmt.Sprintf("%s   ·   Day %d", place, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()))
+}
+
+func (gs *GameState) officerFace() menuIcon {
+	return portraitIcon + menuIcon(gs.face(gs.company.Officer.Home+1))
+}
+
+func firstName(name string) string {
+	first, _, _ := strings.Cut(name, " ")
+	return first
+}
+
+func sentence(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
+
+// ---- Losing ----
+
+var (
+	sinkingLines = [...]string{
+		"The pumps kept up until they didn’t. After that there was only the question of which side she’d lie on.",
+		"Your ship went by the bow with her colours still up. Nobody had thought to cut them down.",
+		"Somebody was still loading when the deck went. You could hear them counting.",
+	}
+	reckoningLines = [...]string{
+		"{officer} reads the muster to a dark shore and stops after each name, in case.",
+		"{officer} has the muster book. It is the only thing that came away dry.",
+		"{officer} starts the list twice. The second time they get to the end of it.",
+	}
+)
+
+func (gs *GameState) defeatScene(r battleReport) scene {
+	return scene{Kind: defeatScene, Battle: r, Picks: map[string]int{
+		"sinking":   gs.wording("sinking", len(sinkingLines)),
+		"reckoning": gs.wording("reckoning", len(reckoningLines)),
+	}}
+}
+
+func (gs *GameState) validDefeat() bool {
+	s := gs.scene
+	return gs.damage >= maxDamage && len(s.Answers) == 0 && s.Battle.valid() && gs.npcs.GetByID(s.Battle.Rival) != nil &&
+		s.picked("sinking", len(sinkingLines)) && s.picked("reckoning", len(reckoningLines))
+}
+
+func (r battleReport) valid() bool {
+	return r.Captain != "" && r.Flag != "" && r.Place != "" && r.Share >= 0 && r.Hull >= 0 && slices.Contains(economy.AllGoods, r.Good)
+}
+
+func (s scene) picked(slot string, variants int) bool {
+	i, ok := s.Picks[slot]
+	return ok && i >= 0 && i < variants
+}
+
+func (gs *GameState) defeatPage() scenePage {
+	s := gs.scene
+	r := s.Battle
+	if s.Page == 0 {
+		p := scenePage{
+			art: shipGraves, kicker: gs.sceneMoment(r.Place), title: r.Captain + " sank you", hold: 50,
+			lines: []string{
+				sinkingLines[s.Picks["sinking"]],
+				fmt.Sprintf("The wreck lies %s. %s put her there, in %s, over the %s you wanted.", r.Place, r.Captain, r.vessel(), r.prize()),
+			},
+		}
+		if r.Fort != "" {
+			p.art = fortAtNight
+			p.title = "The guns of " + r.Fort + " sank you"
+			p.lines[1] = fmt.Sprintf("The last shot came from the fort. %s had you under its guns, in %s, over the %s you wanted.", r.Captain, r.vessel(), r.prize())
+		}
+		return p
+	}
+	officer := firstName(gs.company.Officer.Name)
+	item := lossKeyMap()
+	noSave := ""
+	if path, err := voyagePath(); err != nil || !fileExists(path) {
+		noSave = "No saved voyage"
+	}
+	return scenePage{
+		art: emptyBunks, kicker: "AFTERWARDS", title: "What it cost you", face: gs.officerFace(),
+		lines: []string{strings.ReplaceAll(reckoningLines[s.Picks["reckoning"]], "{officer}", officer)},
+		tally: []kpiCell{
+			{label: "HANDS ON THE MUSTER", value: fmt.Sprint(gs.company.aboardHands())},
+			{label: "IN THE HOLD", value: gs.holdList()},
+			{label: "IN THE PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
+			{label: "THE VOYAGE", value: dayCount(1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay())},
+		},
+		choices: []sceneChoice{
+			{id: "load", label: "Go back to your last save", note: "Where you last saved", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
+			{id: "new", label: "Put to sea again", note: "A new captain in new waters", stay: true, do: func() { item[2].exec(gs) }},
+			{id: "career", label: "Look back on this career", note: "What you made of it", stay: true, do: func() { item[3].exec(gs) }},
+			{id: "log", label: "Read the log", note: "How it came to this", stay: true, do: func() { item[0].exec(gs) }},
+		},
+	}
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func dayCount(n int) string {
+	if n == 1 {
+		return "1 day"
+	}
+	return fmt.Sprintf("%d days", n)
+}
+
+func (gs *GameState) holdList() string {
+	var parts []string
+	for _, g := range economy.AllGoods {
+		if n := gs.hold.Cargo.Amount(g); n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", n, strings.ToLower(g.Label())))
+		}
+	}
+	if len(parts) == 0 {
+		return "Nothing"
+	}
+	return strings.Join(parts, ", ")
+}
+
+// ---- Winning ----
+
+var (
+	coloursLines = [...]string{
+		"Their colours come down, stick halfway, and come down again.",
+		"The flag is let go rather than lowered. It takes its time reaching the water.",
+		"Somebody over there hauls the colours down hand over hand, as if it were washing.",
+	}
+	rollLines = [...]string{
+		"{officer} reads the roll by the wheel, because the light is better there. Every name answers.",
+		"{officer} calls the roll. Every name answers. {officer} reads it again, to hear it.",
+		"Every name on the roll answers, one of them from up the mast. {officer} shuts the book.",
+	}
+	surrenderLines = [...][2]string{
+		{"{captain} climbs the side without help and holds out a sword, hilt first. There is a thumb missing from the glove.", "“You asked politely enough. I’ll give you that.”"},
+		{"{captain} has put on a clean shirt for this.", "“{hands} hands. I’d like them kept together, if it’s all one to you.”"},
+		{"{captain} comes over the rail with the cargo list folded open at the right page.", "“You’ll want to count it. Everybody does.”"},
+	}
+	takenLines = [...]string{
+		"Their hands pass it down to yours, carefully, like something they might be asked about later.",
+		"It is stacked on your deck by the people who loaded it. They square off the corners.",
+		"Somebody over there is already counting what’s left. It doesn’t take long.",
+	}
+	sharedLines = [...]string{
+		"One goes forward to the hands. Nobody aft asks how they divided it.",
+		"You leave one on the main hatch and turn your back. The hands do the rest.",
+		"The hands get theirs. Somebody starts a song about {captain}, and it’s nearly kind.",
+	}
+	releasedLines = [...]string{
+		"The boat pulls away in good order. After a while somebody starts counting the stroke out loud. It’s {captain}.",
+		"{captain} waits for the rest of it. There isn’t any more. The boat goes back as full as it came.",
+		"They make sail slowly, as if you might change your mind. Your hands find some rope that needs coiling.",
+	}
+)
+
+func (gs *GameState) victoryScene(r battleReport) scene {
+	return scene{Kind: victoryScene, Battle: r, Picks: map[string]int{
+		"colours":   gs.wording("colours", len(coloursLines)),
+		"roll":      gs.wording("roll", len(rollLines)),
+		"surrender": gs.wording("surrender", len(surrenderLines)),
+		"parting":   gs.wording("parting", len(takenLines)),
+	}}
+}
+
+func (gs *GameState) validVictory() bool {
+	s := gs.scene
+	ship := gs.npcs.GetByID(s.Battle.Rival)
+	if gs.damage >= maxDamage || ship == nil || !s.Battle.valid() ||
+		!s.picked("colours", len(coloursLines)) || !s.picked("roll", len(rollLines)) ||
+		!s.picked("surrender", len(surrenderLines)) || !s.picked("parting", len(takenLines)) {
+		return false
+	}
+	if s.Page < 2 {
+		return len(s.Answers) == 0 && ship.Response() == npc.Yielded
+	}
+	if len(s.Answers) != 1 {
+		return false
+	}
+	switch s.Answers[0] {
+	case "take", "share":
+		return ship.Response() == npc.Claimed
+	case "release":
+		return ship.Response() == npc.SafePassage
+	}
+	return false
+}
+
+func (gs *GameState) victoryPage() scenePage {
+	s := gs.scene
+	r := s.Battle
+	ship := gs.npcs.GetByID(r.Rival)
+	officer := firstName(gs.company.Officer.Name)
+	fill := strings.NewReplacer("{officer}", officer, "{captain}", r.Captain, "{hands}", sentence(countWord(ship.TraderHands())))
+	switch s.Page {
+	case 0:
+		cost := "Untouched"
+		if r.Hull > 0 {
+			cost = fmt.Sprintf("%d%%", r.Hull)
+		}
+		return scenePage{
+			art: eveningDeck, kicker: gs.sceneMoment(r.Place), title: r.Captain + " strikes the colours", face: gs.officerFace(), hold: 12,
+			lines: []string{coloursLines[s.Picks["colours"]], fill.Replace(rollLines[s.Picks["roll"]])},
+			tally: []kpiCell{
+				{label: "HULL LOST", value: cost},
+				{label: "YOUR HULL NOW", value: fmt.Sprintf("%d%%", maxDamage-gs.damage)},
+				{label: "HANDS LOST", value: "None"},
+			},
+		}
+	case 1:
+		words := surrenderLines[s.Picks["surrender"]]
+		return scenePage{
+			art: eveningDeck, kicker: strings.ToUpper(r.Flag + " merchant   ·   " + r.Place), title: r.Captain + " comes aboard",
+			lines:   []string{fill.Replace(words[0]), fill.Replace(words[1])},
+			choices: gs.prizeChoices(ship),
+		}
+	}
+	p := scenePage{art: wheelAndSail, kicker: strings.ToUpper(r.Place)}
+	pick := s.Picks["parting"]
+	switch s.Answers[0] {
+	case "release":
+		p.title = "You let them go"
+		p.lines = []string{fill.Replace(releasedLines[pick]), "They will remember it. Hail them after they’ve delivered."}
+	case "share":
+		p.title = "A share for everyone"
+		p.lines = []string{fill.Replace(sharedLines[pick]), fmt.Sprintf("The hold has %s.", gs.holdList())}
+	default:
+		p.title = sentence(r.prize()) + " richer"
+		p.lines = []string{fill.Replace(takenLines[pick]), fmt.Sprintf("The hold has %s.", gs.holdList())}
+	}
+	return p
+}
+
+// The same three answers a hail offers, with their prices on the row.
+func (gs *GameState) prizeChoices(ship *npc.Npc) []sceneChoice {
+	n, good := gs.prizeSize(ship), strings.ToLower(ship.TraderGood().Label())
+	take := sceneChoice{id: "take", label: fmt.Sprintf("Take %d %s and let them sail", n, good), note: fmt.Sprintf("They keep %d", ship.TraderAmount()-n), do: gs.claimCargo}
+	share := sceneChoice{id: "share", label: fmt.Sprintf("Take it, and give 1 %s to the crew", good), do: gs.sharePrize,
+		note: fmt.Sprintf("You keep %d   ·   Morale %d → %d", n-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus())}
+	release := sceneChoice{id: "release", label: "Send them home with all of it", note: "They will remember it", do: gs.grantPassage}
+	switch {
+	case n == 0:
+		take.label, take.disabled = "Take the cargo", "Your hold is full"
+		share.disabled = "Your hold is full"
+	case n < 2:
+		share.disabled = "Too little to divide"
+	case gs.shareBonus() == 0:
+		share.disabled = "Morale is as high as it goes"
+	}
+	if gs.bountyTarget(ship.GetID()) {
+		take.note += fmt.Sprintf("   ·   Earns the %dg bounty", bountyPay)
+		release.note = fmt.Sprintf("They will remember it   ·   Loses the %dg bounty", bountyPay)
+	}
+	return []sceneChoice{take, share, release}
+}
+
+func countWord(n int) string {
+	small := [...]string{"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"}
+	if n >= 0 && n < len(small) {
+		return small[n]
+	}
+	return fmt.Sprint(n)
+}

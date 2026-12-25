@@ -51,6 +51,7 @@ type GameState struct {
 
 	ending         careerEnd
 	captainLost    bool
+	foundered      bool // The last of the hull went to a squall, not the shoals.
 	watch          watchSettings
 	course         shipCourse
 	company        shipCompany
@@ -108,6 +109,9 @@ type GameState struct {
 	contractResult string
 	hailData       hail.Payload
 	pursuit        pursuit
+	scene          scene
+	told           map[string][]int // Recent wordings by slot, so scenes do not repeat.
+	sceneAge       int              // Frames the current page has been open. Presentation only.
 	notoriety      int
 	relations      standings
 	commission     string
@@ -235,7 +239,10 @@ func (gs *GameState) processTick() {
 			gs.expeditionTick()
 		}
 	}
-	if !gs.checkMutiny() {
+	// A battle that just ended speaks first. Any other crisis waits a tick.
+	if gs.inScene() {
+		ViewType = world.ViewTypeScene
+	} else if !gs.checkMutiny() {
 		gs.checkLoss()
 	}
 	if !gs.settings.ReducedMotion {
@@ -287,6 +294,7 @@ func (gs *GameState) Update() error {
 	if gs.advanceTravel(ebiten.TPS()) {
 		gs.refreshActionBar()
 	}
+	gs.tickScene()
 	gs.applyHover()
 	return nil
 }
@@ -297,6 +305,12 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 
 	if ViewType == world.ViewTypeTitle {
 		gs.drawSplash(screen)
+		gs.drawNotice(screen)
+		return
+	}
+
+	if ViewType == world.ViewTypeScene {
+		gs.drawScene(screen)
 		gs.drawNotice(screen)
 		return
 	}

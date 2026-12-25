@@ -29,6 +29,7 @@ type battle struct {
 	Way                           bool
 	Volley                        int
 	Torn                          bool
+	Taken                         int // Hull lost to gunfire in this battle.
 	Enemy, Shore                  danger
 }
 
@@ -228,6 +229,7 @@ func (gs *GameState) battleTick() {
 			b.Shore = danger{From: f.port.GetPos(), At: target, Ticks: warningTicks, Ally: f.side > 0}
 		}
 	}
+	fort := ""
 	for _, d := range []*danger{&b.Enemy, &b.Shore} {
 		if d.Ticks == 0 {
 			d.Splash = max(0, d.Splash-1)
@@ -249,13 +251,17 @@ func (gs *GameState) battleTick() {
 				_, cost := gs.clashCost(ship)
 				loss = (cost + 1) / 2
 			}
+			if d == &b.Shore && gs.damage < maxDamage && gs.damage+loss >= maxDamage {
+				fort = gs.portAt(d.From)
+			}
+			b.Taken += min(loss, maxDamage-gs.damage)
 			gs.damage = min(maxDamage, gs.damage+loss)
 			gs.record(logEntry{Event: logEvent(fmt.Sprintf("Battle · −%d hull", loss))})
 		}
 	}
 	switch {
 	case gs.damage >= maxDamage:
-		gs.leaveBattle("Sunk in battle with " + ship.GetName())
+		gs.loseBattle(ship, fort)
 	case b.Resolve <= 0:
 		gs.winBattle(ship)
 	case b.Age >= battleLimit:
@@ -263,24 +269,27 @@ func (gs *GameState) battleTick() {
 	}
 }
 
+// The rival comes to you, so the prize is settled on the scene. Saves made
+// before that scene existed may still hold a rival waiting to be hailed.
 func (gs *GameState) winBattle(ship *npc.Npc) {
+	report := gs.reportBattle(ship)
 	ship.Concede()
 	if hero := gs.company.specialist(masterGunner); hero != nil {
 		hero.XP++
 	}
-	gs.record(logEntry{Event: logEvent(ship.GetName() + " struck colors")})
-	gs.pursuit.Battle = battle{}
+	gs.record(logEntry{Event: logEvent(ship.GetName() + " struck their colours")})
+	gs.endPursuit("")
 	gs.paused = true
-	gs.stopCourse("")
-	if common.IsPositionAdjacent(gs.player.GetPos(), ship.GetPos()) {
-		gs.hailShip(ship)
-		return
+	gs.startScene(gs.victoryScene(report))
+}
+
+func (gs *GameState) loseBattle(ship *npc.Npc, fort string) {
+	report := gs.reportBattle(ship)
+	report.Fort = fort
+	event := "Sunk by " + ship.GetName() + " " + report.Place
+	if fort != "" {
+		event = "Sunk by the " + fort + " fort · Fighting " + ship.GetName()
 	}
-	gs.pursuit.Waiting = surrenderTicks
-	if gs.company.helmsman() != nil {
-		gs.pursuit.Mode = intercept
-		gs.setNotice("They yield · Space to close, then H to hail")
-	} else {
-		gs.setNotice("They yield · Sail alongside and hail with H")
-	}
+	gs.leaveBattle(event)
+	gs.startScene(gs.defeatScene(report))
 }

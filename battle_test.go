@@ -59,15 +59,13 @@ func TestBattlePassesResumeAndClaim(t *testing.T) {
 		}
 		gs.processTick()
 	}
-	if !gs.paused || gs.pursuit.Waiting == 0 || gs.damage == 0 || gs.fighting() {
+	if !gs.paused || ViewType != world.ViewTypeScene || gs.damage == 0 || gs.fighting() || gs.pursuit != (pursuit{}) {
 		t.Fatalf("expected surrender after four passes, got %+v", gs.pursuit)
 	}
-	gs.handleKeyPress("Space")
-	for i := 0; i < surrenderTicks && !gs.paused; i++ {
-		gs.processTick()
-	}
-	gs.handleKeyPress("H")
-	if !gs.canClaim() {
+	before := gs.hold.Cargo.Total()
+	readScene(gs)
+	gs.handleKeyPress("1")
+	if gs.hold.Cargo.Total() != before+gs.scene.Battle.Share || gs.scene.Page != 2 {
 		t.Fatal("could not claim surrendered shipment")
 	}
 }

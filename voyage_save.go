@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -77,6 +78,8 @@ type voyageSave struct {
 	LetterReward             int
 	LetterBroker             int
 	History                  []logEntry
+	Scene                    *scene           `json:",omitempty"`
+	Told                     map[string][]int `json:",omitempty"`
 }
 
 func (gs *GameState) snapshot() voyageSave {
@@ -100,6 +103,11 @@ func (gs *GameState) snapshot() voyageSave {
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	s.Guided = gs.guided
+	if gs.inScene() {
+		open := gs.scene.clone()
+		s.Scene = &open
+	}
+	s.Told = maps.Clone(gs.told)
 	s.Wrecks = make(map[string]bool)
 	s.Trip = gs.trip
 	s.Hideout = gs.hideout
@@ -194,7 +202,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Version != voyageVersion {
 		return nil, errIncompatible
 	}
-	if s.Damage < 0 || s.Damage >= maxDamage {
+	// Only a defeat scene can be saved without a hull.
+	sunk := s.Scene != nil && s.Scene.Kind == defeatScene
+	if s.Damage < 0 || s.Damage > maxDamage || (s.Damage == maxDamage) != sunk {
 		return nil, errInvalidVoyage
 	}
 	gs := newVoyage(logger, s.Seed)
@@ -427,6 +437,13 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.course = s.Course.clone()
 	if !gs.validBattle() {
+		return nil, errInvalidVoyage
+	}
+	if s.Scene != nil {
+		gs.scene = s.Scene.clone()
+	}
+	gs.told = maps.Clone(s.Told)
+	if !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch

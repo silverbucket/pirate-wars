@@ -62,7 +62,7 @@ func (gs *GameState) squallTick(warned bool) {
 		}
 		gs.setNotice(warning)
 	}
-	if !gs.inSquall(pos, 0) || gs.player.GetSail() != sailing.SailFull || gs.damage >= maxDamage {
+	if !gs.inSquall(pos, 0) || gs.player.GetSail() != sailing.SailFull || gs.damage >= maxDamage || gs.inScene() {
 		return
 	}
 	tick, day := gs.clock.CurrentTick(), gs.clock.TicksPerDay()
@@ -76,6 +76,7 @@ func (gs *GameState) squallTick(warned bool) {
 		source = "Squall · Escort helped"
 	}
 	gs.damage = min(maxDamage, gs.damage+loss)
+	gs.foundered = gs.damage >= maxDamage
 	gs.travelRate, gs.tickProgress = 1, 0
 	msg := fmt.Sprintf("%s · Hull %d%% · Reduce to half sail (2)", source, maxDamage-gs.damage)
 	gs.record(logEntry{Event: logEvent(msg)})

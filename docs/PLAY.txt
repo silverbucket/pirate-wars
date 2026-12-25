@@ -14,7 +14,8 @@ Press B at the title, then Space to start sailing. Steer with A and D.
 Keep moving and turn until the dotted arcs glow. Hold F for a broadside
 or R to slow the merchant. Dodge the red circles. Green means the fort
 is helping you. Stay within five tiles or press T to break off. When
-the merchant yields, come alongside and press H to hail.
+the merchant yields, press Enter to read on, then choose what to take.
+To see a defeat instead, press 3 to furl the sails and wait.
 
 Save and return
 At sea press V, then S to save. This replaces the previous save.
