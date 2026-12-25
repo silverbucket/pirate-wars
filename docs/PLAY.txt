@@ -28,14 +28,19 @@ the merchant yields, press Enter to read on, then choose what to take.
 To see a defeat instead, press 3 to furl the sails and wait.
 
 Save and return
-At sea press V, then S to save. This replaces the previous save.
-Quitting does not save. Next time press R on the title screen,
-then Space to resume. Saves live in the pirate-wars folder in
-your user configuration directory. In a browser, they live in that
-browser. Clearing its site data deletes them, and a private window
-forgets them when it closes.
+Your voyage saves itself in port, each new month at sea and when you
+quit. Next time press Enter on the title screen, then Space to resume.
+Quitting during a battle takes you back to its start. V, then R goes
+back to the last port you left.
+
+Press R on the title screen to see every captain. F there saves one to
+a file. To bring it back, drop the file on the title screen. Saves live
+in the pirate-wars folder in your user configuration directory. In a
+browser, they live in that browser. Clearing its site data deletes
+them, and a private window forgets them when it closes. Safari may
+clear them after a week away, so save a file of any captain you value.
 
 Finish a career
 Press V at sea to check your ambition. Earn a title or keep sailing
 as long as you like. Beside an open port press V, C to review your
-career and Y to retire. Retirement leaves your manual save intact.
+career and Y to retire. Your last save stays as it was.

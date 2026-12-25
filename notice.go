@@ -7,6 +7,7 @@ import (
 
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -115,6 +116,14 @@ func arrivalBannerRect(portName string) image.Rectangle {
 // drawNotice renders the current message, paused state, or destination arrival
 // docking prompt as a sleek floating banner.
 func (gs *GameState) drawNotice(screen *ebiten.Image) {
+	if gs.saves.failed && ViewType != world.ViewTypeTitle && ViewType != world.ViewTypeCareers {
+		// Stays up until a save works. A passing message is easy to miss.
+		text, f := storage.SaveFailed, gfx.FaceSmall()
+		r := image.Rect(8, 8, 8+gfx.TextWidthFace(text, f)+20, 34)
+		fillRoundedRect(screen, r, 6, colorNoticeBg)
+		strokeRoundedRect(screen, r, 6, 1.2, colorDanger)
+		drawTextFace(screen, text, r.Min.X+10, r.Min.Y+(r.Dy()-gfx.TextHeightFace(f))/2, f, colorDanger)
+	}
 	msg := gs.activeNotice()
 	isPausedBanner := false
 	if msg == "" && gs.paused && ViewType == world.ViewTypeMainMap {

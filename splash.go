@@ -17,17 +17,34 @@ func titleKeyMap() KeyMap {
 		{key: []string{"F"}, label: "Guided voyage", exec: (*GameState).beginGuide},
 		{key: []string{"Space"}, label: "Quick voyage", exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
 		{key: []string{"B"}, label: "Battle at Crown Reef", exec: (*GameState).beginBattleVoyage},
-		{key: []string{"R"}, label: "Load voyage", exec: func(gs *GameState) { gs.voyageFile(false) }},
+		{key: []string{"R"}, label: "Captains", exec: (*GameState).openCareers},
 		{key: []string{"F1", "?"}, label: "Controls", exec: (*GameState).openHelp},
 		quitItem(),
 	}
 }
 
+// titleKeys puts Continue first once there is a career to go back to.
+func (gs *GameState) titleKeys() KeyMap {
+	km := titleKeyMap()
+	if gs.latest() == nil {
+		return km
+	}
+	km[0].key = []string{"N"}
+	return append(KeyMap{{key: []string{"Enter"}, label: "Continue", exec: (*GameState).continueCareer}}, km...)
+}
+
 func (gs *GameState) titleButtons() []button {
 	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, skullIcon, bookIcon, wheelIcon, 0}
 	var buttons []button
-	for i, item := range titleKeyMap() {
-		r := image.Rect(142, 442, 470, 490).Add(image.Pt(0, i*55))
+	km := gs.titleKeys()
+	height, pitch := 48, 55
+	shown := icons[:]
+	if len(km) > len(icons) {
+		height, pitch = 42, 47
+		shown = append([]menuIcon{anchorIcon}, shown...)
+	}
+	for i, item := range km {
+		r := image.Rect(142, 442, 470, 442+height).Add(image.Pt(0, i*pitch))
 		style := btnGhost
 		if i == 0 {
 			style = btnPrimary
@@ -39,7 +56,7 @@ func (gs *GameState) titleButtons() []button {
 			r = image.Rect(1130, 734, 1250, 772)
 		}
 		buttons = append(buttons, button{
-			rect: r, enabled: true, style: style, icon: icons[i],
+			rect: r, enabled: true, style: style, icon: shown[i],
 			label:  item.label + " (" + keyDisplay(item.key[0]) + ")",
 			action: func() { item.exec(gs) },
 		})
@@ -63,7 +80,11 @@ func (gs *GameState) drawSplash(dst *ebiten.Image) {
 		drawTextCentered(dst, word, cx, y, splashTitle, menuGold)
 	}
 	ornament(dst, cx, 386, 162)
-	drawTextCentered(dst, "GOLD, GLORY & A FAIR WIND", cx, 405, gfx.FaceHeading(), colorText)
+	motto := "GOLD, GLORY & A FAIR WIND"
+	if e := gs.latest(); e != nil {
+		motto = e.summary()
+	}
+	drawTextCentered(dst, motto, cx, 405, gfx.FaceHeading(), colorText)
 	for _, b := range gs.buttons {
 		gs.drawMenuButton(dst, b)
 	}

@@ -34,8 +34,8 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Stage A · Share it** | | | |
 | 1 | TP-1 | A link that works, with saves | – | playable |
 | 2 | TP-2 | Tests in seconds | – | playable |
-| 3 | TP-3 | Saves you can trust | TP-1 | planned |
-| 4 | CA-3 | Autosave and Continue | TP-3 | planned |
+| 3 | TP-3 | Saves you can trust | TP-1 | playable |
+| 4 | CA-3 | Autosave and Continue | TP-3 | playable |
 | | **Gate 1: the owner opens the link and their save survives** | | | |
 | | **Stage B · One great duel** | | | |
 | 5 | TP-4 | A separate home for battle rules | – | planned |

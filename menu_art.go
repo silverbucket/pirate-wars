@@ -229,6 +229,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		rations = "1 ration"
 	}
 	resources := fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), rations)
+	if ViewType == world.ViewTypeCareers {
+		day, resources = "", "" // The ship behind this page is nobody's.
+	}
 	if gs.scenicPage() {
 		cx := panel.Min.X / 2
 		drawTextCentered(dst, day, cx, 550, gfx.FaceHeading(), menuGold)

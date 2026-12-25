@@ -52,7 +52,7 @@ async function start() {
   }).observe(document.body, { childList: true });
   await go.run(instance);
   document.querySelector("canvas")?.remove();
-  say(code ? "The game stopped unexpectedly. Your last save is safe. Reload the page to sail again."
+  say(code ? "The game stopped unexpectedly. Reload the page to go back to your last save."
            : "Fair winds, Captain. Close this tab, or reload the page to sail again.");
 }
 start().catch(err => { console.error(err); say("Pirate Wars could not start. Reload the page to try again."); });

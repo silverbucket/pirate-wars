@@ -36,6 +36,7 @@ type logEntry struct {
 }
 
 func (gs *GameState) record(entry logEntry) {
+	gs.saves.changes++
 	entry.Tick = gs.clock.CurrentTick()
 	if gs.dockTown != nil {
 		entry.PortID = gs.dockTown.GetID()
@@ -56,8 +57,8 @@ func (gs *GameState) record(entry logEntry) {
 }
 
 func (gs *GameState) logScreen() overlayScreen {
-	delta := gs.hold.Gold - gs.economyCfg.StartingGold
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Departure purse   %d gold     ·     Voyage total   %+d gold", gs.economyCfg.StartingGold, delta)}}
+	delta := gs.hold.Gold - gs.purse
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Departure purse   %d gold     ·     Voyage total   %+d gold", gs.purse, delta)}}
 	if len(gs.history) == 0 {
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,

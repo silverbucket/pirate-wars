@@ -2,11 +2,12 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
+	"compress/gzip"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -57,32 +58,29 @@ async function keys(...codes) {
 	}
 }
 const file = name => localStorage.getItem("pirate-wars/" + name);
-async function saved() {
-	localStorage.removeItem("pirate-wars/voyage.sav");
-	await keys("KeyV", "KeyS");
-	return until("a save", () => file("voyage.sav"));
-}
+const careers = () => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.includes("career-")).sort());
 const play = {
 	async sail() {
 		await open("/");
 		await keys("F1", "KeyM", "Escape", "Space");
 		await wait(3000);
-		const first = await saved();
+		// Leave without saving. The page's own farewell has to do it.
 		await reload();
-		await keys("KeyR");
-		return { first, again: await saved(), settings: file("settings.json") };
+		const first = careers();
+		await keys("Enter", "KeyV", "KeyS");
+		return { first, again: careers(), settings: file("settings.json") };
 	},
 	async resume() {
-		const first = file("voyage.sav");
+		const first = careers();
 		await open("/");
-		await keys("KeyR");
-		return { first, again: await saved(), settings: file("settings.json") };
+		await keys("Enter", "KeyV", "KeyS");
+		return { first, again: careers(), settings: file("settings.json") };
 	},
 	async blocked() {
 		await open("/blocked");
 		await keys("Space");
 		await wait(1000);
-		await keys("KeyV", "KeyS", "KeyV", "KeyR", "F1", "KeyM", "Escape");
+		await keys("KeyV", "KeyS", "KeyV", "KeyR", "KeyR", "F1", "KeyM", "Escape");
 		await wait(500);
 		if (!frame.contentDocument.getElementById("status").hidden) throw new Error("the game stopped");
 		return {};
@@ -92,7 +90,10 @@ play[location.hash.slice(1)]().then(r => r, e => ({ error: String(e) }))
 	.then(r => fetch("/report", { method: "POST", body: JSON.stringify(r) }));
 </script>`
 
-type report struct{ First, Again, Settings, Error string }
+type report struct {
+	First, Again    map[string]string
+	Settings, Error string
+}
 
 func findChrome() string {
 	for _, name := range []string{os.Getenv("CHROME"), "google-chrome", "google-chrome-stable", "chromium",
@@ -104,21 +105,32 @@ func findChrome() string {
 	return ""
 }
 
-func tick(t *testing.T, save string) int {
+// tick reads the voyage's clock from the one current save.
+func tick(t *testing.T, saves map[string]string) int {
 	t.Helper()
-	data, err := base64.StdEncoding.DecodeString(save)
-	if err != nil {
-		t.Fatal(err)
+	found := -1
+	for name, save := range saves {
+		if !strings.HasSuffix(name, "-current.sav") {
+			continue
+		}
+		if found >= 0 {
+			t.Fatal("reloading split the career")
+		}
+		data, err := base64.StdEncoding.DecodeString(save)
+		if err != nil {
+			t.Fatal(err)
+		}
+		z, err := gzip.NewReader(bytes.NewReader(bytes.SplitN(data, []byte("\n"), 4)[3]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s struct{ Tick int }
+		if err := json.NewDecoder(z).Decode(&s); err != nil {
+			t.Fatal(err)
+		}
+		found = s.Tick
 	}
-	var s struct{ Tick int }
-	// A binary checksum comes first.
-	if len(data) < sha256.Size {
-		t.Fatal("the save is too short")
-	}
-	if err := json.Unmarshal(data[sha256.Size:], &s); err != nil {
-		t.Fatal(err)
-	}
-	return s.Tick
+	return found
 }
 
 // Run with make test-web, which packages the game first.
@@ -187,14 +199,14 @@ func TestSaveSurvivesReloadAndRestart(t *testing.T) {
 	}
 
 	sailed := run("sail")
-	if tick(t, sailed.First) < 1 {
-		t.Fatal("no time passed before the save")
+	if got := tick(t, sailed.First); got < 8 {
+		t.Fatalf("three seconds at sea were saved as tick %d", got)
 	}
-	if sailed.First != sailed.Again {
+	if !maps.Equal(sailed.First, sailed.Again) {
 		t.Fatalf("page reload changed the voyage from tick %d to %d", tick(t, sailed.First), tick(t, sailed.Again))
 	}
 	resumed := run("resume")
-	if resumed.First != sailed.Again || resumed.Again != sailed.Again {
+	if !maps.Equal(resumed.First, sailed.Again) || !maps.Equal(resumed.Again, sailed.Again) {
 		t.Fatal("closing the browser lost or changed the voyage")
 	}
 	if want := base64.StdEncoding.EncodeToString([]byte(`{"ReducedMotion":true}`)); sailed.Settings != want || resumed.Settings != want {

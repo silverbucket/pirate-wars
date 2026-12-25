@@ -1,20 +1,17 @@
 package main
 
 import (
-	"errors"
-	"os"
-	"path/filepath"
-
 	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/world"
 )
 
 func voyageKeyMap() KeyMap {
 	return KeyMap{
-		{key: []string{"S"}, label: "Save", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(true) }},
-		{key: []string{"R"}, label: "Load", cat: KeyCatAction, exec: func(gs *GameState) { gs.voyageFile(false) }},
+		{key: []string{"S"}, label: "Save", cat: KeyCatAction, exec: (*GameState).saveNow},
+		{key: []string{"R"}, label: "Last harbour", cat: KeyCatAction, exec: func(gs *GameState) { gs.returnToHarbour("R") }},
 		{key: []string{"W"}, label: "Watch orders", cat: KeyCatAction, exec: func(gs *GameState) { gs.watchOpen = true }},
 		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) {
+			gs.armed = ""
 			gs.restoreSeaNotice()
 			ViewType = world.ViewTypeMainMap
 		}},
@@ -40,62 +37,63 @@ func (gs *GameState) voyageScreen() overlayScreen {
 			do:    func() { exec(gs) },
 		})
 	}
+	saved := overlayRow{
+		kind:        rowCallout,
+		text:        "Your voyage saves itself",
+		subtext:     "In port, each new month at sea and when you quit.",
+		accentColor: colorBrass,
+	}
+	if gs.saves.failed || gs.saves.dir == "" {
+		saved.text, saved.subtext, saved.accentColor = "This voyage is not being saved", storage.SaveFailed, colorDanger
+	}
 	return overlayScreen{
 		icon:     lanternIcon,
 		title:    "Captain's Quarters",
 		subtitle: "Voyage and watch orders",
-		rows: []overlayRow{
-			gs.captainRow(),
-			gs.ambitionRow(),
-			{
-				kind:        rowCallout,
-				text:        "One save slot",
-				subtext:     "Save overwrites this slot. Loading loses unsaved progress. After loading, press Space to sail.",
-				accentColor: colorBrass,
-			},
-			{kind: rowSpacer},
-			{buttons: buttons},
-		},
+		rows:     []overlayRow{gs.captainRow(), gs.ambitionRow(), saved, {kind: rowSpacer}, {buttons: buttons}},
 	}
 }
 
-func voyagePath() (string, error) {
-	base, err := storage.ConfigDir()
-	return filepath.Join(base, "pirate-wars", "voyage.sav"), err
-}
-
-func (gs *GameState) voyageFile(save bool) {
-	if ViewType != world.ViewTypeLoss && ViewType != world.ViewTypeScene && ViewType != world.ViewTypeTitle {
-		ViewType = world.ViewTypeMainMap
-	}
-	path, err := voyagePath()
-	if err != nil {
-		gs.setNotice("Cannot locate the save folder.")
-		return
-	}
-	if save {
-		if err = gs.saveVoyage(path); err != nil {
-			gs.setNotice(storage.SaveFailed)
-			return
-		}
-		gs.setNotice("Voyage saved.")
-		return
-	}
-	err = gs.loadVoyage(path)
+func (gs *GameState) saveNow() {
+	ViewType = gs.seaView()
 	switch {
-	case err == nil:
-		ViewType = gs.seaView()
-	case errors.Is(err, os.ErrNotExist):
-		gs.setNotice("No saved voyage yet.")
-	case errors.Is(err, errIncompatible):
-		gs.setNotice("Different chart version. Open this save in the original game.")
-	case errors.Is(err, errSailingConfig):
-		gs.setNotice("Sailing settings changed. Restore the original sailing.cfg.")
-	case errors.Is(err, errCustomClock):
-		gs.setNotice("This save uses a custom ticks_per_day. Open it in the game that made it.")
-	case errors.Is(err, errEconomyConfig):
-		gs.setNotice("Economy settings changed. Restore the original economy.cfg.")
+	case gs.saves.dir == "" || gs.saveAway() != nil:
+		gs.setNotice(storage.SaveFailed)
+	case gs.fighting():
+		gs.setNotice("Saved at the start of this battle. Break off to save again.")
 	default:
-		gs.setNotice("Cannot read save. Current voyage kept.")
+		gs.setNotice("Voyage saved.")
 	}
+}
+
+// harbourDate names the save that Last harbour opens, or is empty.
+func (gs *GameState) harbourDate() string {
+	if gs.saves.dir != "" && gs.saves.id != "" {
+		for _, e := range listCareers(gs.saves.dir) {
+			if e.id == gs.saves.id && e.loads {
+				return e.harbour
+			}
+		}
+	}
+	return ""
+}
+
+func (gs *GameState) returnToHarbour(key string) {
+	date := gs.harbourDate()
+	if date == "" {
+		gs.setNotice("You have not left a port yet.")
+		return
+	}
+	if gs.confirm("harbour", "Go back to "+date+"? Later progress is lost. Press "+key+" again.") {
+		gs.load(gs.saves.id, harbourSave)
+	}
+}
+
+// reloadCareer opens the last save after a loss.
+func (gs *GameState) reloadCareer() {
+	if gs.saves.id == "" {
+		gs.setNotice("There is no save to load.")
+		return
+	}
+	gs.load(gs.saves.id, saveKinds...)
 }

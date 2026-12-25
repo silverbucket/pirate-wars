@@ -92,7 +92,8 @@ func (gs *GameState) lossView() int {
 func lossKeyMap() KeyMap {
 	return KeyMap{
 		logItem(),
-		{key: []string{"R"}, cat: KeyCatAction, label: "Load save", exec: func(gs *GameState) { gs.voyageFile(false) }},
+		{key: []string{"R"}, cat: KeyCatAction, label: "Load save", exec: (*GameState).reloadCareer},
+		{key: []string{"H"}, cat: KeyCatAction, label: "Last harbour", exec: func(gs *GameState) { gs.returnToHarbour("H") }},
 		{key: []string{"N"}, cat: KeyCatAction, label: "New voyage", exec: func(gs *GameState) {
 			gs.replaceVoyage(initGameState(gs.logger))
 			ViewType = world.ViewTypeMainMap
@@ -115,7 +116,7 @@ func (gs *GameState) lossScreen() overlayScreen {
 		}
 	}
 	var buttons []overlayAction
-	styles := []buttonStyle{btnGhost, btnDefault, btnPrimary, btnInfo}
+	styles := []buttonStyle{btnGhost, btnDefault, btnDefault, btnPrimary, btnInfo}
 	for i, item := range lossKeyMap()[:len(styles)] {
 		buttons = append(buttons, overlayAction{label: item.barLabel(), style: styles[i], do: func() { item.exec(gs) }})
 	}

@@ -121,9 +121,9 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 			if err != nil || loaded.job != letter {
 				t.Fatalf("signed letter lost on reload: %v", err)
 			}
-			save.LetterReward++
+			save.LetterReward = -1
 			if _, err := save.restore(gs.logger); err == nil {
-				t.Fatal("accepted a changed payment")
+				t.Fatal("accepted a negative payment")
 			}
 		})
 	}

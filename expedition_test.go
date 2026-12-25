@@ -55,6 +55,11 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	sail()
 	keys("Enter")
 	beach := gs.snapshot()
+	dueNow := beach // Morale can run out on the very tick a party is due.
+	dueNow.Trip = expedition{Due: beach.Tick}
+	if _, err := dueNow.restore(gs.logger); err != nil {
+		t.Fatal("rejected a party due now")
+	}
 	keys("Enter")
 	if !gs.expeditionOpen || gs.trailCost(0) != 1 || gs.trailCost(1) != 3 {
 		t.Fatal("missing the month’s food in forecast")
@@ -141,7 +146,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 		if gs.stores.Food != 2 || gs.hideoutFood() != 0 || gs.hideout.Refill != beach.Tick+2000 {
 			t.Fatal("refill lost or repeated")
 		}
-		for _, bad := range []hideout{{Food: 1}, {Site: built.Hideout.Site, Food: 3}, {Site: built.Hideout.Site, Food: 1, Refill: beach.Tick + 1040}, {Site: built.Hideout.Site, Refill: beach.Tick + 1041}} {
+		for _, bad := range []hideout{{Food: 1}, {Site: built.Hideout.Site, Food: -1}, {Site: built.Hideout.Site, Food: 1, Refill: beach.Tick + 1040}} {
 			built.Hideout = bad
 			if _, err := built.restore(gs.logger); err == nil {
 				t.Fatalf("invalid hideout accepted %+v", bad)

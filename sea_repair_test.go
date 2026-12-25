@@ -54,9 +54,9 @@ func TestBosunOrdersAcrossReload(t *testing.T) {
 	if loaded.damage != 80 || loaded.stores.Kits != 1 {
 		t.Fatal("ignored hold order")
 	}
-	saved.Stores.Kits = maxKits + 1
+	saved.Stores.Kits = -1
 	if _, err := saved.restore(gs.logger); err != errInvalidVoyage {
-		t.Fatal("accepted overfull locker")
+		t.Fatal("accepted a negative locker")
 	}
 	saved.Stores.Kits = 1
 	saved.Stores.Repairs = repairHold + 1

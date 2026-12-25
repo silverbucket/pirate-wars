@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"maps"
 	"slices"
@@ -12,7 +10,6 @@ import (
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
-	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/tavern"
 
 	"go.uber.org/zap"
@@ -23,21 +20,20 @@ const voyageVersion = 2
 
 var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different chart version")
-var errSailingConfig = errors.New("different sailing settings")
-var errCustomClock = errors.New("different length of day")
-var errEconomyConfig = errors.New("different economy settings")
 
 type voyageSave struct {
-	Guided                   bool
-	Fleet                    tradeSloop
-	Home                     homePort
-	Damage                   int
-	Stores                   *upkeep
-	Company                  *shipCompany
-	Version                  int
-	Seed                     uint64
-	Sailing                  sailing.Config
-	Economy                  economy.Config
+	Guided  bool
+	Fleet   tradeSloop
+	Home    homePort
+	Damage  int
+	Stores  *upkeep
+	Company *shipCompany
+	Version int
+	Seed    uint64
+	Purse   int
+	// Careers follow the rules of the build. Files before format 3 kept a
+	// copy of the old ones, and only the starting purse still matters.
+	Economy                  *struct{ StartingGold, TicksPerDay int } `json:",omitempty"`
 	Tick                     int
 	WindSource, TraderSource []byte
 	Wind                     common.Facing
@@ -94,7 +90,7 @@ func (gs *GameState) snapshot() voyageSave {
 	stores := gs.stores
 	s := voyageSave{
 		Home: gs.home, Fleet: fleet, Damage: gs.damage, Company: &company, Stores: &stores,
-		Version: voyageVersion, Seed: gs.seed, Sailing: gs.sailingCfg, Economy: gs.economyCfg,
+		Version: voyageVersion, Seed: gs.seed, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
@@ -208,35 +204,28 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs := newVoyage(logger, s.Seed)
-	// Check the settings before interpreting payroll days or crew limits.
-	// Every deadline in the save was set by its own clock. Early calendar
-	// builds left the field out and always used the current one.
-	if s.Economy.TicksPerDay == 0 {
-		s.Economy.TicksPerDay = economy.TicksPerMonth
-	}
-	if s.Economy.TicksPerDay != economy.TicksPerMonth {
-		return nil, errCustomClock
-	}
-	if s.Economy != gs.economyCfg {
-		return nil, errEconomyConfig
+	gs.purse = s.Purse
+	if e := s.Economy; e != nil {
+		// Every deadline in the save was set by its own clock.
+		if e.TicksPerDay != 0 && e.TicksPerDay != economy.TicksPerMonth {
+			return nil, errIncompatible
+		}
+		gs.purse = e.StartingGold
 	}
 	if s.FineSails {
 		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
-	}
-	if s.Sailing != gs.sailingCfg {
-		return nil, errSailingConfig
 	}
 	gs.guided = s.Guided
 	gs.damage = s.Damage
 	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {
 		u := *s.Stores
-		if u.Kits < 0 || u.Kits > maxKits || u.Repairs > repairHold {
+		// Prices, wages and limits can change between builds. Check that a value
+		// makes sense, not that today's rules would have produced it.
+		if u.Kits < 0 || u.Repairs > repairHold {
 			return nil, errInvalidVoyage
 		}
-		// Debt preserves each missed payroll, including older flat-rate saves.
-		paydays := s.Tick / economy.TicksPerMonth / 2
-		if u.Portions < 0 || u.Portions > rationPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears > paydays*crewPay(maxHands) {
+		if u.Portions < 0 || u.Food < 0 || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 {
 			return nil, errInvalidVoyage
 		}
 		if !slices.Contains(provisionOrders[:], u.Provision) || !slices.Contains(provisionLimits[:], u.Limit) {
@@ -253,7 +242,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.company.Officers = slices.Clone(s.Company.Officers)
 		gs.company.Ashore = slices.Clone(s.Company.Ashore)
 		for _, e := range gs.company.Memorial {
-			if e.Tick < economy.TicksPerMonth || e.Tick > s.Tick {
+			if e.Tick < 0 || e.Tick > s.Tick {
 				return nil, errInvalidVoyage
 			}
 		}
@@ -266,9 +255,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.clock = economy.ClockAt(s.Tick)
 	gs.hold.Gold, gs.hold.FineSailsPurchased = s.Gold, s.FineSails
 	for g, n := range s.Cargo {
-		if gs.hold.Cargo.Add(economy.Good(g), n) != n {
+		if n < 0 {
 			return nil, errInvalidVoyage
 		}
+		// A smaller hold keeps what's aboard and takes no more.
+		gs.hold.Cargo.Set(economy.Good(g), n)
 	}
 	towns := gs.towns.GetTowns()
 	if len(s.Markets) != len(towns) {
@@ -283,7 +274,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			if n < 0 {
 				return nil, errInvalidVoyage
 			}
-			towns[i].Market().SetStock(economy.Good(g), n, s.Economy)
+			towns[i].Market().SetStock(economy.Good(g), n, gs.economyCfg)
 		}
 	}
 	validPosition := func(p common.Coordinates) bool { return common.Inbounds(p) && gs.world.IsPassableByBoat(p) }
@@ -391,37 +382,16 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.oldDuty)
 		// Older saves locked the signing officer in place until delivery.
 		if s.LetterReward != 0 {
-			gross := letterQuote(s.Letter, s.Steps, navigator, 0).reward
-			gs.job.broker = s.LetterBroker
-			// Every roster exit must retain the signer’s share to validate the agreed pay.
-			if s.LetterBroker != 0 {
-				share := 0
-				if broker := gs.letterBroker(); broker != nil {
-					share = broker.Share
-				} else if gs.company.Command.ID == s.LetterBroker {
-					share = gs.company.Command.Share
-				} else {
-					for _, e := range gs.company.Memorial {
-						if e.Home+1 == s.LetterBroker {
-							share = e.Share
-							break
-						}
-					}
-				}
-				if share < 1 || share > maxOfficerShare {
-					return nil, errInvalidVoyage
-				}
-				gross -= share
-			}
-			if s.LetterReward != gross {
+			if s.LetterReward < 0 {
 				return nil, errInvalidVoyage
 			}
+			gs.job.broker = s.LetterBroker
 			gs.job.reward = s.LetterReward
 		}
 		gs.job.accepted = true
 	}
 	if s.ContractDue != 0 {
-		if !gs.job.accepted || s.ContractDue < gs.contractTerm() || s.ContractDue-gs.contractTerm() > s.Tick {
+		if !gs.job.accepted || s.ContractDue < 0 {
 			return nil, errInvalidVoyage
 		}
 		gs.job.due = s.ContractDue
@@ -491,7 +461,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	if t := s.Trip; t != (expedition{}) {
-		if t.Route < 0 || t.Route >= len(trails) || t.Due <= s.Tick || t.Due > gs.trailDue(t.Route) || gs.landing() == nil {
+		if t.Route < 0 || t.Route >= len(trails) || t.Due < s.Tick || gs.landing() == nil {
 			return nil, errInvalidVoyage
 		}
 		gs.trip = t
@@ -510,33 +480,4 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.surveyAround(gs.player.GetPos())
 	gs.paused = true
 	return gs, nil
-}
-
-func (gs *GameState) saveVoyage(path string) error {
-	data, err := json.Marshal(gs.snapshot())
-	if err != nil {
-		return err
-	}
-	digest := sha256.Sum256(data)
-	return storage.Write(path, append(digest[:], data...))
-}
-
-func (gs *GameState) loadVoyage(path string) error {
-	data, err := storage.Read(path)
-	if err != nil {
-		return err
-	}
-	if len(data) < sha256.Size || sha256.Sum256(data[sha256.Size:]) != [sha256.Size]byte(data[:sha256.Size]) {
-		return errInvalidVoyage
-	}
-	var s voyageSave
-	if json.Unmarshal(data[sha256.Size:], &s) != nil {
-		return errInvalidVoyage
-	}
-	candidate, err := s.restore(gs.logger)
-	if err != nil {
-		return err
-	}
-	gs.replaceVoyage(candidate)
-	return nil
 }

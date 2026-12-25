@@ -272,7 +272,7 @@ func (m *GameState) handleKeyPress(name string) {
 	case world.ViewTypeCreator:
 		m.processInput(name, creatorKeyMap())
 	case world.ViewTypeTitle:
-		m.processInput(name, titleKeyMap())
+		m.processInput(name, m.titleKeys())
 	case world.ViewTypeMainMap:
 		m.processInput(name, m.helmKeys())
 	case world.ViewTypeMiniMap:
@@ -287,6 +287,8 @@ func (m *GameState) handleKeyPress(name string) {
 		}
 	case world.ViewTypeHail:
 		m.processInput(name, hailKeyMap())
+	case world.ViewTypeCareers:
+		m.processInput(name, careersKeyMap())
 	case world.ViewTypeCareer:
 		m.processInput(name, careerKeyMap())
 	case world.ViewTypeMutiny:
@@ -644,6 +646,7 @@ func keyName(k ebiten.Key, shift bool) string {
 
 // keyQuit opens the confirmation rather than exiting.
 func keyQuit(m *GameState) {
+	m.armed = ""
 	m.quitReturnView = ViewType
 	ViewType = world.ViewTypeQuitConfirm
 }
@@ -651,6 +654,10 @@ func keyQuit(m *GameState) {
 // confirmQuit ends the game loop. Returning ebiten.Termination from Update lets
 // Ebiten shut the window down and the logger flush, which os.Exit skipped.
 func (gs *GameState) confirmQuit() {
+	if err := gs.saveAway(); err != nil && gs.armed != "quit" {
+		gs.armed = "quit"
+		return
+	}
 	gs.quitting = true
 }
 
@@ -1115,6 +1122,8 @@ func actionBarContext() (string, KeyMap) {
 		return "Crew", crewKeyMap()
 	case world.ViewTypeCreator:
 		return "Create captain", creatorKeyMap()
+	case world.ViewTypeCareers:
+		return "Captains", careersKeyMap()
 	case world.ViewTypeCareer:
 		return "Career", careerKeyMap()
 	case world.ViewTypeMutiny:
