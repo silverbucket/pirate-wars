@@ -11,7 +11,7 @@ Checks for TP-3 and CA-3. Scripts and agents did all of this. No person has play
 | Reload Chrome mid-voyage without saving, then restart it | Same voyage, by `make test-web` |
 | Empty, cut, zeroed and flipped files, one at a time | The next file opens, says so, and leaves the damaged one alone |
 | 20,000 random corruptions | None passed as a whole file |
-| Random keys, four sets of 8 voyages | 132 saves loaded back unchanged |
+| Random keys, 96 voyages | 367 saves loaded back unchanged |
 | Changed prices, hold size and tunables | Careers still load and keep what they own |
 
 ## What a hostile reviewer broke
