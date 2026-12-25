@@ -326,24 +326,6 @@ func TestNoWordsAreLostBesideAPort(t *testing.T) {
 	}
 }
 
-func TestGuideCoversNothing(t *testing.T) {
-	gs, ship := openSea(t)
-	aim(gs)
-	gs.guided = true
-	gs.settings.ReducedMotion = true
-	gs.bounty = bounty{Ship: ship.GetID()}
-	at := gs.player.GetPos()
-	ship.SetPos(common.Coordinates{X: at.X - 5, Y: at.Y + 9})
-	look(gs, 1)
-	strip, _, _ := gs.lookoutStrip()
-	if !gs.showGuide() || strip.Empty() {
-		t.Fatal("setup: no guide or no words")
-	}
-	if strip.Overlaps(gs.guideRect()) || gs.sailBoards()[0].Overlaps(gs.guideRect()) || gs.sailBoards()[0].Overlaps(strip) {
-		t.Fatal("the guide hides a sail or the lookout")
-	}
-}
-
 func TestBoardsKeepTheirOrder(t *testing.T) {
 	gs, a := openSea(t)
 	b := &gs.npcs.GetList()[1]

@@ -249,12 +249,6 @@ func (m *GameState) handleKeyPress(name string) {
 	if m.notice.text == m.focusHint() {
 		m.notice.text = ""
 	}
-	if name == "Z" && m.showGuide() {
-		m.guided = false
-		m.menuFocus = image.Rectangle{}
-		m.refreshActionBar()
-		return
-	}
 	if ViewType == world.ViewTypeScene && m.sceneKey(name) {
 		m.refreshActionBar()
 		return
@@ -352,6 +346,9 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	case dockPageMenu:
 		if name == "O" {
 			m.switchLetter()
+			return true
+		}
+		if m.quayKey(name) {
 			return true
 		}
 		if name != "Up" && name != "Down" && name != "Enter" {
@@ -521,13 +518,6 @@ func (m *GameState) handlePointer() {
 func (m *GameState) tap(x, y int) {
 	if m.notice.text == m.focusHint() {
 		m.notice.text = ""
-	}
-	if m.showGuide() && image.Pt(x, y).In(m.guideRect()) {
-		r := m.guideRect()
-		if x >= r.Max.X-132 && y >= r.Max.Y-42 {
-			m.handleKeyPress("Z")
-		}
-		return
 	}
 	m.menuFocus = image.Rectangle{}
 	if ViewType == world.ViewTypeMiniMap && m.tapChart(image.Pt(x, y)) {
@@ -975,6 +965,7 @@ func dockKeyMap() KeyMap {
 				m.closeDock()
 			},
 		},
+		{key: []string{"E"}, cat: KeyCatAdmin, label: "More", barEnabled: func(gs *GameState) bool { return gs.guided && gs.dockPage == dockPageMenu }, exec: (*GameState).toggleQuay},
 		{key: []string{"F"}, cat: KeyCatAdmin, label: "Flags", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"K"}, cat: KeyCatAdmin, label: "Crew", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil }, exec: (*GameState).openCrew},

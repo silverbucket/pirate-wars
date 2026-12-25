@@ -23,6 +23,7 @@ var errIncompatible = errors.New("different chart version")
 
 type voyageSave struct {
 	Guided  bool
+	Quay    *quayMemory `json:",omitempty"`
 	Fleet   tradeSloop
 	Home    homePort
 	Damage  int
@@ -99,7 +100,11 @@ func (gs *GameState) snapshot() voyageSave {
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	s.Guided = gs.guided
-	if gs.inScene() {
+	if gs.guided {
+		quay := gs.quay
+		s.Quay = &quay
+	}
+	if gs.inScene() && gs.scene.Kind != wordScene { // A loaded voyage starts at sea, not on the quay.
 		open := gs.scene.clone()
 		s.Scene = &open
 	}
@@ -216,6 +221,13 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
 	}
 	gs.guided = s.Guided
+	gs.quay.Full = s.Guided // Older saves had no short quay, so hide nothing.
+	if s.Quay != nil {
+		if !s.Guided || s.Quay.Seen&^allReveals != 0 || gs.towns.GetByID(s.Quay.Home) == nil {
+			return nil, errInvalidVoyage
+		}
+		gs.quay = *s.Quay
+	}
 	gs.damage = s.Damage
 	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {

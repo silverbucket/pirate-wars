@@ -327,9 +327,6 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 		panel.Max.X = region.Max.X - 46
 	} else if ViewType == world.ViewTypeDock {
 		panel = panel.Add(image.Pt(0, max(0, region.Max.Y-40-panel.Max.Y)))
-		if gs.showGuide() {
-			panel = panel.Add(image.Pt(region.Max.X-24-panel.Max.X, 0))
-		}
 	}
 	return panel, rows
 }

@@ -192,6 +192,18 @@ func (gs *GameState) helpHero() {
 		gs.setNotice(gs.favorHint(good))
 		return
 	}
+	gs.finishFavor(hero, good)
+}
+
+// grantFavor hands over goods already in the hold.
+func (gs *GameState) grantFavor(hero *officer) {
+	_, good := hero.favor()
+	if !hero.FavorDone && gs.hold.Cargo.Remove(good, 1) == 1 {
+		gs.finishFavor(hero, good)
+	}
+}
+
+func (gs *GameState) finishFavor(hero *officer, good economy.Good) {
 	gs.checkContrabandLot()
 	hero.FavorDone = true
 	hero.XP++

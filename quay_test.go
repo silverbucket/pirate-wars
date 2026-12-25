@@ -1,0 +1,277 @@
+package main
+
+import (
+	"path/filepath"
+	"testing"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+// quayPlayer sends keys to whichever game is current.
+type quayPlayer struct {
+	t  *testing.T
+	gs *GameState
+}
+
+func (p *quayPlayer) keys(names ...string) {
+	for _, name := range names {
+		p.gs.handleKeyPress(name)
+	}
+}
+
+// sail runs the clock until the course ends.
+func (p *quayPlayer) sail() {
+	p.t.Helper()
+	if !p.gs.course.Active {
+		p.t.Fatalf("no course was set: %+v", p.gs.notice)
+	}
+	if p.gs.paused {
+		p.keys("Space")
+	}
+	for range 3000 {
+		if !p.gs.course.Active {
+			return
+		}
+		p.gs.processTick()
+	}
+	p.t.Fatal("never arrived")
+}
+
+// answer lets the words appear, then picks a choice by its number.
+func (p *quayPlayer) answer(n string) {
+	p.keys("Enter", n)
+}
+
+func (p *quayPlayer) row(focus dockPage) *overlayRow {
+	rows := p.gs.quayScreen().rows
+	for i := range rows {
+		if rows[i].shop == focus && rows[i].cardAction != nil {
+			return &rows[i]
+		}
+	}
+	return nil
+}
+
+// limits holds the short quay and the helm to the sizes the plan sets.
+func (p *quayPlayer) limits() {
+	p.t.Helper()
+	if ViewType == world.ViewTypeDock {
+		rows := 0
+		for _, row := range p.gs.quayScreen().rows {
+			if row.kind != rowSection && row.kind != rowSpacer {
+				rows++
+			}
+		}
+		if rows > quayRows {
+			p.t.Fatalf("%d rows on the quay", rows)
+		}
+		return
+	}
+	shown := 0
+	for _, item := range p.gs.actionBarItems() {
+		if !p.gs.hiddenAtSea(item.label) {
+			shown++
+		}
+	}
+	if shown > 8 {
+		p.t.Fatalf("%d buttons at sea", shown)
+	}
+}
+
+func startFirstCareer(t *testing.T) *quayPlayer {
+	t.Helper()
+	old := ViewType
+	t.Cleanup(func() { ViewType = old })
+	gs := newVoyage(zap.NewNop().Sugar(), 7)
+	gs.settings.path = filepath.Join(t.TempDir(), "settings.json")
+	ViewType = world.ViewTypeTitle
+	p := &quayPlayer{t, gs}
+	p.keys("Enter")
+	if !gs.creator.first || gs.seed != firstQuaySeed {
+		t.Fatal("the first career did not open on the first quay")
+	}
+	p.keys("2", "Enter")
+	if !gs.guided || !gs.settings.Begun || gs.company.Profile.Background != "Merchant" {
+		t.Fatalf("career began wrongly: guided %v begun %v %q", gs.guided, gs.settings.Begun, gs.company.Profile.Background)
+	}
+	if ViewType != world.ViewTypeDock {
+		p.keys("Enter")
+	}
+	return p
+}
+
+// Both answers play through on the keyboard and end with the plan's purses.
+func TestFirstVoyage(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		toast bool
+		gold  int
+	}{{"rum", true, 56}, {"gold", false, 62}} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := startFirstCareer(t)
+			gs := p.gs
+			p.limits()
+			purse := gs.hold.Gold
+			p.keys("J", "W")
+			if gs.scene.Kind != wordScene {
+				t.Fatal("Hailey said nothing")
+			}
+			if saved, err := gs.snapshot().restore(gs.logger); err != nil || saved.inScene() {
+				t.Fatal("saved while Hailey was talking:", err)
+			}
+			if tc.toast {
+				p.answer("1")
+			} else {
+				p.keys("Enter", "Down", "Down", "Enter")
+			}
+			h, _ := gs.shipmate()
+			if ViewType != world.ViewTypeDock || h.FavorDone != tc.toast {
+				t.Fatalf("answer lost: view %v toast %v", ViewType, h.FavorDone)
+			}
+			if tc.toast && gs.hold.Gold != purse-6 {
+				t.Fatalf("rum cost %d", purse-gs.hold.Gold)
+			}
+			p.keys("N")
+			p.limits()
+			p.sail()
+			w := gs.nearbyWreck()
+			if w == nil || w != gs.firstWreck() {
+				t.Fatal("Set sail did not reach the wreck")
+			}
+			gs.salvage(w)
+			if !tc.toast {
+				if gs.scene.Kind != wreckAsk || w.recovered {
+					t.Fatal("no warning before the box")
+				}
+				p.answer("1")
+			}
+			if gs.hold.Gold != tc.gold {
+				t.Fatalf("purse %d after the box, want %d", gs.hold.Gold, tc.gold)
+			}
+			if gs.scene.Kind != wreckOpened || !w.recovered || h.AmbitionDone != tc.toast {
+				t.Fatalf("box: scene %q recovered %v names %v", gs.scene.Kind, w.recovered, h.AmbitionDone)
+			}
+			if _, err := gs.snapshot().restore(gs.logger); err != nil {
+				t.Fatal("saved beside the box:", err)
+			}
+			p.answer("1")
+			p.sail()
+			p.keys("Enter")
+			if gs.company.Deliveries != 1 || gs.hold.Gold != tc.gold+11 {
+				t.Fatalf("deliveries %d, purse %d", gs.company.Deliveries, gs.hold.Gold)
+			}
+			p.limits()
+			if tc.toast != (p.row(dockPageWord) != nil) {
+				t.Fatal("only the names give Hailey something more to say")
+			}
+		})
+	}
+}
+
+func TestWarningBesideTheWreckComesOnce(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	p.keys("W")
+	p.answer("2")
+	p.keys("N")
+	p.sail()
+	w := gs.nearbyWreck()
+	gs.salvage(w)
+	p.answer("2")
+	if gs.scene.Kind != "" || w.recovered || ViewType != world.ViewTypeMainMap {
+		t.Fatal("leaving the box alone did something else")
+	}
+	gs.salvage(w)
+	if !w.recovered {
+		t.Fatal("asked twice")
+	}
+}
+
+func TestRumThatCannotBeBought(t *testing.T) {
+	p := startFirstCareer(t)
+	p.gs.hold.Gold = 0
+	p.keys("W")
+	page := p.gs.wordPage()
+	if page.choices[0].disabled == "" {
+		t.Fatal("rum offered to an empty purse")
+	}
+	p.gs.answerShipmate(true)
+	if h, _ := p.gs.shipmate(); h.FavorDone || p.gs.hold.Gold != 0 || p.gs.hold.Cargo.Amount(economy.GoodRum) != 0 {
+		t.Fatal("bought rum with nothing")
+	}
+}
+
+func TestOneNewPageForEachVisit(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	gs.quay.Seen = 0
+	gs.damage, gs.company.Deliveries, gs.hold.Gold = 5, 2, 100
+	for visit := 1; visit <= 5; visit++ {
+		before := gs.quay.Seen
+		gs.meetOnArrival()
+		if new := gs.quay.Seen &^ before; new&(new-1) != 0 {
+			t.Fatalf("visit %d opened several pages: %b", visit, new)
+		}
+		p.limits()
+	}
+	if want := marketReveal | yardReveal | crewReveal | boardReveal; gs.quay.Seen&want != want {
+		t.Fatalf("never revealed everything: %b", gs.quay.Seen)
+	}
+}
+
+func TestMoreShowsTheWholeDock(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	p.keys("E")
+	if gs.shortQuay() {
+		t.Fatal("More did nothing")
+	}
+	full := newVoyage(zap.NewNop().Sugar(), firstQuaySeed)
+	ViewType = world.ViewTypeMainMap
+	full.handleKeyPress("Enter")
+	has := map[dockPage]bool{}
+	for _, row := range gs.dockMenuScreen().rows {
+		has[row.shop] = true
+	}
+	for _, row := range full.dockMenuScreen().rows {
+		if !has[row.shop] {
+			t.Errorf("page %v missing behind More", row.shop)
+		}
+	}
+	loaded, err := gs.snapshot().restore(gs.logger)
+	if err != nil || loaded.quay != gs.quay {
+		t.Fatalf("quay not saved: %v", err)
+	}
+	p.keys("E")
+	if !gs.shortQuay() {
+		t.Fatal("Fewer did nothing")
+	}
+}
+
+func TestFirstQuayIsNotForcedTwice(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	if !readSettings(filepath.Dir(gs.settings.path)).Begun {
+		t.Fatal("a begun career was not remembered")
+	}
+	ViewType = world.ViewTypeTitle
+	gs.beginCareer()
+	if gs.creator.first {
+		t.Fatal("Hailey's quay forced on a second career")
+	}
+}
+
+func TestLeavingTheFirstCreatorRestoresTheWorld(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 7)
+	ViewType = world.ViewTypeTitle
+	gs.handleKeyPress("Enter")
+	gs.handleKeyPress("Escape")
+	if ViewType != world.ViewTypeTitle || gs.seed != 7 || gs.guided {
+		t.Fatalf("view %v seed %d guided %v", ViewType, gs.seed, gs.guided)
+	}
+}

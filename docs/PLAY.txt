@@ -10,7 +10,8 @@ terminal in its folder, run  python3 -m http.server 8017  and visit
 http://localhost:8017. Always use the same address to find your saves.
 
 First voyage
-Press F for a guided letter delivery. Follow the prompts on the left.
+Press Enter, choose a past and take command. Press Enter again to go
+ashore at Moon Key. The quay shows a few things at a time. E shows them all.
 F1 opens the controls. From there M reduces motion.
 Escape returns to the game. Space pauses or resumes sailing.
 

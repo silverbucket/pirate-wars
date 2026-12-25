@@ -73,7 +73,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 33 | BD-2 | A sail on the horizon | BD-1 | playable |
 | 34 | NC-8 | Each calling fights its own way | NC-7, WP-1 | planned |
 | 35 | ES-5 | Rich cargo draws pursuit | ES-4, WP-1 | planned |
-| 36 | CA-2 | A quieter first quay, and Hailey | CR-2 | planned |
+| 36 | CA-2 | A quieter first quay, and Hailey | CR-2 | playable |
 | 37 | CA-5 | The first 90 minutes, ending in the brig | CA-2, CA-4, ES-4, WP-1 | planned |
 | | **Gate 4: the owner plays from the first quay to the brig** | | | |
 | | **Stage E · A whole life** | | | |

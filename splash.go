@@ -13,8 +13,8 @@ var splashTitle = menuFont(146)
 
 func titleKeyMap() KeyMap {
 	return KeyMap{
-		{key: []string{"Enter"}, label: "Create captain", exec: (*GameState).openCreator},
-		{key: []string{"F"}, label: "Guided voyage", exec: (*GameState).beginGuide},
+		{key: []string{"Enter"}, label: "Begin a career", exec: (*GameState).beginCareer},
+		{key: []string{"F"}, label: "The first quay", exec: func(gs *GameState) { gs.beginGuide(); gs.careerBegun() }},
 		{key: []string{"Space"}, label: "Quick voyage", exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
 		{key: []string{"B"}, label: "Battle at Crown Reef", exec: (*GameState).beginBattleVoyage},
 		{key: []string{"R"}, label: "Captains", exec: (*GameState).openCareers},
@@ -48,9 +48,6 @@ func (gs *GameState) titleButtons() []button {
 		style := btnGhost
 		if i == 0 {
 			style = btnPrimary
-		}
-		if item.label == "Battle at Crown Reef" {
-			style = btnDanger
 		}
 		if item.label == "Quit" {
 			r = image.Rect(1130, 734, 1250, 772)

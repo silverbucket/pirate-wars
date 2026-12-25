@@ -168,7 +168,11 @@ func (gs *GameState) startCourse() {
 	c.Waiting = 0
 	gs.pursuit = pursuit{}
 	ViewType = world.ViewTypeMainMap
-	gs.setNotice(gs.company.helmName() + " at helm · " + gs.courseLabel() + " · R to speed up")
+	speed := " · R to speed up"
+	if gs.hiddenAtSea("Run course") {
+		speed = ""
+	}
+	gs.setNotice(gs.company.helmName() + " at helm · " + gs.courseLabel() + speed)
 	gs.notice.watchSpecific = true
 }
 

@@ -35,15 +35,15 @@ All **[code]** unless marked.
 | Retirement | `retirement.go` `retire`, `careerScreen` | Any open port, any time. Shows a ledger. | Keep the check, rewrite the ending |
 | Memorial, homecoming | `memorial.go`, `homecoming.go` | Remembers the dead. Hailey asks where to put the names. | Keep. Move both to where the player is standing. |
 | Saves | `careers.go` `autosave`, `openCareer`, `voyage_save.go` `snapshot` | CA-3 landed. Every captain saves by themselves. Continue and last harbour work. | Keep |
-| Opening | `splash.go`, `guide.go` `beginGuide`, `firstPortHint` | Seven title choices. The guide sends you on a tour of menus. | Rewrite |
+| Opening | `quay.go` `quayScreen`, `meetOnArrival`, `hiddenAtSea`, `shipmate.go` | One highlighted title choice and three pasts. The first quay has four rows and at most six later. Each visit adds one page at most. More shows them all. Hailey’s choice plays from the quay to the wreck. | **Done** (CA-2). The brig can be seen but not bought until CA-5. |
 
 Three findings shaped the design.
 
 - **The first captain was 63 [measured]. Fixed by CA-1.** On the guided seed, Storm is 63 and Hailey is 56. Across 500 seeds the mean starting age is 49, and 245 captains start over 50. A career clock cannot work until this changes.
 - **Skipping time is cheap [measured].** Running 2,880 ticks, one career year, took 0.18 to 0.37 seconds on five seeds, on one desktop, with logging off. The world can really live through a year in prison.
-- **The opening is heavy [measured, [first-session evidence](evidence/first-session.md)].** A new captain can reach 37 screens, 43 shortcuts and 11 crew posts before moving. The guided letter takes 14 key presses.
+- **The opening is heavy [measured, [first-session evidence](evidence/first-session.md)].** A new captain can reach 37 screens, 43 shortcuts and 11 crew posts before moving. The guided letter takes 14 key presses. CA-2 replaced this opening.
 
-**Remove:** the background titles as goals, the Hardship unlock tied to them, the "Voyage lost" screen as an ending, and the guide's Merchant → Recruit → Requests tour.
+**Remove:** the background titles as goals, the Hardship unlock tied to them, the "Voyage lost" screen as an ending; CA-2 removed the guide's Merchant → Recruit → Requests tour.
 
 ## 3. The design
 

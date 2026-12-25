@@ -22,6 +22,8 @@ type creatorState struct {
 	face          int
 	profile       character
 	rolls         uint64
+	first         bool   // A first career. Offer three pasts and nothing else.
+	home          uint64 // The seed to go back to if they leave.
 
 	editingName bool
 	replaceName bool
@@ -119,6 +121,9 @@ func (gs *GameState) creatorKey(key string) {
 		gs.departureKey(key)
 		return
 	}
+	if c.first && gs.firstCreatorKey(key) {
+		return
+	}
 	switch key {
 	case "S":
 		c.choosingStart = true
@@ -149,6 +154,7 @@ func (gs *GameState) creatorKey(key string) {
 		gs.company.Captain = c.name
 		gs.company.Profile = c.profile
 		gs.applyStart()
+		gs.careerBegun()
 		ViewType = world.ViewTypeMainMap
 	}
 }
@@ -184,6 +190,9 @@ func (gs *GameState) creatorScreen() overlayScreen {
 		name = "Choose a name"
 	}
 	p := c.profile
+	if c.first {
+		return gs.firstCreatorScreen(name)
+	}
 	rows := []overlayRow{
 		{buttons: []overlayAction{button("Custom", "C", btnInfo, false), button("Roll again", "R", btnInfo, false), button("Start · "+gs.outfit(c.departure).name, "S", btnGhost, false)}},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},

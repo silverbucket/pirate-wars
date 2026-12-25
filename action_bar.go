@@ -104,6 +104,10 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		if gs.nearbyWreck() != nil {
 			return "Salvage (Enter)"
 		}
+	case "More":
+		if !gs.shortQuay() {
+			return "Fewer (E)"
+		}
 	case "Leave dock":
 		if gs.dockPage != dockPageMenu {
 			return "Back to dock (Esc)"
@@ -151,6 +155,9 @@ func (gs *GameState) buildButtons() []button {
 	items := gs.actionBarItems()
 	buttons := make([]button, 0, len(items))
 	for i, k := range items {
+		if gs.hiddenAtSea(k.label) {
+			continue
+		}
 		r := actionBarRect.Inset(6)
 		if ViewType == world.ViewTypeMainMap {
 			step := r.Dx() / len(items)
@@ -188,6 +195,9 @@ func (gs *GameState) sideCommands() []button {
 			preset++
 		case KeyCatAdmin:
 			// One slot starts a course or runs the active one.
+			if gs.hiddenAtSea(item.label) {
+				continue
+			}
 			if (item.label == "Set course" && gs.course.Active) || (item.label == "Run course" && !gs.course.Active) {
 				continue
 			}
