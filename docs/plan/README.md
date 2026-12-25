@@ -33,7 +33,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | ---: | --- | --- | --- | --- |
 | | **Stage A · Share it** | | | |
 | 1 | TP-1 | A link that works, with saves | – | planned |
-| 2 | TP-2 | Tests in seconds | – | planned |
+| 2 | TP-2 | Tests in seconds | – | playable |
 | 3 | TP-3 | Saves you can trust | TP-1 | planned |
 | 4 | CA-3 | Autosave and Continue | TP-3 | planned |
 | | **Gate 1: the owner opens the link and their save survives** | | | |

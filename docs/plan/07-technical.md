@@ -292,7 +292,9 @@ Point 5 reverses the [config-in-save patch](evidence/patches/config-in-save.patc
 | Real worlds, shared land | About 60 ms a test | Markets, routes, whole journeys |
 | Many seeds | Seconds to minutes | `make sim` |
 
-**Shared land.** `newVoyage` calls `buildChart(logger, seed, cfg)`. In tests this keeps finished land for up to four seeds and returns a copy: terrain, reserved cells, minimap pixels, the town list with its markets, and the map's random position. Distance maps never change after building, so copies share them. Traders are created fresh. That is the whole trick behind the tenfold gain. Production code never uses the cache.
+**Shared land.** Built in TP-2. `openChart` in `chart_cache.go` keeps the last generated chart and gives each voyage its own copy, in the game as well as in tests. Distance maps never change after building, so copies share them. Traders are created fresh. `make test` splits the root tests across up to eight processes. `TestCachedChartSailsLikeAFreshOne` sails 500 ticks on a new chart and on its copy, and fails if anything differs.
+
+**Fixtures.** `testkit_test.go` holds `testChart`, `findPort` and `findShip`. Use them in new tests. `TestChartMatchesVoyageVersion` hashes the land, ports and starting traders of three seeds, so nobody can change the sea without raising the chart version.
 
 **Letting go of seed 42.** 149 root tests use it [evidence], and the smaller sea breaks about 60. Do not rewrite 149 tests. When ES-1 lands, sort only the broken ones:
 
@@ -347,7 +349,7 @@ Add the browser and Windows builds to CI as compile checks. Log at `Warn` in sha
 | A skipped year | – | 1 s desktop, 5 s browser behind a scene |
 | Save | 0.08–0.5 ms to gather | 5 ms with writing, so no visible hitch |
 | Browser download | 20.1 MB | 25 MB with 02's 4 MB of audio |
-| Root tests | 158 s | 30 s |
+| `make test`, all packages | About 10 s. The root package alone took 158 s before TP-2. | 30 s |
 | Log | 3.9 MB per 1,000 ticks | Nothing in normal play |
 
 Averages came from quiet runs on a fast laptop. Re-measure p95 on an ordinary one in TP-1.

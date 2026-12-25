@@ -8,33 +8,26 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
-	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
 )
 
 func TestPortRoute(t *testing.T) {
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }
-	// Fence in a small bay with a shared berth at (8,4).
-	for x := 0; x <= 10; x++ {
-		for y := 0; y <= 8; y++ {
-			var terrain common.TerrainType = common.TerrainTypeDeepWater
-			if x == 0 || x >= 9 || y == 0 || y == 8 {
-				terrain = common.TerrainTypeRock
-			}
-			gs.world.SetPositionType(at(x, y), terrain)
-		}
-	}
-	start := at(1, 4)
-	gs.player.SetPos(start)
-	other := town.NewTownForTest(at(9, 3), gs.economyCfg)
-	target := town.NewTownForTest(at(9, 4), gs.economyCfg)
-	gs.towns = town.TestTownsWith(other, target)
-	gs.npcs = npc.TestNpcsWith(npc.Npc{})
-	ship := at(4, 4)
-	gs.npcs.GetList()[0].SetPos(ship)
+	// Both ports share the berth at (8,4).
+	gs := testChart(t,
+		"##########",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~1",
+		"#P~~T~~~~2",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"##########",
+	)
+	start, ship := at(1, 4), at(4, 4)
+	target := &gs.towns.GetTowns()[1]
 	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
 	for _, avoid := range []bool{false, true} {
 		route := gs.portRoute(target.GetID(), avoid)
@@ -87,17 +80,19 @@ func TestPortRoute(t *testing.T) {
 }
 
 func TestShortestPassageKeepsClearance(t *testing.T) {
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }
-	for x := 1; x <= 8; x++ {
-		for y := 1; y <= 8; y++ {
-			gs.world.SetPositionType(at(x, y), common.TerrainTypeDeepWater)
-		}
-	}
-	gs.player.SetPos(at(1, 1))
-	port := town.NewTownForTest(at(9, 9), gs.economyCfg)
-	gs.towns = town.TestTownsWith(port)
-	gs.npcs = npc.TestNpcsWith()
+	gs := testChart(t,
+		"##########",
+		"#P~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#########1",
+	)
+	port := &gs.towns.GetTowns()[0]
 	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingNW, 2)
 
 	// Seven diagonal steps sail straight into the wind. Tacking is faster.
@@ -178,23 +173,22 @@ func TestPortCourseLooksAheadAndWaitsForBerth(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	// Three traders wait out of the way until the test needs them.
+	gs := testChart(t,
+		"##########",
+		"#T~~~~~~~#",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#P~~~~~~~1",
+		"#~~~~~~~~#",
+		"#~~~~~~~~#",
+		"#T~~~~~~T#",
+		"##########",
+	)
 	gs.company.Officers[0].XP = 1
 	gs.sailingCfg.NPCSkipPercent = 100
 	gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingE, 2)
-	at := func(x, y int) common.Coordinates { return common.Coordinates{X: x, Y: y} }
-	for x := 0; x <= 10; x++ {
-		for y := 0; y <= 8; y++ {
-			var terrain common.TerrainType = common.TerrainTypeDeepWater
-			if x == 0 || x >= 9 || y == 0 || y == 8 {
-				terrain = common.TerrainTypeRock
-			}
-			gs.world.SetPositionType(at(x, y), terrain)
-		}
-	}
-	gs.player.SetPos(at(1, 4))
-	port := town.NewTownForTest(at(9, 4), gs.economyCfg)
-	gs.towns = town.TestTownsWith(port)
+	port := &gs.towns.GetTowns()[0]
 	ships := gs.npcs.GetList()
 	path := gs.portRoute(port.GetID(), false)
 	gs.course = shipCourse{PortID: port.GetID(), Route: path, Active: true}

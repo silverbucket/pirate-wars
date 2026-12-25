@@ -268,6 +268,15 @@ func NewTownForTest(pos common.Coordinates, cfg economy.Config) Town {
 	}
 }
 
+// NewChartedTownForTest places a port on a test's own chart, so ships can sail to it.
+// Draw all the land first.
+func NewChartedTownForTest(pos common.Coordinates, chart *world.MapView, cfg economy.Config) Town {
+	ts := Towns{logger: zap.NewNop().Sugar()}
+	t := ts.CreateTown(pos, chart, cfg)
+	t.generateHeatMap(chart)
+	return t
+}
+
 // TestTownsWith returns a Towns collection for unit tests.
 func TestTownsWith(towns ...Town) *Towns {
 	return &Towns{list: towns}
