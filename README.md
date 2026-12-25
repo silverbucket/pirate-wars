@@ -48,7 +48,7 @@ take command, and later ones open the full captain screen.
 
 Once you have a captain, **Enter** continues and **N** begins another. The
 title then also offers **F** for the first quay again and **Space**
-for a quick voyage. **B** starts [Battle at Crown Reef](#naval-battles),
+for a quick voyage. **B** opens a [practice duel](#practice-duel),
 **R** opens your saved captains and **F1** shows the controls. Pass `-seed` to choose your
 own sea from the start. The clock stays stopped until you choose a voyage.
 
@@ -100,9 +100,23 @@ three show. They never slow the
 voyage. The lookout speaks up only for a **Hunt** order, a bounty or a
 captain you once sent home.
 
+### Practice duel
+
+Press **B** at the title. This is the new sea battle being built for the
+game. It stands apart from your voyage, and nothing in it is saved.
+
+* **A/D** or the arrows turn the helm. Clicking the water steers for it.
+* **1**, **2** and **3** set full sail, half sail or furl. **W/S** step
+  through them.
+* The compass shows the wind in blue. The red arc is too close to the wind
+  to sail. The gold ring is the heading you ordered.
+* **Space** pauses. Orders given while paused apply when you resume.
+  **R** restarts and **Esc** returns to the title.
+
 ### Naval battles
 
-Press **B** at the title to start a playable voyage at Crown Reef. The
+Voyages still use this older battle. Press **B** then **O** at the title to
+start a playable voyage at Crown Reef. The
 merchant has just refused your demand and its home fort is watching.
 Press **Space** when ready. In a regular voyage, hail a trader with **H**,
 demand cargo with **D** and choose **F** after a refusal. Starting a battle

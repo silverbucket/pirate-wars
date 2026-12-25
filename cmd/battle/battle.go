@@ -1,0 +1,269 @@
+// Package battle holds the rules of a duel between two ships. It knows
+// nothing of the voyage, the screen or the clock on the wall: a Setup goes
+// in, both captains give Orders each step, and a Result comes out.
+//
+// Lengths are tactical lengths (L), four to a chart tile. Headings are
+// degrees clockwise from north, with x growing east and y growing south.
+package battle
+
+import (
+	"errors"
+	"fmt"
+	"math"
+)
+
+const (
+	// StepSeconds is the length of one step of the fight.
+	StepSeconds    = .25
+	stepsPerSecond = 4
+	// RulesID names these rules. An unfinished fight restarts under new ones.
+	RulesID = "duel-1"
+	// SetupVersion is the shape of a Setup.
+	SetupVersion = 1
+
+	hullRadius = .35
+)
+
+// Side is a ship's place in the setup. A is the player in a live voyage.
+type Side int
+
+const (
+	A Side = iota
+	B
+)
+
+func (s Side) other() Side { return 1 - s }
+
+type Vec struct{ X, Y float64 }
+
+func (v Vec) Add(w Vec) Vec          { return Vec{v.X + w.X, v.Y + w.Y} }
+func (v Vec) Sub(w Vec) Vec          { return Vec{v.X - w.X, v.Y - w.Y} }
+func (v Vec) Scale(k float64) Vec    { return Vec{v.X * k, v.Y * k} }
+func (v Vec) Dot(w Vec) float64      { return float64(v.X*w.X) + float64(v.Y*w.Y) }
+func (v Vec) Length() float64        { return math.Sqrt(v.Dot(v)) }
+func (v Vec) Distance(w Vec) float64 { return v.Sub(w).Length() }
+
+// Forward is the unit vector along a heading.
+func Forward(heading float64) Vec {
+	s, c := math.Sincos(heading * math.Pi / 180)
+	return Vec{s, -c}
+}
+
+// Bearing is the heading from one point to another.
+func Bearing(from, to Vec) float64 {
+	d := to.Sub(from)
+	return Compass(math.Atan2(d.X, -d.Y) * 180 / math.Pi)
+}
+
+// Compass wraps an angle into [0, 360).
+func Compass(deg float64) float64 {
+	deg = math.Mod(deg, 360)
+	if deg < 0 {
+		deg += 360
+	}
+	return deg
+}
+
+// Turn is the shortest signed turn between two headings, positive to starboard.
+func Turn(from, to float64) float64 {
+	d := Compass(to - from)
+	if d > 180 {
+		d -= 360
+	}
+	return d
+}
+
+// Round once per step so every build stays on the same track. See
+// docs/plan/07-technical.md.
+func snap(v float64) float64 { return math.Round(v*4096) / 4096 }
+
+type Trim int
+
+const (
+	Furled Trim = iota
+	Half
+	Full
+)
+
+// Wind points downwind and holds for the whole duel.
+type Wind struct {
+	Downwind float64
+	Strength int // 0 calm, 1 light, 2 fresh, 3 strong
+}
+
+// Ship is one side of a Setup.
+type Ship struct {
+	ShipID, CaptainID string
+	Hull              Hull
+	Position          Vec
+	Heading           float64
+	Trim              Trim
+	MakingWay         bool
+	H, S              float64 // hull and sails remaining, 0-100
+	Skill             int     // of the captain, 1-5
+}
+
+// Setup is everything a fight needs. The same setup, seed and orders always
+// give the same fight.
+type Setup struct {
+	Version     int
+	RulesID     string
+	EncounterID string
+	Seed        uint64
+	Ships       [2]Ship
+	Wind        Wind
+}
+
+// Validate reports why a setup cannot be fought.
+func (s Setup) Validate() error {
+	if s.Version != SetupVersion || s.RulesID != RulesID {
+		return fmt.Errorf("battle: setup is %s v%d, these rules are %s v%d", s.RulesID, s.Version, RulesID, SetupVersion)
+	}
+	if s.EncounterID == "" {
+		return errors.New("battle: no encounter ID")
+	}
+	if s.Wind.Strength < 0 || s.Wind.Strength > 3 || !finite(s.Wind.Downwind) {
+		return errors.New("battle: impossible wind")
+	}
+	for _, ship := range s.Ships {
+		switch {
+		case ship.ShipID == "" || ship.CaptainID == "":
+			return errors.New("battle: ship or captain has no ID")
+		case hulls[ship.Hull].guns == 0:
+			return fmt.Errorf("battle: unknown hull %q", ship.Hull)
+		case !finite(ship.Position.X) || !finite(ship.Position.Y) || !finite(ship.Heading):
+			return errors.New("battle: ship has no position")
+		case ship.Trim < Furled || ship.Trim > Full:
+			return errors.New("battle: unknown trim")
+		case ship.H <= 0 || ship.H > 100 || ship.S < 0 || ship.S > 100:
+			return errors.New("battle: damage out of range")
+		case ship.Skill < 1 || ship.Skill > 5:
+			return errors.New("battle: captain skill out of range")
+		}
+	}
+	if s.Ships[A].ShipID == s.Ships[B].ShipID {
+		return errors.New("battle: a ship cannot fight itself")
+	}
+	if s.Ships[A].Position.Distance(s.Ships[B].Position) < 2*hullRadius {
+		return errors.New("battle: ships start on top of each other")
+	}
+	return nil
+}
+
+func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+// Orders are one captain's commands for the next step. The player's keys and
+// the enemy captain fill in the same form. Nothing set means carry on.
+type Orders struct {
+	Helm    bool // steer for Heading
+	Heading float64
+	Sail    bool // set Trim
+	Trim    Trim
+}
+
+// Kind names a Moment.
+type Kind string
+
+const (
+	Entry   Kind = "entry"
+	Contact Kind = "contact"
+)
+
+// Moment is something worth showing. Moments are the only output of a step
+// and reading them never changes the fight.
+type Moment struct {
+	Step  int
+	Kind  Kind
+	Actor Side
+	At    Vec
+}
+
+type ship struct {
+	id       string
+	hull     Hull
+	pos      Vec
+	heading  float64
+	ordered  float64
+	speed    float64
+	trim     Trim
+	h, s     float64
+	touching bool
+}
+
+// Fight is a duel in progress.
+type Fight struct {
+	setup    Setup
+	step     int
+	ships    [2]ship
+	captains [2]captain
+	orders   [][2]Orders
+	pending  []Moment
+}
+
+// New starts a fight.
+func New(s Setup) (*Fight, error) {
+	if err := s.Validate(); err != nil {
+		return nil, err
+	}
+	f := &Fight{setup: s}
+	for i, from := range s.Ships {
+		to := &f.ships[i]
+		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S}
+		to.heading = Compass(from.Heading)
+		to.ordered = to.heading
+		if from.MakingWay {
+			to.speed = snap(to.drive(s.Wind))
+		}
+		f.captains[i] = newCaptain(Side(i), from, s.Seed)
+		f.note(Entry, Side(i))
+	}
+	return f, nil
+}
+
+func (f *Fight) note(k Kind, actor Side) {
+	f.pending = append(f.pending, Moment{Step: f.step, Kind: k, Actor: actor, At: f.ships[actor].pos})
+}
+
+// Step advances the fight by StepSeconds. Both captains act on the same
+// starting state.
+func (f *Fight) Step(a, b Orders) []Moment {
+	f.orders = append(f.orders, [2]Orders{a, b})
+	for i, o := range [2]Orders{a, b} {
+		s := &f.ships[i]
+		if o.Helm && finite(o.Heading) {
+			s.ordered = snap(Compass(o.Heading))
+		}
+		if o.Sail && o.Trim >= Furled && o.Trim <= Full {
+			s.trim = o.Trim
+		}
+	}
+	f.move()
+	f.step++
+	moments := f.pending
+	f.pending = nil
+	return moments
+}
+
+// Record is a fight that can be sailed again.
+type Record struct {
+	Setup  Setup
+	Orders [][2]Orders
+}
+
+// Record returns the setup and every order so far.
+func (f *Fight) Record() Record {
+	return Record{f.setup, append([][2]Orders(nil), f.orders...)}
+}
+
+// Replay sails a record again and returns the fight with all its moments.
+func Replay(r Record) (*Fight, []Moment, error) {
+	f, err := New(r.Setup)
+	if err != nil {
+		return nil, nil, err
+	}
+	var seen []Moment
+	for _, o := range r.Orders {
+		seen = append(seen, f.Step(o[A], o[B])...)
+	}
+	return f, seen, nil
+}

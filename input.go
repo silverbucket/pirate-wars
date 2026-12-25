@@ -134,6 +134,10 @@ func (m *GameState) handleInput() {
 		m.handleKeyPress(name)
 	}
 	m.handlePointer()
+	if ViewType == world.ViewTypeBattle {
+		m.holdDuelHelm()
+		return
+	}
 	ctrl := ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)
 	if ViewType == world.ViewTypeMainMap && !m.paused && m.manual() && !ctrl {
 		left := max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft))
@@ -267,6 +271,8 @@ func (m *GameState) handleKeyPress(name string) {
 		m.processInput(name, creatorKeyMap())
 	case world.ViewTypeTitle:
 		m.processInput(name, m.titleKeys())
+	case world.ViewTypeBattle:
+		m.processInput(name, m.duelKeyMap())
 	case world.ViewTypeMainMap:
 		m.processInput(name, m.helmKeys())
 	case world.ViewTypeMiniMap:
@@ -547,6 +553,10 @@ func (m *GameState) tap(x, y int) {
 			m.refreshActionBar()
 			return
 		}
+	}
+	if ViewType == world.ViewTypeBattle {
+		m.tapDuel(image.Pt(x, y))
+		m.refreshActionBar()
 	}
 }
 

@@ -42,6 +42,9 @@ const ViewTypeScene = 16
 // ViewTypeCareers lists the saved captains.
 const ViewTypeCareers = 17
 
+// ViewTypeBattle is the close view of a duel.
+const ViewTypeBattle = 18
+
 type Props struct {
 	scale       float64
 	lacunarity  float64

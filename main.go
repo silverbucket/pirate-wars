@@ -117,6 +117,7 @@ type GameState struct {
 	told           map[string][]int // Recent wordings by slot, so scenes do not repeat.
 	sighted        sightings
 	sceneAge       int // Frames the current page has been open. Presentation only.
+	duel           *duel
 	notoriety      int
 	relations      standings
 	commission     string
@@ -339,6 +340,11 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 
 	if ViewType == world.ViewTypeScene {
 		gs.drawScene(screen)
+		gs.drawNotice(screen)
+		return
+	}
+	if ViewType == world.ViewTypeBattle {
+		gs.drawDuel(screen)
 		gs.drawNotice(screen)
 		return
 	}

@@ -1,0 +1,196 @@
+package main
+
+import (
+	"image"
+	"math"
+
+	rules "pirate-wars/cmd/battle"
+	"pirate-wars/cmd/world"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+)
+
+// helmStep is one tap of the helm, a compass quarter point.
+const helmStep = 11.25
+
+var (
+	duelWater = image.Rect(0, 0, 1280, 640)
+	duelPanel = image.Rect(0, 640, 1280, 800)
+)
+
+// duel is the practice fight on the title screen. The rules live in
+// cmd/rules. This half carries the player's orders in and draws what a
+// captain could see. The voyage behind it never moves.
+type duel struct {
+	fight     *rules.Fight
+	last, now rules.View // the two steps the screen glides between
+	orders    rules.Orders
+	paused    bool
+	progress  int
+	clock     float64 // seconds under way, for waves and canvas
+	trails    [2][]rules.Vec
+	bank      [2]float64
+	camera    rules.Vec
+	drift     rules.Vec // how far the camera has moved over the sea, in pixels
+	zoom      float64   // pixels to a tactical length
+	scene     world.DuelScene
+}
+
+func practiceSetup() rules.Setup {
+	return rules.Setup{
+		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: "practice", Seed: 1,
+		Wind: rules.Wind{Downwind: 90, Strength: 2},
+		Ships: [2]rules.Ship{
+			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: rules.Vec{X: -2}, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: rules.Vec{X: 2}, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+		},
+	}
+}
+
+func (gs *GameState) beginDuel() {
+	fight, err := rules.New(practiceSetup())
+	if err != nil {
+		gs.setNotice("Practice duel unavailable")
+		return
+	}
+	d := &duel{fight: fight, paused: true, now: fight.View(rules.A)}
+	d.last = d.now
+	d.frame(1)
+	gs.duel = d
+	gs.notice = notice{}
+	ViewType = world.ViewTypeBattle
+}
+
+func (gs *GameState) leaveDuel() {
+	gs.duel = nil
+	ViewType = world.ViewTypeTitle
+}
+
+func (gs *GameState) duelKeyMap() KeyMap {
+	d := gs.duel
+	return KeyMap{
+		{key: []string{"A", "Left"}, label: "Port", exec: func(*GameState) { d.nudge(-helmStep) }},
+		{key: []string{"D", "Right"}, label: "Starboard", exec: func(*GameState) { d.nudge(helmStep) }},
+		{key: []string{"1"}, label: "Full sail", exec: func(*GameState) { d.setTrim(rules.Full) }},
+		{key: []string{"2"}, label: "Half sail", exec: func(*GameState) { d.setTrim(rules.Half) }},
+		{key: []string{"3"}, label: "Furl", exec: func(*GameState) { d.setTrim(rules.Furled) }},
+		{key: []string{"W", "Up"}, exec: func(*GameState) { d.setTrim(min(rules.Full, d.trim()+1)) }},
+		{key: []string{"S", "Down"}, exec: func(*GameState) { d.setTrim(max(rules.Furled, d.trim()-1)) }},
+		{key: []string{"Space"}, label: "Pause", exec: func(*GameState) { d.paused = !d.paused }},
+		{key: []string{"R"}, label: "Restart", exec: (*GameState).beginDuel},
+		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
+		// Voyages keep the older battle until NC-7, so leave a door to it here.
+		{key: []string{"O"}, label: "Crown Reef voyage", exec: (*GameState).beginBattleVoyage},
+		quitItem(),
+	}
+}
+
+// Orders wait for the next step, so a paused captain can plan and change
+// their mind. The last order wins.
+func (d *duel) nudge(deg float64) { d.steer(d.heading() + deg) }
+
+func (d *duel) steer(heading float64) {
+	d.orders.Helm, d.orders.Heading = true, rules.Compass(heading)
+}
+
+func (d *duel) setTrim(t rules.Trim) { d.orders.Sail, d.orders.Trim = true, t }
+
+// heading and trim are what the ship will answer to, counting orders not
+// yet carried out.
+func (d *duel) heading() float64 {
+	if d.orders.Helm {
+		return d.orders.Heading
+	}
+	return d.now.You.Ordered
+}
+
+func (d *duel) trim() rules.Trim {
+	if d.orders.Sail {
+		return d.orders.Trim
+	}
+	return d.now.You.Trim
+}
+
+// holdDuelHelm repeats a held key or helm button six times a second.
+func (gs *GameState) holdDuelHelm() {
+	held := func(left, right int) {
+		again := func(n int) bool { return n >= 20 && n%10 == 0 }
+		if again(left) != again(right) {
+			gs.duel.nudge(map[bool]float64{true: -helmStep, false: helmStep}[again(left)])
+		}
+	}
+	held(max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft)),
+		max(inpututil.KeyPressDuration(ebiten.KeyD), inpututil.KeyPressDuration(ebiten.KeyArrowRight)))
+	at, n := image.Pt(ebiten.CursorPosition()), inpututil.MouseButtonPressDuration(ebiten.MouseButtonLeft)
+	if at.In(duelHelm(-1)) {
+		held(n, 0)
+	} else if at.In(duelHelm(1)) {
+		held(0, n)
+	}
+}
+
+// tapDuel steers for a point on the water.
+func (gs *GameState) tapDuel(at image.Point) {
+	d := gs.duel
+	if !at.In(duelWater) {
+		return
+	}
+	x, y := d.screen(d.now.You.Position)
+	if math.Hypot(float64(at.X)-x, float64(at.Y)-y) > 20 {
+		d.steer(rules.Bearing(rules.Vec{X: x, Y: y}, rules.Vec{X: float64(at.X), Y: float64(at.Y)}))
+	}
+}
+
+// advanceDuel runs the fight in place of the voyage. Each update adds a
+// fixed share of a step, so a slow screen never changes the result.
+func (gs *GameState) advanceDuel(tps int) bool {
+	d := gs.duel
+	d.frame(.12)
+	if d.paused {
+		return false
+	}
+	d.clock += 1 / float64(tps)
+	d.progress += int(1 / rules.StepSeconds)
+	if d.progress < tps {
+		return false
+	}
+	d.progress -= tps
+	d.step()
+	return true
+}
+
+func (d *duel) step() {
+	d.fight.Step(d.orders, d.fight.Decide(rules.B))
+	d.orders = rules.Orders{}
+	d.last, d.now = d.now, d.fight.View(rules.A)
+	for i, pair := range [2][2]rules.ShipView{{d.last.You, d.now.You}, {d.last.Foe, d.now.Foe}} {
+		turn := rules.Turn(pair[0].Heading, pair[1].Heading) / 3.5
+		d.bank[i] += (turn*min(1, pair[1].Speed/.16) - d.bank[i]) * .4
+		d.trails[i] = append(d.trails[i], pair[1].Position)
+		if len(d.trails[i]) > wakeSteps {
+			d.trails[i] = d.trails[i][1:]
+		}
+	}
+}
+
+// frame keeps both ships on the water with room to see where they're going.
+func (d *duel) frame(ease float64) {
+	you, foe := d.now.You.Position, d.now.Foe.Position
+	middle := you.Add(foe).Scale(.5)
+	gap := foe.Sub(you)
+	want := min(92, float64(duelWater.Dx()-360)/max(1, math.Abs(gap.X)), float64(duelWater.Dy()-250)/max(1, math.Abs(gap.Y)))
+	want = max(34, want)
+	if d.zoom == 0 {
+		d.zoom, d.camera = want, middle
+	}
+	d.zoom += (want - d.zoom) * ease * .4
+	pan := middle.Sub(d.camera).Scale(ease * .5)
+	d.camera, d.drift = d.camera.Add(pan), d.drift.Add(pan.Scale(d.zoom))
+}
+
+// screen places a point of the fight on the water.
+func (d *duel) screen(p rules.Vec) (float64, float64) {
+	p = p.Sub(d.camera).Scale(d.zoom)
+	return float64(duelWater.Dx())/2 + p.X, float64(duelWater.Dy())/2 + 16 + p.Y
+}

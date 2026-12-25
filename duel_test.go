@@ -1,0 +1,129 @@
+package main
+
+import (
+	"image"
+	"math"
+	"reflect"
+	"testing"
+
+	rules "pirate-wars/cmd/battle"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+func openDuel(t *testing.T) *GameState {
+	t.Helper()
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ViewType = world.ViewTypeTitle
+	gs.refreshActionBar()
+	t.Cleanup(func() { ViewType = world.ViewTypeMainMap })
+	gs.handleKeyPress("B")
+	if ViewType != world.ViewTypeBattle || gs.duel == nil {
+		t.Fatal("B did not open the practice duel")
+	}
+	return gs
+}
+
+func runDuel(gs *GameState, steps int) {
+	for range steps * 15 { // four steps a second at 60 updates
+		gs.advanceTravel(60)
+	}
+}
+
+func TestDuelLeavesTheVoyageAlone(t *testing.T) {
+	gs := openDuel(t)
+	before := gs.snapshot()
+	runDuel(gs, 8)
+	if gs.duel.now.Step != 0 {
+		t.Fatal("the duel ran before the captain was ready")
+	}
+	gs.handleKeyPress("Space")
+	runDuel(gs, 200)
+	if gs.duel.now.Step != 200 {
+		t.Fatalf("got %d steps, want 200", gs.duel.now.Step)
+	}
+	if !reflect.DeepEqual(before, gs.snapshot()) {
+		t.Fatal("the voyage moved during a duel")
+	}
+	gs.handleKeyPress("Escape")
+	if ViewType != world.ViewTypeTitle || gs.duel != nil {
+		t.Fatal("Esc did not return to the title")
+	}
+}
+
+// Orders given while paused wait, show on the helm and can be changed.
+func TestDuelOrdersWaitForResume(t *testing.T) {
+	gs := openDuel(t)
+	d := gs.duel
+	start := d.now.You
+	for _, key := range []string{"D", "D", "A", "D", "2", "3"} {
+		gs.handleKeyPress(key)
+	}
+	if d.heading() != 2*helmStep || d.trim() != rules.Furled {
+		t.Fatalf("helm shows %v at trim %v", d.heading(), d.trim())
+	}
+	runDuel(gs, 4)
+	if d.now.You != start {
+		t.Fatal("a paused ship moved")
+	}
+	gs.handleKeyPress("Space")
+	runDuel(gs, 4)
+	if d.now.You.Ordered != 2*helmStep || d.now.You.Trim != rules.Furled || d.now.You.Heading <= start.Heading {
+		t.Fatalf("orders were lost: %+v", d.now.You)
+	}
+}
+
+func TestDuelByPointer(t *testing.T) {
+	gs := openDuel(t)
+	tap := func(r image.Rectangle) { gs.tap(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2) }
+	tap(duelHelm(-1))
+	if got := gs.duel.heading(); got != 360-helmStep {
+		t.Fatalf("port helm ordered %v", got)
+	}
+	x, y := gs.duel.screen(gs.duel.now.You.Position)
+	gs.tap(int(x), int(y)+180)
+	if got := gs.duel.heading(); math.Abs(rules.Turn(got, 180)) > 1 {
+		t.Fatalf("clicking the water astern ordered %v", got)
+	}
+	for _, b := range gs.buttons {
+		if b.label == "Furl (3)" || b.label == "Resume (Space)" {
+			tap(b.rect)
+		}
+	}
+	if gs.duel.trim() != rules.Furled || gs.duel.paused {
+		t.Fatal("the sail or resume button did nothing")
+	}
+}
+
+// Buttons must not cover one another or hang off the window.
+func TestDuelButtonsFit(t *testing.T) {
+	gs := openDuel(t)
+	for i, b := range gs.buttons {
+		if !b.rect.In(image.Rect(0, 0, 1280, 800)) {
+			t.Errorf("%s is off the window at %v", b.label, b.rect)
+		}
+		if menuButtonWidth(b.label) > b.rect.Dx() {
+			t.Errorf("%s needs %d pixels, has %d", b.label, menuButtonWidth(b.label), b.rect.Dx())
+		}
+		for _, other := range gs.buttons[i+1:] {
+			if b.rect.Overlaps(other.rect) {
+				t.Errorf("%s covers %s", b.label, other.label)
+			}
+		}
+	}
+}
+
+// Wall-clock speed is the same whatever the update rate.
+func TestDuelClockIgnoresUpdateRate(t *testing.T) {
+	for _, tps := range []int{30, 60, 144} {
+		gs := openDuel(t)
+		gs.handleKeyPress("Space")
+		for range tps * 5 {
+			gs.advanceTravel(tps)
+		}
+		if got := gs.duel.now.Step; got != 20 {
+			t.Errorf("at %d updates a second five seconds ran %d steps", tps, got)
+		}
+	}
+}

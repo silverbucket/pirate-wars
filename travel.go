@@ -61,6 +61,9 @@ func (gs *GameState) slowReason() string {
 // advanceTravel runs once per fixed Ebitengine update. The remainder is in
 // milliseconds multiplied by updates per second, so no fractional frame is lost.
 func (gs *GameState) advanceTravel(tps int) bool {
+	if ViewType == world.ViewTypeBattle {
+		return gs.advanceDuel(tps)
+	}
 	if ViewType != world.ViewTypeMainMap || gs.paused {
 		gs.travelRate = 1
 		return false
