@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="Georgia, serif" role="img" aria-labelledby="t d">
+<title id="t">Where the hands stand on each hull</title>
+<desc id="d">Bars. Sloop: 8 sails, 6 guns, 6 deck, total 20. Merchantman: 14, 8, 13, total 35. Brig: 16, 12, 17, total 45. Frigate: 35, 24, 31, total 90.</desc>
+<rect width="760" height="330" fill="#f3e6c8"/>
+<text x="24" y="34" font-size="20" fill="#2b2118">Where the hands stand on each hull</text>
+<text x="24" y="56" font-size="13" fill="#5b4a37">Stations fill from left to right. Losses and hires move the edge of the bar.</text>
+<g font-size="14" fill="#2b2118">
+<text x="24" y="103">Sloop</text><text x="24" y="153">Merchantman</text><text x="24" y="203">Brig</text><text x="24" y="253">Frigate</text></g>
+<g stroke="#f3e6c8" stroke-width="2">
+<g fill="#2f5d62"><rect x="130" y="82" width="48" height="32"/><rect x="130" y="132" width="84" height="32"/><rect x="130" y="182" width="96" height="32"/><rect x="130" y="232" width="210" height="32"/></g>
+<g fill="#a3431f"><rect x="178" y="82" width="36" height="32"/><rect x="214" y="132" width="48" height="32"/><rect x="226" y="182" width="72" height="32"/><rect x="340" y="232" width="144" height="32"/></g>
+<g fill="#c79a3a"><rect x="214" y="82" width="36" height="32"/><rect x="262" y="132" width="78" height="32"/><rect x="298" y="182" width="102" height="32"/><rect x="484" y="232" width="186" height="32"/></g></g>
+<g font-size="14" text-anchor="middle" fill="#fff"><text x="154" y="103">8</text><text x="172" y="153">14</text><text x="178" y="203">16</text><text x="235" y="253">35</text><text x="196" y="103">6</text><text x="238" y="153">8</text><text x="262" y="203">12</text><text x="412" y="253">24</text></g>
+<g font-size="14" text-anchor="middle" fill="#2b2118"><text x="232" y="103">6</text><text x="301" y="153">13</text><text x="349" y="203">17</text><text x="577" y="253">31</text></g>
+<g font-size="14" fill="#2b2118"><text x="260" y="103">20 full</text><text x="350" y="153">35 full</text><text x="410" y="203">45 full</text><text x="680" y="253">90 full</text></g>
+<path d="M202 76V120" stroke="#2b2118" stroke-width="2" stroke-dasharray="4 3"/><text x="326" y="103" font-size="13" fill="#5b4a37">Dashed line: the 12 hands you start with</text>
+<g font-size="13" fill="#2b2118"><rect x="130" y="290" width="14" height="14" fill="#2f5d62"/><text x="151" y="302">Sails: full speed and turn</text><rect x="318" y="290" width="14" height="14" fill="#a3431f"/><text x="339" y="302">Guns: load both sides</text><rect x="492" y="290" width="14" height="14" fill="#c79a3a"/><text x="513" y="302">Deck: board, repair, replace losses</text></g>
+</svg>

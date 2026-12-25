@@ -1,5 +1,7 @@
 # Playable milestones
 
+**Superseded for future work by [the career plan](plan/README.md) on 25 December 2026.** Keep this file as the record of what was built and tried before it.
+
 These are planning labels. Each row describes a playtest to pass before expanding that system. Start with the [vision](VISION.md) and [first voyage](GAME_DESIGN.md).
 
 | Stage | Deliver | Playtest |

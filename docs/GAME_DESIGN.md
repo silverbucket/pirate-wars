@@ -1,5 +1,7 @@
 # Designing the first voyage
 
+**[The career plan](plan/README.md) replaces this design for future work.** Read this file for the thinking behind systems that already exist.
+
 These are proposed systems. The [roadmap](ROADMAP.md) gives their order.
 
 ## Twenty minutes worth replaying

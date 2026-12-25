@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" font-family="Georgia, serif" role="img" aria-label="Renown against age for the worked example career, with ageing scenes at 30, 40 and 50">
+<rect width="1100" height="600" fill="#f4ead2"/>
+<text x="90" y="42" font-size="24" fill="#2b2118">One career, trader turned pirate hunter</text>
+<text x="90" y="66" font-size="14" fill="#5b4a38">Worked example from section 3. Designed numbers, not measured play.</text>
+<rect x="90" y="506" width="206" height="24" fill="#e9dcb9"/><text x="194.0" y="523" font-size="13" text-anchor="middle" fill="#2b2118">face 1</text>
+<rect x="298" y="506" width="206" height="24" fill="#e3d2a6"/><text x="402.0" y="523" font-size="13" text-anchor="middle" fill="#2b2118">face 2</text>
+<rect x="506" y="506" width="206" height="24" fill="#dcc793"/><text x="610.0" y="523" font-size="13" text-anchor="middle" fill="#2b2118">face 3</text>
+<rect x="714" y="506" width="206" height="24" fill="#d4bb80"/><text x="818.0" y="523" font-size="13" text-anchor="middle" fill="#2b2118">face 4</text>
+<rect x="922" y="506" width="128" height="24" fill="#ccb070"/><text x="987.0" y="523" font-size="13" text-anchor="middle" fill="#2b2118">5</text>
+<line x1="90" x2="1052" y1="418.0" y2="418.0" stroke="#8a6d3b" stroke-dasharray="6 5"/><text x="1048" y="412.0" text-anchor="end" font-size="14" fill="#6b4f22">Captain 100</text>
+<line x1="90" x2="1052" y1="314.0" y2="314.0" stroke="#8a6d3b" stroke-dasharray="6 5"/><text x="1048" y="308.0" text-anchor="end" font-size="14" fill="#6b4f22">Feared 300</text>
+<line x1="90" x2="1052" y1="158.0" y2="158.0" stroke="#8a6d3b" stroke-dasharray="6 5"/><text x="1048" y="152.0" text-anchor="end" font-size="14" fill="#6b4f22">Legend 600</text>
+<line x1="90" x2="1052" y1="470" y2="470" stroke="#2b2118" stroke-width="1.5"/>
+<line x1="90" x2="90" y1="470" y2="477" stroke="#2b2118"/><text x="90" y="494" font-size="14" text-anchor="middle" fill="#2b2118">20</text>
+<line x1="220" x2="220" y1="470" y2="477" stroke="#2b2118"/><text x="220" y="494" font-size="14" text-anchor="middle" fill="#2b2118">25</text>
+<line x1="350" x2="350" y1="470" y2="477" stroke="#2b2118"/><text x="350" y="494" font-size="14" text-anchor="middle" fill="#2b2118">30</text>
+<line x1="480" x2="480" y1="470" y2="477" stroke="#2b2118"/><text x="480" y="494" font-size="14" text-anchor="middle" fill="#2b2118">35</text>
+<line x1="610" x2="610" y1="470" y2="477" stroke="#2b2118"/><text x="610" y="494" font-size="14" text-anchor="middle" fill="#2b2118">40</text>
+<line x1="740" x2="740" y1="470" y2="477" stroke="#2b2118"/><text x="740" y="494" font-size="14" text-anchor="middle" fill="#2b2118">45</text>
+<line x1="870" x2="870" y1="470" y2="477" stroke="#2b2118"/><text x="870" y="494" font-size="14" text-anchor="middle" fill="#2b2118">50</text>
+<line x1="1000" x2="1000" y1="470" y2="477" stroke="#2b2118"/><text x="1000" y="494" font-size="14" text-anchor="middle" fill="#2b2118">55</text>
+<text x="90" y="555" font-size="14" fill="#2b2118">Age. The bands show which of the five existing portraits the captain wears.</text>
+<path d="M90 470 L106 460 L116 449 L121 431 L132 416 L168 403 L194 385 L220 364 L246 323 L272 309 L324 309 L350 299 L376 286 L402 276 L428 251 L480 204 L506 190 L558 180 L610 164 L636 156 L688 151 L740 133 L792 133" fill="none" stroke="#7a1f1f" stroke-width="4" stroke-linejoin="round"/>
+<line x1="124" y1="426" x2="190" y2="448" stroke="#2b2118" stroke-width="1"/><circle cx="124" cy="426" r="5" fill="#2b2118"/>
+<text x="196" y="452" font-size="14" text-anchor="start" fill="#2b2118">21: buys the brig</text>
+<line x1="246" y1="323" x2="226" y2="262" stroke="#2b2118" stroke-width="1"/><circle cx="246" cy="323" r="5" fill="#2b2118"/>
+<text x="220" y="266" font-size="14" text-anchor="end" fill="#2b2118">26: breaks a famine</text>
+<line x1="324" y1="309" x2="350" y2="366" stroke="#2b2118" stroke-width="1"/><circle cx="324" cy="309" r="5" fill="#2b2118"/>
+<text x="356" y="370" font-size="14" text-anchor="start" fill="#2b2118">29: loses the brig,</text>
+<text x="356" y="387" font-size="14" text-anchor="start" fill="#2b2118">8 months gone</text>
+<line x1="480" y1="204" x2="440" y2="150" stroke="#2b2118" stroke-width="1"/><circle cx="480" cy="204" r="5" fill="#2b2118"/>
+<text x="434" y="154" font-size="14" text-anchor="end" fill="#2b2118">35: great hunt</text>
+<line x1="636" y1="156" x2="690" y2="196" stroke="#2b2118" stroke-width="1"/><circle cx="636" cy="156" r="5" fill="#2b2118"/>
+<text x="696" y="200" font-size="14" text-anchor="start" fill="#2b2118">41: Legend, with</text>
+<text x="696" y="217" font-size="14" text-anchor="start" fill="#2b2118">a bad knee since 40</text>
+<line x1="792" y1="133" x2="830" y2="112" stroke="#2b2118" stroke-width="1"/><circle cx="792" cy="133" r="5" fill="#2b2118"/>
+<text x="836" y="116" font-size="14" text-anchor="start" fill="#2b2118">47: comes ashore</text>
+</svg>

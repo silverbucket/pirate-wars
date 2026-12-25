@@ -1,0 +1,71 @@
+diff --git a/cmd/economy/config.go b/cmd/economy/config.go
+index 1c00c4e..5c44ee9 100644
+--- a/cmd/economy/config.go
++++ b/cmd/economy/config.go
+@@ -29,6 +29,7 @@ type Config struct {
+ 	PriceBandLowPercent  int
+ 	PriceBandHighPercent int
+ 	ShortStockSlack      int
++	StormDamage          int
+ }
+ 
+ // DefaultConfig returns designer-approved defaults when economy.cfg is missing.
+@@ -54,6 +55,7 @@ func DefaultConfig() Config {
+ 		PriceBandLowPercent:  65,
+ 		PriceBandHighPercent: 135,
+ 		ShortStockSlack:      2,
++		StormDamage:          3,
+ 	}
+ }
+ 
+diff --git a/main.go b/main.go
+index 9758aeb..86871b4 100644
+--- a/main.go
++++ b/main.go
+@@ -162,9 +162,11 @@ func initGameState(logger *zap.SugaredLogger) *GameState {
+ }
+ 
+ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
++	return newVoyageWith(logger, seed, sailing.LoadConfig(gameConfigPath("sailing.cfg")), economy.LoadConfig(gameConfigPath("economy.cfg")))
++}
++
++func newVoyageWith(logger *zap.SugaredLogger, seed uint64, sailingCfg sailing.Config, economyCfg economy.Config) *GameState {
+ 	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
+-	sailingCfg := sailing.LoadConfig(gameConfigPath("sailing.cfg"))
+-	economyCfg := economy.LoadConfig(gameConfigPath("economy.cfg"))
+ 	gs := GameState{
+ 		seed:         seed,
+ 		windSource:   windSource,
+diff --git a/voyage_save.go b/voyage_save.go
+index ea3f7b2..b71096b 100644
+--- a/voyage_save.go
++++ b/voyage_save.go
+@@ -197,17 +197,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
+ 	if s.Damage < 0 || s.Damage >= maxDamage {
+ 		return nil, errInvalidVoyage
+ 	}
+-	gs := newVoyage(logger, s.Seed)
+-	// Check the settings before interpreting payroll days or crew limits.
+-	if s.Economy != gs.economyCfg {
+-		return nil, errEconomyConfig
+-	}
+-	if s.FineSails {
+-		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
+-	}
+-	if s.Sailing != gs.sailingCfg {
+-		return nil, errSailingConfig
+-	}
++	// Finish the voyage under the rules it set out with.
++	gs := newVoyageWith(logger, s.Seed, s.Sailing, s.Economy)
+ 	gs.guided = s.Guided
+ 	gs.damage = s.Damage
+ 	// Absent stores or company data keep the seeded defaults.
+@@ -516,7 +507,7 @@ func (gs *GameState) loadVoyage(path string) error {
+ 	if len(data) < sha256.Size || sha256.Sum256(data[sha256.Size:]) != [sha256.Size]byte(data[:sha256.Size]) {
+ 		return errInvalidVoyage
+ 	}
+-	var s voyageSave
++	s := voyageSave{Economy: economy.DefaultConfig(), Sailing: sailing.DefaultConfig()} // Fill tunables added since.
+ 	if json.Unmarshal(data[sha256.Size:], &s) != nil {
+ 		return errInvalidVoyage
+ 	}

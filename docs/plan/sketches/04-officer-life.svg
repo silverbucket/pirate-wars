@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="Georgia, serif" role="img" aria-labelledby="t d">
+<title id="t">An officer’s life</title>
+<desc id="d">An officer signs on, serves and makes an ask. A finished ambition leads to homecoming, then staying, their own command or retirement ashore. Broken trust leads to a warning and then departure. Departed officers return as friend, stranger or rival. A mortal wound leads to a last scene and the memorial.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2b2118"/></marker></defs>
+<rect width="760" height="400" fill="#f3e6c8"/>
+<text x="24" y="34" font-size="20" fill="#2b2118">An officer’s life</text>
+<g fill="none" stroke="#2b2118" stroke-width="1.6" marker-end="url(#a)">
+<path d="M144 170H176"/><path d="M296 170H328"/><path d="M448 170H480"/><path d="M448 156L484 104"/><path d="M448 184L484 238"/>
+<path d="M236 196V268"/><path d="M296 294H328"/><path d="M448 294C540 294 610 294 646 220"/><path d="M604 170H626"/>
+<path d="M236 144V98"/></g>
+<g stroke-width="1.5"><g fill="#fff8e6" stroke="#2f5d62">
+<rect x="24" y="144" width="120" height="52" rx="4"/><rect x="176" y="144" width="120" height="52" rx="4"/><rect x="328" y="144" width="120" height="52" rx="4"/><rect x="484" y="64" width="120" height="52" rx="4"/><rect x="484" y="144" width="120" height="52" rx="4"/><rect x="484" y="220" width="120" height="52" rx="4"/></g>
+<g fill="#fff8e6" stroke="#a3431f"><rect x="176" y="46" width="120" height="52" rx="4"/><rect x="176" y="268" width="120" height="52" rx="4"/><rect x="328" y="268" width="120" height="52" rx="4"/></g>
+<rect x="628" y="142" width="112" height="76" rx="4" fill="#c79a3a" stroke="#2b2118"/></g>
+<g font-size="14" text-anchor="middle" fill="#2b2118">
+<text x="84" y="167">Signs on</text><text x="236" y="167">Serves</text><text x="388" y="167">Ambition met</text><text x="544" y="87">Homecoming,</text><text x="544" y="104">then stays</text><text x="544" y="175">Own ship</text><text x="544" y="243">Goes ashore</text>
+<text x="236" y="69">Mortal wound</text><text x="236" y="291">Trust breaks</text><text x="388" y="291">Leaves in port</text><text x="684" y="165">Comes back</text></g>
+<g font-size="12" text-anchor="middle" fill="#5b4a37">
+<text x="84" y="185">first skill</text><text x="236" y="185">levels 1 to 5</text><text x="388" y="185">their big scene</text><text x="544" y="260">at about 60</text><text x="236" y="87">last scene, memorial</text><text x="236" y="309">always one warning</text><text x="388" y="309">takes regard along</text></g>
+<g font-size="12" text-anchor="middle" fill="#2b2118"><text x="684" y="184">friend, stranger</text><text x="684" y="201">or rival</text></g>
+<text x="24" y="372" font-size="13" fill="#5b4a37">Nobody leaves without a warning scene. Nobody dies in a line of log text.</text>
+</svg>

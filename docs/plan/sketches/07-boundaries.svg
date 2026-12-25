@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Root game code depends on the battle, ship and people packages. They never depend on it, on the map or on drawing.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2b3a4a"/></marker></defs>
+  <rect width="900" height="480" fill="#f6efdc"/>
+  <text x="30" y="34" font-size="20" font-weight="bold" fill="#2b3a4a">Arrows show who may use whom. None point up.</text>
+  <rect x="30" y="55" width="840" height="105" rx="8" fill="#24384c"/>
+  <text x="50" y="84" font-size="17" font-weight="bold" fill="#f3d58a">Root package · the voyage</text>
+  <text x="50" y="112" font-size="14" fill="#fff">input · screens · scenes · saves · interrupt · deeds · passMonths · settle</text>
+  <text x="50" y="138" font-size="14" fill="#cfdbe6">Tested with real or drawn charts</text>
+  <rect x="30" y="230" width="360" height="110" rx="8" fill="#dbe5ea" stroke="#2b3a4a"/>
+  <text x="50" y="258" font-size="16" font-weight="bold" fill="#2b3a4a">Existing packages</text>
+  <text x="50" y="284" font-size="14" fill="#2b3a4a">cmd/world · cmd/town · cmd/npc · cmd/sailing</text>
+  <text x="50" y="308" font-size="14" fill="#2b3a4a">Map, ports, traffic, wind. Some draw.</text>
+  <rect x="440" y="205" width="430" height="245" rx="8" fill="#fff" stroke="#a5432f" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="458" y="438" font-size="14" fill="#a5432f">No window, no map, no GameState. A test enforces it.</text>
+  <rect x="460" y="230" width="190" height="85" rx="8" fill="#f1c9a9" stroke="#a5432f"/>
+  <text x="475" y="258" font-size="16" font-weight="bold" fill="#2b3a4a">cmd/battle</text>
+  <text x="475" y="281" font-size="13" fill="#2b3a4a">steps, captains,</text>
+  <text x="475" y="299" font-size="13" fill="#2b3a4a">moments, result</text>
+  <rect x="670" y="230" width="180" height="85" rx="8" fill="#f1c9a9" stroke="#a5432f"/>
+  <text x="685" y="258" font-size="16" font-weight="bold" fill="#2b3a4a">cmd/people</text>
+  <text x="685" y="281" font-size="13" fill="#2b3a4a">persons, regard,</text>
+  <text x="685" y="299" font-size="13" fill="#2b3a4a">memories</text>
+  <rect x="460" y="355" width="190" height="60" rx="8" fill="#f1c9a9" stroke="#a5432f"/>
+  <text x="475" y="380" font-size="16" font-weight="bold" fill="#2b3a4a">cmd/ship</text>
+  <text x="475" y="401" font-size="13" fill="#2b3a4a">hulls, fittings, condition</text>
+  <g stroke="#2b3a4a" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M210 160V228"/><path d="M530 160V228"/><path d="M760 160V228"/><path d="M555 315V353"/><path d="M390 325C425 340 430 380 458 385"/>
+  </g>
+  <text x="542" y="188" font-size="13" fill="#2b3a4a">Setup down, Result back</text>
+</svg>

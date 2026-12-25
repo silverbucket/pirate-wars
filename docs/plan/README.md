@@ -1,0 +1,162 @@
+# Pirate Wars career plan
+
+**Status, 25 December 2026: the design is complete and merged. Nothing in it has been built, and no person has played any of it.**
+
+You start small, trade and raid to grow a ship and crew, make friends and enemies, grow old, and retire on your renown. This folder says how to build that game. It doesn't rely on any chat or outside page.
+
+## Read in this order
+
+1. **[Foundation](00-foundation.md)**: the vision, the owner's decisions, default answers, shared numbers and who owns what. It wins over every other file.
+2. **This page**: the build order, what to do next and how clashes were settled.
+3. **The document for the step you're building.**
+
+| Document | Covers | Steps |
+| --- | --- | --- |
+| [01 Naval combat](01-naval-combat.md) | Battle rules and tactics | NC-1 to NC-8 |
+| [02 Battle drama](02-battle-drama.md) | Build-up, spectacle, sound, victory and defeat | BD-1 to BD-9 |
+| [03 Economy and ships](03-economy-ships.md) | Trade, prices, hulls and fittings | ES-1 to ES-9 |
+| [04 Crew](04-crew.md) | Hands, officers, skills and crew scenes | CR-1 to CR-9 |
+| [05 Career](05-career.md) | Age, renown, loss, retirement and the first session | CA-1 to CA-10 |
+| [06 World and people](06-world-people.md) | Nations, callings and personal relationships | WP-1 to WP-11 |
+| [07 Technical plan](07-technical.md) | Architecture, saves, tests and builds | TP-1 to TP-10 |
+| [Evidence](evidence/README.md) | Measurements and prototype patches | |
+
+## Next step
+
+**TP-1, "Send someone a link".** A browser build that keeps its saves, with quieter logging. Then TP-2, TP-3 and CA-3, and five new people play today's game.
+
+## The build order
+
+Work down the list. Keep one gameplay step open at a time. Each step's scope, checks and stop rule are in its own document. **This table settles the order.** Where a document suggests another, follow this one.
+
+| # | Step | What it adds | Needs | Status |
+| ---: | --- | --- | --- | --- |
+| | **Stage A · Share it** | | | |
+| 1 | TP-1 | A link that works, with saves | – | planned |
+| 2 | TP-2 | Tests in seconds | – | planned |
+| 3 | TP-3 | Saves you can trust | TP-1 | planned |
+| 4 | CA-3 | Autosave and Continue | TP-3 | planned |
+| | **Gate 1: five new people play today's game** | | | |
+| | **Stage B · One great duel** | | | |
+| 5 | TP-4 | A separate home for battle rules | TP-2 | planned |
+| 6 | NC-1 | Escape a brig by sailing better | TP-4 | planned |
+| 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | planned |
+| | **Gate 2: do three of five want a second duel?** | | | |
+| 8 | TP-5 | One way to stop time, one screen table | – | planned |
+| 9 | BD-1 | The scene screen. Says who sank you. | – | planned |
+| 10 | NC-3 | Chain and grape, split damage | NC-2 | planned |
+| 11 | BD-3 | Smoke, scars, torn sails, falling colours | NC-2 | planned |
+| 12 | BD-4 | Cannon and other sounds | BD-3 | planned |
+| 13 | NC-4 | Moving crew between jobs | NC-3 | planned |
+| 14 | BD-7 | The chase, the silence, the turning points | BD-3, BD-4 | planned |
+| 15 | NC-5 | Boarding | NC-4 | planned |
+| 16 | BD-5 | The victory scene | BD-1, NC-5 | planned |
+| 17 | NC-6 | Islands and shoals in the fight | NC-5 | planned |
+| | **Gate 3: does a full duel feel epic?** | | | |
+| | **Stage C · It counts** | | | |
+| 18 | CR-2 | Five officer posts, one crew screen | – | planned |
+| 19 | CA-1 | Months, birthdays, ageing faces | – | planned |
+| 20 | TP-6 | One kind of ship for everyone | TP-3 | planned |
+| 21 | NC-7 | The new duel replaces the old one at sea | NC-6, TP-6 | planned |
+| 22 | TP-8 | Skipping months, one record per deed | TP-5, TP-6 | planned |
+| 23 | CA-4 | Lose a ship and carry on. Bank ashore. | CA-1, CA-3, NC-7, TP-8 | planned |
+| 24 | BD-6 | The defeat scene | BD-1, CA-4 | planned |
+| | **Stage D · One rung up** | | | |
+| 25 | ES-1 | The smaller sea. Tag "Classic" first. | TP-2, NC-7 | planned |
+| 26 | ES-2 | No dead ends | ES-1 | planned |
+| 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | planned |
+| 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
+| 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | planned |
+| 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
+| 31 | TP-7 | Ships with their own intentions | TP-6 | planned |
+| 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | planned |
+| 33 | BD-2 | A sail on the horizon | WP-1 | planned |
+| 34 | NC-8 | Each calling fights its own way | NC-7, WP-1 | planned |
+| 35 | ES-5 | Rich cargo draws pursuit | ES-4, WP-1 | planned |
+| 36 | CA-2 | A quieter first quay, and Hailey | CR-2 | planned |
+| 37 | CA-5 | The first 90 minutes, ending in the brig | CA-2, CA-4, ES-4, WP-1 | planned |
+| | **Gate 4: the 90-minute test in [05](05-career.md#playtest-protocol)** | | | |
+| | **Stage E · A whole life** | | | |
+| 38 | CR-3 | Officer skills, levels 1–3 | CR-2, NC-6 | planned |
+| 39 | CR-4 | Morale under pressure | ES-3 | planned |
+| 40 | CA-6 | Renown and titles | CA-1, TP-8 | planned |
+| 41 | CR-5 | Crew scenes on deck | CR-4, BD-1, TP-8 | planned |
+| 42 | CA-7 | Retirement and endings | CA-6 | planned |
+| 43 | CR-6 | A captain who learns from everything | CR-3 | planned |
+| 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | planned |
+| | **Gate 5: the later-life test in [05](05-career.md#playtest-protocol)** | | | |
+| | **Stage F · Nations and names** | | | |
+| 45 | WP-2 | Pirates rob traders, and markets feel it | WP-1 | planned |
+| 46 | WP-3 | News carried by witnesses | WP-2, CA-1, TP-8 | planned |
+| 47 | WP-4 | Lasting friends and enemies | WP-3 | planned |
+| 48 | WP-5 | Taking sides in a war | WP-4 | planned |
+| 49 | WP-6 | Navies and alliances | WP-5 | planned |
+| 50 | WP-7 | Pirate hunters | WP-4, ES-4 | planned |
+| 51 | WP-8 | A blockade, a smuggler, a privateer | WP-6 | planned |
+| 52 | TP-10 | One record for each person | TP-8 | planned |
+| 53 | WP-9 | The first two named people, and a former officer | WP-5, TP-10 | planned |
+| 54 | CR-7 | Officers hurt, gone and back again | CR-5, WP-9 | planned |
+| 55 | CA-9 | Death, and the mate takes over | CA-4, CA-7 | planned |
+| | **Gate 6: does anyone hope to meet a particular captain again?** | | | |
+| | **Stage G · The long haul, in whatever order players ask for** | | | |
+| 56 | ES-6 | Sell a captured ship | ES-5, CA-4 | planned |
+| 57 | ES-7 | Special orders and smuggling | ES-5, WP-7 | planned |
+| 58 | ES-8 | The merchantman | ES-6 | planned |
+| 59 | ES-9 | The frigate and blockade relief | ES-8, CA-7, WP-8 | planned |
+| 60 | WP-10 | The rest of the cast, ageing | WP-7, WP-8, WP-9, CA-8 | planned |
+| 61 | WP-11 | The great rival | WP-10, CA-6 | planned |
+| 62 | CR-8 | Quartermaster, ambitions, old officers | CR-7, CA-1 | planned |
+| 63 | CR-9 | Top skills and more scenes | CR-8 | planned |
+| 64 | CA-10 | A world that remembers your last captain | CA-7, WP-9 | planned |
+| 65 | BD-8 | Drums | BD-7 | planned |
+| 66 | BD-9 | News that gets there first | BD-5, BD-6, WP-3 | planned |
+
+Status moves through *planned, building, playable, played, cut*. **Played** needs a person who didn't build it.
+
+### The gates are real
+
+66 steps is too much for one person to promise. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
+
+- **Gate 2 decides everything after it.** If people don't want a second duel after two rounds of changes, stop and rethink combat. Don't build around it.
+- **Stage D is the first real version of the game.** If only stages A to D are ever finished, there's a complete small game: sail, trade, fight, lose, recover, buy a brig.
+- If stages E or F must shrink, keep ages, endings, one nation at a time and three named people.
+- Two steps in a row that change nothing on screen is a warning. Make the next one visible.
+
+## Rulings on clashes
+
+The documents were written in parallel. These rulings settle where they disagreed.
+
+| Clash | Ruling |
+| --- | --- |
+| Save a fight halfway, or restart it? | Restart from the setup. 01 has been changed to match. |
+| Customs fine: 8g or 16g? | 8g everywhere to start. Test 16g only if smuggling pays too well. |
+| Full crews look too expensive | A full brig costs about 19g a month and a sloop earns about 8g. They're not the same ship. 03's working brig carries about 24 hands, costs about 10g and aims to clear 16g after costs. A full 45 is a fighting choice. ES-4 and ES-5 must show that a raider with a full brig can break even. If not, lower the wage rate, not the hands. |
+| Letter pay: 11g in 05, about 7g in 03 | 03 owns it. Recalculate 05's first-session money table after ES-3. |
+| A replacement sloop: 40g in 03, a 60g debt in 05 | Both. Pay 40g now, or take the worn one and owe 60g. |
+| What a new career inherits | 05's list, with no national standing. One friend and one enemy may start at +15 and −15. |
+| 05 names a lookout and a surgeon | The Navigator covers dim eyes. The Quartermaster covers old fever. |
+| 01 lists a master-at-arms | The First mate leads boarders. |
+| 05 needs a pirate lord and a rival merchant, and 06 has neither | Let Silas Crane, the first pirate you meet, grow into the pirate lord if he survives. Otherwise his successor takes the part. Pick the rival merchant from traders already in the world. Work out both in WP-10. |
+| Regard stored in two places | One value per person, owned by 06 |
+| Two scene engines, in 02 and 04 | BD-1 builds the screen. CR-5 adds triggers and prices. |
+| Rules frozen in a save, or following the build? | Careers follow the build. |
+| Victory and build-up came late in 07's order | Moved into stage B, because the owner wants battles to feel epic from the first version. |
+
+## What we know and don't
+
+**Measured by scripts:** sharing built worlds cuts root tests from 158 to 16 seconds. In 25-year bot careers on 40 maps, trade earned a median 8.2g a month and letters 1.9g. Two ships sitting still and firing always badly hurt each other.
+
+**Not known by anyone yet:**
+
+- Whether a well-sailed sloop really beats a badly sailed brig. NC-2 is the first test.
+- Whether income holds once pirates and dangerous fights exist.
+- Whether 6–9 hours is right for a career.
+- Whether any of it is fun.
+
+## Keeping this true
+
+- Code beats this folder about the present. The foundation beats everything about the future.
+- Update a step's status in the same pull request that builds it. Update section 2 of its document too.
+- Only the document that owns a number may change it. Give the reason.
+- Put new measurements in `evidence/` with a date and commit. Mark old ones wrong instead of editing them.
+- Write down what players did, in their words, under each gate.

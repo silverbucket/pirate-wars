@@ -1,0 +1,265 @@
+diff --git a/zz_battle_test.go b/zz_battle_test.go
+new file mode 100644
+index 0000000..0fd8c5d
+--- /dev/null
++++ b/zz_battle_test.go
+@@ -0,0 +1,102 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"testing"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/sailing"
++	"pirate-wars/cmd/world"
++)
++
++func setupFight(seed uint64) *GameState {
++	gs := fresh(seed)
++	// sail to open water: move player beside first refusing trader
++	for i := range gs.npcs.GetList() {
++		s := &gs.npcs.GetList()[i]
++		if s.TraderHands() < gs.demandStrength(s) || s.TraderAmount() < 2 { continue }
++		for _, d := range common.Directions {
++			p := common.AddDirection(s.GetPos(), d)
++			if common.Inbounds(p) && gs.world.IsPassableByBoat(p) && !gs.buildOccupancy().IsOccupied(p, "") {
++				gs.player.SetPos(p); gs.player.SetSail(sailing.SailFull)
++				gs.hailShip(s); gs.demandCargo()
++				if s.Response() != npc.Refused { return nil }
++				gs.startBattle()
++				if !gs.fighting() { return nil }
++				gs.cutter = nil
++				return gs
++			}
++		}
++	}
++	return nil
++}
++
++func TestProbeBattle(t *testing.T) {
++	for _, policy := range []string{"passive-F", "spin-F", "beam-F", "beam-RthenF", "furled-idle"} {
++		win, n, sunk := 0, 0, 0
++		var hull, secs []float64
++		ends := map[string]int{}
++		for seed := uint64(0); seed < 60; seed++ {
++			gs := setupFight(seed)
++			if gs == nil { continue }
++			n++
++			ship := gs.quarry()
++			start := gs.clock.CurrentTick()
++			if policy == "furled-idle" { gs.player.SetSail(sailing.SailFurled) }
++			for i := 0; i < 130 && gs.fighting(); i++ {
++				gs.paused = false; ViewType = world.ViewTypeMainMap
++				switch policy {
++				case "spin-F":
++					for range 2 { gs.turnMarks(-1) }
++					gs.volley(false)
++				case "beam-F", "beam-RthenF":
++					// steer to put target abeam, choosing the nearer side, biased to close when far
++					from, to := gs.player.GetPos(), ship.GetPos()
++					want := math.Atan2(float64(to.X-from.X), -float64(to.Y-from.Y))
++					off := math.Pi / 2
++					if gs.rangeTo(ship) > 3 { off = math.Pi / 3 }
++					diff := func(a float64) float64 { return math.Remainder(a-gs.bearing(), 2*math.Pi) }
++					a, b := diff(want-off), diff(want+off)
++					d := a
++					if math.Abs(b) < math.Abs(a) { d = b }
++					for range 6 { if math.Abs(d) > .12 { s := 1.0; if d < 0 { s = -1 }; gs.turnMarks(s); d -= s*.098 } }
++					gs.volley(policy == "beam-RthenF" && gs.pursuit.Battle.Rigging == 0)
++				case "passive-F": gs.volley(false)
++				}
++				gs.processTick()
++				if gs.damage >= maxDamage { sunk++; break }
++			}
++			if ship.Response() == npc.Yielded { win++ } else { ends[gs.activeNotice()]++ }
++			hull = append(hull, float64(gs.damage)); secs = append(secs, float64(gs.clock.CurrentTick()-start)*.25)
++		}
++		fmt.Printf("BATTLE %-12s n=%d win %.0f%% sunk %d hull lost mean %.0f secs med %.0f\n", policy, n, 100*float64(win)/float64(n), sunk, mean(hull), med(secs))
++	}
++	var clash, board, hands []float64; ref := 0
++	for seed := uint64(0); seed < 30; seed++ { gs := fresh(seed)
++		for i := range gs.npcs.GetList() { s := &gs.npcs.GetList()[i]; if s.TraderHands() < gs.demandStrength(s) { continue }; ref++
++			_, c := gs.clashCost(s); _, _, w := gs.boardingCost(s); clash = append(clash, float64(c)); board = append(board, float64(w)); hands = append(hands, float64(s.TraderHands())) } }
++	fmt.Printf("REFUSERS clash hull med %.0f, board wounded med %.0f, hands med %.0f max %.0f\n", med(clash), med(board), med(hands), maxf(hands))
++}
++
++func TestProbeTitle(t *testing.T) {
++	var secs []float64
++	for seed := uint64(0); seed < 30; seed++ {
++		gs := fresh(seed); gs.company.Officer.XP = 1
++		gs.company.Profile.Background = "Packet runner"
++		keys := 0
++		for gs.company.Deliveries < 3 && gs.clock.CurrentTick() < 20000 {
++			ViewType = world.ViewTypeMainMap; gs.paused = false
++			gs.handleKeyPress("Enter"); keys++
++			if gs.company.Deliveries >= 3 { break }
++			for gs.stores.Food < 6 && gs.hold.Gold >= 12 { gs.buyFood() }
++			gs.takeLetter(); keys++; dest := gs.job.destination
++			gs.handleKeyPress("Escape"); keys++
++			ViewType = world.ViewTypeMainMap; gs.handleKeyPress("N"); keys++
++			for i := 0; i < 4000; i++ { gs.paused = false; gs.processTick(); if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest { break }; if !gs.course.Active { gs.startCourse() } }
++		}
++		secs = append(secs, float64(gs.clock.CurrentTick())*.25)
++	}
++	fmt.Printf("TITLE default captain goal: %q; real secs @1x med %.0f\n", goalFor("x").title, med(secs))
++}
+diff --git a/zz_probe_test.go b/zz_probe_test.go
+new file mode 100644
+index 0000000..d26f4ea
+--- /dev/null
++++ b/zz_probe_test.go
+@@ -0,0 +1,151 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"sort"
++	"testing"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/window"
++	"pirate-wars/cmd/world"
++
++	"go.uber.org/zap"
++)
++
++const probeSeeds = 30
++
++func med(v []float64) float64 { if len(v)==0 {return -1}; s := append([]float64{}, v...); sort.Float64s(s); return s[len(s)/2] }
++func mean(v []float64) float64 { t := 0.0; for _, x := range v { t += x }; return t / float64(max(1,len(v))) }
++
++func fresh(seed uint64) *GameState { ViewType = world.ViewTypeMainMap; return newVoyage(zap.NewNop().Sugar(), seed) }
++
++// courier bot: letters only, crew steers.
++func TestProbeCourier(t *testing.T) {
++	var goldDay, ticksPer, keysPer, seen, alongside, gapMax, alive, moraleEnd []float64
++	idle := []float64{}
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		gs.company.Officer.XP = 1
++		start := gs.hold.Gold
++		keys, visTicks, sea, runs, along, gap, gmax := 0, 0, 0, 0, 0, 0, 0
++		k := func(s string) { keys++; gs.handleKeyPress(s) }
++		for d := 0; d < 6; d++ {
++			if gs.adjacentDockTown() == nil { break }
++			ViewType = world.ViewTypeMainMap; gs.paused = false
++			k("Enter")
++			if gs.dockTown == nil { break }
++			for gs.stores.Food < maxFood && gs.hold.Gold >= 12 { gs.buyFood() }
++			if gs.job.destination == "" { break }
++			gs.takeLetter(); keys++
++			dest := gs.job.destination
++			k("Escape")
++			ViewType = world.ViewTypeMainMap
++			k("N")
++			ok := false
++			t0 := gs.clock.CurrentTick()
++			for i := 0; i < 3000; i++ {
++				if ViewType != world.ViewTypeMainMap { break }
++				gs.paused = false
++				gs.processTick()
++				sea++
++				vp := window.GetViewportRegion(gs.player.GetPos())
++				v := false
++				for _, n := range gs.npcs.GetList() { if vp.IsPositionWithin(n.GetPos()) { v = true; break } }
++				if v { visTicks++; gap = 0 } else { gap++; gmax = max(gmax, gap) }
++				if len(gs.nearbyShips()) > 0 { along++ }
++				if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest { ok = true; break }
++				if !gs.course.Active { gs.startCourse(); if gs.course.Active { keys++ } }
++			}
++			if !ok { break }
++			runs++
++			ticksPer = append(ticksPer, float64(gs.clock.CurrentTick()-t0))
++		}
++		if gs.adjacentDockTown() != nil { ViewType = world.ViewTypeMainMap; gs.handleKeyPress("Enter") }
++		days := float64(gs.clock.CurrentTick()) / 240
++		if runs > 0 {
++			goldDay = append(goldDay, float64(gs.hold.Gold-start)/days)
++			keysPer = append(keysPer, float64(keys)/float64(runs))
++			seen = append(seen, float64(visTicks)/float64(sea)); alongside = append(alongside, float64(along)/float64(sea)); gapMax = append(gapMax, float64(gmax)*.25)
++			moraleEnd = append(moraleEnd, float64(gs.stores.Morale))
++		} else { idle = append(idle, float64(seed)) }
++		alive = append(alive, float64(runs))
++		fmt.Printf("seed %d runs %d days %.1f gold %d->%d morale %d hull %d vis %.0f%% notice %q\n", seed, runs, days, start, gs.hold.Gold, gs.stores.Morale, 100-gs.damage, 100*float64(visTicks)/float64(max(1,sea)), gs.activeNotice())
++	}
++	fmt.Printf("COURIER runs mean %.1f/6 stuck seeds %v; gold/day med %.1f; crossing ticks med %.0f (=%.0fs @1x); keys/run %.1f; ship visible med %.0f%%; alongside %.1f%%; longest empty gap med %.0fs; morale med %.0f\n", mean(alive), idle, med(goldDay), med(ticksPer), med(ticksPer)*.25, mean(keysPer), 100*med(seen), 100*med(alongside), med(gapMax), med(moraleEnd))
++}
++
++// idle bot: never leave port.
++func TestProbeIdle(t *testing.T) {
++	for seed := uint64(0); seed < 6; seed++ {
++		gs := fresh(seed)
++		i := 0
++		for ; i < 240*40 && ViewType == world.ViewTypeMainMap; i++ { gs.paused = false; gs.processTick() }
++		fmt.Printf("IDLE seed %d ended day %.1f view %d morale %d gold %d\n", seed, float64(i)/240, ViewType, gs.stores.Morale, gs.hold.Gold)
++	}
++}
++
++func sellVal(t *GameState, port int, g economy.Good, q int) int {
++	m := *t.towns.GetTowns()[port].Market(); c := economy.NewCargoHold(q); c.Add(g, q); gold := 0
++	economy.SellToTown(&m, &c, &gold, t.economyCfg, g, q); return gold
++}
++
++// all pair arbitrage + geography
++func TestProbeTrade(t *testing.T) {
++	var near, best5, best, bestNear, pairs, contactsWithin []float64
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		ports := gs.towns.GetTowns()
++		for i := 0; i < 1500 ; i++ { gs.paused=false; gs.hold.Gold=1000; gs.stores.Food=8; gs.stores.Morale=80; gs.processTick() }
++		prof, tot := 0, 0
++		for a := range ports {
++			nd := 1e9; ni := 0
++			for b := range ports { if a != b { d := cutterRange(ports[a].GetPos(), ports[b].GetPos()); if d < nd { nd, ni = d, b } } }
++			near = append(near, nd)
++			top := -99
++			topN := -99
++			for b := range ports { if a == b { continue }
++				for _, g := range economy.AllGoods {
++					for q := 1; q <= 20; q++ {
++						m := *ports[a].Market(); c := economy.NewCargoHold(20); gold := 50
++						if economy.BuyFromTown(&m, &c, &gold, gs.economyCfg, g, q) != q { break }
++						p := gold - 50 + sellVal(gs, b, g, q)
++						if q == 5 { tot++; if p > 0 { prof++ }; best5 = append(best5, float64(p)) }
++						if p > top { top = p }
++						if b == ni && p > topN { topN = p }
++					}
++				}
++			}
++			best = append(best, float64(top)); bestNear = append(bestNear, float64(topN))
++		}
++		pairs = append(pairs, float64(prof)/float64(max(1,tot)))
++		_ = contactsWithin
++	}
++	fmt.Printf("TRADE nearest port straight-line med %.0f tiles; share of 5-unit port pairs profitable %.0f%%; 5-unit profit mean %.1fg med %.1f; best profit anywhere on map w/50g med %.0fg; best to nearest port med %.0fg\n", med(near), 100*mean(pairs), mean(best5), med(best5), med(best), med(bestNear))
++}
++
++func TestProbePrizes(t *testing.T) {
++	var yield, val, density []float64
++	first := []float64{}
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		y, n := 0, 0
++		for i := range gs.npcs.GetList() { s := &gs.npcs.GetList()[i]; n++; if s.TraderHands() < gs.demandStrength(s) { y++ }
++			val = append(val, .8*float64(gs.prizeSize(s)*gs.economyCfg.Price(s.TraderGood()))) }
++		yield = append(yield, float64(y)/float64(n))
++		// sample random water viewports
++		c := 0; tot := 0
++		for x := 10; x < 790; x += 13 { for yy := 10; yy < 790; yy += 13 { p := common.Coordinates{X: x, Y: yy}; if !gs.world.InOcean(p) { continue }; tot++
++			vp := window.GetViewportRegion(p); for _, s := range gs.npcs.GetList() { if vp.IsPositionWithin(s.GetPos()) { c++; break } } } }
++		density = append(density, float64(c)/float64(tot))
++		// wait at berth until first adjacent ship
++		i := 0
++		for ; i < 6000 && len(gs.nearbyShips()) == 0; i++ { gs.paused=false; gs.hold.Gold=1000; gs.stores.Food=8; gs.stores.Morale=80; ViewType = world.ViewTypeMainMap; gs.processTick() }
++		first = append(first, float64(i)*.25)
++	}
++	fmt.Printf("PRIZE yield share at start %.0f%%; prize resale ~ mean %.0fg max %.0f; ocean viewports with any ship %.0f%%; first ship alongside at berth med %.0fs real\n", 100*mean(yield), mean(val), maxf(val), 100*mean(density), med(first))
++	_ = npc.Refused; _ = math.Pi
++}
++func maxf(v []float64) float64 { m := v[0]; for _, x := range v { m = max(m, x) }; return m }
