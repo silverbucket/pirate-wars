@@ -105,7 +105,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		rate = "Paused"
 	}
 	drawTextRight(dst, rate, right, 13, gfx.FaceHeading(), colorHeadingNeedle)
-	drawTextFace(dst, s.Date, x+56, 35, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, gs.dateLine(), x+56, 35, gfx.FaceMedium(), colorText)
 	wheelIcon.draw(dst, cx-94, 50, 188)
 	drawCompass(dst, image.Rect(cx-64, 78, cx+64, 206), gs.bearing(), gs.windAngle(), gs.wind)
 	cursor := image.Pt(ebiten.CursorPosition())

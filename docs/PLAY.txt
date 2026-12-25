@@ -17,7 +17,8 @@ Escape returns to the game. Space pauses or resumes sailing.
 The calendar
 Your career begins on 1 March 1690. A month takes about a minute at
 normal speed and time stops in port. The crew eats every month and is
-paid every second month. Crossings take days or weeks.
+paid every second month. Crossings take days or weeks. You start at 20
+and turn a year older each March.
 
 Battle at Crown Reef
 Press B at the title, then Space to start sailing. Steer with A and D.

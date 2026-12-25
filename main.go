@@ -243,6 +243,7 @@ func (gs *GameState) processTick() {
 		if gs.stores.Morale > 0 {
 			gs.expeditionTick()
 		}
+		gs.birthdayTick()
 	}
 	// A battle that just ended speaks first. Any other crisis waits a tick.
 	if gs.inScene() {

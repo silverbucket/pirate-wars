@@ -1,0 +1,172 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+const yearTicks = economy.TicksPerMonth * economy.MonthsPerYear
+
+func birthdays(gs *GameState) (lines []string) {
+	for _, e := range gs.history {
+		if strings.HasPrefix(string(e.Event), "You turn ") {
+			lines = append(lines, string(e.Event))
+		}
+	}
+	return lines
+}
+
+func TestCaptainAgesOnTheCalendar(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.hold.Gold = 500
+	for month := 1; month <= 12; month++ {
+		if gs.captainAge() != 20 || len(birthdays(gs)) != 0 {
+			t.Fatalf("aged %d before month 12, log %q", gs.captainAge(), birthdays(gs))
+		}
+		gs.stores.Food = maxFood
+		// Calm water and no storms: only the calendar matters here.
+		for range economy.TicksPerMonth {
+			gs.damage = 0
+			// A year passes here in a moment, so drop banners it would have outlived.
+			gs.notice = notice{}
+			gs.processTick()
+		}
+	}
+	if gs.clock.CurrentTick() != yearTicks || gs.captainAge() != 21 {
+		t.Fatalf("tick %d, age %d", gs.clock.CurrentTick(), gs.captainAge())
+	}
+	if got := birthdays(gs); len(got) != 1 || got[0] != "You turn 21. One year at sea." || !strings.Contains(gs.dateLine(), "March 1691 · Age 21") {
+		t.Fatalf("birthdays %q on %s", got, gs.dateLine())
+	}
+	if !strings.HasPrefix(gs.activeNotice(), "You turn 21") {
+		t.Fatalf("birthday lost behind %q", gs.activeNotice())
+	}
+	// Reloading on the birthday must not celebrate it again.
+	loaded, err := gs.snapshot().restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ViewType, loaded.paused = world.ViewTypeMainMap, false
+	loaded.processTick()
+	if loaded.captainAge() != 21 || len(birthdays(loaded)) != 1 {
+		t.Fatalf("after reload aged %d with %q", loaded.captainAge(), birthdays(loaded))
+	}
+}
+
+func TestWarningsKeepTheBannerOnBirthdays(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.stores.Food, gs.stores.Portions = 0, 0
+	gs.clock = economy.ClockAt(yearTicks - 1)
+	gs.processTick()
+	if !strings.HasPrefix(gs.activeNotice(), "Stores ran out") || len(birthdays(gs)) != 1 {
+		t.Fatalf("notice %q, log %q", gs.activeNotice(), birthdays(gs))
+	}
+}
+
+func TestFacesFollowTheCaptainNotTheOfficers(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	face := gs.face(0)
+	gs.castPortraits()
+	officers := gs.portraits
+	last := -1
+	var changed []int
+	for age := careerAge; age <= 65; age++ {
+		gs.clock = economy.ClockAt((age - careerAge) * yearTicks)
+		if gs.captainAge() != age {
+			t.Fatalf("wanted %d, got %d", age, gs.captainAge())
+		}
+		_, cell := captainPortrait(face, gs.captainAge())
+		if last >= 0 && cell != last {
+			if cell != last+1 || gs.birthdayText() == "" || faceLines[age] == "" {
+				t.Fatalf("at %d the face jumped from %d to %d: %q", age, last, cell, gs.birthdayText())
+			}
+			changed = append(changed, age)
+		}
+		last = cell
+		gs.castPortraits()
+		for id, cell := range officers {
+			if gs.portraits[id] != cell {
+				t.Fatalf("an officer’s face changed when the captain turned %d", age)
+			}
+		}
+	}
+	if len(changed) != 4 || changed[0] != 28 || changed[1] != 36 || changed[2] != 44 || changed[3] != 52 {
+		t.Fatalf("faces changed at %v", changed)
+	}
+	// An empty sloop assignment also has Home 0. It must not supply
+	// the first mate's age when rebuilding the memorial portrait.
+	gs.loseOfficer(0)
+	gs.castPortraits()
+	if id := gs.face(1); gs.portraits[id] != officers[id] {
+		t.Fatal("first mate’s portrait changed in the memorial")
+	}
+}
+
+func TestEveryoneStartsYoungEnough(t *testing.T) {
+	seen := map[int]bool{}
+	for seed := range uint64(500) {
+		if age := generatedCharacter(seed, 0).Age; age != careerAge {
+			t.Fatalf("seed %d starts a captain at %d", seed, age)
+		}
+		for id := 1; id <= 6; id++ {
+			age := generatedCharacter(seed, id).Age
+			if age < minAge || age > oldestOfficer {
+				t.Fatalf("seed %d officer %d is %d", seed, id, age)
+			}
+			seen[age] = true
+		}
+	}
+	if len(seen) != oldestOfficer-minAge+1 {
+		t.Fatalf("only %d ages appear", len(seen))
+	}
+	// Ages moved, nothing else did. These are Hailey’s traits before the change.
+	h := generatedCharacter(42, 1)
+	if h.Traits != ([2]string{"Generous", "Wary"}) {
+		t.Fatalf("seeded crew changed: %+v", h)
+	}
+}
+
+func TestLongCareersAndDeathsReload(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.clock = economy.ClockAt(30*yearTicks + 5)
+	gs.company.Officers = []officer{gs.recruits[0]}
+	joined := gs.recruits[0].Profile.Age
+	gs.loseOfficer(len(gs.company.Officers) - 1)
+	if got := gs.company.Memorial[0].Age; got != joined+30 {
+		t.Fatalf("remembered at %d, want %d", got, joined+30)
+	}
+	s := gs.snapshot()
+	bad := s.Company.Memorial[0].Age
+	s.Company.Memorial[0].Age = maxAge + 31
+	if _, err := s.restore(gs.logger); err == nil {
+		t.Fatal("accepted an impossible age")
+	}
+	s.Company.Memorial[0].Age = bad
+	if gs.company.Command.ID != 0 || !strings.Contains(gs.captainScreen().rows[0].subtext, "Age 50") || !strings.Contains(gs.careerScreen().subtitle, "Age 50") {
+		t.Fatal("record shows the wrong age")
+	}
+	gs.company.Command.ID = 3
+	if got := gs.birthdayText(); got != "You turn 50." {
+		t.Fatalf("successor told %q", got)
+	}
+}
+
+func TestHelmDateFits(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.clock = economy.ClockAt(30*yearTicks + 6*economy.TicksPerMonth)
+	if got, room := gfx.TextWidthFace(gs.dateLine(), gfx.FaceMedium()), sidePanelRect.Dx()-24-56; got > room {
+		t.Fatalf("%q takes %d of %d pixels", gs.dateLine(), got, room)
+	}
+}

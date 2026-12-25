@@ -55,7 +55,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Gate 3: the owner plays a full duel** | | | |
 | | **Stage C · It counts** | | | |
 | 18 | CR-2 | Five officer posts, one crew screen | – | playable |
-| 19 | CA-1 | Months, birthdays, ageing faces | – | building |
+| 19 | CA-1 | Months, birthdays, ageing faces | – | playable |
 | 20 | TP-6 | One kind of ship for everyone | TP-3 | planned |
 | 21 | NC-7 | The new duel replaces the old one at sea | NC-6, TP-6 | planned |
 | 22 | TP-8 | Skipping months, one record per deed | TP-5, TP-6 | planned |

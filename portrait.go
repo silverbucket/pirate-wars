@@ -30,6 +30,9 @@ func (gs *GameState) castPortraits() {
 	// A custom captain in an older save could swap a future graduate’s
 	// portrait slot before their name was generated.
 	styles := portraitStyles
+	// Faces follow the age a sailor had when the career began, so they never
+	// change on a birthday. Officers in older saves keep their recorded age.
+	ages := map[int]int{gs.company.Command.ID - 1: gs.company.Profile.Age}
 	recoverStyle := func(home int, name string) {
 		if home > common.TotalTowns && home+1 < len(gs.faces) {
 			if style := common.CrewNameStyle(name); style != common.AnyName {
@@ -43,6 +46,7 @@ func (gs *GameState) castPortraits() {
 	}
 	for _, h := range gs.company.people() {
 		recoverStyle(h.Home, h.Name)
+		ages[h.Home] = h.Profile.Age
 	}
 	used := map[int]bool{}
 	gs.portraits = make(map[int]int)
@@ -50,7 +54,10 @@ func (gs *GameState) castPortraits() {
 		if home == 0 {
 			continue
 		}
-		age := generatedCharacter(gs.seed, home).Age
+		age, known := ages[home-1]
+		if !known {
+			age = generatedCharacter(gs.seed, home).Age
+		}
 		cell := choosePortrait(gs.seed, styles[face], age, used)
 		gs.portraits[portraitCount+face] = cell
 		used[cell] = true
@@ -101,7 +108,7 @@ var savedFaces = [portraitCount]int{
 
 func captainPortrait(id, age int) (string, int) {
 	stage := 0
-	for _, threshold := range [...]int{25, 38, 53, 68} {
+	for _, threshold := range faceAges {
 		if age >= threshold {
 			stage++
 		}
@@ -113,7 +120,7 @@ func (gs *GameState) drawPortrait(dst *ebiten.Image, id, x, y, size int) {
 	var file string
 	var cell int
 	if id < portraitCount {
-		age := gs.company.Profile.Age
+		age := gs.captainAge()
 		if gs.company.Command.ID != 0 {
 			for _, e := range gs.company.Memorial {
 				if e.Home == -1 {

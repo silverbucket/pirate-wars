@@ -131,7 +131,7 @@ func (gs *GameState) personScreen() overlayScreen {
 	if post == "" {
 		post = "No post"
 	}
-	about := fmt.Sprintf("%s   ·   %s   ·   Age %d   ·   %d XP", post, h.Background, h.Profile.Age, h.XP)
+	about := fmt.Sprintf("%s   ·   %s   ·   Age %d   ·   %d XP", post, h.Background, gs.age(&h.Profile), h.XP)
 	card := gs.personRow(gs.face(h.Home+1), h.Name, about, &h.Profile)
 	card.cols = append([]tableCol{{text: h.trustLabel(c.Command.ID), color: h.trustColor(c.Command.ID)}}, card.cols...)
 	card.quoteLines = append([]string{h.trustReason(c.Command.ID)}, card.quoteLines...)
@@ -381,7 +381,7 @@ func (gs *GameState) captainRow() overlayRow {
 func (gs *GameState) captainScreen() overlayScreen {
 	c := &gs.company
 	p := &c.Profile
-	card := gs.personRow(gs.face(c.Command.ID), c.Captain, fmt.Sprintf("Captain (you)   ·   %s   ·   Age %d   ·   %d XP", p.Background, p.Age, c.captainXP()), p)
+	card := gs.personRow(gs.face(c.Command.ID), c.Captain, fmt.Sprintf("Captain (you)   ·   %s   ·   Age %d   ·   %d XP", p.Background, gs.age(p), c.captainXP()), p)
 	if p.TreatBy == 0 && p.Scars > 0 {
 		card.quoteLines[0] = "Another untreated wound would kill you."
 	} else if p.TreatBy != 0 {

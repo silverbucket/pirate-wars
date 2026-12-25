@@ -214,7 +214,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	}
 	drawBoard(dst, panel.Inset(-14))
 	x, y, right := panel.Min.X+overlayPadding, panel.Min.Y, panel.Max.X-overlayPadding
-	day := gs.clock.Date().MonthYear()
+	day := gs.dateLine()
 	coins, food := gs.hold.Gold, gs.stores.Food
 	if ViewType == world.ViewTypeCreator {
 		start := gs.outfit(gs.creator.departure)

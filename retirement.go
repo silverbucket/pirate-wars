@@ -81,7 +81,7 @@ func careerKeyMap() KeyMap {
 func (gs *GameState) careerScreen() overlayScreen {
 	c := &gs.company
 	title := "Career"
-	cause := "You · Captain " + c.Captain
+	cause := fmt.Sprintf("You · Captain %s · Age %d", c.Captain, gs.captainAge())
 	if gs.ending == retiredCareer {
 		title = "Retired"
 		cause += " · " + gs.adjacentDockTown().GetName()

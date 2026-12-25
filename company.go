@@ -204,7 +204,7 @@ func (c *shipCompany) valid() bool {
 		if e.XP < 0 || (e.Home == -1 || e.XP == 0) && e.Post != "Captain" {
 			return false
 		}
-		if e.Home < -1 || e.Home > lastHeroID || seen[e.Home] || e.Name == "" || names[e.Name] || e.Age < minAge || e.Age > maxAge || e.Background == "" || e.Post == "" {
+		if e.Home < -1 || e.Home > lastHeroID || seen[e.Home] || e.Name == "" || names[e.Name] || e.Age < minAge || e.Background == "" || e.Post == "" {
 			return false
 		}
 		seen[e.Home], names[e.Name] = true, true
