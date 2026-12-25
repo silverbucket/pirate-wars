@@ -464,7 +464,7 @@ func (gs *GameState) validFleet() bool {
 	if !gs.company.knownCaptain(f.OrderedBy) {
 		return false
 	}
-	if f.MissedPay < 0 || f.MissedPay > gs.clock.CurrentTick()/(2*gs.clock.TicksPerDay()) || gs.missesLeft() < 0 {
+	if f.MissedPay < 0 || f.MissedPay > gs.clock.CurrentTick()/(2*economy.TicksPerMonth) || gs.missesLeft() < 0 {
 		return false
 	}
 	if gs.sloopClaimed() {

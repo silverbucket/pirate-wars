@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 )
 
@@ -41,7 +42,7 @@ func (gs *GameState) board() {
 	leader.Health -= boardingInjury
 	if leader.Health <= boardingInjury {
 		leader.Mortal = leader.Scars > 0
-		leader.TreatBy = gs.clock.CurrentTick() + gs.clock.TicksPerDay()
+		leader.TreatBy = gs.clock.CurrentTick() + economy.TicksPerMonth
 		gs.travelRate, gs.tickProgress = 1, 0
 	}
 	gs.company.Wounded += wounds
@@ -50,9 +51,9 @@ func (gs *GameState) board() {
 		hero.XP++
 	}
 	if leader.TreatBy != 0 {
-		msg := fmt.Sprintf("%s · Treat by %s · Crew (K), Wounded (X)", name, gs.returnTime(leader.TreatBy))
+		msg := fmt.Sprintf("%s · Treat within %s · Crew (K), Wounded (X)", name, gs.daysLeft(leader.TreatBy))
 		if leader.Mortal {
-			msg = fmt.Sprintf("%s will die without care by %s · Crew (K), Wounded (X)", name, gs.returnTime(leader.TreatBy))
+			msg = fmt.Sprintf("%s dies in %s without care · Crew (K), Wounded (X)", name, gs.daysLeft(leader.TreatBy))
 		}
 		gs.setNotice(msg)
 		gs.record(logEntry{Event: logEvent(msg)})
@@ -64,25 +65,25 @@ func (gs *GameState) boardRow(ship *npc.Npc) overlayRow {
 	name, leader, wounds := gs.boardingCost(ship)
 	ready := gs.company.readyHands()
 	row := overlayRow{kind: rowCallout, text: fmt.Sprintf("%s · Board for surrender", name), accentColor: colorWarn,
-		subtext: fmt.Sprintf("%d wounded · %d ready · Meals to recover %d · +2 notoriety", wounds, ready-wounds, gs.company.nightsToRecover(wounds))}
+		subtext: fmt.Sprintf("%d wounded · %d ready · %s to recover · +2 notoriety", wounds, ready-wounds, economy.CountMonths(gs.company.monthsToRecover(wounds)))}
 	switch {
 	case gs.prizeSize(ship) == 0:
 		row.subtext = "No room for a prize."
 	case leader.TreatBy != 0:
-		row.subtext = "Treat in Crew (K, X) before " + gs.returnTime(leader.TreatBy)
+		row.subtext = "Treat in Crew (K, X) within " + gs.daysLeft(leader.TreatBy)
 	case leader.Health <= boardingInjury:
-		row.subtext = fmt.Sprintf("Health %d · Need over %d. Rest after a meal or change leader.", leader.Health, boardingInjury)
+		row.subtext = fmt.Sprintf("Health %d · Need over %d. Rest a month or change leader.", leader.Health, boardingInjury)
 	case ready <= wounds:
 		row.subtext = fmt.Sprintf("Unsafe · %d ready, %d injuries expected. Keep one on duty.", ready, wounds)
 	default:
 		row.text = fmt.Sprintf("%s · Board · Health %d → %d", name, leader.Health, leader.Health-boardingInjury)
 		if leader.Health-boardingInjury <= boardingInjury {
-			row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat within 24h or scar", wounds)
+			row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat in a month or scar", wounds)
 			if leader != &gs.company.Profile {
-				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat in 24h or scar", wounds)
+				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Treat in a month or scar", wounds)
 			}
 			if leader.Scars > 0 {
-				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Leader dies without care in 24h", wounds)
+				row.subtext = fmt.Sprintf("%d wounded · +2 notoriety · Leader dies in a month without care", wounds)
 			}
 		}
 		if penalty := gs.company.watchPenalty(ready - wounds); penalty > 0 {

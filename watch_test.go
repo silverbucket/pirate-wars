@@ -81,7 +81,7 @@ func TestWatchAlertModes(t *testing.T) {
 		t.Fatal("Ignore changed the voyage")
 	}
 	gs.watch[watchPay] = watchPause
-	gs.clock = economy.ClockAt(240, 480)
+	gs.clock = economy.ClockAt(480)
 	gs.upkeepTick()
 	if !gs.paused || len(gs.history) != 2 || gs.history[1].Gold != -wages {
 		t.Fatal("payday must pause with exactly one payment")

@@ -57,7 +57,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	beach := gs.snapshot()
 	keys("Enter")
 	if !gs.expeditionOpen || gs.trailCost(0) != 1 || gs.trailCost(1) != 3 {
-		t.Fatal("missing midnight meal in forecast")
+		t.Fatal("missing the month’s food in forecast")
 	}
 	gs.stores.Food = 2
 	keys("2")

@@ -23,9 +23,9 @@ func (t *Town) Industry() Industry {
 	}
 }
 
-// NightlyChange reports actual units, including a partial day's output
+// MonthlyChange reports actual units, including a partial month's output
 // near capacity. A delivery above the local production cap stays in port.
-func (t *Town) NightlyChange(cfg economy.Config) (made, used int) {
+func (t *Town) MonthlyChange(cfg economy.Config) (made, used int) {
 	industry := t.Industry()
 	_, capacity := cfg.StockRange(industry.Product)
 	return min(3, max(0, capacity-t.market.Stock(industry.Product))), min(3, t.market.Stock(industry.Demand))
@@ -33,7 +33,7 @@ func (t *Town) NightlyChange(cfg economy.Config) (made, used int) {
 
 func (t *Town) AdvanceMarket(cfg economy.Config) {
 	industry := t.Industry()
-	made, used := t.NightlyChange(cfg)
+	made, used := t.MonthlyChange(cfg)
 	t.market.AddStock(industry.Product, made)
 	t.market.RemoveStock(industry.Demand, used)
 	t.market.RecalcBuyPrices(cfg)

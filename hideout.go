@@ -4,13 +4,14 @@ import (
 	"fmt"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/sailing"
 )
 
 const (
-	hideoutTrail = 2
-	hideoutStock = 2
-	hideoutDays  = 4
+	hideoutTrail  = 2
+	hideoutStock  = 2
+	hideoutMonths = 4
 )
 
 type hideout struct {
@@ -26,7 +27,7 @@ func (gs *GameState) validHideout() bool {
 		return true
 	}
 	if h.Food == 0 {
-		delay := hideoutDays * gs.clock.TicksPerDay()
+		delay := hideoutMonths * economy.TicksPerMonth
 		if h.Refill < delay || h.Refill-delay > gs.clock.CurrentTick() {
 			return false
 		}
@@ -56,7 +57,7 @@ func (gs *GameState) hideoutFood() int {
 func (gs *GameState) hideoutBlock() string {
 	switch {
 	case gs.hideoutFood() == 0:
-		return "Refills " + gs.returnTime(gs.hideout.Refill)
+		return "Refills in " + gs.timeLeft(gs.hideout.Refill)
 	case gs.stores.Food == maxFood:
 		return "Food locker full"
 	case gs.player.GetSail() != sailing.SailFurled || !gs.manual():
@@ -70,7 +71,7 @@ func (gs *GameState) hideoutHint() string {
 	if reason := gs.hideoutBlock(); reason != "" {
 		return reason
 	}
-	return fmt.Sprintf("Enter takes %d rations. Refills %d days after emptying.", min(gs.hideoutFood(), maxFood-gs.stores.Food), hideoutDays)
+	return fmt.Sprintf("Enter takes %d rations. Refills %d months after emptying.", min(gs.hideoutFood(), maxFood-gs.stores.Food), hideoutMonths)
 }
 
 func (gs *GameState) collectHideout() {
@@ -87,7 +88,7 @@ func (gs *GameState) collectHideout() {
 	gs.hideout.Food = available - take
 	gs.hideout.Refill = 0
 	if gs.hideout.Food == 0 {
-		gs.hideout.Refill = gs.clock.CurrentTick() + hideoutDays*gs.clock.TicksPerDay()
+		gs.hideout.Refill = gs.clock.CurrentTick() + hideoutMonths*economy.TicksPerMonth
 	}
 	msg := fmt.Sprintf("Hideout · Food +%d", take)
 	gs.record(logEntry{Event: logEvent(msg)})

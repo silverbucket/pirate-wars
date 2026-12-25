@@ -98,7 +98,7 @@ func (r battleReport) prize() string {
 
 // The paintings keep their own light, so the page gives the day and no hour.
 func (gs *GameState) sceneMoment(place string) string {
-	return strings.ToUpper(fmt.Sprintf("%s   ·   Day %d", place, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()))
+	return strings.ToUpper(place + "   ·   " + gs.clock.Date().Full())
 }
 
 func (gs *GameState) officerFace() menuIcon {
@@ -192,7 +192,7 @@ func (gs *GameState) defeatPage() scenePage {
 			{label: "HANDS ON THE MUSTER", value: fmt.Sprint(gs.company.aboardHands())},
 			{label: "IN THE HOLD", value: gs.holdList()},
 			{label: "IN THE PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
-			{label: "THE VOYAGE", value: dayCount(1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay())},
+			{label: "THE VOYAGE", value: economy.Span(max(1, gs.clock.CurrentTick()))},
 		},
 		choices: []sceneChoice{
 			{id: "load", label: "Go back to your last save", note: "Where you last saved", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
@@ -206,13 +206,6 @@ func (gs *GameState) defeatPage() scenePage {
 func fileExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
-}
-
-func dayCount(n int) string {
-	if n == 1 {
-		return "1 day"
-	}
-	return fmt.Sprintf("%d days", n)
 }
 
 func (gs *GameState) holdList() string {

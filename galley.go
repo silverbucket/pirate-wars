@@ -55,9 +55,9 @@ func (gs *GameState) serveMeal() bool {
 	u.Portions += opened*(rationPortions+g.portions) - need
 	switch {
 	case opened == 0:
-		gs.moraleEvent("Meal from saved portions", g.morale, 0)
+		gs.moraleEvent("Fed from saved portions", g.morale, 0)
 	case hero != nil && g.portions > 0 && u.Portions >= need:
-		gs.moraleEvent(logEvent(hero.Name+" saved an extra meal"), g.morale, 0)
+		gs.moraleEvent(logEvent(hero.Name+" stretched the stores a month"), g.morale, 0)
 	case hero != nil && u.Morale < 100:
 		gs.moraleEvent("Quartermaster’s hot meal", g.morale, 0)
 	}

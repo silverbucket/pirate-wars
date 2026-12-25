@@ -6,6 +6,7 @@ import (
 	"image/color"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -120,8 +121,8 @@ func (gs *GameState) drawPassages(dst *ebiten.Image, cx int) {
 			drawTextCentered(dst, "Time unknown", cx, y+50, gfx.FaceMedium(), colorWarn)
 			continue
 		}
-		drawTextCentered(dst, fmt.Sprintf("~%d h · %d tiles", e.Hours, e.Steps), cx, y+30, gfx.FaceHeading(), colorText)
-		drawTextCentered(dst, fmt.Sprintf("%d shallow tiles", e.Shoals), cx, y+56, gfx.FaceMedium(), colorText)
+		drawTextCentered(dst, capitalized(e.span()), cx, y+30, gfx.FaceHeading(), colorText)
+		drawTextCentered(dst, fmt.Sprintf("%d tiles · %d shallow", e.Steps, e.Shoals), cx, y+56, gfx.FaceMedium(), colorText)
 		food, gold := colorText, colorText
 		need := gs.rationsFor(e.Meals)
 		meals := fmt.Sprintf("Food  %d / %d", need, gs.stores.Food)
@@ -139,19 +140,18 @@ func (gs *GameState) drawPassages(dst *ebiten.Image, cx int) {
 	}
 	period := max(1, gs.sailingCfg.WindDriftTicks)
 	ticks := period - gs.clock.CurrentTick()%period
-	day := gs.clock.TicksPerDay()
-	shift := fmt.Sprintf("Wind shifts in ~%d h", (ticks*24+day-1)/day)
+	shift := "Wind shifts in " + economy.CountDays(economy.Days(ticks))
 	comparison := "Current wind"
 	if len(p.choices) == 2 {
 		a, b := p.choices[0].estimate, p.choices[1].estimate
 		if a.Valid && b.Valid {
 			switch {
-			case a.Hours == b.Hours:
+			case a.Days == b.Days:
 				comparison = "Same travel time"
-			case a.Hours < b.Hours:
-				comparison = fmt.Sprintf("1 saves %d hours", b.Hours-a.Hours)
+			case a.Days < b.Days:
+				comparison = fmt.Sprintf("1 saves %s", economy.Span((b.Days-a.Days)*economy.TicksPerDay))
 			default:
-				comparison = fmt.Sprintf("2 saves %d hours", a.Hours-b.Hours)
+				comparison = fmt.Sprintf("2 saves %s", economy.Span((a.Days-b.Days)*economy.TicksPerDay))
 			}
 		}
 	}

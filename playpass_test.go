@@ -193,7 +193,7 @@ func TestPlayPassSailingLoop(t *testing.T) {
 		Point:         hudPoint,
 		PointMult:     cfg.PointOfSailMultiplier(hudPoint),
 		Speed:         hudSim.avatar.GetLastSpeed(),
-		TimeOfDay:     "06:00",
+		Date:          "March 1690",
 		Gold:          50,
 		CargoCapacity: 20,
 	})

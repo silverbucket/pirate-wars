@@ -10,7 +10,7 @@ import (
 )
 
 // Three traders pass the starting berth on seed 42. Let the clock run so
-// the second refusal depends on the injuries still healing after midnight.
+// the second refusal depends on the injuries still healing after a month.
 func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
@@ -40,7 +40,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 	}
 	waitUntil(t, 720)
 	if gs.company.readyHands() != 9 {
-		t.Fatal("one hand should be back on duty at midnight")
+		t.Fatal("one hand should be back on duty after a month")
 	}
 	recovering := gs.snapshot()
 	for _, order := range []string{"withdraw", "clash", "board"} {

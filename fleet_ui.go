@@ -112,7 +112,7 @@ func (gs *GameState) fleetScreen() overlayScreen {
 			rows = append(rows, gs.sloopWatchRow())
 			if gs.order.mission == escortMission {
 				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Escort · Stay within %d tiles", escortRange), subtext: "Follow the flagship with storm gear in place of cargo."},
-					overlayRow{kind: rowCallout, icon: shipIcon, text: "Early squall warning · Half sail stays safe", subtext: "At full sail lose 1 hull per hour instead of 3 in squalls."})
+					overlayRow{kind: rowCallout, icon: shipIcon, text: "Early squall warning · Half sail stays safe", subtext: "At full sail each gust costs 1 hull instead of 3."})
 			} else if gs.order.mission == followMission {
 				rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: "Follow the flagship", subtext: "Sail in your wake. Rejoin alongside at any port."}, gs.sloopTaskRow())
 			} else {
@@ -262,7 +262,7 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 			speed = fmt.Sprintf("−%d%% speed", penalty)
 		}
 		meals := gs.mealsFor(c.aboardHands() - n)
-		detail = fmt.Sprintf("Flagship · %d ready · %s · %s", ready, speed, mealCount(meals))
+		detail = fmt.Sprintf("Flagship · %d ready · %s · Stores %s", ready, speed, economy.CountMonths(meals))
 	}
 	next := gs.order
 	next.hands = (n + 1) % (sloopWatch + 1)

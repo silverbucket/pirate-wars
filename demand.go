@@ -149,9 +149,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		flag := ship.GetFlag()
 		effect := fmt.Sprintf("%s −1", flag)
 		if r := gs.standing(flag); r.Patrolled {
-			effect = fmt.Sprintf("%s ports shut %dh", flag, 24*embargoDays)
+			effect = fmt.Sprintf("%s ports shut %s", flag, economy.CountMonths(embargoMonths))
 		} else if r.Score <= -1 {
-			effect = fmt.Sprintf("%s patrol · Shut %dh", flag, 24*embargoDays)
+			effect = fmt.Sprintf("%s patrol · Shut %s", flag, economy.CountMonths(embargoMonths))
 		}
 		cost := "+1 notoriety"
 		if gs.licensed(flag) {

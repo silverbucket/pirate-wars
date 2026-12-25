@@ -107,7 +107,7 @@ func (gs *GameState) postWork(post assignment, h *officer) string {
 		}
 		return work + " Too hurt to take over."
 	case quartermaster:
-		return fmt.Sprintf("Heals %d hands a night. Finds a second letter for a %dg share.", h.treatmentRate(), h.Share)
+		return fmt.Sprintf("Heals %d hands a month. Finds a second letter for a %dg share.", h.treatmentRate(), h.Share)
 	}
 	return "Off watch. Give them a post to put them to work."
 }
@@ -119,7 +119,7 @@ func (gs *GameState) postExtra(h *officer) string {
 		return fmt.Sprintf(" Trains hands %d times as fast.", gs.company.trainingRate())
 	case quartermaster:
 		c := h.cooking()
-		extra := fmt.Sprintf(" Each meal lifts morale %d. Hunger and missed pay cost less morale.", c.morale)
+		extra := fmt.Sprintf(" Each fed month lifts morale %d. Hunger and missed pay cost less morale.", c.morale)
 		if c.portions > 0 {
 			extra += " Rations feed a third more hands."
 		}

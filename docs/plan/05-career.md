@@ -24,7 +24,7 @@ All **[code]** unless marked.
 
 | Area | Where | Today | Verdict |
 | --- | --- | --- | --- |
-| Clock | `cmd/economy/clock.go` `Clock`, `ClockAt` | 240 ticks per day, shown as `Day N` and `HH:MM` | Keep the ticks. Change every label. |
+| Clock | `cmd/economy/calendar.go` `DateAt`, `clock.go` `Clock` | 240 ticks per month, shown as `March 1690`. Log entries and deadlines add the day. A test rejects clock times in any game text. | **Done** (CA-1, first half) |
 | World step | `main.go` `processTick` | Runs only at sea and unpaused. Reading a screen is free. | Keep |
 | Age | `character.go` `generatedCharacter`, `customCharacter` | Fixed for life. Random captains are 18 to 80, custom ones 30. | Change |
 | Faces | `portrait.go` `captainPortrait` | Eight sheets show each captain at **five ages**, switching at 25, 38, 53 and 68. | **Keep.** The ageing art is already done. |

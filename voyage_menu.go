@@ -93,6 +93,8 @@ func (gs *GameState) voyageFile(save bool) {
 		gs.setNotice("Different chart version. Open this save in the original game.")
 	case errors.Is(err, errSailingConfig):
 		gs.setNotice("Sailing settings changed. Restore the original sailing.cfg.")
+	case errors.Is(err, errCustomClock):
+		gs.setNotice("This save uses a custom ticks_per_day. Open it in the game that made it.")
 	case errors.Is(err, errEconomyConfig):
 		gs.setNotice("Economy settings changed. Restore the original economy.cfg.")
 	default:

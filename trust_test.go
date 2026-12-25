@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -71,7 +72,7 @@ func TestTrustInHealer(t *testing.T) {
 	defer func() { ViewType = old }()
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ViewType = world.ViewTypeMainMap
-	for range gs.clock.TicksPerDay() {
+	for range economy.TicksPerMonth {
 		gs.processTick()
 	}
 	c := &gs.company

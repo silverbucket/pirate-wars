@@ -178,7 +178,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		sailingCfg:   sailingCfg,
 		wind:         sailing.NewWindWithRNG(sailingCfg, rand.New(windSource)),
 		economyCfg:   economyCfg,
-		clock:        economy.NewClock(economyCfg.TicksPerDay),
+		clock:        economy.NewClock(),
 		hold:         player.NewHold(economyCfg),
 	}
 	gs.faces = rand.New(rand.NewPCG(seed, 6)).Perm(len(portraitStyles))
@@ -209,7 +209,7 @@ func (gs *GameState) processTick() {
 	warned := gs.inSquall(gs.player.GetPos(), gs.squallWarningRange())
 	gs.clock.Tick()
 	gs.reopenPorts()
-	if gs.clock.CurrentTick()%gs.clock.TicksPerDay() == 0 {
+	if gs.clock.CurrentTick()%economy.TicksPerMonth == 0 {
 		gs.towns.AdvanceMarkets(gs.economyCfg)
 		gs.treatyTick()
 	}

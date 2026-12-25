@@ -121,12 +121,12 @@ more with XP, and earn 1 XP for each boarding.
 
 Boarding costs its leader 30 health. The preview names the leader and
 shows their remaining health. At 30 or below, change leaders or wait.
-A midnight meal restores 10 health to each injured person aboard, or
+Each month with food aboard restores 10 health to every injured person, or
 20–30 with a Quartermaster.
 Moving someone to a different post preserves their injury.
 
 If boarding will leave the leader at 30 health or less, watch for the
-scar warning. You have 24 game hours. Press **K**, then **X** to see
+scar warning. You have one month. Press **K**, then **X** to see
 the most urgent wound. Press **X** again to restore 30 health for one
 ration. A Quartermaster without a serious wound saves the ration.
 You can also open a person from the crew screen and treat them there. Ordinary recovery
@@ -134,7 +134,7 @@ pauses until treatment or the deadline. Missing it leaves a permanent
 scar and costs 10 maximum health, down to a floor of 40.
 
 A scarred captain or officer can die if another serious wound goes untreated.
-Check the warning before boarding. You get a final reminder six hours
+Check the warning before boarding. You get a final reminder a week
 before the deadline. If an officer dies, their post falls vacant and you
 cannot hire them again. Open **K**, then **M** to remember the people you
 lost. **← / →** turns the pages.
@@ -153,7 +153,7 @@ current captain.
 Sick and wounded hands still need food and pay. Only ready hands count toward
 demands and encounters. Training and promotion require two ready hands.
 The crew screen (**K**) shows how long recovery will take. One hand
-returns after each midnight meal. A Quartermaster restores two, or three
+returns each month the crew is fed. A Quartermaster restores two, or three
 with at least 1 XP. Check **G** for surrender and recovery reports.
 
 ## Trading sloop
@@ -161,15 +161,15 @@ with at least 1 XP. Check **G** for surrender and recovery reports.
 At a shipwright press **L** for Fleet. Before spending 12 gold on a
 sloop, check who can command it. They need at least 3 trust and no
 serious wound. Press **N** to choose among your officers. The one you
-send leaves their post empty, and keeps their place aboard for the day
+send leaves their post empty, and keeps their place aboard until
 they return.
 
 Pick a port with ← / → and goods with ↑ / ↓. Press **Space** to preview
-sending zero, one or two ready hands from your ship. Each leg costs 1 gold for supplies plus 1 per
-hired hand, from 3 gold for a hired watch to 1 for two of your own.
-Your hands keep their pay and berths. While away they eat on the
-sloop and cannot help sail your flagship. The preview shows the speed
-penalty and how many meals remain for everyone aboard the flagship,
+sending zero, one or two ready hands from your ship. Each leg costs 1 gold for
+supplies plus 1 per hired hand, from 3 gold for a hired watch to 1 for two of
+your own. Your hands keep their pay and berths. While away they eat on the
+sloop and cannot help sail your flagship. The preview shows the speed penalty
+and how many months the stores will last everyone aboard the flagship,
 including sick and wounded hands. Keep one ready hand aboard.
 
 Choose **1** for Trade or **X** for Survey. The Dispatch button shows
@@ -190,7 +190,7 @@ it to that port to end Follow and arrange a later pickup.
 For a storm watch, press **E** for Escort and **D** to dispatch.
 The sloop follows without cargo. Within four tiles it doubles the
 squall warning distance and reduces full-sail storm damage from
-three hull points per hour to one. **2** for half sail prevents
+three hull points a gust to one. **2** for half sail prevents
 storm damage entirely. Check cover in Fleet (**K**, sloop card). Slow
 down if the escort falls behind. Recalling it ends the watch.
 
@@ -253,16 +253,16 @@ is empty. Goods stay in the town where you left them.
 
 ## Beach hideout
 
-After digging up a silver chest, press **Enter** to choose a trail.
-Choose **3** to establish your company’s only hideout. The party
-takes one meal and needs eight hours ashore. Stay furled until they
-return. The forecast includes any midnight meal aboard.
+After digging up a silver chest, press **Enter** to choose a trail. Choose
+**3** to establish your company’s only hideout. The party takes one month’s
+food and needs ten days ashore. Stay furled until they return. The forecast
+includes food for anyone still aboard when the month turns.
 
-Take the helm, furl sails with **3** and press **Enter** alongside
-to collect up to two rations. Leave any excess ashore. Four days
-after you empty the cache, it holds two rations again. The chart
-legend shows the supply count. Within 55 tiles, tap the green ring
-or press **H** on the chart to plot an approach, then **N** to sail.
+Take the helm, furl sails with **3** and press **Enter** alongside to collect
+up to two rations. Leave any excess ashore. Four months after you empty the
+cache, it holds two rations again. The chart legend shows the supply count.
+Within 55 tiles, tap the green ring or press **H** on the chart to plot an
+approach, then **N** to sail.
 
 ## Replay an opening
 
@@ -278,7 +278,7 @@ as the wind changes. Use `X` to see where a merchant is headed or why it
 is waiting.
 
 Your speed is `hull x sail x point of sail x wind`, a spread of roughly 45x
-between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per voyage hour. Speeding up time advances the clock and the entire fleet together.
+between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per day. Speeding up time advances the clock and the entire fleet together.
 
 **Furled sail is a dead stop, not a slow crawl.** `S` at furled takes all the
 canvas off her and the ship stops; the panel names that as the cause, and `W`
@@ -293,7 +293,7 @@ Visit the shipwright with **S** at the dock and press **R** to repair.
 Each ten points of damage or part thereof costs one gold. A Bosun saves one gold per repair, with a minimum bill of one gold.
 
 For repairs at sea, buy up to three kits at the shipwright with **C**
-for 2 gold each. A Bosun uses one at midnight if the hull is at or below
+for 2 gold each. A Bosun uses one each month if the hull is at or below
 90%. Open their page from the crew screen (**K**) and press **O** to cycle
 between 90%, 75% and off. The order and unused kits survive a reload.
 
@@ -350,9 +350,9 @@ looks for a way around traffic and can switch to a free berth. If the
 channel closes, the crew waits up to 24 ticks and resumes when clear.
 A blocked waypoint still needs your decision.
 
-The chart estimates hours, meals and pay at the current wind and crew speed.
-It includes overdue wages. Check the time until the next wind shift and
-leave room for delays. Red amounts show projected shortfalls.
+The chart estimates days, food and pay at the current wind and crew speed. It
+includes overdue wages. Check the time until the next wind shift and leave
+room for delays. Red amounts show projected shortfalls.
 
 Use **B** to change standing orders for delegated sailing. **Passage** allows
 nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
@@ -446,7 +446,8 @@ stay intact. Copy the file before saving another voyage.
 Version 2 saves start with [connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
 Version 1 uses a different chart. Open those saves with the original build.
 For a settings mismatch, restore the named `sailing.cfg` or `economy.cfg`
-from the original game folder and retry.
+from the original game folder and retry. `ticks_per_day` is no longer a
+setting. Open a save made with a custom value in the build that made it.
 
 At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
 shops with the shortcuts along the bottom. In the market, tap a cargo row to
@@ -491,11 +492,11 @@ open port for the starting officer and promoted hands. Choose **1** for
 another point of XP or **2** for one point of local standing. **Esc**
 leaves the choice open. They remember your decision in any post.
 
-Eight ready hands sail at full speed. Each missing hand costs 8% speed.
-At the shipwright (**S**), press **W** to fit a geared capstan for 8 gold.
-It lowers the full watch to six and leaves 12 berths. Fit it with at most
-12 hands aboard. **Y** removes it without a refund and restores 18 berths.
-Wages and meals still depend on all deckhands, sick or fit.
+Eight ready hands sail at full speed. Each missing hand costs 8% speed. At the
+shipwright (**S**), press **W** to fit a geared capstan for 8 gold. It lowers
+the full watch to six and leaves 12 berths. Fit it with at most 12 hands
+aboard. **Y** removes it without a refund and restores 18 berths. Wages and
+food still depend on all deckhands, sick or fit.
 
 ### Your crew
 
@@ -514,9 +515,9 @@ their story.
 | --- | --- | --- |
 | Navigator | Steers your routes and sails closer to the wind. Plots port routes at 1 XP. Sees traders at seven tiles instead of five | Green hands can only hold a heading |
 | Gunner | Saves 6–12 hull in a clash | You lead the guns |
-| Bosun | Uses a repair kit at midnight. Bigger port repairs cost 1 gold less | Nobody mends at sea |
+| Bosun | Uses a repair kit each month. Bigger port repairs cost 1 gold less | Nobody mends at sea |
 | First mate | Leads boarders and saves 1–3 hands. Payday lifts morale 3 more. Trains hands faster. Takes over if you fall | The voyage ends with you |
-| Quartermaster | Heals 2–3 hands a night, improves meals, stocks food as you leave port and finds a second letter for a share. Hunger and missed pay cost less morale | One hand heals a night |
+| Quartermaster | Heals 2–3 hands a month, improves meals, stocks food as you leave port and finds a second letter for a share. Hunger and missed pay cost less morale | One hand heals a month |
 
 A sloop has room to fill three of the five posts, so each choice leaves
 something undone. Giving an officer a filled post swaps the two. An
@@ -541,16 +542,17 @@ became Navigator, carpenter became Bosun, master-at-arms became First
 mate, and cook and surgeon became Quartermaster. If more than three posts
 were filled, the rest of your officers stay aboard without one.
 
-You start with four daily rations and 75 morale, including when loading a
-voyage from before supplies were introduced. At midnight all hands share one
-meal. Crew pay comes out of your purse every second midnight, starting on
-day 3. Keep 6 gold plus any overdue wages in reserve. Each missed meal or
-payday costs up to 20 morale. Paying restores 5 plus bonuses. Below 40 morale your
-ship sails 25% slower. Check the captain’s log for the cause of each change.
+You start with four months of food and 75 morale, including when loading a
+voyage from before supplies were introduced. On the first of each month all
+hands share a month’s food. Crew pay comes out of your purse every second
+month, starting on 1 May 1690. Keep 6 gold plus any overdue wages in reserve.
+Each hungry month or missed payday costs up to 20 morale. Paying restores 5
+plus bonuses. Below 40 morale your ship sails 25% slower. Check the captain’s
+log for the cause of each change.
 
-A missed meal pauses recovery. From the second missed meal in a row,
-up to two hands fall ill each hungry night. The last ready hand stays
-on watch. A full meal stops the streak and restores sick hands before
+A hungry month pauses recovery. From the second in a row,
+up to two hands fall ill each month. The last ready hand stays
+on watch. A fed month stops the streak and restores sick hands before
 the wounded. The crew screen (**K**) shows how long they need.
 
 ### Helm specializations
@@ -578,12 +580,12 @@ You can promote up to four deckhands per voyage.
 
 ### Galley and endurance
 
-A Quartermaster gives 1 morale per meal. With 1 XP they give 2 and make an
-extra meal from every three rations. The galley keeps saved portions
-through crew changes and reloads. A complete extra meal is served before
+A Quartermaster gives 1 morale a month. With 1 XP they give 2 and stretch
+every three rations by an extra month. The galley keeps saved portions
+through crew changes and reloads. A complete extra month is served before
 opening another ration.
 
-The helm shows meals left. Chart estimates and the Quartermaster’s
+The helm shows how many months your food will last. Chart estimates and the Quartermaster’s
 Passage + 2 order count how many whole rations you need. Fixed orders
 still count rations.
 
@@ -596,7 +598,7 @@ Open **Supplies (U)** in port. Both orders start off and persist across saves.
   **O** pays overdue wages even while the reserve is active.
 - **Q** cycles through Passage + 2, four, six or eight rations, then Off.
   You need a Quartermaster (**K**) first. Passage + 2
-  uses the marked port, current wind and two spare meals. If the route
+  uses the marked port, current wind and two spare months of food. If the route
   cannot be estimated, choose a fixed target.
 - **L** cycles the spending cap per departure through 16, 4 and 8 gold.
 

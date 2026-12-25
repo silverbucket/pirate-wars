@@ -4,24 +4,6 @@ import (
 	"testing"
 )
 
-func TestClockWrapsAtTicksPerDay(t *testing.T) {
-	cfg := DefaultConfig()
-	clock := NewClock(cfg.TicksPerDay)
-	atStart := clock.TimeOfDay()
-
-	for i := 0; i < cfg.TicksPerDay; i++ {
-		clock.Tick()
-	}
-	afterFullDay := clock.TimeOfDay()
-
-	if atStart != afterFullDay {
-		t.Fatalf("time should wrap after %d ticks: start %s != after full day %s", cfg.TicksPerDay, atStart, afterFullDay)
-	}
-	if clock.CurrentTick() != cfg.TicksPerDay {
-		t.Fatalf("tick = %d, want %d", clock.CurrentTick(), cfg.TicksPerDay)
-	}
-}
-
 func TestCargoCapacityTwenty(t *testing.T) {
 	cfg := DefaultConfig()
 	if cfg.CargoCapacity != 20 {
@@ -110,11 +92,8 @@ func TestBuyPriceMovesWithStock(t *testing.T) {
 	}
 }
 
-func TestLoadConfigTicksPerDay(t *testing.T) {
+func TestLoadConfigDefaults(t *testing.T) {
 	cfg := LoadConfig("economy.cfg")
-	if cfg.TicksPerDay != 240 {
-		t.Fatalf("ticks_per_day = %d, want 240", cfg.TicksPerDay)
-	}
 	if cfg.StartingGold != 50 {
 		t.Fatalf("starting_gold = %d, want 50", cfg.StartingGold)
 	}

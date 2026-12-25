@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 
@@ -252,13 +253,13 @@ func (gs *GameState) crewBand() []bandCell {
 	c, u := &gs.company, gs.stores
 	hands := bandCell{label: "HANDS", value: fmt.Sprintf("%d of %d fit", c.readyHands(), c.aboardHands()), detail: fmt.Sprintf("%d to sail at full speed", c.fullWatch()), ink: colorText}
 	if hurt := c.Wounded + c.Sick; hurt > 0 {
-		hands.detail = fmt.Sprintf("%d hurt, fit in %s", hurt, nightCount(c.nightsToRecover(0)))
+		hands.detail = fmt.Sprintf("%d hurt, fit in %s", hurt, economy.CountMonths(c.monthsToRecover(0)))
 		hands.ink = colorWarn
 	}
 	if penalty := c.watchPenalty(c.readyHands()); penalty > 0 {
 		hands.detail = fmt.Sprintf("Too few fit. %d%% slower", penalty)
 		if hurt := c.Wounded + c.Sick; hurt > 0 {
-			hands.detail = fmt.Sprintf("%d%% slower for %s", penalty, nightCount(c.nightsToSail()))
+			hands.detail = fmt.Sprintf("%d%% slower for %s", penalty, economy.CountMonths(c.monthsToSail()))
 		}
 		hands.ink = colorDanger
 	}
@@ -268,12 +269,12 @@ func (gs *GameState) crewBand() []bandCell {
 		morale.detail = "25% slower below 40"
 	}
 	meals := gs.mealsLeft()
-	food := bandCell{label: "FOOD", value: nightCount(meals), detail: fmt.Sprintf("%d of %d rations", u.Food, maxFood), ink: colorText}
+	food := bandCell{label: "FOOD", value: economy.CountMonths(meals), detail: fmt.Sprintf("%d of %d rations", u.Food, maxFood), ink: colorText}
 	if meals == 0 {
-		food.detail, food.ink = "Short tonight. Buy rations", colorDanger
+		food.detail, food.ink = "Short next month. Buy rations", colorDanger
 	}
-	day, due := gs.payday()
-	pay := bandCell{label: "PAY", value: fmt.Sprintf("%dg on day %d", due, day), detail: fmt.Sprintf("You have %dg", gs.hold.Gold), ink: colorText}
+	date, due := gs.payday()
+	pay := bandCell{label: "PAY", value: fmt.Sprintf("%dg on %s", due, careerDate(date).Short()), detail: fmt.Sprintf("You have %dg", gs.hold.Gold), ink: colorText}
 	if u.Arrears > 0 {
 		pay.detail = fmt.Sprintf("%dg of it is overdue", u.Arrears)
 		pay.ink = colorWarn
@@ -282,13 +283,6 @@ func (gs *GameState) crewBand() []bandCell {
 		pay.detail, pay.ink = fmt.Sprintf("You’re %dg short", due-gs.hold.Gold), colorDanger
 	}
 	return []bandCell{hands, morale, food, pay}
-}
-
-func nightCount(n int) string {
-	if n == 1 {
-		return "1 night"
-	}
-	return fmt.Sprintf("%d nights", n)
 }
 
 func officerCount(n int) string {

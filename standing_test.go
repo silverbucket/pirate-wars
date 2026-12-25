@@ -52,7 +52,7 @@ func TestFlagClosesPortsAndReopensWithoutLosingDispatch(t *testing.T) {
 	}
 	gs = loaded
 	keys("Space", "Enter")
-	if ViewType != world.ViewTypeMainMap || !strings.Contains(gs.activeNotice(), "D6 21:48") || !gs.job.accepted {
+	if ViewType != world.ViewTypeMainMap || !strings.Contains(gs.activeNotice(), "28 August") || !gs.job.accepted {
 		t.Fatal("missing refusal or paid too early")
 	}
 	for gs.clock.CurrentTick() < 1417 {

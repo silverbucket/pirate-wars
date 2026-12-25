@@ -26,7 +26,7 @@ type shipStatus struct {
 	Point         sailing.PointOfSail
 	PointMult     float64
 	Speed         float64
-	TimeOfDay     string
+	Date          string
 	Gold          int
 	CargoTotal    int
 	CargoCapacity int
@@ -35,7 +35,7 @@ type shipStatus struct {
 // newShipStatus reads the live sailing state off the game.
 func (gs *GameState) newShipStatus() shipStatus {
 	s := shipStatus{
-		TimeOfDay:     gs.clock.TimeOfDay(),
+		Date:          gs.clock.Date().MonthYear(),
 		Gold:          gs.hold.Gold,
 		CargoTotal:    gs.hold.Cargo.Total(),
 		CargoCapacity: gs.hold.Cargo.Capacity(),
@@ -88,7 +88,7 @@ func (s shipStatus) statusLines() []statusLine {
 			warn:  s.Point == sailing.PointIrons,
 		},
 		{label: "Speed", value: fmt.Sprintf("%.2f", s.Speed), warn: s.Speed <= 0},
-		{label: "Time", value: s.TimeOfDay},
+		{label: "Date", value: s.Date},
 		{label: "Cargo", value: fmt.Sprintf("%d/%d", s.CargoTotal, s.CargoCapacity)},
 		{label: "Gold", value: fmt.Sprintf("%d", s.Gold)},
 	}

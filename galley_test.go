@@ -12,7 +12,7 @@ func TestGalleyForecastMatchesMeals(t *testing.T) {
 		xp, morale, extra int
 	}{{0, 1, 0}, {1, 2, 2}, {5, 2, 2}} {
 		hero := officer{Name: "Marin", Post: quartermaster, XP: tc.xp}
-		gs := GameState{clock: economy.NewClock(240), company: shipCompany{Hands: 12, Officers: []officer{hero}}}
+		gs := GameState{clock: economy.NewClock(), company: shipCompany{Hands: 12, Officers: []officer{hero}}}
 		gs.stores.Food = 6
 		if gs.mealsLeft() != 6+tc.extra {
 			t.Fatalf("wrong endurance for %+v", tc)

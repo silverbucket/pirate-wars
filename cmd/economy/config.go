@@ -9,6 +9,8 @@ import (
 
 // Config holds tunable economy parameters loaded from economy.cfg.
 type Config struct {
+	// TicksPerDay is no longer a setting. Saves still carry it, so older builds
+	// can read them and this one can refuse a voyage kept on another clock.
 	TicksPerDay          int
 	StartingGold         int
 	CargoCapacity        int
@@ -34,7 +36,7 @@ type Config struct {
 // DefaultConfig returns designer-approved defaults when economy.cfg is missing.
 func DefaultConfig() Config {
 	return Config{
-		TicksPerDay:          240,
+		TicksPerDay:          TicksPerMonth,
 		StartingGold:         50,
 		CargoCapacity:        20,
 		RumPrice:             5,
@@ -85,10 +87,6 @@ func LoadConfig(path string) Config {
 
 func applyConfigValue(cfg *Config, key, val string) {
 	switch key {
-	case "ticks_per_day":
-		if n, err := strconv.Atoi(val); err == nil && n > 0 {
-			cfg.TicksPerDay = n
-		}
 	case "starting_gold":
 		if n, err := strconv.Atoi(val); err == nil && n >= 0 {
 			cfg.StartingGold = n

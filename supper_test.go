@@ -80,7 +80,7 @@ func TestSharedSupper(t *testing.T) {
 	reload(first)
 	gs.stores.Food = 1
 	keys("K", "Enter", "Space")
-	if !strings.Contains(gs.crewScreen().rows[0].text, "tonight") {
+	if !strings.Contains(gs.crewScreen().rows[0].text, "next month") {
 		t.Fatal("no last ration warning")
 	}
 	gs.stores.Food = 0

@@ -9,10 +9,10 @@ import (
 
 const contractLot = 3
 
-// Allow one day per 24 water tiles, rounded up. The offer is available
+// Allow one month per 24 water tiles, rounded up. The offer is available
 // only at the dispatch office, so detours cannot restart the clock.
 func (gs *GameState) contractTerm() int {
-	return ((gs.job.steps + 23) / 24) * gs.clock.TicksPerDay()
+	return ((gs.job.steps + 23) / 24) * economy.TicksPerMonth
 }
 
 func (gs *GameState) contractTerms() (economy.Good, int) {
@@ -25,8 +25,7 @@ func (gs *GameState) contractLabel() string {
 	if gs.clock.CurrentTick() > gs.job.due {
 		return "Contract expired. Keep the cargo. Letter still pays."
 	}
-	day := gs.clock.TicksPerDay()
-	return fmt.Sprintf("%d %s · %dg · Due D%d %s", contractLot, good.Label(), pay, 1+gs.job.due/day, economy.ClockAt(day, gs.job.due).TimeOfDay())
+	return fmt.Sprintf("%d %s · %dg · Due %s, %s left", contractLot, good.Label(), pay, dueDate(gs.job.due), gs.daysLeft(gs.job.due))
 }
 
 func (gs *GameState) contractRow() (overlayRow, bool) {
@@ -41,9 +40,9 @@ func (gs *GameState) contractRow() (overlayRow, bool) {
 		return row, true
 	}
 	row.text = fmt.Sprintf("%s · %d %s for %dg", dest.GetName(), contractLot, good.Label(), pay)
-	row.subtext = fmt.Sprintf("Sign to take the %dg letter too. Only cargo is due within %dh. No tavern deal on arrival.", gs.job.reward, 24*gs.contractTerm()/gs.clock.TicksPerDay())
+	row.subtext = fmt.Sprintf("Sign to take the %dg letter too. Only cargo is due within %s. No tavern deal on arrival.", gs.job.reward, economy.CountMonths(gs.contractTerm()/economy.TicksPerMonth))
 	if gs.job.accepted {
-		row.subtext = fmt.Sprintf("Deliver within %dh for extra pay. You keep the letter but lose the tavern deal.", 24*gs.contractTerm()/gs.clock.TicksPerDay())
+		row.subtext = fmt.Sprintf("Deliver within %s for extra pay. You keep the letter but lose the tavern deal.", economy.CountMonths(gs.contractTerm()/economy.TicksPerMonth))
 	}
 	short := contractLot - gs.hold.Cargo.Amount(good)
 	label := "Sign (C)"

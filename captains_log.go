@@ -97,15 +97,11 @@ func (gs *GameState) logScreen() overlayScreen {
 				action = fmt.Sprintf("Letter delivered · %s +1 XP", e.Officer)
 			}
 		}
-		day := gs.clock.TicksPerDay()
-		minutes := (e.Tick % day) * 1440 / day
 		portName := "At sea"
 		if e.PortID != "" {
 			portName = gs.towns.GetByID(e.PortID).GetName()
 		}
-		timeStamp := fmt.Sprintf("D%d %02d:%02d", 1+e.Tick/day, minutes/60, minutes%60)
-
-		entry := overlayRow{kind: rowCallout, icon: icon, height: 56, text: action, subtext: fmt.Sprintf("%s    ·    %s    ·    Purse %dg", timeStamp, portName, e.Balance)}
+		entry := overlayRow{kind: rowCallout, icon: icon, height: 56, text: action, subtext: fmt.Sprintf("%s    ·    %s    ·    Purse %dg", careerDate(e.Tick).Full(), portName, e.Balance)}
 		if e.Gold != 0 {
 			entry.badge = fmt.Sprintf("%+dg", e.Gold)
 			entry.badgeColor, entry.badgeEdge, entry.badgeBg = colorGood, colorGoodEdge, colorGoodBg

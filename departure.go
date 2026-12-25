@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"pirate-wars/cmd/economy"
 )
 
 // An earned challenge belongs to the player, even when they load an earlier
@@ -121,8 +123,8 @@ func (gs *GameState) departureScreen() overlayScreen {
 	for d := standardStart; d <= hardshipStart; d++ {
 		o := gs.outfit(d)
 		reason := gs.startBlock(d)
-		text := fmt.Sprintf("%s · %dg · %d hands · %s", o.name, o.gold, o.hands, mealCount(o.food*rationPortions/handPairs(o.hands)))
-		detail := fmt.Sprintf("%d%% hull. Wages of %dg due on day 3. %s", maxDamage-o.damage, crewPay(o.hands), o.detail)
+		text := fmt.Sprintf("%s · %dg · %d hands · Stores %s", o.name, o.gold, o.hands, economy.CountMonths(o.food*rationPortions/handPairs(o.hands)))
+		detail := fmt.Sprintf("%d%% hull. Wages of %dg due %s. %s", maxDamage-o.damage, crewPay(o.hands), monthStart(2).DayMonth(), o.detail)
 		if reason != "" {
 			detail = reason
 		}

@@ -14,19 +14,19 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	day := gs.clock.TicksPerDay()
+	day := economy.TicksPerMonth
 	gs.changeStanding("English", 1)
-	gs.clock = economy.ClockAt(day, 4*day-1)
+	gs.clock = economy.ClockAt(4*day - 1)
 	for _, key := range []string{"Enter", "F", "C", "B", "Escape", "Escape"} {
 		gs.handleKeyPress(key)
 	}
-	if !gs.licensed("French") || gs.bounty.Ship == "" || gs.warStatus("Dutch") != "Truce until D6" {
+	if !gs.licensed("French") || gs.bounty.Ship == "" || gs.warStatus("Dutch") != "Truce until August" {
 		t.Fatal("wrong front or offers on the eve of truce")
 	}
 	before := gs.snapshot()
 	gs.travelRate = 8
 	gs.processTick()
-	if gs.licensed("French") || gs.bounty.Ship != "" || gs.travelRate != 1 || gs.warStatus("French") != "Truce until D7" {
+	if gs.licensed("French") || gs.bounty.Ship != "" || gs.travelRate != 1 || gs.warStatus("French") != "Truce until September" {
 		t.Fatal("truce failed to suspend letter, cancel bounty and slow travel")
 	}
 	restored, err := gs.snapshot().restore(gs.logger)
@@ -36,7 +36,7 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	if restored.licensed("French") {
 		t.Fatal("reload reactivated suspended letter")
 	}
-	restored.clock = economy.ClockAt(day, 6*day-1)
+	restored.clock = economy.ClockAt(6*day - 1)
 	ViewType = world.ViewTypeMainMap
 	restored.paused = false
 	restored.processTick()

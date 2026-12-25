@@ -24,8 +24,8 @@ func TestBosunOrdersAcrossReload(t *testing.T) {
 	}
 	hero.XP = 1
 	gs.damage = 25
-	day := gs.clock.TicksPerDay()
-	gs.clock = economy.ClockAt(day, day-1)
+	day := economy.TicksPerMonth
+	gs.clock = economy.ClockAt(day - 1)
 	saved := gs.snapshot()
 	loaded, err := saved.restore(gs.logger)
 	if err != nil {

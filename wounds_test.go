@@ -57,7 +57,7 @@ func TestUrgentCareAndScars(t *testing.T) {
 	}
 	gs.travelRate = 8
 	gs.processTick()
-	if gs.travelRate != 1 || !strings.Contains(gs.activeNotice(), "6h") {
+	if gs.travelRate != 1 || !strings.Contains(gs.activeNotice(), "One week") {
 		t.Fatal("missed final warning")
 	}
 	keys("K", "X", "X", "K")

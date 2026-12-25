@@ -17,7 +17,7 @@ func fullCrewVoyage(t *testing.T) *GameState {
 	t.Helper()
 	gs := crewVoyage(t, 3)
 	c := &gs.company
-	for range gs.clock.TicksPerDay() {
+	for range economy.TicksPerMonth {
 		gs.processTick()
 	}
 	c.hero(1).Post, c.hero(2).Post = bosun, firstMate
@@ -180,7 +180,7 @@ func TestBusyQuartermasterPage(t *testing.T) {
 	givePost(gs, 0, quartermaster)
 	h := gs.company.hero(0)
 	h.Profile.HelmTiles = helmGoal
-	h.Profile.Health, h.Profile.TreatBy = 20, gs.clock.TicksPerDay()
+	h.Profile.Health, h.Profile.TreatBy = 20, economy.TicksPerMonth
 	gs.handleKeyPress("K")
 	gs.selectOfficer(0)
 	gs.handleKeyPress("Enter")
@@ -195,7 +195,7 @@ func TestBusyQuartermasterPage(t *testing.T) {
 	checkChoiceLayout(t, gs, gs.crewScreen())
 	h.Profile.TreatBy = 0
 	checkChoiceLayout(t, gs, gs.crewScreen())
-	h.Profile.TreatBy = gs.clock.TicksPerDay()
+	h.Profile.TreatBy = economy.TicksPerMonth
 	gs.stores.Food = 0
 	gs.handleKeyPress("X")
 	if h.Profile.TreatBy != 0 && gs.activeNotice() != noTreatment {
@@ -232,7 +232,7 @@ func TestPromotionExplainsAFullShip(t *testing.T) {
 		t.Fatal("a full ship should say why")
 	}
 	// Every button at once still fits the panel.
-	c.hero(1).Profile.Health, c.hero(1).Profile.TreatBy = 20, gs.clock.TicksPerDay()
+	c.hero(1).Profile.Health, c.hero(1).Profile.TreatBy = 20, economy.TicksPerMonth
 	checkChoiceLayout(t, gs, gs.crewScreen())
 	c.Officers = c.Officers[:2]
 	if find().disabled {

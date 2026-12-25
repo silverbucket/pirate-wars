@@ -120,7 +120,7 @@ func TestSloopRaid(t *testing.T) {
 		t.Fatal("broke safe passage")
 	}
 	reload(before)
-	gs.clock = economy.ClockAt(gs.clock.TicksPerDay(), 4*gs.clock.TicksPerDay())
+	gs.clock = economy.ClockAt(4 * economy.TicksPerMonth)
 	gs.processTick()
 	if gs.fleet.RaidShip != "" || gs.commission == "" {
 		t.Fatal("ignored truce")

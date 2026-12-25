@@ -1,10 +1,15 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"pirate-wars/cmd/economy"
+)
 
 const (
-	maxScars    = 6
-	noTreatment = "Need a ration or a Quartermaster."
+	maxScars          = 6
+	woundWarningTicks = 60 // About a week before the deadline.
+	noTreatment       = "Need a ration or a Quartermaster."
 )
 
 func (p *character) maxHealth() int {
@@ -16,7 +21,7 @@ func (gs *GameState) validWound(p *character) bool {
 		return true
 	}
 	left := p.TreatBy - gs.clock.CurrentTick()
-	return (p.Scars < maxScars || p.Mortal) && p.TreatBy > 0 && p.Health <= boardingInjury && left > 0 && left <= gs.clock.TicksPerDay()
+	return (p.Scars < maxScars || p.Mortal) && p.TreatBy > 0 && p.Health <= boardingInjury && left > 0 && left <= economy.TicksPerMonth
 }
 
 func (gs *GameState) woundTick() {
@@ -32,11 +37,11 @@ func (gs *GameState) woundTick() {
 			msg := fmt.Sprintf("%s scarred · Maximum health %d", name, p.maxHealth())
 			gs.record(logEntry{Event: logEvent(msg)})
 			gs.setNotice(msg)
-		case p.TreatBy-now == gs.clock.TicksPerDay()/4:
+		case p.TreatBy-now == woundWarningTicks:
 			if p.Mortal {
-				gs.setNotice(name + " will die in 6h without care · Crew (K), Wounded (X)")
+				gs.setNotice(name + " will die in a week without care · Crew (K), Wounded (X)")
 			} else {
-				gs.setNotice(name + " · 6h to treat · Crew (K), Wounded (X)")
+				gs.setNotice(name + " · One week to treat · Crew (K), Wounded (X)")
 			}
 		default:
 			return
@@ -133,12 +138,12 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 	if p != &gs.company.Profile && !gs.sheetOfficer().CaredBy[id] {
 		detail += " · +1 trust in healer"
 	}
-	warning := "Treat before " + gs.returnTime(p.TreatBy) + " or lose 10 max health"
+	warning := "Treat within " + gs.daysLeft(p.TreatBy) + " or lose 10 max health"
 	if p != &gs.company.Profile {
-		warning = fmt.Sprintf("Treat by %s or lose 10 max health permanently", gs.returnTime(p.TreatBy))
+		warning = fmt.Sprintf("Treat within %s or lose 10 max health permanently", gs.daysLeft(p.TreatBy))
 	}
 	if p.Mortal {
-		warning = "Death without treatment by " + gs.returnTime(p.TreatBy)
+		warning = "Dies in " + gs.daysLeft(p.TreatBy) + " without treatment"
 	}
 	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < cost, disabledReason: noTreatment, do: gs.treatWound}}}
 }

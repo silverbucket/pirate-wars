@@ -2,10 +2,10 @@ package main
 
 import "fmt"
 
-// Four days of war and two of truce. Stagger the fronts so a captain
+// Four months of campaign and two of truce. Stagger the fronts so a captain
 // can seek another patron. The voyage clock also restores the treaties.
-func (gs *GameState) treaty(flag string) (truce bool, nextDay int) {
-	day := gs.clock.CurrentTick() / gs.clock.TicksPerDay()
+func (gs *GameState) treaty(flag string) (truce bool, nextMonth int) {
+	month := gs.month()
 	offset := 0
 	switch flag {
 	case "Dutch", "Spanish":
@@ -13,19 +13,19 @@ func (gs *GameState) treaty(flag string) (truce bool, nextDay int) {
 	case "Pirate":
 		offset = 2
 	}
-	phase := (day + offset) % 6
+	phase := (month + offset) % 6
 	if phase < 4 {
-		return false, day + 1 + 4 - phase
+		return false, month + 4 - phase
 	}
-	return true, day + 1 + 6 - phase
+	return true, month + 6 - phase
 }
 
 func (gs *GameState) warStatus(flag string) string {
 	truce, next := gs.treaty(flag)
 	if truce {
-		return fmt.Sprintf("Truce until D%d", next)
+		return fmt.Sprintf("Truce until %s", monthStart(next).MonthName())
 	}
-	return fmt.Sprintf("War until D%d", next)
+	return fmt.Sprintf("Campaign until %s", monthStart(next).MonthName())
 }
 
 func (gs *GameState) cancelTruceBounty() string {
@@ -45,11 +45,10 @@ func (gs *GameState) treatyTick() {
 	msg := ""
 	if flag := gs.commission; flag != "" {
 		truce, next := gs.treaty(flag)
-		day := gs.clock.CurrentTick()/gs.clock.TicksPerDay() + 1
-		if truce && next-day == 2 {
-			msg = fmt.Sprintf("%s truce · Letter suspended until D%d", flag, next)
-		} else if !truce && next-day == 4 {
-			msg = flag + " at war · Letter active again"
+		if truce && next-gs.month() == 2 {
+			msg = fmt.Sprintf("%s truce · Letter suspended until %s", flag, monthStart(next).MonthName())
+		} else if !truce && next-gs.month() == 4 {
+			msg = flag + " campaign resumes · Letter active again"
 		}
 	}
 	if flag := gs.cancelTruceBounty(); flag != "" {

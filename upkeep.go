@@ -1,6 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"pirate-wars/cmd/economy"
+)
 
 const (
 	foodPrice = 2
@@ -27,14 +31,27 @@ func (gs *GameState) payDue() int {
 	return crewPay(gs.company.Hands) + gs.stores.Arrears
 }
 
-func (gs *GameState) payday() (day, gold int) {
-	elapsed := gs.clock.CurrentTick() / gs.clock.TicksPerDay()
-	return elapsed - elapsed%2 + 3, gs.payDue()
+// Wages fall due on the first of every second month.
+func (gs *GameState) payday() (due, gold int) {
+	month := gs.month()
+	return (month - month%2 + 2) * economy.TicksPerMonth, gs.payDue()
 }
 
+// fedThrough names the last month the stores aboard will cover.
+func (gs *GameState) fedThrough() string {
+	last := monthStart(gs.month() + gs.mealsLeft())
+	if gs.mealsLeft() >= economy.MonthsPerYear {
+		return last.MonthYear()
+	}
+	return last.MonthName()
+}
+
+// nextStores is when the crew next draws a month’s food.
+func (gs *GameState) nextStores() string { return monthStart(gs.month() + 1).DayMonth() }
+
 func (gs *GameState) payForecast() string {
-	day, due := gs.payday()
-	s := fmt.Sprintf("Day %d · Pay %dg", day, due)
+	date, due := gs.payday()
+	s := fmt.Sprintf("Pay %dg · %s", due, dueDate(date))
 	if due > gs.hold.Gold {
 		s += fmt.Sprintf(" · Short %dg", due-gs.hold.Gold)
 	}
@@ -54,22 +71,22 @@ func (gs *GameState) settlePay() {
 	gs.clearArrears()
 }
 
-// Charge once at the day boundary. A warning ends the current travel batch.
+// Charge once at the month boundary. A warning ends the current travel batch.
 func (gs *GameState) upkeepTick() {
-	tick, day := gs.clock.CurrentTick(), gs.clock.TicksPerDay()
-	if tick%day != 0 {
+	tick, month := gs.clock.CurrentTick(), economy.TicksPerMonth
+	if tick%month != 0 {
 		return
 	}
 	u := &gs.stores
 	hungry := !gs.serveMeal()
 	ill := 0
 	if hungry {
-		event := logEvent("Missed meal")
+		event := logEvent("Stores ran out")
 		if gs.company.MissedMeal {
 			ill = gs.company.illnessRisk()
 			gs.company.Sick += ill
 			if ill > 0 {
-				event = logEvent(fmt.Sprintf("Missed meal · %d fell ill", ill))
+				event = logEvent(fmt.Sprintf("Hungry month · %d fell ill", ill))
 			}
 		}
 		gs.moraleEvent(event, -gs.company.hardship(), 0)
@@ -77,7 +94,7 @@ func (gs *GameState) upkeepTick() {
 	gs.company.MissedMeal = hungry
 	sloopMsg := ""
 	promiseResult := ""
-	if tick/day%2 == 0 {
+	if tick/month%2 == 0 {
 		onTime := u.Arrears == 0
 		u.Arrears += crewPay(gs.company.Hands)
 		if u.Morale > 0 && gs.hold.Gold >= u.Arrears {
@@ -108,16 +125,16 @@ func (gs *GameState) upkeepTick() {
 	msg := ""
 	switch {
 	case ill > 0:
-		msg = fmt.Sprintf("Missed meal · %d fell ill · Restock", ill)
+		msg = fmt.Sprintf("Hungry month · %d fell ill · Restock", ill)
 	case hungry:
-		msg = "Missed meal · No recovery"
+		msg = "Stores ran out · No recovery"
 		if gs.company.illnessRisk() > 0 {
-			msg = "Missed meal · Illness if hungry again"
+			msg = "Stores ran out · Illness if they stay empty"
 		}
 	case left == 0:
-		msg = "Last meal eaten · Restock before tomorrow"
+		msg = "Last stores opened · Restock this month"
 	case left == 1:
-		msg = "One meal left · Find a port"
+		msg = "Stores for one more month · Find a port"
 	}
 	if u.Arrears > 0 {
 		if msg != "" {
@@ -165,26 +182,26 @@ func (gs *GameState) storesScreen() overlayScreen {
 	u := gs.stores
 	var endurance string
 	if gs.mealsLeft() == 0 {
-		endurance = fmt.Sprintf("Rations %d / %d · Need %d more tonight", u.Food, maxFood, gs.rationsFor(1)-u.Food)
+		endurance = fmt.Sprintf("Rations %d / %d · Need %d more by %s", u.Food, maxFood, gs.rationsFor(1)-u.Food, gs.nextStores())
 	} else {
-		endurance = fmt.Sprintf("Rations %d / %d · Fed through day %d", u.Food, maxFood, 1+gs.clock.CurrentTick()/gs.clock.TicksPerDay()+gs.mealsLeft())
+		endurance = fmt.Sprintf("Rations %d / %d · Fed through %s", u.Food, maxFood, gs.fedThrough())
 	}
 	foodReason := gs.purchaseReason(foodPrice)
 	if u.Food >= maxFood {
 		foodReason = "Stores full"
 	}
-	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands · %dg every two days. Trust +1 on time, −2 if missed.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands · %dg every two months. Trust +1 on time, −2 if missed.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
-		pay.subtext = fmt.Sprintf("%dg every two days, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
+		pay.subtext = fmt.Sprintf("%dg every two months, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
 	}
 	return overlayScreen{title: "Ship’s stores", subtitle: gs.dockTown.GetName(), rows: []overlayRow{
-		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("%d hands · %d portions per night · %d per ration · %d saved", gs.company.aboardHands(), handPairs(gs.company.aboardHands()), gs.portionsPerRation(), u.Portions), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 ration · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("%d hands · %d portions a month · %d per ration · %d saved", gs.company.aboardHands(), handPairs(gs.company.aboardHands()), gs.portionsPerRation(), u.Portions), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 ration · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "Crew pay"},
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("Morale   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},
-		{text: fmt.Sprintf("Each missed meal or payday costs %d morale. Paying restores %d.", gs.company.hardship(), gs.company.paydayMorale())},
+		{text: fmt.Sprintf("Each hungry month or missed payday costs %d morale. Paying restores %d.", gs.company.hardship(), gs.company.paydayMorale())},
 		{text: "Below 40 morale, speed drops 25%. At 20 the crew demands a share."},
 		{kind: rowSpacer},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},

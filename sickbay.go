@@ -62,15 +62,15 @@ func (gs *GameState) recoverHands() {
 	gs.record(logEntry{Event: logEvent(report)})
 }
 
-// nightsToSail is how long the ship stays short of a full watch. It covers
+// monthsToSail is how long the ship stays short of a full watch. It covers
 // every injury when the healed crew is still too small.
-func (c *shipCompany) nightsToSail() int {
+func (c *shipCompany) monthsToSail() int {
 	rate := c.recoveryRate()
 	short := min(c.Wounded+c.Sick, c.fullWatch()-c.readyHands())
 	return (short + rate - 1) / rate
 }
 
-func (c *shipCompany) nightsToRecover(extraWounds int) int {
+func (c *shipCompany) monthsToRecover(extraWounds int) int {
 	rate := c.recoveryRate()
 	return (c.Wounded + c.Sick + extraWounds + rate - 1) / rate
 }

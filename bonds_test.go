@@ -64,7 +64,7 @@ func TestHeroBondsAcrossSuccession(t *testing.T) {
 	}
 	before := gs.snapshot()
 	story(0, c.Officers[0].Name, "I lost my crew")
-	story(1, "Favor complete", "day 3", "My scars", "Care counts once", c.Officers[0].Name, c.Officers[2].Name, c.Officers[3].Name)
+	story(1, "Favor complete", "by 1 May", "My scars", "Care counts once", c.Officers[0].Name, c.Officers[2].Name, c.Officers[3].Name)
 	keys("K")
 	gs.openPerson(1)
 	gs.refreshActionBar()

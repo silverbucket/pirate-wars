@@ -280,7 +280,7 @@ func TestMain(m *testing.M) {
 			{name: "41-journal", setup: func(gs *GameState) { gs.handleKeyPress("G") }},
 			{name: "crew-midnight", setup: func(gs *GameState) {
 				*gs = *base()
-				for range 2 * gs.clock.TicksPerDay() {
+				for range 2 * economy.TicksPerMonth {
 					gs.processTick()
 				}
 				gs.company.Wounded = 5

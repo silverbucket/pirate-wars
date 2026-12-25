@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 )
 
@@ -59,9 +61,9 @@ func (gs *GameState) answerCrew(key string) {
 		h := gs.company.spokesman()
 		h.Vouched = true
 		h.Promise = payPromise{Captain: gs.company.Command.ID, State: promised}
-		day, due := gs.payday()
-		gs.moraleEvent(logEvent(fmt.Sprintf("%s vouched · Pay the crew on day %d", h.Name, day)), 20, 0)
-		msg = fmt.Sprintf("%s vouched · Morale %d · Pay %dg on day %d", h.Name, u.Morale, due, day)
+		date, due := gs.payday()
+		gs.moraleEvent(logEvent(fmt.Sprintf("%s vouched · Pay the crew by %s", h.Name, dueDate(date))), 20, 0)
+		msg = fmt.Sprintf("%s vouched · Morale %d · Pay %dg by %s", h.Name, u.Morale, due, dueDate(date))
 	case "R":
 		gs.record(logEntry{Event: "Refused the crew’s demands"})
 		msg = "Demands refused · At zero morale the crew deserts"
@@ -99,20 +101,20 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 	if h := gs.company.spokesman(); h != nil {
 		face, name = portraitIcon+menuIcon(gs.face(h.Home+1)), h.Name
 	}
-	day, due := gs.payday()
-	pay += fmt.Sprintf(" Regular wages of %dg are still due on day %d.", crewPay(gs.company.Hands), day)
-	offer := fmt.Sprintf("Once per officer. Morale rises to %d. You promise %dg on day %d.", u.Morale+20, due, day)
+	date, due := gs.payday()
+	pay += fmt.Sprintf(" Regular wages of %dg are still due on %s.", crewPay(gs.company.Hands), dueDate(date))
+	offer := fmt.Sprintf("Once per officer. Morale rises to %d. You promise %dg by %s.", u.Morale+20, due, dueDate(date))
 	hint := "If this officer vouches, talks end until morale reaches 40. Keep your word for +2 payday morale or lose 2 if you break it."
 	if reason != "" {
 		offer = reason
-		hint = "Check the log for missed meals and wages. A settlement does not refill stores."
+		hint = "Check the log for hungry months and missed wages. A settlement does not refill stores."
 	}
 	refuse := "The crew deserts at zero morale. They won’t negotiate again until morale reaches 40."
 	if u.Morale == 0 {
 		refuse = "The crew takes command. Your voyage ends."
 	}
 	return overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   %s aboard", gs.company.Hands, u.Morale, mealCount(gs.mealsLeft()))},
+		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   STORES %s", gs.company.Hands, u.Morale, strings.ToUpper(economy.CountMonths(gs.mealsLeft())))},
 		{text: "The hands have stopped work. The ship’s clock is paused."},
 		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
 		{kind: rowCallout, icon: face, text: "Ask " + name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
