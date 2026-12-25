@@ -14,7 +14,7 @@ icons:
 
 .PHONY: test
 test:
-	go test -v -cover -coverprofile=c.out ./...
+	sh scripts/test.sh
 
 .PHONY: coverage-report-html
 coverage-report-html: test

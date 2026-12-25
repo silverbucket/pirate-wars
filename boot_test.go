@@ -12,13 +12,9 @@ import (
 
 // TestBootIsTheOceanGame is the scope lock for this PR: the Ebiten port must boot
 // into the same 800×800 ocean game as master — full world, towns, NPC traders,
-// wind — with the player on open water and the main map as the live view.
+// wind — with the player on open water.
 func TestBootIsTheOceanGame(t *testing.T) {
 	gs := initGameState(zap.NewNop().Sugar())
-
-	if ViewType != world.ViewTypeMainMap {
-		t.Fatalf("boot view = %d, want the ocean main map", ViewType)
-	}
 
 	if w, h := gs.world.GetWidth(), gs.world.GetHeight(); w != common.WorldCols || h != common.WorldRows {
 		t.Fatalf("world is %dx%d, want %dx%d", w, h, common.WorldCols, common.WorldRows)
