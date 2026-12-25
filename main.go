@@ -111,7 +111,8 @@ type GameState struct {
 	pursuit        pursuit
 	scene          scene
 	told           map[string][]int // Recent wordings by slot, so scenes do not repeat.
-	sceneAge       int              // Frames the current page has been open. Presentation only.
+	sighted        sightings
+	sceneAge       int // Frames the current page has been open. Presentation only.
 	notoriety      int
 	relations      standings
 	commission     string
@@ -295,6 +296,7 @@ func (gs *GameState) Update() error {
 		gs.refreshActionBar()
 	}
 	gs.tickScene()
+	gs.tickSightings()
 	gs.applyHover()
 	return nil
 }
@@ -365,6 +367,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		gs.drawViewportPortLabels(screen, harbourPort)
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
+			gs.drawSightings(viewport)
 			if gs.fighting() {
 				gs.drawBattle(viewport)
 			}

@@ -43,6 +43,7 @@ It serves pillar 4 (people remember) most directly, because the fate of a captai
 | `mutiny.go`, plus `sea_event.go` in the [crew events patch](evidence/patches/crew-events.patch) | Stops time and asks a question | **Build on this** for scenes |
 | `memorial.go` `memorialEntry` | Remembers fallen officers | **Keep.** It assumes everyone died of an untreated boarding wound, so it needs a cause. |
 | `settings.go` | Reduced motion only | **Extend** with sound settings |
+| `sighting.go` | Boards at the edge of the view for up to three ships, the ladder, and the lookout's voice | **Built in BD-2.** The view covers 8 tiles across but only 5 or 6 up and down, so the 6-tile rungs show on a board only for a ship due south. Everywhere else she is already on screen. The voice covers Hunt orders, bounties and captains you released. Customs keep their own warning. Ships that turn towards you wait for 06's pirates. |
 | `scene.go`, `scene_data.go` | The scene screen. A scene is a kind, a script that builds pages, and saved facts. | **Add** scenes here. Lane 4 adds a kind to `sceneScript`. |
 | Audio | None. Removed in `c4767e8`. | **Rebuild differently.** See "Sound". |
 
