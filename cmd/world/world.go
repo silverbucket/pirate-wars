@@ -171,6 +171,18 @@ func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 		}
 	}
 }
+
+// Clone copies a freshly generated chart. The minimap and map items never change
+// after generation, so both copies share them.
+func (world *MapView) Clone(rng *rand.Rand) *MapView {
+	c := *world
+	cells := *world.terrain
+	c.terrain = &cells
+	c.spawnRNG = rng
+	c.reserved = make(map[common.Coordinates]bool)
+	return &c
+}
+
 func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 	t := &terrain.Terrain{}
 	world := MapView{

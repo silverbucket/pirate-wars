@@ -11,7 +11,10 @@ import (
 
 func TestSeededVoyagesStayInStep(t *testing.T) {
 	logger := zap.NewNop().Sugar()
-	a, b := newVoyage(logger, 42), newVoyage(logger, 42)
+	lastChart = nil
+	a := newVoyage(logger, 42)
+	lastChart = nil // Generate the second chart from scratch too.
+	b := newVoyage(logger, 42)
 	for x := range common.WorldRows {
 		for y := range common.WorldCols {
 			pos := common.Coordinates{X: x, Y: y}
@@ -107,6 +110,7 @@ func BenchmarkVoyageOpening(b *testing.B) {
 	logger := zap.NewNop().Sugar()
 	b.ReportAllocs()
 	for b.Loop() {
+		lastChart = nil
 		_ = newVoyage(logger, 42)
 	}
 }

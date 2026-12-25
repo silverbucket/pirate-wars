@@ -68,7 +68,7 @@ func TestBootWorldHasEveryTerrainType(t *testing.T) {
 		if seen[tt] == 0 {
 			t.Fatalf("terrain type %d missing from the booted world", tt)
 		}
-		if _, ok := terrain.TypeLookup[tt]; !ok {
+		if terrain.GetTile(tt) == nil {
 			t.Fatalf("terrain type %d has no tileset entry", tt)
 		}
 	}
