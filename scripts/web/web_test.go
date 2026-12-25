@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -110,7 +111,11 @@ func tick(t *testing.T, save string) int {
 		t.Fatal(err)
 	}
 	var s struct{ Tick int }
-	if err := json.Unmarshal(data[bytes.IndexByte(data, '{'):], &s); err != nil {
+	// A binary checksum comes first.
+	if len(data) < sha256.Size {
+		t.Fatal("the save is too short")
+	}
+	if err := json.Unmarshal(data[sha256.Size:], &s); err != nil {
 		t.Fatal(err)
 	}
 	return s.Tick
