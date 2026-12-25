@@ -217,7 +217,7 @@ Outside those, any defeat becomes a loss from 3.5.
 - **One career, saved for you.** Autosave on docking, leaving, each new month at sea, before and after a battle, after any choice that cannot be undone, and on quitting. A save was 44 KB and took 0.5 ms in the [build evidence](evidence/build-and-saves.md) [measured].
 - **Two files.** `current` is the latest moment. `harbour` is the last departure. "Continue" always loads `current`. "Return to last harbour" sits in the menu, with the date you would go back to.
 - **Quitting mid-battle** returns you to the start of that battle, same seed.
-- **Reloading is allowed.** A solo player may do what they like, and early builds will have bugs. The loss screen leads with "Carry on" and does not offer a reload. **Iron log**, an option at creation, keeps `current` only.
+- **Reloading is allowed.** A solo player may do what they like, and early builds will have bugs. The loss screen leads with "Carry on" and does not offer a reload. **Iron log**, an option at creation, has no `harbour` save to go back to. The game still keeps its hidden backup of `current` in case the file is damaged.
 - Keep an old-version save under its own name and say so plainly ([07](07-technical.md)).
 - When a career ends, write the ending to the chronicle first, then archive the save.
 

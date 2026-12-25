@@ -85,7 +85,7 @@ In phase 2 only, one side blockades the opposing port that imported most last mo
 
 ### What a signature buys
 
-Clamp standing per flag to −100…100, initially zero. Hostile at ≤−50 closes ordinary entry and sends patrols. Wary −49…−1 allows trade but denies state jobs. At ≥0 allow ordinary postings. At ≥20 offer a letter during war. At ≥60 grant the ally service and local protection. Use one access query for chart, course, dock, fort, dispatch and retirement. Recheck at arrival. Preserve cargo and obligations on refusal. Permit departure if terms change in port.
+Clamp standing per flag to −100…100, initially zero. Hostile at ≤−50 closes ordinary entry and sends patrols. Wary −49…−1 allows trade but denies state jobs. At ≥0 allow ordinary postings. At ≥20 offer a letter during war. At ≥60 grant the ally service and local protection. Use one access query for chart, course, dock, fort, dispatch and retirement. Recheck at arrival. A prize sale already accepted at dispatch is the one exception and completes, as [03](03-economy-ships.md) says. Preserve cargo and obligations on refusal. Permit departure if terms change in port.
 
 | Deed | Standing when known | Infamy when filed |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Clamp standing per flag to −100…100, initially zero. Hostile at ≤−50 clo
 | Sign a letter | +0 issuer, −10 target on public registration | 0 |
 | Demand, even on refusal | −12 victim | +10, waived by letter |
 | Initiate force | additional −18 victim | +20 |
-| Take proof of a licensed prize home | +10 issuer once | 0 additional |
+| Take proof of a licensed prize home. That means cargo yielded to a demand made under your letter, against its named enemy. Anything taken by force after a refusal doesn't count. | +10 issuer once per prize | 0 additional |
 | Sell a tavern lot at a watched quay | −8 local | +10 |
 | Break an agreed release after surrender | additional −25 victim | +30 |
 

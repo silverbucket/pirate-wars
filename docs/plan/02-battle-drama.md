@@ -341,7 +341,7 @@ Read section 6 of the [crew events report](evidence/crew-events-prototype.md) fi
 - British spelling. "Colours", as `homecoming.go` already has it. The log currently says "struck colors".
 - Avoid he and she unless the person's record says which. Trader names are generated without one, so repeat the name or use "they".
 - Pick variants with a hash of voyage seed, battle number and slot. Never draw from the wind or trader random streams, or replays change.
-- Skip any variant used in the last three battles. Three per slot is enough to start.
+- Skip any variant used in the last two battles. Three per slot is enough to start, and always leaves one to pick.
 
 ### Skipping, saving and edge cases
 

@@ -104,7 +104,7 @@ Interpolate between ranges. Each side fires `ceil(total guns × G/200)` pieces. 
 1. Lock origin, count, shot, side and target water. Flight is `ceil((.5 + .3 × range)/.25)` steps. Aim at current centre plus current velocity × flight seconds. Crew provide lead. Draw the predicted splash before commitment. If that ray crosses land, warn and block release.
 2. Start with table chance plus accuracy. Subtract .15 if shooter turned more than 8° total over the last second. A target below .04 L/s throughout that second is **sitting**. Add .18 against it. Clamp to [.05,.95]. Seed missing history with entry motion. Roll independently per piece at launch. Hide results until impact.
 3. At impact miss entirely if target centre is over .55 L from the mark or the ray to its centre now crosses land. Otherwise use the locked rolls. Rake only with round at launch range ≤3 L. Let v be the unit vector from **impact target centre back to launch origin**. If `dot(target forward at impact,v) ≤ −cos 18°`, stern rake ×1.8. If ≥cos 18°, bow rake ×1.35. Otherwise ×1. A turn can save your stern. A broadside crossing behind a target is insufficient by itself.
-4. Multiply the row by hits × rake × (1.25 if sitting, else 1) / target K. Sum simultaneous volleys. Accumulate fractional crew points. Each `100/aboard` points wounds one ready hand. Carry the remainder. Stop at zero ready. No casualties from chain. No ordinary deaths in the duel slice. Leave recovery to 04.
+4. Multiply the row by hits × rake × (1.25 if sitting, else 1) / target K. Sum simultaneous volleys. Accumulate fractional crew points. Each `100/aboard` points wounds one ready hand. Carry the remainder. Stop at zero ready. No casualties from chain. For each 10 crew points a ship loses, carrying the remainder, roll once per officer aboard: a 3% chance to lose 40 health. Use the fight's own random stream in person ID order, and record each hit in `officerWounds` and as a Moment. This arrives with crew damage in NC-3. No ordinary deaths in the duel slice. Leave recovery to 04.
 5. Start R at `60 + .3 × morale`. Subtract `.65 × H lost + .25 × G lost + .5 × crew points inflicted` using actual losses before repairs can offset them. Cap crew points by remaining effective crew including fractions. Also lose 8 on first crossing down to 30 H, 6 at 25 S, and 5 per damaging stern rake. Repairs restore no nerve. Flag each threshold once. A dismasted ship can still shred boarders.
 
 ### Take the deck or let them go
@@ -120,7 +120,7 @@ On contact lock hulls, stop guns, movement, repairs and new transfers. Resolve f
 
 In a challenge disable boarding for both sides. Voluntary strikes precede new fire on the same step. At zero H sink. Otherwise zero ready or zero R forces a strike. Either captain may strike earlier. Cease new attacks at once, including shore fire. Let committed shots land against coasting ships before settling. Sinking supersedes striking. A sole active survivor can take a prize after capture or strike. Mutual loss gives no prize. Escape gives none. Never let an airborne shot count as a deliberate breach of surrender.
 
-Once per duel, after terminal checks, pause at R ≤20 or H ≤15 on the player's ship if fighting continues. Show 02's LastStand. Strike concedes, Fight On resumes without a bonus. Hide Boats until abandonment is agreed in the foundation and 05 supports the loss. A direct drop to zero skips the choice.
+Once per duel, after terminal checks, pause at R ≤20 or H ≤15 on the player's ship if fighting continues. Show 02's LastStand. Strike concedes, Fight On resumes without a bonus. Hide Boats until abandonment is agreed in the foundation and 05 supports the loss. If one step's impacts would take R from above 20 straight to 0 while the ship still floats with hands ready, hold it at 1 and show the same choice. Either captain gets that hold once per duel, and never after the warning at 20. The next loss forces the strike. Sinking or having no hands ready still ends the fight at once.
 
 T declares withdrawal and highlights the quickest safe heading. It neither turns nor grants immunity. Either ship breaks contact at ≥9 L for 6 continuous seconds, or behind land for 10 s with range ≥4 L. Reset each timer separately. A hit resets both. Block escape during grapple or while fire is pending. Credit the sole withdrawing ship, otherwise both escape. After 60 consecutive seconds at ≥4 L without damage, offer mutual separation to a withdrawing captain if the other is also withdrawing. At 300 s force mutual disengagement after resolving committed fire and any active grapple. Warn at 270 s. At 300 s bar new shots and grapples. Count this safety stop as a failed pacing test.
 
@@ -286,6 +286,18 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 **Narrow calculation made for this plan.** Two full 20-hand sloops, morale 80, no modifiers, stationary at 1.5 L. Round every 14 s on one side. Python `random.Random(seed)`, seeds 0–999, one draw <.95 per working gun, A then B from pre-impact state. Apply the table simultaneously with one-second flight until a strike or sink. Of 1,000 pairs, 510 ended afloat/struck, 43 afloat/sunk, 210 both struck, 126 struck/sunk, 111 both sunk. Median finish 57 s. Even the less damaged ship lost at least 68.75 H in every pair. This arithmetic omits movement, AI, orders and repairs. It tests the price of sitting still. It cannot establish balance or fun.
 
 **Required next comparison.** Run seeds 0–59, then untouched 60–119, mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
+
+**Run it in stages, as each part exists.**
+
+| After | Compare |
+| --- | --- |
+| NC-2 | Round shot in open water only: crossing astern against beam trading, spinning and withdrawal, with raking on and off |
+| NC-3 | Add chain only and mixed loads, then grape |
+| NC-4 | Add kits and moving hands |
+| NC-5 | Add the grape and boarding rush |
+| NC-6 | Add islands, shoals and adverse wind |
+
+Rerun the earlier rows each time. Gate 2 uses the NC-2 row alone.
 
 Reject the tuning if a crossing sloop cannot beat the poor brig in at least half the open-water starts, if removing rake changes no decisions, or if the same policy wins most prizes at lowest cost in every layout. If traders always escape, test shorter opening range before slowing every hull. If fights drag, inspect time without a viable turn or shot before increasing damage. Ask five new players to predict the next dangerous side, explain a defeat and try a different approach. No fleet, individual gun aiming, shot inventory, fires, flooding or boarding minigame until that works.
 

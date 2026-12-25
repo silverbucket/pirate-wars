@@ -120,7 +120,7 @@ func (f *Fight) Result() Result
 - **`advanceTravel` branches before `processTick`.** With a fight open, only the fight steps. The voyage is frozen.
 - **`Moment`s are the only output during the fight.** Drama, sound and the log read them. Ignoring them must not change the result.
 - **Round once per step.** Position, heading and speed go to the nearest 1/4096 after movement. Counts, deadlines and random draws are whole numbers.
-- **Settle once.** `settle(result)` checks the encounter ID against `lastSettled`, applies damage, wounds, prize and deeds, and stores the ID. Then it runs the time cost as normal ticks. Calling it again does nothing.
+- **Settle once.** `settle(result)` checks the encounter ID against `lastSettled`, applies damage, wounds and deeds, opens the prize choice if there is one, and stores the ID. Calling it again does nothing. The time cost runs as normal ticks only after that choice is applied. Save the pending choice and the ticks still owed, so a reload resumes at the right point.
 - **A battle never spans two saves.** Quitting restarts the fight from the same setup and seed, as [05](05-career.md) asks.
 
 That last rule settles a conflict. 01 asks to save every shot in the air. That was right for today's battle and is needless here. A setup is small and always valid. Tests that need a mid-fight copy can clone the `Fight` in memory. Drop saved flight from NC-7.
@@ -255,7 +255,7 @@ The title screen can then describe a file it cannot open.
 
 1. **`chart`** goes up when the same seed makes different land or ports. A test hashes three seeds and compares them with a stored value, so nobody can forget.
 2. **`format`** goes up when a field changes meaning. A new field whose empty value means "as before" needs no change.
-3. **Never overwrite a file you can't read.** Names carry the format: `career-3-current.sav`. Say: *"Captain Mara Bell sails in version 0.4. This version can't open that career. Your file is safe."*
+3. **Never overwrite a file you can't read.** Names carry both the format and the chart: `career-f3-c3-current.sav`. A new sea then never shares a path with an old career. Say: *"Captain Mara Bell sails in version 0.4. This version can't open that career. Your file is safe."*
 4. **At most one break per published build.** Batch breaking changes between releases. Write no migrations before 1.0. After 1.0, support one version back.
 5. **The build's rules apply to every career.** Store what you own and what was agreed, such as a signed fee. Look up prices, wages and hull numbers in the current build. Delete both config checks.
 
@@ -451,7 +451,7 @@ Run `make` and `make test` for each. *Player* says what a person should notice. 
 
 | ID | Goal and scope | Likely files | A script checks | Player | Stop rule | Needs |
 | --- | --- | --- | --- | --- | --- | --- |
-| **TP-1 Send someone a link** | Browser saves, settings and unlocks. Quiet log. Browser and Windows ZIPs. CI compiles both. | new `storage_js.go`, `storage_other.go`; `settings.go`, `career.go`, `voyage_menu.go`, `logger.go`, `cmd/npc/npc.go`, `scripts/package.sh`, `compliance.yml` | Save, reload the page, load, same tick. Sailing 1,000 ticks logs nothing. ZIP holds licences. | It opens and still has their save | An ordinary laptop can't hold 30 frames a second: hand out desktop ZIPs and stop web work | – |
+| **TP-1 Send someone a link** | Browser saves, including when the browser blocks storage, settings and unlocks. Quiet log. Browser and Windows ZIPs. CI compiles both. | new `storage_js.go`, `storage_other.go`; `settings.go`, `career.go`, `voyage_menu.go`, `logger.go`, `cmd/npc/npc.go`, `scripts/package.sh`, `compliance.yml` | Save, reload the page, load, same tick. With storage blocked, the title screen still opens and says careers can't be kept. Sailing 1,000 ticks logs nothing. ZIP holds licences. | It opens and still has their save | An ordinary laptop can't hold 30 frames a second: hand out desktop ZIPs and stop web work | – |
 | **TP-2 Tests in seconds** | Shared land, drawn charts, `findPort`, `findShip`, chart hash | new `chart_build.go`, `testkit_test.go`; `main.go`, `cmd/world`, `cmd/town` | Same tests pass, shuffled too. A cached and a fresh voyage match after 500 ticks. Under 30 s. | Nothing | Any cached result differs: remove the cache, keep the rest | – |
 | **TP-3 A save you can trust** | Header, versions, previous copy, flush, older-file message, file export. Careers follow the build. | `voyage_save.go`, `voyage_menu.go`, `splash.go` | Damage each file in turn, and the next one loads. Old v2 file survives byte for byte. New tunable, price or hold still loads. | Their old captain, by name | Export takes over two days: ship without it and say saves live in this browser | TP-1. Pair with CA-3. |
 | **TP-4 A room for the duel** | `cmd/battle` shell, rounding, order recorder, replay, import check, practice entry, first duel table | new `cmd/battle/`; `travel.go`, `splash.go` | No forbidden imports. Same orders give identical results on Mac, Linux and browser builds. Voyage tick doesn't move. | A brig to escape from (NC-1) | The package needs `GameState`: stop and fix the setup | One PR ahead of NC-1 |

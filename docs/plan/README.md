@@ -125,7 +125,7 @@ On 25 December 2026 the owner said nobody is available to test. Wherever a docum
 
 Keep the player tests in the documents. They're postponed, not cancelled.
 
-**Gate 2 still matters most.** Use the comparison and rejection rules in [01, section 7](01-naval-combat.md#7-risks-and-what-would-prove-us-wrong). If a well-sailed sloop can't beat the poor brig in at least half the open-water starts, or raking changes no decisions, fix the duel before adding NC-3.
+**Gate 2 still matters most.** Use the NC-2 row of the staged comparison in [01, section 7](01-naval-combat.md#7-risks-and-what-would-prove-us-wrong). It needs only round shot and open water. Later steps add their own rows. If a well-sailed sloop can't beat the poor brig in at least half the open-water starts, or raking changes no decisions, fix the duel before adding NC-3.
 
 ### Where to stop
 

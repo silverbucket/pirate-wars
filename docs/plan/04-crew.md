@@ -422,7 +422,7 @@ It was a near thing and you ran. By the second bell it's a trap you laid. By the
 "I've found a house. There's a bell on the door. I keep thinking I'm meant to answer it."
 
 1. *Go, and take this with you.* Large gold. They leave at the next port. Every later visit there: a chair, a drink and one true thing they've heard.
-2. *One more year.* Regard −8 and a dated promise to let them go. 15% that the year ends at sea, in their sleep, in a calm. Morale −15. Otherwise they go with a level's worth of teaching left behind: every other officer gains 10 XP.
+2. *One more year.* Regard −8 and a dated promise to let them go. 15% that the year breaks their health: they're *in danger*, with the usual month and treatments from 3.7. The choice says so before you pick it. Once treated, they leave at the next port. Otherwise they go with a level's worth of teaching left behind: every other officer gains 10 XP.
 3. *Shake hands.* They leave at the next port. Regard −15, morale −6. The hands had expected you to say more.
 
 **A grey hair** · ageing. *You turn 45, between 05's decade scenes.*
