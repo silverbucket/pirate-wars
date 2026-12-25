@@ -58,7 +58,11 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 		t.Fatal("unsafe or full hold clash")
 	}
 	gs.hold.Cargo.Remove(economy.GoodRum, gs.hold.Cargo.Capacity())
+	learned := gs.company.Experience
 	keys("J", "J", "Escape")
+	if gs.company.Experience != learned+victoryLesson {
+		t.Fatal("a clash won taught the wrong lesson")
+	}
 	reload()
 	keys("J")
 	hero := gs.company.holder(gunner)

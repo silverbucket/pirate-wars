@@ -36,6 +36,7 @@ func (gs *GameState) clash() {
 	ship.Concede()
 	gs.damage += cost
 	gs.raiseNotoriety(2)
+	gs.learnFrom(victoryLesson)
 	gs.preview = nil
 	if hero := gs.company.holder(gunner); hero != nil {
 		hero.XP++

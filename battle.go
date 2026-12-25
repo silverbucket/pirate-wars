@@ -115,6 +115,7 @@ func (gs *GameState) startBattle() {
 }
 
 func (gs *GameState) leaveBattle(reason string) {
+	gs.surviveFight()
 	gs.record(logEntry{Event: logEvent(reason)})
 	gs.endPursuit(reason)
 }
@@ -277,6 +278,7 @@ func (gs *GameState) winBattle(ship *npc.Npc) {
 	if hero := gs.company.holder(gunner); hero != nil {
 		hero.XP++
 	}
+	gs.learnFrom(victoryLesson)
 	gs.record(logEntry{Event: logEvent(ship.GetName() + " struck their colours")})
 	gs.endPursuit("")
 	gs.paused = true

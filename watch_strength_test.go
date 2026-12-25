@@ -27,7 +27,7 @@ func TestShortWatchSlowsBothHelmsUntilRecovery(t *testing.T) {
 		}
 	}
 	gs.company.Wounded = 11
-	check(.44)
+	check(.125)
 	if slow := gs.estimatePassage(path); !normal.Valid || !slow.Valid || slow.Days <= normal.Days {
 		t.Fatalf("forecast failed to reflect short watch: %+v vs %+v", slow, normal)
 	}
@@ -36,9 +36,9 @@ func TestShortWatchSlowsBothHelmsUntilRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs = loaded
-	check(.44)
+	check(.125)
 	gs.company.Wounded = 5
-	check(.92)
+	check(.875)
 	gs.recoverHands()
 	check(1)
 	gs.recoverHands()

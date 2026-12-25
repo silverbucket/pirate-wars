@@ -101,6 +101,9 @@ func TestSaveWithEightOldPostsLoads(t *testing.T) {
 	if !c.hasGlass() || !gs.job.accepted || !c.valid() || c.hero(6).XP != 5 || !c.hero(6).FavorDone {
 		t.Fatal("lost gear, letter or service")
 	}
+	if c.Experience != startExperience {
+		t.Fatal("hands from an old voyage should start Able")
+	}
 	if !gs.course.Active {
 		t.Fatal("the helmsman became Navigator and should keep the course")
 	}

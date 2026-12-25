@@ -66,7 +66,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 26 | ES-2 | No dead ends | ES-1 | planned |
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | planned |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
-| 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | planned |
+| 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect waits for NC-4 |
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | planned |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | planned |

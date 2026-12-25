@@ -26,6 +26,7 @@ const (
 	talkPage
 	homecomingPage
 	partPage
+	musterPage
 )
 
 const (
@@ -251,7 +252,7 @@ type bandCell struct {
 // The hands are one group. Nobody assigns them one by one.
 func (gs *GameState) crewBand() []bandCell {
 	c, u := &gs.company, gs.stores
-	hands := bandCell{label: "HANDS", value: fmt.Sprintf("%d of %d fit", c.readyHands(), c.aboardHands()), detail: fmt.Sprintf("%d to sail at full speed", c.fullWatch()), ink: colorText}
+	hands := bandCell{label: "HANDS", value: fmt.Sprintf("%d of %d fit", c.readyHands(), c.aboardHands()), detail: fmt.Sprintf("%s. %d needed to sail", grade(c.Experience), c.fullWatch()), ink: colorText}
 	if hurt := c.Wounded + c.Sick; hurt > 0 {
 		hands.detail = fmt.Sprintf("%d hurt, fit in %s", hurt, economy.CountMonths(c.monthsToRecover(0)))
 		hands.ink = colorWarn
@@ -424,7 +425,7 @@ func (gs *GameState) crewBoardScreen() overlayScreen {
 		reason := gs.promoteReason()
 		actions = append(actions, overlayAction{label: "Promote (H)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.promoteHand})
 	}
-	pages := []overlayAction{{label: "You (C)", do: gs.openCaptain}, {label: "Remembered (M)", do: gs.openMemorial}, {label: "Log (G)", do: gs.openLog}, {label: gs.crewExit() + " (K)", style: btnGhost, do: gs.leaveCrew}}
+	pages := []overlayAction{{label: "Muster (N)", do: gs.openMuster}, {label: "You (C)", do: gs.openCaptain}, {label: "Remembered (M)", do: gs.openMemorial}, {label: "Log (G)", do: gs.openLog}, {label: gs.crewExit() + " (K)", style: btnGhost, do: gs.leaveCrew}}
 	subtitle := fmt.Sprintf("Room to fill %d of %d posts", gs.company.postLimit(), len(posts))
 	return overlayScreen{icon: flagIcon, title: "Your crew", subtitle: subtitle, rows: []overlayRow{
 		{kind: rowCrewBoard, height: gs.crewBoardHeight()},
@@ -497,6 +498,7 @@ func crewKeyMap() KeyMap {
 		}},
 		{key: []string{"P"}, label: "Change post", exec: (*GameState).changePost},
 		{key: []string{"C"}, label: "Captain", exec: (*GameState).openCaptain},
+		{key: []string{"N"}, label: "Muster", exec: (*GameState).openMuster},
 		{key: []string{"M"}, label: "Remembered", exec: (*GameState).openMemorial},
 		{key: []string{"H"}, label: "Promote a hand", exec: (*GameState).promoteHand},
 		{key: []string{"F"}, label: "Give a favor", exec: (*GameState).helpHero},
@@ -586,6 +588,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.homecomingScreen()
 	case partPage:
 		return gs.partScreen()
+	case musterPage:
+		return gs.musterScreen()
 	}
 	return gs.crewBoardScreen()
 }

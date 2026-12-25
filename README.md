@@ -473,7 +473,7 @@ them. They cost 12 gold. **R** hires immediately. Press
 with 1 XP and can plot routes as soon as you make them Navigator.
 **Esc** walks away.
 
-A deckhand costs 4 gold, up to 18 hands.
+A deckhand costs 4 gold, up to 20 hands.
 Hands count together when demanding cargo. Each officer asks
 for one favor. Open their page (**K**, **Enter**) and press **F** to give
 them the item from your hold. You each earn 1 XP and their trust in you
@@ -492,10 +492,11 @@ open port for the starting officer and promoted hands. Choose **1** for
 another point of XP or **2** for one point of local standing. **Esc**
 leaves the choice open. They remember your decision in any post.
 
-Eight ready hands sail at full speed. Each missing hand costs 8% speed. At the
+Eight ready hands sail at full speed. With fewer you sail in
+proportion, so six hands give three quarters of your speed. At the
 shipwright (**S**), press **W** to fit a geared capstan for 8 gold. It lowers
 the full watch to six and leaves 12 berths. Fit it with at most 12 hands
-aboard. **Y** removes it without a refund and restores 18 berths. Wages and
+aboard. **Y** removes it without a refund and restores 20 berths. Wages and
 food still depend on all deckhands, sick or fit.
 
 ### Your crew
@@ -506,6 +507,15 @@ The clock stops while you look. Arrows choose a card and **Enter** opens
 it. **P** changes the selected officer’s post, **C** opens your own page
 and **M** remembers the people you lost. **Esc** goes back a page. **K**
 closes the crew and returns you to the helm or the port page you came from.
+
+**N** opens the muster. The hands share one experience from 0 to 100: Green,
+Able from 25, Seasoned from 55 and Veteran from 80. A month at sea adds 1, up
+to 40. A fight won adds 4, and one lost or broken off after both sides fired
+adds 3. A First mate adds 1 more. New hands arrive at 10 and pull the average
+down, so replacing people costs you what they knew. Experience doesn’t
+change battles yet.
+
+Ready hands man the sails first (8), then the guns (6), then the deck (6).
 
 An officer’s page says what they do, what they want and what they
 remember. **← / →** visits the next officer. **↑ / ↓** turns the pages of

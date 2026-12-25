@@ -276,7 +276,7 @@ func TestSloopWatch(t *testing.T) {
 	gs.company.helmsman().PayTrust = 3
 	gold := gs.hold.Gold
 	keys("Space")
-	if gs.order.cost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "−8% speed · Stores 12 months") {
+	if gs.order.cost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "−13% speed · Stores 12 months") {
 		t.Fatal("mixed watch preview")
 	}
 	keys("Space")

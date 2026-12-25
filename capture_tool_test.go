@@ -226,7 +226,19 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress(key)
 				}
 			}},
-			{name: "crew-post", setup: func(gs *GameState) { gs.handleKeyPress("P") }},
+			{name: "crew-muster", setup: func(gs *GameState) {
+				crewScene(gs, base())
+				gs.company.Hands, gs.company.Wounded, gs.company.Experience = 15, 2, 58
+				gs.handleKeyPress("K")
+				gs.handleKeyPress("N")
+			}},
+			{name: "crew-muster-start", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("K") }},
+			{name: "crew-post", setup: func(gs *GameState) {
+				*gs = *base()
+				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "P"} {
+					gs.handleKeyPress(key)
+				}
+			}},
 			{name: "crew-vacant", setup: func(gs *GameState) {
 				for _, key := range []string{"Escape", "Up", "Enter"} {
 					gs.handleKeyPress(key)

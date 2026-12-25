@@ -77,6 +77,7 @@ func (gs *GameState) upkeepTick() {
 	if tick%month != 0 {
 		return
 	}
+	gs.monthAtSea()
 	u := &gs.stores
 	hungry := !gs.serveMeal()
 	ill := 0

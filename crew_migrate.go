@@ -48,7 +48,8 @@ type oldCompany struct {
 }
 
 func (c *shipCompany) UnmarshalJSON(data []byte) error {
-	type current shipCompany // Without this method.
+	type current shipCompany       // Without this method.
+	c.Experience = startExperience // Older voyages never counted it.
 	if err := json.Unmarshal(data, (*current)(c)); err != nil {
 		return err
 	}

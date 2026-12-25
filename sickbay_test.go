@@ -25,7 +25,7 @@ func TestSickbayRecovery(t *testing.T) {
 		t.Fatal("unassisted recovery should restore one hand")
 	}
 	c.Officers = []officer{{Name: "Anne", Post: quartermaster}}
-	if c.recoveryRate() != 2 || c.monthsToRecover(0) != 3 || gs.crewBand()[0].detail != "16% slower for 1 month" {
+	if c.recoveryRate() != 2 || c.monthsToRecover(0) != 3 || gs.crewBand()[0].detail != "25% slower for 1 month" {
 		t.Fatalf("expected three months with Anne: %s", gs.crewBand()[0].detail)
 	}
 	gs.clock = economy.ClockAt(480)
@@ -75,7 +75,7 @@ func TestIllnessAcrossMeals(t *testing.T) {
 	}
 	gs = resume(first)
 	monthEnd(gs, 2)
-	if gs.company.Sick != 2 || gs.company.readyHands() != 5 || gs.company.monthsToRecover(0) != 3 || gs.company.watchPenalty(gs.company.readyHands()) != 24 {
+	if gs.company.Sick != 2 || gs.company.readyHands() != 5 || gs.company.monthsToRecover(0) != 3 || gs.company.watchPenalty(gs.company.readyHands()) != 38 {
 		t.Fatal("illness did not reduce watch strength")
 	}
 	sick := gs.snapshot()

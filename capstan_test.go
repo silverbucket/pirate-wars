@@ -36,7 +36,7 @@ func TestCapstanWatchAndBerths(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs = restored
-	if gs.baseSailing().HullSpeed <= slow || gs.company.watchPenalty(6) != 0 || gs.company.watchPenalty(5) != 8 || gs.company.berths() != 12 {
+	if gs.baseSailing().HullSpeed <= slow || gs.company.watchPenalty(6) != 0 || gs.company.watchPenalty(5) != 17 || gs.company.berths() != 12 {
 		t.Fatal("lost capstan across reload")
 	}
 	save.Company.Hands = 13
