@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" font-family="Georgia, serif" role="img" aria-label="Schematic opening chart: home quay, wreck to the east, first port, open bay and pirate waters">
+<rect width="1100" height="640" fill="#9dbfc4"/>
+<text x="30" y="40" font-size="24" fill="#16292d">The opening bay, in the order a new captain meets it</text><text x="30" y="64" font-size="14" fill="#16292d">Schematic, not to scale. Eight ticks are one sailing day.</text>
+<path d="M0 200 C90 190 180 230 190 310 C195 400 120 450 0 450Z" fill="#d9c48c" stroke="#8a6d3b" stroke-width="2"/>
+<path d="M560 480 C650 455 760 480 770 540 C775 590 740 640 700 640 L520 640 C500 580 510 510 560 480Z" fill="#d9c48c" stroke="#8a6d3b" stroke-width="2"/>
+<path d="M600 120 C660 90 740 100 745 150 C750 195 660 210 610 185 C580 170 575 140 600 120Z" fill="#d9c48c" stroke="#8a6d3b" stroke-width="2"/>
+<path d="M870 90 L1100 90 L1100 640 L940 640 C880 520 900 300 870 90Z" fill="#6d8f98"/>
+<text x="990" y="330" font-size="17" text-anchor="middle" fill="#fff">Pirate waters</text><text x="990" y="352" font-size="14" text-anchor="middle" fill="#fff">a hard place for a sloop</text>
+<path d="M190 320 C260 300 330 290 400 300" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="9 7"/>
+<path d="M400 300 C440 360 500 430 555 482" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="9 7"/>
+<path d="M560 478 C600 380 640 280 660 208" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="9 7"/>
+<circle cx="180" cy="320" r="15" fill="#7a1f1f"/><text x="180" y="325" font-size="15" text-anchor="middle" fill="#fff">1</text>
+<text x="20" y="300" font-size="16" text-anchor="start" fill="#16292d">Moon Key</text>
+<text x="20" y="318" font-size="14" text-anchor="start" fill="#16292d">Letter, Hailey, and</text>
+<text x="20" y="336" font-size="14" text-anchor="start" fill="#16292d">the brig on her mooring</text>
+<circle cx="405" cy="300" r="15" fill="#7a1f1f"/><text x="405" y="305" font-size="15" text-anchor="middle" fill="#fff">2</text>
+<text x="400" y="240" font-size="16" text-anchor="start" fill="#16292d">The wreck, about 6 days</text>
+<text x="400" y="258" font-size="14" text-anchor="start" fill="#16292d">12g, and perhaps the names</text>
+<circle cx="562" cy="482" r="15" fill="#7a1f1f"/><text x="562" y="487" font-size="15" text-anchor="middle" fill="#fff">3</text>
+<text x="545" y="545" font-size="16" text-anchor="start" fill="#16292d">Rum Harbour</text>
+<text x="545" y="563" font-size="14" text-anchor="start" fill="#16292d">Paid 11g. The names go home.</text>
+<circle cx="612" cy="350" r="15" fill="#7a1f1f"/><text x="612" y="355" font-size="15" text-anchor="middle" fill="#fff">4</text>
+<text x="638" y="340" font-size="16" text-anchor="start" fill="#16292d">Open bay</text>
+<text x="638" y="358" font-size="14" text-anchor="start" fill="#16292d">The first pirate</text>
+<text x="638" y="376" font-size="14" text-anchor="start" fill="#16292d">wants your cargo</text>
+<circle cx="660" cy="205" r="15" fill="#7a1f1f"/><text x="660" y="210" font-size="15" text-anchor="middle" fill="#fff">5</text>
+<text x="610" y="150" font-size="16" text-anchor="start" fill="#16292d">Third port</text>
+<text x="610" y="168" font-size="14" text-anchor="start" fill="#16292d">Shortage, bounty</text>
+<path d="M175 345 C330 470 470 380 560 478" fill="none" stroke="#16292d" stroke-width="2" stroke-dasharray="3 6"/>
+<text x="255" y="455" font-size="16" text-anchor="start" fill="#16292d">Or straight to Rum Harbour,</text>
+<text x="255" y="473" font-size="14" text-anchor="start" fill="#16292d">and the wreck stays unanswered</text>
+<circle cx="60" cy="410" r="15" fill="#7a1f1f"/><text x="60" y="415" font-size="15" text-anchor="middle" fill="#fff">6</text>
+<text x="82" y="408" font-size="16" text-anchor="start" fill="#16292d">Buy the brig</text>
+</svg>

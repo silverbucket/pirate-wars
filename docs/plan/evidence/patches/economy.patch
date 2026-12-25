@@ -1,0 +1,887 @@
+diff --git a/cmd/common/common.go b/cmd/common/common.go
+index 152ec91..8bf2f34 100644
+--- a/cmd/common/common.go
++++ b/cmd/common/common.go
+@@ -8,10 +8,10 @@ import (
+ 
+ const (
+ 	LogFile        = "pirate-wars.log"
+-	WorldCols  int = 800 // Y
+-	WorldRows  int = 800 // X
+-	TotalTowns     = 30
+-	TotalNpcs      = 150
++	WorldCols  int = 280 // Y
++	WorldRows  int = 280 // X
++	TotalTowns     = 16
++	TotalNpcs      = 56
+ )
+ 
+ type Coordinates struct {
+diff --git a/cmd/npc/npc.go b/cmd/npc/npc.go
+index 84c4e69..93e447d 100644
+--- a/cmd/npc/npc.go
++++ b/cmd/npc/npc.go
+@@ -198,7 +198,48 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
+ 		}
+ 	}
+ 	_, _ = towns.GetRandomTown(ns.rng) // original final draw
+-	pos := world.ReserveDeepWaterSpawn()
++	// Give each port one regular departure for its nearest neighbour.
++	var pos common.Coordinates
++	placed := false
++	ports := towns.GetTowns()
++	if len(ns.list) < len(ports) {
++		second = ports[len(ns.list)%len(ports)]
++		from := second.GetPos()
++		best := common.WorldCols + common.WorldRows
++		for _, p := range ports {
++			a := p.GetPos()
++			d := max(from.X-a.X, a.X-from.X, from.Y-a.Y, a.Y-from.Y)
++			if d < best && separatePorts(p, second, world.IsPassableByBoat) {
++				first = p
++				best = d
++			}
++		}
++		// Walk the ordinary unoccupied route and stagger the starting points.
++		for _, dir := range common.Directions {
++			start := common.AddDirection(from, dir)
++			if !world.InOcean(start) {
++				continue
++			}
++			for i := 0; i < best; i++ {
++				next, ok := traderStep(start, &first, nil, world.IsPassableByBoat)
++				if !ok || first.Alongside(next) {
++					break
++				}
++				start = next
++				if i >= best/2 && world.ReserveLane(start) {
++					pos = start
++					placed = true
++					break
++				}
++			}
++			if placed {
++				break
++			}
++		}
++	}
++	if !placed {
++		pos = world.ReserveDeepWaterSpawn()
++	}
+ 	flag := common.GetRandomFlag(ns.rng)
+ 
+ 	npc := Npc{
+diff --git a/cmd/town/industry.go b/cmd/town/industry.go
+index 823d96c..df8f0f1 100644
+--- a/cmd/town/industry.go
++++ b/cmd/town/industry.go
+@@ -5,7 +5,7 @@ import "pirate-wars/cmd/economy"
+ // Nearby ports share an industry. A boundary should be close enough to
+ // cross on a provisioning run. Derive it from the chart so loading a voyage
+ // never needs a new roll or a second copy of local stock.
+-const regionSize = 80
++const regionSize = 36
+ 
+ type Industry struct {
+ 	Product, Demand economy.Good
+@@ -28,7 +28,7 @@ func (t *Town) Industry() Industry {
+ func (t *Town) NightlyChange(cfg economy.Config) (made, used int) {
+ 	industry := t.Industry()
+ 	_, capacity := cfg.StockRange(industry.Product)
+-	return min(3, max(0, capacity-t.market.Stock(industry.Product))), min(3, t.market.Stock(industry.Demand))
++	return min(9, max(0, capacity-t.market.Stock(industry.Product))), min(9, t.market.Stock(industry.Demand))
+ }
+ 
+ func (t *Town) AdvanceMarket(cfg economy.Config) {
+diff --git a/cmd/town/town.go b/cmd/town/town.go
+index e0be532..8d11bb2 100644
+--- a/cmd/town/town.go
++++ b/cmd/town/town.go
+@@ -148,6 +148,11 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
+ 		market: economy.NewTownMarket(cfg, rand.New(rand.NewSource(int64(c.X*1000+c.Y)))),
+ 	}
+ 
++	ind := town.Industry()
++	_, high := cfg.StockRange(ind.Product)
++	low, _ := cfg.StockRange(ind.Demand)
++	town.market.SetStock(ind.Product, high, cfg)
++	town.market.SetStock(ind.Demand, low, cfg)
+ 	world.SetPositionType(c, common.TerrainTypeTown)
+ 	town.HeatMap.SetCost(c, 0)
+ 
+@@ -185,6 +190,35 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
+ 			!world.IsAdjacentToOcean(c) || !ts.hasFreeBerth(c, world) {
+ 			continue
+ 		}
++		// Leave space for at least one real passage between centres.
++		tooClose := false
++		for _, other := range ts.list {
++			p := other.GetPos()
++			if max(p.X-c.X, c.X-p.X, p.Y-c.Y, c.Y-p.Y) < 26 {
++				tooClose = true
++				break
++			}
++		}
++		if tooClose {
++			continue
++		}
++		// Reject cramped approaches. Require three clear six-step rays.
++		exits := 0
++		for _, dir := range common.Directions {
++			p := c
++			for step := 1; step <= 6; step++ {
++				p = common.AddDirection(p, dir)
++				if !world.InOcean(p) {
++					break
++				}
++				if step == 6 {
++					exits++
++				}
++			}
++		}
++		if exits < 3 {
++			continue
++		}
+ 		town := ts.CreateTown(c, world, cfg)
+ 		if !town.generateHeatMap(world) {
+ 			town.MakeGhostTown(world)
+@@ -194,7 +228,7 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
+ 		ts.list = append(ts.list, town)
+ 	}
+ 	// Assign names after placement so changing the list cannot move a port.
+-	names := [common.TotalTowns]string{
++	names := [...]string{
+ 		"Saltwind", "Heron Bay", "Old Lantern", "Port Marigold", "Santa Luz",
+ 		"Blackwater", "Copper Key", "Tern Haven", "Port Cinder", "Gull Point",
+ 		"Rose Cay", "Rum Harbour", "Pearl Reach", "Needle Rock", "Windward",
+@@ -202,7 +236,7 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
+ 		"Red Bluff", "Port Indigo", "Silver Sound", "Driftwood", "Moon Key",
+ 		"Coral Gate", "Sable Cove", "Cape Finch", "Palmwater", "Port Ember",
+ 	}
+-	for i, index := range rng.Perm(len(names)) {
++	for i, index := range rng.Perm(len(names))[:len(ts.list)] {
+ 		ts.list[i].name = names[index]
+ 	}
+ 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
+diff --git a/cmd/world/world.go b/cmd/world/world.go
+index 029e170..e1b46ef 100644
+--- a/cmd/world/world.go
++++ b/cmd/world/world.go
+@@ -162,6 +162,15 @@ func (world *MapView) IsLand(c common.Coordinates) bool {
+ // SpawnReserved reports whether a trader already starts on this tile.
+ func (world *MapView) SpawnReserved(pos common.Coordinates) bool { return world.reserved[pos] }
+ 
++// Reserve a unique position on the initial leg before creating the avatar.
++func (world *MapView) ReserveLane(pos common.Coordinates) bool {
++	if !world.InOcean(pos) || world.reserved[pos] {
++		return false
++	}
++	world.reserved[pos] = true
++	return true
++}
++
+ func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
+ 	for {
+ 		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
+diff --git a/company.go b/company.go
+index 54fa338..5787ff3 100644
+--- a/company.go
++++ b/company.go
+@@ -543,7 +543,7 @@ func (gs *GameState) recordScreen() overlayScreen {
+ 		rows = append(rows, overlayRow{kind: rowCallout, height: 56, text: name + " · Treat before " + gs.returnTime(p.TreatBy), buttons: []overlayAction{{label: "Wounds (X)", style: btnWarn, do: gs.openPatient}}})
+ 	}
+ 	if gs.job.accepted {
+-		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter to %s · %dg guaranteed after shares · First officer at delivery gains 1 XP", gs.towns.GetByID(gs.job.destination).GetName(), gs.job.reward)})
++		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter to %s · %dg with current cargo · First officer at delivery gains 1 XP", gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayment())})
+ 	}
+ 	rows = append(rows, gs.officerHeading())
+ 	for i, duty := range duties {
+diff --git a/company_menu.go b/company_menu.go
+index 707a3a1..c9678ee 100644
+--- a/company_menu.go
++++ b/company_menu.go
+@@ -210,7 +210,7 @@ func (gs *GameState) postsScreen() overlayScreen {
+ 	}
+ 	rows := []overlayRow{card}
+ 	if gs.job.accepted {
+-		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter to %s   ·   %d gold guaranteed after shares   ·   First officer at delivery earns 1 XP", gs.towns.GetByID(gs.job.destination).GetName(), gs.job.reward)})
++		rows = append(rows, overlayRow{text: fmt.Sprintf("Letter to %s   ·   %d gold with current cargo   ·   First officer at delivery earns 1 XP", gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayment())})
+ 	}
+ 	rows = append(rows, overlayRow{kind: rowTableHeader, height: 23, cols: []tableCol{
+ 		{x: 12, text: "Post"}, {x: 160, text: "With " + c.hero(gs.heroIndex).Name}, {x: 525, text: "On duty now"}, {x: 735, text: "Orders"},
+diff --git a/courier.go b/courier.go
+index c5a3edf..ac51b5b 100644
+--- a/courier.go
++++ b/courier.go
+@@ -16,6 +16,14 @@ type courierJob struct {
+ 	due         int
+ }
+ 
++// Freight clearance is assessed at handover. Signed cargo orders are exempt.
++func (gs *GameState) letterPayment() int {
++	if gs.job.due != 0 || gs.job.reward < 1 {
++		return gs.job.reward
++	}
++	return max(1, gs.job.reward-gs.hold.Cargo.Total())
++}
++
+ // updateCourier runs once on arrival, never while drawing the dock.
+ func (gs *GameState) updateCourier() {
+ 	gs.courierPaid = 0
+@@ -27,7 +35,7 @@ func (gs *GameState) updateCourier() {
+ 			return
+ 		}
+ 		defer gs.recognizeAmbition(gs.careerProgress())
+-		gs.courierPaid = gs.job.reward
++		gs.courierPaid = gs.letterPayment()
+ 		gs.hold.Gold += gs.courierPaid
+ 		gs.company.Officer.XP++
+ 		gs.company.Deliveries++
+@@ -98,7 +106,7 @@ func (gs *GameState) letterBroker() *officer {
+ }
+ 
+ func letterQuote(destination string, steps int, duty assignment, share int) courierJob {
+-	reward := 8 + steps/10
++	reward := 4 + steps/11
+ 	if duty == quartermaster {
+ 		reward -= share
+ 	}
+@@ -106,7 +114,7 @@ func letterQuote(destination string, steps int, duty assignment, share int) cour
+ }
+ 
+ func (j courierJob) mark() tavern.Rumor {
+-	return tavern.Rumor{TownID: j.destination, Text: fmt.Sprintf("Sealed letter. Dock to collect %d gold.", j.reward)}
++	return tavern.Rumor{TownID: j.destination, Text: fmt.Sprintf("Sealed letter · %dg before freight.", j.reward)}
+ }
+ 
+ func (gs *GameState) takeLetter() {
+@@ -141,7 +149,7 @@ func (gs *GameState) letterBudget() (string, string) {
+ 	}
+ 	detail := fmt.Sprintf("Planned route %d tiles · No cargo space needed", p.Steps)
+ 	food := foodPrice * gs.rationsFor(p.Meals)
+-	net := gs.job.reward - p.Wages - food
++	net := gs.letterPayment() - p.Wages - food
+ 	heading := fmt.Sprintf("Est. %dh · Wages %dg · Food %dg · Net %+dg", p.Hours, p.Wages, food, net)
+ 	return heading, detail
+ }
+@@ -177,8 +185,11 @@ func (gs *GameState) courierRows() []overlayRow {
+ 	port := gs.towns.GetByID(gs.job.destination)
+ 	title := fmt.Sprintf("Deliver a letter to %s", port.GetName())
+ 	heading, detail := gs.letterBudget()
++	if gs.job.due == 0 {
++		detail = "−1g per unit on arrival · Min 1g · Contracts exempt"
++	}
+ 	label := "Take letter (J)"
+-	badge := fmt.Sprintf("+%dg", gs.job.reward)
++	badge := fmt.Sprintf("+%dg", gs.letterPayment())
+ 	badgeFg := colorGood
+ 	badgeBg := colorGoodBg
+ 	badgeEd := colorGoodEdge
+@@ -189,7 +200,7 @@ func (gs *GameState) courierRows() []overlayRow {
+ 			detail = gs.contractLabel()
+ 		}
+ 		label = "Mark destination (J)"
+-		badge = fmt.Sprintf("Aboard · %dg", gs.job.reward)
++		badge = fmt.Sprintf("Aboard · %dg", gs.letterPayment())
+ 		if gs.markedLead.TownID == gs.job.destination {
+ 			badge += " · Marked"
+ 		}
+diff --git a/customs.go b/customs.go
+index 60c996e..9e65fa9 100644
+--- a/customs.go
++++ b/customs.go
+@@ -12,7 +12,7 @@ import (
+ const (
+ 	cutterID      = "customs"
+ 	notorietyStep = 3
+-	cutterFine    = 8
++	cutterFine    = 16
+ 	escapeRange   = 9
+ 	chaseLimit    = 60
+ )
+diff --git a/economy.cfg b/economy.cfg
+index 5c2678f..e1984c8 100644
+--- a/economy.cfg
++++ b/economy.cfg
+@@ -14,13 +14,13 @@ powder_stock_max=25
+ cloth_stock_min=12
+ cloth_stock_max=28
+ 
+-sell_percent=80
+-price_band_low_percent=65
+-price_band_high_percent=135
++sell_percent=90
++price_band_low_percent=50
++price_band_high_percent=155
+ short_stock_slack=2
+ 
+ sail_upgrade_cost=40
+ sail_upgrade_hull_bonus=0.10
+ 
+ trader_cargo_min=5
+-trader_cargo_max=15
++trader_cargo_max=12
+diff --git a/helm.go b/helm.go
+index ee8e7a1..93ba56f 100644
+--- a/helm.go
++++ b/helm.go
+@@ -370,12 +370,12 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
+ 				note = gs.contractLabel()
+ 			} else if alongside || gs.markedLead.Summary != "" || gs.markedLead.Quote != "" {
+ 				if !alongside {
+-					detail += fmt.Sprintf(" · %dg", gs.job.reward)
++					detail += fmt.Sprintf(" · %dg", gs.letterPayment())
+ 				} else {
+-					detail += fmt.Sprintf(" · Letter %dg", gs.job.reward)
++					detail += fmt.Sprintf(" · Letter %dg", gs.letterPayment())
+ 				}
+ 			} else {
+-				note = fmt.Sprintf("Letter delivery · %d gold", gs.job.reward)
++				note = fmt.Sprintf("Letter delivery · %d gold", gs.letterPayment())
+ 			}
+ 		}
+ 		note = gs.approachNote(port.GetFlag(), note)
+diff --git a/training.go b/training.go
+index 73dfea7..97d9b75 100644
+--- a/training.go
++++ b/training.go
+@@ -12,7 +12,7 @@ const trainingGoal = 80
+ 
+ // The seeded name styles reserve two slots for the captain and starting
+ // officer. Four slots after the town recruits are available for promotions.
+-const lastHeroID = len(portraitStyles) - 2
++const lastHeroID = common.TotalTowns + 4
+ 
+ func (c *shipCompany) nextPromotion() int {
+ 	id := max(common.TotalTowns+1, c.Away.Home+1, c.Command.ID)
+diff --git a/voyage_save.go b/voyage_save.go
+index ea3f7b2..53be028 100644
+--- a/voyage_save.go
++++ b/voyage_save.go
+@@ -19,7 +19,7 @@ import (
+ )
+ 
+ // Bump this when the seed generates different terrain, ports or routes.
+-const voyageVersion = 2
++const voyageVersion = 3
+ 
+ var errInvalidVoyage = errors.New("damaged voyage")
+ var errIncompatible = errors.New("different chart version")
+diff --git a/zz_battle_test.go b/zz_battle_test.go
+new file mode 100644
+index 0000000..0fd8c5d
+--- /dev/null
++++ b/zz_battle_test.go
+@@ -0,0 +1,102 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"testing"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/sailing"
++	"pirate-wars/cmd/world"
++)
++
++func setupFight(seed uint64) *GameState {
++	gs := fresh(seed)
++	// sail to open water: move player beside first refusing trader
++	for i := range gs.npcs.GetList() {
++		s := &gs.npcs.GetList()[i]
++		if s.TraderHands() < gs.demandStrength(s) || s.TraderAmount() < 2 { continue }
++		for _, d := range common.Directions {
++			p := common.AddDirection(s.GetPos(), d)
++			if common.Inbounds(p) && gs.world.IsPassableByBoat(p) && !gs.buildOccupancy().IsOccupied(p, "") {
++				gs.player.SetPos(p); gs.player.SetSail(sailing.SailFull)
++				gs.hailShip(s); gs.demandCargo()
++				if s.Response() != npc.Refused { return nil }
++				gs.startBattle()
++				if !gs.fighting() { return nil }
++				gs.cutter = nil
++				return gs
++			}
++		}
++	}
++	return nil
++}
++
++func TestProbeBattle(t *testing.T) {
++	for _, policy := range []string{"passive-F", "spin-F", "beam-F", "beam-RthenF", "furled-idle"} {
++		win, n, sunk := 0, 0, 0
++		var hull, secs []float64
++		ends := map[string]int{}
++		for seed := uint64(0); seed < 60; seed++ {
++			gs := setupFight(seed)
++			if gs == nil { continue }
++			n++
++			ship := gs.quarry()
++			start := gs.clock.CurrentTick()
++			if policy == "furled-idle" { gs.player.SetSail(sailing.SailFurled) }
++			for i := 0; i < 130 && gs.fighting(); i++ {
++				gs.paused = false; ViewType = world.ViewTypeMainMap
++				switch policy {
++				case "spin-F":
++					for range 2 { gs.turnMarks(-1) }
++					gs.volley(false)
++				case "beam-F", "beam-RthenF":
++					// steer to put target abeam, choosing the nearer side, biased to close when far
++					from, to := gs.player.GetPos(), ship.GetPos()
++					want := math.Atan2(float64(to.X-from.X), -float64(to.Y-from.Y))
++					off := math.Pi / 2
++					if gs.rangeTo(ship) > 3 { off = math.Pi / 3 }
++					diff := func(a float64) float64 { return math.Remainder(a-gs.bearing(), 2*math.Pi) }
++					a, b := diff(want-off), diff(want+off)
++					d := a
++					if math.Abs(b) < math.Abs(a) { d = b }
++					for range 6 { if math.Abs(d) > .12 { s := 1.0; if d < 0 { s = -1 }; gs.turnMarks(s); d -= s*.098 } }
++					gs.volley(policy == "beam-RthenF" && gs.pursuit.Battle.Rigging == 0)
++				case "passive-F": gs.volley(false)
++				}
++				gs.processTick()
++				if gs.damage >= maxDamage { sunk++; break }
++			}
++			if ship.Response() == npc.Yielded { win++ } else { ends[gs.activeNotice()]++ }
++			hull = append(hull, float64(gs.damage)); secs = append(secs, float64(gs.clock.CurrentTick()-start)*.25)
++		}
++		fmt.Printf("BATTLE %-12s n=%d win %.0f%% sunk %d hull lost mean %.0f secs med %.0f\n", policy, n, 100*float64(win)/float64(n), sunk, mean(hull), med(secs))
++	}
++	var clash, board, hands []float64; ref := 0
++	for seed := uint64(0); seed < 30; seed++ { gs := fresh(seed)
++		for i := range gs.npcs.GetList() { s := &gs.npcs.GetList()[i]; if s.TraderHands() < gs.demandStrength(s) { continue }; ref++
++			_, c := gs.clashCost(s); _, _, w := gs.boardingCost(s); clash = append(clash, float64(c)); board = append(board, float64(w)); hands = append(hands, float64(s.TraderHands())) } }
++	fmt.Printf("REFUSERS clash hull med %.0f, board wounded med %.0f, hands med %.0f max %.0f\n", med(clash), med(board), med(hands), maxf(hands))
++}
++
++func TestProbeTitle(t *testing.T) {
++	var secs []float64
++	for seed := uint64(0); seed < 30; seed++ {
++		gs := fresh(seed); gs.company.Officer.XP = 1
++		gs.company.Profile.Background = "Packet runner"
++		keys := 0
++		for gs.company.Deliveries < 3 && gs.clock.CurrentTick() < 20000 {
++			ViewType = world.ViewTypeMainMap; gs.paused = false
++			gs.handleKeyPress("Enter"); keys++
++			if gs.company.Deliveries >= 3 { break }
++			for gs.stores.Food < 6 && gs.hold.Gold >= 12 { gs.buyFood() }
++			gs.takeLetter(); keys++; dest := gs.job.destination
++			gs.handleKeyPress("Escape"); keys++
++			ViewType = world.ViewTypeMainMap; gs.handleKeyPress("N"); keys++
++			for i := 0; i < 4000; i++ { gs.paused = false; gs.processTick(); if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest { break }; if !gs.course.Active { gs.startCourse() } }
++		}
++		secs = append(secs, float64(gs.clock.CurrentTick())*.25)
++	}
++	fmt.Printf("TITLE default captain goal: %q; real secs @1x med %.0f\n", goalFor("x").title, med(secs))
++}
+diff --git a/zz_probe_test.go b/zz_probe_test.go
+new file mode 100644
+index 0000000..d26f4ea
+--- /dev/null
++++ b/zz_probe_test.go
+@@ -0,0 +1,151 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"sort"
++	"testing"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/window"
++	"pirate-wars/cmd/world"
++
++	"go.uber.org/zap"
++)
++
++const probeSeeds = 30
++
++func med(v []float64) float64 { if len(v)==0 {return -1}; s := append([]float64{}, v...); sort.Float64s(s); return s[len(s)/2] }
++func mean(v []float64) float64 { t := 0.0; for _, x := range v { t += x }; return t / float64(max(1,len(v))) }
++
++func fresh(seed uint64) *GameState { ViewType = world.ViewTypeMainMap; return newVoyage(zap.NewNop().Sugar(), seed) }
++
++// courier bot: letters only, crew steers.
++func TestProbeCourier(t *testing.T) {
++	var goldDay, ticksPer, keysPer, seen, alongside, gapMax, alive, moraleEnd []float64
++	idle := []float64{}
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		gs.company.Officer.XP = 1
++		start := gs.hold.Gold
++		keys, visTicks, sea, runs, along, gap, gmax := 0, 0, 0, 0, 0, 0, 0
++		k := func(s string) { keys++; gs.handleKeyPress(s) }
++		for d := 0; d < 6; d++ {
++			if gs.adjacentDockTown() == nil { break }
++			ViewType = world.ViewTypeMainMap; gs.paused = false
++			k("Enter")
++			if gs.dockTown == nil { break }
++			for gs.stores.Food < maxFood && gs.hold.Gold >= 12 { gs.buyFood() }
++			if gs.job.destination == "" { break }
++			gs.takeLetter(); keys++
++			dest := gs.job.destination
++			k("Escape")
++			ViewType = world.ViewTypeMainMap
++			k("N")
++			ok := false
++			t0 := gs.clock.CurrentTick()
++			for i := 0; i < 3000; i++ {
++				if ViewType != world.ViewTypeMainMap { break }
++				gs.paused = false
++				gs.processTick()
++				sea++
++				vp := window.GetViewportRegion(gs.player.GetPos())
++				v := false
++				for _, n := range gs.npcs.GetList() { if vp.IsPositionWithin(n.GetPos()) { v = true; break } }
++				if v { visTicks++; gap = 0 } else { gap++; gmax = max(gmax, gap) }
++				if len(gs.nearbyShips()) > 0 { along++ }
++				if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest { ok = true; break }
++				if !gs.course.Active { gs.startCourse(); if gs.course.Active { keys++ } }
++			}
++			if !ok { break }
++			runs++
++			ticksPer = append(ticksPer, float64(gs.clock.CurrentTick()-t0))
++		}
++		if gs.adjacentDockTown() != nil { ViewType = world.ViewTypeMainMap; gs.handleKeyPress("Enter") }
++		days := float64(gs.clock.CurrentTick()) / 240
++		if runs > 0 {
++			goldDay = append(goldDay, float64(gs.hold.Gold-start)/days)
++			keysPer = append(keysPer, float64(keys)/float64(runs))
++			seen = append(seen, float64(visTicks)/float64(sea)); alongside = append(alongside, float64(along)/float64(sea)); gapMax = append(gapMax, float64(gmax)*.25)
++			moraleEnd = append(moraleEnd, float64(gs.stores.Morale))
++		} else { idle = append(idle, float64(seed)) }
++		alive = append(alive, float64(runs))
++		fmt.Printf("seed %d runs %d days %.1f gold %d->%d morale %d hull %d vis %.0f%% notice %q\n", seed, runs, days, start, gs.hold.Gold, gs.stores.Morale, 100-gs.damage, 100*float64(visTicks)/float64(max(1,sea)), gs.activeNotice())
++	}
++	fmt.Printf("COURIER runs mean %.1f/6 stuck seeds %v; gold/day med %.1f; crossing ticks med %.0f (=%.0fs @1x); keys/run %.1f; ship visible med %.0f%%; alongside %.1f%%; longest empty gap med %.0fs; morale med %.0f\n", mean(alive), idle, med(goldDay), med(ticksPer), med(ticksPer)*.25, mean(keysPer), 100*med(seen), 100*med(alongside), med(gapMax), med(moraleEnd))
++}
++
++// idle bot: never leave port.
++func TestProbeIdle(t *testing.T) {
++	for seed := uint64(0); seed < 6; seed++ {
++		gs := fresh(seed)
++		i := 0
++		for ; i < 240*40 && ViewType == world.ViewTypeMainMap; i++ { gs.paused = false; gs.processTick() }
++		fmt.Printf("IDLE seed %d ended day %.1f view %d morale %d gold %d\n", seed, float64(i)/240, ViewType, gs.stores.Morale, gs.hold.Gold)
++	}
++}
++
++func sellVal(t *GameState, port int, g economy.Good, q int) int {
++	m := *t.towns.GetTowns()[port].Market(); c := economy.NewCargoHold(q); c.Add(g, q); gold := 0
++	economy.SellToTown(&m, &c, &gold, t.economyCfg, g, q); return gold
++}
++
++// all pair arbitrage + geography
++func TestProbeTrade(t *testing.T) {
++	var near, best5, best, bestNear, pairs, contactsWithin []float64
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		ports := gs.towns.GetTowns()
++		for i := 0; i < 1500 ; i++ { gs.paused=false; gs.hold.Gold=1000; gs.stores.Food=8; gs.stores.Morale=80; gs.processTick() }
++		prof, tot := 0, 0
++		for a := range ports {
++			nd := 1e9; ni := 0
++			for b := range ports { if a != b { d := cutterRange(ports[a].GetPos(), ports[b].GetPos()); if d < nd { nd, ni = d, b } } }
++			near = append(near, nd)
++			top := -99
++			topN := -99
++			for b := range ports { if a == b { continue }
++				for _, g := range economy.AllGoods {
++					for q := 1; q <= 20; q++ {
++						m := *ports[a].Market(); c := economy.NewCargoHold(20); gold := 50
++						if economy.BuyFromTown(&m, &c, &gold, gs.economyCfg, g, q) != q { break }
++						p := gold - 50 + sellVal(gs, b, g, q)
++						if q == 5 { tot++; if p > 0 { prof++ }; best5 = append(best5, float64(p)) }
++						if p > top { top = p }
++						if b == ni && p > topN { topN = p }
++					}
++				}
++			}
++			best = append(best, float64(top)); bestNear = append(bestNear, float64(topN))
++		}
++		pairs = append(pairs, float64(prof)/float64(max(1,tot)))
++		_ = contactsWithin
++	}
++	fmt.Printf("TRADE nearest port straight-line med %.0f tiles; share of 5-unit port pairs profitable %.0f%%; 5-unit profit mean %.1fg med %.1f; best profit anywhere on map w/50g med %.0fg; best to nearest port med %.0fg\n", med(near), 100*mean(pairs), mean(best5), med(best5), med(best), med(bestNear))
++}
++
++func TestProbePrizes(t *testing.T) {
++	var yield, val, density []float64
++	first := []float64{}
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		y, n := 0, 0
++		for i := range gs.npcs.GetList() { s := &gs.npcs.GetList()[i]; n++; if s.TraderHands() < gs.demandStrength(s) { y++ }
++			val = append(val, .8*float64(gs.prizeSize(s)*gs.economyCfg.Price(s.TraderGood()))) }
++		yield = append(yield, float64(y)/float64(n))
++		// sample random water viewports
++		c := 0; tot := 0
++		for x := 10; x < 790; x += 13 { for yy := 10; yy < 790; yy += 13 { p := common.Coordinates{X: x, Y: yy}; if !gs.world.InOcean(p) { continue }; tot++
++			vp := window.GetViewportRegion(p); for _, s := range gs.npcs.GetList() { if vp.IsPositionWithin(s.GetPos()) { c++; break } } } }
++		density = append(density, float64(c)/float64(tot))
++		// wait at berth until first adjacent ship
++		i := 0
++		for ; i < 6000 && len(gs.nearbyShips()) == 0; i++ { gs.paused=false; gs.hold.Gold=1000; gs.stores.Food=8; gs.stores.Morale=80; ViewType = world.ViewTypeMainMap; gs.processTick() }
++		first = append(first, float64(i)*.25)
++	}
++	fmt.Printf("PRIZE yield share at start %.0f%%; prize resale ~ mean %.0fg max %.0f; ocean viewports with any ship %.0f%%; first ship alongside at berth med %.0fs real\n", 100*mean(yield), mean(val), maxf(val), 100*mean(density), med(first))
++	_ = npc.Refused; _ = math.Pi
++}
++func maxf(v []float64) float64 { m := v[0]; for _, x := range v { m = max(m, x) }; return m }
+diff --git a/zz_world_test.go b/zz_world_test.go
+new file mode 100644
+index 0000000..92ad995
+--- /dev/null
++++ b/zz_world_test.go
+@@ -0,0 +1,247 @@
++package main
++
++import (
++	"fmt"
++	"os"
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/window"
++	"pirate-wars/cmd/world"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++func TestLivelihood(t *testing.T) {
++	if os.Getenv("SEA") == "" {
++		t.Skip("set SEA to label experiment")
++	}
++	start, _ := strconv.Atoi(os.Getenv("FIRST"))
++	end, _ := strconv.Atoi(os.Getenv("END"))
++	if end == 0 {
++		end = 20
++	}
++	legs, _ := strconv.Atoi(os.Getenv("LEGS"))
++	if legs == 0 {
++		legs = 6
++	}
++	for seed := start; seed < end; seed++ {
++		for _, role := range []string{"mail", "trade", "raid", "hunt", "mixed"} {
++			gs := fresh(uint64(seed))
++			gs.company.Officer.XP = 1
++			gs.stores.Reserve = true
++			runs, seen, gap, longest, claims, loads, wait, losses, hits := 0, 0, 0, 0, 0, 0, 0, 0, 0
++			net := func() int { return gs.hold.Gold - 50 - gs.stores.Arrears + (gs.stores.Food-4)*foodPrice }
++			if !gs.tryOpenDock() {
++				t.Fatalf("no starting port seed %d", seed)
++			}
++			for runs < legs {
++				gs.payArrears()
++				for gs.stores.Food < 4 && gs.spendableGold() >= foodPrice {
++					gs.buyFood()
++				}
++				before := net()
++				route := gs.job
++				if role == "trade" || role == "mixed" {
++					var good economy.Good
++					best := 0
++					for i, j := range gs.offers {
++						if j.destination == "" || role == "mixed" && i != 0 {
++							continue
++						}
++						tip := gs.tradeAdvice(j)
++						var label string
++						var gain int
++						if _, err := fmt.Sscanf(tip, "5 x %s could earn another %d gold.", &label, &gain); err != nil || gain <= best {
++							continue
++						}
++						for _, g := range economy.AllGoods {
++							if strings.EqualFold(g.Label(), label) {
++								good = g
++								best = gain
++								route = j
++							}
++						}
++					}
++					if best > 0 {
++						gs.merchantQty = 5
++						gs.buyGoodAtDock(good)
++						loads++
++					}
++				}
++				if role == "mail" || role == "mixed" {
++					gs.takeLetter()
++				}
++				gs.markedLead = route.mark()
++				gs.closeDock()
++				gs.startCourse()
++				arrived := false
++				chased := map[string]bool{}
++				until := 0
++				retry, failed := 0, 0
++				for i := 0; i < 3000 && ViewType == world.ViewTypeMainMap; i++ {
++					gs.paused = false
++					gs.processTick()
++					vp := window.GetViewportRegion(gs.player.GetPos())
++					visible := false
++					for _, n := range gs.npcs.GetList() {
++						if vp.IsPositionWithin(n.GetPos()) {
++							visible = true
++							break
++						}
++					}
++					if visible {
++						seen++
++						gap = 0
++					} else {
++						gap++
++						longest = max(longest, gap)
++					}
++					if ViewType != world.ViewTypeMainMap {
++						break
++					}
++					if role == "raid" || role == "hunt" {
++						for _, n := range gs.nearbyShips() {
++							if n.Response() != npc.NoDemand || gs.prizeSize(n) == 0 || n.TraderHands() >= gs.demandStrength(n) {
++								continue
++							}
++							gs.hailShip(n)
++							gs.demandCargo()
++							gs.claimCargo()
++							gs.closeHail()
++							claims++
++						}
++					}
++					if p := gs.adjacentDockTown(); p != nil && p.GetID() == route.destination {
++						if gs.tryOpenDock() {
++							arrived = true
++							break
++						}
++						wait++
++						continue
++					}
++					if role == "hunt" && i < 400 && gs.hold.Cargo.Total() < 8 {
++						if gs.pursuit.Mode != 0 && i >= until {
++							gs.endPursuit("Time up")
++						}
++						if gs.pursuit.Mode == 0 {
++							var target *npc.Npc
++							for k := range gs.npcs.GetList() {
++								n := &gs.npcs.GetList()[k]
++								if !vp.IsPositionWithin(n.GetPos()) || chased[n.GetID()] || n.TraderAmount() < 4 || n.TraderHands() >= gs.company.readyHands() || n.Response() != npc.NoDemand {
++									continue
++								}
++								if target == nil || gs.rangeTo(n) < gs.rangeTo(target) {
++									target = n
++								}
++							}
++							if target != nil {
++								chased[target.GetID()] = true
++								gs.takeHelm()
++								gs.pursuit = pursuit{ID: target.GetID(), Mode: intercept}
++								until = i + 45
++							}
++						}
++					} else if gs.pursuit.Mode != 0 {
++						gs.endPursuit("Return")
++					}
++					if !gs.course.Active && gs.pursuit.Mode == 0 && i >= retry {
++						gs.startCourse()
++						if gs.course.Active {
++							failed = 0
++						} else {
++							failed++
++							retry = i + 12
++							if failed == 6 {
++								break
++							}
++						}
++					}
++				}
++				if !arrived {
++					break
++				}
++				gs.merchantQty = -1
++				for _, g := range economy.AllGoods {
++					if gs.hold.Cargo.Amount(g) > 0 {
++						gs.sellGoodAtDock(g)
++					}
++				}
++				runs++
++				if net() <= before {
++					losses++
++				}
++				if gs.damage > 0 {
++					hits++
++				}
++			}
++			ticks := gs.clock.CurrentTick()
++			fmt.Printf("SEA,%s,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", os.Getenv("SEA"), seed, role, runs, ticks, net(), seen, longest, claims, loads, wait, losses, hits)
++		}
++	}
++}
++
++func TestSeaSave(t *testing.T) {
++	mode := os.Getenv("SAVE_PROBE")
++	if mode == "" {
++		t.Skip("set SAVE_PROBE to write or read")
++	}
++	gs := fresh(42)
++	if !gs.tryOpenDock() {
++		t.Fatal("missing berth")
++	}
++	t.Log(gs.dockTown.GetName(), gs.player.GetPos(), gs.towns.GetByID(gs.job.destination).GetName(), gs.job.steps, gs.job.reward, gs.tradeAdvice(gs.job))
++	gs.takeLetter()
++	gs.closeDock()
++	path := "results/seed42.sav"
++	if mode == "write" {
++		if err := gs.saveVoyage(path); err != nil {
++			t.Fatal(err)
++		}
++		return
++	}
++	if err := gs.loadVoyage(path); err != nil {
++		t.Log("old save", err)
++	} else {
++		t.Log("old save accepted")
++	}
++	path = "results/current.sav"
++	if err := gs.saveVoyage(path); err != nil {
++		t.Fatal(err)
++	}
++	if err := gs.loadVoyage(path); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestFreightReplay(t *testing.T) {
++	if os.Getenv("REPLAY") == "" {
++		t.Skip("REPLAY=1 for the bond variant")
++	}
++	gs := fresh(42)
++	gs.company.Officer.XP = 1
++	key := func(keys ...string) {
++		for _, k := range keys {
++			gs.handleKeyPress(k)
++		}
++	}
++	key("Enter")
++	t.Log(gs.dockTown.GetName(), gs.job.reward, gs.tradeAdvice(gs.job))
++	key("J", "M", "2", "B", "Escape")
++	t.Log(gs.hold.Gold, gs.hold.Cargo.Summary(), gs.courierRows()[0].badge, gs.courierRows()[0].subtext)
++	if gs.letterPayment() != 3 {
++		t.Fatal("freight missing")
++	}
++	key("Escape", "N")
++	for i := 0; i < 1800 && gs.course.Active; i++ {
++		gs.paused = false
++		gs.processTick()
++	}
++	key("Enter")
++	if gs.courierPaid != 3 {
++		t.Fatal(gs.activeNotice(), gs.clock.CurrentTick(), gs.courierPaid)
++	}
++	t.Log(gs.clock.CurrentTick(), gs.dockTown.GetName(), gs.courierPaid, gs.hold.Gold)
++	key("M", "2", "V")
++	t.Log("sold", gs.hold.Gold, gs.hold.Cargo.Summary())
++}

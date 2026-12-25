@@ -1,0 +1,149 @@
+diff --git a/main.go b/main.go
+index 9758aeb..adab9c3 100644
+--- a/main.go
++++ b/main.go
+@@ -9,7 +9,6 @@ import (
+ 	"log"
+ 	"math"
+ 	"math/rand/v2"
+-	"os"
+ 	"path/filepath"
+ 	"strings"
+ 
+@@ -674,7 +673,7 @@ func main() {
+ 	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
+ 	flag.Parse()
+ 	gs := newVoyage(logger, *seed)
+-	if dir, err := os.UserConfigDir(); err == nil {
++	if dir, err := configDir(); err == nil {
+ 		gs.settings = readSettings(filepath.Join(dir, "pirate-wars"))
+ 		gs.unlocks = readUnlocks(filepath.Join(dir, "pirate-wars"))
+ 	}
+diff --git a/settings.go b/settings.go
+index 8956301..002095e 100644
+--- a/settings.go
++++ b/settings.go
+@@ -14,7 +14,7 @@ type gameSettings struct {
+ func readSettings(dir string) gameSettings {
+ 	path := filepath.Join(dir, "settings.json")
+ 	var s gameSettings
+-	if data, err := os.ReadFile(path); err == nil && json.Unmarshal(data, &s) != nil {
++	if data, err := readFile(path); err == nil && json.Unmarshal(data, &s) != nil {
+ 		s = gameSettings{}
+ 	}
+ 	s.path = path
+@@ -32,7 +32,7 @@ func (gs *GameState) saveSettings() {
+ 		return
+ 	}
+ 	data, err := json.Marshal(gs.settings)
+-	if err != nil || os.MkdirAll(filepath.Dir(path), 0700) != nil || writeAtomic(path, data) != nil {
++	if err != nil || writeFile(path, data) != nil {
+ 		gs.setNotice("Settings changed for this session only")
+ 	}
+ }
+diff --git a/storage_js.go b/storage_js.go
+new file mode 100644
+index 0000000..87cda5f
+--- /dev/null
++++ b/storage_js.go
+@@ -0,0 +1,29 @@
++package main
++
++import (
++	"encoding/base64"
++	"io/fs"
++	"syscall/js"
++)
++
++func store() js.Value { return js.Global().Get("localStorage") }
++
++func configDir() (string, error) { return "", nil }
++
++func writeFile(path string, data []byte) (err error) {
++	defer func() {
++		if recover() != nil { // Full or blocked storage throws.
++			err = fs.ErrPermission
++		}
++	}()
++	store().Call("setItem", path, base64.StdEncoding.EncodeToString(data))
++	return nil
++}
++
++func readFile(path string) ([]byte, error) {
++	v := store().Call("getItem", path)
++	if v.IsNull() {
++		return nil, fs.ErrNotExist
++	}
++	return base64.StdEncoding.DecodeString(v.String())
++}
+diff --git a/storage_other.go b/storage_other.go
+new file mode 100644
+index 0000000..390dc6b
+--- /dev/null
++++ b/storage_other.go
+@@ -0,0 +1,19 @@
++//go:build !js
++
++package main
++
++import (
++	"os"
++	"path/filepath"
++)
++
++func configDir() (string, error) { return os.UserConfigDir() }
++
++func writeFile(path string, data []byte) error {
++	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
++		return err
++	}
++	return writeAtomic(path, data)
++}
++
++func readFile(path string) ([]byte, error) { return os.ReadFile(path) }
+diff --git a/voyage_menu.go b/voyage_menu.go
+index 06b4c05..500e367 100644
+--- a/voyage_menu.go
++++ b/voyage_menu.go
+@@ -61,7 +61,7 @@ func (gs *GameState) voyageFile(save bool) {
+ 	if ViewType != world.ViewTypeLoss && ViewType != world.ViewTypeTitle {
+ 		ViewType = world.ViewTypeMainMap
+ 	}
+-	base, err := os.UserConfigDir()
++	base, err := configDir()
+ 	if err != nil {
+ 		gs.setNotice("Cannot locate the save folder.")
+ 		return
+@@ -69,9 +69,7 @@ func (gs *GameState) voyageFile(save bool) {
+ 	dir := filepath.Join(base, "pirate-wars")
+ 	path := filepath.Join(dir, "voyage.sav")
+ 	if save {
+-		if err = os.MkdirAll(dir, 0700); err == nil {
+-			err = gs.saveVoyage(path)
+-		}
++		err = gs.saveVoyage(path)
+ 		if err != nil {
+ 			gs.setNotice("Save failed. Check folder permissions and free space.")
+ 			return
+diff --git a/voyage_save.go b/voyage_save.go
+index ea3f7b2..0fda467 100644
+--- a/voyage_save.go
++++ b/voyage_save.go
+@@ -489,7 +489,7 @@ func (gs *GameState) saveVoyage(path string) error {
+ 		return err
+ 	}
+ 	digest := sha256.Sum256(data)
+-	return writeAtomic(path, append(digest[:], data...))
++	return writeFile(path, append(digest[:], data...))
+ }
+ 
+ func writeAtomic(path string, data []byte) error {
+@@ -509,7 +509,7 @@ func writeAtomic(path string, data []byte) error {
+ }
+ 
+ func (gs *GameState) loadVoyage(path string) error {
+-	data, err := os.ReadFile(path)
++	data, err := readFile(path)
+ 	if err != nil {
+ 		return err
+ 	}

@@ -1,0 +1,134 @@
+--- a/cmd/town/industry.go
++++ b/cmd/town/industry.go
+@@ -28,7 +28,7 @@
+ func (t *Town) NightlyChange(cfg economy.Config) (made, used int) {
+ 	industry := t.Industry()
+ 	_, capacity := cfg.StockRange(industry.Product)
+-	return min(9, max(0, capacity-t.market.Stock(industry.Product))), min(9, t.market.Stock(industry.Demand))
++	return min(14, max(0, capacity-t.market.Stock(industry.Product))), min(14, t.market.Stock(industry.Demand))
+ }
+ 
+ func (t *Town) AdvanceMarket(cfg economy.Config) {
+--- a/economy.cfg
++++ b/economy.cfg
+@@ -8,11 +8,11 @@
+ cloth_price=6
+ 
+ rum_stock_min=10
+-rum_stock_max=30
++rum_stock_max=40
+ powder_stock_min=8
+-powder_stock_max=25
++powder_stock_max=35
+ cloth_stock_min=12
+-cloth_stock_max=28
++cloth_stock_max=38
+ 
+ sell_percent=90
+ price_band_low_percent=50
+--- a/zz_world_test.go
++++ b/zz_world_test.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"fmt"
+ 	"os"
++	"pirate-wars/cmd/dock"
+ 	"pirate-wars/cmd/economy"
+ 	"pirate-wars/cmd/npc"
+ 	"pirate-wars/cmd/window"
+@@ -26,7 +27,10 @@
+ 		legs = 6
+ 	}
+ 	for seed := start; seed < end; seed++ {
+-		for _, role := range []string{"mail", "trade", "raid", "hunt", "mixed"} {
++		for _, role := range []string{"mail", "trade", "hunt", "mixed"} {
++			if os.Getenv("SEA") == "divert" && role != "hunt" {
++				continue
++			}
+ 			gs := fresh(uint64(seed))
+ 			gs.company.Officer.XP = 1
+ 			gs.stores.Reserve = true
+@@ -35,17 +39,32 @@
+ 			if !gs.tryOpenDock() {
+ 				t.Fatalf("no starting port seed %d", seed)
+ 			}
+-			for runs < legs {
++			post, last := 10*240, 0
++			for runs < legs && gs.clock.CurrentTick() < 72000 {
++				if runs == 18 {
++					fmt.Printf("EARLY,%d,%s,%d,%d,%d\n", seed, role, runs, gs.clock.CurrentTick(), net())
++				}
++
+ 				gs.payArrears()
+ 				for gs.stores.Food < 4 && gs.spendableGold() >= foodPrice {
+ 					gs.buyFood()
+ 				}
+ 				before := net()
+ 				route := gs.job
++				if os.Getenv("SEA") == "divert" {
++					for _, r := range dock.ReachablePorts(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID(), 3) {
++						if gs.standing(r.Port.GetFlag()).Reopens == 0 && len(gs.plannedRoute(r.Port.GetID())) > 0 {
++							route = gs.newLetter(r.Port.GetID(), r.Steps, navigator)
++							break
++						}
++					}
++				}
+ 				if role == "trade" || role == "mixed" {
+ 					var good economy.Good
+ 					best := 0
+-					for i, j := range gs.offers {
++					for i, r := range dock.ReachablePorts(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID(), 3) {
++						j := gs.newLetter(r.Port.GetID(), r.Steps, navigator)
++
+ 						if j.destination == "" || role == "mixed" && i != 0 {
+ 							continue
+ 						}
+@@ -71,6 +90,14 @@
+ 				}
+ 				if role == "mail" || role == "mixed" {
+ 					gs.takeLetter()
++					// Test-only post budget. Reserve the full quote even for mixed freight.
++					now := gs.clock.CurrentTick()
++					post = min(10*240, post+7*(now-last))
++					last = now
++					if os.Getenv("SEA") != "bond" {
++						gs.job.reward = min(gs.job.reward, post/240)
++					}
++					post -= gs.job.reward * 240
+ 				}
+ 				gs.markedLead = route.mark()
+ 				gs.closeDock()
+@@ -102,7 +129,7 @@
+ 					}
+ 					if role == "raid" || role == "hunt" {
+ 						for _, n := range gs.nearbyShips() {
+-							if n.Response() != npc.NoDemand || gs.prizeSize(n) == 0 || n.TraderHands() >= gs.demandStrength(n) {
++							if n.GetFlag() == gs.towns.GetByID(route.destination).GetFlag() || n.Response() != npc.NoDemand || gs.prizeSize(n) == 0 || n.TraderHands() >= gs.demandStrength(n) {
+ 								continue
+ 							}
+ 							gs.hailShip(n)
+@@ -128,7 +155,7 @@
+ 							var target *npc.Npc
+ 							for k := range gs.npcs.GetList() {
+ 								n := &gs.npcs.GetList()[k]
+-								if !vp.IsPositionWithin(n.GetPos()) || chased[n.GetID()] || n.TraderAmount() < 4 || n.TraderHands() >= gs.company.readyHands() || n.Response() != npc.NoDemand {
++								if n.GetFlag() == gs.towns.GetByID(route.destination).GetFlag() || !vp.IsPositionWithin(n.GetPos()) || chased[n.GetID()] || n.TraderAmount() < 4 || n.TraderHands() >= gs.company.readyHands() || n.Response() != npc.NoDemand {
+ 									continue
+ 								}
+ 								if target == nil || gs.rangeTo(n) < gs.rangeTo(target) {
+@@ -152,13 +179,14 @@
+ 						} else {
+ 							failed++
+ 							retry = i + 12
+-							if failed == 6 {
++							if failed == 40 {
+ 								break
+ 							}
+ 						}
+ 					}
+ 				}
+ 				if !arrived {
++					fmt.Printf("STOP,%d,%s,%d,%d,%v,%d,%d,%d\n", seed, role, runs, gs.clock.CurrentTick(), ViewType, failed, gs.stores.Morale, gs.hold.Gold)
+ 					break
+ 				}
+ 				gs.merchantQty = -1

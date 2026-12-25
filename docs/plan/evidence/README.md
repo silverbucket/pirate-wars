@@ -1,0 +1,54 @@
+# Evidence
+
+Kept so later work doesn't have to rediscover it. Everything here was made on 25 December 2026 against commit `cdf1eaf`.
+
+**These come from scripted bots and code reading. No person has played any of it, so none of it is evidence of fun.**
+
+| File | What it covers | Status |
+| --- | --- | --- |
+| [combat-prototype.md](combat-prototype.md) | Longer fights, shot roles, upwind advantage | Useful numbers. The design is now [01](../01-naval-combat.md). |
+| [economy-prototype.md](economy-prototype.md) | Smaller sea, regional trade, income by livelihood | Starting point for [03](../03-economy-ships.md) |
+| [crew-events-prototype.md](crew-events-prototype.md) | Interrupting sea events, with full event text | Starting point for [04](../04-crew.md) |
+| [first-session.md](first-session.md) | Opening, interface load, playtest protocol | Hailey's opening survives in [05](../05-career.md) |
+| [build-and-saves.md](build-and-saves.md) | Browser build, saves, test coupling | Starting point for [07](../07-technical.md) |
+| [run-structure-superseded.md](run-structure-superseded.md) | A 20–30 minute timed run | **Rejected by the owner.** Kept for its genre research and code notes. |
+
+## Known errors in these reports
+
+- Any claim that longer battle range raises win rates from 33–42% to 87–98% is wrong. The bots behind it steered badly. A rigging-only bot already won 60 of 60 fights in the original game.
+- File paths inside the reports refer to temporary folders that weren't kept. The patches below replace the code but not every helper. See *What can't be rerun*.
+- The reports quote saves that freeze the rules a voyage began under. The plan now does the opposite. See [07](../07-technical.md).
+
+- The crew events report compares policies with a Fisher test. Every policy ran on the same 40 seeds, so the runs are paired and those p-values don't hold. Treat 3 against 11 hearings as a lead, and compare seed by seed when it's rerun.
+
+## What can't be rerun
+
+These helpers weren't kept, so results that depend on them can't be fully reproduced from the patches:
+
+- `_out/`, the saved output the reports mention.
+- The combat `experiment/` scripts, which built the no-upwind and other variants and collected the tables. The duel bots themselves still run by hand: apply `combat.patch`, then `DUEL=mixed COUNT=60 go test -run '^TestCombatSample$' -v .`
+- The economy `variant.py`, `bench.sh`, `stats.py` and `isolate.py`, which produced the step-by-step variant comparisons.
+- `zz_run_test.go.txt`, behind the superseded timed-run report.
+
+Build a fresh check in the step that needs one. TP-9 replaces the economy bots and NC-2 replaces the duel comparison.
+
+## Known faults in the patches
+
+They're kept as they were tested. Don't copy these mistakes:
+
+- `browser-save.patch` reads `localStorage` without a guard. If the browser blocks storage, the game stops before the title screen. Go's `recover` in `writeFile` doesn't cover that read. TP-1 must catch it.
+- `crew-events.patch` marks payday promises inside the check that a view is free. If a mutiny hearing opens on the same tick, the promise is judged at the next payday instead. CR-5 should record it before that check.
+
+## Patches
+
+Except where noted, each applies on its own to `cdf1eaf` with `git apply`. They are experiments, not merge candidates.
+
+| Patch | Contents |
+| --- | --- |
+| `patches/combat.patch` | Combat rules, updated tests and bots |
+| `patches/economy.patch` | 280×280 sea, 16 ports, 56 merchants, new prices, livelihood bots. Breaks 60 existing tests. |
+| `patches/crew-events.patch` | Data-driven event engine, 12 scenes, tests and bots. With events on, 20 existing tests fail. |
+| `patches/browser-save.patch` | Saves in the browser. 07 later confirmed they survive a page reload in headless Chrome. |
+| `patches/config-in-save.patch` | Voyages finish under the rules they started with. **Superseded** by 07. |
+| `patches/03-long-careers.patch` | 25-year livelihood test. Apply after `economy.patch`, with `patch -p1`. |
+| `patches/probes.patch` | The original measurement bots |

@@ -1,0 +1,1839 @@
+diff --git a/action_bar.go b/action_bar.go
+index 436e8e3..3573964 100644
+--- a/action_bar.go
++++ b/action_bar.go
+@@ -265,7 +265,7 @@ func (gs *GameState) liveAuxTargets() []auxHitTarget {
+ // hasOverlay reports whether the current view draws a modal panel over the map.
+ func hasOverlay() bool {
+ 	switch ViewType {
+-	case world.ViewTypeCareer, world.ViewTypeCreator, world.ViewTypeCrew, world.ViewTypeMutiny, world.ViewTypeLoss, world.ViewTypeVoyage, world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
++	case world.ViewTypeCareer, world.ViewTypeCreator, world.ViewTypeCrew, world.ViewTypeMutiny, world.ViewTypeSeaEvent, world.ViewTypeLoss, world.ViewTypeVoyage, world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
+ 		return true
+ 	}
+ 	return false
+diff --git a/cmd/world/world.go b/cmd/world/world.go
+index 029e170..2d6ecba 100644
+--- a/cmd/world/world.go
++++ b/cmd/world/world.go
+@@ -35,6 +35,7 @@ const ViewTypeCrew = 12
+ const ViewTypeCreator = 13
+ const ViewTypeMutiny = 14
+ const ViewTypeCareer = 15
++const ViewTypeSeaEvent = 16
+ 
+ type Props struct {
+ 	scale       float64
+diff --git a/dock_ui.go b/dock_ui.go
+index b53f6a9..c9a50f9 100644
+--- a/dock_ui.go
++++ b/dock_ui.go
+@@ -647,6 +647,7 @@ func (gs *GameState) enterDock(t *town.Town) {
+ 	gs.merchantQty = 1
+ 	gs.tavernVisited = false
+ 	ViewType = world.ViewTypeDock
++	gs.seaArrival()
+ }
+ 
+ // tryOpenDock docks at the adjacent town, reporting whether it found one.
+@@ -694,6 +695,7 @@ func (gs *GameState) closeDock() {
+ 	}
+ 	gs.contrabandOpen = false
+ 	gs.provisionOnDeparture()
++	gs.seaDeparture()
+ 	gs.dockTown = nil
+ 	gs.dockPage = dockPageMenu
+ 	gs.tavernRumor = tavern.Rumor{}
+diff --git a/input.go b/input.go
+index 6e73136..4338b6c 100644
+--- a/input.go
++++ b/input.go
+@@ -297,6 +297,8 @@ func (m *GameState) handleKeyPress(name string) {
+ 		m.processInput(name, careerKeyMap())
+ 	case world.ViewTypeMutiny:
+ 		m.processInput(name, mutinyKeyMap())
++	case world.ViewTypeSeaEvent:
++		m.processInput(name, seaKeyMap())
+ 	case world.ViewTypeLoss:
+ 		m.processInput(name, lossKeyMap())
+ 	case world.ViewTypeCrew:
+@@ -1135,6 +1137,8 @@ func actionBarContext() (string, KeyMap) {
+ 		return "Career", careerKeyMap()
+ 	case world.ViewTypeMutiny:
+ 		return "Mutiny", mutinyKeyMap()
++	case world.ViewTypeSeaEvent:
++		return "At sea", seaKeyMap()
+ 	case world.ViewTypeLoss:
+ 		return "Voyage lost", lossKeyMap()
+ 	case world.ViewTypeLog:
+diff --git a/main.go b/main.go
+index 9758aeb..c9dcffa 100644
+--- a/main.go
++++ b/main.go
+@@ -48,6 +48,9 @@ type GameState struct {
+ 	unlocks                  careerUnlocks
+ 	settings                 gameSettings
+ 	windSource, traderSource *rand.PCG
++	eventSource              *rand.PCG
++	sea                      seaVoyage
++	seaCard                  *seaCard
+ 
+ 	ending         careerEnd
+ 	captainLost    bool
+@@ -169,6 +172,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
+ 		seed:         seed,
+ 		windSource:   windSource,
+ 		traderSource: traderSource,
++		eventSource:  rand.NewPCG(seed, seaEventStream),
+ 		travelRate:   1,
+ 		initialized:  false,
+ 		sailingCfg:   sailingCfg,
+@@ -239,6 +243,7 @@ func (gs *GameState) processTick() {
+ 	if !gs.checkMutiny() {
+ 		gs.checkLoss()
+ 	}
++	gs.seaTick()
+ 	if !gs.settings.ReducedMotion {
+ 		gs.world.AdvanceAnimation()
+ 	}
+diff --git a/overlay.go b/overlay.go
+index cc311eb..aee23d9 100644
+--- a/overlay.go
++++ b/overlay.go
+@@ -348,6 +348,8 @@ func (gs *GameState) currentOverlayScreen() overlayScreen {
+ 		return gs.careerScreen()
+ 	case world.ViewTypeMutiny:
+ 		return gs.mutinyScreen()
++	case world.ViewTypeSeaEvent:
++		return gs.seaScreen()
+ 	case world.ViewTypeLoss:
+ 		return gs.lossScreen()
+ 	case world.ViewTypeCreator:
+diff --git a/sea_event.go b/sea_event.go
+new file mode 100644
+index 0000000..1e1b1db
+--- /dev/null
++++ b/sea_event.go
+@@ -0,0 +1,548 @@
++package main
++
++import (
++	"fmt"
++	"maps"
++	"math/rand/v2"
++	"slices"
++	"strings"
++	"time"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/sailing"
++	"pirate-wars/cmd/world"
++)
++
++const (
++	seaEventStream = 1 << 32 // Clear of the company, training and creator streams.
++	seaGrace       = 25      // Ticks out of port before anything can happen.
++	seaCheckEvery  = 10
++	seaChance      = 12  // One check in twelve stops the ship.
++	seaRearm       = 240 // A long passage can hold a second event after a day.
++	seaRepeat      = 1440
++	seaMaxPending  = 16
++	seaInputLock   = 500 * time.Millisecond
++)
++
++// Tests that sail without reading the screen can turn events off.
++var seaEventsOff bool
++
++// seaPrice is both a cost and a reward. It is drawn before the choice, checked
++// for affordability and applied, so the screen cannot promise anything else.
++type seaPrice struct {
++	Gold, Rum, Food, Hands, Morale, Trust, Standing, Rival, Notoriety, Hull, Hours int
++}
++
++type seaOutcome struct {
++	text   string
++	change seaPrice
++}
++
++type seaWhen uint8
++
++const (
++	never seaWhen = iota
++	onArrival
++	onPayday
++	laterAtSea
++)
++
++// seaTurn is how a choice comes back. The roll is made when the player chooses.
++type seaTurn struct {
++	when      seaWhen
++	hours     int    // laterAtSea only.
++	odds      int    // Percent chance of the bad outcome. Payday uses the wages instead.
++	stake     string // Shown before choosing.
++	good, bad seaOutcome
++	next      string // The bad outcome opens this event instead.
++}
++
++type seaChoice struct {
++	label  string
++	price  seaPrice
++	result string
++	turn   seaTurn
++}
++
++type seaEvent struct {
++	id, title    string
++	icon         menuIcon // Zero shows the first officer.
++	scene, quote string
++	perHero      bool // Once per officer, however long the voyage.
++	arrive       seaPrice
++	when         func(*GameState) bool // Nil events only follow from another.
++	choices      []seaChoice
++}
++
++// seaContext fixes who and where an event is about, for words and consequences.
++type seaContext struct {
++	Hero       int // Command ID, as used by bonds and memorials.
++	Port, Flag string
++}
++
++type seaEcho struct {
++	seaContext
++	Event  string
++	Choice int
++	Bad    bool
++	Due    int
++}
++
++type seaMemory struct{ Count, Last int }
++
++// seaVoyage is the saved part. An open card is not saved, because the voyage
++// menu cannot be reached from one.
++type seaVoyage struct {
++	Departed, Last, Hove int
++	Pending              []seaEcho
++	Seen                 map[string]seaMemory
++}
++
++func (v seaVoyage) clone() seaVoyage {
++	v.Pending, v.Seen = slices.Clone(v.Pending), maps.Clone(v.Seen)
++	return v
++}
++
++type seaCard struct {
++	seaContext
++	event    *seaEvent
++	text     string // Set once the outcome is on screen.
++	change   string
++	openedAt time.Time
++	back     int
++}
++
++func seaEventByID(id string) *seaEvent {
++	for i := range seaEvents {
++		if seaEvents[i].id == id {
++			return &seaEvents[i]
++		}
++	}
++	return nil
++}
++
++func (gs *GameState) seaRoll(n int) int { return rand.New(gs.eventSource).IntN(n) }
++
++func (gs *GameState) seaHero(id int) *officer {
++	for i := 0; i <= len(gs.company.Companions); i++ {
++		if h := gs.company.hero(i); h.Home+1 == id {
++			return h
++		}
++	}
++	return nil
++}
++
++// An event needs open water, a ship under way and nothing else asking for the
++// captain. The guided first voyage stays quiet.
++func (gs *GameState) seaQuiet() bool {
++	return !seaEventsOff && !gs.guided && ViewType == world.ViewTypeMainMap && gs.dockTown == nil &&
++		!gs.fighting() && gs.cutter == nil && gs.pursuit.ID == "" && gs.pursuit.Mode == 0 && gs.trip.Due == 0 &&
++		gs.sea.Hove == 0 && gs.player.GetSail() != sailing.SailFurled && gs.stores.Morale > mutinyThreshold &&
++		gs.adjacentDockTown() == nil && len(gs.nearbyShips()) == 0
++}
++
++// seaTick runs last, after wages and wounds, so a card never hides them.
++func (gs *GameState) seaTick() {
++	v := &gs.sea
++	now, day := gs.clock.CurrentTick(), gs.clock.TicksPerDay()
++	if v.Hove > 0 {
++		v.Hove--
++	}
++	if now%(2*day) == 0 && ViewType == world.ViewTypeMainMap && gs.dockTown == nil {
++		for i := range v.Pending {
++			if e := &v.Pending[i]; e.turn().when == onPayday && e.Due == 0 {
++				e.Bad, e.Due = gs.stores.Arrears > 0, now
++			}
++		}
++	}
++	if ViewType != world.ViewTypeMainMap || gs.dockTown != nil || seaEventsOff {
++		return
++	}
++	for i, e := range v.Pending {
++		if t := e.turn(); (t.when == onPayday && e.Due > 0) || (t.when == laterAtSea && now >= e.Due && gs.seaQuiet()) {
++			gs.openEcho(i, world.ViewTypeMainMap)
++			return
++		}
++	}
++	if now%seaCheckEvery != 0 || now < v.Departed+seaGrace || (v.Last > v.Departed && now < v.Last+seaRearm) || !gs.seaQuiet() {
++		return
++	}
++	// The harbour is about to ask for attention itself.
++	if gs.course.PortID != "" && len(gs.course.Route) < 8 {
++		return
++	}
++	if gs.seaRoll(seaChance) == 0 {
++		gs.drawSeaEvent()
++	}
++}
++
++func (gs *GameState) seaKey(e *seaEvent) string {
++	if e.perHero {
++		return fmt.Sprintf("%s/%d", e.id, gs.company.Officer.Home+1)
++	}
++	return e.id
++}
++
++// Least-seen events come first. Otherwise the ones with loose conditions crowd
++// out the rare ones.
++func (gs *GameState) seaCandidates() []*seaEvent {
++	var out []*seaEvent
++	least := 0
++	for i := range seaEvents {
++		e := &seaEvents[i]
++		if e.when == nil {
++			continue
++		}
++		m := gs.sea.Seen[gs.seaKey(e)]
++		if m.Count > 0 && (e.perHero || gs.clock.CurrentTick() < m.Last+seaRepeat) || !e.when(gs) {
++			continue
++		}
++		if len(out) == 0 || m.Count < least {
++			out, least = nil, m.Count
++		}
++		if m.Count == least {
++			out = append(out, e)
++		}
++	}
++	return out
++}
++
++func (gs *GameState) drawSeaEvent() {
++	list := gs.seaCandidates()
++	if len(list) == 0 || len(gs.sea.Pending) >= seaMaxPending {
++		return
++	}
++	gs.openSeaEvent(list[gs.seaRoll(len(list))], gs.seaScene())
++}
++
++func (gs *GameState) seaScene() seaContext {
++	ctx := seaContext{Hero: gs.company.Officer.Home + 1}
++	if gs.job.accepted {
++		ctx.Port = gs.job.destination
++		ctx.Flag = gs.towns.GetByID(ctx.Port).GetFlag()
++		return ctx
++	}
++	ctx.Flag = common.Flags[1+gs.seaRoll(len(common.Flags)-1)].Name
++	return ctx
++}
++
++func (gs *GameState) openSeaEvent(e *seaEvent, ctx seaContext) {
++	now := gs.clock.CurrentTick()
++	if gs.sea.Seen == nil {
++		gs.sea.Seen = map[string]seaMemory{}
++	}
++	key := gs.seaKey(e)
++	gs.sea.Seen[key] = seaMemory{Count: gs.sea.Seen[key].Count + 1, Last: now}
++	gs.sea.Last = now
++	gs.showSeaCard(seaCard{event: e, seaContext: ctx, back: world.ViewTypeMainMap})
++	gs.seaCard.change = gs.applySea(e.arrive, ctx, e.title)
++}
++
++func (gs *GameState) showSeaCard(card seaCard) {
++	gs.travelRate, gs.tickProgress = 1, 0
++	gs.notice = notice{}
++	card.openedAt = time.Now()
++	gs.seaCard = &card
++	ViewType = world.ViewTypeSeaEvent
++}
++
++func (e seaEcho) turn() seaTurn { return seaEventByID(e.Event).choices[e.Choice].turn }
++
++func (gs *GameState) openEcho(i int, back int) {
++	echo := gs.sea.Pending[i]
++	gs.sea.Pending = slices.Delete(gs.sea.Pending, i, i+1)
++	event, turn := seaEventByID(echo.Event), echo.turn()
++	if echo.Bad && turn.next != "" {
++		next := seaEventByID(turn.next)
++		if gs.seaShort(next.arrive) == "" {
++			gs.openSeaEvent(next, echo.seaContext)
++		}
++		return
++	}
++	out := turn.good
++	if echo.Bad {
++		out = turn.bad
++	}
++	if out.text == "" {
++		return // Nothing came of it. The player was only told it might.
++	}
++	gs.showSeaCard(seaCard{event: event, seaContext: echo.seaContext, text: out.text, back: back})
++	gs.seaCard.change = gs.applySea(out.change, echo.seaContext, event.title+" · "+event.choices[echo.Choice].label)
++}
++
++// seaArrival runs after the letter is paid, so its standing is already counted.
++func (gs *GameState) seaArrival() {
++	for i, e := range gs.sea.Pending {
++		if e.turn().when == onArrival && (e.Port == "" || e.Port == gs.dockTown.GetID()) {
++			gs.openEcho(i, world.ViewTypeDock)
++			return
++		}
++	}
++}
++
++func (gs *GameState) seaDeparture() {
++	if gs.clock != nil { // Dock tests build a partial voyage.
++		gs.sea.Departed = gs.clock.CurrentTick()
++	}
++}
++
++func (gs *GameState) chooseSea(i int) {
++	card := gs.seaCard
++	if ViewType != world.ViewTypeSeaEvent || card == nil || card.text != "" || i >= len(card.event.choices) || gs.seaReason(i) != "" {
++		return
++	}
++	c := card.event.choices[i]
++	card.text = c.result
++	card.change = gs.applySea(c.price, card.seaContext, card.event.title+" · "+c.label)
++	if t := c.turn; t.when != never {
++		echo := seaEcho{seaContext: card.seaContext, Event: card.event.id, Choice: i, Bad: gs.seaRoll(100) < t.odds}
++		if t.when == laterAtSea {
++			echo.Due = gs.clock.CurrentTick() + t.hours*gs.clock.TicksPerDay()/24
++		}
++		gs.sea.Pending = append(gs.sea.Pending, echo)
++	}
++}
++
++func (gs *GameState) closeSeaCard() {
++	card := gs.seaCard
++	if ViewType != world.ViewTypeSeaEvent || card == nil || card.text == "" {
++		return
++	}
++	gs.seaCard = nil
++	ViewType = card.back
++	if card.back == world.ViewTypeDock {
++		gs.seaArrival()
++		return
++	}
++	if hours := gs.sea.Hove * 24 / gs.clock.TicksPerDay(); hours > 0 {
++		gs.setNotice(fmt.Sprintf("Hove to for %dh", hours))
++	}
++	gs.checkLoss()
++}
++
++// The card can appear under a key already on its way to the helm.
++func (gs *GameState) seaKeyed(do func()) {
++	if gs.seaCard != nil && time.Since(gs.seaCard.openedAt) >= seaInputLock {
++		do()
++	}
++}
++
++// seaShort names what is missing, with the same words the price uses.
++func (gs *GameState) seaShort(p seaPrice) string {
++	switch {
++	case gs.hold.Gold+p.Gold < 0:
++		return fmt.Sprintf("You have %dg.", gs.hold.Gold)
++	case gs.stores.Food+p.Food < 0:
++		return "No ration to spare."
++	case gs.hold.Cargo.Amount(economy.GoodRum)+p.Rum < 0:
++		return "No rum aboard."
++	}
++	return ""
++}
++
++func (gs *GameState) seaReason(i int) string {
++	c := gs.seaCard.event.choices[i]
++	if reason := gs.seaShort(c.price); reason != "" {
++		return reason
++	}
++	if strings.Contains(c.label+c.turn.stake, "{rival}") && rivalFlag(gs.seaCard.Flag) == "" {
++		return "No rival to sell to."
++	}
++	return ""
++}
++
++func seaCount(n int, one, many string) string {
++	if n == 1 || n == -1 {
++		return one
++	}
++	return many
++}
++
++func (p seaPrice) list(flag string) []string {
++	var out []string
++	add := func(n int, format string, args ...any) {
++		if n != 0 {
++			out = append(out, strings.ReplaceAll(fmt.Sprintf("%+d", n), "-", "−")+fmt.Sprintf(format, args...))
++		}
++	}
++	add(p.Gold, "g")
++	add(p.Rum, " rum")
++	add(p.Food, " %s", seaCount(p.Food, "ration", "rations"))
++	add(p.Hands, " %s", seaCount(p.Hands, "hand", "hands"))
++	add(p.Morale, " morale")
++	add(p.Trust, " trust")
++	add(p.Standing, " %s standing", flag)
++	add(p.Rival, " %s standing", rivalFlag(flag))
++	add(p.Notoriety, " notoriety")
++	add(p.Hull, " hull")
++	if p.Hours > 0 {
++		out = append(out, fmt.Sprintf("Hove to for %dh", p.Hours))
++	}
++	return out
++}
++
++// applySea changes the voyage and reports what actually changed, which can be
++// less than the price when a purse, berth or standing has reached its limit.
++func (gs *GameState) applySea(p seaPrice, ctx seaContext, event string) string {
++	if p == (seaPrice{}) {
++		gs.record(logEntry{Event: logEvent(gs.seaWords(event, ctx))})
++		return ""
++	}
++	did := seaPrice{Hours: p.Hours}
++	did.Gold = max(p.Gold, -gs.hold.Gold)
++	did.Morale = min(100, max(0, gs.stores.Morale+p.Morale)) - gs.stores.Morale
++	did.Food = min(maxFood, max(0, gs.stores.Food+p.Food)) - gs.stores.Food
++	gs.stores.Food += did.Food
++	if p.Rum < 0 {
++		did.Rum = -gs.hold.Cargo.Remove(economy.GoodRum, -p.Rum)
++	} else if p.Rum > 0 {
++		did.Rum = gs.hold.Cargo.Add(economy.GoodRum, p.Rum)
++	}
++	if c := &gs.company; p.Hands > 0 {
++		did.Hands = min(p.Hands, c.berths()-c.Hands)
++		c.Hands += did.Hands
++	}
++	if h := gs.seaHero(ctx.Hero); h != nil {
++		before := h.PayTrust
++		h.PayTrust = max(-5, min(3, before+p.Trust))
++		did.Trust = h.PayTrust - before
++	}
++	did.Standing = gs.seaStanding(ctx.Flag, p.Standing)
++	did.Rival = gs.seaStanding(rivalFlag(ctx.Flag), p.Rival)
++	if p.Hull != 0 {
++		damage := max(0, min(maxDamage-1, gs.damage-p.Hull)) // A card never sinks the ship.
++		did.Hull = gs.damage - damage
++		gs.damage = damage
++	}
++	gs.sea.Hove += p.Hours * gs.clock.TicksPerDay() / 24
++	gs.moraleEvent(logEvent(gs.seaWords(event, ctx)), p.Morale, -did.Gold)
++	if p.Notoriety > 0 {
++		did.Notoriety = p.Notoriety
++		gs.raiseNotoriety(p.Notoriety)
++	}
++	return strings.Join(did.list(ctx.Flag), "  ·  ")
++}
++
++// An event can sour a port but never shut it. Embargoes stay with piracy.
++func (gs *GameState) seaStanding(flag string, delta int) int {
++	before := gs.standing(flag).Score
++	if delta == 0 || factionIndex(flag) < 0 || before+delta < -1 {
++		return 0
++	}
++	gs.changeStanding(flag, delta)
++	return gs.standing(flag).Score - before
++}
++
++func (gs *GameState) seaWords(s string, ctx seaContext) string {
++	port := "the next port"
++	if t := gs.towns.GetByID(ctx.Port); ctx.Port != "" && t != nil {
++		port = t.GetName()
++	}
++	day, due := gs.payday()
++	rum := gs.hold.Cargo.Amount(economy.GoodRum)
++	return strings.NewReplacer(
++		"{officer}", gs.company.bondName(ctx.Hero),
++		"{port}", port, "{flag}", ctx.Flag, "{rival}", rivalFlag(ctx.Flag),
++		"{rum}", fmt.Sprintf("%d %s", rum, seaCount(rum, "cask", "casks")),
++		"{gold}", fmt.Sprint(gs.hold.Gold), "{due}", fmt.Sprint(due), "{day}", fmt.Sprint(day),
++	).Replace(s)
++}
++
++func seaKeyMap() KeyMap {
++	km := KeyMap{}
++	for i := range 3 {
++		km = append(km, keyItem{key: []string{fmt.Sprint(i + 1)}, cat: KeyCatSailPreset, exec: func(gs *GameState) { gs.seaKeyed(func() { gs.chooseSea(i) }) }})
++	}
++	return append(km,
++		keyItem{key: []string{"Enter", "Space"}, cat: KeyCatSailPreset, exec: func(gs *GameState) { gs.seaKeyed(gs.closeSeaCard) }},
++		logItem(), quitItem())
++}
++
++func (gs *GameState) seaScreen() overlayScreen {
++	card := gs.seaCard
++	if card == nil {
++		return overlayScreen{}
++	}
++	e, ctx := card.event, card.seaContext
++	rum := gs.hold.Cargo.Amount(economy.GoodRum)
++	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Morale %d   ·   %d rum   ·   %s trust %+d", gs.stores.Morale, rum, gs.company.bondName(ctx.Hero), gs.seaTrust(ctx.Hero))}}
++	para := func(s string) {
++		for _, line := range wrapText(gs.seaWords(s, ctx), 125) {
++			rows = append(rows, overlayRow{text: line})
++		}
++	}
++	if card.text != "" {
++		para(card.text)
++		change := card.change
++		if change == "" {
++			change = "Nothing changes hands."
++		}
++		rows = append(rows, overlayRow{kind: rowSpacer}, overlayRow{text: change, heading: true}, overlayRow{kind: rowSpacer},
++			overlayRow{buttons: []overlayAction{{label: "Carry on (Enter)", style: btnPrimary, do: gs.closeSeaCard}}})
++		return overlayScreen{title: e.title, subtitle: gs.seaPlace(ctx), rows: rows}
++	}
++	para(e.scene)
++	if card.change != "" {
++		rows = append(rows, overlayRow{text: card.change, heading: true})
++	}
++	speaker := overlayRow{kind: rowCallout, icon: e.icon, height: 84, text: gs.seaWords(e.quote, ctx), subtext: " "}
++	if e.icon == 0 {
++		speaker.icon, speaker.subtext = portraitIcon+menuIcon(gs.face(ctx.Hero)), gs.company.bondName(ctx.Hero)
++	}
++	rows = append(rows, speaker)
++	for i, c := range e.choices {
++		reason := gs.seaReason(i)
++		price := strings.Join(c.price.list(ctx.Flag), "  ·  ")
++		if price == "" {
++			price = "No cost now"
++		}
++		if reason != "" {
++			price += "  ·  " + reason
++		}
++		row := overlayRow{kind: rowCallout, height: 78, text: gs.seaWords(c.label, ctx), subtext: price, accentColor: colorBrass,
++			buttons: []overlayAction{{label: fmt.Sprintf("Choose (%d)", i+1), style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.chooseSea(i) }}}}
++		if c.turn.stake != "" {
++			row.height, row.detail = 104, gs.seaWords(c.turn.stake, ctx)
++		}
++		rows = append(rows, row)
++	}
++	return overlayScreen{title: e.title, subtitle: gs.seaPlace(ctx), rows: rows}
++}
++
++func (gs *GameState) seaTrust(id int) int {
++	if h := gs.seaHero(id); h != nil {
++		return h.trust(gs.company.Command.ID)
++	}
++	return 0
++}
++
++func (gs *GameState) seaPlace(ctx seaContext) string {
++	if gs.dockTown != nil {
++		return gs.dockTown.GetName()
++	}
++	if ctx.Port == "" {
++		return "At sea"
++	}
++	return gs.seaWords("Bound for {port}", ctx)
++}
++
++func (gs *GameState) validSea(v seaVoyage, tick int) bool {
++	if v.Departed < 0 || v.Departed > tick || v.Last < 0 || v.Last > tick || v.Hove < 0 || v.Hove > gs.clock.TicksPerDay() || len(v.Pending) > seaMaxPending {
++		return false
++	}
++	for key, m := range v.Seen {
++		id, _, _ := strings.Cut(key, "/")
++		if seaEventByID(id) == nil || m.Count < 1 || m.Last < 0 || m.Last > tick {
++			return false
++		}
++	}
++	for _, e := range v.Pending {
++		event := seaEventByID(e.Event)
++		if event == nil || e.Choice < 0 || e.Choice >= len(event.choices) || e.turn().when == never || e.Due < 0 ||
++			(e.Port != "" && gs.towns.GetByID(e.Port) == nil) || factionIndex(e.Flag) < 0 || e.Hero < 0 || e.Hero > lastHeroID+1 {
++			return false
++		}
++	}
++	return true
++}
+diff --git a/sea_event_data.go b/sea_event_data.go
+new file mode 100644
+index 0000000..44c83f5
+--- /dev/null
++++ b/sea_event_data.go
+@@ -0,0 +1,258 @@
++package main
++
++import "pirate-wars/cmd/economy"
++
++// Every line here is data. Words in braces come from the voyage. Nothing in the
++// text gives the officer a gender, because names and portraits are seeded.
++var seaEvents []seaEvent
++
++// Choices name later events, so the table is filled once the package is up.
++func init() {
++	seaEvents = append([]seaEvent{sealEvent, adriftEvent, caskEvent, thiefEvent, purseEvent, passengerEvent}, officerEvents...)
++}
++
++func carryingLetter(gs *GameState) bool {
++	return gs.job.accepted && gs.standing(gs.towns.GetByID(gs.job.destination).GetFlag()).Score >= 0
++}
++
++var sealEvent = seaEvent{
++	id: "seal", title: "Warm wax", when: carryingLetter,
++	scene: "{officer} has the letter for {port} over the galley lamp. The wax has gone soft at one corner.",
++	quote: "“It’ll lift clean. Someone on that quay would pay to read it first.”",
++	choices: []seaChoice{
++		{
++			label:  "Read it, then sell the news",
++			result: "It names a price and a day. You both have it by heart before the wax sets.",
++			turn: seaTurn{when: onArrival, odds: 40, stake: "At {port}, +10g. If the seal looks wrong, −1 {flag} standing instead.",
++				good: seaOutcome{"A factor in the tavern pays for two sentences and forgets your face.", seaPrice{Gold: 10}},
++				bad:  seaOutcome{"The harbourmaster tilts the letter to the window. He pays you for the delivery, then writes something down.", seaPrice{Standing: -1}}},
++		},
++		{
++			label:  "Copy it for the {rival} agent",
++			result: "{officer} copies it out on the back of an old sail plan. The wax goes on again, a little thicker.",
++			turn: seaTurn{when: onArrival, odds: 40, stake: "At {port}, +1 {rival} standing. If it’s traced, −1 {flag} standing too.",
++				good: seaOutcome{"A man buying onions takes the sail plan with his change. {rival} captains will hear your name.", seaPrice{Rival: 1}},
++				bad:  seaOutcome{"The onion seller is arrested before you’ve tied up. He got the page away first. He also gave your name.", seaPrice{Rival: 1, Standing: -1}}},
++		},
++		{
++			label:  "Press the wax down yourself",
++			price:  seaPrice{Morale: -3},
++			result: "The watch had stopped work to listen. They go back to it with nothing to whisper about.",
++		},
++	},
++}
++
++var adriftEvent = seaEvent{
++	id: "adrift", title: "No oars",
++	when:  func(gs *GameState) bool { return gs.stores.Food > 0 },
++	scene: "A jolly boat, two men, no oars. One of them wears a {flag} coat with the buttons cut off.",
++	quote: "“Deserters. Or honest men who met some. They won’t say which.”",
++	choices: []seaChoice{
++		{
++			label:  "Take them aboard",
++			price:  seaPrice{Food: -1, Hours: 2},
++			result: "They eat standing up, backs to the mast, and ask twice where you’re bound.",
++			turn: seaTurn{when: onArrival, odds: 45, stake: "At {port}, a new hand and +4 morale. If they’re known there, −1 {flag} standing.",
++				good: seaOutcome{"One shakes your hand and goes. The other asks if there’s a hammock going spare.", seaPrice{Hands: 1, Morale: 4}},
++				bad:  seaOutcome{"A {flag} officer on the quay knows both their faces. Now he knows yours.", seaPrice{Standing: -1}}},
++		},
++		{
++			label:  "Throw them a line, a ration and two oars",
++			price:  seaPrice{Food: -1, Morale: 2},
++			result: "They row like men who have done it for a living. Neither of them looks back.",
++		},
++		{
++			label:  "Hold your course",
++			price:  seaPrice{Morale: -5},
++			result: "One of them stands up in the boat. Your helmsman watches the compass very closely.",
++			turn: seaTurn{when: onArrival, odds: 50, stake: "You may hear how it ended.",
++				good: seaOutcome{"Two men are drinking in the tavern window. One has no buttons on his coat. He lifts his mug, and it isn’t thanks.", seaPrice{}},
++				bad:  seaOutcome{"A fisherman has towed in an empty jolly boat. Your watch walks past it without a word.", seaPrice{Morale: -5}}},
++		},
++	},
++}
++
++var caskEvent = seaEvent{
++	id: "cask", title: "Down to the pint", icon: rumIcon,
++	when:  func(gs *GameState) bool { return gs.hold.Cargo.Amount(economy.GoodRum) > 0 },
++	scene: "{rum} of rum in the hold, and the watch knows it to the pint. They’ve started singing about it.",
++	quote: "“They want to know whose thirst it’s for.”",
++	choices: []seaChoice{
++		{
++			label:  "Broach a cask tonight",
++			price:  seaPrice{Rum: -1, Morale: 8},
++			result: "The song gets a new verse. You’re in it, and it’s nearly kind.",
++		},
++		{
++			label:  "Sell them a cask at cost",
++			price:  seaPrice{Rum: -1, Gold: 5, Morale: -3},
++			result: "They pay in small coin, counted slowly, so that everyone can watch you take it.",
++		},
++		{
++			label:  "Lock the hold",
++			result: "The singing stops. You hadn’t noticed how loud it was.",
++			turn:   seaTurn{when: laterAtSea, hours: 6, odds: 60, stake: "A lock only keeps out honest men.", next: "thief"},
++		},
++	},
++}
++
++var thiefEvent = seaEvent{
++	id: "thief", title: "An empty cask", arrive: seaPrice{Rum: -1},
++	scene: "The lock on the hold is whole. One of the casks behind it is dry.",
++	quote: "“I know who. So does every man below. They’re waiting to see if you ask.”",
++	choices: []seaChoice{
++		{
++			label:  "Ask for the name",
++			price:  seaPrice{Morale: -8, Trust: 1},
++			result: "{officer} gives it. The man loses a month’s grog, and nobody will sit by {officer} at supper.",
++		},
++		{
++			label:  "Dock the whole watch",
++			price:  seaPrice{Gold: 4, Morale: -6},
++			result: "Everyone pays for one man’s evening. They seem to think it was worth it.",
++		},
++		{
++			label:  "Blame the rats",
++			price:  seaPrice{Trust: -1},
++			result: "{officer} opens the log and writes down rats.",
++		},
++	},
++}
++
++var purseEvent = seaEvent{
++	id: "purse", title: "Somebody counted", icon: purseIcon,
++	when: func(gs *GameState) bool {
++		return gs.stores.Arrears > 0 || gs.hold.Gold < gs.payDue()+6
++	},
++	scene: "Payday is day {day}. You owe {due}g and carry {gold}g. The hands went quiet when you came on deck.",
++	quote: "“They know. The purse sounds different when you walk.”",
++	choices: []seaChoice{
++		{
++			label:  "Give them your word",
++			price:  seaPrice{Morale: 6},
++			result: "You say it loudly enough for the masthead. Someone repeats it, to be sure of the wording.",
++			turn: seaTurn{when: onPayday, stake: "Paid in full on day {day}, +1 trust. Short by a coin, −8 morale and −2 trust.",
++				good: seaOutcome{"You count it out on the capstan, coin by coin. {officer} stops watching your hands halfway through.", seaPrice{Trust: 1}},
++				bad:  seaOutcome{"Nobody shouts. {officer} had told them you were good for it, and now stands with them.", seaPrice{Morale: -8, Trust: -2}}},
++		},
++		{
++			label:  "Tip the purse out on the capstan",
++			price:  seaPrice{Morale: -6, Trust: 1},
++			result: "It doesn’t take long to count. {officer} picks up a coin that rolled and puts it back.",
++		},
++		{
++			label:  "Hand round drink money",
++			price:  seaPrice{Gold: -3, Morale: 3},
++			result: "It buys an evening. The wages are still owed, and there’s less to pay them with.",
++		},
++	},
++}
++
++var passengerEvent = seaEvent{
++	id: "passenger", title: "Fourteen in hand", icon: coinIcon,
++	when: func(gs *GameState) bool {
++		return carryingLetter(gs) && rivalFlag(gs.towns.GetByID(gs.job.destination).GetFlag()) != ""
++	},
++	scene: "A skiff slides out of the lee. The woman in it has {rival} papers, and wants landing at {port} after dark.",
++	quote: "“Fourteen gold. Don’t write my name down.”",
++	choices: []seaChoice{
++		{
++			label:  "Take the money",
++			price:  seaPrice{Gold: 14},
++			result: "She sits on the hatch with her hood up and asks the hands nothing, which they notice.",
++			turn: seaTurn{when: onArrival, odds: 50, stake: "If she’s seen at {port}, −1 {flag} standing and an 8g fine. If not, +1 {rival}.",
++				good: seaOutcome{"She’s over the side before the lines are fast. By supper two {rival} captains have nodded to you.", seaPrice{Rival: 1}},
++				bad:  seaOutcome{"The watch is already on the quay. She doesn’t look back at you. The sergeant does.", seaPrice{Gold: -8, Standing: -1}}},
++		},
++		{
++			label:  "Carry her, and log her name",
++			result: "She watches you write it. “You could have just said no,” she says.",
++			turn: seaTurn{when: onArrival, stake: "At {port}, +1 {flag} standing and −1 {rival} standing.",
++				good: seaOutcome{"You hand over the log. The harbourmaster reads one line, thanks you, and sends for two men.", seaPrice{Standing: 1, Rival: -1}}},
++		},
++		{
++			label:  "Send the skiff away",
++			price:  seaPrice{Morale: -3},
++			result: "The hands watch fourteen gold row back into the dark.",
++		},
++	},
++}
++
++// Each background asks for something once. Granting it costs a different
++// thing, putting it off costs gold later, and refusing always costs trust.
++type officerAsk struct {
++	goal                ambitionGoal
++	id, title           string
++	scene, quote, label string
++	price               seaPrice
++	result              string
++	turn                seaTurn
++}
++
++var officerAsks = []officerAsk{
++	{earnShare, "lantern", "Two short, one long",
++		"A lantern on the point. Two short, one long. {officer} has stopped coiling rope.",
++		"“I know that hand. They pay for quiet space in a hold. One hour, no questions.”",
++		"Answer the lantern", seaPrice{Gold: 9, Notoriety: 1, Hours: 1},
++		"Four men, six crates, no names. {officer} counts the coins by feel.",
++		seaTurn{when: onArrival, odds: 35, stake: "At {port}, +1 trust. If the crates are opened, a 6g fine as well.",
++			good: seaOutcome{"The crates leave on somebody else’s cart. {officer} buys the first round.", seaPrice{Trust: 1}},
++			bad:  seaOutcome{"It was tea, but it was marked tea. {officer} starts to explain and you both decide against it.", seaPrice{Trust: 1, Gold: -6}}}},
++	{chartLight, "sounding", "The chart is wrong",
++		"{officer} finds four fathoms where the chart says nine.",
++		"“Give me six hours, and nobody else learns this with their keel.”",
++		"Heave to and sound it", seaPrice{Food: -1, Hours: 6},
++		"Forty casts of the lead. {officer} calls every one, and by the end the whole watch is calling them too.",
++		seaTurn{when: onArrival, odds: 30, stake: "At {port}, +1 trust, and +1 {flag} standing if the shoal is news.",
++			good: seaOutcome{"The pilots copy it out twice. One of them had a brother on a ship that found it first.", seaPrice{Trust: 1, Standing: 1}},
++			bad:  seaOutcome{"The pilots have a newer chart. The shoal is on it, in red. {officer} asks to buy a copy.", seaPrice{Trust: 1}}}},
++	{supplyInn, "mailboat", "The Friday boat",
++		"The island mail boat crosses your bow with sacks piled to the gunwale.",
++		"“There’ll be one from the inn. There’s always one from the inn.”",
++		"Heave to for the mail", seaPrice{Hours: 4},
++		"Three sacks in, there it is. {officer} looks at the handwriting and puts it away unopened.",
++		seaTurn{when: laterAtSea, hours: 6, odds: 45, stake: "+1 trust. The letter could say anything.",
++			good: seaOutcome{"{officer} reads it aloud at supper, doing all the voices. The roof held.", seaPrice{Trust: 1, Morale: 5}},
++			bad:  seaOutcome{"{officer} asks for the night watch, alone. The roof didn’t hold.", seaPrice{Trust: 1, Morale: -5}}}},
++	{supplyLoft, "topsail", "A hand through the seam",
++		"{officer} puts a whole hand through a seam in the topsail and waves at you from the other side.",
++		"“Mine to mend today, or mine to watch go.”",
++		"Strike the sail and mend it", seaPrice{Hours: 6},
++		"You drift. {officer} sews without looking down and tells the boys what each stitch is for.",
++		seaTurn{when: laterAtSea, hours: 8, stake: "+1 trust once it’s drawing again.",
++			good: seaOutcome{"The topsail fills without a sound. {officer} listens to it for a while anyway.", seaPrice{Trust: 1, Morale: 2}}}},
++	{findWreck, "timber", "Something in the weed",
++		"Ribs of timber in the weed, furred green. {officer} is already unlacing a boot.",
++		"“That’s a ship. Let me go down once. Only the once.”",
++		"Let them dive", seaPrice{Hours: 4},
++		"You count under your breath with everyone else. The count gets longer than you’d like.",
++		seaTurn{when: laterAtSea, hours: 4, odds: 50, stake: "+1 trust, and whatever is down there.",
++			good: seaOutcome{"{officer} comes up blue, grinning, with a purse gone hard as a stone.", seaPrice{Trust: 1, Gold: 8}},
++			bad:  seaOutcome{"{officer} comes up with a name board, reads it, and lets it go. It wasn’t the one.", seaPrice{Trust: 1}}}},
++	{teachWatch, "wheel", "The boy’s first night",
++		"The youngest hand has the wheel. {officer} is standing well back, with both fists closed.",
++		"“He’s ready. He’ll be less ready with you behind him.”",
++		"Go below and leave them to it", seaPrice{},
++		"You lie awake and feel every spoke of it through the hull.",
++		seaTurn{when: laterAtSea, hours: 8, odds: 40, stake: "+1 trust. If he misjudges it, −6 hull.",
++			good: seaOutcome{"The boy hands over the watch at dawn and is sick over the side. {officer} calls it perfect.", seaPrice{Trust: 1, Morale: 5}},
++			bad:  seaOutcome{"He found the shoal. He came and told you before the noise had stopped.", seaPrice{Trust: 1, Hull: -6}}}},
++}
++
++var officerEvents = func() []seaEvent {
++	var out []seaEvent
++	for _, a := range officerAsks {
++		out = append(out, seaEvent{
++			id: a.id, title: a.title, scene: a.scene, quote: a.quote, perHero: true,
++			when: func(gs *GameState) bool { return gs.company.Officer.goal() == a.goal && gs.job.accepted },
++			choices: []seaChoice{
++				{label: a.label, price: a.price, result: a.result, turn: a.turn},
++				{label: "Promise a day ashore instead", result: "{officer} nods. It’s the nod people give a promise, not a day ashore.",
++					turn: seaTurn{when: onArrival, stake: "At {port}, it costs you 5g and earns +1 trust.",
++						good: seaOutcome{"{officer} comes back from the day ashore with mud to the knee and a better opinion of you.", seaPrice{Gold: -5, Trust: 1}}}},
++				{label: "Not on my time", price: seaPrice{Trust: -1}, result: "“Aye, Captain.” {officer} has never called you that before."},
++			},
++		})
++	}
++	return out
++}()
+diff --git a/sea_event_test.go b/sea_event_test.go
+new file mode 100644
+index 0000000..8a7e031
+--- /dev/null
++++ b/sea_event_test.go
+@@ -0,0 +1,210 @@
++package main
++
++import (
++	"encoding/json"
++	"os"
++	"reflect"
++	"strings"
++	"testing"
++	"time"
++
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/gfx"
++	"pirate-wars/cmd/world"
++
++	"go.uber.org/zap"
++)
++
++// The older voyage tests never answer a card, so the suite sails without them.
++// SEA_EVENTS=on shows which tests that affects.
++func init() { seaEventsOff = os.Getenv("SEA_EVENTS") != "on" }
++
++func seaVoyageAt(t *testing.T, seed uint64) *GameState {
++	t.Helper()
++	old, off := ViewType, seaEventsOff
++	t.Cleanup(func() { ViewType, seaEventsOff = old, off })
++	ViewType, seaEventsOff = world.ViewTypeMainMap, false
++	gs := newVoyage(zap.NewNop().Sugar(), seed)
++	gs.company.Officer.XP = 1
++	return gs
++}
++
++func sailWithLetter(t *testing.T, gs *GameState) {
++	t.Helper()
++	gs.handleKeyPress("Enter")
++	gs.takeLetter()
++	gs.handleKeyPress("Escape")
++	gs.handleKeyPress("N")
++	if !gs.course.Active {
++		t.Fatal("no course")
++	}
++}
++
++// Every line has to fit the card at 1280x800, with the longest names in play.
++func TestSeaEventTextFits(t *testing.T) {
++	gs := seaVoyageAt(t, 42)
++	sailWithLetter(t, gs)
++	gs.hold.Cargo.Add(economy.GoodRum, 3)
++	for i := range seaEvents {
++		e := &seaEvents[i]
++		ctx := gs.seaScene()
++		ctx.Flag = "English"
++		gs.showSeaCard(seaCard{event: e, seaContext: ctx})
++		s := gs.seaScreen()
++		if _, rows := gs.overlayPanel(s); len(rows) != len(s.rows) {
++			t.Errorf("%s: %d of %d rows fit", e.id, len(rows), len(s.rows))
++		}
++		_, buttons := gs.overlayLayout(s)
++		for _, r := range s.rows {
++			room := overlayWidth - 2*overlayPadding
++			f := gfx.FaceBody()
++			if r.kind == rowCallout {
++				f = gfx.FaceTitle()
++				room -= 18
++				if r.icon >= portraitIcon {
++					f = menuLabel
++					room -= 88
++				} else if r.icon != 0 {
++					room -= 58
++				}
++				if len(r.buttons) > 0 {
++					room = buttons[0].rect.Min.X - (overlayRegion().Dx()-overlayWidth)/2 - overlayPadding - 26
++				}
++			}
++			for _, line := range []string{r.text, r.subtext} {
++				if w := gfx.TextWidthFace(line, f); w > room {
++					t.Errorf("%s: %dpx in %dpx: %s", e.id, w, room, line)
++				}
++				f = gfx.FaceBody()
++			}
++			if w := gfx.TextWidthFace(r.detail, gfx.FaceHeading()); w > room {
++				t.Errorf("%s: stake %dpx in %dpx: %s", e.id, w, room, r.detail)
++			}
++			if strings.ContainsAny(r.text+r.subtext+r.detail, "{}") {
++				t.Errorf("%s: unfilled word in %q", e.id, r.text+r.subtext+r.detail)
++			}
++		}
++	}
++}
++
++// The world must not notice an event that costs the ship no time.
++func TestSeaEventsLeaveWindAndTrafficAlone(t *testing.T) {
++	for _, seed := range []uint64{0, 1, 2, 3, 7, 42} {
++		run := func(off bool) (voyageSave, int) {
++			gs := seaVoyageAt(t, seed)
++			seaEventsOff = off
++			sailWithLetter(t, gs)
++			fired := 0
++			for gs.clock.CurrentTick() < 1200 {
++				if ViewType == world.ViewTypeSeaEvent {
++					if gs.seaCard.text != "" {
++						gs.closeSeaCard()
++						continue
++					}
++					fired++
++					choice := 0
++					for i, c := range gs.seaCard.event.choices {
++						if c.price.Hours == 0 && c.price.Notoriety == 0 {
++							choice = i
++						}
++					}
++					gs.chooseSea(choice)
++					continue
++				}
++				if ViewType != world.ViewTypeMainMap {
++					t.Fatalf("seed %d: view %d", seed, ViewType)
++				}
++				gs.stores.Morale, gs.stores.Food, gs.hold.Gold, gs.paused = 80, 8, 100, false
++				gs.processTick()
++			}
++			return gs.snapshot(), fired
++		}
++		off, _ := run(true)
++		on, fired := run(false)
++		if string(off.WindSource) != string(on.WindSource) || string(off.TraderSource) != string(on.TraderSource) ||
++			off.Wind != on.Wind || !reflect.DeepEqual(off.Player, on.Player) || !reflect.DeepEqual(off.Traders, on.Traders) || !reflect.DeepEqual(off.Markets, on.Markets) {
++			t.Errorf("seed %d: the world changed after %d events", seed, fired)
++		}
++		t.Logf("seed %d: %d events, same wind, traffic and markets after 1200 ticks", seed, fired)
++	}
++}
++
++// A locked hold comes back as a second event, across a save made in between.
++func TestLockedHoldReturnsAfterReload(t *testing.T) {
++	gs := seaVoyageAt(t, 42)
++	sailWithLetter(t, gs)
++	gs.hold.Cargo.Add(economy.GoodRum, 2)
++	for gs.adjacentDockTown() != nil {
++		gs.processTick()
++	}
++	for range 40 { // The roll is 60%, so find a voyage where the lock fails.
++		gs.sea.Pending = nil
++		gs.openSeaEvent(&caskEvent, gs.seaScene())
++		gs.chooseSea(2)
++		gs.closeSeaCard()
++		if gs.sea.Pending[0].Bad {
++			break
++		}
++	}
++	data, err := json.Marshal(gs.snapshot())
++	if err != nil {
++		t.Fatal(err)
++	}
++	var s voyageSave
++	if err := json.Unmarshal(data, &s); err != nil {
++		t.Fatal(err)
++	}
++	copy, err := s.restore(gs.logger)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if !reflect.DeepEqual(copy.sea, gs.sea) {
++		t.Fatalf("saved %+v, restored %+v", gs.sea, copy.sea)
++	}
++	for name, v := range map[string]*GameState{"original": gs, "reloaded": copy} {
++		ViewType = world.ViewTypeMainMap
++		v.paused = false
++		start := v.clock.CurrentTick()
++		for ViewType == world.ViewTypeMainMap && v.clock.CurrentTick() < start+200 {
++			v.processTick()
++		}
++		if v.seaCard == nil || v.seaCard.event.id != "thief" || v.hold.Cargo.Amount(economy.GoodRum) != 1 {
++			t.Fatalf("%s: the thief never came back", name)
++		}
++		t.Logf("%s: thief %d ticks after the choice", name, v.clock.CurrentTick()-start)
++	}
++	if a, b := gs.snapshot(), copy.snapshot(); string(a.EventSource) != string(b.EventSource) {
++		t.Fatal("event stream diverged after reload")
++	}
++
++	bad := gs.snapshot()
++	bad.Sea.Pending = []seaEcho{{Event: "cask", Choice: 9, seaContext: seaContext{Flag: "Dutch"}}}
++	if _, err := bad.restore(gs.logger); err == nil {
++		t.Fatal("damaged event accepted")
++	}
++	older := gs.snapshot()
++	older.EventSource, older.Sea = nil, seaVoyage{}
++	if _, err := older.restore(gs.logger); err != nil {
++		t.Fatalf("save from before events: %v", err)
++	}
++}
++
++// Keys 1 to 3 also set the sails, so a card ignores the first half second.
++func TestSeaCardIgnoresKeysAlreadyDown(t *testing.T) {
++	gs := seaVoyageAt(t, 42)
++	sailWithLetter(t, gs)
++	gs.openSeaEvent(&sealEvent, gs.seaScene())
++	gs.handleKeyPress("3")
++	if gs.seaCard.text != "" {
++		t.Fatal("a stray sail key answered the card")
++	}
++	gs.seaCard.openedAt = time.Now().Add(-time.Second)
++	gs.handleKeyPress("3")
++	if gs.seaCard.text == "" || gs.stores.Morale != 72 {
++		t.Fatalf("choice not taken: morale %d", gs.stores.Morale)
++	}
++	gs.handleKeyPress("Enter")
++	if ViewType != world.ViewTypeMainMap {
++		t.Fatal("card did not close")
++	}
++}
+diff --git a/steering.go b/steering.go
+index 124462a..87a7b84 100644
+--- a/steering.go
++++ b/steering.go
+@@ -65,6 +65,9 @@ func (gs *GameState) sailingSpeed() float64 {
+ 	if sail == sailing.SailFurled {
+ 		return speed
+ 	}
++	if gs.sea.Hove > 0 {
++		return 0
++	}
+ 	if fine := gs.helm.Fine; gs.manual() && fine != 0 {
+ 		step := 1
+ 		if fine < 0 {
+diff --git a/voyage_save.go b/voyage_save.go
+index ea3f7b2..c084043 100644
+--- a/voyage_save.go
++++ b/voyage_save.go
+@@ -39,6 +39,8 @@ type voyageSave struct {
+ 	Economy                  economy.Config
+ 	Tick                     int
+ 	WindSource, TraderSource []byte
++	EventSource              []byte
++	Sea                      seaVoyage
+ 	Wind                     common.Facing
+ 	Strength                 int
+ 	Player                   entities.Navigation
+@@ -100,6 +102,8 @@ func (gs *GameState) snapshot() voyageSave {
+ 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
+ 	}
+ 	s.Guided = gs.guided
++	s.EventSource, _ = gs.eventSource.MarshalBinary()
++	s.Sea = gs.sea.clone()
+ 	s.Wrecks = make(map[string]bool)
+ 	s.Trip = gs.trip
+ 	s.Hideout = gs.hideout
+@@ -246,6 +250,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
+ 		return nil, errInvalidVoyage
+ 	}
+ 	gs.clock = economy.ClockAt(s.Economy.TicksPerDay, s.Tick)
++	// Older saves have no event source and keep the seeded one.
++	if len(s.EventSource) > 0 && gs.eventSource.UnmarshalBinary(s.EventSource) != nil || !gs.validSea(s.Sea, s.Tick) {
++		return nil, errInvalidVoyage
++	}
++	gs.sea = s.Sea.clone()
+ 	gs.hold.Gold, gs.hold.FineSailsPurchased = s.Gold, s.FineSails
+ 	for g, n := range s.Cargo {
+ 		if gs.hold.Cargo.Add(economy.Good(g), n) != n {
+diff --git a/zz_battle_test.go b/zz_battle_test.go
+new file mode 100644
+index 0000000..0fd8c5d
+--- /dev/null
++++ b/zz_battle_test.go
+@@ -0,0 +1,102 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"testing"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/sailing"
++	"pirate-wars/cmd/world"
++)
++
++func setupFight(seed uint64) *GameState {
++	gs := fresh(seed)
++	// sail to open water: move player beside first refusing trader
++	for i := range gs.npcs.GetList() {
++		s := &gs.npcs.GetList()[i]
++		if s.TraderHands() < gs.demandStrength(s) || s.TraderAmount() < 2 { continue }
++		for _, d := range common.Directions {
++			p := common.AddDirection(s.GetPos(), d)
++			if common.Inbounds(p) && gs.world.IsPassableByBoat(p) && !gs.buildOccupancy().IsOccupied(p, "") {
++				gs.player.SetPos(p); gs.player.SetSail(sailing.SailFull)
++				gs.hailShip(s); gs.demandCargo()
++				if s.Response() != npc.Refused { return nil }
++				gs.startBattle()
++				if !gs.fighting() { return nil }
++				gs.cutter = nil
++				return gs
++			}
++		}
++	}
++	return nil
++}
++
++func TestProbeBattle(t *testing.T) {
++	for _, policy := range []string{"passive-F", "spin-F", "beam-F", "beam-RthenF", "furled-idle"} {
++		win, n, sunk := 0, 0, 0
++		var hull, secs []float64
++		ends := map[string]int{}
++		for seed := uint64(0); seed < 60; seed++ {
++			gs := setupFight(seed)
++			if gs == nil { continue }
++			n++
++			ship := gs.quarry()
++			start := gs.clock.CurrentTick()
++			if policy == "furled-idle" { gs.player.SetSail(sailing.SailFurled) }
++			for i := 0; i < 130 && gs.fighting(); i++ {
++				gs.paused = false; ViewType = world.ViewTypeMainMap
++				switch policy {
++				case "spin-F":
++					for range 2 { gs.turnMarks(-1) }
++					gs.volley(false)
++				case "beam-F", "beam-RthenF":
++					// steer to put target abeam, choosing the nearer side, biased to close when far
++					from, to := gs.player.GetPos(), ship.GetPos()
++					want := math.Atan2(float64(to.X-from.X), -float64(to.Y-from.Y))
++					off := math.Pi / 2
++					if gs.rangeTo(ship) > 3 { off = math.Pi / 3 }
++					diff := func(a float64) float64 { return math.Remainder(a-gs.bearing(), 2*math.Pi) }
++					a, b := diff(want-off), diff(want+off)
++					d := a
++					if math.Abs(b) < math.Abs(a) { d = b }
++					for range 6 { if math.Abs(d) > .12 { s := 1.0; if d < 0 { s = -1 }; gs.turnMarks(s); d -= s*.098 } }
++					gs.volley(policy == "beam-RthenF" && gs.pursuit.Battle.Rigging == 0)
++				case "passive-F": gs.volley(false)
++				}
++				gs.processTick()
++				if gs.damage >= maxDamage { sunk++; break }
++			}
++			if ship.Response() == npc.Yielded { win++ } else { ends[gs.activeNotice()]++ }
++			hull = append(hull, float64(gs.damage)); secs = append(secs, float64(gs.clock.CurrentTick()-start)*.25)
++		}
++		fmt.Printf("BATTLE %-12s n=%d win %.0f%% sunk %d hull lost mean %.0f secs med %.0f\n", policy, n, 100*float64(win)/float64(n), sunk, mean(hull), med(secs))
++	}
++	var clash, board, hands []float64; ref := 0
++	for seed := uint64(0); seed < 30; seed++ { gs := fresh(seed)
++		for i := range gs.npcs.GetList() { s := &gs.npcs.GetList()[i]; if s.TraderHands() < gs.demandStrength(s) { continue }; ref++
++			_, c := gs.clashCost(s); _, _, w := gs.boardingCost(s); clash = append(clash, float64(c)); board = append(board, float64(w)); hands = append(hands, float64(s.TraderHands())) } }
++	fmt.Printf("REFUSERS clash hull med %.0f, board wounded med %.0f, hands med %.0f max %.0f\n", med(clash), med(board), med(hands), maxf(hands))
++}
++
++func TestProbeTitle(t *testing.T) {
++	var secs []float64
++	for seed := uint64(0); seed < 30; seed++ {
++		gs := fresh(seed); gs.company.Officer.XP = 1
++		gs.company.Profile.Background = "Packet runner"
++		keys := 0
++		for gs.company.Deliveries < 3 && gs.clock.CurrentTick() < 20000 {
++			ViewType = world.ViewTypeMainMap; gs.paused = false
++			gs.handleKeyPress("Enter"); keys++
++			if gs.company.Deliveries >= 3 { break }
++			for gs.stores.Food < 6 && gs.hold.Gold >= 12 { gs.buyFood() }
++			gs.takeLetter(); keys++; dest := gs.job.destination
++			gs.handleKeyPress("Escape"); keys++
++			ViewType = world.ViewTypeMainMap; gs.handleKeyPress("N"); keys++
++			for i := 0; i < 4000; i++ { gs.paused = false; gs.processTick(); if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest { break }; if !gs.course.Active { gs.startCourse() } }
++		}
++		secs = append(secs, float64(gs.clock.CurrentTick())*.25)
++	}
++	fmt.Printf("TITLE default captain goal: %q; real secs @1x med %.0f\n", goalFor("x").title, med(secs))
++}
+diff --git a/zz_probe_test.go b/zz_probe_test.go
+new file mode 100644
+index 0000000..d26f4ea
+--- /dev/null
++++ b/zz_probe_test.go
+@@ -0,0 +1,151 @@
++package main
++
++import (
++	"fmt"
++	"math"
++	"sort"
++	"testing"
++
++	"pirate-wars/cmd/common"
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/npc"
++	"pirate-wars/cmd/window"
++	"pirate-wars/cmd/world"
++
++	"go.uber.org/zap"
++)
++
++const probeSeeds = 30
++
++func med(v []float64) float64 { if len(v)==0 {return -1}; s := append([]float64{}, v...); sort.Float64s(s); return s[len(s)/2] }
++func mean(v []float64) float64 { t := 0.0; for _, x := range v { t += x }; return t / float64(max(1,len(v))) }
++
++func fresh(seed uint64) *GameState { ViewType = world.ViewTypeMainMap; return newVoyage(zap.NewNop().Sugar(), seed) }
++
++// courier bot: letters only, crew steers.
++func TestProbeCourier(t *testing.T) {
++	var goldDay, ticksPer, keysPer, seen, alongside, gapMax, alive, moraleEnd []float64
++	idle := []float64{}
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		gs.company.Officer.XP = 1
++		start := gs.hold.Gold
++		keys, visTicks, sea, runs, along, gap, gmax := 0, 0, 0, 0, 0, 0, 0
++		k := func(s string) { keys++; gs.handleKeyPress(s) }
++		for d := 0; d < 6; d++ {
++			if gs.adjacentDockTown() == nil { break }
++			ViewType = world.ViewTypeMainMap; gs.paused = false
++			k("Enter")
++			if gs.dockTown == nil { break }
++			for gs.stores.Food < maxFood && gs.hold.Gold >= 12 { gs.buyFood() }
++			if gs.job.destination == "" { break }
++			gs.takeLetter(); keys++
++			dest := gs.job.destination
++			k("Escape")
++			ViewType = world.ViewTypeMainMap
++			k("N")
++			ok := false
++			t0 := gs.clock.CurrentTick()
++			for i := 0; i < 3000; i++ {
++				if ViewType != world.ViewTypeMainMap { break }
++				gs.paused = false
++				gs.processTick()
++				sea++
++				vp := window.GetViewportRegion(gs.player.GetPos())
++				v := false
++				for _, n := range gs.npcs.GetList() { if vp.IsPositionWithin(n.GetPos()) { v = true; break } }
++				if v { visTicks++; gap = 0 } else { gap++; gmax = max(gmax, gap) }
++				if len(gs.nearbyShips()) > 0 { along++ }
++				if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest { ok = true; break }
++				if !gs.course.Active { gs.startCourse(); if gs.course.Active { keys++ } }
++			}
++			if !ok { break }
++			runs++
++			ticksPer = append(ticksPer, float64(gs.clock.CurrentTick()-t0))
++		}
++		if gs.adjacentDockTown() != nil { ViewType = world.ViewTypeMainMap; gs.handleKeyPress("Enter") }
++		days := float64(gs.clock.CurrentTick()) / 240
++		if runs > 0 {
++			goldDay = append(goldDay, float64(gs.hold.Gold-start)/days)
++			keysPer = append(keysPer, float64(keys)/float64(runs))
++			seen = append(seen, float64(visTicks)/float64(sea)); alongside = append(alongside, float64(along)/float64(sea)); gapMax = append(gapMax, float64(gmax)*.25)
++			moraleEnd = append(moraleEnd, float64(gs.stores.Morale))
++		} else { idle = append(idle, float64(seed)) }
++		alive = append(alive, float64(runs))
++		fmt.Printf("seed %d runs %d days %.1f gold %d->%d morale %d hull %d vis %.0f%% notice %q\n", seed, runs, days, start, gs.hold.Gold, gs.stores.Morale, 100-gs.damage, 100*float64(visTicks)/float64(max(1,sea)), gs.activeNotice())
++	}
++	fmt.Printf("COURIER runs mean %.1f/6 stuck seeds %v; gold/day med %.1f; crossing ticks med %.0f (=%.0fs @1x); keys/run %.1f; ship visible med %.0f%%; alongside %.1f%%; longest empty gap med %.0fs; morale med %.0f\n", mean(alive), idle, med(goldDay), med(ticksPer), med(ticksPer)*.25, mean(keysPer), 100*med(seen), 100*med(alongside), med(gapMax), med(moraleEnd))
++}
++
++// idle bot: never leave port.
++func TestProbeIdle(t *testing.T) {
++	for seed := uint64(0); seed < 6; seed++ {
++		gs := fresh(seed)
++		i := 0
++		for ; i < 240*40 && ViewType == world.ViewTypeMainMap; i++ { gs.paused = false; gs.processTick() }
++		fmt.Printf("IDLE seed %d ended day %.1f view %d morale %d gold %d\n", seed, float64(i)/240, ViewType, gs.stores.Morale, gs.hold.Gold)
++	}
++}
++
++func sellVal(t *GameState, port int, g economy.Good, q int) int {
++	m := *t.towns.GetTowns()[port].Market(); c := economy.NewCargoHold(q); c.Add(g, q); gold := 0
++	economy.SellToTown(&m, &c, &gold, t.economyCfg, g, q); return gold
++}
++
++// all pair arbitrage + geography
++func TestProbeTrade(t *testing.T) {
++	var near, best5, best, bestNear, pairs, contactsWithin []float64
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		ports := gs.towns.GetTowns()
++		for i := 0; i < 1500 ; i++ { gs.paused=false; gs.hold.Gold=1000; gs.stores.Food=8; gs.stores.Morale=80; gs.processTick() }
++		prof, tot := 0, 0
++		for a := range ports {
++			nd := 1e9; ni := 0
++			for b := range ports { if a != b { d := cutterRange(ports[a].GetPos(), ports[b].GetPos()); if d < nd { nd, ni = d, b } } }
++			near = append(near, nd)
++			top := -99
++			topN := -99
++			for b := range ports { if a == b { continue }
++				for _, g := range economy.AllGoods {
++					for q := 1; q <= 20; q++ {
++						m := *ports[a].Market(); c := economy.NewCargoHold(20); gold := 50
++						if economy.BuyFromTown(&m, &c, &gold, gs.economyCfg, g, q) != q { break }
++						p := gold - 50 + sellVal(gs, b, g, q)
++						if q == 5 { tot++; if p > 0 { prof++ }; best5 = append(best5, float64(p)) }
++						if p > top { top = p }
++						if b == ni && p > topN { topN = p }
++					}
++				}
++			}
++			best = append(best, float64(top)); bestNear = append(bestNear, float64(topN))
++		}
++		pairs = append(pairs, float64(prof)/float64(max(1,tot)))
++		_ = contactsWithin
++	}
++	fmt.Printf("TRADE nearest port straight-line med %.0f tiles; share of 5-unit port pairs profitable %.0f%%; 5-unit profit mean %.1fg med %.1f; best profit anywhere on map w/50g med %.0fg; best to nearest port med %.0fg\n", med(near), 100*mean(pairs), mean(best5), med(best5), med(best), med(bestNear))
++}
++
++func TestProbePrizes(t *testing.T) {
++	var yield, val, density []float64
++	first := []float64{}
++	for seed := uint64(0); seed < probeSeeds; seed++ {
++		gs := fresh(seed)
++		y, n := 0, 0
++		for i := range gs.npcs.GetList() { s := &gs.npcs.GetList()[i]; n++; if s.TraderHands() < gs.demandStrength(s) { y++ }
++			val = append(val, .8*float64(gs.prizeSize(s)*gs.economyCfg.Price(s.TraderGood()))) }
++		yield = append(yield, float64(y)/float64(n))
++		// sample random water viewports
++		c := 0; tot := 0
++		for x := 10; x < 790; x += 13 { for yy := 10; yy < 790; yy += 13 { p := common.Coordinates{X: x, Y: yy}; if !gs.world.InOcean(p) { continue }; tot++
++			vp := window.GetViewportRegion(p); for _, s := range gs.npcs.GetList() { if vp.IsPositionWithin(s.GetPos()) { c++; break } } } }
++		density = append(density, float64(c)/float64(tot))
++		// wait at berth until first adjacent ship
++		i := 0
++		for ; i < 6000 && len(gs.nearbyShips()) == 0; i++ { gs.paused=false; gs.hold.Gold=1000; gs.stores.Food=8; gs.stores.Morale=80; ViewType = world.ViewTypeMainMap; gs.processTick() }
++		first = append(first, float64(i)*.25)
++	}
++	fmt.Printf("PRIZE yield share at start %.0f%%; prize resale ~ mean %.0fg max %.0f; ocean viewports with any ship %.0f%%; first ship alongside at berth med %.0fs real\n", 100*mean(yield), mean(val), maxf(val), 100*mean(density), med(first))
++	_ = npc.Refused; _ = math.Pi
++}
++func maxf(v []float64) float64 { m := v[0]; for _, x := range v { m = max(m, x) }; return m }
+diff --git a/zz_sea_probe_test.go b/zz_sea_probe_test.go
+new file mode 100644
+index 0000000..4141e22
+--- /dev/null
++++ b/zz_sea_probe_test.go
+@@ -0,0 +1,376 @@
++package main
++
++import (
++	"fmt"
++	"math/rand/v2"
++	"sort"
++	"strings"
++	"testing"
++
++	"pirate-wars/cmd/economy"
++	"pirate-wars/cmd/world"
++)
++
++type seaRun struct {
++	crossings, ticks, sailing, gold, morale, trust, standing int
++	fired                                                    []string // Event IDs in order.
++	perCrossing                                              map[int]int
++	cards                                                    int // Outcome cards that came back later.
++	shown, open                                              map[string]int
++	moraleAt, trustAt                                        []int
++	end                                                      string
++	lengths, hits                                            []int
++	mutinies, lowest                                         int
++}
++
++var seaFamily = map[string]string{"lantern": "ask", "sounding": "ask", "mailboat": "ask", "topsail": "ask", "timber": "ask", "wheel": "ask"}
++
++// bot: "letters" carries letters only; "rum" also keeps 3 casks aboard;
++// "lean" starts with 8g. "strained" also starts at 45 morale with one ration.
++// policy: off, random, 0, 1, 2.
++var seaSample func(*GameState) // Called after every tick under way.
++
++func seaSail(seed uint64, bot, policy string, crossings int) seaRun {
++	saved := seaEventsOff
++	defer func() { seaEventsOff = saved }()
++	seaEventsOff = policy == "off"
++	gs := fresh(seed)
++	gs.company.Officer.XP = 1
++	if bot == "lean" || bot == "strained" {
++		gs.hold.Gold = 8
++	}
++	if bot == "strained" {
++		gs.stores.Morale, gs.stores.Food = 45, 1
++	}
++	pick := rand.New(rand.NewPCG(seed, 77)) // The bot's own coin, never the game's.
++	r := seaRun{perCrossing: map[int]int{}, shown: map[string]int{}, open: map[string]int{}}
++	seen := map[*seaCard]bool{}
++	r.lowest = 100
++	card := func() {
++		c := gs.seaCard
++		if c.text != "" {
++			if !seen[c] {
++				r.cards++
++				seen[c] = true
++			}
++			gs.closeSeaCard()
++			return
++		}
++		seen[c] = true
++		r.fired = append(r.fired, c.event.id)
++		r.perCrossing[r.crossings]++
++		r.moraleAt, r.trustAt = append(r.moraleAt, gs.stores.Morale), append(r.trustAt, gs.company.Officer.PayTrust)
++		var ok []int
++		for i := range c.event.choices {
++			key := fmt.Sprintf("%s/%d", c.event.id, i+1)
++			r.shown[key]++
++			if gs.seaReason(i) == "" {
++				r.open[key]++
++				ok = append(ok, i)
++			}
++		}
++		choice := ok[pick.IntN(len(ok))]
++		if policy != "random" {
++			if want := int(policy[0] - '0'); gs.seaReason(want) == "" {
++				choice = want
++			}
++		}
++		gs.chooseSea(choice)
++	}
++	for r.crossings < crossings {
++		if gs.adjacentDockTown() == nil {
++			r.end = "no port"
++			break
++		}
++		ViewType, gs.paused = world.ViewTypeMainMap, false
++		gs.handleKeyPress("Enter")
++		for ViewType == world.ViewTypeSeaEvent {
++			card()
++		}
++		if gs.dockTown == nil {
++			r.end = "port shut"
++			break
++		}
++		if bot == "rum" {
++			for gs.hold.Cargo.Amount(economy.GoodRum) < 3 && gs.hold.Gold >= 26 {
++				if economy.BuyFromTown(gs.dockTown.Market(), &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, economy.GoodRum, 1) != 1 {
++					break
++				}
++			}
++		}
++		keep := 12
++		if bot == "lean" || bot == "strained" {
++			keep = 2
++		}
++		for gs.stores.Food < maxFood && gs.hold.Gold >= keep {
++			gs.buyFood()
++		}
++		if gs.job.destination == "" {
++			r.end = "no letter"
++			break
++		}
++		gs.takeLetter()
++		dest := gs.job.destination
++		gs.handleKeyPress("Escape")
++		ViewType = world.ViewTypeMainMap
++		gs.handleKeyPress("N")
++		start, arrived := gs.clock.CurrentTick(), false
++		for range 6000 {
++			if ViewType == world.ViewTypeSeaEvent {
++				card()
++				continue
++			}
++			if ViewType == world.ViewTypeMutiny {
++				r.mutinies++
++				gs.handleKeyPress("P")
++				if ViewType == world.ViewTypeMutiny {
++					gs.handleKeyPress("R")
++				}
++				continue
++			}
++			if ViewType != world.ViewTypeMainMap {
++				break
++			}
++			gs.paused = false
++			gs.processTick()
++			r.lowest = min(r.lowest, gs.stores.Morale)
++			if seaSample != nil {
++				seaSample(gs)
++			}
++			if p := gs.adjacentDockTown(); p != nil && p.GetID() == dest && ViewType == world.ViewTypeMainMap {
++				arrived = true
++				break
++			}
++			if !gs.course.Active && ViewType == world.ViewTypeMainMap {
++				gs.startCourse()
++			}
++		}
++		if !arrived {
++			r.end = fmt.Sprintf("lost at sea, view %d", ViewType)
++			break
++		}
++		r.sailing += gs.clock.CurrentTick() - start
++		r.lengths, r.hits = append(r.lengths, gs.clock.CurrentTick()-start), append(r.hits, r.perCrossing[r.crossings])
++		r.crossings++
++	}
++	if gs.adjacentDockTown() != nil && r.crossings == crossings {
++		ViewType = world.ViewTypeMainMap
++		gs.handleKeyPress("Enter")
++		for ViewType == world.ViewTypeSeaEvent {
++			card()
++		}
++	}
++	r.ticks, r.gold, r.morale, r.trust = gs.clock.CurrentTick(), gs.hold.Gold, gs.stores.Morale, gs.company.Officer.trust(gs.company.Command.ID)
++	for _, s := range gs.relations {
++		r.standing += s.Score
++	}
++	return r
++}
++
++func seaPairs(name string, seeds, crossings int, bot string, policies ...string) {
++	base := make([]seaRun, seeds)
++	for s := range base {
++		base[s] = seaSail(uint64(s), bot, "off", crossings)
++	}
++	done := 0
++	for _, b := range base {
++		done += b.crossings
++	}
++	fmt.Printf("\n== %s: bot %s, %d seeds x %d crossings. Events off: %d/%d crossings\n", name, bot, seeds, crossings, done, seeds*crossings)
++	for _, policy := range policies {
++		total, stopped, repeats, backToBack, cards, sailing := 0, 0, 0, 0, 0, 0
++		dg, dm, dt, dst, days := []float64{}, []float64{}, []float64{}, []float64{}, []float64{}
++		mix, shown, open := map[string]int{}, map[string]int{}, map[string]int{}
++		var moraleAt, trustAt []float64
++		hit, ends := 0, map[string]int{}
++		none := 0
++		var band, bandHit [4]int
++		var seedRate []float64
++		for s := range base {
++			r := seaSail(uint64(s), bot, policy, crossings)
++			total += r.crossings
++			sailing += r.sailing
++			stopped += len(r.perCrossing)
++			hit += len(r.fired)
++			cards += r.cards
++			if len(r.fired) == 0 {
++				none++
++			}
++			for i, n := range r.lengths {
++				b := 0
++				for _, edge := range []int{60, 150, 300} {
++					if n >= edge {
++						b++
++					}
++				}
++				band[b]++
++				if r.hits[i] > 0 {
++					bandHit[b]++
++				}
++			}
++			if r.end != "" {
++				ends[r.end]++
++			}
++			seedRate = append(seedRate, float64(len(r.fired))/float64(max(1, r.crossings)))
++			had, last := map[string]bool{}, ""
++			for _, id := range r.fired {
++				fam := id
++				if seaFamily[id] != "" {
++					fam = "ask"
++				}
++				mix[fam]++
++				if had[id] {
++					repeats++
++				}
++				if id == last {
++					backToBack++
++				}
++				had[id], last = true, id
++			}
++			for k, n := range r.shown {
++				shown[k] += n
++				open[k] += r.open[k]
++			}
++			for i := range r.moraleAt {
++				moraleAt, trustAt = append(moraleAt, float64(r.moraleAt[i])), append(trustAt, float64(r.trustAt[i]))
++			}
++			if r.crossings == crossings && base[s].crossings == crossings {
++				dg = append(dg, float64(r.gold-base[s].gold))
++				dm = append(dm, float64(r.morale-base[s].morale))
++				dt = append(dt, float64(r.trust-base[s].trust))
++				dst = append(dst, float64(r.standing-base[s].standing))
++				days = append(days, float64(r.ticks-base[s].ticks)/240)
++			}
++		}
++		share := func(v []float64, over float64) float64 {
++			n := 0
++			for _, x := range v {
++				if x >= over {
++					n++
++				}
++			}
++			return 100 * float64(n) / float64(max(1, len(v)))
++		}
++		fmt.Printf("policy %-6s crossings %d  events %d = %.2f/crossing (per-seed %.2f..%.2f)  crossings with one %.0f%%  outcome cards later %d  sailing ticks/crossing %.0f\n",
++			policy, total, hit, float64(hit)/float64(max(1, total)), minf(seedRate), maxf(seedRate), 100*float64(stopped)/float64(max(1, total)), cards, float64(sailing)/float64(max(1, total)))
++		fmt.Printf("   vs off (n=%d): gold mean %+.1f med %+.0f [%+.0f..%+.0f]  morale mean %+.1f med %+.0f [%+.0f..%+.0f]  trust %+.2f  standing %+.2f  days %+.2f  ended early %v\n",
++			len(dg), mean(dg), med(dg), minf(dg), maxf(dg), mean(dm), med(dm), minf(dm), maxf(dm), mean(dt), mean(dst), mean(days), ends)
++		fmt.Printf("   repeats %d/%d, same event twice running %d; when a card opened: morale med %.0f, morale >=95 %.0f%%, pay trust already 3 %.0f%%\n", repeats, hit, backToBack, med(moraleAt), share(moraleAt, 95), share(trustAt, 3))
++		fmt.Println("   mix", ordered(mix))
++		fmt.Printf("   seeds with no event %d; share of crossings stopped by length: under 60 ticks %d/%d, 60-149 %d/%d, 150-299 %d/%d, 300+ %d/%d\n", none, bandHit[0], band[0], bandHit[1], band[1], bandHit[2], band[2], bandHit[3], band[3])
++		if policy == "random" {
++			var keys []string
++			for k := range shown {
++				keys = append(keys, k)
++			}
++			sort.Strings(keys)
++			var line []string
++			for _, k := range keys {
++				line = append(line, fmt.Sprintf("%s %d/%d", k, open[k], shown[k]))
++			}
++			fmt.Println("   affordable", strings.Join(line, ", "))
++		}
++	}
++}
++
++func minf(v []float64) float64 {
++	if len(v) == 0 {
++		return 0
++	}
++	m := v[0]
++	for _, x := range v {
++		m = min(m, x)
++	}
++	return m
++}
++
++func ordered(m map[string]int) string {
++	var keys []string
++	for k := range m {
++		keys = append(keys, k)
++	}
++	sort.Slice(keys, func(a, b int) bool { return m[keys[a]] > m[keys[b]] || m[keys[a]] == m[keys[b]] && keys[a] < keys[b] })
++	var out []string
++	for _, k := range keys {
++		out = append(out, fmt.Sprintf("%s %d", k, m[k]))
++	}
++	return strings.Join(out, ", ")
++}
++
++func TestSeaProbeShort(t *testing.T) {
++	seaPairs("short run", 40, 6, "letters", "random", "0", "1", "2")
++	seaPairs("short run", 40, 6, "rum", "random", "0", "1", "2")
++	seaPairs("short run", 40, 6, "lean", "random", "0", "1", "2")
++}
++
++func TestSeaProbeLong(t *testing.T) {
++	seaPairs("long run", 20, 40, "letters", "random")
++	seaPairs("long run", 20, 40, "rum", "random")
++}
++
++// How often is each state under enough strain to drive a story? Events are off.
++func TestSeaStateAudit(t *testing.T) {
++	defer func() { seaSample = nil }()
++	for _, bot := range []string{"letters", "rum", "lean"} {
++		n, hits := 0, map[string]int{}
++		var names []string
++		seaSample = func(gs *GameState) {
++			n++
++			c, u := &gs.company, gs.stores
++			worst, best := 0, 0
++			for _, s := range gs.relations {
++				worst, best = min(worst, s.Score), max(best, s.Score)
++			}
++			for _, x := range []struct {
++				name string
++				on   bool
++			}{
++				{"morale<40", u.Morale < lowMorale}, {"morale 40-74", u.Morale >= lowMorale && u.Morale < 75}, {"morale>=95", u.Morale >= 95},
++				{"wages owed", u.Arrears > 0}, {"purse<next pay", gs.hold.Gold < gs.payDue()}, {"meals<=1", gs.mealsLeft() <= 1},
++				{"any flag<0", worst < 0}, {"any flag=3", best == 3}, {"notoriety>0", gs.notoriety > 0},
++				{"officer trust<0", c.Officer.trust(c.Command.ID) < 0}, {"officer trust>=3", c.Officer.trust(c.Command.ID) >= 3},
++				{"favor done", c.Officer.FavorDone}, {"promise/fear/supper", c.Officer.Vouched || c.Officer.Fear.Remaining > 0 || c.Officer.Supper.Choice != noSupper},
++				{"companions", len(c.Companions) > 0}, {"wounded or sick", c.Wounded+c.Sick > 0}, {"hull<75", gs.damage > 25},
++			} {
++				if _, ok := hits[x.name]; !ok {
++					names = append(names, x.name)
++					hits[x.name] = 0
++				}
++				if x.on {
++					hits[x.name]++
++				}
++			}
++		}
++		for seed := range uint64(30) {
++			seaSail(seed, bot, "off", 20)
++		}
++		fmt.Printf("AUDIT bot %s, 30 seeds x 20 crossings, %d sea ticks:", bot, n)
++		for _, k := range names {
++			fmt.Printf("  %s %.0f%%;", k, 100*float64(hits[k])/float64(n))
++		}
++		fmt.Println()
++	}
++}
++
++// The same cards on a ship already in trouble. Do they bite harder?
++func TestSeaProbeStrained(t *testing.T) {
++	for _, policy := range []string{"off", "random", "0", "1", "2"} {
++		done, met, mutinied, below := 0, 0, 0, 0
++		var gold, morale []float64
++		for seed := range uint64(40) {
++			r := seaSail(seed, "strained", policy, 6)
++			if r.crossings == 6 {
++				done++
++				gold, morale = append(gold, float64(r.gold)), append(morale, float64(r.morale))
++			}
++			met += len(r.fired)
++			if r.mutinies > 0 {
++				mutinied++
++			}
++			if r.lowest < lowMorale {
++				below++
++			}
++		}
++		fmt.Printf("STRAINED policy %-6s finished %d/40, events %d, voyages below 40 morale %d, voyages with a mutiny hearing %d, end gold %.1f, end morale %.1f\n", policy, done, met, below, mutinied, mean(gold), mean(morale))
++	}
++}
