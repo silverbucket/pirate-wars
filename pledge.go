@@ -83,8 +83,8 @@ func (gs *GameState) resolvePromises(outcome promiseState) bool {
 
 func (gs *GameState) promiseDetail(h *officer) string {
 	if h.Promise.State == promised {
-		day, due := gs.payday()
-		return fmt.Sprintf("I gave my word · Pay %dg on day %d, including arrears.", due, day)
+		date, due := gs.payday()
+		return fmt.Sprintf("I gave my word · Pay %dg by %s, including arrears.", due, dueDate(date))
 	}
 	switch h.Promise.morale(gs.company.Command.ID) {
 	case 2:

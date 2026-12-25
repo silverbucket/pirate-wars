@@ -80,7 +80,7 @@ func (gs *GameState) followReport(atYard bool) []overlayRow {
 		rows[1].text = "Storm watch · No cargo"
 		detail := "Out of range · Slow down to regain cover."
 		if gs.escortInRange() {
-			detail = "Early warning · Full sail costs 1 hull per hour instead of 3."
+			detail = "Early warning · At full sail each gust costs 1 hull instead of 3."
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, icon: compassIcon, text: fmt.Sprintf("Escort range · %d tiles", escortRange), subtext: detail})
 	}

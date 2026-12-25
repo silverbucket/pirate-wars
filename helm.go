@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/sailing"
@@ -104,8 +105,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		rate = "Paused"
 	}
 	drawTextRight(dst, rate, right, 13, gfx.FaceHeading(), colorHeadingNeedle)
-	day := 1 + gs.clock.CurrentTick()/gs.clock.TicksPerDay()
-	drawTextFace(dst, fmt.Sprintf("Day %d   ·   %s", day, s.TimeOfDay), x+56, 35, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, s.Date, x+56, 35, gfx.FaceMedium(), colorText)
 	wheelIcon.draw(dst, cx-94, 50, 188)
 	drawCompass(dst, image.Rect(cx-64, 78, cx+64, 206), gs.bearing(), gs.windAngle(), gs.wind)
 	cursor := image.Pt(ebiten.CursorPosition())
@@ -159,7 +159,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		point = "Becalmed"
 	}
 	drawTextFace(dst, point, x, 321, gfx.FaceMedium(), colorText)
-	drawTextRight(dst, fmt.Sprintf("%.1f tiles/h", s.Speed*float64(gs.clock.TicksPerDay())/24), right, 321, gfx.FaceHeading(), colorHeadingNeedle)
+	drawTextRight(dst, fmt.Sprintf("%.1f tiles/day", tilesPerDay(s.Speed)), right, 321, gfx.FaceHeading(), colorHeadingNeedle)
 	drawProgressBar(dst, image.Rect(x, 344, right, 351), s.Speed/0.75, colorHeadingNeedle)
 	if live {
 		msg, ink := s.stallReason(), colorWarn
@@ -185,9 +185,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 			if gs.inSquall(gs.player.GetPos(), 0) {
 				msg, ink = "Squall · Sails safe", colorGood
 				if s.Sail == sailing.SailFull {
-					msg, ink = "Squall · −3 hull/h · Half sail [2]", colorDanger
+					msg, ink = "Squall tearing hull · Half sail [2]", colorDanger
 					if gs.escortInRange() {
-						msg = "Escort · −1 hull/h · Half sail [2]"
+						msg = "Escort helps · Half sail [2] saves hull"
 					}
 				}
 			}
@@ -238,9 +238,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	} else if gs.damage > 0 {
 		hullInk = colorWarn
 	}
-	drawTextFace(dst, mealCount(meals), x+35, 445, gfx.FaceMedium(), foodInk)
-	dayDue, due := gs.payday()
-	drawTextRight(dst, fmt.Sprintf("Day %d pay · %dg", dayDue, due), right, 445, gfx.FaceMedium(), payInk)
+	food, pay := gs.helmStores()
+	drawTextFace(dst, food, x+35, 445, gfx.FaceMedium(), foodInk)
+	drawTextRight(dst, pay, right, 445, gfx.FaceMedium(), payInk)
 	drawTextFace(dst, morale, x, 476, gfx.FaceMedium(), colorText)
 	drawTextRight(dst, fmt.Sprintf("Hull %d%%", maxDamage-gs.damage), right, 476, gfx.FaceMedium(), colorText)
 	drawProgressBar(dst, image.Rect(x, 499, cx-7, 508), float64(gs.stores.Morale)/100, moraleInk)
@@ -298,7 +298,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if gs.cutter != nil && ViewType == world.ViewTypeMainMap {
 		title, detail, icon = fmt.Sprintf("%s · %dg", gs.cutter.name(), cutterFine), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
 		beam := func(offset int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, offset)) }
-		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %d ticks", beam(2), beam(-2), escapeRange, chaseLimit-gs.cutter.ticks)
+		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %s", beam(2), beam(-2), escapeRange, economy.CountDays(economy.Days(chaseLimit-gs.cutter.ticks)))
 	} else if gs.fighting() {
 		title, icon = "Battle stations", powderIcon
 		detail, _ = gs.clashCost(gs.quarry())
@@ -307,7 +307,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			note = "Your escort adds 1 damage while close."
 		}
 	} else if gs.pursuit.Waiting > 0 {
-		title, detail, icon = "Colours struck", fmt.Sprintf("Waiting %d ticks", gs.pursuit.Waiting), flagIcon
+		title, detail, icon = "Colours struck", "Waiting "+economy.CountDays(economy.Days(gs.pursuit.Waiting)), flagIcon
 		note = "Come alongside and hail to claim the prize."
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
@@ -319,7 +319,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		title, detail, icon = "Treasure Beach", "Inland trails", compassIcon
 		note = "Enter to plan a shore expedition."
 		if gs.trip.Due != 0 {
-			title, detail = trails[gs.trip.Route].name, "Return "+gs.returnTime(gs.trip.Due)
+			title, detail = trails[gs.trip.Route].name, "Back in "+gs.timeLeft(gs.trip.Due)
 			note = "Keep sails furled · F speeds up the wait."
 		}
 	} else if gs.nearbyChest() != nil {

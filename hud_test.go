@@ -21,7 +21,7 @@ func testShipStatus() shipStatus {
 		Point:         point,
 		PointMult:     cfg.PointOfSailMultiplier(point),
 		Speed:         0.55,
-		TimeOfDay:     "12:00",
+		Date:          "March 1690",
 		Gold:          50,
 		CargoTotal:    0,
 		CargoCapacity: 20,
@@ -44,7 +44,7 @@ func TestShipStatusTextSpeedTwoDecimals(t *testing.T) {
 // what turn the Speed number from a mystery into a decision.
 func TestShipStatusReportsTheSpeedInputs(t *testing.T) {
 	text := shipStatusText(testShipStatus())
-	for _, field := range []string{"Heading", "Sail", "Wind", "Point", "Speed", "Time", "Cargo", "Gold"} {
+	for _, field := range []string{"Heading", "Sail", "Wind", "Point", "Speed", "Date", "Cargo", "Gold"} {
 		if !strings.Contains(text, field) {
 			t.Fatalf("ship status should include %s, got:\n%s", field, text)
 		}

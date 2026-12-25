@@ -175,7 +175,7 @@ func (gs *GameState) letterBudget() (string, string) {
 	detail := fmt.Sprintf("Planned route %d tiles · No cargo space needed", p.Steps)
 	food := foodPrice * gs.rationsFor(p.Meals)
 	net := gs.job.reward - p.Wages - food
-	heading := fmt.Sprintf("Est. %dh · Wages %dg · Food %dg · Net %+dg", p.Hours, p.Wages, food, net)
+	heading := fmt.Sprintf("%s · Wages %dg · Food %dg · Net %+dg", capitalized(p.span()), p.Wages, food, net)
 	return heading, detail
 }
 

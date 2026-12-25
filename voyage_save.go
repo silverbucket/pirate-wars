@@ -25,6 +25,7 @@ const voyageVersion = 2
 var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different chart version")
 var errSailingConfig = errors.New("different sailing settings")
+var errCustomClock = errors.New("different length of day")
 var errEconomyConfig = errors.New("different economy settings")
 
 type voyageSave struct {
@@ -209,6 +210,14 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs := newVoyage(logger, s.Seed)
 	// Check the settings before interpreting payroll days or crew limits.
+	// Every deadline in the save was set by its own clock. Early calendar
+	// builds left the field out and always used the current one.
+	if s.Economy.TicksPerDay == 0 {
+		s.Economy.TicksPerDay = economy.TicksPerMonth
+	}
+	if s.Economy.TicksPerDay != economy.TicksPerMonth {
+		return nil, errCustomClock
+	}
 	if s.Economy != gs.economyCfg {
 		return nil, errEconomyConfig
 	}
@@ -227,7 +236,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 		// Debt preserves each missed payroll, including older flat-rate saves.
-		paydays := s.Tick / gs.clock.TicksPerDay() / 2
+		paydays := s.Tick / economy.TicksPerMonth / 2
 		if u.Portions < 0 || u.Portions > rationPortions+2 || u.Food < 0 || u.Food > maxFood || u.Morale < 0 || u.Morale > 100 || u.Arrears < 0 || u.Arrears > paydays*crewPay(maxHands) {
 			return nil, errInvalidVoyage
 		}
@@ -245,7 +254,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.company.Officers = slices.Clone(s.Company.Officers)
 		gs.company.Ashore = slices.Clone(s.Company.Ashore)
 		for _, e := range gs.company.Memorial {
-			if e.Tick < gs.clock.TicksPerDay() || e.Tick > s.Tick {
+			if e.Tick < economy.TicksPerMonth || e.Tick > s.Tick {
 				return nil, errInvalidVoyage
 			}
 		}
@@ -255,7 +264,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.windSource.UnmarshalBinary(s.WindSource) != nil || gs.traderSource.UnmarshalBinary(s.TraderSource) != nil {
 		return nil, errInvalidVoyage
 	}
-	gs.clock = economy.ClockAt(s.Economy.TicksPerDay, s.Tick)
+	gs.clock = economy.ClockAt(s.Tick)
 	gs.hold.Gold, gs.hold.FineSailsPurchased = s.Gold, s.FineSails
 	for g, n := range s.Cargo {
 		if gs.hold.Cargo.Add(economy.Good(g), n) != n {
@@ -318,7 +327,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Mark.HeardAt < 0 || s.Mark.HeardAt > s.Tick || (s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil) {
 		return nil, errInvalidVoyage
 	}
-	if s.Notoriety < 0 || !s.Relations.valid(s.Tick, gs.clock.TicksPerDay()) {
+	if s.Notoriety < 0 || !s.Relations.valid(s.Tick, economy.TicksPerMonth) {
 		return nil, errInvalidVoyage
 	}
 	gs.notoriety = s.Notoriety

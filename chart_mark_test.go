@@ -18,7 +18,7 @@ func TestTavernMarkSurvivesDeparture(t *testing.T) {
 	port := town.NewTownForTest(common.Coordinates{X: 10, Y: 10}, cfg)
 	port.Market().SetStock(economy.GoodRum, cfg.RumStockMin, cfg)
 	gs := testGameStateAt(common.Coordinates{X: 13, Y: 14}, town.TestTownsWith(port))
-	gs.clock = economy.NewClock(cfg.TicksPerDay)
+	gs.clock = economy.NewClock()
 	gs.economyCfg = cfg
 	home := town.NewTownForTest(common.Coordinates{X: 13, Y: 15}, cfg)
 	gs.enterDock(&home)
@@ -81,7 +81,7 @@ func TestMarketReportAcrossReload(t *testing.T) {
 	if lead.Quote == "" {
 		t.Fatal("missing trade quote")
 	}
-	for range gs.clock.TicksPerDay() {
+	for range economy.TicksPerMonth {
 		gs.processTick()
 	}
 	s := gs.snapshot()
@@ -89,7 +89,7 @@ func TestMarketReportAcrossReload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.markedLead != lead || loaded.markedLead.HelmNote(loaded.clock) != lead.Quote+" · 1d old" {
+	if loaded.markedLead != lead || loaded.markedLead.HelmNote(loaded.clock) != lead.Quote+" · 1 month old" {
 		t.Fatal("reload refreshed the quote")
 	}
 	s.Mark.HeardAt = s.Tick + 1

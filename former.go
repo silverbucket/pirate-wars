@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/window"
 )
@@ -52,7 +53,7 @@ func (gs *GameState) askPartWays() {
 func (gs *GameState) partScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
 	return overlayScreen{title: "Part ways with " + h.Name + "?", rows: []overlayRow{
-		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "They will leave your crew for good.", subtext: "In one day they take command of a merchant ship. You can’t hire them again."},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "They will leave your crew for good.", subtext: "In a month they take command of a merchant ship. You can’t hire them again."},
 		{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: gs.backFromCrew}, {label: "Part ways (Y)", style: btnWarn, do: gs.partWays}}},
 	}}
 }
@@ -69,7 +70,7 @@ func (gs *GameState) partWays() {
 	}
 	steered := c.helmsman() != nil
 	h.Post = ""
-	c.Former = formerCaptain{Hero: *h, Due: gs.clock.CurrentTick() + gs.clock.TicksPerDay()}
+	c.Former = formerCaptain{Hero: *h, Due: gs.clock.CurrentTick() + economy.TicksPerMonth}
 	c.Officers = slices.Delete(c.Officers, gs.heroIndex, gs.heroIndex+1)
 	gs.watchChanged(steered)
 	gs.heroIndex = 0
@@ -117,7 +118,7 @@ func (gs *GameState) formerTick() {
 
 func (gs *GameState) formerCard() overlayRow {
 	f := gs.company.Former
-	row := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(f.Hero.Home+1)), text: f.Hero.Name + " · Seeking command", subtext: "News due " + gs.returnTime(f.Due)}
+	row := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(f.Hero.Home+1)), text: f.Hero.Name + " · Seeking command", subtext: "News due in " + gs.timeLeft(f.Due)}
 	if n := gs.npcs.GetByID(f.Ship); n != nil {
 		row.text = "Captain " + f.Hero.Name + " · " + n.GetFlag()
 		row.subtext = fmt.Sprintf("%s · %s · Hail alongside", f.Hero.trustLabel(gs.company.Command.ID), tileBearing(gs.player.GetPos(), n.GetPos()))
@@ -200,5 +201,5 @@ func (gs *GameState) validFormer() bool {
 		return f.Due == 0 && gs.npcs.GetByID(f.Ship) != nil
 	}
 	now := gs.clock.CurrentTick()
-	return !f.Met && !f.Sighted && f.Due > now && f.Due <= now+gs.clock.TicksPerDay()
+	return !f.Met && !f.Sighted && f.Due > now && f.Due <= now+economy.TicksPerMonth
 }

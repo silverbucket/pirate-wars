@@ -7,7 +7,7 @@ import (
 	"pirate-wars/cmd/economy"
 )
 
-const embargoDays = 2
+const embargoMonths = 2
 
 type reputation struct {
 	Score     int
@@ -43,7 +43,7 @@ func (gs *GameState) changeStanding(flag string, delta int) {
 	r := &gs.relations[i]
 	r.Score = max(-2, min(3, r.Score+delta))
 	if r.Score == -2 {
-		r.Reopens = gs.clock.CurrentTick() + embargoDays*gs.clock.TicksPerDay()
+		r.Reopens = gs.clock.CurrentTick() + embargoMonths*economy.TicksPerMonth
 	} else {
 		r.Reopens = 0
 		r.Patrolled = false
@@ -71,7 +71,7 @@ func (s standings) valid(tick, day int) bool {
 			return false
 		}
 		if r.Score == -2 {
-			if r.Reopens <= tick || r.Reopens > tick+embargoDays*day {
+			if r.Reopens <= tick || r.Reopens > tick+embargoMonths*day {
 				return false
 			}
 		} else if r.Reopens != 0 || r.Patrolled {
@@ -88,8 +88,7 @@ func (gs *GameState) refusal(flag string) string {
 func (gs *GameState) portStanding(flag string) string {
 	r := gs.standing(flag)
 	if r.Reopens > 0 {
-		day := gs.clock.TicksPerDay()
-		return fmt.Sprintf("%s · Shut until D%d %s", flag, 1+r.Reopens/day, economy.ClockAt(day, r.Reopens).TimeOfDay())
+		return fmt.Sprintf("%s · Shut until %s", flag, dueDate(r.Reopens))
 	}
 	status := "Neutral"
 	if r.Score > 0 {

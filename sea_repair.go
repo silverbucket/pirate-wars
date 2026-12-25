@@ -70,12 +70,12 @@ func (gs *GameState) seaRepairRow() overlayRow {
 	if threshold := u.Repairs.threshold(); threshold > 0 {
 		order = fmt.Sprintf("Repair at %d%% hull or less", threshold)
 	}
-	detail := "One kit is used at midnight when the hull is low enough."
+	detail := "One kit is used each month when the hull is low enough."
 	if u.Kits == 0 {
 		detail = "Out of kits. Buy more at a shipwright."
 	}
 	if u.Repairs == repairHold {
-		detail = "No kits will be used at midnight."
+		detail = "No kits will be used."
 	}
 	next := (u.Repairs + 1) % (repairHold + 1)
 	label := "Turn repairs off (O)"
@@ -86,7 +86,7 @@ func (gs *GameState) seaRepairRow() overlayRow {
 		buttons: []overlayAction{{label: label, style: btnInfo, do: gs.cycleRepairOrder}}}
 }
 
-// Repairs use prepaid stores only. Midnight upkeep runs after hull loss
+// Repairs use prepaid stores only. Monthly upkeep runs after hull loss
 // has been checked and never while the dock menu is open.
 func (gs *GameState) repairAtSea() {
 	u := &gs.stores

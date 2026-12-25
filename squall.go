@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/sailing"
 
@@ -12,12 +13,15 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// Each squall crosses the chart from west to east over four days.
+// Each squall crosses the chart from west to east over four months.
 // The track depends only on the seed and clock, preserving wind and trade.
-const squallRadius = 32
+const (
+	squallRadius      = 32
+	squallDamageTicks = 10
+)
 
 func (gs *GameState) squallCenter() common.Coordinates {
-	period := 4 * gs.clock.TicksPerDay()
+	period := 4 * economy.TicksPerMonth
 	tick := gs.clock.CurrentTick()
 	const margin = squallRadius + 16
 	return common.Coordinates{
@@ -65,8 +69,7 @@ func (gs *GameState) squallTick(warned bool) {
 	if !gs.inSquall(pos, 0) || gs.player.GetSail() != sailing.SailFull || gs.damage >= maxDamage || gs.inScene() {
 		return
 	}
-	tick, day := gs.clock.CurrentTick(), gs.clock.TicksPerDay()
-	if tick*24/day == (tick-1)*24/day {
+	if gs.clock.CurrentTick()%squallDamageTicks != 0 {
 		return
 	}
 	loss := 3

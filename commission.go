@@ -52,7 +52,7 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	if truce, _ := gs.treaty(issuer); truce {
 		offer.subtext = "No commissions during a truce."
 		if gs.commission != "" {
-			offer.subtext = "Suspended · Demands cost notoriety until war resumes."
+			offer.subtext = "Suspended · Demands cost notoriety until the campaign resumes."
 		}
 	} else if gs.commission == "" {
 		locked := gs.standing(local).Score <= 0
@@ -63,7 +63,7 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		offer.buttons = []overlayAction{{label: "Accept (C)", style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn friendly standing first."}}
 	}
 	rows := []overlayRow{{kind: rowSection, height: 28, text: "Letter of marque   ·   " + gs.warStatus(issuer)}, offer,
-		{text: fmt.Sprintf("At war, one licensed demand costs 0 notoriety and 1 %s standing.", target)},
+		{text: fmt.Sprintf("During a campaign, one licensed demand costs 0 notoriety and 1 %s standing.", target)},
 		{text: fmt.Sprintf("Force costs +2 notoriety. Demands against %s ships void this letter.", issuer)},
 		gs.bountyRow(),
 		{kind: rowSection, text: fmt.Sprintf("Flags   ·   Notoriety %d   ·   Ports close at −2", gs.notoriety)}}

@@ -8,12 +8,12 @@ import (
 	"pirate-wars/cmd/world"
 )
 
-func TestMarketMidnightAcrossReload(t *testing.T) {
+func TestMonthlyShipmentsAcrossReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for range gs.clock.TicksPerDay() - 1 {
+	for range economy.TicksPerMonth - 1 {
 		gs.processTick()
 	}
 	loaded, err := gs.snapshot().restore(gs.logger)

@@ -9,6 +9,11 @@ Press F for a guided letter delivery. Follow the prompts on the left.
 F1 opens the controls. From there M reduces motion.
 Escape returns to the game. Space pauses or resumes sailing.
 
+The calendar
+Your career begins on 1 March 1690. A month takes about a minute at
+normal speed and time stops in port. The crew eats every month and is
+paid every second month. Crossings take days or weeks.
+
 Battle at Crown Reef
 Press B at the title, then Space to start sailing. Steer with A and D.
 Keep moving and turn until the dotted arcs glow. Hold F for a broadside

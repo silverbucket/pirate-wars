@@ -4,18 +4,22 @@ import (
 	"math"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 )
 
+// span says how long the crossing takes, in days or about how many weeks.
+func (e passageEstimate) span() string { return economy.Span(e.Days * economy.TicksPerDay) }
+
 type passageEstimate struct {
-	Hours, Meals, Wages int
-	Steps, Shoals       int
-	Valid               bool
+	Days, Meals, Wages int
+	Steps, Shoals      int
+	Valid              bool
 }
 
 // estimatePassage holds the current wind and crew performance steady.
 // Supplies are requirements for the crossing, even if stores run short.
 func (gs *GameState) estimatePassage(path []common.Coordinates) passageEstimate {
-	if len(path) == 0 || gs.clock == nil || gs.clock.TicksPerDay() <= 0 {
+	if len(path) == 0 || gs.clock == nil {
 		return passageEstimate{}
 	}
 	from := gs.player.GetPos()
@@ -34,12 +38,12 @@ func (gs *GameState) estimatePassage(path []common.Coordinates) passageEstimate 
 		return passageEstimate{}
 	}
 
-	// Count midnights through the arrival tick before rounding the duration.
-	// Every second midnight is payday. Include outstanding pay only once.
-	now, day := gs.clock.CurrentTick(), gs.clock.TicksPerDay()
-	start, end := now/day, (now+ticks)/day
+	// Count months turning through the arrival tick before rounding the
+	// duration. Every second one is payday. Include outstanding pay only once.
+	now, month := gs.clock.CurrentTick(), economy.TicksPerMonth
+	start, end := now/month, (now+ticks)/month
 	return passageEstimate{
-		Hours: (ticks*24 + day - 1) / day,
+		Days:  economy.Days(ticks),
 		Meals: end - start,
 		Wages: gs.stores.Arrears + (end/2-start/2)*crewPay(gs.company.Hands),
 		Steps: len(path), Shoals: shoals, Valid: true,

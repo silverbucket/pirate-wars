@@ -104,9 +104,9 @@ func (gs *GameState) drawPerson(dst *ebiten.Image, r image.Rectangle, row overla
 func (gs *GameState) healthLine(p *character) string {
 	switch {
 	case p.TreatBy != 0:
-		return "Treat them before " + gs.returnTime(p.TreatBy) + "."
+		return "Treat them within " + gs.daysLeft(p.TreatBy) + "."
 	case p.Health < p.maxHealth():
-		return fmt.Sprintf("Mending. Stronger by %d after each night’s meal.", gs.company.mealHealing(p))
+		return fmt.Sprintf("Mending. Stronger by %d after each fed month.", gs.company.mealHealing(p))
 	case p.Scars == 1:
 		return "One old scar. Another untreated wound would kill them."
 	case p.Scars > 1:
@@ -385,7 +385,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 	if p.TreatBy == 0 && p.Scars > 0 {
 		card.quoteLines[0] = "Another untreated wound would kill you."
 	} else if p.TreatBy != 0 {
-		card.quoteLines[0] = "Treat it before " + gs.returnTime(p.TreatBy) + "."
+		card.quoteLines[0] = "Treat it within " + gs.daysLeft(p.TreatBy) + "."
 	}
 	plot := "Deliver a letter or help an officer to learn to plot port routes."
 	if c.captainCanPlot() {
@@ -415,7 +415,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 			{label: "LETTERS", value: fmt.Sprint(c.Deliveries)},
 			{label: "FAVORS", value: fmt.Sprint(c.favors())},
 			{label: "NOTORIETY", value: fmt.Sprint(gs.notoriety)},
-			{label: "GOLD SINCE DAY 1", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.economyCfg.StartingGold)},
+			{label: "GOLD SINCE START", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.economyCfg.StartingGold)},
 		}}, overlayRow{text: c.successionHint()})
 	if gs.fleet.Port == "" {
 		rows = append(rows, gs.homeRows()...)

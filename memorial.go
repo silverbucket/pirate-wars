@@ -50,7 +50,7 @@ func (gs *GameState) memorialScreen() overlayScreen {
 	s := overlayScreen{title: "Remembered", subtitle: "Those we lost"}
 	back := overlayAction{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew}
 	if len(entries) == 0 {
-		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred officer can die from another untreated wound."}, {text: "Treat serious wounds within a day. It takes a ration, or a Quartermaster."}, {buttons: []overlayAction{back}}}
+		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "All hands accounted for", subtext: "A scarred officer can die from another untreated wound."}, {text: "Treat serious wounds within a month. It takes a ration, or a Quartermaster."}, {buttons: []overlayAction{back}}}
 		return s
 	}
 	e := entries[gs.memorialIndex]
@@ -62,7 +62,7 @@ func (gs *GameState) memorialScreen() overlayScreen {
 	s.rows = []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d", e.Background, e.Age)},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(e.Home+1)), text: post, subtext: fmt.Sprintf("Service with the company · %d XP", e.XP)},
-		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated boarding wound", subtext: gs.returnTime(e.Tick)},
+		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated boarding wound", subtext: careerDate(e.Tick).Full()},
 	}
 	if e.FavorDone {
 		s.rows = append(s.rows, overlayRow{text: "The captain earned their trust through a favor."})

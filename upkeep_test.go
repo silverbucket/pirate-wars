@@ -2,6 +2,7 @@ package main
 
 import (
 	"go.uber.org/zap"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 	"testing"
 )
@@ -18,10 +19,10 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	// Isolate the ordinary crew’s baseline from character bonuses.
 	gs.hold.Gold = 5
 	gs.stores.Food = 1
-	for range 2*gs.clock.TicksPerDay() - 1 {
+	for range 2*economy.TicksPerMonth - 1 {
 		gs.processTick()
 	}
-	if got := gs.payForecast(); got != "Day 3 · Pay 6g · Short 1g" {
+	if got := gs.payForecast(); got != "Pay 6g · 1 May · Short 1g" {
 		t.Fatal(got)
 	}
 	restored, err := gs.snapshot().restore(logger)
@@ -32,14 +33,14 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	restored.travelRate = 8
 	restored.tickProgress = 2 * restored.sailingCfg.TickMS * 60
 	restored.advanceTravel(60)
-	if restored.clock.CurrentTick() != 2*gs.clock.TicksPerDay() || restored.travelRate != 1 || restored.stores != (upkeep{Arrears: 6, Morale: 35}) || restored.hold.Gold != 5 || restored.playerSailing().HullSpeed != 0.75*gs.playerSailing().HullSpeed {
+	if restored.clock.CurrentTick() != 2*economy.TicksPerMonth || restored.travelRate != 1 || restored.stores != (upkeep{Arrears: 6, Morale: 35}) || restored.hold.Gold != 5 || restored.playerSailing().HullSpeed != 0.75*gs.playerSailing().HullSpeed {
 		t.Fatalf("unpaid crew: %+v, tick %d", restored.stores, restored.clock.CurrentTick())
 	}
 	gs, err = restored.snapshot().restore(logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(gs.history) != 2 || gs.history[0].Event != "Missed meal" || gs.history[1].Event != "Wages overdue" || gs.history[1].Morale != -20 {
+	if len(gs.history) != 2 || gs.history[0].Event != "Stores ran out" || gs.history[1].Event != "Wages overdue" || gs.history[1].Morale != -20 {
 		t.Fatalf("history: %+v", gs.history)
 	}
 	gs.handleKeyPress("Enter")
@@ -65,7 +66,7 @@ func TestMissedPayKeepsHistoricalCrewSize(t *testing.T) {
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
 	gs.hold.Gold = 0
-	day := gs.clock.TicksPerDay()
+	day := economy.TicksPerMonth
 	for range 2 * day {
 		gs.processTick()
 	}

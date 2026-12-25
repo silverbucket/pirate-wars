@@ -139,7 +139,7 @@ func (gs *GameState) provisionRow() overlayRow {
 	switch u.Provision {
 	case 0:
 	case provisionPassage:
-		mode = "Trip + 2 meals"
+		mode = "Trip + 2 months"
 	default:
 		mode = fmt.Sprintf("%d rations", u.Provision)
 	}

@@ -12,12 +12,12 @@ func TestSickbayRecovery(t *testing.T) {
 	gs := GameState{
 		company: shipCompany{Hands: 11, Wounded: 6},
 		stores:  upkeep{Morale: 60, Food: 4},
-		clock:   economy.ClockAt(240, 239),
+		clock:   economy.ClockAt(239),
 	}
 	c := &gs.company
 	gs.upkeepTick()
 	if c.Wounded != 6 || c.recoveryRate() != 1 || len(gs.history) != 0 {
-		t.Fatal("treatment before midnight")
+		t.Fatal("treatment before the month turned")
 	}
 	gs.clock.Tick()
 	gs.upkeepTick()
@@ -25,10 +25,10 @@ func TestSickbayRecovery(t *testing.T) {
 		t.Fatal("unassisted recovery should restore one hand")
 	}
 	c.Officers = []officer{{Name: "Anne", Post: quartermaster}}
-	if c.recoveryRate() != 2 || c.nightsToRecover(0) != 3 || gs.crewBand()[0].detail != "16% slower for 1 night" {
-		t.Fatalf("expected three midnights with Anne: %s", gs.crewBand()[0].detail)
+	if c.recoveryRate() != 2 || c.monthsToRecover(0) != 3 || gs.crewBand()[0].detail != "16% slower for 1 month" {
+		t.Fatalf("expected three months with Anne: %s", gs.crewBand()[0].detail)
 	}
-	gs.clock = economy.ClockAt(240, 480)
+	gs.clock = economy.ClockAt(480)
 	gs.hold.Gold = wages
 	gs.upkeepTick()
 	if c.Wounded != 3 || !strings.Contains(string(gs.history[len(gs.history)-1].Event), "Anne · 2 back on duty") {
@@ -40,7 +40,7 @@ func TestSickbayRecovery(t *testing.T) {
 		t.Fatal("experienced Quartermaster should restore three hands")
 	}
 	c.Wounded = 2
-	gs.clock = economy.ClockAt(240, 720)
+	gs.clock = economy.ClockAt(720)
 	gs.upkeepTick()
 	if c.Wounded != 0 || c.readyHands() != 11 || !strings.Contains(string(gs.history[len(gs.history)-1].Event), "2 back on duty") {
 		t.Fatal("treatment must be limited to remaining injuries")
@@ -56,11 +56,11 @@ func TestIllnessAcrossMeals(t *testing.T) {
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
 	gs.company.Hands, gs.company.Wounded, gs.stores.Food = 8, 1, 0
-	midnight := func(gs *GameState, day int) {
-		gs.clock = economy.ClockAt(240, day*240)
+	monthEnd := func(gs *GameState, day int) {
+		gs.clock = economy.ClockAt(day * 240)
 		gs.upkeepTick()
 	}
-	midnight(gs, 1)
+	monthEnd(gs, 1)
 	if !gs.company.MissedMeal || gs.company.readyHands() != 7 || gs.company.Sick != 0 || !strings.Contains(gs.activeNotice(), "Illness") {
 		t.Fatal("first missed meal should pause treatment and warn")
 	}
@@ -74,24 +74,24 @@ func TestIllnessAcrossMeals(t *testing.T) {
 		return restored
 	}
 	gs = resume(first)
-	midnight(gs, 2)
-	if gs.company.Sick != 2 || gs.company.readyHands() != 5 || gs.company.nightsToRecover(0) != 3 || gs.company.watchPenalty(gs.company.readyHands()) != 24 {
+	monthEnd(gs, 2)
+	if gs.company.Sick != 2 || gs.company.readyHands() != 5 || gs.company.monthsToRecover(0) != 3 || gs.company.watchPenalty(gs.company.readyHands()) != 24 {
 		t.Fatal("illness did not reduce watch strength")
 	}
 	sick := gs.snapshot()
 	gs = resume(sick)
 	gs.stores.Food = 1
-	midnight(gs, 3)
+	monthEnd(gs, 3)
 	if gs.company.MissedMeal || gs.company.Sick != 1 || gs.company.Wounded != 1 {
 		t.Fatal("one meal should restore one sick hand and reset hunger")
 	}
-	midnight(gs, 4)
+	monthEnd(gs, 4)
 	if gs.company.Sick != 1 || gs.company.Wounded != 1 {
 		t.Fatal("hunger streak survived a full meal")
 	}
 	gs = resume(first)
 	gs.stores.Food = 1
-	midnight(gs, 2)
+	monthEnd(gs, 2)
 	if gs.company.readyHands() != 8 || gs.company.MissedMeal {
 		t.Fatal("restocking after the warning should prevent illness and heal wounds")
 	}
@@ -107,14 +107,14 @@ func TestLastHandAndSharedTreatment(t *testing.T) {
 	gs := GameState{company: shipCompany{Hands: 5, Wounded: 2, MissedMeal: true}, stores: upkeep{Morale: 100}}
 	gs.company.Officers = []officer{{Name: "Anne", Post: quartermaster, XP: 1}}
 	for _, tick := range []int{240, 480} {
-		gs.clock = economy.ClockAt(240, tick)
+		gs.clock = economy.ClockAt(tick)
 		gs.upkeepTick()
 		if gs.company.readyHands() != 1 || gs.company.Sick != 2 {
 			t.Fatal("last hand must stay on watch")
 		}
 	}
 	gs.stores.Food = 1
-	gs.clock = economy.ClockAt(240, 720)
+	gs.clock = economy.ClockAt(720)
 	gs.upkeepTick()
 	if gs.company.Sick != 0 || gs.company.Wounded != 1 {
 		t.Fatal("Quartermaster must share three treatments across sick and wounded")
@@ -123,7 +123,7 @@ func TestLastHandAndSharedTreatment(t *testing.T) {
 
 func TestLeaderRecoveryFollowsPerson(t *testing.T) {
 	gs := GameState{company: shipCompany{Hands: 8, Profile: character{Health: 70}, Officers: []officer{{Profile: character{Health: 85}}, {Name: "Anne", Profile: character{Health: 70}, Post: firstMate}}}, stores: upkeep{Morale: 100}}
-	gs.clock = economy.ClockAt(240, 240)
+	gs.clock = economy.ClockAt(240)
 	gs.upkeepTick()
 	c := &gs.company
 	if c.Profile.Health != 70 || c.Officers[1].Profile.Health != 70 {
@@ -131,7 +131,7 @@ func TestLeaderRecoveryFollowsPerson(t *testing.T) {
 	}
 	c.Officers[1].Post = quartermaster
 	gs.stores.Food = 1
-	gs.clock = economy.ClockAt(240, 480)
+	gs.clock = economy.ClockAt(480)
 	gs.upkeepTick()
 	if c.Profile.Health != 90 || c.Officers[0].Profile.Health != 100 || c.Officers[1].Profile.Health != 90 {
 		t.Fatal("reassignment lost injury or treatment rate")

@@ -79,7 +79,7 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 		}
 	}
 	if h.Profile.Scars > 0 {
-		add(anchorIcon, "My scars", "A wound went untreated for a day. I’ll carry that for good.")
+		add(anchorIcon, "My scars", "A wound went untreated for a month. I’ll carry that for good.")
 	}
 	for id, treated := range h.CaredBy {
 		if !treated {

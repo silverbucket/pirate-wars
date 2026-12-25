@@ -44,8 +44,8 @@ func TestShoalsRepairOrLoss(t *testing.T) {
 		ship.handleKeyPress(key)
 		// The next full-sail step lands on payday.
 		if key == "1" {
-			day := ship.clock.TicksPerDay()
-			ship.clock = economy.ClockAt(day, 2*day-1)
+			day := economy.TicksPerMonth
+			ship.clock = economy.ClockAt(2*day - 1)
 			ship.player.AccumulateSpeed(0.99)
 		}
 		for range 200 {
@@ -63,7 +63,7 @@ func TestShoalsRepairOrLoss(t *testing.T) {
 			}
 			continue
 		}
-		if ship.clock.CurrentTick() != 2*ship.clock.TicksPerDay() || ship.stores != *saved.Stores || ship.hold.Gold != saved.Gold {
+		if ship.clock.CurrentTick() != 2*economy.TicksPerMonth || ship.stores != *saved.Stores || ship.hold.Gold != saved.Gold {
 			t.Error("charged upkeep after sinking")
 		}
 		dir := t.TempDir()

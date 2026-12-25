@@ -25,12 +25,11 @@ func (r Rumor) HelmNote(clock *economy.Clock) string {
 		return r.Text
 	}
 	elapsed := clock.CurrentTick() - r.HeardAt
-	day := max(1, clock.TicksPerDay())
 	age := "fresh"
-	if elapsed >= day {
-		age = fmt.Sprintf("%dd old", elapsed/day)
-	} else if hours := elapsed * 24 / day; hours > 0 {
-		age = fmt.Sprintf("%dh old", hours)
+	if elapsed >= economy.TicksPerMonth {
+		age = economy.CountMonths(elapsed/economy.TicksPerMonth) + " old"
+	} else if days := elapsed / economy.TicksPerDay; days > 0 {
+		age = economy.CountDays(days) + " old"
 	}
 	return r.Quote + " · " + age
 }

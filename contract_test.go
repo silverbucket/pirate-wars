@@ -1,10 +1,12 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"go.uber.org/zap"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 )
 
@@ -27,6 +29,13 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 		t.Fatal("missing deadline or route")
 	}
 	snap := gs.snapshot()
+	label := gs.contractLabel()
+	if !strings.HasSuffix(label, "Due 1 May, 60 days left") {
+		t.Fatalf("contract reads %q", label)
+	}
+	if lines := wrapTextPixels(label, sidePanelRect.Dx()-50, gfx.FaceSmall()); len(lines) > 2 {
+		t.Fatalf("helm cuts off %q", lines)
+	}
 	bad := snap
 	bad.ContractDue++
 	if _, err := bad.restore(gs.logger); err == nil {
@@ -41,7 +50,7 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 			t.Fatal(err)
 		}
 		gs = loaded
-		gs.clock = economy.ClockAt(gs.clock.TicksPerDay(), tc.tick)
+		gs.clock = economy.ClockAt(tc.tick)
 		gs.hold.Cargo.Remove(economy.GoodCloth, 3-tc.units)
 		dest := gs.markedPort()
 		market := dest.Market()

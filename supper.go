@@ -1,6 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"pirate-wars/cmd/economy"
+)
 
 type supperChoice uint8
 
@@ -79,7 +83,7 @@ func (h *officer) supperMemory(c *shipCompany) (string, string) {
 		if id != c.Command.ID {
 			return "In memory of " + name, "I miss our walks on deck after the last watch."
 		}
-		return "My partner · " + name, "We fell in love after the watch. We each recover +10 per meal."
+		return "My partner · " + name, "We fell in love after the watch. We each recover +10 a month."
 	}
 	if h.Supper.Reply == closeFriends {
 		title = "Close friends · " + name
@@ -91,7 +95,7 @@ func (h *officer) supperMemory(c *shipCompany) (string, string) {
 		return title, "I still miss our talks after the watch."
 	}
 	n := h.affection(id)
-	return title, fmt.Sprintf("Affection +%d · We help each other recover (+%d per midnight meal).", n, 5*n)
+	return title, fmt.Sprintf("Affection +%d · We help each other recover (+%d a month).", n, 5*n)
 }
 
 func (gs *GameState) canInvite() bool {
@@ -143,11 +147,11 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 func (gs *GameState) supperScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
 	after := gs.mealsFrom(gs.company.aboardHands(), max(0, gs.stores.Food-1))
-	supplies := fmt.Sprintf("The crew will have %s left.", mealCount(after))
+	supplies := fmt.Sprintf("The crew will have stores for %s.", economy.CountMonths(after))
 	if gs.stores.Food == 0 {
 		supplies = "No unopened ration · Restock in Supplies"
 	} else if after == 0 {
-		supplies = "Too little food left for tonight’s meal"
+		supplies = "Too little food left for next month"
 	}
 	option := func(choice supperChoice, icon menuIcon, title, detail, label string) overlayRow {
 		reason := gs.supperReason(choice)
@@ -160,7 +164,7 @@ func (gs *GameState) supperScreen() overlayScreen {
 	return overlayScreen{title: "Supper", subtitle: h.Name, rows: []overlayRow{
 		{kind: rowSection, text: "Supper    " + supplies},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "I’ve saved you a seat, Captain.", subtext: supperStories[h.goal()]},
-		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Become friends. Your midnight meals restore up to %d extra health.", bonus), "Together (1)"),
+		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Become friends. You recover up to %d extra health each fed month.", bonus), "Together (1)"),
 		option(crewFeast, mugIcon, "Invite the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Feast (2)"),
 		{text: "You can accept this invitation only once. Either choice uses one ration."},
 		{text: "Only your closest friend aboard improves your recovery. Fulfilling their ambition raises the bonus to 10 health."},

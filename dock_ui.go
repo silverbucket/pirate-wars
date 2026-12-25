@@ -396,7 +396,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 
 	industry := t.Industry()
-	made, used := t.NightlyChange(gs.economyCfg)
+	made, used := t.MonthlyChange(gs.economyCfg)
 	if row, ok := gs.contractRow(); ok {
 		rows = append(rows, row)
 	}
@@ -407,7 +407,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		return btnDefault
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("MIDNIGHT   ·   %s +%d   ·   %s −%d   ·   At current stock", industry.Product.Label(), made, industry.Demand.Label(), used)},
+		overlayRow{kind: rowSection, text: fmt.Sprintf("EACH MONTH   ·   %s +%d   ·   %s −%d   ·   At current stock", industry.Product.Label(), made, industry.Demand.Label(), used)},
 		overlayRow{
 			text:   selectedSummary,
 			dim:    true,
@@ -525,7 +525,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	case reason != "":
 		rows = append(rows, overlayRow{
 			kind: rowCallout,
-			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.2f to %.2f tiles per tick", gs.sailingCfg.HullSpeed, gs.sailingCfg.HullSpeed+bonus),
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.1f to %.1f tiles a day", tilesPerDay(gs.sailingCfg.HullSpeed), tilesPerDay(gs.sailingCfg.HullSpeed+bonus)),
 			subtext:     reason,
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorDanger,
@@ -536,7 +536,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	default:
 		rows = append(rows, overlayRow{
 			kind: rowCallout,
-			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.2f to %.2f tiles per tick", gs.sailingCfg.HullSpeed, gs.sailingCfg.HullSpeed+bonus),
+			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.1f to %.1f tiles a day", tilesPerDay(gs.sailingCfg.HullSpeed), tilesPerDay(gs.sailingCfg.HullSpeed+bonus)),
 			subtext:     fmt.Sprintf("Sail faster on every trip. You’ll have %d gold left after paying %d.", gs.hold.Gold-cost, cost),
 			badge:       fmt.Sprintf("%dg", cost),
 			badgeColor:  colorBrassBright,

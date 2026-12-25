@@ -49,7 +49,7 @@ func (gs *GameState) bountyRow() overlayRow {
 		}
 		row.text = fmt.Sprintf("%dg · %s", bountyPay, n.GetName())
 		_, next := gs.treaty(flag)
-		row.subtext = fmt.Sprintf("%s · Prize before unloading or D%d · No license included", n.GetFlag(), next)
+		row.subtext = fmt.Sprintf("%s · Prize before unloading or %s · No license included", n.GetFlag(), monthStart(next).DayMonth())
 		row.buttons = []overlayAction{{label: "Take bounty (B)", style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
@@ -60,7 +60,7 @@ func (gs *GameState) bountyRow() overlayRow {
 		row.subtext = "Prize confirmed · Dock at " + home + " for payment."
 	} else {
 		_, next := gs.treaty(gs.towns.GetByID(b.Port).GetFlag())
-		row.subtext = fmt.Sprintf("Before D%d or unloading at %s · %s", next, home, tileBearing(gs.player.GetPos(), n.GetPos()))
+		row.subtext = fmt.Sprintf("Before %s or unloading at %s · %s", monthStart(next).DayMonth(), home, tileBearing(gs.player.GetPos(), n.GetPos()))
 		row.buttons = []overlayAction{{label: "Abandon (B)", style: btnGhost, do: gs.bountyAction}}
 	}
 	return row

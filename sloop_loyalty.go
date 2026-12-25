@@ -1,6 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"pirate-wars/cmd/economy"
+)
 
 const buybackCost = 6
 
@@ -27,8 +31,8 @@ func (gs *GameState) clearArrears() {
 }
 
 func (gs *GameState) sloopDeadline() string {
-	day, _ := gs.payday()
-	return fmt.Sprintf("Pay by day %d or %s claims the sloop", day+2*(gs.missesLeft()-1), gs.company.Away.Name)
+	date, _ := gs.payday()
+	return fmt.Sprintf("Pay by %s or %s claims the sloop", dueDate(date+2*(gs.missesLeft()-1)*economy.TicksPerMonth), gs.company.Away.Name)
 }
 
 func (gs *GameState) missSloopPay() string {

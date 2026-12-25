@@ -112,7 +112,7 @@ func TestProvisionForMarkedPassage(t *testing.T) {
 	gold := gs.hold.Gold
 	estimate := gs.estimatePassage(gs.plannedRoute(gs.job.destination))
 	if !estimate.Valid || estimate.Meals == 0 {
-		t.Fatal("expected a passage crossing midnight")
+		t.Fatal("expected a passage crossing a month")
 	}
 	gs.handleKeyPress("Q")
 	gs.handleKeyPress("Escape")

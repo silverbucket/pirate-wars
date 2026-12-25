@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 
@@ -235,7 +236,7 @@ func TestShipWithoutOfficers(t *testing.T) {
 	}
 	checkChoiceLayout(t, gs, gs.crewScreen())
 	press("Enter", "1", "Down", "Escape", "P", "Escape", "X", "Space", "Right", "Left", "K", "2", "N")
-	for range 3 * gs.clock.TicksPerDay() {
+	for range 3 * economy.TicksPerMonth {
 		gs.processTick()
 		if ViewType != world.ViewTypeMainMap {
 			press("P", "V", "R", "Escape")

@@ -16,12 +16,12 @@ type expedition struct {
 
 var trails = [...]struct {
 	name, reward string
-	hours, meals int
+	days, meals  int
 	icon         menuIcon
 }{
-	{"Spring trail", "+12 morale and a repair kit", 4, 1, hammerIcon},
-	{"Ridge trail", "16 gold and a wider survey", 12, 2, compassIcon},
-	{"Hideout", "2 rations here. Refills 4 days after emptying.", 8, 1, breadIcon},
+	{"Spring trail", "+12 morale and a repair kit", 5, 1, hammerIcon},
+	{"Ridge trail", "16 gold and a wider survey", 15, 2, compassIcon},
+	{"Hideout", "2 rations here. Refills 4 months after emptying.", 10, 1, breadIcon},
 }
 
 func (gs *GameState) landing() *treasure {
@@ -34,24 +34,11 @@ func (gs *GameState) landing() *treasure {
 }
 
 func (gs *GameState) trailDue(i int) int {
-	return gs.clock.CurrentTick() + (gs.clock.TicksPerDay()*trails[i].hours+23)/24
-}
-
-func (gs *GameState) returnTime(due int) string {
-	day := gs.clock.TicksPerDay()
-	return fmt.Sprintf("D%d %s", 1+due/day, economy.ClockAt(day, due).TimeOfDay())
-}
-
-func mealCount(n int) string {
-	if n == 1 {
-		return "1 meal"
-	}
-	return fmt.Sprintf("%d meals", n)
+	return gs.clock.CurrentTick() + trails[i].days*economy.TicksPerDay
 }
 
 func (gs *GameState) trailCost(i int) int {
-	day := gs.clock.TicksPerDay()
-	return trails[i].meals + gs.trailDue(i)/day - gs.clock.CurrentTick()/day
+	return trails[i].meals + gs.trailDue(i)/economy.TicksPerMonth - gs.month()
 }
 
 func (gs *GameState) trailBlock(i int) string {
@@ -63,7 +50,7 @@ func (gs *GameState) trailBlock(i int) string {
 	case gs.player.GetSail() != sailing.SailFurled || !gs.manual():
 		return "Furl sails (3) and take the helm."
 	case gs.mealsLeft() < gs.trailCost(i):
-		return "Too few meals for the return."
+		return "Too little food for the trip."
 	}
 	return ""
 }
@@ -97,27 +84,26 @@ func (gs *GameState) expeditionScreen() overlayScreen {
 	rows := []overlayRow{
 		{kind: rowSection, text: "TRACKS BEYOND THE STRONGBOX"},
 		{text: "Choose one trail. Stay furled until the party returns. Setting sail recalls them."},
-		{text: fmt.Sprintf("%s aboard · Includes midnight meals · Morale %d · Kits %d/%d", mealCount(gs.mealsLeft()), gs.stores.Morale, gs.stores.Kits, maxKits)},
+		{text: fmt.Sprintf("Stores for %s · Morale %d · Kits %d/%d", economy.CountMonths(gs.mealsLeft()), gs.stores.Morale, gs.stores.Kits, maxKits)},
 	}
 	for i, t := range trails {
 		reason := gs.trailBlock(i)
-		meals := mealCount(gs.trailCost(i))
+		meals := economy.CountMonths(gs.trailCost(i)) + "’ food"
+		if gs.trailCost(i) == 1 {
+			meals = "1 month’s food"
+		}
 		reward := t.reward
 		if i == 0 && gs.stores.Kits == maxKits {
 			reward = "+12 morale · Kit locker full"
 		}
-		detail := fmt.Sprintf("%s · Return %s · %s", meals, gs.returnTime(gs.trailDue(i)), reward)
-		title := fmt.Sprintf("%s · %dh", t.name, t.hours)
-		if i == hideoutTrail {
-			title = fmt.Sprintf("Hideout · Return %s", gs.returnTime(gs.trailDue(i)))
-			detail = meals + " · " + reward
-		}
+		detail := fmt.Sprintf("%s · %s", meals, reward)
+		title := fmt.Sprintf("%s · %s", t.name, economy.CountDays(t.days))
 		if reason != "" {
 			detail = meals + " · " + reason
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, height: 82, icon: t.icon, text: title, subtext: detail, buttons: []overlayAction{{label: fmt.Sprintf("Go (%d)", i+1), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: func() { gs.startExpedition(i) }}}})
 	}
-	rows = append(rows, overlayRow{text: "Wages and deadlines still apply. Recalling the party costs the packed meals."}, overlayRow{buttons: []overlayAction{{label: "Stay aboard (Esc)", style: btnGhost, do: gs.closeExpedition}}})
+	rows = append(rows, overlayRow{text: "Wages and deadlines still apply. Recalling the party loses the food they packed."}, overlayRow{buttons: []overlayAction{{label: "Stay aboard (Esc)", style: btnGhost, do: gs.closeExpedition}}})
 	return overlayScreen{title: "Treasure Beach", subtitle: "Shore Expedition", rows: rows}
 }
 
@@ -143,7 +129,7 @@ func (gs *GameState) expeditionTick() {
 	if c == nil || gs.player.GetSail() != sailing.SailFurled || !gs.manual() {
 		gs.trip = expedition{}
 		gs.record(logEntry{Event: "Shore party recalled"})
-		gs.setNotice("Party recalled · Packed meals spent")
+		gs.setNotice("Party recalled · Packed food spent")
 		gs.travelRate, gs.tickProgress = 1, 0
 		return
 	}

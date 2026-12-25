@@ -264,17 +264,17 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	handReason := gs.handHireReason()
 	hands := gs.company.Hands
 	ready := c.readyHands()
-	payroll := fmt.Sprintf("All berths are full. Wages cost %dg every two days.", crewPay(hands))
+	payroll := fmt.Sprintf("All berths are full. Wages cost %dg every two months.", crewPay(hands))
 	if hands < c.berths() {
-		payroll = fmt.Sprintf("Wages stay at %dg every two days.", crewPay(hands))
+		payroll = fmt.Sprintf("Wages stay at %dg every two months.", crewPay(hands))
 		if crewPay(hands+1) != crewPay(hands) {
-			payroll = fmt.Sprintf("Wages rise from %dg to %dg every two days.", crewPay(hands), crewPay(hands+1))
+			payroll = fmt.Sprintf("Wages rise from %dg to %dg every two months.", crewPay(hands), crewPay(hands+1))
 		}
 		meals := gs.mealsFor(c.aboardHands() + 1)
 		if meals == gs.mealsLeft() {
-			payroll += fmt.Sprintf(" Your food still covers %d meals.", meals)
+			payroll += fmt.Sprintf(" Your stores still last %s.", economy.CountMonths(meals))
 		} else {
-			payroll += fmt.Sprintf(" Your food covers %d meals instead of %d.", meals, gs.mealsLeft())
+			payroll += fmt.Sprintf(" Your stores last %s instead of %d.", economy.CountMonths(meals), gs.mealsLeft())
 		}
 	}
 	benefit := fmt.Sprintf("You already have the %d hands needed for full speed. Extra hands can cover injuries.", c.fullWatch())

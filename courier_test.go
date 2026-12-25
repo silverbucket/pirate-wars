@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -105,7 +106,7 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 				t.Fatal("expected the companion to have signed the letter")
 			}
 			// Memorial records are valid only from the first midnight onward.
-			for range gs.clock.TicksPerDay() {
+			for range economy.TicksPerMonth {
 				gs.processTick()
 			}
 			if fate == "captain" {

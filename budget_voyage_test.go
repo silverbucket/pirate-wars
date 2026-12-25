@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"pirate-wars/cmd/economy"
+)
 
 // The last fourteen gold must cover one repair, four meals and payday.
 func TestBudgetVoyageAcrossPayday(t *testing.T) {
@@ -36,7 +40,7 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	if !gs.course.Active || gs.course.PortID != gs.job.destination {
 		t.Fatal("Navigator did not plot the marked passage")
 	}
-	day := gs.clock.TicksPerDay()
+	day := economy.TicksPerMonth
 	for range day {
 		gs.processTick()
 	}
