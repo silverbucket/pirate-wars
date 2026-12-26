@@ -111,8 +111,11 @@ game. It stands apart from your voyage, and nothing in it is saved.
   through them.
 * The compass shows the wind in blue. The red arc is too close to the wind
   to sail. The gold ring is the heading you ordered.
+* The brig is hunting you. Get 7.5 ship lengths away for six seconds to
+  escape. She is faster downwind. Your sloop is faster close to the wind.
 * **Space** pauses. Orders given while paused apply when you resume.
-  **R** restarts and **Esc** returns to the title.
+  **F** doubles the speed. **R** restarts, **N** changes where you
+  start and **Esc** returns to the title.
 
 ### Naval battles
 

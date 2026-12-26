@@ -39,27 +39,44 @@ type duel struct {
 	camera    rules.Vec
 	drift     rules.Vec // how far the camera has moved over the sea, in pixels
 	zoom      float64   // pixels to a tactical length
+	opening   int
+	fast      bool
+	ranges    []float64 // recent distances, to tell who is gaining
 	scene     world.DuelScene
 }
 
-func practiceSetup() rules.Setup {
+// openings are the places the practice brig can start from.
+var openings = []struct {
+	name string
+	you  rules.Vec
+}{
+	{"You start upwind", rules.Vec{X: -2}},
+	{"You start downwind", rules.Vec{X: 2}},
+	{"She's ahead", rules.Vec{Y: 2}},
+	{"She's astern", rules.Vec{Y: -2}},
+}
+
+func practiceSetup(opening int) rules.Setup {
+	you := openings[opening].you
 	return rules.Setup{
 		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: "practice", Seed: 1,
 		Wind: rules.Wind{Downwind: 90, Strength: 2},
 		Ships: [2]rules.Ship{
-			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: rules.Vec{X: -2}, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
-			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: rules.Vec{X: 2}, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: you, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: you.Scale(-1), Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
 		},
 	}
 }
 
-func (gs *GameState) beginDuel() {
-	fight, err := rules.New(practiceSetup())
+func (gs *GameState) beginDuel() { gs.openDuel(0) }
+
+func (gs *GameState) openDuel(opening int) {
+	fight, err := rules.New(practiceSetup(opening))
 	if err != nil {
 		gs.setNotice("Practice duel unavailable")
 		return
 	}
-	d := &duel{fight: fight, paused: true, now: fight.View(rules.A)}
+	d := &duel{fight: fight, paused: true, opening: opening, now: fight.View(rules.A)}
 	d.last = d.now
 	d.frame(1, false)
 	gs.duel = d
@@ -83,7 +100,9 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"W", "Up"}, exec: func(*GameState) { d.setTrim(min(rules.Full, d.trim()+1)) }},
 		{key: []string{"S", "Down"}, exec: func(*GameState) { d.setTrim(max(rules.Furled, d.trim()-1)) }},
 		{key: []string{"Space"}, label: "Pause", exec: func(*GameState) { d.paused = !d.paused }},
-		{key: []string{"R"}, label: "Restart", exec: (*GameState).beginDuel},
+		{key: []string{"F"}, label: "Faster", exec: func(*GameState) { d.fast = !d.fast }},
+		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening) }},
+		{key: []string{"N"}, label: "Opening", exec: func(gs *GameState) { gs.openDuel((d.opening + 1) % len(openings)) }},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		// Voyages keep the older battle until NC-7, so leave a door to it here.
 		{key: []string{"O"}, label: "Crown Reef voyage", exec: (*GameState).beginBattleVoyage},
@@ -173,11 +192,15 @@ func (gs *GameState) tapDuel(at image.Point) {
 func (gs *GameState) advanceDuel(tps int) bool {
 	d := gs.duel
 	d.frame(.12, gs.settings.ReducedMotion)
-	if d.paused {
+	if d.paused || d.fight.Done() {
 		return false
 	}
-	d.clock += 1 / float64(tps)
-	d.progress += int(1 / rules.StepSeconds)
+	pace := 1
+	if d.fast {
+		pace = 2
+	}
+	d.clock += float64(pace) / float64(tps)
+	d.progress += pace * int(1/rules.StepSeconds)
 	if d.progress < tps {
 		return false
 	}
@@ -190,6 +213,10 @@ func (d *duel) step() {
 	d.fight.Step(d.orders, d.fight.Decide(rules.B))
 	d.orders = rules.Orders{}
 	d.last, d.now = d.now, d.fight.View(rules.A)
+	d.ranges = append(d.ranges, d.now.Range)
+	if len(d.ranges) > 16 {
+		d.ranges = d.ranges[1:]
+	}
 	for i, pair := range [2][2]rules.ShipView{{d.last.You, d.now.You}, {d.last.Foe, d.now.Foe}} {
 		turn := rules.Turn(pair[0].Heading, pair[1].Heading) / 3.5
 		d.bank[i] += (turn*min(1, pair[1].Speed/.16) - d.bank[i]) * .4
@@ -198,6 +225,35 @@ func (d *duel) step() {
 			d.trails[i] = d.trails[i][1:]
 		}
 	}
+}
+
+// gaining is how fast the gap between the ships is opening, in L/s.
+func (d *duel) gaining() float64 {
+	if len(d.ranges) < 2 {
+		return 0
+	}
+	return (d.ranges[len(d.ranges)-1] - d.ranges[0]) / (float64(len(d.ranges)-1) * rules.StepSeconds)
+}
+
+// advice is one line on what matters now, so nobody needs the manual.
+func (d *duel) advice() string {
+	v := d.now
+	off := v.Wind.OffWind(v.You.Heading)
+	switch {
+	case d.now.Step == 0:
+		return "Get away from the brig. She's faster than you downwind, slower close to the wind."
+	case v.You.Trim == rules.Furled:
+		return "Your sails are furled. Press 1 for full sail."
+	case off <= v.You.Hull.NoGo()+3:
+		return "Too close to the wind. Turn the ring out of the red."
+	case v.Clear > 0:
+		return "You're pulling clear. Hold on."
+	case off < 72:
+		return "Good. She can't sail this close to the wind without falling behind."
+	case d.gaining() < -.01:
+		return "She's gaining. Steer nearer the red and make her follow you upwind."
+	}
+	return "To pull away, steer nearer the edge of the red."
 }
 
 // frame keeps both ships on the water with room to see where they're going.
