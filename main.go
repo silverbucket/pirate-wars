@@ -42,6 +42,11 @@ var (
 )
 
 type GameState struct {
+	months                   monthPassage
+	yearPreview              *yearAshore
+	deeds                    []Deed
+	readingDeeds             bool
+	progress                 careerTotals
 	guided                   bool // A first career, which opens on the short quay.
 	quay                     quayMemory
 	unlocks                  careerUnlocks
@@ -233,14 +238,30 @@ func (gs *GameState) processTick() {
 		ViewType = world.ViewTypeScene
 		return
 	}
+	gs.worldTick()
+}
+
+// Calendar and markets precede wind, orders, movement and contacts.
+// Ship upkeep follows contact. News and deeds settle before any stop.
+func (gs *GameState) worldTick() {
 	gs.collectStops = true
 	defer gs.finishStops()
-	warned := gs.inSquall(gs.player.GetPos(), gs.squallWarningRange())
-	gs.clock.Tick()
-	gs.reopenPorts()
-	if gs.clock.CurrentTick()%economy.TicksPerMonth == 0 {
-		gs.towns.AdvanceMarkets(gs.economyCfg)
-		gs.treatyTick()
+	defer gs.finishDeeds()
+	ashore := gs.months.remaining > 0
+	warned := !ashore && gs.inSquall(gs.player.GetPos(), gs.squallWarningRange())
+	gs.calendarAndMarkets()
+	if ashore {
+		gs.resolveSailingTick()
+		if !gs.fleet.following() {
+			gs.fleetTick()
+		}
+		gs.formerTick()
+		gs.woundTick()
+		if !gs.captainLost {
+			gs.expeditionTick()
+			gs.birthdayTick()
+		}
+		return
 	}
 	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
@@ -308,7 +329,16 @@ func (gs *GameState) Update() error {
 	if gs.buttons == nil {
 		gs.refreshActionBar()
 	}
+	if gs.months.remaining > 0 {
+		gs.advanceMonths(gs.months.remaining)
+		return nil
+	}
 	gs.handleInput()
+	if gs.yearPreview != nil {
+		preview := gs.yearPreview.voyage
+		// Keep each month visible for at least ten updates in practice.
+		preview.advanceMonths(economy.TicksPerMonth / 10)
+	}
 
 	gs.acceptDrop()
 	gs.watchWindow()

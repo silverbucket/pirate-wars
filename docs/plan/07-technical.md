@@ -32,7 +32,7 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 | Area | Where | Finding | Verdict |
 | --- | --- | --- | --- |
 | Fixed-step time | `travel.go` `advanceTravel`, `main.go` `processTick` | Whole ticks only. Drawing never moves the world. | **Keep** |
-| Order inside a tick | `sailing_tick.go` `resolveSailingTick` | Wind, all trader decisions, flagship movement, then trader movement and trade in list order | **Keep**, and name the phases |
+| Order inside a tick | `sailing_tick.go` `resolveSailingTick` | TP-8 shares calendar, markets, wind, captain decisions and trader movement between sailing and time ashore. Contacts and upkeep depend on who is at sea. Deeds settle before stops. | **Keep** |
 | Random streams | `main.go` `newVoyage` | Separate seeded streams. Wind and traffic positions are saved. | **Keep**, add rules for new ones |
 | Safe writes | `cmd/storage` `Write`, `careers.go` `writeCareer` | Temporary file, flush, rename, checksum, previous copy | **Keep** |
 | `ViewType` | `main.go`, declared in `cmd/world/world.go` | One global: 126 uses in 27 source files, 562 in tests [measured] | **Wrap.** Do not rewrite. |
@@ -44,11 +44,11 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 | Trading sloop | `fleet.go` `tradeSloop` | Another ship type of its own | **Wrap**, then move to the shared ship record |
 | Flagship and traders | `cmd/ship`, `main.go`, `cmd/npc/npc.go` | TP-6 shares hulls, condition and fittings. Format 4 restores the actual roster, captains, both route endpoints, cargo and navigation. Only older files need the original seeded roster. | **Keep** |
 | Ship identity | `cmd/ship/identity.go` | The flagship and traders draw IDs from one saved counter. Older ships keep their existing references. | **Keep** |
-| History | `captains_log.go` `record` | Event type is display text. `restore` counts deliveries from it. | **Wrap**, move counts out of the text |
+| History | `captains_log.go` `record` | TP-8 records letter deliveries once for the log, standing and service. The last 1,500 entries are for reading. Only older saves rebuild career totals from them. | **Keep** |
 
 ### Saves
 
-A save is the seed plus changes. `restore` rebuilds the original traders and expects the same number, in the same order. **So no ship can sink, be bought or appear today.** That blocks pirates, prizes and rivals. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
+A save is the seed plus changes. Format 4 restores the saved roster. TP-8 adds an optional `Progress` field for the last deed number, deliveries, distinct ports sold at and contraband units. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
 
 ### What I measured
 
@@ -76,6 +76,8 @@ TP-1 landed. `make package-web` and `make package-windows` write ZIPs, and CI bu
 TP-3 landed with CA-3. `career_file.go` reads and writes the format in 3.10, `careers.go` decides when to save and which file to open, and `careers_ui.go` lists the captains. [How saves were attacked](evidence/trusted-saves.md).
 
 TP-7 separates captain decisions from sailing. A contact shows identity, position, heading, hull class and a waterline band. Route and encounter state regenerate orders after a load. [Traffic replay and timings](evidence/trader-decisions.md).
+
+TP-8 runs [a year ashore](evidence/year-ashore.md) from the title with **Y**. The preview uses its own voyage. CA-4 will choose the return berth and prepare the ship after a loss.
 
 ## 3. The design
 

@@ -22,7 +22,13 @@ const voyageVersion = 2
 var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different chart version")
 
+type savedProgress struct {
+	careerTotals
+	Deliveries int
+}
+
 type voyageSave struct {
+	Progress *savedProgress `json:",omitempty"`
 	Guided   bool
 	Quay     *quayMemory `json:",omitempty"`
 	Fleet    tradeSloop
@@ -90,14 +96,17 @@ func (gs *GameState) snapshot() voyageSave {
 	company.Officers = slices.Clone(company.Officers)
 	company.Ashore = slices.Clone(company.Ashore)
 	stores := gs.stores
+	progress := gs.progress
+	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
-		Home: gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
+		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
+		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold,
-		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
+		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	s.Guided = gs.guided
@@ -393,21 +402,37 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.job.due = s.ContractDue
 	}
-	// Older saves recorded deliveries only in the log.
+	// Read the complete log once for older careers, before trimming it.
 	gs.company.Deliveries = 0
 	for _, e := range s.History {
-		if e.Event == paidLetter {
-			gs.company.Deliveries++
-		}
 		if e.Tick < 0 || e.Tick > s.Tick || (e.PortID != "" && gs.towns.GetByID(e.PortID) == nil) || (e.Event == tookLetter && gs.towns.GetByID(e.Destination) == nil) {
 			return nil, errInvalidVoyage
 		}
+		if s.Progress == nil {
+			gs.progress.trade(e)
+			if e.Event == paidLetter {
+				gs.company.Deliveries++
+			}
+		}
+	}
+	if p := s.Progress; p != nil {
+		if p.LastDeed < 0 || p.Deliveries < 0 || p.Smuggled < 0 {
+			return nil, errInvalidVoyage
+		}
+		for i, id := range p.SalePorts {
+			if gs.towns.GetByID(id) == nil || slices.Contains(p.SalePorts[:i], id) {
+				return nil, errInvalidVoyage
+			}
+		}
+		gs.company.Deliveries = p.Deliveries
+		gs.progress = p.careerTotals
+		gs.progress.SalePorts = slices.Clone(p.SalePorts)
 	}
 	if !gs.restoreProfiles() {
 		return nil, errInvalidVoyage
 	}
 	gs.settleOrders(&s)
-	// Captain navigation depends on XP reconstructed from the log.
+	// Captain navigation depends on restored service.
 	if gs.company.CaptainPlots && !gs.company.captainCanPlot() {
 		return nil, errInvalidVoyage
 	}
@@ -426,7 +451,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch
-	gs.history = s.History
+	gs.history = slices.Clone(s.History[max(0, len(s.History)-maxLogEntries):])
 	restoredWrecks := 0
 	restoredLights := 0
 	restoredTreasure := 0

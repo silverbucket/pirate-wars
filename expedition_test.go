@@ -60,6 +60,22 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	if _, err := dueNow.restore(gs.logger); err != nil {
 		t.Fatal("rejected a party due now")
 	}
+	t.Run("party returns during time ashore", func(t *testing.T) {
+		v, err := dueNow.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v.passMonths(1, "Ashore")
+		for v.months.remaining > 0 {
+			v.advanceMonths(240)
+		}
+		if v.trip.Due != 0 {
+			t.Fatal("party still out")
+		}
+		if _, err := v.snapshot().restore(gs.logger); err != nil {
+			t.Fatal(err)
+		}
+	})
 	keys("Enter")
 	if !gs.expeditionOpen || gs.trailCost(0) != 1 || gs.trailCost(1) != 3 {
 		t.Fatal("missing the month’s food in forecast")
