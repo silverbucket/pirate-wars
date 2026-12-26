@@ -365,9 +365,11 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		if cut := sellTotal - net; cut > 0 {
 			details = append(details, fmt.Sprintf("%dg to rescue debt", cut))
 		}
-		height := 68
-		if len(details) > 0 {
-			height += 22
+		// Keep the line below each good even when it is blank. Otherwise a trade
+		// or another lot size moves the buttons under the pointer.
+		detail := strings.Join(details, "    ·    ")
+		if detail == "" {
+			detail = " "
 		}
 		buyStyle, sellStyle := btnGhost, btnGhost
 		if i == gs.merchantSel {
@@ -377,7 +379,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			kind:     rowTableRow,
 			striped:  i%2 == 1,
 			selected: i == gs.merchantSel,
-			height:   height, detail: strings.Join(details, "    ·    "), icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
+			height:   90, detail: detail, icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
 				good.Label(), stock, buyPrice, sellPrice),
 			cols: []tableCol{
@@ -489,13 +491,14 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 				badgeEdge:   colorGoodEdge,
 				accentColor: colorGood,
 			})
-		} else {
-			actions = append(actions, overlayAction{
-				label: barLabelFor(dockKeyMap(), "Mark on chart"),
-				style: btnSuccess,
-				do:    gs.markRumor,
-			})
 		}
+		actions = append(actions, overlayAction{
+			label:          barLabelFor(dockKeyMap(), "Mark on chart"),
+			style:          btnSuccess,
+			disabled:       gs.tavernRumor == gs.markedLead,
+			disabledReason: "Already marked on your chart.",
+			do:             gs.markRumor,
+		})
 	}
 	actions = append(actions, overlayAction{
 		label: "Back (Esc)",
@@ -523,9 +526,9 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		{kind: rowSection, text: "Available refits"},
 	}
 
-	var actions []overlayAction
 	switch {
 	case gs.flagship.Fittings.FineSails:
+		reason = "Fine sails are already fitted to your ship."
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,
 			text:        "Fine Sails",
@@ -558,20 +561,14 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			badgeEdge:   colorBrass,
 			accentColor: colorHeadingNeedle,
 		})
-		actions = append(actions, overlayAction{
-			label: "Buy fine sails (B)",
-			style: btnSuccess,
-			do:    gs.buyFineSails,
-		})
 	}
 	rows = append(rows, gs.capstanRow())
-	actions = append(actions, overlayAction{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }})
-	actions = append(actions, overlayAction{label: "Fleet (L)", style: btnInfo, do: gs.openFleet})
-	actions = append(actions, overlayAction{
-		label: "Back (Esc)",
-		style: btnGhost,
-		do:    func() { gs.openDockPage(dockPageMenu) },
-	})
+	actions := []overlayAction{
+		{label: "Buy fine sails (B)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buyFineSails},
+		{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }},
+		{label: "Fleet (L)", style: btnInfo, do: gs.openFleet},
+		{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
+	}
 	rows = append(rows,
 		overlayRow{kind: rowSpacer},
 		overlayRow{buttons: actions},

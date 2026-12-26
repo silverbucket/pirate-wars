@@ -128,14 +128,11 @@ func (gs *GameState) logScreen() overlayScreen {
 		rows = append(rows, entry)
 	}
 	pages := max(1, (len(gs.history)+logPageSize-1)/logPageSize)
-	actions := []overlayAction{}
-	if (gs.logPage+1)*logPageSize < len(gs.history) {
-		actions = append(actions, overlayAction{label: "Older (←)", style: btnDefault, do: func() { gs.logPage++ }})
+	actions := []overlayAction{
+		{label: "Older (←)", disabled: gs.logPage+1 >= pages, disabledReason: "This is the oldest page.", do: func() { gs.logPage++ }},
+		{label: "Newer (→)", disabled: gs.logPage == 0, disabledReason: "This is the newest page.", do: func() { gs.logPage-- }},
+		{label: barLabelFor(logKeyMap(), "Close log"), style: btnGhost, do: gs.closeLog},
 	}
-	if gs.logPage > 0 {
-		actions = append(actions, overlayAction{label: "Newer (→)", style: btnDefault, do: func() { gs.logPage-- }})
-	}
-	actions = append(actions, overlayAction{label: barLabelFor(logKeyMap(), "Close log"), style: btnGhost, do: gs.closeLog})
 
 	rows = append(rows,
 		overlayRow{kind: rowSpacer},

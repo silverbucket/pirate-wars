@@ -414,9 +414,10 @@ func (gs *GameState) crewBoardScreen() overlayScreen {
 	} else if card.ashore {
 		open = "Bring aboard (Enter)"
 	}
-	actions := []overlayAction{{label: open, style: btnPrimary, do: card.open}}
-	if card.index >= 0 {
-		actions = append(actions, overlayAction{label: "Change post (P)", style: btnInfo, do: gs.changePost})
+	// The same two buttons hold still while the selection moves.
+	actions := []overlayAction{
+		{label: open, style: btnPrimary, do: card.open, minWidth: widestLabel("Open (Enter)", "Fill the post (Enter)", "Bring aboard (Enter)")},
+		{label: "Change post (P)", style: btnInfo, do: gs.changePost, disabled: card.index < 0 && card.post == "", disabledReason: "Choose an officer aboard or an empty post."},
 	}
 	if p, _, _ := gs.nextPatient(); p.TreatBy != 0 {
 		actions = append(actions, overlayAction{label: "Wounded (X)", style: btnWarn, do: gs.openPatient})

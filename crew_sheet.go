@@ -173,31 +173,29 @@ func (gs *GameState) personScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: heading})
 	rows = append(rows, story[gs.storyPage*entries:min(len(story), (gs.storyPage+1)*entries)]...)
-	actions := []overlayAction{{label: "Change post (P)", style: btnInfo, do: gs.changePost}}
-	if label := gs.togetherLabel(h); label != "" {
-		actions = append(actions, overlayAction{label: label + " (Space)", style: btnSuccess, do: gs.openConversation})
+	// Every officer gets the same buttons in the same places, so Next can be
+	// clicked again and again. What does not apply is disabled.
+	turn := overlayAction{label: "More story (↓)", do: func() { gs.turnStory(1) }}
+	if pages < 2 {
+		turn.disabled, turn.disabledReason = true, "You have read their whole story."
+	} else if gs.storyPage+1 == pages {
+		turn = overlayAction{label: "Earlier story (↑)", do: func() { gs.turnStory(-1) }}
 	}
-	if pages > 1 {
-		if gs.storyPage+1 < pages {
-			actions = append(actions, overlayAction{label: "More story (↓)", do: func() { gs.turnStory(1) }})
-		} else {
-			actions = append(actions, overlayAction{label: "Earlier story (↑)", do: func() { gs.turnStory(-1) }})
-		}
-	}
+	turn.minWidth = widestLabel("More story (↓)", "Earlier story (↑)")
+	actions := []overlayAction{{label: "Change post (P)", style: btnInfo, do: gs.changePost}, gs.togetherAction(h), turn}
+	var browse []overlayAction
 	if len(c.Officers) > 1 {
-		actions = append(actions, gs.heroControls().buttons...)
+		browse = gs.heroControls().buttons
 	}
-	back := overlayAction{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew}
+	browse = append(browse, overlayAction{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew})
 	if gs.dockTown == nil {
-		rows = append(rows, overlayRow{buttons: append(actions, back)})
+		rows = append(rows, overlayRow{buttons: append(actions, browse...)})
 	} else {
-		reason := gs.waitReason(h)
-		port := []overlayAction{{label: "Wait ashore (W)", disabled: reason != "", disabledReason: reason, do: gs.leaveAshore}}
-		if gs.canPart(h) {
-			reason := gs.partReason(h)
-			port = append(port, overlayAction{label: "Part ways (L)", style: btnWarn, disabled: reason != "", disabledReason: reason, do: gs.askPartWays})
-		}
-		rows = append(rows, overlayRow{buttons: actions}, overlayRow{buttons: append(port, back)})
+		wait, part := gs.waitReason(h), gs.partReason(h)
+		actions = append(actions,
+			overlayAction{label: "Wait ashore (W)", disabled: wait != "", disabledReason: wait, do: gs.leaveAshore},
+			overlayAction{label: "Part ways (L)", style: btnWarn, disabled: part != "", disabledReason: part, do: gs.askPartWays})
+		rows = append(rows, overlayRow{buttons: actions}, overlayRow{buttons: browse})
 	}
 	return overlayScreen{icon: flagIcon, title: "Your crew", subtitle: h.Name, rows: rows}
 }
@@ -206,6 +204,19 @@ func (gs *GameState) turnStory(step int) { gs.storyPage = max(0, gs.storyPage+st
 
 func (gs *GameState) togetherLabel(h *officer) string {
 	return map[companyPage]string{supperPage: "Supper", talkPage: "Talk", homecomingPage: "Homecoming"}[gs.togetherPage(h)]
+}
+
+func (gs *GameState) togetherAction(h *officer) overlayAction {
+	action := overlayAction{label: "Supper (Space)", style: btnSuccess, do: gs.openConversation,
+		minWidth: widestLabel("Supper (Space)", "Talk (Space)", "Homecoming (Space)")}
+	if label := gs.togetherLabel(h); label != "" {
+		action.label = label + " (Space)"
+	} else if h.FavorDone {
+		action.disabled, action.disabledReason = true, "You have already shared supper."
+	} else {
+		action.disabled, action.disabledReason = true, "Do the favor they asked for first."
+	}
+	return action
 }
 
 // togetherPage picks the next personal scene. Being home comes before

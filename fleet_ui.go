@@ -136,16 +136,19 @@ func (gs *GameState) fleetScreen() overlayScreen {
 				msg = fmt.Sprintf("After %d missed paydays, %s claims the sloop. Getting it back costs %dg, back pay and trust.", sloopPatience(h.trust(c.Command.ID)), h.Name, buybackCost)
 			}
 			choice := func(m sloopMission, label, key string) overlayAction {
+				a := overlayAction{label: label + " (" + key + ")", style: btnInfo, do: func() { gs.fleetKey(key) }}
+				a.minWidth = widestLabel(a.label, label+" selected")
 				if gs.order.mission == m {
-					return overlayAction{label: label + " selected", disabled: true}
+					a.label, a.disabled = label+" selected", true
 				}
-				return overlayAction{label: label + " (" + key + ")", style: btnInfo, do: func() { gs.fleetKey(key) }}
+				return a
 			}
+			dispatch := func(name string, cost int) string { return fmt.Sprintf("Dispatch %s for %dg (D)", name, cost) }
 			rows = append(rows, overlayRow{text: msg}, overlayRow{buttons: []overlayAction{
 				choice(tradeMission, "Trade", "1"), choice(followMission, "Follow", "F"), choice(escortMission, "Escort", "E"), choice(surveyMission, "Survey", "X"), choice(patrolMission, "Patrol", "P"),
 			}}, overlayRow{buttons: []overlayAction{
 				choice(raidMission, "Raid", "A"),
-				{label: fmt.Sprintf("Dispatch %s for %dg (D)", [...]string{"trade ship", "survey", "convoy", "escort", "patrol", "raid"}[gs.order.mission], gs.order.cost()), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
+				{label: dispatch([...]string{"trade ship", "survey", "convoy", "escort", "patrol", "raid"}[gs.order.mission], gs.order.cost()), minWidth: widestLabel(dispatch("trade ship", 88)), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.dispatch},
 			}})
 		}
 	}
