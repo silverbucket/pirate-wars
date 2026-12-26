@@ -15,6 +15,7 @@ Forty captains and 150 officers. This page is the brief for painting them. `cast
 - **Give each person their own clothes and colours.** Use hats, scarves and earrings sparingly.
 - **A captain keeps their clothes, damage, signature things and backdrop at every age.** Only wear, weight, skin, hair and mood change. Paint the captain on a transparent background and lay all five ages over one backdrop.
 - **Paint one person per image.** Painting a whole sheet at once is how everyone ended up alike.
+- **Cut them out again.** After changing a sheet, run `scripts/cut-portraits/run.sh` so people stand properly on the quay.
 
 ## In the game
 
