@@ -404,7 +404,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 	}
 	glass := "No spyglass yet. Ask in a harbour tavern."
 	if c.hasGlass() {
-		glass = "Your spyglass shows a ship’s cargo and hands."
+		glass = "Your spyglass examines ships up to 10 tiles away. It shows cargo and hands."
 	}
 	rows := []overlayRow{card, {kind: rowSection, text: "What you want"},
 		{kind: rowCallout, height: 58, icon: hatIcon, text: gs.ambitionStatus(), subtext: goalFor(p.Background).hint}}

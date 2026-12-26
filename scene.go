@@ -269,9 +269,17 @@ func (gs *GameState) tickScene() {
 		return
 	}
 	gs.sceneAge++
-	if inpututil.KeyPressDuration(ebiten.KeyEnter) >= sceneSkip {
+	if gs.sceneSkipHeld(inpututil.KeyPressDuration(ebiten.KeyEnter), ebiten.IsKeyPressed(ebiten.KeyAlt)) {
 		gs.skipPages()
 	}
+}
+
+// Releasing Alt first must not turn a display shortcut into a scene skip.
+func (gs *GameState) sceneSkipHeld(ticks int, alt bool) bool {
+	if ticks <= 1 {
+		gs.sceneAltEnter = ticks == 1 && alt
+	}
+	return ticks >= sceneSkip && !gs.sceneAltEnter
 }
 
 func (gs *GameState) skipPages() {

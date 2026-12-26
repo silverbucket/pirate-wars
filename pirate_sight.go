@@ -137,6 +137,7 @@ func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
 		}
 	}
 	if d > hullRange {
+		at, _ := gs.farBoard(p.Ship)
 		s := sail{at: at, pos: p.Ship.GetPos(), title: title}
 		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
 		return

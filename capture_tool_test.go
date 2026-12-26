@@ -70,6 +70,18 @@ func (c *captureRunner) Draw(screen *ebiten.Image) {
 	if c.wait < 2 {
 		return
 	}
+	// Include the final frame around fixed-size pages at the requested size.
+	if w, h := toolWindow(); screen.Bounds().Size() != image.Pt(w, h) {
+		final := ebiten.NewImage(w, h)
+		defer final.Deallocate()
+		sw, sh := float64(screen.Bounds().Dx()), float64(screen.Bounds().Dy())
+		scale := min(float64(w)/sw, float64(h)/sh)
+		var geo ebiten.GeoM
+		geo.Scale(scale, scale)
+		geo.Translate((float64(w)-sw*scale)/2, (float64(h)-sh*scale)/2)
+		c.gs.DrawFinalScreen(final, screen, geo)
+		screen = final
+	}
 	b := screen.Bounds()
 	pix := make([]byte, 4*b.Dx()*b.Dy())
 	screen.ReadPixels(pix)
@@ -198,6 +210,18 @@ func TestMain(m *testing.M) {
 			{name: "pursuit-alongside", setup: func(gs *GameState) {
 				pos := gs.player.GetPos()
 				gs.quarry().SetPos(common.Coordinates{X: pos.X + 1, Y: pos.Y + 1})
+			}},
+			{name: "far-pirate", setup: func(gs *GameState) {
+				*gs = *base()
+				at := gs.player.GetPos()
+				at.X += hullRange + 1
+				gs.pirate.Ship.SetPos(at)
+				at.Y += 5
+				gs.npcs.GetList()[0].SetPos(at)
+				at.X, at.Y = at.X-5, at.Y-10
+				gs.npcs.GetList()[1].SetPos(at)
+				gs.sighted = sightings{}
+				gs.tickSightings()
 			}},
 			{name: "scene-defeat-long-name", setup: func(gs *GameState) {
 				*gs = *base()
@@ -526,6 +550,10 @@ func TestMain(m *testing.M) {
 				},
 			},
 			{
+				name:  "12c-options",
+				setup: func(gs *GameState) { *gs = *base(); ViewType = world.ViewTypeTitle; gs.openOptions() },
+			},
+			{
 				name: "13-paused-sailing",
 				setup: func(gs *GameState) {
 					*gs = *base()
@@ -839,7 +867,8 @@ func TestMain(m *testing.M) {
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}
-	ebiten.SetWindowSize(runner.gs.Layout(0, 0))
+	ebiten.SetWindowSize(toolWindow())
+	ebiten.SetScreenClearedEveryFrame(false)
 	ebiten.SetWindowTitle("Pirate Wars Capture")
 	opts := &ebiten.RunGameOptions{InitUnfocused: true}
 	if err := ebiten.RunGameWithOptions(runner, opts); err != nil && err != ebiten.Termination {

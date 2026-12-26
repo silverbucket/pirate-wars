@@ -272,7 +272,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	dst.Fill(menuInk)
 	wx, wy := facingVector(gs.wind.Facing)
 	look := world.DuelLook{Time: v.clock, WindX: wx, WindY: wy, Breeze: float64(gs.wind.Strength) / 3, Reduced: gs.settings.ReducedMotion}
-	water := dst.SubImage(image.Rect(0, 0, window.Window.Width, shipsWater)).(*ebiten.Image)
+	water := dst.SubImage(image.Rect(0, 0, window.Page.Width, shipsWater)).(*ebiten.Image)
 	v.scene.Sea(water, v.clock*3, 0, look, nil, 0, 0, 1)
 
 	near := gs.alongside(p)
@@ -290,7 +290,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	} else {
 		drawTextCentered(water, gs.alongsideReason(p), 900, herMoor.Y, gfx.FaceTitle(), colorText)
 	}
-	fillRect(dst, image.Rect(0, 0, window.Window.Width, 62), nrgba(5, 19, 21, 190))
+	fillRect(dst, image.Rect(0, 0, window.Page.Width, 62), nrgba(5, 19, 21, 190))
 	drawTextFace(dst, "Your ships", 24, 12, gfx.FaceTitle(), menuGold)
 	drawTextFace(dst, fmt.Sprintf("%s   ·   %d gold", gs.shipsSummary(), gs.hold.Gold), 190, 21, gfx.FaceMedium(), colorText)
 
@@ -317,7 +317,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			line, ink = b.disabledReason, colorWarn
 		}
 	}
-	drawTextCentered(dst, line, window.Window.Width/2, 684, gfx.FaceHeading(), ink)
+	drawTextCentered(dst, line, window.Page.Width/2, 684, gfx.FaceHeading(), ink)
 	for _, b := range gs.buttons {
 		gs.drawMenuButton(dst, b)
 	}

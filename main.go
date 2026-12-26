@@ -34,13 +34,6 @@ import (
 
 var ViewType = world.ViewTypeMainMap
 
-// The command deck covers the lower edge of the sailing viewport.
-var (
-	viewportRect  = image.Rect(0, 0, window.ViewPort.Dimensions.Width, window.ViewPort.Dimensions.Height)
-	actionBarRect = image.Rect(0, window.Window.Height-window.ActionMenu.Height, window.Window.Width, window.Window.Height)
-	sidePanelRect = image.Rect(window.Window.Width-window.SidePanel.Width, 0, window.Window.Width, actionBarRect.Min.Y)
-)
-
 type GameState struct {
 	pirateRoutes             map[string]*pirateRoute // Ways home to each port they use.
 	pirates                  []*pirateState
@@ -153,6 +146,7 @@ type GameState struct {
 	scene          scene
 	told           map[string][]int // Recent wordings by slot, so scenes do not repeat.
 	sighted        sightings
+	sceneAltEnter  bool
 	sceneAge       int // Frames the current page has been open. Presentation only.
 	duel           *duel
 	notoriety      int
@@ -168,25 +162,26 @@ type GameState struct {
 	navy           *navalPatrol
 	cutter         *customsCutter
 
-	buttons        []button
-	auxTargets     []auxHitTarget
-	dockFocus      dockPage
-	menuFocus      image.Rectangle
-	focusPointer   image.Point
-	merchantSel    int
-	merchantQty    int
-	tavernVisited  bool
-	helpReturnView int
-	travelRate     int
-	collectStops   bool
-	pendingStop    Stop
-	tickProgress   int
-	minimapTex     *ebiten.Image
-	survey         survey
-	wrecks         []wreck
-	rainFrame      int
-	chartCursor    *common.Coordinates
-	preview        *passagePreview
+	buttons           []button
+	auxTargets        []auxHitTarget
+	dockFocus         dockPage
+	menuFocus         image.Rectangle
+	focusPointer      image.Point
+	merchantSel       int
+	merchantQty       int
+	tavernVisited     bool
+	optionsReturnView int
+	helpReturnView    int
+	travelRate        int
+	collectStops      bool
+	pendingStop       Stop
+	tickProgress      int
+	minimapTex        *ebiten.Image
+	survey            survey
+	wrecks            []wreck
+	rainFrame         int
+	chartCursor       *common.Coordinates
+	preview           *passagePreview
 
 	// notice is the transient banner shown for commands that would otherwise
 	// fail silently.
@@ -366,16 +361,24 @@ func (gs *GameState) worldTick() {
 func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	list := gs.npcs.GetList()
 	visible := make([]entities.AvatarReadOnly, 0, len(list))
-	if gs.navyRange() <= hullRange {
-		visible = append(visible, gs.navy)
+	// A large window shows water past the range where the lookout can tell one
+	// ship from another. Out there every hull looks alike.
+	add := func(ship entities.AvatarReadOnly, known bool) {
+		if !known {
+			ship = world.Distant{AvatarReadOnly: ship}
+		}
+		visible = append(visible, ship)
+	}
+	if d := gs.navyRange(); d <= sailRange {
+		add(gs.navy, d <= hullRange)
 	}
 	for _, p := range gs.pirates {
-		if gs.rangeToPirate(p) <= hullRange {
-			visible = append(visible, p.Ship)
+		if d := gs.rangeToPirate(p); d <= sailRange {
+			add(p.Ship, d <= hullRange)
 		}
 	}
 	for i := range list {
-		visible = append(visible, &list[i])
+		add(&list[i], gs.canExamine(list[i].GetPos()))
 	}
 	if f := gs.fleet; f.AtSea {
 		ship := entities.CreateAvatarWithID(common.SloopID, f.Position, common.ShipWhite, colorBrass)
@@ -413,6 +416,9 @@ func (gs *GameState) Update() error {
 	}
 
 	gs.acceptDrop()
+	if desktop {
+		gs.syncFullscreen(ebiten.IsFullscreen())
+	}
 	gs.watchWindow()
 	if gs.quitting {
 		// Termination unwinds Ebiten cleanly and lets main flush the logger,
@@ -454,6 +460,9 @@ func (gs *GameState) watchWindow() {
 
 // Draw implements ebiten.Game.
 func (gs *GameState) Draw(screen *ebiten.Image) {
+	if canvas != gs.wantedCanvas() {
+		return // The view just changed. Hold the last frame until Layout catches up.
+	}
 	screen.Fill(colorBgDeep)
 
 	if draw := views[ViewType].draw; draw != nil {
@@ -556,11 +565,6 @@ func drawViewportVignette(screen *ebiten.Image, r image.Rectangle) {
 	}
 }
 
-// Layout implements ebiten.Game.
-func (gs *GameState) Layout(int, int) (int, int) {
-	return window.Window.Width, window.Window.Height
-}
-
 // drawViewportPortLabels places crisp floating nameplates anchored to the
 // renderer's smoothed camera so labels glide seamlessly with their towns.
 func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town.Town) {
@@ -615,6 +619,7 @@ func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town
 const (
 	minimapHeaderHeight = 40
 	minimapLegendHeight = 32
+	chartColumn         = 204
 )
 
 // drawMinimap renders the world chart framed by dedicated top header and bottom
@@ -791,14 +796,9 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 func (gs *GameState) minimapBounds() image.Rectangle {
 	region := overlayRegion()
 	chromeH := minimapHeaderHeight + minimapLegendHeight
-	side := window.MiniMapArea.Height
-
-	scale := 1.0
-	if avail := float64(region.Dy() - chromeH - 12); avail < float64(side) {
-		scale = avail / float64(side)
-	}
-	w := int(float64(window.MiniMapArea.Width) * scale)
-	h := int(float64(side) * scale)
+	// Leave a column each side for the port list and the course.
+	w := min(region.Dy()-chromeH-12, region.Dx()-2*chartColumn)
+	h := w
 
 	originX := region.Min.X + (region.Dx()-w)/2
 	originY := region.Min.Y + (region.Dy()-chromeH-h)/2
@@ -833,8 +833,6 @@ func main() {
 	logger, closeLogger := createLogger(level)
 	defer closeLogger()
 	logger.Info("Starting...")
-	logger.Info(fmt.Sprintf("Window Dimensions %+v", window.Window))
-	logger.Info(fmt.Sprintf("Viewable Area %+v", window.ViewPort))
 
 	gs := newVoyage(logger, *seed)
 	gs.storageNote = storage.Warning()
@@ -851,11 +849,17 @@ func main() {
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 
-	ebiten.SetWindowSize(window.Window.Width, window.Window.Height)
+	ebiten.SetWindowSize(window.Page.Width, window.Page.Height)
+	ebiten.SetWindowSizeLimits(window.Page.Width/2, window.Page.Height/2, -1, -1)
 	ebiten.SetWindowTitle("Pirate Wars")
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowIcon(windowIcons())
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.MaximizeWindow()
+	if desktop && gs.settings.Fullscreen {
+		ebiten.SetFullscreen(true)
+	}
+	ebiten.SetScreenClearedEveryFrame(false) // Draw holds the last frame while the canvas changes.
 
 	if err := ebiten.RunGame(gs); err != nil && !errors.Is(err, ebiten.Termination) {
 		log.Fatalf("pirate-wars exited: %v", err)

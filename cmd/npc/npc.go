@@ -355,11 +355,10 @@ func TestNpcsWith(npcs ...Npc) *Npcs {
 	return &Npcs{list: npcs, rng: rand.New(rand.NewPCG(1, 2)), logger: zap.NewNop().Sugar()}
 }
 
-func (ns *Npcs) GetVisible(c common.Coordinates, vr window.Dimensions) Npcs {
-	vp := window.GetViewportRegion(c)
+func (ns *Npcs) GetVisible(area window.Region) Npcs {
 	sorted := Npcs{}
 	for _, ship := range ns.list {
-		if vp.IsPositionWithin(ship.GetPos()) {
+		if area.IsPositionWithin(ship.GetPos()) {
 			sorted.list = append(sorted.list, ship)
 		}
 	}

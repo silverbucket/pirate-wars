@@ -479,7 +479,7 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	}
 	rows = append(rows, gs.tavernSpecialRows()...)
 	if !gs.company.hasGlass() {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A fisher is giving away a brass spyglass", subtext: "It’s free. Examine a ship (X) to see its cargo and crew. On a hunt, you spot ships a tile farther.", buttons: []overlayAction{{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A fisher is giving away a brass spyglass", subtext: "Examine ships (X) 10 tiles away, not 8, and see their cargo and crew. Hunts spot ships a tile farther.", buttons: []overlayAction{{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass}}})
 	}
 	if row, ok := gs.contrabandRow(); ok {
 		rows = append(rows, row)

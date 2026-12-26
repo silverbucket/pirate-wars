@@ -9,6 +9,13 @@ The browser version needs a web server. With Python installed, open a
 terminal in its folder, run  python3 -m http.server 8017  and visit
 http://localhost:8017. Always use the same address to find your saves.
 
+The window fills your desktop. Drag its edges to resize it. A larger
+window shows more of the sea. Press Alt+Enter (Option+Return on Mac)
+or F11 to enter or leave full screen. The game remembers your choice.
+In a browser, use the browser’s full-screen controls instead.
+Open Options with F2 on the title screen, in Help or on the quay.
+M changes motion and Escape takes you back.
+
 First voyage
 Press Enter, choose a past and take command. Press Enter again to go
 ashore at Moon Key. The quay shows a few things at a time. E shows them all.

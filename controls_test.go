@@ -8,6 +8,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -271,7 +272,7 @@ func TestExamineWithNothingInSightSaysSo(t *testing.T) {
 	if ViewType == world.ViewTypeExamine {
 		t.Fatal("examine should not open with nothing in sight")
 	}
-	if got := gs.activeNotice(); !strings.Contains(got, "Nothing in sight") {
+	if got := gs.activeNotice(); !strings.Contains(got, "Nothing within 8 tiles") {
 		t.Fatalf("examine with nothing in sight should say so, got %q", got)
 	}
 }
@@ -281,7 +282,7 @@ func emptyOceanAwayFromTowns(gs *GameState) common.Coordinates {
 	for x := 1; x < 200; x++ {
 		for y := 1; y < 200; y++ {
 			c := common.Coordinates{X: x, Y: y}
-			if gs.world.IsPassableByBoat(c) && len(gs.towns.GetVisible(c)) == 0 {
+			if gs.world.IsPassableByBoat(c) && len(gs.towns.GetVisible(window.Around(c, nakedEye))) == 0 {
 				return c
 			}
 		}

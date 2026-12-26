@@ -67,6 +67,8 @@ cd pirate-wars
 | On your desktop | `make`, then `./pirate-wars` |
 | In your browser | `make play-web`, then open <http://localhost:8017> |
 
+The window fills your desktop, and a bigger one shows more sea. On the desktop, press **Alt+Enter** or **F11** for full screen.
+
 **Don't want to build it?** [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic) has ready-made downloads for Apple silicon Macs, Windows and the browser. It's an older version with a bigger sea and no longer gets updates. Your computer may warn that the publisher is unknown.
 
 The game saves itself in port, each month at sea and when you quit. Browser saves stay in that browser, so save a captain to a file if you'd hate to lose them.

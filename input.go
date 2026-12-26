@@ -12,6 +12,7 @@ import (
 	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/user_action"
+	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -167,7 +168,7 @@ func (m *GameState) actionFocusPage() bool {
 			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet, dockPageLessons, dockPagePirates:
 			return true
 		}
-	case world.ViewTypeVoyage:
+	case world.ViewTypeVoyage, world.ViewTypeOptions:
 		return true
 	}
 	return false
@@ -234,7 +235,7 @@ func (m *GameState) focusAction(key string) bool {
 		m.refreshActionBar()
 		// Repeated purchases and cycling a watch order stay on the same control.
 		for _, b := range m.buttons {
-			if (b.enabled || ViewType == world.ViewTypeCreator) && b.rect == chosen.rect && b.label == chosen.label {
+			if (b.enabled || ViewType == world.ViewTypeCreator) && b.rect == chosen.rect && (b.label == chosen.label || ViewType == world.ViewTypeOptions) {
 				m.menuFocus = b.rect
 				break
 			}
@@ -252,6 +253,10 @@ func (m *GameState) focusAction(key string) bool {
 
 // handleKeyPress routes one key through the current view’s key map.
 func (m *GameState) handleKeyPress(name string) {
+	if desktop && name == "Fullscreen" {
+		toggleFullscreen()
+		return
+	}
 	if m.notice.text == m.focusHint() {
 		m.notice.text = ""
 	}
@@ -590,6 +595,7 @@ func pressedKeyNames() []string {
 	ctrl := ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)
 	shift := ebiten.IsKeyPressed(ebiten.KeyShiftLeft) || ebiten.IsKeyPressed(ebiten.KeyShiftRight)
 
+	alt := ebiten.IsKeyPressed(ebiten.KeyAlt)
 	var names []string
 	for _, k := range inpututil.AppendJustPressedKeys(nil) {
 		if ctrl {
@@ -598,7 +604,7 @@ func pressedKeyNames() []string {
 			}
 			continue
 		}
-		if name := keyName(k, shift); name != "" {
+		if name := displayKey(k, alt, shift); name != "" {
 			names = append(names, name)
 		}
 	}
@@ -641,6 +647,8 @@ func keyName(k ebiten.Key, shift bool) string {
 		return "Escape"
 	case ebiten.KeyF1:
 		return "F1"
+	case ebiten.KeyF2:
+		return "F2"
 	case ebiten.KeyF3:
 		return "F3"
 	case ebiten.KeyDigit8, ebiten.KeyNumpad8:
@@ -931,6 +939,7 @@ func helpKeyMap() KeyMap {
 				m.closeHelp()
 			},
 		},
+		optionsItem(),
 		quitItem(),
 	}
 }
@@ -1051,6 +1060,7 @@ func dockKeyMap() KeyMap {
 			exec:           (*GameState).takeLetter,
 		},
 		logItem(),
+		optionsItem(),
 		quitItem(),
 	}
 }
@@ -1107,11 +1117,12 @@ func examineKeyMap() KeyMap {
 
 // openExamine focuses the ships and towns in sight, or says why it cannot.
 func (m *GameState) openExamine() {
-	npcs := m.npcs.GetVisible(m.player.GetPos(), m.player.GetViewableRange())
-	towns := m.towns.GetVisible(m.player.GetPos())
+	area := window.Around(m.player.GetPos(), m.company.examineRange())
+	npcs := m.npcs.GetVisible(area)
+	towns := m.towns.GetVisible(area)
 	distance := m.pirateRange()
 	if len(npcs.GetList()) == 0 && len(towns) == 0 && distance > hullRange {
-		m.setNotice("Nothing in sight to examine.")
+		m.setNotice(fmt.Sprintf("Nothing within %d tiles to examine.", m.company.examineRange()))
 		return
 	}
 
