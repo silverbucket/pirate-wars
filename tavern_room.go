@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"hash/fnv"
 	"image"
@@ -276,35 +275,10 @@ func (gs *GameState) tavernFaceFor(seat tavernSeat) int {
 	return faces[start]
 }
 
-// tavernCutout lifts one person off a portrait sheet, using its mask.
 func tavernCutout(cell int) *ebiten.Image {
-	key := "guest-" + strconv.Itoa(cell)
-	if img := menuSheets[key]; img != nil {
-		return img
-	}
-	decode := func(name string) image.Image {
-		img, _, err := image.Decode(bytes.NewReader(menuFile(name)))
-		if err != nil {
-			panic(err)
-		}
-		return img
-	}
-	file := portraits[cell/25].file
-	sheet, mask := decode(file), decode("cut-"+strings.TrimSuffix(file, ".jpg")+".png")
+	sheet := cutSheet(portraits[cell/25].file)
 	w := sheet.Bounds().Dx() / 5
-	left, top := cell%5*w, cell%25/5*w
-	out := image.NewRGBA(image.Rect(0, 0, w, w))
-	for y := range w {
-		for x := range w {
-			a, _, _, _ := mask.At(left+x, top+y).RGBA()
-			// Soften hats and shoulders that run off the painting.
-			a = a * uint32(min(10, x, w-1-x, y)) / 10
-			r, g, b, _ := sheet.At(left+x, top+y).RGBA()
-			out.SetRGBA(x, y, color.RGBA{uint8(r * a / 0xffff >> 8), uint8(g * a / 0xffff >> 8), uint8(b * a / 0xffff >> 8), uint8(a >> 8)})
-		}
-	}
-	menuSheets[key] = ebiten.NewImageFromImage(out)
-	return menuSheets[key]
+	return sheet.SubImage(image.Rect(0, 0, w, w).Add(image.Pt(cell%5*w, cell%25/5*w))).(*ebiten.Image)
 }
 
 type tavernLine struct {
@@ -342,16 +316,12 @@ func (gs *GameState) drawTavern(dst *ebiten.Image) {
 	}
 	// Notices take the top row, so the port name sits below them.
 	drawTextFace(dst, gs.dockTavernScreen().title, 40, 54, menuHeading, menuGold)
-	gold := fmt.Sprintf("%d gold", gs.hold.Gold)
-	if gs.stores.Reserve {
-		gold = fmt.Sprintf("%dg free", gs.spendableGold())
-	}
 	rations := fmt.Sprintf("%d rations", gs.stores.Food)
 	if gs.stores.Food == 1 {
 		rations = "1 ration"
 	}
 	drawTextRight(dst, gs.dateLine(), 1240, 18, gfx.FaceMedium(), colorText)
-	drawTextRight(dst, fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), rations), 1240, 38, gfx.FaceHeading(), menuGold)
+	drawTextRight(dst, fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gs.goldLine(), gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), rations), 1240, 38, gfx.FaceHeading(), menuGold)
 
 	talk := gs.tavernTalk()
 	guests := gs.tavernGuests()
