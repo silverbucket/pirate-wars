@@ -19,7 +19,7 @@ func (gs *GameState) checkIntercept() {
 		return
 	}
 	if ship := gs.quarry(); ship != nil && common.IsPositionAdjacent(gs.player.GetPos(), ship.GetPos()) {
-		gs.stopCourse("Alongside · H to hail or Space to resume")
+		gs.stopCourse(gs.hailHint(ship.GetID(), "Alongside · H to hail or Space to resume"))
 		gs.paused = true
 	}
 }

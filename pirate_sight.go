@@ -10,6 +10,7 @@ import (
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -45,6 +46,15 @@ func (gs *GameState) pirateReport(d int) (title, detail string) {
 	if d <= flagRange {
 		title = p.Ship.GetName()
 	}
+	if p.Mode == "signal" {
+		if gs.canDivertPirate() {
+			if ViewType == world.ViewTypeExamine {
+				return title, "X to exit · H to fight"
+			}
+			return title, "H · Fight for trader"
+		}
+		return title, "Hook · Demanding cargo"
+	}
 	detail = "Hook · " + common.FacingLabel(p.Ship.GetFacing())
 	if d <= loadRange {
 		detail += " · " + gs.pirateLoad()
@@ -58,6 +68,8 @@ func (gs *GameState) pirateLookout() (string, string, string) {
 	note := fmt.Sprintf("Pirate sloop · %s · %d tiles", compass(gs.player.GetPos(), gs.pirate.Ship.GetPos()), d)
 	if gs.pirateClosing() {
 		note += "\nClosing on your cargo"
+	} else if d <= hullRange && gs.pirate.Mode == "signal" {
+		note += "\nHail alongside to fight"
 	}
 	return title, detail, note
 }

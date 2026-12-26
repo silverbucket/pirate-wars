@@ -74,3 +74,6 @@ func (ns *Npcs) Decide(player Contact, battle Engagement) {
 		n.intent = n.decide(player, battle)
 	}
 }
+
+// Signal suspends this tick's delivery without changing the route.
+func (n *Npc) Signal() { n.intent = Intent{Goal: Wait} }

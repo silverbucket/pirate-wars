@@ -86,7 +86,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | planned |
 | | **Gate 5: the owner plays a later-life save to retirement** | | | |
 | | **Stage F · Nations and names** | | | |
-| 45 | WP-2 | Pirates rob traders, and markets feel it | WP-1 | planned |
+| 45 | WP-2 | Pirates rob traders, and markets feel it | WP-1 | [playable](evidence/wp-2-crossing.md) |
 | 46 | WP-3 | News carried by witnesses | WP-2, CA-1, TP-8 | planned |
 | 47 | WP-4 | Lasting friends and enemies | WP-3 | planned |
 | 48 | WP-5 | Taking sides in a war | WP-4 | planned |

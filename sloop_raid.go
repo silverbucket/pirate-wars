@@ -33,7 +33,7 @@ func (gs *GameState) raidMerchant() {
 	ships := gs.npcs.GetList()
 	for i := range ships {
 		n := &ships[i]
-		if n.GetFlag() != flag || n.Response() != npc.NoDemand || n.TraderAmount() < 2 || !closeTo(f.Position, n.GetPos(), raidRange) {
+		if gs.signalling(n.GetID()) || n.GetFlag() != flag || n.Response() != npc.NoDemand || n.TraderAmount() < 2 || !closeTo(f.Position, n.GetPos(), raidRange) {
 			continue
 		}
 		// Leave personal encounters and named bounties to the flagship.

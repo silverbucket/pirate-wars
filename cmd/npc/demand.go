@@ -11,6 +11,7 @@ const (
 	Refused
 	Claimed
 	SafePassage
+	Robbed
 )
 
 func (n *Npc) Response() DemandResponse { return n.response }
@@ -68,4 +69,15 @@ func (n *Npc) GrantPassage(captain int) bool {
 	}
 	n.response = SafePassage
 	return true
+}
+
+// PayPirate marks this shipment separately from a player's prize.
+func (n *Npc) PayPirate(room int) int {
+	if n.response != NoDemand || n.traderAmount < 2 || room <= 0 {
+		return 0
+	}
+	taken := min(room, n.traderAmount/2)
+	n.traderAmount -= taken
+	n.response = Robbed
+	return taken
 }

@@ -771,3 +771,55 @@ func TestTrimmedCareerKeepsFormatFourCheckpoint(t *testing.T) {
 		t.Fatal("accepted a new-format file without career totals")
 	}
 }
+
+func TestPirateCrossingKeepsFormatSixCheckpoint(t *testing.T) {
+	keepView(t)
+	dir := t.TempDir()
+	old, err := os.ReadFile("docs/plan/evidence/wp-1-crane.sav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "career-f6-c3-abcd-current.sav")
+	if err := os.WriteFile(path, old, 0600); err != nil {
+		t.Fatal(err)
+	}
+	gs := atTitle(t, dir, 2)
+	press(gs, "Enter")
+	if gs.saves.id != "abcd" || gs.pirate == nil {
+		t.Fatal("could not resume format 6")
+	}
+	if err := gs.writeCareer(); err != nil {
+		t.Fatal(err)
+	}
+	current, err := os.ReadFile(filepath.Join(dir, careerFile("abcd", currentSave)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h, ok := readHeader(current); !ok || h.Format <= 6 {
+		t.Fatal("new voyage is still visible to the format 6 reader")
+	}
+	if kept, err := os.ReadFile(path); err != nil || !bytes.Equal(old, kept) || len(listCareers(dir)) != 1 {
+		t.Fatal("lost or duplicated the old career")
+	}
+}
+
+func TestRepeatStagedCrossing(t *testing.T) {
+	keepView(t)
+	dir := t.TempDir()
+	data, err := os.ReadFile("docs/plan/evidence/wp-2-crossing.sav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gs := atTitle(t, dir, 2)
+	gs.importFiles(fstest.MapFS{"crossing.sav": {Data: data}})
+	gs = atTitle(t, dir, 2)
+	press(gs, "R", "X", "X")
+	if len(listCareers(dir)) != 0 {
+		t.Fatal("staged career still present")
+	}
+	gs.importFiles(fstest.MapFS{"crossing.sav": {Data: data}})
+	press(gs, "Enter")
+	if !gs.canDivertPirate() {
+		t.Fatal("could not replay the crossing")
+	}
+}

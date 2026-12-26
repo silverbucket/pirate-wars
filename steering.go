@@ -149,7 +149,7 @@ func (gs *GameState) obstruction() string {
 	ships := gs.npcs.GetList()
 	for i := range ships {
 		if ships[i].GetPos() == next {
-			return "Ship ahead · H to hail"
+			return gs.hailHint(ships[i].GetID(), "Ship ahead · H to hail")
 		}
 	}
 	return ""

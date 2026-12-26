@@ -327,7 +327,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		title, detail, icon = fmt.Sprintf("Bounty · %dg", bountyPay), target.GetName(), coinIcon
 		note = tileBearing(gs.player.GetPos(), target.GetPos()) + " · X to examine"
 		if common.IsPositionAdjacent(gs.player.GetPos(), target.GetPos()) {
-			note = "Alongside · H to hail"
+			note = gs.hailHint(target.GetID(), "Alongside · H to hail")
 		}
 	} else if gs.course.Active {
 		title, detail = gs.courseLabel(), "Helm · "+gs.company.helmName()

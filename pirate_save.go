@@ -52,7 +52,16 @@ func (gs *GameState) restorePirate(s *pirateSave) bool {
 		}
 		space -= a
 	}
+	if p.Mode != "return" && p.Cargo != [3]int{} || p.Mode != "signal" && p.ResolveTick != 0 {
+		return false
+	}
 	switch p.Mode {
+	case "signal":
+		target := gs.npcs.GetByID(p.Target)
+		left := p.ResolveTick - gs.clock.CurrentTick()
+		if target == nil || target.Response() != npc.NoDemand || target.TraderAmount() < 2 || p.Running || left < 1 || left > signalTicks || !common.IsPositionAdjacent(n.Position, target.GetPos()) {
+			return false
+		}
 	case "close", "flee":
 		if p.Target != gs.player.GetID() && gs.npcs.GetByID(p.Target) == nil {
 			return false

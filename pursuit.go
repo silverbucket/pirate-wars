@@ -127,7 +127,7 @@ func (gs *GameState) drawPursuit(screen *ebiten.Image, ship *npc.Npc, card image
 	trend, ink := "Tracking", colorText
 	switch {
 	case common.IsPositionAdjacent(from, to):
-		trend, ink = "H · Hail", colorGood
+		trend, ink = gs.hailHint(ship.GetID(), "H · Hail"), colorGood
 	case gs.pursuit.Trend < 0:
 		trend, ink = "Closing", colorGood
 	case gs.pursuit.Trend > 0:

@@ -15,18 +15,18 @@ const castOffTicks = 8
 // The ship lives in the traffic grid. These are the captain's orders and
 // observations, independent of any currently open screen.
 type pirateState struct {
-	Ship               *npc.Npc `json:"-"`
-	Ports              [2]string
-	Leg                int
-	Home, Mode, Target string
-	Cargo              [3]int
-	Seen               common.Coordinates
-	Heading            common.Facing
-	Blind, Elapsed     int
-	LastSight          common.Coordinates
-	SightTick          int
-	Ignore             map[string]int
-	Running            bool
+	Ship                   *npc.Npc `json:"-"`
+	Ports                  [2]string
+	Leg                    int
+	Home, Mode, Target     string
+	Cargo                  [3]int
+	Seen                   common.Coordinates
+	Heading                common.Facing
+	Blind, Elapsed         int
+	LastSight              common.Coordinates
+	SightTick, ResolveTick int
+	Ignore                 map[string]int
+	Running                bool
 }
 
 func (gs *GameState) pirateRange() int {
@@ -67,6 +67,7 @@ func (gs *GameState) releasePirate() {
 		p.Ignore[p.Target] = gs.clock.CurrentTick() + 60
 	}
 	p.Target, p.Elapsed, p.Blind, p.Running = "", 0, 0, false
+	p.ResolveTick = 0
 	p.Mode = "cruise"
 	if p.Cargo != [3]int{} || p.Ship.Condition().Repairs() > 0 {
 		p.Mode = "return"
@@ -87,7 +88,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 			delete(p.Ignore, id)
 		}
 	}
-	if p.Mode == "return" || p.Mode == "fight" || p.Mode == "hail" {
+	if p.Mode == "signal" || p.Mode == "return" || p.Mode == "fight" || p.Mode == "hail" {
 		return false
 	}
 	from := p.Ship.GetPos()
@@ -139,7 +140,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 	list := gs.npcs.GetList()
 	for i := range list {
 		n := &list[i]
-		if tilesApart(from, n.GetPos()) <= loadRange {
+		if tilesApart(from, n.GetPos()) <= loadRange && n.Response() == npc.NoDemand {
 			consider(n.Contact(), n.Condition(), n.TraderAmount())
 		}
 	}
@@ -174,10 +175,6 @@ func (gs *GameState) pirateContact() {
 		return
 	}
 	if p.Target != gs.player.GetID() {
-		// Trader encounters end at contact until WP-2 settles their cargo.
-		if n := gs.npcs.GetByID(p.Target); n == nil || tilesApart(p.Ship.GetPos(), n.GetPos()) <= 1 {
-			gs.releasePirate()
-		}
 		return
 	}
 	if d > 1 || ViewType != world.ViewTypeMainMap || gs.resting() {

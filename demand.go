@@ -114,6 +114,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			row.subtext = "“We’ll remember you. Hail us after delivery.”"
 		}
 		row.accentColor = colorGood
+	case ship.Response() == npc.Robbed:
+		row.text = "Robbed by Silas Crane"
+		row.subtext = "“He took half. We’ll bring the rest to port.”"
 	case ship.Response() == npc.Claimed:
 		row.text = "Prize aboard"
 		row.subtext = "The trader keeps the rest. No further demands on this leg."
@@ -189,7 +192,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 // After a claim the cargo is fungible, so quote the whole stack aboard.
 func (gs *GameState) prizeQuote(ship *npc.Npc) (kpiCell, bool) {
 	port := gs.adjacentDockTown()
-	if port == nil || ship.Response() == npc.SafePassage {
+	if port == nil || ship.Response() == npc.Robbed || ship.Response() == npc.SafePassage {
 		return kpiCell{}, false
 	}
 	good := ship.TraderGood()
