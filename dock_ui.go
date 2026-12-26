@@ -128,9 +128,12 @@ func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.G
 	}
 	simMarket := *market
 	simCargo := gs.hold.Cargo
-	simGold := gs.hold.Gold
-	n := economy.SellToTown(&simMarket, &simCargo, &simGold, gs.economyCfg, good, want)
-	return n, simGold - gs.hold.Gold, ""
+	proceeds := 0
+	n := economy.SellToTown(&simMarket, &simCargo, &proceeds, gs.economyCfg, good, want)
+	if proceeds > gs.goldRoom() {
+		return 0, 0, "No room for the payment."
+	}
+	return n, proceeds, ""
 }
 
 func (gs *GameState) buyGoodAtDock(good economy.Good) {
@@ -557,7 +560,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		})
 	}
 	rows = append(rows, gs.capstanRow())
-	actions = append(actions, overlayAction{label: "Home port (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }})
+	actions = append(actions, overlayAction{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }})
 	actions = append(actions, overlayAction{label: "Fleet (L)", style: btnInfo, do: gs.openFleet})
 	actions = append(actions, overlayAction{
 		label: "Back (Esc)",

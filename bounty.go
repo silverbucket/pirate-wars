@@ -120,14 +120,14 @@ func (gs *GameState) collectBounty() {
 		return
 	}
 	n := gs.npcs.GetByID(gs.bounty.Ship)
-	gs.hold.Gold += bountyPay
+	paid := gs.creditGold(bountyPay)
 	gs.bounty = bounty{}
 	name := "Prize ship"
 	if n != nil { // She may have been sunk since.
 		name = n.GetName()
 	}
-	msg := fmt.Sprintf("Bounty paid · %s · +%dg", name, bountyPay)
-	gs.record(logEntry{Event: logEvent("Bounty paid · " + name), Gold: bountyPay})
+	msg := fmt.Sprintf("Bounty paid · %s · +%dg", name, paid)
+	gs.record(logEntry{Event: logEvent("Bounty paid · " + name), Gold: paid})
 	gs.setNotice(msg)
 }
 

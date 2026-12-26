@@ -50,6 +50,10 @@ func (gs *GameState) homeKey(key string) bool {
 	if gs.dockTown == nil || gs.dockPage != dockPageHome {
 		return false
 	}
+	if key == "D" || key == "W" {
+		gs.transferGold(key == "D")
+		return true
+	}
 	if h.Port != gs.dockTown.GetID() {
 		switch key {
 		case "B":
@@ -93,7 +97,7 @@ func (gs *GameState) homeKey(key string) bool {
 
 func (gs *GameState) homeScreen() overlayScreen {
 	h := gs.home
-	screen := overlayScreen{title: "Home port", subtitle: gs.dockTown.GetName()}
+	screen := overlayScreen{title: "Strongbox & warehouse", subtitle: gs.dockTown.GetName(), rows: []overlayRow{gs.strongboxRow()}}
 	if h.Port != gs.dockTown.GetID() {
 		action := "Set home"
 		if h.Port != "" {

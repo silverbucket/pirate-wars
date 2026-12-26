@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"maps"
+	"math"
 	"slices"
 
 	"pirate-wars/cmd/common"
@@ -66,6 +67,7 @@ type voyageSave struct {
 	Traders                  []npc.Passage
 	Markets                  map[string][3]int
 	Gold                     int
+	Banked                   int `json:",omitempty"`
 	Cargo                    [3]int
 	Mark                     tavern.Rumor
 	Course                   shipCourse
@@ -112,7 +114,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
-		Markets: make(map[string][3]int), Gold: gs.hold.Gold,
+		Markets: make(map[string][3]int), Gold: gs.hold.Gold, Banked: gs.banked,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
@@ -291,12 +293,12 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.memorialIndex = max(0, len(gs.company.Memorial)-1)
 	}
-	if s.Gold < 0 || !gs.wind.Restore(s.Wind, s.Strength, s.Tick) ||
+	if s.Gold < 0 || s.Banked < 0 || s.Banked > math.MaxInt-s.Gold || !gs.wind.Restore(s.Wind, s.Strength, s.Tick) ||
 		gs.windSource.UnmarshalBinary(s.WindSource) != nil || gs.traderSource.UnmarshalBinary(s.TraderSource) != nil {
 		return nil, errInvalidVoyage
 	}
 	gs.clock = economy.ClockAt(s.Tick)
-	gs.hold.Gold = s.Gold
+	gs.hold.Gold, gs.banked = s.Gold, s.Banked
 	for g, n := range s.Cargo {
 		if n < 0 {
 			return nil, errInvalidVoyage

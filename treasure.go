@@ -120,9 +120,9 @@ func (gs *GameState) dig(c *treasure) {
 		return
 	}
 	c.opened = true
-	gs.hold.Gold += chestGold
-	gs.record(logEntry{Event: "Buried treasure", Gold: chestGold})
-	gs.setNotice(fmt.Sprintf("Silver chest · +%dg · Enter to explore inland", chestGold))
+	paid := gs.creditGold(chestGold)
+	gs.record(logEntry{Event: "Buried treasure", Gold: paid})
+	gs.setNotice(fmt.Sprintf("Silver chest · +%dg · Enter to explore inland", paid))
 }
 
 func (gs *GameState) drawChests(dst *ebiten.Image, chart image.Rectangle) {

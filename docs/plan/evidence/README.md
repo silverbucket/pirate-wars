@@ -10,6 +10,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [naval-duel.md](naval-duel.md) | The duel after NC-2 to NC-7: tactics, tricks, captains, shot, crew, boarding, islands, real voyages, and the numbers changed | Current. Gate 2 passes. |
 | [trader-decisions.md](trader-decisions.md) | TP-7 replay, decision order and tick times | Trader traffic before WP-1 |
 | [year-ashore.md](year-ashore.md) | TP-8 time ashore, delivery and reload checks | Before CA-4 |
+| [strongbox.md](strongbox.md) | CA-4 deposits, withdrawals and a year ashore | Before ship loss |
 | [smaller-sea.md](smaller-sea.md) | ES-1 generation, the three zones and an opening encounter | Chart 3 |
 | [diversions.md](diversions.md) | ES-2 blocked passage and refused buyer, with two playable saves | Chart 3 |
 | [five-crates.md](five-crates.md) | ES-3 buyer reports, letter fees and a playable freight race | Chart 3 |
