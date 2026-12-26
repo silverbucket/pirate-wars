@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -273,5 +274,123 @@ func TestLeavingTheFirstCreatorRestoresTheWorld(t *testing.T) {
 	gs.handleKeyPress("Escape")
 	if ViewType != world.ViewTypeTitle || gs.seed != 7 || gs.guided {
 		t.Fatalf("view %v seed %d guided %v", ViewType, gs.seed, gs.guided)
+	}
+}
+
+func TestOldGuidedSaveSurvivesSavingAgain(t *testing.T) {
+	p := startFirstCareer(t)
+	save := p.gs.snapshot()
+	save.Quay = nil // Written before the short quay existed.
+	for range 2 {
+		gs, err := save.restore(p.gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if gs.shortQuay() {
+			t.Fatal("an older voyage lost its dock pages")
+		}
+		save = gs.snapshot()
+	}
+}
+
+func TestSetSailFollowsTheLetterFromOtherPorts(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	p.keys("J", "W")
+	p.answer("2")
+	other := gs.towns.GetByID(gs.job.destination)
+	for i := range gs.towns.GetTowns() {
+		if town := &gs.towns.GetTowns()[i]; town.GetID() != gs.quay.Home && town.GetID() != gs.job.destination {
+			gs.dockTown = town
+			break
+		}
+	}
+	if want := "Hailey steers for " + other.GetName() + "."; gs.sailingPlan() != want {
+		t.Fatalf("got %q, want %q", gs.sailingPlan(), want)
+	}
+	p.keys("N")
+	if !gs.course.Active || gs.courseLabel() != other.GetName() {
+		t.Fatalf("active %v, course %q", gs.course.Active, gs.courseLabel())
+	}
+}
+
+func TestShortHandedQuayOffersCrew(t *testing.T) {
+	p := startFirstCareer(t)
+	p.gs.company.Hands = 3
+	p.gs.meetOnArrival()
+	if p.gs.job.destination == "" || p.row(dockPageRecruit) == nil {
+		t.Fatal("no way to hire beside an open letter")
+	}
+	p.limits()
+}
+
+func TestTitleOffersOneWayIn(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 7)
+	for _, key := range []string{"Space", "F"} {
+		ViewType = world.ViewTypeTitle
+		gs.handleKeyPress(key)
+		if ViewType != world.ViewTypeTitle || gs.guided {
+			t.Fatalf("%s skipped the first career", key)
+		}
+	}
+	gs.settings.Begun = true
+	gs.handleKeyPress("Space")
+	if ViewType != world.ViewTypeMainMap {
+		t.Fatal("quick voyage lost for good")
+	}
+}
+
+func TestNamesFoundElsewhereAreNotFoundTwice(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	p.keys("W")
+	p.answer("1")
+	gs.achieve(findWreck) // They found them at another wreck.
+	p.keys("N")
+	gs.player.SetPos(gs.firstWreck().pos)
+	gs.player.SetSail(sailing.SailFurled)
+	gs.salvage(gs.firstWreck())
+	if gs.inScene() {
+		t.Fatal("found the same names again")
+	}
+}
+
+func TestBoxWithoutALetterLeadsHome(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	p.keys("W")
+	p.answer("1")
+	if gs.dockFocus != dockPageMenu {
+		t.Fatal("the letter was passed over")
+	}
+	p.keys("N")
+	if gs.courseLabel() != "Wreck" {
+		t.Fatalf("course reads %q", gs.courseLabel())
+	}
+	p.sail()
+	gs.salvage(gs.nearbyWreck())
+	p.answer("1")
+	p.sail()
+	if port := gs.adjacentDockTown(); port == nil || port.GetID() != gs.quay.Home {
+		t.Fatal("the way back did not reach the first port")
+	}
+}
+
+func TestPracticeBattleKeepsTheFirstQuay(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs := newVoyage(zap.NewNop().Sugar(), 7)
+	gs.careers = []careerEntry{{loads: true}}
+	if gs.firstCareer() {
+		t.Fatal("a captain from an earlier build is not a first career")
+	}
+	gs.careers = nil
+	ViewType = world.ViewTypeTitle
+	gs.beginBattleVoyage()
+	gs.careers = []careerEntry{{loads: true}}
+	if !gs.firstCareer() {
+		t.Fatal("the practice battle used up Hailey's quay")
 	}
 }

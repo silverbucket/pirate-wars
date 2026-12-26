@@ -104,10 +104,6 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		if gs.nearbyWreck() != nil {
 			return "Salvage (Enter)"
 		}
-	case "More":
-		if !gs.shortQuay() {
-			return "Fewer (E)"
-		}
 	case "Leave dock":
 		if gs.dockPage != dockPageMenu {
 			return "Back to dock (Esc)"

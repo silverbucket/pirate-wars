@@ -138,8 +138,11 @@ func (gs *GameState) tickSightings() {
 	}
 	before := w.sails
 	w.sails = gs.beyondView()
-	if gs.guided && len(w.sails) > 0 {
-		gs.quay.Seen |= contactReveal
+	if gs.guided && gs.quay.Seen&contactReveal == 0 {
+		inSight := func(n npc.Npc) bool { return tilesApart(gs.player.GetPos(), n.GetPos()) <= flagRange }
+		if len(w.sails) > 0 || slices.ContainsFunc(gs.npcs.GetList(), inSight) {
+			gs.quay.Seen |= contactReveal
+		}
 	}
 	seen := func(s sail) int { return slices.IndexFunc(before, func(o sail) bool { return o.id == s.id }) }
 	// Boards keep their order, so two that share a bearing do not swap places.

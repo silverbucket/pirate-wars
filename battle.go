@@ -67,6 +67,10 @@ func (gs *GameState) validBattle() bool {
 // Open a playable career in the middle of a refused demand. The
 // opponent remains a real trader carrying its original shipment.
 func (gs *GameState) beginBattleVoyage() {
+	if gs.firstCareer() {
+		gs.settings.Tried = true
+		gs.saveSettings()
+	}
 	next := newVoyage(gs.logger, 8)
 	port := next.adjacentDockTown()
 	pos := common.AddDirection(next.player.GetPos(), common.FacingToDelta(common.FacingE))

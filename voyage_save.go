@@ -223,7 +223,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.guided = s.Guided
 	gs.quay.Full = s.Guided // Older saves had no short quay, so hide nothing.
 	if s.Quay != nil {
-		if !s.Guided || s.Quay.Seen&^allReveals != 0 || gs.towns.GetByID(s.Quay.Home) == nil {
+		if !s.Guided || s.Quay.Seen&^allReveals != 0 || s.Quay.Home != "" && gs.towns.GetByID(s.Quay.Home) == nil {
 			return nil, errInvalidVoyage
 		}
 		gs.quay = *s.Quay

@@ -161,7 +161,7 @@ func (gs *GameState) salvage(w *wreck) {
 		return
 	}
 	first, _ := gs.shipmate()
-	told := first != nil && w == gs.firstWreck()
+	told := first != nil && !first.AmbitionDone && w == gs.firstWreck()
 	defer gs.recognizeAmbition(gs.careerProgress())
 	w.recovered = true
 	gs.hold.Gold += wreckGold

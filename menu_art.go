@@ -317,6 +317,9 @@ func (gs *GameState) menuButtons() []button {
 			continue
 		}
 		label := item.barLabel()
+		if item.label == "More" && !gs.shortQuay() {
+			label = "Fewer (E)"
+		}
 		width := menuButtonWidth(label)
 		if item.label == "Quit" {
 			x = actionBarRect.Max.X - width - 44

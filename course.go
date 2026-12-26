@@ -28,6 +28,15 @@ func (gs *GameState) courseLabel() string {
 		return "Hold heading"
 	}
 	if n := len(gs.course.Points); n > 0 {
+		end := gs.course.Points[n-1]
+		for _, w := range gs.wrecks {
+			if gs.guided && w.known && !w.recovered && common.IsPositionAdjacent(end, w.pos) {
+				return "Wreck"
+			}
+		}
+		if port := gs.markedPort(); gs.guided && port != nil && gs.towns.AdjacentTown(end, gs.world) == port {
+			return port.GetName()
+		}
 		if n == 1 {
 			return "1 waypoint"
 		}

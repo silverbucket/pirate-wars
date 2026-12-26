@@ -12,10 +12,11 @@ import (
 var splashTitle = menuFont(146)
 
 func titleKeyMap() KeyMap {
+	seasoned := func(gs *GameState) bool { return !gs.firstCareer() } // One way in, until a career has begun.
 	return KeyMap{
 		{key: []string{"Enter"}, label: "Begin a career", exec: (*GameState).beginCareer},
-		{key: []string{"F"}, label: "The first quay", exec: func(gs *GameState) { gs.beginGuide(); gs.careerBegun() }},
-		{key: []string{"Space"}, label: "Quick voyage", exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
+		{key: []string{"F"}, label: "The first quay", barEnabled: seasoned, exec: func(gs *GameState) { gs.beginGuide(); gs.careerBegun() }},
+		{key: []string{"Space"}, label: "Quick voyage", barEnabled: seasoned, exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
 		{key: []string{"B"}, label: "Battle at Crown Reef", exec: (*GameState).beginBattleVoyage},
 		{key: []string{"R"}, label: "Captains", exec: (*GameState).openCareers},
 		{key: []string{"F1", "?"}, label: "Controls", exec: (*GameState).openHelp},
@@ -43,8 +44,13 @@ func (gs *GameState) titleButtons() []button {
 		height, pitch = 42, 47
 		shown = append([]menuIcon{anchorIcon}, shown...)
 	}
+	row := 0
 	for i, item := range km {
-		r := image.Rect(142, 442, 470, 442+height).Add(image.Pt(0, i*pitch))
+		if !gs.isEnabled(item) {
+			continue
+		}
+		r := image.Rect(142, 442, 470, 442+height).Add(image.Pt(0, row*pitch))
+		row++
 		style := btnGhost
 		if i == 0 {
 			style = btnPrimary

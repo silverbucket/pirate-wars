@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/world"
 )
 
@@ -88,6 +89,9 @@ func (gs *GameState) answerShipmate(toast bool) {
 	gs.scene, gs.menuFocus = scene{}, image.Rectangle{}
 	ViewType = world.ViewTypeDock
 	gs.dockFocus = dockPageSail
+	if !gs.job.accepted {
+		gs.dockFocus = dockPageMenu // The letter is still on the quay.
+	}
 	if h == nil {
 		return
 	}
@@ -167,6 +171,12 @@ func (gs *GameState) wreckOpenedPage() scenePage {
 		p.lines = []string{"The rum goes over the side first. Nobody speaks until the bottle’s empty.", "There’s a slate under the box with the watch written on it. " + name + " reads out every name."}
 		p.tally[2].value = "Found"
 	}
+	for _, w := range gs.wrecks {
+		if l := w.light; w.recovered && w.port == gs.quay.Home && l != nil && !l.visited {
+			p.lines = append(p.lines, "A chart in the box marks "+l.name+". Look for it on yours.")
+		}
+	}
+	stay := sceneChoice{id: "stay", label: "Take the wheel", note: "Sail where you like", stay: true, do: gs.leaveScene}
 	if gs.job.accepted {
 		port := gs.towns.GetByID(gs.job.destination).GetName()
 		p.choices = []sceneChoice{
@@ -174,7 +184,16 @@ func (gs *GameState) wreckOpenedPage() scenePage {
 				gs.leaveScene()
 				gs.sailWithLetter()
 			}},
-			{id: "stay", label: "Take the wheel", note: "Sail where you like", stay: true, do: gs.leaveScene},
+			stay,
+		}
+	} else if home := gs.towns.GetByID(gs.quay.Home); home != nil {
+		p.choices = []sceneChoice{
+			{id: "sail", label: "Back to " + home.GetName(), note: "Where you began", stay: true, do: func() {
+				gs.leaveScene()
+				gs.markedLead = tavern.Rumor{TownID: home.GetID(), Text: "The port you began from."}
+				gs.sailTo(home.GetID())
+			}},
+			stay,
 		}
 	}
 	return p

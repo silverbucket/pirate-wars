@@ -25,7 +25,6 @@ const (
 	yardReveal
 	crewReveal
 	boardReveal
-	storesReveal
 	contactReveal
 	allReveals = 1<<iota - 1
 )
@@ -42,7 +41,11 @@ type quayMemory struct {
 // The three pasts a first captain can choose. Each has a goal near home.
 var firstPasts = [...]string{"Shipwreck survivor", "Merchant", "Naval officer"}
 
-func (gs *GameState) firstCareer() bool { return !gs.settings.Begun && !gs.settings.seeded }
+// firstCareer means nobody has taken command here yet. A save proves somebody
+// has, unless the practice battle left it.
+func (gs *GameState) firstCareer() bool {
+	return !gs.settings.Begun && !gs.settings.seeded && (gs.settings.Tried || gs.latest() == nil)
+}
 
 func (gs *GameState) beginCareer() {
 	if !gs.firstCareer() {
@@ -94,7 +97,6 @@ func (gs *GameState) meetOnArrival() {
 		page reveal
 		due  bool
 	}{
-		{storesReveal, gs.mealsLeft() <= 2},
 		{yardReveal, gs.damage > 0 || hurt},
 		{marketReveal, c.Deliveries > 0},
 		{crewReveal, c.readyHands() < c.fullWatch() || gs.hold.Gold >= 90},
@@ -154,11 +156,9 @@ func (gs *GameState) quayScreen() overlayScreen {
 		rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: icon, text: name, subtext: detail, shop: focus, cardAction: open,
 			buttons: []overlayAction{{label: label, style: style, do: open}}})
 	}
+	rows = append(rows, overlayRow{kind: rowSpacer})
 	if gs.courierPaid > 0 {
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Letter delivered   ·   +%dg   ·   You and your officers learned from it", gs.courierPaid)})
-	}
-	if len(rows) == 0 {
-		rows = append(rows, overlayRow{kind: rowSpacer})
 	}
 	receipt := len(rows)
 	if gs.job.destination != "" {
@@ -173,8 +173,6 @@ func (gs *GameState) quayScreen() overlayScreen {
 		} else {
 			rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: letterIcon, text: "Letter aboard for " + port, subtext: fmt.Sprintf("Worth %dg when you arrive.", gs.job.reward)})
 		}
-	} else if gs.met(crewReveal) {
-		add(dockPageRecruit, hatIcon, "Crew", fmt.Sprintf("%d of %d hands fit. Hire more here.", gs.company.readyHands(), gs.company.aboardHands()), "Recruit (H)", func() { gs.openDockPage(dockPageRecruit) })
 	}
 	if h, _ := gs.shipmate(); h != nil {
 		face := portraitIcon + menuIcon(gs.face(h.Home+1))
@@ -194,19 +192,20 @@ func (gs *GameState) quayScreen() overlayScreen {
 	}
 	open := func(page dockPage) func() { return func() { gs.openDockPage(page) } }
 	for _, r := range []struct {
-		met          reveal
+		show         bool
 		page         dockPage
 		icon         menuIcon
 		name, detail string
 		label        string
 		open         func()
 	}{
-		{storesReveal, dockPageStores, breadIcon, "Supplies", "Food for " + economy.CountMonths(gs.mealsLeft()) + ".", "Supplies (U)", open(dockPageStores)},
-		{yardReveal, dockPageShipwright, hammerIcon, "Shipyard", gs.hullLabel() + ".", "Shipwright (S)", open(dockPageShipwright)},
-		{marketReveal, dockPageMerchant, purseIcon, "Market", "Buy cheap here and sell dear elsewhere.", "Merchant (M)", open(dockPageMerchant)},
-		{boardReveal, dockPageTavern, mugIcon, "Tavern", "Rumours of ships, wrecks and prices.", "Tavern (T)", gs.openTavern},
+		{gs.mealsLeft() <= 2, dockPageStores, breadIcon, "Supplies", "Food for " + economy.CountMonths(gs.mealsLeft()) + ".", "Supplies (U)", open(dockPageStores)},
+		{gs.met(crewReveal), dockPageRecruit, hatIcon, "Crew", fmt.Sprintf("%d of %d hands fit. Hire more here.", gs.company.readyHands(), gs.company.aboardHands()), "Recruit (H)", open(dockPageRecruit)},
+		{gs.met(yardReveal), dockPageShipwright, hammerIcon, "Shipyard", gs.hullLabel() + ".", "Shipwright (S)", open(dockPageShipwright)},
+		{gs.met(marketReveal), dockPageMerchant, purseIcon, "Market", "Buy cheap here and sell dear elsewhere.", "Merchant (M)", open(dockPageMerchant)},
+		{gs.met(boardReveal), dockPageTavern, mugIcon, "Tavern", "Rumours of ships, wrecks and prices.", "Tavern (T)", gs.openTavern},
 	} {
-		if gs.met(r.met) && len(rows)-receipt < quayRows-1 {
+		if r.show && len(rows)-receipt < quayRows-1 {
 			add(r.page, r.icon, r.name, r.detail, r.label, r.open)
 		}
 	}
@@ -257,10 +256,10 @@ func (gs *GameState) sailingPlan() string {
 	return "Leave with no course. You take the wheel."
 }
 
-// wreckAgreed means the player has heard about this port's wreck and answered.
+// wreckAgreed means they have answered, and lie in the port the wreck is off.
 func (gs *GameState) wreckAgreed() bool {
 	h, _ := gs.shipmate()
-	return h != nil && (h.FavorDone || gs.quay.Spoken) && !h.AmbitionDone && gs.firstWreck() != nil
+	return h != nil && gs.brigInPort() && (h.FavorDone || gs.quay.Spoken) && !h.AmbitionDone && gs.firstWreck() != nil
 }
 
 func (gs *GameState) setSailFromQuay() {
@@ -273,6 +272,7 @@ func (gs *GameState) setSailFromQuay() {
 	case wreck:
 		w := gs.firstWreck()
 		w.known = true
+		gs.clearCourse()
 		gs.plotApproach(w.pos, "Wreck")
 		gs.closeDock()
 		if len(gs.course.Points) > 0 {
@@ -292,13 +292,15 @@ func (gs *GameState) sailWithLetter() {
 	if !gs.job.accepted {
 		return
 	}
-	gs.takeLetter() // Puts the port back on the chart if another lead replaced it.
-	if gs.markedLead.TownID != gs.job.destination {
-		gs.markedLead = gs.job.mark()
-	}
+	gs.markedLead = gs.job.mark() // Another lead may have replaced it on the chart.
+	gs.sailTo(gs.job.destination)
+}
+
+// sailTo heads for a port that is already marked.
+func (gs *GameState) sailTo(port string) {
 	gs.clearCourse()
 	if !gs.canPlotPort() {
-		points := bends(gs.player.GetPos(), gs.plannedRoute(gs.job.destination))
+		points := bends(gs.player.GetPos(), gs.plannedRoute(port))
 		if len(points) == 0 || len(points) > maxWaypoints {
 			gs.setNotice("No clear passage · Plot one on the chart (M)")
 			return
@@ -350,6 +352,7 @@ func (gs *GameState) firstCreatorKey(key string) bool {
 		gs.creator.profile.setBackground(slices.Index(backgrounds, firstPasts[key[0]-'1']))
 	case "Escape":
 		gs.replaceVoyage(newVoyage(gs.logger, gs.creator.home))
+		gs.refreshCareers()
 		ViewType = world.ViewTypeTitle
 	case "S", "C", "R", "B", "4":
 	default:
