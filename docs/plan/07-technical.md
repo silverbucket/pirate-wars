@@ -48,7 +48,7 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 
 ### Saves
 
-A save is the seed plus changes. Format 4 restores the saved roster. TP-8 adds an optional `Progress` field for the last deed number, deliveries, distinct ports sold at and contraband units. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
+A save is the seed plus changes. Format 4 restores the saved roster. TP-8 writes format 5 to separate files so format 4 builds keep their own checkpoint. Format 5 requires `Progress` for the last deed number, deliveries, distinct ports sold at and contraband units. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
 
 ### What I measured
 

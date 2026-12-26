@@ -16,10 +16,10 @@ import (
 // the game can name a captain it can't load.
 
 const (
-	buildVersion = "0.3"
+	buildVersion = "0.3 (save format 5)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	saveFormat = 4
+	saveFormat = 5
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20
@@ -112,6 +112,10 @@ func decodeCareer(data []byte) (voyageSave, error) {
 		}
 	}
 	if json.Unmarshal(body, &s) != nil || h.Format < 4 && !s.readOldShips(body) {
+		return s, errInvalidVoyage
+	}
+	// Format 5 keeps only the latest log entries. They cannot reconstruct service.
+	if h.Format >= 5 && s.Progress == nil {
 		return s, errInvalidVoyage
 	}
 	return s, nil

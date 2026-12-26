@@ -12,3 +12,7 @@ On seed 42, the test compared 2,880 ordinary ticks with a funded stationary flag
 A wound, an expedition and a bounty each reached their deadline ashore and the resulting voyages reloaded. The letter test docked, saved, loaded and docked again. Gold, log, standing, delivery count and officer experience changed once. A legacy log with more than 1,500 entries retained the older achievements after migration and another reload.
 
 This tests the calendar and the first deed. Ship loss and placement at a new berth belong to CA-4. No human play or low-end device timing was measured.
+
+## Returning to an older build
+
+Format 4 rebuilds service from the whole log, so reading a trimmed log could erase progress or disqualify a captain. Format 5 keeps the original checkpoint under its format 4 name. The rollback test opens a format 4 career, writes format 5, verifies the original bytes and simulates a later write to the format 4 file. Reopening in the new build selects format 5 with the delivery credited. An older build can continue from its own checkpoint. Progress on the two versions stays separate.
