@@ -87,6 +87,28 @@ func TestWarningsKeepTheBannerOnBirthdays(t *testing.T) {
 	}
 }
 
+func TestBirthdayOnlyReplacesRoutinePayNotice(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.clock = economy.ClockAt(yearTicks)
+	gs.watch[watchPay] = watchNotify
+	gs.course.Active = true
+	gs.reportPay(6)
+	gs.birthdayTick()
+	if !strings.HasPrefix(gs.activeNotice(), "You turn 21") {
+		t.Fatalf("routine payment hid birthday: %q", gs.activeNotice())
+	}
+
+	gs.clock = economy.ClockAt(2 * yearTicks)
+	gs.reportPay(6)
+	gs.company.Captain = "Crew paid"
+	gs.company.Profile.TreatBy = gs.clock.CurrentTick() + woundWarningTicks
+	gs.woundTick()
+	gs.birthdayTick()
+	if !strings.Contains(gs.activeNotice(), "One week to treat") || len(birthdays(gs)) != 2 {
+		t.Fatalf("wound notice %q, log %q", gs.activeNotice(), birthdays(gs))
+	}
+}
+
 func TestFacesFollowTheCaptainNotTheOfficers(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.company.Officers[0].Profile.Age = 56 // An officer from an older save.
