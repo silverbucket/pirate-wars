@@ -12,10 +12,19 @@ assets:
 icons:
 	for s in 32 64 256; do rsvg-convert -w $$s -h $$s assets/icon.svg -o assets/icon-$$s.png; done
 
+SOUNDFONT = $(HOME)/.cache/pirate-wars/MuseScore_General.sf2
+
 .PHONY: music
-# Rebuild the synthesized music and effects in assets/audio. Needs lame.
-music:
+# Rebuild the music and effects in assets/audio. Needs fluidsynth, lame and ffmpeg.
+music: $(SOUNDFONT)
 	go run ./scripts/build-music -out assets/audio
+	sh scripts/build-music/recordings.sh
+
+# 216 MB of recorded instruments. The game doesn't need them.
+$(SOUNDFONT):
+	mkdir -p $(@D)
+	curl -fL https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2 -o $@.part
+	mv $@.part $@
 
 .PHONY: test
 test:

@@ -1,6 +1,7 @@
 {
   "battle": 7680000,
   "chase": 5345280,
+  "crowd": 5280000,
   "harbour": 2880000,
   "lost-ship": 4761600,
   "retirement": 6021120,

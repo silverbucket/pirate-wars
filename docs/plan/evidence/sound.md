@@ -4,7 +4,7 @@
 
 ## How it works
 
-`sound.go` looks at the voyage after each update and picks one song, one bed (sea or harbour) and the single sounds that belong there. All of them play together and fade over about a second. The rules never call it.
+`sound.go` looks at the voyage after each update and picks one song, one bed (sea, harbour or tavern) and the single sounds that belong there. All of them play together and fade over about a second. The rules never call it.
 
 - **F1**, then **U** for music and **E** for effects: Full, Medium, Low, Off. With both off at the start, no sound device is opened. `-mute` does the same for one run.
 - Menus that open anywhere keep the sound of the place behind them. Pausing drops the music to 40%. The game is silent while another window is in front.
@@ -19,8 +19,9 @@
 - The owner heard no gulls or creaks in the first sailing preview. They sat about 6 and 11 dB under the music and sea. `TestSingleSoundsAreHeardOverTheMusic` now holds every gull and crash at least 2 dB over what it lands on, even at its quietest, in the range small speakers play.
 - The owner asked for waves crashing on rocks, creaking boats and gulls in harbour. It had only small laps and gulls before.
 - The owner said the second creak sounded like a pig. It pulsed at 26 to 100 a second, which is a voice. The third is separate knocks of wood, at most about 16 a second on average. The owner found that one a little loud under sail, so it came down 3.5 dB, and the test lets it sit up to 2 dB under the music.
-- The tavern plays only its jig. The owner heard synthesized talk as ghostly and synthesized glasses as fake, so both are gone. The owner plans to record a real pub for the background.
-- All 11 loops, played past their join by the game's decoder, match their own start to within -20 dB and don't jump.
+- The owner heard synthesized talk as ghostly and synthesized glasses as fake. The tavern now uses CC0 recordings of real pubs, pints, mugs and pours. The owner may still replace the crowd with their own recording.
+- The owner asked for a better music engine. The same tunes are now played by FluidSynth on recorded instruments, in place of the homemade ones. The players never need FluidSynth, because the game ships only MP3s.
+- All 12 loops, played past their join by the game's decoder, match their own start to within -20 dB and don't jump.
 - Scripted play with a real sound device, logged with the play tool's `volume:` step: title, help, a whole practice duel, port, shipwright, tavern, and out to sea. The songs, beds and single sounds changed where they should.
 - `go test ./...` and `make test-web` pass. The browser package grew from about 20 MB to 34 MB.
 

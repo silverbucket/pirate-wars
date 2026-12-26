@@ -83,7 +83,7 @@ func TestSoundsMatchTheirFiles(t *testing.T) {
 	for _, name := range []string{"title", "set-sail", "tavern", "chase", "battle", "victory", "lost-ship", "treasure", "retirement"} {
 		want["music/"+name] = true
 	}
-	want["effects/sea"], want["effects/harbour"] = true, true
+	want["effects/sea"], want["effects/harbour"], want["effects/crowd"] = true, true, true
 	if len(want) != len(s.lengths) {
 		t.Errorf("%d loops have lengths, want %d", len(s.lengths), len(want))
 	}
@@ -142,6 +142,7 @@ func TestSingleSoundsAreHeardOverTheMusic(t *testing.T) {
 	for _, place := range []soundscape{
 		onWater("set-sail", 0.7, timbers), onWater("battle", 0.8, timbers), onWater("chase", 0.7, timbers), onWater("title", 0.5),
 		{"retirement", "harbour", 0.6, harbourNoise}, {"", "harbour", 1, harbourNoise},
+		{"tavern", "crowd", 0.55, tavernNoise},
 	} {
 		t.Run(place.music+" over "+place.bed, func(t *testing.T) {
 			t.Parallel()
@@ -157,7 +158,7 @@ func TestSingleSoundsAreHeardOverTheMusic(t *testing.T) {
 					continue // Part of the sea, not a sound on top of it.
 				}
 				want := 2.0
-				if c.name == "creak" {
+				if c.name == "creak" || c.name == "mug" {
 					want = -2 // Its knocks are sharp enough to carry. Set by the owner's ear.
 				}
 				for take := range effectTakes[c.name] {
@@ -211,7 +212,7 @@ func TestSoundFollowsTheVoyage(t *testing.T) {
 		}
 	}
 	gs.dockPage = dockPageTavern
-	if s := hear(world.ViewTypeDock); s.music != "tavern" || s.bed != "" || len(s.chatter) > 0 {
+	if s := hear(world.ViewTypeDock); s.music != "tavern" || s.bed != "crowd" || !has(s, "glass") || !has(s, "mug") || !has(s, "pour") {
 		t.Errorf("tavern: %+v", s)
 	}
 	ViewType = world.ViewTypeHelp

@@ -1,6 +1,6 @@
-// Command build-music synthesizes the game's music and sound effects. Every
-// sound is computed here, so there are no recordings to license. tracks.go
-// holds the tunes and effects.go the sounds.
+// Command build-music makes the game's music and most of its sound effects.
+// tracks.go holds the tunes, which sampler.go plays on recorded instruments.
+// effects.go computes its sounds from nothing. recordings.sh cuts the rest.
 //
 // Usage:
 //

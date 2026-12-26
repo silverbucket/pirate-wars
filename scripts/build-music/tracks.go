@@ -128,11 +128,11 @@ func setSail() (l, r []float64) {
 		section{islands, box, pick, "bare", 1},
 		section{tack, bow, pick, "offbeat", 1},
 		section{drift, lowBow, lowBow, "roll", 1},
-		section{horizon, pick, box, "swell", .98},
+		section{horizon, pipe, box, "swell", .98},
 		section{islands, bow, bow, "step", .98},
 		section{crest, lowBow, pick, "offbeat", 1},
 		section{tack, box, box, "lift", .94},
-		section{lee, lowBow, bow, "bare", 1.05},
+		section{lee, lowBow, pipe, "bare", 1.05},
 		section{drift, pick, pick, "swell", 1},
 		section{inlet, pick, box, "roll", 1},
 		section{leeRise, bow, bow, "step", 1},
@@ -191,15 +191,15 @@ func tavernJig() (l, r []float64) {
 	s := arrange(6, .17,
 		section{a, box, box, "skip", 1}, section{a, bow, box, "feet", 1},
 		section{b, bow, bow, "feet", 1}, section{b, box, bow, "clap", 1},
-		section{c, pick, box, "skip", 1}, section{c, bow, bow, "feet", 1},
+		section{c, mando, box, "skip", 1}, section{c, bow, bow, "feet", 1},
 		section{d, box, box, "feet", 1}, section{d, bow, lowBow, "clap", 1},
-		section{e, lowBow, pick, "skip", 1}, section{e, box, bow, "feet", 1},
+		section{e, lowBow, mando, "skip", 1}, section{e, pipe, bow, "feet", 1},
 		section{f, bow, bow, "clap", 1}, section{f, box, lowBow, "feet", 1},
-		section{minorLow, box, lowBow, "feet", 1}, section{minorHigh, pick, bow, "skip", 1},
-		section{round, bow, bow, "clap", 1}, section{leap, pick, box, "clap", 1},
-		section{roll, bow, pick, "feet", 1}, section{highRoll, lowBow, box, "clap", 1},
-		section{bowOut, bow, box, "feet", 1}, section{pickup, box, pick, "skip", 1})
-	s.play(7*48, d.line, 0, .74, guitar, .41, .38)
+		section{minorLow, box, lowBow, "feet", 1}, section{minorHigh, mando, bow, "skip", 1},
+		section{round, bow, bow, "clap", 1}, section{leap, mando, pipe, "clap", 1},
+		section{roll, bow, mando, "feet", 1}, section{highRoll, lowBow, box, "clap", 1},
+		section{bowOut, bow, box, "feet", 1}, section{pickup, box, mando, "skip", 1})
+	s.play(7*48, d.line, 0, .74, mandolin, .41, .38)
 	s.play(14*48, round.line, -12, .8, concertina, .16, .3)
 	s.play(17*48, highRoll.line, 0, .78, fiddle, .22, -.3)
 	return s.master(.12)

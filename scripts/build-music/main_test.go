@@ -1,13 +1,22 @@
 package main
 
 import (
+	"bytes"
 	"math"
+	"os"
+	"os/exec"
 	"testing"
 )
 
 // The plan caps every clip at -6 dBFS. A loop must also join up: the step from
 // its last sample to its first can be no rougher than the music around it.
 func TestTracksLoopAndStayInRange(t *testing.T) {
+	if _, err := exec.LookPath("fluidsynth"); err != nil {
+		t.Skip("needs fluidsynth")
+	}
+	if _, err := os.Stat(soundfont); err != nil {
+		t.Skip("needs the SoundFont that make music fetches")
+	}
 	limit := math.Pow(10, -6.0/20)
 	for _, tr := range tracks {
 		t.Run(tr.name, func(t *testing.T) {
@@ -39,35 +48,6 @@ func TestTracksLoopAndStayInRange(t *testing.T) {
 	}
 }
 
-func TestInstrumentsAreInTune(t *testing.T) {
-	for name, p := range map[string]player{
-		"guitar": guitar, "harpsichord": harpsichord, "concertina": concertina,
-		"fiddle": fiddle, "cello": cello, "whistle": whistle,
-	} {
-		for _, pitch := range []float64{50, 62, 74} {
-			x := p(newSong(2, 1), pitch, 1)[4000:]
-			match := func(lag int) (sum float64) {
-				for i := range 24000 {
-					sum += x[i] * x[i+lag]
-				}
-				return sum
-			}
-			want := rate / hz(pitch)
-			best, at := 0.0, 0
-			for lag := int(want * 0.94); lag <= int(want*1.06)+1; lag++ {
-				if m := match(lag); m > best {
-					best, at = m, lag
-				}
-			}
-			a, b, c := match(at-1), match(at), match(at+1)
-			got := float64(at) + 0.5*(a-c)/(a-2*b+c)
-			if cents := 1200 * math.Log2(want/got); math.Abs(cents) > 8 {
-				t.Errorf("%s at %g is %.1f cents out", name, pitch, cents)
-			}
-		}
-	}
-}
-
 func TestChordSpelling(t *testing.T) {
 	low, voices := chord("Bm")
 	if low != 35 || len(voices) != 5 || voices[0] != 50 || voices[1] != 54 || voices[2] != 59 {
@@ -75,5 +55,18 @@ func TestChordSpelling(t *testing.T) {
 	}
 	if got := tune(4, "C4.1 A4.1 Bb4.1 F#5.1"); got[0].pitch != 60 || got[1].pitch != 69 || got[2].pitch != 70 || got[3].pitch != 78 {
 		t.Errorf("tune = %v", got)
+	}
+}
+
+func TestMidi(t *testing.T) {
+	for n, want := range map[int][]byte{0: {0}, 127: {0x7F}, 128: {0x81, 0}, 16384: {0x81, 0x80, 0}} {
+		if got := ticks(n); !bytes.Equal(got, want) {
+			t.Errorf("ticks(%d) = %x, want %x", n, got, want)
+		}
+	}
+	// A key struck again before it is let go must be let go first, once.
+	file := midi([]event{{0, 1, 60, 0.4, 0, fiddle}, {0.5, 1, 60, 0.4, 0, fiddle}}, 0)
+	if on, off := bytes.Count(file, []byte{0x90, 60}), bytes.Count(file, []byte{0x80, 60}); on != 2 || off != 2 {
+		t.Errorf("%d notes struck and %d let go, want 2 and 2", on, off)
 	}
 }

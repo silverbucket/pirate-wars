@@ -20,6 +20,8 @@ var (
 	pick     = part{guitar, 0, 1, .78, -.28}
 	box      = part{concertina, 0, .86, .31, .28}
 	bow      = part{fiddle, 0, .91, .44, -.26}
+	pipe     = part{whistle, 12, .92, .36, -.2}
+	mando    = part{mandolin, 0, 1, .7, -.28}
 	lowBow   = part{cello, -12, .95, .38, .12}
 	keys     = part{harpsichord, 0, 1, .52, -.22}
 	leftHand = part{harpsichord, -12, 1, .46, .22}
@@ -114,11 +116,10 @@ func (s *song) backing(at float64, i int, a, b, style string, g float64) {
 				s.strum(t+2, name, 1, .19*g, .48)
 			}
 			if style != "skip" && !(i == 3 && j == 1) {
-				s.add(t, s.hit(95, 48, .26, 1), (.42-.12*float64(j))*g, -.1)
+				s.note(t, 38, 1, stomp, (.42-.12*float64(j))*g, -.1)
 			}
 			if style == "clap" && j == 1 && i != 6 {
-				s.add(t+.04, s.rattle(.1), .28*g, .45)
-				s.add(t+.11, s.rattle(.09), .19*g, -.5)
+				s.note(t+.04, 39, 1, kit, .28*g, .25)
 			}
 		}
 		if i == 7 && style != "skip" {

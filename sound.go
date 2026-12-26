@@ -78,6 +78,7 @@ var (
 	moorings     = chatter{"creak", 0.47, 5, 14} // boats working against the quay
 	breakers     = chatter{"crash", 0.9, 5, 11}
 	harbourNoise = []chatter{breakers, harbourGulls, moorings}
+	tavernNoise  = []chatter{{"glass", 0.75, 4, 13}, {"mug", 0.9, 6, 17}, {"pour", 0.6, 20, 50}}
 )
 
 // onWater is a song, or none, over the sea and its gulls.
@@ -93,7 +94,7 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 		return onWater("title", 0.5), true
 	case world.ViewTypeDock:
 		if gs.dockPage == dockPageTavern {
-			return soundscape{music: "tavern"}, true
+			return soundscape{"tavern", "crowd", 0.55, tavernNoise}, true
 		}
 		return soundscape{bed: "harbour", bedGain: 1, chatter: harbourNoise}, true
 	case world.ViewTypeBattle:
@@ -344,7 +345,7 @@ func (s *speaker) loop(name string) *loop {
 
 func loopFile(name string) string {
 	switch name {
-	case "sea", "harbour":
+	case "sea", "harbour", "crowd":
 		return "effects/" + name
 	}
 	return "music/" + name
@@ -387,7 +388,7 @@ func (s *speaker) play(name string, gain float64) {
 }
 
 // effectTakes counts the recordings of each single sound.
-var effectTakes = map[string]int{"cannon-round": 3, "cannon-chain": 3, "cannon-grape": 3, "gull": 5, "creak": 4, "swell": 5, "crash": 6}
+var effectTakes = map[string]int{"cannon-round": 3, "cannon-chain": 3, "cannon-grape": 3, "glass": 8, "mug": 5, "pour": 2, "gull": 5, "creak": 4, "swell": 5, "crash": 6}
 
 func openClip(name string) (*mp3.Stream, error) {
 	data, err := audioFiles.ReadFile("assets/audio/" + name + ".mp3")
