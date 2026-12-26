@@ -120,6 +120,10 @@ game. It stands apart from your voyage, and nothing in it is saved.
   Press the same key again to swap it in now, but that side starts loading
   over. Round holes her hull and is the only shot that rakes. Chain tears her
   sails within four lengths, so she slows. Grape hits her crew within two.
+* **7** puts the sails first, **8** the guns and **9** repairs. Everyone
+  aboard has a job, so mending slows your loading, and your sailing too once
+  you've lost hands. Hands take three seconds to change jobs. You have two
+  repair kits. Each one mends 10 hull or 15 sails.
 * She gives up when her resolve runs out. So does your crew. **Y** surrenders
   your ship.
 * You can also get away. Stay 7.5 ship lengths off for six seconds. She is

@@ -19,6 +19,8 @@ const (
 	// helmLimit is how far ahead of the ship an order can get. She turns the
 	// shorter way, so an order past half a circle would swing her back.
 	helmLimit = 170
+	// failing is the hull at which mending it comes first.
+	failing = 50
 )
 
 var (
@@ -91,12 +93,16 @@ func practiceSetup(opening, rival int) rules.Setup {
 	if rivals[rival].flees {
 		you = you.Scale(.6) // a chase starts closer than a fight
 	}
+	kits := 2
+	if rivals[rival].flees {
+		kits = 1
+	}
 	return rules.Setup{
 		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: "practice", Seed: 1,
 		Wind: rules.Wind{Downwind: 90, Strength: 2},
 		Ships: [2]rules.Ship{
-			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: you, Trim: rules.Full, MakingWay: true, H: 100, S: 100, G: 100, Hands: 20, Ready: 20, Morale: 80, Skill: 3},
-			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: you.Scale(-1), Trim: rules.Full, MakingWay: true, H: 100, S: 100, G: 100, Hands: 45, Ready: 45, Morale: 80, Skill: rivals[rival].skill, Flees: rivals[rival].flees},
+			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: you, Trim: rules.Full, MakingWay: true, H: 100, S: 100, G: 100, Hands: 14, Ready: 14, Kits: 2, Morale: 80, Skill: 3},
+			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: you.Scale(-1), Trim: rules.Full, MakingWay: true, H: 100, S: 100, G: 100, Hands: 32, Ready: 32, Kits: kits, Morale: 80, Skill: rivals[rival].skill, Flees: rivals[rival].flees},
 		},
 	}
 }
@@ -141,6 +147,9 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"4"}, label: "Round", exec: func(*GameState) { d.choose(rules.Round) }},
 		{key: []string{"5"}, label: "Chain", exec: func(*GameState) { d.choose(rules.Chain) }},
 		{key: []string{"6"}, label: "Grape", exec: func(*GameState) { d.choose(rules.Grape) }},
+		{key: []string{"7"}, label: "Sailing", exec: func(*GameState) { d.assign(rules.SailFirst) }},
+		{key: []string{"8"}, label: "Gunnery", exec: func(*GameState) { d.assign(rules.GunsFirst) }},
+		{key: []string{"9"}, label: "Repairs", exec: func(*GameState) { d.repair() }},
 		{key: []string{"W", "Up"}, exec: func(*GameState) { d.setTrim(min(rules.Full, d.trim()+1)) }},
 		{key: []string{"S", "Down"}, exec: func(*GameState) { d.setTrim(max(rules.Furled, d.trim()-1)) }},
 		{key: []string{"Space"}, exec: func(*GameState) { d.trigger() }},
@@ -320,6 +329,86 @@ func (d *duel) nextShot() rules.Shot {
 	return d.now.You.Next[0]
 }
 
+// assign tells the crew what to see to first, and says what it will cost.
+func (d *duel) assign(duty rules.Duty) {
+	if d.fight.Done() || d.duty() == duty {
+		return
+	}
+	d.orders.Crew = duty
+	you := d.now.You
+	say := map[rules.Duty]string{rules.SailFirst: "Hands to the sails first.", rules.GunsFirst: "Hands to the guns first.",
+		rules.MendHull: "Mending the hull.", rules.MendSails: "Mending the sails."}[duty]
+	at, full := you.Hull.Stations(duty, you.Crew), you.Hull.Stations(rules.SailFirst, 1000)
+	slow, late := at[rules.Sails] < full[rules.Sails], at[rules.Guns] < full[rules.Guns]
+	switch {
+	case slow && late:
+		say += " You'll sail and load slower."
+	case slow:
+		say += " You'll sail slower."
+	case late:
+		say += " Your guns load slower."
+	case !duty.Mends():
+		say = "You have hands enough for sails and guns."
+	}
+	d.refuse(say)
+}
+
+// repair mends the hull if it's failing, else whichever is worse. Asked again
+// it turns to the other, if that has lost enough to be worth a kit.
+func (d *duel) repair() {
+	you := d.now.You
+	if d.fight.Done() {
+		return
+	}
+	hull, sails := you.H < 100, you.S < 100
+	want := rules.MendHull
+	if sails && (!hull || you.S < you.H && you.H > failing) {
+		want = rules.MendSails
+	}
+	if d.duty() == want {
+		if max(you.H, you.S) > 90 {
+			d.refuse("They're already mending")
+			return
+		}
+		want = rules.MendHull + rules.MendSails - want
+	}
+	switch {
+	case you.Kits == 0:
+		d.refuse("No repair kits left")
+	case !hull && !sails:
+		d.refuse("Nothing to mend")
+	default:
+		d.assign(want)
+	}
+}
+
+func (d *duel) duty() rules.Duty {
+	if d.orders.Crew != rules.Steady {
+		return d.orders.Crew
+	}
+	return d.now.You.Duty
+}
+
+// crewLine is where your hands are, or what they're busy with.
+func (d *duel) crewLine() string {
+	you := d.now.You
+	line := fmt.Sprintf("Crew: %d at sails, %d at guns", you.At[rules.Sails], you.At[rules.Guns])
+	if n := you.At[rules.Deck]; n > 0 {
+		line += fmt.Sprintf(", %d spare", n)
+	}
+	moving := 0
+	for _, n := range you.Walking {
+		moving += n
+	}
+	switch {
+	case moving > 0:
+		line += fmt.Sprintf(", %d moving", moving)
+	case you.Duty.Mends():
+		line += fmt.Sprintf(", %d mending %.0f%%", you.At[rules.Repairs], 100*you.Mended)
+	}
+	return line
+}
+
 // fire orders one side to let go on the next step. A side that can't fire
 // says why instead of waiting for a target to cross it.
 func (d *duel) fire(b rules.Battery) {
@@ -393,6 +482,14 @@ func (d *duel) tell(m rules.Moment) {
 			d.asking, d.paused = true, true
 		}
 		return
+	case rules.Mended:
+		if m.Actor != rules.A {
+			return // you'd see it only in her sides and sails
+		}
+		e.text = fmt.Sprintf("Hull +%.0f", m.Harm.Hull)
+		if m.Harm.Sails > 0 {
+			e.text = fmt.Sprintf("Sails +%.0f", m.Harm.Sails)
+		}
 	default:
 		return
 	}
@@ -469,6 +566,8 @@ func (d *duel) advice() string {
 		return "Her sails are in rags. Press 4 for round and get behind her."
 	case !loaded(v.Foe):
 		return "She has fired both sides. Get behind her now."
+	case v.You.H <= failing && v.You.Kits > 0 && !d.duty().Mends() && v.Range > 2:
+		return "Your hull is failing. Get clear of her guns and press 9 to mend it."
 	case !loaded(v.You):
 		return "Both sides are loading. Stay out of the red water."
 	case v.Behind() && turn != "":

@@ -368,6 +368,60 @@ func TestDuelAdvice(t *testing.T) {
 	}
 }
 
+// 7, 8 and 9 set what the crew see to first. A second 9 mends the other thing.
+func TestDuelCrewKeys(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	gs.handleKeyPress("9")
+	if d.orders.Crew != rules.Steady || d.refusal.text != "Nothing to mend" {
+		t.Fatalf("a sound ship ordered %v and said %q", d.orders.Crew, d.refusal.text)
+	}
+	hurt := practiceSetup(0, 0)
+	hurt.Ships[rules.A].H, hurt.Ships[rules.A].S = 50, 60
+	d.fight, _ = rules.New(hurt)
+	d.now = d.fight.View(rules.A)
+	gs.handleKeyPress("Space")
+	for _, c := range []struct {
+		key  string
+		want rules.Duty
+		line string
+	}{
+		{"9", rules.MendHull, "moving"}, {"9", rules.MendSails, "4 mending"}, {"8", rules.GunsFirst, "6 at guns"}, {"7", rules.SailFirst, "8 at sails"},
+	} {
+		gs.handleKeyPress(c.key)
+		runDuel(gs, 1)
+		if c.want != rules.MendHull {
+			runDuel(gs, 28) // time for a move under way to end and the next to follow
+		}
+		if got := d.now.You.Duty; got != c.want || !strings.Contains(d.crewLine(), c.line) {
+			t.Fatalf("%s set duty %v and says %q, want %v and %q", c.key, got, d.crewLine(), c.want, c.line)
+		}
+	}
+	for ready, want := range map[int]string{14: "hands enough", 12: "You'll sail slower."} {
+		d.now.You.Crew, d.orders = ready, rules.Orders{}
+		if d.assign(rules.GunsFirst); !strings.Contains(d.refusal.text, want) {
+			t.Errorf("guns first with %d hands says %q", ready, d.refusal.text)
+		}
+	}
+	d.now.You.H, d.now.You.S, d.now.You.Duty, d.orders = 45, 30, rules.SailFirst, rules.Orders{}
+	if gs.handleKeyPress("9"); d.orders.Crew != rules.MendHull {
+		t.Error("9 left a failing hull for the sails")
+	}
+	d.now.You.H, d.now.You.S, d.now.You.Duty, d.orders = 60, 99.5, rules.MendHull, rules.Orders{}
+	if gs.handleKeyPress("9"); d.orders.Crew != rules.Steady {
+		t.Error("a second 9 left the hull for sails that are all but whole")
+	}
+	if d.refusal.text != "They're already mending" {
+		t.Errorf("a second 9 says %q", d.refusal.text)
+	}
+	d.now.You.Duty = rules.SailFirst
+	d.now.You.Kits, d.orders, d.refusal = 0, rules.Orders{}, duelEffect{}
+	gs.handleKeyPress("9")
+	if d.refusal.text != "No repair kits left" {
+		t.Errorf("with no kits 9 says %q", d.refusal.text)
+	}
+}
+
 // Every rival can be reached with V, and the panel says who she is.
 func TestDuelRivals(t *testing.T) {
 	gs := startDuel(t)

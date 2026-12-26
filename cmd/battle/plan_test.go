@@ -14,6 +14,7 @@ type planner struct {
 	close   float64         // how hard to keep the range she likes
 	likes   float64         // that range
 	loads   func(View) Shot // what to load next, round if nil
+	crew    func(View) Duty // what the hands should see to, sails if nil
 	sails   float64         // what tearing all her sails is worth, against her nerve
 }
 

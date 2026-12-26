@@ -15,7 +15,7 @@ Aim for two to four minutes of unpaused play in a contested duel. A clean escape
 
 ## 2. What exists today
 
-**Built so far.** NC-1 to NC-3 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. Hands can't be moved between jobs yet. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
+**Built so far.** NC-1 to NC-4 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first. There's no boarding, and the water is open. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
 
 Read at `cdf1eaf`. The [roadmap](../ROADMAP.md#naval-battles) records scripted sequences.
 
@@ -78,16 +78,18 @@ A protecting fort is optional after the duel works. Retain the five **tile** rin
 
 ### Work the ship
 
-H, S, G (guns), C (crew) and R (resolve) are remaining points, clamped to 0–100. Ordinary hands alone fill stations. C is `100 × ready / ordinary aboard` (zero aboard gives zero). Ready excludes sick and wounded. Use the foundation minimum and total guns as the staffing targets for sails and guns respectively. Start by filling sails to minimum, then guns, then put surplus on deck as boarders. Until hands can be moved (NC-4), stations refill in that order after each loss. A 12-hand sloop starts 8/4/0/0. With 14 it can work both batteries at full pace. A brig needs 28 for that pace. If ready ≤ minimum, suggest shifting two to guns before resuming. AI reserves two when fighting with at least three ready.
+H, S, G (guns), C (crew) and R (resolve) are remaining points, clamped to 0–100. Ordinary hands alone fill stations. C is `100 × ready / ordinary aboard` (zero aboard gives zero). Ready excludes sick and wounded. Use the foundation minimum and total guns as the staffing targets for sails and guns respectively. Start by filling sails to minimum, then guns, then put surplus on deck as boarders.  A 12-hand sloop starts 8/4/0/0. With 14 it can work both batteries at full pace. A brig needs 28 for that pace. If ready ≤ minimum, suggest shifting two to guns before resuming. AI reserves two when fighting with at least three ready.
 
 | Station | Order and cost |
 | --- | --- |
 | Sails | Controls a. Moving four sloop hands to the deck halves drive with eight on sail before the order. |
 | Guns | Both batteries work independently at `g = min(1,gun hands/total guns)`. No gun hands means no firing or loading. Two hands always stay at the guns while two are fit, or a few hits of grape would silence a ship. |
-| Repairs | Pick hull or sails. Each second accrue `min(1,repair hands/4)` work. At 12 work spend one kit for +10 H or +15 S up to 100. Never revive a sinking ship. Pause work without kits or damage. Switching target resets work. Guns need port. |
+| Repairs | Pick hull or sails. Each second accrue `min(1,repair hands/4)` work. At 12 work spend one kit for +10 H or +15 S up to 100. Never revive a sinking ship. The crew go back to their last duty when the kits or the damage run out. Leaving a repair, or switching target, loses the work done. Guns need port. |
 | Boarding | Defend at full weight and supply attackers. Other hands defend at reduced weight. |
 
-Move a group in 3 s. Remove it immediately, credit on arrival. One transfer at a time. A casualty takes one from the largest group, ties in table order then transit. A transfer with nobody left cancels. Keep officers by person ID. They can improve output, never fill a headcount. Apply precomputed modifiers once after combining fittings, shared experience and duty conflicts in 03/04. Defaults are neutral. Cap speed, load and boarding factors separately at .85–1.15 and accuracy adjustment at ±.05.
+**The captain sets a duty and the hands find their places.** *Sails first* is the start. *Guns first* fills the guns before the sails, which only matters once hands are short. *Mend* puts up to four on repairs and the rest to the sails, then the guns. A pair stays at both sails and guns while there are enough. After a loss the hands spread out again by themselves. (The first design moved a chosen number from one station to another. That took three choices for one intention and had to be done again after every casualty, which is the hand shuffling NC-4's stop rule warns about.)
+
+Move a group in 3 s. Remove it immediately, credit on arrival. One transfer at a time. A casualty takes one from the largest group, at work or in transit, ties in table order. Keep officers by person ID. They can improve output, never fill a headcount. Apply precomputed modifiers once after combining fittings, shared experience and duty conflicts in 03/04. Defaults are neutral. Cap speed, load and boarding factors separately at .85–1.15 and accuracy adjustment at ±.05.
 
 ### Commit a side
 
@@ -136,7 +138,7 @@ Reuse the map and action bar. All actions also have labelled buttons, Tab/Shift+
 | W/S, 1/2/3 | Sail icons | Increase/decrease, full/half/furl |
 | Space | Port/starboard strip | Fire the side that bears once. With one enemy only one side can, so one key does it. If neither bears, say why. Space also resumes from a pause. It never answers the Strike question. Ignore key repeat. Clicking an enemy only inspects. |
 | 4/5/6 | Round, Chain, Grape | Choose what both sides load after they next fire, for free. Press the same key again to swap it in now, which starts the load over. Choosing another shot before the swap begins calls it off. The guns' panels show what is loaded and what comes next. (This replaces an L menu. A menu took the eyes off the water.) |
-| C, arrows, Enter | Select source, number, destination | Transfer hands. Repairs includes target choice. |
+| 7/8/9 | Sailing, Gunnery, Repairs | Set what the crew see to first, and say what it slows. Repairs takes the hull at 50 or less, otherwise whichever is worse. A second press turns to the other, if it's at 90 or less. |
 | B / X | Board / Cut | Show requirements, confirm boarding risk or cut. |
 | Y | Strike | Pause and confirm surrender with consequences. |
 | F1 | Help | Pause on wind, firing geometry and current blocked order. |
@@ -170,7 +172,7 @@ Estimate enemy loads from visible salvos and nominal reloads. Assume ready when 
 
 When seeking capture, add a parallel heading alongside the target, prefer .9 L, add 8 for a legal grapple and order Board as soon as eligible. Estimate defence from visible ready hands, assuming half are on deck. If outmatched in a grapple, cut after losing an exchange.
 
-Default to round. Set Next according to intent. Replace a live load only outside its range with time to finish. Maintain sail minimum while chasing. If H <40 and a kit remains, divert up to four gunners to repairs unless grappling. All callings flee below 20 R and strike at ≤10 R in gun range with no positive separation over the past six seconds. Regard and law shape the approach and aftermath in 06. They cannot bend a cannonball.
+Default to round. Set Next according to intent. Replace a live load only outside its range with time to finish. Maintain sail minimum while chasing. If H <40 and a kit remains, mend the hull until it's back above 40, unless grappling. A fleeing ship mends her sails below 25 S. A green captain never thinks of repairs. All callings flee below 20 R and strike at ≤10 R in gun range with no positive separation over the past six seconds. Regard and law shape the approach and aftermath in 06. They cannot bend a cannonball.
 
 ### A pass you can recognise
 
@@ -290,7 +292,7 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 
 **Narrow calculation made for this plan.** Two full 20-hand sloops, morale 80, no modifiers, stationary at 1.5 L. Round every 14 s on one side. Python `random.Random(seed)`, seeds 0–999, one draw <.95 per working gun, A then B from pre-impact state. Apply the table simultaneously with one-second flight until a strike or sink. Of 1,000 pairs, 510 ended afloat/struck, 43 afloat/sunk, 210 both struck, 126 struck/sunk, 111 both sunk. Median finish 57 s. Even the less damaged ship lost at least 68.75 H in every pair. This arithmetic omits movement, AI, orders and repairs. It tests the price of sitting still. It cannot establish balance or fun.
 
-**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
+**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
 
 **Run it in stages, as each part exists.**
 
@@ -305,6 +307,8 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 The NC-2 row passed on 26 December 2026. A well-sailed sloop won 82% of fights against the poor brig and 58% against the able one, and none with raking off. [The duel evidence](evidence/naval-duel.md) has every row.
 
 The NC-3 row passed the same day. Crossing her stern with round won 85% and 75%. Chain first won 16% and 2% against those two, but caught a runaway trader in 42% of fights against 29% for round alone. No trick won more than 23% against the able captain. Grape doesn't earn a place until boarding.
+
+The NC-4 row passed too. Crossing won 87% and 79%, or 93% and 86% with the kits spent early. Moving hands for every shot did worse than mending in one go.
 
 Rerun the earlier rows each time. Gate 2 uses the NC-2 row alone.
 

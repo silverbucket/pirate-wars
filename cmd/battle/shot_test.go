@@ -42,7 +42,7 @@ func TestShotReach(t *testing.T) {
 		at    float64
 		bears bool
 	}{{Round, 6, true}, {Round, 6.01, false}, {Chain, 4, true}, {Chain, 4.01, false}, {Grape, 2, true}, {Grape, 2.01, false}} {
-		you := ShipView{Hull: Sloop, Hands: 20, Crew: 20, G: 100, Load: [2]float64{1, 1}, Shot: [2]Shot{c.k, c.k}}
+		you := ShipView{Hull: Sloop, At: Sloop.Stations(SailFirst, 20), G: 100, Load: [2]float64{1, 1}, Shot: [2]Shot{c.k, c.k}}
 		a := aim(you, ShipView{Position: Vec{c.at, 0}, Heading: 90}, Starboard)
 		if a.Bears != c.bears {
 			t.Errorf("shot %d at %v L: bears %v", c.k, c.at, a.Bears)
@@ -90,7 +90,7 @@ func TestDamageShowsInTheFight(t *testing.T) {
 		ready       int
 		sails, guns float64
 	}{{45, 1, 1}, {28, 1, 1}, {22, 1, .5}, {18, 1, 1. / 6}, {10, .5, 1. / 6}, {1, 1. / 16, 0}} {
-		s := ship{hull: Brig, hands: 45, ready: c.ready}
+		s := ship{hull: Brig, at: Brig.Stations(SailFirst, c.ready)}
 		if s.sailing() != c.sails || s.gunning() != c.guns {
 			t.Errorf("%d hands: sails %v, guns %v", c.ready, s.sailing(), s.gunning())
 		}
@@ -99,22 +99,22 @@ func TestDamageShowsInTheFight(t *testing.T) {
 
 // Part of a wound carries over to the next volley, and no hand is hurt twice.
 func TestFractionalWoundsSurviveVolleys(t *testing.T) {
-	f, _ := hit(t, Round, 1, nil) // .667 points of a crew of 45, who are 2.22 each
+	f, _ := hit(t, Round, 1, nil) // .667 points of a crew of 32, who are 3.13 each
 	s := &f.ships[B]
-	if s.ready != 45 || s.hurt == 0 {
+	if s.ready != 32 || s.hurt == 0 {
 		t.Fatalf("one ball: %d ready, %v carried", s.ready, s.hurt)
 	}
-	for range 3 {
+	for range 4 {
 		f.shots = []volley{{by: A, shot: Round, origin: Vec{-1.5, 0}, distance: 1.5, lands: f.step + 1, pieces: 1, hits: 1}}
 		f.Step(Orders{}, Orders{})
 	}
-	if s.ready != 44 {
-		t.Errorf("four balls left %d ready", s.ready)
+	if s.ready != 31 {
+		t.Errorf("five balls left %d ready", s.ready)
 	}
 }
 
 func TestNobodyLeftToFightStrikes(t *testing.T) {
-	f, _ := hit(t, Grape, 6, func(s *ship) { s.ready, s.r = 2, 90 })
+	f, _ := hit(t, Grape, 6, func(s *ship) { s.ready, s.at, s.r = 2, [stationCount]int{1, 1}, 90 })
 	if f.ships[B].ready != 0 || f.Result().Ships[B].Outcome != Struck {
 		t.Fatalf("%d ready, %+v", f.ships[B].ready, f.Result())
 	}

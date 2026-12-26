@@ -18,7 +18,13 @@ type ShipView struct {
 	Load     [2]float64 // port, starboard: 1 is ready
 	Shot     [2]Shot    // known only for your own ship
 	Next     [2]Shot
-	Turning  float64 // degrees in the last second
+	Duty     Duty
+	At       [stationCount]int // hands at each Station, a guess for the other ship
+	Walking  [stationCount]int // hands on their way there
+	Walk     float64           // seconds until they arrive
+	Kits     int               // repairs left, known only for your own ship
+	Mended   float64           // how much of a repair is done, 0 to 1
+	Turning  float64           // degrees in the last second
 
 	Sitting bool
 	Outcome Outcome
@@ -38,7 +44,7 @@ type View struct {
 }
 
 func (s *ship) view() ShipView {
-	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
+	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
 }
 
 // View is a read-only picture of the fight from one side.
@@ -53,6 +59,9 @@ func (f *Fight) View(side Side) View {
 		}
 	}
 	v.Foe.Shot, v.Foe.Next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
+	// You can count heads on her deck. What they're all doing is a guess.
+	v.Foe.Duty, v.Foe.At = SailFirst, v.Foe.Hull.Stations(SailFirst, v.Foe.Crew)
+	v.Foe.Walking, v.Foe.Walk, v.Foe.Kits, v.Foe.Mended = [stationCount]int{}, 0, 0, 0
 	v.Range = v.You.Position.Distance(v.Foe.Position)
 	v.Gauge = f.gauge
 	if side == B {
@@ -105,12 +114,12 @@ func (s ShipView) Track(w Wind, heading float64, trim Trim, steps int) []Vec {
 }
 
 func (s ShipView) sailing() ship {
-	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew}
+	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew, at: s.At}
 }
 
 // Pieces is how many guns still fire from one side.
 func (s ShipView) Pieces() int {
-	if hull := s.sailing(); hull.gunners() == 0 {
+	if s.At[Guns] == 0 {
 		return 0
 	}
 	return s.Hull.pieces(s.G)
