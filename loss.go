@@ -20,7 +20,7 @@ func (gs *GameState) battleLoss(r battleReport) lossPlan {
 	switch {
 	case r.Loss == "":
 		return lossPlan{cause: "Sunk by " + r.Captain, months: 8, wreck: true}
-	case r.Flag == "Pirate":
+	case r.Pirate:
 		return lossPlan{cause: "Marooned by " + r.Captain, months: 6}
 	case gs.standing(r.Flag).Score <= -2:
 		return lossPlan{cause: "Taken by the " + r.Flag + " court", months: 12, court: true}

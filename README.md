@@ -90,9 +90,15 @@ See [naval battles](#naval-battles).
 A board at the edge of the view marks a ship up to 14 tiles away when clear
 water lies between you. It shows a sail first, then her trade and her load as
 she closes. By the time you can read her flag she is usually in view. At most
-three show. They never slow the
-voyage. The lookout speaks up only for a **Hunt** order, a bounty or a
+three show. The lookout also watches for a **Hunt** order, a bounty or a
 captain you once sent home.
+
+Watch for the **hook pennant**. Outside home harbour patrols, Silas Crane
+hunts ships at least a quarter full. When he turns for you, sailing pauses.
+Follow the red line to his sloop. Steer away, set full sail with **1** and
+press **Space** to resume. If he gets alongside, **G** gives him the cargo
+he names, **F** fights him, and **R** buys two seconds to get moving once
+you resume. If he catches you again, you fight.
 
 ### Practice duel
 

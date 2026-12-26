@@ -248,7 +248,10 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntity, r image.Rectangle) {
 	x, y := r.Min.X, r.Min.Y
 	title, detail, note, icon := "Open waters", "No port marked", "M opens the chart. Pick a port.", chartIcon
-	if focus.GetName() != "" {
+	if focus.GetType() == "Pirate" || focus.GetName() == "" && ViewType == world.ViewTypeMainMap && gs.pirateClosing() && gs.pirateRange() <= hullRange {
+		title, detail, note = gs.pirateLookout()
+		icon = spyglassIcon
+	} else if focus.GetName() != "" {
 		icon = spyglassIcon
 		title = fmt.Sprintf("In sight   %d / %d", ExamineData.CurrentIndex(), ExamineData.Count())
 		detail = focus.GetName()

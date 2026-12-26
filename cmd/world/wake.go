@@ -60,7 +60,7 @@ func (w *wakeTrail) advance(x, y, now, dt, distance float64) {
 func drawWake(dst *ebiten.Image, v shipView, cx, cy, cell, now float64) {
 	w := v.wake
 
-	r := rigFor(v.ship.GetID(), v.ship.GetShipType())
+	r := shipRig(v.ship)
 	x, y := (v.x+.5)*cell, (v.y+.5)*cell
 	if w.speed > .02 {
 		bow := gfx.Texture(resources.GetBowWave(common.FacingN, 0))

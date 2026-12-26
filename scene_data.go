@@ -29,7 +29,8 @@ const (
 // battleReport keeps the facts a battle scene states, as they were when the
 // guns stopped.
 type battleReport struct {
-	Rival   string // Trader ID.
+	Rival   string // Opposing ship ID.
+	Pirate  bool   `json:",omitempty"` // Calling, independent of the flag.
 	Captain string
 	Flag    string
 	Place   string
@@ -53,7 +54,7 @@ var (
 
 func (gs *GameState) reportBattle(ship *npc.Npc) battleReport {
 	return battleReport{
-		Rival: ship.GetID(), Captain: ship.GetName(), Flag: ship.GetFlag(), Place: gs.placeName(gs.player.GetPos()),
+		Rival: ship.GetID(), Pirate: ship.GetType() == "Pirate", Captain: ship.GetName(), Flag: ship.GetFlag(), Place: gs.placeName(gs.player.GetPos()),
 		Good: ship.TraderGood(), Share: gs.prizeSize(ship),
 	}
 }
@@ -174,6 +175,12 @@ func (gs *GameState) defeatPage() scenePage {
 				p.lines[0] = "Their crew have the deck. Somebody hands your sword over the rail."
 			}
 			p.lines[1] = fmt.Sprintf("It happened %s, over the %s you wanted. They keep the ship. You and your people keep your lives.", r.Place, r.prize())
+		}
+		if r.Pirate {
+			p.lines[1] = "The wreck lies " + r.Place + ". " + r.Captain + " wanted half our cargo. The sea took all of it."
+			if r.Loss != "" {
+				p.lines[1] = "They leave us " + r.Place + " with a water keg and a scrap of sail. We watch our ship go over the horizon."
+			}
 		}
 		if r.Fort != "" {
 			p.art = fortAtNight

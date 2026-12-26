@@ -26,6 +26,9 @@ func (gs *GameState) changeRate(rate int) {
 }
 
 func (gs *GameState) slowReason() string {
+	if gs.pirate != nil && gs.pirate.Target == gs.player.GetID() {
+		return "Pirate in pursuit · Normal speed only"
+	}
 	if gs.cutter != nil {
 		return gs.cutter.name() + " in pursuit · Normal speed only"
 	}

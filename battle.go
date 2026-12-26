@@ -96,6 +96,10 @@ func (gs *GameState) startBattle() {
 		return
 	}
 	foe := gs.hailedTrader()
+	gs.enterBattle(foe, gs.newBattle(foe))
+}
+
+func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 	gs.closeHail()
 	gs.takeHelm()
 	gs.pursuit = pursuit{ID: foe.GetID(), Fighting: true}
@@ -106,20 +110,30 @@ func (gs *GameState) startBattle() {
 		gs.trip = expedition{}
 		gs.record(logEntry{Event: "Shore party recalled"})
 	}
-	gs.raiseNotoriety(2)
-	gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +2 notoriety")})
+	if foe.GetType() == "Pirate" {
+		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
+	} else {
+		gs.raiseNotoriety(2)
+		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +2 notoriety")})
+	}
 	gs.notice = notice{}
-	gs.duel = gs.newBattle(foe)
+	gs.duel = d
 	ViewType = world.ViewTypeBattle
 }
 
 // newBattle builds the fight from its first moment, ready to draw.
 func (gs *GameState) newBattle(foe *npc.Npc) *duel {
-	fight, err := rules.New(gs.battleSetup(foe))
+	setup := gs.battleSetup(foe)
+	fight, err := rules.New(setup)
 	if err != nil {
 		return nil
 	}
-	return newDuel(&duel{fight: fight, voyage: true, foe: rival{name: foe.GetName(), ship: "Merchant", skill: merchantSkill(foe)}})
+	them := setup.Ships[rules.B]
+	captain := rival{name: foe.GetName(), ship: "Merchant", skill: them.Skill, boards: them.Boards}
+	if them.Boards {
+		captain.ship = "Pirate"
+	}
+	return newDuel(&duel{fight: fight, voyage: true, foe: captain})
 }
 
 // merchantSkill is how well a trader's captain fights. The same captain is
@@ -165,6 +179,9 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 		Position: battlePoint(foe.GetPos()), Heading: 45 * float64(foe.GetFacing()), Trim: rules.Full, MakingWay: foe.GetLastSpeed() > 0,
 		H: float64(vessel.H), S: float64(vessel.S), G: float64(vessel.G),
 		Hands: foe.TraderHands(), Ready: foe.TraderHands(), Kits: 1, Morale: battleMorale, Skill: merchantSkill(foe), Leader: foe.GetName(),
+	}
+	if foe.GetType() == "Pirate" {
+		them.Hands, them.Ready, them.Skill, them.Boards = 10, 10, 1, true
 	}
 	return rules.Setup{
 		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: id, Seed: h.Sum64(),
@@ -249,6 +266,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	gs.rest = rest{Ticks: battleTicks, Ship: foe.GetID()}
 	gs.notice = notice{}
 
+	if report.Pirate {
+		gs.settlePirate(them.Outcome)
+	}
 	name := foe.GetName()
 	lost := map[rules.Outcome]string{
 		rules.Sunk: "Sunk by " + name + " " + report.Place, rules.Struck: "Surrendered to " + name + " " + report.Place,
@@ -281,6 +301,17 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			hero.XP++
 		}
 		gs.learnFrom(victoryLesson)
+		if report.Pirate {
+			event := name + " struck their colours"
+			switch them.Outcome {
+			case rules.Sunk:
+				event = "Sank " + name + " and the pirate sloop"
+			case rules.Captured:
+				event = "Boarded and took " + name + "’s sloop"
+			}
+			gs.record(logEntry{Event: logEvent(event)})
+			return
+		}
 		if them.Outcome == rules.Sunk {
 			gs.record(logEntry{Event: logEvent("Sank " + name + " · Her cargo went with her")})
 			gs.loseTrader(foe)
@@ -393,6 +424,9 @@ func (gs *GameState) callSloop() {
 // loseTrader takes a sunken ship off the sea, and whoever sailed in her.
 func (gs *GameState) loseTrader(foe *npc.Npc) {
 	id := foe.GetID()
+	if gs.pirate != nil && gs.pirate.Target == id {
+		gs.releasePirate()
+	}
 	if gs.bounty.Ship == id && !gs.bounty.Won {
 		gs.bounty = bounty{}
 		gs.record(logEntry{Event: "Bounty lost with the ship"})
@@ -458,6 +492,15 @@ func (gs *GameState) restoreBattle() bool {
 	}
 	if p.Waiting < 0 || p.Waiting > 24 {
 		return false
+	}
+	if raider := gs.pirate; raider != nil && raider.Mode == "fight" {
+		if !p.Fighting || p.ID != raider.Ship.GetID() || raider.Target != gs.player.GetID() ||
+			gs.course.Active || p.Mode != 0 || p.Waiting != 0 || gs.resting() ||
+			!common.IsPositionAdjacent(gs.player.GetPos(), raider.Ship.GetPos()) {
+			return false
+		}
+		gs.duel = gs.newBattle(raider.Ship)
+		return gs.duel != nil
 	}
 	if !p.Fighting && p.Waiting == 0 {
 		return true

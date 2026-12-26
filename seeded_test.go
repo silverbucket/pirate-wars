@@ -23,7 +23,7 @@ func TestSeededVoyagesStayInStep(t *testing.T) {
 			}
 		}
 	}
-	if len(a.buildOccupancy()) != common.TotalNpcs+1 {
+	if a.pirate == nil || len(a.buildOccupancy()) != common.TotalNpcs+2 {
 		t.Fatal("ships share a starting cell or ID")
 	}
 	a.sailingCfg.NPCSkipPercent, b.sailingCfg.NPCSkipPercent = 25, 25

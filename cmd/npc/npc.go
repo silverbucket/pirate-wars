@@ -45,6 +45,7 @@ type Npc struct {
 }
 
 type Npcs struct {
+	pirate *Npc
 	rng    *rand.Rand
 	logger *zap.SugaredLogger
 	list   []Npc
@@ -282,6 +283,9 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 }
 
 func (ns *Npcs) GetByID(id string) *Npc {
+	if ns.pirate != nil && ns.pirate.GetID() == id {
+		return ns.pirate
+	}
 	for i := range ns.list {
 		if ns.list[i].GetID() == id {
 			return &ns.list[i]
