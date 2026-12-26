@@ -105,8 +105,11 @@ func (gs *GameState) startScene(s scene) {
 	gs.scene = s
 	gs.sceneAge = 0
 	gs.menuFocus = image.Rectangle{}
-	gs.notice = notice{}
-	gs.travelRate, gs.tickProgress = 1, 0
+	reason := stopCrew
+	if s.Kind == defeatScene {
+		reason = stopLoss
+	}
+	gs.interrupt(Stop{Level: stopScreen, Reason: reason, Text: string(s.Kind)})
 	ViewType = world.ViewTypeScene
 }
 

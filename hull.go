@@ -38,9 +38,7 @@ func (gs *GameState) checkHull() {
 	gs.damage++
 	if gs.damage == 1 || gs.damage%10 == 0 || gs.damage == 95 {
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Shoals · Hull %d%%", maxDamage-gs.damage))})
-		gs.travelRate = 1
-		gs.tickProgress = 0
-		gs.setNotice("Shoals damage the hull · Use half sail (2) in shallow water")
+		gs.interrupt(Stop{Reason: stopDanger, Text: "Shoals damage the hull · Use half sail (2) in shallow water"})
 	}
 }
 
@@ -74,9 +72,7 @@ func (gs *GameState) checkLoss() {
 	if !gs.captainLost && gs.damage < maxDamage && gs.stores.Morale > 0 {
 		return
 	}
-	gs.tickProgress = 0
-	gs.travelRate = 1
-	gs.notice = notice{}
+	gs.interrupt(Stop{Level: stopScreen, Reason: stopLoss})
 	gs.scene = scene{}
 	ViewType = world.ViewTypeLoss
 }

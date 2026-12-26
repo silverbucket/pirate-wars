@@ -150,7 +150,7 @@ func (m *GameState) tack(direction int) {
 	if m.pointerPress {
 		m.pointerTurn = direction
 	}
-	m.travelRate = 1
+	m.slowDown()
 	if m.turnedThisTick && m.lastTurn == direction && m.manual() {
 		return
 	}
@@ -242,20 +242,20 @@ func (m *GameState) cycleHail(step int) {
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.
 func setPlayerSail(m *GameState, sail sailing.SailSetting) {
 	m.takeHelm()
-	m.travelRate = 1
+	m.slowDown()
 	m.player.SetSail(sail)
 }
 
 // trimPlayerSailMore sets one step more canvas, clamped at full.
 func trimPlayerSailMore(m *GameState) {
 	m.takeHelm()
-	m.travelRate = 1
+	m.slowDown()
 	m.player.SetSail(m.player.GetSail().More())
 }
 
 // trimPlayerSailLess sets one step less canvas, clamped at furled.
 func trimPlayerSailLess(m *GameState) {
 	m.takeHelm()
-	m.travelRate = 1
+	m.slowDown()
 	m.player.SetSail(m.player.GetSail().Less())
 }

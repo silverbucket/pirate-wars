@@ -117,8 +117,7 @@ func (gs *GameState) startExpedition(i int) {
 	}
 	gs.trip = expedition{Route: i, Due: gs.trailDue(i)}
 	gs.record(logEntry{Event: logEvent(trails[i].name + " · Party ashore")})
-	gs.travelRate, gs.tickProgress = 1, 0
-	gs.setNotice("Party ashore · Stay furled · F to speed up")
+	gs.interrupt(Stop{Reason: stopArrival, Text: "Party ashore · Stay furled · F to speed up"})
 }
 
 func (gs *GameState) expeditionTick() {
@@ -129,8 +128,7 @@ func (gs *GameState) expeditionTick() {
 	if c == nil || gs.player.GetSail() != sailing.SailFurled || !gs.manual() {
 		gs.trip = expedition{}
 		gs.record(logEntry{Event: "Shore party recalled"})
-		gs.setNotice("Party recalled · Packed food spent")
-		gs.travelRate, gs.tickProgress = 1, 0
+		gs.interrupt(Stop{Reason: stopArrival, Text: "Party recalled · Packed food spent"})
 		return
 	}
 	if gs.clock.CurrentTick() < gs.trip.Due {
@@ -139,19 +137,18 @@ func (gs *GameState) expeditionTick() {
 	i := gs.trip.Route
 	gs.trip = expedition{}
 	c.explored = true
-	gs.travelRate, gs.tickProgress = 1, 0
 	if i == hideoutTrail {
 		gs.hideout = hideout{Site: c.pos, Food: hideoutStock}
 		gs.record(logEntry{Event: "Established a beach hideout"})
-		gs.setNotice("Hideout ready · Enter for food · Green ring on chart")
+		gs.interrupt(Stop{Reason: stopArrival, Text: "Hideout ready · Enter for food · Green ring on chart"})
 	} else if i == 0 {
 		gs.moraleEvent("Spring trail", 12, 0)
 		gs.stores.Kits = min(maxKits, gs.stores.Kits+1)
-		gs.setNotice(fmt.Sprintf("Spring trail · Morale %d · Kits %d/%d", gs.stores.Morale, gs.stores.Kits, maxKits))
+		gs.interrupt(Stop{Reason: stopArrival, Text: fmt.Sprintf("Spring trail · Morale %d · Kits %d/%d", gs.stores.Morale, gs.stores.Kits, maxKits)})
 	} else {
 		gs.surveyRadius(c.pos, 18)
 		gs.hold.Gold += 16
 		gs.record(logEntry{Event: "Ridge trail", Gold: 16})
-		gs.setNotice("Ridge trail · +16g · Chart expanded")
+		gs.interrupt(Stop{Reason: stopArrival, Text: "Ridge trail · +16g · Chart expanded"})
 	}
 }

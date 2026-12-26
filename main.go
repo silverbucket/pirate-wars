@@ -134,6 +134,8 @@ type GameState struct {
 	tavernVisited  bool
 	helpReturnView int
 	travelRate     int
+	collectStops   bool
+	pendingStop    Stop
 	tickProgress   int
 	minimapTex     *ebiten.Image
 	survey         survey
@@ -179,7 +181,6 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		seed:         seed,
 		windSource:   windSource,
 		traderSource: traderSource,
-		travelRate:   1,
 		initialized:  false,
 		sailingCfg:   sailingCfg,
 		wind:         sailing.NewWindWithRNG(sailingCfg, rand.New(windSource)),
@@ -187,6 +188,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		clock:        economy.NewClock(),
 		hold:         player.NewHold(economyCfg),
 	}
+	gs.slowDown()
 	gs.purse = economyCfg.StartingGold
 	gs.faces = rand.New(rand.NewPCG(seed, 6)).Perm(len(portraitStyles))
 	gs.company, gs.recruits = generateCompany(seed, gs.faces)
@@ -213,6 +215,15 @@ func (gs *GameState) processTick() {
 	if gs.paused || ViewType != world.ViewTypeMainMap {
 		return
 	}
+	// A higher-priority alert can delay a scene, never its settlement.
+	// Return to the choice before the prize can sail or trade again.
+	if gs.inScene() {
+		gs.interrupt(Stop{Level: stopScreen, Reason: stopCrew})
+		ViewType = world.ViewTypeScene
+		return
+	}
+	gs.collectStops = true
+	defer gs.finishStops()
 	warned := gs.inSquall(gs.player.GetPos(), gs.squallWarningRange())
 	gs.clock.Tick()
 	gs.reopenPorts()
@@ -223,14 +234,12 @@ func (gs *GameState) processTick() {
 	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
 	if near == nil && gs.nearbyWreck() != nil {
-		gs.travelRate, gs.tickProgress = 1, 0
-		gs.showDiscoveryNotice()
+		gs.interrupt(Stop{Reason: stopArrival, Text: "Wreck alongside", discovery: true})
 	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.sightLights()
 	if gs.player.MovedThisTick() && gs.nearbyChest() != nil {
-		gs.travelRate, gs.tickProgress = 1, 0
-		gs.showDiscoveryNotice()
+		gs.interrupt(Stop{Reason: stopArrival, Text: "Treasure ashore", discovery: true})
 	}
 	gs.checkHull()
 	gs.squallTick(warned)
@@ -332,19 +341,8 @@ func (gs *GameState) watchWindow() {
 func (gs *GameState) Draw(screen *ebiten.Image) {
 	screen.Fill(colorBgDeep)
 
-	if ViewType == world.ViewTypeTitle {
-		gs.drawSplash(screen)
-		gs.drawNotice(screen)
-		return
-	}
-
-	if ViewType == world.ViewTypeScene {
-		gs.drawScene(screen)
-		gs.drawNotice(screen)
-		return
-	}
-	if ViewType == world.ViewTypeBattle {
-		gs.drawDuel(screen)
+	if draw := views[ViewType].draw; draw != nil {
+		draw(gs, screen)
 		gs.drawNotice(screen)
 		return
 	}

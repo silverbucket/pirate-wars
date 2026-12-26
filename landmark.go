@@ -90,8 +90,7 @@ func (gs *GameState) sightLights() {
 		if l.cache != nil {
 			msg = l.name + " · Treasure clue · M then G"
 		}
-		gs.setNotice(msg)
-		gs.travelRate, gs.tickProgress = 1, 0
+		gs.interrupt(Stop{Reason: stopNews, Text: msg})
 	}
 }
 

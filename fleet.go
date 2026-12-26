@@ -383,8 +383,7 @@ func (gs *GameState) fleetTick() {
 		f.Route = f.Route[1:]
 		f.AtSea = len(f.Route) > 0
 		if f.following() && len(f.Route) == 1 && !gs.player.MovedThisTick() && gs.adjacentDockTown() != nil {
-			gs.travelRate, gs.tickProgress = 1, 0
-			gs.setNotice("Sloop alongside · Rejoin at the shipwright (S, L, R)")
+			gs.interrupt(Stop{Reason: stopArrival, Text: "Sloop alongside · Rejoin at the shipwright (S, L, R)"})
 		}
 		if len(f.Route) > 0 {
 			return
@@ -392,13 +391,12 @@ func (gs *GameState) fleetTick() {
 		f.Progress = 0
 		if f.ReturnPort != "" {
 			port := gs.towns.GetByID(f.ReturnPort)
-			gs.travelRate, gs.tickProgress = 1, 0
 			gs.record(logEntry{Event: logEvent(gs.company.Away.Name + " returned by sloop"), PortID: f.ReturnPort})
 			if gs.sloopClaimed() {
-				gs.setNotice("Buy back the sloop at " + port.GetName() + " (S, L, B)")
+				gs.interrupt(Stop{Reason: stopArrival, Text: "Buy back the sloop at " + port.GetName() + " (S, L, B)"})
 				return
 			}
-			gs.setNotice("Sloop back · Meet " + gs.company.Away.Name + " at " + port.GetName())
+			gs.interrupt(Stop{Reason: stopArrival, Text: "Sloop back · Meet " + gs.company.Away.Name + " at " + port.GetName()})
 			return
 		}
 	}
@@ -407,7 +405,6 @@ func (gs *GameState) fleetTick() {
 		return
 	}
 	f.Delivered = true
-	gs.travelRate, gs.tickProgress = 1, 0
 	if f.Mission == patrolMission {
 		gs.filePatrol()
 		return
@@ -420,20 +417,20 @@ func (gs *GameState) fleetTick() {
 		}
 		msg := fmt.Sprintf("%s · %d new squares at %s%s", gs.company.Away.Name, f.Mapped, dest.GetName(), reward)
 		gs.record(logEntry{Event: logEvent(msg), PortID: f.Destination})
-		gs.setNotice(msg)
+		gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 		return
 	}
 	if f.Mission == raidMission && f.Units == 0 {
 		msg := "Raid ended · No prize at " + dest.GetName()
 		gs.record(logEntry{Event: logEvent(msg), PortID: f.Destination})
-		gs.setNotice(msg)
+		gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 		return
 	}
 	f.Proceeds = sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
 	gs.hold.Gold += f.Proceeds
 	gs.company.Away.XP++
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, gs.company.sloopCostPerLeg())), PortID: f.Destination, Gold: f.Proceeds})
-	gs.setNotice(fmt.Sprintf("Sloop +%dg · Collect %s at %s", f.Proceeds, gs.company.Away.Name, dest.GetName()))
+	gs.interrupt(Stop{Reason: stopArrival, Text: fmt.Sprintf("Sloop +%dg · Collect %s at %s", f.Proceeds, gs.company.Away.Name, dest.GetName())})
 }
 
 func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int) int {

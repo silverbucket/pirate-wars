@@ -96,8 +96,7 @@ func (gs *GameState) checkBounty(wasVisible bool) {
 		gs.record(logEntry{Event: logEvent(msg)})
 		gs.setNotice(msg)
 	} else if !wasVisible && gs.bountyInSight() != nil {
-		gs.travelRate, gs.tickProgress = 1, 0
-		gs.setNotice("Bounty in sight · " + n.GetName() + " · X to examine")
+		gs.interrupt(Stop{Reason: stopNews, Text: "Bounty in sight · " + n.GetName() + " · X to examine"})
 	}
 }
 

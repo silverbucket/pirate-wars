@@ -331,37 +331,6 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 	return panel, rows
 }
 
-func (gs *GameState) currentOverlayScreen() overlayScreen {
-	switch ViewType {
-	case world.ViewTypeCareers:
-		return gs.careersScreen()
-	case world.ViewTypeCareer:
-		return gs.careerScreen()
-	case world.ViewTypeMutiny:
-		return gs.mutinyScreen()
-	case world.ViewTypeLoss:
-		return gs.lossScreen()
-	case world.ViewTypeCreator:
-		return gs.creatorScreen()
-	case world.ViewTypeCrew:
-		return gs.crewScreen()
-	case world.ViewTypeVoyage:
-		return gs.voyageScreen()
-	case world.ViewTypeLog:
-		return gs.logScreen()
-	case world.ViewTypeDock:
-		return gs.dockOverlayScreen()
-	case world.ViewTypeHail:
-		return gs.hailOverlayScreen()
-	case world.ViewTypeHelp:
-		return gs.helpOverlayScreen()
-	case world.ViewTypeQuitConfirm:
-		return gs.quitConfirmScreen()
-	default:
-		return overlayScreen{}
-	}
-}
-
 // drawOverlay paints the atmospheric scrim, framed maritime modal panel, structured rows, and interactive buttons.
 func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	s := gs.currentOverlayScreen()

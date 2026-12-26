@@ -6,13 +6,6 @@ import (
 	"pirate-wars/cmd/world"
 )
 
-func (gs *GameState) commandContext() (string, KeyMap) {
-	if ViewType == world.ViewTypeMainMap && gs.fighting() {
-		return "Battle", gs.helmKeys()
-	}
-	return actionBarContext()
-}
-
 // actionBarCaption is the legend line: the view name plus the sail presets and
 // admin keys that have no button of their own. Every binding stays visible.
 func (gs *GameState) actionBarCaption() string {
@@ -148,14 +141,8 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 
 // Keep the helm in fixed positions as actions become available.
 func (gs *GameState) buildButtons() []button {
-	if ViewType == world.ViewTypeTitle {
-		return gs.titleButtons()
-	}
-	if ViewType == world.ViewTypeScene {
-		return gs.sceneButtons()
-	}
-	if ViewType == world.ViewTypeBattle {
-		return gs.duelButtons()
+	if buttons := views[ViewType].buttons; buttons != nil {
+		return buttons(gs)
 	}
 	if hasOverlay() {
 		return gs.menuButtons()
@@ -250,7 +237,7 @@ func (gs *GameState) sideCommands() []button {
 }
 
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
-	if ViewType == world.ViewTypeBattle {
+	if views[ViewType].draw != nil {
 		return nil
 	}
 	if hasOverlay() {
@@ -285,13 +272,4 @@ func (gs *GameState) liveAuxTargets() []auxHitTarget {
 	out = append(out, gs.auxTargets...)
 	out = append(out, banners...)
 	return out
-}
-
-// hasOverlay reports whether the current view draws a modal panel over the map.
-func hasOverlay() bool {
-	switch ViewType {
-	case world.ViewTypeCareers, world.ViewTypeCareer, world.ViewTypeCreator, world.ViewTypeCrew, world.ViewTypeMutiny, world.ViewTypeLoss, world.ViewTypeScene, world.ViewTypeVoyage, world.ViewTypeLog, world.ViewTypeDock, world.ViewTypeHail, world.ViewTypeHelp, world.ViewTypeQuitConfirm:
-		return true
-	}
-	return false
 }

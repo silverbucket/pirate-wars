@@ -46,7 +46,6 @@ func (gs *GameState) loseCaptain() {
 	name := c.Captain
 	c.Memorial = append(c.Memorial, memorialEntry{Home: c.Command.ID - 1, Share: c.Command.Share, Tick: now, XP: c.captainXP(), Age: c.Profile.Age, Name: name, Background: c.Profile.Background, Post: "Captain", FavorDone: c.Command.FavorDone})
 	gs.memorialIndex = len(c.Memorial) - 1
-	gs.travelRate, gs.tickProgress = 1, 0
 	gs.record(logEntry{Event: logEvent(name + " died of an untreated boarding wound")})
 	h := c.successor()
 	if h == nil {
@@ -75,7 +74,7 @@ func (gs *GameState) loseCaptain() {
 	}
 	msg := fmt.Sprintf("%s takes command · First mate vacant", c.Captain)
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.setNotice(msg)
+	gs.interrupt(Stop{Reason: stopLoss, Text: msg})
 	if gs.careerProgress() >= goalFor(c.Profile.Background).target {
 		gs.unlockHardship()
 	}

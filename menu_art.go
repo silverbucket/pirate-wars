@@ -282,7 +282,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
 	panel, buttons := gs.overlayLayout(gs.currentOverlayScreen())
-	_, km := actionBarContext()
+	_, km := gs.commandContext()
 	x := panel.Min.X + overlayPadding
 	if gs.scenicPage() {
 		x = 32

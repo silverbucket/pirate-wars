@@ -77,9 +77,7 @@ func (gs *GameState) advanceTravel(tps int) bool {
 		advanced = true
 		if gs.travelRate > 1 {
 			if reason := gs.slowReason(); reason != "" {
-				gs.travelRate = 1
-				gs.tickProgress = 0
-				gs.setNotice(reason)
+				gs.interrupt(Stop{Reason: stopDanger, Text: reason})
 				break
 			}
 		}
@@ -92,4 +90,99 @@ func (gs *GameState) travelLabel() string {
 		return "PAUSED"
 	}
 	return fmt.Sprintf("Time %dx", gs.travelRate)
+}
+
+func (gs *GameState) slowDown() { gs.travelRate = 1 }
+
+func (gs *GameState) toggleCourseRate() {
+	if gs.travelRate == courseRunRate {
+		gs.slowDown()
+	} else {
+		gs.travelRate = courseRunRate
+	}
+}
+
+type stopReason uint8
+
+// Higher reasons take the banner. At equal priority prefer a screen,
+// then the latest report (e.g. damage after a squall warning).
+const (
+	stopNews stopReason = iota + 1
+	stopArrival
+	stopCrew
+	stopDanger
+	stopHostile
+	stopLoss
+)
+
+type stopLevel uint8
+
+const (
+	stopSlow stopLevel = iota
+	stopPause
+	stopScreen
+)
+
+type Stop struct {
+	Reason    stopReason
+	Level     stopLevel
+	Text      string
+	discovery bool
+	logged    bool
+}
+
+// Brake immediately but leave the rest of the tick free to report a
+// more urgent event. Commands outside a tick need no arbitration.
+func (gs *GameState) interrupt(s Stop) {
+	gs.slowDown()
+	gs.tickProgress = 0
+	if s.Level == stopPause {
+		gs.paused = true
+	}
+	if !gs.collectStops {
+		gs.showStop(s)
+		return
+	}
+	old := gs.pendingStop
+	if old.Reason < s.Reason || old.Reason == s.Reason && old.Level <= s.Level {
+		gs.pendingStop, s = s, old
+	}
+	if s.Text == "" || s.logged || s.Level == stopScreen {
+		return
+	}
+	// Some events already have an entry with costs or a port attached.
+	for i := len(gs.history) - 1; i >= 0 && gs.history[i].Tick == gs.clock.CurrentTick(); i-- {
+		if gs.history[i].Event == logEvent(s.Text) {
+			return
+		}
+	}
+	gs.record(logEntry{Event: logEvent(s.Text)})
+}
+
+func (gs *GameState) finishStops() {
+	gs.collectStops = false
+	s := gs.pendingStop
+	gs.pendingStop = Stop{}
+	if s.Reason == 0 {
+		return
+	}
+	// A hearing is reconsidered next tick. A battle scene keeps its
+	// saved page and answers until the sea is quiet.
+	if s.Level != stopScreen && (ViewType == world.ViewTypeMutiny || ViewType == world.ViewTypeScene) {
+		ViewType = world.ViewTypeMainMap
+	}
+	gs.showStop(s)
+}
+
+func (gs *GameState) showStop(s Stop) {
+	switch {
+	case s.Level == stopScreen:
+		gs.notice = notice{}
+	case s.discovery:
+		gs.showDiscoveryNotice()
+	case s.Level == stopPause:
+		gs.setNotice(s.Text + " · Space to resume")
+	default:
+		gs.setNotice(s.Text)
+	}
 }

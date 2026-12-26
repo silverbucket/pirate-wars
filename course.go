@@ -82,7 +82,7 @@ func (gs *GameState) takeHelm() {
 		gs.course.Active = false
 		gs.course.Waiting = 0
 		gs.course.Route = nil
-		gs.travelRate = 1
+		gs.slowDown()
 		gs.setNotice("You have the helm · N to resume course")
 	}
 }
@@ -90,8 +90,7 @@ func (gs *GameState) takeHelm() {
 func (gs *GameState) stopCourse(message string) {
 	gs.takeHelm()
 	gs.player.SetSail(sailing.SailFurled)
-	gs.tickProgress = 0
-	gs.setNotice(message)
+	gs.interrupt(Stop{Reason: stopArrival, Text: message})
 }
 
 func (gs *GameState) clearCourse() {

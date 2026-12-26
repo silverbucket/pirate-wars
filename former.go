@@ -82,8 +82,7 @@ func (gs *GameState) formerTick() {
 	if f.Ship != "" {
 		if !f.Met && !f.Sighted && gs.formerVisible() {
 			f.Sighted = true
-			gs.travelRate, gs.tickProgress = 1, 0
-			gs.setNotice("Captain " + f.Hero.Name + " in sight · X to examine · I to intercept")
+			gs.interrupt(Stop{Reason: stopNews, Text: "Captain " + f.Hero.Name + " in sight · X to examine · I to intercept"})
 		}
 		return
 	}
@@ -112,8 +111,7 @@ func (gs *GameState) formerTick() {
 	best.AppointCaptain(f.Hero.Name)
 	msg := "Captain " + f.Hero.Name + " · " + tileBearing(gs.player.GetPos(), best.GetPos()) + " · Watch for sails"
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.travelRate, gs.tickProgress = 1, 0
-	gs.setNotice(msg)
+	gs.interrupt(Stop{Reason: stopNews, Text: msg})
 }
 
 func (gs *GameState) formerCard() overlayRow {

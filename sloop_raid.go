@@ -53,8 +53,7 @@ func (gs *GameState) raidMerchant() {
 		}
 		msg := fmt.Sprintf("Sloop · %s · Letter spent · %s −1", result, flag)
 		gs.record(logEntry{Event: logEvent(msg + " · " + n.GetName())})
-		gs.travelRate, gs.tickProgress = 1, 0
-		gs.setNotice(msg)
+		gs.interrupt(Stop{Reason: stopNews, Text: msg})
 		return
 	}
 }

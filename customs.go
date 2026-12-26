@@ -53,9 +53,8 @@ func (gs *GameState) raiseNotoriety(amount int) {
 			if distance == steps {
 				gs.cutter = newCutter(pos)
 				gs.cutter.SetHeading(common.RotateFacing(heading, 4))
-				gs.travelRate, gs.tickProgress = 1, 0
 				gs.record(logEntry{Event: logEvent(fmt.Sprintf("Notoriety %d · Customs cutter in pursuit", gs.notoriety))})
-				gs.setNotice("Customs in pursuit · Sail across the wind to escape")
+				gs.interrupt(Stop{Reason: stopHostile, Text: "Customs in pursuit · Sail across the wind to escape"})
 				return
 			}
 		}

@@ -37,9 +37,8 @@ func (gs *GameState) loseOfficer(i int) {
 	gs.heroIndex = 0
 	gs.memorialIndex = len(c.Memorial) - 1
 	gs.preview = nil
-	gs.travelRate, gs.tickProgress = 1, 0
 	gs.record(logEntry{Event: logEvent(h.Name + " died of an untreated boarding wound")})
-	gs.setNotice(h.Name + " died · Remembered in Crew (K, M)")
+	gs.interrupt(Stop{Reason: stopLoss, Text: h.Name + " died · Remembered in Crew (K, M)"})
 }
 
 func (gs *GameState) turnMemorial(step int) {

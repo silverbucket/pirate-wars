@@ -48,7 +48,7 @@ func (gs *GameState) orderPursuit(mode pursuitMode) {
 	gs.takeHelm()
 	gs.pursuit = pursuit{ID: target.GetID(), Mode: mode}
 	gs.closeExamine()
-	gs.travelRate = 1
+	gs.slowDown()
 	switch mode {
 	case intercept:
 		gs.setNotice("Intercepting " + target.GetName() + " · T to stop")
