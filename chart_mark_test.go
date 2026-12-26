@@ -7,6 +7,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 )
@@ -21,6 +22,7 @@ func TestTavernMarkSurvivesDeparture(t *testing.T) {
 	gs.clock = economy.NewClock()
 	gs.economyCfg = cfg
 	home := town.NewTownForTest(common.Coordinates{X: 13, Y: 15}, cfg)
+	gs.news = npc.News{home.GetID(): {port.GetID(): npc.Sighting(&port, "Anne", 0)}}
 	gs.enterDock(&home)
 	for _, key := range []string{"T", "P", "Escape", "Escape", "M"} {
 		gs.handleKeyPress(key)
@@ -80,7 +82,7 @@ func TestMarketReportAcrossReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 0)
-	for _, key := range []string{"Enter", "T", "P", "Escape", "Escape"} {
+	for _, key := range []string{"Enter", "M", "D", "Enter", "Escape", "Escape"} {
 		gs.handleKeyPress(key)
 	}
 	lead := gs.markedLead

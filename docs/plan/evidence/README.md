@@ -7,6 +7,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | File | What it covers | Status |
 | --- | --- | --- |
 | [os-2-roaming.md](os-2-roaming.md) | OS-2 roaming traders, straits and freight income | 40 matched starts and 12 simulated years |
+| [os-3-news.md](os-3-news.md) | OS-3 price news, how fast it ages and freight income | 40 matched starts and 6 simulated years |
 | [wp-6-escort.md](wp-6-escort.md) | WP-6 naval protection | Crane breaks off as England changes partners |
 | [wp-5-letters.md](wp-5-letters.md) | WP-5 rival fronts and proof | Take a bounty with or without a letter |
 | [wp-4-friends.md](wp-4-friends.md) | WP-4 personal regard and national standing | A French friend and a closed Spanish harbour |

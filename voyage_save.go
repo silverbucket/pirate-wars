@@ -33,10 +33,12 @@ type voyageSave struct {
 	Offices       offices
 	Petition      petition
 	Regard        map[string]relationship
-	Mail          shipMail    `json:",omitzero"`
-	Pirate        *pirateSave `json:",omitempty"`
-	Debt          rescueDebt  `json:",omitzero"`
-	Wreckage      lostCargo   `json:",omitzero"`
+	Mail          shipMail              `json:",omitzero"`
+	News          npc.News              `json:",omitempty"`
+	Sightings     map[string]npc.Report `json:",omitempty"`
+	Pirate        *pirateSave           `json:",omitempty"`
+	Debt          rescueDebt            `json:",omitzero"`
+	Wreckage      lostCargo             `json:",omitzero"`
 	ChartSeed     uint64
 	StartingBerth common.Coordinates
 	Progress      *savedProgress `json:",omitempty"`
@@ -118,7 +120,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
-		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(),
+		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings),
 		Pirate: gs.savePirate(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -368,7 +370,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.shiftTick, gs.oldWind = s.ShiftTick, s.OldWind
 	gs.helm, gs.lastTurn = s.Helm, s.LastTurn
 	gs.turnedThisTick, gs.alongsideNpcID, gs.lastHailedNpcID = s.Turned, s.Alongside, s.Hailed
-	if s.Mark.HeardAt < 0 || s.Mark.HeardAt > s.Tick || (s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil) {
+	if s.Mark.HeardAt < -economy.TicksPerMonth || s.Mark.HeardAt > s.Tick || (s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil) {
 		return nil, errInvalidVoyage
 	}
 	if s.Notoriety < 0 || s.Notoriety > 100 || !s.Relations.valid(s.Tick, economy.TicksPerMonth) {
@@ -469,7 +471,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.progress = p.careerTotals
 		gs.progress.SalePorts = slices.Clone(p.SalePorts)
 	}
-	if !gs.restoreMail(s.Mail) || !gs.restoreProfiles() {
+	if !gs.restoreNews(s.News, s.Sightings) || !gs.restoreMail(s.Mail) || !gs.restoreProfiles() {
 		return nil, errInvalidVoyage
 	}
 	gs.settleOrders(&s)

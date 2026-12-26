@@ -393,8 +393,17 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		}
 	case dockPageBuyers:
 		switch name {
-		case "1", "2", "3":
-			m.markBuyer(int(name[0] - '1'))
+		case "Up", "Down":
+			if n := len(m.buyers); n > 0 {
+				step := 1
+				if name == "Up" {
+					step = n - 1
+				}
+				m.buyerSel = (m.buyerSel + step) % n
+			}
+			return true
+		case "Enter":
+			m.markBuyer()
 			return true
 		case "Escape":
 			m.openDockPage(dockPageMerchant)

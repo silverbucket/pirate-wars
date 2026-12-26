@@ -133,27 +133,38 @@ Each port keeps one report for every other port: stock of each good, the day it 
 - Newer always wins. Retelling never makes news younger.
 - Traders choose from **their port's board**, not from the truth. So they can be wrong, and you can beat them.
 - A sunk ship's news goes down with her.
-- You carry news too. If yours beats the board by a month or more, or the board had none, the harbourmaster pays 1g a port, 2g at most a visit.
-- Every board starts with reports of its three nearest ports, a few days old. A new captain is never without a tip.
+- You carry news too, of every port you've left yourself. If yours beats the board by a month or more, or the board had none, the harbourmaster pays 1g a port, 2g at most a visit.
+- Every board starts with harbour talk of its three nearest ports, two to four days old. A new captain is never without a tip. An older career gets the same when it loads.
+- The barkeep only talks about ships that left from there, at the board's prices.
+- Captains want 3g a crate, up from OS-2's 2g, because hearsay is often a gold or two out.
 
-**Always say which way the price goes.** From your side, with the same two words on every screen: **Buy** is what you pay them, **Sell** is what they pay you. *Cost*, *Origin* and *Bid* go.
+**Always say which way the price goes.** From your side, with the same two words on every screen: **Buy** is what you pay them, **Sell** is what they pay you. *Cost*, *Origin* and *Bid* are gone.
+
+**One page for every port.** `D` at the merchant lists them with the best five crates for each, and shows one port in full below.
 
 ```text
-COPPER KEY       Captain Reed · 6 days ago            31 days
-               Buy there      Sell there      You have 5 cloth
-  Rum             9g             7g
-  Cloth        none left        14g            about 60g for 5
-  Powder          5g             4g
+Port            Tiles   Last seen      Best five crates                          Gain
+BITTER BAY        184   5 months ago   Cloth · Buy here 15g · Sell there about 29g  +14g
+Rum Harbour        46   2 months ago   Rum · Buy here 19g · Sell there about 30g    +11g
+Santa Luz         187   7 months ago   Too old to trust
+Cape Finch        236   No word        Nobody has brought news
+
+BITTER BAY · Told by Agent Bentley, 5 months ago
+          Buy there      Sell there     You have
+Rum       Had none       About 6g       –
+Cloth     7–9g           6–7g           5 · Sell all for about 29g
 ```
 
 | Age | What you see |
 | --- | --- |
-| Under 1 month | The price: `Sell 14g` |
-| 1 to 2 months | A range: `Sell 11–15g`. The range is how far that port's own trade could have moved it. |
-| Over 2 months | `Was 14g · old news`. Not ranked by profit. |
+| Under 2 months | The price: `14g` |
+| 2 to 6 months | A range: `11–15g`, or `About 14g`. The range is how far that port's own trade could have moved it. |
+| Over 6 months | `Was 14g`. *Too old to trust*, and never ranked by profit. |
 | Never heard | `No word`. A reason to go. |
 
-One range, never a percentage of confidence. Quotes are for the first unit, so show the total for a load beside them.
+The first draft called news old after two months. A crossing takes that long, so nearly everything was old. [Measured](evidence/os-3-news.md), a reported price is about 1g out for five months and slips further after six.
+
+One range, never a percentage of confidence. Quotes are for the first crate, so the load's total is shown beside them.
 
 ### OS-4 · Letters that lead somewhere
 

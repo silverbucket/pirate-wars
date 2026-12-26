@@ -257,13 +257,19 @@ func (gs *GameState) baseSailing() sailing.Config {
 }
 
 // Price a full sample shipment using the same repricing as the merchant.
-// Quotes change as traders arrive. Never mutate the live markets or purse.
+// Quotes change as traders arrive. They come from this port's
+// board. Never mutate the live markets or purse.
 func (gs *GameState) tradeAdvice(job courierJob) string {
 	origin := gs.adjacentDockTown()
 	dest := gs.towns.GetByID(job.destination)
-	tip, ok := gs.bestLot(*origin.Market(), buyerReport{market: *dest.Market()})
+	word, known := gs.news[origin.GetID()][dest.GetID()]
+	r := buyerReport{id: dest.GetID(), known: known, word: word, market: word.Market(gs.economyCfg)}
+	if !gs.quoted(r) {
+		return "No recent prices."
+	}
+	tip, ok := gs.bestLot(*origin.Market(), r)
 	if !ok || tip.bid <= tip.cost {
 		return ""
 	}
-	return fmt.Sprintf("5 %s · %dg margin before letter fees.", tip.good.Label(), tip.bid-tip.cost)
+	return fmt.Sprintf("5 %s gain about %dg.", tip.good.Label(), tip.bid-tip.cost)
 }

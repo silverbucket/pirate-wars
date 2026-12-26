@@ -41,7 +41,7 @@ This brig has twice your guns. Sit still and trade broadsides and you'll probabl
 </tr>
 </table>
 
-**News travels by ship.** Rob a merchant and the story spreads through the captains who saw it. One harbour may shut you out while the next hasn't heard a thing.
+**News travels by ship.** Rob a merchant and the story spreads through the captains who saw it. One harbour may shut you out while the next hasn't heard a thing. Prices travel the same way, so a good one may be months old when you hear it.
 
 **Mercy pays.** Rescue a trader from a pirate and they'll remember it. A friend may send food years later. A captain you robbed won't.
 
@@ -88,7 +88,7 @@ When you're ready, press **Esc** for the title screen, then **Enter** to begin a
 
 ## On the horizon
 
-More pirates, price news that travels from port to port by ship, and taking a beaten ship to sail beside your own. After that come bigger ships, louder battles and a legend to retire on. The [career plan](docs/plan/README.md) shows what's playable now and what's still a drawing on the back of a chart.
+More pirates, and taking a beaten ship to sail beside your own. After that come bigger ships, louder battles and a legend to retire on. The [career plan](docs/plan/README.md) shows what's playable now and what's still a drawing on the back of a chart.
 
 ## For shipwrights
 
