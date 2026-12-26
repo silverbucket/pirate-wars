@@ -101,6 +101,8 @@ func generateCompany(seed uint64, faces []int) (shipCompany, [common.TotalTowns]
 	return c, recruits
 }
 
+func (c *shipCompany) readyHands() int { return c.aboardHands() - c.Wounded - c.Sick }
+
 func (c *shipCompany) hero(i int) *officer { return &c.Officers[i] }
 
 // people lists every living officer the company remembers, wherever they serve.

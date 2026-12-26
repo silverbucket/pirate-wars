@@ -37,7 +37,7 @@ func (gs *GameState) loseOfficer(i int) {
 	gs.heroIndex = 0
 	gs.memorialIndex = len(c.Memorial) - 1
 	gs.preview = nil
-	gs.record(logEntry{Event: logEvent(h.Name + " died of an untreated boarding wound")})
+	gs.record(logEntry{Event: logEvent(h.Name + " died of an untreated wound")})
 	gs.interrupt(Stop{Reason: stopLoss, Text: h.Name + " died · Remembered in Crew (K, M)"})
 }
 
@@ -64,7 +64,7 @@ func (gs *GameState) memorialScreen() overlayScreen {
 	s.rows = []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d", e.Background, e.ageAtDeath())},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(e.Home+1)), text: post, subtext: fmt.Sprintf("Service with the company · %d XP", e.XP)},
-		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated boarding wound", subtext: careerDate(e.Tick).Full()},
+		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated wound", subtext: careerDate(e.Tick).Full()},
 	}
 	if e.FavorDone {
 		s.rows = append(s.rows, overlayRow{text: "The captain earned their trust through a favor."})

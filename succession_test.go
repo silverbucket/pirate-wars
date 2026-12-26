@@ -42,7 +42,8 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 	c.Spyglass = 1
 	captain, heir, officer := c.Captain, *h, c.Officers[0]
 	portrait := gs.face(heir.Home + 1)
-	keys("H", "D", "B", "C", "Escape")
+	keys("H", "D")
+	boardAndRob(t, gs, 0)
 	if !c.Profile.Mortal || c.Profile.TreatBy != 817 {
 		t.Fatal("missing captain warning")
 	}

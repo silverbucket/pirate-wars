@@ -73,6 +73,7 @@ type voyageSave struct {
 	RetryDue                 int    `json:",omitempty"`
 	Watch                    watchSettings
 	Pursuit                  pursuit
+	Rest                     rest `json:",omitzero"`
 	Notoriety                int
 	Relations                standings
 	Commission               string
@@ -113,7 +114,7 @@ func (gs *GameState) snapshot() voyageSave {
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
-		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
+		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
 	if gs.validPortWait(gs.waitPort, gs.retryDue) {
 		s.WaitPort, s.RetryDue = gs.waitPort, gs.retryDue
@@ -229,7 +230,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errIncompatible
 	}
 	// Only a defeat scene can be saved without a hull.
-	sunk := s.Scene != nil && s.Scene.Kind == defeatScene
+	sunk := s.Scene != nil && s.Scene.Kind == defeatScene && s.Scene.Battle.Loss == ""
 	if !s.Flagship.Valid() || (s.Flagship.H == 0) != sunk {
 		return nil, errInvalidVoyage
 	}
@@ -396,7 +397,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if gs.company.oldDuty != "" && gs.company.helmsman() == nil {
 		s.Pursuit.Mode = 0 // An older watch gave the chase to a helmsman without a post here.
 	}
-	gs.pursuit = s.Pursuit
+	gs.pursuit, gs.rest = s.Pursuit, s.Rest
 	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage
 	}
@@ -445,7 +446,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.course = s.Course.clone()
-	if !gs.validBattle() {
+	gs.history = slices.Clone(s.History[max(0, len(s.History)-maxLogEntries):])
+	if !gs.restoreBattle() {
 		return nil, errInvalidVoyage
 	}
 	if s.Scene != nil {
@@ -456,7 +458,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch
-	gs.history = slices.Clone(s.History[max(0, len(s.History)-maxLogEntries):])
 	restoredWrecks := 0
 	restoredLights := 0
 	restoredTreasure := 0

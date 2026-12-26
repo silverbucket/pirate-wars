@@ -30,7 +30,7 @@ var views [world.ViewTypeDiversion + 1]viewSpec
 
 func init() {
 	views = [len(views)]viewSpec{
-		world.ViewTypeMainMap:     {title: "Sailing", keys: (*GameState).helmKeys},
+		world.ViewTypeMainMap:     {title: "Sailing", keys: fixedKeys(sailingKeyMap)},
 		world.ViewTypeMiniMap:     {title: "MiniMap", keys: fixedKeys(miniMapKeyMap)},
 		world.ViewTypeExamine:     {title: "Examine", keys: fixedKeys(examineKeyMap)},
 		world.ViewTypeTitle:       {title: "Pirate Wars", keys: (*GameState).titleKeys, draw: (*GameState).drawSplash, buttons: (*GameState).titleButtons},
@@ -67,9 +67,7 @@ func (gs *GameState) currentOverlayScreen() overlayScreen {
 func (gs *GameState) commandContext() (string, KeyMap) {
 	v := views[ViewType]
 	title := v.title
-	if ViewType == world.ViewTypeMainMap && gs.fighting() {
-		title = "Battle"
-	} else if ViewType == world.ViewTypeExamine {
+	if ViewType == world.ViewTypeExamine {
 		title = examineActionBarLabel(ExamineData.GetFocusedEntity())
 	}
 	return title, v.keys(gs)

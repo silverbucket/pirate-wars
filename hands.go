@@ -51,7 +51,7 @@ func grade(experience float64) string {
 	return name
 }
 
-// drillFactor is how fast the hands load and board. NC-4 puts it to work.
+// drillFactor is how fast the hands load and how hard they board.
 func drillFactor(experience float64) float64 { return 0.92 + 0.0014*experience }
 
 func (c *shipCompany) validExperience() bool {
@@ -97,10 +97,8 @@ func (gs *GameState) learnFrom(lesson float64) {
 
 // surviveFight teaches a crew that traded shots and got away or went down.
 // Breaking off from the same ship twice in a row teaches nothing new.
-func (gs *GameState) surviveFight() {
-	b, id := gs.pursuit.Battle, gs.pursuit.ID
-	fired := b.Resolve < fullResolve
-	if !fired || b.Age <= enemyPeriod || id == gs.company.LastFought {
+func (gs *GameState) surviveFight(id string) {
+	if id == gs.company.LastFought {
 		return
 	}
 	gs.company.LastFought = id
@@ -152,10 +150,10 @@ func (gs *GameState) musterScreen() overlayScreen {
 			{label: "FIT", value: fmt.Sprintf("%d of %d", c.readyHands(), c.aboardHands())},
 			{label: "BERTHS", value: fmt.Sprint(c.berths())},
 		}},
-		{text: next + fmt.Sprintf(" They load and board at %.0f%% of standard pace, once battles use it.", 100*drillFactor(c.Experience))},
+		{text: next + fmt.Sprintf(" They load and board at %.0f%% of standard pace.", 100*drillFactor(c.Experience))},
 		{kind: rowSection, text: "Where they stand"},
 		station(sailIcon, "Sails", m.sails, c.fullWatch(), sails),
-		station(skullIcon, "Guns", m.guns, sloopGunHands, guns+" Not used in battle yet."),
+		station(skullIcon, "Guns", m.guns, sloopGunHands, guns),
 		station(anchorIcon, "Deck", m.deck, sloopDeckHands, deck),
 		{kind: rowSection, text: "How they get better"},
 		{height: 21, text: fmt.Sprintf("A month at sea adds 1, up to %d. %s", sailingExperience, lesson)},

@@ -1,6 +1,8 @@
 // Package ship holds the condition and equipment shared by ships at sea.
 package ship
 
+import "math"
+
 type HullID uint8
 
 const (
@@ -40,13 +42,23 @@ func (s Ship) Specs() Hull { return hulls[s.Hull] }
 func (s Ship) Damage() int { return 100 - s.H }
 func (s Ship) Drag() int   { return s.Damage() / 10 * 5 }
 
-// BaseSpeed applies the current shipwright bonus before hull drag.
+// Repairs is how much there is to mend. Sails and guns cost half what hull does.
+func (s Ship) Repairs() int { return s.Damage() + (200-s.S-s.G+1)/2 }
+
+// Slowed is the speed lost to a holed hull and torn sails, in percent.
+func (s Ship) Slowed() int { return int(math.Round(100 * (1 - s.soundness()))) }
+
+func (s Ship) soundness() float64 {
+	return (1 - float64(s.Drag())/100) * (.25 + .0075*float64(s.S))
+}
+
+// BaseSpeed applies the current shipwright bonus before any damage.
 // Crew, wind and helm modifiers belong to the voyage.
 func (s Ship) BaseSpeed(base, bonus float64) float64 {
 	if s.Fittings.FineSails {
 		base += bonus
 	}
-	return base * (1 - float64(s.Drag())/100)
+	return base * s.soundness()
 }
 
 func (s Ship) Valid() bool {

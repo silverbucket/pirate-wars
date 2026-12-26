@@ -67,7 +67,7 @@ func (s ShipView) Defence() float64 {
 	return snap((float64(s.At[Deck]) + float64(elsewhere*float64(rest))) * s.spirit())
 }
 
-func (s ShipView) spirit() float64 { return .5 + s.R/100 }
+func (s ShipView) spirit() float64 { return (.5 + s.R/100) * orOne(s.arms) }
 
 // grapple is two ships locked together while their crews fight.
 type grapple struct {

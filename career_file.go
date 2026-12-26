@@ -19,7 +19,7 @@ const (
 	buildVersion = "0.3 (chart 3)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	saveFormat = 5
+	saveFormat = 6
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20

@@ -70,7 +70,7 @@ func (gs *GameState) canSave() bool {
 
 func (gs *GameState) worthSaving() bool {
 	return gs.saves.started && gs.ending == sailingCareer && !gs.captainLost &&
-		gs.flagship.H > 0 && gs.stores.Morale > 0 && ViewType != world.ViewTypeLoss
+		gs.flagship.H > 0 && gs.scene.Kind != defeatScene && gs.stores.Morale > 0 && ViewType != world.ViewTypeLoss
 }
 
 // autosave runs after each frame, when every tick and command is finished. It

@@ -93,15 +93,11 @@ func (gs *GameState) postWork(post assignment, h *officer) string {
 		}
 		return work + " Plots port routes. Hunts 2 tiles farther."
 	case gunner:
-		return fmt.Sprintf("Saves %d hull when you clash with a ship.", h.hullSaved())
+		return fmt.Sprintf("Loads your guns %d%% faster in battle.", h.drilled())
 	case bosun:
 		return fmt.Sprintf("Mends %d hull at sea for each kit. Bigger port repairs cost 1g less.", h.patchSize())
 	case firstMate:
-		saved := "a hand"
-		if n := h.handsSaved(); n > 1 {
-			saved = fmt.Sprintf("%d hands", n)
-		}
-		work := fmt.Sprintf("Leads boarders and saves %s. Payday lifts morale 3 more.", saved)
+		work := fmt.Sprintf("Leads boarders and makes them %d%% stronger. Payday lifts morale 3 more.", h.drilled())
 		if h.fitToSucceed() {
 			return work + " Takes over if you fall."
 		}

@@ -84,7 +84,12 @@ func (gs *GameState) duelButtons() []button {
 					style = btnPrimary
 				}
 			}
-		case "Opening", "Rival", "Harbour battle":
+		case "Carry on":
+			if !d.fight.Done() {
+				continue
+			}
+			r, style = duelChoice(1), btnPrimary
+		case "Opening", "Rival", "Voyage battle":
 			if d.underway() {
 				continue
 			}
@@ -93,7 +98,7 @@ func (gs *GameState) duelButtons() []button {
 			case "Opening":
 				r, shown = image.Rect(12, 206, 212, 240), openings[d.opening].name+" (N)"
 			case "Rival":
-				r, shown = image.Rect(12, 248, 212, 282), rivals[d.rival].name+" (V)"
+				r, shown = image.Rect(12, 248, 212, 282), d.foe.name+" (V)"
 			default:
 				r = image.Rect(12, 290, 212, 324)
 			}
@@ -255,7 +260,7 @@ func (d *duel) drawLastSeen(dst *ebiten.Image) {
 }
 
 func (d *duel) drawName(dst *ebiten.Image, s rules.ShipView, x, y float64, i int) {
-	name := [2]string{"You · sloop", rivals[d.rival].ship}[i]
+	name := [2]string{"You · sloop", d.foe.ship}[i]
 	ink := [2]color.Color{colorGood, colorDanger}[i]
 	f := gfx.FaceHeading()
 	w := gfx.TextWidthFace(name, f)
@@ -525,7 +530,7 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	drawTextCentered(dst, "HELM", 640, 672, gfx.FaceMicro(), colorTextMuted)
 	drawTextCentered(dst, d.crewLine(), 640, 784, gfx.FaceSmall(), colorTextMuted)
 	drawTextRight(dst, fmt.Sprintf("Repair kits: %d", v.You.Kits), 226, 773, gfx.FaceSmall(), colorTextMuted)
-	drawCondition(dst, 1050, rivals[d.rival].ship, v.Foe)
+	drawCondition(dst, 1050, d.foe.ship, v.Foe)
 	trend, ink := "holding", color.Color(colorTextMuted)
 	if g := d.gaining(); g > .02 {
 		trend = "opening"
@@ -581,7 +586,10 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		return
 	}
 	if d.asking {
-		line := "Strike your colours and the " + strings.ToLower(rivals[d.rival].ship) + " wins."
+		line := "Strike your colours and the " + strings.ToLower(d.foe.ship) + " wins."
+		if d.voyage {
+			line = "She takes your ship and the voyage ends."
+		}
 		if d.now.You.R <= 20 || d.now.You.H <= 15 {
 			line = "Your crew can't take much more. The next hit may finish it."
 		}
@@ -623,13 +631,24 @@ func (d *duel) deckFight() (title, line, foot string) {
 	return title, fmt.Sprintf("%s. Your strength %.0f, hers %.0f. Next blows in %.0f s.", who, yours, hers, math.Ceil(g.Next)), foot
 }
 
-func (d *duel) ending() (title, line string) {
-	r := d.fight.Result()
+func (d *duel) ending() (title, line string) { return d.endingOf(d.fight.Result()) }
+
+func (d *duel) endingOf(r rules.Result) (title, line string) {
 	took := fmt.Sprintf("%d:%02d", int(d.now.Seconds())/60, int(d.now.Seconds())%60)
 	you, foe := r.Ships[rules.A], r.Ships[rules.B]
-	rival, ship := "The "+strings.ToLower(rivals[d.rival].name), strings.ToLower(rivals[d.rival].ship)
+	rival, ship := "The "+strings.ToLower(d.foe.name), strings.ToLower(d.foe.ship)
+	if d.voyage {
+		rival = d.foe.name
+	}
+	if d.voyage {
+		you, foe = settled(r)
+	}
 	left := fmt.Sprintf(" in %s. Your hull is at %.0f.", took, math.Ceil(you.H))
 	switch {
+	case d.voyage && r.Cause == rules.Surrendered && you.Outcome == rules.Afloat && foe.Outcome == rules.Afloat:
+		return "Nobody won", "Both ships gave up in " + took + ". You go your own ways."
+	case d.voyage && you.Outcome == rules.Sunk && foe.Outcome == rules.Sunk:
+		return "You lost", "Both ships sank in " + took + "."
 	case you.Outcome == rules.Sunk && foe.Outcome == rules.Sunk:
 		return "Nobody won", "Both ships sank in " + took + "."
 	case you.Outcome == rules.Sunk:
@@ -642,13 +661,15 @@ func (d *duel) ending() (title, line string) {
 		return "You lost", "Her crew boarded you and took your ship in " + took + "."
 	case foe.Outcome == rules.Captured:
 		return "You won!", fmt.Sprintf("You boarded the %s and took her in %s. Her hull is at %.0f.", ship, took, math.Ceil(foe.H))
+	case foe.Outcome == rules.Sunk && d.voyage:
+		return "You won!", "She sank with her cargo, so there's no prize. Your hull is at " + fmt.Sprintf("%.0f.", math.Ceil(you.H))
 	case foe.Outcome == rules.Sunk:
 		return "You won!", "You sent the " + ship + " to the bottom" + left
 	case foe.Outcome == rules.Struck:
 		return "You won!", rival + " struck their colours" + left
-	case r.Cause == rules.LostSight && !rivals[d.rival].flees:
+	case r.Cause == rules.LostSight && !d.foe.flees:
 		return "You got away", "She lost you behind the land" + left
-	case (r.Cause == rules.Escaped || r.Cause == rules.LostSight) && rivals[d.rival].flees:
+	case (r.Cause == rules.Escaped || r.Cause == rules.LostSight) && d.foe.flees:
 		return "She got away", "The trader slipped off" + left
 	case r.Cause == rules.Escaped:
 		return "Nobody won", "The ships lost touch" + left

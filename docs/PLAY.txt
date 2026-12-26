@@ -37,13 +37,13 @@ Press N four times to fight among islands. Get land between you and the
 brig and stay hidden for ten seconds to get away. Press 2 for half sail
 before you cross the pale shallows.
 
-Battle at Crown Reef
-Press B then O at the title, then Space to start sailing. Steer with A and D.
-Keep moving and turn until the dotted arcs glow. Hold F for a broadside
-or R to slow the merchant. Dodge the red circles. Green means the fort
-is helping you. Stay within five tiles or press T to break off. When
-the merchant yields, press Enter to read on, then choose what to take.
-To see a defeat instead, press 3 to furl the sails and wait.
+A battle on a voyage
+Press B then O at the title, then Space to start sailing. This is the
+same fight, against a merchant who has refused you. Hold A or D to turn,
+get behind her and fire with Space. If you win, press Enter to carry on,
+then choose what to take. If you sink her, her cargo goes too. If you
+lose, press 1 on the last page to fight it again from the start. In your
+own voyages, H hails a ship, D demands her cargo and F fights for it.
 
 Save and return
 Your voyage saves itself in port, each new month at sea and when you

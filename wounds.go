@@ -9,6 +9,7 @@ import (
 const (
 	maxScars          = 6
 	woundWarningTicks = 60 // About a week before the deadline.
+	boardingInjury    = 30 // What leading a fight on deck costs, and too hurt to lead one.
 	noTreatment       = "Need a ration or a Quartermaster."
 )
 

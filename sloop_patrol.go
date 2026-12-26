@@ -41,6 +41,19 @@ func (gs *GameState) sightTraders() {
 	}
 }
 
+// knownShip accepts a ship afloat, or one that was until you sank her.
+func (gs *GameState) knownShip(id string) bool {
+	return gs.npcs.GetByID(id) != nil || gs.shipIDs.Issued(id) || oldShipID(id)
+}
+
+// shipName still answers for a ship you have sunk.
+func (gs *GameState) shipName(id string) string {
+	if n := gs.npcs.GetByID(id); n != nil {
+		return n.GetName()
+	}
+	return "A ship since sunk"
+}
+
 func (gs *GameState) validPatrol() bool {
 	f := &gs.fleet
 	n := f.Sightings.count()
@@ -49,7 +62,7 @@ func (gs *GameState) validPatrol() bool {
 			if id != "" {
 				return false
 			}
-		} else if gs.npcs.GetByID(id) == nil || slices.Contains(f.Sightings[:i], id) {
+		} else if !gs.knownShip(id) || slices.Contains(f.Sightings[:i], id) {
 			return false
 		}
 	}

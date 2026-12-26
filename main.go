@@ -129,6 +129,7 @@ type GameState struct {
 	contractResult string
 	hailData       hail.Payload
 	pursuit        pursuit
+	rest           rest // Days a battle still owes the voyage.
 	scene          scene
 	told           map[string][]int // Recent wordings by slot, so scenes do not repeat.
 	sighted        sightings
@@ -300,7 +301,9 @@ func (gs *GameState) worldTick() {
 		gs.interrupt(Stop{Reason: stopArrival, Text: "Treasure ashore", discovery: true})
 	}
 	gs.checkHull()
-	gs.squallTick(warned)
+	if !gs.resting() { // A battle's last days pass with sails furled.
+		gs.squallTick(warned)
+	}
 	if gs.flagship.H > 0 {
 		gs.fleetTick()
 		gs.formerTick()
@@ -428,7 +431,6 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	highlight := ExamineData.GetFocusedEntity()
 	motion := world.Motion{
 		Reduced:     gs.settings.ReducedMotion,
-		Exchange:    gs.battleMotion(),
 		TravelRate:  gs.travelRate,
 		Time:        float64(gs.clock.CurrentTick())*gs.sailingCfg.TickDuration().Seconds() + float64(gs.tickProgress)/(1000*float64(ebiten.TPS())),
 		TickSeconds: gs.sailingCfg.TickDuration().Seconds(),
@@ -449,7 +451,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawChests(viewport, image.Rectangle{})
 	gs.drawRain(viewport)
 
-	showHarbourBanner := !gs.fighting() && !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
+	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
 	var harbourPort *town.Town
 	if showHarbourBanner {
 		harbourPort = gs.adjacentDockTown()
@@ -464,9 +466,6 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawSightings(viewport)
-			if gs.fighting() {
-				gs.drawBattle(viewport)
-			}
 		}
 	}
 

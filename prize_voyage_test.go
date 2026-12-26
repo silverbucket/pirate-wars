@@ -41,11 +41,11 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	if !ok || quote.value != "5 Cloth · 32g" || *market != before || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != 44 {
 		t.Fatalf("refusal quote changed the voyage or mispriced the prize: %+v", quote)
 	}
-	keys("J", "C")
+	boardAndRob(t, gs, 0)
+	gs.flagship.H = 84
 	if held, ok := gs.prizeQuote(ship); !ok || held.value != quote.value {
 		t.Fatal("the claimed stack lost its current sale value")
 	}
-	keys("Escape")
 	start := gs.snapshot()
 	keys("Enter", "M", "Up", "3", "V")
 	if gs.hold.Gold != 76 || gs.hold.Cargo.Total() != 0 {
@@ -82,7 +82,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 		gs.processTick()
 	}
 	if gs.player.GetPos() != home || gs.flagship.H != 84 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
-		t.Fatal("failed to bring the prize back with only clash damage", gs.player.GetPos(), home, gs.flagship.H)
+		t.Fatal("failed to bring the prize back with only battle damage", gs.player.GetPos(), home, gs.flagship.H)
 	}
 	keys("Enter", "M", "Up", "3", "V", "S", "R", "U", "B", "B", "B")
 	// 50 starting gold + 24 sale - 6 wages - 2 repairs - 6 food.

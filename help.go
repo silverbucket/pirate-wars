@@ -30,7 +30,7 @@ func helpScreenSections() []helpSection {
 			{"X", "Choose a ship with ← / →. Space hails it from one tile away."},
 			{"T", "Track and steer yourself. T at sea ends any pursuit."},
 			{"S / I", "In the spyglass, shadow at 2–3 tiles or intercept and pause."},
-			{"H", "Hail. D demands, F battles, J clashes, B boards, C claims."},
+			{"H", "Hail. D demands, F battles, C claims."},
 			{"Enter / O", "Dock at a nearby port."},
 		}},
 		{title: "In port", rows: [][2]string{
@@ -85,7 +85,7 @@ func (gs *GameState) closeHelp() {
 // quitConfirmScreen asks before ending the voyage. Safe option on the left,
 // destructive Quit on the right — matching the action bar ordering.
 func (gs *GameState) quitConfirmScreen() overlayScreen {
-	if gs.quitReturnView == world.ViewTypeCreator || gs.quitReturnView == world.ViewTypeTitle || gs.quitReturnView == world.ViewTypeCareers || gs.quitReturnView == world.ViewTypeBattle || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+	if gs.quitReturnView == world.ViewTypeCreator || gs.quitReturnView == world.ViewTypeTitle || gs.quitReturnView == world.ViewTypeCareers || gs.quitReturnView == world.ViewTypeBattle && !gs.duel.voyage || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
 		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
 			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
 			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},

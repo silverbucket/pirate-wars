@@ -157,11 +157,19 @@ func TestBattleRestartsFromItsStart(t *testing.T) {
 	if !gs.fighting() || len(saved) == 0 {
 		t.Fatal("the battle's first moment was not saved")
 	}
-	for range 5 {
-		gs.processTick()
+	press(gs, "Space")
+	for range 300 {
+		gs.advanceTravel(60)
 		gs.autosave()
 	}
-	press(gs, "V", "S", "ctrl+q", "Y")
+	if gs.duel.now.Step < 20 {
+		t.Fatal("the fight did not run")
+	}
+	press(gs, "ctrl+q")
+	if text := gs.quitConfirmScreen().rows[0].subtext; !strings.Contains(text, "start of this battle") {
+		t.Fatalf("quitting says %q", text)
+	}
+	press(gs, "Y")
 	if !reflect.DeepEqual(files(t, dir), saved) {
 		t.Fatal("saved in the middle of a battle")
 	}
@@ -170,9 +178,12 @@ func TestBattleRestartsFromItsStart(t *testing.T) {
 	if !reflect.DeepEqual(again.snapshot(), start) {
 		t.Fatal("the battle did not restart from its start")
 	}
+	if ViewType != world.ViewTypeBattle || again.duel.now.Step != 0 || !reflect.DeepEqual(again.battleSetup(again.quarry()), gs.battleSetup(gs.quarry())) {
+		t.Fatal("the same fight did not come back")
+	}
 	gs.quitting = false
 	ViewType = world.ViewTypeMainMap
-	gs.leaveBattle("Broke off")
+	endBattle(gs, nil)
 	gs.autosave()
 	if reflect.DeepEqual(files(t, dir), saved) {
 		t.Fatal("the end of the battle was not saved")

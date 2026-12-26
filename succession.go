@@ -46,7 +46,7 @@ func (gs *GameState) loseCaptain() {
 	name := c.Captain
 	c.Memorial = append(c.Memorial, memorialEntry{Home: c.Command.ID - 1, Share: c.Command.Share, Tick: now, XP: c.captainXP(), Age: c.Profile.Age, Name: name, Background: c.Profile.Background, Post: "Captain", FavorDone: c.Command.FavorDone})
 	gs.memorialIndex = len(c.Memorial) - 1
-	gs.record(logEntry{Event: logEvent(name + " died of an untreated boarding wound")})
+	gs.record(logEntry{Event: logEvent(name + " died of an untreated wound")})
 	h := c.successor()
 	if h == nil {
 		gs.captainLost = true

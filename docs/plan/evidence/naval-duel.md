@@ -1,8 +1,45 @@
 # The practice duel, measured
 
-NC-2 to NC-6, 26 December 2026. Rules in `cmd/battle`. Open water, except where NC-6 says islands.
+NC-2 to NC-7, 26 December 2026. Rules in `cmd/battle`. Open water, except where NC-6 says islands.
 
 **Every fight here was sailed by a script. No person's fights have been counted, so none of this shows the duel is fun.**
+
+## NC-7: the duel on a voyage
+
+26 December 2026, on `feat/duel-voyage`. A voyage begins with your sloop against a trader's: twelve hands each, no repair kits for you, a new crew that loads at 95.5%, any heading and any wind. 48 fights a row on seeds 1800 up, which nothing was tuned on.
+
+**Sailing wins, and nothing else does.**
+
+| Won | Green | Steady | Able |
+| --- | ---: | ---: | ---: |
+| Cross her stern | 90% | 88% | 79% |
+| Cross, then grape and board | 88% | 69% | 69% |
+| Trade broadsides | 44% | 35% | 38% |
+| Sit still and shoot | 4% | 0% | 0% |
+| Rush in and board | 2% | 2% | 4% |
+
+Rerun it with `DUEL=fresh go test ./cmd/battle -run EvenSloops -v`.
+
+Crossing her stern cost 32 to 45 hull on average, so a win still sends you to a shipwright. The best line for a whole prize is grape and boarding, which took her by the deck in 15 to 18 fights of 48.
+
+**Real coasts work.** 96 fights beside generated ports, 12 worlds, both ships sailed by captains: every one started, none stuck, 9 ran out of time. The slowest step took 0.5 ms.
+
+### What was changed, and why
+
+| First | Now | Why |
+| --- | --- | --- |
+| Merchants would run | They stand and fight | In a trial a runner got away from a well-sailed sloop 71% of the time, so refusals would mostly end in nothing |
+| Clash and hail boarding settled a refusal at a known price | Gone | They beat sailing at no risk |
+| Two ships corner to corner with land between couldn't fight | The spit counts as shoal | It blocked fights beside most ports |
+| Two crews who gave up in the same moment both lost | They part | Nobody is left to take either ship |
+
+A cold reviewer found three ways a fight could write a save that wouldn't load: with a sloop in company, after sinking a ship that sloop had logged or raided, and with a party ashore. All three are fixed and have tests.
+
+### What NC-7 doesn't show
+
+- **No person has fought one.** Whether losing the whole voyage to a merchant feels fair is the first thing to ask.
+- **Prices are untested.** Sinking her pays nothing, and repairs now cover sails and guns at half the price of hull. Lane 6 owns both.
+- **Forts say nothing now.** They come back with NC-8.
 
 ## NC-6: islands, sight and shoals
 
@@ -38,7 +75,6 @@ A cold reviewer ran about 2,800 fights on eight charts. No ship went through lan
 - **Narrow channels still trap some captains.** On a long one-tile channel, up to 7 fights in 120 had a captain stopped for over a minute. On the practice chart it was at most 1.
 - **Sitting behind the green captain** wins 74% among islands, close to crossing. She is the easy one.
 - **The countdown tells you a little.** It runs only while she is four lengths off, so it hints at her range while she's hidden.
-- **One chart was measured.** Real coasts come with NC-7.
 
 ## NC-5: boarding
 

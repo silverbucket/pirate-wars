@@ -54,6 +54,14 @@ func (n *Npc) TraderGood() economy.Good {
 	return n.traderGood
 }
 
+// Condition is the ship herself, with any damage she carries.
+func (n *Npc) Condition() ship.Ship { return n.vessel }
+
+// SetCondition keeps what a battle did to her until she reaches port.
+func (n *Npc) SetCondition(hull, sails, guns int) {
+	n.vessel.H, n.vessel.S, n.vessel.G = hull, sails, guns
+}
+
 func (n *Npc) TraderAmount() int {
 	return n.traderAmount
 }
@@ -144,6 +152,8 @@ func (n *Npc) SetPos(p common.Coordinates) {
 	n.avatar.SetPos(p)
 }
 
+func (n *Npc) SetHeading(f common.Facing) { n.avatar.SetHeading(f) }
+
 func (n *Npc) GetID() string {
 	return n.avatar.GetID()
 }
@@ -223,6 +233,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 
 		// Shallow water adds ten to route cost even at the quay.
 		if npc.intent.Goal == Exchange {
+			npc.vessel.H, npc.vessel.S, npc.vessel.G = 100, 100, 100 // Repaired in port.
 			oldTown := npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			npc.agenda.tradeTarget ^= 1
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]

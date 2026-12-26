@@ -2,67 +2,45 @@ package main
 
 import (
 	"fmt"
+	"hash/fnv"
 	"math"
+	"strconv"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/world"
 )
 
 const (
-	fullResolve    = 10
-	battleRange    = 5
-	battleLimit    = 120
-	surrenderTicks = 24
-	reloadTicks    = 8
-	warningTicks   = 6
-	volleyTicks    = 3
-	enemyPeriod    = 13
-	fortPeriod     = 17
+	battleTicks  = 16 // Two days to patch up and part, whoever won.
+	battleReach  = 24 // Tiles of chart each side of a fight. Five minutes can't sail past it.
+	battleMorale = 80 // Merchants are content enough.
+	officerHurt  = 40 // Health an officer loses to a hit.
+	captainID    = "captain"
 )
 
-// Combat uses the sailing clock. All timers are in voyage ticks, including
-// attacks already committed to a patch of water when the game is saved.
-type battle struct {
-	Resolve, Age, Reload, Rigging int
-	Way                           bool
-	Volley                        int
-	Torn                          bool
-	Taken                         int // Hull lost to gunfire in this battle.
-	Enemy, Shore                  danger
+// oldBattle is a fight on the sailing clock, from saves made before battles
+// had a clock of their own.
+type oldBattle struct{ Resolve int }
+
+// rest is time a battle still owes the voyage. The ship that fought waits too.
+type rest struct {
+	Ticks int
+	Ship  string
 }
 
-type danger struct {
-	From, At      common.Coordinates
-	Ticks, Splash int
-	Ally          bool
-}
+var (
+	battleHulls = [...]rules.Hull{ship.Sloop: rules.Sloop, ship.Brig: rules.Brig, ship.Merchantman: rules.Merchantman, ship.Frigate: rules.Frigate}
+	battleTrims = map[sailing.SailSetting]rules.Trim{sailing.SailFurled: rules.Furled, sailing.SailHalf: rules.Half, sailing.SailFull: rules.Full}
+)
 
-func (gs *GameState) fighting() bool { return gs.pursuit.Battle.Resolve > 0 }
-
-func (gs *GameState) validBattle() bool {
-	p := gs.pursuit
-	b := p.Battle
-	if b == (battle{}) && p.Waiting == 0 {
-		return true
-	}
-	ship := gs.quarry()
-	if ship == nil || gs.course.Active || p.Mode == shadow {
-		return false
-	}
-	if p.Waiting != 0 {
-		return b == (battle{}) && p.Waiting > 0 && p.Waiting <= surrenderTicks && ship.Response() == npc.Yielded
-	}
-	for _, d := range []danger{b.Enemy, b.Shore} {
-		if d.Splash < 0 || d.Splash > volleyTicks || d.Ticks < 0 || d.Ticks > warningTicks || !common.Inbounds(d.At) || !common.Inbounds(d.From) {
-			return false
-		}
-	}
-	return p.Mode == 0 && ship.Response() == npc.Refused && gs.rangeTo(ship) <= battleRange && !b.Enemy.Ally &&
-		b.Resolve > 0 && b.Resolve <= fullResolve && b.Age >= 0 && b.Age < battleLimit &&
-		b.Reload >= 0 && b.Reload <= reloadTicks && b.Rigging >= 0 && b.Rigging <= 16 && b.Volley >= 0 && b.Volley <= volleyTicks
-}
+// fighting means the voyage is waiting on a battle. Nothing else moves, so a
+// save made now returns to its first moment.
+func (gs *GameState) fighting() bool { return gs.pursuit.Fighting }
 
 // Open a playable career in the middle of a refused demand. The
 // opponent remains a real trader carrying its original shipment.
@@ -83,8 +61,7 @@ func (gs *GameState) beginBattleVoyage() {
 			}
 			rival.SetPos(pos)
 			gs.replaceVoyage(next)
-			gs.paused = true
-			gs.player.SetSail(sailing.SailHalf)
+			gs.player.SetSail(sailing.SailFull)
 			gs.hailShip(rival)
 			gs.demandCargo()
 			gs.startBattle()
@@ -95,208 +72,412 @@ func (gs *GameState) beginBattleVoyage() {
 	gs.setNotice("Battle start unavailable with these voyage settings")
 }
 
+// battleReason is what stops a fight with a ship that has refused you.
+func (gs *GameState) battleReason(foe *npc.Npc) string {
+	switch {
+	case gs.prizeSize(foe) == 0:
+		return "Make room in your hold for a prize first."
+	case gs.company.readyHands() < 2:
+		return "Too few hands are fit to fight."
+	}
+	if _, err := rules.New(gs.battleSetup(foe)); err != nil {
+		return "Land lies between you. Come round to clear water."
+	}
+	return ""
+}
+
 func (gs *GameState) canBattle() bool {
-	ship := gs.hailedTrader()
-	return ship != nil && ship.Response() == npc.Refused && gs.prizeSize(ship) > 0 && !gs.fighting()
+	foe := gs.hailedTrader()
+	return foe != nil && foe.Response() == npc.Refused && !gs.fighting() && gs.battleReason(foe) == ""
 }
 
 func (gs *GameState) startBattle() {
 	if !gs.canBattle() {
 		return
 	}
-	ship := gs.hailedTrader()
+	foe := gs.hailedTrader()
 	gs.closeHail()
 	gs.takeHelm()
-	gs.pursuit = pursuit{ID: ship.GetID(), Battle: battle{Resolve: fullResolve}}
+	gs.pursuit = pursuit{ID: foe.GetID(), Fighting: true}
 	gs.slowDown()
 	gs.tickProgress = 0
 	gs.preview = nil
+	if gs.trip.Due != 0 {
+		gs.trip = expedition{}
+		gs.record(logEntry{Event: "Shore party recalled"})
+	}
 	gs.raiseNotoriety(2)
-	gs.record(logEntry{Event: logEvent("Battle with " + ship.GetName() + " · +2 notoriety")})
+	gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +2 notoriety")})
 	gs.notice = notice{}
-	if !gs.paused {
-		gs.setNotice("Take the helm · Sail out of red circles · Space pauses")
-	}
+	gs.duel = gs.newBattle(foe)
+	ViewType = world.ViewTypeBattle
 }
 
-func (gs *GameState) leaveBattle(reason string) {
-	gs.surviveFight()
-	gs.record(logEntry{Event: logEvent(reason)})
-	gs.endPursuit(reason)
+// newBattle builds the fight from its first moment, ready to draw.
+func (gs *GameState) newBattle(foe *npc.Npc) *duel {
+	fight, err := rules.New(gs.battleSetup(foe))
+	if err != nil {
+		return nil
+	}
+	return newDuel(&duel{fight: fight, voyage: true, foe: rival{name: foe.GetName(), ship: "Merchant", skill: merchantSkill(foe)}})
 }
 
-func (gs *GameState) engagement() npc.Engagement {
-	p := gs.pursuit
-	if p.Waiting > 0 {
-		return npc.Engagement{ID: p.ID}
-	}
-	if !gs.fighting() {
-		return npc.Engagement{}
-	}
-	b := p.Battle
-	e := npc.Engagement{ID: p.ID, Opponent: gs.player.GetPos(), Pace: .63, Flee: b.Resolve <= 3}
-	if e.Flee {
-		e.Pace = .95
-	}
-	if b.Rigging > 0 {
-		e.Pace = .23
-	}
-	if fort := gs.nearFort(gs.quarry()); fort.port != nil && fort.side != 0 {
-		e.Fort = fort.port.GetPos()
-		e.SeekFort = fort.side < 0
-		e.AvoidFort = fort.side > 0
-	}
-	return e
+// merchantSkill is how well a trader's captain fights. The same captain is
+// always the same.
+func merchantSkill(foe *npc.Npc) int {
+	h := fnv.New64a()
+	h.Write([]byte(foe.GetName()))
+	return 1 + int(h.Sum64()%3)
 }
 
-// A moving pass opens an opportunity on either side of the ship.
-// Course and wind use the same compass as the helm.
-func (gs *GameState) battleAngle(ship *npc.Npc) (side, weather bool) {
-	from, to := gs.player.GetPos(), ship.GetPos()
-	dx, dy := float64(to.X-from.X), float64(to.Y-from.Y)
-	x, y := math.Sincos(gs.bearing())
+// merchantWord says how good their captain looks, before you commit.
+func merchantWord(foe *npc.Npc) string {
+	return [...]string{"Green captain", "Steady captain", "Able captain"}[merchantSkill(foe)-1]
+}
+
+// battleSetup is worked out from the voyage alone. The voyage waits while a
+// fight lasts, so the same save always gives the same fight.
+func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
+	c, vessel := &gs.company, foe.Condition()
+	id := foe.GetID() + "/" + strconv.Itoa(gs.clock.CurrentTick())
+	h := fnv.New64a()
+	h.Write([]byte(strconv.FormatUint(gs.seed, 10) + "/" + id))
 	wx, wy := facingVector(gs.wind.Facing)
-	return math.Abs(dx*x-dy*y) <= .72*math.Hypot(dx, dy), gs.wind.Strength > 0 && dx*wx+dy*wy > .5
+	you := rules.Ship{
+		ShipID: gs.player.GetID(), CaptainID: captainID, Hull: battleHulls[gs.flagship.Hull],
+		Position: battlePoint(gs.player.GetPos()), Heading: rules.Compass(gs.bearing() * 180 / math.Pi),
+		Trim: battleTrims[gs.player.GetSail()], MakingWay: gs.player.GetSail() != sailing.SailFurled,
+		H: float64(gs.flagship.H), S: float64(gs.flagship.S), G: float64(gs.flagship.G),
+		Hands: max(c.aboardHands(), c.readyHands()), Ready: c.readyHands(), Kits: min(3, gs.stores.Kits),
+		Morale: float64(gs.stores.Morale), Skill: 3, Officers: []string{captainID},
+		Gunnery: c.drill(c.holder(gunner)), Boarding: c.drill(c.holder(firstMate)),
+	}
+	for i := range c.Officers {
+		you.Officers = append(you.Officers, strconv.Itoa(c.Officers[i].Home))
+	}
+	if h := c.holder(firstMate); h != nil && h.Profile.fitToLead() {
+		you.Leader = strconv.Itoa(h.Home)
+	} else if c.Profile.fitToLead() {
+		you.Leader = captainID
+	}
+	them := rules.Ship{
+		ShipID: foe.GetID(), CaptainID: foe.GetName(), Hull: battleHulls[vessel.Hull],
+		Position: battlePoint(foe.GetPos()), Heading: 45 * float64(foe.GetFacing()), Trim: rules.Full, MakingWay: foe.GetLastSpeed() > 0,
+		H: float64(vessel.H), S: float64(vessel.S), G: float64(vessel.G),
+		Hands: foe.TraderHands(), Ready: foe.TraderHands(), Kits: 1, Morale: battleMorale, Skill: merchantSkill(foe), Leader: foe.GetName(),
+	}
+	return rules.Setup{
+		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: id, Seed: h.Sum64(),
+		Wind: rules.Wind{Downwind: rules.Bearing(rules.Vec{}, rules.Vec{X: wx, Y: wy}), Strength: gs.wind.Strength},
+		Sea:  gs.battleSea(foe.GetPos()), Ships: [2]rules.Ship{you, them},
+	}
 }
 
-func (gs *GameState) opening(ship *npc.Npc) string {
-	b := gs.pursuit.Battle
+func (p *character) fitToLead() bool { return p.Health > boardingInjury && p.TreatBy == 0 }
+
+// drill is how fast the hands load, or how hard they board, under whoever has
+// that part of the fight. An officer adds 6 to 15 in 100 to what they know.
+func (c *shipCompany) drill(h *officer) float64 {
+	pace := drillFactor(c.Experience)
+	if h != nil {
+		pace *= 1 + float64(h.drilled())/100
+	}
+	return pace
+}
+
+func (o *officer) drilled() int { return 6 + 3*min(3, o.XP) }
+
+func battlePoint(p common.Coordinates) rules.Vec {
+	return rules.Vec{X: (float64(p.X) + .5) * rules.CellSize, Y: (float64(p.Y) + .5) * rules.CellSize}
+}
+
+// battleSea is the chart round the flagship. The end of the world is land.
+// Two ships can lie corner to corner with a spit of land between, so the
+// spit is only a shoal here and never hides one from the other.
+func (gs *GameState) battleSea(foe common.Coordinates) rules.Sea {
+	at := gs.player.GetPos()
+	sea := rules.Sea{At: rules.Vec{X: float64(at.X-battleReach) * rules.CellSize, Y: float64(at.Y-battleReach) * rules.CellSize}}
+	for y := at.Y - battleReach; y <= at.Y+battleReach; y++ {
+		row := make([]byte, 0, 2*battleReach+1)
+		for x := at.X - battleReach; x <= at.X+battleReach; x++ {
+			p, cell := common.Coordinates{X: x, Y: y}, byte(rules.Deep)
+			switch {
+			case !common.Inbounds(p) || !gs.world.IsPassableByBoat(p):
+				cell = rules.Land
+				if p == (common.Coordinates{X: at.X, Y: foe.Y}) || p == (common.Coordinates{X: foe.X, Y: at.Y}) {
+					cell = rules.Shallow
+				}
+			case gs.world.GetPositionType(p) == common.TerrainTypeShallowWater:
+				cell = rules.Shallow
+			}
+			row = append(row, cell)
+		}
+		sea.Rows = append(sea.Rows, string(row))
+	}
+	return sea
+}
+
+// settleBattle brings the result home once. The voyage stops waiting in the
+// same moment, so a reload can't collect twice.
+func (gs *GameState) settleBattle(r rules.Result) {
+	foe := gs.npcs.GetByID(gs.pursuit.ID)
+	if !gs.fighting() || foe == nil {
+		return
+	}
+	setup := gs.battleSetup(foe)
+	if r.EncounterID != setup.EncounterID {
+		return
+	}
+	you, them := settled(r)
+	report := gs.reportBattle(foe)
+	report.Hull = max(0, gs.flagship.H-condition(you.H, you.Outcome)) // she may have been mended
+	report.Hurt = setup.Ships[rules.A].Ready - you.Ready
+	fought := report.Hull > 0 || report.Hurt > 0 || foe.Condition().H > int(math.Ceil(them.H)) || them.S < float64(foe.Condition().S)
+
+	gs.flagship.H, gs.flagship.S, gs.flagship.G = condition(you.H, you.Outcome), int(math.Ceil(you.S)), int(math.Ceil(you.G))
+	gs.stores.Kits -= you.KitsUsed
+	gs.company.Wounded += min(report.Hurt, gs.company.readyHands()-1)
+	for _, id := range you.Wounds {
+		gs.hurtInBattle(id, officerHurt)
+	}
+	for range you.Led {
+		gs.hurtInBattle(setup.Ships[rules.A].Leader, boardingInjury)
+	}
+	foe.SetCondition(condition(them.H, them.Outcome), int(math.Ceil(them.S)), int(math.Ceil(them.G)))
+	gs.partShips(foe, you, them)
+	gs.pursuit = pursuit{}
+	gs.rest = rest{Ticks: battleTicks, Ship: foe.GetID()}
+	gs.notice = notice{}
+
+	name := foe.GetName()
+	lost := map[rules.Outcome]string{
+		rules.Sunk: "Sunk by " + name + " " + report.Place, rules.Struck: "Surrendered to " + name + " " + report.Place,
+		rules.Captured: "Boarded and taken by " + name + " " + report.Place,
+	}[you.Outcome]
 	switch {
-	case gs.paused:
-		return "Space to resume"
-	case gs.player.GetSail() == sailing.SailFurled:
-		return "Raise sail · W"
-	case b.Reload > 0:
-		return fmt.Sprintf("Ready in %.1fs", float64(b.Reload)*gs.sailingCfg.TickDuration().Seconds())
-	}
-	if !b.Way {
-		return "Make way under sail"
-	}
-	if side, _ := gs.battleAngle(ship); !side {
-		return "Turn your side to the rival"
-	}
-	return ""
-}
-
-func (gs *GameState) volley(rigging bool) {
-	b := &gs.pursuit.Battle
-	ship := gs.quarry()
-	if !gs.fighting() || ship == nil || gs.opening(ship) != "" {
-		return
-	}
-	b.Volley, b.Torn, b.Way = volleyTicks, rigging, false
-	b.Reload = reloadTicks
-	if _, weather := gs.battleAngle(ship); weather {
-		b.Reload -= 2
-	}
-}
-
-func (gs *GameState) battleTick() {
-	b := &gs.pursuit.Battle
-	ship := gs.quarry()
-	if ship == nil || gs.rangeTo(ship) > battleRange {
-		gs.leaveBattle("Merchant broke away beyond five tiles")
-		return
-	}
-	if ship.Response() != npc.Refused {
-		gs.leaveBattle("Shipment no longer contested")
-		return
-	}
-	b.Age++
-	b.Reload = max(0, b.Reload-1)
-	b.Rigging = max(0, b.Rigging-1)
-	if gs.player.MovedThisTick() {
-		b.Way = true
-	}
-	if b.Volley > 0 {
-		b.Volley--
-		if b.Volley == 0 {
-			pressure := 3
-			if b.Torn {
-				pressure = 2
-				b.Rigging = 16
-			}
-			if gs.escortInRange() {
-				pressure++
-			}
-			b.Resolve -= pressure
+	case lost != "":
+		if fought {
+			gs.surviveFight(foe.GetID())
 		}
-	}
-	if b.Age%enemyPeriod == 4 {
-		b.Enemy = danger{From: ship.GetPos(), At: gs.player.GetPos(), Ticks: warningTicks}
-	}
-	if b.Age%fortPeriod == 2 {
-		f := gs.nearFort(ship)
-		if f.active() {
-			target := gs.player.GetPos()
-			if f.side > 0 {
-				target = ship.GetPos()
-			}
-			b.Shore = danger{From: f.port.GetPos(), At: target, Ticks: warningTicks, Ally: f.side > 0}
+		if you.Outcome != rules.Sunk {
+			report.Loss = string(you.Outcome)
 		}
-	}
-	fort := ""
-	for _, d := range []*danger{&b.Enemy, &b.Shore} {
-		if d.Ticks == 0 {
-			d.Splash = max(0, d.Splash-1)
-			continue
+		gs.record(logEntry{Event: logEvent(lost)})
+		gs.startScene(gs.defeatScene(report))
+	case them.Outcome == rules.Afloat:
+		if fought {
+			gs.surviveFight(foe.GetID())
 		}
-		d.Ticks--
-		if d.Ticks != 0 {
-			continue
+		event := "Lost touch with " + name
+		if r.Cause == rules.Timeout || r.Cause == rules.Surrendered {
+			event = "Nobody won against " + name + " · Both ships sailed on"
 		}
-		d.Splash = volleyTicks
-		if d.Ally {
-			// A friendly fort can help but the captain must finish the pass.
-			if b.Resolve > 1 && closeTo(d.At, ship.GetPos(), 1) {
-				b.Resolve = max(1, b.Resolve-2)
-			}
-		} else if closeTo(d.At, gs.player.GetPos(), 1) {
-			loss := 5
-			if d == &b.Enemy {
-				_, cost := gs.clashCost(ship)
-				loss = (cost + 1) / 2
-			}
-			if d == &b.Shore && gs.flagship.H > 0 && loss >= gs.flagship.H {
-				fort = gs.portAt(d.From)
-			}
-			b.Taken += min(loss, gs.flagship.H)
-			gs.flagship.H = max(0, gs.flagship.H-loss)
-			gs.record(logEntry{Event: logEvent(fmt.Sprintf("Battle · −%d hull", loss))})
+		gs.record(logEntry{Event: logEvent(event)})
+	default:
+		if hero := gs.company.holder(gunner); hero != nil {
+			hero.XP++
 		}
-	}
-	switch {
-	case gs.flagship.H <= 0:
-		gs.loseBattle(ship, fort)
-	case b.Resolve <= 0:
-		gs.winBattle(ship)
-	case b.Age >= battleLimit:
-		gs.leaveBattle("The merchant held out · Battle over")
+		if hero := gs.company.holder(firstMate); hero != nil && them.Outcome == rules.Captured {
+			hero.XP++
+		}
+		gs.learnFrom(victoryLesson)
+		if them.Outcome == rules.Sunk {
+			gs.record(logEntry{Event: logEvent("Sank " + name + " · Her cargo went with her")})
+			gs.loseTrader(foe)
+			return
+		}
+		foe.Concede()
+		gs.record(logEntry{Event: logEvent(name + " struck their colours")})
+		gs.startScene(gs.victoryScene(report))
 	}
 }
 
-// The rival comes to you, so the prize is settled on the scene. Saves made
-// before that scene existed may still hold a rival waiting to be hailed.
-func (gs *GameState) winBattle(ship *npc.Npc) {
-	report := gs.reportBattle(ship)
-	ship.Concede()
-	if hero := gs.company.holder(gunner); hero != nil {
-		hero.XP++
+// settled is what became of each ship. Nobody can take you if they have given
+// up or gone down themselves, and two ships that both gave up just part.
+func settled(r rules.Result) (you, them rules.After) {
+	you, them = r.Ships[rules.A], r.Ships[rules.B]
+	if you.Outcome == rules.Struck && them.Outcome != rules.Afloat {
+		you.Outcome = rules.Afloat
+		if them.Outcome == rules.Struck {
+			them.Outcome = rules.Afloat
+		}
 	}
-	gs.learnFrom(victoryLesson)
-	gs.record(logEntry{Event: logEvent(ship.GetName() + " struck their colours")})
-	gs.endPursuit("")
+	return you, them
+}
+
+// condition rounds up, so a ship still afloat never reads zero.
+func condition(left float64, o rules.Outcome) int {
+	if o == rules.Sunk {
+		return 0
+	}
+	return max(1, int(math.Ceil(left)))
+}
+
+// hurtInBattle wounds one of your people. Nobody dies on the spot.
+func (gs *GameState) hurtInBattle(id string, loss int) {
+	name, p := gs.company.Captain, &gs.company.Profile
+	if id != captainID {
+		p = nil
+		for i := range gs.company.Officers {
+			if h := gs.company.hero(i); strconv.Itoa(h.Home) == id {
+				name, p = h.Name, &h.Profile
+			}
+		}
+	}
+	if p == nil {
+		return
+	}
+	p.Health = max(1, p.Health-loss)
+	msg := fmt.Sprintf("%s was hurt · Health %d", name, p.Health)
+	if p.Health <= boardingInjury && p.TreatBy == 0 {
+		p.Mortal = p.Scars > 0
+		p.TreatBy = gs.clock.CurrentTick() + economy.TicksPerMonth
+		msg = fmt.Sprintf("%s · Treat within %s · Crew (K), Wounded (X)", name, gs.daysLeft(p.TreatBy))
+		if p.Mortal {
+			msg = fmt.Sprintf("%s dies in %s without care · Crew (K), Wounded (X)", name, gs.daysLeft(p.TreatBy))
+		}
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+}
+
+// partShips puts both ships on free water nearest to where they finished.
+func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
+	taken := gs.buildOccupancy()
+	place := func(id string, was common.Coordinates, end rules.Vec) common.Coordinates {
+		at := common.Coordinates{X: int(math.Floor(end.X / rules.CellSize)), Y: int(math.Floor(end.Y / rules.CellSize))}
+		best, near := was, math.Inf(1)
+		for y := at.Y - 4; y <= at.Y+4; y++ {
+			for x := at.X - 4; x <= at.X+4; x++ {
+				p := common.Coordinates{X: x, Y: y}
+				d := math.Hypot(float64(x-at.X), float64(y-at.Y))
+				if d < near && common.Inbounds(p) && gs.world.IsPassableByBoat(p) && gs.world.InOcean(p) && !taken.IsOccupied(p, id) {
+					best, near = p, d
+				}
+			}
+		}
+		delete(taken, common.CoordToKey(was))
+		taken[common.CoordToKey(best)] = id
+		return best
+	}
+	defer gs.callSloop()
+	facing := func(deg float64) common.Facing { return common.Facing(int(math.Round(deg/45)) % 8) }
+	gs.player.SetPos(place(gs.player.GetID(), gs.player.GetPos(), you.Position))
+	gs.player.SetHeading(facing(you.Heading))
+	gs.helm, gs.alongsideNpcID, gs.lastHailedNpcID = manualHelm{}, "", ""
+	foe.SetPos(place(foe.GetID(), foe.GetPos(), them.Position))
+	foe.SetHeading(facing(them.Heading))
+}
+
+// callSloop has a sloop in company make for wherever the fight ended.
+func (gs *GameState) callSloop() {
+	f, p := &gs.fleet, gs.player.GetPos()
+	if !f.following() || f.Position == p {
+		return
+	}
+	f.Blocked, f.Progress = 0, 0
+	if common.IsPositionAdjacent(f.Position, p) {
+		f.Route = []common.Coordinates{p}
+		return
+	}
+	if f.Route = gs.followDetour(); f.Route != nil {
+		return
+	}
+	for _, at := range gs.world.GetAdjacentCoords(p) { // no way round, so they kept up
+		if gs.world.IsPassableByBoat(at) && !gs.sloopBlocked(at) {
+			f.Position, f.Route, f.AtSea = at, []common.Coordinates{p}, true
+			return
+		}
+	}
+}
+
+// loseTrader takes a sunken ship off the sea, and whoever sailed in her.
+func (gs *GameState) loseTrader(foe *npc.Npc) {
+	id := foe.GetID()
+	if gs.bounty.Ship == id && !gs.bounty.Won {
+		gs.bounty = bounty{}
+		gs.record(logEntry{Event: "Bounty lost with the ship"})
+	}
+	if f := gs.company.Former; f.Ship == id {
+		gs.company.Former = formerCaptain{}
+		gs.record(logEntry{Event: logEvent(f.Hero.Name + " went down with their ship")})
+	}
+	if gs.company.LastFought == id {
+		gs.company.LastFought = ""
+	}
+	gs.rest.Ship = ""
+	gs.npcs.Remove(id)
+}
+
+// closeBattle leaves a finished fight for whatever comes next.
+func (gs *GameState) closeBattle() {
+	gs.duel = nil
 	gs.paused = true
-	gs.startScene(gs.victoryScene(report))
+	ViewType = gs.seaView()
+	gs.sceneAge = 0
 }
 
-func (gs *GameState) loseBattle(ship *npc.Npc, fort string) {
-	report := gs.reportBattle(ship)
-	report.Fort = fort
-	event := "Sunk by " + ship.GetName() + " " + report.Place
-	if fort != "" {
-		event = "Sunk by the " + fort + " fort · Fighting " + ship.GetName()
+// spendRest runs the days a battle took, once nothing is left to decide.
+// Both ships lie still, and nobody else can come upon you.
+func (gs *GameState) spendRest() {
+	paused := gs.paused
+	for gs.rest.Ticks > 0 && ViewType == world.ViewTypeMainMap && !gs.inScene() && !gs.captainLost {
+		gs.worldTick()
+		gs.rest.Ticks--
 	}
-	gs.leaveBattle(event)
-	gs.startScene(gs.defeatScene(report))
+	if gs.rest.Ticks == 0 {
+		gs.rest = rest{}
+		if gs.activeNotice() == "" {
+			gs.setNotice(economy.CountDays(economy.Days(battleTicks)) + " passed while you patched up after the battle.")
+		}
+	}
+	gs.paused = gs.paused || paused
+}
+
+func (gs *GameState) resting() bool { return gs.rest.Ticks > 0 }
+
+// engagement holds a ship that has struck or fought until you part.
+func (gs *GameState) engagement() npc.Engagement {
+	switch {
+	case gs.resting():
+		return npc.Engagement{ID: gs.rest.Ship}
+	case gs.pursuit.Waiting > 0:
+		return npc.Engagement{ID: gs.pursuit.ID}
+	}
+	return npc.Engagement{}
+}
+
+// restoreBattle checks a fight or its unpaid days in a save. A fight that
+// can't be sailed under today's rules is broken off.
+func (gs *GameState) restoreBattle() bool {
+	p := &gs.pursuit
+	if p.Battle != nil {
+		p.Fighting, p.Battle = p.Battle.Resolve > 0, nil
+	}
+	if r := gs.rest; r.Ticks < 0 || r.Ticks > battleTicks || r.Ship != "" && gs.npcs.GetByID(r.Ship) == nil || r.Ticks == 0 && r.Ship != "" {
+		return false
+	}
+	if p.Waiting < 0 || p.Waiting > 24 {
+		return false
+	}
+	if !p.Fighting && p.Waiting == 0 {
+		return true
+	}
+	foe := gs.quarry()
+	if foe == nil || gs.course.Active || p.Mode != 0 {
+		return false
+	}
+	if p.Waiting > 0 {
+		return !p.Fighting && foe.Response() == npc.Yielded
+	}
+	if foe.Response() != npc.Refused || gs.resting() {
+		return false
+	}
+	if common.IsPositionAdjacent(gs.player.GetPos(), foe.GetPos()) {
+		gs.duel = gs.newBattle(foe)
+	}
+	if gs.duel == nil {
+		gs.pursuit = pursuit{}
+		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " broken off · Saved under older rules")})
+	}
+	return true
 }

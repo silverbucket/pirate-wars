@@ -16,6 +16,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/user_action"
 	"pirate-wars/cmd/world"
@@ -180,8 +181,7 @@ func TestMain(m *testing.M) {
 				gs.beginBattleVoyage()
 				ship := gs.quarry()
 				ship.AppointCaptain("First Mate Shauntelle \"Soft Heart\" Woolworth of Isle of Klappertown Harbour")
-				gs.flagship.H = 0
-				gs.loseBattle(ship, "")
+				endBattle(gs, func(you, _ *rules.After) { you.H, you.Outcome = 0, rules.Sunk })
 				gs.sceneAge = 1000
 			}},
 			{name: "scene-defeat-fort", setup: func(gs *GameState) {

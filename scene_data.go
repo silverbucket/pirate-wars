@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
@@ -33,8 +34,10 @@ type battleReport struct {
 	Place   string
 	Fort    string // The port whose fort landed the last shot, if one did.
 	Good    economy.Good
-	Share   int // What you demanded.
-	Hull    int // What the guns cost you.
+	Share   int    // What you demanded.
+	Hull    int    // What the guns cost you.
+	Hurt    int    // Hands wounded.
+	Loss    string `json:",omitempty"` // How you lost a ship that still floats.
 }
 
 // One painting for each mood. Crops leave out the skull flags on the deck and
@@ -50,17 +53,8 @@ var (
 func (gs *GameState) reportBattle(ship *npc.Npc) battleReport {
 	return battleReport{
 		Rival: ship.GetID(), Captain: ship.GetName(), Flag: ship.GetFlag(), Place: gs.placeName(gs.player.GetPos()),
-		Good: ship.TraderGood(), Share: gs.prizeSize(ship), Hull: gs.pursuit.Battle.Taken,
+		Good: ship.TraderGood(), Share: gs.prizeSize(ship),
 	}
-}
-
-func (gs *GameState) portAt(p common.Coordinates) string {
-	for _, port := range gs.towns.GetTowns() {
-		if port.GetPos() == p {
-			return port.GetName()
-		}
-	}
-	return ""
 }
 
 // placeName reads as part of a sentence, such as "off Crown Reef".
@@ -147,12 +141,12 @@ func (gs *GameState) defeatScene(r battleReport) scene {
 
 func (gs *GameState) validDefeat() bool {
 	s := gs.scene
-	return gs.flagship.H <= 0 && len(s.Answers) == 0 && s.Battle.valid() && gs.npcs.GetByID(s.Battle.Rival) != nil &&
+	return (gs.flagship.H <= 0) == (s.Battle.Loss == "") && len(s.Answers) == 0 && s.Battle.valid() && gs.npcs.GetByID(s.Battle.Rival) != nil &&
 		s.picked("sinking", len(sinkingLines)) && s.picked("reckoning", len(reckoningLines))
 }
 
 func (r battleReport) valid() bool {
-	return r.Captain != "" && r.Flag != "" && r.Place != "" && r.Share >= 0 && r.Hull >= 0 && slices.Contains(economy.AllGoods, r.Good)
+	return r.Captain != "" && r.Flag != "" && r.Place != "" && r.Share >= 0 && r.Hull >= 0 && r.Hurt >= 0 && slices.Contains(economy.AllGoods, r.Good)
 }
 
 func (s scene) picked(slot string, variants int) bool {
@@ -170,6 +164,15 @@ func (gs *GameState) defeatPage() scenePage {
 				sinkingLines[s.Picks["sinking"]],
 				fmt.Sprintf("The wreck lies %s. %s put her there, in %s, over the %s you wanted.", r.Place, r.Captain, r.vessel(), r.prize()),
 			},
+		}
+		if r.Loss != "" {
+			p.art, p.title = eveningDeck, "You surrendered to "+r.Captain
+			p.lines[0] = "Your colours come down. Nobody on deck looks at anybody else."
+			if r.Loss == string(rules.Captured) {
+				p.title = r.Captain + " took your ship"
+				p.lines[0] = "Their crew have the deck. Somebody hands your sword over the rail."
+			}
+			p.lines[1] = fmt.Sprintf("It happened %s, over the %s you wanted. They keep the ship. You and your people keep your lives.", r.Place, r.prize())
 		}
 		if r.Fort != "" {
 			p.art = fortAtNight
@@ -291,7 +294,10 @@ func (gs *GameState) victoryPage() scenePage {
 	fill := strings.NewReplacer("{officer}", officer, "{captain}", r.Captain, "{hands}", sentence(countWord(ship.TraderHands())))
 	switch s.Page {
 	case 0:
-		cost := "Untouched"
+		cost, hurt := "Untouched", "None"
+		if r.Hurt > 0 {
+			hurt = fmt.Sprint(r.Hurt)
+		}
 		if r.Hull > 0 {
 			cost = fmt.Sprintf("%d%%", r.Hull)
 		}
@@ -301,7 +307,7 @@ func (gs *GameState) victoryPage() scenePage {
 			tally: []kpiCell{
 				{label: "HULL LOST", value: cost},
 				{label: "YOUR HULL NOW", value: fmt.Sprintf("%d%%", gs.flagship.H)},
-				{label: "HANDS LOST", value: "None"},
+				{label: "HANDS HURT", value: hurt},
 			},
 		}
 	case 1:

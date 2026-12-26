@@ -19,9 +19,9 @@ const (
 	StepSeconds    = .25
 	stepsPerSecond = 4
 	// RulesID names these rules. An unfinished fight restarts under new ones.
-	RulesID = "duel-5"
+	RulesID = "duel-6"
 	// SetupVersion is the shape of a Setup.
-	SetupVersion = 5
+	SetupVersion = 6
 
 	hullRadius = .35
 )
@@ -113,6 +113,7 @@ type Ship struct {
 	Leader            string   // who would lead a boarding party, if anyone is fit to
 	Morale            float64  // 0-100
 	Skill             int      // of the captain, 1-5
+	Gunnery, Boarding float64  // what officers add to loading and to a fight on deck, .85-1.15. Zero is 1.
 	Flees             bool     // a trader who would sooner run than fight
 	Boards            bool     // a pirate who closes to take you hand to hand
 }
@@ -167,6 +168,8 @@ func (s Setup) Validate() error {
 			return errors.New("battle: repair kits out of range")
 		case ship.Morale < 0 || ship.Morale > 100:
 			return errors.New("battle: morale out of range")
+		case !fair(ship.Gunnery) || !fair(ship.Boarding):
+			return errors.New("battle: officers count for too much or too little")
 		case ship.Skill < 1 || ship.Skill > 5:
 			return errors.New("battle: captain skill out of range")
 		}
@@ -182,6 +185,9 @@ func (s Setup) Validate() error {
 	}
 	return nil
 }
+
+// fair reports whether officers add an amount the rules allow.
+func fair(v float64) bool { return v == 0 || v >= .85 && v <= 1.25 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
 
@@ -279,6 +285,8 @@ type After struct {
 	KitsUsed   int
 	Led        int      // times their leader fought hand to hand
 	Wounds     []string // an officer's ID for each time they were hit
+	Position   Vec
+	Heading    float64
 }
 
 // Result is all the voyage learns of a finished fight.
@@ -315,7 +323,8 @@ type ship struct {
 	officers      []string
 	leader        string
 	led           int
-	held, rebuff  int // steps alongside, and steps until they may try again
+	drill, arms   float64 // what officers add to loading and boarding
+	held, rebuff  int     // steps alongside, and steps until they may try again
 	wounds        []string
 	shot, next    [2]Shot
 	fired         [2]int                  // the step each side last fired, or 0
@@ -358,7 +367,7 @@ func New(s Setup) (*Fight, error) {
 	f := &Fight{setup: s, rolls: rand.New(rand.NewPCG(s.Seed, 1)), chances: rand.New(rand.NewPCG(s.Seed, 2))}
 	for i, from := range s.Ships {
 		to := &f.ships[i]
-		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready, kits: from.Kits, duty: SailFirst, after: SailFirst, leader: from.Leader}
+		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready, kits: from.Kits, duty: SailFirst, after: SailFirst, leader: from.Leader, drill: from.Gunnery, arms: from.Boarding}
 		to.at = to.hull.Stations(to.duty, to.ready)
 		to.officers = slices.Sorted(slices.Values(from.Officers))
 		to.shot, to.next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
@@ -379,6 +388,14 @@ func New(s Setup) (*Fight, error) {
 	f.gauge = f.weather()
 	f.look()
 	return f, nil
+}
+
+// orOne reads what officers add, where nothing set changes nothing.
+func orOne(v float64) float64 {
+	if v == 0 {
+		return 1
+	}
+	return v
 }
 
 func (f *Fight) note(k Kind, actor Side) {
@@ -534,7 +551,7 @@ func (f *Fight) Done() bool { return f.cause != "" }
 func (f *Fight) Result() Result {
 	r := Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
 	for i, s := range f.ships {
-		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, KitsUsed: s.used, Led: s.led, Wounds: s.wounds}
+		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, KitsUsed: s.used, Led: s.led, Wounds: s.wounds, Position: s.pos, Heading: s.heading}
 	}
 	return r
 }

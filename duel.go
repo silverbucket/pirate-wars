@@ -29,9 +29,9 @@ var (
 	duelPanel = image.Rect(0, 640, 1280, 800)
 )
 
-// duel is the practice fight on the title screen. The rules live in
-// cmd/rules. This half carries the player's orders in and draws what a
-// captain could see. The voyage behind it never moves.
+// duel is a fight, for practice on the title screen or in earnest on a
+// voyage. The rules live in cmd/battle. This half carries the player's orders
+// in and draws what a captain could see. The voyage behind it never moves.
 type duel struct {
 	fight     *rules.Fight
 	last, now rules.View // the two steps the screen glides between
@@ -47,7 +47,9 @@ type duel struct {
 	opening   int
 	slow      bool
 	ranges    []float64 // recent distances, to tell who is gaining
-	rival     int       // skill of the brig's captain
+	rival     int       // which of the practice rivals she is
+	foe       rival
+	voyage    bool // a real fight, which the voyage is waiting on
 	effects   []duelEffect
 	refusal   duelEffect // why the last order to fire was not obeyed
 	asking    bool       // surrender or fight on?
@@ -69,12 +71,15 @@ var openings = []struct {
 	{"Islands, upwind", rules.Vec{X: -2}, rules.PracticeSea},
 }
 
-// rivals are the captains you can practise against.
-var rivals = []struct {
+// rival is the captain across the water.
+type rival struct {
 	name, ship, fight string
 	skill             int
 	flees, boards     bool
-}{
+}
+
+// rivals are the captains you can practise against.
+var rivals = []rival{
 	{"Green captain", "Brig", "Fight green captain", 1, false, false},
 	{"Able captain", "Brig", "Fight able captain", 3, false, false},
 	{"Runaway trader", "Trader", "Chase a trader", 3, true, false},
@@ -121,24 +126,30 @@ func (gs *GameState) openDuel(opening, rival int) {
 		gs.setNotice("Practice duel unavailable")
 		return
 	}
-	d := &duel{fight: fight, paused: true, opening: opening, rival: rival, now: fight.View(rules.A)}
-	d.last = d.now
-	d.land = duelLand(d.now.Sea)
+	d := newDuel(&duel{fight: fight, opening: opening, rival: rival, foe: rivals[rival]})
 	if old := gs.duel; old != nil && old.land != nil && slices.Equal(old.now.Sea.Rows, d.now.Sea.Rows) {
 		d.land = old.land // already painted
 	}
-	d.frame(1, false)
 	gs.duel = d
 	gs.notice = notice{}
 	ViewType = world.ViewTypeBattle
 }
 
-// duelLand is the chart cut into tiles a ship's length across.
+// newDuel waits at the first moment of a fight.
+func newDuel(d *duel) *duel {
+	d.paused, d.now = true, d.fight.View(rules.A)
+	d.last = d.now
+	d.land = duelLand(d.now.Sea)
+	d.frame(1, false)
+	return d
+}
+
+// duelLand is the chart cut into tiles for drawing.
 func duelLand(sea rules.Sea) *world.DuelChart {
 	if len(sea.Rows) == 0 {
 		return nil
 	}
-	const n = int(rules.CellSize)
+	const n = int(rules.CellSize) / world.DuelSpan
 	c := &world.DuelChart{Wide: n * len(sea.Rows[0]), High: n * len(sea.Rows)}
 	for y := range c.High {
 		for x := range c.Wide {
@@ -163,7 +174,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 			}
 		}
 	}
-	return KeyMap{
+	keys := KeyMap{
 		{key: []string{"A", "Left"}, label: "Port", exec: func(*GameState) { d.nudge(-helmStep) }},
 		{key: []string{"D", "Right"}, label: "Starboard", exec: func(*GameState) { d.nudge(helmStep) }},
 		{key: []string{"1"}, label: "Full sail", exec: func(*GameState) { d.setTrim(rules.Full) }},
@@ -181,19 +192,28 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"S", "Down"}, exec: func(*GameState) { d.setTrim(max(rules.Furled, d.trim()-1)) }},
 		{key: []string{"Space"}, exec: func(*GameState) { d.trigger() }},
 		{key: []string{"P"}, label: "Pause", exec: func(*GameState) { d.paused, d.asking = !d.paused, false }},
-		{key: []string{"Enter"}, exec: func(*GameState) { d.paused, d.asking = false, false }},
 		{key: []string{"F"}, label: "Slower", exec: func(*GameState) { d.slow = !d.slow }},
-		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening, d.rival) }},
-		{key: []string{"N"}, label: "Opening", exec: ashore(func(gs *GameState) { gs.openDuel((d.opening+1)%len(openings), d.rival) })},
-		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
 		{label: "Fire port", exec: func(*GameState) { d.fire(rules.Port) }},
 		{label: "Fire starboard", exec: func(*GameState) { d.fire(rules.Starboard) }},
 		{key: []string{"Y"}, label: "Surrender", exec: func(*GameState) { d.yield() }},
-		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
-		// Voyages keep the older battle until NC-7, so leave a door to it here.
-		{key: []string{"O"}, label: "Harbour battle", exec: ashore((*GameState).beginBattleVoyage)},
 		quitItem(),
 	}
+	if d != nil && d.voyage {
+		return append(keys, keyItem{key: []string{"Enter"}, label: "Carry on", exec: func(gs *GameState) {
+			d.paused, d.asking = false, false
+			if d.fight.Done() {
+				gs.closeBattle()
+			}
+		}})
+	}
+	return append(keys, KeyMap{
+		{key: []string{"Enter"}, exec: func(*GameState) { d.paused, d.asking = false, false }},
+		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening, d.rival) }},
+		{key: []string{"N"}, label: "Opening", exec: ashore(func(gs *GameState) { gs.openDuel((d.opening+1)%len(openings), d.rival) })},
+		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
+		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
+		{key: []string{"O"}, label: "Voyage battle", exec: ashore((*GameState).beginBattleVoyage)},
+	}...)
 }
 
 // underway is from the first step to the last.
@@ -300,6 +320,10 @@ func (gs *GameState) advanceDuel(tps int) bool {
 	}
 	d.progress -= tps
 	d.step()
+	if d.voyage && d.fight.Done() {
+		gs.settleBattle(d.fight.Result())
+		ViewType = world.ViewTypeBattle // read the ending first
+	}
 	return true
 }
 
@@ -700,11 +724,13 @@ func (d *duel) advice() string {
 		danger = danger || v.Threat(b).Ready() && v.Range <= d.herReach()
 	}
 	turn := d.bringToBear()
-	flees, whole := rivals[d.rival].flees, v.Foe.S > 50
+	flees, whole := d.foe.flees, v.Foe.S > 50
 	loaded := func(s rules.ShipView) bool { return s.Load[0] >= 1 || s.Load[1] >= 1 }
 	switch {
 	case v.Hidden == 0 && v.Foe.Boarding && v.Foe.Rebuff == 0 && v.Range < 2.5 && v.Foe.Attack() > v.You.Defence():
 		return "She's sending a party to board you. Turn away from her!"
+	case v.Step == 0 && d.voyage: // before any shoal, since most fights start on one
+		return "Get into the green water behind her and fire up her stern."
 	case d.hazard() != "":
 		return d.hazard()
 	case v.Hidden > 0 && flees:
@@ -724,11 +750,11 @@ func (d *duel) advice() string {
 		return "Your sails are furled. Press 1 for full sail."
 	case port.Ready() && port.Rake == rules.SternRake, starboard.Ready() && starboard.Rake == rules.SternRake:
 		return "Her stern is open. Fire with Space!"
-	case v.Step == 0 && len(v.Sea.Rows) > 0 && !flees:
+	case v.Step == 0 && len(v.Sea.Rows) > 0 && !flees && !d.voyage:
 		return "Get behind an island to slip away. The pale shallows are safe for you at half sail (2)."
 	case v.Step == 0 && flees:
 		return "She means to run. Press 5 to load chain next, fire, then go after her."
-	case v.Step == 0 && rivals[d.rival].boards:
+	case v.Step == 0 && d.foe.boards:
 		return "She means to board you. Keep off her sides and rake her from behind."
 	case v.Step == 0:
 		return "She has twice your guns. Get into the green water behind her and fire up her stern."
@@ -790,7 +816,7 @@ func (d *duel) hazard() string {
 // herReach is how far off she'll open fire. A ship that runs tries any shot
 // that carries, and the others wait until it's likely to tell.
 func (d *duel) herReach() float64 {
-	if rivals[d.rival].flees {
+	if d.foe.flees {
 		return rules.GunRange
 	}
 	return rules.FightingRange

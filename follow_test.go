@@ -57,6 +57,9 @@ func TestFollowFlagship(t *testing.T) {
 		t.Fatal("sloop should still be following")
 	}
 	lag := gs.snapshot()
+	if g := fightAway(t, lag, "", false); !g.fleet.following() {
+		t.Fatal("a fight lost the sloop")
+	}
 	keys("Enter", "S", "L")
 	gs.stores.Reserve = true
 	gs.hold.Gold = gs.payDue()

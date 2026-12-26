@@ -39,10 +39,10 @@ func TestMemorialAcrossReload(t *testing.T) {
 	h.FavorDone = true
 	gs.company.Spyglass = 1
 	keys("H", "D")
-	if !strings.Contains(gs.boardRow(gs.hailedTrader()).subtext, "dies") {
-		t.Fatal("missing fatal injury preview")
+	boardAndRob(t, gs, 0)
+	if h := gs.company.Officers[1]; !h.Profile.Mortal {
+		t.Fatal("leading the boarders at 50 health did not leave a mortal wound")
 	}
-	keys("B", "C", "Escape")
 	injury := gs.snapshot()
 	keys("K", "X", "X", "K")
 	for range 240 {

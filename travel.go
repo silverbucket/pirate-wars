@@ -64,6 +64,10 @@ func (gs *GameState) advanceTravel(tps int) bool {
 	if ViewType == world.ViewTypeBattle {
 		return gs.advanceDuel(tps)
 	}
+	if gs.resting() && ViewType == world.ViewTypeMainMap && !gs.inScene() {
+		gs.spendRest()
+		return true
+	}
 	if ViewType != world.ViewTypeMainMap || gs.paused {
 		gs.travelRate = 1
 		return false
