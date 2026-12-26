@@ -22,6 +22,7 @@ func startDuel(t *testing.T) *GameState {
 	if ViewType != world.ViewTypeBattle || gs.duel == nil {
 		t.Fatal("B did not open the practice duel")
 	}
+	gs.duel.slow = true // the rules' own time, so runDuel can count steps
 	return gs
 }
 
@@ -85,6 +86,9 @@ func TestDuelHelmNeverSwingsBack(t *testing.T) {
 		for _, tapping := range []bool{false, true} {
 			gs := startDuel(t)
 			d := gs.duel
+			calm := practiceSetup(0, 0) // a dismasted brig, out of gunshot
+			calm.Ships[rules.A].Position.X, calm.Ships[rules.B].Position.X, calm.Ships[rules.B].S = -3, 3, 0
+			d.fight, _ = rules.New(calm)
 			gs.handleKeyPress("Space")
 			turned, last := 0., d.now.You.Heading
 			for i := 0; i < 60*90 && turned < 400; i++ {
@@ -162,11 +166,12 @@ func TestDuelButtonsFit(t *testing.T) {
 func TestDuelClockIgnoresUpdateRate(t *testing.T) {
 	for _, tps := range []int{30, 60, 144} {
 		gs := startDuel(t)
+		gs.handleKeyPress("F")
 		gs.handleKeyPress("Space")
 		for range tps * 5 {
 			gs.advanceTravel(tps)
 		}
-		if got := gs.duel.now.Step; got != 20 {
+		if got := gs.duel.now.Step; got != 40 {
 			t.Errorf("at %d updates a second five seconds ran %d steps", tps, got)
 		}
 	}
@@ -206,7 +211,7 @@ func TestQuitFromDuelIsNotAVoyage(t *testing.T) {
 	}
 }
 
-// Keys Q and E fire, a side that can't says why, and the last stand asks.
+// Space fires the side that bears, a side that can't says why, and the last stand asks.
 func TestDuelGunnery(t *testing.T) {
 	gs := startDuel(t)
 	d := gs.duel
@@ -214,22 +219,38 @@ func TestDuelGunnery(t *testing.T) {
 	if d.orders.Fire[rules.Port] || d.blocked(rules.Port) != "Doesn't bear" {
 		t.Fatalf("port guns pointing away: %q", d.blocked(rules.Port))
 	}
-	gs.handleKeyPress("E")
-	if !d.orders.Fire[rules.Starboard] {
-		t.Fatal("E did not order the starboard guns")
+	gs.handleKeyPress("Space")
+	if d.paused || d.orders.Fire != [2]bool{} {
+		t.Fatal("the first Space should only set sail")
 	}
 	gs.handleKeyPress("Space")
+	if d.orders.Fire != [2]bool{rules.Starboard: true} {
+		t.Fatalf("Space ordered %v, want starboard", d.orders.Fire)
+	}
 	runDuel(gs, 1)
 	if len(d.now.Shots) == 0 || d.blocked(rules.Starboard) == "" || d.now.You.Load[rules.Port] != 1 {
 		t.Fatalf("after firing: %d shots, %q", len(d.now.Shots), d.blocked(rules.Starboard))
 	}
+	gs.handleKeyPress("Space")
+	if d.orders.Fire != [2]bool{} || d.refusal.text != d.blocked(rules.Starboard) {
+		t.Fatalf("firing while loading ordered %v and said %q", d.orders.Fire, d.refusal.text)
+	}
+	gs.handleKeyPress("P")
+	if !d.paused {
+		t.Fatal("P did not pause")
+	}
+	gs.handleKeyPress("P")
 	d.tell(rules.Moment{Kind: rules.LastStand, Actor: rules.A})
 	if !d.paused || !d.asking {
 		t.Fatal("the last stand did not stop the fight")
 	}
 	gs.handleKeyPress("Space")
+	if !d.asking {
+		t.Fatal("a stray Space answered for the captain")
+	}
+	gs.handleKeyPress("Enter")
 	if d.paused || d.asking {
-		t.Fatal("Space did not fight on")
+		t.Fatal("Enter did not fight on")
 	}
 	gs.handleKeyPress("N")
 	gs.handleKeyPress("V")

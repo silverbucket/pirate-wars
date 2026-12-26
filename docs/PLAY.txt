@@ -24,7 +24,7 @@ and turn a year older each March.
 Practice duel
 Press B at the title, then Space to set sail. Hold A or D to turn, or
 click the water to steer for it. Red on the compass is too close to the
-wind to sail. Q fires your port guns and E your starboard guns. Keep out
+wind to sail. Space fires whichever side bears. P pauses. Keep out
 of the red water by the brig. Get into the green water behind her, bring
 one side round and fire up her stern.
 

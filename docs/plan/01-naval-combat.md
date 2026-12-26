@@ -128,13 +128,13 @@ There is no withdraw order. Sailing away is the order. Either ship breaks contac
 
 ### Orders at the helm
 
-Reuse the map and action bar. All actions also have labelled buttons, Tab/Shift+Tab focus and Enter. Space or Pause freezes both simulation and effects. Queue one heading, trim, transfer, repair target, load per side and one tactical action. Last edit per slot wins. Escape cancels the selected order. Preview the combined consequence. Resume explicitly. Apply in that order on the next step. Recheck legality. A blocked shot explains why and expires. Never bank a trigger until a target crosses the arc.
+Reuse the map and action bar. All actions also have labelled buttons, Tab/Shift+Tab focus and Enter. P or Pause freezes both simulation and effects. The fight runs at twice the rules' own time, so a turn or reload takes half as long to sit through as this document's seconds say. F drops to the rules' time. (It first ran at rules time, which the owner found slow and unresponsive.) Queue one heading, trim, transfer, repair target, load per side and one tactical action. Last edit per slot wins. Escape cancels the selected order. Preview the combined consequence. Resume explicitly. Apply in that order on the next step. Recheck legality. A blocked shot explains why and expires. Never bank a trigger until a target crosses the arc.
 
 | Keys | Pointer | Effect |
 | --- | --- | --- |
 | A/D, Left/Right | Tap port/starboard helm or click water | A tap adjusts the desired heading by 22.5°. Holding keeps the order 22.5° ahead of the ship, so she turns that way until release and then steadies. The order never leads by more than 170°, or she would take the shorter way back. Click sets bearing. |
 | W/S, 1/2/3 | Sail icons | Increase/decrease, full/half/furl |
-| Q/E | Port/starboard strip | Fire once. Ignore key repeat. Clicking an enemy only inspects. |
+| Space | Port/starboard strip | Fire the side that bears once. With one enemy only one side can, so one key does it. If neither bears, say why. Space also resumes from a pause. It never answers the Strike question. Ignore key repeat. Clicking an enemy only inspects. |
 | L, arrows, Enter | Load or Next under a side | Pick side, timing and shot. Show seconds lost and effective range. |
 | C, arrows, Enter | Select source, number, destination | Transfer hands. Repairs includes target choice. |
 | B / X | Board / Cut | Show requirements, confirm boarding risk or cut. |
@@ -174,7 +174,7 @@ Default to round. Set Next according to intent. Replace a live load only outside
 
 ### A pass you can recognise
 
-Wind blows east. The brig runs east. You are 2 L west of her, sailing north. Your starboard guns point east. She has no stern guns. At her full running speed of .23 L/s, the lead mark is .2875 L ahead of her for a 1.25 s flight. You press E. She holds course. Two of three round hit straight up her stern. She loses `2 × 2.5 / 1.5 × 5 = 16.7` hull, 1.7 sails, 6.7 guns and 3.3 crew points. Resolve falls 22.2 including shock. A beam hit with the same rolls would cost 6.67 hull and 5.67 resolve.
+Wind blows east. The brig runs east. You are 2 L west of her, sailing north. Your starboard guns point east. She has no stern guns. At her full running speed of .23 L/s, the lead mark is .2875 L ahead of her for a 1.25 s flight. You press Space. She holds course. Two of three round hit straight up her stern. She loses `2 × 2.5 / 1.5 × 5 = 16.7` hull, 1.7 sails, 6.7 guns and 3.3 crew points. Resolve falls 22.2 including shock. A beam hit with the same rolls would cost 6.67 hull and 5.67 resolve.
 
 With round next, your four gunners need 18 seconds to reload. Port is still loaded. Turning east then south brings the other side round, but costs speed and gives her room to run. Turning west enters irons. If you had loaded chain to port, you could trade the next rake for time to catch her. The damaged brig still has six guns on her near side. Watch which way she turns.
 
@@ -184,11 +184,11 @@ With round next, your four gunners need 18 seconds to reload. Port is still load
 PAUSED     Wind blows E →     You hold the gauge        2.0 L opening
                                     /  limit +25°
                       ↑ YOU       /
-                    Q │ E  ========> [ stern   BRIG > ] · lead
+                 port │ stbd ===> [ stern   BRIG > ] · lead
                       :           \       ↑          ↓
                   wake             \   her beams miss you
                                       (schematic, not to scale)
-PORT Q   Round 3 ready   | STARBOARD E   Round 3 ready · STERN RAKE
+PORT     Round 3 ready   | STARBOARD     Round 3 ready · STERN RAKE
 Load   Next              | Load   Next   Turning now may spoil aim
 H100 S100 G100 C100 R84  | Sails 8   Guns 4   Repairs 0   Deck 0
 [Orders C] [Board B] [Withdraw T] [Strike Y]       [Resume Space]

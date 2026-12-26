@@ -87,6 +87,16 @@ A second agent tried seven other enemy captains. The one that keeps her distance
 
 The builds also disagreed. A Mac rounds `a*b + c` once and a browser twice, so about one hit in 20 lost a different amount of resolve. 240 varied fights now end the same on arm64, amd64 and WebAssembly.
 
+## What the owner said
+
+On first play the duel felt slow and unresponsive, a held right turn could flip
+to the left, and E was awkward for firing while steering. The flip was a bug:
+the ordered heading ran past half a circle ahead of the ship, so she took the
+shorter way. Holding the helm now keeps the order just ahead of her. Space fires
+whichever side bears, P pauses, and the fight runs at twice the rules' time. The
+rules didn't change, so the numbers above still hold. Turning through the wind
+is still slow, because the ship stops there.
+
 ## What this doesn't show
 
 - **Whether anyone enjoys it**, or learns it without help. That needs people.

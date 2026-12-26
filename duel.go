@@ -41,7 +41,7 @@ type duel struct {
 	drift     rules.Vec // how far the camera has moved over the sea, in pixels
 	zoom      float64   // pixels to a tactical length
 	opening   int
-	fast      bool
+	slow      bool
 	ranges    []float64 // recent distances, to tell who is gaining
 	rival     int       // skill of the brig's captain
 	effects   []duelEffect
@@ -128,13 +128,15 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"3"}, label: "Furl", exec: func(*GameState) { d.setTrim(rules.Furled) }},
 		{key: []string{"W", "Up"}, exec: func(*GameState) { d.setTrim(min(rules.Full, d.trim()+1)) }},
 		{key: []string{"S", "Down"}, exec: func(*GameState) { d.setTrim(max(rules.Furled, d.trim()-1)) }},
-		{key: []string{"Space"}, label: "Pause", exec: func(*GameState) { d.paused, d.asking = !d.paused, false }},
-		{key: []string{"F"}, label: "Faster", exec: func(*GameState) { d.fast = !d.fast }},
+		{key: []string{"Space"}, exec: func(*GameState) { d.trigger() }},
+		{key: []string{"P"}, label: "Pause", exec: func(*GameState) { d.paused, d.asking = !d.paused, false }},
+		{key: []string{"Enter"}, exec: func(*GameState) { d.paused, d.asking = false, false }},
+		{key: []string{"F"}, label: "Slower", exec: func(*GameState) { d.slow = !d.slow }},
 		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening, d.rival) }},
 		{key: []string{"N"}, label: "Opening", exec: ashore(func(gs *GameState) { gs.openDuel((d.opening+1)%len(openings), d.rival) })},
 		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
-		{key: []string{"Q"}, label: "Fire port", exec: func(*GameState) { d.fire(rules.Port) }},
-		{key: []string{"E"}, label: "Fire starboard", exec: func(*GameState) { d.fire(rules.Starboard) }},
+		{label: "Fire port", exec: func(*GameState) { d.fire(rules.Port) }},
+		{label: "Fire starboard", exec: func(*GameState) { d.fire(rules.Starboard) }},
 		{key: []string{"Y"}, label: "Strike", exec: func(*GameState) { d.yield() }},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		// Voyages keep the older battle until NC-7, so leave a door to it here.
@@ -231,11 +233,12 @@ func (gs *GameState) advanceDuel(tps int) bool {
 	if d.paused || d.fight.Done() {
 		return false
 	}
-	pace := 1
-	if d.fast {
-		pace = 2
+	// Twice the rules' own time. At that time a turn felt like waiting.
+	pace := 2
+	if d.slow {
+		pace = 1
 	}
-	d.clock += float64(pace) / float64(tps)
+	d.clock += 1 / float64(tps)
 	d.progress += pace * int(1/rules.StepSeconds)
 	if d.progress < tps {
 		return false
@@ -243,6 +246,25 @@ func (gs *GameState) advanceDuel(tps int) bool {
 	d.progress -= tps
 	d.step()
 	return true
+}
+
+// trigger is the one fire key. Only one side can bear on a single enemy, so
+// it fires that one. It also sets sail and resumes, but never answers the
+// question of striking, which could come up in mid-press.
+func (d *duel) trigger() {
+	switch {
+	case d.asking || d.fight.Done():
+	case d.paused:
+		d.paused = false
+	case d.now.Aim(rules.Port).Bears:
+		d.fire(rules.Port)
+	case d.now.Aim(rules.Starboard).Bears:
+		d.fire(rules.Starboard)
+	case d.now.Range > rules.GunRange:
+		d.refuse("Out of range")
+	default:
+		d.refuse("No guns bear")
+	}
 }
 
 // fire orders one side to let go on the next step. A side that can't fire
@@ -255,7 +277,11 @@ func (d *duel) fire(b rules.Battery) {
 		d.orders.Fire[b] = true
 		return
 	}
-	d.refusal = duelEffect{at: d.now.You.Position, born: d.clock, text: d.blocked(b)}
+	d.refuse(d.blocked(b))
+}
+
+func (d *duel) refuse(why string) {
+	d.refusal = duelEffect{at: d.now.You.Position, born: d.clock, text: why}
 }
 
 // blocked is why a side can't fire, or nothing if it can.
@@ -351,10 +377,8 @@ func (d *duel) advice() string {
 	switch {
 	case v.You.Trim == rules.Furled:
 		return "Your sails are furled. Press 1 for full sail."
-	case port.Ready() && port.Rake == rules.SternRake:
-		return "Her stern is open. Fire port with Q!"
-	case starboard.Ready() && starboard.Rake == rules.SternRake:
-		return "Her stern is open. Fire starboard with E!"
+	case port.Ready() && port.Rake == rules.SternRake, starboard.Ready() && starboard.Rake == rules.SternRake:
+		return "Her stern is open. Fire with Space!"
 	case v.Step == 0:
 		return "She has twice your guns. Get into the green water behind her and fire up her stern."
 	case v.Wind.OffWind(v.You.Heading) <= v.You.Hull.NoGo()+3 && v.You.Speed < .1:

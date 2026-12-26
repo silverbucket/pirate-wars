@@ -40,17 +40,17 @@ func (gs *GameState) duelButtons() []button {
 			if d.trim() == rules.Full-rules.Trim(i) {
 				style = btnSuccess
 			}
-		case "Pause", "Faster", "Restart", "Title":
-			i := map[string]int{"Pause": 0, "Faster": 1, "Restart": 2, "Title": 3}[item.label]
+		case "Pause", "Slower", "Restart", "Title":
+			i := map[string]int{"Pause": 0, "Slower": 1, "Restart": 2, "Title": 3}[item.label]
 			r = image.Rect(704+i*142, 12, 838+i*142, 46)
 			style = btnGhost
 			if i == 0 && d.paused {
 				shown, style = "Resume (Space)", btnPrimary
 				if d.asking {
-					r, shown = image.Rect(420, 330, 620, 370), "Fight on (Space)"
+					r, shown = image.Rect(420, 330, 620, 370), "Fight on (Enter)"
 				}
 			}
-			if i == 1 && d.fast {
+			if i == 1 && d.slow {
 				shown, style = "Normal (F)", btnSuccess
 			}
 			if i == 2 && d.fight.Done() {
@@ -71,7 +71,7 @@ func (gs *GameState) duelButtons() []button {
 			}
 		case "Fire port", "Fire starboard":
 			b := map[string]rules.Battery{"Fire port": rules.Port, "Fire starboard": rules.Starboard}[item.label]
-			r = duelGuns(b)
+			r, shown = duelGuns(b), item.label
 		case "Strike":
 			if d.fight.Done() || !d.asking && d.now.Step == 0 {
 				continue
@@ -129,7 +129,7 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		gs.drawMenuButton(dst, b)
 	}
 	for i, b := range []rules.Battery{rules.Port, rules.Starboard} {
-		d.drawBattery(dst, duelGuns(b), b, [2]string{"Port guns", "Starboard guns"}[i], [2]string{"Q", "E"}[i])
+		d.drawBattery(dst, duelGuns(b), b, [2]string{"Port guns", "Starboard guns"}[i])
 	}
 }
 
@@ -182,7 +182,8 @@ func (d *duel) drawCourse(dst *ebiten.Image) {
 	track := d.now.You.Track(d.now.Wind, d.heading(), d.trim(), 32)
 	for i := 3; i < len(track); i += 4 {
 		x, y := d.screen(track[i])
-		vector.DrawFilledCircle(dst, float32(x), float32(y), 3, nrgba(255, 240, 190, uint8(230-6*i)), true)
+		vector.DrawFilledCircle(dst, float32(x), float32(y), 6, nrgba(6, 20, 27, uint8(170-4*i)), true)
+		vector.DrawFilledCircle(dst, float32(x), float32(y), 4.5, nrgba(255, 226, 120, uint8(255-5*i)), true)
 	}
 }
 
@@ -363,7 +364,7 @@ func (d *duel) drawEffects(dst *ebiten.Image) {
 	d.effects = live
 }
 
-func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery, name, key string) {
+func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery, name string) {
 	a := d.now.Aim(b)
 	bg, edge, state, ink := nrgba(9, 43, 44, 255), color.Color(colorBrassDim), d.blocked(b), color.Color(colorTextMuted)
 	switch {
@@ -380,7 +381,9 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 	fillRect(dst, r, bg)
 	strokeRect(dst, r, edge)
 	drawTextFace(dst, name, r.Min.X+14, r.Min.Y+12, menuLabel, menuGold)
-	drawMenuKey(dst, key, r.Max.X-36, r.Min.Y+26, true)
+	if a.Ready() {
+		drawMenuKey(dst, "Space", r.Max.X-gfx.TextWidthFace("Space", gfx.FaceHeading())-22, r.Min.Y+26, true)
+	}
 	drawTextFace(dst, state, r.Min.X+14, r.Min.Y+50, gfx.FaceTitle(), ink)
 	drawProgressBar(dst, image.Rect(r.Min.X+14, r.Min.Y+82, r.Max.X-14, r.Min.Y+92), a.Loaded, [2]color.Color{colorWarn, colorGood}[btoi(a.Loaded >= 1)])
 	hint := "Reloading"
