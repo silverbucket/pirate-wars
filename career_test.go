@@ -13,6 +13,7 @@ func TestCaptainCareerAcrossReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.settings.Begun = true
 	ViewType = world.ViewTypeTitle
 	keys := func(names ...string) {
 		for _, key := range names {

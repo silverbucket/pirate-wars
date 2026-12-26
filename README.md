@@ -40,15 +40,17 @@ before the first launch. Nobody has run it on a real PC yet.
 
 ## Overview
 
-For a guided first delivery, press **F** at the title or tap **Guided voyage**.
-The guide uses seed 42. It starts at Moon Key and follows your progress
-through buying supplies for a favor, plotting a route and collecting pay
-at Rum Harbour. Press **Z** or tap **End guide** to dismiss the hints.
-You can save and resume the crossing, then keep sailing after delivery.
+Press **Enter** at the title to begin a career. Your first one starts at
+Moon Key with a choice of three pasts, a short quay and a word from Hailey.
+Pages and sea controls appear as you need them. Press **E** or tap **More**
+on the quay to see every page at once. A career counts as begun when you
+take command, and later ones open the full captain screen.
 
-Press **Enter** to create your captain, or **N** once you have one to continue. Press **Space** for a quick voyage,
-**B** for [Battle at Crown Reef](#naval-battles), **R** for your saved captains or **F1** for controls. The clock stays stopped until
-you choose a voyage.
+Once you have a captain, **Enter** continues and **N** begins another. The
+title then also offers **F** for the first quay again and **Space**
+for a quick voyage. **B** starts [Battle at Crown Reef](#naval-battles),
+**R** opens your saved captains and **F1** shows the controls. Pass `-seed` to choose your
+own sea from the start. The clock stays stopped until you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.

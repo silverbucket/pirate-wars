@@ -10,7 +10,10 @@ import (
 
 type gameSettings struct {
 	ReducedMotion bool
+	Begun         bool `json:",omitempty"` // A career has begun here, so the first quay isn't forced again.
+	Tried         bool `json:",omitempty"` // Only the practice battle has been played.
 	path          string
+	seeded        bool // The player asked for a seed, so keep to it.
 }
 
 func readSettings(dir string) gameSettings {

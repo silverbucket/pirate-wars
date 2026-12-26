@@ -89,6 +89,12 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{defeatPages, (*GameState).defeatPage, (*GameState).validDefeat}, true
 	case victoryScene:
 		return sceneScript{victoryPages, (*GameState).victoryPage, (*GameState).validVictory}, true
+	case wordScene:
+		return sceneScript{1, (*GameState).wordPage, neverSaved}, true
+	case wreckAsk:
+		return sceneScript{1, (*GameState).wreckAskPage, (*GameState).validWreckScene}, true
+	case wreckOpened:
+		return sceneScript{1, (*GameState).wreckOpenedPage, (*GameState).validWreckScene}, true
 	}
 	return sceneScript{}, false
 }

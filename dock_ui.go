@@ -28,6 +28,9 @@ const (
 	dockPageFleet
 	dockPageInterview
 	dockPageHome
+	dockPageBrig
+	dockPageWord // Only names a quay row. It opens a scene.
+	dockPageSail
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -187,6 +190,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageBrig:
+		return gs.brigScreen()
 	case dockPageHome:
 		return gs.homeScreen()
 	case dockPageFleet:
@@ -213,6 +218,9 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 
 // dockMenuScreen is the dock landing page.
 func (gs *GameState) dockMenuScreen() overlayScreen {
+	if gs.shortQuay() {
+		return gs.quayScreen()
+	}
 	rows := gs.courierRows()
 	km := dockKeyMap()
 	recruit := "Hire an officer or deckhands."
@@ -632,6 +640,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.notice = notice{}
 	gs.dockTown = t
 	gs.updateCourier()
+	gs.meetOnArrival()
 	gs.collectBounty()
 	gs.contrabandOpen = gs.contractResult == "" && gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
 	gs.dockFocus = dockPageMenu
@@ -682,9 +691,6 @@ func (gs *GameState) openDock(t *town.Town) {
 
 // closeDock leaves the dock and clears its per-visit state.
 func (gs *GameState) closeDock() {
-	if gs.company.Deliveries > 0 {
-		gs.guided = false
-	}
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.dockTown = nil

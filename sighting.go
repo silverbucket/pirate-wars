@@ -138,6 +138,12 @@ func (gs *GameState) tickSightings() {
 	}
 	before := w.sails
 	w.sails = gs.beyondView()
+	if gs.guided && gs.quay.Seen&contactReveal == 0 {
+		inSight := func(n npc.Npc) bool { return tilesApart(gs.player.GetPos(), n.GetPos()) <= flagRange }
+		if len(w.sails) > 0 || slices.ContainsFunc(gs.npcs.GetList(), inSight) {
+			gs.quay.Seen |= contactReveal
+		}
+	}
 	seen := func(s sail) int { return slices.IndexFunc(before, func(o sail) bool { return o.id == s.id }) }
 	// Boards keep their order, so two that share a bearing do not swap places.
 	slices.SortStableFunc(w.sails, func(a, b sail) int {
@@ -252,9 +258,6 @@ func (gs *GameState) sailBoards() []image.Rectangle {
 	if r, ok := gs.bearingBoard(); ok {
 		taken = append(taken, r)
 	}
-	if gs.showGuide() {
-		taken = append(taken, gs.guideRect())
-	}
 	if r, _, _ := gs.lookoutStrip(); !r.Empty() {
 		taken = append(taken, r)
 	}
@@ -324,9 +327,6 @@ func (gs *GameState) lookoutStrip() (r image.Rectangle, name string, lines []str
 		width = max(width, gfx.TextWidthFace(line, gfx.FaceStory()))
 	}
 	mid, foot := visible.Min.X+visible.Dx()/2, visible.Max.Y-24
-	if gs.showGuide() {
-		foot = gs.guideRect().Min.Y - 12
-	}
 	return image.Rect(mid-width/2-20, foot-34-len(lines)*sceneLineHeight, mid+width/2+20, foot), name, lines
 }
 

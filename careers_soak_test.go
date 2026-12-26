@@ -31,6 +31,12 @@ func TestRandomPlayAlwaysLoads(t *testing.T) {
 		var trail []string
 		if seed%4 == 3 {
 			gs.beginBattleVoyage()
+		} else if seed%4 == 1 {
+			gs.settings.Begun = false
+			press(gs, "Enter", "Enter", "Enter") // A first career, ashore on the short quay.
+			if !gs.shortQuay() || ViewType != world.ViewTypeDock {
+				t.Fatal("no first quay")
+			}
 		} else {
 			press(gs, "Space")
 		}

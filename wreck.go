@@ -126,14 +126,7 @@ func (gs *GameState) plotApproach(p common.Coordinates, name string) {
 		gs.setNotice(name + " · No clear approach")
 		return
 	}
-	var points []common.Coordinates
-	prev := gs.player.GetPos()
-	for i, at := range route {
-		if i == len(route)-1 || at.X-prev.X != route[i+1].X-at.X || at.Y-prev.Y != route[i+1].Y-at.Y {
-			points = append(points, at)
-		}
-		prev = at
-	}
+	points := bends(start, route)
 	if len(points) > maxWaypoints {
 		gs.setNotice(name + " · Plot a shorter course")
 		return
@@ -164,6 +157,11 @@ func (gs *GameState) salvage(w *wreck) {
 		gs.showDiscoveryNotice()
 		return
 	}
+	if gs.askBeforeBox(w) {
+		return
+	}
+	first, _ := gs.shipmate()
+	told := first != nil && !first.AmbitionDone && w == gs.firstWreck()
 	defer gs.recognizeAmbition(gs.careerProgress())
 	w.recovered = true
 	gs.hold.Gold += wreckGold
@@ -174,6 +172,9 @@ func (gs *GameState) salvage(w *wreck) {
 		msg += " · " + l.name + " · M then L to plot"
 	}
 	gs.setNotice(msg)
+	if told {
+		gs.startScene(scene{Kind: wreckOpened})
+	}
 }
 
 func (gs *GameState) drawWrecks(dst *ebiten.Image, chart image.Rectangle) {

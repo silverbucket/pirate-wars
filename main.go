@@ -41,7 +41,8 @@ var (
 )
 
 type GameState struct {
-	guided                   bool
+	guided                   bool // A first career, which opens on the short quay.
+	quay                     quayMemory
 	unlocks                  careerUnlocks
 	settings                 gameSettings
 	storageNote              string // Shown on the title when careers cannot be kept.
@@ -344,7 +345,6 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 
 	if hasOverlay() {
 		gs.drawOverlay(screen)
-		gs.drawGuide(screen)
 		if ViewType != world.ViewTypeCrew { // Crew notices share the menu heading.
 			gs.drawNotice(screen)
 		}
@@ -407,7 +407,6 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	// their borders or captions.
 	gs.drawSidePanel(screen, highlight)
 	gs.drawActionBar(screen)
-	gs.drawGuide(screen)
 
 	if harbourPort != nil {
 		drawHarbour(screen, harbourPort.GetName())
@@ -727,6 +726,7 @@ func main() {
 	} else {
 		gs.storageNote = storage.SaveFailed
 	}
+	flag.Visit(func(f *flag.Flag) { gs.settings.seeded = gs.settings.seeded || f.Name == "seed" })
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 

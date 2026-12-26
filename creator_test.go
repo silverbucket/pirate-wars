@@ -16,6 +16,7 @@ func TestCaptainCreationLeavesSeededWorldIntact(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeTitle
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.settings.Begun = true
 	initial := gs.snapshot()
 	originalFaces := slices.Clone(gs.faces)
 	keys := func(names ...string) {

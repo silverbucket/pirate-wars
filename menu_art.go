@@ -293,15 +293,19 @@ func (gs *GameState) menuButtons() []button {
 		}
 		switch item.label {
 		case "Leave dock", "Flags":
-			if gs.dockPage != dockPageMenu {
+			if gs.dockPage != dockPageMenu || gs.shortQuay() {
 				continue
 			}
 		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
-			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
+			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageBrig || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
 				continue
 			}
 		case "Crew", "Log":
-			if ViewType != world.ViewTypeDock {
+			if ViewType != world.ViewTypeDock || gs.shortQuay() && gs.dockPage == dockPageMenu {
+				continue
+			}
+		case "More":
+			if gs.dockPage != dockPageMenu || !gs.guided {
 				continue
 			}
 		case "Quit":
@@ -313,6 +317,9 @@ func (gs *GameState) menuButtons() []button {
 			continue
 		}
 		label := item.barLabel()
+		if item.label == "More" && !gs.shortQuay() {
+			label = "Fewer (E)"
+		}
 		width := menuButtonWidth(label)
 		if item.label == "Quit" {
 			x = actionBarRect.Max.X - width - 44

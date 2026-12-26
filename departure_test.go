@@ -13,6 +13,7 @@ func TestAlternateStarts(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.settings.Begun = true
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)
@@ -35,6 +36,7 @@ func TestAlternateStarts(t *testing.T) {
 		{"2", 8, 46, 9}, {"3", 16, 34, 3},
 	} {
 		gs = newVoyage(gs.logger, 42)
+		gs.settings.Begun = true
 		ViewType = world.ViewTypeTitle
 		keys("Enter", "S", tc.key, "Enter")
 		got := gs.snapshot()
@@ -64,6 +66,7 @@ func TestEarnedChallengeSurvivesOlderSaveAndRestart(t *testing.T) {
 		t.Fatal("older save removed unlock")
 	}
 	gs = newVoyage(gs.logger, 42)
+	gs.settings.Begun = true
 	gs.unlocks = readUnlocks(dir)
 	ViewType = world.ViewTypeTitle
 	for _, key := range []string{"Enter", "S", "4", "Enter"} {
