@@ -93,6 +93,11 @@ func (gs *GameState) checkBounty(wasVisible bool) {
 		return
 	}
 	n := gs.npcs.GetByID(gs.bounty.Ship)
+	if n.Response() == npc.Robbed {
+		gs.record(logEntry{Event: logEvent("Bounty expired · " + n.GetName() + " no longer carries the full shipment")})
+		gs.bounty = bounty{}
+		return
+	}
 	if dest, _ := n.DestinationTown(); dest.GetID() != gs.bounty.Port {
 		gs.bounty = bounty{}
 		msg := "Bounty expired · " + n.GetName() + " unloaded"
@@ -143,5 +148,5 @@ func (gs *GameState) validBounty(b bounty) bool {
 		return false
 	}
 	dest, ok := n.DestinationTown()
-	return b.Won || (ok && dest.GetID() == b.Port && n.Response() != npc.Claimed && n.Response() != npc.SafePassage && n.TraderAmount() >= 2)
+	return b.Won || (ok && dest.GetID() == b.Port && n.Response() != npc.Robbed && n.Response() != npc.Claimed && n.Response() != npc.SafePassage && n.TraderAmount() >= 2)
 }

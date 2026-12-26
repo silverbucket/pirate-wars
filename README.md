@@ -100,6 +100,11 @@ press **Space** to resume. If he gets alongside, **G** gives him the cargo
 he names, **F** fights him, and **R** buys two seconds to get moving once
 you resume. If he catches you again, you fight.
 
+If Crane signals a trader, get alongside **Crane** and press **H** or click
+**Fight pirate** to defend the shipment. You have two seconds at normal
+speed. Watch from close by and **G** opens the log after the encounter.
+The trader delivers what remains. Crane sells his share at his own port.
+
 ### Practice duel
 
 Press **B** at the title. It's the same sea battle you fight on a voyage,

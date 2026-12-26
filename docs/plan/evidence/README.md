@@ -6,6 +6,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 
 | File | What it covers | Status |
 | --- | --- | --- |
+| [wp-2-crossing.md](wp-2-crossing.md) | WP-2 interception and split deliveries | Playable save and twelve simulated years |
 | [wp-1-crane.md](wp-1-crane.md) | WP-1 turn, escape, toll and duel | Playable save and screenshots |
 | [combat-prototype.md](combat-prototype.md) | Longer fights, shot roles, upwind advantage | Useful numbers. The design is now [01](../01-naval-combat.md). |
 | [naval-duel.md](naval-duel.md) | The duel after NC-2 to NC-7: tactics, tricks, captains, shot, crew, boarding, islands, real voyages, and the numbers changed | Current. Gate 2 passes. |

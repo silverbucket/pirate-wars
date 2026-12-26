@@ -88,6 +88,10 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 // the underlying button label used for stable layout and test contracts.
 func (gs *GameState) barDisplayLabel(k keyItem) string {
 	switch k.label {
+	case "Hail":
+		if ViewType == world.ViewTypeMainMap && gs.canDivertPirate() {
+			return "Fight pirate (H)"
+		}
 	case "Dock":
 		if gs.nearWreckage() {
 			return "Salvage (Enter)"

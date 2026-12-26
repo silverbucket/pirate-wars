@@ -31,6 +31,9 @@ func (m *GameState) resolveSailingTick() {
 	}
 	m.npcs.Decide(player, battle)
 	turned := m.pirateOrder(player)
+	if p := m.pirate; p != nil && p.Mode == "signal" {
+		m.npcs.GetByID(p.Target).Signal()
+	}
 	occupancy := m.buildOccupancy()
 	var before float64
 	if !turned && !ashore && !m.resting() {
@@ -40,6 +43,7 @@ func (m *GameState) resolveSailingTick() {
 	if p := m.pirate; p != nil && m.rest.Ship != p.Ship.GetID() && !turned && !(p.Running && p.Elapsed < castOffTicks) {
 		m.movePirate(occupancy)
 	}
+	m.traderContact()
 	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
 	if !ashore && !m.resting() {
 		m.resolveContacts(before, occupancy)
@@ -138,7 +142,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 		}
 		m.alongsideNpcID = occupantID
 		if m.npcs.GetByID(occupantID) != nil && m.lastHailedNpcID != occupantID {
-			m.setNotice("Ship alongside. Press H to hail.")
+			m.setNotice(m.hailHint(occupantID, "Ship alongside. Press H to hail."))
 		}
 		return
 	}
@@ -193,6 +197,9 @@ func (m *GameState) nearbyShips() []*npc.Npc {
 	var ships []*npc.Npc
 	list := m.npcs.GetList()
 	for i := range list {
+		if m.signalling(list[i].GetID()) {
+			continue
+		}
 		if common.IsPositionAdjacent(m.player.GetPos(), list[i].GetPos()) {
 			ships = append(ships, &list[i])
 		}
@@ -201,6 +208,9 @@ func (m *GameState) nearbyShips() []*npc.Npc {
 }
 
 func (m *GameState) hailTarget() *npc.Npc {
+	if m.canDivertPirate() {
+		return m.pirate.Ship
+	}
 	ships := m.nearbyShips()
 	for _, ship := range ships {
 		if ship.GetID() == m.pursuit.ID {
@@ -228,7 +238,11 @@ func (m *GameState) tryHailAdjacent() bool {
 	if target == nil {
 		return false
 	}
-	m.hailShip(target)
+	if target.GetType() == "Pirate" {
+		m.divertPirate()
+	} else {
+		m.hailShip(target)
+	}
 	return true
 }
 
