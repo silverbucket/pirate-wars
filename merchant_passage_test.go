@@ -36,6 +36,9 @@ func merchantSummary(t *testing.T, gs *GameState) overlayRow {
 
 func TestMerchantPassageBlocked(t *testing.T) {
 	gs := merchantVisit(t, 38, "J")
+	stopStrait(t, gs)
+	gs.handleKeyPress("Escape")
+	gs.handleKeyPress("M")
 	id := gs.job.destination
 	row := merchantSummary(t, gs)
 	if !strings.Contains(row.text, "blocked") || len(row.buttons) != 1 || row.buttons[0].label != "Options (N)" {

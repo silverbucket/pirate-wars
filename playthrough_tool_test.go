@@ -144,10 +144,17 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ViewType = world.ViewTypeTitle
+	// PLAY_SEED starts at the first quay of another chart, with a navigator.
+	var seed uint64
+	if _, err := fmt.Sscan(os.Getenv("PLAY_SEED"), &seed); err == nil {
+		gs = newVoyage(zap.NewNop().Sugar(), seed)
+		gs.company.Officers[0].XP = 1
+		ViewType = world.ViewTypeMainMap
+	}
 	gs.settings.ReducedMotion = os.Getenv("PLAY_STILL") != ""
 	gs.saves.dir = filepath.Join(home, "pirate-wars")
 	gs.refreshCareers()
-	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 	ebiten.SetWindowSize(gs.Layout(0, 0))
 	game := &playthrough{GameState: gs, steps: strings.Fields(os.Getenv("PLAY")), dir: dir, wait: 5}

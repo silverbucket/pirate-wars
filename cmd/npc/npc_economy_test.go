@@ -39,7 +39,7 @@ func TestTradeRouteNeedsSeparateBerths(t *testing.T) {
 	}
 }
 
-func TestTradeAtUsesLocalSurplusAndMarginalPrices(t *testing.T) {
+func TestBestLoadUsesLocalSurplusAndMarginalPrices(t *testing.T) {
 	cfg := economy.DefaultConfig()
 	a := town.NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg)
 	b := town.NewTownForTest(common.Coordinates{X: 20, Y: 1}, cfg)
@@ -48,34 +48,19 @@ func TestTradeAtUsesLocalSurplusAndMarginalPrices(t *testing.T) {
 		a.Market().SetStock(g, hi, cfg)
 		b.Market().SetStock(g, lo, cfg)
 	}
-	before := *b.Market()
-	n := Npc{traderGood: economy.GoodPowder, traderAmount: 6, response: Claimed}
-	n.tradeAt(&a, &b, cfg, economy.GoodRum, 15)
-	if n.Shipment() != 1 || n.Response() != NoDemand || n.TraderGood() != economy.GoodCloth || n.TraderAmount() != 10 {
-		t.Fatalf("unexpected return shipment %d %s", n.TraderAmount(), n.TraderGood())
+	before, far := *a.Market(), *b.Market()
+	got := bestLoad(&a, &b, [3]int{}, 19, cfg, economy.GoodRum, economy.GoodPowder, 15)
+	if got.good != economy.GoodCloth || got.amount < 5 || got.profit < leastMargin*got.amount {
+		t.Fatalf("unexpected load %+v", got)
 	}
-	if *b.Market() != before || a.Market().Stock(economy.GoodPowder) != 41 || a.Market().Stock(economy.GoodRum) != 40 || a.Market().Stock(economy.GoodCloth) != 28 {
-		t.Fatalf("expected one delivery and one purchase, got %+v and %+v", a.Market(), b.Market())
+	// A load already bound there leaves less room for the next captain.
+	if after := bestLoad(&a, &b, [3]int{economy.GoodCloth: 10}, 19, cfg, economy.GoodRum, economy.GoodPowder, 15); after.profit >= got.profit {
+		t.Fatalf("ignored the ship ahead: %+v after %+v", after, got)
 	}
-	n.tradeAt(&b, &a, cfg, economy.GoodRum, 15)
-	if n.Shipment() != 2 || n.TraderAmount() != 0 || b.Market().Stock(economy.GoodCloth) != 22 {
-		t.Fatal("expected an empty return from a shortage")
+	if empty := bestLoad(&b, &a, [3]int{}, 19, cfg, economy.GoodRum, -1, 15); empty.amount != 0 {
+		t.Fatalf("bought from a shortage: %+v", empty)
 	}
-}
-
-func TestMerchantAnticipatesDemandWithoutChangingDestination(t *testing.T) {
-	cfg := economy.DefaultConfig()
-	a := town.NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg)
-	b := town.NewTownForTest(common.Coordinates{X: 241, Y: 1}, cfg)
-	a.Market().SetStock(economy.GoodRum, 30, cfg)
-	b.Market().SetStock(economy.GoodRum, 22, cfg)
-	for _, g := range []economy.Good{economy.GoodPowder, economy.GoodCloth} {
-		a.Market().SetStock(g, 0, cfg)
-	}
-	before := *b.Market()
-	n := Npc{}
-	n.tradeAt(&a, &b, cfg, economy.GoodPowder, 2)
-	if *b.Market() != before || n.TraderAmount() != 2 || n.TraderGood() != economy.GoodRum || a.Market().Stock(economy.GoodRum) != 28 {
-		t.Fatalf("expected two rum for future demand, got %d %s", n.TraderAmount(), n.TraderGood())
+	if *a.Market() != before || *b.Market() != far {
+		t.Fatal("weighing a load changed a market")
 	}
 }

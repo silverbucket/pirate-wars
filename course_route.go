@@ -98,8 +98,11 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 	}
 
 	if metric != unreservedSteps {
-		for _, ship := range gs.npcs.GetList() {
-			reserve(ship.GetPos())
+		ships := gs.npcs.GetList()
+		for i := range ships {
+			if !gs.squeezes(&ships[i]) {
+				reserve(ships[i].GetPos())
+			}
 		}
 		if gs.fleet.AtSea && gs.fleet.Position != start {
 			if gs.fleet.following() && inside(gs.fleet.Position) {

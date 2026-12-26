@@ -38,6 +38,7 @@ func TestPortCallsAtExchange(t *testing.T) {
 		occupied := sailing.NewOccupancy(map[string]common.Coordinates{x: pos(11), y: pos(29)})
 		step := func(skip int, hold bool) {
 			cfg.NPCSkipPercent = skip
+			ships.ClearMovedFlags()
 			ships.Decide(Contact{}, Engagement{})
 			if hold {
 				for i := range ships.list {

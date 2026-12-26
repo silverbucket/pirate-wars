@@ -43,8 +43,23 @@ func sailToMarkedBuyer(t *testing.T, gs *GameState) {
 	}
 }
 
+// stopStrait puts the pirate across the one-tile channel to the marked port.
+// Merchants let a ship squeeze by there. He doesn't.
+func stopStrait(t *testing.T, gs *GameState) {
+	t.Helper()
+	for _, p := range gs.shortPortRoute(gs.markedPort().GetID(), false) {
+		if gs.strait(p) && gs.world.InOcean(p) && !gs.buildOccupancy().IsOccupied(p, "") {
+			gs.pirate.Ship.SetPos(p)
+			gs.rest.Ship = gs.pirate.Ship.GetID() // Hold him there.
+			return
+		}
+	}
+	t.Fatal("no strait on this passage")
+}
+
 func TestSeed38TrafficClearsForSignedPassage(t *testing.T) {
 	gs := signedCrossing(t, 38)
+	stopStrait(t, gs)
 	job, mark, pos, gold := gs.job, gs.markedLead, gs.player.GetPos(), gs.hold.Gold
 	good := gs.markedPort().Industry().Demand
 	gs.handleKeyPress("N")
@@ -57,7 +72,11 @@ func TestSeed38TrafficClearsForSignedPassage(t *testing.T) {
 	}
 	gs.handleKeyPress("N")
 	gs.handleKeyPress("R")
-	for range passageWait {
+	for i := range passageWait {
+		if i == 20 { // The pirate moves on.
+			gs.pirate = nil
+			gs.npcs.SetPirate(nil)
+		}
 		gs.processTick()
 		if gs.course.Active {
 			break

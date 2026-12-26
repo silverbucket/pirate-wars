@@ -65,6 +65,9 @@ func trialPassage(gs *GameState, id string) string {
 		if ViewType == world.ViewTypeDiversion {
 			gs.cancelDiversion()
 		}
+		if ViewType == world.ViewTypeToll {
+			gs.answerPirate("G") // A cautious captain pays and sails on.
+		}
 		if ViewType != world.ViewTypeMainMap {
 			return fmt.Sprintf("screen-%d", ViewType)
 		}
