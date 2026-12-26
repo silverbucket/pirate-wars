@@ -43,6 +43,7 @@ type Npc struct {
 	response     DemandResponse
 	sparedBy     int // Captain ID plus one. Zero means no favor.
 	waiting      bool
+	news         []Report // Own sighting of the last port first, then retold ones.
 }
 
 // PortCall identifies the berth where a trader exchanged cargo this tick,
@@ -124,6 +125,14 @@ func freightTerms(cfg economy.Config, rng *rand.Rand) (economy.Good, int) {
 		limit += rng.IntN(cfg.TraderCargoMax - limit + 1)
 	}
 	return preferred, limit
+}
+
+// OriginTown is the port the ship last left, when it's known.
+func (n *Npc) OriginTown() (town.Town, bool) {
+	if len(n.agenda.tradeRoute) != 2 {
+		return town.Town{}, false
+	}
+	return n.agenda.tradeRoute[n.agenda.tradeTarget^1], true
 }
 
 func (n *Npc) DestinationTown() (town.Town, bool) {
@@ -235,7 +244,7 @@ func (ns *Npcs) ClearMovedFlags() {
 	}
 }
 
-func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy, battle Engagement) {
+func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy, battle Engagement, news News, tick int) {
 	ns.calls = ns.calls[:0]
 	for i := range ns.list {
 		if ns.rng.IntN(100) < cfg.NPCSkipPercent {
@@ -253,12 +262,14 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			npc.vessel.H, npc.vessel.S, npc.vessel.G = 100, 100, 100 // Repaired in port.
 			preferred, limit := freightTerms(econCfg, ns.rng)
 			if port := towns.GetByID(targetTown.GetID()); port != nil {
-				next := ns.roam(npc, port, towns, econCfg, preferred, limit, world.IsPassableByBoat)
+				npc.tellNews(news, port.GetID())
+				next := ns.roam(npc, port, towns, news[port.GetID()], econCfg, preferred, limit, world.IsPassableByBoat)
 				if next != nil {
 					npc.agenda = Agenda{tradeRoute: []town.Town{*next, *port}}
 				} else { // Nowhere else to go, so turn back.
 					npc.agenda.tradeTarget ^= 1
 				}
+				npc.hearNews(news, port, tick)
 				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID()})
 			}
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]

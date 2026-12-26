@@ -20,10 +20,13 @@ func trialPurchase(t *testing.T, gs *GameState) string {
 	if len(gs.buyers) == 0 {
 		t.Fatal("no reachable buyer")
 	}
-	id := gs.buyers[0].id
+	near := slices.Clone(gs.buyers)
+	slices.SortStableFunc(near, func(a, b buyerReport) int { return a.steps - b.steps })
+	near = near[:min(3, len(near))]
+	id := near[0].id
 	best := 0
 	var good economy.Good
-	for _, r := range gs.buyers {
+	for _, r := range near {
 		if tip, ok := gs.freightTip(r); ok && tip.bid-tip.cost > best {
 			id, best, good = r.id, tip.bid-tip.cost, tip.good
 		}

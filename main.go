@@ -127,6 +127,10 @@ type GameState struct {
 	dockPage       dockPage
 	tavernRumor    tavern.Rumor
 	buyers         []buyerReport
+	buyerSel       int
+	news           npc.News              // What each port knows of the others.
+	sightings      map[string]npc.Report // Ports as you last left them.
+	newsPaid       int
 	markedLead     tavern.Rumor
 	post           postAccount
 	job            courierJob
@@ -211,6 +215,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing, id)
 	gs.startingBerth = gs.player.GetPos()
 	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
+	gs.news = npc.OpenNews(gs.towns, 0)
 	gs.launchPirate()
 	gs.surveyAround(gs.player.GetPos())
 	return gs

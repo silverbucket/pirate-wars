@@ -11,6 +11,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -102,16 +103,18 @@ func (gs *GameState) barkeep() tavernGuest {
 	port := gs.towns.GetByID(rumor.TownID)
 	if rumor.TownID == "" || port == nil {
 		if g.says == "" {
-			g.says, g.hook = "Quiet as low tide in here.", "Has no news today"
-			g.means = []string{"The barkeep has no fresh rumours. Try another port."}
+			g.says = "Haven’t heard anything worth passing on today."
 		}
+		g.hook, g.means = "Has no news today", []string{"The barkeep has no news for you today. Try another port."}
 		g.offer.disabled, g.offer.disabledReason = true, "The barkeep hasn’t named a port to mark."
 		return g
 	}
-	for _, line := range []string{rumor.Deal, rumor.Detail} {
-		if line != "" {
-			g.means = append(g.means, line)
-		}
+	if rumor.Deal != "" {
+		// Prices come from the last ship to bring word, so say how old they are.
+		seen := strings.ToLower(gs.newsSpan(npc.Report{Tick: rumor.HeardAt}))
+		g.means = []string{rumor.Deal, "Seen " + seen + ". " + rumor.Detail}
+	} else {
+		g.means = []string{"The barkeep knows of no profit in it for you. That cargo may lower its price at " + port.GetName() + "."}
 	}
 	course := port.GetName() + " is " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". "
 	switch {

@@ -240,6 +240,9 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	if gs.contrabandOpen {
 		tavernDetail = "Contraband buyer · Offer expires when you leave"
 	}
+	if row, ok := gs.newsRow(); ok {
+		rows = append(rows, row)
+	}
 	rows = append(rows, overlayRow{kind: rowSection, text: "Ashore"})
 	for _, stop := range []struct {
 		icon         menuIcon
@@ -431,7 +434,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
 			{label: "Up to 5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
 			{label: "Max (3)", style: qtyStyle(-1), do: func() { gs.merchantQty = -1 }},
-			{label: "Buyers (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
+			{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
 			{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
 		}},
 	)
@@ -544,7 +547,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 // openTavern picks a fresh rumour once per port visit and shows the tavern page.
 func (gs *GameState) openTavern() {
 	if !gs.tavernVisited {
-		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, gs.clock.CurrentTick())
+		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, gs.news[gs.dockTown.GetID()], gs.clock.CurrentTick())
 		gs.tavernVisited = true
 		gs.room = tavernRoom{}
 		gs.talkTo(barkeepSeat)
@@ -572,6 +575,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
 	gs.notice = notice{}
 	gs.dockTown = t
+	gs.bringNews()
 	gs.postBuyers()
 	gs.updateCourier()
 	gs.meetOnArrival()
@@ -630,6 +634,7 @@ func (gs *GameState) openDock(t *town.Town) {
 func (gs *GameState) closeDock() {
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
+	gs.rememberPort()
 	gs.dockTown = nil
 	gs.buyers = nil
 	gs.dockPage = dockPageMenu

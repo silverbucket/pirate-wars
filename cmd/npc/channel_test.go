@@ -48,7 +48,7 @@ func TestDepartureHasPriorityInChannel(t *testing.T) {
 				a, b := incoming.GetPos(), outgoing.GetPos()
 				ships.ClearMovedFlags()
 				ships.Decide(Contact{}, Engagement{})
-				ships.ResolveMovements(cfg, econ, wind, chart, ports, occupied, Engagement{})
+				ships.ResolveMovements(cfg, econ, wind, chart, ports, occupied, Engagement{}, make(News), 0)
 				c, d := incoming.GetPos(), outgoing.GetPos()
 				if c == d || a != c && !common.IsPositionAdjacent(a, c) || b != d && !common.IsPositionAdjacent(b, d) {
 					t.Fatal("overlap or jump")
@@ -111,7 +111,7 @@ func TestHeadOnTradersPassInStrait(t *testing.T) {
 			for i := range ships.list {
 				before[ships.list[i].GetID()] = ships.list[i].GetPos()
 			}
-			ships.ResolveMovements(cfg, econ, wind, chart, ports, occupied, Engagement{})
+			ships.ResolveMovements(cfg, econ, wind, chart, ports, occupied, Engagement{}, make(News), 0)
 			seen := map[common.Coordinates]bool{}
 			for i := range ships.list {
 				p := ships.list[i].GetPos()

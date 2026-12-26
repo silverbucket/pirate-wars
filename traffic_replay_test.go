@@ -25,11 +25,11 @@ func TestTraderReplay(t *testing.T) {
 	gs.pirate = nil
 	gs.npcs.SetPirate(nil)
 	for block, want := range []string{
-		"e449af3e0c9d6c79a6f3fd04",
-		"02f147cb1cff70966befaf29",
-		"7e625fad76171a4e762f1509",
-		"4a34b069c65f3f25346b4b15",
-		"3c8f08f2882b137c19d0d083",
+		"0333159252cd281fd3996ba3",
+		"633d5598b6fc0fd7dbca568a",
+		"676d8a7b3e787f8a2ddc83be",
+		"c4fff8fcfd81db6990394826",
+		"e68fa759a0367284cc2d0edd",
 	} {
 		h := sha256.New()
 		for range 128 {

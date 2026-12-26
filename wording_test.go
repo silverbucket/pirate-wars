@@ -38,7 +38,7 @@ func TestPlainWordingFits(t *testing.T) {
 		}
 		deals++
 		says := func() string { return strings.Join(gs.barkeep().means, " ") }
-		if text := says(); !strings.Contains(text, lead.Deal) || !strings.Contains(text, lead.Detail) || !strings.Contains(text, gs.towns.GetByID(lead.TownID).GetName()+" is ") {
+		if text := says(); !strings.Contains(text, lead.Deal) || !strings.Contains(text, "Seen ") || !strings.Contains(text, lead.Detail) || !strings.Contains(text, gs.towns.GetByID(lead.TownID).GetName()+" is ") {
 			t.Fatalf("seed %d doesn't explain %q: %q", seed, lead.Text, text)
 		}
 		gs.markRumor()

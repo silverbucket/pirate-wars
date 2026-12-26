@@ -82,3 +82,14 @@ func berthAtFlag(t testing.TB, gs *GameState, flag string) *town.Town {
 		return false
 	})
 }
+
+// spreadNews gives every port today's word of all the others.
+func spreadNews(gs *GameState) {
+	gs.news = make(npc.News)
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		for j := range ports {
+			gs.news.Tell(ports[i].GetID(), npc.Sighting(&ports[j], "", gs.clock.CurrentTick()))
+		}
+	}
+}

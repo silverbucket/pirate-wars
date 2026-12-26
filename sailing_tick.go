@@ -39,7 +39,7 @@ func (m *GameState) resolveSailingTick() {
 	if !turned && !ashore && !m.resting() {
 		before = m.moveFlagship(occupancy, m.wind.Facing != previousWind)
 	}
-	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle)
+	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle, m.news, m.clock.CurrentTick())
 	if p := m.pirate; p != nil && m.rest.Ship != p.Ship.GetID() && !turned && !(p.Running && p.Elapsed < castOffTicks) {
 		m.movePirate(occupancy)
 	}

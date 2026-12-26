@@ -139,10 +139,10 @@ func TestTavernByKeys(t *testing.T) {
 
 func TestTavernQuietAndCrowded(t *testing.T) {
 	gs := tavernVisit(t)
-	gs.tavernRumor = tavern.Rumor{}
+	gs.tavernRumor = tavern.PickRumor(gs.economyCfg, nil, nil, gs.dockTown, nil, 0)
 	gs.localWreck().recovered = true
 	gs.company.Spyglass = 1
-	if len(gs.tavernGuests()) != 1 || !gs.tavernTalk().offer.disabled {
+	if g := gs.tavernTalk(); len(gs.tavernGuests()) != 1 || !g.offer.disabled || g.hook != "Has no news today" {
 		t.Fatal("only the barkeep should be here, with nothing to mark")
 	}
 	checkTavern(t, gs)
