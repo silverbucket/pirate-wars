@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func openDuel(t *testing.T) *GameState {
+func startDuel(t *testing.T) *GameState {
 	t.Helper()
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ViewType = world.ViewTypeTitle
@@ -32,7 +32,7 @@ func runDuel(gs *GameState, steps int) {
 }
 
 func TestDuelLeavesTheVoyageAlone(t *testing.T) {
-	gs := openDuel(t)
+	gs := startDuel(t)
 	before := gs.snapshot()
 	runDuel(gs, 8)
 	if gs.duel.now.Step != 0 {
@@ -58,7 +58,7 @@ func TestDuelLeavesTheVoyageAlone(t *testing.T) {
 
 // Orders given while paused wait, show on the helm and can be changed.
 func TestDuelOrdersWaitForResume(t *testing.T) {
-	gs := openDuel(t)
+	gs := startDuel(t)
 	d := gs.duel
 	start := d.now.You
 	for _, key := range []string{"D", "D", "A", "D", "2", "3"} {
@@ -83,7 +83,7 @@ func TestDuelOrdersWaitForResume(t *testing.T) {
 func TestDuelHelmNeverSwingsBack(t *testing.T) {
 	for _, side := range []float64{-1, 1} {
 		for _, tapping := range []bool{false, true} {
-			gs := openDuel(t)
+			gs := startDuel(t)
 			d := gs.duel
 			gs.handleKeyPress("Space")
 			turned, last := 0., d.now.You.Heading
@@ -109,7 +109,7 @@ func TestDuelHelmNeverSwingsBack(t *testing.T) {
 			}
 		}
 	}
-	gs := openDuel(t)
+	gs := startDuel(t)
 	for i := range 200 { // planning a turn while paused
 		gs.duel.hold(1, i)
 	}
@@ -119,7 +119,7 @@ func TestDuelHelmNeverSwingsBack(t *testing.T) {
 }
 
 func TestDuelByPointer(t *testing.T) {
-	gs := openDuel(t)
+	gs := startDuel(t)
 	tap := func(r image.Rectangle) { gs.tap(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2) }
 	tap(duelHelm(-1))
 	if got := gs.duel.heading(); got != 360-helmStep {
@@ -142,7 +142,7 @@ func TestDuelByPointer(t *testing.T) {
 
 // Buttons must not cover one another or hang off the window.
 func TestDuelButtonsFit(t *testing.T) {
-	gs := openDuel(t)
+	gs := startDuel(t)
 	for i, b := range gs.buttons {
 		if !b.rect.In(image.Rect(0, 0, 1280, 800)) {
 			t.Errorf("%s is off the window at %v", b.label, b.rect)
@@ -161,7 +161,7 @@ func TestDuelButtonsFit(t *testing.T) {
 // Wall-clock speed is the same whatever the update rate.
 func TestDuelClockIgnoresUpdateRate(t *testing.T) {
 	for _, tps := range []int{30, 60, 144} {
-		gs := openDuel(t)
+		gs := startDuel(t)
 		gs.handleKeyPress("Space")
 		for range tps * 5 {
 			gs.advanceTravel(tps)
@@ -169,5 +169,39 @@ func TestDuelClockIgnoresUpdateRate(t *testing.T) {
 		if got := gs.duel.now.Step; got != 20 {
 			t.Errorf("at %d updates a second five seconds ran %d steps", tps, got)
 		}
+	}
+}
+
+// Both ships stay on the water however far apart they sail, and with reduced
+// motion the view holds still between cuts.
+func TestDuelViewKeepsBothShips(t *testing.T) {
+	for _, still := range []bool{false, true} {
+		d := startDuel(t).duel
+		cuts := 0
+		for i := range 4000 {
+			apart := 4 + (1000-math.Abs(float64(i%2000)-1000))*.026 // out to 30 and back
+			d.now.You.Position, d.now.Foe.Position = rules.Vec{Y: apart / 2}, rules.Vec{X: 1, Y: -apart / 2}
+			before := d.zoom
+			d.frame(.12, still)
+			if d.zoom != before {
+				cuts++
+			}
+			for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
+				if x, y := d.screen(p); i > 0 && !image.Pt(int(x), int(y)).In(duelWater) {
+					t.Fatalf("still %v: a ship %v L away is off the water at %v, %v", still, apart, x, y)
+				}
+			}
+		}
+		if still && cuts > 40 {
+			t.Errorf("a still view moved %d times", cuts)
+		}
+	}
+}
+
+func TestQuitFromDuelIsNotAVoyage(t *testing.T) {
+	gs := startDuel(t)
+	keyQuit(gs)
+	if got := gs.quitConfirmScreen().title; got != "Leave Pirate Wars?" {
+		t.Errorf("quitting a duel asks %q", got)
 	}
 }

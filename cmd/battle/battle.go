@@ -135,7 +135,7 @@ func (s Setup) Validate() error {
 			return errors.New("battle: ship has no position")
 		case ship.Trim < Furled || ship.Trim > Full:
 			return errors.New("battle: unknown trim")
-		case ship.H <= 0 || ship.H > 100 || ship.S < 0 || ship.S > 100:
+		case !finite(ship.H) || !finite(ship.S) || ship.H <= 0 || ship.H > 100 || ship.S < 0 || ship.S > 100:
 			return errors.New("battle: damage out of range")
 		case ship.Skill < 1 || ship.Skill > 5:
 			return errors.New("battle: captain skill out of range")

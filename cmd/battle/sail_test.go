@@ -108,6 +108,29 @@ func TestHullsStopAtContact(t *testing.T) {
 	}
 }
 
+// Hulls can brush within a step, or be rounded into each other.
+func TestHullsTouchBetweenSteps(t *testing.T) {
+	brush := duel(1)
+	brush.Wind = Wind{Downwind: 180, Strength: 3}
+	brush.Ships[A].Position, brush.Ships[A].Heading = Vec{-.030625, 0}, 90
+	brush.Ships[B].Position, brush.Ships[B].Heading = Vec{.030625, .699}, 270
+	still := duel(1)
+	still.Ships[A].Position, still.Ships[B].Position = Vec{}, Vec{.700001, 0}
+	for i := range still.Ships {
+		still.Ships[i].Trim, still.Ships[i].MakingWay = Furled, false
+	}
+	for name, s := range map[string]Setup{"brush": brush, "still": still} {
+		f := begin(t, s)
+		touched := false
+		for _, m := range f.Step(Orders{}, Orders{}) {
+			touched = touched || m.Kind == Contact
+		}
+		if gap := f.ships[A].pos.Distance(f.ships[B].pos); !touched || gap < 2*hullRadius {
+			t.Errorf("%s: touched %v with the hulls %v L apart", name, touched, gap)
+		}
+	}
+}
+
 // Nothing decided in secret reaches the other captain.
 func TestViewHidesTheOtherHelm(t *testing.T) {
 	f := begin(t, duel(1))

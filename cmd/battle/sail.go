@@ -90,10 +90,12 @@ func (f *Fight) move() {
 	for i := range f.ships {
 		s := &f.ships[i]
 		s.sail(f.setup.Wind)
-		next[i] = s.pos.Add(Forward(s.heading).Scale(s.speed * StepSeconds))
+		to := s.pos.Add(Forward(s.heading).Scale(s.speed * StepSeconds))
+		next[i] = Vec{snap(to.X), snap(to.Y)}
 	}
 	gap := next[A].Distance(next[B])
-	if gap < 2*hullRadius && gap < f.ships[A].pos.Distance(f.ships[B].pos) {
+	apart := f.ships[A].pos.Sub(f.ships[B].pos)
+	if near := closest(apart, next[A].Sub(next[B])); near < 2*hullRadius && near < apart.Length() {
 		for i := range f.ships {
 			s := &f.ships[i]
 			s.speed = 0
@@ -106,7 +108,19 @@ func (f *Fight) move() {
 	}
 	for i := range f.ships {
 		s := &f.ships[i]
-		s.pos = Vec{snap(next[i].X), snap(next[i].Y)}
+		s.pos = next[i]
 		s.touching = s.touching && gap < 2.5*hullRadius
 	}
+}
+
+// closest is how near the line from one gap to another comes to nothing, so
+// hulls that brush past each other within a step still touch.
+func closest(from, to Vec) float64 {
+	step := to.Sub(from)
+	long := step.Dot(step)
+	if long == 0 {
+		return from.Length()
+	}
+	u := max(0, min(1, snap(-from.Dot(step)/long)))
+	return from.Add(step.Scale(u)).Length()
 }

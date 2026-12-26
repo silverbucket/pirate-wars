@@ -133,6 +133,8 @@ func TestSetupIsChecked(t *testing.T) {
 		"captain":   func(s *Setup) { s.Ships[A].CaptainID = "" },
 		"overlap":   func(s *Setup) { s.Ships[B].Position = s.Ships[A].Position },
 		"sunk":      func(s *Setup) { s.Ships[A].H = 0 },
+		"no hull":   func(s *Setup) { s.Ships[A].H = math.NaN() },
+		"no sails":  func(s *Setup) { s.Ships[A].S = math.NaN() },
 		"skill":     func(s *Setup) { s.Ships[B].Skill = 6 },
 		"nowhere":   func(s *Setup) { s.Ships[A].Position.X = math.NaN() },
 	} {

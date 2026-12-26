@@ -84,11 +84,11 @@ func (s *DuelScene) Hull(dst *ebiten.Image, h DuelHull, l DuelLook) {
 	}
 	sn, cs := math.Sincos(h.Heading)
 	wx, wy := (cs*l.WindX+sn*l.WindY)*l.Breeze, (cs*l.WindY-sn*l.WindX)*l.Breeze
-	time := l.Time
+	time, bank := l.Time, h.Bank
 	if l.Reduced {
-		time = 0
+		time, bank = 0, 0
 	}
-	p.build(h.rig(), h.Canvas, wx, wy, wx*3*h.Canvas-h.Bank*5+roll*17, time)
+	p.build(h.rig(), h.Canvas, wx, wy, wx*3*h.Canvas-bank*5+roll*17, time)
 	sn, cs = math.Sincos(h.Heading + roll*.6)
 	for i := range p.vertices {
 		v := &p.vertices[i]

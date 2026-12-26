@@ -61,7 +61,7 @@ func (gs *GameState) beginDuel() {
 	}
 	d := &duel{fight: fight, paused: true, now: fight.View(rules.A)}
 	d.last = d.now
-	d.frame(1)
+	d.frame(1, false)
 	gs.duel = d
 	gs.notice = notice{}
 	ViewType = world.ViewTypeBattle
@@ -172,7 +172,7 @@ func (gs *GameState) tapDuel(at image.Point) {
 // fixed share of a step, so a slow screen never changes the result.
 func (gs *GameState) advanceDuel(tps int) bool {
 	d := gs.duel
-	d.frame(.12)
+	d.frame(.12, gs.settings.ReducedMotion)
 	if d.paused {
 		return false
 	}
@@ -201,17 +201,32 @@ func (d *duel) step() {
 }
 
 // frame keeps both ships on the water with room to see where they're going.
-func (d *duel) frame(ease float64) {
+//
+// With still set the view holds and cuts to a new place only when a ship
+// nears the edge or they have closed enough to look much bigger.
+func (d *duel) frame(ease float64, still bool) {
 	you, foe := d.now.You.Position, d.now.Foe.Position
 	middle := you.Add(foe).Scale(.5)
 	gap := foe.Sub(you)
 	want := min(92, float64(duelWater.Dx()-360)/max(1, math.Abs(gap.X)), float64(duelWater.Dy()-250)/max(1, math.Abs(gap.Y)))
-	want = max(34, want)
 	if d.zoom == 0 {
 		d.zoom, d.camera = want, middle
 	}
-	d.zoom += (want - d.zoom) * ease * .4
-	pan := middle.Sub(d.camera).Scale(ease * .5)
+	pan := middle.Sub(d.camera)
+	if still {
+		inside := true
+		for _, p := range []rules.Vec{you, foe} {
+			x, y := d.screen(p)
+			inside = inside && image.Pt(int(x), int(y)).In(duelWater.Inset(80))
+		}
+		if inside && want < 1.5*d.zoom {
+			return
+		}
+		d.zoom = want
+	} else {
+		d.zoom += (want - d.zoom) * ease * .4
+		pan = pan.Scale(ease * .5)
+	}
 	d.camera, d.drift = d.camera.Add(pan), d.drift.Add(pan.Scale(d.zoom))
 }
 
