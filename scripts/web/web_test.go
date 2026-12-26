@@ -62,7 +62,7 @@ const careers = () => Object.fromEntries(Object.entries(localStorage).filter(([k
 const play = {
 	async sail() {
 		await open("/");
-		await keys("F1", "KeyM", "Escape", "Space");
+		await keys("F1", "KeyM", "Escape", "Enter", "Enter"); // A first career, then its captain.
 		await wait(3000);
 		// Leave without saving. The page's own farewell has to do it.
 		await reload();
@@ -78,7 +78,7 @@ const play = {
 	},
 	async blocked() {
 		await open("/blocked");
-		await keys("Space");
+		await keys("Enter", "Enter");
 		await wait(1000);
 		await keys("KeyV", "KeyS", "KeyV", "KeyR", "KeyR", "F1", "KeyM", "Escape");
 		await wait(500);
@@ -209,7 +209,7 @@ func TestSaveSurvivesReloadAndRestart(t *testing.T) {
 	if !maps.Equal(resumed.First, sailed.Again) || !maps.Equal(resumed.Again, sailed.Again) {
 		t.Fatal("closing the browser lost or changed the voyage")
 	}
-	if want := base64.StdEncoding.EncodeToString([]byte(`{"ReducedMotion":true}`)); sailed.Settings != want || resumed.Settings != want {
+	if want := base64.StdEncoding.EncodeToString([]byte(`{"ReducedMotion":true,"Begun":true}`)); sailed.Settings != want || resumed.Settings != want {
 		t.Fatalf("settings: %q then %q", sailed.Settings, resumed.Settings)
 	}
 	run("blocked")
