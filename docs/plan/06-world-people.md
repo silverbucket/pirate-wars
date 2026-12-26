@@ -16,6 +16,8 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 **WP-1 is [playable](evidence/wp-1-crane.md).** Silas Crane cruises between two ports, chooses a visible loaded ship and can take cargo from the player. In [WP-2](evidence/wp-2-crossing.md), he signals a trader for eight ticks. You can intervene alongside him. Otherwise the captains settle the demand and carry their shares to separate markets. A witness close enough to identify both ships sees the outcome in the log. The guided encounter waits for CA-5.
 
+[WP-3](evidence/wp-3-reed.md) carries demands by the flagship and company sloop. Surviving captains file them at actual berths. Flags shows the latest demand at the current port, and the log keeps the witness and courier. Standing and notoriety still change immediately until WP-4.
+
 The table records the starting point at `cdf1eaf`. Paths start at the repository root.
 
 | Where | Keep | Change or remove |

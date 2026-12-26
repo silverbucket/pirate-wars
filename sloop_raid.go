@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 )
@@ -44,6 +45,7 @@ func (gs *GameState) raidMerchant() {
 		gs.spendCommission()
 		gs.changeStanding(flag, -1)
 		n.AnswerDemand(raidStrength(gs.company.SloopHands))
+		gs.happened(Deed{Kind: demandMade, At: f.Position, Actor: common.SloopID, Victim: n.GetID(), Flag: flag, Authority: f.RaidIssuer})
 		hold := economy.NewCargoHold(sloopCapacity)
 		f.Units = n.TransferPrize(&hold)
 		result := "Refused"

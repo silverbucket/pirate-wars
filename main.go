@@ -102,6 +102,7 @@ type GameState struct {
 	armed         string // A command that needs a second press.
 	focused       bool
 	purse         int // Gold on the first day.
+	mail          shipMail
 	history       []logEntry
 	logPage       int
 	logReturnView int

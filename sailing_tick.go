@@ -43,6 +43,7 @@ func (m *GameState) resolveSailingTick() {
 	if p := m.pirate; p != nil && m.rest.Ship != p.Ship.GetID() && !turned && !(p.Running && p.Elapsed < castOffTicks) {
 		m.movePirate(occupancy)
 	}
+	m.exchangeMail(m.npcs.PortCalls())
 	m.traderContact()
 	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
 	if !ashore && !m.resting() {

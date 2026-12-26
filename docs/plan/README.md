@@ -87,7 +87,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Gate 5: the owner plays a later-life save to retirement** | | | |
 | | **Stage F · Nations and names** | | | |
 | 45 | WP-2 | Pirates rob traders, and markets feel it | WP-1 | [playable](evidence/wp-2-crossing.md) |
-| 46 | WP-3 | News carried by witnesses | WP-2, CA-1, TP-8 | planned |
+| 46 | WP-3 | News carried by witnesses | WP-2, CA-1, TP-8 | [playable](evidence/wp-3-reed.md) |
 | 47 | WP-4 | Lasting friends and enemies | WP-3 | planned |
 | 48 | WP-5 | Taking sides in a war | WP-4 | planned |
 | 49 | WP-6 | Navies and alliances | WP-5 | planned |

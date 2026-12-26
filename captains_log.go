@@ -23,6 +23,7 @@ const (
 
 // Keep the facts, including the amount actually paid, independent of later prices.
 type logEntry struct {
+	Witness     string `json:",omitempty"`
 	Officer     string
 	Morale      int
 	Duty        assignment
@@ -114,6 +115,9 @@ func (gs *GameState) logScreen() overlayScreen {
 			portName = gs.towns.GetByID(e.PortID).GetName()
 		}
 		entry := overlayRow{kind: rowCallout, icon: icon, height: 56, text: action, subtext: fmt.Sprintf("%s    ·    %s    ·    Purse %dg", careerDate(e.Tick).Full(), portName, e.Balance)}
+		if e.Witness != "" {
+			entry.subtext += " · Witness: " + e.Witness
+		}
 		if e.Gold != 0 {
 			entry.badge = fmt.Sprintf("%+dg", e.Gold)
 			entry.badgeColor, entry.badgeEdge, entry.badgeBg = colorGood, colorGoodEdge, colorGoodBg
