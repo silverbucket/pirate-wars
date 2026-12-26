@@ -73,7 +73,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 29a | OS-1a | Captains who stand their ground. Demand the ship. | – | planned |
 | 29b | OS-2 | Traders who roam | – | [playable](evidence/os-2-roaming.md) |
 | 29c | OS-3 | Price news carried by ships | OS-2 | [playable](evidence/os-3-news.md) |
-| 29d | OS-4 | Letters that lead somewhere | OS-3 | planned |
+| 29d | OS-4 | Letters that lead somewhere | OS-3 | [playable](evidence/os-4-letters.md) |
 | 29e | OS-5 | Three pirates, and their successors | WP-6 | planned |
 | 29f | OS-6 | Something special in every far port | OS-3, OS-5 | planned |
 | 29g | OS-1b | Take a beaten ship, with crew and an officer | OS-1a | planned |

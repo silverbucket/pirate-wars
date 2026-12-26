@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -103,7 +105,7 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 		t.Run(fate, func(t *testing.T) {
 			ViewType = world.ViewTypeMainMap
 			gs := newVoyage(zap.NewNop().Sugar(), 42)
-			for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "P", "5", "K", "Enter", "O", "J", "Escape", "K", "Right", "Right", "Right", "Right", "P", "6", "K"} {
+			for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "P", "5", "K", "Enter", "O", "O", "J", "Escape", "K", "Right", "Right", "Right", "Right", "P", "6", "K"} {
 				gs.handleKeyPress(key)
 			}
 			letter := gs.job
@@ -132,4 +134,96 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Whoever follows the long letters sees the chart, and is never sent straight back.
+func TestLongLettersLeadOnward(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	wide := 0
+	for seed := range uint64(20) {
+		ViewType = world.ViewTypeMainMap
+		gs := newVoyage(zap.NewNop().Sugar(), seed)
+		gs.stores.Reserve = false
+		port, last := gs.adjacentDockTown(), ""
+		seen := map[string]bool{port.GetID(): true}
+		for range 20 {
+			gs.player.SetPos(quayAt(t, gs, port))
+			gs.enterDock(port)
+			long := gs.offers[longLetter]
+			if gs.offers[shortLetter].destination == last || long.destination == last || long.destination == port.GetID() || long.destination == "" {
+				t.Fatalf("seed %d: sent nowhere new: %+v from %s after %s", seed, gs.offers, port.GetID(), last)
+			}
+			if (long.bonus > 0) == seen[long.destination] {
+				t.Fatalf("seed %d: wrong first-visit pay: %+v", seed, long)
+			}
+			if long.bonus > 0 {
+				gs.job = long
+				gs.takeLetter()
+			}
+			gs.closeDock()
+			last, port = port.GetID(), gs.towns.GetByID(long.destination)
+			gold := gs.hold.Gold
+			gs.clock = economy.ClockAt(gs.clock.CurrentTick() + 2*economy.TicksPerMonth)
+			if long.bonus > 0 {
+				gs.enterDock(port)
+				if gs.courierPaid != long.reward+firstVisit || gs.hold.Gold < gold+gs.courierPaid {
+					t.Fatalf("seed %d: first visit paid %dg", seed, gs.courierPaid)
+				}
+				gs.closeDock()
+			}
+			seen[port.GetID()] = true
+		}
+		if len(seen) >= 10 {
+			wide++
+		}
+	}
+	if wide < 15 {
+		t.Fatalf("only %d of 20 captains saw ten ports", wide)
+	}
+}
+
+// No letter for a port that won't let you in, and the Quartermaster's cut shows.
+func TestLettersSkipClosedPorts(t *testing.T) {
+	keepView(t)
+	ViewType = world.ViewTypeMainMap
+	for seed := range uint64(24) {
+		gs := newVoyage(zap.NewNop().Sugar(), seed)
+		gs.company.Officers[0].Post, gs.company.Officers[0].Share = quartermaster, 1
+		port := gs.adjacentDockTown()
+		gs.enterDock(port)
+		for i := range gs.offers {
+			gs.job = gs.offers[i]
+			checkChoiceLayout(t, gs, gs.dockOverlayScreen())
+			text := screenText(gs.dockOverlayScreen())
+			if gs.job.destination == "" || !strings.Contains(text, "’s 1g share") || !strings.Contains(text, fmt.Sprintf("%d tiles", gs.job.steps)) {
+				t.Fatalf("seed %d letter %d: %s", seed, i, text)
+			}
+		}
+		gs.closeDock()
+		shut := gs.towns.GetByID(gs.offers[longLetter].destination).GetFlag()
+		if shut == port.GetFlag() {
+			continue
+		}
+		gs.changeStanding(shut, -60)
+		gs.enterDock(port)
+		for _, j := range gs.offers {
+			if to := gs.towns.GetByID(j.destination); to != nil && gs.portClosed(to) {
+				t.Fatalf("seed %d: letter for %s, which is closed", seed, to.GetName())
+			}
+		}
+	}
+}
+
+func quayAt(t *testing.T, gs *GameState, port *town.Town) common.Coordinates {
+	t.Helper()
+	for _, cell := range port.GetPositions() {
+		for _, d := range common.Directions {
+			if p := common.AddDirection(cell, d); common.Inbounds(p) && gs.towns.AdjacentTown(p, gs.world) == port {
+				return p
+			}
+		}
+	}
+	t.Fatal("no berth at", port.GetName())
+	return common.Coordinates{}
 }

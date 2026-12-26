@@ -175,7 +175,7 @@ The harbourmaster offers two letters and never one back to the port you just lef
 | Short | The nearest other port | 03's rate |
 | Long | A port you've never docked at, else the one you've been away from longest. Nearest first within that group, but beyond the short one. | 03's rate, plus 2g the first time you ever dock there |
 
-A port with old or no news of a place asks for news: the letter to it pays the 1g from OS-3 when you come back with a report. The Quartermaster still finds a better-paid letter and keeps a share. The post's allowance in 03 still caps what letters can earn in a month, so the long letter buys discovery and never beats freight.
+A port with old or no news of a place asks for news: the letter to it pays the 1g from OS-3 when you come back with a report. The Quartermaster finds a third letter, to another port, and keeps a share. **O** looks through them. The 2g comes on top of the per-crate deduction, so it's paid in full whatever else you carry. The post's allowance in 03 still caps what letters can earn in a month, so the long letter buys discovery and never beats freight.
 
 ### OS-5 · Pirates, plural
 

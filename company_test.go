@@ -33,8 +33,14 @@ func TestQuartermasterFindsASecondLetter(t *testing.T) {
 	press("Enter")
 	local := gs.job
 	press("O")
+	long := gs.job
+	if long.broker != 0 || long.destination == local.destination || long.bonus != firstVisit {
+		t.Fatal("the harbourmaster should send you somewhere new", long)
+	}
+	checkChoiceLayout(t, gs, gs.dockOverlayScreen())
+	press("O")
 	if gs.job != local {
-		t.Fatal("found a second letter without a Quartermaster")
+		t.Fatal("found a third letter without a Quartermaster")
 	}
 	press("Escape")
 	before := gs.snapshot()
@@ -46,7 +52,7 @@ func TestQuartermasterFindsASecondLetter(t *testing.T) {
 	if gs.job != local {
 		t.Fatal("the short letter should come first")
 	}
-	press("O")
+	press("O", "O")
 	remote := gs.job
 	if remote.destination == "" || remote.destination == local.destination || remote.steps < local.steps || remote.reward != min(10, 4+remote.steps/11)-gs.company.hero(0).Share {
 		t.Fatalf("no choice of letters: %+v / %+v", local, remote)
@@ -55,7 +61,7 @@ func TestQuartermasterFindsASecondLetter(t *testing.T) {
 	if gs.job != local {
 		t.Fatal("could not go back to the short letter")
 	}
-	press("O", "J", "Escape", "K", "P", "1", "K")
+	press("O", "O", "J", "Escape", "K", "P", "1", "K")
 	if gs.company.hero(0).Post != navigator || !gs.job.accepted {
 		t.Fatal("could not change post with a letter aboard")
 	}
