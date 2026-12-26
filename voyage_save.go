@@ -10,6 +10,7 @@ import (
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/tavern"
 
 	"go.uber.org/zap"
@@ -22,16 +23,17 @@ var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different chart version")
 
 type voyageSave struct {
-	Guided  bool
-	Quay    *quayMemory `json:",omitempty"`
-	Fleet   tradeSloop
-	Home    homePort
-	Damage  int
-	Stores  *upkeep
-	Company *shipCompany
-	Version int
-	Seed    uint64
-	Purse   int
+	Guided   bool
+	Quay     *quayMemory `json:",omitempty"`
+	Fleet    tradeSloop
+	Home     homePort
+	Flagship ship.Ship
+	ShipIDs  ship.Counter
+	Stores   *upkeep
+	Company  *shipCompany
+	Version  int
+	Seed     uint64
+	Purse    int
 	// Careers follow the rules of the build. Files before format 3 kept a
 	// copy of the old ones, and only the starting purse still matters.
 	Economy                  *struct{ StartingGold, TicksPerDay int } `json:",omitempty"`
@@ -57,7 +59,6 @@ type voyageSave struct {
 	Markets                  map[string][3]int
 	Gold                     int
 	Cargo                    [3]int
-	FineSails                bool
 	Mark                     tavern.Rumor
 	Course                   shipCourse
 	Watch                    watchSettings
@@ -90,12 +91,12 @@ func (gs *GameState) snapshot() voyageSave {
 	company.Ashore = slices.Clone(company.Ashore)
 	stores := gs.stores
 	s := voyageSave{
-		Home: gs.home, Fleet: fleet, Damage: gs.flagship.Damage(), Company: &company, Stores: &stores,
+		Home: gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
-		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.flagship.Fittings.FineSails,
+		Markets: make(map[string][3]int), Gold: gs.hold.Gold,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
@@ -205,10 +206,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	// Only a defeat scene can be saved without a hull.
 	sunk := s.Scene != nil && s.Scene.Kind == defeatScene
-	if s.Damage < 0 || s.Damage > maxDamage || (s.Damage == maxDamage) != sunk {
+	if !s.Flagship.Valid() || (s.Flagship.H == 0) != sunk {
 		return nil, errInvalidVoyage
 	}
-	gs := newVoyage(logger, s.Seed)
+	gs := voyageChart(logger, s.Seed)
 	gs.purse = s.Purse
 	if e := s.Economy; e != nil {
 		// Every deadline in the save was set by its own clock.
@@ -225,7 +226,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.quay = *s.Quay
 	}
-	gs.flagship.H = 100 - s.Damage
+	gs.flagship = s.Flagship
 	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {
 		u := *s.Stores
@@ -262,7 +263,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.clock = economy.ClockAt(s.Tick)
-	gs.hold.Gold, gs.flagship.Fittings.FineSails = s.Gold, s.FineSails
+	gs.hold.Gold = s.Gold
 	for g, n := range s.Cargo {
 		if n < 0 {
 			return nil, errInvalidVoyage
@@ -287,24 +288,11 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 	}
 	validPosition := func(p common.Coordinates) bool { return common.Inbounds(p) && gs.world.IsPassableByBoat(p) }
-	ships := gs.npcs.GetList()
-	if len(s.Traders) != len(ships) || !validPosition(s.Player.Position) || !gs.player.RestoreNavigation(s.Player) {
+	if !gs.restoreShips(s, validPosition) {
 		return nil, errInvalidVoyage
 	}
-	for i, p := range s.Traders {
-		// Restore command before the memories belonging to that captain.
-		if f := gs.company.Former; f.Ship != "" && f.Ship == ships[i].GetID() {
-			ships[i].AppointCaptain(f.Hero.Name)
-		}
-		if p.SparedBy != 0 && !gs.company.knownCaptain(p.SparedBy-1) {
-			return nil, errInvalidVoyage
-		}
-		if !validPosition(p.Ship.Position) || !ships[i].RestorePassage(p) {
-			return nil, errInvalidVoyage
-		}
-	}
 	occupied := gs.buildOccupancy()
-	if len(occupied) != 1+len(ships) {
+	if len(occupied) != 1+len(s.Traders) {
 		return nil, errInvalidVoyage
 	}
 	for _, id := range []string{s.Alongside, s.Hailed} {

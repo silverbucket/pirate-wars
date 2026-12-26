@@ -13,6 +13,7 @@ import (
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
+	"slices"
 	"sort"
 
 	"go.uber.org/zap"
@@ -25,12 +26,11 @@ const GoalTypeTrade = 1
 type Agenda struct {
 	goal        int
 	tradeTarget int
-	tadeRoute   []town.Town
+	tradeRoute  []town.Town
 }
 
 type Npc struct {
 	vessel       ship.Ship
-	id           string
 	name         string
 	eType        string
 	flag         string
@@ -82,14 +82,14 @@ func NewForTest(pos common.Coordinates, first, second town.Town) Npc {
 		flag:   flag.Name,
 		ship:   flag.Ship,
 		avatar: entities.CreateAvatar(pos, flag.Ship, flag.Color),
-		agenda: Agenda{goal: GoalTypeTrade, tadeRoute: []town.Town{first, second}},
+		agenda: Agenda{goal: GoalTypeTrade, tradeRoute: []town.Town{first, second}},
 	}
 }
 
 // SetTestState configures trader fields for unit tests.
 func (n *Npc) SetTestState(name string, dest town.Town, good economy.Good, amount int) {
 	n.name = name
-	n.agenda.tadeRoute = []town.Town{dest}
+	n.agenda.tradeRoute = []town.Town{dest}
 	n.agenda.tradeTarget = 0
 	n.traderGood = good
 	n.traderAmount = amount
@@ -108,14 +108,14 @@ func freightTerms(cfg economy.Config, rng *rand.Rand) (economy.Good, int) {
 }
 
 func (n *Npc) DestinationTown() (town.Town, bool) {
-	if len(n.agenda.tadeRoute) == 0 {
+	if len(n.agenda.tradeRoute) == 0 {
 		return town.Town{}, false
 	}
 	idx := n.agenda.tradeTarget
-	if idx < 0 || idx >= len(n.agenda.tadeRoute) {
+	if idx < 0 || idx >= len(n.agenda.tradeRoute) {
 		return town.Town{}, false
 	}
-	return n.agenda.tadeRoute[idx], true
+	return n.agenda.tradeRoute[idx], true
 }
 
 // AppointCaptain keeps the same vessel, passage and cargo under new command.
@@ -192,7 +192,7 @@ func separatePorts(a, b town.Town, water func(common.Coordinates) bool) bool {
 	return true
 }
 
-func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Config) {
+func (ns *Npcs) createStartingTrader(towns *town.Towns, world *world.MapView, cfg economy.Config, ids *ship.Counter) {
 	// Keep the original route draws so unrelated ships retain their seeded
 	// names, cargo and destinations. Use the spare port if the first pair overlaps.
 	first, err := towns.GetRandomTown(ns.rng)
@@ -225,25 +225,25 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 		name:   common.GenerateCaptainName(ns.rng),
 		flag:   flag.Name,
 		ship:   flag.Ship,
-		avatar: entities.CreateAvatar(pos, flag.Ship, flag.Color),
+		avatar: entities.CreateAvatarWithID(ids.Next(), pos, flag.Ship, flag.Color),
 		agenda: Agenda{
 			goal:        GoalTypeTrade,
 			tradeTarget: 0,
-			tadeRoute:   []town.Town{first, second},
+			tradeRoute:  []town.Town{first, second},
 		},
 	}
 	npc.traderGood, npc.traderAmount = freightTerms(cfg, ns.rng)
-	ns.logger.Infof("[%v] NPC created at %d, %d", npc.id, pos.X, pos.Y)
+	ns.logger.Infof("[%v] NPC created at %d, %d", npc.GetID(), pos.X, pos.Y)
 	ns.list = append(ns.list, npc)
 }
 
-func Init(towns *town.Towns, world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *rand.Rand) *Npcs {
+func Init(towns *town.Towns, world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *rand.Rand, ids *ship.Counter) *Npcs {
 	ns := Npcs{
 		rng:    rng,
 		logger: logger,
 	}
 	for i := 0; i < common.TotalNpcs; i++ {
-		ns.Create(towns, world, cfg)
+		ns.createStartingTrader(towns, world, cfg, ids)
 	}
 	logger.Infof("NPCs initialized: %d", len(ns.list))
 	return &ns
@@ -278,16 +278,16 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		}
 
 		npc := &ns.list[i]
-		targetTown := &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
+		targetTown := &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 
 		// Shallow water adds ten to route cost even at the quay.
 		if npc.GetID() != battle.ID && targetTown.Alongside(npc.GetPos()) {
-			oldTown := npc.agenda.tadeRoute[npc.agenda.tradeTarget]
+			oldTown := npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			npc.agenda.tradeTarget ^= 1
-			targetTown = &npc.agenda.tadeRoute[npc.agenda.tradeTarget]
+			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			preferred, limit := freightTerms(econCfg, ns.rng)
 			npc.tradeAt(towns.GetByID(oldTown.GetID()), towns.GetByID(targetTown.GetID()), econCfg, preferred, limit)
-			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.id, oldTown.GetPos(), targetTown.GetPos()))
+			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.GetID(), oldTown.GetPos(), targetTown.GetPos()))
 		}
 
 		sailingCfg := cfg
@@ -356,37 +356,15 @@ func (ns *Npcs) GetVisible(c common.Coordinates, vr window.Dimensions) Npcs {
 	return sorted
 }
 
-// Passage records the current leg of the route generated from the voyage seed.
-type Passage struct {
-	Ship        entities.Navigation
-	Target      int
-	Destination string
-	Good        economy.Good
-	Amount      int
-	Response    DemandResponse
-	SparedBy    int
-}
-
-func (n *Npc) Passage() Passage {
-	dest, _ := n.DestinationTown()
-	return Passage{n.avatar.Navigation(), n.agenda.tradeTarget, dest.GetID(), n.traderGood, n.traderAmount, n.response, n.sparedBy}
-}
-
-func (n *Npc) RestorePassage(p Passage) bool {
-	if p.Response > SafePassage || p.Amount < 0 || p.Good < economy.GoodRum || p.Good > economy.GoodCloth {
-		return false
+// Remove preserves the sailing order of the surviving ships.
+func (ns *Npcs) Remove(id string) bool {
+	for i := range ns.list {
+		if ns.list[i].GetID() == id {
+			ns.list = slices.Delete(ns.list, i, i+1)
+			return true
+		}
 	}
-	if p.Target < 0 || p.Target > 1 || p.Target >= len(n.agenda.tadeRoute) || n.agenda.tadeRoute[p.Target].GetID() != p.Destination {
-		return false
-	}
-	if p.SparedBy < 0 || p.SparedBy != 0 && p.Response != NoDemand && p.Response != SafePassage {
-		return false
-	}
-	n.sparedBy = p.SparedBy
-	n.response = p.Response
-	n.agenda.tradeTarget = p.Target
-	n.traderGood, n.traderAmount = p.Good, p.Amount
-	return n.avatar.RestoreNavigation(p.Ship)
+	return false
 }
 
 func (n *Npc) Waiting() bool { return n.waiting }

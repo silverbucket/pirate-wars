@@ -19,7 +19,7 @@ const (
 	buildVersion = "0.3"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	saveFormat = 3
+	saveFormat = 4
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20
@@ -111,7 +111,7 @@ func decodeCareer(data []byte) (voyageSave, error) {
 			return s, errInvalidVoyage
 		}
 	}
-	if json.Unmarshal(body, &s) != nil {
+	if json.Unmarshal(body, &s) != nil || h.Format < 4 && !s.readOldShips(body) {
 		return s, errInvalidVoyage
 	}
 	return s, nil

@@ -626,7 +626,7 @@ func TestCareerFromAnOlderFormatIsOneCareer(t *testing.T) {
 	id := career(t, dir).saves.id
 	for _, kind := range saveKinds {
 		name := careerFile(id, kind)
-		if err := os.Rename(filepath.Join(dir, name), filepath.Join(dir, strings.Replace(name, "-f3-", "-f1-", 1))); err != nil {
+		if err := os.Rename(filepath.Join(dir, name), filepath.Join(dir, strings.Replace(name, fmt.Sprintf("-f%d-", saveFormat), "-f1-", 1))); err != nil {
 			t.Fatal(err)
 		}
 	}

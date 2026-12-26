@@ -12,7 +12,7 @@ import (
 
 // Create prefers a clear run downwind from a quay. Keep the ship still while
 // the captain decides whether to visit the port or make sail.
-func Create(chart *world.MapView, ports *town.Towns, wind common.Facing) *entities.Avatar {
+func Create(chart *world.MapView, ports *town.Towns, wind common.Facing, id string) *entities.Avatar {
 	for _, turn := range []int{0, 1, -1, 2, -2} {
 		heading := common.RotateFacing(wind, turn)
 		delta := common.FacingToDelta(heading)
@@ -20,7 +20,7 @@ func Create(chart *world.MapView, ports *town.Towns, wind common.Facing) *entiti
 			for _, quay := range port.GetPositions() {
 				pos := common.AddDirection(quay, delta)
 				if clearDeparture(chart, pos, delta) {
-					p := entities.CreateAvatar(pos, common.ShipWhite, color.White)
+					p := entities.CreateAvatarWithID(id, pos, common.ShipWhite, color.White)
 					p.SetHeading(heading)
 					p.SetSail(sailing.SailFurled)
 					return &p
@@ -29,7 +29,7 @@ func Create(chart *world.MapView, ports *town.Towns, wind common.Facing) *entiti
 		}
 	}
 	// Preserve the open-water start if no harbour offers a safe exit.
-	p := entities.CreateAvatar(chart.ReserveDeepWaterSpawn(), common.ShipWhite, color.White)
+	p := entities.CreateAvatarWithID(id, chart.ReserveDeepWaterSpawn(), common.ShipWhite, color.White)
 	return &p
 }
 

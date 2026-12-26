@@ -3,6 +3,8 @@ package main
 import (
 	"testing"
 
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -15,10 +17,7 @@ func TestFleetPassesOccupiedBerth(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ships := gs.npcs.GetList()
 	idle := make([]int, len(ships))
-	incoming := gs.npcs.GetByID("s427302")
-	if incoming == nil {
-		t.Fatal("missing seed 42 trader")
-	}
+	incoming := inboundCloth(t, gs)
 	port, _ := incoming.DestinationTown()
 	delivered := false
 	for range 2000 {
@@ -41,4 +40,13 @@ func TestFleetPassesOccupiedBerth(t *testing.T) {
 	if !delivered {
 		t.Fatalf("delivery to %s blocked by the captain's ship", port.GetName())
 	}
+}
+
+func inboundCloth(t *testing.T, gs *GameState) *npc.Npc {
+	t.Helper()
+	home := gs.adjacentDockTown()
+	return findShip(t, gs, "eleven cloth inbound to the starting berth", func(n *npc.Npc) bool {
+		dest, ok := n.DestinationTown()
+		return ok && dest.GetID() == home.GetID() && n.TraderGood() == economy.GoodCloth && n.TraderAmount() == 11
+	})
 }

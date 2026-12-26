@@ -56,7 +56,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Stage C · It counts** | | | |
 | 18 | CR-2 | Five officer posts, one crew screen | – | playable |
 | 19 | CA-1 | Months, birthdays, ageing faces | – | playable |
-| 20 | TP-6 | One kind of ship for everyone | TP-3 | building · hulls and fine sails playable, ship saves and IDs next |
+| 20 | TP-6 | One kind of ship for everyone | TP-3 | playable |
 | 21 | NC-7 | The new duel replaces the old one at sea | NC-6, TP-6 | planned |
 | 22 | TP-8 | Skipping months, one record per deed | TP-5, TP-6 | planned |
 | 23 | CA-4 | Lose a ship and carry on. Bank ashore. | CA-1, CA-3, NC-7, TP-8 | planned |

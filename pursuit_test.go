@@ -46,18 +46,19 @@ func TestPursuitReplay(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
+	targetID := inboundCloth(t, gs).GetID()
 	for range 570 {
 		gs.processTick()
 	}
 	gs.handleKeyPress("T")
 	for range ExamineData.Count() {
-		if ExamineData.GetFocusedEntity().GetID() == "s427302" {
+		if ExamineData.GetFocusedEntity().GetID() == targetID {
 			break
 		}
 		gs.handleKeyPress("Right")
 	}
 	gs.handleKeyPress("T")
-	if gs.quarry() == nil || gs.pursuit.ID != "s427302" {
+	if gs.quarry() == nil || gs.pursuit.ID != targetID {
 		t.Fatal("could not select passing trader")
 	}
 	save := gs.snapshot()

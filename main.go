@@ -75,6 +75,7 @@ type GameState struct {
 	portraits      map[int]int
 	stores         upkeep
 	flagship       ship.Ship
+	shipIDs        ship.Counter
 	offers         [2]courierJob
 
 	saves         careerSaves
@@ -175,6 +176,17 @@ func initGameState(logger *zap.SugaredLogger) *GameState {
 }
 
 func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
+	gs := voyageChart(logger, seed)
+	id := gs.shipIDs.Next()
+	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
+	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing, id)
+	gs.surveyAround(gs.player.GetPos())
+	return gs
+}
+
+// Restore builds the chart without rolling a new set of ships or reserving
+// their starting tiles. The save supplies every ship still afloat.
+func voyageChart(logger *zap.SugaredLogger, seed uint64) *GameState {
 	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
 	sailingCfg := sailing.LoadConfig(gameConfigPath("sailing.cfg"))
 	economyCfg := economy.LoadConfig(gameConfigPath("economy.cfg"))
@@ -197,12 +209,9 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
 	gs.world, gs.towns = openChart(gs.logger, seed, economyCfg)
-	gs.npcs = npc.Init(gs.towns, gs.world, gs.logger, economyCfg, rand.New(traderSource))
-	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing)
 	for _, port := range gs.towns.GetTowns() {
 		gs.surveyAround(port.GetPos())
 	}
-	gs.surveyAround(gs.player.GetPos())
 	gs.placeWrecks()
 	for i := range gs.wrecks {
 		gs.wrecks[i].light = gs.findLight(&gs.wrecks[i])
