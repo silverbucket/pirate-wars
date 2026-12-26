@@ -35,7 +35,7 @@ func TestFiveCratesRaceToBuyer(t *testing.T) {
 	gs.handleKeyPress("D")
 	s := gs.dockOverlayScreen()
 	checkChoiceLayout(t, gs, s)
-	if !strings.Contains(s.rows[0].subtext, "Anne lands 8 first, sell for 27g") {
+	if !strings.Contains(s.rows[0].subtext, "You’d make 22g, or make 12g if Anne lands 8 first.") {
 		t.Fatal(s.rows[0].subtext)
 	}
 	gs.handleKeyPress("1")

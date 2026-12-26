@@ -57,8 +57,8 @@ func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	if !strings.Contains(rumor, shortTown.GetName()) {
 		t.Fatalf("rumor = %q, want town %q", rumor, shortTown.GetName())
 	}
-	if !strings.Contains(rumor, "Powder") {
-		t.Fatalf("rumor = %q, want short good", rumor)
+	if !strings.Contains(rumor, "powder") || !strings.HasPrefix(lead.Deal, "Powder sells for") || !strings.Contains(lead.Detail, "crates left") {
+		t.Fatalf("rumor = %+v, want short good", lead)
 	}
 	assertNoFlavorRumor(t, rumor)
 }
@@ -103,10 +103,16 @@ func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
 	dest.Market().SetStock(g, cfg.ClothStockMin, cfg)
 	towns := town.TestTownsWith(here, dest)
 	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, 0)
-	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "5 tiles out. Bid 8g now, 5g with that load alone") || !strings.Contains(lead.Text, "Buy here from 3g") {
+	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne is taking 12 crates of cloth to "+dest.GetName()) {
 		t.Fatal(lead)
 	}
-	if note := lead.HelmNote(economy.ClockAt(0)); note != "Cloth · Origin 3g · Bid 8g\nEst. 5g after cargo · fresh" {
+	if want := "Cloth sells for up to 8g at " + dest.GetName() + " and costs from 3g here."; lead.Deal != want {
+		t.Fatalf("deal = %q, want %q", lead.Deal, want)
+	}
+	if want := "That drops to about 5g once Anne unloads. Their ship has 5 tiles to go."; lead.Detail != want {
+		t.Fatalf("detail = %q, want %q", lead.Detail, want)
+	}
+	if note := lead.HelmNote(economy.ClockAt(0)); note != "Cloth · Cost 3g · Sells for 8g\n5g after rival cargo · fresh" {
 		t.Fatal(note)
 	}
 	if *towns.GetByID(dest.GetID()).Market() != *dest.Market() {

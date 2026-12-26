@@ -86,14 +86,14 @@ func (gs *GameState) filePatrol() {
 func (gs *GameState) patrolRow(expenses int) overlayRow {
 	f := &gs.fleet
 	n := f.Sightings.count()
-	detail := fmt.Sprintf("Worth %dg on arrival · Three ships earn +1 XP", n*sightingPay)
+	detail := fmt.Sprintf("Pays %dg on arrival. Spotting three ships earns the captain 1 XP.", n*sightingPay)
 	if f.Delivered {
-		detail = fmt.Sprintf("Paid %dg · Net %+dg", f.Proceeds, f.Proceeds-expenses)
+		detail = fmt.Sprintf("Paid %dg, or %+dg after costs.", f.Proceeds, f.Proceeds-expenses)
 		if n >= 3 {
-			detail += " · +1 XP"
+			detail += " The sloop captain earned 1 XP."
 		}
 	} else if f.ReturnPort != "" {
-		detail = "Patrol cancelled · No payment"
+		detail = "Patrol cancelled. No payment."
 	}
-	return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · %d/%d ships · %dg expenses", n, patrolLimit, expenses), subtext: detail}
+	return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · %d of %d ships spotted · Cost %dg", n, patrolLimit, expenses), subtext: detail}
 }

@@ -424,7 +424,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		return btnDefault
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("EACH MONTH   ·   %s +%d   ·   %s −%d   ·   At current stock", industry.Product.Label(), made, industry.Demand.Label(), used)},
+		overlayRow{kind: rowSection, text: fmt.Sprintf("This port each month   ·   Makes %d %s   ·   Uses %d %s", made, strings.ToLower(industry.Product.Label()), used, strings.ToLower(industry.Demand.Label()))},
 		gs.merchantPassageRow(selectedSummary),
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
@@ -471,14 +471,32 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	}
 	var actions []overlayAction
 	if gs.tavernRumor.TownID != "" {
-		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {
+		port := gs.towns.GetByID(gs.tavernRumor.TownID)
+		if port != nil && gs.tavernRumor.Deal != "" {
+			course := port.GetName() + "   ·   " + bearingTo(gs.player.GetPos(), port)
+			switch {
+			case gs.tavernRumor == gs.markedLead:
+				course += "   ·   Marked. Press M at sea to see it."
+			case gs.markedPort() != nil:
+				course += "   ·   Marking it replaces your current chart mark."
+			default:
+				course += "   ·   Mark it to see its direction at sea."
+			}
+			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, height: 98, text: gs.tavernRumor.Deal, subtext: gs.tavernRumor.Detail, detail: course})
+		} else if port != nil && gs.tavernRumor != gs.markedLead {
 			detail := bearingTo(gs.player.GetPos(), port) + "   ·   Mark this port to see its direction at sea."
 			if gs.markedPort() != nil {
 				detail += "   ·   Replaces your current chart mark"
 			}
 			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, text: port.GetName(), subtext: detail})
 		}
-		if gs.tavernRumor == gs.markedLead {
+		if gs.tavernRumor != gs.markedLead {
+			actions = append(actions, overlayAction{
+				label: barLabelFor(dockKeyMap(), "Mark on chart"),
+				style: btnSuccess,
+				do:    gs.markRumor,
+			})
+		} else if gs.tavernRumor.Deal == "" {
 			rows = append(rows, overlayRow{
 				kind:        rowCallout,
 				text:        "Marked on your chart",
@@ -488,12 +506,6 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 				badgeBg:     colorGoodBg,
 				badgeEdge:   colorGoodEdge,
 				accentColor: colorGood,
-			})
-		} else {
-			actions = append(actions, overlayAction{
-				label: barLabelFor(dockKeyMap(), "Mark on chart"),
-				style: btnSuccess,
-				do:    gs.markRumor,
 			})
 		}
 	}

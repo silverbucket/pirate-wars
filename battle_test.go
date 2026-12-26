@@ -248,11 +248,11 @@ func TestClaimAcrossMidnightAndReload(t *testing.T) {
 	gs.clock = economy.ClockAt(payday - 1)
 	foe := gs.quarry()
 	gs.pursuit = pursuit{}
-	if text := gs.demandRow(foe).subtext; !strings.Contains(text, "Payday passes") {
+	if text := gs.demandRow(foe).detail; !strings.Contains(text, "Payday passes") {
 		t.Fatalf("no warning of payday: %q", text)
 	}
 	gs.clock = economy.ClockAt(economy.TicksPerMonth - 1)
-	if text := gs.demandRow(foe).subtext; strings.Contains(text, "Payday passes") {
+	if text := gs.demandRow(foe).detail; strings.Contains(text, "Payday passes") {
 		t.Fatal("warned of a payday a month early")
 	}
 	gs.clock = economy.ClockAt(payday - 1)

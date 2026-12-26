@@ -92,19 +92,19 @@ func (gs *GameState) validRaid() bool {
 func (gs *GameState) raidReport(expenses int) []overlayRow {
 	f := gs.fleet
 	title := "Raid · " + rivalFlag(f.RaidIssuer) + " shipping"
-	detail := fmt.Sprintf("%s · Strength %d · %dg expenses", gs.warStatus(f.RaidIssuer), raidStrength(gs.company.SloopHands), expenses)
+	detail := fmt.Sprintf("%s. Ships with fewer than %d hands give in. Cost %dg.", gs.warStatus(f.RaidIssuer), raidStrength(gs.company.SloopHands), expenses)
 	switch {
 	case f.RaidIssuer == "":
-		title, detail = "Raid cancelled", "Letter lost or used aboard the flagship."
+		title, detail = "Raid cancelled", "You lost the letter or used it yourself."
 	case f.RaidShip == "" && (f.Delivered || f.ReturnPort != ""):
-		detail = "No demand · Letter unused by sloop."
+		detail = "The sloop met no target and didn’t use your letter."
 	case f.RaidShip != "" && f.Units == 0:
-		detail = "Refused · Letter spent · No cargo."
+		detail = "The captain refused. The letter is used up and there’s no cargo."
 	case f.Units > 0:
-		title = fmt.Sprintf("Raid · %d %s · Letter spent", f.Units, f.Good)
-		detail = "Sell at destination · Recall to keep the goods."
+		title = fmt.Sprintf("Raid took %d %s and used the letter", f.Units, f.Good)
+		detail = "The sloop sells them at its destination. Recall it to keep them."
 		if f.Delivered {
-			detail = fmt.Sprintf("Sold for %dg · Net %+dg · +1 XP", f.Proceeds, f.Proceeds-expenses)
+			detail = fmt.Sprintf("Sold for %dg, or %+dg after costs. The sloop captain earned 1 XP.", f.Proceeds, f.Proceeds-expenses)
 		} else if f.ReturnPort != "" {
 			detail = "Unload when the officer rejoins."
 		}
