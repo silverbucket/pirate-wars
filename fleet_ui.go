@@ -276,7 +276,7 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 
 func (gs *GameState) sloopTaskRow() overlayRow {
 	if gs.order.mission == raidMission {
-		target := rivalFlag(gs.commission)
+		target := gs.papers.Enemy
 		if target == "" {
 			target = "rival"
 		}

@@ -33,6 +33,7 @@ const (
 // stays on the books after settlement until the officer rejoins in person.
 type tradeSloop struct {
 	RaidIssuer, RaidShip string
+	RaidSerial           int
 	Sightings            patrolReport
 	Mission              sloopMission
 	Mapped               int
@@ -151,7 +152,7 @@ func (gs *GameState) dispatchReason() string {
 		return "Keep at least one ready hand aboard."
 	case gs.order.mission == raidMission && gs.commission == "":
 		return "Take a letter of marque in Flags (F)."
-	case gs.order.mission == raidMission && !gs.licensed(rivalFlag(gs.commission)):
+	case gs.order.mission == raidMission && !gs.licensed(gs.papers.Enemy):
 		return "Letter suspended · " + gs.warStatus(gs.commission)
 	case gs.order.mission == tradeMission && gs.orderUnits() == 0:
 		return "Buy cargo at the merchant or change goods."
@@ -198,7 +199,8 @@ func (gs *GameState) dispatch() {
 	}
 	if f.Mission == raidMission {
 		f.RaidIssuer = gs.commission
-		task = "Raid " + rivalFlag(f.RaidIssuer) + " shipping en route to " + dest.GetName()
+		f.RaidSerial = gs.papers.Serial
+		task = "Raid " + gs.papers.Enemy + " shipping en route to " + dest.GetName()
 	} else if f.Mission == patrolMission {
 		task = "Patrol to " + dest.GetName()
 	} else if f.Mission == escortMission {
@@ -444,7 +446,7 @@ func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int)
 
 func (gs *GameState) validFleet() bool {
 	f, h := gs.fleet, gs.company.Away
-	if f.Mission != raidMission && (f.RaidIssuer != "" || f.RaidShip != "") {
+	if f.Mission != raidMission && (f.RaidIssuer != "" || f.RaidShip != "" || f.RaidSerial != 0) {
 		return false
 	}
 	if f.Mission != patrolMission && f.Sightings != (patrolReport{}) {

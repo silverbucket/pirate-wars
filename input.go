@@ -299,6 +299,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageFlags:
+		if name == "R" {
+			m.surrenderLetter()
+			return true
+		}
 		if name == "B" {
 			m.bountyAction()
 			return true

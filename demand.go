@@ -64,6 +64,9 @@ func (gs *GameState) demandCargo() {
 	}
 	event += logEvent(fmt.Sprintf(" · %s −12 on receipt", flag))
 	gs.happened(Deed{Kind: demandMade, At: gs.player.GetPos(), Actor: gs.player.GetID(), Victim: ship.GetID(), Flag: flag, Authority: authority})
+	if authority != "" && ship.Response() == npc.Yielded {
+		gs.registerPrize(ship, authority, false)
+	}
 	gs.record(logEntry{Event: event, Witness: ship.GetName()})
 }
 
@@ -92,6 +95,7 @@ func (gs *GameState) takePrize(share bool) {
 	if taken == 0 {
 		return
 	}
+	gs.confirmPrize(ship)
 	gs.rememberSeizure(ship)
 	gs.hailData = hail.PayloadFromNPC(ship)
 	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
@@ -174,7 +178,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		cost := "+10 infamy if filed"
 		if gs.licensed(flag) {
 			cost = "Licensed · no infamy"
-		} else if gs.commission != "" && rivalFlag(gs.commission) == flag {
+		} else if gs.commission != "" && gs.papers.Enemy == flag {
 			cost = "Truce · +10 infamy if filed"
 		} else if gs.commission != "" && flag == gs.commission {
 			cost = "+10 infamy if filed · Lose license"

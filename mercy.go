@@ -22,6 +22,7 @@ func (gs *GameState) grantPassage() {
 	}
 	msg := "Released " + ship.GetName() + " with cargo"
 	if release {
+		gs.expireReceipts()
 		gs.rememberRelease(ship)
 	} else {
 		gs.stores.Food++

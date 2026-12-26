@@ -26,9 +26,10 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 		t.Fatal("wrong front or offers on the eve of truce")
 	}
 	before := gs.snapshot()
+	gs.pursuit = pursuit{ID: gs.bounty.Ship, Mode: intercept}
 	gs.travelRate = 8
 	gs.processTick()
-	if gs.licensed("French") || gs.bounty.Ship != "" || gs.travelRate != 1 || gs.warStatus("French") != "Truce until September" {
+	if gs.pursuit.ID != "" || gs.licensed("French") || gs.bounty.Ship != "" || gs.travelRate != 1 || gs.warStatus("French") != "Truce until September" {
 		t.Fatal("truce failed to suspend letter, cancel bounty and slow travel")
 	}
 	restored, err := gs.snapshot().restore(gs.logger)
@@ -58,12 +59,45 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	if gs.hold.Gold != gold+bountyPay {
 		t.Fatal("truce forfeited an earned bounty")
 	}
-	gs.commission = ""
+	gs.spendCommission()
 	gs.changeStanding("English", 20)
 	for _, key := range []string{"F", "C", "B"} {
 		gs.handleKeyPress(key)
 	}
 	if gs.dockPage != dockPageFlags || gs.commission != "" || gs.bounty.Ship != "" || gs.standing("English").Score != 40 {
 		t.Fatal("truce allowed new work")
+	}
+}
+
+func TestFortyYearsOfFronts(t *testing.T) {
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	for m := 0; m < 40*12; m++ {
+		gs.clock = economy.ClockAt(m * economy.TicksPerMonth)
+		if partnerFlag("Pirate", m) != "" || rivalFlag("Pirate") != "" || gs.warStatus("Pirate") != "Neutral league" {
+			t.Fatal("league took sides")
+		}
+		for _, flag := range []string{"English", "French", "Dutch", "Spanish"} {
+			rival, ally := rivalFlag(flag), partnerFlag(flag, m)
+			if rival == ally || rival == flag || ally == flag || rivalFlag(rival) != flag || partnerFlag(ally, m) != flag || partnerFlag(flag, m+6) != rivalFlag(ally) {
+				t.Fatalf("month %d, %s against %s with %s", m, flag, rival, ally)
+			}
+			truce, next := gs.treaty(flag)
+			other, date := gs.treaty(rival)
+			offset := 0
+			if flag == "Dutch" || flag == "Spanish" {
+				offset = 1
+			}
+			if truce != ((m+offset)%6 >= 4) || truce != other || next != date || next <= m || next > m+4 {
+				t.Fatalf("front out of step in month %d for %s", m, flag)
+			}
+		}
+	}
+	gs.clock = economy.ClockAt(0)
+	if gs.frontLine("English") != "Ally Dutch until September" {
+		t.Fatal(gs.frontLine("English"))
+	}
+	gs.clock = economy.ClockAt(6 * economy.TicksPerMonth)
+	if gs.frontLine("English") != "Ally Spanish until March" {
+		t.Fatal(gs.frontLine("English"))
 	}
 }

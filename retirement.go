@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 )
 
@@ -108,6 +110,12 @@ func (gs *GameState) careerScreen() overlayScreen {
 			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
 			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.totalGold()-gs.stores.Arrears-gs.debt.Owed-gs.purse)},
 		}},
+	}
+	for i, p := range gs.patents {
+		if p.Granted != 0 {
+			award := common.Flags[i].Name + " · Harbour Protector · " + economy.DateAt(p.Granted-1).Full()
+			rows = append(rows, overlayRow{text: award})
+		}
 	}
 	if gs.debt.Owed > 0 {
 		rows = append(rows, overlayRow{text: fmt.Sprintf("Rescue debt · %dg left", gs.debt.Owed)})

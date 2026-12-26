@@ -19,6 +19,7 @@ func TestRestoreTraderAndReturnRoute(t *testing.T) {
 	merchant := NewForTest(common.Coordinates{X: 7, Y: 5}, a, b)
 	merchant.AppointCaptain("Red Bobbin")
 	merchant.agenda.tradeTarget = 1
+	merchant.shipment = 9
 	merchant.traderGood, merchant.traderAmount = economy.GoodCloth, 6
 	merchant.AnswerDemand(15)
 	merchant.GrantPassage(3)
@@ -43,6 +44,7 @@ func TestRestoreTraderAndReturnRoute(t *testing.T) {
 		t.Fatal("lost the return leg")
 	}
 	for label, corrupt := range map[string]func(*Passage){
+		"bad shipment":   func(p *Passage) { p.Shipment = -1 },
 		"unknown port":   func(p *Passage) { p.Origin = "missing" },
 		"same berth":     func(p *Passage) { p.Destination = p.Origin },
 		"invalid target": func(p *Passage) { p.Target = 2 },

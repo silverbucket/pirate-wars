@@ -95,6 +95,26 @@ apology without using hold space. At the marked buoy press **P**, then
 trade at −30 and clears up to 15 infamy with that flag. The captains
 you wronged still remember.
 
+### Taking sides
+
+In port, open **Flags (F)**. England fights France and the Dutch fight
+Spain. Each front has four months of war and two of truce. Defensive
+partners change every six months. The Pirate league stays neutral.
+
+* **B** takes a 10g bounty on the posted shipment. You still risk infamy.
+  Take the prize before unloading or truce, then return to that port.
+* **C** signs a free letter of marque at +20 standing during war. Signing
+  costs 10 standing with the named enemy immediately. **R** returns the
+  letter at an open port. Truce suspends it until war resumes.
+* Your flagship and sloop share one licensed demand against that enemy.
+  Even a refusal spends it. The demand incurs no infamy. Force still does.
+  Attack the issuer and the letter is void.
+* Take cargo freely yielded under the letter and dock under the issuing
+  flag for +10 standing. This can pay alongside a bounty. Three proven
+  prizes or rescues and +60 standing earn the title Harbour Protector.
+
+### Safe passage
+
 After a surrender, **G** releases the whole shipment. The demand
 still counts against you and you give up any bounty on that shipment.
 Hail the same captain after delivery and they’ll offer one ration

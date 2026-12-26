@@ -21,7 +21,7 @@ type Passage struct {
 	Ship                entities.Navigation
 	Vessel              ship.Ship
 	Name, Flag          string
-	Target              int
+	Target, Shipment    int
 	Origin, Destination string
 	Good                economy.Good
 	Amount              int
@@ -34,7 +34,7 @@ func (n *Npc) Passage() Passage {
 	dest, _ := n.DestinationTown()
 	p := Passage{
 		Ship: n.avatar.Navigation(), Vessel: n.vessel, Name: n.name, Flag: n.flag,
-		Target: n.agenda.tradeTarget, Destination: dest.GetID(),
+		Target: n.agenda.tradeTarget, Shipment: n.shipment, Destination: dest.GetID(),
 		Good: n.traderGood, Amount: n.traderAmount, Response: n.response,
 		SparedBy: n.sparedBy, Waiting: n.waiting,
 	}
@@ -58,7 +58,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		}
 		flag := common.Flags[i]
 		from, to := towns.GetByID(p.Origin), towns.GetByID(p.Destination)
-		if p.Target < 0 || p.Target > 1 || from == nil || to == nil || !separatePorts(*from, *to, water) {
+		if p.Shipment < 0 || p.Target < 0 || p.Target > 1 || from == nil || to == nil || !separatePorts(*from, *to, water) {
 			return nil, false
 		}
 		route := make([]town.Town, 2)
@@ -75,8 +75,8 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		}
 		ns.list = append(ns.list, Npc{
 			eType: "NPC", vessel: p.Vessel, name: p.Name, flag: p.Flag, ship: flag.Ship, logger: logger, avatar: avatar,
-			agenda:     Agenda{tradeTarget: p.Target, tradeRoute: route},
-			traderGood: p.Good, traderAmount: p.Amount, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting,
+			agenda:   Agenda{tradeTarget: p.Target, tradeRoute: route},
+			shipment: p.Shipment, traderGood: p.Good, traderAmount: p.Amount, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting,
 		})
 	}
 	return ns, true

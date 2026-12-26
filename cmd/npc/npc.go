@@ -40,6 +40,7 @@ type Npc struct {
 	agenda       Agenda
 	traderGood   economy.Good
 	traderAmount int
+	shipment     int
 	response     DemandResponse
 	sparedBy     int // Captain ID plus one. Zero means no favor.
 	waiting      bool
@@ -58,6 +59,10 @@ type Npcs struct {
 	logger *zap.SugaredLogger
 	list   []Npc
 }
+
+// Shipment identifies this leg together with the ship ID. Two deliveries
+// of the same cargo to the same port can carry different legal claims.
+func (n *Npc) Shipment() int { return n.shipment }
 
 func (n *Npc) TraderGood() economy.Good {
 	return n.traderGood

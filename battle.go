@@ -113,6 +113,10 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 	if foe.GetType() == "Pirate" {
 		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
 	} else {
+		if foe.GetFlag() == gs.commission {
+			gs.spendCommission()
+			gs.record(logEntry{Event: "Letter void · Attacked the issuer"})
+		}
 		gs.cancelPetition(foe.GetFlag())
 		gs.happened(Deed{Kind: forceUsed, Actor: gs.player.GetID(), Victim: foe.GetID(), At: gs.player.GetPos(), Flag: foe.GetFlag()})
 		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +20 infamy if reported")})
@@ -449,6 +453,7 @@ func (gs *GameState) loseTrader(foe *npc.Npc) {
 	}
 	gs.loseMail(id)
 	gs.npcs.Remove(id)
+	gs.expireReceipts()
 }
 
 // closeBattle leaves a finished fight for whatever comes next.

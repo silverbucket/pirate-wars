@@ -44,7 +44,7 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 	}
 	restore(save)
 	keys("H", "D", "D", "C")
-	if gs.commission != "" || gs.notoriety != 0 || gs.standing("French").Score != 0 || gs.mail.Reports[0].Authority != "English" || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
+	if gs.commission != "" || gs.notoriety != 0 || gs.standing("French").Score != -10 || gs.mail.Reports[0].Authority != "English" || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
 		t.Fatal("licensed prize did not consume the commission and cost rival standing")
 	}
 	keys("Escape")
@@ -54,12 +54,14 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 		t.Fatal("commission covered a second demand")
 	}
 	save.Commission = "Dutch"
+	save.Papers.Enemy = "Spanish"
 	restore(save)
 	keys("H", "D")
 	if gs.commission != "Dutch" || gs.notoriety != 0 || gs.mail.Reports[len(gs.mail.Reports)-1].Authority != "" {
 		t.Fatal("unrelated demand spent a commission")
 	}
 	save.Commission = "French"
+	save.Papers.Enemy = "English"
 	restore(save)
 	keys("H", "D")
 	if gs.commission != "" || gs.notoriety != 0 || gs.mail.Reports[len(gs.mail.Reports)-1].Authority != "" {

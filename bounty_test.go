@@ -1,9 +1,11 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"go.uber.org/zap"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 )
@@ -93,5 +95,64 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	before.Bounty.Ship = "unknown"
 	if _, err := before.restore(gs.logger); err == nil {
 		t.Fatal("accepted invalid ship")
+	}
+}
+
+func TestBountyProofSurvivesShipAndTruce(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthAtFlag(t, gs, "English")
+	ship := stageTrader(t, gs, 6)
+	ship.AppointCaptain("Rose Vale")
+	press(gs, "Enter", "F", "B")
+	if gs.bounty.Ship != ship.GetID() || gs.licensed("French") {
+		t.Fatal("a bounty must not license the demand")
+	}
+	row := gs.bountyRow()
+	pos := ship.GetPos()
+	ship.SetPos(gs.world.ReserveDeepWaterSpawn())
+	if !strings.Contains(row.subtext, "No license") || row.subtext != gs.bountyRow().subtext {
+		t.Fatal("posting revealed live position or omitted legal terms")
+	}
+	ship.SetPos(pos)
+	press(gs, "Escape", "Escape", "H", "D", "C", "Escape")
+	if !gs.bounty.Won {
+		t.Fatal("no proof for a prize taken")
+	}
+	gs.loseTrader(ship)
+	gs.clock = economy.ClockAt(4 * economy.TicksPerMonth)
+	next, err := gs.snapshot().restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !next.bounty.Won || next.npcs.GetByID(next.bounty.Ship) != nil || !strings.Contains(next.bountyRow().text, "Rose Vale") {
+		t.Fatal("lost the prize or its name")
+	}
+	gold := next.hold.Gold
+	ViewType = world.ViewTypeMainMap
+	press(next, "Enter", "Escape", "Enter")
+	if next.hold.Gold != gold+bountyPay || next.bounty != (bounty{}) {
+		t.Fatal("expected one payment")
+	}
+}
+
+func TestBountyRejectsDifferentShipment(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthAtFlag(t, gs, "English")
+	stageTrader(t, gs, 6)
+	gs.clock = economy.ClockAt(2)
+	press(gs, "Enter", "F", "B", "Escape", "Escape")
+	gs.bounty.Shipment++
+	if gs.validBounty(gs.bounty) {
+		t.Fatal("accepted a bounty on the same ship's next shipment")
+	}
+	gs.checkBounty(false)
+	if gs.bounty != (bounty{}) {
+		t.Fatal("old bounty followed a new shipment")
 	}
 }

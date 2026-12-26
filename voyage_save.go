@@ -86,6 +86,8 @@ type voyageSave struct {
 	Notoriety                int
 	Relations                standings
 	Commission               string
+	Papers                   papers
+	Patents                  [5]patent
 	Bounty                   bounty
 	Cutter                   *entities.Navigation
 	ChaseTicks               int
@@ -125,7 +127,7 @@ func (gs *GameState) snapshot() voyageSave {
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
-		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
+		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
 	}
 	if gs.validPortWait(gs.waitPort, gs.retryDue) {
 		s.WaitPort, s.RetryDue = gs.waitPort, gs.retryDue
@@ -383,6 +385,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.commission = s.Commission
+	gs.papers = s.Papers.clone()
+	gs.patents = s.Patents
 	gs.home = s.Home
 	if !gs.validHome() {
 		return nil, errInvalidVoyage
@@ -484,7 +488,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if gs.pirate != nil && gs.pirate.Mode == "hail" && (gs.inScene() || gs.fighting() || gs.resting() || gs.course.Active) {
 		return nil, errInvalidVoyage
 	}
-	if !gs.validRegard() || !gs.validScene() {
+	if !gs.validPapers() || !gs.validPatents() || !gs.validRegard() || !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch

@@ -51,14 +51,14 @@ func TestTradeAtUsesLocalSurplusAndMarginalPrices(t *testing.T) {
 	before := *b.Market()
 	n := Npc{traderGood: economy.GoodPowder, traderAmount: 6, response: Claimed}
 	n.tradeAt(&a, &b, cfg, economy.GoodRum, 15)
-	if n.Response() != NoDemand || n.TraderGood() != economy.GoodCloth || n.TraderAmount() != 10 {
+	if n.Shipment() != 1 || n.Response() != NoDemand || n.TraderGood() != economy.GoodCloth || n.TraderAmount() != 10 {
 		t.Fatalf("unexpected return shipment %d %s", n.TraderAmount(), n.TraderGood())
 	}
 	if *b.Market() != before || a.Market().Stock(economy.GoodPowder) != 41 || a.Market().Stock(economy.GoodRum) != 40 || a.Market().Stock(economy.GoodCloth) != 28 {
 		t.Fatalf("expected one delivery and one purchase, got %+v and %+v", a.Market(), b.Market())
 	}
 	n.tradeAt(&b, &a, cfg, economy.GoodRum, 15)
-	if n.TraderAmount() != 0 || b.Market().Stock(economy.GoodCloth) != 22 {
+	if n.Shipment() != 2 || n.TraderAmount() != 0 || b.Market().Stock(economy.GoodCloth) != 22 {
 		t.Fatal("expected an empty return from a shortage")
 	}
 }

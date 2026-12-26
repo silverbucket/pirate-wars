@@ -650,6 +650,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.postBuyers()
 	gs.updateCourier()
 	gs.meetOnArrival()
+	gs.returnProof()
 	gs.collectBounty()
 	gs.readPost()
 	gs.contrabandOpen = false
