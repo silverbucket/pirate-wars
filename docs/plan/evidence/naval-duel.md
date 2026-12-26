@@ -1,8 +1,44 @@
 # The practice duel, measured
 
-NC-2 to NC-5, 26 December 2026. Rules in `cmd/battle`, open water only.
+NC-2 to NC-6, 26 December 2026. Rules in `cmd/battle`. Open water, except where NC-6 says islands.
 
 **Every fight here was sailed by a script. No person's fights have been counted, so none of this shows the duel is fun.**
+
+## NC-6: islands, sight and shoals
+
+26 December 2026, on `feat/duel-islands`. Same method as [below](#how-it-was-run), on seeds from 1800 up, which nothing was tuned on. Open water is 240 fights a row. Islands are 160: 40 seeds from each of four starts on one practice chart, with the wind from every quarter in turn.
+
+**Sailing still wins among islands, and an island is a real way out.**
+
+| | Green | Able | Pirate | Trader |
+| --- | ---: | ---: | ---: | ---: |
+| Cross her stern, open water, won | 86% | 66% | 48% | 49% |
+| Cross her stern, islands, won | 81% | 71% | 50% | 58% |
+| Trade broadsides, islands, won | 11% | 7% | 9% | 29% |
+| Rush in and board, islands, won | 0% | 0% | 0% | 4% |
+| Sail away, islands, got clear | 66% | 56% | 49% | 100% |
+| Get behind land, islands, got clear | 90% | 82% | 69% | 99% |
+
+In open water, crossing with raking off wins 4% and 10%.
+
+So a losing sloop has a plan. Making for land beats plain running by 20 to 26 points against every captain who chases.
+
+### What was changed, and why
+
+| First | Now | Why |
+| --- | --- | --- |
+| Land stops a ship dead | She slides along it, is pushed .02 L off, and can pole her head round | Ships sat pinned in corners for minutes |
+| Captains steered at the player through land | They go round, keep a deep hull off shoals, and work their way off a shore | The same |
+| The edge of the chart is land | Deep water, unless the chart is ringed with land | An invisible wall is not a coast |
+
+A cold reviewer ran about 2,800 fights on eight charts. No ship went through land, and no trick beat crossing her stern. They found eight faults, all fixed. The worst were captains stuck in corners, boarding advice while the other ship was hidden, and a "Land ahead" warning that stayed after you had turned.
+
+### What NC-6 doesn't show
+
+- **Narrow channels still trap some captains.** On a long one-tile channel, up to 7 fights in 120 had a captain stopped for over a minute. On the practice chart it was at most 1.
+- **Sitting behind the green captain** wins 74% among islands, close to crossing. She is the easy one.
+- **The countdown tells you a little.** It runs only while she is four lengths off, so it hints at her range while she's hidden.
+- **One chart was measured.** Real coasts come with NC-7.
 
 ## NC-5: boarding
 
@@ -144,7 +180,7 @@ A sloop and a brig start 4 L apart on parallel beam reaches in a fresh wind, bot
 "Cross her stern" is a planner that tries two courses over the next 20 seconds and weighs the harm each does against the harm it invites. It sees only what a player sees. It stands in for a good player and isn't in the game.
 
 ```
-DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 1500-1559
+DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 1800-1859, and islands
 DUEL=tuning go test ./cmd/battle -run Comparison -v
 ```
 

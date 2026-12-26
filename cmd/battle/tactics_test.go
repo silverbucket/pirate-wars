@@ -76,12 +76,49 @@ func grapeInside(v View) Shot {
 
 func anyShot(v View, b Battery) bool { return v.Aim(b).Ready() }
 
+// getBehind makes for the nearest water the other ship can't see into.
+func getBehind() helm {
+	var mark Vec
+	found, open := false, withdraw()
+	return func(v View) Orders {
+		if v.Step%8 == 0 {
+			foe, best := v.quarry(), math.Inf(1)
+			c0, c1 := v.Sea.At.Sub(Vec{4, 4}), v.Sea.At
+			if len(v.Sea.Rows) > 0 {
+				c1 = v.Sea.corner(len(v.Sea.Rows[0])+1, len(v.Sea.Rows)+1)
+			}
+			found = false
+			for x := c0.X; x < c1.X; x += 1.5 {
+				for y := c0.Y; y < c1.Y; y += 1.5 {
+					p := Vec{x, y}
+					if _, dry := v.Sea.ashore(p); dry || v.Sea.Clear(foe, p) || v.Sea.Depth(p) != Deep {
+						continue
+					}
+					if d := p.Distance(v.You.Position) + .5*max(0, 5-p.Distance(foe)); d < best {
+						best, mark, found = d, p, true
+					}
+				}
+			}
+		}
+		if !found {
+			return open(v)
+		}
+		v.Foe.Position, v.Hidden = mark, 0
+		if v.You.Position.Distance(mark) < .5 {
+			return Orders{}
+		}
+		var o Orders
+		o.Helm, o.Heading, o.Sail, o.Trim = v.approach()
+		return o
+	}
+}
+
 // withdraw steers the course that opens the range fastest.
 func withdraw() helm {
 	return func(v View) Orders {
 		best, order := 0., Orders{}
 		for _, h := range v.courses() {
-			track := v.You.Track(v.Wind, h, Full, 40)
+			track, _ := v.Track(h, Full, 40)
 			there := v.Foe.Position.Add(Forward(v.Foe.Heading).Scale(v.Foe.Speed * 10))
 			if d := track[39].Distance(there); d > best {
 				best, order = d, steer(h)
@@ -111,6 +148,9 @@ func thought(p planner) func() helm {
 			var o Orders
 			if v.Step%stepsPerSecond == 0 {
 				ahead = p.choose(v, swing)
+				if v.Hidden > 0 || v.walled() {
+					_, ahead.heading, _, ahead.trim = v.approach()
+				}
 				o = Orders{Helm: true, Heading: ahead.heading, Sail: true, Trim: ahead.trim}
 			}
 			for b := range 2 {
@@ -153,6 +193,8 @@ var tactics = map[string]func() helm{
 	},
 	"hold and shoot":        func() helm { return func(v View) Orders { return Orders{Fire: [2]bool{true, true}} } },
 	"withdraw":              withdraw,
+	"get behind land":       getBehind,
+	"slip away":             planned(newCaptain(Ship{Skill: 3, Flees: true}).style, func(View, Battery) bool { return false }),
 	"chain only":            without(func(p *planner) { p.loads, p.sails = always(Chain), 1 }),
 	"cross, chain first":    without(func(p *planner) { p.loads, p.sails = until50, 1 }),
 	"grape rush":            without(func(p *planner) { p.loads, p.likes, p.close = always(Grape), 1, .1 }),
@@ -297,6 +339,7 @@ func jamAlongside() helm {
 type tallyRow struct {
 	n, wins, losses, clear, late int
 	took                         int // by boarding
+	hid                          int // got clear behind land
 	steps                        []int
 	hull, foe                    float64
 	rakes, taken                 int
@@ -310,7 +353,7 @@ func (r tallyRow) String() string {
 
 func (r tallyRow) plus(o tallyRow) tallyRow {
 	r.n, r.wins, r.losses, r.clear, r.late = r.n+o.n, r.wins+o.wins, r.losses+o.losses, r.clear+o.clear, r.late+o.late
-	r.took += o.took
+	r.took, r.hid = r.took+o.took, r.hid+o.hid
 	r.hull, r.foe, r.rakes, r.taken = r.hull+o.hull, r.foe+o.foe, r.rakes+o.rakes, r.taken+o.taken
 	r.steps = append(append([]int(nil), r.steps...), o.steps...)
 	return r
@@ -331,6 +374,13 @@ func pct(a, b int) float64 { return 100 * float64(a) / float64(b) }
 
 // contest sails one tactic against the brig for each seed from each opening.
 func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to uint64, only ...string) tallyRow {
+	t.Helper()
+	return contestOn(t, Sea{}, tactic, skill, rake, from, to, only...)
+}
+
+// contestOn does the same over a chart. Among islands the wind takes each
+// quarter in turn, so half the starts are against it.
+func contestOn(t testing.TB, sea Sea, tactic func() helm, skill int, rake bool, from, to uint64, only ...string) tallyRow {
 	t.Helper()
 	var r tallyRow
 	at := openings()
@@ -355,6 +405,9 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 					s.Ships[i].Heading = 180
 				}
 			}
+			if s.Sea = sea; len(sea.Rows) > 0 {
+				s.Wind.Downwind = float64(90 * (seed / 2 % 4))
+			}
 			f, you := begin(t, s), tactic()
 			for !f.Done() {
 				for _, m := range f.Step(you(f.View(A)), f.Decide(B)) {
@@ -376,6 +429,9 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 			r.hull += res.Ships[A].H
 			r.foe += res.Ships[B].H
 			switch {
+			case res.Cause == LostSight:
+				r.hid++
+				r.clear++
 			case res.Cause == Escaped:
 				r.clear++
 			case res.Cause == Timeout:
@@ -394,6 +450,16 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 // name and opening as "name/opening".
 func compare(t *testing.T, names []string, skill int, rake bool, from, to uint64) map[string]tallyRow {
 	t.Helper()
+	return compareOn(t, Sea{}, names, skill, rake, from, to)
+}
+
+func compareAmong(t *testing.T, names []string, skill int, from, to uint64) map[string]tallyRow {
+	t.Helper()
+	return compareOn(t, PracticeSea, names, skill, true, from, to)
+}
+
+func compareOn(t *testing.T, sea Sea, names []string, skill int, rake bool, from, to uint64) map[string]tallyRow {
+	t.Helper()
 	rows := map[string]tallyRow{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -402,7 +468,7 @@ func compare(t *testing.T, names []string, skill int, rake bool, from, to uint64
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				r := contest(t, tactics[name], skill, rake, from, to, start)
+				r := contestOn(t, sea, tactics[name], skill, rake, from, to, start)
 				mu.Lock()
 				rows[name], rows[name+"/"+start] = rows[name].plus(r), r
 				mu.Unlock()
@@ -422,6 +488,22 @@ func allTactics() []string {
 	return names
 }
 
+// TestIslandComparison sails every tactic over the practice chart instead,
+// with the wind from each quarter. Run it the same way.
+func TestIslandComparison(t *testing.T) {
+	from, ok := map[string]uint64{"tuning": 0, "fresh": 1800}[os.Getenv("DUEL")]
+	if !ok {
+		t.Skip("set DUEL=tuning or DUEL=fresh to sail every seed")
+	}
+	for _, skill := range []int{1, 3, pirate, runaway} {
+		names := allTactics()
+		rows := compareAmong(t, names, skill, from, from+40)
+		for _, name := range names {
+			t.Logf("islands | skill %d | %-24s | %v  hidden %d", skill, name, rows[name], rows[name].hid)
+		}
+	}
+}
+
 // TestComparison is the staged comparison in section 7 of
 // docs/plan/01-naval-combat.md. Tune on the first 60 seeds. Look at the
 // fresh ones only to check a finished change. Each takes about five minutes. Skill 0 is
@@ -430,7 +512,7 @@ func allTactics() []string {
 //	DUEL=tuning go test ./cmd/battle -run Comparison -v
 //	DUEL=fresh go test ./cmd/battle -run Comparison -v
 func TestComparison(t *testing.T) {
-	from, ok := map[string]uint64{"tuning": 0, "fresh": 1500}[os.Getenv("DUEL")]
+	from, ok := map[string]uint64{"tuning": 0, "fresh": 1800}[os.Getenv("DUEL")]
 	if !ok {
 		t.Skip("set DUEL=tuning or DUEL=fresh to sail every seed")
 	}

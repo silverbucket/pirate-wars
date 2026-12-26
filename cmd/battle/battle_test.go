@@ -57,6 +57,9 @@ func wander(seed uint64, steps int) Record {
 	r.Setup.Wind = Wind{Downwind: float64(rng.IntN(360)), Strength: 1 + rng.IntN(3)}
 	all := []Hull{Sloop, Brig, Merchantman, Frigate}
 	r.Setup.Ships[A].Hull, r.Setup.Ships[B].Hull = all[rng.IntN(4)], all[rng.IntN(4)]
+	if seed%4 == 3 {
+		r.Setup.Sea = PracticeSea
+	}
 	for range steps {
 		r.Orders = append(r.Orders, [2]Orders{scribble(rng), scribble(rng)})
 	}
@@ -94,7 +97,7 @@ func digest(f *Fight, seen []Moment) uint64 {
 // macOS, Linux and in the browser's WebAssembly. Record a new value only
 // when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
-	const want = "85189f329a5b5196"
+	const want = "8f85b981516943ca"
 	h := fnv.New64a()
 	for seed := range uint64(40) {
 		r := wander(seed, 1200)
@@ -110,6 +113,9 @@ func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
 		if seed < 10 { // captains must reach the same decisions too
 			s := duel(seed)
 			s.Ships[A].Skill, s.Ships[B].Skill = 1+int(seed%5), 1+int(seed/2)
+			if seed%2 == 1 {
+				s.Sea = PracticeSea
+			}
 			f := begin(t, s)
 			for !f.Done() {
 				f.Step(f.Decide(A), f.Decide(B))

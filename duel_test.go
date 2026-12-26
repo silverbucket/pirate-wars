@@ -526,3 +526,48 @@ func TestDuelRivals(t *testing.T) {
 		t.Error("V should come back to the first")
 	}
 }
+
+// Among islands the screen warns of land and shoals, marks where a hidden ship
+// was, and says how to get away.
+func TestDuelAmongIslands(t *testing.T) {
+	gs := startDuel(t)
+	for range 4 {
+		gs.handleKeyPress("N")
+	}
+	d := gs.duel
+	if d.land == nil || !strings.Contains(d.advice(), "behind an island") {
+		t.Fatalf("opening %q says %q", openings[d.opening].name, d.advice())
+	}
+	gs.refreshActionBar()
+	checkDuelButtons(t, gs)
+
+	put := func(at rules.Vec, heading float64) {
+		d.now.You.Position, d.now.You.Heading, d.now.You.Ordered, d.orders = at, heading, heading, rules.Orders{}
+	}
+	put(rules.Vec{X: -4, Y: -10.5}, 0)
+	if got := d.advice(); !strings.HasPrefix(got, "Land ahead") {
+		t.Errorf("steering for an island: %q", got)
+	}
+	put(rules.Vec{X: 2, Y: -11}, 0)
+	if got := d.advice(); !strings.Contains(got, "Press 2 for half sail") {
+		t.Errorf("steering for a shoal at full sail: %q", got)
+	}
+	gs.handleKeyPress("2")
+	if got := d.hazard(); got != "" {
+		t.Errorf("a sloop at half sail is warned of a shoal: %q", got)
+	}
+
+	put(rules.Vec{X: 0, Y: -2}, 90)
+	d.now.Hidden, d.now.Clear, d.now.ClearIn = 4, .4, 6
+	if got := d.advice(); !strings.Contains(got, "Stay hidden 6 s more") {
+		t.Errorf("behind land: %q", got)
+	}
+	if got := d.blocked(rules.Port); got != "Out of sight" {
+		t.Errorf("guns say %q", got)
+	}
+	before := len(d.effects)
+	d.tell(rules.Moment{Kind: rules.Aground, Actor: rules.B, Unseen: true})
+	if len(d.effects) != before {
+		t.Error("a hidden ship's grounding was shown")
+	}
+}

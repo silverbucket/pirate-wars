@@ -19,9 +19,9 @@ const (
 	StepSeconds    = .25
 	stepsPerSecond = 4
 	// RulesID names these rules. An unfinished fight restarts under new ones.
-	RulesID = "duel-4"
+	RulesID = "duel-5"
 	// SetupVersion is the shape of a Setup.
-	SetupVersion = 4
+	SetupVersion = 5
 
 	hullRadius = .35
 )
@@ -41,6 +41,7 @@ type Vec struct{ X, Y float64 }
 func (v Vec) Add(w Vec) Vec          { return Vec{v.X + w.X, v.Y + w.Y} }
 func (v Vec) Sub(w Vec) Vec          { return Vec{v.X - w.X, v.Y - w.Y} }
 func (v Vec) Scale(k float64) Vec    { return Vec{v.X * k, v.Y * k} }
+func (v Vec) snap() Vec              { return Vec{snap(v.X), snap(v.Y)} }
 func (v Vec) Dot(w Vec) float64      { return float64(v.X*w.X) + float64(v.Y*w.Y) }
 func (v Vec) Length() float64        { return math.Sqrt(v.Dot(v)) }
 func (v Vec) Distance(w Vec) float64 { return v.Sub(w).Length() }
@@ -125,6 +126,7 @@ type Setup struct {
 	Seed        uint64
 	Ships       [2]Ship
 	Wind        Wind
+	Sea         Sea
 	NoRake      bool // measure the fight without raking
 }
 
@@ -139,7 +141,11 @@ func (s Setup) Validate() error {
 	if s.Wind.Strength < 0 || s.Wind.Strength > 3 || !finite(s.Wind.Downwind) {
 		return errors.New("battle: impossible wind")
 	}
+	if err := s.Sea.validate(); err != nil {
+		return err
+	}
 	for _, ship := range s.Ships {
+		_, ashore := s.Sea.ashore(ship.Position)
 		switch {
 		case ship.ShipID == "" || ship.CaptainID == "":
 			return errors.New("battle: ship or captain has no ID")
@@ -147,6 +153,8 @@ func (s Setup) Validate() error {
 			return fmt.Errorf("battle: unknown hull %q", ship.Hull)
 		case !finite(ship.Position.X) || !finite(ship.Position.Y) || !finite(ship.Heading):
 			return errors.New("battle: ship has no position")
+		case ashore:
+			return errors.New("battle: ship starts on land")
 		case ship.Trim < Furled || ship.Trim > Full:
 			return errors.New("battle: unknown trim")
 		case !finite(ship.H) || !finite(ship.S) || ship.H <= 0 || ship.H > 100 || ship.S < 0 || ship.S > 100:
@@ -168,6 +176,9 @@ func (s Setup) Validate() error {
 	}
 	if s.Ships[A].Position.Distance(s.Ships[B].Position) < 2*hullRadius {
 		return errors.New("battle: ships start on top of each other")
+	}
+	if !s.Sea.Clear(s.Ships[A].Position, s.Ships[B].Position) {
+		return errors.New("battle: ships start out of sight")
 	}
 	return nil
 }
@@ -195,7 +206,9 @@ type Kind string
 const (
 	Entry      Kind = "entry"
 	Contact    Kind = "contact"
-	Gauge      Kind = "gauge" // Actor now holds the weather gauge
+	Ashore     Kind = "ashore"  // Actor has run against land
+	Aground    Kind = "aground" // Actor has touched a shoal. Harm is what it did.
+	Gauge      Kind = "gauge"   // Actor now holds the weather gauge
 	Finish     Kind = "finish"
 	Fire       Kind = "fire"
 	Miss       Kind = "miss"
@@ -228,6 +241,7 @@ type Moment struct {
 	Harm         Harm
 
 	Person string // the officer hit
+	Unseen bool   // land hid Actor from the other ship
 
 	// Boarding
 	Attack, Defence float64
@@ -238,7 +252,8 @@ type Moment struct {
 type Cause string
 
 const (
-	Escaped     Cause = "escaped" // the ships lost touch
+	Escaped     Cause = "escaped"    // the ships lost touch
+	LostSight   Cause = "lost sight" // one slipped away behind land
 	Destroyed   Cause = "destroyed"
 	Surrendered Cause = "surrendered"
 	Boarded     Cause = "boarded"
@@ -310,6 +325,8 @@ type ship struct {
 	torn          bool // sails have fallen to 25
 	outcome       Outcome
 	touching      bool
+	beached       int // steps before running ashore is news again
+	ground        bottom
 }
 
 // Fight is a duel in progress.
@@ -321,8 +338,11 @@ type Fight struct {
 	orders   [][2]Orders
 	pending  []Moment
 
-	gauge   int // which side is to windward: 1 A, -1 B, 0 neither
-	apart   int // steps beyond escape range
+	gauge   int         // which side is to windward: 1 A, -1 B, 0 neither
+	apart   int         // steps beyond escape range
+	hidden  int         // steps with land between the ships
+	lost    int         // steps hidden and too far off to be found at once
+	seen    [2]ShipView // each ship as the other last saw her
 	shots   []volley
 	grapple grapple
 	rolls   *rand.Rand
@@ -357,6 +377,7 @@ func New(s Setup) (*Fight, error) {
 		f.note(Entry, Side(i))
 	}
 	f.gauge = f.weather()
+	f.look()
 	return f, nil
 }
 
@@ -365,7 +386,7 @@ func (f *Fight) note(k Kind, actor Side) {
 }
 
 func (f *Fight) moment(m Moment) {
-	m.Step, m.Range = f.step, snap(m.Range)
+	m.Step, m.Range, m.Unseen = f.step, snap(m.Range), f.hidden > 0
 	f.pending = append(f.pending, m)
 }
 
@@ -420,6 +441,7 @@ func (f *Fight) Step(a, b Orders) []Moment {
 	}
 	if !locked {
 		f.move()
+		f.ground()
 	}
 	f.step++
 	for i := range f.ships {
@@ -434,10 +456,23 @@ func (f *Fight) Step(a, b Orders) []Moment {
 	f.board()
 	f.melee()
 	f.offer()
+	f.look()
 	f.judge()
 	moments := f.pending
 	f.pending = nil
 	return moments
+}
+
+// look keeps each captain's last sight of the other. Land hides everything.
+func (f *Fight) look() {
+	if !f.setup.Sea.Clear(f.ships[A].pos, f.ships[B].pos) {
+		f.hidden++
+		return
+	}
+	f.hidden = 0
+	for i := range f.seen {
+		f.seen[i] = f.ships[i].view()
+	}
 }
 
 // weather reports who holds the weather gauge. Within half a length of
@@ -461,7 +496,7 @@ func (f *Fight) judge() {
 	if f.over() || f.grapple.on {
 		return
 	}
-	if g := f.weather(); g != f.gauge {
+	if g := f.weather(); g != f.gauge && f.hidden == 0 {
 		f.gauge = g
 		if g != 0 {
 			f.note(Gauge, map[int]Side{1: A, -1: B}[g])
@@ -469,7 +504,10 @@ func (f *Fight) judge() {
 	}
 	gap := f.ships[A].pos.Distance(f.ships[B].pos)
 	f.apart = tally(f.apart, gap >= escapeRange)
+	f.lost = tally(f.lost, f.hidden > 0 && gap >= lostRange)
 	switch {
+	case f.lost >= lostSteps && len(f.shots) == 0:
+		f.finish(LostSight)
 	case f.apart >= escapeSteps && len(f.shots) == 0:
 		f.finish(Escaped)
 	case f.step >= limitSteps && len(f.shots) == 0:

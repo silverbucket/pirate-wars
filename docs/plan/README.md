@@ -51,7 +51,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 14 | BD-7 | The chase, the silence, the turning points | BD-3, BD-4 | planned |
 | 15 | NC-5 | Boarding | NC-4 | playable |
 | 16 | BD-5 | The victory scene | BD-1, NC-5 | planned |
-| 17 | NC-6 | Islands and shoals in the fight | NC-5 | planned |
+| 17 | NC-6 | Islands and shoals in the fight | NC-5 | playable |
 | | **Gate 3: the owner plays a full duel** | | | |
 | | **Stage C · It counts** | | | |
 | 18 | CR-2 | Five officer posts, one crew screen | – | playable |

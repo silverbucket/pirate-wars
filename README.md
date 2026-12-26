@@ -133,7 +133,13 @@ game. It stands apart from your voyage, and nothing in it is saved.
   she can't hook on.
 * She gives up when her resolve runs out. So does your crew. **Y** surrenders
   your ship.
-* You can also get away. Stay 7.5 ship lengths off for six seconds. She is
+* Two of the six starts are among islands. Land stops shot and hides ships.
+  Get behind an island, four lengths off or more, and stay hidden for ten
+  seconds to get away. A **?** marks where you last saw her.
+* The pale water is shallow. Your sloop crosses it safely at half sail and
+  scrapes 1 hull in each patch under full sail. The brig loses more, and sticks for
+  a while. Red dots on your course mean trouble ahead.
+* You can also outrun her. Stay 7.5 ship lengths off for six seconds. She is
   faster downwind. Your sloop is faster close to the wind.
 * **P** pauses. Orders given while paused apply when you resume.
   **F** halves the speed. **R** restarts and **Esc** returns to

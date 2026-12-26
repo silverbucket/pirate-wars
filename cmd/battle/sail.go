@@ -2,7 +2,10 @@ package battle
 
 import "math"
 
-const fendOff = .02 // L a step that touching hulls are pushed apart
+const (
+	fendOff  = .02 // L a step that touching hulls are pushed apart, or off a shore
+	polesOff = .8  // how well a ship against the land turns, as if she had way on
+)
 
 // Hull is a class of ship. docs/plan/01-naval-combat.md owns these numbers.
 type Hull string
@@ -84,7 +87,11 @@ func (s *ship) drive(w Wind) float64 {
 func (s *ship) sail(w Wind) {
 	limit := 0.
 	if s.trim != Furled || s.speed >= .02 {
-		limit = hulls[s.hull].turn * (.25 + float64(.75*s.sailing())) * (.22 + float64(.78*min(1, s.speed/.16))) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
+		way := min(1, s.speed/.16)
+		if s.ground.shore > 0 {
+			way = max(way, polesOff)
+		}
+		limit = hulls[s.hull].turn * (.25 + float64(.75*s.sailing())) * (.22 + float64(.78*way)) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
 	}
 	turn := max(-limit, min(limit, Turn(s.heading, s.ordered)))
 	s.heading = Compass(snap(s.heading + turn))
@@ -130,9 +137,14 @@ func (f *Fight) move() {
 			s.trim = Furled
 			s.ordered = s.heading
 		}
-		s.sail(f.setup.Wind)
-		to := s.pos.Add(Forward(s.heading).Scale(s.speed * StepSeconds))
-		next[i] = Vec{snap(to.X), snap(to.Y)}
+		to, ashore := s.glide(f.setup.Wind, f.setup.Sea)
+		next[i] = to.snap()
+		if ashore && s.beached == 0 {
+			f.note(Ashore, Side(i))
+		}
+		if s.beached = max(0, s.beached-1); ashore {
+			s.beached = 5 * stepsPerSecond
+		}
 	}
 	gap := next[A].Distance(next[B])
 	was := f.ships[A].pos.Sub(f.ships[B].pos)
@@ -144,8 +156,12 @@ func (f *Fight) move() {
 			way := Forward(s.heading).Scale(s.speed)
 			way = way.Sub(out.Scale(min(0, way.Dot(out))))
 			s.speed = snap(way.Length())
-			to := s.pos.Add(way.Scale(StepSeconds)).Add(out.Scale(fendOff))
-			s.pos = Vec{snap(to.X), snap(to.Y)}
+			to := s.pos.Add(way.Scale(StepSeconds)).Add(out.Scale(fendOff)).snap()
+			if _, ashore := f.setup.Sea.ashore(to); ashore || s.ground.stuck > 0 {
+				s.speed = 0 // nowhere to be pushed to
+			} else {
+				s.pos = to
+			}
 			if !s.touching {
 				s.touching = true
 				f.note(Contact, Side(i))
@@ -157,6 +173,23 @@ func (f *Fight) move() {
 		s := &f.ships[i]
 		s.pos = next[i]
 		s.touching = s.touching && gap < 2.5*hullRadius
+	}
+}
+
+// ground bills each ship for the shoal she has sailed onto.
+func (f *Fight) ground() {
+	for i := range f.ships {
+		s := &f.ships[i]
+		was, nerve := s.ground.stuck, s.r
+		cost := min(s.h, s.sound(f.setup.Sea))
+		if cost == 0 && s.ground.stuck <= was {
+			continue
+		}
+		m := Moment{Kind: Aground, Actor: Side(i), At: s.pos, Harm: Harm{Hull: cost}}
+		s.h = snap(s.h - cost)
+		s.r = snap(max(0, s.r-snap(m.Harm.nerve())))
+		s.rally(nerve)
+		f.moment(m)
 	}
 }
 

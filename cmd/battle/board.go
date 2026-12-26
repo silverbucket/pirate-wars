@@ -100,7 +100,7 @@ func (f *Fight) board() {
 	for i := range f.ships {
 		s := &f.ships[i]
 		s.rebuff = max(0, s.rebuff-1)
-		s.held = tally(s.held, boards(s.view(), f.ships[1-i].view()) == Clear)
+		s.held = tally(s.held, f.hidden == 0 && boards(s.view(), f.ships[1-i].view()) == Clear)
 		held[i] = s.held
 	}
 	by := A
