@@ -100,8 +100,9 @@ func (gs *GameState) careerScreen() overlayScreen {
 		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Notoriety %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
+			{label: "BANKED", value: fmt.Sprintf("%dg", gs.banked)},
 			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
-			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.hold.Gold-gs.stores.Arrears-gs.purse)},
+			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.totalGold()-gs.stores.Arrears-gs.purse)},
 		}},
 	}
 	crew := overlayRow{kind: rowCallout, height: 80, icon: anchorIcon, text: "You sailed without officers", subtext: fmt.Sprintf("%d hands", c.Hands)}

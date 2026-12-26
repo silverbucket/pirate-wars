@@ -20,6 +20,7 @@ func TestYearAshoreMatchesOrdinaryTicks(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		gs := newVoyage(zap.NewNop().Sugar(), 42)
 		gs.changeStanding("Spanish", -2)
+		gs.banked = 180
 		return gs
 	}
 
@@ -59,7 +60,7 @@ func TestYearAshoreMatchesOrdinaryTicks(t *testing.T) {
 		if got.Tick != year || gs.captainAge() != careerAge+1 || got.Relations != want.Relations {
 			t.Fatalf("limit %d ended at %s with standings %+v", limit, gs.dateLine(), got.Relations)
 		}
-		if got.Player.Position != before.Player.Position || got.Gold != before.Gold || *got.Stores != *before.Stores || got.Company.Experience != before.Company.Experience {
+		if got.Player.Position != before.Player.Position || got.Gold != before.Gold || got.Banked != 180 || *got.Stores != *before.Stores || got.Company.Experience != before.Company.Experience {
 			t.Fatalf("limit %d sailed, fed, trained or paid the absent crew", limit)
 		}
 		if got.Wind != want.Wind || got.Strength != want.Strength || !bytes.Equal(got.WindSource, want.WindSource) {

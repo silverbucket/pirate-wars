@@ -65,8 +65,8 @@ func (gs *GameState) record(entry logEntry) {
 }
 
 func (gs *GameState) logScreen() overlayScreen {
-	delta := gs.hold.Gold - gs.purse
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Departure purse   %d gold     ·     Voyage total   %+d gold", gs.purse, delta)}}
+	delta := gs.totalGold() - gs.purse
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Departure purse   %d gold     ·     Banked   %dg     ·     Voyage total   %+d gold", gs.purse, gs.banked, delta)}}
 	if len(gs.history) == 0 {
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,

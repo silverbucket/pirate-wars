@@ -295,6 +295,11 @@ unsold goods. Completed sales stay in your purse.
 
 ## Home port
 
+At a friendly port in home waters, press **S**, **O**, then **D** to
+bank all but 40 gold. A larger wage reserve stays aboard. Press **W**
+at any open port in home waters to withdraw everything. The strongbox
+is free and needs no warehouse. Only gold aboard pays bills.
+
 At the shipwright press **O** and **B** to establish a home port for
 4 gold. Its warehouse holds five goods. Store rum, powder or cloth
 with **1**, **2** or **3**. Load them back aboard with **4**, **5**

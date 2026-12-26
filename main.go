@@ -74,6 +74,7 @@ type GameState struct {
 	hideout        hideout
 	fleet          tradeSloop
 	home           homePort
+	banked         int
 	order          fleetOrder
 	companyPage    companyPage
 	heroIndex      int

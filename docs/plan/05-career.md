@@ -25,7 +25,8 @@ All **[code]** unless marked.
 | Area | Where | Today | Verdict |
 | --- | --- | --- | --- |
 | Clock | `cmd/economy/calendar.go` `DateAt`, `clock.go` `Clock` | 240 ticks per month, shown as `March 1690`. Log entries and deadlines add the day. A test rejects clock times in any game text. | **Done** (CA-1) |
-| World step | `main.go` `processTick` | Runs only at sea and unpaused. Reading a screen is free. | Keep |
+| World step | `main.go` `processTick`, `months.go` `passMonths` | Reading a screen is free. Time ashore runs ordinary world ticks without feeding or paying the absent crew. | [Year checked](evidence/year-ashore.md) |
+| Strongbox | `strongbox.go`, `home_port.go` | Friendly home-waters ports bank spare gold above 40g or a larger wage reserve. Any open port in home waters can return it. | [Playable](evidence/strongbox.md) (CA-4 first half) |
 | Age | `birthday.go` `age`, `birthdayTick`, `character.go` `generatedCharacter` | Captains start at 20 and officers at 18 to 45. Everyone turns a year older each 1 March. The captain’s birthday is one line in the log. | **Done** (CA-1). Decade scenes follow in CA-8. |
 | Faces | `portrait.go` `captainPortrait`, `castPortraits` | Eight sheets show each captain at five ages, switching at 28, 36, 44 and 52. Officers have one portrait each and keep it. A mate who takes command keeps that single portrait. | **Done** (CA-1) |
 | Goals | `career.go` `goalFor`, `recognizeAmbition` | Five small titles, such as three letters or two wrecks | Replace with renown. Reuse the tasks as early deeds. |

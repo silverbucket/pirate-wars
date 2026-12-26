@@ -557,7 +557,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		})
 	}
 	rows = append(rows, gs.capstanRow())
-	actions = append(actions, overlayAction{label: "Home port (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }})
+	actions = append(actions, overlayAction{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }})
 	actions = append(actions, overlayAction{label: "Fleet (L)", style: btnInfo, do: gs.openFleet})
 	actions = append(actions, overlayAction{
 		label: "Back (Esc)",
