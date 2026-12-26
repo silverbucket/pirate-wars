@@ -19,9 +19,9 @@ const wakeSteps = 80
 
 func duelHelm(side int) image.Rectangle {
 	if side < 0 {
-		return image.Rect(486, 650, 586, 698)
+		return image.Rect(486, 648, 586, 682)
 	}
-	return image.Rect(694, 650, 794, 698)
+	return image.Rect(694, 648, 794, 682)
 }
 
 // duelChoice is a button on the card that ends a fight.
@@ -40,14 +40,20 @@ func (gs *GameState) duelButtons() []button {
 			r, shown = duelHelm(1), "Stbd (D)"
 		case "Full sail", "Half sail", "Furl":
 			i := int(rules.Full) - map[string]int{"Full sail": 2, "Half sail": 1, "Furl": 0}[item.label]
-			r = image.Rect(486+i*104, 706, 586+i*104, 738)
+			r = image.Rect(486+i*104, 687, 586+i*104, 715)
 			if d.trim() == rules.Full-rules.Trim(i) {
 				style = btnSuccess
 			}
 		case "Round", "Chain", "Grape":
 			i := map[string]int{"Round": 0, "Chain": 1, "Grape": 2}[item.label]
-			r = image.Rect(486+i*104, 752, 586+i*104, 784)
+			r = image.Rect(486+i*104, 720, 586+i*104, 748)
 			if d.nextShot() == rules.Round+rules.Shot(i) {
+				style = btnSuccess
+			}
+		case "Sailing", "Gunnery", "Repairs":
+			i := map[string]int{"Sailing": 0, "Gunnery": 1, "Repairs": 2}[item.label]
+			r = image.Rect(486+i*104, 753, 586+i*104, 781)
+			if duty := d.duty(); i == 2 && duty.Mends() || duty == rules.SailFirst+rules.Duty(i) && i < 2 {
 				style = btnSuccess
 			}
 		case "Pause", "Slower", "Restart", "Title":
@@ -467,8 +473,10 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	drawCondition(dst, 20, "Your sloop", v.You)
 	drawTextFace(dst, fmt.Sprintf("%.0f%% speed, %.0f° off wind", 100*v.You.Speed/v.You.Hull.Speed(135), v.Wind.OffWind(v.You.Heading)), 20, 756, gfx.FaceSmall(), colorTextMuted)
 	drawTextFace(dst, gaugeText(v), 20, 773, gfx.FaceSmall(), colorTextMuted)
-	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 654, menuLabel, menuGold)
-	drawTextCentered(dst, "HELM", 640, 684, gfx.FaceMicro(), colorTextMuted)
+	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 648, menuLabel, menuGold)
+	drawTextCentered(dst, "HELM", 640, 672, gfx.FaceMicro(), colorTextMuted)
+	drawTextCentered(dst, d.crewLine(), 640, 784, gfx.FaceSmall(), colorTextMuted)
+	drawTextRight(dst, fmt.Sprintf("Repair kits: %d", v.You.Kits), 226, 773, gfx.FaceSmall(), colorTextMuted)
 	drawCondition(dst, 1050, rivals[d.rival].ship, v.Foe)
 	trend, ink := "holding", color.Color(colorTextMuted)
 	if g := d.gaining(); g > .02 {

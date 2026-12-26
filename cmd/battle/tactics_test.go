@@ -37,6 +37,25 @@ func until50(v View) Shot {
 	return Round
 }
 
+// mendsAt spends kits on the hull once it falls so far, when she can't fire.
+func mendsAt(hull float64) func(View) Duty {
+	return func(v View) Duty {
+		if v.You.H <= hull && v.You.Kits > 0 {
+			return MendHull
+		}
+		return Steady
+	}
+}
+
+// shuffle works the guns while a side is loading and mends otherwise. If it
+// beat mending in one go, the best play would be busywork.
+func shuffle(v View) Duty {
+	if v.You.Load[Port] < 1 || v.You.Load[Starboard] < 1 {
+		return GunsFirst
+	}
+	return mendsAt(90)(v)
+}
+
 func grapeInside(v View) Shot {
 	if v.Range < 1.6 {
 		return Grape
@@ -92,6 +111,9 @@ func thought(p planner) func() helm {
 					}
 				}
 			}
+			if p.crew != nil {
+				o.Crew = p.crew(v)
+			}
 			return o
 		}
 	}
@@ -124,6 +146,10 @@ var tactics = map[string]func() helm{
 	"cross, chain first":    without(func(p *planner) { p.loads, p.sails = until50, 1 }),
 	"grape rush":            without(func(p *planner) { p.loads, p.likes, p.close = always(Grape), 1, .1 }),
 	"cross, grape close in": without(func(p *planner) { p.loads = grapeInside }),
+	"cross, mend at 50":     without(func(p *planner) { p.crew = mendsAt(50) }),
+	"cross, mend at 90":     without(func(p *planner) { p.crew = mendsAt(90) }),
+	"cross, guns first":     without(func(p *planner) { p.crew = func(View) Duty { return GunsFirst } }),
+	"cross, shuffle hands":  without(func(p *planner) { p.crew = shuffle }),
 	"tail and turn":         tailAndTurn,
 	"jam alongside":         jamAlongside,
 	"quarter, grape":        quarter(Grape),
@@ -231,7 +257,7 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 			s := at[name]
 			s.Seed, s.NoRake, s.Ships[B].Skill = seed, !rake, skill
 			if skill == runaway {
-				s.Ships[B].Skill, s.Ships[B].Flees = 3, true
+				s.Ships[B].Skill, s.Ships[B].Flees, s.Ships[B].Kits = 3, true, 1
 				for i := range s.Ships {
 					s.Ships[i].Position = s.Ships[i].Position.Scale(chase)
 				}
@@ -307,13 +333,13 @@ func allTactics() []string {
 
 // TestComparison is the staged comparison in section 7 of
 // docs/plan/01-naval-combat.md. Tune on the first 60 seeds. Look at the
-// fresh ones only to check a finished change. Each takes about four minutes. Skill 0 is
+// fresh ones only to check a finished change. Each takes about five minutes. Skill 0 is
 // a ship that runs:
 //
 //	DUEL=tuning go test ./cmd/battle -run Comparison -v
 //	DUEL=fresh go test ./cmd/battle -run Comparison -v
 func TestComparison(t *testing.T) {
-	from, ok := map[string]uint64{"tuning": 0, "fresh": 600}[os.Getenv("DUEL")]
+	from, ok := map[string]uint64{"tuning": 0, "fresh": 1200}[os.Getenv("DUEL")]
 	if !ok {
 		t.Skip("set DUEL=tuning or DUEL=fresh to sail every seed")
 	}
@@ -382,6 +408,10 @@ func TestAbleCaptainPunishesTricks(t *testing.T) {
 		if r := rows[name]; !strings.HasPrefix(name, "cross") && 2*r.wins > cross.wins {
 			t.Errorf("%q wins %.0f%%, more than half as often as crossing her stern", name, pct(r.wins, r.n))
 		}
+	}
+	// One order in a tight spot should help. Busywork shouldn't.
+	if r, once := rows["cross, shuffle hands"], rows["cross, mend at 90"]; r.wins > once.wins+2 {
+		t.Errorf("moving hands for every shot won %d of %d, against %d for mending in one go", r.wins, r.n, once.wins)
 	}
 }
 

@@ -47,7 +47,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 10 | NC-3 | Chain and grape, split damage | NC-2 | playable |
 | 11 | BD-3 | Smoke, scars, torn sails, falling colours | NC-2 | planned |
 | 12 | BD-4 | Cannon and other sounds | BD-3 | planned |
-| 13 | NC-4 | Moving crew between jobs | NC-3 | planned |
+| 13 | NC-4 | Moving crew between jobs | NC-3 | playable |
 | 14 | BD-7 | The chase, the silence, the turning points | BD-3, BD-4 | planned |
 | 15 | NC-5 | Boarding | NC-4 | planned |
 | 16 | BD-5 | The victory scene | BD-1, NC-5 | planned |
@@ -66,7 +66,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 26 | ES-2 | No dead ends | ES-1 | planned |
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | planned |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
-| 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect waits for NC-4 |
+| 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect can start |
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | planned |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | planned |

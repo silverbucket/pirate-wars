@@ -76,6 +76,7 @@ func (c *captain) decide(v View) Orders {
 			o.Next[b] = c.wants(v)
 		}
 	}
+	o.Crew = c.duty(v)
 	if !c.awake || v.Step < c.next {
 		return o
 	}
@@ -126,6 +127,22 @@ func (c *captain) wants(v View) Shot {
 		return Chain
 	}
 	return Round
+}
+
+// duty sends hands to repairs when the ship can't go on without them. A
+// green captain never thinks of it.
+func (c *captain) duty(v View) Duty {
+	switch {
+	case c.skill == 1 || v.You.Kits == 0 && !v.You.Duty.Mends():
+		return Steady
+	case c.style.flee > 0 && v.You.S < 25:
+		return MendSails
+	case v.You.H < 40:
+		return MendHull
+	case v.You.Duty.Mends():
+		return SailFirst // out of the worst danger, so keep the other kit
+	}
+	return Steady
 }
 
 // course tries each heading a few seconds ahead and scores what it leads to.

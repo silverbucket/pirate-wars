@@ -19,9 +19,9 @@ const (
 	StepSeconds    = .25
 	stepsPerSecond = 4
 	// RulesID names these rules. An unfinished fight restarts under new ones.
-	RulesID = "duel-2"
+	RulesID = "duel-3"
 	// SetupVersion is the shape of a Setup.
-	SetupVersion = 2
+	SetupVersion = 3
 
 	hullRadius = .35
 )
@@ -107,6 +107,7 @@ type Ship struct {
 	MakingWay         bool
 	H, S, G           float64  // hull, sails and guns remaining, 0-100
 	Hands, Ready      int      // aboard, and fit to work
+	Kits              int      // for repairs, 0-3
 	Officers          []string // person IDs
 	Morale            float64  // 0-100
 	Skill             int      // of the captain, 1-5
@@ -152,6 +153,8 @@ func (s Setup) Validate() error {
 			return errors.New("battle: guns out of range")
 		case ship.Ready < 1 || ship.Ready > ship.Hands:
 			return errors.New("battle: nobody fit to sail")
+		case ship.Kits < 0 || ship.Kits > mostKits:
+			return errors.New("battle: repair kits out of range")
 		case ship.Morale < 0 || ship.Morale > 100:
 			return errors.New("battle: morale out of range")
 		case ship.Skill < 1 || ship.Skill > 5:
@@ -179,6 +182,7 @@ type Orders struct {
 	Fire    [2]bool // port, starboard
 	Load    [2]Shot // draw what is loaded and start again with this
 	Next    [2]Shot // load this after the next broadside
+	Crew    Duty    // what the hands see to first
 	Strike  bool    // haul down your colours
 }
 
@@ -195,6 +199,7 @@ const (
 	Impact     Kind = "impact"
 	LastStand  Kind = "last stand" // Actor should be asked whether to go on
 	OfficerHit Kind = "officer hit"
+	Mended     Kind = "mended" // Harm is what was put right
 	Strike     Kind = "strike"
 	Sinking    Kind = "sinking"
 )
@@ -243,6 +248,7 @@ type After struct {
 	Outcome    Outcome
 	H, S, G, R float64
 	Ready      int
+	KitsUsed   int
 	Wounds     []string // an officer's ID for each time they were hit
 }
 
@@ -270,6 +276,12 @@ type ship struct {
 	trim          Trim
 	h, s, g, r    float64
 	hands, ready  int
+	duty          Duty
+	at, walking   [stationCount]int // hands at work, and on their way to it
+	walk          int               // steps until those arrive
+	kits, used    int
+	after         Duty    // what they go back to when a repair is done
+	mended        float64 // seconds of work done on a repair
 	hurt, toll    float64 // crew points short of a hand, and of an officer's risk
 	officers      []string
 	wounds        []string
@@ -308,7 +320,8 @@ func New(s Setup) (*Fight, error) {
 	f := &Fight{setup: s, rolls: rand.New(rand.NewPCG(s.Seed, 1)), chances: rand.New(rand.NewPCG(s.Seed, 2))}
 	for i, from := range s.Ships {
 		to := &f.ships[i]
-		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready}
+		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready, kits: from.Kits, duty: SailFirst, after: SailFirst}
+		to.at = to.hull.Stations(to.duty, to.ready)
 		to.officers = slices.Sorted(slices.Values(from.Officers))
 		to.shot, to.next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
 		to.holed, to.torn = from.H <= 30, from.S <= 25
@@ -365,8 +378,8 @@ func (f *Fight) Step(a, b Orders) []Moment {
 			if o.Next[b].known() {
 				s.next[b] = o.Next[b]
 			}
-
 		}
+		s.assign(o.Crew)
 	}
 	if !f.over() && f.step < limitSteps {
 		f.fire([2]Orders{a, b})
@@ -382,7 +395,9 @@ func (f *Fight) Step(a, b Orders) []Moment {
 	f.move()
 	f.step++
 	for i := range f.ships {
+		f.ships[i].muster()
 		f.ships[i].reload()
+		f.mend(Side(i))
 	}
 	f.land()
 	f.settle()
@@ -449,7 +464,7 @@ func (f *Fight) Done() bool { return f.cause != "" }
 func (f *Fight) Result() Result {
 	r := Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
 	for i, s := range f.ships {
-		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, Wounds: s.wounds}
+		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, KitsUsed: s.used, Wounds: s.wounds}
 	}
 	return r
 }

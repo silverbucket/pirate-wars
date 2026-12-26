@@ -208,7 +208,7 @@ func TestSternRakeWorkedExample(t *testing.T) {
 // What the gun captain promises: the range limit, a turning deck, a target
 // that has lost her way.
 func TestAimAllowances(t *testing.T) {
-	you := ShipView{Hull: Sloop, Hands: 20, Crew: 20, G: 100, Load: [2]float64{1, 1}, Shot: [2]Shot{Round, Round}}
+	you := ShipView{Hull: Sloop, At: Sloop.Stations(SailFirst, 20), G: 100, Load: [2]float64{1, 1}, Shot: [2]Shot{Round, Round}}
 	for _, c := range []struct {
 		name             string
 		distance, turned float64

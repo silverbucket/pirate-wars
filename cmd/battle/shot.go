@@ -68,20 +68,6 @@ func (s Shot) harm(hits float64, to Hull, r Rake, sitting bool) Harm {
 // needs is the seconds of work it takes to load a side.
 func (h Hull) needs(s Shot) float64 { return snap(hulls[h].load * shotSpecs[s].load) }
 
-// gunners is how many hands work the guns. The sails are manned first, but two
-// always stay at the guns, so a mauled ship fights slowly and never falls dumb.
-func (s *ship) gunners() int {
-	h := hulls[s.hull]
-	return min(h.guns, max(s.ready-h.minimum, min(2, s.ready/2)))
-}
-
-// sailing and gunning are how well each is manned, up to 1.
-func (s *ship) sailing() float64 {
-	return min(1, float64(s.ready-s.gunners())/float64(hulls[s.hull].minimum))
-}
-
-func (s *ship) gunning() float64 { return float64(s.gunners()) / float64(hulls[s.hull].guns) }
-
 // crew is the ready share of the ship's company, counting part wounds.
 func (s *ship) crew() float64 { return max(0, 100*float64(s.ready)/float64(s.hands)-s.hurt) }
 
@@ -96,7 +82,7 @@ func (f *Fight) wound(side Side, points float64) {
 	s.hurt = snap(s.hurt + points)
 	for s.ready > 0 && s.hurt*float64(s.hands) >= 99.9 { // a whole hand, but for rounding
 		s.hurt = snap(s.hurt - 100/float64(s.hands))
-		s.ready--
+		s.lose()
 	}
 	// An officer stands among the hands and shares their risk.
 	s.toll = snap(s.toll + points)

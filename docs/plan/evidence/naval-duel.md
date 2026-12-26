@@ -1,12 +1,47 @@
 # The practice duel, measured
 
-NC-2 and NC-3, 26 December 2026. Rules in `cmd/battle`, open water only.
+NC-2 to NC-4, 26 December 2026. Rules in `cmd/battle`, open water only.
 
 **Every fight here was sailed by a script. No person's fights have been counted, so none of this shows the duel is fun.**
 
+## NC-4: moving the crew
+
+26 December 2026, on `feat/duel-crew`. Same method as [below](#how-it-was-run), 240 fights a row, seeds 1200–1259, which nothing was tuned on. The sloop now carries 14 hands and the brig 32, so nobody is idle at first on the sloop. Each has two repair kits, and the runaway trader has one.
+
+**One order helps, and constant orders don't.** NC-4 was to stop if the best play shuffled hands at every shot.
+
+| Crossing her stern, won (hull left) | Green | Able |
+| --- | ---: | ---: |
+| Never touch the crew | 87% (56) | 79% (46) |
+| Mend once the hull is at 90 | 93% (73) | 86% (70) |
+| Mend once the hull is at 50 | 88% (62) | 80% (54) |
+| Mend between shots, guns first while loading | 80% (58) | 83% (59) |
+| Guns first all fight | 78% (52) | 82% (44) |
+
+The tricks stay weak against the able captain: sitting behind her wins 20%, her quarter with round 15% and with grape 9%, a grape rush 6%, trading broadsides none. With raking off, crossing wins 4% and 3%.
+
+Against the runaway trader, chain first wins 44% and she gets away in 22%. Round alone wins 32% and she gets away in 48%.
+
+### What was changed, and why
+
+| First | Now | Why |
+| --- | --- | --- |
+| Move a chosen number of hands from one job to another | Three duties: sails, guns or repairs first | Three choices for one intention, repeated after each casualty |
+| A half-done repair is kept if the crew are called away | It's lost | Mending only between shots won about 88% against 82%, which rewards busywork |
+| The trader mends her sails below 50 | Below 25 | With two kits she undid the chain. Chain first won 36% against 34% for round. |
+| A captain mends until the kits are gone | Until she's above 40 hull again | A cold reviewer saw a brig use both kits when one had saved her |
+
+The reviewer also found that pressing 9 twice could spend a kit on half a point of sail, that the advice and the key disagreed on what to mend, and that casualties skipped hands on the move. All are fixed and tested. About 14 more helms that fled, mended and switched jobs were tried. None beat the able captain more than 18% of the time.
+
+### What NC-4 doesn't show
+
+- **Mending early is nearly always right.** That is a habit to learn more than a hard choice.
+- **Guns first makes little difference** until several hands are lost. It should matter more for a captain who starts with 12.
+- **Sitting behind the green captain** still wins 48%.
+
 ## NC-3: chain, grape and split damage
 
-26 December 2026, on `feat/duel-shot`. Same method as [below](#how-it-was-run), 240 fights a row, seeds 600–659. Nothing was tuned on those seeds. The numbers in the rest of this file are from NC-2.
+26 December 2026, on `feat/duel-shot`. Same method as [below](#how-it-was-run), 240 fights a row, seeds 600–659. Nothing was tuned on those seeds. The numbers below this section are from NC-2.
 
 **Crossing her stern is still the way to win**, and now by more: 85% against the green captain and 75% against the able one. With raking off it wins 7% and 2%.
 
@@ -71,7 +106,7 @@ A sloop and a brig start 4 L apart on parallel beam reaches in a fresh wind, bot
 "Cross her stern" is a planner that tries two courses over the next 20 seconds and weighs the harm each does against the harm it invites. It sees only what a player sees. It stands in for a good player and isn't in the game.
 
 ```
-DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 600-659
+DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 1200-1259
 DUEL=tuning go test ./cmd/battle -run Comparison -v
 ```
 
