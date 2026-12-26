@@ -42,6 +42,10 @@ var (
 )
 
 type GameState struct {
+	diversion                diversionOffer
+	retryDue                 int
+	waitPort                 string
+	merchantPassage          merchantPassage
 	zones                    *seaZones
 	startingBerth            common.Coordinates
 	chartSeed                uint64
@@ -257,6 +261,10 @@ func (gs *GameState) processTick() {
 // Calendar and markets precede wind, orders, movement and contacts.
 // Ship upkeep follows contact. News and deeds settle before any stop.
 func (gs *GameState) worldTick() {
+	if !gs.validPortWait(gs.waitPort, gs.retryDue) {
+		gs.waitPort, gs.retryDue = "", 0
+		gs.slowDown()
+	}
 	gs.collectStops = true
 	defer gs.finishStops()
 	defer gs.finishDeeds()
@@ -278,6 +286,9 @@ func (gs *GameState) worldTick() {
 	}
 	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
+	if gs.retryDue != 0 {
+		gs.retryPassage()
+	}
 	if near == nil && gs.nearbyWreck() != nil {
 		gs.interrupt(Stop{Reason: stopArrival, Text: "Wreck alongside", discovery: true})
 	}

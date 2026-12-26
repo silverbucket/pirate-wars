@@ -302,10 +302,19 @@ func (gs *GameState) sailWithLetter() {
 
 // sailTo heads for a port that is already marked.
 func (gs *GameState) sailTo(port string) {
+	gs.sailToPort(port, false)
+}
+
+func (gs *GameState) sailToPort(port string, short bool) {
 	gs.clearCourse()
+	gs.course.Short = short
 	if !gs.canPlotPort() {
 		points := bends(gs.player.GetPos(), gs.plannedRoute(port))
-		if len(points) == 0 || len(points) > maxWaypoints {
+		if len(points) == 0 {
+			gs.offerDiversion(port)
+			return
+		}
+		if len(points) > maxWaypoints {
 			gs.setNotice("No clear passage · Plot one on the chart (M)")
 			return
 		}

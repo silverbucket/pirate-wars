@@ -56,7 +56,7 @@ func (gs *GameState) comparePassages() {
 		avoid := gs.course.Order == "Avoid"
 		wind := gs.portRoute(port.GetID(), avoid)
 		if len(wind) == 0 {
-			gs.setNotice("No clear passage · Check traffic and orders")
+			gs.offerDiversion(port.GetID())
 			return
 		}
 		short := gs.shortPortRoute(port.GetID(), avoid)

@@ -11,9 +11,13 @@ root=$(go list .)
 go test -c -cover -o "$dir/game" .
 "$dir/game" -test.list . >"$dir/tests"
 
-# shellcheck disable=SC2046
-go test -v -cover -coverprofile="$dir/packages.cov" $(go list ./... | grep -vx "$root") >"$dir/packages.log" 2>&1 &
+# The full tactics matrix can exceed Go's 10-minute limit on Ubuntu CI.
+# Give battle its own deadline and keep its coverage in the combined report.
+go test -v -timeout 30m -cover -coverprofile="$dir/battle.cov" ./cmd/battle >"$dir/battle.log" 2>&1 &
 pids=$!
+# shellcheck disable=SC2046
+go test -v -cover -coverprofile="$dir/packages.cov" $(go list ./... | grep -Fvx -e "$root" -e "$root/cmd/battle") >"$dir/packages.log" 2>&1 &
+pids="$pids $!"
 i=0
 while [ "$i" -lt "$jobs" ]; do
 	names=$(awk -v n="$jobs" -v i="$i" 'NR % n == i' "$dir/tests" | paste -sd '|' -)

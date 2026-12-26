@@ -416,11 +416,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 	rows = append(rows,
 		overlayRow{kind: rowSection, text: fmt.Sprintf("EACH MONTH   ·   %s +%d   ·   %s −%d   ·   At current stock", industry.Product.Label(), made, industry.Demand.Label(), used)},
-		overlayRow{
-			text:   selectedSummary,
-			dim:    true,
-			height: 38,
-		},
+		gs.merchantPassageRow(selectedSummary),
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
 			{label: "Up to 5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
@@ -595,6 +591,9 @@ func (gs *GameState) buyFineSails() {
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.dockPage = p
+	if p == dockPageMerchant {
+		gs.checkMerchantPassage()
+	}
 	if p == dockPageMenu {
 		if gs.dockFocus == dockPageMenu && gs.job.accepted && gs.markedLead.TownID == gs.job.destination {
 			gs.dockFocus = dockPageRecruit
@@ -659,8 +658,8 @@ func (gs *GameState) tryOpenDock() bool {
 	if t == nil {
 		return false
 	}
-	if gs.standing(t.GetFlag()).Reopens != 0 {
-		gs.setNotice(gs.refusal(t.GetFlag()))
+	if gs.standing(t.GetFlag()).Score <= -2 {
+		gs.offerDiversion(t.GetID())
 		return false
 	}
 	gs.openDock(t)
@@ -685,6 +684,7 @@ func openDockIfAdjacent(gs *GameState, pos common.Coordinates, bw interface {
 
 // openDock enters the dock for an already-resolved town.
 func (gs *GameState) openDock(t *town.Town) {
+	gs.waitPort, gs.retryDue = "", 0
 	gs.enterDock(t)
 }
 

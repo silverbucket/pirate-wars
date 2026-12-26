@@ -44,6 +44,7 @@ const ViewTypeCareers = 17
 
 // ViewTypeBattle is the close view of a duel.
 const ViewTypeBattle = 18
+const ViewTypeDiversion = 19
 
 type Props struct {
 	scale       float64

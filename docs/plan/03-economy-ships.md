@@ -12,6 +12,8 @@ Build the race for one buyer first. Prove the second hold is worth filling befor
 
 ES-1 landed on chart 3. The 280×280 sea has 16 ports, 16 nearest-route traders and 40 ordinary shuttles. The chart shows home waters, trade lanes and pirate waters. [Try the opening encounter](evidence/smaller-sea.md). For older careers, download [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic).
 
+ES-2 checks a course before combining a purchase with departure. An incoming trader gives way in a narrow channel. If the way stays blocked, retry or divert with your goods and orders. A demand names the buyer it would close. At a refused quay you can also wait and see the cost. [Try both crossings](evidence/diversions.md).
+
 Original audit at `cdf1eaf`. The [roadmap](../ROADMAP.md) records earlier scripts. The [economy experiment](evidence/economy-prototype.md) changes the game only when its patch is applied.
 
 | Keep | Change or remove |

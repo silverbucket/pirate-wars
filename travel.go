@@ -32,7 +32,7 @@ func (gs *GameState) slowReason() string {
 	if gs.pursuit.Mode != 0 {
 		return "Normal speed while following a ship."
 	}
-	if gs.course.Active || gs.trip.Due != 0 && gs.player.GetSail() == sailing.SailFurled {
+	if gs.course.Active || (gs.waitPort != "" || gs.trip.Due != 0) && gs.player.GetSail() == sailing.SailFurled {
 		return ""
 	}
 	if gs.player.GetSail() == sailing.SailFurled {
@@ -127,6 +127,7 @@ type Stop struct {
 	Reason    stopReason
 	Level     stopLevel
 	Text      string
+	diversion string
 	discovery bool
 	logged    bool
 }
@@ -176,6 +177,8 @@ func (gs *GameState) finishStops() {
 
 func (gs *GameState) showStop(s Stop) {
 	switch {
+	case s.diversion != "":
+		gs.offerDiversion(s.diversion)
 	case s.Level == stopScreen:
 		gs.notice = notice{}
 	case s.discovery:

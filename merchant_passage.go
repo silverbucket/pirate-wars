@@ -1,0 +1,84 @@
+package main
+
+import (
+	"fmt"
+
+	"pirate-wars/cmd/economy"
+)
+
+type merchantPassage struct {
+	id, name string
+	obstacle string
+}
+
+// Traffic stands still on the merchant page. Check on entry and when signing
+// changes the mark, keeping route searches out of the draw loop.
+func (gs *GameState) checkMerchantPassage() {
+	gs.merchantPassage = merchantPassage{}
+	port := gs.markedPort()
+	if gs.dockTown == nil || port == nil || port.GetID() == gs.dockTown.GetID() {
+		return
+	}
+	p := merchantPassage{id: port.GetID(), name: port.GetName()}
+	switch {
+	case gs.standing(port.GetFlag()).Score <= -2:
+		p.obstacle = "closed"
+	case len(gs.plannedRoute(p.id)) == 0:
+		p.obstacle = "blocked"
+	}
+	if p.obstacle != "" {
+		if alt := gs.diversionPort(p.id); alt != nil {
+			p.obstacle += " · Try " + alt.GetName()
+		}
+	}
+	gs.merchantPassage = p
+}
+
+func (gs *GameState) merchantPassageRow(summary string) overlayRow {
+	row := overlayRow{text: summary, dim: true, height: 38}
+	p := gs.merchantPassage
+	if p.id == "" {
+		return row
+	}
+	good := economy.AllGoods[gs.merchantSel]
+	n, cost, _ := gs.previewBuyTrade(gs.dockTown.Market(), good)
+	switch {
+	case p.obstacle != "":
+		row.text = p.name + " " + p.obstacle + " · B Buy only"
+		row.buttons = []overlayAction{{label: "Options (N)", style: btnInfo, do: gs.buyAndSail}}
+	case gs.company.helmsman() == nil || !gs.canPlotPort():
+		row.text = p.name + " · B Buy only · Steer by hand or train a navigator"
+	case n > 0:
+		row.text = fmt.Sprintf("%d %s for %dg · To %s · B Buy only", n, good.Label(), cost, p.name)
+		row.buttons = []overlayAction{{label: "Buy and sail (N)", style: btnPrimary, do: gs.buyAndSail}}
+	}
+	return row
+}
+
+func (gs *GameState) buyAndSail() {
+	seen := gs.merchantPassage
+	if gs.dockPage != dockPageMerchant || gs.dockTown == nil || seen.id == "" {
+		return
+	}
+	gs.checkMerchantPassage()
+	p := gs.merchantPassage
+	if p.id != seen.id {
+		return
+	}
+	if p.obstacle != "" {
+		gs.offerDiversion(p.id)
+		return
+	}
+	// Never turn an Options click into a purchase if the passage cleared.
+	if seen.obstacle != "" || gs.company.helmsman() == nil || !gs.canPlotPort() {
+		return
+	}
+	good := economy.AllGoods[gs.merchantSel]
+	before := gs.hold.Cargo.Amount(good)
+	gs.buyGoodAtDock(good)
+	if gs.hold.Cargo.Amount(good) > before {
+		gs.closeDock()
+		gs.paused = false
+		gs.sailTo(p.id)
+	}
+}
