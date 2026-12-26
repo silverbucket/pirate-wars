@@ -181,6 +181,21 @@ func TestMain(m *testing.M) {
 		gs:  base(),
 		dir: dir,
 		shots: []shotSpec{
+			{name: "pursuit-card", setup: func(gs *GameState) {
+				*gs = *base()
+				ship := &gs.npcs.GetList()[0]
+				ship.AppointCaptain("Captain Falk The Cutthroat of Isle of Rackham")
+				pos := gs.player.GetPos()
+				ship.SetPos(common.Coordinates{X: pos.X + 3, Y: pos.Y + 2})
+				gs.pursuit = pursuit{ID: ship.GetID(), Mode: intercept, Trend: 1}
+			}},
+			{name: "pursuit-longest-name", setup: func(gs *GameState) {
+				gs.quarry().AppointCaptain("First Mate Shauntelle \"Soft Heart\" Woolworth of Isle of Klappertown Harbour")
+			}},
+			{name: "pursuit-alongside", setup: func(gs *GameState) {
+				pos := gs.player.GetPos()
+				gs.quarry().SetPos(common.Coordinates{X: pos.X + 1, Y: pos.Y + 1})
+			}},
 			{name: "scene-defeat-long-name", setup: func(gs *GameState) {
 				*gs = *base()
 				gs.beginBattleVoyage()
