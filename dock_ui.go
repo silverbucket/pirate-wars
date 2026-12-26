@@ -461,10 +461,10 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	}
 
 	if w := gs.localWreck(); w != nil {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Wreck · " + tileBearing(gs.player.GetPos(), w.pos), subtext: fmt.Sprintf("Strongbox · %dg · Furl (3) alongside and press Enter.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "There’s a wreck " + tilesAway(gs.player.GetPos(), w.pos) + " of here", subtext: fmt.Sprintf("Its strongbox holds %dg. Pull alongside, furl your sails (3) and press Enter to take it.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
 	}
 	if !gs.company.hasGlass() {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it. It shows cargo and hands, and spots ships a tile farther.", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A fisher is giving away a brass spyglass", subtext: "It’s free. Examine a ship (X) to see its cargo and crew. On a hunt, you spot ships a tile farther.", buttons: []overlayAction{{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass}}})
 	}
 	if row, ok := gs.contrabandRow(); ok {
 		rows = append(rows, row)
@@ -473,20 +473,20 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	if gs.tavernRumor.TownID != "" {
 		port := gs.towns.GetByID(gs.tavernRumor.TownID)
 		if port != nil && gs.tavernRumor.Deal != "" {
-			course := port.GetName() + "   ·   " + bearingTo(gs.player.GetPos(), port)
+			course := port.GetName() + " is " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". "
 			switch {
 			case gs.tavernRumor == gs.markedLead:
-				course += "   ·   Marked. Press M at sea to see it."
+				course += "Marked. Press M at sea to see it."
 			case gs.markedPort() != nil:
-				course += "   ·   Marking it replaces your current chart mark."
+				course += "Marking it replaces your current chart mark."
 			default:
-				course += "   ·   Mark it to see its direction at sea."
+				course += "Mark it to see its direction at sea."
 			}
 			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, height: 98, text: gs.tavernRumor.Deal, subtext: gs.tavernRumor.Detail, detail: course})
 		} else if port != nil && gs.tavernRumor != gs.markedLead {
-			detail := bearingTo(gs.player.GetPos(), port) + "   ·   Mark this port to see its direction at sea."
+			detail := "It’s " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". Mark this port to see its direction at sea."
 			if gs.markedPort() != nil {
-				detail += "   ·   Replaces your current chart mark"
+				detail += " This replaces your current chart mark."
 			}
 			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, text: port.GetName(), subtext: detail})
 		}
