@@ -590,6 +590,8 @@ What building the panel settled:
 - **Today's clash and boarding count as victories**, like the battle at the helm.
 - **Breaking off from the same ship twice in a row teaches nothing.** Otherwise it could be farmed.
 - **Nobody can be paid off yet,** so that part of the check has nothing to test.
+- **Where people stand is no choice.** With 12 hands, guns first won 83% of 360 scripted duels between sloops, the same as sails first. Fourteen hands won 91%. So the panel shows how well the ship is crewed and what to do next, with nothing to assign.
+- **The panel takes its places and reload time from the battle rules.** Battles ignore the capstan, so a fitted ship still shows eight places at the sails.
 - **Being short of sail hands costs more than before.** One hand short is 13% slower instead of 8%. One hand alone sails at an eighth of full speed.
 
 **CR-2 · Five posts, one screen.**

@@ -7,6 +7,7 @@ import (
 
 	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 )
@@ -26,23 +27,51 @@ func TestExperienceTables(t *testing.T) {
 	}
 }
 
-func TestMusterFillsSailsThenGunsThenDeck(t *testing.T) {
-	c := shipCompany{}
-	for hands, want := range map[int]muster{1: {1, 0, 0}, 8: {8, 0, 0}, 12: {8, 4, 0}, 15: {8, 6, 1}, 20: {8, 6, 6}} {
-		c.Hands = hands
-		if got := c.muster(); got != want {
-			t.Errorf("%d hands stand %+v, want %+v", hands, got, want)
+// The page must give the same places and reload time as the fight itself.
+func TestMusterMatchesBattle(t *testing.T) {
+	for _, hands := range []int{1, 8, 12, 14, 20} {
+		gs := seaBattle(t)
+		c := &gs.company
+		c.Hands, c.Wounded, c.Sick = hands, 0, 0
+		setup := gs.battleSetup(gs.npcs.GetByID(gs.pursuit.ID))
+		fight, err := rules.New(setup)
+		if err != nil {
+			t.Fatal(err)
+		}
+		you := fight.View(rules.A).You
+		sails, guns, reserve := gs.stations(c.readyHands())
+		if you.At[rules.Sails] != sails || you.At[rules.Guns] != guns || you.At[rules.Deck] != reserve {
+			t.Errorf("%d hands: the page shows %d/%d/%d, the fight %v", hands, sails, guns, reserve, you.At)
+		}
+		if want := you.LoadSeconds(rules.Round); want != gs.reloadSeconds(c.readyHands()) && math.Abs(want-gs.reloadSeconds(c.readyHands())) > 1e-9 {
+			t.Errorf("%d hands: the page says %v seconds, the fight %v", hands, gs.reloadSeconds(c.readyHands()), want)
 		}
 	}
-	c.Hands, c.Wounded = 20, 5
-	if c.muster() != (muster{8, 6, 1}) {
-		t.Error("wounded hands stood to")
+}
+
+func TestMusterAdvice(t *testing.T) {
+	for _, tc := range []struct {
+		hands, wounded int
+		title          string
+	}{
+		{12, 0, "Hire 2 more to reload in 13 seconds instead of 19."},
+		{7, 0, "Hire 7 more to sail at full speed and reload in 13 seconds instead of 38."},
+		{1, 0, "Hire 13 more to sail at full speed and reload in 13 seconds."},
+		{12, 3, "Hire 2 more and heal 3 to reload in 13 seconds instead of 38."},
+		{15, 3, "Your wounded will fill the empty places."},
+		{14, 0, "Every station is full."},
+		{20, 0, "Every station is full and so is the ship."},
+	} {
+		gs := crewVoyage(t, 1)
+		gs.company.Hands, gs.company.Wounded = tc.hands, tc.wounded
+		if title, _ := gs.musterAdvice(); title != tc.title {
+			t.Errorf("%d hands, %d hurt: %q, want %q", tc.hands, tc.wounded, title, tc.title)
+		}
 	}
-	c.Capstan, c.Hands, c.Wounded = true, 12, 0
-	if c.muster() != (muster{6, 6, 0}) {
-		t.Error("a capstan should free two hands")
-	}
-	c = shipCompany{Hands: 6}
+}
+
+func TestSailingShortHanded(t *testing.T) {
+	c := shipCompany{Hands: 6}
 	if c.sailFactor(c.readyHands()) != .75 || c.watchPenalty(6) != 25 || c.watchPenalty(8) != 0 || c.sailFactor(0) == 0 {
 		t.Error("wrong sail penalty")
 	}
@@ -162,6 +191,7 @@ func (gs *GameState) quarryResponse() npc.DemandResponse {
 func TestMusterPage(t *testing.T) {
 	gs := crewVoyage(t, 3)
 	for _, hands := range []int{1, 7, 8, 12, 20} {
+		gs.company.Wounded = hands / 3
 		for _, experience := range []float64{0, 25, 54.9, 100} {
 			gs.company.Hands, gs.company.Experience = hands, experience
 			gs.handleKeyPress("K")
@@ -170,6 +200,11 @@ func TestMusterPage(t *testing.T) {
 				t.Fatal("N did not open the muster")
 			}
 			checkChoiceLayout(t, gs, gs.crewScreen())
+			for _, s := range gs.musterStations() {
+				if w := gfx.TextWidthFace(s.effect, gfx.FaceBody()); w > s.full*40 {
+					t.Errorf("%q runs %d wide past %d places", s.effect, w, s.full)
+				}
+			}
 			gs.handleKeyPress("Escape")
 			checkChoiceLayout(t, gs, gs.crewScreen())
 			if gs.companyPage != crewPage {
