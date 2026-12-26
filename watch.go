@@ -82,10 +82,7 @@ func (gs *GameState) watchReport(event watchEvent, message string) {
 	switch mode {
 	case watchPause:
 		if !gs.paused {
-			gs.paused = true
-			gs.travelRate = 1
-			gs.tickProgress = 0
-			gs.setNotice(message + " · Space to resume")
+			gs.interrupt(Stop{Level: stopPause, Reason: stopNews, Text: message, logged: true})
 		}
 	case watchNotify:
 		if !gs.paused {

@@ -36,8 +36,8 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 | Random streams | `main.go` `newVoyage` | Separate seeded streams. Wind and traffic positions are saved. | **Keep**, add rules for new ones |
 | Safe writes | `cmd/storage` `Write`, `careers.go` `writeCareer` | Temporary file, flush, rename, checksum, previous copy | **Keep** |
 | `ViewType` | `main.go`, declared in `cmd/world/world.go` | One global: 126 uses in 27 source files, 562 in tests [measured] | **Wrap.** Do not rewrite. |
-| Screens | `overlay.go` `currentOverlayScreen`, `action_bar.go` `hasOverlay`, `input.go` key dispatch and `actionBarContext` | A new screen edits four switches | **Refactor now** into one table |
-| Stopping travel | `travelRate` | 43 assignments in 27 files [measured] | **Refactor now** into one function |
+| Screens | `views.go`, `input.go`, `action_bar.go` | TP-5 routes keys, panels, full-window drawing and actions through the view table in `views.go` | **Keep** |
+| Stopping travel | `travelRate` | TP-5 keeps speed writes in `travel.go`. Interruptions clear the remaining frame and the highest priority report wins at tick end. | **Keep** |
 | Player's target | `pursuit.go` `pursuit`, `quarry` | One slot. Battle state lives inside it. | **Keep the slot.** Battles are one against one. Take the battle out. |
 | Other ships' intent | `cmd/npc/engagement.go` `Engagement` | One per tick, only for the ship fighting you | **Replace** with an intent on each ship |
 | Customs cutter | `customs.go` `cutter`, `cutterID` | One ship with its own type. 42 uses in 16 files [measured]. | **Leave until 06 replaces it**, then delete |

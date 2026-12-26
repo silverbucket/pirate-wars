@@ -30,23 +30,23 @@ func (gs *GameState) woundTick() {
 		if p.TreatBy == 0 {
 			return
 		}
+		var msg string
 		switch {
 		case now >= p.TreatBy:
 			p.TreatBy = 0
 			p.Scars++
-			msg := fmt.Sprintf("%s scarred · Maximum health %d", name, p.maxHealth())
+			msg = fmt.Sprintf("%s scarred · Maximum health %d", name, p.maxHealth())
 			gs.record(logEntry{Event: logEvent(msg)})
-			gs.setNotice(msg)
 		case p.TreatBy-now == woundWarningTicks:
 			if p.Mortal {
-				gs.setNotice(name + " will die in a week without care · Crew (K), Wounded (X)")
+				msg = name + " will die in a week without care · Crew (K), Wounded (X)"
 			} else {
-				gs.setNotice(name + " · One week to treat · Crew (K), Wounded (X)")
+				msg = name + " · One week to treat · Crew (K), Wounded (X)"
 			}
 		default:
 			return
 		}
-		gs.travelRate, gs.tickProgress = 1, 0
+		gs.interrupt(Stop{Reason: stopCrew, Text: msg})
 	}
 	c := &gs.company
 	if c.Profile.Mortal && c.Profile.TreatBy <= now {

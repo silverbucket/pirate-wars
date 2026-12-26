@@ -67,7 +67,7 @@ func (gs *GameState) filePatrol() {
 		msg += " · +1 XP"
 	}
 	gs.record(logEntry{Event: logEvent(msg), Gold: f.Proceeds, PortID: f.Destination})
-	gs.setNotice(msg)
+	gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 }
 
 func (gs *GameState) patrolRow(expenses int) overlayRow {

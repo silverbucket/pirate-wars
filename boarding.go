@@ -43,7 +43,6 @@ func (gs *GameState) board() {
 	if leader.Health <= boardingInjury {
 		leader.Mortal = leader.Scars > 0
 		leader.TreatBy = gs.clock.CurrentTick() + economy.TicksPerMonth
-		gs.travelRate, gs.tickProgress = 1, 0
 	}
 	gs.company.Wounded += wounds
 	gs.raiseNotoriety(2)
@@ -56,7 +55,7 @@ func (gs *GameState) board() {
 		if leader.Mortal {
 			msg = fmt.Sprintf("%s dies in %s without care · Crew (K), Wounded (X)", name, gs.daysLeft(leader.TreatBy))
 		}
-		gs.setNotice(msg)
+		gs.interrupt(Stop{Reason: stopCrew, Text: msg})
 		gs.record(logEntry{Event: logEvent(msg)})
 	}
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s boarded · Health %d · %d wounded · +2 notoriety", name, leader.Health, wounds))})

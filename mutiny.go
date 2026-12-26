@@ -19,8 +19,7 @@ func (gs *GameState) checkMutiny() bool {
 	if gs.damage >= maxDamage || gs.stores.Heard || gs.stores.Morale > mutinyThreshold {
 		return false
 	}
-	gs.travelRate, gs.tickProgress = 1, 0
-	gs.notice = notice{}
+	gs.interrupt(Stop{Level: stopScreen, Reason: stopCrew, Text: "Crew hearing"})
 	ViewType = world.ViewTypeMutiny
 	return true
 }

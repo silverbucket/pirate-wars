@@ -59,12 +59,11 @@ func (gs *GameState) squallTick(warned bool) {
 		return
 	}
 	if !warned {
-		gs.travelRate, gs.tickProgress = 1, 0
 		warning := "Squall approaching · Half sail (2) protects the hull"
 		if gs.escortInRange() {
 			warning = "Escort signals a squall · Half sail (2) protects the hull"
 		}
-		gs.setNotice(warning)
+		gs.interrupt(Stop{Reason: stopDanger, Text: warning})
 	}
 	if !gs.inSquall(pos, 0) || gs.player.GetSail() != sailing.SailFull || gs.damage >= maxDamage || gs.inScene() {
 		return
@@ -80,10 +79,9 @@ func (gs *GameState) squallTick(warned bool) {
 	}
 	gs.damage = min(maxDamage, gs.damage+loss)
 	gs.foundered = gs.damage >= maxDamage
-	gs.travelRate, gs.tickProgress = 1, 0
 	msg := fmt.Sprintf("%s · Hull %d%% · Reduce to half sail (2)", source, maxDamage-gs.damage)
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.setNotice(msg)
+	gs.interrupt(Stop{Reason: stopDanger, Text: msg})
 }
 
 func (gs *GameState) drawSquall(dst *ebiten.Image, bounds image.Rectangle) {

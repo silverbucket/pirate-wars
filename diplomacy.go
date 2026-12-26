@@ -58,8 +58,7 @@ func (gs *GameState) treatyTick() {
 		msg += " · Bounty cancelled"
 	}
 	if msg != "" {
-		gs.travelRate, gs.tickProgress = 1, 0
 		gs.record(logEntry{Event: logEvent(msg)})
-		gs.setNotice(msg)
+		gs.interrupt(Stop{Reason: stopNews, Text: msg})
 	}
 }

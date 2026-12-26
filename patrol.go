@@ -55,9 +55,8 @@ func (gs *GameState) checkPatrol(occupied sailing.Occupancy) {
 		idx := factionIndex(flag)
 		gs.relations[idx].Patrolled = true
 		gs.cutter = newPatrol(launch, common.Flags[idx])
-		gs.travelRate, gs.tickProgress = 1, 0
 		msg := fmt.Sprintf("%s from %s · Escape or pay up to %dg", gs.cutter.name(), p.GetName(), cutterFine)
-		gs.setNotice(msg)
+		gs.interrupt(Stop{Reason: stopHostile, Text: msg})
 		gs.record(logEntry{Event: logEvent(msg)})
 		return
 	}

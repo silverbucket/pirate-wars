@@ -266,58 +266,32 @@ func (m *GameState) handleKeyPress(name string) {
 		return
 	}
 
-	switch ViewType {
-	case world.ViewTypeCreator:
-		m.processInput(name, creatorKeyMap())
-	case world.ViewTypeTitle:
-		m.processInput(name, m.titleKeys())
-	case world.ViewTypeBattle:
-		m.processInput(name, m.duelKeyMap())
-	case world.ViewTypeMainMap:
-		m.processInput(name, m.helmKeys())
-	case world.ViewTypeMiniMap:
-		if !m.chartKey(name) {
-			m.processInput(name, miniMapKeyMap())
-		}
-	case world.ViewTypeExamine:
-		m.processInput(name, examineKeyMap())
-	case world.ViewTypeDock:
-		if !m.handleDockSubpageKey(name) {
-			m.processInput(name, dockKeyMap())
-		}
-	case world.ViewTypeHail:
-		m.processInput(name, hailKeyMap())
-	case world.ViewTypeCareers:
-		m.processInput(name, careersKeyMap())
-	case world.ViewTypeCareer:
-		m.processInput(name, careerKeyMap())
-	case world.ViewTypeMutiny:
-		m.processInput(name, mutinyKeyMap())
-	case world.ViewTypeScene:
-		m.processInput(name, sceneKeyMap())
-	case world.ViewTypeLoss:
-		m.processInput(name, lossKeyMap())
-	case world.ViewTypeCrew:
-		m.processInput(name, crewKeyMap())
-	case world.ViewTypeVoyage:
-		if m.expeditionOpen {
-			m.expeditionKey(name)
-		} else if m.watchOpen {
-			m.watchKey(name)
-		} else {
-			m.processInput(name, voyageKeyMap())
-		}
-	case world.ViewTypeLog:
-		m.processInput(name, logKeyMap())
-	case world.ViewTypeHelp:
-		m.processInput(name, helpKeyMap())
-	case world.ViewTypeQuitConfirm:
-		m.processInput(name, quitConfirmKeyMap())
+	if !m.handleSubpageKey(name) {
+		m.processInput(name, views[ViewType].keys(m))
 	}
 
 	// The bar and overlay would otherwise show the previous view's commands for
 	// the rest of this frame after a keyboard view change.
 	m.refreshActionBar()
+}
+
+func (m *GameState) handleSubpageKey(name string) bool {
+	switch ViewType {
+	case world.ViewTypeMiniMap:
+		return m.chartKey(name)
+	case world.ViewTypeDock:
+		return m.handleDockSubpageKey(name)
+	case world.ViewTypeVoyage:
+		if m.expeditionOpen {
+			m.expeditionKey(name)
+			return true
+		}
+		if m.watchOpen {
+			m.watchKey(name)
+			return true
+		}
+	}
+	return false
 }
 
 // handleDockSubpageKey provides keyboard navigation and transactions inside
@@ -737,11 +711,7 @@ func sailingKeyMap() KeyMap {
 				gs.setNotice(reason)
 				return
 			}
-			if gs.travelRate == courseRunRate {
-				gs.travelRate = 1
-			} else {
-				gs.travelRate = courseRunRate
-			}
+			gs.toggleCourseRate()
 		}},
 		{key: []string{"B"}, label: "Orders", cat: KeyCatAdmin, exec: (*GameState).cycleOrder},
 		{
@@ -1104,43 +1074,4 @@ func (m *GameState) openExamine() {
 func (m *GameState) closeExamine() {
 	ViewType = world.ViewTypeMainMap
 	ExamineData = user_action.Examine()
-}
-
-// actionBarContext returns the bar title and the key map driving the current view.
-func actionBarContext() (string, KeyMap) {
-	switch ViewType {
-	case world.ViewTypeExamine:
-		return examineActionBarLabel(ExamineData.GetFocusedEntity()), examineKeyMap()
-	case world.ViewTypeMiniMap:
-		return "MiniMap", miniMapKeyMap()
-	case world.ViewTypeDock:
-		return "Dock", dockKeyMap()
-	case world.ViewTypeHail:
-		return "Hail", hailKeyMap()
-	case world.ViewTypeVoyage:
-		return "Voyage", voyageKeyMap()
-	case world.ViewTypeCrew:
-		return "Crew", crewKeyMap()
-	case world.ViewTypeCreator:
-		return "Create captain", creatorKeyMap()
-	case world.ViewTypeCareers:
-		return "Captains", careersKeyMap()
-	case world.ViewTypeCareer:
-		return "Career", careerKeyMap()
-	case world.ViewTypeMutiny:
-		return "Mutiny", mutinyKeyMap()
-	case world.ViewTypeScene:
-		return "Scene", sceneKeyMap()
-	case world.ViewTypeLoss:
-		return "Voyage lost", lossKeyMap()
-	case world.ViewTypeLog:
-		return "Captain's log", logKeyMap()
-	case world.ViewTypeHelp:
-		return "Help", helpKeyMap()
-	case world.ViewTypeQuitConfirm:
-		return "Quit", quitConfirmKeyMap()
-	case world.ViewTypeMainMap:
-		return "Sailing", sailingKeyMap()
-	}
-	return "", nil
 }

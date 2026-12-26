@@ -39,7 +39,7 @@ func (gs *GameState) turnMarks(marks float64) {
 		gs.helm = manualHelm{}
 	}
 	gs.takeHelm()
-	gs.travelRate = 1
+	gs.slowDown()
 	if gs.player.GetSail() != sailing.SailFurled {
 		gs.helm.Rudder = max(-16, min(16, gs.helm.Rudder+marks))
 	}

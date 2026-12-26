@@ -108,7 +108,8 @@ func (gs *GameState) startBattle() {
 	gs.closeHail()
 	gs.takeHelm()
 	gs.pursuit = pursuit{ID: ship.GetID(), Battle: battle{Resolve: fullResolve}}
-	gs.travelRate, gs.tickProgress = 1, 0
+	gs.slowDown()
+	gs.tickProgress = 0
 	gs.preview = nil
 	gs.raiseNotoriety(2)
 	gs.record(logEntry{Event: logEvent("Battle with " + ship.GetName() + " · +2 notoriety")})

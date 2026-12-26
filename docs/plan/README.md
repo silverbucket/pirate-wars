@@ -42,7 +42,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 6 | NC-1 | Escape a brig by sailing better | TP-4 | playable |
 | 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | playable |
 | | **Gate 2: good sailing wins, by the numbers** | | | |
-| 8 | TP-5 | One way to stop time, one screen table | – | planned |
+| 8 | TP-5 | One way to stop time, one screen table | – | playable |
 | 9 | BD-1 | The scene screen. Says who sank you. | – | playable |
 | 10 | NC-3 | Chain and grape, split damage | NC-2 | planned |
 | 11 | BD-3 | Smoke, scars, torn sails, falling colours | NC-2 | planned |
