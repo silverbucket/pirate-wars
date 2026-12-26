@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
@@ -19,6 +20,7 @@ const (
 type navalPatrol struct {
 	*entities.Avatar
 	flag, Station, Escort string
+	Drove                 string // The pirate this patrol last turned away.
 	Until                 int
 }
 
@@ -69,7 +71,7 @@ func (gs *GameState) underGuard(id string, at common.Coordinates) bool {
 	return n != nil && tilesApart(n.GetPos(), at) <= coverRange && gs.navyProtects(n.flag, id) && gs.openWater(n.GetPos(), at) && tilesApart(at, gs.towns.GetByID(n.Station).GetPos()) <= stationLimit
 }
 
-// A single pirate can draw one responding patrol. Launch only from a
+// One patrol sails at a time, for one pirate. Launch only from a
 // free berth where the watch can see both the aggressor and the quarry.
 func (gs *GameState) sendGuard(id string, at, hook common.Coordinates) {
 	ports := gs.towns.GetTowns()
@@ -104,15 +106,36 @@ func (gs *GameState) sendGuard(id string, at, hook common.Coordinates) {
 }
 
 func (gs *GameState) navyTick() {
+	gs.facePirate()
+	defer gs.facePirate()
+	// Answer the attack nearest the station, or the first one a port can see.
+	near := math.MaxInt
+	attacker := gs.pirate
+	for _, p := range gs.pirates {
+		if p.Mode != "close" && p.Mode != "signal" {
+			continue
+		}
+		at, ok := gs.wardPosition(p.Target)
+		if !ok {
+			continue
+		}
+		if gs.navy == nil {
+			gs.sendGuard(p.Target, at, p.Ship.GetPos())
+		}
+		if gs.navy == nil || !gs.navyProtects(gs.navy.flag, p.Target) {
+			continue
+		}
+		if d := tilesApart(gs.towns.GetByID(gs.navy.Station).GetPos(), p.Ship.GetPos()); d < near {
+			attacker, near = p, d
+		}
+	}
+	gs.pirate = attacker
 	p := gs.pirate
 	attack := p != nil && (p.Mode == "close" || p.Mode == "signal")
 	var ward, hook common.Coordinates
 	if attack {
 		ward, attack = gs.wardPosition(p.Target)
 		hook = p.Ship.GetPos()
-		if attack && gs.navy == nil {
-			gs.sendGuard(p.Target, ward, hook)
-		}
 	}
 	n := gs.navy
 	if n == nil {
@@ -129,7 +152,7 @@ func (gs *GameState) navyTick() {
 				return
 			}
 		}
-		n.Escort, n.Until = p.Target, now+60
+		n.Escort, n.Until, n.Drove = p.Target, now+60, p.Ship.GetID()
 		if p.Target == gs.player.GetID() || gs.pirateRange() <= flagRange && gs.navyRange() <= flagRange && tilesApart(gs.player.GetPos(), ward) <= flagRange && gs.openWater(gs.player.GetPos(), ward) {
 			who := "your ship"
 			if p.Target != gs.player.GetID() {
@@ -155,8 +178,8 @@ func (gs *GameState) navyTick() {
 		at, ok := gs.wardPosition(n.Escort)
 		if ok && now < n.Until && tilesApart(post.GetPos(), at) <= stationLimit && gs.navyProtects(n.flag, n.Escort) {
 			// Let the ward get clear after the patrol turns back.
-			if p != nil && p.Ignore != nil {
-				p.Ignore[n.Escort] = now + 60
+			for _, o := range gs.pirates {
+				o.spare(n.Escort, now+60)
 			}
 			if tilesApart(n.GetPos(), at) > 2 {
 				gs.sailGuard(post, at, false)
@@ -218,7 +241,7 @@ func (gs *GameState) sailGuard(post *town.Town, goal common.Coordinates, home bo
 // of the protected ship before resuming the ordinary circuit.
 func (gs *GameState) drivenOff() bool {
 	n := gs.navy
-	return n != nil && n.Escort != "" && n.Until-gs.clock.CurrentTick() > 60-castOffTicks && gs.pirate.Mode == "cruise"
+	return n != nil && n.Escort != "" && n.Until-gs.clock.CurrentTick() > 60-castOffTicks && gs.pirate.Mode == "cruise" && (n.Drove == "" || n.Drove == gs.pirate.Ship.GetID())
 }
 
 func (gs *GameState) navyWitness(r *demandReport, victim *npc.Npc) {

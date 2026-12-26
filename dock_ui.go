@@ -456,7 +456,6 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	lines := wrapTextPixels(quoted, overlayWidth-2*overlayPadding-64, gfx.FaceTitle())
 
 	rows := []overlayRow{
-		{kind: rowSection, text: "The barkeep leans in"},
 		{
 			kind:        rowCallout,
 			quoteLines:  lines,
@@ -468,6 +467,9 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 
 	if w := gs.localWreck(); w != nil {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "There’s a wreck " + tilesAway(gs.player.GetPos(), w.pos) + " of here", subtext: fmt.Sprintf("Its strongbox holds %dg. Pull alongside, furl your sails (3) and press Enter to take it.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
+	}
+	if row, ok := gs.pirateTalk(); ok {
+		rows = append(rows, row)
 	}
 	if !gs.company.hasGlass() {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A fisher is giving away a brass spyglass", subtext: "It’s free. Examine a ship (X) to see its cargo and crew. On a hunt, you spot ships a tile farther.", buttons: []overlayAction{{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass}}})
@@ -521,13 +523,10 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 		style: btnGhost,
 		do:    func() { gs.openDockPage(dockPageMenu) },
 	})
-	rows = append(rows,
-		overlayRow{kind: rowSpacer},
-		overlayRow{buttons: actions},
-	)
 	return overlayScreen{
-		title: fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
-		rows:  rows,
+		title:    fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
+		subtitle: "The barkeep leans in",
+		rows:     append(rows, overlayRow{buttons: actions}),
 	}
 }
 

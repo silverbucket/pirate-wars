@@ -1,7 +1,11 @@
 package main
 
 import (
+	"cmp"
 	"maps"
+	"slices"
+	"strings"
+	"unicode"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
@@ -15,17 +19,24 @@ type pirateSave struct {
 	Nav    entities.Navigation
 	Vessel ship.Ship
 	Gone   bool
+	Name   string `json:",omitempty"` // Older careers knew only Silas Crane.
 }
 
 func (gs *GameState) savePirate() *pirateSave {
-	if gs.pirate == nil {
-		return &pirateSave{Gone: true}
+	for _, p := range gs.pirates {
+		if p.Stretch == busiestLane {
+			return savedPirate(p)
+		}
 	}
-	p := *gs.pirate
+	return &pirateSave{Gone: true}
+}
+
+func savedPirate(live *pirateState) *pirateSave {
+	p := *live
 	p.Ignore = maps.Clone(p.Ignore)
 	n := p.Ship
 	p.Ship = nil
-	return &pirateSave{pirateState: p, Nav: n.Navigation(), Vessel: n.Condition()}
+	return &pirateSave{pirateState: p, Nav: n.Navigation(), Vessel: n.Condition(), Name: n.GetName()}
 }
 
 func (gs *GameState) restorePirate(s *pirateSave) bool {
@@ -86,12 +97,14 @@ func (gs *GameState) restorePirate(s *pirateSave) bool {
 			return false
 		}
 	}
-	p.Ship = npc.NewPirate(n.ID, n.Position)
+	if !slices.Contains([]pirateWay{takesHalf, boardsOnHail, prefersWeak}, p.Way) || p.Since < 0 || p.Since > gs.clock.CurrentTick() || strings.IndexFunc(s.Name, unicode.IsControl) >= 0 {
+		return false
+	}
+	p.Ship = npc.NewPirate(n.ID, cmp.Or(s.Name, "Silas Crane"), n.Position)
 	if !p.Ship.RestoreNavigation(n) {
 		return false
 	}
 	p.Ship.SetCondition(v.H, v.S, v.G)
-	gs.pirate = &p
-	gs.npcs.SetPirate(p.Ship)
+	gs.setPirates(append(slices.Clone(gs.pirates), &p)...)
 	return true
 }

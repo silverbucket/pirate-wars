@@ -19,6 +19,7 @@ func navyCrossing(t *testing.T) *GameState {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	g := newVoyage(zap.NewNop().Sugar(), 42)
+	onlyPirate(g, g.pirates[busiestLane])
 	g.player.SetPos(at(111, 18))
 	g.player.SetHeading(common.FacingS)
 	g.player.SetSail(sailing.SailFurled)
@@ -85,8 +86,7 @@ func TestNavyProtectsTraderAtSignal(t *testing.T) {
 	g.player.SetPos(at(110, 17))
 	p := g.pirate
 	n := stageShipment(t, g, &g.towns.GetTowns()[0], at(111, 18), "Dutch", economy.GoodCloth, 8)
-	g.pirate = p
-	g.npcs.SetPirate(p.Ship)
+	onlyPirate(g, p)
 	p.Ship.SetPos(at(112, 18))
 	p.Mode, p.Target, p.ResolveTick = "signal", n.GetID(), g.clock.CurrentTick()
 	g.navyTick()

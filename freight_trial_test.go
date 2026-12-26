@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
@@ -71,6 +72,12 @@ func trialPassage(gs *GameState, id string) string {
 		if ViewType == world.ViewTypeToll {
 			gs.answerPirate("G") // A cautious captain pays and sails on.
 		}
+		if ViewType == world.ViewTypeBattle { // Some pirates never ask.
+			if !trialFight(gs) {
+				return "lost"
+			}
+			failed, retry = 0, 0
+		}
 		if ViewType != world.ViewTypeMainMap {
 			return fmt.Sprintf("screen-%d", ViewType)
 		}
@@ -79,6 +86,23 @@ func trialPassage(gs *GameState, id string) string {
 		}
 	}
 	return "timeout"
+}
+
+// An able captain takes the helm when boarded. It reports whether she still floats.
+func trialFight(gs *GameState) bool {
+	d := gs.duel
+	for !d.fight.Done() {
+		d.orders = d.fight.Decide(rules.A)
+		d.step()
+	}
+	gs.settleBattle(d.fight.Result())
+	if gs.inScene() || gs.flagship.H <= 0 {
+		return false
+	}
+	gs.duel = nil
+	ViewType = world.ViewTypeMainMap
+	gs.spendRest()
+	return true
 }
 
 func runFreightTrial(t *testing.T, seed int, role string, limit int) [2]freightSample {
@@ -101,6 +125,9 @@ func runFreightTrial(t *testing.T, seed int, role string, limit int) [2]freightS
 	var stop string
 	for legs < limit && gs.clock.CurrentTick() < 300*economy.TicksPerMonth {
 		gs.payArrears()
+		if gs.spendableGold() > gs.repairCost() {
+			gs.repairHull()
+		}
 		for gs.stores.Food < 4 && gs.spendableGold() >= foodPrice {
 			before := gs.stores.Food
 			gs.buyFood()

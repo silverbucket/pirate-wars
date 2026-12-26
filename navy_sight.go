@@ -91,9 +91,11 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 	}
 	r := image.Rect(left, top, left+width, top+30)
 	taken := gs.sailBoards()
-	if gs.pirateRange() <= hullRange {
-		p := gs.world.LastShipCenter(gs.pirate.Ship)
-		taken = append(taken, image.Rect(p.X-110, p.Y-86, p.X+110, p.Y+86))
+	for _, o := range gs.pirates {
+		if gs.rangeToPirate(o) <= hullRange {
+			p := gs.world.LastShipCenter(o.Ship)
+			taken = append(taken, image.Rect(p.X-110, p.Y-86, p.X+110, p.Y+86))
+		}
 	}
 	r = clearOf(r, taken)
 	if !r.In(area) {

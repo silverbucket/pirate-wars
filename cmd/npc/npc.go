@@ -53,11 +53,11 @@ type PortCall struct {
 }
 
 type Npcs struct {
-	calls  []PortCall
-	pirate *Npc
-	rng    *rand.Rand
-	logger *zap.SugaredLogger
-	list   []Npc
+	calls   []PortCall
+	pirates []*Npc
+	rng     *rand.Rand
+	logger  *zap.SugaredLogger
+	list    []Npc
 }
 
 // Shipment identifies this leg together with the ship ID. Two deliveries
@@ -323,9 +323,9 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 	slices.SortFunc(ns.calls, func(a, b PortCall) int { return cmp.Compare(a.Ship, b.Ship) })
 }
 
-// PirateCall adds the independently steered pirate to the same mail exchange.
-func (ns *Npcs) PirateCall(port string) {
-	ns.calls = append(ns.calls, PortCall{Ship: ns.pirate.GetID(), Port: port})
+// PirateCall adds an independently steered pirate to the same mail exchange.
+func (ns *Npcs) PirateCall(id, port string) {
+	ns.calls = append(ns.calls, PortCall{Ship: id, Port: port})
 	slices.SortFunc(ns.calls, func(a, b PortCall) int { return cmp.Compare(a.Ship, b.Ship) })
 }
 
@@ -333,8 +333,10 @@ func (ns *Npcs) PirateCall(port string) {
 func (ns *Npcs) PortCalls() []PortCall { return ns.calls }
 
 func (ns *Npcs) GetByID(id string) *Npc {
-	if ns.pirate != nil && ns.pirate.GetID() == id {
-		return ns.pirate
+	for _, p := range ns.pirates {
+		if p.GetID() == id {
+			return p
+		}
 	}
 	for i := range ns.list {
 		if ns.list[i].GetID() == id {

@@ -1092,13 +1092,15 @@ func (m *GameState) openExamine() {
 	m.notice = notice{}
 	ExamineData = user_action.Examine()
 	ViewType = world.ViewTypeExamine
-	if distance <= hullRange {
-		// The examine caption uses the ship name even before we can read it.
-		contact := *m.pirate.Ship
-		if distance > flagRange {
-			contact.AppointCaptain("Pirate sloop")
+	for _, p := range m.pirates {
+		if d := m.rangeToPirate(p); d <= hullRange {
+			// The examine caption uses the ship name even before we can read it.
+			contact := *p.Ship
+			if d > flagRange {
+				contact.AppointCaptain("Pirate sloop")
+			}
+			ExamineData.AddItem(&contact)
 		}
-		ExamineData.AddItem(&contact)
 	}
 	npcs.ForEach(func(n npc.Npc) {
 		ExamineData.AddItem(&n)

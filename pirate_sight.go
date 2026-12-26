@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strings"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
@@ -62,12 +63,28 @@ func (gs *GameState) pirateReport(d int) (title, detail string) {
 	return title, detail
 }
 
+// lookoutOn reports the pirate under the glass, who needn't be the nearest.
+func (gs *GameState) lookoutOn(id string) (title, detail, note string) {
+	if p := gs.pirateNamed(id); p != nil {
+		defer func(was *pirateState) { gs.pirate = was }(gs.pirate)
+		gs.pirate = p
+	}
+	title, detail, note = gs.pirateLookout()
+	if hint := gs.navyHint(); hint != "" && gs.pirateClosing() {
+		note = hint
+	}
+	return title, detail, note
+}
+
 func (gs *GameState) pirateLookout() (string, string, string) {
 	d := gs.pirateRange()
 	title, detail := gs.pirateReport(d)
 	note := fmt.Sprintf("Pirate sloop · %s · %d tiles", compass(gs.player.GetPos(), gs.pirate.Ship.GetPos()), d)
 	if gs.pirateClosing() {
 		note += "\nClosing on your cargo"
+		if d <= flagRange && gs.pirate.Way == boardsOnHail {
+			note = strings.TrimSuffix(note, "Closing on your cargo") + "Means to board you"
+		}
 	} else if d <= hullRange && gs.pirate.Mode == "signal" {
 		note += "\nHail alongside to fight"
 	}
@@ -153,6 +170,6 @@ func (gs *GameState) drawPirateMark(dst *ebiten.Image, chart image.Rectangle) {
 	if p == nil || p.SightTick < 0 {
 		return
 	}
-	label := "Hook · " + economy.DateAt(p.SightTick).Full()
+	label := p.surname() + " · " + economy.DateAt(p.SightTick).Full()
 	drawChartMark(dst, chart, chartPoint(chart, p.LastSight), chartPoint(chart, gs.player.GetPos()), label, false)
 }

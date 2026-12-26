@@ -18,6 +18,7 @@ func pirateDuel(t *testing.T) *GameState {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 8)
+	onlyPirate(gs, gs.pirates[busiestLane])
 	p := gs.pirate
 	if p == nil {
 		t.Fatal("missing pirate")

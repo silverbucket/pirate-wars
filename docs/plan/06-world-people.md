@@ -22,7 +22,7 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 [WP-5](evidence/wp-5-letters.md) separates the bounty for a shipment from the letter permitting one demand. The four states publish campaign, truce and partner dates. The league stays neutral. Licensed prizes and rescues count towards Harbour Protector. The patent’s inspection privilege needs a working blockade.
 
-[WP-6](evidence/wp-6-escort.md) sends one naval patrol against the one active pirate. Its station protects home and allied merchants, plus captains with +60 locally or with the current partner unless the station is hostile. A patrol can witness a demand, break off an escort and carry testimony back. Hostile entry fines still use the existing patrol chase. Blockades and inspection orders belong to WP-8.
+[WP-6](evidence/wp-6-escort.md) sends one naval patrol against the pirate nearest its station. [OS-5](evidence/os-5-pirates.md) made it three pirates, each with a water and a way of working. Its station protects home and allied merchants, plus captains with +60 locally or with the current partner unless the station is hostile. A patrol can witness a demand, break off an escort and carry testimony back. Hostile entry fines still use the existing patrol chase. Blockades and inspection orders belong to WP-8.
 
 The table records the starting point at `cdf1eaf`. Paths start at the repository root.
 

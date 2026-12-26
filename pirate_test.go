@@ -20,6 +20,7 @@ func pirateReach(t *testing.T) *GameState {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 2)
+	onlyPirate(gs, gs.pirates[busiestLane])
 	gs.player.SetPos(at(60, 30))
 	gs.player.SetHeading(common.FacingW)
 	gs.player.SetSail(sailing.SailFurled)
@@ -33,8 +34,7 @@ func TestPirateChoosesVisibleLoad(t *testing.T) {
 	gs := pirateReach(t)
 	p := gs.pirate
 	rival := stageShipment(t, gs, &gs.towns.GetTowns()[0], at(62, 30), "English", economy.GoodRum, 5)
-	gs.pirate = p
-	gs.npcs.SetPirate(p.Ship)
+	onlyPirate(gs, p)
 	for _, tc := range []struct {
 		us, them int
 		want     string

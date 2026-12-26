@@ -74,8 +74,7 @@ func TestSeed38TrafficClearsForSignedPassage(t *testing.T) {
 	gs.handleKeyPress("R")
 	for i := range passageWait {
 		if i == 20 { // The pirate moves on.
-			gs.pirate = nil
-			gs.npcs.SetPirate(nil)
+			onlyPirate(gs, nil)
 		}
 		gs.processTick()
 		if gs.course.Active {

@@ -18,6 +18,8 @@ const hookWarning = "Pirate turns toward your laden hull · Run or face the hook
 type pirateState struct {
 	Ship                   *npc.Npc `json:"-"`
 	Ports                  [2]string
+	Stretch, Since         int       `json:",omitempty"`
+	Way                    pirateWay `json:",omitempty"`
 	Leg                    int
 	Home, Mode, Target     string
 	Cargo                  [3]int
@@ -30,18 +32,24 @@ type pirateState struct {
 	Running                bool
 }
 
-func (gs *GameState) pirateRange() int {
-	if gs.pirate == nil || gs.player == nil || gs.months.remaining > 0 {
+func (gs *GameState) pirateRange() int { return gs.rangeToPirate(gs.pirate) }
+
+func (gs *GameState) rangeToPirate(p *pirateState) int {
+	if p == nil || gs.player == nil || gs.months.remaining > 0 {
 		return 99
 	}
-	a, b := gs.player.GetPos(), gs.pirate.Ship.GetPos()
+	a, b := gs.player.GetPos(), p.Ship.GetPos()
 	if d := tilesApart(a, b); d <= sailRange && gs.openWater(a, b) {
 		return d
 	}
 	return 99
 }
 
+// Nobody hunts in home waters, nor within a home port's patrol beyond them.
 func (gs *GameState) sheltered(at common.Coordinates) bool {
+	if gs.zoneAt(at) == homeWaters {
+		return true
+	}
 	ports := gs.towns.GetTowns()
 	for i := range ports {
 		if tilesApart(at, ports[i].GetPos()) <= patrolRange && gs.zoneAt(ports[i].GetPos()) == homeWaters {
@@ -59,13 +67,22 @@ func visibleStrength(s ship.Ship) int {
 	return v
 }
 
+func (p *pirateState) spare(id string, until int) {
+	if p.Ignore == nil {
+		p.Ignore = make(map[string]int)
+	}
+	p.Ignore[id] = until
+}
+
 func (gs *GameState) releasePirate() {
 	p := gs.pirate
 	if p.Target != "" {
-		if p.Ignore == nil {
-			p.Ignore = make(map[string]int)
+		p.spare(p.Target, gs.clock.CurrentTick()+60)
+		if p.Target == gs.player.GetID() { // Nobody else picks up the chase.
+			for _, o := range gs.pirates {
+				o.spare(p.Target, gs.clock.CurrentTick()+60)
+			}
 		}
-		p.Ignore[p.Target] = gs.clock.CurrentTick() + 60
 	}
 	p.Target, p.Elapsed, p.Blind, p.Running = "", 0, 0, false
 	p.ResolveTick = 0
@@ -97,16 +114,17 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 	if p.Target != "" {
 		var c npc.Contact
 		var hull ship.Ship
+		hands := 0
 		if p.Target == player.ID {
-			c, hull = player, gs.flagship
+			c, hull, hands = player, gs.flagship, gs.company.readyHands()
 		} else if n := gs.npcs.GetByID(p.Target); n != nil {
-			c, hull = n.Contact(), n.Condition()
+			c, hull, hands = n.Contact(), n.Condition(), n.TraderHands()
 		}
 		p.Elapsed++
 		visible := c.ID != "" && tilesApart(from, c.Position) <= sailRange && gs.openWater(from, c.Position)
 		if visible {
 			p.Seen, p.Heading, p.Blind = c.Position, c.Heading, 0
-			if tilesApart(from, c.Position) <= hullRange && visibleStrength(hull) > own {
+			if tilesApart(from, c.Position) <= hullRange && !p.tempted(visibleStrength(hull), own, hands) {
 				p.Mode = "flee"
 			}
 		} else {
@@ -126,9 +144,9 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 	}
 	var best npc.Contact
 	distance := loadRange + 1
-	consider := func(c npc.Contact, v ship.Ship, units int) {
+	consider := func(c npc.Contact, v ship.Ship, units, hands int) {
 		d := tilesApart(from, c.Position)
-		if d > loadRange || gs.underGuard(c.ID, c.Position) || c.LoadBand < 2 || units < 2 || p.Ignore[c.ID] > now || visibleStrength(v) > own || !gs.openWater(from, c.Position) || gs.sheltered(c.Position) {
+		if d > loadRange || gs.underGuard(c.ID, c.Position) || c.LoadBand < 2 || units < 2 || p.Ignore[c.ID] > now || gs.hunted(c.ID) || !p.tempted(visibleStrength(v), own, hands) || !gs.openWater(from, c.Position) || gs.sheltered(c.Position) {
 			return
 		}
 		if c.LoadBand > best.LoadBand || c.LoadBand == best.LoadBand && (d < distance || d == distance && c.ID < best.ID) {
@@ -136,13 +154,13 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 		}
 	}
 	if player.ID != "" && !gs.resting() && gs.cutter == nil && gs.trip.Due == 0 {
-		consider(player, gs.flagship, gs.hold.Cargo.Total())
+		consider(player, gs.flagship, gs.hold.Cargo.Total(), gs.company.readyHands())
 	}
 	list := gs.npcs.GetList()
 	for i := range list {
 		n := &list[i]
 		if tilesApart(from, n.GetPos()) <= loadRange && n.Response() == npc.NoDemand {
-			consider(n.Contact(), n.Condition(), n.TraderAmount())
+			consider(n.Contact(), n.Condition(), n.TraderAmount(), n.TraderHands())
 		}
 	}
 	if best.ID == "" {
@@ -185,8 +203,8 @@ func (gs *GameState) pirateContact() {
 		gs.releasePirate()
 		return
 	}
-	if p.Running {
-		if p.Elapsed < castOffTicks {
+	if p.Running || p.Way == boardsOnHail {
+		if p.Running && p.Elapsed < castOffTicks {
 			return
 		}
 		gs.fightPirate()

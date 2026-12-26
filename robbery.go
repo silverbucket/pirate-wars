@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/npc"
@@ -10,11 +11,10 @@ import (
 const signalTicks = 8
 
 func (gs *GameState) signalling(id string) bool {
-	p := gs.pirate
-	return p != nil && p.Mode == "signal" && p.Target == id
+	return slices.ContainsFunc(gs.pirates, func(p *pirateState) bool { return p.Mode == "signal" && p.Target == id })
 }
 
-// There is one aggressor. Its saved target reserves both ships until
+// Each trader has one aggressor. Its saved target reserves both ships until
 // the deadline, regardless of where the player is or how fast time runs.
 func (gs *GameState) traderContact() {
 	p := gs.pirate
@@ -40,13 +40,13 @@ func (gs *GameState) traderContact() {
 	if gs.clock.CurrentTick() < p.ResolveTick {
 		return
 	}
-	result := n.GetName() + " held off Silas Crane"
-	if n.TraderHands() < 10 || gs.robberyWinner(n) > 0 {
+	result := n.GetName() + " held off " + p.Ship.GetName()
+	if n.TraderHands() < shortCrew && p.Way != boardsOnHail || gs.robberyWinner(n) > 0 {
 		good := n.TraderGood()
-		taken := n.PayPirate(p.Ship.Condition().Specs().Hold)
+		taken := n.PayPirate(min(p.share(n.TraderAmount()), p.Ship.Condition().Specs().Hold))
 		p.Cargo[good] += taken
 		dest, _ := n.DestinationTown()
-		result = fmt.Sprintf("Crane took %d %s from %s · %d left for %s", taken, good, n.GetName(), n.TraderAmount(), dest.GetName())
+		result = fmt.Sprintf("%s took %d %s from %s · %d left for %s", p.surname(), taken, good, n.GetName(), n.TraderAmount(), dest.GetName())
 	}
 	if gs.pirateRange() <= flagRange && tilesApart(n.GetPos(), gs.player.GetPos()) <= flagRange && gs.openWater(gs.player.GetPos(), n.GetPos()) {
 		gs.record(logEntry{Event: logEvent(result)})
