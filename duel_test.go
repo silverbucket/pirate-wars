@@ -46,6 +46,10 @@ func TestDuelLeavesTheVoyageAlone(t *testing.T) {
 	if !reflect.DeepEqual(before, gs.snapshot()) {
 		t.Fatal("the voyage moved during a duel")
 	}
+	gs.autosave()
+	if gs.worthSaving() {
+		t.Fatal("a duel started a career to save")
+	}
 	gs.handleKeyPress("Escape")
 	if ViewType != world.ViewTypeTitle || gs.duel != nil {
 		t.Fatal("Esc did not return to the title")
