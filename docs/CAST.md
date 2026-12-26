@@ -2,6 +2,10 @@
 
 Forty captains and 150 officers. This page is the brief for painting them. `cast_data.go` holds the tags and pasts the game uses, in the same order as the sheets in `assets/menu`.
 
+![All forty captains at age 20](screenshots/cast.jpg)
+
+![Five captains at 20, 28, 36, 44 and 52](screenshots/cast-ages.jpg)
+
 ## Rules for the art
 
 - **Paint the moment you first meet them.** They react to you. Most look straight at you. Almost nobody smirks or gazes into the distance.
