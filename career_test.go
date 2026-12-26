@@ -72,12 +72,16 @@ func TestCaptainCareerAcrossReload(t *testing.T) {
 }
 
 func TestCareerProgressCountsDistinctAchievements(t *testing.T) {
-	gs := &GameState{history: []logEntry{
+	sales := []logEntry{
 		{Event: soldCargo, PortID: "a", Quantity: 2},
 		{Event: soldCargo, PortID: "a", Quantity: 1},
 		{Event: soldCargo, PortID: "b", Quantity: 3},
 		{Event: smuggledCargo, PortID: "c", Quantity: 2 * contrabandLot},
-	}, wrecks: []wreck{{recovered: true, light: &lighthouse{visited: true}}, {recovered: true, light: &lighthouse{}}}}
+	}
+	gs := &GameState{wrecks: []wreck{{recovered: true, light: &lighthouse{visited: true}}, {recovered: true, light: &lighthouse{}}}}
+	for _, e := range sales {
+		gs.progress.trade(e)
+	}
 	for _, tc := range []struct {
 		background string
 		want       int

@@ -27,21 +27,9 @@ func goalFor(background string) careerGoal {
 func (gs *GameState) careerProgress() int {
 	switch gs.company.Profile.Background {
 	case "Merchant":
-		ports := map[string]bool{}
-		for _, e := range gs.history {
-			if e.Event == soldCargo && e.PortID != "" && e.Quantity > 0 {
-				ports[e.PortID] = true
-			}
-		}
-		return len(ports)
+		return len(gs.progress.SalePorts)
 	case "Smuggler":
-		units := 0
-		for _, e := range gs.history {
-			if e.Event == smuggledCargo {
-				units += e.Quantity
-			}
-		}
-		return units / contrabandLot
+		return gs.progress.Smuggled / contrabandLot
 	case "Explorer", "Shipwreck survivor":
 		count := 0
 		for _, w := range gs.wrecks {

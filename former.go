@@ -80,7 +80,7 @@ func (gs *GameState) partWays() {
 func (gs *GameState) formerTick() {
 	f := &gs.company.Former
 	if f.Ship != "" {
-		if !f.Met && !f.Sighted && gs.formerVisible() {
+		if gs.months.remaining == 0 && !f.Met && !f.Sighted && gs.formerVisible() {
 			f.Sighted = true
 			gs.interrupt(Stop{Reason: stopNews, Text: "Captain " + f.Hero.Name + " in sight · X to examine · I to intercept"})
 		}

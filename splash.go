@@ -18,6 +18,7 @@ func titleKeyMap() KeyMap {
 		{key: []string{"F"}, label: "The first quay", barEnabled: seasoned, exec: func(gs *GameState) { gs.beginGuide(); gs.careerBegun() }},
 		{key: []string{"Space"}, label: "Quick voyage", barEnabled: seasoned, exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
 		{key: []string{"B"}, label: "Practice duel", exec: (*GameState).beginDuel},
+		{key: []string{"Y"}, label: "A year ashore", exec: (*GameState).previewYear},
 		{key: []string{"R"}, label: "Captains", exec: (*GameState).openCareers},
 		{key: []string{"F1", "?"}, label: "Controls", exec: (*GameState).openHelp},
 		quitItem(),
@@ -26,6 +27,9 @@ func titleKeyMap() KeyMap {
 
 // titleKeys puts Continue first once there is a career to go back to.
 func (gs *GameState) titleKeys() KeyMap {
+	if gs.yearPreview != nil {
+		return KeyMap{{key: []string{"Escape", "Enter"}, label: "Title", exec: func(g *GameState) { g.yearPreview = nil }}}
+	}
 	km := titleKeyMap()
 	if gs.latest() == nil {
 		return km
@@ -35,13 +39,16 @@ func (gs *GameState) titleKeys() KeyMap {
 }
 
 func (gs *GameState) titleButtons() []button {
-	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, skullIcon, bookIcon, wheelIcon, 0}
+	if gs.yearPreview != nil {
+		return []button{{rect: image.Rect(500, 610, 780, 662), enabled: true, style: btnPrimary, label: "Title (Esc)", action: func() { gs.yearPreview = nil }}}
+	}
+	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, skullIcon, anchorIcon, bookIcon, wheelIcon, 0}
 	var buttons []button
 	km := gs.titleKeys()
-	height, pitch := 48, 55
+	height, pitch := 42, 47
 	shown := icons[:]
 	if len(km) > len(icons) {
-		height, pitch = 42, 47
+		height, pitch = 38, 42
 		shown = append([]menuIcon{anchorIcon}, shown...)
 	}
 	row := 0
@@ -69,6 +76,10 @@ func (gs *GameState) titleButtons() []button {
 
 func (gs *GameState) drawSplash(dst *ebiten.Image) {
 	dst.DrawImage(menuImage("title.jpg"), nil)
+	if gs.yearPreview != nil {
+		gs.drawYear(dst)
+		return
+	}
 	strokeRect(dst, dst.Bounds().Inset(8), colorBrassDim)
 	for _, x := range []float32{8, 1272} {
 		for _, y := range []float32{8, 792} {

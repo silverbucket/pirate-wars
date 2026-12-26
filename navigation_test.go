@@ -73,6 +73,7 @@ func TestCaptainPlotsFromLoggedExperience(t *testing.T) {
 	if loaded.company.CaptainPlots || loaded.company.windReader() != loaded.company.Officers[0].Name || !loaded.course.Active {
 		t.Fatal("qualified navigator could not take over")
 	}
+	saved.Progress = nil // Older careers only recorded deliveries in the log.
 	saved.History = nil
 	if _, err := saved.restore(gs.logger); err != errInvalidVoyage {
 		t.Fatal("accepted captain without training or experience")

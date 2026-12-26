@@ -18,6 +18,7 @@ const (
 	paidLetter    logEvent = "Delivered letter"
 	fittedSails   logEvent = "Fitted fine sails"
 	logPageSize            = 8
+	maxLogEntries          = 1500
 )
 
 // Keep the facts, including the amount actually paid, independent of later prices.
@@ -42,6 +43,7 @@ func (gs *GameState) record(entry logEntry) {
 		entry.PortID = gs.dockTown.GetID()
 	}
 	entry.Balance = gs.hold.Gold
+	gs.progress.trade(entry)
 	// The dock clock is stopped. Show consecutive clicks on one commodity
 	// as a single shipment, even when the quote changed between units.
 	if n := len(gs.history); n > 0 && entry.Quantity > 0 && entry.Event != claimedPrize {
@@ -54,6 +56,9 @@ func (gs *GameState) record(entry logEntry) {
 		}
 	}
 	gs.history = append(gs.history, entry)
+	if len(gs.history) > maxLogEntries {
+		gs.history = gs.history[len(gs.history)-maxLogEntries:]
+	}
 }
 
 func (gs *GameState) logScreen() overlayScreen {

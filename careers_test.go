@@ -685,3 +685,72 @@ func TestCustomClockIsRefusedByName(t *testing.T) {
 		t.Fatalf("the ordinary clock: %v", err)
 	}
 }
+
+func TestTrimmedCareerKeepsFormatFourCheckpoint(t *testing.T) {
+	keepView(t)
+	dir := t.TempDir()
+	gs := atTitle(t, dir, 42)
+	id := newCareerID()
+	oldPath := filepath.Join(dir, fmt.Sprintf("career-f4-c%d-%s-current.sav", voyageVersion, id))
+	legacy := gs.snapshot()
+	legacy.Progress = nil
+	legacy.History = []logEntry{{Event: paidLetter}}
+	for range maxLogEntries {
+		legacy.History = append(legacy.History, logEntry{Event: "Later"})
+	}
+	raw, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := gs.header(currentSave)
+	h.Format, h.Build = 4, "0.3"
+	old, err := encodeCareer(h, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(oldPath, old, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := gs.openCareer(id, currentSave); err != nil {
+		t.Fatal(err)
+	}
+	gs.record(logEntry{Event: "After upgrade"})
+	if err := gs.writeCareer(); err != nil {
+		t.Fatal(err)
+	}
+	current := filepath.Join(dir, findSave(dir, id, currentSave))
+	data, err := os.ReadFile(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, ok := readHeader(data)
+	if !ok || header.Format <= 4 || header.Build == h.Build || current == oldPath {
+		t.Fatal("previous build can mistake the trimmed log for a complete career")
+	}
+	if retained, err := os.ReadFile(oldPath); err != nil || !bytes.Equal(old, retained) {
+		t.Fatal("upgrade replaced original career")
+	}
+	// A previous build can still write its own file after the upgrade.
+	h.Order = header.Order + 1
+	rewritten, err := encodeCareer(h, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(oldPath, rewritten, 0600); err != nil {
+		t.Fatal(err)
+	}
+	next := atTitle(t, dir, 42)
+	if err := next.openCareer(id, currentSave); err != nil {
+		t.Fatal(err)
+	}
+	if next.company.Deliveries != 1 || len(next.history) != maxLogEntries || next.history[len(next.history)-1].Event != "After upgrade" {
+		t.Fatal("lost delivery service across rollback")
+	}
+	missing, err := encodeCareer(header, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := decodeCareer(missing); err != errInvalidVoyage {
+		t.Fatal("accepted a new-format file without career totals")
+	}
+}

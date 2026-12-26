@@ -9,32 +9,49 @@ import (
 
 // resolveSailingTick advances wind, gathers orders, then moves the flagship and traffic.
 func (m *GameState) resolveSailingTick() {
-	bountyVisible := m.bountyInSight() != nil
+	ashore := m.months.remaining > 0
+	bountyVisible := !ashore && m.bountyInSight() != nil
 	previousWind := m.wind.Facing
 	m.wind.Tick()
 
 	if previousWind != m.wind.Facing {
 		m.shiftTick, m.oldWind = m.clock.CurrentTick(), previousWind
 	}
-	if !m.manual() {
-		m.helm = manualHelm{}
-	}
-	m.turnedThisTick = false
-
-	m.player.ClearMovedFlag()
 	m.npcs.ClearMovedFlags()
-
-	battle := m.engagement()
-	player := npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.hold.Cargo.Total(), m.hold.Cargo.Capacity())
+	var battle npc.Engagement
+	var player npc.Contact
+	if !ashore {
+		if !m.manual() {
+			m.helm = manualHelm{}
+		}
+		m.turnedThisTick = false
+		m.player.ClearMovedFlag()
+		battle = m.engagement()
+		player = npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.hold.Cargo.Total(), m.hold.Cargo.Capacity())
+	}
 	m.npcs.Decide(player, battle)
 	occupancy := m.buildOccupancy()
+	var before float64
+	if !ashore {
+		before = m.moveFlagship(occupancy, m.wind.Facing != previousWind)
+		if battle.ID != "" && player.Position != m.player.GetPos() {
+			battle = m.engagement()
+		}
+	}
+	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle)
+	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
+	if !ashore {
+		m.resolveContacts(before, occupancy)
+	}
+}
 
+func (m *GameState) moveFlagship(occupancy sailing.Occupancy, windChanged bool) float64 {
 	var before float64
 	if target := m.quarry(); target != nil {
 		before = m.rangeTo(target)
 	}
 	if m.course.Active {
-		if m.wind.Facing != previousWind {
+		if windChanged {
 			m.revisePassage()
 		}
 		m.steerCourse()
@@ -42,13 +59,10 @@ func (m *GameState) resolveSailingTick() {
 		m.steerPursuit()
 	}
 	m.resolvePlayerMovement(occupancy)
-	// Goals are fixed, but steering in the live voyage battle still reacts
-	// to the tile the opponent just occupied.
-	if battle.ID != "" && player.Position != m.player.GetPos() {
-		battle = m.engagement()
-	}
-	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle)
-	m.checkBounty(bountyVisible)
+	return before
+}
+
+func (m *GameState) resolveContacts(before float64, occupancy sailing.Occupancy) {
 	if m.cutter != nil {
 		m.chaseTick(occupancy)
 	} else {
@@ -67,11 +81,13 @@ func (m *GameState) resolveSailingTick() {
 // buildOccupancy indexes every ship by cell so a tick can detect collisions.
 func (m *GameState) buildOccupancy() sailing.Occupancy {
 	ships := make(map[string]common.Coordinates)
-	ships[m.player.GetID()] = m.player.GetPos()
+	if m.months.remaining == 0 {
+		ships[m.player.GetID()] = m.player.GetPos()
+	}
 	for _, n := range m.npcs.GetList() {
 		ships[n.GetID()] = n.GetPos()
 	}
-	if m.cutter != nil {
+	if m.months.remaining == 0 && m.cutter != nil {
 		ships[cutterID] = m.cutter.GetPos()
 	}
 	if m.fleet.AtSea {
