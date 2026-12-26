@@ -139,7 +139,7 @@ func (gs *GameState) backdrop() (string, int) {
 		}
 		theme := [...]int{0, 1, 2, 3, 0, 1, 2, 1}[harbor]
 		switch gs.dockPage {
-		case dockPageTavern:
+		case dockPageTavern, dockPageLessons, dockPagePirates:
 			return "inn", theme
 		case dockPageMerchant:
 			return "market", theme

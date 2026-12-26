@@ -169,7 +169,8 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 		H: float64(gs.flagship.H), S: float64(gs.flagship.S), G: float64(gs.flagship.G),
 		Hands: max(c.aboardHands(), c.readyHands()), Ready: c.readyHands(), Kits: min(3, gs.stores.Kits),
 		Morale: float64(gs.stores.Morale), Skill: 3, Officers: []string{captainID},
-		Gunnery: c.drill(c.holder(gunner)), Boarding: c.drill(c.holder(firstMate)),
+		Armoured: gs.flagship.Fittings.Special == ship.TimberArmour,
+		Gunnery:  c.drill(c.holder(gunner)), Boarding: c.drill(c.holder(firstMate)),
 	}
 	for i := range c.Officers {
 		you.Officers = append(you.Officers, strconv.Itoa(c.Officers[i].Home))

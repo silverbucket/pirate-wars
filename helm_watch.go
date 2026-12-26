@@ -82,7 +82,7 @@ func (gs *GameState) checkHeading() {
 		gs.callCaptain("Land ahead · Turn with A/D or replot on M")
 	case gs.trafficBlocks(next):
 		gs.callCaptain("Traffic ahead · Wait for clearance, then 2 and N")
-	case gs.world.GetPositionType(next) == common.TerrainTypeShallowWater && gs.player.GetSail() == sailing.SailFull:
+	case gs.shoalAt(next) && gs.player.GetSail() == sailing.SailFull:
 		gs.callCaptain("Shoals · 2 then N for safety · Manual 1 costs 1 hull per tile")
 	}
 }

@@ -46,6 +46,7 @@ type GameState struct {
 	pirates                  []*pirateState
 	quiet                    []quietWater
 	pirateCount              int
+	soldFitting              ship.Fitting // This visit, at this yard page.
 	pirate                   *pirateState
 	diversion                diversionOffer
 	retryDue                 int
@@ -135,6 +136,8 @@ type GameState struct {
 	buyers         []buyerReport
 	buyerSel       int
 	news           npc.News              // What each port knows of the others.
+	heard          map[string]bool       // Ports whose speciality you know.
+	specials       map[string]*special   // Dealt from the chart, like the zones.
 	sightings      map[string]npc.Report // Ports as you last left them.
 	newsPaid       int
 	markedLead     tavern.Rumor

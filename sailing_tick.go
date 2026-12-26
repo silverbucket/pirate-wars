@@ -27,7 +27,7 @@ func (m *GameState) resolveSailingTick() {
 		m.turnedThisTick = false
 		m.player.ClearMovedFlag()
 		battle = m.engagement()
-		player = npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.hold.Cargo.Total(), m.hold.Cargo.Capacity())
+		player = npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.shownCargo(), m.plainHold())
 	}
 	m.npcs.Decide(player, battle)
 	var turned *pirateState

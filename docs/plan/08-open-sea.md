@@ -181,7 +181,9 @@ Every port outside home waters has one thing no nearby port has. You learn what 
 | **Old hand** | 4 | Someone who teaches an officer for a fee, better than time at sea |
 | **Ear to the ground** | 4 | Knows where the pirates are, how strong, and what they carry |
 
-One kind each, spread so that no two neighbours match. Home ports have none. They have your bank, your friends and the first quay. No new trade good is needed for this. Spices stay in ES-9.
+The yards sell cargo racks, a false floor, timber armour or copper sheathing. A ship carries one of them at a time, on top of fine sails and the geared capstan. Another yard takes the old one for half its price. [The evidence](evidence/os-6-specialities.md) has what each does, and why 03's boarding nets lost their place. The old hand gives each officer one lesson, worth 1 XP, for 15g.
+
+One kind each, spread so that no port matches its nearest neighbour. Home ports have none. They have your bank, your friends and the first quay. No new trade good is needed for this. Spices stay in ES-9.
 
 ### OS-7 · Bigger ships, yours and theirs
 
@@ -234,7 +236,7 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | **OS-3** | OS-2 | Boards, reports, Buy and Sell on every screen | News only moves on ships. Never younger than its sighting. A reload changes nothing. | If the median port knows fewer than six others after a year, let ships carry more |
 | **OS-4** | OS-3 | Two letters, never straight back | Following long letters docks at ten or more ports in 20 legs on most of 20 seeds. Letters still earn less than freight. | If the long letter is never worth it, raise the first-visit bonus only |
 | **OS-5** | WP-6 | Three pirates, successors | At most one chasing you. A loaded newcomer who stays in home waters meets none. A successor comes after six months and not before. | If more than one voyage in three meets a pirate outside home waters, widen the quiet time |
-| **OS-6** | OS-3, OS-5 | A speciality in 12 ports | Each kind in four ports, no neighbours alike, on 100 seeds. | Cut a kind that no captain would sail for |
+| **OS-6** | OS-3, OS-5 | A speciality in 12 ports | Each kind in four ports, none like its nearest neighbour, on 100 seeds. | Cut a kind that no captain would sail for |
 | **OS-7** | ES-4, OS-2, OS-5 | Hulls in the traffic | The mix holds after a year. No brig in home waters. A sloop can outrun a brig close to the wind. | If a sloop captain can't trade the lanes in peace, move brigs further out |
 
 ## 6. Risks and what would prove us wrong
