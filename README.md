@@ -75,6 +75,12 @@ two goods fit and morale is below 100, **S** gives one to the crew
 for up to 8 morale and keeps the rest. Both choices settle the claim.
 Check the captain’s log for the result.
 
+The trader and nearby captains who see both ships carry word of your
+demand. A survivor can tell the next port, where other ships pick up the
+story. Check **Flags (F)** in port to see whether the latest demand has
+reached it. The log **(G)** names the witness. Standing and notoriety still
+change when you make the demand.
+
 After a surrender, **G** releases the whole shipment. The demand
 still counts against you and you give up any bounty on that shipment.
 Hail the same captain after delivery and they’ll offer one ration

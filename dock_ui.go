@@ -651,6 +651,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.updateCourier()
 	gs.meetOnArrival()
 	gs.collectBounty()
+	gs.readPost()
 	gs.contrabandOpen = false
 	gs.dockFocus = dockPageMenu
 	gs.openDockPage(dockPageMenu)

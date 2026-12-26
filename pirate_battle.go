@@ -33,6 +33,7 @@ func (gs *GameState) settlePirate(outcome rules.Outcome) {
 		gs.company.LastFought = ""
 	}
 	gs.rest.Ship = ""
+	gs.loseMail(gs.pirate.Ship.GetID())
 	gs.npcs.SetPirate(nil)
 	gs.pirate = nil
 }

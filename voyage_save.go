@@ -29,6 +29,7 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Mail          shipMail    `json:",omitzero"`
 	Pirate        *pirateSave `json:",omitempty"`
 	Debt          rescueDebt  `json:",omitzero"`
 	Wreckage      lostCargo   `json:",omitzero"`
@@ -111,6 +112,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
+		Mail:     gs.mail.clone(),
 		Pirate:   gs.savePirate(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -450,7 +452,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.progress = p.careerTotals
 		gs.progress.SalePorts = slices.Clone(p.SalePorts)
 	}
-	if !gs.restoreProfiles() {
+	if !gs.restoreMail(s.Mail) || !gs.restoreProfiles() {
 		return nil, errInvalidVoyage
 	}
 	gs.settleOrders(&s)

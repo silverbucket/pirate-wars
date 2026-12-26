@@ -439,6 +439,13 @@ func (gs *GameState) loseTrader(foe *npc.Npc) {
 		gs.company.LastFought = ""
 	}
 	gs.rest.Ship = ""
+	if gs.lastHailedNpcID == id {
+		gs.lastHailedNpcID = ""
+	}
+	if gs.alongsideNpcID == id {
+		gs.alongsideNpcID = ""
+	}
+	gs.loseMail(id)
 	gs.npcs.Remove(id)
 }
 

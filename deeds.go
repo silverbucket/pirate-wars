@@ -1,6 +1,10 @@
 package main
 
-import "slices"
+import (
+	"slices"
+
+	"pirate-wars/cmd/common"
+)
 
 type DeedKind string
 
@@ -11,6 +15,8 @@ type Deed struct {
 	ID, Tick          int
 	Kind              DeedKind
 	Actor, Port, Flag string
+	Victim, Authority string
+	At                common.Coordinates
 	Amount            int
 }
 
@@ -34,6 +40,9 @@ func (gs *GameState) finishDeeds() {
 	}
 	gs.readingDeeds = true
 	for _, d := range gs.deeds {
+		if d.Kind == demandMade {
+			gs.witnessDemand(d)
+		}
 		if d.Kind == deliveredLetter {
 			gs.record(logEntry{Event: paidLetter, PortID: d.Port, Gold: d.Amount})
 		}

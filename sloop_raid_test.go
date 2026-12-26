@@ -66,6 +66,9 @@ func TestSloopRaid(t *testing.T) {
 	if ship == nil || ship.GetFlag() != "English" || ship.Response() != npc.Claimed || ship.TraderAmount() != 8 || after.Fleet.Units != 5 || after.Fleet.Good != economy.GoodRum || gs.commission != "" || gs.notoriety != 0 || gs.standing("English").Score != -1 {
 		t.Fatal("expected a single licensed demand on the first English shipment")
 	}
+	if len(after.Mail.Reports) != 1 || after.Mail.Reports[0].Authority != "French" || after.Mail.Reports[0].At != gs.fleet.Position || after.Mail.Reports[0].Victim != ship.GetID() {
+		t.Fatal("missing testimony from commissioned raid")
+	}
 	fightAway(t, after, ship.GetID(), true).raidReport(0)
 	reload(after)
 	// Hold other traffic and prices still during the sale.

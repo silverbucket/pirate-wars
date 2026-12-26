@@ -1,6 +1,7 @@
 package npc
 
 import (
+	"cmp"
 	"fmt"
 	"image"
 	"image/color"
@@ -44,7 +45,14 @@ type Npc struct {
 	waiting      bool
 }
 
+// PortCall identifies the berth where a trader exchanged cargo this tick,
+// including ships leaving empty.
+type PortCall struct {
+	Ship, Port string
+}
+
 type Npcs struct {
+	calls  []PortCall
 	pirate *Npc
 	rng    *rand.Rand
 	logger *zap.SugaredLogger
@@ -224,6 +232,7 @@ func (ns *Npcs) ClearMovedFlags() {
 }
 
 func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy, battle Engagement) {
+	ns.calls = ns.calls[:0]
 	for i := range ns.list {
 		if ns.rng.IntN(100) < cfg.NPCSkipPercent {
 			continue
@@ -239,7 +248,10 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			npc.agenda.tradeTarget ^= 1
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			preferred, limit := freightTerms(econCfg, ns.rng)
-			npc.tradeAt(towns.GetByID(oldTown.GetID()), towns.GetByID(targetTown.GetID()), econCfg, preferred, limit)
+			if port := towns.GetByID(oldTown.GetID()); port != nil {
+				npc.tradeAt(port, towns.GetByID(targetTown.GetID()), econCfg, preferred, limit)
+				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID()})
+			}
 			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.GetID(), oldTown.GetPos(), targetTown.GetPos()))
 		}
 
@@ -280,7 +292,18 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			delete(occupancy, common.CoordToKey(npcpos))
 		}
 	}
+	// Deliver reports in stable order without changing movement or market order.
+	slices.SortFunc(ns.calls, func(a, b PortCall) int { return cmp.Compare(a.Ship, b.Ship) })
 }
+
+// PirateCall adds the independently steered pirate to the same mail exchange.
+func (ns *Npcs) PirateCall(port string) {
+	ns.calls = append(ns.calls, PortCall{Ship: ns.pirate.GetID(), Port: port})
+	slices.SortFunc(ns.calls, func(a, b PortCall) int { return cmp.Compare(a.Ship, b.Ship) })
+}
+
+// PortCalls is read-only until the next ResolveMovements.
+func (ns *Npcs) PortCalls() []PortCall { return ns.calls }
 
 func (ns *Npcs) GetByID(id string) *Npc {
 	if ns.pirate != nil && ns.pirate.GetID() == id {

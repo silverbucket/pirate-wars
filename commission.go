@@ -70,6 +70,10 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	for _, f := range common.Flags {
 		row := overlayRow{kind: rowCallout, height: 40, text: gs.portStanding(f.Name)}
 		if f.Name == local {
+			if msg := gs.localMail(); msg != "" {
+				row.subtext = msg
+				row.height = 60
+			}
 			row.text += " · Local flag"
 			row.heading = true
 		}

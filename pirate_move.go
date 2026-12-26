@@ -93,6 +93,9 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 			dest = gs.towns.GetByID(p.Home)
 		}
 		if dest.Alongside(from) {
+			if len(gs.mail.Reports) > 0 {
+				gs.npcs.PirateCall(dest.GetID())
+			}
 			if p.Mode == "return" {
 				for _, good := range economy.AllGoods {
 					dest.Market().AddStock(good, p.Cargo[good])

@@ -47,7 +47,9 @@ func (gs *GameState) demandCargo() {
 	ship.AnswerDemand(gs.demandStrength(ship))
 	flag := ship.GetFlag()
 	consequence := "+1 notoriety"
+	authority := ""
 	if gs.licensed(flag) {
+		authority = gs.commission
 		consequence = gs.commission + " commission used"
 		gs.spendCommission()
 	} else {
@@ -63,7 +65,8 @@ func (gs *GameState) demandCargo() {
 		event = logEvent("Trader yields · " + consequence)
 	}
 	event += logEvent(fmt.Sprintf(" · %s %d", ship.GetFlag(), gs.standing(ship.GetFlag()).Score))
-	gs.record(logEntry{Event: event})
+	gs.happened(Deed{Kind: demandMade, At: gs.player.GetPos(), Actor: gs.player.GetID(), Victim: ship.GetID(), Flag: flag, Authority: authority})
+	gs.record(logEntry{Event: event, Witness: ship.GetName()})
 }
 
 func (gs *GameState) shareBonus() int {

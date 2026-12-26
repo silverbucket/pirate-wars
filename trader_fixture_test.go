@@ -48,6 +48,11 @@ func stageShipment(t testing.TB, gs *GameState, port *town.Town, pos common.Coor
 	if !ok {
 		t.Fatal("unable to stage cargo shipment")
 	}
+	// The replacement fleet cannot carry mail for ships removed by the fixture.
+	for _, r := range gs.mail.Reports {
+		clear(r.Carriers)
+	}
+	gs.pruneMail()
 	gs.npcs = ships
 	gs.pirate = nil // This fixture replaces all traffic with the one shipment.
 	gs.lastHailedNpcID, gs.alongsideNpcID = "", ""
