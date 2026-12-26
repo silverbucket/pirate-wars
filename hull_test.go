@@ -16,19 +16,19 @@ func TestShoalsRepairOrLoss(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
-	gs.damage = 99
+	gs.flagship.H = 1
 	saved := gs.snapshot()
 	gs.handleKeyPress("Enter")
 	gs.handleKeyPress("S")
 	gs.hold.Gold = 9
 	gs.handleKeyPress("R")
-	if gs.damage != 99 || gs.hold.Gold != 9 {
+	if gs.flagship.H != 1 || gs.hold.Gold != 9 {
 		t.Fatal("unaffordable repair")
 	}
 	gs.hold.Gold = 10
 	gs.handleKeyPress("R")
 	gs.handleKeyPress("R")
-	if gs.damage != 0 || gs.hold.Gold != 0 || len(gs.history) != 1 || gs.history[0].Gold != -10 {
+	if gs.flagship.H != 100 || gs.hold.Gold != 0 || len(gs.history) != 1 || gs.history[0].Gold != -10 {
 		t.Fatal("repair did not settle once")
 	}
 	for _, key := range []string{"2", "1"} {
@@ -58,7 +58,7 @@ func TestShoalsRepairOrLoss(t *testing.T) {
 			t.Fatal("did not reach shoal")
 		}
 		if key == "2" {
-			if ship.damage != 99 || ViewType != world.ViewTypeMainMap {
+			if ship.flagship.H != 1 || ViewType != world.ViewTypeMainMap {
 				t.Fatal("half sail damaged hull")
 			}
 			continue
@@ -82,7 +82,7 @@ func TestShoalsRepairOrLoss(t *testing.T) {
 		ship.handleKeyPress("Escape")
 		ship.handleKeyPress("Space")
 		ship.processTick()
-		if ViewType != world.ViewTypeLoss || ship.clock.CurrentTick() != tick || ship.damage != 100 {
+		if ViewType != world.ViewTypeLoss || ship.clock.CurrentTick() != tick || ship.flagship.H != 0 {
 			t.Fatal("sailed past loss")
 		}
 	}

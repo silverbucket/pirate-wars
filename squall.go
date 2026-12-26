@@ -65,7 +65,7 @@ func (gs *GameState) squallTick(warned bool) {
 		}
 		gs.interrupt(Stop{Reason: stopDanger, Text: warning})
 	}
-	if !gs.inSquall(pos, 0) || gs.player.GetSail() != sailing.SailFull || gs.damage >= maxDamage || gs.inScene() {
+	if !gs.inSquall(pos, 0) || gs.player.GetSail() != sailing.SailFull || gs.flagship.H <= 0 || gs.inScene() {
 		return
 	}
 	if gs.clock.CurrentTick()%squallDamageTicks != 0 {
@@ -77,9 +77,9 @@ func (gs *GameState) squallTick(warned bool) {
 		loss = 1
 		source = "Squall · Escort helped"
 	}
-	gs.damage = min(maxDamage, gs.damage+loss)
-	gs.foundered = gs.damage >= maxDamage
-	msg := fmt.Sprintf("%s · Hull %d%% · Reduce to half sail (2)", source, maxDamage-gs.damage)
+	gs.flagship.H = max(0, gs.flagship.H-loss)
+	gs.foundered = gs.flagship.H <= 0
+	msg := fmt.Sprintf("%s · Hull %d%% · Reduce to half sail (2)", source, gs.flagship.H)
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{Reason: stopDanger, Text: msg})
 }

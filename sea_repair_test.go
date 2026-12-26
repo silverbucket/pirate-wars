@@ -23,7 +23,7 @@ func TestBosunOrdersAcrossReload(t *testing.T) {
 		t.Fatal("failed to set up watch", gs.stores)
 	}
 	hero.XP = 1
-	gs.damage = 25
+	gs.flagship.H = 75
 	day := economy.TicksPerMonth
 	gs.clock = economy.ClockAt(day - 1)
 	saved := gs.snapshot()
@@ -33,25 +33,25 @@ func TestBosunOrdersAcrossReload(t *testing.T) {
 	}
 	loaded.handleKeyPress("Space")
 	loaded.processTick()
-	if loaded.damage != 10 || loaded.stores.Kits != 1 || loaded.hold.Gold != gs.hold.Gold || len(loaded.history) != len(gs.history)+1 || !strings.Contains(string(loaded.history[len(loaded.history)-1].Event), hero.Name) {
+	if loaded.flagship.H != 90 || loaded.stores.Kits != 1 || loaded.hold.Gold != gs.hold.Gold || len(loaded.history) != len(gs.history)+1 || !strings.Contains(string(loaded.history[len(loaded.history)-1].Event), hero.Name) {
 		t.Fatal("expected one logged, prepaid repair", loaded.stores, loaded.history)
 	}
-	loaded.damage = 24
+	loaded.flagship.H = 76
 	for range day {
 		loaded.processTick()
 	}
-	if loaded.damage != 24 || loaded.stores.Kits != 1 {
+	if loaded.flagship.H != 76 || loaded.stores.Kits != 1 {
 		t.Fatal("spent a kit above threshold")
 	}
 	loaded.handleKeyPress("K")
 	loaded.openPerson(1)
 	loaded.handleKeyPress("O")
 	loaded.handleKeyPress("K")
-	loaded.damage = 80
+	loaded.flagship.H = 20
 	for range day {
 		loaded.processTick()
 	}
-	if loaded.damage != 80 || loaded.stores.Kits != 1 {
+	if loaded.flagship.H != 20 || loaded.stores.Kits != 1 {
 		t.Fatal("ignored hold order")
 	}
 	saved.Stores.Kits = -1
@@ -80,30 +80,30 @@ func TestRepairKitBudgetAndLimits(t *testing.T) {
 	if gs.stores.Kits != maxKits || gs.hold.Gold != 50-kitPrice*maxKits {
 		t.Fatal("incorrect charge or capacity")
 	}
-	gs.damage = 10
+	gs.flagship.H = 90
 	gs.repairAtSea()
-	if gs.damage != 10 || gs.stores.Kits != maxKits {
+	if gs.flagship.H != 90 || gs.stores.Kits != maxKits {
 		t.Fatal("repaired without a Bosun")
 	}
 	gs.company.Officers = []officer{gs.company.Officers[0], {Post: bosun}}
 	gs.repairAtSea()
-	if gs.damage != 0 || gs.stores.Kits != maxKits-1 {
+	if gs.flagship.H != 100 || gs.stores.Kits != maxKits-1 {
 		t.Fatal("default order missed drag threshold")
 	}
 	gs.company.Officers[1].XP = 1
-	gs.damage = 40
+	gs.flagship.H = 60
 	gs.repairAtSea()
-	if gs.damage != 25 {
+	if gs.flagship.H != 75 {
 		t.Fatal("experience should restore 15 hull")
 	}
-	gs.damage = 11
+	gs.flagship.H = 89
 	gs.repairAtSea()
-	if gs.damage != 0 || gs.stores.Kits != 0 {
+	if gs.flagship.H != 100 || gs.stores.Kits != 0 {
 		t.Fatal("over-repaired hull")
 	}
-	gs.damage = 40
+	gs.flagship.H = 60
 	gs.repairAtSea()
-	if gs.damage != 40 {
+	if gs.flagship.H != 60 {
 		t.Fatal("repaired with empty locker")
 	}
 }

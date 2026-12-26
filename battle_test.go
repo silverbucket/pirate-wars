@@ -60,7 +60,7 @@ func TestBattlePassesResumeAndClaim(t *testing.T) {
 		}
 		gs.processTick()
 	}
-	if !gs.paused || ViewType != world.ViewTypeScene || gs.damage == 0 || gs.fighting() || gs.pursuit != (pursuit{}) {
+	if !gs.paused || ViewType != world.ViewTypeScene || gs.flagship.H == 100 || gs.fighting() || gs.pursuit != (pursuit{}) {
 		t.Fatalf("expected surrender after four passes, got %+v", gs.pursuit)
 	}
 	before := gs.hold.Cargo.Total()
@@ -91,7 +91,7 @@ func TestBattleMovementAndWithdrawal(t *testing.T) {
 		gs.processTick()
 		gs.handleKeyPress("F")
 	}
-	if gs.pursuit.Battle.Resolve != 8 || gs.damage == 0 {
+	if gs.pursuit.Battle.Resolve != 8 || gs.flagship.H == 100 {
 		t.Fatal("stationary exchange", gs.pursuit)
 	}
 	gs.handleKeyPress("T")

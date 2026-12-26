@@ -225,7 +225,7 @@ func TestOneNewPageForEachVisit(t *testing.T) {
 	p := startFirstCareer(t)
 	gs := p.gs
 	gs.quay.Seen = 0
-	gs.damage, gs.company.Deliveries, gs.hold.Gold = 5, 2, 100
+	gs.flagship.H, gs.company.Deliveries, gs.hold.Gold = 95, 2, 100
 	for visit := 1; visit <= 5; visit++ {
 		before := gs.quay.Seen
 		gs.meetOnArrival()

@@ -90,7 +90,7 @@ func TestGreenWatchHoldsHeadingUntilLand(t *testing.T) {
 			t.Fatal("green hands changed heading or sail setting")
 		}
 	}
-	if gs.course.Active || gs.player.GetPos() != water || !strings.Contains(gs.activeNotice(), "Land ahead") || gs.player.GetSail() != sailing.SailFurled || gs.damage != 0 {
+	if gs.course.Active || gs.player.GetPos() != water || !strings.Contains(gs.activeNotice(), "Land ahead") || gs.player.GetSail() != sailing.SailFurled || gs.flagship.H != 100 {
 		t.Fatal("watch failed to stop safely before land", gs.activeNotice())
 	}
 }
@@ -171,8 +171,8 @@ func TestGreenWatchExplainsShoalCostAndSafeOrder(t *testing.T) {
 				break
 			}
 		}
-		if gs.player.GetPos() != ahead || gs.damage != want {
-			t.Fatalf("manual=%v: position %v, damage %d", manual, gs.player.GetPos(), gs.damage)
+		if gs.player.GetPos() != ahead || gs.flagship.Damage() != want {
+			t.Fatalf("manual=%v: position %v, damage %d", manual, gs.player.GetPos(), gs.flagship.Damage())
 		}
 	}
 }

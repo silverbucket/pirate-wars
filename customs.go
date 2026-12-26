@@ -110,9 +110,6 @@ func (gs *GameState) moveCutter(occupied sailing.Occupancy, player common.Coordi
 		heading, _ := common.FacingFromDelta(best.X-c.GetPos().X, best.Y-c.GetPos().Y)
 		c.SetHeading(heading)
 		cfg := gs.sailingCfg
-		if gs.hold.FineSailsPurchased {
-			cfg.HullSpeed -= gs.economyCfg.SailUpgradeHullBonus
-		}
 		// Fast running downwind, sluggish on a beam reach.
 		cfg.HullSpeed *= 1.15
 		cfg.PointOfSailBeam *= .55

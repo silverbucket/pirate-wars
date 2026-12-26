@@ -160,7 +160,7 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 			}
 			g.processTick()
 		}
-		if g.course.Active || g.adjacentDockTown() != g.markedPort() || g.damage != 0 {
+		if g.course.Active || g.adjacentDockTown() != g.markedPort() || g.flagship.H != 100 {
 			t.Fatal("unsafe arrival")
 		}
 	}
@@ -216,7 +216,7 @@ func TestPortCourseLooksAheadAndWaitsForBerth(t *testing.T) {
 		}
 		gs.processTick()
 	}
-	if gs.course.Active || gs.player.GetPos() != at(8, 4) || gs.damage != 0 {
+	if gs.course.Active || gs.player.GetPos() != at(8, 4) || gs.flagship.H != 100 {
 		t.Fatal("did not resume into the free berth", gs.player.GetPos())
 	}
 }

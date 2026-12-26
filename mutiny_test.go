@@ -75,7 +75,7 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 		t.Fatal("recovery should allow another hearing but no second guarantee")
 	}
 	keys("R")
-	gs.damage = maxDamage
+	gs.flagship.H = 0
 	gs.stores.Heard = false
 	gs.processTick()
 	if ViewType != world.ViewTypeLoss {

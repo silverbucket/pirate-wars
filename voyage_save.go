@@ -90,12 +90,12 @@ func (gs *GameState) snapshot() voyageSave {
 	company.Ashore = slices.Clone(company.Ashore)
 	stores := gs.stores
 	s := voyageSave{
-		Home: gs.home, Fleet: fleet, Damage: gs.damage, Company: &company, Stores: &stores,
+		Home: gs.home, Fleet: fleet, Damage: gs.flagship.Damage(), Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
-		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.hold.FineSailsPurchased,
+		Markets: make(map[string][3]int), Gold: gs.hold.Gold, FineSails: gs.flagship.Fittings.FineSails,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: gs.history,
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
@@ -217,9 +217,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.purse = e.StartingGold
 	}
-	if s.FineSails {
-		gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
-	}
 	gs.guided = s.Guided
 	gs.quay.Full = s.Guided // Older saves had no short quay, so hide nothing.
 	if s.Quay != nil {
@@ -228,7 +225,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.quay = *s.Quay
 	}
-	gs.damage = s.Damage
+	gs.flagship.H = 100 - s.Damage
 	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {
 		u := *s.Stores
@@ -265,7 +262,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.clock = economy.ClockAt(s.Tick)
-	gs.hold.Gold, gs.hold.FineSailsPurchased = s.Gold, s.FineSails
+	gs.hold.Gold, gs.flagship.Fittings.FineSails = s.Gold, s.FineSails
 	for g, n := range s.Cargo {
 		if n < 0 {
 			return nil, errInvalidVoyage

@@ -257,16 +257,16 @@ func (gs *GameState) battleTick() {
 				_, cost := gs.clashCost(ship)
 				loss = (cost + 1) / 2
 			}
-			if d == &b.Shore && gs.damage < maxDamage && gs.damage+loss >= maxDamage {
+			if d == &b.Shore && gs.flagship.H > 0 && loss >= gs.flagship.H {
 				fort = gs.portAt(d.From)
 			}
-			b.Taken += min(loss, maxDamage-gs.damage)
-			gs.damage = min(maxDamage, gs.damage+loss)
+			b.Taken += min(loss, gs.flagship.H)
+			gs.flagship.H = max(0, gs.flagship.H-loss)
 			gs.record(logEntry{Event: logEvent(fmt.Sprintf("Battle · −%d hull", loss))})
 		}
 	}
 	switch {
-	case gs.damage >= maxDamage:
+	case gs.flagship.H <= 0:
 		gs.loseBattle(ship, fort)
 	case b.Resolve <= 0:
 		gs.winBattle(ship)

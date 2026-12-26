@@ -55,14 +55,14 @@ func TestRetireAndStartAnotherCareer(t *testing.T) {
 	if err := gs.loadVoyage(path); err != nil || gs.hold.Gold != purse || len(gs.history) != 1 {
 		t.Fatal("manual save unavailable after retirement")
 	}
-	gs.damage = maxDamage
+	gs.flagship.H = 0
 	gs.checkLoss()
 	keys("C", "Y", "G", "Escape", "Escape")
 	if ViewType != world.ViewTypeLoss || gs.ending != lostCareer {
 		t.Fatal("loss summary bypassed defeat")
 	}
 	keys("C", "N")
-	if ViewType != world.ViewTypeCreator || gs.ending != sailingCareer || gs.damage != 0 {
+	if ViewType != world.ViewTypeCreator || gs.ending != sailingCareer || gs.flagship.H != 100 {
 		t.Fatal("new career retained loss")
 	}
 }

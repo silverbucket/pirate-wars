@@ -35,7 +35,7 @@ func TestCaptainAgesOnTheCalendar(t *testing.T) {
 		gs.stores.Food = maxFood
 		// Calm water and no storms: only the calendar matters here.
 		for range economy.TicksPerMonth {
-			gs.damage = 0
+			gs.flagship.H = 100
 			// A year passes here in a moment, so drop banners it would have outlived.
 			gs.notice = notice{}
 			gs.processTick()

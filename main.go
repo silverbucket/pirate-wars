@@ -20,6 +20,7 @@ import (
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/player"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
@@ -73,7 +74,7 @@ type GameState struct {
 	faces          []int
 	portraits      map[int]int
 	stores         upkeep
-	damage         int
+	flagship       ship.Ship
 	offers         [2]courierJob
 
 	saves         careerSaves
@@ -183,6 +184,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		traderSource: traderSource,
 		initialized:  false,
 		sailingCfg:   sailingCfg,
+		flagship:     ship.New(ship.Sloop),
 		wind:         sailing.NewWindWithRNG(sailingCfg, rand.New(windSource)),
 		economyCfg:   economyCfg,
 		clock:        economy.NewClock(),
@@ -243,7 +245,7 @@ func (gs *GameState) processTick() {
 	}
 	gs.checkHull()
 	gs.squallTick(warned)
-	if gs.damage < maxDamage {
+	if gs.flagship.H > 0 {
 		gs.fleetTick()
 		gs.formerTick()
 		gs.upkeepTick()

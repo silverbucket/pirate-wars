@@ -31,8 +31,8 @@ func TestSquallWarningAndReefingAcrossReload(t *testing.T) {
 	before := gs.snapshot()
 	gs.handleKeyPress("1")
 	gs.processTick()
-	if gs.damage != 3 {
-		t.Fatalf("full sail damage %d", gs.damage)
+	if gs.flagship.H != 97 {
+		t.Fatalf("full sail damage %d", gs.flagship.Damage())
 	}
 	safe, err := before.restore(gs.logger)
 	if err != nil {
@@ -41,7 +41,7 @@ func TestSquallWarningAndReefingAcrossReload(t *testing.T) {
 	safe.handleKeyPress("Space")
 	safe.handleKeyPress("2")
 	safe.processTick()
-	if safe.squallCenter() != gs.squallCenter() || safe.damage != 0 || safe.player.GetSail() != sailing.SailHalf {
+	if safe.squallCenter() != gs.squallCenter() || safe.flagship.H != 100 || safe.player.GetSail() != sailing.SailHalf {
 		t.Fatal("storm changed after reload or damaged reefed ship")
 	}
 	pos := safe.player.GetPos()
@@ -106,13 +106,13 @@ func TestStormEscort(t *testing.T) {
 	reload(before)
 	keys("1")
 	gs.processTick()
-	if gs.damage != 1 {
+	if gs.flagship.H != 99 {
 		t.Fatal("missing escort after reload")
 	}
 	reload(before)
 	keys("2")
 	gs.processTick()
-	if gs.damage != 0 {
+	if gs.flagship.H != 100 {
 		t.Fatal("half sail unsafe")
 	}
 	reload(before)
@@ -127,7 +127,7 @@ func TestStormEscort(t *testing.T) {
 	}
 	keys("1")
 	gs.processTick()
-	if gs.damage != 3 {
+	if gs.flagship.H != 97 {
 		t.Fatal("distant escort helped")
 	}
 	reload(before)
@@ -143,7 +143,7 @@ func TestStormEscort(t *testing.T) {
 	ordinary := sail("F")
 	keys("1")
 	gs.processTick()
-	if gs.damage != 3 || ordinary <= early || gs.fleet.Units != 5 {
-		t.Fatalf("follow warning %d, escort %d, damage %d", ordinary, early, gs.damage)
+	if gs.flagship.H != 97 || ordinary <= early || gs.fleet.Units != 5 {
+		t.Fatalf("follow warning %d, escort %d, damage %d", ordinary, early, gs.flagship.Damage())
 	}
 }

@@ -16,7 +16,7 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	gs.company.Officers[2].Post = bosun
 	gs.hold.Gold = wages + kitPrice + 3*foodPrice
 	gs.stores.Food, gs.stores.Morale = 0, 50
-	gs.damage = 10
+	gs.flagship.H = 90
 	keys := func(list ...string) {
 		for _, key := range list {
 			gs.handleKeyPress(key)
@@ -44,8 +44,8 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	for range day {
 		gs.processTick()
 	}
-	if gs.damage != 0 || gs.stores.Kits != 0 || gs.stores.Food != 2 || gs.stores.Portions != 2 || gs.hold.Gold != wages {
-		t.Fatalf("first midnight: damage %d, stores %+v, gold %d", gs.damage, gs.stores, gs.hold.Gold)
+	if gs.flagship.H != 100 || gs.stores.Kits != 0 || gs.stores.Food != 2 || gs.stores.Portions != 2 || gs.hold.Gold != wages {
+		t.Fatalf("first midnight: damage %d, stores %+v, gold %d", gs.flagship.Damage(), gs.stores, gs.hold.Gold)
 	}
 	loaded, err := gs.snapshot().restore(gs.logger)
 	if err != nil {

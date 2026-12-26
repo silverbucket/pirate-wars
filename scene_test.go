@@ -37,7 +37,7 @@ func sink(t *testing.T, fort bool) *GameState {
 	t.Helper()
 	gs := crownReefBattle(t)
 	gs.hold.Cargo.Add(gs.quarry().TraderGood(), 3)
-	gs.damage = maxDamage - 1
+	gs.flagship.H = 1
 	hit := danger{From: gs.quarry().GetPos(), At: gs.player.GetPos(), Ticks: 1}
 	gs.handleKeyPress("3")
 	if fort {
@@ -47,8 +47,8 @@ func sink(t *testing.T, fort bool) *GameState {
 		gs.pursuit.Battle.Enemy = hit
 	}
 	gs.processTick()
-	if ViewType != world.ViewTypeScene || gs.scene.Kind != defeatScene || gs.damage != maxDamage {
-		t.Fatalf("no defeat scene: view %d, scene %q, damage %d", ViewType, gs.scene.Kind, gs.damage)
+	if ViewType != world.ViewTypeScene || gs.scene.Kind != defeatScene || gs.flagship.H != 0 {
+		t.Fatalf("no defeat scene: view %d, scene %q, damage %d", ViewType, gs.scene.Kind, gs.flagship.Damage())
 	}
 	return gs
 }
@@ -101,7 +101,7 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 func TestOtherLossesKeepTheirCause(t *testing.T) {
 	gs := crownReefBattle(t)
 	gs.handleKeyPress("T")
-	gs.damage = maxDamage
+	gs.flagship.H = 0
 	gs.checkLoss()
 	if ViewType != world.ViewTypeLoss || !strings.Contains(gs.lossScreen().rows[0].text, "shoals") {
 		t.Fatal("a wreck no longer blames the shoals")
@@ -130,7 +130,7 @@ func TestDefeatMenusReturnToTheScene(t *testing.T) {
 		}
 	}
 	gs.handleKeyPress("3")
-	if ViewType != world.ViewTypeMainMap || gs.inScene() || gs.damage != 0 {
+	if ViewType != world.ViewTypeMainMap || gs.inScene() || gs.flagship.H != 100 {
 		t.Fatal("new voyage kept the defeat")
 	}
 }
@@ -261,7 +261,7 @@ func TestDamagedSceneRejected(t *testing.T) {
 		}
 	}
 	bad := good
-	bad.Scene, bad.Damage = nil, maxDamage
+	bad.Scene, bad.Damage = nil, 100
 	if _, err := bad.restore(gs.logger); err == nil {
 		t.Error("accepted a sunk ship without its scene")
 	}
@@ -407,12 +407,12 @@ func TestWinningTickCannotSink(t *testing.T) {
 	gs.handleKeyPress("1")
 	gs.player.AccumulateSpeed(0.99)
 	gs.pursuit.Battle.Resolve, gs.pursuit.Battle.Volley = 1, 1
-	gs.damage = maxDamage - 1
+	gs.flagship.H = 1
 	gs.processTick()
 	if gs.player.GetPos() == start || gs.scene.Kind != victoryScene {
 		t.Fatal("setup: the ship did not win while crossing the shoal")
 	}
-	if gs.damage >= maxDamage {
+	if gs.flagship.H <= 0 {
 		t.Fatal("the shoals sank the winner")
 	}
 }
@@ -434,7 +434,7 @@ func TestDefeatOffersSavesThatExist(t *testing.T) {
 	start := gs.snapshot()
 	before := files(t, dir)
 	lose := func() {
-		gs.damage = maxDamage
+		gs.flagship.H = 0
 		gs.loseBattle(gs.quarry(), "")
 		gs.autosave()
 		_ = gs.saveAway()

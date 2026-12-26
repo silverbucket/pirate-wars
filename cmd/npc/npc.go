@@ -9,6 +9,7 @@ import (
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/window"
 	"pirate-wars/cmd/world"
@@ -28,6 +29,7 @@ type Agenda struct {
 }
 
 type Npc struct {
+	vessel       ship.Ship
 	id           string
 	name         string
 	eType        string
@@ -74,6 +76,7 @@ func NewForTest(pos common.Coordinates, first, second town.Town) Npc {
 	flag := common.Flags[1]
 	return Npc{
 		eType:  "NPC",
+		vessel: ship.New(ship.Sloop),
 		logger: zap.NewNop().Sugar(),
 		name:   "Trader " + common.GenID(pos),
 		flag:   flag.Name,
@@ -217,6 +220,7 @@ func (ns *Npcs) Create(towns *town.Towns, world *world.MapView, cfg economy.Conf
 
 	npc := Npc{
 		eType:  "NPC",
+		vessel: ship.New(ship.Sloop),
 		logger: ns.logger,
 		name:   common.GenerateCaptainName(ns.rng),
 		flag:   flag.Name,
@@ -286,11 +290,13 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.id, oldTown.GetPos(), targetTown.GetPos()))
 		}
 
+		sailingCfg := cfg
+		sailingCfg.HullSpeed = npc.vessel.BaseSpeed(cfg.HullSpeed, econCfg.SailUpgradeHullBonus)
 		npcpos := npc.GetPos()
 		var target common.Coordinates
 		var ok bool
 		if npc.GetID() == battle.ID {
-			target, ok = battle.next(npc, cfg, wind, occupancy, world.IsPassableByBoat)
+			target, ok = battle.next(npc, sailingCfg, wind, occupancy, world.IsPassableByBoat)
 		} else {
 			target, ok = traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
 		}
@@ -302,7 +308,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		facing, _ := common.FacingFromDelta(target.X-npcpos.X, target.Y-npcpos.Y)
 		npc.avatar.SetHeading(facing)
 
-		speed := cfg.EffectiveSpeed(npc.avatar.GetFacing(), npc.avatar.GetSail(), wind)
+		speed := sailingCfg.EffectiveSpeed(npc.avatar.GetFacing(), npc.avatar.GetSail(), wind)
 		if npc.GetID() == battle.ID {
 			speed *= battle.Pace
 		}

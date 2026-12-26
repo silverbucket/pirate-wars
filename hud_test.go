@@ -15,6 +15,7 @@ func testShipStatus() shipStatus {
 	heading := common.FacingN
 	point := sailing.ClassifyPointOfSail(heading, wind.Facing)
 	return shipStatus{
+		Hull: "Sloop",
 		Heading:       heading,
 		Sail:          sailing.SailFull,
 		Wind:          wind,
@@ -49,8 +50,8 @@ func TestShipStatusReportsTheSpeedInputs(t *testing.T) {
 			t.Fatalf("ship status should include %s, got:\n%s", field, text)
 		}
 	}
-	if !strings.Contains(text, "Galleon") {
-		t.Fatal("ship status should include Galleon")
+	if !strings.Contains(text, "Sloop") {
+		t.Fatal("ship status should include Sloop")
 	}
 	if strings.Contains(text, "Galeon") || strings.Contains(text, "Postion") {
 		t.Fatal("ship status should not contain the old misspellings")

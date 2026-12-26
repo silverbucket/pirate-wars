@@ -93,7 +93,7 @@ func (gs *GameState) applyStart() {
 	}
 	o := gs.outfit(d)
 	delta := o.gold - gs.hold.Gold
-	gs.company.Hands, gs.stores.Food, gs.hold.Gold, gs.damage = o.hands, o.food, o.gold, o.damage
+	gs.company.Hands, gs.stores.Food, gs.hold.Gold, gs.flagship.H = o.hands, o.food, o.gold, maxDamage-o.damage
 	gs.record(logEntry{Event: logEvent("Departure · " + o.name), Gold: delta})
 }
 

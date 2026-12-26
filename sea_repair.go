@@ -90,15 +90,15 @@ func (gs *GameState) seaRepairRow() overlayRow {
 // has been checked and never while the dock menu is open.
 func (gs *GameState) repairAtSea() {
 	u := &gs.stores
-	if u.Morale == 0 || u.Kits == 0 || gs.damage >= maxDamage || maxDamage-gs.damage > u.Repairs.threshold() {
+	if u.Morale == 0 || u.Kits == 0 || gs.flagship.H <= 0 || gs.flagship.H > u.Repairs.threshold() {
 		return
 	}
 	hero := gs.company.holder(bosun)
 	if hero == nil {
 		return
 	}
-	restored := min(hero.patchSize(), gs.damage)
-	gs.damage -= restored
+	restored := min(hero.patchSize(), gs.flagship.Damage())
+	gs.flagship.H += restored
 	u.Kits--
 	report := fmt.Sprintf("%s restored %d hull · Kits left %d", hero.Name, restored, u.Kits)
 	gs.record(logEntry{Event: logEvent(report)})

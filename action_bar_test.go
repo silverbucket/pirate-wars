@@ -7,6 +7,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -14,7 +15,7 @@ import (
 
 func mainMapGameState() *GameState {
 	avatar := entities.CreateAvatar(common.Coordinates{X: 5, Y: 5}, common.ShipWhite, entities.ColorPossibilities[0])
-	return &GameState{player: &avatar}
+	return &GameState{flagship: ship.New(ship.Sloop), player: &avatar}
 }
 
 // actionBarText is the whole bar as read by a player: the legend line plus every

@@ -360,9 +360,6 @@ func (gs *GameState) fleetTick() {
 		}
 		h := &gs.company.Away
 		cfg := gs.sailingCfg
-		if gs.hold.FineSailsPurchased {
-			cfg.HullSpeed -= gs.economyCfg.SailUpgradeHullBonus
-		}
 		cfg = h.Profile.HelmPerk.apply(cfg)
 		cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(h))/100
 		f.Progress += cfg.EffectiveSpeed(heading, sail, gs.wind)

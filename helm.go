@@ -99,7 +99,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	s := gs.newShipStatus()
 	live := ViewType == world.ViewTypeMainMap
 	flagIcon.draw(dst, x, 6, 49)
-	drawTextFace(dst, "Galleon", x+56, 4, menuLabel, menuGold)
+	drawTextFace(dst, gs.flagship.Specs().Name, x+56, 4, menuLabel, menuGold)
 	rate := fmt.Sprintf("Time ×%d", gs.travelRate)
 	if !live || gs.paused {
 		rate = "Paused"
@@ -206,7 +206,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 			msg, ink = "← / → Fine steering · Hold to turn", colorText
 			if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 				msg, ink = fmt.Sprintf("%d ready · −%d%% speed", gs.company.readyHands(), penalty), colorWarn
-			} else if penalty := gs.hullPenalty(); penalty > 0 {
+			} else if penalty := gs.flagship.Drag(); penalty > 0 {
 				msg, ink = fmt.Sprintf("Hull damage · −%d%% speed", penalty), colorWarn
 			}
 			if gs.stores.Morale < lowMorale {
@@ -233,18 +233,18 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	if _, due := gs.payday(); due > s.Gold || gs.stores.Arrears > 0 {
 		payInk = colorWarn
 	}
-	if gs.damage >= 70 {
+	if gs.flagship.H <= 30 {
 		hullInk = colorDanger
-	} else if gs.damage > 0 {
+	} else if gs.flagship.H < 100 {
 		hullInk = colorWarn
 	}
 	food, pay := gs.helmStores()
 	drawTextFace(dst, food, x+35, 445, gfx.FaceMedium(), foodInk)
 	drawTextRight(dst, pay, right, 445, gfx.FaceMedium(), payInk)
 	drawTextFace(dst, morale, x, 476, gfx.FaceMedium(), colorText)
-	drawTextRight(dst, fmt.Sprintf("Hull %d%%", maxDamage-gs.damage), right, 476, gfx.FaceMedium(), colorText)
+	drawTextRight(dst, fmt.Sprintf("Hull %d%%", gs.flagship.H), right, 476, gfx.FaceMedium(), colorText)
 	drawProgressBar(dst, image.Rect(x, 499, cx-7, 508), float64(gs.stores.Morale)/100, moraleInk)
-	drawProgressBar(dst, image.Rect(cx+7, 499, right, 508), float64(maxDamage-gs.damage)/100, hullInk)
+	drawProgressBar(dst, image.Rect(cx+7, 499, right, 508), float64(gs.flagship.H)/100, hullInk)
 
 	gs.drawLookout(dst, focus, image.Rect(x+5, 532, right-5, 618))
 }
