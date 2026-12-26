@@ -1,9 +1,12 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 )
 
@@ -69,5 +72,40 @@ func TestPortWaitReload(t *testing.T) {
 		if _, err := s.restore(gs.logger); err == nil {
 			t.Fatal("accepted a retry beyond the deadline")
 		}
+	}
+}
+
+func TestTrafficRetryKeepsRoutePreference(t *testing.T) {
+	keepView(t)
+	for _, short := range []bool{true, false} {
+		ViewType = world.ViewTypeMainMap
+		gs := testChart(t, "##########", "#P~~~~~~~#", "#~~~~~~~~#", "#~~~~~~~~#", "#~~~~~~~~#", "#~~~~~~~~#", "#~~~~~~~~#", "#~~~~~~~~#", "#~~~~~~~~#", "#########1")
+		gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingNW, 2)
+		gs.company.Officers[0].XP = 1
+		port := &gs.towns.GetTowns()[0]
+		gs.pinPort(port)
+		gs.course.Short = short
+		want := gs.plannedRoute(port.GetID())
+		gs.offerDiversion(port.GetID())
+		gs.retryTraffic()
+		for range passageRetry {
+			gs.processTick()
+		}
+		if !gs.course.Active || gs.course.Short != short || !slices.Equal(gs.course.Route, want) {
+			t.Errorf("short=%t: expected %v, got %v", short, want, gs.course.Route)
+		}
+	}
+}
+
+func TestChangingMarkCancelsTrafficRetry(t *testing.T) {
+	gs := signedCrossing(t, 38)
+	gs.handleKeyPress("N")
+	gs.handleKeyPress("R")
+	if gs.retryDue == 0 {
+		t.Fatal("retry did not start")
+	}
+	gs.pinPort(gs.adjacentDockTown())
+	if gs.waitPort != "" || gs.retryDue != 0 || gs.travelRate != 1 {
+		t.Fatal("old retry survived a new chart mark")
 	}
 }

@@ -95,6 +95,10 @@ func (gs *GameState) stopCourse(message string) {
 }
 
 func (gs *GameState) clearCourse() {
+	if gs.retryDue != 0 {
+		gs.waitPort, gs.retryDue = "", 0
+		gs.slowDown()
+	}
 	gs.preview = nil
 	if gs.course.Active {
 		gs.stopCourse("Course cancelled")

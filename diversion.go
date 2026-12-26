@@ -120,7 +120,7 @@ func (gs *GameState) retryPassage() {
 	if len(gs.plannedRoute(id)) > 0 {
 		gs.takeHelm()
 		gs.slowDown()
-		gs.sailTo(id)
+		gs.sailToPort(id, gs.course.Short)
 	} else if left <= 0 {
 		gs.takeHelm()
 		gs.interrupt(Stop{Reason: stopArrival, Level: stopScreen, diversion: id})

@@ -261,7 +261,7 @@ func (gs *GameState) processTick() {
 // Calendar and markets precede wind, orders, movement and contacts.
 // Ship upkeep follows contact. News and deeds settle before any stop.
 func (gs *GameState) worldTick() {
-	if gs.waitPort != "" && (gs.player.GetSail() != sailing.SailFurled || gs.course.Active || gs.pursuit.Mode != 0 || gs.fighting()) {
+	if !gs.validPortWait(gs.waitPort, gs.retryDue) {
 		gs.waitPort, gs.retryDue = "", 0
 		gs.slowDown()
 	}
