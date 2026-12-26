@@ -1,0 +1,123 @@
+package battle
+
+import "math"
+
+// planner is how a good captain thinks: try a course, then another after it,
+// and weigh the harm each pass would do against the harm it invites. It is
+// told how far her heading swung in the last step, as any lookout could.
+// planner measures the rules and is no part of the game.
+type planner struct {
+	seconds int     // how far ahead to look
+	caution float64 // how much a wound to yourself counts against one to her
+	rakes   bool    // knows what a rake is worth
+	saves   bool    // holds fire when a better shot is coming
+	close   float64 // how hard to keep the range she likes
+	likes   float64 // that range
+}
+
+type plan struct {
+	heading float64
+	trim    Trim
+	score   float64
+	best    [2]float64 // the most each side could do along this course
+}
+
+// expected is the share of a ship's nerve a volley should cost her.
+func expected(from, to ShipView, distance float64, r Rake) float64 {
+	hull := float64(from.Hull.Broadside()) * hitChance(distance) * roundHull * r.factor() / hulls[to.Hull].toughness
+	loss := hull * hullResolve
+	if r == SternRake {
+		loss += sternShock
+	}
+	return max(loss/max(20, to.R), hull/max(20, to.H))
+}
+
+func (p planner) choose(v View, swing float64) plan {
+	best := plan{score: math.Inf(-1), heading: v.You.Heading, trim: v.You.Trim}
+	try := func(first, second float64, t Trim) {
+		if got := p.weigh(v, first, second, t, swing); got.score > best.score {
+			best = got
+		}
+	}
+	courses := v.courses()
+	for _, first := range courses {
+		try(first, first, Full)
+		try(first, first, Half)
+		for _, second := range courses[1:] {
+			try(first, second, Full)
+		}
+	}
+	return best
+}
+
+// weigh sails one plan against the other ship's present motion.
+func (p planner) weigh(v View, first, second float64, t Trim, swing float64) plan {
+	out := plan{heading: Compass(first), trim: t}
+	you, foe := v.You.sailing(), v.Foe
+	you.ordered, you.trim = snap(Compass(first)), t
+	steps := p.seconds * stepsPerSecond
+
+	var given, taken [2]float64
+	closest := math.Inf(1)
+	for i := 1; i <= steps; i++ {
+		if i == steps/3 {
+			you.ordered = snap(Compass(second))
+		}
+		you.sail(v.Wind)
+		you.pos = you.pos.Add(Forward(you.heading).Scale(you.speed * StepSeconds))
+		if i <= 3*stepsPerSecond {
+			foe.Heading = Compass(foe.Heading + swing)
+		}
+		foe.Position = foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * StepSeconds))
+		if i%2 != 0 {
+			continue
+		}
+		gap := you.pos.Distance(foe.Position)
+		closest = min(closest, gap)
+		if gap > roundRange {
+			continue
+		}
+		wait := float64(i) * StepSeconds
+		sooner := 1 - .35*float64(i)/float64(steps)
+		for b := range 2 {
+			b := Battery(b)
+			if v.You.Load[b]+wait/hulls[v.You.Hull].load >= 1 && bears(you.pos, you.heading, b, foe.Position) {
+				r := NoRake
+				if p.rakes && !v.NoRake {
+					r = raked(foe.Position, foe.Heading, you.pos, gap)
+				}
+				given[b] = max(given[b], sooner*expected(v.You, v.Foe, gap, r))
+			}
+			if v.Foe.Load[b]+wait/hulls[v.Foe.Hull].load >= 1 && bears(foe.Position, foe.Heading, b, you.pos) {
+				r := NoRake
+				if p.rakes && !v.NoRake {
+					r = raked(you.pos, you.heading, foe.Position, gap)
+				}
+				taken[b] = max(taken[b], sooner*expected(v.Foe, v.You, gap, r))
+			}
+		}
+	}
+	out.best = given
+	out.score = given[Port] + given[Starboard] - p.caution*(taken[Port]+taken[Starboard])
+	end := you.pos.Distance(foe.Position)
+	out.score -= p.close*math.Abs(end-p.likes) + .0003*math.Abs(Turn(v.You.Heading, first))
+	if closest < 2.4*hullRadius {
+		out.score -= .15
+	}
+	// Way on the ship is worth keeping for the next pass.
+	out.score = snap(out.score + .3*you.speed)
+	return out
+}
+
+// shoots decides whether to spend a ready side now or keep it.
+func (p planner) shoots(v View, b Battery, ahead plan) bool {
+	a := v.Aim(b)
+	if !a.Ready() {
+		return false
+	}
+	now := expected(v.You, v.Foe, a.Range, a.Rake)
+	if !p.saves {
+		return a.Range <= 4
+	}
+	return now >= .8*ahead.best[b]
+}

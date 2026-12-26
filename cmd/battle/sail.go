@@ -2,6 +2,8 @@ package battle
 
 import "math"
 
+const fendOff = .02 // L a step that touching hulls are pushed apart
+
 // Hull is a class of ship. docs/plan/01-naval-combat.md owns these numbers.
 type Hull string
 
@@ -17,13 +19,15 @@ type hullSpec struct {
 	close, beam, broad, run float64 // best speed at 60, 90, 135 and 180 degrees, L/s
 	turn                    float64 // degrees a second
 	guns                    int
+	toughness               float64
+	load                    float64 // seconds to reload round with a full crew
 }
 
 var hulls = map[Hull]hullSpec{
-	Sloop:       {32, .19, .25, .26, .20, 14, 6},
-	Brig:        {45, .13, .24, .28, .23, 9, 12},
-	Merchantman: {50, .09, .18, .21, .18, 7, 8},
-	Frigate:     {48, .12, .26, .32, .26, 6, 24},
+	Sloop:       {32, .19, .25, .26, .20, 14, 6, 1, 12},
+	Brig:        {45, .13, .24, .28, .23, 9, 12, 1.5, 20},
+	Merchantman: {50, .09, .18, .21, .18, 7, 8, 1.4, 20},
+	Frigate:     {48, .12, .26, .32, .26, 6, 24, 2.4, 24},
 }
 
 // Speed is the hull's best speed in L/s at an angle off the wind, in a
@@ -35,6 +39,9 @@ func (h Hull) Speed(off float64) float64 {
 
 // NoGo is how close to the wind the hull can point.
 func (h Hull) NoGo() float64 { return hulls[h].noGo }
+
+// LoadSeconds is how long a full crew takes to reload one side.
+func (h Hull) LoadSeconds() float64 { return hulls[h].load }
 
 // helm is how well the rudder bites at an angle off the wind.
 func (h Hull) helm(off float64) float64 {
@@ -69,36 +76,75 @@ func (t Trim) drive() float64 { return [...]float64{0, .55, 1}[t] }
 // drive is the speed the ship would settle at on her present heading.
 func (s *ship) drive(w Wind) float64 {
 	return s.hull.Speed(w.OffWind(s.heading)) * w.drive() * s.trim.drive() *
-		(.25 + .0075*s.s) * (.5 + .005*s.h)
+		(.25 + float64(.0075*s.s)) * (.5 + float64(.005*s.h))
 }
 
 // sail turns the ship towards her ordered heading and lets her speed follow.
 func (s *ship) sail(w Wind) {
 	limit := 0.
 	if s.trim != Furled || s.speed >= .02 {
-		limit = hulls[s.hull].turn * (.22 + .78*min(1, s.speed/.16)) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
+		limit = hulls[s.hull].turn * (.22 + float64(.78*min(1, s.speed/.16))) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
 	}
 	turn := max(-limit, min(limit, Turn(s.heading, s.ordered)))
 	s.heading = Compass(snap(s.heading + turn))
-	s.speed += .08 * (s.drive(w) - s.speed)
+	s.speed += float64(.08 * (s.drive(w) - s.speed))
 	s.speed = snap(s.speed * math.Pow(.99, math.Abs(turn)))
+
+	copy(s.turned[1:], s.turned[:])
+	copy(s.way[1:], s.way[:])
+	s.turned[0], s.way[0] = math.Abs(snap(turn)), s.speed
 }
 
-// move sails both ships together. Hulls never pass through each other.
+func (s *ship) turning() float64 {
+	sum := 0.
+	for _, t := range s.turned {
+		sum += t
+	}
+	return snap(sum)
+}
+
+// sitting reports a ship that has hardly moved for a second.
+func (s *ship) sitting() bool {
+	for _, v := range s.way {
+		if v >= sittingWay {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *ship) reload() {
+	for i, done := range s.work {
+		s.work[i] = min(hulls[s.hull].load, done+StepSeconds)
+	}
+}
+
+// move sails both ships together. Hulls glance off, they never pass through
+// each other or lock.
 func (f *Fight) move() {
 	var next [2]Vec
 	for i := range f.ships {
 		s := &f.ships[i]
+		if s.outcome != Afloat {
+			s.trim = Furled
+			s.ordered = s.heading
+		}
 		s.sail(f.setup.Wind)
 		to := s.pos.Add(Forward(s.heading).Scale(s.speed * StepSeconds))
 		next[i] = Vec{snap(to.X), snap(to.Y)}
 	}
 	gap := next[A].Distance(next[B])
-	apart := f.ships[A].pos.Sub(f.ships[B].pos)
-	if near := closest(apart, next[A].Sub(next[B])); near < 2*hullRadius && near < apart.Length() {
+	was := f.ships[A].pos.Sub(f.ships[B].pos)
+	if near := closest(was, next[A].Sub(next[B])); near < 2*hullRadius && near < was.Length() {
+		apart := unit(was)
 		for i := range f.ships {
 			s := &f.ships[i]
-			s.speed = 0
+			out := apart.Scale(float64(1 - 2*i))
+			way := Forward(s.heading).Scale(s.speed)
+			way = way.Sub(out.Scale(min(0, way.Dot(out))))
+			s.speed = snap(way.Length())
+			to := s.pos.Add(way.Scale(StepSeconds)).Add(out.Scale(fendOff))
+			s.pos = Vec{snap(to.X), snap(to.Y)}
 			if !s.touching {
 				s.touching = true
 				f.note(Contact, Side(i))

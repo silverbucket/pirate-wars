@@ -9,7 +9,12 @@ type ShipView struct {
 	Ordered  float64 // where the helm is bound, known only for your own ship
 	Speed    float64
 	Trim     Trim
-	H, S     float64
+	H, S, R  float64
+	Load     [2]float64 // port, starboard: 1 is ready
+	Turning  float64    // degrees in the last second
+
+	Sitting bool
+	Outcome Outcome
 }
 
 // View is one captain's sight of the fight. The screen and the enemy captain
@@ -21,10 +26,12 @@ type View struct {
 	Range    float64
 	Gauge    int     // 1 when you are to windward, -1 when they are
 	Clear    float64 // how much of the escape is done, 0 to 1
+	Shots    []ShotView
+	NoRake   bool
 }
 
 func (s *ship) view() ShipView {
-	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s}
+	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, R: s.r, Load: [2]float64{s.work[Port] / hulls[s.hull].load, s.work[Starboard] / hulls[s.hull].load}, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
 }
 
 // View is a read-only picture of the fight from one side.
@@ -36,8 +43,17 @@ func (f *Fight) View(side Side) View {
 	if side == B {
 		v.Gauge = -f.gauge
 	}
+	v.NoRake = f.setup.NoRake
 	v.Clear = float64(f.apart) / escapeSteps
+	for _, sh := range f.shots {
+		v.Shots = append(v.Shots, ShotView{Mine: sh.by == side, Battery: sh.battery, Origin: sh.origin, Mark: sh.mark, Fired: sh.fired, Lands: sh.lands, Pieces: sh.pieces})
+	}
 	return v
+}
+
+// Behind reports that you are where a shot would run up her stern.
+func (v View) Behind() bool {
+	return raked(v.Foe.Position, v.Foe.Heading, v.You.Position, v.Range) == SternRake
 }
 
 // Seconds is how long the fight has run.
@@ -45,6 +61,19 @@ func (v View) Seconds() float64 { return float64(v.Step) * StepSeconds }
 
 // EscapeRange is how far apart two ships must be to lose touch.
 const EscapeRange = escapeRange
+
+// GunRange and RakeRange are the reach of round shot, and how close it must
+// be fired to run the length of a ship.
+const (
+	GunRange  = roundRange
+	RakeRange = rakeRange
+	// Captains hold their fire beyond FightingRange, so this is the water to
+	// stay out of.
+	FightingRange = 3.5
+	Splash        = splash // how near the mark a ship must be to be hit
+	ArcWidth      = 25.    // degrees either side of the beam
+	RakeWidth     = 18.    // degrees either side of the keel
+)
 
 // Track is where a ship will be at each of the next steps if she steers for
 // a heading under the given sail.

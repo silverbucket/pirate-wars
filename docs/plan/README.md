@@ -40,7 +40,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Stage B · One great duel** | | | |
 | 5 | TP-4 | A separate home for battle rules | – | playable |
 | 6 | NC-1 | Escape a brig by sailing better | TP-4 | playable |
-| 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | planned |
+| 7 | NC-2 | Broadsides, raking, a real opponent | NC-1 | playable |
 | | **Gate 2: good sailing wins, by the numbers** | | | |
 | 8 | TP-5 | One way to stop time, one screen table | – | planned |
 | 9 | BD-1 | The scene screen. Says who sank you. | – | playable |
@@ -163,7 +163,7 @@ The documents were written in parallel. These rulings settle where they disagree
 
 **Not known by anyone yet:**
 
-- Whether a well-sailed sloop really beats a badly sailed brig. NC-2 is the first test.
+- Whether people win the duel by sailing. A planner sailing the sloop does, 82% of the time against a poor brig ([evidence](evidence/naval-duel.md)). No person's fights have been counted.
 - Whether income holds once pirates and dangerous fights exist.
 - Whether 6–9 hours is right for a career.
 - Whether any of it is fun.

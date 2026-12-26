@@ -9,32 +9,8 @@ func steer(heading float64) Orders {
 	return Orders{Helm: true, Heading: heading, Sail: true, Trim: Full}
 }
 
-// beat works to windward at 60 degrees, tacking every so many seconds.
-func beat(seconds float64) helm {
-	return func(v View) Orders {
-		leg := 60.
-		if int(v.Seconds()/seconds)%2 == 1 {
-			leg = -60
-		}
-		return steer(v.Wind.Downwind + 180 + leg)
-	}
-}
-
-// off holds one angle from the wind.
-func off(deg float64) helm {
-	return func(v View) Orders { return steer(v.Wind.Downwind + 180 + deg) }
-}
-
-func sailOut(t testing.TB, s Setup, you helm) *Fight {
-	t.Helper()
-	f := begin(t, s)
-	for !f.Done() {
-		f.Step(you(f.View(A)), f.Decide(B))
-	}
-	return f
-}
-
-// openings places the pair 4 L apart on each side of the wind.
+// openings places the pair 4 L apart on each side of the wind, both heading
+// north. On the other tack "ahead" and "astern" change places.
 func openings() map[string]Setup {
 	out := map[string]Setup{}
 	for name, at := range map[string]Vec{"upwind": {-2, 0}, "downwind": {2, 0}, "ahead": {0, -2}, "astern": {0, 2}} {
@@ -43,15 +19,6 @@ func openings() map[string]Setup {
 		out[name] = s
 	}
 	return out
-}
-
-func TestChaseTable(t *testing.T) {
-	for name, s := range openings() {
-		for tactic, h := range map[string]helm{"beat 20s": beat(20), "one tack": off(60), "other tack": off(-60), "reach": off(90), "broad": off(135), "run": off(180), "hold": func(View) Orders { return Orders{} }} {
-			f := sailOut(t, s, h)
-			t.Logf("%-9s %-10s %-8s %3.0fs", name, tactic, f.cause, float64(f.step)*StepSeconds)
-		}
-	}
 }
 
 // Escape has to be held. A ship that comes back into range starts again.
@@ -81,23 +48,6 @@ func TestEscapeResets(t *testing.T) {
 	}
 	if step := f.step; f.Step(steer(10), Orders{}) != nil || f.step != step {
 		t.Fatal("a finished fight went on")
-	}
-}
-
-// Sailing close to the wind loses the brig. Running from her does not.
-func TestSailingWellEscapesTheBrig(t *testing.T) {
-	at := openings()
-	for _, c := range []struct {
-		start string
-		how   helm
-		want  Cause
-	}{
-		{"upwind", off(60), Escaped}, {"upwind", off(-60), Escaped}, {"astern", off(60), Escaped},
-		{"upwind", off(180), Caught}, {"downwind", off(180), Caught}, {"ahead", off(180), Caught},
-	} {
-		if f := sailOut(t, at[c.start], c.how); f.cause != c.want {
-			t.Errorf("from %s: %s, want %s", c.start, f.cause, c.want)
-		}
 	}
 }
 

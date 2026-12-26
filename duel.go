@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"math"
 
@@ -40,8 +41,12 @@ type duel struct {
 	drift     rules.Vec // how far the camera has moved over the sea, in pixels
 	zoom      float64   // pixels to a tactical length
 	opening   int
-	fast      bool
+	slow      bool
 	ranges    []float64 // recent distances, to tell who is gaining
+	rival     int       // skill of the brig's captain
+	effects   []duelEffect
+	refusal   duelEffect // why the last order to fire was not obeyed
+	asking    bool       // surrender or fight on?
 	scene     world.DuelScene
 }
 
@@ -56,27 +61,43 @@ var openings = []struct {
 	{"She's astern", rules.Vec{Y: -2}},
 }
 
-func practiceSetup(opening int) rules.Setup {
+// rivals are the captains you can practise against.
+var rivals = []struct {
+	name  string
+	skill int
+}{{"Green captain", 1}, {"Able captain", 3}}
+
+// duelEffect is smoke, a splash or a hit, kept only for the screen.
+type duelEffect struct {
+	kind  rules.Kind
+	at    rules.Vec
+	born  float64
+	text  string
+	mine  bool // good news for you
+	raked bool
+}
+
+func practiceSetup(opening, rival int) rules.Setup {
 	you := openings[opening].you
 	return rules.Setup{
 		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: "practice", Seed: 1,
 		Wind: rules.Wind{Downwind: 90, Strength: 2},
 		Ships: [2]rules.Ship{
-			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: you, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
-			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: you.Scale(-1), Trim: rules.Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "practice-sloop", CaptainID: "you", Hull: rules.Sloop, Position: you, Trim: rules.Full, MakingWay: true, H: 100, S: 100, Morale: 80, Skill: 3},
+			{ShipID: "practice-brig", CaptainID: "practice-captain", Hull: rules.Brig, Position: you.Scale(-1), Trim: rules.Full, MakingWay: true, H: 100, S: 100, Morale: 80, Skill: rivals[rival].skill},
 		},
 	}
 }
 
-func (gs *GameState) beginDuel() { gs.openDuel(0) }
+func (gs *GameState) beginDuel() { gs.openDuel(0, 0) }
 
-func (gs *GameState) openDuel(opening int) {
-	fight, err := rules.New(practiceSetup(opening))
+func (gs *GameState) openDuel(opening, rival int) {
+	fight, err := rules.New(practiceSetup(opening, rival))
 	if err != nil {
 		gs.setNotice("Practice duel unavailable")
 		return
 	}
-	d := &duel{fight: fight, paused: true, opening: opening, now: fight.View(rules.A)}
+	d := &duel{fight: fight, paused: true, opening: opening, rival: rival, now: fight.View(rules.A)}
 	d.last = d.now
 	d.frame(1, false)
 	gs.duel = d
@@ -91,6 +112,14 @@ func (gs *GameState) leaveDuel() {
 
 func (gs *GameState) duelKeyMap() KeyMap {
 	d := gs.duel
+	// Some keys only work before or after a fight, when their buttons show.
+	ashore := func(run func(*GameState)) func(*GameState) {
+		return func(gs *GameState) {
+			if !d.underway() {
+				run(gs)
+			}
+		}
+	}
 	return KeyMap{
 		{key: []string{"A", "Left"}, label: "Port", exec: func(*GameState) { d.nudge(-helmStep) }},
 		{key: []string{"D", "Right"}, label: "Starboard", exec: func(*GameState) { d.nudge(helmStep) }},
@@ -99,16 +128,25 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"3"}, label: "Furl", exec: func(*GameState) { d.setTrim(rules.Furled) }},
 		{key: []string{"W", "Up"}, exec: func(*GameState) { d.setTrim(min(rules.Full, d.trim()+1)) }},
 		{key: []string{"S", "Down"}, exec: func(*GameState) { d.setTrim(max(rules.Furled, d.trim()-1)) }},
-		{key: []string{"Space"}, label: "Pause", exec: func(*GameState) { d.paused = !d.paused }},
-		{key: []string{"F"}, label: "Faster", exec: func(*GameState) { d.fast = !d.fast }},
-		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening) }},
-		{key: []string{"N"}, label: "Opening", exec: func(gs *GameState) { gs.openDuel((d.opening + 1) % len(openings)) }},
+		{key: []string{"Space"}, exec: func(*GameState) { d.trigger() }},
+		{key: []string{"P"}, label: "Pause", exec: func(*GameState) { d.paused, d.asking = !d.paused, false }},
+		{key: []string{"Enter"}, exec: func(*GameState) { d.paused, d.asking = false, false }},
+		{key: []string{"F"}, label: "Slower", exec: func(*GameState) { d.slow = !d.slow }},
+		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening, d.rival) }},
+		{key: []string{"N"}, label: "Opening", exec: ashore(func(gs *GameState) { gs.openDuel((d.opening+1)%len(openings), d.rival) })},
+		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
+		{label: "Fire port", exec: func(*GameState) { d.fire(rules.Port) }},
+		{label: "Fire starboard", exec: func(*GameState) { d.fire(rules.Starboard) }},
+		{key: []string{"Y"}, label: "Surrender", exec: func(*GameState) { d.yield() }},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		// Voyages keep the older battle until NC-7, so leave a door to it here.
-		{key: []string{"O"}, label: "Crown Reef voyage", exec: (*GameState).beginBattleVoyage},
+		{key: []string{"O"}, label: "Crown Reef voyage", exec: ashore((*GameState).beginBattleVoyage)},
 		quitItem(),
 	}
 }
+
+// underway is from the first step to the last.
+func (d *duel) underway() bool { return d.now.Step > 0 && !d.fight.Done() }
 
 // Orders wait for the next step, so a paused captain can plan and change
 // their mind. The last order wins.
@@ -192,14 +230,19 @@ func (gs *GameState) tapDuel(at image.Point) {
 func (gs *GameState) advanceDuel(tps int) bool {
 	d := gs.duel
 	d.frame(.12, gs.settings.ReducedMotion)
-	if d.paused || d.fight.Done() {
+	if d.fight.Done() {
+		d.clock += 1 / float64(tps) // let the last smoke clear
 		return false
 	}
-	pace := 1
-	if d.fast {
-		pace = 2
+	if d.paused {
+		return false
 	}
-	d.clock += float64(pace) / float64(tps)
+	// Twice the rules' own time. At that time a turn felt like waiting.
+	pace := 2
+	if d.slow {
+		pace = 1
+	}
+	d.clock += 1 / float64(tps)
 	d.progress += pace * int(1/rules.StepSeconds)
 	if d.progress < tps {
 		return false
@@ -209,13 +252,102 @@ func (gs *GameState) advanceDuel(tps int) bool {
 	return true
 }
 
+// trigger is the one fire key. Only one side can bear on a single enemy, so
+// it fires that one. It also sets sail and resumes, but never answers the
+// question of striking, which could come up in mid-press.
+func (d *duel) trigger() {
+	switch {
+	case d.asking || d.fight.Done():
+	case d.paused:
+		d.paused = false
+	case d.now.Aim(rules.Port).Bears:
+		d.fire(rules.Port)
+	case d.now.Aim(rules.Starboard).Bears:
+		d.fire(rules.Starboard)
+	case d.now.Range > rules.GunRange:
+		d.refuse("Out of range")
+	default:
+		d.refuse("No guns bear")
+	}
+}
+
+// fire orders one side to let go on the next step. A side that can't fire
+// says why instead of waiting for a target to cross it.
+func (d *duel) fire(b rules.Battery) {
+	if d.fight.Done() {
+		return
+	}
+	if d.now.Aim(b).Ready() {
+		d.orders.Fire[b] = true
+		return
+	}
+	d.refuse(d.blocked(b))
+}
+
+func (d *duel) refuse(why string) {
+	d.refusal = duelEffect{at: d.now.You.Position, born: d.clock, text: why}
+}
+
+// blocked is why a side can't fire, or nothing if it can.
+func (d *duel) blocked(b rules.Battery) string {
+	a := d.now.Aim(b)
+	switch {
+	case a.Loaded < 1:
+		return fmt.Sprintf("Loading, %.0f s", math.Ceil((1-a.Loaded)*d.now.You.Hull.LoadSeconds()))
+	case a.Range > rules.GunRange:
+		return "Out of range"
+	case !a.Bears:
+		return "Doesn't bear"
+	}
+	return ""
+}
+
+// yield asks first and strikes the second time.
+func (d *duel) yield() {
+	if !d.asking && !d.fight.Done() {
+		d.asking, d.paused = true, true
+		return
+	}
+	d.asking, d.paused = false, false
+	d.orders.Strike = true
+}
+
+// tell turns what happened into something to see.
+func (d *duel) tell(m rules.Moment) {
+	e := duelEffect{kind: m.Kind, at: m.At, born: d.clock, mine: m.Actor == rules.A}
+	switch m.Kind {
+	case rules.Fire:
+	case rules.Miss:
+		e.text = "Missed"
+	case rules.Impact:
+		e.text = fmt.Sprintf("%d of %d hit, hull -%.0f", m.Hits, m.Pieces, m.Hull)
+		switch m.Rake {
+		case rules.SternRake:
+			e.text, e.raked = "STERN RAKE! "+e.text, true
+		case rules.BowRake:
+			e.text = "Bow rake. " + e.text
+		}
+	case rules.LastStand:
+		if m.Actor == rules.A {
+			d.asking, d.paused = true, true
+		}
+		return
+	default:
+		return
+	}
+	d.effects = append(d.effects, e)
+}
+
 func (d *duel) step() {
-	d.fight.Step(d.orders, d.fight.Decide(rules.B))
+	seen := d.fight.Step(d.orders, d.fight.Decide(rules.B))
 	d.orders = rules.Orders{}
 	d.last, d.now = d.now, d.fight.View(rules.A)
 	d.ranges = append(d.ranges, d.now.Range)
 	if len(d.ranges) > 16 {
 		d.ranges = d.ranges[1:]
+	}
+	for _, m := range seen {
+		d.tell(m)
 	}
 	for i, pair := range [2][2]rules.ShipView{{d.last.You, d.now.You}, {d.last.Foe, d.now.Foe}} {
 		turn := rules.Turn(pair[0].Heading, pair[1].Heading) / 3.5
@@ -238,22 +370,56 @@ func (d *duel) gaining() float64 {
 // advice is one line on what matters now, so nobody needs the manual.
 func (d *duel) advice() string {
 	v := d.now
-	off := v.Wind.OffWind(v.You.Heading)
+	port, starboard := v.Aim(rules.Port), v.Aim(rules.Starboard)
+	// The rules read the same way from her deck.
+	danger := false
+	for _, b := range []rules.Battery{rules.Port, rules.Starboard} {
+		danger = danger || v.Threat(b).Ready() && v.Range <= rules.FightingRange
+	}
+	turn := d.bringToBear()
+	loaded := func(s rules.ShipView) bool { return s.Load[0] >= 1 || s.Load[1] >= 1 }
 	switch {
-	case d.now.Step == 0:
-		return "Get away from the brig. She's faster than you downwind, slower close to the wind."
 	case v.You.Trim == rules.Furled:
 		return "Your sails are furled. Press 1 for full sail."
-	case off <= v.You.Hull.NoGo()+3:
+	case port.Ready() && port.Rake == rules.SternRake, starboard.Ready() && starboard.Rake == rules.SternRake:
+		return "Her stern is open. Fire with Space!"
+	case v.Step == 0:
+		return "She has twice your guns. Get into the green water behind her and fire up her stern."
+	case v.Wind.OffWind(v.You.Heading) <= v.You.Hull.NoGo()+3 && v.You.Speed < .1:
 		return "Too close to the wind. Turn the ring out of the red."
+	case danger:
+		return "Her loaded guns bear on you. Turn out of the red."
 	case v.Clear > 0:
-		return "You're pulling clear. Hold on."
-	case off < 72:
-		return "Good. She can't sail this close to the wind without falling behind."
-	case d.gaining() < -.01:
-		return "She's gaining. Steer nearer the red and make her follow you upwind."
+		return "You're losing touch with her. Turn back if you want this fight."
+	case !loaded(v.Foe):
+		return "She has fired both sides. Get behind her now."
+	case !loaded(v.You):
+		return "Both sides are loading. Stay out of the red water."
+	case v.Behind() && turn != "":
+		return "You're behind her. " + turn
+	case v.Range > rules.RakeRange && (port.Ready() || starboard.Ready()):
+		return "Long range. Close to three lengths, or few shots will tell."
+	case port.Ready() || starboard.Ready():
+		return "You can hit her. A shot from the green water does far more."
 	}
-	return "To pull away, steer nearer the edge of the red."
+	return "Work round to the green water behind her."
+}
+
+// bringToBear says which way to turn for the nearest loaded side to bear.
+func (d *duel) bringToBear() string {
+	v := d.now
+	foe, best, say := rules.Bearing(v.You.Position, v.Foe.Position), 180., ""
+	for b, heading := range []float64{foe + 90, foe - 90} {
+		turn := rules.Turn(v.You.Heading, heading)
+		if v.You.Load[b] < 1 || math.Abs(turn) >= best {
+			continue
+		}
+		best, say = math.Abs(turn), "Turn to starboard with D until your guns bear."
+		if turn < 0 {
+			say = "Turn to port with A until your guns bear."
+		}
+	}
+	return say
 }
 
 // frame keeps both ships on the water with room to see where they're going.
@@ -289,5 +455,5 @@ func (d *duel) frame(ease float64, still bool) {
 // screen places a point of the fight on the water.
 func (d *duel) screen(p rules.Vec) (float64, float64) {
 	p = p.Sub(d.camera).Scale(d.zoom)
-	return float64(duelWater.Dx())/2 + p.X, float64(duelWater.Dy())/2 + 16 + p.Y
+	return float64(duelWater.Dx())/2 + p.X, float64(duelWater.Dy())/2 + 2 + p.Y
 }

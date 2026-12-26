@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 
 	rules "pirate-wars/cmd/battle"
@@ -22,6 +23,7 @@ func startDuel(t *testing.T) *GameState {
 	if ViewType != world.ViewTypeBattle || gs.duel == nil {
 		t.Fatal("B did not open the practice duel")
 	}
+	gs.duel.slow = true // the rules' own time, so runDuel can count steps
 	return gs
 }
 
@@ -85,6 +87,9 @@ func TestDuelHelmNeverSwingsBack(t *testing.T) {
 		for _, tapping := range []bool{false, true} {
 			gs := startDuel(t)
 			d := gs.duel
+			calm := practiceSetup(0, 0) // a dismasted brig, out of gunshot
+			calm.Ships[rules.A].Position.X, calm.Ships[rules.B].Position.X, calm.Ships[rules.B].S = -3, 3, 0
+			d.fight, _ = rules.New(calm)
 			gs.handleKeyPress("Space")
 			turned, last := 0., d.now.You.Heading
 			for i := 0; i < 60*90 && turned < 400; i++ {
@@ -142,7 +147,31 @@ func TestDuelByPointer(t *testing.T) {
 
 // Buttons must not cover one another or hang off the window.
 func TestDuelButtonsFit(t *testing.T) {
+	checkDuelButtons(t, startDuel(t))
+}
+
+// When she surrenders, the card says you won and points at a harder fight.
+func TestDuelSaysWhoWon(t *testing.T) {
 	gs := startDuel(t)
+	d := gs.duel
+	d.fight.Step(rules.Orders{}, rules.Orders{Strike: true})
+	for range 20 {
+		d.step()
+	}
+	gs.refreshActionBar()
+	if title, line := d.ending(); title != "You won!" || !strings.Contains(line, "green captain struck") {
+		t.Fatalf("she surrendered and the card says %q, %q", title, line)
+	}
+	checkDuelButtons(t, gs)
+	for _, b := range gs.buttons {
+		if (b.style == btnPrimary) != (b.label == "Fight able captain (V)") {
+			t.Errorf("%s has the wrong emphasis", b.label)
+		}
+	}
+}
+
+func checkDuelButtons(t *testing.T, gs *GameState) {
+	t.Helper()
 	for i, b := range gs.buttons {
 		if !b.rect.In(image.Rect(0, 0, 1280, 800)) {
 			t.Errorf("%s is off the window at %v", b.label, b.rect)
@@ -162,11 +191,12 @@ func TestDuelButtonsFit(t *testing.T) {
 func TestDuelClockIgnoresUpdateRate(t *testing.T) {
 	for _, tps := range []int{30, 60, 144} {
 		gs := startDuel(t)
+		gs.handleKeyPress("F")
 		gs.handleKeyPress("Space")
 		for range tps * 5 {
 			gs.advanceTravel(tps)
 		}
-		if got := gs.duel.now.Step; got != 20 {
+		if got := gs.duel.now.Step; got != 40 {
 			t.Errorf("at %d updates a second five seconds ran %d steps", tps, got)
 		}
 	}
@@ -206,25 +236,70 @@ func TestQuitFromDuelIsNotAVoyage(t *testing.T) {
 	}
 }
 
-// The brig opening from the title can be escaped by sailing close to the
-// wind and lost by running from her.
-func TestDuelEscapeFromTheTitle(t *testing.T) {
-	for order, want := range map[float64]rules.Cause{330: rules.Escaped, 90: rules.Caught} {
-		gs := startDuel(t)
-		d := gs.duel
-		d.steer(order)
-		gs.handleKeyPress("Space")
-		gs.handleKeyPress("F")
-		runDuel(gs, 400)
-		if got := d.fight.Result().Cause; got != want {
-			t.Errorf("steering %v: %q, want %q", order, got, want)
-		}
-		if title, line := d.ending(); title == "" || line == "" {
-			t.Error("the ending says nothing")
-		}
-		gs.handleKeyPress("N")
-		if gs.duel.opening != 1 || gs.duel.now.Step != 0 || gs.duel.now.Gauge != -1 {
-			t.Error("N should open the next start")
-		}
+// Space fires the side that bears, a side that can't says why, and the last stand asks.
+func TestDuelGunnery(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	d.fire(rules.Port)
+	if d.orders.Fire[rules.Port] || d.blocked(rules.Port) != "Doesn't bear" {
+		t.Fatalf("port guns pointing away: %q", d.blocked(rules.Port))
+	}
+	gs.handleKeyPress("Space")
+	if d.paused || d.orders.Fire != [2]bool{} {
+		t.Fatal("the first Space should only set sail")
+	}
+	gs.handleKeyPress("Space")
+	if d.orders.Fire != [2]bool{rules.Starboard: true} {
+		t.Fatalf("Space ordered %v, want starboard", d.orders.Fire)
+	}
+	runDuel(gs, 1)
+	if len(d.now.Shots) == 0 || d.blocked(rules.Starboard) == "" || d.now.You.Load[rules.Port] != 1 {
+		t.Fatalf("after firing: %d shots, %q", len(d.now.Shots), d.blocked(rules.Starboard))
+	}
+	gs.handleKeyPress("Space")
+	if d.orders.Fire != [2]bool{} || d.refusal.text != d.blocked(rules.Starboard) {
+		t.Fatalf("firing while loading ordered %v and said %q", d.orders.Fire, d.refusal.text)
+	}
+	gs.handleKeyPress("P")
+	if !d.paused {
+		t.Fatal("P did not pause")
+	}
+	gs.handleKeyPress("P")
+	d.tell(rules.Moment{Kind: rules.LastStand, Actor: rules.A})
+	if !d.paused || !d.asking {
+		t.Fatal("the last stand did not stop the fight")
+	}
+	gs.handleKeyPress("Space")
+	if !d.asking {
+		t.Fatal("a stray Space answered for the captain")
+	}
+	gs.handleKeyPress("Enter")
+	if d.paused || d.asking {
+		t.Fatal("Enter did not fight on")
+	}
+	gs.handleKeyPress("N")
+	gs.handleKeyPress("V")
+	gs.handleKeyPress("O")
+	if gs.duel != d {
+		t.Fatal("a stray key threw the fight away")
+	}
+	gs.handleKeyPress("Y")
+	if !d.asking || d.orders.Strike {
+		t.Fatal("Y surrendered without asking")
+	}
+	gs.handleKeyPress("Y")
+	runDuel(gs, 20)
+	if r := d.fight.Result(); r.Ships[rules.A].Outcome != rules.Struck {
+		t.Fatalf("struck, got %+v", r)
+	}
+	if title, _ := d.ending(); title != "You lost" || d.won() {
+		t.Fatalf("ending says %q", title)
+	}
+	gs.refreshActionBar()
+	checkDuelButtons(t, gs)
+	gs.handleKeyPress("N")
+	gs.handleKeyPress("V")
+	if gs.duel.opening != 1 || gs.duel.rival != 1 || gs.duel.now.Step != 0 || gs.duel.now.Gauge != -1 {
+		t.Fatal("N and V should set up the next fight")
 	}
 }
