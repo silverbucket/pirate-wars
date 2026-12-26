@@ -240,11 +240,16 @@ func (f *Fight) land() {
 			shock[i] += sailShock
 		}
 		s.r = snap(max(0, s.r-snap(lost.nerve())-shock[i]))
-		// Nobody is beaten from a fighting chance without being asked once.
-		if s.r == 0 && nerve > lastStand && s.h > 0 && s.ready > 0 && !s.warned {
-			s.r = 1
-		}
+		s.rally(nerve)
 
+	}
+}
+
+// rally keeps a last scrap of nerve in a ship that had a fighting chance a
+// moment ago. Nobody is beaten from there without being asked once.
+func (s *ship) rally(nerve float64) {
+	if s.r == 0 && nerve > lastStand && s.h > 0 && s.ready > 0 && !s.warned {
+		s.r = 1
 	}
 }
 
@@ -284,6 +289,8 @@ func (f *Fight) settle() {
 	switch {
 	case a == Sunk || b == Sunk:
 		f.finish(Destroyed)
+	case a == Captured || b == Captured:
+		f.finish(Boarded)
 	default:
 		f.finish(Surrendered)
 	}

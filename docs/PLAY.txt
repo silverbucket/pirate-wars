@@ -30,6 +30,9 @@ one side round and fire up her stern. 4, 5 and 6 choose round shot for
 her hull, chain for her sails or grape for her crew. Before the fight,
 press V twice to chase a trader. Chain slows her down.
 9 sets four hands to repairs, 8 puts the guns first and 7 the sails.
+B sends the crew to board. Lay your ship beside hers and hold her there.
+It works on a trader you have slowed. Press V three times to meet a
+pirate who boards you. Turn away before she lies alongside.
 
 Battle at Crown Reef
 Press B then O at the title, then Space to start sailing. Steer with A and D.

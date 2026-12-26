@@ -1,8 +1,46 @@
 # The practice duel, measured
 
-NC-2 to NC-4, 26 December 2026. Rules in `cmd/battle`, open water only.
+NC-2 to NC-5, 26 December 2026. Rules in `cmd/battle`, open water only.
 
 **Every fight here was sailed by a script. No person's fights have been counted, so none of this shows the duel is fun.**
+
+## NC-5: boarding
+
+26 December 2026, on `feat/duel-board`. Same method as [below](#how-it-was-run), 240 fights a row, seeds 1500–1559, which nothing was tuned on. New rivals: the runaway trader now carries 18 hands, not 32, and a pirate comes to board you. Both start at 0.6 of the usual distance.
+
+**Rushing in never pays, and sailing still wins.** NC-5 was to stop if rushing straight in won equal fights.
+
+| Won | Green | Able | Pirate | Trader |
+| --- | ---: | ---: | ---: | ---: |
+| Cross her stern | 87% | 71% | 42% | 49% |
+| The same, mending at 90 | 95% | 79% | 45% | 41% |
+| Rush in and board | 0% | 0% | 0% | 0% |
+| Grape, then rush in | 0% | 0% | 0% | 0% |
+| Cross, grape, board at good odds | 79% | 54% | 27% | 45% |
+| Chain, grape, board at good odds | 2% | 2% | 2% | 38% |
+| Sit behind her and turn to fire | 54% | 17% | 24% | 0% |
+| Trade broadsides | 6% | 0% | 10% | 64% |
+
+With raking off, crossing wins 4% and 9%.
+
+**Boarding buys a whole prize, at a price.** Chain, grape and board took the trader's ship 78 times in 240 and won 91 in all. Her hull averaged 91 at the end of those fights, against 62 after crossing and 51 after trading broadsides. It wins less often than either. That is only a real choice once a hull is worth money, in NC-7.
+
+### What was changed, and why
+
+| First | Now | Why |
+| --- | --- | --- |
+| Within 1.15 L, 35° off the beam, .12 L/s | 1.35 L, 45°, .15 L/s | A script that laid itself alongside almost never got the hooks on |
+| A Board order as well as hands on deck | One duty, key B | Two choices for one intention |
+| Any captain boards when stronger | Only a pirate comes for you. Others board a ship that lies alongside. | A waiting party leaves the guns silent, so chasing a boarding is a pirate's gamble |
+| The pirate starts 4 L off | 2.4 L | From 4 L she never boarded a ship that held her course |
+
+A cold reviewer tried about 18 more tricks at 40 to 60 fights each: cutting and hooking again, baiting the pirate, crowding the deck, boarding once her resolve is low. None beat good sailing against the able captain or the pirate. They found one rules bug, now fixed: the blows on deck could end your fight without the "Surrender?" question. They also found six misleading messages, all fixed.
+
+### What NC-5 doesn't show
+
+- **Trading broadsides is the best way to stop the trader**, at 64%. With 18 hands she can't answer. Chain first wins 54%.
+- **Boarding is a finishing move for one kind of prey.** Against a full crew, a sloop is always outnumbered.
+- **The planner knows nothing of the pirate's plan.** A person who watches for her party may do better than 42%.
 
 ## NC-4: moving the crew
 
@@ -106,7 +144,7 @@ A sloop and a brig start 4 L apart on parallel beam reaches in a fresh wind, bot
 "Cross her stern" is a planner that tries two courses over the next 20 seconds and weighs the harm each does against the harm it invites. It sees only what a player sees. It stands in for a good player and isn't in the game.
 
 ```
-DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 1200-1259
+DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 1500-1559
 DUEL=tuning go test ./cmd/battle -run Comparison -v
 ```
 

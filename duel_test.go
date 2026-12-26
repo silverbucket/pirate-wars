@@ -422,6 +422,87 @@ func TestDuelCrewKeys(t *testing.T) {
 	}
 }
 
+// B sends a party to the rail and says how it would go. Laid alongside a weak
+// ship they take her, and the card says so.
+func TestDuelBoarding(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	gs.handleKeyPress("B")
+	if d.orders.Crew != rules.BoardHer || !strings.Contains(d.refusal.text, "They're stronger") {
+		t.Fatalf("against a fresh brig B ordered %v and said %q", d.orders.Crew, d.refusal.text)
+	}
+	gs.handleKeyPress("B")
+	if d.orders.Crew != rules.SailFirst {
+		t.Fatal("a second B did not send them back")
+	}
+	gs.handleKeyPress("X")
+	if d.orders.Cut || !strings.Contains(d.refusal.text, "aren't hooked") {
+		t.Errorf("X with no hooks out said %q", d.refusal.text)
+	}
+	// Back at the guns, then with too few left to board.
+	for range 12 { // steps, all hands to the rail
+		d.fight.Step(rules.Orders{Crew: rules.BoardHer}, rules.Orders{})
+	}
+	d.fight.Step(rules.Orders{Crew: rules.SailFirst}, rules.Orders{})
+	d.now = d.fight.View(rules.A)
+	if got := d.advice(); !strings.Contains(got, "going back to the guns") || d.blocked(rules.Port) != "Gunners returning" {
+		t.Errorf("with the gunners walking back: %q, %q", got, d.blocked(rules.Port))
+	}
+	d.now.You.Boarding, d.now.You.Crew, d.now.You.At = true, 7, [4]int{7}
+	if got := d.advice(); !strings.Contains(got, "Too few hands left") {
+		t.Errorf("with seven hands: %q", got)
+	}
+	d.now.You.Crew, d.now.You.At[rules.Deck] = 14, 6
+	d.now.You.Position, d.now.Foe.Position = rules.Vec{X: -1}, rules.Vec{}
+	d.now.You.Heading, d.now.Foe.Heading, d.now.You.Speed, d.now.Foe.Speed = 0, 180, .1, .2
+	if got := d.advice(); !strings.Contains(got, "opposite ways") {
+		t.Errorf("passing on opposite courses: %q", got)
+	}
+	close := practiceSetup(0, 2)
+	close.Ships[rules.A].Position, close.Ships[rules.B].Position = rules.Vec{X: -1}, rules.Vec{}
+	for i := range close.Ships {
+		close.Ships[i].MakingWay, close.Ships[i].Trim = false, rules.Furled
+	}
+	close.Ships[rules.B].Ready, close.Ships[rules.B].Morale, close.Ships[rules.B].S = 8, 0, 0
+	d.fight, _ = rules.New(close)
+	d.rival, d.orders, d.now = 2, rules.Orders{}, d.fight.View(rules.A)
+	step := func(until func() bool) {
+		for i := 0; i < 80 && !until(); i++ {
+			d.last, d.now = d.now, d.fight.View(rules.A)
+			for _, m := range d.fight.Step(d.orders, rules.Orders{}) {
+				d.tell(m)
+			}
+			d.orders, d.now = rules.Orders{}, d.fight.View(rules.A)
+		}
+	}
+	gs.handleKeyPress("B")
+	if !strings.Contains(d.refusal.text, "much the stronger") {
+		t.Errorf("against eight hands B said %q", d.refusal.text)
+	}
+	step(func() bool { return d.now.You.Alongside > 0 })
+	if got := d.advice(); !strings.Contains(got, "Hold her there") {
+		t.Errorf("alongside, the advice is %q", got)
+	}
+	step(func() bool { return d.now.Grapple.On })
+	gs.refreshActionBar()
+	checkDuelButtons(t, gs)
+	if _, line, _ := d.deckFight(); !strings.HasPrefix(line, "You're winning") {
+		t.Errorf("the card says %q", line)
+	}
+	gs.handleKeyPress("5")
+	if !strings.Contains(d.refusal.text, "once you're free") {
+		t.Errorf("chain while locked says %q", d.refusal.text)
+	}
+	gs.handleKeyPress("9")
+	if d.orders.Crew != rules.Steady {
+		t.Error("hands left the fight on deck")
+	}
+	step(d.fight.Done)
+	if title, line := d.ending(); title != "You won!" || !strings.Contains(line, "boarded the trader") {
+		t.Errorf("the ending says %q, %q", title, line)
+	}
+}
+
 // Every rival can be reached with V, and the panel says who she is.
 func TestDuelRivals(t *testing.T) {
 	gs := startDuel(t)

@@ -124,6 +124,13 @@ game. It stands apart from your voyage, and nothing in it is saved.
   aboard has a job, so mending slows your loading, and your sailing too once
   you've lost hands. Hands take three seconds to change jobs. You have two
   repair kits. Each one mends 10 hull or 15 sails.
+* **B** sends your crew to the rail to board her and tells you the odds.
+  Your guns stand unmanned until you press **B** again. Lay your ship beside
+  hers, on the same course and at the same speed, and hold her in the gold
+  water for two seconds. If your side is much stronger you take her at the
+  first blows, with her hull as you left it. **X** cuts you free.
+* If she sends a party, red water shows beside her. Turn away and
+  she can't hook on.
 * She gives up when her resolve runs out. So does your crew. **Y** surrenders
   your ship.
 * You can also get away. Stay 7.5 ship lengths off for six seconds. She is
@@ -131,8 +138,9 @@ game. It stands apart from your voyage, and nothing in it is saved.
 * **P** pauses. Orders given while paused apply when you resume.
   **F** halves the speed. **R** restarts and **Esc** returns to
   the title. Before or after a fight, **N** changes where you
-  start and **V** picks a green captain, an able captain or a trader who
-  runs. She's faster than you, so use chain before she gets away.
+  start and **V** picks a green captain, an able captain, a trader who
+  runs or a pirate who boards. The trader is faster than you, so use chain
+  before she gets away. She carries few hands. The pirate is the hardest.
 
 ### Naval battles
 

@@ -19,9 +19,9 @@ const (
 	StepSeconds    = .25
 	stepsPerSecond = 4
 	// RulesID names these rules. An unfinished fight restarts under new ones.
-	RulesID = "duel-3"
+	RulesID = "duel-4"
 	// SetupVersion is the shape of a Setup.
-	SetupVersion = 3
+	SetupVersion = 4
 
 	hullRadius = .35
 )
@@ -109,9 +109,11 @@ type Ship struct {
 	Hands, Ready      int      // aboard, and fit to work
 	Kits              int      // for repairs, 0-3
 	Officers          []string // person IDs
+	Leader            string   // who would lead a boarding party, if anyone is fit to
 	Morale            float64  // 0-100
 	Skill             int      // of the captain, 1-5
 	Flees             bool     // a trader who would sooner run than fight
+	Boards            bool     // a pirate who closes to take you hand to hand
 }
 
 // Setup is everything a fight needs. The same setup, seed and orders always
@@ -183,6 +185,7 @@ type Orders struct {
 	Load    [2]Shot // draw what is loaded and start again with this
 	Next    [2]Shot // load this after the next broadside
 	Crew    Duty    // what the hands see to first
+	Cut     bool    // call your boarders back and cast off
 	Strike  bool    // haul down your colours
 }
 
@@ -199,7 +202,11 @@ const (
 	Impact     Kind = "impact"
 	LastStand  Kind = "last stand" // Actor should be asked whether to go on
 	OfficerHit Kind = "officer hit"
-	Mended     Kind = "mended" // Harm is what was put right
+	Mended     Kind = "mended"   // Harm is what was put right
+	Grapple    Kind = "grapple"  // Actor has hooked on
+	Exchange   Kind = "exchange" // of blows, Actor attacking
+	Capture    Kind = "capture"  // Actor has her deck
+	CastOff    Kind = "cast off" // the ships part
 	Strike     Kind = "strike"
 	Sinking    Kind = "sinking"
 )
@@ -221,6 +228,10 @@ type Moment struct {
 	Harm         Harm
 
 	Person string // the officer hit
+
+	// Boarding
+	Attack, Defence float64
+	Wounded         [2]int // hands lost by the defender and the attacker
 }
 
 // Cause is why a fight ended.
@@ -230,6 +241,7 @@ const (
 	Escaped     Cause = "escaped" // the ships lost touch
 	Destroyed   Cause = "destroyed"
 	Surrendered Cause = "surrendered"
+	Boarded     Cause = "boarded"
 	Timeout     Cause = "timeout" // neither ship could settle it
 )
 
@@ -237,9 +249,10 @@ const (
 type Outcome string
 
 const (
-	Afloat Outcome = ""
-	Struck Outcome = "struck"
-	Sunk   Outcome = "sunk"
+	Afloat   Outcome = ""
+	Struck   Outcome = "struck"
+	Captured Outcome = "captured"
+	Sunk     Outcome = "sunk"
 )
 
 // After is one ship at the end.
@@ -249,6 +262,7 @@ type After struct {
 	H, S, G, R float64
 	Ready      int
 	KitsUsed   int
+	Led        int      // times their leader fought hand to hand
 	Wounds     []string // an officer's ID for each time they were hit
 }
 
@@ -284,6 +298,9 @@ type ship struct {
 	mended        float64 // seconds of work done on a repair
 	hurt, toll    float64 // crew points short of a hand, and of an officer's risk
 	officers      []string
+	leader        string
+	led           int
+	held, rebuff  int // steps alongside, and steps until they may try again
 	wounds        []string
 	shot, next    [2]Shot
 	fired         [2]int                  // the step each side last fired, or 0
@@ -307,6 +324,7 @@ type Fight struct {
 	gauge   int // which side is to windward: 1 A, -1 B, 0 neither
 	apart   int // steps beyond escape range
 	shots   []volley
+	grapple grapple
 	rolls   *rand.Rand
 	chances *rand.Rand // officers' luck, so it never moves a shot
 	cause   Cause
@@ -320,7 +338,7 @@ func New(s Setup) (*Fight, error) {
 	f := &Fight{setup: s, rolls: rand.New(rand.NewPCG(s.Seed, 1)), chances: rand.New(rand.NewPCG(s.Seed, 2))}
 	for i, from := range s.Ships {
 		to := &f.ships[i]
-		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready, kits: from.Kits, duty: SailFirst, after: SailFirst}
+		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready, kits: from.Kits, duty: SailFirst, after: SailFirst, leader: from.Leader}
 		to.at = to.hull.Stations(to.duty, to.ready)
 		to.officers = slices.Sorted(slices.Values(from.Officers))
 		to.shot, to.next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
@@ -359,6 +377,7 @@ func (f *Fight) Step(a, b Orders) []Moment {
 	}
 	f.orders = append(f.orders, [2]Orders{a, b})
 	over := f.over() // nobody can strike to a ship that has already struck
+	held := f.grapple.on
 	for i, o := range [2]Orders{a, b} {
 		s := &f.ships[i]
 		if s.outcome != Afloat {
@@ -367,6 +386,10 @@ func (f *Fight) Step(a, b Orders) []Moment {
 		if o.Strike && !over {
 			f.strike(Side(i))
 			continue
+		}
+		if o.Cut && f.grapple.on && Side(i) == f.grapple.by {
+			s.r = max(1, s.r-cutCost)
+			f.separate()
 		}
 		if o.Helm && finite(o.Heading) {
 			s.ordered = snap(Compass(o.Heading))
@@ -379,28 +402,37 @@ func (f *Fight) Step(a, b Orders) []Moment {
 				s.next[b] = o.Next[b]
 			}
 		}
-		s.assign(o.Crew)
+		if !held { // helm, sails and shot wait until the ships part
+			s.assign(o.Crew)
+		}
 	}
-	if !f.over() && f.step < limitSteps {
+	locked := f.grapple.on
+	if !f.over() && f.step < limitSteps && !locked {
 		f.fire([2]Orders{a, b})
 	}
 	for i, o := range [2]Orders{a, b} { // a side told to fire does so first
 		s := &f.ships[i]
 		for b, k := range o.Load {
-			if s.outcome == Afloat && k.known() && k != s.shot[b] {
+			if s.outcome == Afloat && !locked && k.known() && k != s.shot[b] {
 				s.shot[b], s.work[b] = k, 0
 			}
 		}
 	}
-	f.move()
+	if !locked {
+		f.move()
+	}
 	f.step++
 	for i := range f.ships {
-		f.ships[i].muster()
-		f.ships[i].reload()
-		f.mend(Side(i))
+		f.ships[i].muster(locked)
+		if !locked {
+			f.ships[i].reload()
+			f.mend(Side(i))
+		}
 	}
 	f.land()
 	f.settle()
+	f.board()
+	f.melee()
 	f.offer()
 	f.judge()
 	moments := f.pending
@@ -426,7 +458,7 @@ func (f *Fight) weather() int {
 
 // judge ends the fight once a captain has got clear or time runs out.
 func (f *Fight) judge() {
-	if f.over() {
+	if f.over() || f.grapple.on {
 		return
 	}
 	if g := f.weather(); g != f.gauge {
@@ -464,7 +496,7 @@ func (f *Fight) Done() bool { return f.cause != "" }
 func (f *Fight) Result() Result {
 	r := Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
 	for i, s := range f.ships {
-		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, KitsUsed: s.used, Wounds: s.wounds}
+		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, KitsUsed: s.used, Led: s.led, Wounds: s.wounds}
 	}
 	return r
 }

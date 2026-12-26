@@ -7,6 +7,7 @@ import "math"
 type captain struct {
 	skill   int
 	next    int  // step of the next decision
+	boards  bool // comes looking for a boarding fight
 	awake   bool // a green captain is slow to see that this is a fight
 	style   style
 	falling bool // bearing away to get moving again
@@ -31,6 +32,9 @@ func newCaptain(s Ship) captain {
 	c := captain{skill: s.Skill, awake: s.Skill > 1}
 	c.style = style{shot: 8, rake: 5, exposed: 5, raked: 12, windward: 2, distance: 1, likes: 3, pinched: .1, further: 2}
 	switch {
+	case s.Boards:
+		c.awake, c.boards = true, true
+		c.style.likes, c.style.distance, c.style.exposed = .9, 4, 2
 	case s.Flees:
 		c.awake = true
 		c.style = style{flee: 4, exposed: 5, raked: 4, pinched: .1, further: 6}
@@ -68,6 +72,10 @@ func (c *captain) decide(v View) Orders {
 	}
 	if v.You.R <= nerve && v.Range <= roundRange {
 		o.Strike = true
+		return o
+	}
+	if g := v.Grapple; g.On {
+		o.Cut = g.Mine && g.Fought > 0 && g.Attack < g.Defence
 		return o
 	}
 	for _, b := range []Battery{Port, Starboard} {
@@ -132,7 +140,18 @@ func (c *captain) wants(v View) Shot {
 // duty sends hands to repairs when the ship can't go on without them. A
 // green captain never thinks of it.
 func (c *captain) duty(v View) Duty {
+	if c.skill > 1 && c.style.flee == 0 && v.You.Led && v.You.Rebuff == 0 && v.Party() >= overwhelm*v.Foe.Defence() {
+		// Most captains only take the chance when a ship lies alongside. A
+		// pirate has the party ready on the way in.
+		ready := v.You
+		ready.Boarding, ready.At[Deck] = true, leastBoarders
+		if boards(ready, v.Foe) == Clear || v.You.Boarding && v.Range <= 1.6 || c.boards && v.Range <= 2.2 {
+			return BoardHer
+		}
+	}
 	switch {
+	case v.You.Boarding:
+		return SailFirst
 	case c.skill == 1 || v.You.Kits == 0 && !v.You.Duty.Mends():
 		return Steady
 	case c.style.flee > 0 && v.You.S < 25:
@@ -181,6 +200,12 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 		}
 		if lead := foe.Position.Sub(you.pos).Dot(Forward(v.Wind.Downwind)); lead > .5 {
 			look += s.windward
+		}
+		if s.further > 0 && foe.Boarding && gap < 1.5 && foe.Attack() > v.You.Defence() {
+			look -= 8 // keep away from a stronger party, or at least turn across her
+			if keels := math.Abs(Turn(you.heading, foe.Heading)); min(keels, 180-keels) < boardParallel {
+				look -= 4
+			}
 		}
 		if off := math.Abs(Turn(you.heading+180, Bearing(you.pos, foe.Position))); gap <= 4 {
 			// She need only turn to rake. A little of that fear reaches the

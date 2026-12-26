@@ -19,9 +19,9 @@ const wakeSteps = 80
 
 func duelHelm(side int) image.Rectangle {
 	if side < 0 {
-		return image.Rect(486, 648, 586, 682)
+		return image.Rect(466, 648, 578, 682)
 	}
-	return image.Rect(694, 648, 794, 682)
+	return image.Rect(702, 648, 814, 682)
 }
 
 // duelChoice is a button on the card that ends a fight.
@@ -40,22 +40,28 @@ func (gs *GameState) duelButtons() []button {
 			r, shown = duelHelm(1), "Stbd (D)"
 		case "Full sail", "Half sail", "Furl":
 			i := int(rules.Full) - map[string]int{"Full sail": 2, "Half sail": 1, "Furl": 0}[item.label]
-			r = image.Rect(486+i*104, 687, 586+i*104, 715)
+			r = image.Rect(466+i*118, 687, 578+i*118, 715)
 			if d.trim() == rules.Full-rules.Trim(i) {
 				style = btnSuccess
 			}
 		case "Round", "Chain", "Grape":
 			i := map[string]int{"Round": 0, "Chain": 1, "Grape": 2}[item.label]
-			r = image.Rect(486+i*104, 720, 586+i*104, 748)
+			r = image.Rect(466+i*118, 720, 578+i*118, 748)
 			if d.nextShot() == rules.Round+rules.Shot(i) {
 				style = btnSuccess
 			}
-		case "Sailing", "Gunnery", "Repairs":
-			i := map[string]int{"Sailing": 0, "Gunnery": 1, "Repairs": 2}[item.label]
-			r = image.Rect(486+i*104, 753, 586+i*104, 781)
-			if duty := d.duty(); i == 2 && duty.Mends() || duty == rules.SailFirst+rules.Duty(i) && i < 2 {
+		case "Sailing", "Gunnery", "Repairs", "Board":
+			i := map[string]int{"Sailing": 0, "Gunnery": 1, "Repairs": 2, "Board": 3}[item.label]
+			r, shown = image.Rect(466+i*86, 753, 550+i*86+6*(i/3), 781), [4]string{"Sails (7)", "Guns (8)", "Mend (9)", "Board (B)"}[i]
+			on := [4]bool{d.duty() == rules.SailFirst, d.duty() == rules.GunsFirst, d.duty().Mends(), d.duty() == rules.BoardHer}
+			if on[i] {
 				style = btnSuccess
 			}
+		case "Cut free":
+			if g := d.now.Grapple; !g.On || !g.Mine || d.asking || d.fight.Done() {
+				continue
+			}
+			r, style = image.Rect(560, 166, 720, 200), btnPrimary
 		case "Pause", "Slower", "Restart", "Title":
 			if d.fight.Done() && (item.label == "Pause" || item.label == "Slower") {
 				continue
@@ -175,9 +181,9 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 
 func duelGuns(b rules.Battery) image.Rectangle {
 	if b == rules.Port {
-		return image.Rect(250, 660, 470, 784)
+		return image.Rect(250, 660, 454, 784)
 	}
-	return image.Rect(810, 660, 1030, 784)
+	return image.Rect(826, 660, 1030, 784)
 }
 
 // Streaks run downwind across the water so the wind can be read anywhere.
@@ -312,7 +318,23 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 		}
 	}
 	d.wedge(dst, v.Foe.Position, v.Foe.Heading+180, rules.RakeWidth, .55, rules.RakeRange, nrgba(70, 230, 140, 74), nrgba(130, 255, 180, 190))
+	// The water where a party can cross, beside whoever has one at the rail.
+	for i, s := range []rules.ShipView{v.You, v.Foe} {
+		if !s.Boarding || v.Grapple.On {
+			continue
+		}
+		fill, edge := nrgba(255, 206, 84, 70), color.Color(menuGold)
+		if i == 1 {
+			fill, edge = nrgba(230, 60, 44, 90), colorDanger
+		}
+		for _, b := range []rules.Battery{rules.Port, rules.Starboard} {
+			d.wedge(dst, s.Position, s.Heading+beam(b), rules.BoardWidth, .4, rules.BoardRange, fill, edge)
+		}
+	}
 	for _, b := range []rules.Battery{rules.Port, rules.Starboard} {
+		if v.You.Boarding || v.Grapple.On {
+			break // nobody is at your guns
+		}
 		a := v.Aim(b)
 		if a.Loaded < 1 {
 			d.wedge(dst, v.You.Position, v.You.Heading+beam(b), rules.ArcWidth, .5, .5+.6*a.Loaded, nrgba(180, 190, 200, 46), nrgba(200, 210, 220, 90))
@@ -417,7 +439,7 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 	case state == "" && a.Rake == rules.SternRake:
 		bg, edge, state, ink = nrgba(14, 112, 74, 255), colorGood, "STERN RAKE", colorText
 	case state == "":
-		bg, edge, state, ink = nrgba(118, 74, 20, 255), menuGold, fmt.Sprintf("Fire · %.0f%% a gun", 100*a.Chance), colorText
+		bg, edge, state, ink = nrgba(118, 74, 20, 255), menuGold, fmt.Sprintf("Fire · %.0f%% hit", 100*a.Chance), colorText
 		if a.Rake == rules.BowRake {
 			state = "Fire · bow rake"
 		}
@@ -425,8 +447,8 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 	fillRect(dst, r, bg)
 	strokeRect(dst, r, edge)
 	drawTextFace(dst, name, r.Min.X+14, r.Min.Y+12, menuLabel, menuGold)
-	if a.Ready() {
-		drawMenuKey(dst, "Space", r.Max.X-gfx.TextWidthFace("Space", gfx.FaceHeading())-22, r.Min.Y+26, true)
+	if d.blocked(b) == "" {
+		drawMenuKey(dst, "Space", r.Max.X-gfx.TextWidthFace("Space", gfx.FaceHeading())-22, r.Min.Y+60, true)
 	}
 	drawTextFace(dst, state, r.Min.X+14, r.Min.Y+50, gfx.FaceTitle(), ink)
 	drawProgressBar(dst, image.Rect(r.Min.X+14, r.Min.Y+82, r.Max.X-14, r.Min.Y+92), a.Loaded, [2]color.Color{colorWarn, colorGood}[btoi(a.Loaded >= 1)])
@@ -531,11 +553,39 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		card(image.Rect(340, 236, 940, 388), "Surrender your ship?", line, menuGold)
 		return
 	}
+	if g := d.now.Grapple; g.On {
+		title, line, foot := d.deckFight()
+		r := image.Rect(320, 66, 960, 200)
+		if g.Mine {
+			r.Max.Y = 236 // room for the button
+		}
+		card(r, title, line, menuGold)
+		drawTextCentered(dst, foot, 640, r.Max.Y-29, gfx.FaceTitle(), colorTextMuted)
+		return
+	}
 	line, f := d.advice(), gfx.FaceTitle()
 	w := gfx.TextWidthFace(line, f)
 	r := image.Rect(640-w/2-16, 594, 640+w/2+16, 626)
 	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 226))
 	drawTextCentered(dst, line, 640, 600, f, colorText)
+}
+
+// deckFight says who is winning hand to hand, and what can be done.
+func (d *duel) deckFight() (title, line, foot string) {
+	g := d.now.Grapple
+	yours, hers := g.Attack, g.Defence
+	title, foot = "You've boarded her!", "Cutting free costs 10 resolve"
+	if !g.Mine {
+		yours, hers = hers, yours
+		title, foot = "She's boarding you!", "Your crew are fighting back. Y surrenders."
+	}
+	who := "Even fight"
+	if yours > hers {
+		who = "You're winning"
+	} else if yours < hers {
+		who = "You're losing"
+	}
+	return title, fmt.Sprintf("%s. Your strength %.0f, hers %.0f. Next blows in %.0f s.", who, yours, hers, math.Ceil(g.Next)), foot
 }
 
 func (d *duel) ending() (title, line string) {
@@ -549,8 +599,14 @@ func (d *duel) ending() (title, line string) {
 		return "Nobody won", "Both ships sank in " + took + "."
 	case you.Outcome == rules.Sunk:
 		return "You lost", "Your sloop went to the bottom in " + took + ". Keep out of the red water."
+	case you.Outcome == rules.Struck && foe.Outcome == rules.Struck:
+		return "Nobody won", "Both ships struck their colours in " + took + "."
 	case you.Outcome == rules.Struck:
 		return "You lost", "You struck your colours to the " + ship + " in " + took + "."
+	case you.Outcome == rules.Captured:
+		return "You lost", "Her crew boarded you and took your ship in " + took + "."
+	case foe.Outcome == rules.Captured:
+		return "You won!", fmt.Sprintf("You boarded the %s and took her in %s. Her hull is at %.0f.", ship, took, math.Ceil(foe.H))
 	case foe.Outcome == rules.Sunk:
 		return "You won!", "You sent the " + ship + " to the bottom" + left
 	case foe.Outcome == rules.Struck:

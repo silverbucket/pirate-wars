@@ -4,27 +4,31 @@ import "math"
 
 // ShipView is what a captain can see of a ship.
 type ShipView struct {
-	ID       string
-	Hull     Hull
-	Position Vec
-	Heading  float64
-	Ordered  float64 // where the helm is bound, known only for your own ship
-	Speed    float64
-	Trim     Trim
-	H, S, G  float64
-	C, R     float64
-	Hands    int        // aboard
-	Crew     int        // fit to work
-	Load     [2]float64 // port, starboard: 1 is ready
-	Shot     [2]Shot    // known only for your own ship
-	Next     [2]Shot
-	Duty     Duty
-	At       [stationCount]int // hands at each Station, a guess for the other ship
-	Walking  [stationCount]int // hands on their way there
-	Walk     float64           // seconds until they arrive
-	Kits     int               // repairs left, known only for your own ship
-	Mended   float64           // how much of a repair is done, 0 to 1
-	Turning  float64           // degrees in the last second
+	ID        string
+	Hull      Hull
+	Position  Vec
+	Heading   float64
+	Ordered   float64 // where the helm is bound, known only for your own ship
+	Speed     float64
+	Trim      Trim
+	H, S, G   float64
+	C, R      float64
+	Hands     int        // aboard
+	Crew      int        // fit to work
+	Load      [2]float64 // port, starboard: 1 is ready
+	Shot      [2]Shot    // known only for your own ship
+	Next      [2]Shot
+	Duty      Duty
+	At        [stationCount]int // hands at each Station, a guess for the other ship
+	Walking   [stationCount]int // hands on their way there
+	Walk      float64           // seconds until they arrive
+	Kits      int               // repairs left, known only for your own ship
+	Mended    float64           // how much of a repair is done, 0 to 1
+	Boarding  bool              // a party is gathering at the rail, plain to see
+	Led       bool              // someone is fit to lead it
+	Alongside float64           // how much of the wait to hook on is done, 0 to 1
+	Rebuff    float64           // seconds before the hooks can be thrown again
+	Turning   float64           // degrees in the last second
 
 	Sitting bool
 	Outcome Outcome
@@ -41,10 +45,11 @@ type View struct {
 	Clear    float64 // how much of the escape is done, 0 to 1
 	Shots    []ShotView
 	NoRake   bool
+	Grapple  GrappleView
 }
 
 func (s *ship) view() ShipView {
-	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
+	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Boarding: s.duty == BoardHer, Led: s.leader != "", Alongside: min(1, float64(s.held)/boardHold), Rebuff: float64(s.rebuff) * StepSeconds, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
 }
 
 // View is a read-only picture of the fight from one side.
@@ -59,8 +64,18 @@ func (f *Fight) View(side Side) View {
 		}
 	}
 	v.Foe.Shot, v.Foe.Next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
-	// You can count heads on her deck. What they're all doing is a guess.
-	v.Foe.Duty, v.Foe.At = SailFirst, v.Foe.Hull.Stations(SailFirst, v.Foe.Crew)
+	if g := f.grapple; g.on {
+		by, at := f.ships[g.by].view(), f.ships[g.by.other()].view()
+		v.Grapple = GrappleView{On: true, Mine: g.by == side, Next: float64(exchangeSteps-g.steps%exchangeSteps) * StepSeconds, Fought: g.fought, Attack: by.Attack(), Defence: at.Defence(), ExchangesLeft: exchanges - g.fought}
+		v.Grapple.CanTake = v.Grapple.Attack >= overwhelm*v.Grapple.Defence || g.ahead == 1 && v.Grapple.Attack > v.Grapple.Defence
+	}
+	// You can count heads on her deck, and see a party gather at the rail.
+	// What the rest are doing is a guess.
+	v.Foe.Duty = SailFirst
+	if v.Foe.Boarding {
+		v.Foe.Duty = BoardHer
+	}
+	v.Foe.At = v.Foe.Hull.Stations(v.Foe.Duty, v.Foe.Crew)
 	v.Foe.Walking, v.Foe.Walk, v.Foe.Kits, v.Foe.Mended = [stationCount]int{}, 0, 0, 0
 	v.Range = v.You.Position.Distance(v.Foe.Position)
 	v.Gauge = f.gauge
@@ -73,6 +88,21 @@ func (f *Fight) View(side Side) View {
 		v.Shots = append(v.Shots, ShotView{Mine: sh.by == side, Battery: sh.battery, Shot: sh.shot, Origin: sh.origin, Mark: sh.mark, Fired: sh.fired, Lands: sh.lands, Pieces: sh.pieces})
 	}
 	return v
+}
+
+// BoardBar is what stops your party from crossing to her now.
+func (v View) BoardBar() Bar {
+	if v.Grapple.On {
+		return Grappling
+	}
+	return boards(v.You, v.Foe)
+}
+
+// Party is the strength you would board with once everyone is at the rail.
+func (v View) Party() float64 {
+	you := v.You
+	you.At = you.Hull.Stations(BoardHer, you.Crew)
+	return you.Attack()
 }
 
 // Behind reports that you are where a shot would run up her stern.
@@ -96,7 +126,9 @@ const (
 	FightingRange = 3.5
 	Splash        = splash // how near the mark a ship must be to be hit
 	ArcWidth      = 25.    // degrees either side of the beam
-	RakeWidth     = 18.    // degrees either side of the keel
+	BoardRange    = boardRange
+	BoardWidth    = boardBeam
+	RakeWidth     = 18. // degrees either side of the keel
 )
 
 // Track is where a ship will be at each of the next steps if she steers for
