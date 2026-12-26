@@ -8,6 +8,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 )
 
 type officer struct {
@@ -47,6 +48,8 @@ type shipCompany struct {
 	Experience   float64 // Shared by the hands, from 0 to 100.
 	LastFought   string  // The last ship they broke off from.
 	SloopHands   int
+	prizeHands   int         // Aboard the ships you took. Counted from them, never saved.
+	hull         ship.HullID // Your own ship. Set with it, never saved.
 	Capstan      bool
 	Wounded      int
 	Sick         int
@@ -133,13 +136,13 @@ func (c *shipCompany) person(id int) *officer {
 }
 
 func (c *shipCompany) valid() bool {
-	if c.SloopHands < 0 || c.SloopHands > sloopWatch || c.SloopHands > 0 && (c.Away.Name == "" || c.SloopHands >= c.Hands-c.Wounded-c.Sick) {
+	if c.SloopHands < 0 || c.SloopHands > sloopWatch || c.SloopHands > 0 && (c.Away.Name == "" || c.SloopHands >= c.Hands-c.prizeHands-c.Wounded-c.Sick) {
 		return false
 	}
-	if !c.validExperience() || c.Captain == "" || c.Hands <= 0 || c.Hands > c.berths() || c.Deliveries < 0 || c.Spyglass < 0 {
+	if !c.validExperience() || c.Captain == "" || c.aboardHands() <= 0 || c.aboardHands() > c.berths() || c.Deliveries < 0 || c.Spyglass < 0 {
 		return false
 	}
-	if c.Wounded < 0 || c.Wounded >= c.Hands || c.Sick < 0 || c.Sick >= c.Hands-c.Wounded {
+	if c.Wounded < 0 || c.Wounded >= c.aboardHands() || c.Sick < 0 || c.Sick >= c.aboardHands()-c.Wounded {
 		return false
 	}
 	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {
@@ -251,6 +254,9 @@ func (gs *GameState) baseSailing() sailing.Config {
 	bonus := gs.company.navigation()
 	if h := gs.company.holder(navigator); h != nil {
 		bonus += h.CloseBonus
+	}
+	if p := gs.slowestInCompany(cfg.HullSpeed); p != nil { // A line sails at the pace of its slowest ship.
+		cfg.HullSpeed = gs.prizeSpeed(p)
 	}
 	cfg.PointOfSailClose *= 1 + float64(bonus)/100
 	return cfg

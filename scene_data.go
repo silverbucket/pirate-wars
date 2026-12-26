@@ -344,7 +344,7 @@ func (gs *GameState) victoryPage() scenePage {
 
 // The same three answers a hail offers, with their prices on the row.
 func (gs *GameState) prizeChoices(ship *npc.Npc) []sceneChoice {
-	n, good := gs.prizeSize(ship), strings.ToLower(ship.TraderGood().Label())
+	n, good, vessel := gs.prizeSize(ship), strings.ToLower(ship.TraderGood().Label()), ship.Condition()
 	take := sceneChoice{id: "take", label: fmt.Sprintf("Take %d %s and let them sail", n, good), note: fmt.Sprintf("They keep %d", ship.TraderAmount()-n), do: gs.claimCargo}
 	share := sceneChoice{id: "share", label: fmt.Sprintf("Take it, and give 1 %s to the crew", good), do: gs.sharePrize,
 		note: fmt.Sprintf("You keep %d   ·   Morale %d → %d", n-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus())}
@@ -362,7 +362,15 @@ func (gs *GameState) prizeChoices(ship *npc.Npc) []sceneChoice {
 		take.note += fmt.Sprintf("   ·   Earns the %dg bounty", bountyPay)
 		release.note = fmt.Sprintf("They will remember it   ·   Loses the %dg bounty", bountyPay)
 	}
-	return []sceneChoice{take, share, release}
+	seize := sceneChoice{id: "ship", label: "Take the " + strings.ToLower(vessel.Specs().Name) + " herself", stay: true,
+		note:     fmt.Sprintf("%d guns   ·   Hull %d%%   ·   %d %s aboard", vessel.Specs().Guns, vessel.H, ship.TraderAmount(), good),
+		disabled: gs.takeReason(), do: func() {
+			if p := gs.takeTrader(ship); p != nil {
+				gs.scene = scene{}
+				gs.openShips(p)
+			}
+		}}
+	return []sceneChoice{take, share, release, seize}
 }
 
 func countWord(n int) string {

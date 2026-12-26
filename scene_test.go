@@ -174,9 +174,10 @@ func TestSceneInput(t *testing.T) {
 		t.Fatal("the first Enter should only highlight")
 	}
 	gs.handleKeyPress("Up")
-	if gs.menuFocus != gs.buttons[2].rect {
+	if gs.menuFocus != gs.buttons[len(gs.buttons)-1].rect {
 		t.Fatal("selection does not wrap")
 	}
+	gs.handleKeyPress("Up")
 	gs.handleKeyPress("Enter")
 	if !slices.Equal(gs.scene.Answers, []string{"release"}) {
 		t.Fatal(gs.scene.Answers)

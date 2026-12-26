@@ -300,6 +300,9 @@ func drawHarbour(screen *ebiten.Image, name string) {
 // bannerAuxTargets registers clickable hit areas for active floating banners.
 func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 	var out []auxHitTarget
+	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {
+		out = append(out, auxHitTarget{rect: shipsChipRect, action: gs.openFirstShip})
+	}
 	if ViewType == world.ViewTypeMainMap {
 		if p := gs.petitionPort(); p != nil {
 			msg := gs.activeNotice()

@@ -120,7 +120,7 @@ func (gs *GameState) saveCareer() error {
 
 func (gs *GameState) header(kind string) saveHeader {
 	return saveHeader{Format: saveFormat, Chart: voyageVersion, Build: buildVersion, Kind: kind, Captain: gs.company.Captain,
-		Date: gs.clock.Date().Full(), Ship: "sloop", Gold: gs.hold.Gold, Saved: time.Now().Unix(), Order: max(gs.saves.order, time.Now().Unix())}
+		Date: gs.clock.Date().Full(), Ship: strings.ToLower(gs.flagship.Specs().Name), Gold: gs.hold.Gold, Saved: time.Now().Unix(), Order: max(gs.saves.order, time.Now().Unix())}
 }
 
 func (gs *GameState) writeCareer() error {

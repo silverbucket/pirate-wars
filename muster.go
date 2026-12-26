@@ -110,7 +110,7 @@ func (gs *GameState) musterAdvice() (title, detail string) {
 func (gs *GameState) musterScreen() overlayScreen {
 	c := &gs.company
 	heading := fmt.Sprintf("%d of %d fit to work", c.readyHands(), c.aboardHands())
-	if free := c.berths() - c.Hands; free > 0 {
+	if free := c.berths() - c.aboardHands(); free > 0 {
 		heading += fmt.Sprintf("   ·   Room for %d more", free)
 	}
 	pace := "They reload and board at the usual pace."
@@ -164,7 +164,9 @@ func (gs *GameState) drawMuster(dst *ebiten.Image, r image.Rectangle) {
 // drawHand is one place in the meter, filled or empty.
 func drawHand(dst *ebiten.Image, cell image.Rectangle, shirt color.Color, filled bool) {
 	cx, top := float32(cell.Min.X+cell.Max.X)/2, float32(cell.Min.Y)
-	body := image.Rect(int(cx)-13, cell.Min.Y+27, int(cx)+13, cell.Max.Y-4)
+	wide := min(13, cell.Dx()/2-1) // A big ship has more places, so each is narrower.
+	head := float32(wide) * 10 / 13
+	body := image.Rect(int(cx)-wide, cell.Min.Y+27, int(cx)+wide, cell.Max.Y-4)
 	if !filled {
 		fillRect(dst, cell, nrgba(8, 4, 2, 120))
 		strokeRect(dst, cell, colorBrassDim)
@@ -172,10 +174,10 @@ func drawHand(dst *ebiten.Image, cell image.Rectangle, shirt color.Color, filled
 	}
 	fillRect(dst, cell, nrgba(120, 78, 32, 150))
 	strokeRect(dst, cell, shirt)
-	fillRoundedRect(dst, body, 8, shirt)
-	vector.DrawFilledCircle(dst, cx, top+19, 10, nrgba(196, 138, 92, 255), true)
+	fillRoundedRect(dst, body, min(8, wide), shirt)
+	vector.DrawFilledCircle(dst, cx, top+19, head, nrgba(196, 138, 92, 255), true)
 	var scarf vector.Path
-	scarf.Arc(cx, top+18, 10.5, math.Pi, 2*math.Pi, vector.Clockwise)
+	scarf.Arc(cx, top+18, head+.5, math.Pi, 2*math.Pi, vector.Clockwise)
 	scarf.Close()
 	op := &vector.DrawPathOptions{AntiAlias: true}
 	op.ColorScale.ScaleWithColor(nrgba(194, 47, 42, 255))

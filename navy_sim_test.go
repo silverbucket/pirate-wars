@@ -13,6 +13,7 @@ import (
 func TestNavalTraffic(t *testing.T) {
 	keepView(t)
 	gs := newVoyage(zap.NewNop().Sugar(), 6)
+	sloopsOnly(t, gs) // Crane leaves bigger ships alone.
 	gs.passMonths(10*economy.MonthsPerYear, "Watch the shipping lanes")
 	away := 0
 	escorted := map[string]bool{}

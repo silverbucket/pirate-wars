@@ -1,6 +1,11 @@
 package npc
 
-import "pirate-wars/cmd/economy"
+import (
+	"hash/fnv"
+
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/ship"
+)
 
 // A new shipment resets the captain's response. Reopening a hail does not.
 type DemandResponse uint8
@@ -16,8 +21,30 @@ const (
 
 func (n *Npc) Response() DemandResponse { return n.response }
 
-// Larger shipments travel with more hands.
-func (n *Npc) TraderHands() int { return 6 + n.traderAmount/2 }
+// Larger ships and shipments travel with more hands.
+func (n *Npc) TraderHands() int {
+	switch n.vessel.Hull {
+	case ship.Brig:
+		return 16 + n.traderAmount/4
+	case ship.Merchantman:
+		return 14 + n.traderAmount/8
+	}
+	return 6 + n.traderAmount/2
+}
+
+// traderHull makes half the traders sloops, a quarter brigs and a quarter
+// merchantmen. It draws nothing from the voyage's own dice.
+func traderHull(id string) ship.HullID {
+	h := fnv.New32a()
+	h.Write([]byte(id))
+	switch h.Sum32() >> 7 & 3 {
+	case 0:
+		return ship.Brig
+	case 1:
+		return ship.Merchantman
+	}
+	return ship.Sloop
+}
 
 func (n *Npc) AnswerDemand(hands int) {
 	if n.response != NoDemand || n.traderAmount < 2 {

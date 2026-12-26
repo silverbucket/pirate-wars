@@ -588,5 +588,5 @@ func (gs *GameState) validFleet() bool {
 	return target != nil && gs.towns.AdjacentTown(pos, gs.world) == target
 }
 
-func (c *shipCompany) aboardHands() int     { return c.Hands - c.SloopHands }
+func (c *shipCompany) aboardHands() int     { return c.Hands - c.SloopHands - c.prizeHands }
 func (c *shipCompany) sloopCostPerLeg() int { return legCost(c.SloopHands, &c.Away) }

@@ -21,6 +21,7 @@ func pirateReach(t *testing.T) *GameState {
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 2)
 	onlyPirate(gs, gs.pirates[busiestLane])
+	sloopsOnly(t, gs)
 	gs.player.SetPos(at(60, 30))
 	gs.player.SetHeading(common.FacingW)
 	gs.player.SetSail(sailing.SailFurled)

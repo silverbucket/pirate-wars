@@ -113,8 +113,10 @@ func (gs *GameState) finishRescue() {
 	gs.loss = lossPlan{}
 	gs.ending, gs.foundered = sailingCareer, false
 	gs.flagship = ship.New(ship.Sloop)
+	gs.flagName = ""
+	gs.stowHold()
 	c := &gs.company
-	c.Hands, c.Wounded, c.Sick, c.MissedMeal, c.Capstan = 8+c.SloopHands, 0, 0, false, false
+	c.Hands, c.Wounded, c.Sick, c.MissedMeal, c.Capstan = 8+c.SloopHands+c.prizeHands, 0, 0, false, false
 	c.Experience /= 2
 	c.LastFought = ""
 	gs.stores = upkeep{Food: 1, Morale: 75, Arrears: gs.stores.Arrears, Reserve: gs.stores.Reserve}
@@ -125,6 +127,7 @@ func (gs *GameState) finishRescue() {
 		gs.debt.Owed = min(120, gs.debt.Owed+60)
 	}
 
+	gs.moorConsorts(port.GetID())
 	if f := &gs.fleet; f.following() {
 		f.Position, f.ReturnPort = gs.player.GetPos(), port.GetID()
 		f.Route, f.AtSea, f.Progress, f.Blocked = nil, false, 0, 0
