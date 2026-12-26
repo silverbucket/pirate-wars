@@ -77,7 +77,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 29e | OS-5 | Three pirates, and their successors | WP-6 | planned |
 | 29f | OS-6 | Something special in every far port | OS-3, OS-5 | planned |
 | 29g | OS-1b | Take a beaten ship, with crew and an officer | OS-1a | planned |
-| 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
+| 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1, OS-2, OS-3 | planned |
 | 30a | OS-7 | Brigs among the traders and pirates | ES-4, OS-2, OS-5 | planned |
 | 30b | OS-1c | Living with two ships | OS-1b, ES-4 | planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | playable |
@@ -103,7 +103,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 47 | WP-4 | Lasting friends and enemies | WP-3 | [playable](evidence/wp-4-friends.md) |
 | 48 | WP-5 | Taking sides in a war | WP-4 | [playable](evidence/wp-5-letters.md) |
 | 49 | WP-6 | Navies and alliances | WP-5 | [playable](evidence/wp-6-escort.md) |
-| 50 | WP-7 | Pirate hunters | WP-4, ES-4 | planned |
+| 50 | WP-7 | Pirate hunters | WP-4, ES-4, OS-5 | planned |
 | 51 | WP-8 | A blockade, a smuggler, a privateer | WP-6 | planned |
 | 52 | TP-10 | One record for each person | TP-8 | planned |
 | 53 | WP-9 | The first two named people, and a former officer | WP-5, TP-10 | planned |
@@ -111,7 +111,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 55 | CA-9 | Death, and the mate takes over | CA-4, CA-7 | planned |
 | | **Gate 6: can the owner name a captain they want to meet again?** | | | |
 | | **Stage G · The long haul, in whatever order players ask for** | | | |
-| 56 | ES-6 | Sell a captured ship | ES-5, CA-4, OS-1b | planned |
+| 56 | ES-6 | Sell a captured ship | ES-5, CA-4, OS-1c | planned |
 | 57 | ES-7 | Special orders and smuggling | ES-5, WP-7 | planned |
 | 58 | ES-8 | The merchantman | ES-6 | planned |
 | 59 | ES-9 | The frigate and blockade relief | ES-8, CA-7, WP-8 | planned |

@@ -84,7 +84,7 @@ What it costs you:
 - **Guns now.** Hands who sail the prize don't man your guns. The page shows your new first reload time.
 - **The officer's post.** Their post falls empty while they command her, as it does when they sail the company sloop today. A Gunner in command of a prize isn't loading your guns.
 - **The law.** Seizing a ship is worse than a toll. Add a row to 06's table: a further −20 standing and +25 infamy on top of using force. Ships of her flag who know the hull recognise her until a yard repaints her (8g, one month at the berth).
-- **Her captain.** They go ashore in the boat at the nearest port. They keep their name and return later in another ship, remembering you.
+- **Her captain.** You settle their fate on [the page before](02-battle-drama.md), and taking the ship doesn't change it. A captain you let go has already left in the boat. They keep their name and return later in another ship, remembering that you took this one.
 
 Her crew: up to a fifth of the fit survivors join you, by the existing rule in [04](04-crew.md). They count for the *next* prize, never toward the hands this one needs.
 
@@ -174,7 +174,7 @@ Three pirates, each with a name, a water of their own and one way of doing busin
 - They don't rob each other. They do compete for traders.
 - **Successors.** When you beat one, their waters stay quiet for 6 months. Then a new captain with a new name and one of the three ways takes over, and the taverns say so. Beating a pirate stays worth it and never empties the sea.
 - The naval patrol from WP-6 goes for the pirate nearest its station.
-- Crane keeps his ruling in [the README](README.md#rulings-on-clashes): he can grow into the pirate lord. A successor inherits his waters, not that part.
+- Crane keeps his ruling in [the README](README.md#rulings-on-clashes): he can grow into the pirate lord. If he dies first, his successor takes that part along with his waters. The other two pirates’ successors don’t.
 
 ### OS-6 · A reason to visit each port
 
