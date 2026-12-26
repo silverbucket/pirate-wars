@@ -116,8 +116,8 @@ game. It stands apart from your voyage, and nothing in it is saved.
 * The brig has twice your guns. Red water is where her loaded sides reach.
   Green water is behind her. A shot from there runs the length of her decks
   and does two and a half times the damage.
-* She gives up when her resolve runs out. So does your crew. **Y** strikes
-  your own colours.
+* She gives up when her resolve runs out. So does your crew. **Y** surrenders
+  your ship.
 * You can also get away. Stay 7.5 ship lengths off for six seconds. She is
   faster downwind. Your sloop is faster close to the wind.
 * **P** pauses. Orders given while paused apply when you resume.

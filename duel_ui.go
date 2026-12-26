@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strings"
 
 	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/gfx"
@@ -22,6 +23,9 @@ func duelHelm(side int) image.Rectangle {
 	}
 	return image.Rect(694, 668, 794, 732)
 }
+
+// duelChoice is a button on the card that ends a fight.
+func duelChoice(i int) image.Rectangle { return image.Rect(356+i*192, 180, 540+i*192, 216) }
 
 func (gs *GameState) duelButtons() []button {
 	d := gs.duel
@@ -41,20 +45,26 @@ func (gs *GameState) duelButtons() []button {
 				style = btnSuccess
 			}
 		case "Pause", "Slower", "Restart", "Title":
+			if d.fight.Done() && (item.label == "Pause" || item.label == "Slower") {
+				continue
+			}
 			i := map[string]int{"Pause": 0, "Slower": 1, "Restart": 2, "Title": 3}[item.label]
 			r = image.Rect(704+i*142, 12, 838+i*142, 46)
 			style = btnGhost
 			if i == 0 && d.paused {
 				shown, style = "Resume (Space)", btnPrimary
 				if d.asking {
-					r, shown = image.Rect(420, 330, 620, 370), "Fight on (Enter)"
+					r, shown = image.Rect(420, 338, 620, 374), "Fight on (Enter)"
 				}
 			}
 			if i == 1 && d.slow {
 				shown, style = "Normal (F)", btnSuccess
 			}
 			if i == 2 && d.fight.Done() {
-				style = btnPrimary
+				r, shown = duelChoice(0), "Fight again (R)"
+				if !d.won() {
+					style = btnPrimary
+				}
 			}
 		case "Opening", "Rival", "Crown Reef voyage":
 			if d.underway() {
@@ -69,16 +79,34 @@ func (gs *GameState) duelButtons() []button {
 			default:
 				r = image.Rect(12, 290, 212, 324)
 			}
+			if d.fight.Done() {
+				// After a win, point at something harder.
+				able := d.rival == len(rivals)-1
+				switch item.label {
+				case "Opening":
+					r, shown = duelChoice(1), "New position (N)"
+					if d.won() && able {
+						style = btnPrimary
+					}
+				case "Rival":
+					r, shown = duelChoice(2), "Fight "+strings.ToLower(rivals[(d.rival+1)%len(rivals)].name)+" (V)"
+					if d.won() && !able {
+						style = btnPrimary
+					}
+				default:
+					continue
+				}
+			}
 		case "Fire port", "Fire starboard":
 			b := map[string]rules.Battery{"Fire port": rules.Port, "Fire starboard": rules.Starboard}[item.label]
 			r, shown = duelGuns(b), item.label
-		case "Strike":
+		case "Surrender":
 			if d.fight.Done() || !d.asking && d.now.Step == 0 {
 				continue
 			}
 			r, style = image.Rect(1140, 56, 1264, 90), btnGhost
 			if d.asking {
-				r, style = image.Rect(660, 330, 860, 370), btnDanger
+				r, style = image.Rect(660, 338, 860, 374), btnDanger
 			}
 		default:
 			continue
@@ -454,25 +482,31 @@ func gaugeText(v rules.View) string {
 
 // drawAdvice puts one line of help, a question or the ending over the water.
 func (d *duel) drawAdvice(dst *ebiten.Image) {
-	card := func(r image.Rectangle, title, line string) {
+	card := func(r image.Rectangle, title, line string, ink color.Color) {
 		drawDropShadow(dst, r, 8)
 		fillRoundedRect(dst, r, 9, nrgba(7, 23, 30, 244))
 		strokeRoundedRect(dst, r, 9, 1.5, colorBrass)
-		drawTextCentered(dst, title, 640, r.Min.Y+14, menuHeading, menuGold)
+		drawTextCentered(dst, title, 640, r.Min.Y+14, menuHeading, ink)
 		drawTextCentered(dst, line, 640, r.Min.Y+70, gfx.FaceTitle(), colorText)
 	}
 	if d.fight.Done() {
 		title, line := d.ending()
-		card(image.Rect(340, 76, 940, 216), title, line)
-		drawTextCentered(dst, "R  fight again      N  another opening      V  another captain", 640, 184, gfx.FaceMedium(), colorTextMuted)
+		ink := color.Color(menuGold)
+		if d.won() {
+			ink = colorGood
+		} else if title == "You lost" {
+			ink = colorDanger
+		}
+		card(image.Rect(340, 76, 940, 230), title, line, ink)
+
 		return
 	}
 	if d.asking {
-		line := "Give up the ship?"
+		line := "The brig wins if you do."
 		if d.now.You.R <= 20 || d.now.You.H <= 15 {
 			line = "Your crew can't take much more. The next hit may finish it."
 		}
-		card(image.Rect(340, 236, 940, 386), "Strike your colours?", line)
+		card(image.Rect(340, 236, 940, 388), "Surrender your ship?", line, menuGold)
 		return
 	}
 	line, f := d.advice(), gfx.FaceTitle()
@@ -486,20 +520,26 @@ func (d *duel) ending() (title, line string) {
 	r := d.fight.Result()
 	took := fmt.Sprintf("%d:%02d", int(d.now.Seconds())/60, int(d.now.Seconds())%60)
 	you, foe := r.Ships[rules.A], r.Ships[rules.B]
-	left := fmt.Sprintf("Your hull is at %.0f after %s.", math.Ceil(you.H), took)
+	rival := "The " + strings.ToLower(rivals[d.rival].name)
+	left := fmt.Sprintf(" in %s. Your hull is at %.0f.", took, math.Ceil(you.H))
 	switch {
 	case you.Outcome == rules.Sunk && foe.Outcome == rules.Sunk:
-		return "Both ships are lost", "You sank each other in " + took + "."
+		return "Nobody won", "Both ships sank in " + took + "."
 	case you.Outcome == rules.Sunk:
-		return "Your sloop is sunk", "She lasted " + took + ". Keep out of the red water and shoot from behind."
+		return "You lost", "Your sloop sank in " + took + ". Keep out of the red water."
 	case you.Outcome == rules.Struck:
-		return "You struck your colours", "The brig won in " + took + "."
+		return "You lost", "You surrendered to the brig in " + took + "."
 	case foe.Outcome == rules.Sunk:
-		return "She's going down", left
+		return "You won!", "You sank the brig" + left
 	case foe.Outcome == rules.Struck:
-		return "She strikes!", left
+		return "You won!", rival + " surrendered" + left
 	case r.Cause == rules.Escaped:
-		return "You lost touch", "The ships parted after " + took + ". " + left
+		return "Nobody won", "The ships lost touch" + left
 	}
 	return "Nobody won", "Five minutes passed without a decision."
+}
+
+func (d *duel) won() bool {
+	title, _ := d.ending()
+	return d.fight.Done() && title == "You won!"
 }

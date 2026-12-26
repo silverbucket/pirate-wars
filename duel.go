@@ -46,7 +46,7 @@ type duel struct {
 	rival     int       // skill of the brig's captain
 	effects   []duelEffect
 	refusal   duelEffect // why the last order to fire was not obeyed
-	asking    bool       // strike or fight on?
+	asking    bool       // surrender or fight on?
 	scene     world.DuelScene
 }
 
@@ -137,7 +137,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
 		{label: "Fire port", exec: func(*GameState) { d.fire(rules.Port) }},
 		{label: "Fire starboard", exec: func(*GameState) { d.fire(rules.Starboard) }},
-		{key: []string{"Y"}, label: "Strike", exec: func(*GameState) { d.yield() }},
+		{key: []string{"Y"}, label: "Surrender", exec: func(*GameState) { d.yield() }},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		// Voyages keep the older battle until NC-7, so leave a door to it here.
 		{key: []string{"O"}, label: "Crown Reef voyage", exec: ashore((*GameState).beginBattleVoyage)},
@@ -230,7 +230,11 @@ func (gs *GameState) tapDuel(at image.Point) {
 func (gs *GameState) advanceDuel(tps int) bool {
 	d := gs.duel
 	d.frame(.12, gs.settings.ReducedMotion)
-	if d.paused || d.fight.Done() {
+	if d.fight.Done() {
+		d.clock += 1 / float64(tps) // let the last smoke clear
+		return false
+	}
+	if d.paused {
 		return false
 	}
 	// Twice the rules' own time. At that time a turn felt like waiting.

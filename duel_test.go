@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 
 	rules "pirate-wars/cmd/battle"
@@ -146,7 +147,31 @@ func TestDuelByPointer(t *testing.T) {
 
 // Buttons must not cover one another or hang off the window.
 func TestDuelButtonsFit(t *testing.T) {
+	checkDuelButtons(t, startDuel(t))
+}
+
+// When she surrenders, the card says you won and points at a harder fight.
+func TestDuelSaysWhoWon(t *testing.T) {
 	gs := startDuel(t)
+	d := gs.duel
+	d.fight.Step(rules.Orders{}, rules.Orders{Strike: true})
+	for range 20 {
+		d.step()
+	}
+	gs.refreshActionBar()
+	if title, line := d.ending(); title != "You won!" || !strings.Contains(line, "green captain surrendered") {
+		t.Fatalf("she surrendered and the card says %q, %q", title, line)
+	}
+	checkDuelButtons(t, gs)
+	for _, b := range gs.buttons {
+		if (b.style == btnPrimary) != (b.label == "Fight able captain (V)") {
+			t.Errorf("%s has the wrong emphasis", b.label)
+		}
+	}
+}
+
+func checkDuelButtons(t *testing.T, gs *GameState) {
+	t.Helper()
 	for i, b := range gs.buttons {
 		if !b.rect.In(image.Rect(0, 0, 1280, 800)) {
 			t.Errorf("%s is off the window at %v", b.label, b.rect)
@@ -260,16 +285,18 @@ func TestDuelGunnery(t *testing.T) {
 	}
 	gs.handleKeyPress("Y")
 	if !d.asking || d.orders.Strike {
-		t.Fatal("Y struck without asking")
+		t.Fatal("Y surrendered without asking")
 	}
 	gs.handleKeyPress("Y")
 	runDuel(gs, 20)
 	if r := d.fight.Result(); r.Ships[rules.A].Outcome != rules.Struck {
 		t.Fatalf("struck, got %+v", r)
 	}
-	if title, _ := d.ending(); title != "You struck your colours" {
+	if title, _ := d.ending(); title != "You lost" || d.won() {
 		t.Fatalf("ending says %q", title)
 	}
+	gs.refreshActionBar()
+	checkDuelButtons(t, gs)
 	gs.handleKeyPress("N")
 	gs.handleKeyPress("V")
 	if gs.duel.opening != 1 || gs.duel.rival != 1 || gs.duel.now.Step != 0 || gs.duel.now.Gauge != -1 {
