@@ -323,7 +323,7 @@ Reject the tuning if a crossing sloop cannot beat the poor brig in at least half
 ## 8. Open questions for the owner
 
 1. Should a defeated crew ever overrule the player? I recommend forced strike at zero resolve with a warning at 20. This gives both crews the same reason to fear a rake.
-2. Should a captured hull be yours to sail immediately? I recommend cargo and the fate of the defeated captain first. Defer taking command until 03 can price repairs and crew transfer.
+2. Should a captured hull be yours to sail immediately? **Settled by the owner on 26 December 2026.** Yes, with enough crew for both ships and an officer to command her. See [08](08-open-sea.md#os-1b--taking-a-ship).
 
 ## 9. Requested changes to the foundation
 

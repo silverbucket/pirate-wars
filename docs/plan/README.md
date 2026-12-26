@@ -19,11 +19,14 @@ You start small, trade and raid to grow a ship and crew, make friends and enemie
 | [05 Career](05-career.md) | Age, renown, loss, retirement and the first session | CA-1 to CA-10 |
 | [06 World and people](06-world-people.md) | Nations, callings and personal relationships | WP-1 to WP-11 |
 | [07 Technical plan](07-technical.md) | Architecture, saves, tests and builds | TP-1 to TP-10 |
+| [08 The open sea](08-open-sea.md) | Roaming traders, carried news, more pirates, taking ships | OS-1 to OS-7 |
 | [Evidence](evidence/README.md) | Measurements and prototype patches | |
 
 ## Next step
 
-**Six lanes can start now.** See [Working in parallel](lanes.md) for the lanes, their rules and where they wait for each other.
+**[The open sea](08-open-sea.md) comes first**, before the brig. The owner asked for it after playing on 26 December 2026. OS-2 to OS-6 are being built in order.
+
+**Six more lanes can start now.** See [Working in parallel](lanes.md) for the lanes, their rules and where they wait for each other.
 
 ## The build order
 
@@ -67,7 +70,16 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | playable |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
 | 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect can start |
+| 29a | OS-1a | Captains who stand their ground. Demand the ship. | – | planned |
+| 29b | OS-2 | Traders who roam | – | planned |
+| 29c | OS-3 | Price news carried by ships | OS-2 | planned |
+| 29d | OS-4 | Letters that lead somewhere | OS-3 | planned |
+| 29e | OS-5 | Three pirates, and their successors | WP-6 | planned |
+| 29f | OS-6 | Something special in every far port | OS-3, OS-5 | planned |
+| 29g | OS-1b | Take a beaten ship, with crew and an officer | OS-1a | planned |
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
+| 30a | OS-7 | Brigs among the traders and pirates | ES-4, OS-2, OS-5 | planned |
+| 30b | OS-1c | Living with two ships | OS-1b, ES-4 | planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | playable |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | [playable](evidence/wp-1-crane.md) |
 | 33 | BD-2 | A sail on the horizon | BD-1 | playable |
@@ -99,7 +111,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 55 | CA-9 | Death, and the mate takes over | CA-4, CA-7 | planned |
 | | **Gate 6: can the owner name a captain they want to meet again?** | | | |
 | | **Stage G · The long haul, in whatever order players ask for** | | | |
-| 56 | ES-6 | Sell a captured ship | ES-5, CA-4 | planned |
+| 56 | ES-6 | Sell a captured ship | ES-5, CA-4, OS-1b | planned |
 | 57 | ES-7 | Special orders and smuggling | ES-5, WP-7 | planned |
 | 58 | ES-8 | The merchantman | ES-6 | planned |
 | 59 | ES-9 | The frigate and blockade relief | ES-8, CA-7, WP-8 | planned |
@@ -129,7 +141,7 @@ Keep the player tests in the documents. They're postponed, not cancelled.
 
 ### Where to stop
 
-66 steps is a lot, even in parallel. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
+75 steps is a lot, even in parallel. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
 
 - **Stage D is the first real version of the game.** If only stages A to D are ever finished, there's a complete small game: sail, trade, fight, lose, recover, buy a brig.
 - If stages E or F must shrink, keep ages, endings, one nation at a time and three named people.
@@ -154,6 +166,8 @@ The documents were written in parallel. These rulings settle where they disagree
 | Two scene engines, in 02 and 04 | BD-1 builds the screen. CR-5 adds triggers and prices. |
 | Rules frozen in a save, or following the build? | Careers follow the build. |
 | ES-1 waits for the first duel in 03 | Only as a priority. Nothing in the duel depends on the size of the sea, so parallel lanes may do both. It needs TP-3, which keeps old saves safe. |
+| One pirate until a person has escaped one, in 06, or three now? | Three now. The owner played, and one felt too few. |
+| Two-ended trade routes, in 03? | Gone. The owner found them dull. 08 owns routes. |
 | BD-2 listed after WP-1 | It works with today's ships, so it can land early. WP-1 gives it something to fear. |
 | Victory and build-up came late in 07's order | Moved into stage B, because the owner wants battles to feel epic from the first version. |
 
