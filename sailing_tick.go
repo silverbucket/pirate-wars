@@ -44,6 +44,7 @@ func (m *GameState) resolveSailingTick() {
 		m.movePirate(occupancy)
 	}
 	m.exchangeMail(m.npcs.PortCalls())
+	m.expireReceipts()
 	m.traderContact()
 	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
 	if !ashore && !m.resting() {

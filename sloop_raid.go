@@ -18,17 +18,19 @@ func raidStrength(hands int) int { return 11 + hands }
 // orders the captain gave under an earlier commission.
 func (gs *GameState) spendCommission() {
 	gs.commission = ""
+	gs.papers.Enemy = ""
 	f := &gs.fleet
 	if f.Mission == raidMission && f.RaidShip == "" && !f.Delivered && f.ReturnPort == "" {
 		f.RaidIssuer = ""
+		f.RaidSerial = 0
 		gs.record(logEntry{Event: "Sloop raid cancelled · Letter gone"})
 	}
 }
 
 func (gs *GameState) raidMerchant() {
 	f := &gs.fleet
-	flag := rivalFlag(f.RaidIssuer)
-	if f.Mission != raidMission || f.Delivered || f.RaidShip != "" || f.ReturnPort != "" || f.RaidIssuer == "" || f.RaidIssuer != gs.commission || !gs.licensed(flag) {
+	flag := gs.papers.Enemy
+	if f.Mission != raidMission || f.Delivered || f.RaidShip != "" || f.ReturnPort != "" || f.RaidIssuer == "" || f.RaidSerial != gs.papers.Serial || f.RaidIssuer != gs.commission || !gs.licensed(flag) {
 		return
 	}
 	ships := gs.npcs.GetList()
@@ -54,6 +56,7 @@ func (gs *GameState) raidMerchant() {
 		f.Units = n.TransferPrize(&hold)
 		result := "Refused"
 		if f.Units > 0 {
+			gs.registerPrize(n, f.RaidIssuer, true)
 			gs.rememberSeizure(n)
 			f.Good = n.TraderGood()
 			result = fmt.Sprintf("%d %s", f.Units, f.Good)
@@ -73,11 +76,14 @@ func (gs *GameState) validRaid() bool {
 	if f.Units == 0 && (f.Good != 0 || f.Proceeds != 0) {
 		return false
 	}
-	if f.RaidIssuer != "" && rivalFlag(f.RaidIssuer) == "" {
+	if f.RaidIssuer == "Pirate" && f.RaidShip != "" {
+		return gs.knownShip(f.RaidShip) && f.RaidSerial == 0 && (!f.Delivered || f.Units == 0 || gs.company.Away.XP > 0)
+	}
+	if f.RaidSerial < 0 || f.RaidSerial > gs.papers.Serial || f.RaidIssuer != "" && rivalFlag(f.RaidIssuer) == "" {
 		return false
 	}
 	if f.RaidShip == "" {
-		return f.Units == 0 && (f.Delivered || f.ReturnPort != "" || f.RaidIssuer == "" || gs.commission == f.RaidIssuer)
+		return f.Units == 0 && (f.Delivered || f.ReturnPort != "" || f.RaidIssuer == "" || gs.commission == f.RaidIssuer && gs.papers.Serial == f.RaidSerial)
 	}
 	ship := gs.npcs.GetByID(f.RaidShip)
 	return gs.knownShip(f.RaidShip) && f.RaidIssuer != "" && (ship == nil || ship.GetFlag() == rivalFlag(f.RaidIssuer)) && (!f.Delivered || f.Units == 0 || gs.company.Away.XP > 0)

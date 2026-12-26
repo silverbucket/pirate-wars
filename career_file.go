@@ -19,8 +19,8 @@ const (
 	buildVersion = "0.3 (chart 3)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	// Format 8 stores permanent standing and verdicts carried by ship.
-	saveFormat = 8
+	// Format 9 separates serialled commissions and earned prize receipts.
+	saveFormat = 9
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20
@@ -121,6 +121,9 @@ func decodeCareer(data []byte) (voyageSave, error) {
 	}
 	if h.Format < 8 {
 		s.migrateStanding()
+	}
+	if h.Format < 9 {
+		s.migrateLetters()
 	}
 	return s, nil
 }

@@ -149,6 +149,8 @@ type GameState struct {
 	buoyWarning    string
 	regard         map[string]relationship
 	commission     string
+	papers         papers
+	patents        [5]patent
 	bounty         bounty
 	cutter         *customsCutter
 

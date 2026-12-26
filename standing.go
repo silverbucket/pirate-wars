@@ -84,6 +84,7 @@ func (gs *GameState) decideStanding(flag string, delta int, office string) {
 	}
 	r.Score = max(-100, min(100, r.Score+delta))
 	r.Serial++
+	gs.checkPatent(flag)
 	for _, p := range gs.towns.GetTowns() {
 		if p.GetFlag() == flag && (office == "" || p.GetID() == office) {
 			gs.offices.Posts[p.GetID()] = stamp{r.Score, r.Serial}

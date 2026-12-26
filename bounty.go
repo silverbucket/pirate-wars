@@ -10,8 +10,9 @@ import (
 const bountyPay = 10
 
 type bounty struct {
-	Ship, Port string
-	Won        bool
+	Ship, Port, Captain string
+	Shipment            int
+	Won                 bool
 }
 
 // Post the largest rival cargo still inbound. Ties follow seeded fleet order.
@@ -23,6 +24,9 @@ func (gs *GameState) bountyOffer() *npc.Npc {
 		return nil
 	}
 	rival := rivalFlag(gs.dockTown.GetFlag())
+	if rival == "" {
+		return nil
+	}
 	var best *npc.Npc
 	ships := gs.npcs.GetList()
 	for i := range ships {
@@ -42,6 +46,10 @@ func (gs *GameState) bountyRow() overlayRow {
 	row := overlayRow{kind: rowCallout, icon: coinIcon, height: 72, text: "No bounty posted", subtext: "Check again when rival shipments are inbound."}
 	if b.Ship == "" {
 		flag := gs.dockTown.GetFlag()
+		if rivalFlag(flag) == "" {
+			row.subtext = "The league posts no wartime bounties."
+			return row
+		}
 		if truce, _ := gs.treaty(flag); truce {
 			row.subtext = gs.warStatus(flag) + " · Existing prizes still pay."
 			return row
@@ -56,17 +64,13 @@ func (gs *GameState) bountyRow() overlayRow {
 		row.buttons = []overlayAction{{label: "Take bounty (B)", style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
-	n := gs.npcs.GetByID(b.Ship)
 	home := gs.towns.GetByID(b.Port).GetName()
-	row.text = fmt.Sprintf("%dg · Prize taken", bountyPay)
-	if n != nil { // You can take a prize, then sink her.
-		row.text = fmt.Sprintf("%dg · %s", bountyPay, n.GetName())
-	}
+	row.text = fmt.Sprintf("%dg · %s", bountyPay, gs.postedCaptain(b))
 	if b.Won {
 		row.subtext = "Prize confirmed · Dock at " + home + " for payment."
 	} else {
 		_, next := gs.treaty(gs.towns.GetByID(b.Port).GetFlag())
-		row.subtext = fmt.Sprintf("Before %s or unloading at %s · %s", monthStart(next).DayMonth(), home, tileBearing(gs.player.GetPos(), n.GetPos()))
+		row.subtext = fmt.Sprintf("Before %s or unloading at %s · No license included", monthStart(next).DayMonth(), home)
 		row.buttons = []overlayAction{{label: "Abandon (B)", style: btnGhost, do: gs.bountyAction}}
 	}
 	return row
@@ -82,13 +86,17 @@ func (gs *GameState) bountyAction() {
 		return
 	}
 	if n := gs.bountyOffer(); n != nil {
-		gs.bounty = bounty{Ship: n.GetID(), Port: gs.dockTown.GetID()}
+		gs.bounty = bounty{Ship: n.GetID(), Port: gs.dockTown.GetID(), Captain: n.GetName(), Shipment: n.Shipment()}
 		gs.record(logEntry{Event: logEvent("Bounty · " + n.GetName() + " to " + gs.dockTown.GetName())})
 	}
 }
 
 func (gs *GameState) bountyTarget(id string) bool {
-	return id != "" && gs.bounty.Ship == id && !gs.bounty.Won
+	if id == "" || gs.bounty.Ship != id || gs.bounty.Won {
+		return false
+	}
+	n := gs.npcs.GetByID(id)
+	return n != nil && n.Shipment() == gs.bounty.Shipment
 }
 
 func (gs *GameState) checkBounty(wasVisible bool) {
@@ -96,12 +104,16 @@ func (gs *GameState) checkBounty(wasVisible bool) {
 		return
 	}
 	n := gs.npcs.GetByID(gs.bounty.Ship)
-	if n.Response() == npc.Robbed {
-		gs.record(logEntry{Event: logEvent("Bounty expired · " + n.GetName() + " no longer carries the full shipment")})
+	if n == nil {
 		gs.bounty = bounty{}
 		return
 	}
-	if dest, _ := n.DestinationTown(); dest.GetID() != gs.bounty.Port {
+	if n.Response() == npc.Robbed || n.Response() == npc.Claimed || n.Response() == npc.SafePassage {
+		gs.record(logEntry{Event: logEvent("Bounty expired · " + n.GetName() + " · Shipment no longer eligible")})
+		gs.bounty = bounty{}
+		return
+	}
+	if dest, ok := n.DestinationTown(); !ok || dest.GetID() != gs.bounty.Port || n.Shipment() != gs.bounty.Shipment {
 		gs.bounty = bounty{}
 		msg := "Bounty expired · " + n.GetName() + " unloaded"
 		gs.record(logEntry{Event: logEvent(msg)})
@@ -117,23 +129,31 @@ func (gs *GameState) bountyInSight() *npc.Npc {
 	}
 	n := gs.npcs.GetByID(gs.bounty.Ship)
 	region := window.GetViewportRegion(gs.player.GetPos())
-	if region.IsPositionWithin(n.GetPos()) {
+	if n != nil && region.IsPositionWithin(n.GetPos()) && gs.openWater(gs.player.GetPos(), n.GetPos()) {
 		return n
 	}
 	return nil
+}
+
+// Keep the name on the original posting even if the ship changes hands or
+// sinks. Older careers saved only the ship ID.
+func (gs *GameState) postedCaptain(b bounty) string {
+	if b.Captain != "" {
+		return b.Captain
+	}
+	if n := gs.npcs.GetByID(b.Ship); n != nil {
+		return n.GetName()
+	}
+	return "Prize ship"
 }
 
 func (gs *GameState) collectBounty() {
 	if !gs.bounty.Won || gs.dockTown.GetID() != gs.bounty.Port {
 		return
 	}
-	n := gs.npcs.GetByID(gs.bounty.Ship)
+	name := gs.postedCaptain(gs.bounty)
 	paid := gs.creditSale(bountyPay)
 	gs.bounty = bounty{}
-	name := "Prize ship"
-	if n != nil { // She may have been sunk since.
-		name = n.GetName()
-	}
 	msg := fmt.Sprintf("Bounty paid · %s · +%dg", name, paid)
 	gs.record(logEntry{Event: logEvent("Bounty paid · " + name), Gold: paid})
 	gs.setNotice(msg)
@@ -143,13 +163,22 @@ func (gs *GameState) validBounty(b bounty) bool {
 	if b.Ship == "" {
 		return b == (bounty{})
 	}
-	n, port := gs.npcs.GetByID(b.Ship), gs.towns.GetByID(b.Port)
-	if n == nil && b.Won && port != nil && gs.knownShip(b.Ship) {
-		return true // You took the prize, then she was lost.
+	port := gs.towns.GetByID(b.Port)
+	if port == nil || b.Shipment < 0 || b.Shipment > gs.clock.CurrentTick() {
+		return false
 	}
-	if n == nil || port == nil || n.GetFlag() != rivalFlag(port.GetFlag()) {
+	n := gs.npcs.GetByID(b.Ship)
+	enemy := rivalFlag(port.GetFlag())
+	if port.GetFlag() == "Pirate" && b.Captain == "" {
+		// An old league posting passes validation, then lapses under neutrality.
+		enemy = "English"
+	}
+	if b.Won {
+		return gs.knownShip(b.Ship) && (n == nil || n.GetFlag() == enemy && n.Shipment() >= b.Shipment)
+	}
+	if n == nil || n.Shipment() != b.Shipment || n.GetFlag() != enemy {
 		return false
 	}
 	dest, ok := n.DestinationTown()
-	return b.Won || (ok && dest.GetID() == b.Port && n.Response() != npc.Robbed && n.Response() != npc.Claimed && n.Response() != npc.SafePassage && n.TraderAmount() >= 2)
+	return ok && dest.GetID() == b.Port && n.Response() != npc.Robbed && n.Response() != npc.Claimed && n.Response() != npc.SafePassage && n.TraderAmount() >= 2
 }

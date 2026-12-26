@@ -96,6 +96,7 @@ func (gs *GameState) finishRescueDuel(won bool) {
 		r.Rescued = gs.clock.CurrentTick() + 1
 		gs.remember(id, r, 20)
 		gs.changeStanding(trader.GetFlag(), 12)
+		gs.honour(trader.GetFlag())
 		gs.record(logEntry{Event: logEvent("Saved " + r.Name + " · Regard +20 · " + trader.GetFlag() + " +12")})
 		return
 	}

@@ -41,7 +41,7 @@ func TestSloopRaid(t *testing.T) {
 	if gs.fleet.Destination != "" {
 		t.Fatal("unlicensed dispatch")
 	}
-	gs.commission = "French"
+	gs.issueLetter("French")
 	keys("Space", "Space", "D", "Escape", "Escape")
 	if gs.fleet.Mission != raidMission || gs.hold.Cargo.Total() != 5 || gs.fleet.Units != 0 {
 		t.Fatal("raid loaded trade cargo")
@@ -111,14 +111,14 @@ func TestSloopRaid(t *testing.T) {
 		t.Fatal("refusal must consume the letter")
 	}
 	reload(gs.snapshot())
-	gs.commission = "French"
+	gs.issueLetter("French")
 	gs.raidMerchant()
 	if gs.commission == "" {
 		t.Fatal("repeated demand")
 	}
 	reload(before)
 	gs.spendCommission()
-	gs.commission = "French"
+	gs.issueLetter("French")
 	reload(gs.snapshot())
 	gs.processTick()
 	if gs.fleet.RaidShip != "" || gs.commission == "" {

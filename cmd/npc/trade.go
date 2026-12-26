@@ -14,6 +14,7 @@ func (n *Npc) tradeAt(port, destination *town.Town, cfg economy.Config, preferre
 	}
 	incoming, unloading := n.traderGood, n.traderAmount > 0
 	n.dumpCargoAtTown(port, cfg)
+	n.shipment++
 	n.response = NoDemand
 	if destination == nil {
 		return
