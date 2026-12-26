@@ -42,7 +42,11 @@ func (gs *GameState) contrabandRow() (overlayRow, bool) {
 		} else {
 			legal := gs.lotValue(*gs.dockTown.Market(), good)
 			row.subtext = fmt.Sprintf("Sell legally for %dg. Smuggling adds %d notoriety and risks a fine up to %dg.", legal, notorietyStep, cutterFine)
-			row.buttons = []overlayAction{{label: fmt.Sprintf("Smuggle · %dg (R)", legal+contrabandPremium), style: btnPrimary, do: gs.smuggle}}
+			net, _ := gs.debt.split(legal + contrabandPremium)
+			if cut := legal + contrabandPremium - net; cut > 0 {
+				row.subtext = fmt.Sprintf("%dg to rescue debt · +%d notoriety · Risk up to %dg fine.", cut, notorietyStep, cutterFine)
+			}
+			row.buttons = []overlayAction{{label: fmt.Sprintf("Smuggle · %dg (R)", net), style: btnPrimary, do: gs.smuggle}}
 		}
 		return row, true
 	}
@@ -57,15 +61,15 @@ func (gs *GameState) smuggle() {
 	if gs.hold.Cargo.Amount(good) < contrabandLot {
 		return
 	}
-	if gs.lotValue(*gs.dockTown.Market(), good)+contrabandPremium > gs.goldRoom() {
+	if net, _ := gs.debt.split(gs.lotValue(*gs.dockTown.Market(), good) + contrabandPremium); net > gs.goldRoom() {
 		gs.setNotice("No room for the payment.")
 		return
 	}
 	defer gs.recognizeAmbition(gs.careerProgress())
 	gs.contrabandOpen = false
-	before := gs.hold.Gold
-	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, contrabandLot)
-	gs.hold.Gold += contrabandPremium
-	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: gs.hold.Gold - before})
+	gross := contrabandPremium
+	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
+	paid := gs.creditSale(gross)
+	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid})
 	gs.raiseNotoriety(notorietyStep)
 }

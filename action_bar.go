@@ -89,6 +89,9 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 func (gs *GameState) barDisplayLabel(k keyItem) string {
 	switch k.label {
 	case "Dock":
+		if gs.nearWreckage() {
+			return "Salvage (Enter)"
+		}
 		if gs.atHideout() {
 			return "Resupply (Enter)"
 		}

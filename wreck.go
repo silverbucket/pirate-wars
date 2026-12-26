@@ -189,23 +189,32 @@ func (gs *GameState) drawWrecks(dst *ebiten.Image, chart image.Rectangle) {
 			vector.StrokeLine(dst, x-4, y-d, x+4, y+d, 2, colorBrassBright, true)
 		}
 	}
+	if gs.wreckage.Present {
+		drawChartMark(dst, chart, chartPoint(chart, gs.wreckage.Pos), chartPoint(chart, gs.player.GetPos()), "Your wreck", false)
+	}
 }
 
 func (gs *GameState) drawWreckSites(dst *ebiten.Image) {
 	cx, cy := gs.world.LastCamera()
-	for _, w := range gs.wrecks {
-		if w.recovered {
-			continue
-		}
-		x := int((float64(w.pos.X)+.5)*float64(window.CellSize) - cx)
-		y := int((float64(w.pos.Y)+.5)*float64(window.CellSize) - cy)
+	drawSite := func(pos common.Coordinates, label string) {
+		x := int((float64(pos.X)+.5)*float64(window.CellSize) - cx)
+		y := int((float64(pos.Y)+.5)*float64(window.CellSize) - cy)
 		if !image.Pt(x, y).In(dst.Bounds()) {
-			continue
+			return
 		}
-		fillRoundedRect(dst, image.Rect(x-35, y-42, x+35, y-18), 5, colorBgDeep)
-		drawTextCentered(dst, "Wreck", x, y-40, gfx.FaceSmall(), colorBrassBright)
+		width := gfx.TextWidthFace(label, gfx.FaceSmall())/2 + 10
+		fillRoundedRect(dst, image.Rect(x-width, y-42, x+width, y-18), 5, colorBgDeep)
+		drawTextCentered(dst, label, x, y-40, gfx.FaceSmall(), colorBrassBright)
 		vector.StrokeLine(dst, float32(x-17), float32(y-5), float32(x+14), float32(y+7), 9, colorBgDeep, true)
 		vector.StrokeLine(dst, float32(x), float32(y), float32(x+10), float32(y-17), 4, colorBrass, true)
 		vector.StrokeLine(dst, float32(x-17), float32(y-7), float32(x+14), float32(y+5), 3, colorBrass, true)
+	}
+	for _, w := range gs.wrecks {
+		if !w.recovered {
+			drawSite(w.pos, "Wreck")
+		}
+	}
+	if gs.wreckage.Present {
+		drawSite(gs.wreckage.Pos, "Your wreck")
 	}
 }

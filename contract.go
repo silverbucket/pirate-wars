@@ -43,7 +43,7 @@ func (gs *GameState) settleContract() {
 		gs.hold.Cargo.Remove(good, contractLot)
 		market := gs.dockTown.Market()
 		market.SetStock(good, market.Stock(good)+contractLot, gs.economyCfg)
-		pay = gs.creditGold(pay)
+		pay = gs.creditSale(pay)
 		gs.contractResult = fmt.Sprintf("Delivered %d %s · +%dg", contractLot, good.Label(), pay)
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Contract · Delivered %d %s", contractLot, good.Label())), Gold: pay})
 		return

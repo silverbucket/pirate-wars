@@ -74,6 +74,13 @@ func (gs *GameState) checkLoss() {
 		return
 	}
 	gs.interrupt(Stop{Level: stopScreen, Reason: stopLoss})
+	gs.loss = lossPlan{cause: "Turned out by the crew", months: 3}
+	if gs.flagship.H <= 0 {
+		gs.loss = lossPlan{cause: "Wrecked on the shoals", months: 6, wreck: true}
+		if gs.foundered {
+			gs.loss = lossPlan{cause: "Sunk in a squall", months: 8, wreck: true}
+		}
+	}
 	gs.scene = scene{}
 	ViewType = world.ViewTypeLoss
 }
@@ -96,6 +103,9 @@ func lossKeyMap() KeyMap {
 			ViewType = world.ViewTypeMainMap
 		}},
 		careerItem(), quitItem(),
+		{key: []string{"Enter"}, exec: func(gs *GameState) { gs.acceptRescue(false) }},
+		{key: []string{"B"}, exec: func(gs *GameState) { gs.acceptRescue(true) }},
+		{key: []string{"F"}, exec: (*GameState).toggleFine},
 	}
 }
 
@@ -112,10 +122,8 @@ func (gs *GameState) lossScreen() overlayScreen {
 			advice = "Hull integrity reached zero. Use half sail in a squall and repair at port."
 		}
 	}
-	var buttons []overlayAction
-	styles := []buttonStyle{btnGhost, btnDefault, btnDefault, btnPrimary, btnInfo}
-	for i, item := range lossKeyMap()[:len(styles)] {
-		buttons = append(buttons, overlayAction{label: item.barLabel(), style: styles[i], do: func() { item.exec(gs) }})
+	if !gs.captainLost && gs.loss.months > 0 {
+		return gs.rescueScreen()
 	}
 	return overlayScreen{icon: skullIcon, title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{
 		{kind: rowCallout, text: cause, subtext: advice, accentColor: colorDanger},
@@ -126,6 +134,15 @@ func (gs *GameState) lossScreen() overlayScreen {
 		}},
 		{kind: rowSection, text: gs.ambitionStatus()},
 		{height: 50, text: "Review the captain's log or start again. Your last save is untouched."},
-		{buttons: buttons},
+		{buttons: gs.lossActions()},
 	}}
+}
+
+func (gs *GameState) lossActions() []overlayAction {
+	var buttons []overlayAction
+	styles := []buttonStyle{btnGhost, btnDefault, btnDefault, btnGhost, btnInfo}
+	for i, item := range lossKeyMap()[:len(styles)] {
+		buttons = append(buttons, overlayAction{label: item.barLabel(), style: styles[i], do: func() { item.exec(gs) }})
+	}
+	return buttons
 }

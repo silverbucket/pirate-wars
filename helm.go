@@ -301,6 +301,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	} else if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		gs.drawPursuit(dst, ship, r)
 		return
+	} else if gs.nearWreckage() {
+		title, detail, icon = "Your wreck", fmt.Sprintf("Cargo left · %d", gs.wreckage.crates()), anchorIcon
+		note = gs.discoveryHint("salvage")
 	} else if gs.atHideout() {
 		title, detail, icon = "Beach hideout", fmt.Sprintf("Food %d/%d", gs.hideoutFood(), hideoutStock), breadIcon
 		note = gs.hideoutHint()

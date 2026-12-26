@@ -120,7 +120,7 @@ func (gs *GameState) collectBounty() {
 		return
 	}
 	n := gs.npcs.GetByID(gs.bounty.Ship)
-	paid := gs.creditGold(bountyPay)
+	paid := gs.creditSale(bountyPay)
 	gs.bounty = bounty{}
 	name := "Prize ship"
 	if n != nil { // She may have been sunk since.

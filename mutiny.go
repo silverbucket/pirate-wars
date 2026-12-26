@@ -110,7 +110,7 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 	}
 	refuse := "The crew deserts at zero morale. They won’t negotiate again until morale reaches 40."
 	if u.Morale == 0 {
-		refuse = "The crew takes command. Your voyage ends."
+		refuse = "The crew takes your ship. You lose three months."
 	}
 	return overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   STORES %s", gs.company.Hands, u.Morale, strings.ToUpper(economy.CountMonths(gs.mealsLeft())))},

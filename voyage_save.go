@@ -29,6 +29,8 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Debt          rescueDebt `json:",omitzero"`
+	Wreckage      lostCargo  `json:",omitzero"`
 	ChartSeed     uint64
 	StartingBerth common.Coordinates
 	Progress      *savedProgress `json:",omitempty"`
@@ -114,7 +116,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
-		Markets: make(map[string][3]int), Gold: gs.hold.Gold, Banked: gs.banked,
+		Markets: make(map[string][3]int), Gold: gs.hold.Gold, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
 	}
@@ -299,6 +301,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.clock = economy.ClockAt(s.Tick)
 	gs.hold.Gold, gs.banked = s.Gold, s.Banked
+	gs.debt, gs.wreckage = s.Debt, s.Wreckage
+	if !gs.debt.valid() || !gs.validWreckage() {
+		return nil, errInvalidVoyage
+	}
 	for g, n := range s.Cargo {
 		if n < 0 {
 			return nil, errInvalidVoyage

@@ -35,6 +35,9 @@ func (gs *GameState) advanceMonths(limit int) {
 			break
 		}
 	}
+	if gs.months.remaining == 0 && gs.loss.pending {
+		gs.finishRescue()
+	}
 }
 
 func (gs *GameState) calendarAndMarkets() {

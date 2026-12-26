@@ -423,8 +423,9 @@ func (gs *GameState) fleetTick() {
 		gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 		return
 	}
-	f.Proceeds = sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
-	paid := gs.creditGold(f.Proceeds)
+	gross := sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
+	paid := gs.creditSale(gross)
+	f.Proceeds = paid
 	gs.company.Away.XP++
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, gs.company.sloopCostPerLeg())), PortID: f.Destination, Gold: paid})
 	gs.interrupt(Stop{Reason: stopArrival, Text: fmt.Sprintf("Sloop +%dg · Collect %s at %s", paid, gs.company.Away.Name, dest.GetName())})

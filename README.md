@@ -159,8 +159,8 @@ water where you met.
 * If she gives up or you board her, the captain comes aboard. Take the
   prize, share it with the crew or send them home. If you sink her, her cargo
   goes with her.
-* If she sinks you, takes you or you surrender, the voyage ends. The last
-  pages say who did it and what it cost, and offer your last save.
+* If she sinks you, takes you or you surrender, choose **3** on the
+  reckoning page to keep your captain and see the cost of another ship.
 * Get clear and you both sail on. You keep the damage and so does she, until
   she reaches a port.
 * Torn sails slow your voyage. A shipwright mends hull, sails and guns
@@ -360,9 +360,18 @@ between 90%, 75% and off. The order and unused kits survive a reload.
 A kit restores 10 hull, or 15 when the Bosun has 1 XP. **G** shows the
 repair and remaining kits.
 
-At zero hull the ship sinks. At zero morale the crew walks out. On the loss
-screen, **G** opens the log, **R** loads your last save, **H** goes back to your
-last harbour and **N** starts a new voyage. Losing a voyage leaves your save untouched.
+At zero hull the ship sinks. At zero morale the crew walks out. Your last
+save stays untouched until you accept a replacement. **G** opens the log,
+**R** loads your last save and **H** takes you back to your last harbour.
+
+Choose **Enter** for a worn sloop with 60% hull, eight hands, one ration
+and 20g. The harbour lends 60g, up to 120g owed. A quarter of sales and
+cash prizes repays it. **B** instead buys a sound sloop for 40g from savings
+with no new debt or spending money. A hostile court offers **F** to pay for
+an earlier release. Months pass and you return at an open port.
+
+After a sinking, **M** marks the latest wreck. Furl alongside with **3** and
+press **Enter** to recover one crate for every four that went down.
 
 The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
 
