@@ -2,7 +2,7 @@
 
 **[The career plan](plan/README.md) builds on this vision and wins where they differ.**
 
-Pirate Wars aims to be an open-world pirate roguelike. One run follows a captain from their first command to retirement, death or legend. These documents describe design targets. See the [README](../README.md) for what works today.
+Pirate Wars aims to be an open-world pirate roguelike. One run follows a captain from their first command to retirement, death or legend. These documents describe design targets. See the [manual](MANUAL.md) for what works today.
 
 Take the freedom of Sid Meier's Pirates!, the companions of Battle Brothers, the independent parties of Mount & Blade and the consequences of a simulated world in Dwarf Fortress. Give the player a small ship and a reason to remember its crew.
 

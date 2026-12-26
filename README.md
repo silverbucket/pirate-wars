@@ -1,869 +1,131 @@
-# <img src="assets/icon.svg" width="40" align="top" alt=""> pirate-wars
-A pirate-themed game, written in Go, using [Ebitengine](https://ebitengine.org/).
+<div align="center">
 
-**_NOTE_**: This is a hobby project, a work in progress.
+<img src="docs/readme/title.webp" alt="The Pirate Wars title screen: a galleon with black and crimson sails crashes through green surf at sunset" width="100%">
 
+# Pirate Wars
 
-![Pirate Wars! Title Screen](https://storage.5apps.com/silverbucket/public/shares/250421-2239-pirate-wars.png)
-![Game Play Screenshot](https://storage.5apps.com/silverbucket/public/shares/250421-2238-Screenshot%202025-04-22%20at%2000.38.36.jpg)
+**You are a young, ambitious adventurer with a small sloop, twelve hands and 50 gold.<br>The rest is up to you and the wind.**
 
+[![Build status](https://github.com/silverbucket/pirate-wars/actions/workflows/compliance.yml/badge.svg?branch=master)](https://github.com/silverbucket/pirate-wars/actions/workflows/compliance.yml)
 
-## Running the game
+[Set sail](#set-sail) · [Your first fight](#your-first-fight) · [Captain's manual](docs/MANUAL.md) · [What's next](#on-the-horizon) · [Influences](#influences)
 
-Build with `make` and launch `./pirate-wars`. Keep `sailing.cfg` and
-`economy.cfg` next to the executable. The game checks there first,
-then the working directory for development builds. Each launch writes
-`pirate-wars/pirate-wars.log` under the user cache directory. If the
-cache is unavailable, the game sends logs to standard error. Normal play
-logs nothing. Add `-log=debug` for detail.
+</div>
 
-### In a browser
+Pirate Wars is an open-world game about one captain's career. Run rum between islands, carry letters, rob merchants or protect them. Hire officers, take sides in other people's wars and make a few enemies of your own. You grow older as you sail. When you've had enough, find an open port and retire.
 
-Run `make play-web`, then open http://localhost:8017. The game is served
-to your computer only. Saves, settings and unlocks stay in that browser at
-that address. If the browser blocks storage, the title screen says so.
+It runs on your desktop or in your browser. It's a hobby project and still being built, so expect rough edges and the odd sea change.
 
-`make package-web` writes `dist/pirate-wars-web.zip`, with `index.html` at
-its root for a web host. `make test-web` needs Node and Chrome. It sails,
-saves, reloads the page, closes the browser and loads the same voyage.
+## Out-sail them, then out-shoot them
 
-### Native packages
+<img src="docs/readme/stern-rake.webp" alt="A sloop slips behind a much bigger brig and fires a broadside up her stern" width="100%">
 
-Run `make package` on macOS or Linux to build for the current machine.
-Extract the archive in `dist/` and read `PLAY.txt`. The macOS ZIP
-contains an ad hoc signed app for local testing. Public distribution
-still needs Developer ID signing and notarization. The app reads
-its configuration from `Contents/Resources`. The Linux tarball keeps
-both configuration files beside the executable. `make package-windows`
-builds a Windows ZIP from any machine. It's unsigned, so Windows warns
-before the first launch. Nobody has run it on a real PC yet.
+This brig has twice your guns. Sit still and trade broadsides and you'll probably lose. Get into the green water behind her and your shot runs the length of her decks for two and a half times the damage.
 
-## Overview
+- **Use the wind.** She's faster running downwind. You can sail closer into it.
+- **Pick your shot.** Round holes her hull, chain tears her sails and grape hits her crew.
+- **Move your crew.** Hands mending the hull aren't loading the guns.
+- **Board her.** Come alongside, match her speed and send your crew over the rail.
+- **Or slip away.** Lead her over the shallows, or hide behind an island until she loses you.
 
-Press **Enter** at the title to begin a career. Your first one starts at
-Moon Key with a choice of three pasts, a short quay and a word from Hailey.
-Pages and sea controls appear as you need them. Press **E** or tap **More**
-on the quay to see every page at once. A career counts as begun when you
-take command, and later ones open the full captain screen.
+## A sea with a long memory
 
-Once you have a captain, **Enter** continues and **N** begins another. The
-title then also offers **F** for the first quay again and **Space**
-for a quick voyage. **B** opens a [practice duel](#practice-duel),
-**R** opens your saved captains and **F1** shows the controls. Hover over an option
-to see what it does. Pass `-seed` to choose your
-own sea from the start. The clock stays stopped until you choose a voyage.
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/sailing.webp" alt="A sloop running down a palm-lined coast, with a compass and ship's instruments beside the view"><br><b>Sail by the wind.</b> Your heading, your canvas and the weather decide your speed. Point her straight at the wind and you'll barely move.</td>
+<td width="50%"><img src="docs/readme/port.webp" alt="The quay at Silver Sound, with a letter to deliver and doors to the tavern, merchant and shipwright"><br><b>Make a living.</b> Deliver letters, trade cargo and hunt for wrecks across sixteen ports. Merchants roam from port to port, racing you to the same buyers.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/crew.webp" alt="The crew screen, with portraits of the navigator, bosun and first mate"><br><b>Know your crew.</b> Officers have favours to ask, ambitions and scars. They can die. So can you, and then a healthy first mate takes command. Without one, the voyage ends.</td>
+<td><img src="docs/readme/chart.webp" alt="The world chart, half explored, with home waters, trade lanes and pirate waters marked"><br><b>Fill in the chart.</b> Home waters are safer. Pirate waters are not. Plot a course and let your navigator take the wheel.</td>
+</tr>
+</table>
 
-Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
-examine or hail the ships you meet.
+**News travels by ship.** Rob a merchant and the story spreads through the captains who saw it. One harbour may shut you out while the next hasn't heard a thing.
 
-NPC traders sail their own routes between towns. Towns are generated across the
-map and can be docked at to trade goods, drink in the tavern, and refit.
+**Mercy pays.** Rescue a trader from a pirate and they'll remember it. A friend may send food years later. A captain you robbed won't.
 
-Merchants roam. After unloading, a captain picks another port where a load
-pays, rarely the one they just left. Hail them to see where they're bound.
-In a channel one tile wide, or a river mouth packed with ships, a merchant
-lets you squeeze by.
+**Silas Crane is out there.** He hunts ships with cargo in the hold. When he turns your way you can run, pay or fight.
 
-In the tavern, press **P** to mark a lead. Compare the ship’s distance
-from its destination in the report with yours beside the port name.
-Both are straight-line distances. At the helm, Cost is the
-first unit’s price where you heard the report. Bid is what the destination
-paid then. The estimate after delivery assumes only that shipment
-changes the stock. Check the report’s age before buying.
+**Pay your people.** Send an officer off in your second ship, miss enough paydays, and it becomes *their* ship.
 
-## Merchant demands
+**Sinking isn't the end.** Lose your ship and you can start again with a worn sloop and a debt to match. Your old wreck stays on the chart, with some of your cargo still in it.
 
-Hail a trader to compare crews. A smaller crew yields, while an equal or
-larger crew refuses. A personal enemy refuses even when outnumbered. You can claim
-up to half the load, rounded down, once per shipment. The trader delivers
-the rest to its destination. Press **C** to keep the prize. If at least
-two goods fit and morale is below 100, **S** gives one to the crew
-for up to 8 morale and keeps the rest. Both choices settle the claim.
-Check the captain’s log for the result.
+## Set sail
 
-The trader and nearby captains who see both ships carry word of your
-demand. A survivor can tell the next port, where other ships pick up the
-story. Check **Flags (F)** in port to see whether the latest demand has
-reached it. The log **(G)** names the witness. The first filing adds 10 infamy for an
-unlicensed demand. The trader’s flag takes 12 standing when it hears.
-An attack adds 20 infamy on filing and costs 18 standing on receipt.
-Ships carry decisions between ports, so two harbours can disagree.
+You'll need [Go](https://go.dev/dl/) 1.25 or newer, Git and Make.
 
-Save a trader from Crane to earn 20 regard and 12 standing with their
-flag. At +20 a friend can send a ration once a year when hailed, even if
-their ports are shut. Releasing cargo earns 10 regard once a year.
-Taking cargo costs 25. At −20 you have a personal enemy.
+```sh
+git clone https://github.com/silverbucket/pirate-wars.git
+cd pirate-wars
+```
 
-At −50 standing the harbour shuts until you make amends. Within seven
-tiles press **P**. Pay **G** for 12 gold or press **A** to carry a sealed
-apology without using hold space. At the marked buoy press **P**, then
-**D**. Attacking that flag voids the passage. Either settlement restores
-trade at −30 and clears up to 15 infamy with that flag. The captains
-you wronged still remember.
-
-### Taking sides
-
-In port, open **Flags (F)**. England fights France and the Dutch fight
-Spain. Each front has four months of war and two of truce. Defensive
-partners change every six months. The Pirate league stays neutral.
-
-* **B** takes a 10g bounty on the posted shipment. You still risk infamy.
-  Take the prize before unloading or truce, then return to that port.
-* **C** signs a free letter of marque at +20 standing during war. Signing
-  costs 10 standing with the named enemy immediately. **R** returns the
-  letter at an open port. Truce suspends it until war resumes.
-* Your flagship and sloop share one licensed demand against that enemy.
-  Even a refusal spends it. The demand incurs no infamy. Force still does.
-  Attack the issuer and the letter is void.
-* Take cargo freely yielded under the letter and dock under the issuing
-  flag for +10 standing. This can pay alongside a bounty. Three proven
-  prizes or rescues and +60 standing earn the title Harbour Protector.
-
-### Sailing for help
-
-Look for the anchor pennant. At +60 standing, a state and its current
-defensive partner can send a ship to your aid. A hostile harbour will
-still turn you away. Check **Flags (F)** for the next alliance change.
-
-When Crane gives chase, steer towards a friendly harbour. The watch needs
-a clear view of both ships within nine tiles of its station and a free
-berth to launch. Get within four tiles of the patrol to shake him off.
-The escort follows for up to 60 ticks within station waters. It cannot
-join a duel already underway.
-
-Patrols also defend their own merchants and their partner’s merchants.
-If your escort sees you demand cargo from one, it withdraws and takes
-the report home.
-
-### Safe passage
-
-After a surrender, **G** releases the whole shipment. The demand
-still counts against you and you give up any bounty on that shipment.
-Hail the same captain after delivery and they’ll offer one ration
-for safe passage. Press **G** to accept and leave the new cargo alone,
-or make another demand and lose the offer. If your food locker is
-full, you can wait. A change of captain on either ship ends the offer.
-
-After a refusal, **Escape** lets the trader go. **F** fights them for it.
-See [naval battles](#naval-battles).
-
-### Sails on the horizon
-
-A board at the edge of the view marks a ship up to 14 tiles away when clear
-water lies between you. It shows a sail first, then her trade and her load as
-she closes. By the time you can read her flag she is usually in view. At most
-three show. The lookout also watches for a **Hunt** order, a bounty or a
-captain you once sent home.
-
-Watch for the **hook pennant**. Outside home harbour patrols, Silas Crane
-hunts ships at least a quarter full. When he turns for you, sailing pauses.
-Follow the red line to his sloop. Steer away, set full sail with **1** and
-press **Space** to resume. If he gets alongside, **G** gives him the cargo
-he names, **F** fights him, and **R** buys two seconds to get moving once
-you resume. If he catches you again, you fight.
-
-If Crane signals a trader, get alongside **Crane** and press **H** or click
-**Fight pirate** to defend the shipment. You have two seconds at normal
-speed. Watch from close by and **G** opens the log after the encounter.
-The trader delivers what remains. Crane sells his share at his own port.
-
-### Practice duel
-
-Press **B** at the title. It's the same sea battle you fight on a voyage,
-against a ship you choose. Nothing in it is saved.
-
-* Hold **A/D** or the arrows to turn. She steadies when you let go. Clicking
-  the water steers for it.
-* **1**, **2** and **3** set full sail, half sail or furl. **W/S** step
-  through them.
-* The compass shows the wind in blue. The red arc is too close to the wind
-  to sail. The gold ring is the heading you ordered.
-* **Space** fires whichever side bears on her. If neither can, it says why.
-  Each side loads on its own, so you can save one.
-* The brig has twice your guns. Red water is where her loaded sides reach.
-  Green water is behind her. A shot from there runs the length of her decks
-  and does two and a half times the damage.
-* **4**, **5** and **6** choose round, chain or grape for the next load.
-  Press the same key again to swap it in now, but that side starts loading
-  over. Round holes her hull and is the only shot that rakes. Chain tears her
-  sails within four lengths, so she slows. Grape hits her crew within two.
-* **7** puts the sails first, **8** the guns and **9** repairs. Everyone
-  aboard has a job, so mending slows your loading, and your sailing too once
-  you've lost hands. Hands take three seconds to change jobs. You have two
-  repair kits. Each one mends 10 hull or 15 sails.
-* **B** sends your crew to the rail to board her and tells you the odds.
-  Your guns stand unmanned until you press **B** again. Lay your ship beside
-  hers, on the same course and at the same speed, and hold her in the gold
-  water for two seconds. If your side is much stronger you take her at the
-  first blows, with her hull as you left it. **X** cuts you free.
-* If she sends a party, red water shows beside her. Turn away and
-  she can't hook on.
-* She gives up when her resolve runs out. So does your crew. **Y** surrenders
-  your ship.
-* Two of the six starts are among islands. Land stops shot and hides ships.
-  Get behind an island, four lengths off or more, and stay hidden for ten
-  seconds to get away. A **?** marks where you last saw her.
-* The pale water is shallow. Your sloop crosses it safely at half sail and
-  scrapes 1 hull in each patch under full sail. The brig loses more, and sticks for
-  a while. Red dots on your course mean trouble ahead.
-* You can also outrun her. Stay 7.5 ship lengths off for six seconds. She is
-  faster downwind. Your sloop is faster close to the wind.
-* **P** pauses. Orders given while paused apply when you resume.
-  **F** halves the speed. **R** restarts and **Esc** returns to
-  the title. Before or after a fight, **N** changes where you
-  start and **V** picks a green captain, an able captain, a trader who
-  runs or a pirate who boards. The trader is faster than you, so use chain
-  before she gets away. She carries few hands. The pirate is the hardest.
-
-### Naval battles
-
-Hail a trader with **H**, demand cargo with **D** and choose **F** after a
-refusal. Press **B** then **O** at the title to start a voyage at that moment.
-You sail the battle exactly as in the [practice duel](#practice-duel), on the
-water where you met.
-
-* Before you commit, the refusal says how good their captain is: green,
-  steady or able. A battle takes two days. The voyage
-  waits while you fight.
-* Their sloop is a match for yours. Sit still and you will lose. Get behind
-  her and fire up her stern.
-* You need room for a prize and two hands fit to fight. You need a repair kit
-  aboard to mend anything in the fight.
-* If she gives up or you board her, the captain comes aboard. Take the
-  prize, share it with the crew or send them home. If you sink her, her cargo
-  goes with her.
-* If she sinks you, takes you or you surrender, choose **3** on the
-  reckoning page to keep your captain and see the cost of another ship.
-* Get clear and you both sail on. You keep the damage and so does she, until
-  she reaches a port.
-* Torn sails slow your voyage. A shipwright mends hull, sails and guns
-  together.
-* Quitting takes you back to the first moment of the battle.
-
-### Wounds and recovery
-
-A First mate leads boarders in your place, and a Gunner has the guns loaded
-sooner. Each adds 6–15% to their part of the fight, more with XP. A Gunner
-earns 1 XP for a win. A First mate earns 1 XP for a ship taken by boarding.
-
-A round of fighting on deck costs its leader 30 health. Anybody aboard can be
-hit by a shot, which costs 40. Nobody at 30 or below can lead. Wounded
-hands stop work until they heal.
-Each month with food aboard restores 10 health to every injured person, or
-20–30 with a Quartermaster.
-Moving someone to a different post preserves their injury.
-
-A wound that leaves somebody at 30 health or less must be treated within a
-month. Press **K**, then **X** to see
-the most urgent wound. Press **X** again to restore 30 health for one
-ration. A Quartermaster without a serious wound saves the ration.
-You can also open a person from the crew screen and treat them there. Ordinary recovery
-pauses until treatment or the deadline. Missing it leaves a permanent
-scar and costs 10 maximum health, down to a floor of 40.
-
-A scarred captain or officer can die if another serious wound goes untreated.
-You get a final reminder a week
-before the deadline. If an officer dies, their post falls vacant and you
-cannot hire them again. Open **K**, then **M** to remember the people you
-lost. **← / →** turns the pages.
-
-### Succession
-
-A First mate above 30 health takes command if the captain dies. Without
-one the voyage ends. You can still change posts during the treatment
-window. Your own page (**K**, **C**) names who would take over.
-
-The new captain keeps their own skills, XP and portrait. Their post falls
-vacant and everybody else keeps theirs. The ship, cargo, contracts, chart
-and company history carry over. New deliveries and favors earn XP for the
-current captain.
-
-Sick and wounded hands still need food and pay. Only ready hands count toward
-demands and encounters. Training and promotion require two ready hands.
-The crew screen (**K**) shows how long recovery will take. One hand
-returns each month the crew is fed. A Quartermaster restores two, or three
-with at least 1 XP. Check **G** for surrender and recovery reports.
-
-## Trading sloop
-
-At a shipwright press **L** for Fleet. Your ship and the sloop lie at
-anchor and your officers stand on the quay. A sloop costs 12 gold, is
-yours to keep and needs a captain before you can buy her. Touch an officer
-or press **N** to compare them. The left note says what your ship loses
-while they are away. The right one says what the sloop gains. They need
-at least 3 trust and no serious wound. Press **B** to buy her for them.
-
-Each officer brings one skill from the life they led before. It never
-changes, whatever post they hold on your ship.
-
-| Past | What the sloop gains |
+| To play | Run |
 | --- | --- |
-| Packet runner, Reef pilot | Sails 10% faster |
-| Former smuggler | One more strength when she raids |
-| Sailmaker | Carries seven goods, not five, on Trade and Follow |
-| Pearl diver | Spots ships 16 tiles away on Patrol, not 12 |
-| Harbour guide | One hired hand sails free |
-| Deckhand | Nothing extra |
+| On your desktop | `make`, then `./pirate-wars` |
+| In your browser | `make play-web`, then open <http://localhost:8017> |
 
-Touch the sloop or press **O** to plan a trip over the chart. Start with the
-job, then choose the rest. The line shows her route, and the shading shows how
-far she can see or hunt. You can still change captain for free. Nothing is final until
-you press **D**. The one you send leaves their post empty, and keeps their
-place aboard until they return. If you leave port without sending the
-sloop, her captain sails with you.
+**Don't want to build it?** [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic) has ready-made downloads for Apple silicon Macs, Windows and the browser. It's an older version with a bigger sea and no longer gets updates. Your computer may warn that the publisher is unknown.
 
-Touch a port or use ← / →, and choose goods with ↑ / ↓. Press **Space** to preview
-sending zero, one or two ready hands from your ship. Each leg costs 1 gold for
-supplies plus 1 per hired hand, from 3 gold for a hired watch to 1 for two of
-your own. Your hands keep their pay and berths. While away they eat on the
-sloop and cannot help sail your flagship. The preview shows the speed penalty
-and how many months the stores will last everyone aboard the flagship,
-including sick and wounded hands. Keep one ready hand aboard.
+The game saves itself in port, each month at sea and when you quit. Browser saves stay in that browser, so save a captain to a file if you'd hate to lose them.
 
-Choose **1** for Trade or **X** for Survey. The gold button names
-the captain and the cost. Press **D** to send the sloop.
-Trade carries up to five goods. Survey leaves the cargo aboard your
-ship and charts the water along the sloop’s route. Finish a survey
-with at least one new chart square to earn 1 XP for the officer.
-An early recall keeps the discoveries and ends the survey without XP.
+## Your first fight
 
-For extra cargo space, press **F** for Follow and **D** to dispatch.
-The sloop carries up to five goods in your wake. Sail to any open
-port and let it catch up. Time stops in menus, so wait at the helm
-with sails furled. When the sloop comes alongside, open the shipwright
-and press **L**, **R**. The officer and goods return without a sale
-or another fee. If you have to leave before the sloop arrives, recall
-it to that port to end Follow and arrange a later pickup.
+Press **B** on the title screen, then **Space** to begin. Nothing is at stake and nothing is saved.
 
-For a storm watch, press **E** for Escort and **D** to dispatch.
-The sloop follows without cargo. Within four tiles it doubles the
-squall warning distance and reduces full-sail storm damage from
-three hull points a gust to one. **2** for half sail prevents
-storm damage entirely. Check cover in Fleet (**K**, sloop card). Slow
-down if the escort falls behind. Recalling it ends the watch.
+| Key | Order |
+| --- | --- |
+| **A** / **D** | Turn. You can also click the water to steer for it. |
+| **1** / **2** / **3** | Full sail, half sail, furl |
+| **Space** | Fire whichever side is facing her |
+| **4** / **5** / **6** | Load round, chain or grape |
+| **B** | Send your crew to board her |
+| **P** | Pause. You can still give orders. |
 
-Choose **P** for Patrol, select a port and dispatch with **D**. The
-sloop leaves your goods aboard and logs distinct merchants within
-12 tiles as it sails. The destination pays 2 gold per ship, up to 10.
-Three or more sightings earn the officer 1 XP. A quiet route can cost
-more than it pays. Recall before arrival forfeits the payment and XP.
+Stay out of the red water beside her. Get into the green water behind her. Turn until your guns bear, then fire.
 
-For a licensed raid, take a letter of marque in Flags, then choose
-**A** in Fleet and dispatch with **D**. The officer makes one demand
-on a rival shipment within eight tiles. The sloop skips protected
-ships, former companions, your bounty and your pursuit target.
-Crews with fewer than 11 hands yield. Each company hand assigned
-to the sloop raises that threshold by one. A refusal still spends the
-letter and costs 12 standing when the rival hears. There is no escalation.
+When you're ready, press **Esc** for the title screen, then **Enter** to begin a career. Your first starts on a quiet quay and shows you the ropes a few at a time. The [captain's manual](docs/MANUAL.md) covers the rest.
 
-The sloop sells up to five prize goods at its destination. Recall
-before delivery to keep them instead. Truces suspend demands.
-If the flagship spends or loses the letter first, the sloop continues
-to port without raiding. An unused letter stays with the company.
+## On the horizon
 
-Watch the gold ring on the chart. The sloop shares the water with
-your ship and merchants. It waits for passing traffic,
-then seeks another route if the channel stays blocked. Fleet shows
-when it is waiting. A moored sloop leaves the berth free.
-At sea, press **K** and open the sloop card to check progress, sale proceeds
-and where to meet your officer. Give orders at the shipwright.
+More pirates, price news that travels from port to port by ship, and taking a beaten ship to sail beside your own. After that come bigger ships, louder battles and a legend to retire on. The [career plan](docs/plan/README.md) shows what's playable now and what's still a drawing on the back of a chart.
 
-To bring the sloop to your current port, open Fleet and press **C**.
-Recall costs the same as dispatch. Before delivery this cancels the sale
-and returns the goods. After delivery you keep the payment and the
-sloop comes back empty. Leave port so time can pass. At the meeting
-port press **R** in Fleet to collect the officer, hands and unsold cargo.
-Make room in your hold first. The officer takes their old post if it is still free.
+## For shipwrights
 
-Watch payroll while your officer is away, even when waiting in port.
-After two consecutive missed paydays they claim the sloop and sail
-back to the departure port. At +4 trust or higher they wait for a
-third miss. Check the deadline in Fleet (**K**, sloop card). Pay the debt
-in Supplies (**U**, **O**) before then to keep command.
+Pirate Wars is written in Go with [Ebitengine](https://ebitengine.org/). Run `make` and `make test` before you open a pull request. On Linux without a display, use `xvfb-run make test`.
 
-After a claim, settle wages and meet the officer at the departure
-shipwright. In Fleet press **B** to buy the sloop back for 6 gold.
-The officer returns with 2 less trust, along with your hands and any
-unsold goods. Completed sales stay in your purse.
+Planning a gameplay change? Read [the plan](docs/plan/README.md) and its [lane rules](docs/plan/lanes.md) first, because several parts are being built at once. The [vision](docs/VISION.md) says what the game is trying to be.
 
-## Home port
+<details>
+<summary><b>Packages, logs and settings</b></summary>
 
-At a friendly port in home waters, press **S**, **O**, then **D** to
-bank all but 40 gold. A larger wage reserve stays aboard. Press **W**
-at any open port in home waters to withdraw everything. The strongbox
-is free and needs no warehouse. Only gold aboard pays bills.
+| Command | What it does |
+| --- | --- |
+| `make package` | Builds for the macOS or Linux machine you're on |
+| `make package-windows` | Builds a Windows ZIP from any machine. Nobody has tried it on a real PC yet. |
+| `make package-web` | Builds `dist/pirate-wars-web.zip`, with `index.html` at its root for a web host |
+| `make test-web` | Plays and reloads a voyage in Chrome. Needs Node and Chrome. |
 
-At the shipwright press **O** and **B** to establish a home port for
-4 gold. Its warehouse holds five goods. Store rum, powder or cloth
-with **1**, **2** or **3**. Load them back aboard with **4**, **5**
-or **6**. Each press moves one unit. If your hold is full when your
-sloop returns, store goods ashore before collecting the officer.
+Archives land in `dist/`, each with a `PLAY.txt` for the player. The macOS app is signed for local testing only. Sharing it widely still needs Developer ID signing and notarization.
 
-At sea, your own page (**K**, **C**) shows your home port and how much is stored.
-At another shipwright, press **O**, **P** to mark home on the chart.
-You can move home for 4 gold with **O**, **B** once the warehouse
-is empty. Goods stay in the town where you left them.
+Keep `sailing.cfg` and `economy.cfg` next to the executable. The game looks there first, then in the working directory. The macOS app keeps them in `Contents/Resources`.
 
-## Beach hideout
+Each launch writes `pirate-wars/pirate-wars.log` in your user cache directory, or to standard error if there isn't one. Normal play logs nothing. Add `-log=debug` for detail, or `-seed 42` to sail the same sea twice.
 
-After digging up a silver chest, press **Enter** to choose a trail. Choose
-**3** to establish your company’s only hideout. The party takes one month’s
-food and needs ten days ashore. Stay furled until they return. The forecast
-includes food for anyone still aboard when the month turns.
+</details>
 
-Take the helm, furl sails with **3** and press **Enter** alongside to collect
-up to two rations. Leave any excess ashore. Four months after you empty the
-cache, it holds two rations again. The chart legend shows the supply count.
-Within 55 tiles, tap the green ring or press **H** on the chart to plot an
-approach, then **N** to sail.
+## Influences
 
-## Replay an opening
+Pirate Wars owes a round of rum to:
 
-Press **F3** to see your voyage seed. Run `go run . -seed 42` from the repository root, replacing 42 with that number. The same build and settings recreate the chart, starting fleet, cargo and wind. Your actions and their timing determine what happens next. Launch without the flag for a fresh voyage.
+- **Sid Meier's Pirates!** for the freedom of a whole pirate life, from first command to retirement
+- **Mount & Blade** for a world of captains with their own business, who remember how you treated them
+- **Battle Brothers** for a crew you get attached to, and then worry about
+- **Dwarf Fortress** for a simulated world where actions have consequences
 
-## Sailing
-
-Tap `A` or `D` for an 11.25° turn to port or starboard. Hold either key or
-hold the left mouse button on a helm control to keep turning. Tap `←` or `→` for a
-2.8° correction. Release to keep that course. The ship carries speed
-through a tack or wind shift. Watch the gold arrow and streaks on the sea
-as the wind changes. Use `X` to see where a merchant is headed or why it
-is waiting.
-
-Your speed is `hull x sail x point of sail x wind`, a spread of roughly 45x
-between the best and worst combinations. The cyan needle shows your heading and the gold arrow points downwind. Steer into the green sector for a following wind. Pointing into the red sector puts you in irons and slows you to a crawl. Ship speed is shown in tiles per day. Speeding up time advances the clock and the entire fleet together.
-
-**Furled sail is a dead stop, not a slow crawl.** `S` at furled takes all the
-canvas off her and the ship stops; the panel names that as the cause, and `W`
-sets sail again. It is distinct from being *becalmed*, which is wind strength 0
-and is not something you can trim your way out of.
-
-### Shallows and repairs
-
-Use **2** for half sail in pale coastal water. At full sail, each shallow
-tile costs one point of hull. Every ten points lost cuts speed by 5%.
-Visit the shipwright with **S** at the dock and press **R** to repair.
-Each ten points of damage or part thereof costs one gold. A Bosun saves one gold per repair, with a minimum bill of one gold.
-
-For repairs at sea, buy up to three kits at the shipwright with **C**
-for 2 gold each. A Bosun uses one each month if the hull is at or below
-90%. Open their page from the crew screen (**K**) and press **O** to cycle
-between 90%, 75% and off. The order and unused kits survive a reload.
-
-A kit restores 10 hull, or 15 when the Bosun has 1 XP. **G** shows the
-repair and remaining kits.
-
-At zero hull the ship sinks. At zero morale the crew walks out. Your last
-save stays untouched until you accept a replacement. **G** opens the log,
-**R** loads your last save and **H** takes you back to your last harbour.
-
-Choose **Enter** for a worn sloop with 60% hull, eight hands, one ration
-and 20g. The harbour lends 60g, up to 120g owed. A quarter of sales and
-cash prizes repays it. **B** instead buys a sound sloop for 40g from savings
-with no new debt or spending money. A hostile court offers **F** to pay for
-an earlier release. Months pass and you return at an open port.
-
-After a sinking, **M** marks the latest wreck. Furl alongside with **3** and
-press **Enter** to recover one crate for every four that went down.
-
-The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
-
-Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to mark a bearing. Marking another port keeps your courier job. Tap the destination again to restore the letter marker. Bearings point straight across the chart, so steer around land.
-
-### Handing over the helm
-
-Your Navigator steers. Without one, green hands can hold your heading and
-sail setting after you set sail and press **N**. They stop before a
-waypoint turn, land, traffic or shoals at full sail. The notice and
-captain’s log (**G**) explain the stop. At shoals, **2** then **N** resumes
-safely at half sail. Taking the helm at full sail (**1**) costs one hull
-per shallow tile. Port routes and pursuit need a Navigator.
-
-A Navigator sails 10% faster while steering, plus 2% per XP up to 5 XP.
-The bonus applies only when you delegate.
-
-Open **M** and tap water to plot up to 32 waypoints. For precise placement,
-move the cursor with the arrow keys (one tile) or WASD (ten tiles), then
-press **Space** to add a point. **N** sends the crew along the straight legs.
-They turn, use half sail in shoals and furl at the last point. If land or
-traffic blocks a leg, they stop and ask for a new course.
-
-Earn 1 XP by delivering a letter or doing an officer’s favor. With that officer as Navigator,
-tap a port or cycle nearby ports with **P**, then press **N**. Choosing
-a port replaces your waypoints. The navigator weighs wind and shoals,
-reroutes around blocking ships and stops in docking range. **Enter** docks.
-When the crew plots, losing the Navigator or choosing one without XP cancels a port course.
-The mark stays on the chart. Choose a Navigator with 1 XP and press **N** to resume.
-
-Press **T** on the chart to plot port routes yourself. You need 1 captain
-XP. You then also revise wind-aware routes when the wind shifts. Your
-Navigator still steers. Press **T** again to
-return plotting to the crew. An active port passage stays with you until
-a qualified navigator can take over. Saving keeps your choice.
-
-On the chart press **V** to estimate your waypoint course or compare two
-passages to a marked port. Tap a card or press **1** for the wind-aware
-route or **2** for the fewest water tiles. Press **N** to sail the selected
-route. **V** dismisses the comparison without committing. A shortest route
-keeps its distance priority even if the wind shifts. Both routes use half
-sail in shallows and respect traffic orders. Wind-aware routes account for
-time spent turning. On a port passage the crew checks three tiles ahead,
-looks for a way around traffic and can switch to a free berth. If the
-channel closes, the crew waits up to 24 ticks and resumes when clear.
-A blocked waypoint still needs your decision.
-
-The chart estimates days, food and pay at the current wind and crew speed. It
-includes overdue wages. Check the time until the next wind shift and leave
-room for delays. Red amounts show projected shortfalls.
-
-Use **B** to change standing orders for delegated sailing. **Passage** allows
-nearby traffic. **Avoid** keeps a tile of clearance when planning and stops
-if the route is blocked. If a moving trader comes alongside while the route
-is still clear, the default watch reports it once in a notice and the log
-and keeps sailing. By default **Hunt** stops for a merchant within five
-tiles. A Navigator extends this to seven tiles and a spyglass adds one more.
-Press **X** to inspect visible ships or **N** to continue past the sighting.
-
-Steer or adjust sail to take over. **N** hands back the remaining course.
-**R** toggles 64× time while the crew steers. The world still advances
-tick by tick. A warning about stores or pay returns time to normal.
-Saving keeps the course and orders. Loading pauses at normal speed.
-
-### Watch orders
-
-At sea press **V**, then **W**. Tap a row or press **1–5** to choose how
-the crew reports merchant sightings outside Hunt, Hunt contacts, passing
-ports, course adjustments after wind shifts and successful paydays.
-Each row describes what happens now. Its button names the next setting.
-
-- **Default** keeps the behavior shown under the event.
-- **Pause** freezes the voyage and records the event. **Space** resumes the course.
-- **Notify** shows a banner without slowing the ship.
-- **Log** adds the event to the captain’s log without a banner.
-- **Ignore** silences that report.
-
-When several merchants appear together, Default Hunt and Notify show the count.
-Press **G** for individual reports. The crew remembers ships in range across saves. Arrivals, blocked courses,
-supply warnings and financial records still apply. Use **Esc** twice to
-return to sea. Save the voyage to keep your preferences.
-
-### Following a merchant
-
-Read the mark on the sail relative to the bow. Dutch ships carry a white
-X, Spanish ships two dark bars, French ships a diamond, English ships an
-upright cross and pirates a skull. Press **X** and use **← / →** to select
-a merchant and check its flag. Choose who steers.
-
-- **T** tracks the ship’s bearing and distance while you steer.
-- **S** orders the crew to shadow the merchant, aiming to stay 2–3 tiles away.
-- **I** orders the crew to intercept. The game pauses alongside so you can
-  press **H** to hail or **Space** to resume. The crew waits for your decision.
-
-The crew follows at normal speed. Steer or trim sail to take the helm
-and keep tracking. Press **T** at sea to break off pursuit. Press **N**
-to resume your plotted course. If paused, press **Space** to start the clock.
-
-### Keybindings
-
-| Key | Command |
-|-----|---------|
-| `A` / `D` | Tack to port / starboard, hold to turn |
-| `←` / `→` | Fine steering |
-| `W` / `S` | Set more / less sail |
-| `1` / `2` / `3` | Jump to full / half / furled sail |
-| `Enter` / `O` | Dock at an adjacent town |
-| `D` / `C` | While hailing, demand cargo and claim a surrendered share. Escape lets the trader pass. |
-| `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
-| `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
-| `X` | Examine ships and towns in sight |
-| `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
-| `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
-| `K` | Open your crew, at sea or in port. Arrows choose, Enter opens, P changes a post and C opens your own page. |
-| `H` | In town, open Recruit. R hires the local officer and B hires a deckhand. |
-| `J` | Take a courier letter or restore its mark from the dock menu |
-| `T` | Visit the tavern from the dock menu |
-| `P` | Petition at a hostile buoy at sea or mark a lead in the tavern |
-| `V` | Estimate a course on the chart. Voyage menu at sea. S saves at once. R goes back to your last harbour. |
-| `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
-| `M` | Open the chart at sea or visit the merchant in port |
-| `Space` | Pause or resume sailing |
-| `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
-| `F` | Cycle travel time through 1×, 2×, 4× and 8× |
-| `N` | Set or resume a course at sea or from the chart |
-| `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
-| `R` | Toggle 64× time on a crewed course |
-| `C` | Clear the course and marked lead on the chart. Keep standing orders. |
-| `?` / `F1` | Help screen. Press `M` there to reduce motion across voyages. Ship movement and storm warnings remain visible. |
-| `Esc` | Back out of any screen |
-| `F3` | Debug overlay |
-| `Ctrl+Q` | Quit (asks first) |
-
-Your voyage saves itself: in port, when you leave, each new month at sea, as a
-battle starts and ends, after anything the log records, and when you quit or
-switch away. Press **Enter** at the title to continue. The voyage opens paused.
-Quitting during a battle takes you back to its start. A crash costs at most the
-sailing since the last of those moments. **V**, then **S** saves at once.
-
-**V**, then **R** goes back to your last departure from a port. **R** at the title
-lists every captain. There you can go back to a harbour, delete a captain, or
-save one to a file. To bring a file back, drop it on the title screen.
-
-Each captain has files of their own, named `pirate-wars/career-…` in your
-operating system's user configuration directory. A new captain never replaces an
-old one. If the newest file is damaged, the game opens the one before it and
-says so. If two windows play the same captain, they part into two careers. A
-career follows the prices and rules of the build you play it in.
-
-An older `voyage.sav` still opens, and the game never changes it. Version 1
-saves use a different chart, so open those with the original build. So do saves
-made with a custom `ticks_per_day`. Version 2 starts with
-[connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
-
-At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
-shops with the shortcuts along the bottom. In the market, tap a cargo row to
-inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
-with **V**. **Esc** returns to the dock, then to sea.
-
-In captain creation, edit the suggested captain or press **R** for another roll.
-Press **C** for a custom captain, type a name and confirm with **Enter**.
-Use **Tab** or **Shift+Tab** to move between actions and **Enter** to choose, or click a button.
-Use **N** to rename, **← / →** to browse faces, **X** to switch sex and
-**B** to cycle backgrounds. Press **Enter** to accept, then again to set sail.
-
-In crew menus, the captain’s quarters and most shops, **↑ / ↓** moves
-between actions and **Enter** selects the highlighted one. Click an action
-directly. Focus or hover over it to see its shortcut. On the Shipwright page **B** buys
-fine sails. In the market **↑ / ↓** still selects goods.
-
-Each town has a different officer to hire. Press **H** in port to meet
-them. They cost 12 gold. **R** hires immediately. Press
-**Space** to meet them first, then **1** to hire at the usual rate or
-**2** to hire and train them for 5 gold extra. A trained sailor starts
-with 1 XP and can plot routes as soon as you make them Navigator.
-**Esc** walks away.
-
-A deckhand costs 4 gold, up to 20 hands.
-Hands count together when demanding cargo. Each officer asks
-for one favor. Open their page (**K**, **Enter**) and press **F** to give
-them the item from your hold. You each earn 1 XP and their trust in you
-rises by 2.
-A sloop has room for three officers. In port, **W** on an officer’s page
-leaves them ashore. They wait there with their history and show on the
-crew screen. Dock at that port, choose them and press **Enter** to bring
-them back for free.
-At an officer’s home port, **L** on their page asks whether to part ways permanently.
-Choose **Keep aboard** or press **Esc** to cancel. **Y** confirms departure.
-
-Open an officer’s page from the crew screen (**K**) to follow what they
-want. **Space** shares supper, talks or settles their homecoming when the
-time comes. For the homecoming, return to their recruiting port, or any
-open port for the starting officer and promoted hands. Choose **1** for
-another point of XP or **2** for one point of local standing. **Esc**
-leaves the choice open. They remember your decision in any post.
-
-Eight ready hands sail at full speed. With fewer you sail in
-proportion, so six hands give three quarters of your speed. At the
-shipwright (**S**), press **W** to fit a geared capstan for 8 gold. It lowers
-the full watch to six and leaves 12 berths. Fit it with at most 12 hands
-aboard. **Y** removes it without a refund and restores 20 berths. Wages and
-food still depend on all deckhands, sick or fit.
-
-### Your crew
-
-Press **K** at the helm or on any port page. One screen shows the hands, morale, food and pay
-on top, then the five officer posts, then everybody else in your company.
-The clock stops while you look. Arrows choose a card and **Enter** opens
-it. **P** changes the selected officer’s post, **C** opens your own page
-and **M** remembers the people you lost. **Esc** goes back a page. **K**
-closes the crew and returns you to the helm or the port page you came from.
-
-**N** opens the muster. The hands share one experience from 0 to 100: Green,
-Able from 25, Seasoned from 55 and Veteran from 80. A month at sea adds 1, up
-to 40. A fight won adds 4, and one lost or broken off after both sides fired
-adds 3. A First mate adds 1 more. New hands arrive at 10 and pull the average
-down, so replacing people costs you what they knew. Green hands load and board at
-92% of the usual pace, and the best at 106%.
-
-Ready hands man the sails first (8), then the guns (6), then the deck (6).
-
-An officer’s page says what they do, what they want and what they
-remember. **← / →** visits the next officer. **↑ / ↓** turns the pages of
-their story.
-
-| Post | What they do | Without one |
-| --- | --- | --- |
-| Navigator | Steers your routes and sails closer to the wind. Plots port routes at 1 XP. Sees traders at seven tiles instead of five | Green hands can only hold a heading |
-| Gunner | Guns load 6–15% faster in battle | You lead the guns |
-| Bosun | Uses a repair kit each month. Bigger port repairs cost 1 gold less | Nobody mends at sea |
-| First mate | Leads boarders, who fight 6–15% harder. Payday lifts morale 3 more. Trains hands faster. Takes over if you fall | The voyage ends with you |
-| Quartermaster | Heals 2–3 hands a month, improves meals, stocks food as you leave port and finds a second letter for a share. Hunger and missed pay cost less morale | One hand heals a month |
-
-A sloop has room to fill three of the five posts, so each choice leaves
-something undone. Giving an officer a filled post swaps the two. An
-officer without a post stays aboard and keeps their history.
-
-A Quartermaster finds a second, longer letter at the quay. Press **O** to
-switch between the two before you accept one. The price shown already
-leaves out their share, and stays fixed if you change posts later. On
-delivery you and every officer with a post each earn 1 XP. A Navigator
-sails faster close hauled, by an amount that differs between officers.
-
-With 1 XP, whoever plots the route also checks the next 12 steps after
-each wind shift. They change course if they find a quicker passage. They
-always respect your hand-plotted waypoints.
-
-Your own page shows your record. Each delivery increases close-hauled
-speed by 1% up to 10%. Each favor adds 1 morale when you pay wages, up to
-5 extra morale.
-
-Voyages saved before the five posts still load. Helmsman and lookout
-became Navigator, carpenter became Bosun, master-at-arms became First
-mate, and cook and surgeon became Quartermaster. If more than three posts
-were filled, the rest of your officers stay aboard without one.
-
-You start with four months of food and 75 morale, including when loading a
-voyage from before supplies were introduced. On the first of each month all
-hands share a month’s food. Crew pay comes out of your purse every second
-month, starting on 1 May 1690. Keep 6 gold plus any overdue wages in reserve.
-Each hungry month or missed payday costs up to 20 morale. Paying restores 5
-plus bonuses. Below 40 morale your ship sails 25% slower. Check the captain’s
-log for the cause of each change.
-
-A hungry month pauses recovery. From the second in a row,
-up to two hands fall ill each month. The last ready hand stays
-on watch. A fed month stops the streak and restores sick hands before
-the wounded. The crew screen (**K**) shows how long they need.
-
-### Helm specializations
-
-Every tile you steer manually trains your captain. When sailing a course,
-shadowing or intercepting, your Navigator earns the practice instead.
-Green hands holding a heading earn collective training only.
-
-After 60 tiles at the helm, open that person’s page from the crew screen
-(**K**). Choose **1** for 10% more speed
-under full sail or **2** for 40% more speed under half sail. You can leave
-the choice open. Once selected, the bonus is permanent and applies only
-when that person steers. Route estimates use your Navigator.
-
-### Training and promotion
-
-Each tile sailed earns the deckhands one point, two with a First mate, or
-three with a First mate who has at least 1 XP. At 80 points a sailor passes the watch trial. The
-log records the event and your voyage continues.
-
-Press **H** on the crew screen to promote the candidate, or leave the offer
-open. Promotion turns one deckhand into a named officer with 1 XP. You need
-at least two hands and room for another officer. Training starts over after promotion.
-You can promote up to four deckhands per voyage.
-
-### Galley and endurance
-
-A Quartermaster gives 1 morale a month. With 1 XP they give 2 and stretch
-every three rations by an extra month. The galley keeps saved portions
-through crew changes and reloads. A complete extra month is served before
-opening another ration.
-
-The helm shows how many months your food will last. Chart estimates and the Quartermaster’s
-Passage + 2 order count how many whole rations you need. Fixed orders
-still count rations.
-
-### Quartermaster orders and wage reserves
-
-Open **Supplies (U)** in port. Both orders start off and persist across saves.
-
-- **R** protects the next payday and all overdue wages from purchases.
-  The dock shows the gold you can spend. Press **R** again to release it.
-  **O** pays overdue wages even while the reserve is active.
-- **Q** cycles through Passage + 2, four, six or eight rations, then Off.
-  You need a Quartermaster (**K**) first. Passage + 2
-  uses the marked port, current wind and two spare months of food. If the route
-  cannot be estimated, choose a fixed target.
-- **L** cycles the spending cap per departure through 16, 4 and 8 gold.
-
-The quartermaster buys missing rations when you leave port. They always
-leave funds for overdue wages and the next payday and allow for extra
-paydays in the passage estimate. The order pauses while the post is empty. Check the departure notice for shortages and **G** for
-the purchase. Wind shifts, detours and changing your route after departure
-can change what you need.
-
-The quay estimates the letter’s net pay at the current wind. It deducts
-wages due through arrival (including arrears) and the cost of replacing
-rations used. A second figure includes buying a missing favor item to
-train your navigator. Sailing manually skips that purchase. Weather,
-detours and changes to your watch can move the actual cost.
-
-At the merchant, press **D** to compare nearby buyers. **1**, **2** or **3**
-marks a destination and selects five crates. Check the second bid if a rival
-is headed there. **B** buys only. **N** buys and sails with a trained
-navigator when the route is clear. Reports age while you sail.
-
-Press **J** to accept one letter and mark its destination. Dock at the named
-port to collect payment. The post starts with 10g and replenishes 7g per month
-up to 10g across all ports. Signing reserves the full offer, including any
-Quartermaster share. The letter takes no cargo space. Each crate in your
-largest load since signing reduces your payment by 1g, down to a minimum
-of 1g. Selling or storing the load keeps that deduction. Clearing the mark
-or following a tavern lead keeps the letter aboard.
-
-All menus pause the voyage. In open water, **F** accelerates the entire
-simulation. Steering, adjusting sail, opening a screen or pausing restores
-normal speed. Travel also returns to 1× when a ship comes alongside, a port
-comes within docking range or land is within two cells straight ahead.
-
-A marked lead stays in the side panel after you leave port. Its bearing and distance point straight to the destination, which may take you across land. Use the chart to plan around the coast. Marking another report replaces the first.
-
-Every binding is also named on the action bar at the bottom of the window, and
-every bar button is clickable.
-
-## Features
-* Sail by wind: heading, sail trim, point of sail and wind strength all feed speed
-* Compass showing heading against wind, and a full instrument readout
-* Explore an 800x800 generated world
-* Dock at towns to trade goods, hear tavern rumours, and refit at the shipwright
-* World minimap with towns and the on-screen area outlined
-* NPC boats with basic pathfinding AI, running trade routes
-* Examine and hail NPC ships
-
-### Towns
-* Towns don't spawn towns in small land-locked areas, however larger inaccessible areas can form with the terrain generation.
-
-## Development
-
-See the [vision](docs/VISION.md), [game design](docs/GAME_DESIGN.md) and [playable milestones](docs/ROADMAP.md) for planned work.
-
-## Historical ideas
-
-#### Visuals
-* ~~Use Tilemaps~~
-* Rounded edges
-* Animate tranistions
-* Nice borders for panels
-* Examine data popup over ship (rather than in side-panel)
-
-#### Towns
-* ~~Enter towns~~
-* Make towns look better
-* ~~Buy/sell goods~~
-* Found your own town? (Pirate hideaway?)
-
-#### Travel
-* ~~Use wind and rotating ship to sail, speed etc.~~
-* Engage with NPCs
-* Improved NPC AI
-* Hire/Dig channels pathways?
-* Harbour forts (return with NC-8)
-* ~~Don't allow overlap of ships (collision detection)~~
-* ~~Wind direction determines ease of travel~~ (consume more food when going against wind)
-
-### Ships 
-* ~~Fire from boat~~
-* Upgrade
-* Repair
-* Buy/capture 
-* Name your ship(s)
-* Maintain a fleet
-* Appoint Captains?
-
-### Misc
-* Persistence between runs
+<div align="center">
+<br>
+<img src="assets/icon.svg" width="56" alt="">
+<br>
+<i>Gold, glory and a fair wind.</i>
+</div>
