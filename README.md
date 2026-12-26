@@ -116,6 +116,10 @@ game. It stands apart from your voyage, and nothing in it is saved.
 * The brig has twice your guns. Red water is where her loaded sides reach.
   Green water is behind her. A shot from there runs the length of her decks
   and does two and a half times the damage.
+* **4**, **5** and **6** choose round, chain or grape for the next load.
+  Press the same key again to swap it in now, but that side starts loading
+  over. Round holes her hull and is the only shot that rakes. Chain tears her
+  sails within four lengths, so she slows. Grape hits her crew within two.
 * She gives up when her resolve runs out. So does your crew. **Y** surrenders
   your ship.
 * You can also get away. Stay 7.5 ship lengths off for six seconds. She is
@@ -123,7 +127,8 @@ game. It stands apart from your voyage, and nothing in it is saved.
 * **P** pauses. Orders given while paused apply when you resume.
   **F** halves the speed. **R** restarts and **Esc** returns to
   the title. Before or after a fight, **N** changes where you
-  start and **V** picks a green or an able captain.
+  start and **V** picks a green captain, an able captain or a trader who
+  runs. She's faster than you, so use chain before she gets away.
 
 ### Naval battles
 

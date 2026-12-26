@@ -200,7 +200,7 @@ func TestSternRakeWorkedExample(t *testing.T) {
 	if got := 100 - f.ships[B].h; math.Abs(got-hull) > .001 {
 		t.Errorf("hull lost %v, want %v", got, hull)
 	}
-	if got := 84 - f.ships[B].r; math.Abs(got-(.65*hull+sternShock)) > .001 {
+	if got := 84 - f.ships[B].r; math.Abs(got-(.85*hull+sternShock)) > .001 {
 		t.Errorf("resolve lost %v", got)
 	}
 }
@@ -208,7 +208,7 @@ func TestSternRakeWorkedExample(t *testing.T) {
 // What the gun captain promises: the range limit, a turning deck, a target
 // that has lost her way.
 func TestAimAllowances(t *testing.T) {
-	you := ShipView{Hull: Sloop, Load: [2]float64{1, 1}}
+	you := ShipView{Hull: Sloop, Hands: 20, Crew: 20, G: 100, Load: [2]float64{1, 1}, Shot: [2]Shot{Round, Round}}
 	for _, c := range []struct {
 		name             string
 		distance, turned float64
@@ -240,17 +240,17 @@ func TestDamage(t *testing.T) {
 		before       float64
 		hull, nerves float64
 	}{
-		{"abeam", Vec{2, 0}, false, 100, 5, 3.25},
-		{"over the bow", Vec{0, -2}, false, 100, 6.75, 4.3875},
-		{"up the stern", Vec{0, 2}, false, 100, 12.5, 16.125},
-		{"up the stern from too far", Vec{0, 3.5}, false, 100, 5, 3.25},
-		{"lying still", Vec{2, 0}, true, 100, 6.25, 4.0625},
-		{"holed", Vec{2, 0}, false, 34, 5, 11.25},
+		{"abeam", Vec{2, 0}, false, 100, 5, 4.25},
+		{"over the bow", Vec{0, -2}, false, 100, 6.75, 5.7375},
+		{"up the stern", Vec{0, 2}, false, 100, 12.5, 18.625},
+		{"up the stern from too far", Vec{0, 3.5}, false, 100, 5, 4.25},
+		{"lying still", Vec{2, 0}, true, 100, 6.25, 5.3125},
+		{"holed", Vec{2, 0}, false, 34, 5, 12.25},
 	} {
 		f := still(t, Vec{0, 0}, c.from, 0, 0)
 		f.ships[A].h = c.before
 		nerve := f.ships[A].r
-		f.shots = []shot{{by: B, origin: c.from, distance: c.from.Length(), lands: 1, pieces: 1, hits: 1, sitting: c.sitting}}
+		f.shots = []volley{{by: B, shot: Round, origin: c.from, distance: c.from.Length(), lands: 1, pieces: 1, hits: 1, sitting: c.sitting}}
 		f.Step(Orders{}, Orders{})
 		if hull, nerves := c.before-f.ships[A].h, nerve-f.ships[A].r; math.Abs(hull-c.hull) > .001 || math.Abs(nerves-c.nerves) > .001 {
 			t.Errorf("%s: hull -%v, resolve -%v", c.name, hull, nerves)
@@ -263,7 +263,7 @@ func TestDamage(t *testing.T) {
 func TestCommittedShotsLandFirst(t *testing.T) {
 	inAir := func(hits int) *Fight {
 		f := still(t, Vec{0, 0}, Vec{2, 0}, 0, 0)
-		f.shots = []shot{{by: A, origin: Vec{}, mark: Vec{2, 0}, distance: 2, lands: 3, pieces: 3, hits: hits}}
+		f.shots = []volley{{by: A, shot: Round, origin: Vec{}, mark: Vec{2, 0}, distance: 2, lands: 3, pieces: 3, hits: hits}}
 		return f
 	}
 	f := inAir(3)
@@ -308,7 +308,7 @@ func TestCommittedShotsLandFirst(t *testing.T) {
 func TestNoLastStandAfterTheEnd(t *testing.T) {
 	f := still(t, Vec{0, 0}, Vec{1.5, 0}, 0, 0)
 	f.Step(Orders{}, Orders{Strike: true, Fire: [2]bool{true, false}})
-	f.shots = []shot{{by: B, origin: Vec{1.5, 0}, distance: 1.5, lands: 3, pieces: 6, hits: 6}, {by: B, origin: Vec{1.5, 0}, mark: Vec{9, 9}, distance: 1.5, lands: 5, pieces: 1}}
+	f.shots = []volley{{by: B, shot: Round, origin: Vec{1.5, 0}, distance: 1.5, lands: 3, pieces: 6, hits: 6}, {by: B, shot: Round, origin: Vec{1.5, 0}, mark: Vec{9, 9}, distance: 1.5, lands: 5, pieces: 1}}
 	f.ships[A].r = 30
 	for !f.Done() {
 		for _, m := range f.Step(Orders{Strike: true}, Orders{}) {

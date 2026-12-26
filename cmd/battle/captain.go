@@ -24,12 +24,17 @@ type style struct {
 	likes    float64
 	pinched  float64 // for each degree too close to the wind
 	further  int     // seconds to look past the usual six
+	flee     float64 // for each length gained
 }
 
 func newCaptain(s Ship) captain {
 	c := captain{skill: s.Skill, awake: s.Skill > 1}
 	c.style = style{shot: 8, rake: 5, exposed: 5, raked: 12, windward: 2, distance: 1, likes: 3, pinched: .1, further: 2}
-	if s.Skill == 1 {
+	switch {
+	case s.Flees:
+		c.awake = true
+		c.style = style{flee: 4, exposed: 5, raked: 4, pinched: .1, further: 6}
+	case s.Skill == 1:
 		// A green captain wants only to bring guns to bear.
 		c.style = style{shot: 4, distance: 1, likes: 2.5}
 	}
@@ -57,12 +62,19 @@ func (c *captain) decide(v View) Orders {
 		c.awake = true
 	}
 	var o Orders
-	if v.You.R <= 10 && v.Range <= roundRange {
+	nerve := 10.
+	if c.style.flee > 0 {
+		nerve = 30
+	}
+	if v.You.R <= nerve && v.Range <= roundRange {
 		o.Strike = true
 		return o
 	}
 	for _, b := range []Battery{Port, Starboard} {
 		o.Fire[b] = c.style.wantsShot(v, b)
+		if c.awake {
+			o.Next[b] = c.wants(v)
+		}
 	}
 	if !c.awake || v.Step < c.next {
 		return o
@@ -71,7 +83,7 @@ func (c *captain) decide(v View) Orders {
 	switch {
 	case c.stalled(v):
 		o.Helm, o.Heading, o.Sail, o.Trim = true, v.fallOff(), true, Full
-	case v.Range > outOfHand && c.awake:
+	case v.Range > outOfHand && c.style.flee == 0:
 		o.Helm, o.Heading, o.Sail, o.Trim = true, v.close(), true, Full
 	default:
 		o.Helm, o.Heading, o.Sail, o.Trim = c.style.course(v)
@@ -103,7 +115,17 @@ func (v View) fallOff() float64 {
 
 // wantsShot decides whether a side that bears should fire.
 func (s style) wantsShot(v View, b Battery) bool {
-	return v.Aim(b).Ready() && v.Range <= FightingRange
+	return v.Aim(b).Ready() && (s.flee > 0 || v.Range <= FightingRange)
+}
+
+// wants is the shot to load next. An able captain cuts up the sails of a ship
+// that is getting away, until she can't.
+func (c *captain) wants(v View) Shot {
+	away := math.Abs(Turn(v.Foe.Heading, Bearing(v.You.Position, v.Foe.Position))) < 60
+	if c.skill > 1 && c.style.flee == 0 && away && v.Range > 2.5 && v.Foe.S > 50 {
+		return Chain
+	}
+	return Round
 }
 
 // course tries each heading a few seconds ahead and scores what it leads to.
@@ -123,6 +145,7 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 	you, foe := v.You.sailing(), v.Foe
 	you.ordered, you.trim = snap(Compass(heading)), trim
 	score := -.004 * math.Abs(Turn(v.You.Heading, heading))
+	hers, mine, theirs := v.Foe.LoadSeconds(Round), v.You.Pieces(), v.Foe.Pieces()
 	looks := (lookahead + s.further*stepsPerSecond) / lookEvery
 	for i := 1; i <= looks*lookEvery; i++ {
 		you.sail(v.Wind)
@@ -134,6 +157,7 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 		seconds := float64(i) * StepSeconds
 		gap := you.pos.Distance(foe.Position)
 		look := -s.distance * math.Abs(gap-s.likes)
+		look += float64(s.flee * (gap - v.Range))
 		look -= float64(s.pinched * max(0, closeWind-v.Wind.OffWind(you.heading)))
 		if gap < 2.5*hullRadius {
 			look -= 6
@@ -141,18 +165,24 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 		if lead := foe.Position.Sub(you.pos).Dot(Forward(v.Wind.Downwind)); lead > .5 {
 			look += s.windward
 		}
-		if gap <= 4 && math.Abs(Turn(you.heading+180, Bearing(you.pos, foe.Position))) < 45 {
-			look -= s.raked // she need only turn to rake
+		if off := math.Abs(Turn(you.heading+180, Bearing(you.pos, foe.Position))); gap <= 4 {
+			// She need only turn to rake. A little of that fear reaches the
+			// beam, or a ship on the quarter could sit there unanswered.
+			if off < 45 {
+				look -= s.raked
+			} else if off < 90 {
+				look -= float64(.15 * s.raked)
+			}
 		}
 		for b := range 2 {
 			b := Battery(b)
-			if v.You.Load[b]+seconds/hulls[v.You.Hull].load >= 1 && gap <= roundRange && bears(you.pos, you.heading, b, foe.Position) {
+			if mine > 0 && v.You.Load[b]+seconds/v.You.LoadSeconds(v.You.Shot[b]) >= 1 && gap <= v.You.Shot[b].Reach() && bears(you.pos, you.heading, b, foe.Position) {
 				look += s.shot
-				if !v.NoRake && raked(foe.Position, foe.Heading, you.pos, gap) == SternRake {
+				if !v.NoRake && v.You.Shot[b] == Round && raked(foe.Position, foe.Heading, you.pos, gap) == SternRake {
 					look += s.rake
 				}
 			}
-			if foe.Load[b]+seconds/hulls[v.Foe.Hull].load >= 1 && gap <= roundRange && bears(foe.Position, foe.Heading, b, you.pos) {
+			if theirs > 0 && foe.Load[b]+seconds/hers >= 1 && gap <= roundRange && bears(foe.Position, foe.Heading, b, you.pos) {
 				look -= s.exposed
 				if !v.NoRake && raked(you.pos, you.heading, foe.Position, gap) != NoRake {
 					look -= s.raked

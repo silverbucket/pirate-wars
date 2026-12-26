@@ -11,8 +11,8 @@ const (
 )
 
 const (
-	roundRange  = 6.
-	roundHull   = 5. // hull points a ball costs an unraked sloop
+	roundRange = 6.
+
 	rakeRange   = 3.
 	sternRake   = 2.5
 	bowRake     = 1.35
@@ -22,6 +22,7 @@ const (
 	sittingWay  = .04
 	hullResolve = .65
 	hullShock   = 8. // resolve lost when the hull first falls to 30
+	sailShock   = 6. // and the sails to 25
 )
 
 var (
@@ -65,6 +66,8 @@ func unit(v Vec) Vec {
 
 // Aim is what a gun captain can say before firing.
 type Aim struct {
+	Shot   Shot
+	Guns   int  // still firing on this side
 	Bears  bool // the target is in the arc and in range
 	Loaded float64
 	Range  float64
@@ -75,7 +78,7 @@ type Aim struct {
 }
 
 // Ready reports whether this side can fire now.
-func (a Aim) Ready() bool { return a.Bears && a.Loaded >= 1 }
+func (a Aim) Ready() bool { return a.Bears && a.Loaded >= 1 && a.Guns > 0 }
 
 // bears reports whether a point lies in the arc of a battery. Port and
 // starboard guns cover 25 degrees either side of the beam.
@@ -117,12 +120,14 @@ func (v View) Threat(b Battery) Aim {
 }
 
 func aim(you, foe ShipView, b Battery) Aim {
-	a := Aim{Loaded: you.Load[b], Range: you.Position.Distance(foe.Position)}
+	a := Aim{Shot: you.Shot[b], Guns: you.Pieces(), Loaded: you.Load[b], Range: you.Position.Distance(foe.Position)}
 	a.Flight = flight(a.Range)
 	a.Mark = foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * float64(a.Flight) * StepSeconds))
-	a.Bears = a.Range <= roundRange && bears(you.Position, you.Heading, b, foe.Position)
-	a.Rake = raked(a.Mark, foe.Heading, you.Position, a.Range)
-	a.Chance = hitChance(a.Range)
+	a.Bears = a.Range <= a.Shot.Reach() && bears(you.Position, you.Heading, b, foe.Position)
+	if a.Shot == Round {
+		a.Rake = raked(a.Mark, foe.Heading, you.Position, a.Range)
+	}
+	a.Chance = a.Shot.chance(a.Range)
 	if you.Turning > steadyTurn {
 		a.Chance -= .15
 	}
@@ -133,9 +138,10 @@ func aim(you, foe ShipView, b Battery) Aim {
 	return a
 }
 
-type shot struct {
+type volley struct {
 	by           Side
 	battery      Battery
+	shot         Shot
 	origin, mark Vec
 	distance     float64
 	fired, lands int
@@ -147,6 +153,7 @@ type shot struct {
 type ShotView struct {
 	Mine         bool
 	Battery      Battery
+	Shot         Shot
 	Origin, Mark Vec
 	Fired, Lands int
 	Pieces       int
@@ -166,17 +173,18 @@ func (f *Fight) fire(orders [2]Orders) {
 			if !a.Ready() {
 				continue
 			}
-			sh := shot{by: side, battery: b, origin: s.pos, mark: Vec{snap(a.Mark.X), snap(a.Mark.Y)}, distance: snap(a.Range),
-				fired: f.step, lands: f.step + a.Flight, pieces: s.hull.Broadside(), sitting: f.ships[side.other()].sitting()}
+			sh := volley{by: side, battery: b, shot: a.Shot, origin: s.pos, mark: Vec{snap(a.Mark.X), snap(a.Mark.Y)}, distance: snap(a.Range),
+				fired: f.step, lands: f.step + a.Flight, pieces: a.Guns, sitting: f.ships[side.other()].sitting()}
 			chance := snap(a.Chance)
 			for range sh.pieces {
 				if f.rolls.Float64() < chance {
 					sh.hits++
 				}
 			}
-			s.work[b] = 0
+			s.work[b], s.shot[b] = 0, s.next[b]
+			s.fired[b] = f.step + 1
 			f.shots = append(f.shots, sh)
-			f.moment(Moment{Kind: Fire, Actor: side, At: s.pos, Battery: b, Range: a.Range, Pieces: sh.pieces, Rake: a.Rake})
+			f.moment(Moment{Kind: Fire, Actor: side, At: s.pos, Battery: b, Shot: sh.shot, Range: a.Range, Pieces: sh.pieces, Rake: a.Rake})
 		}
 	}
 }
@@ -187,7 +195,9 @@ func (h Hull) Broadside() int { return (hulls[h].guns + 1) / 2 }
 // land resolves every shot due on this step together, so two captains can
 // sink each other.
 func (f *Fight) land() {
-	var hull, shock [2]float64
+	var harm [2]Harm
+	var shock [2]float64
+	var struck [2]bool
 	air := f.shots[:0]
 	for _, sh := range f.shots {
 		if sh.lands > f.step {
@@ -196,17 +206,14 @@ func (f *Fight) land() {
 		}
 		at := sh.by.other()
 		target := &f.ships[at]
-		m := Moment{Kind: Miss, Actor: sh.by, At: sh.mark, Battery: sh.battery, Range: sh.distance, Pieces: sh.pieces}
+		m := Moment{Kind: Miss, Actor: sh.by, At: sh.mark, Battery: sh.battery, Shot: sh.shot, Range: sh.distance, Pieces: sh.pieces}
 		if sh.hits > 0 && snap(target.pos.Distance(sh.mark)) <= splash {
 			m.Kind, m.At, m.Hits = Impact, target.pos, sh.hits
-			if !f.setup.NoRake {
+			if !f.setup.NoRake && sh.shot == Round {
 				m.Rake = raked(target.pos, target.heading, sh.origin, sh.distance)
 			}
-			m.Hull = snap(float64(sh.hits) * roundHull * m.Rake.factor() / hulls[target.hull].toughness)
-			if sh.sitting {
-				m.Hull = snap(m.Hull * 1.25)
-			}
-			hull[at] += m.Hull
+			m.Harm = sh.shot.harm(float64(sh.hits), target.hull, m.Rake, sh.sitting)
+			harm[at], struck[at] = harm[at].add(m.Harm), true
 			if m.Rake == SternRake {
 				shock[at] += sternShock
 			}
@@ -216,19 +223,25 @@ func (f *Fight) land() {
 	}
 	f.shots = air
 	for i := range f.ships {
-		if hull[i] == 0 {
+		if !struck[i] {
 			continue
 		}
 		s := &f.ships[i]
-		before, nerve := s.h, s.r
-		s.h = snap(max(0, s.h-hull[i]))
-		if before > 30 && s.h <= 30 && !s.holed {
+		nerve, lost := s.r, harm[i]
+		lost = Harm{min(s.h, lost.Hull), min(s.s, lost.Sails), min(s.g, lost.Guns), snap(min(s.crew(), lost.Crew))}
+		s.h, s.s, s.g = snap(s.h-lost.Hull), snap(s.s-lost.Sails), snap(s.g-lost.Guns)
+		f.wound(Side(i), lost.Crew)
+		if s.h <= 30 && !s.holed {
 			s.holed = true
 			shock[i] += hullShock
 		}
-		s.r = snap(max(0, s.r-snap(hullResolve*(before-s.h))-shock[i]))
+		if s.s <= 25 && !s.torn {
+			s.torn = true
+			shock[i] += sailShock
+		}
+		s.r = snap(max(0, s.r-snap(lost.nerve())-shock[i]))
 		// Nobody is beaten from a fighting chance without being asked once.
-		if s.r == 0 && nerve > lastStand && s.h > 0 && !s.warned {
+		if s.r == 0 && nerve > lastStand && s.h > 0 && s.ready > 0 && !s.warned {
 			s.r = 1
 		}
 
@@ -260,7 +273,7 @@ func (f *Fight) settle() {
 		case s.h == 0 && s.outcome != Sunk:
 			s.outcome = Sunk
 			f.note(Sinking, Side(i))
-		case s.h > 0 && s.r == 0 && s.outcome == Afloat:
+		case s.h > 0 && (s.r == 0 || s.ready == 0) && s.outcome == Afloat:
 			f.strike(Side(i))
 		}
 	}
