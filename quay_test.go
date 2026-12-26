@@ -71,13 +71,7 @@ func (p *quayPlayer) limits() {
 		}
 		return
 	}
-	shown := 0
-	for _, item := range p.gs.actionBarItems() {
-		if !p.gs.hiddenAtSea(item.label) {
-			shown++
-		}
-	}
-	if shown > 8 {
+	if shown := len(p.gs.buildButtons()); shown > 8 {
 		p.t.Fatalf("%d buttons at sea", shown)
 	}
 }
@@ -168,7 +162,29 @@ func TestFirstVoyage(t *testing.T) {
 			if tc.toast != (p.row(dockPageWord) != nil) {
 				t.Fatal("only the names give Hailey something more to say")
 			}
+			p.keys("Escape")
+			p.limits()
 		})
+	}
+}
+
+func TestFirstHelmKeepsItsSlots(t *testing.T) {
+	p := startFirstCareer(t)
+	p.keys("Escape")
+	gs := p.gs
+	before := append(gs.buildButtons(), gs.sideCommands()...)
+	p.keys("Enter", "J", "N")
+	for _, seen := range []reveal{0, contactReveal, allReveals} {
+		gs.quay.Seen = seen
+		after := append(gs.buildButtons(), gs.sideCommands()...)
+		for _, old := range before {
+			for _, b := range after {
+				if old.label == b.label && old.rect != b.rect {
+					t.Errorf("%s moved from %v to %v", b.label, old.rect, b.rect)
+				}
+			}
+		}
+		p.limits()
 	}
 }
 

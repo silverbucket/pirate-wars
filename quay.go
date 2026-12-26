@@ -109,16 +109,20 @@ func (gs *GameState) meetOnArrival() {
 	}
 }
 
+func (gs *GameState) shortHelm() bool {
+	return gs.shortQuay() && ViewType == world.ViewTypeMainMap && !gs.fighting()
+}
+
 // hiddenAtSea leaves a helm command's place empty until it matters. Its key
 // still works, and nothing else on the bar moves.
 func (gs *GameState) hiddenAtSea(label string) bool {
-	if !gs.shortQuay() || ViewType != world.ViewTypeMainMap || gs.fighting() {
+	if !gs.shortHelm() {
 		return false
 	}
 	switch label {
 	case "Hail", "Examine", "Track / stop":
 		return !gs.met(contactReveal)
-	case "Speed", "Fast travel", "Run course", "Log":
+	case "Speed", "Fast travel", "Run course":
 		return !gs.met(marketReveal)
 	case "Crew":
 		return !gs.met(crewReveal) && !gs.met(yardReveal)

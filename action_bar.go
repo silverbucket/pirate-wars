@@ -32,9 +32,18 @@ func (gs *GameState) actionBarCaption() string {
 func (gs *GameState) actionBarItems() []keyItem {
 	_, keyMap := gs.commandContext()
 	items := make([]keyItem, 0, len(keyMap))
+	short := gs.shortHelm()
 	for _, k := range keyMap {
 		if !k.isBarButton() {
 			continue
+		}
+		if short {
+			// The wheel and sail presets already cover steering and sail.
+			// Keep the log behind More. The other eight slots stay fixed.
+			switch k.label {
+			case "Tack port", "Tack starboard", "More sail", "Less sail", "Log":
+				continue
+			}
 		}
 		items = append(items, k)
 	}
@@ -191,10 +200,11 @@ func (gs *GameState) sideCommands() []button {
 			preset++
 		case KeyCatAdmin:
 			// One slot starts a course or runs the active one.
-			if gs.hiddenAtSea(item.label) {
+			if (item.label == "Set course" && gs.course.Active) || (item.label == "Run course" && !gs.course.Active) {
 				continue
 			}
-			if (item.label == "Set course" && gs.course.Active) || (item.label == "Run course" && !gs.course.Active) {
+			if gs.hiddenAtSea(item.label) {
+				admin++
 				continue
 			}
 			left, y := x+(admin%2)*108, 628+(admin/2)*32
