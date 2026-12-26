@@ -37,27 +37,71 @@ func (p planner) expected(from, to ShipView, k Shot, distance float64, r Rake) f
 
 func (p planner) choose(v View, swing float64) plan {
 	best := plan{score: math.Inf(-1), heading: v.You.Heading, trim: v.You.Trim}
-	try := func(first, second float64, t Trim) {
-		if got := p.weigh(v, first, second, t, swing); got.score > best.score {
+	hers, turn, end := p.expects(v.Foe, swing), p.seconds*stepsPerSecond/3, p.seconds*stepsPerSecond
+	try := func(first float64, sofar pass, second float64) {
+		sofar.you.ordered = snap(Compass(second))
+		if got := p.weigh(v, first, p.sail(v, sofar, hers, turn, end), hers); got.score > best.score {
 			best = got
 		}
 	}
 	courses := v.courses()
 	for _, first := range courses {
-		try(first, first, Full)
-		try(first, first, Half)
+		// Every plan that begins on this course shares its first leg.
+		full := p.sail(v, p.begin(v, first, Full), hers, 1, turn-1)
+		try(first, full, first)
+		try(first, p.sail(v, p.begin(v, first, Half), hers, 1, turn-1), first)
 		for _, second := range courses[1:] {
-			try(first, second, Full)
+			try(first, full, second)
 		}
 	}
 	return best
 }
 
-// weigh sails one plan against the other ship's present motion.
-func (p planner) weigh(v View, first, second float64, t Trim, swing float64) plan {
-	out := plan{heading: Compass(first), trim: t}
-	you, foe := v.You.sailing(), v.Foe
-	you.ordered, you.trim = snap(Compass(first)), t
+// mark is where the other ship should be at one step, and how she lies.
+type mark struct {
+	at      Vec
+	heading float64
+}
+
+// expects carries on the other ship's present motion. She does the same
+// whatever you try, so every plan is weighed against one track.
+func (p planner) expects(foe ShipView, swing float64) []mark {
+	track := make([]mark, p.seconds*stepsPerSecond)
+	at, heading := foe.Position, foe.Heading
+	way := Forward(heading)
+	for i := range track {
+		if i < 3*stepsPerSecond {
+			heading = Compass(heading + swing)
+			way = Forward(heading)
+		}
+		at = at.Add(way.Scale(foe.Speed * StepSeconds))
+		track[i] = mark{at, heading}
+	}
+	return track
+}
+
+// pass is a plan partly sailed.
+type pass struct {
+	you             ship
+	score           float64
+	beside, longest int        // steps she could hold you alongside
+	given, taken    [2]float64 // the most each side could do
+	closest         float64
+}
+
+func (p planner) begin(v View, heading float64, t Trim) pass {
+	s := pass{you: v.You.sailing(), closest: math.Inf(1)}
+	s.you.ordered, s.you.trim = snap(Compass(heading)), t
+	if v.Foe.Boarding {
+		s.beside = 6 // half way there already
+	}
+	return s
+}
+
+// sail carries a plan on from one step to another, both included, against
+// the other ship's expected track.
+func (p planner) sail(v View, s pass, track []mark, from, to int) pass {
+	you, foe := &s.you, v.Foe
 	steps := p.seconds * stepsPerSecond
 	hers, mine := v.Foe.LoadSeconds(Round), [2]float64{v.You.LoadSeconds(v.You.Shot[Port]), v.You.LoadSeconds(v.You.Shot[Starboard])}
 
@@ -65,41 +109,33 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 	party := v.Foe
 	party.At, party.Boarding, party.Led = party.Hull.Stations(BoardHer, party.Crew), true, true
 	wary := party.Rebuff == 0 && party.Attack() > v.You.Defence()
-	beside, longest := 0, 0
-	if v.Foe.Boarding {
-		beside = 6 // half way there already
-	}
 
-	var given, taken [2]float64
-	closest := math.Inf(1)
-	for i := 1; i <= steps; i++ {
-		if i == steps/3 {
-			you.ordered = snap(Compass(second))
-		}
-		to, ashore := you.glide(v.Wind, v.Sea)
-		you.pos = to
+	for i := from; i <= to; i++ {
+		at, ashore := you.glide(v.Wind, v.Sea)
+		you.pos = at
 		if ashore {
-			out.score -= .05
+			s.score -= .05
 		}
 		if cost := you.sound(v.Sea); cost > 0 {
-			out.score -= cost / 40
+			s.score -= cost / 40
 		}
-		if i <= 3*stepsPerSecond {
-			foe.Heading = Compass(foe.Heading + swing)
-		}
-		foe.Position = foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * StepSeconds))
+		foe.Position, foe.Heading = track[i-1].at, track[i-1].heading
 		if wary && i <= 12*stepsPerSecond {
-			party.Position, party.Heading = foe.Position, foe.Heading
-			me := v.You
-			me.Position, me.Heading, me.Speed = you.pos, you.heading, you.speed
-			beside = tally(beside, boards(party, me) == Clear)
-			longest = max(longest, beside)
+			across := false
+			if snap(you.pos.Distance(foe.Position)) <= snap(boardRange) { // or boards would only say she's too far
+				party.Position, party.Heading = foe.Position, foe.Heading
+				me := v.You
+				me.Position, me.Heading, me.Speed = you.pos, you.heading, you.speed
+				across = boards(party, me) == Clear
+			}
+			s.beside = tally(s.beside, across)
+			s.longest = max(s.longest, s.beside)
 		}
 		if i%2 != 0 {
 			continue
 		}
 		gap := you.pos.Distance(foe.Position)
-		closest = min(closest, gap)
+		s.closest = min(s.closest, gap)
 		if gap > roundRange || !v.Sea.Clear(you.pos, foe.Position) {
 			continue
 		}
@@ -112,29 +148,34 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 				if p.rakes && !v.NoRake && v.You.Shot[b] == Round {
 					r = raked(foe.Position, foe.Heading, you.pos, gap)
 				}
-				given[b] = max(given[b], sooner*p.expected(v.You, v.Foe, v.You.Shot[b], gap, r))
+				s.given[b] = max(s.given[b], sooner*p.expected(v.You, v.Foe, v.You.Shot[b], gap, r))
 			}
 			if v.Foe.Load[b]+wait/hers >= 1 && bears(foe.Position, foe.Heading, b, you.pos) {
 				r := NoRake
 				if p.rakes && !v.NoRake {
 					r = raked(you.pos, you.heading, foe.Position, gap)
 				}
-				taken[b] = max(taken[b], sooner*p.expected(v.Foe, v.You, Round, gap, r))
+				s.taken[b] = max(s.taken[b], sooner*p.expected(v.Foe, v.You, Round, gap, r))
 			}
 		}
 	}
-	out.best = given
-	out.score += given[Port] + given[Starboard] - p.caution*(taken[Port]+taken[Starboard])
-	end := you.pos.Distance(foe.Position)
+	return s
+}
+
+// weigh scores a plan sailed to its end.
+func (p planner) weigh(v View, first float64, s pass, hers []mark) plan {
+	out := plan{heading: Compass(first), trim: s.you.trim, score: s.score, best: s.given}
+	out.score += s.given[Port] + s.given[Starboard] - p.caution*(s.taken[Port]+s.taken[Starboard])
+	end := s.you.pos.Distance(hers[len(hers)-1].at)
 	out.score -= p.close*math.Abs(end-p.likes) + .0003*math.Abs(Turn(v.You.Heading, first))
-	if longest >= 12 {
+	if s.longest >= 12 {
 		out.score -= 1
 	}
-	if closest < 2.4*hullRadius {
+	if s.closest < 2.4*hullRadius {
 		out.score -= .15
 	}
 	// Way on the ship is worth keeping for the next pass.
-	out.score = snap(out.score + .3*you.speed)
+	out.score = snap(out.score + .3*s.you.speed)
 	return out
 }
 

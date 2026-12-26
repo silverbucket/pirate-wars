@@ -34,35 +34,61 @@ var hulls = map[Hull]hullSpec{
 	Frigate:     {48, .12, .26, .32, .26, 6, 24, 2.4, 24, 35},
 }
 
+var (
+	sloopSpec, brigSpec          = hulls[Sloop], hulls[Brig]
+	merchantmanSpec, frigateSpec = hulls[Merchantman], hulls[Frigate]
+)
+
+// spec finds a hull's numbers without a map lookup. Captains weighing courses
+// ask for them millions of times in a fight.
+func (h Hull) spec() *hullSpec {
+	switch h {
+	case Sloop:
+		return &sloopSpec
+	case Brig:
+		return &brigSpec
+	case Merchantman:
+		return &merchantmanSpec
+	case Frigate:
+		return &frigateSpec
+	}
+	return &hullSpec{}
+}
+
 // Speed is the hull's best speed in L/s at an angle off the wind, in a
 // fresh wind with everything set and undamaged.
 func (h Hull) Speed(off float64) float64 {
-	s := hulls[h]
+	s := h.spec()
 	return curve(off, s.noGo, 0, s.close, s.beam, s.broad, s.run)
 }
 
 // NoGo is how close to the wind the hull can point.
-func (h Hull) NoGo() float64 { return hulls[h].noGo }
+func (h Hull) NoGo() float64 { return h.spec().noGo }
 
 // LoadSeconds is how long a full crew takes to reload one side.
-func (h Hull) LoadSeconds() float64 { return hulls[h].load }
+func (h Hull) LoadSeconds() float64 { return h.spec().load }
 
 // helm is how well the rudder bites at an angle off the wind.
 func (h Hull) helm(off float64) float64 {
-	return curve(off, hulls[h].noGo, .65, 1, 1, .9, .8)
+	return curve(off, h.spec().noGo, .65, 1, 1, .9, .8)
 }
 
 // curve joins values at the no-go angle, 60, 90, 135 and 180 degrees.
 func curve(off, noGo, irons, close, beam, broad, run float64) float64 {
-	knots := [...][2]float64{{noGo, irons}, {60, close}, {90, beam}, {135, broad}, {180, run}}
-	if off <= noGo {
-		return irons
+	between := func(from, low, to, high float64) float64 {
+		return low + (high-low)*(off-from)/(to-from)
 	}
-	for i, k := range knots[1:] {
-		if off <= k[0] {
-			last := knots[i]
-			return last[1] + (k[1]-last[1])*(off-last[0])/(k[0]-last[0])
-		}
+	switch {
+	case off <= noGo:
+		return irons
+	case off <= 60:
+		return between(noGo, irons, 60, close)
+	case off <= 90:
+		return between(60, close, 90, beam)
+	case off <= 135:
+		return between(90, beam, 135, broad)
+	case off <= 180:
+		return between(135, broad, 180, run)
 	}
 	return run
 }
@@ -85,15 +111,15 @@ func (s *ship) drive(w Wind) float64 {
 
 // sail turns the ship towards her ordered heading and lets her speed follow.
 func (s *ship) sail(w Wind) {
-	limit := 0.
-	if s.trim != Furled || s.speed >= .02 {
+	turn, limit := Turn(s.heading, s.ordered), 0.
+	if turn != 0 && (s.trim != Furled || s.speed >= .02) {
 		way := min(1, s.speed/.16)
 		if s.ground.shore > 0 {
 			way = max(way, polesOff)
 		}
-		limit = hulls[s.hull].turn * (.25 + float64(.75*s.sailing())) * (.22 + float64(.78*way)) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
+		limit = s.hull.spec().turn * (.25 + float64(.75*s.sailing())) * (.22 + float64(.78*way)) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
 	}
-	turn := max(-limit, min(limit, Turn(s.heading, s.ordered)))
+	turn = max(-limit, min(limit, turn))
 	s.heading = Compass(snap(s.heading + turn))
 	s.speed += float64(.08 * (s.drive(w) - s.speed))
 	s.speed = snap(s.speed * math.Pow(.99, math.Abs(turn)))

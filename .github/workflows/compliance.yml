@@ -20,8 +20,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        # An empty version uses the one in go.mod. Linux alone covers it, since
-        # macOS runners are scarce and can queue for minutes.
+        # An empty version uses the one in go.mod. ARM rounds some sums
+        # differently, and fights must still end the same there. macOS has a
+        # workflow of its own.
         include:
           - os: ubuntu-latest
             go-version: ''
@@ -29,8 +30,9 @@ jobs:
           - os: ubuntu-latest
             go-version: stable
             runner: xvfb-run
-          - os: macos-latest
+          - os: ubuntu-24.04-arm
             go-version: stable
+            runner: xvfb-run
 
     steps:
     - uses: actions/checkout@v7

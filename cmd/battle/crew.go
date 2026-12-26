@@ -40,7 +40,7 @@ func (d Duty) Mends() bool { return d == MendHull || d == MendSails }
 // and the guns while there are enough, so a mauled ship fights slowly and
 // never falls dumb.
 func (h Hull) Stations(d Duty, ready int) [stationCount]int {
-	spec, pair := hulls[h], min(2, ready/2)
+	spec, pair := h.spec(), min(2, ready/2)
 	var at [stationCount]int
 	if d.Mends() {
 		at[Repairs] = max(0, min(mendHands, ready-2*pair))
@@ -63,11 +63,11 @@ func (h Hull) Stations(d Duty, ready int) [stationCount]int {
 
 // sailing and gunning are how well each is manned, up to 1.
 func (s *ship) sailing() float64 {
-	return min(1, float64(s.at[Sails])/float64(hulls[s.hull].minimum))
+	return min(1, float64(s.at[Sails])/float64(s.hull.spec().minimum))
 }
 
 func (s *ship) gunning() float64 {
-	return min(1, float64(s.at[Guns])/float64(hulls[s.hull].guns)) * orOne(s.drill)
+	return min(1, float64(s.at[Guns])/float64(s.hull.spec().guns)) * orOne(s.drill)
 }
 
 // canMend reports that a duty would find something to do.
