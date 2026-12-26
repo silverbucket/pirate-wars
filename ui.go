@@ -307,6 +307,17 @@ func truncateText(s string, maxW int, f text.Face) string {
 	return "…"
 }
 
+// wrapTextLines wraps s like wrapTextPixels but keeps at most n lines,
+// ending the last one with an ellipsis when text is left over.
+func wrapTextLines(s string, maxW, n int, f text.Face) []string {
+	lines := wrapTextPixels(s, maxW, f)
+	if len(lines) > n {
+		lines[n-1] = truncateText(strings.Join(lines[n-1:], " "), maxW, f)
+		lines = lines[:n]
+	}
+	return lines
+}
+
 // wrapTextPixels breaks s into lines that each fit within maxW pixels in face f.
 func wrapTextPixels(s string, maxW int, f text.Face) []string {
 	var lines []string
