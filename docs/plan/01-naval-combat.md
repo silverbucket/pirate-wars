@@ -15,7 +15,7 @@ Aim for two to four minutes of unpaused play in a contested duel. A clean escape
 
 ## 2. What exists today
 
-**Built so far.** NC-1 to NC-5 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The water is open. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
+**Built so far.** NC-1 to NC-6 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The fight can be in open water or among islands with shoals, where a ship can hide and slip away. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
 
 Read at `cdf1eaf`. The [roadmap](../ROADMAP.md#naval-battles) records scripted sequences.
 
@@ -63,7 +63,7 @@ Speeds in L/s. For example, in fresh wind, undamaged and fully worked, a sloop m
 
 ### Sea room
 
-Sweep a radius .35 L disc along each step. Stop at land or map edge, zero speed, retain helm. If discs would overlap, the hulls glance off: each ship loses only the part of her way that drives them together, and both are pushed .02 L apart. No ram damage. (First set to stop both ships dead. That locked them together for minutes and let a sloop win by jamming alongside where the brig's guns don't bear.) Look six seconds ahead and label predicted contact. Land blocks sight and shot on any intersection of the centre ray with a closed land cell. Shoals never block shot. Hide an obscured ship behind a last-seen mark. Neither controller gets fresh observations through rock.
+Sweep a radius .35 L disc along each step. Land takes away only the part of her way that drives her onto it, and pushes her .02 L off, so she slides along the shore. A ship against land can pole her head round at .8 of her helm. (First set to stop her dead. Ships then sat pinned for minutes.) Beyond the chart is deep water, so a chart that ends in a coast must be ringed with land. If discs would overlap, the hulls glance off: each ship loses only the part of her way that drives them together, and both are pushed .02 L apart. No ram damage. (First set to stop both ships dead. That locked them together for minutes and let a sloop win by jamming alongside where the brig's guns don't bear.) Look six seconds ahead and label predicted contact. Land blocks sight and shot on any intersection of the centre ray with a closed land cell. Shoals never block shot. Hide an obscured ship behind a last-seen mark that says how long ago it was. Show the seconds left until she is lost. Neither controller gets fresh observations through rock. A captain steers round land, keeps a deep hull off shoals, and heads for where a hidden ship should be by now.
 
 On centre entry to each shallow cell apply the table once. Use the same penalties if raising to full inside it, once per visit at each severity (charge only the difference). Grounding holds speed at zero for the listed seconds, allows turning under canvas and interrupts escape if range closes. Leaving shallow water clears the speed cap.
 
@@ -292,7 +292,7 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 
 **Narrow calculation made for this plan.** Two full 20-hand sloops, morale 80, no modifiers, stationary at 1.5 L. Round every 14 s on one side. Python `random.Random(seed)`, seeds 0–999, one draw <.95 per working gun, A then B from pre-impact state. Apply the table simultaneously with one-second flight until a strike or sink. Of 1,000 pairs, 510 ended afloat/struck, 43 afloat/sunk, 210 both struck, 126 struck/sunk, 111 both sunk. Median finish 57 s. Even the less damaged ship lost at least 68.75 H in every pair. This arithmetic omits movement, AI, orders and repairs. It tests the price of sitting still. It cannot establish balance or fun.
 
-**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4, 1500–1559 for NC-5), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
+**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4, 1500–1559 for NC-5, 1800–1859 for NC-6 in open water and 1800–1839 among islands), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
 
 **Run it in stages, as each part exists.**
 
@@ -307,6 +307,8 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 The NC-2 row passed on 26 December 2026. A well-sailed sloop won 82% of fights against the poor brig and 58% against the able one, and none with raking off. [The duel evidence](evidence/naval-duel.md) has every row.
 
 The NC-3 row passed the same day. Crossing her stern with round won 85% and 75%. Chain first won 16% and 2% against those two, but caught a runaway trader in 42% of fights against 29% for round alone. No trick won more than 23% against the able captain. Grape doesn't earn a place until boarding.
+
+The NC-6 row passed the same day. Crossing her stern won 81% and 71% among islands, against 86% and 66% in open water. Getting behind land got the sloop clear of the able captain in 82% of fights, against 56% for simply running.
 
 The NC-4 row passed too. Crossing won 87% and 79%, or 93% and 86% with the kits spent early. Moving hands for every shot did worse than mending in one go.
 

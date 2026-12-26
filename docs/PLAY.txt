@@ -33,6 +33,9 @@ press V twice to chase a trader. Chain slows her down.
 B sends the crew to board. Lay your ship beside hers and hold her there.
 It works on a trader you have slowed. Press V three times to meet a
 pirate who boards you. Turn away before she lies alongside.
+Press N four times to fight among islands. Get land between you and the
+brig and stay hidden for ten seconds to get away. Press 2 for half sail
+before you cross the pale shallows.
 
 Battle at Crown Reef
 Press B then O at the title, then Space to start sailing. Steer with A and D.

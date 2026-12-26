@@ -40,16 +40,28 @@ func (l DuelLook) motion() Motion {
 	return Motion{Time: l.Time, WindX: l.WindX, WindY: l.WindY, Breeze: l.Breeze, Reduced: l.Reduced, TickSeconds: .25}
 }
 
-// Sea fills dst with open water. The camera is in screen pixels.
-func (s *DuelScene) Sea(dst *ebiten.Image, camX, camY float64, l DuelLook) {
+// Sea fills dst with water and any land on the chart, whose north-west corner
+// goes at x, y. The camera is in screen pixels.
+func (s *DuelScene) Sea(dst *ebiten.Image, camX, camY float64, l DuelLook, land *DuelChart, x, y, scale float64) {
 	const deep = 0x1d6f93
 	fill := color.RGBA{deep >> 16, deep >> 8 & 255, deep & 255, 255}
 	if l.Reduced {
 		dst.Fill(fill)
+		if land != nil {
+			land.lay(dst, x, y, scale)
+			land.trees(dst, x, y, scale)
+		}
 		return
 	}
-	s.ocean.begin(image.Rect(0, 0, dst.Bounds().Dx(), dst.Bounds().Dy())).Fill(fill)
+	under := s.ocean.begin(image.Rect(0, 0, dst.Bounds().Dx(), dst.Bounds().Dy()))
+	under.Fill(fill)
+	if land != nil {
+		land.lay(under, x, y, scale)
+	}
 	s.ocean.draw(dst, camX, camY, l.motion())
+	if land != nil {
+		land.trees(dst, x, y, scale)
+	}
 }
 
 func (h DuelHull) rig() rig {

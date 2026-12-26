@@ -76,8 +76,14 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 		if i == steps/3 {
 			you.ordered = snap(Compass(second))
 		}
-		you.sail(v.Wind)
-		you.pos = you.pos.Add(Forward(you.heading).Scale(you.speed * StepSeconds))
+		to, ashore := you.glide(v.Wind, v.Sea)
+		you.pos = to
+		if ashore {
+			out.score -= .05
+		}
+		if cost := you.sound(v.Sea); cost > 0 {
+			out.score -= cost / 40
+		}
 		if i <= 3*stepsPerSecond {
 			foe.Heading = Compass(foe.Heading + swing)
 		}
@@ -94,7 +100,7 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 		}
 		gap := you.pos.Distance(foe.Position)
 		closest = min(closest, gap)
-		if gap > roundRange {
+		if gap > roundRange || !v.Sea.Clear(you.pos, foe.Position) {
 			continue
 		}
 		wait := float64(i) * StepSeconds
@@ -118,7 +124,7 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 		}
 	}
 	out.best = given
-	out.score = given[Port] + given[Starboard] - p.caution*(taken[Port]+taken[Starboard])
+	out.score += given[Port] + given[Starboard] - p.caution*(taken[Port]+taken[Starboard])
 	end := you.pos.Distance(foe.Position)
 	out.score -= p.close*math.Abs(end-p.likes) + .0003*math.Abs(Turn(v.You.Heading, first))
 	if longest >= 12 {

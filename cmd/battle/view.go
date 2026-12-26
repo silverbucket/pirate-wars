@@ -29,6 +29,9 @@ type ShipView struct {
 	Alongside float64           // how much of the wait to hook on is done, 0 to 1
 	Rebuff    float64           // seconds before the hooks can be thrown again
 	Turning   float64           // degrees in the last second
+	Stuck     float64           // seconds she must still sit aground
+	Ashore    bool              // touching land
+	ground    bottom
 
 	Sitting bool
 	Outcome Outcome
@@ -43,18 +46,25 @@ type View struct {
 	Range    float64
 	Gauge    int     // 1 when you are to windward, -1 when they are
 	Clear    float64 // how much of the escape is done, 0 to 1
+	ClearIn  float64 // seconds until it is, if it has begun
+	Sea      Sea
+	Hidden   float64 // seconds since land hid her. Foe is as you last saw her.
 	Shots    []ShotView
 	NoRake   bool
 	Grapple  GrappleView
 }
 
 func (s *ship) view() ShipView {
-	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Boarding: s.duty == BoardHer, Led: s.leader != "", Alongside: min(1, float64(s.held)/boardHold), Rebuff: float64(s.rebuff) * StepSeconds, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
+	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Boarding: s.duty == BoardHer, Led: s.leader != "", Alongside: min(1, float64(s.held)/boardHold), Rebuff: float64(s.rebuff) * StepSeconds, Turning: s.turning(), Sitting: s.sitting(), Stuck: float64(s.ground.stuck) * StepSeconds, Ashore: s.ground.shore > 0, ground: s.ground, Outcome: s.outcome}
 }
 
 // View is a read-only picture of the fight from one side.
 func (f *Fight) View(side Side) View {
-	v := View{Step: f.step, Wind: f.setup.Wind, You: f.ships[side].view(), Foe: f.ships[side.other()].view()}
+	v := View{Step: f.step, Wind: f.setup.Wind, You: f.ships[side].view(), Foe: f.ships[side.other()].view(), Sea: f.setup.Sea, Hidden: float64(f.hidden) * StepSeconds}
+	if f.hidden > 0 {
+		v.Foe = f.seen[side.other()]
+		v.Foe.Outcome = f.ships[side.other()].outcome
+	}
 	v.Foe.Ordered = v.Foe.Heading
 	// Her loading can only be judged by the clock since her last broadside.
 	for b, at := range f.ships[side.other()].fired {
@@ -83,7 +93,13 @@ func (f *Fight) View(side Side) View {
 		v.Gauge = -f.gauge
 	}
 	v.NoRake = f.setup.NoRake
-	v.Clear = float64(f.apart) / escapeSteps
+	v.Clear = max(float64(f.apart)/escapeSteps, float64(f.lost)/lostSteps)
+	if f.apart > 0 {
+		v.ClearIn = float64(escapeSteps-f.apart) * StepSeconds
+	}
+	if left := float64(lostSteps-f.lost) * StepSeconds; f.lost > 0 && (f.apart == 0 || left < v.ClearIn) {
+		v.ClearIn = left
+	}
 	for _, sh := range f.shots {
 		v.Shots = append(v.Shots, ShotView{Mine: sh.by == side, Battery: sh.battery, Shot: sh.shot, Origin: sh.origin, Mark: sh.mark, Fired: sh.fired, Lands: sh.lands, Pieces: sh.pieces})
 	}
@@ -94,6 +110,9 @@ func (f *Fight) View(side Side) View {
 func (v View) BoardBar() Bar {
 	if v.Grapple.On {
 		return Grappling
+	}
+	if v.Hidden > 0 && v.You.Boarding {
+		return TooFar
 	}
 	return boards(v.You, v.Foe)
 }
@@ -107,7 +126,7 @@ func (v View) Party() float64 {
 
 // Behind reports that you are where a shot would run up her stern.
 func (v View) Behind() bool {
-	return raked(v.Foe.Position, v.Foe.Heading, v.You.Position, v.Range) == SternRake
+	return v.Hidden == 0 && raked(v.Foe.Position, v.Foe.Heading, v.You.Position, v.Range) == SternRake
 }
 
 // Seconds is how long the fight has run.
@@ -131,8 +150,8 @@ const (
 	RakeWidth     = 18. // degrees either side of the keel
 )
 
-// Track is where a ship will be at each of the next steps if she steers for
-// a heading under the given sail.
+// Track is where a ship will be at each of the next steps in open water if she
+// steers for a heading under the given sail.
 func (s ShipView) Track(w Wind, heading float64, trim Trim, steps int) []Vec {
 	hull := s.sailing()
 	hull.ordered, hull.trim = snap(Compass(heading)), trim
@@ -146,7 +165,7 @@ func (s ShipView) Track(w Wind, heading float64, trim Trim, steps int) []Vec {
 }
 
 func (s ShipView) sailing() ship {
-	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew, at: s.At}
+	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew, at: s.At, ground: s.ground}
 }
 
 // Pieces is how many guns still fire from one side.

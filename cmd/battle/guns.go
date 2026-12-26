@@ -69,6 +69,7 @@ type Aim struct {
 	Shot   Shot
 	Guns   int  // still firing on this side
 	Bears  bool // the target is in the arc and in range
+	Masked bool // land is in the way
 	Loaded float64
 	Range  float64
 	Mark   Vec // where the shot will land
@@ -107,6 +108,9 @@ func flight(distance float64) int {
 // Aim works out a shot from one battery at the other ship as she is seen.
 func (v View) Aim(b Battery) Aim {
 	a := aim(v.You, v.Foe, b)
+	if v.Hidden > 0 || !v.Sea.Clear(v.You.Position, v.Foe.Position) || !v.Sea.Clear(v.You.Position, a.Mark) {
+		a.Bears, a.Masked = false, true
+	}
 	if v.NoRake {
 		a.Rake = NoRake
 	}
@@ -116,7 +120,7 @@ func (v View) Aim(b Battery) Aim {
 // Threat is the same reckoning from her deck: what one of her sides could do
 // to you now, going by the shots you've seen her fire.
 func (v View) Threat(b Battery) Aim {
-	return View{You: v.Foe, Foe: v.You, NoRake: v.NoRake}.Aim(b)
+	return View{You: v.Foe, Foe: v.You, NoRake: v.NoRake, Sea: v.Sea, Hidden: v.Hidden}.Aim(b)
 }
 
 func aim(you, foe ShipView, b Battery) Aim {
@@ -207,8 +211,11 @@ func (f *Fight) land() {
 		at := sh.by.other()
 		target := &f.ships[at]
 		m := Moment{Kind: Miss, Actor: sh.by, At: sh.mark, Battery: sh.battery, Shot: sh.shot, Range: sh.distance, Pieces: sh.pieces}
-		if sh.hits > 0 && snap(target.pos.Distance(sh.mark)) <= splash {
-			m.Kind, m.At, m.Hits = Impact, target.pos, sh.hits
+		if sh.hits > 0 && snap(target.pos.Distance(sh.mark)) <= splash && f.setup.Sea.Clear(sh.origin, target.pos) {
+			m.Kind, m.Hits = Impact, sh.hits
+			if f.setup.Sea.Clear(f.ships[A].pos, f.ships[B].pos) {
+				m.At = target.pos // else only the splash can be seen
+			}
 			if !f.setup.NoRake && sh.shot == Round {
 				m.Rake = raked(target.pos, target.heading, sh.origin, sh.distance)
 			}
@@ -217,7 +224,7 @@ func (f *Fight) land() {
 			if m.Rake == SternRake {
 				shock[at] += sternShock
 			}
-			f.apart = 0
+			f.apart, f.lost = 0, 0
 		}
 		f.moment(m)
 	}

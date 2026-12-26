@@ -11,6 +11,8 @@ type captain struct {
 	awake   bool // a green captain is slow to see that this is a fight
 	style   style
 	falling bool // bearing away to get moving again
+	leaving bool // getting off the land, on this heading
+	off     float64
 }
 
 // style is what a captain cares about when choosing a course. Each is a
@@ -90,14 +92,77 @@ func (c *captain) decide(v View) Orders {
 	}
 	c.next = v.Step + c.patience()
 	switch {
+	case c.embayed(v):
+		o.Helm, o.Heading, o.Sail, o.Trim = true, c.off, true, Full
 	case c.stalled(v):
 		o.Helm, o.Heading, o.Sail, o.Trim = true, v.fallOff(), true, Full
-	case v.Range > outOfHand && c.style.flee == 0:
-		o.Helm, o.Heading, o.Sail, o.Trim = true, v.close(), true, Full
+	case c.style.flee == 0 && (v.Hidden > 0 || v.Range > outOfHand || v.walled()):
+		o.Helm, o.Heading, o.Sail, o.Trim = v.approach()
 	default:
 		o.Helm, o.Heading, o.Sail, o.Trim = c.style.course(v)
 	}
 	return o
+}
+
+// walled reports land between the ships or in the way of a hull.
+func (v View) walled() bool {
+	return v.Sea.crosses(v.You.Position, v.Foe.Position, hullRadius)
+}
+
+// approach steers for the other ship or for the way round to her, under as
+// much sail as the ground allows. If that would put the ship ashore it takes
+// the nearest course that doesn't.
+func (v View) approach() (bool, float64, bool, Trim) {
+	want := v.close()
+	if len(v.Sea.Rows) == 0 {
+		return true, want, true, Full
+	}
+	for _, off := range []float64{0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180} {
+		for _, t := range []Trim{Full, Half} {
+			if _, h := v.Track(want+off, t, lookahead); !h.Any() {
+				return true, Compass(want + off), true, t
+			}
+		}
+	}
+	return true, want, true, Half
+}
+
+// quarry is where the other ship should be by now. A captain who can't see
+// her supposes she held her course.
+func (v View) quarry() Vec {
+	at := v.Foe.Position
+	if v.Hidden == 0 {
+		return at
+	}
+	on := at.Add(Forward(v.Foe.Heading).Scale(v.Foe.Speed * min(v.Hidden, 20)))
+	if _, ashore := v.Sea.ashore(on); ashore || !v.Sea.Clear(at, on) {
+		return at
+	}
+	return on
+}
+
+// embayed reports a ship lying dead close to land, until she is moving well
+// again. The usual few seconds' look ahead can't show the way out of a corner.
+func (c *captain) embayed(v View) bool {
+	at := v.You.Position
+	if len(v.Sea.Rows) == 0 || v.You.Stuck > 0 || v.You.Speed >= .08 {
+		c.leaving = false
+		return false
+	}
+	if c.leaving {
+		return true
+	}
+	if v.You.Speed >= .02 || v.Hidden == 0 && v.Range < 2.5*hullRadius || !v.Sea.crosses(at, at, 1.5) {
+		return false
+	}
+	far := 1.
+	for h := 0.; h < 360; h += 30 {
+		track, _ := v.Track(h, Full, 40*stepsPerSecond)
+		if d := snap(at.Distance(track[len(track)-1])); d > far {
+			far, c.off, c.leaving = d, h, true
+		}
+	}
+	return c.leaving
 }
 
 // stalled reports a ship that has lost her way close to the wind, until she
@@ -183,10 +248,24 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 	score := -.004 * math.Abs(Turn(v.You.Heading, heading))
 	hers, mine, theirs := v.Foe.LoadSeconds(Round), v.You.Pieces(), v.Foe.Pieces()
 	looks := (lookahead + s.further*stepsPerSecond) / lookEvery
+	charted := len(v.Sea.Rows) > 0
+	if charted {
+		foe.Position = v.quarry()
+	}
 	for i := 1; i <= looks*lookEvery; i++ {
-		you.sail(v.Wind)
-		you.pos = you.pos.Add(Forward(you.heading).Scale(you.speed * StepSeconds))
-		foe.Position = foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * StepSeconds))
+		to, ashore := you.glide(v.Wind, v.Sea)
+		you.pos = to
+		if ashore {
+			score -= 3 // for every step, so any course that keeps off is better
+		}
+		if you.sound(v.Sea) > 0 {
+			score -= 4
+		}
+		if next := foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * StepSeconds)); !charted {
+			foe.Position = next
+		} else if _, ashore := v.Sea.ashore(next); !ashore {
+			foe.Position = next
+		}
 		if i%lookEvery != 0 {
 			continue
 		}
@@ -216,6 +295,13 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 				look -= float64(.15 * s.raked)
 			}
 		}
+		if !v.Sea.Clear(you.pos, foe.Position) {
+			if s.flee > 0 {
+				look += 4
+			}
+			score += look / float64(looks)
+			continue // no shot either way
+		}
 		for b := range 2 {
 			b := Battery(b)
 			if mine > 0 && v.You.Load[b]+seconds/v.You.LoadSeconds(v.You.Shot[b]) >= 1 && gap <= v.You.Shot[b].Reach() && bears(you.pos, you.heading, b, foe.Position) {
@@ -239,7 +325,7 @@ func (s style) score(v View, heading float64, trim Trim) float64 {
 // courses lists the headings a captain weighs up.
 func (v View) courses() []float64 {
 	from := v.Wind.Downwind + 180
-	h, foe := v.You.Heading, Bearing(v.You.Position, v.Foe.Position)
+	h, foe := v.You.Heading, Bearing(v.You.Position, v.quarry())
 	return []float64{h, h - 30, h + 30, h - 60, h + 60, h - 90, h + 90, from - 60, from + 60, foe, foe - 90, foe + 90}
 }
 
@@ -247,7 +333,8 @@ func (v View) courses() []float64 {
 // lies too near the wind. It goes round before the wind, never through it.
 func (v View) close() float64 {
 	from := v.Wind.Downwind + 180
-	now, to := Turn(from, v.You.Heading), Turn(from, Bearing(v.You.Position, v.Foe.Position))
+	mark := v.Sea.towards(v.You.Position, v.quarry(), v.You.Hull)
+	now, to := Turn(from, v.You.Heading), Turn(from, Bearing(v.You.Position, mark))
 	if math.Abs(to) < closeWind {
 		tack := now
 		if math.Abs(now-to) > 90 {
