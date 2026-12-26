@@ -851,5 +851,5 @@ comes within docking range or land is within two cells straight ahead.
 
 A marked lead stays in the side panel after you leave port. Its bearing and distance point straight to the destination, which may take you across land. Use the chart to plan around the coast. Marking another report replaces the first.
 
-Every binding is also named on the action bar at the bottom of the window, and
-every bar button is clickable.
+Most bindings are also named on the action bar at the bottom of the window. A and
+D sit beside the wheel and the sail presets below it. All of them are clickable.

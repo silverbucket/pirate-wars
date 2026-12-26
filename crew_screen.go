@@ -432,6 +432,9 @@ func (gs *GameState) crewBoardScreen() overlayScreen {
 	}
 	pages := []overlayAction{{label: "Muster (N)", do: gs.openMuster}, {label: "You (C)", do: gs.openCaptain}, {label: "Remembered (M)", do: gs.openMemorial}, {label: "Log (G)", do: gs.openLog}, {label: gs.crewExit() + " (K)", style: btnGhost, do: gs.leaveCrew}}
 	subtitle := fmt.Sprintf("Room to fill %d of %d posts", gs.company.postLimit(), len(posts))
+	if gs.dockTown == nil {
+		subtitle = fmt.Sprintf("Fill up to %d posts. Hire people in port.", gs.company.postLimit())
+	}
 	return overlayScreen{icon: flagIcon, title: "Your crew", subtitle: subtitle, rows: []overlayRow{
 		{kind: rowCrewBoard, height: gs.crewBoardHeight()},
 		{buttons: actions},

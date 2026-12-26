@@ -30,11 +30,13 @@ func (gs *GameState) actionBarItems() []keyItem {
 		if !k.isBarButton() {
 			continue
 		}
-		if short {
-			// The wheel and sail presets already cover steering and sail.
-			// Keep the log behind More. The other eight slots stay fixed.
-			switch k.label {
-			case "Tack port", "Tack starboard", "More sail", "Less sail", "Log":
+		switch k.label {
+		case "Tack port", "Tack starboard":
+			continue // A and D sit beside the wheel, where they can be clicked.
+		case "More sail", "Less sail", "Log":
+			// A first helm has the sail presets, and the log behind More.
+			// Its other slots stay fixed.
+			if short {
 				continue
 			}
 		}
@@ -141,6 +143,47 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 	return ""
 }
 
+// joinedTo names the command each of these shares a tile with on the sailing
+// bar. The two halves keep their own keys, clicks and states.
+var joinedTo = map[string]string{"Less sail": "More sail", "Speed": "Pause"}
+
+// helmTiles gives every command its place on the sailing bar and says which
+// half of a joined tile it is, or 0 for a tile of its own.
+func helmTiles(items []keyItem) ([]image.Rectangle, []int) {
+	rects, halves := make([]image.Rectangle, len(items)), make([]int, len(items))
+	const single, joined = 4, 5 // Two keys need more room than one.
+	parts := single * len(items)
+	for i := 1; i < len(items); i++ {
+		if first := joinedTo[items[i].label]; first != "" && items[i-1].label == first {
+			halves[i-1], halves[i] = -1, 1
+			parts += joined - 2*single
+		}
+	}
+	bar := actionBarRect.Inset(6)
+	part := float64(bar.Dx()) / float64(max(1, parts))
+	at := 0
+	for i, half := range halves {
+		size := single
+		if half != 0 {
+			size = joined
+		}
+		edge := func(n int) int { return bar.Min.X + int(float64(n)*part) }
+		r := image.Rect(edge(at), bar.Min.Y, edge(at+size)-4, bar.Max.Y)
+		middle := (r.Min.X + r.Max.X) / 2
+		switch half {
+		case -1:
+			r.Max.X = middle
+		case 1:
+			r.Min.X = middle
+		}
+		if half >= 0 {
+			at += size
+		}
+		rects[i] = r
+	}
+	return rects, halves
+}
+
 // Keep the helm in fixed positions as actions become available.
 func (gs *GameState) buildButtons() []button {
 	if buttons := views[ViewType].buttons; buttons != nil {
@@ -151,23 +194,21 @@ func (gs *GameState) buildButtons() []button {
 	}
 	items := gs.actionBarItems()
 	buttons := make([]button, 0, len(items))
+	tiles, halves := helmTiles(items)
 	for i, k := range items {
 		if gs.hiddenAtSea(k.label) {
 			continue
 		}
-		r := actionBarRect.Inset(6)
-		if ViewType == world.ViewTypeMainMap {
-			step := r.Dx() / len(items)
-			r.Min.X += step * i
-			r.Max.X = r.Min.X + step - 4
-		} else {
+		r, half := tiles[i], halves[i]
+		if ViewType != world.ViewTypeMainMap {
+			r, half = actionBarRect.Inset(6), 0
 			width := min(220, (r.Dx()-280)/len(items))
 			r.Min.X += 260 + width*i
 			r.Max.X = r.Min.X + width - 10
 			r = r.Inset(10)
 		}
 		enabled := gs.isEnabled(k)
-		buttons = append(buttons, button{rect: r, label: k.barLabel(), displayLabel: gs.barDisplayLabel(k), icon: commandIcon[k.label], enabled: enabled, disabledReason: k.disabledReason, style: gs.barButtonStyle(k, enabled), action: func() { k.exec(gs) }})
+		buttons = append(buttons, button{rect: r, half: half, label: k.barLabel(), displayLabel: gs.barDisplayLabel(k), icon: commandIcon[k.label], enabled: enabled, disabledReason: k.disabledReason, style: gs.barButtonStyle(k, enabled), action: func() { k.exec(gs) }})
 	}
 	return buttons
 }

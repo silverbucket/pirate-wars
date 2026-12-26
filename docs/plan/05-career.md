@@ -359,7 +359,7 @@ That is about 7g a month after hiring, slightly under the foundation's 8–12g. 
 
 | When | Dock rows | Sea controls | New |
 | --- | --- | --- | --- |
-| First quay | 4: Letter, Hailey, Brig, Set sail | Steer, sail, chart, hand over helm, pause, use | – |
+| First quay | 4: Letter, Hailey, Brig, Set sail | Steer, sail, chart, crew, hand over helm, pause, use | – |
 | After first pay | 5: + Market | + Speed up | Prices |
 | First sail sighted | 5 | + Hail | Contact |
 | First damage or wound | 6: + Shipyard, which now holds the brig | Same | Repairs, healing |
@@ -367,7 +367,7 @@ That is about 7g a month after hiring, slightly under the foundation's 8–12g. 
 | First bounty | 6: Board gathers letters, bounties and rumours | Same | Leads |
 | Brig bought | Full list | Full list | Posts, fittings, strongbox |
 
-Limits for the first hour: **no more than 6 dock rows, 8 sea buttons and 1 new system per port visit.** The sailing bar keeps its slots, so buttons never move under the pointer. Wages and stores are charged from month one, as one line. Do not mention crew posts, flags, contraband, sloop dispatch, morale numbers or attributes before the brig.
+Limits for the first hour: **no more than 6 dock rows, 8 sea buttons and 1 new system per port visit.** The sailing bar keeps its slots, so buttons never move under the pointer. Wages and stores are charged from month one, as one line. Crew stays on the sailing bar from the start, because its empty slot left players unsure how to manage their crew at sea. Its screen shows posts and morale. Elsewhere, do not mention crew posts, flags, contraband, sloop dispatch, morale numbers or attributes before the brig.
 
 ## 4. Sketches
 
