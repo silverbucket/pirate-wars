@@ -207,9 +207,9 @@ type GameState struct {
 	forceDockable bool
 }
 
-// initGameState builds the world, towns, NPCs and player for a new voyage.
-func initGameState(logger *zap.SugaredLogger) *GameState {
-	return newVoyage(logger, rand.Uint64())
+// initGameState builds a new voyage, with as few faces already met as it can.
+func initGameState(logger *zap.SugaredLogger, met ...int) *GameState {
+	return newVoyage(logger, strangerSeed(met))
 }
 
 func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
@@ -244,7 +244,7 @@ func voyageChart(logger *zap.SugaredLogger, seed uint64, resolved *uint64) *Game
 	}
 	gs.slowDown()
 	gs.purse = economyCfg.StartingGold
-	gs.faces = rand.New(rand.NewPCG(seed, 6)).Perm(len(portraitStyles))
+	gs.faces = dealFaces(seed)
 	gs.company, gs.recruits = generateCompany(seed, gs.faces)
 	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
@@ -826,7 +826,7 @@ func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
 
 // main boots the game and hands the loop to Ebiten.
 func main() {
-	seed := flag.Uint64("seed", rand.Uint64(), "replay a voyage by its F3 seed")
+	seed := flag.Uint64("seed", 0, "replay a voyage by its F3 seed")
 	level := defaultLogLevel
 	flag.TextVar(&level, "log", level, "log `level`: debug, info, warn or error")
 	flag.Parse()
@@ -834,10 +834,19 @@ func main() {
 	defer closeLogger()
 	logger.Info("Starting...")
 
+	var settings gameSettings
+	dir, dirErr := storage.ConfigDir()
+	if dirErr == nil {
+		settings = readSettings(filepath.Join(dir, "pirate-wars"))
+	}
+	flag.Visit(func(f *flag.Flag) { settings.seeded = settings.seeded || f.Name == "seed" })
+	if !settings.seeded {
+		*seed = strangerSeed(settings.Met)
+	}
 	gs := newVoyage(logger, *seed)
+	gs.settings = settings
 	gs.storageNote = storage.Warning()
-	if dir, err := storage.ConfigDir(); err == nil {
-		gs.settings = readSettings(filepath.Join(dir, "pirate-wars"))
+	if dirErr == nil {
 		gs.unlocks = readUnlocks(filepath.Join(dir, "pirate-wars"))
 		gs.saves.dir = filepath.Join(dir, "pirate-wars")
 		gs.refreshCareers()
@@ -845,7 +854,6 @@ func main() {
 	} else {
 		gs.storageNote = storage.SaveFailed
 	}
-	flag.Visit(func(f *flag.Flag) { gs.settings.seeded = gs.settings.seeded || f.Name == "seed" })
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 

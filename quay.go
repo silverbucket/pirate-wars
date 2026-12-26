@@ -72,10 +72,9 @@ func (gs *GameState) beginGuide() {
 }
 
 func (gs *GameState) careerBegun() {
-	if !gs.settings.Begun {
-		gs.settings.Begun = true
-		gs.saveSettings()
-	}
+	gs.settings.Begun = true
+	gs.meetFace(1) // The starting officer. This saves the settings too.
+	gs.meetFace(0)
 }
 
 func (gs *GameState) shortQuay() bool { return gs.guided && !gs.quay.Full }
@@ -389,7 +388,7 @@ func (gs *GameState) firstCreatorScreen(name string) overlayScreen {
 	c := &gs.creator
 	button := gs.creatorButton
 	rows := []overlayRow{
-		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: fmt.Sprintf("Age 20, with a ship and %d hands.", gs.company.Hands), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: fmt.Sprintf("Age 20, with a ship and %d hands.", gs.company.Hands), detail: gs.pastOf(c.face), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Your face"}}, buttons: []overlayAction{button("Switch sex", "X", btnGhost, false), button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
 		{kind: rowSection, text: "Your past   ·   It decides what you want first"},
 	}
