@@ -35,7 +35,7 @@ func TestPickRumorShipIntelNamesRealNPC(t *testing.T) {
 	if !strings.Contains(rumor, dest.GetName()) {
 		t.Fatalf("rumor = %q, want destination %q", rumor, dest.GetName())
 	}
-	if !strings.Contains(rumor, "Cloth") {
+	if !strings.Contains(rumor, "cloth") {
 		t.Fatalf("rumor = %q, want cargo good", rumor)
 	}
 	assertNoFlavorRumor(t, rumor)
