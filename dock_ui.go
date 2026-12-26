@@ -426,7 +426,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		return btnDefault
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("EACH MONTH   ·   %s +%d   ·   %s −%d   ·   At current stock", industry.Product.Label(), made, industry.Demand.Label(), used)},
+		overlayRow{kind: rowSection, text: fmt.Sprintf("This port each month   ·   Makes %d %s   ·   Uses %d %s", made, strings.ToLower(industry.Product.Label()), used, strings.ToLower(industry.Demand.Label()))},
 		gs.merchantPassageRow(selectedSummary),
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
@@ -463,24 +463,36 @@ func (gs *GameState) dockTavernScreen() overlayScreen {
 	}
 
 	if w := gs.localWreck(); w != nil {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Wreck · " + tileBearing(gs.player.GetPos(), w.pos), subtext: fmt.Sprintf("Strongbox · %dg · Furl (3) alongside and press Enter.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "There’s a wreck " + tilesAway(gs.player.GetPos(), w.pos) + " of here", subtext: fmt.Sprintf("Its strongbox holds %dg. Pull alongside, furl your sails (3) and press Enter to take it.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
 	}
 	if !gs.company.hasGlass() {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A brass spyglass from a wreck", subtext: "A fisher offers it. It shows cargo and hands, and spots ships a tile farther.", buttons: []overlayAction{{label: "Recover (I)", style: btnInfo, do: gs.recoverGlass}}})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A fisher is giving away a brass spyglass", subtext: "It’s free. Examine a ship (X) to see its cargo and crew. On a hunt, you spot ships a tile farther.", buttons: []overlayAction{{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass}}})
 	}
 	if row, ok := gs.contrabandRow(); ok {
 		rows = append(rows, row)
 	}
 	var actions []overlayAction
 	if gs.tavernRumor.TownID != "" {
-		if port := gs.towns.GetByID(gs.tavernRumor.TownID); port != nil && gs.tavernRumor != gs.markedLead {
-			detail := bearingTo(gs.player.GetPos(), port) + "   ·   Mark this port to see its direction at sea."
+		port := gs.towns.GetByID(gs.tavernRumor.TownID)
+		if port != nil && gs.tavernRumor.Deal != "" {
+			course := port.GetName() + " is " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". "
+			switch {
+			case gs.tavernRumor == gs.markedLead:
+				course += "Marked. Press M at sea to see it."
+			case gs.markedPort() != nil:
+				course += "Marking it replaces your current chart mark."
+			default:
+				course += "Mark it to see its direction at sea."
+			}
+			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, height: 98, text: gs.tavernRumor.Deal, subtext: gs.tavernRumor.Detail, detail: course})
+		} else if port != nil && gs.tavernRumor != gs.markedLead {
+			detail := "It’s " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". Mark this port to see its direction at sea."
 			if gs.markedPort() != nil {
-				detail += "   ·   Replaces your current chart mark"
+				detail += " This replaces your current chart mark."
 			}
 			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, text: port.GetName(), subtext: detail})
 		}
-		if gs.tavernRumor == gs.markedLead {
+		if gs.tavernRumor == gs.markedLead && gs.tavernRumor.Deal == "" {
 			rows = append(rows, overlayRow{
 				kind:        rowCallout,
 				text:        "Marked on your chart",

@@ -45,6 +45,15 @@ func compass(from, to common.Coordinates) string {
 	return common.FacingLabel(common.RotateFacing(common.FacingN, octant))
 }
 
+// tilesAway puts a distance in words, such as "26 tiles east".
+func tilesAway(from, to common.Coordinates) string {
+	n, unit := int(math.Round(math.Hypot(float64(to.X-from.X), float64(to.Y-from.Y)))), "tiles"
+	if n == 1 {
+		unit = "tile"
+	}
+	return fmt.Sprintf("%d %s %s", n, unit, bearingWords(from, to))
+}
+
 func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship image.Point, name string, bearing bool) {
 	if bearing {
 		drawDashedLine(screen,

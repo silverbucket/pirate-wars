@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"pirate-wars/cmd/economy"
 )
@@ -44,12 +45,12 @@ func (gs *GameState) merchantPassageRow(summary string) overlayRow {
 	n, cost, _ := gs.previewBuyTrade(gs.dockTown.Market(), good)
 	switch {
 	case p.obstacle != "":
-		row.text = p.name + " " + p.obstacle + " · B Buy only"
+		row.text = p.name + " " + p.obstacle + ". Press B to buy without sailing."
 		row.buttons = []overlayAction{{label: "Options (N)", style: btnInfo, do: gs.buyAndSail}}
 	case gs.company.helmsman() == nil || !gs.canPlotPort():
-		row.text = p.name + " · B Buy only · Steer by hand or train a navigator"
+		row.text = p.name + " · Press B to buy. Steer by hand or train a navigator."
 	case n > 0:
-		row.text = fmt.Sprintf("%d %s for %dg · To %s · B Buy only", n, good.Label(), cost, p.name)
+		row.text = fmt.Sprintf("Buy %d %s for %dg and sail to %s, or press B to just buy.", n, strings.ToLower(good.Label()), cost, p.name)
 		row.buttons = []overlayAction{{label: "Buy and sail (N)", style: btnPrimary, do: gs.buyAndSail}}
 	}
 	return row

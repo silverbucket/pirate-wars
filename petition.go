@@ -191,7 +191,7 @@ func (gs *GameState) petitionScreen() overlayScreen {
 	if q.Destination == p.GetID() {
 		flag = q.Flag
 	}
-	s.rows = []overlayRow{{kind: rowCallout, icon: letterIcon, text: flag + " amnesty · Reopen trade at −30", subtext: "Clears up to 15 infamy with this flag. Their papers lapse. Personal grudges remain."}}
+	s.rows = []overlayRow{{kind: rowCallout, icon: letterIcon, text: flag + " amnesty · Reopens their ports to you", subtext: "Raises standing to −30 and clears up to 15 infamy. You lose their papers. Captains keep personal grudges."}}
 	if q.Destination == p.GetID() {
 		s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Deliver the sealed apology", subtext: "The buoy keeper will take it here.", buttons: []overlayAction{{label: "Deliver (D)", style: btnSuccess, do: func() { gs.answerPetition("D") }}}})
 	} else {

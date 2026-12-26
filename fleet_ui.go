@@ -188,28 +188,28 @@ func (gs *GameState) missionReport(atYard bool) []overlayRow {
 			rows = append(rows, overlayRow{text: "Last seen · " + gs.shipName(f.Sightings[n-1])})
 		}
 	} else if f.Mission == escortMission {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Escort recalled · %dg expenses", expenses), subtext: "Storm watch ended."})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Escort recalled · Cost %dg", expenses), subtext: "Storm watch ended."})
 	} else if f.Mission == followMission {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Convoy · %d goods · %dg expenses", f.Units, expenses), subtext: "Follow ended · Unload when the officer rejoins."})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Convoy · %d goods · Cost %dg", f.Units, expenses), subtext: "No longer following you. Unload when the officer rejoins."})
 	} else if f.Mission == surveyMission {
 		detail := "Mapping the passage · " + gs.survey.coverage()
 		switch {
 		case f.Delivered && f.Mapped > 0:
-			detail = "Survey complete · +1 XP"
+			detail = "Survey complete. The sloop captain earned 1 XP."
 		case f.Delivered:
-			detail = "Already charted · No XP"
+			detail = "These waters were already charted, so no XP."
 		case f.ReturnPort != "":
-			detail = "Survey cut short · Discoveries kept · No XP"
+			detail = "Survey cut short. You keep the map but earn no XP."
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Survey · %d new squares · %dg expenses", f.Mapped, expenses), subtext: detail})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Survey · %d new squares · Cost %dg", f.Mapped, expenses), subtext: detail})
 	} else if f.Delivered {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Sold %d %s for %dg", f.Units, f.Good, f.Proceeds), subtext: fmt.Sprintf("Paid to purse · %dg expenses · %+dg before cargo cost", expenses, f.Proceeds-expenses)})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Sold %d %s for %dg", f.Units, f.Good, f.Proceeds), subtext: fmt.Sprintf("In your purse. The trip cost %dg, leaving %+dg before what you paid for the cargo.", expenses, f.Proceeds-expenses)})
 	} else {
-		detail := "Sale at arrival prices"
+		detail := "The sloop sells on arrival, at that day’s price."
 		if f.ReturnPort != "" {
-			detail = "Sale cancelled · Unload when the officer rejoins"
+			detail = "Sale cancelled. Unload when the officer rejoins."
 		}
-		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("%d %s · %dg expenses", f.Units, f.Good, expenses), subtext: detail})
+		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Carrying %d %s · Cost %dg", f.Units, f.Good, expenses), subtext: detail})
 	}
 	if f.waiting() && !atYard {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "Waiting at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port) + " · Rejoin at the shipwright (S, L, R)."})
@@ -283,7 +283,7 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 		if target == "" {
 			target = "rival"
 		}
-		return overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Raid · One %s demand within %d tiles", target, raidRange), subtext: fmt.Sprintf("Below %d hands yield · Spend letter either way · %s −12 if reported", raidStrength(gs.order.hands), target)}
+		return overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Raid · Rob one %s ship within %d tiles", target, raidRange), subtext: fmt.Sprintf("Crews of fewer than %d give in. Uses your letter either way. %s standing −12 if their ports hear.", raidStrength(gs.order.hands), target)}
 	}
 	if gs.order.mission == patrolMission {
 		return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · Watch within %d tiles · No cargo", sightingRange), subtext: fmt.Sprintf("Earn %dg per merchant ship, up to %dg. Your sloop captain earns 1 XP for spotting three different ships.", sightingPay, sightingPay*patrolLimit)}

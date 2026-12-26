@@ -61,10 +61,10 @@ func (gs *GameState) refitCapstan(fit bool) {
 }
 
 func (gs *GameState) capstanRow() overlayRow {
-	row := overlayRow{kind: rowCallout, icon: wheelIcon, text: "Geared capstan", subtext: fmt.Sprintf("Full speed with 6 ready instead of 8 · Berths %d → %d", maxHands, capstanBerths)}
+	row := overlayRow{kind: rowCallout, icon: wheelIcon, text: "Geared capstan", subtext: fmt.Sprintf("Reach full speed with 6 fit hands instead of 8. Room for hands drops from %d to %d.", maxHands, capstanBerths)}
 	if gs.company.Capstan {
-		row.text = "Geared capstan fitted · 6 ready for full speed"
-		row.subtext = fmt.Sprintf("Remove without refund · %d berths · Need 8 ready", maxHands)
+		row.text = "Geared capstan fitted"
+		row.subtext = fmt.Sprintf("6 fit hands give full speed. Removing it needs 8, but makes room for %d. No refund.", maxHands)
 		row.buttons = []overlayAction{{label: "Remove (Y)", do: func() { gs.refitCapstan(false) }}}
 	} else {
 		reason := gs.capstanReason()

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/economy"
@@ -90,7 +91,7 @@ func (gs *GameState) bestLot(origin economy.TownMarket, r buyerReport) (freightT
 }
 
 func (gs *GameState) buyerScreen() overlayScreen {
-	s := overlayScreen{title: "Nearby buyers", subtitle: "Best five-crate lots before wages and food"}
+	s := overlayScreen{title: "Nearby buyers", subtitle: "Best five crates to carry to each port"}
 	for i, r := range gs.buyers {
 		port := gs.towns.GetByID(r.id)
 		row := overlayRow{kind: rowCallout, accentColor: colorBrass, text: fmt.Sprintf("%s · %d tiles", port.GetName(), r.steps), subtext: "No five-crate lot fits your hold and budget."}
@@ -99,11 +100,12 @@ func (gs *GameState) buyerScreen() overlayScreen {
 		case gs.portClosed(port):
 			row.subtext = gs.portRefusal(port)
 		case ok:
-			row.text += fmt.Sprintf(" · 5 %s · Buy %dg · Sell %dg", tip.good.Label(), tip.cost, tip.bid)
-			row.subtext = fmt.Sprintf("Stock %d · Margin %+dg", r.market.Stock(tip.good), tip.bid-tip.cost)
-			if rival := r.incoming[tip.good]; rival.amount > 0 {
-				row.subtext += fmt.Sprintf(" · If %s lands %d first, sell for %dg", rival.name, rival.amount, tip.rivalBid)
+			row.text += fmt.Sprintf(" · 5 %s cost %dg, sell for %dg", strings.ToLower(tip.good.Label()), tip.cost, tip.bid)
+			row.subtext = "You’d " + profitWord(tip.bid-tip.cost)
+			if rival := r.incoming[tip.good]; tip.rivalBid != tip.bid {
+				row.subtext += fmt.Sprintf(", or %s if %s lands %d first", profitWord(tip.rivalBid-tip.cost), rival.name, rival.amount)
 			}
+			row.subtext += "."
 			if tip.bid > tip.cost {
 				row.accentColor = colorGood
 			}
@@ -111,9 +113,19 @@ func (gs *GameState) buyerScreen() overlayScreen {
 		}
 		s.rows = append(s.rows, row)
 	}
-	s.rows = append(s.rows, overlayRow{text: "Dock reports · Fresh on arrival. Mark a buyer to select five crates without buying."},
+	s.rows = append(s.rows, overlayRow{text: "Prices as of your arrival, before wages and food. Marking a buyer picks the goods but doesn’t buy them."},
 		overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMerchant) }}}})
 	return s
+}
+
+func profitWord(gold int) string {
+	switch {
+	case gold > 0:
+		return fmt.Sprintf("make %dg", gold)
+	case gold < 0:
+		return fmt.Sprintf("lose %dg", -gold)
+	}
+	return "break even"
 }
 
 func (gs *GameState) markBuyer(i int) {
@@ -125,9 +137,9 @@ func (gs *GameState) markBuyer(i int) {
 	if !ok || gs.portClosed(gs.towns.GetByID(r.id)) {
 		return
 	}
-	quote := fmt.Sprintf("5 %s · Bid %dg", tip.good.Label(), tip.bid)
+	quote := fmt.Sprintf("5 %s · Sell for %dg", tip.good.Label(), tip.bid)
 	if r.incoming[tip.good].amount > 0 {
-		quote += fmt.Sprintf("\nRival first %dg", tip.rivalBid)
+		quote += fmt.Sprintf("\n%dg if a rival lands first", tip.rivalBid)
 	}
 	gs.clearCourse()
 	gs.markedLead = tavern.Rumor{TownID: r.id, HeardAt: r.tick, Quote: quote, Text: "Dock report · " + quote}

@@ -44,7 +44,7 @@ func (gs *GameState) contrabandRow() (overlayRow, bool) {
 			row.subtext = fmt.Sprintf("Sell legally for %dg. Smuggling adds %d infamy and risks a fine up to %dg.", legal, 10, cutterFine)
 			net, _ := gs.debt.split(legal + contrabandPremium)
 			if cut := legal + contrabandPremium - net; cut > 0 {
-				row.subtext = fmt.Sprintf("%dg to rescue debt · +%d infamy · Risk up to %dg fine.", cut, 10, cutterFine)
+				row.subtext = fmt.Sprintf("%dg goes to your rescue debt. Adds %d infamy and risks a fine up to %dg.", cut, 10, cutterFine)
 			}
 			row.buttons = []overlayAction{{label: fmt.Sprintf("Smuggle · %dg (R)", net), style: btnPrimary, do: gs.smuggle}}
 		}

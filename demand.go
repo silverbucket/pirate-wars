@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/hail"
@@ -136,54 +137,56 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		if reason := gs.battleReason(ship); reason != "" {
 			row.subtext = reason
 		} else {
-			row.subtext = fmt.Sprintf("%s · +20 infamy if filed · Takes %s · Risk losing your ship", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
+			row.height = 98
+			row.subtext = fmt.Sprintf("%s. A battle takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
+			row.detail = fmt.Sprintf("If word gets out: +20 infamy, −18 %s standing.", ship.GetFlag())
 			if due, _ := gs.payday(); due-gs.clock.CurrentTick() <= battleTicks {
-				row.subtext += " · Payday passes"
+				row.detail += " Payday passes."
 			}
 			if gs.trip.Due != 0 {
-				row.subtext += " · Recalls your shore party"
+				row.detail += " Recalls your shore party."
 			}
 			row.buttons = []overlayAction{{label: "Battle (F)", style: btnDanger, do: gs.startBattle}}
 		}
 		row.accentColor = colorWarn
 	case ship.TraderAmount() < 2:
-		row.text = "No divisible cargo"
-		row.subtext = "This trader has too little cargo to split."
+		row.text = "Too little cargo to demand"
+		row.subtext = "You take half, so a trader needs at least two crates."
 	case qty == 0:
 		row.text = "Your hold is full"
 		row.subtext = "Make space before asking for a share."
 	case ship.Response() == npc.Yielded:
 		row.text = fmt.Sprintf("The captain yields · Take %d %s", qty, ship.TraderGood().Label())
-		row.subtext = fmt.Sprintf("One claim only. They keep %d units for delivery.", ship.TraderAmount()-qty)
+		row.subtext = fmt.Sprintf("You can only do this once. They keep %d to deliver.", ship.TraderAmount()-qty)
 		row.accentColor = colorGood
 		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
 	default:
-		answer := "Will yield"
+		answer := "They’ll give in"
 		if ship.TraderHands() >= gs.demandStrength(ship) {
-			answer = "Will refuse"
+			answer = "They’ll refuse"
 		}
-		row.text = fmt.Sprintf("%s · %d hands to your %d ready", answer, ship.TraderHands(), gs.company.readyHands())
+		row.text = fmt.Sprintf("%s · Their %d hands to your %d", answer, ship.TraderHands(), gs.company.readyHands())
 		flag := ship.GetFlag()
-		effect := flag + " −12 on receipt"
+		effect := "−12 " + flag + " standing"
 		if gs.standing(flag).Score <= -38 {
 			p := gs.markedPort()
 			if (p == nil || p.GetFlag() != flag) && gs.job.accepted {
 				p = gs.towns.GetByID(gs.job.destination)
 			}
 			if p != nil && p.GetFlag() == flag {
-				row.text += " · May close " + p.GetName()
+				row.text += " · Could shut " + p.GetName()
 				row.accentColor = colorWarn
 			}
 		}
-		cost := "+10 infamy if filed"
+		cost := "+10 infamy"
 		if gs.licensed(flag) {
-			cost = "Licensed · no infamy"
+			cost = "no infamy (your letter)"
 		} else if gs.commission != "" && gs.papers.Enemy == flag {
-			cost = "Truce · +10 infamy if filed"
+			cost = "+10 infamy (truce)"
 		} else if gs.commission != "" && flag == gs.commission {
-			cost = "+10 infamy if filed · Lose license"
+			cost = "+10 infamy, lose your letter"
 		}
-		row.subtext = fmt.Sprintf("%d %s · %s · %s", qty, ship.TraderGood().Label(), cost, effect)
+		row.subtext = fmt.Sprintf("Take %d %s. If word gets out: %s, %s.", qty, strings.ToLower(ship.TraderGood().Label()), cost, effect)
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}
 	return row
