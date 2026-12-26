@@ -61,6 +61,11 @@ func (gs *GameState) reopenPorts() {
 				gs.cutter = nil
 			}
 			gs.relations[i] = reputation{Score: -1}
+			if gs.waitPort != "" && gs.retryDue == 0 && gs.towns.GetByID(gs.waitPort).GetFlag() == common.Flags[i].Name {
+				p := gs.towns.GetByID(gs.waitPort)
+				gs.waitPort = ""
+				gs.interrupt(Stop{Level: stopPause, Reason: stopArrival, Text: p.GetName() + " reopened · Enter to dock"})
+			}
 		}
 	}
 }

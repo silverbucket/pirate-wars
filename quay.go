@@ -305,7 +305,11 @@ func (gs *GameState) sailTo(port string) {
 	gs.clearCourse()
 	if !gs.canPlotPort() {
 		points := bends(gs.player.GetPos(), gs.plannedRoute(port))
-		if len(points) == 0 || len(points) > maxWaypoints {
+		if len(points) == 0 {
+			gs.offerDiversion(port)
+			return
+		}
+		if len(points) > maxWaypoints {
 			gs.setNotice("No clear passage · Plot one on the chart (M)")
 			return
 		}

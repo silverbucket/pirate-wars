@@ -63,7 +63,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 24 | BD-6 | The defeat scene | BD-1, CA-4 | planned |
 | | **Stage D · One rung up** | | | |
 | 25 | ES-1 | The smaller sea. Tag "Classic" first. | TP-2, TP-3 | playable |
-| 26 | ES-2 | No dead ends | ES-1 | planned |
+| 26 | ES-2 | No dead ends | ES-1 | playable |
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | planned |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
 | 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect can start |

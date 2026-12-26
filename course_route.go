@@ -261,6 +261,8 @@ func (gs *GameState) passageTicks(path []common.Coordinates) int {
 }
 
 const trafficWait = 24
+const passageRetry = 12
+const passageWait = 6 * passageRetry
 
 // Check three tiles ahead before turning into traffic. Prefer a local
 // detour that rejoins the plotted passage. Near port, consider every berth.
@@ -288,7 +290,7 @@ func (gs *GameState) clearPassage() bool {
 
 	// Limit repeated searches while a channel is closed. An open next
 	// step always releases the ship immediately.
-	if c.Waiting%4 == 0 {
+	if c.Waiting == 0 || (c.Waiting+1)%passageRetry == 0 {
 		path := gs.detour(8)
 		if len(path) == 0 && blocked == 0 && !c.Short && len(c.Route) > 8 {
 			path = gs.plannedRoute(c.PortID)
@@ -305,8 +307,9 @@ func (gs *GameState) clearPassage() bool {
 	}
 	c.Waiting++
 	gs.player.SetSail(sailing.SailFurled)
-	if c.Waiting >= trafficWait {
-		gs.stopCourse("Traffic still blocks the passage · N to retry")
+	if c.Waiting >= passageWait {
+		gs.takeHelm()
+		gs.interrupt(Stop{Reason: stopArrival, Level: stopScreen, diversion: c.PortID})
 	}
 	return false
 }

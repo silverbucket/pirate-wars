@@ -51,17 +51,19 @@ func TestFlagClosesPortsAndReopensWithoutLosingDispatch(t *testing.T) {
 	}
 	gs = loaded
 	keys("Space", "Enter")
-	if ViewType != world.ViewTypeMainMap || !strings.Contains(gs.activeNotice(), dueDate(reopens)) || !gs.job.accepted {
+	if ViewType != world.ViewTypeDiversion || !strings.Contains(gs.diversionScreen().rows[0].text, dueDate(reopens)) || !gs.job.accepted {
 		t.Fatal("missing refusal or paid too early")
 	}
-	for gs.clock.CurrentTick() < reopens-1 {
+	keys("W")
+	for i := 0; i < reopens && gs.clock.CurrentTick() < reopens-1; i++ {
 		gs.processTick()
 	}
-	if gs.tryOpenDock() {
+	if gs.clock.CurrentTick() != reopens-1 || gs.tryOpenDock() {
 		t.Fatal("opened before deadline")
 	}
+	keys("W")
 	gs.processTick()
-	if !gs.tryOpenDock() || gs.courierPaid != reward || gs.standing("French").Score != 0 || gs.notoriety != 2 {
+	if !gs.paused || !gs.tryOpenDock() || gs.courierPaid != reward || gs.standing("French").Score != 0 || gs.notoriety != 2 {
 		t.Fatal("failed to restore trade after closure")
 	}
 	save.Relations[factionIndex("French")].Reopens = save.Tick

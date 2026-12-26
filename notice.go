@@ -69,7 +69,13 @@ func (gs *GameState) activeNotice() string {
 	}
 
 	if ViewType == world.ViewTypeMainMap && !gs.paused && gs.player != nil {
+		if gs.retryDue != 0 {
+			return "Checking traffic · " + gs.waitBill(gs.retryDue)
+		}
 		if port := gs.adjacentDockTown(); port != nil && gs.standing(port.GetFlag()).Reopens != 0 && (gs.player.GetSail() == sailing.SailFurled || gs.markedPort() == port) {
+			if gs.waitPort == port.GetID() {
+				return port.GetName() + " · " + gs.waitBill(gs.standing(port.GetFlag()).Reopens)
+			}
 			return gs.refusal(port.GetFlag())
 		}
 	}

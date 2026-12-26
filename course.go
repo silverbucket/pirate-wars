@@ -74,6 +74,7 @@ func (c shipCourse) orderLabel() string {
 }
 
 func (gs *GameState) takeHelm() {
+	gs.waitPort, gs.retryDue = "", 0
 	if gs.pursuit.Mode != 0 {
 		gs.pursuit.Mode = 0
 		gs.setNotice("You have the helm · T to stop tracking")
@@ -166,7 +167,7 @@ func (gs *GameState) startCourse() {
 			route = gs.plannedRoute(port.GetID())
 		}
 		if len(route) == 0 {
-			gs.setNotice("No clear passage · Check traffic and orders")
+			gs.offerDiversion(port.GetID())
 			return
 		}
 		c.PortID, c.Route = port.GetID(), route
@@ -197,6 +198,9 @@ func waypointStep(start, from, to common.Coordinates) common.Coordinates {
 }
 
 func (gs *GameState) trafficBlocks(at common.Coordinates) bool {
+	if gs.cutter != nil && (gs.cutter.GetPos() == at || gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.cutter.GetPos())) {
+		return true
+	}
 	if gs.fleet.AtSea && (gs.fleet.Position == at || !gs.fleet.following() && gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.fleet.Position)) {
 		return true
 	}

@@ -69,6 +69,8 @@ type voyageSave struct {
 	Cargo                    [3]int
 	Mark                     tavern.Rumor
 	Course                   shipCourse
+	WaitPort                 string `json:",omitempty"`
+	RetryDue                 int    `json:",omitempty"`
 	Watch                    watchSettings
 	Pursuit                  pursuit
 	Notoriety                int
@@ -110,6 +112,9 @@ func (gs *GameState) snapshot() voyageSave {
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold,
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Bounty: gs.bounty,
+	}
+	if gs.validPortWait(gs.waitPort, gs.retryDue) {
+		s.WaitPort, s.RetryDue = gs.waitPort, gs.retryDue
 	}
 	s.Guided = gs.guided
 	if gs.guided {
@@ -324,7 +329,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Helm.Rudder < -16 || s.Helm.Rudder > 16 || s.Helm.Fine < -2 || s.Helm.Fine >= 2 || s.Helm.ErrorX < -maxOffset || s.Helm.ErrorX > maxOffset || s.Helm.ErrorY < -maxOffset || s.Helm.ErrorY > maxOffset {
 		return nil, errInvalidVoyage
 	}
-	if s.ShiftTick < 0 || s.ShiftTick > s.Tick || s.OldWind < common.FacingN || s.OldWind > common.FacingNW || s.Course.Waiting < 0 || s.Course.Waiting >= trafficWait {
+	if s.ShiftTick < 0 || s.ShiftTick > s.Tick || s.OldWind < common.FacingN || s.OldWind > common.FacingNW || s.Course.Waiting < 0 || s.Course.Waiting >= passageWait {
 		return nil, errInvalidVoyage
 	}
 	gs.shiftTick, gs.oldWind = s.ShiftTick, s.OldWind
@@ -510,6 +515,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.surveyAround(gs.player.GetPos())
+	if !gs.validPortWait(s.WaitPort, s.RetryDue) {
+		return nil, errInvalidVoyage
+	}
+	gs.waitPort, gs.retryDue = s.WaitPort, s.RetryDue
 	gs.paused = true
 	return gs, nil
 }

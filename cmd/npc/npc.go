@@ -242,7 +242,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		case Close, Flee:
 			target, ok = battle.next(npc, sailingCfg, wind, occupancy, world.IsPassableByBoat)
 		default:
-			target, ok = traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
+			target, ok = ns.traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
 		}
 		npc.waiting = !ok
 		if !ok {
@@ -316,7 +316,7 @@ func (n *Npc) Waiting() bool { return n.waiting }
 // Follow the port's shared cost field offshore. If traffic blocks the
 // preferred step, look past the queue for a way back onto the route.
 // Near port search for any free berth, even across a cost ridge.
-func traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
+func (ns *Npcs) traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
 	cost := port.HeatMap.GetCost(start)
 	best := cost
 	var next common.Coordinates
@@ -328,6 +328,9 @@ func traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occu
 		if c := port.HeatMap.GetCost(p); c >= 0 && c < cost && c <= best {
 			best, next = c, p
 		}
+	}
+	if best < cost && ns.channelBlocked(next, port, occupied, water) {
+		return leaveChannel(start, next, occupied, water)
 	}
 	if _, blocked := occupied[common.CoordToKey(next)]; best < cost && !blocked {
 		return next, true

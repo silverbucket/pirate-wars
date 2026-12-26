@@ -153,6 +153,16 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		} else if r.Score <= -1 {
 			effect = fmt.Sprintf("%s patrol · Shut %s", flag, economy.CountMonths(embargoMonths))
 		}
+		if gs.standing(flag).Score <= -1 {
+			p := gs.markedPort()
+			if (p == nil || p.GetFlag() != flag) && gs.job.accepted {
+				p = gs.towns.GetByID(gs.job.destination)
+			}
+			if p != nil && p.GetFlag() == flag {
+				row.text += " · Shuts " + p.GetName()
+				row.accentColor = colorWarn
+			}
+		}
 		cost := "+1 notoriety"
 		if gs.licensed(flag) {
 			cost = "Licensed · +0 notoriety"

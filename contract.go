@@ -71,6 +71,7 @@ func (gs *GameState) signContract() {
 	gs.takeLetter()
 	gs.job.due = gs.clock.CurrentTick() + gs.contractTerm()
 	gs.record(logEntry{Event: logEvent("Signed · " + gs.contractLabel())})
+	gs.checkMerchantPassage()
 }
 
 func (gs *GameState) settleContract() {

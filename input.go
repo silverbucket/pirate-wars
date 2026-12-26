@@ -389,6 +389,9 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	case dockPageMerchant:
 		n := len(economy.AllGoods)
 		switch name {
+		case "N":
+			m.buyAndSail()
+			return true
 		case "C":
 			m.signContract()
 			return true
