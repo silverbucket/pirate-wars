@@ -75,7 +75,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		}
 		ns.list = append(ns.list, Npc{
 			eType: "NPC", vessel: p.Vessel, name: p.Name, flag: p.Flag, ship: flag.Ship, logger: logger, avatar: avatar,
-			agenda:     Agenda{goal: GoalTypeTrade, tradeTarget: p.Target, tradeRoute: route},
+			agenda:     Agenda{tradeTarget: p.Target, tradeRoute: route},
 			traderGood: p.Good, traderAmount: p.Amount, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting,
 		})
 	}

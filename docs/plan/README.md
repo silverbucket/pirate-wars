@@ -68,7 +68,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
 | 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect can start |
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1 | planned |
-| 31 | TP-7 | Ships with their own intentions | TP-6 | planned |
+| 31 | TP-7 | Ships with their own intentions | TP-6 | playable |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | planned |
 | 33 | BD-2 | A sail on the horizon | BD-1 | playable |
 | 34 | NC-8 | Each calling fights its own way | NC-7, WP-1 | planned |

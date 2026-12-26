@@ -32,14 +32,14 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 | Area | Where | Finding | Verdict |
 | --- | --- | --- | --- |
 | Fixed-step time | `travel.go` `advanceTravel`, `main.go` `processTick` | Whole ticks only. Drawing never moves the world. | **Keep** |
-| Order inside a tick | `sailing_tick.go` `resolveSailingTick` | Wind, player, then traders in list order | **Keep**, and name the phases |
+| Order inside a tick | `sailing_tick.go` `resolveSailingTick` | Wind, all trader decisions, flagship movement, then trader movement and trade in list order | **Keep**, and name the phases |
 | Random streams | `main.go` `newVoyage` | Separate seeded streams. Wind and traffic positions are saved. | **Keep**, add rules for new ones |
 | Safe writes | `cmd/storage` `Write`, `careers.go` `writeCareer` | Temporary file, flush, rename, checksum, previous copy | **Keep** |
 | `ViewType` | `main.go`, declared in `cmd/world/world.go` | One global: 126 uses in 27 source files, 562 in tests [measured] | **Wrap.** Do not rewrite. |
 | Screens | `views.go`, `input.go`, `action_bar.go` | TP-5 routes keys, panels, full-window drawing and actions through the view table in `views.go` | **Keep** |
 | Stopping travel | `travelRate` | TP-5 keeps speed writes in `travel.go`. Interruptions clear the remaining frame and the highest priority report wins at tick end. | **Keep** |
 | Player's target | `pursuit.go` `pursuit`, `quarry` | One slot. Battle state lives inside it. | **Keep the slot.** Battles are one against one. Take the battle out. |
-| Other ships' intent | `cmd/npc/engagement.go` `Engagement` | One per tick, only for the ship fighting you | **Replace** with an intent on each ship |
+| Other ships' intent | `cmd/npc/intent.go` | TP-7 gives each trader a one-tick order. Only a contested ship uses the flagship contact. The voyage battle still supplies pace and fort information. | **Keep** and extend for WP-1 |
 | Customs cutter | `customs.go` `cutter`, `cutterID` | One ship with its own type. 42 uses in 16 files [measured]. | **Leave until 06 replaces it**, then delete |
 | Trading sloop | `fleet.go` `tradeSloop` | Another ship type of its own | **Wrap**, then move to the shared ship record |
 | Flagship and traders | `cmd/ship`, `main.go`, `cmd/npc/npc.go` | TP-6 shares hulls, condition and fittings. Format 4 restores the actual roster, captains, both route endpoints, cargo and navigation. Only older files need the original seeded roster. | **Keep** |
@@ -74,6 +74,8 @@ Two warnings. Cross-machine agreement was tested on sampled seeds, so it is stro
 TP-1 landed. `make package-web` and `make package-windows` write ZIPs, and CI builds both. `cmd/storage` keeps saves, settings and unlocks in files or in `localStorage`. `make test-web` saves in a real Chrome, reloads, restarts the browser and loads the same voyage. [Measurements](evidence/browser-build.md). Nobody has run the Windows build.
 
 TP-3 landed with CA-3. `career_file.go` reads and writes the format in 3.10, `careers.go` decides when to save and which file to open, and `careers_ui.go` lists the captains. [How saves were attacked](evidence/trusted-saves.md).
+
+TP-7 separates captain decisions from sailing. A contact shows identity, position, heading, hull class and a waterline band. Route and encounter state regenerate orders after a load. [Traffic replay and timings](evidence/trader-decisions.md).
 
 ## 3. The design
 

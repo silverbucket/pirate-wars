@@ -21,8 +21,9 @@ type Engagement struct {
 // the rival from mirroring every small helm correction.
 func (e Engagement) next(n *Npc, cfg sailing.Config, wind *sailing.Wind, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
 	var next common.Coordinates
-	if e.Pace == 0 {
-		return next, false
+	opponent := n.intent.Target.Position
+	if occupied[common.CoordToKey(e.Opponent)] == n.intent.Target.ID {
+		opponent = e.Opponent
 	}
 	from := n.GetPos()
 	best := math.Inf(-1)
@@ -33,9 +34,9 @@ func (e Engagement) next(n *Npc, cfg sailing.Config, wind *sailing.Wind, occupie
 		}
 		facing, _ := common.FacingFromDirection(d)
 		score := cfg.EffectiveSpeed(facing, n.GetSail(), wind) - .23*float64(common.FacingSeparation(facing, n.GetFacing()))
-		dx, dy := p.X-e.Opponent.X, p.Y-e.Opponent.Y
+		dx, dy := p.X-opponent.X, p.Y-opponent.Y
 		dist := math.Hypot(float64(dx), float64(dy))
-		if e.Flee {
+		if n.intent.Goal == Flee {
 			score += dist
 		} else {
 			score -= math.Abs(dist - 2.8)
