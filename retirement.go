@@ -89,6 +89,10 @@ func (gs *GameState) careerScreen() overlayScreen {
 		title = "Voyage lost"
 		if gs.captainLost {
 			cause += " · Died of wounds"
+		} else if gs.scene.Kind == defeatScene {
+			cause += " · " + gs.battleLoss(gs.scene.Battle).cause
+		} else if gs.loss.months > 0 {
+			cause += " · " + gs.loss.cause
 		} else if gs.flagship.H <= 0 {
 			cause += " · Shipwreck"
 		} else {
@@ -102,8 +106,11 @@ func (gs *GameState) careerScreen() overlayScreen {
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "BANKED", value: fmt.Sprintf("%dg", gs.banked)},
 			{label: "UNPAID WAGES", value: fmt.Sprintf("%dg", gs.stores.Arrears)},
-			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.totalGold()-gs.stores.Arrears-gs.purse)},
+			{label: "CHANGE AFTER DEBT", value: fmt.Sprintf("%+dg", gs.totalGold()-gs.stores.Arrears-gs.debt.Owed-gs.purse)},
 		}},
+	}
+	if gs.debt.Owed > 0 {
+		rows = append(rows, overlayRow{text: fmt.Sprintf("Rescue debt · %dg left", gs.debt.Owed)})
 	}
 	crew := overlayRow{kind: rowCallout, height: 80, icon: anchorIcon, text: "You sailed without officers", subtext: fmt.Sprintf("%d hands", c.Hands)}
 	if h := c.spokesman(); h != nil {

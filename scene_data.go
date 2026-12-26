@@ -12,6 +12,7 @@ import (
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/town"
+	"pirate-wars/cmd/world"
 )
 
 const (
@@ -199,7 +200,7 @@ func (gs *GameState) defeatPage() scenePage {
 		choices: []sceneChoice{
 			{id: "load", label: "Go back to your last save", note: "As this battle began", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
 			{id: "harbour", label: "Go back to your last harbour", note: "As you left port", disabled: noSave, stay: true, do: func() { gs.returnToHarbour("2") }},
-			{id: "new", label: "Put to sea again", note: "A new captain in new waters", stay: true, do: func() { item[3].exec(gs) }},
+			{id: "rescue", label: "Keep this captain", note: "See the terms for a new ship", stay: true, do: func() { gs.loss = gs.battleLoss(r); gs.scene = scene{}; ViewType = world.ViewTypeLoss }},
 			{id: "career", label: "Look back on this career", note: "What you made of it", stay: true, do: func() { item[4].exec(gs) }},
 			{id: "log", label: "Read the log", note: "How it came to this", stay: true, do: func() { item[0].exec(gs) }},
 		},

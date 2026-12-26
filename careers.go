@@ -69,7 +69,7 @@ func (gs *GameState) canSave() bool {
 }
 
 func (gs *GameState) worthSaving() bool {
-	return gs.saves.started && gs.ending == sailingCareer && !gs.captainLost &&
+	return !gs.loss.pending && gs.loss.months == 0 && gs.saves.started && gs.ending == sailingCareer && !gs.captainLost &&
 		gs.flagship.H > 0 && gs.scene.Kind != defeatScene && gs.stores.Morale > 0 && ViewType != world.ViewTypeLoss
 }
 

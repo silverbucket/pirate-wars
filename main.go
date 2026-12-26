@@ -75,6 +75,9 @@ type GameState struct {
 	fleet          tradeSloop
 	home           homePort
 	banked         int
+	debt           rescueDebt
+	wreckage       lostCargo
+	loss           lossPlan
 	order          fleetOrder
 	companyPage    companyPage
 	heroIndex      int
@@ -288,12 +291,13 @@ func (gs *GameState) worldTick() {
 		}
 		return
 	}
+	own := gs.nearWreckage()
 	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
 	if gs.retryDue != 0 {
 		gs.retryPassage()
 	}
-	if near == nil && gs.nearbyWreck() != nil {
+	if near == nil && gs.nearbyWreck() != nil || !own && gs.nearWreckage() {
 		gs.interrupt(Stop{Reason: stopArrival, Text: "Wreck alongside", discovery: true})
 	}
 	gs.surveyAround(gs.player.GetPos())

@@ -100,6 +100,7 @@ func TestOtherLossesKeepTheirCause(t *testing.T) {
 		t.Fatal("a wreck no longer blames the shoals")
 	}
 	gs.foundered = true
+	gs.checkLoss()
 	if !strings.Contains(gs.lossScreen().rows[0].text, "squall") {
 		t.Fatal("a squall is blamed on the shoals")
 	}
@@ -123,8 +124,8 @@ func TestDefeatMenusReturnToTheScene(t *testing.T) {
 		}
 	}
 	gs.handleKeyPress("3")
-	if ViewType != world.ViewTypeMainMap || gs.inScene() || gs.flagship.H != 100 {
-		t.Fatal("new voyage kept the defeat")
+	if ViewType != world.ViewTypeLoss || gs.inScene() || gs.loss.months != 8 {
+		t.Fatal("rescue terms missing after battle")
 	}
 }
 

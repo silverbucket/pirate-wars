@@ -127,7 +127,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		if reason := gs.battleReason(ship); reason != "" {
 			row.subtext = reason
 		} else {
-			row.subtext = fmt.Sprintf("%s · +2 notoriety · Takes %s · Lose and the voyage ends", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
+			row.subtext = fmt.Sprintf("%s · +2 notoriety · Takes %s · Risk losing your ship", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
 			if due, _ := gs.payday(); due-gs.clock.CurrentTick() <= battleTicks {
 				row.subtext += " · Payday passes"
 			}

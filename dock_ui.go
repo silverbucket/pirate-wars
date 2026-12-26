@@ -130,7 +130,7 @@ func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.G
 	simCargo := gs.hold.Cargo
 	proceeds := 0
 	n := economy.SellToTown(&simMarket, &simCargo, &proceeds, gs.economyCfg, good, want)
-	if proceeds > gs.goldRoom() {
+	if net, _ := gs.debt.split(proceeds); net > gs.goldRoom() {
 		return 0, 0, "No room for the payment."
 	}
 	return n, proceeds, ""
@@ -166,11 +166,12 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 		}
 		return
 	}
-	before := gs.hold.Gold
+	proceeds := 0
 	defer gs.recognizeAmbition(gs.careerProgress())
-	if sold := economy.SellToTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); sold > 0 {
+	if sold := economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n); sold > 0 {
 		gs.checkContrabandLot()
-		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: gs.hold.Gold - before})
+		paid := gs.creditSale(proceeds)
+		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: paid})
 		if sold >= 3 {
 			switch good {
 			case economy.GoodRum:
@@ -300,13 +301,14 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		sellN, sellTotal, sellReason := gs.previewSellTrade(market, good)
 		canBuy := buyN > 0
 		canSell := sellN > 0
+		net, _ := gs.debt.split(sellTotal)
 
 		buyBtnLabel, sellBtnLabel := "Cannot buy", "None aboard"
 		if canBuy {
 			buyBtnLabel = fmt.Sprintf("Buy ×%d · %dg", buyN, buyTotal)
 		}
 		if canSell {
-			sellBtnLabel = fmt.Sprintf("Sell ×%d · +%dg", sellN, sellTotal)
+			sellBtnLabel = fmt.Sprintf("Sell ×%d · +%dg", sellN, net)
 		} else if inHold > 0 {
 			sellBtnLabel = "Cannot sell"
 		}
@@ -359,6 +361,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		}
 		if gs.losesBuyer(good, sellN) {
 			details = []string{"Selling this much ends the tavern offer, even if you buy it back."}
+		}
+		if cut := sellTotal - net; cut > 0 {
+			details = append(details, fmt.Sprintf("%dg to rescue debt", cut))
 		}
 		height := 68
 		if len(details) > 0 {

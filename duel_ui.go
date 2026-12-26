@@ -588,7 +588,7 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 	if d.asking {
 		line := "Strike your colours and the " + strings.ToLower(d.foe.ship) + " wins."
 		if d.voyage {
-			line = "She takes your ship and the voyage ends."
+			line = "She takes your ship. You can start again ashore."
 		}
 		if d.now.You.R <= 20 || d.now.You.H <= 15 {
 			line = "Your crew can't take much more. The next hit may finish it."
