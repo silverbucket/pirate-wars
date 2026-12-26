@@ -14,12 +14,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
+// repairParty is how many hands the battle rules put on a repair.
+const repairParty = 4
+
 // musterStation is one part of the crew meter.
 type musterStation struct {
 	name     string
 	icon     menuIcon
 	at, full int
 	count    string
+	open     bool // show the empty places too
 	effect   string
 	ink      color.Color // of the effect
 	shirt    color.Color
@@ -57,23 +61,20 @@ func (gs *GameState) musterStations() []musterStation {
 	if guns == allGuns {
 		reloadInk = colorText
 	}
-	spare := "Nobody to replace the wounded"
-	if reserve > 0 {
-		spare = "Ready to replace the wounded"
-	}
 	return []musterStation{
-		{"Sails", sailIcon, sails, allSails, fmt.Sprintf("%d of %d", sails, allSails), speed, speedInk, nrgba(143, 208, 238, 255)},
-		{"Guns", powderIcon, guns, allGuns, fmt.Sprintf("%d of %d", guns, allGuns), reload, reloadInk, nrgba(255, 154, 107, 255)},
-		// An empty reserve is no fault, so it has no total to fall short of.
-		{"Reserve", bellIcon, reserve, allReserve, fmt.Sprint(reserve), spare, colorText, nrgba(169, 217, 130, 255)},
+		{"Sails", sailIcon, sails, allSails, fmt.Sprintf("%d of %d", sails, allSails), true, speed, speedInk, nrgba(143, 208, 238, 255)},
+		{"Guns", powderIcon, guns, allGuns, fmt.Sprintf("%d of %d", guns, allGuns), true, reload, reloadInk, nrgba(255, 154, 107, 255)},
+		// A ship without spare hands lacks nothing, so their empty places don't show.
+		{"Spare", bellIcon, reserve, allReserve, fmt.Sprint(reserve), false, "They replace the wounded", colorText, nrgba(169, 217, 130, 255)},
 	}
 }
 
 // musterAdvice says what would help most, and what it costs.
 func (gs *GameState) musterAdvice() (title, detail string) {
 	c := &gs.company
-	ready, hurt, free := c.readyHands(), c.Wounded+c.Sick, c.berths()-c.Hands
+	ready, hurt := c.readyHands(), c.Wounded+c.Sick
 	allSails, allGuns, _ := gs.stations(c.berths())
+	_, _, spare := gs.stations(ready)
 	short := allSails + allGuns - ready
 	hire := short - hurt
 
@@ -85,25 +86,23 @@ func (gs *GameState) musterAdvice() (title, detail string) {
 		gain = "sail at full speed and " + gain
 	}
 	healed := fmt.Sprintf("%d hurt, fit again in %s.", hurt, economy.CountMonths(c.monthsToRecover(0)))
-	price := func(n int) string {
-		s := fmt.Sprintf("%d gold each in port.", handPrice)
-		if before, after := math.Floor(c.Experience), math.Floor(c.withRecruits(n, recruitExperience)); after < before {
-			s += fmt.Sprintf(" New hands know less, so experience falls from %.0f to %.0f.", before, after)
-		}
-		return s
-	}
 	switch {
 	case short > 0 && hire > 0:
-		title, detail = fmt.Sprintf("Hire %d more to %s.", hire, gain), price(hire)
+		title, detail = fmt.Sprintf("Hire %d more to %s.", hire, gain), fmt.Sprintf("%d gold each in port.", handPrice)
+		if before, after := math.Floor(c.Experience), math.Floor(c.withRecruits(hire, recruitExperience)); after < before {
+			detail += fmt.Sprintf(" New hands know less, so experience falls from %.0f to %.0f.", before, after)
+		}
 		if hurt > 0 {
 			title, detail = fmt.Sprintf("Hire %d more and heal %d to %s.", hire, hurt, gain), healed+" "+detail
 		}
 	case short > 0:
 		title, detail = "Your wounded will fill the empty places.", healed+" You will then "+gain+"."
-	case free > 0:
-		title, detail = "Every station is full.", fmt.Sprintf("You can hire up to %d more as a reserve. ", free)+price(free)
+	case spare == 0:
+		title, detail = "Sails and guns are fully crewed.", "Anyone wounded leaves a gap until they heal."
+	case spare < repairParty:
+		title, detail = fmt.Sprintf("Sails and guns are fully crewed, with %d spare.", spare), fmt.Sprintf("With %d spare, you could make repairs in battle without slowing the sails or guns.", repairParty)
 	default:
-		title, detail = "Every station is full and so is the ship.", fmt.Sprintf("Anyone you replace arrives with only %d experience.", recruitExperience)
+		title, detail = fmt.Sprintf("Sails and guns are fully crewed, with %d spare.", spare), "They can make repairs in battle without slowing the sails or guns."
 	}
 	return title, detail
 }
@@ -133,7 +132,7 @@ func (gs *GameState) musterScreen() overlayScreen {
 	}}
 }
 
-// drawMuster fills one meter from the left: sails, guns, then the reserve.
+// drawMuster fills one meter from the left: sails, guns, then whoever is spare.
 func (gs *GameState) drawMuster(dst *ebiten.Image, r image.Rectangle) {
 	const gap = 22
 	stations := gs.musterStations()
@@ -144,10 +143,16 @@ func (gs *GameState) drawMuster(dst *ebiten.Image, r image.Rectangle) {
 	each := (r.Dx() - gap*(len(stations)-1)) / places
 	x := r.Min.X
 	for _, s := range stations {
+		if s.at == 0 && !s.open {
+			continue
+		}
 		s.icon.draw(dst, x, r.Min.Y+2, 44)
 		drawTextFace(dst, s.name, x+54, r.Min.Y+3, gfx.FaceHeading(), s.shirt)
 		drawTextFace(dst, s.count, x+54, r.Min.Y+21, gfx.FaceTitle(), colorText)
 		for i := range s.full {
+			if i >= s.at && !s.open {
+				break
+			}
 			cell := image.Rect(x+i*each, r.Min.Y+56, x+(i+1)*each-4, r.Min.Y+106)
 			drawHand(dst, cell, s.shirt, i < s.at)
 		}

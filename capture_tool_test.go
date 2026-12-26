@@ -257,9 +257,9 @@ func TestMain(m *testing.M) {
 				gs.handleKeyPress("K")
 				gs.handleKeyPress("N")
 			}},
-			{name: "crew-muster-full", setup: func(gs *GameState) {
+			{name: "crew-muster-spare", setup: func(gs *GameState) {
 				crewScene(gs, base())
-				gs.company.Hands, gs.company.Experience = 20, 82
+				gs.company.Hands, gs.company.Experience = 18, 82
 				gs.handleKeyPress("K")
 				gs.handleKeyPress("N")
 			}},

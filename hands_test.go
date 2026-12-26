@@ -59,14 +59,18 @@ func TestMusterAdvice(t *testing.T) {
 		{1, 0, "Hire 13 more to sail at full speed and reload in 13 seconds."},
 		{12, 3, "Hire 2 more and heal 3 to reload in 13 seconds instead of 38."},
 		{15, 3, "Your wounded will fill the empty places."},
-		{14, 0, "Every station is full."},
-		{20, 0, "Every station is full and so is the ship."},
+		{14, 0, "Sails and guns are fully crewed."},
+		{18, 0, "Sails and guns are fully crewed, with 4 spare."},
 	} {
 		gs := crewVoyage(t, 1)
 		gs.company.Hands, gs.company.Wounded = tc.hands, tc.wounded
 		if title, _ := gs.musterAdvice(); title != tc.title {
 			t.Errorf("%d hands, %d hurt: %q, want %q", tc.hands, tc.wounded, title, tc.title)
 		}
+	}
+	at := rules.Sloop.Stations(rules.MendHull, 14+repairParty)
+	if at[rules.Repairs] != repairParty || at[rules.Sails] != 8 || at[rules.Guns] != 6 {
+		t.Error("repairs with the spare hands should leave the sails and guns alone", at)
 	}
 }
 
