@@ -38,7 +38,7 @@ func TestDeliveryReadersAcrossReload(t *testing.T) {
 	loaded.enterDock(loaded.towns.GetByID(port.GetID()))
 	loaded.finishDeeds()
 	for _, v := range []*GameState{gs, loaded} {
-		if v.hold.Gold != gold+reward || v.standing(port.GetFlag()).Score != score+1 || v.company.Deliveries != 1 || v.company.hero(0).XP != xp+1 || v.progress.LastDeed != 1 || len(v.deeds) != 0 {
+		if v.hold.Gold != gold+reward || v.standing(port.GetFlag()).Score != score+4 || v.company.Deliveries != 1 || v.company.hero(0).XP != xp+1 || v.progress.LastDeed != 1 || len(v.deeds) != 0 {
 			t.Fatalf("delivery did not settle once: %dg, standing %d, %d deliveries, %d XP, %+v", v.hold.Gold, v.standing(port.GetFlag()).Score, v.company.Deliveries, v.company.hero(0).XP, v.progress)
 		}
 		if len(v.history) != 2 || v.history[1].Event != paidLetter || v.history[1].PortID != port.GetID() || v.history[1].Gold != reward {

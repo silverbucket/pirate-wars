@@ -31,7 +31,7 @@ func (gs *GameState) retirementReason() string {
 		return "Finish the battle before retiring."
 	case port == nil:
 		return "Sail to an open port to retire."
-	case gs.standing(port.GetFlag()).Reopens != 0:
+	case gs.portClosed(port):
 		return "This port is closed. Find another harbour."
 	case gs.cutter != nil:
 		return "Lose the patrol before retiring."
@@ -101,7 +101,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   SEED %d", c.Profile.Background, gs.seed)},
-		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Notoriety %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
+		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Infamy %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "BANKED", value: fmt.Sprintf("%dg", gs.banked)},

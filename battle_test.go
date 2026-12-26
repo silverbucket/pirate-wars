@@ -26,7 +26,7 @@ func seaBattle(t *testing.T) *GameState {
 	gs := &GameState{logger: zap.NewNop().Sugar()}
 	gs.handleKeyPress("B")
 	gs.handleKeyPress("O")
-	if !gs.fighting() || ViewType != world.ViewTypeBattle || !gs.duel.voyage || gs.notoriety != 3 {
+	if !gs.fighting() || ViewType != world.ViewTypeBattle || !gs.duel.voyage || gs.notoriety != 0 {
 		t.Fatal("no battle on the voyage")
 	}
 	return gs

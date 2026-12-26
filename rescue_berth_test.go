@@ -23,11 +23,11 @@ func TestRescueBerthAcrossCharts(t *testing.T) {
 		gs.helm.Rudder = 8
 		gs.lastHailedNpcID = "gone"
 		for _, flag := range common.Flags {
-			gs.changeStanding(flag.Name, -2)
+			gs.changeStanding(flag.Name, -100)
 		}
 		want, at := gs.rescueBerth()
 		port := gs.moorAfterLoss()
-		if port == nil || port != want || gs.player.GetPos() != at || gs.adjacentDockTown() != port || !gs.world.InOcean(at) || gs.trafficBlocks(at) || gs.standing(port.GetFlag()).Score <= -2 {
+		if port == nil || port != want || gs.player.GetPos() != at || gs.adjacentDockTown() != port || !gs.world.InOcean(at) || gs.trafficBlocks(at) || gs.portClosed(port) || gs.portScore(port) != -30 {
 			t.Fatalf("seed %d: no safe open berth at %v", seed, at)
 		}
 		if gs.zoneAt(port.GetPos()) != homeWaters {
@@ -67,7 +67,7 @@ func TestRescueBerthPrefersFriendlyPortAndAvoidsTraffic(t *testing.T) {
 	if next == at {
 		t.Fatal("returned on top of a trader")
 	}
-	gs.changeStanding(other.GetFlag(), -3)
+	gs.changeStanding(other.GetFlag(), -51)
 	before := gs.relations
 	if p := gs.moorAfterLoss(); p == nil || p.GetFlag() == other.GetFlag() || before != gs.relations {
 		t.Fatal("reopened a closed port despite an open alternative")

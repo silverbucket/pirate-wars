@@ -154,6 +154,9 @@ func (f formerCaptain) reunionMorale(id int) int {
 }
 
 func (gs *GameState) demandStrength(ship *npc.Npc) int {
+	if gs.personalEnemy(ship) {
+		return 0
+	}
 	f := gs.company.Former
 	if f.Ship != "" && f.Ship == ship.GetID() && (f.Hero.Promise.betrayed(gs.company.Command.ID) || f.Hero.trust(gs.company.Command.ID) < 0) {
 		return 0

@@ -11,7 +11,7 @@ import (
 
 const (
 	cutterID      = "customs"
-	notorietyStep = 3
+	notorietyStep = 20
 	cutterFine    = 8
 	escapeRange   = 9
 	chaseLimit    = 60
@@ -27,13 +27,10 @@ func newCutter(pos common.Coordinates) *customsCutter {
 	return &customsCutter{Avatar: entities.CreateAvatarWithID(cutterID, pos, common.ShipWhite, colorDanger)}
 }
 
-func (gs *GameState) raiseNotoriety(amount int) {
-	previous := gs.notoriety
-	gs.notoriety += amount
-	if gs.cutter != nil || previous/notorietyStep == gs.notoriety/notorietyStep {
+func (gs *GameState) launchCustoms() {
+	if gs.cutter != nil {
 		return
 	}
-
 	// Approach across the wind where possible. Require a clear stretch of
 	// water so the cutter never appears behind a headland or on another ship.
 	occupied := gs.buildOccupancy()
@@ -53,7 +50,7 @@ func (gs *GameState) raiseNotoriety(amount int) {
 			if distance == steps {
 				gs.cutter = newCutter(pos)
 				gs.cutter.SetHeading(common.RotateFacing(heading, 4))
-				gs.record(logEntry{Event: logEvent(fmt.Sprintf("Notoriety %d · Customs cutter in pursuit", gs.notoriety))})
+				gs.record(logEntry{Event: logEvent(fmt.Sprintf("Infamy %d · Customs cutter in pursuit", gs.notoriety))})
 				gs.interrupt(Stop{Reason: stopHostile, Text: "Customs in pursuit · Sail across the wind to escape"})
 				return
 			}
@@ -118,5 +115,52 @@ func (gs *GameState) moveCutter(occupied sailing.Occupancy, player common.Coordi
 		if c.AccumulateSpeed(speed) {
 			c.SetPos(best)
 		}
+	}
+}
+
+// Only a post which has actually received enough reports can send
+// customs. A new report can trigger another search after an escape.
+func (gs *GameState) knownCharge(port, flag string, points int) {
+	if points == 0 {
+		return
+	}
+	o := &gs.offices
+	if o.Charges == nil {
+		o.Charges = make(map[string][5]int)
+	}
+	a := o.Charges[port]
+	i := factionIndex(flag)
+	a[i] = min(100, a[i]+points)
+	o.Charges[port] = a
+	delete(o.Dispatched, port)
+}
+
+func (gs *GameState) checkCustomsPost() {
+	o := &gs.offices
+	if gs.notoriety < notorietyStep {
+		return
+	}
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		p := &ports[i]
+		id := p.GetID()
+		if gs.petition.Flag == p.GetFlag() || gs.petition.Destination == id || o.Dispatched[id] || buoyDistance(p, gs.player.GetPos()) > patrolRange {
+			continue
+		}
+		total := 0
+		for _, amount := range o.Charges[id] {
+			total += amount
+		}
+		if total < notorietyStep {
+			continue
+		}
+		if o.Dispatched == nil {
+			o.Dispatched = make(map[string]bool)
+		}
+		gs.launchCustoms()
+		if gs.cutter != nil {
+			o.Dispatched[id] = true
+		}
+		return
 	}
 }

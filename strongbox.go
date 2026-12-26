@@ -25,11 +25,10 @@ func (gs *GameState) strongboxAccess() (deposit, withdraw string) {
 	if gs.dockTown == nil || gs.zoneAt(gs.dockTown.GetPos()) != homeWaters {
 		return "Only in home waters.", "Only in home waters."
 	}
-	r := gs.standing(gs.dockTown.GetFlag())
-	if r.Score <= -2 || r.Reopens != 0 {
+	if gs.portClosed(gs.dockTown) {
 		return "Port closed.", "Port closed."
 	}
-	if r.Score <= 0 {
+	if gs.portScore(gs.dockTown) <= 0 {
 		deposit = "Earn friendly standing to deposit."
 	}
 	return

@@ -219,7 +219,7 @@ func (gs *GameState) missionReport(atYard bool) []overlayRow {
 			progress = fmt.Sprintf("Waiting for traffic · %d tiles left", len(f.Route))
 		}
 		if len(f.Route) == 0 {
-			progress = "Waiting for the port to reopen"
+			progress = "Port closed · Petition or recall"
 		}
 		rows = append(rows, overlayRow{text: progress})
 	}
@@ -280,7 +280,7 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 		if target == "" {
 			target = "rival"
 		}
-		return overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Raid · One %s demand within %d tiles", target, raidRange), subtext: fmt.Sprintf("Below %d hands yield · Spend letter either way · %s −1", raidStrength(gs.order.hands), target)}
+		return overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Raid · One %s demand within %d tiles", target, raidRange), subtext: fmt.Sprintf("Below %d hands yield · Spend letter either way · %s −12 if reported", raidStrength(gs.order.hands), target)}
 	}
 	if gs.order.mission == patrolMission {
 		return overlayRow{kind: rowCallout, icon: bookIcon, text: fmt.Sprintf("Patrol · Watch within %d tiles · No cargo", sightingRange), subtext: fmt.Sprintf("Earn %dg per merchant ship, up to %dg. Your sloop captain earns 1 XP for spotting three different ships.", sightingPay, sightingPay*patrolLimit)}

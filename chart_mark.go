@@ -190,10 +190,10 @@ func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), 102, r.Min.Y+1, gfx.FaceHeading(), colorText)
 		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), 102, r.Min.Y+25, gfx.FaceSmall(), colorHeadingNeedle)
 		ink := colorBrass
-		if gs.standing(port.GetFlag()).Reopens != 0 {
+		if gs.portClosed(port) {
 			ink = colorDanger
 		}
-		drawTextCentered(dst, gs.portStanding(port.GetFlag()), 102, r.Min.Y+44, gfx.FaceSmall(), ink)
+		drawTextCentered(dst, gs.portStatus(port), 102, r.Min.Y+44, gfx.FaceSmall(), ink)
 	}
 	action, effect := "Click a port or", "press P to cycle."
 	if len(gs.course.Points) > 0 {

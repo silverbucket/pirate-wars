@@ -62,7 +62,7 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 	}
 	dock()
 	keys("T", "R", "R")
-	if gs.hold.Gold != legal+6 || *gs.dockTown.Market() != market || gs.hold.Cargo.Total() != 0 || gs.notoriety != 3 || gs.cutter == nil {
+	if gs.hold.Gold != legal+6 || *gs.dockTown.Market() != market || gs.hold.Cargo.Total() != 0 || gs.notoriety != 10 || gs.cutter == nil {
 		t.Fatal("smuggled sale should match legal stock, add six gold and start one chase")
 	}
 	keys("Escape", "Escape")
@@ -70,7 +70,7 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if restored.cutter == nil || restored.notoriety != 3 || restored.hold.Gold != legal+6 || restored.contrabandOpen {
+	if restored.cutter == nil || restored.notoriety != 10 || restored.hold.Gold != legal+6 || restored.contrabandOpen {
 		t.Fatal("reload changed the deal")
 	}
 }

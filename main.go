@@ -144,6 +144,10 @@ type GameState struct {
 	duel           *duel
 	notoriety      int
 	relations      standings
+	offices        offices
+	petition       petition
+	buoyWarning    string
+	regard         map[string]relationship
 	commission     string
 	bounty         bounty
 	cutter         *customsCutter

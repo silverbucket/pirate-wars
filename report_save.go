@@ -20,16 +20,20 @@ func (gs *GameState) restoreMail(m shipMail) bool {
 			}
 		}
 		var mask uint16
+		decided := false
 		prev := r.Tick
 		for _, v := range r.Receipts {
 			bit := gs.postBit(v.Port)
 			if bit == 0 || mask&bit != 0 || v.Witness == "" || v.Courier == "" || v.Tick < prev || v.Tick > gs.clock.CurrentTick() {
 				return false
 			}
+			if gs.towns.GetByID(v.Port).GetFlag() == r.Flag {
+				decided = true
+			}
 			mask |= bit
 			prev = v.Tick
 		}
-		if mask != r.Received || r.Carriers == nil || mask == 0 && len(r.Carriers) == 0 {
+		if !r.Legacy && r.Decided != decided || mask != r.Received || r.Carriers == nil || mask == 0 && len(r.Carriers) == 0 {
 			return false
 		}
 		if mask != 0 {

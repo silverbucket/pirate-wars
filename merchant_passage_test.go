@@ -98,7 +98,7 @@ func TestMerchantPassageSigningAndClosure(t *testing.T) {
 		t.Fatal("automatic purchase without a trained navigator")
 	}
 	gs.company.Officers[0].XP = 1
-	gs.changeStanding(gs.markedPort().GetFlag(), -2)
+	gs.changeStanding(gs.markedPort().GetFlag(), -50)
 	gs.handleKeyPress("N")
 	if gs.hold.Gold != gold || gs.dockTown == nil || !strings.Contains(gs.merchantPassage.obstacle, "closed") {
 		t.Fatal("closed port not caught before spending")

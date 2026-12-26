@@ -45,8 +45,10 @@ func TestEscapeCustomsAcrossWind(t *testing.T) {
 	play(gs, "H", "D")
 	boardAndRob(t, gs, 0)
 	gs.flagship.H = 86
+	gs.addInfamy("French", 20)
+	gs.launchCustoms()
 	play(gs, "8")
-	if gs.cutter == nil || gs.travelRate != 1 || !slices.ContainsFunc(gs.history, func(e logEntry) bool { return strings.Contains(string(e.Event), "Notoriety 3") }) {
+	if gs.cutter == nil || gs.travelRate != 1 || !slices.ContainsFunc(gs.history, func(e logEntry) bool { return strings.Contains(string(e.Event), "Infamy ") }) {
 		t.Fatalf("missing warning: %+v", gs.history)
 	}
 	wanted := gs.snapshot()

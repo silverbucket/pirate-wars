@@ -20,7 +20,7 @@ func TestRescueTerms(t *testing.T) {
 			t.Fatalf("%d: %+v", tc.bank, l)
 		}
 	}
-	gs.changeStanding("Spanish", -2)
+	gs.changeStanding("Spanish", -50)
 	gs.loss = gs.battleLoss(r)
 	ViewType = world.ViewTypeLoss
 	checkChoiceLayout(t, gs, gs.rescueScreen())
@@ -47,7 +47,7 @@ func finishPassage(t *testing.T, gs *GameState, months int) {
 	for gs.months.remaining > 0 {
 		gs.advanceMonths(240)
 	}
-	if gs.clock.CurrentTick() != start+months*economy.TicksPerMonth || ViewType != world.ViewTypeDock || gs.dockTown == nil || gs.adjacentDockTown() != gs.dockTown || gs.standing(gs.dockTown.GetFlag()).Score <= -2 {
+	if gs.clock.CurrentTick() != start+months*economy.TicksPerMonth || ViewType != world.ViewTypeDock || gs.dockTown == nil || gs.adjacentDockTown() != gs.dockTown || gs.portClosed(gs.dockTown) {
 		t.Fatalf("failed passage: tick %d, view %d, loss %+v", gs.clock.CurrentTick(), ViewType, gs.loss)
 	}
 }
@@ -99,7 +99,7 @@ func TestRepeatedRescue(t *testing.T) {
 						case 3:
 							r.Flag, r.Pirate = "Pirate", true
 						case 4:
-							gs.changeStanding("English", -3)
+							gs.changeStanding("English", -100)
 						}
 						gs.loss = gs.battleLoss(r)
 						ViewType = world.ViewTypeLoss

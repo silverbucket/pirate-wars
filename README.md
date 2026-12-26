@@ -68,7 +68,7 @@ changes the stock. Check the report’s age before buying.
 ## Merchant demands
 
 Hail a trader to compare crews. A smaller crew yields, while an equal or
-larger crew refuses. Demanding costs one notoriety either way. You can claim
+larger crew refuses. A personal enemy refuses even when outnumbered. You can claim
 up to half the load, rounded down, once per shipment. The trader delivers
 the rest to its destination. Press **C** to keep the prize. If at least
 two goods fit and morale is below 100, **S** gives one to the crew
@@ -78,8 +78,22 @@ Check the captain’s log for the result.
 The trader and nearby captains who see both ships carry word of your
 demand. A survivor can tell the next port, where other ships pick up the
 story. Check **Flags (F)** in port to see whether the latest demand has
-reached it. The log **(G)** names the witness. Standing and notoriety still
-change when you make the demand.
+reached it. The log **(G)** names the witness. The first filing adds 10 infamy for an
+unlicensed demand. The trader’s flag takes 12 standing when it hears.
+An attack adds 20 infamy on filing and costs 18 standing on receipt.
+Ships carry decisions between ports, so two harbours can disagree.
+
+Save a trader from Crane to earn 20 regard and 12 standing with their
+flag. At +20 a friend can send a ration once a year when hailed, even if
+their ports are shut. Releasing cargo earns 10 regard once a year.
+Taking cargo costs 25. At −20 you have a personal enemy.
+
+At −50 standing the harbour shuts until you make amends. Within seven
+tiles press **P**. Pay **G** for 12 gold or press **A** to carry a sealed
+apology without using hold space. At the marked buoy press **P**, then
+**D**. Attacking that flag voids the passage. Either settlement restores
+trade at −30 and clears up to 15 infamy with that flag. The captains
+you wronged still remember.
 
 After a surrender, **G** releases the whole shipment. The demand
 still counts against you and you give up any bounty on that shipment.
@@ -167,7 +181,7 @@ You sail the battle exactly as in the [practice duel](#practice-duel), on the
 water where you met.
 
 * Before you commit, the refusal says how good their captain is: green,
-  steady or able. A battle adds two notoriety and takes two days. The voyage
+  steady or able. A battle takes two days. The voyage
   waits while you fight.
 * Their sloop is a match for yours. Sit still and you will lose. Get behind
   her and fire up her stern.
@@ -278,7 +292,7 @@ on a rival shipment within eight tiles. The sloop skips protected
 ships, former companions, your bounty and your pursuit target.
 Crews with fewer than 11 hands yield. Each company hand assigned
 to the sloop raises that threshold by one. A refusal still spends the
-letter and costs one standing with the rival. There is no escalation.
+letter and costs 12 standing when the rival hears. There is no escalation.
 
 The sloop sells up to five prize goods at its destination. Recall
 before delivery to keep them instead. Truces suspend demands.
@@ -506,7 +520,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `H` | In town, open Recruit. R hires the local officer and B hires a deckhand. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
-| `P` | Mark the current tavern lead on your chart |
+| `P` | Petition at a hostile buoy at sea or mark a lead in the tavern |
 | `V` | Estimate a course on the chart. Voyage menu at sea. S saves at once. R goes back to your last harbour. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | Open the chart at sea or visit the merchant in port |

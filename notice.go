@@ -71,15 +71,12 @@ func (gs *GameState) activeNotice() string {
 		}
 	}
 
-	if ViewType == world.ViewTypeMainMap && !gs.paused && gs.player != nil {
-		if gs.retryDue != 0 {
-			return "Checking traffic · " + gs.waitBill(gs.retryDue)
+	if ViewType == world.ViewTypeMainMap && gs.player != nil {
+		if p := gs.petitionPort(); p != nil {
+			return gs.buoyHint(p)
 		}
-		if port := gs.adjacentDockTown(); port != nil && gs.standing(port.GetFlag()).Reopens != 0 && (gs.player.GetSail() == sailing.SailFurled || gs.markedPort() == port) {
-			if gs.waitPort == port.GetID() {
-				return port.GetName() + " · " + gs.waitBill(gs.standing(port.GetFlag()).Reopens)
-			}
-			return gs.refusal(port.GetFlag())
+		if !gs.paused && gs.retryDue != 0 {
+			return "Checking traffic · " + gs.waitBill(gs.retryDue)
 		}
 	}
 	return ""
@@ -104,7 +101,7 @@ func (gs *GameState) arrivalDockPort() string {
 	if gs.fighting() || ViewType != world.ViewTypeMainMap || gs.paused || gs.player == nil || gs.player.GetSail() == sailing.SailFurled {
 		return ""
 	}
-	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() {
+	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() && !gs.portClosed(port) {
 		return port.GetName()
 	}
 	return ""
@@ -192,6 +189,21 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		msg += "  ·  " + arrivalPort + " [Enter] Dock"
 	}
 
+	rect := noticeRect(msg)
+	f := gfx.FaceMedium()
+	h := rect.Dy()
+	th := gfx.TextHeightFace(f)
+	drawDropShadow(screen, rect, 8)
+	fillRoundedRect(screen, rect, 8, colorNoticeBg)
+	strokeRoundedRect(screen, rect, 8, 1.2, colorBrass)
+
+	dx := float32(rect.Min.X + 15)
+	dy := float32(rect.Min.Y + h/2)
+	drawDiamond(screen, dx, dy, 4, colorBrassBright)
+	drawTextFace(screen, msg, rect.Min.X+26, rect.Min.Y+(h-th)/2, f, colorHeading)
+}
+
+func noticeRect(msg string) image.Rectangle {
 	mid := viewportRect.Min.X + viewportRect.Dx()/2
 	y := viewportRect.Min.Y + 18
 	if ViewType == world.ViewTypeMiniMap {
@@ -202,15 +214,8 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	th := gfx.TextHeightFace(f)
 	w := tw + 40
 	h := th + 18
-	rect := image.Rect(mid-w/2, y, mid+w/2, y+h)
-	drawDropShadow(screen, rect, 8)
-	fillRoundedRect(screen, rect, 8, colorNoticeBg)
-	strokeRoundedRect(screen, rect, 8, 1.2, colorBrass)
+	return image.Rect(mid-w/2, y, mid+w/2, y+h)
 
-	dx := float32(rect.Min.X + 15)
-	dy := float32(rect.Min.Y + h/2)
-	drawDiamond(screen, dx, dy, 4, colorBrassBright)
-	drawTextFace(screen, msg, rect.Min.X+26, rect.Min.Y+(h-th)/2, f, colorHeading)
 }
 
 func drawDiamond(dst *ebiten.Image, cx, cy, r float32, c color.Color) {
@@ -295,6 +300,14 @@ func drawHarbour(screen *ebiten.Image, name string) {
 // bannerAuxTargets registers clickable hit areas for active floating banners.
 func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 	var out []auxHitTarget
+	if ViewType == world.ViewTypeMainMap {
+		if p := gs.petitionPort(); p != nil {
+			msg := gs.activeNotice()
+			if hint := gs.buoyHint(p); msg == hint || msg == hint+" · Space to resume" {
+				out = append(out, auxHitTarget{rect: noticeRect(msg), action: gs.offerPetition})
+			}
+		}
+	}
 	if gs.paused && ViewType == world.ViewTypeMainMap && gs.activeNotice() == "" {
 		out = append(out, auxHitTarget{
 			rect:   pausedBannerRect(),

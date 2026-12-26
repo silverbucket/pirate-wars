@@ -67,7 +67,7 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	gs.handleKeyPress("H")
 	gs.handleKeyPress("D")
 	gs.handleKeyPress("C")
-	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.notoriety != 1 || len(gs.history) != len(start.History)+2 || gs.history[len(gs.history)-1].Quantity != 5 {
+	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.notoriety != 0 || len(gs.history) != len(start.History)+2 || gs.history[len(gs.history)-1].Quantity != 5 {
 		t.Fatalf("replayed demand: %+v", gs.history)
 	}
 	gs.handleKeyPress("Escape")
@@ -84,7 +84,7 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	gs.handleKeyPress("C")
 	gs.handleKeyPress("S")
 	last := gs.history[len(gs.history)-1]
-	if gs.hold.Cargo.Amount(economy.GoodCloth) != 4 || gs.stores.Morale != 100 || last.Morale != 3 || last.Event != "Crew share · 1 Cloth" || gs.notoriety != 1 {
+	if gs.hold.Cargo.Amount(economy.GoodCloth) != 4 || gs.stores.Morale != 100 || last.Morale != 3 || last.Event != "Crew share · 1 Cloth" || gs.notoriety != 0 {
 		t.Fatalf("shared prize after reload: %+v", gs.history)
 	}
 	gs.handleKeyPress("Escape")
@@ -134,7 +134,7 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 	gs.hold.Cargo.Remove(economy.GoodRum, 5)
 	gs.handleKeyPress("D")
 	gs.handleKeyPress("C")
-	if other.Response() != npc.Refused || other.TraderAmount() != 15 || gs.notoriety != 2 || gs.hold.Cargo.FreeSpace() != 5 {
+	if other.Response() != npc.Refused || other.TraderAmount() != 15 || gs.notoriety != 0 || gs.hold.Cargo.FreeSpace() != 5 {
 		t.Fatal("refusal changed cargo or charged the wrong ship")
 	}
 }

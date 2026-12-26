@@ -160,7 +160,11 @@ func (gs *GameState) startCourse() {
 			return
 		}
 		if port == gs.adjacentDockTown() {
-			gs.setNotice("Already alongside · Enter to dock at sea")
+			if gs.portClosed(port) || port.GetID() == gs.petition.Destination {
+				gs.setNotice(gs.buoyHint(port))
+			} else {
+				gs.setNotice("Already alongside · Enter to dock at sea")
+			}
 			return
 		}
 		var route []common.Coordinates
@@ -282,8 +286,8 @@ func (gs *GameState) checkCourse() {
 		}
 		if len(c.Route) == 0 {
 			msg := "Arrived at " + gs.courseLabel() + " · Enter to dock"
-			if port := gs.towns.GetByID(c.PortID); port != nil && gs.standing(port.GetFlag()).Reopens != 0 {
-				msg = gs.refusal(port.GetFlag())
+			if port := gs.towns.GetByID(c.PortID); port != nil && (gs.portClosed(port) || port.GetID() == gs.petition.Destination) {
+				msg = gs.buoyHint(port)
 			}
 			gs.stopCourse(msg)
 			c.Short = false

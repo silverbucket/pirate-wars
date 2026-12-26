@@ -35,7 +35,6 @@ func TestSixTrafficRetriesPreserveOrders(t *testing.T) {
 func TestDiversionRechecksAccessAndOmitsIndefiniteWait(t *testing.T) {
 	gs := closedBuyerOnThree(t)
 	port := gs.markedPort()
-	gs.relations[factionIndex(port.GetFlag())].Reopens = 0
 	for _, row := range gs.diversionScreen().rows {
 		for _, b := range row.buttons {
 			if strings.Contains(b.label, "Wait") {
@@ -45,7 +44,7 @@ func TestDiversionRechecksAccessAndOmitsIndefiniteWait(t *testing.T) {
 	}
 	gs.handleKeyPress("W")
 	alt := gs.towns.GetByID(gs.diversion.alternate)
-	gs.changeStanding(alt.GetFlag(), -2)
+	gs.changeStanding(alt.GetFlag(), -50)
 	gs.handleKeyPress("D")
 	if ViewType != world.ViewTypeDiversion || gs.diversion.alternate == alt.GetID() || gs.markedPort() != port || gs.course.Active {
 		t.Fatal("sailed on stale advice")
@@ -53,25 +52,17 @@ func TestDiversionRechecksAccessAndOmitsIndefiniteWait(t *testing.T) {
 }
 
 func TestPortWaitReload(t *testing.T) {
-	for _, key := range []string{"W", "R"} {
-		var gs *GameState
-		if key == "W" {
-			gs = closedBuyerOnThree(t)
-		} else {
-			gs = signedCrossing(t, 38)
-			gs.handleKeyPress("N")
-		}
-		gs.handleKeyPress(key)
-		gs.processTick()
-		s := gs.snapshot()
-		loaded, err := s.restore(gs.logger)
-		if err != nil || loaded.waitPort == "" || loaded.waitPort != gs.waitPort || loaded.retryDue != gs.retryDue {
-			t.Fatalf("%s lost order on reload: %v", key, err)
-		}
-		s.RetryDue = s.Tick + passageWait + 1
-		if _, err := s.restore(gs.logger); err == nil {
-			t.Fatal("accepted a retry beyond the deadline")
-		}
+	gs := signedCrossing(t, 38)
+	press(gs, "N", "R")
+	gs.processTick()
+	s := gs.snapshot()
+	loaded, err := s.restore(gs.logger)
+	if err != nil || loaded.waitPort == "" || loaded.waitPort != gs.waitPort || loaded.retryDue != gs.retryDue {
+		t.Fatalf("lost traffic retry on reload: %v", err)
+	}
+	s.RetryDue = s.Tick + passageWait + 1
+	if _, err := s.restore(gs.logger); err == nil {
+		t.Fatal("accepted a retry beyond the deadline")
 	}
 }
 

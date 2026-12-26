@@ -22,17 +22,23 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 		}
 	}
 	keys("Enter", "J", "U", "B", "B", "B", "Escape", "Escape")
-	stageTrader(t, gs, 10)
-	keys("H", "D", "Escape")
-	stageTrader(t, gs, 10)
-	keys("H", "D", "Escape", "N", "R")
+	gs.changeStanding("French", -50)
+	keys("N", "R")
+	warned := false
 	for range 500 {
 		if gs.cutter != nil {
 			break
 		}
 		gs.processTick()
+		if gs.paused && gs.cutter == nil {
+			if warned || gs.petitionPort() == nil || gs.petitionPort().GetFlag() != "French" {
+				t.Fatal("no petition before patrol")
+			}
+			warned = true
+			keys("Space")
+		}
 	}
-	if gs.cutter == nil || gs.cutter.flag != "French" || gs.cutter.GetShipType() != common.ShipBlue || gs.travelRate != 1 || gs.notoriety >= notorietyStep || !gs.markedPort().Alongside(gs.cutter.GetPos()) {
+	if !warned || gs.cutter == nil || gs.cutter.flag != "French" || gs.cutter.GetShipType() != common.ShipBlue || gs.travelRate != 1 || gs.notoriety >= notorietyStep || !gs.markedPort().Alongside(gs.cutter.GetPos()) {
 		t.Fatal("expected a French patrol from the closed port below the customs threshold")
 	}
 	saved := gs.snapshot()
@@ -79,8 +85,8 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 	if _, err := bad.restore(gs.logger); err == nil {
 		t.Fatal("accepted patrol from neutral port")
 	}
-	saved.Relations[factionIndex("French")].Reopens = saved.Tick + 1
 	restore(saved)
+	gs.settleAmnesty("French")
 	gs.processTick()
 	if gs.cutter != nil || gs.hold.Gold != saved.Gold || gs.standing("French").Patrolled {
 		t.Fatal("patrol remained after reopening")

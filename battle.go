@@ -113,8 +113,9 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 	if foe.GetType() == "Pirate" {
 		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
 	} else {
-		gs.raiseNotoriety(2)
-		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +2 notoriety")})
+		gs.cancelPetition(foe.GetFlag())
+		gs.happened(Deed{Kind: forceUsed, Actor: gs.player.GetID(), Victim: foe.GetID(), At: gs.player.GetPos(), Flag: foe.GetFlag()})
+		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +20 infamy if reported")})
 	}
 	gs.notice = notice{}
 	gs.duel = d
@@ -267,6 +268,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	gs.notice = notice{}
 
 	if report.Pirate {
+		gs.finishRescueDuel(you.Outcome == rules.Afloat && them.Outcome != rules.Afloat)
 		gs.settlePirate(them.Outcome)
 	}
 	name := foe.GetName()

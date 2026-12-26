@@ -96,8 +96,8 @@ func (gs *GameState) buyerScreen() overlayScreen {
 		row := overlayRow{kind: rowCallout, accentColor: colorBrass, text: fmt.Sprintf("%s · %d tiles", port.GetName(), r.steps), subtext: "No five-crate lot fits your hold and budget."}
 		tip, ok := gs.freightTip(r)
 		switch {
-		case gs.standing(port.GetFlag()).Score <= -2:
-			row.subtext = gs.refusal(port.GetFlag())
+		case gs.portClosed(port):
+			row.subtext = gs.portRefusal(port)
 		case ok:
 			row.text += fmt.Sprintf(" · 5 %s · Buy %dg · Sell %dg", tip.good.Label(), tip.cost, tip.bid)
 			row.subtext = fmt.Sprintf("Stock %d · Margin %+dg", r.market.Stock(tip.good), tip.bid-tip.cost)
@@ -122,7 +122,7 @@ func (gs *GameState) markBuyer(i int) {
 	}
 	r := gs.buyers[i]
 	tip, ok := gs.freightTip(r)
-	if !ok || gs.standing(gs.towns.GetByID(r.id).GetFlag()).Score <= -2 {
+	if !ok || gs.portClosed(gs.towns.GetByID(r.id)) {
 		return
 	}
 	quote := fmt.Sprintf("5 %s · Bid %dg", tip.good.Label(), tip.bid)

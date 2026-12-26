@@ -663,11 +663,14 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if f := gs.company.Former; f.Ship != "" && f.Ship == ship.GetID() {
 			rows = append(rows, f.greeting(gs.company.Command.ID))
 		}
-		risk := fmt.Sprintf("Customs at %d · Fine up to %dg", gs.notoriety+notorietyStep-gs.notoriety%notorietyStep, cutterFine)
+		if greeting := gs.regardGreeting(ship); greeting != "" {
+			rows = append(rows, overlayRow{kind: rowSection, text: greeting})
+		}
+		risk := fmt.Sprintf("Customs at %d · Fine up to %dg", notorietyStep, cutterFine)
 		if gs.cutter != nil {
 			risk = fmt.Sprintf("%s · Fine up to %dg", gs.cutter.name(), cutterFine)
 		}
-		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Notoriety   %d    ·    %s", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
+		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
 		if gs.canSharePrize() {
 			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: fmt.Sprintf("Keep %d · Morale %d → %d", gs.prizeSize(ship)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus()), buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
 		}

@@ -16,7 +16,9 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 **WP-1 is [playable](evidence/wp-1-crane.md).** Silas Crane cruises between two ports, chooses a visible loaded ship and can take cargo from the player. In [WP-2](evidence/wp-2-crossing.md), he signals a trader for eight ticks. You can intervene alongside him. Otherwise the captains settle the demand and carry their shares to separate markets. A witness close enough to identify both ships sees the outcome in the log. The guided encounter waits for CA-5.
 
-[WP-3](evidence/wp-3-reed.md) carries demands by the flagship and company sloop. Surviving captains file them at actual berths. Flags shows the latest demand at the current port, and the log keeps the witness and courier. Standing and notoriety still change immediately until WP-4.
+[WP-3](evidence/wp-3-reed.md) carries demands by the flagship and company sloop. Surviving captains file them at actual berths. Flags shows the latest demand at the current port, and the log keeps the witness and courier.
+
+[WP-4](evidence/wp-4-friends.md) applies infamy at first filing and a national penalty when the injured flag hears. Ships relay verdicts through neutral ports. Hostile harbours offer restitution or a free passage carrying an apology. Traders remember rescues, releases and seizures separately from their flag. A friend can feed you even when the harbour turns you away.
 
 The table records the starting point at `cdf1eaf`. Paths start at the repository root.
 

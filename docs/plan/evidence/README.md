@@ -6,6 +6,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 
 | File | What it covers | Status |
 | --- | --- | --- |
+| [wp-4-friends.md](wp-4-friends.md) | WP-4 personal regard and national standing | A French friend and a closed Spanish harbour |
 | [wp-3-reed.md](wp-3-reed.md) | WP-3 eyewitnesses and port mail | A race to Silver Sound |
 | [wp-2-crossing.md](wp-2-crossing.md) | WP-2 interception and split deliveries | Playable save and twelve simulated years |
 | [wp-1-crane.md](wp-1-crane.md) | WP-1 turn, escape, toll and duel | Playable save and screenshots |

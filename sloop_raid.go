@@ -43,17 +43,22 @@ func (gs *GameState) raidMerchant() {
 		}
 		f.RaidShip = n.GetID()
 		gs.spendCommission()
-		gs.changeStanding(flag, -1)
-		n.AnswerDemand(raidStrength(gs.company.SloopHands))
+		gs.cancelPetition(flag)
+		strength := raidStrength(gs.company.SloopHands)
+		if gs.personalEnemy(n) {
+			strength = 0
+		}
+		n.AnswerDemand(strength)
 		gs.happened(Deed{Kind: demandMade, At: f.Position, Actor: common.SloopID, Victim: n.GetID(), Flag: flag, Authority: f.RaidIssuer})
 		hold := economy.NewCargoHold(sloopCapacity)
 		f.Units = n.TransferPrize(&hold)
 		result := "Refused"
 		if f.Units > 0 {
+			gs.rememberSeizure(n)
 			f.Good = n.TraderGood()
 			result = fmt.Sprintf("%d %s", f.Units, f.Good)
 		}
-		msg := fmt.Sprintf("Sloop · %s · Letter spent · %s −1", result, flag)
+		msg := fmt.Sprintf("Sloop · %s · Letter spent · %s −12 if reported", result, flag)
 		gs.record(logEntry{Event: logEvent(msg + " · " + n.GetName())})
 		gs.interrupt(Stop{Reason: stopNews, Text: msg})
 		return

@@ -336,7 +336,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			note = gs.contractLabel()
 		}
 		if port := gs.markedPort(); port != nil && port.GetID() == gs.course.PortID {
-			note = gs.approachNote(port.GetFlag(), note)
+			note = gs.approachNote(port, note)
 		}
 		if gs.course.Waiting > 0 {
 			note = "Waiting for traffic · Retrying passage"
@@ -373,11 +373,11 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				note = fmt.Sprintf("Letter delivery · %d gold", gs.letterPayout(gs.job))
 			}
 		}
-		note = gs.approachNote(port.GetFlag(), note)
+		note = gs.approachNote(port, note)
 	} else if ViewType == world.ViewTypeMiniMap {
 		note = "Choose a port on the map or list."
 	} else if port := gs.adjacentDockTown(); port != nil {
-		title, detail, note, icon = port.GetName(), "Alongside", gs.approachNote(port.GetFlag(), "Press Enter to dock."), anchorIcon
+		title, detail, note, icon = port.GetName(), "Alongside", gs.approachNote(port, "Press Enter to dock."), anchorIcon
 	}
 	icon.draw(dst, x, y, 40)
 	drawTextFace(dst, truncateText(title, r.Dx()-47, gfx.FaceHeading()), x+47, y+1, gfx.FaceHeading(), menuGold)

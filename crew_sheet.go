@@ -414,7 +414,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 		overlayRow{kind: rowKPI, kpis: []kpiCell{
 			{label: "LETTERS", value: fmt.Sprint(c.Deliveries)},
 			{label: "FAVORS", value: fmt.Sprint(c.favors())},
-			{label: "NOTORIETY", value: fmt.Sprint(gs.notoriety)},
+			{label: "INFAMY", value: fmt.Sprint(gs.notoriety)},
 			{label: "GOLD SINCE START", value: fmt.Sprintf("%+dg", gs.totalGold()-gs.purse)},
 		}}, overlayRow{text: c.successionHint()})
 	if gs.fleet.Port == "" {

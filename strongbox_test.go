@@ -28,7 +28,7 @@ func TestStrongboxAcrossPortsAndReload(t *testing.T) {
 	sailToMarkedBuyer(t, gs)
 	press(gs, "Enter", "S", "O")
 	total := gs.hold.Gold
-	if gs.dockTown.GetID() == home || gs.standing(gs.dockTown.GetFlag()).Score != 1 || gs.home.Port != "" || total <= 40 {
+	if gs.dockTown.GetID() == home || gs.portScore(gs.dockTown) != 4 || gs.home.Port != "" || total <= 40 {
 		t.Fatal("expected delivery at a friendly second port")
 	}
 	checkChoiceLayout(t, gs, gs.homeScreen())
@@ -94,14 +94,14 @@ func TestStrongboxRespectsPayAndAccess(t *testing.T) {
 		t.Fatal("merchant drew on savings")
 	}
 	press(gs, "S", "O")
-	gs.changeStanding(gs.dockTown.GetFlag(), -3)
+	gs.changeStanding(gs.dockTown.GetFlag(), -51)
 	press(gs, "W")
 	if gs.banked != 100-pay {
 		t.Fatal("withdrew after the port closed")
 	}
 	for _, zone := range []seaZone{tradeLanes, pirateWaters} {
 		p := findPort(t, gs, "a distant market", func(p *town.Town) bool { return gs.zoneAt(p.GetPos()) == zone })
-		gs.changeStanding(p.GetFlag(), 3)
+		gs.changeStanding(p.GetFlag(), 100)
 		gs.enterDock(p)
 		gs.stores.Reserve = false
 		gs.hold.Gold = 100

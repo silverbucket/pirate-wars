@@ -43,6 +43,9 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	}
 	boardAndRob(t, gs, 0)
 	gs.flagship.H = 84
+	// A previous filing put customs on this crossing before the prize was taken.
+	gs.addInfamy("French", 20)
+	gs.launchCustoms()
 	if held, ok := gs.prizeQuote(ship); !ok || held.value != quote.value {
 		t.Fatal("the claimed stack lost its current sale value")
 	}

@@ -1,12 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
 	"go.uber.org/zap"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 )
 
@@ -79,7 +79,7 @@ func closedBuyerOnThree(t *testing.T) *GameState {
 	gs.handleKeyPress("N")
 	sailToMarkedBuyer(t, gs)
 	p := gs.markedPort()
-	gs.changeStanding(p.GetFlag(), -1)
+	gs.changeStanding(p.GetFlag(), -49)
 	for _, pos := range gs.world.GetAdjacentCoords(gs.player.GetPos()) {
 		if gs.world.IsPassableByBoat(pos) {
 			stageShipment(t, gs, p, pos, p.GetFlag(), economy.GoodRum, 8)
@@ -92,41 +92,26 @@ func closedBuyerOnThree(t *testing.T) *GameState {
 		t.Fatal("demand did not warn about the marked buyer")
 	}
 	mark := gs.markedLead
-	for _, key := range []string{"D", "D", "Escape", "Enter"} {
-		gs.handleKeyPress(key)
+	press(gs, "D", "D", "Escape")
+	if gs.portClosed(p) || gs.notoriety != 0 {
+		t.Fatal("port heard the report before the witness arrived")
 	}
-	if gs.notoriety != 1 || gs.standing(p.GetFlag()).Score != -2 || ViewType != world.ViewTypeDiversion || gs.diversion.blocked != p.GetID() || !gs.job.accepted || gs.markedLead != mark {
-		t.Fatal("expected one demand and refusal at the marked buyer")
+	gs.exchangeMail([]npc.PortCall{{Port: p.GetID(), Ship: ship.GetID()}})
+	gs.handleKeyPress("Enter")
+	if gs.notoriety != 10 || !gs.portClosed(p) || ViewType != world.ViewTypeDiversion || gs.diversion.blocked != p.GetID() || !gs.job.accepted || gs.markedLead != mark {
+		t.Fatalf("expected one filed demand and refusal at the marked buyer, got %d infamy, %d standing, view %d", gs.notoriety, gs.portScore(p), ViewType)
 	}
 	return gs
 }
 
-func TestSeed3WaitPaysBillWithoutFurtherDemands(t *testing.T) {
+func TestSeed3PetitionPreservesSignedDelivery(t *testing.T) {
 	gs := closedBuyerOnThree(t)
 	p := gs.markedPort()
 	job, pos, food, gold := gs.job, gs.player.GetPos(), gs.mealsLeft(), gs.hold.Gold
-	due := gs.standing(p.GetFlag()).Reopens
-	screen := gs.diversionScreen()
-	checkChoiceLayout(t, gs, screen)
-	gs.handleKeyPress("W")
-	for range embargoMonths * economy.TicksPerMonth {
-		gs.processTick()
-	}
-	if gs.clock.CurrentTick() != due || !gs.paused || gs.waitPort != "" || gs.standing(p.GetFlag()).Score != -1 || gs.notoriety != 1 {
-		t.Fatalf("wait ended at tick %d, expected %d: %+v, notoriety %d", gs.clock.CurrentTick(), due, gs.standing(p.GetFlag()), gs.notoriety)
-	}
-	if gs.mealsLeft() != food-embargoMonths || gs.hold.Gold != gold-crewPay(gs.company.Hands) || gs.player.GetPos() != pos || gs.job != job || gs.hold.Cargo.Amount(p.Industry().Demand) != 5 {
-		t.Fatalf("expected only meals and pay to be spent, got %d meals and %dg", gs.mealsLeft(), gs.hold.Gold)
-	}
-	bill := fmt.Sprintf("%d meals · %dg due", food-gs.mealsLeft(), gold-gs.hold.Gold)
-	quoted := false
-	for _, row := range screen.rows {
-		if strings.Contains(row.text, dueDate(due)) && strings.Contains(row.subtext, bill) {
-			quoted = true
-		}
-	}
-	if !quoted {
-		t.Fatalf("expected the wait option to quote %q before sailing", bill)
+	checkChoiceLayout(t, gs, gs.diversionScreen())
+	press(gs, "P", "G")
+	if gs.portScore(p) != -30 || gs.portClosed(p) || gs.mealsLeft() != food || gs.hold.Gold != gold-12 || gs.player.GetPos() != pos || gs.job != job || gs.hold.Cargo.Amount(p.Industry().Demand) != 5 {
+		t.Fatalf("petition altered the delivery or failed to reopen the buyer: %d standing, %dg, %d meals", gs.portScore(p), gs.hold.Gold, gs.mealsLeft())
 	}
 	gs.handleKeyPress("Enter")
 	if gs.courierPaid != max(1, job.reward-5) || gs.dockTown != p {
@@ -139,16 +124,26 @@ func TestSeed3DivertSailsToOpenBuyer(t *testing.T) {
 	job, pos := gs.job, gs.player.GetPos()
 	good := gs.markedPort().Industry().Demand
 	alt := gs.towns.GetByID(gs.diversion.alternate)
-	if alt == nil || gs.standing(alt.GetFlag()).Score <= -2 || gs.markedLead.TownID != job.destination {
+	if alt == nil || gs.portClosed(alt) || gs.markedLead.TownID != job.destination {
 		t.Fatal("expected a different open buyer and unchanged mark")
 	}
 	gs.handleKeyPress("D")
 	if gs.markedPort() != alt || gs.player.GetPos() != pos {
 		t.Fatal("divert should change only the course and mark")
 	}
+	// The first movement after refusal can trigger the outer buoy warning.
+	for range 32 {
+		if gs.paused || !gs.course.Active {
+			break
+		}
+		gs.processTick()
+	}
+	if gs.paused && gs.buoyWarning == job.destination {
+		gs.handleKeyPress("Space")
+	}
 	sailToMarkedBuyer(t, gs)
 	gs.handleKeyPress("Enter")
-	if gs.dockTown != alt || gs.job != job || gs.hold.Cargo.Amount(good) != 5 || gs.notoriety != 1 {
+	if gs.dockTown != alt || gs.job != job || gs.hold.Cargo.Amount(good) != 5 || gs.notoriety != 10 {
 		t.Fatal("unexpected change in orders, goods or notoriety after diverting")
 	}
 }

@@ -25,10 +25,10 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 	if gs.commission != "" {
 		t.Fatal("neutral captain received a letter of marque")
 	}
-	gs.changeStanding("English", 1)
+	gs.changeStanding("English", 20)
 	keys("C", "C", "Escape", "Escape")
-	if gs.commission != "English" || gs.standing("English").Score != 0 {
-		t.Fatal("commission should cost one standing once")
+	if gs.commission != "English" || gs.standing("English").Score != 20 {
+		t.Fatal("letter should be free at +20")
 	}
 	save := gs.snapshot()
 	restore := func(s voyageSave) {
@@ -44,25 +44,25 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 	}
 	restore(save)
 	keys("H", "D", "D", "C")
-	if gs.commission != "" || gs.notoriety != 0 || gs.standing("French").Score != -1 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
+	if gs.commission != "" || gs.notoriety != 0 || gs.standing("French").Score != 0 || gs.mail.Reports[0].Authority != "English" || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
 		t.Fatal("licensed prize did not consume the commission and cost rival standing")
 	}
 	keys("Escape")
 	stageTrader(t, gs, 14)
 	keys("H", "D")
-	if gs.notoriety != 1 {
+	if gs.notoriety != 0 || gs.mail.Reports[len(gs.mail.Reports)-1].Authority != "" {
 		t.Fatal("commission covered a second demand")
 	}
 	save.Commission = "Dutch"
 	restore(save)
 	keys("H", "D")
-	if gs.commission != "Dutch" || gs.notoriety != 1 {
+	if gs.commission != "Dutch" || gs.notoriety != 0 || gs.mail.Reports[len(gs.mail.Reports)-1].Authority != "" {
 		t.Fatal("unrelated demand spent a commission")
 	}
 	save.Commission = "French"
 	restore(save)
 	keys("H", "D")
-	if gs.commission != "" || gs.notoriety != 1 {
+	if gs.commission != "" || gs.notoriety != 0 || gs.mail.Reports[len(gs.mail.Reports)-1].Authority != "" {
 		t.Fatal("demand against issuer did not revoke commission")
 	}
 	save.Commission = "Unknown"
