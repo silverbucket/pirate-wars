@@ -261,7 +261,7 @@ func TestDamagedSceneRejected(t *testing.T) {
 		}
 	}
 	bad := good
-	bad.Scene, bad.Damage = nil, 100
+	bad.Scene, bad.Flagship.H = nil, 0
 	if _, err := bad.restore(gs.logger); err == nil {
 		t.Error("accepted a sunk ship without its scene")
 	}

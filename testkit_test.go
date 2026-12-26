@@ -117,7 +117,7 @@ func findShip(t testing.TB, gs *GameState, want string, ok func(*npc.Npc) bool) 
 	return nil
 }
 
-// chartHash covers what a save rebuilds from its seed: land, ports and the
+// chartHash covers what older saves rebuild from their seed: land, ports and the
 // traders' starting tiles and routes.
 func chartHash(gs *GameState) string {
 	h := sha256.New()
@@ -132,7 +132,8 @@ func chartHash(gs *GameState) string {
 		fmt.Fprintln(h, p.GetID(), p.GetName(), p.GetPositions())
 	}
 	for _, n := range gs.npcs.GetList() {
-		fmt.Fprintln(h, n.GetID(), n.Passage().Destination)
+		// Keep the original spawn coordinate encoding independent of ship IDs.
+		fmt.Fprintln(h, "s"+common.GenID(n.GetPos()), n.Passage().Destination)
 	}
 	return hex.EncodeToString(h.Sum(nil)[:8])
 }

@@ -119,7 +119,7 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 		t.Fatal("partial prize lost goods")
 	}
 	gs.handleKeyPress("Escape")
-	other := gs.npcs.GetByID("s762050")
+	other := findShip(t, gs, "a full crew and fifteen crates", func(n *npc.Npc) bool { return n.TraderAmount() == 15 && n.Response() == npc.NoDemand })
 	west := gs.player.GetPos()
 	west.X--
 	other.SetPos(west)

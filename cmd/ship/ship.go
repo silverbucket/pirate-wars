@@ -48,3 +48,7 @@ func (s Ship) BaseSpeed(base, bonus float64) float64 {
 	}
 	return base * (1 - float64(s.Drag())/100)
 }
+
+func (s Ship) Valid() bool {
+	return int(s.Hull) < len(hulls) && s.H >= 0 && s.H <= 100 && s.S >= 0 && s.S <= 100 && s.G >= 0 && s.G <= 100
+}
