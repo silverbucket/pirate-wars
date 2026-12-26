@@ -90,6 +90,7 @@ func (gs *GameState) watchReport(event watchEvent, message string) {
 	case watchNotify:
 		if !gs.paused {
 			gs.setNotice(message)
+			gs.notice.routinePay = event == watchPay
 		}
 	}
 }

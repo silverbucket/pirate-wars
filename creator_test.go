@@ -67,9 +67,9 @@ func TestCaptainCreationLeavesSeededWorldIntact(t *testing.T) {
 	if gs.creator.name != "Ana d’Ávila" {
 		t.Fatalf("name editing triggered a shortcut or split a rune: %q", gs.creator.name)
 	}
-	keys("Right", "Up", "B")
+	keys("Right", "B")
 	draft := gs.creator
-	if draft.profile.Age != 31 || draft.profile.Background != "Merchant" || !draft.profile.valid() {
+	if draft.profile.Age != careerAge || draft.profile.Background != "Merchant" || !draft.profile.valid() {
 		t.Fatalf("unexpected captain %+v", draft)
 	}
 	tap("Take command (Enter)")

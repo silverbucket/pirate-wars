@@ -10,7 +10,7 @@ const (
 var backgrounds = []string{"Naval officer", "Merchant", "Smuggler", "Explorer", "Shipwreck survivor"}
 
 type character struct {
-	Age        int
+	Age        int // When the career began. See GameState.age for today.
 	Background string
 	Traits     [2]string
 	Ambition   string
@@ -29,7 +29,7 @@ func (p *character) setBackground(index int) {
 }
 
 func customCharacter() character {
-	p := character{Age: 30, Health: 100, Traits: [2]string{"Loyal", "Quick-witted"}}
+	p := character{Age: careerAge, Health: 100, Traits: [2]string{"Loyal", "Quick-witted"}}
 	p.setBackground(0)
 	return p
 }
@@ -40,8 +40,14 @@ func generatedCharacter(seed uint64, id int) character {
 	rng := rand.New(rand.NewPCG(seed, 7+uint64(id)))
 	disposition := [...]string{"Loyal", "Ambitious", "Merciful", "Greedy", "Proud", "Generous"}
 	temperament := [...]string{"Quick-witted", "Superstitious", "Hot-headed", "Patient", "Curious", "Wary"}
+	// Fold the old 18–80 draw into 18–45. Drawing the same number keeps the
+	// rest of this character’s stream, and so the seeded crew, unchanged.
+	age := minAge + rng.IntN(maxAge-minAge+1)*(oldestOfficer-minAge+1)/(maxAge-minAge+1)
+	if id == 0 {
+		age = careerAge
+	}
 	p := character{
-		Age:    minAge + rng.IntN(maxAge-minAge+1),
+		Age:    age,
 		Health: 100,
 		Traits: [2]string{disposition[rng.IntN(len(disposition))], temperament[rng.IntN(len(temperament))]},
 	}

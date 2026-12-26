@@ -11,6 +11,9 @@ type memorialEntry struct {
 	FavorDone                  bool
 }
 
+// Like living profiles, v2 memorials store age at the start of the career.
+func (e memorialEntry) ageAtDeath() int { return e.Age + careerYears(e.Tick) }
+
 func (c *shipCompany) fallen(home int) bool {
 	for _, e := range c.Memorial {
 		if e.Home == home {
@@ -60,7 +63,7 @@ func (gs *GameState) memorialScreen() overlayScreen {
 	}
 	s.subtitle = e.Name
 	s.rows = []overlayRow{
-		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d", e.Background, e.Age)},
+		{kind: rowSection, text: fmt.Sprintf("%s   ·   Age %d", e.Background, e.ageAtDeath())},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(e.Home+1)), text: post, subtext: fmt.Sprintf("Service with the company · %d XP", e.XP)},
 		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated boarding wound", subtext: careerDate(e.Tick).Full()},
 	}

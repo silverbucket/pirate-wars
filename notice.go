@@ -19,6 +19,7 @@ const noticeDuration = 2500 * time.Millisecond
 
 // notice is a short-lived message shown across the top of the viewport.
 type notice struct {
+	routinePay    bool
 	discovery     bool
 	text          string
 	atSea         string

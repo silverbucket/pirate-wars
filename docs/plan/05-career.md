@@ -24,10 +24,10 @@ All **[code]** unless marked.
 
 | Area | Where | Today | Verdict |
 | --- | --- | --- | --- |
-| Clock | `cmd/economy/calendar.go` `DateAt`, `clock.go` `Clock` | 240 ticks per month, shown as `March 1690`. Log entries and deadlines add the day. A test rejects clock times in any game text. | **Done** (CA-1, first half) |
+| Clock | `cmd/economy/calendar.go` `DateAt`, `clock.go` `Clock` | 240 ticks per month, shown as `March 1690`. Log entries and deadlines add the day. A test rejects clock times in any game text. | **Done** (CA-1) |
 | World step | `main.go` `processTick` | Runs only at sea and unpaused. Reading a screen is free. | Keep |
-| Age | `character.go` `generatedCharacter`, `customCharacter` | Fixed for life. Random captains are 18 to 80, custom ones 30. | Change |
-| Faces | `portrait.go` `captainPortrait` | Eight sheets show each captain at **five ages**, switching at 25, 38, 53 and 68. | **Keep.** The ageing art is already done. |
+| Age | `birthday.go` `age`, `birthdayTick`, `character.go` `generatedCharacter` | Captains start at 20 and officers at 18 to 45. Everyone turns a year older each 1 March. The captain’s birthday is one line in the log. | **Done** (CA-1). Decade scenes follow in CA-8. |
+| Faces | `portrait.go` `captainPortrait`, `castPortraits` | Eight sheets show each captain at five ages, switching at 28, 36, 44 and 52. Officers have one portrait each and keep it. A mate who takes command keeps that single portrait. | **Done** (CA-1) |
 | Goals | `career.go` `goalFor`, `recognizeAmbition` | Five small titles, such as three letters or two wrecks | Replace with renown. Reuse the tasks as early deeds. |
 | Loss | `hull.go` `checkLoss`, `lossScreen` | Zero hull, zero morale or a dead captain ends the voyage. Always blames shoals for a sunk hull. | Replace |
 | Wounds | `boarding.go` `board`, `wounds.go` `woundTick` | One day to treat a grave wound. An untreated second one kills. | Keep the idea |
@@ -39,7 +39,7 @@ All **[code]** unless marked.
 
 Three findings shaped the design.
 
-- **The first captain is 63 [measured].** On the guided seed, Storm is 63 and Hailey is 56. Across 500 seeds the mean starting age is 49, and 245 captains start over 50. A career clock cannot work until this changes.
+- **The first captain was 63 [measured]. Fixed by CA-1.** On the guided seed, Storm is 63 and Hailey is 56. Across 500 seeds the mean starting age is 49, and 245 captains start over 50. A career clock cannot work until this changes.
 - **Skipping time is cheap [measured].** Running 2,880 ticks, one career year, took 0.18 to 0.37 seconds on five seeds, on one desktop, with logging off. The world can really live through a year in prison.
 - **The opening is heavy [measured, [first-session evidence](evidence/first-session.md)].** A new captain can reach 37 screens, 43 shortcuts and 11 crew posts before moving. The guided letter takes 14 key presses.
 

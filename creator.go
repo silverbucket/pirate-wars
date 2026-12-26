@@ -136,10 +136,6 @@ func (gs *GameState) creatorKey(key string) {
 		c.face = (c.face + 2) % portraitCount
 	case "X":
 		c.face ^= 1
-	case "Up":
-		c.profile.Age = min(maxAge, c.profile.Age+1)
-	case "Down":
-		c.profile.Age = max(minAge, c.profile.Age-1)
 	case "B":
 		c.profile.setBackground((slices.Index(backgrounds, c.profile.Background) + 1) % len(backgrounds))
 	case "Escape":
@@ -192,7 +188,7 @@ func (gs *GameState) creatorScreen() overlayScreen {
 		{buttons: []overlayAction{button("Custom", "C", btnInfo, false), button("Roll again", "R", btnInfo, false), button("Start · "+gs.outfit(c.departure).name, "S", btnGhost, false)}},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Portrait   ·   " + []string{"Female", "Male"}[c.face%2]}}, buttons: []overlayAction{button("Switch sex", "X", btnGhost, false), button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
-		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: fmt.Sprintf("Age %d", p.Age)}}, buttons: []overlayAction{button("Younger", "Down", btnGhost, p.Age == minAge), button("Older", "Up", btnGhost, p.Age == maxAge)}},
+		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Age 20   ·   Your birthday is 1 March"}}},
 		{kind: rowSection, text: "Background   ·   It sets what you want from this career"},
 		{kind: rowCallout, text: p.Background, subtext: p.Ambition, buttons: []overlayAction{button("Change", "B", btnGhost, false)}},
 	}

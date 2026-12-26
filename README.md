@@ -478,8 +478,7 @@ with **V**. **Esc** returns to the dock, then to sea.
 In captain creation, edit the suggested captain or press **R** for another roll.
 Press **C** for a custom captain, type a name and confirm with **Enter**.
 Use **Tab** or **Shift+Tab** to move between actions and **Enter** to choose, or click a button.
-Use **N** to rename, **← / →** to browse faces, **X** to switch sex,
-**↑ / ↓** to change age and
+Use **N** to rename, **← / →** to browse faces, **X** to switch sex and
 **B** to cycle backgrounds. Press **Enter** to accept, then again to set sail.
 
 In crew menus, the captain’s quarters and most shops, **↑ / ↓** moves
