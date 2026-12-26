@@ -66,3 +66,34 @@ func leaveChannel(start, next common.Coordinates, occupied sailing.Occupancy, wa
 	}
 	return back, back != start
 }
+
+// Two traders meeting head-on in a channel one tile wide would wait forever.
+// When each wants the other's water and neither has a way round, they pass
+// with fenders out. Both still count as waiting until they are clear, so
+// whichever has the wind behind it moves first.
+func (ns *Npcs) squeezePast(n *Npc, port *town.Town, cfg sailing.Config, wind *sailing.Wind, occupied sailing.Occupancy, water func(common.Coordinates) bool) bool {
+	at := n.GetPos()
+	next, best := downhill(at, port, water)
+	if best >= port.HeatMap.GetCost(at) {
+		return false
+	}
+	other := ns.GetByID(occupied[common.CoordToKey(next)])
+	if other == nil || other == ns.pirate || !other.waiting || other.intent.Goal != Deliver {
+		return false
+	}
+	theirs := &other.agenda.tradeRoute[other.agenda.tradeTarget]
+	if want, cost := downhill(next, theirs, water); want != at || cost >= theirs.HeatMap.GetCost(next) {
+		return false
+	}
+	facing, _ := common.FacingFromDelta(next.X-at.X, next.Y-at.Y)
+	n.avatar.SetHeading(facing)
+	speed := cfg.EffectiveSpeed(facing, n.avatar.GetSail(), wind)
+	n.avatar.SetLastSpeed(speed)
+	if n.avatar.AccumulateSpeed(speed) {
+		n.SetPos(next)
+		other.SetPos(at)
+		n.waiting, other.waiting = false, false
+		occupied[common.CoordToKey(next)], occupied[common.CoordToKey(at)] = n.GetID(), other.GetID()
+	}
+	return true
+}

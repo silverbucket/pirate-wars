@@ -59,6 +59,11 @@ examine or hail the ships you meet.
 NPC traders sail their own routes between towns. Towns are generated across the
 map and can be docked at to trade goods, drink in the tavern, and refit.
 
+Merchants roam. After unloading, a captain picks another port where a load
+pays, rarely the one they just left. Hail them to see where they're bound.
+In a channel one tile wide, or a river mouth packed with ships, a merchant
+lets you squeeze by.
+
 In the tavern, press **P** to mark a lead. Compare the ship’s distance
 from its destination in the report with yours beside the port name.
 Both are straight-line distances. At the helm, Cost is the

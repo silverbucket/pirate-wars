@@ -10,6 +10,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/dock"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -73,7 +74,7 @@ func TestResumePassage(t *testing.T) {
 	}
 	a.handleKeyPress("D")
 	// Put a loaded trader one tick from unloading, just before wind drift.
-	trader := &a.npcs.GetList()[0]
+	trader := findShip(t, a, "loaded trader", func(n *npc.Npc) bool { return n.TraderAmount() > 0 })
 	dest, _ := trader.DestinationTown()
 	for _, dir := range common.Directions {
 		pos := common.AddDirection(dest.GetPos(), dir)
@@ -101,15 +102,18 @@ func TestResumePassage(t *testing.T) {
 	b.handleKeyPress("A")
 	port := a.towns.GetByID(dest.GetID())
 	good := trader.TraderGood()
-	want := port.Market().Stock(good) + trader.TraderAmount()
+	want, voyage, got := port.Market().Stock(good)+trader.TraderAmount(), trader.Shipment(), 0
 	for range 20 {
 		a.processTick()
 		b.processTick()
+		if got == 0 && trader.Shipment() != voyage {
+			got = port.Market().Stock(good) // Before anyone else loads.
+		}
 		if !reflect.DeepEqual(a.snapshot(), b.snapshot()) {
 			t.Fatalf("diverged at tick %d", a.clock.CurrentTick())
 		}
 	}
-	if got := port.Market().Stock(good); got != want {
+	if got != want {
 		t.Fatalf("stock after trader arrival = %d, want %d", got, want)
 	}
 }

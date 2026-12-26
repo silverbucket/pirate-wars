@@ -218,7 +218,12 @@ func (gs *GameState) trafficBlocks(at common.Coordinates) bool {
 	if gs.fleet.AtSea && (gs.fleet.Position == at || !gs.fleet.following() && gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.fleet.Position)) {
 		return true
 	}
-	for _, ship := range gs.npcs.GetList() {
+	ships := gs.npcs.GetList()
+	for i := range ships {
+		ship := &ships[i]
+		if gs.squeezes(ship) {
+			continue
+		}
 		if ship.GetPos() == at || gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, ship.GetPos()) {
 			return true
 		}

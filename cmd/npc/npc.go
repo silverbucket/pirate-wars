@@ -2,7 +2,6 @@ package npc
 
 import (
 	"cmp"
-	"fmt"
 	"image"
 	"image/color"
 	"math/rand/v2"
@@ -244,20 +243,26 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		}
 
 		npc := &ns.list[i]
+		if npc.MovedThisTick() { // Another ship has passed them already.
+			continue
+		}
 		targetTown := &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 
 		// Shallow water adds ten to route cost even at the quay.
 		if npc.intent.Goal == Exchange {
 			npc.vessel.H, npc.vessel.S, npc.vessel.G = 100, 100, 100 // Repaired in port.
-			oldTown := npc.agenda.tradeRoute[npc.agenda.tradeTarget]
-			npc.agenda.tradeTarget ^= 1
-			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			preferred, limit := freightTerms(econCfg, ns.rng)
-			if port := towns.GetByID(oldTown.GetID()); port != nil {
-				npc.tradeAt(port, towns.GetByID(targetTown.GetID()), econCfg, preferred, limit)
+			if port := towns.GetByID(targetTown.GetID()); port != nil {
+				next := ns.roam(npc, port, towns, econCfg, preferred, limit, world.IsPassableByBoat)
+				if next != nil {
+					npc.agenda = Agenda{tradeRoute: []town.Town{*next, *port}}
+				} else { // Nowhere else to go, so turn back.
+					npc.agenda.tradeTarget ^= 1
+				}
 				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID()})
 			}
-			ns.logger.Info(fmt.Sprintf("[%v] NPC movement trade route switch town %v to town %v", npc.GetID(), oldTown.GetPos(), targetTown.GetPos()))
+			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
+			ns.logger.Infof("[%v] trader bound for %v", npc.GetID(), targetTown.GetID())
 		}
 
 		sailingCfg := cfg
@@ -272,6 +277,12 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			target, ok = battle.next(npc, sailingCfg, wind, occupancy, world.IsPassableByBoat)
 		default:
 			target, ok = ns.traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
+		}
+		if !ok && npc.intent.Goal == Deliver {
+			npc.waiting = true
+			if ns.squeezePast(npc, targetTown, sailingCfg, wind, occupancy, world.IsPassableByBoat) {
+				continue
+			}
 		}
 		npc.waiting = !ok
 		if !ok {
@@ -356,10 +367,8 @@ func (ns *Npcs) Remove(id string) bool {
 
 func (n *Npc) Waiting() bool { return n.waiting }
 
-// Follow the port's shared cost field offshore. If traffic blocks the
-// preferred step, look past the queue for a way back onto the route.
-// Near port search for any free berth, even across a cost ridge.
-func (ns *Npcs) traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
+// downhill is the next tile on the port's own cost field, whoever is on it.
+func downhill(start common.Coordinates, port *town.Town, water func(common.Coordinates) bool) (common.Coordinates, town.HeatMapCost) {
 	cost := port.HeatMap.GetCost(start)
 	best := cost
 	var next common.Coordinates
@@ -372,6 +381,15 @@ func (ns *Npcs) traderStep(start common.Coordinates, port *town.Town, occupied s
 			best, next = c, p
 		}
 	}
+	return next, best
+}
+
+// Follow the port's shared cost field offshore. If traffic blocks the
+// preferred step, look past the queue for a way back onto the route.
+// Near port search for any free berth, even across a cost ridge.
+func (ns *Npcs) traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
+	cost := port.HeatMap.GetCost(start)
+	next, best := downhill(start, port, water)
 	if best < cost && ns.channelBlocked(next, port, occupied, water) {
 		return leaveChannel(start, next, occupied, water)
 	}

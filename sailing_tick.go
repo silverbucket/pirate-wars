@@ -136,7 +136,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	m.helm.ErrorX, m.helm.ErrorY = 0, 0
 	target := common.Coordinates{X: from.X + delta.X, Y: from.Y + delta.Y}
 
-	if occupantID, bumped := occupancy.OccupantAt(target, m.player.GetID()); bumped {
+	if occupantID, bumped := occupancy.OccupantAt(target, m.player.GetID()); bumped && !m.squeezePast(occupantID, occupancy) {
 		// Coming alongside offers a hail on the action bar rather than forcing a
 		// modal open. Movement is accumulator-driven, so the player cannot stop
 		// short of a ship on purpose; auto-opening meant an interruption nobody
@@ -178,7 +178,10 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 			m.course.LegStart = newPos
 		}
 		occupancy[common.CoordToKey(newPos)] = m.player.GetID()
-		delete(occupancy, common.CoordToKey(m.player.GetPreviousPos()))
+		// A merchant who let you by has the old tile now.
+		if left := common.CoordToKey(from); occupancy[left] == m.player.GetID() {
+			delete(occupancy, left)
+		}
 	}
 }
 

@@ -71,7 +71,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
 | 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect can start |
 | 29a | OS-1a | Captains who stand their ground. Demand the ship. | – | planned |
-| 29b | OS-2 | Traders who roam | – | planned |
+| 29b | OS-2 | Traders who roam | – | [playable](evidence/os-2-roaming.md) |
 | 29c | OS-3 | Price news carried by ships | OS-2 | planned |
 | 29d | OS-4 | Letters that lead somewhere | OS-3 | planned |
 | 29e | OS-5 | Three pirates, and their successors | WP-6 | planned |
