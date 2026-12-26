@@ -36,13 +36,13 @@ func TestBoardingLeadershipAndConsentAcrossReload(t *testing.T) {
 		gs.processTick()
 	}
 	keys("H", "B", "D", "Escape")
-	if gs.company.Wounded != 0 || gs.notoriety != 1 || gs.damage != 0 {
+	if gs.company.Wounded != 0 || gs.notoriety != 1 || gs.flagship.H != 100 {
 		t.Fatal("attempt before demand or dismissal started a fight")
 	}
 	refusal := gs.snapshot()
 	keys("H", "B")
-	if gs.company.Profile.Health != 70 || gs.company.Officers[1].Profile.Health != 100 || !gs.canClaim() || gs.company.Wounded != 4 || gs.damage != 0 || gs.notoriety != 3 {
-		t.Fatalf("captain boarding left %d wounded, %d hull damage and %d notoriety", gs.company.Wounded, gs.damage, gs.notoriety)
+	if gs.company.Profile.Health != 70 || gs.company.Officers[1].Profile.Health != 100 || !gs.canClaim() || gs.company.Wounded != 4 || gs.flagship.H != 100 || gs.notoriety != 3 {
+		t.Fatalf("captain boarding left %d wounded, %d hull damage and %d notoriety", gs.company.Wounded, gs.flagship.Damage(), gs.notoriety)
 	}
 	keys("Escape")
 
@@ -80,7 +80,7 @@ func TestBoardingLeadershipAndConsentAcrossReload(t *testing.T) {
 	restore(gs.snapshot())
 	keys("H", "C", "B", "J")
 	hero := gs.company.holder(firstMate)
-	if hero == nil || hero.Profile.Health != 70 || gs.company.Profile.Health != 100 || hero.XP != 1 || gs.company.Wounded != wounded || gs.company.Hands != 11 || gs.notoriety != 3 || gs.damage != 0 {
+	if hero == nil || hero.Profile.Health != 70 || gs.company.Profile.Health != 100 || hero.XP != 1 || gs.company.Wounded != wounded || gs.company.Hands != 11 || gs.notoriety != 3 || gs.flagship.H != 100 {
 		t.Fatal("boarding costs, assignment or experience changed across reloads")
 	}
 	ship := gs.hailedTrader()

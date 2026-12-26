@@ -16,7 +16,7 @@ func (gs *GameState) checkMutiny() bool {
 	if gs.stores.Morale >= lowMorale {
 		gs.stores.Heard = false
 	}
-	if gs.damage >= maxDamage || gs.stores.Heard || gs.stores.Morale > mutinyThreshold {
+	if gs.flagship.H <= 0 || gs.stores.Heard || gs.stores.Morale > mutinyThreshold {
 		return false
 	}
 	gs.interrupt(Stop{Level: stopScreen, Reason: stopCrew, Text: "Crew hearing"})

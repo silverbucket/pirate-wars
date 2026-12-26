@@ -147,7 +147,7 @@ func (gs *GameState) defeatScene(r battleReport) scene {
 
 func (gs *GameState) validDefeat() bool {
 	s := gs.scene
-	return gs.damage >= maxDamage && len(s.Answers) == 0 && s.Battle.valid() && gs.npcs.GetByID(s.Battle.Rival) != nil &&
+	return gs.flagship.H <= 0 && len(s.Answers) == 0 && s.Battle.valid() && gs.npcs.GetByID(s.Battle.Rival) != nil &&
 		s.picked("sinking", len(sinkingLines)) && s.picked("reckoning", len(reckoningLines))
 }
 
@@ -263,7 +263,7 @@ func (gs *GameState) victoryScene(r battleReport) scene {
 func (gs *GameState) validVictory() bool {
 	s := gs.scene
 	ship := gs.npcs.GetByID(s.Battle.Rival)
-	if gs.damage >= maxDamage || ship == nil || !s.Battle.valid() ||
+	if gs.flagship.H <= 0 || ship == nil || !s.Battle.valid() ||
 		!s.picked("colours", len(coloursLines)) || !s.picked("roll", len(rollLines)) ||
 		!s.picked("surrender", len(surrenderLines)) || !s.picked("parting", len(takenLines)) {
 		return false
@@ -300,7 +300,7 @@ func (gs *GameState) victoryPage() scenePage {
 			lines: []string{coloursLines[s.Picks["colours"]], fill.Replace(rollLines[s.Picks["roll"]])},
 			tally: []kpiCell{
 				{label: "HULL LOST", value: cost},
-				{label: "YOUR HULL NOW", value: fmt.Sprintf("%d%%", maxDamage-gs.damage)},
+				{label: "YOUR HULL NOW", value: fmt.Sprintf("%d%%", gs.flagship.H)},
 				{label: "HANDS LOST", value: "None"},
 			},
 		}

@@ -38,8 +38,8 @@ func TestCrewPassage(t *testing.T) {
 				break
 			}
 		}
-		t.Logf("seed %d: %s %d steps, tick %d, hull %d, %s", seed, gs.courseLabel(), route, gs.clock.CurrentTick(), 100-gs.damage, gs.activeNotice())
-		if gs.adjacentDockTown() != gs.markedPort() || gs.course.Active || gs.travelRate != 1 || gs.damage != 0 || gs.player.GetSail() != sailing.SailFurled {
+		t.Logf("seed %d: %s %d steps, tick %d, hull %d, %s", seed, gs.courseLabel(), route, gs.clock.CurrentTick(), gs.flagship.H, gs.activeNotice())
+		if gs.adjacentDockTown() != gs.markedPort() || gs.course.Active || gs.travelRate != 1 || gs.flagship.H != 100 || gs.player.GetSail() != sailing.SailFurled {
 			t.Fatal("did not stop safely")
 		}
 	}
@@ -119,8 +119,8 @@ func TestWaypointRoundTripUnlocksNavigation(t *testing.T) {
 			}
 			crew.processTick()
 		}
-		if crew.adjacentDockTown() == nil || crew.adjacentDockTown() != crew.markedPort() || crew.damage != 0 {
-			t.Fatalf("tick %d at %v, damage %d, course %+v, notice %s, nearby %v", crew.clock.CurrentTick(), crew.player.GetPos(), crew.damage, crew.course, crew.activeNotice(), len(crew.nearbyShips()))
+		if crew.adjacentDockTown() == nil || crew.adjacentDockTown() != crew.markedPort() || crew.flagship.H != 100 {
+			t.Fatalf("tick %d at %v, damage %d, course %+v, notice %s, nearby %v", crew.clock.CurrentTick(), crew.player.GetPos(), crew.flagship.Damage(), crew.course, crew.activeNotice(), len(crew.nearbyShips()))
 		}
 	}
 	if gs.clock.CurrentTick() != loaded.clock.CurrentTick() {

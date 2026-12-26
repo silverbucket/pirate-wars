@@ -6,6 +6,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/entities"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 
@@ -21,8 +22,8 @@ func (s testBoatWorld) IsPassableByBoat(pos common.Coordinates) bool {
 func testGameStateAt(pos common.Coordinates, towns *town.Towns) *GameState {
 	avatar := entities.CreateAvatar(pos, common.ShipWhite, entities.ColorPossibilities[0])
 	return &GameState{
-		player: &avatar,
-		towns:  towns,
+		flagship: ship.New(ship.Sloop), player: &avatar,
+		towns: towns,
 	}
 }
 

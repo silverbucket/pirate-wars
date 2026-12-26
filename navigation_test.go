@@ -36,7 +36,7 @@ func TestCaptainPlotsForUntrainedNavigator(t *testing.T) {
 		}
 		loaded.processTick()
 	}
-	if !loaded.company.CaptainPlots || loaded.course.Active || loaded.adjacentDockTown() != loaded.markedPort() || loaded.damage != 0 {
+	if !loaded.company.CaptainPlots || loaded.course.Active || loaded.adjacentDockTown() != loaded.markedPort() || loaded.flagship.H != 100 {
 		t.Fatal("captain did not complete passage", loaded.activeNotice())
 	}
 }

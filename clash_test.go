@@ -27,7 +27,7 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 		gs.processTick()
 	}
 	keys("H", "J", "D", "Escape")
-	if gs.damage != 0 || gs.notoriety != 1 || gs.company.holder(gunner) == nil {
+	if gs.flagship.H != 100 || gs.notoriety != 1 || gs.company.holder(gunner) == nil {
 		t.Fatal("refusal or dismissal triggered combat")
 	}
 	reload := func() {
@@ -49,12 +49,12 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 	if cost != 10 {
 		t.Fatalf("expected 10 hull cost, got %d", cost)
 	}
-	gs.damage = maxDamage - cost
+	gs.flagship.H = cost
 	keys("J")
-	gs.damage = 0
+	gs.flagship.H = 100
 	gs.hold.Cargo.Add(economy.GoodRum, gs.hold.Cargo.Capacity())
 	keys("J")
-	if ship.Response() != npc.Refused || gs.notoriety != 1 || gs.damage != 0 {
+	if ship.Response() != npc.Refused || gs.notoriety != 1 || gs.flagship.H != 100 {
 		t.Fatal("unsafe or full hold clash")
 	}
 	gs.hold.Cargo.Remove(economy.GoodRum, gs.hold.Cargo.Capacity())
@@ -66,11 +66,11 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 	reload()
 	keys("J")
 	hero := gs.company.holder(gunner)
-	if !gs.canClaim() || gs.hold.Cargo.Total() != 0 || hero.XP != 1 || hero.hullSaved() != 8 || gs.damage != cost || gs.notoriety != 3 {
+	if !gs.canClaim() || gs.hold.Cargo.Total() != 0 || hero.XP != 1 || hero.hullSaved() != 8 || gs.flagship.Damage() != cost || gs.notoriety != 3 {
 		t.Fatal("surrender, XP or cost did not persist exactly once")
 	}
 	keys("C", "J", "C")
-	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.damage != cost || gs.notoriety != 3 || hero.XP != 1 {
+	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.flagship.Damage() != cost || gs.notoriety != 3 || hero.XP != 1 {
 		t.Fatal("repeated clash or claim")
 	}
 }

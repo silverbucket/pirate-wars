@@ -20,6 +20,7 @@ var debugOverlayVisible = false
 // range of roughly 45× between the best and worst combinations, so all four
 // inputs have to be on screen for the number to mean anything.
 type shipStatus struct {
+	Hull          string
 	Heading       common.Facing
 	Sail          sailing.SailSetting
 	Wind          *sailing.Wind
@@ -35,6 +36,7 @@ type shipStatus struct {
 // newShipStatus reads the live sailing state off the game.
 func (gs *GameState) newShipStatus() shipStatus {
 	s := shipStatus{
+		Hull:          gs.flagship.Specs().Name,
 		Date:          gs.clock.Date().MonthYear(),
 		Gold:          gs.hold.Gold,
 		CargoTotal:    gs.hold.Cargo.Total(),
@@ -114,7 +116,7 @@ func (s shipStatus) stallReason() string {
 // form for tests and the debug overlay.
 func shipStatusText(s shipStatus) string {
 	var b strings.Builder
-	b.WriteString("Galleon\n")
+	b.WriteString(s.Hull + "\n")
 	for _, line := range s.statusLines() {
 		fmt.Fprintf(&b, "%-9s%s\n", line.label+":", line.value)
 	}

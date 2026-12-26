@@ -10,10 +10,8 @@ import (
 
 const maxDamage = 100
 
-func hullDrag(damage int) int          { return damage / 10 * 5 }
-func (gs *GameState) hullPenalty() int { return hullDrag(gs.damage) }
 func (gs *GameState) repairCost() int {
-	cost := (gs.damage + 9) / 10
+	cost := (gs.flagship.Damage() + 9) / 10
 	if cost > 1 && gs.company.holder(bosun) != nil {
 		cost--
 	}
@@ -21,10 +19,10 @@ func (gs *GameState) repairCost() int {
 }
 
 func (gs *GameState) hullLabel() string {
-	if gs.hullPenalty() == 0 {
-		return fmt.Sprintf("Hull %d%% · No drag", maxDamage-gs.damage)
+	if gs.flagship.Drag() == 0 {
+		return fmt.Sprintf("Hull %d%% · No drag", gs.flagship.H)
 	}
-	return fmt.Sprintf("Hull %d%% · Speed -%d%%", maxDamage-gs.damage, gs.hullPenalty())
+	return fmt.Sprintf("Hull %d%% · Speed -%d%%", gs.flagship.H, gs.flagship.Drag())
 }
 
 // Only actual movement at full sail across a shallow cell wears the hull.
@@ -32,12 +30,12 @@ func (gs *GameState) checkHull() {
 	if gs.inScene() { // The battle ended this tick, so the ship is stopped.
 		return
 	}
-	if gs.damage >= maxDamage || !gs.player.MovedThisTick() || gs.player.GetSail() != sailing.SailFull || gs.world.GetPositionType(gs.player.GetPos()) != common.TerrainTypeShallowWater {
+	if gs.flagship.H <= 0 || !gs.player.MovedThisTick() || gs.player.GetSail() != sailing.SailFull || gs.world.GetPositionType(gs.player.GetPos()) != common.TerrainTypeShallowWater {
 		return
 	}
-	gs.damage++
-	if gs.damage == 1 || gs.damage%10 == 0 || gs.damage == 95 {
-		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Shoals · Hull %d%%", maxDamage-gs.damage))})
+	gs.flagship.H--
+	if gs.flagship.H == 99 || gs.flagship.H%10 == 0 || gs.flagship.H == 5 {
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Shoals · Hull %d%%", gs.flagship.H))})
 		gs.interrupt(Stop{Reason: stopDanger, Text: "Shoals damage the hull · Use half sail (2) in shallow water"})
 	}
 }
@@ -52,13 +50,13 @@ func (gs *GameState) repairHull() {
 		return
 	}
 	gs.hold.Gold -= cost
-	gs.damage = 0
+	gs.flagship.H = 100
 	gs.record(logEntry{Event: "Hull repaired", Gold: -cost})
 }
 
 func (gs *GameState) repairRow() overlayRow {
 	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
-	if gs.damage > 0 {
+	if gs.flagship.H < 100 {
 		cost := gs.repairCost()
 		reason := gs.purchaseReason(cost)
 		r.accentColor = colorWarn
@@ -69,7 +67,7 @@ func (gs *GameState) repairRow() overlayRow {
 }
 
 func (gs *GameState) checkLoss() {
-	if !gs.captainLost && gs.damage < maxDamage && gs.stores.Morale > 0 {
+	if !gs.captainLost && gs.flagship.H > 0 && gs.stores.Morale > 0 {
 		return
 	}
 	gs.interrupt(Stop{Level: stopScreen, Reason: stopLoss})
@@ -103,7 +101,7 @@ func (gs *GameState) lossScreen() overlayScreen {
 	if gs.captainLost {
 		cause = "The captain died of an untreated wound"
 		advice = "No fit first mate. Keep one above 30 health in Crew (K)."
-	} else if gs.damage >= maxDamage {
+	} else if gs.flagship.H <= 0 {
 		cause = "The ship broke up in the shoals"
 		advice = "Hull integrity reached zero. Use half sail in shallows and repair at port."
 		if gs.foundered {
@@ -119,7 +117,7 @@ func (gs *GameState) lossScreen() overlayScreen {
 	return overlayScreen{icon: skullIcon, title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{
 		{kind: rowCallout, text: cause, subtext: advice, accentColor: colorDanger},
 		{kind: rowKPI, kpis: []kpiCell{
-			{label: "HULL", value: fmt.Sprintf("%d%%", maxDamage-gs.damage), color: colorText},
+			{label: "HULL", value: fmt.Sprintf("%d%%", gs.flagship.H), color: colorText},
 			{label: "MORALE", value: fmt.Sprint(gs.stores.Morale), color: colorText},
 			{label: "WAGES OWED", value: fmt.Sprintf("%dg", gs.stores.Arrears), color: colorText},
 		}},

@@ -359,7 +359,7 @@ func TestLossKeepsTheLastSave(t *testing.T) {
 	dir := t.TempDir()
 	gs := career(t, dir)
 	before := files(t, dir)
-	gs.damage = maxDamage
+	gs.flagship.H = 0
 	gs.checkLoss()
 	gs.autosave()
 	press(gs, "G", "Escape", "ctrl+q", "Escape")
@@ -502,7 +502,7 @@ func TestIdleWindowSavesNothing(t *testing.T) {
 func TestLastHarbourAsksAfterALoss(t *testing.T) {
 	keepView(t)
 	gs := career(t, t.TempDir())
-	gs.damage = maxDamage
+	gs.flagship.H = 0
 	gs.checkLoss()
 	press(gs, "H")
 	if (1+gs.month()) != 3 || !strings.Contains(gs.activeNotice(), "Press H again") {
@@ -569,7 +569,7 @@ func TestClockGoingBack(t *testing.T) {
 func TestLeavingTheCreatorKeepsContinue(t *testing.T) {
 	keepView(t)
 	gs := career(t, t.TempDir())
-	gs.damage = maxDamage
+	gs.flagship.H = 0
 	gs.checkLoss()
 	press(gs, "C", "N", "Escape")
 	if ViewType != world.ViewTypeTitle || gs.latest() == nil {

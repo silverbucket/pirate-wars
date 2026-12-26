@@ -89,7 +89,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 		title = "Voyage lost"
 		if gs.captainLost {
 			cause += " · Died of wounds"
-		} else if gs.damage >= maxDamage {
+		} else if gs.flagship.H <= 0 {
 			cause += " · Shipwreck"
 		} else {
 			cause += " · Desertion"

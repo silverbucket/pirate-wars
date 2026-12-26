@@ -240,7 +240,7 @@ func (c *shipCompany) leadership() int { return min(5, c.favors()) }
 
 func (gs *GameState) baseSailing() sailing.Config {
 	cfg := gs.sailingCfg
-	cfg.HullSpeed *= 1 - float64(gs.hullPenalty())/100
+	cfg.HullSpeed = gs.flagship.BaseSpeed(cfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus)
 	if gs.company.Hands > 0 {
 		cfg.HullSpeed *= gs.company.sailFactor(gs.company.readyHands())
 		if gs.stores.Morale < lowMorale {

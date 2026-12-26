@@ -42,7 +42,7 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 | Other ships' intent | `cmd/npc/engagement.go` `Engagement` | One per tick, only for the ship fighting you | **Replace** with an intent on each ship |
 | Customs cutter | `customs.go` `cutter`, `cutterID` | One ship with its own type. 42 uses in 16 files [measured]. | **Leave until 06 replaces it**, then delete |
 | Trading sloop | `fleet.go` `tradeSloop` | Another ship type of its own | **Wrap**, then move to the shared ship record |
-| Player's ship | `Avatar`, `hold`, `damage`, `company`, `sailingCfg` | One ship spread over five places. Fine sails change the *sea's* config, and other ships undo it (`customs.go` `moveCutter`). | **Refactor** before the brig |
+| Flagship and traders | `cmd/ship`, `main.go`, `cmd/npc/npc.go` | TP-6 part one shares hulls, condition and fittings. Fine sails affect only the fitted ship. Saves still use the existing damage and sail fields. | **Next** save whole ships and their IDs |
 | Ship identity | `cmd/common/common.go` `GenID` | ID is the spawn tile. A ship created later could collide. | **Replace** with a saved counter |
 | History | `captains_log.go` `record` | Event type is display text. `restore` counts deliveries from it. | **Wrap**, move counts out of the text |
 

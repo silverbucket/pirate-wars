@@ -519,11 +519,11 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 
 	var actions []overlayAction
 	switch {
-	case gs.hold.FineSailsPurchased:
+	case gs.flagship.Fittings.FineSails:
 		rows = append(rows, overlayRow{
 			kind:        rowCallout,
 			text:        "Fine Sails",
-			subtext:     fmt.Sprintf("+%.2f base hull speed permanently fitted to your galleon.", bonus),
+			subtext:     fmt.Sprintf("+%.2f base hull speed permanently fitted to your ship.", bonus),
 			badge:       "FITTED",
 			badgeColor:  colorGood,
 			badgeBg:     colorGoodBg,
@@ -579,8 +579,8 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 // buyFineSails applies the shipwright refit if it is affordable and unfitted,
 // or reports why it cannot be fitted.
 func (gs *GameState) buyFineSails() {
-	if gs.hold.FineSailsPurchased {
-		gs.setNotice("Fine sails are already fitted to your galleon.")
+	if gs.flagship.Fittings.FineSails {
+		gs.setNotice("Fine sails are already fitted to your ship.")
 		return
 	}
 	if reason := gs.purchaseReason(gs.economyCfg.SailUpgradeCost); reason != "" {
@@ -588,9 +588,8 @@ func (gs *GameState) buyFineSails() {
 		return
 	}
 	gs.hold.Gold -= gs.economyCfg.SailUpgradeCost
-	gs.hold.FineSailsPurchased = true
+	gs.flagship.Fittings.FineSails = true
 	gs.record(logEntry{Event: fittedSails, Gold: -gs.economyCfg.SailUpgradeCost})
-	gs.sailingCfg.HullSpeed += gs.economyCfg.SailUpgradeHullBonus
 }
 
 // openDockPage switches which dock page is showing.

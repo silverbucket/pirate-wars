@@ -72,13 +72,13 @@ func TestEarnedChallengeSurvivesOlderSaveAndRestart(t *testing.T) {
 	for _, key := range []string{"Enter", "S", "4", "Enter"} {
 		gs.handleKeyPress(key)
 	}
-	if ViewType != world.ViewTypeMainMap || gs.hold.Gold != 0 || gs.damage != 40 || gs.company.Hands != 6 || gs.mealsLeft() != 2 {
+	if ViewType != world.ViewTypeMainMap || gs.hold.Gold != 0 || gs.flagship.H != 60 || gs.company.Hands != 6 || gs.mealsLeft() != 2 {
 		t.Fatal("wrong challenge resources after restart")
 	}
 	if err := gs.saveVoyage(path); err != nil {
 		t.Fatal(err)
 	}
-	if err := gs.loadVoyage(path); err != nil || gs.hold.Gold != 0 || gs.damage != 40 || gs.mealsLeft() != 2 || !gs.unlocks.hardship {
+	if err := gs.loadVoyage(path); err != nil || gs.hold.Gold != 0 || gs.flagship.H != 60 || gs.mealsLeft() != 2 || !gs.unlocks.hardship {
 		t.Fatal("challenge reset on reload")
 	}
 }

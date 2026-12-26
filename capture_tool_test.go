@@ -180,7 +180,7 @@ func TestMain(m *testing.M) {
 				gs.beginBattleVoyage()
 				ship := gs.quarry()
 				ship.AppointCaptain("First Mate Shauntelle \"Soft Heart\" Woolworth of Isle of Klappertown Harbour")
-				gs.damage = maxDamage
+				gs.flagship.H = 0
 				gs.loseBattle(ship, "")
 				gs.sceneAge = 1000
 			}},
@@ -335,7 +335,7 @@ func TestMain(m *testing.M) {
 				}
 			}},
 			{name: "27-stores", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("U") }},
-			{name: "28-loss", setup: func(gs *GameState) { *gs = *base(); gs.damage = maxDamage; gs.checkLoss() }},
+			{name: "28-loss", setup: func(gs *GameState) { *gs = *base(); gs.flagship.H = 0; gs.checkLoss() }},
 			{name: "29-letter", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("J") }},
 			{
 				name: "01-harbour-start",

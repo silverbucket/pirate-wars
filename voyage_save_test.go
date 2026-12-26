@@ -93,7 +93,7 @@ func TestResumePassage(t *testing.T) {
 	for range 120 {
 		b.advanceTravel(60)
 	}
-	if !b.paused || b.job != a.job || !b.job.accepted || !b.hold.FineSailsPurchased || !reflect.DeepEqual(a.snapshot(), b.snapshot()) {
+	if !b.paused || b.job != a.job || !b.job.accepted || !b.flagship.Fittings.FineSails || !reflect.DeepEqual(a.snapshot(), b.snapshot()) {
 		t.Fatal("resume changed the saved passage")
 	}
 	b.handleKeyPress("Space")

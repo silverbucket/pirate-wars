@@ -43,7 +43,7 @@ func TestReserveProtectsRefitsAndHiring(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.openDock(gs.adjacentDockTown())
 	gs.stores.Reserve = true
-	gs.damage = 20
+	gs.flagship.H = 80
 	for _, order := range []struct {
 		name string
 		cost int
