@@ -10,7 +10,7 @@ Everything the game does today, with the keys to do it. New here? Start with the
 | [Watch orders](#watch-orders) | [Safe passage](#safe-passage) | [Helm specializations](#helm-specializations) |
 | [Following a merchant](#following-a-merchant) | [Taking sides](#taking-sides) | [Training and promotion](#training-and-promotion) |
 | [Sails on the horizon](#sails-on-the-horizon) | [Sailing for help](#sailing-for-help) | [Galley and endurance](#galley-and-endurance) |
-| [Keybindings](#keybindings) | | [Orders and wages](#quartermaster-orders-and-wage-reserves) |
+| [Keybindings](#keybindings) | [Taking ships](#taking-ships) | [Orders and wages](#quartermaster-orders-and-wage-reserves) |
 | [Replay an opening](#replay-an-opening) | | [Trading sloop](#trading-sloop), [home port](#home-port), [hideout](#beach-hideout) |
 
 ## Overview
@@ -249,6 +249,8 @@ least one hand on each ship.
 | Brig | 16 | 45 | 12 | 40 |
 | Merchantman | 14 | 35 | 8 | 100 |
 | Frigate | 35 | 90 | 24 | 60 |
+
+<img src="screenshots/ships-crossing.jpg" width="640" alt="Your sloop and a captured brig lie side by side while boats row hands across">
 
 Then give her an order:
 
