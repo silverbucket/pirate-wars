@@ -20,8 +20,7 @@ import (
 func openWater(t *testing.T, hull ship.HullID) *GameState {
 	t.Helper()
 	gs := pirateReach(t)
-	gs.npcs.SetPirate(nil)
-	gs.pirate = nil
+	onlyPirate(gs, nil)
 	gs.hold.Cargo = economy.NewCargoHold(gs.hold.Cargo.Capacity())
 	foe := stageTrader(t, gs, 12)
 	p := foe.Passage()
@@ -298,6 +297,18 @@ func TestDamagedFleetSaveIsRefused(t *testing.T) {
 		spoil(s.Prizes[0])
 		if _, err := s.restore(gs.logger); err == nil {
 			t.Errorf("%s was accepted", name)
+		}
+	}
+}
+
+// Eight hands must not sail a brig worse under your own command than under
+// somebody else's.
+func TestTakingCommandNeverSlowsAShip(t *testing.T) {
+	for _, hull := range []ship.HullID{ship.Brig, ship.Merchantman, ship.Frigate} {
+		own := shipCompany{Hands: 8, hull: hull}
+		taken := prizeShip{Vessel: ship.Ship{Hull: hull}, Hands: 8}
+		if got, want := own.sailFactor(8), taken.crewShare(); got != want {
+			t.Errorf("%v: %.2f under you, %.2f under a prize crew", hull, got, want)
 		}
 	}
 }

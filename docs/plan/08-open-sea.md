@@ -57,55 +57,33 @@ The steps add up and stop at green and able. The hail reads: `Able captain · Wi
 
 ### OS-1b · Taking a ship
 
-**The owner's rule (D14): you can take a beaten ship if you have enough crew to manage both ships, and a hero to put in command of her.**
+**The owner's rule (D14): you can take any beaten ship, even one bigger than yours. Taking ships and building a fleet is the fun. Make it playable first and balance it later.** This replaces the first draft, which asked for both ships' full crews and an officer in command, and never let a sloop take a brig.
 
-When a captain strikes or is boarded, the prize page gains a choice above the cargo:
+**Playable now.** Beating a trader adds a fourth choice, *Take the brig herself*. Beating a pirate offers the ship with the loot. Both ships then lie side by side on the water and boats carry hands between them. The page works like this:
 
-```text
-MARIGOLD, SLOOP     Hull 58 · Sails 41 · 9 cloth aboard
+- **One hand can sail any ship, slowly.** Speed rises from half with an empty deck to full at the hull's minimum. Damage costs at most a quarter of her speed, because her hands patch what they can.
+- **She can sail straight to the nearest port.** The page names the port, the days and the yard's price before you cast off. The yard mends her when she arrives and you pay it when you collect her.
+- **Or she sails in your wake.** The slowest ship sets the pace.
+- **You can take command of her** whenever she lies alongside. Your old ship stays in the fleet.
+- **No officer is needed.** An officer in command could make her faster or safer later. They should be a reason to want one, not a lock.
 
-[Take the ship]      Hailey commands · 8 hands go · 9 stay with you
-[Take the cargo]     4 cloth. She sails on with the rest.
-[Share it]           3 cloth, 1 to the crew
-[Send her home]      They will remember it
-```
+**What it costs today:** pay and food for every hand, fewer hands on your own guns, and the yard's bill.
 
-All of these must be true. If one isn't, show the button disabled with the first missing reason:
+**Left for later:** extra standing and infamy for seizing a ship, ships of her flag that recognise her, and hands from her crew who join you.
 
-| Need | Reason shown |
-| --- | --- |
-| Ready hands for both ships at their hull minimums: yours plus hers | "Needs 8 to sail her and 8 to sail yours. You have 14." |
-| An officer aboard, fit, with no untreated wound, who trusts you enough to take a command (trust 3, the existing rule for the company sloop) | "Nobody aboard is ready for a command." or "Hailey is hurt." |
-| No second ship already | "You already have a second ship. Send one of them home first." |
-| Her hull above 20 | "She won't last the passage." |
+### OS-1c · Living with a fleet
 
-This limits itself without a special rule. A sloop carries 20 hands, so a full sloop can take a sloop (8 + 8) and never a brig (8 + 16). You need a brig to take a brig. That protects the first savings goal, which was the reason [03](03-economy-ships.md) deferred captured flagships.
+There is no limit on ships. Each is a real `ship.Ship` with her own hold, guns, damage and hands. The 12g trading sloop keeps its own page and orders.
 
-What it costs you:
+| Order | What she does | State |
+| --- | --- | --- |
+| Sail with me | Follows. Her hold is open to you when alongside. | playable |
+| Nearest port | Sails there, is mended and waits at the quay. | playable |
+| Sell her | 40% of list price times hull left, at any port. | playable |
+| Any port | Takes her cargo to a port you choose. | planned |
+| Trade | Runs loads by the news her port has (OS-3). An officer keeps a tenth. | planned |
 
-- **Guns now.** Hands who sail the prize don't man your guns. The page shows your new first reload time.
-- **The officer's post.** Their post falls empty while they command her, as it does when they sail the company sloop today. A Gunner in command of a prize isn't loading your guns.
-- **The law.** Seizing a ship is worse than a toll. Add a row to 06's table: a further −20 standing and +25 infamy on top of using force. Ships of her flag who know the hull recognise her until a yard repaints her (8g, one month at the berth).
-- **Her captain.** You settle their fate on [the page before](02-battle-drama.md), and taking the ship doesn't change it. A captain you let go has already left in the boat. They keep their name and return later in another ship, remembering that you took this one.
-
-Her crew: up to a fifth of the fit survivors join you, by the existing rule in [04](04-crew.md). They count for the *next* prize, never toward the hands this one needs.
-
-### OS-1c · Living with two ships
-
-A prize uses the company's one second-ship slot, with the orders the company sloop already has. **She's a real hull**, with the hold, guns, damage and hands of a `ship.Ship`. The 12g company sloop with its five spaces becomes a *tender* and shares the slot. One second ship at a time. No fleets.
-
-| Order | What she does |
-| --- | --- |
-| Follow | Keeps in company, slower ship sets the pace. Her hold is open to you when alongside. |
-| Sail for a port | Takes her cargo there and waits for you at the berth. |
-| Trade | Runs loads by the news her port has (OS-3), and her officer keeps a tenth. |
-| Sell her | Sails to a yard that will buy her. 03's prices: 40% of list in a court that accepts the prize, 25% at a pirate fence, times hull left. |
-
-At any yard with both ships alongside you can **shift your flag**: take command of the prize and give the old ship to the officer. Hands must meet both minimums again. Nothing else changes hands without being shown.
-
-Battles stay one against one, so she stands off when you fight. Pirates judge the pair by the ship they can catch. If a pirate takes her without you in sight, hear about it at the next port with news. The officer comes back by [CA-4](05-career.md)'s rescue rules, hurt and with less trust, and never dies unseen (D10).
-
-Pay and food count every hand on both ships. Show the monthly bill before taking her. A second ship that earns nothing should feel expensive in the second month.
+Battles stay one against one, so your other ships stand off when you fight. **Nothing attacks a ship on her own passage yet.** When pirates can take her, tell the player at the next port with news, and never kill an officer unseen (D10).
 
 ### OS-2 · Traders who roam
 
@@ -212,8 +190,8 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 **The road to one.** At about 90g the shipwright starts showing what's missing. At the yard you see hold 20 → 40, guns 6 → 12, slots 1 → 2, hands needed 16, monthly bill before and after, and the purse left over. Three ways to pay:
 
 1. *Trade in the sloop.* 120g less the credit for her hull.
-2. *Keep both.* Full price. An officer takes the sloop with 8 hands as your second ship (OS-1c), so you need 24 hands and somebody to trust.
-3. *Take one.* Beat a brig and hold her with 16 hands to spare. From a sloop that can't be done. From a brig it can.
+2. *Keep both.* Full price. The sloop stays in your fleet (OS-1c).
+3. *Take one.* Beat a brig, from any ship, and send a few hands across (OS-1b). This works today.
 
 **Who sails what.** Every hull is a `ship.Ship` already. Give the traffic a mix:
 
@@ -239,8 +217,8 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | --- | --- |
 | [01](01-naval-combat.md) | Nothing in the rules of the duel. Demand the ship gives a second reason to fight. |
 | [02](02-battle-drama.md) | The prize page gets *Take the ship* now, no longer a later layer. |
-| [03](03-economy-ships.md) | Its two-ended routes and three always-fresh reports are replaced by OS-2 and OS-3. ES-6 sells a prize through OS-1c, with an officer aboard. |
-| [04](04-crew.md) | Officers command prizes. Hull minimums for both ships. |
+| [03](03-economy-ships.md) | Its two-ended routes and three always-fresh reports are replaced by OS-2 and OS-3. ES-6 sells a prize through OS-1c. |
+| [04](04-crew.md) | Officers may command prizes later. Nothing needs one. |
 | [05](05-career.md) | A captain's first own prize is worth a line in the career. Renown for it is 05's to price. |
 | [06](06-world-people.md) | WP-1's stop rule, *no second pirate until a player can escape under sail*, has a scripted answer: the run from Crane works. The owner asked for more on 26 December. Pirates keep price news to themselves. Traders carry enough of it. |
 | [07](07-technical.md) | New save fields are optional. Older careers load and start roaming. |
@@ -250,8 +228,8 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | Step | Needs | Scope | Script acceptance | Stop rule |
 | --- | --- | --- | --- | --- |
 | **OS-1a** | – | Nerve, its reasons in the hail, demand the ship | The table above within 5 points on seeds 1–12. The answer shown always matches the answer given. | If raiding earns under 5g a month over 40 seeds, lower nerve before touching prices |
-| **OS-1b** | OS-1a | Take a struck ship with crew and an officer | 15 hands can't, 16 can. No officer, hurt officer and second ship each refuse. Hands and people add up across a reload. | If taking her is right every time, raise the hands she needs |
-| **OS-1c** | OS-1b, ES-4 for shifting the flag | Orders, sale, tender, loss of the second ship | Every order survives a reload. One sale, one receipt. | If two ships always out-earn one well-sailed ship, cut Trade first |
+| **OS-1b** | – | Take any beaten ship, with any crew you can spare | A sloop takes a brig and meets her in port. Hands and goods add up across a reload. | If the fleet is worth more than its pay from the first month, raise pay or the yard's price before adding locks |
+| **OS-1c** | OS-1b, ES-4 for shifting the flag | Orders, sale, loss of a ship out of sight | Every order survives a reload. One sale, one receipt. | If a fleet always out-earns one well-sailed ship, cut Trade first |
 | **OS-2** | – | Roaming traders | Over a year at least half the traders call at four or more ports. No more ships stuck than before. Tick time within budget. Freight still earns 8g a month over ES-3's 40 seeds. | If freight falls under 8g, raise the margin a captain wants before touching prices |
 | **OS-3** | OS-2 | Boards, reports, Buy and Sell on every screen | News only moves on ships. Never younger than its sighting. A reload changes nothing. | If the median port knows fewer than six others after a year, let ships carry more |
 | **OS-4** | OS-3 | Two letters, never straight back | Following long letters docks at ten or more ports in 20 legs on most of 20 seeds. Letters still earn less than freight. | If the long letter is never worth it, raise the first-visit bonus only |

@@ -31,6 +31,7 @@ func helpScreenSections() []helpSection {
 			{"T", "Track and steer yourself. T at sea ends any pursuit."},
 			{"S / I", "In the spyglass, shadow at 2–3 tiles or intercept and pause."},
 			{"H", "Hail. D demands, F battles, C claims."},
+			{"Y", "Your ships, once you have taken one. At sea or in port."},
 			{"Enter / O", "Dock at a nearby port."},
 		}},
 		{title: "In port", rows: [][2]string{

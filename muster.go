@@ -174,7 +174,7 @@ func drawHand(dst *ebiten.Image, cell image.Rectangle, shirt color.Color, filled
 	}
 	fillRect(dst, cell, nrgba(120, 78, 32, 150))
 	strokeRect(dst, cell, shirt)
-	fillRoundedRect(dst, body, min(8, wide), shirt)
+	fillRoundedRect(dst, body, min(8, float32(wide)), shirt)
 	vector.DrawFilledCircle(dst, cx, top+19, head, nrgba(196, 138, 92, 255), true)
 	var scarf vector.Path
 	scarf.Arc(cx, top+18, head+.5, math.Pi, 2*math.Pi, vector.Clockwise)

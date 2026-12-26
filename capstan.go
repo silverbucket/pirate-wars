@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"pirate-wars/cmd/ship"
 )
 
 const (
@@ -19,9 +20,14 @@ func (c *shipCompany) fullWatch() int {
 }
 
 // sailFactor follows the plan: sail hands over the hull's minimum. One hand
-// can always bring the ship home.
+// can always bring the ship home. A ship bigger than a sloop follows the rule
+// for the ships you took, so taking command of one never slows her.
 func (c *shipCompany) sailFactor(ready int) float64 {
-	return min(1, float64(max(1, ready))/float64(c.fullWatch()))
+	share := min(1, float64(max(1, ready))/float64(c.fullWatch()))
+	if c.hull != ship.Sloop {
+		return leastCrew + (1-leastCrew)*share
+	}
+	return share
 }
 
 func (c *shipCompany) watchPenalty(ready int) int {

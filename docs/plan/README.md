@@ -76,10 +76,10 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 29d | OS-4 | Letters that lead somewhere | OS-3 | [playable](evidence/os-4-letters.md) |
 | 29e | OS-5 | Three pirates, and their successors | WP-6 | [playable](evidence/os-5-pirates.md) |
 | 29f | OS-6 | Something special in every far port | OS-3, OS-5 | planned |
-| 29g | OS-1b | Take a beaten ship, with crew and an officer | OS-1a | planned |
+| 29g | OS-1b | Take any beaten ship and build a fleet | – | playable |
 | 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1, OS-2, OS-3 | planned |
-| 30a | OS-7 | Brigs among the traders and pirates | ES-4, OS-2, OS-5 | planned |
-| 30b | OS-1c | Living with two ships | OS-1b, ES-4 | planned |
+| 30a | OS-7 | Brigs among the traders and pirates | ES-4, OS-2, OS-5 | brigs and merchantmen trade, the rest planned |
+| 30b | OS-1c | Living with a fleet | OS-1b, ES-4 | follow, port, sale and command playable. Trade and losses planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | playable |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | [playable](evidence/wp-1-crane.md) |
 | 33 | BD-2 | A sail on the horizon | BD-1 | playable |

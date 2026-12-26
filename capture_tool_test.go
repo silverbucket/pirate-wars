@@ -937,6 +937,7 @@ func shipShots() []shotSpec {
 		{name: "ships-muster", setup: func(gs *GameState) {
 			gs.takeCommand(take(gs, ship.Brig))
 			gs.closeShips()
+			gs.openCrew()
 			gs.openMuster()
 		}},
 		{name: "ships-quay", setup: func(gs *GameState) { dock(gs, take(gs, ship.Brig)) }},

@@ -217,13 +217,13 @@ water where you met.
 * Before you commit, the refusal says how good their captain is: green,
   steady or able. A battle takes two days. The voyage
   waits while you fight.
-* Their sloop is a match for yours. Sit still and you will lose. Get behind
-  her and fire up her stern.
+* A sloop is a match for yours, and a brig or a merchantman outguns you. Sit
+  still and you will lose. Get behind her and fire up her stern.
 * You need room for a prize and two hands fit to fight. You need a repair kit
   aboard to mend anything in the fight.
 * If she gives up or you board her, the captain comes aboard. Take the
-  prize, share it with the crew or send them home. If you sink her, her cargo
-  goes with her.
+  prize, share it with the crew, send them home or take [the ship
+  herself](#taking-ships). If you sink her, her cargo goes with her.
 * If she sinks you, takes you or you surrender, choose **3** on the
   reckoning page to keep your captain and see the cost of another ship.
 * Get clear and you both sail on. You keep the damage and so does she, until
@@ -231,6 +231,42 @@ water where you met.
 * Torn sails slow your voyage. A shipwright mends hull, sails and guns
   together.
 * Quitting takes you back to the first moment of the battle.
+
+### Taking ships
+
+Any ship you beat afloat can be yours, bigger than your own or not. Press
+**4** when her captain comes aboard. A beaten pirate's ship is yours to take
+as well, with the loot in her hold. There is no limit on how many you own.
+
+Both ships lie side by side and boats carry hands between them. **→** sends
+one over and **←** brings one back. You can always sail either ship with one
+hand, slowly. Each card shows her speed with the hands she has. You need at
+least one hand on each ship.
+
+| Hull | Hands for full speed | Berths | Guns | Hold |
+|------|---:|---:|---:|---:|
+| Sloop | 8 | 20 | 6 | 20 |
+| Brig | 16 | 45 | 12 | 40 |
+| Merchantman | 14 | 35 | 8 | 100 |
+| Frigate | 35 | 90 | 24 | 60 |
+
+Then give her an order:
+
+* **P** sends her straight to the nearest port for repairs. The page names the
+  port, the days it takes and what the yard will charge. Meet her there and
+  pay the yard with **R** to take her out.
+* **W** has her sail with you, in your wake. The slowest ship sets the pace.
+* **C** takes command of her. You, your officers and the hands on your ship
+  change places with hers, and your old ship stays in your fleet.
+* **G** takes her goods and **H** gives her yours.
+* **X** sells her in port. At sea it leaves her adrift and brings her hands back.
+* **N** turns to your next ship. **Enter** casts off.
+
+Press **Y** at sea or in port to come back to this page. You can only move
+hands and goods, or take command, while she lies alongside. The chart shows
+each ship with the days she has left. Every hand on every ship eats and draws
+pay. Only the hands on your own ship fight and count when you demand cargo.
+If you lose your ship, those sailing with you wait at the port that takes you in.
 
 ### Wounds and recovery
 
@@ -576,6 +612,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `T` | Visit the tavern from the dock menu |
 | `P` | Petition at a hostile buoy at sea or mark a lead in the tavern |
 | `V` | Estimate a course on the chart. Voyage menu at sea. S saves at once. R goes back to your last harbour. |
+| `Y` | Your ships, at sea or in port, once you have taken one. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | Open the chart at sea or visit the merchant in port |
 | `Space` | Pause or resume sailing |

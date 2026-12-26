@@ -31,10 +31,8 @@ func sloopsOnly(t testing.TB, gs *GameState) {
 	if !ok {
 		t.Fatal("unable to refit the traders")
 	}
-	if gs.pirate != nil {
-		ships.SetPirate(gs.pirate.Ship)
-	}
 	gs.npcs = ships
+	gs.setPirates(gs.pirates...)
 }
 
 func stageFreight(t testing.TB, gs *GameState, good economy.Good, amount int) *npc.Npc {
