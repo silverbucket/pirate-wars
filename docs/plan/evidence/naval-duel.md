@@ -97,6 +97,10 @@ whichever side bears, P pauses, and the fight runs at twice the rules' time. The
 rules didn't change, so the numbers above still hold. Turning through the wind
 is still slow, because the ship stops there.
 
+The owner then won a fight in 4:49 and couldn't tell: the card said only "She
+strikes!". It now says "You won!" or "You lost" first. The owner's rule is that
+sailors' terms add flavour but are never the only sign of what happened.
+
 ## What this doesn't show
 
 - **Whether anyone enjoys it**, or learns it without help. That needs people.

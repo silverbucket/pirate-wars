@@ -502,7 +502,7 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		return
 	}
 	if d.asking {
-		line := "The brig wins if you do."
+		line := "Strike your colours and the brig wins."
 		if d.now.You.R <= 20 || d.now.You.H <= 15 {
 			line = "Your crew can't take much more. The next hit may finish it."
 		}
@@ -526,13 +526,13 @@ func (d *duel) ending() (title, line string) {
 	case you.Outcome == rules.Sunk && foe.Outcome == rules.Sunk:
 		return "Nobody won", "Both ships sank in " + took + "."
 	case you.Outcome == rules.Sunk:
-		return "You lost", "Your sloop sank in " + took + ". Keep out of the red water."
+		return "You lost", "Your sloop went to the bottom in " + took + ". Keep out of the red water."
 	case you.Outcome == rules.Struck:
-		return "You lost", "You surrendered to the brig in " + took + "."
+		return "You lost", "You struck your colours to the brig in " + took + "."
 	case foe.Outcome == rules.Sunk:
-		return "You won!", "You sank the brig" + left
+		return "You won!", "You sent the brig to the bottom" + left
 	case foe.Outcome == rules.Struck:
-		return "You won!", rival + " surrendered" + left
+		return "You won!", rival + " struck their colours" + left
 	case r.Cause == rules.Escaped:
 		return "Nobody won", "The ships lost touch" + left
 	}

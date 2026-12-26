@@ -159,7 +159,7 @@ func TestDuelSaysWhoWon(t *testing.T) {
 		d.step()
 	}
 	gs.refreshActionBar()
-	if title, line := d.ending(); title != "You won!" || !strings.Contains(line, "green captain surrendered") {
+	if title, line := d.ending(); title != "You won!" || !strings.Contains(line, "green captain struck") {
 		t.Fatalf("she surrendered and the card says %q, %q", title, line)
 	}
 	checkDuelButtons(t, gs)
