@@ -152,6 +152,8 @@ func (n *Npc) SetPos(p common.Coordinates) {
 	n.avatar.SetPos(p)
 }
 
+func (n *Npc) SetHeading(f common.Facing) { n.avatar.SetHeading(f) }
+
 func (n *Npc) GetID() string {
 	return n.avatar.GetID()
 }

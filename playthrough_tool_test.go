@@ -33,6 +33,7 @@ type playthrough struct {
 	dir        string
 	wait, idle int
 	from, met  int
+	asked      int
 	shot       string
 }
 
@@ -67,7 +68,10 @@ func (p *playthrough) Update() error {
 		p.idle = 0
 	case "fight": // An able captain takes the helm until it ends.
 		if d := p.duel; d != nil && !d.fight.Done() {
-			d.paused, d.asking, d.orders = false, false, d.fight.Decide(rules.A)
+			d.paused, d.asking = false, false
+			if p.asked != d.now.Step+1 { // once a step, or the helm order is lost
+				p.asked, d.orders = d.now.Step+1, d.fight.Decide(rules.A)
+			}
 			return nil
 		}
 	case "until":

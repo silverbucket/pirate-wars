@@ -240,12 +240,23 @@ func TestBattleSettlesOnce(t *testing.T) {
 	}
 }
 
-// A claim made on the last tick of a month is worth one prize and one
+// A claim made on the last tick before payday is worth one prize and one
 // payday, however often it's loaded.
 func TestClaimAcrossMidnightAndReload(t *testing.T) {
+	const payday = 2 * economy.TicksPerMonth
 	gs := seaBattle(t)
-	gs.clock = economy.ClockAt(economy.TicksPerMonth - 1)
+	gs.clock = economy.ClockAt(payday - 1)
 	foe := gs.quarry()
+	gs.pursuit = pursuit{}
+	if text := gs.demandRow(foe).subtext; !strings.Contains(text, "Payday passes") {
+		t.Fatalf("no warning of payday: %q", text)
+	}
+	gs.clock = economy.ClockAt(economy.TicksPerMonth - 1)
+	if text := gs.demandRow(foe).subtext; strings.Contains(text, "Payday passes") {
+		t.Fatal("warned of a payday a month early")
+	}
+	gs.clock = economy.ClockAt(payday - 1)
+	gs.pursuit = pursuit{ID: foe.GetID(), Fighting: true}
 	endBattle(gs, func(_, them *rules.After) { them.Outcome = rules.Struck })
 	path := filepath.Join(t.TempDir(), "claim")
 	if err := gs.saveVoyage(path); err != nil {
@@ -271,16 +282,32 @@ func TestClaimAcrossMidnightAndReload(t *testing.T) {
 		paid := 0
 		gs.advanceTravel(60)
 		for _, e := range gs.history {
-			if e.Tick == economy.TicksPerMonth && strings.Contains(string(e.Event), "ages") {
+			if e.Tick == payday && e.Event == "Crew paid" {
 				paid++
 			}
 		}
-		if got := gs.clock.CurrentTick(); got != economy.TicksPerMonth-1+battleTicks || paid > 1 || took == 0 || gs.hold.Cargo.Total() != took {
+		if got := gs.clock.CurrentTick(); got != payday-1+battleTicks || paid != 1 || took == 0 || gs.hold.Cargo.Total() != took {
 			t.Fatalf("reload %v: tick %d, %d paydays, %d goods", reload, got, paid, gs.hold.Cargo.Total())
 		}
 		if r := gs.npcs.GetByID(foe.GetID()).Response(); r != npc.Claimed {
 			t.Fatal("she can be claimed again")
 		}
+	}
+}
+
+// Mending can leave her sounder than she began, and that win must load too.
+func TestMendedWinnerLoads(t *testing.T) {
+	gs := seaBattle(t)
+	gs.flagship.H = 35
+	foe := gs.quarry()
+	endBattle(gs, func(you, them *rules.After) {
+		you.H, them.Outcome, them.Heading = 45, rules.Struck, 180
+	})
+	if gs.flagship.H != 45 || gs.scene.Battle.Hull != 0 || foe.GetFacing() != common.FacingS {
+		t.Fatalf("hull %d, reported loss %d, her heading %v", gs.flagship.H, gs.scene.Battle.Hull, foe.GetFacing())
+	}
+	if _, err := gs.snapshot().restore(gs.logger); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -355,7 +382,7 @@ func TestOldBattleSavesOpen(t *testing.T) {
 	old = gs.snapshot()
 	old.Pursuit.Fighting, old.Pursuit.Battle = false, &oldBattle{Resolve: 4}
 	loaded, err = old.restore(gs.logger)
-	if err != nil || loaded.fighting() || loaded.pursuit != (pursuit{}) {
+	if err != nil || loaded.fighting() || loaded.pursuit != (pursuit{}) || !strings.Contains(string(loaded.history[len(loaded.history)-1].Event), "broken off") {
 		t.Fatal("a fight at a distance was not broken off", err)
 	}
 }

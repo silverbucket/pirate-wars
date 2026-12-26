@@ -446,6 +446,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.course = s.Course.clone()
+	gs.history = slices.Clone(s.History[max(0, len(s.History)-maxLogEntries):])
 	if !gs.restoreBattle() {
 		return nil, errInvalidVoyage
 	}
@@ -457,7 +458,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch
-	gs.history = slices.Clone(s.History[max(0, len(s.History)-maxLogEntries):])
 	restoredWrecks := 0
 	restoredLights := 0
 	restoredTreasure := 0

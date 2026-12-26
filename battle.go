@@ -230,7 +230,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	}
 	you, them := settled(r)
 	report := gs.reportBattle(foe)
-	report.Hull = gs.flagship.H - condition(you.H, you.Outcome)
+	report.Hull = max(0, gs.flagship.H-condition(you.H, you.Outcome)) // she may have been mended
 	report.Hurt = setup.Ships[rules.A].Ready - you.Ready
 	fought := report.Hull > 0 || report.Hurt > 0 || foe.Condition().H > int(math.Ceil(them.H)) || them.S < float64(foe.Condition().S)
 
@@ -365,6 +365,7 @@ func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
 	gs.player.SetHeading(facing(you.Heading))
 	gs.helm, gs.alongsideNpcID, gs.lastHailedNpcID = manualHelm{}, "", ""
 	foe.SetPos(place(foe.GetID(), foe.GetPos(), them.Position))
+	foe.SetHeading(facing(them.Heading))
 }
 
 // callSloop has a sloop in company make for wherever the fight ended.
@@ -476,6 +477,7 @@ func (gs *GameState) restoreBattle() bool {
 	}
 	if gs.duel == nil {
 		gs.pursuit = pursuit{}
+		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " broken off · Saved under older rules")})
 	}
 	return true
 }
