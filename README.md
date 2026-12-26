@@ -49,7 +49,8 @@ take command, and later ones open the full captain screen.
 Once you have a captain, **Enter** continues and **N** begins another. The
 title then also offers **F** for the first quay again and **Space**
 for a quick voyage. **B** opens a [practice duel](#practice-duel),
-**R** opens your saved captains and **F1** shows the controls. Pass `-seed` to choose your
+**R** opens your saved captains and **F1** shows the controls. Hover over an option
+to see what it does. Pass `-seed` to choose your
 own sea from the start. The clock stays stopped until you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and

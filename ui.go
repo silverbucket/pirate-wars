@@ -37,6 +37,7 @@ type button struct {
 	// taps, so an unavailable command does not reflow the row.
 	enabled        bool
 	disabledReason string
+	hint           string
 	hovered        bool
 	style          buttonStyle
 	action         func()
