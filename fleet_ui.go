@@ -182,8 +182,7 @@ func (gs *GameState) missionReport(atYard bool) []overlayRow {
 	} else if f.Mission == patrolMission {
 		rows = append(rows, gs.patrolRow(expenses))
 		if n := f.Sightings.count(); n > 0 {
-			last := gs.npcs.GetByID(f.Sightings[n-1])
-			rows = append(rows, overlayRow{text: "Last seen · " + last.GetName()})
+			rows = append(rows, overlayRow{text: "Last seen · " + gs.shipName(f.Sightings[n-1])})
 		}
 	} else if f.Mission == escortMission {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Escort recalled · %dg expenses", expenses), subtext: "Storm watch ended."})

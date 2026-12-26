@@ -49,6 +49,7 @@ func TestPatrolPayment(t *testing.T) {
 	if mid.Fleet.Sightings.count() != 2 {
 		t.Fatal("missing traffic")
 	}
+	fightAway(t, mid, mid.Fleet.Sightings[1], true).sloopReport(false)
 	reload(mid)
 	gs.sightTraders()
 	if gs.fleet.Sightings != mid.Fleet.Sightings {

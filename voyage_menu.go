@@ -60,7 +60,7 @@ func (gs *GameState) saveNow() {
 	case gs.saves.dir == "" || gs.saveAway() != nil:
 		gs.setNotice(storage.SaveFailed)
 	case gs.fighting():
-		gs.setNotice("Saved at the start of this battle. Break off to save again.")
+		gs.setNotice("Saved at the start of this battle.")
 	default:
 		gs.setNotice("Voyage saved.")
 	}

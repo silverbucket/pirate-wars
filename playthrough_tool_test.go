@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -21,7 +22,7 @@ import (
 // Play the real game loop in a real window from a written list of steps and
 // keep pictures. Saves go to a temporary folder, never to yours. Example:
 //
-//	PLAY="B Space 3 until:scene wait:200 shot:defeat Enter" PLAY_DIR=/tmp/shots go test -tags play -run TestPlay .
+//	PLAY="B O shot:start fight wait:60 shot:end Enter wait:200 shot:scene" PLAY_DIR=/tmp/shots go test -tags play -run TestPlay .
 //
 // Steps are a key name, wait:frames, ticks:n of the sailing
 // clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
@@ -64,14 +65,9 @@ func (p *playthrough) Update() error {
 			return nil
 		}
 		p.idle = 0
-	case "fight": // Turn until the arcs glow, fire, and repeat until it ends.
-		if ship := p.quarry(); p.fighting() && ship != nil {
-			switch p.opening(ship) {
-			case "":
-				p.handleKeyPress("F")
-			case "Turn your side to the rival":
-				p.handleKeyPress("Left")
-			}
+	case "fight": // An able captain takes the helm until it ends.
+		if d := p.duel; d != nil && !d.fight.Done() {
+			d.paused, d.asking, d.orders = false, false, d.fight.Decide(rules.A)
 			return nil
 		}
 	case "until":

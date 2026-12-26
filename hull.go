@@ -11,7 +11,7 @@ import (
 const maxDamage = 100
 
 func (gs *GameState) repairCost() int {
-	cost := (gs.flagship.Damage() + 9) / 10
+	cost := (gs.flagship.Repairs() + 9) / 10
 	if cost > 1 && gs.company.holder(bosun) != nil {
 		cost--
 	}
@@ -19,10 +19,10 @@ func (gs *GameState) repairCost() int {
 }
 
 func (gs *GameState) hullLabel() string {
-	if gs.flagship.Drag() == 0 {
+	if gs.flagship.Slowed() == 0 {
 		return fmt.Sprintf("Hull %d%% · No drag", gs.flagship.H)
 	}
-	return fmt.Sprintf("Hull %d%% · Speed -%d%%", gs.flagship.H, gs.flagship.Drag())
+	return fmt.Sprintf("Hull %d%% · Speed -%d%%", gs.flagship.H, gs.flagship.Slowed())
 }
 
 // Only actual movement at full sail across a shallow cell wears the hull.
@@ -50,17 +50,20 @@ func (gs *GameState) repairHull() {
 		return
 	}
 	gs.hold.Gold -= cost
-	gs.flagship.H = 100
-	gs.record(logEntry{Event: "Hull repaired", Gold: -cost})
+	gs.flagship.H, gs.flagship.S, gs.flagship.G = 100, 100, 100
+	gs.record(logEntry{Event: "Ship repaired", Gold: -cost})
 }
 
 func (gs *GameState) repairRow() overlayRow {
 	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
-	if gs.flagship.H < 100 {
+	if gs.flagship.Repairs() > 0 {
 		cost := gs.repairCost()
 		reason := gs.purchaseReason(cost)
 		r.accentColor = colorWarn
 		r.subtext = "Restore hull to 100%. At zero, the ship sinks."
+		if gs.flagship.S < 100 || gs.flagship.G < 100 {
+			r.subtext = fmt.Sprintf("Sails %d%% · Guns %d%% · Mends all three.", gs.flagship.S, gs.flagship.G)
+		}
 		r.buttons = []overlayAction{{label: fmt.Sprintf("Repair · %dg (R)", cost), style: btnPrimary, do: gs.repairHull, disabled: reason != "", disabledReason: reason}}
 	}
 	return r

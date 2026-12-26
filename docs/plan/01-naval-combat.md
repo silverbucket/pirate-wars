@@ -15,9 +15,11 @@ Aim for two to four minutes of unpaused play in a contested duel. A clean escape
 
 ## 2. What exists today
 
-**Built so far.** NC-1 to NC-6 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The fight can be in open water or among islands with shoals, where a ship can hide and slip away. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
+**Built so far.** NC-1 to NC-6 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The fight can be in open water or among islands with shoals, where a ship can hide and slip away.
 
-Read at `cdf1eaf`. The [roadmap](../ROADMAP.md#naval-battles) records scripted sequences.
+**NC-7 put it to sea.** After a refusal, F fights that trader in the real water around you. `battle.go` builds the fight from the voyage and brings the result home once. The voyage waits, then pays two days. The table below describes the battle it replaced, which is gone, along with the clash, boarding from the hail screen and fort fire. Merchants stand and fight. Until CA-4, losing the ship ends the voyage. Measurements are in [the duel evidence](evidence/naval-duel.md).
+
+The old battle, read at `cdf1eaf`. The [roadmap](../ROADMAP.md#naval-battles) records scripted sequences.
 
 | Code | Keep | Change or remove |
 | --- | --- | --- |
@@ -292,7 +294,7 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 
 **Narrow calculation made for this plan.** Two full 20-hand sloops, morale 80, no modifiers, stationary at 1.5 L. Round every 14 s on one side. Python `random.Random(seed)`, seeds 0–999, one draw <.95 per working gun, A then B from pre-impact state. Apply the table simultaneously with one-second flight until a strike or sink. Of 1,000 pairs, 510 ended afloat/struck, 43 afloat/sunk, 210 both struck, 126 struck/sunk, 111 both sunk. Median finish 57 s. Even the less damaged ship lost at least 68.75 H in every pair. This arithmetic omits movement, AI, orders and repairs. It tests the price of sitting still. It cannot establish balance or fun.
 
-**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4, 1500–1559 for NC-5, 1800–1859 for NC-6 in open water and 1800–1839 among islands), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
+**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4, 1500–1559 for NC-5, 1800–1859 for NC-6 in open water and 1800–1839 among islands, 1800–1847 for NC-7's even sloops), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
 
 **Run it in stages, as each part exists.**
 

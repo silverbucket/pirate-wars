@@ -65,12 +65,7 @@ func (gs *GameState) barButtonStyle(k keyItem, enabled bool) buttonStyle {
 		return btnDefault
 	}
 	switch k.label {
-	case "Broadside", "Rigging":
-		if ship := gs.quarry(); gs.fighting() && ship != nil && gs.opening(ship) == "" {
-			return btnSuccess
-		}
-	case "Break off":
-		return btnDanger
+
 	case "Dock", "Hail", "Courier letter", "Mark on chart":
 		return btnSuccess
 	case "Pause":

@@ -32,15 +32,12 @@ func (m *GameState) resolveSailingTick() {
 	m.npcs.Decide(player, battle)
 	occupancy := m.buildOccupancy()
 	var before float64
-	if !ashore {
+	if !ashore && !m.resting() {
 		before = m.moveFlagship(occupancy, m.wind.Facing != previousWind)
-		if battle.ID != "" && player.Position != m.player.GetPos() {
-			battle = m.engagement()
-		}
 	}
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle)
 	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
-	if !ashore {
+	if !ashore && !m.resting() {
 		m.resolveContacts(before, occupancy)
 	}
 }
@@ -71,9 +68,7 @@ func (m *GameState) resolveContacts(before float64, occupancy sailing.Occupancy)
 	if m.course.Active {
 		m.checkCourse()
 	}
-	if m.fighting() {
-		m.battleTick()
-	} else if m.pursuit.ID != "" {
+	if m.pursuit.ID != "" {
 		m.updatePursuit(before)
 	}
 }
@@ -135,7 +130,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 			return
 		}
 		m.alongsideNpcID = occupantID
-		if !m.fighting() && m.npcs.GetByID(occupantID) != nil && m.lastHailedNpcID != occupantID {
+		if m.npcs.GetByID(occupantID) != nil && m.lastHailedNpcID != occupantID {
 			m.setNotice("Ship alongside. Press H to hail.")
 		}
 		return

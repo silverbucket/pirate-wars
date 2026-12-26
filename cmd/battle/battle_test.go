@@ -97,7 +97,7 @@ func digest(f *Fight, seen []Moment) uint64 {
 // macOS, Linux and in the browser's WebAssembly. Record a new value only
 // when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
-	const want = "8f85b981516943ca"
+	const want = "7fb6f9b25c97cdd3"
 	h := fnv.New64a()
 	for seed := range uint64(40) {
 		r := wander(seed, 1200)

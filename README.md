@@ -82,14 +82,8 @@ for safe passage. Press **G** to accept and leave the new cargo alone,
 or make another demand and lose the offer. If your food locker is
 full, you can wait. A change of captain on either ship ends the offer.
 
-After a refusal, **Escape** lets the trader go. **J** orders a clash to
-force surrender. Check the projected hull damage and prize first. A clash
-costs two more notoriety and is unavailable if it would sink your ship
-or there is no room for a prize. Press **C** separately to claim cargo.
-
-The captain leads by default. Give an officer the Gunner post in **Crew
-(K)** and they save 6–12 points of hull, more with XP. Each clash they
-lead earns 1 XP.
+After a refusal, **Escape** lets the trader go. **F** fights them for it.
+See [naval battles](#naval-battles).
 
 ### Sails on the horizon
 
@@ -102,8 +96,8 @@ captain you once sent home.
 
 ### Practice duel
 
-Press **B** at the title. This is the new sea battle being built for the
-game. It stands apart from your voyage, and nothing in it is saved.
+Press **B** at the title. It's the same sea battle you fight on a voyage,
+against a ship you choose. Nothing in it is saved.
 
 * Hold **A/D** or the arrows to turn. She steadies when you let go. Clicking
   the water steers for it.
@@ -150,47 +144,44 @@ game. It stands apart from your voyage, and nothing in it is saved.
 
 ### Naval battles
 
-Voyages still use this older battle. Press **B** then **O** at the title to
-start a playable voyage at Crown Reef. The
-merchant has just refused your demand and its home fort is watching.
-Press **Space** when ready. In a regular voyage, hail a trader with **H**,
-demand cargo with **D** and choose **F** after a refusal. Starting a battle
-adds two notoriety. Customs can still give chase.
+Hail a trader with **H**, demand cargo with **D** and choose **F** after a
+refusal. Press **B** then **O** at the title to start a voyage at that moment.
+You sail the battle exactly as in the [practice duel](#practice-duel), on the
+water where you met.
 
-* Steer with **A/D** or the arrows and adjust sail with **W/S**. Keep the
-  rival within five tiles. Sail clear of the red circles before they close.
-* Hold **F** for a broadside or **R** to slow the rival at the cost of less
-  resolve damage. The dotted arcs turn gold when you have an opening.
-  You must move to a new tile between volleys. The weather gauge shortens
-  recovery, so watch the wind as you turn.
-* Ports with three or more tiles have forts. Within five tiles a fort
-  backs its own flag or opposes an embargoed captain. Positive standing
-  earns support against foreign traders and neutrality against local ones.
-  Green circles show friendly support. You must finish the fight yourself.
-* **Space** pauses, **V** opens the voyage menu and **T** breaks off.
-  At default speed the merchant must yield within 30 seconds. When its
-  colors come down, the captain comes aboard. Take the prize, share it
-  with the crew or send them home. If they sink you, the last pages say
-  who did it and what it cost. **Enter** turns a page.
+* Before you commit, the refusal says how good their captain is: green,
+  steady or able. A battle adds two notoriety and takes two days. The voyage
+  waits while you fight.
+* Their sloop is a match for yours. Sit still and you will lose. Get behind
+  her and fire up her stern.
+* You need room for a prize and two hands fit to fight. You need a repair kit
+  aboard to mend anything in the fight.
+* If she gives up or you board her, the captain comes aboard. Take the
+  prize, share it with the crew or send them home. If you sink her, her cargo
+  goes with her.
+* If she sinks you, takes you or you surrender, the voyage ends. The last
+  pages say who did it and what it cost, and offer your last save.
+* Get clear and you both sail on. You keep the damage and so does she, until
+  she reaches a port.
+* Torn sails slow your voyage. A shipwright mends hull, sails and guns
+  together.
+* Quitting takes you back to the first moment of the battle.
 
-### Boarding and recovery
+### Wounds and recovery
 
-After a refusal, **B** orders boarding instead of a clash. You keep your
-hull intact but take the displayed number of injuries and gain two more
-notoriety. You must have room for a prize and leave at least one hand on
-duty. **C** claims the cargo after surrender. **Escape** lets you leave.
+A First mate leads boarders in your place, and a Gunner has the guns loaded
+sooner. Each adds 6–15% to their part of the fight, more with XP. A Gunner
+earns 1 XP for a win. A First mate earns 1 XP for a ship taken by boarding.
 
-A First mate leads boarders in your place. They save one to three hands,
-more with XP, and earn 1 XP for each boarding.
-
-Boarding costs its leader 30 health. The preview names the leader and
-shows their remaining health. At 30 or below, change leaders or wait.
+A round of fighting on deck costs its leader 30 health. Anybody aboard can be
+hit by a shot, which costs 40. Nobody at 30 or below can lead. Wounded
+hands stop work until they heal.
 Each month with food aboard restores 10 health to every injured person, or
 20–30 with a Quartermaster.
 Moving someone to a different post preserves their injury.
 
-If boarding will leave the leader at 30 health or less, watch for the
-scar warning. You have one month. Press **K**, then **X** to see
+A wound that leaves somebody at 30 health or less must be treated within a
+month. Press **K**, then **X** to see
 the most urgent wound. Press **X** again to restore 30 health for one
 ration. A Quartermaster without a serious wound saves the ration.
 You can also open a person from the crew screen and treat them there. Ordinary recovery
@@ -198,7 +189,7 @@ pauses until treatment or the deadline. Missing it leaves a permanent
 scar and costs 10 maximum health, down to a floor of 40.
 
 A scarred captain or officer can die if another serious wound goes untreated.
-Check the warning before boarding. You get a final reminder a week
+You get a final reminder a week
 before the deadline. If an officer dies, their post falls vacant and you
 cannot hire them again. Open **K**, then **M** to remember the people you
 lost. **← / →** turns the pages.
@@ -583,8 +574,8 @@ closes the crew and returns you to the helm or the port page you came from.
 Able from 25, Seasoned from 55 and Veteran from 80. A month at sea adds 1, up
 to 40. A fight won adds 4, and one lost or broken off after both sides fired
 adds 3. A First mate adds 1 more. New hands arrive at 10 and pull the average
-down, so replacing people costs you what they knew. Experience doesn’t
-change battles yet.
+down, so replacing people costs you what they knew. Green hands load and board at
+92% of the usual pace, and the best at 106%.
 
 Ready hands man the sails first (8), then the guns (6), then the deck (6).
 
@@ -595,9 +586,9 @@ their story.
 | Post | What they do | Without one |
 | --- | --- | --- |
 | Navigator | Steers your routes and sails closer to the wind. Plots port routes at 1 XP. Sees traders at seven tiles instead of five | Green hands can only hold a heading |
-| Gunner | Saves 6–12 hull in a clash | You lead the guns |
+| Gunner | Guns load 6–15% faster in battle | You lead the guns |
 | Bosun | Uses a repair kit each month. Bigger port repairs cost 1 gold less | Nobody mends at sea |
-| First mate | Leads boarders and saves 1–3 hands. Payday lifts morale 3 more. Trains hands faster. Takes over if you fall | The voyage ends with you |
+| First mate | Leads boarders, who fight 6–15% harder. Payday lifts morale 3 more. Trains hands faster. Takes over if you fall | The voyage ends with you |
 | Quartermaster | Heals 2–3 hands a month, improves meals, stocks food as you leave port and finds a second letter for a share. Hunger and missed pay cost less morale | One hand heals a month |
 
 A sloop has room to fill three of the five posts, so each choice leaves
@@ -754,7 +745,7 @@ See the [vision](docs/VISION.md), [game design](docs/GAME_DESIGN.md) and [playab
 * Engage with NPCs
 * Improved NPC AI
 * Hire/Dig channels pathways?
-* ~~Harbour forts~~
+* Harbour forts (return with NC-8)
 * ~~Don't allow overlap of ships (collision detection)~~
 * ~~Wind direction determines ease of travel~~ (consume more food when going against wind)
 

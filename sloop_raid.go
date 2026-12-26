@@ -73,7 +73,7 @@ func (gs *GameState) validRaid() bool {
 		return f.Units == 0 && (f.Delivered || f.ReturnPort != "" || f.RaidIssuer == "" || gs.commission == f.RaidIssuer)
 	}
 	ship := gs.npcs.GetByID(f.RaidShip)
-	return ship != nil && f.RaidIssuer != "" && ship.GetFlag() == rivalFlag(f.RaidIssuer) && (!f.Delivered || f.Units == 0 || gs.company.Away.XP > 0)
+	return gs.knownShip(f.RaidShip) && f.RaidIssuer != "" && (ship == nil || ship.GetFlag() == rivalFlag(f.RaidIssuer)) && (!f.Delivered || f.Units == 0 || gs.company.Away.XP > 0)
 }
 
 func (gs *GameState) raidReport(expenses int) []overlayRow {
@@ -98,7 +98,7 @@ func (gs *GameState) raidReport(expenses int) []overlayRow {
 	}
 	rows := []overlayRow{{kind: rowCallout, icon: shipIcon, text: title, subtext: detail}}
 	if f.RaidShip != "" {
-		rows = append(rows, overlayRow{text: gs.npcs.GetByID(f.RaidShip).GetName()})
+		rows = append(rows, overlayRow{text: gs.shipName(f.RaidShip)})
 	}
 	return rows
 }

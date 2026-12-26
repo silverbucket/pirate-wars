@@ -67,7 +67,7 @@ func (s *ship) sailing() float64 {
 }
 
 func (s *ship) gunning() float64 {
-	return min(1, float64(s.at[Guns])/float64(hulls[s.hull].guns))
+	return min(1, float64(s.at[Guns])/float64(hulls[s.hull].guns)) * orOne(s.drill)
 }
 
 // canMend reports that a duty would find something to do.

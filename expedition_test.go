@@ -95,6 +95,9 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	}
 	reload(beach)
 	keys("Enter", "1", "2")
+	if g := fightAway(t, gs.snapshot(), "", false); g.trip.Due != 0 {
+		t.Fatal("the party is still ashore after a fight elsewhere")
+	}
 	tick(1)
 	if gs.trip.Due != 0 || gs.stores.Food != 3 || gs.landing() == nil || gs.stores.Kits != 0 {
 		t.Fatal("recall should spend only packed meals")

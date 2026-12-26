@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/npc"
@@ -35,18 +36,12 @@ func pageText(p scenePage) string {
 
 func sink(t *testing.T, fort bool) *GameState {
 	t.Helper()
-	gs := crownReefBattle(t)
+	gs := seaBattle(t)
 	gs.hold.Cargo.Add(gs.quarry().TraderGood(), 3)
-	gs.flagship.H = 1
-	hit := danger{From: gs.quarry().GetPos(), At: gs.player.GetPos(), Ticks: 1}
-	gs.handleKeyPress("3")
-	if fort {
-		hit.From = gs.nearFort(gs.quarry()).port.GetPos()
-		gs.pursuit.Battle.Shore = hit
-	} else {
-		gs.pursuit.Battle.Enemy = hit
+	endBattle(gs, func(you, _ *rules.After) { you.H, you.Outcome = 0, rules.Sunk })
+	if fort { // from a save made when forts joined in
+		gs.scene.Battle.Fort = gs.adjacentDockTown().GetName()
 	}
-	gs.processTick()
 	if ViewType != world.ViewTypeScene || gs.scene.Kind != defeatScene || gs.flagship.H != 0 {
 		t.Fatalf("no defeat scene: view %d, scene %q, damage %d", ViewType, gs.scene.Kind, gs.flagship.Damage())
 	}
@@ -55,10 +50,8 @@ func sink(t *testing.T, fort bool) *GameState {
 
 func strike(t *testing.T) *GameState {
 	t.Helper()
-	gs := crownReefBattle(t)
-	gs.pursuit.Battle.Resolve = 1
-	gs.pursuit.Battle.Volley = 1
-	gs.processTick()
+	gs := seaBattle(t)
+	endBattle(gs, func(_, them *rules.After) { them.Outcome = rules.Struck })
 	if ViewType != world.ViewTypeScene || gs.scene.Kind != victoryScene || gs.pursuit != (pursuit{}) {
 		t.Fatal("no victory scene")
 	}
@@ -70,7 +63,7 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 	r := gs.scene.Battle
 	rival := gs.npcs.GetByID(r.Rival)
 	first := pageText(gs.currentScenePage())
-	for _, fact := range []string{rival.GetName(), rival.GetFlag() + " merchant", "off " + gs.nearFort(rival).port.GetName(), r.prize()} {
+	for _, fact := range []string{rival.GetName(), rival.GetFlag() + " merchant", r.Place, r.prize()} {
 		if !strings.Contains(first, fact) {
 			t.Errorf("defeat leaves out %q:\n%s", fact, first)
 		}
@@ -93,14 +86,14 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 
 	fort := sink(t, true)
 	text := pageText(fort.currentScenePage())
-	if !strings.Contains(text, "guns of "+fort.nearFort(fort.npcs.GetByID(fort.scene.Battle.Rival)).port.GetName()) || !strings.Contains(text, fort.scene.Battle.Captain) {
+	if !strings.Contains(text, "guns of "+fort.scene.Battle.Fort) || !strings.Contains(text, fort.scene.Battle.Captain) {
 		t.Error("the fort sank you, but the scene does not say so:\n" + text)
 	}
 }
 
 func TestOtherLossesKeepTheirCause(t *testing.T) {
-	gs := crownReefBattle(t)
-	gs.handleKeyPress("T")
+	gs := seaBattle(t)
+	endBattle(gs, nil)
 	gs.flagship.H = 0
 	gs.checkLoss()
 	if ViewType != world.ViewTypeLoss || !strings.Contains(gs.lossScreen().rows[0].text, "shoals") {
@@ -268,7 +261,7 @@ func TestDamagedSceneRejected(t *testing.T) {
 }
 
 func TestWordingDoesNotRepeat(t *testing.T) {
-	gs := crownReefBattle(t)
+	gs := seaBattle(t)
 	var picks []int
 	for range 9 {
 		picks = append(picks, gs.wording("roll", len(rollLines)))
@@ -348,7 +341,7 @@ func TestSceneTextFits(t *testing.T) {
 		for i := range 3 {
 			for _, gs := range []*GameState{lost, won} {
 				b := &gs.scene.Battle
-				b.Captain, b.Place, b.Flag, b.Share, b.Hull = name, place, "English", 12, 99
+				b.Captain, b.Place, b.Flag, b.Share, b.Hull, b.Hurt = name, place, "English", 12, 99, 88
 				for slot := range gs.scene.Picks {
 					gs.scene.Picks[slot] = i
 				}
@@ -358,6 +351,11 @@ func TestSceneTextFits(t *testing.T) {
 				lost.scene.Page = 0
 				checkFit(t, lost.currentScenePage())
 			}
+			for _, loss := range []rules.Outcome{rules.Struck, rules.Captured} {
+				lost.scene.Battle.Fort, lost.scene.Battle.Loss = "", string(loss)
+				checkFit(t, lost.currentScenePage())
+			}
+			lost.scene.Battle.Loss = ""
 			lost.scene.Page = 1
 			checkFit(t, lost.currentScenePage())
 			won.bounty.Ship = won.scene.Battle.Rival
@@ -398,25 +396,6 @@ func TestClickingThroughCannotAnswer(t *testing.T) {
 	}
 }
 
-func TestWinningTickCannotSink(t *testing.T) {
-	gs := crownReefBattle(t)
-	start := gs.player.GetPos()
-	for _, at := range gs.world.GetAdjacentCoords(start) {
-		gs.world.SetPositionType(at, common.TerrainTypeShallowWater)
-	}
-	gs.handleKeyPress("1")
-	gs.player.AccumulateSpeed(0.99)
-	gs.pursuit.Battle.Resolve, gs.pursuit.Battle.Volley = 1, 1
-	gs.flagship.H = 1
-	gs.processTick()
-	if gs.player.GetPos() == start || gs.scene.Kind != victoryScene {
-		t.Fatal("setup: the ship did not win while crossing the shoal")
-	}
-	if gs.flagship.H <= 0 {
-		t.Fatal("the shoals sank the winner")
-	}
-}
-
 // The way back from a defeat is the battle's first moment or the last port.
 func TestDefeatOffersSavesThatExist(t *testing.T) {
 	keepView(t)
@@ -434,8 +413,7 @@ func TestDefeatOffersSavesThatExist(t *testing.T) {
 	start := gs.snapshot()
 	before := files(t, dir)
 	lose := func() {
-		gs.flagship.H = 0
-		gs.loseBattle(gs.quarry(), "")
+		endBattle(gs, func(you, _ *rules.After) { you.H, you.Outcome = 0, rules.Sunk })
 		gs.autosave()
 		_ = gs.saveAway()
 		readScene(gs)
@@ -454,7 +432,7 @@ func TestDefeatOffersSavesThatExist(t *testing.T) {
 		t.Fatalf("said %q", gs.activeNotice())
 	}
 	press(gs, "2")
-	if gs.inScene() || ViewType != world.ViewTypeMainMap {
+	if gs.inScene() || !gs.fighting() { // This save left port already fighting.
 		t.Fatal("did not go back to port")
 	}
 }

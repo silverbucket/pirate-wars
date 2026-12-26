@@ -36,7 +36,8 @@ func TestUrgentCareAndScars(t *testing.T) {
 			gs.processTick()
 		}
 		stageTrader(t, gs, []int{11, 7, 14}[i])
-		keys("H", "D", "B", "C", "Escape")
+		keys("H", "D")
+		boardAndRob(t, gs, []int{3, 2, 4}[i])
 	}
 	p := &gs.company.Officers[1].Profile
 	if p.Health != 20 || p.TreatBy != 1178 || gs.stores.Food != 1 {

@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
@@ -35,7 +36,22 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
 	waitUntil(t, 577)
 	stageTrader(t, gs, 11)
-	keys("H", "D", "B", "C", "Escape")
+	fight := func(outcome rules.Outcome, hurt, hull int) {
+		t.Helper()
+		keys("H", "D", "F")
+		if !gs.fighting() {
+			t.Fatal("no battle")
+		}
+		endBattle(gs, func(you, them *rules.After) {
+			you.Ready -= hurt
+			you.H -= float64(hull)
+			them.Outcome = outcome
+		})
+		takeAll(gs)
+		gs.spendRest()
+		keys("Space")
+	}
+	fight(rules.Captured, 3, 0)
 	if gs.company.Wounded != 3 || gs.company.readyHands() != 8 || gs.hold.Cargo.Total() != 5 || gs.notoriety != 3 {
 		t.Fatal("expected three injuries and five cloth after first boarding")
 	}
@@ -44,7 +60,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 		t.Fatal("one hand should be back on duty after a month")
 	}
 	recovering := gs.snapshot()
-	for _, order := range []string{"withdraw", "clash", "board"} {
+	for _, order := range []string{"withdraw", "guns", "board"} {
 		t.Run(order, func(t *testing.T) {
 			ViewType = world.ViewTypeMainMap
 			loaded, err := recovering.restore(logger)
@@ -53,15 +69,15 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			}
 			gs = loaded
 			keys("Space")
-			if order == "clash" {
+			if order == "guns" {
 				givePost(gs, 1, gunner)
 			}
 			waitUntil(t, 864)
 			stageTrader(t, gs, 7)
 			keys("H", "D")
 			ship := gs.hailedTrader()
-			if ship == nil || ship.TraderHands() != 9 || ship.Response() != npc.Refused || !gs.canBoard() || !gs.canClash() {
-				t.Fatal("nine ready hands should receive a refusal with both choices available")
+			if ship == nil || ship.TraderHands() != 9 || ship.Response() != npc.Refused || !gs.canBattle() {
+				t.Fatal("nine ready hands should receive a refusal and a battle")
 			}
 			if gs.company.Officers[1].XP != 1 {
 				t.Fatal("first boarding experience lost on reload or reassignment")
@@ -73,15 +89,15 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 					t.Fatal("withdrawal should cost only the demand")
 				}
 				return
-			case "clash":
-				keys("J", "C", "Escape")
+			case "guns":
+				fight(rules.Struck, 0, 8)
 				if gs.flagship.H != 92 || gs.company.Wounded != 2 {
-					t.Fatalf("experienced gunner should cost eight hull, got %d hull damage and %d wounded", gs.flagship.Damage(), gs.company.Wounded)
+					t.Fatalf("got %d hull damage and %d wounded", gs.flagship.Damage(), gs.company.Wounded)
 				}
 			case "board":
-				keys("B", "C", "Escape")
+				fight(rules.Captured, 2, 0)
 				if gs.flagship.H != 100 || gs.company.Wounded != 4 {
-					t.Fatalf("experienced leader should add only two injuries, got %d wounded", gs.company.Wounded)
+					t.Fatalf("got %d wounded", gs.company.Wounded)
 				}
 			}
 			if gs.hold.Cargo.Total() != 8 || gs.notoriety != 6 || gs.company.Officers[1].XP != 2 {
@@ -96,18 +112,8 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			if ship == nil || ship.TraderHands() != 13 || ship.Response() != npc.Refused {
 				t.Fatal("expected a third, stronger trader")
 			}
-			if order == "clash" {
-				keys("J")
-				if gs.flagship.H != 78 || gs.company.Wounded != 2 {
-					t.Fatal("second clash should cost fourteen hull")
-				}
-			} else {
-				keys("B")
-				if gs.flagship.H != 100 || gs.company.Wounded != 8 {
-					t.Fatal("third boarding should add four injuries")
-				}
-			}
-			if !gs.canClaim() || gs.notoriety != 9 || gs.company.Officers[1].XP != 3 {
+			fight(rules.Captured, 1, 14)
+			if gs.notoriety != 9 || gs.company.Officers[1].XP != 3 {
 				t.Fatal("third surrender or officer progression missing")
 			}
 		})

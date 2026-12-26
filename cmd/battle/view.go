@@ -32,6 +32,8 @@ type ShipView struct {
 	Stuck     float64           // seconds she must still sit aground
 	Ashore    bool              // touching land
 	ground    bottom
+	drill     float64
+	arms      float64
 
 	Sitting bool
 	Outcome Outcome
@@ -55,7 +57,7 @@ type View struct {
 }
 
 func (s *ship) view() ShipView {
-	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Boarding: s.duty == BoardHer, Led: s.leader != "", Alongside: min(1, float64(s.held)/boardHold), Rebuff: float64(s.rebuff) * StepSeconds, Turning: s.turning(), Sitting: s.sitting(), Stuck: float64(s.ground.stuck) * StepSeconds, Ashore: s.ground.shore > 0, ground: s.ground, Outcome: s.outcome}
+	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Duty: s.duty, At: s.at, Walking: s.walking, Walk: float64(s.walk) * StepSeconds, Kits: s.kits, Mended: s.mended / mendSeconds, Boarding: s.duty == BoardHer, Led: s.leader != "", Alongside: min(1, float64(s.held)/boardHold), Rebuff: float64(s.rebuff) * StepSeconds, Turning: s.turning(), Sitting: s.sitting(), Stuck: float64(s.ground.stuck) * StepSeconds, Ashore: s.ground.shore > 0, ground: s.ground, drill: s.drill, arms: s.arms, Outcome: s.outcome}
 }
 
 // View is a read-only picture of the fight from one side.
@@ -165,7 +167,7 @@ func (s ShipView) Track(w Wind, heading float64, trim Trim, steps int) []Vec {
 }
 
 func (s ShipView) sailing() ship {
-	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew, at: s.At, ground: s.ground}
+	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew, at: s.At, ground: s.ground, drill: s.drill, arms: s.arms}
 }
 
 // Pieces is how many guns still fire from one side.

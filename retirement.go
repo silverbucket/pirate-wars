@@ -28,7 +28,7 @@ func (gs *GameState) retirementReason() string {
 	port := gs.adjacentDockTown()
 	switch {
 	case gs.fighting():
-		return "Finish the battle or break off before retiring."
+		return "Finish the battle before retiring."
 	case port == nil:
 		return "Sail to an open port to retire."
 	case gs.standing(port.GetFlag()).Reopens != 0:

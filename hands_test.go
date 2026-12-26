@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
@@ -118,33 +119,32 @@ func TestSailingTeachesUpToForty(t *testing.T) {
 }
 
 func TestFightsTeach(t *testing.T) {
-	win := crownReefBattle(t)
-	win.pursuit.Battle.Resolve, win.pursuit.Battle.Volley = 1, 1
+	win := seaBattle(t)
 	mate := 0.0
 	if win.company.holder(firstMate) != nil {
 		mate = 1
 	}
 	start := win.company.Experience
-	win.processTick()
+	endBattle(win, func(_, them *rules.After) { them.Outcome = rules.Struck })
 	if win.quarryResponse() != npc.Yielded || win.company.Experience != start+victoryLesson+mate {
 		t.Fatal("victory taught", win.company.Experience-start)
 	}
 
-	gs := crownReefBattle(t)
+	gs := seaBattle(t)
 	start = gs.company.Experience
-	fight := gs.pursuit
-	gs.handleKeyPress("T")
+	endBattle(gs, nil)
 	if gs.company.Experience != start {
 		t.Fatal("ran without a shot and still learned")
 	}
-	fight.Battle.Age, fight.Battle.Resolve = enemyPeriod+1, fullResolve-1
+	gs = seaBattle(t)
 	gs.company.Officers[0].Post = firstMate
-	gs.pursuit = fight
-	gs.surviveFight()
+	start = gs.company.Experience
+	id := gs.pursuit.ID
+	endBattle(gs, func(you, _ *rules.After) { you.H -= 5 })
 	if gs.company.Experience != start+survivalLesson+1 {
 		t.Fatal("escape taught", gs.company.Experience-start)
 	}
-	gs.surviveFight()
+	gs.surviveFight(id)
 	if gs.company.Experience != start+survivalLesson+1 {
 		t.Fatal("learned twice from breaking off the same fight")
 	}

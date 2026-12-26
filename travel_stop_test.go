@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
@@ -83,10 +84,10 @@ func TestSquallOutranksLaterWoundWarningAtSpeed(t *testing.T) {
 }
 
 func TestHostileTurnDelaysVictoryWithoutMovingPrize(t *testing.T) {
-	gs := crownReefBattle(t)
+	gs := seaBattle(t)
 	gs.collectStops = true
 	gs.interrupt(Stop{Reason: stopHostile, Text: "Patrol closing"})
-	gs.winBattle(gs.quarry())
+	endBattle(gs, func(_, them *rules.After) { them.Outcome = rules.Struck })
 	gs.finishStops()
 	if ViewType != world.ViewTypeMainMap || gs.activeNotice() != "Patrol closing" || !gs.paused {
 		t.Fatal("expected the patrol warning before the victory scene")

@@ -15,11 +15,12 @@ import (
 
 // Trend describes the last change in range, even between movement ticks.
 type pursuit struct {
-	Battle  battle
-	Waiting int // Ticks a defeated merchant waits for the flagship to come alongside.
-	Mode    pursuitMode
-	ID      string
-	Trend   int
+	Fighting bool       // The voyage waits on a battle with this ship.
+	Battle   *oldBattle `json:",omitempty"`
+	Waiting  int        // Ticks a defeated merchant waits for the flagship to come alongside.
+	Mode     pursuitMode
+	ID       string
+	Trend    int
 }
 
 func (gs *GameState) quarry() *npc.Npc {

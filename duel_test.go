@@ -465,7 +465,7 @@ func TestDuelBoarding(t *testing.T) {
 	}
 	close.Ships[rules.B].Ready, close.Ships[rules.B].Morale, close.Ships[rules.B].S = 8, 0, 0
 	d.fight, _ = rules.New(close)
-	d.rival, d.orders, d.now = 2, rules.Orders{}, d.fight.View(rules.A)
+	d.rival, d.foe, d.orders, d.now = 2, rivals[2], rules.Orders{}, d.fight.View(rules.A)
 	step := func(until func() bool) {
 		for i := 0; i < 80 && !until(); i++ {
 			d.last, d.now = d.now, d.fight.View(rules.A)

@@ -76,7 +76,8 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 		t.Fatal("unloading should expire an unclaimed bounty")
 	}
 	restore(before)
-	keys("H", "D", "B", "C", "Escape")
+	keys("H", "D")
+	boardAndRob(t, gs, 0)
 	if !gs.bounty.Won || gs.hold.Gold != before.Gold {
 		t.Fatal("claim should secure but not pay the bounty")
 	}

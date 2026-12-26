@@ -55,7 +55,10 @@ func (gs *GameState) bountyRow() overlayRow {
 	}
 	n := gs.npcs.GetByID(b.Ship)
 	home := gs.towns.GetByID(b.Port).GetName()
-	row.text = fmt.Sprintf("%dg · %s", bountyPay, n.GetName())
+	row.text = fmt.Sprintf("%dg · Prize taken", bountyPay)
+	if n != nil { // You can take a prize, then sink her.
+		row.text = fmt.Sprintf("%dg · %s", bountyPay, n.GetName())
+	}
 	if b.Won {
 		row.subtext = "Prize confirmed · Dock at " + home + " for payment."
 	} else {
@@ -119,8 +122,12 @@ func (gs *GameState) collectBounty() {
 	n := gs.npcs.GetByID(gs.bounty.Ship)
 	gs.hold.Gold += bountyPay
 	gs.bounty = bounty{}
-	msg := fmt.Sprintf("Bounty paid · %s · +%dg", n.GetName(), bountyPay)
-	gs.record(logEntry{Event: logEvent("Bounty paid · " + n.GetName()), Gold: bountyPay})
+	name := "Prize ship"
+	if n != nil { // She may have been sunk since.
+		name = n.GetName()
+	}
+	msg := fmt.Sprintf("Bounty paid · %s · +%dg", name, bountyPay)
+	gs.record(logEntry{Event: logEvent("Bounty paid · " + name), Gold: bountyPay})
 	gs.setNotice(msg)
 }
 
@@ -129,6 +136,9 @@ func (gs *GameState) validBounty(b bounty) bool {
 		return b == (bounty{})
 	}
 	n, port := gs.npcs.GetByID(b.Ship), gs.towns.GetByID(b.Port)
+	if n == nil && b.Won && port != nil && gs.knownShip(b.Ship) {
+		return true // You took the prize, then she was lost.
+	}
 	if n == nil || port == nil || n.GetFlag() != rivalFlag(port.GetFlag()) {
 		return false
 	}

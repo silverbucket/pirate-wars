@@ -66,6 +66,7 @@ func TestSloopRaid(t *testing.T) {
 	if ship == nil || ship.GetFlag() != "English" || ship.Response() != npc.Claimed || ship.TraderAmount() != 8 || after.Fleet.Units != 5 || after.Fleet.Good != economy.GoodRum || gs.commission != "" || gs.notoriety != 0 || gs.standing("English").Score != -1 {
 		t.Fatal("expected a single licensed demand on the first English shipment")
 	}
+	fightAway(t, after, ship.GetID(), true).raidReport(0)
 	reload(after)
 	// Hold other traffic and prices still during the sale.
 	market := *gs.towns.GetByID(gs.fleet.Destination).Market()

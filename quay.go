@@ -97,7 +97,7 @@ func (gs *GameState) meetOnArrival() {
 		page reveal
 		due  bool
 	}{
-		{yardReveal, gs.flagship.H < 100 || hurt},
+		{yardReveal, gs.flagship.Repairs() > 0 || hurt},
 		{marketReveal, c.Deliveries > 0},
 		{crewReveal, c.readyHands() < c.fullWatch() || gs.hold.Gold >= 90},
 		{boardReveal, c.Deliveries > 1},

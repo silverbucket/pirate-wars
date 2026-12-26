@@ -124,8 +124,16 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			row.text += fmt.Sprintf(" · Prize %d %s", qty, ship.TraderGood().Label())
 		}
 		row.subtext = "Dismiss to withdraw without further cost."
-		if gs.canBattle() {
-			row.subtext = gs.nearFort(ship).label() + " · +2 notoriety · Risk sinking"
+		if reason := gs.battleReason(ship); reason != "" {
+			row.subtext = reason
+		} else {
+			row.subtext = fmt.Sprintf("%s · +2 notoriety · Takes %s · Lose and the voyage ends", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
+			if left := economy.TicksPerMonth - gs.clock.CurrentTick()%economy.TicksPerMonth; left <= battleTicks {
+				row.subtext += " · Payday passes"
+			}
+			if gs.trip.Due != 0 {
+				row.subtext += " · Recalls your shore party"
+			}
 			row.buttons = []overlayAction{{label: "Battle (F)", style: btnDanger, do: gs.startBattle}}
 		}
 		row.accentColor = colorWarn
