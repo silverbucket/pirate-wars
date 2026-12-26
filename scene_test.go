@@ -428,6 +428,7 @@ func TestDefeatOffersSavesThatExist(t *testing.T) {
 	dir := t.TempDir()
 	gs = atTitle(t, dir, 1)
 	gs.handleKeyPress("B")
+	gs.handleKeyPress("O")
 	gs.saves.left = true
 	gs.autosave()
 	start := gs.snapshot()

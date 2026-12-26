@@ -1,0 +1,207 @@
+package main
+
+import (
+	"image"
+	"math"
+	"reflect"
+	"testing"
+
+	rules "pirate-wars/cmd/battle"
+	"pirate-wars/cmd/world"
+
+	"go.uber.org/zap"
+)
+
+func startDuel(t *testing.T) *GameState {
+	t.Helper()
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	ViewType = world.ViewTypeTitle
+	gs.refreshActionBar()
+	t.Cleanup(func() { ViewType = world.ViewTypeMainMap })
+	gs.handleKeyPress("B")
+	if ViewType != world.ViewTypeBattle || gs.duel == nil {
+		t.Fatal("B did not open the practice duel")
+	}
+	return gs
+}
+
+func runDuel(gs *GameState, steps int) {
+	for range steps * 15 { // four steps a second at 60 updates
+		gs.advanceTravel(60)
+	}
+}
+
+func TestDuelLeavesTheVoyageAlone(t *testing.T) {
+	gs := startDuel(t)
+	before := gs.snapshot()
+	runDuel(gs, 8)
+	if gs.duel.now.Step != 0 {
+		t.Fatal("the duel ran before the captain was ready")
+	}
+	gs.handleKeyPress("Space")
+	runDuel(gs, 200)
+	if gs.duel.now.Step != 200 {
+		t.Fatalf("got %d steps, want 200", gs.duel.now.Step)
+	}
+	if !reflect.DeepEqual(before, gs.snapshot()) {
+		t.Fatal("the voyage moved during a duel")
+	}
+	gs.autosave()
+	if gs.worthSaving() {
+		t.Fatal("a duel started a career to save")
+	}
+	gs.handleKeyPress("Escape")
+	if ViewType != world.ViewTypeTitle || gs.duel != nil {
+		t.Fatal("Esc did not return to the title")
+	}
+}
+
+// Orders given while paused wait, show on the helm and can be changed.
+func TestDuelOrdersWaitForResume(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	start := d.now.You
+	for _, key := range []string{"D", "D", "A", "D", "2", "3"} {
+		gs.handleKeyPress(key)
+	}
+	if d.heading() != 2*helmStep || d.trim() != rules.Furled {
+		t.Fatalf("helm shows %v at trim %v", d.heading(), d.trim())
+	}
+	runDuel(gs, 4)
+	if d.now.You != start {
+		t.Fatal("a paused ship moved")
+	}
+	gs.handleKeyPress("Space")
+	runDuel(gs, 4)
+	if d.now.You.Ordered != 2*helmStep || d.now.You.Trim != rules.Furled || d.now.You.Heading <= start.Heading {
+		t.Fatalf("orders were lost: %+v", d.now.You)
+	}
+}
+
+// A held helm turns her the same way right round the compass, however long
+// it's held and however often it's tapped.
+func TestDuelHelmNeverSwingsBack(t *testing.T) {
+	for _, side := range []float64{-1, 1} {
+		for _, tapping := range []bool{false, true} {
+			gs := startDuel(t)
+			d := gs.duel
+			gs.handleKeyPress("Space")
+			turned, last := 0., d.now.You.Heading
+			for i := 0; i < 60*90 && turned < 400; i++ {
+				if tapping && i%6 == 0 {
+					gs.handleKeyPress(map[float64]string{-1: "A", 1: "D"}[side])
+				} else if !tapping {
+					d.hold(side, i)
+				}
+				gs.advanceTravel(60)
+				moved := side * rules.Turn(last, d.now.You.Heading)
+				if moved < 0 {
+					t.Fatalf("side %v, tapping %v: she swung back at %v", side, tapping, last)
+				}
+				turned, last = turned+moved, d.now.You.Heading
+			}
+			if turned < 400 {
+				t.Errorf("side %v, tapping %v: she only turned %.0f degrees", side, tapping, turned)
+			}
+			t.Logf("side %v, tapping %v: 400 degrees in %.0f s", side, tapping, d.now.Seconds())
+			if lead := side * rules.Turn(last, d.heading()); !tapping && lead > helmStep+1 {
+				t.Errorf("she'd run on %.0f degrees after letting go", lead)
+			}
+		}
+	}
+	gs := startDuel(t)
+	for i := range 200 { // planning a turn while paused
+		gs.duel.hold(1, i)
+	}
+	if got := gs.duel.heading(); got != helmLimit {
+		t.Errorf("a paused helm held to starboard ordered %v", got)
+	}
+}
+
+func TestDuelByPointer(t *testing.T) {
+	gs := startDuel(t)
+	tap := func(r image.Rectangle) { gs.tap(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2) }
+	tap(duelHelm(-1))
+	if got := gs.duel.heading(); got != 360-helmStep {
+		t.Fatalf("port helm ordered %v", got)
+	}
+	x, y := gs.duel.screen(gs.duel.now.You.Position)
+	gs.tap(int(x), int(y)+180)
+	if got := gs.duel.heading(); math.Abs(rules.Turn(got, 180)) > 1 {
+		t.Fatalf("clicking the water astern ordered %v", got)
+	}
+	for _, b := range gs.buttons {
+		if b.label == "Furl (3)" || b.label == "Resume (Space)" {
+			tap(b.rect)
+		}
+	}
+	if gs.duel.trim() != rules.Furled || gs.duel.paused {
+		t.Fatal("the sail or resume button did nothing")
+	}
+}
+
+// Buttons must not cover one another or hang off the window.
+func TestDuelButtonsFit(t *testing.T) {
+	gs := startDuel(t)
+	for i, b := range gs.buttons {
+		if !b.rect.In(image.Rect(0, 0, 1280, 800)) {
+			t.Errorf("%s is off the window at %v", b.label, b.rect)
+		}
+		if menuButtonWidth(b.label) > b.rect.Dx() {
+			t.Errorf("%s needs %d pixels, has %d", b.label, menuButtonWidth(b.label), b.rect.Dx())
+		}
+		for _, other := range gs.buttons[i+1:] {
+			if b.rect.Overlaps(other.rect) {
+				t.Errorf("%s covers %s", b.label, other.label)
+			}
+		}
+	}
+}
+
+// Wall-clock speed is the same whatever the update rate.
+func TestDuelClockIgnoresUpdateRate(t *testing.T) {
+	for _, tps := range []int{30, 60, 144} {
+		gs := startDuel(t)
+		gs.handleKeyPress("Space")
+		for range tps * 5 {
+			gs.advanceTravel(tps)
+		}
+		if got := gs.duel.now.Step; got != 20 {
+			t.Errorf("at %d updates a second five seconds ran %d steps", tps, got)
+		}
+	}
+}
+
+// Both ships stay on the water however far apart they sail, and with reduced
+// motion the view holds still between cuts.
+func TestDuelViewKeepsBothShips(t *testing.T) {
+	for _, still := range []bool{false, true} {
+		d := startDuel(t).duel
+		cuts := 0
+		for i := range 4000 {
+			apart := 4 + (1000-math.Abs(float64(i%2000)-1000))*.026 // out to 30 and back
+			d.now.You.Position, d.now.Foe.Position = rules.Vec{Y: apart / 2}, rules.Vec{X: 1, Y: -apart / 2}
+			before := d.zoom
+			d.frame(.12, still)
+			if d.zoom != before {
+				cuts++
+			}
+			for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
+				if x, y := d.screen(p); i > 0 && !image.Pt(int(x), int(y)).In(duelWater) {
+					t.Fatalf("still %v: a ship %v L away is off the water at %v, %v", still, apart, x, y)
+				}
+			}
+		}
+		if still && cuts > 40 {
+			t.Errorf("a still view moved %d times", cuts)
+		}
+	}
+}
+
+func TestQuitFromDuelIsNotAVoyage(t *testing.T) {
+	gs := startDuel(t)
+	keyQuit(gs)
+	if got := gs.quitConfirmScreen().title; got != "Leave Pirate Wars?" {
+		t.Errorf("quitting a duel asks %q", got)
+	}
+}

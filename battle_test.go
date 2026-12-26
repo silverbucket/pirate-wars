@@ -16,6 +16,7 @@ func crownReefBattle(t *testing.T) *GameState {
 	ViewType = world.ViewTypeTitle
 	gs := &GameState{logger: zap.NewNop().Sugar()}
 	gs.handleKeyPress("B")
+	gs.handleKeyPress("O")
 	if !gs.fighting() || !gs.paused || gs.notoriety != 3 || gs.nearFort(gs.quarry()).side != -1 {
 		t.Fatal("expected paused battle under hostile fort")
 	}

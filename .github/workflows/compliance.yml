@@ -49,6 +49,11 @@ jobs:
     - name: Tests
       run: ${{ matrix.runner }} make test
 
+    # Fights must end the same way in the browser as they do natively.
+    - name: Battle rules in WebAssembly
+      if: ${{ runner.os == 'Linux' }}
+      run: GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/battle
+
     - name: Build and verify native package
       if: matrix.go-version == 'stable'
       run: make package

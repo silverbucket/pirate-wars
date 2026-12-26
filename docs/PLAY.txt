@@ -21,8 +21,13 @@ normal speed and time stops in port. The crew eats every month and is
 paid every second month. Crossings take days or weeks. You start at 20
 and turn a year older each March.
 
+Practice duel
+Press B at the title, then Space to set sail. Hold A or D to turn, or
+click the water to steer for it. Red on the compass is too close to the
+wind to sail.
+
 Battle at Crown Reef
-Press B at the title, then Space to start sailing. Steer with A and D.
+Press B then O at the title, then Space to start sailing. Steer with A and D.
 Keep moving and turn until the dotted arcs glow. Hold F for a broadside
 or R to slow the merchant. Dodge the red circles. Green means the fort
 is helping you. Stay within five tiles or press T to break off. When

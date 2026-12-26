@@ -154,6 +154,9 @@ func (gs *GameState) buildButtons() []button {
 	if ViewType == world.ViewTypeScene {
 		return gs.sceneButtons()
 	}
+	if ViewType == world.ViewTypeBattle {
+		return gs.duelButtons()
+	}
 	if hasOverlay() {
 		return gs.menuButtons()
 	}
@@ -247,6 +250,9 @@ func (gs *GameState) sideCommands() []button {
 }
 
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
+	if ViewType == world.ViewTypeBattle {
+		return nil
+	}
 	if hasOverlay() {
 		return gs.overlayCardTargets(gs.currentOverlayScreen())
 	}
