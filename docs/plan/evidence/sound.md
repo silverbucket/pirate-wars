@@ -1,0 +1,32 @@
+# Music, sea and guns
+
+26 December 2026, the first part of BD-4, on top of `fe71412`. The owner asked for looping music with variety and for effects layered over it. The [credits](../../../assets/audio/CREDITS.md) list every sound and where it plays.
+
+## How it works
+
+`sound.go` looks at the voyage after each update and picks one song, one bed (sea or harbour) and the single sounds that belong there. All of them play together and fade over about a second. The rules never call it.
+
+- **F1**, then **U** for music and **E** for effects: Full, Medium, Low, Off. With both off at the start, no sound device is opened. `-mute` does the same for one run.
+- Menus that open anywhere keep the sound of the place behind them. Pausing drops the music to 40%. The game is silent while another window is in front.
+- A fight opens on water alone. The first broadside starts the battle song.
+- The sailing song plays once through, then rests for at least three minutes.
+- Effects never play the same take twice running. Each comes at an uneven gap, with its own loudness and up to 7% off its pitch. Beds start at a random place and hold only what nobody would notice repeating. Waves and crashes are single sounds, so a scene keeps changing under its song.
+- A sound that fell due elsewhere waits again, so arriving never sets several off at once.
+- Ebitengine closes the game if it can't use a sound device. The game then starts again with `-mute`.
+
+## Checks
+
+- The owner heard no gulls or creaks in the first sailing preview. They sat about 6 and 11 dB under the music and sea. `TestSingleSoundsAreHeardOverTheMusic` now holds every gull and crash at least 2 dB over what it lands on, even at its quietest, in the range small speakers play.
+- The owner asked for waves crashing on rocks, creaking boats and gulls in harbour. It had only small laps and gulls before.
+- The owner said the second creak sounded like a pig. It pulsed at 26 to 100 a second, which is a voice. The third is separate knocks of wood, at most about 16 a second on average. The owner found that one a little loud under sail, so it came down 3.5 dB, and the test lets it sit up to 2 dB under the music.
+- The tavern plays only its jig. The owner heard synthesized talk as ghostly and synthesized glasses as fake, so both are gone. The owner plans to record a real pub for the background.
+- All 11 loops, played past their join by the game's decoder, match their own start to within -20 dB and don't jump.
+- Scripted play with a real sound device, logged with the play tool's `volume:` step: title, help, a whole practice duel, port, shipwright, tavern, and out to sea. The songs, beds and single sounds changed where they should.
+- `go test ./...` and `make test-web` pass. The browser package grew from about 20 MB to 34 MB.
+
+## Not checked
+
+- **Nobody has listened to ordinary play for ten minutes yet.** The plan asks for that before this merges.
+- The chase, victory, defeat, treasure and retirement songs, and chain and grape shot, have been tested in code but not in scripted play.
+- Sound in a browser, and frame rate there while it plays. Linux and Windows with sound, and the restart when a sound device fails.
+- Still to do from BD-4: captions, hits and splashes, and lowering the music under a turning-point line.

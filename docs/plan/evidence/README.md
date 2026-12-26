@@ -6,6 +6,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 
 | File | What it covers | Status |
 | --- | --- | --- |
+| [sound.md](sound.md) | BD-4 music, sea and guns, layered by place | The owner judged it from previews |
 | [os-2-roaming.md](os-2-roaming.md) | OS-2 roaming traders, straits and freight income | 40 matched starts and 12 simulated years |
 | [os-3-news.md](os-3-news.md) | OS-3 price news, how fast it ages and freight income | 40 matched starts and 6 simulated years |
 | [os-4-letters.md](os-4-letters.md) | OS-4 short and long letters, ports seen and letter income | 40 matched starts and 20 charts |

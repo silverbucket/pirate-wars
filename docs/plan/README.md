@@ -49,7 +49,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 9 | BD-1 | The scene screen. Says who sank you. | – | playable |
 | 10 | NC-3 | Chain and grape, split damage | NC-2 | playable |
 | 11 | BD-3 | Smoke, scars, torn sails, falling colours | NC-2 | planned |
-| 12 | BD-4 | Cannon and other sounds | BD-3 | planned |
+| 12 | BD-4 | Cannon and other sounds | BD-3 | [building](evidence/sound.md) |
 | 13 | NC-4 | Moving crew between jobs | NC-3 | playable |
 | 14 | BD-7 | The chase, the silence, the turning points | BD-3, BD-4 | planned |
 | 15 | NC-5 | Boarding | NC-4 | playable |

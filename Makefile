@@ -12,6 +12,11 @@ assets:
 icons:
 	for s in 32 64 256; do rsvg-convert -w $$s -h $$s assets/icon.svg -o assets/icon-$$s.png; done
 
+.PHONY: music
+# Rebuild the synthesized music and effects in assets/audio. Needs lame.
+music:
+	go run ./scripts/build-music -out assets/audio
+
 .PHONY: test
 test:
 	sh scripts/test.sh

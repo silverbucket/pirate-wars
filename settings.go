@@ -14,6 +14,8 @@ type gameSettings struct {
 	Begun         bool  `json:",omitempty"` // A career has begun here, so the first quay isn't forced again.
 	Tried         bool  `json:",omitempty"` // Only the practice battle has been played.
 	Met           []int `json:",omitempty"` // Faces the player has sailed with, newest last.
+	Music         int   `json:",omitempty"` // Steps down from full volume. See volumes.
+	Effects       int   `json:",omitempty"`
 	path          string
 	seeded        bool // The player asked for a seed, so keep to it.
 }

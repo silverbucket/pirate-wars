@@ -922,6 +922,8 @@ func sailingKeyMap() KeyMap {
 func helpKeyMap() KeyMap {
 	return KeyMap{
 		{key: []string{"M"}, label: "Toggle reduced motion", cat: KeyCatAction, exec: (*GameState).toggleMotion},
+		{key: []string{"U"}, label: "Change music volume", cat: KeyCatAction, exec: (*GameState).turnMusic},
+		{key: []string{"E"}, label: "Change effects volume", cat: KeyCatAction, exec: (*GameState).turnEffects},
 		{
 			key:   []string{"Escape", "Enter", "?", "F1"},
 			label: "Close help",

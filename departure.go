@@ -40,6 +40,7 @@ func (gs *GameState) unlockHardship() {
 func (gs *GameState) replaceVoyage(next *GameState) {
 	next.unlocks = gs.unlocks
 	next.settings = gs.settings
+	next.sound = gs.sound
 	next.storageNote = gs.storageNote
 	next.saves = careerSaves{dir: gs.saves.dir}
 	*gs = *next
