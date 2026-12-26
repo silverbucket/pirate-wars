@@ -17,7 +17,7 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	berthAtFlag(t, gs, "English")
 	stageTrader(t, gs, 14)
 	day := economy.TicksPerMonth
-	gs.changeStanding("English", 1)
+	gs.changeStanding("English", 20)
 	gs.clock = economy.ClockAt(4*day - 1)
 	for _, key := range []string{"Enter", "F", "C", "B", "Escape", "Escape"} {
 		gs.handleKeyPress(key)
@@ -59,11 +59,11 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 		t.Fatal("truce forfeited an earned bounty")
 	}
 	gs.commission = ""
-	gs.changeStanding("English", 1)
+	gs.changeStanding("English", 20)
 	for _, key := range []string{"F", "C", "B"} {
 		gs.handleKeyPress(key)
 	}
-	if gs.dockPage != dockPageFlags || gs.commission != "" || gs.bounty.Ship != "" || gs.standing("English").Score != 1 {
+	if gs.dockPage != dockPageFlags || gs.commission != "" || gs.bounty.Ship != "" || gs.standing("English").Score != 40 {
 		t.Fatal("truce allowed new work")
 	}
 }

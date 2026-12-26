@@ -41,10 +41,10 @@ func (gs *GameState) contrabandRow() (overlayRow, bool) {
 			row.subtext = gs.cutter.name() + " in pursuit. The buyer won’t risk a deal."
 		} else {
 			legal := gs.lotValue(*gs.dockTown.Market(), good)
-			row.subtext = fmt.Sprintf("Sell legally for %dg. Smuggling adds %d notoriety and risks a fine up to %dg.", legal, notorietyStep, cutterFine)
+			row.subtext = fmt.Sprintf("Sell legally for %dg. Smuggling adds %d infamy and risks a fine up to %dg.", legal, 10, cutterFine)
 			net, _ := gs.debt.split(legal + contrabandPremium)
 			if cut := legal + contrabandPremium - net; cut > 0 {
-				row.subtext = fmt.Sprintf("%dg to rescue debt · +%d notoriety · Risk up to %dg fine.", cut, notorietyStep, cutterFine)
+				row.subtext = fmt.Sprintf("%dg to rescue debt · +%d infamy · Risk up to %dg fine.", cut, 10, cutterFine)
 			}
 			row.buttons = []overlayAction{{label: fmt.Sprintf("Smuggle · %dg (R)", net), style: btnPrimary, do: gs.smuggle}}
 		}
@@ -71,5 +71,15 @@ func (gs *GameState) smuggle() {
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
 	paid := gs.creditSale(gross)
 	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid})
-	gs.raiseNotoriety(notorietyStep)
+	flag := gs.dockTown.GetFlag()
+	gs.addInfamy(flag, 10)
+	gs.knownCharge(gs.dockTown.GetID(), flag, 10)
+	gs.decideStanding(flag, -8, gs.dockTown.GetID())
+	gs.launchCustoms()
+	if gs.cutter != nil {
+		if gs.offices.Dispatched == nil {
+			gs.offices.Dispatched = make(map[string]bool)
+		}
+		gs.offices.Dispatched[gs.dockTown.GetID()] = true
+	}
 }

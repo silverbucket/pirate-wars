@@ -85,7 +85,7 @@ func TestHomecoming(t *testing.T) {
 		t.Fatal("lost public ending")
 	}
 	reload(before)
-	gs.changeStanding(flag, 3)
+	gs.changeStanding(flag, 100)
 	open("Space", "2")
 	if gs.companyPage != homecomingPage {
 		t.Fatal("spent choice at maximum standing")
@@ -94,7 +94,7 @@ func TestHomecoming(t *testing.T) {
 	reload(gs.snapshot())
 	open("Space", "2")
 	h = &gs.company.Officers[1]
-	if h.Homecoming != personalLegacy || h.XP != 3 || gs.standing(flag).Score != 3 || !strings.Contains(gs.bondEntries(h)[1].subtext, "diver") {
+	if h.Homecoming != personalLegacy || h.XP != 3 || gs.standing(flag).Score != 100 || !strings.Contains(gs.bondEntries(h)[1].subtext, "diver") {
 		t.Fatal("lost or repeated personal ending")
 	}
 	for _, choice := range []homecomingChoice{personalLegacy, publicLegacy + 1} {

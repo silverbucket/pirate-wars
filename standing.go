@@ -2,23 +2,42 @@ package main
 
 import (
 	"fmt"
+	"maps"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/town"
 )
 
-const embargoMonths = 2
+const hostileScore = -50
 
 type reputation struct {
-	Score     int
-	Reopens   int
-	Patrolled bool
+	Score, Serial, Infamy, CreditMonth int
+	Patrolled                          bool
 }
-
-// Use the same flag order as seeded merchants. An older voyage starts
-// neutral. A quiet spell reopens hostile ports without erasing distrust.
 type standings [5]reputation
 
+type stamp struct{ Score, Serial int }
+type offices struct {
+	Posts      map[string]stamp
+	Charges    map[string][5]int
+	Dispatched map[string]bool
+	Ships      map[string][5]stamp
+	Relays     map[string][5]stamp
+	Routes     map[string]int
+	Origin     string
+}
+
+func (o offices) clone() offices {
+	o.Posts = maps.Clone(o.Posts)
+	o.Charges = maps.Clone(o.Charges)
+	o.Dispatched = maps.Clone(o.Dispatched)
+	o.Ships = maps.Clone(o.Ships)
+	o.Relays = maps.Clone(o.Relays)
+	o.Routes = maps.Clone(o.Routes)
+	return o
+}
 func factionIndex(flag string) int {
 	for i, f := range common.Flags {
 		if f.Name == flag {
@@ -27,7 +46,6 @@ func factionIndex(flag string) int {
 	}
 	return -1
 }
-
 func (gs *GameState) standing(flag string) reputation {
 	if i := factionIndex(flag); i >= 0 {
 		return gs.relations[i]
@@ -35,71 +53,165 @@ func (gs *GameState) standing(flag string) reputation {
 	return reputation{}
 }
 
+func (gs *GameState) portScore(p *town.Town) int {
+	if s, ok := gs.offices.Posts[p.GetID()]; ok {
+		return s.Score
+	}
+	return gs.standing(p.GetFlag()).Score
+}
+func (gs *GameState) portClosed(p *town.Town) bool { return gs.portScore(p) <= hostileScore }
+
+// A public award or a clearance carried by the captain is effective everywhere.
+// A verdict reached by mail starts at the receiving office alone.
 func (gs *GameState) changeStanding(flag string, delta int) {
+	gs.decideStanding(flag, delta, "")
+}
+func (gs *GameState) decideStanding(flag string, delta int, office string) {
 	i := factionIndex(flag)
 	if i < 0 {
 		return
 	}
 	r := &gs.relations[i]
-	r.Score = max(-2, min(3, r.Score+delta))
-	if r.Score == -2 {
-		r.Reopens = gs.clock.CurrentTick() + embargoMonths*economy.TicksPerMonth
-	} else {
-		r.Reopens = 0
-		r.Patrolled = false
+	if gs.offices.Posts == nil {
+		gs.offices.Posts = make(map[string]stamp)
 	}
-}
-
-func (gs *GameState) reopenPorts() {
-	for i, r := range gs.relations {
-		if r.Reopens > 0 && gs.clock.CurrentTick() >= r.Reopens {
-			if gs.notice.text == gs.refusal(common.Flags[i].Name) {
-				gs.notice = notice{}
-			}
-			if gs.cutter != nil && gs.cutter.flag == common.Flags[i].Name {
-				gs.setNotice(gs.cutter.name() + " recalled · Ports reopened")
-				gs.cutter = nil
-			}
-			gs.relations[i] = reputation{Score: -1}
-			if gs.waitPort != "" && gs.retryDue == 0 && gs.towns.GetByID(gs.waitPort).GetFlag() == common.Flags[i].Name {
-				p := gs.towns.GetByID(gs.waitPort)
-				gs.waitPort = ""
-				gs.interrupt(Stop{Level: stopPause, Reason: stopArrival, Text: p.GetName() + " reopened · Enter to dock"})
+	for _, p := range gs.towns.GetTowns() {
+		if p.GetFlag() == flag {
+			if _, ok := gs.offices.Posts[p.GetID()]; !ok {
+				gs.offices.Posts[p.GetID()] = stamp{r.Score, r.Serial}
 			}
 		}
 	}
+	r.Score = max(-100, min(100, r.Score+delta))
+	r.Serial++
+	for _, p := range gs.towns.GetTowns() {
+		if p.GetFlag() == flag && (office == "" || p.GetID() == office) {
+			gs.offices.Posts[p.GetID()] = stamp{r.Score, r.Serial}
+		}
+	}
+	if r.Score > hostileScore {
+		r.Patrolled = false
+		if gs.cutter != nil && gs.cutter.flag == flag {
+			gs.cutter = nil
+		}
+	}
+}
+
+func (gs *GameState) relayDecisions(calls []npc.PortCall) {
+	if len(gs.offices.Posts) == 0 {
+		return
+	}
+	o := &gs.offices
+	if o.Ships == nil {
+		o.Ships = make(map[string][5]stamp)
+	}
+	if o.Relays == nil {
+		o.Relays = make(map[string][5]stamp)
+	}
+	// A neutral quay can pass on a foreign verdict without enforcing it.
+	for _, c := range calls {
+		i := factionIndex(gs.towns.GetByID(c.Port).GetFlag())
+		bag := o.Relays[c.Port]
+		bag[i] = o.Posts[c.Port]
+		for j, s := range o.Ships[c.Ship] {
+			if s.Serial > bag[j].Serial {
+				bag[j] = s
+			}
+		}
+		if bag[i].Serial > 0 {
+			o.Posts[c.Port] = bag[i]
+		}
+		o.Relays[c.Port] = bag
+	}
+	for _, c := range calls {
+		o.Ships[c.Ship] = o.Relays[c.Port]
+	}
+}
+
+func (gs *GameState) settleAmnesty(flag string) {
+	i := factionIndex(flag)
+	if i < 0 {
+		return
+	}
+	r := &gs.relations[i]
+	gs.changeStanding(flag, max(0, -30-r.Score))
+	r.Patrolled = false
+	r.Infamy = max(0, r.Infamy-15)
+	for port, charges := range gs.offices.Charges {
+		charges[i] = max(0, charges[i]-15)
+		gs.offices.Charges[port] = charges
+	}
+	gs.totalInfamy()
+	if gs.commission == flag {
+		gs.spendCommission()
+	}
+	if gs.petition.Flag == flag {
+		gs.petition = petition{}
+	}
+}
+
+func (gs *GameState) totalInfamy() {
+	gs.notoriety = 0
+	for _, r := range gs.relations {
+		gs.notoriety = min(100, gs.notoriety+r.Infamy)
+	}
+	if gs.notoriety == 0 && gs.cutter != nil && gs.cutter.flag == "" {
+		gs.cutter = nil
+	}
+}
+
+func (gs *GameState) creditDelivery(d Deed) {
+	i := factionIndex(d.Flag)
+	if i < 0 {
+		return
+	}
+	r := &gs.relations[i]
+	month := gs.clock.CurrentTick()/economy.TicksPerMonth + 1
+	year := (month-1)/economy.MonthsPerYear + 1
+	route := gs.offices.Origin + "/" + d.Port
+	gs.offices.Origin = ""
+	if gs.offices.Routes == nil {
+		gs.offices.Routes = map[string]int{}
+	}
+	if gs.offices.Routes[route] == year {
+		return
+	}
+	gs.offices.Routes[route] = year
+	if r.CreditMonth == month || r.Score >= 24 {
+		return
+	}
+	r.CreditMonth = month
+	gs.decideStanding(d.Flag, min(4, 24-r.Score), d.Port)
 }
 
 func (s standings) valid(tick, day int) bool {
 	for _, r := range s {
-		if r.Score < -2 || r.Score > 3 {
-			return false
-		}
-		if r.Score == -2 {
-			if r.Reopens <= tick || r.Reopens > tick+embargoMonths*day {
-				return false
-			}
-		} else if r.Reopens != 0 || r.Patrolled {
+		if r.Score < -100 || r.Score > 100 || r.Serial < 0 || r.Infamy < 0 || r.Infamy > 100 || r.CreditMonth < 0 || r.CreditMonth > tick/day+1 {
 			return false
 		}
 	}
 	return true
 }
-
-func (gs *GameState) refusal(flag string) string {
-	return "Hostile standing −2 · " + gs.portStanding(flag)
-}
-
-func (gs *GameState) portStanding(flag string) string {
-	r := gs.standing(flag)
-	if r.Reopens > 0 {
-		return fmt.Sprintf("%s · Shut until %s", flag, dueDate(r.Reopens))
-	}
+func standingLabel(flag string, score int) string {
 	status := "Neutral"
-	if r.Score > 0 {
-		status = "Friendly"
-	} else if r.Score < 0 {
+	switch {
+	case score <= hostileScore:
+		status = "Hostile · Shut"
+	case score < 0:
 		status = "Wary"
+	case score >= 60:
+		status = "Ally"
+	case score > 0:
+		status = "Friendly"
 	}
-	return fmt.Sprintf("%s · %s %+d", flag, status, r.Score)
+	return fmt.Sprintf("%s · %s %+d", flag, status, score)
+}
+func (gs *GameState) portStanding(flag string) string {
+	return standingLabel(flag, gs.standing(flag).Score)
+}
+func (gs *GameState) portStatus(p *town.Town) string {
+	return standingLabel(p.GetFlag(), gs.portScore(p))
+}
+func (gs *GameState) portRefusal(p *town.Town) string {
+	return gs.portStatus(p) + " · Petition at the buoy"
 }

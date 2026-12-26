@@ -147,6 +147,7 @@ func (gs *GameState) takeLetter() {
 		if gross < gs.job.reward {
 			return
 		}
+		gs.offices.Origin = gs.dockTown.GetID()
 		gs.post = postAccount{Spent: postCapacity - gs.postPoints() + gross*pointsPerGold, Updated: gs.clock.CurrentTick(), Peak: gs.letterLoad()}
 		duty := assignment("")
 		if gs.job.broker != 0 {

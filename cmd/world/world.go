@@ -46,6 +46,7 @@ const ViewTypeCareers = 17
 const ViewTypeBattle = 18
 const ViewTypeDiversion = 19
 const ViewTypeToll = 20
+const ViewTypePetition = 21
 
 type Props struct {
 	scale       float64

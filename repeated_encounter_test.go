@@ -52,7 +52,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 		keys("Space")
 	}
 	fight(rules.Captured, 3, 0)
-	if gs.company.Wounded != 3 || gs.company.readyHands() != 8 || gs.hold.Cargo.Total() != 5 || gs.notoriety != 3 {
+	if gs.company.Wounded != 3 || gs.company.readyHands() != 8 || gs.hold.Cargo.Total() != 5 || gs.notoriety != 0 {
 		t.Fatal("expected three injuries and five cloth after first boarding")
 	}
 	waitUntil(t, 720)
@@ -85,7 +85,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			switch order {
 			case "withdraw":
 				keys("Escape")
-				if gs.company.Wounded != 2 || gs.flagship.H != 100 || gs.notoriety != 4 || gs.hold.Cargo.Total() != 5 || gs.company.Officers[1].XP != 1 {
+				if gs.company.Wounded != 2 || gs.flagship.H != 100 || gs.notoriety != 30 || gs.hold.Cargo.Total() != 5 || gs.company.Officers[1].XP != 1 {
 					t.Fatal("withdrawal should cost only the demand")
 				}
 				return
@@ -100,7 +100,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 					t.Fatalf("got %d wounded", gs.company.Wounded)
 				}
 			}
-			if gs.hold.Cargo.Total() != 8 || gs.notoriety != 6 || gs.company.Officers[1].XP != 2 {
+			if gs.hold.Cargo.Total() != 8 || gs.notoriety != 30 || gs.company.Officers[1].XP != 2 {
 				t.Fatal("second prize, notoriety or experience was incorrect")
 			}
 
@@ -113,7 +113,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 				t.Fatal("expected a third, stronger trader")
 			}
 			fight(rules.Captured, 1, 14)
-			if gs.notoriety != 9 || gs.company.Officers[1].XP != 3 {
+			if gs.notoriety != 60 || gs.company.Officers[1].XP != 3 {
 				t.Fatal("third surrender or officer progression missing")
 			}
 		})

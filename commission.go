@@ -32,10 +32,10 @@ func (gs *GameState) takeCommission() {
 		return
 	}
 	flag := gs.dockTown.GetFlag()
-	if truce, _ := gs.treaty(flag); truce || gs.standing(flag).Score <= 0 {
+	if truce, _ := gs.treaty(flag); truce || gs.portScore(gs.dockTown) < 20 {
 		return
 	}
-	gs.changeStanding(flag, -1)
+
 	gs.commission = flag
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s commission · One %s demand", flag, rivalFlag(flag)))})
 }
@@ -52,21 +52,21 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	if truce, _ := gs.treaty(issuer); truce {
 		offer.subtext = "No commissions during a truce."
 		if gs.commission != "" {
-			offer.subtext = "Suspended · Demands cost notoriety until the campaign resumes."
+			offer.subtext = "Suspended · Demands risk infamy until the campaign resumes."
 		}
 	} else if gs.commission == "" {
-		locked := gs.standing(local).Score <= 0
-		offer.subtext = fmt.Sprintf("Costs 1 %s standing. Refusal uses the letter.", local)
+		locked := gs.portScore(gs.dockTown) < 20
+		offer.subtext = "Free at +20 standing. Refusal uses the letter."
 		if locked {
-			offer.subtext = "Deliver a letter here to earn 1 standing."
+			offer.subtext = "Requires +20 standing. Deliveries earn up to +4."
 		}
-		offer.buttons = []overlayAction{{label: "Accept (C)", style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn friendly standing first."}}
+		offer.buttons = []overlayAction{{label: "Accept (C)", style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn +20 standing first."}}
 	}
 	rows := []overlayRow{{kind: rowSection, height: 28, text: "Letter of marque   ·   " + gs.warStatus(issuer)}, offer,
-		{text: fmt.Sprintf("During a campaign, one licensed demand costs 0 notoriety and 1 %s standing.", target)},
-		{text: fmt.Sprintf("Force costs +2 notoriety. Demands against %s ships void this letter.", issuer)},
+		{text: fmt.Sprintf("One licensed demand · No infamy · −12 when %s hears.", target)},
+		{text: fmt.Sprintf("Force costs +20 infamy if filed. Demands against %s ships void this letter.", issuer)},
 		gs.bountyRow(),
-		{kind: rowSection, text: fmt.Sprintf("Flags   ·   Notoriety %d   ·   Ports close at −2", gs.notoriety)}}
+		{kind: rowSection, text: fmt.Sprintf("Flags   ·   Infamy %d   ·   Shut at −50   ·   Ally at +60", gs.notoriety)}}
 	for _, f := range common.Flags {
 		row := overlayRow{kind: rowCallout, height: 40, text: gs.portStanding(f.Name)}
 		if f.Name == local {
@@ -74,10 +74,10 @@ func (gs *GameState) flagsScreen() overlayScreen {
 				row.subtext = msg
 				row.height = 60
 			}
-			row.text += " · Local flag"
+			row.text = gs.portStatus(gs.dockTown) + " · Local flag"
 			row.heading = true
 		}
-		if gs.standing(f.Name).Reopens > 0 {
+		if gs.standing(f.Name).Score <= hostileScore {
 			row.accentColor = colorDanger
 		}
 		rows = append(rows, row)

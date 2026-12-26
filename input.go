@@ -708,6 +708,7 @@ func miniMapKeyMap() KeyMap {
 // sailingKeyMap drives the main map: steering, sail, and the world commands.
 func sailingKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"P"}, label: "Petition", cat: KeyCatAdmin, exec: (*GameState).offerPetition},
 		{key: []string{"N"}, label: "Set course", cat: KeyCatAdmin, exec: (*GameState).startCourse},
 		{key: []string{"Left"}, cat: KeyCatAux, exec: func(gs *GameState) { gs.turnMarks(-fineTurn) }},
 		{key: []string{"Right"}, cat: KeyCatAux, exec: func(gs *GameState) { gs.turnMarks(fineTurn) }},

@@ -145,7 +145,7 @@ func (gs *GameState) dispatchReason() string {
 	switch {
 	case dest == nil:
 		return "No route to another port."
-	case !gs.order.mission.convoy() && gs.standing(dest.GetFlag()).Reopens != 0:
+	case !gs.order.mission.convoy() && gs.portClosed(dest):
 		return "Destination closed to your flag."
 	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
 		return "Keep at least one ready hand aboard."
@@ -401,7 +401,7 @@ func (gs *GameState) fleetTick() {
 		}
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if gs.standing(dest.GetFlag()).Reopens != 0 {
+	if gs.portClosed(dest) {
 		return
 	}
 	f.Delivered = true

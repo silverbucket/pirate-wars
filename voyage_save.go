@@ -29,6 +29,9 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Offices       offices
+	Petition      petition
+	Regard        map[string]relationship
 	Mail          shipMail    `json:",omitzero"`
 	Pirate        *pirateSave `json:",omitempty"`
 	Debt          rescueDebt  `json:",omitzero"`
@@ -112,7 +115,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
-		Mail:     gs.mail.clone(),
+		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(),
 		Pirate:   gs.savePirate(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -365,12 +368,18 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Mark.HeardAt < 0 || s.Mark.HeardAt > s.Tick || (s.Mark.TownID != "" && gs.towns.GetByID(s.Mark.TownID) == nil) {
 		return nil, errInvalidVoyage
 	}
-	if s.Notoriety < 0 || !s.Relations.valid(s.Tick, economy.TicksPerMonth) {
+	if s.Notoriety < 0 || s.Notoriety > 100 || !s.Relations.valid(s.Tick, economy.TicksPerMonth) {
 		return nil, errInvalidVoyage
 	}
 	gs.notoriety = s.Notoriety
 	gs.relations = s.Relations
-	if s.Commission != "" && (rivalFlag(s.Commission) == "" || gs.standing(s.Commission).Score < 0) {
+	gs.offices = s.Offices.clone()
+	gs.petition = s.Petition
+	gs.regard = maps.Clone(s.Regard)
+	if !gs.validOffices() || !gs.validPetition() {
+		return nil, errInvalidVoyage
+	}
+	if s.Commission != "" && (rivalFlag(s.Commission) == "") {
 		return nil, errInvalidVoyage
 	}
 	gs.commission = s.Commission
@@ -397,7 +406,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			}
 			gs.cutter = newPatrol(nav.Position, common.Flags[idx])
 		} else {
-			if s.Notoriety < notorietyStep {
+			if s.Notoriety < 1 {
 				return nil, errInvalidVoyage
 			}
 			gs.cutter = newCutter(nav.Position)
@@ -475,7 +484,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if gs.pirate != nil && gs.pirate.Mode == "hail" && (gs.inScene() || gs.fighting() || gs.resting() || gs.course.Active) {
 		return nil, errInvalidVoyage
 	}
-	if !gs.validScene() {
+	if !gs.validRegard() || !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch

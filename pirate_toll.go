@@ -86,6 +86,6 @@ func (gs *GameState) tollScreen() overlayScreen {
 	rows := []overlayRow{{kind: rowCallout, icon: skullIcon, text: "“Half your hold. Keep the other half afloat.”", subtext: "Hook pennant · Pirate sloop · " + gs.pirateLoad() + " · Ten hands"},
 		{kind: rowCallout, text: "Give " + tollText(offer), subtext: detail, buttons: []overlayAction{{label: "Pay (G)", style: btnPrimary, do: func() { gs.answerPirate("G") }}}},
 		{kind: rowCallout, text: "Run under sail", subtext: "Two seconds to make way. If caught, fight.", buttons: []overlayAction{{label: "Run (R)", style: btnInfo, do: func() { gs.answerPirate("R") }}}},
-		{kind: rowCallout, text: "Stand and fight", subtext: "Defend your cargo without gaining notoriety.", buttons: []overlayAction{{label: "Fight (F)", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}
+		{kind: rowCallout, text: "Stand and fight", subtext: "Defend your cargo without gaining infamy.", buttons: []overlayAction{{label: "Fight (F)", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}
 	return overlayScreen{title: p.Ship.GetName(), subtitle: "Pirate alongside", rows: rows}
 }

@@ -45,7 +45,7 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	id := ship.GetID()
 	gs.bounty = bounty{Ship: id}
 	keys("G", "C", "S", "D", "G", "Escape")
-	if gs.bounty != (bounty{}) || gs.notoriety != 1 || gs.hold.Cargo.Total() != 0 || ship.Response() != npc.SafePassage || ship.TraderAmount() != 14 {
+	if gs.bounty != (bounty{}) || gs.notoriety != 0 || gs.hold.Cargo.Total() != 0 || ship.Response() != npc.SafePassage || ship.TraderAmount() != 14 {
 		t.Fatal("release did not protect delivery or clear bounty")
 	}
 	reload(gs.snapshot())
@@ -73,12 +73,12 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	keys("G", "Escape")
 	reload(gs.snapshot())
 	keys("G", "C", "D")
-	if gs.stores.Food != 5 || gs.notoriety != 1 || gs.hailedTrader().Response() != npc.SafePassage || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
+	if gs.stores.Food != 5 || gs.notoriety != 10 || gs.hailedTrader().Response() != npc.SafePassage || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
 		t.Fatal("safe passage repeated or allowed another demand")
 	}
 	reload(offer)
 	keys("D", "C")
-	if gs.notoriety != 2 || gs.hold.Cargo.Amount(economy.GoodCloth) != share || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
+	if gs.notoriety != 10 || gs.hold.Cargo.Amount(economy.GoodCloth) != share || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
 		t.Fatal("new demand should cancel the favor")
 	}
 	reload(offer)

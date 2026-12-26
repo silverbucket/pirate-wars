@@ -267,7 +267,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		}
 	}
 	rows[selected].selected = true
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: gs.portStanding(gs.dockTown.GetFlag()), icon: anchorIcon, rows: rows}
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: gs.portStatus(gs.dockTown), icon: anchorIcon, rows: rows}
 }
 
 // dockMerchantScreen lists the town market with aligned columns, keyboard row
@@ -670,7 +670,7 @@ func (gs *GameState) tryOpenDock() bool {
 	if t == nil {
 		return false
 	}
-	if gs.standing(t.GetFlag()).Score <= -2 {
+	if gs.portClosed(t) {
 		gs.offerDiversion(t.GetID())
 		return false
 	}
@@ -687,7 +687,7 @@ func openDockIfAdjacent(gs *GameState, pos common.Coordinates, bw interface {
 		return false
 	}
 	t := dock.AdjacentTown(pos, bw, towns)
-	if t == nil {
+	if t == nil || gs.portClosed(t) {
 		return false
 	}
 	gs.enterDock(t)
@@ -716,6 +716,7 @@ func (gs *GameState) closeDock() {
 // openHail shows a hail payload over the map.
 func (gs *GameState) openHail(payload hail.Payload) {
 	gs.hailData = payload
+	gs.meetTrader(gs.npcs.GetByID(payload.NpcID))
 	gs.meetFormer(payload.NpcID)
 	ViewType = world.ViewTypeHail
 }

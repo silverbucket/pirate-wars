@@ -21,7 +21,7 @@ func (gs *GameState) checkMerchantPassage() {
 	}
 	p := merchantPassage{id: port.GetID(), name: port.GetName()}
 	switch {
-	case gs.standing(port.GetFlag()).Score <= -2:
+	case gs.portClosed(port):
 		p.obstacle = "closed"
 	case len(gs.plannedRoute(p.id)) == 0:
 		p.obstacle = "blocked"

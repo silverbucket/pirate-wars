@@ -19,8 +19,8 @@ const (
 	buildVersion = "0.3 (chart 3)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	// Format 6 readers reject an active pirate signal or a robbed shipment.
-	saveFormat = 7
+	// Format 8 stores permanent standing and verdicts carried by ship.
+	saveFormat = 8
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20
@@ -118,6 +118,9 @@ func decodeCareer(data []byte) (voyageSave, error) {
 	// Format 5 keeps only the latest log entries. They cannot reconstruct service.
 	if h.Format >= 5 && s.Progress == nil {
 		return s, errInvalidVoyage
+	}
+	if h.Format < 8 {
+		s.migrateStanding()
 	}
 	return s, nil
 }

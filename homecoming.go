@@ -42,8 +42,8 @@ func (gs *GameState) homecomingReason(h *officer) string {
 	if port == nil {
 		return "Take me ashore at any open port."
 	}
-	if gs.standing(port.GetFlag()).Reopens != 0 {
-		return "We’ll have to wait for the port to reopen."
+	if gs.portClosed(port) {
+		return "Petition the harbour before going ashore."
 	}
 	if gs.cutter != nil {
 		return "Lose the patrol before we go ashore."
@@ -70,7 +70,7 @@ func (gs *GameState) finishHomecoming(choice homecomingChoice) {
 	case personalLegacy:
 		h.XP++
 	case publicLegacy:
-		if gs.standing(flag).Score >= 3 || factionIndex(flag) < 0 {
+		if gs.standing(flag).Score >= 100 || factionIndex(flag) < 0 {
 			return
 		}
 		gs.changeStanding(flag, 1)
@@ -98,8 +98,8 @@ func (gs *GameState) homecomingScreen() overlayScreen {
 		portName = port.GetName()
 		flag := port.GetFlag()
 		score := gs.standing(flag).Score
-		standing = fmt.Sprintf("%s standing · %+d → %+d", flag, score, min(3, score+1))
-		if score >= 3 {
+		standing = fmt.Sprintf("%s standing · %+d → %+d", flag, score, min(100, score+1))
+		if score >= 100 {
 			publicReason = "Standing already at maximum."
 		}
 	}

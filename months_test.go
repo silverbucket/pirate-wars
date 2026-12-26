@@ -19,7 +19,7 @@ func TestYearAshoreMatchesOrdinaryTicks(t *testing.T) {
 	voyage := func() *GameState {
 		ViewType = world.ViewTypeMainMap
 		gs := newVoyage(zap.NewNop().Sugar(), 42)
-		gs.changeStanding("Spanish", -2)
+		gs.changeStanding("Spanish", -50)
 		gs.banked = 180
 		return gs
 	}
@@ -33,8 +33,8 @@ func TestYearAshoreMatchesOrdinaryTicks(t *testing.T) {
 		ref.processTick()
 	}
 	want := ref.snapshot()
-	if want.Tick != year || ref.standing("Spanish").Score != -1 {
-		t.Fatalf("reference voyage stopped at tick %d or failed to reopen ports", want.Tick)
+	if want.Tick != year || ref.standing("Spanish").Score != -50 {
+		t.Fatalf("reference voyage stopped at tick %d or unexpectedly reopened ports", want.Tick)
 	}
 
 	var singleStep voyageSave

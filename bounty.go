@@ -16,6 +16,9 @@ type bounty struct {
 
 // Post the largest rival cargo still inbound. Ties follow seeded fleet order.
 func (gs *GameState) bountyOffer() *npc.Npc {
+	if gs.portScore(gs.dockTown) < 0 {
+		return nil
+	}
 	if truce, _ := gs.treaty(gs.dockTown.GetFlag()); truce {
 		return nil
 	}

@@ -177,8 +177,10 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 	switch {
 	case len(gs.course.Points) == 0 && port != nil && port == gs.adjacentDockTown():
 		title, hint = "Alongside", "Close the chart (M), then choose Dock (Enter)."
-		if gs.standing(port.GetFlag()).Reopens > 0 {
-			title, hint = "Port closed", gs.portStanding(port.GetFlag())
+		if port.GetID() == gs.petition.Destination {
+			title, hint = "Apology", "Close the chart (M), then deliver the apology (P)."
+		} else if gs.portClosed(port) {
+			title, hint = "Port closed", "Close the chart (M), then petition (P)."
 		}
 	case gs.company.helmsman() == nil:
 		title, hint = "No Navigator", "For port routes, close the chart (M) and choose a Navigator in Crew (K)."
@@ -189,6 +191,10 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		if gs.company.captainCanPlot() {
 			hint = "Press T to plot the route yourself. Your Navigator will steer."
 		}
+	case port != nil && port.GetID() == gs.petition.Destination:
+		title, hint = "Apology", "Set course (N). Press P within seven tiles."
+	case port != nil && gs.portClosed(port):
+		title, hint = "Port closed", "Set course (N) to petition outside the harbour."
 	case port != nil:
 		title, hint = "Port marked", "Choose Estimate (V) to plan or Set course (N) to sail."
 	}

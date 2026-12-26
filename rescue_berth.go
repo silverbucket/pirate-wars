@@ -35,15 +35,14 @@ func (gs *GameState) rescueBerth() (*town.Town, common.Coordinates) {
 	ports := gs.towns.GetTowns()
 	for i := range ports {
 		p := &ports[i]
-		r := gs.standing(p.GetFlag())
 		priority := 0
-		if r.Score <= -2 {
+		if gs.portClosed(p) {
 			priority += 4
 		}
 		if gs.zoneAt(p.GetPos()) != homeWaters {
 			priority += 2
 		}
-		if r.Score <= 0 {
+		if gs.portScore(p) <= 0 {
 			priority++
 		}
 		d := cutterRange(gs.player.GetPos(), p.GetPos())
@@ -72,10 +71,9 @@ func (gs *GameState) moorAfterLoss() *town.Town {
 	if port == nil {
 		return nil
 	}
-	// Embargoes normally expire before rescue. If all free quays are
-	// still closed, grant entry under a wary flag.
-	if gs.standing(port.GetFlag()).Score <= -2 {
-		gs.changeStanding(port.GetFlag(), 1)
+	// When every free berth is hostile, rescue grants wary entry here.
+	if gs.portClosed(port) {
+		gs.settleAmnesty(port.GetFlag())
 	}
 	// Legacy saves identify their trader roster by the old player ID.
 	id := gs.player.GetID()

@@ -42,7 +42,7 @@ func (gs *GameState) advanceMonths(limit int) {
 
 func (gs *GameState) calendarAndMarkets() {
 	gs.clock.Tick()
-	gs.reopenPorts()
+
 	if gs.clock.CurrentTick()%economy.TicksPerMonth == 0 {
 		gs.towns.AdvanceMarkets(gs.economyCfg)
 		gs.treatyTick()

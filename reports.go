@@ -12,12 +12,14 @@ import (
 
 const (
 	demandMade   DeedKind = "demand"
+	forceUsed    DeedKind = "force"
 	mailLifetime          = 6 * economy.TicksPerMonth
 )
 
 // One account per deed. A relay keeps the original witness's name even
 // after that captain changes ship or sinks. Only the first receipt files it.
 type demandReport struct {
+	Force, Decided, Legacy         bool
 	ID, Tick                       int
 	Actor, Victim, Flag, Authority string
 	At                             common.Coordinates
@@ -47,7 +49,7 @@ func (m shipMail) clone() shipMail {
 
 func (gs *GameState) witnessDemand(d Deed) {
 	victim := gs.npcs.GetByID(d.Victim)
-	r := demandReport{ID: d.ID, Tick: d.Tick, Actor: d.Actor, Victim: d.Victim, Flag: d.Flag, Authority: d.Authority, At: d.At, Carriers: map[string]string{d.Victim: victim.GetName()}}
+	r := demandReport{Force: d.Kind == forceUsed, ID: d.ID, Tick: d.Tick, Actor: d.Actor, Victim: d.Victim, Flag: d.Flag, Authority: d.Authority, At: d.At, Carriers: map[string]string{d.Victim: victim.GetName()}}
 	see := func(n *npc.Npc) {
 		pos := n.GetPos()
 		for _, end := range []common.Coordinates{r.At, victim.GetPos()} {
@@ -68,6 +70,7 @@ func (gs *GameState) witnessDemand(d Deed) {
 }
 
 func (gs *GameState) loseMail(id string) {
+	delete(gs.offices.Ships, id)
 	for _, r := range gs.mail.Reports {
 		delete(r.Carriers, id)
 	}
@@ -102,6 +105,7 @@ func (r *demandReport) receipt(port string) *mailReceipt {
 // Stamp all arrivals before loading outbound mail. Ships exchanging at
 // the same quay on the same tick can carry one another's news.
 func (gs *GameState) exchangeMail(calls []npc.PortCall) {
+	defer gs.relayDecisions(calls)
 	if len(gs.mail.Reports) == 0 {
 		return
 	}
@@ -123,6 +127,7 @@ func (gs *GameState) exchangeMail(calls []npc.PortCall) {
 			if r.Received == 0 {
 				gs.mail.Filed++
 			}
+			gs.fileCharge(r, c.Port)
 			r.Received |= bit
 			r.Receipts = append(r.Receipts, mailReceipt{Port: c.Port, Tick: gs.clock.CurrentTick(), Witness: witness, Courier: gs.npcs.GetByID(c.Ship).GetName()})
 		}
@@ -146,7 +151,7 @@ func (gs *GameState) readPost() {
 			continue
 		}
 		v.Read = true
-		text := fmt.Sprintf("Demand on %s shipping · Witness: %s", r.Flag, v.Witness)
+		text := fmt.Sprintf("%s on %s shipping · Witness: %s", r.action(), r.Flag, v.Witness)
 		if v.Courier != v.Witness {
 			text += " · Via " + v.Courier
 		}
@@ -160,7 +165,7 @@ func (gs *GameState) localMail() string {
 	}
 	r := &gs.mail.Reports[len(gs.mail.Reports)-1]
 	if v := r.receipt(gs.dockTown.GetID()); v != nil {
-		return fmt.Sprintf("%s demand · Reported by %s · %s", r.Flag, v.Witness, careerDate(v.Tick).Full())
+		return fmt.Sprintf("%s · %s · Reported by %s · %s", r.action(), r.Flag, v.Witness, careerDate(v.Tick).Full())
 	}
-	return fmt.Sprintf("No account yet of your demand on %s shipping · %s", r.Flag, careerDate(r.Tick).Full())
+	return fmt.Sprintf("No account yet · %s on %s shipping · %s", r.action(), r.Flag, careerDate(r.Tick).Full())
 }

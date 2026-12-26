@@ -8,11 +8,17 @@ func (gs *GameState) canDivertPirate() bool {
 }
 
 func (gs *GameState) divertPirate() {
+	trader := gs.npcs.GetByID(gs.pirate.Target)
 	gs.releasePirate() // Give the trader the usual head start after separation.
 	p := gs.pirate
 	p.Target = gs.player.GetID()
 	p.Seen, p.Heading = gs.player.GetPos(), gs.player.GetFacing()
 	gs.fightPirate()
+	if trader != nil && p.Mode == "fight" {
+		r := gs.relationWith(trader)
+		r.Defending = true
+		gs.remember(trader.GetID(), r, 0)
+	}
 }
 
 func (gs *GameState) hailHint(id, normal string) string {
