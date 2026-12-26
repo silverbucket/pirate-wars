@@ -715,10 +715,10 @@ adds 3. A First mate adds 1 more. New hands arrive at 10 and pull the average
 down, so replacing people costs you what they knew. Green hands load and board at
 92% of the usual pace, and the best at 106%.
 
-The meter fills eight places at the sails, then six at the guns. Two always
+On a sloop the meter fills eight places at the sails, then six at the guns. Two always
 stay at the guns while you have four fit hands. Anyone past 14 is spare: they
 replace the wounded, and four of them can make repairs in battle without
-slowing the sails or guns. One line says what to do next and what you gain.
+slowing the sails or guns. A bigger ship has more places. One line says what to do next and what you gain.
 
 An officer’s page says what they do, what they want and what they
 remember. **← / →** visits the next officer. **↑ / ↓** turns the pages of
