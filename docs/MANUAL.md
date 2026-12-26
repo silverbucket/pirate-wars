@@ -39,12 +39,16 @@ pays, rarely the one they just left. Hail them to see where they're bound.
 In a channel one tile wide, or a river mouth packed with ships, a merchant
 lets you squeeze by.
 
-In the tavern, press **P** to mark a lead. Compare the ship’s distance
-from its destination in the report with yours beside the port name.
-Both are straight-line distances. At the helm, Cost is the
-first unit’s price where you heard the report. Bid is what the destination
-paid then. The estimate after delivery assumes only that shipment
-changes the stock. Check the report’s age before buying.
+In the tavern, talk to whoever has something for you. Click them, press
+their number or use **← / →**. The barkeep passes on news of a port, and
+**P** marks it on your chart. An old sailor may know of a wreck, and **W**
+plots a course to it. Until you own a spyglass, a fisher gives you one with **I**.
+
+The barkeep says how far the port is from you, and how far the rival ship
+still has to go. Both are straight-line distances. At the helm, Cost is the
+first unit’s price where you heard the news. Sells for is what the destination
+paid then. The price after rival cargo assumes only that shipment
+changes the stock. Check how old the news is before buying.
 
 ## Merchant demands
 
