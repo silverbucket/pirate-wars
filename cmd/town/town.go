@@ -149,6 +149,11 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 		market: economy.NewTownMarket(cfg, rand.New(rand.NewSource(int64(c.X*1000+c.Y)))),
 	}
 
+	industry := town.Industry()
+	_, high := cfg.StockRange(industry.Product)
+	low, _ := cfg.StockRange(industry.Demand)
+	town.market.SetStock(industry.Product, high, cfg)
+	town.market.SetStock(industry.Demand, low, cfg)
 	world.SetPositionType(c, common.TerrainTypeTown)
 	town.HeatMap.SetCost(c, 0)
 

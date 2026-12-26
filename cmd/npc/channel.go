@@ -12,7 +12,7 @@ func (ns *Npcs) channelBlocked(p common.Coordinates, port *town.Town, occupied s
 	taken, narrow := false, false
 	for {
 		var forward common.Coordinates
-		exits, downhill := 0, 0
+		exits, downhill, free := 0, 0, 0
 		cost := port.HeatMap.GetCost(p)
 		for _, d := range common.Directions {
 			q := common.AddDirection(p, d)
@@ -20,6 +20,9 @@ func (ns *Npcs) channelBlocked(p common.Coordinates, port *town.Town, occupied s
 				continue
 			}
 			exits++
+			if _, busy := occupied[common.CoordToKey(q)]; !busy {
+				free++
+			}
 			if c := port.HeatMap.GetCost(q); c >= 0 && c < cost {
 				downhill++
 				forward = q
@@ -28,8 +31,9 @@ func (ns *Npcs) channelBlocked(p common.Coordinates, port *town.Town, occupied s
 		narrow = narrow || exits <= 2
 		if id, blocked := occupied[common.CoordToKey(p)]; blocked {
 			// A player or escort already in the channel cannot be
-			// ordered to back out, even when we have just departed.
-			if exits <= 2 && ns.GetByID(id) == nil {
+			// ordered to back out. A fork with its other exits occupied
+			// is just as restrictive as a single-file channel.
+			if (exits <= 2 || free <= 1) && ns.GetByID(id) == nil {
 				return true
 			}
 			taken = true

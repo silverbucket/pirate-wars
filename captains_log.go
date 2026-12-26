@@ -37,6 +37,9 @@ type logEntry struct {
 }
 
 func (gs *GameState) record(entry logEntry) {
+	// Loading, purchases, prizes and returning sloop cargo all record
+	// the new hold here, before the next sale or transfer.
+	gs.trackLetterCargo()
 	gs.saves.changes++
 	entry.Tick = gs.clock.CurrentTick()
 	if gs.dockTown != nil {

@@ -14,6 +14,8 @@ ES-1 landed on chart 3. The 280×280 sea has 16 ports, 16 nearest-route traders 
 
 ES-2 checks a course before combining a purchase with departure. An incoming trader gives way in a narrow channel. If the way stays blocked, retry or divert with your goods and orders. A demand names the buyer it would close. At a refused quay you can also wait and see the cost. [Try both crossings](evidence/diversions.md).
 
+ES-3 gives the merchant [three nearby buyers](evidence/five-crates.md) and shows how a rival can change the sale. The post reserves its allowance on signing and adjusts payment for cargo. New bundled jobs are hidden until ES-7. [Forty matched starts](evidence/es-3-crossings.md) put five-crate trade ahead of mail at both horizons.
+
 Original audit at `cdf1eaf`. The [roadmap](../ROADMAP.md) records earlier scripts. The [economy experiment](evidence/economy-prototype.md) changes the game only when its patch is applied.
 
 | Keep | Change or remove |

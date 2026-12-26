@@ -31,6 +31,7 @@ const (
 	dockPageBrig
 	dockPageWord // Only names a quay row. It opens a scene.
 	dockPageSail
+	dockPageBuyers
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -207,6 +208,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		return gs.recruitScreen()
 	case dockPageMerchant:
 		return gs.dockMerchantScreen(gs.dockTown)
+	case dockPageBuyers:
+		return gs.buyerScreen()
 	case dockPageTavern:
 		return gs.dockTavernScreen()
 	case dockPageShipwright:
@@ -233,8 +236,6 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	tavernDetail := "Hear rumours and mark a port on your chart"
 	if gs.contrabandOpen {
 		tavernDetail = "Contraband buyer · Offer expires when you leave"
-	} else if gs.job.destination != "" {
-		tavernDetail = "Rumours, chart leads and smuggling tips"
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: "Ashore"})
 	for _, stop := range []struct {
@@ -243,7 +244,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		page         dockPage
 	}{
 		{anchorIcon, "Recruit", recruit, dockPageRecruit},
-		{purseIcon, "Merchant", "Trade goods and sign delivery contracts", dockPageMerchant},
+		{purseIcon, "Merchant", "Buy and sell cargo", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs, sails and fleet", dockPageShipwright},
 		{breadIcon, "Supplies", "Rations and pay · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
@@ -421,6 +422,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
 			{label: "Up to 5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
 			{label: "Max (3)", style: qtyStyle(-1), do: func() { gs.merchantQty = -1 }},
+			{label: "Buyers (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
 			{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
 		}},
 	)
@@ -637,10 +639,11 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
 	gs.notice = notice{}
 	gs.dockTown = t
+	gs.postBuyers()
 	gs.updateCourier()
 	gs.meetOnArrival()
 	gs.collectBounty()
-	gs.contrabandOpen = gs.contractResult == "" && gs.courierPaid > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) >= contrabandLot
+	gs.contrabandOpen = false
 	gs.dockFocus = dockPageMenu
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0
@@ -693,6 +696,7 @@ func (gs *GameState) closeDock() {
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.dockTown = nil
+	gs.buyers = nil
 	gs.dockPage = dockPageMenu
 	gs.tavernRumor = tavern.Rumor{}
 	gs.tavernVisited = false

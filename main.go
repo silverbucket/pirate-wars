@@ -119,7 +119,9 @@ type GameState struct {
 	dockTown       *town.Town
 	dockPage       dockPage
 	tavernRumor    tavern.Rumor
+	buyers         []buyerReport
 	markedLead     tavern.Rumor
+	post           postAccount
 	job            courierJob
 	courierPaid    int
 	shareResult    string

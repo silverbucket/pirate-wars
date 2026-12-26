@@ -79,12 +79,18 @@ func TestMerchantPassageSigningAndClosure(t *testing.T) {
 	if gs.dockTown == nil || gs.hold.Gold != gold || len(merchantSummary(t, gs).buttons) != 0 {
 		t.Fatal("no combined action without a mark")
 	}
-	good, _ := gs.contractTerms()
+	good := gs.towns.GetByID(gs.job.destination).Industry().Demand
 	gs.hold.Cargo.Set(good, contractLot)
 	gs.company.Officers[0].XP = 0
 	gs.handleKeyPress("C")
+	if gs.job.accepted {
+		t.Fatal("bundled job still available")
+	}
+	gs.handleKeyPress("Escape")
+	gs.handleKeyPress("J")
+	gs.handleKeyPress("M")
 	row := merchantSummary(t, gs)
-	if gs.job.due == 0 || len(row.buttons) != 0 || !strings.Contains(row.text, "Steer by hand") {
+	if !gs.job.accepted || gs.job.due != 0 || len(row.buttons) != 0 || !strings.Contains(row.text, "Steer by hand") {
 		t.Fatalf("expected manual sailing for newly signed order: %q", row.text)
 	}
 	gs.handleKeyPress("N")

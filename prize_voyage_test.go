@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// The first unit pays 5g, but five cloth sell for only 21g. The remaining
+// The first unit pays 7g, but five cloth sell for only 32g. The remaining
 // shipment depresses that quote again if the captain sails away first.
 func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	old := ViewType
@@ -38,7 +38,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	market.SetStock(economy.GoodCloth, 16, gs.economyCfg)
 	before := *market
 	quote, ok := gs.prizeQuote(ship)
-	if !ok || quote.value != "5 Cloth · 21g" || *market != before || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != 44 {
+	if !ok || quote.value != "5 Cloth · 32g" || *market != before || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != 44 {
 		t.Fatalf("refusal quote changed the voyage or mispriced the prize: %+v", quote)
 	}
 	keys("J", "C")
@@ -48,7 +48,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	keys("Escape")
 	start := gs.snapshot()
 	keys("Enter", "M", "Up", "3", "V")
-	if gs.hold.Gold != 65 || gs.hold.Cargo.Total() != 0 {
+	if gs.hold.Gold != 76 || gs.hold.Cargo.Total() != 0 {
 		t.Fatal("immediate sale should match the quote")
 	}
 
@@ -85,8 +85,8 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 		t.Fatal("failed to bring the prize back with only clash damage", gs.player.GetPos(), home, gs.flagship.H)
 	}
 	keys("Enter", "M", "Up", "3", "V", "S", "R", "U", "B", "B", "B")
-	// 50 starting gold + 17 sale - 6 wages - 2 repairs - 6 food.
-	if gs.hold.Gold != 53 || gs.hold.Cargo.Total() != 0 || gs.stores.Food != 5 || gs.stores.Arrears != 0 || gs.flagship.H != 100 || gs.company.readyHands() != 11 {
+	// 50 starting gold + 24 sale - 6 wages - 2 repairs - 6 food.
+	if gs.hold.Gold != 60 || gs.hold.Cargo.Total() != 0 || gs.stores.Food != 5 || gs.stores.Arrears != 0 || gs.flagship.H != 100 || gs.company.readyHands() != 11 {
 		t.Fatalf("voyage did not pay for itself: %+v", gs.history)
 	}
 }

@@ -5,7 +5,8 @@ import "pirate-wars/cmd/economy"
 // Nearby ports share an industry. A boundary should be close enough to
 // cross on a provisioning run. Derive it from the chart so loading a voyage
 // never needs a new roll or a second copy of local stock.
-const regionSize = 80
+const regionSize = 36
+const turnover = 14
 
 type Industry struct {
 	Product, Demand economy.Good
@@ -28,7 +29,7 @@ func (t *Town) Industry() Industry {
 func (t *Town) MonthlyChange(cfg economy.Config) (made, used int) {
 	industry := t.Industry()
 	_, capacity := cfg.StockRange(industry.Product)
-	return min(3, max(0, capacity-t.market.Stock(industry.Product))), min(3, t.market.Stock(industry.Demand))
+	return min(turnover, max(0, capacity-t.market.Stock(industry.Product))), min(turnover, t.market.Stock(industry.Demand))
 }
 
 func (t *Town) AdvanceMarket(cfg economy.Config) {

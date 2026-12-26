@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"pirate-wars/cmd/common"
-	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/sailing"
 )
 
@@ -260,20 +259,9 @@ func (gs *GameState) baseSailing() sailing.Config {
 func (gs *GameState) tradeAdvice(job courierJob) string {
 	origin := gs.adjacentDockTown()
 	dest := gs.towns.GetByID(job.destination)
-	best := 0
-	advice := ""
-	budget := gs.spendableGold()
-	for _, g := range economy.AllGoods {
-		buy, sell, hold := *origin.Market(), *dest.Market(), gs.hold
-		hold.Gold = budget
-		if economy.BuyFromTown(&buy, &hold.Cargo, &hold.Gold, gs.economyCfg, g, 5) != 5 {
-			continue
-		}
-		economy.SellToTown(&sell, &hold.Cargo, &hold.Gold, gs.economyCfg, g, 5)
-		if gain := hold.Gold - budget; gain > best {
-			best = gain
-			advice = fmt.Sprintf("5 x %s could earn another %d gold.", g.Label(), gain)
-		}
+	tip, ok := gs.bestLot(*origin.Market(), buyerReport{market: *dest.Market()})
+	if !ok || tip.bid <= tip.cost {
+		return ""
 	}
-	return advice
+	return fmt.Sprintf("5 %s · %dg margin before letter fees.", tip.good.Label(), tip.bid-tip.cost)
 }

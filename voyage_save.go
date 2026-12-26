@@ -80,6 +80,8 @@ type voyageSave struct {
 	Cutter                   *entities.Navigation
 	ChaseTicks               int
 	PatrolFlag               string
+	Post                     *postAccount `json:",omitempty"`
+	LegacyLetter             bool         `json:",omitempty"`
 	Letter                   string
 	Steps                    int
 	ContractDue              int
@@ -144,7 +146,13 @@ func (gs *GameState) snapshot() voyageSave {
 			s.Wrecks[w.port] = w.recovered
 		}
 	}
+	post := gs.post
 	if gs.job.accepted {
+		post.Peak = max(post.Peak, gs.letterLoad())
+	}
+	s.Post = &post
+	if gs.job.accepted {
+		s.LegacyLetter = gs.job.legacy
 		s.Letter, s.Steps, s.LetterReward = gs.job.destination, gs.job.steps, gs.job.reward
 		s.LetterBroker = gs.job.broker
 		s.ContractDue = gs.job.due
@@ -396,26 +404,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.markedLead = s.Mark
-	if s.Letter != "" {
-		if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 {
-			return nil, errInvalidVoyage
-		}
-		gs.job = gs.newLetter(s.Letter, s.Steps, gs.company.oldDuty)
-		// Older saves locked the signing officer in place until delivery.
-		if s.LetterReward != 0 {
-			if s.LetterReward < 0 {
-				return nil, errInvalidVoyage
-			}
-			gs.job.broker = s.LetterBroker
-			gs.job.reward = s.LetterReward
-		}
-		gs.job.accepted = true
-	}
-	if s.ContractDue != 0 {
-		if !gs.job.accepted || s.ContractDue < 0 {
-			return nil, errInvalidVoyage
-		}
-		gs.job.due = s.ContractDue
+	if !gs.restorePost(&s) {
+		return nil, errInvalidVoyage
 	}
 	// Read the complete log once for older careers, before trimming it.
 	gs.company.Deliveries = 0

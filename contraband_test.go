@@ -20,7 +20,7 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 	}
 	gs.company.Officers[0].XP = 1
 	keys("Enter", "J", "M")
-	good, _ := gs.contractTerms()
+	good := gs.towns.GetByID(gs.job.destination).Industry().Demand
 	gs.merchantSel = int(good)
 	keys("B", "B", "B", "Escape", "Escape", "N")
 	for range 500 {
@@ -39,9 +39,11 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 		gs = loaded
 		ViewType = world.ViewTypeMainMap
 		keys("Space", "Enter")
-		if !gs.contrabandOpen {
-			t.Fatal("missing buyer on arrival")
+		if gs.contrabandOpen {
+			t.Fatal("letter delivery opened a bundled buyer")
 		}
+		// Existing buyer transactions remain available to a separately arranged lot.
+		gs.contrabandOpen = true
 	}
 	dock()
 	keys("M")

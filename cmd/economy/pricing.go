@@ -19,11 +19,10 @@ func BuyPriceAtStock(cfg Config, g Good, stock, min, max int) int {
 	if max == min {
 		return scalePrice(base, cfg.PriceBandHighPercent)
 	}
-	ratio := float64(stock-min) / float64(max-min)
-	low := float64(cfg.PriceBandLowPercent) / 100.0
-	high := float64(cfg.PriceBandHighPercent) / 100.0
-	factor := high + (low-high)*ratio
-	return scalePrice(base, int(factor*100+0.5))
+	// Round the percentage once, with exact halves going up.
+	width := max - min
+	weighted := cfg.PriceBandHighPercent*(max-stock) + cfg.PriceBandLowPercent*(stock-min)
+	return scalePrice(base, (weighted+width/2)/width)
 }
 
 func scalePrice(base, percent int) int {

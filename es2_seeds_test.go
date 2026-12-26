@@ -68,7 +68,7 @@ func TestSeed38TrafficClearsForSignedPassage(t *testing.T) {
 	}
 	sailToMarkedBuyer(t, gs)
 	gs.handleKeyPress("Enter")
-	if gs.courierPaid != job.reward || gs.hold.Cargo.Amount(good) != 5 {
+	if gs.courierPaid != max(1, job.reward-5) || gs.hold.Cargo.Amount(good) != 5 {
 		t.Fatal("could not deliver letter with goods intact")
 	}
 }
@@ -129,7 +129,7 @@ func TestSeed3WaitPaysBillWithoutFurtherDemands(t *testing.T) {
 		t.Fatalf("expected the wait option to quote %q before sailing", bill)
 	}
 	gs.handleKeyPress("Enter")
-	if gs.courierPaid != job.reward || gs.dockTown != p {
+	if gs.courierPaid != max(1, job.reward-5) || gs.dockTown != p {
 		t.Fatal("could not deliver at the reopened buyer")
 	}
 }

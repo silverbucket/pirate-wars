@@ -3,11 +3,11 @@ package tavern
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/town"
-	"slices"
 )
 
 // Rumor keeps the destination tied to the report even after a trader changes course.
@@ -26,7 +26,10 @@ func (r Rumor) HelmNote(clock *economy.Clock) string {
 	}
 	elapsed := clock.CurrentTick() - r.HeardAt
 	age := "fresh"
-	if elapsed >= economy.TicksPerMonth {
+	if elapsed >= 2*economy.TicksPerMonth {
+		// The helm shows only two lines. Put the warning before long quotes.
+		return "stale · " + economy.CountDays(elapsed/economy.TicksPerDay) + " old\n" + r.Quote
+	} else if elapsed == economy.TicksPerMonth {
 		age = economy.CountMonths(elapsed/economy.TicksPerMonth) + " old"
 	} else if days := elapsed / economy.TicksPerDay; days > 0 {
 		age = economy.CountDays(days) + " old"

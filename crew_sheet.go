@@ -233,10 +233,10 @@ func (gs *GameState) letterRows() []overlayRow {
 	}
 	rows := []overlayRow{{kind: rowSection, text: "Letters from here"}}
 	for _, offer := range gs.offers {
-		if offer.destination == "" {
+		if offer.destination == "" || offer.reward <= 0 {
 			continue
 		}
-		line := fmt.Sprintf("%s · %d tiles · %dg.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, offer.reward)
+		line := fmt.Sprintf("%s · %d tiles · %dg.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, gs.letterPayout(offer))
 		if tip := gs.tradeAdvice(offer); tip != "" {
 			line += " " + tip
 		}

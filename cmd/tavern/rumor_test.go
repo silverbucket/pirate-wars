@@ -103,10 +103,10 @@ func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
 	dest.Market().SetStock(g, cfg.ClothStockMin, cfg)
 	towns := town.TestTownsWith(here, dest)
 	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, 0)
-	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "5 tiles out. Bid 6g now, 3g with that load alone") || !strings.Contains(lead.Text, "Buy here from 3g") {
+	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne takes 12 Cloth") || !strings.Contains(lead.Text, "5 tiles out. Bid 8g now, 5g with that load alone") || !strings.Contains(lead.Text, "Buy here from 3g") {
 		t.Fatal(lead)
 	}
-	if note := lead.HelmNote(economy.ClockAt(0)); note != "Cloth · Origin 3g · Bid 6g\nEst. 3g after cargo · fresh" {
+	if note := lead.HelmNote(economy.ClockAt(0)); note != "Cloth · Origin 3g · Bid 8g\nEst. 5g after cargo · fresh" {
 		t.Fatal(note)
 	}
 	if *towns.GetByID(dest.GetID()).Market() != *dest.Market() {
