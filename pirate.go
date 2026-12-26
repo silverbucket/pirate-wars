@@ -194,6 +194,7 @@ func (gs *GameState) pirateContact() {
 		gs.fightPirate()
 		return
 	}
+	gs.takeHelm()
 	p.Mode = "hail"
 	gs.interrupt(Stop{Reason: stopHostile, Level: stopScreen})
 	ViewType = world.ViewTypeToll

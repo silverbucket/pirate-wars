@@ -329,7 +329,7 @@ func (gs *GameState) clearSloopPassage() bool {
 		} else {
 			route = gs.routeToPort(f.Position, f.target(), false, waterSteps)
 		}
-		if len(route) > 0 {
+		if len(route) > 0 && !gs.sloopBlocked(route[0]) {
 			f.Route = route
 			f.Blocked = 0
 			return true

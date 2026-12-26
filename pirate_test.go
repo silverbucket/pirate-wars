@@ -187,3 +187,45 @@ func TestPirateReplayAtSea(t *testing.T) {
 	}
 	t.Fatal("chase did not end alongside")
 }
+
+func TestPirateFleetDetour(t *testing.T) {
+	gs := pirateReach(t)
+	f := &gs.fleet
+	f.AtSea, f.Position, f.Mission = true, at(64, 30), followMission
+	f.Route = gs.followDetour()
+	if len(f.Route) < 3 {
+		t.Fatal("missing initial wake")
+	}
+	blocked := f.Route[0]
+	gs.pirate.Ship.SetPos(blocked)
+	for range 3 {
+		if gs.clearSloopPassage() {
+			t.Fatal("sailed into pirate")
+		}
+	}
+	if !gs.clearSloopPassage() || f.Route[0] == blocked {
+		t.Fatalf("expected clear detour around %v, got %v", blocked, f.Route)
+	}
+}
+
+func TestPirateInterceptsResumedCourse(t *testing.T) {
+	gs := pirateReach(t)
+	gs.course.Points = []common.Coordinates{at(59, 30)}
+	gs.advanceTravel(1)
+	press(gs, "N")
+	if !gs.course.Active || gs.pirate.Target != gs.player.GetID() {
+		t.Fatal("course did not resume during chase")
+	}
+	gs.pirate.Ship.SetPos(at(61, 30))
+	gs.pirateContact()
+	if ViewType != world.ViewTypeToll {
+		t.Fatal("no toll")
+	}
+	next, err := gs.snapshot().restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.seaView() != world.ViewTypeToll || next.course.Active || !reflect.DeepEqual(next.course.Points, gs.course.Points) || len(next.course.Points) != 1 {
+		t.Fatal("lost toll or suspended waypoint")
+	}
+}
