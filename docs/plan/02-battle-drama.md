@@ -263,7 +263,7 @@ And the results:
 **Page 3. The prize.** 03 supplies what is aboard and what each choice is worth. Show hull state, cargo, and hands needed against hands you have left.
 
 1. *Take the cargo and let her go.*
-2. *Take the ship.* Later layer. 01 and I both recommend cargo and the captain first, until 03 has priced a captured hull. Disabled with a reason if you cannot crew it: "Needs 16 to sail. You have 11 on their feet."
+2. *Take the ship.* Needs hands for both ships and an officer to command her. [08](08-open-sea.md#os-1b--taking-a-ship) has the rules. Disabled with a reason if you can't: "Needs 8 to sail her and 8 to sail yours. You have 14."
 3. *Burn her.* Only offered in a Battle or Duel, and only after everyone is off.
 
 > She's a better ship than yours. Everyone aboard has noticed, and everyone is being polite about it.

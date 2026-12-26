@@ -25,6 +25,9 @@ These came from the owner directly. Don't reverse them without asking.
 | D11 | You can execute a beaten captain, and you can leave an officer behind to save the rest. |
 | D12 | No outside players are available for now. See [how gates work without them](README.md#gates-without-outside-players). |
 | D13 | Several threads build the plan at once, in separate [lanes](lanes.md). Each may use several agents. |
+| D14 | You can take a beaten ship if you have enough crew to manage both ships and a hero to put in command of her. |
+| D15 | The sea must not feel paired between two ports. Traders roam, letters lead somewhere new, and there is more than one pirate. |
+| D16 | Prices reach a port on the ships that saw them, and reports go stale. Always say whether a price is for buying or selling. |
 
 ## Proposals the owner has seen but not confirmed
 
@@ -44,7 +47,7 @@ The authors asked the owner about these. Work goes ahead on the answer given her
 | Question | Default |
 | --- | --- |
 | Zero resolve forces a surrender? | Yes, after one warning that stops the fight and offers a choice |
-| Sail a captured ship yourself? | Not at first. Take the cargo, or send the hull for sale. |
+| Sail a captured ship yourself? | An officer commands her first (D14). Shift your flag to her at a yard. See [08](08-open-sea.md). |
 | How is an execution shown? | Off-screen, with lasting consequences |
 | Name the dead? | Yes, in the victory scene and the log only |
 | Who decides that an officer stays behind? | Always the player |
@@ -116,6 +119,7 @@ One document owns each shared thing. Others may refer to it and must not redefin
 | [04 Crew](04-crew.md) | Hands, officers, levels, skills, morale, sea events, what paying or missing wages does |
 | [05 Career](05-career.md) | Age, renown, loss, retirement, legacy, first session |
 | [06 World and people](06-world-people.md) | Nations, callings, named people, regard, standing, infamy, how news spreads |
+| [08 The open sea](08-open-sea.md) | Trader routes, price news, letter destinations, when a trader refuses, taking a ship, what's special about a port |
 | [07 Technical plan](07-technical.md) | Architecture, saves, tests, simulation, browser build, the `Deed` record |
 
 **Battle contract.** The rest of the game talks to combat through two values:
