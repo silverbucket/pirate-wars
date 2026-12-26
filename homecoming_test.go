@@ -54,6 +54,8 @@ func TestHomecoming(t *testing.T) {
 		gs.refreshActionBar()
 		keys(names...)
 	}
+	berthByDiver(t, gs)
+	recruitedAt := gs.adjacentDockTown().GetName()
 	home := gs.player.GetPos()
 	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape", "K", "P", "4", "Enter", "Space", "Escape", "Space")
 	if gs.companyPage != supperPage {
@@ -65,7 +67,7 @@ func TestHomecoming(t *testing.T) {
 	open()
 	tap("Homecoming (Space)")
 	keys("1", "2")
-	if gs.companyPage != homecomingPage || gs.company.Officers[1].Homecoming != noHomecoming || !strings.Contains(gs.homecomingReason(&gs.company.Officers[1]), "Moon Key") {
+	if gs.companyPage != homecomingPage || gs.company.Officers[1].Homecoming != noHomecoming || !strings.Contains(gs.homecomingReason(&gs.company.Officers[1]), recruitedAt) {
 		t.Fatal("expected a return to the town of recruitment")
 	}
 	keys("K")

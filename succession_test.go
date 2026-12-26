@@ -34,6 +34,7 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 	for range 577 {
 		gs.processTick()
 	}
+	stageTrader(t, gs, 11)
 	c := &gs.company
 	c.Profile.Scars, c.Profile.Health = 1, 50
 	h := &c.Officers[1]

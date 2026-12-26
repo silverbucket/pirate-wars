@@ -16,12 +16,10 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 11)
 	ship := gs.hailTarget()
 	if ship == nil || ship.TraderGood() != economy.GoodCloth || ship.TraderAmount() != 11 {
-		t.Fatal("missing seed 42 delivery")
+		t.Fatal("missing staged delivery")
 	}
 	id := ship.GetID()
 	dest, _ := ship.DestinationTown()
@@ -39,7 +37,7 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 		trader := g.npcs.GetByID(id)
 		market := g.towns.GetByID(dest.GetID()).Market()
 		stock := market.Stock(economy.GoodCloth)
-		// Sail south to free the berth.
+		// Clear the berth.
 		g.handleKeyPress("D")
 		g.handleKeyPress("1")
 		for range 30 {
@@ -98,9 +96,7 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 11)
 	gs.handleKeyPress("H")
 	gs.hold.Cargo.Add(economy.GoodRum, gs.hold.Cargo.Capacity())
 	gs.handleKeyPress("D")
@@ -119,10 +115,18 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 		t.Fatal("partial prize lost goods")
 	}
 	gs.handleKeyPress("Escape")
-	other := findShip(t, gs, "a full crew and fifteen crates", func(n *npc.Npc) bool { return n.TraderAmount() == 15 && n.Response() == npc.NoDemand })
-	west := gs.player.GetPos()
-	west.X--
-	other.SetPos(west)
+	other := stageTrader(t, gs, 15)
+	for _, pos := range gs.world.GetAdjacentCoords(gs.player.GetPos()) {
+		if pos != ship.GetPos() && gs.world.IsPassableByBoat(pos) {
+			other.SetPos(pos)
+			break
+		}
+	}
+	if other.GetPos() == ship.GetPos() {
+		t.Fatal("missing second berth")
+	}
+	gs.npcs = npc.TestNpcsWith(*ship, *other)
+	other = gs.npcs.GetByID(other.GetID())
 	gs.handleKeyPress("H")
 	if gs.hailedTrader() != other {
 		gs.handleKeyPress("Right")

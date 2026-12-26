@@ -173,28 +173,8 @@ func TestFirstConnectedSeasSave(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 9)
-	if err := gs.loadVoyage("testdata/voyage-88b2ee7.sav"); err != nil {
-		t.Fatal(err)
-	}
-	if gs.seed != 42 || !gs.paused || !gs.course.Active || !gs.job.accepted || gs.clock.CurrentTick() != 100 || gs.hold.Gold != 44 || gs.player.GetPos() != (common.Coordinates{X: 350, Y: 148}) {
-		t.Fatal("lost the old passage")
-	}
-	path := filepath.Join(t.TempDir(), "voyage.sav")
-	if err := gs.saveVoyage(path); err != nil {
-		t.Fatal(err)
-	}
-	if err := gs.loadVoyage(path); err != nil {
-		t.Fatal(err)
-	}
-	gs.handleKeyPress("Space")
-	for range 600 {
-		if !gs.course.Active {
-			break
-		}
-		gs.processTick()
-	}
-	gs.handleKeyPress("Enter")
-	if gs.clock.CurrentTick() != 297 || gs.company.Deliveries != 1 || gs.hold.Gold != 55 || gs.job.accepted {
-		t.Fatalf("arrival on tick %d with %dg and %d deliveries", gs.clock.CurrentTick(), gs.hold.Gold, gs.company.Deliveries)
+	before := gs.snapshot()
+	if err := gs.loadVoyage("testdata/voyage-88b2ee7.sav"); err != errIncompatible || !reflect.DeepEqual(gs.snapshot(), before) {
+		t.Fatal("Classic chart replaced the current voyage", err)
 	}
 }

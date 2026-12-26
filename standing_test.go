@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go.uber.org/zap"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 )
 
@@ -20,23 +21,21 @@ func TestFlagClosesPortsAndReopensWithoutLosingDispatch(t *testing.T) {
 		}
 	}
 	keys("Enter", "J", "U", "B", "B", "B", "Escape", "Escape")
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 10)
 	keys("H", "D", "D", "Escape")
 	if gs.standing("French").Score != -1 {
 		t.Fatal("same demand counted twice")
 	}
-	for range 361 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 10)
 	keys("H", "D", "Escape")
-	if gs.standing("French").Reopens != 1418 || gs.standing("English").Score != 0 || gs.notoriety != 2 {
+	reopens := gs.clock.CurrentTick() + embargoMonths*economy.TicksPerMonth
+	reward := gs.job.reward
+	if gs.standing("French").Reopens != reopens || gs.standing(gs.adjacentDockTown().GetFlag()).Score != 0 || gs.notoriety != 2 {
 		t.Fatal("expected only French ports to close")
 	}
 	keys("Enter")
 	if ViewType != world.ViewTypeDock {
-		t.Fatal("English port refused entry")
+		t.Fatal("Neutral port refused entry")
 	}
 	keys("Escape", "N")
 	for range 500 {
@@ -52,17 +51,17 @@ func TestFlagClosesPortsAndReopensWithoutLosingDispatch(t *testing.T) {
 	}
 	gs = loaded
 	keys("Space", "Enter")
-	if ViewType != world.ViewTypeMainMap || !strings.Contains(gs.activeNotice(), "28 August") || !gs.job.accepted {
+	if ViewType != world.ViewTypeMainMap || !strings.Contains(gs.activeNotice(), dueDate(reopens)) || !gs.job.accepted {
 		t.Fatal("missing refusal or paid too early")
 	}
-	for gs.clock.CurrentTick() < 1417 {
+	for gs.clock.CurrentTick() < reopens-1 {
 		gs.processTick()
 	}
 	if gs.tryOpenDock() {
 		t.Fatal("opened before deadline")
 	}
 	gs.processTick()
-	if !gs.tryOpenDock() || gs.courierPaid != 11 || gs.standing("French").Score != 0 || gs.notoriety != 2 {
+	if !gs.tryOpenDock() || gs.courierPaid != reward || gs.standing("French").Score != 0 || gs.notoriety != 2 {
 		t.Fatal("failed to restore trade after closure")
 	}
 	save.Relations[factionIndex("French")].Reopens = save.Tick

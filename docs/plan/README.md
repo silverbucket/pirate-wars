@@ -62,7 +62,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 23 | CA-4 | Lose a ship and carry on. Bank ashore. | CA-1, CA-3, NC-7, TP-8 | planned |
 | 24 | BD-6 | The defeat scene | BD-1, CA-4 | planned |
 | | **Stage D · One rung up** | | | |
-| 25 | ES-1 | The smaller sea. Tag "Classic" first. | TP-2, TP-3 | planned |
+| 25 | ES-1 | The smaller sea. Tag "Classic" first. | TP-2, TP-3 | playable |
 | 26 | ES-2 | No dead ends | ES-1 | planned |
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | planned |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |

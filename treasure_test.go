@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/world"
@@ -51,14 +53,7 @@ func TestTreasureClueAndSinglePayment(t *testing.T) {
 	sail()
 	reload()
 	l := gs.treasureClue()
-	if l == nil || l.directions() != "7 west · 11 south" {
-		t.Fatal("lost or incorrect clue")
-	}
-	keys("M", "G", "A", "Right", "Right", "Right", "S", "Space")
-	if l.cache.marked {
-		t.Fatal("one tile short")
-	}
-	keys("Down", "Space")
+	plotClue(t, gs)
 	if !l.cache.marked || len(gs.course.Points) == 0 {
 		t.Fatal("exact solution did not plot approach")
 	}
@@ -81,4 +76,38 @@ func TestTreasureClueAndSinglePayment(t *testing.T) {
 	if _, err := s.restore(gs.logger); err == nil {
 		t.Fatal("accepted treasure without a clue")
 	}
+}
+
+// Solve the written clue with the same keys a captain would use. Stop
+// short once to make sure the last tile still matters.
+func plotClue(t testing.TB, gs *GameState) {
+	t.Helper()
+	l := gs.treasureClue()
+	if l == nil {
+		t.Fatal("lost the clue")
+	}
+	gs.handleKeyPress("M")
+	gs.handleKeyPress("G")
+	var moves []string
+	for _, part := range strings.Split(l.directions(), " · ") {
+		var count int
+		var direction string
+		_, err := fmt.Sscan(part, &count, &direction)
+		key := map[string]string{"west": "Left", "east": "Right", "north": "Up", "south": "Down"}[direction]
+		if err != nil || count <= 0 || key == "" {
+			t.Fatalf("bad clue %q", l.directions())
+		}
+		for range count {
+			moves = append(moves, key)
+		}
+	}
+	for _, move := range moves[:len(moves)-1] {
+		gs.handleKeyPress(move)
+	}
+	gs.handleKeyPress("Space")
+	if l.cache.marked {
+		t.Fatal("one tile short")
+	}
+	gs.handleKeyPress(moves[len(moves)-1])
+	gs.handleKeyPress("Space")
 }

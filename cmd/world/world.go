@@ -168,17 +168,51 @@ func (world *MapView) IsLand(c common.Coordinates) bool {
 	return false
 }
 
-// SpawnReserved reports whether a trader already starts on this tile.
+// SpawnReserved reports whether a ship already starts on this tile.
 func (world *MapView) SpawnReserved(pos common.Coordinates) bool { return world.reserved[pos] }
 
+// ReserveSpawn claims an ocean berth once, including for the flagship.
+func (world *MapView) ReserveSpawn(pos common.Coordinates) bool {
+	if !world.InOcean(pos) || world.reserved[pos] {
+		return false
+	}
+	world.reserved[pos] = true
+	return true
+}
+
 func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
-	for {
+	for range 256 {
 		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
-		if world.InOcean(c) && !world.reserved[c] && world.GetPositionType(c) == common.TerrainTypeDeepWater {
-			world.reserved[c] = true
+		if world.GetPositionType(c) == common.TerrainTypeDeepWater && world.ReserveSpawn(c) {
 			return c
 		}
 	}
+	// A generated chart has at least one deep tile per ship. Scan once
+	// rather than retry random draws indefinitely.
+	for x := 1; x < common.WorldRows-1; x++ {
+		for y := 1; y < common.WorldCols-1; y++ {
+			c := common.Coordinates{X: x, Y: y}
+			if world.GetPositionType(c) == common.TerrainTypeDeepWater && world.ReserveSpawn(c) {
+				return c
+			}
+		}
+	}
+	panic("generated chart has no unreserved deep water")
+}
+
+func (world *MapView) HasDeepSpawns(n int) bool {
+	for x := 1; x < common.WorldRows-1; x++ {
+		for y := 1; y < common.WorldCols-1; y++ {
+			c := common.Coordinates{X: x, Y: y}
+			if world.InOcean(c) && world.GetPositionType(c) == common.TerrainTypeDeepWater {
+				n--
+				if n == 0 {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // Clone copies a freshly generated chart. The minimap and map items never change

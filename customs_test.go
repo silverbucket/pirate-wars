@@ -16,11 +16,9 @@ func TestEscapeCustomsAcrossWind(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	logger := zap.NewNop().Sugar()
-	gs := newVoyage(logger, 42)
+	gs := newVoyage(logger, 1)
 	gs.company.Hands = 11
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 10)
 	start := gs.snapshot()
 	restore := func(s voyageSave) *GameState {
 		t.Helper()
@@ -54,8 +52,8 @@ func TestEscapeCustomsAcrossWind(t *testing.T) {
 	if gs.travelRate != 1 {
 		t.Fatal("accelerated through a customs pursuit")
 	}
-	// Starting southeast, turn north across the wind or east into it.
-	for _, route := range []struct{ turns, fine int }{{12, 0}, {4, cutterFine}} {
+	// Starting north, compare a short turn and a longer turn toward the cutter.
+	for _, route := range []struct{ turns, fine int }{{4, 0}, {12, cutterFine}} {
 		g := restore(wanted)
 		for range route.turns {
 			play(g, "A")

@@ -31,10 +31,11 @@ func TestMerchantRemembersRelease(t *testing.T) {
 		keys("Space", "H")
 	}
 	gs.company.Hands = 16
-	gs.stores.Food = 8
-	for range 943 {
-		gs.processTick()
-	}
+	gs.stores.Food = 4
+	home := berthAtFlag(t, gs, "English")
+	n := stageFreight(t, gs, economy.GoodRum, 14)
+	home.Market().SetStock(economy.GoodCloth, 30, gs.economyCfg)
+	gs.towns.GetByID(n.Passage().Origin).Market().SetStock(economy.GoodCloth, 0, gs.economyCfg)
 	keys("H", "D")
 	ship := gs.hailedTrader()
 	if ship == nil || ship.Response() != npc.Yielded || ship.TraderAmount() != 14 {
@@ -50,6 +51,7 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	keys("G", "C", "Escape")
 	port := gs.adjacentDockTown()
 	stock := port.Market().Stock(economy.GoodRum)
+	gs.economyCfg.TraderCargoMin, gs.economyCfg.TraderCargoMax = 7, 7
 	gs.processTick()
 	if port.Market().Stock(economy.GoodRum) != stock+14 {
 		t.Fatal("merchant failed to deliver full shipment")
@@ -57,9 +59,10 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	offer := gs.snapshot()
 	reload(offer)
 	ship = gs.hailedTrader()
-	if ship == nil || ship.GetID() != id || ship.TraderAmount() != 7 || !gs.canGrantPassage() || ship.RemembersRelease(gs.company.Command.ID+1) {
-		t.Fatal("offer lost or credited to a different captain")
+	if ship == nil || ship.GetID() != id || ship.TraderGood() != economy.GoodCloth || ship.TraderAmount() != 7 || !gs.canGrantPassage() || ship.RemembersRelease(gs.company.Command.ID+1) {
+		t.Fatal("offer lost or credited to a different captain", offer.Traders)
 	}
+	share := ship.TraderAmount() / 2
 	gs.stores.Food = maxFood
 	keys("G")
 	if ship.Response() != npc.NoDemand {
@@ -74,7 +77,7 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	}
 	reload(offer)
 	keys("D", "C")
-	if gs.notoriety != 2 || gs.hold.Cargo.Amount(economy.GoodCloth) != 3 || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
+	if gs.notoriety != 2 || gs.hold.Cargo.Amount(economy.GoodCloth) != share || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
 		t.Fatal("new demand should cancel the favor")
 	}
 	reload(offer)
@@ -92,7 +95,7 @@ func TestMerchantRemembersRelease(t *testing.T) {
 		t.Fatal("new captain inherited a favor")
 	}
 	gs.raidMerchant()
-	if gs.fleet.RaidShip != id || gs.commission != "" || gs.fleet.Units != 3 {
+	if gs.fleet.RaidShip != id || gs.commission != "" || gs.fleet.Units != share {
 		t.Fatal("new captain incorrectly protected from the sloop")
 	}
 	for i, p := range offer.Traders {

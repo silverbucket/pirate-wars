@@ -127,9 +127,11 @@ func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for range 570 {
-		gs.processTick()
-	}
+	ship := stageTrader(t, gs, 11)
+	pos := gs.player.GetPos()
+	d := common.FacingToDelta(gs.player.GetFacing())
+	second := common.AddDirection(common.AddDirection(pos, d), d)
+	ship.SetPos(second)
 	gs.company.Officers[0].XP = 1
 	keys := func(list ...string) {
 		for _, key := range list {
@@ -138,6 +140,7 @@ func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
 	}
 	keys("Enter", "J", "Escape")
 	start := gs.snapshot()
+	start.Traders[0].Ship.Progress = .9 // About to cross the flagship’s course.
 	restore := func(s voyageSave) {
 		t.Helper()
 		loaded, err := s.restore(gs.logger)
@@ -151,7 +154,11 @@ func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
 	keys("B", "N", "R")
 	for range 9 {
 		gs.processTick()
+		if gs.course.WatchID != "" {
+			break
+		}
 	}
+	avoidTick := gs.clock.CurrentTick()
 	id := gs.course.WatchID
 	if id == "" || !gs.course.Active || gs.travelRate != courseRunRate || !strings.Contains(gs.activeNotice(), "came alongside") || len(gs.history) != len(start.History)+1 {
 		t.Fatal("expected a single close contact report without slowing down", gs.activeNotice())
@@ -172,10 +179,8 @@ func TestMovingContactUnderAvoidAndHunt(t *testing.T) {
 	}
 	restore(start)
 	keys("B", "B", "N", "R")
-	for range 3 {
-		gs.processTick()
-	}
-	if gs.course.Active || gs.course.WatchID != id || gs.notoriety != 0 || gs.travelRate != 1 {
+	gs.processTick()
+	if gs.clock.CurrentTick() >= avoidTick || gs.course.Active || gs.course.WatchID != id || gs.notoriety != 0 || gs.travelRate != 1 {
 		t.Fatal("Hunt should stop at the earlier sighting for orders")
 	}
 }

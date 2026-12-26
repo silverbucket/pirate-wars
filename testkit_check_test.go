@@ -15,8 +15,8 @@ import (
 // A save stores a seed, not a chart. If this fails, old saves would open on the
 // wrong sea: raise voyageVersion, then copy in the new hashes.
 func TestChartMatchesVoyageVersion(t *testing.T) {
-	const version = 2
-	want := map[uint64]string{0: "bdf779faf69e6478", 7: "969c91eaaf29e47a", 42: "726f70c3ad1b32e0"}
+	const version = 3
+	want := map[uint64]string{0: "7a90763009af24d8", 7: "56f2fe098f871454", 42: "9bf1896cbdbe3f3b"}
 	if voyageVersion != version {
 		t.Errorf("voyageVersion is %d, but these hashes belong to %d", voyageVersion, version)
 	}

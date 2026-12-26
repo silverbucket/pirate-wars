@@ -54,7 +54,7 @@ func TestTravelRateWritesStayInTravel(t *testing.T) {
 func TestSquallOutranksLaterWoundWarningAtSpeed(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := newVoyage(zap.NewNop().Sugar(), 18)
 	// Find the first warning without advancing ships or using a fixed chart size.
 	for !gs.inSquall(gs.player.GetPos(), gs.squallWarningRange()) {
 		if gs.clock.CurrentTick() >= 4*economy.TicksPerMonth {

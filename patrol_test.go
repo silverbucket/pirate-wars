@@ -22,13 +22,9 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 		}
 	}
 	keys("Enter", "J", "U", "B", "B", "B", "Escape", "Escape")
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 10)
 	keys("H", "D", "Escape")
-	for range 361 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 10)
 	keys("H", "D", "Escape", "N", "R")
 	for range 500 {
 		if gs.cutter != nil {
@@ -57,8 +53,8 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 		}
 		if turn {
 			// A beam wind on the way out makes the escape possible.
-			gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingSW, 2)
-			for range 12 {
+			gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.FacingN, 2)
+			for range 4 {
 				keys("D")
 				gs.processTick()
 			}

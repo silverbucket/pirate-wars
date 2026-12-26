@@ -23,9 +23,11 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
+	// Wait for the next wind shift after the two-month payroll.
 	for range 577 {
 		gs.processTick()
 	}
+	stageTrader(t, gs, 11)
 	home := gs.player.GetPos()
 	keys("H", "D")
 	ship := gs.hailedTrader()
@@ -33,6 +35,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 		t.Fatal("missing incoming cloth shipment")
 	}
 	market := gs.adjacentDockTown().Market()
+	market.SetStock(economy.GoodCloth, 16, gs.economyCfg)
 	before := *market
 	quote, ok := gs.prizeQuote(ship)
 	if !ok || quote.value != "5 Cloth · 21g" || *market != before || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != 44 {
@@ -56,10 +59,6 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	}
 	ViewType = world.ViewTypeMainMap
 	keys("Space")
-	for range 12 {
-		keys("A")
-		gs.processTick()
-	}
 	keys("1")
 	for range chaseLimit {
 		if gs.cutter == nil {
@@ -68,7 +67,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 		gs.processTick()
 	}
 	if gs.cutter != nil || gs.hold.Gold != 44 || gs.adjacentDockTown() != nil {
-		t.Fatal("expected escape into open water")
+		t.Fatal("expected escape into open water", gs.hold.Gold, gs.player.GetPos(), home, gs.wind.Facing, gs.activeNotice())
 	}
 	if _, ok := gs.prizeQuote(gs.npcs.GetByID(ship.GetID())); ok {
 		t.Fatal("stale harbour quote at sea")
@@ -82,8 +81,8 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 		}
 		gs.processTick()
 	}
-	if gs.player.GetPos() != home || gs.flagship.H != 82 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
-		t.Fatal("failed to bring the prize back through the shoals")
+	if gs.player.GetPos() != home || gs.flagship.H != 84 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
+		t.Fatal("failed to bring the prize back with only clash damage", gs.player.GetPos(), home, gs.flagship.H)
 	}
 	keys("Enter", "M", "Up", "3", "V", "S", "R", "U", "B", "B", "B")
 	// 50 starting gold + 17 sale - 6 wages - 2 repairs - 6 food.

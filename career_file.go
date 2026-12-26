@@ -16,7 +16,7 @@ import (
 // the game can name a captain it can't load.
 
 const (
-	buildVersion = "0.3 (save format 5)"
+	buildVersion = "0.3 (chart 3)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
 	saveFormat = 5

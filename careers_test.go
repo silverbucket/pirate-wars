@@ -389,18 +389,23 @@ func TestOlderAndNewerFilesStayUntouched(t *testing.T) {
 		}
 	}
 	gs := atTitle(t, dir, 1)
-	if len(gs.careers) != 2 || gs.careers[1].Captain != "Mara Bell" || !strings.Contains(gs.careers[1].detail(), "Sails in version 2.0") {
-		t.Fatalf("listed %+v", gs.careers)
+	if len(gs.careers) != 2 || gs.latest() != nil {
+		t.Fatal("wrong chart offered for Continue")
 	}
-	press(gs, "R", "Down", "Enter")
+	for _, e := range gs.careers {
+		if e.id == legacySave {
+			if !strings.Contains(e.detail(), "Classic") {
+				t.Fatal(e.detail())
+			}
+		} else if e.Captain != "Mara Bell" || !strings.Contains(e.detail(), "Sails in version 2.0") {
+			t.Fatal(e.detail())
+		}
+	}
+	press(gs, "R", "Enter", "Down", "Enter")
 	if ViewType != world.ViewTypeCareers {
-		t.Fatal("opened a newer career")
+		t.Fatal("opened an incompatible career")
 	}
-	press(gs, "Escape", "Enter")
-	if gs.seed != 42 || gs.clock.CurrentTick() != 100 || gs.purse != 50 {
-		t.Fatal("the old voyage did not open")
-	}
-	press(gs, "Space")
+	press(gs, "Escape", "Space")
 	sailDays(gs, economy.TicksPerMonth)
 	after := files(t, dir)
 	if after[legacySave] != string(old) || after[name] != string(future) || len(after) < 3 {
@@ -462,16 +467,17 @@ func TestImportCareer(t *testing.T) {
 		gs.importFiles(fstest.MapFS{"mine.sav": {Data: data}})
 		return gs.activeNotice()
 	}
-	for i, d := range [][]byte{data, old} {
-		if said := drop(d); !strings.Contains(said, "added") || len(gs.careers) != i+1 {
-			t.Fatalf("import %d said %q", i, said)
-		}
+	if said := drop(old); !strings.Contains(said, "Classic") || len(gs.careers) != 0 {
+		t.Fatal(said)
 	}
-	if said := drop(data); !strings.Contains(said, "already") || len(gs.careers) != 2 {
+	if said := drop(data); !strings.Contains(said, "added") || len(gs.careers) != 1 {
+		t.Fatal(said)
+	}
+	if said := drop(data); !strings.Contains(said, "already") || len(gs.careers) != 1 {
 		t.Fatalf("second import said %q", said)
 	}
 	for _, junk := range [][]byte{nil, []byte("hello"), bytes.Repeat([]byte{7}, 500), data[:300]} {
-		if said := drop(junk); !strings.Contains(said, "isn't a career") || len(gs.careers) != 2 {
+		if said := drop(junk); !strings.Contains(said, "isn't a career") || len(gs.careers) != 1 {
 			t.Fatalf("junk said %q", said)
 		}
 	}
@@ -681,8 +687,8 @@ func TestCustomClockIsRefusedByName(t *testing.T) {
 	if gs.load(legacySave, currentSave) || !strings.Contains(gs.activeNotice(), "Your file is safe") || !reflect.DeepEqual(files(t, dir), before) {
 		t.Fatalf("said %q", gs.activeNotice())
 	}
-	if _, err := gs.readVoyage(old); err != nil {
-		t.Fatalf("the ordinary clock: %v", err)
+	if h, ok := readHeader(old); !ok || h.Chart != 2 {
+		t.Fatal("ordinary Classic clock was not recognized")
 	}
 }
 

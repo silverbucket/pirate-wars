@@ -164,7 +164,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"Y"}, label: "Surrender", exec: func(*GameState) { d.yield() }},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		// Voyages keep the older battle until NC-7, so leave a door to it here.
-		{key: []string{"O"}, label: "Crown Reef voyage", exec: ashore((*GameState).beginBattleVoyage)},
+		{key: []string{"O"}, label: "Harbour battle", exec: ashore((*GameState).beginBattleVoyage)},
 		quitItem(),
 	}
 }

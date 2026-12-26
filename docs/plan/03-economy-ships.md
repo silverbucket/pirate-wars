@@ -10,12 +10,14 @@ Build the race for one buyer first. Prove the second hold is worth filling befor
 
 ## 2. What exists today
 
-Read at `cdf1eaf`. The [roadmap](../ROADMAP.md) records earlier scripts. The [economy experiment](evidence/economy-prototype.md) changes the game only when its patch is applied.
+ES-1 landed on chart 3. The 280×280 sea has 16 ports, 16 nearest-route traders and 40 ordinary shuttles. The chart shows home waters, trade lanes and pirate waters. [Try the opening encounter](evidence/smaller-sea.md). For older careers, download [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic).
+
+Original audit at `cdf1eaf`. The [roadmap](../ROADMAP.md) records earlier scripts. The [economy experiment](evidence/economy-prototype.md) changes the game only when its patch is applied.
 
 | Keep | Change or remove |
 | --- | --- |
 | `cmd/economy/market.go` · `BuyFromTown` and `SellToTown` walk stock one unit at a time. `pricing.go` rounds the percentage then floors gold. | `economy.cfg` sets 65–135%, 80% resale, 50g and 20 spaces. Change the bands and matching config defaults together. Replace fixed three-element arrays in markets, cargo, home and saves before adding a good. |
-| `cmd/town/industry.go` · `Industry`, `NightlyChange` move up to three units each way in 80-tile districts. `cmd/npc/trade.go:tradeAt` unloads, forecasts up to three nights and loads one profitable good or sails empty. | `cmd/common/common.go` has 800², 30 towns, 150 NPCs. Keep the two-ended routes initially. Count loaded traffic separately. |
+| `cmd/town/industry.go` · `Industry`, `NightlyChange` move up to three units each way in 80-tile districts. `cmd/npc/trade.go:tradeAt` unloads, forecasts up to three nights and loads one profitable good or sails empty. | Classic had 800², 30 towns and 150 NPCs. Keep the two-ended routes initially. Count loaded traffic separately. |
 | `cmd/dock/courier.go:ReachablePorts` finds nearby berths. `cmd/tavern/rumor.go:PickRumor` and `HelmNote` preserve a dated quote. | `company.go:tradeAdvice` reads both live markets for five crates. `courier.go:letterQuote` pays 8 + steps div 10, less a broker share. `updateCourier` pays and grants XP and standing every delivery. Short loops dominate. |
 | `contract.go:signContract`, `settleContract` check three units and a deadline. `contraband.go:smuggle` pays current bids plus 6g once. | Both depend on mail. A contract pays three times base even if the purchase costs more. The [opening audit](evidence/first-session.md) saw 21g out for 18g back. |
 | `upkeep.go:upkeepTick`, `galley.go:serveMeal`, `hull.go:checkHull`, `sea_repair.go:patchSize` already charge pay, carry spare portions, wear hull in shoals and reward a boatswain. | Replace one damage bill and hardcoded berths. `dock_ui.go:buyFineSails` adds 0.10 speed for 40g. `capstan.go:refitCapstan` trades six berths for two fewer watch hands at 8g. Remove both independent switches. |

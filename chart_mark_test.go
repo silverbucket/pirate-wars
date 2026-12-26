@@ -41,11 +41,17 @@ func TestTavernMarkSurvivesDeparture(t *testing.T) {
 func TestPlotAndReplaceCourseOnChart(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := testChart(t,
+		"1~~~~~~~~~~~~2",
+		"~P~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~",
+		"~~~~~~~~~~~~~~",
+	)
 	ViewType = world.ViewTypeMainMap
 	gs.handleKeyPress("M")
 	r := gs.chartWaterBounds()
-	p := chartPoint(r, common.Coordinates{X: 377, Y: 175})
+	p := chartPoint(r, at(7, 2))
 	gs.tap(p.X, p.Y)
 	if len(gs.course.Points) != 1 || chartPoint(r, gs.course.Points[0]) != p {
 		t.Fatalf("chart tap at %v plotted %v", p, gs.course.Points)

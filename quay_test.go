@@ -111,6 +111,7 @@ func TestFirstVoyage(t *testing.T) {
 			p.limits()
 			purse := gs.hold.Gold
 			p.keys("J", "W")
+			reward := gs.job.reward
 			if gs.scene.Kind != wordScene {
 				t.Fatal("Hailey said nothing")
 			}
@@ -155,7 +156,7 @@ func TestFirstVoyage(t *testing.T) {
 			p.answer("1")
 			p.sail()
 			p.keys("Enter")
-			if gs.company.Deliveries != 1 || gs.hold.Gold != tc.gold+11 {
+			if gs.company.Deliveries != 1 || gs.hold.Gold != tc.gold+reward {
 				t.Fatalf("deliveries %d, purse %d", gs.company.Deliveries, gs.hold.Gold)
 			}
 			p.limits()

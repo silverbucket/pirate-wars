@@ -125,8 +125,8 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	// Seed 5 benefits from changing tack after the save.
-	gs := newVoyage(zap.NewNop().Sugar(), 5)
+	// Seed 0 benefits from changing tack after the save.
+	gs := newVoyage(zap.NewNop().Sugar(), 0)
 	mate := &gs.company.Officers[0]
 	mate.XP = 1
 	for _, key := range []string{"Enter", "J", "Escape", "N"} {
@@ -135,7 +135,7 @@ func TestNavigatorAdaptsToWindAfterReload(t *testing.T) {
 	if !gs.course.Active {
 		t.Fatal(gs.activeNotice())
 	}
-	for range 199 {
+	for range 12 {
 		gs.processTick()
 	}
 	save := gs.snapshot()

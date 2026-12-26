@@ -33,6 +33,7 @@ func TestMemorialAcrossReload(t *testing.T) {
 	for range 577 {
 		gs.processTick()
 	}
+	stageTrader(t, gs, 11)
 	h := &gs.company.Officers[1]
 	h.Profile.Scars, h.Profile.Health = 1, 50
 	h.FavorDone = true

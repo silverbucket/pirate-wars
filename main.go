@@ -42,6 +42,9 @@ var (
 )
 
 type GameState struct {
+	zones                    *seaZones
+	startingBerth            common.Coordinates
+	chartSeed                uint64
 	months                   monthPassage
 	yearPreview              *yearAshore
 	deeds                    []Deed
@@ -181,17 +184,18 @@ func initGameState(logger *zap.SugaredLogger) *GameState {
 }
 
 func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
-	gs := voyageChart(logger, seed)
+	gs := voyageChart(logger, seed, nil)
 	id := gs.shipIDs.Next()
-	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing, id)
+	gs.startingBerth = gs.player.GetPos()
+	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
 	gs.surveyAround(gs.player.GetPos())
 	return gs
 }
 
 // Restore builds the chart without rolling a new set of ships or reserving
 // their starting tiles. The save supplies every ship still afloat.
-func voyageChart(logger *zap.SugaredLogger, seed uint64) *GameState {
+func voyageChart(logger *zap.SugaredLogger, seed uint64, resolved *uint64) *GameState {
 	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
 	sailingCfg := sailing.LoadConfig(gameConfigPath("sailing.cfg"))
 	economyCfg := economy.LoadConfig(gameConfigPath("economy.cfg"))
@@ -213,7 +217,16 @@ func voyageChart(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.company, gs.recruits = generateCompany(seed, gs.faces)
 	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
-	gs.world, gs.towns = openChart(gs.logger, seed, economyCfg)
+	if resolved == nil {
+		gs.world, gs.towns = openChart(gs.logger, seed, economyCfg)
+		gs.chartSeed = lastChart.resolved
+	} else {
+		gs.world, gs.towns = openResolvedChart(gs.logger, *resolved, economyCfg)
+		if gs.world == nil {
+			return nil
+		}
+		gs.chartSeed = *resolved
+	}
 	for _, port := range gs.towns.GetTowns() {
 		gs.surveyAround(port.GetPos())
 	}

@@ -14,6 +14,8 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthAtFlag(t, gs, "English")
+	stageTrader(t, gs, 14)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)
@@ -38,9 +40,7 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 		gs = g
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
-		for range 577 {
-			gs.processTick()
-		}
+		stageTrader(t, gs, 11)
 	}
 	restore(save)
 	keys("H", "D", "D", "C")
@@ -48,9 +48,7 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 		t.Fatal("licensed prize did not consume the commission and cost rival standing")
 	}
 	keys("Escape")
-	for range 361 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 14)
 	keys("H", "D")
 	if gs.notoriety != 1 {
 		t.Fatal("commission covered a second demand")

@@ -3,7 +3,9 @@ package main
 import (
 	"math/rand/v2"
 
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/player"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 
@@ -12,11 +14,11 @@ import (
 
 // seededChart is the terrain and ports of one seed before any ship is placed.
 type seededChart struct {
-	seed    uint64
-	economy economy.Config
-	world   *world.MapView
-	towns   *town.Towns
-	spawn   rand.PCG
+	seed, resolved uint64
+	economy        economy.Config
+	world          *world.MapView
+	towns          *town.Towns
+	spawn          rand.PCG
 }
 
 // lastChart keeps the most recent chart, so reloading or restarting the same
@@ -25,13 +27,48 @@ var lastChart *seededChart
 
 // openChart returns a private copy of the seed's world and towns.
 func openChart(logger *zap.SugaredLogger, seed uint64, cfg economy.Config) (*world.MapView, *town.Towns) {
-	if lastChart == nil || lastChart.seed != seed || lastChart.economy != cfg {
-		lastChart = nil // Release the old chart before generating another.
-		spawn := rand.NewPCG(seed, 2)
-		chart := world.Init(logger, rand.New(spawn))
-		towns := town.Init(chart, logger, cfg, rand.New(rand.NewPCG(seed, 3)))
-		lastChart = &seededChart{seed: seed, economy: cfg, world: chart, towns: towns, spawn: *spawn}
+	if lastChart != nil && lastChart.seed == seed && lastChart.economy == cfg {
+		return lastChart.clone()
 	}
-	spawn := lastChart.spawn
-	return lastChart.world.Clone(rand.New(&spawn)), lastChart.towns.Clone()
+	// Retry eight times with a fixed odd stride, then use the reference
+	// chart. The voyage seed still governs wind, people and traffic.
+	const stride uint64 = 0x9e3779b97f4a7c15
+	for attempt := range 9 {
+		if w, ports := openResolvedChart(logger, seed+uint64(attempt)*stride, cfg); w != nil {
+			lastChart.seed = seed
+			return w, ports
+		}
+	}
+	w, ports := openResolvedChart(logger, 42, cfg)
+	if w != nil {
+		lastChart.seed = seed
+	}
+	return w, ports
+}
+
+// Restoring a saved chart never substitutes a different sea.
+func openResolvedChart(logger *zap.SugaredLogger, resolved uint64, cfg economy.Config) (*world.MapView, *town.Towns) {
+	if lastChart == nil || lastChart.resolved != resolved || lastChart.economy != cfg {
+		lastChart = nil
+		spawn := rand.NewPCG(resolved, 2)
+		chart := world.Init(logger, rand.New(spawn))
+		if !chart.HasDeepSpawns(common.TotalNpcs + 1) {
+			return nil, nil
+		}
+		towns := town.Init(chart, logger, cfg, rand.New(rand.NewPCG(resolved, 3)))
+		if towns == nil {
+			return nil, nil
+		}
+		// Wind only changes the order of the eight candidate directions.
+		if _, _, ok := player.Departure(chart, towns, common.FacingN); !ok {
+			return nil, nil
+		}
+		lastChart = &seededChart{seed: resolved, resolved: resolved, economy: cfg, world: chart, towns: towns, spawn: *spawn}
+	}
+	return lastChart.clone()
+}
+
+func (c *seededChart) clone() (*world.MapView, *town.Towns) {
+	spawn := c.spawn
+	return c.world.Clone(rand.New(&spawn)), c.towns.Clone()
 }

@@ -32,9 +32,7 @@ func TestBoardingLeadershipAndConsentAcrossReload(t *testing.T) {
 		gs.paused = false
 	}
 	keys("Enter", "H", "R", "Escape", "Escape")
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 11)
 	keys("H", "B", "D", "Escape")
 	if gs.company.Wounded != 0 || gs.notoriety != 1 || gs.flagship.H != 100 {
 		t.Fatal("attempt before demand or dismissal started a fight")
@@ -94,9 +92,7 @@ func TestBoardingKeepsAWatchOnDuty(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 11)
 	c := &gs.company
 	c.Wounded = c.Hands - 1
 	gs.handleKeyPress("H")

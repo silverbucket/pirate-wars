@@ -17,7 +17,7 @@ import (
 )
 
 // Bump this when the seed generates different terrain, ports or routes.
-const voyageVersion = 2
+const voyageVersion = 3
 
 var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different chart version")
@@ -28,18 +28,20 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
-	Progress *savedProgress `json:",omitempty"`
-	Guided   bool
-	Quay     *quayMemory `json:",omitempty"`
-	Fleet    tradeSloop
-	Home     homePort
-	Flagship ship.Ship
-	ShipIDs  ship.Counter
-	Stores   *upkeep
-	Company  *shipCompany
-	Version  int
-	Seed     uint64
-	Purse    int
+	ChartSeed     uint64
+	StartingBerth common.Coordinates
+	Progress      *savedProgress `json:",omitempty"`
+	Guided        bool
+	Quay          *quayMemory `json:",omitempty"`
+	Fleet         tradeSloop
+	Home          homePort
+	Flagship      ship.Ship
+	ShipIDs       ship.Counter
+	Stores        *upkeep
+	Company       *shipCompany
+	Version       int
+	Seed          uint64
+	Purse         int
 	// Careers follow the rules of the build. Files before format 3 kept a
 	// copy of the old ones, and only the starting purse still matters.
 	Economy                  *struct{ StartingGold, TicksPerDay int } `json:",omitempty"`
@@ -101,7 +103,7 @@ func (gs *GameState) snapshot() voyageSave {
 	s := voyageSave{
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
-		Version: voyageVersion, Seed: gs.seed, Purse: gs.purse,
+		Version: voyageVersion, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
@@ -218,7 +220,15 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !s.Flagship.Valid() || (s.Flagship.H == 0) != sunk {
 		return nil, errInvalidVoyage
 	}
-	gs := voyageChart(logger, s.Seed)
+	gs := voyageChart(logger, s.Seed, &s.ChartSeed)
+	if gs == nil || !common.Inbounds(s.StartingBerth) || !gs.world.InOcean(s.StartingBerth) {
+		return nil, errInvalidVoyage
+	}
+	home := gs.towns.AdjacentTown(s.StartingBerth, gs.world)
+	if home == nil || (s.Quay != nil && s.Quay.Home != "" && s.Quay.Home != home.GetID()) {
+		return nil, errInvalidVoyage
+	}
+	gs.startingBerth = s.StartingBerth
 	gs.purse = s.Purse
 	if e := s.Economy; e != nil {
 		// Every deadline in the save was set by its own clock.

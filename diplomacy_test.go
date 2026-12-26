@@ -14,6 +14,8 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthAtFlag(t, gs, "English")
+	stageTrader(t, gs, 14)
 	day := economy.TicksPerMonth
 	gs.changeStanding("English", 1)
 	gs.clock = economy.ClockAt(4*day - 1)

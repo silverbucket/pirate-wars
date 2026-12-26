@@ -12,7 +12,7 @@ const trainingGoal = 80
 
 // The seeded name styles reserve two slots for the captain and starting
 // officer. Four slots after the town recruits are available for promotions.
-const lastHeroID = len(portraitStyles) - 2
+const lastHeroID = common.TotalTowns + 4
 
 func (c *shipCompany) nextPromotion() int {
 	id := max(common.TotalTowns+1, c.Command.ID)

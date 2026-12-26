@@ -97,7 +97,19 @@ func TestWaypointRoundTripUnlocksNavigation(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	home := gs.adjacentDockTown().GetID()
-	for _, key := range []string{"Enter", "J", "Escape", "M", "Right", "W", "W", "W", "Down", "Down", "Space", "A", "Left", "Left", "Down", "Space", "N", "R"} {
+	for _, key := range []string{"Enter", "J", "Escape"} {
+		gs.handleKeyPress(key)
+	}
+	// Plot one waypoint at each turn of the shortest water passage.
+	route := gs.shortPortRoute(gs.markedPort().GetID(), false)
+	prev := gs.player.GetPos()
+	for i, p := range route {
+		if i+1 == len(route) || route[i+1].X-p.X != p.X-prev.X || route[i+1].Y-p.Y != p.Y-prev.Y {
+			gs.addWaypoint(p)
+		}
+		prev = p
+	}
+	for _, key := range []string{"N", "R"} {
 		gs.handleKeyPress(key)
 	}
 	for range 12 {
@@ -126,11 +138,12 @@ func TestWaypointRoundTripUnlocksNavigation(t *testing.T) {
 	if gs.clock.CurrentTick() != loaded.clock.CurrentTick() {
 		t.Fatal("reload changed arrival tick")
 	}
-	for _, key := range []string{"Enter", "J", "Escape", "N"} {
-		gs.handleKeyPress(key)
-	}
+	gs.handleKeyPress("Enter")
+	gs.handleKeyPress("Escape")
+	gs.pinPort(gs.towns.GetByID(home))
+	gs.handleKeyPress("N")
 	if !gs.course.Active || gs.course.PortID != home || !gs.canPlotPort() {
-		t.Fatal("delivery did not unlock a return passage")
+		t.Fatal("delivery did not unlock a return passage", gs.course.Active, gs.course.PortID, home, gs.canPlotPort(), gs.activeNotice())
 	}
 }
 

@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -14,6 +15,8 @@ func provisionVoyage(t *testing.T) *GameState {
 	t.Cleanup(func() { ViewType = old })
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	// Leave just before the first meal, even on short passages.
+	gs.clock = economy.ClockAt(economy.TicksPerMonth - 5)
 	for _, key := range []string{"K", "P", "5", "K", "Enter", "O", "J", "U"} {
 		gs.handleKeyPress(key)
 	}
