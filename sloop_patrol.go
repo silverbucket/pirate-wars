@@ -30,7 +30,7 @@ func (gs *GameState) sightTraders() {
 	ships := gs.npcs.GetList()
 	for i := range ships {
 		n := &ships[i]
-		if !closeTo(f.Position, n.GetPos(), sightingRange) || slices.Contains(f.Sightings[:count], n.GetID()) {
+		if !closeTo(f.Position, n.GetPos(), gs.company.Away.lookout()) || slices.Contains(f.Sightings[:count], n.GetID()) {
 			continue
 		}
 		f.Sightings[count] = n.GetID()

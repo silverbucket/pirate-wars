@@ -404,6 +404,7 @@ func (gs *GameState) Update() error {
 	if !gs.settings.ReducedMotion && !gs.paused && ViewType == world.ViewTypeMainMap {
 		gs.rainFrame++
 	}
+	gs.order.age++
 	if gs.advanceTravel(ebiten.TPS()) {
 		gs.refreshActionBar()
 	}
