@@ -41,6 +41,7 @@ type keyItem struct {
 	// disabledReason is shown as a notice when the player runs the command
 	// anyway, so the key never fails silently.
 	disabledReason string
+	hint           string // shown beside a title option under the pointer
 	exec           func(m *GameState)
 }
 

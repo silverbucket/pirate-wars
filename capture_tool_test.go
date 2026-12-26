@@ -28,6 +28,7 @@ import (
 type shotSpec struct {
 	name  string
 	setup func(gs *GameState)
+	hover string // the button the pointer rests on
 }
 
 type captureRunner struct {
@@ -49,6 +50,10 @@ func (c *captureRunner) Update() error {
 		c.ready = true
 		c.shots[c.idx].setup(c.gs)
 		c.gs.refreshActionBar()
+		for i := range c.gs.buttons {
+			b := &c.gs.buttons[i]
+			b.hovered = c.shots[c.idx].hover != "" && strings.HasPrefix(b.label, c.shots[c.idx].hover)
+		}
 	}
 	return nil
 }
@@ -451,6 +456,15 @@ func TestMain(m *testing.M) {
 				name: "12-splash",
 				setup: func(gs *GameState) {
 					*gs = *base()
+					ViewType = world.ViewTypeTitle
+				},
+			},
+			{
+				name:  "12b-splash-hint",
+				hover: "The first quay",
+				setup: func(gs *GameState) {
+					*gs = *base()
+					gs.settings.Begun = true
 					ViewType = world.ViewTypeTitle
 				},
 			},
