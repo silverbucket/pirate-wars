@@ -21,15 +21,14 @@ import (
 
 // ChanceToMove is deprecated; NPC skip percent now comes from sailing.cfg.
 const ChanceToMove = 50
-const GoalTypeTrade = 1
 
 type Agenda struct {
-	goal        int
 	tradeTarget int
 	tradeRoute  []town.Town
 }
 
 type Npc struct {
+	intent       Intent
 	vessel       ship.Ship
 	name         string
 	eType        string
@@ -82,7 +81,7 @@ func NewForTest(pos common.Coordinates, first, second town.Town) Npc {
 		flag:   flag.Name,
 		ship:   flag.Ship,
 		avatar: entities.CreateAvatar(pos, flag.Ship, flag.Color),
-		agenda: Agenda{goal: GoalTypeTrade, tradeRoute: []town.Town{first, second}},
+		agenda: Agenda{tradeRoute: []town.Town{first, second}},
 	}
 }
 
@@ -227,7 +226,6 @@ func (ns *Npcs) createStartingTrader(towns *town.Towns, world *world.MapView, cf
 		ship:   flag.Ship,
 		avatar: entities.CreateAvatarWithID(ids.Next(), pos, flag.Ship, flag.Color),
 		agenda: Agenda{
-			goal:        GoalTypeTrade,
 			tradeTarget: 0,
 			tradeRoute:  []town.Town{first, second},
 		},
@@ -281,7 +279,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		targetTown := &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 
 		// Shallow water adds ten to route cost even at the quay.
-		if npc.GetID() != battle.ID && targetTown.Alongside(npc.GetPos()) {
+		if npc.intent.Goal == Exchange {
 			oldTown := npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			npc.agenda.tradeTarget ^= 1
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
@@ -295,9 +293,12 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		npcpos := npc.GetPos()
 		var target common.Coordinates
 		var ok bool
-		if npc.GetID() == battle.ID {
+		switch npc.intent.Goal {
+		case Wait:
+			// Struck ships hold position.
+		case Close, Flee:
 			target, ok = battle.next(npc, sailingCfg, wind, occupancy, world.IsPassableByBoat)
-		} else {
+		default:
 			target, ok = traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
 		}
 		npc.waiting = !ok
@@ -309,7 +310,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		npc.avatar.SetHeading(facing)
 
 		speed := sailingCfg.EffectiveSpeed(npc.avatar.GetFacing(), npc.avatar.GetSail(), wind)
-		if npc.GetID() == battle.ID {
+		if npc.intent.Goal == Close || npc.intent.Goal == Flee {
 			speed *= battle.Pace
 		}
 		npc.avatar.SetLastSpeed(speed)

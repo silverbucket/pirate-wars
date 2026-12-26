@@ -7,7 +7,7 @@ import (
 	"pirate-wars/cmd/sailing"
 )
 
-// resolveSailingTick advances wind, then the player, then every NPC.
+// resolveSailingTick advances wind, gathers orders, then moves the flagship and traffic.
 func (m *GameState) resolveSailingTick() {
 	bountyVisible := m.bountyInSight() != nil
 	previousWind := m.wind.Facing
@@ -24,6 +24,9 @@ func (m *GameState) resolveSailingTick() {
 	m.player.ClearMovedFlag()
 	m.npcs.ClearMovedFlags()
 
+	battle := m.engagement()
+	player := npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.hold.Cargo.Total(), m.hold.Cargo.Capacity())
+	m.npcs.Decide(player, battle)
 	occupancy := m.buildOccupancy()
 
 	var before float64
@@ -39,7 +42,12 @@ func (m *GameState) resolveSailingTick() {
 		m.steerPursuit()
 	}
 	m.resolvePlayerMovement(occupancy)
-	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, m.engagement())
+	// Goals are fixed, but steering in the live voyage battle still reacts
+	// to the tile the opponent just occupied.
+	if battle.ID != "" && player.Position != m.player.GetPos() {
+		battle = m.engagement()
+	}
+	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle)
 	m.checkBounty(bountyVisible)
 	if m.cutter != nil {
 		m.chaseTick(occupancy)
