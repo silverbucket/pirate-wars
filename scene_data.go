@@ -10,7 +10,6 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
-	"pirate-wars/cmd/storage"
 	"pirate-wars/cmd/town"
 )
 
@@ -182,7 +181,7 @@ func (gs *GameState) defeatPage() scenePage {
 	officer := gs.rollCaller()
 	item := lossKeyMap()
 	noSave := ""
-	if path, err := voyagePath(); err != nil || !fileExists(path) {
+	if !gs.saves.owns {
 		noSave = "No saved voyage"
 	}
 	return scenePage{
@@ -195,17 +194,13 @@ func (gs *GameState) defeatPage() scenePage {
 			{label: "THE VOYAGE", value: economy.Span(max(1, gs.clock.CurrentTick()))},
 		},
 		choices: []sceneChoice{
-			{id: "load", label: "Go back to your last save", note: "Where you last saved", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
-			{id: "new", label: "Put to sea again", note: "A new captain in new waters", stay: true, do: func() { item[2].exec(gs) }},
-			{id: "career", label: "Look back on this career", note: "What you made of it", stay: true, do: func() { item[3].exec(gs) }},
+			{id: "load", label: "Go back to your last save", note: "As this battle began", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
+			{id: "harbour", label: "Go back to your last harbour", note: "As you left port", disabled: noSave, stay: true, do: func() { gs.returnToHarbour("2") }},
+			{id: "new", label: "Put to sea again", note: "A new captain in new waters", stay: true, do: func() { item[3].exec(gs) }},
+			{id: "career", label: "Look back on this career", note: "What you made of it", stay: true, do: func() { item[4].exec(gs) }},
 			{id: "log", label: "Read the log", note: "How it came to this", stay: true, do: func() { item[0].exec(gs) }},
 		},
 	}
-}
-
-func fileExists(path string) bool {
-	_, err := storage.Read(path)
-	return err == nil
 }
 
 func (gs *GameState) holdList() string {

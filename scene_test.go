@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math/rand/v2"
-	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -120,7 +119,7 @@ func TestDefeatMenusReturnToTheScene(t *testing.T) {
 	}
 	readScene(gs)
 	tick := gs.clock.CurrentTick()
-	for _, keys := range [][]string{{"1"}, {"3", "Escape"}, {"4", "Escape"}, {"ctrl+q", "Escape"}} {
+	for _, keys := range [][]string{{"1"}, {"2"}, {"4", "Escape"}, {"5", "Escape"}, {"ctrl+q", "Escape"}} {
 		for _, key := range keys {
 			gs.handleKeyPress(key)
 		}
@@ -130,7 +129,7 @@ func TestDefeatMenusReturnToTheScene(t *testing.T) {
 			t.Fatalf("%v left the defeat", keys)
 		}
 	}
-	gs.handleKeyPress("2")
+	gs.handleKeyPress("3")
 	if ViewType != world.ViewTypeMainMap || gs.inScene() || gs.damage != 0 {
 		t.Fatal("new voyage kept the defeat")
 	}
@@ -418,27 +417,64 @@ func TestWinningTickCannotSink(t *testing.T) {
 	}
 }
 
-func TestLastSaveNeedsAFile(t *testing.T) {
-	home := t.TempDir()
-	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
-		t.Setenv(env, home)
-	}
+// The way back from a defeat is the battle's first moment or the last port.
+func TestDefeatOffersSavesThatExist(t *testing.T) {
+	keepView(t)
 	gs := sink(t, false)
-	gs.scene.Page = 1
+	readScene(gs)
 	if gs.currentScenePage().choices[0].disabled == "" {
 		t.Fatal("offers a save that does not exist")
 	}
-	path, err := voyagePath()
-	if err != nil {
-		t.Fatal(err)
+	dir := t.TempDir()
+	gs = atTitle(t, dir, 1)
+	gs.handleKeyPress("B")
+	gs.saves.left = true
+	gs.autosave()
+	start := gs.snapshot()
+	before := files(t, dir)
+	lose := func() {
+		gs.damage = maxDamage
+		gs.loseBattle(gs.quarry(), "")
+		gs.autosave()
+		_ = gs.saveAway()
+		readScene(gs)
+		if ViewType != world.ViewTypeScene || !reflect.DeepEqual(files(t, dir), before) {
+			t.Fatal("the defeat replaced a save")
+		}
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		t.Fatal(err)
+	lose()
+	press(gs, "1")
+	if !gs.fighting() || !reflect.DeepEqual(gs.snapshot(), start) {
+		t.Fatal("did not go back to the start of the battle")
 	}
-	if err := os.WriteFile(path, nil, 0600); err != nil {
-		t.Fatal(err)
+	lose()
+	press(gs, "2")
+	if !gs.inScene() || !strings.Contains(gs.activeNotice(), "Press 2 again") {
+		t.Fatalf("said %q", gs.activeNotice())
 	}
-	if reason := gs.currentScenePage().choices[0].disabled; reason != "" {
-		t.Fatal(reason)
+	press(gs, "2")
+	if gs.inScene() || ViewType != world.ViewTypeMainMap {
+		t.Fatal("did not go back to port")
+	}
+}
+
+func TestVictorySceneContinuesFromTheTitle(t *testing.T) {
+	keepView(t)
+	dir := t.TempDir()
+	gs := strike(t)
+	gs.saves = careerSaves{dir: dir, started: true}
+	for page := range victoryPages {
+		gs.autosave()
+		again := atTitle(t, dir, 1)
+		press(again, "Enter")
+		if ViewType != world.ViewTypeScene || again.scene.Page != page || !reflect.DeepEqual(again.snapshot(), gs.snapshot()) {
+			t.Fatalf("page %d did not come back", page)
+		}
+		gs.sceneAge = 1000
+		if len(gs.currentScenePage().choices) > 0 {
+			gs.handleKeyPress("1")
+		} else {
+			gs.turnPage()
+		}
 	}
 }

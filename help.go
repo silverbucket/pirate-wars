@@ -85,21 +85,30 @@ func (gs *GameState) closeHelp() {
 // quitConfirmScreen asks before ending the voyage. Safe option on the left,
 // destructive Quit on the right — matching the action bar ordering.
 func (gs *GameState) quitConfirmScreen() overlayScreen {
-	if gs.quitReturnView == world.ViewTypeCreator || gs.quitReturnView == world.ViewTypeTitle || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+	if gs.quitReturnView == world.ViewTypeCreator || gs.quitReturnView == world.ViewTypeTitle || gs.quitReturnView == world.ViewTypeCareers || (gs.quitReturnView == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
 		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
 			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
 			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},
 		}}}}
 	}
+	text, subtext, accent := "Leave the helm?", "Your voyage is saved. Continue from the title screen.", colorBrass
+	switch {
+	case gs.saves.failed || gs.saves.dir == "":
+		text, subtext, accent = "This voyage is not saved", "Quit anyway and you lose everything since the last save.", colorDanger
+	case gs.fighting():
+		subtext = "You will come back to the start of this battle."
+	case !gs.canSave():
+		subtext = "This career is over. Its last save is untouched."
+	}
 	return overlayScreen{
-		title:    "Abandon the Voyage?",
+		title:    "Leave the Voyage?",
 		subtitle: "Last call, Captain!",
 		rows: []overlayRow{
 			{
 				kind:        rowCallout,
-				text:        "Leave the helm?",
-				subtext:     "Unsaved progress will be lost. Press V at sea to save your voyage.",
-				accentColor: colorDanger,
+				text:        text,
+				subtext:     subtext,
+				accentColor: accent,
 			},
 			{kind: rowSpacer},
 			{buttons: []overlayAction{

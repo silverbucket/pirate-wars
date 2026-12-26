@@ -4,12 +4,13 @@ import (
 	"encoding/base64"
 	"errors"
 	"io/fs"
+	"strings"
 	"syscall/js"
 )
 
 const (
-	SaveFailed = "Save failed. This browser is out of space or blocks storage."
-	blocked    = "This browser is blocking storage. Your career can't be saved."
+	SaveFailed = "Could not save. This browser is out of space or blocks storage."
+	blocked    = "This browser is blocking storage. Careers can't be saved."
 )
 
 var errUnavailable = errors.Join(errors.New("browser storage unavailable"), fs.ErrPermission)
@@ -44,6 +45,55 @@ func Read(path string) ([]byte, error) {
 		return nil, fs.ErrNotExist
 	}
 	return base64.StdEncoding.DecodeString(v.String())
+}
+
+// List names the files in a folder, in no fixed order.
+func List(dir string) (names []string, err error) {
+	defer func() {
+		if recover() != nil {
+			names, err = nil, errUnavailable
+		}
+	}()
+	store := js.Global().Get("Reflect").Call("get", js.Global(), "localStorage")
+	for i := range store.Get("length").Int() {
+		if name, ok := strings.CutPrefix(store.Call("key", i).String(), dir+"/"); ok {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
+func Remove(path string) error {
+	_, err := call("removeItem", path)
+	return err
+}
+
+// Export hands the player a copy of a file as a download.
+func Export(name string, data []byte) (where string, err error) {
+	defer func() {
+		if recover() != nil {
+			err = errUnavailable
+		}
+	}()
+	array := js.Global().Get("Uint8Array").New(len(data))
+	js.CopyBytesToJS(array, data)
+	blob := js.Global().Get("Blob").New([]any{array})
+	url := js.Global().Get("URL").Call("createObjectURL", blob)
+	link := js.Global().Get("document").Call("createElement", "a")
+	link.Set("href", url)
+	link.Set("download", name)
+	link.Call("click")
+	return "your downloads as " + name, nil
+}
+
+// OnHide calls f when the page is hidden, loses focus or closes. A closing tab
+// gives no later chance to save, so f must finish without waiting.
+func OnHide(f func()) {
+	handler := js.FuncOf(func(js.Value, []js.Value) any { f(); return nil })
+	for _, event := range []string{"blur", "pagehide"} {
+		js.Global().Call("addEventListener", event, handler)
+	}
+	js.Global().Get("document").Call("addEventListener", "visibilitychange", handler)
 }
 
 // Warning tells a player before they invest hours in a career that this

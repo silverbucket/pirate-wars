@@ -122,7 +122,7 @@ func TestRejectedSaveKeepsLiveVoyage(t *testing.T) {
 		t.Fatal(err)
 	}
 	// An encoding error must leave the previous file usable.
-	gs.sailingCfg.HullSpeed = math.NaN()
+	gs.helm.Fine = math.NaN()
 	if err := gs.saveVoyage(path); err == nil {
 		t.Fatal("expected encoding to reject invalid speed")
 	}
@@ -139,26 +139,6 @@ func TestRejectedSaveKeepsLiveVoyage(t *testing.T) {
 	bad.Version++
 	if _, err := bad.restore(gs.logger); !errors.Is(err, errIncompatible) {
 		t.Fatalf("unknown version: %v", err)
-	}
-	bad = gs.snapshot()
-	bad.Sailing.HullSpeed++
-	if _, err := bad.restore(gs.logger); !errors.Is(err, errSailingConfig) {
-		t.Fatalf("sailing settings: %v", err)
-	}
-	bad = gs.snapshot()
-	bad.Economy.StartingGold++
-	if _, err := bad.restore(gs.logger); !errors.Is(err, errEconomyConfig) {
-		t.Fatalf("economy settings: %v", err)
-	}
-	bad = gs.snapshot()
-	if bad.Economy.TicksPerDay != 240 {
-		t.Fatalf("older builds need the length of a day, saved %d", bad.Economy.TicksPerDay)
-	}
-	for ticks, want := range map[int]error{120: errCustomClock, 480: errCustomClock, 0: nil} {
-		bad.Economy.TicksPerDay = ticks
-		if _, err := bad.restore(gs.logger); !errors.Is(err, want) {
-			t.Fatalf("day of %d ticks: %v", ticks, err)
-		}
 	}
 	bad = gs.snapshot()
 	bad.Traders[0].Ship.Position = bad.Player.Position

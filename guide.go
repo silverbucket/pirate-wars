@@ -28,7 +28,7 @@ func (gs *GameState) firstVoyageHint() (string, string) {
 		if gs.dockPage != dockPageMenu {
 			return "Letter delivered", "Esc returns to the quay. Leave port to finish the guide."
 		}
-		return "Letter delivered", fmt.Sprintf("You earned %dg. Leave port (Esc), then V to save or check your career.", gs.courierPaid)
+		return "Letter delivered", fmt.Sprintf("You earned %dg. Leave port (Esc), then V to check your career.", gs.courierPaid)
 	}
 	if ViewType == world.ViewTypeDock {
 		return gs.firstPortHint()

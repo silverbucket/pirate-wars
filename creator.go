@@ -143,6 +143,7 @@ func (gs *GameState) creatorKey(key string) {
 	case "B":
 		c.profile.setBackground((slices.Index(backgrounds, c.profile.Background) + 1) % len(backgrounds))
 	case "Escape":
+		gs.refreshCareers()
 		ViewType = world.ViewTypeTitle
 	case "Enter":
 		if c.name == "" || !c.profile.valid() || gs.startBlock(c.departure) != "" {

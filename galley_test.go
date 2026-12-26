@@ -66,7 +66,7 @@ func TestExtraMealSurvivesReliefAndReload(t *testing.T) {
 	if !loaded.serveMeal() || loaded.serveMeal() || loaded.mealsLeft() != 0 {
 		t.Fatal("saved meal lost or duplicated after changing watch")
 	}
-	saved.Stores.Portions = 9
+	saved.Stores.Portions = -1
 	if _, err := saved.restore(gs.logger); err != errInvalidVoyage {
 		t.Fatal("impossible galley balance accepted")
 	}

@@ -75,6 +75,12 @@ type GameState struct {
 	damage         int
 	offers         [2]courierJob
 
+	saves         careerSaves
+	careers       []careerEntry // What the title screen offers.
+	careerSel     int
+	armed         string // A command that needs a second press.
+	focused       bool
+	purse         int // Gold on the first day.
 	history       []logEntry
 	logPage       int
 	logReturnView int
@@ -179,6 +185,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 		clock:        economy.NewClock(),
 		hold:         player.NewHold(economyCfg),
 	}
+	gs.purse = economyCfg.StartingGold
 	gs.faces = rand.New(rand.NewPCG(seed, 6)).Perm(len(portraitStyles))
 	gs.company, gs.recruits = generateCompany(seed, gs.faces)
 	gs.stores = upkeep{Food: 4, Morale: 75}
@@ -280,6 +287,8 @@ func (gs *GameState) Update() error {
 	}
 	gs.handleInput()
 
+	gs.acceptDrop()
+	gs.watchWindow()
 	if gs.quitting {
 		// Termination unwinds Ebiten cleanly and lets main flush the logger,
 		// which the old os.Exit in the quit handler skipped.
@@ -294,8 +303,26 @@ func (gs *GameState) Update() error {
 	}
 	gs.tickScene()
 	gs.tickSightings()
+	gs.autosave()
 	gs.applyHover()
 	return nil
+}
+
+// watchWindow saves when a desktop player looks away, and before the window
+// closes. A close that can't save asks first.
+func (gs *GameState) watchWindow() {
+	focused := ebiten.IsFocused()
+	if gs.focused && !focused {
+		_ = gs.saveAway()
+	}
+	gs.focused = focused
+	if ebiten.IsWindowBeingClosed() {
+		if ViewType != world.ViewTypeQuitConfirm {
+			keyQuit(gs)
+		}
+		gs.confirmQuit()
+		gs.refreshActionBar()
+	}
 }
 
 // Draw implements ebiten.Game.
@@ -693,12 +720,18 @@ func main() {
 	if dir, err := storage.ConfigDir(); err == nil {
 		gs.settings = readSettings(filepath.Join(dir, "pirate-wars"))
 		gs.unlocks = readUnlocks(filepath.Join(dir, "pirate-wars"))
+		gs.saves.dir = filepath.Join(dir, "pirate-wars")
+		gs.refreshCareers()
+		storage.OnHide(func() { _ = gs.saveAway() })
+	} else {
+		gs.storageNote = storage.SaveFailed
 	}
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 
 	ebiten.SetWindowSize(window.Window.Width, window.Window.Height)
 	ebiten.SetWindowTitle("Pirate Wars")
+	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowIcon(windowIcons())
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)
 

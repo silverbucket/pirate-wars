@@ -34,7 +34,7 @@ All **[code]** unless marked.
 | Succession | `succession.go` `loseCaptain`, `successor` | A fit first mate takes over the same company | Keep |
 | Retirement | `retirement.go` `retire`, `careerScreen` | Any open port, any time. Shows a ledger. | Keep the check, rewrite the ending |
 | Memorial, homecoming | `memorial.go`, `homecoming.go` | Remembers the dead. Hailey asks where to put the names. | Keep. Move both to where the player is standing. |
-| Saves | `voyage_menu.go` `voyageFile`, `voyage_save.go` `snapshot`, `writeAtomic` | One manual slot. Quitting does not save. Writes are safe. | Add autosave |
+| Saves | `careers.go` `autosave`, `openCareer`, `voyage_save.go` `snapshot` | CA-3 landed. Every captain saves by themselves. Continue and last harbour work. | Keep |
 | Opening | `splash.go`, `guide.go` `beginGuide`, `firstPortHint` | Seven title choices. The guide sends you on a tour of menus. | Rewrite |
 
 Three findings shaped the design.

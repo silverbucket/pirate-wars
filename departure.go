@@ -40,6 +40,8 @@ func (gs *GameState) unlockHardship() {
 func (gs *GameState) replaceVoyage(next *GameState) {
 	next.unlocks = gs.unlocks
 	next.settings = gs.settings
+	next.storageNote = gs.storageNote
+	next.saves = careerSaves{dir: gs.saves.dir}
 	*gs = *next
 	if gs.careerProgress() >= goalFor(gs.company.Profile.Background).target {
 		gs.unlockHardship()

@@ -39,6 +39,9 @@ const ViewTypeCareer = 15
 // ViewTypeScene is the full-window story screen. The voyage waits behind it.
 const ViewTypeScene = 16
 
+// ViewTypeCareers lists the saved captains.
+const ViewTypeCareers = 17
+
 type Props struct {
 	scale       float64
 	lacunarity  float64

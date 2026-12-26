@@ -34,7 +34,7 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 | Fixed-step time | `travel.go` `advanceTravel`, `main.go` `processTick` | Whole ticks only. Drawing never moves the world. | **Keep** |
 | Order inside a tick | `sailing_tick.go` `resolveSailingTick` | Wind, player, then traders in list order | **Keep**, and name the phases |
 | Random streams | `main.go` `newVoyage` | Separate seeded streams. Wind and traffic positions are saved. | **Keep**, add rules for new ones |
-| Safe writes | `voyage_save.go` `writeAtomic`, `saveVoyage` | Temporary file, rename, checksum | **Keep**, add a flush to disk and a previous copy |
+| Safe writes | `cmd/storage` `Write`, `careers.go` `writeCareer` | Temporary file, flush, rename, checksum, previous copy | **Keep** |
 | `ViewType` | `main.go`, declared in `cmd/world/world.go` | One global: 126 uses in 27 source files, 562 in tests [measured] | **Wrap.** Do not rewrite. |
 | Screens | `overlay.go` `currentOverlayScreen`, `action_bar.go` `hasOverlay`, `input.go` key dispatch and `actionBarContext` | A new screen edits four switches | **Refactor now** into one table |
 | Stopping travel | `travelRate` | 43 assignments in 27 files [measured] | **Refactor now** into one function |
@@ -48,7 +48,7 @@ About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` h
 
 ### Saves
 
-A save is the seed plus changes. `restore` rebuilds the original traders and expects the same number, in the same order. **So no ship can sink, be bought or appear today.** That blocks pirates, prizes and rivals. `restore` also rejects a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
+A save is the seed plus changes. `restore` rebuilds the original traders and expects the same number, in the same order. **So no ship can sink, be bought or appear today.** That blocks pirates, prizes and rivals. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
 
 ### What I measured
 
@@ -72,6 +72,8 @@ Two warnings. Cross-machine agreement was tested on sampled seeds, so it is stro
 ### Already possible, not finished
 
 TP-1 landed. `make package-web` and `make package-windows` write ZIPs, and CI builds both. `cmd/storage` keeps saves, settings and unlocks in files or in `localStorage`. `make test-web` saves in a real Chrome, reloads, restarts the browser and loads the same voyage. [Measurements](evidence/browser-build.md). Nobody has run the Windows build.
+
+TP-3 landed with CA-3. `career_file.go` reads and writes the format in 3.10, `careers.go` decides when to save and which file to open, and `careers_ui.go` lists the captains. [How saves were attacked](evidence/trusted-saves.md).
 
 ## 3. The design
 
@@ -242,7 +244,7 @@ Changing sail or taking the helm also slows time. That is an order, not an alarm
 | --- | --- |
 | Land, sea, port places and names, distance maps | Ships, captains, people, markets, crew, deeds' totals, calendar tick, open promises, pending fight or scene |
 
-**File layout.** A short text marker, a checksum, then JSON whose first part is a header:
+**File layout.** A short text marker, a checksum, then a one-line JSON header, then the voyage as compressed JSON:
 
 ```json
 {"format":3,"chart":3,"build":"0.4.1","kind":"current",
@@ -255,9 +257,10 @@ The title screen can then describe a file it cannot open.
 
 1. **`chart`** goes up when the same seed makes different land or ports. A test hashes three seeds and compares them with a stored value, so nobody can forget.
 2. **`format`** goes up when a field changes meaning. A new field whose empty value means "as before" needs no change.
-3. **Never overwrite a file you can't read.** Names carry both the format and the chart: `career-f3-c3-current.sav`. A new sea then never shares a path with an old career. Say: *"Captain Mara Bell sails in version 0.4. This version can't open that career. Your file is safe."*
+3. **Never overwrite a file you can't read.** Names carry the format, the chart and the career: `career-f3-c2-<career>-current.sav`. A new sea then never shares a path with an old career. Say: *"Captain Mara Bell sails in version 0.4. This version can't open that career. Your file is safe."*
 4. **At most one break per published build.** Batch breaking changes between releases. Write no migrations before 1.0. After 1.0, support one version back.
 5. **The build's rules apply to every career.** Store what you own and what was agreed, such as a signed fee. Look up prices, wages and hull numbers in the current build. Delete both config checks.
+6. **A session replaces only a file it wrote or read itself.** Anything else belongs to another window or can't be read, so the voyage carries on under a new career ID. No file is locked, and nothing is replaced in silence.
 
 Point 5 reverses the [config-in-save patch](evidence/patches/config-in-save.patch), which froze the rules a voyage began under. A career now lasts hours. Freezing would keep a tester on a bug you fixed last week, and every balance report would describe different rules. Store the starting purse, because the log compares against it. If a smaller hold leaves you overloaded, keep the cargo and refuse more. Replays of bugs need the same build anyway, and the header names it.
 
@@ -271,7 +274,7 @@ Point 5 reverses the [config-in-save patch](evidence/patches/config-in-save.patc
 
 - Desktop: flush to disk before the rename. Today `writeAtomic` doesn't, so a power cut could leave an empty file.
 - Browser: the same names in `localStorage`. A closed tab gives no reliable warning, which is why monthly and lost-focus saves matter.
-- Browser storage can vanish. WebKit describes [clearing a site's storage](https://webkit.org/tracking-prevention/) after seven days of Safari use without any interaction with it, and treats embedded pages more strictly. itch.io embeds games in a page. So offer **Save to a file**, and accept a dropped file, which Ebitengine supports. Not tested yet.
+- Browser storage can vanish. WebKit describes [clearing a site's storage](https://webkit.org/tracking-prevention/) after seven days of Safari use without any interaction with it, and treats embedded pages more strictly. itch.io embeds games in a page. So offer **Save to a file**, and accept a dropped file, which Ebitengine supports. The download works in Chrome. A real drop hasn't been tried by hand.
 - Size: 174 bytes per log entry [measured], so a capped log adds about 0.35 million characters in the browser. Aim for a career under 1 million, leaving room for three files.
 - **`validate` checks, it doesn't re-derive.** Check bounds, IDs and duplicates. Do not recompute an old fee from today's formula. That is what rejects good files now.
 

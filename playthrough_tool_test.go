@@ -120,9 +120,12 @@ func (p *playthrough) Draw(screen *ebiten.Image) {
 
 func TestMain(m *testing.M) {
 	runtime.LockOSThread()
-	home, err := os.MkdirTemp("", "pirate-wars-play")
-	if err != nil {
-		panic(err)
+	home := os.Getenv("PLAY_HOME") // Set it to carry careers over to another run.
+	if home == "" {
+		var err error
+		if home, err = os.MkdirTemp("", "pirate-wars-play"); err != nil {
+			panic(err)
+		}
 	}
 	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
 		os.Setenv(env, home)
@@ -136,6 +139,8 @@ func TestMain(m *testing.M) {
 	}
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.settings.ReducedMotion = os.Getenv("PLAY_STILL") != ""
+	gs.saves.dir = filepath.Join(home, "pirate-wars")
+	gs.refreshCareers()
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 	ebiten.SetWindowSize(gs.Layout(0, 0))

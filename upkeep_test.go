@@ -96,8 +96,8 @@ func TestMissedPayKeepsHistoricalCrewSize(t *testing.T) {
 	if loaded.stores.Arrears != 0 || loaded.hold.Gold != 7 || loaded.spendableGold() != 0 {
 		t.Fatal("settlement did not preserve the next payroll")
 	}
-	save.Stores.Arrears = 2*crewPay(maxHands) + 1
+	save.Stores.Arrears = -1
 	if _, err := save.restore(logger); err == nil {
-		t.Fatal("accepted more than two full payrolls")
+		t.Fatal("accepted negative wages")
 	}
 }

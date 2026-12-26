@@ -691,6 +691,7 @@ func (gs *GameState) closeDock() {
 	gs.dockPage = dockPageMenu
 	gs.tavernRumor = tavern.Rumor{}
 	gs.tavernVisited = false
+	gs.saves.left = true
 	ViewType = world.ViewTypeMainMap
 }
 

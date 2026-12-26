@@ -336,6 +336,8 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 
 func (gs *GameState) currentOverlayScreen() overlayScreen {
 	switch ViewType {
+	case world.ViewTypeCareers:
+		return gs.careersScreen()
 	case world.ViewTypeCareer:
 		return gs.careerScreen()
 	case world.ViewTypeMutiny:

@@ -46,8 +46,8 @@ through buying supplies for a favor, plotting a route and collecting pay
 at Rum Harbour. Press **Z** or tap **End guide** to dismiss the hints.
 You can save and resume the crossing, then keep sailing after delivery.
 
-Press **Enter** to create your captain, **Space** for a quick voyage,
-**B** for [Battle at Crown Reef](#naval-battles), **R** to load a save or **F1** for controls. The clock stays stopped until
+Press **Enter** to create your captain, or **N** once you have one to continue. Press **Space** for a quick voyage,
+**B** for [Battle at Crown Reef](#naval-battles), **R** for your saved captains or **F1** for controls. The clock stays stopped until
 you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
@@ -314,8 +314,8 @@ A kit restores 10 hull, or 15 when the Bosun has 1 XP. **G** shows the
 repair and remaining kits.
 
 At zero hull the ship sinks. At zero morale the crew walks out. On the loss
-screen, **G** opens the log, **R** loads your last save and **N** starts
-a new voyage. Losing a voyage leaves your save untouched.
+screen, **G** opens the log, **R** loads your last save, **H** goes back to your
+last harbour and **N** starts a new voyage. Losing a voyage leaves your save untouched.
 
 The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
 
@@ -434,7 +434,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
 | `P` | Mark the current tavern lead on your chart |
-| `V` | Estimate a course on the chart. Voyage menu at sea. S replaces the single save. R loads it paused. Space resumes. |
+| `V` | Estimate a course on the chart. Voyage menu at sea. S saves at once. R goes back to your last harbour. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
 | `M` | Open the chart at sea or visit the merchant in port |
 | `Space` | Pause or resume sailing |
@@ -449,18 +449,26 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `F3` | Debug overlay |
 | `Ctrl+Q` | Quit (asks first) |
 
-From the sailing map, press **V**, then **S** to save. On the next launch,
-press **R** at the title or **V**, then **R** at sea to load. The voyage opens paused at normal speed.
-Quitting does not autosave. The single file lives at `pirate-wars/voyage.sav`
-under your operating system’s user configuration directory. Keep the same
-sailing and economy settings. If loading fails, the current voyage and file
-stay intact. Copy the file before saving another voyage.
+Your voyage saves itself: in port, when you leave, each new month at sea, as a
+battle starts and ends, after anything the log records, and when you quit or
+switch away. Press **Enter** at the title to continue. The voyage opens paused.
+Quitting during a battle takes you back to its start. A crash costs at most the
+sailing since the last of those moments. **V**, then **S** saves at once.
 
-Version 2 saves start with [connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
-Version 1 uses a different chart. Open those saves with the original build.
-For a settings mismatch, restore the named `sailing.cfg` or `economy.cfg`
-from the original game folder and retry. `ticks_per_day` is no longer a
-setting. Open a save made with a custom value in the build that made it.
+**V**, then **R** goes back to your last departure from a port. **R** at the title
+lists every captain. There you can go back to a harbour, delete a captain, or
+save one to a file. To bring a file back, drop it on the title screen.
+
+Each captain has files of their own, named `pirate-wars/career-…` in your
+operating system's user configuration directory. A new captain never replaces an
+old one. If the newest file is damaged, the game opens the one before it and
+says so. If two windows play the same captain, they part into two careers. A
+career follows the prices and rules of the build you play it in.
+
+An older `voyage.sav` still opens, and the game never changes it. Version 1
+saves use a different chart, so open those with the original build. So do saves
+made with a custom `ticks_per_day`. Version 2 starts with
+[connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
 
 At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
 shops with the shortcuts along the bottom. In the market, tap a cargo row to

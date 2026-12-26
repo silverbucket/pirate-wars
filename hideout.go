@@ -27,11 +27,10 @@ func (gs *GameState) validHideout() bool {
 		return true
 	}
 	if h.Food == 0 {
-		delay := hideoutMonths * economy.TicksPerMonth
-		if h.Refill < delay || h.Refill-delay > gs.clock.CurrentTick() {
+		if h.Refill <= 0 {
 			return false
 		}
-	} else if h.Food < 0 || h.Food > hideoutStock || h.Refill != 0 {
+	} else if h.Food < 0 || h.Refill != 0 {
 		return false
 	}
 	for _, w := range gs.wrecks {

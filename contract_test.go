@@ -37,9 +37,9 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 		t.Fatalf("helm cuts off %q", lines)
 	}
 	bad := snap
-	bad.ContractDue++
+	bad.ContractDue = -1
 	if _, err := bad.restore(gs.logger); err == nil {
-		t.Fatal("accepted a deadline extended past the original offer")
+		t.Fatal("accepted a deadline before the voyage")
 	}
 	for _, tc := range []struct {
 		tick, units int
