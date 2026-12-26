@@ -28,6 +28,7 @@ type Passage struct {
 	Response            DemandResponse
 	SparedBy            int
 	Waiting             bool
+	News                []Report `json:",omitempty"`
 }
 
 func (n *Npc) Passage() Passage {
@@ -36,7 +37,7 @@ func (n *Npc) Passage() Passage {
 		Ship: n.avatar.Navigation(), Vessel: n.vessel, Name: n.name, Flag: n.flag,
 		Target: n.agenda.tradeTarget, Shipment: n.shipment, Destination: dest.GetID(),
 		Good: n.traderGood, Amount: n.traderAmount, Response: n.response,
-		SparedBy: n.sparedBy, Waiting: n.waiting,
+		SparedBy: n.sparedBy, Waiting: n.waiting, News: slices.Clone(n.news),
 	}
 	if len(n.agenda.tradeRoute) == 2 {
 		p.Origin = n.agenda.tradeRoute[p.Target^1].GetID()
@@ -69,6 +70,9 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		if p.SparedBy < 0 || p.SparedBy != 0 && p.Response != NoDemand && p.Response != SafePassage && p.Response != Robbed {
 			return nil, false
 		}
+		if len(p.News) > carriedNews+1 || slices.ContainsFunc(p.News, func(r Report) bool { return !r.Valid(towns) }) {
+			return nil, false
+		}
 		avatar := entities.CreateAvatarWithID(p.Ship.ID, p.Ship.Position, flag.Ship, flag.Color)
 		if !avatar.RestoreNavigation(p.Ship) {
 			return nil, false
@@ -76,7 +80,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		ns.list = append(ns.list, Npc{
 			eType: "NPC", vessel: p.Vessel, name: p.Name, flag: p.Flag, ship: flag.Ship, logger: logger, avatar: avatar,
 			agenda:   Agenda{tradeTarget: p.Target, tradeRoute: route},
-			shipment: p.Shipment, traderGood: p.Good, traderAmount: p.Amount, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting,
+			shipment: p.Shipment, traderGood: p.Good, traderAmount: p.Amount, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting, news: slices.Clone(p.News),
 		})
 	}
 	return ns, true

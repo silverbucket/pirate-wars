@@ -2,6 +2,7 @@ package npc
 
 import (
 	"math/rand/v2"
+	"reflect"
 	"testing"
 
 	"pirate-wars/cmd/common"
@@ -36,7 +37,7 @@ func TestRestoreTraderAndReturnRoute(t *testing.T) {
 		t.Fatal("failed to restore a merchant")
 	}
 	trader := ns.GetByID(saved.Ship.ID)
-	if trader == nil || trader.Passage() != saved || !trader.RemembersRelease(3) {
+	if trader == nil || !reflect.DeepEqual(trader.Passage(), saved) || !trader.RemembersRelease(3) {
 		t.Fatal("lost the captain, cargo, ship condition or remembered release")
 	}
 	trader.agenda.tradeTarget ^= 1

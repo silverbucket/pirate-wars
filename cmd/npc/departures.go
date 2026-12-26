@@ -142,5 +142,6 @@ func (ns *Npcs) depart(from, to *town.Town, pos common.Coordinates, cfg economy.
 	available := market.Stock(n.traderGood) - low - cfg.ShortStockSlack
 	n.traderAmount = market.RemoveStock(n.traderGood, min(limit, n.vessel.Specs().Hold, available))
 	market.RecalcBuyPrices(cfg)
+	n.news = []Report{Sighting(from, n.name, 0)}
 	ns.list = append(ns.list, n)
 }

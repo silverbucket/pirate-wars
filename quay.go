@@ -164,6 +164,9 @@ func (gs *GameState) quayScreen() overlayScreen {
 	if gs.courierPaid > 0 {
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Letter delivered   ·   +%dg   ·   You and your officers learned from it", gs.courierPaid)})
 	}
+	if row, ok := gs.newsRow(); ok {
+		rows = append(rows, row)
+	}
 	receipt := len(rows)
 	if gs.job.destination != "" {
 		port := gs.towns.GetByID(gs.job.destination).GetName()

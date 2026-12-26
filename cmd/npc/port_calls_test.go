@@ -45,7 +45,7 @@ func TestPortCallsAtExchange(t *testing.T) {
 					ships.list[i].Signal()
 				}
 			}
-			ships.ResolveMovements(cfg, econ, wind, chart, ports, occupied, Engagement{})
+			ships.ResolveMovements(cfg, econ, wind, chart, ports, occupied, Engagement{}, make(News), 0)
 		}
 		step(100, false)
 		if len(ships.PortCalls()) != 0 {

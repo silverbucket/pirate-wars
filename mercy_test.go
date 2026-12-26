@@ -37,6 +37,7 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	home.Market().SetStock(economy.GoodCloth, 38, gs.economyCfg)
 	home.Market().SetStock(economy.GoodPowder, 0, gs.economyCfg)
 	gs.towns.GetByID(n.Passage().Origin).Market().SetStock(economy.GoodCloth, 0, gs.economyCfg)
+	spreadNews(gs)
 	keys("H", "D")
 	ship := gs.hailedTrader()
 	if ship == nil || ship.Response() != npc.Yielded || ship.TraderAmount() != 14 {

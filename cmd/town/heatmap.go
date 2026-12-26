@@ -31,6 +31,27 @@ func (h *HeatMap) GetCost(c common.Coordinates) HeatMapCost {
 	return h.grid[common.CoordToKey(c)]
 }
 
+// CrossingFrom is the cost of the cheapest berth at another port on this
+// port's field, or zero with no way over by water.
+func (town *Town) CrossingFrom(other *Town) int {
+	best := MaxMovementCost
+	for _, cell := range other.pos {
+		for _, d := range common.Directions {
+			p := common.AddDirection(cell, d)
+			if !common.Inbounds(p) {
+				continue
+			}
+			if c := town.HeatMap.GetCost(p); c > 0 {
+				best = min(best, c)
+			}
+		}
+	}
+	if best == MaxMovementCost {
+		return 0
+	}
+	return int(best)
+}
+
 func (town *Town) generateHeatMap(world *world.MapView) bool {
 	// Keep two breadth-first layers. The first path to a tile fixes its cost,
 	// so preserve both neighbour order and insertion order within each layer.

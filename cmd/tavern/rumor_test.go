@@ -24,7 +24,7 @@ func TestPickRumorShipIntelNamesRealNPC(t *testing.T) {
 	trader.SetTestState("Anne Bonny", dest, economy.GoodCloth, 12)
 	npcs := npc.TestNpcsWith(trader)
 
-	lead := PickRumor(cfg, npcs, town.TestTownsWith(dest), nil, 0)
+	lead := PickRumor(cfg, npcs, town.TestTownsWith(dest), nil, nil, 0)
 	if lead.TownID != dest.GetID() {
 		t.Fatal("trader lead lost its destination")
 	}
@@ -46,7 +46,7 @@ func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	shortTown := town.NewTownForTest(common.Coordinates{X: 5, Y: 6}, cfg)
 	shortTown.Market().SetStock(economy.GoodPowder, cfg.PowderStockMin, cfg)
 
-	lead := PickRumor(cfg, npc.TestNpcsWith(), town.TestTownsWith(shortTown), nil, 1)
+	lead := PickRumor(cfg, npc.TestNpcsWith(), town.TestTownsWith(shortTown), nil, seen(1, shortTown), 1)
 	if lead.HeardAt != 1 || !strings.Contains(lead.HelmNote(economy.ClockAt(21)), "2 days old") {
 		t.Fatal("shortage age should start at the report")
 	}
@@ -57,7 +57,7 @@ func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	if !strings.Contains(rumor, shortTown.GetName()) {
 		t.Fatalf("rumor = %q, want town %q", rumor, shortTown.GetName())
 	}
-	if !strings.Contains(rumor, "powder") || !strings.HasPrefix(lead.Deal, "Powder sells for") || !strings.Contains(lead.Detail, "crates left") {
+	if !strings.Contains(rumor, "powder") || !strings.HasPrefix(lead.Deal, "Sell powder at ") || !strings.Contains(lead.Detail, "crates left") {
 		t.Fatalf("rumor = %+v, want short good", lead)
 	}
 	assertNoFlavorRumor(t, rumor)
@@ -75,9 +75,17 @@ func TestPickRumorNeverUsesFlavorLines(t *testing.T) {
 	towns := town.TestTownsWith(dest, shortTown)
 
 	for seed := 0; seed < 8; seed++ {
-		rumor := PickRumor(cfg, npcs, towns, nil, seed).Text
+		rumor := PickRumor(cfg, npcs, towns, nil, seen(0, shortTown), seed).Text
 		assertNoFlavorRumor(t, rumor)
 	}
+}
+
+func seen(tick int, ports ...town.Town) map[string]npc.Report {
+	board := make(map[string]npc.Report)
+	for i := range ports {
+		board[ports[i].GetID()] = npc.Sighting(&ports[i], "Anne", tick)
+	}
+	return board
 }
 
 func assertNoFlavorRumor(t *testing.T, rumor string) {
@@ -90,7 +98,7 @@ func assertNoFlavorRumor(t *testing.T, rumor string) {
 	}
 }
 
-func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
+func TestRaceQuotesTheBoardNotThePort(t *testing.T) {
 	cfg := economy.DefaultConfig()
 	here := town.NewTownForTest(common.Coordinates{X: 1}, cfg)
 	dest := town.NewTownForTest(common.Coordinates{X: 3, Y: 4}, cfg)
@@ -102,20 +110,22 @@ func TestRaceUsesLivePricesWithoutDelivering(t *testing.T) {
 	trader.SetTestState("Anne", dest, g, 12)
 	dest.Market().SetStock(g, cfg.ClothStockMin, cfg)
 	towns := town.TestTownsWith(here, dest)
-	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, 0)
-	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne is taking 12 crates of cloth to "+dest.GetName()) {
+	board := seen(0, dest)
+	towns.GetByID(dest.GetID()).Market().SetStock(g, cfg.ClothStockMax, cfg) // Nobody here has heard yet.
+	lead := PickRumor(cfg, npc.TestNpcsWith(local, trader), towns, &here, board, 16)
+	if lead.TownID != dest.GetID() || !strings.Contains(lead.Text, "Anne left for "+dest.GetName()+" with 12 crates of cloth.") {
 		t.Fatal(lead)
 	}
-	if want := "Cloth sells for up to 8g at " + dest.GetName() + " and costs from 3g here."; lead.Deal != want {
+	if want := "Sell cloth at " + dest.GetName() + " for up to 8g. Buy it here from 3g."; lead.Deal != want {
 		t.Fatalf("deal = %q, want %q", lead.Deal, want)
 	}
-	if want := "That drops to about 5g once Anne unloads. Their ship has 5 tiles to go."; lead.Detail != want {
+	if want := "That drops to about 5g once Anne unloads."; lead.Detail != want {
 		t.Fatalf("detail = %q, want %q", lead.Detail, want)
 	}
-	if note := lead.HelmNote(economy.ClockAt(0)); note != "Cloth · Cost 3g · Sells for 8g\n5g after rival cargo · fresh" {
+	if note := lead.HelmNote(economy.ClockAt(16)); note != "Cloth · Buy at 3g, sell at 8g\n5g after rivals · 2 days old" {
 		t.Fatal(note)
 	}
-	if *towns.GetByID(dest.GetID()).Market() != *dest.Market() {
-		t.Fatal("rumor changed stock")
+	if lead := PickRumor(cfg, npc.TestNpcsWith(trader), towns, &here, board, npc.StaleNews); lead.Quote != "" {
+		t.Fatal("quoted old news", lead)
 	}
 }

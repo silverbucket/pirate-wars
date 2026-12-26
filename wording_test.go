@@ -46,7 +46,7 @@ func TestPlainWordingFits(t *testing.T) {
 			t.Fatalf("seed %d doesn't explain %q", seed, lead.Text)
 			return overlayRow{}
 		}
-		if r := row(); r.subtext != lead.Detail || !strings.Contains(r.detail, gs.towns.GetByID(lead.TownID).GetName()) {
+		if r := row(); !strings.HasPrefix(r.subtext, "Seen ") || !strings.HasSuffix(r.subtext, lead.Detail) || !strings.Contains(r.detail, gs.towns.GetByID(lead.TownID).GetName()) {
 			t.Fatalf("seed %d: %+v", seed, r)
 		}
 		gs.markRumor()

@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	rules "pirate-wars/cmd/battle"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -152,6 +153,15 @@ func TestMain(m *testing.M) {
 		gs.company.Officers[0].XP = 1
 		ViewType = world.ViewTypeMainMap
 	}
+	// PLAY_MONTHS lets the sea trade that long before you come aboard.
+	var months int
+	fmt.Sscan(os.Getenv("PLAY_MONTHS"), &months)
+	gs.months.remaining = 1
+	for range months * economy.TicksPerMonth {
+		gs.calendarAndMarkets()
+		gs.resolveSailingTick()
+	}
+	gs.months.remaining = 0
 	gs.settings.ReducedMotion = os.Getenv("PLAY_STILL") != ""
 	gs.saves.dir = filepath.Join(home, "pirate-wars")
 	gs.refreshCareers()

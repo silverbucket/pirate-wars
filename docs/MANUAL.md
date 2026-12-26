@@ -39,12 +39,17 @@ pays, rarely the one they just left. Hail them to see where they're bound.
 In a channel one tile wide, or a river mouth packed with ships, a merchant
 lets you squeeze by.
 
-In the tavern, press **P** to mark a lead. Compare the ship’s distance
-from its destination in the report with yours beside the port name.
-Both are straight-line distances. At the helm, Cost is the
-first unit’s price where you heard the report. Bid is what the destination
-paid then. The estimate after delivery assumes only that shipment
-changes the stock. Check the report’s age before buying.
+Prices travel by ship. A captain who docks tells the port what they saw at
+their last one, and passes on the four freshest reports they heard there. At
+the merchant, **D** lists every other port: who told of it, how long ago, and
+the best five crates to carry there. **Buy** is what you pay and **Sell** is
+what you're paid, on every screen. News under two months old shows a price,
+and up to six months a range. After that it's history. Merchants trade on the
+same news, so they can be wrong too. You carry news yourself: a harbourmaster
+pays 1g for a port they've no recent word of, up to 2g a visit.
+
+In the tavern, press **P** to mark a lead. The barkeep only knows ships that
+left from there and prices the port has heard.
 
 ## Merchant demands
 
@@ -768,9 +773,10 @@ rations used. A second figure includes buying a missing favor item to
 train your navigator. Sailing manually skips that purchase. Weather,
 detours and changes to your watch can move the actual cost.
 
-At the merchant, press **D** to compare nearby buyers. **1**, **2** or **3**
-marks a destination and selects five crates. Check the second bid if a rival
-is headed there. **B** buys only. **N** buys and sails with a trained
+At the merchant, press **D** for word of other ports. **Up** and **Down** look
+through them. **Enter** marks one and selects five crates of the best cargo.
+Watch for loads that left here for the same port. **B** buys only. **N** buys
+and sails with a trained
 navigator when the route is clear. Reports age while you sail.
 
 Press **J** to accept one letter and mark its destination. Dock at the named

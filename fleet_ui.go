@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/town"
 )
 
@@ -386,11 +388,18 @@ func (gs *GameState) quayTalk() string {
 	}[h.trade()]
 }
 
-// sloopQuote compares selling the planned cargo here with sending it, after costs.
-func (gs *GameState) sloopQuote(dest *town.Town) (here, net int) {
+// sloopQuote compares selling the planned cargo here with sending it, after
+// costs, at the prices this harbour last heard of. An old report has none.
+func (gs *GameState) sloopQuote(dest *town.Town) (here, net int, seen string) {
 	g, n := gs.order.good, gs.orderUnits()
-	local, away := *gs.dockTown.Market(), *dest.Market()
-	return sloopSale(&local, gs.economyCfg, g, n), sloopSale(&away, gs.economyCfg, g, n) - gs.orderCost()
+	local := *gs.dockTown.Market()
+	here = sloopSale(&local, gs.economyCfg, g, n)
+	word, known := gs.news[gs.dockTown.GetID()][dest.GetID()]
+	if !known || gs.newsAge(word) >= npc.StaleNews {
+		return here, 0, ""
+	}
+	away := word.Market(gs.economyCfg)
+	return here, sloopSale(&away, gs.economyCfg, g, n) - gs.orderCost(), strings.ToLower(gs.newsSpan(word))
 }
 
 type sloopJob struct {
@@ -565,13 +574,18 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 		row.subtext = "Your goods stay on the sloop until you rejoin it in port."
 		return row
 	}
-	here, net := gs.sloopQuote(gs.order.ports[gs.order.index].Port)
-	detail := fmt.Sprintf("Sell here for %dg. The sloop earns the same after costs at current prices.", here)
-	if net > here {
-		detail = fmt.Sprintf("Sell here for %dg or send the sloop for %dg after costs. That earns %dg more.", here, net, net-here)
-	}
-	if net < here {
-		detail = fmt.Sprintf("Sell here for %dg or send the sloop for %dg after costs. Selling here earns %dg more.", here, net, here-net)
+	port := gs.order.ports[gs.order.index].Port
+	here, net, seen := gs.sloopQuote(port)
+	detail := fmt.Sprintf("Sell here for %dg. ", here)
+	switch {
+	case seen == "":
+		detail += "This harbour has no recent prices from " + port.GetName() + "."
+	case net > here:
+		detail += fmt.Sprintf("At prices seen %s, the sloop earns %dg after costs, %dg more.", seen, net, net-here)
+	case net < here:
+		detail += fmt.Sprintf("At prices seen %s, the sloop earns %dg after costs, %dg less.", seen, net, here-net)
+	default:
+		detail += fmt.Sprintf("At prices seen %s, the sloop earns the same after costs.", seen)
 	}
 	if n == 0 {
 		detail = "Buy goods at the merchant or choose another cargo."

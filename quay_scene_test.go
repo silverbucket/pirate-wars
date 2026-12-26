@@ -7,6 +7,7 @@ import (
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -335,4 +336,36 @@ func TestPortraitMasks(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The sloop page knows only what ships have told this harbour.
+func TestSloopQuoteUsesReportedPrices(t *testing.T) {
+	gs, keys := quayside(t)
+	keys("N", "B", "O", "1")
+	gs.order.good = economy.GoodRum
+	dest := gs.order.ports[gs.order.index].Port
+	board := gs.news[gs.dockTown.GetID()]
+	says := func(want string) {
+		t.Helper()
+		row := gs.sloopTaskRow()
+		if n := len(wrapTextPixels(row.subtext, quayOrders.Dx()-252, gfx.FaceBody())); n > 2 || !strings.Contains(row.subtext, want) {
+			t.Fatalf("%d lines: %q, want %q", n, row.subtext, want)
+		}
+	}
+	report := npc.Report{Port: dest.GetID(), Tick: gs.clock.CurrentTick()}
+	board[dest.GetID()] = report
+	here, net, _ := gs.sloopQuote(dest)
+	dest.Market().SetStock(economy.GoodRum, 500, gs.economyCfg) // No ship has told anyone yet.
+	if h, n, _ := gs.sloopQuote(dest); h != here || n != net {
+		t.Fatalf("quote moved with the live market: %d %d, want %d %d", h, n, here, net)
+	}
+	says("At prices seen today, the sloop earns")
+	report.Tick -= npc.StaleNews - 1
+	board[dest.GetID()] = report
+	says("At prices seen 5 months ago")
+	report.Tick--
+	board[dest.GetID()] = report
+	says("no recent prices from " + dest.GetName())
+	delete(board, dest.GetID())
+	says("no recent prices from " + dest.GetName())
 }
