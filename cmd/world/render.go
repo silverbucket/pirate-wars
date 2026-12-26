@@ -443,7 +443,7 @@ func (st *glideState) finish(ship entities.AvatarReadOnly, x, y, step float64, m
 	cell := float64(window.CellSize)
 	// Sample the transom, which swings outside the bow's track.
 	// Rotating at anchor cannot lay down a trail of foam.
-	sx, sy := stern(x, y, st.heading, cell, rigFor(ship.GetID(), ship.GetShipType()).length)
+	sx, sy := stern(x, y, st.heading, cell, shipRig(ship).length)
 	distance := math.Hypot(x-st.lastX, y-st.lastY) * cell
 	if !moving {
 		distance = 0
@@ -550,4 +550,14 @@ func blitAlpha(dst *ebiten.Image, src image.Image, x, y float64, alpha float32) 
 	op.ColorScale.ScaleAlpha(alpha)
 	op.GeoM.Translate(x, y)
 	dst.DrawImage(tex, op)
+}
+
+// LastShipCenter locates a marker on the hull as it was drawn, including
+// the camera and hull glide between sailing ticks.
+func (world *MapView) LastShipCenter(ship entities.AvatarReadOnly) image.Point {
+	x, y := float64(ship.GetPos().X), float64(ship.GetPos().Y)
+	if st := world.glides[ship.GetID()]; st != nil {
+		x, y = st.lastX, st.lastY
+	}
+	return image.Pt(int((x+.5)*float64(window.CellSize)-world.lastCamX), int((y+.5)*float64(window.CellSize)-world.lastCamY))
 }

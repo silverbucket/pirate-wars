@@ -1065,7 +1065,8 @@ func examineKeyMap() KeyMap {
 func (m *GameState) openExamine() {
 	npcs := m.npcs.GetVisible(m.player.GetPos(), m.player.GetViewableRange())
 	towns := m.towns.GetVisible(m.player.GetPos())
-	if len(npcs.GetList()) == 0 && len(towns) == 0 {
+	distance := m.pirateRange()
+	if len(npcs.GetList()) == 0 && len(towns) == 0 && distance > hullRange {
 		m.setNotice("Nothing in sight to examine.")
 		return
 	}
@@ -1073,6 +1074,14 @@ func (m *GameState) openExamine() {
 	m.notice = notice{}
 	ExamineData = user_action.Examine()
 	ViewType = world.ViewTypeExamine
+	if distance <= hullRange {
+		// The examine caption uses the ship name even before we can read it.
+		contact := *m.pirate.Ship
+		if distance > flagRange {
+			contact.AppointCaptain("Pirate sloop")
+		}
+		ExamineData.AddItem(&contact)
+	}
 	npcs.ForEach(func(n npc.Npc) {
 		ExamineData.AddItem(&n)
 	})

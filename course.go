@@ -202,6 +202,9 @@ func waypointStep(start, from, to common.Coordinates) common.Coordinates {
 }
 
 func (gs *GameState) trafficBlocks(at common.Coordinates) bool {
+	if gs.pirate != nil && gs.pirate.Ship.GetPos() == at {
+		return true
+	}
 	if gs.cutter != nil && (gs.cutter.GetPos() == at || gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.cutter.GetPos())) {
 		return true
 	}

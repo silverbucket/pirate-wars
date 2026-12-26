@@ -97,7 +97,7 @@ func TestRepeatedRescue(t *testing.T) {
 						case 2:
 							r.Loss = ""
 						case 3:
-							r.Flag = "Pirate"
+							r.Flag, r.Pirate = "Pirate", true
 						case 4:
 							gs.changeStanding("English", -3)
 						}

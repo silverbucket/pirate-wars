@@ -29,8 +29,9 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
-	Debt          rescueDebt `json:",omitzero"`
-	Wreckage      lostCargo  `json:",omitzero"`
+	Pirate        *pirateSave `json:",omitempty"`
+	Debt          rescueDebt  `json:",omitzero"`
+	Wreckage      lostCargo   `json:",omitzero"`
 	ChartSeed     uint64
 	StartingBerth common.Coordinates
 	Progress      *savedProgress `json:",omitempty"`
@@ -110,6 +111,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
+		Pirate:   gs.savePirate(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
@@ -333,8 +335,14 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	occupied := gs.buildOccupancy()
+	if !gs.restorePirate(s.Pirate) {
+		return nil, errInvalidVoyage
+	}
 	if len(occupied) != 1+len(s.Traders) {
 		return nil, errInvalidVoyage
+	}
+	if gs.pirate != nil {
+		occupied[common.CoordToKey(gs.pirate.Ship.GetPos())] = gs.pirate.Ship.GetID()
 	}
 	for _, id := range []string{s.Alongside, s.Hailed} {
 		if id != "" && gs.npcs.GetByID(id) == nil {
@@ -462,6 +470,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.scene = s.Scene.clone()
 	}
 	gs.told = maps.Clone(s.Told)
+	if gs.pirate != nil && gs.pirate.Mode == "hail" && (gs.inScene() || gs.fighting() || gs.resting() || gs.course.Active) {
+		return nil, errInvalidVoyage
+	}
 	if !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
@@ -519,5 +530,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.waitPort, gs.retryDue = s.WaitPort, s.RetryDue
 	gs.paused = true
+	if s.Pirate == nil {
+		gs.launchPirate()
+	}
 	return gs, nil
 }

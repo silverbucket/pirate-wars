@@ -15,6 +15,9 @@ func (gs *GameState) rescueBerth() (*town.Town, common.Coordinates) {
 	// The old flagship has been absent for months. A trader may now
 	// occupy its last position, so leave it out of the traffic map.
 	occupied := make(map[common.Coordinates]bool)
+	if gs.pirate != nil {
+		occupied[gs.pirate.Ship.GetPos()] = true
+	}
 	for _, n := range gs.npcs.GetList() {
 		occupied[n.GetPos()] = true
 	}

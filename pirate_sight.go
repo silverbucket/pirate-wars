@@ -1,0 +1,146 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"math"
+
+	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
+	"pirate-wars/cmd/npc"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+func (gs *GameState) pirateBand() int {
+	p := gs.pirate
+	v := p.Ship.Condition()
+	units := p.Cargo[0] + p.Cargo[1] + p.Cargo[2]
+	return npc.Sight(p.Ship.GetID(), p.Ship.GetPos(), p.Ship.GetFacing(), v.Hull, units, v.Specs().Hold).LoadBand
+}
+
+func (gs *GameState) pirateLoad() string {
+	return [...]string{"Empty", "Light load", "Laden", "Deep laden"}[gs.pirateBand()]
+}
+
+func (gs *GameState) pirateClosing() bool {
+	p := gs.pirate
+	return p != nil && p.Mode == "close" && p.Target == gs.player.GetID()
+}
+
+// Use the same report in the spyglass and over the ship. The hook gives
+// away the calling before a lookout can distinguish name or flag.
+func (gs *GameState) pirateReport(d int) (title, detail string) {
+	if d > sailRange {
+		return "", ""
+	}
+	if d > hullRange {
+		return "A sail", tileBearing(gs.player.GetPos(), gs.pirate.Ship.GetPos())
+	}
+	p := gs.pirate
+	title = "Pirate sloop"
+	if d <= flagRange {
+		title = p.Ship.GetName()
+	}
+	detail = "Hook · " + common.FacingLabel(p.Ship.GetFacing())
+	if d <= loadRange {
+		detail += " · " + gs.pirateLoad()
+	}
+	return title, detail
+}
+
+func (gs *GameState) pirateLookout() (string, string, string) {
+	d := gs.pirateRange()
+	title, detail := gs.pirateReport(d)
+	note := fmt.Sprintf("Pirate sloop · %s · %d tiles", compass(gs.player.GetPos(), gs.pirate.Ship.GetPos()), d)
+	if gs.pirateClosing() {
+		note += "\nClosing on your cargo"
+	}
+	return title, detail, note
+}
+
+// Draw the hook in a contrasting swallowtail even when danger colours
+// are hard to distinguish.
+func drawHook(dst *ebiten.Image, x, y float32, ink color.Color) {
+	drawTriangle(dst, x-12, y-11, x+15, y-11, x-12, y+8, colorBgDeep)
+	drawTriangle(dst, x-12, y-11, x+15, y+10, x-12, y+10, colorBgDeep)
+	vector.StrokeLine(dst, x-12, y-12, x-12, y+13, 2, ink, true)
+	vector.StrokeCircle(dst, x, y-6, 1.8, 1.6, ink, true)
+	vector.StrokeLine(dst, x, y-4, x, y+4, 2, ink, true)
+	vector.StrokeLine(dst, x, y+4, x-3, y+6, 2, ink, true)
+	vector.StrokeLine(dst, x-3, y+6, x-7, y+2, 2, ink, true)
+	drawTriangle(dst, x-8, y-1, x-8, y+4, x-4, y+2, ink)
+}
+
+func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
+	d := gs.pirateRange()
+	if d > sailRange {
+		return
+	}
+	p := gs.pirate
+	title, detail := gs.pirateReport(d)
+	at := gs.world.LastShipCenter(p.Ship)
+	player := gs.world.LastShipCenter(gs.player)
+	alarm := gs.pirateClosing() && d <= hullRange
+	ink := color.Color(menuGold)
+	if alarm {
+		ink = colorDanger
+	}
+	area := overlayRegion().Inset(12)
+	edge := d > hullRange || !at.In(area.Inset(24))
+	if edge {
+		at, _ = gs.edgePoint(p.Ship.GetPos(), image.Pt(118, 84))
+	} else if alarm {
+		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 31, 4, colorBgDeep, true)
+		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 31, 2, ink, true)
+	}
+	if alarm {
+		dx, dy := float64(player.X-at.X), float64(player.Y-at.Y)
+		if n := math.Hypot(dx, dy); n > 72 {
+			x, y := float32(dx/n), float32(dy/n)
+			a, b := float32(at.X)+x*33, float32(at.Y)+y*33
+			u, v := float32(player.X)-x*32, float32(player.Y)-y*32
+			drawDashedLine(dst, a, b, u, v, 8, 5, 2, ink)
+			drawTriangle(dst, u, v, u-x*13-y*6, v-y*13+x*6, u-x*13+y*6, v-y*13-x*6, ink)
+		}
+	}
+	if d > hullRange {
+		s := sail{at: at, pos: p.Ship.GetPos(), title: title}
+		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
+		return
+	}
+	width := max(gfx.TextWidthFace(title, gfx.FaceHeading()), gfx.TextWidthFace(detail, gfx.FaceMedium())) + 55
+	left := max(area.Min.X, min(at.X-width/2, area.Max.X-width))
+	top := at.Y - 85
+	if edge {
+		top = at.Y - 24
+	} else if top < area.Min.Y || at.Y > player.Y && at.Y+85 < area.Max.Y {
+		top = at.Y + 37
+	}
+	r := image.Rect(left, top, left+width, top+48)
+	r = clearOf(r, gs.sailBoards())
+	fillRoundedRect(dst, r, 6, colorNoticeBg)
+	strokeRoundedRect(dst, r, 6, 1.5, ink)
+	drawHook(dst, float32(r.Min.X+22), float32(r.Min.Y+19), ink)
+	if d <= loadRange {
+		// The deeper the ship rides, the higher the water washes over her hull.
+		x, y := float32(r.Min.X+21), float32(r.Min.Y+33)
+		drawTriangle(dst, x-12, y, x+12, y, x, y+11, ink)
+		water := y + 8 - float32(gs.pirateBand()*2)
+		vector.StrokeLine(dst, x-13, water, x+13, water, 2, colorHeadingNeedle, true)
+	}
+	drawTextFace(dst, title, r.Min.X+43, r.Min.Y+4, gfx.FaceHeading(), ink)
+	drawTextFace(dst, detail, r.Min.X+43, r.Min.Y+25, gfx.FaceMedium(), colorText)
+}
+
+func (gs *GameState) drawPirateMark(dst *ebiten.Image, chart image.Rectangle) {
+	p := gs.pirate
+	if p == nil || p.SightTick < 0 {
+		return
+	}
+	label := "Hook · " + economy.DateAt(p.SightTick).Full()
+	drawChartMark(dst, chart, chartPoint(chart, p.LastSight), chartPoint(chart, gs.player.GetPos()), label, false)
+}

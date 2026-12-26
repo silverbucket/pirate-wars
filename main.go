@@ -42,6 +42,8 @@ var (
 )
 
 type GameState struct {
+	pirateRoute              *pirateRoute
+	pirate                   *pirateState
 	diversion                diversionOffer
 	retryDue                 int
 	waitPort                 string
@@ -200,6 +202,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing, id)
 	gs.startingBerth = gs.player.GetPos()
 	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
+	gs.launchPirate()
 	gs.surveyAround(gs.player.GetPos())
 	return gs
 }
@@ -280,6 +283,7 @@ func (gs *GameState) worldTick() {
 	gs.calendarAndMarkets()
 	if ashore {
 		gs.resolveSailingTick()
+		gs.pirateContact()
 		if !gs.fleet.following() {
 			gs.fleetTick()
 		}
@@ -328,6 +332,7 @@ func (gs *GameState) worldTick() {
 	} else if !gs.checkMutiny() {
 		gs.checkLoss()
 	}
+	gs.pirateContact()
 	if !gs.settings.ReducedMotion {
 		gs.world.AdvanceAnimation()
 	}
@@ -337,6 +342,9 @@ func (gs *GameState) worldTick() {
 func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	list := gs.npcs.GetList()
 	visible := make([]entities.AvatarReadOnly, 0, len(list))
+	if gs.pirateRange() <= hullRange {
+		visible = append(visible, gs.pirate.Ship)
+	}
 	for i := range list {
 		visible = append(visible, &list[i])
 	}
@@ -468,6 +476,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	// Draw subtle floating port nameplates locked to the renderer's smoothed camera.
 	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeExamine {
 		gs.drawViewportPortLabels(screen, harbourPort)
+		gs.drawPirateSight(viewport)
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawSightings(viewport)
@@ -682,6 +691,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 	gs.drawChartCourse(screen, mapRect)
 	gs.drawChests(screen, mapRect)
+	gs.drawPirateMark(screen, mapRect)
 	if gs.fleet.Destination != "" {
 		pt := project(gs.fleet.Position)
 		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 6, colorBgDeep, true)

@@ -49,6 +49,7 @@ func stageShipment(t testing.TB, gs *GameState, port *town.Town, pos common.Coor
 		t.Fatal("unable to stage cargo shipment")
 	}
 	gs.npcs = ships
+	gs.pirate = nil // This fixture replaces all traffic with the one shipment.
 	gs.lastHailedNpcID, gs.alongsideNpcID = "", ""
 	return &ships.GetList()[0]
 }

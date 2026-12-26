@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/entities"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -27,6 +28,14 @@ type rig struct {
 	length, beam float64
 	wood, flag   uint32
 	pattern      int
+}
+
+// A merchant under the Pirate flag still keeps her trading rig.
+func shipRig(ship entities.AvatarReadOnly) rig {
+	if n, ok := ship.(interface{ GetType() string }); ok && n.GetType() == "Pirate" {
+		return rig{sloop, ship.GetShipType(), 1, .78, .68, 0x502716, 0x252239, 0}
+	}
+	return rigFor(ship.GetID(), ship.GetShipType())
 }
 
 func rigFor(id string, kind common.ShipType) rig {
@@ -323,7 +332,7 @@ func (p *shipPainter) draw(dst *ebiten.Image, v shipView, x, y float64, m Motion
 		p.white.Fill(color.White)
 		p.target = ebiten.NewImage(160, 160)
 	}
-	r := rigFor(v.ship.GetID(), v.ship.GetShipType())
+	r := shipRig(v.ship)
 	if m.Reduced {
 		v.bank = 0
 	}

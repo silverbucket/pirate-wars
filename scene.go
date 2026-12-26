@@ -131,6 +131,9 @@ func (gs *GameState) validScene() bool {
 
 // seaView is where a loaded voyage or a closed menu resumes.
 func (gs *GameState) seaView() int {
+	if gs.pirate != nil && gs.pirate.Mode == "hail" {
+		return world.ViewTypeToll
+	}
 	if gs.fighting() {
 		return world.ViewTypeBattle
 	}

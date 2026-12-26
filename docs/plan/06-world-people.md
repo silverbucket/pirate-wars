@@ -14,7 +14,9 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 ## 2. What exists today
 
-Code reading at `cdf1eaf`. Paths start at the repository root.
+**WP-1 is [playable](evidence/wp-1-crane.md).** Silas Crane cruises between two ports, chooses a visible loaded ship and can take cargo from the player. He breaks off alongside a trader until WP-2 adds robbery and delivery. The guided encounter waits for CA-5.
+
+The table records the starting point at `cdf1eaf`. Paths start at the repository root.
 
 | Where | Keep | Change or remove |
 | --- | --- | --- |

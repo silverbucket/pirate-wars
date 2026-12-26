@@ -34,6 +34,7 @@ var chartKey = map[rune]common.TerrainType{
 func testChart(t testing.TB, rows ...string) *GameState {
 	t.Helper()
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.pirate, gs.zones = nil, nil // The drawing supplies all traffic and replaces the coast.
 	for x := range common.WorldRows {
 		for y := range common.WorldCols {
 			gs.world.SetPositionType(at(x, y), common.TerrainTypeRock)
