@@ -93,7 +93,7 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	if local != "Pirate" || gs.bounty.Ship != "" {
 		rows = append(rows, gs.bountyRow())
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Flags   ·   Infamy %d   ·   Shut at −50   ·   Ally at +60", gs.notoriety)})
+	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Flags   ·   Infamy %d   ·   Shut at −50   ·   Naval cover at +60 or through an ally", gs.notoriety)})
 	for _, f := range common.Flags {
 		row := overlayRow{kind: rowCallout, height: 40, text: gs.portStanding(f.Name)}
 		if f.Name == local {
@@ -102,6 +102,9 @@ func (gs *GameState) flagsScreen() overlayScreen {
 				row.height = 60
 			}
 			row.text = gs.portStatus(gs.dockTown) + " · Local flag"
+			if local != "Pirate" && gs.portProtects(gs.dockTown, gs.player.GetID()) {
+				row.text += fmt.Sprintf(" · Seek cover within %d tiles", stationLimit)
+			}
 			row.heading = true
 		}
 		if gs.standing(f.Name).Score <= hostileScore {

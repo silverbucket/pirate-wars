@@ -19,6 +19,7 @@ const (
 // One account per deed. A relay keeps the original witness's name even
 // after that captain changes ship or sinks. Only the first receipt files it.
 type demandReport struct {
+	Guard                          string
 	Force, Decided, Legacy         bool
 	ID, Tick                       int
 	Actor, Victim, Flag, Authority string
@@ -66,6 +67,7 @@ func (gs *GameState) witnessDemand(d Deed) {
 	if gs.pirate != nil {
 		see(gs.pirate.Ship)
 	}
+	gs.navyWitness(&r, victim)
 	gs.mail.Reports = append(gs.mail.Reports, r)
 }
 
@@ -129,7 +131,11 @@ func (gs *GameState) exchangeMail(calls []npc.PortCall) {
 			}
 			gs.fileCharge(r, c.Port)
 			r.Received |= bit
-			r.Receipts = append(r.Receipts, mailReceipt{Port: c.Port, Tick: gs.clock.CurrentTick(), Witness: witness, Courier: gs.npcs.GetByID(c.Ship).GetName()})
+			courier := witness
+			if c.Ship != navyID {
+				courier = gs.npcs.GetByID(c.Ship).GetName()
+			}
+			r.Receipts = append(r.Receipts, mailReceipt{Port: c.Port, Tick: gs.clock.CurrentTick(), Witness: witness, Courier: courier})
 		}
 		if len(r.Receipts) == len(gs.towns.GetTowns()) {
 			clear(r.Carriers)

@@ -90,7 +90,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 46 | WP-3 | News carried by witnesses | WP-2, CA-1, TP-8 | [playable](evidence/wp-3-reed.md) |
 | 47 | WP-4 | Lasting friends and enemies | WP-3 | [playable](evidence/wp-4-friends.md) |
 | 48 | WP-5 | Taking sides in a war | WP-4 | [playable](evidence/wp-5-letters.md) |
-| 49 | WP-6 | Navies and alliances | WP-5 | planned |
+| 49 | WP-6 | Navies and alliances | WP-5 | [playable](evidence/wp-6-escort.md) |
 | 50 | WP-7 | Pirate hunters | WP-4, ES-4 | planned |
 | 51 | WP-8 | A blockade, a smuggler, a privateer | WP-6 | planned |
 | 52 | TP-10 | One record for each person | TP-8 | planned |

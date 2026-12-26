@@ -152,6 +152,7 @@ type GameState struct {
 	papers         papers
 	patents        [5]patent
 	bounty         bounty
+	navy           *navalPatrol
 	cutter         *customsCutter
 
 	buttons        []button
@@ -349,6 +350,9 @@ func (gs *GameState) worldTick() {
 func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	list := gs.npcs.GetList()
 	visible := make([]entities.AvatarReadOnly, 0, len(list))
+	if gs.navyRange() <= hullRange {
+		visible = append(visible, gs.navy)
+	}
 	if gs.pirateRange() <= hullRange {
 		visible = append(visible, gs.pirate.Ship)
 	}
@@ -483,6 +487,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	// Draw subtle floating port nameplates locked to the renderer's smoothed camera.
 	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeExamine {
 		gs.drawViewportPortLabels(screen, harbourPort)
+		gs.drawNavySight(viewport)
 		gs.drawPirateSight(viewport)
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)

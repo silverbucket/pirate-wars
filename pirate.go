@@ -11,6 +11,7 @@ import (
 
 // Casting off after a parley gives the quarry two seconds to make way.
 const castOffTicks = 8
+const hookWarning = "Pirate turns toward your laden hull · Run or face the hook"
 
 // The ship lives in the traffic grid. These are the captain's orders and
 // observations, independent of any currently open screen.
@@ -120,14 +121,14 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 		}
 		return false
 	}
-	if p.Mode != "cruise" || gs.sheltered(from) {
+	if p.Mode != "cruise" || gs.drivenOff() || gs.sheltered(from) {
 		return false
 	}
 	var best npc.Contact
 	distance := loadRange + 1
 	consider := func(c npc.Contact, v ship.Ship, units int) {
 		d := tilesApart(from, c.Position)
-		if d > loadRange || c.LoadBand < 2 || units < 2 || p.Ignore[c.ID] > now || visibleStrength(v) > own || !gs.openWater(from, c.Position) || gs.sheltered(c.Position) {
+		if d > loadRange || gs.underGuard(c.ID, c.Position) || c.LoadBand < 2 || units < 2 || p.Ignore[c.ID] > now || visibleStrength(v) > own || !gs.openWater(from, c.Position) || gs.sheltered(c.Position) {
 			return
 		}
 		if c.LoadBand > best.LoadBand || c.LoadBand == best.LoadBand && (d < distance || d == distance && c.ID < best.ID) {
@@ -156,7 +157,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 		p.Ship.SetHeading(h)
 	}
 	gs.pursuit = pursuit{}
-	msg := "Pirate turns toward your laden hull · Run or face the hook"
+	msg := hookWarning
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{Reason: stopHostile, Level: stopPause, Text: msg, logged: true})
 	return true

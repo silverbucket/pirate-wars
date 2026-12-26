@@ -14,7 +14,13 @@ func (gs *GameState) restoreMail(m shipMail) bool {
 			return false
 		}
 		last = r.ID
+		if r.Guard != "" && rivalFlag(r.Guard) == "" {
+			return false
+		}
 		for id, name := range r.Carriers {
+			if id == navyID && gs.navy != nil && r.Guard == gs.navy.flag && name == r.Guard+" navy" {
+				continue
+			}
 			if name == "" || gs.npcs.GetByID(id) == nil {
 				return false
 			}

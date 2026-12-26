@@ -1,0 +1,122 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+
+	"pirate-wars/cmd/gfx"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+func (gs *GameState) navyRange() int {
+	if gs.navy == nil || gs.player == nil || gs.months.remaining > 0 {
+		return sailRange + 1
+	}
+	from, to := gs.player.GetPos(), gs.navy.GetPos()
+	if d := tilesApart(from, to); d <= sailRange && gs.openWater(from, to) {
+		return d
+	}
+	return sailRange + 1
+}
+
+// Read the pennant first. Only show the colours and offer a course to
+// safety once the lookout can identify the flag.
+func (gs *GameState) navyReport(d int) (string, string) {
+	switch {
+	case d > sailRange:
+		return "", ""
+	case d > hullRange:
+		return "A sail", ""
+	case d > flagRange:
+		return "Navy patrol", ""
+	}
+	p := gs.navy
+	title := p.flag + " navy"
+	if gs.navyProtects(p.flag, gs.player.GetID()) && tilesApart(gs.player.GetPos(), gs.towns.GetByID(p.Station).GetPos()) <= stationLimit {
+		if p.Escort == gs.player.GetID() {
+			return title, "Escorting you"
+		}
+		return title, fmt.Sprintf("Close to %d tiles", coverRange)
+	}
+	return title, ""
+}
+
+// A square pennant with a stock, shank and two flukes remains distinct
+// from Crane's single hook even without the colour cue.
+func drawNavyAnchor(dst *ebiten.Image, x, y float32, ink color.Color) {
+	vector.StrokeCircle(dst, x, y-7, 2, 1.6, ink, true)
+	vector.StrokeLine(dst, x, y-5, x, y+8, 2, ink, true)
+	vector.StrokeLine(dst, x-5, y-3, x+5, y-3, 2, ink, true)
+	for _, side := range []float32{-1, 1} {
+		vector.StrokeLine(dst, x, y+8, x+side*7, y+4, 2, ink, true)
+		drawTriangle(dst, x+side*9, y, x+side*9, y+6, x+side*3, y+4, ink)
+	}
+}
+
+func (gs *GameState) drawNavySight(dst *ebiten.Image) {
+	d := gs.navyRange()
+	if d > sailRange {
+		return
+	}
+	n := gs.navy
+	title, hint := gs.navyReport(d)
+	if d > hullRange {
+		at, _ := gs.edgePoint(n.GetPos(), image.Pt(104, 84))
+		s := sail{at: at, pos: n.GetPos(), title: title}
+		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
+		return
+	}
+	ink := colorHeadingNeedle
+	if hint != "" {
+		ink = colorGood
+		if n.Escort == gs.player.GetID() {
+			title += " · Escort"
+		} else {
+			title += " · Cover"
+		}
+	}
+	at := gs.world.LastShipCenter(n)
+	area := overlayRegion().Inset(12)
+	if !at.In(area.Inset(24)) {
+		at, _ = gs.edgePoint(n.GetPos(), image.Pt(104, 84))
+	}
+	width := gfx.TextWidthFace(title, gfx.FaceMedium()) + 43
+	left := max(area.Min.X, min(at.X-width/2, area.Max.X-width))
+	top := at.Y - 64
+	if top < area.Min.Y || at.Y > gs.world.LastShipCenter(gs.player).Y && at.Y+64 <= area.Max.Y {
+		top = at.Y + 34
+	}
+	r := image.Rect(left, top, left+width, top+30)
+	taken := gs.sailBoards()
+	if gs.pirateRange() <= hullRange {
+		p := gs.world.LastShipCenter(gs.pirate.Ship)
+		taken = append(taken, image.Rect(p.X-110, p.Y-86, p.X+110, p.Y+86))
+	}
+	r = clearOf(r, taken)
+	if !r.In(area) {
+		r = r.Add(image.Pt(0, max(area.Min.Y, min(r.Min.Y, area.Max.Y-r.Dy()))-r.Min.Y))
+	}
+	fillRoundedRect(dst, r, 5, colorNoticeBg)
+	strokeRoundedRect(dst, r, 5, 1.5, ink)
+	drawNavyAnchor(dst, float32(r.Min.X+16), float32(r.Min.Y+15), ink)
+	drawTextFace(dst, title, r.Min.X+32, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceMedium()))/2, gfx.FaceMedium(), ink)
+}
+
+func (gs *GameState) navyHint() string {
+	d := gs.navyRange()
+	title, hint := gs.navyReport(d)
+	if hint != "" {
+		return fmt.Sprintf("%s · %s %d\n%s", title, compass(gs.player.GetPos(), gs.navy.GetPos()), d, hint)
+	}
+	// The watch knows the local stations even before a patrol has sailed.
+	from := gs.player.GetPos()
+	for _, port := range gs.nearbyPorts() {
+		if tilesApart(from, port.GetPos()) <= sailRange && gs.portProtects(port, gs.player.GetID()) {
+			return fmt.Sprintf("Seek aid at %s\n%s", port.GetName(), tileBearing(from, port.GetPos()))
+		}
+	}
+	return ""
+}

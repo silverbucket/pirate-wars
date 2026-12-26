@@ -6,6 +6,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 
 | File | What it covers | Status |
 | --- | --- | --- |
+| [wp-6-escort.md](wp-6-escort.md) | WP-6 naval protection | Crane breaks off as England changes partners |
 | [wp-5-letters.md](wp-5-letters.md) | WP-5 rival fronts and proof | Take a bounty with or without a letter |
 | [wp-4-friends.md](wp-4-friends.md) | WP-4 personal regard and national standing | A French friend and a closed Spanish harbour |
 | [wp-3-reed.md](wp-3-reed.md) | WP-3 eyewitnesses and port mail | A race to Silver Sound |
