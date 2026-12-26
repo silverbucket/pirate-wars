@@ -143,7 +143,19 @@ func TestPortButtonsHoldStill(t *testing.T) {
 	if gs.tavernRumor.TownID == "" {
 		t.Fatal("the fixture needs a rumour about a port")
 	}
-	steadyButtons(t, gs, "tavern", 1, func(int) { gs.markRumor() }, nil)
+	offer := func(label string) string {
+		for _, prefix := range []string{"Mark on chart", "Plot wreck", "Take it", "Smuggle"} {
+			if strings.HasPrefix(label, prefix) {
+				return "Offer"
+			}
+		}
+		return label
+	}
+	turns := []string{"P", "Right", "W", "Right", "I", "Right", "3", "1"}
+	steadyButtons(t, gs, "tavern", len(turns), func(i int) { gs.handleKeyPress(turns[i]) }, offer)
+	if !gs.company.hasGlass() || gs.markedLead != gs.tavernRumor {
+		t.Fatal("the tavern visit skipped an offer")
+	}
 
 	gs.hold.Gold = 500
 	gs.openDockPage(dockPageShipwright)

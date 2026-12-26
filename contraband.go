@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-
 	"pirate-wars/cmd/economy"
 )
 
@@ -32,27 +30,6 @@ func (gs *GameState) lotValue(market economy.TownMarket, good economy.Good) int 
 
 // A letter no longer arranges this sale. Keep the settlement separate
 // for a future tavern agreement.
-func (gs *GameState) contrabandRow() (overlayRow, bool) {
-	if gs.contrabandOpen {
-		good := gs.dockTown.Industry().Demand
-		row := overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(good), accentColor: colorWarn,
-			text: fmt.Sprintf("Smuggle %d %s · This visit only", contrabandLot, good.Label())}
-		if gs.cutter != nil {
-			row.subtext = gs.cutter.name() + " in pursuit. The buyer won’t risk a deal."
-		} else {
-			legal := gs.lotValue(*gs.dockTown.Market(), good)
-			row.subtext = fmt.Sprintf("Sell legally for %dg. Smuggling adds %d infamy and risks a fine up to %dg.", legal, 10, cutterFine)
-			net, _ := gs.debt.split(legal + contrabandPremium)
-			if cut := legal + contrabandPremium - net; cut > 0 {
-				row.subtext = fmt.Sprintf("%dg goes to your rescue debt. Adds %d infamy and risks a fine up to %dg.", cut, 10, cutterFine)
-			}
-			row.buttons = []overlayAction{{label: fmt.Sprintf("Smuggle · %dg (R)", net), style: btnPrimary, do: gs.smuggle}}
-		}
-		return row, true
-	}
-	return overlayRow{}, false
-}
-
 func (gs *GameState) smuggle() {
 	if !gs.contrabandOpen || gs.dockTown == nil || gs.dockPage != dockPageTavern || gs.cutter != nil {
 		return
