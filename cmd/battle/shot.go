@@ -57,7 +57,7 @@ func (h Harm) nerve() float64 {
 
 // harm is what some hits do to a hull.
 func (s Shot) harm(hits float64, to Hull, r Rake, sitting bool) Harm {
-	k := hits * r.factor() / hulls[to].toughness
+	k := hits * r.factor() / to.spec().toughness
 	if sitting {
 		k *= 1.25
 	}
@@ -66,14 +66,14 @@ func (s Shot) harm(hits float64, to Hull, r Rake, sitting bool) Harm {
 }
 
 // needs is the seconds of work it takes to load a side.
-func (h Hull) needs(s Shot) float64 { return snap(hulls[h].load * shotSpecs[s].load) }
+func (h Hull) needs(s Shot) float64 { return snap(h.spec().load * shotSpecs[s].load) }
 
 // crew is the ready share of the ship's company, counting part wounds.
 func (s *ship) crew() float64 { return max(0, 100*float64(s.ready)/float64(s.hands)-s.hurt) }
 
 // pieces is how many guns still fire from one side.
 func (h Hull) pieces(guns float64) int {
-	return int(math.Ceil(float64(hulls[h].guns)*guns/200 - 1e-9))
+	return int(math.Ceil(float64(h.spec().guns)*guns/200 - 1e-9))
 }
 
 // wound takes crew points off a ship, a hand for each full share.

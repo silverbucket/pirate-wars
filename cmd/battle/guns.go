@@ -194,7 +194,7 @@ func (f *Fight) fire(orders [2]Orders) {
 }
 
 // Broadside is how many guns fire from one side.
-func (h Hull) Broadside() int { return (hulls[h].guns + 1) / 2 }
+func (h Hull) Broadside() int { return (h.spec().guns + 1) / 2 }
 
 // land resolves every shot due on this step together, so two captains can
 // sink each other.

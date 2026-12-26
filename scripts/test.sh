@@ -1,27 +1,27 @@
 #!/bin/sh
-# Run every test and write coverage to c.out. The game package holds most of
-# the tests and they share globals, so split it across processes.
+# Run every test. The game package holds most of the tests and they share
+# globals, so split it across processes. COVER=1 also writes coverage to c.out.
+# That makes the battle simulations several times slower, because every thread
+# counts in the same memory.
 set -eu
+cover=${COVER:-}
 jobs=$(getconf _NPROCESSORS_ONLN)
 [ "$jobs" -le 8 ] || jobs=8
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 
 root=$(go list .)
-go test -c -cover -o "$dir/game" .
+go test -c ${cover:+-cover} -o "$dir/game" .
 "$dir/game" -test.list . >"$dir/tests"
 
-# The full tactics matrix can exceed Go's 10-minute limit on Ubuntu CI.
-# Give battle its own deadline and keep its coverage in the combined report.
-go test -v -timeout 30m -cover -coverprofile="$dir/battle.cov" ./cmd/battle >"$dir/battle.log" 2>&1 &
-pids=$!
+# The battle simulations can pass Go's 10-minute limit on a starved machine.
 # shellcheck disable=SC2046
-go test -v -cover -coverprofile="$dir/packages.cov" $(go list ./... | grep -Fvx -e "$root" -e "$root/cmd/battle") >"$dir/packages.log" 2>&1 &
-pids="$pids $!"
+go test -v -timeout 30m ${cover:+-coverprofile="$dir/packages.cov"} $(go list ./... | grep -Fvx "$root") >"$dir/packages.log" 2>&1 &
+pids=$!
 i=0
 while [ "$i" -lt "$jobs" ]; do
 	names=$(awk -v n="$jobs" -v i="$i" 'NR % n == i' "$dir/tests" | paste -sd '|' -)
-	"$dir/game" -test.v -test.timeout 10m -test.run "^($names)\$" -test.coverprofile="$dir/game$i.cov" >"$dir/game$i.log" 2>&1 &
+	"$dir/game" -test.v -test.timeout 10m -test.run "^($names)\$" ${cover:+-test.coverprofile="$dir/game$i.cov"} >"$dir/game$i.log" 2>&1 &
 	pids="$pids $!"
 	i=$((i + 1))
 done
@@ -36,6 +36,7 @@ if [ "$status" -ne 0 ]; then
 	grep -hE '^ *--- FAIL|^panic:|^FAIL' "$dir"/*.log || true
 	exit 1
 fi
+[ -n "$cover" ] || exit 0
 {
 	echo "mode: set"
 	grep -hv '^mode:' "$dir"/*.cov

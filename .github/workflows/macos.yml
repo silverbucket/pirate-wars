@@ -1,0 +1,47 @@
+# macOS runners are scarce. A job can wait 15 minutes and then be cancelled
+# without ever starting, so pull requests ask for one only when they touch
+# something particular to macOS. Every master commit still runs here.
+
+name: macOS
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+    paths:
+      - go.mod
+      - go.sum
+      - Makefile
+      - settings.go # finds the settings inside the app bundle
+      - assets/icon-256.png
+      - scripts/Info.plist
+      - scripts/package.sh
+      - scripts/test.sh
+      - .github/workflows/macos.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+
+    - name: Build
+      run: make
+
+    - name: Tests
+      run: make test
+
+    - name: Build and verify native package
+      run: make package
