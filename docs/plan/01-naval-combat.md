@@ -15,7 +15,7 @@ Aim for two to four minutes of unpaused play in a contested duel. A clean escape
 
 ## 2. What exists today
 
-**Built so far.** NC-1 to NC-4 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first. There's no boarding, and the water is open. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
+**Built so far.** NC-1 to NC-5 are playable as the practice duel (B at the title). The rules are in `cmd/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The water is open. The voyage still uses the old battle described below. Measurements are in [the duel evidence](evidence/naval-duel.md).
 
 Read at `cdf1eaf`. The [roadmap](../ROADMAP.md#naval-battles) records scripted sequences.
 
@@ -113,9 +113,9 @@ Interpolate between ranges. Grape first took 7 crew points. A sloop that hung of
 
 ### Take the deck or let them go
 
-Order Board with at least two on deck, one other hand staying aboard, and an eligible master-at-arms or captain (health >30, no blocking fear). Require range ≤1.15 L, target within 35° of either beam, headings within 30° of parallel in either direction, relative velocity ≤.12 L/s and clear water between. Hold all gates for 2 s. Show the failing gate. The defender can turn, fire or gather hands. Breaking contact cancels the attempt. If both order it, the earlier attempt leads, then lower ship ID.
+*Board* is a duty like the others. It leaves the sails their minimum, sends everyone else to the rail and leaves the guns unmanned. A party needs at least two on deck and an eligible master-at-arms or captain (health >30, no blocking fear). Require range ≤1.35 L, target within 45° of either beam, headings within 30° of parallel in either direction, relative velocity ≤.15 L/s and clear water between. (First set at 1.15 L, 35° and .12 L/s with a separate Board order. A script that laid itself alongside almost never got the hooks on.) Hold all gates for 2 s. Show the failing gate. The defender can turn, fire or gather hands. Breaking contact cancels the attempt. The hooks fly by themselves once the gates have held. If both order it, the earlier attempt leads, then lower ship ID.
 
-On contact lock hulls, stop guns, movement, repairs and new transfers. Resolve fire already airborne before the first exchange. Let pending transfers finish. Preview attack and defence before committing. Compare deck strength every 4 s.
+On contact lock hulls, stop guns, movement, repairs and new transfers. Helm, sail and next-shot orders wait until the ships part. Resolve fire already airborne before the first exchange. Let pending transfers finish. Preview attack and defence before committing. Compare deck strength every 4 s.
 
 - Attack = boarders × `(.5 + R/100)` × boarding factor.
 - Defence = (boarders + .35 × other ready hands) × the same expression using defender values.
@@ -139,7 +139,7 @@ Reuse the map and action bar. All actions also have labelled buttons, Tab/Shift+
 | Space | Port/starboard strip | Fire the side that bears once. With one enemy only one side can, so one key does it. If neither bears, say why. Space also resumes from a pause. It never answers the Strike question. Ignore key repeat. Clicking an enemy only inspects. |
 | 4/5/6 | Round, Chain, Grape | Choose what both sides load after they next fire, for free. Press the same key again to swap it in now, which starts the load over. Choosing another shot before the swap begins calls it off. The guns' panels show what is loaded and what comes next. (This replaces an L menu. A menu took the eyes off the water.) |
 | 7/8/9 | Sailing, Gunnery, Repairs | Set what the crew see to first, and say what it slows. Repairs takes the hull at 50 or less, otherwise whichever is worse. A second press turns to the other, if it's at 90 or less. |
-| B / X | Board / Cut | Show requirements, confirm boarding risk or cut. |
+| B / X | Board / Cut free | B sends the party to the rail and says how the odds stand. The advice line then names the one thing still in the way. B again sends them back to the guns. X cuts free of a grapple you started. |
 | Y | Strike | Pause and confirm surrender with consequences. |
 | F1 | Help | Pause on wind, firing geometry and current blocked order. |
 
@@ -292,7 +292,7 @@ Each row is one or two PRs. Keep the previous voyage playable until NC-7. Start 
 
 **Narrow calculation made for this plan.** Two full 20-hand sloops, morale 80, no modifiers, stationary at 1.5 L. Round every 14 s on one side. Python `random.Random(seed)`, seeds 0–999, one draw <.95 per working gun, A then B from pre-impact state. Apply the table simultaneously with one-second flight until a strike or sink. Of 1,000 pairs, 510 ended afloat/struck, 43 afloat/sunk, 210 both struck, 126 struck/sunk, 111 both sunk. Median finish 57 s. Even the less damaged ship lost at least 68.75 H in every pair. This arithmetic omits movement, AI, orders and repairs. It tests the price of sitting still. It cannot establish balance or fun.
 
-**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
+**Required next comparison.** Run seeds 0–59, then seeds nobody has tuned on (300–359 for NC-2, 600–659 for NC-3, 1200–1259 for NC-4, 1500–1559 for NC-5), mirrored tacks, same loads and morale. Start a sloop and brig 4 L apart on parallel beam reaches. Swap weather gauge. Compare crossing astern against beam trading, spinning, chain only, grape rush and withdrawal. Use a poor brig holding course until fired on, then a competent one protecting its stern. Log wins, escapes, median duration, unanswered rakes, hull, wounds, kits and net cargo. Include islands and adverse wind separately. Never score an escape as a captured prize.
 
 **Run it in stages, as each part exists.**
 
@@ -309,6 +309,8 @@ The NC-2 row passed on 26 December 2026. A well-sailed sloop won 82% of fights a
 The NC-3 row passed the same day. Crossing her stern with round won 85% and 75%. Chain first won 16% and 2% against those two, but caught a runaway trader in 42% of fights against 29% for round alone. No trick won more than 23% against the able captain. Grape doesn't earn a place until boarding.
 
 The NC-4 row passed too. Crossing won 87% and 79%, or 93% and 86% with the kits spent early. Moving hands for every shot did worse than mending in one go.
+
+The NC-5 row passed. Rushing straight in to board won no fight against any captain. Crossing won 87% and 71%. Boarding suits a trader with few hands, who comes away nearly whole. The boarding pirate is the hardest rival, and crossing beats her in 42%.
 
 Rerun the earlier rows each time. Gate 2 uses the NC-2 row alone.
 

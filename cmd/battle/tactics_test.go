@@ -56,6 +56,17 @@ func shuffle(v View) Duty {
 	return mendsAt(90)(v)
 }
 
+// slowThenThin tears her sails, then clears her deck for a boarding party.
+func slowThenThin(v View) Shot {
+	switch {
+	case v.Foe.S > 50 && v.Range > 1.2:
+		return Chain
+	case v.Range < 2.2:
+		return Grape
+	}
+	return Round
+}
+
 func grapeInside(v View) Shot {
 	if v.Range < 1.6 {
 		return Grape
@@ -150,10 +161,77 @@ var tactics = map[string]func() helm{
 	"cross, mend at 90":     without(func(p *planner) { p.crew = mendsAt(90) }),
 	"cross, guns first":     without(func(p *planner) { p.crew = func(View) Duty { return GunsFirst } }),
 	"cross, shuffle hands":  without(func(p *planner) { p.crew = shuffle }),
+	"board: rush":           boardWhen(0, nil),
+	"board: grape rush":     boardWhen(0, grapeInside),
+	"cross, then board":     boardWhen(1.05, nil),
+	"cross, grape, board":   boardWhen(1.05, grapeInside),
+	"chain, grape, board":   boardWhen(1.05, slowThenThin),
 	"tail and turn":         tailAndTurn,
 	"jam alongside":         jamAlongside,
 	"quarter, grape":        quarter(Grape),
 	"quarter, round":        quarter(Round),
+}
+
+// alongside lays the ship close to one side of her on the same heading.
+func alongside(v View) Orders {
+	side := math.Copysign(90, Turn(v.Foe.Heading, Bearing(v.Foe.Position, v.You.Position)))
+	off := Forward(v.Foe.Heading + side)
+	at := v.Foe.Position.Add(off.Scale(.95)).Add(Forward(v.Foe.Heading).Scale(v.Foe.Speed * 3))
+	to := at.Sub(v.You.Position)
+	along := v.Foe.Position.Add(off.Scale(.95)).Sub(v.You.Position).Dot(Forward(v.Foe.Heading))
+	o := steer(Bearing(v.You.Position, at))
+	if v.Range < 1.6 { // steer her course, edging in or out, and match her pace
+		edge := (v.You.Position.Sub(v.Foe.Position).Dot(off) - .95) * 40
+		o.Heading = v.Foe.Heading - math.Copysign(max(-25, min(25, edge)), side)
+		switch over := v.You.Speed - v.Foe.Speed - .3*along; {
+		case over > .06:
+			o.Trim = Furled
+		case over > .02:
+			o.Trim = Half
+		}
+	} else if to.Length() < .3 {
+		o.Heading = v.Foe.Heading
+	}
+	return o
+}
+
+// boardWhen sails well until the odds are good, then lays alongside. With
+// odds at zero it rushes straight in.
+func boardWhen(odds float64, loads func(View) Shot) func() helm {
+	return func() helm {
+		p := wellSailed
+		if p.loads = loads; loads != nil {
+			p.sails, p.likes = 1, 1.3
+		}
+		sail, going, since := thought(p)(), false, -1000
+		return func(v View) Orders {
+			good := v.Party() >= odds*v.Foe.Defence() && v.You.Rebuff == 0
+			if going && v.Step-since > 100 && odds > 0 {
+				good, since = false, v.Step // it isn't working, so back to the guns for a while
+			}
+			if !going && good && v.Range < 2.5 && (odds == 0 || v.Foe.Speed < v.You.Speed+.01 && v.Step-since > 80) {
+				going, since = true, v.Step
+			}
+			going = going && good
+			if v.Grapple.On {
+				return Orders{Cut: v.Grapple.Mine && v.Grapple.Fought > 0 && v.Grapple.Attack < v.Grapple.Defence}
+			}
+			if !going {
+				o := sail(v)
+				if v.You.Boarding {
+					o.Crew = SailFirst
+				}
+				return o
+			}
+			o := alongside(v)
+			o.Crew = BoardHer
+			if v.Range > 1.6 { // use the guns on the way in
+				o.Crew = SailFirst
+				o.Fire = [2]bool{anyShot(v, Port), anyShot(v, Starboard)}
+			}
+			return o
+		}
+	}
 }
 
 // abeam turns whichever way brings a loaded side to bear soonest.
@@ -218,6 +296,7 @@ func jamAlongside() helm {
 
 type tallyRow struct {
 	n, wins, losses, clear, late int
+	took                         int // by boarding
 	steps                        []int
 	hull, foe                    float64
 	rakes, taken                 int
@@ -225,22 +304,25 @@ type tallyRow struct {
 
 func (r tallyRow) String() string {
 	sort.Ints(r.steps)
-	return fmt.Sprintf("won %3.0f%%  lost %3.0f%%  escaped %3.0f%%  timeout %3.0f%%  median %3.0fs  hull %3.0f  hers %3.0f  rakes %.1f for %.1f",
-		pct(r.wins, r.n), pct(r.losses, r.n), pct(r.clear, r.n), pct(r.late, r.n), float64(r.steps[r.n/2])*StepSeconds, r.hull/float64(r.n), r.foe/float64(r.n), float64(r.rakes)/float64(r.n), float64(r.taken)/float64(r.n))
+	return fmt.Sprintf("won %3.0f%%  lost %3.0f%%  escaped %3.0f%%  timeout %3.0f%%  median %3.0fs  hull %3.0f  hers %3.0f  rakes %.1f for %.1f  boarded %d",
+		pct(r.wins, r.n), pct(r.losses, r.n), pct(r.clear, r.n), pct(r.late, r.n), float64(r.steps[r.n/2])*StepSeconds, r.hull/float64(r.n), r.foe/float64(r.n), float64(r.rakes)/float64(r.n), float64(r.taken)/float64(r.n), r.took)
 }
 
 func (r tallyRow) plus(o tallyRow) tallyRow {
 	r.n, r.wins, r.losses, r.clear, r.late = r.n+o.n, r.wins+o.wins, r.losses+o.losses, r.clear+o.clear, r.late+o.late
+	r.took += o.took
 	r.hull, r.foe, r.rakes, r.taken = r.hull+o.hull, r.foe+o.foe, r.rakes+o.rakes, r.taken+o.taken
 	r.steps = append(append([]int(nil), r.steps...), o.steps...)
 	return r
 }
 
-// runaway in place of a skill is a trader's brig who flees from the start,
-// from closer in than a fight begins.
+// runaway in place of a skill is a trader's brig who flees from the start.
+// Her fights and the pirate's begin closer in than the others.
 const (
-	runaway = 0
-	chase   = .6
+	runaway     = 0
+	traderHands = 18 // merchants sail with few
+	pirate      = -1 // an able captain who boards
+	chase       = .6
 )
 
 var starts = []string{"upwind", "downwind", "ahead", "astern"}
@@ -256,8 +338,14 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 		for seed := from; seed < to; seed++ {
 			s := at[name]
 			s.Seed, s.NoRake, s.Ships[B].Skill = seed, !rake, skill
+			if skill == pirate {
+				s.Ships[B].Skill, s.Ships[B].Boards = 3, true
+			}
 			if skill == runaway {
 				s.Ships[B].Skill, s.Ships[B].Flees, s.Ships[B].Kits = 3, true, 1
+				s.Ships[B].Hands, s.Ships[B].Ready = traderHands, traderHands
+			}
+			if skill <= runaway {
 				for i := range s.Ships {
 					s.Ships[i].Position = s.Ships[i].Position.Scale(chase)
 				}
@@ -282,6 +370,9 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 			res := f.Result()
 			r.n++
 			r.steps = append(r.steps, res.Steps)
+			if res.Ships[B].Outcome == Captured {
+				r.took++
+			}
 			r.hull += res.Ships[A].H
 			r.foe += res.Ships[B].H
 			switch {
@@ -339,13 +430,13 @@ func allTactics() []string {
 //	DUEL=tuning go test ./cmd/battle -run Comparison -v
 //	DUEL=fresh go test ./cmd/battle -run Comparison -v
 func TestComparison(t *testing.T) {
-	from, ok := map[string]uint64{"tuning": 0, "fresh": 1200}[os.Getenv("DUEL")]
+	from, ok := map[string]uint64{"tuning": 0, "fresh": 1500}[os.Getenv("DUEL")]
 	if !ok {
 		t.Skip("set DUEL=tuning or DUEL=fresh to sail every seed")
 	}
-	for _, skill := range []int{1, 3, runaway} {
+	for _, skill := range []int{1, 3, pirate, runaway} {
 		for _, rake := range []bool{true, false} {
-			if skill == runaway && !rake {
+			if skill <= runaway && !rake {
 				continue
 			}
 			names := allTactics()
@@ -409,9 +500,64 @@ func TestAbleCaptainPunishesTricks(t *testing.T) {
 			t.Errorf("%q wins %.0f%%, more than half as often as crossing her stern", name, pct(r.wins, r.n))
 		}
 	}
+	// Rushing in to board an equal fight must never be the answer.
+	for _, name := range []string{"board: rush", "board: grape rush"} {
+		if r := rows[name]; pct(r.wins, r.n) > 10 {
+			t.Errorf("%q wins %.0f%%", name, pct(r.wins, r.n))
+		}
+	}
 	// One order in a tight spot should help. Busywork shouldn't.
 	if r, once := rows["cross, shuffle hands"], rows["cross, mend at 90"]; r.wins > once.wins+2 {
 		t.Errorf("moving hands for every shot won %d of %d, against %d for mending in one go", r.wins, r.n, once.wins)
+	}
+}
+
+// A pirate comes for a ship that only holds her course, and seldom misses one
+// that dawdles.
+func TestPirateComesToBoard(t *testing.T) {
+	for _, c := range []struct {
+		trim  Trim
+		least int
+	}{{Full, 12}, {Half, 24}} {
+		caught := 0
+		for _, s := range openings() {
+			for seed := range uint64(10) {
+				s.Seed, s.Ships[B].Skill, s.Ships[B].Boards = seed, 3, true
+				f := begin(t, s)
+				for i := range f.ships {
+					f.ships[i].pos = f.ships[i].pos.Scale(chase)
+				}
+				for !f.Done() && !f.grapple.on {
+					f.Step(Orders{Sail: true, Trim: c.trim}, f.Decide(B))
+				}
+				if f.grapple.on && f.grapple.by == B {
+					caught++
+				}
+			}
+		}
+		t.Logf("trim %v: boarded %d of 40", c.trim, caught)
+		if caught < c.least {
+			t.Errorf("trim %v: a pirate boarded %d of 40, want %d", c.trim, caught, c.least)
+		}
+	}
+}
+
+// Boarding is for a ship with few hands, slowed first. It takes a trader whole.
+func TestBoardingTakesATrader(t *testing.T) {
+	if testing.Short() || runtime.GOOS == "js" {
+		t.Skip()
+	}
+	var rows [2]tallyRow
+	var wg sync.WaitGroup
+	for i, name := range []string{"cross, chain first", "chain, grape, board"} {
+		wg.Go(func() { rows[i] = contest(t, tactics[name], runaway, true, 0, 10, "upwind", "ahead", "astern") })
+	}
+	wg.Wait()
+	guns, party := rows[0], rows[1]
+	t.Logf("guns    %v, %d taken", guns, guns.took)
+	t.Logf("boards  %v, %d taken", party, party.took)
+	if party.took < party.n/5 || party.foe/float64(party.n) < guns.foe/float64(guns.n)+10 {
+		t.Error("boarding is no way to take a trader whole")
 	}
 }
 

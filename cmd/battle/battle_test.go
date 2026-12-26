@@ -18,8 +18,8 @@ func duel(seed uint64) Setup {
 		Version: SetupVersion, RulesID: RulesID, EncounterID: "test", Seed: seed,
 		Wind: Wind{Downwind: 90, Strength: 2},
 		Ships: [2]Ship{
-			{ShipID: "you", CaptainID: "a", Hull: Sloop, Hands: 14, Ready: 14, G: 100, Kits: 2, Morale: 80, Position: Vec{-2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
-			{ShipID: "foe", CaptainID: "b", Hull: Brig, Hands: 32, Ready: 32, G: 100, Kits: 2, Morale: 80, Position: Vec{2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "you", CaptainID: "a", Leader: "a", Hull: Sloop, Hands: 14, Ready: 14, G: 100, Kits: 2, Morale: 80, Position: Vec{-2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "foe", CaptainID: "b", Leader: "b", Hull: Brig, Hands: 32, Ready: 32, G: 100, Kits: 2, Morale: 80, Position: Vec{2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
 		},
 	}
 }
@@ -78,7 +78,7 @@ func scribble(rng *rand.Rand) Orders {
 		o.Load[rng.IntN(2)] = Shot(rng.IntN(4))
 	}
 	if rng.IntN(80) == 0 {
-		o.Crew = Duty(rng.IntN(5))
+		o.Crew = Duty(rng.IntN(6))
 	}
 	o.Fire = [2]bool{rng.IntN(20) == 0, rng.IntN(20) == 0}
 	return o
@@ -94,7 +94,7 @@ func digest(f *Fight, seen []Moment) uint64 {
 // macOS, Linux and in the browser's WebAssembly. Record a new value only
 // when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
-	const want = "7ddf7e68b2918fbb"
+	const want = "85189f329a5b5196"
 	h := fnv.New64a()
 	for seed := range uint64(40) {
 		r := wander(seed, 1200)

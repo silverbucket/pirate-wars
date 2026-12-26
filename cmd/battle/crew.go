@@ -21,6 +21,7 @@ const (
 	GunsFirst             // man the guns, then the sails
 	MendHull
 	MendSails
+	BoardHer // hands from the guns to the rail, to cross when she's alongside
 )
 
 const (
@@ -45,9 +46,14 @@ func (h Hull) Stations(d Duty, ready int) [stationCount]int {
 		at[Repairs] = max(0, min(mendHands, ready-2*pair))
 	}
 	rest := ready - at[Repairs]
-	if d == GunsFirst {
+	switch d {
+	case BoardHer: // the sails must still bring them alongside
+		at[Sails] = min(spec.minimum, rest)
+		at[Deck] = rest - at[Sails]
+		return at
+	case GunsFirst:
 		at[Guns] = min(spec.guns, rest-pair)
-	} else {
+	default:
 		at[Guns] = min(spec.guns, max(rest-spec.minimum, pair))
 	}
 	at[Sails] = min(spec.minimum, rest-at[Guns])
@@ -70,7 +76,7 @@ func (s *ship) canMend(d Duty) bool {
 }
 
 func (s *ship) assign(d Duty) {
-	if d < SailFirst || d > MendSails || d.Mends() && !s.canMend(d) {
+	if d < SailFirst || d > BoardHer || d.Mends() && !s.canMend(d) {
 		return
 	}
 	if d != s.duty {
@@ -84,7 +90,7 @@ func (s *ship) assign(d Duty) {
 
 // muster sends hands where the captain wants them. They leave at once and
 // are no use to anyone until they arrive. One move finishes before the next.
-func (s *ship) muster() {
+func (s *ship) muster(locked bool) {
 	if s.walk > 0 {
 		if s.walk--; s.walk > 0 {
 			return
@@ -93,6 +99,9 @@ func (s *ship) muster() {
 			s.at[i] += s.walking[i]
 		}
 		s.walking = [stationCount]int{}
+	}
+	if locked {
+		return // nobody new leaves their post while the crews fight
 	}
 	for i, want := range s.hull.Stations(s.duty, s.ready) {
 		if s.at[i] < want {

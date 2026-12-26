@@ -61,6 +61,15 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 	steps := p.seconds * stepsPerSecond
 	hers, mine := v.Foe.LoadSeconds(Round), [2]float64{v.You.LoadSeconds(v.You.Shot[Port]), v.You.LoadSeconds(v.You.Shot[Starboard])}
 
+	// A bigger crew takes any ship that lies alongside for long.
+	party := v.Foe
+	party.At, party.Boarding, party.Led = party.Hull.Stations(BoardHer, party.Crew), true, true
+	wary := party.Rebuff == 0 && party.Attack() > v.You.Defence()
+	beside, longest := 0, 0
+	if v.Foe.Boarding {
+		beside = 6 // half way there already
+	}
+
 	var given, taken [2]float64
 	closest := math.Inf(1)
 	for i := 1; i <= steps; i++ {
@@ -73,6 +82,13 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 			foe.Heading = Compass(foe.Heading + swing)
 		}
 		foe.Position = foe.Position.Add(Forward(foe.Heading).Scale(foe.Speed * StepSeconds))
+		if wary && i <= 12*stepsPerSecond {
+			party.Position, party.Heading = foe.Position, foe.Heading
+			me := v.You
+			me.Position, me.Heading, me.Speed = you.pos, you.heading, you.speed
+			beside = tally(beside, boards(party, me) == Clear)
+			longest = max(longest, beside)
+		}
 		if i%2 != 0 {
 			continue
 		}
@@ -105,6 +121,9 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 	out.score = given[Port] + given[Starboard] - p.caution*(taken[Port]+taken[Starboard])
 	end := you.pos.Distance(foe.Position)
 	out.score -= p.close*math.Abs(end-p.likes) + .0003*math.Abs(Turn(v.You.Heading, first))
+	if longest >= 12 {
+		out.score -= 1
+	}
 	if closest < 2.4*hullRadius {
 		out.score -= .15
 	}

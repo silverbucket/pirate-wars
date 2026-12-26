@@ -49,7 +49,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 12 | BD-4 | Cannon and other sounds | BD-3 | planned |
 | 13 | NC-4 | Moving crew between jobs | NC-3 | playable |
 | 14 | BD-7 | The chase, the silence, the turning points | BD-3, BD-4 | planned |
-| 15 | NC-5 | Boarding | NC-4 | planned |
+| 15 | NC-5 | Boarding | NC-4 | playable |
 | 16 | BD-5 | The victory scene | BD-1, NC-5 | planned |
 | 17 | NC-6 | Islands and shoals in the fight | NC-5 | planned |
 | | **Gate 3: the owner plays a full duel** | | | |
