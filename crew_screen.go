@@ -120,7 +120,11 @@ func (gs *GameState) crewCardList() []crewCard {
 	if c.Away.Name != "" {
 		add(crewCard{hero: &c.Away, index: -1, title: "Commands the sloop", face: gs.face(c.Away.Home + 1)}, func() { gs.companyPage = sloopPage })
 	} else if gs.fleet.Port != "" {
-		add(crewCard{index: -1, title: "Waiting for a captain", face: -1}, func() { gs.companyPage = sloopPage })
+		title := "Waiting for a captain"
+		if h := gs.sloopCaptain(); h != nil {
+			title = firstName(h.Name) + " captains her"
+		}
+		add(crewCard{index: -1, title: title, face: -1}, func() { gs.companyPage = sloopPage })
 	}
 	return cards
 }

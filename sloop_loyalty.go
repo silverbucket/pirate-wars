@@ -83,7 +83,7 @@ func (gs *GameState) buyBackSloop() {
 	gs.collectSloop()
 }
 
-func (gs *GameState) claimedReport(atYard bool) []overlayRow {
+func (gs *GameState) claimedReport() []overlayRow {
 	f := gs.fleet
 	port := gs.towns.GetByID(f.Port)
 	status := fmt.Sprintf("Returning to %s · %d tiles left", port.GetName(), len(f.Route))
@@ -101,10 +101,6 @@ func (gs *GameState) claimedReport(atYard bool) []overlayRow {
 	}
 	if gs.stores.Arrears > 0 {
 		rows = append(rows, overlayRow{text: "Settle wages in Supplies (U, O) first."})
-	}
-	if atYard {
-		reason := gs.buybackReason()
-		rows = append(rows, overlayRow{buttons: []overlayAction{{label: fmt.Sprintf("Buy back %dg (B)", buybackCost), style: btnPrimary, disabled: reason != "", disabledReason: reason, do: gs.buyBackSloop}}})
 	}
 	return rows
 }

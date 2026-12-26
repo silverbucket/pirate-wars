@@ -33,7 +33,7 @@ func TestPatrolPayment(t *testing.T) {
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "N", "N", "B", "O")
 	keys("Left") // Longest passage from the home port.
 	keys("P", "D", "Escape", "Escape")
 	if gs.fleet.Mission != patrolMission || gs.hold.Cargo.Total() != 5 {
@@ -49,7 +49,7 @@ func TestPatrolPayment(t *testing.T) {
 	if mid.Fleet.Sightings.count() != 2 {
 		t.Fatal("missing traffic")
 	}
-	fightAway(t, mid, mid.Fleet.Sightings[1], true).sloopReport(false)
+	fightAway(t, mid, mid.Fleet.Sightings[1], true).sloopReport()
 	reload(mid)
 	gs.sightTraders()
 	if gs.fleet.Sightings != mid.Fleet.Sightings {

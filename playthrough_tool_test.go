@@ -26,7 +26,7 @@ import (
 //
 // Steps are a key name, wait:frames, ticks:n of the sailing
 // clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
-// many tiles away, bounty to put a price on the nearest sail, or shot:name.
+// many tiles away, loyal for three trusting officers, bounty to put a price on the nearest sail, or shot:name.
 type playthrough struct {
 	*GameState
 	steps      []string
@@ -90,6 +90,12 @@ func (p *playthrough) Update() error {
 		at.X, at.Y = at.X+dx, at.Y+dy
 		p.npcs.GetList()[p.met].SetPos(at)
 		p.met++
+	case "loyal": // Two more officers, and everybody would follow you anywhere.
+		p.company.Officers = append(p.company.Officers, p.recruits[0], p.recruits[1])
+		for i := range p.company.Officers {
+			p.company.hero(i).PayTrust, p.company.hero(i).XP = 3, 2
+		}
+		p.company.Officers[1].Post, p.company.Officers[2].Post = gunner, bosun
 	case "bounty":
 		p.bounty = bounty{Ship: p.sighted.sails[0].id}
 	case "shot":

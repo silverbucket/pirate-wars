@@ -193,11 +193,12 @@ func TestFleetButtonsHoldStill(t *testing.T) {
 		gs.company.Officers[i].PayTrust, gs.company.Officers[i].FavorDone = 3, true
 	}
 	gs.openFleet()
+	gs.planTrip()
 	missions := []string{"F", "E", "X", "P", "A", "1"}
 	seen := map[sloopMission]bool{}
 	steadyButtons(t, gs, "fleet", len(missions), func(i int) { gs.fleetKey(missions[i]); seen[gs.order.mission] = true }, func(label string) string {
-		if strings.HasPrefix(label, "Dispatch ") {
-			return "Dispatch"
+		if strings.HasSuffix(label, " (D)") {
+			return "Send"
 		}
 		for _, mission := range []string{"Trade", "Follow", "Escort", "Survey", "Patrol", "Raid"} {
 			if strings.HasPrefix(label, mission+" ") {

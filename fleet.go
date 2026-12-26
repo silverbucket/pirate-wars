@@ -38,6 +38,7 @@ type tradeSloop struct {
 	Mission              sloopMission
 	Mapped               int
 	Port, Destination    string
+	Captain              int `json:",omitempty"` // Home + 1 of the officer you gave her to. Zero in older saves.
 	MissedPay            int
 	OrderedBy            int    // The officer accepted this captain’s orders before any succession.
 	ReturnPort           string // A recall leaves the original sale and its receipt intact.
@@ -53,12 +54,21 @@ type tradeSloop struct {
 }
 
 type fleetOrder struct {
-	captain int // Home + 1. Zero lets the most trusted officer go.
+	captain int // Home + 1 of the face you touched. Zero means the one you appointed.
 	mission sloopMission
 	hands   int
 	ports   []dock.Passage
 	index   int
 	good    economy.Good
+
+	charting bool // Planning the trip over the chart.
+	route    []common.Coordinates
+	routeFor string // The port that route leads to.
+	age      int    // Frames since the page opened.
+	event    int    // The age when she was bought or sent.
+	guard    int    // The age before which the gold button ignores a second click.
+	bought   bool
+	sent     bool
 }
 
 func (gs *GameState) openFleet() {
@@ -75,60 +85,95 @@ func (gs *GameState) openFleet() {
 	gs.openDockPage(dockPageFleet)
 }
 
+// buyReason explains why she can't be bought yet. A sloop needs a captain, so
+// nobody can buy one and find that it only sits in port.
+func (gs *GameState) buyReason() string {
+	c := &gs.company
+	h := gs.sloopCaptain()
+	switch {
+	case len(c.Officers) == 0:
+		return "You need an officer to captain her. Hire one in Recruit (H)."
+	case gs.purchaseReason(sloopCost) != "":
+		return gs.purchaseReason(sloopCost)
+	case h == nil:
+		return "Choose who will captain her."
+	}
+	return c.commandBlock(h)
+}
+
 func (gs *GameState) buySloop() {
-	if gs.dockTown == nil || gs.fleet.Port != "" || gs.purchaseReason(sloopCost) != "" {
+	if gs.dockTown == nil || gs.fleet.Port != "" || gs.buyReason() != "" {
 		return
 	}
-	gs.fleet.Port = gs.dockTown.GetID()
+	h := gs.sloopCaptain()
+	gs.fleet.Port, gs.fleet.Captain = gs.dockTown.GetID(), h.Home+1
 	gs.hold.Gold -= sloopCost
-	gs.record(logEntry{Event: "Bought a trading sloop", Gold: -sloopCost})
+	gs.order.bought, gs.order.event = true, gs.order.age
+	gs.record(logEntry{Event: logEvent("Bought a trading sloop · " + h.Name + " captains her"), Gold: -sloopCost})
 }
 
 func (gs *GameState) orderUnits() int {
-	return min(sloopCapacity, gs.hold.Cargo.Amount(gs.order.good))
+	return min(gs.sloopCaptain().sloopSpace(), gs.hold.Cargo.Amount(gs.order.good))
 }
+
+func (gs *GameState) orderCost() int { return legCost(gs.order.hands, gs.sloopCaptain()) }
 
 func (c *shipCompany) commandBlock(h *officer) string {
 	switch {
 	case h == nil:
-		return "You need an officer aboard to command the sloop."
+		return "Choose who will captain her."
 	case h.Profile.TreatBy != 0:
-		return "Treat their wound before dispatch."
+		return "Treat their wound first."
 	case h.trust(c.Command.ID) < 3:
-		return "They don’t trust you enough yet. Help with their request and pay on time."
+		return "They don’t trust you enough yet. Do the favor they asked for and pay on time."
 	}
 	return ""
 }
 
-// sloopCaptain is the officer chosen for the next trip. Until the player picks
-// one, somebody who can go comes before somebody who can't.
+// sloopCaptain is the officer you touched last, or else the one you appointed.
+// Nobody is chosen for you.
 func (gs *GameState) sloopCaptain() *officer {
-	c := &gs.company
-	var best *officer
-	for i := range c.Officers {
-		h := c.hero(i)
-		if h.Home+1 == gs.order.captain {
+	id := gs.order.captain
+	if id == 0 {
+		id = gs.fleet.Captain
+	}
+	for i := range gs.company.Officers {
+		if h := gs.company.hero(i); h.Home+1 == id {
 			return h
 		}
-		if best == nil || c.commandBlock(best) != "" && c.commandBlock(h) == "" {
-			best = h
-		}
 	}
-	return best
+	return nil
+}
+
+// choosing means the sloop is here and can still change hands.
+func (gs *GameState) choosing() bool {
+	f := gs.fleet
+	return gs.dockTown != nil && f.Destination == "" && (f.Port == "" || f.Port == gs.dockTown.GetID())
+}
+
+// pickCaptain shows what this officer would bring. A sloop you own passes to
+// them at once if they can command, because nothing is spent until she sails.
+func (gs *GameState) pickCaptain(i int) {
+	if !gs.choosing() || i >= len(gs.company.Officers) {
+		return
+	}
+	h := gs.company.hero(i)
+	gs.order.captain = h.Home + 1
+	if gs.fleet.Port != "" && gs.company.commandBlock(h) == "" {
+		gs.fleet.Captain = h.Home + 1
+	}
 }
 
 func (gs *GameState) nextSloopCaptain() {
-	c := &gs.company
-	h := gs.sloopCaptain()
-	if h == nil || gs.fleet.Destination != "" {
+	n := len(gs.company.Officers)
+	if n == 0 {
 		return
 	}
-	for i := range c.Officers {
-		if c.Officers[i].Home == h.Home {
-			gs.order.captain = c.Officers[(i+1)%len(c.Officers)].Home + 1
-			return
-		}
+	next := 0
+	if h := gs.sloopCaptain(); h != nil {
+		next = (slices.IndexFunc(gs.company.Officers, func(o officer) bool { return o.Home == h.Home }) + 1) % n
 	}
+	gs.pickCaptain(next)
 }
 
 func (gs *GameState) dispatchReason() string {
@@ -157,7 +202,7 @@ func (gs *GameState) dispatchReason() string {
 	case gs.order.mission == tradeMission && gs.orderUnits() == 0:
 		return "Buy cargo at the merchant or change goods."
 	}
-	return gs.purchaseReason(gs.order.cost())
+	return gs.purchaseReason(gs.orderCost())
 }
 
 func (gs *GameState) dispatch() {
@@ -179,6 +224,7 @@ func (gs *GameState) dispatch() {
 	c := &gs.company
 	h := gs.sloopCaptain()
 	steered := c.helmsman() != nil
+	units := gs.orderUnits()
 	c.Away = *h
 	c.SloopHands = gs.order.hands
 	i := slices.Index(c.Officers, *h)
@@ -187,12 +233,12 @@ func (gs *GameState) dispatch() {
 	gs.takeHelm()
 	gs.watchChanged(steered)
 	f := &gs.fleet
-	f.OrderedBy = c.Command.ID
+	f.OrderedBy, f.Captain = c.Command.ID, c.Away.Home+1
 	f.Mission = gs.order.mission
 	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
 	task := "Survey to " + dest.GetName()
 	if f.Mission == tradeMission || f.Mission == followMission {
-		f.Good, f.Units = gs.order.good, gs.orderUnits()
+		f.Good, f.Units = gs.order.good, units
 		gs.hold.Cargo.Remove(f.Good, f.Units)
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
@@ -211,6 +257,7 @@ func (gs *GameState) dispatch() {
 	cost := gs.company.sloopCostPerLeg()
 	gs.hold.Gold -= cost
 	gs.record(logEntry{Event: logEvent(c.Away.Name + " · " + task), Gold: -cost})
+	gs.order.charting, gs.order.sent, gs.order.event = false, true, gs.order.age
 }
 
 func (f tradeSloop) target() string {
@@ -292,9 +339,9 @@ func (gs *GameState) collectSloop() {
 	gs.refreshLetters()
 	gs.record(logEntry{Event: logEvent(c.Away.Name + " rejoined the company")})
 	gs.setNotice(c.Away.Name + " rejoined the company")
+	gs.fleet = tradeSloop{Port: gs.dockTown.GetID(), Captain: c.Away.Home + 1}
 	c.Away = officer{}
 	c.SloopHands = 0
-	gs.fleet = tradeSloop{Port: gs.dockTown.GetID()}
 	gs.openFleet()
 }
 
@@ -370,6 +417,9 @@ func (gs *GameState) fleetTick() {
 		cfg := gs.sailingCfg
 		cfg = h.Profile.HelmPerk.apply(cfg)
 		cfg.HullSpeed *= 1 + float64(gs.company.helmBonus(h))/100
+		if h.trade() == swift {
+			cfg.HullSpeed *= 1 + swiftBonus/100.
+		}
 		f.Progress += cfg.EffectiveSpeed(heading, sail, gs.wind)
 		if f.Progress < 1 {
 			return
@@ -455,6 +505,9 @@ func (gs *GameState) validFleet() bool {
 	if f.Mission != patrolMission && f.Sightings != (patrolReport{}) {
 		return false
 	}
+	if f.Captain < 0 || f.Captain > lastHeroID+1 || f.Captain != 0 && f.Port == "" {
+		return false
+	}
 	if f.Blocked < 0 || f.Blocked >= trafficWait || (len(f.Route) == 0 && (f.AtSea || f.Blocked != 0)) || (f.AtSea && gs.sloopBlocked(f.Position)) {
 		return false
 	}
@@ -495,11 +548,11 @@ func (gs *GameState) validFleet() bool {
 			return false
 		}
 	case followMission:
-		if f.Mapped != 0 || f.Delivered || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 0 || f.Units > sloopCapacity {
+		if f.Mapped != 0 || f.Delivered || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 0 || f.Units > h.sloopSpace() {
 			return false
 		}
 	case tradeMission:
-		if f.Mapped != 0 || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > sloopCapacity {
+		if f.Mapped != 0 || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > h.sloopSpace() {
 			return false
 		}
 	case surveyMission:
@@ -536,5 +589,4 @@ func (gs *GameState) validFleet() bool {
 }
 
 func (c *shipCompany) aboardHands() int     { return c.Hands - c.SloopHands }
-func (c *shipCompany) sloopCostPerLeg() int { return passageCost - c.SloopHands }
-func (o fleetOrder) cost() int              { return passageCost - o.hands }
+func (c *shipCompany) sloopCostPerLeg() int { return legCost(c.SloopHands, &c.Away) }

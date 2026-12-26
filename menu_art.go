@@ -38,12 +38,13 @@ var (
 		}
 		return f
 	}()
-	menuTitle   = menuFont(60)
-	menuHeading = menuFont(38)
-	menuLabel   = menuFont(24)
-	menuGold    = nrgba(255, 215, 132, 255)
-	menuInk     = nrgba(5, 19, 21, 255)
-	menuSheets  = map[string]*ebiten.Image{}
+	menuTitle        = menuFont(60)
+	menuHeading      = menuFont(38)
+	menuLabel        = menuFont(24)
+	menuHeadingSmall = menuFont(30)
+	menuGold         = nrgba(255, 215, 132, 255)
+	menuInk          = nrgba(5, 19, 21, 255)
+	menuSheets       = map[string]*ebiten.Image{}
 )
 
 func menuImage(name string) *ebiten.Image {
@@ -282,6 +283,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
 	panel, buttons := gs.overlayLayout(gs.currentOverlayScreen())
+	if gs.atQuay() {
+		buttons = gs.quayButtons()
+	}
 	_, km := gs.commandContext()
 	x := panel.Min.X + overlayPadding
 	if gs.scenicPage() {

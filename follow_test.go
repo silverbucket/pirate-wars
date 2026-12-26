@@ -31,8 +31,9 @@ func TestFollowFlagship(t *testing.T) {
 	}
 	gs.hold.Gold = 120
 	gs.company.Officers[0].XP = 1
-	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
+	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter")
 	gs.company.helmsman().PayTrust = 3
+	keys("S", "L", "N", "N", "B")
 	keys("F", "D", "Escape", "Escape")
 	if !gs.fleet.following() || gs.fleet.Units != 5 || gs.hold.Cargo.Total() != 0 {
 		t.Fatal("failed to load convoy")

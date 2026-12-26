@@ -118,6 +118,16 @@ func captainPortrait(id, age int) (string, int) {
 }
 
 func (gs *GameState) drawPortrait(dst *ebiten.Image, id, x, y, size int) {
+	gs.paintPortrait(dst, menuImage, id, x, y, size, 1, 1)
+}
+
+// drawCutout paints the same face without its background, so they can stand in
+// a scene. Shade darkens it and alpha lets the scene show through.
+func (gs *GameState) drawCutout(dst *ebiten.Image, id, x, y, size int, shade, alpha float32) {
+	gs.paintPortrait(dst, cutSheet, id, x, y, size, shade, alpha)
+}
+
+func (gs *GameState) paintPortrait(dst *ebiten.Image, load func(string) *ebiten.Image, id, x, y, size int, shade, alpha float32) {
 	var file string
 	var cell int
 	if id < portraitCount {
@@ -142,7 +152,7 @@ func (gs *GameState) drawPortrait(dst *ebiten.Image, id, x, y, size int) {
 		cell = gs.portraits[id]
 		file = portraits[cell/25].file
 	}
-	sheet := menuImage(file)
+	sheet := load(file)
 	w := sheet.Bounds().Dx() / 5
 	rng := rand.New(rand.NewPCG(gs.seed, uint64(id)))
 	crop := image.Rect(0, 0, w, w).Add(image.Pt(cell%5*w, cell%25/5*w)).Inset(3 + rng.IntN(7))
@@ -155,6 +165,7 @@ func (gs *GameState) drawPortrait(dst *ebiten.Image, id, x, y, size int) {
 	op.GeoM.Scale(scale, scale)
 	op.GeoM.Translate(float64(x), float64(y))
 	warmth := rng.Float32()*.16 - .08
-	op.ColorScale.Scale(1+warmth, 1, 1-warmth, 1)
+	op.ColorScale.Scale((1+warmth)*shade, shade, (1-warmth)*shade, 1)
+	op.ColorScale.ScaleAlpha(alpha)
 	dst.DrawImage(sheet.SubImage(crop).(*ebiten.Image), op)
 }

@@ -281,13 +281,33 @@ with at least 1 XP. Check **G** for surrender and recovery reports.
 
 ## Trading sloop
 
-At a shipwright press **L** for Fleet. Before spending 12 gold on a
-sloop, check who can command it. They need at least 3 trust and no
-serious wound. Press **N** to choose among your officers. The one you
-send leaves their post empty, and keeps their place aboard until
-they return.
+At a shipwright press **L** for Fleet. Your ship and the sloop lie at
+anchor and your officers stand on the quay. A sloop costs 12 gold, is
+yours to keep and needs a captain before you can buy her. Touch an officer
+or press **N** to compare them. The left note says what your ship loses
+while they are away. The right one says what the sloop gains. They need
+at least 3 trust and no serious wound. Press **B** to buy her for them.
 
-Pick a port with ← / → and goods with ↑ / ↓. Press **Space** to preview
+Each officer brings one skill from the life they led before. It never
+changes, whatever post they hold on your ship.
+
+| Past | What the sloop gains |
+| --- | --- |
+| Packet runner, Reef pilot | Sails 10% faster |
+| Former smuggler | One more strength when she raids |
+| Sailmaker | Carries seven goods, not five, on Trade and Follow |
+| Pearl diver | Spots ships 16 tiles away on Patrol, not 12 |
+| Harbour guide | One hired hand sails free |
+| Deckhand | Nothing extra |
+
+Touch the sloop or press **O** to plan a trip over the chart. Start with the
+job, then choose the rest. The line shows her route, and the shading shows how
+far she can see or hunt. You can still change captain for free. Nothing is final until
+you press **D**. The one you send leaves their post empty, and keeps their
+place aboard until they return. If you leave port without sending the
+sloop, her captain sails with you.
+
+Touch a port or use ← / →, and choose goods with ↑ / ↓. Press **Space** to preview
 sending zero, one or two ready hands from your ship. Each leg costs 1 gold for
 supplies plus 1 per hired hand, from 3 gold for a hired watch to 1 for two of
 your own. Your hands keep their pay and berths. While away they eat on the
@@ -295,8 +315,8 @@ sloop and cannot help sail your flagship. The preview shows the speed penalty
 and how many months the stores will last everyone aboard the flagship,
 including sick and wounded hands. Keep one ready hand aboard.
 
-Choose **1** for Trade or **X** for Survey. The Dispatch button shows
-the selected mission and cost. Press **D** to send the ship.
+Choose **1** for Trade or **X** for Survey. The gold button names
+the captain and the cost. Press **D** to send the sloop.
 Trade carries up to five goods. Survey leaves the cargo aboard your
 ship and charts the water along the sloop’s route. Finish a survey
 with at least one new chart square to earn 1 XP for the officer.

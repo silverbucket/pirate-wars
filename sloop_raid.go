@@ -11,9 +11,6 @@ import (
 
 const raidRange = 8
 
-// The letter backs one demand. Company hands add leverage over hired hands.
-func raidStrength(hands int) int { return 11 + hands }
-
 // Both ships draw on the same letter. A replacement must never reactivate
 // orders the captain gave under an earlier commission.
 func (gs *GameState) spendCommission() {
@@ -46,7 +43,7 @@ func (gs *GameState) raidMerchant() {
 		f.RaidShip = n.GetID()
 		gs.spendCommission()
 		gs.cancelPetition(flag)
-		strength := raidStrength(gs.company.SloopHands)
+		strength := raidStrength(gs.company.SloopHands, &gs.company.Away)
 		if gs.personalEnemy(n) {
 			strength = 0
 		}
@@ -92,7 +89,7 @@ func (gs *GameState) validRaid() bool {
 func (gs *GameState) raidReport(expenses int) []overlayRow {
 	f := gs.fleet
 	title := "Raid · " + rivalFlag(f.RaidIssuer) + " shipping"
-	detail := fmt.Sprintf("%s. Ships with fewer than %d hands give in. Cost %dg.", gs.warStatus(f.RaidIssuer), raidStrength(gs.company.SloopHands), expenses)
+	detail := fmt.Sprintf("%s. Ships with fewer than %d hands give in. Cost %dg.", gs.warStatus(f.RaidIssuer), raidStrength(gs.company.SloopHands, &gs.company.Away), expenses)
 	switch {
 	case f.RaidIssuer == "":
 		title, detail = "Raid cancelled", "You lost the letter or used it yourself."

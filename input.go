@@ -163,7 +163,7 @@ func (m *GameState) actionFocusPage() bool {
 	case world.ViewTypeDock:
 		switch m.dockPage {
 		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
-			dockPageFlags, dockPageInterview, dockPageHome:
+			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet:
 			return true
 		}
 	case world.ViewTypeVoyage:
@@ -173,7 +173,7 @@ func (m *GameState) actionFocusPage() bool {
 }
 
 func (m *GameState) focusHint() string {
-	if ViewType == world.ViewTypeCreator || ViewType == world.ViewTypeCrew && m.companyPage == personPage {
+	if ViewType == world.ViewTypeCreator || ViewType == world.ViewTypeCrew && m.companyPage == personPage || m.atQuay() {
 		return "Tab  Choose, then Enter"
 	}
 	return "↑ ↓  Choose, then Enter"
@@ -189,6 +189,9 @@ func (m *GameState) focusAction(key string) bool {
 	}
 	if ViewType == world.ViewTypeCrew && m.companyPage == personPage && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
 		return false // Arrows turn the story and browse officers.
+	}
+	if m.atQuay() && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
+		return false // Arrows choose the port and cargo.
 	}
 	if key == "Left" || key == "Right" {
 		if ViewType == world.ViewTypeCrew && m.companyPage == memorialPage {
