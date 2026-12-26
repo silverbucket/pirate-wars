@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// Captured with ES-3 stock bands and turnover on chart 3 with the first sixteen ships on their nearest routes.
+// Captured with OS-2 roaming captains on chart 3, after sixteen ships start on their nearest routes.
 // Include every tick so a delayed delivery cannot hide behind a later one.
 func TestTraderReplay(t *testing.T) {
 	keepView(t)
@@ -25,11 +25,11 @@ func TestTraderReplay(t *testing.T) {
 	gs.pirate = nil
 	gs.npcs.SetPirate(nil)
 	for block, want := range []string{
-		"9f23d401243bb637ce652791",
-		"e5ed6c7ded7acee036b74360",
-		"01e1cd11074ff0e444bcbdc0",
-		"3ce391dd41fb44e82f10a5a8",
-		"94412a37380b0abe82659f6e",
+		"e449af3e0c9d6c79a6f3fd04",
+		"02f147cb1cff70966befaf29",
+		"7e625fad76171a4e762f1509",
+		"4a34b069c65f3f25346b4b15",
+		"3c8f08f2882b137c19d0d083",
 	} {
 		h := sha256.New()
 		for range 128 {

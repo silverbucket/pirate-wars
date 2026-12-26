@@ -1,55 +1,138 @@
 package npc
 
 import (
+	"cmp"
+	"hash/fnv"
+	"slices"
+	"strconv"
+
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/town"
 )
 
-// Sell the incoming shipment, then take the most profitable single load.
-// Simulate both ends one unit at a time. Only the purchase happens now.
-// Captains sail empty when there's no margin, keeping the route open.
-func (n *Npc) tradeAt(port, destination *town.Town, cfg economy.Config, preferred economy.Good, limit int) {
-	if port == nil {
-		return
+const (
+	regularReach = 6  // Nearest ports most captains will consider.
+	longHauler   = 4  // One captain in this many considers them all.
+	leastMargin  = 2  // Gold a crate must clear to be worth its space.
+	stepCost     = 6  // What one tile of open water adds to a port's cost field.
+	forecastLeg  = 80 // Tiles per night of local trade priced into a passage.
+)
+
+type load struct {
+	good           economy.Good
+	amount, profit int
+}
+
+// Land the cargo, then settle on the next port and load. Any port in reach
+// that pays will do, chosen by lot. Captains who all chased the best price
+// would flatten every market and leave nobody else a living.
+// Nothing here draws from the traffic stream, so one captain's choice never
+// rerolls another's.
+func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, cfg economy.Config, preferred economy.Good, limit int, water func(common.Coordinates) bool) *town.Town {
+	last := n.agenda.tradeRoute[n.agenda.tradeTarget^1].GetID()
+	incoming := economy.Good(-1)
+	if n.traderAmount > 0 {
+		incoming = n.traderGood
 	}
-	incoming, unloading := n.traderGood, n.traderAmount > 0
 	n.dumpCargoAtTown(port, cfg)
 	n.shipment++
 	n.response = NoDemand
-	if destination == nil {
-		return
+
+	type prospect struct {
+		to    *town.Town
+		steps int
+		load  load
 	}
-	// For a long leg, price in up to three nights of local production and demand.
-	// Later deliveries and changes of wind are unknown.
+	var ports []prospect
+	list := towns.GetTowns()
+	for i := range list {
+		cost := int(list[i].HeatMap.GetCost(n.GetPos()))
+		if cost <= 0 || cost >= int(town.MaxMovementCost) || !separatePorts(*port, list[i], water) {
+			continue
+		}
+		ports = append(ports, prospect{to: &list[i], steps: cost / stepCost})
+	}
+	slices.SortFunc(ports, func(a, b prospect) int {
+		return cmp.Or(cmp.Compare(a.steps, b.steps), cmp.Compare(a.to.GetID(), b.to.GetID()))
+	})
+	if len(ports) > regularReach && n.lot("reach", 0)%longHauler != 0 {
+		ports = ports[:regularReach]
+	}
+	// Turn straight back only when there is nowhere else to go.
+	if onward := slices.DeleteFunc(slices.Clone(ports), func(p prospect) bool { return p.to.GetID() == last }); len(onward) > 0 {
+		ports = onward
+	}
+	if len(ports) == 0 {
+		return nil
+	}
+	var paying []prospect
+	for _, p := range ports {
+		p.load = bestLoad(port, p.to, ns.departed(port, p.to), p.steps, cfg, preferred, incoming, limit)
+		if p.load.amount >= 2 {
+			paying = append(paying, p)
+		}
+	}
+	draw := n.lot("port", n.shipment)
+	if len(paying) == 0 { // Sail light and look for better trade elsewhere.
+		return ports[draw%uint64(len(ports))].to
+	}
+	p := paying[draw%uint64(len(paying))]
+	n.traderGood, n.traderAmount = p.load.good, p.load.amount
+	market := port.Market()
+	market.SetStock(n.traderGood, market.Stock(n.traderGood)-n.traderAmount, cfg)
+	return p.to
+}
+
+// lot is a captain's private draw, the same on every machine and reload.
+func (n *Npc) lot(what string, voyage int) uint64 {
+	h := fnv.New64a()
+	h.Write([]byte(what + "/" + n.name + "/" + n.GetID() + "/" + strconv.Itoa(voyage)))
+	return h.Sum64()
+}
+
+// departed adds up loads that left this quay for the same buyer. The whole
+// harbour saw them go. Ships from elsewhere come as a surprise.
+func (ns *Npcs) departed(from, to *town.Town) [3]int {
+	var bound [3]int
+	for i := range ns.list {
+		r, at := ns.list[i].agenda.tradeRoute, ns.list[i].agenda.tradeTarget
+		if len(r) == 2 && ns.list[i].traderAmount > 0 && r[at].GetID() == to.GetID() && r[at^1].GetID() == from.GetID() {
+			bound[ns.list[i].traderGood] += ns.list[i].traderAmount
+		}
+	}
+	return bound
+}
+
+// bestLoad is the most profitable single load. Simulate both ends one unit at
+// a time, with up to three nights of trade at the far end on a long leg.
+func bestLoad(port, destination *town.Town, bound [3]int, steps int, cfg economy.Config, preferred, incoming economy.Good, limit int) load {
 	forecast := *destination
-	a, b := port.GetPos(), destination.GetPos()
-	for range min(3, max(a.X-b.X, b.X-a.X, a.Y-b.Y, b.Y-a.Y)/80) {
+	for range min(3, steps/forecastLeg) {
 		forecast.AdvanceMarket(cfg)
 	}
-	best := 0
+	var best load
 	for i := range economy.AllGoods {
 		g := economy.AllGoods[(int(preferred)+i)%len(economy.AllGoods)]
-		if unloading && g == incoming {
+		if g == incoming {
 			continue
 		}
 		from, to := *port.Market(), *forecast.Market()
+		to.SetStock(g, to.Stock(g)+bound[g], cfg)
 		profit := 0
 		for qty := 1; qty <= limit && !economy.IsShortOnGood(cfg, from.Stock(g), g); qty++ {
 			cost := from.BuyPrice(g)
 			margin := to.SellPrice(g, cfg) - cost
-			if cost <= 0 || margin <= 0 || from.Stock(g) == 0 {
+			if cost <= 0 || margin < leastMargin || from.Stock(g) == 0 {
 				break
 			}
 			profit += margin
-			if profit > best {
-				best, n.traderGood, n.traderAmount = profit, g, qty
+			if profit > best.profit {
+				best = load{g, qty, profit}
 			}
 			from.SetStock(g, from.Stock(g)-1, cfg)
 			to.SetStock(g, to.Stock(g)+1, cfg)
 		}
 	}
-	if best > 0 {
-		market := port.Market()
-		market.SetStock(n.traderGood, market.Stock(n.traderGood)-n.traderAmount, cfg)
-	}
+	return best
 }

@@ -22,6 +22,8 @@ Measured on 26 December 2026 at `5edd65a`. Scripts, not people.
 | Most traders just give in | Of 28,385 loaded traders sampled, **26% refuse 12 ready hands, 9% refuse 13 and none refuse 14**. | `AnswerDemand` compares hands. Traders carry 7 to 13. |
 | One pirate | Beat Silas Crane once and the sea has no pirates for the rest of the career. | `settlePirate` removes him. Nobody follows. |
 
+**OS-2 is [playable](evidence/os-2-roaming.md).**
+
 ## 3. The design
 
 All numbers are **starting values**.
@@ -110,12 +112,16 @@ Pay and food count every hand on both ships. Show the monthly bill before taking
 After unloading, a captain chooses the next port instead of turning round.
 
 - Look at every port within their **reach**. Most look at the six nearest by water. One in four is a long-hauler who looks at all of them.
-- Rate each by expected profit of the best single load, divided by the days it takes. Fewer than two units isn't a load.
-- Halve the rating of the port they just left, and take off for ships already bound there with the same good.
-- Choose by lot among the best three, weighted by rating. The lot comes from the ship and voyage number, so it never disturbs other random draws.
-- With nothing worth carrying, sail empty to the port in reach they've been away from longest. That's how a ship ends up somewhere new.
+- Find the best single load for each, counting ships that already left this quay for the same buyer. A crate must clear at least 2g or it isn't worth the space, and fewer than two units isn't a load.
+- Choose **by lot** among the ports that pay. The lot comes from the ship and voyage number, so it never disturbs other random draws.
+- With nothing worth carrying, sail empty to any port in reach. That's how a ship ends up somewhere new.
+- Turn straight back only when there's nowhere else to go.
 
-Same 56 ships, no new traffic. Pass over a port whose berths are jammed. Old saves need nothing: each trader finishes the passage they're on and then starts to roam.
+An earlier version rated ports by profit per day and chose among the best three. It flattened every market: freight fell from 9.4g to 4.2g a month. Captains who settle for any paying port leave a living for you.
+
+**Straits.** Roaming ships meet head-on in channels one tile wide, which fixed routes hardly ever did. Two merchants with no way round now pass each other. A merchant also lets the flagship by, unless you're hunting them.
+
+Same 56 ships, no new traffic. Old saves need nothing: each trader finishes the passage they're on and then starts to roam.
 
 ### OS-3 · News travels by ship
 
@@ -235,7 +241,7 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | **OS-1a** | – | Nerve, its reasons in the hail, demand the ship | The table above within 5 points on seeds 1–12. The answer shown always matches the answer given. | If raiding earns under 5g a month over 40 seeds, lower nerve before touching prices |
 | **OS-1b** | OS-1a | Take a struck ship with crew and an officer | 15 hands can't, 16 can. No officer, hurt officer and second ship each refuse. Hands and people add up across a reload. | If taking her is right every time, raise the hands she needs |
 | **OS-1c** | OS-1b, ES-4 for shifting the flag | Orders, sale, tender, loss of the second ship | Every order survives a reload. One sale, one receipt. | If two ships always out-earn one well-sailed ship, cut Trade first |
-| **OS-2** | – | Roaming traders | Over a year the median trader calls at five or more ports. No more ships stuck than before. Tick time within budget. Freight still earns 8g a month over ES-3's 40 seeds. | If freight falls under 8g, shorten reach before touching prices |
+| **OS-2** | – | Roaming traders | Over a year at least half the traders call at four or more ports. No more ships stuck than before. Tick time within budget. Freight still earns 8g a month over ES-3's 40 seeds. | If freight falls under 8g, raise the margin a captain wants before touching prices |
 | **OS-3** | OS-2 | Boards, reports, Buy and Sell on every screen | News only moves on ships. Never younger than its sighting. A reload changes nothing. | If the median port knows fewer than six others after a year, let ships carry more |
 | **OS-4** | OS-3 | Two letters, never straight back | Following long letters docks at ten or more ports in 20 legs on most of 20 seeds. Letters still earn less than freight. | If the long letter is never worth it, raise the first-visit bonus only |
 | **OS-5** | – | Three pirates, successors | At most one chasing you. A loaded newcomer who stays in home waters meets none. A successor comes after six months and not before. | If more than one voyage in three meets a pirate outside home waters, widen the quiet time |

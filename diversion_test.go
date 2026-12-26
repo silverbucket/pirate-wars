@@ -12,6 +12,7 @@ import (
 
 func TestSixTrafficRetriesPreserveOrders(t *testing.T) {
 	gs := signedCrossing(t, 38)
+	stopStrait(t, gs)
 	gs.sailingCfg.NPCSkipPercent = 100
 	pos, job, mark := gs.player.GetPos(), gs.job, gs.markedLead
 	gs.handleKeyPress("N")
@@ -53,6 +54,8 @@ func TestDiversionRechecksAccessAndOmitsIndefiniteWait(t *testing.T) {
 
 func TestPortWaitReload(t *testing.T) {
 	gs := signedCrossing(t, 38)
+	stopStrait(t, gs)
+	gs.rest.Ship = "" // Let him sail. A save can't hold him still.
 	press(gs, "N", "R")
 	gs.processTick()
 	s := gs.snapshot()
@@ -90,6 +93,7 @@ func TestTrafficRetryKeepsRoutePreference(t *testing.T) {
 
 func TestChangingMarkCancelsTrafficRetry(t *testing.T) {
 	gs := signedCrossing(t, 38)
+	stopStrait(t, gs)
 	gs.handleKeyPress("N")
 	gs.handleKeyPress("R")
 	if gs.retryDue == 0 {
