@@ -43,6 +43,7 @@ func (gs *GameState) castPortraits() {
 	recoverStyle(gs.company.Command.ID-1, gs.company.Captain)
 	for _, e := range gs.company.Memorial {
 		recoverStyle(e.Home, e.Name)
+		ages[e.Home] = e.Age
 	}
 	for _, h := range gs.company.people() {
 		recoverStyle(h.Home, h.Name)
@@ -124,7 +125,7 @@ func (gs *GameState) drawPortrait(dst *ebiten.Image, id, x, y, size int) {
 		if gs.company.Command.ID != 0 {
 			for _, e := range gs.company.Memorial {
 				if e.Home == -1 {
-					age = e.Age
+					age = e.ageAtDeath()
 					break
 				}
 			}

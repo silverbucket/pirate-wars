@@ -44,7 +44,7 @@ func (gs *GameState) loseCaptain() {
 	c := &gs.company
 	now := gs.clock.CurrentTick()
 	name := c.Captain
-	c.Memorial = append(c.Memorial, memorialEntry{Home: c.Command.ID - 1, Share: c.Command.Share, Tick: now, XP: c.captainXP(), Age: gs.captainAge(), Name: name, Background: c.Profile.Background, Post: "Captain", FavorDone: c.Command.FavorDone})
+	c.Memorial = append(c.Memorial, memorialEntry{Home: c.Command.ID - 1, Share: c.Command.Share, Tick: now, XP: c.captainXP(), Age: c.Profile.Age, Name: name, Background: c.Profile.Background, Post: "Captain", FavorDone: c.Command.FavorDone})
 	gs.memorialIndex = len(c.Memorial) - 1
 	gs.travelRate, gs.tickProgress = 1, 0
 	gs.record(logEntry{Event: logEvent(name + " died of an untreated boarding wound")})

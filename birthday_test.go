@@ -67,6 +67,18 @@ func TestWarningsKeepTheBannerOnBirthdays(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.watch[watchPay] = watchPause
+	gs.course.Active = true
+	gs.stores.Food = maxFood
+	gs.hold.Gold = 500
+	gs.clock = economy.ClockAt(yearTicks)
+	gs.upkeepTick()
+	gs.birthdayTick()
+	if !gs.paused || !strings.Contains(gs.activeNotice(), "Space to resume") || len(birthdays(gs)) != 1 {
+		t.Fatalf("payday notice %q, log %q", gs.activeNotice(), birthdays(gs))
+	}
+
+	gs = newVoyage(zap.NewNop().Sugar(), 42)
 	gs.stores.Food, gs.stores.Portions = 0, 0
 	gs.clock = economy.ClockAt(yearTicks - 1)
 	gs.processTick()
@@ -77,6 +89,7 @@ func TestWarningsKeepTheBannerOnBirthdays(t *testing.T) {
 
 func TestFacesFollowTheCaptainNotTheOfficers(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.company.Officers[0].Profile.Age = 56 // An officer from an older save.
 	face := gs.face(0)
 	gs.castPortraits()
 	officers := gs.portraits
@@ -141,19 +154,24 @@ func TestEveryoneStartsYoungEnough(t *testing.T) {
 func TestLongCareersAndDeathsReload(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.clock = economy.ClockAt(30*yearTicks + 5)
-	gs.company.Officers = []officer{gs.recruits[0]}
-	joined := gs.recruits[0].Profile.Age
-	gs.loseOfficer(len(gs.company.Officers) - 1)
-	if got := gs.company.Memorial[0].Age; got != joined+30 {
-		t.Fatalf("remembered at %d, want %d", got, joined+30)
-	}
+	gs.company.Officers[0].Profile.Age = 56
+	gs.company.Officers[0].XP = 1
+	gs.loseOfficer(0)
 	s := gs.snapshot()
-	bad := s.Company.Memorial[0].Age
-	s.Company.Memorial[0].Age = maxAge + 31
-	if _, err := s.restore(gs.logger); err == nil {
-		t.Fatal("accepted an impossible age")
+	if got := s.Company.Memorial[0].Age; got != 56 {
+		t.Fatalf("saved age %d, want starting age 56 for v2 readers", got)
 	}
-	s.Company.Memorial[0].Age = bad
+	loaded, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := loaded.memorialScreen().rows[0].text; !strings.Contains(got, "Age 86") {
+		t.Fatalf("wrong age at death: %s", got)
+	}
+	s.Company.Memorial[0].Age = maxAge + 1
+	if _, err := s.restore(gs.logger); err == nil {
+		t.Fatal("accepted an impossible starting age")
+	}
 	if gs.company.Command.ID != 0 || !strings.Contains(gs.captainScreen().rows[0].subtext, "Age 50") || !strings.Contains(gs.careerScreen().subtitle, "Age 50") {
 		t.Fatal("record shows the wrong age")
 	}

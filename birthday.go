@@ -65,7 +65,7 @@ func (gs *GameState) birthdayTick() {
 	}
 	text := gs.birthdayText()
 	gs.record(logEntry{Event: logEvent(text)})
-	if shown := gs.activeNotice(); shown == "" || strings.HasPrefix(shown, "Crew paid") {
+	if shown := gs.activeNotice(); shown == "" || (!gs.paused && strings.HasPrefix(shown, "Crew paid")) {
 		gs.setNotice(text)
 	}
 }
