@@ -28,8 +28,7 @@ func (gs *GameState) updateCourier() {
 			return
 		}
 		defer gs.recognizeAmbition(gs.careerProgress())
-		gs.courierPaid = gs.letterPayout(gs.job)
-		gs.hold.Gold += gs.courierPaid
+		gs.courierPaid = gs.creditGold(gs.letterPayout(gs.job))
 		gs.happened(Deed{Kind: deliveredLetter, Actor: gs.player.GetID(), Port: gs.job.destination, Flag: gs.dockTown.GetFlag(), Amount: gs.courierPaid})
 		if gs.job.broker != 0 && gs.job.broker == gs.company.Command.ID {
 			gs.shareResult = fmt.Sprintf("Your %dg share as Quartermaster was deducted when you signed.", gs.company.Command.Share)

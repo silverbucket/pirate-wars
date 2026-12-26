@@ -147,8 +147,8 @@ func (gs *GameState) expeditionTick() {
 		gs.interrupt(Stop{Reason: stopArrival, Text: fmt.Sprintf("Spring trail · Morale %d · Kits %d/%d", gs.stores.Morale, gs.stores.Kits, maxKits)})
 	} else {
 		gs.surveyRadius(c.pos, 18)
-		gs.hold.Gold += 16
-		gs.record(logEntry{Event: "Ridge trail", Gold: 16})
-		gs.interrupt(Stop{Reason: stopArrival, Text: "Ridge trail · +16g · Chart expanded"})
+		paid := gs.creditGold(16)
+		gs.record(logEntry{Event: "Ridge trail", Gold: paid})
+		gs.interrupt(Stop{Reason: stopArrival, Text: fmt.Sprintf("Ridge trail · +%dg · Chart expanded", paid)})
 	}
 }

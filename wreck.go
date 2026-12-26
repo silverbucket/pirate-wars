@@ -164,10 +164,10 @@ func (gs *GameState) salvage(w *wreck) {
 	told := first != nil && !first.AmbitionDone && w == gs.firstWreck()
 	defer gs.recognizeAmbition(gs.careerProgress())
 	w.recovered = true
-	gs.hold.Gold += wreckGold
-	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: wreckGold})
+	paid := gs.creditGold(wreckGold)
+	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: paid})
 	gs.achieve(findWreck)
-	msg := fmt.Sprintf("Strongbox · +%dg", wreckGold)
+	msg := fmt.Sprintf("Strongbox · +%dg", paid)
 	if l := w.light; l != nil && !l.visited {
 		msg += " · " + l.name + " · M then L to plot"
 	}

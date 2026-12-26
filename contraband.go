@@ -57,6 +57,10 @@ func (gs *GameState) smuggle() {
 	if gs.hold.Cargo.Amount(good) < contrabandLot {
 		return
 	}
+	if gs.lotValue(*gs.dockTown.Market(), good)+contrabandPremium > gs.goldRoom() {
+		gs.setNotice("No room for the payment.")
+		return
+	}
 	defer gs.recognizeAmbition(gs.careerProgress())
 	gs.contrabandOpen = false
 	before := gs.hold.Gold

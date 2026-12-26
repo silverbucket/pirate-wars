@@ -73,13 +73,13 @@ func (gs *GameState) filePatrol() {
 	f := &gs.fleet
 	n := f.Sightings.count()
 	f.Proceeds = n * sightingPay
-	gs.hold.Gold += f.Proceeds
-	msg := fmt.Sprintf("Patrol · Ships logged %d · +%dg", n, f.Proceeds)
+	paid := gs.creditGold(f.Proceeds)
+	msg := fmt.Sprintf("Patrol · Ships logged %d · +%dg", n, paid)
 	if n >= 3 {
 		gs.company.Away.XP++
 		msg += " · +1 XP"
 	}
-	gs.record(logEntry{Event: logEvent(msg), Gold: f.Proceeds, PortID: f.Destination})
+	gs.record(logEntry{Event: logEvent(msg), Gold: paid, PortID: f.Destination})
 	gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 }
 

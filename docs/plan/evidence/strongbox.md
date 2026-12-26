@@ -4,7 +4,7 @@
 
 ## Try it in two minutes
 
-Drop [the Santa Luz save](ca-4-bank.sav) on the desktop title screen and continue. This is seed 3 with one officer XP supplied. The first letter from Sable Cove has just earned 6g and friendly standing.
+Drop [the Santa Luz save](ca-4-bank.sav) on the desktop title screen. Press **R** for Captains, select **Lucifer Gleeson** and press **Enter**. Continue opens the newest playable career. This is seed 3 with one officer XP supplied. The first letter from Sable Cove has just earned 6g and friendly standing.
 
 1. Press **Enter**, **S**, **O** at Santa Luz. Click **Bank 16g** or press **D**. The purse falls from 56g to 40g. The warehouse still costs 4g and is optional.
 2. Press **G**. The log shows 16g banked and a voyage gain of 6g.

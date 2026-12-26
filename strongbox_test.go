@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 
@@ -124,4 +125,39 @@ func TestStrongboxYearAshore(t *testing.T) {
 	if gs.hold.Gold != 40 || gs.banked != 10 || gs.stores.Food != 4 || gs.stores.Arrears != 0 {
 		t.Fatal("time ashore drew on savings, charged upkeep or earned interest")
 	}
+}
+
+func TestStrongboxIncomeAtLimit(t *testing.T) {
+	keepView(t)
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 3)
+	gs.company.Officers[0].XP = 1
+	press(gs, "Enter", "J", "Escape", "N")
+	sailToMarkedBuyer(t, gs)
+	gs.hold.Gold, gs.banked = 40, math.MaxInt-42
+	reload := func() {
+		t.Helper()
+		next, err := gs.snapshot().restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = next
+		ViewType = world.ViewTypeMainMap
+	}
+	reload()
+	press(gs, "Enter")
+	reload()
+	if gs.totalGold() != math.MaxInt || gs.hold.Gold != 42 {
+		t.Fatalf("letter left %dg aboard and %dg banked", gs.hold.Gold, gs.banked)
+	}
+	press(gs, "Enter", "S", "O", "W")
+	if gs.hold.Gold != math.MaxInt || gs.banked != 0 {
+		t.Fatal("could not withdraw after payment")
+	}
+	gs.hold.Cargo.Add(economy.GoodRum, 1)
+	gs.sellGoodAtDock(economy.GoodRum)
+	if gs.hold.Gold != math.MaxInt || gs.hold.Cargo.Total() != 1 {
+		t.Fatal("sold cargo without room for payment")
+	}
+	reload()
 }

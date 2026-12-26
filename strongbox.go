@@ -11,6 +11,16 @@ import (
 // when reporting what the captain earned over a career.
 func (gs *GameState) totalGold() int { return gs.hold.Gold + gs.banked }
 
+func (gs *GameState) goldRoom() int { return math.MaxInt - gs.totalGold() }
+
+// Automatic rewards can arrive even when a loaded career is at the
+// integer limit. Return the amount actually credited for the log.
+func (gs *GameState) creditGold(amount int) int {
+	paid := min(amount, gs.goldRoom())
+	gs.hold.Gold += paid
+	return paid
+}
+
 func (gs *GameState) strongboxAccess() (deposit, withdraw string) {
 	if gs.dockTown == nil || gs.zoneAt(gs.dockTown.GetPos()) != homeWaters {
 		return "Only in home waters.", "Only in home waters."
