@@ -49,6 +49,7 @@ func (gs *GameState) loadVoyage(path string) error {
 func atTitle(t *testing.T, dir string, seed uint64) *GameState {
 	t.Helper()
 	gs := newVoyage(zap.NewNop().Sugar(), seed)
+	gs.settings.Begun = true // The first quay has tests of its own.
 	gs.saves.dir = dir
 	gs.refreshCareers()
 	ViewType = world.ViewTypeTitle
