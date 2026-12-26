@@ -303,3 +303,91 @@ func TestDuelGunnery(t *testing.T) {
 		t.Fatal("N and V should set up the next fight")
 	}
 }
+
+// Keys 4, 5 and 6 pick the next shot for free. A second press swaps it in
+// now, at the cost of the load.
+func TestDuelShotKeys(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	both := func(k rules.Shot) [2]rules.Shot { return [2]rules.Shot{k, k} }
+	gs.handleKeyPress("Space")
+	gs.handleKeyPress("5")
+	runDuel(gs, 1)
+	if v := d.now.You; v.Next != both(rules.Chain) || v.Shot != both(rules.Round) || v.Load != [2]float64{1, 1} {
+		t.Fatalf("one press of 5: %+v", v)
+	}
+	gs.handleKeyPress("Space")
+	runDuel(gs, 1)
+	if v := d.now.You; v.Shot[rules.Starboard] != rules.Chain || v.Shot[rules.Port] != rules.Round {
+		t.Fatalf("after a broadside she holds %v", v.Shot)
+	}
+	gs.handleKeyPress("5")
+	runDuel(gs, 1)
+	if v := d.now.You; v.Shot != both(rules.Chain) || v.Load[rules.Port] > .1 {
+		t.Fatalf("a second press of 5: %v, loaded %v", v.Shot, v.Load)
+	}
+}
+
+// While paused, changing your mind calls off a swap and takes back what it said.
+func TestDuelShotChangeOfMind(t *testing.T) {
+	gs := startDuel(t)
+	for _, key := range []string{"5", "5", "4", "Space"} {
+		gs.handleKeyPress(key)
+	}
+	if said := gs.duel.refusal.text; said != "" {
+		t.Errorf("round is already loaded, but she says %q", said)
+	}
+	runDuel(gs, 1)
+	if v := gs.duel.now.You; v.Shot != [2]rules.Shot{rules.Round, rules.Round} || v.Load != [2]float64{1, 1} {
+		t.Fatalf("5, 5, 4 left %v loaded to %v", v.Shot, v.Load)
+	}
+}
+
+// The advice answers to what can still be done.
+func TestDuelAdvice(t *testing.T) {
+	for _, c := range []struct {
+		say    string
+		rival  int
+		change func(*rules.View)
+	}{
+		{"tear her sails", 2, func(v *rules.View) { v.You.Shot = [2]rules.Shot{rules.Chain, rules.Chain} }},
+		{"Turn out of the red", 2, func(v *rules.View) {
+			v.You.Load, v.You.Position = [2]float64{}, v.Foe.Position.Add(rules.Vec{X: -5})
+			v.Range = 5
+		}},
+		{"None of your guns", 0, func(v *rules.View) { v.You.G = 0 }},
+	} {
+		gs := startDuel(t)
+		gs.openDuel(0, c.rival)
+		d := gs.duel
+		d.now.Step = 1
+		c.change(&d.now)
+		if got := d.advice(); !strings.Contains(got, c.say) {
+			t.Errorf("want advice with %q, got %q", c.say, got)
+		}
+	}
+}
+
+// Every rival can be reached with V, and the panel says who she is.
+func TestDuelRivals(t *testing.T) {
+	gs := startDuel(t)
+	for i := range rivals {
+		if gs.duel.rival != i {
+			t.Fatalf("V reached rival %d, want %d", gs.duel.rival, i)
+		}
+		checkDuelButtons(t, gs)
+		gs.duel.fight.Step(rules.Orders{Strike: true}, rules.Orders{})
+		for range 20 {
+			gs.duel.step()
+		}
+		gs.refreshActionBar()
+		if _, line := gs.duel.ending(); !strings.Contains(line, "to the "+strings.ToLower(rivals[i].ship)) {
+			t.Errorf("rival %d ends with %q", i, line)
+		}
+		checkDuelButtons(t, gs)
+		gs.handleKeyPress("V")
+	}
+	if gs.duel.rival != 0 {
+		t.Error("V should come back to the first")
+	}
+}

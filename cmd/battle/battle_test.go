@@ -18,8 +18,8 @@ func duel(seed uint64) Setup {
 		Version: SetupVersion, RulesID: RulesID, EncounterID: "test", Seed: seed,
 		Wind: Wind{Downwind: 90, Strength: 2},
 		Ships: [2]Ship{
-			{ShipID: "you", CaptainID: "a", Hull: Sloop, Morale: 80, Position: Vec{-2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
-			{ShipID: "foe", CaptainID: "b", Hull: Brig, Morale: 80, Position: Vec{2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "you", CaptainID: "a", Hull: Sloop, Hands: 20, Ready: 20, G: 100, Morale: 80, Position: Vec{-2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
+			{ShipID: "foe", CaptainID: "b", Hull: Brig, Hands: 45, Ready: 45, G: 100, Morale: 80, Position: Vec{2, 0}, Trim: Full, MakingWay: true, H: 100, S: 100, Skill: 3},
 		},
 	}
 }
@@ -71,6 +71,12 @@ func scribble(rng *rand.Rand) Orders {
 	if rng.IntN(40) == 0 {
 		o.Sail, o.Trim = true, Trim(rng.IntN(3))
 	}
+	if rng.IntN(60) == 0 {
+		o.Next[rng.IntN(2)] = Shot(rng.IntN(4))
+	}
+	if rng.IntN(200) == 0 {
+		o.Load[rng.IntN(2)] = Shot(rng.IntN(4))
+	}
 	o.Fire = [2]bool{rng.IntN(20) == 0, rng.IntN(20) == 0}
 	return o
 }
@@ -85,7 +91,7 @@ func digest(f *Fight, seen []Moment) uint64 {
 // macOS, Linux and in the browser's WebAssembly. Record a new value only
 // when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
-	const want = "b033e741666d1f53"
+	const want = "eb88e210fa373bf4"
 	h := fnv.New64a()
 	for seed := range uint64(40) {
 		r := wander(seed, 1200)
@@ -163,11 +169,11 @@ func TestDuelTable(t *testing.T) {
 	for _, h := range []Hull{Sloop, Brig, Merchantman, Frigate} {
 		w := Wind{Downwind: 180, Strength: 2}
 		made := func(heading float64) float64 {
-			s := ship{hull: h, heading: heading, ordered: heading, trim: Full, h: 100, s: 100}
+			s := ship{hull: h, heading: heading, ordered: heading, trim: Full, h: 100, s: 100, hands: 100, ready: 100}
 			s.speed = s.drive(w)
-			return ShipView{Hull: h, Heading: heading, Speed: s.speed, H: 100, S: 100}.Track(w, heading, Full, 240)[239].Length() / 60
+			return ShipView{Hull: h, Heading: heading, Speed: s.speed, H: 100, S: 100, Hands: 100, Crew: 100}.Track(w, heading, Full, 240)[239].Length() / 60
 		}
-		s := ship{hull: h, heading: 90, ordered: 270, trim: Full, h: 100, s: 100}
+		s := ship{hull: h, heading: 90, ordered: 270, trim: Full, h: 100, s: 100, hands: 100, ready: 100}
 		s.speed = s.drive(w)
 		turn := 0
 		for ; Turn(s.heading, 270) != 0 && turn < 1000; turn++ {

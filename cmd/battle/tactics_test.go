@@ -27,6 +27,23 @@ func planned(s style, fire func(View, Battery) bool) func() helm {
 	}
 }
 
+func always(k Shot) func(View) Shot { return func(View) Shot { return k } }
+
+// until50 cuts up her sails first, then rakes her.
+func until50(v View) Shot {
+	if v.Foe.S > 50 {
+		return Chain
+	}
+	return Round
+}
+
+func grapeInside(v View) Shot {
+	if v.Range < 1.6 {
+		return Grape
+	}
+	return Round
+}
+
 func anyShot(v View, b Battery) bool { return v.Aim(b).Ready() }
 
 // withdraw steers the course that opens the range fastest.
@@ -68,6 +85,12 @@ func thought(p planner) func() helm {
 			}
 			for b := range 2 {
 				o.Fire[b] = p.shoots(v, Battery(b), ahead)
+				if p.loads != nil {
+					o.Next[b] = p.loads(v)
+					if v.Step == 0 {
+						o.Load[b] = o.Next[b]
+					}
+				}
 			}
 			return o
 		}
@@ -95,10 +118,16 @@ var tactics = map[string]func() helm{
 	"sit still": func() helm {
 		return func(v View) Orders { return Orders{Sail: true, Trim: Furled, Fire: [2]bool{true, true}} }
 	},
-	"hold and shoot": func() helm { return func(v View) Orders { return Orders{Fire: [2]bool{true, true}} } },
-	"withdraw":       withdraw,
-	"tail and turn":  tailAndTurn,
-	"jam alongside":  jamAlongside,
+	"hold and shoot":        func() helm { return func(v View) Orders { return Orders{Fire: [2]bool{true, true}} } },
+	"withdraw":              withdraw,
+	"chain only":            without(func(p *planner) { p.loads, p.sails = always(Chain), 1 }),
+	"cross, chain first":    without(func(p *planner) { p.loads, p.sails = until50, 1 }),
+	"grape rush":            without(func(p *planner) { p.loads, p.likes, p.close = always(Grape), 1, .1 }),
+	"cross, grape close in": without(func(p *planner) { p.loads = grapeInside }),
+	"tail and turn":         tailAndTurn,
+	"jam alongside":         jamAlongside,
+	"quarter, grape":        quarter(Grape),
+	"quarter, round":        quarter(Round),
 }
 
 // abeam turns whichever way brings a loaded side to bear soonest.
@@ -122,6 +151,29 @@ func tailAndTurn() helm {
 		}
 		o.Fire = [2]bool{true, true}
 		return o
+	}
+}
+
+// quarter hangs a length off her nearer quarter at half sail and turns to fire.
+// With grape at seven crew points a hit it beat an able captain three times in
+// four without a thought for the wind.
+func quarter(k Shot) func() helm {
+	return func() helm {
+		return func(v View) Orders {
+			side := math.Copysign(135, Turn(v.Foe.Heading, Bearing(v.Foe.Position, v.You.Position)))
+			o := steer(Bearing(v.You.Position, v.Foe.Position.Add(Forward(v.Foe.Heading+side))))
+			if v.Range < 2 {
+				o.Trim = Half
+				if v.You.Load[Port] >= 1 || v.You.Load[Starboard] >= 1 {
+					o.Heading = abeam(v)
+				}
+			}
+			o.Fire, o.Next = [2]bool{true, true}, [2]Shot{k, k}
+			if v.Step == 0 {
+				o.Load = o.Next
+			}
+			return o
+		}
 	}
 }
 
@@ -158,6 +210,13 @@ func (r tallyRow) plus(o tallyRow) tallyRow {
 	return r
 }
 
+// runaway in place of a skill is a trader's brig who flees from the start,
+// from closer in than a fight begins.
+const (
+	runaway = 0
+	chase   = .6
+)
+
 var starts = []string{"upwind", "downwind", "ahead", "astern"}
 
 func pct(a, b int) float64 { return 100 * float64(a) / float64(b) }
@@ -171,6 +230,12 @@ func contest(t testing.TB, tactic func() helm, skill int, rake bool, from, to ui
 		for seed := from; seed < to; seed++ {
 			s := at[name]
 			s.Seed, s.NoRake, s.Ships[B].Skill = seed, !rake, skill
+			if skill == runaway {
+				s.Ships[B].Skill, s.Ships[B].Flees = 3, true
+				for i := range s.Ships {
+					s.Ships[i].Position = s.Ships[i].Position.Scale(chase)
+				}
+			}
 			if seed%2 == 1 { // the same start on the other tack
 				for i := range s.Ships {
 					s.Ships[i].Heading = 180
@@ -242,17 +307,21 @@ func allTactics() []string {
 
 // TestComparison is the staged comparison in section 7 of
 // docs/plan/01-naval-combat.md. Tune on the first 60 seeds. Look at the
-// fresh ones only to check a finished change. Each takes about a minute:
+// fresh ones only to check a finished change. Each takes about four minutes. Skill 0 is
+// a ship that runs:
 //
 //	DUEL=tuning go test ./cmd/battle -run Comparison -v
 //	DUEL=fresh go test ./cmd/battle -run Comparison -v
 func TestComparison(t *testing.T) {
-	from, ok := map[string]uint64{"tuning": 0, "fresh": 300}[os.Getenv("DUEL")]
+	from, ok := map[string]uint64{"tuning": 0, "fresh": 600}[os.Getenv("DUEL")]
 	if !ok {
 		t.Skip("set DUEL=tuning or DUEL=fresh to sail every seed")
 	}
-	for _, skill := range []int{1, 3} {
+	for _, skill := range []int{1, 3, runaway} {
 		for _, rake := range []bool{true, false} {
+			if skill == runaway && !rake {
+				continue
+			}
 			names := allTactics()
 			if !rake { // only the tactics that aim for it can tell
 				names = []string{"cross her stern", "trade broadsides"}
@@ -260,6 +329,9 @@ func TestComparison(t *testing.T) {
 			rows := compare(t, names, skill, rake, from, from+60)
 			for _, start := range starts {
 				names = append(names, "cross her stern/"+start)
+				if rake {
+					names = append(names, "cross, chain first/"+start)
+				}
 			}
 			for _, name := range names {
 				t.Logf("skill %d | raking %-5v | %-24s | %v", skill, rake, name, rows[name])
@@ -302,12 +374,13 @@ func TestAbleCaptainPunishesTricks(t *testing.T) {
 	for _, name := range allTactics() {
 		t.Logf("%-17s %v", name, rows[name])
 	}
-	if r := rows["cross her stern"]; pct(r.wins, r.n) < 40 {
-		t.Errorf("a well-sailed sloop won only %.0f%%", pct(r.wins, r.n))
+	cross := rows["cross her stern"]
+	if pct(cross.wins, cross.n) < 40 {
+		t.Errorf("a well-sailed sloop won only %.0f%%", pct(cross.wins, cross.n))
 	}
-	for name, r := range rows {
-		if !strings.HasPrefix(name, "cross") && pct(r.wins, r.n) > 35 {
-			t.Errorf("%q wins %.0f%%", name, pct(r.wins, r.n))
+	for _, name := range allTactics() {
+		if r := rows[name]; !strings.HasPrefix(name, "cross") && 2*r.wins > cross.wins {
+			t.Errorf("%q wins %.0f%%, more than half as often as crossing her stern", name, pct(r.wins, r.n))
 		}
 	}
 }
@@ -362,5 +435,31 @@ func TestRakingChangesDecisions(t *testing.T) {
 	t.Logf("knowing about raking changed the course in %d of %d decisions and held %d ready broadsides", turned, decisions, held)
 	if turned*5 < decisions || held == 0 {
 		t.Errorf("raking hardly matters: %d of %d courses, %d shots held", turned, decisions, held)
+	}
+}
+
+// Chain is for a ship that runs. In a stern chase it stops more of them than
+// round, and in a straight fight round is still the better first load.
+func TestChainStopsARunner(t *testing.T) {
+	if testing.Short() || runtime.GOOS == "js" {
+		t.Skip()
+	}
+	names := []string{"cross her stern", "cross, chain first"}
+	var rows [4]tallyRow // round and chain against the runner, then a green captain
+	var wg sync.WaitGroup
+	for i := range rows {
+		wg.Go(func() {
+			rows[i] = contest(t, tactics[names[i%2]], []int{runaway, 1}[i/2], true, 0, 10, "ahead", "astern")
+		})
+	}
+	wg.Wait()
+	round, chain := rows[0], rows[1]
+	t.Logf("round only   %v", round)
+	t.Logf("chain first  %v", chain)
+	if chain.wins <= round.wins || chain.clear >= round.clear {
+		t.Error("chain is no better than round at stopping a ship that runs")
+	}
+	if rows[3].wins >= rows[2].wins {
+		t.Error("chain first is the answer to everything")
 	}
 }

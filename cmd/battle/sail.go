@@ -21,13 +21,14 @@ type hullSpec struct {
 	guns                    int
 	toughness               float64
 	load                    float64 // seconds to reload round with a full crew
+	minimum                 int     // hands to work the sails
 }
 
 var hulls = map[Hull]hullSpec{
-	Sloop:       {32, .19, .25, .26, .20, 14, 6, 1, 12},
-	Brig:        {45, .13, .24, .28, .23, 9, 12, 1.5, 20},
-	Merchantman: {50, .09, .18, .21, .18, 7, 8, 1.4, 20},
-	Frigate:     {48, .12, .26, .32, .26, 6, 24, 2.4, 24},
+	Sloop:       {32, .19, .25, .26, .20, 14, 6, 1, 12, 8},
+	Brig:        {45, .13, .24, .28, .23, 9, 12, 1.5, 20, 16},
+	Merchantman: {50, .09, .18, .21, .18, 7, 8, 1.4, 20, 14},
+	Frigate:     {48, .12, .26, .32, .26, 6, 24, 2.4, 24, 35},
 }
 
 // Speed is the hull's best speed in L/s at an angle off the wind, in a
@@ -75,7 +76,7 @@ func (t Trim) drive() float64 { return [...]float64{0, .55, 1}[t] }
 
 // drive is the speed the ship would settle at on her present heading.
 func (s *ship) drive(w Wind) float64 {
-	return s.hull.Speed(w.OffWind(s.heading)) * w.drive() * s.trim.drive() *
+	return s.hull.Speed(w.OffWind(s.heading)) * w.drive() * s.trim.drive() * s.sailing() *
 		(.25 + float64(.0075*s.s)) * (.5 + float64(.005*s.h))
 }
 
@@ -83,7 +84,7 @@ func (s *ship) drive(w Wind) float64 {
 func (s *ship) sail(w Wind) {
 	limit := 0.
 	if s.trim != Furled || s.speed >= .02 {
-		limit = hulls[s.hull].turn * (.22 + float64(.78*min(1, s.speed/.16))) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
+		limit = hulls[s.hull].turn * (.25 + float64(.75*s.sailing())) * (.22 + float64(.78*min(1, s.speed/.16))) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
 	}
 	turn := max(-limit, min(limit, Turn(s.heading, s.ordered)))
 	s.heading = Compass(snap(s.heading + turn))
@@ -115,7 +116,7 @@ func (s *ship) sitting() bool {
 
 func (s *ship) reload() {
 	for i, done := range s.work {
-		s.work[i] = min(hulls[s.hull].load, done+StepSeconds)
+		s.work[i] = min(s.hull.needs(s.shot[i]), snap(done+float64(StepSeconds*s.gunning())))
 	}
 }
 

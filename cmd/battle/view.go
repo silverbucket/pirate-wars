@@ -1,5 +1,7 @@
 package battle
 
+import "math"
+
 // ShipView is what a captain can see of a ship.
 type ShipView struct {
 	ID       string
@@ -9,9 +11,14 @@ type ShipView struct {
 	Ordered  float64 // where the helm is bound, known only for your own ship
 	Speed    float64
 	Trim     Trim
-	H, S, R  float64
+	H, S, G  float64
+	C, R     float64
+	Hands    int        // aboard
+	Crew     int        // fit to work
 	Load     [2]float64 // port, starboard: 1 is ready
-	Turning  float64    // degrees in the last second
+	Shot     [2]Shot    // known only for your own ship
+	Next     [2]Shot
+	Turning  float64 // degrees in the last second
 
 	Sitting bool
 	Outcome Outcome
@@ -31,13 +38,21 @@ type View struct {
 }
 
 func (s *ship) view() ShipView {
-	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, R: s.r, Load: [2]float64{s.work[Port] / hulls[s.hull].load, s.work[Starboard] / hulls[s.hull].load}, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
+	return ShipView{ID: s.id, Hull: s.hull, Position: s.pos, Heading: s.heading, Ordered: s.ordered, Speed: s.speed, Trim: s.trim, H: s.h, S: s.s, G: s.g, C: s.crew(), R: s.r, Hands: s.hands, Crew: s.ready, Load: [2]float64{s.work[Port] / s.hull.needs(s.shot[Port]), s.work[Starboard] / s.hull.needs(s.shot[Starboard])}, Shot: s.shot, Next: s.next, Turning: s.turning(), Sitting: s.sitting(), Outcome: s.outcome}
 }
 
 // View is a read-only picture of the fight from one side.
 func (f *Fight) View(side Side) View {
 	v := View{Step: f.step, Wind: f.setup.Wind, You: f.ships[side].view(), Foe: f.ships[side.other()].view()}
 	v.Foe.Ordered = v.Foe.Heading
+	// Her loading can only be judged by the clock since her last broadside.
+	for b, at := range f.ships[side.other()].fired {
+		v.Foe.Load[b] = 1
+		if at > 0 {
+			v.Foe.Load[b] = min(1, float64(f.step-at)*StepSeconds/v.Foe.Hull.needs(Round))
+		}
+	}
+	v.Foe.Shot, v.Foe.Next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
 	v.Range = v.You.Position.Distance(v.Foe.Position)
 	v.Gauge = f.gauge
 	if side == B {
@@ -46,7 +61,7 @@ func (f *Fight) View(side Side) View {
 	v.NoRake = f.setup.NoRake
 	v.Clear = float64(f.apart) / escapeSteps
 	for _, sh := range f.shots {
-		v.Shots = append(v.Shots, ShotView{Mine: sh.by == side, Battery: sh.battery, Origin: sh.origin, Mark: sh.mark, Fired: sh.fired, Lands: sh.lands, Pieces: sh.pieces})
+		v.Shots = append(v.Shots, ShotView{Mine: sh.by == side, Battery: sh.battery, Shot: sh.shot, Origin: sh.origin, Mark: sh.mark, Fired: sh.fired, Lands: sh.lands, Pieces: sh.pieces})
 	}
 	return v
 }
@@ -90,5 +105,22 @@ func (s ShipView) Track(w Wind, heading float64, trim Trim, steps int) []Vec {
 }
 
 func (s ShipView) sailing() ship {
-	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S}
+	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew}
+}
+
+// Pieces is how many guns still fire from one side.
+func (s ShipView) Pieces() int {
+	if hull := s.sailing(); hull.gunners() == 0 {
+		return 0
+	}
+	return s.Hull.pieces(s.G)
+}
+
+// LoadSeconds is how long one side takes to load with the hands she has.
+func (s ShipView) LoadSeconds(k Shot) float64 {
+	hull := s.sailing()
+	if hull.gunning() == 0 {
+		return math.Inf(1)
+	}
+	return s.Hull.needs(k) / hull.gunning()
 }

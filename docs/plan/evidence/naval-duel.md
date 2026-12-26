@@ -1,8 +1,60 @@
 # The practice duel, measured
 
-NC-2, 26 December 2026, on `feat/duel-broadsides`. Rules in `cmd/battle`, round shot in open water only.
+NC-2 and NC-3, 26 December 2026. Rules in `cmd/battle`, open water only.
 
 **Every fight here was sailed by a script. No person's fights have been counted, so none of this shows the duel is fun.**
+
+## NC-3: chain, grape and split damage
+
+26 December 2026, on `feat/duel-shot`. Same method as [below](#how-it-was-run), 240 fights a row, seeds 600–659. Nothing was tuned on those seeds. The numbers in the rest of this file are from NC-2.
+
+**Crossing her stern is still the way to win**, and now by more: 85% against the green captain and 75% against the able one. With raking off it wins 7% and 2%.
+
+| Tactic, won | Green | Able |
+| --- | ---: | ---: |
+| Cross her stern, holding fire for it | 85% | 75% |
+| Cross her stern, fire as soon as a side bears | 82% | 57% |
+| The same, with grape inside 1.6 L | 78% | 40% |
+| Trick: sit a length behind her and turn to fire | 48% | 23% |
+| Trick: hang off her quarter, round | 0% | 21% |
+| Plan just as well, but not know about raking | 16% | 12% |
+| Cut her sails with chain first, then cross | 16% | 2% |
+| Trick: hang off her quarter, grape | 0% | 5% |
+| Grape rush | 0% | 2% |
+| Trade broadsides abeam | 12% | 1% |
+| Chain only, jam, spin, sit still, hold course, sail away | 0% | 0–1% |
+
+**Chain is for a ship that runs.** The trader is a brig who flees from 2.4 L. A win here means she struck.
+
+| Against the runaway trader | Won | Lost | She got away | Ran out of time |
+| --- | ---: | ---: | ---: | ---: |
+| Cross her stern, round only | 29% | 5% | 56% | 10% |
+| Chain first, then cross with round | 42% | 16% | 28% | 14% |
+| Trade broadsides | 37% | 16% | 37% | 10% |
+| Chain only | 0% | 26% | 30% | 45% |
+
+By start, chain first won 47% against 18% for round with the sloop behind her, 43% against 28% with the sloop ahead of her, and 65% against 57% from upwind. From downwind each won 12%.
+
+So no shot answers every opening. Chain in a stand-up fight loses it, and round alone lets a runner go.
+
+### What was changed, and why
+
+| Number | First | Now | Why |
+| --- | --- | --- | --- |
+| Grape | 7 crew points a hit | 4 | A cold reviewer hung off an able brig's quarter, fired only grape and won 70–82% |
+| Hands at the guns | Sails filled first, guns got the rest | Two always stay while two are fit | A few hits of grape silenced a ship |
+| Able captain's fear of a ship astern | All of it within 45° of astern, none outside | The same, and 15% of it out to the beam | A ship just outside the cone sat there safely. The quarter with round won 45%. |
+
+The last one took several tries. One version looked best on 14 seeds, then on seeds 300–359 the able captain lost to a good crossing as often as the green one did, and sitting behind her won 45%. It was thrown away. Seeds 300–359 count as tuning seeds from here on.
+
+The same reviewer found that a ship with nobody at the guns could still fire, that changing a load cancelled a broadside already ordered, and that the screen gave away what the enemy had loaded. All are fixed and tested.
+
+### What NC-3 doesn't show
+
+- **Grape has no clear use yet.** Firing it close in does worse than raking with round. It is meant for boarding, which is NC-5.
+- **Sitting behind the green captain** wins 48%. She's meant to be beaten by simple things, but it is a dull way to win.
+- **The trader never fires chain.** Making a pursuer pay for the chase waits for NC-8.
+- As before, no person's fights have been counted.
 
 ## Gate 2
 
@@ -19,7 +71,7 @@ A sloop and a brig start 4 L apart on parallel beam reaches in a fresh wind, bot
 "Cross her stern" is a planner that tries two courses over the next 20 seconds and weighs the harm each does against the harm it invites. It sees only what a player sees. It stands in for a good player and isn't in the game.
 
 ```
-DUEL=fresh go test ./cmd/battle -run Comparison -v
+DUEL=fresh go test ./cmd/battle -run Comparison -v   # now seeds 600-659
 DUEL=tuning go test ./cmd/battle -run Comparison -v
 ```
 
@@ -105,7 +157,7 @@ sailors' terms add flavour but are never the only sign of what happened.
 
 - **Whether anyone enjoys it**, or learns it without help. That needs people.
 - **Starting downwind is hard.** Even the planner loses more than it wins there.
-- **A runner is safe.** Against the able brig, a sloop that holds her course on a reach always gets clear. That is by design until chain shot arrives in NC-3.
+- **A runner is safe.** Against the able brig, a sloop that holds her course on a reach always gets clear. That was by design until chain shot arrived in NC-3.
 - **The brig almost never rakes the sloop.** She avoids harm better than she seeks a crossing.
 - **Following without a plan stalls.** Sitting behind the green brig runs out of time in 63% of fights.
 - The tactics map covers one wind strength, one sloop and one brig.

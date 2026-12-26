@@ -26,7 +26,9 @@ Press B at the title, then Space to set sail. Hold A or D to turn, or
 click the water to steer for it. Red on the compass is too close to the
 wind to sail. Space fires whichever side bears. P pauses. Keep out
 of the red water by the brig. Get into the green water behind her, bring
-one side round and fire up her stern.
+one side round and fire up her stern. 4, 5 and 6 choose round shot for
+her hull, chain for her sails or grape for her crew. Before the fight,
+press V twice to chase a trader. Chain slows her down.
 
 Battle at Crown Reef
 Press B then O at the title, then Space to start sailing. Steer with A and D.

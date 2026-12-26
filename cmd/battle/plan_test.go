@@ -7,12 +7,14 @@ import "math"
 // told how far her heading swung in the last step, as any lookout could.
 // planner measures the rules and is no part of the game.
 type planner struct {
-	seconds int     // how far ahead to look
-	caution float64 // how much a wound to yourself counts against one to her
-	rakes   bool    // knows what a rake is worth
-	saves   bool    // holds fire when a better shot is coming
-	close   float64 // how hard to keep the range she likes
-	likes   float64 // that range
+	seconds int             // how far ahead to look
+	caution float64         // how much a wound to yourself counts against one to her
+	rakes   bool            // knows what a rake is worth
+	saves   bool            // holds fire when a better shot is coming
+	close   float64         // how hard to keep the range she likes
+	likes   float64         // that range
+	loads   func(View) Shot // what to load next, round if nil
+	sails   float64         // what tearing all her sails is worth, against her nerve
 }
 
 type plan struct {
@@ -23,13 +25,13 @@ type plan struct {
 }
 
 // expected is the share of a ship's nerve a volley should cost her.
-func expected(from, to ShipView, distance float64, r Rake) float64 {
-	hull := float64(from.Hull.Broadside()) * hitChance(distance) * roundHull * r.factor() / hulls[to.Hull].toughness
-	loss := hull * hullResolve
+func (p planner) expected(from, to ShipView, k Shot, distance float64, r Rake) float64 {
+	h := k.harm(float64(from.Pieces())*k.chance(distance), to.Hull, r, false)
+	loss := h.nerve()
 	if r == SternRake {
 		loss += sternShock
 	}
-	return max(loss/max(20, to.R), hull/max(20, to.H))
+	return max(loss/max(20, to.R), h.Hull/max(20, to.H)) + p.sails*h.Sails/100
 }
 
 func (p planner) choose(v View, swing float64) plan {
@@ -56,6 +58,7 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 	you, foe := v.You.sailing(), v.Foe
 	you.ordered, you.trim = snap(Compass(first)), t
 	steps := p.seconds * stepsPerSecond
+	hers, mine := v.Foe.LoadSeconds(Round), [2]float64{v.You.LoadSeconds(v.You.Shot[Port]), v.You.LoadSeconds(v.You.Shot[Starboard])}
 
 	var given, taken [2]float64
 	closest := math.Inf(1)
@@ -81,19 +84,19 @@ func (p planner) weigh(v View, first, second float64, t Trim, swing float64) pla
 		sooner := 1 - .35*float64(i)/float64(steps)
 		for b := range 2 {
 			b := Battery(b)
-			if v.You.Load[b]+wait/hulls[v.You.Hull].load >= 1 && bears(you.pos, you.heading, b, foe.Position) {
+			if v.You.Load[b]+wait/mine[b] >= 1 && gap <= v.You.Shot[b].Reach() && bears(you.pos, you.heading, b, foe.Position) {
 				r := NoRake
-				if p.rakes && !v.NoRake {
+				if p.rakes && !v.NoRake && v.You.Shot[b] == Round {
 					r = raked(foe.Position, foe.Heading, you.pos, gap)
 				}
-				given[b] = max(given[b], sooner*expected(v.You, v.Foe, gap, r))
+				given[b] = max(given[b], sooner*p.expected(v.You, v.Foe, v.You.Shot[b], gap, r))
 			}
-			if v.Foe.Load[b]+wait/hulls[v.Foe.Hull].load >= 1 && bears(foe.Position, foe.Heading, b, you.pos) {
+			if v.Foe.Load[b]+wait/hers >= 1 && bears(foe.Position, foe.Heading, b, you.pos) {
 				r := NoRake
 				if p.rakes && !v.NoRake {
 					r = raked(you.pos, you.heading, foe.Position, gap)
 				}
-				taken[b] = max(taken[b], sooner*expected(v.Foe, v.You, gap, r))
+				taken[b] = max(taken[b], sooner*p.expected(v.Foe, v.You, Round, gap, r))
 			}
 		}
 	}
@@ -115,7 +118,7 @@ func (p planner) shoots(v View, b Battery, ahead plan) bool {
 	if !a.Ready() {
 		return false
 	}
-	now := expected(v.You, v.Foe, a.Range, a.Rake)
+	now := p.expected(v.You, v.Foe, a.Shot, a.Range, a.Rake)
 	if !p.saves {
 		return a.Range <= 4
 	}

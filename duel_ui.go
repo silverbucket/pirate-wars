@@ -19,9 +19,9 @@ const wakeSteps = 80
 
 func duelHelm(side int) image.Rectangle {
 	if side < 0 {
-		return image.Rect(486, 668, 586, 732)
+		return image.Rect(486, 650, 586, 698)
 	}
-	return image.Rect(694, 668, 794, 732)
+	return image.Rect(694, 650, 794, 698)
 }
 
 // duelChoice is a button on the card that ends a fight.
@@ -40,8 +40,14 @@ func (gs *GameState) duelButtons() []button {
 			r, shown = duelHelm(1), "Stbd (D)"
 		case "Full sail", "Half sail", "Furl":
 			i := int(rules.Full) - map[string]int{"Full sail": 2, "Half sail": 1, "Furl": 0}[item.label]
-			r = image.Rect(486+i*104, 744, 586+i*104, 780)
+			r = image.Rect(486+i*104, 706, 586+i*104, 738)
 			if d.trim() == rules.Full-rules.Trim(i) {
+				style = btnSuccess
+			}
+		case "Round", "Chain", "Grape":
+			i := map[string]int{"Round": 0, "Chain": 1, "Grape": 2}[item.label]
+			r = image.Rect(486+i*104, 752, 586+i*104, 784)
+			if d.nextShot() == rules.Round+rules.Shot(i) {
 				style = btnSuccess
 			}
 		case "Pause", "Slower", "Restart", "Title":
@@ -89,7 +95,7 @@ func (gs *GameState) duelButtons() []button {
 						style = btnPrimary
 					}
 				case "Rival":
-					r, shown = duelChoice(2), "Fight "+strings.ToLower(rivals[(d.rival+1)%len(rivals)].name)+" (V)"
+					r, shown = duelChoice(2), rivals[(d.rival+1)%len(rivals)].fight+" (V)"
 					if d.won() && !able {
 						style = btnPrimary
 					}
@@ -216,7 +222,7 @@ func (d *duel) drawCourse(dst *ebiten.Image) {
 }
 
 func (d *duel) drawName(dst *ebiten.Image, s rules.ShipView, x, y float64, i int) {
-	name := [2]string{"You · sloop", "Brig"}[i]
+	name := [2]string{"You · sloop", rivals[d.rival].ship}[i]
 	ink := [2]color.Color{colorGood, colorDanger}[i]
 	f := gfx.FaceHeading()
 	w := gfx.TextWidthFace(name, f)
@@ -295,8 +301,8 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 	}
 	beam := func(b rules.Battery) float64 { return [2]float64{-90, 90}[b] }
 	for _, b := range []rules.Battery{rules.Port, rules.Starboard} {
-		if v.Foe.Load[b] >= 1 {
-			d.wedge(dst, v.Foe.Position, v.Foe.Heading+beam(b), rules.ArcWidth, .5, rules.FightingRange, nrgba(214, 58, 44, 62), nrgba(255, 120, 96, 130))
+		if v.Foe.Load[b] >= 1 && v.Foe.Pieces() > 0 {
+			d.wedge(dst, v.Foe.Position, v.Foe.Heading+beam(b), rules.ArcWidth, .5, d.herReach(), nrgba(214, 58, 44, 62), nrgba(255, 120, 96, 130))
 		}
 	}
 	d.wedge(dst, v.Foe.Position, v.Foe.Heading+180, rules.RakeWidth, .55, rules.RakeRange, nrgba(70, 230, 140, 74), nrgba(130, 255, 180, 190))
@@ -306,13 +312,17 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 			d.wedge(dst, v.You.Position, v.You.Heading+beam(b), rules.ArcWidth, .5, .5+.6*a.Loaded, nrgba(180, 190, 200, 46), nrgba(200, 210, 220, 90))
 			continue
 		}
+		reach := a.Shot.Reach()
+		if a.Shot == rules.Round {
+			reach = rules.RakeRange // it carries further, but tells little
+		}
 		fill, edge := nrgba(255, 226, 140, 26), nrgba(255, 226, 140, 120)
 		if a.Bears {
 			fill, edge = nrgba(255, 214, 92, 66), nrgba(255, 226, 120, 235)
 			x, y := d.screen(a.Mark)
 			vector.StrokeCircle(dst, float32(x), float32(y), float32(rules.Splash*d.zoom), 2, menuGold, true)
 		}
-		d.wedge(dst, v.You.Position, v.You.Heading+beam(b), rules.ArcWidth, .5, rules.RakeRange, fill, edge)
+		d.wedge(dst, v.You.Position, v.You.Heading+beam(b), rules.ArcWidth, .5, reach, fill, edge)
 	}
 }
 
@@ -414,9 +424,13 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 	}
 	drawTextFace(dst, state, r.Min.X+14, r.Min.Y+50, gfx.FaceTitle(), ink)
 	drawProgressBar(dst, image.Rect(r.Min.X+14, r.Min.Y+82, r.Max.X-14, r.Min.Y+92), a.Loaded, [2]color.Color{colorWarn, colorGood}[btoi(a.Loaded >= 1)])
-	hint := "Reloading"
+	shot := strings.ToLower(shotNames[a.Shot])
+	hint := "Loading " + shot
 	if a.Loaded >= 1 {
-		hint = fmt.Sprintf("%d guns loaded", d.now.You.Hull.Broadside())
+		hint = fmt.Sprintf("%d guns, %s", a.Guns, shot)
+	}
+	if next := d.nextShot(); next != a.Shot {
+		hint += ", then " + strings.ToLower(shotNames[next])
 	}
 	drawTextFace(dst, hint, r.Min.X+14, r.Min.Y+98, gfx.FaceSmall(), colorTextMuted)
 }
@@ -429,13 +443,13 @@ func btoi(b bool) int {
 }
 
 func drawCondition(dst *ebiten.Image, x int, name string, s rules.ShipView) {
-	drawTextFace(dst, name, x, 652, menuLabel, menuGold)
+	drawTextFace(dst, name, x, 646, menuLabel, menuGold)
 	for i, track := range []struct {
 		label string
 		left  float64
 		ink   color.Color
-	}{{"Hull", s.H, colorBrassBright}, {"Resolve", s.R, colorHeadingNeedle}} {
-		y := 688 + i*24
+	}{{"Hull", s.H, colorBrassBright}, {"Sails", s.S, colorText}, {"Guns", s.G, colorBrassBright}, {"Crew", s.C, colorGood}, {"Resolve", s.R, colorHeadingNeedle}} {
+		y := 676 + i*15
 		ink := track.ink
 		if track.left <= 25 {
 			ink = colorDanger
@@ -451,23 +465,23 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	drawDivider(dst, 0, duelPanel.Max.X, duelPanel.Min.Y, colorBrass)
 	v := d.now
 	drawCondition(dst, 20, "Your sloop", v.You)
-	drawTextFace(dst, fmt.Sprintf("%.0f%% speed, %.0f° off wind", 100*v.You.Speed/v.You.Hull.Speed(135), v.Wind.OffWind(v.You.Heading)), 20, 740, gfx.FaceSmall(), colorTextMuted)
-	drawTextFace(dst, gaugeText(v), 20, 760, gfx.FaceSmall(), colorTextMuted)
-	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 672, menuLabel, menuGold)
-	drawTextCentered(dst, "HELM", 640, 704, gfx.FaceMicro(), colorTextMuted)
-	drawCondition(dst, 1050, "Brig", v.Foe)
+	drawTextFace(dst, fmt.Sprintf("%.0f%% speed, %.0f° off wind", 100*v.You.Speed/v.You.Hull.Speed(135), v.Wind.OffWind(v.You.Heading)), 20, 756, gfx.FaceSmall(), colorTextMuted)
+	drawTextFace(dst, gaugeText(v), 20, 773, gfx.FaceSmall(), colorTextMuted)
+	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 654, menuLabel, menuGold)
+	drawTextCentered(dst, "HELM", 640, 684, gfx.FaceMicro(), colorTextMuted)
+	drawCondition(dst, 1050, rivals[d.rival].ship, v.Foe)
 	trend, ink := "holding", color.Color(colorTextMuted)
 	if g := d.gaining(); g > .02 {
 		trend = "opening"
 	} else if g < -.02 {
 		trend = "closing"
 	}
-	drawTextFace(dst, fmt.Sprintf("%.1f lengths, %s", v.Range, trend), 1050, 740, gfx.FaceSmall(), ink)
+	drawTextFace(dst, fmt.Sprintf("%.1f lengths, %s", v.Range, trend), 1050, 756, gfx.FaceSmall(), ink)
 	line := fmt.Sprintf("Escape at %.1f lengths", rules.EscapeRange)
 	if v.Clear > 0 {
 		line, ink = fmt.Sprintf("Losing touch, %.0f s", (1-v.Clear)*6), colorWarn
 	}
-	drawTextFace(dst, line, 1050, 760, gfx.FaceSmall(), ink)
+	drawTextFace(dst, line, 1050, 773, gfx.FaceSmall(), ink)
 }
 
 func gaugeText(v rules.View) string {
@@ -502,7 +516,7 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		return
 	}
 	if d.asking {
-		line := "Strike your colours and the brig wins."
+		line := "Strike your colours and the " + strings.ToLower(rivals[d.rival].ship) + " wins."
 		if d.now.You.R <= 20 || d.now.You.H <= 15 {
 			line = "Your crew can't take much more. The next hit may finish it."
 		}
@@ -520,7 +534,7 @@ func (d *duel) ending() (title, line string) {
 	r := d.fight.Result()
 	took := fmt.Sprintf("%d:%02d", int(d.now.Seconds())/60, int(d.now.Seconds())%60)
 	you, foe := r.Ships[rules.A], r.Ships[rules.B]
-	rival := "The " + strings.ToLower(rivals[d.rival].name)
+	rival, ship := "The "+strings.ToLower(rivals[d.rival].name), strings.ToLower(rivals[d.rival].ship)
 	left := fmt.Sprintf(" in %s. Your hull is at %.0f.", took, math.Ceil(you.H))
 	switch {
 	case you.Outcome == rules.Sunk && foe.Outcome == rules.Sunk:
@@ -528,11 +542,13 @@ func (d *duel) ending() (title, line string) {
 	case you.Outcome == rules.Sunk:
 		return "You lost", "Your sloop went to the bottom in " + took + ". Keep out of the red water."
 	case you.Outcome == rules.Struck:
-		return "You lost", "You struck your colours to the brig in " + took + "."
+		return "You lost", "You struck your colours to the " + ship + " in " + took + "."
 	case foe.Outcome == rules.Sunk:
-		return "You won!", "You sent the brig to the bottom" + left
+		return "You won!", "You sent the " + ship + " to the bottom" + left
 	case foe.Outcome == rules.Struck:
 		return "You won!", rival + " struck their colours" + left
+	case r.Cause == rules.Escaped && rivals[d.rival].flees:
+		return "She got away", "The trader slipped off" + left
 	case r.Cause == rules.Escaped:
 		return "Nobody won", "The ships lost touch" + left
 	}
