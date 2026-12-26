@@ -1,10 +1,12 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"go.uber.org/zap"
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 )
 
@@ -119,5 +121,29 @@ func TestPursuitAtRightEdge(t *testing.T) {
 	gs.updatePursuit(before)
 	if gs.pursuit.ID != "" {
 		t.Fatal("tracked trader beyond right edge")
+	}
+}
+
+func TestPursuitCardFitsCaptainNames(t *testing.T) {
+	const cardW = 198 // The lookout card inside its brass frame.
+	face := gfx.FaceSmall()
+	name := "Captain Falk The Cutthroat of Isle of Rackham"
+	if got := strings.Join(wrapTextLines(name, cardW-16, 2, face), " "); got != name {
+		t.Fatalf("name cut to %q", got)
+	}
+	long := wrapTextLines(strings.Repeat(name+" ", 3), cardW-16, 2, face)
+	if len(long) != 2 || !strings.HasSuffix(long[1], "…") {
+		t.Fatalf("overlong name wrapped to %q", long)
+	}
+	for _, line := range long {
+		if gfx.TextWidthFace(line, face) > cardW-16 {
+			t.Fatalf("%q is wider than the card", line)
+		}
+	}
+	room := cardW - 47
+	for _, row := range [][2]string{{"NW · 88.8 tiles", "Widening"}, {"NW", "H · Fight pirate"}, {"NW", "Under threat"}} {
+		if w := gfx.TextWidthFace(row[0], gfx.FaceMedium()) + gfx.TextWidthFace(row[1], gfx.FaceMedium()); w+6 > room {
+			t.Errorf("%q needs %dpx of %d", row, w+6, room)
+		}
 	}
 }

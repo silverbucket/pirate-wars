@@ -111,7 +111,7 @@ func (gs *GameState) updatePursuit(before float64) {
 
 func (gs *GameState) drawPursuit(screen *ebiten.Image, ship *npc.Npc, card image.Rectangle) {
 	x, y := card.Min.X, card.Min.Y
-	spyglassIcon.draw(screen, x, y, 43)
+	spyglassIcon.draw(screen, x, y, 40)
 	title := "In pursuit"
 	switch gs.pursuit.Mode {
 	case shadow:
@@ -119,20 +119,24 @@ func (gs *GameState) drawPursuit(screen *ebiten.Image, ship *npc.Npc, card image
 	case intercept:
 		title = "Intercepting"
 	}
-	drawTextFace(screen, title, x+50, y+5, menuLabel, menuGold)
-	drawTextFace(screen, truncateText(ship.GetName(), card.Dx(), gfx.FaceHeading()), x, y+43, gfx.FaceHeading(), colorText)
+	drawTextFace(screen, title, x+47, y+1, gfx.FaceHeading(), menuGold)
+	for i, line := range wrapTextLines(ship.GetName(), card.Dx()-16, 2, gfx.FaceSmall()) {
+		drawTextFace(screen, line, x+8, y+42+i*15, gfx.FaceSmall(), colorText)
+	}
 	from, to := gs.player.GetPos(), ship.GetPos()
 	octant := int(math.Round(math.Atan2(float64(to.X-from.X), float64(from.Y-to.Y)) * 4 / math.Pi))
 	bearing := common.FacingLabel(common.RotateFacing(common.FacingN, octant))
+	place := fmt.Sprintf("%s · %.1f tiles", bearing, gs.rangeTo(ship))
 	trend, ink := "Tracking", colorText
 	switch {
 	case common.IsPositionAdjacent(from, to):
-		trend, ink = gs.hailHint(ship.GetID(), "H · Hail"), colorGood
+		// The longest hint needs the room the distance would take.
+		place, trend, ink = bearing, gs.hailHint(ship.GetID(), "H · Hail"), colorGood
 	case gs.pursuit.Trend < 0:
 		trend, ink = "Closing", colorGood
 	case gs.pursuit.Trend > 0:
 		trend, ink = "Widening", colorWarn
 	}
-	drawTextFace(screen, fmt.Sprintf("%s · %.1f tiles", bearing, gs.rangeTo(ship)), x, y+68, gfx.FaceMedium(), colorText)
-	drawTextRight(screen, trend, card.Max.X, y+68, gfx.FaceMedium(), ink)
+	drawTextFace(screen, place, x+47, y+23, gfx.FaceMedium(), colorHeadingNeedle)
+	drawTextRight(screen, trend, card.Max.X, y+23, gfx.FaceMedium(), ink)
 }
