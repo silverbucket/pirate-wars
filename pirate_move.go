@@ -88,6 +88,10 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 	case "close", "flee":
 		next, ok = gs.huntStep(occupied, cfg)
 	case "cruise", "return":
+		if gs.drivenOff() {
+			next, ok = gs.huntStep(occupied, cfg)
+			break
+		}
 		dest := gs.towns.GetByID(p.Ports[p.Leg])
 		if p.Mode == "return" {
 			dest = gs.towns.GetByID(p.Home)

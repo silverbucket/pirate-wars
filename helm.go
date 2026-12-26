@@ -250,6 +250,9 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 	title, detail, note, icon := "Open waters", "No port marked", "M opens the chart. Pick a port.", chartIcon
 	if focus.GetType() == "Pirate" || focus.GetName() == "" && ViewType == world.ViewTypeMainMap && gs.pirateClosing() && gs.pirateRange() <= hullRange {
 		title, detail, note = gs.pirateLookout()
+		if hint := gs.navyHint(); hint != "" && gs.pirateClosing() {
+			note = hint
+		}
 		icon = spyglassIcon
 	} else if focus.GetName() != "" {
 		icon = spyglassIcon

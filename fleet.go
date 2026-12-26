@@ -300,6 +300,9 @@ func (gs *GameState) collectSloop() {
 
 // Trading ships move before the sloop, so check their final positions.
 func (gs *GameState) sloopBlocked(next common.Coordinates) bool {
+	if gs.navy != nil && gs.navy.GetPos() == next {
+		return true
+	}
 	if gs.pirate != nil && gs.pirate.Ship.GetPos() == next {
 		return true
 	}

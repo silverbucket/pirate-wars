@@ -113,6 +113,22 @@ partners change every six months. The Pirate league stays neutral.
   flag for +10 standing. This can pay alongside a bounty. Three proven
   prizes or rescues and +60 standing earn the title Harbour Protector.
 
+### Sailing for help
+
+Look for the anchor pennant. At +60 standing, a state and its current
+defensive partner can send a ship to your aid. A hostile harbour will
+still turn you away. Check **Flags (F)** for the next alliance change.
+
+When Crane gives chase, steer towards a friendly harbour. The watch needs
+a clear view of both ships within nine tiles of its station and a free
+berth to launch. Get within four tiles of the patrol to shake him off.
+The escort follows for up to 60 ticks within station waters. It cannot
+join a duel already underway.
+
+Patrols also defend their own merchants and their partner’s merchants.
+If your escort sees you demand cargo from one, it withdraws and takes
+the report home.
+
 ### Safe passage
 
 After a surrender, **G** releases the whole shipment. The demand

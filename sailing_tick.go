@@ -44,6 +44,10 @@ func (m *GameState) resolveSailingTick() {
 		m.movePirate(occupancy)
 	}
 	m.exchangeMail(m.npcs.PortCalls())
+	m.navyTick()
+	if m.navy != nil {
+		occupancy = m.buildOccupancy()
+	}
 	m.expireReceipts()
 	m.traderContact()
 	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
@@ -86,6 +90,9 @@ func (m *GameState) resolveContacts(before float64, occupancy sailing.Occupancy)
 // buildOccupancy indexes every ship by cell so a tick can detect collisions.
 func (m *GameState) buildOccupancy() sailing.Occupancy {
 	ships := make(map[string]common.Coordinates)
+	if m.navy != nil {
+		ships[navyID] = m.navy.GetPos()
+	}
 	if m.pirate != nil {
 		ships[m.pirate.Ship.GetID()] = m.pirate.Ship.GetPos()
 	}
@@ -139,7 +146,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 			m.setNotice("Trading sloop alongside · Give way")
 			return
 		}
-		if occupantID == cutterID || m.pirate != nil && occupantID == m.pirate.Ship.GetID() {
+		if occupantID == navyID || occupantID == cutterID || m.pirate != nil && occupantID == m.pirate.Ship.GetID() {
 			return
 		}
 		m.alongsideNpcID = occupantID

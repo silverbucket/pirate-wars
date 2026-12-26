@@ -20,7 +20,9 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 [WP-4](evidence/wp-4-friends.md) applies infamy at first filing and a national penalty when the injured flag hears. Ships relay verdicts through neutral ports. Hostile harbours offer restitution or a free passage carrying an apology. Traders remember rescues, releases and seizures separately from their flag. A friend can feed you even when the harbour turns you away.
 
-[WP-5](evidence/wp-5-letters.md) separates the bounty for a shipment from the letter permitting one demand. The four states publish campaign, truce and partner dates. The league stays neutral. Licensed prizes and rescues count towards Harbour Protector. Naval protection follows in WP-6. The patent’s inspection privilege needs a working blockade.
+[WP-5](evidence/wp-5-letters.md) separates the bounty for a shipment from the letter permitting one demand. The four states publish campaign, truce and partner dates. The league stays neutral. Licensed prizes and rescues count towards Harbour Protector. The patent’s inspection privilege needs a working blockade.
+
+[WP-6](evidence/wp-6-escort.md) sends one naval patrol against the one active pirate. Its station protects home and allied merchants, plus captains with +60 locally or with the current partner unless the station is hostile. A patrol can witness a demand, break off an escort and carry testimony back. Hostile entry fines still use the existing patrol chase. Blockades and inspection orders belong to WP-8.
 
 The table records the starting point at `cdf1eaf`. Paths start at the repository root.
 

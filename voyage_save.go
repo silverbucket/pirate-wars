@@ -29,6 +29,7 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Navy          *navySave `json:",omitempty"`
 	Offices       offices
 	Petition      petition
 	Regard        map[string]relationship
@@ -118,7 +119,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
 		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(),
-		Pirate:   gs.savePirate(),
+		Pirate: gs.savePirate(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
@@ -423,6 +424,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 	} else if s.ChaseTicks != 0 || s.PatrolFlag != "" {
+		return nil, errInvalidVoyage
+	}
+	if !gs.restoreNavy(s.Navy) {
 		return nil, errInvalidVoyage
 	}
 	if gs.company.oldDuty != "" && gs.company.helmsman() == nil {
