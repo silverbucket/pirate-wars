@@ -70,7 +70,7 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	keys("Enter")
 	reward := gs.job.reward
 	heading, detail := gs.letterBudget()
-	if !strings.Contains(heading, fmt.Sprintf("Wages 6g · Food 2g · Net %+dg", reward-8)) || !strings.Contains(detail, "No cargo space needed") {
+	if !strings.Contains(heading, fmt.Sprintf("Wages 6g · Food 2g · Net %+dg", reward-8)) || !strings.Contains(detail, "1g per crate at peak") {
 		t.Fatalf("untrained offer %s %s", heading, detail)
 	}
 	keys("J", "M", "Up", "1", "B", "Escape")
@@ -85,7 +85,7 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	gs.stores.Arrears = 4
 	gs.stores.Portions = rationPortions
 	keys("U", "Escape")
-	if heading, _ := gs.letterBudget(); !strings.Contains(heading, fmt.Sprintf("Wages 10g · Food 0g · Net %+dg", reward-10)) {
+	if heading, _ := gs.letterBudget(); !strings.Contains(heading, fmt.Sprintf("Wages 10g · Food 0g · Net %+dg", reward-11)) {
 		t.Fatal(heading)
 	}
 	gs.letterPassage = passageEstimate{}

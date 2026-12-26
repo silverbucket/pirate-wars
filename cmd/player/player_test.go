@@ -46,7 +46,7 @@ func TestDepartureRejectsSingleChannel(t *testing.T) {
 	if !independentExits(open, ports, start, home.GetID()) {
 		t.Fatal("rejected second lane")
 	}
-	c := town.NewTownForTest(common.Coordinates{X: 130, Y: 9}, cfg)
+	c := town.NewTownForTest(common.Coordinates{X: 105, Y: 9}, cfg)
 	if independentExits(open, town.TestTownsWith(home, a, c), start, home.GetID()) {
 		t.Fatal("both ports produce the same goods")
 	}

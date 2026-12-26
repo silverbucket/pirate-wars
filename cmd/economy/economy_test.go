@@ -37,7 +37,7 @@ func TestBuySellUpdatesGoldAndStock(t *testing.T) {
 	sellPrice := market.SellPrice(GoodRum, cfg)
 	currentBuy := market.BuyPrice(GoodRum)
 	if sellPrice != currentBuy*cfg.SellPercent/100 {
-		t.Fatalf("sell price = %d, want %d (80%% of buy %d)", sellPrice, currentBuy*cfg.SellPercent/100, currentBuy)
+		t.Fatalf("sell price = %d, want %d (90%% of buy %d)", sellPrice, currentBuy*cfg.SellPercent/100, currentBuy)
 	}
 
 	sold := SellToTown(&market, &cargo, &gold, cfg, GoodRum, 2)
@@ -97,10 +97,10 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.StartingGold != 50 {
 		t.Fatalf("starting_gold = %d, want 50", cfg.StartingGold)
 	}
-	if cfg.SellPercent != 80 {
-		t.Fatalf("sell_percent = %d, want 80", cfg.SellPercent)
+	if cfg.SellPercent != 90 {
+		t.Fatalf("sell_percent = %d, want 90", cfg.SellPercent)
 	}
-	if cfg.PriceBandLowPercent != 65 || cfg.PriceBandHighPercent != 135 {
-		t.Fatalf("price bands = %d/%d, want 65/135", cfg.PriceBandLowPercent, cfg.PriceBandHighPercent)
+	if cfg.PriceBandLowPercent != 50 || cfg.PriceBandHighPercent != 155 {
+		t.Fatalf("price bands = %d/%d, want 50/155", cfg.PriceBandLowPercent, cfg.PriceBandHighPercent)
 	}
 }

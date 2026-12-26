@@ -30,8 +30,8 @@ func (gs *GameState) lotValue(market economy.TownMarket, good economy.Good) int 
 	return gold
 }
 
-// A courier can slip one lot past the quay. Only cargo brought in with
-// the letter qualifies. Leaving port or selling the lot ends the offer.
+// A letter no longer arranges this sale. Keep the settlement separate
+// for a future tavern agreement.
 func (gs *GameState) contrabandRow() (overlayRow, bool) {
 	if gs.contrabandOpen {
 		good := gs.dockTown.Industry().Demand
@@ -46,14 +46,7 @@ func (gs *GameState) contrabandRow() (overlayRow, bool) {
 		}
 		return row, true
 	}
-	if gs.job.destination == "" || gs.job.due != 0 {
-		return overlayRow{}, false
-	}
-	dest := gs.towns.GetByID(gs.job.destination)
-	good := dest.Industry().Demand
-	return overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(good),
-		text:    fmt.Sprintf("Smuggle %d %s to %s", contrabandLot, good.Label(), dest.GetName()),
-		subtext: fmt.Sprintf("Arrive with all three goods and the letter. The tavern offers about %dg. Customs may fine you.", gs.lotValue(*dest.Market(), good)+contrabandPremium)}, true
+	return overlayRow{}, false
 }
 
 func (gs *GameState) smuggle() {

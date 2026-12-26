@@ -34,7 +34,8 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	gs.stores.Food = 4
 	home := berthAtFlag(t, gs, "English")
 	n := stageFreight(t, gs, economy.GoodRum, 14)
-	home.Market().SetStock(economy.GoodCloth, 30, gs.economyCfg)
+	home.Market().SetStock(economy.GoodCloth, 38, gs.economyCfg)
+	home.Market().SetStock(economy.GoodPowder, 0, gs.economyCfg)
 	gs.towns.GetByID(n.Passage().Origin).Market().SetStock(economy.GoodCloth, 0, gs.economyCfg)
 	keys("H", "D")
 	ship := gs.hailedTrader()

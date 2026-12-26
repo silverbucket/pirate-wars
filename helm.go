@@ -370,12 +370,12 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				note = gs.contractLabel()
 			} else if alongside || gs.markedLead.Summary != "" || gs.markedLead.Quote != "" {
 				if !alongside {
-					detail += fmt.Sprintf(" · %dg", gs.job.reward)
+					detail += fmt.Sprintf(" · %dg", gs.letterPayout(gs.job))
 				} else {
-					detail += fmt.Sprintf(" · Letter %dg", gs.job.reward)
+					detail += fmt.Sprintf(" · Letter %dg", gs.letterPayout(gs.job))
 				}
 			} else {
-				note = fmt.Sprintf("Letter delivery · %d gold", gs.job.reward)
+				note = fmt.Sprintf("Letter delivery · %d gold", gs.letterPayout(gs.job))
 			}
 		}
 		note = gs.approachNote(port.GetFlag(), note)

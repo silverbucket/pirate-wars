@@ -104,7 +104,7 @@ func TestFirstVoyage(t *testing.T) {
 		name  string
 		toast bool
 		gold  int
-	}{{"rum", true, 56}, {"gold", false, 62}} {
+	}{{"rum", true, 60}, {"gold", false, 62}} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := startFirstCareer(t)
 			gs := p.gs
@@ -112,6 +112,12 @@ func TestFirstVoyage(t *testing.T) {
 			purse := gs.hold.Gold
 			p.keys("J", "W")
 			reward := gs.job.reward
+			if reward != 8 {
+				t.Fatalf("first letter offers %dg, want 8g", reward)
+			}
+			if tc.toast {
+				reward--
+			}
 			if gs.scene.Kind != wordScene {
 				t.Fatal("Hailey said nothing")
 			}
@@ -127,7 +133,7 @@ func TestFirstVoyage(t *testing.T) {
 			if ViewType != world.ViewTypeDock || h.FavorDone != tc.toast {
 				t.Fatalf("answer lost: view %v toast %v", ViewType, h.FavorDone)
 			}
-			if tc.toast && gs.hold.Gold != purse-6 {
+			if tc.toast && gs.hold.Gold != purse-2 {
 				t.Fatalf("rum cost %d", purse-gs.hold.Gold)
 			}
 			p.keys("N")

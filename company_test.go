@@ -48,7 +48,7 @@ func TestQuartermasterFindsASecondLetter(t *testing.T) {
 	}
 	press("O")
 	remote := gs.job
-	if remote.destination == "" || remote.destination == local.destination || remote.steps < local.steps || remote.reward != 8+remote.steps/10-gs.company.hero(0).Share {
+	if remote.destination == "" || remote.destination == local.destination || remote.steps < local.steps || remote.reward != min(10, 4+remote.steps/11)-gs.company.hero(0).Share {
 		t.Fatalf("no choice of letters: %+v / %+v", local, remote)
 	}
 	press("O")

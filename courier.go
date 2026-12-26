@@ -11,7 +11,8 @@ type courierJob struct {
 	destination string
 	steps       int
 	reward      int
-	broker      int // Home + 1 of the Quartermaster who found it, or zero for the harbourmaster's own.
+	broker      int  // Home + 1 of the Quartermaster who found it, or zero for the harbourmaster's own.
+	legacy      bool // Previously signed fixed-rate contracts retain their agreed terms.
 	accepted    bool
 	due         int
 }
@@ -27,7 +28,7 @@ func (gs *GameState) updateCourier() {
 			return
 		}
 		defer gs.recognizeAmbition(gs.careerProgress())
-		gs.courierPaid = gs.job.reward
+		gs.courierPaid = gs.letterPayout(gs.job)
 		gs.hold.Gold += gs.courierPaid
 		gs.happened(Deed{Kind: deliveredLetter, Actor: gs.player.GetID(), Port: gs.job.destination, Flag: gs.dockTown.GetFlag(), Amount: gs.courierPaid})
 		if gs.job.broker != 0 && gs.job.broker == gs.company.Command.ID {
@@ -44,6 +45,7 @@ func (gs *GameState) updateCourier() {
 		}
 	}
 	gs.job = courierJob{}
+	gs.post.Peak = 0
 	if gs.world == nil || gs.player == nil || gs.towns == nil {
 		return
 	}
@@ -69,7 +71,7 @@ func (gs *GameState) selectOffer() {
 var letterFinders = [2]assignment{navigator, quartermaster}
 
 func (gs *GameState) otherLetter() (courierJob, bool) {
-	if gs.job.accepted || gs.company.holder(quartermaster) == nil || gs.offers[1].destination == "" {
+	if gs.job.accepted || gs.company.holder(quartermaster) == nil || gs.offers[1].destination == "" || gs.offers[1].reward <= 0 {
 		return courierJob{}, false
 	}
 	if gs.job.broker != 0 {
@@ -89,7 +91,7 @@ func (gs *GameState) refreshLetters() {
 		return
 	}
 	gs.job = gs.offers[1]
-	if gs.job.broker == 0 {
+	if gs.job.broker == 0 || gs.job.reward <= 0 {
 		gs.job = gs.offers[0]
 	}
 	gs.estimateLetter()
@@ -105,9 +107,9 @@ func (gs *GameState) switchLetter() {
 func (gs *GameState) newLetter(destination string, steps int, duty assignment) courierJob {
 	h := gs.company.holder(quartermaster)
 	if duty != quartermaster || h == nil {
-		return letterQuote(destination, steps, navigator, 0)
+		return gs.letterQuote(destination, steps, navigator, 0)
 	}
-	job := letterQuote(destination, steps, duty, h.Share)
+	job := gs.letterQuote(destination, steps, duty, h.Share)
 	job.broker = h.Home + 1
 	return job
 }
@@ -119,8 +121,11 @@ func (gs *GameState) letterBroker() *officer {
 	return gs.company.person(gs.job.broker)
 }
 
-func letterQuote(destination string, steps int, duty assignment, share int) courierJob {
-	reward := 8 + steps/10
+func (gs *GameState) letterQuote(destination string, steps int, duty assignment, share int) courierJob {
+	reward := gs.grossLetter(steps)
+	if reward == 0 {
+		return courierJob{}
+	}
 	if duty == quartermaster {
 		reward -= share
 	}
@@ -128,11 +133,22 @@ func letterQuote(destination string, steps int, duty assignment, share int) cour
 }
 
 func (j courierJob) mark() tavern.Rumor {
-	return tavern.Rumor{TownID: j.destination, Text: fmt.Sprintf("Sealed letter. Dock to collect %d gold.", j.reward)}
+	if j.legacy {
+		return tavern.Rumor{TownID: j.destination, Text: fmt.Sprintf("Sealed letter. Dock to collect %d gold.", j.reward)}
+	}
+	return tavern.Rumor{TownID: j.destination, Text: "Sealed letter. Dock to collect payment."}
 }
 
 func (gs *GameState) takeLetter() {
 	if !gs.job.accepted {
+		if gs.job.destination == "" || gs.job.reward <= 0 {
+			return
+		}
+		gross := gs.grossLetter(gs.job.steps)
+		if gross < gs.job.reward {
+			return
+		}
+		gs.post = postAccount{Spent: postCapacity - gs.postPoints() + gross*pointsPerGold, Updated: gs.clock.CurrentTick(), Peak: gs.letterLoad()}
 		duty := assignment("")
 		if gs.job.broker != 0 {
 			duty = quartermaster
@@ -159,15 +175,16 @@ func (gs *GameState) estimateLetter() {
 
 func (gs *GameState) letterBudget() (string, string) {
 	p := gs.letterPassage
-	if !p.Valid {
-		if !gs.job.accepted && gs.job.steps > 0 {
-			return "No time estimate", fmt.Sprintf("Shortest route %d tiles · No cargo space needed", gs.job.steps)
-		}
-		return "Sealed orders · No route estimate", "No cargo space needed"
+	terms := fmt.Sprintf("%dg less 1g per crate at peak · Min 1g", gs.job.reward)
+	if gs.job.legacy {
+		terms = fmt.Sprintf("Fixed pay · %dg", gs.job.reward)
 	}
-	detail := fmt.Sprintf("Planned route %d tiles · No cargo space needed", p.Steps)
+	if !p.Valid {
+		return "No time estimate", fmt.Sprintf("Shortest route %d tiles · %s", gs.job.steps, terms)
+	}
+	detail := fmt.Sprintf("%d tiles · %s", p.Steps, terms)
 	food := foodPrice * gs.rationsFor(p.Meals)
-	net := gs.job.reward - p.Wages - food
+	net := gs.letterPayout(gs.job) - p.Wages - food
 	heading := fmt.Sprintf("%s · Wages %dg · Food %dg · Net %+dg", capitalized(p.span()), p.Wages, food, net)
 	return heading, detail
 }
@@ -195,13 +212,16 @@ func (gs *GameState) courierRows() []overlayRow {
 		})
 	}
 	if gs.job.destination == "" {
+		if gs.postPoints() < pointsPerGold {
+			rows = append(rows, overlayRow{kind: rowCallout, icon: letterIcon, text: gs.postNotice()})
+		}
 		return rows
 	}
 	port := gs.towns.GetByID(gs.job.destination)
 	title := fmt.Sprintf("Deliver a letter to %s", port.GetName())
 	heading, detail := gs.letterBudget()
 	label := "Take letter (J)"
-	badge := fmt.Sprintf("+%dg", gs.job.reward)
+	badge := fmt.Sprintf("+%dg", gs.letterPayout(gs.job))
 	badgeFg := colorGood
 	badgeBg := colorGoodBg
 	badgeEd := colorGoodEdge
@@ -212,7 +232,7 @@ func (gs *GameState) courierRows() []overlayRow {
 			detail = gs.contractLabel()
 		}
 		label = "Mark destination (J)"
-		badge = fmt.Sprintf("Aboard · %dg", gs.job.reward)
+		badge = fmt.Sprintf("Aboard · %dg", gs.letterPayout(gs.job))
 		if gs.markedLead.TownID == gs.job.destination {
 			badge += " · Marked"
 		}
@@ -235,9 +255,9 @@ func (gs *GameState) courierRows() []overlayRow {
 		name := gs.towns.GetByID(other.destination).GetName()
 		h := gs.company.holder(quartermaster)
 		row.height = 104
-		note := fmt.Sprintf("%s has one to %s · %dg after a %dg share", h.Name, name, other.reward, h.Share)
+		note := fmt.Sprintf("%s has one to %s · %dg after a %dg share", h.Name, name, gs.letterPayout(other), h.Share)
 		if gs.job.broker != 0 {
-			note = fmt.Sprintf("The harbourmaster has one to %s · %dg", name, other.reward)
+			note = fmt.Sprintf("The harbourmaster has one to %s · %dg", name, gs.letterPayout(other))
 		}
 		return append(rows, row, overlayRow{kind: rowCallout, height: 44, text: note, buttons: []overlayAction{{label: "Other letter (O)", style: btnInfo, do: gs.switchLetter}}})
 	}

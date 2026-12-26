@@ -695,9 +695,18 @@ rations used. A second figure includes buying a missing favor item to
 train your navigator. Sailing manually skips that purchase. Weather,
 detours and changes to your watch can move the actual cost.
 
-Press **J** to accept a letter and mark its destination. The price is fixed and the letter takes no cargo
-space. Dock at the named port to collect payment. You can carry one letter at a
-time. Clearing the mark or following a tavern lead keeps the letter aboard.
+At the merchant, press **D** to compare nearby buyers. **1**, **2** or **3**
+marks a destination and selects five crates. Check the second bid if a rival
+is headed there. **B** buys only. **N** buys and sails with a trained
+navigator when the route is clear. Reports age while you sail.
+
+Press **J** to accept one letter and mark its destination. Dock at the named
+port to collect payment. The post starts with 10g and replenishes 7g per month
+up to 10g across all ports. Signing reserves the full offer, including any
+Quartermaster share. The letter takes no cargo space. Each crate in your
+largest load since signing reduces your payment by 1g, down to a minimum
+of 1g. Selling or storing the load keeps that deduction. Clearing the mark
+or following a tavern lead keeps the letter aboard.
 
 All menus pause the voyage. In open water, **F** accelerates the entire
 simulation. Steering, adjusting sail, opening a screen or pausing restores

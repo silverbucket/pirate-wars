@@ -12,6 +12,8 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [year-ashore.md](year-ashore.md) | TP-8 time ashore, delivery and reload checks | Before CA-4 |
 | [smaller-sea.md](smaller-sea.md) | ES-1 generation, the three zones and an opening encounter | Chart 3 |
 | [diversions.md](diversions.md) | ES-2 blocked passage and refused buyer, with two playable saves | Chart 3 |
+| [five-crates.md](five-crates.md) | ES-3 buyer reports, letter fees and a playable freight race | Chart 3 |
+| [es-3-crossings.md](es-3-crossings.md) | ES-3 freight and mail over 18 crossings and 300 months | 40 matched starts |
 | [economy-prototype.md](economy-prototype.md) | Smaller sea, regional trade, income by livelihood | Starting point for [03](../03-economy-ships.md) |
 | [crew-events-prototype.md](crew-events-prototype.md) | Interrupting sea events, with full event text | Starting point for [04](../04-crew.md) |
 | [first-session.md](first-session.md) | Opening, interface load, playtest protocol | Hailey's opening survives in [05](../05-career.md) |

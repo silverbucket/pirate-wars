@@ -10,9 +10,9 @@ func TestRegionalIndustry(t *testing.T) {
 	cfg := economy.DefaultConfig()
 	ports := TestTownsWith(
 		NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg),
-		NewTownForTest(common.Coordinates{X: 79, Y: 79}, cfg),
-		NewTownForTest(common.Coordinates{X: 80, Y: 1}, cfg),
-		NewTownForTest(common.Coordinates{X: 80, Y: 80}, cfg))
+		NewTownForTest(common.Coordinates{X: 35, Y: 35}, cfg),
+		NewTownForTest(common.Coordinates{X: 36, Y: 1}, cfg),
+		NewTownForTest(common.Coordinates{X: 36, Y: 36}, cfg))
 	for i := range ports.list {
 		p := &ports.list[i]
 		for _, g := range economy.AllGoods {
@@ -20,7 +20,7 @@ func TestRegionalIndustry(t *testing.T) {
 		}
 	}
 	ports.AdvanceMarkets(cfg)
-	for i, want := range [][3]int{{13, 19, 16}, {13, 19, 16}, {16, 13, 19}, {19, 16, 13}} {
+	for i, want := range [][3]int{{2, 30, 16}, {2, 30, 16}, {16, 2, 30}, {30, 16, 2}} {
 		m := ports.list[i].Market()
 		for g, n := range want {
 			good := economy.Good(g)

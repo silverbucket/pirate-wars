@@ -172,11 +172,14 @@ func (gs *GameState) quayScreen() overlayScreen {
 			if gs.letterPassage.Valid {
 				about = capitalized(gs.letterPassage.span()) + " at sea"
 			}
-			add(dockPageMenu, letterIcon, "A letter for "+port, about+". Paid when you arrive.", "Take it (J)", gs.takeLetter)
-			rows[len(rows)-1].badge = fmt.Sprintf("+%dg", gs.job.reward)
+			add(dockPageMenu, letterIcon, "A letter for "+port, about+" · −1g per crate at peak, min 1g.", "Take it (J)", gs.takeLetter)
+			rows[len(rows)-1].badge = fmt.Sprintf("+%dg", gs.letterPayout(gs.job))
 		} else {
-			rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: letterIcon, text: "Letter aboard for " + port, subtext: fmt.Sprintf("Worth %dg when you arrive.", gs.job.reward)})
+			rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: letterIcon, text: "Letter aboard for " + port, subtext: fmt.Sprintf("Worth %dg when you arrive.", gs.letterPayout(gs.job))})
 		}
+	}
+	if gs.job.destination == "" && gs.postPoints() < pointsPerGold {
+		rows = append(rows, overlayRow{kind: rowSection, text: gs.postNotice()})
 	}
 	if h, _ := gs.shipmate(); h != nil {
 		face := portraitIcon + menuIcon(gs.face(h.Home+1))

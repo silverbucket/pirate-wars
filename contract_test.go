@@ -21,7 +21,7 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 		}
 	}
 	keys("Enter", "M")
-	good := gs.towns.GetByID(gs.job.destination).Industry().Demand
+	good, _ := gs.contractTerms()
 	pay := 3 * gs.economyCfg.Price(good)
 	gs.merchantSel = int(good)
 	due := ((gs.job.steps + 23) / 24) * economy.TicksPerMonth
@@ -29,11 +29,18 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 	if gs.job.accepted {
 		t.Fatal("signed without the full cargo")
 	}
-	keys("B", "C", "C", "Escape", "Escape")
+	keys("B", "C", "C", "Escape")
+	if gs.job.accepted {
+		t.Fatal("merchant signed a bundled letter")
+	}
+	keys("J", "Escape")
+	// Import the signed terms of a pre-ES-3 letter.
+	gs.job.due = due
 	if !gs.job.accepted || gs.job.due != due || gs.markedPort() == nil {
 		t.Fatal("missing deadline or route")
 	}
 	snap := gs.snapshot()
+	snap.Post = nil
 	label := gs.contractLabel()
 	if !strings.HasSuffix(label, "Due "+dueDate(due)+", "+gs.daysLeft(due)+" left") {
 		t.Fatalf("contract reads %q", label)
@@ -76,5 +83,36 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 		if gs.hold.Gold != gold || gs.hold.Cargo.Amount(good) != left || market.Stock(good) != stock || gs.company.Deliveries != 1 {
 			t.Fatalf("incorrect settlement %+v: %v", tc, gs.history)
 		}
+	}
+}
+
+func TestLegacyContractKeepsOriginalDemand(t *testing.T) {
+	gs := crewVoyage(t, 1)
+	gs.handleKeyPress("Enter")
+	gs.takeLetter()
+	gs.closeDock()
+	save := gs.snapshot()
+	save.Post = nil
+	save.ContractDue = economy.TicksPerMonth
+	// Under the old 80-tile districts, this port demanded cloth.
+	save.Letter = "t026170"
+	save.LetterReward = 8 + save.Steps/10
+	save.Cargo[economy.GoodCloth] = contractLot
+	for range 2 {
+		restored, err := save.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs = restored
+		save = gs.snapshot()
+	}
+	dest := gs.towns.GetByID(save.Letter)
+	if dest.Industry().Demand != economy.GoodPowder {
+		t.Fatalf("need a changed port, got %v", dest.Industry())
+	}
+	stock := dest.Market().Stock(economy.GoodCloth)
+	gs.enterDock(dest)
+	if gs.courierPaid != save.LetterReward || gs.hold.Cargo.Total() != 0 || dest.Market().Stock(economy.GoodCloth) != stock+contractLot {
+		t.Fatalf("legacy terms changed: %s", gs.contractResult)
 	}
 }

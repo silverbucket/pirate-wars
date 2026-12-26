@@ -82,6 +82,12 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 		t.Fatal("captain never came alongside after reload")
 	}
 	before := gs.snapshot()
+	// The captain can now sail empty. Give both demand cases a divisible cargo.
+	for i := range before.Traders {
+		if before.Traders[i].Ship.ID == id {
+			before.Traders[i].Amount = 4
+		}
+	}
 	morale := gs.stores.Morale
 	keys("H", "Escape")
 	reload(gs.snapshot())
@@ -90,6 +96,8 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 		t.Fatal("expected exactly one reunion toast")
 	}
 	betrayal := before
+	company := *before.Company
+	betrayal.Company = &company
 	betrayal.Company.Former.Hero.Vouched = true
 	betrayal.Company.Former.Hero.Promise = payPromise{State: resented}
 	reload(betrayal)

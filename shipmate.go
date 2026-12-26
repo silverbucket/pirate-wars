@@ -180,7 +180,7 @@ func (gs *GameState) wreckOpenedPage() scenePage {
 	if gs.job.accepted {
 		port := gs.towns.GetByID(gs.job.destination).GetName()
 		p.choices = []sceneChoice{
-			{id: "sail", label: "Make for " + port, note: fmt.Sprintf("The letter pays %dg", gs.job.reward), stay: true, do: func() {
+			{id: "sail", label: "Make for " + port, note: fmt.Sprintf("The letter pays %dg", gs.letterPayout(gs.job)), stay: true, do: func() {
 				gs.leaveScene()
 				gs.sailWithLetter()
 			}},
