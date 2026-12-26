@@ -13,6 +13,7 @@ func TestAfterWatch(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthByDiver(t, gs)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)

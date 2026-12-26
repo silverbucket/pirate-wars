@@ -29,7 +29,6 @@ func TestFollowFlagship(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
 	gs.company.Officers[0].XP = 1
 	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
@@ -44,7 +43,7 @@ func TestFollowFlagship(t *testing.T) {
 		gs.processTick()
 	}
 	reload(gs.snapshot())
-	for range 90 {
+	for range 500 {
 		if !gs.course.Active {
 			break
 		}
@@ -54,7 +53,7 @@ func TestFollowFlagship(t *testing.T) {
 		}
 	}
 	port := gs.adjacentDockTown()
-	if port == nil || port.GetName() != "Old Lantern" || !gs.fleet.AtSea || len(gs.fleet.Route) < 2 {
+	if port == nil || port != gs.markedPort() || !gs.fleet.AtSea || len(gs.fleet.Route) < 2 {
 		t.Fatal("sloop should still be following")
 	}
 	lag := gs.snapshot()

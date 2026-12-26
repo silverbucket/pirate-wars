@@ -78,7 +78,7 @@ func (gs *GameState) duelButtons() []button {
 					style = btnPrimary
 				}
 			}
-		case "Opening", "Rival", "Crown Reef voyage":
+		case "Opening", "Rival", "Harbour battle":
 			if d.underway() {
 				continue
 			}

@@ -168,8 +168,12 @@ func (e careerEntry) summary() string {
 	return fmt.Sprintf("Captain %s   ·   %s   ·   %dg", e.name(), e.Date, e.Gold)
 }
 
+const classicNotice = "Open this 800×800 career in Pirate Wars Classic. Your file is safe."
+
 func (e careerEntry) detail() string {
 	switch {
+	case !e.loads && e.Chart == 2:
+		return classicNotice
 	case !e.loads && (e.Format > saveFormat || e.Chart != voyageVersion) && e.Build != "":
 		return "Sails in version " + e.Build + ". This version can't open it. Your file is safe."
 	case !e.loads && e.Chart != 0 && e.Chart != voyageVersion:
@@ -267,7 +271,11 @@ func (gs *GameState) importFiles(files fs.FS) {
 		case errors.Is(err, errAlreadyHere):
 			gs.setNotice("That career is already here.")
 		case errors.Is(err, errIncompatible):
-			gs.setNotice("This version can't open that career. Your file is safe.")
+			if h, _ := readHeader(data); h.Chart == 2 {
+				gs.setNotice(classicNotice)
+			} else {
+				gs.setNotice("This version can't open that career. Your file is safe.")
+			}
 		case errors.Is(err, errInvalidVoyage):
 			gs.setNotice("That isn't a career this game can read.")
 		default:

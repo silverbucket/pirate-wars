@@ -24,7 +24,7 @@ func openSea(t *testing.T) (*GameState, *npc.Npc) {
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.paused = false
-	at := common.Coordinates{X: 400, Y: 400}
+	at := common.Coordinates{X: common.WorldRows / 2, Y: common.WorldCols / 2}
 	for x := at.X - 25; x <= at.X+25; x++ {
 		for y := at.Y - 25; y <= at.Y+25; y++ {
 			gs.world.SetPositionType(common.Coordinates{X: x, Y: y}, common.TerrainTypeDeepWater)

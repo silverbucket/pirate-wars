@@ -23,9 +23,7 @@ func TestClashNeedsConsentAndSurvivesReload(t *testing.T) {
 		}
 	}
 	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "2", "K")
-	for range 577 {
-		gs.processTick()
-	}
+	stageTrader(t, gs, 11)
 	keys("H", "J", "D", "Escape")
 	if gs.flagship.H != 100 || gs.notoriety != 1 || gs.company.holder(gunner) == nil {
 		t.Fatal("refusal or dismissal triggered combat")

@@ -175,15 +175,38 @@ func (ts *Towns) hasFreeBerth(c common.Coordinates, chart *world.MapView) bool {
 	return false
 }
 
+func (ts *Towns) clearApproach(c common.Coordinates, chart *world.MapView) bool {
+	for _, other := range ts.list {
+		p := other.GetPos()
+		if max(p.X-c.X, c.X-p.X, p.Y-c.Y, c.Y-p.Y) < 26 {
+			return false
+		}
+	}
+	rays := 0
+	for _, dir := range common.Directions {
+		p := c
+		for step := 1; step <= 6; step++ {
+			p = common.AddDirection(p, dir)
+			if !chart.InOcean(p) {
+				break
+			}
+			if step == 6 {
+				rays++
+			}
+		}
+	}
+	return rays >= 3
+}
+
 func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *randv2.Rand) *Towns {
 	ts := Towns{
 		logger: logger,
 		list:   []Town{},
 	}
-	for len(ts.list) < common.TotalTowns {
+	for attempt := 0; attempt < 20000 && len(ts.list) < common.TotalTowns; attempt++ {
 		c := common.RandomPosition(rng)
 		if c.X <= 1 || c.Y <= 1 || world.GetPositionType(c) != common.TerrainTypeBeach ||
-			!world.IsAdjacentToOcean(c) || !ts.hasFreeBerth(c, world) {
+			!world.IsAdjacentToOcean(c) || !ts.hasFreeBerth(c, world) || !ts.clearApproach(c, world) {
 			continue
 		}
 		town := ts.CreateTown(c, world, cfg)
@@ -194,8 +217,11 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		ts.logger.Infof("[%v] Town created at %v", town.id, c)
 		ts.list = append(ts.list, town)
 	}
+	if len(ts.list) != common.TotalTowns {
+		return nil
+	}
 	// Assign names after placement so changing the list cannot move a port.
-	names := [common.TotalTowns]string{
+	names := [...]string{
 		"Saltwind", "Heron Bay", "Old Lantern", "Port Marigold", "Santa Luz",
 		"Blackwater", "Copper Key", "Tern Haven", "Port Cinder", "Gull Point",
 		"Rose Cay", "Rum Harbour", "Pearl Reach", "Needle Rock", "Windward",
@@ -203,7 +229,7 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		"Red Bluff", "Port Indigo", "Silver Sound", "Driftwood", "Moon Key",
 		"Coral Gate", "Sable Cove", "Cape Finch", "Palmwater", "Port Ember",
 	}
-	for i, index := range rng.Perm(len(names)) {
+	for i, index := range rng.Perm(len(names))[:len(ts.list)] {
 		ts.list[i].name = names[index]
 	}
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))

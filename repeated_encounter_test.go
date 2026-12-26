@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// Three traders pass the starting berth on seed 42. Let the clock run so
+// Stage three successive shipments. Let the clock run so
 // the second refusal depends on the injuries still healing after a month.
 func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 	old := ViewType
@@ -34,6 +34,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 	}
 	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
 	waitUntil(t, 577)
+	stageTrader(t, gs, 11)
 	keys("H", "D", "B", "C", "Escape")
 	if gs.company.Wounded != 3 || gs.company.readyHands() != 8 || gs.hold.Cargo.Total() != 5 || gs.notoriety != 3 {
 		t.Fatal("expected three injuries and five cloth after first boarding")
@@ -56,6 +57,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 				givePost(gs, 1, gunner)
 			}
 			waitUntil(t, 864)
+			stageTrader(t, gs, 7)
 			keys("H", "D")
 			ship := gs.hailedTrader()
 			if ship == nil || ship.TraderHands() != 9 || ship.Response() != npc.Refused || !gs.canBoard() || !gs.canClash() {
@@ -88,6 +90,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 
 			// The same stronger ship now faces a watch of either seven or nine.
 			waitUntil(t, 938)
+			stageTrader(t, gs, 14)
 			keys("H", "D")
 			ship = gs.hailedTrader()
 			if ship == nil || ship.TraderHands() != 13 || ship.Response() != npc.Refused {

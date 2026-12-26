@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"image/color"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/gfx"
@@ -18,8 +19,8 @@ func (gs *GameState) chartWaterBounds() image.Rectangle {
 	return r
 }
 
-// One chart pixel can cover multiple tiles. Pick the first tile that
-// chartPoint projects to this pixel. The arrow keys allow exact corrections.
+// Each tile covers several chart pixels. Invert the rounded-down tile
+// edges in chartPoint, including the last pixel before the map border.
 func (gs *GameState) tapChart(p image.Point) bool {
 	if port := gs.chartPortAt(p); port != nil {
 		gs.preview = nil
@@ -44,8 +45,8 @@ func (gs *GameState) tapChart(p image.Point) bool {
 	}
 	d := p.Sub(r.Min)
 	at := common.Coordinates{
-		X: (d.X*common.WorldCols + r.Dx() - 1) / r.Dx(),
-		Y: (d.Y*common.WorldRows + r.Dy() - 1) / r.Dy(),
+		X: ((d.X+1)*common.WorldCols - 1) / r.Dx(),
+		Y: ((d.Y+1)*common.WorldRows - 1) / r.Dy(),
 	}
 	gs.chartCursor = &at
 	if !gs.checkDigSite(at, &p) {
@@ -165,7 +166,7 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		gs.drawPassages(dst, cx)
 		return
 	}
-	compassIcon.draw(dst, cx-48, 28, 96)
+	gs.drawZoneKey(dst, cx)
 	drawTextCentered(dst, "Course", cx, 138, menuLabel, menuGold)
 	ornament(dst, cx, 178, 72)
 	drawTextCentered(dst, truncateText(gs.courseLabel(), sidePanelRect.Min.X-chart.Max.X-12, gfx.FaceHeading()), cx, 200, gfx.FaceHeading(), colorHeadingNeedle)
@@ -229,5 +230,33 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 			label, ink = "Land", colorDanger
 		}
 		drawTextCentered(dst, fmt.Sprintf("%s · %d, %d", label, at.X, at.Y), cx, 670, gfx.FaceMedium(), ink)
+	}
+}
+
+var zoneColors = [...]color.RGBA{homeWaters: colorGood, tradeLanes: colorHeadingNeedle, pirateWaters: colorDanger}
+
+func (gs *GameState) drawZoneKey(dst *ebiten.Image, cx int) {
+	label, at := "Your ship", gs.player.GetPos()
+	if gs.chartCursor != nil {
+		label, at = "Chart cursor", *gs.chartCursor
+		if !gs.survey.charted(at) {
+			at = surveySample(at)
+		}
+	} else if port := gs.markedPort(); port != nil {
+		label, at = "Marked port", port.GetPos()
+	}
+	selected := gs.zoneAt(at)
+	drawTextCentered(dst, label, cx, 20, gfx.FaceMedium(), menuGold)
+	for i, name := range []string{"Home waters", "Trade lanes", "Pirate waters"} {
+		y := 46 + i*25
+		zone := seaZone(i + 1)
+		ink := zoneColors[zone]
+		if zone == selected {
+			r := image.Rect(cx-73, y-2, cx+73, y+21)
+			fillRect(dst, r, colorGoodBg)
+			strokeRect(dst, r, ink)
+		}
+		drawDiamond(dst, float32(cx-57), float32(y+9), 4, ink)
+		drawTextFace(dst, name, cx-42, y, gfx.FaceMedium(), ink)
 	}
 }

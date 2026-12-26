@@ -95,8 +95,7 @@ func (n *Npc) SetTestState(name string, dest town.Town, good economy.Good, amoun
 }
 
 // Keep the two original draws per leg so market changes don't reroll
-// traffic. At sea on day one they describe cargo already aboard. In port
-// they set a preferred good for ties and a freight limit.
+// traffic. In port these set the preferred good for ties and a freight limit.
 func freightTerms(cfg economy.Config, rng *rand.Rand) (economy.Good, int) {
 	preferred := economy.AllGoods[rng.IntN(len(economy.AllGoods))]
 	limit := cfg.TraderCargoMin
@@ -189,62 +188,6 @@ func separatePorts(a, b town.Town, water func(common.Coordinates) bool) bool {
 		}
 	}
 	return true
-}
-
-func (ns *Npcs) createStartingTrader(towns *town.Towns, world *world.MapView, cfg economy.Config, ids *ship.Counter) {
-	// Keep the original route draws so unrelated ships retain their seeded
-	// names, cargo and destinations. Use the spare port if the first pair overlaps.
-	first, err := towns.GetRandomTown(ns.rng)
-	if err != nil {
-		return
-	}
-	second, _ := towns.GetRandomTown(ns.rng)
-	for attempt := 0; ; attempt++ {
-		spare, _ := towns.GetRandomTown(ns.rng)
-		if first.GetID() != spare.GetID() {
-			if !separatePorts(first, second, world.IsPassableByBoat) {
-				second = spare
-			}
-			if separatePorts(first, second, world.IsPassableByBoat) {
-				break
-			}
-		}
-		if attempt >= 18 {
-			return
-		}
-	}
-	_, _ = towns.GetRandomTown(ns.rng) // original final draw
-	pos := world.ReserveDeepWaterSpawn()
-	flag := common.GetRandomFlag(ns.rng)
-
-	npc := Npc{
-		eType:  "NPC",
-		vessel: ship.New(ship.Sloop),
-		logger: ns.logger,
-		name:   common.GenerateCaptainName(ns.rng),
-		flag:   flag.Name,
-		ship:   flag.Ship,
-		avatar: entities.CreateAvatarWithID(ids.Next(), pos, flag.Ship, flag.Color),
-		agenda: Agenda{
-			tradeTarget: 0,
-			tradeRoute:  []town.Town{first, second},
-		},
-	}
-	npc.traderGood, npc.traderAmount = freightTerms(cfg, ns.rng)
-	ns.logger.Infof("[%v] NPC created at %d, %d", npc.GetID(), pos.X, pos.Y)
-	ns.list = append(ns.list, npc)
-}
-
-func Init(towns *town.Towns, world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, rng *rand.Rand, ids *ship.Counter) *Npcs {
-	ns := Npcs{
-		rng:    rng,
-		logger: logger,
-	}
-	for i := 0; i < common.TotalNpcs; i++ {
-		ns.createStartingTrader(towns, world, cfg, ids)
-	}
-	logger.Infof("NPCs initialized: %d", len(ns.list))
-	return &ns
 }
 
 func (n *Npc) GetFacing() common.Facing {

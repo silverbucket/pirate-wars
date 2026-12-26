@@ -33,20 +33,15 @@ func TestIndependentTradingVoyage(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
 	gs.stores.Food = 8
 	gs.company.Officers[0].XP = 1
 	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
-	if gs.dockTown.GetName() != "Coral Gate" || gs.fleet.Port != gs.dockTown.GetID() {
+	if gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() {
 		t.Fatal("missing sloop")
 	}
-	for range gs.order.ports {
-		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
-			break
-		}
-		keys("Left")
-	}
+	keys("Left") // Longest passage from the home port.
+	destination := gs.order.ports[gs.order.index].Port.GetID()
 	gold := gs.hold.Gold
 	speed := gs.watchSailing().HullSpeed
 	keys("D")
@@ -57,17 +52,20 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	gs.company.helmsman().CaredBy[0] = true
 	hero := *gs.company.helmsman()
 	keys("D", "D", "R")
-	if gs.fleet.Units != 5 || gs.fleet.Good != economy.GoodRum || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != gold-passageCost || gs.towns.GetByID(gs.fleet.Destination).GetName() != "Port Indigo" {
+	if gs.fleet.Units != 5 || gs.fleet.Good != economy.GoodRum || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != gold-passageCost || gs.fleet.Destination != destination {
 		t.Fatal("incorrect dispatch")
 	}
 	if gs.company.Away != hero || gs.company.helmsman() != nil || gs.watchSailing().HullSpeed >= speed || gs.canHire(hero) {
 		t.Fatal("command did not vacate the watch")
 	}
 	keys("Escape", "Escape", "K", "P", "1", "K", "Enter", "J", "Escape", "N", "R")
-	for range 497 {
+	for range 500 {
+		if !gs.course.Active {
+			break
+		}
 		gs.processTick()
 	}
-	if port := gs.adjacentDockTown(); port == nil || port.GetName() != "Old Lantern" || len(gs.fleet.Route) == 0 {
+	if port := gs.adjacentDockTown(); port == nil || port != gs.markedPort() || port.GetID() == destination || len(gs.fleet.Route) == 0 {
 		t.Fatal("flagship and sloop should take separate routes")
 	}
 	// A change of command cannot undo the trust that launched a voyage.
@@ -128,7 +126,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	}
 	after := gs.snapshot()
 	reload(after)
-	checkReport("Waiting at Port Indigo")
+	checkReport("Waiting at " + dest.GetName())
 	gs.processTick()
 	if gs.hold.Gold != after.Gold || gs.towns.GetByID(gs.fleet.Destination).Market().Stock(economy.GoodRum) != dest.Market().Stock(economy.GoodRum) {
 		t.Fatal("duplicate settlement")
@@ -351,17 +349,11 @@ func TestSloopSurvey(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.surveyAround(gs.player.GetPos())
 	gs.hold.Gold = 120
 	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
 	gs.company.helmsman().PayTrust = 3
-	for range gs.order.ports {
-		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
-			break
-		}
-		keys("Left")
-	}
+	keys("Left") // Longest passage from the home port.
 	keys("D")
 	if gs.fleet.Destination != "" {
 		t.Fatal("empty trade accepted")

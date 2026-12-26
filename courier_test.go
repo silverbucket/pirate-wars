@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -64,23 +65,27 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
+	// Put the departure just before payday on a short crossing.
+	gs.clock = economy.ClockAt(2*economy.TicksPerMonth - 1)
 	keys("Enter")
+	reward := gs.job.reward
 	heading, detail := gs.letterBudget()
-	if !strings.Contains(heading, "Wages 6g · Food 4g · Net +6g") || !strings.Contains(detail, "No cargo space needed") {
+	if !strings.Contains(heading, fmt.Sprintf("Wages 6g · Food 2g · Net %+dg", reward-8)) || !strings.Contains(detail, "No cargo space needed") {
 		t.Fatalf("untrained offer %s %s", heading, detail)
 	}
 	keys("J", "M", "Up", "1", "B", "Escape")
+	balance := gs.hold.Gold
 	if _, after := gs.letterBudget(); after != detail {
 		t.Fatal("personal purchases changed the letter description")
 	}
 	keys("H", "K", "Enter", "F", "K", "Escape")
-	if gs.letterPassage != gs.estimatePassage(gs.plannedRoute(gs.job.destination)) || gs.job.reward != 16 || gs.hold.Gold != 43 {
+	if gs.letterPassage != gs.estimatePassage(gs.plannedRoute(gs.job.destination)) || gs.job.reward != reward || gs.hold.Gold != balance || balance >= gs.purse {
 		t.Fatal("quay should refresh the estimate while preserving fixed pay")
 	}
 	gs.stores.Arrears = 4
 	gs.stores.Portions = rationPortions
 	keys("U", "Escape")
-	if heading, _ := gs.letterBudget(); !strings.Contains(heading, "Wages 10g · Food 2g · Net +4g") {
+	if heading, _ := gs.letterBudget(); !strings.Contains(heading, fmt.Sprintf("Wages 10g · Food 0g · Net %+dg", reward-10)) {
 		t.Fatal(heading)
 	}
 	gs.letterPassage = passageEstimate{}

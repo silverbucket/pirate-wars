@@ -3,7 +3,6 @@ package main
 import (
 	"testing"
 
-	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 
@@ -17,7 +16,7 @@ func TestFleetPassesOccupiedBerth(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	ships := gs.npcs.GetList()
 	idle := make([]int, len(ships))
-	incoming := inboundCloth(t, gs)
+	incoming := inboundTrader(t, gs)
 	port, _ := incoming.DestinationTown()
 	delivered := false
 	for range 2000 {
@@ -42,11 +41,11 @@ func TestFleetPassesOccupiedBerth(t *testing.T) {
 	}
 }
 
-func inboundCloth(t *testing.T, gs *GameState) *npc.Npc {
+func inboundTrader(t *testing.T, gs *GameState) *npc.Npc {
 	t.Helper()
 	home := gs.adjacentDockTown()
-	return findShip(t, gs, "eleven cloth inbound to the starting berth", func(n *npc.Npc) bool {
+	return findShip(t, gs, "cargo inbound to the starting berth", func(n *npc.Npc) bool {
 		dest, ok := n.DestinationTown()
-		return ok && dest.GetID() == home.GetID() && n.TraderGood() == economy.GoodCloth && n.TraderAmount() == 11
+		return ok && dest.GetID() == home.GetID() && n.TraderAmount() > 0
 	})
 }

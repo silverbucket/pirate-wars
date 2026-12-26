@@ -3,7 +3,6 @@ package main
 import (
 	"testing"
 
-	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
@@ -20,7 +19,7 @@ func TestHomePort(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
+	gs.adjacentDockTown().Market().SetStock(economy.GoodPowder, 20, gs.economyCfg)
 	gs.hold.Gold = 500
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3

@@ -13,6 +13,10 @@ func TestMonthlyShipmentsAcrossReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	// Isolate the monthly production and consumption from arriving traders.
+	for len(gs.npcs.GetList()) > 0 {
+		gs.npcs.Remove(gs.npcs.GetList()[0].GetID())
+	}
 	for range economy.TicksPerMonth - 1 {
 		gs.processTick()
 	}
@@ -20,20 +24,25 @@ func TestMonthlyShipmentsAcrossReload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	check := func(g *GameState, rum, powder, price int) {
-		t.Helper()
-		m := g.adjacentDockTown().Market()
-		if m.Stock(economy.GoodRum) != rum || m.Stock(economy.GoodPowder) != powder || m.BuyPrice(economy.GoodPowder) != price || m.Stock(economy.GoodCloth) != 16 {
-			t.Fatalf("Moon Key at tick %d: %+v", g.clock.CurrentTick(), m)
-		}
-	}
+	port := gs.adjacentDockTown()
+	before := *port.Market()
+	industry := port.Industry()
+	made, used := port.MonthlyChange(gs.economyCfg)
+	want := before
+	want.AddStock(industry.Product, made)
+	want.RemoveStock(industry.Demand, used)
+	want.RecalcBuyPrices(gs.economyCfg)
 	loaded.processTick()
-	check(loaded, 13, 8, 10)
+	if before == want || *loaded.adjacentDockTown().Market() != before {
+		t.Fatal("market advanced while paused or expected no changes")
+	}
 	loaded.handleKeyPress("Space")
 	for _, g := range []*GameState{gs, loaded} {
-		g.processTick()
-		check(g, 10, 11, 9)
-		g.processTick()
-		check(g, 10, 11, 9)
+		for range 2 {
+			g.processTick()
+			if got := *g.adjacentDockTown().Market(); got != want {
+				t.Fatalf("market at tick %d: %+v, want %+v", g.clock.CurrentTick(), got, want)
+			}
+		}
 	}
 }

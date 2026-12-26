@@ -9,7 +9,7 @@ import (
 	"pirate-wars/cmd/common"
 )
 
-// Four-tile squares keep the entire survey in 5 KB per voyage.
+// Four-tile squares keep the entire survey under 1 KB per voyage.
 const (
 	sightRadius = 5
 	surveySize  = 4
@@ -60,20 +60,26 @@ func (s *survey) coverage() string {
 	return fmt.Sprintf("%.1f%% charted", 100*float64(s.squares())/float64(surveyCols*surveyRows))
 }
 
+func surveySample(pos common.Coordinates) common.Coordinates {
+	return common.Coordinates{X: pos.X/surveySize*surveySize + surveySize/2, Y: pos.Y/surveySize*surveySize + surveySize/2}
+}
+
 // Leave broad, hatched land silhouettes beyond the surveyed coast.
 // Keep the original terrain raster intact for subsequent discoveries.
 func (gs *GameState) surveyedMap() *image.RGBA {
 	base := gs.world.MinimapBase()
 	img := image.NewRGBA(base.Bounds())
 	w, h := img.Rect.Dx(), img.Rect.Dy()
+	above := make([]seaZone, w)
 	for y := range h {
+		var left seaZone
 		for x := range w {
 			pos := common.Coordinates{X: ((x+1)*common.WorldCols - 1) / w, Y: ((y+1)*common.WorldRows - 1) / h}
 			ink := base.RGBAAt(x, y)
 			if !gs.survey.charted(pos) {
-				sample := common.Coordinates{X: pos.X/surveySize*surveySize + 2, Y: pos.Y/surveySize*surveySize + 2}
+				pos = surveySample(pos)
 				ink = color.RGBA{20, 49, 60, 255}
-				if !gs.world.IsPassableByBoat(sample) {
+				if !gs.world.IsPassableByBoat(pos) {
 					ink = color.RGBA{83, 88, 77, 255}
 				}
 				if (x+y)%8 == 0 {
@@ -82,6 +88,20 @@ func (gs *GameState) surveyedMap() *image.RGBA {
 					ink.B += 8
 				}
 			}
+			// Use the same coarse samples in unsurveyed waters. A zone tint
+			// must never disclose the exact shape of an unvisited coast.
+			zone := gs.zoneAt(pos)
+			if zone != unzoned && gs.world.IsPassableByBoat(pos) {
+				tint := zoneColors[zone]
+				if (above[x] != unzoned && above[x] != zone) || (left != unzoned && left != zone) {
+					ink = color.RGBA{249, 217, 155, 255}
+				} else {
+					ink.R = uint8((3*int(ink.R) + int(tint.R)) / 4)
+					ink.G = uint8((3*int(ink.G) + int(tint.G)) / 4)
+					ink.B = uint8((3*int(ink.B) + int(tint.B)) / 4)
+				}
+			}
+			left, above[x] = zone, zone
 			img.SetRGBA(x, y, ink)
 		}
 	}

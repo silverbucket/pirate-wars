@@ -121,10 +121,9 @@ func TestBattleAtFriendlyPort(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 8)
-	for range 683 {
-		gs.processTick()
-	}
-	gs.changeStanding("French", 1)
+	berthAtFlag(t, gs, "English")
+	stageTrader(t, gs, 15)
+	gs.changeStanding("English", 1)
 	for _, key := range []string{"H", "D", "F"} {
 		gs.handleKeyPress(key)
 	}
@@ -136,7 +135,7 @@ func TestBattleAtFriendlyPort(t *testing.T) {
 	if d := gs.pursuit.Battle.Shore; !d.Ally || d.At != gs.quarry().GetPos() {
 		t.Fatal("fort failed to back captain", d)
 	}
-	gs.changeStanding("French", -3)
+	gs.changeStanding("English", -3)
 	if !gs.engagement().SeekFort {
 		t.Fatal("embargoed port failed to intervene")
 	}

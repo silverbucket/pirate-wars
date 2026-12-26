@@ -15,18 +15,18 @@ import (
 	"go.uber.org/zap"
 )
 
-// Captured on 561ba3d, before captains decided separately from movement.
+// Captured on chart 3 with the first sixteen ships on their nearest routes.
 // Include every tick so a delayed delivery cannot hide behind a later one.
 func TestTraderReplay(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	for block, want := range []string{
-		"d05e5f9c868b517ebafe2cce",
-		"68c09a912c41576de82f3278",
-		"f4114cea306038c19e13355b",
-		"e8078fbd5c32a6e64f8aabff",
-		"9cc17a011f741433e635e977",
+		"b0a508378767f1f1bc792bff",
+		"335626b068c49edecf80cd31",
+		"b84c87924cd1320135c4e569",
+		"11eae266f19227a0a78349d8",
+		"2cc69c19eae7be1ae5399aab",
 	} {
 		h := sha256.New()
 		for range 128 {

@@ -102,7 +102,8 @@ func TestShortTicksAndHelmBrake(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := testChart(t, "P~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+	gs.player.SetHeading(common.FacingE)
 	gs.sailingCfg.TickMS = 1
 	gs.handleKeyPress("1")
 	for range 3 {

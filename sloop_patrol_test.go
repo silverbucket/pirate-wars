@@ -1,10 +1,11 @@
 package main
 
 import (
-	"go.uber.org/zap"
-	"pirate-wars/cmd/common"
-	"pirate-wars/cmd/world"
 	"testing"
+
+	"go.uber.org/zap"
+
+	"pirate-wars/cmd/world"
 )
 
 func TestPatrolPayment(t *testing.T) {
@@ -27,19 +28,13 @@ func TestPatrolPayment(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
 	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
-	for range gs.order.ports {
-		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
-			break
-		}
-		keys("Left")
-	}
+	keys("Left") // Longest passage from the home port.
 	keys("P", "D", "Escape", "Escape")
 	if gs.fleet.Mission != patrolMission || gs.hold.Cargo.Total() != 5 {
 		t.Fatal("patrol took goods")

@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -51,9 +52,11 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	sail()
 	keys("Enter", "M", "L")
 	sail()
-	keys("M", "G", "A", "Right", "Right", "Right", "S", "Down", "Space")
+	plotClue(t, gs)
 	sail()
 	keys("Enter")
+	// Start when the two longer trails will cross the monthly meal.
+	tick(21*economy.TicksPerDay - gs.clock.CurrentTick())
 	beach := gs.snapshot()
 	dueNow := beach // Morale can run out on the very tick a party is due.
 	dueNow.Trip = expedition{Due: beach.Tick}

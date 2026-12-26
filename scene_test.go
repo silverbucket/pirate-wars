@@ -70,7 +70,7 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 	r := gs.scene.Battle
 	rival := gs.npcs.GetByID(r.Rival)
 	first := pageText(gs.currentScenePage())
-	for _, fact := range []string{rival.GetName(), rival.GetFlag() + " merchant", "off Crown Reef", r.prize()} {
+	for _, fact := range []string{rival.GetName(), rival.GetFlag() + " merchant", "off " + gs.nearFort(rival).port.GetName(), r.prize()} {
 		if !strings.Contains(first, fact) {
 			t.Errorf("defeat leaves out %q:\n%s", fact, first)
 		}
@@ -93,7 +93,7 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 
 	fort := sink(t, true)
 	text := pageText(fort.currentScenePage())
-	if !strings.Contains(text, "guns of Crown Reef") || !strings.Contains(text, fort.scene.Battle.Captain) {
+	if !strings.Contains(text, "guns of "+fort.nearFort(fort.npcs.GetByID(fort.scene.Battle.Rival)).port.GetName()) || !strings.Contains(text, fort.scene.Battle.Captain) {
 		t.Error("the fort sank you, but the scene does not say so:\n" + text)
 	}
 }

@@ -8,10 +8,10 @@ import (
 
 const (
 	LogFile        = "pirate-wars.log"
-	WorldCols  int = 800 // Y
-	WorldRows  int = 800 // X
-	TotalTowns     = 30
-	TotalNpcs      = 150
+	WorldCols  int = 280 // Y
+	WorldRows  int = 280 // X
+	TotalTowns     = 16
+	TotalNpcs      = 56
 )
 
 type Coordinates struct {

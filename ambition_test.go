@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
 
 	"go.uber.org/zap"
@@ -14,6 +15,7 @@ func TestAmbitionCreditsOnlyTheDiverYouHelped(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthByDiver(t, gs)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)
@@ -125,4 +127,27 @@ func TestAmbitionTasks(t *testing.T) {
 	if !gs.company.Officers[0].AmbitionDone {
 		t.Fatal("missing survey credit")
 	}
+}
+
+// Keep two other local identities free for the succession story.
+func berthByDiver(t testing.TB, gs *GameState) {
+	t.Helper()
+	occupied := gs.buildOccupancy()
+	ports := gs.towns.GetTowns()
+	findPort(t, gs, "a pearl diver and rum for a toast", func(p *town.Town) bool {
+		for i := 2; i < len(ports); i++ {
+			if &ports[i] != p || gs.recruits[i].goal() != findWreck || p.Market().Stock(economy.GoodRum) < 1 {
+				continue
+			}
+			for _, tile := range p.GetPositions() {
+				for _, pos := range gs.world.GetAdjacentCoords(tile) {
+					if gs.world.InOcean(pos) && !occupied.IsOccupied(pos, gs.player.GetID()) {
+						gs.player.SetPos(pos)
+						return true
+					}
+				}
+			}
+		}
+		return false
+	})
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go.uber.org/zap"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
 )
 
@@ -12,6 +13,12 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthAtFlag(t, gs, "English")
+	other := stageTrader(t, gs, 11)
+	quarry := stageTrader(t, gs, 14)
+	berth := quarry.GetPos()
+	quarry.SetPos(gs.world.ReserveDeepWaterSpawn())
+	gs.npcs = npc.TestNpcsWith(*other, *quarry)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)
@@ -29,10 +36,10 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	}
 	keys("Enter", "F", "B", "Escape", "Escape")
 	if gs.bounty.Ship == "" || gs.npcs.GetByID(gs.bounty.Ship).TraderAmount() != 14 {
-		t.Fatal("expected the largest French shipment inbound to Moon Key")
+		t.Fatal("expected the largest French shipment at this port")
 	}
-	for range 577 {
-		gs.processTick()
+	if gs.bountyInSight() != nil {
+		t.Fatal("quarry should be offshore")
 	}
 	keys("H", "D", "C", "Escape")
 	if gs.bounty.Won || gs.hold.Cargo.Total() != 5 {
@@ -40,14 +47,29 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	}
 	restore(gs.snapshot())
 	gs.travelRate = 8
-	for range 361 {
+	for range 600 {
 		gs.processTick()
+		if gs.bountyInSight() != nil {
+			break
+		}
 	}
+	if gs.bountyInSight() == nil || gs.travelRate != 1 {
+		t.Fatal("lookout missed the marked ship")
+	}
+	// Bring the two ships past one another at adjacent berths. The hail
+	// should select the marked trader ahead of the one already contacted.
+	for _, pos := range gs.world.GetAdjacentCoords(gs.player.GetPos()) {
+		if pos != berth && gs.world.IsPassableByBoat(pos) {
+			gs.npcs.GetByID(other.GetID()).SetPos(pos)
+			break
+		}
+	}
+	gs.npcs.GetByID(gs.bounty.Ship).SetPos(berth)
 	if gs.travelRate != 1 || gs.bountyInSight() == nil || gs.hailTarget() != gs.bountyInSight() {
 		t.Fatal("missing lookout alert or wrong hail target")
 	}
 	before := gs.snapshot()
-	for range 10 {
+	for range 3 {
 		gs.processTick()
 	}
 	if gs.bounty != (bounty{}) || gs.hold.Gold != before.Gold {
@@ -58,7 +80,7 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	if !gs.bounty.Won || gs.hold.Gold != before.Gold {
 		t.Fatal("claim should secure but not pay the bounty")
 	}
-	for range 10 {
+	for range 3 {
 		gs.processTick()
 	}
 	restore(gs.snapshot())

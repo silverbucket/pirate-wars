@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/world"
 
@@ -14,18 +15,21 @@ func TestSquallWarningAndReefingAcrossReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for range 350 {
-		gs.processTick()
-	}
+	gs := newVoyage(zap.NewNop().Sugar(), 18)
 	gs.travelRate = 8
-	for range 32 {
+	for range 4 * economy.TicksPerMonth {
 		gs.processTick()
+		if gs.inSquall(gs.player.GetPos(), lookoutRange) {
+			break
+		}
 	}
 	if gs.travelRate != 1 || gs.inSquall(gs.player.GetPos(), 0) || !gs.inSquall(gs.player.GetPos(), lookoutRange) {
 		t.Fatal("missing advance warning")
 	}
-	for range 17 {
+	for range 4 * economy.TicksPerMonth {
+		if gs.inSquall(gs.player.GetPos(), 0) && (gs.clock.CurrentTick()+1)%squallDamageTicks == 0 {
+			break
+		}
 		gs.processTick()
 	}
 	before := gs.snapshot()
@@ -56,7 +60,7 @@ func TestStormEscort(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := newVoyage(zap.NewNop().Sugar(), 18)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)
@@ -81,13 +85,19 @@ func TestStormEscort(t *testing.T) {
 	sail := func(order string) int {
 		t.Helper()
 		keys("Enter", "S", "L", order, "D", "Escape", "Escape")
-		for range 310 {
+		for range 4 * economy.TicksPerMonth {
+			if gs.inSquall(gs.player.GetPos(), lookoutRange*2+5) {
+				break
+			}
 			gs.processTick()
 		}
 		keys("2")
 		gs.travelRate = 8
 		warning := 0
-		for range 89 {
+		for range 4 * economy.TicksPerMonth {
+			if gs.inSquall(gs.player.GetPos(), 0) && (gs.clock.CurrentTick()+1)%squallDamageTicks == 0 {
+				break
+			}
 			gs.processTick()
 			if warning == 0 && gs.travelRate == 1 {
 				warning = gs.clock.CurrentTick()

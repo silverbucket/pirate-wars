@@ -1,10 +1,11 @@
 package main
 
 import (
-	"go.uber.org/zap"
-	"pirate-wars/cmd/common"
-	"pirate-wars/cmd/world"
 	"testing"
+
+	"go.uber.org/zap"
+
+	"pirate-wars/cmd/world"
 )
 
 func TestSloopLoyalty(t *testing.T) {
@@ -24,23 +25,22 @@ func TestSloopLoyalty(t *testing.T) {
 			t.Fatal(err)
 		}
 		gs = v
+		if gs.fleet.MissedPay == 1 {
+			gs.sailingCfg.HullSpeed *= .2
+		}
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
 	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
-	for range gs.order.ports {
-		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
-			break
-		}
-		keys("Left")
-	}
+	keys("Left") // Longest passage from the home port.
 	keys("Space", "Space", "D", "Escape", "Escape")
+	// A slow ship is still on passage after three missed paydays.
+	gs.sailingCfg.HullSpeed *= .2
 	gs.hold.Gold = 0
 	for range 480 {
 		gs.processTick()
@@ -73,7 +73,7 @@ func TestSloopLoyalty(t *testing.T) {
 	reload(claimed)
 	gs.hold.Gold = 40
 	for range 3000 {
-		if gs.fleet.waiting() {
+		if gs.fleet.waiting() && gs.stores.Arrears == 0 {
 			break
 		}
 		gs.processTick()
@@ -81,7 +81,7 @@ func TestSloopLoyalty(t *testing.T) {
 	reload(gs.snapshot())
 	keys("Enter", "S", "L", "R", "C")
 	if !gs.sloopClaimed() || gs.hold.Gold != 28 || gs.fleet.Delivered || gs.company.readyHands() != 6 {
-		t.Fatal("bypassed claim or traded on return")
+		t.Fatal("bypassed claim or traded on return", gs.sloopClaimed(), gs.hold.Gold, gs.fleet.Delivered, gs.company.readyHands(), gs.clock.CurrentTick(), gs.stores.Arrears)
 	}
 	keys("T")
 	if gs.dockPage != dockPageTavern || !gs.sloopClaimed() || gs.hold.Gold != 28 {

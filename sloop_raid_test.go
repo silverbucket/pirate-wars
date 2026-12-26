@@ -1,12 +1,13 @@
 package main
 
 import (
+	"testing"
+
 	"go.uber.org/zap"
-	"pirate-wars/cmd/common"
+
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/world"
-	"testing"
 )
 
 func TestSloopRaid(t *testing.T) {
@@ -29,19 +30,13 @@ func TestSloopRaid(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	gs.player.SetPos(common.Coordinates{X: 192, Y: 157})
 	gs.hold.Gold = 120
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
 	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
-	for range gs.order.ports {
-		if gs.order.ports[gs.order.index].Port.GetName() == "Port Indigo" {
-			break
-		}
-		keys("Left")
-	}
+	keys("Left") // Longest passage from the home port.
 	keys("A", "D")
 	if gs.fleet.Destination != "" {
 		t.Fatal("unlicensed dispatch")
@@ -51,9 +46,16 @@ func TestSloopRaid(t *testing.T) {
 	if gs.fleet.Mission != raidMission || gs.hold.Cargo.Total() != 5 || gs.fleet.Units != 0 {
 		t.Fatal("raid loaded trade cargo")
 	}
-	for range 799 {
-		gs.processTick()
+	// Meet a merchant whose watch can resist only the hired hands.
+	for range 60 {
+		gs.fleetTick()
 	}
+	if len(gs.fleet.Route) < 4 {
+		t.Fatal("raid needs four more open-water steps")
+	}
+	target := gs.towns.GetByID(gs.fleet.Destination)
+	stageShipment(t, gs, target, gs.fleet.Route[3], "English", economy.GoodRum, 13)
+	gs.fleet.Progress = .999
 	before := gs.snapshot()
 	if before.Fleet.RaidShip != "" || before.Commission != "French" {
 		t.Fatal("early demand")
@@ -65,18 +67,25 @@ func TestSloopRaid(t *testing.T) {
 		t.Fatal("expected a single licensed demand on the first English shipment")
 	}
 	reload(after)
+	// Hold other traffic and prices still during the sale.
+	market := *gs.towns.GetByID(gs.fleet.Destination).Market()
+	expected := 0
+	for range after.Fleet.Units {
+		expected += market.SellPrice(after.Fleet.Good, gs.economyCfg)
+		market.SetStock(after.Fleet.Good, market.Stock(after.Fleet.Good)+1, gs.economyCfg)
+	}
 	for range 2400 {
 		if gs.fleet.Delivered {
 			break
 		}
-		gs.processTick()
+		gs.fleetTick()
 	}
-	if !gs.fleet.Delivered || gs.fleet.Proceeds != 20 || gs.company.Away.XP != 1 || gs.hold.Gold != 69 {
+	if !gs.fleet.Delivered || gs.fleet.Proceeds != expected || gs.company.Away.XP != 1 || gs.hold.Gold != after.Gold+gs.fleet.Proceeds {
 		t.Fatal("missing prize proceeds", gs.fleet.Proceeds, gs.company.Away.XP, gs.hold.Gold)
 	}
 	reload(gs.snapshot())
 	gs.processTick()
-	if gs.hold.Gold != 69 || gs.company.Away.XP != 1 {
+	if gs.hold.Gold != after.Gold+gs.fleet.Proceeds || gs.company.Away.XP != 1 {
 		t.Fatal("repeated settlement")
 	}
 	reload(after)

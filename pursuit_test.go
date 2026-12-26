@@ -46,10 +46,11 @@ func TestPursuitReplay(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	logger := zap.NewNop().Sugar()
 	gs := newVoyage(logger, 42)
-	targetID := inboundCloth(t, gs).GetID()
-	for range 570 {
-		gs.processTick()
-	}
+	ship := stageTrader(t, gs, 11)
+	targetID := ship.GetID()
+	pos := gs.player.GetPos()
+	d := common.FacingToDelta(gs.player.GetFacing())
+	ship.SetPos(common.AddDirection(common.AddDirection(pos, d), d))
 	gs.handleKeyPress("T")
 	for range ExamineData.Count() {
 		if ExamineData.GetFocusedEntity().GetID() == targetID {
@@ -62,8 +63,11 @@ func TestPursuitReplay(t *testing.T) {
 		t.Fatal("could not select passing trader")
 	}
 	save := gs.snapshot()
-	for range 7 {
+	for range 90 {
 		gs.processTick()
+		if gs.hailTarget() != nil {
+			break
+		}
 	}
 	if gs.pursuit.Trend != -1 || gs.hailTarget() != gs.quarry() || gs.quarry() == nil {
 		t.Fatal("trader did not close into hail range")
@@ -76,9 +80,8 @@ func TestPursuitReplay(t *testing.T) {
 		t.Fatal("lost target on reload")
 	}
 	other.paused = false
-	other.handleKeyPress("D")
 	other.handleKeyPress("1")
-	for range 20 {
+	for range 90 {
 		other.processTick()
 	}
 	if other.pursuit.ID != "" {

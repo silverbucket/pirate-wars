@@ -135,6 +135,8 @@ func TestBountyExpiresAshore(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	berthAtFlag(t, gs, "English")
+	stageTrader(t, gs, 14)
 	for _, key := range []string{"Enter", "F", "B", "Escape", "Escape"} {
 		gs.handleKeyPress(key)
 	}

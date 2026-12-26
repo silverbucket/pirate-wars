@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"go.uber.org/zap"
-	"pirate-wars/cmd/economy"
+
 	"pirate-wars/cmd/world"
 )
 
@@ -19,7 +19,10 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 		}
 	}
 	gs.company.Officers[0].XP = 1
-	keys("Enter", "J", "M", "Up", "B", "B", "B", "Escape", "Escape", "N")
+	keys("Enter", "J", "M")
+	good, _ := gs.contractTerms()
+	gs.merchantSel = int(good)
+	keys("B", "B", "B", "Escape", "Escape", "N")
 	for range 500 {
 		if !gs.course.Active {
 			break
@@ -41,11 +44,13 @@ func TestSmugglingRequiresImportedLotAndPaysOnce(t *testing.T) {
 		}
 	}
 	dock()
-	keys("M", "Up", "3", "V")
+	keys("M")
+	gs.merchantSel = int(good)
+	keys("3", "V")
 	legal := gs.hold.Gold
 	market := *gs.dockTown.Market()
 	keys("1", "B", "B", "B", "T", "R")
-	if gs.contrabandOpen || gs.notoriety != 0 || gs.hold.Cargo.Amount(economy.GoodCloth) != 3 {
+	if gs.contrabandOpen || gs.notoriety != 0 || gs.hold.Cargo.Amount(good) != 3 {
 		t.Fatal("local purchase qualified as imports")
 	}
 	dock()
