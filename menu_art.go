@@ -288,8 +288,14 @@ func (gs *GameState) menuButtons() []button {
 		x = 32
 	}
 	for _, item := range km {
-		if !gs.isEnabled(item) {
-			continue
+		enabled := gs.isEnabled(item)
+		switch item.label {
+		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
+			// The page you are on keeps its place, so the others do not shift.
+		default:
+			if !enabled {
+				continue
+			}
 		}
 		switch item.label {
 		case "Leave dock", "Flags":
@@ -297,7 +303,7 @@ func (gs *GameState) menuButtons() []button {
 				continue
 			}
 		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
-			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageBrig || gs.dockPage == dockPageRecruit && item.label == "Recruit" || gs.dockPage == dockPageStores && item.label == "Supplies" {
+			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageBrig {
 				continue
 			}
 		case "Crew", "Log":
@@ -325,7 +331,7 @@ func (gs *GameState) menuButtons() []button {
 			x = actionBarRect.Max.X - width - 44
 		}
 		y := actionBarRect.Min.Y + 14
-		buttons = append(buttons, button{rect: image.Rect(x, y, x+width, y+38), label: label, enabled: true, style: btnGhost, action: func() { item.exec(gs) }})
+		buttons = append(buttons, button{rect: image.Rect(x, y, x+width, y+38), label: label, enabled: enabled, disabledReason: item.disabledReason, style: btnGhost, action: func() { item.exec(gs) }})
 		x += width + 8
 	}
 	return buttons

@@ -24,7 +24,7 @@ type overlayAction struct {
 	disabled       bool
 	disabledReason string
 	style          buttonStyle
-	minWidth       int // reserves stable column width across state changes (e.g. Merchant Buy/Sell)
+	minWidth       int // reserves stable width across state changes (e.g. Merchant Buy/Sell)
 }
 
 type rowKind int
@@ -150,6 +150,20 @@ func overlayRowHeight(r overlayRow) int {
 	return h + overlayRowGap
 }
 
+func rowButtonWidth(label string) int {
+	return max(menuButtonWidth(label), buttonContentWidth(label)+28)
+}
+
+// widestLabel is the minWidth for a button whose label changes, so its
+// neighbours stay where they are.
+func widestLabel(labels ...string) int {
+	w := 0
+	for _, label := range labels {
+		w = max(w, rowButtonWidth(label))
+	}
+	return w
+}
+
 // overlayLayout returns the panel rect, the rows that fit inside it, and the tap
 // targets for those rows.
 func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) {
@@ -198,7 +212,7 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 			widths := make([]int, len(r.buttons))
 			totalW := 0
 			for i, b := range r.buttons {
-				w := max(menuButtonWidth(b.label), buttonContentWidth(b.label)+28)
+				w := max(rowButtonWidth(b.label), b.minWidth)
 				if len(r.buttons) == 1 && w < 220 {
 					w = 220
 				} else if len(r.buttons) > 1 && len(r.buttons) < 6 && w < 140 {
@@ -317,16 +331,16 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 		w = availW
 	}
 
+	// Panels grow upward from a fixed bottom edge. The buttons at the foot stay
+	// under the pointer when the next page has more or less to say.
 	panel := image.Rect(0, 0, w, height).
 		Add(image.Point{
 			X: region.Min.X + (region.Dx()-w)/2,
-			Y: region.Min.Y + (region.Dy()-height)/2,
+			Y: region.Max.Y - 18 - height,
 		})
 	if gs.scenicPage() {
 		panel.Min.X = region.Max.X - 726
 		panel.Max.X = region.Max.X - 46
-	} else if ViewType == world.ViewTypeDock {
-		panel = panel.Add(image.Pt(0, max(0, region.Max.Y-40-panel.Max.Y)))
 	}
 	return panel, rows
 }
