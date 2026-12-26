@@ -10,6 +10,7 @@ import (
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -47,6 +48,9 @@ func (gs *GameState) pirateReport(d int) (title, detail string) {
 	}
 	if p.Mode == "signal" {
 		if gs.canDivertPirate() {
+			if ViewType == world.ViewTypeExamine {
+				return title, "X to exit · H to fight"
+			}
 			return title, "H · Fight for trader"
 		}
 		return title, "Hook · Demanding cargo"

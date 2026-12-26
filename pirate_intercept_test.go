@@ -56,3 +56,21 @@ func TestPirateSignalRangeAndDeadline(t *testing.T) {
 		t.Fatal("diverted after the deadline")
 	}
 }
+
+func TestSignalInExamine(t *testing.T) {
+	gs := robberyCrossing(t, 6, false)
+	press(gs, "X")
+	_, detail := gs.pirateReport(1)
+	if ViewType != world.ViewTypeExamine || !strings.Contains(detail, "X to exit") {
+		t.Fatalf("Examine prompt: %q", detail)
+	}
+	press(gs, "H", "X")
+	_, detail = gs.pirateReport(1)
+	if ViewType != world.ViewTypeMainMap || detail != "H · Fight for trader" {
+		t.Fatal("lost the intervention on leaving Examine")
+	}
+	press(gs, "H")
+	if !gs.fighting() {
+		t.Fatal("H did not intervene from sea")
+	}
+}
