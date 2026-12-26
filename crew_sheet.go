@@ -448,14 +448,18 @@ func (gs *GameState) sloopScreen() overlayScreen {
 	f := gs.fleet
 	s := overlayScreen{icon: shipIcon, title: "Trading sloop"}
 	if f.Destination != "" {
-		s.rows = gs.sloopReport(false)
+		s.rows = gs.sloopReport()
 		if f.ReturnPort == "" && !(f.following() && len(f.Route) <= 1) {
 			s.rows = append(s.rows, overlayRow{text: fmt.Sprintf("Recall at a shipwright (S, L) for %dg.", gs.company.sloopCostPerLeg())})
 		}
 	} else if port := gs.towns.GetByID(f.Port); port != nil {
+		orders := "Visit the shipwright there (S, L) and choose who captains her."
+		if h := gs.sloopCaptain(); h != nil {
+			orders = h.Name + " captains her. Give her orders at the shipwright there (S, L)."
+		}
 		s.rows = []overlayRow{
 			{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port)},
-			{text: "Visit the shipwright there (S, L) and choose an officer to command her."},
+			{text: orders},
 		}
 	}
 	s.rows = append(s.rows, gs.homeRows()...)

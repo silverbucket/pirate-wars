@@ -36,7 +36,7 @@ func TestSloopLoyalty(t *testing.T) {
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
+	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "N", "N", "B", "O")
 	keys("Left") // Longest passage from the home port.
 	keys("Space", "Space", "D", "Escape", "Escape")
 	// A slow ship is still on passage after three missed paydays.

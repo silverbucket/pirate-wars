@@ -97,18 +97,6 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	checkTavern(t, gs)
 	keys("S")
 	check(gs.dockShipwrightScreen())
-	keys("L")
-	check(gs.fleetScreen())
-	gs.company.hero(1).PayTrust = 3
-	gs.hold.Cargo.Add(gs.order.good, 3)
-	keys("B")
-	for _, key := range []string{"P", "X", "F", "E", "A", "1"} {
-		keys(key)
-		check(gs.fleetScreen())
-	}
-	if gs.order.mission != tradeMission {
-		t.Fatal("Trade did not restore cargo orders")
-	}
 	ViewType = world.ViewTypeVoyage
 	check(gs.watchScreen())
 	gs.course.Order = "Avoid"

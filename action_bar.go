@@ -242,6 +242,9 @@ func (gs *GameState) buildAuxTargets() []auxHitTarget {
 	if views[ViewType].draw != nil {
 		return nil
 	}
+	if gs.atQuay() {
+		return gs.quayTargets()
+	}
 	if hasOverlay() {
 		return gs.overlayCardTargets(gs.currentOverlayScreen())
 	}

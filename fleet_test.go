@@ -37,19 +37,37 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	gs.stores.Food = 8
 	gs.company.Officers[0].XP = 1
 	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
-	if gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() {
+	if gs.fleet.Port != "" {
+		t.Fatal("bought a sloop with nobody to captain her")
+	}
+	pick := func() {
+		for range gs.company.Officers {
+			if keys("N"); gs.sloopCaptain() == gs.company.helmsman() {
+				return
+			}
+		}
+	}
+	pick()
+	keys("B")
+	if gs.fleet.Port != "" {
+		t.Fatal("an officer who doesn’t trust you took the sloop")
+	}
+	gs.company.helmsman().PayTrust = 2
+	gs.company.helmsman().CaredBy[0] = true
+	keys("B")
+	if gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() || gs.fleet.Captain != gs.company.helmsman().Home+1 {
 		t.Fatal("missing sloop")
 	}
-	keys("Left") // Longest passage from the home port.
+	keys("O", "Left") // Longest passage from the home port.
 	destination := gs.order.ports[gs.order.index].Port.GetID()
 	gold := gs.hold.Gold
 	speed := gs.watchSailing().HullSpeed
+	gs.company.helmsman().PayTrust = 0
 	keys("D")
 	if gs.fleet.Destination != "" || gs.hold.Gold != gold {
 		t.Fatal("untrusted officer sailed")
 	}
 	gs.company.helmsman().PayTrust = 2
-	gs.company.helmsman().CaredBy[0] = true
 	hero := *gs.company.helmsman()
 	keys("D", "D", "R")
 	if gs.fleet.Units != 5 || gs.fleet.Good != economy.GoodRum || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != gold-passageCost || gs.fleet.Destination != destination {
@@ -270,16 +288,17 @@ func TestSloopWatch(t *testing.T) {
 	gs.company.Hands = 8
 	gs.hold.Gold = 120
 	gs.stores.Food = 8
-	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
+	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter")
 	gs.company.helmsman().PayTrust = 3
+	keys("S", "L", "N", "N", "B", "O")
 	gold := gs.hold.Gold
 	keys("Space")
-	if gs.order.cost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "−13% speed · Stores 12 months") {
+	if gs.orderCost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "sails 13% slower and has stores for 12 months") {
 		t.Fatal("mixed watch preview")
 	}
 	keys("Space")
 	gs.company.Wounded, gs.company.Sick = 1, 1
-	if !strings.Contains(gs.sloopWatchRow().subtext, "Stores 16 months") {
+	if !strings.Contains(gs.sloopWatchRow().subtext, "stores for 16 months") {
 		t.Fatal("the injured and sick still need meals aboard the flagship")
 	}
 	gs.company.Wounded = 4
@@ -351,9 +370,9 @@ func TestSloopSurvey(t *testing.T) {
 	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.hold.Gold = 120
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "B")
+	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "1", "K", "Enter")
 	gs.company.helmsman().PayTrust = 3
-	keys("Left") // Longest passage from the home port.
+	keys("S", "L", "N", "N", "B", "O", "Left") // Longest passage from the home port.
 	keys("D")
 	if gs.fleet.Destination != "" {
 		t.Fatal("empty trade accepted")

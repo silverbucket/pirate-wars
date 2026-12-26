@@ -30,7 +30,7 @@ func TestHomePort(t *testing.T) {
 	if gs.hold.Gold != gold-homeCost || gs.home.Port != home {
 		t.Fatal("expected a single purchase")
 	}
-	keys("S", "L", "B", "F", "D", "M", "3", "Down", "B", "S", "L", "R")
+	keys("S", "L", "N", "N", "B", "F", "D", "M", "3", "Down", "B", "S", "L", "R")
 	if gs.company.Away.Name == "" || gs.fleet.Units != 5 || gs.hold.Cargo.FreeSpace() != 0 {
 		t.Fatal("full hold should prevent sloop pickup")
 	}

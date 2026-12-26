@@ -301,6 +301,29 @@ func TestMain(m *testing.M) {
 				gs.handleKeyPress("S")
 				gs.handleKeyPress("L")
 			}},
+			{name: "quay-1-sale", setup: func(gs *GameState) { quayCrew(gs, base()) }},
+			{name: "quay-2-pick", setup: func(gs *GameState) { quayCrew(gs, base(), "N") }},
+			{name: "quay-3-compare", setup: func(gs *GameState) { quayCrew(gs, base(), "N", "N") }},
+			{name: "quay-4-refuse", setup: func(gs *GameState) { quayCrew(gs, base(), "N", "N", "N") }},
+			{name: "quay-5-bought", setup: func(gs *GameState) { quayCrew(gs, base(), "N", "N", "B"); gs.order.age = 200 }},
+			{name: "quay-6-trade", setup: func(gs *GameState) { quayCrew(gs, base(), "N", "N", "B", "O", "Right", "Right") }},
+			{name: "quay-7-raid", setup: func(gs *GameState) {
+				quayCrew(gs, base(), "N", "B", "A", "Right", "Space")
+				gs.issueLetter("French")
+			}},
+			{name: "quay-7-patrol", setup: func(gs *GameState) { quayCrew(gs, base(), "N", "B", "P", "Left") }},
+			{name: "quay-7-follow", setup: func(gs *GameState) { quayCrew(gs, base(), "N", "B", "F") }},
+			{name: "quay-8-sent", setup: func(gs *GameState) {
+				quayCrew(gs, base(), "N", "N", "B", "O", "Right", "Right", "D")
+				gs.order.age = 400
+				for range 20 {
+					gs.fleetTick()
+				}
+			}},
+			{name: "quay-9-back", setup: func(gs *GameState) {
+				quayCrew(gs, base(), "N", "N", "B", "O", "D")
+				gs.order.age, gs.fleet.ReturnPort, gs.fleet.Route = 400, gs.dockTown.GetID(), nil
+			}},
 			{name: "crew-old-voyage", setup: func(gs *GameState) {
 				*gs = *base()
 				for _, h := range gs.recruits[1:9] {
@@ -813,6 +836,25 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	os.Exit(0)
+}
+
+// quayCrew puts three officers ashore with one who won't take orders yet.
+func quayCrew(gs, fresh *GameState, keys ...string) {
+	*gs = *fresh
+	c := &gs.company
+	c.Officers = c.Officers[:1]
+	for i, past := range []string{"Former smuggler", "Sailmaker"} {
+		h := gs.recruits[slices.IndexFunc(gs.recruits[:], func(o officer) bool { return o.Background == past })]
+		h.Post, h.XP, h.PayTrust = []assignment{gunner, bosun}[i], 2, 3-3*i
+		c.Officers = append(c.Officers, h)
+	}
+	c.Officers[0].XP, c.Officers[0].PayTrust, c.Officers[0].FavorDone = 2, 3, true
+	gs.hold.Gold = 27
+	gs.hold.Cargo.Add(economy.GoodRum, 8)
+	ViewType = world.ViewTypeMainMap
+	for _, key := range append([]string{"Enter", "S", "L"}, keys...) {
+		gs.handleKeyPress(key)
+	}
 }
 
 // crewScene is a crew some way into a career, with somebody hurt, somebody
