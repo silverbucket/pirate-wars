@@ -1,6 +1,6 @@
 # Audio credits
 
-`make music` rebuilds everything here with [`scripts/build-music`](../../scripts/build-music).
+`make music` rebuilds everything here with [`scripts/build-music`](../../scripts/build-music). [How the music and sound are made](../../docs/MUSIC.md) explains how to change them.
 
 - **Music:** arranged for this game and played by FluidSynth on the recorded instruments of MuseScore_General, a SoundFont under the MIT licence. Its notices are at the end.
 - **Tavern sounds:** cut from CC0 recordings, listed below.
