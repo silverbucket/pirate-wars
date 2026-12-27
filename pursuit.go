@@ -8,7 +8,6 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/npc"
-	"pirate-wars/cmd/window"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -28,8 +27,7 @@ func (gs *GameState) quarry() *npc.Npc {
 		return nil
 	}
 	ship := gs.npcs.GetByID(gs.pursuit.ID)
-	region := window.GetViewportRegion(gs.player.GetPos())
-	if ship == nil || !region.IsPositionWithin(ship.GetPos()) {
+	if ship == nil || !gs.canExamine(ship.GetPos()) {
 		return nil
 	}
 	return ship
@@ -86,7 +84,7 @@ func (gs *GameState) rangeTo(ship *npc.Npc) float64 {
 func (gs *GameState) updatePursuit(before float64) {
 	ship := gs.quarry()
 	if ship == nil {
-		gs.endPursuit("Trader lost from sight.")
+		gs.endPursuit(fmt.Sprintf("The trader got more than %d tiles away. You lost them.", gs.company.examineRange()))
 		return
 	}
 	if gs.pursuit.Waiting > 0 {

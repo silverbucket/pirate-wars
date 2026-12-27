@@ -30,6 +30,9 @@ func (s *oceanSurface) begin(bounds image.Rectangle) *ebiten.Image {
 		s.shader = shader
 	}
 	if s.terrain == nil || s.terrain.Bounds().Size() != bounds.Size() {
+		if s.terrain != nil {
+			s.terrain.Deallocate()
+		}
 		s.terrain = ebiten.NewImage(bounds.Dx(), bounds.Dy())
 	}
 	return s.terrain

@@ -15,7 +15,7 @@ func TestEveryTitleOptionExplainsItself(t *testing.T) {
 	defer func() { ViewType = old }()
 	gs := newVoyage(zap.NewNop().Sugar(), 7)
 	ViewType = world.ViewTypeTitle
-	screen := image.Rect(0, 0, window.Window.Width, window.Window.Height)
+	screen := image.Rect(0, 0, window.Page.Width, window.Page.Height)
 	for _, careers := range [][]careerEntry{nil, {{loads: true}}} {
 		gs.careers = careers
 		gs.settings.Begun = careers != nil

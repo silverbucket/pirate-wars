@@ -1,8 +1,28 @@
 package main
 
+import "pirate-wars/cmd/common"
+
 // The spyglass belongs to the ship. Older voyages gave it an owner, so any
 // value other than zero means it is aboard.
 func (c *shipCompany) hasGlass() bool { return c.Spyglass != 0 }
+
+// How far a ship can be examined and followed, in tiles. It belongs to the
+// ship, never the window, so a larger screen shows more sea but tells no more.
+const (
+	nakedEye   = 8
+	glassReach = 2
+)
+
+func (c *shipCompany) examineRange() int {
+	if c.hasGlass() {
+		return nakedEye + glassReach
+	}
+	return nakedEye
+}
+
+func (gs *GameState) canExamine(at common.Coordinates) bool {
+	return tilesApart(gs.player.GetPos(), at) <= gs.company.examineRange()
+}
 
 // huntRange is how far the watch spots traders under Hunt orders.
 func (c *shipCompany) huntRange() int {
@@ -26,5 +46,5 @@ func (gs *GameState) recoverGlass() {
 	}
 	gs.company.Spyglass = 1
 	gs.record(logEntry{Event: "Recovered a brass spyglass at the tavern"})
-	gs.setNotice("Spyglass aboard · X at sea shows a ship’s cargo and hands")
+	gs.setNotice("Spyglass aboard · Examine ships up to 10 tiles away")
 }

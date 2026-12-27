@@ -64,7 +64,7 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 	n := gs.navy
 	title, hint := gs.navyReport(d)
 	if d > hullRange {
-		at, _ := gs.edgePoint(n.GetPos(), image.Pt(104, 84))
+		at, _ := gs.farBoard(n)
 		s := sail{at: at, pos: n.GetPos(), title: title}
 		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
 		return

@@ -18,58 +18,56 @@ func titleKeyMap() KeyMap {
 	quit.hint = "Close the game. It asks you first."
 	return KeyMap{
 		{key: []string{"Enter"}, label: "Begin a career", hint: "Create a captain and start a new voyage. Any captains you have saved are kept.", exec: (*GameState).beginCareer},
-		{key: []string{"F"}, label: "The first quay", hint: "Replay the guided opening. You start in a quiet port with a ready-made captain, and new pages and controls appear as you need them.", barEnabled: seasoned, exec: func(gs *GameState) { gs.beginGuide(); gs.careerBegun() }},
-		{key: []string{"Space"}, label: "Quick voyage", hint: "Skip the captain screen. You start beside a port with a ready-made captain, and every page and control is there from the start.", barEnabled: seasoned, exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
+		{key: []string{"F"}, label: "The first quay", hint: "Replay the guided opening. You start in a quiet port with a ready-made captain, and new pages and controls appear as you need them.", barEnabled: seasoned, disabledReason: "Begin your first career to unlock this choice.", exec: func(gs *GameState) { gs.beginGuide(); gs.careerBegun() }},
+		{key: []string{"Space"}, label: "Quick voyage", hint: "Skip the captain screen. You start beside a port with a ready-made captain, and every page and control is there from the start.", barEnabled: seasoned, disabledReason: "Begin your first career to unlock this choice.", exec: func(gs *GameState) { gs.notice = notice{}; ViewType = world.ViewTypeMainMap }},
 		{key: []string{"B"}, label: "Practice duel", hint: "Try a sea battle against a ship you choose. Nothing in it is saved.", exec: (*GameState).beginDuel},
 		{key: []string{"Y"}, label: "A year ashore", hint: "Watch how port markets change over twelve months. This is only a preview, so your saved captains are safe.", exec: (*GameState).previewYear},
 		{key: []string{"R"}, label: "Captains", hint: "See all your saved captains. Load, copy to a file or delete a career.", exec: (*GameState).openCareers},
 		{key: []string{"F1", "?"}, label: "Controls", hint: "See which keys do what, or reduce screen motion.", exec: (*GameState).openHelp},
+		optionsItem(),
 		quit,
 	}
 }
 
-// titleKeys puts Continue first once there is a career to go back to.
+// Enter starts the first career, then resumes the latest one. Keep both rows in place.
 func (gs *GameState) titleKeys() KeyMap {
 	if gs.yearPreview != nil {
 		return KeyMap{{key: []string{"Escape", "Enter"}, label: "Title", exec: func(g *GameState) { g.yearPreview = nil }}}
 	}
 	km := titleKeyMap()
-	if gs.latest() == nil {
-		return km
+	resume := keyItem{key: []string{"C"}, label: "Continue", hint: "Return to your latest captain where you left off.", exec: (*GameState).continueCareer,
+		barEnabled: func(g *GameState) bool { return g.latest() != nil }, disabledReason: "You have no saved captain yet."}
+	if gs.latest() != nil {
+		resume.key = []string{"Enter", "C"}
+		km[0].key = []string{"N"}
 	}
-	km[0].key = []string{"N"}
-	return append(KeyMap{{key: []string{"Enter"}, label: "Continue", hint: "Return to your latest captain where you left off.", exec: (*GameState).continueCareer}}, km...)
+	return append(KeyMap{resume}, km...)
 }
 
 func (gs *GameState) titleButtons() []button {
 	if gs.yearPreview != nil {
 		return []button{{rect: image.Rect(500, 610, 780, 662), enabled: true, style: btnPrimary, label: "Title (Esc)", action: func() { gs.yearPreview = nil }}}
 	}
-	icons := [...]menuIcon{hatIcon, compassIcon, shipIcon, skullIcon, anchorIcon, bookIcon, wheelIcon, 0}
+	icons := [...]menuIcon{anchorIcon, hatIcon, compassIcon, shipIcon, skullIcon, anchorIcon, bookIcon, wheelIcon, 0, 0}
 	var buttons []button
-	km := gs.titleKeys()
-	height, pitch := 42, 47
-	shown := icons[:]
-	if len(km) > len(icons) {
-		height, pitch = 38, 42
-		shown = append([]menuIcon{anchorIcon}, shown...)
-	}
-	row := 0
-	for i, item := range km {
-		if !gs.isEnabled(item) {
-			continue
+	for i, item := range gs.titleKeys() {
+		enabled := gs.isEnabled(item)
+		if !enabled {
+			item.hint = item.disabledReason
 		}
-		r := image.Rect(142, 442, 470, 442+height).Add(image.Pt(0, row*pitch))
-		row++
+		r := image.Rect(142, 442, 470, 480).Add(image.Pt(0, i*42))
 		style := btnGhost
-		if i == 0 {
+		if item.key[0] == "Enter" {
 			style = btnPrimary
+		}
+		if item.label == "Options" {
+			r = image.Rect(1090, 28, 1250, 72)
 		}
 		if item.label == "Quit" {
 			r = image.Rect(1130, 734, 1250, 772)
 		}
 		buttons = append(buttons, button{
-			rect: r, enabled: true, style: style, icon: shown[i],
+			rect: r, enabled: enabled, disabledReason: item.disabledReason, style: style, icon: icons[i],
 			label:  item.label + " (" + keyDisplay(item.key[0]) + ")",
 			hint:   item.hint,
 			action: func() { item.exec(gs) },
@@ -128,10 +126,10 @@ func hintBox(b button) (image.Rectangle, []string) {
 	}
 	r := image.Rect(0, 0, w+28, len(lines)*22+18)
 	x, y := b.rect.Max.X+14, b.rect.Min.Y+(b.rect.Dy()-r.Dy())/2
-	if x+r.Dx() > window.Window.Width-16 {
+	if x+r.Dx() > window.Page.Width-16 {
 		x = b.rect.Min.X - 14 - r.Dx()
 	}
-	return r.Add(image.Pt(x, min(y, window.Window.Height-16-r.Dy()))), lines
+	return r.Add(image.Pt(x, min(y, window.Page.Height-16-r.Dy()))), lines
 }
 
 func drawHint(dst *ebiten.Image, b button) {

@@ -220,6 +220,9 @@ func (gs *GameState) sideCommands() []button {
 	x := sidePanelRect.Min.X + 10
 	preset, admin := 0, 0
 	for _, item := range km {
+		if item.label == "" {
+			continue // Drawn elsewhere, like the badge for your ships.
+		}
 		label := item.barLabel()
 		var r image.Rectangle
 		style := btnGhost

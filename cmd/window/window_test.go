@@ -2,34 +2,30 @@ package window
 
 import "testing"
 
-func TestViewportTileCountsAtCellSize64(t *testing.T) {
-	if CellSize != 64 {
-		t.Fatalf("CellSize = %d, want 64", CellSize)
-	}
-
-	expectedCols := viewPortWidth / CellSize
-	expectedRows := viewPortHeight / CellSize
-	if ViewPort.Region.Cols != expectedCols {
-		t.Fatalf("viewport cols = %d, want %d", ViewPort.Region.Cols, expectedCols)
-	}
-	if ViewPort.Region.Rows != expectedRows {
-		t.Fatalf("viewport rows = %d, want %d", ViewPort.Region.Rows, expectedRows)
-	}
-
-	// Roughly 17x11 tiles visible after sidebar and action menu.
-	if ViewPort.Region.Cols < 15 || ViewPort.Region.Cols > 19 {
-		t.Fatalf("viewport cols = %d, want roughly 17", ViewPort.Region.Cols)
-	}
-	if ViewPort.Region.Rows < 9 || ViewPort.Region.Rows > 13 {
-		t.Fatalf("viewport rows = %d, want roughly 11", ViewPort.Region.Rows)
+func TestFit(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		width, height int
+		want          Dimensions
+	}{
+		{"unknown window", 0, 0, Page},
+		{"smallest view", 1280, 800, Page},
+		{"laptop gets more sea", 1512, 875, Dimensions{1512, 875}},
+		{"full HD gets more sea", 1920, 1080, Dimensions{1920, 1080}},
+		{"large monitor is magnified", 3840, 2400, Largest},
+		{"wide monitor", 2560, 1440, Dimensions{1920, 1080}},
+		{"small window shrinks", 640, 400, Page},
+		{"tall window", 1280, 2000, Dimensions{1280, 1200}},
+		{"wide strip", 2000, 400, Dimensions{1920, 800}},
+	} {
+		if got := Fit(tc.width, tc.height); got != tc.want {
+			t.Errorf("%s: Fit(%d, %d) = %v, want %v", tc.name, tc.width, tc.height, got, tc.want)
+		}
 	}
 }
 
-func TestViewportDimensionsDerivedFromLayout(t *testing.T) {
-	if ViewPort.Dimensions.Width != viewPortWidth {
-		t.Fatalf("viewport width = %d, want %d", ViewPort.Dimensions.Width, viewPortWidth)
-	}
-	if ViewPort.Dimensions.Height != viewPortHeight {
-		t.Fatalf("viewport height = %d, want %d", ViewPort.Dimensions.Height, viewPortHeight)
+func TestSmallestSeaViewIsWideEnoughToSail(t *testing.T) {
+	if got := ViewPort.Region; got.Cols < 15 || got.Rows < 9 {
+		t.Fatalf("viewport is %dx%d tiles, want about 17x11", got.Cols, got.Rows)
 	}
 }

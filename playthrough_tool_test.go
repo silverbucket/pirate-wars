@@ -22,7 +22,8 @@ import (
 )
 
 // Play the real game loop in a real window from a written list of steps and
-// keep pictures. Saves go to a temporary folder, never to yours. Example:
+// keep pictures. Saves go to a temporary folder, never to yours. Add
+// WINDOW=1920x1080 to try another window. Example:
 //
 //	PLAY="B O shot:start fight wait:60 shot:end Enter wait:200 shot:scene" PLAY_DIR=/tmp/shots go test -tags play -run TestPlay .
 //
@@ -198,7 +199,8 @@ func TestMain(m *testing.M) {
 	gs.saves.dir = filepath.Join(home, "pirate-wars")
 	gs.refreshCareers()
 	gs.refreshActionBar()
-	ebiten.SetWindowSize(gs.Layout(0, 0))
+	ebiten.SetWindowSize(toolWindow())
+	ebiten.SetScreenClearedEveryFrame(false)
 	game := &playthrough{GameState: gs, steps: strings.Fields(os.Getenv("PLAY")), dir: dir, wait: 5}
 	if err := ebiten.RunGameWithOptions(game, &ebiten.RunGameOptions{InitUnfocused: true}); err != nil {
 		panic(err)

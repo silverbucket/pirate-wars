@@ -9,6 +9,7 @@ import (
 )
 
 type gameSettings struct {
+	Fullscreen    bool `json:",omitempty"`
 	ReducedMotion bool
 	Begun         bool `json:",omitempty"` // A career has begun here, so the first quay isn't forced again.
 	Tried         bool `json:",omitempty"` // Only the practice battle has been played.

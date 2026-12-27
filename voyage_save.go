@@ -448,6 +448,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage
 	}
+	if ship := gs.npcs.GetByID(gs.pursuit.ID); ship != nil && !gs.pursuit.Fighting && !gs.canExamine(ship.GetPos()) {
+		gs.pursuit = pursuit{} // Saved when anything on screen could be followed, however far.
+	}
 	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {
 		return nil, errInvalidVoyage
 	}

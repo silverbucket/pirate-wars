@@ -122,7 +122,7 @@ func (gs *GameState) chartPortAt(p image.Point) *town.Town {
 	if !p.In(r) {
 		if gs.player != nil && p.X < r.Min.X {
 			for i, port := range gs.nearbyPorts() {
-				if p.In(portRow(i)) {
+				if p.In(gs.portRow(i)) {
 					return port
 				}
 			}
@@ -178,38 +178,39 @@ func (gs *GameState) nearbyPorts() []*town.Town {
 	return ports[:min(6, len(ports))]
 }
 
-func portRow(i int) image.Rectangle {
-	y := 153 + i*78
-	return image.Rect(16, y, 188, y+66)
+func (gs *GameState) portRow(i int) image.Rectangle {
+	cx, y := gs.minimapBounds().Min.X/2, 153+i*78
+	return image.Rect(cx-86, y, cx+86, y+66)
 }
 
 func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
-	anchorIcon.draw(dst, 67, 22, 70)
-	drawTextCentered(dst, "Nearby ports", 102, 95, menuLabel, menuGold)
-	drawTextCentered(dst, "Direct distances", 102, 124, gfx.FaceSmall(), colorTextMuted)
+	cx := chart.Min.X / 2
+	anchorIcon.draw(dst, cx-35, 22, 70)
+	drawTextCentered(dst, "Nearby ports", cx, 95, menuLabel, menuGold)
+	drawTextCentered(dst, "Direct distances", cx, 124, gfx.FaceSmall(), colorTextMuted)
 	cursor := image.Pt(ebiten.CursorPosition())
 	for i, port := range gs.nearbyPorts() {
-		r := portRow(i)
+		r := gs.portRow(i)
 		if cursor.In(r) || gs.markedPort() == port {
 			fillRect(dst, r, colorGoodBg)
 			strokeRect(dst, r, colorBrass)
 		} else {
 			fillRect(dst, r, nrgba(1, 12, 16, 146))
 		}
-		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), 102, r.Min.Y+1, gfx.FaceHeading(), colorText)
-		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), 102, r.Min.Y+25, gfx.FaceSmall(), colorHeadingNeedle)
+		drawTextCentered(dst, truncateText(port.GetName(), r.Dx()-8, gfx.FaceHeading()), cx, r.Min.Y+1, gfx.FaceHeading(), colorText)
+		drawTextCentered(dst, bearingTo(gs.player.GetPos(), port), cx, r.Min.Y+25, gfx.FaceSmall(), colorHeadingNeedle)
 		ink := colorBrass
 		if gs.portClosed(port) {
 			ink = colorDanger
 		}
-		drawTextCentered(dst, gs.portStatus(port), 102, r.Min.Y+44, gfx.FaceSmall(), ink)
+		drawTextCentered(dst, gs.portStatus(port), cx, r.Min.Y+44, gfx.FaceSmall(), ink)
 	}
 	action, effect := "Click a port or", "press P to cycle."
 	if len(gs.course.Points) > 0 {
 		action, effect = "Click a port or press P", "to replace waypoints."
 	}
-	drawTextCentered(dst, action, 102, 637, gfx.FaceMedium(), menuGold)
-	drawTextCentered(dst, effect, 102, 659, gfx.FaceMedium(), colorText)
+	drawTextCentered(dst, action, cx, 637, gfx.FaceMedium(), menuGold)
+	drawTextCentered(dst, effect, cx, 659, gfx.FaceMedium(), colorText)
 	gs.drawCourseGuide(dst, chart)
 }
 
