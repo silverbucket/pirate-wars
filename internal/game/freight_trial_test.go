@@ -65,7 +65,7 @@ func trialPassage(gs *GameState, id string) string {
 			}
 		}
 		gs.paused = false
-		gs.processTick()
+		sailTick(gs)
 		if ViewType == world.ViewTypeDiversion {
 			gs.cancelDiversion()
 		}

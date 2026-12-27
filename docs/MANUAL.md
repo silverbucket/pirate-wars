@@ -879,6 +879,11 @@ Each hungry month or missed payday costs up to 20 morale. Paying restores 5
 plus bonuses. Below 40 morale your ship sails 25% slower. Check the captain’s
 log for the cause of each change.
 
+Your crew stops the ship to warn you if you leave port without the pay or food
+due on the first of the month, or if you are still short half a month before.
+It stops you again after each hungry month or missed payday. Mark the nearest
+port, go back in if you are alongside, or sail on.
+
 A hungry month pauses recovery. From the second in a row,
 up to two hands fall ill each month. The last ready hand stays
 on watch. A fed month stops the streak and restores sick hands before

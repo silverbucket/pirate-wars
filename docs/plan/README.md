@@ -20,7 +20,7 @@ You start small, trade and raid to grow a ship and crew, make friends and enemie
 | [06 World and people](06-world-people.md) | Nations, callings and personal relationships | WP-1 to WP-11 |
 | [07 Technical plan](07-technical.md) | Architecture, saves, tests and builds | TP-1 to TP-10 |
 | [08 The open sea](08-open-sea.md) | Roaming traders, carried news, more pirates, taking ships | OS-1 to OS-8 |
-| [09 The mutiny fight](09-mutiny-fight.md) | Fighting for your ship on deck | MU-3 |
+| [09 The mutiny fight](09-mutiny-fight.md) | Crew warnings, and fighting for your ship on deck | MU-1 to MU-4 |
 | [10 The beach village](10-beach-village.md) | Your old ship as a tavern, its people, its flag and its defence | BV-1 to BV-5 |
 | [Idea bank](ideas.md) | Pitched to the owner, not scheduled | |
 | [Evidence](evidence/README.md) | Measurements and prototype patches | |
@@ -98,6 +98,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 40 | CA-6 | Renown and titles | CA-1, TP-8 | planned |
 | 41 | CR-5 | Crew scenes on deck | CR-4, BD-1, TP-8 | planned |
 | 41a | MU-3 | Fight a mutiny on your own deck | – | [playable](09-mutiny-fight.md) |
+| 41b | MU-1 | The crew warns you before pay or food runs out | – | [playable](09-mutiny-fight.md#warnings) |
 | 42 | CA-7 | Retirement and endings | CA-6 | planned |
 | 43 | CR-6 | A captain who learns from everything | CR-3 | planned |
 | 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | planned |

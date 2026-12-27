@@ -43,7 +43,7 @@ func TestSloopLoyalty(t *testing.T) {
 	gs.sailingCfg.HullSpeed *= .2
 	gs.hold.Gold = 0
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	warn := gs.snapshot()
 	if gs.fleet.MissedPay != 1 || gs.sloopClaimed() || gs.stores.Arrears != 4 {
@@ -56,7 +56,7 @@ func TestSloopLoyalty(t *testing.T) {
 		t.Fatal("late pay failed")
 	}
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.fleet.ReturnPort != "" || gs.hold.Gold != 12 {
 		t.Fatal("paid mission ended early")
@@ -64,7 +64,7 @@ func TestSloopLoyalty(t *testing.T) {
 
 	reload(warn)
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if !gs.sloopClaimed() || gs.fleet.ReturnPort != gs.fleet.Port || len(gs.fleet.Route) == 0 {
 		t.Fatal("did not sail home")
@@ -76,7 +76,7 @@ func TestSloopLoyalty(t *testing.T) {
 		if gs.fleet.waiting() && gs.stores.Arrears == 0 {
 			break
 		}
-		gs.processTick()
+		sailTick(gs)
 	}
 	reload(gs.snapshot())
 	keys("Enter", "S", "L", "R", "C")
@@ -108,13 +108,13 @@ func TestSloopLoyalty(t *testing.T) {
 	reload(warn)
 	gs.company.Away.FavorDone = true
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.sloopClaimed() || gs.fleet.MissedPay != 2 {
 		t.Fatal("trusted captain gave no extra time")
 	}
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if !gs.sloopClaimed() {
 		t.Fatal("third payday never triggered claim")

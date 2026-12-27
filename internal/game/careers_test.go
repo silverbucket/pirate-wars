@@ -65,7 +65,7 @@ func press(gs *GameState, keys ...string) {
 
 func sailDays(gs *GameState, ticks int) {
 	for range ticks {
-		gs.processTick()
+		sailTick(gs)
 		gs.autosave()
 	}
 }

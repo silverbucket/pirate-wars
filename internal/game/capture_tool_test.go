@@ -282,6 +282,26 @@ func TestMain(m *testing.M) {
 				gs.company.Officers[0].PayTrust = 1
 				ViewType = world.ViewTypeMutiny
 			}},
+			{name: "crew-warning-pay", setup: func(gs *GameState) {
+				crewScene(gs, base())
+				warnShot(gs, 420, 2, 75, 3)
+			}},
+			{name: "crew-warning-hungry", setup: func(gs *GameState) {
+				crewScene(gs, base())
+				gs.player.SetPos(common.Coordinates{X: 60, Y: 30})
+				warnShot(gs, 480, 0, 75, 0)
+			}},
+			{name: "crew-warning-worst", setup: func(gs *GameState) {
+				crewScene(gs, base())
+				gs.player.SetPos(common.Coordinates{X: 60, Y: 30})
+				gs.company.MissedMeal, gs.stores.Arrears, gs.banked = true, 6, 40
+				warnShot(gs, 720, 9, 75, 0)
+			}},
+			{name: "crew-warning-mutiny", setup: func(gs *GameState) {
+				*gs = *base()
+				gs.company.Officers, gs.stores.Heard = nil, true
+				warnShot(gs, 480, 0, 35, 4)
+			}},
 			{name: "choices-interview", setup: func(gs *GameState) {
 				*gs = *base()
 				for _, key := range []string{"Enter", "H", "Space"} {
@@ -942,6 +962,14 @@ func quayCrew(gs, fresh *GameState, keys ...string) {
 
 // crewScene is a crew some way into a career, with somebody hurt, somebody
 // lost and one officer away.
+// warnShot runs one tick with the ship too short of gold and food.
+func warnShot(gs *GameState, tick, gold, morale, food int) {
+	gs.clock = economy.ClockAt(tick - 1)
+	gs.hold.Gold, gs.stores.Morale, gs.stores.Food = gold, morale, food
+	gs.processTick()
+	gs.sceneAge = 1000
+}
+
 func crewScene(gs, fresh *GameState) {
 	*gs = *fresh
 	c := &gs.company

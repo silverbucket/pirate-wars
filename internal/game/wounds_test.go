@@ -33,7 +33,7 @@ func TestUrgentCareAndScars(t *testing.T) {
 	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
 	for i, tick := range []int{577, 864, 938} {
 		for range tick - gs.clock.CurrentTick() {
-			gs.processTick()
+			sailTick(gs)
 		}
 		stageTrader(t, gs, []int{11, 7, 14}[i])
 		keys("H", "D")
@@ -55,10 +55,10 @@ func TestUrgentCareAndScars(t *testing.T) {
 	}
 	reload(wound)
 	for range 179 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	gs.travelRate = 8
-	gs.processTick()
+	sailTick(gs)
 	if gs.travelRate != 1 || !strings.Contains(gs.activeNotice(), "One week") {
 		t.Fatal("missed final warning")
 	}
@@ -67,7 +67,7 @@ func TestUrgentCareAndScars(t *testing.T) {
 		t.Fatal("treated without supplies")
 	}
 	for range 60 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	reload(gs.snapshot())
 	p = &gs.company.Officers[1].Profile

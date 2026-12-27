@@ -29,15 +29,15 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 		keys("Space")
 	}
 	for range 239 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	gs.stores.Morale = 32
 	gs.stores.Food = 0
 	before := gs.snapshot()
 	gs.travelRate = 8
-	gs.processTick()
+	sailTick(gs)
 	keys("G", "Escape", "V")
-	gs.processTick()
+	sailTick(gs)
 	if ViewType != world.ViewTypeMutiny || gs.clock.CurrentTick() != 240 || gs.travelRate != 1 || gs.stores.Morale != 12 {
 		t.Fatalf("meeting should pause travel and reject neutral officer: view %d, tick %d, rate %d, stores %+v", ViewType, gs.clock.CurrentTick(), gs.travelRate, gs.stores)
 	}
@@ -47,11 +47,11 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	}
 
 	reload(before)
-	gs.processTick()
+	sailTick(gs)
 	keys("R")
 	reload(gs.snapshot())
 	for range 240 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if ViewType != world.ViewTypeBrawl || gs.clock.CurrentTick() != 480 {
 		t.Fatal("refusal must survive reload until the crew rises")
@@ -60,16 +60,16 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	reload(before)
 	gs.company.Officers[0].PayTrust = 3
 	gs.hold.Gold = 0
-	gs.processTick()
+	sailTick(gs)
 	keys("P", "V")
 	reload(gs.snapshot())
 	if !gs.company.Officers[0].Vouched || !gs.stores.Heard || gs.stores.Morale != 32 || gs.hold.Gold != 0 {
 		t.Fatalf("officer guarantee: %+v", gs.stores)
 	}
 	gs.stores.Morale = 40
-	gs.processTick()
+	sailTick(gs)
 	gs.stores.Morale = 20
-	gs.processTick()
+	sailTick(gs)
 	keys("V")
 	if ViewType != world.ViewTypeMutiny || gs.stores.Morale != 20 {
 		t.Fatal("recovery should allow another hearing but no second guarantee")
@@ -77,7 +77,7 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	keys("R")
 	gs.flagship.H = 0
 	gs.stores.Heard = false
-	gs.processTick()
+	sailTick(gs)
 	if ViewType != world.ViewTypeLoss {
 		t.Fatal("sinking must take precedence")
 	}
@@ -122,11 +122,11 @@ func TestPaydayPromise(t *testing.T) {
 		gs.handleKeyPress("Space")
 	}
 	for range 239 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	gs.company.Officers[0].PayTrust = 3
 	gs.stores.Morale, gs.stores.Food, gs.hold.Gold = 32, 0, 8
-	gs.processTick()
+	sailTick(gs)
 	gs.handleKeyPress("V")
 	gs.buyFood()
 	first := gs.snapshot()
@@ -135,7 +135,7 @@ func TestPaydayPromise(t *testing.T) {
 	}
 	reload(first)
 	for range 240 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.company.Officers[0].Promise.State != respected || gs.stores.Morale != 41 || gs.hold.Gold != 0 {
 		t.Fatal("keeping the promise should boost payday morale", gs.stores.Morale)
@@ -143,7 +143,7 @@ func TestPaydayPromise(t *testing.T) {
 	reload(first)
 	gs.buyFood()
 	for range 240 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	reload(gs.snapshot())
 	h := &gs.company.Officers[0]

@@ -305,17 +305,25 @@ func (gs *GameState) knownCharge(port, flag string, points int) {
 type sceneSpeaker struct {
 	sheet             string
 	tile              int
+	portrait          menuIcon // An officer, in place of the sheet.
 	name, role, words string
 }
 
 const speakerTop = 34
 
-func (s *sceneSpeaker) draw(dst *ebiten.Image, alpha float32) {
+func (s *sceneSpeaker) draw(gs *GameState, dst *ebiten.Image, alpha float32) {
 	r := image.Rect(sceneLeft-12, speakerTop, sceneRight, speakerTop+sceneFace+24)
 	fillRoundedRect(dst, r, 8, nrgba(3, 11, 14, uint8(216*alpha)))
 	face := image.Rect(0, 0, sceneFace, sceneFace).Add(image.Pt(sceneLeft, speakerTop+12))
 	fillRect(dst, face.Inset(-3), menuInk)
-	drawTile(dst, s.sheet, len(common.Flags), s.tile, face)
+	switch {
+	case s.sheet != "":
+		drawTile(dst, s.sheet, len(common.Flags), s.tile, face)
+	case s.portrait != 0:
+		gs.drawPortrait(dst, int(s.portrait-portraitIcon), face.Min.X, face.Min.Y, sceneFace)
+	default:
+		hatIcon.draw(dst, face.Min.X+24, face.Min.Y+24, sceneFace-48)
+	}
 	fillRect(dst, face, nrgba(5, 19, 21, uint8(255*(1-alpha))))
 	strokeRect(dst, face.Inset(-3), colorBrassDim)
 	x, y := face.Max.X+34, face.Min.Y+4
