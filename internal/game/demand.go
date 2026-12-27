@@ -92,16 +92,26 @@ func (gs *GameState) takePrize(share bool) {
 	if ship == nil {
 		return
 	}
+	lawful := gs.lawfulPrize(ship)
 	taken := ship.TransferPrize(&gs.hold.Cargo)
 	if taken == 0 {
 		return
+	}
+	if g := ship.TraderGood(); !lawful {
+		gs.hold.Cargo.SetStolen(g, gs.hold.Cargo.Stolen(g)+taken)
 	}
 	gs.confirmPrize(ship)
 	gs.rememberSeizure(ship)
 	gs.hailData = hail.PayloadFromNPC(ship)
 	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
 	if share {
-		gs.hold.Cargo.Remove(ship.TraderGood(), 1)
+		// The crew's crate comes out of what you just took.
+		give := func() { gs.hold.Cargo.Remove(ship.TraderGood(), 1) }
+		if lawful {
+			gs.ownFirst(ship.TraderGood(), give)
+		} else {
+			give()
+		}
 		gs.moraleEvent(logEvent("Crew share · 1 "+ship.TraderGood().Label()), gs.shareBonus(), 0)
 	}
 	if gs.bountyTarget(ship.GetID()) {
@@ -158,6 +168,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 	case ship.Response() == npc.Yielded:
 		row.text = fmt.Sprintf("The captain gives in. Take %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
 		row.subtext = fmt.Sprintf("You can only do this once. They keep %d to deliver.", ship.TraderAmount()-qty)
+		if row.detail = "Your letter makes this lawful, so customs won’t mind."; !gs.lawfulPrize(ship) {
+			row.detail = stolenWarning
+		}
+		row.height = 98
 		row.accentColor = colorGood
 		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
 	default:

@@ -291,6 +291,7 @@ func TestDamagedFleetSaveIsRefused(t *testing.T) {
 		"no port":      func(p *prizeShip) { p.Port = "" },
 		"a leap":       func(p *prizeShip) { p.Route = p.Route[2:] },
 		"stolen goods": func(p *prizeShip) { p.Cargo[1] = -1 },
+		"more stolen":  func(p *prizeShip) { p.Stolen[2] = p.Cargo[2] + 1 },
 		"your own ID":  func(p *prizeShip) { p.ID = gs.player.GetID() },
 	} {
 		s := gs.snapshot()

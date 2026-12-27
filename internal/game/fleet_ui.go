@@ -564,11 +564,18 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 	}
 	g, n := gs.order.good, gs.orderUnits()
 	row.icon, row.text, row.buttons = rumIcon+menuIcon(g), fmt.Sprintf("Cargo: %d of your %d %s", n, gs.hold.Cargo.Amount(g), g), []overlayAction{cargo}
-	if n == 0 {
+	stolen := gs.orderMeetsCustoms() && gs.hold.Cargo.Stolen(g) > 0
+	if stolen {
+		row.detail = "Your stolen crates stay with you. Customs would take them there."
+	}
+	if n == 0 && !stolen {
 		row.text = fmt.Sprintf("Cargo: no %s aboard", g)
 	}
 	if gs.losesBuyer(g, n) {
 		row.detail = "Sending this cargo ends the tavern offer."
+		if stolen {
+			row.detail = "Your stolen crates stay, to avoid customs. This ends the tavern offer."
+		}
 	}
 	if gs.order.mission == followMission {
 		row.subtext = "Your goods stay on the sloop until you rejoin it in port."
@@ -589,6 +596,9 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 	}
 	if n == 0 {
 		detail = "Buy goods at the merchant or choose another cargo."
+		if stolen {
+			detail = "It’s all stolen, and customs work at " + port.GetName() + ". Choose another port."
+		}
 	}
 	row.subtext = detail
 	return row

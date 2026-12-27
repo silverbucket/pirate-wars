@@ -69,7 +69,7 @@ func TestHomePort(t *testing.T) {
 	if gs.home.Port != other || gs.hold.Gold != save.Gold-homeCost || gs.markedLead.TownID != "" {
 		t.Fatal("relocation left a stale home")
 	}
-	for _, h := range []homePort{{Port: "missing"}, {Goods: [3]int{1}}, {Port: home, Goods: [3]int{-1}}, {Port: home, Goods: [3]int{3, 3}}} {
+	for _, h := range []homePort{{Port: "missing"}, {Goods: [3]int{1}}, {Port: home, Goods: [3]int{-1}}, {Port: home, Goods: [3]int{3, 3}}, {Port: home, Goods: [3]int{1}, Stolen: [3]int{2}}} {
 		save.Home = h
 		if _, err := save.restore(gs.logger); err == nil {
 			t.Fatalf("accepted invalid warehouse %+v", h)

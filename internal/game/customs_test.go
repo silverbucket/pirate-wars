@@ -55,7 +55,7 @@ func tryLuck(t *testing.T, gs *GameState, slip bool) {
 	t.Helper()
 	for range 1000 {
 		gs.clock = economy.ClockAt(gs.clock.CurrentTick() + 1)
-		if gs.slipPast() == slip {
+		if gs.slipPast("slip") == slip {
 			press(gs, "R")
 			return
 		}
@@ -197,16 +197,25 @@ func TestCollectorsFitThePage(t *testing.T) {
 			}
 			for _, gold := range []int{20, 3, 0} {
 				gs.hold.Gold = gold
-				gs.caughtSmuggling()
+				gs.hold.Cargo.SetCapacity(200)
+				for _, stolen := range []int{0, 1, 120} {
+					gs.hold.Cargo.Set(economy.GoodCloth, stolen)
+					gs.hold.Cargo.SetStolen(economy.GoodCloth, stolen)
+					gs.caughtByCustoms(stolen == 1)
+					fitsSpeaker(t, gs)
+					gs.scene.Page = 1
+					for _, answer := range []string{"fine", "bribe"} {
+						gs.scene.Answers = []string{answer}
+						fitsSpeaker(t, gs)
+					}
+				}
+				gs.caughtByCustoms(true)
 				for j := range collectors[factionIndex(flag)].demands {
 					gs.scene.Picks["demand"] = j
 					fitsSpeaker(t, gs)
 				}
-				gs.scene.Page = 1
-				for _, answer := range []string{"fine", "bribe"} {
-					gs.scene.Answers = []string{answer}
-					fitsSpeaker(t, gs)
-				}
+				gs.caughtByCustoms(false)
+				fitsSpeaker(t, gs)
 			}
 			break
 		}

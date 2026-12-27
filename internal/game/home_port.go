@@ -15,8 +15,9 @@ const (
 
 // One shore warehouse holds a sloop load. It stays put across changes of command.
 type homePort struct {
-	Port  string
-	Goods [3]int
+	Port   string
+	Goods  [3]int
+	Stolen [3]int `json:",omitzero"`
 }
 
 func (h homePort) total() int { return h.Goods[0] + h.Goods[1] + h.Goods[2] }
@@ -31,7 +32,7 @@ func (gs *GameState) validHome() bool {
 			return false
 		}
 	}
-	return h.total() <= sloopCapacity && gs.towns.GetByID(h.Port) != nil
+	return validStolen(h.Stolen, h.Goods) && h.total() <= sloopCapacity && gs.towns.GetByID(h.Port) != nil
 }
 
 func (gs *GameState) homeReason() string {
@@ -77,14 +78,23 @@ func (gs *GameState) homeKey(key string) bool {
 	for i, g := range economy.AllGoods {
 		switch key {
 		case fmt.Sprint(i + 1):
-			if h.total() < sloopCapacity && gs.hold.Cargo.Remove(g, 1) == 1 {
+			if h.total() >= sloopCapacity {
+				return true
+			}
+			if n, hot := gs.hold.Cargo.Unload(g, 1); n == 1 {
 				h.Goods[g]++
+				h.Stolen[g] += hot
 				gs.checkContrabandLot()
 				gs.record(logEntry{Event: storedCargo, Good: g, Quantity: 1})
 			}
 		case fmt.Sprint(i + 4):
-			if h.Goods[g] > 0 && gs.hold.Cargo.Add(g, 1) == 1 {
+			if h.Goods[g] == 0 {
+				return true
+			}
+			// Your own goods come back first.
+			if n, hot := gs.hold.Cargo.Load(g, 1, h.Stolen[g]+1-h.Goods[g]); n == 1 {
 				h.Goods[g]--
+				h.Stolen[g] -= hot
 				gs.record(logEntry{Event: loadedCargo, Good: g, Quantity: 1})
 			}
 		default:
@@ -124,7 +134,7 @@ func (gs *GameState) homeScreen() overlayScreen {
 			if aboard > 0 && h.total() < sloopCapacity && gs.losesBuyer(g, 1) {
 				screen.rows = append(screen.rows, overlayRow{text: "Storing " + g.String() + " ends the tavern offer. Loading it again won’t restore the offer."})
 			}
-			screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: g.Label(), subtext: fmt.Sprintf("%d aboard · %d ashore", aboard, h.Goods[g]), buttons: []overlayAction{
+			screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: g.Label(), subtext: aboardAndAshore(aboard, gs.hold.Cargo.Stolen(g), h.Goods[g], h.Stolen[g]), buttons: []overlayAction{
 				{label: "Store (" + store + ")", disabled: aboard == 0 || h.total() == sloopCapacity, do: func() { gs.homeKey(store) }},
 				{label: "Load (" + load + ")", disabled: h.Goods[g] == 0 || gs.hold.Cargo.FreeSpace() == 0, do: func() { gs.homeKey(load) }},
 			}})
@@ -132,4 +142,14 @@ func (gs *GameState) homeScreen() overlayScreen {
 	}
 	screen.rows = append(screen.rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return screen
+}
+
+func aboardAndAshore(aboard, hot, ashore, hotAshore int) string {
+	count := func(n, stolen int, where string) string {
+		if stolen == 0 {
+			return fmt.Sprintf("%d %s", n, where)
+		}
+		return fmt.Sprintf("%d %s, %d stolen", n, where, stolen)
+	}
+	return count(aboard, hot, "aboard") + " · " + count(ashore, hotAshore, "ashore")
 }

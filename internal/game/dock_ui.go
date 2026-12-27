@@ -170,9 +170,18 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 		}
 		return
 	}
-	proceeds := 0
+	if gs.stolenInSale(good, n) > 0 && !gs.sneakPast() {
+		return
+	}
+	proceeds, sold := 0, 0
+	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
 	defer gs.recognizeAmbition(gs.careerProgress())
-	if sold := economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n); sold > 0 {
+	if gs.atCustoms() {
+		gs.ownFirst(good, sell)
+	} else {
+		sell()
+	}
+	if sold > 0 {
 		gs.checkContrabandLot()
 		paid := gs.creditSale(proceeds)
 		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: paid})
@@ -370,8 +379,17 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 				details = append(details, fmt.Sprintf("Only %d aboard", sellN))
 			}
 		}
+		if note := gs.stolenNote(good, sellN); note != "" {
+			if gs.stolenInSale(good, sellN) > 0 {
+				details = nil
+			}
+			details = append([]string{note}, details...)
+		}
 		if gs.losesBuyer(good, sellN) {
-			details = []string{"Selling this much ends the tavern offer, even if you buy it back."}
+			offer := "Selling this much ends the tavern offer, even if you buy it back."
+			if details = []string{offer}; gs.stolenInSale(good, sellN) > 0 {
+				details = []string{gs.stolenNote(good, sellN), "Ends the tavern offer"}
+			}
 		}
 		if cut := sellTotal - net; cut > 0 {
 			details = append(details, fmt.Sprintf("%dg to rescue debt", cut))
@@ -595,7 +613,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.returnProof()
 	gs.collectBounty()
 	gs.readPost()
-	gs.contrabandOpen = gs.smugglerIn()
+	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
 	gs.dockFocus = dockPageMenu
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0

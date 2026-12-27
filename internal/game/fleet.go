@@ -44,6 +44,7 @@ type tradeSloop struct {
 	ReturnPort           string // A recall leaves the original sale and its receipt intact.
 	Good                 economy.Good
 	Units, Proceeds      int
+	Stolen               int `json:",omitempty"` // How many of those units.
 	Position             common.Coordinates
 	Route                []common.Coordinates
 	Progress             float64
@@ -112,8 +113,22 @@ func (gs *GameState) buySloop() {
 	gs.record(logEntry{Event: logEvent("Bought a trading sloop · " + h.Name + " captains her"), Gold: -sloopCost})
 }
 
+// orderUnits is what fits aboard the sloop. No captain of yours carries stolen
+// cargo to a customs house.
 func (gs *GameState) orderUnits() int {
-	return min(gs.sloopCaptain().sloopSpace(), gs.hold.Cargo.Amount(gs.order.good))
+	have := gs.hold.Cargo.Amount(gs.order.good)
+	if gs.orderMeetsCustoms() {
+		have -= gs.hold.Cargo.Stolen(gs.order.good)
+	}
+	return min(gs.sloopCaptain().sloopSpace(), have)
+}
+
+func (gs *GameState) orderMeetsCustoms() bool {
+	if gs.order.mission != tradeMission || gs.order.index >= len(gs.order.ports) {
+		return false
+	}
+	dest := gs.order.ports[gs.order.index].Port
+	return dest != nil && gs.hasCustoms(dest)
 }
 
 func (gs *GameState) orderCost() int { return legCost(gs.order.hands, gs.sloopCaptain()) }
@@ -199,6 +214,8 @@ func (gs *GameState) dispatchReason() string {
 		return "Take a letter of marque in Flags (F)."
 	case gs.order.mission == raidMission && !gs.licensed(gs.papers.Enemy):
 		return "Letter suspended · " + gs.warStatus(gs.commission)
+	case gs.order.mission == tradeMission && gs.orderUnits() == 0 && gs.hold.Cargo.Amount(gs.order.good) > 0:
+		return "Customs at " + dest.GetName() + " look for stolen cargo. Choose another port."
 	case gs.order.mission == tradeMission && gs.orderUnits() == 0:
 		return "Buy cargo at the merchant or change goods."
 	}
@@ -239,7 +256,11 @@ func (gs *GameState) dispatch() {
 	task := "Survey to " + dest.GetName()
 	if f.Mission == tradeMission || f.Mission == followMission {
 		f.Good, f.Units = gs.order.good, units
-		gs.hold.Cargo.Remove(f.Good, f.Units)
+		if gs.orderMeetsCustoms() {
+			gs.ownFirst(f.Good, func() { gs.hold.Cargo.Remove(f.Good, f.Units) })
+		} else {
+			_, f.Stolen = gs.hold.Cargo.Unload(f.Good, f.Units)
+		}
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
 	}
@@ -332,7 +353,7 @@ func (gs *GameState) collectSloop() {
 	}
 	f := gs.fleet
 	if !f.Delivered && f.Units > 0 {
-		gs.hold.Cargo.Add(f.Good, f.Units)
+		gs.hold.Cargo.Load(f.Good, f.Units, f.Stolen)
 	}
 	c := &gs.company
 	c.join(c.Away)
@@ -514,8 +535,11 @@ func (gs *GameState) validFleet() bool {
 	if f.Port != "" && gs.towns.GetByID(f.Port) == nil {
 		return false
 	}
+	if f.Stolen < 0 || f.Stolen > max(0, f.Units) {
+		return false
+	}
 	if f.Destination == "" {
-		return f.MissedPay == 0 && f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Proceeds == 0 && f.Good == 0
+		return f.MissedPay == 0 && f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Stolen == 0 && f.Proceeds == 0 && f.Good == 0
 	}
 	if !gs.company.knownCaptain(f.OrderedBy) {
 		return false

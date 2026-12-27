@@ -83,6 +83,7 @@ type voyageSave struct {
 	Gold                     int
 	Banked                   int `json:",omitempty"`
 	Cargo                    [3]int
+	Stolen                   [3]int `json:",omitzero"`
 	Mark                     tavern.Rumor
 	Course                   shipCourse
 	WaitPort                 string `json:",omitempty"`
@@ -182,7 +183,7 @@ func (gs *GameState) snapshot() voyageSave {
 		s.ContractDue = gs.job.due
 	}
 	for _, g := range economy.AllGoods {
-		s.Cargo[g] = gs.hold.Cargo.Amount(g)
+		s.Cargo[g], s.Stolen[g] = gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g)
 	}
 	for _, t := range gs.towns.GetTowns() {
 		var stock [3]int
@@ -327,12 +328,16 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !gs.debt.valid() || !gs.validWreckage() {
 		return nil, errInvalidVoyage
 	}
+	if !validStolen(s.Stolen, s.Cargo) {
+		return nil, errInvalidVoyage
+	}
 	for g, n := range s.Cargo {
 		if n < 0 {
 			return nil, errInvalidVoyage
 		}
 		// A smaller hold keeps what's aboard and takes no more.
 		gs.hold.Cargo.Set(economy.Good(g), n)
+		gs.hold.Cargo.SetStolen(economy.Good(g), s.Stolen[g])
 	}
 	towns := gs.towns.GetTowns()
 	if len(s.Markets) != len(towns) {

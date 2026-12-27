@@ -22,6 +22,7 @@ type prizeShip struct {
 	Vessel   ship.Ship
 	Capstan  bool `json:",omitempty"`
 	Cargo    [3]int
+	Stolen   [3]int `json:",omitzero"`
 	Hands    int
 	Order    prizeOrder
 	Port     string // Where she is bound, or lies.
@@ -153,6 +154,9 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 	}
 	p := &prizeShip{ID: foe.GetID(), Vessel: foe.Condition(), Position: foe.GetPos(), Heading: foe.GetFacing()}
 	p.Cargo[foe.TraderGood()] = foe.TraderAmount()
+	if !gs.lawfulPrize(foe) {
+		p.Stolen = p.Cargo
+	}
 	gs.confirmPrize(foe)
 	gs.rememberSeizure(foe)
 	if gs.bountyTarget(p.ID) {
@@ -167,7 +171,8 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 	return gs.manPrize(p, name)
 }
 
-// takePirate wins the ship and whatever she had already stolen. Her people
+// takePirate wins the ship and whatever she had already stolen. Nobody can say
+// whose that was, so it counts as yours. Her people
 // are gone, so nobody asks first. She can be cut loose like any other.
 func (gs *GameState) takePirate(foe *npc.Npc, loot [3]int) {
 	if gs.takeReason() != "" {
@@ -423,7 +428,9 @@ func (gs *GameState) takeGoods(p *prizeShip) {
 		return
 	}
 	for _, g := range economy.AllGoods {
-		p.Cargo[g] -= gs.hold.Cargo.Add(g, p.Cargo[g])
+		n, hot := gs.hold.Cargo.Load(g, p.Cargo[g], p.Stolen[g])
+		p.Cargo[g] -= n
+		p.Stolen[g] -= hot
 	}
 }
 
@@ -444,7 +451,9 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 		return
 	}
 	for _, g := range economy.AllGoods {
-		p.Cargo[g] += gs.hold.Cargo.Remove(g, max(0, p.hold()-p.goods()))
+		n, hot := gs.hold.Cargo.Unload(g, max(0, p.hold()-p.goods()))
+		p.Cargo[g] += n
+		p.Stolen[g] += hot
 	}
 	gs.checkContrabandLot()
 }
@@ -478,8 +487,9 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 	}
 	p.Vessel, p.Capstan = gs.flagship, c.Capstan
 	for _, g := range economy.AllGoods {
-		p.Cargo[g] = gs.hold.Cargo.Amount(g)
+		p.Cargo[g], p.Stolen[g] = gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g)
 		gs.hold.Cargo.Set(g, was.Cargo[g])
+		gs.hold.Cargo.SetStolen(g, was.Stolen[g])
 	}
 	gs.flagName, gs.flagship, c.Capstan = was.Name, was.Vessel, was.Capstan
 	gs.stowHold()
@@ -628,7 +638,7 @@ func clonePrizes(list []*prizeShip) []*prizeShip {
 func (gs *GameState) validPrize(p *prizeShip) bool {
 	if p == nil || p.Name == "" || !gs.shipIDs.Issued(p.ID) && !oldShipID(p.ID) || gs.npcs.GetByID(p.ID) != nil || p.ID == gs.player.GetID() ||
 		!p.Vessel.Valid() || p.Vessel.H == 0 || p.Order > lastOrder || p.Hands < 0 || p.Hands > p.berths() || p.Hands == 0 && p.atSea() ||
-		p.Bill < 0 || p.Waited < 0 || p.Waited > prizeWait || !(p.Progress >= 0 && p.Progress <= 2) || slices.Min(p.Cargo[:]) < 0 ||
+		p.Bill < 0 || p.Waited < 0 || p.Waited > prizeWait || !(p.Progress >= 0 && p.Progress <= 2) || slices.Min(p.Cargo[:]) < 0 || !validStolen(p.Stolen, p.Cargo) ||
 		p.Heading < common.FacingN || p.Heading > common.FacingNW {
 		return false
 	}

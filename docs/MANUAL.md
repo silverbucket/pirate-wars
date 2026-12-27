@@ -143,18 +143,31 @@ If you lose, they take your ship.
 
 ### Smuggling and customs
 
-Each nation has one customs house, at its most central port. Pirate ports have none. The
-chart and the merchant’s list of other ports say where they are. Customs never
-chase you at sea.
+Each nation has one customs house, at its most central port. Pirate ports have
+none. The chart and the merchant’s list of other ports say where they are.
+Customs never chase you at sea.
 
 Dock at one with three crates of the goods that port uses up, and a stranger in
 the tavern offers more than the merchant. They tell you your chance of slipping
 past customs. Infamy and a full hold lower it. A false floor raises it. If you
 get through, nobody hears about it.
 
-If customs catch you, they keep the three crates. **1** pays a fine of 8g, adds 10
-infamy and costs 8 standing with that nation. **2** bribes them 16g and nobody
-reports you. Either way, the stranger stays away from that port for three months.
+Cargo you rob a merchant of is stolen, unless they gave in to a demand you made
+with a letter of marque. If you had to fight for it, it’s stolen even with a
+letter. Cargo you win from pirates isn’t stolen. Any port buys stolen cargo, and
+the merchant shows how much of yours is stolen. Ports without customs take the
+stolen crates first and ask nothing. At a customs house your own crates sell
+first. The first time you sell a stolen one there, you have the same chance of
+slipping past. Your sloop’s captain won’t take stolen cargo to a customs house to
+sell.
+
+Customs look once on each visit. After that, sell or smuggle what you like until
+you leave.
+
+If they catch you, they keep every stolen crate aboard. If you were smuggling,
+they keep those three crates too. **1** pays a fine of 8g, adds 10 infamy and costs 8 standing with that
+nation. **2** bribes them 16g and nobody reports you. After you try a deal with
+the stranger, they stay away from that port for three months.
 
 ### Safe passage
 
