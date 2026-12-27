@@ -656,7 +656,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `R` | Toggle 64× time on a crewed course |
 | `C` | Clear the course and marked lead on the chart. Keep standing orders. |
 | `Alt+Enter` / `F11` | Switch between a window and full screen on desktop. |
-| `F2` | Open Options from the title, Help at sea or the quay in port. Press `M` to change motion or `Esc` to return. |
+| `F2` | Open Options from the title, Help at sea or the quay in port. Press `U` to change the music volume, `E` to change the effects volume, `M` to change motion or `Esc` to return. |
 | `?` / `F1` | Help screen. Press `M` there to reduce motion across voyages. Ship movement and storm warnings remain visible. |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |

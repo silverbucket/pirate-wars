@@ -249,7 +249,7 @@ func TestVolumesPersist(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	dir := t.TempDir()
 	gs.settings = readSettings(dir)
-	for _, key := range []string{"F1", "U", "U", "U", "E"} {
+	for _, key := range []string{"F2", "U", "U", "U", "E"} {
 		gs.handleKeyPress(key)
 	}
 	if s := readSettings(dir); volume(s.Music).name != "Off" || volume(s.Effects).name != "Medium" {

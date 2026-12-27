@@ -6,7 +6,7 @@
 
 `sound.go` looks at the voyage after each update and picks one song, one bed (sea, harbour or tavern) and the single sounds that belong there. All of them play together and fade over about a second. The rules never call it.
 
-- **F1**, then **U** for music and **E** for effects: Full, Medium, Low, Off ([screenshot](sound-help.webp)). With both off at the start, no sound device is opened. `-mute` does the same for one run.
+- **F2** opens Options, then **U** for music and **E** for effects: Full, Medium, Low, Off ([screenshot](sound-options.webp)). With both off at the start, no sound device is opened. `-mute` does the same for one run.
 - Menus that open anywhere keep the sound of the place behind them. Pausing drops the music to 40%. The game is silent while another window is in front.
 - A fight opens on water alone. The first broadside starts the battle song.
 - The sailing song plays once through, then rests for at least three minutes.

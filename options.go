@@ -13,7 +13,7 @@ import (
 const desktop = runtime.GOOS != "js"
 
 func optionsItem() keyItem {
-	return keyItem{key: []string{"F2"}, label: "Options", hint: "Change how the game fills the screen or reduce motion.", exec: (*GameState).openOptions}
+	return keyItem{key: []string{"F2"}, label: "Options", hint: "Set the music and effects volume, fill the screen or reduce motion.", exec: (*GameState).openOptions}
 }
 
 func (gs *GameState) openOptions() {
@@ -26,6 +26,8 @@ func (gs *GameState) closeOptions() { ViewType = gs.optionsReturnView }
 func optionsKeys() KeyMap {
 	return KeyMap{
 		{key: []string{"M"}, label: "Motion", exec: (*GameState).toggleMotion},
+		{key: []string{"U"}, label: "Music", exec: (*GameState).turnMusic},
+		{key: []string{"E"}, label: "Effects", exec: (*GameState).turnEffects},
 		{key: []string{"Escape", "F2"}, label: "Back", exec: (*GameState).closeOptions},
 		quitItem(),
 	}
@@ -68,11 +70,13 @@ func (gs *GameState) optionsButtons() []button {
 	}
 	var buttons []button
 	if desktop {
-		buttons = append(buttons, button{rect: image.Rect(720, 316, 952, 370), label: mode + " (Alt+Enter)", enabled: true, action: toggleFullscreen})
+		buttons = append(buttons, button{rect: image.Rect(720, 299, 952, 347), label: mode + " (Alt+Enter)", enabled: true, action: toggleFullscreen})
 	}
 	return append(buttons,
-		button{rect: image.Rect(720, 420, 952, 474), label: motion + " (M)", enabled: true, action: gs.toggleMotion},
-		button{rect: image.Rect(534, 541, 746, 591), label: "Back (Esc)", enabled: true, style: btnPrimary, action: gs.closeOptions},
+		button{rect: image.Rect(720, 365, 952, 413), label: motion + " (M)", enabled: true, action: gs.toggleMotion},
+		button{rect: image.Rect(720, 431, 952, 479), label: volume(gs.settings.Music).name + " (U)", enabled: true, action: gs.turnMusic},
+		button{rect: image.Rect(720, 497, 952, 545), label: volume(gs.settings.Effects).name + " (E)", enabled: true, action: gs.turnEffects},
+		button{rect: image.Rect(534, 573, 746, 621), label: "Back (Esc)", enabled: true, style: btnPrimary, action: gs.closeOptions},
 	)
 }
 
@@ -85,17 +89,21 @@ func (gs *GameState) drawOptions(dst *ebiten.Image) {
 	drawTextCentered(dst, "Options", 640, 164, optionsHeading, menuGold)
 	ornament(dst, 640, 267, 308)
 	row := func(y int, icon menuIcon, title, desc string) {
-		icon.draw(dst, 316, y-30, 60)
+		icon.draw(dst, 320, y-26, 52)
 		drawTextFace(dst, title, 393, y-26, gfx.FaceTitle(), menuGold)
 		drawTextFace(dst, desc, 393, y+4, gfx.FaceMedium(), colorText)
 	}
 	if desktop {
-		row(343, sunIcon, "Display", "Switch between a window and full screen.")
+		row(323, sunIcon, "Display", "Switch between a window and full screen.")
 	} else {
-		row(343, sunIcon, "Display", "Use your browser to enter or leave full screen.")
+		row(323, sunIcon, "Display", "Use your browser to enter or leave full screen.")
 	}
-	drawDivider(dst, 328, 952, 395, colorBrassDim)
-	row(447, sailIcon, "Motion", "Reduced motion calms waves and battle effects.")
+	row(389, sailIcon, "Motion", "Reduced motion calms waves and battle effects.")
+	row(455, bellIcon, "Music", "Songs at sea, in battle and in the tavern.")
+	row(521, powderIcon, "Effects", "Guns, waves, gulls and tavern noise.")
+	for _, y := range []int{356, 422, 488} {
+		drawDivider(dst, 328, 952, y, colorBrassDim)
+	}
 	for _, b := range gs.buttons {
 		gs.drawMenuButton(dst, b)
 	}
