@@ -49,7 +49,7 @@ func (gs *GameState) stolenNote(g economy.Good, units int) string {
 	case !gs.atCustoms():
 		return fmt.Sprintf("%d stolen. There are no customs here.", n)
 	case gs.pastCustoms:
-		return fmt.Sprintf("%d stolen. You’re past customs until you leave.", n)
+		return fmt.Sprintf("%d stolen. Customs won’t look again until you leave.", n)
 	case gs.stolenInSale(g, units) == 0:
 		return fmt.Sprintf("%d stolen. This sells your own first.", n)
 	}

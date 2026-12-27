@@ -141,7 +141,7 @@ type GameState struct {
 	courierPaid    int
 	shareResult    string
 	contrabandOpen bool
-	pastCustoms    bool // They looked once on this visit and saw nothing.
+	pastCustoms    bool // They have had their one look on this visit.
 	contractResult string
 	hailData       hail.Payload
 	pursuit        pursuit

@@ -251,8 +251,8 @@ func (gs *GameState) customsPage() scenePage {
 	return p
 }
 
-// seizeCargo takes the smuggled lot and every stolen crate. The stranger won't
-// deal with somebody customs are watching.
+// seizeCargo takes the smuggled lot and every stolen crate. That was their one
+// look on this visit, and the stranger won't deal with somebody they're watching.
 func (gs *GameState) seizeCargo(r battleReport) {
 	c := &gs.hold.Cargo
 	if !r.Sale {
@@ -261,7 +261,7 @@ func (gs *GameState) seizeCargo(r battleReport) {
 	for _, g := range economy.AllGoods {
 		c.Remove(g, c.Stolen(g)) // Those go first.
 	}
-	gs.contrabandOpen = false
+	gs.contrabandOpen, gs.pastCustoms = false, true
 }
 
 func (gs *GameState) payFine() {

@@ -94,7 +94,7 @@ func TestSellingStolenCargoPastCustoms(t *testing.T) {
 	}
 	// They look once. A worse tick later in the visit changes nothing.
 	saleLuck(t, gs, false)
-	if !strings.Contains(rumRow(gs), "past customs until you leave") {
+	if !strings.Contains(rumRow(gs), "Customs won’t look again until you leave") {
 		t.Fatal(rumRow(gs))
 	}
 	press(gs, "V")
@@ -137,6 +137,12 @@ func TestCustomsTakeStolenCargo(t *testing.T) {
 			if g.hold.Cargo.TotalStolen() != 0 || g.hold.Cargo.Amount(economy.GoodRum) != 0 || g.hold.Cargo.Amount(economy.GoodCloth) != 3 {
 				t.Fatal("customs took your own cargo, or left some of the stolen")
 			}
+			g.hold.Cargo.Add(economy.GoodRum, 1)
+			g.hold.Cargo.SetStolen(economy.GoodRum, 1)
+			if g.stolenInSale(economy.GoodRum, 1) != 0 {
+				t.Fatal("customs look twice on one visit")
+			}
+			g.hold.Cargo.Remove(economy.GoodRum, 1)
 			g = reloadScene(t, g)
 			readScene(g)
 			if g.inScene() {
@@ -205,6 +211,11 @@ func TestCustomsStopStolenContractCargo(t *testing.T) {
 	gs.hold.Cargo.SetStolen(g, 0)
 	if gs.settleContract(); gs.hold.Cargo.Total() != 0 {
 		t.Fatal("honest cargo was refused")
+	}
+	gs.hold.Cargo.Add(g, 5)
+	gs.hold.Cargo.SetStolen(g, 2)
+	if gs.settleContract(); gs.hold.Cargo.Amount(g) != 2 || gs.hold.Cargo.Stolen(g) != 2 {
+		t.Fatal("the contract took stolen cargo past customs")
 	}
 }
 
@@ -299,6 +310,22 @@ func TestSloopWontCarryStolenCargoToCustoms(t *testing.T) {
 	if gs.orderUnits() != 2 {
 		t.Fatalf("she would take %d", gs.orderUnits())
 	}
+	gs.hold.Cargo.SetStolen(economy.GoodRum, 2)
+	home := gs.dockTown
+	for _, port := range gs.towns.GetTowns() {
+		if port.Industry().Demand == economy.GoodRum {
+			gs.dockTown, gs.contrabandOpen = &port, true
+			break
+		}
+	}
+	note := gs.sloopTaskRow().detail
+	if !strings.Contains(note, "stolen crates stay") || !strings.Contains(note, "ends the tavern offer") {
+		t.Fatal(note)
+	}
+	if w := gfx.TextWidthFace(note, gfx.FaceHeading()); w > quayOrders.Dx()-68 {
+		t.Fatalf("%d wide: %s", w, note)
+	}
+	gs.dockTown, gs.contrabandOpen = home, false
 	gs.hold.Cargo.SetStolen(economy.GoodRum, 5)
 	if row := gs.sloopTaskRow(); strings.Contains(row.text, "no rum") || !strings.Contains(row.subtext, "all stolen") {
 		t.Fatal(row.text, row.subtext)

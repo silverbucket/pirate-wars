@@ -161,11 +161,11 @@ first. The first time you sell a stolen one there, you have the same chance of
 slipping past. Your sloop’s captain won’t take stolen cargo to a customs house to
 sell.
 
-Customs look once on each visit. If you slip past, sell or smuggle what you like
-until you leave.
+Customs look once on each visit. After that, sell or smuggle what you like until
+you leave.
 
-If they catch you, they keep the three crates you smuggled and every stolen crate
-aboard. **1** pays a fine of 8g, adds 10 infamy and costs 8 standing with that
+If they catch you, they keep every stolen crate aboard. If you were smuggling,
+they keep those three crates too. **1** pays a fine of 8g, adds 10 infamy and costs 8 standing with that
 nation. **2** bribes them 16g and nobody reports you. After you try a deal with
 the stranger, they stay away from that port for three months.
 

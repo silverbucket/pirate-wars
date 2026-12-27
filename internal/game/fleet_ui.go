@@ -573,6 +573,9 @@ func (gs *GameState) sloopTaskRow() overlayRow {
 	}
 	if gs.losesBuyer(g, n) {
 		row.detail = "Sending this cargo ends the tavern offer."
+		if stolen {
+			row.detail = "Your stolen crates stay, to avoid customs. This ends the tavern offer."
+		}
 	}
 	if gs.order.mission == followMission {
 		row.subtext = "Your goods stay on the sloop until you rejoin it in port."
