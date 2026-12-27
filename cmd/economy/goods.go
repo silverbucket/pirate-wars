@@ -51,6 +51,9 @@ func (c *CargoHold) Capacity() int {
 	return c.capacity
 }
 
+// SetCapacity refits the hold. Goods already aboard stay.
+func (c *CargoHold) SetCapacity(n int) { c.capacity = n }
+
 func (c *CargoHold) Total() int {
 	total := 0
 	for _, n := range c.items {

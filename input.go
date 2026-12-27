@@ -877,6 +877,7 @@ func sailingKeyMap() KeyMap {
 		},
 		logItem(),
 		{key: []string{"K"}, label: "Crew", cat: KeyCatAux, exec: (*GameState).openCrew},
+		{key: []string{"Y"}, exec: (*GameState).openFirstShip},
 		{key: []string{"V"}, label: "Voyage", cat: KeyCatAux, exec: func(gs *GameState) {
 			gs.notice.atSea, gs.notice.text = gs.activeNotice(), ""
 			ViewType = world.ViewTypeVoyage
@@ -970,6 +971,7 @@ func dockKeyMap() KeyMap {
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, disabledReason: "Already on the recruiting quay.", exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"K"}, cat: KeyCatAdmin, label: "Crew", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil }, exec: (*GameState).openCrew},
 		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageStores }, disabledReason: "Already at the ship’s stores.", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
+		{key: []string{"Y"}, label: "Your ships", cat: KeyCatAdmin, barEnabled: func(gs *GameState) bool { return len(gs.prizes) > 0 }, exec: (*GameState).openFirstShip},
 
 		{
 			key:            []string{"M"},

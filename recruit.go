@@ -89,7 +89,7 @@ func (gs *GameState) signHero(sponsor bool) {
 }
 
 func (gs *GameState) handHireReason() string {
-	if gs.company.Hands >= gs.company.berths() {
+	if gs.company.aboardHands() >= gs.company.berths() {
 		return "Crew full"
 	}
 	if reason := gs.purchaseReason(handPrice); reason != "" {

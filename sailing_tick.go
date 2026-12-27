@@ -113,6 +113,11 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 	if m.months.remaining == 0 && m.cutter != nil {
 		ships[cutterID] = m.cutter.GetPos()
 	}
+	for _, p := range m.prizes {
+		if p.atSea() && (p.Order != withYou || m.months.remaining == 0) {
+			ships[p.ID] = p.Position
+		}
+	}
 	if m.fleet.AtSea {
 		ships[common.SloopID] = m.fleet.Position
 	}
@@ -144,7 +149,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	m.helm.ErrorX, m.helm.ErrorY = 0, 0
 	target := common.Coordinates{X: from.X + delta.X, Y: from.Y + delta.Y}
 
-	if occupantID, bumped := occupancy.OccupantAt(target, m.player.GetID()); bumped && !m.squeezePast(occupantID, occupancy) {
+	if occupantID, bumped := occupancy.OccupantAt(target, m.player.GetID()); bumped && !m.squeezePast(occupantID, occupancy) && !m.passConsort(occupantID, occupancy) {
 		// Coming alongside offers a hail on the action bar rather than forcing a
 		// modal open. Movement is accumulator-driven, so the player cannot stop
 		// short of a ship on purpose; auto-opening meant an interruption nobody
@@ -152,6 +157,10 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 		// every 400ms at full sail — until the player happened to turn away.
 		if occupantID == common.SloopID {
 			m.setNotice("Trading sloop alongside · Give way")
+			return
+		}
+		if p := m.prizeByID(occupantID); p != nil {
+			m.setNotice("The " + p.Name + " is alongside · Your ships (Y)")
 			return
 		}
 		if occupantID == navyID || occupantID == cutterID || m.pirateNamed(occupantID) != nil {

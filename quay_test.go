@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/economy"
@@ -193,6 +194,34 @@ func TestFirstHelmKeepsItsSlots(t *testing.T) {
 		}
 		p.limits()
 	}
+}
+
+// The crew can be managed at sea from the first day, by pointer as well as K.
+func TestCrewButtonShowsAtSeaFromTheStart(t *testing.T) {
+	p := startFirstCareer(t)
+	gs := p.gs
+	p.keys("Escape")
+	if gs.quay.Seen != 0 || !gs.shortHelm() {
+		t.Fatalf("not a fresh first helm: %b", gs.quay.Seen)
+	}
+	p.limits()
+	for _, b := range gs.buildButtons() {
+		if b.label != "Crew (K)" {
+			continue
+		}
+		if b.icon == 0 || !b.enabled {
+			t.Errorf("crew button has icon %v, enabled %v", b.icon, b.enabled)
+		}
+		b.action()
+		if ViewType != world.ViewTypeCrew {
+			t.Fatal("the crew button did not open the crew")
+		}
+		if s := gs.crewScreen().subtitle; !strings.Contains(s, "Hire people in port") {
+			t.Errorf("crew screen at sea says %q", s)
+		}
+		return
+	}
+	t.Fatal("no crew button at sea")
 }
 
 func TestWarningBesideTheWreckComesOnce(t *testing.T) {

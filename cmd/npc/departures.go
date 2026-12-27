@@ -125,14 +125,15 @@ func (s *passageSearch) nearest(from *town.Town, chart *world.MapView, berths ma
 
 func (ns *Npcs) depart(from, to *town.Town, pos common.Coordinates, cfg economy.Config, ids *ship.Counter) {
 	flag := common.GetRandomFlag(ns.rng)
+	id := ids.Next()
 	n := Npc{
 		eType:      "NPC",
-		vessel:     ship.New(ship.Sloop),
+		vessel:     ship.New(traderHull(id)),
 		logger:     ns.logger,
 		name:       common.GenerateCaptainName(ns.rng),
 		flag:       flag.Name,
 		ship:       flag.Ship,
-		avatar:     entities.CreateAvatarWithID(ids.Next(), pos, flag.Ship, flag.Color),
+		avatar:     entities.CreateAvatarWithID(id, pos, flag.Ship, flag.Color),
 		agenda:     Agenda{tradeRoute: []town.Town{*to, *from}},
 		traderGood: from.Industry().Product,
 	}

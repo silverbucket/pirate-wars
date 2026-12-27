@@ -523,7 +523,7 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	fillRect(dst, duelPanel, nrgba(7, 23, 30, 255))
 	drawDivider(dst, 0, duelPanel.Max.X, duelPanel.Min.Y, colorBrass)
 	v := d.now
-	drawCondition(dst, 20, "Your sloop", v.You)
+	drawCondition(dst, 20, "Your "+string(v.You.Hull), v.You)
 	drawTextFace(dst, fmt.Sprintf("%.0f%% speed, %.0f° off wind", 100*v.You.Speed/v.You.Hull.Speed(135), v.Wind.OffWind(v.You.Heading)), 20, 756, gfx.FaceSmall(), colorTextMuted)
 	drawTextFace(dst, gaugeText(v), 20, 773, gfx.FaceSmall(), colorTextMuted)
 	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 648, menuLabel, menuGold)

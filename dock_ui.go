@@ -25,6 +25,7 @@ const (
 	dockPageStores
 	dockPageFlags
 	dockPageFleet
+	dockPageShips // Opens a view of its own. Only the quay's cards use this name.
 	dockPageInterview
 	dockPageHome
 	dockPageBrig

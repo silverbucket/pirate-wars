@@ -7,6 +7,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/town"
 )
 
@@ -15,6 +16,23 @@ import (
 func stageTrader(t testing.TB, gs *GameState, amount int) *npc.Npc {
 	t.Helper()
 	return stageFreight(t, gs, economy.GoodCloth, amount)
+}
+
+// sloopsOnly puts every trader in a sloop, an even match for a pirate.
+func sloopsOnly(t testing.TB, gs *GameState) {
+	t.Helper()
+	var list []npc.Passage
+	for _, n := range gs.npcs.GetList() {
+		p := n.Passage()
+		p.Vessel = ship.New(ship.Sloop)
+		list = append(list, p)
+	}
+	ships, ok := npc.Restore(list, gs.towns, gs.logger, rand.New(gs.traderSource), gs.world.IsPassableByBoat)
+	if !ok {
+		t.Fatal("unable to refit the traders")
+	}
+	gs.npcs = ships
+	gs.setPirates(gs.pirates...)
 }
 
 func stageFreight(t testing.TB, gs *GameState, good economy.Good, amount int) *npc.Npc {

@@ -271,7 +271,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	gs.rest = rest{Ticks: battleTicks, Ship: foe.GetID()}
 	gs.notice = notice{}
 
+	var loot [3]int
 	if report.Pirate {
+		loot = gs.pirate.Cargo
 		gs.finishRescueDuel(you.Outcome == rules.Afloat && them.Outcome != rules.Afloat)
 		gs.settlePirate(them.Outcome)
 	}
@@ -316,6 +318,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 				event = "Boarded and took " + name + "’s sloop"
 			}
 			gs.record(logEntry{Event: logEvent(event)})
+			if them.Outcome != rules.Sunk {
+				gs.takePirate(foe, loot)
+			}
 			return
 		}
 		if them.Outcome == rules.Sunk {
@@ -464,6 +469,10 @@ func (gs *GameState) closeBattle() {
 	gs.paused = true
 	ViewType = gs.seaView()
 	gs.sceneAge = 0
+	if p := gs.prizeByID(gs.ships.boarding); p != nil && ViewType == world.ViewTypeMainMap {
+		gs.openShips(p)
+	}
+	gs.ships.boarding = ""
 }
 
 // spendRest runs the days a battle took, once nothing is left to decide.

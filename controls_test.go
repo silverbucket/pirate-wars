@@ -110,11 +110,11 @@ func TestTackKeysDoNotChangeSail(t *testing.T) {
 
 // TestHeadingSnapBindingsGone checks the old compass keys no longer steer.
 //
-// Hail, Crew, Orders and Set course reuse former heading keys. Each
+// Hail, Crew, Orders, Set course and Your ships reuse former heading keys. Each
 // is checked for steering only. The rest must be unbound outright.
 func TestHeadingSnapBindingsGone(t *testing.T) {
 	dropped := []string{"Q", "E", "Z", "C", "Y", "U", "B", "N", "H", "J", "K", "L", "Up", "Down"}
-	reboundElsewhere := map[string]bool{"H": true, "K": true, "B": true, "N": true}
+	reboundElsewhere := map[string]bool{"H": true, "K": true, "B": true, "N": true, "Y": true}
 
 	bound := map[string]string{}
 	for _, item := range sailingKeyMap() {
@@ -307,14 +307,14 @@ func TestSailPresetsStillJump(t *testing.T) {
 	}
 }
 
-// TestSailingBarShowsSteeringKeys is the player-facing contract: the bar names the
-// keys that steer and trim.
-func TestSailingBarShowsSteeringKeys(t *testing.T) {
+// TestSailingBarShowsSailKeys is the player-facing contract: the bar names the
+// keys that trim. The keys that steer are beside the wheel.
+func TestSailingBarShowsSailKeys(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := mainMapGameState()
 
 	labels := strings.Join(gs.actionBarLabels(), " | ")
-	for _, want := range []string{"Tack port (A)", "Tack starboard (D)", "More sail (W)", "Less sail (S)"} {
+	for _, want := range []string{"More sail (W)", "Less sail (S)"} {
 		if !strings.Contains(labels, want) {
 			t.Fatalf("bar buttons missing %q, got %s", want, labels)
 		}

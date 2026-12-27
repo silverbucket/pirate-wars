@@ -48,6 +48,9 @@ const ViewTypeDiversion = 19
 const ViewTypeToll = 20
 const ViewTypePetition = 21
 
+// ViewTypeShips is the close view of your own ship and one you took.
+const ViewTypeShips = 22
+
 type Props struct {
 	scale       float64
 	lacunarity  float64

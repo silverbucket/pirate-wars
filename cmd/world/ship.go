@@ -6,6 +6,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/entities"
+	vessel "pirate-wars/cmd/ship"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -35,7 +36,28 @@ func shipRig(ship entities.AvatarReadOnly) rig {
 	if n, ok := ship.(interface{ GetType() string }); ok && n.GetType() == "Pirate" {
 		return rig{sloop, ship.GetShipType(), 1, .78, .68, 0x502716, 0x252239, 0}
 	}
-	return rigFor(ship.GetID(), ship.GetShipType())
+	r := rigFor(ship.GetID(), ship.GetShipType())
+	if s, ok := ship.(interface{ Condition() vessel.Ship }); ok {
+		r.fit(s.Condition().Hull)
+	}
+	if o, ok := ship.(interface{ OwnedByPlayer() bool }); ok && o.OwnedByPlayer() {
+		r.wood, r.flag = 0x854020, 0x13798b
+	}
+	return r
+}
+
+// fit draws the hull she really has.
+func (r *rig) fit(h vessel.HullID) {
+	switch h {
+	case vessel.Sloop:
+		r.profile, r.masts, r.length, r.beam = sloop, 1, .78, .68
+	case vessel.Brig:
+		r.profile, r.masts, r.length, r.beam = brig, 2, .94, .87
+	case vessel.Merchantman:
+		r.profile, r.masts, r.length, r.beam = merchantman, 2, .92, 1.21
+	case vessel.Frigate:
+		r.profile, r.masts, r.length, r.beam = galleon, 3, 1.08, 1
+	}
 }
 
 func rigFor(id string, kind common.ShipType) rig {

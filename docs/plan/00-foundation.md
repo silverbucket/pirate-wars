@@ -25,7 +25,7 @@ These came from the owner directly. Don't reverse them without asking.
 | D11 | You can execute a beaten captain, and you can leave an officer behind to save the rest. |
 | D12 | No outside players are available for now. See [how gates work without them](README.md#gates-without-outside-players). |
 | D13 | Several threads build the plan at once, in separate [lanes](lanes.md). Each may use several agents. |
-| D14 | You can take a beaten ship if you have enough crew to manage both ships and a hero to put in command of her. |
+| D14 | You can take any beaten ship, even one bigger than yours, and build a fleet. A skeleton crew can sail her to the nearest port for repairs. Playable first, balance later. This replaces the first rule, which asked for a full crew and a hero in command. |
 | D15 | The sea must not feel paired between two ports. Traders roam, letters lead somewhere new, and there is more than one pirate. |
 | D16 | Prices reach a port on the ships that saw them, and reports go stale. Always say whether a price is for buying or selling. |
 
@@ -47,7 +47,7 @@ The authors asked the owner about these. Work goes ahead on the answer given her
 | Question | Default |
 | --- | --- |
 | Zero resolve forces a surrender? | Yes, after one warning that stops the fight and offers a choice |
-| Sail a captured ship yourself? | An officer commands her first (D14). Shift your flag to her at a yard. See [08](08-open-sea.md). |
+| Sail a captured ship yourself? | Yes, whenever she lies alongside (D14). See [08](08-open-sea.md). |
 | How is an execution shown? | Off-screen, with lasting consequences |
 | Name the dead? | Yes, in the victory scene and the log only |
 | Who decides that an officer stays behind? | Always the player |

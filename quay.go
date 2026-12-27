@@ -124,8 +124,6 @@ func (gs *GameState) hiddenAtSea(label string) bool {
 		return !gs.met(contactReveal)
 	case "Speed", "Fast travel", "Run course":
 		return !gs.met(marketReveal)
-	case "Crew":
-		return !gs.met(crewReveal) && !gs.met(yardReveal)
 	case "Orders":
 		return true
 	}
@@ -203,6 +201,9 @@ func (gs *GameState) quayScreen() overlayScreen {
 	}
 	if gs.brigInPort() && !gs.met(yardReveal) {
 		add(dockPageBrig, shipIcon, "The brig Constance", fmt.Sprintf("%dg. You have %dg.", brigPrice, gs.hold.Gold), "Look her over (B)", func() { gs.openDockPage(dockPageBrig) })
+	}
+	if len(gs.prizes) > 0 {
+		add(dockPageShips, shipIcon, "Your ships", gs.shipsSummary(), "Your ships (Y)", gs.openFirstShip)
 	}
 	open := func(page dockPage) func() { return func() { gs.openDockPage(page) } }
 	for _, r := range []struct {

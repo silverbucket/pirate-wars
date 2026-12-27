@@ -78,6 +78,9 @@ type GameState struct {
 	trip           expedition
 	hideout        hideout
 	fleet          tradeSloop
+	prizes         []*prizeShip
+	flagName       string // Yours, once you command a ship you took.
+	ships          shipsView
 	home           homePort
 	banked         int
 	debt           rescueDebt
@@ -304,6 +307,7 @@ func (gs *GameState) worldTick() {
 		if !gs.fleet.following() {
 			gs.fleetTick()
 		}
+		gs.prizeTick()
 		gs.formerTick()
 		gs.woundTick()
 		if !gs.captainLost {
@@ -332,6 +336,7 @@ func (gs *GameState) worldTick() {
 	}
 	if gs.flagship.H > 0 {
 		gs.fleetTick()
+		gs.prizeTick()
 		gs.formerTick()
 		gs.upkeepTick()
 		gs.woundTick()
@@ -382,6 +387,7 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 		}
 		visible = append(visible, &ship)
 	}
+	visible = gs.appendPrizes(visible)
 	if gs.cutter != nil {
 		visible = append(visible, gs.cutter)
 	}
@@ -420,6 +426,7 @@ func (gs *GameState) Update() error {
 		gs.refreshActionBar()
 	}
 	gs.tickScene()
+	gs.tickShips()
 	gs.tickSightings()
 	gs.autosave()
 	gs.applyHover()
@@ -481,7 +488,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	if ship := gs.quarry(); ship != nil && ViewType == world.ViewTypeMainMap {
 		focus = ship
 	}
-	gs.world.Draw(viewport, gs.player, gs.visibleNPCs(), focus, motion)
+	gs.world.Draw(viewport, gs.ownAvatar(), gs.visibleNPCs(), focus, motion)
 	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawChests(viewport, image.Rectangle{})
@@ -503,6 +510,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		gs.eachPirate(func(*pirateState) { gs.drawPirateSight(viewport) })
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
+			gs.drawShipsChip(screen)
 			gs.drawSightings(viewport)
 		}
 	}
@@ -722,6 +730,8 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		vector.StrokeCircle(screen, float32(pt.X), float32(pt.Y), 5, 2, menuGold, true)
 		drawTextFace(screen, "Sloop", pt.X+8, pt.Y-9, menuLabel, menuGold)
 	}
+
+	gs.drawPrizeMarks(screen, project)
 
 	// High-contrast directional player ship chevron drawn last for top priority,
 	// comfortably centered inside the cyan On screen viewport frame.

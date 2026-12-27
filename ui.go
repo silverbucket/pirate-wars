@@ -40,6 +40,7 @@ type button struct {
 	hint           string
 	hovered        bool
 	style          buttonStyle
+	half           int // -1 or 1 for the left or right half of a joined tile.
 	action         func()
 }
 
