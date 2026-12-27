@@ -1,28 +1,22 @@
 # macOS runners are scarce. A job can wait 15 minutes and then be cancelled
-# without ever starting, so pull requests ask for one only when they touch
-# something particular to macOS. Every master commit still runs here.
+# without ever starting, so no pull request or merge waits for one. Compliance
+# compiles the macOS build on Linux instead.
+#
+# Start this by hand before a release, and for a branch that changes the macOS
+# package: gh workflow run macos.yml --ref <branch>
 
 name: macOS
 
 on:
+  schedule:
+    - cron: '23 3 * * *'
   push:
-    branches: [ "master" ]
-  pull_request:
-    branches: [ "master" ]
-    paths:
-      - go.mod
-      - go.sum
-      - Makefile
-      - internal/game/settings.go # finds the settings inside the app bundle
-      - assets/icon-256.png
-      - scripts/Info.plist
-      - scripts/package.sh
-      - scripts/test.sh
-      - .github/workflows/macos.yml
+    tags: [ "**" ]
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
 

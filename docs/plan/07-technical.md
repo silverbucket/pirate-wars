@@ -344,7 +344,7 @@ Run separate processes, not goroutines, for anything touching `GameState`. `View
 | macOS | `make package` works, ad hoc signed | Keep. Add an Intel build when someone asks. |
 | Linux | `make package` works | Keep |
 
-CI builds both the browser and Windows ZIPs. Every build logs at `Warn`. `-log=debug` shows more.
+CI builds both the browser and Windows ZIPs and compiles for macOS. A nightly run tests and packages the game on a Mac. Every build logs at `Warn`. `-log=debug` shows more.
 
 ### 3.16 Budgets
 
