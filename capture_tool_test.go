@@ -425,11 +425,12 @@ func TestMain(m *testing.M) {
 					gs.openTavern()
 				},
 			},
-			{name: "05-tavern-sailor", setup: func(gs *GameState) { gs.handleKeyPress("Right") }},
-			{name: "05-tavern-plotted", setup: func(gs *GameState) { gs.handleKeyPress("W") }},
-			{name: "05-tavern-fisher", setup: func(gs *GameState) { gs.notice = notice{}; gs.handleKeyPress("3") }},
-			{name: "05-tavern-given", setup: func(gs *GameState) { gs.handleKeyPress("I"); gs.notice = notice{} }},
+			{name: "05-tavern-sailor", setup: func(gs *GameState) { tavernScene(gs, base(), "2") }},
+			{name: "05-tavern-plotted", setup: func(gs *GameState) { tavernScene(gs, base(), "W") }},
+			{name: "05-tavern-fisher", setup: func(gs *GameState) { tavernScene(gs, base(), "3") }},
+			{name: "05-tavern-given", setup: func(gs *GameState) { tavernScene(gs, base(), "I") }},
 			{name: "05-tavern-stranger", setup: func(gs *GameState) {
+				tavernScene(gs, base())
 				gs.contrabandOpen = true
 				gs.hold.Cargo.Add(gs.dockTown.Industry().Demand, contrabandLot)
 				gs.handleKeyPress("4")
@@ -836,6 +837,13 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	os.Exit(0)
+}
+
+func tavernScene(gs, fresh *GameState, keys ...string) {
+	*gs = *fresh
+	for _, key := range append([]string{"Enter", "T"}, keys...) {
+		gs.handleKeyPress(key)
+	}
 }
 
 // quayCrew puts three officers ashore with one who won't take orders yet.
