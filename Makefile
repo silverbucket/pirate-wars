@@ -16,12 +16,17 @@ icons:
 test:
 	sh scripts/test.sh
 
+# Slower than test, and writes c.out.
+.PHONY: coverage
+coverage:
+	COVER=1 sh scripts/test.sh
+
 .PHONY: coverage-report-html
-coverage-report-html: test
+coverage-report-html: coverage
 	go tool cover -html=c.out
 
 .PHONY: coverage-report-text
-coverage-report-text: test
+coverage-report-text: coverage
 	go tool cover -func=c.out
 
 .PHONY: build

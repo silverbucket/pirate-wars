@@ -36,10 +36,6 @@ const (
 
 // boards reports what stands between a party and her deck.
 func boards(you, foe ShipView) Bar {
-	gap := you.Position.Distance(foe.Position)
-	off := math.Abs(Turn(you.Heading, Bearing(you.Position, foe.Position)))
-	keels := math.Abs(Turn(you.Heading, foe.Heading))
-	way := Forward(you.Heading).Scale(you.Speed).Sub(Forward(foe.Heading).Scale(foe.Speed))
 	switch {
 	case !you.Boarding || you.At[Deck] < leastBoarders:
 		return NoParty
@@ -47,8 +43,13 @@ func boards(you, foe ShipView) Bar {
 		return NoLeader
 	case you.Rebuff > 0:
 		return Rebuffed
-	case snap(gap) > snap(boardRange):
+	case snap(you.Position.Distance(foe.Position)) > snap(boardRange):
 		return TooFar
+	}
+	off := math.Abs(Turn(you.Heading, Bearing(you.Position, foe.Position)))
+	keels := math.Abs(Turn(you.Heading, foe.Heading))
+	way := Forward(you.Heading).Scale(you.Speed).Sub(Forward(foe.Heading).Scale(foe.Speed))
+	switch {
 	case snap(math.Abs(off-90)) > boardBeam:
 		return NotAbeam
 	case snap(min(keels, 180-keels)) > boardParallel:

@@ -94,8 +94,8 @@ func digest(f *Fight, seen []Moment) uint64 {
 }
 
 // Every build must sail the same orders to the same place. CI runs this on
-// macOS, Linux and in the browser's WebAssembly. Record a new value only
-// when a rule changes on purpose.
+// macOS, on Linux for Intel and ARM, and in the browser's WebAssembly. Record a
+// new value only when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
 	const want = "7fb6f9b25c97cdd3"
 	h := fnv.New64a()

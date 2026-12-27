@@ -140,3 +140,28 @@ func TestViewHidesTheOtherHelm(t *testing.T) {
 		t.Errorf("view shows orders %v and %v", v.You.Ordered, v.Foe.Ordered)
 	}
 }
+
+// Compass avoids math.Mod where it can. The answer must be the same to the
+// last bit, or fights would end differently.
+func TestCompassMatchesMod(t *testing.T) {
+	for i := -4 * 4096 * 360; i <= 4*4096*360; i += 7 {
+		checkCompass(t, float64(i)/4096)
+	}
+	for _, edge := range []float64{-720, -360, 0, 360, 720} {
+		checkCompass(t, edge)
+		checkCompass(t, math.Nextafter(edge, math.Inf(1)))
+		checkCompass(t, math.Nextafter(edge, math.Inf(-1)))
+	}
+	checkCompass(t, math.Copysign(0, -1))
+}
+
+func checkCompass(t *testing.T, deg float64) {
+	t.Helper()
+	want := math.Mod(deg, 360)
+	if want < 0 {
+		want += 360
+	}
+	if got := Compass(deg); math.Float64bits(got) != math.Float64bits(want) {
+		t.Fatalf("Compass(%v) is %v, want %v", deg, got, want)
+	}
+}

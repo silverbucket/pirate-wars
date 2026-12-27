@@ -62,7 +62,13 @@ func Bearing(from, to Vec) float64 {
 
 // Compass wraps an angle into [0, 360).
 func Compass(deg float64) float64 {
-	deg = math.Mod(deg, 360)
+	// Mod is slow, and within a turn either way it does exactly this.
+	switch {
+	case deg >= 360 && deg < 720:
+		return deg - 360
+	case deg <= -360 || deg >= 720 || math.IsNaN(deg):
+		deg = math.Mod(deg, 360)
+	}
 	if deg < 0 {
 		deg += 360
 	}
@@ -150,7 +156,7 @@ func (s Setup) Validate() error {
 		switch {
 		case ship.ShipID == "" || ship.CaptainID == "":
 			return errors.New("battle: ship or captain has no ID")
-		case hulls[ship.Hull].guns == 0:
+		case ship.Hull.spec().guns == 0:
 			return fmt.Errorf("battle: unknown hull %q", ship.Hull)
 		case !finite(ship.Position.X) || !finite(ship.Position.Y) || !finite(ship.Heading):
 			return errors.New("battle: ship has no position")
@@ -378,7 +384,7 @@ func New(s Setup) (*Fight, error) {
 			to.speed = snap(to.drive(s.Wind))
 		}
 		to.r = 60 + snap(.3*from.Morale)
-		to.work = [2]float64{hulls[to.hull].load, hulls[to.hull].load}
+		to.work = [2]float64{to.hull.LoadSeconds(), to.hull.LoadSeconds()}
 		for k := range to.way {
 			to.way[k] = to.speed
 		}
