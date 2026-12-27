@@ -30,6 +30,11 @@ $(SOUNDFONT):
 test:
 	sh scripts/test.sh
 
+# Part of test. The simulations can pass Go's 10-minute limit on a starved machine.
+.PHONY: test-battle
+test-battle:
+	go test -v -timeout 30m ./internal/battle
+
 # Slower than test, and writes c.out.
 .PHONY: coverage
 coverage:

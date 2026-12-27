@@ -20,19 +20,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        # An empty version uses the one in go.mod. ARM rounds some sums
-        # differently, and fights must still end the same there. macOS has a
-        # workflow of its own.
-        include:
+        # An empty version uses the one in go.mod. macOS has a workflow of its
+        # own.
+        include: &platforms
           - os: ubuntu-latest
             go-version: ''
-            runner: xvfb-run
           - os: ubuntu-latest
             go-version: stable
-            runner: xvfb-run
           - os: ubuntu-24.04-arm
             go-version: stable
-            runner: xvfb-run
 
     steps:
     - uses: actions/checkout@v7
@@ -48,31 +44,62 @@ jobs:
 
     # The Ubuntu image already has Xvfb and the X11 and OpenGL libraries that
     # Ebitengine loads at runtime. Building needs no development packages.
-    - name: Tests
-      run: ${{ matrix.runner }} make test
-
-    # Fights must end the same way in the browser as they do natively.
-    - name: Battle rules in WebAssembly
-      if: ${{ runner.os == 'Linux' }}
-      run: GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./internal/battle
+    - name: Tests, except the battle package
+      run: SKIP_BATTLE=1 xvfb-run make test
 
     - name: Build and verify native package
       if: matrix.go-version == 'stable'
       run: make package
 
-  web-and-windows:
+  # The battle simulations keep every core busy, so they get their own runners.
+  # ARM rounds some sums differently, and fights must still end the same there.
+  battle:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include: *platforms
+
+    steps:
+    - uses: actions/checkout@v7
+
+    # Jobs with the same system and Go version share one cache, and the first
+    # to finish fills it. This job would leave out nearly everything the build
+    # job needs, and has little of its own to keep.
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: ${{ matrix.go-version }}
+        go-version-file: 'go.mod'
+        cache: false
+
+    - name: Battle tests
+      run: make test-battle
+
+    # Fights must end the same way in the browser as they do natively.
+    - name: Battle rules in WebAssembly
+      run: GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./internal/battle
+
+  web-windows-and-macos:
     runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v7
 
+    # Naming this file too gives the job a cache apart from the build job's.
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
         go-version: stable
+        cache-dependency-path: |
+          go.sum
+          .github/workflows/compliance.yml
 
     - name: Package for the browser and check saves in Chrome
       run: make test-web
 
     - name: Package for Windows
       run: make package-windows
+
+    # Catches what won't compile. The macOS workflow tests and packages it.
+    - name: Compile for macOS
+      run: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -o /dev/null .
