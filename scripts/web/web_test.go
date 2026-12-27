@@ -209,8 +209,17 @@ func TestSaveSurvivesReloadAndRestart(t *testing.T) {
 	if !maps.Equal(resumed.First, sailed.Again) || !maps.Equal(resumed.Again, sailed.Again) {
 		t.Fatal("closing the browser lost or changed the voyage")
 	}
-	if want := base64.StdEncoding.EncodeToString([]byte(`{"ReducedMotion":true,"Begun":true}`)); sailed.Settings != want || resumed.Settings != want {
-		t.Fatalf("settings: %q then %q", sailed.Settings, resumed.Settings)
+	// The career also adds the faces it met, which vary with its seed.
+	var kept struct {
+		ReducedMotion, Begun bool
+		Met                  []int
+	}
+	data, err := base64.StdEncoding.DecodeString(sailed.Settings)
+	if err == nil {
+		err = json.Unmarshal(data, &kept)
+	}
+	if err != nil || !kept.ReducedMotion || !kept.Begun || len(kept.Met) == 0 || resumed.Settings != sailed.Settings {
+		t.Fatalf("settings: %s then %q (%v)", data, resumed.Settings, err)
 	}
 	run("blocked")
 	t.Logf("tick %d survived a reload and a browser restart", tick(t, sailed.First))
