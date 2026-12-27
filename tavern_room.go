@@ -66,20 +66,24 @@ type tavernGuest struct {
 	offer overlayAction
 }
 
-// Portraits on the two inn sheets that suit each seat.
+// Officer portraits that suit each seat, counted 25 to a sheet. docs/CAST.md
+// describes the people.
 var tavernFaces = [tavernSeats][]int{
-	barkeepSeat:  {101, 126, 116, 132, 124, 111},
-	sailorSeat:   {136, 121, 142, 147, 134, 149},
-	traderSeat:   {138, 129, 103, 118, 144, 125},
-	fisherSeat:   {110, 130, 146, 141, 120},
-	strangerSeat: {137, 107, 139, 127},
+	barkeepSeat:  {44, 2, 58, 106, 53, 6},
+	sailorSeat:   {126, 34, 149, 12, 42},
+	traderSeat:   {135, 48, 77, 27, 9, 13},
+	fisherSeat:   {141, 22, 64, 73, 117},
+	strangerSeat: {87, 89, 118, 144},
 }
 
+// The harbour watch takes the trader's seat.
+var watchFaces = []int{140, 29, 66, 23}
+
 var teacherFaces = map[string][]int{
-	"Old Marguerite":   {118, 121, 114},
-	"Blind Tobias":     {147, 142, 149},
-	"Widow Achterberg": {116, 124, 111},
-	"Gaffer Pell":      {139, 136, 128},
+	"Old Marguerite":   {61, 15, 70},
+	"Blind Tobias":     {133, 148, 96},
+	"Widow Achterberg": {67, 109, 120},
+	"Gaffer Pell":      {84, 92, 38},
 }
 
 func (gs *GameState) atTavern() bool {
@@ -290,10 +294,14 @@ func (gs *GameState) tavernCast() (cast [tavernSeats]int) {
 		used[cast[seat]] = true
 	}
 	// A teacher has a name, so they choose first.
-	if s := gs.localSpecial(); s.Kind == oldHand {
+	s := gs.localSpecial()
+	if s.Kind == oldHand {
 		deal(teacherSeat, teacherFaces[s.Teacher], 0)
 	}
 	for seat, faces := range tavernFaces {
+		if tavernSeat(seat) == traderSeat && s.Kind == openEar {
+			faces = watchFaces
+		}
 		if len(faces) == 0 {
 			continue
 		}

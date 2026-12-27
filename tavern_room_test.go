@@ -217,8 +217,8 @@ func TestTavernFaces(t *testing.T) {
 	}
 	for _, faces := range tavernFaces {
 		for _, cell := range faces {
-			if tavernCutout(cell).Bounds().Dx() != 160 {
-				t.Fatalf("face %d has the wrong size", cell)
+			if b := tavernCutout(cell).Bounds(); b.Empty() || b.Dx() != b.Dy() {
+				t.Fatalf("face %d is cut to %v", cell, b)
 			}
 		}
 	}
