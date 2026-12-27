@@ -75,9 +75,8 @@ var (
 	coastGulls   = chatter{"gull", 0.65, 12, 35}
 	harbourGulls = chatter{"gull", 0.6, 8, 22}
 	timbers      = chatter{"creak", 0.35, 11, 30}
-	moorings     = chatter{"creak", 0.47, 5, 14} // boats working against the quay
 	breakers     = chatter{"crash", 0.9, 5, 11}
-	harbourNoise = []chatter{breakers, harbourGulls, moorings}
+	harbourNoise = []chatter{breakers, harbourGulls}
 	tavernNoise  = []chatter{{"glass", 0.75, 4, 13}, {"mug", 0.9, 6, 17}, {"pour", 0.6, 20, 50}}
 )
 

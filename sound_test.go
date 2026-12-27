@@ -207,7 +207,7 @@ func TestSoundFollowsTheVoyage(t *testing.T) {
 	}
 	for _, page := range []dockPage{dockPageMenu, dockPageMerchant, dockPageShipwright, dockPageFleet} {
 		gs.dockPage = page
-		if s := hear(world.ViewTypeDock); s.music != "" || s.bed != "harbour" || !has(s, "gull") || !has(s, "creak") || !has(s, "crash") {
+		if s := hear(world.ViewTypeDock); s.music != "" || s.bed != "harbour" || !has(s, "gull") || !has(s, "crash") || has(s, "creak") {
 			t.Errorf("port page %d: %+v", page, s)
 		}
 	}

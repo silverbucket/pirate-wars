@@ -126,7 +126,7 @@ func swell(s *song, _ int) {
 
 const harbourSeconds = 60
 
-// harbour is small water between the hulls. The waves on the rocks outside
+// harbour is small water lapping at the shore. The waves on the rocks outside
 // come one at a time.
 func harbour(s *song, _ int) {
 	s.bed(harbourSeconds, 60, 400, 0.12)

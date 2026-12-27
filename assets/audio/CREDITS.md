@@ -30,14 +30,14 @@ Every track is a seamless loop. `loops.json` holds the exact length of each in s
 | --- | ---: | --- |
 | `sea` | loop | Everywhere on the water. Louder with more sail |
 | `swell` | 5 | With the sea: one wave passing under the hull |
-| `harbour` | loop | Port pages, including buying a ship: small water between the hulls |
+| `harbour` | loop | Port pages, including buying a ship: small water lapping at the shore |
 | `crash` | 6 | In harbour: one wave breaking on the rocks |
 | `gull` | 5 | With the sea, rarely. A little more often near a port and in harbour |
 | `crowd` | loop | Tavern, under the jig: two real pubs mixed |
 | `glass` | 8 | Tavern: pints and beer mugs touching |
 | `mug` | 5 | Tavern: a glass set down on wood |
 | `pour` | 2 | Tavern: beer poured |
-| `creak` | 4 | Under sail, in battle, and boats moored in harbour |
+| `creak` | 4 | Under sail and in battle |
 | `cannon-round` | 3 | A broadside of round shot: a deep boom that rolls back |
 | `cannon-chain` | 3 | Chain shot: a whirl and a rattle of links |
 | `cannon-grape` | 3 | Grape shot: a sharp crack and a spray |
