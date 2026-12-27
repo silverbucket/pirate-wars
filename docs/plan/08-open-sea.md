@@ -185,11 +185,11 @@ Three pirates, each with a name, a water of their own and one way of doing busin
 | --- | --- | --- | --- |
 | Silas Crane | The busiest lane | Half your cargo, politely | Pay, run or fight, as now |
 | Second | Pirate waters | Asks nothing. Boards on contact. | See the pennant early, run upwind or fight |
-| Third | The second-busiest lane | Picks on the weak, runs if you look strong, takes a third | Show a sound ship and full crew |
+| Third | The second-busiest lane | Picks on a damaged ship or fewer than ten ready hands, takes a third, runs if you look strong | Show a sound ship and full crew |
 
-- Never within 7 tiles of a home port. Never two after you at once: when one turns for you, the others leave you alone until it ends.
+- Home waters are safe, and so is anything within 7 tiles of a home port. Never two after you at once: when one turns for you, the others leave you alone until it ends.
 - They don't rob each other. They do compete for traders.
-- **Successors.** When you beat one, their waters stay quiet for 6 months. Then a new captain with a new name and one of the three ways takes over, and the taverns say so. Beating a pirate stays worth it and never empties the sea.
+- **Successors.** When you beat one, their waters stay quiet for 6 months. Then a new captain with a new name and one of the three ways takes over, and the taverns say so. Any tavern also names one pirate, their two ports and their way, for free. Beating a pirate stays worth it and never empties the sea.
 - The naval patrol from WP-6 goes for the pirate nearest its station.
 - Crane keeps his ruling in [the README](README.md#rulings-on-clashes): he can grow into the pirate lord. If he dies first, his successor takes that part along with his waters. The other two pirates’ successors don’t.
 
@@ -242,7 +242,7 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | [03](03-economy-ships.md) | Its two-ended routes and three always-fresh reports are replaced by OS-2 and OS-3. ES-6 sells a prize through OS-1c, with an officer aboard. |
 | [04](04-crew.md) | Officers command prizes. Hull minimums for both ships. |
 | [05](05-career.md) | A captain's first own prize is worth a line in the career. Renown for it is 05's to price. |
-| [06](06-world-people.md) | WP-1's stop rule, *no second pirate until a player can escape under sail*, has a scripted answer: the run from Crane works. The owner asked for more on 26 December. Pirates carry price news like anyone else. |
+| [06](06-world-people.md) | WP-1's stop rule, *no second pirate until a player can escape under sail*, has a scripted answer: the run from Crane works. The owner asked for more on 26 December. Pirates keep price news to themselves. Traders carry enough of it. |
 | [07](07-technical.md) | New save fields are optional. Older careers load and start roaming. |
 
 ## 5. Build slices
@@ -255,7 +255,7 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | **OS-2** | – | Roaming traders | Over a year at least half the traders call at four or more ports. No more ships stuck than before. Tick time within budget. Freight still earns 8g a month over ES-3's 40 seeds. | If freight falls under 8g, raise the margin a captain wants before touching prices |
 | **OS-3** | OS-2 | Boards, reports, Buy and Sell on every screen | News only moves on ships. Never younger than its sighting. A reload changes nothing. | If the median port knows fewer than six others after a year, let ships carry more |
 | **OS-4** | OS-3 | Two letters, never straight back | Following long letters docks at ten or more ports in 20 legs on most of 20 seeds. Letters still earn less than freight. | If the long letter is never worth it, raise the first-visit bonus only |
-| **OS-5** | – | Three pirates, successors | At most one chasing you. A loaded newcomer who stays in home waters meets none. A successor comes after six months and not before. | If more than one voyage in three meets a pirate outside home waters, widen the quiet time |
+| **OS-5** | WP-6 | Three pirates, successors | At most one chasing you. A loaded newcomer who stays in home waters meets none. A successor comes after six months and not before. | If more than one voyage in three meets a pirate outside home waters, widen the quiet time |
 | **OS-6** | OS-3, OS-5 | A speciality in 12 ports | Each kind in four ports, no neighbours alike, on 100 seeds. | Cut a kind that no captain would sail for |
 | **OS-7** | ES-4, OS-2, OS-5 | Hulls in the traffic | The mix holds after a year. No brig in home waters. A sloop can outrun a brig close to the wind. | If a sloop captain can't trade the lanes in peace, move brigs further out |
 

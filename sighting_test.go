@@ -23,6 +23,7 @@ func openSea(t *testing.T) (*GameState, *npc.Npc) {
 	t.Cleanup(func() { ViewType = old })
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	onlyPirate(gs, gs.pirates[busiestLane])
 	gs.paused = false
 	at := common.Coordinates{X: common.WorldRows / 2, Y: common.WorldCols / 2}
 	for x := at.X - 25; x <= at.X+25; x++ {

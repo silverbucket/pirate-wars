@@ -54,7 +54,7 @@ func stageShipment(t testing.TB, gs *GameState, port *town.Town, pos common.Coor
 	}
 	gs.pruneMail()
 	gs.npcs = ships
-	gs.pirate = nil // This fixture replaces all traffic with the one shipment.
+	onlyPirate(gs, nil) // This fixture replaces all traffic with the one shipment.
 	gs.lastHailedNpcID, gs.alongsideNpcID = "", ""
 	return &ships.GetList()[0]
 }
@@ -92,4 +92,14 @@ func spreadNews(gs *GameState) {
 			gs.news.Tell(ports[i].GetID(), npc.Sighting(&ports[j], "", gs.clock.CurrentTick()))
 		}
 	}
+}
+
+// onlyPirate clears every other pirate off the sea. Nil clears them all.
+func onlyPirate(gs *GameState, p *pirateState) {
+	if p == nil {
+		gs.setPirates()
+		return
+	}
+	gs.setPirates(p)
+	gs.pirate = p
 }

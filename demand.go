@@ -122,8 +122,8 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		}
 		row.accentColor = colorGood
 	case ship.Response() == npc.Robbed:
-		row.text = "Robbed by Silas Crane"
-		row.subtext = "“He took half. We’ll bring the rest to port.”"
+		row.text = "Robbed by pirates"
+		row.subtext = "“They took their share. We’ll bring the rest to port.”"
 	case ship.Response() == npc.Claimed:
 		row.text = "Prize aboard"
 		row.subtext = "The trader keeps the rest. No further demands on this leg."

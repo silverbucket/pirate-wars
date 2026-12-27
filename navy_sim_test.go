@@ -8,7 +8,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// Seed 6 brings both Dutch partners past Crane on their ordinary routes.
+// Seed 6 brings both Dutch partners past pirates on their ordinary routes.
 // Time ashore removes player orders without skipping traffic or treaty changes.
 func TestNavalTraffic(t *testing.T) {
 	keepView(t)
@@ -33,8 +33,8 @@ func TestNavalTraffic(t *testing.T) {
 		if !gs.world.InOcean(at) || tilesApart(at, port.GetPos()) > stationLimit {
 			t.Fatalf("tick %d: patrol outside station waters at %v", tick, at)
 		}
-		if gs.pirate.Ship.GetPos() == at {
-			t.Fatalf("tick %d: patrol crossed Crane at %v", tick, at)
+		if gs.pirateAt(at) {
+			t.Fatalf("tick %d: patrol crossed a pirate at %v", tick, at)
 		}
 		for _, ship := range gs.npcs.GetList() {
 			if ship.GetPos() == at {

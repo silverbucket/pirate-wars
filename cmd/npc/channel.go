@@ -1,6 +1,8 @@
 package npc
 
 import (
+	"slices"
+
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/town"
@@ -78,7 +80,7 @@ func (ns *Npcs) squeezePast(n *Npc, port *town.Town, cfg sailing.Config, wind *s
 		return false
 	}
 	other := ns.GetByID(occupied[common.CoordToKey(next)])
-	if other == nil || other == ns.pirate || !other.waiting || other.intent.Goal != Deliver {
+	if other == nil || slices.Contains(ns.pirates, other) || !other.waiting || other.intent.Goal != Deliver {
 		return false
 	}
 	theirs := &other.agenda.tradeRoute[other.agenda.tradeTarget]

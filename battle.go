@@ -430,9 +430,11 @@ func (gs *GameState) callSloop() {
 // loseTrader takes a sunken ship off the sea, and whoever sailed in her.
 func (gs *GameState) loseTrader(foe *npc.Npc) {
 	id := foe.GetID()
-	if gs.pirate != nil && gs.pirate.Target == id {
-		gs.releasePirate()
-	}
+	gs.eachPirate(func(p *pirateState) {
+		if p.Target == id {
+			gs.releasePirate()
+		}
+	})
 	if gs.bounty.Ship == id && !gs.bounty.Won {
 		gs.bounty = bounty{}
 		gs.record(logEntry{Event: "Bounty lost with the ship"})

@@ -45,7 +45,7 @@ This brig has twice your guns. Sit still and trade broadsides and you'll probabl
 
 **Mercy pays.** Rescue a trader from a pirate and they'll remember it. A friend may send food years later. A captain you robbed won't.
 
-**Silas Crane is out there.** He hunts ships with cargo in the hold. When he turns your way you can run, pay or fight.
+**Silas Crane is out there.** So are two others, each with their own waters and their own way of asking. When one turns your way you can run, pay or fight. Beat them, and sooner or later somebody takes their place.
 
 **Pay your people.** Send an officer off in your second ship, miss enough paydays, and it becomes *their* ship.
 
@@ -88,7 +88,7 @@ When you're ready, press **Esc** for the title screen, then **Enter** to begin a
 
 ## On the horizon
 
-More pirates, and taking a beaten ship to sail beside your own. After that come bigger ships, louder battles and a legend to retire on. The [career plan](docs/plan/README.md) shows what's playable now and what's still a drawing on the back of a chart.
+Taking a beaten ship to sail beside your own. After that come bigger ships, louder battles and a legend to retire on. The [career plan](docs/plan/README.md) shows what's playable now and what's still a drawing on the back of a chart.
 
 ## For shipwrights
 

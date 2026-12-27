@@ -83,7 +83,7 @@ func TestCourseThroughCrowdedRiverMouth(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 13)
-	gs.npcs.SetPirate(nil)
+	onlyPirate(gs, nil)
 	gs.pirate = nil
 	ships := gs.npcs.GetList()
 	for i, at := range []common.Coordinates{{X: 0, Y: 230}, {X: 1, Y: 230}, {X: 2, Y: 230}, {X: 3, Y: 230}, {X: 0, Y: 231}, {X: 0, Y: 232}, {X: 1, Y: 232}, {X: 0, Y: 233}, {X: 1, Y: 233}, {X: 0, Y: 234}} {
