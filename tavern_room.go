@@ -20,7 +20,7 @@ import (
 )
 
 // The tavern is a room. Everyone with something to say has their own seat, and
-// you talk to one at a time. Nobody sits here without an offer. Seats and
+// you talk to one at a time. Nobody sits here without an offer or news. Seats and
 // commands are buttons, so keys, focus and tests see them too.
 var (
 	tavernBoard = image.Rect(44, 462, 1236, 706)
@@ -41,7 +41,8 @@ type tavernSeat int
 const (
 	barkeepSeat tavernSeat = iota
 	sailorSeat
-	traderSeat
+	traderSeat // Or the harbour watch, who knows more.
+	teacherSeat
 	fisherSeat
 	strangerSeat
 	tavernSeats
@@ -67,11 +68,18 @@ type tavernGuest struct {
 
 // Portraits on the two inn sheets that suit each seat.
 var tavernFaces = [tavernSeats][]int{
-	{101, 126, 116, 132, 124, 111},
-	{136, 121, 142, 147, 134, 149},
-	{138, 129, 103, 118, 144, 125},
-	{110, 130, 146, 141, 120},
-	{137, 107, 139, 127},
+	barkeepSeat:  {101, 126, 116, 132, 124, 111},
+	sailorSeat:   {136, 121, 142, 147, 134, 149},
+	traderSeat:   {138, 129, 103, 118, 144, 125},
+	fisherSeat:   {110, 130, 146, 141, 120},
+	strangerSeat: {137, 107, 139, 127},
+}
+
+var teacherFaces = map[string][]int{
+	"Old Marguerite":   {118, 121, 114},
+	"Blind Tobias":     {147, 142, 149},
+	"Widow Achterberg": {116, 124, 111},
+	"Gaffer Pell":      {139, 136, 128},
 }
 
 func (gs *GameState) atTavern() bool {
@@ -87,9 +95,7 @@ func (gs *GameState) tavernGuests() []tavernGuest {
 	if w := gs.localWreck(); w != nil {
 		out = append(out, gs.oldSailor(w))
 	}
-	if g, ok := gs.pirateTalk(); ok {
-		out = append(out, g)
-	}
+	out = append(out, gs.tavernSpecials()...)
 	if !gs.company.hasGlass() || gs.room.gave {
 		out = append(out, gs.fisher())
 	}
@@ -218,7 +224,7 @@ func (gs *GameState) tavernKey(name string) bool {
 	guests := gs.tavernGuests()
 	now := gs.tavernTalk().seat
 	for i, g := range guests {
-		if name == strconv.Itoa(int(g.seat)+1) {
+		if name == strconv.Itoa(i+1) {
 			gs.talkTo(g.seat)
 			return true
 		}
@@ -243,15 +249,17 @@ func (gs *GameState) tavernKey(name string) bool {
 	return false
 }
 
-func tavernChair(seat tavernSeat) image.Rectangle {
-	x := tavernFirst + int(seat)*tavernStep
+// tavernChair is the i-th place in the room. Whoever is in when you arrive
+// stays until you leave, so nobody moves during a visit.
+func tavernChair(i int) image.Rectangle {
+	x := tavernFirst + i*tavernStep
 	return image.Rect(x, tavernBoard.Min.Y-14-tavernFace, x+tavernWide, tavernBoard.Min.Y-14)
 }
 
 func (gs *GameState) tavernButtons() []button {
 	var out []button
-	for _, g := range gs.tavernGuests() {
-		out = append(out, button{label: fmt.Sprintf("%s (%d)", g.name, g.seat+1), rect: tavernChair(g.seat), enabled: true, action: func() { gs.talkTo(g.seat) }})
+	for i, g := range gs.tavernGuests() {
+		out = append(out, button{label: fmt.Sprintf("%s (%d)", g.name, i+1), rect: tavernChair(i), enabled: true, action: func() { gs.talkTo(g.seat) }})
 	}
 	add := func(a overlayAction, r image.Rectangle) {
 		out = append(out, button{label: a.label, rect: r, enabled: !a.disabled, disabledReason: a.disabledReason, style: a.style, action: a.do})
@@ -261,9 +269,9 @@ func (gs *GameState) tavernButtons() []button {
 	return out
 }
 
-// tavernFaceFor keeps the same people in a port, and never seats somebody who
-// looks like one of your officers.
-func (gs *GameState) tavernFaceFor(seat tavernSeat) int {
+// tavernCast keeps the same people in a port, and never seats two alike or
+// somebody who looks like one of your officers.
+func (gs *GameState) tavernCast() (cast [tavernSeats]int) {
 	if gs.portraits == nil {
 		gs.castPortraits()
 	}
@@ -271,16 +279,29 @@ func (gs *GameState) tavernFaceFor(seat tavernSeat) int {
 	for _, cell := range gs.portraits {
 		used[cell] = true
 	}
-	h := fnv.New64a()
-	fmt.Fprint(h, gs.seed, gs.dockTown.GetID(), int(seat))
-	faces := tavernFaces[seat]
-	start := int(h.Sum64() % uint64(len(faces)))
-	for i := range faces {
-		if cell := faces[(start+i)%len(faces)]; !used[cell] {
-			return cell
+	deal := func(seat tavernSeat, faces []int, start int) {
+		cast[seat] = faces[start]
+		for i := range faces {
+			if cell := faces[(start+i)%len(faces)]; !used[cell] {
+				cast[seat] = cell
+				break
+			}
 		}
+		used[cast[seat]] = true
 	}
-	return faces[start]
+	// A teacher has a name, so they choose first.
+	if s := gs.localSpecial(); s.Kind == oldHand {
+		deal(teacherSeat, teacherFaces[s.Teacher], 0)
+	}
+	for seat, faces := range tavernFaces {
+		if len(faces) == 0 {
+			continue
+		}
+		h := fnv.New64a()
+		fmt.Fprint(h, gs.seed, gs.dockTown.GetID(), seat)
+		deal(tavernSeat(seat), faces, int(h.Sum64()%uint64(len(faces))))
+	}
+	return cast
 }
 
 func tavernCutout(cell int) *ebiten.Image {
@@ -332,17 +353,20 @@ func (gs *GameState) drawTavern(dst *ebiten.Image) {
 	drawTextRight(dst, fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gs.goldLine(), gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), rations), 1240, 38, gfx.FaceHeading(), menuGold)
 
 	talk := gs.tavernTalk()
-	guests := gs.tavernGuests()
+	guests, cast, speaker := gs.tavernGuests(), gs.tavernCast(), 0
 	if len(guests) > 1 {
 		drawTextFace(dst, "Press ← or → to turn to someone else, or click them.", 42, 102, gfx.FaceMedium(), colorText)
 	}
 	for i, g := range guests {
 		lit := i < len(gs.buttons) && (gs.buttons[i].hovered || gs.buttons[i].rect == gs.menuFocus)
-		gs.drawGuest(dst, g, g.seat == talk.seat, lit)
+		if g.seat == talk.seat {
+			speaker = i
+		}
+		gs.drawGuest(dst, g, i, cast[g.seat], g.seat == talk.seat, lit)
 	}
 	drawBoard(dst, tavernBoard.Inset(-14))
 	// The board points at whoever is speaking.
-	x := float32(tavernChair(talk.seat).Min.X + tavernWide/2)
+	x := float32(tavernChair(speaker).Min.X + tavernWide/2)
 	y := float32(tavernBoard.Min.Y - 12)
 	var tail vector.Path
 	tail.MoveTo(x-16, y)
@@ -368,9 +392,9 @@ func (gs *GameState) drawTavern(dst *ebiten.Image) {
 	}
 }
 
-func (gs *GameState) drawGuest(dst *ebiten.Image, g tavernGuest, talking, lit bool) {
-	r := tavernChair(g.seat)
-	img := tavernCutout(gs.tavernFaceFor(g.seat))
+func (gs *GameState) drawGuest(dst *ebiten.Image, g tavernGuest, place, face int, talking, lit bool) {
+	r := tavernChair(place)
+	img := tavernCutout(face)
 	shade, lift := float32(.58), 0.
 	edge := color.Color(colorBrassDim)
 	if lit {
@@ -403,7 +427,7 @@ func (gs *GameState) drawGuest(dst *ebiten.Image, g tavernGuest, talking, lit bo
 	}
 	drawTextFace(dst, g.name, x, plate.Min.Y+6, gfx.FaceTitle(), menuGold)
 	drawTextFace(dst, g.hook, x, plate.Min.Y+29, gfx.FaceMedium(), colorText)
-	drawMenuKey(dst, strconv.Itoa(int(g.seat)+1), plate.Max.X-30, plate.Min.Y+26, true)
+	drawMenuKey(dst, strconv.Itoa(place+1), plate.Max.X-30, plate.Min.Y+26, true)
 	if !gs.room.heard[g.seat] && !talking {
 		at := image.Pt(r.Max.X-32, r.Min.Y+30)
 		vector.DrawFilledCircle(dst, float32(at.X), float32(at.Y), 17, menuInk, true)

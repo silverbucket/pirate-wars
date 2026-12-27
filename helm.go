@@ -217,7 +217,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if !gs.paused && gs.trip.Due != 0 {
 			msg, ink = "Setting sail recalls the party", colorWarn
 		}
-		if msg == "" && gs.world.GetPositionType(gs.player.GetPos()) == common.TerrainTypeShallowWater {
+		if msg == "" && gs.shoalAt(gs.player.GetPos()) {
 			if s.Sail == sailing.SailFull {
 				msg, ink = "Shoals! Half sail [2] saves hull", colorDanger
 			} else {

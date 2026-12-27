@@ -175,7 +175,7 @@ func TestPirateSuccession(t *testing.T) {
 	}
 	next.dockTown = &next.towns.GetTowns()[0]
 	talk, _ := next.pirateTalk()
-	if !strings.Contains(talk.says, p.Ship.GetName()) || !slices.Contains(talk.means, p.wants()) {
+	if !strings.Contains(talk.says, p.Ship.GetName()) || !slices.Contains(talk.means, p.habit()) {
 		t.Fatal("taverns silent about the successor", talk)
 	}
 	again, err := next.snapshot().restore(next.logger)

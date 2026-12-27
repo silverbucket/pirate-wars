@@ -185,7 +185,7 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 				continue
 			}
 			sail := sailing.SailFull
-			if gs.world.GetPositionType(p) == common.TerrainTypeShallowWater {
+			if gs.shoalAt(p) {
 				sail = sailing.SailHalf
 			}
 			cost := step.cost + costs[i][sail]
@@ -254,7 +254,7 @@ func (gs *GameState) passageTicks(path []common.Coordinates) int {
 		direction, _ := common.FacingFromDelta(p.X-nav.Position.X, p.Y-nav.Position.Y)
 		ticks += max(0, common.FacingSeparation(direction, nav.Facing)-1)
 		sail := sailing.SailFull
-		if gs.world.GetPositionType(p) == common.TerrainTypeShallowWater {
+		if gs.shoalAt(p) {
 			sail = sailing.SailHalf
 		}
 		speed := cfg.EffectiveSpeed(direction, sail, gs.wind)

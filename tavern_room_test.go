@@ -26,6 +26,9 @@ func checkTavern(t *testing.T, gs *GameState) {
 			t.Errorf("%s talks %d pixels past the board: %+v", g.name, bottom-tavernBoard.Max.Y, lines)
 		}
 		room := tavernWide - 12 - 40 - 36
+		if w := gfx.TextWidthFace(g.name, gfx.FaceTitle()); w > room+36 {
+			t.Errorf("%q is %d wide, room for %d", g.name, w, room+36)
+		}
 		if w := gfx.TextWidthFace(g.hook, gfx.FaceMedium()); w > room {
 			t.Errorf("%s: %q is %d wide, room for %d", g.name, g.hook, w, room)
 		}
@@ -60,6 +63,17 @@ func tavernVisit(t *testing.T) *GameState {
 	return gs
 }
 
+func chairOf(t *testing.T, gs *GameState, seat tavernSeat) image.Rectangle {
+	t.Helper()
+	for i, g := range gs.tavernGuests() {
+		if g.seat == seat {
+			return tavernChair(i)
+		}
+	}
+	t.Fatalf("seat %d is empty", seat)
+	return image.Rectangle{}
+}
+
 func clickOn(gs *GameState, r image.Rectangle) {
 	gs.refreshActionBar()
 	gs.tap(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2)
@@ -74,12 +88,12 @@ func TestTavernByPointer(t *testing.T) {
 	if gs.markedLead != gs.tavernRumor || gs.markedLead.TownID == "" {
 		t.Fatal("did not mark the rumour")
 	}
-	clickOn(gs, tavernChair(sailorSeat))
+	clickOn(gs, chairOf(t, gs, sailorSeat))
 	clickOn(gs, tavernOffer)
 	if !gs.localWreck().known || !gs.tavernTalk().offer.disabled {
 		t.Fatal("did not plot the wreck")
 	}
-	clickOn(gs, tavernChair(fisherSeat))
+	clickOn(gs, chairOf(t, gs, fisherSeat))
 	clickOn(gs, tavernOffer)
 	if !gs.company.hasGlass() || gs.tavernTalk().seat != fisherSeat {
 		t.Fatal("the fisher should hand over the spyglass and see you off")
@@ -158,7 +172,7 @@ func TestTavernQuietAndCrowded(t *testing.T) {
 	gs.hold.Cargo.Add(good, contrabandLot)
 	gs.contrabandOpen = true
 	checkTavern(t, gs)
-	gs.handleKeyPress("5")
+	gs.handleKeyPress("2")
 	gs.handleKeyPress("R")
 	if gs.contrabandOpen || gs.hold.Cargo.Amount(good) != 0 || gs.notoriety != 10 {
 		t.Fatal("the stranger did not take the crates")
@@ -175,18 +189,30 @@ func TestTavernFaces(t *testing.T) {
 		gs.dockTown, gs.tavernVisited = &port, false
 		gs.openTavern()
 		checkTavern(t, gs)
+		if n := len(gs.tavernGuests()); n > 5 {
+			t.Errorf("%d people crowd %s", n, port.GetName())
+		}
 		seen := map[int]bool{}
-		for seat := range tavernSeats {
-			cell := gs.tavernFaceFor(seat)
-			if seen[cell] || cell != gs.tavernFaceFor(seat) {
-				t.Fatalf("seat %d in %s shares or changes a face", seat, port.GetName())
+		cast := gs.tavernCast()
+		if cast != gs.tavernCast() {
+			t.Fatalf("faces in %s change", port.GetName())
+		}
+		for _, g := range gs.tavernGuests() {
+			cell := cast[g.seat]
+			if seen[cell] {
+				t.Errorf("two people in %s share a face", port.GetName())
 			}
 			seen[cell] = true
 			for _, officer := range gs.portraits {
 				if officer == cell {
-					t.Errorf("seat %d in %s looks like someone you can hire", seat, port.GetName())
+					t.Errorf("the %s in %s looks like someone you can hire", g.name, port.GetName())
 				}
 			}
+		}
+	}
+	for _, name := range teachers {
+		if len(teacherFaces[name]) == 0 {
+			t.Errorf("%s has no face", name)
 		}
 	}
 	for _, faces := range tavernFaces {

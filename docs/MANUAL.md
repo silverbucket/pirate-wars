@@ -52,7 +52,8 @@ In the tavern, talk to whoever has something for you. Click them, press
 their number or use **← / →**. The barkeep only knows ships that left from
 there and prices the port has heard. **P** marks the port they name on your
 chart. An old sailor may know of a wreck, and **W** plots a course to it. A trader tells you where
-a pirate hunts and how they work, or that one is beaten. Until
+a pirate hunts and how they work, or that one is beaten. In far ports you may
+meet an old hand or the harbour watch, and **E** asks what they offer. Until
 you own a spyglass, a fisher gives you one with **I**.
 
 ## Merchant demands
@@ -162,6 +163,23 @@ If a pirate signals a trader, get alongside **the pirate** and press **H** or
 click **Fight pirate** to defend the shipment. You have two seconds at normal
 speed. Watch from close by and **G** opens the log after the encounter.
 The trader delivers what remains. Pirates sell their share at their own port.
+
+### What a port is known for
+
+Every port outside home waters has one thing its nearest neighbour doesn't.
+
+* **A yard with a speciality.** It fits cargo racks (5 more crates), a false
+  floor (pirates count 3 crates fewer), timber armour (less hull damage) or
+  copper sheathing (full sail over shoals). Press **S**, then **X**. You can
+  carry one at a time. **Z** sells it for half its price at any shipwright.
+  It stays with the ship if you take command of another.
+* **An old hand.** Press **T**, then **E**. For 15g they give an officer a
+  lesson worth 1 XP. Each officer learns once from each of the four.
+* **An ear to the ground.** Press **T**, then **E** to see where all three
+  pirates are, how strong they are and what they carry. Your chart marks them.
+
+You learn what a port is known for when you dock there, or when a harbour has
+news of it. **Other ports** (**M**, then **D**) and the chart remember it.
 
 ### Practice duel
 

@@ -5,6 +5,7 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/world"
 )
 
@@ -25,12 +26,17 @@ func (gs *GameState) hullLabel() string {
 	return fmt.Sprintf("Hull %d%% · Speed -%d%%", gs.flagship.H, gs.flagship.Slowed())
 }
 
+// shoalAt is shallow water that would wear this hull at full sail.
+func (gs *GameState) shoalAt(at common.Coordinates) bool {
+	return gs.world.GetPositionType(at) == common.TerrainTypeShallowWater && gs.flagship.Fittings.Special != ship.CopperSheathing
+}
+
 // Only actual movement at full sail across a shallow cell wears the hull.
 func (gs *GameState) checkHull() {
 	if gs.inScene() { // The battle ended this tick, so the ship is stopped.
 		return
 	}
-	if gs.flagship.H <= 0 || !gs.player.MovedThisTick() || gs.player.GetSail() != sailing.SailFull || gs.world.GetPositionType(gs.player.GetPos()) != common.TerrainTypeShallowWater {
+	if gs.flagship.H <= 0 || !gs.player.MovedThisTick() || gs.player.GetSail() != sailing.SailFull || !gs.shoalAt(gs.player.GetPos()) {
 		return
 	}
 	gs.flagship.H--
@@ -56,6 +62,9 @@ func (gs *GameState) repairHull() {
 
 func (gs *GameState) repairRow() overlayRow {
 	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
+	if gs.flagship.Fittings.Special == ship.CopperSheathing {
+		r.subtext = "Copper sheathing keeps the shoals from wearing it at sea."
+	}
 	if gs.flagship.Repairs() > 0 {
 		cost := gs.repairCost()
 		reason := gs.purchaseReason(cost)

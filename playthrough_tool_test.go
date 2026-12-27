@@ -29,8 +29,10 @@ import (
 // Steps are a key name, wait:frames, ticks:n of the sailing
 // clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
 // many tiles away, raid:i to stand laden five tiles downwind of
-// pirate i (0 is Crane) with the hull they look for, loyal for three trusting
-// officers, bounty to put a price on the nearest sail, or shot:name.
+// pirate i (0 is Crane) with the hull they look for,
+// call:kind to lie off a port with a yard (0), an old hand (1) or an ear (2),
+// loyal for three trusting officers, bounty to put a price on the nearest
+// sail, or shot:name.
 type playthrough struct {
 	*GameState
 	steps      []string
@@ -116,6 +118,15 @@ func (p *playthrough) Update() error {
 				p.player.SetPos(at)
 				p.hold.Cargo.Set(economy.GoodRum, 12)
 				break
+			}
+		}
+	case "call":
+		var kind specialKind
+		fmt.Sscan(arg, &kind)
+		ports := p.towns.GetTowns()
+		for i := range ports {
+			if s := p.special(ports[i].GetID()); s != nil && s.Kind == kind {
+				layAlongside(p.GameState, &ports[i])
 			}
 		}
 	case "bounty":

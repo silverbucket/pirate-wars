@@ -25,6 +25,7 @@ type officer struct {
 	AmbitionDone               bool
 	Homecoming                 homecomingChoice
 	Taught                     int
+	Lessons                    uint32 `json:",omitempty"` // One bit for each port whose old hand taught them.
 	PayTrust                   int
 	CaredBy                    [len(portraitStyles)]bool // Indexed by command ID, including the original captain at zero.
 	Home                       int                       // Stable ID. Zero is the starting officer, then towns, then deck promotions.
@@ -242,9 +243,18 @@ func (c *shipCompany) favors() int {
 func (c *shipCompany) navigation() int { return min(10, c.Deliveries) }
 func (c *shipCompany) leadership() int { return min(5, c.favors()) }
 
+// laden is your own ship's speed with what she carries, before her crew.
+func (gs *GameState) laden() float64 {
+	speed := gs.flagship.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus)
+	if gs.flagship.Fittings.Special == ship.CargoRacks && gs.hold.Cargo.Total() > gs.plainHold() {
+		speed *= ship.RackedSpeed
+	}
+	return speed
+}
+
 func (gs *GameState) baseSailing() sailing.Config {
 	cfg := gs.sailingCfg
-	cfg.HullSpeed = gs.flagship.BaseSpeed(cfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus)
+	cfg.HullSpeed = gs.laden()
 	if gs.company.Hands > 0 {
 		cfg.HullSpeed *= gs.company.sailFactor(gs.company.readyHands())
 		if gs.stores.Morale < lowMorale {

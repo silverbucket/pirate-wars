@@ -51,6 +51,17 @@ type pirateRoster struct {
 func (p *pirateState) wants() string {
 	switch p.Way {
 	case boardsOnHail:
+		return "Asks nothing. Boards on contact."
+	case prefersWeak:
+		return "Takes a third. Ignores you with 10 fit hands and hull and sails above 40%."
+	}
+	return "Takes half your cargo, or fights for it."
+}
+
+// habit says the same in full sentences, where there's room for them.
+func (p *pirateState) habit() string {
+	switch p.Way {
+	case boardsOnHail:
 		return "They ask for nothing. If they catch you, they board."
 	case prefersWeak:
 		return "They take a third of your cargo. They leave you alone if you have 10 fit hands, and hull and sails above 40%."
@@ -288,7 +299,7 @@ func (gs *GameState) pirateTalk() (tavernGuest, bool) {
 		offer: overlayAction{label: "Nothing to take", disabled: true, disabledReason: "The trader only has news for you."},
 	}
 	about := func(p *pirateState) {
-		g.means = []string{fmt.Sprintf("%s hunts between %s and %s.", p.Ship.GetName(), port(p.Ports[0]), port(p.Ports[1])), p.wants()}
+		g.means = []string{fmt.Sprintf("%s hunts between %s and %s.", p.Ship.GetName(), port(p.Ports[0]), port(p.Ports[1])), p.habit()}
 	}
 	if len(gs.pirates) > 0 {
 		newest := slices.MaxFunc(gs.pirates, func(a, b *pirateState) int { return cmp.Compare(a.Since, b.Since) })

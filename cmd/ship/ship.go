@@ -26,6 +26,7 @@ var hulls = [...]Hull{
 
 type Fittings struct {
 	FineSails bool
+	Special   Fitting `json:",omitempty"`
 }
 
 type Ship struct {
@@ -60,9 +61,12 @@ func (s Ship) BaseSpeed(base, bonus float64) float64 {
 	if s.Fittings.FineSails {
 		base += bonus
 	}
+	if s.Fittings.Special == TimberArmour {
+		base *= armouredSpeed
+	}
 	return base * s.soundness()
 }
 
 func (s Ship) Valid() bool {
-	return int(s.Hull) < len(hulls) && s.H >= 0 && s.H <= 100 && s.S >= 0 && s.S <= 100 && s.G >= 0 && s.G <= 100
+	return int(s.Hull) < len(hulls) && s.H >= 0 && s.H <= 100 && s.S >= 0 && s.S <= 100 && s.G >= 0 && s.G <= 100 && s.Fittings.Special.Valid()
 }

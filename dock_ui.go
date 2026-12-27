@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/hail"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
 	"pirate-wars/cmd/world"
@@ -32,6 +34,8 @@ const (
 	dockPageWord // Only names a quay row. It opens a scene.
 	dockPageSail
 	dockPageBuyers
+	dockPageLessons
+	dockPagePirates
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -216,6 +220,10 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		return gs.buyerScreen()
 	case dockPageTavern:
 		return gs.dockTavernScreen()
+	case dockPageLessons:
+		return gs.lessonsScreen()
+	case dockPagePirates:
+		return gs.piratesScreen()
 	case dockPageShipwright:
 		return gs.dockShipwrightScreen()
 	default:
@@ -237,7 +245,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, gs.company.fullWatch())
 	}
-	tavernDetail := "Hear rumours and mark a port on your chart"
+	tavernDetail := gs.tavernDetail("Hear rumours and mark a port on your chart")
 	if gs.contrabandOpen {
 		tavernDetail = "Contraband buyer · Offer expires when you leave"
 	}
@@ -253,7 +261,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		{anchorIcon, "Recruit", recruit, dockPageRecruit},
 		{purseIcon, "Merchant", "Buy and sell cargo", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
-		{hammerIcon, "Shipwright", gs.hullLabel() + " · Repairs, sails and fleet", dockPageShipwright},
+		{hammerIcon, "Shipwright", gs.hullLabel() + cmp.Or(gs.yardDetail(), " · Repairs, sails and fleet"), dockPageShipwright},
 		{breadIcon, "Supplies", "Rations and pay · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
 	} {
 		open := func() { gs.openDockPage(stop.page) }
@@ -492,6 +500,9 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 			accentColor: colorHeadingNeedle,
 		})
 	}
+	if row, ok := gs.specialRow(); ok {
+		rows = append(rows, row)
+	}
 	rows = append(rows, gs.capstanRow())
 	actions := []overlayAction{
 		{label: "Buy fine sails (B)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buyFineSails},
@@ -527,7 +538,7 @@ func (gs *GameState) buyFineSails() {
 
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
-	gs.dockPage = p
+	gs.dockPage, gs.soldFitting = p, ship.NoFitting
 	if p == dockPageMerchant {
 		gs.checkMerchantPassage()
 	}
@@ -578,6 +589,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.dockTown = t
 	gs.bringNews()
 	gs.postBuyers()
+	gs.hearSpecials()
 	gs.updateCourier()
 	gs.meetOnArrival()
 	gs.returnProof()

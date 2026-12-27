@@ -154,7 +154,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 		}
 	}
 	if player.ID != "" && !gs.resting() && gs.cutter == nil && gs.trip.Due == 0 {
-		consider(player, gs.flagship, gs.hold.Cargo.Total(), gs.company.readyHands())
+		consider(player, gs.flagship, gs.shownCargo(), gs.company.readyHands())
 	}
 	list := gs.npcs.GetList()
 	for i := range list {

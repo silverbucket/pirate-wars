@@ -9,6 +9,7 @@ import (
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/user_action"
 	"pirate-wars/cmd/world"
@@ -163,7 +164,7 @@ func (m *GameState) actionFocusPage() bool {
 	case world.ViewTypeDock:
 		switch m.dockPage {
 		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
-			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet:
+			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet, dockPageLessons, dockPagePirates:
 			return true
 		}
 	case world.ViewTypeVoyage:
@@ -319,6 +320,19 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		if m.tavernKey(name) {
 			return true
 		}
+		if name == "E" {
+			m.askTavern()
+			return true
+		}
+	case dockPageLessons, dockPagePirates:
+		if name == "Escape" {
+			m.openDockPage(dockPageTavern)
+			return true
+		}
+		if m.dockPage == dockPageLessons && len(name) == 1 && name[0] >= '1' && name[0] <= '9' {
+			m.giveLesson(int(name[0] - '1'))
+			return true
+		}
 	case dockPageMenu:
 		if name == "O" {
 			m.switchLetter()
@@ -446,6 +460,16 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		}
 		if name == "W" || name == "Y" {
 			m.refitCapstan(name == "W")
+			return true
+		}
+		if name == "X" {
+			if f := m.localSpecial().Fitting; f != ship.NoFitting {
+				m.refitSpecial(f)
+			}
+			return true
+		}
+		if name == "Z" {
+			m.refitSpecial(ship.NoFitting)
 			return true
 		}
 		if name == "L" {

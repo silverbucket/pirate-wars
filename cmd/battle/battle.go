@@ -120,6 +120,7 @@ type Ship struct {
 	Morale            float64  // 0-100
 	Skill             int      // of the captain, 1-5
 	Gunnery, Boarding float64  // what officers add to loading and to a fight on deck, .85-1.15. Zero is 1.
+	Armoured          bool     // timber over the planking. Rakes find a way round it
 	Flees             bool     // a trader who would sooner run than fight
 	Boards            bool     // a pirate who closes to take you hand to hand
 }
