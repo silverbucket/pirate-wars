@@ -27,23 +27,23 @@ It serves pillar 2 (battle rules you can test alone), pillar 3 (ships that act w
 
 ### Shape of the code
 
-About 130 root files share one `GameState` in `main.go`. Packages under `cmd/` hold sailing, markets, map, traders and drawing.
+About 130 root files share one `GameState` in `main.go`. Packages under `internal/` hold sailing, markets, map, traders and drawing.
 
 | Area | Where | Finding | Verdict |
 | --- | --- | --- | --- |
 | Fixed-step time | `travel.go` `advanceTravel`, `main.go` `processTick` | Whole ticks only. Drawing never moves the world. | **Keep** |
 | Order inside a tick | `sailing_tick.go` `resolveSailingTick` | TP-8 shares calendar, markets, wind, captain decisions and trader movement between sailing and time ashore. Contacts and upkeep depend on who is at sea. Deeds settle before stops. | **Keep** |
 | Random streams | `main.go` `newVoyage` | Separate seeded streams. Wind and traffic positions are saved. | **Keep**, add rules for new ones |
-| Safe writes | `cmd/storage` `Write`, `careers.go` `writeCareer` | Temporary file, flush, rename, checksum, previous copy | **Keep** |
-| `ViewType` | `main.go`, declared in `cmd/world/world.go` | One global: 126 uses in 27 source files, 562 in tests [measured] | **Wrap.** Do not rewrite. |
+| Safe writes | `internal/storage` `Write`, `careers.go` `writeCareer` | Temporary file, flush, rename, checksum, previous copy | **Keep** |
+| `ViewType` | `main.go`, declared in `internal/world/world.go` | One global: 126 uses in 27 source files, 562 in tests [measured] | **Wrap.** Do not rewrite. |
 | Screens | `views.go`, `input.go`, `action_bar.go` | TP-5 routes keys, panels, full-window drawing and actions through the view table in `views.go` | **Keep** |
 | Stopping travel | `travelRate` | TP-5 keeps speed writes in `travel.go`. Interruptions clear the remaining frame and the highest priority report wins at tick end. | **Keep** |
 | Player's target | `pursuit.go` `pursuit`, `quarry` | One slot. Battle state lives inside it. | **Keep the slot.** Battles are one against one. Take the battle out. |
-| Other ships' intent | `cmd/npc/intent.go` | TP-7 gives each trader a one-tick order. Only a contested ship uses the flagship contact. The voyage battle still supplies pace and fort information. | **Keep** and extend for WP-1 |
+| Other ships' intent | `internal/npc/intent.go` | TP-7 gives each trader a one-tick order. Only a contested ship uses the flagship contact. The voyage battle still supplies pace and fort information. | **Keep** and extend for WP-1 |
 | Customs cutter | `customs.go` `cutter`, `cutterID` | One ship with its own type. 42 uses in 16 files [measured]. | **Leave until 06 replaces it**, then delete |
 | Trading sloop | `fleet.go` `tradeSloop` | Another ship type of its own | **Wrap**, then move to the shared ship record |
-| Flagship and traders | `cmd/ship`, `main.go`, `cmd/npc/npc.go` | TP-6 shares hulls, condition and fittings. Format 4 restores the actual roster, captains, both route endpoints, cargo and navigation. Only older files need the original seeded roster. | **Keep** |
-| Ship identity | `cmd/ship/identity.go` | The flagship and traders draw IDs from one saved counter. Older ships keep their existing references. | **Keep** |
+| Flagship and traders | `internal/ship`, `main.go`, `internal/npc/npc.go` | TP-6 shares hulls, condition and fittings. Format 4 restores the actual roster, captains, both route endpoints, cargo and navigation. Only older files need the original seeded roster. | **Keep** |
+| Ship identity | `internal/ship/identity.go` | The flagship and traders draw IDs from one saved counter. Older ships keep their existing references. | **Keep** |
 | History | `captains_log.go` `record` | TP-8 records letter deliveries once for the log, standing and service. The last 1,500 entries are for reading. Only older saves rebuild career totals from them. | **Keep** |
 
 ### Saves
@@ -71,7 +71,7 @@ Two warnings. Cross-machine agreement was tested on sampled seeds, so it is stro
 
 ### Already possible, not finished
 
-TP-1 landed. `make package-web` and `make package-windows` write ZIPs, and CI builds both. `cmd/storage` keeps saves, settings and unlocks in files or in `localStorage`. `make test-web` saves in a real Chrome, reloads, restarts the browser and loads the same voyage. [Measurements](evidence/browser-build.md). Nobody has run the Windows build.
+TP-1 landed. `make package-web` and `make package-windows` write ZIPs, and CI builds both. `internal/storage` keeps saves, settings and unlocks in files or in `localStorage`. `make test-web` saves in a real Chrome, reloads, restarts the browser and loads the same voyage. [Measurements](evidence/browser-build.md). Nobody has run the Windows build.
 
 TP-3 landed with CA-3. `career_file.go` reads and writes the format in 3.10, `careers.go` decides when to save and which file to open, and `careers_ui.go` lists the captains. [How saves were attacked](evidence/trusted-saves.md).
 
@@ -87,23 +87,23 @@ TP-8 runs [a year ashore](evidence/year-ashore.md) from the title with **Y**. Th
 
 | Place | Holds | May import |
 | --- | --- | --- |
-| `cmd/ship` (new) | Hull table, fittings, condition, derived speeds | Standard library, `cmd/common`, `cmd/economy` |
-| `cmd/battle` (new) | Setup, steps, enemy captains, moments, result | The above |
-| `cmd/people` (new) | Persons, regard, memories, promises | Standard library, `cmd/common` |
-| `cmd/npc`, `cmd/town`, `cmd/sailing`, `cmd/world` | As today | As today |
-| Root package | Input, screens, scenes, saves, glue | Everything |
+| `internal/ship` (new) | Hull table, fittings, condition, derived speeds | Standard library, `internal/common`, `internal/economy` |
+| `internal/battle` (new) | Setup, steps, enemy captains, moments, result | The above |
+| `internal/people` (new) | Persons, regard, memories, promises | Standard library, `internal/common` |
+| `internal/npc`, `internal/town`, `internal/sailing`, `internal/world` | As today | As today |
+| `internal/game` | Input, screens, scenes, saves, glue | Everything |
 
-**One rule carries most of the weight:** the three new packages never import Ebitengine, `cmd/world` or `GameState`. A test runs `go list -deps` and fails if they do. Today `cmd/npc`, `cmd/town` and `cmd/player` pull in Ebitengine through `cmd/world` [measured]. Leave them.
+**One rule carries most of the weight:** the three new packages never import Ebitengine, `internal/world` or `GameState`. A test runs `go list -deps` and fails if they do. Today `internal/npc`, `internal/town` and `internal/player` pull in Ebitengine through `internal/world` [measured]. Leave them.
 
-Do not break up the root package, introduce an entity system, or make the map size a run-time setting. Each is weeks of work that no player would see.
+Do not break up the game package, `internal/game`, introduce an entity system, or make the map size a run-time setting. Each is weeks of work that no player would see.
 
 **Refactor now, wrap, or leave**
 
 | Now, before features need it | Wrap and move on | Leave alone |
 | --- | --- | --- |
-| Test world building | `ViewType` behind a screen table | The root package |
+| Test world building | `ViewType` behind a screen table | `internal/game` |
 | Save envelope and storage | `pursuit` as "the ship I selected" | Drawing, glide, ocean shader |
-| Battle outside `GameState` | `tradeSloop` until it can use `Ship` | Drawing imports in `cmd/npc`, `cmd/town` |
+| Battle outside `GameState` | `tradeSloop` until it can use `Ship` | Drawing imports in `internal/npc`, `internal/town` |
 | One stop, one screen table | Old log entries | Helm, course plotting, wind |
 | One ship record, before NC-7 | `cutter` until 06 WP-6 and WP-7 | The two config files for sailing and prices |
 
@@ -148,11 +148,11 @@ type Ship struct {
 }
 ```
 
-- The player, traders, pirates, navy and the trading sloop all hold one. [03](03-economy-ships.md) owns hull numbers, in a Go table in `cmd/ship`.
+- The player, traders, pirates, navy and the trading sloop all hold one. [03](03-economy-ships.md) owns hull numbers, in a Go table in `internal/ship`.
 - **Derive, never store:** speed, free hold, working guns, minimum crew. `sailingCfg` becomes the same for everyone, and `FineSailsPurchased` becomes a fitting.
 - `damage` counts up today. Convert `H = 100 − damage` once, then delete `damage`.
 - The battle's crew track C is worked out from hands. Never save both.
-- `entities.Navigation` already describes a ship under way. Move the type to `cmd/ship` if its image import gets in the way.
+- `entities.Navigation` already describes a ship under way. Move the type to `internal/ship` if its image import gets in the way.
 
 **Numbers for names.** One saved counter per voyage gives `ship-57`, `person-9`, `enc-12`. Never reuse one, never build one from a position, never look one up by list index. Ports keep their tile IDs, which are fixed within a chart.
 
@@ -435,9 +435,9 @@ today                                    after
 
 | Document | It gives 07 | 07 gives it |
 | --- | --- | --- |
-| [01 Combat](01-naval-combat.md) | `BattleSetup`, `BattleResult`, `Moment`, `Orders`, rules, enemy decisions | `cmd/battle` shell, stepping, seed, local map copied from the chart, `settle`, replay test, duel simulation. Restart instead of mid-fight saves. |
+| [01 Combat](01-naval-combat.md) | `BattleSetup`, `BattleResult`, `Moment`, `Orders`, rules, enemy decisions | `internal/battle` shell, stepping, seed, local map copied from the chart, `settle`, replay test, duel simulation. Restart instead of mid-fight saves. |
 | [02 Drama](02-battle-drama.md) | `Scene`, `Cue`, scene screen (BD-1), sound layer (BD-4) | `interrupt`, view table, live moments in order, saved scene, audio that compiles on every target |
-| [03 Economy](03-economy-ships.md) | Hull and fitting tables, `Lot`, bank, signed terms, income targets | `cmd/ship`, chart version, stable IDs, conservation checks, livelihood simulation |
+| [03 Economy](03-economy-ships.md) | Hull and fitting tables, `Lot`, bank, signed terms, income targets | `internal/ship`, chart version, stable IDs, conservation checks, livelihood simulation |
 | [04 Crew](04-crew.md) | Skills, scene conditions and effects, officer records, `Ready` count | Triggers from deeds, keyed random draws, `answerScenes(t)` for tests, person IDs |
 | [05 Career](05-career.md) | `Career`, `Deed` scoring, autosave moments, `careerDate`, loss table | Storage on every platform, three save files, `passMonths` loop, chronicle stored apart from careers |
 | [06 World](06-world-people.md) | Goals and rules per calling, `Person` fields, postings, papers | `Intent`, decide/move phases, contact view, person table, time budget |
@@ -447,7 +447,7 @@ today                                    after
 | Clash | Ruling |
 | --- | --- |
 | 01 saves every shot in flight, 05 restarts the fight | Restart. Remove the flight-saving work from NC-7. |
-| 01 lists `battle.go` and `steering.go` for NC-1 | Rules go in `cmd/battle`. Root files only connect input and drawing. |
+| 01 lists `battle.go` and `steering.go` for NC-1 | Rules go in `internal/battle`. Root files only connect input and drawing. |
 | 02 BD-1 and 04 CR-5 each describe a scene engine | BD-1 builds the screen. CR-5 extends it. |
 | 05 runs 240 ticks per frame when skipping | Run for 8 ms per frame, same total |
 | 05 and 06 both use `Deed` | One type, in 3.7. 05 scores it, 06 spreads it. |
@@ -460,16 +460,16 @@ Run `make` and `make test` for each. *Player* says what a person should notice. 
 
 | ID | Goal and scope | Likely files | A script checks | Player | Stop rule | Needs |
 | --- | --- | --- | --- | --- | --- | --- |
-| **TP-1 Send someone a link** | Browser saves, including when the browser blocks storage, settings and unlocks. Quiet log. Browser and Windows ZIPs. CI compiles both. | new `storage_js.go`, `storage_other.go`; `settings.go`, `career.go`, `voyage_menu.go`, `logger.go`, `cmd/npc/npc.go`, `scripts/package.sh`, `compliance.yml` | Save, reload the page, load, same tick. With storage blocked, the title screen still opens and says careers can't be kept. Sailing 1,000 ticks logs nothing. ZIP holds licences. | It opens and still has their save | An ordinary laptop can't hold 30 frames a second: hand out desktop ZIPs and stop web work | – |
-| **TP-2 Tests in seconds** | Shared land, drawn charts, `findPort`, `findShip`, chart hash | new `chart_build.go`, `testkit_test.go`; `main.go`, `cmd/world`, `cmd/town` | Same tests pass, shuffled too. A cached and a fresh voyage match after 500 ticks. Under 30 s. | Nothing | Any cached result differs: remove the cache, keep the rest | – |
+| **TP-1 Send someone a link** | Browser saves, including when the browser blocks storage, settings and unlocks. Quiet log. Browser and Windows ZIPs. CI compiles both. | new `storage_js.go`, `storage_other.go`; `settings.go`, `career.go`, `voyage_menu.go`, `logger.go`, `internal/npc/npc.go`, `scripts/package.sh`, `compliance.yml` | Save, reload the page, load, same tick. With storage blocked, the title screen still opens and says careers can't be kept. Sailing 1,000 ticks logs nothing. ZIP holds licences. | It opens and still has their save | An ordinary laptop can't hold 30 frames a second: hand out desktop ZIPs and stop web work | – |
+| **TP-2 Tests in seconds** | Shared land, drawn charts, `findPort`, `findShip`, chart hash | new `chart_build.go`, `testkit_test.go`; `main.go`, `internal/world`, `internal/town` | Same tests pass, shuffled too. A cached and a fresh voyage match after 500 ticks. Under 30 s. | Nothing | Any cached result differs: remove the cache, keep the rest | – |
 | **TP-3 A save you can trust** | Header, versions, previous copy, flush, older-file message, file export. Careers follow the build. | `voyage_save.go`, `voyage_menu.go`, `splash.go` | Damage each file in turn, and the next one loads. Old v2 file survives byte for byte. New tunable, price or hold still loads. | Their old captain, by name | Export takes over two days: ship without it and say saves live in this browser | TP-1. Pair with CA-3. |
-| **TP-4 A room for the duel** | `cmd/battle` shell, rounding, order recorder, replay, import check, practice entry, first duel table | new `cmd/battle/`; `travel.go`, `splash.go` | No forbidden imports. Same orders give identical results on Mac, Linux and browser builds. Voyage tick doesn't move. | A brig to escape from (NC-1) | The package needs `GameState`: stop and fix the setup | One PR ahead of NC-1 |
+| **TP-4 A room for the duel** | `internal/battle` shell, rounding, order recorder, replay, import check, practice entry, first duel table | new `internal/battle/`; `travel.go`, `splash.go` | No forbidden imports. Same orders give identical results on Mac, Linux and browser builds. Voyage tick doesn't move. | A brig to escape from (NC-1) | The package needs `GameState`: stop and fix the setup | One PR ahead of NC-1 |
 | **TP-5 One stop, one table** | `interrupt`, `slowDown`, view table | `travel.go`, `input.go`, `overlay.go`, `action_bar.go`, and 27 files of one-line changes | No outside writes to `travelRate`. Two stops in a tick show the higher and log the other. Every view has keys, title and a way out. | Alarms feel the same everywhere | Behaviour changes in more than wording: split by file | Before BD-1 grows a second scene |
-| **TP-6 One ship** | `cmd/ship`, player and traders use it, fine sails become a fitting, whole ships in saves, saved ID counter | new `cmd/ship/`; `main.go`, `cmd/npc/npc.go`, `hull.go`, `dock_ui.go`, `customs.go`, `fleet.go`, `voyage_save.go` | A sloop sails at the same speed as before. Remove a trader, save, load: it stays gone. IDs never repeat. | Another sloop handles exactly like theirs | Over two PRs: leave the trading sloop wrapped | TP-3. Before NC-7 and ES-4. |
-| **TP-7 Minds of their own** | `Intent`, decide and move phases, contact view. Traders first, same behaviour. | new `cmd/npc/intent.go`; `npc.go`, `sailing_tick.go`, `engagement.go` | Traders alone match the old run tick for tick. Reversing decision order changes nothing. Tick budget holds. | Nothing until WP-1's pirate turns | Matching old traffic takes over a week: accept new traffic, bump nothing, re-record one journey | TP-6. Before WP-1. |
+| **TP-6 One ship** | `internal/ship`, player and traders use it, fine sails become a fitting, whole ships in saves, saved ID counter | new `internal/ship/`; `main.go`, `internal/npc/npc.go`, `hull.go`, `dock_ui.go`, `customs.go`, `fleet.go`, `voyage_save.go` | A sloop sails at the same speed as before. Remove a trader, save, load: it stays gone. IDs never repeat. | Another sloop handles exactly like theirs | Over two PRs: leave the trading sloop wrapped | TP-3. Before NC-7 and ES-4. |
+| **TP-7 Minds of their own** | `Intent`, decide and move phases, contact view. Traders first, same behaviour. | new `internal/npc/intent.go`; `npc.go`, `sailing_tick.go`, `engagement.go` | Traders alone match the old run tick for tick. Reversing decision order changes nothing. Tick budget holds. | Nothing until WP-1's pirate turns | Matching old traffic takes over a week: accept new traffic, bump nothing, re-record one journey | TP-6. Before WP-1. |
 | **TP-8 Months go by** | `passMonths`, named phases, deed list | `main.go`, new `deeds.go`, `captains_log.go` | A skipped year equals a stepped one. Frame size changes nothing. One deed reaches each reader once, across a reload. | A year passes behind a scene without a freeze | Skipping needs its own rules: stop, it must be the same tick | TP-5, TP-6. With CA-4. |
 | **TP-9 The night watch** | `make sim`, baseline, nightly job, conservation and stuck checks | new `sim_test.go`, `Makefile`, workflow | Two runs give the same report. Creating 1g fails it. | Nothing | A report nobody reads for a month: delete that run | TP-2, ES-3 |
-| **TP-10 One book of people** | `cmd/people`, one regard value, memories, old trust converted | new `cmd/people/`; `trust.go`, `former.go`, `company.go`, `voyage_save.go` | An officer leaves, returns as a captain, reloads: one person, same regard | A former officer knows them | More than 60 people stored after a career: tighten who earns a record | TP-8. With CR-7 and WP-9. |
+| **TP-10 One book of people** | `internal/people`, one regard value, memories, old trust converted | new `internal/people/`; `trust.go`, `former.go`, `company.go`, `voyage_save.go` | An officer leaves, returns as a captain, reloads: one person, same regard | A former officer knows them | More than 60 people stored after a career: tighten who earns a record | TP-8. With CR-7 and WP-9. |
 
 ### The order, across all documents
 

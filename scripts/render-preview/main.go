@@ -22,8 +22,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"pirate-wars/cmd/common"
-	"pirate-wars/cmd/resources"
+	"pirate-wars/internal/common"
+	"pirate-wars/internal/resources"
 )
 
 const cell = resources.TileSize

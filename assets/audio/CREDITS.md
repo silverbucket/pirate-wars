@@ -6,7 +6,7 @@
 - **Tavern sounds:** cut from CC0 recordings, listed below.
 - **All other effects:** synthesized. No recordings or samples.
 
-[`sound.go`](../../sound.go) decides what plays when.
+[`sound.go`](../../internal/game/sound.go) decides what plays when.
 
 ## Music
 

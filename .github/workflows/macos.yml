@@ -13,7 +13,7 @@ on:
       - go.mod
       - go.sum
       - Makefile
-      - settings.go # finds the settings inside the app bundle
+      - internal/game/settings.go # finds the settings inside the app bundle
       - assets/icon-256.png
       - scripts/Info.plist
       - scripts/package.sh

@@ -1210,7 +1210,7 @@ from the guaranteed payment.
 
 On an Apple M4 Pro, compare seed 42 on `a89bdff` with the same
 build using two reusable search layers and compact town cost grids.
-Run `go test -run '^$' -bench BenchmarkVoyageOpening -benchtime=8x -count=3 .`
+Run `go test -run '^$' -bench BenchmarkVoyageOpening -benchtime=8x -count=3 ./internal/game`
 with the same benchmark on each build. The median time to create
 a voyage fell from 369 ms to 304 ms. Total allocations per opening
 fell from 1,120 MB to 113 MB. Peak memory was unmeasured.
