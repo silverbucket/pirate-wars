@@ -72,6 +72,9 @@ func (gs *GameState) activeNotice() string {
 	}
 
 	if ViewType == world.ViewTypeMainMap && gs.player != nil {
+		if gs.paused && gs.heldNotice != "" {
+			return gs.heldNotice
+		}
 		if p := gs.petitionPort(); p != nil {
 			return gs.buoyHint(p)
 		}
@@ -310,6 +313,9 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 				out = append(out, auxHitTarget{rect: noticeRect(msg), action: gs.offerPetition})
 			}
 		}
+	}
+	if msg := gs.activeNotice(); gs.paused && ViewType == world.ViewTypeMainMap && msg != "" && msg == gs.heldNotice {
+		out = append(out, auxHitTarget{rect: noticeRect(msg), action: gs.togglePause})
 	}
 	if gs.paused && ViewType == world.ViewTypeMainMap && gs.activeNotice() == "" {
 		out = append(out, auxHitTarget{

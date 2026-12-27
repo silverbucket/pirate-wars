@@ -226,3 +226,26 @@ Slots 1 to 25 are on the deck sheets, 26 to 50 on the coast sheets and 51 to 75 
 | M73 | 44 | Ordinary | Chinese. Long solemn face, wisps of beard, burn-scarred fingers, patched saffron robe, tiny teacup. Wishes you would sit down. | mist grey |
 | M74 | 33 | Damaged | Jamaican. Ankle-iron scars echoed on wrists and neck, burnt-off brow, cloudy lens in a wire frame, tall grey hat, wine shirt. Wry. | dark mulberry |
 | M75 | 48 | Tough | Portuguese. Fisherman grey as his nets, crushed hand, seven-times-broken nose, one gold canine, chequered red shirt. | harbour teal |
+
+## Customs collectors
+
+One for each flag, in this order on `customs.jpg`. They work at their nation’s customs house and catch you smuggling. Pirate ports have no customs, so Crispin Gull comes aboard when a Pirate patrol catches you. Every one is pompous: chin up, looking down their nose at you, and serious about it.
+
+| Flag | Name | Person | Backdrop |
+| --- | --- | --- | --- |
+| Pirate | Crispin Gull | Harbour master by his own appointment. Moulting magistrate’s wig, stolen judge’s robe over a bare chest, medals cut from tin plates, gold tooth. | dirty sea green |
+| French | Anatole de Brissac | Long neck, cracking white powder, rouge, heart-shaped patch, pinch of snuff. Silver-grey silk. | dusty rose |
+| English | Sir Horatio Pym | Enormous slipping wig, triple chin, broken veins, lace handkerchief against the smell of you. Scarlet with too much braid. | pale lemon |
+| Dutch | Cornelis van Dolder | Huge and square, purple cheeks, white pointed beard, plate of a ruff, brass coin scale. Black velvet. | delft blue |
+| Spanish | Doña Inés de Villalobos | Gaunt, iron-grey hair under a tall comb and black lace, gold chain of office, quill held like a dagger. | deep ochre orange |
+
+## Navy captains
+
+One for each nation, on `navy.jpg` in the order of the flags. The first cell is unused. They come aboard when a patrol catches you. Every one is dangerous and quiet about it, so they don’t look like the collectors.
+
+| Flag | Name | Person | Backdrop |
+| --- | --- | --- | --- |
+| French | Hélène Marchais | 45. White streak in dark hair, powder burn along the jaw, steel gorget over a dark blue coat. | steel grey |
+| English | Josiah Thorne | 50. Weathered, grey stubble, sabre scar through one clouded eye. Dark red coat. | oak brown |
+| Dutch | Elias Vreede | 38. Of Surinamese descent. Shaved head, rope scar across the cheek, black coat, orange sash. | storm green |
+| Spanish | Rodrigo de Ayala | 60. White beard, half an ear gone, black breastplate, small crucifix. | dull crimson |

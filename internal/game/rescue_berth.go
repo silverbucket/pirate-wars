@@ -69,7 +69,7 @@ func (gs *GameState) rescueBerth() (*town.Town, common.Coordinates) {
 }
 
 func (gs *GameState) moorAfterLoss() *town.Town {
-	gs.cutter = nil
+	gs.dropCutter()
 	port, at := gs.rescueBerth()
 	if port == nil {
 		return nil

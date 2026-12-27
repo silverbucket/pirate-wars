@@ -2,124 +2,246 @@ package game
 
 import (
 	"fmt"
-	"math"
+	"hash/fnv"
+	"image"
+	"slices"
+	"strings"
 
 	"pirate-wars/internal/common"
-	"pirate-wars/internal/entities"
-	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/ship"
+	"pirate-wars/internal/town"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 const (
-	cutterID      = "customs"
-	notorietyStep = 20
-	cutterFine    = 8
-	escapeRange   = 9
-	chaseLimit    = 60
+	customsScene sceneKind = "customs"
+
+	smugglingFine     = 8
+	smugglingBribe    = 16
+	smugglingInfamy   = 10
+	smugglingStanding = 8
+	smugglerRests     = 3 * economy.TicksPerMonth
 )
 
-type customsCutter struct {
-	entities.Avatar
-	ticks int
-	flag  string
+// official is somebody who speaks for a nation. They turn up in person every
+// time.
+type official struct {
+	name, role         string
+	sheet              string
+	tile               int
+	demands            [3]string
+	paid, penny, bribe string // Said after a fine, after finding an empty purse and after a bribe.
 }
 
-func newCutter(pos common.Coordinates) *customsCutter {
-	return &customsCutter{Avatar: entities.CreateAvatarWithID(cutterID, pos, common.ShipWhite, colorDanger)}
+func (o official) speaker(words string) *sceneSpeaker {
+	return &sceneSpeaker{sheet: o.sheet, tile: o.tile, name: o.name, role: o.role, words: words}
 }
 
-func (gs *GameState) launchCustoms() {
-	if gs.cutter != nil {
-		return
+// collectors work at the customs houses, in the order of common.Flags. Pirate
+// ports don't have one.
+var collectors = [...]official{
+	{},
+	{
+		name: "Anatole de Brissac", role: "Collector of the King’s customs, French", sheet: "customs.jpg", tile: 1,
+		demands: [3]string{
+			"“You will forgive me if I don’t come closer. I can smell you perfectly well from here. The fine, if you please.”",
+			"“I left a warm supper for this. A duck. You will pay the King, and in your heart you will also apologise to the duck.”",
+			"“Do not speak. You’ll only say something, and then I shall have to have heard it. Simply pay.”",
+		},
+		paid:  "“Voilà. It is only money. One day you may own something that matters, and I shall come for that too.”",
+		penny: "“Empty? How dreadful. I have never seen the inside of a poor person’s purse. Take it away.”",
+		bribe: "“A gift? For me? I am touched. I was never here, and I have never smelled you before in my life.”",
+	},
+	{
+		name: "Sir Horatio Pym", role: "Collector of His Majesty’s customs, English", sheet: "customs.jpg", tile: 2,
+		demands: [3]string{
+			"“Do you know who I am? No? Then the evening is about to improve for one of us. Pay the fine.”",
+			"“I have walked here. In the wet. Past fish. You will find that is reflected in the fine.”",
+			"“Stand up straight when you’re being robbed by the Crown. It’s a privilege. People write home about it.”",
+		},
+		paid:  "“There. That didn’t hurt me at all. You’ll want a receipt, and you shan’t have one.”",
+		penny: "“Not a farthing? Good heavens. I shall have to tell them I didn’t find you. I won’t be seen to have found this.”",
+		bribe: "“I say, somebody has dropped a purse. How careless. I saw nothing, and I saw it very clearly.”",
+	},
+	{
+		name: "Cornelis van Dolder", role: "Collector of the Republic’s tolls, Dutch", sheet: "customs.jpg", tile: 3,
+		demands: [3]string{
+			"“I weigh everything. I have weighed your ship with my eye. I have weighed your character. The character was quicker.”",
+			"“I have it here in the book. I have you here in the book. You take up a line and a half. Now pay for the ink.”",
+			"“There is a right way, a wrong way, and a fee. You have already used up two of them.”",
+		},
+		paid:  "“Correct to the grain. You see? You can be useful. Good day.”",
+		penny: "“The scale does not move. In thirty years the scale has always moved. I need to sit down.”",
+		bribe: "“This does not go in the book. I do not like it when things do not go in the book. Go away quickly.”",
+	},
+	{
+		name: "Doña Inés de Villalobos", role: "Collector of the royal fifth, Spanish", sheet: "customs.jpg", tile: 4,
+		demands: [3]string{
+			"“My grandfather hanged better sailors than you before breakfast. I am merely asking for money. Be grateful for the times.”",
+			"“You have one chance to impress me. It is a small one, and it is round, and it is made of gold.”",
+			"“I do not raise my voice. I raise fines. Shall we see which of us tires first?”",
+		},
+		paid:  "“Good. I had written ‘hopeless’ beside your name. I shall change it to ‘slow’.”",
+		penny: "“You have nothing. You came to my port with nothing. I am not angry. I am going to remember this at dinners.”",
+		bribe: "“My grandfather never took a bribe. He was also very poor. Goodnight, whoever you are.”",
+	},
+}
+
+// customsPort is the one port where a nation keeps its customs house. It is the
+// port with the shortest crossings to all the others, so the busiest.
+func (gs *GameState) customsPort(flag string) *town.Town {
+	if flag == "Pirate" {
+		return nil
 	}
-	// Approach across the wind where possible. Require a clear stretch of
-	// water so the cutter never appears behind a headland or on another ship.
-	occupied := gs.buildOccupancy()
-	for _, offset := range []int{-2, 2, 4, 0, -1, 1, -3, 3} {
-		heading := common.RotateFacing(gs.wind.Facing, offset)
-		pos := gs.player.GetPos()
-		steps := 6
-		if heading%2 != 0 {
-			steps = 4
-		} // Diagonal steps cover √2 tiles.
-		for distance := 1; distance <= steps; distance++ {
-			next, ok := sailing.TryStep(pos, heading, cutterID, occupied, gs.world.IsPassableByBoat)
-			if !ok {
-				break
+	ports := gs.towns.GetTowns()
+	var best *town.Town
+	least := 0
+	for i := range ports {
+		if ports[i].GetFlag() != flag {
+			continue
+		}
+		far := 0
+		for j := range ports {
+			if i != j {
+				far += ports[i].CrossingFrom(&ports[j])
 			}
-			pos = next
-			if distance == steps {
-				gs.cutter = newCutter(pos)
-				gs.cutter.SetHeading(common.RotateFacing(heading, 4))
-				gs.record(logEntry{Event: logEvent(fmt.Sprintf("Infamy %d · Customs cutter in pursuit", gs.notoriety))})
-				gs.interrupt(Stop{Reason: stopHostile, Text: "Customs in pursuit · Sail across the wind to escape"})
-				return
-			}
+		}
+		if best == nil || far < least {
+			best, least = &ports[i], far
 		}
 	}
-	gs.record(logEntry{Event: "Customs blocked by coast or traffic"})
+	return best
 }
 
-func (gs *GameState) chaseTick(occupied sailing.Occupancy) {
-	c := gs.cutter
-	if c == nil {
-		return
-	}
-	c.ClearMovedFlag()
-	c.ticks++
-	player := gs.player.GetPos()
-	if !common.IsPositionAdjacent(c.GetPos(), player) {
-		gs.moveCutter(occupied, player)
-	}
-	message := "Escaped the customs cutter"
-	if c.flag != "" {
-		message = "Escaped the " + c.name()
-	}
-	fine := 0
-	if common.IsPositionAdjacent(c.GetPos(), player) {
-		fine = min(cutterFine, gs.hold.Gold)
-		gs.hold.Gold -= fine
-		message = fmt.Sprintf("%s caught you · Paid %dg", c.name(), fine)
-	} else if c.ticks < chaseLimit && cutterRange(c.GetPos(), player) < escapeRange {
-		return
-	}
-	gs.cutter = nil
-	gs.record(logEntry{Event: logEvent(message), Gold: -fine})
-	gs.setNotice(message)
+func (gs *GameState) hasCustoms(p *town.Town) bool {
+	best := gs.customsPort(p.GetFlag())
+	return best != nil && best.GetID() == p.GetID()
 }
 
-func cutterRange(from, to common.Coordinates) float64 {
-	return math.Hypot(float64(from.X-to.X), float64(from.Y-to.Y))
+// smugglerIn reports whether someone in this port's tavern wants your cargo. They
+// deal only where there is duty to dodge, and lie low for a while after a try.
+func (gs *GameState) smugglerIn() bool {
+	p := gs.dockTown
+	if p == nil || gs.towns == nil || gs.hold.Cargo.Amount(p.Industry().Demand) < contrabandLot || !gs.hasCustoms(p) {
+		return false
+	}
+	tried, ok := gs.offices.Smuggled[p.GetID()]
+	return !ok || gs.clock.CurrentTick()-tried >= smugglerRests
 }
 
-func (gs *GameState) moveCutter(occupied sailing.Occupancy, player common.Coordinates) {
-	c := gs.cutter
-	// A cutter can be shaken off behind land. Only take steps that close
-	// the distance, preferring a direct line when the water is clear.
-	best := c.GetPos()
-	for f := common.FacingN; f <= common.FacingNW; f++ {
-		next, ok := sailing.TryStep(c.GetPos(), f, cutterID, occupied, gs.world.IsPassableByBoat)
-		if ok && cutterRange(next, player) < cutterRange(best, player) {
-			best = next
+// slipChance is your chance in a hundred of getting past customs.
+func (gs *GameState) slipChance() int {
+	odds := 80 - gs.notoriety/2 - max(0, gs.hold.Cargo.Total()-contrabandLot)
+	if gs.flagship.Fittings.Special == ship.FalseFloor {
+		odds += 15
+	}
+	return max(20, min(95, odds))
+}
+
+// slipPast hashes facts rather than drawing from the wind or trader streams, so
+// a reload gives the same answer.
+func (gs *GameState) slipPast() bool {
+	h := fnv.New64a()
+	fmt.Fprint(h, "slip", gs.seed, gs.dockTown.GetID(), gs.clock.CurrentTick())
+	return int(h.Sum64()%100) < gs.slipChance()
+}
+
+// caughtSmuggling brings the collector to the quay. You lose nothing until you
+// answer.
+func (gs *GameState) caughtSmuggling() {
+	flag := gs.dockTown.GetFlag()
+	who := collectors[factionIndex(flag)]
+	gs.startScene(scene{Kind: customsScene, Battle: battleReport{
+		Law: true, Captain: who.name, Flag: flag, Place: gs.dockTown.GetName(), Good: gs.dockTown.Industry().Demand, Share: min(smugglingFine, gs.hold.Gold),
+	}, Picks: map[string]int{"demand": gs.wording("demand", len(who.demands))}})
+}
+
+// customsQuay is where the scene plays out. A loaded voyage waits alongside.
+func (gs *GameState) customsQuay() *town.Town {
+	if gs.dockTown != nil {
+		return gs.dockTown
+	}
+	return gs.adjacentDockTown()
+}
+
+func (gs *GameState) validCustoms() bool {
+	s, p := gs.scene, gs.customsQuay()
+	if p == nil || !gs.hasCustoms(p) || !s.Battle.Law || !s.Battle.valid() || s.Battle.Flag != p.GetFlag() || s.Battle.Place != p.GetName() ||
+		s.Battle.Captain != collectors[factionIndex(p.GetFlag())].name || s.Battle.Good != p.Industry().Demand ||
+		!s.picked("demand", len(collectors[1].demands)) || gs.fighting() {
+		return false
+	}
+	if s.Page == 0 {
+		return len(s.Answers) == 0 && s.Battle.Share == min(smugglingFine, gs.hold.Gold) && gs.hold.Cargo.Amount(s.Battle.Good) >= contrabandLot
+	}
+	return slices.Equal(s.Answers, []string{"fine"}) && s.Battle.Share <= smugglingFine || slices.Equal(s.Answers, []string{"bribe"}) && s.Battle.Share == smugglingBribe
+}
+
+func (gs *GameState) customsPage() scenePage {
+	s, r := gs.scene, gs.scene.Battle
+	who := collectors[factionIndex(r.Flag)]
+	lot := fmt.Sprintf("%d %s", contrabandLot, strings.ToLower(r.Good.Label()))
+	p := scenePage{
+		art: fortAtNight, kicker: gs.sceneMoment(r.Place), face: gs.captainFace(), speaker: who.speaker(who.demands[s.Picks["demand"]]),
+	}
+	if s.Page == 1 {
+		if s.Answers[0] == "bribe" {
+			p.title, p.speaker.words = fmt.Sprintf("You bribed them %dg", r.Share), who.bribe
+			p.lines = []string{fmt.Sprintf("They kept your %s and wrote nothing down. You gained no infamy and lost no standing. You have %dg left.", lot, gs.hold.Gold)}
+			return p
 		}
-	}
-	c.SetLastSpeed(0)
-	if best != c.GetPos() {
-		heading, _ := common.FacingFromDelta(best.X-c.GetPos().X, best.Y-c.GetPos().Y)
-		c.SetHeading(heading)
-		cfg := gs.sailingCfg
-		// Fast running downwind, sluggish on a beam reach.
-		cfg.HullSpeed *= 1.15
-		cfg.PointOfSailBeam *= .55
-		speed := cfg.EffectiveSpeed(heading, sailing.SailFull, gs.wind)
-		c.SetLastSpeed(speed)
-		if c.AccumulateSpeed(speed) {
-			c.SetPos(best)
+		p.title, p.speaker.words = fmt.Sprintf("You paid %dg", r.Share), who.paid
+		if r.Share == 0 {
+			p.title, p.speaker.words = "They let you go", who.penny
 		}
+		p.lines = []string{fmt.Sprintf("They kept your %s. You gained %d infamy and lost %d standing with the %s. You have %dg left.", lot, smugglingInfamy, smugglingStanding, r.Flag, gs.hold.Gold)}
+		return p
 	}
+	p.title = "Customs caught you smuggling"
+	fine := fmt.Sprintf("The fine is %dg. You have %dg.", r.Share, gs.hold.Gold)
+	if r.Share == 0 {
+		fine = "There’s a fine too, but you have no gold."
+	} else if r.Share < smugglingFine {
+		fine = fmt.Sprintf("The fine is %dg, and you only have %dg.", smugglingFine, r.Share)
+	}
+	p.lines = []string{
+		fmt.Sprintf("They found your %s and they’re keeping it. %s", lot, fine),
+		"If you pay the fine, they report you. If you bribe them, they forget they saw you.",
+	}
+	pay := sceneChoice{id: "fine", label: fmt.Sprintf("Pay the %dg fine", r.Share), note: fmt.Sprintf("+%d infamy, −%d %s standing", smugglingInfamy, smugglingStanding, r.Flag), do: gs.payFine}
+	if r.Share == 0 {
+		pay.label = "Turn out your empty pockets"
+	}
+	bribe := sceneChoice{id: "bribe", label: fmt.Sprintf("Bribe them with %dg", smugglingBribe), note: "Nobody reports you", do: gs.payBribe}
+	if gs.hold.Gold < smugglingBribe {
+		bribe.disabled = fmt.Sprintf("You only have %dg.", gs.hold.Gold)
+	}
+	p.choices = []sceneChoice{pay, bribe}
+	return p
 }
 
-// Only a post which has actually received enough reports can send
-// customs. A new report can trigger another search after an escape.
+func (gs *GameState) payFine() {
+	r, port := gs.scene.Battle, gs.customsQuay()
+	gs.hold.Cargo.Remove(r.Good, contrabandLot)
+	gs.hold.Gold -= r.Share
+	gs.record(logEntry{Event: logEvent("Caught smuggling at " + r.Place), Good: r.Good, Gold: -r.Share})
+	gs.addInfamy(r.Flag, smugglingInfamy)
+	gs.knownCharge(port.GetID(), r.Flag, smugglingInfamy)
+	gs.decideStanding(r.Flag, -smugglingStanding, port.GetID())
+}
+
+func (gs *GameState) payBribe() {
+	r := &gs.scene.Battle
+	r.Share = smugglingBribe
+	gs.hold.Cargo.Remove(r.Good, contrabandLot)
+	gs.hold.Gold -= r.Share
+	gs.record(logEntry{Event: logEvent("Bribed customs at " + r.Place), Good: r.Good, Gold: -r.Share})
+}
+
+// knownCharge is what a port has heard about you.
 func (gs *GameState) knownCharge(port, flag string, points int) {
 	if points == 0 {
 		return
@@ -132,35 +254,32 @@ func (gs *GameState) knownCharge(port, flag string, points int) {
 	i := factionIndex(flag)
 	a[i] = min(100, a[i]+points)
 	o.Charges[port] = a
-	delete(o.Dispatched, port)
 }
 
-func (gs *GameState) checkCustomsPost() {
-	o := &gs.offices
-	if gs.notoriety < notorietyStep {
-		return
-	}
-	ports := gs.towns.GetTowns()
-	for i := range ports {
-		p := &ports[i]
-		id := p.GetID()
-		if gs.petition.Flag == p.GetFlag() || gs.petition.Destination == id || o.Dispatched[id] || buoyDistance(p, gs.player.GetPos()) > patrolRange {
-			continue
-		}
-		total := 0
-		for _, amount := range o.Charges[id] {
-			total += amount
-		}
-		if total < notorietyStep {
-			continue
-		}
-		if o.Dispatched == nil {
-			o.Dispatched = make(map[string]bool)
-		}
-		gs.launchCustoms()
-		if gs.cutter != nil {
-			o.Dispatched[id] = true
-		}
-		return
+// sceneSpeaker is somebody facing you in a scene.
+type sceneSpeaker struct {
+	sheet             string
+	tile              int
+	name, role, words string
+}
+
+const speakerTop = 34
+
+func (s *sceneSpeaker) draw(dst *ebiten.Image, alpha float32) {
+	r := image.Rect(sceneLeft-12, speakerTop, sceneRight, speakerTop+sceneFace+24)
+	fillRoundedRect(dst, r, 8, nrgba(3, 11, 14, uint8(216*alpha)))
+	face := image.Rect(0, 0, sceneFace, sceneFace).Add(image.Pt(sceneLeft, speakerTop+12))
+	fillRect(dst, face.Inset(-3), menuInk)
+	drawTile(dst, s.sheet, len(common.Flags), s.tile, face)
+	fillRect(dst, face, nrgba(5, 19, 21, uint8(255*(1-alpha))))
+	strokeRect(dst, face.Inset(-3), colorBrassDim)
+	x, y := face.Max.X+34, face.Min.Y+4
+	drawSceneText(dst, s.name, x, y, menuHeading, colorText, alpha)
+	y += gfx.TextHeightFace(menuHeading) + 2
+	drawSceneText(dst, s.role, x, y, gfx.FaceHeading(), colorTextMuted, alpha)
+	y += 34
+	for _, line := range wrapTextPixels(s.words, sceneRight-24-x, gfx.FaceStory()) {
+		drawSceneText(dst, line, x, y, gfx.FaceStory(), colorHeading, alpha)
+		y += sceneLineHeight
 	}
 }

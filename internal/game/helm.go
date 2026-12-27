@@ -329,8 +329,8 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				}
 			}
 		}
-	} else if gs.cutter != nil && ViewType == world.ViewTypeMainMap {
-		title, detail, icon = fmt.Sprintf("%s · %dg", gs.cutter.name(), cutterFine), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
+	} else if gs.chaser() != nil && ViewType == world.ViewTypeMainMap {
+		title, detail, icon = gs.cutter.name(), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
 		beam := func(offset int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, offset)) }
 		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %s", beam(2), beam(-2), escapeRange, economy.CountDays(economy.Days(chaseLimit-gs.cutter.ticks)))
 	} else if gs.pursuit.Waiting > 0 {

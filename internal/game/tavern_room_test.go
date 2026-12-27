@@ -173,8 +173,8 @@ func TestTavernQuietAndCrowded(t *testing.T) {
 	gs.contrabandOpen = true
 	checkTavern(t, gs)
 	gs.handleKeyPress("2")
-	gs.handleKeyPress("R")
-	if gs.contrabandOpen || gs.hold.Cargo.Amount(good) != 0 || gs.notoriety != 10 {
+	tryLuck(t, gs, true)
+	if gs.contrabandOpen || gs.hold.Cargo.Amount(good) != 0 || gs.notoriety != 0 {
 		t.Fatal("the stranger did not take the crates")
 	}
 	if gs.tavernTalk().seat != barkeepSeat {

@@ -37,7 +37,9 @@ import (
 // pirate i (0 is Crane) with the hull they look for,
 // call:kind to lie off a port with a yard (0), an old hand (1) or an ear (2),
 // loyal for three trusting officers, bounty to put a price on the nearest
-// sail, or shot:name.
+// sail, wanted to make an enemy of the nearest port, so its
+// patrol comes out, smuggle to lie off a customs port with a lot it wants, or
+// shot:name.
 type playthrough struct {
 	*GameState
 	steps      []string
@@ -173,6 +175,19 @@ func (p *playthrough) Update() error {
 				return err
 			}
 		}
+	case "wanted":
+		ports := p.towns.GetTowns()
+		near := &ports[0]
+		for i := range ports {
+			if buoyDistance(&ports[i], p.player.GetPos()) < buoyDistance(near, p.player.GetPos()) {
+				near = &ports[i]
+			}
+		}
+		p.changeStanding(near.GetFlag(), -60)
+	case "smuggle":
+		port := p.customsPort("English")
+		layAlongside(p.GameState, port)
+		p.hold.Cargo.Add(port.Industry().Demand, contrabandLot)
 	case "bounty":
 		p.bounty = bounty{Ship: p.sighted.sails[0].id}
 	case "shot":

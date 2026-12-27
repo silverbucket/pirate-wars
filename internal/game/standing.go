@@ -20,19 +20,19 @@ type standings [5]reputation
 
 type stamp struct{ Score, Serial int }
 type offices struct {
-	Posts      map[string]stamp
-	Charges    map[string][5]int
-	Dispatched map[string]bool
-	Ships      map[string][5]stamp
-	Relays     map[string][5]stamp
-	Routes     map[string]int
-	Origin     string
+	Posts    map[string]stamp
+	Charges  map[string][5]int
+	Smuggled map[string]int // When you last tried to smuggle at each port.
+	Ships    map[string][5]stamp
+	Relays   map[string][5]stamp
+	Routes   map[string]int
+	Origin   string
 }
 
 func (o offices) clone() offices {
 	o.Posts = maps.Clone(o.Posts)
 	o.Charges = maps.Clone(o.Charges)
-	o.Dispatched = maps.Clone(o.Dispatched)
+	o.Smuggled = maps.Clone(o.Smuggled)
 	o.Ships = maps.Clone(o.Ships)
 	o.Relays = maps.Clone(o.Relays)
 	o.Routes = maps.Clone(o.Routes)
@@ -92,8 +92,8 @@ func (gs *GameState) decideStanding(flag string, delta int, office string) {
 	}
 	if r.Score > hostileScore {
 		r.Patrolled = false
-		if gs.cutter != nil && gs.cutter.flag == flag {
-			gs.cutter = nil
+		if c := gs.chaser(); c != nil && c.flag == flag {
+			gs.callOffChase()
 		}
 	}
 }
@@ -155,9 +155,6 @@ func (gs *GameState) totalInfamy() {
 	gs.notoriety = 0
 	for _, r := range gs.relations {
 		gs.notoriety = min(100, gs.notoriety+r.Infamy)
-	}
-	if gs.notoriety == 0 && gs.cutter != nil && gs.cutter.flag == "" {
-		gs.cutter = nil
 	}
 }
 

@@ -40,9 +40,10 @@ type sceneScript struct {
 
 type scenePage struct {
 	art     painting
-	kicker  string   // Small heading. Place and time.
-	title   string   // One line if it fits, otherwise two.
-	face    menuIcon // portraitIcon plus a face, or zero for none.
+	kicker  string        // Small heading. Place and time.
+	title   string        // One line if it fits, otherwise two.
+	face    menuIcon      // portraitIcon plus a face, or zero for none.
+	speaker *sceneSpeaker // Somebody else in the scene, across the top.
 	lines   []string
 	tally   []kpiCell
 	choices []sceneChoice // None means Enter turns the page.
@@ -91,6 +92,10 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{defeatPages, (*GameState).defeatPage, (*GameState).validDefeat}, true
 	case victoryScene:
 		return sceneScript{victoryPages, (*GameState).victoryPage, (*GameState).validVictory}, true
+	case customsScene:
+		return sceneScript{2, (*GameState).customsPage, (*GameState).validCustoms}, true
+	case patrolScene:
+		return sceneScript{2, (*GameState).patrolPage, (*GameState).validCaught}, true
 	case wordScene:
 		return sceneScript{1, (*GameState).wordPage, neverSaved}, true
 	case wreckAsk:
@@ -110,6 +115,9 @@ func (gs *GameState) startScene(s scene) {
 	reason := stopCrew
 	if s.Kind == defeatScene {
 		reason = stopLoss
+	}
+	if s.Kind == patrolScene {
+		reason = stopHostile
 	}
 	gs.interrupt(Stop{Level: stopScreen, Reason: reason, Text: string(s.Kind)})
 	ViewType = world.ViewTypeScene
@@ -184,6 +192,9 @@ func (gs *GameState) turnPage() {
 	if !ok || gs.scene.Page >= script.pages {
 		gs.scene = scene{}
 		ViewType = world.ViewTypeMainMap
+		if gs.dockTown != nil {
+			ViewType = world.ViewTypeDock
+		}
 	}
 }
 
@@ -410,6 +421,9 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 		return a
 	}
 	alpha := next()
+	if p.speaker != nil {
+		p.speaker.draw(dst, alpha)
+	}
 	y := t.top
 	drawSceneText(dst, p.kicker, t.left, y, gfx.FaceHeading(), menuGold, alpha)
 	y += 24

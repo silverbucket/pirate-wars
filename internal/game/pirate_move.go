@@ -51,7 +51,7 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 			}
 			dest = gs.towns.GetByID(p.Ports[p.Leg])
 		}
-		next, ok = gs.piratePortStep(from, dest, occupied, cfg)
+		next, ok = gs.portStep(n.GetID(), from, dest, occupied, cfg)
 	}
 	if !ok {
 		n.AccumulatePirate(0)
@@ -114,7 +114,7 @@ type pirateRoute struct {
 	distance [common.WorldRows * common.WorldCols]int32
 }
 
-func (gs *GameState) piratePortStep(from common.Coordinates, port *town.Town, occupied sailing.Occupancy, cfg sailing.Config) (common.Coordinates, bool) {
+func (gs *GameState) portStep(id string, from common.Coordinates, port *town.Town, occupied sailing.Occupancy, cfg sailing.Config) (common.Coordinates, bool) {
 	r := gs.pirateRoutes[port.GetID()]
 	if r == nil {
 		r = new(pirateRoute)
@@ -144,7 +144,7 @@ func (gs *GameState) piratePortStep(from common.Coordinates, port *town.Town, oc
 	var next common.Coordinates
 	for _, d := range common.Directions {
 		at := common.AddDirection(from, d)
-		if !gs.world.InOcean(at) || occupied.IsOccupied(at, gs.pirate.Ship.GetID()) {
+		if !gs.world.InOcean(at) || occupied.IsOccupied(at, id) {
 			continue
 		}
 		dist := r.distance[common.CoordToKey(at)]

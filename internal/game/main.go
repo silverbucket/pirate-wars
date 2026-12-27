@@ -162,7 +162,8 @@ type GameState struct {
 	patents        [5]patent
 	bounty         bounty
 	navy           *navalPatrol
-	cutter         *customsCutter
+	cutter         *patrolShip
+	heldNotice     string // Why the game paused itself. Stays up until you resume.
 
 	buttons           []button
 	auxTargets        []auxHitTarget
@@ -278,6 +279,7 @@ func (gs *GameState) processTick() {
 	if gs.paused || ViewType != world.ViewTypeMainMap {
 		return
 	}
+	gs.heldNotice = ""
 	// A higher-priority alert can delay a scene, never its settlement.
 	// Return to the choice before the prize can sail or trade again.
 	if gs.inScene() {
@@ -521,6 +523,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	// Draw subtle floating port nameplates locked to the renderer's smoothed camera.
 	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeExamine {
 		gs.drawViewportPortLabels(screen, harbourPort)
+		gs.drawCutterSight(viewport)
 		gs.drawNavySight(viewport)
 		gs.eachPirate(func(*pirateState) { gs.drawPirateSight(viewport) })
 		if ViewType == world.ViewTypeMainMap {

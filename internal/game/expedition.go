@@ -45,7 +45,7 @@ func (gs *GameState) trailBlock(i int) string {
 	switch {
 	case i == hideoutTrail && gs.hideout.established():
 		return "You already have a hideout."
-	case gs.cutter != nil:
+	case gs.chaser() != nil:
 		return "Lose the patrol first."
 	case gs.player.GetSail() != sailing.SailFurled || !gs.manual():
 		return "Furl sails (3) and take the helm."

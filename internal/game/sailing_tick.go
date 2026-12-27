@@ -82,9 +82,12 @@ func (m *GameState) moveFlagship(occupancy sailing.Occupancy, windChanged bool) 
 }
 
 func (m *GameState) resolveContacts(before float64, occupancy sailing.Occupancy) {
-	if m.cutter != nil {
+	if m.chaser() != nil {
 		m.chaseTick(occupancy)
 	} else {
+		if m.cutter != nil {
+			m.homeTick(occupancy)
+		}
 		m.checkPatrol(occupancy)
 	}
 	if m.course.Active {

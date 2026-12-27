@@ -43,9 +43,8 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	}
 	boardAndRob(t, gs, 0)
 	gs.flagship.H = 84
-	// A previous filing put customs on this crossing before the prize was taken.
-	gs.addInfamy("French", 20)
-	gs.launchCustoms()
+	// Closed ports put a patrol on this crossing before the prize was taken.
+	sendPatrol(t, gs, "French")
 	if held, ok := gs.prizeQuote(ship); !ok || held.value != quote.value {
 		t.Fatal("the claimed stack lost its current sale value")
 	}
@@ -64,12 +63,12 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	keys("Space")
 	keys("1")
 	for range chaseLimit {
-		if gs.cutter == nil {
+		if gs.chaser() == nil {
 			break
 		}
 		gs.processTick()
 	}
-	if gs.cutter != nil || gs.hold.Gold != 44 || gs.adjacentDockTown() != nil {
+	if gs.chaser() != nil || gs.hold.Gold != 44 || gs.adjacentDockTown() != nil {
 		t.Fatal("expected escape into open water", gs.hold.Gold, gs.player.GetPos(), home, gs.wind.Facing, gs.activeNotice())
 	}
 	if _, ok := gs.prizeQuote(gs.npcs.GetByID(ship.GetID())); ok {

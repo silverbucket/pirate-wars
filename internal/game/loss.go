@@ -22,7 +22,7 @@ func (gs *GameState) battleLoss(r battleReport) lossPlan {
 		return lossPlan{cause: "Sunk by " + r.Captain, months: 8, wreck: true}
 	case r.Pirate:
 		return lossPlan{cause: "Marooned by " + r.Captain, months: 6}
-	case gs.standing(r.Flag).Score <= hostileScore:
+	case r.Law, gs.standing(r.Flag).Score <= hostileScore:
 		return lossPlan{cause: "Taken by the " + r.Flag + " court", months: 12, court: true}
 	case gs.banked < 25:
 		return lossPlan{cause: "Held by " + r.Captain + " · No ransom", months: 6}
@@ -86,7 +86,8 @@ func (gs *GameState) acceptRescue(buy bool) {
 	gs.hold.Gold = 0
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Ship lost · %dg paid ashore", l.cost)), Gold: -lost})
 	gs.job, gs.post.Peak, gs.markedLead = courierJob{}, 0, tavern.Rumor{}
-	gs.trip, gs.cutter, gs.rest = expedition{}, nil, rest{}
+	gs.trip, gs.rest = expedition{}, rest{}
+	gs.dropCutter()
 	gs.clearCourse()
 	// Nobody can choose treatment during a skip. The rescuers tend open wounds.
 	tend := func(p *character) {

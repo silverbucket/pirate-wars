@@ -49,8 +49,8 @@ func (gs *GameState) validOffices() bool {
 	if gs.notoriety != min(100, total) {
 		return false
 	}
-	for id := range o.Dispatched {
-		if gs.towns.GetByID(id) == nil {
+	for id, tick := range o.Smuggled {
+		if gs.towns.GetByID(id) == nil || tick < 0 || tick > gs.clock.CurrentTick() {
 			return false
 		}
 	}

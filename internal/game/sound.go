@@ -137,7 +137,7 @@ func (gs *GameState) seaSound() soundscape {
 	case sailing.SailFull:
 		s = onWater("set-sail", 0.7, timbers)
 	}
-	if gs.cutter != nil || gs.pirateClosing() && gs.pirateRange() <= hullRange {
+	if gs.chaser() != nil || gs.pirateClosing() && gs.pirateRange() <= hullRange {
 		s.music = "chase"
 	}
 	for _, port := range gs.towns.GetTowns() {

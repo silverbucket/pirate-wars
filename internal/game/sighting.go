@@ -91,7 +91,7 @@ func (gs *GameState) beyondView() []sail {
 	for i := range list {
 		add(list[i].GetID(), list[i].GetPos(), "", false)
 	}
-	if gs.cutter != nil {
+	if gs.chaser() != nil {
 		add(cutterID, gs.cutter.GetPos(), gs.cutter.name(), true)
 	}
 	slices.SortStableFunc(out, func(a, b sail) int { return tilesApart(from, a.pos) - tilesApart(from, b.pos) })

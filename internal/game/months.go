@@ -17,6 +17,9 @@ func (gs *GameState) passMonths(n int, reason string) {
 	if n <= 0 || gs.months.remaining != 0 {
 		return
 	}
+	if gs.chaser() == nil {
+		gs.dropCutter() // One bound for home is long gone by the time you sail.
+	}
 	gs.months = monthPassage{remaining: n * economy.TicksPerMonth, reason: reason}
 }
 

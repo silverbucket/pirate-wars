@@ -694,9 +694,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if greeting := gs.regardGreeting(ship); greeting != "" {
 			rows = append(rows, overlayRow{kind: rowSection, text: greeting})
 		}
-		risk := fmt.Sprintf("Customs hunt you at %d and fine up to %dg", notorietyStep, cutterFine)
-		if gs.cutter != nil {
-			risk = fmt.Sprintf("%s is after you, fine up to %dg", gs.cutter.name(), cutterFine)
+		risk := fmt.Sprintf("At −50 %s standing, their navy hunts you", ship.GetFlag())
+		if gs.chaser() != nil {
+			risk = "The " + gs.cutter.name() + " is after you"
 		}
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
 		if gs.canSharePrize() {
