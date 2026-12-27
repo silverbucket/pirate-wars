@@ -307,14 +307,14 @@ func TestSailPresetsStillJump(t *testing.T) {
 	}
 }
 
-// TestSailingBarShowsSteeringKeys is the player-facing contract: the bar names the
-// keys that steer and trim.
-func TestSailingBarShowsSteeringKeys(t *testing.T) {
+// TestSailingBarShowsSailKeys is the player-facing contract: the bar names the
+// keys that trim. The keys that steer are beside the wheel.
+func TestSailingBarShowsSailKeys(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := mainMapGameState()
 
 	labels := strings.Join(gs.actionBarLabels(), " | ")
-	for _, want := range []string{"Tack port (A)", "Tack starboard (D)", "More sail (W)", "Less sail (S)"} {
+	for _, want := range []string{"More sail (W)", "Less sail (S)"} {
 		if !strings.Contains(labels, want) {
 			t.Fatalf("bar buttons missing %q, got %s", want, labels)
 		}

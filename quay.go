@@ -124,8 +124,6 @@ func (gs *GameState) hiddenAtSea(label string) bool {
 		return !gs.met(contactReveal)
 	case "Speed", "Fast travel", "Run course":
 		return !gs.met(marketReveal)
-	case "Crew":
-		return !gs.met(crewReveal) && !gs.met(yardReveal)
 	case "Orders":
 		return true
 	}

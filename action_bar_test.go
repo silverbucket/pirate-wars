@@ -33,8 +33,6 @@ func TestSailingActionBarLabelsIncludeKeys(t *testing.T) {
 	want := []string{
 		"More sail (W)",
 		"Less sail (S)",
-		"Tack port (A)",
-		"Tack starboard (D)",
 		"Examine (X)",
 		"Minimap (M)",
 	}
@@ -179,15 +177,15 @@ func TestDockCommandLabelShowsBothKeys(t *testing.T) {
 	}
 }
 
-// TestSailingControlKeysVisibleOnBar keeps the WASD steering and sail keys on the
-// bar rather than hidden behind a help screen, and keeps the old compass-direction
+// TestSailingControlKeysVisibleOnBar keeps the sail keys on the bar rather than
+// hidden behind a help screen. A and D sit beside the wheel. It also keeps the old compass-direction
 // heading legend from coming back now that W means sail, not north.
 func TestSailingControlKeysVisibleOnBar(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := mainMapGameState()
 
 	text := actionBarText(gs)
-	for _, want := range []string{"Tack port (A)", "Tack starboard (D)", "More sail (W)", "Less sail (S)"} {
+	for _, want := range []string{"More sail (W)", "Less sail (S)"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("action bar should show %q, got %q", want, text)
 		}
@@ -535,5 +533,74 @@ func TestOverlayButtonsMatchBarLabels(t *testing.T) {
 	}
 	if got := barLabelFor(dockKeyMap(), "Back"); got != "Back" {
 		t.Fatalf("unbound action should keep a plain label, got %q", got)
+	}
+}
+
+// Pairs share one tile at sea. Each half keeps its own key, click and state.
+func TestPairedCommandsShareATile(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeMainMap
+	gs := mainMapGameState()
+	gs.refreshActionBar()
+	at := map[string]button{}
+	tiles := 0
+	for i, b := range gs.buttons {
+		at[strings.SplitN(b.label, " (", 2)[0]] = b
+		if b.half >= 0 {
+			tiles++
+		}
+		for _, other := range gs.buttons[i+1:] {
+			if b.rect.Overlaps(other.rect) {
+				t.Errorf("%s overlaps %s", b.label, other.label)
+			}
+		}
+		if _, key, _ := splitButtonLabel(b.label); b.half != 0 {
+			x := halfTileKey(b, key)
+			if x < b.rect.Min.X || x+gfx.TextWidthFace(key, gfx.FaceHeading())+10 > b.rect.Max.X {
+				t.Errorf("the %s key spills out of its tile", key)
+			}
+		}
+		if !b.rect.In(actionBarRect) {
+			t.Errorf("%s leaves the bar: %v", b.label, b.rect)
+		}
+	}
+	if tiles != 9 {
+		t.Errorf("%d tiles on the sailing bar, want 9", tiles)
+	}
+	for second, first := range joinedTo {
+		l, r := at[first], at[second]
+		if l.half != -1 || r.half != 1 || l.rect.Max.X != r.rect.Min.X {
+			t.Errorf("%s and %s are not one tile: %v %v", first, second, l.rect, r.rect)
+		}
+	}
+	sail := gs.player.GetSail()
+	press := func(label string) {
+		c := at[label].rect.Min.Add(at[label].rect.Max).Div(2)
+		gs.tap(c.X, c.Y)
+	}
+	press("Less sail")
+	if gs.player.GetSail() == sail {
+		t.Error("the lower half did not lower sail")
+	}
+	press("More sail")
+	if gs.player.GetSail() != sail {
+		t.Error("the raise half did not raise sail")
+	}
+	// Steering has no tile, so the wheel has to take the clicks.
+	for _, step := range []int{-1, 1} {
+		want := mainMapGameState()
+		if step < 0 {
+			tackPlayerPort(want)
+		} else {
+			tackPlayerStarboard(want)
+		}
+		steered := mainMapGameState()
+		steered.refreshActionBar()
+		c := helmTurn(step).Min.Add(helmTurn(step).Max).Div(2)
+		steered.tap(c.X, c.Y)
+		if steered.bearing() == mainMapGameState().bearing() || steered.bearing() != want.bearing() {
+			t.Errorf("clicking the wheel at %d did not steer", step)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"math"
 
 	"pirate-wars/cmd/common"
@@ -16,8 +17,8 @@ import (
 )
 
 var commandIcon = map[string]menuIcon{
-	"Company": hatIcon, "Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
-	"Tack port": wheelIcon, "Tack starboard": wheelIcon, "Examine": spyglassIcon,
+	"Crew": hatIcon, "Dock": anchorIcon, "Hail": bellIcon, "More sail": sailIcon, "Less sail": sailIcon,
+	"Examine": spyglassIcon,
 	"Minimap": chartIcon, "Pause": glassIcon, "Speed": sunIcon, "Log": bookIcon, "Voyage": lanternIcon,
 }
 
@@ -57,8 +58,12 @@ func (gs *GameState) drawActionBar(dst *ebiten.Image) {
 			bg, edge, _ := buttonPalette(b)
 			fillRect(dst, r, bg)
 			strokeRect(dst, r, edge)
-		} else {
+		} else if b.half >= 0 {
 			fillRect(dst, image.Rect(r.Max.X, r.Min.Y+6, r.Max.X+1, r.Max.Y-6), colorBrassDim)
+		}
+		if b.half != 0 {
+			gs.drawHalfTile(dst, b, name, key, ink)
+			continue
 		}
 		keyW := gfx.TextWidthFace(key, gfx.FaceHeading()) + 10
 		size := min(39, r.Dx()-keyW-14)
@@ -68,21 +73,42 @@ func (gs *GameState) drawActionBar(dst *ebiten.Image) {
 		if !b.enabled {
 			fillRect(dst, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+41), nrgba(4, 20, 23, 125))
 		}
-		switch key {
-		case "A":
-			name = "Turn left"
-		case "D":
-			name = "Turn right"
-		case "W":
-			name = "↑ Raise sail"
-			if gs.player.GetSail() == sailing.SailFurled {
-				name = "↑ Set sail"
-			}
-		case "S":
-			name = "↓ Lower sail"
-		}
 		drawTextCentered(dst, name, cx, r.Min.Y+42, gfx.FaceMedium(), ink)
 	}
+	// A joined tile's one picture sits over the seam, above both halves.
+	for _, b := range gs.buttons {
+		if b.half < 0 {
+			b.icon.draw(dst, b.rect.Max.X-tileIcon/2, b.rect.Min.Y+21-tileIcon/2, tileIcon)
+		}
+	}
+}
+
+// tileIcon is the size of the picture two commands share.
+const tileIcon = 30
+
+func halfTileKey(b button, key string) int {
+	if b.half > 0 {
+		return b.rect.Min.X + tileIcon/2 + 3
+	}
+	return b.rect.Max.X - tileIcon/2 - 3 - gfx.TextWidthFace(key, gfx.FaceHeading()) - 10
+}
+
+// drawHalfTile puts the key beside the shared picture and the word below it.
+func (gs *GameState) drawHalfTile(dst *ebiten.Image, b button, name, key string, ink color.Color) {
+	r := b.rect
+	drawMenuKey(dst, key, halfTileKey(b, key), r.Min.Y+21, b.enabled)
+	switch key {
+	case "W":
+		name = "↑ Raise"
+		if gs.player.GetSail() == sailing.SailFurled {
+			name = "↑ Set"
+		}
+	case "S":
+		name = "↓ Lower"
+	case "F":
+		name = "Speed"
+	}
+	drawTextCentered(dst, name, r.Min.X+r.Dx()/2, r.Min.Y+42, gfx.FaceMedium(), ink)
 }
 
 func helmTurn(step int) image.Rectangle {
