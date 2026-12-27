@@ -46,7 +46,7 @@ type event struct {
 	player
 }
 
-// soundfont is set by main. The tracks need it and the effects don't.
+// soundfont is where make music puts it. The tracks need it and the effects don't.
 var soundfont = filepath.Join(os.Getenv("HOME"), ".cache/pirate-wars/MuseScore_General.sf2")
 
 // perform plays the score into the loop. Whatever rings on past the end is

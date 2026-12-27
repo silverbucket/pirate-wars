@@ -6,4 +6,6 @@ The root holds only `main.go`. The game is in `internal/game` and its shared pac
 
 Keep each slice playable. Prefer the existing sailing, trader and market systems when extending the world. Keep ordinary crew collective and named heroes independent of assignments.
 
+Before changing music or sound, read [how they are made](docs/MUSIC.md).
+
 Run `make` and `make test` for the CI checks. On headless Linux, use `xvfb-run make test` for the test step. Pull requests only compile the macOS build. If you change how it is packaged or finds its files, also run `gh workflow run macos.yml --ref <branch>`. For changes to controls or presentation, also play the affected sequence and record what you observed. Update the career plan when evidence changes priorities, and update a step's status in the pull request that builds it.
