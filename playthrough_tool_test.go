@@ -167,9 +167,11 @@ func (p *playthrough) Update() error {
 		}
 	case "volume":
 		fmt.Sscan(arg, &volumes[0].gain)
-		var err error
-		if p.speaker, err = newSpeaker(); err != nil {
-			return err
+		if p.speaker == nil { // The sound device opens only once.
+			var err error
+			if p.speaker, err = newSpeaker(); err != nil {
+				return err
+			}
 		}
 	case "bounty":
 		p.bounty = bounty{Ship: p.sighted.sails[0].id}

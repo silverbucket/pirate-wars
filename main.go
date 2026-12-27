@@ -883,7 +883,9 @@ func main() {
 		// Ebitengine stops the whole game when it can't use a sound device, and
 		// it can only run once. Start again without sound.
 		if gs.sound.open() {
-			_ = gs.saveAway()
+			if unsaved := gs.saveAway(); unsaved != nil {
+				logger.Error(fmt.Sprintf("The voyage since the last save is lost: %v", unsaved))
+			}
 			logger.Warn(fmt.Sprintf("Starting again without sound: %v", err))
 			if restartMuted() == nil {
 				return

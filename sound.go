@@ -170,11 +170,17 @@ type speaker struct {
 	ctx     *audio.Context
 	loops   map[string]*loop
 	lengths map[string]int64 // frames in each loop
-	voices  []*audio.Player
+	voices  []voice
 	last    map[string]int           // the take each effect used last
 	due     map[string]time.Duration // when each chatter speaks next
 	now     time.Duration
 	scape   soundscape
+}
+
+// voice is one effect in the air. Its volume follows the settings as it plays.
+type voice struct {
+	*audio.Player
+	gain float64
 }
 
 // loop is one endless track and how loud it is on its way to being.
@@ -236,7 +242,7 @@ func (gs *GameState) playSound(tps int, focused bool) {
 	if d != nil {
 		for ; d.heard < len(d.reports); d.heard++ {
 			m := d.reports[d.heard]
-			s.play(shotSounds[m.Shot], report(m)*effects)
+			s.play(shotSounds[m.Shot], report(m), effects)
 		}
 	}
 	s.advance(time.Second/time.Duration(tps), music, effects)
@@ -244,6 +250,9 @@ func (gs *GameState) playSound(tps int, focused bool) {
 
 func (s *speaker) advance(step time.Duration, music, effects float64) {
 	s.now += step
+	for _, v := range s.voices {
+		v.SetVolume(v.gain * effects)
+	}
 	if s.scape.music != "" {
 		s.loop(s.scape.music)
 	}
@@ -269,7 +278,7 @@ func (s *speaker) advance(step time.Duration, music, effects float64) {
 			waiting = false // It fell due somewhere else. Don't greet every arrival with it.
 		}
 		if waiting && s.now >= due {
-			s.play(c.name, effects*c.gain*(quietest+(1-quietest)*rand.Float64()))
+			s.play(c.name, c.gain*(quietest+(1-quietest)*rand.Float64()), effects)
 		}
 		if !waiting || s.now >= due {
 			wait := c.min + (c.max-c.min)*rand.Float64()
@@ -352,9 +361,9 @@ func loopFile(name string) string {
 }
 
 // play starts one effect, never the same take twice running.
-func (s *speaker) play(name string, gain float64) {
+func (s *speaker) play(name string, gain, effects float64) {
 	n := effectTakes[name]
-	if gain == 0 || n == 0 {
+	if effects == 0 || n == 0 {
 		return
 	}
 	playing := s.voices[:0]
@@ -382,9 +391,9 @@ func (s *speaker) play(name string, gain float64) {
 	if err != nil {
 		panic(err)
 	}
-	player.SetVolume(gain)
+	player.SetVolume(gain * effects)
 	player.Play()
-	s.voices = append(s.voices, player)
+	s.voices = append(s.voices, voice{player, gain})
 }
 
 // effectTakes counts the recordings of each single sound.
