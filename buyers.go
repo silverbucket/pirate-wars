@@ -310,6 +310,9 @@ func (gs *GameState) newsDetail(r buyerReport) []overlayRow {
 			{kind: rowSpacer, height: overlayRowHeight(overlayRow{kind: rowTableHeader}) + 3*(goodsHeight+overlayRowGap) - overlayRowGap}}
 	}
 	head := fmt.Sprintf("%s  ·  %s, %s", port.GetName(), gs.witness(r.word), strings.ToLower(gs.newsSpan(r.word)))
+	if note := gs.specialNote(r.id); note != "" {
+		head += "  ·  " + note
+	}
 	rows := []overlayRow{{kind: rowSection, text: head}, {kind: rowTableHeader, cols: []tableCol{{x: 60, text: "Goods"}, {x: 250, text: "Buy there"}, {x: 430, text: "Sell there"}, {x: 610, text: "You have"}}}}
 	for i, g := range economy.AllGoods {
 		buy := gs.newsPrice(r, func(m *economy.TownMarket) int { return m.BuyPrice(g) })

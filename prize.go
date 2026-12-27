@@ -53,13 +53,19 @@ const (
 
 func (p *prizeShip) atSea() bool { return p.Order != berthed }
 
-func (p *prizeShip) hold() int { return p.Vessel.Specs().Hold }
+func (p *prizeShip) hold() int { return p.Vessel.Specs().Hold + p.Vessel.Fittings.Special.Space() }
 
-// stowHold fits your own hold and berths to the hull you command. The
-// configured capacity is a sloop's.
+// plainHold is what your hull carries before any fitting. The configured
+// capacity is a sloop's.
+func (gs *GameState) plainHold() int {
+	return gs.economyCfg.CargoCapacity + gs.flagship.Specs().Hold - ship.Sloop.Specs().Hold
+}
+
+// stowHold fits your own hold and berths to the ship you command. Goods
+// already aboard stay.
 func (gs *GameState) stowHold() {
 	gs.company.hull = gs.flagship.Hull
-	gs.hold.Cargo.SetCapacity(gs.economyCfg.CargoCapacity + gs.flagship.Specs().Hold - ship.Sloop.Specs().Hold)
+	gs.hold.Cargo.SetCapacity(gs.plainHold() + gs.flagship.Fittings.Special.Space())
 }
 
 func (p *prizeShip) goods() int { return p.Cargo[0] + p.Cargo[1] + p.Cargo[2] }
@@ -96,7 +102,11 @@ func (p *prizeShip) share() float64 {
 func (gs *GameState) prizeSpeed(p *prizeShip) float64 {
 	whole := p.Vessel
 	whole.H, whole.S = 100, 100
-	return whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * p.share()
+	speed := whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * p.share()
+	if p.goods() > p.Vessel.Specs().Hold { // Only racks can carry this much.
+		speed *= ship.RackedSpeed
+	}
+	return speed
 }
 
 func (gs *GameState) prizeByID(id string) *prizeShip {
@@ -359,7 +369,9 @@ func shipValue(v ship.Ship) int {
 	return int(math.Round(float64(price) * saleShare * float64(v.H) / 100))
 }
 
-func (p *prizeShip) salePrice() int { return max(0, shipValue(p.Vessel)-p.Bill) }
+func (p *prizeShip) salePrice() int {
+	return max(0, shipValue(p.Vessel)+p.Vessel.Fittings.Special.Resale()-p.Bill)
+}
 
 // leavePrizeReason covers selling her in port and leaving her at sea.
 func (gs *GameState) leavePrizeReason(p *prizeShip) string {
@@ -493,14 +505,14 @@ func (gs *GameState) passageDays(p *prizeShip) int {
 	pace := cfg.HullSpeed * breeze * 8 / slow
 	ticks := 0.
 	for _, next := range p.Route {
-		ticks += 1 / (pace * cfg.SailMultiplier(gs.prizeSail(next)))
+		ticks += 1 / (pace * cfg.SailMultiplier(gs.prizeSail(p, next)))
 	}
 	return max(1, economy.Days(int(math.Ceil(ticks))))
 }
 
-// prizeSail keeps her off the shoals.
-func (gs *GameState) prizeSail(next common.Coordinates) sailing.SailSetting {
-	if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater {
+// prizeSail keeps her hull off the shoals, unless it's coppered.
+func (gs *GameState) prizeSail(p *prizeShip, next common.Coordinates) sailing.SailSetting {
+	if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater && p.Vessel.Fittings.Special != ship.CopperSheathing {
 		return sailing.SailHalf
 	}
 	return sailing.SailFull
@@ -549,7 +561,7 @@ func (gs *GameState) sailPrize(p *prizeShip) {
 	next := p.Route[0]
 	heading, _ := common.FacingFromDelta(next.X-p.Position.X, next.Y-p.Position.Y)
 	p.Heading = heading
-	p.Progress = min(2, p.Progress+gs.prizeSailing(p).EffectiveSpeed(heading, gs.prizeSail(next), gs.wind))
+	p.Progress = min(2, p.Progress+gs.prizeSailing(p).EffectiveSpeed(heading, gs.prizeSail(p, next), gs.wind))
 	if p.Progress < 1 {
 		return
 	}

@@ -129,6 +129,9 @@ One fitting per slot, no duplicates. Prices include labour. Fitting racks, capst
 | Reinforced capstan | 16 | +10% battle load rate, lose four cargo spaces for tackle. |
 | False floor | 32 | Conceal up to three selected units from public reports, lose four spaces. Inspection alongside still finds them. |
 | Boarding nets | 28 | +15% defensive boarding weight, −10% attacking weight. |
+| Copper sheathing | 20 | Full sail in shallow water costs no hull on a voyage. |
+
+Racks, false floor, timber armour and copper sheathing are sold today, each at one yard ([OS-6](evidence/os-6-specialities.md)). Nets and the reinforced capstan didn't change how fights end, so they wait until they do.
 
 Compute extra capacity first, then subtract space costs. At purchase exchange one flagship for another atomically. Transfer cargo, people, stores and kits. Sell installed fittings separately. Normal trade credit is floor(half list × remaining hull fraction). Starting sloop has no credit. Offer a replacement bare sloop for 40g with no resale credit. Confirm a smaller crew before downsizing. Never dismiss officers automatically. Require minimum ready hands to depart from a yard, offering simultaneous hires at 4g each. Below minimum at sea, limp to shelter at half speed and warn that a challenge forces surrender under 06.
 

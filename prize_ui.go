@@ -357,7 +357,7 @@ func (gs *GameState) shipsLine(p *prizeShip) string {
 		}
 		return line
 	}
-	own := gs.flagship.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * gs.company.sailFactor(gs.company.readyHands())
+	own := gs.laden() * gs.company.sailFactor(gs.company.readyHands())
 	if s := gs.slowestInCompany(own); s != nil {
 		return fmt.Sprintf("Your ships sail together at the pace of the slowest, the %s: %d%% slower than you could.", s.Name, int(math.Round(100*(1-gs.prizeSpeed(s)/own))))
 	}

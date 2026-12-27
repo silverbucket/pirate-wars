@@ -14,6 +14,7 @@ const (
 	roundRange = 6.
 
 	rakeRange   = 3.
+	armoured    = .85 // hull harm that gets through timber armour
 	sternRake   = 2.5
 	bowRake     = 1.35
 	sternShock  = 8. // resolve lost to a stern rake on top of the damage
@@ -220,6 +221,9 @@ func (f *Fight) land() {
 				m.Rake = raked(target.pos, target.heading, sh.origin, sh.distance)
 			}
 			m.Harm = sh.shot.harm(float64(sh.hits), target.hull, m.Rake, sh.sitting)
+			if f.setup.Ships[at].Armoured && m.Rake == NoRake {
+				m.Harm.Hull = snap(m.Harm.Hull * armoured)
+			}
 			harm[at], struck[at] = harm[at].add(m.Harm), true
 			if m.Rake == SternRake {
 				shock[at] += sternShock

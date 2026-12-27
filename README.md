@@ -33,7 +33,7 @@ This brig has twice your guns. Sit still and trade broadsides and you'll probabl
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/sailing.webp" alt="A sloop running down a palm-lined coast, with a compass and ship's instruments beside the view"><br><b>Sail by the wind.</b> Your heading, your canvas and the weather decide your speed. Point her straight at the wind and you'll barely move.</td>
-<td width="50%"><img src="docs/readme/port.webp" alt="The quay at Silver Sound, with a letter to deliver and doors to the tavern, merchant and shipwright"><br><b>Make a living.</b> Deliver letters, trade cargo and hunt for wrecks across sixteen ports. Merchants roam from port to port, racing you to the same buyers.</td>
+<td width="50%"><img src="docs/readme/port.webp" alt="The quay at Silver Sound, with a letter to deliver and doors to the tavern, merchant and shipwright"><br><b>Make a living.</b> Deliver letters, trade cargo and hunt for wrecks across sixteen ports. Merchants roam from port to port, racing you to the same buyers. Far ports have fittings, teachers and gossip you won't find at home.</td>
 </tr>
 <tr>
 <td><img src="docs/readme/crew.webp" alt="The crew screen, with portraits of the navigator, bosun and first mate"><br><b>Know your crew.</b> Officers have favours to ask, ambitions and scars. They can die. So can you, and then a healthy first mate takes command. Without one, the voyage ends.</td>

@@ -347,3 +347,20 @@ func TestCaptainsHoldFireAtLongRange(t *testing.T) {
 		t.Fatal("a green captain slept through a close pass")
 	}
 }
+
+func TestTimberArmour(t *testing.T) {
+	// One hit on the beam loses to timber. A stern rake doesn't.
+	hull := func(armour bool, heading float64) float64 {
+		f := still(t, Vec{0, 0}, Vec{2, 0}, 0, heading)
+		f.setup.Ships[B].Armoured = armour
+		f.shots = []volley{{by: A, lands: f.step, origin: Vec{0, 0}, mark: Vec{2, 0}, distance: 2, hits: 1, pieces: 1, shot: Round}}
+		f.land()
+		return 100 - f.ships[B].h
+	}
+	if beam, armoured := hull(false, 0), hull(true, 0); armoured >= beam*.86 || armoured <= beam*.84 {
+		t.Fatalf("armour: %v of %v on the beam", armoured, beam)
+	}
+	if hull(true, 90) != hull(false, 90) {
+		t.Fatal("armour stopped a rake")
+	}
+}

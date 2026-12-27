@@ -278,7 +278,7 @@ func (gs *GameState) steerStep(next common.Coordinates) {
 	switch {
 	case gs.player.GetFacing() != want:
 		gs.player.SetSail(sailing.SailFurled)
-	case gs.world.GetPositionType(next) == common.TerrainTypeShallowWater || gs.inSquall(next, 2):
+	case gs.shoalAt(next) || gs.inSquall(next, 2):
 		gs.player.SetSail(sailing.SailHalf)
 	default:
 		gs.player.SetSail(sailing.SailFull)

@@ -28,7 +28,7 @@ func (gs *GameState) estimatePassage(path []common.Coordinates) passageEstimate 
 		if !common.Inbounds(p) || !common.IsPositionAdjacent(from, p) || !gs.world.IsPassableByBoat(p) {
 			return passageEstimate{}
 		}
-		if gs.world.GetPositionType(p) == common.TerrainTypeShallowWater {
+		if gs.shoalAt(p) {
 			shoals++
 		}
 		from = p

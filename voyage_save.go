@@ -36,6 +36,7 @@ type voyageSave struct {
 	Mail          shipMail              `json:",omitzero"`
 	News          npc.News              `json:",omitempty"`
 	Sightings     map[string]npc.Report `json:",omitempty"`
+	Heard         map[string]bool       `json:",omitempty"`
 	Pirate        *pirateSave           `json:",omitempty"`
 	Hooks         *pirateRoster         `json:",omitempty"`
 	Debt          rescueDebt            `json:",omitzero"`
@@ -124,7 +125,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
-		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings),
+		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -279,7 +280,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.quay = *s.Quay
 	}
-	gs.flagship = s.Flagship
+	gs.flagship, gs.heard = s.Flagship, maps.Clone(s.Heard)
 	gs.stowHold()
 	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {
