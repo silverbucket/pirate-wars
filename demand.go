@@ -116,7 +116,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 	switch {
 	case ship.Response() == npc.SafePassage:
 		row.text = "Safe passage"
-		row.subtext = "No demands on this leg."
+		row.subtext = "You’ve agreed to let them go this trip."
 		if ship.RemembersRelease(gs.company.Command.ID) {
 			row.subtext = "“We’ll remember you. Hail us after delivery.”"
 		}
@@ -126,12 +126,12 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.subtext = "“They took their share. We’ll bring the rest to port.”"
 	case ship.Response() == npc.Claimed:
 		row.text = "Prize aboard"
-		row.subtext = "The trader keeps the rest. No further demands on this leg."
+		row.subtext = "The trader keeps the rest. You can’t demand more this trip."
 		row.accentColor = colorGood
 	case ship.Response() == npc.Refused:
 		row.text = "The captain refuses"
 		if qty > 0 {
-			row.text += fmt.Sprintf(" · Prize %d %s", qty, ship.TraderGood().Label())
+			row.text += fmt.Sprintf(" to hand over %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
 		}
 		row.subtext = "Dismiss to withdraw without further cost."
 		if reason := gs.battleReason(ship); reason != "" {
@@ -156,7 +156,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.text = "Your hold is full"
 		row.subtext = "Make space before asking for a share."
 	case ship.Response() == npc.Yielded:
-		row.text = fmt.Sprintf("The captain yields · Take %d %s", qty, ship.TraderGood().Label())
+		row.text = fmt.Sprintf("The captain gives in. Take %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
 		row.subtext = fmt.Sprintf("You can only do this once. They keep %d to deliver.", ship.TraderAmount()-qty)
 		row.accentColor = colorGood
 		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
@@ -165,7 +165,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		if ship.TraderHands() >= gs.demandStrength(ship) {
 			answer = "They’ll refuse"
 		}
-		row.text = fmt.Sprintf("%s · Their %d hands to your %d", answer, ship.TraderHands(), gs.company.readyHands())
+		row.text = fmt.Sprintf("%s. They have %d hands to your %d", answer, ship.TraderHands(), gs.company.readyHands())
 		flag := ship.GetFlag()
 		effect := "−12 " + flag + " standing"
 		if gs.standing(flag).Score <= -38 {
@@ -174,7 +174,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 				p = gs.towns.GetByID(gs.job.destination)
 			}
 			if p != nil && p.GetFlag() == flag {
-				row.text += " · Could shut " + p.GetName()
+				row.text += ". Could shut " + p.GetName()
 				row.accentColor = colorWarn
 			}
 		}

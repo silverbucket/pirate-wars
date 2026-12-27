@@ -93,7 +93,7 @@ func TestMerchantPassageSigningAndClosure(t *testing.T) {
 	gs.handleKeyPress("J")
 	gs.handleKeyPress("M")
 	row := merchantSummary(t, gs)
-	if !gs.job.accepted || gs.job.due != 0 || len(row.buttons) != 0 || !strings.Contains(row.text, "Steer by hand") {
+	if !gs.job.accepted || gs.job.due != 0 || len(row.buttons) != 0 || !strings.Contains(row.text, "by hand") {
 		t.Fatalf("expected manual sailing for newly signed order: %q", row.text)
 	}
 	gs.handleKeyPress("N")
@@ -109,7 +109,11 @@ func TestMerchantPassageSigningAndClosure(t *testing.T) {
 	gs.handleKeyPress("Escape")
 	alt := gs.diversionPort(gs.job.destination)
 	row = merchantSummary(t, gs)
-	if alt == nil || !strings.Contains(row.text, alt.GetName()) {
-		t.Fatalf("expected reachable alternative in %q", row.text)
+	if alt == nil {
+		t.Fatal("expected a reachable alternative")
 	}
+	if want := gs.markedPort().GetName() + " is closed to you. Try " + alt.GetName() + " instead. Press B to buy without sailing."; row.text != want {
+		t.Fatalf("got %q, want %q", row.text, want)
+	}
+	checkChoiceLayout(t, gs, gs.dockOverlayScreen())
 }

@@ -1,7 +1,5 @@
 package main
 
-import "fmt"
-
 const (
 	postCapacity  = 2400
 	pointsPerGold = 240
@@ -28,8 +26,7 @@ func (gs *GameState) nextLetterTick() int {
 }
 
 func (gs *GameState) postNotice() string {
-	tick := gs.nextLetterTick()
-	return fmt.Sprintf("Post funds return %s · Tick %d", dueDate(tick), tick)
+	return "No paid letters here until " + dueDate(gs.nextLetterTick()) + "."
 }
 
 func (gs *GameState) grossLetter(steps int) int {

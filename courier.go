@@ -255,24 +255,28 @@ func (gs *GameState) estimateLetter() {
 
 func (gs *GameState) letterBudget() (string, string) {
 	p := gs.letterPassage
-	terms := fmt.Sprintf("%dg less 1g per crate at peak · Min 1g", gs.job.reward)
+	terms := "Each crate you carry cuts the pay by 1g, down to 1g."
 	if gs.job.bonus > 0 {
-		terms = fmt.Sprintf("%dg less 1g per crate at peak · +%dg first visit", gs.job.reward, gs.job.bonus)
+		terms = fmt.Sprintf("A first visit adds %dg. Each crate you carry cuts the pay by 1g.", gs.job.bonus)
 	}
 	if h := gs.letterBroker(); h != nil && !gs.job.accepted {
-		terms = fmt.Sprintf("%dg after %s’s %dg share, less 1g per crate", gs.job.reward, firstName(h.Name), h.Share)
+		terms = fmt.Sprintf("After %s’s %dg share. Each crate cuts the pay by 1g.", firstName(h.Name), h.Share)
 	}
 	if gs.job.legacy {
-		terms = fmt.Sprintf("Fixed pay · %dg", gs.job.reward)
+		terms = fmt.Sprintf("Pays %dg however much you carry.", gs.job.reward)
 	}
 	if !p.Valid {
-		return "No time estimate", fmt.Sprintf("Shortest route %d tiles · %s", gs.job.steps, terms)
+		return fmt.Sprintf("At least %d tiles away. No time estimate.", gs.job.steps), terms
 	}
-	detail := fmt.Sprintf("%d tiles · %s", gs.job.steps, terms)
 	food := foodPrice * gs.rationsFor(p.Meals)
 	net := gs.letterPayout(gs.job) - p.Wages - food
-	heading := fmt.Sprintf("%s · Wages %dg · Food %dg · Net %+dg", capitalized(p.span()), p.Wages, food, net)
-	return heading, detail
+	result := fmt.Sprintf("you keep %dg", net)
+	if net == 0 {
+		result = "you break even"
+	} else if net < 0 {
+		result = fmt.Sprintf("you lose %dg", -net)
+	}
+	return fmt.Sprintf("%d tiles, %s. After %dg wages and %dg food, %s.", gs.job.steps, p.span(), p.Wages, food, result), terms
 }
 
 func (gs *GameState) courierRows() []overlayRow {
@@ -280,7 +284,7 @@ func (gs *GameState) courierRows() []overlayRow {
 	if gs.courierPaid > 0 {
 		receipt := fmt.Sprintf("Harbourmaster paid %d gold. You and each posted officer earned 1 XP.", gs.courierPaid)
 		if gs.contractResult != "" {
-			receipt = gs.contractResult + " · You and each posted officer earned 1 XP."
+			receipt = gs.contractResult + ". You and each posted officer earned 1 XP."
 		}
 		height := 72
 		if gs.shareResult != "" {
@@ -348,7 +352,7 @@ func (gs *GameState) courierRows() []overlayRow {
 }
 
 func (gs *GameState) letterNote(j courierJob) string {
-	note := fmt.Sprintf("%s · %dg", gs.towns.GetByID(j.destination).GetName(), gs.letterPayout(j))
+	note := fmt.Sprintf("%s for %dg", gs.towns.GetByID(j.destination).GetName(), gs.letterPayout(j))
 	if h := gs.company.holder(quartermaster); j.broker != 0 && h != nil {
 		note += fmt.Sprintf(" after %s’s %dg share", firstName(h.Name), h.Share)
 	}

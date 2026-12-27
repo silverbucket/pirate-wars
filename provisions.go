@@ -66,11 +66,11 @@ func (gs *GameState) provisionQuote() provisionQuote {
 		return provisionQuote{}
 	}
 	if gs.company.holder(quartermaster) == nil {
-		return provisionQuote{issue: "Paused · Choose a Quartermaster (K)"}
+		return provisionQuote{issue: "Paused. Choose a Quartermaster (K)."}
 	}
 	if u.Provision == provisionPassage {
 		if gs.markedPort() == nil || gs.markedPort() == gs.dockTown {
-			return provisionQuote{issue: "Mark another port or take a letter first"}
+			return provisionQuote{issue: "Mark another port or take a letter first."}
 		}
 		if !gs.storePassage.Valid {
 			return provisionQuote{issue: "Trip time unknown. Set a target of 4 or 6 rations."}
@@ -85,11 +85,11 @@ func (gs *GameState) provisionQuote() provisionQuote {
 	q.buy = min(max(0, q.target-u.Food), maxFood-u.Food, budget/foodPrice)
 	switch {
 	case gs.hold.Gold < q.keep:
-		q.issue = fmt.Sprintf("Pay short %dg", q.keep-gs.hold.Gold)
+		q.issue = fmt.Sprintf("You’re %dg short for wages.", q.keep-gs.hold.Gold)
 	case q.target > maxFood:
-		q.issue = fmt.Sprintf("Need %d · Stores hold %d", q.target, maxFood)
+		q.issue = fmt.Sprintf("You need %d but can only store %d.", q.target, maxFood)
 	case u.Food+q.buy < q.target:
-		q.issue = fmt.Sprintf("Short %d", q.target-u.Food-q.buy)
+		q.issue = fmt.Sprintf("Still %d short.", q.target-u.Food-q.buy)
 	}
 	return q
 }
@@ -110,11 +110,11 @@ func (gs *GameState) provisionOnDeparture() {
 			report = gs.company.holder(quartermaster).Name + " bought 1 ration"
 		}
 		gs.record(logEntry{Event: logEvent(report), Gold: -cost})
-		report += fmt.Sprintf(" · %dg", cost)
+		report += fmt.Sprintf(" for %dg", cost)
 	}
 	if q.issue != "" {
 		if report != "" {
-			report += " · "
+			report += ". "
 		}
 		report += q.issue
 	}
@@ -125,36 +125,36 @@ func (gs *GameState) provisionOnDeparture() {
 
 func (gs *GameState) reserveRow() overlayRow {
 	u := gs.stores
-	reserve := "Reserve wages (R)"
+	reserve, held := "Reserve wages (R)", "No gold set aside for wages"
 	if u.Reserve {
-		reserve = "Allow spending (R)"
+		reserve, held = "Allow spending (R)", fmt.Sprintf("%dg set aside for wages", gs.hold.Gold-gs.spendableGold())
 	}
-	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: fmt.Sprintf("Wage reserve · %dg protected", gs.hold.Gold-gs.spendableGold()), subtext: fmt.Sprintf("Next pay and debt · %dg due · %dg free to spend", gs.payDue(), gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
+	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: held, subtext: fmt.Sprintf("You owe %dg next payday and can spend %dg now.", gs.payDue(), gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
 }
 
 func (gs *GameState) provisionRow() overlayRow {
 	u := gs.stores
-	mode := "Off"
-	detail := "Top up at departure. Keep gold for wages."
+	mode := "off"
+	detail := "Tops up your rations and keeps gold back for wages."
 	switch u.Provision {
 	case 0:
 	case provisionPassage:
-		mode = "Trip + 2 months"
+		mode = "trip + 2 months"
 	default:
 		mode = fmt.Sprintf("%d rations", u.Provision)
 	}
 	q := gs.provisionQuote()
 	if q.target > 0 {
-		detail = fmt.Sprintf("Buy %d for %dg · Keep %dg for pay", q.buy, q.buy*foodPrice, q.keep)
+		detail = fmt.Sprintf("Will buy %d for %dg and keep %dg for wages.", q.buy, q.buy*foodPrice, q.keep)
 	}
 	if q.issue != "" {
 		detail = q.issue
 		if q.buy > 0 {
-			detail = fmt.Sprintf("Buy %d for %dg · %s", q.buy, q.buy*foodPrice, q.issue)
+			detail = fmt.Sprintf("Will buy %d for %dg. %s", q.buy, q.buy*foodPrice, q.issue)
 		}
 	}
 	if gs.company.holder(quartermaster) == nil && u.Provision == 0 {
-		detail = "Choose a Quartermaster (K)."
+		detail = "Needs a Quartermaster. Choose one in Crew (K)."
 	}
 	targetAction := "Change target (Q)"
 	if gs.company.holder(quartermaster) == nil && u.Provision != 0 {
@@ -164,7 +164,7 @@ func (gs *GameState) provisionRow() overlayRow {
 	if limit == 0 {
 		limit = maxFood * foodPrice
 	}
-	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Auto-buy at departure · %s · %dg limit", mode, limit), subtext: detail, buttons: []overlayAction{
+	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Buy food on leaving port: %s (limit %dg)", mode, limit), subtext: detail, buttons: []overlayAction{
 		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.holder(quartermaster) == nil && u.Provision == 0, disabledReason: "Needs a Quartermaster"},
 		{label: "Change limit (L)", style: btnGhost, do: gs.cycleLimit},
 	}}

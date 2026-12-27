@@ -36,13 +36,19 @@ func partnerFlag(flag string, month int) string {
 	return ""
 }
 
-func (gs *GameState) frontLine(flag string) string {
+func (gs *GameState) warNews(flag string) string {
 	m := gs.month()
 	partner := partnerFlag(flag, m)
 	if partner == "" {
 		return "Neutral league"
 	}
-	return fmt.Sprintf("Ally %s until %s", partner, monthStart(m-m%6+6).MonthName())
+	truce, next := gs.treaty(flag)
+	state := "are at war"
+	if truce {
+		state = "have a truce"
+	}
+	return fmt.Sprintf("The %s %s with the %s until %s, and are allied with the %s until %s",
+		flag, state, rivalFlag(flag), monthStart(next).MonthName(), partner, monthStart(m-m%6+6).MonthName())
 }
 
 // Four months of campaign and two of truce. Stagger the fronts so a captain

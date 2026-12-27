@@ -113,7 +113,7 @@ func TestBountyProofSurvivesShipAndTruce(t *testing.T) {
 	row := gs.bountyRow()
 	pos := ship.GetPos()
 	ship.SetPos(gs.world.ReserveDeepWaterSpawn())
-	if !strings.Contains(row.subtext, "No license") || row.subtext != gs.bountyRow().subtext {
+	if !strings.Contains(row.subtext, "Without a letter") || row.subtext != gs.bountyRow().subtext {
 		t.Fatal("posting revealed live position or omitted legal terms")
 	}
 	ship.SetPos(pos)

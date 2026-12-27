@@ -23,13 +23,13 @@ func (gs *GameState) checkMerchantPassage() {
 	p := merchantPassage{id: port.GetID(), name: port.GetName()}
 	switch {
 	case gs.portClosed(port):
-		p.obstacle = "closed"
+		p.obstacle = p.name + " is closed to you."
 	case len(gs.plannedRoute(p.id)) == 0:
-		p.obstacle = "blocked"
+		p.obstacle = "The way to " + p.name + " is blocked."
 	}
 	if p.obstacle != "" {
 		if alt := gs.diversionPort(p.id); alt != nil {
-			p.obstacle += " · Try " + alt.GetName()
+			p.obstacle += " Try " + alt.GetName() + " instead."
 		}
 	}
 	gs.merchantPassage = p
@@ -45,12 +45,12 @@ func (gs *GameState) merchantPassageRow(summary string) overlayRow {
 	n, cost, _ := gs.previewBuyTrade(gs.dockTown.Market(), good)
 	switch {
 	case p.obstacle != "":
-		row.text = p.name + " " + p.obstacle + ". Press B to buy without sailing."
+		row.text = p.obstacle + " Press B to buy without sailing."
 		row.buttons = []overlayAction{{label: "Options (N)", style: btnInfo, do: gs.buyAndSail}}
 	case gs.company.helmsman() == nil || !gs.canPlotPort():
-		row.text = p.name + " · Press B to buy. Steer by hand or train a navigator."
+		row.text = "Press B to buy. Steer to " + p.name + " by hand, or train a navigator."
 	case n > 0:
-		row.text = fmt.Sprintf("Buy %d %s for %dg and sail to %s, or press B to just buy.", n, strings.ToLower(good.Label()), cost, p.name)
+		row.text = fmt.Sprintf("Buy %d %s for %dg and sail to %s. Press B to buy without sailing.", n, strings.ToLower(good.Label()), cost, p.name)
 		row.buttons = []overlayAction{{label: "Buy and sail (N)", style: btnPrimary, do: gs.buyAndSail}}
 	}
 	return row

@@ -51,9 +51,9 @@ func (gs *GameState) nextStores() string { return monthStart(gs.month() + 1).Day
 
 func (gs *GameState) payForecast() string {
 	date, due := gs.payday()
-	s := fmt.Sprintf("Pay %dg · %s", due, dueDate(date))
+	s := fmt.Sprintf("%dg wages due %s", due, dueDate(date))
 	if due > gs.hold.Gold {
-		s += fmt.Sprintf(" · Short %dg", due-gs.hold.Gold)
+		s += fmt.Sprintf(", %dg short", due-gs.hold.Gold)
 	}
 	return s
 }
@@ -173,7 +173,7 @@ func (gs *GameState) buyFood() {
 func (gs *GameState) payArrears() {
 	if gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
 		gs.settlePay()
-		gs.setNotice("Arrears paid · Late pay leaves trust unchanged")
+		gs.setNotice("Overdue wages paid. Paying late earns no trust.")
 	}
 }
 
@@ -181,21 +181,25 @@ func (gs *GameState) storesScreen() overlayScreen {
 	u := gs.stores
 	var endurance string
 	if gs.mealsLeft() == 0 {
-		endurance = fmt.Sprintf("Rations %d / %d · Need %d more by %s", u.Food, maxFood, gs.rationsFor(1)-u.Food, gs.nextStores())
+		endurance = fmt.Sprintf("%d of %d rations. You need %d more by %s", u.Food, maxFood, gs.rationsFor(1)-u.Food, gs.nextStores())
 	} else {
-		endurance = fmt.Sprintf("Rations %d / %d · Fed through %s", u.Food, maxFood, gs.fedThrough())
+		endurance = fmt.Sprintf("%d of %d rations, enough through %s", u.Food, maxFood, gs.fedThrough())
+	}
+	portions := fmt.Sprintf("%d hands eat %d portions a month. A ration holds %d.", gs.company.aboardHands(), handPairs(gs.company.aboardHands()), gs.portionsPerRation())
+	if u.Portions > 0 {
+		portions += fmt.Sprintf(" You have %d left from the last one.", u.Portions)
 	}
 	foodReason := gs.purchaseReason(foodPrice)
 	if u.Food >= maxFood {
 		foodReason = "Stores full"
 	}
-	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands · %dg every two months. Trust +1 on time, −2 if missed.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands cost %dg every two months. Pay on time for +1 trust. Miss it and lose 2.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
 		pay.subtext = fmt.Sprintf("%dg every two months, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
 	}
 	return overlayScreen{title: "Ship’s stores", subtitle: gs.dockTown.GetName(), rows: []overlayRow{
-		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: fmt.Sprintf("%d hands · %d portions a month · %d per ration · %d saved", gs.company.aboardHands(), handPairs(gs.company.aboardHands()), gs.portionsPerRation(), u.Portions), accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 ration · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: portions, accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 ration · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
 		{kind: rowSection, text: "Crew pay"},
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("Morale   %d / 100", u.Morale)},

@@ -243,11 +243,11 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		recruit = waiting + " Open Crew (K)."
 	}
 	if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
-		recruit = fmt.Sprintf("%d ready · −%d%% speed · Need %d for full speed", gs.company.readyHands(), penalty, gs.company.fullWatch())
+		recruit = fmt.Sprintf("%d hands ready, so you’re %d%% slower. You need %d.", gs.company.readyHands(), penalty, gs.company.fullWatch())
 	}
 	tavernDetail := gs.tavernDetail("Hear rumours and mark a port on your chart")
 	if gs.contrabandOpen {
-		tavernDetail = "Contraband buyer · Offer expires when you leave"
+		tavernDetail = "A smuggler is buying until you leave port"
 	}
 	if row, ok := gs.newsRow(); ok {
 		rows = append(rows, row)
@@ -262,7 +262,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		{purseIcon, "Merchant", "Buy and sell cargo", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + cmp.Or(gs.yardDetail(), " · Repairs, sails and fleet"), dockPageShipwright},
-		{breadIcon, "Supplies", "Rations and pay · " + gs.payForecast() + fmt.Sprintf(" · Morale %d", gs.stores.Morale), dockPageStores},
+		{breadIcon, "Supplies", fmt.Sprintf("Buy food. %s. Morale %d.", gs.payForecast(), gs.stores.Morale), dockPageStores},
 	} {
 		open := func() { gs.openDockPage(stop.page) }
 		if stop.page == dockPageTavern {
@@ -361,7 +361,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 					details = append(details, fmt.Sprintf("Your gold buys %d", buyN))
 				}
 				if rise := buyTotal - buyN*buyPrice; rise > 0 {
-					details = append(details, fmt.Sprintf("%d × %dg + %dg as stock falls", buyN, buyPrice, rise))
+					details = append(details, fmt.Sprintf("The first costs %dg. Each one you buy raises the price.", buyPrice))
 				}
 			} else {
 				details = append(details, buyReason)
@@ -437,7 +437,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		return btnDefault
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("This port each month   ·   Makes %d %s   ·   Uses %d %s", made, strings.ToLower(industry.Product.Label()), used, strings.ToLower(industry.Demand.Label()))},
+		overlayRow{kind: rowSection, text: fmt.Sprintf("Each month this port makes %d %s and uses %d %s", made, strings.ToLower(industry.Product.Label()), used, strings.ToLower(industry.Demand.Label()))},
 		gs.merchantPassageRow(selectedSummary),
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},

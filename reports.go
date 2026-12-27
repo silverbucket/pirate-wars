@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
@@ -171,7 +172,7 @@ func (gs *GameState) localMail() string {
 	}
 	r := &gs.mail.Reports[len(gs.mail.Reports)-1]
 	if v := r.receipt(gs.dockTown.GetID()); v != nil {
-		return fmt.Sprintf("%s · %s · Reported by %s · %s", r.action(), r.Flag, v.Witness, careerDate(v.Tick).Full())
+		return fmt.Sprintf("%s told them on %s: %s on %s shipping", v.Witness, careerDate(v.Tick).Full(), strings.ToLower(r.action()), r.Flag)
 	}
-	return fmt.Sprintf("No account yet · %s on %s shipping · %s", r.action(), r.Flag, careerDate(r.Tick).Full())
+	return fmt.Sprintf("They haven’t heard about your %s on %s shipping on %s", strings.ToLower(r.action()), r.Flag, careerDate(r.Tick).Full())
 }

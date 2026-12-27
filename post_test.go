@@ -57,7 +57,7 @@ func TestPostCeilingAcrossPortsAndReload(t *testing.T) {
 			t.Fatalf("after %d months paid %d, funded %d", i, paid, gs.nextLetterTick())
 		}
 		rows := gs.courierRows()
-		if !strings.Contains(rows[len(rows)-1].text, "Tick") {
+		if !strings.Contains(rows[len(rows)-1].text, dueDate(gs.nextLetterTick())) {
 			t.Fatal("no funding date")
 		}
 		gs.takeLetter()

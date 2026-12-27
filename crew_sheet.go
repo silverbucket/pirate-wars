@@ -248,7 +248,7 @@ func (gs *GameState) letterRows() []overlayRow {
 		if offer.destination == "" || offer.reward <= 0 {
 			continue
 		}
-		line := fmt.Sprintf("Letter to %s · %d tiles · %dg.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, gs.letterPayout(offer))
+		line := fmt.Sprintf("Letter to %s, %d tiles, pays %dg.", gs.towns.GetByID(offer.destination).GetName(), offer.steps, gs.letterPayout(offer))
 		if tip := gs.tradeAdvice(offer); tip != "" {
 			line += " " + tip
 		}
