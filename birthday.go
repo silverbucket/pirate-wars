@@ -22,8 +22,8 @@ var faceAges = [...]int{28, 36, 44, 52}
 var faceLines = map[int]string{
 	28: "The sun has left its first lines on your face.",
 	36: "The sea has settled into your face.",
-	44: "There’s grey in your hair now.",
-	52: "Your hair has gone white.",
+	44: "The grey has come in.",
+	52: "The grey has turned white.",
 }
 
 func careerYears(tick int) int {

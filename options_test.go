@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -49,12 +50,12 @@ func TestOptionsPersistAndFollowWindow(t *testing.T) {
 	gs.handleKeyPress("F2")
 	before := gs.buttons
 	gs.syncFullscreen(true)
-	if got := readSettings(dir); !got.Fullscreen || got != gs.settings || !strings.HasPrefix(gs.buttons[0].label, "Full screen") {
+	if got := readSettings(dir); !got.Fullscreen || !reflect.DeepEqual(got, gs.settings) || !strings.HasPrefix(gs.buttons[0].label, "Full screen") {
 		t.Fatalf("full screen not reflected in settings and options: %+v", got)
 	}
 	gs.handleKeyPress("M")
 	gs.syncFullscreen(false)
-	if got := readSettings(dir); got.Fullscreen || got.ReducedMotion || !got.Begun || got != gs.settings || !strings.HasPrefix(gs.buttons[0].label, "Windowed") {
+	if got := readSettings(dir); got.Fullscreen || got.ReducedMotion || !got.Begun || !reflect.DeepEqual(got, gs.settings) || !strings.HasPrefix(gs.buttons[0].label, "Windowed") {
 		t.Fatalf("leaving full screen did not update settings and options: %+v", got)
 	}
 	if len(before) != len(gs.buttons) {

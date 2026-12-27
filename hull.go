@@ -108,7 +108,8 @@ func lossKeyMap() KeyMap {
 		{key: []string{"R"}, cat: KeyCatAction, label: "Load save", exec: (*GameState).reloadCareer},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Last harbour", exec: func(gs *GameState) { gs.returnToHarbour("H") }},
 		{key: []string{"N"}, cat: KeyCatAction, label: "New voyage", exec: func(gs *GameState) {
-			gs.replaceVoyage(initGameState(gs.logger))
+			gs.replaceVoyage(initGameState(gs.logger, gs.settings.Met...))
+			gs.meetCompany()
 			ViewType = world.ViewTypeMainMap
 		}},
 		careerItem(), quitItem(),

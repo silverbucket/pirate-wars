@@ -689,6 +689,9 @@ Use **Tab** or **Shift+Tab** to move between actions and **Enter** to choose, or
 Use **N** to rename, **← / →** to browse faces, **X** to switch sex and
 **B** to cycle backgrounds. Press **Enter** to accept, then again to set sail.
 
+There are 40 captains, dealt in a new order each career. The line in gold is what
+happened to them this time. A face you have played before may have a different past.
+
 In crew menus, the captain’s quarters and most shops, **↑ / ↓** moves
 between actions and **Enter** selects the highlighted one. Click an action
 directly. Focus or hover over it to see its shortcut. On the Shipwright page **B** buys

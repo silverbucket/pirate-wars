@@ -565,9 +565,9 @@ func cutSheet(name string) *ebiten.Image {
 		for x := range b.Dx() {
 			alpha, _, _, _ := mask.At(x, y).RGBA()
 			// Soften shoulders and hats that run off the painting. Portraits are
-			// cropped by up to nine pixels, so start inside that.
+			// cropped by two pixels, so start inside that.
 			side := min(x%cell, cell-1-x%cell, y%cell)
-			alpha = alpha * uint32(max(0, min(9, side-8))) / 9
+			alpha = alpha * uint32(max(0, min(9, side-1))) / 9
 			r, g, bl, _ := painting.At(x, y).RGBA()
 			out.SetRGBA(x, y, color.RGBA{uint8(r * alpha / 0xffff >> 8), uint8(g * alpha / 0xffff >> 8), uint8(bl * alpha / 0xffff >> 8), uint8(alpha >> 8)})
 		}

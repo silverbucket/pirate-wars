@@ -110,6 +110,7 @@ func (gs *GameState) promoteHand() {
 	c.Hands--
 	c.Training, c.Teacher = 0, ""
 	c.Officers = append(c.Officers, hero)
+	gs.meetFace(hero.Home + 1)
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s promoted · Trained by %s", hero.Name, hero.Mentor))})
 	gs.setNotice(hero.Name + " is an officer now · Give them a post (P)")
 	gs.openPerson(len(c.Officers) - 1)

@@ -85,6 +85,7 @@ func (gs *GameState) signHero(sponsor bool) {
 	}
 	gs.company.Officers = append(gs.company.Officers, hero)
 	gs.heroIndex = len(gs.company.Officers) - 1
+	gs.meetFace(hero.Home + 1)
 	gs.record(logEntry{Event: logEvent(event), Gold: -cost})
 }
 
@@ -273,6 +274,9 @@ func (gs *GameState) recruitScreen() overlayScreen {
 		heading = "Hire an officer"
 		reason := gs.hireReason(heroPrice)
 		card.detail = reason
+		if reason == "" {
+			card.detail = gs.pastOf(gs.face(hero.Home + 1))
+		}
 		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", heroPrice), do: gs.hireHero, disabled: reason != "", disabledReason: reason}, {label: "Meet (Space)", do: gs.meetRecruit}}
 	default:
 		compare = true

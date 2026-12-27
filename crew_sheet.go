@@ -93,9 +93,10 @@ func (gs *GameState) drawPerson(dst *ebiten.Image, r image.Rectangle, row overla
 	gs.drawPortrait(dst, int(row.icon-portraitIcon), r.Min.X+2, r.Min.Y+2, size)
 	x := r.Min.X + size + 24
 	drawTextFace(dst, row.text, x, r.Min.Y+4, menuLabel, menuGold)
-	drawTextFace(dst, row.subtext, x, r.Min.Y+34, gfx.FaceBody(), colorText)
+	drawTextFace(dst, row.subtext, x, r.Min.Y+32, gfx.FaceBody(), colorText)
+	drawTextFace(dst, row.detail, x, r.Min.Y+54, gfx.FaceBody(), menuGold)
 	for i, col := range row.cols {
-		y := r.Min.Y + 64 + i*26
+		y := r.Min.Y + 78 + i*22
 		drawTextFace(dst, col.text, x, y, gfx.FaceHeading(), col.color)
 		drawTextFace(dst, row.quoteLines[i], x+gfx.TextWidthFace(col.text, gfx.FaceHeading())+12, y, gfx.FaceBody(), colorText)
 	}
@@ -117,7 +118,7 @@ func (gs *GameState) healthLine(p *character) string {
 
 func (gs *GameState) personRow(face int, name, about string, p *character) overlayRow {
 	word, ink := p.healthWord()
-	return overlayRow{kind: rowPerson, height: 122, icon: portraitIcon + menuIcon(face), text: name, subtext: about,
+	return overlayRow{kind: rowPerson, height: 122, icon: portraitIcon + menuIcon(face), text: name, subtext: about, detail: gs.pastOf(face),
 		cols: []tableCol{{text: word, color: ink}}, quoteLines: []string{gs.healthLine(p)}}
 }
 

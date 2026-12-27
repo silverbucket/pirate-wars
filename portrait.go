@@ -3,6 +3,7 @@ package main
 import (
 	"image"
 	"math/rand/v2"
+	"slices"
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/world"
@@ -16,12 +17,12 @@ var portraits = [...]struct {
 	style common.NameStyle
 	ages  [25]int
 }{
-	{"deck-f.jpg", common.Feminine, [25]int{23, 38, 33, 73, 25, 66, 23, 26, 32, 38, 27, 64, 24, 22, 44, 43, 35, 62, 32, 70, 30, 75, 29, 60, 37}},
-	{"deck-m.jpg", common.Masculine, [25]int{42, 24, 35, 38, 68, 49, 65, 41, 38, 21, 44, 22, 58, 33, 42, 30, 72, 37, 20, 58, 46, 27, 40, 44, 68}},
-	{"coast-f.jpg", common.Feminine, [25]int{29, 41, 26, 69, 21, 28, 73, 30, 35, 32, 39, 45, 25, 51, 25, 34, 32, 39, 29, 75, 22, 66, 29, 24, 54}},
-	{"coast-m.jpg", common.Masculine, [25]int{32, 28, 72, 25, 43, 64, 41, 47, 34, 69, 20, 38, 57, 34, 36, 55, 42, 26, 70, 23, 30, 32, 63, 46, 44}},
-	{"inn-f.jpg", common.Feminine, [25]int{25, 58, 34, 38, 72, 24, 29, 34, 47, 21, 40, 55, 32, 32, 65, 27, 43, 26, 69, 43, 32, 75, 24, 34, 47}},
-	{"inn-m.jpg", common.Masculine, [25]int{32, 58, 21, 45, 63, 36, 39, 55, 26, 54, 23, 70, 44, 33, 74, 32, 28, 63, 24, 43, 51, 43, 67, 34, 72}},
+	{"deck-f.jpg", common.Feminine, [25]int{43, 45, 45, 24, 31, 38, 29, 48, 22, 35, 41, 27, 50, 33, 19, 44, 30, 37, 26, 40, 34, 47, 21, 36, 42}},
+	{"deck-m.jpg", common.Masculine, [25]int{38, 42, 45, 29, 36, 47, 33, 50, 24, 41, 27, 44, 19, 39, 31, 48, 35, 42, 26, 50, 37, 22, 40, 32, 45}},
+	{"coast-f.jpg", common.Feminine, [25]int{28, 49, 32, 39, 25, 46, 23, 35, 44, 29, 20, 50, 33, 41, 27, 38, 24, 45, 31, 36, 48, 22, 34, 43, 28}},
+	{"coast-m.jpg", common.Masculine, [25]int{28, 49, 34, 21, 43, 30, 46, 25, 38, 50, 27, 41, 33, 29, 44, 36, 23, 47, 31, 39, 20, 48, 34, 42, 26}},
+	{"inn-f.jpg", common.Feminine, [25]int{40, 19, 47, 30, 37, 26, 42, 21, 33, 49, 25, 44, 32, 39, 23, 46, 29, 35, 41, 27, 50, 20, 36, 45, 30}},
+	{"inn-m.jpg", common.Masculine, [25]int{37, 50, 24, 40, 32, 46, 28, 35, 49, 22, 43, 38, 30, 45, 27, 41, 34, 50, 21, 39, 36, 25, 44, 33, 48}},
 }
 
 // Deal the crew first, in stable home order. Browsing captains can never
@@ -50,6 +51,7 @@ func (gs *GameState) castPortraits() {
 		ages[h.Home] = h.Profile.Age
 	}
 	used := map[int]bool{}
+	var dealt []sitter
 	gs.portraits = make(map[int]int)
 	for home, face := range gs.faces {
 		if home == 0 {
@@ -59,13 +61,14 @@ func (gs *GameState) castPortraits() {
 		if !known {
 			age = generatedCharacter(gs.seed, home).Age
 		}
-		cell := choosePortrait(gs.seed, styles[face], age, used)
+		cell := choosePortrait(gs.seed, styles[face], age, used, dealt[max(0, len(dealt)-3):])
 		gs.portraits[portraitCount+face] = cell
 		used[cell] = true
+		dealt = append(dealt, officerCast[cell])
 	}
 }
 
-func choosePortrait(seed uint64, style common.NameStyle, age int, used map[int]bool) int {
+func choosePortrait(seed uint64, style common.NameStyle, age int, used map[int]bool, near []sitter) int {
 	var choices []int
 	best := maxAge
 	for i, sheet := range portraits {
@@ -89,17 +92,21 @@ func choosePortrait(seed uint64, style common.NameStyle, age int, used map[int]b
 		}
 	}
 	rng := rand.New(rand.NewPCG(seed, uint64(age)))
-	return choices[rng.IntN(len(choices))]
+	rng.Shuffle(len(choices), func(i, j int) { choices[i], choices[j] = choices[j], choices[i] })
+	return slices.MinFunc(choices, func(a, b int) int { return officerCast[a].clash(near) - officerCast[b].clash(near) })
 }
 
-// Each pair shares a costume and pose. Each row follows one person
-// through five ages, so changing age doesn't reroll a face.
+// Each row follows one person through five ages. Their clothes, damage and
+// backdrop stay the same, so changing age doesn't reroll a face.
 var captainSheets = [...]string{"mariners-f.jpg", "mariners-m.jpg", "sailors-f.jpg", "sailors-m.jpg", "rovers-f.jpg", "rovers-m.jpg", "traders-f.jpg", "traders-m.jpg"}
 
-const portraitCount = len(captainSheets) * 5
+const (
+	portraitCount = len(captainSheets) * 5
+	officerFaces  = len(portraits) * 25
+)
 
 // Save slots 1–36 retain the original sheet's order. Each style gets
-// its own sequence of faces, followed by the four new female portraits.
+// its own sequence of faces, followed by the last four female portraits.
 var savedFaces = [portraitCount]int{
 	0, 2, 4, 1, 6, 3, 5, 7, 8, 9, 11, 13,
 	15, 17, 10, 12, 14, 19, 21, 16, 23, 25, 18, 20,
@@ -144,7 +151,6 @@ func (gs *GameState) paintPortrait(dst *ebiten.Image, load func(string) *ebiten.
 			age = gs.creator.profile.Age
 		}
 		file, cell = captainPortrait(id, age)
-		id /= 2 // Keep the framing and light when switching between a pair.
 	} else {
 		if gs.portraits == nil {
 			gs.castPortraits()
@@ -154,18 +160,11 @@ func (gs *GameState) paintPortrait(dst *ebiten.Image, load func(string) *ebiten.
 	}
 	sheet := load(file)
 	w := sheet.Bounds().Dx() / 5
-	rng := rand.New(rand.NewPCG(gs.seed, uint64(id)))
-	crop := image.Rect(0, 0, w, w).Add(image.Pt(cell%5*w, cell%25/5*w)).Inset(3 + rng.IntN(7))
+	crop := image.Rect(0, 0, w, w).Add(image.Pt(cell%5*w, cell%25/5*w)).Inset(2)
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
-	scale := float64(size) / float64(crop.Dx())
-	if rng.IntN(2) == 0 {
-		op.GeoM.Scale(-1, 1)
-		op.GeoM.Translate(float64(crop.Dx()), 0)
-	}
-	op.GeoM.Scale(scale, scale)
+	op.GeoM.Scale(float64(size)/float64(crop.Dx()), float64(size)/float64(crop.Dx()))
 	op.GeoM.Translate(float64(x), float64(y))
-	warmth := rng.Float32()*.16 - .08
-	op.ColorScale.Scale((1+warmth)*shade, shade, (1-warmth)*shade, 1)
+	op.ColorScale.Scale(shade, shade, shade, 1)
 	op.ColorScale.ScaleAlpha(alpha)
 	dst.DrawImage(sheet.SubImage(crop).(*ebiten.Image), op)
 }

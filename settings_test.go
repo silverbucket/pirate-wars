@@ -21,7 +21,7 @@ func TestReducedMotionAcrossVoyages(t *testing.T) {
 	for _, key := range []string{"F1", "M", "Escape"} {
 		gs.handleKeyPress(key)
 	}
-	if ViewType != world.ViewTypeTitle || !gs.settings.ReducedMotion || readSettings(dir) != gs.settings || !reflect.DeepEqual(before, gs.snapshot()) {
+	if ViewType != world.ViewTypeTitle || !gs.settings.ReducedMotion || !reflect.DeepEqual(readSettings(dir), gs.settings) || !reflect.DeepEqual(before, gs.snapshot()) {
 		t.Fatal("motion preference should persist independently of the voyage")
 	}
 	gs.handleKeyPress("F")
@@ -32,7 +32,7 @@ func TestReducedMotionAcrossVoyages(t *testing.T) {
 	if err := gs.loadVoyage(path); err != nil {
 		t.Fatal(err)
 	}
-	if !gs.settings.ReducedMotion || gs.settings != readSettings(dir) {
+	if !gs.settings.ReducedMotion || !reflect.DeepEqual(gs.settings, readSettings(dir)) {
 		t.Fatal("starting or loading reset settings")
 	}
 	gs.toggleMotion()

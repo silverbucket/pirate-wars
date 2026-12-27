@@ -136,9 +136,9 @@ func (gs *GameState) creatorKey(key string) {
 	case "R":
 		gs.rollCaptain()
 	case "Left":
-		c.face = (c.face + portraitCount - 2) % portraitCount
+		gs.turnFace(-1)
 	case "Right":
-		c.face = (c.face + 2) % portraitCount
+		gs.turnFace(1)
 	case "X":
 		c.face ^= 1
 	case "B":
@@ -195,7 +195,7 @@ func (gs *GameState) creatorScreen() overlayScreen {
 	}
 	rows := []overlayRow{
 		{buttons: []overlayAction{button("Custom", "C", btnInfo, false), button("Roll again", "R", btnInfo, false), button("Start · "+gs.outfit(c.departure).name, "S", btnGhost, false)}},
-		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: strings.Join(p.Traits[:], "   ·   "), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
+		{kind: rowCallout, icon: portraitIcon + menuIcon(c.face), text: name, subtext: strings.Join(p.Traits[:], "   ·   "), detail: gs.pastOf(c.face), buttons: []overlayAction{button("Name", "N", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Portrait   ·   " + []string{"Female", "Male"}[c.face%2]}}, buttons: []overlayAction{button("Switch sex", "X", btnGhost, false), button("Previous", "Left", btnGhost, false), button("Next", "Right", btnGhost, false)}},
 		{kind: rowTableRow, cols: []tableCol{{x: 14, bold: true, text: "Age 20   ·   Your birthday is 1 March"}}},
 		{kind: rowSection, text: "Background   ·   It sets what you want from this career"},
