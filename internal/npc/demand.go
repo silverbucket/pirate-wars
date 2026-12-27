@@ -23,6 +23,9 @@ func (n *Npc) Response() DemandResponse { return n.response }
 
 // Larger ships and shipments travel with more hands.
 func (n *Npc) TraderHands() int {
+	if n.crew > 0 {
+		return n.crew
+	}
 	switch n.vessel.Hull {
 	case ship.Brig:
 		return 16 + n.traderAmount/4

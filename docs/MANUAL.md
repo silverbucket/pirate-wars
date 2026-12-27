@@ -128,6 +128,34 @@ Patrols also defend their own merchants and their partner’s merchants.
 If your escort sees you demand cargo from one, it withdraws and takes
 the report home.
 
+### Navy patrols
+
+A nation sends a warship after you only when its ports are closed to you, at −50
+standing or worse. It comes out when you sail within seven tiles of one of those
+ports, and only once until you make peace. The ship chasing you has a red ring
+and an arrow pointing at you. Get nine tiles away, or stay clear for about a
+week, and it gives up and sails home.
+
+If it catches you, **1** gives up everything in your hold and half your gold, and
+they let you go. **2** fights. They have 16 trained hands, so expect to lose.
+Fighting adds 20 infamy and costs 18 standing with their nation, even if you win.
+If you lose, they take your ship.
+
+### Smuggling and customs
+
+Each nation has one customs house, at its most central port. Pirate ports have none. The
+chart and the merchant’s list of other ports say where they are. Customs never
+chase you at sea.
+
+Dock at one with three crates of the goods that port uses up, and a stranger in
+the tavern offers more than the merchant. They tell you your chance of slipping
+past customs. Infamy and a full hold lower it. A false floor raises it. If you
+get through, nobody hears about it.
+
+If customs catch you, they keep the three crates. **1** pays a fine of 8g, adds 10
+infamy and costs 8 standing with that nation. **2** bribes them 16g and nobody
+reports you. Either way, the stranger stays away from that port for three months.
+
 ### Safe passage
 
 After a surrender, **G** releases the whole shipment. The demand

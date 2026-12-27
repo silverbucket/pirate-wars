@@ -149,6 +149,19 @@ func (gs *GameState) hearSpecials() {
 	}
 }
 
+// portNote says what a port has beyond a merchant and a tavern. Everyone knows
+// where the customs houses are.
+func (gs *GameState) portNote(p *town.Town, join string) string {
+	note := gs.specialNote(p.GetID())
+	if !gs.hasCustoms(p) {
+		return note
+	}
+	if note == "" {
+		return "Customs house"
+	}
+	return "Customs house" + join + note
+}
+
 // specialNote says what you know a port for. Empty when you haven't heard.
 func (gs *GameState) specialNote(port string) string {
 	if !gs.heard[port] {

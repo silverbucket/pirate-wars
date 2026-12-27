@@ -10,6 +10,7 @@ import (
 
 func (gs *GameState) togglePause() {
 	gs.paused = !gs.paused
+	gs.heldNotice = ""
 	gs.travelRate = 1
 }
 
@@ -29,7 +30,7 @@ func (gs *GameState) slowReason() string {
 	if gs.pirate != nil && gs.pirate.Target == gs.player.GetID() {
 		return "Pirate in pursuit · Normal speed only"
 	}
-	if gs.cutter != nil {
+	if gs.chaser() != nil {
 		return gs.cutter.name() + " in pursuit · Normal speed only"
 	}
 	if gs.pursuit.Mode != 0 {
@@ -191,7 +192,8 @@ func (gs *GameState) showStop(s Stop) {
 	case s.discovery:
 		gs.showDiscoveryNotice()
 	case s.Level == stopPause:
-		gs.setNotice(s.Text + " · Space to resume")
+		gs.heldNotice = s.Text + " · Space to resume"
+		gs.setNotice(gs.heldNotice)
 	default:
 		gs.setNotice(s.Text)
 	}

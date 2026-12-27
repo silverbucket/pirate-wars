@@ -31,12 +31,14 @@ const (
 type battleReport struct {
 	Rival   string // Opposing ship ID.
 	Pirate  bool   `json:",omitempty"` // Calling, independent of the flag.
+	Law     bool   `json:",omitempty"` // A patrol, or customs.
 	Captain string
 	Flag    string
 	Place   string
 	Fort    string // The port whose fort landed the last shot, if one did.
 	Good    economy.Good
-	Share   int    // What you demanded.
+	Share   int    // What was demanded.
+	Crates  int    `json:",omitempty"` // What a patrol took from your hold.
 	Hull    int    // What the guns cost you.
 	Hurt    int    // Hands wounded.
 	Loss    string `json:",omitempty"` // How you lost a ship that still floats.
@@ -54,7 +56,7 @@ var (
 
 func (gs *GameState) reportBattle(ship *npc.Npc) battleReport {
 	return battleReport{
-		Rival: ship.GetID(), Pirate: ship.GetType() == "Pirate", Captain: ship.GetName(), Flag: ship.GetFlag(), Place: gs.placeName(gs.player.GetPos()),
+		Rival: ship.GetID(), Pirate: ship.GetType() == "Pirate", Law: ship.GetType() == "Patrol", Captain: ship.GetName(), Flag: ship.GetFlag(), Place: gs.placeName(gs.player.GetPos()),
 		Good: ship.TraderGood(), Share: gs.prizeSize(ship),
 	}
 }
@@ -163,7 +165,7 @@ func (gs *GameState) validDefeat() bool {
 }
 
 func (r battleReport) valid() bool {
-	return r.Captain != "" && r.Flag != "" && r.Place != "" && r.Share >= 0 && r.Hull >= 0 && r.Hurt >= 0 && slices.Contains(economy.AllGoods, r.Good)
+	return r.Captain != "" && r.Flag != "" && r.Place != "" && r.Share >= 0 && r.Hull >= 0 && r.Hurt >= 0 && r.Crates >= 0 && slices.Contains(economy.AllGoods, r.Good)
 }
 
 func (s scene) picked(slot string, variants int) bool {
@@ -195,6 +197,12 @@ func (gs *GameState) defeatPage() scenePage {
 			p.lines[1] = "The wreck lies " + r.Place + ". " + r.Captain + " wanted half our cargo. The sea took all of it."
 			if r.Loss != "" {
 				p.lines[1] = "They leave us " + r.Place + " with a water keg and a scrap of sail. We watch our ship go over the horizon."
+			}
+		}
+		if r.Law {
+			p.lines[1] = "The wreck lies " + r.Place + ". " + r.Captain + " is already sailing home."
+			if r.Loss != "" {
+				p.lines[1] = "It happened " + r.Place + ". " + r.Captain + " keeps your ship. You and your people keep your lives, for the court."
 			}
 		}
 		if r.Fort != "" {

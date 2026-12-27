@@ -896,6 +896,7 @@ func TestMain(m *testing.M) {
 	}
 
 	runner.shots = append(runner.shots, shipShots()...)
+	runner.shots = append(runner.shots, chaseShots()...)
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}
@@ -1022,6 +1023,83 @@ func shipShots() []shotSpec {
 			}
 			ViewType = world.ViewTypeMiniMap
 		}},
+	}
+}
+
+// chaseShots follow a patrol from sighting to its way home, then customs in port.
+func chaseShots() []shotSpec {
+	step := func(gs *GameState, done func() bool) {
+		sea := ebiten.NewImage(viewportRect.Dx(), viewportRect.Dy())
+		tick := gs.sailingCfg.TickDuration().Seconds()
+		for range 60 {
+			gs.processTick()
+			gs.world.Draw(sea, gs.ownAvatar(), gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{Reduced: true, Time: float64(gs.clock.CurrentTick()) * tick, TickSeconds: tick})
+			gs.tickSightings()
+			if done() {
+				return
+			}
+		}
+	}
+	chase := func(flag string) func(*GameState) {
+		return func(gs *GameState) {
+			*gs = *newVoyage(gs.logger, 42)
+			ViewType = world.ViewTypeMainMap
+			gs.paused = false
+			gs.player.SetPos(common.Coordinates{X: 60, Y: 30})
+			gs.hold.Gold = 50
+			gs.hold.Cargo.Add(economy.GoodRum, 5)
+			i := factionIndex(flag)
+			gs.changeStanding(flag, -60)
+			gs.relations[i].Patrolled = true
+			gs.cutter = newPatrol(common.Coordinates{X: 66, Y: 30}, common.Flags[i])
+			step(gs, func() bool { return gs.cutter.ticks >= 3 })
+		}
+	}
+	caught := func(flag string, choice int) func(*GameState) {
+		return func(gs *GameState) {
+			chase(flag)(gs)
+			step(gs, gs.inScene)
+			gs.sceneAge = 9999
+			if choice >= 0 {
+				gs.chooseScene(choice)
+				gs.sceneAge = 9999
+			}
+		}
+	}
+	customs := func(flag string, choice int) func(*GameState) {
+		return func(gs *GameState) {
+			*gs = *newVoyage(gs.logger, 42)
+			gs.dockTown = gs.customsPort(flag)
+			gs.player.SetPos(gs.dockTown.GetPos())
+			gs.hold.Gold = 50
+			gs.hold.Cargo.Add(gs.dockTown.Industry().Demand, contrabandLot)
+			gs.caughtSmuggling()
+			gs.sceneAge = 9999
+			if choice >= 0 {
+				gs.chooseScene(choice)
+				gs.sceneAge = 9999
+			}
+		}
+	}
+	return []shotSpec{
+		{name: "chase-1-closing", setup: chase("English")},
+		{name: "chase-2-french", setup: caught("French", -1)},
+		{name: "chase-2-english", setup: caught("English", -1)},
+		{name: "chase-2-dutch", setup: caught("Dutch", -1)},
+		{name: "chase-2-spanish", setup: caught("Spanish", -1)},
+		{name: "chase-2-pirate", setup: caught("Pirate", -1)},
+		{name: "chase-3-yielded", setup: caught("English", 0)},
+		{name: "chase-3-fight", setup: caught("English", 1)},
+		{name: "chase-4-leaving", setup: func(gs *GameState) {
+			caught("English", 0)(gs)
+			gs.turnPage()
+			gs.togglePause()
+			gs.notice = notice{}
+			step(gs, func() bool { return gs.cutter == nil || gs.cutter.ticks >= 10 })
+		}},
+		{name: "customs-1-caught", setup: customs("Spanish", -1)},
+		{name: "customs-2-fined", setup: customs("Spanish", 0)},
+		{name: "customs-2-bribed", setup: customs("English", 1)},
 	}
 }
 

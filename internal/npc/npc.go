@@ -40,6 +40,7 @@ type Npc struct {
 	traderGood   economy.Good
 	traderAmount int
 	shipment     int
+	crew         int // Fixed for ships that carry no cargo.
 	response     DemandResponse
 	sparedBy     int // Captain ID plus one. Zero means no favor.
 	waiting      bool
@@ -55,6 +56,7 @@ type PortCall struct {
 type Npcs struct {
 	calls   []PortCall
 	pirates []*Npc
+	patrol  *Npc
 	rng     *rand.Rand
 	logger  *zap.SugaredLogger
 	list    []Npc
@@ -337,6 +339,9 @@ func (ns *Npcs) GetByID(id string) *Npc {
 		if p.GetID() == id {
 			return p
 		}
+	}
+	if ns.patrol != nil && ns.patrol.GetID() == id {
+		return ns.patrol
 	}
 	for i := range ns.list {
 		if ns.list[i].GetID() == id {

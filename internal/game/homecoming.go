@@ -45,7 +45,7 @@ func (gs *GameState) homecomingReason(h *officer) string {
 	if gs.portClosed(port) {
 		return "Petition the harbour before going ashore."
 	}
-	if gs.cutter != nil {
+	if gs.chaser() != nil {
 		return "Lose the patrol before we go ashore."
 	}
 	return ""

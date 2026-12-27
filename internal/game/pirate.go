@@ -153,7 +153,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 			best, distance = c, d
 		}
 	}
-	if player.ID != "" && !gs.resting() && gs.cutter == nil && gs.trip.Due == 0 {
+	if player.ID != "" && !gs.resting() && gs.chaser() == nil && gs.trip.Due == 0 {
 		consider(player, gs.flagship, gs.shownCargo(), gs.company.readyHands())
 	}
 	list := gs.npcs.GetList()

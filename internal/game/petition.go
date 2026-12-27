@@ -149,8 +149,8 @@ func (gs *GameState) answerPetition(key string) {
 			return
 		}
 		gs.petition = petition{Flag: flag, Origin: p.GetID(), Destination: dest.GetID()}
-		if gs.cutter != nil && gs.cutter.flag == flag {
-			gs.cutter = nil
+		if c := gs.chaser(); c != nil && c.flag == flag {
+			gs.callOffChase()
 		}
 		gs.pinPort(dest)
 		msg := "Sealed apology · " + dest.GetName() + " marked · Press P within seven tiles"

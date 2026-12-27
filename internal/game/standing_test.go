@@ -164,26 +164,6 @@ func TestLongCareerOfGrudgesAndReleases(t *testing.T) {
 	}
 }
 
-func TestCustomsOnlyWhereFiled(t *testing.T) {
-	gs := postCrossing(t)
-	p := gs.adjacentDockTown()
-	gs.addInfamy("French", 20)
-	gs.checkCustomsPost()
-	if gs.cutter != nil {
-		t.Fatal("uninformed post launched customs")
-	}
-	gs.knownCharge(p.GetID(), "French", 20)
-	gs.checkCustomsPost()
-	if gs.cutter == nil {
-		t.Fatal("missing dispatch")
-	}
-	gs.cutter = nil
-	gs.checkCustomsPost()
-	if gs.cutter != nil {
-		t.Fatal("repeated dispatch")
-	}
-}
-
 func TestEarlierCareerKeepsPaidPenalties(t *testing.T) {
 	gs := postCrossing(t)
 	press(gs, "H", "D", "D", "Escape")

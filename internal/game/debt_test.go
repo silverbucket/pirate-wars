@@ -84,7 +84,8 @@ func TestRescueDebtSmuggling(t *testing.T) {
 	gs.hold.Cargo.Add(good, contrabandLot)
 	gross := gs.lotValue(*gs.dockTown.Market(), good) + contrabandPremium
 	before := gs.hold.Gold
-	press(gs, "R", "R")
+	tryLuck(t, gs, true)
+	press(gs, "R")
 	if gs.hold.Gold != before+gross-gross/4 || gs.debt != (rescueDebt{60 - gross/4, gross % 4}) {
 		t.Fatal("expected one deduction on sale plus premium", gs.hold.Gold, gs.debt)
 	}

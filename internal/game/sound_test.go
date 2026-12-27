@@ -11,6 +11,7 @@ import (
 
 	"pirate-wars/assets"
 	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/world"
 
@@ -206,6 +207,15 @@ func TestSoundFollowsTheVoyage(t *testing.T) {
 	if s := hear(world.ViewTypeMainMap); s.music != "set-sail" || s.bed != "sea" || !has(s, "gull") || s.bedGain <= idle.bedGain {
 		t.Errorf("sailing: %+v, furled: %+v", s, idle)
 	}
+	gs.cutter = newPatrol(gs.player.GetPos(), common.Flags[1])
+	if s := hear(world.ViewTypeMainMap); s.music != "chase" {
+		t.Errorf("chased by a patrol: %+v", s)
+	}
+	gs.sendHome()
+	if s := hear(world.ViewTypeMainMap); s.music != "set-sail" {
+		t.Errorf("a patrol sailing home: %+v", s)
+	}
+	gs.cutter = nil
 	for _, page := range []dockPage{dockPageMenu, dockPageMerchant, dockPageShipwright, dockPageFleet} {
 		gs.dockPage = page
 		if s := hear(world.ViewTypeDock); s.music != "" || s.bed != "harbour" || !has(s, "gull") || !has(s, "crash") || has(s, "creak") {

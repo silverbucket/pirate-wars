@@ -104,6 +104,22 @@ func drawHook(dst *ebiten.Image, x, y float32, ink color.Color) {
 	drawTriangle(dst, x-8, y-1, x-8, y+4, x-4, y+2, ink)
 }
 
+// drawChase rings the ship that is after you and points from it to your hull.
+func drawChase(dst *ebiten.Image, at, player image.Point, ring bool) {
+	if ring {
+		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 31, 4, colorBgDeep, true)
+		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 31, 2, colorDanger, true)
+	}
+	dx, dy := float64(player.X-at.X), float64(player.Y-at.Y)
+	if n := math.Hypot(dx, dy); n > 72 {
+		x, y := float32(dx/n), float32(dy/n)
+		a, b := float32(at.X)+x*33, float32(at.Y)+y*33
+		u, v := float32(player.X)-x*32, float32(player.Y)-y*32
+		drawDashedLine(dst, a, b, u, v, 8, 5, 2, colorDanger)
+		drawTriangle(dst, u, v, u-x*13-y*6, v-y*13+x*6, u-x*13+y*6, v-y*13-x*6, colorDanger)
+	}
+}
+
 func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
 	d := gs.pirateRange()
 	if d > sailRange {
@@ -122,23 +138,13 @@ func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
 	edge := d > hullRange || !at.In(area.Inset(24))
 	if edge {
 		at, _ = gs.edgePoint(p.Ship.GetPos(), image.Pt(118, 84))
-	} else if alarm {
-		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 31, 4, colorBgDeep, true)
-		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 31, 2, ink, true)
 	}
 	if alarm {
-		dx, dy := float64(player.X-at.X), float64(player.Y-at.Y)
-		if n := math.Hypot(dx, dy); n > 72 {
-			x, y := float32(dx/n), float32(dy/n)
-			a, b := float32(at.X)+x*33, float32(at.Y)+y*33
-			u, v := float32(player.X)-x*32, float32(player.Y)-y*32
-			drawDashedLine(dst, a, b, u, v, 8, 5, 2, ink)
-			drawTriangle(dst, u, v, u-x*13-y*6, v-y*13+x*6, u-x*13+y*6, v-y*13-x*6, ink)
-		}
+		drawChase(dst, at, player, !edge)
 	}
 	if d > hullRange {
 		at, _ := gs.farBoard(p.Ship)
-		s := sail{at: at, pos: p.Ship.GetPos(), title: title}
+		s := sail{at: at, pos: p.Ship.GetPos(), title: title, alarm: gs.pirateClosing()}
 		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
 		return
 	}

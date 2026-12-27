@@ -154,7 +154,7 @@ The documents were written in parallel. These rulings settle where they disagree
 | Clash | Ruling |
 | --- | --- |
 | Save a fight halfway, or restart it? | Restart from the setup. 01 has been changed to match. |
-| Customs fine: 8g or 16g? | 8g everywhere to start. Test 16g only if smuggling pays too well. |
+| Customs fine: 8g or 16g? | 8g everywhere to start, or a 16g bribe that keeps it quiet. |
 | Full crews look too expensive | A full brig costs about 19g a month and a sloop earns about 8g. They're not the same ship. 03's working brig carries about 24 hands, costs about 10g and aims to clear 16g after costs. A full 45 is a fighting choice. ES-4 and ES-5 must show that a raider with a full brig can break even. If not, lower the wage rate, not the hands. |
 | Letter pay: 11g in 05, about 7g in 03 | 03 owns it. Recalculate 05's first-session money table after ES-3. |
 | A replacement sloop: 40g in 03, a 60g debt in 05 | Both. Pay 40g now, or take the worn one and owe 60g. |

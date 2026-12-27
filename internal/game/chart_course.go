@@ -197,7 +197,7 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		title, hint = "Port closed", "Set course (N) to petition outside the harbour."
 	case port != nil:
 		title, hint = "Port marked", "Choose Estimate (V) to plan or Set course (N) to sail."
-		if note := gs.specialNote(port.GetID()); note != "" {
+		if note := gs.portNote(port, ". "); note != "" {
 			hint = note + ". Estimate (V) or set course (N)."
 		}
 	}

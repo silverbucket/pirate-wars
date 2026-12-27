@@ -191,12 +191,6 @@ func (gs *GameState) stranger() tavernGuest {
 		says:  "I’ll take those crates off you tonight. Nobody writes it down.",
 		offer: overlayAction{label: "Smuggle (R)", style: btnPrimary, do: gs.smuggle},
 	}
-	if gs.cutter != nil {
-		g.says = "Not with that cutter about."
-		g.means = []string{gs.cutter.name() + " is chasing you. The buyer won’t risk a deal."}
-		g.offer.disabled, g.offer.disabledReason = true, "The buyer won’t deal while you’re being chased."
-		return g
-	}
 	legal := gs.lotValue(*gs.dockTown.Market(), good)
 	net, _ := gs.debt.split(legal + contrabandPremium)
 	g.offer.label = fmt.Sprintf("Smuggle · %dg (R)", net)
@@ -204,7 +198,8 @@ func (gs *GameState) stranger() tavernGuest {
 	if cut := legal + contrabandPremium - net; cut > 0 {
 		g.means = append(g.means, fmt.Sprintf("%dg of that goes to your rescue debt.", cut))
 	}
-	g.means = append(g.means, fmt.Sprintf("Smuggling adds %d infamy. If customs catch you, the fine is up to %dg.", 10, cutterFine))
+	odds := fmt.Sprintf("Your chance of slipping past customs is %d%%. Infamy and a full hold make it harder, and a false floor makes it easier.", gs.slipChance())
+	g.means = append(g.means, odds, fmt.Sprintf("If they catch you, they keep the %s and you pay a fine or a bribe.", strings.ToLower(good.Label())))
 	return g
 }
 

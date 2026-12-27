@@ -35,7 +35,7 @@ func (gs *GameState) retirementReason() string {
 		return "Sail to an open port to retire."
 	case gs.portClosed(port):
 		return "This port is closed. Find another harbour."
-	case gs.cutter != nil:
+	case gs.chaser() != nil:
 		return "Lose the patrol before retiring."
 	}
 	return ""

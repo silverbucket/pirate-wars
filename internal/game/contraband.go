@@ -1,12 +1,14 @@
 package game
 
 import (
+	"fmt"
+
 	"pirate-wars/internal/economy"
 )
 
 const (
 	contrabandLot     = 3
-	contrabandPremium = 6
+	contrabandPremium = 15
 )
 
 // A transfer can close the offer even if the player buys the goods back.
@@ -28,10 +30,10 @@ func (gs *GameState) lotValue(market economy.TownMarket, good economy.Good) int 
 	return gold
 }
 
-// A letter no longer arranges this sale. Keep the settlement separate
-// for a future tavern agreement.
+// smuggle sells the lot to the stranger if you get it past customs. A deal
+// nobody sees costs you no infamy.
 func (gs *GameState) smuggle() {
-	if !gs.contrabandOpen || gs.dockTown == nil || gs.dockPage != dockPageTavern || gs.cutter != nil {
+	if !gs.contrabandOpen || gs.dockTown == nil || gs.dockPage != dockPageTavern {
 		return
 	}
 	good := gs.dockTown.Industry().Demand
@@ -42,21 +44,19 @@ func (gs *GameState) smuggle() {
 		gs.setNotice("No room for the payment.")
 		return
 	}
-	defer gs.recognizeAmbition(gs.careerProgress())
 	gs.contrabandOpen = false
+	if gs.offices.Smuggled == nil {
+		gs.offices.Smuggled = make(map[string]int)
+	}
+	gs.offices.Smuggled[gs.dockTown.GetID()] = gs.clock.CurrentTick()
+	if !gs.slipPast() {
+		gs.caughtSmuggling()
+		return
+	}
+	defer gs.recognizeAmbition(gs.careerProgress())
 	gross := contrabandPremium
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
 	paid := gs.creditSale(gross)
 	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid})
-	flag := gs.dockTown.GetFlag()
-	gs.addInfamy(flag, 10)
-	gs.knownCharge(gs.dockTown.GetID(), flag, 10)
-	gs.decideStanding(flag, -8, gs.dockTown.GetID())
-	gs.launchCustoms()
-	if gs.cutter != nil {
-		if gs.offices.Dispatched == nil {
-			gs.offices.Dispatched = make(map[string]bool)
-		}
-		gs.offices.Dispatched[gs.dockTown.GetID()] = true
-	}
+	gs.setNotice(fmt.Sprintf("You slipped past customs and got %dg", paid))
 }

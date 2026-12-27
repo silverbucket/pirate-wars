@@ -99,6 +99,8 @@ type voyageSave struct {
 	Cutter                   *entities.Navigation
 	ChaseTicks               int
 	PatrolFlag               string
+	ChaseHome                string       `json:",omitempty"`
+	ChaseFoe                 string       `json:",omitempty"`
 	Post                     *postAccount `json:",omitempty"`
 	LegacyLetter             bool         `json:",omitempty"`
 	Letter                   string
@@ -197,6 +199,7 @@ func (gs *GameState) snapshot() voyageSave {
 		s.Cutter = &nav
 		s.ChaseTicks = gs.cutter.ticks
 		s.PatrolFlag = gs.cutter.flag
+		s.ChaseHome, s.ChaseFoe = gs.cutter.home, gs.cutter.foe
 	}
 	return s
 }
@@ -411,32 +414,31 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.bounty = s.Bounty
 	gs.cancelTruceBounty() // Voyages saved before treaties may have a wartime posting.
-	if s.Cutter != nil {
+	switch idx := factionIndex(s.PatrolFlag); {
+	case s.Cutter == nil:
+		if s.ChaseTicks != 0 || s.PatrolFlag != "" || s.ChaseHome != "" || s.ChaseFoe != "" {
+			return nil, errInvalidVoyage
+		}
+	case s.PatrolFlag == "":
+		// Customs used to chase you at sea. A save from then lets you go.
+	default:
 		nav := *s.Cutter
-		if s.ChaseTicks < 0 || s.ChaseTicks >= chaseLimit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull {
-			return nil, errInvalidVoyage
-		}
-		if s.PatrolFlag != "" {
-			idx := factionIndex(s.PatrolFlag)
-			if idx < 0 || !gs.relations[idx].Patrolled {
+		limit := chaseLimit
+		if s.ChaseHome != "" {
+			limit = homeLimit
+			if gs.towns.GetByID(s.ChaseHome) == nil {
 				return nil, errInvalidVoyage
 			}
-			gs.cutter = newPatrol(nav.Position, common.Flags[idx])
-		} else {
-			if s.Notoriety < 1 {
-				return nil, errInvalidVoyage
-			}
-			gs.cutter = newCutter(nav.Position)
 		}
-		if gs.fleet.AtSea && gs.fleet.Position == nav.Position {
+		if s.ChaseTicks < 0 || s.ChaseTicks >= limit || !validPosition(nav.Position) || occupied.IsOccupied(nav.Position, cutterID) || nav.Progress >= 1 || nav.Speed > 1 || nav.Sail != sailing.SailFull ||
+			idx < 0 || s.ChaseHome == "" && !gs.relations[idx].Patrolled || gs.fleet.AtSea && gs.fleet.Position == nav.Position {
 			return nil, errInvalidVoyage
 		}
-		gs.cutter.ticks = s.ChaseTicks
-		if !gs.cutter.RestoreNavigation(nav) {
+		gs.cutter = newPatrol(nav.Position, common.Flags[idx])
+		gs.cutter.ticks, gs.cutter.home = s.ChaseTicks, s.ChaseHome
+		if !gs.cutter.RestoreNavigation(nav) || !gs.restorePatrolFoe(s.ChaseFoe) {
 			return nil, errInvalidVoyage
 		}
-	} else if s.ChaseTicks != 0 || s.PatrolFlag != "" {
-		return nil, errInvalidVoyage
 	}
 	if !gs.restoreNavy(s.Navy) {
 		return nil, errInvalidVoyage

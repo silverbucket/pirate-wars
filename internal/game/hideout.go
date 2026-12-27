@@ -61,7 +61,7 @@ func (gs *GameState) hideoutBlock() string {
 		return "Food locker full"
 	case gs.player.GetSail() != sailing.SailFurled || !gs.manual():
 		return "Take the helm and furl sails (3)"
-	case gs.cutter != nil:
+	case gs.chaser() != nil:
 		return "Lose the patrol first"
 	}
 	return ""

@@ -112,6 +112,13 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 	}
 	if foe.GetType() == "Pirate" {
 		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
+	} else if foe.GetType() == "Patrol" {
+		if foe.GetFlag() == gs.commission {
+			gs.spendCommission()
+			gs.record(logEntry{Event: "Letter void · Attacked the issuer"})
+		}
+		gs.cancelPetition(foe.GetFlag())
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Fought %s instead of surrendering · +%d infamy", foe.GetName(), resistInfamy))})
 	} else {
 		if foe.GetFlag() == gs.commission {
 			gs.spendCommission()
@@ -137,6 +144,9 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 	captain := rival{name: foe.GetName(), ship: "Merchant", skill: them.Skill, boards: them.Boards}
 	if them.Boards {
 		captain.ship = "Pirate"
+	}
+	if foe.GetType() == "Patrol" {
+		captain.ship = foe.GetFlag() + " patrol"
 	}
 	return newDuel(&duel{fight: fight, voyage: true, foe: captain})
 }
@@ -188,6 +198,9 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 	}
 	if foe.GetType() == "Pirate" {
 		them.Hands, them.Ready, them.Skill, them.Boards = 10, 10, 1, true
+	}
+	if foe.GetType() == "Patrol" {
+		them.Skill = patrolSkill
 	}
 	return rules.Setup{
 		Version: rules.SetupVersion, RulesID: rules.RulesID, EncounterID: id, Seed: h.Sum64(),
@@ -278,6 +291,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 		gs.finishRescueDuel(you.Outcome == rules.Afloat && them.Outcome != rules.Afloat)
 		gs.settlePirate(them.Outcome)
 	}
+	if report.Law {
+		gs.settlePatrol(foe, them.Outcome != rules.Afloat, you.Outcome != rules.Afloat)
+	}
 	name := foe.GetName()
 	lost := map[rules.Outcome]string{
 		rules.Sunk: "Sunk by " + name + " " + report.Place, rules.Struck: "Surrendered to " + name + " " + report.Place,
@@ -310,11 +326,15 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			hero.XP++
 		}
 		gs.learnFrom(victoryLesson)
-		if report.Pirate {
+		if report.Pirate || report.Law {
+			vessel := "pirate sloop"
+			if report.Law {
+				vessel = "patrol"
+			}
 			event := name + " struck their colours"
 			switch them.Outcome {
 			case rules.Sunk:
-				event = "Sank " + name + " and the pirate sloop"
+				event = "Sank " + name + " and the " + vessel
 			case rules.Captured:
 				event = "Boarded and took " + name + "’s sloop"
 			}
@@ -526,6 +546,13 @@ func (gs *GameState) restoreBattle() bool {
 			return false
 		}
 		gs.duel = gs.newBattle(raider.Ship)
+		return gs.duel != nil
+	}
+	if c := gs.cutter; c != nil && c.foe != "" && p.Fighting && p.ID == c.foe {
+		if gs.chaser() == nil || gs.course.Active || p.Mode != 0 || p.Waiting != 0 || gs.resting() || !common.IsPositionAdjacent(gs.player.GetPos(), c.GetPos()) {
+			return false
+		}
+		gs.duel = gs.newBattle(gs.npcs.GetByID(p.ID))
 		return gs.duel != nil
 	}
 	if !p.Fighting && p.Waiting == 0 {
