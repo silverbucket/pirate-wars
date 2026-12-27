@@ -22,12 +22,12 @@
 - The owner heard synthesized talk as ghostly and synthesized glasses as fake. The tavern now uses CC0 recordings of real pubs, pints, mugs and pours. The owner may still replace the crowd with their own recording.
 - The owner asked for a better music engine. The same tunes are now played by FluidSynth on recorded instruments, in place of the homemade ones. The players never need FluidSynth, because the game ships only MP3s.
 - All 12 loops, played past their join by the game's decoder, match their own start to within -20 dB and don't jump.
-- Scripted play with a real sound device, logged with the play tool's `volume:` step: title, help, a whole practice duel, port, shipwright, tavern, and out to sea. The songs, beds and single sounds changed where they should.
+- Scripted play with a real sound device, logged with the play tool's `volume:` step: title, help, a whole practice duel, port, shipwright, tavern, out to sea, and a pirate closing in. The songs, beds and single sounds changed where they should.
 - `go test ./...` and `make test-web` pass. The sound adds about 14 MB to every build.
 
 ## Not checked
 
 - The owner judged every song and scene from previews mixed at the game's own volumes. **Nobody has listened to ordinary play for ten minutes yet,** which the plan asks for before this merges.
-- The chase, victory, defeat, treasure and retirement songs, and chain and grape shot, have been tested in code but not in scripted play.
+- The victory, defeat, treasure and retirement songs, and chain and grape shot, have been tested in code but not in scripted play.
 - Sound in a browser, and frame rate there while it plays. Linux and Windows with sound, and the restart when a sound device fails.
 - Still to do from BD-4: captions, hits and splashes, and lowering the music under a turning-point line.

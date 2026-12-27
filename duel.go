@@ -53,8 +53,8 @@ type duel struct {
 	effects   []duelEffect
 	reports   []rules.Moment // every broadside you could hear
 	heard     int            // how many of them have been played
-	refusal   duelEffect // why the last order to fire was not obeyed
-	asking    bool       // surrender or fight on?
+	refusal   duelEffect     // why the last order to fire was not obeyed
+	asking    bool           // surrender or fight on?
 	scene     world.DuelScene
 	land      *world.DuelChart // nil on open water
 }
