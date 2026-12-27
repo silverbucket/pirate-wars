@@ -721,6 +721,9 @@ them back for free.
 At an officer’s home port, **L** on their page asks whether to part ways permanently.
 Choose **Keep aboard** or press **Esc** to cancel. **Y** confirms departure.
 
+You are at the top of the crew screen (**K**), with your officers below.
+At sea your face is beside the date. Your portrait always has a gold frame.
+
 Open an officer’s page from the crew screen (**K**) to follow what they
 want. **Space** shares supper, talks or settles their homecoming when the
 time comes. For the homecoming, return to their recruiting port, or any

@@ -83,27 +83,27 @@ func careerKeyMap() KeyMap {
 func (gs *GameState) careerScreen() overlayScreen {
 	c := &gs.company
 	title := "Career"
-	cause := fmt.Sprintf("You · Captain %s · Age %d", c.Captain, gs.captainAge())
+	cause := ""
 	if gs.ending == retiredCareer {
 		title = "Retired"
-		cause += " · " + gs.adjacentDockTown().GetName()
+		cause = gs.adjacentDockTown().GetName()
 	} else if gs.ending == lostCareer {
 		title = "Voyage lost"
 		if gs.captainLost {
-			cause += " · Died of wounds"
+			cause = "Died of wounds"
 		} else if gs.scene.Kind == defeatScene {
-			cause += " · " + gs.battleLoss(gs.scene.Battle).cause
+			cause = gs.battleLoss(gs.scene.Battle).cause
 		} else if gs.loss.months > 0 {
-			cause += " · " + gs.loss.cause
+			cause = gs.loss.cause
 		} else if gs.flagship.H <= 0 {
-			cause += " · Shipwreck"
+			cause = "Shipwreck"
 		} else {
-			cause += " · Desertion"
+			cause = "Desertion"
 		}
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   SEED %d", c.Profile.Background, gs.seed)},
-		{kind: rowCallout, height: 80, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: gs.ambitionStatus(), subtext: fmt.Sprintf("Letters %d · Favors %d · Infamy %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
+		{kind: rowCallout, height: 92, icon: gs.captainFace(), text: c.Captain, subtext: fmt.Sprintf("Captain (you)   ·   Age %d   ·   %s", gs.captainAge(), gs.ambitionStatus()), detail: fmt.Sprintf("Letters %d · Favors %d · Infamy %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "BANKED", value: fmt.Sprintf("%dg", gs.banked)},
@@ -120,11 +120,11 @@ func (gs *GameState) careerScreen() overlayScreen {
 	if gs.debt.Owed > 0 {
 		rows = append(rows, overlayRow{text: fmt.Sprintf("Rescue debt · %dg left", gs.debt.Owed)})
 	}
-	crew := overlayRow{kind: rowCallout, height: 80, icon: anchorIcon, text: "You sailed without officers", subtext: fmt.Sprintf("%d hands", c.Hands)}
+	crew := overlayRow{kind: rowCallout, height: 68, icon: anchorIcon, text: "You sailed without officers", subtext: fmt.Sprintf("%d hands", c.Hands)}
 	if h := c.spokesman(); h != nil {
 		crew.icon = portraitIcon + menuIcon(gs.face(h.Home+1))
-		crew.text = "Your crew · " + h.Name
-		crew.subtext = fmt.Sprintf("%s · %s · %d hands", h.trustLabel(c.Command.ID), officerCount(len(c.Officers)), c.Hands)
+		crew.text = fmt.Sprintf("Your crew · %s · %d hands", officerCount(len(c.Officers)), c.Hands)
+		crew.subtext = fmt.Sprintf("%s, %s · %s", h.Name, h.yourPost(), h.trustLabel(c.Command.ID))
 	}
 	rows = append(rows, crew)
 	if c.Former.Hero.Name != "" {

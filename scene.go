@@ -3,6 +3,7 @@ package main
 import (
 	"hash/fnv"
 	"image"
+	"image/color"
 	"maps"
 	"slices"
 	"strconv"
@@ -71,6 +72,7 @@ const (
 	sceneBottom      = 728
 	sceneTop         = 48
 	sceneFace        = 208
+	scenePlate       = 54 // Room for the name under a face.
 	sceneRow         = 48
 	sceneRowGap      = 9
 	sceneLineHeight  = 29
@@ -338,7 +340,7 @@ func (p scenePage) layout() sceneText {
 		height += sceneTallyHeight + 14
 	}
 	if p.face != 0 && len(p.choices) == 0 {
-		height = max(height, sceneFace)
+		height = max(height, sceneFace+scenePlate)
 	}
 	if n := len(p.choices); n > 0 {
 		height += 12 + n*(sceneRow+sceneRowGap)
@@ -420,8 +422,17 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 		r := image.Rect(sceneLeft, t.top+4, sceneLeft+sceneFace, t.top+4+sceneFace)
 		fillRect(dst, r.Inset(-3), menuInk)
 		gs.drawPortrait(dst, int(p.face-portraitIcon), r.Min.X, r.Min.Y, sceneFace)
-		fillRect(dst, r, nrgba(5, 19, 21, uint8(255*(1-alpha))))
-		strokeRect(dst, r.Inset(-3), colorBrass)
+		id := int(p.face - portraitIcon)
+		var edge color.Color = colorBrass
+		if id == gs.face(gs.company.Command.ID) {
+			edge = menuGold
+			strokeRect(dst, r.Inset(-4), edge)
+		}
+		strokeRect(dst, r.Inset(-3), edge)
+		if name, role := gs.whoseFace(id); name != "" {
+			drawPlate(dst, r.Add(image.Pt(0, scenePlate)), name, role, "", edge, nil)
+		}
+		fillRect(dst, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y+scenePlate), nrgba(5, 19, 21, uint8(255*(1-alpha))))
 	}
 	y += 6
 	for _, wrapped := range t.lines {
@@ -449,6 +460,21 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 	} else {
 		drawTextFace(dst, "Ctrl+Q  Quit", t.left, sceneBottom+24, gfx.FaceMedium(), colorTextMuted)
 	}
+}
+
+// whoseFace names the person in a portrait, so nobody mistakes an officer for
+// themselves. Your own always says "You", as it does on the quay.
+func (gs *GameState) whoseFace(id int) (name, role string) {
+	c := &gs.company
+	if id == gs.face(c.Command.ID) {
+		return "You", "Captain " + c.Captain
+	}
+	for i := range c.Officers {
+		if h := c.hero(i); id == gs.face(h.Home+1) {
+			return h.Name, sentence(h.yourPost())
+		}
+	}
+	return "", ""
 }
 
 func tallyFace(s string, width int) text.Face {

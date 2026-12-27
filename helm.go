@@ -116,6 +116,15 @@ func helmTurn(step int) image.Rectangle {
 	return image.Rect(cx-20, 115, cx+20, 169)
 }
 
+// drawYou keeps the captain in sight at sea.
+func (gs *GameState) drawYou(dst *ebiten.Image, r image.Rectangle) {
+	gs.drawPortrait(dst, gs.face(gs.company.Command.ID), r.Min.X, r.Min.Y, r.Dx())
+	tag := image.Rect(r.Min.X, r.Max.Y-15, r.Max.X, r.Max.Y)
+	fillRect(dst, tag, nrgba(6, 24, 29, 225))
+	drawTextCentered(dst, "YOU", r.Min.X+r.Dx()/2, tag.Min.Y+1, gfx.FaceMicro(), menuGold)
+	strokeRect(dst, r.Inset(-1), menuGold)
+}
+
 func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEntity) {
 	drawBoards(dst, sidePanelRect)
 	drawBoard(dst, image.Rect(sidePanelRect.Min.X, 524, sidePanelRect.Max.X, 623))
@@ -123,7 +132,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	cx := (x + right) / 2
 	s := gs.newShipStatus()
 	live := ViewType == world.ViewTypeMainMap
-	flagIcon.draw(dst, x, 6, 49)
+	gs.drawYou(dst, image.Rect(x, 7, x+48, 55))
 	drawTextFace(dst, gs.flagship.Specs().Name, x+56, 4, menuLabel, menuGold)
 	rate := fmt.Sprintf("Time ×%d", gs.travelRate)
 	if !live || gs.paused {

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"pirate-wars/cmd/economy"
+	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -63,9 +64,10 @@ func TestCrewPagesOpenAndCloseByKeyboard(t *testing.T) {
 		{"post from an officer", []string{"Enter", "P"}, postPage, 1},
 		{"change post", []string{"P"}, postPage, 1},
 		{"vacant post", []string{"Right", "Enter"}, postPage, 1},
-		{"captain by arrows", []string{"Down", "Enter"}, captainPage, 1},
+		{"captain by arrows", []string{"Up", "Enter"}, captainPage, 1},
+		{"back down to the posts", []string{"Up", "Down", "Enter"}, personPage, 1},
 		{"captain", []string{"C"}, captainPage, 1},
-		{"sloop", []string{"Left", "Enter"}, sloopPage, 1},
+		{"sloop", []string{"Left", "Left", "Enter"}, sloopPage, 1},
 		{"remembered", []string{"M"}, memorialPage, 1},
 		{"supper", []string{"Right", "Right", "Enter", "Space"}, supperPage, 2},
 	} {
@@ -143,6 +145,45 @@ func TestCrewPagesOpenAndCloseByPointer(t *testing.T) {
 	tapRect(r)
 	if ViewType != world.ViewTypeMainMap {
 		t.Fatal("still on the crew screen")
+	}
+}
+
+// You head the crew: above everybody, and bigger than any officer.
+func TestCaptainHeadsTheCrew(t *testing.T) {
+	gs := fullCrewVoyage(t)
+	gs.handleKeyPress("K")
+	cards := gs.crewCards(image.Rect(0, 0, overlayWidth-2*overlayPadding, gs.crewBoardHeight()))
+	you := cards[captainCard].rect
+	for i, card := range cards {
+		if i != captainCard && (card.rect.Min.Y < you.Max.Y || card.rect.Dx() >= you.Dx()) {
+			t.Errorf("card %d at %v is not below the captain at %v", i, card.rect, you)
+		}
+	}
+	var order []int
+	gs.crewIndex = captainCard
+	for range len(cards) {
+		order = append(order, gs.crewIndex)
+		gs.moveCrew("Right")
+	}
+	if !slices.Equal(order, []int{captainCard, 0, 1, 2, 3, 4, firstSpare}) || gs.crewIndex != captainCard {
+		t.Fatal("Right does not read the page from the top", order)
+	}
+	gs.moveCrew("Left")
+	if gs.crewIndex != firstSpare {
+		t.Fatal("Left does not wrap to the last card")
+	}
+	// Every figure has to fit beside the portrait.
+	room := (you.Dx()-captainSize-22)/4 - 8
+	for _, tc := range []struct{ food, wounded, sick, gold, arrears, morale int }{
+		{8, 0, 0, 500, 0, 100}, {0, 5, 5, 0, 99, 5}, {4, 0, 9, 9, 0, 30}, {1, 9, 0, 200, 99, 60},
+	} {
+		gs.stores.Food, gs.stores.Arrears, gs.stores.Morale = tc.food, tc.arrears, tc.morale
+		gs.company.Wounded, gs.company.Sick, gs.hold.Gold = tc.wounded, tc.sick, tc.gold
+		for _, cell := range gs.crewBand() {
+			if gfx.TextWidthFace(cell.detail, gfx.FaceMedium()) > room || gfx.TextWidthFace(cell.value, gfx.FaceTitle()) > room {
+				t.Errorf("%s does not fit %d pixels: %q, %q", cell.label, room, cell.value, cell.detail)
+			}
+		}
 	}
 }
 

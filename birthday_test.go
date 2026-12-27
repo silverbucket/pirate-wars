@@ -194,7 +194,7 @@ func TestLongCareersAndDeathsReload(t *testing.T) {
 	if _, err := s.restore(gs.logger); err == nil {
 		t.Fatal("accepted an impossible starting age")
 	}
-	if gs.company.Command.ID != 0 || !strings.Contains(gs.captainScreen().rows[0].subtext, "Age 50") || !strings.Contains(gs.careerScreen().subtitle, "Age 50") {
+	if gs.company.Command.ID != 0 || !strings.Contains(gs.captainScreen().rows[0].subtext, "Age 50") || !strings.Contains(gs.careerScreen().rows[1].subtext, "Age 50") {
 		t.Fatal("record shows the wrong age")
 	}
 	gs.company.Command.ID = 3
