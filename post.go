@@ -40,7 +40,7 @@ func (gs *GameState) letterPayout(j courierJob) int {
 	if j.legacy {
 		return j.reward
 	}
-	return max(1, j.reward-max(gs.post.Peak, gs.letterLoad()))
+	return max(1, j.reward-max(gs.post.Peak, gs.letterLoad())) + j.bonus
 }
 
 // Above the largest possible offer the fee can no longer change.
@@ -64,12 +64,12 @@ func (gs *GameState) restorePost(s *voyageSave) bool {
 		gs.post = p
 	}
 	if s.Letter == "" {
-		return gs.post.Peak == 0 && !s.LegacyLetter && s.Steps == 0 && s.LetterReward == 0 && s.LetterBroker == 0 && s.ContractDue == 0
+		return gs.post.Peak == 0 && !s.LegacyLetter && s.Steps == 0 && s.LetterReward == 0 && s.LetterBroker == 0 && s.LetterBonus == 0 && s.ContractDue == 0
 	}
-	if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 || s.LetterBroker < 0 || s.LetterBroker > lastHeroID+1 || s.ContractDue < 0 {
+	if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 || s.LetterBonus != 0 && s.LetterBonus != firstVisit || s.LetterBroker < 0 || s.LetterBroker > lastHeroID+1 || s.ContractDue < 0 {
 		return false
 	}
-	j := courierJob{destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}
+	j := courierJob{destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, bonus: s.LetterBonus, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}
 	if j.legacy {
 		// The earliest saves locked the signing officer in place until delivery.
 		oldRate := 8 + j.steps/10

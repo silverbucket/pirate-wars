@@ -676,14 +676,14 @@ their story.
 | Gunner | Guns load 6–15% faster in battle | You lead the guns |
 | Bosun | Uses a repair kit each month. Bigger port repairs cost 1 gold less | Nobody mends at sea |
 | First mate | Leads boarders, who fight 6–15% harder. Payday lifts morale 3 more. Trains hands faster. Takes over if you fall | The voyage ends with you |
-| Quartermaster | Heals 2–3 hands a month, improves meals, stocks food as you leave port and finds a second letter for a share. Hunger and missed pay cost less morale | One hand heals a month |
+| Quartermaster | Heals 2–3 hands a month, improves meals, stocks food as you leave port and finds a third letter for a share. Hunger and missed pay cost less morale | One hand heals a month |
 
 A sloop has room to fill three of the five posts, so each choice leaves
 something undone. Giving an officer a filled post swaps the two. An
 officer without a post stays aboard and keeps their history.
 
-A Quartermaster finds a second, longer letter at the quay. Press **O** to
-switch between the two before you accept one. The price shown already
+A Quartermaster finds a third letter at the quay. Press **O** to look through
+them before you accept one. The price shown already
 leaves out their share, and stays fixed if you change posts later. On
 delivery you and every officer with a post each earn 1 XP. A Navigator
 sails faster close hauled, by an amount that differs between officers.
@@ -779,6 +779,9 @@ Watch for loads that left here for the same port. **B** buys only. **N** buys
 and sails with a trained
 navigator when the route is clear. Reports age while you sail.
 
+The harbourmaster offers two letters, a short one and a long one, and never
+one back to the port you just left. The long one goes somewhere you've never
+docked, for 2g more, or to the port you've been away from longest.
 Press **J** to accept one letter and mark its destination. Dock at the named
 port to collect payment. The post starts with 10g and replenishes 7g per month
 up to 10g across all ports. Signing reserves the full offer, including any

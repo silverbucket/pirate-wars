@@ -103,7 +103,7 @@ func (gs *GameState) postWork(post assignment, h *officer) string {
 		}
 		return work + " Too hurt to take over."
 	case quartermaster:
-		return fmt.Sprintf("Heals %d hands a month. Finds a second letter for a %dg share.", h.treatmentRate(), h.Share)
+		return fmt.Sprintf("Heals %d hands a month. Finds a third letter for a %dg share.", h.treatmentRate(), h.Share)
 	}
 	return "Off watch. Give them a post to put them to work."
 }

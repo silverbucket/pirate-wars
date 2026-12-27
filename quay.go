@@ -176,7 +176,11 @@ func (gs *GameState) quayScreen() overlayScreen {
 				about = capitalized(gs.letterPassage.span()) + " at sea"
 			}
 			add(dockPageMenu, letterIcon, "A letter for "+port, about+" · −1g per crate at peak, min 1g.", "Take it (J)", gs.takeLetter)
-			rows[len(rows)-1].badge = fmt.Sprintf("+%dg", gs.letterPayout(gs.job))
+			row := &rows[len(rows)-1]
+			row.badge = fmt.Sprintf("+%dg", gs.letterPayout(gs.job))
+			if gs.company.Deliveries > 0 && len(gs.otherLetters()) > 0 {
+				row.buttons = append([]overlayAction{{label: "Other (O)", style: btnInfo, do: gs.switchLetter}}, row.buttons...)
+			}
 		} else {
 			rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: letterIcon, text: "Letter aboard for " + port, subtext: fmt.Sprintf("Worth %dg when you arrive.", gs.letterPayout(gs.job))})
 		}

@@ -301,10 +301,10 @@ func TestSecondLetterFollowsTheQuartermaster(t *testing.T) {
 	givePost(gs, 1, quartermaster)
 	press("Enter")
 	local := gs.job
-	press("O")
+	press("O", "O")
 	theirs := gs.job
 	if theirs.broker != c.hero(1).Home+1 {
-		t.Fatal("no second letter")
+		t.Fatal("no third letter")
 	}
 	for _, row := range gs.courierRows() {
 		for _, b := range row.buttons {
@@ -327,13 +327,13 @@ func TestSecondLetterFollowsTheQuartermaster(t *testing.T) {
 	if c.holder(quartermaster) == nil || gs.job != local {
 		t.Fatal("came back without the free post")
 	}
-	press("O")
+	press("O", "O")
 	if gs.job != theirs {
 		t.Fatal("their letter did not come back with them")
 	}
 	press("O", "Escape")
 	givePost(gs, 1, quartermaster) // The other officer moved up a place.
-	press("Enter", "O")
+	press("Enter", "O", "O")
 	if gs.job.reward != theirs.reward-2 {
 		t.Fatalf("a new Quartermaster should keep their own share: %+v", gs.job)
 	}
