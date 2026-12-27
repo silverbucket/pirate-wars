@@ -64,8 +64,8 @@ func (gs *GameState) witnessDemand(d Deed) {
 	for i := range ships {
 		see(&ships[i])
 	}
-	if gs.pirate != nil {
-		see(gs.pirate.Ship)
+	for _, p := range gs.pirates {
+		see(p.Ship)
 	}
 	gs.navyWitness(&r, victim)
 	gs.mail.Reports = append(gs.mail.Reports, r)

@@ -42,7 +42,10 @@ var (
 )
 
 type GameState struct {
-	pirateRoute              *pirateRoute
+	pirateRoutes             map[string]*pirateRoute // Ways home to each port they use.
+	pirates                  []*pirateState
+	quiet                    []quietWater
+	pirateCount              int
 	pirate                   *pirateState
 	diversion                diversionOffer
 	retryDue                 int
@@ -216,7 +219,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 	gs.startingBerth = gs.player.GetPos()
 	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
 	gs.news = npc.OpenNews(gs.towns, 0)
-	gs.launchPirate()
+	gs.launchPirates()
 	gs.surveyAround(gs.player.GetPos())
 	return gs
 }
@@ -297,7 +300,7 @@ func (gs *GameState) worldTick() {
 	gs.calendarAndMarkets()
 	if ashore {
 		gs.resolveSailingTick()
-		gs.pirateContact()
+		gs.eachPirate(func(*pirateState) { gs.pirateContact() })
 		if !gs.fleet.following() {
 			gs.fleetTick()
 		}
@@ -346,7 +349,7 @@ func (gs *GameState) worldTick() {
 	} else if !gs.checkMutiny() {
 		gs.checkLoss()
 	}
-	gs.pirateContact()
+	gs.eachPirate(func(*pirateState) { gs.pirateContact() })
 	if !gs.settings.ReducedMotion {
 		gs.world.AdvanceAnimation()
 	}
@@ -359,8 +362,10 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	if gs.navyRange() <= hullRange {
 		visible = append(visible, gs.navy)
 	}
-	if gs.pirateRange() <= hullRange {
-		visible = append(visible, gs.pirate.Ship)
+	for _, p := range gs.pirates {
+		if gs.rangeToPirate(p) <= hullRange {
+			visible = append(visible, p.Ship)
+		}
 	}
 	for i := range list {
 		visible = append(visible, &list[i])
@@ -495,7 +500,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeExamine {
 		gs.drawViewportPortLabels(screen, harbourPort)
 		gs.drawNavySight(viewport)
-		gs.drawPirateSight(viewport)
+		gs.eachPirate(func(*pirateState) { gs.drawPirateSight(viewport) })
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawSightings(viewport)
@@ -710,7 +715,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 	gs.drawChartCourse(screen, mapRect)
 	gs.drawChests(screen, mapRect)
-	gs.drawPirateMark(screen, mapRect)
+	gs.eachPirate(func(*pirateState) { gs.drawPirateMark(screen, mapRect) })
 	if gs.fleet.Destination != "" {
 		pt := project(gs.fleet.Position)
 		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 6, colorBgDeep, true)

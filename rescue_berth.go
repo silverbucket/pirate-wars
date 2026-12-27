@@ -18,8 +18,8 @@ func (gs *GameState) rescueBerth() (*town.Town, common.Coordinates) {
 	if gs.navy != nil {
 		occupied[gs.navy.GetPos()] = true
 	}
-	if gs.pirate != nil {
-		occupied[gs.pirate.Ship.GetPos()] = true
+	for _, p := range gs.pirates {
+		occupied[p.Ship.GetPos()] = true
 	}
 	for _, n := range gs.npcs.GetList() {
 		occupied[n.GetPos()] = true

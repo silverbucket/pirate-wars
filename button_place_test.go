@@ -144,14 +144,14 @@ func TestPortButtonsHoldStill(t *testing.T) {
 		t.Fatal("the fixture needs a rumour about a port")
 	}
 	offer := func(label string) string {
-		for _, prefix := range []string{"Mark on chart", "Plot wreck", "Take it", "Smuggle"} {
+		for _, prefix := range []string{"Mark on chart", "Plot wreck", "Take it", "Smuggle", "Nothing to take"} {
 			if strings.HasPrefix(label, prefix) {
 				return "Offer"
 			}
 		}
 		return label
 	}
-	turns := []string{"P", "Right", "W", "Right", "I", "Right", "3", "1"}
+	turns := []string{"P", "Right", "W", "Right", "Right", "I", "Right", "4", "1"}
 	steadyButtons(t, gs, "tavern", len(turns), func(i int) { gs.handleKeyPress(turns[i]) }, offer)
 	if !gs.company.hasGlass() || gs.markedLead != gs.tavernRumor {
 		t.Fatal("the tavern visit skipped an offer")

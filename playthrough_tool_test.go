@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	rules "pirate-wars/cmd/battle"
+	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/world"
 
@@ -27,7 +28,9 @@ import (
 //
 // Steps are a key name, wait:frames, ticks:n of the sailing
 // clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
-// many tiles away, loyal for three trusting officers, bounty to put a price on the nearest sail, or shot:name.
+// many tiles away, raid:i to stand laden five tiles downwind of
+// pirate i (0 is Crane) with the hull they look for, loyal for three trusting
+// officers, bounty to put a price on the nearest sail, or shot:name.
 type playthrough struct {
 	*GameState
 	steps      []string
@@ -97,6 +100,24 @@ func (p *playthrough) Update() error {
 			p.company.hero(i).PayTrust, p.company.hero(i).XP = 3, 2
 		}
 		p.company.Officers[1].Post, p.company.Officers[2].Post = gunner, bosun
+	case "raid":
+		var i int
+		fmt.Sscan(arg, &i)
+		if p.pirates[i].Way == prefersWeak {
+			p.flagship.H = 40
+		}
+		from, taken := p.pirates[i].Ship.GetPos(), p.buildOccupancy()
+		for d := range common.Facing(8) {
+			at := from
+			for range 5 {
+				at = common.AddDirection(at, common.FacingToDelta((p.wind.Facing+d)%8))
+			}
+			if p.world.InOcean(at) && p.openWater(from, at) && !p.sheltered(at) && !taken.IsOccupied(at, "") {
+				p.player.SetPos(at)
+				p.hold.Cargo.Set(economy.GoodRum, 12)
+				break
+			}
+		}
 	case "bounty":
 		p.bounty = bounty{Ship: p.sighted.sails[0].id}
 	case "shot":

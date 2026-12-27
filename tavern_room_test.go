@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/gfx"
@@ -91,17 +92,17 @@ func TestTavernByPointer(t *testing.T) {
 
 	// The fisher keeps their seat for the visit and is gone by the next.
 	gs.handleKeyPress("T")
-	if len(gs.tavernGuests()) != 3 {
+	if len(gs.tavernGuests()) != 4 {
 		t.Fatal("the fisher left during your visit")
 	}
 	port := gs.dockTown
 	gs.closeDock()
 	gs.enterDock(port)
 	gs.openTavern()
-	if len(gs.tavernGuests()) != 2 || gs.tavernTalk().seat != barkeepSeat {
+	if len(gs.tavernGuests()) != 3 || gs.tavernTalk().seat != barkeepSeat {
 		t.Fatalf("a new visit seats %+v", gs.tavernGuests())
 	}
-	gs.handleKeyPress("3")
+	gs.handleKeyPress("4")
 	gs.handleKeyPress("I")
 	if gs.tavernTalk().seat != barkeepSeat {
 		t.Fatal("talked to an empty seat")
@@ -113,7 +114,7 @@ func TestTavernByKeys(t *testing.T) {
 	for _, step := range []struct {
 		key  string
 		seat tavernSeat
-	}{{"Right", sailorSeat}, {"Right", fisherSeat}, {"Right", barkeepSeat}, {"Left", fisherSeat}, {"2", sailorSeat}, {"I", fisherSeat}, {"W", sailorSeat}, {"P", barkeepSeat}} {
+	}{{"Right", sailorSeat}, {"Right", traderSeat}, {"Right", fisherSeat}, {"Right", barkeepSeat}, {"Left", fisherSeat}, {"2", sailorSeat}, {"I", fisherSeat}, {"W", sailorSeat}, {"P", barkeepSeat}} {
 		gs.handleKeyPress(step.key)
 		if got := gs.tavernTalk().seat; got != step.seat {
 			t.Fatalf("%s turned to seat %d, want %d", step.key, got, step.seat)
@@ -142,6 +143,12 @@ func TestTavernQuietAndCrowded(t *testing.T) {
 	gs.tavernRumor = tavern.PickRumor(gs.economyCfg, nil, nil, gs.dockTown, nil, 0)
 	gs.localWreck().recovered = true
 	gs.company.Spyglass = 1
+	gs.quiet = []quietWater{{Beaten: "Silas Crane", Ports: gs.pirates[0].Ports}}
+	if g, ok := gs.pirateTalk(); !ok || !strings.Contains(g.says, "Silas Crane is beaten") {
+		t.Fatalf("nobody says the pirate is beaten: %+v", g)
+	}
+	checkTavern(t, gs)
+	gs.pirates, gs.quiet = nil, nil
 	if g := gs.tavernTalk(); len(gs.tavernGuests()) != 1 || !g.offer.disabled || g.hook != "Has no news today" {
 		t.Fatal("only the barkeep should be here, with nothing to mark")
 	}
@@ -151,7 +158,7 @@ func TestTavernQuietAndCrowded(t *testing.T) {
 	gs.hold.Cargo.Add(good, contrabandLot)
 	gs.contrabandOpen = true
 	checkTavern(t, gs)
-	gs.handleKeyPress("4")
+	gs.handleKeyPress("5")
 	gs.handleKeyPress("R")
 	if gs.contrabandOpen || gs.hold.Cargo.Amount(good) != 0 || gs.notoriety != 10 {
 		t.Fatal("the stranger did not take the crates")

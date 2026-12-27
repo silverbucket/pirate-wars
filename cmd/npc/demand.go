@@ -72,11 +72,11 @@ func (n *Npc) GrantPassage(captain int) bool {
 }
 
 // PayPirate marks this shipment separately from a player's prize.
-func (n *Npc) PayPirate(room int) int {
-	if n.response != NoDemand || n.traderAmount < 2 || room <= 0 {
+func (n *Npc) PayPirate(asked int) int {
+	if n.response != NoDemand || n.traderAmount < 2 || asked <= 0 {
 		return 0
 	}
-	taken := min(room, n.traderAmount/2)
+	taken := min(asked, n.traderAmount/2)
 	n.traderAmount -= taken
 	n.response = Robbed
 	return taken

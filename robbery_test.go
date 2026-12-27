@@ -123,3 +123,15 @@ func TestRobberyReplay(t *testing.T) {
 		}
 	}
 }
+
+func TestWeakHunterTakesAThirdOfATrader(t *testing.T) {
+	gs := robberyCrossing(t, 6, false)
+	gs.pirate.Way = prefersWeak
+	n := gs.npcs.GetByID(gs.pirate.Target)
+	for range signalTicks {
+		gs.processTick()
+	}
+	if n.Response() != npc.Robbed || n.TraderAmount() != 4 || gs.pirate.Cargo[economy.GoodCloth] != 2 {
+		t.Fatalf("took %v and left %d of 6 (%v)", gs.pirate.Cargo, n.TraderAmount(), n.Response())
+	}
+}

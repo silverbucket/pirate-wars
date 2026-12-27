@@ -22,8 +22,7 @@ func TestTraderReplay(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	// Replay the pre-pirate traffic baseline without an extra hull in its lane.
-	gs.pirate = nil
-	gs.npcs.SetPirate(nil)
+	onlyPirate(gs, nil)
 	for block, want := range []string{
 		"0333159252cd281fd3996ba3",
 		"633d5598b6fc0fd7dbca568a",

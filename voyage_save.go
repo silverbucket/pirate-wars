@@ -37,6 +37,7 @@ type voyageSave struct {
 	News          npc.News              `json:",omitempty"`
 	Sightings     map[string]npc.Report `json:",omitempty"`
 	Pirate        *pirateSave           `json:",omitempty"`
+	Hooks         *pirateRoster         `json:",omitempty"`
 	Debt          rescueDebt            `json:",omitzero"`
 	Wreckage      lostCargo             `json:",omitzero"`
 	ChartSeed     uint64
@@ -122,7 +123,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
 		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings),
-		Pirate: gs.savePirate(), Navy: gs.saveNavy(),
+		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
@@ -346,14 +347,14 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	occupied := gs.buildOccupancy()
-	if !gs.restorePirate(s.Pirate) {
+	if !gs.restorePirates(s.Pirate, s.Hooks) {
 		return nil, errInvalidVoyage
 	}
 	if len(occupied) != 1+len(s.Traders) {
 		return nil, errInvalidVoyage
 	}
-	if gs.pirate != nil {
-		occupied[common.CoordToKey(gs.pirate.Ship.GetPos())] = gs.pirate.Ship.GetID()
+	for _, p := range gs.pirates {
+		occupied[common.CoordToKey(p.Ship.GetPos())] = p.Ship.GetID()
 	}
 	for _, id := range []string{s.Alongside, s.Hailed} {
 		if id != "" && gs.npcs.GetByID(id) == nil {
@@ -552,8 +553,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.waitPort, gs.retryDue = s.WaitPort, s.RetryDue
 	gs.paused = true
-	if s.Pirate == nil {
-		gs.launchPirate()
+	if s.Hooks == nil {
+		gs.launchPirates()
 	}
 	return gs, nil
 }

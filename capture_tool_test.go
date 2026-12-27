@@ -427,13 +427,14 @@ func TestMain(m *testing.M) {
 			},
 			{name: "05-tavern-sailor", setup: func(gs *GameState) { tavernScene(gs, base(), "2") }},
 			{name: "05-tavern-plotted", setup: func(gs *GameState) { tavernScene(gs, base(), "W") }},
-			{name: "05-tavern-fisher", setup: func(gs *GameState) { tavernScene(gs, base(), "3") }},
+			{name: "05-tavern-fisher", setup: func(gs *GameState) { tavernScene(gs, base(), "4") }},
+			{name: "05-tavern-trader", setup: func(gs *GameState) { tavernScene(gs, base(), "3") }},
 			{name: "05-tavern-given", setup: func(gs *GameState) { tavernScene(gs, base(), "I") }},
 			{name: "05-tavern-stranger", setup: func(gs *GameState) {
 				tavernScene(gs, base())
 				gs.contrabandOpen = true
 				gs.hold.Cargo.Add(gs.dockTown.Industry().Demand, contrabandLot)
-				gs.handleKeyPress("4")
+				gs.handleKeyPress("5")
 			}},
 			{
 				name: "06-shipwright",

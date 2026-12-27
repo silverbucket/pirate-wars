@@ -30,26 +30,34 @@ func (m *GameState) resolveSailingTick() {
 		player = npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.hold.Cargo.Total(), m.hold.Cargo.Capacity())
 	}
 	m.npcs.Decide(player, battle)
-	turned := m.pirateOrder(player)
-	if p := m.pirate; p != nil && p.Mode == "signal" {
-		m.npcs.GetByID(p.Target).Signal()
-	}
+	var turned *pirateState
+	m.eachPirate(func(p *pirateState) {
+		if m.pirateOrder(player) {
+			turned = p
+		}
+		if p.Mode == "signal" {
+			m.npcs.GetByID(p.Target).Signal()
+		}
+	})
 	occupancy := m.buildOccupancy()
 	var before float64
-	if !turned && !ashore && !m.resting() {
+	if turned == nil && !ashore && !m.resting() {
 		before = m.moveFlagship(occupancy, m.wind.Facing != previousWind)
 	}
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle, m.news, m.clock.CurrentTick())
-	if p := m.pirate; p != nil && m.rest.Ship != p.Ship.GetID() && !turned && !(p.Running && p.Elapsed < castOffTicks) {
-		m.movePirate(occupancy)
-	}
+	m.eachPirate(func(p *pirateState) {
+		if m.rest.Ship != p.Ship.GetID() && p != turned && !(p.Running && p.Elapsed < castOffTicks) {
+			m.movePirate(occupancy)
+		}
+	})
 	m.exchangeMail(m.npcs.PortCalls())
 	m.navyTick()
 	if m.navy != nil {
 		occupancy = m.buildOccupancy()
 	}
 	m.expireReceipts()
-	m.traderContact()
+	m.eachPirate(func(*pirateState) { m.traderContact() })
+	m.succeedPirates()
 	m.checkBounty(ashore || bountyVisible) // Expire unloaded shipments, suppress sightings ashore.
 	if !ashore && !m.resting() {
 		m.resolveContacts(before, occupancy)
@@ -93,8 +101,8 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 	if m.navy != nil {
 		ships[navyID] = m.navy.GetPos()
 	}
-	if m.pirate != nil {
-		ships[m.pirate.Ship.GetID()] = m.pirate.Ship.GetPos()
+	for _, p := range m.pirates {
+		ships[p.Ship.GetID()] = p.Ship.GetPos()
 	}
 	if m.months.remaining == 0 {
 		ships[m.player.GetID()] = m.player.GetPos()
@@ -146,7 +154,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 			m.setNotice("Trading sloop alongside · Give way")
 			return
 		}
-		if occupantID == navyID || occupantID == cutterID || m.pirate != nil && occupantID == m.pirate.Ship.GetID() {
+		if occupantID == navyID || occupantID == cutterID || m.pirateNamed(occupantID) != nil {
 			return
 		}
 		m.alongsideNpcID = occupantID

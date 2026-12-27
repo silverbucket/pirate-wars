@@ -209,7 +209,7 @@ func (gs *GameState) trafficBlocks(at common.Coordinates) bool {
 	if gs.navy != nil && (gs.navy.GetPos() == at || gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.navy.GetPos())) {
 		return true
 	}
-	if gs.pirate != nil && gs.pirate.Ship.GetPos() == at {
+	if gs.pirateAt(at) {
 		return true
 	}
 	if gs.cutter != nil && (gs.cutter.GetPos() == at || gs.course.Order == "Avoid" && common.IsPositionAdjacent(at, gs.cutter.GetPos())) {

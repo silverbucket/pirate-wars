@@ -6,72 +6,9 @@ import (
 
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/economy"
-	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
 	"pirate-wars/cmd/town"
 )
-
-// Count both directions of each actual trading route. Prefer the busiest
-// crossing beyond home waters, then the one nearest the starting berth.
-func (gs *GameState) launchPirate() {
-	routes := make(map[[2]string]int)
-	for _, n := range gs.npcs.GetList() {
-		p := n.Passage()
-		a, b := p.Origin, p.Destination
-		if a > b {
-			a, b = b, a
-		}
-		routes[[2]string{a, b}]++
-	}
-	ports := gs.towns.GetTowns()
-	var from, to *town.Town
-	best, nearest := 0, math.MaxInt
-	for i := range ports {
-		a := &ports[i]
-		if gs.zoneAt(a.GetPos()) == homeWaters {
-			continue
-		}
-		for j := range ports {
-			b := &ports[j]
-			if a.GetID() >= b.GetID() || gs.zoneAt(b.GetPos()) == homeWaters {
-				continue
-			}
-			n := routes[[2]string{a.GetID(), b.GetID()}]
-			d := min(tilesApart(a.GetPos(), gs.startingBerth), tilesApart(b.GetPos(), gs.startingBerth))
-			if n > best || n == best && d < nearest {
-				from, to, best, nearest = a, b, n, d
-			}
-		}
-	}
-	if from == nil {
-		return
-	}
-	// A chart without a Pirate flag still has fences in pirate waters.
-	home := from
-	for i := range ports {
-		p := &ports[i]
-		if p.GetFlag() == "Pirate" {
-			if home.GetFlag() != "Pirate" || tilesApart(p.GetPos(), from.GetPos()) < tilesApart(home.GetPos(), from.GetPos()) {
-				home = p
-			}
-		} else if home.GetFlag() != "Pirate" && gs.zoneAt(p.GetPos()) == pirateWaters {
-			home = p
-		}
-	}
-	occupied := gs.buildOccupancy()
-	for _, tile := range from.GetPositions() {
-		for _, d := range common.Directions {
-			at := common.AddDirection(tile, d)
-			if !gs.world.InOcean(at) || occupied.IsOccupied(at, "") {
-				continue
-			}
-			n := npc.NewPirate(gs.shipIDs.Next(), at)
-			gs.pirate = &pirateState{Ship: n, Ports: [2]string{to.GetID(), from.GetID()}, Home: home.GetID(), Mode: "cruise", SightTick: -1}
-			gs.npcs.SetPirate(n)
-			return
-		}
-	}
-}
 
 func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 	p := gs.pirate
@@ -98,7 +35,7 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 		}
 		if dest.Alongside(from) {
 			if len(gs.mail.Reports) > 0 {
-				gs.npcs.PirateCall(dest.GetID())
+				gs.npcs.PirateCall(n.GetID(), dest.GetID())
 			}
 			if p.Mode == "return" {
 				for _, good := range economy.AllGoods {
@@ -174,15 +111,17 @@ func (gs *GameState) huntStep(occupied sailing.Occupancy, cfg sailing.Config) (c
 // needs a downhill step to a berth, even on the far side of a cape.
 // Distances depend only on the coast and can be rebuilt after a reload.
 type pirateRoute struct {
-	port     *town.Town
 	distance [common.WorldRows * common.WorldCols]int32
 }
 
 func (gs *GameState) piratePortStep(from common.Coordinates, port *town.Town, occupied sailing.Occupancy, cfg sailing.Config) (common.Coordinates, bool) {
-	r := gs.pirateRoute
-	if r == nil || r.port != port {
-		r = &pirateRoute{port: port}
-		gs.pirateRoute = r
+	r := gs.pirateRoutes[port.GetID()]
+	if r == nil {
+		r = new(pirateRoute)
+		if gs.pirateRoutes == nil {
+			gs.pirateRoutes = make(map[string]*pirateRoute)
+		}
+		gs.pirateRoutes[port.GetID()] = r
 		frontier := slices.Clone(port.GetPositions())
 		var next []common.Coordinates
 		for dist := int32(1); len(frontier) > 0; dist++ {

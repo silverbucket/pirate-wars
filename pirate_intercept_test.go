@@ -12,8 +12,7 @@ func TestDivertPirateBeforeRobbery(t *testing.T) {
 	gs := pirateReach(t)
 	p := gs.pirate
 	merchant := stageShipment(t, gs, &gs.towns.GetTowns()[0], at(61, 31), "English", economy.GoodRum, 6)
-	gs.pirate = p
-	gs.npcs.SetPirate(p.Ship)
+	onlyPirate(gs, p)
 	p.Mode, p.Target = "close", merchant.GetID()
 	p.Ship.SetPos(at(62, 30))
 	gs.traderContact()

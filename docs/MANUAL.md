@@ -51,7 +51,8 @@ pays 1g for a port they've no recent word of, up to 2g a visit.
 In the tavern, talk to whoever has something for you. Click them, press
 their number or use **← / →**. The barkeep only knows ships that left from
 there and prices the port has heard. **P** marks the port they name on your
-chart. An old sailor may know of a wreck, and **W** plots a course to it. Until
+chart. An old sailor may know of a wreck, and **W** plots a course to it. A trader tells you where
+a pirate hunts and how they work, or that one is beaten. Until
 you own a spyglass, a fisher gives you one with **I**.
 
 ## Merchant demands
@@ -72,7 +73,7 @@ unlicensed demand. The trader’s flag takes 12 standing when it hears.
 An attack adds 20 infamy on filing and costs 18 standing on receipt.
 Ships carry decisions between ports, so two harbours can disagree.
 
-Save a trader from Crane to earn 20 regard and 12 standing with their
+Save a trader from a pirate to earn 20 regard and 12 standing with their
 flag. At +20 a friend can send a ration once a year when hailed, even if
 their ports are shut. Releasing cargo earns 10 regard once a year.
 Taking cargo costs 25. At −20 you have a personal enemy.
@@ -108,9 +109,9 @@ Look for the anchor pennant. At +60 standing, a state and its current
 defensive partner can send a ship to your aid. A hostile harbour will
 still turn you away. Check **Flags (F)** for the next alliance change.
 
-When Crane gives chase, steer towards a friendly harbour. The watch needs
+When a pirate gives chase, steer towards a friendly harbour. The watch needs
 a clear view of both ships within nine tiles of its station and a free
-berth to launch. Get within four tiles of the patrol to shake him off.
+berth to launch. Get within four tiles of the patrol to shake them off.
 The escort follows for up to 60 ticks within station waters. It cannot
 join a duel already underway.
 
@@ -138,17 +139,29 @@ she closes. By the time you can read her flag she is usually in view. At most
 three show. The lookout also watches for a **Hunt** order, a bounty or a
 captain you once sent home.
 
-Watch for the **hook pennant**. Outside home harbour patrols, Silas Crane
-hunts ships at least a quarter full. When he turns for you, sailing pauses.
-Follow the red line to his sloop. Steer away, set full sail with **1** and
-press **Space** to resume. If he gets alongside, **G** gives him the cargo
-he names, **F** fights him, and **R** buys two seconds to get moving once
-you resume. If he catches you again, you fight.
+Watch for the **hook pennant**. Three pirates hunt ships at least a quarter
+full. Home waters are safe. Taverns say where each one hunts and how they work.
 
-If Crane signals a trader, get alongside **Crane** and press **H** or click
-**Fight pirate** to defend the shipment. You have two seconds at normal
+* **Silas Crane** sails the busiest lane and takes half your cargo.
+* One sails pirate waters, asks nothing and **boards on contact**.
+* One sails the next busiest lane and takes a third, but only from a damaged
+  ship or one with fewer than ten hands fit to work. They leave a sound ship
+  with a full crew alone.
+
+When a pirate turns for you, sailing pauses. Follow the red line to their
+sloop. Steer away, set full sail with **1** and press **Space** to resume. If
+they get alongside and name a price, **G** gives them the cargo, **F** fights
+them, and **R** buys two seconds to get moving once you resume. If they catch
+you again, you fight. Only one pirate chases you at a time.
+
+Beat a pirate and their waters stay quiet for six months. Then a new captain
+takes over, with a new name and one of the three ways of working. The taverns
+tell you who.
+
+If a pirate signals a trader, get alongside **the pirate** and press **H** or
+click **Fight pirate** to defend the shipment. You have two seconds at normal
 speed. Watch from close by and **G** opens the log after the encounter.
-The trader delivers what remains. Crane sells his share at his own port.
+The trader delivers what remains. Pirates sell their share at their own port.
 
 ### Practice duel
 

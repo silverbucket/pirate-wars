@@ -14,7 +14,7 @@ func (gs *GameState) toll() [3]int {
 	for _, n := range gs.pirate.Cargo {
 		room -= n
 	}
-	left := min(room, gs.hold.Cargo.Total()/2)
+	left := min(room, gs.pirateShare())
 	for left > 0 {
 		var largest economy.Good
 		count := 0
@@ -30,6 +30,10 @@ func (gs *GameState) toll() [3]int {
 		left -= offer[largest]
 	}
 	return offer
+}
+
+func (gs *GameState) pirateShare() int {
+	return gs.pirate.share(gs.hold.Cargo.Total())
 }
 
 func tollText(offer [3]int) string {
@@ -65,7 +69,7 @@ func (gs *GameState) answerPirate(key string) {
 		msg := "Gave " + tollText(offer) + " to " + p.Ship.GetName()
 		gs.record(logEntry{Event: logEvent(msg)})
 		gs.releasePirate()
-		gs.setNotice(msg + " · Crane turns for home")
+		gs.setNotice(msg + " · " + p.surname() + " turns for home")
 	case "R":
 		p.Mode, p.Running, p.Elapsed = "close", true, 0
 		gs.setNotice("Set sail and steer · Space to run. Caught again means battle.")
@@ -83,7 +87,11 @@ func (gs *GameState) tollScreen() overlayScreen {
 			detail += " · Short on " + g.String() + " for your contract"
 		}
 	}
-	rows := []overlayRow{{kind: rowCallout, icon: skullIcon, text: "“Half your hold. Keep the other half afloat.”", subtext: "Hook pennant · Pirate sloop · " + gs.pirateLoad() + " · Ten hands"},
+	line := "“Half your hold. Keep the other half afloat.”"
+	if p.Way == prefersWeak {
+		line = "“A third. You don’t look fit to argue.”"
+	}
+	rows := []overlayRow{{kind: rowCallout, icon: skullIcon, text: line, subtext: "Hook pennant · Pirate sloop · " + gs.pirateLoad() + " · Ten hands"},
 		{kind: rowCallout, text: "Give " + tollText(offer), subtext: detail, buttons: []overlayAction{{label: "Pay (G)", style: btnPrimary, do: func() { gs.answerPirate("G") }}}},
 		{kind: rowCallout, text: "Run under sail", subtext: "Two seconds to make way. If caught, fight.", buttons: []overlayAction{{label: "Run (R)", style: btnInfo, do: func() { gs.answerPirate("R") }}}},
 		{kind: rowCallout, text: "Stand and fight", subtext: "Defend your cargo without gaining infamy.", buttons: []overlayAction{{label: "Fight (F)", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}

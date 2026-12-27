@@ -29,11 +29,11 @@ var (
 )
 
 const (
-	tavernWide  = 252
-	tavernFace  = 224
+	tavernWide  = 230
+	tavernFace  = 210
 	tavernText  = 850
-	tavernFirst = 58
-	tavernStep  = 304
+	tavernFirst = 45
+	tavernStep  = 240
 )
 
 type tavernSeat int
@@ -41,6 +41,7 @@ type tavernSeat int
 const (
 	barkeepSeat tavernSeat = iota
 	sailorSeat
+	traderSeat
 	fisherSeat
 	strangerSeat
 	tavernSeats
@@ -68,8 +69,9 @@ type tavernGuest struct {
 var tavernFaces = [tavernSeats][]int{
 	{101, 126, 116, 132, 124, 111},
 	{136, 121, 142, 147, 134, 149},
+	{138, 129, 103, 118, 144, 125},
 	{110, 130, 146, 141, 120},
-	{115, 137, 107, 139, 127},
+	{137, 107, 139, 127},
 }
 
 func (gs *GameState) atTavern() bool {
@@ -84,6 +86,9 @@ func (gs *GameState) tavernGuests() []tavernGuest {
 	out := []tavernGuest{gs.barkeep()}
 	if w := gs.localWreck(); w != nil {
 		out = append(out, gs.oldSailor(w))
+	}
+	if g, ok := gs.pirateTalk(); ok {
+		out = append(out, g)
 	}
 	if !gs.company.hasGlass() || gs.room.gave {
 		out = append(out, gs.fisher())
