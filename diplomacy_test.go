@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"pirate-wars/cmd/economy"
@@ -93,11 +94,11 @@ func TestFortyYearsOfFronts(t *testing.T) {
 		}
 	}
 	gs.clock = economy.ClockAt(0)
-	if gs.frontLine("English") != "Ally Dutch until September" {
-		t.Fatal(gs.frontLine("English"))
+	if !strings.HasSuffix(gs.warNews("English"), "allied with the Dutch until September") {
+		t.Fatal(gs.warNews("English"))
 	}
 	gs.clock = economy.ClockAt(6 * economy.TicksPerMonth)
-	if gs.frontLine("English") != "Ally Spanish until March" {
-		t.Fatal(gs.frontLine("English"))
+	if !strings.HasSuffix(gs.warNews("English"), "allied with the Spanish until March") {
+		t.Fatal(gs.warNews("English"))
 	}
 }

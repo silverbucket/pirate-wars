@@ -22,7 +22,7 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	for range 2*economy.TicksPerMonth - 1 {
 		gs.processTick()
 	}
-	if got := gs.payForecast(); got != "Pay 6g · 1 May · Short 1g" {
+	if got := gs.payForecast(); got != "6g wages due 1 May, 1g short" {
 		t.Fatal(got)
 	}
 	restored, err := gs.snapshot().restore(logger)

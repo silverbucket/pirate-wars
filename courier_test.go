@@ -72,7 +72,7 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	keys("Enter")
 	reward := gs.job.reward
 	heading, detail := gs.letterBudget()
-	if !strings.Contains(heading, fmt.Sprintf("Wages 6g · Food 2g · Net %+dg", reward-8)) || !strings.Contains(detail, "1g per crate at peak") {
+	if !strings.Contains(heading, fmt.Sprintf("After 6g wages and 2g food, you lose %dg.", 8-reward)) || !strings.Contains(detail, "crate you carry cuts the pay by 1g") {
 		t.Fatalf("untrained offer %s %s", heading, detail)
 	}
 	keys("J", "M", "Up", "1", "B", "Escape")
@@ -87,11 +87,11 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	gs.stores.Arrears = 4
 	gs.stores.Portions = rationPortions
 	keys("U", "Escape")
-	if heading, _ := gs.letterBudget(); !strings.Contains(heading, fmt.Sprintf("Wages 10g · Food 0g · Net %+dg", reward-11)) {
+	if heading, _ := gs.letterBudget(); !strings.Contains(heading, fmt.Sprintf("After 10g wages and 0g food, you lose %dg.", 11-reward)) {
 		t.Fatal(heading)
 	}
 	gs.letterPassage = passageEstimate{}
-	if heading, _ := gs.letterBudget(); strings.Contains(heading, "Net") {
+	if heading, _ := gs.letterBudget(); strings.Contains(heading, "you ") {
 		t.Fatal("quoted profit without a route")
 	}
 }
@@ -195,7 +195,8 @@ func TestLettersSkipClosedPorts(t *testing.T) {
 		for i := range gs.offers {
 			gs.job = gs.offers[i]
 			checkChoiceLayout(t, gs, gs.dockOverlayScreen())
-			text := screenText(gs.dockOverlayScreen())
+			trip, _ := gs.letterBudget()
+			text := trip + "\n" + screenText(gs.dockOverlayScreen())
 			if gs.job.destination == "" || !strings.Contains(text, "’s 1g share") || !strings.Contains(text, fmt.Sprintf("%d tiles", gs.job.steps)) {
 				t.Fatalf("seed %d letter %d: %s", seed, i, text)
 			}

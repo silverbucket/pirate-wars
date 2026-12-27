@@ -42,7 +42,7 @@ func (gs *GameState) bountyOffer() *npc.Npc {
 
 func (gs *GameState) bountyRow() overlayRow {
 	b := gs.bounty
-	row := overlayRow{kind: rowCallout, icon: coinIcon, height: 72, text: "No bounty posted", subtext: "Check again when rival shipments are inbound."}
+	row := overlayRow{kind: rowCallout, icon: coinIcon, height: 72, text: "No bounty posted", subtext: "Check again when an enemy ship is headed here."}
 	if b.Ship == "" {
 		flag := gs.dockTown.GetFlag()
 		if rivalFlag(flag) == "" {
@@ -57,19 +57,19 @@ func (gs *GameState) bountyRow() overlayRow {
 		if n == nil {
 			return row
 		}
-		row.text = fmt.Sprintf("%dg · %s", bountyPay, n.GetName())
+		row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, n.GetName())
 		_, next := gs.treaty(flag)
-		row.subtext = fmt.Sprintf("%s ship. Take its cargo before it docks here and before %s. No license included.", n.GetFlag(), monthStart(next).DayMonth())
+		row.subtext = fmt.Sprintf("Take this %s ship’s cargo before it unloads or %s arrives. Without a letter you gain infamy.", n.GetFlag(), monthStart(next).DayMonth())
 		row.buttons = []overlayAction{{label: "Take bounty (B)", style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
 	home := gs.towns.GetByID(b.Port).GetName()
-	row.text = fmt.Sprintf("%dg · %s", bountyPay, gs.postedCaptain(b))
+	row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, gs.postedCaptain(b))
 	if b.Won {
-		row.subtext = "You won it. Dock at " + home + " to be paid."
+		row.subtext = "You took the prize. Dock at " + home + " to be paid."
 	} else {
 		_, next := gs.treaty(gs.towns.GetByID(b.Port).GetFlag())
-		row.subtext = fmt.Sprintf("Take its cargo before it docks at %s and before %s. No license included.", home, monthStart(next).DayMonth())
+		row.subtext = fmt.Sprintf("Take its cargo before it reaches %s or %s arrives. Without a letter you gain infamy.", home, monthStart(next).DayMonth())
 		row.buttons = []overlayAction{{label: "Abandon (B)", style: btnGhost, do: gs.bountyAction}}
 	}
 	return row

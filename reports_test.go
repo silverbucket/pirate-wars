@@ -35,7 +35,7 @@ func TestWitnessBerth(t *testing.T) {
 		t.Fatal("missing witness at demand")
 	}
 	gs.enterDock(gs.adjacentDockTown())
-	if !strings.Contains(gs.localMail(), "No account") {
+	if !strings.Contains(gs.localMail(), "haven’t heard") {
 		t.Fatal("port learned before berth")
 	}
 	gs.closeDock()
@@ -171,7 +171,7 @@ func TestWitnessNeedsClearSightAndLatestPost(t *testing.T) {
 	gs.hailShip(&ships[1])
 	press(gs, "D", "Escape")
 	gs.enterDock(port)
-	if len(gs.mail.Reports) != 2 || !strings.Contains(gs.localMail(), "No account yet") {
+	if len(gs.mail.Reports) != 2 || !strings.Contains(gs.localMail(), "haven’t heard") {
 		t.Fatal("older post masked a demand still at sea")
 	}
 }

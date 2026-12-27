@@ -51,7 +51,7 @@ func (gs *GameState) passageRow(ship *npc.Npc) overlayRow {
 		}
 	}
 	if gs.bountyTarget(ship.GetID()) {
-		title += fmt.Sprintf(" · Lose %dg bounty", bountyPay)
+		title += fmt.Sprintf(" (lose the %dg bounty)", bountyPay)
 	}
 	return overlayRow{kind: rowCallout, icon: breadIcon, text: title, subtext: detail, buttons: []overlayAction{{label: label, style: btnInfo, do: gs.grantPassage, disabled: !gs.canGrantPassage(), disabledReason: "Food locker full"}}}
 }

@@ -287,5 +287,5 @@ func (gs *GameState) tradeAdvice(job courierJob) string {
 	if !ok || tip.bid <= tip.cost {
 		return ""
 	}
-	return fmt.Sprintf("5 %s gain about %dg.", tip.good.Label(), tip.bid-tip.cost)
+	return fmt.Sprintf("Taking 5 %s should earn about %dg but cuts the letter’s pay.", strings.ToLower(tip.good.Label()), tip.bid-tip.cost)
 }

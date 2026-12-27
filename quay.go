@@ -171,7 +171,7 @@ func (gs *GameState) quayScreen() overlayScreen {
 			if gs.letterPassage.Valid {
 				about = capitalized(gs.letterPassage.span()) + " at sea"
 			}
-			add(dockPageMenu, letterIcon, "A letter for "+port, about+" · −1g per crate at peak, min 1g.", "Take it (J)", gs.takeLetter)
+			add(dockPageMenu, letterIcon, "A letter for "+port, about+". Each crate you carry cuts the pay by 1g.", "Take it (J)", gs.takeLetter)
 			row := &rows[len(rows)-1]
 			row.badge = fmt.Sprintf("+%dg", gs.letterPayout(gs.job))
 			if gs.company.Deliveries > 0 && len(gs.otherLetters()) > 0 {
