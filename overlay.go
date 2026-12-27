@@ -41,6 +41,8 @@ const (
 	rowMorale
 	rowCrewBoard
 	rowPerson
+	rowMuster
+	rowExperience
 )
 
 type tableCol struct {
@@ -373,6 +375,10 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			gs.drawCrewBoard(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), image.Pt(mx, my))
 		case rowPerson:
 			gs.drawPerson(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r)
+		case rowMuster:
+			gs.drawMuster(screen, image.Rect(innerX, y, innerX+innerW, y+rowH))
+		case rowExperience:
+			gs.drawExperience(screen, image.Rect(innerX, y, innerX+innerW, y+rowH))
 		case rowSection:
 			drawTextFace(screen, r.text, innerX, y+4, gfx.FaceHeading(), menuGold)
 			if r.subtext != "" {
