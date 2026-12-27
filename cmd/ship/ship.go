@@ -38,7 +38,9 @@ func New(hull HullID) Ship {
 	return Ship{Hull: hull, H: 100, S: 100, G: 100}
 }
 
-func (s Ship) Specs() Hull { return hulls[s.Hull] }
+func (h HullID) Specs() Hull { return hulls[h] }
+
+func (s Ship) Specs() Hull { return s.Hull.Specs() }
 func (s Ship) Damage() int { return 100 - s.H }
 func (s Ship) Drag() int   { return s.Damage() / 10 * 5 }
 

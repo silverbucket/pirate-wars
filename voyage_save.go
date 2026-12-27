@@ -46,6 +46,8 @@ type voyageSave struct {
 	Guided        bool
 	Quay          *quayMemory `json:",omitempty"`
 	Fleet         tradeSloop
+	Prizes        []*prizeShip `json:",omitempty"`
+	FlagName      string       `json:",omitempty"`
 	Home          homePort
 	Flagship      ship.Ship
 	ShipIDs       ship.Counter
@@ -125,7 +127,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings),
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
-		Home:     gs.home, Fleet: fleet, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
+		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: voyageVersion, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
@@ -278,6 +280,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.quay = *s.Quay
 	}
 	gs.flagship = s.Flagship
+	gs.stowHold()
 	// Absent stores or company data keep the seeded defaults.
 	if s.Stores != nil {
 		u := *s.Stores
@@ -295,6 +298,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.stores = u
 	}
 	if s.Company != nil {
+		s.Company.hull, s.Company.prizeHands = s.Flagship.Hull, savedPrizeHands(s.Prizes)
 		if !s.Company.valid() {
 			return nil, errInvalidVoyage
 		}
@@ -394,6 +398,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.patents = s.Patents
 	gs.home = s.Home
 	if !gs.validHome() {
+		return nil, errInvalidVoyage
+	}
+	if !gs.restorePrizes(s.Prizes, s.FlagName) {
 		return nil, errInvalidVoyage
 	}
 	gs.fleet = s.Fleet

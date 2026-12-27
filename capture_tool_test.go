@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -17,7 +18,9 @@ import (
 	"pirate-wars/cmd/economy"
 
 	rules "pirate-wars/cmd/battle"
+	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/sailing"
+	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/user_action"
 	"pirate-wars/cmd/world"
 
@@ -170,7 +173,7 @@ func TestMain(m *testing.M) {
 		tickSec := gs.sailingCfg.TickDuration().Seconds()
 		for range 15 {
 			gs.processTick()
-			gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+			gs.world.Draw(dummy, gs.ownAvatar(), gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
 				Time:        float64(gs.clock.CurrentTick()) * tickSec,
 				TickSeconds: tickSec,
 			})
@@ -577,7 +580,7 @@ func TestMain(m *testing.M) {
 					tickSec := gs.sailingCfg.TickDuration().Seconds()
 					for range 6 {
 						gs.processTick()
-						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+						gs.world.Draw(dummy, gs.ownAvatar(), gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
 							Time:        float64(gs.clock.CurrentTick()) * tickSec,
 							TickSeconds: tickSec,
 						})
@@ -802,7 +805,7 @@ func TestMain(m *testing.M) {
 					tickSec := gs.sailingCfg.TickDuration().Seconds()
 					for range 6 {
 						gs.processTick()
-						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+						gs.world.Draw(dummy, gs.ownAvatar(), gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
 							Time:        float64(gs.clock.CurrentTick()) * tickSec,
 							TickSeconds: tickSec,
 						})
@@ -821,7 +824,7 @@ func TestMain(m *testing.M) {
 					tickSec := gs.sailingCfg.TickDuration().Seconds()
 					for range 6 {
 						gs.processTick()
-						gs.world.Draw(dummy, gs.player, gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
+						gs.world.Draw(dummy, gs.ownAvatar(), gs.visibleNPCs(), ExamineData.GetFocusedEntity(), world.Motion{
 							Time:        float64(gs.clock.CurrentTick()) * tickSec,
 							TickSeconds: tickSec,
 						})
@@ -832,6 +835,7 @@ func TestMain(m *testing.M) {
 		},
 	}
 
+	runner.shots = append(runner.shots, shipShots()...)
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}
@@ -881,6 +885,84 @@ func crewScene(gs, fresh *GameState) {
 	gs.fleet = tradeSloop{Port: gs.towns.GetTowns()[0].GetID(), Destination: gs.towns.GetTowns()[2].GetID(), Units: 5, Route: make([]common.Coordinates, 9)}
 	gone := gs.recruits[6]
 	c.Memorial = []memorialEntry{{Home: gone.Home, Share: gone.Share, Tick: 200, XP: 3, Age: gone.Profile.Age, Name: gone.Name, Background: gone.Background, Post: string(gunner), FavorDone: true}}
+}
+
+// shipShots follow one ship from her surrender to the quay.
+func shipShots() []shotSpec {
+	win := func(gs *GameState, hull ship.HullID) *npc.Npc {
+		gs.beginBattleVoyage()
+		foe := gs.quarry()
+		gs.player.SetPos(common.Coordinates{X: 60, Y: 30})
+		foe.SetPos(common.Coordinates{X: 61, Y: 30})
+		n := foe.Passage()
+		n.Vessel = ship.Ship{Hull: hull, H: 58, S: 41, G: 80}
+		*foe = *npcFrom(gs, n)
+		gs.duel = gs.newBattle(foe)
+		s := gs.battleSetup(foe)
+		r := rules.Result{EncounterID: s.EncounterID, Cause: rules.Surrendered}
+		for i, p := range s.Ships {
+			r.Ships[i] = rules.After{ShipID: p.ShipID, H: p.H, S: p.S, G: p.G, R: 50, Ready: p.Ready, Position: p.Position, Heading: p.Heading}
+		}
+		r.Ships[rules.B].Outcome = rules.Struck
+		gs.settleBattle(r)
+		gs.closeBattle()
+		gs.turnPage()
+		gs.sceneAge = 9999
+		return gs.npcs.GetByID(gs.scene.Battle.Rival)
+	}
+	take := func(gs *GameState, hull ship.HullID) *prizeShip {
+		p := gs.takeTrader(win(gs, hull))
+		gs.scene = scene{}
+		gs.openShips(p)
+		gs.ships.clock = 3
+		return p
+	}
+	dock := func(gs *GameState, p *prizeShip) {
+		port := gs.towns.GetByID(p.Port)
+		gs.player.SetPos(p.Route[len(p.Route)-1])
+		for p.Order == toPort {
+			gs.sailPrize(p)
+		}
+		gs.hold.Gold += 40
+		gs.openDock(port)
+		gs.openShips(p)
+	}
+	return []shotSpec{
+		{name: "ships-prize", setup: func(gs *GameState) { win(gs, ship.Brig) }},
+		{name: "ships-crossing", setup: func(gs *GameState) {
+			take(gs, ship.Brig)
+			gs.ships.boats = []longboat{{true, .2}, {true, .55}, {false, .4}}
+		}},
+		{name: "ships-company", setup: func(gs *GameState) { gs.keepCompany(take(gs, ship.Merchantman)) }},
+		{name: "ships-muster", setup: func(gs *GameState) {
+			gs.takeCommand(take(gs, ship.Brig))
+			gs.closeShips()
+			gs.openCrew()
+			gs.openMuster()
+		}},
+		{name: "ships-quay", setup: func(gs *GameState) { dock(gs, take(gs, ship.Brig)) }},
+		{name: "ships-dock", setup: func(gs *GameState) { dock(gs, take(gs, ship.Brig)); gs.closeShips() }},
+		{name: "ships-sea", setup: func(gs *GameState) {
+			gs.keepCompany(take(gs, ship.Merchantman))
+			gs.closeShips()
+		}},
+		{name: "ships-chart", setup: func(gs *GameState) {
+			take(gs, ship.Brig)
+			gs.closeShips()
+			for range 12 {
+				gs.sailPrize(gs.prizes[0])
+			}
+			ViewType = world.ViewTypeMiniMap
+		}},
+	}
+}
+
+func npcFrom(gs *GameState, p npc.Passage) *npc.Npc {
+	ns, ok := npc.Restore([]npc.Passage{p}, gs.towns, gs.logger, rand.New(gs.traderSource), gs.world.IsPassableByBoat)
+	if !ok {
+		panic("no such trader")
+	}
+	return ns.GetByID(p.Ship.ID)
 }
 
 func TestCaptureDummy(t *testing.T) {}

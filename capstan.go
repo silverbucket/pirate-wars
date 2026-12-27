@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"pirate-wars/cmd/ship"
 )
 
 const (
@@ -11,23 +12,22 @@ const (
 )
 
 func (c *shipCompany) berths() int {
-	if c.Capstan {
-		return capstanBerths
-	}
-	return maxHands
+	return hullBerths(c.hull, c.Capstan)
 }
 
 func (c *shipCompany) fullWatch() int {
-	if c.Capstan {
-		return 6
-	}
-	return 8
+	return hullWatch(c.hull, c.Capstan)
 }
 
 // sailFactor follows the plan: sail hands over the hull's minimum. One hand
-// can always bring the ship home.
+// can always bring the ship home. A ship bigger than a sloop follows the rule
+// for the ships you took, so taking command of one never slows her.
 func (c *shipCompany) sailFactor(ready int) float64 {
-	return min(1, float64(max(1, ready))/float64(c.fullWatch()))
+	share := min(1, float64(max(1, ready))/float64(c.fullWatch()))
+	if c.hull != ship.Sloop {
+		return leastCrew + (1-leastCrew)*share
+	}
+	return share
 }
 
 func (c *shipCompany) watchPenalty(ready int) int {
@@ -35,8 +35,9 @@ func (c *shipCompany) watchPenalty(ready int) int {
 }
 
 func (gs *GameState) capstanReason() string {
-	if gs.company.Hands > capstanBerths {
-		return fmt.Sprintf("%d hands on payroll · Only %d berths after fitting.", gs.company.Hands, capstanBerths)
+	c := &gs.company
+	if room := hullBerths(c.hull, true); c.aboardHands() > room {
+		return fmt.Sprintf("%d hands aboard · Only %d berths after fitting.", c.aboardHands(), room)
 	}
 	return gs.purchaseReason(capstanPrice)
 }
@@ -61,10 +62,11 @@ func (gs *GameState) refitCapstan(fit bool) {
 }
 
 func (gs *GameState) capstanRow() overlayRow {
-	row := overlayRow{kind: rowCallout, icon: wheelIcon, text: "Geared capstan", subtext: fmt.Sprintf("Reach full speed with 6 fit hands instead of 8. Room for hands drops from %d to %d.", maxHands, capstanBerths)}
+	hull := gs.company.hull
+	row := overlayRow{kind: rowCallout, icon: wheelIcon, text: "Geared capstan", subtext: fmt.Sprintf("Reach full speed with %d fit hands instead of %d. Room for hands drops from %d to %d.", hullWatch(hull, true), hullWatch(hull, false), hullBerths(hull, false), hullBerths(hull, true))}
 	if gs.company.Capstan {
 		row.text = "Geared capstan fitted"
-		row.subtext = fmt.Sprintf("6 fit hands give full speed. Removing it needs 8, but makes room for %d. No refund.", maxHands)
+		row.subtext = fmt.Sprintf("%d fit hands give full speed. Removing it needs %d, but makes room for %d. No refund.", hullWatch(hull, true), hullWatch(hull, false), hullBerths(hull, false))
 		row.buttons = []overlayAction{{label: "Remove (Y)", do: func() { gs.refitCapstan(false) }}}
 	} else {
 		reason := gs.capstanReason()

@@ -310,7 +310,7 @@ func (gs *GameState) menuButtons() []button {
 			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageBrig {
 				continue
 			}
-		case "Crew", "Log":
+		case "Crew", "Log", "Your ships":
 			if ViewType != world.ViewTypeDock || gs.shortQuay() && gs.dockPage == dockPageMenu {
 				continue
 			}
