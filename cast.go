@@ -116,6 +116,12 @@ func (gs *GameState) meetFace(home int) {
 	gs.saveSettings()
 }
 
+// meetCompany remembers the captain and officer a voyage starts with.
+func (gs *GameState) meetCompany() {
+	gs.meetFace(1)
+	gs.meetFace(0)
+}
+
 // strangerSeed tries a few worlds and picks the one that repeats the fewest
 // recent faces. It only chooses a seed, so any seed still deals one cast.
 func strangerSeed(met []int) uint64 {

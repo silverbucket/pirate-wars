@@ -73,8 +73,7 @@ func (gs *GameState) beginGuide() {
 
 func (gs *GameState) careerBegun() {
 	gs.settings.Begun = true
-	gs.meetFace(1) // The starting officer. This saves the settings too.
-	gs.meetFace(0)
+	gs.meetCompany() // This saves the settings too.
 }
 
 func (gs *GameState) shortQuay() bool { return gs.guided && !gs.quay.Full }

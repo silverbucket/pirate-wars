@@ -77,6 +77,36 @@ func TestNewCareersOfferStrangers(t *testing.T) {
 	}
 }
 
+func TestEveryoneAboardIsRemembered(t *testing.T) {
+	keepView(t)
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	aboard := func(when string) {
+		t.Helper()
+		if n := familiar(gs.seed, gs.settings.Met); n < 2 {
+			t.Fatalf("%s remembers %d of the captain and first officer", when, n)
+		}
+	}
+	gs.settings.Begun = true
+	ViewType = world.ViewTypeTitle
+	gs.handleKeyPress("Space")
+	aboard("a quick voyage")
+
+	gs.company.Teacher, gs.company.Training = gs.company.Officers[0].Name, trainingGoal
+	gs.companyPage = crewPage
+	met := len(gs.settings.Met)
+	gs.promoteHand()
+	if len(gs.settings.Met) != met+1 {
+		t.Fatalf("a promotion left %v", gs.settings.Met)
+	}
+
+	for _, item := range lossKeyMap() {
+		if item.label == "New voyage" {
+			item.exec(gs)
+		}
+	}
+	aboard("a voyage after a loss")
+}
+
 func TestPastsBelongToThePerson(t *testing.T) {
 	pasts := map[string]bool{}
 	for _, s := range slices.Concat(captainCast[:], officerCast[:]) {
