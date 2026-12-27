@@ -93,7 +93,8 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 	case world.ViewTypeTitle, world.ViewTypeCreator, world.ViewTypeCareers:
 		return onWater("title", 0.5), true
 	case world.ViewTypeDock:
-		if gs.dockPage == dockPageTavern {
+		switch gs.dockPage {
+		case dockPageTavern, dockPageLessons, dockPagePirates: // all at the same table
 			return soundscape{"tavern", "crowd", 0.55, tavernNoise}, true
 		}
 		return soundscape{bed: "harbour", bedGain: 1, chatter: harbourNoise}, true

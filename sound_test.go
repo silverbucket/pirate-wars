@@ -211,9 +211,11 @@ func TestSoundFollowsTheVoyage(t *testing.T) {
 			t.Errorf("port page %d: %+v", page, s)
 		}
 	}
-	gs.dockPage = dockPageTavern
-	if s := hear(world.ViewTypeDock); s.music != "tavern" || s.bed != "crowd" || !has(s, "glass") || !has(s, "mug") || !has(s, "pour") {
-		t.Errorf("tavern: %+v", s)
+	for _, page := range []dockPage{dockPageTavern, dockPageLessons, dockPagePirates} {
+		gs.dockPage = page
+		if s := hear(world.ViewTypeDock); s.music != "tavern" || s.bed != "crowd" || !has(s, "glass") || !has(s, "mug") || !has(s, "pour") {
+			t.Errorf("tavern page %d: %+v", page, s)
+		}
 	}
 	ViewType = world.ViewTypeHelp
 	if _, ok := gs.soundscape(); ok {
