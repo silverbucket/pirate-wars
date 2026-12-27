@@ -38,7 +38,8 @@ import (
 // call:kind to lie off a port with a yard (0), an old hand (1) or an ear (2),
 // loyal for three trusting officers, bounty to put a price on the nearest
 // sail, wanted to make an enemy of the nearest port, so its
-// patrol comes out, smuggle to lie off a customs port with a lot it wants, or
+// patrol comes out, smuggle to lie off a customs port with a lot it wants,
+// stolen to mark all your cargo stolen, or
 // shot:name.
 type playthrough struct {
 	*GameState
@@ -184,6 +185,10 @@ func (p *playthrough) Update() error {
 			}
 		}
 		p.changeStanding(near.GetFlag(), -60)
+	case "stolen":
+		for _, g := range economy.AllGoods {
+			p.hold.Cargo.SetStolen(g, p.hold.Cargo.Amount(g))
+		}
 	case "smuggle":
 		port := p.customsPort("English")
 		layAlongside(p.GameState, port)

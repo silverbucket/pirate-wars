@@ -199,7 +199,15 @@ func (gs *GameState) stranger() tavernGuest {
 		g.means = append(g.means, fmt.Sprintf("%dg of that goes to your rescue debt.", cut))
 	}
 	odds := fmt.Sprintf("Your chance of slipping past customs is %d%%. Infamy and a full hold make it harder, and a false floor makes it easier.", gs.slipChance())
-	g.means = append(g.means, odds, fmt.Sprintf("If they catch you, they keep the %s and you pay a fine or a bribe.", strings.ToLower(good.Label())))
+	if gs.pastCustoms {
+		g.means = append(g.means, "You’re already past customs on this visit, so nobody will stop you.")
+		return g
+	}
+	keep := "the " + strings.ToLower(good.Label())
+	if gs.hold.Cargo.TotalStolen() > 0 {
+		keep += " and every stolen crate aboard,"
+	}
+	g.means = append(g.means, odds, fmt.Sprintf("If they catch you, they keep %s and you pay a fine or a bribe.", keep))
 	return g
 }
 

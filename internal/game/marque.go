@@ -36,6 +36,12 @@ func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
 		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken})
 }
 
+// lawfulPrize reports whether a letter of marque covers what you take from
+// this ship. Anything else you take from a merchant is stolen.
+func (gs *GameState) lawfulPrize(n *npc.Npc) bool {
+	return slices.ContainsFunc(gs.papers.Receipts, func(r prizeReceipt) bool { return r.Ship == n.GetID() && r.Shipment == n.Shipment() })
+}
+
 func (gs *GameState) confirmPrize(n *npc.Npc) {
 	for i, r := range gs.papers.Receipts {
 		if !r.Taken && r.Ship == n.GetID() && r.Shipment == n.Shipment() {

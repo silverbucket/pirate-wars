@@ -38,7 +38,8 @@ type battleReport struct {
 	Fort    string // The port whose fort landed the last shot, if one did.
 	Good    economy.Good
 	Share   int    // What was demanded.
-	Crates  int    `json:",omitempty"` // What a patrol took from your hold.
+	Crates  int    `json:",omitempty"` // What a patrol took from your hold, or the stolen crates customs found.
+	Sale    bool   `json:",omitempty"` // Customs caught you at the merchant, not smuggling.
 	Hull    int    // What the guns cost you.
 	Hurt    int    // Hands wounded.
 	Loss    string `json:",omitempty"` // How you lost a ship that still floats.
@@ -341,9 +342,13 @@ func (gs *GameState) victoryPage() scenePage {
 		}
 	case 1:
 		words := surrenderLines[s.Picks["surrender"]]
+		lines := []string{fill.Replace(words[0]), fill.Replace(words[1])}
+		if !gs.lawfulPrize(ship) {
+			lines = append(lines, "What you take is stolen cargo. Customs take it if they catch you selling it.")
+		}
 		return scenePage{
 			art: eveningDeck, kicker: strings.ToUpper(r.Flag + " merchant   ·   " + r.Place), title: r.Captain + " comes aboard",
-			lines:   []string{fill.Replace(words[0]), fill.Replace(words[1])},
+			lines:   lines,
 			choices: gs.prizeChoices(ship),
 		}
 	}

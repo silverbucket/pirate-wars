@@ -998,6 +998,11 @@ func shipShots() []shotSpec {
 	}
 	return []shotSpec{
 		{name: "ships-prize", setup: func(gs *GameState) { win(gs, ship.Brig) }},
+		{name: "stolen-1-yields", setup: func(gs *GameState) {
+			foe := win(gs, ship.Brig)
+			gs.scene = scene{}
+			gs.hailShip(foe)
+		}},
 		{name: "ships-crossing", setup: func(gs *GameState) {
 			take(gs, ship.Brig)
 			gs.ships.boats = []longboat{{true, .2}, {true, .55}, {false, .4}}
@@ -1073,7 +1078,7 @@ func chaseShots() []shotSpec {
 			gs.player.SetPos(gs.dockTown.GetPos())
 			gs.hold.Gold = 50
 			gs.hold.Cargo.Add(gs.dockTown.Industry().Demand, contrabandLot)
-			gs.caughtSmuggling()
+			gs.caughtByCustoms(false)
 			gs.sceneAge = 9999
 			if choice >= 0 {
 				gs.chooseScene(choice)
@@ -1100,6 +1105,24 @@ func chaseShots() []shotSpec {
 		{name: "customs-1-caught", setup: customs("Spanish", -1)},
 		{name: "customs-2-fined", setup: customs("Spanish", 0)},
 		{name: "customs-2-bribed", setup: customs("English", 1)},
+		{name: "customs-3-merchant", setup: func(gs *GameState) {
+			customs("English", -1)(gs)
+			gs.scene = scene{}
+			gs.pastCustoms = false
+			gs.hold.Cargo.Add(economy.GoodRum, 8)
+			gs.hold.Cargo.SetStolen(economy.GoodRum, 6)
+			gs.hold.Cargo.SetStolen(gs.dockTown.Industry().Demand, 3)
+			gs.merchantQty = 5
+			gs.dockPage = dockPageMerchant
+			ViewType = world.ViewTypeDock
+		}},
+		{name: "customs-4-stolen", setup: func(gs *GameState) {
+			customs("French", -1)(gs)
+			gs.hold.Cargo.Add(economy.GoodRum, 8)
+			gs.hold.Cargo.SetStolen(economy.GoodRum, 6)
+			gs.caughtByCustoms(true)
+			gs.sceneAge = 9999
+		}},
 	}
 }
 

@@ -143,20 +143,32 @@ func (gs *GameState) slipChance() int {
 
 // slipPast hashes facts rather than drawing from the wind or trader streams, so
 // a reload gives the same answer.
-func (gs *GameState) slipPast() bool {
+func (gs *GameState) slipPast(what string) bool {
 	h := fnv.New64a()
-	fmt.Fprint(h, "slip", gs.seed, gs.dockTown.GetID(), gs.clock.CurrentTick())
+	fmt.Fprint(h, what, gs.seed, gs.dockTown.GetID(), gs.clock.CurrentTick())
 	return int(h.Sum64()%100) < gs.slipChance()
 }
 
-// caughtSmuggling brings the collector to the quay. You lose nothing until you
-// answer.
-func (gs *GameState) caughtSmuggling() {
+// caughtByCustoms brings the collector to the quay, over a sale to the merchant
+// or the lot you smuggled. You lose nothing until you answer.
+func (gs *GameState) caughtByCustoms(sale bool) {
 	flag := gs.dockTown.GetFlag()
 	who := collectors[factionIndex(flag)]
-	gs.startScene(scene{Kind: customsScene, Battle: battleReport{
-		Law: true, Captain: who.name, Flag: flag, Place: gs.dockTown.GetName(), Good: gs.dockTown.Industry().Demand, Share: min(smugglingFine, gs.hold.Gold),
-	}, Picks: map[string]int{"demand": gs.wording("demand", len(who.demands))}})
+	r := battleReport{
+		Law: true, Captain: who.name, Flag: flag, Place: gs.dockTown.GetName(), Share: min(smugglingFine, gs.hold.Gold),
+		Sale: sale, Good: gs.dockTown.Industry().Demand,
+	}
+	r.Crates = gs.otherStolen(r)
+	gs.startScene(scene{Kind: customsScene, Battle: r, Picks: map[string]int{"demand": gs.wording("demand", len(who.demands))}})
+}
+
+// otherStolen counts the stolen crates customs find besides a smuggled lot.
+func (gs *GameState) otherStolen(r battleReport) int {
+	c := gs.hold.Cargo
+	if !r.Sale {
+		c.Remove(r.Good, contrabandLot)
+	}
+	return c.TotalStolen()
 }
 
 // customsQuay is where the scene plays out. A loaded voyage waits alongside.
@@ -170,12 +182,17 @@ func (gs *GameState) customsQuay() *town.Town {
 func (gs *GameState) validCustoms() bool {
 	s, p := gs.scene, gs.customsQuay()
 	if p == nil || !gs.hasCustoms(p) || !s.Battle.Law || !s.Battle.valid() || s.Battle.Flag != p.GetFlag() || s.Battle.Place != p.GetName() ||
-		s.Battle.Captain != collectors[factionIndex(p.GetFlag())].name || s.Battle.Good != p.Industry().Demand ||
+		s.Battle.Captain != collectors[factionIndex(p.GetFlag())].name ||
 		!s.picked("demand", len(collectors[1].demands)) || gs.fighting() {
 		return false
 	}
+	if s.Battle.Good != p.Industry().Demand || s.Battle.Sale && s.Battle.Crates == 0 ||
+		s.Page == 0 && (s.Battle.Crates != gs.otherStolen(s.Battle) || !s.Battle.Sale && gs.hold.Cargo.Amount(s.Battle.Good) < contrabandLot) ||
+		s.Page == 1 && gs.hold.Cargo.TotalStolen() != 0 {
+		return false
+	}
 	if s.Page == 0 {
-		return len(s.Answers) == 0 && s.Battle.Share == min(smugglingFine, gs.hold.Gold) && gs.hold.Cargo.Amount(s.Battle.Good) >= contrabandLot
+		return len(s.Answers) == 0 && s.Battle.Share == min(smugglingFine, gs.hold.Gold)
 	}
 	return slices.Equal(s.Answers, []string{"fine"}) && s.Battle.Share <= smugglingFine || slices.Equal(s.Answers, []string{"bribe"}) && s.Battle.Share == smugglingBribe
 }
@@ -183,7 +200,18 @@ func (gs *GameState) validCustoms() bool {
 func (gs *GameState) customsPage() scenePage {
 	s, r := gs.scene, gs.scene.Battle
 	who := collectors[factionIndex(r.Flag)]
-	lot := fmt.Sprintf("%d %s", contrabandLot, strings.ToLower(r.Good.Label()))
+	title, lot, them := "Customs caught you smuggling", fmt.Sprintf("%d %s", contrabandLot, strings.ToLower(r.Good.Label())), "it"
+	if r.Crates > 0 {
+		stolen := "stolen crate"
+		if r.Crates > 1 {
+			stolen, them = fmt.Sprintf("%d stolen crates", r.Crates), "them"
+		}
+		if r.Sale {
+			title, lot = "Customs know that cargo", stolen
+		} else {
+			lot, them = lot+" plus "+crates(r.Crates)+" you stole", "them"
+		}
+	}
 	p := scenePage{
 		art: fortAtNight, kicker: gs.sceneMoment(r.Place), face: gs.captainFace(), speaker: who.speaker(who.demands[s.Picks["demand"]]),
 	}
@@ -200,7 +228,7 @@ func (gs *GameState) customsPage() scenePage {
 		p.lines = []string{fmt.Sprintf("They kept your %s. You gained %d infamy and lost %d standing with the %s. You have %dg left.", lot, smugglingInfamy, smugglingStanding, r.Flag, gs.hold.Gold)}
 		return p
 	}
-	p.title = "Customs caught you smuggling"
+	p.title = title
 	fine := fmt.Sprintf("The fine is %dg. You have %dg.", r.Share, gs.hold.Gold)
 	if r.Share == 0 {
 		fine = "There’s a fine too, but you have no gold."
@@ -208,7 +236,7 @@ func (gs *GameState) customsPage() scenePage {
 		fine = fmt.Sprintf("The fine is %dg, and you only have %dg.", smugglingFine, r.Share)
 	}
 	p.lines = []string{
-		fmt.Sprintf("They found your %s and they’re keeping it. %s", lot, fine),
+		fmt.Sprintf("They found your %s and they’re keeping %s. %s", lot, them, fine),
 		"If you pay the fine, they report you. If you bribe them, they forget they saw you.",
 	}
 	pay := sceneChoice{id: "fine", label: fmt.Sprintf("Pay the %dg fine", r.Share), note: fmt.Sprintf("+%d infamy, −%d %s standing", smugglingInfamy, smugglingStanding, r.Flag), do: gs.payFine}
@@ -223,11 +251,28 @@ func (gs *GameState) customsPage() scenePage {
 	return p
 }
 
+// seizeCargo takes the smuggled lot and every stolen crate. The stranger won't
+// deal with somebody customs are watching.
+func (gs *GameState) seizeCargo(r battleReport) {
+	c := &gs.hold.Cargo
+	if !r.Sale {
+		c.Remove(r.Good, contrabandLot)
+	}
+	for _, g := range economy.AllGoods {
+		c.Remove(g, c.Stolen(g)) // Those go first.
+	}
+	gs.contrabandOpen = false
+}
+
 func (gs *GameState) payFine() {
 	r, port := gs.scene.Battle, gs.customsQuay()
-	gs.hold.Cargo.Remove(r.Good, contrabandLot)
+	gs.seizeCargo(r)
 	gs.hold.Gold -= r.Share
-	gs.record(logEntry{Event: logEvent("Caught smuggling at " + r.Place), Good: r.Good, Gold: -r.Share})
+	what := "Caught smuggling at "
+	if r.Sale {
+		what = "Caught selling stolen cargo at "
+	}
+	gs.record(logEntry{Event: logEvent(what + r.Place), Good: r.Good, Gold: -r.Share})
 	gs.addInfamy(r.Flag, smugglingInfamy)
 	gs.knownCharge(port.GetID(), r.Flag, smugglingInfamy)
 	gs.decideStanding(r.Flag, -smugglingStanding, port.GetID())
@@ -236,7 +281,7 @@ func (gs *GameState) payFine() {
 func (gs *GameState) payBribe() {
 	r := &gs.scene.Battle
 	r.Share = smugglingBribe
-	gs.hold.Cargo.Remove(r.Good, contrabandLot)
+	gs.seizeCargo(*r)
 	gs.hold.Gold -= r.Share
 	gs.record(logEntry{Event: logEvent("Bribed customs at " + r.Place), Good: r.Good, Gold: -r.Share})
 }

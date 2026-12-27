@@ -49,10 +49,11 @@ func (gs *GameState) smuggle() {
 		gs.offices.Smuggled = make(map[string]int)
 	}
 	gs.offices.Smuggled[gs.dockTown.GetID()] = gs.clock.CurrentTick()
-	if !gs.slipPast() {
-		gs.caughtSmuggling()
+	if !gs.pastCustoms && !gs.slipPast("slip") {
+		gs.caughtByCustoms(false)
 		return
 	}
+	gs.pastCustoms = true
 	defer gs.recognizeAmbition(gs.careerProgress())
 	gross := contrabandPremium
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)

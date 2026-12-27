@@ -41,6 +41,7 @@ func (g Good) Label() string {
 type CargoHold struct {
 	capacity int
 	items    [3]int
+	stolen   [3]int // How many of those you robbed somebody of.
 }
 
 func NewCargoHold(capacity int) CargoHold {
@@ -76,7 +77,40 @@ func (c *CargoHold) Amount(g Good) int {
 func (c *CargoHold) Set(g Good, amount int) {
 	if int(g) >= 0 && int(g) < len(c.items) {
 		c.items[g] = amount
+		c.SetStolen(g, c.stolen[g])
 	}
+}
+
+func (c *CargoHold) Stolen(g Good) int {
+	if int(g) < 0 || int(g) >= len(c.stolen) {
+		return 0
+	}
+	return c.stolen[g]
+}
+
+// SetStolen says how many of the units aboard are stolen.
+func (c *CargoHold) SetStolen(g Good, n int) {
+	if int(g) >= 0 && int(g) < len(c.stolen) {
+		c.stolen[g] = max(0, min(n, c.items[g]))
+	}
+}
+
+func (c *CargoHold) TotalStolen() int { return c.stolen[0] + c.stolen[1] + c.stolen[2] }
+
+// Load adds units that are partly stolen, stolen ones first. It returns how
+// many came aboard and how many of those were stolen.
+func (c *CargoHold) Load(g Good, amount, stolen int) (added, hot int) {
+	added = c.Add(g, amount)
+	hot = max(0, min(added, stolen))
+	c.SetStolen(g, c.Stolen(g)+hot)
+	return added, hot
+}
+
+// Unload removes units and says how many were stolen. Those go first.
+func (c *CargoHold) Unload(g Good, amount int) (removed, hot int) {
+	was := c.Stolen(g)
+	removed = c.Remove(g, amount)
+	return removed, was - c.Stolen(g)
 }
 
 // Add returns how many units were actually added.
@@ -96,7 +130,7 @@ func (c *CargoHold) Add(g Good, amount int) int {
 	return added
 }
 
-// Remove returns how many units were actually removed.
+// Remove returns how many units were actually removed. Stolen ones go first.
 func (c *CargoHold) Remove(g Good, amount int) int {
 	if amount <= 0 {
 		return 0
@@ -110,6 +144,7 @@ func (c *CargoHold) Remove(g Good, amount int) int {
 		removed = have
 	}
 	c.items[g] -= removed
+	c.SetStolen(g, c.stolen[g]-removed)
 	return removed
 }
 

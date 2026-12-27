@@ -39,6 +39,8 @@ func (gs *GameState) settleContract() {
 		gs.contractResult = "Cargo contract expired · Keep or sell the cargo"
 	case gs.hold.Cargo.Amount(good) < contractLot:
 		gs.contractResult = "Too little cargo · Keep or sell what’s aboard"
+	case gs.atCustoms() && gs.hold.Cargo.Amount(good)-gs.hold.Cargo.Stolen(good) < contractLot:
+		gs.contractResult = "Customs look for stolen cargo here · Contract not delivered"
 	default:
 		gs.hold.Cargo.Remove(good, contractLot)
 		market := gs.dockTown.Market()
