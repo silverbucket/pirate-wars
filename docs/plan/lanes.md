@@ -6,8 +6,8 @@ Several threads build this plan at once. Each owns one lane and works down it. T
 
 | Lane | Steps, in order | Owns |
 | --- | --- | --- |
-| **1 Builds, saves and ships** | TP-1 → TP-3 with CA-3 → TP-5 → TP-6 → TP-7 → TP-10 | Save format, browser build, `cmd/ship` |
-| **2 The duel** | TP-4 → NC-1 → NC-2 → NC-3 → NC-4 → NC-5 → NC-6 → NC-7 → NC-8 | `cmd/battle` and the practice duel's screen |
+| **1 Builds, saves and ships** | TP-1 → TP-3 with CA-3 → TP-5 → TP-6 → TP-7 → TP-10 | Save format, browser build, `internal/ship` |
+| **2 The duel** | TP-4 → NC-1 → NC-2 → NC-3 → NC-4 → NC-5 → NC-6 → NC-7 → NC-8 | `internal/battle` and the practice duel's screen |
 | **3 Battle drama** | BD-1 → BD-2 → BD-3 → BD-4 → BD-7 → BD-5 → BD-6 → BD-8 → BD-9 | Scene screen, battle effects, sound |
 | **4 Crew** | CR-2 → CR-1 → CR-4 → CR-3 → CR-5 → CR-6 → CR-7 → CR-8 → CR-9 | Officers, hands and crew screens |
 | **5 Career** | CA-1 → CA-2 → TP-8 → CA-4 → CA-5 → CA-6 → CA-7 → CA-8 → CA-9 → CA-10 | Calendar, ageing, title and first quay |
@@ -45,7 +45,7 @@ Later waits are in the build order. **When your next step is blocked, stop and s
 3. **While a pull request waits,** you may build the lane's next step on top of it. Open that second pull request after the first is merged and you've rebased.
 4. **Check before you start.** Fetch, look at open pull requests, and confirm your step's needs are really in `master`.
 5. **Stay in your lane's files.** Put new work in new files. In shared files such as `input.go`, `overlay.go`, `action_bar.go`, `splash.go`, `travel.go` and `voyage_save.go`, make the smallest change that works and don't tidy around it.
-6. **Lane 2 leaves the root `battle.go` alone until NC-7.** Lane 3 uses today's battle for BD-1.
+6. **Lane 2 leaves `internal/game/battle.go` alone until NC-7.** Lane 3 uses today's battle for BD-1.
 7. **Lane 1 owns the save format.** Other lanes may add fields. Tell the owner in the pull request.
 8. **ES-1 and TP-5 touch many files.** Keep each pull request short-lived and mention it at the top, so other lanes know to rebase.
 9. **Need a number or rule another document owns?** Propose it in your pull request. Don't change it.

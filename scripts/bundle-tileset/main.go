@@ -1,4 +1,4 @@
-// Command bundle-tileset embeds a PNG into cmd/resources as a Go byte slice.
+// Command bundle-tileset embeds a PNG into internal/resources as a Go byte slice.
 // It replaces the old `fyne bundle` step now that the game renders with Ebiten.
 //
 // Usage: go run ./scripts/bundle-tileset <input.png> <output.go>

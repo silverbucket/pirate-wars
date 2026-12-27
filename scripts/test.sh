@@ -10,18 +10,18 @@ jobs=$(getconf _NPROCESSORS_ONLN)
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 
-root=$(go list .)
-go test -c ${cover:+-cover} -o "$dir/game" .
+game=$(go list ./internal/game)
+go test -c ${cover:+-cover} -o "$dir/game" ./internal/game
 "$dir/game" -test.list . >"$dir/tests"
 
 # The battle simulations can pass Go's 10-minute limit on a starved machine.
 # shellcheck disable=SC2046
-go test -v -timeout 30m ${cover:+-coverprofile="$dir/packages.cov"} $(go list ./... | grep -Fvx "$root") >"$dir/packages.log" 2>&1 &
+go test -v -timeout 30m ${cover:+-coverprofile="$dir/packages.cov"} $(go list ./... | grep -Fvx "$game") >"$dir/packages.log" 2>&1 &
 pids=$!
 i=0
 while [ "$i" -lt "$jobs" ]; do
 	names=$(awk -v n="$jobs" -v i="$i" 'NR % n == i' "$dir/tests" | paste -sd '|' -)
-	"$dir/game" -test.v -test.timeout 10m -test.run "^($names)\$" ${cover:+-test.coverprofile="$dir/game$i.cov"} >"$dir/game$i.log" 2>&1 &
+	(cd internal/game && exec "$dir/game" -test.v -test.timeout 10m -test.run "^($names)\$" ${cover:+-test.coverprofile="$dir/game$i.cov"} >"$dir/game$i.log" 2>&1) &
 	pids="$pids $!"
 	i=$((i + 1))
 done

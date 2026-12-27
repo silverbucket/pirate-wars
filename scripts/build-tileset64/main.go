@@ -7,7 +7,7 @@
 //     rows the mockups do not cover (pennants, wake, examine ring, marker)
 //
 // Output: assets/pirate-wars-tileset-64.png, same 6x14 grid layout as the old
-// sheet so none of the tile coordinates in cmd/resources change.
+// sheet so none of the tile coordinates in internal/resources change.
 //
 // The mockup ships carry an opaque navy backdrop and some terrain tiles a white
 // one; both are flood-filled to transparency from the borders. Land features

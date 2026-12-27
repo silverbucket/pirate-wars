@@ -2,6 +2,8 @@
 
 Read [the career plan](docs/plan/README.md) before planning gameplay changes. Start with [its foundation](docs/plan/00-foundation.md), which holds the owner's decisions and shared numbers. Several threads build it at once, so follow [the lane rules](docs/plan/lanes.md). [The roadmap](docs/ROADMAP.md) records what was built before the plan. The design describes future play. Verify current behavior in the code.
 
+The root holds only `main.go`. The game is in `internal/game` and its shared packages sit beside it in `internal/`. Never add Go files to the root. Art and sound are embedded from `assets/assets.go`.
+
 Keep each slice playable. Prefer the existing sailing, trader and market systems when extending the world. Keep ordinary crew collective and named heroes independent of assignments.
 
 Run `make` and `make test` for the CI checks. On headless Linux, use `xvfb-run make test` for the test step. For changes to controls or presentation, also play the affected sequence and record what you observed. Update the career plan when evidence changes priorities, and update a step's status in the pull request that builds it.

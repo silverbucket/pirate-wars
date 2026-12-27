@@ -1,0 +1,218 @@
+package game
+
+import (
+	"fmt"
+	"strings"
+
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/hail"
+	"pirate-wars/internal/npc"
+)
+
+// Always use the selected contact. The first ship alongside may be a different trader.
+func (gs *GameState) hailedTrader() *npc.Npc {
+	if gs.scene.Kind == victoryScene {
+		return gs.npcs.GetByID(gs.scene.Battle.Rival) // They come to you.
+	}
+	return gs.contactByID(gs.hailData.NpcID)
+}
+
+func (gs *GameState) contactByID(id string) *npc.Npc {
+	for _, ship := range gs.nearbyShips() {
+		if ship.GetID() == id {
+			return ship
+		}
+	}
+	return nil
+}
+
+func (gs *GameState) prizeSize(ship *npc.Npc) int {
+	return min(ship.TraderAmount()/2, gs.hold.Cargo.FreeSpace())
+}
+
+func (gs *GameState) canDemand() bool {
+	ship := gs.hailedTrader()
+	return ship != nil && ship.Response() == npc.NoDemand && gs.prizeSize(ship) > 0
+}
+
+func (gs *GameState) canClaim() bool {
+	ship := gs.hailedTrader()
+	return ship != nil && ship.Response() == npc.Yielded && gs.prizeSize(ship) > 0
+}
+
+func (gs *GameState) demandCargo() {
+	if !gs.canDemand() {
+		return
+	}
+	ship := gs.hailedTrader()
+	ship.AnswerDemand(gs.demandStrength(ship))
+	flag := ship.GetFlag()
+	gs.cancelPetition(flag)
+	consequence := "+10 infamy if reported"
+	authority := ""
+	if gs.licensed(flag) {
+		authority = gs.commission
+		consequence = gs.commission + " commission used"
+		gs.spendCommission()
+	} else if gs.commission != "" && gs.commission == flag {
+		consequence += ", commission lost"
+		gs.spendCommission()
+	}
+
+	event := logEvent("Demand refused · " + consequence)
+	if ship.Response() == npc.Yielded {
+		event = logEvent("Trader yields · " + consequence)
+	}
+	event += logEvent(fmt.Sprintf(" · %s −12 on receipt", flag))
+	gs.happened(Deed{Kind: demandMade, At: gs.player.GetPos(), Actor: gs.player.GetID(), Victim: ship.GetID(), Flag: flag, Authority: authority})
+	if authority != "" && ship.Response() == npc.Yielded {
+		gs.registerPrize(ship, authority, false)
+	}
+	gs.record(logEntry{Event: event, Witness: ship.GetName()})
+}
+
+func (gs *GameState) shareBonus() int {
+	return min(8, 100-gs.stores.Morale)
+}
+
+func (gs *GameState) canSharePrize() bool {
+	return gs.canClaim() && gs.prizeSize(gs.hailedTrader()) >= 2 && gs.shareBonus() > 0
+}
+
+func (gs *GameState) sharePrize() {
+	if gs.canSharePrize() {
+		gs.takePrize(true)
+	}
+}
+
+func (gs *GameState) claimCargo() { gs.takePrize(false) }
+
+func (gs *GameState) takePrize(share bool) {
+	ship := gs.hailedTrader()
+	if ship == nil {
+		return
+	}
+	taken := ship.TransferPrize(&gs.hold.Cargo)
+	if taken == 0 {
+		return
+	}
+	gs.confirmPrize(ship)
+	gs.rememberSeizure(ship)
+	gs.hailData = hail.PayloadFromNPC(ship)
+	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
+	if share {
+		gs.hold.Cargo.Remove(ship.TraderGood(), 1)
+		gs.moraleEvent(logEvent("Crew share · 1 "+ship.TraderGood().Label()), gs.shareBonus(), 0)
+	}
+	if gs.bountyTarget(ship.GetID()) {
+		gs.bounty.Won = true
+		gs.setNotice(fmt.Sprintf("Bounty earned · Dock at %s for %dg", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+	}
+}
+
+func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
+	row := overlayRow{kind: rowCallout, accentColor: colorBrass}
+	qty := gs.prizeSize(ship)
+	switch {
+	case ship.Response() == npc.SafePassage:
+		row.text = "Safe passage"
+		row.subtext = "You’ve agreed to let them go this trip."
+		if ship.RemembersRelease(gs.company.Command.ID) {
+			row.subtext = "“We’ll remember you. Hail us after delivery.”"
+		}
+		row.accentColor = colorGood
+	case ship.Response() == npc.Robbed:
+		row.text = "Robbed by pirates"
+		row.subtext = "“They took their share. We’ll bring the rest to port.”"
+	case ship.Response() == npc.Claimed:
+		row.text = "Prize aboard"
+		row.subtext = "The trader keeps the rest. You can’t demand more this trip."
+		row.accentColor = colorGood
+	case ship.Response() == npc.Refused:
+		row.text = "The captain refuses"
+		if qty > 0 {
+			row.text += fmt.Sprintf(" to hand over %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
+		}
+		row.subtext = "Dismiss to withdraw without further cost."
+		if reason := gs.battleReason(ship); reason != "" {
+			row.subtext = reason
+		} else {
+			row.height = 98
+			row.subtext = fmt.Sprintf("%s. A battle takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
+			row.detail = fmt.Sprintf("If word gets out: +20 infamy, −18 %s standing.", ship.GetFlag())
+			if due, _ := gs.payday(); due-gs.clock.CurrentTick() <= battleTicks {
+				row.detail += " Payday passes."
+			}
+			if gs.trip.Due != 0 {
+				row.detail += " Recalls your shore party."
+			}
+			row.buttons = []overlayAction{{label: "Battle (F)", style: btnDanger, do: gs.startBattle}}
+		}
+		row.accentColor = colorWarn
+	case ship.TraderAmount() < 2:
+		row.text = "Too little cargo to demand"
+		row.subtext = "You take half, so a trader needs at least two crates."
+	case qty == 0:
+		row.text = "Your hold is full"
+		row.subtext = "Make space before asking for a share."
+	case ship.Response() == npc.Yielded:
+		row.text = fmt.Sprintf("The captain gives in. Take %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
+		row.subtext = fmt.Sprintf("You can only do this once. They keep %d to deliver.", ship.TraderAmount()-qty)
+		row.accentColor = colorGood
+		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
+	default:
+		answer := "They’ll give in"
+		if ship.TraderHands() >= gs.demandStrength(ship) {
+			answer = "They’ll refuse"
+		}
+		row.text = fmt.Sprintf("%s. They have %d hands to your %d", answer, ship.TraderHands(), gs.company.readyHands())
+		flag := ship.GetFlag()
+		effect := "−12 " + flag + " standing"
+		if gs.standing(flag).Score <= -38 {
+			p := gs.markedPort()
+			if (p == nil || p.GetFlag() != flag) && gs.job.accepted {
+				p = gs.towns.GetByID(gs.job.destination)
+			}
+			if p != nil && p.GetFlag() == flag {
+				row.text += ". Could shut " + p.GetName()
+				row.accentColor = colorWarn
+			}
+		}
+		cost := "+10 infamy"
+		if gs.licensed(flag) {
+			cost = "no infamy (your letter)"
+		} else if gs.commission != "" && gs.papers.Enemy == flag {
+			cost = "+10 infamy (truce)"
+		} else if gs.commission != "" && flag == gs.commission {
+			cost = "+10 infamy, lose your letter"
+		}
+		row.subtext = fmt.Sprintf("Take %d %s. If word gets out: %s, %s.", qty, strings.ToLower(ship.TraderGood().Label()), cost, effect)
+		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
+	}
+	return row
+}
+
+// Quote only a market the captain can reach without advancing the clock.
+// After a claim the cargo is fungible, so quote the whole stack aboard.
+func (gs *GameState) prizeQuote(ship *npc.Npc) (kpiCell, bool) {
+	port := gs.adjacentDockTown()
+	if port == nil || ship.Response() == npc.Robbed || ship.Response() == npc.SafePassage {
+		return kpiCell{}, false
+	}
+	good := ship.TraderGood()
+	qty := gs.prizeSize(ship)
+	label := "PRIZE VALUE HERE"
+	if ship.Response() == npc.Claimed {
+		qty = gs.hold.Cargo.Amount(good)
+		label = "YOUR GOODS HERE"
+	}
+	if qty == 0 {
+		return kpiCell{}, false
+	}
+	market := *port.Market()
+	cargo := economy.NewCargoHold(qty)
+	cargo.Add(good, qty)
+	gold := 0
+	economy.SellToTown(&market, &cargo, &gold, gs.economyCfg, good, qty)
+	return kpiCell{label: label, value: fmt.Sprintf("%d %s · %dg", qty, good.Label(), gold), color: colorGood}, true
+}

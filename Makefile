@@ -6,7 +6,7 @@
 STYLE ?= harbor
 assets:
 	go run ./scripts/build-tileset64 -style $(STYLE)
-	go run ./scripts/bundle-tileset assets/pirate-wars-tileset-64.png cmd/resources/resources.go
+	go run ./scripts/bundle-tileset assets/pirate-wars-tileset-64.png internal/resources/resources.go
 
 .PHONY: icons
 icons:
@@ -72,5 +72,5 @@ play-web: package-web
 # Storage rules under Node, then the packaged game in a real Chrome.
 .PHONY: test-web
 test-web: package-web
-	GOOS=js GOARCH=wasm go test -count=1 -exec "$$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/storage
+	GOOS=js GOARCH=wasm go test -count=1 -exec "$$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./internal/storage
 	PIRATE_WARS_WEB="$(CURDIR)/dist/pirate-wars-web.zip" go test -v -count=1 ./scripts/web

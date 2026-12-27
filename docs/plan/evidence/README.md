@@ -37,6 +37,10 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [run-structure-superseded.md](run-structure-superseded.md) | A 20–30 minute timed run | **Rejected by the owner.** Kept for its genre research and code notes. |
 | [delegated-sailing.md](delegated-sailing.md) | Passages sailed by an officer, before and after CR-2 | Settles CR-2's stop rule |
 
+## Where the code was
+
+On 27 December 2026 the game moved from the repository root into `internal/game`, and the packages in `cmd/` moved into `internal/`. The reports and patches keep the old paths. To run one of their commands on newer code, use `./internal/game` for `.` and `./internal/npc` for `./cmd/npc`. A patch still applies to the commit it names.
+
 ## Known errors in these reports
 
 - Any claim that longer battle range raises win rates from 33–42% to 87–98% is wrong. The bots behind it steered badly. A rigging-only bot already won 60 of 60 fights in the original game.

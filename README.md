@@ -96,7 +96,7 @@ Something special in every far port. After that come bigger ships, louder battle
 
 ## For shipwrights
 
-Pirate Wars is written in Go with [Ebitengine](https://ebitengine.org/). Run `make` and `make test` before you open a pull request. On Linux without a display, use `xvfb-run make test`.
+Pirate Wars is written in Go with [Ebitengine](https://ebitengine.org/). The game is in [`internal/game`](internal/game), with sailing, trade, battle and the world in packages beside it. Run `make` and `make test` before you open a pull request. On Linux without a display, use `xvfb-run make test`.
 
 Planning a gameplay change? Read [the plan](docs/plan/README.md) and its [lane rules](docs/plan/lanes.md) first, because several parts are being built at once. The [vision](docs/VISION.md) says what the game is trying to be.
 
