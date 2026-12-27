@@ -231,6 +231,27 @@ func TestMain(m *testing.M) {
 				endBattle(gs, func(you, _ *rules.After) { you.H, you.Outcome = 0, rules.Sunk })
 				gs.sceneAge = 1000
 			}},
+			{name: "scene-defeat-cost", setup: func(gs *GameState) {
+				crewScene(gs, base())
+				gs.beginBattleVoyage()
+				endBattle(gs, func(you, _ *rules.After) { you.H, you.Outcome = 0, rules.Sunk })
+				gs.turnPage()
+				gs.sceneAge = 1000
+			}},
+			{name: "scene-career-lost", setup: func(gs *GameState) { gs.sceneAge = 1000; gs.handleKeyPress("4") }},
+			{name: "scene-win", setup: func(gs *GameState) {
+				crewScene(gs, base())
+				gs.beginBattleVoyage()
+				endBattle(gs, func(_, them *rules.After) { them.Outcome = rules.Struck })
+				gs.sceneAge = 1000
+			}},
+			{name: "scene-word", setup: func(gs *GameState) {
+				*gs = *base()
+				gs.guided = true
+				gs.handleKeyPress("Enter")
+				gs.startScene(scene{Kind: wordScene})
+				gs.sceneAge = 1000
+			}},
 			{name: "scene-defeat-fort", setup: func(gs *GameState) {
 				gs.scene.Battle.Fort = "Crown Reef"
 				gs.sceneAge = 1000
@@ -331,7 +352,7 @@ func TestMain(m *testing.M) {
 				gs.company.Officers = append(gs.company.Officers, gs.recruits[0], gs.recruits[1])
 				gs.company.Officers[1].Post = quartermaster
 				ViewType = world.ViewTypeMainMap
-				for _, key := range []string{"Enter", "K", "Down", "Right", "Enter", "W", "K", "H"} {
+				for _, key := range []string{"Enter", "K", "Down", "Enter", "W", "K", "H"} {
 					gs.handleKeyPress(key)
 				}
 			}},

@@ -80,7 +80,7 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 	}
 
 	gs.company.Officers = nil
-	if page := gs.currentScenePage(); !strings.Contains(pageText(page), "An old hand") || page.face != 0 {
+	if page := gs.currentScenePage(); !strings.Contains(pageText(page), "An old hand") || page.face != gs.captainFace() {
 		t.Error("a ship without officers needs somebody to read the muster")
 	}
 
@@ -88,6 +88,28 @@ func TestDefeatNamesTheWinner(t *testing.T) {
 	text := pageText(fort.currentScenePage())
 	if !strings.Contains(text, "guns of "+fort.scene.Battle.Fort) || !strings.Contains(text, fort.scene.Battle.Captain) {
 		t.Error("the fort sank you, but the scene does not say so:\n" + text)
+	}
+}
+
+// Winning and losing happen to you, so the portrait is yours. Any portrait in a
+// scene says who it is.
+func TestScenesShowWhoYouAre(t *testing.T) {
+	lost, won := sink(t, false), strike(t)
+	readScene(lost)
+	for _, gs := range []*GameState{lost, won} {
+		page := gs.currentScenePage()
+		name, role := gs.whoseFace(int(page.face - portraitIcon))
+		if name != "You" || role != "Captain "+gs.company.Captain {
+			t.Errorf("%s shows %q, %q", gs.scene.Kind, name, role)
+		}
+		h := gs.company.spokesman()
+		if want := firstName(h.Name) + ", your " + strings.ToLower(string(h.Post)) + ","; !strings.Contains(pageText(page), want) {
+			t.Errorf("%s does not say who reads the roll:\n%s", gs.scene.Kind, pageText(page))
+		}
+		name, role = gs.whoseFace(gs.face(h.Home + 1))
+		if name != h.Name || role != "Your "+strings.ToLower(string(h.Post)) {
+			t.Errorf("officer reads as %q, %q", name, role)
+		}
 	}
 }
 

@@ -30,12 +30,17 @@ const (
 )
 
 const (
-	bandHeight  = 82
 	postHeight  = 238
-	spareTop    = bandHeight + postHeight + 44
 	spareHeight = 72
-	spareRow    = 3
-	spareShown  = 2 * spareRow
+	captainSize = 128 // Bigger than any officer.
+	postTop     = captainSize + 12 + 8
+	spareTop    = postTop + postHeight + 34
+	spareShown  = 3
+)
+
+const (
+	captainCard = len(posts)
+	firstSpare  = captainCard + 1
 )
 
 type crewCard struct {
@@ -76,8 +81,8 @@ func (gs *GameState) openCrew() {
 	}
 }
 
-// crewCardList is the reading order of the screen: five posts, then you,
-// then officers without a post, then those ashore, then the sloop.
+// crewCardList holds the five posts, then you, then officers without a post,
+// then those ashore, then the sloop. You are drawn above everybody else.
 func (gs *GameState) crewCardList() []crewCard {
 	c := &gs.company
 	var cards []crewCard
@@ -144,20 +149,21 @@ func (gs *GameState) selectOfficer(index int) {
 	}
 }
 
-func spareRows(n int) int { return min(2, (n+spareRow-1)/spareRow) }
-
 func (gs *GameState) crewBoardHeight() int {
-	return spareTop + spareRows(len(gs.crewCardList())-len(posts))*(spareHeight+6)
+	if len(gs.crewCardList()) == firstSpare {
+		return postTop + postHeight + 6
+	}
+	return spareTop + spareHeight + 6
 }
 
 // Drawing and pointer input share these positions. Old voyages can have more
-// officers than two rows hold, so the rows follow the selection.
+// officers than one row holds, so the row follows the selection.
 func (gs *GameState) crewCards(bounds image.Rectangle) []crewCard {
 	cards := gs.crewCardList()
 	n := len(posts)
-	first := n
-	if gs.crewIndex >= n {
-		first += (gs.crewIndex - n) / spareShown * spareShown
+	first := firstSpare
+	if gs.crewIndex >= first {
+		first += (gs.crewIndex - first) / spareShown * spareShown
 	}
 	var shown []crewCard
 	const gap = 8
@@ -168,37 +174,60 @@ func (gs *GameState) crewCards(bounds image.Rectangle) []crewCard {
 		shown = append(shown, card)
 	}
 	for i, card := range cards[:n] {
-		place(card, i, n, bounds.Min.Y+bandHeight+10, postHeight)
+		place(card, i, n, bounds.Min.Y+postTop, postHeight)
 	}
+	place(cards[captainCard], 0, 1, bounds.Min.Y, captainSize+12)
 	for i, card := range cards[first:min(len(cards), first+spareShown)] {
-		place(card, i%spareRow, spareRow, bounds.Min.Y+spareTop+i/spareRow*(spareHeight+6), spareHeight)
+		place(card, i, spareShown, bounds.Min.Y+spareTop, spareHeight)
 	}
 	return shown
 }
 
-// moveCrew keeps the arrows spatial: the posts on top, everybody else below.
+// moveCrew keeps the arrows spatial: you on top, then the posts, then
+// everybody else.
 func (gs *GameState) moveCrew(key string) {
-	cards := len(gs.crewCardList())
-	n, extra := len(posts), cards-len(posts)
+	cards, n := len(gs.crewCardList()), len(posts)
 	i := gs.crewIndex
+	// Left and Right read from the top, though your card comes after the posts.
+	step := func(by int) int {
+		at := i
+		if i < n {
+			at++
+		} else if i == captainCard {
+			at = 0
+		}
+		at = (at + by + cards) % cards
+		if at == 0 {
+			return captainCard
+		} else if at <= n {
+			return at - 1
+		}
+		return at
+	}
 	switch key {
 	case "Left":
-		i = (i + cards - 1) % cards
+		i = step(-1)
 	case "Right":
-		i = (i + 1) % cards
+		i = step(1)
 	case "Down":
-		if i < n {
-			i = n + min(i*spareRow/n, extra-1)
-		} else if i+spareRow < cards {
-			i += spareRow
-		} else if (i-n)/spareRow < (extra-1)/spareRow {
+		switch {
+		case i == captainCard:
+			i = 0
+		case i < n && cards > firstSpare:
+			i = min(firstSpare+i*spareShown/n, cards-1)
+		case i >= firstSpare && i+spareShown < cards:
+			i += spareShown
+		case i >= firstSpare && (i-firstSpare)/spareShown < (cards-firstSpare-1)/spareShown:
 			i = cards - 1
 		}
 	case "Up":
-		if i >= n+spareRow {
-			i -= spareRow
-		} else if i >= n {
-			i = min(n-1, (i-n)*n/spareRow+1)
+		switch {
+		case i < n:
+			i = captainCard
+		case i >= firstSpare+spareShown:
+			i -= spareShown
+		case i >= firstSpare:
+			i = min(n-1, (i-firstSpare)*n/spareShown+1)
 		}
 	}
 	gs.crewIndex = i
@@ -276,7 +305,7 @@ func (gs *GameState) crewBand() []bandCell {
 	meals := gs.mealsLeft()
 	food := bandCell{label: "FOOD", value: economy.CountMonths(meals), detail: fmt.Sprintf("%d of %d rations", u.Food, maxFood), ink: colorText}
 	if meals == 0 {
-		food.detail, food.ink = "Short next month. Buy rations", colorDanger
+		food.detail, food.ink = "Buy rations this month", colorDanger
 	}
 	date, due := gs.payday()
 	pay := bandCell{label: "PAY", value: fmt.Sprintf("%dg on %s", due, careerDate(date).Short()), detail: fmt.Sprintf("You have %dg", gs.hold.Gold), ink: colorText}
@@ -298,20 +327,6 @@ func officerCount(n int) string {
 }
 
 func (gs *GameState) drawCrewBoard(dst *ebiten.Image, bounds image.Rectangle, mouse image.Point) {
-	cells := gs.crewBand()
-	w := bounds.Dx() / len(cells)
-	for i, cell := range cells {
-		x := bounds.Min.X + i*w
-		if i > 0 {
-			fillRect(dst, image.Rect(x-2, bounds.Min.Y+8, x-1, bounds.Min.Y+bandHeight-10), colorBrassDim)
-		}
-		x += 10
-		drawTextFace(dst, cell.label, x, bounds.Min.Y+2, gfx.FaceMedium(), menuGold)
-		drawTextFace(dst, truncateText(cell.value, w-18, gfx.FaceTitle()), x, bounds.Min.Y+22, gfx.FaceTitle(), cell.ink)
-		drawTextFace(dst, truncateText(cell.detail, w-18, gfx.FaceMedium()), x, bounds.Min.Y+53, gfx.FaceMedium(), colorText)
-	}
-	drawDivider(dst, bounds.Min.X, bounds.Max.X, bounds.Min.Y+bandHeight, colorBrassDim)
-
 	cards := gs.crewCards(bounds)
 	selected := gs.selectedCard()
 	for _, card := range cards {
@@ -327,15 +342,20 @@ func (gs *GameState) drawCrewBoard(dst *ebiten.Image, bounds image.Rectangle, mo
 		strokeRect(dst, card.rect, edge)
 		if card.post != "" {
 			gs.drawPost(dst, card)
+		} else if card.at == captainCard {
+			gs.drawCaptain(dst, card)
 		} else {
 			gs.drawSpare(dst, card)
 		}
 	}
 	n := len(gs.crewCardList())
+	if n == firstSpare {
+		return
+	}
 	heading := "Also in your company"
 	if hidden := n - len(cards); hidden > 0 {
 		arrow := "↓"
-		if gs.crewIndex >= len(posts) && (gs.crewIndex-len(posts))/spareShown == (n-len(posts)-1)/spareShown {
+		if gs.crewIndex >= firstSpare && (gs.crewIndex-firstSpare)/spareShown == (n-firstSpare-1)/spareShown {
 			arrow = "↑"
 		}
 		heading += fmt.Sprintf("   ·   %d more with %s", hidden, arrow)
@@ -343,6 +363,34 @@ func (gs *GameState) drawCrewBoard(dst *ebiten.Image, bounds image.Rectangle, mo
 	y := bounds.Min.Y + spareTop - 25
 	drawTextFace(dst, heading, bounds.Min.X, y, gfx.FaceHeading(), menuGold)
 	drawDivider(dst, bounds.Min.X+gfx.TextWidthFace(heading, gfx.FaceHeading())+10, bounds.Max.X, y+7, colorSubtleEdge)
+}
+
+// drawCaptain puts you at the head of the crew, beside the state of the ship.
+func (gs *GameState) drawCaptain(dst *ebiten.Image, card crewCard) {
+	r, c := card.rect, &gs.company
+	face := image.Rect(r.Min.X+6, r.Min.Y+6, r.Min.X+6+captainSize, r.Min.Y+6+captainSize)
+	gs.drawPortrait(dst, card.face, face.Min.X, face.Min.Y, captainSize)
+	strokeRect(dst, face.Inset(-1), menuGold)
+	strokeRect(dst, face.Inset(-2), menuGold)
+	x, y := face.Max.X+16, r.Min.Y+4
+	drawTextFace(dst, c.Captain, x, y, menuLabel, menuGold)
+	role := x + gfx.TextWidthFace(c.Captain, menuLabel) + 14
+	drawTextFace(dst, card.title, role, y+7, gfx.FaceTitle(), colorText)
+	word, ink := c.Profile.healthWord()
+	if word == "Fit" {
+		word, ink = gs.ambitionStatus(), colorText
+	}
+	drawTextFace(dst, truncateText(word, r.Max.X-x-10, gfx.FaceMedium()), x, y+34, gfx.FaceMedium(), ink)
+	y += 58
+	drawDivider(dst, x, r.Max.X-10, y, colorBrassDim)
+	cells := gs.crewBand()
+	w := (r.Max.X - x) / len(cells)
+	for i, cell := range cells {
+		x := x + i*w
+		drawTextFace(dst, cell.label, x, y+6, gfx.FaceMedium(), menuGold)
+		drawTextFace(dst, truncateText(cell.value, w-8, gfx.FaceTitle()), x, y+25, gfx.FaceTitle(), cell.ink)
+		drawTextFace(dst, truncateText(cell.detail, w-8, gfx.FaceMedium()), x, y+51, gfx.FaceMedium(), colorText)
+	}
 }
 
 func (gs *GameState) drawPost(dst *ebiten.Image, card crewCard) {
@@ -384,12 +432,8 @@ func (gs *GameState) drawSpare(dst *ebiten.Image, card crewCard) {
 	const size = 60
 	r := card.rect
 	x, y := r.Min.X+6, r.Min.Y+6
-	name := gs.company.Captain
-	word, ink := gs.company.Profile.healthWord()
-	if word == "Fit" {
-		word = gs.ambitionStatus()
-		ink = colorText
-	}
+	name, word := "", ""
+	var ink color.Color = colorText
 	if card.face < 0 {
 		shipIcon.draw(dst, x+4, y+4, 52)
 		name, word = "Trading sloop", "Berthed at "+gs.towns.GetByID(gs.fleet.Port).GetName()
@@ -445,7 +489,7 @@ func (gs *GameState) crewBoardScreen() overlayScreen {
 func (gs *GameState) openCaptain() {
 	if ViewType == world.ViewTypeCrew {
 		gs.companyPage = captainPage
-		gs.crewIndex = len(posts)
+		gs.crewIndex = captainCard
 	}
 }
 

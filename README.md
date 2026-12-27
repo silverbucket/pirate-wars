@@ -36,7 +36,7 @@ This brig has twice your guns. Sit still and trade broadsides and you'll probabl
 <td width="50%"><img src="docs/readme/port.webp" alt="The quay at Silver Sound, with a letter to deliver and doors to the tavern, merchant and shipwright"><br><b>Make a living.</b> Deliver letters, trade cargo and hunt for wrecks across sixteen ports. Merchants roam from port to port, racing you to the same buyers. Far ports have fittings, teachers and gossip you won't find at home.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/crew.webp" alt="The crew screen, with portraits of the navigator, bosun and first mate"><br><b>Know your crew.</b> Officers have favours to ask, ambitions and scars. They can die. So can you, and then a healthy first mate takes command. Without one, the voyage ends.</td>
+<td><img src="docs/readme/crew.webp" alt="The crew screen, with the captain at the top and the navigator, bosun and first mate below"><br><b>Know your crew.</b> Officers have favours to ask, ambitions and scars. They can die. So can you, and then a healthy first mate takes command. Without one, the voyage ends.</td>
 <td><img src="docs/readme/chart.webp" alt="The world chart, half explored, with home waters, trade lanes and pirate waters marked"><br><b>Fill in the chart.</b> Home waters are safer. Pirate waters are not. Plot a course and let your navigator take the wheel.</td>
 </tr>
 </table>

@@ -120,9 +120,9 @@ func lossKeyMap() KeyMap {
 }
 
 func (gs *GameState) lossScreen() overlayScreen {
-	cause, advice := "The crew abandoned ship", "Morale reached zero. Keep food and wages in reserve."
+	cause, advice := "Your crew abandoned ship", "Morale reached zero. Keep food and wages in reserve."
 	if gs.captainLost {
-		cause = "The captain died of an untreated wound"
+		cause = "You died of an untreated wound"
 		advice = "No fit first mate. Keep one above 30 health in Crew (K)."
 	} else if gs.flagship.H <= 0 {
 		cause = "The ship broke up in the shoals"
@@ -135,8 +135,8 @@ func (gs *GameState) lossScreen() overlayScreen {
 	if !gs.captainLost && gs.loss.months > 0 {
 		return gs.rescueScreen()
 	}
-	return overlayScreen{icon: skullIcon, title: "Voyage lost", subtitle: "Captain " + gs.company.Captain, rows: []overlayRow{
-		{kind: rowCallout, text: cause, subtext: advice, accentColor: colorDanger},
+	return overlayScreen{icon: skullIcon, title: "Voyage lost", subtitle: "You · Captain " + gs.company.Captain, rows: []overlayRow{
+		{kind: rowCallout, icon: gs.captainFace(), text: cause, subtext: advice},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "HULL", value: fmt.Sprintf("%d%%", gs.flagship.H), color: colorText},
 			{label: "MORALE", value: fmt.Sprint(gs.stores.Morale), color: colorText},

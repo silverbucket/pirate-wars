@@ -49,7 +49,7 @@ func (gs *GameState) rescueScreen() overlayScreen {
 		return overlayScreen{title: "Time ashore", subtitle: l.cause, rows: []overlayRow{{text: gs.clock.Date().Full()}}}
 	}
 	left := gs.banked - l.cost
-	rows := []overlayRow{{kind: rowCallout, text: l.cause, subtext: fmt.Sprintf("%d months ashore · %dg paid from savings · %dg left", l.months, l.cost, left)},
+	rows := []overlayRow{{kind: rowCallout, icon: gs.captainFace(), text: l.cause, subtext: fmt.Sprintf("%d months ashore · %dg paid from savings · %dg left", l.months, l.cost, left)},
 		{text: fmt.Sprintf("Lost with the ship · %dg aboard, %d goods and all fittings. Surviving officers stay.", gs.hold.Gold, gs.hold.Cargo.Total())}}
 	if l.wreck {
 		rows = append(rows, overlayRow{text: "Chart (M) marks your wreck. Furl alongside and press Enter to salvage cargo."})
@@ -64,7 +64,7 @@ func (gs *GameState) rescueScreen() overlayScreen {
 	rows = append(rows, overlayRow{kind: rowCallout, text: "Worn sloop · 60% hull, eight hands, food and 20g", subtext: fmt.Sprintf("Debt rises to %dg. A quarter of sales and prizes repays it.", min(120, gs.debt.Owed+60)), buttons: []overlayAction{{label: "Take sloop (Enter)", style: btnPrimary, do: func() { gs.acceptRescue(false) }}}},
 		overlayRow{kind: rowCallout, text: "New sloop · Full hull, eight hands and food", subtext: "Pay 40g from savings. No new debt or pocket money.", buttons: []overlayAction{{label: "Buy 40g (B)", disabled: left < 40, disabledReason: "Need 40g after release.", do: func() { gs.acceptRescue(true) }}}})
 	rows = append(rows, overlayRow{buttons: gs.lossActions()})
-	return overlayScreen{title: "Another command", subtitle: gs.company.Captain, rows: rows}
+	return overlayScreen{title: "Another command", subtitle: "You · Captain " + gs.company.Captain, rows: rows}
 }
 
 func (gs *GameState) acceptRescue(buy bool) {

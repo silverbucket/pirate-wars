@@ -96,12 +96,10 @@ func (gs *GameState) sceneMoment(place string) string {
 	return strings.ToUpper(place + "   ·   " + gs.clock.Date().Full())
 }
 
-func (gs *GameState) officerFace() menuIcon {
-	h := gs.company.spokesman()
-	if h == nil {
-		return 0
-	}
-	return portraitIcon + menuIcon(gs.face(h.Home+1))
+// captainFace is yours. A page about what happened to you shows you, even when
+// an officer does the talking.
+func (gs *GameState) captainFace() menuIcon {
+	return portraitIcon + menuIcon(gs.face(gs.company.Command.ID))
 }
 
 // rollCaller names whoever reads the muster. A ship can sail without officers.
@@ -110,6 +108,23 @@ func (gs *GameState) rollCaller() string {
 		return firstName(h.Name)
 	}
 	return "An old hand"
+}
+
+// rollCall says who the officer is the first time a line names them.
+func (gs *GameState) rollCall(line string) string {
+	who := gs.rollCaller()
+	if h := gs.company.spokesman(); h != nil {
+		line = strings.Replace(line, "{officer}", who+", "+h.yourPost()+",", 1)
+	}
+	return strings.ReplaceAll(line, "{officer}", who)
+}
+
+// yourPost says what somebody is to you, such as your navigator.
+func (h *officer) yourPost() string {
+	if h.Post == "" {
+		return "your officer"
+	}
+	return "your " + strings.ToLower(string(h.Post))
 }
 
 func firstName(name string) string {
@@ -189,15 +204,14 @@ func (gs *GameState) defeatPage() scenePage {
 		}
 		return p
 	}
-	officer := gs.rollCaller()
 	item := lossKeyMap()
 	noSave := ""
 	if !gs.saves.owns {
 		noSave = "No saved voyage"
 	}
 	return scenePage{
-		art: emptyBunks, kicker: "AFTERWARDS", title: "What it cost you", face: gs.officerFace(),
-		lines: []string{strings.ReplaceAll(reckoningLines[s.Picks["reckoning"]], "{officer}", officer)},
+		art: emptyBunks, kicker: "AFTERWARDS", title: "What it cost you", face: gs.captainFace(),
+		lines: []string{gs.rollCall(reckoningLines[s.Picks["reckoning"]])},
 		tally: []kpiCell{
 			{label: "HANDS ON THE MUSTER", value: fmt.Sprint(gs.company.aboardHands())},
 			{label: "IN THE HOLD", value: gs.holdList()},
@@ -298,8 +312,7 @@ func (gs *GameState) victoryPage() scenePage {
 	s := gs.scene
 	r := s.Battle
 	ship := gs.npcs.GetByID(r.Rival)
-	officer := gs.rollCaller()
-	fill := strings.NewReplacer("{officer}", officer, "{captain}", r.Captain, "{hands}", sentence(countWord(ship.TraderHands())))
+	fill := strings.NewReplacer("{captain}", r.Captain, "{hands}", sentence(countWord(ship.TraderHands())))
 	switch s.Page {
 	case 0:
 		cost, hurt := "Untouched", "None"
@@ -310,8 +323,8 @@ func (gs *GameState) victoryPage() scenePage {
 			cost = fmt.Sprintf("%d%%", r.Hull)
 		}
 		return scenePage{
-			art: eveningDeck, kicker: gs.sceneMoment(r.Place), title: r.Captain + " strikes the colours", face: gs.officerFace(), hold: 12,
-			lines: []string{coloursLines[s.Picks["colours"]], fill.Replace(rollLines[s.Picks["roll"]])},
+			art: eveningDeck, kicker: gs.sceneMoment(r.Place), title: r.Captain + " strikes the colours", face: gs.captainFace(), hold: 12,
+			lines: []string{coloursLines[s.Picks["colours"]], gs.rollCall(rollLines[s.Picks["roll"]])},
 			tally: []kpiCell{
 				{label: "HULL LOST", value: cost},
 				{label: "YOUR HULL NOW", value: fmt.Sprintf("%d%%", gs.flagship.H)},
