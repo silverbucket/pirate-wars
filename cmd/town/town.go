@@ -313,11 +313,10 @@ func TestTownsWith(towns ...Town) *Towns {
 	return &Towns{list: towns}
 }
 
-func (ts *Towns) GetVisible(playerPos common.Coordinates) []Town {
-	vp := window.GetViewportRegion(playerPos)
+func (ts *Towns) GetVisible(area window.Region) []Town {
 	visible := []Town{}
 	for _, town := range ts.list {
-		if vp.IsPositionWithin(town.GetPos()) {
+		if area.IsPositionWithin(town.GetPos()) {
 			visible = append(visible, town)
 		}
 	}

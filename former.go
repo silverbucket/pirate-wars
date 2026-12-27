@@ -6,7 +6,6 @@ import (
 
 	"pirate-wars/cmd/economy"
 	"pirate-wars/cmd/npc"
-	"pirate-wars/cmd/window"
 )
 
 // A departing recruit keeps their history but no longer receives the player's pay.
@@ -133,8 +132,7 @@ func (gs *GameState) formerVisible() bool {
 		return false
 	}
 	ship := gs.npcs.GetByID(id)
-	area := window.GetViewportRegion(gs.player.GetPos())
-	return ship != nil && area.IsPositionWithin(ship.GetPos())
+	return ship != nil && gs.canExamine(ship.GetPos())
 }
 
 func (gs *GameState) meetFormer(id string) {

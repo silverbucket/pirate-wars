@@ -166,7 +166,7 @@ func (gs *GameState) fisher() tavernGuest {
 		says: "Came up in my nets. It’s no use to me, but you could see a sail with it.",
 		means: []string{
 			"The spyglass is free.",
-			"Examine a ship (X) to see its cargo and crew. On a hunt, you spot ships a tile farther.",
+			"Examine ships (X) up to 10 tiles away, not 8, and see their cargo and crew. On a hunt, you spot ships a tile farther.",
 		},
 		offer: overlayAction{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass},
 	}

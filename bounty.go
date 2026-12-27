@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"pirate-wars/cmd/npc"
-	"pirate-wars/cmd/window"
 )
 
 const bountyPay = 10
@@ -128,8 +127,7 @@ func (gs *GameState) bountyInSight() *npc.Npc {
 		return nil
 	}
 	n := gs.npcs.GetByID(gs.bounty.Ship)
-	region := window.GetViewportRegion(gs.player.GetPos())
-	if n != nil && region.IsPositionWithin(n.GetPos()) && gs.openWater(gs.player.GetPos(), n.GetPos()) {
+	if n != nil && gs.canExamine(n.GetPos()) && gs.openWater(gs.player.GetPos(), n.GetPos()) {
 		return n
 	}
 	return nil

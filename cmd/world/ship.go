@@ -29,12 +29,20 @@ type rig struct {
 	length, beam float64
 	wood, flag   uint32
 	pattern      int
+	plain        bool // Too far off to make out a flag.
 }
+
+// Distant is a ship too far off to know. They all share one plain hull, so a
+// large window can't tell a frigate from a sloop early.
+type Distant struct{ entities.AvatarReadOnly }
 
 // A merchant under the Pirate flag still keeps her trading rig.
 func shipRig(ship entities.AvatarReadOnly) rig {
+	if _, ok := ship.(Distant); ok {
+		return rig{brig, common.ShipWhite, 2, .94, .87, 0x713521, 0xe6d2a7, 0, true}
+	}
 	if n, ok := ship.(interface{ GetType() string }); ok && n.GetType() == "Pirate" {
-		return rig{sloop, ship.GetShipType(), 1, .78, .68, 0x502716, 0x252239, 0}
+		return rig{sloop, ship.GetShipType(), 1, .78, .68, 0x502716, 0x252239, 0, false}
 	}
 	r := rigFor(ship.GetID(), ship.GetShipType())
 	if s, ok := ship.(interface{ Condition() vessel.Ship }); ok {
@@ -62,10 +70,10 @@ func (r *rig) fit(h vessel.HullID) {
 
 func rigFor(id string, kind common.ShipType) rig {
 	if id == common.SloopID {
-		return rig{sloop, kind, 1, .78, .68, 0x854020, 0x13798b, 0}
+		return rig{sloop, kind, 1, .78, .68, 0x854020, 0x13798b, 0, false}
 	}
 	if kind == common.ShipWhite {
-		return rig{galleon, kind, 3, 1.08, 1, 0x854020, 0x13798b, 0}
+		return rig{galleon, kind, 3, 1.08, 1, 0x854020, 0x13798b, 0, false}
 	}
 	h := uint32(2166136261)
 	for _, c := range id {
@@ -261,7 +269,7 @@ func (p *shipPainter) triangle(r rig, y, span, reach, side float64, marked bool)
 	p.line(ink, 1.3, head, clew)
 	p.line(ink, 2, tack, clew)
 	p.line(brass, .85, tack, clew)
-	if marked {
+	if marked && !r.plain {
 		// The boom crosses the deck during a tack. Keep the mark on
 		// the same reinforced panel at the foot of the sail throughout.
 		p.line(brass, .9, point{side * 1.6, y + 5}, point{side * reach * .86, y + span*.73})

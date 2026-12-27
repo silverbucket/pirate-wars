@@ -213,7 +213,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	if gs.scenicPage() {
 		// Deepen the shadow behind the date and title on sunlit quays.
 		for i := range 64 {
-			y := 410 + i*6
+			y := dst.Bounds().Max.Y - 390 + i*6
 			fillRect(dst, image.Rect(0, y, dst.Bounds().Max.X, y+6), nrgba(3, 10, 12, uint8(min(150, i*6))))
 		}
 	}
@@ -238,19 +238,19 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 		day, resources = "", "" // The ship behind this page is nobody's.
 	}
 	if gs.scenicPage() {
-		cx := panel.Min.X / 2
-		drawTextCentered(dst, day, cx, 550, gfx.FaceHeading(), menuGold)
-		drawTextCentered(dst, s.title, cx+2, 577, menuTitle, menuInk)
-		drawTextCentered(dst, s.title, cx, 574, menuTitle, colorText)
-		ornament(dst, cx, 658, 185)
+		cx, foot := panel.Min.X/2, dst.Bounds().Max.Y
+		drawTextCentered(dst, day, cx, foot-250, gfx.FaceHeading(), menuGold)
+		drawTextCentered(dst, s.title, cx+2, foot-223, menuTitle, menuInk)
+		drawTextCentered(dst, s.title, cx, foot-226, menuTitle, colorText)
+		ornament(dst, cx, foot-142, 185)
 		for i, stat := range []struct {
 			icon  menuIcon
 			label string
 		}{
 			{coinIcon, gold}, {shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())}, {breadIcon, rations}} {
 			left := cx - 226 + i*154
-			stat.icon.draw(dst, left, 679, 38)
-			drawTextFace(dst, stat.label, left+43, 688, gfx.FaceTitle(), menuGold)
+			stat.icon.draw(dst, left, foot-121, 38)
+			drawTextFace(dst, stat.label, left+43, foot-112, gfx.FaceTitle(), menuGold)
 		}
 		cx = panel.Min.X + panel.Dx()/2
 		s.icon.draw(dst, cx-gfx.TextWidthFace(s.subtitle, menuHeading)/2-52, y+1, 42)
@@ -309,6 +309,10 @@ func (gs *GameState) menuButtons() []button {
 			}
 		}
 		switch item.label {
+		case "Options":
+			if ViewType == world.ViewTypeDock && gs.dockPage != dockPageMenu {
+				continue
+			}
 		case "Leave dock", "Flags":
 			if gs.dockPage != dockPageMenu || gs.shortQuay() {
 				continue
@@ -405,7 +409,8 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	kw := gfx.TextWidthFace(key, gfx.FaceHeading()) + 10
 	if b.icon != 0 {
 		cy := r.Min.Y + r.Dy()/2
-		b.icon.draw(dst, r.Min.X+14, cy-23, 46)
+		size := min(46, r.Dy())
+		b.icon.draw(dst, r.Min.X+37-size/2, cy-size/2, size)
 		drawTextFace(dst, name, r.Min.X+78, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), fg)
 		drawMenuKey(dst, key, r.Max.X-kw-20, cy, b.enabled)
 		return

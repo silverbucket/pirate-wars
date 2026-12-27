@@ -19,43 +19,61 @@ type DimensionsAndRegion struct {
 	Region     Region
 }
 
-// Window grew alongside the move to 64px tiles: at 1024x768 the doubled cells
-// left a 13x10 view, too blind for sailing. 1280x800 keeps a 17x11 field of
-// view and still fits the smallest laptop displays.
-var Window Dimensions = Dimensions{
-	Width:  1280,
-	Height: 800,
-}
+// Page is the size the full-window pages, such as the title and battle, are
+// painted at. It is also the smallest sea view: 17x11 tiles of 64px, which
+// still fits the smallest laptop displays.
+var Page = Dimensions{Width: 1280, Height: 800}
 
-var SidePanel Dimensions = Dimensions{
-	Width:  232,
-	Height: Window.Height,
-}
+// Largest caps the sea view. The lookout sees 14 tiles, and a wider sea would
+// show ships from beyond that. Bigger windows magnify the picture instead.
+var Largest = Dimensions{Width: 1920, Height: 1200}
+
+// Window is the canvas the sea and menus are laid out on. Resize changes it.
+var Window = Page
+
+var SidePanel = Dimensions{Width: 232, Height: Window.Height}
 
 // ActionMenu is the command bar strip along the bottom. It spans the whole
 // window width so the row has room for every view's commands.
-var ActionMenu Dimensions = Dimensions{
-	Width:  Window.Width,
-	Height: 76,
-}
+var ActionMenu = Dimensions{Width: Window.Width, Height: 76}
 
 // CellSize matches native tileset pixels so ship art is readable at follow-cam zoom.
 var CellSize = 64
 
-var viewPortWidth = Window.Width - SidePanel.Width
-var viewPortHeight = Window.Height - ActionMenu.Height + 28
+// ViewPort is the sea beside the side panel. It runs a little under the
+// action bar.
 var ViewPort = viewportDimensions()
 
+// Fit picks the canvas for a window. The instruments keep their size and the
+// sea takes the extra room, until the canvas reaches Largest. A window smaller
+// than Page shrinks the picture instead of cutting it off.
+func Fit(width, height int) Dimensions {
+	if width <= 0 || height <= 0 {
+		return Page
+	}
+	w, h := float64(width), float64(height)
+	scale := max(1, w/float64(Largest.Width), h/float64(Largest.Height))
+	scale = min(scale, w/float64(Page.Width), h/float64(Page.Height))
+	return Dimensions{
+		Width:  max(Page.Width, min(Largest.Width, int(w/scale))),
+		Height: max(Page.Height, min(Largest.Height, int(h/scale))),
+	}
+}
+
+// Resize lays the sea view out again for a new canvas.
+func Resize(canvas Dimensions) {
+	Window = canvas
+	SidePanel.Height = canvas.Height
+	ActionMenu.Width = canvas.Width
+	ViewPort = viewportDimensions()
+}
+
 func viewportDimensions() DimensionsAndRegion {
+	width := Window.Width - SidePanel.Width
+	height := Window.Height - ActionMenu.Height + 28
 	return DimensionsAndRegion{
-		Dimensions: Dimensions{
-			Width:  viewPortWidth,
-			Height: viewPortHeight,
-		},
-		Region: Region{
-			Cols: viewPortWidth / CellSize,
-			Rows: viewPortHeight / CellSize,
-		},
+		Dimensions: Dimensions{Width: width, Height: height},
+		Region:     Region{Cols: width / CellSize, Rows: height / CellSize},
 	}
 }
 
@@ -78,6 +96,11 @@ func GetViewportRegion(pos common.Coordinates) Region {
 		Cols: (right+CellSize-1)/CellSize - left/CellSize,
 		Rows: (bottom+CellSize-1)/CellSize - top/CellSize,
 	}
+}
+
+// Around is the square within so many tiles of a position.
+func Around(pos common.Coordinates, tiles int) Region {
+	return Region{X: pos.X - tiles, Y: pos.Y - tiles, Cols: 2*tiles + 1, Rows: 2*tiles + 1}
 }
 
 func (v *Region) IsPositionWithin(c common.Coordinates) bool {

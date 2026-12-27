@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"pirate-wars/cmd/common"
+	"pirate-wars/cmd/entities"
 	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/window"
@@ -76,13 +77,13 @@ func (gs *GameState) openWater(from, to common.Coordinates) bool {
 }
 
 // beyondView lists the nearest ships in sight from the masthead that the
-// player cannot see yet.
+// player cannot see yet, or that a large window shows too far off to examine.
 func (gs *GameState) beyondView() []sail {
 	from := gs.player.GetPos()
 	view := window.GetViewportRegion(from)
 	var out []sail
 	add := func(id string, at common.Coordinates, title string, alarm bool) {
-		if tilesApart(from, at) <= sailRange && !view.IsPositionWithin(at) && gs.openWater(from, at) {
+		if tilesApart(from, at) <= sailRange && (!view.IsPositionWithin(at) || !gs.canExamine(at)) && gs.openWater(from, at) {
 			out = append(out, sail{id: id, pos: at, title: title, alarm: alarm})
 		}
 	}
@@ -164,9 +165,15 @@ func (gs *GameState) tickSightings() {
 				gs.announce(ship)
 			}
 		}
-		at, _ := gs.edgePoint(s.pos, image.Pt(104, 84))
+		var ship entities.AvatarReadOnly
+		if n := gs.npcs.GetByID(s.id); n != nil {
+			ship = n
+		} else {
+			ship = gs.cutter
+		}
+		at, aboard := gs.farBoard(ship)
 		s.x, s.y = float64(at.X), float64(at.Y)
-		if old >= 0 && !gs.settings.ReducedMotion {
+		if old >= 0 && !aboard && !gs.settings.ReducedMotion {
 			s.x = before[old].x + (s.x-before[old].x)*.12
 			s.y = before[old].y + (s.y-before[old].y)*.12
 		}
@@ -266,6 +273,16 @@ func (gs *GameState) sailBoards() []image.Rectangle {
 		taken, out = append(taken, r), append(out, r)
 	}
 	return out
+}
+
+// farBoard places the board of a ship too far off to know. It rides above her
+// when a large window shows her, and otherwise waits on the edge of the view.
+func (gs *GameState) farBoard(ship entities.AvatarReadOnly) (at image.Point, aboard bool) {
+	if at := gs.world.LastShipCenter(ship); at.In(overlayRegion().Inset(84)) {
+		return at.Sub(image.Pt(0, 64)), true
+	}
+	at, _ = gs.edgePoint(ship.GetPos(), image.Pt(104, 84))
+	return at, false
 }
 
 func sailBoard(s sail) image.Rectangle {

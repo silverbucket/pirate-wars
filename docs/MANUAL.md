@@ -31,6 +31,14 @@ own sea from the start. The clock stays stopped until you choose a voyage.
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
 
+The window opens as large as the desktop allows, and you can resize it. The
+controls keep their size and the extra room shows more sea, from 16×11 tiles
+in a 1280×800 window up to 26×17. That is as far as the lookout sees, so
+larger windows magnify the picture instead. The title, scenes, battles, fleet
+quay and **Your ships** always magnify to fit. Press **Alt+Enter** (Option+Return on Mac) or **F11**
+to enter or leave full screen. The game remembers your choice. In a browser,
+use the browser’s full-screen controls instead.
+
 NPC traders sail their own routes between towns. Towns are generated across the
 map and can be docked at to trade goods, drink in the tavern, and refit.
 
@@ -135,7 +143,8 @@ See [naval battles](#naval-battles).
 ### Sails on the horizon
 
 A board at the edge of the view marks a ship up to 14 tiles away when clear
-water lies between you. It shows a sail first, then her trade and her load as
+water lies between you. A larger window may already show her there,
+but the board stays until she is close enough to examine. It shows a sail first, then her trade and her load as
 she closes. By the time you can read her flag she is usually in view. At most
 three show. The lookout also watches for a **Hunt** order, a bounty or a
 captain you once sent home.
@@ -574,7 +583,7 @@ if the route is blocked. If a moving trader comes alongside while the route
 is still clear, the default watch reports it once in a notice and the log
 and keeps sailing. By default **Hunt** stops for a merchant within five
 tiles. A Navigator extends this to seven tiles and a spyglass adds one more.
-Press **X** to inspect visible ships or **N** to continue past the sighting.
+Press **X** to inspect ships in range or **N** to continue past the sighting.
 
 Steer or adjust sail to take over. **N** hands back the remaining course.
 **R** toggles 64× time while the crew steers. The world still advances
@@ -627,7 +636,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `D` / `C` | While hailing, demand cargo and claim a surrendered share. Escape lets the trader pass. |
 | `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
-| `X` | Examine ships and towns in sight |
+| `X` | Examine ships and towns within 8 tiles, or 10 with a spyglass. The size of your window makes no difference. |
 | `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
 | `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
 | `K` | Open your crew, at sea or in port. Arrows choose, Enter opens, P changes a post and C opens your own page. |
@@ -646,6 +655,8 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
 | `R` | Toggle 64× time on a crewed course |
 | `C` | Clear the course and marked lead on the chart. Keep standing orders. |
+| `Alt+Enter` / `F11` | Switch between a window and full screen on desktop. |
+| `F2` | Open Options from the title, Help at sea or the quay in port. Press `M` to change motion or `Esc` to return. |
 | `?` / `F1` | Help screen. Press `M` there to reduce motion across voyages. Ship movement and storm warnings remain visible. |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
