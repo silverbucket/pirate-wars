@@ -14,7 +14,8 @@ window shows more of the sea. Press Alt+Enter (Option+Return on Mac)
 or F11 to enter or leave full screen. The game remembers your choice.
 In a browser, use the browser’s full-screen controls instead.
 Open Options with F2 on the title screen, in Help or on the quay.
-M changes motion and Escape takes you back.
+U changes the music volume, E the effects volume and M motion.
+Escape takes you back.
 
 First voyage
 Press Enter, choose a past and take command. Press Enter again to go

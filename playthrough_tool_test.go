@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	rules "pirate-wars/cmd/battle"
 	"pirate-wars/cmd/common"
@@ -29,7 +32,8 @@ import (
 //
 // Steps are a key name, wait:frames, ticks:n of the sailing
 // clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
-// many tiles away, raid:i to stand laden five tiles downwind of
+// many tiles away, volume:x to hear the game and print what it plays,
+// raid:i to stand laden five tiles downwind of
 // pirate i (0 is Crane) with the hull they look for,
 // call:kind to lie off a port with a yard (0), an old hand (1) or an ear (2),
 // loyal for three trusting officers, bounty to put a price on the nearest
@@ -42,12 +46,43 @@ type playthrough struct {
 	from, met  int
 	asked      int
 	shot       string
+	speaker    *speaker
+	heard      string
+}
+
+// listen plays the game's sound although its window stays in the background.
+func (p *playthrough) listen() {
+	if p.speaker == nil {
+		return
+	}
+	before := maps.Clone(p.speaker.last)
+	p.sound = p.speaker
+	p.playSound(ebiten.TPS(), true)
+	p.sound = nil
+	at := p.speaker.now.Round(100 * time.Millisecond)
+	for name, take := range p.speaker.last {
+		if before[name] != take {
+			fmt.Printf("%8v  %s-%d\n", at, name, take)
+		}
+	}
+	var on []string
+	for name, l := range p.speaker.loops {
+		if l.player.IsPlaying() {
+			on = append(on, name)
+		}
+	}
+	slices.Sort(on)
+	if now := strings.Join(on, " + "); now != p.heard {
+		p.heard = now
+		fmt.Printf("%8v  [%s]\n", at, now)
+	}
 }
 
 func (p *playthrough) Update() error {
 	if err := p.GameState.Update(); err != nil {
 		return err
 	}
+	p.listen()
 	if p.shot != "" {
 		return nil
 	}
@@ -128,6 +163,14 @@ func (p *playthrough) Update() error {
 		for i := range ports {
 			if s := p.special(ports[i].GetID()); s != nil && s.Kind == kind {
 				layAlongside(p.GameState, &ports[i])
+			}
+		}
+	case "volume":
+		fmt.Sscan(arg, &volumes[0].gain)
+		if p.speaker == nil { // The sound device opens only once.
+			var err error
+			if p.speaker, err = newSpeaker(); err != nil {
+				return err
 			}
 		}
 	case "bounty":

@@ -9,6 +9,7 @@ import (
 	"log"
 	"math"
 	"math/rand/v2"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -57,6 +58,7 @@ type GameState struct {
 	quay                     quayMemory
 	unlocks                  careerUnlocks
 	settings                 gameSettings
+	sound                    *speaker
 	storageNote              string // Shown on the title when careers cannot be kept.
 	windSource, traderSource *rand.PCG
 
@@ -402,6 +404,7 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 
 // Update implements ebiten.Game.
 func (gs *GameState) Update() error {
+	defer func() { gs.playSound(ebiten.TPS(), ebiten.IsFocused()) }()
 	if gs.buttons == nil {
 		gs.refreshActionBar()
 	}
@@ -829,6 +832,7 @@ func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
 func main() {
 	seed := flag.Uint64("seed", 0, "replay a voyage by its F3 seed")
 	level := defaultLogLevel
+	mute := flag.Bool("mute", false, "never open a sound device")
 	flag.TextVar(&level, "log", level, "log `level`: debug, info, warn or error")
 	flag.Parse()
 	logger, closeLogger := createLogger(level)
@@ -855,6 +859,15 @@ func main() {
 	} else {
 		gs.storageNote = storage.SaveFailed
 	}
+	if os.Getenv(unsavedEnv) != "" {
+		gs.storageNote = storage.SaveFailed
+	}
+	if !*mute {
+		var err error
+		if gs.sound, err = newSpeaker(); err != nil {
+			logger.Warn(fmt.Sprintf("No sound: %v", err))
+		}
+	}
 	ViewType = world.ViewTypeTitle
 	gs.refreshActionBar()
 
@@ -871,6 +884,15 @@ func main() {
 	ebiten.SetScreenClearedEveryFrame(false) // Draw holds the last frame while the canvas changes.
 
 	if err := ebiten.RunGame(gs); err != nil && !errors.Is(err, ebiten.Termination) {
+		// Ebitengine stops the whole game when it can't use a sound device, and
+		// it can only run once. Start again without sound.
+		if gs.sound.open() {
+			unsaved := gs.saveAway() != nil
+			logger.Warn(fmt.Sprintf("Starting again without sound: %v", err))
+			if restartMuted(unsaved) == nil {
+				return
+			}
+		}
 		log.Fatalf("pirate-wars exited: %v", err)
 	}
 	logger.Info("Exiting...")

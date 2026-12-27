@@ -358,6 +358,8 @@ Read section 6 of the [crew events report](evidence/crew-events-prototype.md) fi
 
 ### Sound
 
+> **Owner's decision, 26 December 2026.** The game has music, not only drums, and a quiet bed of sea or harbour under it. Songs loop without a seam and are long and varied enough not to grate. Gulls go with the sea, but rarely. Each kind of shot has its own report. The tavern has recordings of a real pub under its song. These layer over the music, or play alone where there is none. [What is built](evidence/sound.md) replaces the principle of silence, rules 1 and 2 of "No more beeping", the "Drums only" line, the Ogg format and the 4 MB budget below. The rest still stands, above all the silence before the first gun.
+
 **Principles.** Sound marks a change. Silence is the default. Every sound has something on screen that says the same thing.
 
 **Engine.** Use Ebitengine's `audio` package, which mixes players for us. Do not go back to using `oto` directly. One context at 48,000 Hz, created on first use and never when muted. Short effects are decoded to memory at start. Drums stream from Ogg Vorbis. If the device fails, log it once and carry on silently. Browsers hold sound until the first key or click, so the title screen's first press must start it. Test that by hand.

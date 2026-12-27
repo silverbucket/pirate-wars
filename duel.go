@@ -51,8 +51,10 @@ type duel struct {
 	foe       rival
 	voyage    bool // a real fight, which the voyage is waiting on
 	effects   []duelEffect
-	refusal   duelEffect // why the last order to fire was not obeyed
-	asking    bool       // surrender or fight on?
+	reports   []rules.Moment // every broadside you could hear
+	heard     int            // how many of them have been played
+	refusal   duelEffect     // why the last order to fire was not obeyed
+	asking    bool           // surrender or fight on?
 	scene     world.DuelScene
 	land      *world.DuelChart // nil on open water
 }
@@ -632,6 +634,7 @@ func (d *duel) tell(m rules.Moment) {
 			e.text = fmt.Sprintf("Aground! Hull -%.0f", m.Harm.Hull)
 		}
 	case rules.Fire:
+		d.reports = append(d.reports, m)
 	case rules.Miss:
 		e.text = "Missed"
 	case rules.Impact:
