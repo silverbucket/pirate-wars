@@ -59,7 +59,7 @@ func (gs *GameState) openCrew() {
 	gs.companyPage = crewPage
 	gs.crewIndex = 0
 	if gs.dockTown == nil { // The quay has its own letters laid out.
-		gs.offers = [2]courierJob{}
+		gs.offers = letterOffers{}
 		if port := gs.adjacentDockTown(); port != nil && !gs.job.accepted && gs.world != nil && gs.towns != nil {
 			gs.previewRoutes(port.GetID())
 		}

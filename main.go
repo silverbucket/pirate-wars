@@ -94,7 +94,7 @@ type GameState struct {
 	stores         upkeep
 	flagship       ship.Ship
 	shipIDs        ship.Counter
-	offers         [2]courierJob
+	offers         letterOffers
 
 	saves         careerSaves
 	careers       []careerEntry // What the title screen offers.

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -115,7 +116,7 @@ func TestPostReservesBrokerShareAndDeclinesUnpaidLetter(t *testing.T) {
 	h.Post = quartermaster
 	h.Share = 2
 	gs.handleKeyPress("Enter")
-	dest := gs.offers[1].destination
+	dest := gs.offers[theirLetter].destination
 	gs.job = gs.newLetter(dest, 44, quartermaster)
 	gs.takeLetter()
 	if gs.job.reward != 6 || gs.postPoints() != 480 {
@@ -126,7 +127,7 @@ func TestPostReservesBrokerShareAndDeclinesUnpaidLetter(t *testing.T) {
 	if gs.courierPaid != 6 {
 		t.Fatal("broker share was charged twice")
 	}
-	if _, ok := gs.otherLetter(); ok {
+	if slices.ContainsFunc(gs.otherLetters(), func(j courierJob) bool { return j.broker != 0 }) {
 		t.Fatal("offered a letter that only pays the broker")
 	}
 }

@@ -1,7 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
+	"strings"
 
 	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/tavern"
@@ -13,6 +16,7 @@ type courierJob struct {
 	reward      int
 	broker      int  // Home + 1 of the Quartermaster who found it, or zero for the harbourmaster's own.
 	legacy      bool // Previously signed fixed-rate contracts retain their agreed terms.
+	bonus       int  // Paid in full on delivery, whatever else you carry.
 	accepted    bool
 	due         int
 }
@@ -22,7 +26,7 @@ func (gs *GameState) updateCourier() {
 	gs.courierPaid = 0
 	gs.shareResult = ""
 	gs.contractResult = ""
-	gs.offers = [2]courierJob{}
+	gs.offers = letterOffers{}
 	if gs.job.accepted {
 		if gs.job.destination != gs.dockTown.GetID() {
 			return
@@ -52,53 +56,129 @@ func (gs *GameState) updateCourier() {
 	gs.selectOffer()
 }
 
+// The harbourmaster's short and long letters, then the Quartermaster's.
+type letterOffers [3]courierJob
+
+const (
+	shortLetter = iota
+	longLetter
+	theirLetter
+	firstVisit = 2 // Extra gold for carrying the long letter to a port you've never seen.
+)
+
+// previewRoutes looks for somewhere new to send you, never straight back to
+// the port you just left unless there's nowhere else.
 func (gs *GameState) previewRoutes(home string) {
-	routes := dock.NearbyPorts(gs.player.GetPos(), gs.world, gs.towns, home)
-	for i, r := range routes {
-		if r.Port != nil {
-			gs.offers[i] = gs.newLetter(r.Port.GetID(), r.Steps, letterFinders[i])
+	gs.offers = letterOffers{}
+	routes := dock.ReachablePorts(gs.player.GetPos(), gs.world, gs.towns, home, len(gs.towns.GetTowns()))
+	routes = slices.DeleteFunc(routes, func(r dock.Passage) bool { return gs.portClosed(r.Port) })
+	last, newest := "", -1
+	left := make(map[string]int)
+	for _, r := range routes {
+		id := r.Port.GetID()
+		if tick, ok := gs.lastLeft(id); ok {
+			left[id] = tick
+			if tick > newest {
+				last, newest = id, tick
+			}
+		}
+	}
+	onward := slices.DeleteFunc(slices.Clone(routes), func(r dock.Passage) bool { return r.Port.GetID() == last })
+	if len(onward) == 0 {
+		onward = routes
+	}
+	if len(onward) == 0 {
+		return
+	}
+	gs.offers[shortLetter] = gs.newLetter(onward[0].Port.GetID(), onward[0].Steps, navigator)
+	if onward = onward[1:]; len(onward) == 0 {
+		return
+	}
+	// Ports you've never seen come first, nearest first. Then the longest away.
+	far := slices.MinFunc(onward, func(a, b dock.Passage) int {
+		at := func(r dock.Passage) int {
+			if tick, ok := left[r.Port.GetID()]; ok {
+				return tick
+			}
+			return -1
+		}
+		return cmp.Or(cmp.Compare(at(a), at(b)), cmp.Compare(a.Steps, b.Steps))
+	})
+	long := gs.newLetter(far.Port.GetID(), far.Steps, navigator)
+	if _, seen := left[long.destination]; !seen && long.destination != "" {
+		long.bonus = firstVisit
+	}
+	gs.offers[longLetter] = long
+	for _, r := range onward {
+		if r.Port != far.Port {
+			gs.offers[theirLetter] = gs.newLetter(r.Port.GetID(), r.Steps, quartermaster)
+			break
 		}
 	}
 }
 
-func (gs *GameState) selectOffer() {
-	gs.job = gs.offers[0]
+// lastLeft reads your own sightings. Careers from before them keep a log.
+func (gs *GameState) lastLeft(port string) (int, bool) {
+	if r, ok := gs.sightings[port]; ok {
+		return r.Tick, true
+	}
+	for i := len(gs.history) - 1; i >= 0; i-- {
+		if e := gs.history[i]; e.PortID == port && e.Tick < gs.clock.CurrentTick() {
+			return e.Tick, true
+		}
+	}
+	return 0, false
 }
 
-// The harbourmaster offers the first letter. A Quartermaster finds a second,
-// longer one and keeps a share.
-var letterFinders = [2]assignment{navigator, quartermaster}
+func (gs *GameState) selectOffer() {
+	gs.job = gs.offers[shortLetter]
+}
 
-func (gs *GameState) otherLetter() (courierJob, bool) {
-	if gs.job.accepted || gs.company.holder(quartermaster) == nil || gs.offers[1].destination == "" || gs.offers[1].reward <= 0 {
-		return courierJob{}, false
+// otherLetters are the ones on the table besides the one in hand. The
+// Quartermaster finds the third and keeps a share.
+func (gs *GameState) otherLetters() []courierJob {
+	if gs.job.accepted {
+		return nil
 	}
-	if gs.job.broker != 0 {
-		return gs.offers[0], true
+	var before, after []courierJob
+	passed := false
+	for i, j := range gs.offers {
+		if j.destination == "" || j.reward <= 0 || i == theirLetter && gs.company.holder(quartermaster) == nil {
+			continue
+		}
+		switch {
+		case j.destination == gs.job.destination:
+			passed = true
+		case passed:
+			after = append(after, j)
+		default:
+			before = append(before, j)
+		}
 	}
-	return gs.offers[1], true
+	return append(after, before...)
 }
 
 // refreshLetters follows the Quartermaster. Their letter goes with them.
 func (gs *GameState) refreshLetters() {
-	if gs.job.accepted || gs.offers[1].destination == "" {
+	offer := &gs.offers[theirLetter]
+	if gs.job.accepted || offer.destination == "" {
 		return
 	}
-	theirs := gs.job.destination == gs.offers[1].destination
-	gs.offers[1] = gs.newLetter(gs.offers[1].destination, gs.offers[1].steps, quartermaster)
+	theirs := gs.job.destination == offer.destination
+	*offer = gs.newLetter(offer.destination, offer.steps, quartermaster)
 	if !theirs {
 		return
 	}
-	gs.job = gs.offers[1]
+	gs.job = *offer
 	if gs.job.broker == 0 || gs.job.reward <= 0 {
-		gs.job = gs.offers[0]
+		gs.selectOffer()
 	}
 	gs.estimateLetter()
 }
 
 func (gs *GameState) switchLetter() {
-	if job, ok := gs.otherLetter(); ok {
-		gs.job = job
+	if others := gs.otherLetters(); len(others) > 0 {
+		gs.job = others[0]
 		gs.estimateLetter()
 	}
 }
@@ -176,13 +256,19 @@ func (gs *GameState) estimateLetter() {
 func (gs *GameState) letterBudget() (string, string) {
 	p := gs.letterPassage
 	terms := fmt.Sprintf("%dg less 1g per crate at peak · Min 1g", gs.job.reward)
+	if gs.job.bonus > 0 {
+		terms = fmt.Sprintf("%dg less 1g per crate at peak · +%dg first visit", gs.job.reward, gs.job.bonus)
+	}
+	if h := gs.letterBroker(); h != nil && !gs.job.accepted {
+		terms = fmt.Sprintf("%dg after %s’s %dg share, less 1g per crate", gs.job.reward, firstName(h.Name), h.Share)
+	}
 	if gs.job.legacy {
 		terms = fmt.Sprintf("Fixed pay · %dg", gs.job.reward)
 	}
 	if !p.Valid {
 		return "No time estimate", fmt.Sprintf("Shortest route %d tiles · %s", gs.job.steps, terms)
 	}
-	detail := fmt.Sprintf("%d tiles · %s", p.Steps, terms)
+	detail := fmt.Sprintf("%d tiles · %s", gs.job.steps, terms)
 	food := foodPrice * gs.rationsFor(p.Meals)
 	net := gs.letterPayout(gs.job) - p.Wages - food
 	heading := fmt.Sprintf("%s · Wages %dg · Food %dg · Net %+dg", capitalized(p.span()), p.Wages, food, net)
@@ -251,15 +337,20 @@ func (gs *GameState) courierRows() []overlayRow {
 		row.cardAction = gs.takeLetter
 		row.buttons = []overlayAction{{label: label, style: btnSuccess, do: gs.takeLetter}}
 	}
-	if other, ok := gs.otherLetter(); ok {
-		name := gs.towns.GetByID(other.destination).GetName()
-		h := gs.company.holder(quartermaster)
-		row.height = 104
-		note := fmt.Sprintf("%s has one to %s · %dg after a %dg share", h.Name, name, gs.letterPayout(other), h.Share)
-		if gs.job.broker != 0 {
-			note = fmt.Sprintf("The harbourmaster has one to %s · %dg", name, gs.letterPayout(other))
+	if others := gs.otherLetters(); len(others) > 0 {
+		var notes []string
+		for _, j := range others {
+			notes = append(notes, gs.letterNote(j))
 		}
-		return append(rows, row, overlayRow{kind: rowCallout, height: 44, text: note, buttons: []overlayAction{{label: "Other letter (O)", style: btnInfo, do: gs.switchLetter}}})
+		return append(rows, row, overlayRow{kind: rowCallout, height: 44, text: "Or " + strings.Join(notes, ", "), buttons: []overlayAction{{label: "Other letter (O)", style: btnInfo, do: gs.switchLetter}}})
 	}
 	return append(rows, row)
+}
+
+func (gs *GameState) letterNote(j courierJob) string {
+	note := fmt.Sprintf("%s · %dg", gs.towns.GetByID(j.destination).GetName(), gs.letterPayout(j))
+	if h := gs.company.holder(quartermaster); j.broker != 0 && h != nil {
+		note += fmt.Sprintf(" after %s’s %dg share", firstName(h.Name), h.Share)
+	}
+	return note
 }
