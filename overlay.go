@@ -357,6 +357,10 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 	if s.title == "" && len(s.rows) == 0 {
 		return
 	}
+	if gs.atTavern() {
+		gs.drawTavern(screen)
+		return
+	}
 	panel, rows := gs.overlayPanel(s)
 	gs.drawMenuScene(screen, s, panel)
 	mx, my := ebiten.CursorPosition()

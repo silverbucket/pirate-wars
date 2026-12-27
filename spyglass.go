@@ -45,6 +45,7 @@ func (gs *GameState) recoverGlass() {
 		return
 	}
 	gs.company.Spyglass = 1
+	gs.room.gave = true
 	gs.record(logEntry{Event: "Recovered a brass spyglass at the tavern"})
 	gs.setNotice("Spyglass aboard · Examine ships up to 10 tiles away")
 }

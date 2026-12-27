@@ -94,7 +94,7 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	keys("1", "M")
 	check(gs.dockMerchantScreen(gs.dockTown))
 	keys("T")
-	check(gs.dockTavernScreen())
+	checkTavern(t, gs)
 	keys("S")
 	check(gs.dockShipwrightScreen())
 	ViewType = world.ViewTypeVoyage

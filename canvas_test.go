@@ -123,6 +123,18 @@ func TestTheQuayFillsItsPage(t *testing.T) {
 	}
 }
 
+func TestTheTavernFillsItsPage(t *testing.T) {
+	gs := tavernVisit(t)
+	resizeFor(t, gs, image.Pt(1920, 1080))
+	if canvas != window.Page {
+		t.Fatalf("the tavern is painted for %v but laid out at %v", window.Page, canvas)
+	}
+	gs.openDockPage(dockPageMenu)
+	if gs.Layout(1920, 1080); canvas == window.Page {
+		t.Fatal("the harbour kept the tavern's canvas")
+	}
+}
+
 func TestResizingKeepsTheKeyboardOnItsButton(t *testing.T) {
 	ViewType = world.ViewTypeQuitConfirm
 	gs := mainMapGameState()

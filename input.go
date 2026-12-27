@@ -196,7 +196,7 @@ func (m *GameState) focusAction(key string) bool {
 		return false // Arrows choose the port and cargo.
 	}
 	if key == "Left" || key == "Right" {
-		if ViewType == world.ViewTypeCrew && m.companyPage == memorialPage {
+		if ViewType == world.ViewTypeCrew && m.companyPage == memorialPage || m.atTavern() {
 			return false
 		}
 	} else if key != "Up" && key != "Down" && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
@@ -322,16 +322,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageTavern:
-		if name == "W" {
-			m.plotWreck()
-			return true
-		}
-		if name == "R" {
-			m.smuggle()
-			return true
-		}
-		if name == "I" {
-			m.recoverGlass()
+		if m.tavernKey(name) {
 			return true
 		}
 		if name == "E" {

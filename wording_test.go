@@ -31,28 +31,20 @@ func TestPlainWordingFits(t *testing.T) {
 		}
 		gs.contrabandOpen = true
 		gs.openTavern()
-		checkChoiceLayout(t, gs, gs.dockOverlayScreen())
+		checkTavern(t, gs)
 		lead := gs.tavernRumor
 		if lead.Deal == "" {
 			continue
 		}
 		deals++
-		row := func() overlayRow {
-			for _, r := range gs.dockOverlayScreen().rows {
-				if r.text == lead.Deal {
-					return r
-				}
-			}
-			t.Fatalf("seed %d doesn't explain %q", seed, lead.Text)
-			return overlayRow{}
-		}
-		if r := row(); !strings.HasPrefix(r.subtext, "Seen ") || !strings.HasSuffix(r.subtext, lead.Detail) || !strings.Contains(r.detail, gs.towns.GetByID(lead.TownID).GetName()) {
-			t.Fatalf("seed %d: %+v", seed, r)
+		says := func() string { return strings.Join(gs.barkeep().means, " ") }
+		if text := says(); !strings.Contains(text, lead.Deal) || !strings.Contains(text, "Seen ") || !strings.Contains(text, lead.Detail) || !strings.Contains(text, gs.towns.GetByID(lead.TownID).GetName()+" is ") {
+			t.Fatalf("seed %d doesn't explain %q: %q", seed, lead.Text, text)
 		}
 		gs.markRumor()
-		checkChoiceLayout(t, gs, gs.dockOverlayScreen())
-		if r := row(); !strings.Contains(r.detail, "Marked") {
-			t.Fatalf("seed %d doesn't show the mark: %q", seed, r.detail)
+		checkTavern(t, gs)
+		if text := says(); !strings.Contains(text, "It’s marked") {
+			t.Fatalf("seed %d doesn't show the mark: %q", seed, text)
 		}
 		// The helm shows two lines.
 		if lines := wrapTextPixels(lead.HelmNote(gs.clock), sidePanelRect.Dx()-40, gfx.FaceSmall()); len(lines) > 2 {

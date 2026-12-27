@@ -280,23 +280,32 @@ func (gs *GameState) specialRow() (overlayRow, bool) {
 	return row, true
 }
 
-// tavernSpecialRows is talk of a pirate and whoever here is worth the trip.
+// tavernSpecials is talk of a pirate and whoever here is worth the trip.
 // Someone who knows where every pirate is takes the place of loose talk.
-func (gs *GameState) tavernSpecialRows() []overlayRow {
+func (gs *GameState) tavernSpecials() []tavernGuest {
 	s := gs.localSpecial()
-	var rows []overlayRow
-	if row, ok := gs.pirateTalk(); ok && s.Kind != openEar {
-		rows = append(rows, row)
+	if s.Kind == openEar {
+		return []tavernGuest{{
+			seat: traderSeat, icon: skullIcon, name: "Harbour watch", hook: "Tracks every pirate", intro: "The harbour watch drinks here",
+			says:  "Nothing sails past without me writing it down. Ask away.",
+			means: []string{"They know where every pirate is today, how strong they are and what they carry.", "Asking is free."},
+			offer: overlayAction{label: "Ask (E)", style: btnInfo, do: gs.askTavern},
+		}}
 	}
-	switch s.Kind {
-	case oldHand:
-		return append(rows, overlayRow{kind: rowCallout, icon: mugIcon, text: s.Teacher + " teaches officers",
-			subtext: fmt.Sprintf("One lesson for each officer. %dg for 1 XP.", lessonPrice), buttons: []overlayAction{{label: "Lessons (E)", style: btnInfo, do: gs.askTavern}}})
-	case openEar:
-		return append(rows, overlayRow{kind: rowCallout, icon: skullIcon, text: "The harbour watch drinks here", subtext: "They know where every pirate is today, how strong and what they carry.",
-			buttons: []overlayAction{{label: "Ask (E)", style: btnInfo, do: gs.askTavern}}})
+	var out []tavernGuest
+	// The room seats five. Loose talk makes way when a smuggler and a teacher are both in.
+	if g, ok := gs.pirateTalk(); ok && !(s.Kind == oldHand && gs.contrabandOpen) {
+		out = append(out, g)
 	}
-	return rows
+	if s.Kind == oldHand {
+		out = append(out, tavernGuest{
+			seat: teacherSeat, icon: bookIcon, name: "Old hand", hook: "Teaches officers", intro: s.Teacher + " pulls out a chair",
+			says:  "Bring me your officers, captain. I’ll make something of them.",
+			means: []string{fmt.Sprintf("They teach each of your officers one lesson. A lesson costs %dg and gives 1 XP.", lessonPrice)},
+			offer: overlayAction{label: "Lessons (E)", style: btnInfo, do: gs.askTavern},
+		})
+	}
+	return out
 }
 
 func (gs *GameState) askTavern() {

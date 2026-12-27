@@ -9,9 +9,7 @@ import (
 	"pirate-wars/cmd/common"
 	"pirate-wars/cmd/dock"
 	"pirate-wars/cmd/economy"
-	"pirate-wars/cmd/gfx"
 	"pirate-wars/cmd/hail"
-	"pirate-wars/cmd/npc"
 	"pirate-wars/cmd/ship"
 	"pirate-wars/cmd/tavern"
 	"pirate-wars/cmd/town"
@@ -455,88 +453,6 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 }
 
-// dockTavernScreen shows the rumour picked up on entering the tavern.
-func (gs *GameState) dockTavernScreen() overlayScreen {
-	rumor := gs.tavernRumor.Text
-	if rumor == "" {
-		rumor = "The tavern has no fresh leads today."
-	}
-	quoted := fmt.Sprintf("“%s”", rumor)
-	lines := wrapTextPixels(quoted, overlayWidth-2*overlayPadding-64, gfx.FaceTitle())
-
-	rows := []overlayRow{
-		{
-			kind:        rowCallout,
-			quoteLines:  lines,
-			text:        rumor,
-			italic:      true,
-			accentColor: colorBrass,
-		},
-	}
-
-	if w := gs.localWreck(); w != nil {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: "There’s a wreck " + tilesAway(gs.player.GetPos(), w.pos) + " of here", subtext: fmt.Sprintf("Its strongbox holds %dg. Pull alongside, furl your sails (3) and press Enter to take it.", wreckGold), buttons: []overlayAction{{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck}}})
-	}
-	rows = append(rows, gs.tavernSpecialRows()...)
-	if !gs.company.hasGlass() {
-		rows = append(rows, overlayRow{kind: rowCallout, icon: spyglassIcon, text: "A fisher is giving away a brass spyglass", subtext: "Examine ships (X) 10 tiles away, not 8, and see their cargo and crew. Hunts spot ships a tile farther.", buttons: []overlayAction{{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass}}})
-	}
-	if row, ok := gs.contrabandRow(); ok {
-		rows = append(rows, row)
-	}
-	var actions []overlayAction
-	if gs.tavernRumor.TownID != "" {
-		port := gs.towns.GetByID(gs.tavernRumor.TownID)
-		if port != nil && gs.tavernRumor.Deal != "" {
-			course := port.GetName() + " is " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". "
-			switch {
-			case gs.tavernRumor == gs.markedLead:
-				course += "Marked. Press M at sea to see it."
-			case gs.markedPort() != nil:
-				course += "Marking it replaces your current chart mark."
-			default:
-				course += "Mark it to see its direction at sea."
-			}
-			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, height: 98, text: gs.tavernRumor.Deal, subtext: "Seen " + strings.ToLower(gs.newsSpan(npc.Report{Tick: gs.tavernRumor.HeardAt})) + ". " + gs.tavernRumor.Detail, detail: course})
-		} else if port != nil && gs.tavernRumor != gs.markedLead {
-			detail := "It’s " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". Mark this port to see its direction at sea."
-			if gs.markedPort() != nil {
-				detail += " This replaces your current chart mark."
-			}
-			rows = append(rows, overlayRow{kind: rowCallout, icon: chartIcon, text: port.GetName(), subtext: detail})
-		}
-		if gs.tavernRumor == gs.markedLead && gs.tavernRumor.Deal == "" {
-			rows = append(rows, overlayRow{
-				kind:        rowCallout,
-				text:        "Marked on your chart",
-				subtext:     "Leave port and press M to view the bearing on your World Chart.",
-				badge:       "CHARTED",
-				badgeColor:  colorGood,
-				badgeBg:     colorGoodBg,
-				badgeEdge:   colorGoodEdge,
-				accentColor: colorGood,
-			})
-		}
-		actions = append(actions, overlayAction{
-			label:          barLabelFor(dockKeyMap(), "Mark on chart"),
-			style:          btnSuccess,
-			disabled:       gs.tavernRumor == gs.markedLead,
-			disabledReason: "Already marked on your chart.",
-			do:             gs.markRumor,
-		})
-	}
-	actions = append(actions, overlayAction{
-		label: "Back (Esc)",
-		style: btnGhost,
-		do:    func() { gs.openDockPage(dockPageMenu) },
-	})
-	return overlayScreen{
-		title:    fmt.Sprintf("Tavern — %s", gs.dockTown.GetName()),
-		subtitle: "The barkeep leans in",
-		rows:     append(rows, overlayRow{buttons: actions}),
-	}
-}
-
 // dockShipwrightScreen offers repairs, refits and fleet management.
 func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	cost := gs.economyCfg.SailUpgradeCost
@@ -645,6 +561,8 @@ func (gs *GameState) openTavern() {
 	if !gs.tavernVisited {
 		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, gs.news[gs.dockTown.GetID()], gs.clock.CurrentTick())
 		gs.tavernVisited = true
+		gs.room = tavernRoom{}
+		gs.talkTo(barkeepSeat)
 	}
 	gs.dockPage = dockPageTavern
 }

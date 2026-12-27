@@ -23,13 +23,13 @@ func deck(c window.Dimensions) (viewport, bar, panel image.Rectangle) {
 }
 
 // wantedCanvas is the size the current view is laid out for. The title, battle,
-// scenes, prize and quay are painted at one size and magnified to fit the window.
+// scenes, prize, quay and tavern are painted at one size and magnified to fit the window.
 func (gs *GameState) wantedCanvas() window.Dimensions {
 	switch ViewType {
 	case world.ViewTypeOptions, world.ViewTypeTitle, world.ViewTypeBattle, world.ViewTypeScene, world.ViewTypeShips:
 		return window.Page
 	}
-	if gs.atQuay() {
+	if gs.atQuay() || gs.atTavern() {
 		return window.Page
 	}
 	return window.Window

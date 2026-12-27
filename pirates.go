@@ -58,6 +58,17 @@ func (p *pirateState) wants() string {
 	return "Takes half your cargo, or fights for it."
 }
 
+// habit says the same in full sentences, where there's room for them.
+func (p *pirateState) habit() string {
+	switch p.Way {
+	case boardsOnHail:
+		return "They ask for nothing. If they catch you, they board."
+	case prefersWeak:
+		return "They take a third of your cargo. They leave you alone if you have 10 fit hands, and hull and sails above 40%."
+	}
+	return "They take half your cargo, or fight you for it."
+}
+
 // share is what they take of a load, from you or from a merchant.
 func (p *pirateState) share(units int) int {
 	if p.Way == prefersWeak {
@@ -281,30 +292,37 @@ func (gs *GameState) succeedPirates() {
 
 // pirateTalk is what a tavern knows without being paid for it: who took over,
 // whose waters are quiet, or one pirate's habits.
-func (gs *GameState) pirateTalk() (overlayRow, bool) {
-	about := func(p *pirateState) string {
-		return fmt.Sprintf("Hunts between %s and %s. %s", gs.towns.GetByID(p.Ports[0]).GetName(), gs.towns.GetByID(p.Ports[1]).GetName(), p.wants())
+func (gs *GameState) pirateTalk() (tavernGuest, bool) {
+	port := func(id string) string { return gs.towns.GetByID(id).GetName() }
+	g := tavernGuest{
+		seat: traderSeat, icon: skullIcon, name: "Trader", hook: "Warns of a pirate", intro: "A trader checks the door before speaking",
+		offer: overlayAction{label: "Nothing to take", disabled: true, disabledReason: "The trader only has news for you."},
 	}
-	row := overlayRow{kind: rowCallout, icon: skullIcon}
+	about := func(p *pirateState) {
+		g.means = []string{fmt.Sprintf("%s hunts between %s and %s.", p.Ship.GetName(), port(p.Ports[0]), port(p.Ports[1])), p.habit()}
+	}
 	if len(gs.pirates) > 0 {
 		newest := slices.MaxFunc(gs.pirates, func(a, b *pirateState) int { return cmp.Compare(a.Since, b.Since) })
 		if newest.Since > 0 && gs.clock.CurrentTick()-newest.Since < 3*economy.TicksPerMonth {
-			row.text, row.subtext = "A new pirate · "+newest.Ship.GetName(), about(newest)
-			return row, true
+			g.hook, g.says = "Warns of a new pirate", "There’s a new captain under the hook pennant. Goes by "+newest.Ship.GetName()+"."
+			about(newest)
+			return g, true
 		}
 	}
 	if len(gs.quiet) > 0 {
 		q := gs.quiet[len(gs.quiet)-1]
-		row.text, row.subtext = q.Beaten+" is beaten", "Those waters are quiet until another captain takes them."
-		return row, true
+		g.hook, g.intro, g.says = "Has good news", "A trader raises their cup", q.Beaten+" is beaten. I’ll sleep at sea again."
+		g.means = []string{fmt.Sprintf("The waters between %s and %s are quiet until another pirate takes them.", port(q.Ports[0]), port(q.Ports[1]))}
+		return g, true
 	}
 	if len(gs.pirates) == 0 {
-		return row, false
+		return g, false
 	}
 	here := slices.IndexFunc(gs.towns.GetTowns(), func(t town.Town) bool { return t.GetID() == gs.dockTown.GetID() })
 	p := gs.pirates[max(0, here)%len(gs.pirates)]
-	row.text, row.subtext = "Talk of "+p.Ship.GetName(), about(p)
-	return row, true
+	g.says = "Watch for the hook pennant, captain. That’s " + p.Ship.GetName() + "."
+	about(p)
+	return g, true
 }
 
 func (gs *GameState) saveRoster() *pirateRoster {

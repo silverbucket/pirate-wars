@@ -56,8 +56,13 @@ and up to six months a range. After that it's history. Merchants trade on the
 same news, so they can be wrong too. You carry news yourself: a harbourmaster
 pays 1g for a port they've no recent word of, up to 2g a visit.
 
-In the tavern, press **P** to mark a lead. The barkeep only knows ships that
-left from there and prices the port has heard.
+In the tavern, talk to whoever has something for you. Click them, press
+their number or use **← / →**. The barkeep only knows ships that left from
+there and prices the port has heard. **P** marks the port they name on your
+chart. An old sailor may know of a wreck, and **W** plots a course to it. A trader tells you where
+a pirate hunts and how they work, or that one is beaten. In far ports you may
+meet an old hand or the harbour watch, and **E** asks what they offer. Until
+you own a spyglass, a fisher gives you one with **I**.
 
 ## Merchant demands
 

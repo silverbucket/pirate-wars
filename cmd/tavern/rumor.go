@@ -94,7 +94,7 @@ func collectShipRumors(cfg economy.Config, npcs *npc.Npcs, here *town.Town, boar
 		}
 		out = append(out, Rumor{TownID: dest.GetID(),
 			Summary: fmt.Sprintf("%d %s of %s · %s", n.TraderAmount(), unit, g.Label(), n.GetName()),
-			Text:    fmt.Sprintf("I saw %s loading up for %s. Counted %d %s of %s.", n.GetName(), dest.GetName(), n.TraderAmount(), unit, g.Label())})
+			Text:    fmt.Sprintf("I saw %s loading up for %s. Counted %d %s of %s.", n.GetName(), dest.GetName(), n.TraderAmount(), unit, strings.ToLower(g.Label()))})
 		word, known := board[dest.GetID()]
 		if here == nil || !known || !recent(word, tick) || here.Market().Stock(g) == 0 {
 			continue

@@ -186,20 +186,24 @@ func drawBoard(dst *ebiten.Image, r image.Rectangle) {
 	}
 }
 
+func (gs *GameState) drawBackdrop(dst *ebiten.Image) {
+	name, tile := gs.backdrop()
+	sheet := menuImage("scene-" + name + ".jpg")
+	w, h := sheet.Bounds().Dx()/2, sheet.Bounds().Dy()/2
+	cell := image.Rect(0, 0, w, h).Add(image.Pt(tile%2*w, tile/2*h)).Inset(4)
+	// Cover the viewport without stretching the scenery.
+	scale := max(float64(dst.Bounds().Dx())/float64(cell.Dx()), float64(dst.Bounds().Dy())/float64(cell.Dy()))
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+	op.GeoM.Scale(scale, scale)
+	op.GeoM.Translate((float64(dst.Bounds().Dx())-float64(cell.Dx())*scale)/2, (float64(dst.Bounds().Dy())-float64(cell.Dy())*scale)/2)
+	dst.DrawImage(sheet.SubImage(cell).(*ebiten.Image), op)
+}
+
 func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel image.Rectangle) {
 	if ViewType == world.ViewTypeVoyage {
 		drawPainting(dst, menuImage("journal.jpg"), dst.Bounds())
 	} else {
-		name, tile := gs.backdrop()
-		sheet := menuImage("scene-" + name + ".jpg")
-		w, h := sheet.Bounds().Dx()/2, sheet.Bounds().Dy()/2
-		cell := image.Rect(0, 0, w, h).Add(image.Pt(tile%2*w, tile/2*h)).Inset(4)
-		// Cover the viewport without stretching the scenery.
-		scale := max(float64(dst.Bounds().Dx())/float64(cell.Dx()), float64(dst.Bounds().Dy())/float64(cell.Dy()))
-		op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
-		op.GeoM.Scale(scale, scale)
-		op.GeoM.Translate((float64(dst.Bounds().Dx())-float64(cell.Dx())*scale)/2, (float64(dst.Bounds().Dy())-float64(cell.Dy())*scale)/2)
-		dst.DrawImage(sheet.SubImage(cell).(*ebiten.Image), op)
+		gs.drawBackdrop(dst)
 	}
 	fillRect(dst, dst.Bounds(), nrgba(7, 12, 16, 56))
 	for i := 0; i < 80; i++ {
@@ -287,6 +291,9 @@ func (gs *GameState) menuButtons() []button {
 		buttons = gs.quayButtons()
 	}
 	_, km := gs.commandContext()
+	if gs.atTavern() {
+		buttons = gs.tavernButtons()
+	}
 	x := panel.Min.X + overlayPadding
 	if gs.scenicPage() {
 		x = 32

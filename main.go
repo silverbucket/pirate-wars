@@ -170,6 +170,7 @@ type GameState struct {
 	merchantSel       int
 	merchantQty       int
 	tavernVisited     bool
+	room              tavernRoom
 	optionsReturnView int
 	helpReturnView    int
 	travelRate        int

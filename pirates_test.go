@@ -174,9 +174,9 @@ func TestPirateSuccession(t *testing.T) {
 		t.Fatalf("wrong successor %+v", p)
 	}
 	next.dockTown = &next.towns.GetTowns()[0]
-	row, _ := next.pirateTalk()
-	if !strings.Contains(row.text, p.Ship.GetName()) || !strings.Contains(row.subtext, p.wants()) {
-		t.Fatal("taverns silent about the successor", row)
+	talk, _ := next.pirateTalk()
+	if !strings.Contains(talk.says, p.Ship.GetName()) || !slices.Contains(talk.means, p.habit()) {
+		t.Fatal("taverns silent about the successor", talk)
 	}
 	again, err := next.snapshot().restore(next.logger)
 	if err != nil || len(again.pirates) != 3 || again.pirateCount != 4 || again.pirates[2].Ship.GetName() != p.Ship.GetName() {

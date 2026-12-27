@@ -280,9 +280,9 @@ func TestOldHandTeaches(t *testing.T) {
 	h := &gs.company.Officers[0]
 	before := h.drilled()
 	press(gs, "T")
-	checkChoiceLayout(t, gs, gs.dockTavernScreen())
-	if rows := gs.tavernSpecialRows(); len(rows) != 2 || !strings.Contains(rows[0].subtext, "Hunts between") {
-		t.Fatal("the old hand's tavern never speaks of pirates", rows)
+	checkTavern(t, gs)
+	if g := gs.tavernSpecials(); len(g) != 2 || !strings.Contains(g[0].means[0], "hunts between") {
+		t.Fatal("the old hand's tavern never speaks of pirates", g)
 	}
 	press(gs, "E")
 	for _, post := range posts {
@@ -341,7 +341,7 @@ func TestEarToTheGround(t *testing.T) {
 	gs := dockAtSpecial(t, func(s *special) bool { return s.Kind == openEar })
 	gs.pirates[2].Cargo[economy.GoodRum], gs.pirates[2].Mode = 6, "return"
 	press(gs, "T")
-	checkChoiceLayout(t, gs, gs.dockTavernScreen())
+	checkTavern(t, gs)
 	press(gs, "E")
 	s := gs.piratesScreen()
 	checkChoiceLayout(t, gs, s)
