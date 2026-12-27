@@ -206,13 +206,20 @@ func newSpeaker() (*speaker, error) {
 // open reports that the sound device is in use.
 func (s *speaker) open() bool { return s != nil && s.ctx != nil }
 
-func restartMuted() error {
+// unsavedEnv tells the restarted game that the voyage could not be saved, so
+// its title says so. It empties the old log.
+const unsavedEnv = "PIRATE_WARS_UNSAVED"
+
+func restartMuted(unsaved bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
 	again := exec.Command(exe, append(slices.Clone(os.Args[1:]), "-mute")...)
 	again.Stdout, again.Stderr = os.Stdout, os.Stderr
+	if unsaved {
+		again.Env = append(os.Environ(), unsavedEnv+"=1")
+	}
 	return again.Run()
 }
 

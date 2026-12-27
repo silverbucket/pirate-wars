@@ -9,6 +9,7 @@ import (
 	"log"
 	"math"
 	"math/rand/v2"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -858,6 +859,9 @@ func main() {
 	} else {
 		gs.storageNote = storage.SaveFailed
 	}
+	if os.Getenv(unsavedEnv) != "" {
+		gs.storageNote = storage.SaveFailed
+	}
 	if !*mute {
 		var err error
 		if gs.sound, err = newSpeaker(); err != nil {
@@ -883,11 +887,9 @@ func main() {
 		// Ebitengine stops the whole game when it can't use a sound device, and
 		// it can only run once. Start again without sound.
 		if gs.sound.open() {
-			if unsaved := gs.saveAway(); unsaved != nil {
-				logger.Error(fmt.Sprintf("The voyage since the last save is lost: %v", unsaved))
-			}
+			unsaved := gs.saveAway() != nil
 			logger.Warn(fmt.Sprintf("Starting again without sound: %v", err))
-			if restartMuted() == nil {
+			if restartMuted(unsaved) == nil {
 				return
 			}
 		}
