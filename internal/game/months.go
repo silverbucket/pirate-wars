@@ -45,6 +45,7 @@ func (gs *GameState) advanceMonths(limit int) {
 
 func (gs *GameState) calendarAndMarkets() {
 	gs.clock.Tick()
+	gs.clearPlunder()
 
 	if gs.clock.CurrentTick()%economy.TicksPerMonth == 0 {
 		gs.towns.AdvanceMarkets(gs.economyCfg)

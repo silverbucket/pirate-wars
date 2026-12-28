@@ -49,7 +49,8 @@ type duel struct {
 	ranges    []float64 // recent distances, to tell who is gaining
 	rival     int       // which of the practice rivals she is
 	foe       rival
-	voyage    bool // a real fight, which the voyage is waiting on
+	voyage    bool   // a real fight, which the voyage is waiting on
+	remains   string // what she left if you sank her
 	effects   []duelEffect
 	reports   []rules.Moment // every broadside you could hear
 	heard     int            // how many of them have been played

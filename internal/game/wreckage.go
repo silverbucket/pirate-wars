@@ -7,27 +7,40 @@ import (
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/ship"
 )
 
 // The last hull that went down is distinct from the tavern wrecks.
 // Even an empty wreck leaves a mark until the captain searches it.
+// Ships you sink leave theirs in plunder.go and fill in the rest.
 type lostCargo struct {
 	Present bool
 	Pos     common.Coordinates
 	Goods   [3]int
+	Hull    ship.HullID `json:",omitempty"`
+	Adrift  bool        `json:",omitempty"` // Crates on the water, with no hull to search.
+	Stolen  bool        `json:",omitempty"`
+	Until   int         `json:",omitempty"` // Never set for your own.
 }
 
 func (gs *GameState) leaveWreck() {
 	w := lostCargo{Present: true, Pos: gs.player.GetPos()}
-	// Save every fourth crate across the whole manifest, including mixed lots.
-	carry := 0
 	for _, good := range economy.AllGoods {
-		n := gs.hold.Cargo.Amount(good)
-		carry += n % 4
-		w.Goods[good] = n/4 + carry/4
-		carry %= 4
+		w.Goods[good] = gs.hold.Cargo.Amount(good)
 	}
+	w.Goods = oneIn(4, w.Goods, 0)
 	gs.wreckage = w
+}
+
+// oneIn saves every nth crate across the whole manifest, including mixed lots.
+// Start the count at n-1 to round up.
+func oneIn(n int, goods [3]int, count int) [3]int {
+	for i, have := range goods {
+		count += have % n
+		goods[i] = have/n + count/n
+		count %= n
+	}
+	return goods
 }
 
 func (gs *GameState) validWreckage() bool {
@@ -35,6 +48,10 @@ func (gs *GameState) validWreckage() bool {
 	if !w.Present {
 		return w == (lostCargo{})
 	}
+	return w == (lostCargo{Present: true, Pos: w.Pos, Goods: w.Goods}) && gs.validCargo(w)
+}
+
+func (gs *GameState) validCargo(w lostCargo) bool {
 	// The current ship may be smaller than the one that went down.
 	left := math.MaxInt / 4
 	for _, n := range w.Goods {
@@ -50,9 +67,27 @@ func (w lostCargo) crates() int {
 	return w.Goods[0] + w.Goods[1] + w.Goods[2]
 }
 
-func (gs *GameState) nearWreckage() bool {
-	w := gs.wreckage
-	if !w.Present || (gs.player.GetPos() != w.Pos && !common.IsPositionAdjacent(gs.player.GetPos(), w.Pos)) {
+func (gs *GameState) nearWreckage() bool { return gs.wreckHere() != nil }
+
+// wreckHere is the wreck you can search from here, your own first.
+func (gs *GameState) wreckHere() *lostCargo {
+	if gs.canSearch(gs.wreckage) {
+		return &gs.wreckage
+	}
+	for i, w := range gs.sunk {
+		if !w.Adrift && gs.canSearch(w) {
+			return &gs.sunk[i]
+		}
+	}
+	return nil
+}
+
+func (w lostCargo) beside(p common.Coordinates) bool {
+	return w.Present && (p == w.Pos || common.IsPositionAdjacent(p, w.Pos))
+}
+
+func (gs *GameState) canSearch(w lostCargo) bool {
+	if !w.beside(gs.player.GetPos()) {
 		return false
 	}
 	// Keep the quay and other shore actions accessible with a full hold.
@@ -68,23 +103,39 @@ func (gs *GameState) salvageCargo() {
 		gs.showDiscoveryNotice()
 		return
 	}
-	w := &gs.wreckage
+	w := gs.wreckHere()
+	msg, done := gs.haul(w)
+	if done {
+		*w = lostCargo{}
+		gs.clearPlunder()
+	}
+	gs.setNotice(msg)
+}
+
+// haul brings aboard what there's room for, and says when nothing is left.
+func (gs *GameState) haul(w *lostCargo) (msg string, done bool) {
 	before := w.crates()
 	for _, good := range economy.AllGoods {
-		w.Goods[good] -= gs.hold.Cargo.Add(good, w.Goods[good])
+		n := gs.hold.Cargo.Add(good, w.Goods[good])
+		w.Goods[good] -= n
+		if w.Stolen {
+			gs.hold.Cargo.SetStolen(good, gs.hold.Cargo.Stolen(good)+n)
+		}
 	}
 	left := w.crates()
-	msg := "Your wreck · No cargo survived"
+	msg = w.label() + " · No cargo survived"
 	if before > 0 {
 		if before == left {
-			gs.setNotice("Your wreck · Make room in the hold first")
-			return
+			return w.label() + " · Make room in the hold first", false
 		}
-		msg = fmt.Sprintf("Your wreck · Recovered %d · %d left", before-left, left)
-	}
-	if left == 0 {
-		*w = lostCargo{}
+		msg = fmt.Sprintf("%s · Recovered %d", w.label(), before-left)
+		if left > 0 {
+			msg += fmt.Sprintf(" · %d left", left)
+		}
+		if w.Stolen {
+			msg += " · It’s stolen cargo"
+		}
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.setNotice(msg)
+	return msg, left == 0
 }

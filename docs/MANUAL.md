@@ -154,9 +154,10 @@ get through, nobody hears about it.
 
 Cargo you rob a merchant of is stolen, unless they gave in to a demand you made
 with a letter of marque. If you had to fight for it, it’s stolen even with a
-letter. Cargo you win from pirates isn’t stolen. Any port buys stolen cargo, and
-the merchant shows how much of yours is stolen. Ports without customs take the
-stolen crates first and ask nothing. At a customs house your own crates sell
+letter. Cargo salvaged from a merchant you sank is stolen too. Cargo you win from
+pirates isn’t. Any port buys stolen cargo, and the merchant shows how much of
+yours is stolen. Ports without customs take the stolen crates first and ask
+nothing. At a customs house your own crates sell
 first. The first time you sell a stolen one there, you have the same chance of
 slipping past. Your sloop’s captain won’t take stolen cargo to a customs house to
 sell.
@@ -321,7 +322,12 @@ water where you met.
   aboard to mend anything in the fight.
 * If she gives up or you board her, the captain comes aboard. Take the
   prize, share it with the crew, send them home or take [the ship
-  herself](#taking-ships). If you sink her, her cargo goes with her.
+  herself](#taking-ships).
+* If you sink her, you lose most of her cargo. In or beside shallow water a
+  quarter of it stays in the wreck for three months. Furl sails beside her with
+  **3** and press **Enter** to bring it up. In deep water an eighth floats up as
+  crates and drifts for half a month. Sail over the crates to pick them up. Both
+  round up, and **M** marks them. Pirates you sink leave theirs the same way.
 * If she sinks you, takes you or you surrender, choose **3** on the
   reckoning page to keep your captain and see the cost of another ship.
 * Get clear and you both sail on. You keep the damage and so does she, until
@@ -592,8 +598,8 @@ cash prizes repays it. **B** instead buys a sound sloop for 40g from savings
 with no new debt or spending money. A hostile court offers **F** to pay for
 an earlier release. Months pass and you return at an open port.
 
-After a sinking, **M** marks the latest wreck. Furl alongside with **3** and
-press **Enter** to recover one crate for every four that went down.
+After you lose a ship, **M** marks your latest wreck. Furl alongside with **3**
+and press **Enter** to recover one crate for every four that went down.
 
 The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
 
