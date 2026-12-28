@@ -38,7 +38,7 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 	before := gs.snapshot()
 	base := c.paydayMorale()
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if c.Officers[1].trust(0) != 3 || c.Officers[0].trust(0) != 1 || gs.stores.Morale != 75+base+2 {
 		t.Fatal("loyal First mate did not improve payday morale")
@@ -46,7 +46,7 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 	reload(before)
 	keys("Enter", "M", "3", "B", "Escape", "Escape")
 	for range 480 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.stores.Arrears == 0 || gs.company.Officers[1].trust(0) != 0 || gs.company.Officers[0].trust(0) != -2 {
 		t.Fatal("missed payroll should cost each hero two trust")

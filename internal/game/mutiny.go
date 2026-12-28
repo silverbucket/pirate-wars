@@ -72,6 +72,7 @@ func (gs *GameState) answerCrew(key string) {
 		return
 	}
 	u.Heard = u.Morale < lowMorale
+	gs.heardWarning()
 	ViewType = world.ViewTypeMainMap
 	gs.setNotice(msg)
 	gs.checkLoss()
@@ -117,7 +118,7 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 	crew, below := gs.mutinySides()
 	s := overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   STORES %s", gs.company.Hands, u.Morale, strings.ToUpper(economy.CountMonths(gs.mealsLeft())))},
-		{text: "The hands have stopped work. The ship’s clock is paused."},
+		{text: strings.TrimSpace(u.Trouble.report(u.Arrears) + " The crew has stopped work.")},
 		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
 		{kind: rowCallout, icon: face, text: "Ask " + name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},

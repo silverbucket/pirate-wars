@@ -18,7 +18,7 @@ func TestSailingLogsNothing(t *testing.T) {
 	var out bytes.Buffer
 	gs := newVoyage(newLogger(&out, defaultLogLevel), 42)
 	for range 1000 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.clock.CurrentTick() != 1000 || out.Len() != 0 {
 		t.Fatalf("%d ticks logged %d bytes: %.200s", gs.clock.CurrentTick(), out.Len(), out.String())

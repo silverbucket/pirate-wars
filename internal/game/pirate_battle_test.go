@@ -36,10 +36,75 @@ func pirateDuel(t *testing.T) *GameState {
 	p.Target, p.Mode, p.Seen, p.Heading = gs.player.GetID(), "hail", gs.player.GetPos(), gs.player.GetFacing()
 	ViewType = world.ViewTypeToll
 	press(gs, "F")
-	if ViewType != world.ViewTypeBattle || gs.duel == nil || !gs.duel.voyage || !gs.duel.foe.boards || gs.notoriety != 0 || gs.quarry() != p.Ship {
-		t.Fatal("full hold prevented a lawful defence against a boarding pirate")
+	if ViewType != world.ViewTypeBattle || gs.duel == nil || !gs.duel.voyage || gs.notoriety != 0 || gs.quarry() != p.Ship {
+		t.Fatal("full hold prevented a lawful defence against a pirate")
 	}
 	return gs
+}
+
+// Only the pirate who is said to board does it. They try it against a new
+// captain's crew, and you can still sail out of reach.
+func TestOnlyTheBoardingPirateBoards(t *testing.T) {
+	for _, way := range []pirateWay{takesHalf, boardsOnHail, prefersWeak} {
+		t.Run(string(way), func(t *testing.T) {
+			gs := pirateDuel(t)
+			p := gs.pirate
+			p.Way = way
+			if way == boardsOnHail { // They ask nothing, so contact alone starts it.
+				gs.pursuit, gs.duel, p.Mode = pursuit{}, nil, "close"
+				ViewType = world.ViewTypeMainMap
+				gs.pirateContact()
+			}
+			if !gs.fighting() || gs.duel == nil || strings.Contains(gs.duel.advice(), "means to board") != (way == boardsOnHail) {
+				t.Fatal("no fight, or the wrong warning before it")
+			}
+			setup := gs.battleSetup(gs.quarry())
+			if again, err := gs.snapshot().restore(gs.logger); err != nil || !reflect.DeepEqual(setup, again.battleSetup(again.quarry())) {
+				t.Fatalf("a reload changed the pirate: %v", err)
+			}
+			setup.Sea = rules.Sea{}
+			fight := func(run bool) (sent, hooked int) {
+				for i := range 40 {
+					s, from := setup, 45*float64(i%8)
+					s.Seed = uint64(i)
+					s.Ships[rules.B].Position = s.Ships[rules.A].Position.Add(rules.Forward(from).Scale(rules.CellSize))
+					s.Ships[rules.B].Heading = rules.Compass(from + 180)
+					f, err := rules.New(s)
+					if err != nil {
+						t.Fatal(err)
+					}
+					party, hooks := false, false
+					for !f.Done() {
+						v, them := f.View(rules.A), f.Decide(rules.B)
+						var you rules.Orders
+						if run {
+							you = rules.Orders{Helm: true, Heading: rules.Bearing(v.Foe.Position, v.You.Position), Sail: true, Trim: rules.Full}
+						}
+						f.Step(you, them)
+						party = party || them.Crew == rules.BoardHer
+						hooks = hooks || f.View(rules.A).Grapple.On
+					}
+					if party {
+						sent++
+					}
+					if hooks {
+						hooked++
+					}
+				}
+				return sent, hooked
+			}
+			sent, hooked := fight(false)
+			_, caught := fight(true)
+			t.Logf("sent a party in %d of 40 fights, hooked on in %d, and in %d when you ran", sent, hooked, caught)
+			if way != boardsOnHail {
+				if sent > 0 {
+					t.Error("a pirate who never said so tried to board")
+				}
+			} else if sent < 20 || hooked < 8 || caught > hooked/2 {
+				t.Error("want a party in half the fights, hooks in a fifth, and a chance to run")
+			}
+		})
+	}
 }
 
 func TestPirateDuelReloadAndSurrender(t *testing.T) {

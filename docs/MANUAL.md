@@ -195,7 +195,10 @@ Watch for the **hook pennant**. Three pirates hunt ships at least a quarter
 full. Home waters are safe. Taverns say where each one hunts and how they work.
 
 * **Silas Crane** sails the busiest lane and takes half your cargo.
-* One sails pirate waters, asks nothing and **boards on contact**.
+* One sails pirate waters, asks nothing and **boards on contact**. They bring
+  fifteen hands, throw hooks if they can lie alongside you, and take your ship
+  if they win the deck. Keep out of the red water beside them, or run. The
+  other two carry ten hands and fight with their guns.
 * One sails the next busiest lane and takes a third, but only from a damaged
   ship or one with fewer than ten hands fit to work. They leave a sound ship
   with a full crew alone.
@@ -905,6 +908,11 @@ month, starting on 1 May 1690. Keep 6 gold plus any overdue wages in reserve.
 Each hungry month or missed payday costs up to 20 morale. Paying restores 5
 plus bonuses. Below 40 morale your ship sails 25% slower. Check the captain’s
 log for the cause of each change.
+
+Your crew stops the ship to warn you if you leave port without the pay or food
+due on the first of the month, or if you are still short half a month before.
+It stops you again after each hungry month or missed payday. Mark the nearest
+port, go back in if you are alongside, or sail on.
 
 A hungry month pauses recovery. From the second in a row,
 up to two hands fall ill each month. The last ready hand stays

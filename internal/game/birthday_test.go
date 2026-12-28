@@ -82,8 +82,8 @@ func TestWarningsKeepTheBannerOnBirthdays(t *testing.T) {
 	gs.stores.Food, gs.stores.Portions = 0, 0
 	gs.clock = economy.ClockAt(yearTicks - 1)
 	gs.processTick()
-	if !strings.HasPrefix(gs.activeNotice(), "Stores ran out") || len(birthdays(gs)) != 1 {
-		t.Fatalf("notice %q, log %q", gs.activeNotice(), birthdays(gs))
+	if gs.scene.Kind != crewWarning || len(birthdays(gs)) != 1 {
+		t.Fatalf("scene %q, log %q", gs.scene.Kind, birthdays(gs))
 	}
 }
 

@@ -20,7 +20,7 @@ func TestFleetPassesOccupiedBerth(t *testing.T) {
 	port, _ := incoming.DestinationTown()
 	delivered := false
 	for range 2000 {
-		gs.processTick()
+		sailTick(gs)
 		for i := range ships {
 			if ships[i].MovedThisTick() {
 				idle[i] = 0

@@ -195,7 +195,7 @@ func (gs *GameState) defeatPage() scenePage {
 			p.lines[1] = fmt.Sprintf("It happened %s, over the %s you wanted. They keep the ship. You and your people keep your lives.", r.Place, r.prize())
 		}
 		if r.Pirate {
-			p.lines[1] = "The wreck lies " + r.Place + ". " + r.Captain + " wanted half our cargo. The sea took all of it."
+			p.lines[1] = "The wreck lies " + r.Place + ". " + r.Captain + " wanted our cargo. The sea took all of it."
 			if r.Loss != "" {
 				p.lines[1] = "They leave us " + r.Place + " with a water keg and a scrap of sail. We watch our ship go over the horizon."
 			}

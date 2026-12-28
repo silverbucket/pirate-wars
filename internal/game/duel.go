@@ -735,6 +735,8 @@ func (d *duel) advice() string {
 	switch {
 	case v.Hidden == 0 && v.Foe.Boarding && v.Foe.Rebuff == 0 && v.Range < 2.5 && v.Foe.Attack() > v.You.Defence():
 		return "She's sending a party to board you. Turn away from her!"
+	case v.Step == 0 && d.foe.boards:
+		return "She means to board you. Keep off her sides and rake her from behind."
 	case v.Step == 0 && d.voyage: // before any shoal, since most fights start on one
 		return "Get into the green water behind her and fire up her stern."
 	case d.hazard() != "":
@@ -760,8 +762,6 @@ func (d *duel) advice() string {
 		return "Get behind an island to slip away. The pale shallows are safe for you at half sail (2)."
 	case v.Step == 0 && flees:
 		return "She means to run. Press 5 to load chain next, fire, then go after her."
-	case v.Step == 0 && d.foe.boards:
-		return "She means to board you. Keep off her sides and rake her from behind."
 	case v.Step == 0:
 		return "She has twice your guns. Get into the green water behind her and fire up her stern."
 	case flees && whole && (port.Ready() && port.Shot == rules.Chain || starboard.Ready() && starboard.Shot == rules.Chain):

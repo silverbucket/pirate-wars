@@ -138,3 +138,15 @@ func chartHash(gs *GameState) string {
 	}
 	return hex.EncodeToString(h.Sum(nil)[:8])
 }
+
+var heard int // Warnings answered by sailTick.
+
+// sailTick is a tick for a captain who hears the crew's warnings and sails on.
+func sailTick(gs *GameState) {
+	gs.processTick()
+	if gs.scene.Kind == crewWarning {
+		heard++
+		gs.sceneAge = gs.currentScenePage().revealed()
+		gs.chooseScene(1)
+	}
+}

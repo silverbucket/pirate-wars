@@ -32,7 +32,7 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 	gs.company.Hands = 11
 	keys("Enter", "H", "R", "Escape", "Escape")
 	for range 577 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	stageTrader(t, gs, 11)
 	c := &gs.company
@@ -50,14 +50,14 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 	injury := gs.snapshot()
 	keys("K", "X", "X", "K")
 	for range 240 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if ViewType != world.ViewTypeMainMap || c.Captain != captain || c.Profile.Health != 60 || len(c.Memorial) != 0 {
 		t.Fatal("treatment did not save captain")
 	}
 	reload(injury)
 	for range 240 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if ViewType != world.ViewTypeLoss || !gs.captainLost || !strings.Contains(gs.lossScreen().rows[0].text, "died") {
 		t.Fatal("missing loss without first mate")
@@ -69,11 +69,11 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 	reload(injury)
 	keys("K", "P", "4", "K")
 	for range 180 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	reload(gs.snapshot())
 	for range 60 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.captainLost || ViewType != world.ViewTypeMainMap {
 		t.Fatal("voyage ended with a fit first mate")

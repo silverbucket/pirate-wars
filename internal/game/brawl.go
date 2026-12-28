@@ -364,6 +364,7 @@ func (gs *GameState) settleBrawl() {
 	}
 	gs.moraleEvent(logEvent("Put down a mutiny led by "+leader), lowMorale-gs.stores.Morale, 0)
 	gs.stores.Heard = false
+	gs.heardWarning() // The fight answered the month that set it off.
 	if b.leader == nil && c.readyHands() > 1 {
 		c.Hands--
 		b.gone = true
