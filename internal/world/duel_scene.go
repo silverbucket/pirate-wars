@@ -31,6 +31,7 @@ type DuelHull struct {
 	Class         string // sloop, brig, merchantman or frigate
 	Flag          uint32
 	Hostile       bool
+	Ashore        bool // laid up for good, with nothing on her sails
 	X, Y, Heading float64
 	Canvas, Bank  float64
 	Scale         float64
@@ -66,6 +67,7 @@ func (s *DuelScene) Sea(dst *ebiten.Image, camX, camY float64, l DuelLook, land 
 
 func (h DuelHull) rig() rig {
 	r := rig{kind: common.ShipWhite, wood: 0x854020, flag: h.Flag, masts: 2}
+	r.plain = h.Ashore
 	if h.Hostile {
 		r.kind, r.wood = common.ShipRed, 0x46342a
 	}

@@ -107,6 +107,8 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 			s.music = "battle"
 		}
 		return s, true
+	case world.ViewTypeBeach:
+		return gs.beach.soundscape(), true
 	case world.ViewTypeScene:
 		switch gs.scene.Kind {
 		case victoryScene:
@@ -256,6 +258,12 @@ func (gs *GameState) playSound(tps int, focused bool) {
 		}
 	}
 	if b := gs.brawl; b != nil {
+		for _, n := range b.sounds {
+			s.play(n.name, n.gain, effects)
+		}
+		b.sounds = b.sounds[:0]
+	}
+	if b := gs.beach; b != nil {
 		for _, n := range b.sounds {
 			s.play(n.name, n.gain, effects)
 		}

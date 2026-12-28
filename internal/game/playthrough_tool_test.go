@@ -31,7 +31,7 @@ import (
 //	PLAY="B O shot:start fight wait:60 shot:end Enter wait:200 shot:scene" PLAY_DIR=/tmp/shots go test -tags play -run TestPlay ./internal/game
 //
 // Steps are a key name, wait:frames, ticks:n of the sailing
-// clock, until:scene, fight, click:x,y, meet:dx,dy to bring a merchant that
+// clock, until:scene, fight, land, click:x,y, meet:dx,dy to bring a merchant that
 // many tiles away, volume:x to hear the game and print what it plays,
 // raid:i to stand laden five tiles downwind of
 // pirate i (0 is Crane) with the hull they look for,
@@ -117,6 +117,13 @@ func (p *playthrough) Update() error {
 			if p.asked != d.now.Step+1 { // once a step, or the helm order is lost
 				p.asked, d.orders = d.now.Step+1, d.fight.Decide(rules.A)
 			}
+			return nil
+		}
+	case "land": // A careful captain brings her onto the beach.
+		if b := p.beach; b != nil && b.state == beachRunIn {
+			b.paused, b.wheel = false, b.land.Pilot()
+			p.advanceBeach(ebiten.TPS())
+			b.paused = b.state == beachRunIn // the game itself mustn't move her too
 			return nil
 		}
 	case "until":

@@ -1,6 +1,6 @@
 # 10 · The beach village
 
-**Status, 28 December 2026: planned.** The owner chose this after playing two browser sketches. Nothing here is in the game. You can still play [the second sketch](sketches/bannisters-beach.html): download the repository and open the file in a browser.
+**Status, 28 December 2026: BV-1 is playable.** You can run a ship ashore, meet the people and come back. Practise it from the title with **B**, then **T**. The flag, the fight and the rest are planned. The owner chose this after playing two browser sketches. You can still play [the second sketch](sketches/bannisters-beach.html): download the repository and open the file in a browser.
 
 You take ships all your career. This asks what it was all for. Your worn-out first ship becomes a tavern on a hidden beach, people settle round her, and one day you have to defend them. When you're too old to sail, you retire there.
 
@@ -27,6 +27,15 @@ Once you own a ship besides the one you sail, an officer asks what will become o
 - **Say what it costs before she touches:** the ship, what she'd have sold for, and the hands who stay behind.
 - **Meet the people.** Walk about on opening night. A few people live there, each with a name, something to say and one job. In the sketch, Mags keeps the tavern and mends it, Nan fires the guns ashore, Tobias deserted from one of the warships and counts their shots, and Pip lights a bonfire that draws their fire. Use an officer you already know wherever one fits.
 - **Come back.** Something is different on each visit: a new hut, an argument, somebody's news.
+
+**What BV-1 built:**
+
+- The officer asks once a career, at the helm, after you move to another ship. You can also press **Enter** beside any quiet beach while you own a spare ship. Every one of 12 charts tested has one within 21 tiles of the start.
+- Four hands stay behind for good. They become Mags, Nan, Tobias and Pip. Her cargo comes aboard your ship, and all of it must fit before you can start in.
+- You see the price before you start in. You can turn away for nothing until she touches the sand.
+- A cracked ship is no weaker, because nothing attacks yet. The first storm comes in through the hole and the people patch it.
+- Something changes each time you come back after a month or more. There are 13 happenings. Two of them are quarrels you settle, and both answers leave somebody sore. If you leave without answering, they settle it themselves.
+- Coming back earns nothing. That is deliberate, because the test is whether you want to.
 
 ### 2. The flag
 

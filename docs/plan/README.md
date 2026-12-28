@@ -129,7 +129,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 65 | BD-8 | Drums | BD-7 | planned |
 | 66 | BD-9 | News that gets there first | BD-5, BD-6, WP-3 | planned |
 | | **Stage H · A place of your own.** The owner asked for this. BV-1 can start now and tests the idea. | | | |
-| 67 | BV-1 | Your old ship becomes a tavern on a hidden beach | – | planned |
+| 67 | BV-1 | Your old ship becomes a tavern on a hidden beach | – | playable |
 | 68 | BV-2 | The flag it flies, and who minds | BV-1 | planned |
 | 69 | BV-3 | Hold the beach against warships and take one | BV-1 | planned |
 | 70 | BV-4 | The village grows, and you can retire there | BV-3 | planned |

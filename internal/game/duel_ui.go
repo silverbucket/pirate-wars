@@ -89,7 +89,7 @@ func (gs *GameState) duelButtons() []button {
 				continue
 			}
 			r, style = duelChoice(1), btnPrimary
-		case "Opening", "Rival", "Voyage battle", "Mutiny":
+		case "Opening", "Rival", "Voyage battle", "Mutiny", "Tavern":
 			if d.underway() {
 				continue
 			}
@@ -101,6 +101,8 @@ func (gs *GameState) duelButtons() []button {
 				r, shown = image.Rect(12, 248, 212, 282), d.foe.name+" (V)"
 			case "Mutiny":
 				r, shown = image.Rect(12, 332, 212, 366), "Practice mutiny (M)"
+			case "Tavern":
+				r, shown = image.Rect(12, 374, 212, 408), "Found a tavern (T)"
 			default:
 				r = image.Rect(12, 290, 212, 324)
 			}

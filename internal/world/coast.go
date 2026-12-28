@@ -48,13 +48,7 @@ func drawScenery(dst *ebiten.Image, at common.Coordinates, terrain common.Terrai
 	default:
 		return
 	}
-	if coastSheet == nil {
-		im, err := png.Decode(bytes.NewReader(coastArt))
-		if err != nil {
-			panic(err)
-		}
-		coastSheet = ebiten.NewImageFromImage(im)
-	}
+	loadCoast()
 	if terrain == common.TerrainTypeDeepWater || terrain == common.TerrainTypeOpenWater {
 		if h%113 == 0 || index == 0 {
 			drawPod(dst, x+cell/2, y+cell/2, size, t, h)
@@ -68,6 +62,31 @@ func drawScenery(dst *ebiten.Image, at common.Coordinates, terrain common.Terrai
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
 	op.GeoM.Scale(size/float64(r.Dx()), size/float64(r.Dy()))
 	op.GeoM.Translate(x+(cell-size)/2, y+(cell-size)/2)
+	dst.DrawImage(coastSheet.SubImage(r).(*ebiten.Image), op)
+}
+
+func loadCoast() {
+	if coastSheet != nil {
+		return
+	}
+	im, err := png.Decode(bytes.NewReader(coastArt))
+	if err != nil {
+		panic(err)
+	}
+	coastSheet = ebiten.NewImageFromImage(im)
+}
+
+// Palm draws one of the trees that grow on the chart, at any size. Kind picks
+// which. X and y are the foot of its trunk.
+func Palm(dst *ebiten.Image, kind int, x, y, size, lean float64) {
+	loadCoast()
+	s := coastSheet.Bounds().Dx() / 2
+	r := image.Rect(0, 0, s, s).Add(image.Pt(kind%2*s, 0)).Inset(1)
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+	op.GeoM.Translate(-float64(r.Dx())/2, -float64(r.Dy())*.9)
+	op.GeoM.Scale(size/float64(r.Dx()), size/float64(r.Dy()))
+	op.GeoM.Rotate(lean)
+	op.GeoM.Translate(x, y)
 	dst.DrawImage(coastSheet.SubImage(r).(*ebiten.Image), op)
 }
 

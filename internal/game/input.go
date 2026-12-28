@@ -145,6 +145,10 @@ func (m *GameState) handleInput() {
 		m.readBrawl()
 		return
 	}
+	if ViewType == world.ViewTypeBeach {
+		m.readBeach()
+		return
+	}
 	ctrl := ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)
 	if ViewType == world.ViewTypeMainMap && !m.paused && m.manual() && !ctrl {
 		left := max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft))
@@ -582,6 +586,9 @@ func (m *GameState) tap(x, y int) {
 		m.tapDuel(image.Pt(x, y))
 		m.refreshActionBar()
 	}
+	if ViewType == world.ViewTypeBeach {
+		m.tapBeach(image.Pt(x, y))
+	}
 }
 
 // pressedKeyNames maps this frame's just-pressed Ebiten keys to the key names
@@ -773,6 +780,9 @@ func sailingKeyMap() KeyMap {
 			label: "Dock",
 			cat:   KeyCatAction,
 			barEnabled: func(gs *GameState) bool {
+				if _, beach := gs.beachHere(); beach || gs.atVillage() {
+					return true
+				}
 				return gs.nearWreckage() || gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil || gs.landing() != nil || gs.atHideout()
 			},
 			disabledReason: "No town within reach. Sail alongside one first.",
@@ -795,6 +805,9 @@ func sailingKeyMap() KeyMap {
 				}
 				if w := m.nearbyWreck(); w != nil {
 					m.salvage(w)
+					return
+				}
+				if m.goAshore() {
 					return
 				}
 				m.tryOpenDock()

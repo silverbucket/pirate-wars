@@ -158,7 +158,15 @@ func (gs *GameState) paintPortrait(dst *ebiten.Image, load func(string) *ebiten.
 		cell = gs.portraits[id]
 		file = portraits[cell/25].file
 	}
-	sheet := load(file)
+	paintCell(dst, load(file), cell, x, y, size, shade, alpha)
+}
+
+// drawCell paints one of the officers' faces for somebody who isn't one.
+func (gs *GameState) drawCell(dst *ebiten.Image, cell, x, y, size int) {
+	paintCell(dst, menuImage(portraits[cell/25].file), cell, x, y, size, 1, 1)
+}
+
+func paintCell(dst, sheet *ebiten.Image, cell, x, y, size int, shade, alpha float32) {
 	w := sheet.Bounds().Dx() / 5
 	crop := image.Rect(0, 0, w, w).Add(image.Pt(cell%5*w, cell%25/5*w)).Inset(2)
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}

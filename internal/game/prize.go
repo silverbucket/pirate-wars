@@ -495,6 +495,7 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 	gs.stowHold()
 	gs.checkContrabandLot()
 	gs.record(logEntry{Event: logEvent("Took command of the " + gs.flagName)})
+	gs.leftOldShip(p)
 }
 
 // prizeSailing is her own handling. Her crew beat to windward rather than

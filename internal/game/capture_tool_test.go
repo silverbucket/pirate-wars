@@ -13,7 +13,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"pirate-wars/internal/beach"
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 
@@ -919,6 +921,7 @@ func TestMain(m *testing.M) {
 	runner.shots = append(runner.shots, shipShots()...)
 	runner.shots = append(runner.shots, chaseShots()...)
 	runner.shots = append(runner.shots, brawlShots()...)
+	runner.shots = append(runner.shots, beachShots()...)
 	runner.shots = append(runner.shots, plunderShots()...)
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
@@ -1116,6 +1119,95 @@ func brawlShots() []shotSpec {
 		{name: "brawl-11-kept", setup: func(gs *GameState) { rise(gs); playBrawl(gs, ableCaptain, nil) }},
 		{name: "brawl-12-lost", setup: func(gs *GameState) { rise(gs); playBrawl(gs, standStill, nil) }},
 		{name: "brawl-13-loss", setup: func(gs *GameState) { rise(gs); playBrawl(gs, standStill, nil); gs.handleKeyPress("Enter") }},
+	}
+}
+
+// beachShots follow an old ship ashore, and the people who live there after.
+func beachShots() []shotSpec {
+	bayChart().Paint(time.Minute)
+	practice := func(seed uint32, able bool, then func(gs *GameState)) func(*GameState) {
+		return func(gs *GameState) {
+			gs.practiseBeach()
+			gs.beach.seed = seed
+			gs.beach.offer(gs, 0)
+			if then != nil {
+				gs.handleKeyPress("Enter")
+				playBeach(gs, able, then)
+			}
+		}
+	}
+	visit := func(seed uint32, visits int, who beach.Who) func(*GameState) {
+		return practice(seed, seed%2 == 1, func(gs *GameState) {
+			for range visits {
+				gs.handleKeyPress("B")
+				gs.handleKeyPress("Enter")
+			}
+			if who != "" {
+				walkTo(gs, who)
+			}
+		})
+	}
+	promise := func(gs *GameState) { gs.sceneAge = 1000; gs.chooseScene(0) }
+	career := func(then func(*GameState)) func(*GameState) {
+		return func(gs *GameState) {
+			own, _ := besideBeach(new(testing.T), 42)
+			*gs = *own
+			then(gs)
+		}
+	}
+	offBeach := func(gs *GameState) {
+		promise(gs)
+		site, _ := gs.markedBeach()
+		sailTo(new(testing.T), gs, site)
+	}
+	return []shotSpec{
+		{name: "beach-00-duel", setup: func(gs *GameState) { gs.beginDuel() }},
+		{name: "beach-01-brief", setup: practice(1, true, nil)},
+		{name: "beach-02-run-in", setup: func(gs *GameState) {
+			practice(1, true, nil)(gs)
+			gs.handleKeyPress("Enter")
+			for range 60 * 4 {
+				gs.beach.wheel = gs.beach.land.Pilot()
+				gs.advanceBeach(60)
+			}
+		}},
+		{name: "beach-03-near", setup: func(gs *GameState) {
+			practice(1, true, nil)(gs)
+			gs.handleKeyPress("Enter")
+			for gs.beach.land.State == beach.Sailing {
+				gs.beach.wheel = gs.beach.land.Pilot()
+				gs.advanceBeach(60)
+			}
+		}},
+		{name: "beach-04-raising", setup: func(gs *GameState) {
+			practice(1, true, nil)(gs)
+			gs.handleKeyPress("Enter")
+			for gs.beach.state != beachRaising || gs.beach.age < 5 {
+				gs.beach.wheel = gs.beach.land.Pilot()
+				gs.advanceBeach(60)
+			}
+		}},
+		{name: "beach-05-opening", setup: visit(1, 0, "")},
+		{name: "beach-06-mags", setup: visit(1, 0, beach.Mags)},
+		{name: "beach-07-party", setup: practice(1, true, func(gs *GameState) { lightFire(gs); walkTo(gs, beach.Nan) })},
+		{name: "beach-08-months", setup: practice(1, true, func(gs *GameState) { gs.handleKeyPress("B") })},
+		{name: "beach-09-first", setup: visit(1, 1, "")},
+		{name: "beach-10-quarrel", setup: visit(1, 1, beach.Tobias)},
+		{name: "beach-11-second", setup: visit(3, 2, "")},
+		{name: "beach-12-later", setup: visit(3, 5, beach.Pip)},
+		{name: "beach-13-cracked", setup: visit(2, 6, "")},
+		{name: "beach-14-long", setup: visit(5, 9, beach.Ines)},
+		{name: "beach-20-ask", setup: career(func(gs *GameState) { gs.sceneAge = 1000 })},
+		{name: "beach-21-chart", setup: career(func(gs *GameState) { promise(gs); gs.handleKeyPress("M") })},
+		{name: "beach-22-off", setup: career(offBeach)},
+		{name: "beach-23-brief", setup: career(func(gs *GameState) { offBeach(gs); gs.handleKeyPress("Enter") })},
+		{name: "beach-24-home", setup: career(func(gs *GameState) {
+			offBeach(gs)
+			gs.handleKeyPress("Enter")
+			gs.handleKeyPress("Enter")
+			playBeach(gs, true, nil)
+			gs.handleKeyPress("B")
+		})},
 	}
 }
 

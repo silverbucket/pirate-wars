@@ -27,7 +27,8 @@ const (
 // pieces as they come into view.
 type DuelChart struct {
 	Wide, High int
-	Tiles      []byte // '#' land, '~' shoal, anything else deep, by rows
+	Tiles      []byte // '#' land, '_' open sand, '~' shoal, '.' deep, by rows
+	Bare       bool   // nothing grows on it
 	chunks     map[image.Point]*duelPiece
 }
 
@@ -58,6 +59,8 @@ func (c *DuelChart) terrain(x, y int) common.TerrainType {
 	switch c.at(x, y) {
 	case '~':
 		return common.TerrainTypeShallowWater
+	case '_':
+		return common.TerrainTypeBeach
 	case '#':
 		if c.near(x, y, '.') || c.near(x, y, '~') {
 			return common.TerrainTypeBeach
@@ -92,14 +95,7 @@ func (c *DuelChart) lay(dst *ebiten.Image, x, y, scale float64) {
 			if !seen(p) || !c.shore(p) {
 				continue
 			}
-			k := c.chunks[p]
-			if k == nil {
-				if c.chunks == nil {
-					c.chunks = map[image.Point]*duelPiece{}
-				}
-				k = &duelPiece{art: ebiten.NewImage(duelPieceTiles*duelTile, duelPieceTiles*duelTile)}
-				c.chunks[p] = k
-			}
+			k := c.piece(p)
 			for k.painted < duelPieceTiles*duelPieceTiles && time.Since(started) < duelPaintTime {
 				c.paint(k, p)
 			}
@@ -116,6 +112,39 @@ func (c *DuelChart) lay(dst *ebiten.Image, x, y, scale float64) {
 			dst.DrawTriangles(v[:], []uint16{0, 1, 2, 1, 2, 3}, k.art, &ebiten.DrawTrianglesOptions{Filter: ebiten.FilterLinear})
 		}
 	}
+}
+
+// Paint paints ahead of the picture for as long as it's given, wherever there is
+// land or shoal. It reports whether the whole chart is ready.
+func (c *DuelChart) Paint(limit time.Duration) bool {
+	started := time.Now()
+	for row := 0; row*duelChunk < c.High; row++ {
+		for col := 0; col*duelChunk < c.Wide; col++ {
+			p := image.Pt(col, row)
+			if !c.shore(p) {
+				continue
+			}
+			for k := c.piece(p); k.painted < duelPieceTiles*duelPieceTiles; {
+				if time.Since(started) >= limit {
+					return false
+				}
+				c.paint(k, p)
+			}
+		}
+	}
+	return true
+}
+
+func (c *DuelChart) piece(p image.Point) *duelPiece {
+	k := c.chunks[p]
+	if k == nil {
+		if c.chunks == nil {
+			c.chunks = map[image.Point]*duelPiece{}
+		}
+		k = &duelPiece{art: ebiten.NewImage(duelPieceTiles*duelTile, duelPieceTiles*duelTile)}
+		c.chunks[p] = k
+	}
+	return k
 }
 
 // shore reports whether a piece has anything but deep water on it.
@@ -136,7 +165,7 @@ func (c *DuelChart) paint(k *duelPiece, p image.Point) {
 	col, row := k.painted%duelPieceTiles, k.painted/duelPieceTiles
 	k.painted++
 	x, y := p.X*duelChunk+col-1, p.Y*duelChunk+row-1
-	if !c.near(x, y, '#') && !c.near(x, y, '~') {
+	if !c.near(x, y, '#') && !c.near(x, y, '~') && !c.near(x, y, '_') {
 		return
 	}
 	var g resources.CellGrid3x3
@@ -151,7 +180,7 @@ func (c *DuelChart) paint(k *duelPiece, p image.Point) {
 		dx, dy := i%2, i/2
 		a := float32(0)
 		for _, n := range [4]byte{c.at(x+dx-1, y+dy-1), c.at(x+dx, y+dy-1), c.at(x+dx-1, y+dy), c.at(x+dx, y+dy)} {
-			if n == '#' || n == '~' {
+			if n != '.' {
 				a = 1
 			}
 		}
@@ -165,6 +194,9 @@ func (c *DuelChart) paint(k *duelPiece, p image.Point) {
 // trees draws what grows on the land in sight, over the water but under the
 // ships. They stand a ship's length apart.
 func (c *DuelChart) trees(dst *ebiten.Image, x, y, scale float64) {
+	if c.Bare {
+		return
+	}
 	b := dst.Bounds()
 	first := func(edge int, at float64) int { return max(0, int((float64(edge)-at)/scale)-1) }
 	for j := first(b.Min.Y, y); j < c.High*duelSpan && y+float64(j-1)*scale < float64(b.Max.Y); j++ {
