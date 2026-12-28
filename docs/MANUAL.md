@@ -4,7 +4,7 @@ Everything the game does today, with the keys to do it. New here? Start with the
 
 | At sea | In a fight | Your company |
 | --- | --- | --- |
-| [Sailing](#sailing) | [Practice duel](#practice-duel) | [Your crew](#your-crew) |
+| [Sailing](#sailing) | [Practice duel](#practice-duel), [mutiny](#mutiny) | [Your crew](#your-crew) |
 | [Shallows and repairs](#shallows-and-repairs) | [Naval battles](#naval-battles) | [Wounds and recovery](#wounds-and-recovery) |
 | [Handing over the helm](#handing-over-the-helm) | [Merchant demands](#merchant-demands) | [Succession](#succession) |
 | [Watch orders](#watch-orders) | [Safe passage](#safe-passage) | [Helm specializations](#helm-specializations) |
@@ -278,6 +278,32 @@ against a ship you choose. Nothing in it is saved.
   start and **V** picks a green captain, an able captain, a trader who
   runs or a pirate who boards. The trader is faster than you, so use chain
   before she gets away. She carries few hands. The pirate is the hardest.
+
+### Mutiny
+
+At 20 morale the crew stops work and makes demands. The meeting tells you who
+would stand with you and who against. At zero they rise, and you fight for the
+ship on your own deck. Try it from the title: press **B**, then **M**.
+
+* **WASD** or the arrows move you. **J**, **Space** or a left click strikes.
+  **K**, **Shift** or a right click blocks. **P** pauses. On a touch screen,
+  hold the deck to walk there.
+* Put the ringleader down and the rest give up. You lose the ship if you
+  fall, or if the mutineers hold the wheel until its bar fills.
+* The ringleader is an officer you wronged, or one of the hands if there is
+  none. Loyal officers fight beside you, and more hands join you if you owe no
+  wages and the crew is Seasoned.
+* The dots are guards. Each strike puts out one, and at none the guard breaks.
+  Then strike freely. Yours works the same way.
+* Red shows where a blow will land. Block as its edge turns gold and you
+  knock the attacker open. Block too early and it only costs you guard.
+* Reach the weapons chest first and one blow drops a man. Stand by the
+  waiting hands and they join you. If your friend is dragged off, strike
+  whoever is holding them.
+* Win, and you keep everything. Morale returns to 40, some hands are
+  wounded and the ringleader leaves. You still owe any back wages. Lose, and
+  you lose the ship, her cargo, the gold aboard and three months. Nobody dies.
+* If you quit during the fight, it starts again when you load.
 
 ### Naval battles
 
@@ -555,7 +581,8 @@ between 90%, 75% and off. The order and unused kits survive a reload.
 A kit restores 10 hull, or 15 when the Bosun has 1 XP. **G** shows the
 repair and remaining kits.
 
-At zero hull the ship sinks. At zero morale the crew walks out. Your last
+At zero hull the ship sinks. At zero morale the crew [rises against
+you](#mutiny). Your last
 save stays untouched until you accept a replacement. **G** opens the log,
 **R** loads your last save and **H** takes you back to your last harbour.
 

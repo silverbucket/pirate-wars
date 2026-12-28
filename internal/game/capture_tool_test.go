@@ -18,6 +18,7 @@ import (
 	"pirate-wars/internal/economy"
 
 	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/mutiny"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
@@ -897,6 +898,7 @@ func TestMain(m *testing.M) {
 
 	runner.shots = append(runner.shots, shipShots()...)
 	runner.shots = append(runner.shots, chaseShots()...)
+	runner.shots = append(runner.shots, brawlShots()...)
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}
@@ -1028,6 +1030,63 @@ func shipShots() []shotSpec {
 			}
 			ViewType = world.ViewTypeMiniMap
 		}},
+	}
+}
+
+// brawlShots follow a mutiny from its first page to its last.
+func brawlShots() []shotSpec {
+	practice := func(pick int, seed uint32, done func(b *brawl) bool) func(*GameState) {
+		return func(gs *GameState) {
+			gs.practiseBrawl(pick)
+			crew := practiceCrews[pick].crew
+			crew.Leader, crew.Seed = "Pike", seed
+			gs.brawl.fight = mutiny.New(crew)
+			if done != nil {
+				playBrawl(gs, ableCaptain, done)
+			}
+		}
+	}
+	after := func(secs float64) func(*brawl) bool { return func(b *brawl) bool { return b.fight.T >= secs } }
+	rise := func(gs *GameState) {
+		*gs = *newVoyage(gs.logger, 42)
+		ViewType = world.ViewTypeMainMap
+		gs.company.Officers[0].PayTrust, gs.company.Officers[0].FavorDone = 3, true
+		gs.stores.Arrears, gs.stores.Morale = 30, 0
+		gs.checkLoss()
+	}
+	return []shotSpec{
+		{name: "brawl-00-practice", setup: practice(1, 1, nil)},
+		{name: "brawl-01-rising", setup: rise},
+		{name: "brawl-01-officer", setup: func(gs *GameState) {
+			rise(gs)
+			h := gs.recruits[2]
+			h.PayTrust = -3
+			gs.company.Officers = append(gs.company.Officers, h)
+			gs.beginBrawl()
+		}},
+		{name: "brawl-01-meeting", setup: func(gs *GameState) {
+			rise(gs)
+			gs.brawl, gs.stores.Morale = nil, 12
+			gs.checkMutiny()
+		}},
+		{name: "brawl-01-meeting-full", setup: func(gs *GameState) {
+			rise(gs)
+			gs.brawl, gs.stores.Morale, gs.company.Hands = nil, 12, 45
+			gs.checkMutiny()
+		}},
+		{name: "brawl-01-duel", setup: func(gs *GameState) { gs.beginDuel() }},
+		{name: "brawl-02-start", setup: practice(1, 1, after(1))},
+		{name: "brawl-03-early", setup: practice(0, 2, after(4))},
+		{name: "brawl-04-blow", setup: practice(0, 3, func(b *brawl) bool { return b.fight.T > 2 && b.blockNow() })},
+		{name: "brawl-05-open", setup: practice(1, 4, func(b *brawl) bool { return b.fight.T > 8 && b.openNear() })},
+		{name: "brawl-06-haul", setup: practice(1, 5, func(b *brawl) bool { return b.hauling() && b.fight.Haul.Time > 1 })},
+		{name: "brawl-07-helm", setup: practice(1, 6, func(b *brawl) bool { return b.fight.Pike.Move == mutiny.Helm })},
+		{name: "brawl-08-last", setup: practice(1, 7, func(b *brawl) bool { return b.lastBlow() && b.fight.Pike.Wind > 0 })},
+		{name: "brawl-09-won", setup: practice(1, 8, func(b *brawl) bool { return b.state == brawlEnding && b.age > .6 })},
+		{name: "brawl-10-end", setup: practice(1, 8, func(b *brawl) bool { return b.state == brawlOver })},
+		{name: "brawl-11-kept", setup: func(gs *GameState) { rise(gs); playBrawl(gs, ableCaptain, nil) }},
+		{name: "brawl-12-lost", setup: func(gs *GameState) { rise(gs); playBrawl(gs, standStill, nil) }},
+		{name: "brawl-13-loss", setup: func(gs *GameState) { rise(gs); playBrawl(gs, standStill, nil); gs.handleKeyPress("Enter") }},
 	}
 }
 

@@ -26,7 +26,7 @@ func menuView(title string, keys func() KeyMap, panel func(*GameState) overlaySc
 
 // Bind after package initialization because key handlers can rebuild the bar,
 // which in turn looks up the active view.
-var views [world.ViewTypeOptions + 1]viewSpec
+var views [world.ViewTypeBrawl + 1]viewSpec
 
 func init() {
 	views = [len(views)]viewSpec{
@@ -36,6 +36,7 @@ func init() {
 		world.ViewTypeOptions:     {title: "Options", keys: fixedKeys(optionsKeys), draw: (*GameState).drawOptions, buttons: (*GameState).optionsButtons},
 		world.ViewTypeTitle:       {title: "Pirate Wars", keys: (*GameState).titleKeys, draw: (*GameState).drawSplash, buttons: (*GameState).titleButtons},
 		world.ViewTypeBattle:      {title: "Battle", keys: (*GameState).duelKeyMap, draw: (*GameState).drawDuel, buttons: (*GameState).duelButtons},
+		world.ViewTypeBrawl:       {title: "Mutiny on deck", keys: (*GameState).brawlKeys, draw: (*GameState).drawBrawl, buttons: (*GameState).brawlButtons},
 		world.ViewTypeShips:       {title: "Your ships", keys: fixedKeys(shipsKeyMap), draw: (*GameState).drawShips, buttons: (*GameState).shipsButtons},
 		world.ViewTypeScene:       {title: "Scene", keys: fixedKeys(sceneKeyMap), draw: (*GameState).drawScene, buttons: (*GameState).sceneButtons},
 		world.ViewTypeDiversion:   menuView("Change course", diversionKeys, (*GameState).diversionScreen),

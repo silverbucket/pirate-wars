@@ -157,3 +157,16 @@ func TextHeightFace(f text.Face) int {
 	m := f.Metrics()
 	return int(math.Ceil(m.HAscent + m.HDescent))
 }
+
+var boldFaces = map[float64]text.Face{}
+
+// FaceBold is the heading face at another size, for words drawn into a scene.
+func FaceBold(size float64) text.Face {
+	size = math.Round(size*2) / 2
+	f := boldFaces[size]
+	if f == nil {
+		f = makeFace(srcBold, size)
+		boldFaces[size] = f
+	}
+	return f
+}

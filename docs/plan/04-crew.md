@@ -47,7 +47,7 @@ All **read** in the code at `cdf1eaf` unless marked. CR-2 has since replaced the
 | `wounds.go`, `succession.go`, `memorial.go` | Health, a one-day treatment deadline, scars, death on a second untreated wound, a successor, a memorial. | Keep. With P1 the deadline is one career month. |
 | `former.go` | A dismissed companion takes over a real merchant ship and remembers you. One at a time. | Keep and widen. This is the best thing here. |
 | `training.go` · `promoteHand` | Sailing 80 points of distance lets a hand become an officer. | Keep promotion. Earn it through a scene. |
-| `mutiny.go` · `answerCrew` | At morale 20 the crew stop the ship and make demands. | Keep. It already does what the new scenes should do. |
+| `mutiny.go` · `answerCrew` | At morale 20 the crew stop the ship and make demands. At zero you [fight them for her](09-mutiny-fight.md). | Keep. It already does what the new scenes should do. |
 | `patches/crew-events.patch` | Event engine with saved consequences and twelve scenes. | Keep the engine, reprice the scenes. |
 
 **Measured for this document.** The [event patch](evidence/crew-events-prototype.md) applies cleanly to `cdf1eaf`, and its four engine tests pass. They cover text fit, unchanged wind and traffic, save and reload, and stray keys. I didn't rerun its bots.

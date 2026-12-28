@@ -90,8 +90,7 @@ func TestRepeatedRescue(t *testing.T) {
 						gs.flagship.H = 0
 						gs.checkLoss()
 					case 1:
-						gs.stores.Morale = 0
-						gs.checkLoss()
+						loseMutiny(gs)
 					default:
 						switch cause {
 						case 2:

@@ -101,6 +101,12 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 			s.music = "battle"
 		}
 		return s, true
+	case world.ViewTypeBrawl:
+		s := onWater("", 0.6, timbers)
+		if b := gs.brawl; b != nil && b.state == brawlOn {
+			s.music = "battle"
+		}
+		return s, true
 	case world.ViewTypeScene:
 		switch gs.scene.Kind {
 		case victoryScene:
@@ -240,7 +246,7 @@ func (gs *GameState) playSound(tps int, focused bool) {
 		s.scape = scape
 	}
 	d := gs.duel
-	if gs.paused && ViewType == world.ViewTypeMainMap || d != nil && d.paused {
+	if gs.paused && ViewType == world.ViewTypeMainMap || d != nil && d.paused || gs.brawl != nil && gs.brawl.paused {
 		music *= 0.4
 	}
 	if d != nil {
@@ -248,6 +254,12 @@ func (gs *GameState) playSound(tps int, focused bool) {
 			m := d.reports[d.heard]
 			s.play(shotSounds[m.Shot], report(m), effects)
 		}
+	}
+	if b := gs.brawl; b != nil {
+		for _, n := range b.sounds {
+			s.play(n.name, n.gain, effects)
+		}
+		b.sounds = b.sounds[:0]
 	}
 	s.advance(time.Second/time.Duration(tps), music, effects)
 }
@@ -401,7 +413,8 @@ func (s *speaker) play(name string, gain, effects float64) {
 }
 
 // effectTakes counts the recordings of each single sound.
-var effectTakes = map[string]int{"cannon-round": 3, "cannon-chain": 3, "cannon-grape": 3, "glass": 8, "mug": 5, "pour": 2, "gull": 5, "creak": 4, "swell": 5, "crash": 6}
+var effectTakes = map[string]int{"cannon-round": 3, "cannon-chain": 3, "cannon-grape": 3, "glass": 8, "mug": 5, "pour": 2, "gull": 5, "creak": 4, "swell": 5, "crash": 6,
+	"blow": 4, "swing": 4, "fall": 3, "grab": 3, "break": 3, "blade": 4, "parry": 3, "chest": 2, "join": 2}
 
 func openClip(name string) (*mp3.Stream, error) {
 	data, err := assets.Audio.ReadFile("audio/" + name + ".mp3")

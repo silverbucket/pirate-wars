@@ -83,12 +83,13 @@ func (gs *GameState) checkLoss() {
 		return
 	}
 	gs.interrupt(Stop{Level: stopScreen, Reason: stopLoss})
-	gs.loss = lossPlan{cause: "Turned out by the crew", months: 3}
-	if gs.flagship.H <= 0 {
-		gs.loss = lossPlan{cause: "Wrecked on the shoals", months: 6, wreck: true}
-		if gs.foundered {
-			gs.loss = lossPlan{cause: "Sunk in a squall", months: 8, wreck: true}
-		}
+	if !gs.captainLost && gs.flagship.H > 0 {
+		gs.beginBrawl() // the crew has to take the ship from you
+		return
+	}
+	gs.loss = lossPlan{cause: "Wrecked on the shoals", months: 6, wreck: true}
+	if gs.foundered {
+		gs.loss = lossPlan{cause: "Sunk in a squall", months: 8, wreck: true}
 	}
 	gs.scene = scene{}
 	ViewType = world.ViewTypeLoss

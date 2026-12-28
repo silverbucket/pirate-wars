@@ -93,6 +93,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 39 | CR-4 | Morale under pressure | ES-3 | planned |
 | 40 | CA-6 | Renown and titles | CA-1, TP-8 | planned |
 | 41 | CR-5 | Crew scenes on deck | CR-4, BD-1, TP-8 | planned |
+| 41a | MU-3 | Fight a mutiny on your own deck | – | [playable](09-mutiny-fight.md) |
 | 42 | CA-7 | Retirement and endings | CA-6 | planned |
 | 43 | CR-6 | A captain who learns from everything | CR-3 | planned |
 | 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | planned |

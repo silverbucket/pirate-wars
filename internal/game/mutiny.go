@@ -1,10 +1,12 @@
 package game
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/world"
 )
 
@@ -65,7 +67,7 @@ func (gs *GameState) answerCrew(key string) {
 		msg = fmt.Sprintf("%s vouched · Morale %d · Pay %dg by %s", h.Name, u.Morale, due, dueDate(date))
 	case "R":
 		gs.record(logEntry{Event: "Refused the crew’s demands"})
-		msg = "Demands refused · At zero morale the crew deserts"
+		msg = "Demands refused · At zero morale the crew fights you for the ship"
 	default:
 		return
 	}
@@ -108,17 +110,22 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		offer = reason
 		hint = "Check the log for hungry months and missed wages. A settlement does not refill stores."
 	}
-	refuse := "The crew deserts at zero morale. They won’t negotiate again until morale reaches 40."
+	refuse := "At zero morale they fight you for the ship. No more talks until morale reaches 40."
 	if u.Morale == 0 {
-		refuse = "The crew takes your ship. You lose three months."
+		refuse = "They fight you for the ship now. If they win, you also lose three months."
 	}
-	return overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
+	crew, below := gs.mutinySides()
+	s := overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   STORES %s", gs.company.Hands, u.Morale, strings.ToUpper(economy.CountMonths(gs.mealsLeft())))},
 		{text: "The hands have stopped work. The ship’s clock is paused."},
 		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
 		{kind: rowCallout, icon: face, text: "Ask " + name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
-		{text: hint},
-		{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}},
 	}}
+	sides := "If they rise: " + sidesLine(crew, below, cmp.Or(crew.Leader, "the ringleader"))
+	for _, line := range append(wrapTextPixels(sides, 860, gfx.FaceBody()), hint) {
+		s.rows = append(s.rows, overlayRow{text: line})
+	}
+	s.rows = append(s.rows, overlayRow{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}})
+	return s
 }

@@ -151,7 +151,7 @@ func (gs *GameState) upkeepTick() {
 			msg = fmt.Sprintf("%s · Owe %dg", sloopMsg, u.Arrears)
 		}
 		if u.Morale <= 20 {
-			msg += " · Crew leaves at zero"
+			msg += " · Mutiny at zero"
 		}
 		gs.interrupt(Stop{Reason: stopCrew, Text: fmt.Sprintf("%s · Morale %d", msg, u.Morale)})
 	}
