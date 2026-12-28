@@ -71,6 +71,9 @@ func (gs *GameState) advanceTravel(tps int) bool {
 	if ViewType == world.ViewTypeBrawl {
 		return gs.advanceBrawl(tps)
 	}
+	if ViewType == world.ViewTypeBeach {
+		return gs.advanceBeach(tps)
+	}
 	if gs.resting() && ViewType == world.ViewTypeMainMap && !gs.inScene() {
 		gs.spendRest()
 		return true

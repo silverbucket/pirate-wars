@@ -152,7 +152,10 @@ type GameState struct {
 	sceneAltEnter  bool
 	sceneAge       int // Frames the current page has been open. Presentation only.
 	duel           *duel
-	brawl          *brawl // A mutiny being fought. Never saved.
+	brawl          *brawl      // A mutiny being fought. Never saved.
+	beach          *beachScene // The beach while you're on it. Never saved.
+	tavern         *beachTavern
+	oldShip        oldShip
 	notoriety      int
 	relations      standings
 	offices        offices
@@ -290,6 +293,7 @@ func (gs *GameState) processTick() {
 		return
 	}
 	gs.worldTick()
+	gs.askOldShip()
 }
 
 // Calendar and markets precede wind, orders, movement and contacts.
@@ -511,6 +515,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawChests(viewport, image.Rectangle{})
+	gs.drawBeachMark(viewport, image.Rectangle{})
 	gs.drawRain(viewport)
 
 	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
@@ -739,6 +744,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	}
 	gs.drawChartCourse(screen, mapRect)
 	gs.drawChests(screen, mapRect)
+	gs.drawBeachMark(screen, mapRect)
 	gs.eachPirate(func(*pirateState) { gs.drawPirateMark(screen, mapRect) })
 	if gs.fleet.Destination != "" {
 		pt := project(gs.fleet.Position)

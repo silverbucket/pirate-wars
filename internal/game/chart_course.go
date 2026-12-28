@@ -49,7 +49,7 @@ func (gs *GameState) tapChart(p image.Point) bool {
 		Y: ((d.Y+1)*common.WorldRows - 1) / r.Dy(),
 	}
 	gs.chartCursor = &at
-	if !gs.checkDigSite(at, &p) {
+	if !gs.checkDigSite(at, &p) && !gs.plotBeach(at, &p) {
 		gs.addWaypoint(at)
 	}
 	return true
@@ -99,7 +99,7 @@ func (gs *GameState) chartKey(key string) bool {
 		if gs.chartCursor == nil {
 			gs.setNotice("Move the chart cursor with the arrow keys first.")
 		} else {
-			if !gs.checkDigSite(*gs.chartCursor, nil) {
+			if !gs.checkDigSite(*gs.chartCursor, nil) && !gs.plotBeach(*gs.chartCursor, nil) {
 				gs.addWaypoint(*gs.chartCursor)
 			}
 		}

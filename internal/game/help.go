@@ -90,7 +90,7 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 	if from == world.ViewTypeOptions {
 		from = gs.optionsReturnView
 	}
-	if from == world.ViewTypeCreator || from == world.ViewTypeTitle || from == world.ViewTypeCareers || from == world.ViewTypeBattle && !gs.duel.voyage || from == world.ViewTypeBrawl && gs.brawl.practice || (from == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+	if from == world.ViewTypeCreator || from == world.ViewTypeTitle || from == world.ViewTypeCareers || from == world.ViewTypeBattle && !gs.duel.voyage || from == world.ViewTypeBrawl && gs.brawl.practice || from == world.ViewTypeBeach && gs.beach.practice || (from == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
 		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
 			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
 			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},

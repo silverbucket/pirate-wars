@@ -56,6 +56,10 @@ const ViewTypeOptions = 23 // Display and motion choices.
 // ViewTypeBrawl is a mutiny fought out on your own deck.
 const ViewTypeBrawl = 24
 
+// ViewTypeBeach is the beach where you run your old ship ashore, and the
+// tavern she becomes.
+const ViewTypeBeach = 25
+
 type Props struct {
 	scale       float64
 	lacunarity  float64

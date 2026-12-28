@@ -48,6 +48,8 @@ type voyageSave struct {
 	Quay          *quayMemory `json:",omitempty"`
 	Fleet         tradeSloop
 	Prizes        []*prizeShip `json:",omitempty"`
+	Tavern        *beachTavern `json:",omitempty"`
+	OldShip       oldShip      `json:",omitzero"`
 	FlagName      string       `json:",omitempty"`
 	Home          homePort
 	Flagship      ship.Ship
@@ -156,6 +158,7 @@ func (gs *GameState) snapshot() voyageSave {
 	s.Wrecks = make(map[string]bool)
 	s.Trip = gs.trip
 	s.Hideout = gs.hideout
+	s.Tavern, s.OldShip = gs.tavern.clone(), gs.oldShip
 	s.Treasure = make(map[string]bool)
 	for _, w := range gs.wrecks {
 		if w.light != nil && w.light.visited {
@@ -410,6 +413,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	if !gs.restorePrizes(s.Prizes, s.FlagName) {
+		return nil, errInvalidVoyage
+	}
+	if gs.tavern, gs.oldShip = s.Tavern.clone(), s.OldShip; !gs.validTavern() {
 		return nil, errInvalidVoyage
 	}
 	gs.fleet = s.Fleet
