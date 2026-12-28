@@ -20,6 +20,8 @@ type upkeep struct {
 	Repairs               repairOrder
 	Reserve               bool
 	Provision, Limit      int
+	Trouble               crewTrouble
+	Warned                crewWarned
 }
 
 // Pay one gold per pair, rounding up. Wounded hands stay on the payroll.
@@ -79,6 +81,7 @@ func (gs *GameState) upkeepTick() {
 	}
 	gs.monthAtSea()
 	u := &gs.stores
+	trouble := crewTrouble{Tick: tick, Before: u.Morale}
 	hungry := !gs.serveMeal()
 	ill := 0
 	if hungry {
@@ -114,8 +117,12 @@ func (gs *GameState) upkeepTick() {
 			}
 			gs.company.rememberPay(-2)
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
+			trouble.Unpaid = true
 			sloopMsg = gs.missSloopPay()
 		}
+	}
+	if trouble.Hungry, trouble.Ill = hungry, ill; hungry || trouble.Unpaid {
+		u.Trouble = trouble
 	}
 	if !hungry && u.Morale > 0 {
 		gs.recoverLeaders()
@@ -153,7 +160,9 @@ func (gs *GameState) upkeepTick() {
 		if u.Morale <= 20 {
 			msg += " · Mutiny at zero"
 		}
-		gs.interrupt(Stop{Reason: stopCrew, Text: fmt.Sprintf("%s · Morale %d", msg, u.Morale)})
+		// The crew's page tells a bad month in full, so the log needn't repeat it.
+		told := hungry || trouble.Unpaid
+		gs.interrupt(Stop{Reason: stopCrew, Text: fmt.Sprintf("%s · Morale %d", msg, u.Morale), logged: told})
 	}
 }
 

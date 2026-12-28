@@ -21,7 +21,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	}
 	tick := func(n int) {
 		for range n {
-			gs.processTick()
+			sailTick(gs)
 		}
 	}
 	sail := func() {
@@ -34,7 +34,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 			if !gs.course.Active {
 				return
 			}
-			gs.processTick()
+			sailTick(gs)
 		}
 		t.Fatal("failed to arrive")
 	}

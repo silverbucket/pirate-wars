@@ -96,6 +96,8 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{2, (*GameState).customsPage, (*GameState).validCustoms}, true
 	case patrolScene:
 		return sceneScript{2, (*GameState).patrolPage, (*GameState).validCaught}, true
+	case crewWarning:
+		return sceneScript{1, (*GameState).crewWarningPage, func(*GameState) bool { return true }}, true
 	case wordScene:
 		return sceneScript{1, (*GameState).wordPage, neverSaved}, true
 	case wreckAsk:
@@ -422,7 +424,7 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 	}
 	alpha := next()
 	if p.speaker != nil {
-		p.speaker.draw(dst, alpha)
+		p.speaker.draw(gs, dst, alpha)
 	}
 	y := t.top
 	drawSceneText(dst, p.kicker, t.left, y, gfx.FaceHeading(), menuGold, alpha)

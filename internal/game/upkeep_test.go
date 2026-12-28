@@ -20,7 +20,7 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	gs.hold.Gold = 5
 	gs.stores.Food = 1
 	for range 2*economy.TicksPerMonth - 1 {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if got := gs.payForecast(); got != "6g wages due 1 May, 1g short" {
 		t.Fatal(got)
@@ -33,7 +33,7 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	restored.travelRate = 8
 	restored.tickProgress = 2 * restored.sailingCfg.TickMS * 60
 	restored.advanceTravel(60)
-	if restored.clock.CurrentTick() != 2*economy.TicksPerMonth || restored.travelRate != 1 || restored.stores != (upkeep{Arrears: 6, Morale: 35}) || restored.hold.Gold != 5 || restored.playerSailing().HullSpeed != 0.75*gs.playerSailing().HullSpeed {
+	if restored.clock.CurrentTick() != 2*economy.TicksPerMonth || restored.travelRate != 1 || restored.stores.Arrears != 6 || restored.stores.Morale != 35 || restored.stores.Food != 0 || restored.scene.Kind != crewWarning || restored.hold.Gold != 5 || restored.playerSailing().HullSpeed != 0.75*gs.playerSailing().HullSpeed {
 		t.Fatalf("unpaid crew: %+v, tick %d", restored.stores, restored.clock.CurrentTick())
 	}
 	gs, err = restored.snapshot().restore(logger)
@@ -43,7 +43,7 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	if len(gs.history) != 2 || gs.history[0].Event != "Stores ran out" || gs.history[1].Event != "Wages overdue" || gs.history[1].Morale != -20 {
 		t.Fatalf("history: %+v", gs.history)
 	}
-	gs.handleKeyPress("Enter")
+	answerWarning(gs, 0) // Back into the port alongside.
 	gs.handleKeyPress("U")
 	gs.handleKeyPress("O")
 	if gs.stores.Arrears != 6 || gs.hold.Gold != 5 {
@@ -54,7 +54,7 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 		gs.handleKeyPress("O")
 		gs.handleKeyPress("B")
 	}
-	if gs.hold.Gold != 0 || gs.stores != (upkeep{Food: 1, Morale: 40}) || gs.playerSailing().HullSpeed != gs.sailingCfg.HullSpeed {
+	if gs.hold.Gold != 0 || gs.stores.Food != 1 || gs.stores.Morale != 40 || gs.stores.Arrears != 0 || gs.playerSailing().HullSpeed != gs.sailingCfg.HullSpeed {
 		t.Fatalf("recovery: %+v, gold %d", gs.stores, gs.hold.Gold)
 	}
 }
@@ -68,7 +68,7 @@ func TestMissedPayKeepsHistoricalCrewSize(t *testing.T) {
 	gs.hold.Gold = 0
 	day := economy.TicksPerMonth
 	for range 2 * day {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.stores.Arrears != 6 {
 		t.Fatal("expected first missed payroll")
@@ -80,7 +80,7 @@ func TestMissedPayKeepsHistoricalCrewSize(t *testing.T) {
 		t.Fatalf("expected 6 overdue plus 7 for all 13 hands, got %d", due)
 	}
 	for range 2 * day {
-		gs.processTick()
+		sailTick(gs)
 	}
 	if gs.stores.Arrears != 13 {
 		t.Fatalf("wrong debt after two paydays: %d", gs.stores.Arrears)

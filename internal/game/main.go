@@ -361,6 +361,7 @@ func (gs *GameState) worldTick() {
 		ViewType = world.ViewTypeScene
 	} else if !gs.checkMutiny() {
 		gs.checkLoss()
+		gs.warnOfCrew()
 	}
 	gs.eachPirate(func(*pirateState) { gs.pirateContact() })
 	if !gs.settings.ReducedMotion {
