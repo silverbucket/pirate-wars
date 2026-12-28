@@ -142,9 +142,10 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 		return nil
 	}
 	them := setup.Ships[rules.B]
-	captain := rival{name: foe.GetName(), ship: "Merchant", skill: them.Skill, boards: them.Boards}
-	if them.Boards {
-		captain.ship = "Pirate"
+	captain := rival{name: foe.GetName(), ship: "Merchant", skill: them.Skill}
+	if foe.GetType() == "Pirate" {
+		p := gs.pirateNamed(foe.GetID())
+		captain.ship, captain.boards = "Pirate", p.Way == boardsOnHail
 	}
 	if foe.GetType() == "Patrol" {
 		captain.ship = foe.GetFlag() + " patrol"
@@ -198,7 +199,9 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 		Hands: foe.TraderHands(), Ready: foe.TraderHands(), Kits: 1, Morale: battleMorale, Skill: merchantSkill(foe), Leader: foe.GetName(),
 	}
 	if foe.GetType() == "Pirate" {
-		them.Hands, them.Ready, them.Skill, them.Boards = 10, 10, 1, true
+		p := gs.pirateNamed(foe.GetID())
+		them.Hands, them.Skill = p.crew()
+		them.Ready, them.Boards = them.Hands, true // They all close in. Only an able captain sends a party across.
 	}
 	if foe.GetType() == "Patrol" {
 		them.Skill = patrolSkill

@@ -195,7 +195,10 @@ Watch for the **hook pennant**. Three pirates hunt ships at least a quarter
 full. Home waters are safe. Taverns say where each one hunts and how they work.
 
 * **Silas Crane** sails the busiest lane and takes half your cargo.
-* One sails pirate waters, asks nothing and **boards on contact**.
+* One sails pirate waters, asks nothing and **boards on contact**. They bring
+  fifteen hands, throw hooks if they can lie alongside you, and take your ship
+  if they win the deck. Keep out of the red water beside them, or run. The
+  other two carry ten hands and fight with their guns.
 * One sails the next busiest lane and takes a third, but only from a damaged
   ship or one with fewer than ten hands fit to work. They leave a sound ship
   with a full crew alone.

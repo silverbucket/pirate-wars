@@ -62,11 +62,20 @@ func (p *pirateState) wants() string {
 func (p *pirateState) habit() string {
 	switch p.Way {
 	case boardsOnHail:
-		return "They ask for nothing. If they catch you, they board."
+		return "They ask for nothing. If they catch you, they board with fifteen hands."
 	case prefersWeak:
 		return "They take a third of your cargo. They leave you alone if you have 10 fit hands, and hull and sails above 40%."
 	}
 	return "They take half your cargo, or fight you for it."
+}
+
+// crew is how many hands they sail with and how able a captain leads them. A
+// boarding party has to outmatch your crew, so a captain who boards needs more.
+func (p *pirateState) crew() (hands, skill int) {
+	if p.Way == boardsOnHail {
+		return 15, 2
+	}
+	return 10, 1
 }
 
 // share is what they take of a load, from you or from a merchant.
