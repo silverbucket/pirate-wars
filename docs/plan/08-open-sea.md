@@ -213,6 +213,21 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 
 **A treasure galleon** is an idea the owner hasn't settled: one rare, slow, heavily armed ship that crosses the chart once a year with news of her running ahead of her. You would hunt her, never sail her. A good use for OS-3's news and a reason to want a frigate. Not scheduled.
 
+### OS-8 · Plunder from the ships you sink
+
+Sinking a ship used to leave nothing ([issue 278](https://github.com/silverbucket/pirate-wars/issues/278)). **Playable now**, for traders and pirates:
+
+| Where she sank | What's left | How you get it | How long |
+| --- | --- | --- | --- |
+| In or beside shallows or shore | A wreck with a quarter of her cargo | Furl beside her and press Enter, like your own wreck | 3 months |
+| Deep water | An eighth of her cargo in floating crates | Sail over them | Half a month |
+
+Both round up. A trader carries 5 to 15 crates, so a wreck holds 2 to 4 and deep water gives up 1 or 2. A toll takes half and boarding takes everything plus the ship, so sinking her always pays worst. A merchant's cargo is stolen. A pirate's isn't. About one trader in five is over or beside shallows at any time (seeds 1–8).
+
+![A sunken brig in the shallows](evidence/os-8-wreck.webp)
+
+**Left for later:** passing ships taking it first, and diving that takes time.
+
 ## 4. How it connects
 
 | Document | What changes |
@@ -238,6 +253,7 @@ Buying the brig is **ES-4** and its prices, fittings and pay are in [03](03-econ
 | **OS-5** | WP-6 | Three pirates, successors | At most one chasing you. A loaded newcomer who stays in home waters meets none. A successor comes after six months and not before. | If more than one voyage in three meets a pirate outside home waters, widen the quiet time |
 | **OS-6** | OS-3, OS-5 | A speciality in 12 ports | Each kind in four ports, none like its nearest neighbour, on 100 seeds. | Cut a kind that no captain would sail for |
 | **OS-7** | ES-4, OS-2, OS-5 | Hulls in the traffic | The mix holds after a year. No brig in home waters. A sloop can outrun a brig close to the wind. | If a sloop captain can't trade the lanes in peace, move brigs further out |
+| **OS-8** | OS-1b | Wrecks and floating crates from ships you sink | Both survive a reload and are gone after their date. Always worth less than a toll. | If sinking traders is a better living than robbing them, drop it |
 
 ## 6. Risks and what would prove us wrong
 
