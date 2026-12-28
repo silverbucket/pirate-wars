@@ -1,8 +1,10 @@
 package game
 
 import (
+	"image"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"pirate-wars/internal/mutiny"
@@ -143,7 +145,10 @@ func TestAMutinySurvivesASave(t *testing.T) {
 	if !gs.worthSaving() {
 		t.Fatal("a mutiny under way was not worth saving")
 	}
-	press(gs, "ctrl+q", "Enter")
+	press(gs, "ctrl+q", "Y")
+	if !gs.quitting {
+		t.Fatal("did not quit")
+	}
 	again := atTitle(t, gs.saves.dir, 1)
 	press(again, "Enter")
 	if ViewType != world.ViewTypeBrawl || again.brawl == nil || again.brawl.practice {
@@ -164,6 +169,40 @@ func TestPractisingAMutinyChangesNothing(t *testing.T) {
 	press(gs, "Escape")
 	if ViewType != world.ViewTypeTitle || gs.brawl != nil || gs.stores != stores || gs.company.Hands != hands || gs.loss.months != 0 {
 		t.Fatal("practice left a mark")
+	}
+}
+
+func TestTheMeetingCountsEveryHand(t *testing.T) {
+	gs := atSea(t)
+	c := &gs.company
+	c.Hands = 45
+	c.Officers = append(c.Officers, gs.recruits[1:5]...)
+	for i := range c.Officers {
+		c.Officers[i].XP, c.Officers[i].PayTrust, c.Officers[i].FavorDone = 6, 3, true
+	}
+	ViewType = world.ViewTypeMutiny
+	s := gs.mutinyScreen()
+	checkChoiceLayout(t, gs, s)
+	var words []string
+	for _, r := range s.rows {
+		words = append(words, r.text)
+	}
+	if _, below := gs.mutinySides(); below == 0 || !strings.Contains(strings.Join(words, " "), "The other "+handCount(below)+" stay below.") {
+		t.Fatalf("%d below: %q", below, words)
+	}
+}
+
+// Pointing at somebody finds them however far the deck has tipped.
+func TestPointingFollowsTheTiltedDeck(t *testing.T) {
+	gs := atSea(t)
+	gs.practiseBrawl(0)
+	b := gs.brawl
+	b.tip = 1
+	b.view = b.camera(false).geo
+	want := mutiny.Vec{X: 60, Y: 190}
+	x, y := b.view.Apply(want.X, want.Y)
+	if got := b.onDeck(image.Pt(int(x), int(y))); mutiny.Dist(got, want) > 2 {
+		t.Fatalf("pointed at %v, found %v", want, got)
 	}
 }
 

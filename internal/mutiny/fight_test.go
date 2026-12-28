@@ -106,3 +106,29 @@ func TestSidesUseEveryHandOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestThreatIsTheNextBlowEvenFromBehind(t *testing.T) {
+	g := New(Crew{Hands: 12, Leader: "Pike"})
+	foes := g.Upright(Against)
+	first, second := foes[0], foes[1]
+	for i, m := range []*Man{first, second} {
+		m.Vec, m.At, m.Wind = Vec{X: g.You.X + 20, Y: g.You.Y}, g.You, .5-.3*float64(i)
+		m.face(g.You.Vec)
+	}
+	if g.Threat() != second {
+		t.Error("warned about the later blow")
+	}
+	second.Move, second.Face = Sweep, Vec{X: 1}
+	if g.Threat() != second {
+		t.Error("missed a swing all round")
+	}
+}
+
+func TestACaughtFriendCannotSaveYou(t *testing.T) {
+	g := New(Crew{Hands: 12, Seasoned: true, Friends: []string{"Mara"}})
+	g.Mara.Hauled = true
+	g.rescue()
+	if g.Mara.role == save || !g.Saved {
+		t.Error("the friend being dragged away was sent to help")
+	}
+}

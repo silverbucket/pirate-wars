@@ -1069,6 +1069,11 @@ func brawlShots() []shotSpec {
 			gs.brawl, gs.stores.Morale = nil, 12
 			gs.checkMutiny()
 		}},
+		{name: "brawl-01-meeting-full", setup: func(gs *GameState) {
+			rise(gs)
+			gs.brawl, gs.stores.Morale, gs.company.Hands = nil, 12, 45
+			gs.checkMutiny()
+		}},
 		{name: "brawl-01-duel", setup: func(gs *GameState) { gs.beginDuel() }},
 		{name: "brawl-02-start", setup: practice(1, 1, after(1))},
 		{name: "brawl-03-early", setup: practice(0, 2, after(4))},

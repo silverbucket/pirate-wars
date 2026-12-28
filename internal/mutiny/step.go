@@ -264,8 +264,7 @@ func (g *Fight) moveMan(m *Man) {
 			return
 		}
 	}
-	caught := g.Haul != nil && g.Haul.Man == m && dist(m.Vec, c.Vec) >= 120 && every(g.Haul.By, func(q *Man) bool { return dist(q.Vec, m.Vec) < 80 })
-	if m.Hauled || caught {
+	if g.caught(m) {
 		m.Stun, m.Wind = 0, 0
 		return
 	}

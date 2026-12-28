@@ -621,13 +621,17 @@ func (g *Fight) Reach(m *Man) float64 {
 // Threat is the next blow about to land on you, or nil.
 func (g *Fight) Threat() *Man {
 	c := g.You
+	if g.Pike.Finish && g.Open() {
+		return nil
+	}
+	var next *Man
 	for _, m := range g.Men {
 		if m.Side == Against && m.Up() && m.Wind > 0 && m.At == c && max(c.Stun, c.Swing) < m.Wind && dist(m.Vec, c.Vec) < g.Reach(m) &&
-			m.facing(c) >= math.Cos(Arc) && !(g.Pike.Finish && g.Open()) {
-			return m
+			(m.Move == Sweep || m.facing(c) >= math.Cos(Arc)) && (next == nil || m.Wind < next.Wind) {
+			next = m
 		}
 	}
-	return nil
+	return next
 }
 
 func (g *Fight) sway(n float64) {

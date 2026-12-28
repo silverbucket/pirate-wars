@@ -102,7 +102,7 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 		text, subtext, accent = "This voyage is not saved", "Quit anyway and you lose everything since the last save.", colorDanger
 	case gs.fighting():
 		subtext = "You will come back to the start of this battle."
-	case from == world.ViewTypeBrawl && gs.brawl.state != brawlOver && gs.loss.months == 0:
+	case from == world.ViewTypeBrawl && gs.brawl.state < brawlEnding:
 		subtext = "You will come back to the start of this fight."
 	case !gs.captainLost && (gs.loss.months > 0 || gs.scene.Kind == defeatScene):
 		subtext = "Quit before taking a ship and your last save stays untouched."

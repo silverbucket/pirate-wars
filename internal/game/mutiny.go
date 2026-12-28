@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/world"
 )
 
@@ -113,15 +114,18 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 	if u.Morale == 0 {
 		refuse = "They fight you for the ship now. If they win, you also lose three months."
 	}
-	crew, _ := gs.mutinySides()
-	return overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
+	crew, below := gs.mutinySides()
+	s := overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   STORES %s", gs.company.Hands, u.Morale, strings.ToUpper(economy.CountMonths(gs.mealsLeft())))},
 		{text: "The hands have stopped work. The ship’s clock is paused."},
 		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
 		{kind: rowCallout, icon: face, text: "Ask " + name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
 		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
-		{text: "If they rise: " + sidesLine(crew, 0, cmp.Or(crew.Leader, "the ringleader"))},
-		{text: hint},
-		{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}},
 	}}
+	sides := "If they rise: " + sidesLine(crew, below, cmp.Or(crew.Leader, "the ringleader"))
+	for _, line := range append(wrapTextPixels(sides, 860, gfx.FaceBody()), hint) {
+		s.rows = append(s.rows, overlayRow{text: line})
+	}
+	s.rows = append(s.rows, overlayRow{buttons: []overlayAction{{label: "Log (G)", style: btnGhost, do: func() { logItem().exec(gs) }}}})
+	return s
 }

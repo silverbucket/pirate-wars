@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"pirate-wars/internal/mutiny"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 // blockTime is how long before a blow lands its edge turns gold.
@@ -56,7 +58,8 @@ type brawlShow struct {
 	seize    *brawlSeize
 	shover   *mutiny.Man
 	shoving  float64
-	used     []brawlBox // where words already are in this frame
+	view     ebiten.GeoM // the camera, as last drawn
+	used     []brawlBox  // where words already are in this frame
 }
 
 type brawlWord struct {

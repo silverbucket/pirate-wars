@@ -40,7 +40,7 @@ You can't buy peace once it starts. Settle at the meeting.
 | You win | You keep the ship, gold and cargo. Morale returns to 40. A quarter of the hands who went down are wounded. You still owe the wages. The ringleader leaves the ship, and an officer may come back as another ship's captain. |
 | You lose | You lose the ship, cargo and gold aboard, and three months, as before. A ringleader who was your officer leaves you too. |
 
-Nobody dies. If you or a loyal officer go down or finish badly hurt, it costs 40 health. A captain who starts hurt has less strength in the fight.
+Nobody dies. If you win, it costs 40 health for each loyal officer who went down, and for you if you finish badly hurt. A captain who starts hurt has less strength in the fight.
 
 Nothing about the fight is saved. Quit during one and it starts again when you load, so quitting can't undo a mutiny.
 

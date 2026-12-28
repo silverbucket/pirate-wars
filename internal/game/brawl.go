@@ -268,14 +268,14 @@ func (gs *GameState) readBrawl() {
 		case p.In(brawlBlock):
 			o.Block = true
 		case p.In(brawlDeck): // walk to the finger
-			to := onDeck(p)
+			to := b.onDeck(p)
 			if x, y := to.X-b.fight.You.X, to.Y-b.fight.You.Y; math.Hypot(x, y) > 12 {
 				o.X, o.Y = x, y
 			}
 		}
 	}
 	if b.byMouse && b.clock-b.moved < 1.2 {
-		aim := onDeck(at)
+		aim := b.onDeck(at)
 		o.Aim = &aim
 	}
 	b.orders = o

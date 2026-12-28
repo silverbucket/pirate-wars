@@ -37,9 +37,13 @@ var (
 
 func brawlCrew(i int) image.Rectangle { return image.Rect(300+i*232, 500, 516+i*232, 538) }
 
-// onDeck turns a point on the screen into a spot on the deck.
-func onDeck(p image.Point) mutiny.Vec {
-	return mutiny.Vec{X: float64(p.X) / brawlScale, Y: (float64(p.Y) - brawlTop) / brawlScale}
+// onDeck turns a point on the screen into a spot on the deck, as it was last
+// drawn.
+func (b *brawl) onDeck(p image.Point) mutiny.Vec {
+	back := b.view
+	back.Invert()
+	x, y := back.Apply(float64(p.X), float64(p.Y))
+	return mutiny.Vec{X: x, Y: y}
 }
 
 func (gs *GameState) brawlButtons() []button {
@@ -432,7 +436,7 @@ func (gs *GameState) drawBrawl(dst *ebiten.Image) {
 	b.water(sea, calm)
 	restore := b.glide()
 	p := b.camera(calm)
-	p.dst = sea
+	p.dst, b.view = sea, p.geo
 	b.used = b.used[:0]
 	b.drawDeck(p)
 	b.drawPeople(p)

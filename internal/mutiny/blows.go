@@ -86,6 +86,11 @@ func (g *Fight) wound(m *Man, n float64, by *Man) {
 	}
 }
 
+// caught reports whether mutineers have hold of this man, or are about to.
+func (g *Fight) caught(m *Man) bool {
+	return m.Hauled || g.Haul != nil && g.Haul.Man == m && dist(m.Vec, g.You.Vec) >= 120 && every(g.Haul.By, func(q *Man) bool { return dist(q.Vec, m.Vec) < 80 })
+}
+
 // rescue comes once a fight, when you are nearly down.
 func (g *Fight) rescue() {
 	p, c := g.Pike, g.You
@@ -93,7 +98,7 @@ func (g *Fight) rescue() {
 		return
 	}
 	var h *Man
-	if g.Mara != nil && g.Mara.Up() {
+	if g.Mara != nil && g.Mara.Up() && !g.caught(g.Mara) {
 		h = g.Mara
 	}
 	if h == nil {
@@ -102,7 +107,7 @@ func (g *Fight) rescue() {
 		}
 	}
 	if h == nil {
-		h = nearest(c, only(g.Upright(With), func(m *Man) bool { return m != c }), 1e9)
+		h = nearest(c, only(g.Upright(With), func(m *Man) bool { return m != c && !g.caught(m) }), 1e9)
 	}
 	if h == nil {
 		return
