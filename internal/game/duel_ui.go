@@ -666,7 +666,7 @@ func (d *duel) endingOf(r rules.Result) (title, line string) {
 	case foe.Outcome == rules.Captured:
 		return "You won!", fmt.Sprintf("You boarded the %s and took her in %s. Her hull is at %.0f.", ship, took, math.Ceil(foe.H))
 	case foe.Outcome == rules.Sunk && d.voyage:
-		return "You won!", "She sank with her cargo, so there's no prize. Your hull is at " + fmt.Sprintf("%.0f.", math.Ceil(you.H))
+		return "You won!", fmt.Sprintf("You sank her. %s. Your hull is at %.0f.", d.remains, math.Ceil(you.H))
 	case foe.Outcome == rules.Sunk:
 		return "You won!", "You sent the " + ship + " to the bottom" + left
 	case foe.Outcome == rules.Struck:

@@ -31,6 +31,7 @@ type oldBattle struct{ Resolve int }
 type rest struct {
 	Ticks int
 	Ship  string
+	Wreck bool `json:",omitempty"` // The ship you sank left the last of gs.sunk.
 }
 
 var (
@@ -286,6 +287,14 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	gs.notice = notice{}
 
 	var loot [3]int
+	sink := func(goods [3]int, stolen bool) string {
+		left := gs.leavePlunder(foe, goods, stolen)
+		gs.rest.Wreck = left != nil
+		if gs.duel != nil {
+			gs.duel.remains = left.remains()
+		}
+		return left.remains()
+	}
 	if report.Pirate {
 		loot = gs.pirate.Cargo
 		gs.finishRescueDuel(you.Outcome == rules.Afloat && them.Outcome != rules.Afloat)
@@ -334,7 +343,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			event := name + " struck their colours"
 			switch them.Outcome {
 			case rules.Sunk:
-				event = "Sank " + name + " and the " + vessel
+				event = "Sank " + name + " and the " + vessel + " · " + sink(loot, false)
 			case rules.Captured:
 				event = "Boarded and took " + name + "’s sloop"
 			}
@@ -345,7 +354,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			return
 		}
 		if them.Outcome == rules.Sunk {
-			gs.record(logEntry{Event: logEvent("Sank " + name + " · Her cargo went with her")})
+			var cargo [3]int
+			cargo[foe.TraderGood()] = foe.TraderAmount()
+			gs.record(logEntry{Event: logEvent("Sank " + name + " · " + sink(cargo, true))})
 			gs.loseTrader(foe)
 			return
 		}
@@ -505,9 +516,13 @@ func (gs *GameState) spendRest() {
 		gs.rest.Ticks--
 	}
 	if gs.rest.Ticks == 0 {
+		msg := economy.CountDays(economy.Days(battleTicks)) + " passed while you patched up after the battle."
+		if n := len(gs.sunk); gs.rest.Wreck && n > 0 {
+			msg = gs.sunk[n-1].remains() + ". " + gs.sunk[n-1].howTo()
+		}
 		gs.rest = rest{}
 		if gs.activeNotice() == "" {
-			gs.setNotice(economy.CountDays(economy.Days(battleTicks)) + " passed while you patched up after the battle.")
+			gs.setNotice(msg)
 		}
 	}
 	gs.paused = gs.paused || paused

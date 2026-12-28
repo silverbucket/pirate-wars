@@ -1,0 +1,181 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bannister’s Beach · a throwaway sketch</title>
+<style>
+:root{color-scheme:dark;--background:#0a0a0a;--foreground:#eee;--muted-foreground:#999;--card:#141414;--secondary:#141414;--border:#2a2a2a;--ring:#f3d06a;--radius:8px;--font-sans:system-ui;--font-mono:ui-monospace,monospace}
+body{max-width:900px;margin:16px auto;padding:0 8px;background:var(--background)}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;font:12px/1.35 var(--font-sans)}
+.st div{border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;min-height:48px;background:var(--card);color:var(--card-foreground,var(--foreground))}
+.st b{display:block;font-weight:600}
+.bar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.bar button{font:600 12px var(--font-sans);padding:7px 3px;border-radius:var(--radius);border:1px solid var(--border);background:var(--secondary);color:var(--secondary-foreground,var(--foreground));cursor:pointer;touch-action:none;min-height:46px}
+.bar button b{display:block;font:500 11px var(--font-mono);opacity:.7}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar button.hot{outline:2px solid var(--ring)}
+canvas{display:block;width:100%;height:auto;border-radius:var(--radius);touch-action:none;outline:none}
+#log{font:14px/1.5 var(--font-sans);margin:8px 0 0;padding:0;list-style:none;height:108px;overflow:hidden;color:var(--foreground)}
+#log li+li{color:var(--muted-foreground);font-size:13px}
+@media(max-width:560px){.bar{grid-template-columns:repeat(4,1fr)}.st{grid-template-columns:1fr 1fr}#log{height:150px}}
+</style></head><body>
+<div class="st"><div id="s1"></div><div id="s2"></div><div id="s3"></div><div id="s4"></div></div>
+<canvas id="c" width="1456" height="1000" tabindex="0" aria-label="A pirate beach with a tavern made from an old ship"></canvas>
+<div class="bar"><button data-hold="a">Port<b>A</b></button><button data-hold="d">Starboard<b>D</b></button><button data-key="sail" id="bs">Half sail<b>1 2 3</b></button><button data-key=" " id="bf">Fire<b>Space</b></button><button data-key="e" id="be">Bonfire<b>E</b></button><button data-key="enter" id="bg">Ready<b>Enter</b></button><button data-key="r">Start again<b>R</b></button></div>
+<ul id="log" aria-live="polite"></ul>
+<img id="iy" src="../../../assets/ship-player-white-8way-160.png" hidden alt=""><img id="it" src="../../../assets/ship-npc-red-8way-160.png" hidden alt="">
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),W=728,H=500,WH=1750;g.scale(2,2);
+const el=i=>document.getElementById(i),iy=el('iy'),it=el('it'),R=Math.random;
+const rad=d=>d*Math.PI/180,mod=a=>((a%360)+360)%360,turn=(a,b)=>{const d=mod(b-a);return d>180?d-360:d},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),bear=(a,b)=>mod(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI),pick=a=>a[Math.floor(R()*a.length)];
+const shore=x=>212+Math.sin(x*.011+1)*16+Math.sin(x*.027)*7,SHAL=44,JUNGLE=62,WEDGE=30,MY=195,THEIR=270,GUNR=240,SAILS=['Furled','Half sail','Full sail'];
+const TALK={
+ mags:{n:'Mags',c:'#d9603f',job:'mends the tavern',a:'“Mind the floor, it slopes. She’s a ship. I’ve put the good rum at the low end.”',b:'“If they hit her, I’ll mend her. I’m not leaving my own tavern.”'},
+ nan:{n:'Nan',c:'#d9a13a',job:'fires the guns ashore',a:'“Six years I’ve aimed at strangers for you. First time I’ve had something behind me.”',b:'“We can carry four guns up the beach. But each one takes a gun and two hands off your ship, and you’ll want both when you chase.”'},
+ tobias:{n:'Tobias',c:'#5b8fc9',job:'counts their shots',a:'“I ran from the Falcon in March. I still wake up when her bell would ring.”',b:'“I used to load the Falcon’s guns, so I know how much shot they carry. I’ll tell you what’s left. When they run out they’ll run away, and that’s when you can catch one.”'},
+ pip:{n:'Pip',c:'#8c5aa5',job:'lights the bonfire',a:'“Best spot on the beach. At home I could only see roofs.”',b:'“In the dark they shoot at lights. Shout, and I’ll light this pile when they’re passing. I’ve wood for two.”'}};
+let T,phase,you,bar,guns,foes,shots,parts,folk,cap,fire,cam,keys={},logs=[],met,over,started=false,sail,wait,stat,rescue,cur,shake,goal,huts,newc,place,wrecks,crates,loot,sweep;
+function say(t){logs.unshift(t);logs=logs.slice(0,5);el('log').replaceChildren(...logs.map(x=>{const li=document.createElement('li');li.textContent=x;return li}))}
+function puff(x,y,c,k,sp=60){for(let i=0;i<k;i++){const a=R()*6.3,v=R()*sp;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,l:.4+R()*.8,c})}}
+function reset(){T=0;phase='beach';sail=2;you={x:W/2+(R()<.5?-1:1)*(90+R()*90),y:H-34,a:0,v:50,size:70,hp:16,max:16,guns:8,hands:24,load:0};bar=null;guns=[];foes=[];shots=[];parts=[];folk=[];huts=[];newc=[];place='';wrecks=[];crates=[];loot={gold:0,guns:0,crates:0};sweep=false;met={};cap=null;goal=null;fire={x:0,y:0,left:2,t:0};cam=0;over=null;rescue=null;cur=null;shake=0;stat={fired:0,hit:0,taken:[],saved:0,mine:0};logs=[];keys={};
+ say('Your first ship is too old to sail. Bring her in gently and she’ll make a tavern. Go to half sail before she touches the sand.');ui()}
+function sailTo(s,dt,want,top,rate){s.a=mod(s.a+want*rate*dt);s.v+=(top-s.v)*Math.min(1,1.5*dt)}
+const move=(s,dt)=>{s.x+=Math.sin(rad(s.a))*s.v*dt;s.y-=Math.cos(rad(s.a))*s.v*dt};
+const aims=(s,t,r)=>dist(s,t)<r&&Math.abs(Math.abs(turn(s.a,bear(s,t)))-90)<WEDGE;
+function land(){const hard=you.v>62;bar={x:clamp(you.x,80,W-80),y:you.y,a:you.a,hp:hard?9:12,max:12,size:92,quiet:9,mend:0};phase='haul';wait=2.6;if(hard)shake=9;puff(you.x,you.y,'#e0c281',hard?26:10);
+ say(hard?'She hit hard and cracked. The tavern will be weaker for it.':'Gently done. The crew haul her up, prop her level and cut a door in her side.')}
+function night(){phase='night';cap={x:bar.x+20,y:shore(bar.x)-16};const left=bar.x>W/2,far=left?64:W-64,s=left?-1:1;fire.x=far;fire.y=shore(far)-22;
+ const at={mags:[bar.x-6,bar.y+34],nan:[bar.x-s*125,shore(bar.x-s*125)-22],tobias:[bar.x+s*105,shore(bar.x+s*105)-34],pip:[far-s*22,fire.y+2]};
+ for(const k in at){const[x,y]=at[k];folk.push({id:k,x:clamp(x,30,W-30),y,hx:clamp(x,30,W-30),hy:y})}
+ say('Opening night. Walk about and meet your people. Each of them will help in the fight, but only if you’ve met them. Then go to bed.');ui()}
+function toGuns(){const no=Object.keys(TALK).filter(k=>!met[k]);cap=null;if(met.nan){phase='guns';cur={x:bar.x,y:shore(bar.x)-34};say('Two nights later. Two navy warships are coming. Click the sand to carry up to four guns ashore. Each takes two of your hands with it. Click a gun to take it back. The circles show how far they reach.')}else siege();
+ if(no.length)say('You never met '+no.map(k=>TALK[k].n).join(' or ')+', so nobody '+no.map(k=>TALK[k].job).join(', and nobody ')+'.');ui()}
+function siege(){phase='siege';cur=null;you.x=W/2;you.y=H-70;you.a=0;you.v=0;you.load=0;sail=2;const L=R()<.5?1:-1;
+ const mk=(o,d,off)=>Object.assign({x:d>0?-60:W+60,a:d>0?90:270,dir:d,off,load:3,state:'fight',v:o.base,out:0},o);
+ foes=[mk({name:'Falcon',size:122,hp:36,max:36,hands:26,base:42,run:60,n:4,shot:13,re:5.0,r:21,rate:36},L,118),mk({name:'Drake',size:90,hp:24,max:24,hands:15,base:54,run:73,n:3,shot:12,re:4.4,r:15,rate:52},-L,182)];
+ for(const f of foes)f.y=shore(f.x)+f.off;
+ say('Here they come. They shoot the nearest thing off their sides. Get in close, make them shoot at you, and turn so they miss.');ui()}
+function volley(s,t,n,who,sp){for(let i=0;i<n;i++){const d=Math.max(.2,dist(s,t)/330),e=dist(s,t)*sp,vx=t.v?Math.sin(rad(t.a))*t.v:0,vy=t.v?-Math.cos(rad(t.a))*t.v:0;shots.push({x:s.x,y:s.y,tx:t.x+vx*d+(R()+R()-1)*e*1.6+(n>1?(i-(n-1)/2)*7:0),ty:t.y+vy*d+(R()+R()-1)*e*1.6,t:-i*.06,d,who,src:s})}puff(s.x,s.y,'#eee8dc',7,38);if(who==='navy')stat.fired+=n}
+function placeGun(p){if(phase!=='guns')return;const old=guns.find(q=>dist(p,q)<19);if(old){guns=guns.filter(q=>q!==old);you.guns++;you.hands+=2;return ui()}
+ if(guns.length>=4)return say('Nan can only manage four guns.');if(p.y>shore(p.x)-6||p.y<JUNGLE+12||p.x<16||p.x>W-16)return say('Guns have to stand on the sand.');if(Math.abs(p.x-bar.x)<52&&Math.abs(p.y-bar.y)<34)return say('That’s too close to the tavern.');if(guns.some(q=>dist(p,q)<30))return say('That’s too close to another gun.');
+ guns.push({x:p.x,y:p.y,hp:2,load:1+R()*2});you.guns--;you.hands-=2;ui()}
+function strike(s){const p={x:s.tx,y:s.ty},navy=s.who==='navy';let h=null;
+ if(you.hp>0&&dist(p,you)<16&&s.src!==you){h=you;you.hp--;you.hands=Math.max(1,you.hands-1);shake=5;if(!navy)say('Nan’s gun hit you. You sailed into her line of fire.')}
+ else if(navy&&bar&&bar.hp>0&&Math.abs(p.x-bar.x)<34&&Math.abs(p.y-bar.y)<20){h=bar;bar.hp--;bar.quiet=0;if(bar.hp===6)say('The tavern is half gone. Mags is throwing sand on the fire.');if(bar.hp<=0)burned()}
+ else if(navy){h=guns.find(q=>q.hp>0&&dist(p,q)<12);if(h&&--h.hp<=0){say('They knocked out one of your guns.');puff(h.x,h.y,'#ffb347',12)}}
+ else{h=foes.find(f=>['fight','run'].includes(f.state)&&dist(p,f)<f.r);if(h){h.hp--;h.hands=Math.max(1,h.hands-1);if(h.hp<=0)sink(h);else if(h.state==='fight'&&h.hp<=h.max*0.25)flee(h,'has had enough');else if(h.state==='run'&&h.hp<=3)say('One more hit could sink the '+h.name+'. Hold your fire if you want to keep her.')}}
+ if(navy&&h)stat.hit++;puff(p.x,p.y,h?'#8a5a32':p.y<shore(p.x)?'#e0c281':'#d5f1f3',h?8:5,h?60:40);
+ if(you.hp<=0&&!over)end()}
+function flee(f,why){f.state='run';f.mark=null;f.off2=f.x<W/2?170:W-170;say('The '+f.name+' '+why+' and is running for open sea! To take her, stop shooting and sail right into her side.')}
+function sink(f){f.state='sunk';puff(f.x,f.y,'#ffb347',30,110);const big=f.name==='Falcon',shallow=f.y<shore(f.x)+235;for(let i=0;i<(big?4:3);i++)crates.push({x:clamp(f.x+(R()-.5)*90,20,W-20),y:f.y+(R()-.5)*60});
+ if(shallow)wrecks.push({x:f.x,y:f.y,name:f.name,t:0,left:big?[['gold',40],['guns',2],['crates',3]]:[['gold',20],['guns',1],['crates',2]]});
+ say('The '+f.name+' has sunk, so you can’t keep her. '+(shallow?'It’s shallow here. Furl your sails beside her masts and your crew will dive for what’s in her hold.':'It’s too deep to dive, but some crates are floating. Sail over them.'))}
+const lootText=()=>[loot.gold&&loot.gold+' gold',loot.guns&&loot.guns+(loot.guns>1?' navy guns':' navy gun'),loot.crates&&loot.crates+(loot.crates>1?' crates':' crate')].filter(Boolean).join(', ');
+function plunder(dt){for(const c of crates){c.y+=(c.y>shore(c.x)+SHAL+12?-3:0)*dt;if(!you.lock&&you.hp>0&&dist(c,you)<28){c.got=true;loot.crates++;say('You fish out a crate. So far: '+lootText()+'.')}}crates=crates.filter(c=>!c.got);
+ for(const w of wrecks)if(w.left.length&&!you.lock&&you.hp>0&&you.v<16&&dist(w,you)<62){w.t+=dt;if(w.t>1.8){w.t=0;const[k,n]=w.left.shift();loot[k]+=n;say('Your divers bring up '+(k==='gold'?n+' gold from the captain’s cabin':k==='guns'?(n>1?n+' navy guns':'a navy gun'):n+' crates')+'.'+(w.left.length?'':' That’s all there is.'))}}}
+function burned(){puff(bar.x,bar.y,'#ff8c2e',30,90);shake=12;rescue={t:28,boat:0};for(const f of folk){f.hx=bar.x+(R()-.5)*50;f.hy=shore(bar.x)-3;f.wait=true}
+ say('The tavern is burning down. Your people are at the water’s edge and the navy is landing men. Furl your sails close to them to take them off, or leave them.')}
+function board(f,dt){f.tick-=dt;if(f.tick>0)return;f.tick=.26;puff((you.x+f.x)/2,(you.y+f.y)/2,'#eee8dc',2,30);const mine=you.hands/(you.hands+f.hands);if(R()<.32+mine*.44)f.hands--;else you.hands--;
+ if(f.hands<=5){f.state='taken';f.v=0;stat.taken.push(f.name);const big=f.name==='Falcon';loot.gold+=big?40:20;loot.crates+=big?8:5;loot.guns+=f.n*2;say('The '+f.name+' is yours, with everything in her hold! Her captain hands you his sword.');you.lock=null}
+ else if(you.hands<=5){f.state='run';f.no=true;you.lock=null;say('They threw you back. You haven’t the hands to try again.')}}
+function step(dt){T+=dt;const want=(keys.d?1:0)-(keys.a?1:0);fire.t=Math.max(0,fire.t-dt);
+ if(phase==='beach'){sailTo(you,dt,want,[0,42,96][sail],64);move(you,dt);you.x=clamp(you.x,30,W-30);you.y=Math.min(you.y,H-12);if(you.y<shore(you.x)+4)land()}
+ else if(phase==='haul'){wait-=dt;bar.y+=(shore(bar.x)-44-bar.y)*Math.min(1,dt*1.6);bar.a=mod(bar.a+turn(bar.a,90)*Math.min(1,dt*1.6));if(wait<=0)night()}
+ else if(phase==='night'){let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);if(dx||dy)goal=null;else if(goal){const d=dist(cap,goal);if(d<3)goal=null;else{dx=(goal.x-cap.x)/d;dy=(goal.y-cap.y)/d}}
+  const m=Math.hypot(dx,dy)||1;cap.x=clamp(cap.x+dx/m*105*dt,14,W-14);cap.y=clamp(cap.y+dy/m*105*dt,JUNGLE+10,shore(cap.x)-4);
+  for(const f of folk)if(dist(f,cap)<34){if(!met[f.id]){met[f.id]=true;const q=TALK[f.id];say(q.n+': '+q.a);say(q.n+': '+q.b);f.talk=T;if(Object.keys(met).length===4)say('You’ve met everyone. Go to bed when you’re ready.');ui()}}}
+ else if(phase==='siege'){if(!you.lock){sailTo(you,dt,want,[0,38,76][sail]*(.6+.4*Math.max(0,you.hp)/you.max),88);move(you,dt)}you.x=clamp(you.x,16,W-16);you.y=clamp(you.y,shore(you.x)+SHAL-14,WH-14);you.load=Math.max(0,you.load-dt);
+  if(bar.hp>0){bar.quiet+=dt;if(met.mags&&bar.hp<bar.max&&bar.quiet>3){bar.mend+=dt;if(bar.mend>8){bar.mend=0;bar.hp++}}}
+  for(const q of guns)if(q.hp>0&&!rescue){q.load-=dt;if(q.load<=0){const f=foes.filter(f=>f.state==='fight'&&dist(f,q)<GUNR).sort((a,b)=>dist(a,q)-dist(b,q))[0];if(f){q.load=7.5;volley(q,f,1,'town',.085)}}}
+  for(const f of foes){
+   if(f.state==='fight'){f.v+=(f.base*(.7+.3*f.hp/f.max)-f.v)*dt;if(f.x>W-60)f.dir=-1;if(f.x<60)f.dir=1;const gx=f.x+f.dir*80,gy=shore(clamp(gx,0,W))+f.off;f.a=mod(f.a+clamp(turn(f.a,bear(f,{x:gx,y:gy})),-f.rate*dt,f.rate*dt));move(f,dt);f.load-=dt;
+    const c=guns.filter(q=>q.hp>0);if(bar.hp>0)c.push(bar);if(you.hp>0)c.push(you);let m=c.filter(t=>aims(f,t,THEIR)).sort((a,b)=>dist(a,f)-dist(b,f))[0];if(fire.t>0&&aims(f,fire,THEIR+60))m=fire;f.mark=m;
+    if(m&&f.load<=0){f.load=f.re;f.shot--;volley(f,m,f.n,'navy',m===you?0.115:.095);if(f.shot<=0)flee(f,'is out of shot')}}
+   else if(f.state==='run'){const top=f.run*(0.62+0.38*Math.max(0,f.hp)/f.max);f.v+=(top-f.v)*dt;f.a=mod(f.a+clamp(turn(f.a,bear(f,{x:f.off2,y:WH+300})),-f.rate*dt,f.rate*dt));move(f,dt);
+    if(f.y>WH){f.state='gone';say('The '+f.name+' got away.')}
+    else if(!f.no&&!you.lock&&you.hp>0&&you.v>15&&dist(you,f)<f.r+17){f.near=(f.near||0)+dt;if(f.near>.35){you.lock=f;f.state='board';f.tick=.3;you.v=0;say('Hooked on. Your '+you.hands+' hands go over the side against her '+f.hands+'.')}}else f.near=0}
+   else if(f.state==='board')board(f,dt)}
+  if(rescue){rescue.t-=dt;const w=folk.filter(f=>f.wait);if(w.length&&rescue.t>0&&you.hp>0&&you.v<16&&Math.hypot(you.x-bar.x,you.y-shore(bar.x)-SHAL)<62){rescue.boat+=dt;if(rescue.boat>1.3){rescue.boat=0;const f=w[0];f.wait=false;f.gone=true;stat.saved++;say(TALK[f.id].n+' is aboard.')}}
+   if(rescue.t<=0&&w.length&&!rescue.done){rescue.done=true;for(const f of w){f.wait=false;f.gone=true;f.caught=true}say('The navy has taken '+w.map(f=>TALK[f.id].n).join(', ')+'.')}}
+  plunder(dt);if(!over&&phase==='siege'&&!foes.some(f=>['fight','run','board'].includes(f.state))&&(!rescue||!folk.some(f=>f.wait))){if(!crates.length&&!wrecks.some(w=>w.left.length))end();else if(!sweep){sweep=true;say('The fight is over. Take what you can from the water, then press Enter to go home.')}}if(phase==='siege')ui()}
+ if(phase==='dawn'){wait-=dt;if(wait<=0){over=res;phase='over'}}
+ for(const f of folk.concat(newc.filter(q=>8.5-wait>q.at||phase==='over'))){const d=Math.hypot(f.hx-f.x,f.hy-f.y);if(d>2){const v=f.id?46:110;f.x+=(f.hx-f.x)/d*v*dt;f.y+=(f.hy-f.y)/d*v*dt}}
+ for(const s of shots){s.t+=dt;if(s.t>=s.d&&!s.done){s.done=true;strike(s)}}shots=shots.filter(s=>!s.done)}
+function end(){const k=stat.taken,stand=bar.hp>0,p=k.map(n=>'the '+n).join(' and '),caught=folk.filter(f=>f.caught).map(f=>TALK[f.id].n),miss=stat.fired-stat.hit;let a,b=[];
+ if(you.hp<=0){a='You lost. Your ship is sunk.';b=[stand?'With nobody to draw their fire, the navy burned the tavern.':'The tavern burned too.','Your people pulled you out of the water. You’ll have to start again in something smaller.']}
+ else if(stand&&k.length){a='A great win. You took '+p+'!';b=[k.length>1?'Two navy warships are yours. Nobody will believe you.':'A navy warship is yours, and no shipyard would ever sell you one.','The tavern is still standing. Mags is pouring.']}
+ else if(stand){a='You won. The beach is safe.';b=['Both warships '+(foes.every(f=>f.state==='sunk')?'are at the bottom of the bay.':foes.some(f=>f.state==='sunk')?'are gone, one of them for good.':'got away.')]}
+ else{a=k.length?'You took '+p+', but lost the tavern.':'You lost the beach.';b=[caught.length?'The navy took '+caught.join(', ')+'.':'Everyone got off the beach.',stat.saved?stat.saved+' of your people are aboard with you.':'Nobody is aboard with you.']}
+ if(lootText()&&you.hp>0)b.push('Your haul: '+lootText()+'.');
+ b.push('They fired '+stat.fired+' shots. '+miss+' hit nothing at all.');res={a,b,t:0,win:stand&&you.hp>0,big:stand&&you.hp>0&&k.length>0};if(res.win)found();else{over=res;phase='over'}ui()}
+let res=null;
+function found(){phase='dawn';wait=8.5;const k=stat.taken;place=k.length>1?'Two Captains':bar.hp<=3?'Last Barrel':k.length?k[0]+'’s End':(stat.fired-stat.hit)/Math.max(1,stat.fired)>.75?'Missed Point':'Landfall';
+ you.x=clamp(bar.x+150,60,W-60);you.y=shore(you.x)+74;you.a=270;let i=0;for(const f of foes)if(f.state==='taken'){f.x=clamp(bar.x-110-130*i++,70,W-70);f.y=shore(f.x)+74;f.a=90}
+ const n=4+Math.floor(Math.max(0,bar.hp)/3)+k.length*2;for(let t=0;t<300&&huts.length<n;t++){const h={x:bar.x+(R()+R()-1)*230,y:JUNGLE+26+R()*105,at:.8+huts.length*.55,rot:R()*.3-.15,c:pick(['#a9794a','#b98d5b','#94693f'])};if(h.x<26||h.x>W-26||h.y>shore(h.x)-16||Math.abs(h.x-bar.x)<62&&Math.abs(h.y-bar.y)<36||huts.some(q=>dist(q,h)<31)||guns.some(q=>dist(q,h)<25)||folk.some(q=>Math.hypot(q.hx-h.x,q.hy-h.y)<20))continue;huts.push(h);for(let j=0;j<2;j++)newc.push({x:R()<.5?-10:W+10,y:shore(0)-20,hx:h.x+(j?15:-15),hy:h.y+12,at:h.at-.6,c:pick(['#c8402f','#e8d8a8','#3d6fa5','#d9a13a','#7a4a8c'])})}
+ res.b.splice(res.b.length-1,0,'They’ve founded a village here and named it '+place+'. '+(5+newc.length)+' people live in it.');
+ say('Morning. Word gets round that somebody beat the navy. Strangers walk in along the beach and ask if there’s room.')}
+function order(k){if(k==='r'){reset();started=true;return}if(!started){started=true;return ui()}
+ if(['1','2','3'].includes(k)||k==='sail'){sail=k==='sail'?(sail+2)%3:{1:2,2:1,3:0}[k];return ui()}
+ if(k==='enter'){if(phase==='night')toGuns();else if(phase==='guns')siege();else if(phase==='siege'&&sweep)end()}
+ if(k===' '){if(phase==='guns')placeGun(cur);else if(phase==='siege'&&!over){const f=foes.filter(f=>['fight','run'].includes(f.state)&&aims(you,f,MY)).sort((a,b)=>dist(a,you)-dist(b,you))[0];if(you.lock)return;if(you.load>0)say('Still loading.');else if(!f)say(foes.some(f=>['fight','run'].includes(f.state)&&dist(f,you)<MY)?'Your guns point sideways. Turn until she’s off your side.':'Too far away.');else{you.load=3.6;volley(you,f,Math.max(1,Math.ceil(you.guns/2)),'you',.07)}}}
+ if(k==='e'&&phase==='siege'&&met.pip&&fire.left>0&&fire.t<=0&&!rescue){fire.left--;fire.t=11;puff(fire.x,fire.y,'#ffd166',18,60);say('Pip lights the bonfire. Any ship passing it will shoot at it.')}ui()}
+function cell(i,a,b){const e=el(i);if(e._t===a+b)return;e._t=a+b;const s=document.createElement('b');s.textContent=a;e.replaceChildren(s,document.createTextNode(b))}
+function ui(){const f=n=>{const q=foes[n],nm=n?'Drake':'Falcon';if(!q)return[nm,'Navy warship. Not here yet.'];const st={taken:'Yours!',sunk:'Sunk',gone:'Got away',board:'Boarding: '+q.hands+' hands left'}[q.state];return[nm+' · hull '+Math.max(0,q.hp)+' of '+q.max,st||(q.state==='run'?'Running! Sail into her. '+q.hands+' hands':met.tobias?q.shot+' broadsides left. '+q.hands+' hands':'Shots left: nobody is counting')]};
+ cell('s1',bar?'The tavern · '+Math.max(0,bar.hp)+' of '+bar.max:'The tavern',rescue?(rescue.t>0?'Burning. Navy lands in '+Math.ceil(rescue.t)+' s':'Burned down'):bar?(met.mags?'Mags is mending':phase==='night'?'Open tonight':'Nobody is mending'):'Not built yet');
+ cell('s2','Your ship · hull '+Math.max(0,you.hp)+' of '+you.max,phase==='beach'?'Bringing in the old one':you.hands+' hands, '+you.guns+' guns');cell('s3',...f(0));cell('s4',...f(1));
+ el('bs').firstChild.data=SAILS[sail];el('bf').firstChild.data=phase==='guns'?'Place gun':'Fire';el('bf').disabled=!(phase==='siege'||phase==='guns');el('be').firstChild.data='Bonfire'+(met.pip?' ×'+fire.left:'');el('be').disabled=!(phase==='siege'&&met.pip&&fire.left&&!rescue);el('bg').firstChild.data=phase==='night'?'Go to bed':sweep?'Go home':'Ready';el('bg').disabled=!(phase==='night'||phase==='guns'||phase==='siege'&&sweep);el('bs').disabled=!['beach','siege'].includes(phase)}
+// Drawing
+const specks=[...Array(150)].map(()=>[R()*W,R(),R()]),palms=[...Array(46)].map((_,i)=>[i*16+R()*14,R()*JUNGLE,12+R()*9]),stars=[...Array(60)].map(()=>[R()*W,R()*H,R()]);
+function tag(t,x,y,c,bg){g.font='600 12.5px system-ui';const w=g.measureText(t).width+12;x=clamp(x,w/2+4,W-w/2-4);g.fillStyle=bg||'rgba(8,22,28,.84)';g.beginPath();g.roundRect(x-w/2,y-10,w,20,5);g.fill();g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+.5)}
+function hull(im,s,alpha=1){const f=Math.round(mod(s.a)/45)%8;g.save();g.globalAlpha=alpha;g.translate(s.x,s.y);g.rotate(rad(turn(f*45,s.a)));if(im.naturalWidth)g.drawImage(im,f*160,0,160,160,-s.size/2,-s.size/2,s.size,s.size);g.restore()}
+function wedge(s,c,r){for(const m of[90,-90]){const a=rad(s.a+m-90);g.beginPath();g.moveTo(s.x,s.y);g.arc(s.x,s.y,r,a-rad(WEDGE),a+rad(WEDGE));g.closePath();g.fillStyle=c;g.fill()}}
+function person(x,y,c,big){const b=Math.abs(Math.sin(T*4+x))*1.3,k=big?1.25:1;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y+5*k,5*k,2*k,0,0,7);g.fill();g.fillStyle=c;g.fillRect(x-3*k,y-4*k-b,6*k,9*k);g.fillStyle='#e8bf94';g.beginPath();g.arc(x,y-7*k-b,3.4*k,0,7);g.fill();if(big){g.fillStyle='#1c1410';g.beginPath();g.ellipse(x,y-10*k-b,6.5,2.4,0,0,7);g.fill()}}
+function glow(x,y,r,c){const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(255,170,60,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function draw(){const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;g.save();if(place)cam*=.9;else if(phase==='siege'||phase==='over')cam+=(clamp(you.y-H*.74,0,WH-H)-cam)*.12;else cam=0;g.translate(0,-cam);if(shake>.3&&!calm)g.translate((R()-.5)*shake,(R()-.5)*shake);
+ g.fillStyle='#17758a';g.fillRect(-9,cam-9,W+18,H+18);
+ g.strokeStyle='rgba(255,255,255,.15)';g.lineWidth=2;for(let i=0;i<260;i++){const x=(i*97)%W,y=280+(i*53)%(WH-280);if(y<cam-5||y>cam+H+5)continue;g.beginPath();g.moveTo(x-6,y);g.quadraticCurveTo(x+Math.sin(T+i)*2,y-4,x+7,y);g.stroke()}
+ if(cam<330){const band=(o,c)=>{g.beginPath();g.moveTo(-9,-9);for(let x=-9;x<=W+9;x+=9)g.lineTo(x,shore(x)+o);g.lineTo(W+9,-9);g.fillStyle=c;g.fill()};band(SHAL,'#3fa5ad');band(5+Math.sin(T*1.3)*3,'#e9f6ee');band(0,'#d8bb7c');
+  for(const[x,y,r]of specks){g.fillStyle=r<.5?'#c4a568':'#e8d09a';g.fillRect(x,JUNGLE+y*(shore(x)-JUNGLE-6),2,1.5)}
+  g.fillStyle='#2f6b35';g.fillRect(-9,-9,W+18,JUNGLE-2);for(const[x,y,r]of palms){g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.arc(x+3,y+4,r,0,7);g.fill();g.fillStyle=r>16?'#3f8a43':'#357a3b';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#6db45d';g.lineWidth=1.5;for(let k=0;k<6;k++){g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(k+r)*r*.8,y+Math.sin(k+r)*r*.8);g.stroke()}}}
+ if(phase==='guns')for(const q of guns.concat(cur&&guns.length<4?[cur]:[])){g.strokeStyle=q===cur?'rgba(255,255,255,.45)':'rgba(243,208,106,.6)';g.setLineDash([5,5]);g.lineWidth=1.5;g.beginPath();g.arc(q.x,q.y,GUNR,0,7);g.stroke();g.setLineDash([])}
+ if(bar){if(rescue){g.fillStyle='rgba(40,32,26,.7)';g.beginPath();g.ellipse(bar.x,bar.y,38,18,0,0,7);g.fill();hull(it,bar,Math.max(.12,clamp(rescue.t/28,0,1)*.6));if(rescue.t>0&&R()<.5)puff(bar.x+(R()-.5)*60,bar.y-6,pick(['#ff8c2e','#ffd166','#4b443d']),1,24)}
+  else{hull(iy,bar);if(phase!=='haul'){g.fillStyle='#2b1810';g.fillRect(bar.x-5,bar.y+10,10,14);g.fillStyle='#ffd27a';g.fillRect(bar.x-3,bar.y+12,6,12);for(let i=0;i<6;i++){g.fillStyle=['#ffd27a','#ff9d5c','#9fe0c8'][i%3];g.beginPath();g.arc(bar.x-42+i*17,bar.y+2+Math.sin(i*1.25)*6,2.2,0,7);g.fill()}
+   if(R()<.12)parts.push({x:bar.x+16,y:bar.y-28,vx:5,vy:-15,t:0,l:2.2,c:'rgba(210,210,210,.5)'})}if(bar.hp<6&&R()<.2)puff(bar.x+(R()-.5)*50,bar.y-6,'#ff8c2e',1,18)}}
+ if(folk.length&&!rescue){const t=folk.find(f=>f.id==='tobias');if(t){g.fillStyle='#5a3a20';g.fillRect(t.hx+13,t.hy+2,12,3);g.fillStyle=pick(['#ff9d3c','#ffc15c']);g.beginPath();g.arc(t.hx+19,t.hy-1,4+R(),0,7);g.fill()}}
+ if(fire.x&&(fire.left||fire.t>0)){g.strokeStyle='#6b4323';g.lineWidth=4;for(let i=0;i<4;i++){g.beginPath();g.moveTo(fire.x-10+i*4,fire.y+6);g.lineTo(fire.x+8-i*3,fire.y-9);g.stroke()}if(fire.t>0&&R()<.7)puff(fire.x,fire.y-6,pick(['#ff8c2e','#ffd166']),1,30)}
+ for(const h of huts){const k=clamp(((over?99:8.5-wait)-h.at)*3,0,1);if(!k)continue;g.save();g.translate(h.x,h.y);g.rotate(h.rot);g.scale(k,k);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(-10,-7,25,20);g.fillStyle=h.c;g.fillRect(-12,-9,24,18);g.fillStyle='#6b4a2a';g.fillRect(-13,-11,26,8);g.fillStyle='#ffd27a';g.fillRect(-3,1,6,8);g.restore()}
+ for(const q of guns)if(q.hp>0){g.fillStyle='#6b4323';g.fillRect(q.x-7,q.y-3,14,8);g.fillStyle='#1b1f22';g.fillRect(q.x-3,q.y-3,6,15);g.strokeStyle='#f3d06a';g.lineWidth=1;g.strokeRect(q.x-8.5,q.y-4.5,17,18)}else{g.fillStyle='rgba(30,24,20,.6)';g.beginPath();g.arc(q.x,q.y,8,0,7);g.fill()}
+ if(cur){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(cur.x,cur.y,10,0,7);g.stroke()}
+ if(phase==='beach')hull(iy,you);
+ if(['siege','over','dawn'].includes(phase)){if(phase==='siege'&&!you.lock)wedge(you,you.load>0?'rgba(255,255,255,.05)':'rgba(243,208,106,.17)',MY);
+  for(const w of wrecks){g.fillStyle='rgba(8,40,52,.5)';g.beginPath();g.ellipse(w.x,w.y,34,14,.2,0,7);g.fill();g.strokeStyle='#5a3a20';g.lineWidth=4;for(const o of[-12,10]){g.beginPath();g.moveTo(w.x+o,w.y+4);g.lineTo(w.x+o+5,w.y-22);g.stroke();g.beginPath();g.moveTo(w.x+o-6,w.y-12);g.lineTo(w.x+o+14,w.y-15);g.stroke()}if(w.left.length){g.strokeStyle='#8ff0c4';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.arc(w.x,w.y,48,0,7);g.stroke();g.setLineDash([])}}
+  for(const c of crates){const b=Math.sin(T*2+c.x)*1.5;g.fillStyle='#8a5a2c';g.fillRect(c.x-7,c.y-6+b,14,12);g.strokeStyle='#e2b877';g.lineWidth=1.5;g.strokeRect(c.x-7,c.y-6+b,14,12);g.beginPath();g.moveTo(c.x-7,c.y-6+b);g.lineTo(c.x+7,c.y+6+b);g.stroke()}
+  for(const f of foes)if(f.state==='run'&&!f.no&&phase==='siege'){g.strokeStyle='#8ff0c4';g.lineWidth=2.5;g.setLineDash([7,5]);g.beginPath();g.arc(f.x,f.y,f.r+17,0,7);g.stroke();g.setLineDash([])}
+  for(const f of foes){if(['gone','sunk'].includes(f.state))continue;hull(f.state==='taken'?iy:it,f);if(f.mark&&phase==='siege'&&f.state==='fight'){g.strokeStyle='#ff6b52';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(f.mark.x,f.mark.y,f.mark===bar?46:24,0,7);g.stroke();g.setLineDash([])}}
+  if(you.hp>0)hull(iy,you)}
+ for(const s of shots)if(s.t>0){const k=s.t/s.d;g.fillStyle=s.who==='navy'?'#14181b':'#3c2c10';g.beginPath();g.arc(s.x+(s.tx-s.x)*k,s.y+(s.ty-s.y)*k-Math.sin(k*3.14)*12,3,0,7);g.fill()}
+ const dark={beach:0,haul:.15,night:.6,guns:.22,siege:.34,over:place?.04:.34,dawn:clamp(wait/8.5-.55,.04,.34)}[phase];g.fillStyle='rgba(10,14,44,'+dark+')';g.fillRect(-9,cam-9,W+18,H+18);
+ if(dark>.1){g.globalCompositeOperation='lighter';const fl=1+Math.sin(T*9)*.05;if(bar&&!rescue&&phase!=='haul')glow(bar.x,bar.y+14,(phase==='night'?120:80)*fl,'rgba(255,165,70,.5)');if(rescue&&rescue.t>0)glow(bar.x,bar.y,150*fl,'rgba(255,120,40,.6)');const t=folk.find(f=>f.id==='tobias');if(t&&!rescue)glow(t.hx+19,t.hy,70*fl,'rgba(255,150,60,.5)');if(fire.t>0)glow(fire.x,fire.y,150*fl,'rgba(255,170,70,.75)');if(phase==='night')glow(cap.x,cap.y,46,'rgba(255,200,120,.28)');for(const f of foes)if(['fight','run','board'].includes(f.state))glow(f.x,f.y,48,'rgba(255,200,120,.22)');g.globalCompositeOperation='source-over'}
+ for(const f of newc)person(f.x,f.y,f.c);for(const f of folk)if(!f.gone){person(f.x,f.y,TALK[f.id].c)}if(cap&&phase==='night')person(cap.x,cap.y,'#a3202a',true);
+ for(const p of parts){g.globalAlpha=clamp(1-p.t/p.l,0,1)*.9;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,3+p.t*6,0,7);g.fill()}g.globalAlpha=1;
+ if(phase==='night'){for(const f of folk)tag(TALK[f.id].n+(met[f.id]?'':' · say hello'),f.x,f.y+18,met[f.id]?'#d8d2c0':'#8ff0c4');tag('You',cap.x,cap.y-24,'#f3d06a')}
+ if(phase==='dawn'&&wait<3.2)tag(place,bar.x,bar.y-52,'#f3d06a');
+ if((phase==='siege'&&!rescue)||phase==='dawn')for(const f of folk)if(met[f.id])tag(TALK[f.id].n,f.x,f.y+17,'#d8d2c0');if(rescue&&!over)for(const f of folk)if(f.wait)tag(TALK[f.id].n,f.x,f.y-18,'#fff','#a3321f');
+ if(phase==='beach'){g.strokeStyle='#f3d06a';g.lineWidth=2;g.beginPath();g.arc(you.x,you.y,38,0,7);g.stroke();tag(you.v>62?'Too fast · go to half sail':'Good speed · bring her in',you.x,you.y+48>H-12?you.y-48:you.y+48,you.v>62?'#ffb3a6':'#8ff0c4')}
+ if(phase==='siege')for(const w of wrecks)if(w.left.length)tag('Wreck of the '+w.name+(you.v<16&&dist(w,you)<62?' · diving':' · furl here to dive'),w.x,w.y-60,'#8ff0c4');
+ if(phase==='siege'){for(const f of foes)if(!['gone','sunk'].includes(f.state)){const vis=f.y>cam+10&&f.y<cam+H-10;tag(f.name+(f.state==='run'?(f.no?' · running':' · running · sail into her to board'):f.state==='taken'?' · yours':f.state==='board'?' · '+f.hands+' hands left':'')+(vis?'':f.y>cam?' ↓':' ↑'),f.x,vis?clamp(f.y+f.size*.48,cam+12,cam+H-12):f.y>cam?cam+H-14:cam+14,f.state==='taken'?'#8ff0c4':'#ffb3a6')}
+  if(you.hp>0){g.strokeStyle='#f3d06a';g.lineWidth=2;g.beginPath();g.arc(you.x,you.y,36,0,7);g.stroke();tag(you.lock?you.hands+' hands left':you.load>0?'You · loading':'You · guns ready',you.x,Math.min(cam+H-12,you.y+46),'#8ff0c4')}
+  if(cam>200)tag(rescue?'Your people are waiting ↑':'The tavern · '+bar.hp+' of '+bar.max+' ↑',bar.x,cam+(foes.some(f=>f.state==='fight'&&f.y<cam)?38:14),'#f3e7c4')}
+ g.restore();
+ const box=(title,lines,foot)=>{const h=92+lines.length*25,mid=place?H-h/2:H/2;g.fillStyle='rgba(6,18,24,.82)';g.fillRect(0,mid-h/2,W,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f3d06a';g.font='700 25px Georgia,serif';let y=mid-h/2+30;g.fillText(title,W/2,y);g.fillStyle='#fff';g.font='16px system-ui';y+=8;for(const q of lines)g.fillText(q,W/2,y+=25);g.fillStyle='#8ff0c4';g.font='600 15px system-ui';g.fillText(foot,W/2,y+31)};
+ if(!started)box('Bannister’s Beach',['Turn your first ship into a tavern. Meet the people who live there.','Then two warships come. Hold out until they run out of shot.','When one runs away, sail into her side to take her.','In 1686 a pirate named Bannister really held out for two days.'],'Click here or press any key to start');
+ if(over&&over.t>1)box(over.a,over.b,'Press R to play again')}
+let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(started&&(!over||over.t<4))step(dt);if(over)over.t+=dt;parts.forEach(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt});parts=parts.filter(p=>p.t<p.l);shake*=.9;if(cur&&phase==='guns'){cur.x=clamp(cur.x+((keys.d?1:0)-(keys.a?1:0))*150*dt,16,W-16);cur.y=clamp(cur.y+((keys.s?1:0)-(keys.w?1:0))*150*dt,JUNGLE+12,shore(cur.x)-7)}draw();requestAnimationFrame(frame)}
+const norm=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase());
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;const k=norm(e);if(['a','d','w','s','1','2','3',' ','e','r','enter'].includes(k)){e.preventDefault();if('adws'.includes(k)){keys[k]=true;if(!started)started=true}else if(!e.repeat)order(k)}});
+addEventListener('keyup',e=>{delete keys[norm(e)]});addEventListener('blur',()=>keys={});
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});if(!started){started=true;return ui()}const p=pt(e);if(phase==='night')goal={x:clamp(p.x,14,W-14),y:clamp(p.y,JUNGLE+10,shore(p.x)-4)};if(phase==='guns'){cur=p;placeGun(p)}if(over&&over.t>2)order('r')});
+cv.addEventListener('pointermove',e=>{if(phase==='guns'&&e.pointerType==='mouse')cur=pt(e)});
+document.querySelectorAll('[data-key]').forEach(b=>b.addEventListener('click',()=>{order(b.dataset.key);cv.focus({preventScroll:true})}));
+document.querySelectorAll('[data-hold]').forEach(b=>{b.addEventListener('pointerdown',()=>{keys[b.dataset.hold]=true;started=true});for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,()=>delete keys[b.dataset.hold])});
+reset();requestAnimationFrame(frame);
+</script></body></html>

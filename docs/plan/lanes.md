@@ -14,8 +14,9 @@ Several threads build this plan at once. Each owns one lane and works down it. T
 | **6 Economy and sea** | TP-2 → ES-1 → ES-2 → ES-3 → TP-9 → ES-4 → ES-5 → ES-6 → ES-7 → ES-8 → ES-9 | Test fixtures, chart, markets, prices |
 | **8 The open sea** | OS-2 → OS-3 → OS-4 → OS-5 → OS-6 → OS-1a → OS-1b → OS-7 → OS-1c | Trader routes, price news, letters, `pirate*.go`, prizes |
 | **7 Nations and people** | WP-1 → WP-2 → WP-3 → WP-4 → WP-5 → WP-6 → WP-7 → WP-8 → WP-9 → WP-10 → WP-11 | Callings, standing, regard, news |
+| **9 The beach village** | BV-1 → BV-2 → BV-3 → BV-4 → BV-5 | `hideout.go`, new village files |
 
-**Lanes 1 to 6 can start now.** Lane 7 starts once NC-7, TP-7, ES-3 and CA-4 are merged.
+**Lanes 1 to 6 and 9 can start now.** Lane 7 starts once NC-7, TP-7, ES-3 and CA-4 are merged.
 
 ## Where lanes wait for each other
 

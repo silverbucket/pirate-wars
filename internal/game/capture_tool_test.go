@@ -902,6 +902,7 @@ func TestMain(m *testing.M) {
 	runner.shots = append(runner.shots, chaseShots()...)
 	runner.shots = append(runner.shots, brawlShots()...)
 	runner.shots = append(runner.shots, beachShots()...)
+	runner.shots = append(runner.shots, plunderShots()...)
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}
@@ -1275,6 +1276,72 @@ func chaseShots() []shotSpec {
 			gs.sceneAge = 9999
 		}},
 	}
+}
+
+// plunderShots sink a crippled brig with real broadsides, then go back for what
+// she left.
+func plunderShots() []shotSpec {
+	sink := func(gs *GameState, at common.Coordinates) {
+		gs.beginBattleVoyage()
+		foe := gs.quarry()
+		gs.player.SetPos(at)
+		foe.SetPos(common.Coordinates{X: at.X + 1, Y: at.Y})
+		n := foe.Passage()
+		n.Vessel = ship.Ship{Hull: ship.Brig, H: 1, S: 1, G: 1}
+		*foe = *npcFrom(gs, n)
+		gs.duel = gs.newBattle(foe)
+		for range 60 * 240 {
+			if gs.duel.fight.Done() {
+				return
+			}
+			gs.duel.trigger()
+			gs.advanceDuel(60)
+		}
+		panic("she never sank")
+	}
+	leave := func(gs *GameState) {
+		gs.closeBattle()
+		gs.advanceTravel(60)
+		gs.paused = false
+	}
+	shoal, deep := common.Coordinates{X: 60, Y: 30}, common.Coordinates{X: 60, Y: 30}
+	probe := newVoyage(zap.NewNop().Sugar(), 42)
+	for i := range common.WorldRows * common.WorldCols {
+		at, all := common.Coordinates{X: i % common.WorldCols, Y: i / common.WorldCols}, true
+		for d := range 25 {
+			p := common.Coordinates{X: at.X + d%5 - 1, Y: at.Y + d/5 - 2}
+			all = all && common.Inbounds(p) && probe.world.InOcean(p) && probe.world.GetPositionType(p) == common.TerrainTypeShallowWater
+		}
+		if all {
+			shoal = at
+			break
+		}
+	}
+	for probe.shoalWater(deep) || probe.shoalWater(common.Coordinates{X: deep.X + 3, Y: deep.Y}) {
+		deep.X++
+	}
+	shots := []shotSpec{}
+	for i, name := range []string{"shoal", "deep"} {
+		at := []common.Coordinates{shoal, deep}[i]
+		shots = append(shots,
+			shotSpec{name: "plunder-" + name + "-1-sunk", setup: func(gs *GameState) { sink(gs, at) }},
+			shotSpec{name: "plunder-" + name + "-2-after", setup: func(gs *GameState) { sink(gs, at); leave(gs) }},
+			shotSpec{name: "plunder-" + name + "-3-chart", setup: func(gs *GameState) { sink(gs, at); leave(gs); gs.notice = notice{}; ViewType = world.ViewTypeMiniMap }},
+			shotSpec{name: "plunder-" + name + "-4-taken", setup: func(gs *GameState) {
+				sink(gs, at)
+				leave(gs)
+				if at := gs.sunk[0]; at.Adrift {
+					gs.player.SetSail(sailing.SailFurled)
+					gs.player.SetPos(at.Pos)
+					gs.worldTick()
+				} else {
+					gs.player.SetPos(at.Pos)
+					gs.handleKeyPress("3")
+					gs.handleKeyPress("Enter")
+				}
+			}})
+	}
+	return shots
 }
 
 func npcFrom(gs *GameState, p npc.Passage) *npc.Npc {

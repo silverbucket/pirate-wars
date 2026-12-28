@@ -232,17 +232,6 @@ func TestTavern(t *testing.T) {
 	reloaded(t, gs)
 }
 
-func reloaded(t testing.TB, gs *GameState) *GameState {
-	t.Helper()
-	view := ViewType
-	out, err := gs.snapshot().restore(gs.logger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ViewType = view
-	return out
-}
-
 func TestOldShipCanBeSoldOrKept(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()

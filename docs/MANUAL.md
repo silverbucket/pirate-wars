@@ -10,7 +10,7 @@ Everything the game does today, with the keys to do it. New here? Start with the
 | [Watch orders](#watch-orders) | [Safe passage](#safe-passage) | [Helm specializations](#helm-specializations) |
 | [Following a merchant](#following-a-merchant) | [Taking sides](#taking-sides) | [Training and promotion](#training-and-promotion) |
 | [Sails on the horizon](#sails-on-the-horizon) | [Sailing for help](#sailing-for-help) | [Galley and endurance](#galley-and-endurance) |
-| [Keybindings](#keybindings) | [Taking ships](#taking-ships) | [Orders and wages](#quartermaster-orders-and-wage-reserves) |
+| [Keybindings](#keybindings) | [Taking ships](#taking-ships), [a tavern](#a-tavern-of-your-own) | [Orders and wages](#quartermaster-orders-and-wage-reserves) |
 | [Replay an opening](#replay-an-opening) | | [Trading sloop](#trading-sloop), [home port](#home-port), [hideout](#beach-hideout) |
 
 ## Overview
@@ -154,9 +154,10 @@ get through, nobody hears about it.
 
 Cargo you rob a merchant of is stolen, unless they gave in to a demand you made
 with a letter of marque. If you had to fight for it, it’s stolen even with a
-letter. Cargo you win from pirates isn’t stolen. Any port buys stolen cargo, and
-the merchant shows how much of yours is stolen. Ports without customs take the
-stolen crates first and ask nothing. At a customs house your own crates sell
+letter. Cargo salvaged from a merchant you sank is stolen too. Cargo you win from
+pirates isn’t. Any port buys stolen cargo, and the merchant shows how much of
+yours is stolen. Ports without customs take the stolen crates first and ask
+nothing. At a customs house your own crates sell
 first. The first time you sell a stolen one there, you have the same chance of
 slipping past. Your sloop’s captain won’t take stolen cargo to a customs house to
 sell.
@@ -321,7 +322,12 @@ water where you met.
   aboard to mend anything in the fight.
 * If she gives up or you board her, the captain comes aboard. Take the
   prize, share it with the crew, send them home or take [the ship
-  herself](#taking-ships). If you sink her, her cargo goes with her.
+  herself](#taking-ships).
+* If you sink her, you lose most of her cargo. In or beside shallow water a
+  quarter of it stays in the wreck for three months. Furl sails beside her with
+  **3** and press **Enter** to bring it up. In deep water an eighth floats up as
+  crates and drifts for half a month. Sail over the crates to pick them up. Both
+  round up, and **M** marks them. Pirates you sink leave theirs the same way.
 * If she sinks you, takes you or you surrender, choose **3** on the
   reckoning page to keep your captain and see the cost of another ship.
 * Get clear and you both sail on. You keep the damage and so does she, until
@@ -367,6 +373,36 @@ hands and goods, or take command, while she lies alongside. The chart shows
 each ship with the days she has left. Every hand on every ship eats and draws
 pay. Only the hands on your own ship fight and count when you demand cargo.
 If you lose your ship, those sailing with you wait at the port that takes you in.
+
+### A tavern of your own
+
+Your old ship can become a tavern on a quiet beach. You can have one in a
+career. You lose the ship for good, and 4 of your hands stay behind to live
+there. It earns nothing.
+
+After you take command of another ship, an officer asks what will become of
+the old one. **Give her to a beach** marks one on your chart. Any quiet beach
+will do: when one is alongside and you own a second ship, the button says
+**Beach her**. Press **Enter** and you see what it costs. You can still turn
+away with **Esc** until she touches the sand.
+
+<img src="screenshots/beach-landing.jpg" width="640" alt="A sloop under half sail nears the sand between rocks">
+
+* Steer her in with **A/D** or the arrows, or hold the pointer where you want
+  her to go. **1**, **2** and **3** set her sails.
+* Land at half sail. If you touch the sand too fast or hit a rock, she cracks. A
+  cracked ship still makes a tavern, but the first storm comes in through the
+  hole.
+* Walk with **WASD**, the arrows or a click. Go close to people to hear them.
+  **Enter** hears more. Sometimes two of them want you to settle something.
+  Press **1** or **2** and see what each answer costs.
+* **B** goes back aboard. Come back after a month or more and something will
+  have changed.
+
+<img src="screenshots/beach-quarrel.jpg" width="640" alt="Mags and Tobias ask the captain who gets a patch of ground">
+
+To try it without a voyage, press **B** at the title and then **T**. Each time
+you leave, four months pass. Nothing there is saved.
 
 ### Wounds and recovery
 
@@ -592,8 +628,8 @@ cash prizes repays it. **B** instead buys a sound sloop for 40g from savings
 with no new debt or spending money. A hostile court offers **F** to pay for
 an earlier release. Months pass and you return at an open port.
 
-After a sinking, **M** marks the latest wreck. Furl alongside with **3** and
-press **Enter** to recover one crate for every four that went down.
+After you lose a ship, **M** marks your latest wreck. Furl alongside with **3**
+and press **Enter** to recover one crate for every four that went down.
 
 The wheel shows your next heading on either side. Tap a heading to turn or use the commands along the bottom. The lit sail button shows how much canvas is up. At full sail in shoals, tap **Half** to protect the hull.
 
