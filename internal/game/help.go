@@ -90,7 +90,7 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 	if from == world.ViewTypeOptions {
 		from = gs.optionsReturnView
 	}
-	if from == world.ViewTypeCreator || from == world.ViewTypeTitle || from == world.ViewTypeCareers || from == world.ViewTypeBattle && !gs.duel.voyage || (from == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
+	if from == world.ViewTypeCreator || from == world.ViewTypeTitle || from == world.ViewTypeCareers || from == world.ViewTypeBattle && !gs.duel.voyage || from == world.ViewTypeBrawl && gs.brawl.practice || (from == world.ViewTypeHelp && gs.helpReturnView == world.ViewTypeTitle) {
 		return overlayScreen{title: "Leave Pirate Wars?", subtitle: "Last call, Captain!", rows: []overlayRow{{buttons: []overlayAction{
 			{label: "Back (Esc/N)", style: btnPrimary, do: gs.cancelQuit},
 			{label: "Quit (Y)", style: btnDanger, do: gs.confirmQuit},
@@ -102,6 +102,8 @@ func (gs *GameState) quitConfirmScreen() overlayScreen {
 		text, subtext, accent = "This voyage is not saved", "Quit anyway and you lose everything since the last save.", colorDanger
 	case gs.fighting():
 		subtext = "You will come back to the start of this battle."
+	case from == world.ViewTypeBrawl && gs.brawl.state != brawlOver && gs.loss.months == 0:
+		subtext = "You will come back to the start of this fight."
 	case !gs.captainLost && (gs.loss.months > 0 || gs.scene.Kind == defeatScene):
 		subtext = "Quit before taking a ship and your last save stays untouched."
 	case !gs.canSave():

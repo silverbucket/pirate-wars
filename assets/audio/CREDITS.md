@@ -41,6 +41,10 @@ Every track is a seamless loop. `loops.json` holds the exact length of each in s
 | `cannon-round` | 3 | A broadside of round shot: a deep boom that rolls back |
 | `cannon-chain` | 3 | Chain shot: a whirl and a rattle of links |
 | `cannon-grape` | 3 | Grape shot: a sharp crack and a spray |
+| `blow`, `swing` | 4 each | Mutiny: a hit, and your own swing |
+| `blade`, `parry` | 4, 3 | Mutiny: steel stopped by steel, and a block just in time |
+| `break`, `fall`, `grab` | 3 each | Mutiny: a guard broken, somebody down, somebody seized |
+| `chest`, `join` | 2 each | Mutiny: the weapons chest opened, a hand joining a side |
 
 ## Recordings
 

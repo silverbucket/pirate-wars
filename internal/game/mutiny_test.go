@@ -53,8 +53,8 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	for range 240 {
 		gs.processTick()
 	}
-	if ViewType != world.ViewTypeLoss || gs.clock.CurrentTick() != 480 {
-		t.Fatal("refusal must survive reload until desertion")
+	if ViewType != world.ViewTypeBrawl || gs.clock.CurrentTick() != 480 {
+		t.Fatal("refusal must survive reload until the crew rises")
 	}
 
 	reload(before)

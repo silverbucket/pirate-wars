@@ -215,6 +215,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		{key: []string{"O"}, label: "Voyage battle", exec: ashore((*GameState).beginBattleVoyage)},
+		{key: []string{"M"}, label: "Mutiny", exec: ashore(func(gs *GameState) { gs.practiseBrawl(1) })},
 	}...)
 }
 

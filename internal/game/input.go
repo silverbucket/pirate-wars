@@ -141,6 +141,10 @@ func (m *GameState) handleInput() {
 		m.holdDuelHelm()
 		return
 	}
+	if ViewType == world.ViewTypeBrawl {
+		m.readBrawl()
+		return
+	}
 	ctrl := ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)
 	if ViewType == world.ViewTypeMainMap && !m.paused && m.manual() && !ctrl {
 		left := max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft))

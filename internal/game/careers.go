@@ -63,14 +63,14 @@ type savePoint struct {
 }
 
 // Once a career is lost or over, its last save stays as it was. A battle is
-// saved from its first moment, so quitting one restarts it.
+// saved from its first moment, so quitting one restarts it. So is a mutiny.
 func (gs *GameState) canSave() bool {
 	return gs.saves.dir != "" && gs.worthSaving()
 }
 
 func (gs *GameState) worthSaving() bool {
 	return !gs.loss.pending && gs.loss.months == 0 && gs.saves.started && gs.ending == sailingCareer && !gs.captainLost &&
-		gs.flagship.H > 0 && gs.scene.Kind != defeatScene && gs.stores.Morale > 0 && ViewType != world.ViewTypeLoss
+		gs.flagship.H > 0 && gs.scene.Kind != defeatScene && ViewType != world.ViewTypeLoss
 }
 
 // autosave runs after each frame, when every tick and command is finished. It
@@ -246,6 +246,9 @@ func (gs *GameState) openCareer(id string, kinds ...string) error {
 			}
 		}
 		ViewType = gs.seaView()
+		if gs.stores.Morale == 0 && ViewType == world.ViewTypeMainMap && !gs.checkMutiny() {
+			gs.checkLoss() // leaving never ends a mutiny
+		}
 		if i > 0 {
 			gs.setNotice("The latest save can't be read. Opened an earlier one from " + gs.clock.Date().Full() + ".")
 		}

@@ -28,6 +28,15 @@ var effects = []effect{
 	{"swell", 5, 7.5, 0.28, 0, 0, swell},
 	{"crash", 6, 6.5, 0.40, 1.5, 0.08, rocks},
 	{"creak", 4, 3.2, 0.48, 5, 0.12, creak},
+	{"blow", 4, 0.7, 0.48, 1.5, 0.04, scuffle(260, 0.14)},
+	{"swing", 4, 0.6, 0.30, 0, 0, scuffle(900, 0.09)},
+	{"fall", 3, 0.9, 0.48, 1.5, 0.05, scuffle(120, 0.4, 400, 0.25)},
+	{"grab", 3, 0.8, 0.48, 1.5, 0.05, scuffle(300, 0.3)},
+	{"break", 3, 0.9, 0.48, 1.5, 0.06, scuffle(300, 0.35, -2100, 0.12)},
+	{"blade", 4, 0.7, 0.42, 0, 0.06, scuffle(-2700, 0.17)},
+	{"parry", 3, 0.9, 0.46, 0, 0.10, scuffle(-4200, 0.4, -2600, 0.3)},
+	{"chest", 2, 0.9, 0.46, 0, 0.06, scuffle(-500, 0.4)},
+	{"join", 2, 0.9, 0.42, 0, 0.06, scuffle(-700, 0.35)},
 }
 
 func (e effect) render(take int) (l, r []float64) {
@@ -358,4 +367,39 @@ func (s *song) strain(seconds float64) []float64 {
 		next += s.between(0.5, 1.6) / (7 + 9*math.Sin(math.Pi*p))
 	}
 	return out
+}
+
+// scuffle is one sound of a fight on deck: bursts of noise that die away, given
+// as pairs of pitch and length. A dull thud lets through everything below its
+// pitch. A negative pitch rings instead, like steel.
+func scuffle(bursts ...float64) func(*song, int) {
+	return func(s *song, _ int) {
+		for i := 0; i < len(bursts); i += 2 {
+			pitch, seconds := bursts[i]*s.between(0.9, 1.1), bursts[i+1]*s.between(0.9, 1.15)
+			var burst []float64
+			if fades := func(p float64) (float64, float64) { return math.Pow(1-p, 3), 1 }; pitch > 0 {
+				burst = s.wash(seconds, 30, pitch, fades)
+			} else {
+				burst = s.wash(seconds, 30, 16000, fades)
+				resonate(burst, -pitch, 7)
+			}
+			top := 0.0
+			for _, v := range burst {
+				top = math.Max(top, math.Abs(v))
+			}
+			s.add(0, burst, 1/top/(1+0.6*float64(i/2)), s.between(-0.15, 0.15))
+		}
+	}
+}
+
+// resonate keeps a narrow band round one pitch, so that noise rings there.
+func resonate(x []float64, pitch, q float64) {
+	w := 2 * math.Pi * pitch / rate
+	a := math.Sin(w) / (2 * q)
+	var x1, x2, y1, y2 float64
+	for i, in := range x {
+		out := (a*(in-x2) + 2*math.Cos(w)*y1 - (1-a)*y2) / (1 + a)
+		x1, x2, y1, y2 = in, x1, out, y1
+		x[i] = out
+	}
 }

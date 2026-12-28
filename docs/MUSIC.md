@@ -89,6 +89,7 @@ For a new single sound, add several takes, then set their number in `effectTakes
 - Creaks stay quiet and slow. Close to twenty knocks a second, they join up and grunt like a pig.
 - The shore and gulls alone sound in town, with no creaking boats.
 - A fight opens on water alone. The first broadside starts the battle song.
+- A mutiny starts the battle song at once. Its blows and steel are computed, and the owner has heard them only in the browser sketch.
 - The sailing song plays once, then rests for at least three minutes.
 
 ## Check it

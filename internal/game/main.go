@@ -152,6 +152,7 @@ type GameState struct {
 	sceneAltEnter  bool
 	sceneAge       int // Frames the current page has been open. Presentation only.
 	duel           *duel
+	brawl          *brawl // A mutiny being fought. Never saved.
 	notoriety      int
 	relations      standings
 	offices        offices
