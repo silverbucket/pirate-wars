@@ -348,6 +348,9 @@ func TestEarToTheGround(t *testing.T) {
 	if !strings.Contains(s.rows[3].subtext, "6 rum") {
 		t.Fatal("nobody noticed the cargo", s.rows[3])
 	}
+	if !strings.Contains(s.rows[1].subtext, "ten hands") || !strings.Contains(s.rows[2].subtext, "fifteen hands") {
+		t.Fatal("wrong crews", s.rows[1].subtext, s.rows[2].subtext)
+	}
 	for _, p := range gs.pirates {
 		if p.SightTick != gs.clock.CurrentTick() || p.LastSight != p.Ship.GetPos() {
 			t.Fatal("not marked on the chart")

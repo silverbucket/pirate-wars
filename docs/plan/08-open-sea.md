@@ -165,6 +165,7 @@ Three pirates, each with a name, a water of their own and one way of doing busin
 | Second | Pirate waters | Asks nothing. Boards on contact. | See the pennant early, run upwind or fight |
 | Third | The second-busiest lane | Picks on a damaged ship or fewer than ten ready hands, takes a third, runs if you look strong | Show a sound ship and full crew |
 
+- The second sails with 15 hands and a steady captain (skill 2), because a party only crosses when it outmatches your crew. The other two keep Crane's ten hands and skill 1, and never board. A new captain's 12 hands who sit still are hooked in about 4 fights in 10. A ship that runs before them gets away.
 - Home waters are safe, and so is anything within 7 tiles of a home port. Never two after you at once: when one turns for you, the others leave you alone until it ends.
 - They don't rob each other. They do compete for traders.
 - **Successors.** When you beat one, their waters stay quiet for 6 months. Then a new captain with a new name and one of the three ways takes over, and the taverns say so. Any tavern also names one pirate, their two ports and their way, for free. Beating a pirate stays worth it and never empties the sea.

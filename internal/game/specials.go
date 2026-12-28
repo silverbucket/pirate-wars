@@ -402,12 +402,13 @@ func (gs *GameState) piratesScreen() overlayScreen {
 	rows := []overlayRow{{kind: rowSection, text: "Where they are today · At sea, press M to see them on your chart"}}
 	for _, p := range gs.pirates {
 		v := p.Ship.Condition()
+		hands, _ := p.crew()
 		load := "Empty hold"
 		if cargo := tollText(p.Cargo); cargo != "" {
 			load = "Carrying " + cargo
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, height: 92, icon: skullIcon, text: p.Ship.GetName() + " · " + tilesAway(gs.player.GetPos(), p.Ship.GetPos()),
-			subtext: fmt.Sprintf("%s with ten hands · Hull %d%% · Guns %d%% · %s", v.Specs().Name, v.H, v.G, load),
+			subtext: fmt.Sprintf("%s with %s hands · Hull %d%% · Guns %d%% · %s", v.Specs().Name, countWord(hands), v.H, v.G, load),
 			detail:  fmt.Sprintf("Hunts between %s and %s. %s", gs.towns.GetByID(p.Ports[0]).GetName(), gs.towns.GetByID(p.Ports[1]).GetName(), p.wants())})
 	}
 	for _, q := range gs.quiet {
