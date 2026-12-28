@@ -57,8 +57,8 @@ func (gs *GameState) restoreSeaNotice() {
 func (gs *GameState) activeNotice() string {
 	if time.Since(gs.notice.shownAt) <= noticeDuration {
 		if gs.notice.discovery && gs.notice.atSea == "" {
-			if gs.nearWreckage() {
-				return "Your wreck · " + gs.discoveryHint("salvage")
+			if w := gs.wreckHere(); w != nil {
+				return w.label() + " · " + gs.discoveryHint("salvage")
 			}
 			if gs.nearbyChest() != nil {
 				return "Treasure ashore · " + gs.discoveryHint("dig")

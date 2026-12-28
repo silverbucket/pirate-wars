@@ -81,6 +81,7 @@ type GameState struct {
 	banked         int
 	debt           rescueDebt
 	wreckage       lostCargo
+	sunk           []lostCargo // What ships you sank left behind.
 	loss           lossPlan
 	order          fleetOrder
 	companyPage    companyPage
@@ -320,7 +321,7 @@ func (gs *GameState) worldTick() {
 		}
 		return
 	}
-	own := gs.nearWreckage()
+	from, own := gs.player.GetPos(), gs.nearWreckage()
 	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
 	if gs.retryDue != 0 {
@@ -328,6 +329,9 @@ func (gs *GameState) worldTick() {
 	}
 	if near == nil && gs.nearbyWreck() != nil || !own && gs.nearWreckage() {
 		gs.interrupt(Stop{Reason: stopArrival, Text: "Wreck alongside", discovery: true})
+	}
+	if !gs.resting() {
+		gs.gatherCrates(from)
 	}
 	gs.surveyAround(gs.player.GetPos())
 	gs.sightLights()
