@@ -28,6 +28,7 @@ These came from the owner directly. Don't reverse them without asking.
 | D14 | You can take any beaten ship, even one bigger than yours, and build a fleet. A skeleton crew can sail her to the nearest port for repairs. Playable first, balance later. This replaces the first rule, which asked for a full crew and a hero in command. |
 | D15 | The sea must not feel paired between two ports. Traders roam, letters lead somewhere new, and there is more than one pirate. |
 | D16 | Prices reach a port on the ships that saw them, and reports go stale. Always say whether a price is for buying or selling. |
+| D17 | You can found one village per career. It has no income and no management screen. You choose the flag it flies: a nation's, pirate or none. See [10](10-beach-village.md). |
 
 ## Proposals the owner has seen but not confirmed
 
@@ -139,4 +140,4 @@ The voyage is frozen during a battle. Quitting restarts the battle from its setu
 
 ## Not in this plan
 
-Multiplayer, owning towns, land campaigns, battles between fleets, and permanent stat bonuses between careers.
+Multiplayer, owning towns (apart from the one village in D17), land campaigns, battles between fleets, and permanent stat bonuses between careers.

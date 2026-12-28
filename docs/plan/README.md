@@ -20,6 +20,9 @@ You start small, trade and raid to grow a ship and crew, make friends and enemie
 | [06 World and people](06-world-people.md) | Nations, callings and personal relationships | WP-1 to WP-11 |
 | [07 Technical plan](07-technical.md) | Architecture, saves, tests and builds | TP-1 to TP-10 |
 | [08 The open sea](08-open-sea.md) | Roaming traders, carried news, more pirates, taking ships | OS-1 to OS-8 |
+| [09 The mutiny fight](09-mutiny-fight.md) | Fighting for your ship on deck | MU-3 |
+| [10 The beach village](10-beach-village.md) | Your old ship as a tavern, its people, its flag and its defence | BV-1 to BV-5 |
+| [Idea bank](ideas.md) | Pitched to the owner, not scheduled | |
 | [Evidence](evidence/README.md) | Measurements and prototype patches | |
 
 ## Next step
@@ -124,6 +127,12 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 64 | CA-10 | A world that remembers your last captain | CA-7, WP-9 | planned |
 | 65 | BD-8 | Drums | BD-7 | planned |
 | 66 | BD-9 | News that gets there first | BD-5, BD-6, WP-3 | planned |
+| | **Stage H · A place of your own.** The owner asked for this. BV-1 can start now and tests the idea. | | | |
+| 67 | BV-1 | Your old ship becomes a tavern on a hidden beach | – | planned |
+| 68 | BV-2 | The flag it flies, and who minds | BV-1 | planned |
+| 69 | BV-3 | Hold the beach against warships and take one | BV-1 | planned |
+| 70 | BV-4 | The village grows, and you can retire there | BV-3 | planned |
+| 71 | BV-5 | Headland guns, a harbour chain, a watchtower | BV-4 | planned |
 
 Status moves through *planned, building, playable, played, cut*. **Played** needs a person who didn't build it.
 
@@ -143,7 +152,7 @@ Keep the player tests in the documents. They're postponed, not cancelled.
 
 ### Where to stop
 
-75 steps is a lot, even in parallel. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
+81 steps is a lot, even in parallel. That's the biggest risk in this plan. Each stage is meant to be a good place to stop.
 
 - **Stage D is the first real version of the game.** If only stages A to D are ever finished, there's a complete small game: sail, trade, fight, lose, recover, buy a brig.
 - If stages E or F must shrink, keep ages, endings, one nation at a time and three named people.
