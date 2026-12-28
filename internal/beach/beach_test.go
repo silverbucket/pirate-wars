@@ -15,6 +15,7 @@ func bring(l *Landing, helm func(*Landing) float64) {
 }
 
 func TestLanding(t *testing.T) {
+	t.Parallel()
 	sound, struck := 0, 0
 	const tries = 300
 	for seed := range uint32(tries) {
@@ -52,6 +53,7 @@ func TestLanding(t *testing.T) {
 }
 
 func TestEverybodyCanBeReached(t *testing.T) {
+	t.Parallel()
 	for seed := range uint32(200) {
 		l := Approach(seed)
 		bring(l, (*Landing).Pilot)
@@ -70,6 +72,52 @@ func TestEverybodyCanBeReached(t *testing.T) {
 				t.Errorf("seed %d: driftwood at %+v can't be reached", seed, p)
 			}
 		}
+	}
+}
+
+// However badly she comes in, the save must load and everyone be in reach.
+func TestWildLandings(t *testing.T) {
+	t.Parallel()
+	for seed := range uint32(60) {
+		for i := range 27 {
+			wheel, sail := float64(i%9)/4-1, FullSail
+			if i >= 9 {
+				sail = HalfSail
+			}
+			l := Approach(seed)
+			l.Sail = sail
+			var rest Vec
+			bring(l, func(l *Landing) float64 {
+				if l.State == Sliding && rest == (Vec{}) {
+					rest = l.Rest()
+				}
+				if l.T > 60 || i >= 18 && l.Bow().Y > Shore(l.X)+160 { // off a rock at last, or straight in and then hard over
+					return l.Pilot()
+				}
+				return wheel
+			})
+			v := founded(seed)
+			v.At, v.Heading, v.Cracks = l.Vec, l.Heading, l.Cracks
+			if l.State != Ashore || !v.Valid() || rest != l.Vec {
+				t.Fatalf("seed %d, wheel %v, sail %d: state %v at %+v, foreseen at %+v", seed, wheel, sail, l.State, l.Vec, rest)
+			}
+			g := Lay(l.Vec, l.Heading)
+			from := g.Clear(g.Boat)
+			for name, p := range map[string]Vec{"Mags": {g.Door.X, g.Door.Y + 15}, "door": g.Door, "fire": g.Fire, "patch": g.Patch, "lookout": g.Lookout, "far": g.Far, "mound": g.Mound} {
+				if to := g.Clear(p); g.within(to, 1) || len(g.Route(from, to)) == 0 {
+					t.Errorf("seed %d, wheel %v, sail %d: no way to %s at %+v from %+v, ship %+v heading %.2f", seed, wheel, sail, name, to, from, l.Vec, l.Heading)
+				}
+			}
+		}
+	}
+}
+
+func TestDamagedVillages(t *testing.T) {
+	blank, alone := founded(1), founded(1)
+	blank.Ship = "  "
+	alone.Visits, alone.Story = 1, []Happening{{Beat: "hut", Visit: 1, Settled: 1, Alone: true}}
+	if blank.Valid() || alone.Valid() || !founded(1).Valid() {
+		t.Error("a damaged village must be turned away, and a sound one let in")
 	}
 }
 

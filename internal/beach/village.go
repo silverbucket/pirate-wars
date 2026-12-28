@@ -67,14 +67,14 @@ type Facts struct {
 }
 
 func (v *Village) Valid() bool {
-	if v.Ship == "" || v.Cracks < 0 || v.Cracks > MaxCrack || v.Visits < 0 ||
+	if strings.TrimSpace(v.Ship) == "" || v.Cracks < 0 || v.Cracks > MaxCrack || v.Visits < 0 ||
 		!(v.At.X >= 0 && v.At.X <= Width && v.At.Y >= 0 && v.At.Y <= Width) || !(v.Heading >= -4 && v.Heading <= 4) {
 		return false
 	}
 	seen := map[string]bool{}
 	for _, h := range v.Story {
 		b := beatByID(h.Beat)
-		if b == nil || seen[h.Beat] || h.Visit < 1 || h.Visit > v.Visits || h.Settled > v.Visits || h.Pick != "" && b.choice(h.Pick) == nil {
+		if b == nil || seen[h.Beat] || h.Visit < 1 || h.Visit > v.Visits || h.Settled > v.Visits || h.Pick != "" && b.choice(h.Pick) == nil || h.Alone && b.ask == nil {
 			return false
 		}
 		seen[h.Beat] = true

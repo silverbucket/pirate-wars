@@ -123,6 +123,7 @@ func (p *playthrough) Update() error {
 		if b := p.beach; b != nil && b.state == beachRunIn {
 			b.paused, b.wheel = false, b.land.Pilot()
 			p.advanceBeach(ebiten.TPS())
+			b.paused = b.state == beachRunIn // the game itself mustn't move her too
 			return nil
 		}
 	case "until":

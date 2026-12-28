@@ -292,7 +292,7 @@ func (gs *GameState) leftOldShip(p *prizeShip) {
 // back at the helm with her in sight and nobody after you.
 func (gs *GameState) askOldShip() {
 	s := &gs.oldShip
-	if s.Asked || s.ID == "" || ViewType != world.ViewTypeMainMap || gs.paused || gs.inScene() || gs.resting() || gs.months.remaining > 0 {
+	if s.Asked || s.ID == "" || ViewType != world.ViewTypeMainMap || gs.paused || gs.inScene() || gs.resting() || gs.months.remaining > 0 || !gs.manual() {
 		return
 	}
 	p := gs.prizeByID(s.ID)

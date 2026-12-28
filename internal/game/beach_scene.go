@@ -510,9 +510,7 @@ func (b *beachScene) runIn(gs *GameState, d float64) {
 				b.village = &gs.tavern.Village
 			}
 			b.facts = beach.Facts{Captain: firstName(gs.company.Captain)}
-		}
-		if b.village != nil {
-			b.village.At, b.village.Heading, b.village.Cracks = l.Vec, l.Heading, l.Cracks
+			b.village.At, b.village.Heading, b.village.Cracks = l.Rest(), l.Heading, l.Cracks
 		}
 	}
 	if want := max(0, l.Y-beach.View*.72); b.cam != want {
@@ -569,6 +567,10 @@ func (b *beachScene) stroll(d float64) {
 	gone := beach.Dist(from, you.Vec)
 	you.walk, you.moved = you.walk+gone*.16, gone > .05
 	for _, f := range b.folk {
+		if f.who == b.talking && beach.Dist(f.Vec, you.Vec) < earshot+16 {
+			f.moved = false // they finish what they're telling you first
+			continue
+		}
 		was := f.Vec
 		f.Vec, f.moved = toward(f.Vec, f.home, 58*d)
 		if far := beach.Dist(f.Vec, you.Vec); far < 27 && far < beach.Dist(was, you.Vec) {
@@ -595,7 +597,7 @@ func (b *beachScene) stroll(d float64) {
 			near = f
 		}
 	}
-	if f := b.person(b.talking); f != nil && beach.Dist(f.Vec, you.Vec) < earshot+16 && (near == nil && f.moved || near == f || near != nil && beach.Dist(near.Vec, you.Vec) > beach.Dist(f.Vec, you.Vec)-9) {
+	if f := b.person(b.talking); f != nil && beach.Dist(f.Vec, you.Vec) < earshot+16 && near != nil && (near == f || beach.Dist(near.Vec, you.Vec) > beach.Dist(f.Vec, you.Vec)-9) {
 		return
 	}
 	switch {

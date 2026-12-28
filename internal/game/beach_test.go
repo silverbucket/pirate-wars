@@ -113,17 +113,75 @@ func sailTo(t testing.TB, gs *GameState, site common.Coordinates) {
 
 // Every chart must have somewhere to put her, not too far from where you start.
 func TestQuietBeaches(t *testing.T) {
-	t.Parallel()
-	for seed := range uint64(12) {
-		t.Run("", func(t *testing.T) {
-			t.Parallel()
-			gs := newVoyage(zap.NewNop().Sugar(), seed+1)
-			at, ok := gs.nearestQuietBeach()
-			if !ok || !gs.quietBeach(at) {
-				t.Fatalf("chart %d has no quiet beach", seed+1)
+	for seed := range uint64(12) { // one at a time, since they share the last chart
+		gs := newVoyage(zap.NewNop().Sugar(), seed+1)
+		at, ok := gs.nearestQuietBeach()
+		if !ok || !gs.quietBeach(at) {
+			t.Fatalf("chart %d has no quiet beach", seed+1)
+		}
+		t.Logf("chart %d: nearest quiet beach is %s", seed+1, tileBearing(gs.player.GetPos(), at))
+	}
+}
+
+// Whoever you turn down still gets to answer you before they walk off.
+func TestTheyAnswerBeforeTheyGo(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	for _, key := range []string{"1", "2"} {
+		for _, who := range []beach.Who{beach.Mags, beach.Tobias} {
+			gs := newVoyage(zap.NewNop().Sugar(), 42)
+			gs.practiseBeach()
+			gs.handleKeyPress("Enter")
+			playBeach(gs, true, nil)
+			gs.handleKeyPress("B")
+			gs.handleKeyPress("Enter")
+			walkTo(gs, who)
+			for gs.beach.more() {
+				gs.handleKeyPress("Enter")
 			}
-			t.Logf("chart %d: nearest quiet beach is %s", seed+1, tileBearing(gs.player.GetPos(), at))
-		})
+			gs.handleKeyPress(key)
+			for range 60 * 4 {
+				gs.advanceBeach(60)
+			}
+			if b := gs.beach; b.talking != who || len(b.pages) == 0 || b.village.Open() != nil {
+				t.Errorf("answer %s: %q is talking, not %s", key, b.talking, who)
+			}
+			strollTo(gs, gs.beach.ground.Boat)
+			if gs.beach.talking == who {
+				t.Errorf("answer %s: %s never stops talking", key, who)
+			}
+		}
+	}
+}
+
+// She counts from the moment she touches, so a save made then must hold the
+// place where she comes to rest.
+func TestSaveWhileSheSlides(t *testing.T) {
+	old := ViewType
+	defer func() { ViewType = old }()
+	gs, p := besideBeach(t, 42)
+	gs.sceneAge = 1000
+	gs.chooseScene(0)
+	site, _ := gs.markedBeach()
+	sailTo(t, gs, site)
+	gs.handleKeyPress("Enter")
+	gs.handleKeyPress("Enter")
+	b := gs.beach
+	for range 60 * 90 {
+		if gs.tavern != nil {
+			break
+		}
+		b.wheel = b.land.Pilot()
+		gs.advanceBeach(60)
+	}
+	if gs.tavern == nil || b.land.State != beach.Sliding {
+		t.Fatalf("the %s never touched", p.Name)
+	}
+	saved := reloaded(t, gs).tavern.Village.At
+	ViewType = world.ViewTypeBeach
+	playBeach(gs, true, nil)
+	if b.land.State != beach.Ashore || saved != b.land.Vec {
+		t.Errorf("saved at %+v, but she came to rest at %+v", saved, b.land.Vec)
 	}
 }
 

@@ -31,7 +31,7 @@ Once you own a ship besides the one you sail, an officer asks what will become o
 **What BV-1 built:**
 
 - The officer asks once a career, at the helm, after you move to another ship. You can also press **Enter** beside any quiet beach while you own a spare ship. Every one of 12 charts tested has one within 21 tiles of the start.
-- Four hands stay behind for good. They become Mags, Nan, Tobias and Pip. Her cargo comes aboard your ship, as much as fits.
+- Four hands stay behind for good. They become Mags, Nan, Tobias and Pip. Her cargo comes aboard your ship, and all of it must fit before you can start in.
 - You see the price before you start in. You can turn away for nothing until she touches the sand.
 - A cracked ship is no weaker, because nothing attacks yet. The first storm comes in through the hole and the people patch it.
 - Something changes each time you come back after a month or more. There are 13 happenings. Two of them are quarrels you settle, and both answers leave somebody sore. If you leave without answering, they settle it themselves.

@@ -88,7 +88,8 @@ func Approach(seed uint32) *Landing {
 		gap = max(210, min(690, gap+(r.Float64()-.5)*340))
 		y := 880 - float64(i)*165
 		for range 3 {
-			at := Rock{Vec{X: 130 + 640*r.Float64(), Y: y + 50*(r.Float64()-.5)}, 13 + 11*r.Float64()}
+			// Room to pass at both ends of the bay, or a rock there could pin her.
+			at := Rock{Vec{X: 205 + 490*r.Float64(), Y: y + 50*(r.Float64()-.5)}, 13 + 11*r.Float64()}
 			// She must fit between any two, or she could wedge there.
 			tight := slices.ContainsFunc(l.Rocks, func(k Rock) bool { return Dist(k.Vec, at.Vec) < k.R+at.R+104 })
 			if math.Abs(at.X-gap) > 112+at.R && !tight {
@@ -108,6 +109,19 @@ func (l *Landing) Bow() Vec { return ahead(l.Vec, l.Heading, Half) }
 // TooFast is whether she'd crack if she touched now.
 func (l *Landing) TooFast() bool { return l.Speed > Limit }
 
+// inBay keeps her clear of both ends of the beach, however she comes in.
+func inBay(x float64) float64 { return max(140, min(Width-140, x)) }
+
+// Rest is where she'll lie once she has touched. Save this, not where she is
+// halfway up the sand.
+func (l *Landing) Rest() Vec {
+	end := *l
+	for end.State != Sailing && end.State != Ashore {
+		end.Step(0)
+	}
+	return end.Vec
+}
+
 // Step moves her on. Wheel runs from -1 for left to 1 for right. It reports
 // whether she struck something in this step.
 func (l *Landing) Step(wheel float64) bool {
@@ -121,6 +135,7 @@ func (l *Landing) Step(wheel float64) bool {
 		l.left -= d
 		l.Speed *= math.Exp(-.9 * Step)
 		l.Vec = ahead(l.Vec, l.Heading, d)
+		l.X = inBay(l.X)
 		if l.left <= 0 || l.Bow().Y < Jungle+14 {
 			l.Speed, l.State = 0, Hauling
 		}
@@ -140,7 +155,7 @@ func (l *Landing) sail(wheel float64) bool {
 	l.Heading += l.Helm * .72 * Step * min(1, l.Speed/34)
 	l.Heading = max(-1.35, min(1.35, l.Heading)) // she won't turn back out to sea
 	l.Vec = ahead(l.Vec, l.Heading, l.Speed*Step)
-	l.X = max(140, min(Width-140, l.X+l.Wind*Step))
+	l.X = inBay(l.X + l.Wind*Step)
 	for i := range l.Rocks {
 		k := &l.Rocks[i]
 		for _, along := range []float64{Half * .8, Half * .3, -Half * .3, -Half * .8} {
@@ -152,7 +167,7 @@ func (l *Landing) sail(wheel float64) bool {
 			push := k.R + Beam*.6 - d
 			l.X += (at.X - k.X) / max(1, d) * push
 			l.Y += (at.Y - k.Y) / max(1, d) * push
-			if l.X < k.X { // her bow swings off it, so she can't hang there
+			if (l.X < k.X) == (along > 0) { // the end that hit swings off it, so she can't hang there
 				l.Heading -= 1.1 * Step
 			} else {
 				l.Heading += 1.1 * Step

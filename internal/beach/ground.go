@@ -68,6 +68,24 @@ func (g *Ground) Clear(p Vec) Vec {
 		along, across = along*k, across*k
 		p = Vec{g.Ship.X + along*sin + across*cos, g.Ship.Y - along*cos + across*sin}
 	}
+	if p = onSand(p); !g.within(p, 1) {
+		return p
+	}
+	// The sea or the jungle pushed them back into her. Take the nearest dry
+	// spot beside her.
+	best, near := p, math.Inf(1)
+	for i := range 72 {
+		s, c := math.Sincos(float64(i) * math.Pi / 36)
+		along, across := c*(Half+7)*1.02, s*(Beam+6)*1.02
+		q := onSand(Vec{g.Ship.X + along*sin + across*cos, g.Ship.Y - along*cos + across*sin})
+		if d := Dist(p, q); d < near && !g.within(q, 1) {
+			best, near = q, d
+		}
+	}
+	return best
+}
+
+func onSand(p Vec) Vec {
 	p.X = max(14, min(Width-14, p.X))
 	p.Y = max(Jungle+12, min(Shore(p.X)-3, p.Y))
 	return p
