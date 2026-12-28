@@ -386,7 +386,7 @@ will do: when one is alongside and you own a second ship, the button says
 **Beach her**. Press **Enter** and you see what it costs. You can still turn
 away with **Esc** until she touches the sand.
 
-<img src="screenshots/beach-landing.jpg" width="640" alt="A sloop under half sail nears the sand between rocks">
+<img src="screenshots/beach-landing.jpg" width="640" alt="A sloop touches the sand, slowly enough to land safely">
 
 * Steer her in with **A/D** or the arrows, or hold the pointer where you want
   her to go. **1**, **2** and **3** set her sails.

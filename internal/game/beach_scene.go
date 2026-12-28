@@ -571,6 +571,9 @@ func (b *beachScene) stroll(d float64) {
 	for _, f := range b.folk {
 		was := f.Vec
 		f.Vec, f.moved = toward(f.Vec, f.home, 58*d)
+		if far := beach.Dist(f.Vec, you.Vec); far < 27 && far < beach.Dist(was, you.Vec) {
+			f.Vec, f.moved = was, false // they stop beside you, not on top of you
+		}
 		f.walk += beach.Dist(was, f.Vec) * .18
 	}
 	if b.village.Visits == 0 && !b.village.Lit {
@@ -592,7 +595,7 @@ func (b *beachScene) stroll(d float64) {
 			near = f
 		}
 	}
-	if f := b.person(b.talking); f != nil && beach.Dist(f.Vec, you.Vec) < earshot+16 && near != nil && (near == f || beach.Dist(near.Vec, you.Vec) > beach.Dist(f.Vec, you.Vec)-9) {
+	if f := b.person(b.talking); f != nil && beach.Dist(f.Vec, you.Vec) < earshot+16 && (near == nil && f.moved || near == f || near != nil && beach.Dist(near.Vec, you.Vec) > beach.Dist(f.Vec, you.Vec)-9) {
 		return
 	}
 	switch {

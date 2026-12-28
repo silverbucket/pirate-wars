@@ -89,7 +89,8 @@ func besideBeach(t testing.TB, seed uint64) (*GameState, *prizeShip) {
 	if gs.inScene() {
 		t.Fatal("the officer must wait until you're back at the helm")
 	}
-	gs.askOldShip()
+	ViewType, gs.paused = world.ViewTypeMainMap, false
+	gs.processTick()
 	return gs, p
 }
 
@@ -220,6 +221,12 @@ func TestTavern(t *testing.T) {
 	gs.handleKeyPress("2")
 	if v := &gs.tavern.Village; !v.Look().Keel || v.Sore(beach.Mags) == "" {
 		t.Fatalf("giving Tobias the ground left %+v", v.Story)
+	}
+	for range 60 * 3 { // he walks over to his boat, still talking
+		gs.advanceBeach(60)
+	}
+	if b := gs.beach; b.talking != beach.Tobias || len(b.pages) == 0 || beach.Dist(b.person(beach.Tobias).Vec, b.you.Vec) < 20 {
+		t.Errorf("after your answer %q is talking, and Tobias stands at %v with you at %v", b.talking, b.person(beach.Tobias).Vec, b.you.Vec)
 	}
 	var log []string
 	for _, e := range gs.history {
