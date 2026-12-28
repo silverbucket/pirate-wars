@@ -1084,7 +1084,7 @@ func sidesLine(c mutiny.Crew, below int, lead string) string {
 	s := c.Sides()
 	with := slices.Clone(c.Friends)
 	if s.With > 0 || len(with) == 0 {
-		with = append(with, countHands(s.With))
+		with = append(with, handCount(s.With))
 	}
 	if len(with) == 1 && s.With == 0 {
 		with[0] = "Nobody"
@@ -1096,20 +1096,20 @@ func sidesLine(c mutiny.Crew, below int, lead string) string {
 	if len(with) == 1 && (s.With == 0 || s.With == 1) {
 		stand = " stands with you. "
 	}
-	line := list(with) + stand + countHands(s.Against)
+	line := list(with) + stand + handCount(s.Against)
 	if s.Against == 1 {
 		line += " stands with " + lead + "."
 	} else {
 		line += " stand with " + lead + "."
 	}
 	if s.Waiting > 0 {
-		line += " " + countHands(s.Waiting) + " wait to see who wins."
+		line += " " + handCount(s.Waiting) + " wait to see who wins."
 		if s.Waiting == 1 {
 			line = strings.Replace(line, " wait to", " waits to", 1)
 		}
 	}
 	if below > 0 {
-		line += " The other " + countHands(below) + " stay below."
+		line += " The other " + handCount(below) + " stay below."
 	}
 	return line
 }

@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"strings"
 
 	"pirate-wars/internal/mutiny"
@@ -189,7 +190,11 @@ func (b *brawl) burst(at mutiny.Vec, n int, ink color.NRGBA, speed float64) {
 	}
 }
 
+// sound plays each kind of noise once in an update, however many people make it.
 func (b *brawl) sound(name string, gain float64) {
+	if slices.ContainsFunc(b.sounds, func(s brawlSound) bool { return s.name == name }) {
+		return
+	}
 	b.sounds = append(b.sounds, brawlSound{name, gain})
 }
 
@@ -787,11 +792,11 @@ func (b *brawl) lastPage(gs *GameState) brawlPage {
 	case b.leader != nil:
 		add(b.leader.Name + " is put off in the ship’s boat and leaves your crew.")
 	case b.gone:
-		add("The ringleader is put off in the ship’s boat. You have " + countHands(gs.company.Hands) + " now.")
+		add("The ringleader is put off in the ship’s boat. You have " + handCount(gs.company.Hands) + " now.")
 	}
 	var hurt []string
 	if b.wounded > 0 {
-		hurt = append(hurt, countHands(b.wounded)+" wounded")
+		hurt = append(hurt, handCount(b.wounded)+" wounded")
 	}
 	for i, h := range b.friends {
 		if m := b.friendAt(i); !m.Up() && !m.Gone {
@@ -820,7 +825,7 @@ func (b *brawl) stood() string {
 	}
 	who := s.names
 	if s.hands > 0 {
-		who = append(who, countHands(s.hands))
+		who = append(who, handCount(s.hands))
 	}
 	if len(s.names)+s.hands == 1 {
 		return who[0] + " was still standing, and gave up to save your life."

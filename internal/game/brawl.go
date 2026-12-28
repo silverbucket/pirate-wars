@@ -371,7 +371,7 @@ func (gs *GameState) settleBrawl() {
 	b.wounded = min((b.handsDown()+3)/4, c.readyHands()-1)
 	c.Wounded += b.wounded
 	if b.wounded > 0 {
-		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s wounded in the mutiny", countHands(b.wounded)))})
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s wounded in the mutiny", handCount(b.wounded)))})
 	}
 	if f.You.HP <= mutiny.BadlyOff {
 		gs.hurtInBattle(captainID, officerHurt)
@@ -413,7 +413,7 @@ func (gs *GameState) dismissMutineer() {
 	gs.record(logEntry{Event: logEvent(h.Name + " left your crew after the mutiny")})
 }
 
-func countHands(n int) string {
+func handCount(n int) string {
 	if n == 1 {
 		return "1 hand"
 	}
