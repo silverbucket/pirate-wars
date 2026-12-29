@@ -20,7 +20,7 @@ func pilotShots(dir string) []shotSpec {
 		{name: "cf-2-french", setup: visit(true, "M", "Down", "B", "Escape", "W")},
 		{name: "cf-2-passage", setup: func(gs *GameState) {
 			visit(false, "M", "Down", "Down", "B", "B", "B", "B", "Escape", "W")(gs)
-			press(gs, "2")
+			press(gs, "Tab", "Tab", "Enter")
 		}},
 		{name: "cf-2-landing", setup: func(gs *GameState) {
 			pilotSail(gs)

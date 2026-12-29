@@ -21,12 +21,16 @@ func TestCommissionCoversOnlyOneRivalDemand(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	keys("Enter", "F", "C")
+	keys("Enter", "F")
+	touch(t, gs, "Accept")
 	if gs.commission != "" {
 		t.Fatal("neutral captain received a letter of marque")
 	}
 	gs.changeStanding("English", 20)
-	keys("C", "C", "Escape", "Escape")
+	gs.refreshActionBar()
+	touch(t, gs, "Accept")
+	gs.takeCommission()
+	keys("Escape", "Escape")
 	if gs.commission != "English" || gs.standing("English").Score != 20 {
 		t.Fatal("letter should be free at +20")
 	}

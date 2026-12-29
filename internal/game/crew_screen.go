@@ -605,18 +605,6 @@ func (gs *GameState) crewChoice(i int) {
 		if i < 2 {
 			gs.chooseHelmPerk([...]helmPerk{fullSailPerk, halfSailPerk}[i])
 		}
-	case supperPage:
-		if i < 2 {
-			gs.shareSupper([...]supperChoice{privateTable, crewFeast}[i])
-		}
-	case talkPage:
-		if i < 2 {
-			gs.replyAfterWatch([...]personalReply{partners, closeFriends}[i])
-		}
-	case homecomingPage:
-		if i < 2 {
-			gs.finishHomecoming([...]homecomingChoice{personalLegacy, publicLegacy}[i])
-		}
 	}
 }
 

@@ -23,7 +23,10 @@ func letterCrossing(t *testing.T) *GameState {
 
 func TestPrizeProofOutlivesShip(t *testing.T) {
 	gs := letterCrossing(t)
-	press(gs, "Enter", "F", "B", "C", "Escape", "Escape", "H", "D")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Take bounty")
+	touch(t, gs, "Accept")
+	press(gs, "Escape", "Escape", "H", "D")
 	if gs.commission != "" || gs.papers.Serial != 1 || gs.standing("French").Score != -40 || len(gs.papers.Receipts) != 1 || gs.papers.Receipts[0].Taken {
 		t.Fatal(gs.papers)
 	}
@@ -50,7 +53,10 @@ func TestPrizeProofOutlivesShip(t *testing.T) {
 
 func TestReturnAndReleasePapers(t *testing.T) {
 	gs := letterCrossing(t)
-	press(gs, "Enter", "F", "C", "R", "C")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Accept")
+	touch(t, gs, "Return")
+	touch(t, gs, "Accept")
 	if gs.papers.Serial != 2 || gs.standing("French").Score != -50 || !gs.licensed("French") || gs.licensed("Dutch") {
 		t.Fatal(gs.papers)
 	}

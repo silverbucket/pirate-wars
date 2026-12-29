@@ -228,7 +228,7 @@ func (gs *GameState) defeatPage() scenePage {
 			{label: "IN THE PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "THE VOYAGE", value: economy.Span(max(1, gs.clock.CurrentTick()))},
 		},
-		choices: []sceneChoice{
+		numbered: true, choices: []sceneChoice{
 			{id: "load", label: "Go back to your last save", note: "As this battle began", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
 			{id: "harbour", label: "Go back to your last harbour", note: "As you left port", disabled: noSave, stay: true, do: func() { gs.returnToHarbour("2") }},
 			{id: "rescue", label: "Keep this captain", note: "See the terms for a new ship", stay: true, do: func() { gs.loss = gs.battleLoss(r); gs.scene = scene{}; ViewType = world.ViewTypeLoss }},
@@ -366,8 +366,8 @@ func (gs *GameState) victoryPage() scenePage {
 		}
 		return scenePage{
 			art: eveningDeck, kicker: strings.ToUpper(r.Flag + " merchant   ·   " + r.Place), title: title,
-			lines:   lines,
-			choices: gs.prizeChoices(ship),
+			lines:    lines,
+			numbered: true, choices: gs.prizeChoices(ship),
 		}
 	}
 	p := scenePage{art: wheelAndSail, kicker: strings.ToUpper(r.Place)}

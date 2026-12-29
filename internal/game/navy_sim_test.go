@@ -14,7 +14,7 @@ func TestNavalTraffic(t *testing.T) {
 	keepView(t)
 	gs := newVoyage(zap.NewNop().Sugar(), 6)
 	sloopsOnly(t, gs) // Crane leaves bigger ships alone.
-	gs.passMonths(10*economy.MonthsPerYear, "Watch the shipping lanes")
+	gs.passMonths(14*economy.MonthsPerYear, "Watch the shipping lanes")
 	away := 0
 	escorted := map[string]bool{}
 	for gs.months.remaining > 0 {
@@ -50,7 +50,7 @@ func TestNavalTraffic(t *testing.T) {
 			t.Fatalf("tick %d: stale escort %q", tick, n.Escort)
 		}
 		flag := port.GetFlag()
-		if flag != trader.GetFlag() && partnerFlag(flag, gs.month()) != trader.GetFlag() {
+		if flag != trader.GetFlag() && gs.WarState(flag).Partner != trader.GetFlag() {
 			t.Fatalf("tick %d: %s still escorts %s", tick, flag, trader.GetFlag())
 		}
 		if flag == "Dutch" {

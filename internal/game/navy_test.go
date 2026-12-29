@@ -11,7 +11,7 @@ import (
 )
 
 // The same English station, Spanish ally and loaded flagship on either
-// side of the September change. Crane is already on an intercept.
+// side of the March treaty. Crane is already on an intercept.
 func navyCrossing(t *testing.T) *GameState {
 	t.Helper()
 	keepView(t)
@@ -23,7 +23,9 @@ func navyCrossing(t *testing.T) *GameState {
 	g.player.SetSail(sailing.SailFurled)
 	g.hold.Cargo.Add(economy.GoodRum, 12)
 	g.changeStanding("Spanish", 60)
-	g.clock = economy.ClockAt(6*economy.TicksPerMonth - 1)
+	advanceTreaties(g, 11)
+	g.diplomacy.Channel.Relief = true // Only the French owe direct truce cover.
+	g.clock = economy.ClockAt(12*economy.TicksPerMonth - 1)
 	p := g.pirate
 	p.Ship.SetPos(at(115, 17))
 	p.Mode, p.Target, p.Seen, p.Heading = "close", g.player.GetID(), g.player.GetPos(), g.player.GetFacing()
@@ -66,7 +68,7 @@ func TestNavalAllianceTurnsCrane(t *testing.T) {
 func TestNavyDoesNotJoinDuelOrHelpHostileShip(t *testing.T) {
 	g := navyCrossing(t)
 	g.changeStanding("English", -50)
-	g.clock.Tick()
+	g.calendarAndMarkets()
 	g.navyTick()
 	if g.navy != nil {
 		t.Fatal("hostile station intervened")
@@ -92,7 +94,7 @@ func TestNavyProtectsTraderAtSignal(t *testing.T) {
 	if g.navy == nil || g.navy.Escort != n.GetID() || n.TraderAmount() != 8 || p.Target != "" {
 		t.Fatal("protected trader robbed")
 	}
-	g.clock.Tick()
+	g.calendarAndMarkets()
 	g.navyTick()
 	if g.navy != nil && g.navy.Escort != "" {
 		t.Fatal("obsolete alliance retained")
@@ -111,7 +113,7 @@ func TestNavyReplacesSameTickWarning(t *testing.T) {
 
 func TestNavyWitnessWithdrawsEscort(t *testing.T) {
 	g := navyCrossing(t)
-	g.clock.Tick()
+	g.calendarAndMarkets()
 	g.navyTick()
 	station := g.navy.Station
 	n := stageShipment(t, g, g.towns.GetByID(station), at(112, 18), "Spanish", economy.GoodCloth, 8)

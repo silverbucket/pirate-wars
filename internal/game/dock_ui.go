@@ -565,14 +565,15 @@ func (gs *GameState) buyFineSails() {
 
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
+	gs.audience = 0
+	if p == dockPageFlags {
+		gs.dockFocus = p
+	}
 	gs.dockPage, gs.soldFitting = p, ship.NoFitting
 	if p == dockPageMerchant {
 		gs.checkMerchantPassage()
 	}
 	if p == dockPageMenu {
-		if gs.dockFocus == dockPageMenu && gs.job.accepted && gs.markedLead.TownID == gs.job.destination {
-			gs.dockFocus = dockPageRecruit
-		}
 		gs.estimateLetter()
 	}
 	if p == dockPageStores {
@@ -624,7 +625,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.readPost()
 	gs.cashPilotBill()
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
-	gs.dockFocus = dockPageMenu
+	gs.dockFocus = gs.arrivalFocus()
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0
 	gs.merchantQty = 1

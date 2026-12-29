@@ -16,8 +16,8 @@ Everything the game does today, with the keys to do it. New here? Start with the
 ## Overview
 
 Press **Enter** at the title to begin a career. Your first one starts at
-Moon Key with a choice of three pasts, a short quay and a word from Hailey.
-Pages and sea controls appear as you need them. Press **E** or tap **More**
+the first port with a choice of three pasts, a short quay and a word from Hailey.
+Pages and sea controls appear as you need them. Press **E** or tap **Explore town**
 on the quay to see every page at once. A career counts as begun when you
 take command, and later ones open the full captain screen.
 
@@ -30,6 +30,11 @@ own sea from the start. The clock stays stopped until you choose a voyage.
 
 Look for the harbour name above your ship. Press **Enter** to visit the port or **W** to set sail. If the chart has no clear harbour exit, you start underway in open water. You sail by wind, trade between towns, and
 examine or hail the ships you meet.
+
+Point at a sign in town to hear what your crew knows about the place.
+Click to visit, or move between signs with the arrows and press **Enter**.
+The Post House (**L**) lets you read a letter offer before you accept it.
+In conversations, click a reply or select it with **Tab** and press **Enter**.
 
 The window opens as large as the desktop allows, and you can resize it. The
 controls keep their size and the extra room shows more sea, from 16×11 tiles
@@ -76,7 +81,7 @@ Check the captain’s log for the result.
 
 The trader and nearby captains who see both ships carry word of your
 demand. A survivor can tell the next port, where other ships pick up the
-story. Check **Flags (F)** in port to see whether the latest demand has
+story. Open **Standing and terms (L)** in the **Port Office (F)** to see whether the latest demand has
 reached it. The log **(G)** names the witness. The first filing adds 10 infamy for an
 unlicensed demand. The trader’s flag takes 12 standing when it hears.
 An attack adds 20 infamy on filing and costs 18 standing on receipt.
@@ -96,15 +101,18 @@ you wronged still remember.
 
 ### Taking sides
 
-In port, open **Flags (F)**. England fights France and the Dutch fight
-Spain. Each front has four months of war and two of truce. Defensive
-partners change every six months. The Pirate league stays neutral.
+Open the **Port Office (F)** to hear the local government's offer. England
+and France start at war. Spain and the Dutch start at peace. The Pirate
+league stays neutral. Peace talks begin after a year of war. If talks fail,
+the two sides try again six months later. A war can last three years.
+A truce lasts at least six months. Watch the log for two months’ warning
+before fighting starts again.
 
-* **B** takes a 10g bounty on the posted shipment. You still risk infamy.
+* Choose a bounty to earn 10g for the posted shipment. You still risk infamy.
   Take the prize before unloading or truce, then return to that port.
-* **C** signs a free letter of marque at +20 standing during war. Signing
-  costs 10 standing with the named enemy immediately. **R** returns the
-  letter at an open port. Truce suspends it until war resumes.
+* At +20 standing during war, you can sign a free letter of marque. Signing
+  costs 10 standing with the named enemy immediately. Return the letter
+  at an open Port Office. Truce suspends it until war resumes.
 * Your flagship and sloop share one licensed demand against that enemy.
   Even a refusal spends it. The demand incurs no infamy. Force still does.
   Attack the issuer and the letter is void.
@@ -112,11 +120,22 @@ partners change every six months. The Pirate league stays neutral.
   flag for +10 standing. This can pay alongside a bounty. Three proven
   prizes or rescues and +60 standing earn the title Harbour Protector.
 
+You can help end a war at the next talks. England wants proof that you
+seized French powder under licence. Spain accepts proof of any licensed
+Dutch prize. France needs three crates of legal cloth at the port named
+by the official in the six months before talks. Rescue a Dutch merchant
+to help the Dutch. The navy you helped will protect you during the truce.
+
+In the six months before talks you can offer to broker peace. You need +20
+standing on both sides and no outstanding letter or unearned bounty on that front.
+Spare both sides’ traders until talks to earn protection from both navies.
+
 ### Sailing for help
 
 Look for the anchor pennant. At +60 standing, a state and its current
 defensive partner can send a ship to your aid. A hostile harbour will
-still turn you away. Check **Flags (F)** for the next alliance change.
+still turn you away. Check **Standing and terms (L)** at the **Port Office (F)**
+for the current partners. They change when England and France make peace.
 
 When a pirate gives chase, steer towards a friendly harbour. The watch needs
 a clear view of both ships within nine tiles of its station and a free
@@ -136,8 +155,8 @@ ports, and only once until you make peace. The ship chasing you has a red ring
 and an arrow pointing at you. Get nine tiles away, or stay clear for about a
 week, and it gives up and sails home.
 
-If it catches you, **1** gives up everything in your hold and half your gold, and
-they let you go. **2** fights. They have 16 trained hands, so expect to lose.
+If it catches you, you can give up your cargo and half your gold to go free.
+You can also fight. They have 16 trained hands, so expect to lose.
 Fighting adds 20 infamy and costs 18 standing with their nation, even if you win.
 If you lose, they take your ship.
 
@@ -166,8 +185,8 @@ Customs look once on each visit. After that, sell or smuggle what you like until
 you leave.
 
 If they catch you, they keep every stolen crate aboard. If you were smuggling,
-they keep those three crates too. **1** pays a fine of 8g, adds 10 infamy and costs 8 standing with that
-nation. **2** bribes them 16g and nobody reports you. After you try a deal with
+they keep those three crates too. Paying the 8g fine adds 10 infamy and costs 8 standing with that
+nation. A 16g bribe keeps them quiet. After you try a deal with
 the stranger, they stay away from that port for three months.
 
 ### Safe passage
@@ -478,7 +497,7 @@ away with **Esc** until she touches the sand.
   hole.
 * Walk with **WASD**, the arrows or a click. Go close to people to hear them.
   **Enter** hears more. Sometimes two of them want you to settle something.
-  Press **1** or **2** and see what each answer costs.
+  Read what each answer costs. Click your reply or use **Tab** and **Enter**.
 * **B** goes back aboard. Come back after a month or more and something will
   have changed.
 
@@ -595,7 +614,7 @@ sloop leaves your goods aboard and logs distinct merchants within
 Three or more sightings earn the officer 1 XP. A quiet route can cost
 more than it pays. Recall before arrival forfeits the payment and XP.
 
-For a licensed raid, take a letter of marque in Flags, then choose
+For a licensed raid, sign a letter of marque at the Port Office, then choose
 **A** in Fleet and dispatch with **D**. The officer makes one demand
 on a rival shipment within eight tiles. The sloop skips protected
 ships, former companions, your bounty and your pursuit target.
@@ -847,7 +866,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `M` | Open the chart at sea or visit the merchant in port |
 | `Space` | Pause or resume sailing |
 | `8` | Toggle 8× travel in clear water. Steering restores normal speed. |
-| `F` | Cycle travel time through 1×, 2×, 4× and 8× |
+| `F` | Cycle travel speed at sea. Visit the Port Office in town. |
 | `N` | Set or resume a course at sea or from the chart |
 | `B` | Cycle Passage, Avoid and Hunt at sea or on the chart |
 | `R` | Toggle 64× time on a crewed course |
@@ -924,8 +943,8 @@ At sea your face is beside the date. Your portrait always has a gold frame.
 Open an officer’s page from the crew screen (**K**) to follow what they
 want. **Space** shares supper, talks or settles their homecoming when the
 time comes. For the homecoming, return to their recruiting port, or any
-open port for the starting officer and promoted hands. Choose **1** for
-another point of XP or **2** for one point of local standing. **Esc**
+open port for the starting officer and promoted hands. Choose **Personal** for
+another point of XP or **Town** for one point of local standing. **Esc**
 leaves the choice open. They remember your decision in any post.
 
 Eight ready hands sail at full speed. With fewer you sail in

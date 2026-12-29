@@ -22,7 +22,7 @@ func (gs *GameState) bountyOffer() *npc.Npc {
 	if gs.portScore(gs.dockTown) < 0 {
 		return nil
 	}
-	if truce, _ := gs.treaty(gs.dockTown.GetFlag()); truce {
+	if !gs.WarState(gs.dockTown.GetFlag()).AtWar || gs.pledged(gs.dockTown.GetFlag()) {
 		return nil
 	}
 	rival := rivalFlag(gs.dockTown.GetFlag())
@@ -45,14 +45,18 @@ func (gs *GameState) bountyOffer() *npc.Npc {
 
 func (gs *GameState) bountyRow() overlayRow {
 	b := gs.bounty
-	row := overlayRow{kind: rowCallout, icon: coinIcon, height: 72, text: "No bounty posted", subtext: "Check again when an enemy ship is headed here."}
+	row := overlayRow{kind: rowCallout, icon: coinIcon, height: 62, text: "No bounty posted", subtext: "Check again when an enemy ship is headed here."}
 	if b.Ship == "" {
 		flag := gs.dockTown.GetFlag()
 		if rivalFlag(flag) == "" {
 			row.subtext = "The league posts no wartime bounties."
 			return row
 		}
-		if truce, _ := gs.treaty(flag); truce {
+		if gs.pledged(flag) {
+			row.subtext = "You promised safe passage until the talks."
+			return row
+		}
+		if !gs.WarState(flag).AtWar {
 			row.subtext = gs.warStatus(flag) + ". No new bounties, but one you’ve won still pays."
 			return row
 		}
@@ -61,9 +65,8 @@ func (gs *GameState) bountyRow() overlayRow {
 			return row
 		}
 		row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, n.GetName())
-		_, next := gs.treaty(flag)
-		row.subtext = fmt.Sprintf("Take this %s ship’s cargo before it unloads or %s arrives. Without a letter you gain infamy.", n.GetFlag(), monthStart(next).DayMonth())
-		row.buttons = []overlayAction{{label: "Take bounty (B)", style: btnPrimary, do: gs.bountyAction}}
+		row.subtext = "Act before unloading or a truce. Without a letter you risk infamy."
+		row.buttons = []overlayAction{{label: bountyReply, style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
 	home := gs.towns.GetByID(b.Port).GetName()
@@ -71,9 +74,8 @@ func (gs *GameState) bountyRow() overlayRow {
 	if b.Won {
 		row.subtext = "You took the prize. Dock at " + home + " to be paid."
 	} else {
-		_, next := gs.treaty(gs.towns.GetByID(b.Port).GetFlag())
-		row.subtext = fmt.Sprintf("Take its cargo before it reaches %s or %s arrives. Without a letter you gain infamy.", home, monthStart(next).DayMonth())
-		row.buttons = []overlayAction{{label: "Abandon (B)", style: btnGhost, do: gs.bountyAction}}
+		row.subtext = "Act before arrival at " + home + " or a truce. Without a letter you risk infamy."
+		row.buttons = []overlayAction{{label: abandonReply, style: btnGhost, do: gs.bountyAction}}
 	}
 	return row
 }

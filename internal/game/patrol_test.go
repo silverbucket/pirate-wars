@@ -317,7 +317,7 @@ func payUp(t *testing.T, gs *GameState) {
 		t.Fatalf("no captain aboard, scene %q", gs.scene.Kind)
 	}
 	readScene(gs)
-	gs.handleKeyPress("1")
+	press(gs, "Tab", "Enter")
 	readScene(gs)
 	if gs.inScene() || ViewType != world.ViewTypeMainMap || !gs.paused {
 		t.Fatalf("still with the patrol: %+v", gs.scene)
@@ -340,7 +340,7 @@ func TestYieldingToAPatrol(t *testing.T) {
 		}
 		gs = reloadScene(t, gs)
 		readScene(gs)
-		gs.handleKeyPress("1")
+		press(gs, "Tab", "Enter")
 		if gs.hold.Gold != c.left || gs.hold.Cargo.Total() != 0 || gs.chaser() != nil || gs.cutter == nil || gs.scene.Page != 1 {
 			t.Fatalf("%dg and %d crates left, page %d", gs.hold.Gold, gs.hold.Cargo.Total(), gs.scene.Page)
 		}
@@ -388,7 +388,7 @@ func TestFightingAPatrol(t *testing.T) {
 			}
 			infamy, standing := gs.standing(flag).Infamy, gs.standing(flag).Score
 			readScene(gs)
-			gs.handleKeyPress("2")
+			touch(t, gs, "Fight")
 			if !gs.fighting() || ViewType != world.ViewTypeBattle || gs.inScene() || gs.hold.Gold != 20 {
 				t.Fatal("no fight")
 			}
@@ -457,7 +457,7 @@ func TestTooFewHandsToResist(t *testing.T) {
 	gs := caught(t, 42, "French", 20, 4)
 	gs.company.Wounded = gs.company.aboardHands() - 1
 	readScene(gs)
-	gs.handleKeyPress("2")
+	touch(t, gs, "Fight")
 	if gs.fighting() || !gs.inScene() || gs.scene.Page != 0 {
 		t.Fatal("one hand fought a patrol")
 	}
@@ -506,7 +506,7 @@ func TestPatrolCaptainsFitThePage(t *testing.T) {
 				fitsSpeaker(t, gs)
 			}
 			readScene(gs)
-			gs.handleKeyPress("1")
+			press(gs, "Tab", "Enter")
 			fitsSpeaker(t, gs)
 		}
 	}

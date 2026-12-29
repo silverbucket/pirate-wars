@@ -41,6 +41,7 @@ func (gs *GameState) finishDeeds() {
 	gs.readingDeeds = true
 	for _, d := range gs.deeds {
 		if d.Kind == demandMade || d.Kind == forceUsed {
+			gs.breakPledge(d.Flag)
 			gs.witnessDemand(d)
 		}
 		if d.Kind == deliveredLetter {

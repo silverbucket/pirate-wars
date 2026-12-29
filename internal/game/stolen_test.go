@@ -109,10 +109,10 @@ func TestSellingStolenCargoPastCustoms(t *testing.T) {
 
 func TestCustomsTakeStolenCargo(t *testing.T) {
 	for _, c := range []struct {
-		key          string
+		reply        string
 		left, infamy int
 		want         string
-	}{{"1", 12, smugglingInfamy, "You paid 8g"}, {"2", 4, 0, "You bribed them 16g"}} {
+	}{{"Pay", 12, smugglingInfamy, "You paid 8g"}, {"Bribe", 4, 0, "You bribed them 16g"}} {
 		gs := plunderer(t, true, 4, 4)
 		gs.hold.Cargo.Add(economy.GoodCloth, 5)
 		gs.hold.Cargo.SetStolen(economy.GoodCloth, 2)
@@ -130,7 +130,7 @@ func TestCustomsTakeStolenCargo(t *testing.T) {
 		for _, g := range []*GameState{next, gs} { // The last has the port open behind it.
 			ViewType = world.ViewTypeScene
 			readScene(g)
-			press(g, c.key)
+			touch(t, g, c.reply)
 			if page := pageText(g.currentScenePage()); !strings.Contains(page, c.want) || g.hold.Gold != c.left || g.notoriety != c.infamy {
 				t.Fatalf("%dg, %d infamy:\n%s", g.hold.Gold, g.notoriety, page)
 			}
@@ -167,7 +167,7 @@ func TestSmugglingWithStolenCargo(t *testing.T) {
 	}
 	gs = reloadScene(t, gs)
 	readScene(gs)
-	press(gs, "1")
+	touch(t, gs, "Pay")
 	if gs = reloadScene(t, gs); gs.hold.Cargo.Total() != 0 {
 		t.Fatalf("customs left %d crates", gs.hold.Cargo.Total())
 	}
@@ -193,7 +193,10 @@ func TestSharingALawfulPrizeKeepsEarlierMarks(t *testing.T) {
 	gs := letterCrossing(t)
 	gs.hold.Cargo.Add(economy.GoodCloth, 1)
 	gs.hold.Cargo.SetStolen(economy.GoodCloth, 1)
-	press(gs, "Enter", "F", "B", "C", "Escape", "Escape", "H", "D", "S")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Take bounty")
+	touch(t, gs, "Accept")
+	press(gs, "Escape", "Escape", "H", "D", "S")
 	if gs.hold.Cargo.Amount(economy.GoodCloth) != 3 || gs.hold.Cargo.TotalStolen() != 1 {
 		t.Fatalf("%d cloth, %d stolen", gs.hold.Cargo.Amount(economy.GoodCloth), gs.hold.Cargo.TotalStolen())
 	}
@@ -247,7 +250,10 @@ func TestRobbedCargoIsStolen(t *testing.T) {
 
 func TestLetterMakesAPrizeLawful(t *testing.T) {
 	gs := letterCrossing(t)
-	press(gs, "Enter", "F", "B", "C", "Escape", "Escape", "H", "D", "C")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Take bounty")
+	touch(t, gs, "Accept")
+	press(gs, "Escape", "Escape", "H", "D", "C")
 	if gs.hold.Cargo.Total() == 0 || gs.hold.Cargo.TotalStolen() != 0 {
 		t.Fatal("cargo taken with a letter counts as stolen")
 	}

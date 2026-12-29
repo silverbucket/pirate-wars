@@ -283,61 +283,44 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
-	panel, buttons := gs.overlayLayout(gs.currentOverlayScreen())
+	if gs.atTownPage(dockPageFlags) {
+		return gs.audienceButtons()
+	}
+	if gs.atTownPage(dockPageMenu) {
+		return gs.townButtons()
+	}
 	if gs.atQuay() {
-		buttons = gs.quayButtons()
+		return gs.quayButtons()
+	}
+	if gs.atTavern() {
+		return gs.tavernButtons()
+	}
+	panel, buttons := gs.overlayLayout(gs.currentOverlayScreen())
+	// Each interior has its own way back to town. Keep the shortcuts live
+	// without hanging a second copy of the waterfront below the room.
+	if ViewType == world.ViewTypeDock && gs.dockTown != nil {
+		return buttons
 	}
 	_, km := gs.commandContext()
-	if gs.atTavern() {
-		buttons = gs.tavernButtons()
-	}
 	x := panel.Min.X + overlayPadding
 	if gs.scenicPage() {
 		x = 32
 	}
 	for _, item := range km {
 		enabled := gs.isEnabled(item)
-		switch item.label {
-		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
-			// The page you are on keeps its place, so the others do not shift.
-		default:
-			if !enabled {
-				continue
-			}
+		if !enabled {
+			continue
 		}
 		switch item.label {
-		case "Options":
-			if ViewType == world.ViewTypeDock && gs.dockPage != dockPageMenu {
-				continue
-			}
-		case "Leave dock", "Flags":
-			if gs.dockPage != dockPageMenu || gs.shortQuay() {
-				continue
-			}
-		case "Recruit", "Merchant", "Tavern", "Shipwright", "Supplies":
-			if gs.dockPage == dockPageFlags || gs.dockPage == dockPageMenu || gs.dockPage == dockPageBrig {
-				continue
-			}
-		case "Crew", "Log", "Your ships":
-			if ViewType != world.ViewTypeDock || gs.shortQuay() && gs.dockPage == dockPageMenu {
-				continue
-			}
-		case "More":
-			if gs.dockPage != dockPageMenu || !gs.guided {
-				continue
-			}
+		case "Options", "Previous ship", "Next ship":
 		case "Quit":
 			if item.cat != KeyCatAdmin {
 				continue
 			}
-		case "Previous ship", "Next ship":
 		default:
 			continue
 		}
 		label := item.barLabel()
-		if item.label == "More" && !gs.shortQuay() {
-			label = "Fewer (E)"
-		}
 		width := menuButtonWidth(label)
 		if item.label == "Quit" {
 			x = actionBarRect.Max.X - width - 44
@@ -360,13 +343,6 @@ func menuButtonWidth(label string) int {
 
 func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	r := b.rect
-	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu && !r.Overlaps(actionBarRect) && b.style == btnDefault {
-		_, key, _ := splitButtonLabel(b.label)
-		x, y := r.Max.X-57, r.Min.Y+r.Dy()/2
-		drawMenuKey(dst, key, x, y, true)
-		drawDiamond(dst, float32(x+37), float32(y), 5, menuGold)
-		return
-	}
 	bg, edge, fg := buttonPalette(b)
 	if b.enabled {
 		bg = nrgba(9, 43, 44, 255)

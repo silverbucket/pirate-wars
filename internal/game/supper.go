@@ -164,8 +164,8 @@ func (gs *GameState) supperScreen() overlayScreen {
 	return overlayScreen{title: "Supper", subtitle: h.Name, rows: []overlayRow{
 		{kind: rowSection, text: "Supper    " + supplies},
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "I’ve saved you a seat, Captain.", subtext: supperStories[h.goal()]},
-		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Become friends. You recover up to %d extra health each fed month.", bonus), "Together (1)"),
-		option(crewFeast, mugIcon, "Invite the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Feast (2)"),
+		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Become friends. You recover up to %d extra health each fed month.", bonus), "Together"),
+		option(crewFeast, mugIcon, "Invite the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Feast"),
 		{text: "You can accept this invitation only once. Either choice uses one ration."},
 		{text: "Only your closest friend aboard improves your recovery. Fulfilling their ambition raises the bonus to 10 health."},
 		{buttons: []overlayAction{{label: "Decide later (Esc)", style: btnGhost, do: gs.backFromCrew}}},

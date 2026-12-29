@@ -149,6 +149,8 @@ func (gs *GameState) answerPilots(choice pilotChoice) {
 	}
 	gs.pilots = pilotRecord{Choice: choice, Tick: gs.clock.CurrentTick(), Captain: gs.company.Command.ID}
 	gs.record(logEntry{Event: event, PortID: coralGate})
+	// The collector leaves. The market now shows the terms of the deal.
+	gs.dockFocus = dockPageMerchant
 }
 
 func (r pilotRecord) fee() int {

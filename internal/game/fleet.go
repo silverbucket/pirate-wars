@@ -211,7 +211,7 @@ func (gs *GameState) dispatchReason() string {
 	case gs.order.hands < 0 || gs.order.hands > sloopWatch || gs.order.hands >= c.readyHands():
 		return "Keep at least one ready hand aboard."
 	case gs.order.mission == raidMission && gs.commission == "":
-		return "Take a letter of marque in Flags (F)."
+		return "Visit the Port Office (F) for a letter of marque."
 	case gs.order.mission == raidMission && !gs.licensed(gs.papers.Enemy):
 		return "Letter suspended · " + gs.warStatus(gs.commission)
 	case gs.order.mission == tradeMission && gs.orderUnits() == 0 && gs.hold.Cargo.Amount(gs.order.good) > 0:

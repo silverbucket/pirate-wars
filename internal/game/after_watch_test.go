@@ -30,7 +30,7 @@ func TestAfterWatch(t *testing.T) {
 		keys("Space")
 	}
 	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
-	keys("K", "P", "4", "Enter", "Space", "1", "K")
+	keys("K", "P", "4", "Enter", "Space", "Tab", "Enter", "K")
 	c := &gs.company
 	h := c.holder(firstMate)
 	if c.wantsToTalk(h) || !gs.fulfill(h, findWreck) || !c.wantsToTalk(h) {
@@ -41,7 +41,12 @@ func TestAfterWatch(t *testing.T) {
 	if h.Supper.Reply != undecided || gs.companyPage != personPage {
 		t.Fatal("deferral recorded a reply")
 	}
-	keys("Space", "2", "Space", "1", "K")
+	keys("Space", "1", "2")
+	if h.Supper.Reply != undecided {
+		t.Fatal("a number selected a personal reply")
+	}
+	touch(t, gs, "Friends")
+	keys("Space", "1", "K")
 	reload(gs.snapshot())
 	c = &gs.company
 	h = c.holder(firstMate)
@@ -49,7 +54,7 @@ func TestAfterWatch(t *testing.T) {
 		t.Fatal("friendship changed after a second answer or reload")
 	}
 	reload(before)
-	keys("K", "Right", "Right", "Right", "Enter", "Space", "1", "K")
+	keys("K", "Right", "Right", "Right", "Enter", "Space", "Tab", "Enter", "K")
 	reload(gs.snapshot())
 	c = &gs.company
 	h = c.holder(firstMate)

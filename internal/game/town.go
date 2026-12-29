@@ -1,0 +1,273 @@
+package game
+
+import (
+	"fmt"
+	"strings"
+
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/world"
+)
+
+// A stop is a place in the painting. The post is the only one where a visit
+// could sign a contract, so clicking its sign first brings up the offer.
+type townStop struct {
+	page                 dockPage
+	name, key            string
+	icon                 menuIcon
+	visit                func()
+	title, story, detail string
+}
+
+// Pick the most pressing news just once, when we first step ashore.
+func (gs *GameState) arrivalFocus() dockPage {
+	if gs.shortQuay() {
+		return dockPageMenu
+	}
+	if gs.siege.Port != "" && gs.siege.Port == gs.dockTown.GetID() {
+		if gs.canMeetCollector() {
+			return dockPagePilots
+		}
+		return dockPageMerchant
+	}
+	if gs.job.accepted || gs.courierPaid > 0 {
+		return dockPageMenu
+	}
+	flag := gs.dockTown.GetFlag()
+	f := gs.diplomacy.front(flag)
+	if f == nil {
+		return dockPageMenu
+	}
+	if f.Mediated || f.Proof || f.Relief || gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID() {
+		return dockPageFlags
+	}
+	if gs.portScore(gs.dockTown) >= 20 && gs.bountyOffer() != nil {
+		return dockPageFlags
+	}
+	return dockPageMenu
+}
+
+type waterfront struct {
+	stops       []townStop
+	selected    int
+	receipts    string
+	toolsLeft   int
+	hoverFrames int
+}
+
+func (gs *GameState) atTownPage(page dockPage) bool {
+	return ViewType == world.ViewTypeDock && gs.dockTown != nil && gs.dockPage == page
+}
+
+func (gs *GameState) portOffice() townStop {
+	flag := gs.dockTown.GetFlag()
+	war := gs.WarState(flag)
+	s := townStop{page: dockPageFlags, name: "Port Office", key: "F", icon: scrollIcon, visit: func() { gs.openDockPage(dockPageFlags) }}
+	f := gs.diplomacy.front(flag)
+	switch {
+	case f == nil:
+		s.title = "No crown rules this quay"
+		s.story = "The pirate league keeps its own books. Ask at the Port Office which flags will still let us put in for repairs."
+	case f.Truce:
+		s.title = "The guns are quiet"
+		s.story = "The " + flag + " and " + war.Rival + " have called a truce. The Port Office can tell us whose patrols will come to our aid."
+		if gs.truceCover(flag) {
+			s.story = "We helped settle the war. The " + flag + " navy will protect us during the truce. Leave the merchants in peace."
+		}
+		if war.Declaration != 0 {
+			s.detail = "War resumes on " + monthStart(war.Declaration).Full() + "."
+		}
+	case f.Mediated:
+		s.title = "We gave our word"
+		s.story = "Leave the " + flag + " and " + war.Rival + " traders alone until " + monthStart(war.Talks).Full() + ". Both navies will protect us if we keep our promise."
+		s.detail = "Set sail and let time pass. Check the log for news of the talks."
+		if gs.paused {
+			s.detail = "Set sail, then press Space to let time pass. Read the log with G."
+		}
+	case f.Proof || f.Relief:
+		s.title = "Our part is done"
+		s.story = "The delegates will take our evidence to the talks on " + monthStart(war.Talks).Full() + ". We can sail on. The log will carry news of the settlement."
+		if gs.paused {
+			s.detail = "Set sail, then press Space to let time pass. Read the log with G."
+		}
+	case gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID():
+		s.title = "Before the ship unloads"
+		target := "one of the " + war.Rival + " traders"
+		if flag == "English" {
+			target = "a French trader carrying powder"
+		}
+		if gs.bounty.Port == gs.dockTown.GetID() {
+			target = gs.postedCaptain(gs.bounty)
+		}
+		s.story = "Set sail, draw alongside " + target + " and hail them (H). Demand cargo (D), then take it (C) if they yield."
+		s.detail = "Without a letter from the Port Office, a demand can cost us our good name."
+		if gs.commission == flag {
+			s.detail = "Our letter covers one demand. Return here with the prize to file proof."
+			if n := gs.hailTarget(); gs.paused && n != nil && n.GetFlag() == war.Rival && n.TraderAmount() >= 2 && (flag != "English" || n.TraderGood() == economy.GoodPowder) && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
+				s.story = n.GetName() + " is already alongside. Set sail and stay paused. Hail (H), demand cargo (D) and take it (C) if the crew yields."
+				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
+			}
+		}
+	default:
+		who := collectors[factionIndex(flag)].name
+		s.title = "A summons from " + who
+		s.story = "The " + flag + " and " + war.Rival + " are at war. " + who + " is looking for captains. Hear the terms at the Port Office before you decide."
+		if n := gs.bountyOffer(); n != nil && gs.bounty.Ship == "" {
+			s.title = n.GetName() + " is bound for " + gs.dockTown.GetName()
+			s.story = who + " has put a price on " + n.GetName() + "’s cargo. The " + flag + " and " + war.Rival + " are at war. Visit the Port Office to hear the offer."
+			if n.TraderGood() == economy.GoodPowder && flag == "English" {
+				s.story = "The French are bringing in gunpowder. " + who + " wants it seized before it reaches the quay. He’s waiting for you at the Port Office."
+			}
+		}
+		s.detail = "The next peace talks begin on " + monthStart(war.Talks).Full() + ". You can also stay out of the war."
+		if war.Talks*economy.TicksPerMonth-gs.clock.CurrentTick() <= economy.TicksPerDay {
+			s.detail = "Peace talks begin tomorrow. Hear the terms or stay out of the war."
+		}
+	}
+	return s
+}
+
+func (gs *GameState) postStop() townStop {
+	s := townStop{page: dockPageMenu, name: "Post House", key: "L", icon: letterIcon}
+	if gs.job.destination == "" {
+		s.title, s.story = "No letters today", gs.postNotice()
+		if gs.postPoints() >= pointsPerGold {
+			s.story = "The postmaster has no letters for us. Try another harbour."
+		}
+		return s
+	}
+	port := gs.towns.GetByID(gs.job.destination).GetName()
+	pay := gs.letterPayout(gs.job)
+	budget, terms := gs.letterBudget()
+	s.title = "A letter for " + port
+	s.story = fmt.Sprintf("The postmaster offers %d gold if we dock at %s with this letter. %s", pay, port, terms)
+	s.detail = budget
+	s.visit = gs.takeLetter
+	if gs.job.accepted {
+		s.title = "Aboard for " + port
+		s.story = fmt.Sprintf("The letter is safe in the captain’s chest. Dock at %s to collect %d gold.", port, pay)
+		if gs.job.due != 0 {
+			s.detail = gs.contractLabel()
+		}
+		if gs.markedLead.TownID == gs.job.destination {
+			s.story += " The destination is marked on our chart."
+			s.visit = nil
+		}
+		if gs.shortQuay() {
+			s.detail = gs.sailingPlan()
+		}
+	}
+	return s
+}
+
+func (gs *GameState) townStops() waterfront {
+	var w waterfront
+	if gs.courierPaid > 0 {
+		receipt := fmt.Sprintf("The postmaster paid us %d gold for the letter.", gs.courierPaid)
+		if gs.contractResult != "" {
+			receipt = gs.contractResult + "."
+		}
+		w.receipts = receipt + " You and your posted officers earned 1 XP. " + gs.shareResult
+	}
+	if news, ok := gs.newsRow(); ok {
+		w.receipts += " " + news.text + "."
+	}
+	w.receipts = strings.TrimSpace(w.receipts)
+	if !gs.shortQuay() || gs.job.destination != "" || gs.postPoints() < pointsPerGold {
+		w.stops = append(w.stops, gs.postStop())
+	}
+	for _, row := range gs.dockMenuScreen().rows {
+		if row.cardAction == nil || row.shop == dockPageMenu || row.shop == dockPageShips {
+			continue
+		}
+		s := townStop{page: row.shop, icon: row.icon, title: row.text, detail: row.subtext, visit: row.cardAction}
+		_, s.key, _ = splitButtonLabel(row.buttons[0].label)
+		switch row.shop {
+		case dockPagePilots:
+			s.name, s.title, s.story, s.detail = "Collector", row.text, row.subtext, "Hear the offer before you decide."
+		case dockPageMerchant:
+			s.name, s.title, s.story, s.detail = "Market", "Along the warehouse steps", "Buy local goods here or sell what we brought. Check what buyers elsewhere will pay before filling the hold.", ""
+			if gs.siege.Port != "" && gs.siege.Port == gs.dockTown.GetID() {
+				r := gs.pilotRow()
+				s.title, s.story, s.detail = "The fort at "+gs.dockTown.GetName(), r.text, r.subtext
+			}
+		case dockPageRecruit:
+			s.name, s.title, s.story, s.icon = "Hiring Pier", "Hands for the voyage", "The sailors on the pier are looking for a berth. We can sign an officer or take on hands for the watch.", hatIcon
+			if gs.job.accepted {
+				s.story = "We have a letter for " + gs.towns.GetByID(gs.job.destination).GetName() + ". We can hire help before we sail. The Post House has the route and costs."
+			}
+			if !gs.shortQuay() && gs.waitingHere() == "" && gs.company.watchPenalty(gs.company.readyHands()) == 0 {
+				s.detail = fmt.Sprintf("A deckhand costs %d gold. An officer asks for %d.", handPrice, heroPrice)
+			}
+		case dockPageTavern:
+			s.name, s.title, s.story = "Tavern", "Word from the other islands", "Ask the barkeep what the last crew had to say. A good lead can put a wreck or a new market on our chart."
+			s.detail = strings.TrimSuffix(s.detail, ".") + "."
+		case dockPageShipwright:
+			s.name, s.title, s.story = "Shipyard", "Down on the slipway", "Ask the shipwright to patch our hull, fit out the ship or see to the rest of the fleet."
+		case dockPageStores:
+			// Preserve the familiar wrap from the letter up to provisions.
+			if !gs.shortQuay() {
+				w.stops = append(w.stops, gs.portOffice())
+			}
+			s.name, s.title, s.story = "Provisions", "Food and wages", "We can buy rations and put aside the crew’s pay here. A hungry watch is a poor one."
+		case dockPageWord:
+			s.name, s.story, s.detail = "Shipmate", row.subtext, "Listen before you sail."
+			if gs.canTalkWreck() && !gs.quay.Spoken {
+				s.story = "There’s a wreck out east. I know her, Captain. Before you set our course, there’s something you should hear."
+			}
+			if h, _ := gs.shipmate(); h != nil {
+				s.name = firstName(h.Name)
+			}
+		case dockPageBrig:
+			s.name, s.story = "Constance", "See that brig at anchor? Her owner won’t part with her yet. We can still take a look."
+		case dockPageSail:
+			s.name, s.story, s.detail = "Set sail", row.subtext, ""
+		}
+		w.stops = append(w.stops, s)
+	}
+	for i, s := range w.stops {
+		if s.page == gs.dockFocus {
+			w.selected = i
+			break
+		}
+	}
+	return w
+}
+
+func (gs *GameState) townKey(key string) bool {
+	if gs.quayKey(key) {
+		return true
+	}
+	w := gs.waterfront
+	switch key {
+	case "W":
+		gs.meetCollector()
+	case "L", "O":
+		if key == "O" {
+			gs.switchLetter()
+		}
+		gs.dockFocus = dockPageMenu
+	case "Left", "Up", "Shift+Tab", "Right", "Down", "Tab", "Enter":
+		if len(w.stops) == 0 {
+			return false
+		}
+		if key == "Enter" {
+			s := w.stops[w.selected]
+			if s.visit != nil {
+				s.visit()
+				// Keyboard players can go straight on to hiring after signing.
+				if s.page == dockPageMenu && gs.job.accepted && !gs.shortQuay() {
+					gs.dockFocus = dockPageRecruit
+				}
+			}
+			return true
+		}
+		delta := 1
+		if key == "Left" || key == "Up" || key == "Shift+Tab" {
+			delta = -1
+		}
+		gs.dockFocus = w.stops[(w.selected+delta+len(w.stops))%len(w.stops)].page
+	default:
+		return false
+	}
+	return true
+}

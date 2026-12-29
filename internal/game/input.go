@@ -190,7 +190,11 @@ func (m *GameState) focusHint() string {
 }
 
 func (m *GameState) focusAction(key string) bool {
-	if ViewType == world.ViewTypeCreator && !m.creator.editingName {
+	// At the beach arrows walk and an unfocused Enter carries on talking.
+	if ViewType == world.ViewTypeBeach && (m.beach == nil || len(m.beach.choices()) == 0) {
+		return false
+	}
+	if ViewType == world.ViewTypeBeach || ViewType == world.ViewTypeCreator && !m.creator.editingName {
 		if key != "Tab" && key != "Shift+Tab" && (key != "Enter" || m.menuFocus.Empty()) {
 			return false
 		}
@@ -214,7 +218,11 @@ func (m *GameState) focusAction(key string) bool {
 	current := -1
 	for _, b := range m.buttons {
 		_, shortcut, _ := splitButtonLabel(b.label)
-		if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
+		if ViewType == world.ViewTypeBeach {
+			if b.rect != beachChoice(0) && b.rect != beachChoice(1) {
+				continue
+			}
+		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
 			continue
 		}
 		if b.rect == m.menuFocus {
@@ -317,18 +325,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageFlags:
-		if name == "R" {
-			m.surrenderLetter()
-			return true
-		}
-		if name == "B" {
-			m.bountyAction()
-			return true
-		}
-		if name == "C" {
-			m.takeCommission()
-			return true
-		}
+		return m.audienceKey(name)
 	case dockPageTavern:
 		if m.tavernKey(name) {
 			return true
@@ -347,40 +344,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageMenu:
-		if name == "W" && m.canMeetCollector() && m.dockTown == m.decidedGate() {
-			m.meetCollector()
-			return true
-		}
-		if name == "O" {
-			m.switchLetter()
-			return true
-		}
-		if m.quayKey(name) {
-			return true
-		}
-		if name != "Up" && name != "Down" && name != "Enter" {
-			return false
-		}
-		var choices []overlayRow
-		current := 0
-		for _, r := range m.dockMenuScreen().rows {
-			if r.selected {
-				current = len(choices)
-			}
-			if r.cardAction != nil {
-				choices = append(choices, r)
-			}
-		}
-		n := len(choices)
-		switch name {
-		case "Up":
-			m.dockFocus = choices[(current+n-1)%n].shop
-		case "Down":
-			m.dockFocus = choices[(current+1)%n].shop
-		case "Enter":
-			choices[current].cardAction()
-		}
-		return true
+		return m.townKey(name)
 	case dockPageInterview:
 		switch name {
 		case "Escape":
@@ -1021,7 +985,7 @@ func dockKeyMap() KeyMap {
 			},
 		},
 		{key: []string{"E"}, cat: KeyCatAdmin, label: "More", barEnabled: func(gs *GameState) bool { return gs.guided && gs.dockPage == dockPageMenu }, exec: (*GameState).toggleQuay},
-		{key: []string{"F"}, cat: KeyCatAdmin, label: "Flags", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
+		{key: []string{"F"}, cat: KeyCatAdmin, label: "Port Office", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, disabledReason: "Already on the recruiting quay.", exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"K"}, cat: KeyCatAdmin, label: "Crew", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil }, exec: (*GameState).openCrew},
 		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageStores }, disabledReason: "Already at the ship’s stores.", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
@@ -1058,8 +1022,7 @@ func dockKeyMap() KeyMap {
 			barEnabled: func(m *GameState) bool {
 				return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" && m.tavernRumor != m.markedLead
 			},
-			disabledReason: "Visit the tavern for an unmarked lead first.",
-			exec:           (*GameState).markRumor,
+			exec: (*GameState).markRumor,
 		},
 		{
 			key:   []string{"J"},

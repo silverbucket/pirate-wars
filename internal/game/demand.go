@@ -156,6 +156,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			if gs.trip.Due != 0 {
 				row.detail += " Recalls your shore party."
 			}
+			if gs.pledged(ship.GetFlag()) {
+				row.detail += " Fighting breaks your pledge."
+			}
 			row.buttons = []overlayAction{{label: "Battle (F)", style: btnDanger, do: gs.startBattle}}
 		}
 		row.accentColor = colorWarn
@@ -201,6 +204,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			cost = "+10 infamy, lose your letter"
 		}
 		row.subtext = fmt.Sprintf("Take %d %s. If word gets out: %s, %s.", qty, strings.ToLower(ship.TraderGood().Label()), cost, effect)
+		if gs.pledged(flag) {
+			row.height, row.detail = 98, "A demand breaks your peace pledge."
+		}
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}
 	return row

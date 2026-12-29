@@ -235,9 +235,7 @@ func (gs *GameState) takeLetter() {
 		}
 		gs.record(logEntry{Event: tookLetter, Duty: duty, Destination: gs.job.destination})
 	}
-	if gs.dockFocus == dockPageMenu {
-		gs.dockFocus = dockPageRecruit
-	}
+	gs.dockFocus = dockPageMenu
 	gs.job.accepted = true
 	if gs.markedLead.TownID != gs.job.destination || (gs.markedLead.Summary == "" && gs.markedLead.Quote == "") {
 		gs.markedLead = gs.job.mark()

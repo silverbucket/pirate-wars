@@ -128,7 +128,7 @@ func TestBlockadeLure(t *testing.T) {
 	if !strings.Contains(pageText(gs.currentScenePage()), "We owe you a landing") {
 		t.Fatal("the pilots did not remember the blockade")
 	}
-	press(gs, "2")
+	touch(t, gs, "Call in the rescue")
 	if gs.pilots.Choice != hidePilots || gs.standing("French").Score != 38 {
 		t.Fatal("the pilot favour should need no cloth and pay no further standing")
 	}

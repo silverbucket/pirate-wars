@@ -476,6 +476,9 @@ func buttonPalette(b button) (fill, edge, fg color.Color) {
 // mouse gets the same affordance feedback the keyboard gets from the legend.
 func (gs *GameState) applyHover() {
 	x, y := ebiten.CursorPosition()
+	if gs.atTownPage(dockPageMenu) {
+		gs.pointAtTown(image.Pt(x, y))
+	}
 	if ViewType != world.ViewTypeCreator && !image.Pt(x, y).Sub(gs.focusPointer).In(image.Rect(-4, -4, 5, 5)) {
 		gs.menuFocus = image.Rectangle{}
 	}

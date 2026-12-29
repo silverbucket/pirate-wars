@@ -30,6 +30,7 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Diplomacy     diplomacy
 	Pilots        pilotRecord `json:",omitzero"`
 	Blockade      blockade    `json:",omitzero"`
 	Siege         portSiege   `json:",omitzero"`
@@ -135,10 +136,11 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
-		Siege:    gs.siege,
-		Blockade: gs.blockade,
-		Pilots:   gs.pilots,
-		Offices:  gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
+		Diplomacy: gs.diplomacy,
+		Siege:     gs.siege,
+		Blockade:  gs.blockade,
+		Pilots:    gs.pilots,
+		Offices:   gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -335,7 +337,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.clock = economy.ClockAt(s.Tick)
-	if !gs.restoreSiege(s.Siege) {
+	if !gs.restoreSiege(s.Siege) || !gs.restoreTreaties(s.Diplomacy) {
 		return nil, errInvalidVoyage
 	}
 	gs.hold.Gold, gs.banked = s.Gold, s.Banked
