@@ -77,7 +77,6 @@ type grapple struct {
 	steps  int // since the hooks caught
 	fought int
 	ahead  int // exchanges running that the attackers have won
-
 }
 
 // GrappleView is a boarding fight as both captains see it.
@@ -195,4 +194,77 @@ func (s *ship) cut(strength float64) int {
 		}
 	}
 	return hurt
+}
+
+// CanLeadDeck offers command to a fit leader before the first exchange.
+// Wait for the last volley, which may sink a ship or wipe out the party.
+func (f *Fight) CanLeadDeck() bool {
+	g := f.grapple
+	return g.on && g.fought == 0 && !f.Done() && !f.over() && len(f.shots) == 0 &&
+		f.ships[A].leader != "" && f.ships[g.by].at[Deck] > 0
+}
+
+// DeckParties counts hands at the rail and defenders who can leave other
+// stations. Drill affects their fighting ability, never the headcount.
+type DeckParties struct {
+	Seed  uint32
+	Hands [2]int
+	Drill [2]float64
+}
+
+func (f *Fight) DeckParties() (p DeckParties) {
+	p.Seed = uint32(f.setup.Seed^f.setup.Seed>>32) + uint32(f.step)*0x9e3779b9
+	for i := range f.ships {
+		s := &f.ships[i]
+		p.Drill[i] = orOne(s.arms)
+		p.Hands[i] = s.at[Deck]
+		if Side(i) != f.grapple.by {
+			p.Hands[i] += int(math.Ceil(elsewhere * float64(s.ready-s.at[Deck])))
+		}
+	}
+	return
+}
+
+// DeckResult replaces the automatic exchanges in the naval replay. The
+// naval clock waits on the action, after the last cannonball has landed.
+type DeckResult struct {
+	Played, Captured, Cut bool
+	Wounded               [2]int // indexed by naval side, regardless of who attacked
+}
+
+func (f *Fight) finishDeck(d DeckResult) {
+	by := f.grapple.by
+	parties := f.DeckParties()
+	for i := range f.ships {
+		s := &f.ships[i]
+		// Both leaders took the deck, even a defender who called hands
+		// up from other stations. Charge each once for this grapple.
+		if s.leader != "" {
+			s.led++
+		}
+		n := min(parties.Hands[i], max(0, d.Wounded[i]))
+		for range n {
+			s.cut(1)
+		}
+		// The deck objective decides the winner. Wounds alone cannot
+		// reverse that result by making the winner strike afterwards.
+		s.r = max(min(1, s.r), s.r-float64(n)*woundCost)
+		if s.duty == BoardHer {
+			s.assign(SailFirst)
+			s.muster(false)
+		}
+	}
+	if d.Captured && !d.Cut {
+		f.grapple.on = false
+		f.ships[by.other()].outcome = Captured
+		f.note(Capture, by)
+	} else {
+		s := &f.ships[by]
+		s.r = max(1, s.r-cutCost)
+		f.separate()
+	}
+	f.settle()
+	f.offer()
+	f.look()
+	f.judge()
 }

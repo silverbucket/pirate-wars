@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/mutiny"
 	"pirate-wars/internal/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -50,11 +51,13 @@ type duel struct {
 	rival     int       // which of the practice rivals she is
 	foe       rival
 	voyage    bool   // a real fight, which the voyage is waiting on
+	leader    string // name of the officer leading the boarding party
+	delegated bool   // let the crew resolve this grapple
 	remains   string // what she left if you sank her
 	effects   []duelEffect
 	reports   []rules.Moment // every broadside you could hear
 	heard     int            // how many of them have been played
-	refusal   duelEffect     // why the last order to fire was not obeyed
+	refusal   duelEffect     // brief feedback on the last order
 	asking    bool           // surrender or fight on?
 	scene     world.DuelScene
 	land      *world.DuelChart // nil on open water
@@ -79,18 +82,25 @@ type rival struct {
 	name, ship, fight string
 	skill             int
 	flees, boards     bool
+	deck              mutiny.RaidRival
 }
 
 // rivals are the captains you can practise against.
 var rivals = []rival{
-	{"Green captain", "Brig", "Fight green captain", 1, false, false},
-	{"Able captain", "Brig", "Fight able captain", 3, false, false},
-	{"Runaway trader", "Trader", "Chase a trader", 3, true, false},
-	{"Boarding pirate", "Pirate", "Fight a pirate", 3, false, true},
+	{"Green captain", "Brig", "Fight green captain", 1, false, false, mutiny.WarBrig},
+	{"Able captain", "Brig", "Fight able captain", 3, false, false, mutiny.WarBrig},
+	{"Runaway trader", "Trader", "Chase a trader", 3, true, false, mutiny.Merchant},
+	{"Boarding pirate", "Pirate", "Fight a pirate", 3, false, true, mutiny.Pirate},
 }
 
 // shotNames are what the crew call each load, in the order of the keys.
 var shotNames = map[rules.Shot]string{rules.Round: "Round", rules.Chain: "Chain", rules.Grape: "Grape"}
+
+var shotTactics = map[rules.Shot]string{
+	rules.Round: "Hit hull and guns. Fire from behind.",
+	rules.Chain: "Tear sails to catch her or escape.",
+	rules.Grape: "Wound crew before boarding.",
+}
 
 // duelEffect is smoke, a splash or a hit, kept only for the screen.
 type duelEffect struct {
@@ -217,6 +227,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		{key: []string{"O"}, label: "Voyage battle", exec: ashore((*GameState).beginBattleVoyage)},
 		{key: []string{"M"}, label: "Mutiny", exec: ashore(func(gs *GameState) { gs.practiseBrawl(1) })},
+		{key: []string{"G"}, label: "Boarding fight", exec: ashore(func(gs *GameState) { gs.practiceRaid(0) })},
 		{key: []string{"T"}, label: "Tavern", exec: ashore((*GameState).practiseBeach)},
 	}...)
 }
@@ -324,12 +335,24 @@ func (gs *GameState) advanceDuel(tps int) bool {
 		return false
 	}
 	d.progress -= tps
+	gs.stepDuel()
+	return true
+}
+
+// stepDuel brings a finished battle home whether the last order was fired
+// from the ship or came back across a boarding plank.
+func (gs *GameState) stepDuel() {
+	d := gs.duel
 	d.step()
+	if !d.now.Grapple.On {
+		d.delegated = false
+	} else if !d.delegated && !d.asking && d.fight.CanLeadDeck() {
+		gs.raidFromDuel()
+	}
 	if d.voyage && d.fight.Done() {
 		gs.settleBattle(d.fight.Result())
 		ViewType = world.ViewTypeBattle // read the ending first
 	}
-	return true
 }
 
 // trigger is the one fire key. Only one side can bear on a single enemy, so
@@ -373,7 +396,7 @@ func (d *duel) choose(k rules.Shot) {
 		case d.now.Grapple.On:
 			d.refuse(shotNames[k] + " next, once you're free of her.")
 		case loaded != [2]rules.Shot{k, k}:
-			d.refuse(shotNames[k] + " next. Press again to swap it in now.")
+			d.refuse(shotNames[k] + " next. " + shotTactics[k] + " Press again to restart loading.")
 		}
 		return
 	}
@@ -383,7 +406,13 @@ func (d *duel) choose(k rules.Shot) {
 	}
 	if loaded != [2]rules.Shot{k, k} {
 		d.orders.Load = [2]rules.Shot{k, k}
-		d.refuse("Loading " + strings.ToLower(shotNames[k]) + " now")
+		if d.duty() == rules.BoardHer {
+			d.refuse(shotNames[k] + " ordered. Press B to bring the gunners back.")
+		} else {
+			d.refuse("Loading " + strings.ToLower(shotNames[k]) + " now")
+		}
+	} else {
+		d.refuse(shotNames[k] + " · " + shotTactics[k])
 	}
 }
 
@@ -404,6 +433,10 @@ func (d *duel) assign(duty rules.Duty) {
 		return
 	}
 	d.orders.Crew = duty
+	if duty == rules.BoardHer {
+		d.refusal = duelEffect{} // the boarding advice stays up until cancelled
+		return
+	}
 	you := d.now.You
 	say := map[rules.Duty]string{rules.SailFirst: "Hands to the sails first.", rules.GunsFirst: "Hands to the guns first.",
 		rules.MendHull: "Mending the hull.", rules.MendSails: "Mending the sails."}[duty]
@@ -422,37 +455,36 @@ func (d *duel) assign(duty rules.Duty) {
 	d.refuse(say)
 }
 
-// fewestToBoard is eight for the sails and two to cross.
-const fewestToBoard = 10
-
 // party calls hands from the guns to the rail, or sends them back.
 func (d *duel) party() {
-	v := d.now
+	you := d.now.You
 	switch {
 	case d.duty() == rules.BoardHer:
 		d.assign(rules.SailFirst)
-		return
 	case d.fight.Done():
-		return
-	case v.You.Crew < fewestToBoard:
-		d.refuse("Too few hands to board her")
-		return
-	}
-	d.assign(rules.BoardHer)
-	if d.orders.Crew == rules.BoardHer {
-		d.refuse("Boarders to the rail. Your guns are unmanned. " + d.odds(v.Party(), v.Foe.Defence()))
+	case !you.Led:
+		d.refuse("No captain or first mate fit to lead the boarders")
+	case you.Crew < you.Hull.BoardHands():
+		d.refuse(fmt.Sprintf("Boarding needs %d fit hands. You have %d.", you.Hull.BoardHands(), you.Crew))
+	default:
+		d.assign(rules.BoardHer)
 	}
 }
 
 // odds says how a boarding would go, before anyone is committed.
-func (d *duel) odds(attack, defence float64) string {
+func (d *duel) odds() string {
+	attack, defence := d.now.Party(), d.now.Foe.Defence()
 	switch {
+	case d.now.Hidden > 0:
+		return "Out of sight."
 	case attack >= 1.25*defence:
 		return "You're much the stronger."
 	case attack > defence:
 		return "You're a little stronger."
+	case attack == defence:
+		return "Even fight."
 	}
-	return "They're stronger than you!"
+	return "They're stronger. Try grape (6) first."
 }
 
 // cutFree calls the boarders back.
@@ -474,20 +506,22 @@ func (d *duel) lay() string {
 	v := d.now
 	switch v.BoardBar() {
 	case rules.Clear:
-		return fmt.Sprintf("Hold her there! Hooks away in %.1f s.", (1-v.You.Alongside)*2)
+		return fmt.Sprintf("Hold her there! Hooks catch in %.1f s.", (1-v.You.Alongside)*rules.BoardSeconds)
 	case rules.NoParty:
-		if v.You.Crew < fewestToBoard {
+		if v.You.Crew < v.You.Hull.BoardHands() {
 			return "Too few hands left to board. Press B to man your guns again."
 		}
-		return "Your boarders are on their way to the rail."
+		return "Boarders to the rail. Sail parallel with her in gold and match her speed."
+	case rules.NoLeader:
+		return "No one fit to lead. Press B to man your guns again."
 	case rules.Rebuffed:
 		return fmt.Sprintf("Your boarders need %.0f s before they can try again.", math.Ceil(v.You.Rebuff))
 	case rules.TooFar:
-		return "Bring her into the gold water beside you to board her."
+		return fmt.Sprintf("Sail parallel within %.2f lengths. Keep her in gold and match her speed.", rules.BoardRange)
 	case rules.NotAbeam:
-		return "Get level with her, so she lies off your side."
+		return "Ramming pushes you apart. Turn so she's beside you in the gold water."
 	case rules.NotLevel:
-		return "Turn to sail the same way she does."
+		return fmt.Sprintf("Turn parallel to her. Match her heading of %03.0f° and speed.", v.Foe.Heading)
 	case rules.TooFast:
 		switch {
 		case math.Abs(rules.Turn(v.You.Heading, v.Foe.Heading)) > 90:
@@ -564,7 +598,7 @@ func (d *duel) fire(b rules.Battery) {
 	if d.fight.Done() {
 		return
 	}
-	if d.now.Aim(b).Ready() {
+	if d.now.Aim(b).Ready() && d.duty() != rules.BoardHer {
 		d.orders.Fire[b] = true
 		return
 	}
@@ -572,7 +606,7 @@ func (d *duel) fire(b rules.Battery) {
 }
 
 func (d *duel) refuse(why string) {
-	d.refusal = duelEffect{at: d.now.You.Position, born: d.clock, text: why}
+	d.refusal = duelEffect{born: d.clock, text: why}
 }
 
 // blocked is why a side can't fire, or nothing if it can.
@@ -581,9 +615,9 @@ func (d *duel) blocked(b rules.Battery) string {
 	switch {
 	case d.now.Grapple.On:
 		return "Locked together"
-	case d.now.You.Boarding:
+	case d.duty() == rules.BoardHer:
 		return "Gunners at the rail"
-	case a.Guns == 0 && d.now.You.Walking[rules.Guns] > 0:
+	case d.now.You.Boarding || a.Guns == 0 && d.now.You.Walking[rules.Guns] > 0:
 		return "Gunners returning"
 	case a.Guns == 0:
 		return "No guns left"
@@ -720,14 +754,18 @@ func (d *duel) gaining() float64 {
 	return (d.ranges[len(d.ranges)-1] - d.ranges[0]) / (float64(len(d.ranges)-1) * rules.StepSeconds)
 }
 
+func (d *duel) underFire() bool {
+	v := d.now
+	return v.Range <= d.herReach() && (v.Threat(rules.Port).Ready() || v.Threat(rules.Starboard).Ready())
+}
+
 // advice is one line on what matters now, so nobody needs the manual.
 func (d *duel) advice() string {
 	v := d.now
 	port, starboard := v.Aim(rules.Port), v.Aim(rules.Starboard)
-	// The rules read the same way from her deck.
-	danger := false
-	for _, b := range []rules.Battery{rules.Port, rules.Starboard} {
-		danger = danger || v.Threat(b).Ready() && v.Range <= d.herReach()
+	ready := port
+	if starboard.Ready() {
+		ready = starboard
 	}
 	turn := d.bringToBear()
 	flees, whole := d.foe.flees, v.Foe.S > 50
@@ -735,9 +773,9 @@ func (d *duel) advice() string {
 	switch {
 	case v.Hidden == 0 && v.Foe.Boarding && v.Foe.Rebuff == 0 && v.Range < 2.5 && v.Foe.Attack() > v.You.Defence():
 		return "She's sending a party to board you. Turn away from her!"
-	case v.Step == 0 && d.foe.boards:
+	case v.Step == 0 && d.foe.boards && d.duty() != rules.BoardHer:
 		return "She means to board you. Keep off her sides and rake her from behind."
-	case v.Step == 0 && d.voyage: // before any shoal, since most fights start on one
+	case v.Step == 0 && d.voyage && d.duty() != rules.BoardHer: // before any shoal, since most fights start on one
 		return "Get into the green water behind her and fire up her stern."
 	case d.hazard() != "":
 		return d.hazard()
@@ -747,9 +785,9 @@ func (d *duel) advice() string {
 		return fmt.Sprintf("She can't see you. Stay hidden %.0f s more to get away.", math.Ceil(v.ClearIn))
 	case v.Hidden > 0:
 		return "She can't see you. Get four lengths off to slip away, or wait for her."
-	case v.You.Boarding:
+	case d.duty() == rules.BoardHer:
 		return d.lay()
-	case v.You.Pieces() == 0 && v.You.Walking[rules.Guns] > 0:
+	case v.You.Boarding || v.You.Pieces() == 0 && v.You.Walking[rules.Guns] > 0:
 		return "Your gunners are going back to the guns. Keep out of the red water."
 	case v.You.Pieces() == 0:
 		return "None of your guns will fire. Get away from her, or surrender with Y."
@@ -764,20 +802,21 @@ func (d *duel) advice() string {
 		return "She means to run. Press 5 to load chain next, fire, then go after her."
 	case v.Step == 0:
 		return "She has twice your guns. Get into the green water behind her and fire up her stern."
-	case flees && whole && (port.Ready() && port.Shot == rules.Chain || starboard.Ready() && starboard.Shot == rules.Chain):
+	case flees && whole && ready.Ready() && ready.Shot == rules.Chain:
 		return "Your chain bears. Fire with Space to tear her sails."
 	case v.Wind.OffWind(v.You.Heading) <= v.You.Hull.NoGo()+3 && v.You.Speed < .1:
 		return "Too close to the wind. Turn the ring out of the red."
-	case danger:
+	case d.underFire():
 		return "Her loaded guns bear on you. Turn out of the red."
 	case v.Clear > 0:
 		return "You're losing touch with her. Turn back if you want this fight."
-
+	case ready.Ready() && ready.Shot != rules.Round:
+		return "Fire " + strings.ToLower(shotNames[ready.Shot]) + " with Space. " + shotTactics[ready.Shot]
 	case flees && whole && v.Range > 2 && d.nextShot() != rules.Chain:
 		return "She's faster than you. Press 5 for chain and slow her down."
 	case flees && whole && !port.Ready() && !starboard.Ready():
 		return "Go after her. Bring a side round within four lengths and use the chain."
-	case v.Range < 3 && v.You.Rebuff == 0 && v.You.Crew >= fewestToBoard && v.Party() >= 1.1*v.Foe.Defence():
+	case v.Range < 3 && v.You.Rebuff == 0 && v.You.Led && v.You.Crew >= v.You.Hull.BoardHands() && v.Party() >= 1.1*v.Foe.Defence():
 		return "You're stronger hand to hand. Press B and lay your ship beside her."
 	case flees && !whole && d.nextShot() == rules.Chain:
 		return "Her sails are in rags. Get behind her with round (4), or close in with grape (6)."
@@ -789,12 +828,12 @@ func (d *duel) advice() string {
 		return "Both sides are loading. Stay out of the red water."
 	case v.Behind() && turn != "":
 		return "You're behind her. " + turn
-	case v.Range > rules.RakeRange && v.You.Shot[0] == rules.Round && (port.Ready() || starboard.Ready()):
+	case ready.Ready() && v.Range > rules.RakeRange:
 		return "Long range. Close to three lengths, or few shots will tell."
-	case port.Ready() || starboard.Ready():
-		return "You can hit her. A shot from the green water does far more."
+	case ready.Ready():
+		return "You can hit her. Round shot from the green water does far more."
 	}
-	return "Work round to the green water behind her."
+	return "Work round behind her. Only round shot gets the bonus in green."
 }
 
 // hazard warns of land or a shoal close ahead on the course ordered now.

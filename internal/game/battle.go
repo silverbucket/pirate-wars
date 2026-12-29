@@ -9,6 +9,7 @@ import (
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/mutiny"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
@@ -142,15 +143,21 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 		return nil
 	}
 	them := setup.Ships[rules.B]
-	captain := rival{name: foe.GetName(), ship: "Merchant", skill: them.Skill}
-	if foe.GetType() == "Pirate" {
+	captain := rival{name: foe.GetName(), ship: "Merchant", skill: them.Skill, deck: mutiny.Merchant}
+	switch {
+	case foe.GetType() == "Pirate":
 		p := gs.pirateNamed(foe.GetID())
-		captain.ship, captain.boards = "Pirate", p.Way == boardsOnHail
+		captain.ship, captain.boards, captain.deck = "Pirate", p.Way == boardsOnHail, mutiny.Pirate
+	case foe.GetType() == "Patrol":
+		captain.ship, captain.deck = foe.GetFlag()+" patrol", mutiny.Privateer
+	case them.Hull == rules.Brig && them.Skill == 3:
+		captain.deck = mutiny.WarBrig // an able captain posts guards at both ladders
 	}
-	if foe.GetType() == "Patrol" {
-		captain.ship = foe.GetFlag() + " patrol"
+	leader := gs.company.Captain
+	if id := setup.Ships[rules.A].Leader; id != "" && id != captainID {
+		leader = gs.company.holder(firstMate).Name
 	}
-	return newDuel(&duel{fight: fight, voyage: true, foe: captain})
+	return newDuel(&duel{fight: fight, voyage: true, foe: captain, leader: leader})
 }
 
 // merchantSkill is how well a trader's captain fights. The same captain is
@@ -364,7 +371,12 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			return
 		}
 		foe.Concede()
-		gs.record(logEntry{Event: logEvent(name + " struck their colours")})
+		report.Boarded = them.Outcome == rules.Captured
+		event := name + " struck their colours"
+		if report.Boarded {
+			event = "Boarded and took " + name + "’s ship"
+		}
+		gs.record(logEntry{Event: logEvent(event)})
 		gs.startScene(gs.victoryScene(report))
 	}
 }

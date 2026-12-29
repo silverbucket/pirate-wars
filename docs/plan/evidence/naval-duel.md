@@ -298,6 +298,28 @@ The owner then won a fight in 4:49 and couldn't tell: the card said only "She
 strikes!". It now says "You won!" or "You lost" first. The owner's rule is that
 sailors' terms add flavour but are never the only sign of what happened.
 
+### Boarding and shot choice, 29 December 2026
+
+The owner pressed B while outgunned, bounced off the other ship and was
+sunk by cannon fire. They also couldn't tell what the ammunition offered
+“in terms of strategy of battle”.
+
+Checked the game window with scripted keys and clicks on the boarding
+changes based on `35b1f4e`. No combat tuning changed.
+
+- Clicking [Chain while paused](duel-next.webp) left round in both sides
+  and showed chain next. The guide gave the ranges and reasons to change
+  shot. Selecting grape twice started a fresh load on both sides.
+- Clicking Board against the green captain put gold beside the sloop.
+  After five taps of D and a turn back north, [the bow met the brig](duel-contact.webp).
+  The bar stayed empty, the advice said to turn alongside and six hits
+  took 30 hull.
+- With the runaway trader astern, B and three taps of A followed by a turn
+  back north brought her [alongside in gold](duel-hold.webp). The bar
+  filled and [the hooks caught](duel-hooked.webp) without pressing B again.
+  The trader was stronger, 8.4 to 8.0. Whole numbers had made that look
+  like a tie.
+
 ## What this doesn't show
 
 - **Whether anyone enjoys it**, or learns it without help. That needs people.

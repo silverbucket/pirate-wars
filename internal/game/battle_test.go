@@ -165,7 +165,7 @@ func TestVoyageSailsARealDuel(t *testing.T) {
 	gs.refreshActionBar()
 	checkDuelButtons(t, gs)
 	before := gs.snapshot()
-	for _, key := range []string{"R", "N", "V", "O", "Escape"} {
+	for _, key := range []string{"R", "N", "V", "O", "G", "Escape"} {
 		gs.handleKeyPress(key)
 	}
 	if gs.duel != d || ViewType != world.ViewTypeBattle || !reflect.DeepEqual(gs.snapshot(), before) {

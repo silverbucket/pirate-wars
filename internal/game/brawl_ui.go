@@ -51,6 +51,9 @@ func (gs *GameState) brawlButtons() []button {
 	if b == nil {
 		return nil
 	}
+	if b.raid != nil {
+		return gs.raidButtons()
+	}
 	press := func(key string) func() {
 		return func() { gs.handleKeyPress(key) }
 	}
@@ -294,6 +297,7 @@ const (
 	scarfHat = iota
 	captainHat
 	officerHat
+	watchHat
 )
 
 // figure is one look for a man on deck.
@@ -344,6 +348,8 @@ func (f figure) picture() *ebiten.Image {
 		felt := hexInk(0x15110f)
 		if f.hat == officerHat {
 			felt = hexInk(0x2a4a72)
+		} else if f.hat == watchHat {
+			felt = hexInk(0xb07c21)
 		}
 		fillInk(p.dst, oval(0, -10, 11, 5, 0, full), felt)
 		fillInk(p.dst, oval(0, -11, 5.5, 5.5, math.Pi, full), felt)
@@ -431,6 +437,10 @@ func (b *brawl) camera(calm bool) deckPen {
 
 func (gs *GameState) drawBrawl(dst *ebiten.Image) {
 	b := gs.brawl
+	if b.raid != nil {
+		gs.drawRaid(dst)
+		return
+	}
 	calm := gs.settings.ReducedMotion
 	sea := dst.SubImage(brawlDeck).(*ebiten.Image)
 	b.water(sea, calm)
@@ -748,7 +758,9 @@ func (b *brawl) drawMan(p deckPen, m *mutiny.Man, alpha float32) {
 	}
 	arm := stand // the body stays upright, the arm turns
 	stand.Translate(m.X, m.Y)
-	b.drawArms(p, m, arm, k, down, alpha)
+	if b.raid == nil || b.raid.HaulingFlag != m {
+		b.drawArms(p, m, arm, k, down, alpha)
+	}
 
 	f := figure{coat: 0x8b8b85, scarf: 0xb5b3aa, dark: m.ID%3 == 0}
 	switch {
@@ -760,6 +772,10 @@ func (b *brawl) drawMan(p deckPen, m *mutiny.Man, alpha float32) {
 		f.coat, f.scarf = 0x3f78b8, 0x2f6cb0
 	case m.Side == mutiny.Against:
 		f.coat, f.scarf = 0xb23a2a, 0xd2392a
+	}
+	if b.raid != nil && b.raid.Watch(m) {
+		f.gilt = true
+		f.hat = watchHat
 	}
 	if officer {
 		f.hat = officerHat
@@ -869,6 +885,10 @@ func (b *brawl) drawBlow(p deckPen, m *mutiny.Man, edge bool) {
 	}
 	part := clamp01(1 - m.Wind/m.WindFull)
 	look, r, half := math.Atan2(m.Face.Y, m.Face.X), g.Reach(m), mutiny.Arc
+	if m.Move == mutiny.Feint && m.Wind > .46 {
+		// The first cut draws back before the true strike.
+		part = .7 * math.Sin(math.Pi*(m.WindFull-m.Wind)/(m.WindFull-.46))
+	}
 	if m.Move == mutiny.Sweep {
 		half = math.Pi - .001
 	}

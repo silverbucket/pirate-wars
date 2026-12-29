@@ -38,12 +38,32 @@ one side round and fire up her stern. 4, 5 and 6 choose round shot for
 her hull, chain for her sails or grape for her crew. Before the fight,
 press V twice to chase a trader. Chain slows her down.
 9 sets four hands to repairs, 8 puts the guns first and 7 the sails.
-B sends the crew to board. Lay your ship beside hers and hold her there.
-It works on a trader you have slowed. Press V three times to meet a
+Weaken her crew with grape before you press B. Your gunners leave their
+posts. Match her course and speed beside her in gold for two seconds.
+The hooks catch automatically. Ramming pushes you apart. Press B again
+to call the gunners back. Press V three times to meet a
 pirate who boards you. Turn away before she lies alongside.
 Press N four times to fight among islands. Get land between you and the
 brig and stay hidden for ten seconds to get away. Press 2 for half sail
 before you cross the pale shallows.
+
+Boarding practice
+Press B then G at the title. Pick 1 for a trader, 2 after grape, 3 for a
+war brig, 4 to defend, 5 for a smuggler or 6 for a privateer. Press Enter.
+Move with WASD, strike with J and block with K as the edge turns gold.
+Strike after a parry. F calls your crew or spreads them out. Beat the
+captain or clear the guards in gold hats. Stand still inside the white
+ring with hands free or send a hand with E and protect them. The bell
+rings halfway through the five-second haul. Keep the gold circle clear.
+R retries after the fight and Enter rolls a new one.
+
+At the hooks in practice or on a voyage
+Enter leads the party. Space leaves it to the crew. If you attacked,
+X cuts the hooks for 10 resolve. Once you cross, get back to the rail
+to cut free. On defence, beat their captain or hold for 60 seconds.
+On a voyage, leading costs your first mate or captain 30 health. Cut
+before the fight to avoid the injury. Press Enter after the fight to
+return to sea. Wounds stay with you. If the ships part, Space resumes.
 
 A battle on a voyage
 Press B then O at the title, then Space to start sailing. This is the

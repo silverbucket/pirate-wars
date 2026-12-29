@@ -248,22 +248,35 @@ against a ship you choose. Nothing in it is saved.
   to sail. The gold ring is the heading you ordered.
 * **Space** fires whichever side bears on her. If neither can, it says why.
   Each side loads on its own, so you can save one.
-* The brig has twice your guns. Red water is where her loaded sides reach.
-  Green water is behind her. A shot from there runs the length of her decks
-  and does two and a half times the damage.
-* **4**, **5** and **6** choose round, chain or grape for the next load.
-  Press the same key again to swap it in now, but that side starts loading
-  over. Round holes her hull and is the only shot that rakes. Chain tears her
-  sails within four lengths, so she slows. Grape hits her crew within two.
+* The brig has twice your guns. Red water shows where her loaded guns reach.
+  Wait for her to fire before you close, or come round behind her.
+* Choose a shot once to load it after each side fires. Choose it again to
+  discard a different load and start over now. **P** pauses and shows the
+  ranges while you decide.
+  * **4 · Round** reaches six ship lengths. It damages hull and guns. Fire
+    from the green water behind her within three lengths for a stern rake,
+    worth two and a half times the damage. Only round shot can rake.
+  * **5 · Chain** tears sails within four lengths. Slow her down to catch
+    her or get away. Her guns can still fire.
+  * **6 · Grape** wounds crew within two lengths. Use it before boarding
+    to weaken her defence while keeping the hull intact.
 * **7** puts the sails first, **8** the guns and **9** repairs. Everyone
   aboard has a job, so mending slows your loading, and your sailing too once
   you've lost hands. Hands take three seconds to change jobs. You have two
   repair kits. Each one mends 10 hull or 15 sails.
-* **B** sends your crew to the rail to board her and tells you the odds.
-  Your guns stand unmanned until you press **B** again. Lay your ship beside
-  hers, on the same course and at the same speed, and hold her in the gold
-  water for two seconds. If your side is much stronger you take her at the
-  first blows, with her hull as you left it. **X** cuts you free.
+* **B** sends your gunners to the rail. Allow three seconds for them to
+  move. You need a fit captain or first mate and at least two hands to
+  spare after manning the sails. That's ten fit hands in all on a sloop.
+* Ramming pushes you apart. Sail parallel, match speed and keep the centre
+  of her ship in the gold water beside you, within 1.35 lengths. Hold
+  there for two battle seconds and the hooks catch automatically. If she
+  turns away or pulls ahead, the bar resets. She can still fire until
+  the hooks catch. **B** cancels and calls your gunners back.
+* Once the hooks catch and the last shot lands, **Enter** lets you
+  [lead the fight](#boarding-practice). **Space** leaves it to the crew.
+  More boarders, better training and higher resolve help in either case.
+  If you attacked, **X** cuts you free for 10 resolve. Cut before anyone
+  crosses to spare your leader the injury.
 * If she sends a party, red water shows beside her. Turn away and
   she can't hook on.
 * She gives up when her resolve runs out. So does your crew. **Y** surrenders
@@ -282,6 +295,52 @@ against a ship you choose. Nothing in it is saved.
   start and **V** picks a green captain, an able captain, a trader who
   runs or a pirate who boards. The trader is faster than you, so use chain
   before she gets away. She carries few hands. The pirate is the hardest.
+
+### Boarding practice
+
+Press **B**, then **G** at the title to start with the ships already
+hooked. Pick an opponent and press **Enter**. Your crew wears blue on
+the lower ship. A gold ring marks you.
+
+| Key | Fight | What to watch for |
+| --- | --- | --- |
+| **1** | Trader | The hands may scatter, but the flag guard stays. |
+| **2** | After grape | The trader has fewer hands and less resolve. |
+| **3** | War brig | Marines cover both ladders. More hands come up through the hatch. |
+| **4** | Defend | A pirate captain comes across the planks after you. |
+| **5** | Smuggler | The first boarder inside the dotted red circle lights a two-second fuse. Either crew can get caught. |
+| **6** | Privateer | Veterans fall back together as you approach the flag. |
+
+**WASD** or the arrows move. **J** or **Space** strikes. Tap **K** or
+**Shift** as the red edge turns gold, then strike for a sweeping counter.
+**F** calls your hands to you or spreads them out again. **P** pauses.
+Cross either plank. When one turns red, get clear before it breaks.
+A red circle means burning powder will hit both crews inside it.
+
+* **Beat the captain.** An overhead cut costs two guard dots if you block
+  early. Step aside from a lunge. For a feint, wait through the false
+  swing for the gold edge. At half health the captain can fall back and
+  rally nearby hands to take blows. When you see “Last blow!”, dodge
+  or parry and strike while their guard is down.
+* **Take the flag.** Use either ladder to reach the wheel. Drive the
+  guards in gold hats out of the gold circle. Stand still in the white
+  ring with strike and block released, or press **E** to send a hand
+  while you hold off the defenders. A blue ring marks that hand.
+  **E** again recalls them. If they fall, send another or take over.
+* Hauling takes five seconds. Halfway through, the bell rings and the
+  defenders rush back as you raise your colours. A defender inside the
+  gold circle stops the haul. If they hold it alone they can reverse
+  your progress. You can switch to fighting the captain at any time.
+* On defence, beat their captain or keep them from finishing the haul
+  for 60 seconds. Stand in the circle to interrupt them. Drive them out
+  and stand still with hands free to reclaim the flag. If you fall,
+  you lose on either side.
+* In a duel, the ships wait while you fight. **X** cuts the
+  hooks if you attacked and can reach the rail or your ship. **Enter**
+  after the fight takes the result and wounds back to the duel. If the
+  ships part, **Space** resumes sailing.
+* In standalone practice, **R** after the fight retries the same encounter.
+  **Enter** draws a new one. **Esc** returns to the duel setup.
 
 ### Mutiny
 
@@ -323,9 +382,18 @@ water where you met.
   still and you will lose. Get behind her and fire up her stern.
 * You need room for a prize and two hands fit to fight. You need a repair kit
   aboard to mend anything in the fight.
-* If she gives up or you board her, the captain comes aboard. Take the
-  prize, share it with the crew, send them home or take [the ship
-  herself](#taking-ships).
+* At the hooks, check the two parties and the name of your leader.
+  **Enter** puts you in control of your fit First mate, or your captain if
+  the mate can't lead. **Space** lets the crew fight in exchanges. If
+  neither leader is fit, the crew defends automatically.
+* Leading [on deck](#boarding-practice) costs that person 30 health per
+  attempt, even if you retreat. In automatic combat the leader takes the
+  injury at the first exchange if they have hands at the rail. You keep
+  all wounds. After a failed attack or successful defence, **Space**
+  resumes the sea battle. Both ships must wait 12 battle seconds to hook on again.
+* If she gives up or you take her deck, choose what to do with the
+  prize. Keep the cargo, share it with the crew, send them home or take
+  [the ship herself](#taking-ships).
 * If you sink her, you lose most of her cargo. In or beside shallow water a
   quarter of it stays in the wreck for three months. Furl sails beside her with
   **3** and press **Enter** to bring it up. In deep water an eighth floats up as
@@ -413,7 +481,7 @@ A First mate leads boarders in your place, and a Gunner has the guns loaded
 sooner. Each adds 6–15% to their part of the fight, more with XP. A Gunner
 earns 1 XP for a win. A First mate earns 1 XP for a ship taken by boarding.
 
-A round of fighting on deck costs its leader 30 health. Anybody aboard can be
+Leading a boarding party costs 30 health per attempt. Anybody aboard can be
 hit by a shot, which costs 40. Nobody at 30 or below can lead. Wounded
 hands stop work until they heal.
 Each month with food aboard restores 10 health to every injured person, or

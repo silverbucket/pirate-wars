@@ -19,6 +19,7 @@ type effect struct {
 }
 
 var effects = []effect{
+	{"bell", 1, 2.2, .39, 0, .08, shipBell},
 	{"sea", 0, 52, 0.035, 0, 0, sea},
 	{"harbour", 0, harbourSeconds, 0.03, 0, 0.08, harbour},
 	{"cannon-round", 3, 4.2, 0.48, 0, 0.10, roundShot},
@@ -402,4 +403,18 @@ func resonate(x []float64, pitch, q float64) {
 		x1, x2, y1, y2 = in, x1, out, y1
 		x[i] = out
 	}
+}
+
+// Two quick strikes of the same bronze bell, with the higher partials
+// fading before the body of the ring.
+func shipBell(s *song, _ int) {
+	hit := make([]float64, rate*17/10)
+	for i := range hit {
+		t := float64(i) / rate
+		for j, hz := range []float64{536, 1077, 1372, 2163, 3017, 4470} {
+			hit[i] += math.Sin(2*math.Pi*hz*t) * math.Exp(-(3+float64(j))*t) / (1 + .3*float64(j))
+		}
+	}
+	s.add(0, hit, 1, 0)
+	s.add(.32, hit, .85, 0)
 }

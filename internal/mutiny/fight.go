@@ -121,6 +121,9 @@ const (
 	Last
 	ToHelm // not a blow: running to the wheel, and holding it
 	Helm
+	Overhead
+	Thrust
+	Feint
 )
 
 func (m Move) atWheel() bool { return m == ToHelm || m == Helm }
@@ -612,6 +615,8 @@ func (g *Fight) Reach(m *Man) float64 {
 	switch {
 	case m != g.Pike:
 		return 50
+	case m.Move == Thrust:
+		return 100
 	case m.Move == Last || m.Move == Sweep:
 		return 74
 	}

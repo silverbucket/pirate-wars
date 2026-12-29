@@ -108,6 +108,9 @@ func (f *Fight) View(side Side) View {
 	return v
 }
 
+// BoardHands leaves enough hands at the sails to bring the party alongside.
+func (h Hull) BoardHands() int { return h.spec().minimum + leastBoarders }
+
 // BoardBar is what stops your party from crossing to her now.
 func (v View) BoardBar() Bar {
 	if v.Grapple.On {
@@ -149,6 +152,7 @@ const (
 	ArcWidth      = 25.    // degrees either side of the beam
 	BoardRange    = boardRange
 	BoardWidth    = boardBeam
+	BoardSeconds  = boardHold * StepSeconds
 	RakeWidth     = 18. // degrees either side of the keel
 )
 
