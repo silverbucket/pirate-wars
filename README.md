@@ -82,11 +82,15 @@ Press **B** on the title screen, then **Space** to begin. Nothing is at stake an
 | **A** / **D** | Turn. You can also click the water to steer for it. |
 | **1** / **2** / **3** | Full sail, half sail, furl |
 | **Space** | Fire whichever side is facing her |
-| **4** / **5** / **6** | Load round, chain or grape |
-| **B** | Send your crew to board her |
-| **P** | Pause. You can still give orders. |
+| **4** / **5** / **6** | Queue round for hull and guns, chain for sails or grape for crew. Choose again to restart loading now. |
+| **B** | Send gunners to board. Match course and speed alongside in gold for two seconds. Press again to cancel. |
+| **P** | Pause, compare shot ranges and give orders. |
 
-Stay out of the red water beside her. Get into the green water behind her. Turn until your guns bear, then fire.
+Stay out of the red water beside her. Fire round shot from the green water behind her for extra damage. To take her intact, weaken her crew with grape and wait for her guns to fire before you move alongside. Ramming pushes you apart.
+
+When the hooks catch, **Enter** lets you lead the fight across both decks and **Space** lets the crew fight. Beat the captain or take the flag. If they board you, hold your colours for a minute or beat their captain. On a voyage the wounded come home with you.
+
+To [practise boarding](docs/MANUAL.md#boarding-practice), press **B**, then **G** at the title. Try **2** for a trader weakened by grape. Press **Enter** to fight, **J** to strike, **K** to block and **F** to call your crew. Clear the flag guards and press **E** to send a hand to the ropes.
 
 When you're ready, press **Esc** for the title screen, then **Enter** to begin a career. Your first starts on a quiet quay and shows you the ropes a few at a time. The [captain's manual](docs/MANUAL.md) covers the rest.
 

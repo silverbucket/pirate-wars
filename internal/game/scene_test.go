@@ -383,8 +383,11 @@ func TestSceneTextFits(t *testing.T) {
 			lost.scene.Page = 1
 			checkFit(t, lost.currentScenePage())
 			won.bounty.Ship = won.scene.Battle.Rival
-			for won.scene.Page = range 2 {
-				checkFit(t, won.currentScenePage())
+			for _, boarded := range []bool{false, true} {
+				won.scene.Battle.Boarded = boarded
+				for won.scene.Page = range 2 {
+					checkFit(t, won.currentScenePage())
+				}
 			}
 			won.scene.Page = 2
 			for _, answer := range []string{"take", "share", "release"} {

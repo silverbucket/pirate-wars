@@ -181,3 +181,35 @@ func TestStrikingBeforeTheExchange(t *testing.T) {
 		t.Fatalf("got %+v", r)
 	}
 }
+
+func TestDeckOnlyAtFreshHooks(t *testing.T) {
+	result := Orders{Deck: DeckResult{Played: true, Captured: true, Wounded: [2]int{1, 2}}}
+	for _, why := range []string{"no leader", "no attackers", "shot in flight", "exchanged", "apart", "incoming"} {
+		t.Run(why, func(t *testing.T) {
+			f := beside(t, nil)
+			f.ships[B].at = Brig.Stations(BoardHer, f.ships[B].ready)
+			f.grapple = grapple{on: true, by: B}
+			switch why {
+			case "no leader":
+				f.ships[A].leader = ""
+			case "no attackers":
+				f.ships[B].at[Deck] = 0
+			case "shot in flight":
+				f.shots = []volley{{by: A, shot: Round, lands: 3}}
+			case "exchanged":
+				f.grapple.fought = 1
+			case "apart":
+				f.grapple.on = false
+			}
+			a, b := f.ships[A].ready, f.ships[B].ready
+			f.Step(result, Orders{})
+			if why == "incoming" {
+				if !f.Done() || f.ships[A].outcome != Captured || f.ships[A].ready != a-1 || f.ships[B].ready != b-2 || f.ships[A].led != 1 {
+					t.Fatal("incoming boarding credited to wrong side")
+				}
+			} else if f.Done() || f.ships[A].ready != a || f.ships[B].ready != b {
+				t.Fatal("accepted a deck result", why)
+			}
+		})
+	}
+}

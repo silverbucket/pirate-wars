@@ -205,12 +205,13 @@ type Orders struct {
 	Heading float64
 	Sail    bool // set Trim
 	Trim    Trim
-	Fire    [2]bool // port, starboard
-	Load    [2]Shot // draw what is loaded and start again with this
-	Next    [2]Shot // load this after the next broadside
-	Crew    Duty    // what the hands see to first
-	Cut     bool    // call your boarders back and cast off
-	Strike  bool    // haul down your colours
+	Fire    [2]bool    // port, starboard
+	Load    [2]Shot    // draw what is loaded and start again with this
+	Next    [2]Shot    // load this after the next broadside
+	Crew    Duty       // what the hands see to first
+	Cut     bool       // call your boarders back and cast off
+	Strike  bool       // haul down your colours
+	Deck    DeckResult // completed hand-to-hand fight at the hooks
 }
 
 // Kind names a Moment.
@@ -421,6 +422,13 @@ func (f *Fight) Step(a, b Orders) []Moment {
 		return nil
 	}
 	f.orders = append(f.orders, [2]Orders{a, b})
+	if a.Deck.Played && f.CanLeadDeck() && (!a.Deck.Cut || f.grapple.by == A) {
+		f.step++
+		f.finishDeck(a.Deck)
+		seen := f.pending
+		f.pending = nil
+		return seen
+	}
 	over := f.over() // nobody can strike to a ship that has already struck
 	held := f.grapple.on
 	for i, o := range [2]Orders{a, b} {

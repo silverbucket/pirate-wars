@@ -17,6 +17,8 @@ Aim for two to four minutes of unpaused play in a contested duel. A clean escape
 
 **Built so far.** NC-1 to NC-6 are playable as the practice duel (B at the title). The rules are in `internal/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The fight can be in open water or among islands with shoals, where a ship can hide and slip away.
 
+**Boarding at sea is playable.** The owner approved the two-deck fight after trying the flag watch and halfway counterattack. At the hooks, lead with Enter or leave the exchanges to the crew with Space. B then G at the title still starts practice at the rail. The [voyage checks](evidence/boarding-on-deck.md#voyage-integration) cover the approach, capture, prize and automatic fight.
+
 **NC-7 put it to sea.** After a refusal, F fights that trader in the real water around you. `battle.go` builds the fight from the voyage and brings the result home once. The voyage waits, then pays two days. The table below describes the battle it replaced, which is gone, along with the clash, boarding from the hail screen and fort fire. Merchants stand and fight. Until CA-4, losing the ship ends the voyage. Measurements are in [the duel evidence](evidence/naval-duel.md).
 
 The old battle, read at `cdf1eaf`. The [roadmap](../ROADMAP.md#naval-battles) records scripted sequences.
@@ -115,9 +117,13 @@ Interpolate between ranges. Grape first took 7 crew points. A sloop that hung of
 
 ### Take the deck or let them go
 
-*Board* is a duty like the others. It leaves the sails their minimum, sends everyone else to the rail and leaves the guns unmanned. A party needs at least two on deck and an eligible master-at-arms or captain (health >30, no blocking fear). Require range ≤1.35 L, target within 45° of either beam, headings within 30° of parallel in either direction, relative velocity ≤.15 L/s and clear water between. (First set at 1.15 L, 35° and .12 L/s with a separate Board order. A script that laid itself alongside almost never got the hooks on.) Hold all gates for 2 s. Show the failing gate. The defender can turn, fire or gather hands. Breaking contact cancels the attempt. The hooks fly by themselves once the gates have held. If both order it, the earlier attempt leads, then lower ship ID.
+*Board* is a duty like the others. It leaves the sails their minimum, sends everyone else to the rail and leaves the guns unmanned. A party needs at least two on deck and a fit First mate or captain (health >30, no blocking fear). Require range ≤1.35 L, target within 45° of either beam, headings within 30° of parallel in either direction, relative velocity ≤.15 L/s and clear water between. (First set at 1.15 L, 35° and .12 L/s with a separate Board order. A script that laid itself alongside almost never got the hooks on.) Hold all gates for 2 s. Show the failing gate. The defender can turn, fire or gather hands. Breaking contact cancels the attempt. The hooks fly by themselves once the gates have held. If both order it, the earlier attempt leads, then lower ship ID.
 
-On contact lock hulls, stop guns, movement, repairs and new transfers. Helm, sail and next-shot orders wait until the ships part. Resolve fire already airborne before the first exchange. Let pending transfers finish. Preview attack and defence before committing. Compare deck strength every 4 s.
+On contact lock hulls, stop guns, movement, repairs and new transfers. Helm, sail and next-shot orders wait until the ships part. Resolve fire already airborne before the first exchange. Let pending transfers finish. Preview attack and defence before committing.
+
+**Lead the fight.** Once the last shot lands, offer control to a fit leader on attack or defence. Send the attackers at the rail and the defenders at the rail plus 35% of the remaining fit hands, rounded up together. Pause the duel. Beat the captain or finish the five-second haul to capture. Defenders can also hold out for 60 seconds. A repulse or withdrawal resumes the same duel with a 12 s cooldown and costs the attacker 10 resolve. Each fallen hand costs 6 resolve. Charge the leader 30 health once per attempt. Record the result and wounds as a single naval order. Settlement, prizes and the two days owed use NC-7.
+
+**Let the crew fight.** Compare deck strength every 4 s. This also runs when nobody is fit to lead the defence.
 
 - Attack = boarders × `(.5 + R/100)` × boarding factor.
 - Defence = (boarders + .35 × other ready hands) × the same expression using defender values.

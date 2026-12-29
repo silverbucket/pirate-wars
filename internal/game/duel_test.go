@@ -328,6 +328,27 @@ func TestDuelShotKeys(t *testing.T) {
 	}
 }
 
+func TestDuelShotAdviceUsesTheLoadedSide(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	for _, c := range []struct{ key, target string }{
+		{"4", "hull"}, {"5", "sails"}, {"6", "crew"},
+	} {
+		gs.handleKeyPress(c.key)
+		if !strings.Contains(d.refusal.text, c.target) {
+			t.Errorf("choosing %s said %q", c.key, d.refusal.text)
+		}
+	}
+	// Only starboard bears. Round is still loaded to port and grape is next.
+	d.now.Step, d.now.Range = 1, 1.5
+	d.now.Foe.Position = d.now.You.Position.Add(rules.Vec{X: d.now.Range})
+	d.now.Foe.Load = [2]float64{}
+	d.now.You.Shot[rules.Starboard] = rules.Chain
+	if got := d.advice(); !strings.Contains(got, "sails") || strings.Contains(got, "green") {
+		t.Errorf("chain to starboard, got %q", got)
+	}
+}
+
 // While paused, changing your mind calls off a swap and takes back what it said.
 func TestDuelShotChangeOfMind(t *testing.T) {
 	gs := startDuel(t)
@@ -422,14 +443,55 @@ func TestDuelCrewKeys(t *testing.T) {
 	}
 }
 
+func TestDuelBoardingRequirements(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	d.now.You.Led = false
+	gs.handleKeyPress("B")
+	if d.duty() == rules.BoardHer || !strings.Contains(d.refusal.text, "first mate") {
+		t.Fatalf("without a leader, duty %v, message %q", d.duty(), d.refusal.text)
+	}
+	d.now.You.Led, d.now.You.Hull, d.now.You.Crew = true, rules.Brig, 17
+	gs.handleKeyPress("B")
+	if d.duty() == rules.BoardHer || !strings.Contains(d.refusal.text, "18 fit hands") {
+		t.Fatalf("short-handed brig, duty %v, message %q", d.duty(), d.refusal.text)
+	}
+	d.now.You.Crew++
+	gs.handleKeyPress("B")
+	if d.duty() != rules.BoardHer || !strings.Contains(d.advice(), "parallel") || d.blocked(rules.Starboard) == "" {
+		t.Fatalf("while paused, duty %v, advice %q", d.duty(), d.advice())
+	}
+}
+
+func TestDuelBoardingApproach(t *testing.T) {
+	gs := startDuel(t)
+	d := gs.duel
+	gs.tap(766, 767) // Board
+	gs.handleKeyPress("Space")
+	runDuel(gs, 14)
+	d.now.Foe.Position = d.now.You.Position.Add(rules.Vec{Y: -1})
+	d.now.Foe.Heading, d.now.Range = 90, 1
+	if got := d.advice(); !strings.Contains(got, "Ramming") || !d.underFire() {
+		t.Fatalf("bow into a loaded broadside, advice %q, under fire %v", got, d.underFire())
+	}
+	d.now.Foe.Position = d.now.You.Position.Add(rules.Vec{X: 1})
+	if got := d.advice(); !strings.Contains(got, "090°") || d.underFire() {
+		t.Fatalf("alongside at right angles, advice %q, under fire %v", got, d.underFire())
+	}
+	d.now.Grapple = rules.GrappleView{On: true, Mine: true, Attack: 8.04, Defence: 8.44}
+	if _, line, _ := d.deckFight(); !strings.Contains(line, "8.0, hers 8.4") {
+		t.Errorf("close fight said %q", line)
+	}
+}
+
 // B sends a party to the rail and says how it would go. Laid alongside a weak
 // ship they take her, and the card says so.
 func TestDuelBoarding(t *testing.T) {
 	gs := startDuel(t)
 	d := gs.duel
 	gs.handleKeyPress("B")
-	if d.orders.Crew != rules.BoardHer || !strings.Contains(d.refusal.text, "They're stronger") {
-		t.Fatalf("against a fresh brig B ordered %v and said %q", d.orders.Crew, d.refusal.text)
+	if d.orders.Crew != rules.BoardHer || !strings.Contains(d.odds(), "They're stronger") {
+		t.Fatalf("against a fresh brig B ordered %v and said %q", d.orders.Crew, d.odds())
 	}
 	gs.handleKeyPress("B")
 	if d.orders.Crew != rules.SailFirst {
@@ -443,12 +505,13 @@ func TestDuelBoarding(t *testing.T) {
 	for range 12 { // steps, all hands to the rail
 		d.fight.Step(rules.Orders{Crew: rules.BoardHer}, rules.Orders{})
 	}
-	d.fight.Step(rules.Orders{Crew: rules.SailFirst}, rules.Orders{})
+	d.fight.Step(d.orders, rules.Orders{})
+	d.orders = rules.Orders{}
 	d.now = d.fight.View(rules.A)
 	if got := d.advice(); !strings.Contains(got, "going back to the guns") || d.blocked(rules.Port) != "Gunners returning" {
 		t.Errorf("with the gunners walking back: %q, %q", got, d.blocked(rules.Port))
 	}
-	d.now.You.Boarding, d.now.You.Crew, d.now.You.At = true, 7, [4]int{7}
+	d.now.You.Duty, d.now.You.Boarding, d.now.You.Crew, d.now.You.At = rules.BoardHer, true, 7, [4]int{7}
 	if got := d.advice(); !strings.Contains(got, "Too few hands left") {
 		t.Errorf("with seven hands: %q", got)
 	}
@@ -476,8 +539,8 @@ func TestDuelBoarding(t *testing.T) {
 		}
 	}
 	gs.handleKeyPress("B")
-	if !strings.Contains(d.refusal.text, "much the stronger") {
-		t.Errorf("against eight hands B said %q", d.refusal.text)
+	if !strings.Contains(d.odds(), "much the stronger") {
+		t.Errorf("against eight hands B said %q", d.odds())
 	}
 	step(func() bool { return d.now.You.Alongside > 0 })
 	if got := d.advice(); !strings.Contains(got, "Hold her there") {

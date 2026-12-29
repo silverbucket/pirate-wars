@@ -30,6 +30,7 @@ const (
 // guns stopped.
 type battleReport struct {
 	Rival   string // Opposing ship ID.
+	Boarded bool   `json:",omitempty"` // Took the merchant by force on deck.
 	Pirate  bool   `json:",omitempty"` // Calling, independent of the flag.
 	Law     bool   `json:",omitempty"` // A patrol, or customs.
 	Captain string
@@ -258,6 +259,11 @@ var (
 		"The flag is let go rather than lowered. It takes its time reaching the water.",
 		"Somebody over there hauls the colours down hand over hand, as if it were washing.",
 	}
+	boardingLines = [len(coloursLines)]string{
+		"Your colours go up over the stern. A hand on the far side of the deck starts gathering swords.",
+		"The last of their crew lay down their blades. Your lookout cheers from across the water.",
+		"Your hands have the wheel. Someone ties the two rails together so the wounded can cross.",
+	}
 	rollLines = [...]string{
 		"{officer} reads the roll by the wheel, because the light is better there. Every name answers.",
 		"{officer} calls the roll. Every name answers. {officer} reads it again, to hear it.",
@@ -267,6 +273,11 @@ var (
 		{"{captain} climbs the side without help and holds out a sword, hilt first. There is a thumb missing from the glove.", "“You asked politely enough. I’ll give you that.”"},
 		{"{captain} has put on a clean shirt for this.", "“{hands} hands. I’d like them kept together, if it’s all one to you.”"},
 		{"{captain} comes over the rail with the cargo list folded open at the right page.", "“You’ll want to count it. Everybody does.”"},
+	}
+	prizeLines = [len(surrenderLines)][2]string{
+		{"{captain} sits on a coil of rope as your hands search the hold.", "“You’ll find the manifest under the chart.”"},
+		{"{captain} looks up from a row of wounded hands.", "“You have the ship. Let me see to my people.”"},
+		{"A sailor brings you the keys to the hold. {captain} points to the smallest one.", "“That one. Mind the step.”"},
 	}
 	takenLines = [...]string{
 		"Their hands pass it down to yours, carefully, like something they might be asked about later.",
@@ -331,9 +342,13 @@ func (gs *GameState) victoryPage() scenePage {
 		if r.Hull > 0 {
 			cost = fmt.Sprintf("%d%%", r.Hull)
 		}
+		title, line := r.Captain+" strikes the colours", coloursLines[s.Picks["colours"]]
+		if r.Boarded {
+			title, line = "You took "+r.Captain+"’s ship", boardingLines[s.Picks["colours"]]
+		}
 		return scenePage{
-			art: eveningDeck, kicker: gs.sceneMoment(r.Place), title: r.Captain + " strikes the colours", face: gs.captainFace(), hold: 12,
-			lines: []string{coloursLines[s.Picks["colours"]], gs.rollCall(rollLines[s.Picks["roll"]])},
+			art: eveningDeck, kicker: gs.sceneMoment(r.Place), title: title, face: gs.captainFace(), hold: 12,
+			lines: []string{line, gs.rollCall(rollLines[s.Picks["roll"]])},
 			tally: []kpiCell{
 				{label: "HULL LOST", value: cost},
 				{label: "YOUR HULL NOW", value: fmt.Sprintf("%d%%", gs.flagship.H)},
@@ -341,13 +356,16 @@ func (gs *GameState) victoryPage() scenePage {
 			},
 		}
 	case 1:
-		words := surrenderLines[s.Picks["surrender"]]
+		title, words := r.Captain+" comes aboard", surrenderLines[s.Picks["surrender"]]
+		if r.Boarded {
+			title, words = "The deck is yours", prizeLines[s.Picks["surrender"]]
+		}
 		lines := []string{fill.Replace(words[0]), fill.Replace(words[1])}
 		if !gs.lawfulPrize(ship) {
 			lines = append(lines, "What you take is stolen cargo. Customs take it if they catch you selling it.")
 		}
 		return scenePage{
-			art: eveningDeck, kicker: strings.ToUpper(r.Flag + " merchant   ·   " + r.Place), title: r.Captain + " comes aboard",
+			art: eveningDeck, kicker: strings.ToUpper(r.Flag + " merchant   ·   " + r.Place), title: title,
 			lines:   lines,
 			choices: gs.prizeChoices(ship),
 		}

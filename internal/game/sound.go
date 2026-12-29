@@ -422,7 +422,7 @@ func (s *speaker) play(name string, gain, effects float64) {
 
 // effectTakes counts the recordings of each single sound.
 var effectTakes = map[string]int{"cannon-round": 3, "cannon-chain": 3, "cannon-grape": 3, "glass": 8, "mug": 5, "pour": 2, "gull": 5, "creak": 4, "swell": 5, "crash": 6,
-	"blow": 4, "swing": 4, "fall": 3, "grab": 3, "break": 3, "blade": 4, "parry": 3, "chest": 2, "join": 2}
+	"blow": 4, "swing": 4, "fall": 3, "grab": 3, "break": 3, "blade": 4, "parry": 3, "chest": 2, "join": 2, "bell": 1}
 
 func openClip(name string) (*mp3.Stream, error) {
 	data, err := assets.Audio.ReadFile("audio/" + name + ".mp3")

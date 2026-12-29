@@ -89,7 +89,7 @@ func (gs *GameState) duelButtons() []button {
 				continue
 			}
 			r, style = duelChoice(1), btnPrimary
-		case "Opening", "Rival", "Voyage battle", "Mutiny", "Tavern":
+		case "Opening", "Rival", "Voyage battle", "Mutiny", "Tavern", "Boarding fight":
 			if d.underway() {
 				continue
 			}
@@ -101,6 +101,8 @@ func (gs *GameState) duelButtons() []button {
 				r, shown = image.Rect(12, 248, 212, 282), d.foe.name+" (V)"
 			case "Mutiny":
 				r, shown = image.Rect(12, 332, 212, 366), "Practice mutiny (M)"
+			case "Boarding fight":
+				r = image.Rect(12, 416, 212, 450)
 			case "Tavern":
 				r, shown = image.Rect(12, 374, 212, 408), "Found a tavern (T)"
 			default:
@@ -341,6 +343,7 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 	if d.fight.Done() {
 		return
 	}
+	v.You.Boarding = d.duty() == rules.BoardHer // preview the gold water while paused
 	beam := func(b rules.Battery) float64 { return [2]float64{-90, 90}[b] }
 	if v.Hidden > 0 {
 		v.Foe.Load, v.Foe.Boarding = [2]float64{}, false // nothing of hers to show
@@ -407,14 +410,26 @@ func (d *duel) drawShots(dst *ebiten.Image, t float64) {
 	}
 }
 
+func (d *duel) coversShip(r image.Rectangle) bool {
+	for _, ship := range []rules.ShipView{d.now.You, d.now.Foe} {
+		x, y := d.screen(ship.Position)
+		if image.Pt(int(x), int(y)).In(r.Inset(-60)) {
+			return true
+		}
+	}
+	return false
+}
+
 func (d *duel) drawEffects(dst *ebiten.Image) {
 	if age := d.clock - d.refusal.born; d.refusal.text != "" && age < 1.6 {
-		x, y := d.screen(d.refusal.at)
 		f := gfx.FaceTitle()
 		w := gfx.TextWidthFace(d.refusal.text, f)
-		r := image.Rect(int(x)-w/2-8, int(y+d.zoom*.62)+24, int(x)+w/2+8, int(y+d.zoom*.62)+52)
+		r := image.Rect(640-w/2-8, 508, 640+w/2+8, 536)
+		if d.coversShip(r) {
+			r = r.Add(image.Pt(0, -188))
+		}
 		fillRoundedRect(dst, r, 6, nrgba(6, 20, 27, 220))
-		drawTextFace(dst, d.refusal.text, r.Min.X+8, r.Min.Y+3, f, colorWarn)
+		drawTextCentered(dst, d.refusal.text, 640, r.Min.Y+3, f, colorWarn)
 	}
 	live := d.effects[:0]
 	for _, e := range d.effects {
@@ -610,11 +625,55 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		drawTextCentered(dst, foot, 640, r.Max.Y-29, gfx.FaceTitle(), colorTextMuted)
 		return
 	}
+	if d.paused {
+		d.drawShotGuide(dst)
+	}
+	if d.duty() == rules.BoardHer {
+		d.drawBoarding(dst)
+		return
+	}
 	line, f := d.advice(), gfx.FaceTitle()
 	w := gfx.TextWidthFace(line, f)
 	r := image.Rect(640-w/2-16, 594, 640+w/2+16, 626)
 	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 226))
 	drawTextCentered(dst, line, 640, 600, f, colorText)
+}
+
+// drawShotGuide moves across if either ship would be hidden at the pause.
+func (d *duel) drawShotGuide(dst *ebiten.Image) {
+	r := image.Rect(188, 12, 634, 180)
+	if d.coversShip(r) {
+		r = r.Add(image.Pt(552, 88))
+	}
+	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 232))
+	x := r.Min.X + 14
+	for i, shot := range []rules.Shot{rules.Round, rules.Chain, rules.Grape} {
+		y := r.Min.Y + 22 + i*28
+		drawMenuKey(dst, fmt.Sprint(4+i), x, y, true)
+		drawTextFace(dst, shotNames[shot], x+30, y-8, gfx.FaceHeading(), menuGold)
+		drawTextFace(dst, fmt.Sprintf("%.0f lengths", shot.Reach()), x+92, y-8, gfx.FaceMedium(), colorTextMuted)
+		drawTextFace(dst, shotTactics[shot], x+165, y-8, gfx.FaceMedium(), colorText)
+	}
+	drawDivider(dst, x, r.Max.X-14, r.Min.Y+98, colorBrassDim)
+	drawTextFace(dst, "Once queues the next load. Twice discards the current load.", x, r.Min.Y+106, gfx.FaceMedium(), colorText)
+	drawMenuKey(dst, "B", x, r.Min.Y+142, true)
+	drawTextFace(dst, fmt.Sprintf("Board · Guns idle. Match course and speed alongside for %.0f s.", rules.BoardSeconds), x+30, r.Min.Y+134, gfx.FaceMedium(), colorText)
+}
+
+func (d *duel) drawBoarding(dst *ebiten.Image) {
+	r := image.Rect(222, 548, 1058, 628)
+	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 238))
+	drawTextFace(dst, "Boarding · Guns idle · B cancels", 240, 558, gfx.FaceHeading(), menuGold)
+	drawTextCentered(dst, d.odds(), 640, 558, gfx.FaceHeading(), colorText)
+	warning, ink := fmt.Sprintf("Hooks catch after %.0f s alongside", rules.BoardSeconds), colorTextMuted
+	if d.underFire() {
+		warning, ink = "Her guns can hit you!", colorDanger
+	} else if d.now.You.Alongside > 0 {
+		ink = colorGood
+	}
+	drawTextRight(dst, warning, 1040, 558, gfx.FaceHeading(), ink)
+	drawTextCentered(dst, d.advice(), 640, 582, gfx.FaceTitle(), colorText)
+	drawProgressBar(dst, image.Rect(240, 611, 1040, 619), d.now.You.Alongside, menuGold)
 }
 
 // deckFight says who is winning hand to hand, and what can be done.
@@ -632,7 +691,12 @@ func (d *duel) deckFight() (title, line, foot string) {
 	} else if yours < hers {
 		who = "You're losing"
 	}
-	return title, fmt.Sprintf("%s. Your strength %.0f, hers %.0f. Next blows in %.0f s.", who, yours, hers, math.Ceil(g.Next)), foot
+	ourScore, theirScore := fmt.Sprintf("%.1f", yours), fmt.Sprintf("%.1f", hers)
+	strength := "Your strength " + ourScore + ", hers " + theirScore + "."
+	if yours != hers && ourScore == theirScore {
+		strength = "There's barely a difference."
+	}
+	return title, fmt.Sprintf("%s. %s Next blows in %.0f s.", who, strength, math.Ceil(g.Next)), foot
 }
 
 func (d *duel) ending() (title, line string) { return d.endingOf(d.fight.Result()) }

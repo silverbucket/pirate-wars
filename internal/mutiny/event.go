@@ -58,6 +58,16 @@ const (
 	Grabbed
 	StageBegan
 	Over
+	BrokenPlank
+	FromHatch
+	LastStand
+	Protected
+	FlagAlarm
+	PowderLit
+	TrapBurst
+	LastExchange
+	Signature
+	RunnerDown
 )
 
 type Event struct {

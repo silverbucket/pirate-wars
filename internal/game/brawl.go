@@ -34,6 +34,7 @@ const (
 // happens. Nothing here is saved: a reloaded mutiny starts again.
 type brawl struct {
 	fight    *mutiny.Fight
+	raid     *deckBattle
 	practice bool
 	pick     int      // which practice crew
 	leader   *officer // nil when one of the hands leads
@@ -175,6 +176,9 @@ func (gs *GameState) brawlKeys() KeyMap {
 			b.paused = b.state == brawlOn
 		}
 		keyQuit(gs)
+	}
+	if b != nil && b.raid != nil {
+		return gs.raidKeys(quit)
 	}
 	keys := KeyMap{
 		{key: []string{"Enter"}, label: "Fight", exec: func(gs *GameState) {
@@ -319,6 +323,17 @@ func (gs *GameState) advanceBrawl(tps int) bool {
 		}
 		for b.progress += d; b.progress >= mutiny.Step && b.state == brawlOn; b.progress -= mutiny.Step {
 			b.mark()
+			if b.raid != nil {
+				runner := b.raid.Runner
+				b.stepRaid()
+				if runner != b.raid.Runner {
+					gs.refreshActionBar()
+				}
+				if b.state == brawlEnding {
+					return true
+				}
+				continue
+			}
 			b.fight.Step(b.orders)
 			b.orders.Fresh = false
 			b.hear()
@@ -331,6 +346,14 @@ func (gs *GameState) advanceBrawl(tps int) bool {
 			}
 		}
 	case brawlEnding:
+		if b.raid != nil {
+			b.fight.Coast(d)
+			if b.age >= 1.2 {
+				b.enter(brawlOver)
+				return true
+			}
+			return false
+		}
 		if b.lunging() {
 			b.age = 0
 			return false

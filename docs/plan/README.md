@@ -63,7 +63,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 18 | CR-2 | Five officer posts, one crew screen | – | playable |
 | 19 | CA-1 | Months, birthdays, ageing faces | – | playable |
 | 20 | TP-6 | One kind of ship for everyone | TP-3 | playable |
-| 21 | NC-7 | The new duel replaces the old one at sea | NC-6, TP-6 | playable |
+| 21 | NC-7 | The new duel replaces the old one at sea | NC-6, TP-6 | playable, including [boarding on deck](evidence/boarding-on-deck.md#voyage-integration) |
 | 22 | TP-8 | Skipping months, one record per deed | TP-5, TP-6 | playable |
 | 23 | CA-4 | Lose a ship and carry on. Bank ashore. | CA-1, CA-3, NC-7, TP-8 | [playable](evidence/rescue.md) |
 | 24 | BD-6 | The defeat scene | BD-1, CA-4 | planned |
