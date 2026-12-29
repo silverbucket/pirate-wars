@@ -147,6 +147,7 @@ func TestSingleSoundsAreHeardOverTheMusic(t *testing.T) {
 	}
 	places := []soundscape{
 		onWater("set-sail", 0.7, timbers), onWater("battle", 0.8, timbers), onWater("chase", 0.7, timbers), onWater("title", 0.5),
+		onWater("victory", 0.4), onWater("lost-ship", 0.4),
 		{"retirement", "harbour", 0.6, harbourNoise},
 		{"tavern", "crowd", 0.55, tavernNoise},
 	}

@@ -30,7 +30,11 @@ func duelChoice(i int) image.Rectangle { return image.Rect(356+i*192, 180, 540+i
 func (gs *GameState) duelButtons() []button {
 	d := gs.duel
 	var out []button
+	_, channel := d.fight.Channel()
 	for _, item := range gs.duelKeyMap() {
+		if channel && d.fight.Done() && item.label != "Carry on" {
+			continue
+		}
 		var r image.Rectangle
 		style, shown := btnDefault, ""
 		switch item.label {
@@ -68,7 +72,7 @@ func (gs *GameState) duelButtons() []button {
 			}
 			i := map[string]int{"Pause": 0, "Slower": 1, "Restart": 2, "Title": 3}[item.label]
 			r = image.Rect(704+i*142, 12, 838+i*142, 46)
-			if _, guarded := d.fight.Channel(); guarded {
+			if channel {
 				r = r.Add(image.Pt(284, 0))
 			}
 			style = btnGhost
@@ -92,6 +96,13 @@ func (gs *GameState) duelButtons() []button {
 				continue
 			}
 			r, style = duelChoice(1), btnPrimary
+			if channel {
+				shown = "Return to the helm (Enter)"
+				if gs.inScene() || gs.ships.boarding != "" {
+					shown = "See the aftermath (Enter)"
+				}
+				r = gateContinue(crossingPanel)
+			}
 		case "Opening", "Rival", "Voyage battle", "Mutiny", "Tavern", "Boarding fight":
 			if d.underway() {
 				continue
@@ -197,6 +208,16 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 	}
 	if guarded {
 		gs.drawChannelOrders(water, channel)
+	}
+	if guarded && d.fight.Done() {
+		fillRect(dst, duelPanel, colorBgDeep)
+		drawCondition(dst, 20, "Your "+string(d.now.You.Hull), d.now.You)
+		drawCondition(dst, 1050, d.foe.ship, d.now.Foe)
+		gs.crossingReport(channel).draw(dst, crossingPanel)
+		for _, b := range gs.buttons {
+			gs.drawMenuButton(dst, b)
+		}
+		return
 	}
 	gs.drawAdvice(water)
 	d.drawDuelPanel(dst)
@@ -708,10 +729,6 @@ func (gs *GameState) drawAdvice(dst *ebiten.Image) {
 	}
 	channel, guarded := d.fight.Channel()
 	if d.fight.Done() {
-		if guarded {
-			gs.drawChannelResult(dst, channel)
-			return
-		}
 		title, line := d.ending()
 		ink := color.Color(menuGold)
 		if d.won() {

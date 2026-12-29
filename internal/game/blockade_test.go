@@ -367,3 +367,99 @@ func TestBlockadePrize(t *testing.T) {
 		t.Fatal("capturing the guard did not protect the actual shipment")
 	}
 }
+
+// A crossing can succeed while the fort still falls. The report, music
+// and order offered back at the helm should all tell the same story.
+func TestBlockadeResults(t *testing.T) {
+	for _, path := range []string{"turned back", "escorted", "kept aboard"} {
+		t.Run(path, func(t *testing.T) {
+			gs := atBlockade(t)
+			hear := func(want string) {
+				t.Helper()
+				s, ok := gs.soundscape()
+				if !ok || s.music != want || s.bed != "sea" {
+					t.Fatalf("want %q over the sea, got %+v", want, s)
+				}
+			}
+			hear("")
+			song, hint := "victory", "enough powder"
+			switch path {
+			case "turned back":
+				press(gs, "Space")
+				crossChannel(gs, 32, 0, false)
+				hear("battle")
+				crossChannel(gs, 400, 0, false)
+				song, hint = "lost-ship", "another run"
+			case "escorted":
+				drawThorneOff(gs, 400)
+			case "kept aboard":
+				press(gs, "A", "A", "A", "A", "Space")
+				crossChannel(gs, 600, 64, false)
+				hint = "still aboard"
+			}
+			press(gs, "Space")
+			if ViewType != world.ViewTypeBattle || !gs.duel.fight.Done() || len(gs.buttons) != 1 || gs.buttons[0].rect != gateContinue(crossingPanel) {
+				t.Fatal("expected only the result action after the last shot")
+			}
+			hear(song)
+			if path == "escorted" {
+				c, _ := gs.duel.fight.Channel()
+				if !strings.Contains(gs.crossingReport(c).detail, "French standing +12") {
+					t.Fatal("missing escort credit on the crossing report")
+				}
+			}
+			at := gs.buttons[0].rect.Min
+			gs.tap(at.X+8, at.Y+8)
+			gs.advanceTravel(60)
+			if ViewType != world.ViewTypeMainMap || !gs.paused || !strings.Contains(gs.activeNotice(), hint) {
+				t.Fatalf("expected %q at the helm, got %q", hint, gs.activeNotice())
+			}
+			hear("set-sail")
+			at = noticeRect(gs.activeNotice()).Min
+			gs.tap(at.X+8, at.Y+8)
+			switch path {
+			case "turned back":
+				if !gs.course.Active {
+					t.Fatal("no retry course")
+				}
+				gs.clearCourse()
+			case "escorted":
+				if gs.paused {
+					t.Fatal("the count hint did not resume time")
+				}
+			case "kept aboard":
+				if gs.dockTown != gs.markedPort() {
+					t.Fatal("the dock hint did not open the port")
+				}
+				press(gs, "Escape")
+			}
+			for range 200 {
+				if !gs.siegePending() {
+					break
+				}
+				if gs.paused {
+					press(gs, "Space")
+				}
+				gs.processTick()
+			}
+			if !gs.siegeDispatch() || gs.defenceReport().success != (path == "escorted") {
+				t.Fatalf("missing or wrong outcome at the bell: %q, %+v", gs.activeNotice(), gs.siege)
+			}
+			if path == "escorted" {
+				if !strings.Contains(gs.defenceReport().next, "French standing +6") {
+					t.Fatal("missing defence credit on the dispatch")
+				}
+				hear("victory")
+				press(gs, "Space")
+			} else {
+				hear("lost-ship")
+				at = gateContinue(defencePanel()).Min
+				gs.tap(at.X+8, at.Y+8)
+			}
+			if gs.paused || gs.siegeDispatch() || strings.Contains(gs.activeNotice(), "Space to resume") {
+				t.Fatal("stale result after resuming")
+			}
+			hear("set-sail")
+		})
+	}
+}

@@ -156,34 +156,6 @@ func (d *duel) drawRelief(dst *ebiten.Image, reduced bool) {
 // Use the normal pause and log. A higher-priority stop keeps its own banner.
 func (gs *GameState) siegeDispatch() bool {
 	return ViewType == world.ViewTypeMainMap && gs.paused && gs.siege.Port != "" &&
-		gs.clock.CurrentTick() == gs.siege.Deadline && gs.siege.helped() &&
+		!gs.siegePending() &&
 		gs.heldNotice == gs.siegeResult()+" · Space to resume" && gs.activeNotice() == gs.heldNotice
-}
-
-func siegeDispatchRect() image.Rectangle {
-	x := viewportRect.Min.X + viewportRect.Dx()/2
-	return image.Rect(x-338, 22, x+338, 166)
-}
-
-func (gs *GameState) drawSiegeDispatch(dst *ebiten.Image) {
-	p := gs.towns.GetByID(gs.siege.Port)
-	r := siegeDispatchRect()
-	drawDropShadow(dst, r, 9)
-	drawCard(dst, r, 9, colorNoticeBg, colorBrass)
-	art := image.Rect(r.Min.X+12, r.Min.Y+12, r.Min.X+197, r.Max.Y-12)
-	drawPainting(dst, menuImage("quay.jpg"), art)
-	strokeRect(dst, art, colorBrass)
-	drawPortFlag(dst, art, image.Pt(art.Max.X-30, art.Min.Y+36), p.GetFlag())
-	x, y := art.Max.X+16, r.Min.Y+10
-	drawTextFace(dst, p.GetName()+" holds!", x, y, menuHeading, menuGold)
-	line := "The powder you sold kept the fort’s guns firing."
-	if gs.siege.Landed {
-		line = "The ship you protected brought the powder through."
-	}
-	drawTextFace(dst, line, x, y+45, gfx.FaceMedium(), colorText)
-	drawTextFace(dst, "The garrison fires a salute in your honour.", x, y+65, gfx.FaceMedium(), colorText)
-	drawTextFace(dst, gs.siegeCredit(), x, y+99, gfx.FaceHeading(), colorGood)
-	k := r.Max.X - 154
-	k += drawKeycap(dst, "Space", k, y+97, true) + 7
-	drawTextFace(dst, "Resume sailing", k, y+99, gfx.FaceMedium(), colorText)
 }

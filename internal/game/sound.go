@@ -111,8 +111,13 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 	case world.ViewTypeBattle:
 		// Nothing but water until the first gun.
 		s := onWater("", 0.8, timbers)
-		if d := gs.duel; d != nil && len(d.reports) > 0 && !d.fight.Done() {
-			s.music = "battle"
+		if d := gs.duel; d != nil {
+			if c, ok := d.fight.Channel(); ok && d.fight.Done() {
+				return onWater(gs.crossingReport(c).song(), 0.4), true
+			}
+			if len(d.reports) > 0 && !d.fight.Done() {
+				s.music = "battle"
+			}
 		}
 		return s, true
 	case world.ViewTypeBrawl:
@@ -146,6 +151,9 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 			return onWater("treasure", 0.3), true
 		}
 	case world.ViewTypeMainMap:
+		if gs.siegeDispatch() {
+			return onWater(gs.defenceReport().song(), 0.4), true
+		}
 		return gs.seaSound(), true
 	}
 	return soundscape{}, false
@@ -271,7 +279,7 @@ func (gs *GameState) playSound(tps int, focused bool) {
 		s.scape = scape
 	}
 	d := gs.duel
-	if gs.paused && ViewType == world.ViewTypeMainMap || d != nil && d.paused || gs.brawl != nil && gs.brawl.paused {
+	if gs.paused && ViewType == world.ViewTypeMainMap && !gs.siegeDispatch() || d != nil && d.paused || gs.brawl != nil && gs.brawl.paused {
 		music *= 0.4
 	}
 	if d != nil {

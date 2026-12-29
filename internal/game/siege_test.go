@@ -101,7 +101,7 @@ func TestSiege(t *testing.T) {
 			if path == "wait" {
 				want, score, stock = "English", -10, 3
 			}
-			if gs.siegeDispatch() != (path != "wait") || gs.siege.Landed != (path == "escort") {
+			if !gs.siegeDispatch() || gs.siege.helped() != (path != "wait") || gs.siege.Landed != (path == "escort") {
 				t.Fatalf("wrong recognition for %s: %+v", path, gs.siege)
 			}
 			t.Log(gs.siegeResult(), gs.clock.CurrentTick(), gs.activeNotice())

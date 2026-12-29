@@ -12,6 +12,8 @@ English troops are bombarding the French fort. Captain Thorne's brig guards the 
 2. **Escort the merchant.** From a fresh start, press **A** twice and **Space**. When Thorne follows you northeast, about ten seconds at default speed, pause with **P**. Tap **A** seven times to turn west to 248° and resume with **Space**. Watch the merchant slip behind the brig as you cross the retreat line. Press **Enter** and resume sailing so the merchant can unload.
 3. **Run your own powder in.** Press **A** four times and **Space**. After about eight seconds click the gold diamond by the pier. Correct your course as the ship turns. Press **Space** when your guns bear to fire chain. At the quay, press **Enter** to return to the helm and **Enter** again to dock. Press **M**, **Down**, **3**, **V** to sell all six crates of powder. Leave with **Esc** twice. Compare with keeping the powder aboard when the merchant is still outside.
 
+The crossing report explains who got through. Press **Enter** to return to the helm. The fort decides the siege separately at dawn. See [the results and scripted crossings](career-blockade.md) for both outcomes.
+
 ![An escort gets French credit before the merchant unloads.](cf-1c-escort.webp)
 
 ## CF-2 · Return after the decision

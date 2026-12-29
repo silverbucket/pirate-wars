@@ -174,29 +174,39 @@ func passageReport(cause rules.Cause) string {
 
 func (gs *GameState) channelPlan(cause rules.Cause) string {
 	c, _ := gs.duel.fight.Channel()
-	if gs.duel.fight.Result().Ships[rules.A].Outcome != rules.Afloat {
+	you, them := settled(gs.duel.fight.Result())
+	if you.Outcome != rules.Afloat {
+		if c.Landed {
+			return "The merchant reached the quay despite the loss of your ship."
+		}
 		return "Press Enter to see what happened to your crew."
-	}
-	if c.Landed {
-		return "The merchant will unload at the quay when sailing resumes."
-	}
-	if gs.duel.escortThanks != "" {
-		return "The merchant can sail in now. The fort still needs her powder."
 	}
 	left := gs.siege.Deadline - battleTicks
 	if gs.clock.CurrentTick() >= left {
 		return "The garrison will count its powder before you can sail again."
 	}
+	if c.Landed {
+		return "The crew will unload the powder. The garrison counts its stores on " + dueDate(gs.siege.Deadline) + "."
+	}
 	if cause == rules.Alongside {
 		if gs.adjacentDockTown() == nil {
 			return "The berths are busy. Sail in when a ship leaves."
 		}
-		return "Press Enter to return to the helm, then Enter to dock and M to sell your powder."
+		if gs.hold.Cargo.Amount(economy.GoodPowder) == 0 {
+			return "The merchant still needs a way past the brig."
+		}
+		return "At the helm, press Enter to dock and M to sell your powder."
+	}
+	if them.Outcome != rules.Afloat && c.Relief {
+		return "The merchant can sail in now. The powder only counts once she unloads."
 	}
 	e := gs.estimatePassage(gs.portRoute(gs.siege.Port, false))
 	p := gs.towns.GetByID(gs.siege.Port)
 	missing := max(0, fortPowder-p.Market().Stock(economy.GoodPowder))
-	if !e.Valid {
+	if missing == 0 {
+		return "The fort has enough powder. The garrison counts its stores on " + dueDate(gs.siege.Deadline) + "."
+	}
+	if !e.Valid || gs.markedPort() != p {
 		return fmt.Sprintf("The fort needs %d crates. You have %s left. Check the chart for another way in.", missing, gs.daysLeft(left))
 	}
 	return fmt.Sprintf("The fort needs %d crates. You have %s left. Allow %s to return with N and Space.", missing, gs.daysLeft(left), e.span())

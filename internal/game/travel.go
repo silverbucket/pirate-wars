@@ -9,6 +9,9 @@ import (
 )
 
 func (gs *GameState) togglePause() {
+	if gs.siegeDispatch() {
+		gs.notice = notice{}
+	}
 	gs.paused = !gs.paused
 	gs.heldNotice = ""
 	gs.travelRate = 1

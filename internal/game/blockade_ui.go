@@ -189,28 +189,3 @@ func (d *duel) channelAdvice(c rules.ChannelView) string {
 	}
 	return "Click the water to steer. Reach the green circle to dock or sail west to retreat."
 }
-
-func (gs *GameState) drawChannelResult(dst *ebiten.Image, c rules.ChannelView) {
-	d := gs.duel
-	r := d.fight.Result()
-	you, them := settled(r)
-	title, line, ink := "The blockade holds.", passageReport(r.Cause), color.Color(colorWarn)
-	switch {
-	case you.Outcome != rules.Afloat:
-		title, line = d.ending()
-		ink = colorDanger
-	case them.Outcome != rules.Afloat:
-		title, line, ink = "The channel is clear.", "The English brig can no longer stop relief.", colorGood
-	case r.Cause == rules.Alongside:
-		title, ink = "You ran the blockade.", colorGood
-	case c.Landed:
-		title, ink = "The merchant made it through.", colorGood
-	}
-	if d.escortThanks != "" && you.Outcome == rules.Afloat {
-		line = "You protected the powder ship.  ·  " + d.escortThanks
-	}
-	drawCard(dst, image.Rect(224, 38, 1056, 224), 9, colorNoticeBg, colorBrass)
-	drawTextCentered(dst, title, 640, 52, menuHeading, ink)
-	drawTextCentered(dst, line, 640, 100, gfx.FaceTitle(), colorText)
-	drawTextCentered(dst, d.passage, 640, 138, gfx.FaceHeading(), menuGold)
-}

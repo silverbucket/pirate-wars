@@ -24,8 +24,8 @@ Every track is a seamless loop. `loops.json` holds the exact length of each in s
 | `tavern` | 2:43 | Three original jig sets | Tavern page |
 | `chase` | 1:51 | Original | A pirate or customs cutter hunting you |
 | `battle` | 2:40 | "Drunken Sailor" with original strains | From the first broadside to the end of the fight |
-| `victory` | 1:09 | From the "Drunken Sailor" chorus, in a major key | Victory scene |
-| `lost-ship` | 1:39 | From "Drunken Sailor", slowed down | Defeat scene, a lost ship or a career's end |
+| `victory` | 1:09 | From the "Drunken Sailor" chorus, in a major key | Victory scene, successful blockade runs and a fort that holds |
+| `lost-ship` | 1:39 | From "Drunken Sailor", slowed down | Defeat scene, a lost ship, a career's end, failed blockade runs and a fallen fort |
 | `treasure` | 1:30 | Original | An opened strongbox, or choosing a trail ashore |
 | `retirement` | 2:05 | The set-sail tune, at half speed | Retirement |
 

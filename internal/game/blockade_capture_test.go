@@ -16,7 +16,35 @@ func blockadeShots(dir string) []shotSpec {
 			crossChannel(gs, steps, turn, shoot)
 		}
 	}
+	end := func(escort, dawn bool) func(*GameState) {
+		return func(gs *GameState) {
+			shot(0, 0, false)(gs)
+			if escort {
+				drawThorneOff(gs, 400)
+			} else {
+				press(gs, "Space")
+				crossChannel(gs, 400, 0, false)
+			}
+			press(gs, "Enter")
+			gs.advanceTravel(60)
+			if dawn {
+				for range 200 {
+					if !gs.siegePending() {
+						break
+					}
+					if gs.paused {
+						press(gs, "Space")
+					}
+					gs.processTick()
+				}
+			}
+		}
+	}
 	return []shotSpec{
+		{name: "cf-1c-held", setup: end(true, true)},
+		{name: "cf-1c-fell", setup: end(false, true)},
+		{name: "cf-1c-helm", setup: end(true, false)},
+		{name: "cf-1c-retry", setup: end(false, false)},
 		{name: "cf-1c-opening", setup: shot(0, 0, false)},
 		{name: "cf-1c-fire", setup: shot(6, 0, false, "Space")},
 		{name: "cf-1c-guard", setup: shot(200, 0, false, "Space")},
