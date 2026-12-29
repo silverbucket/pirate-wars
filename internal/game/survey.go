@@ -94,15 +94,13 @@ func surveySample(pos common.Coordinates) common.Coordinates {
 	return common.Coordinates{X: pos.X/surveySize*surveySize + surveySize/2, Y: pos.Y/surveySize*surveySize + surveySize/2}
 }
 
-// Leave broad, hatched land silhouettes beyond the surveyed coast.
+// Leave broad, striped land silhouettes beyond the surveyed coast.
 // Keep the original terrain raster intact for subsequent discoveries.
 func (gs *GameState) surveyedMap() *image.RGBA {
 	base, side := gs.world.MinimapBase(), gs.world.Sea().Side
 	img := image.NewRGBA(base.Bounds())
 	w, h := img.Rect.Dx(), img.Rect.Dy()
-	above := make([]seaZone, w)
 	for y := range h {
-		var left seaZone
 		for x := range w {
 			pos := common.Coordinates{X: ((x+1)*side - 1) / w, Y: ((y+1)*side - 1) / h}
 			ink := base.RGBAAt(x, y)
@@ -118,20 +116,6 @@ func (gs *GameState) surveyedMap() *image.RGBA {
 					ink.B += 8
 				}
 			}
-			// Use the same coarse samples in unsurveyed waters. A zone tint
-			// must never disclose the exact shape of an unvisited coast.
-			zone := gs.zoneAt(pos)
-			if zone != unzoned && gs.world.IsPassableByBoat(pos) {
-				tint := zoneColors[zone]
-				if (above[x] != unzoned && above[x] != zone) || (left != unzoned && left != zone) {
-					ink = color.RGBA{249, 217, 155, 255}
-				} else {
-					ink.R = uint8((3*int(ink.R) + int(tint.R)) / 4)
-					ink.G = uint8((3*int(ink.G) + int(tint.G)) / 4)
-					ink.B = uint8((3*int(ink.B) + int(tint.B)) / 4)
-				}
-			}
-			left, above[x] = zone, zone
 			img.SetRGBA(x, y, ink)
 		}
 	}

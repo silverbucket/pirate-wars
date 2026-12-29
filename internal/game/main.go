@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"pirate-wars/internal/common"
@@ -679,7 +680,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	if port := gs.chartPortAt(image.Pt(ebiten.CursorPosition())); port != nil {
 		drawTextCentered(screen, port.GetName()+"   ·   "+bearingTo(gs.player.GetPos(), port), headerRect.Min.X+w/2, topY+12, gfx.FaceHeading(), colorText)
 	} else {
-		drawTextCentered(screen, gs.surveyCoverage()+"   ·   Sail to survey shaded waters", headerRect.Min.X+w/2+28, topY+12, gfx.FaceSmall(), colorText)
+		drawTextCentered(screen, gs.surveyCoverage()+"   ·   Dark striped areas are not charted yet", headerRect.Min.X+w/2+28, topY+12, gfx.FaceSmall(), colorText)
 	}
 	// Compact North pointer inside top-right of the header bar.
 	ncx := float32(headerRect.Max.X - 24)
@@ -709,6 +710,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		return gs.chartPoint(mapRect, pos)
 	}
 
+	gs.drawPortRims(screen, mapRect)
 	gs.drawSquall(screen, mapRect)
 	gs.drawWrecks(screen, mapRect)
 	gs.drawLights(screen, mapRect)
@@ -720,8 +722,13 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 		if hover != nil && hover.GetID() == t.GetID() {
 			vector.StrokeCircle(screen, float32(pt.X), float32(pt.Y), 12, 2, menuGold, true)
 		}
+		ink := color.Color(colorText)
+		if gs.portClosed(&t) {
+			ink = colorDanger
+		}
+		drawPortFlag(screen, mapRect, pt, t.GetFlag())
 		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 4.5, colorBgDeep, true)
-		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 3.0, color.RGBA{R: 236, G: 112, B: 88, A: 255}, true)
+		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 3.0, ink, true)
 	}
 
 	// On-screen viewport frame with comfortable minimum footprint so the cyan
@@ -747,6 +754,18 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	fillRect(screen, vpRect, nrgba(86, 214, 236, 36))
 	strokeRoundedRect(screen, vpRect.Inset(-1), 3, 1.5, colorBgDeep)
 	strokeRoundedRect(screen, vpRect, 3, 1.8, colorHeadingNeedle)
+
+	var dots []image.Point
+	var names []string
+	for _, t := range gs.towns.GetTowns() {
+		dots, names = append(dots, project(t.GetPos())), append(names, t.GetName())
+	}
+	for i, r := range placePortNames(mapRect, dots, names, gfx.FaceSmall(), vpRect) {
+		// A marked port carries its name on the mark.
+		if marked := gs.markedPort(); marked == nil || marked.GetName() != names[i] {
+			drawPortName(screen, r.Min, names[i], gfx.FaceSmall(), colorText)
+		}
+	}
 
 	// Marked port beacon & dashed bearing line.
 	if port := gs.markedPort(); port != nil {
@@ -795,13 +814,20 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	drawTextFace(screen, "Your ship", lx+11, ly-sth/2, sf, colorText)
 	lx += 96
 
-	vector.DrawFilledCircle(screen, float32(lx), float32(ly), 3.5, color.RGBA{R: 236, G: 112, B: 88, A: 255}, true)
-	drawTextFace(screen, "Ports", lx+10, ly-sth/2, sf, colorText)
-	lx += 68
+	for i := range 4 {
+		vector.DrawFilledCircle(screen, float32(lx-6+i*5), float32(ly), 1.2, rimInk, true)
+	}
+	drawTextFace(screen, "Warships guard", lx+16, ly-sth/2, sf, colorText)
+	lx += 140
 
-	strokeRoundedRect(screen, image.Rect(lx-5, ly-5, lx+7, ly+5), 2, 1.5, colorHeadingNeedle)
-	drawTextFace(screen, "On screen", lx+14, ly-sth/2, sf, colorHeadingNeedle)
-	lx += 102
+	if slices.ContainsFunc(gs.towns.GetTowns(), func(t town.Town) bool { return gs.portClosed(&t) }) {
+		vector.StrokeLine(screen, float32(lx-6), float32(ly-2), float32(lx+10), float32(ly-2), 1.5, colorDanger, true)
+		for i := range 3 {
+			vector.StrokeLine(screen, float32(lx-3+i*5), float32(ly-2), float32(lx-3+i*5), float32(ly+3), 1, colorDanger, true)
+		}
+		drawTextFace(screen, "Closed to you", lx+16, ly-sth/2, sf, colorDanger)
+		lx += 122
+	}
 
 	if gs.markedPort() != nil {
 		vector.StrokeCircle(screen, float32(lx), float32(ly), 4.5, 1.5, colorBrassBright, true)

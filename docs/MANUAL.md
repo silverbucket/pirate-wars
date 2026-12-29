@@ -711,6 +711,16 @@ The wheel shows your next heading on either side. Tap a heading to turn or use t
 
 Open the chart with **M** at sea. Tap a port dot or a name in Nearby ports to mark a bearing. Marking another port keeps your courier job. Tap the destination again to restore the letter marker. Bearings point straight across the chart, so steer around land.
 
+Every port flies its nation's flag, with the badge its ships carry on their
+sails. A dotted edge marks the water its warships guard. They come when a pirate
+attacks one of their own or an ally there, and for you once you have +60 standing
+with either. A red edge with teeth means the port is closed to you. Stay outside
+it and no warship comes after you. Pirate ports guard nobody.
+
+Mark a port or click the sea to read whether pirates can rob you there. They
+never attack in home waters, the sea around the ports closest to where you
+started. Dark striped areas are not charted yet.
+
 ### Handing over the helm
 
 Your Navigator steers. Without one, green hands can hold your heading and

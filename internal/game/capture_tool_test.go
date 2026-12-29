@@ -24,6 +24,7 @@ import (
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
+	"pirate-wars/internal/town"
 	"pirate-wars/internal/user_action"
 	"pirate-wars/internal/world"
 
@@ -541,6 +542,19 @@ func TestMain(m *testing.M) {
 					gs.handleKeyPress("M")
 				},
 			},
+			{name: "07-minimap-closed", setup: func(gs *GameState) {
+				// The English have closed their ports to you.
+				gs.relations[factionIndex("English")].Score = hostileScore
+				gs.pinPort(gs.customsPort("English"))
+				ViewType = world.ViewTypeMiniMap
+			}},
+			{name: "07-minimap-stranger", setup: func(gs *GameState) {
+				gs.relations[factionIndex("English")].Score = 0
+				ports := gs.towns.GetTowns()
+				i := slices.IndexFunc(ports, func(p town.Town) bool { return p.GetFlag() == "English" && !gs.sheltered(p.GetPos()) })
+				gs.pinPort(&ports[i])
+				ViewType = world.ViewTypeMiniMap
+			}},
 			{
 				name: "08-captains-log",
 				setup: func(gs *GameState) {

@@ -76,7 +76,7 @@ func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship imag
 	// Prefer a centred name above or below. Near an edge, try sides or leave room
 	// for the ship between the port and its label.
 	for _, origin := range []image.Point{
-		{X: x, Y: point.Y - h - 16}, {X: x, Y: point.Y + 16},
+		{X: x, Y: point.Y - h - 22}, {X: x, Y: point.Y + 16},
 		{X: point.X + 16, Y: y}, {X: point.X - w - 16, Y: y},
 		{X: x, Y: point.Y - h - 56}, {X: x, Y: point.Y + 56},
 	} {

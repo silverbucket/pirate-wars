@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"image"
-	"image/color"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/gfx"
@@ -166,12 +165,12 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		gs.drawPassages(dst, cx)
 		return
 	}
-	gs.drawZoneKey(dst, cx)
-	drawTextCentered(dst, "Course", cx, 138, menuLabel, menuGold)
-	ornament(dst, cx, 178, 72)
-	drawTextCentered(dst, truncateText(gs.courseLabel(), sidePanelRect.Min.X-chart.Max.X-12, gfx.FaceHeading()), cx, 200, gfx.FaceHeading(), colorHeadingNeedle)
-	drawTextCentered(dst, "Orders · "+gs.course.orderLabel(), cx, 228, gfx.FaceMedium(), colorText)
-	drawTextCentered(dst, gs.plannerLabel(), cx, 252, gfx.FaceMedium(), menuGold)
+	gs.drawWaters(dst, cx)
+	drawTextCentered(dst, "Course", cx, 172, menuLabel, menuGold)
+	ornament(dst, cx, 210, 72)
+	drawTextCentered(dst, truncateText(gs.courseLabel(), sidePanelRect.Min.X-chart.Max.X-12, gfx.FaceHeading()), cx, 226, gfx.FaceHeading(), colorHeadingNeedle)
+	drawTextCentered(dst, "Orders · "+gs.course.orderLabel(), cx, 250, gfx.FaceMedium(), colorText)
+	drawTextCentered(dst, gs.plannerLabel(), cx, 272, gfx.FaceMedium(), menuGold)
 	port := gs.markedPort()
 	title, hint := "Choose a port", "Choose a name on the left or a dot on the chart."
 	switch {
@@ -201,9 +200,9 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 			hint = note + ". Estimate (V) or set course (N)."
 		}
 	}
-	drawTextCentered(dst, title, cx, 300, menuLabel, menuGold)
+	drawTextCentered(dst, title, cx, 310, menuLabel, menuGold)
 	for i, line := range wrapTextPixels(hint, 166, gfx.FaceMedium()) {
-		drawTextCentered(dst, line, cx, 333+i*19, gfx.FaceMedium(), colorText)
+		drawTextCentered(dst, line, cx, 342+i*19, gfx.FaceMedium(), colorText)
 	}
 	follow := "N sets sail."
 	if gs.company.helmsman() == nil {
@@ -239,33 +238,5 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 			label, ink = "Land", colorDanger
 		}
 		drawTextCentered(dst, fmt.Sprintf("%s · %d, %d", label, at.X, at.Y), cx, 670, gfx.FaceMedium(), ink)
-	}
-}
-
-var zoneColors = [...]color.RGBA{homeWaters: colorGood, tradeLanes: colorHeadingNeedle, pirateWaters: colorDanger}
-
-func (gs *GameState) drawZoneKey(dst *ebiten.Image, cx int) {
-	label, at := "Your ship", gs.player.GetPos()
-	if gs.chartCursor != nil {
-		label, at = "Chart cursor", *gs.chartCursor
-		if !gs.survey.charted(at) {
-			at = surveySample(at)
-		}
-	} else if port := gs.markedPort(); port != nil {
-		label, at = "Marked port", port.GetPos()
-	}
-	selected := gs.zoneAt(at)
-	drawTextCentered(dst, label, cx, 20, gfx.FaceMedium(), menuGold)
-	for i, name := range []string{"Home waters", "Trade lanes", "Pirate waters"} {
-		y := 46 + i*25
-		zone := seaZone(i + 1)
-		ink := zoneColors[zone]
-		if zone == selected {
-			r := image.Rect(cx-73, y-2, cx+73, y+21)
-			fillRect(dst, r, colorGoodBg)
-			strokeRect(dst, r, ink)
-		}
-		drawDiamond(dst, float32(cx-57), float32(y+9), 4, ink)
-		drawTextFace(dst, name, cx-42, y, gfx.FaceMedium(), ink)
 	}
 }
