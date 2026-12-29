@@ -59,6 +59,9 @@ func (gs *GameState) crossingReport(c rules.ChannelView) gateReport {
 }
 
 func (gs *GameState) defenceReport() gateReport {
+	if gs.siege.Assault.Active {
+		return gs.assaultResult()
+	}
 	s := gs.siege
 	p := gs.towns.GetByID(s.Port)
 	if s.Run.Ship != "" {

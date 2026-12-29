@@ -544,6 +544,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	}
 	gs.world.Draw(viewport, gs.ownAvatar(), gs.visibleNPCs(), focus, motion)
 	gs.drawLine(viewport)
+	gs.drawAssault(viewport, motion.Time)
 	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawChests(viewport, image.Rectangle{})
@@ -573,6 +574,9 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawShipsChip(screen)
+			if gs.assaultUnderway() {
+				gs.drawAssaultOrders(viewport)
+			}
 			gs.drawSightings(viewport)
 			gs.drawLineShips(viewport, pirateBoards)
 		}

@@ -1,0 +1,169 @@
+package game
+
+import (
+	"os"
+	"testing"
+
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/world"
+)
+
+const assaultFile = "../../docs/plan/evidence/coral-campaign.sav"
+
+func TestShoreTrial(t *testing.T) {
+	keepView(t)
+	if os.Getenv("WRITE_SHORE_TRIAL") == "1" {
+		gs := lastPowder(t)
+		gs.setPirates()
+		gs.player.SetPos(at(69, 21))
+		gs.player.SetSail(sailing.SailFurled)
+		gs.surveyAround(gs.player.GetPos())
+		gs.siege = portSiege{Port: coralGate, Deadline: lastLanding, Assault: shoreAssault{Active: true}}
+		gs.hold.Cargo.Set(economy.GoodPowder, 6)
+		gs.history = nil
+		gs.record(logEntry{Event: "The English are landing at Coral Gate. We have six crates of powder.", PortID: coralGate})
+		s := gs.snapshot()
+		s.Traders[0].Amount = 2
+		next, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := next.saveVoyage(assaultFile); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gs := shoreTrial(t)
+	untilLanding(t, gs, lastLanding)
+	if gs.siege.Award != 0 || gs.markedPort().GetFlag() != "English" {
+		t.Fatal(gs.siege, gs.siegeResult())
+	}
+}
+
+func shoreTrial(t *testing.T) *GameState {
+	t.Helper()
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 9)
+	if err := gs.openTrial(assaultFile); err != nil {
+		t.Fatal(err)
+	}
+	return gs
+}
+
+func untilLanding(t *testing.T, gs *GameState, tick int) {
+	t.Helper()
+	for gs.clock.CurrentTick() < tick {
+		if gs.paused {
+			press(gs, "Space")
+		}
+		gs.processTick()
+		if ViewType != world.ViewTypeMainMap {
+			t.Fatalf("left sea at tick %d, view %d", gs.clock.CurrentTick(), ViewType)
+		}
+	}
+}
+
+func TestShoreGunnery(t *testing.T) {
+	gs := shoreTrial(t)
+	press(gs, "Q")
+	if gs.siege.Assault.Side != "" || gs.hold.Cargo.Amount(economy.GoodPowder) != 6 {
+		t.Fatal("out of range shot counted")
+	}
+	untilLanding(t, gs, firstLanding)
+	if !gs.paused || gs.siege.Assault.Repelled || gs.siege.Deadline != lastLanding {
+		t.Fatal("expected a breach")
+	}
+	untilLanding(t, gs, 96)
+	if gs.markedPort().Market().Stock(economy.GoodPowder) != 2 {
+		t.Fatal("relief ship did not unload")
+	}
+	b := assaultButton(true)
+	gs.tap(b.Min.X+15, b.Min.Y+20)
+	press(gs, "Q", "E")
+	if gs.siege.Assault.Shots != [2]int{0, 1} || gs.hold.Cargo.Amount(economy.GoodPowder) != 5 || gs.standing("English").Score != -16 {
+		t.Fatal("cooldown or side lost", gs.siege, gs.standing("English"))
+	}
+	reloadBlockade(t, gs)
+	untilLanding(t, gs, 105)
+	press(gs, "E", "Q")
+	if gs.siege.Assault.Shots != [2]int{0, 2} {
+		t.Fatal("second shot missed", gs.siege)
+	}
+	untilLanding(t, gs, lastLanding)
+	if !gs.siegeDispatch() || !gs.defenceReport().success {
+		t.Fatal("missing campaign victory", gs.defenceReport())
+	}
+	reloadBlockade(t, gs)
+	if gs.markedPort().GetFlag() != "French" || gs.standing("French").Score != 26 || gs.siege.Award != 6 || gs.hold.Cargo.Amount(economy.GoodPowder) != 4 {
+		t.Fatal(gs.siegeResult())
+	}
+}
+
+func TestShoreAttack(t *testing.T) {
+	gs := shoreTrial(t)
+	press(gs, "E")
+	untilLanding(t, gs, 10)
+	press(gs, "E")
+	untilLanding(t, gs, firstLanding)
+	if gs.siege.Assault.Repelled {
+		t.Fatal("guns fired after being disabled")
+	}
+	untilLanding(t, gs, 80)
+	press(gs, "E")
+	untilLanding(t, gs, 90)
+	press(gs, "E")
+	// Even an abundant market cannot fire a destroyed gun.
+	gs.markedPort().Market().SetStock(economy.GoodPowder, 10, gs.economyCfg)
+	untilLanding(t, gs, lastLanding)
+	if !gs.siegeDispatch() || !gs.defenceReport().success {
+		t.Fatal("missing campaign victory", gs.defenceReport())
+	}
+	reloadBlockade(t, gs)
+	if gs.markedPort().GetFlag() != "English" || gs.standing("English").Score != -4 || gs.standing("French").Score != 14 || gs.siege.Award != 6 {
+		t.Fatal(gs.siege, gs.siegeResult())
+	}
+}
+
+func TestShoreSupply(t *testing.T) {
+	for _, amount := range []int{1, 6} {
+		gs := shoreTrial(t)
+		press(gs, "N")
+		if gs.paused {
+			press(gs, "Space")
+		}
+		sailDays(gs, 30)
+		if gs.adjacentDockTown() != gs.markedPort() {
+			t.Fatal("failed to approach", gs.player.GetPos(), gs.clock.CurrentTick(), gs.activeNotice())
+		}
+		press(gs, "Enter", "M", "Down")
+		if amount == 6 {
+			press(gs, "3")
+		}
+		press(gs, "V", "Escape", "Escape")
+		if gs.siege.Supplied != amount {
+			t.Fatalf("sold %d of %d", gs.siege.Supplied, amount)
+		}
+		untilLanding(t, gs, firstLanding)
+		a := gs.siege.Assault
+		if a.Spent != min(amount, 3) || a.Repelled != (amount == 6) || gs.siege.Deadline != lastLanding+min(amount, 4)*economy.TicksPerDay {
+			t.Fatalf("first attack %+v", gs.siege)
+		}
+		reloadBlockade(t, gs)
+		untilLanding(t, gs, gs.siege.Deadline)
+		reloadBlockade(t, gs)
+		if gs.siege.helped() != (amount == 6) || gs.siege.held() != (amount == 6) {
+			t.Fatalf("supply %d: %+v", amount, gs.siege)
+		}
+	}
+}
+
+func TestShoreSaveValidation(t *testing.T) {
+	gs := shoreTrial(t)
+	for _, bad := range []shoreAssault{{Active: true, Side: "English"}, {Active: true, Shots: [2]int{3, 0}, Side: "French", Ready: 8}, {Active: true, Shots: [2]int{0, 1}, Side: "French", Ready: 8}, {Active: true, Spent: -1}, {Ready: 8}} {
+		s := gs.snapshot()
+		s.Siege.Assault = bad
+		if _, err := s.restore(gs.logger); err == nil {
+			t.Fatalf("accepted %+v", bad)
+		}
+	}
+}

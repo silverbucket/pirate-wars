@@ -84,6 +84,21 @@ func (gs *GameState) activeNotice() string {
 		if !gs.paused && gs.retryDue != 0 {
 			return "Checking traffic · " + gs.waitBill(gs.retryDue)
 		}
+		if gs.assaultUnderway() {
+			if gs.paused && gs.siege.Assault.Side != "" {
+				return "The siege continues. Press Space to resume sailing."
+			}
+			if gs.paused {
+				return "The English are landing at Coral Gate. Your first shot chooses a side. Press Space to sail."
+			}
+			if gs.arrivalDockPort() != "" || gs.adjacentDockTown() != nil {
+				return ""
+			}
+			if gs.siege.Assault.Side == "" && gs.markedPort() == gs.towns.GetByID(gs.siege.Port) && !gs.course.Active {
+				return "Your first shot chooses a side. Press N to sail to the French quay."
+			}
+			return ""
+		}
 		if gs.siegePending() && !gs.paused && gs.arrivalDockPort() == "" {
 			return gs.siegeNotice()
 		}
@@ -336,6 +351,13 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 		}
 	}
 	var out []auxHitTarget
+	if ViewType == world.ViewTypeMainMap && gs.assaultUnderway() {
+		for _, boats := range []bool{true, false} {
+			for _, r := range []image.Rectangle{assaultButton(boats), gs.shoreHitBox(boats)} {
+				out = append(out, auxHitTarget{rect: r, action: func() { gs.fireOnShore(boats) }})
+			}
+		}
+	}
 	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {
 		out = append(out, auxHitTarget{rect: shipsChipRect, action: gs.openFirstShip})
 	}

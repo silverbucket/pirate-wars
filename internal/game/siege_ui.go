@@ -19,7 +19,11 @@ import (
 func (gs *GameState) drawFortLabel(dst *ebiten.Image, cx, top int, port, flag string) {
 	name := port + " · " + flag
 	if gs.siegePending() {
-		name += " · Under siege"
+		if gs.siege.Assault.Active && gs.clock.CurrentTick() >= firstLanding && !gs.siege.Assault.Repelled {
+			name += " · Wall breached"
+		} else {
+			name += " · Under siege"
+		}
 	}
 	f := gfx.FaceSmall()
 	width := gfx.TextWidthFace(name, f) + 48

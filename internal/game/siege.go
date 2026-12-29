@@ -14,7 +14,8 @@ const (
 )
 
 type portSiege struct {
-	Run      powderRun `json:",omitzero"`
+	Run      powderRun    `json:",omitzero"`
+	Assault  shoreAssault `json:",omitzero"`
 	Port     string
 	Deadline int
 	Assessed int
@@ -36,7 +37,10 @@ func (gs *GameState) restoreSiege(s portSiege) bool {
 	if p == nil || rivalFlag(p.GetFlag()) == "" || s.Deadline <= 0 || s.Assessed < 0 || gs.zoneAt(p.GetPos()) == homeWaters {
 		return false
 	}
-	if s.Award < 0 || s.Award > reliefStanding || s.Award > 0 && !s.helped() || s.Landed && s.Escort != "" {
+	if !s.Assault.valid(s, gs.clock.CurrentTick()) {
+		return false
+	}
+	if s.Award < 0 || s.Award > reliefStanding || s.Award > 0 && !s.helped() && !s.backedEnglish() || s.Landed && s.Escort != "" {
 		return false
 	}
 	r := s.Run
@@ -57,7 +61,7 @@ func (gs *GameState) restoreSiege(s portSiege) bool {
 	if gs.siegePending() {
 		return s.Assessed == 0
 	}
-	if s.Assessed < fortPowder {
+	if !s.held() {
 		p.Occupy(rivalFlag(p.GetFlag()))
 	}
 	return true
@@ -82,7 +86,14 @@ func (gs *GameState) siegeTrade(good economy.Good, sold int) {
 }
 
 func (s portSiege) helped() bool {
+	if s.Assault.Active {
+		return s.held() && (s.Assault.Side == "French" || s.Assault.Side == "" && s.Supplied > s.Assessed-s.Assault.needed(1))
+	}
 	return s.Assessed >= fortPowder && (s.Landed || s.Supplied > s.Assessed-fortPowder)
+}
+
+func (s portSiege) backedEnglish() bool {
+	return s.Assault.Side == "English" && !s.held()
 }
 
 // Traders unload and buy their next cargo in one movement pass. If the
@@ -115,18 +126,29 @@ func (gs *GameState) reliefArrival() {
 // Run at the opening bell, before market consumption and new arrivals.
 func (gs *GameState) settleSiege() {
 	s := &gs.siege
+	if s.Assault.Active && gs.clock.CurrentTick() == firstLanding {
+		gs.firstLanding()
+		return
+	}
 	if s.Port == "" || gs.clock.CurrentTick() != s.Deadline {
 		return
 	}
 	p := gs.towns.GetByID(s.Port)
 	s.Assessed = p.Market().Stock(economy.GoodPowder)
-	s.Escort = ""
-	if s.helped() {
-		before := gs.standing(p.GetFlag()).Score
-		gs.changeStanding(p.GetFlag(), reliefStanding)
-		s.Award = gs.standing(p.GetFlag()).Score - before
+	if s.Assault.Active && s.held() {
+		p.Market().SetStock(economy.GoodPowder, s.Assessed-s.Assault.needed(1), gs.economyCfg)
 	}
-	if s.Assessed < fortPowder {
+	s.Escort = ""
+	if s.helped() || s.backedEnglish() {
+		flag := p.GetFlag()
+		if s.backedEnglish() {
+			flag = "English"
+		}
+		before := gs.standing(flag).Score
+		gs.changeStanding(flag, reliefStanding)
+		s.Award = gs.standing(flag).Score - before
+	}
+	if !s.held() {
 		p.Occupy(rivalFlag(p.GetFlag()))
 		delete(gs.offices.Posts, s.Port)
 		if gs.navy != nil && gs.navy.Station == s.Port {
@@ -151,7 +173,19 @@ func (gs *GameState) settleSiege() {
 func (gs *GameState) siegeResult() string {
 	s := gs.siege
 	p := gs.towns.GetByID(s.Port)
-	if s.Assessed < fortPowder {
+	if s.Assault.Active {
+		switch {
+		case s.backedEnglish():
+			return "Your guns opened Coral Gate to the English. " + gs.siegeCredit()
+		case !s.held():
+			return "The English took Coral Gate. The last boats reached the wall."
+		case s.helped():
+			return "You helped break the siege of Coral Gate. " + gs.siegeCredit()
+		default:
+			return "The French drove the English from Coral Gate."
+		}
+	}
+	if !s.held() {
 		return fmt.Sprintf("With only %d of %d crates, %s surrendered to the %s.", s.Assessed, fortPowder, p.GetName(), p.GetFlag())
 	}
 	if s.helped() {
@@ -205,6 +239,11 @@ func (gs *GameState) siegeRow() overlayRow {
 		return row
 	}
 	stock := p.Market().Stock(economy.GoodPowder)
+	if gs.assaultUnderway() {
+		row.text = "The English are landing."
+		row.subtext = gs.assaultReport()
+		return row
+	}
 	row.text = "The fort needs " + crates(fortPowder-stock) + " of powder."
 	row.subtext = "You have " + gs.siegeTimeLeft() + " to sell powder at the market."
 	if stock >= fortPowder {
