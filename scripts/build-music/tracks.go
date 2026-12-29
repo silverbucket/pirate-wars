@@ -9,6 +9,11 @@ type track struct {
 var tracks = []track{
 	{"title", title},
 	{"set-sail", setSail},
+	{"town-french", frenchTown},
+	{"town-english", englishTown},
+	{"town-dutch", dutchTown},
+	{"town-spanish", spanishTown},
+	{"town-pirate", pirateTown},
 	{"tavern", tavernJig},
 	{"chase", chase},
 	{"battle", battle},

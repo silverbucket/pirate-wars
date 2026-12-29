@@ -16,6 +16,11 @@ Every track is a seamless loop. `loops.json` holds the exact length of each in s
 | --- | ---: | --- | --- |
 | `title` | 2:14 | "Drunken Sailor", traditional, with original strains | Title screen, creating a captain |
 | `set-sail` | 2:41 | Original | At sea, once through, then at least three minutes of sea alone |
+| `town-french` | 1:05 | Original minuet for harpsichord and strings | French ports |
+| `town-english` | 1:02 | Original fiddle and whistle tune | English ports |
+| `town-dutch` | 1:09 | Original concertina and mandolin tune | Dutch ports |
+| `town-spanish` | 1:06 | Original guitar and mandolin tune | Spanish ports |
+| `town-pirate` | 1:02 | Original slow jig for cello and concertina | Pirate ports |
 | `tavern` | 2:43 | Three original jig sets | Tavern page |
 | `chase` | 1:51 | Original | A pirate or customs cutter hunting you |
 | `battle` | 2:40 | "Drunken Sailor" with original strains | From the first broadside to the end of the fight |
@@ -30,9 +35,9 @@ Every track is a seamless loop. `loops.json` holds the exact length of each in s
 | --- | ---: | --- |
 | `sea` | loop | Everywhere on the water. Louder with more sail |
 | `swell` | 5 | With the sea: one wave passing under the hull |
-| `harbour` | loop | Port pages, including buying a ship: small water lapping at the shore |
-| `crash` | 6 | In harbour: one wave breaking on the rocks |
-| `gull` | 5 | With the sea, rarely. A little more often near a port and in harbour |
+| `harbour` | loop | Water lapping at the shore in the retirement scene |
+| `crash` | 6 | Waves breaking on the rocks in the retirement scene |
+| `gull` | 5 | Rarely at sea, more often near a port, in town and at retirement |
 | `crowd` | loop | Tavern, under the jig: two real pubs mixed |
 | `glass` | 8 | Tavern: pints and beer mugs touching |
 | `mug` | 5 | Tavern: a glass set down on wood |

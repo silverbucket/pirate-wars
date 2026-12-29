@@ -29,6 +29,7 @@ const (
 	// Loops repeat from inside their files, clear of the ragged MP3 edges.
 	loopLead  = audioRate / 2
 	musicGain = 0.5 // Leaves the guns about 12 dB above the music.
+	fadeRate  = 0.8 // gain per second
 	maxVoices = 12
 	detune    = 0.07 // how far a single sound may stray from its own pitch
 	quietest  = 0.8  // how far a single sound may fall below its own gain
@@ -74,8 +75,21 @@ var (
 	timbers      = chatter{"creak", 0.35, 11, 30}
 	breakers     = chatter{"crash", 0.9, 5, 11}
 	harbourNoise = []chatter{breakers, harbourGulls}
+	townNoise    = []chatter{{"gull", 0.5, 8, 22}}
 	tavernNoise  = []chatter{{"glass", 0.75, 4, 13}, {"mug", 0.9, 6, 17}, {"pour", 0.6, 20, 50}}
 )
+
+var townSongs = map[string]string{
+	"French":  "town-french",
+	"English": "town-english",
+	"Dutch":   "town-dutch",
+	"Spanish": "town-spanish",
+	"Pirate":  "town-pirate",
+}
+
+func inTown(flag string) soundscape {
+	return soundscape{music: townSongs[flag], chatter: townNoise}
+}
 
 // onWater is a song, or none, over the sea and its gulls.
 func onWater(music string, gain float64, more ...chatter) soundscape {
@@ -93,7 +107,7 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 		case dockPageTavern, dockPageLessons, dockPagePirates: // all at the same table
 			return soundscape{"tavern", "crowd", 0.55, tavernNoise}, true
 		}
-		return soundscape{bed: "harbour", bedGain: 1, chatter: harbourNoise}, true
+		return inTown(gs.dockTown.GetFlag()), true
 	case world.ViewTypeBattle:
 		// Nothing but water until the first gun.
 		s := onWater("", 0.8, timbers)
@@ -185,6 +199,7 @@ type speaker struct {
 // voice is one effect in the air. Its volume follows the settings as it plays.
 type voice struct {
 	*audio.Player
+	name string
 	gain float64
 }
 
@@ -274,7 +289,12 @@ func (gs *GameState) playSound(tps int, focused bool) {
 
 func (s *speaker) advance(step time.Duration, music, effects float64) {
 	s.now += step
-	for _, v := range s.voices {
+	for i := range s.voices {
+		v := &s.voices[i]
+		// A swell can last seven seconds. Fade it out with the sea on arrival.
+		if v.name == "swell" && s.scape.bed != "sea" {
+			v.gain = max(0, v.gain-fadeRate*step.Seconds())
+		}
 		v.SetVolume(v.gain * effects)
 	}
 	if s.scape.music != "" {
@@ -343,7 +363,7 @@ func (s *speaker) fade(l *loop, want float64, step time.Duration) {
 		}
 		l.player.Play()
 	}
-	change := 0.8 * step.Seconds()
+	change := fadeRate * step.Seconds()
 	l.gain += max(-change, min(change, want-l.gain))
 	l.player.SetVolume(l.gain)
 	l.played += step
@@ -417,7 +437,7 @@ func (s *speaker) play(name string, gain, effects float64) {
 	}
 	player.SetVolume(gain * effects)
 	player.Play()
-	s.voices = append(s.voices, voice{player, gain})
+	s.voices = append(s.voices, voice{player, name, gain})
 }
 
 // effectTakes counts the recordings of each single sound.

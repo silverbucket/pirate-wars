@@ -13,6 +13,7 @@ import (
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/town"
 	"pirate-wars/internal/world"
 
 	"go.uber.org/zap"
@@ -85,6 +86,9 @@ func TestSoundsMatchTheirFiles(t *testing.T) {
 	for _, name := range []string{"title", "set-sail", "tavern", "chase", "battle", "victory", "lost-ship", "treasure", "retirement"} {
 		want["music/"+name] = true
 	}
+	for _, flag := range common.Flags {
+		want["music/"+townSongs[flag.Name]] = true
+	}
 	want["effects/sea"], want["effects/harbour"], want["effects/crowd"] = true, true, true
 	if len(want) != len(s.lengths) {
 		t.Errorf("%d loops have lengths, want %d", len(s.lengths), len(want))
@@ -141,20 +145,25 @@ func TestSingleSoundsAreHeardOverTheMusic(t *testing.T) {
 		}
 		return total / float64(frames), top
 	}
-	for _, place := range []soundscape{
+	places := []soundscape{
 		onWater("set-sail", 0.7, timbers), onWater("battle", 0.8, timbers), onWater("chase", 0.7, timbers), onWater("title", 0.5),
-		{"retirement", "harbour", 0.6, harbourNoise}, {"", "harbour", 1, harbourNoise},
+		{"retirement", "harbour", 0.6, harbourNoise},
 		{"tavern", "crowd", 0.55, tavernNoise},
-	} {
-		t.Run(place.music+" over "+place.bed, func(t *testing.T) {
+	}
+	for _, flag := range common.Flags {
+		places = append(places, inTown(flag.Name))
+	}
+	for _, place := range places {
+		t.Run(place.music, func(t *testing.T) {
 			t.Parallel()
-			music := 0.0
-			if place.music != "" {
-				music, _ = loudness(loopFile(place.music))
+			music, _ := loudness(loopFile(place.music))
+			music *= musicGain * musicGain
+			bed := 0.0
+			if place.bed != "" {
+				bed, _ = loudness(loopFile(place.bed))
+				bed *= place.bedGain * place.bedGain
+				t.Logf("%s is %.1f dB against the music", place.bed, 10*math.Log10(bed/music))
 			}
-			bed, _ := loudness(loopFile(place.bed))
-			music, bed = music*musicGain*musicGain, bed*place.bedGain*place.bedGain
-			t.Logf("%s is %.1f dB against the music", place.bed, 10*math.Log10(bed/music))
 			for _, c := range place.chatter {
 				if c.name == "swell" {
 					continue // Part of the sea, not a sound on top of it.
@@ -216,10 +225,14 @@ func TestSoundFollowsTheVoyage(t *testing.T) {
 		t.Errorf("a patrol sailing home: %+v", s)
 	}
 	gs.cutter = nil
-	for _, page := range []dockPage{dockPageMenu, dockPageMerchant, dockPageShipwright, dockPageFleet} {
-		gs.dockPage = page
-		if s := hear(world.ViewTypeDock); s.music != "" || s.bed != "harbour" || !has(s, "gull") || !has(s, "crash") || has(s, "creak") {
-			t.Errorf("port page %d: %+v", page, s)
+	for _, flag := range common.Flags {
+		gs.dockTown = findPort(t, gs, flag.Name, func(p *town.Town) bool { return p.GetFlag() == flag.Name })
+		for _, page := range []dockPage{dockPageMenu, dockPageMerchant, dockPageShipwright, dockPageFleet} {
+			gs.dockPage = page
+			s := hear(world.ViewTypeDock)
+			if s.music != "town-"+strings.ToLower(flag.Name) || s.bed != "" || len(s.chatter) != 1 || !has(s, "gull") {
+				t.Errorf("%s port page %d: %+v", flag.Name, page, s)
+			}
 		}
 	}
 	for _, page := range []dockPage{dockPageTavern, dockPageLessons, dockPagePirates} {

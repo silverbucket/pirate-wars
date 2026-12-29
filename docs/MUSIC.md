@@ -6,7 +6,7 @@ The songs are written as Go code, played by FluidSynth on recorded instruments a
 
 ## From a tune to the game
 
-1. [`tracks.go`](../scripts/build-music/tracks.go) holds the tunes and the order of each song's sections.
+1. [`tracks.go`](../scripts/build-music/tracks.go) lists every song. The port tunes and their arrangements live in [`towns.go`](../scripts/build-music/towns.go), the rest in `tracks.go`.
 2. [`instruments.go`](../scripts/build-music/instruments.go) turns a section into parts: who leads, who answers, and the bass, strums and drums behind them.
 3. [`sampler.go`](../scripts/build-music/sampler.go) writes the notes as MIDI, and FluidSynth plays them with the MuseScore_General SoundFont.
 4. [`synth.go`](../scripts/build-music/synth.go) brings every song to the same loudness. A note still ringing at the end is heard over the start, so the loop has no gap.
@@ -87,7 +87,7 @@ For a new single sound, add several takes, then set their number in `effectTakes
 - People, glasses and other everyday sounds must be real recordings. Synthesized talk was "ghostly and bizarre", and synthesized glasses sounded "fake". Computed waves, gulls and guns are fine.
 - Use CC0 recordings. Tunes are traditional or our own.
 - Creaks stay quiet and slow. Close to twenty knocks a second, they join up and grunt like a pig.
-- The shore and gulls alone sound in town, with no creaking boats.
+- The town's flag picks the song. Only gulls accompany it. The tavern keeps its own jig and crowd. The harbour loop and breakers play at retirement.
 - A fight opens on water alone. The first broadside starts the battle song.
 - A mutiny starts the battle song at once. Its blows and steel are computed, and the owner has heard them only in the browser sketch.
 - The sailing song plays once, then rests for at least three minutes.
