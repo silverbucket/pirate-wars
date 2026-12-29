@@ -245,6 +245,9 @@ func (gs *GameState) holdList() string {
 			parts = append(parts, fmt.Sprintf("%d %s", n, strings.ToLower(g.Label())))
 		}
 	}
+	if c := gs.hold.Cargo.Parcel; c.Space() > 0 {
+		parts = append(parts, c.Kind)
+	}
 	if len(parts) == 0 {
 		return "Nothing"
 	}
@@ -314,7 +317,7 @@ func (gs *GameState) validVictory() bool {
 		return false
 	}
 	if s.Page < 2 {
-		return len(s.Answers) == 0 && ship.Response() == npc.Yielded
+		return len(s.Answers) == 0 && ship.Response() == npc.Yielded && gs.validOrder(ship)
 	}
 	if len(s.Answers) != 1 {
 		return false
@@ -356,6 +359,9 @@ func (gs *GameState) victoryPage() scenePage {
 			},
 		}
 	case 1:
+		if gs.splitLoot(ship) {
+			return gs.manifestPage(ship)
+		}
 		title, words := r.Captain+" comes aboard", surrenderLines[s.Picks["surrender"]]
 		if r.Boarded {
 			title, words = "The deck is yours", prizeLines[s.Picks["surrender"]]
@@ -380,6 +386,9 @@ func (gs *GameState) victoryPage() scenePage {
 		p.title = "A share for everyone"
 		p.lines = []string{fill.Replace(sharedLines[pick]), fmt.Sprintf("The hold has %s.", gs.holdList())}
 	default:
+		if gs.scene.totalOrder().Size() > 0 {
+			return gs.lootReceipt(ship)
+		}
 		p.title = sentence(r.prize()) + " richer"
 		p.lines = []string{fill.Replace(takenLines[pick]), fmt.Sprintf("The hold has %s.", gs.holdList())}
 	}
@@ -388,11 +397,10 @@ func (gs *GameState) victoryPage() scenePage {
 
 // The same three answers a hail offers, with their prices on the row.
 func (gs *GameState) prizeChoices(ship *npc.Npc) []sceneChoice {
-	n, good, vessel := gs.prizeSize(ship), strings.ToLower(ship.TraderGood().Label()), ship.Condition()
+	n, good := gs.prizeSize(ship), strings.ToLower(ship.TraderGood().Label())
 	take := sceneChoice{id: "take", label: fmt.Sprintf("Take %d %s and let them sail", n, good), note: fmt.Sprintf("They keep %d", ship.TraderAmount()-n), do: gs.claimCargo}
 	share := sceneChoice{id: "share", label: fmt.Sprintf("Take it, and give 1 %s to the crew", good), do: gs.sharePrize,
 		note: fmt.Sprintf("You keep %d   ·   Morale %d → %d", n-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus())}
-	release := sceneChoice{id: "release", label: "Send them home with all of it", note: "They will remember it", do: gs.grantPassage}
 	switch {
 	case n == 0:
 		take.label, take.disabled = "Take the cargo", "Your hold is full"
@@ -404,17 +412,32 @@ func (gs *GameState) prizeChoices(ship *npc.Npc) []sceneChoice {
 	}
 	if gs.bountyTarget(ship.GetID()) {
 		take.note += fmt.Sprintf("   ·   Earns the %dg bounty", bountyPay)
+	}
+	return []sceneChoice{take, share, gs.releaseChoice(ship), gs.seizeChoice(ship)}
+}
+
+func (gs *GameState) releaseChoice(ship *npc.Npc) sceneChoice {
+	release := sceneChoice{id: "release", label: "Send them home with all of it", note: "They will remember it.", do: gs.grantPassage}
+	if gs.bountyTarget(ship.GetID()) {
 		release.note = fmt.Sprintf("They will remember it   ·   Loses the %dg bounty", bountyPay)
 	}
-	seize := sceneChoice{id: "ship", label: "Take the " + strings.ToLower(vessel.Specs().Name) + " herself", stay: true,
-		note:     fmt.Sprintf("%d guns   ·   Hull %d%%   ·   %d %s aboard", vessel.Specs().Guns, vessel.H, ship.TraderAmount(), good),
+	return release
+}
+
+func (gs *GameState) seizeChoice(ship *npc.Npc) sceneChoice {
+	vessel := ship.Condition()
+	cargo := fmt.Sprintf("%d %s aboard", ship.TraderAmount(), ship.TraderGood())
+	if ship.Mixed() {
+		cargo = fmt.Sprintf("All %d crates stay aboard.", ship.LoadSize())
+	}
+	return sceneChoice{id: "ship", label: "Take the " + strings.ToLower(vessel.Specs().Name) + " herself", stay: true,
+		note:     fmt.Sprintf("%d guns   ·   Hull %d%%   ·   %s", vessel.Specs().Guns, vessel.H, cargo),
 		disabled: gs.takeReason(), do: func() {
 			if p := gs.takeTrader(ship); p != nil {
 				gs.scene = scene{}
 				gs.openShips(p)
 			}
 		}}
-	return []sceneChoice{take, share, release, seize}
 }
 
 func countWord(n int) string {

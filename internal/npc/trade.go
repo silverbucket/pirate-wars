@@ -32,10 +32,8 @@ type load struct {
 // rerolls another's.
 func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, board map[string]Report, cfg economy.Config, preferred economy.Good, limit int, water func(common.Coordinates) bool) *town.Town {
 	last := n.agenda.tradeRoute[n.agenda.tradeTarget^1].GetID()
-	incoming := economy.Good(-1)
-	if n.traderAmount > 0 {
-		incoming = n.traderGood
-	}
+	incoming := n.Manifest()
+	limit = min(limit, n.vessel.Specs().Hold+n.vessel.Fittings.Special.Space())
 	n.dumpCargoAtTown(port, cfg)
 	n.shipment++
 	n.response = NoDemand
@@ -75,7 +73,7 @@ func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, board map[strin
 		}
 		there := *p.to
 		*there.Market() = word.Market(cfg)
-		p.load = bestLoad(port, &there, ns.departed(port, p.to), p.steps, cfg, preferred, incoming, min(limit, n.vessel.Specs().Hold), word.Goods())
+		p.load = profitableLot(port, &there, ns.departed(port, p.to), p.steps, cfg, preferred, incoming, limit, leastMargin, word.Goods())
 		if p.load.amount >= 2 {
 			paying = append(paying, p)
 		}
@@ -86,8 +84,28 @@ func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, board map[strin
 	}
 	p := paying[draw%uint64(len(paying))]
 	n.traderGood, n.traderAmount = p.load.good, p.load.amount
+	// A private consignment occasionally travels on a well-stocked run.
+	// Its seal belongs to this passage, never to a market row.
+	if roll := n.lot("seal", n.shipment) % 24; roll < 3 && p.load.amount >= 4 && n.Manifest().Used() < n.vessel.Specs().Hold {
+		n.parcel = economy.Parcel{Ship: n.GetID(), Voyage: n.shipment, Buyer: p.to.GetID(),
+			Kind: [...]string{economy.Silver, economy.GoldBars, economy.Wine}[roll]}
+	}
+	// The first lot pays for the passage. Fill spare space with another
+	// profitable lot for the same buyer, using the very same dated report.
+	// Keep the lead lot large enough to pay a toll on its own.
+	room := min(limit-n.Manifest().Used()-n.parcel.Space(), n.traderAmount-1)
+	if room > 0 {
+		incoming[n.traderGood] = 1
+		there := *p.to
+		*there.Market() = board[p.to.GetID()].Market(cfg)
+		second := profitableLot(port, &there, ns.departed(port, p.to), p.steps, cfg, preferred, incoming, room, 1, board[p.to.GetID()].Goods())
+		n.extra[second.good] = second.amount
+	}
 	market := port.Market()
-	market.SetStock(n.traderGood, market.Stock(n.traderGood)-n.traderAmount, cfg)
+	for g, units := range n.Manifest() {
+		market.RemoveStock(economy.Good(g), units)
+	}
+	market.RecalcBuyPrices(cfg)
 	return p.to
 }
 
@@ -104,8 +122,10 @@ func (ns *Npcs) departed(from, to *town.Town) economy.Manifest {
 	var bound economy.Manifest
 	for i := range ns.list {
 		r, at := ns.list[i].agenda.tradeRoute, ns.list[i].agenda.tradeTarget
-		if len(r) == 2 && ns.list[i].traderAmount > 0 && r[at].GetID() == to.GetID() && r[at^1].GetID() == from.GetID() {
-			bound[ns.list[i].traderGood] += ns.list[i].traderAmount
+		if len(r) == 2 && r[at].GetID() == to.GetID() && r[at^1].GetID() == from.GetID() {
+			for g, units := range ns.list[i].Manifest() {
+				bound[g] += units
+			}
 		}
 	}
 	return bound
@@ -114,6 +134,14 @@ func (ns *Npcs) departed(from, to *town.Town) economy.Manifest {
 // bestLoad is the most profitable single load. Simulate both ends one unit at
 // a time, with up to three nights of trade at the far end on a long leg.
 func bestLoad(port, destination *town.Town, bound economy.Manifest, steps int, cfg economy.Config, preferred, incoming economy.Good, limit int, goods []economy.Good) load {
+	var excluded economy.Manifest
+	if incoming >= 0 {
+		excluded[incoming] = 1
+	}
+	return profitableLot(port, destination, bound, steps, cfg, preferred, excluded, limit, leastMargin, goods)
+}
+
+func profitableLot(port, destination *town.Town, bound economy.Manifest, steps int, cfg economy.Config, preferred economy.Good, excluded economy.Manifest, limit, minimum int, goods []economy.Good) load {
 	forecast := *destination
 	for range min(3, steps/forecastLeg) {
 		forecast.AdvanceMarket(cfg)
@@ -121,7 +149,7 @@ func bestLoad(port, destination *town.Town, bound economy.Manifest, steps int, c
 	var best load
 	for i := range goods {
 		g := goods[(int(preferred)+i)%len(goods)]
-		if g == incoming {
+		if excluded[g] > 0 {
 			continue
 		}
 		from, to := *port.Market(), *forecast.Market()
@@ -131,7 +159,7 @@ func bestLoad(port, destination *town.Town, bound economy.Manifest, steps int, c
 		for qty := 1; qty <= fits && !economy.IsShortOnGood(cfg, from.Stock(g), g); qty++ {
 			cost := from.BuyPrice(g)
 			margin := to.SellPrice(g, cfg) - cost
-			if cost <= 0 || margin < leastMargin || from.Stock(g) == 0 {
+			if cost <= 0 || margin < minimum || from.Stock(g) == 0 {
 				break
 			}
 			profit += margin

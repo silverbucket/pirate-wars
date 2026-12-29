@@ -87,9 +87,14 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	if gs.player.GetPos() != home || gs.flagship.H != 84 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
 		t.Fatal("failed to bring the prize back with only battle damage", gs.player.GetPos(), home, gs.flagship.H)
 	}
-	keys("Enter", "M", "Down", "Down", "3", "V", "S", "R", "M", "P", "Right", "Right", "B")
-	// 50 starting gold + 24 sale - 6 wages - 2 repairs - 18 food.
-	if gs.hold.Gold != 48 || gs.hold.Cargo.Total() != 3 || gs.rations() != 5 || gs.stores.Arrears != 0 || gs.flagship.H != 100 || gs.company.readyHands() != 11 {
+	keys("Enter", "M", "Down", "Down", "3", "V", "S", "R", "M", "P", "Right", "Right")
+	// The town has traded provisions with the roaming merchants during the chase.
+	units, food, reason := gs.previewBuyTrade(gs.dockTown.Market(), economy.GoodProvisions)
+	if units != 3 || food != 19 || gs.hold.Gold != 50+24-6-2 {
+		t.Fatalf("unexpected return quote: %d provisions for %dg, %dg aboard: %s", units, food, gs.hold.Gold, reason)
+	}
+	keys("B")
+	if gs.hold.Gold != 50+24-6-2-food || gs.hold.Cargo.Total() != 3 || gs.rations() != 5 || gs.stores.Arrears != 0 || gs.flagship.H != 100 || gs.company.readyHands() != 11 {
 		t.Fatalf("voyage did not pay for itself: %+v", gs.history)
 	}
 }

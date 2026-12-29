@@ -385,8 +385,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			return
 		}
 		if them.Outcome == rules.Sunk {
-			var cargo economy.Manifest
-			cargo[foe.TraderGood()] = foe.TraderAmount()
+			cargo := foe.Manifest()
 			gs.record(logEntry{Event: logEvent("Sank " + name + " · " + sink(cargo, true))})
 			gs.loseTrader(foe)
 			return

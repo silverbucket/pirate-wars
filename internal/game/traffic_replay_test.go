@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// Captured with eight regular goods and OS-2 roaming captains on chart 3, after sixteen ships start on their nearest routes.
+// Captured with CF-6 mixed cargo on chart 3, after sixteen ships start on their nearest routes.
 // Include every tick so a delayed delivery cannot hide behind a later one.
 func TestTraderReplay(t *testing.T) {
 	keepView(t)
@@ -24,11 +24,11 @@ func TestTraderReplay(t *testing.T) {
 	// Replay the pre-pirate traffic baseline without an extra hull in its lane.
 	onlyPirate(gs, nil)
 	for block, want := range []string{
-		"99026b4229e506f506bca616",
-		"ec79b8dffd79b9599c45d6fb",
-		"1a7b10a40ba3de0d6f96b970",
-		"dc3999c436df569790f774ce",
-		"d3fd16658821e1ba66139d5a",
+		"6792d0f32c65af74377283e8",
+		"0d9fd9bdc1363ece19aeaa4e",
+		"2154b593064edc368d346b77",
+		"33a9bd465e3fdae48fa01327",
+		"8f8e44894d22df47a527df67",
 	} {
 		h := sha256.New()
 		for range 128 {
@@ -37,6 +37,9 @@ func TestTraderReplay(t *testing.T) {
 				p := n.Passage()
 				v := p.Ship
 				fmt.Fprintf(h, "%s %d %d %d %d %.9f %.9f %s %s %d %d %t\n", v.ID, v.Position.X, v.Position.Y, v.Facing, v.Sail, v.Speed, v.Progress, p.Origin, p.Destination, p.Good, p.Amount, p.Waiting)
+				if n.Mixed() {
+					fmt.Fprintln(h, p.Extra, p.Parcel)
+				}
 			}
 			for _, port := range gs.towns.GetTowns() {
 				fmt.Fprint(h, port.GetID())

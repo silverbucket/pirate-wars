@@ -398,6 +398,11 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	case dockPageMerchant:
 		n := len(economy.AllGoods)
 		switch name {
+		case "E":
+			if m.hold.Cargo.Parcel.Space() > 0 {
+				m.exchangeParcel()
+				return true
+			}
 		case "D":
 			m.openDockPage(dockPageBuyers)
 			return true

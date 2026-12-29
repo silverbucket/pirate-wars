@@ -261,6 +261,9 @@ func (gs *GameState) seizeCargo(r battleReport) {
 	for _, g := range economy.AllGoods {
 		c.Remove(g, c.Stolen(g)) // Those go first.
 	}
+	if c.Parcel.Stolen {
+		c.Parcel = economy.Parcel{}
+	}
 	gs.contrabandOpen, gs.pastCustoms = false, true
 }
 

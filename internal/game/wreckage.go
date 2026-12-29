@@ -17,10 +17,11 @@ type lostCargo struct {
 	Present bool
 	Pos     common.Coordinates
 	Goods   economy.Manifest
-	Hull    ship.HullID `json:",omitempty"`
-	Adrift  bool        `json:",omitempty"` // Crates on the water, with no hull to search.
-	Stolen  bool        `json:",omitempty"`
-	Until   int         `json:",omitempty"` // Never set for your own.
+	Parcel  economy.Parcel `json:",omitzero"`
+	Hull    ship.HullID    `json:",omitempty"`
+	Adrift  bool           `json:",omitempty"` // Crates on the water, with no hull to search.
+	Stolen  bool           `json:",omitempty"`
+	Until   int            `json:",omitempty"` // Never set for your own.
 }
 
 func (gs *GameState) leaveWreck() {
@@ -64,7 +65,7 @@ func (gs *GameState) validCargo(w lostCargo) bool {
 }
 
 func (w lostCargo) crates() int {
-	return w.Goods.Total()
+	return w.Goods.Total() + w.Parcel.Space()
 }
 
 func (gs *GameState) nearWreckage() bool { return gs.wreckHere() != nil }
@@ -91,11 +92,15 @@ func (gs *GameState) canSearch(w lostCargo) bool {
 		return false
 	}
 	// Keep the quay and other shore actions accessible with a full hold.
-	if w.crates() > 0 && gs.hold.Cargo.Pack(w.Goods).Total() == 0 {
+	if w.crates() > 0 && !gs.canHaul(&w) {
 		return gs.adjacentDockTown() == nil && !gs.atHideout() && gs.landing() == nil &&
 			gs.nearbyChest() == nil && gs.nearbyWreck() == nil
 	}
 	return true
+}
+
+func (gs *GameState) canHaul(w *lostCargo) bool {
+	return gs.hold.Cargo.Pack(w.Goods).Total() > 0 || w.Parcel.Space() > 0 && gs.hold.Cargo.FreeSpace() > 0 && gs.hold.Cargo.Parcel.Space() == 0
 }
 
 func (gs *GameState) salvageCargo() {
@@ -115,6 +120,7 @@ func (gs *GameState) salvageCargo() {
 // haul brings aboard what there's room for, and says when nothing is left.
 func (gs *GameState) haul(w *lostCargo) (msg string, done bool) {
 	before := w.crates()
+	sealed := w.Parcel.MoveTo(&gs.hold.Cargo.Parcel, gs.hold.Cargo.FreeSpace())
 	for _, good := range economy.AllGoods {
 		n := gs.hold.Cargo.Add(good, w.Goods[good])
 		w.Goods[good] -= n
@@ -126,11 +132,17 @@ func (gs *GameState) haul(w *lostCargo) (msg string, done bool) {
 	msg = w.label() + " · No cargo survived"
 	if before > 0 {
 		if before == left {
+			if w.Parcel.Space() > 0 && gs.hold.Cargo.Parcel.Space() > 0 {
+				return "You already guard one seal. Sell or transfer it first.", false
+			}
 			return w.label() + " · Make room in the hold first", false
 		}
 		msg = fmt.Sprintf("%s · Recovered %d", w.label(), before-left)
 		if left > 0 {
 			msg += fmt.Sprintf(" · %d left", left)
+		}
+		if sealed {
+			msg += " · " + gs.parcelTerms(gs.hold.Cargo.Parcel)
 		}
 		if w.Stolen {
 			msg += " · It’s stolen cargo"

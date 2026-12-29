@@ -31,6 +31,13 @@ func (gs *GameState) leavePlunder(foe *npc.Npc, goods economy.Manifest, stolen b
 		w.Adrift, share, lasts = true, adriftShare, adriftLasts
 	}
 	w.Goods, w.Until = oneIn(share, goods, share-1), gs.clock.CurrentTick()+lasts
+	// A wine cask floats. Count it first in the same salvage allowance.
+	// Bullion goes down with the ship.
+	if c := foe.Parcel(); c.Kind == economy.Wine {
+		w.Goods = oneIn(share, goods, 0)
+		w.Parcel = c
+		w.Parcel.Stolen = stolen
+	}
 	if w.crates() == 0 {
 		return nil
 	}
@@ -55,7 +62,7 @@ func (gs *GameState) clearPlunder() {
 func (gs *GameState) gatherCrates(from common.Coordinates) {
 	for i := range gs.sunk {
 		w := &gs.sunk[i]
-		if !w.Adrift || gs.player.GetPos() != w.Pos || from == w.Pos && gs.hold.Cargo.Pack(w.Goods).Total() == 0 {
+		if !w.Adrift || gs.player.GetPos() != w.Pos || !gs.canHaul(w) && from == w.Pos {
 			continue
 		}
 		msg, done := gs.haul(w)

@@ -90,7 +90,8 @@ type voyageSave struct {
 	MarketGoods              int // Zero in careers with only rum, powder and cloth.
 	Markets                  map[string]economy.Manifest
 	Gold                     int
-	Banked                   int `json:",omitempty"`
+	Banked                   int            `json:",omitempty"`
+	Parcel                   economy.Parcel `json:",omitzero"`
 	Cargo                    economy.Manifest
 	Stolen                   economy.Manifest `json:",omitzero"`
 	Mark                     tavern.Rumor
@@ -149,7 +150,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: gs.survey.pack(gs.world.Sea().Side), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
-		MarketGoods: economy.GoodCount, Markets: make(map[string]economy.Manifest), Gold: gs.hold.Gold, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
+		MarketGoods: economy.GoodCount, Markets: make(map[string]economy.Manifest), Gold: gs.hold.Gold, Parcel: gs.hold.Cargo.Parcel, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
 	}
@@ -342,6 +343,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.hold.Gold, gs.banked = s.Gold, s.Banked
+	gs.hold.Cargo.Parcel = s.Parcel
 	gs.debt, gs.wreckage, gs.sunk = s.Debt, s.Wreckage, slices.Clone(s.Sunk)
 	if !gs.debt.valid() || !gs.validWreckage() || !gs.validPlunder() {
 		return nil, errInvalidVoyage
@@ -431,7 +433,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !gs.validHome() {
 		return nil, errInvalidVoyage
 	}
-	if !gs.restorePrizes(s.Prizes, s.FlagName) {
+	if !gs.restorePrizes(s.Prizes, s.FlagName) || !gs.validParcels() {
 		return nil, errInvalidVoyage
 	}
 	if gs.tavern, gs.oldShip = s.Tavern.clone(), s.OldShip; !gs.validTavern() {
