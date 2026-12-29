@@ -39,15 +39,16 @@ type sceneScript struct {
 }
 
 type scenePage struct {
-	art     painting
-	kicker  string        // Small heading. Place and time.
-	title   string        // One line if it fits, otherwise two.
-	face    menuIcon      // portraitIcon plus a face, or zero for none.
-	speaker *sceneSpeaker // Somebody else in the scene, across the top.
-	lines   []string
-	tally   []kpiCell
-	choices []sceneChoice // None means Enter turns the page.
-	hold    int           // Frames of darkness before the page appears.
+	art      painting
+	kicker   string        // Small heading. Place and time.
+	title    string        // One line if it fits, otherwise two.
+	face     menuIcon      // portraitIcon plus a face, or zero for none.
+	speaker  *sceneSpeaker // Somebody else in the scene, across the top.
+	lines    []string
+	tally    []kpiCell
+	choices  []sceneChoice // None means Enter turns the page.
+	numbered bool          // Only routine commands such as handling prizes get shortcuts.
+	hold     int           // Frames of darkness before the page appears.
 }
 
 // Each choice needs a note that states its price or consequence.
@@ -247,7 +248,7 @@ func (gs *GameState) sceneKey(name string) bool {
 		}
 		return false
 	}
-	if n, err := strconv.Atoi(name); err == nil && n > 0 {
+	if n, err := strconv.Atoi(name); p.numbered && err == nil && n > 0 {
 		gs.chooseScene(n - 1)
 		return true
 	}
@@ -389,7 +390,11 @@ func (gs *GameState) sceneButtons() []button {
 	}
 	var out []button
 	for i, c := range p.choices {
-		out = append(out, button{label: c.label + " (" + strconv.Itoa(i+1) + ")", rect: rows[i], enabled: c.disabled == "", disabledReason: c.disabled, action: func() {
+		label := c.label
+		if p.numbered {
+			label += " (" + strconv.Itoa(i+1) + ")"
+		}
+		out = append(out, button{label: label, rect: rows[i], enabled: c.disabled == "", disabledReason: c.disabled, action: func() {
 			// A click aimed at the last page must not answer this one unread.
 			if !gs.finishReveal() {
 				gs.chooseScene(i)
@@ -475,7 +480,11 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 	}
 	gs.drawSceneChoices(dst, p)
 	if len(p.choices) > 0 {
-		drawTextFace(dst, "1–"+strconv.Itoa(len(p.choices))+" to choose   ·   ↑ ↓ then Enter", t.left, sceneBottom+16, gfx.FaceMedium(), colorTextMuted)
+		hint := "↑ ↓ then Enter"
+		if p.numbered {
+			hint = "1–" + strconv.Itoa(len(p.choices)) + " to choose   ·   " + hint
+		}
+		drawTextFace(dst, hint, t.left, sceneBottom+16, gfx.FaceMedium(), colorTextMuted)
 		drawTextRight(dst, "Ctrl+Q  Quit", sceneRight, sceneBottom+16, gfx.FaceMedium(), colorTextMuted)
 	} else {
 		drawTextFace(dst, "Ctrl+Q  Quit", t.left, sceneBottom+24, gfx.FaceMedium(), colorTextMuted)
@@ -530,8 +539,12 @@ func (gs *GameState) drawSceneChoices(dst *ebiten.Image, p scenePage) {
 			strokeRect(dst, b.rect.Inset(1), edge)
 		}
 		cy := b.rect.Min.Y + b.rect.Dy()/2
-		drawMenuKey(dst, strconv.Itoa(i+1), b.rect.Min.X+14, cy, b.enabled)
-		drawTextFace(dst, c.label, b.rect.Min.X+52, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), ink)
+		left := b.rect.Min.X + 16
+		if p.numbered {
+			drawMenuKey(dst, strconv.Itoa(i+1), b.rect.Min.X+14, cy, b.enabled)
+			left += 36
+		}
+		drawTextFace(dst, c.label, left, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), ink)
 		drawTextRight(dst, note, b.rect.Max.X-16, cy-gfx.TextHeightFace(gfx.FaceHeading())/2, gfx.FaceHeading(), noteInk)
 	}
 }

@@ -21,9 +21,10 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	advanceTreaties(gs, 11)
 	gs.diplomacy.Channel.Proof = true
 	gs.clock = economy.ClockAt(12*day - 1)
-	for _, key := range []string{"Enter", "F", "C", "B", "Escape", "Escape"} {
-		gs.handleKeyPress(key)
-	}
+	press(gs, "Enter", "F")
+	touch(t, gs, "Accept")
+	touch(t, gs, "Take bounty")
+	press(gs, "Escape", "Escape")
 	if !gs.licensed("French") || gs.bounty.Ship == "" || gs.warStatus("Dutch") != "Talks in November 1691" {
 		t.Fatal("wrong front or offers on the eve of truce")
 	}
@@ -65,9 +66,9 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	}
 	gs.spendCommission()
 	gs.changeStanding("English", 20)
-	for _, key := range []string{"F", "C", "B"} {
-		gs.handleKeyPress(key)
-	}
+	press(gs, "F")
+	gs.takeCommission()
+	gs.bountyAction()
 	if gs.dockPage != dockPageFlags || gs.commission != "" || gs.bounty.Ship != "" || gs.standing("English").Score != 40 {
 		t.Fatal("truce allowed new work")
 	}

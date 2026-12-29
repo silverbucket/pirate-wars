@@ -127,7 +127,7 @@ func TestQuietBeaches(t *testing.T) {
 func TestTheyAnswerBeforeTheyGo(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
-	for _, key := range []string{"1", "2"} {
+	for _, key := range []string{"Tab", "Shift+Tab"} {
 		for _, who := range []beach.Who{beach.Mags, beach.Tobias} {
 			gs := newVoyage(zap.NewNop().Sugar(), 42)
 			gs.practiseBeach()
@@ -139,7 +139,12 @@ func TestTheyAnswerBeforeTheyGo(t *testing.T) {
 			for gs.beach.more() {
 				gs.handleKeyPress("Enter")
 			}
-			gs.handleKeyPress(key)
+			gs.refreshActionBar()
+			press(gs, "1", "2")
+			if len(gs.beach.choices()) != 2 {
+				t.Fatal("a number answered for the captain")
+			}
+			press(gs, key, "Enter")
 			for range 60 * 4 {
 				gs.advanceBeach(60)
 			}
@@ -277,7 +282,9 @@ func TestTavern(t *testing.T) {
 	for gs.beach.more() {
 		gs.handleKeyPress("Enter")
 	}
-	gs.handleKeyPress("2")
+	at := beachChoice(1).Min
+	gs.refreshActionBar()
+	gs.tap(at.X+10, at.Y+10)
 	if v := &gs.tavern.Village; !v.Look().Keel || v.Sore(beach.Mags) == "" {
 		t.Fatalf("giving Tobias the ground left %+v", v.Story)
 	}
@@ -357,10 +364,13 @@ func TestBeachButtonsHoldStill(t *testing.T) {
 		people := gs.beach.village.Here()
 		steadyButtons(t, gs, "beach", len(people), func(i int) { walkTo(gs, people[i]) }, func(label string) string {
 			switch {
-			case strings.HasSuffix(label, "(Enter)"):
+			case strings.HasSuffix(label, "(Enter)") || label == "Say that again":
 				return "talk"
-			case strings.HasSuffix(label, "(1)"), strings.HasSuffix(label, "(2)"):
-				return "" // answers show only while somebody is asking
+			}
+			for _, reply := range gs.beach.choices() {
+				if label == reply.Label {
+					return ""
+				}
 			}
 			return label
 		})

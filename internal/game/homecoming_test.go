@@ -60,12 +60,14 @@ func TestHomecoming(t *testing.T) {
 	if gs.companyPage != supperPage {
 		t.Fatal("skipped ambition")
 	}
-	keys("2", "K", "Enter", "T", "W", "Escape", "Escape")
+	touch(t, gs, "Feast")
+	keys("K", "Enter", "T", "W", "Escape", "Escape")
 	sail()
 	keys("Enter")
 	open()
 	tap("Homecoming (Space)")
-	keys("1", "2")
+	touch(t, gs, "Personal")
+	touch(t, gs, "Town")
 	if gs.companyPage != homecomingPage || gs.company.Officers[1].Homecoming != noHomecoming || !strings.Contains(gs.homecomingReason(&gs.company.Officers[1]), recruitedAt) {
 		t.Fatal("expected a return to the town of recruitment")
 	}
@@ -76,7 +78,7 @@ func TestHomecoming(t *testing.T) {
 	before := gs.snapshot()
 	flag := gs.adjacentDockTown().GetFlag()
 	open("Space", "Escape", "Space")
-	tap("Town (2)")
+	tap("Town")
 	keys("K")
 	reload(gs.snapshot())
 	h := &gs.company.Officers[1]
@@ -85,11 +87,13 @@ func TestHomecoming(t *testing.T) {
 	}
 	reload(before)
 	gs.changeStanding(flag, 100)
-	open("Space", "2")
+	open("Space")
+	touch(t, gs, "Town")
 	if gs.companyPage != homecomingPage {
 		t.Fatal("spent choice at maximum standing")
 	}
-	keys("1", "K")
+	tap("Personal")
+	keys("K")
 	reload(gs.snapshot())
 	open("Space", "2")
 	h = &gs.company.Officers[1]

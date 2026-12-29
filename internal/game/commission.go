@@ -72,12 +72,12 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		if locked {
 			offer.subtext = "You need +20 standing here. Deliveries earn up to 4."
 		}
-		offer.buttons = []overlayAction{{label: "Accept (C)", style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn +20 standing first."}}
+		offer.buttons = []overlayAction{{label: signReply, style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn +20 standing first."}}
 	}
 	if gs.commission != "" {
 		target = gs.papers.Enemy
 		offer.text = fmt.Sprintf("%s letter of marque #%d against %s ships", issuer, gs.papers.Serial, target)
-		offer.buttons = []overlayAction{{label: "Return (R)", style: btnGhost, do: gs.surrenderLetter}}
+		offer.buttons = []overlayAction{{label: returnReply, style: btnGhost, do: gs.surrenderLetter}}
 	}
 	rows := gs.campaignRows(local)
 	if target != "" {

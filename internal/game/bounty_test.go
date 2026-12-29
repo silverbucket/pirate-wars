@@ -36,7 +36,9 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "F", "B", "Escape", "Escape")
+	keys("Enter", "F")
+	touch(t, gs, "Take bounty")
+	keys("Escape", "Escape")
 	if gs.bounty.Ship == "" || gs.npcs.GetByID(gs.bounty.Ship).TraderAmount() != 14 {
 		t.Fatal("expected the largest French shipment at this port")
 	}
@@ -106,7 +108,8 @@ func TestBountyProofSurvivesShipAndTruce(t *testing.T) {
 	berthAtFlag(t, gs, "English")
 	ship := stageTrader(t, gs, 6)
 	ship.AppointCaptain("Rose Vale")
-	press(gs, "Enter", "F", "B")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Take bounty")
 	if gs.bounty.Ship != ship.GetID() || gs.licensed("French") {
 		t.Fatal("a bounty must not license the demand")
 	}
@@ -147,7 +150,9 @@ func TestBountyRejectsDifferentShipment(t *testing.T) {
 	berthAtFlag(t, gs, "English")
 	stageTrader(t, gs, 6)
 	gs.clock = economy.ClockAt(2)
-	press(gs, "Enter", "F", "B", "Escape", "Escape")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Take bounty")
+	press(gs, "Escape", "Escape")
 	gs.bounty.Shipment++
 	if gs.validBounty(gs.bounty) {
 		t.Fatal("accepted a bounty on the same ship's next shipment")

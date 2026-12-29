@@ -66,6 +66,10 @@ func TestAudienceRelief(t *testing.T) {
 	gs.hold.Cargo.Add(economy.GoodCloth, reliefCloth)
 	press(gs, "Enter", "F")
 	checkAudienceFit(t, gs)
+	press(gs, "D")
+	if gs.diplomacy.Channel.Relief {
+		t.Fatal("a key handed over the cargo")
+	}
 	touch(t, gs, "Give cloth")
 	if !gs.diplomacy.Channel.Relief || !strings.Contains(gs.audienceSpeech().words, "relief passage") {
 		t.Fatal("no reply to the cloth shipment")
@@ -92,8 +96,33 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 		if b.displayLabel == "" {
 			continue
 		}
-		if w := b.rect.Dx() - 138; gfx.TextWidthFace(b.displayLabel, menuLabel) > w || len(wrapTextPixels(b.hint, w, gfx.FaceBody())) > 2 {
+		if w := b.rect.Dx() - 101; gfx.TextWidthFace(b.displayLabel, menuLabel) > w || len(wrapTextPixels(b.hint, w, gfx.FaceBody())) > 2 {
 			t.Fatal("reply too long", b.displayLabel, b.hint)
 		}
+	}
+}
+
+func TestAudienceRequiresDeliberateReply(t *testing.T) {
+	gs := powderCrossing(t)
+	press(gs, "Enter", "F", "P", "C", "B")
+	if gs.pledged("English") || gs.commission != "" || gs.bounty.Ship != "" || gs.activeNotice() != "" {
+		t.Fatal("a stray key answered the official or invoked another room")
+	}
+	for _, b := range gs.buttons {
+		if _, _, bound := splitButtonLabel(b.label); bound && b.displayLabel != "" {
+			t.Fatal("shortcut on reply", b.label)
+		}
+	}
+	press(gs, "L", "P", "C", "B")
+	if gs.audience != audienceLedger || gs.pledged("English") || gs.commission != "" || gs.bounty.Ship != "" {
+		t.Fatal("an order was given from the ledger")
+	}
+	press(gs, "Escape", "Tab", "Tab", "Enter", "R")
+	if gs.commission != "English" || gs.pledged("English") {
+		t.Fatal("could not select and keep a commission")
+	}
+	press(gs, "Escape", "M", "2")
+	if gs.dockPage != dockPageMerchant || gs.tradeBatchSize() != 5 {
+		t.Fatal("lost town or trade shortcuts")
 	}
 }

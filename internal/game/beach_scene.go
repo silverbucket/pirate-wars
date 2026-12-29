@@ -283,10 +283,7 @@ func (gs *GameState) beachKeys() KeyMap {
 			keyItem{key: []string{"3"}, label: "Furl", exec: sail(beach.Furled)},
 			keyItem{key: []string{"W", "Up"}, exec: trim(1)}, keyItem{key: []string{"S", "Down"}, exec: trim(-1)})
 	case beachWalk:
-		keys = append(keys,
-			keyItem{key: []string{"1"}, exec: func(gs *GameState) { b.decide(gs, 0) }},
-			keyItem{key: []string{"2"}, exec: func(gs *GameState) { b.decide(gs, 1) }},
-			keyItem{key: []string{"B"}, label: "Back aboard", exec: b.aboard})
+		keys = append(keys, keyItem{key: []string{"B"}, label: "Back aboard", exec: b.aboard})
 	}
 	return keys
 }
@@ -483,7 +480,11 @@ func (gs *GameState) advanceBeach(tps int) bool {
 	case beachWalk:
 		b.stroll(d)
 	}
-	return b.barState() != before
+	if b.barState() != before {
+		gs.menuFocus = image.Rectangle{}
+		return true
+	}
+	return false
 }
 
 // barState is everything the buttons show.

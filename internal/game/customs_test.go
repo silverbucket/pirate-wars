@@ -106,14 +106,14 @@ func TestSmugglersNeedCustoms(t *testing.T) {
 func TestCaughtByCustoms(t *testing.T) {
 	for _, c := range []struct {
 		gold         int
-		key          string
+		reply        string
 		left, infamy int
 		want         string
 	}{
-		{20, "1", 12, smugglingInfamy, "You paid 8g"},
-		{3, "1", 0, smugglingInfamy, "You paid 3g"},
-		{0, "1", 0, smugglingInfamy, "They let you go"},
-		{20, "2", 4, 0, "You bribed them 16g"},
+		{20, "Pay", 12, smugglingInfamy, "You paid 8g"},
+		{3, "Pay", 0, smugglingInfamy, "You paid 3g"},
+		{0, "Turn out", 0, smugglingInfamy, "They let you go"},
+		{20, "Bribe", 4, 0, "You bribed them 16g"},
 	} {
 		gs := smuggler(t, c.gold)
 		port, market := gs.dockTown.GetName(), *gs.dockTown.Market()
@@ -123,12 +123,12 @@ func TestCaughtByCustoms(t *testing.T) {
 		}
 		readScene(gs)
 		if c.gold < smugglingBribe {
-			press(gs, "2")
+			touch(t, gs, "Bribe")
 			if gs.scene.Page != 0 || gs.hold.Gold != c.gold {
 				t.Fatal("bribed them with gold you don’t have")
 			}
 		}
-		press(gs, c.key)
+		touch(t, gs, c.reply)
 		if page := pageText(gs.currentScenePage()); !strings.Contains(page, c.want) || !strings.Contains(page, fmt.Sprintf("You have %dg left", c.left)) {
 			t.Fatalf("unclear result:\n%s", page)
 		}
@@ -156,13 +156,13 @@ func TestCustomsSceneSurvivesReload(t *testing.T) {
 	if _, err := bad.restore(gs.logger); err == nil {
 		t.Fatal("accepted an edited fine")
 	}
-	for _, key := range []string{"1", "2"} {
+	for _, reply := range []string{"Pay", "Bribe"} {
 		next := reloadScene(t, gs)
 		if pageText(next.currentScenePage()) != pageText(gs.currentScenePage()) {
 			t.Fatal("the page changed")
 		}
 		readScene(next)
-		press(next, key)
+		touch(t, next, reply)
 		next = reloadScene(t, next)
 		readScene(next)
 		if next.inScene() || ViewType != world.ViewTypeMainMap || next.hold.Cargo.Total() != 0 || next.adjacentDockTown() == nil {

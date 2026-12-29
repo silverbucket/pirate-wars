@@ -190,7 +190,11 @@ func (m *GameState) focusHint() string {
 }
 
 func (m *GameState) focusAction(key string) bool {
-	if ViewType == world.ViewTypeCreator && !m.creator.editingName {
+	// At the beach arrows walk and an unfocused Enter carries on talking.
+	if ViewType == world.ViewTypeBeach && (m.beach == nil || len(m.beach.choices()) == 0) {
+		return false
+	}
+	if ViewType == world.ViewTypeBeach || ViewType == world.ViewTypeCreator && !m.creator.editingName {
 		if key != "Tab" && key != "Shift+Tab" && (key != "Enter" || m.menuFocus.Empty()) {
 			return false
 		}
@@ -214,7 +218,11 @@ func (m *GameState) focusAction(key string) bool {
 	current := -1
 	for _, b := range m.buttons {
 		_, shortcut, _ := splitButtonLabel(b.label)
-		if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
+		if ViewType == world.ViewTypeBeach {
+			if b.rect != beachChoice(0) && b.rect != beachChoice(1) {
+				continue
+			}
+		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
 			continue
 		}
 		if b.rect == m.menuFocus {
@@ -317,29 +325,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageFlags:
-		if m.audienceKey(name) {
-			return true
-		}
-		if name == "P" {
-			m.mediate()
-			return true
-		}
-		if name == "D" {
-			m.sendRelief()
-			return true
-		}
-		if name == "R" {
-			m.surrenderLetter()
-			return true
-		}
-		if name == "B" {
-			m.bountyAction()
-			return true
-		}
-		if name == "C" {
-			m.takeCommission()
-			return true
-		}
+		return m.audienceKey(name)
 	case dockPageTavern:
 		if m.tavernKey(name) {
 			return true
@@ -1036,8 +1022,7 @@ func dockKeyMap() KeyMap {
 			barEnabled: func(m *GameState) bool {
 				return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" && m.tavernRumor != m.markedLead
 			},
-			disabledReason: "Visit the tavern for an unmarked lead first.",
-			exec:           (*GameState).markRumor,
+			exec: (*GameState).markRumor,
 		},
 		{
 			key:   []string{"J"},

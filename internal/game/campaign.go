@@ -194,7 +194,7 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 				if gs.dockTown == gs.reliefPort() && !f.Relief && !f.Mediated && f.Next-gs.month() <= season {
 					r.text = "France needs cloth to keep relief ships sailing."
 					r.subtext = "Give three crates of legal cloth to win French patrol cover at peace."
-					r.buttons = []overlayAction{{label: "Give cloth (D)", style: btnSuccess, do: gs.sendRelief, disabled: !gs.canSendRelief(), disabledReason: "Bring three crates of lawful cloth."}}
+					r.buttons = []overlayAction{{label: reliefReply, style: btnSuccess, do: gs.sendRelief, disabled: !gs.canSendRelief(), disabledReason: "Bring three crates of lawful cloth."}}
 				}
 			}
 		case "Dutch", "Spanish":
@@ -224,7 +224,7 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 			detail = "Spare both flags’ traders until talks. Both navies will protect you at peace."
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: scrollIcon, text: fmt.Sprintf("Broker peace between the %s and the %s.", flag, s.Rival), subtext: detail,
-			buttons: []overlayAction{{label: "Mediate (P)", style: btnInfo, do: gs.mediate, disabled: !gs.canMediate(), disabledReason: detail}}})
+			buttons: []overlayAction{{label: mediateReply, style: btnInfo, do: gs.mediate, disabled: !gs.canMediate(), disabledReason: detail}}})
 	}
 	return rows
 }

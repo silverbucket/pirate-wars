@@ -126,9 +126,7 @@ func (gs *GameState) drawAudienceReply(dst *ebiten.Image, b button) {
 	strokeRect(dst, r, edge)
 	x, mid := r.Min.X+81, r.Min.Y+r.Dy()/2
 	b.icon.draw(dst, r.Min.X+12, mid-27, 54)
-	_, key, _ := splitButtonLabel(b.label)
-	drawMenuKey(dst, key, r.Max.X-42, mid, b.enabled)
-	lines := wrapTextPixels(b.hint, r.Max.X-x-57, gfx.FaceBody())
+	lines := wrapTextPixels(b.hint, r.Max.X-x-20, gfx.FaceBody())
 	y := mid - 16 - 9*len(lines)
 	drawTextFace(dst, b.displayLabel, x, y, menuLabel, title)
 	for i, line := range lines {

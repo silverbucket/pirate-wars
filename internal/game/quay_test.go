@@ -43,9 +43,13 @@ func (p *quayPlayer) sail() {
 	p.t.Fatal("never arrived")
 }
 
-// answer lets the words appear, then picks a choice by its number.
-func (p *quayPlayer) answer(n string) {
-	p.keys("Enter", n)
+// Finish the reveal, then move focus to the desired reply.
+func (p *quayPlayer) answer(n int) {
+	p.keys("Enter")
+	for range n {
+		p.keys("Down")
+	}
+	p.keys("Enter")
 }
 
 func (p *quayPlayer) row(focus dockPage) *overlayRow {
@@ -130,7 +134,7 @@ func TestFirstVoyage(t *testing.T) {
 				t.Fatal("saved while Hailey was talking:", err)
 			}
 			if tc.toast {
-				p.answer("1")
+				p.answer(1)
 			} else {
 				p.keys("Enter", "Down", "Down", "Enter")
 			}
@@ -153,7 +157,7 @@ func TestFirstVoyage(t *testing.T) {
 				if gs.scene.Kind != wreckAsk || w.recovered {
 					t.Fatal("no warning before the box")
 				}
-				p.answer("1")
+				p.answer(1)
 			}
 			if gs.hold.Gold != tc.gold {
 				t.Fatalf("purse %d after the box, want %d", gs.hold.Gold, tc.gold)
@@ -164,7 +168,7 @@ func TestFirstVoyage(t *testing.T) {
 			if _, err := gs.snapshot().restore(gs.logger); err != nil {
 				t.Fatal("saved beside the box:", err)
 			}
-			p.answer("1")
+			p.answer(1)
 			p.sail()
 			p.keys("Enter")
 			if tick := gs.clock.CurrentTick(); tick > 120 {
@@ -235,12 +239,12 @@ func TestWarningBesideTheWreckComesOnce(t *testing.T) {
 	p := startFirstCareer(t)
 	gs := p.gs
 	p.keys("W")
-	p.answer("2")
+	p.answer(2)
 	p.keys("N")
 	p.sail()
 	w := gs.nearbyWreck()
 	gs.salvage(w)
-	p.answer("2")
+	p.answer(2)
 	if gs.scene.Kind != "" || w.recovered || ViewType != world.ViewTypeMainMap {
 		t.Fatal("leaving the box alone did something else")
 	}
@@ -356,7 +360,7 @@ func TestSetSailFollowsTheLetterFromOtherPorts(t *testing.T) {
 	p := startFirstCareer(t)
 	gs := p.gs
 	p.keys("J", "W")
-	p.answer("2")
+	p.answer(2)
 	other := gs.towns.GetByID(gs.job.destination)
 	for i := range gs.towns.GetTowns() {
 		if town := &gs.towns.GetTowns()[i]; town.GetID() != gs.quay.Home && town.GetID() != gs.job.destination {
@@ -405,7 +409,7 @@ func TestNamesFoundElsewhereAreNotFoundTwice(t *testing.T) {
 	p := startFirstCareer(t)
 	gs := p.gs
 	p.keys("W")
-	p.answer("1")
+	p.answer(1)
 	gs.achieve(findWreck) // They found them at another wreck.
 	p.keys("N")
 	gs.player.SetPos(gs.firstWreck().pos)
@@ -420,7 +424,7 @@ func TestBoxWithoutALetterLeadsHome(t *testing.T) {
 	p := startFirstCareer(t)
 	gs := p.gs
 	p.keys("W")
-	p.answer("1")
+	p.answer(1)
 	if gs.dockFocus != dockPageMenu {
 		t.Fatal("the letter was passed over")
 	}
@@ -430,7 +434,7 @@ func TestBoxWithoutALetterLeadsHome(t *testing.T) {
 	}
 	p.sail()
 	gs.salvage(gs.nearbyWreck())
-	p.answer("1")
+	p.answer(1)
 	p.sail()
 	if port := gs.adjacentDockTown(); port == nil || port.GetID() != gs.quay.Home {
 		t.Fatal("the way back did not reach the first port")
@@ -451,5 +455,24 @@ func TestPracticeBattleKeepsTheFirstQuay(t *testing.T) {
 	gs.careers = []careerEntry{{loads: true}}
 	if !gs.firstCareer() {
 		t.Fatal("the practice battle used up Hailey's quay")
+	}
+}
+
+func TestShipmateWaitsForAReply(t *testing.T) {
+	p := startFirstCareer(t)
+	p.keys("W")
+	readScene(p.gs)
+	p.keys("1", "2")
+	if p.gs.scene.Kind != wordScene {
+		t.Fatal("a stray number answered the shipmate")
+	}
+	for _, b := range p.gs.buttons {
+		if _, _, bound := splitButtonLabel(b.label); bound {
+			t.Fatal("shortcut on reply", b.label)
+		}
+	}
+	touch(t, p.gs, "Buy the rum")
+	if p.gs.inScene() || !p.gs.company.Officers[0].FavorDone {
+		t.Fatal("could not answer by clicking")
 	}
 }

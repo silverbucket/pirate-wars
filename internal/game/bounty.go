@@ -66,7 +66,7 @@ func (gs *GameState) bountyRow() overlayRow {
 		}
 		row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, n.GetName())
 		row.subtext = "Act before unloading or a truce. Without a letter you risk infamy."
-		row.buttons = []overlayAction{{label: "Take bounty (B)", style: btnPrimary, do: gs.bountyAction}}
+		row.buttons = []overlayAction{{label: bountyReply, style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
 	home := gs.towns.GetByID(b.Port).GetName()
@@ -75,7 +75,7 @@ func (gs *GameState) bountyRow() overlayRow {
 		row.subtext = "You took the prize. Dock at " + home + " to be paid."
 	} else {
 		row.subtext = "Act before arrival at " + home + " or a truce. Without a letter you risk infamy."
-		row.buttons = []overlayAction{{label: "Abandon (B)", style: btnGhost, do: gs.bountyAction}}
+		row.buttons = []overlayAction{{label: abandonReply, style: btnGhost, do: gs.bountyAction}}
 	}
 	return row
 }

@@ -37,7 +37,7 @@ func TestSharedSupper(t *testing.T) {
 	if gs.companyPage != personPage || gs.stores.Food != 4 {
 		t.Fatal("deferral spent the invitation")
 	}
-	keys("Space", "1", "Space", "2", "K")
+	keys("Space", "Tab", "Enter", "Space", "2", "K")
 	reload(gs.snapshot())
 	for range 240 {
 		gs.processTick()
@@ -70,7 +70,9 @@ func TestSharedSupper(t *testing.T) {
 	}
 
 	reload(first)
-	keys("K", "Enter", "Space", "2", "K")
+	keys("K", "Enter", "Space")
+	touch(t, gs, "Feast")
+	keys("K")
 	reload(gs.snapshot())
 	for range 240 {
 		gs.processTick()
@@ -85,7 +87,9 @@ func TestSharedSupper(t *testing.T) {
 		t.Fatal("no last ration warning")
 	}
 	gs.stores.Food = 0
-	keys("1", "2")
+	gs.refreshActionBar()
+	touch(t, gs, "Together")
+	touch(t, gs, "Feast")
 	if gs.companyPage != supperPage || gs.stores.Food != 0 || gs.company.Officers[1].Supper.Choice != noSupper {
 		t.Fatal("free supper")
 	}

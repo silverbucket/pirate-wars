@@ -83,7 +83,7 @@ func (gs *GameState) beachButtons() []button {
 		add(beachMain, "Go ashore (Enter)", "Enter", "", btnPrimary)
 	case beachWalk:
 		for i, c := range b.choices() {
-			add(beachChoice(i), c.Label+fmt.Sprintf(" (%d)", i+1), fmt.Sprint(i+1), "", btnDefault)
+			out = append(out, button{rect: beachChoice(i), label: c.Label, enabled: true, action: func() { b.decide(gs, i) }})
 		}
 		label, reason, style := "Talk (Enter)", "", btnPrimary
 		switch {
@@ -91,6 +91,8 @@ func (gs *GameState) beachButtons() []button {
 			label = "Hear more (Enter)"
 		case b.canLight():
 			label = "Light the fire (Enter)"
+		case len(b.choices()) > 0:
+			label, style = "Say that again", btnDefault
 		case b.talking != "":
 			label, style = "Say that again (Enter)", btnDefault
 		default:
@@ -873,7 +875,7 @@ func (b *beachScene) hint() string {
 		case b.age < 7 && b.away > 0:
 			return fmt.Sprintf("%s since you were here. Walk about and see what’s changed.", sentence(monthCount(b.away)))
 		case len(b.choices()) > 0:
-			return "They’ve asked you to settle it. Choose below."
+			return "Choose a reply below or use Tab and Enter."
 		case v.Open() != nil && b.talking == "":
 			return "There’s something here for you to settle. Go when you like, and they’ll settle it themselves."
 		}
@@ -1031,8 +1033,7 @@ func (gs *GameState) drawBeachPanel(dst *ebiten.Image) {
 				fillRect(dst, x.rect, bg)
 				strokeRect(dst, x.rect, edge)
 				cy := x.rect.Min.Y + x.rect.Dy()/2
-				drawMenuKey(dst, fmt.Sprint(i+1), x.rect.Min.X+12, cy, true)
-				drawTextFace(dst, c.Label, x.rect.Min.X+48, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), colorText)
+				drawTextFace(dst, c.Label, x.rect.Min.X+16, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), colorText)
 				drawTextRight(dst, c.Note, x.rect.Max.X-14, cy-gfx.TextHeightFace(gfx.FaceMedium())/2, gfx.FaceMedium(), colorHeading)
 			}
 		}

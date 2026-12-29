@@ -49,7 +49,10 @@ func TestCampaignCrossing(t *testing.T) {
 			}
 			switch path {
 			case "proof", "late":
-				press(gs, "C", "B", "P", "Escape", "Escape", "H", "D", "C", "Escape")
+				touch(t, gs, "Accept")
+				touch(t, gs, "Take bounty")
+				gs.mediate()
+				press(gs, "Escape", "Escape", "H", "D", "C", "Escape")
 				if gs.pledged("English") || !gs.bounty.Won || len(gs.papers.Receipts) != 1 || gs.diplomacy.Channel.Proof {
 					t.Fatal("unfiled prize changed the talks", gs.papers)
 				}
@@ -62,7 +65,9 @@ func TestCampaignCrossing(t *testing.T) {
 					press(gs, "Escape", "Escape")
 				}
 			case "mediate", "break":
-				press(gs, "P", "C", "B")
+				touch(t, gs, "Mediate")
+				gs.takeCommission()
+				gs.bountyAction()
 				if !gs.pledged("French") || gs.commission != "" || gs.bounty.Ship != "" {
 					t.Fatal("pledge failed")
 				}
@@ -116,13 +121,17 @@ func TestCampaignRelief(t *testing.T) {
 	layAlongside(gs, p)
 	gs.hold.Cargo.Add(economy.GoodCloth, 5)
 	gs.hold.Cargo.SetStolen(economy.GoodCloth, 3)
-	press(gs, "Enter", "F", "D")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Give cloth")
 	if gs.diplomacy.Channel.Relief {
 		t.Fatal("accepted stolen relief")
 	}
 	gs.hold.Cargo.SetStolen(economy.GoodCloth, 2)
 	checkChoiceLayout(t, gs, gs.flagsScreen())
-	press(gs, "D", "D", "Escape", "Escape")
+	gs.refreshActionBar()
+	touch(t, gs, "Give cloth")
+	gs.sendRelief()
+	press(gs, "Escape", "Escape")
 	gs.calendarAndMarkets()
 	if gs.hold.Cargo.Amount(economy.GoodCloth) != 2 || gs.hold.Cargo.Stolen(economy.GoodCloth) != 2 || !gs.truceCover("French") || gs.truceCover("English") {
 		t.Fatal(gs.diplomacy)
@@ -178,7 +187,10 @@ func TestCampaignTrial(t *testing.T) {
 
 func TestCampaignPrizeFromAnEarlierWar(t *testing.T) {
 	gs := powderCrossing(t)
-	press(gs, "Enter", "F", "C", "B", "Escape", "Escape", "H", "D", "Escape")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Accept")
+	touch(t, gs, "Take bounty")
+	press(gs, "Escape", "Escape", "H", "D", "Escape")
 	gs.diplomacy.Channel.Relief = true
 	advanceTreaties(gs, 12)
 	press(gs, "H", "C", "Escape")
@@ -206,7 +218,9 @@ func TestCampaignPassage(t *testing.T) {
 	n := stageTrader(t, gs, 6)
 	stageShipment(t, gs, gs.adjacentDockTown(), n.GetPos(), "Dutch", economy.GoodCloth, 6)
 	gs.changeStanding("Spanish", 24)
-	press(gs, "Enter", "F", "C", "Escape", "Escape", "H", "D", "C", "Escape", "Enter")
+	press(gs, "Enter", "F")
+	touch(t, gs, "Accept")
+	press(gs, "Escape", "Escape", "H", "D", "C", "Escape", "Enter")
 	if !gs.diplomacy.Passage.Proof || gs.diplomacy.Channel.Proof {
 		t.Fatal("wrong prize court", gs.papers, gs.diplomacy)
 	}
@@ -241,13 +255,16 @@ func TestCampaignMobilisation(t *testing.T) {
 	advanceTreaties(gs, 12)
 	next := gs.diplomacy.Channel.Next
 	advanceTreaties(gs, next-2)
-	press(gs, "Enter", "F", "C", "B")
+	press(gs, "Enter", "F")
+	gs.takeCommission()
+	gs.bountyAction()
 	checkChoiceLayout(t, gs, gs.flagsScreen())
 	if gs.WarState("English").Declaration != next || gs.commission != "" || gs.bounty.Ship != "" {
 		t.Fatal("premature orders")
 	}
 	advanceTreaties(gs, next)
-	press(gs, "C")
+	gs.refreshActionBar()
+	touch(t, gs, "Accept")
 	if !gs.licensed("French") || gs.truceCover("English") || gs.licensed(gs.WarState("French").Partner) {
 		t.Fatal("wrong protection after renewal")
 	}

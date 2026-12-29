@@ -92,17 +92,20 @@ func (gs *GameState) reliefQuay() string {
 	return "the French quay"
 }
 
-const audienceLedger = 1
+const (
+	audienceLedger = 1
+	mediateReply   = "Mediate"
+	reliefReply    = "Give cloth"
+	signReply      = "Accept"
+	returnReply    = "Return"
+	bountyReply    = "Take bounty"
+	abandonReply   = "Abandon"
+)
 
 func (gs *GameState) audienceKey(name string) bool {
 	if name == "L" || name == "Escape" && gs.audience == audienceLedger {
 		gs.audience = audienceLedger - gs.audience
 		return true
-	}
-	// A direct order from the ledger returns to the official for the reply.
-	switch name {
-	case "P", "R", "B", "D", "C":
-		gs.audience = 0
 	}
 	return false
 }
@@ -120,34 +123,33 @@ func (gs *GameState) audienceButtons() []button {
 	var replies []button
 	for _, row := range gs.flagsScreen().rows {
 		for _, order := range row.buttons {
-			_, key, _ := splitButtonLabel(order.label)
 			b := button{label: order.label, icon: row.icon, action: order.do, enabled: !order.disabled, disabledReason: order.disabledReason, hint: row.subtext}
-			switch key {
-			case "P":
+			switch order.label {
+			case mediateReply:
 				b.displayLabel = "I’ll broker peace by promising safe passage."
 				if b.enabled {
 					b.hint = "Leave both sides’ traders alone until talks. Both navies will protect you at peace."
 				} else if !gs.diplomacy.front(flag).Broken {
 					b.hint = "You need +20 standing with both sides. Return their letters and drop any open bounty."
 				}
-			case "D":
+			case reliefReply:
 				b.displayLabel = "Give the sailmakers three crates of cloth."
 				b.hint = "The cloth goes to the relief fleet. You earn French protection during the truce."
 				if !b.enabled {
 					b.hint = "Buy three crates of cloth at the market. Stolen cloth won’t do."
 				}
-			case "C":
+			case signReply:
 				b.displayLabel = "I’ll sign the " + flag + " letter of marque."
 				if b.enabled && !gs.registrationCloses(rivalFlag(flag)) {
 					b.hint = "I can demand cargo once without infamy. My " + rivalFlag(flag) + " standing drops by 10."
 				}
-			case "R":
+			case returnReply:
 				b.displayLabel = "Return my " + gs.commission + " letter."
 				b.hint = "You give up the right to make a demand. You won’t regain lost standing."
 				if !gs.WarState(gs.commission).AtWar {
 					b.hint = "The letter is suspended. Keep it to use again when the war resumes."
 				}
-			case "B":
+			case bountyReply, abandonReply:
 				b.displayLabel = "I’ll take the " + row.text + "."
 				b.hint = "Seize the cargo before it lands. Sign the letter too or risk infamy."
 				if gs.bounty.Ship != "" {
