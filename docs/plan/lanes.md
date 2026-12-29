@@ -56,8 +56,14 @@ Later waits are in the build order. **When your next step is blocked, stop and s
 
 A lane may use several agents when that gives a better result: to compare designs, build separate files at once, or review with fresh eyes. One agent stays responsible for the lane. Give each helper its own files, and check their claims by running the code.
 
+## Designing a player action
+
+Before adding a menu, describe what the captain sees, what they can do about it and how the world responds. Try the action in the existing scene first. Carry that description into any handoff. When comparing designs, give reviewers the same situation and ask which choice they would make and why.
+
 ## Before each pull request
 
+- For player-facing work, [play the captain](00-foundation.md#play-the-captain). Start one action before the change and play through its result. What drew your eye? Whose problem was it? Could you predict the cost, give the order and see its effect without hunting through menus? Try the same task again and cut any step that only repeats information.
+- Record the cue, choice and outcome in the existing play notes. If the player needs the author's explanation to understand the scene, revise it before calling it playable.
 - `make` and `make test` pass.
 - The step's own script checks pass and are real Go tests.
 - You ran the game, went through the changed sequence by keyboard and mouse, and included screenshots.

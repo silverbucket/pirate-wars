@@ -6,6 +6,24 @@ Read this first. Every other plan document must agree with it. If one doesn't, t
 
 You start at about 20 with a small ship and a handful of crew. Trade and raid to buy better ships, train your officers and sail into richer, more dangerous waters. Nations and their people remember what you do. You get older as you go, and one day you retire. Your renown decides how you're remembered.
 
+## Play the captain
+
+**Standing owner direction, 30 December 2026.** This applies across every lane, from a routine sale to a siege. The interesting question should be whether you dare run the blockade. The player should already be able to see who is blocking the harbour and who needs help.
+
+- **Show what is happening.** Keep the ship, person or place in view. Let a brig turning across your bow, a gun crew falling silent or a new crane on the quay tell part of the story. Use movement, sound and a visible cue that still works with the sound off.
+- **Give people a voice.** A lookout calls out a danger. A shipwright makes an offer. Use natural, complete sentences to explain who wants what, why it matters now and what happens if you wait. Keep orders short and specific. Save the longer story for someone who asks.
+- **Put the choice where the action is.** Steer through the gap, select the cargo on the counter or give an order to the ship in view. Show useful alternatives together. Cut trips through menus, repeated acknowledgements and buttons that cycle through hidden choices. Keep routine actions fast on repeat visits and confirm costly, irreversible orders.
+- **Make the numbers mean something.** Name the ship, crew or buyer. Put the actual quantity, cost, time or risk beside the action it changes. Distinguish an estimate from a promise. If an order is blocked, say why and how to proceed. Keep detailed comparisons available without making the player assemble the decision from scattered figures.
+- **Let the world answer.** Show the boat leaving, the crew changing decks or the fort firing a salute. Explain the consequence while the cause is still in view. Keep a record the player can revisit without forcing them to open the log to find out what just happened.
+
+### Examples to design from
+
+At [Red Bluff](evidence/career-fleet.md), keep Unicorn and the shipwright together. “I’ll give you 78g for Unicorn, Captain. After the 8g for repairs, you’ll take home 70g.” If she still carries cargo, offer to move it right there. Once she is empty, the order can say **Sell Unicorn for 70g**. Use the actual net proceeds, including any debt.
+
+At [Coral Gate](evidence/career-blockade.md), drawing the guard away, getting the merchant safely to the quay and saving the fort are three different moments. Show the opening as the brig turns. Let the lookout call when the merchant is clear. Credit the delivery when the crates land. If the fort still needs powder, say how much and how long it has left.
+
+Keep the rhythm of play. A clear flag, a familiar gesture or a short command may do the whole job. A returning customer should be able to trade without sitting through the same speech again.
+
 ## Decisions made by the owner
 
 These came from the owner directly. Don't reverse them without asking.
