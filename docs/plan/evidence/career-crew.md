@@ -1,6 +1,6 @@
 # Ship capacity and crew assignments
 
-**Playable · 30 December 2026 · built on `d9d62f2`.** The owner flagged that “8 of 8” looked like a ship limit. Eight fit hands can sail a sloop at full speed. It has twenty berths. After testing the revised crew split and officer portraits, the owner requested direct command appointments. You can now appoint and recall officers on captured ships.
+**Playable · 30 December 2026 · built on `efa64d2`.** The owner flagged that “8 of 8” looked like a ship limit. Eight fit hands can sail a sloop at full speed. It has twenty berths. After testing the revised crew split and officer portraits, the owner requested direct command appointments. You can now appoint and recall officers on captured ships.
 
 **Stop rule.** Revise if muster and the fight assign different hands, splitting a crew saves wages or food, a save loses a portion or order, or a full frigate with enough money, room and stock cannot provision for four months in one purchase. Check the first five-crate purchase against reserved wages and compare long passages before recommending a price or a larger crew scale.
 
@@ -44,6 +44,8 @@ I ran the desktop renderer with game input and inspected the frames. The keyboar
 * On the trial save, [keeping fourteen](career-crew-prize.webp) left the brig holding up the sloop. [Sending sixteen](career-crew-speed.webp) put the slow ship under my command. I counted the filled and empty spaces against the 20 sloop berths and 45 brig berths. Each figure matches its battle job on the flagship. A transfer updates both ships immediately, even while the boat is rowing. The held cargo, food and payday stayed put. The [full frigate](career-crew-frigate.webp) is a staged size check. Her ninety hands fit in two ranks.
 * The Recruit buttons now show their keyboard shortcuts at rest. The second button uses **A** because **2** is already an interview choice.
 * Seven people now get thirteen complete months from eight rations, with five individual servings left. Previously the preview rounded seven eaters up to eight and showed twelve months.
+* The trading sloop forecast matched the actual stores after dispatch. Five hands had two months of food when the experienced cook went surveying. They had three when the cook stayed and one extra barrel went to trade. Paying 18g in arrears immediately removed that amount from the marked passage estimate.
+* I also captured `career-crew-guns` and `career-crew-captain` independently. The first showed six people working the guns and the second showed Hailey commanding Unicorn, as in the full replay.
 
 ## Measurements
 
@@ -68,7 +70,7 @@ The following checks used an empty galley and hold, 40 barrels in the market at 
 
 ## Reproduce
 
-On macOS, the 89 targeted tests, desktop captures, `make` and `make test` passed. The full run reported 914 passing top-level tests, including the trial import and the existing Coral Gate save. Eight tests skipped, including the optional packaged browser test. No packaging or storage path changed.
+On macOS, the 90 targeted tests, desktop captures, `make` and `make test` passed. The full run reported 936 passing top-level tests, including the trial import and the existing Coral Gate save. Eight tests skipped, including the optional packaged browser test. No packaging or storage path changed.
 
 ```sh
 GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test -count=1 -v ./internal/game -run 'Test(SendPrize|FleetTrial|Shipwright|Prize|CareerCrew|ShipsButtons|Muster|Crew|Sloop|IndependentTrading|Quay|TakeABigger|YardOffer|Retir|OldPosts|Merchant|BudgetVoyage|Provision|Galley|FreightOpening|Siege|RecruitInterview|Forecast|Cargo|Departure)'

@@ -169,6 +169,7 @@ func (gs *GameState) upkeepTick() {
 func (gs *GameState) payArrears() {
 	if gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
 		gs.settlePay()
+		gs.estimateStores()
 		gs.setNotice("Overdue wages paid. Paying late earns no trust.")
 	}
 }

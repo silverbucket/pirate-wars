@@ -20,8 +20,8 @@ func (o *officer) cooking() cooking {
 // Only the separate trading sloop buys its own food in the price of a leg.
 func (gs *GameState) galleyHands() int { return gs.company.Hands - gs.company.SloopHands }
 
-func (gs *GameState) portionsPerRation() int {
-	return rationServings + gs.company.holder(quartermaster).cooking().portions
+func (cook *officer) portionsPerRation() int {
+	return rationServings + cook.cooking().portions
 }
 
 // Keep the saved pair count in its original units. Odd crews leave one
@@ -39,7 +39,11 @@ func (gs *GameState) mealsFor(hands int) int {
 }
 
 func (gs *GameState) mealsFrom(hands, food int) int {
-	return (gs.stores.servings() + food*gs.portionsPerRation()) / max(1, hands)
+	return gs.mealsWithCook(hands, food, gs.company.holder(quartermaster))
+}
+
+func (gs *GameState) mealsWithCook(hands, food int, cook *officer) int {
+	return (gs.stores.servings() + food*cook.portionsPerRation()) / max(1, hands)
 }
 
 func (gs *GameState) mealsLeft() int { return gs.mealsFor(gs.galleyHands()) }
@@ -58,7 +62,7 @@ func foodDays(meals int) string {
 
 // Invert mealsLeft, rounding up to the next whole ration.
 func (gs *GameState) rationsFor(meals int) int {
-	per := gs.portionsPerRation()
+	per := gs.company.holder(quartermaster).portionsPerRation()
 	return (max(0, meals*gs.galleyHands()-gs.stores.servings()) + per - 1) / per
 }
 
@@ -71,7 +75,7 @@ func (gs *GameState) serveMeal() bool {
 	need := gs.galleyHands()
 	hero := gs.company.holder(quartermaster)
 	g := hero.cooking()
-	left := u.servings() + opened*gs.portionsPerRation() - need
+	left := u.servings() + opened*hero.portionsPerRation() - need
 	u.Portions, u.OddPortion = left/2, left%2 != 0
 	switch {
 	case opened == 0:

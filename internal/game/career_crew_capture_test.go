@@ -13,7 +13,7 @@ func careerCrewShots() []shotSpec {
 			gs.handleKeyPress(key)
 		}
 	}
-	return []shotSpec{
+	steps := []shotSpec{
 		{name: "career-crew-board", setup: func(gs *GameState) { keys(gs, "K") }},
 		{name: "career-crew-sails", setup: func(gs *GameState) { keys(gs, "N") }},
 		{name: "career-crew-guns", setup: func(gs *GameState) { keys(gs, "8") }},
@@ -58,4 +58,18 @@ func careerCrewShots() []shotSpec {
 			gs.openFirstShip()
 		}},
 	}
+
+	// The runner filters frames by name. Replay any skipped inputs before
+	// drawing the next selected frame, including a standalone capture.
+	frames := make([]shotSpec, len(steps))
+	next := 0
+	for i, step := range steps {
+		frames[i] = shotSpec{name: step.name, setup: func(gs *GameState) {
+			for next <= i {
+				steps[next].setup(gs)
+				next++
+			}
+		}}
+	}
+	return frames
 }

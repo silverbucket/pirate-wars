@@ -195,10 +195,15 @@ func TestCareerCrewLongPassage(t *testing.T) {
 func TestCareerCrewMarkedRoute(t *testing.T) {
 	gs := provisionVoyage(t)
 	gs.stores.Food = 0
+	gs.stores.Arrears = 18
 	gs.company.Officers[0].Post = navigator
 	gs.estimateStores()
 	if !gs.storePassage.Valid || gs.storePassage.Meals != 1 {
 		t.Fatalf("bad route %+v", gs.storePassage)
+	}
+	press(gs, "O")
+	if _, q := gs.stockUpQuote(); gs.stores.Arrears != 0 || q.keep != gs.payDue() {
+		t.Fatalf("already paid wages included in quote: %+v", q)
 	}
 	press(gs, "4", "B", "U")
 	if gs.rations() != 2 || gs.stores.Provision != 0 {
