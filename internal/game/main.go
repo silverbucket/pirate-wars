@@ -144,6 +144,7 @@ type GameState struct {
 	post           postAccount
 	job            courierJob
 	courierPaid    int
+	guardPaid      int
 	shareResult    string
 	contrabandOpen bool
 	pastCustoms    bool // They have had their one look on this visit.
@@ -315,6 +316,9 @@ func (gs *GameState) processTick() {
 // Calendar and markets precede wind, orders, movement and contacts.
 // Ship upkeep follows contact. News and deeds settle before any stop.
 func (gs *GameState) worldTick() {
+	if gs.job.guard > 0 {
+		gs.job.guard = min(gs.job.guard, gs.mailGuard())
+	}
 	if !gs.validPortWait(gs.waitPort, gs.retryDue) {
 		gs.waitPort, gs.retryDue = "", 0
 		gs.slowDown()

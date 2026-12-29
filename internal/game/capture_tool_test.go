@@ -964,6 +964,26 @@ func TestMain(m *testing.M) {
 	}
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		switch {
+		case strings.HasPrefix(only, "brig-"):
+			trial := func(save string, keys ...string) func(*GameState) {
+				return func(gs *GameState) {
+					gs.saves.dir = filepath.Join(dir, "trial-saves")
+					if err := gs.openTrial("../../docs/plan/evidence/brig-" + save + ".sav"); err != nil {
+						panic(err)
+					}
+					press(gs, keys...)
+				}
+			}
+			runner.shots = []shotSpec{
+				{name: "brig-start", setup: trial("start", "Enter", "S", "V")},
+				{name: "brig-yard", setup: trial("earned", "Enter", "S")},
+				{name: "brig-offer", setup: trial("earned", "Enter", "S", "V")},
+				{name: "brig-bought", setup: trial("earned", "Enter", "S", "V", "F")},
+				{name: "brig-pair", setup: trial("earned", "Enter", "S", "V", "E")},
+				{name: "brig-letter", setup: trial("earned", "Enter", "S", "V", "E", "Enter", "L")},
+				{name: "brig-demand", setup: trial("challenge", "H")},
+				{name: "brig-response", setup: trial("challenge", "H", "V")},
+			}
 		case strings.HasPrefix(only, "cf-1"):
 			runner.shots = siegeShots(filepath.Join(dir, "trial-saves"))
 			runner.shots = append(runner.shots, blockadeShots(filepath.Join(dir, "trial-saves"))...)

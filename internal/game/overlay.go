@@ -625,7 +625,8 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			defaultEnter := creator
 			if key != "←" && key != "→" && key != "↑" && key != "↓" && !strings.HasPrefix(key, "Esc") && !(defaultEnter && key == "Enter" && gs.menuFocus.Empty()) {
 				guide = true
-				if !focused && ViewType != world.ViewTypeCrew && (!b.hovered || key == "Enter") {
+				yard := ViewType == world.ViewTypeDock && (gs.dockPage == dockPageBrig || gs.dockPage == dockPageShipwright)
+				if !yard && !focused && ViewType != world.ViewTypeCrew && (!b.hovered || key == "Enter") {
 					b.label = name
 				}
 			}
@@ -726,6 +727,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			risk = "The " + gs.cutter.name() + " is after you"
 		}
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
+		if ship.Response() == npc.NoDemand {
+			rows = append(rows, gs.shipDemandRow(ship))
+		}
 		if gs.canSharePrize() {
 			share := fmt.Sprintf("You keep %d. Morale rises from %d to %d.", ship.ClaimLimit(&gs.hold.Cargo, false)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus())
 			if ship.TraderGood() != economy.GoodPowder && gs.needsPowder(gs.receiptFor(ship)) {
@@ -736,7 +740,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if ship.Response() == npc.Yielded || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID) {
 			rows = append(rows, gs.passageRow(ship))
 		}
-		if p := gs.company.Profile; ship.Response() == npc.Refused && p.Scars > 0 && p.Health <= boardingInjury+officerHurt {
+		if p := gs.company.Profile; (ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused) && p.Scars > 0 && p.Health <= boardingInjury+officerHurt {
 			rows = append(rows, overlayRow{text: gs.company.successionHint()})
 		}
 	}

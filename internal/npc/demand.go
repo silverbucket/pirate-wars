@@ -17,6 +17,7 @@ const (
 	Claimed
 	SafePassage
 	Robbed
+	ShipRefused // The captain refused the hull. The threat already counts as force.
 )
 
 func (n *Npc) Response() DemandResponse { return n.response }
@@ -57,6 +58,20 @@ func (n *Npc) AnswerDemand(hands int) {
 	n.response = Refused
 	if hands > n.TraderHands() {
 		n.response = Yielded
+	}
+}
+
+// RefuseShip leaves the cargo aboard even when the attacking hold is full.
+func (n *Npc) RefuseShip() {
+	if n.response == NoDemand {
+		n.sparedBy, n.response = 0, ShipRefused
+	}
+}
+
+// Engage spends the threat. A later attack after separation is a new deed.
+func (n *Npc) Engage() {
+	if n.response == ShipRefused {
+		n.response = Refused
 	}
 }
 

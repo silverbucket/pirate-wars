@@ -71,7 +71,14 @@ you own a spyglass, a fisher gives you one with **I**.
 
 ## Merchant demands
 
-Hail a trader to compare crews. A smaller crew yields, while an equal or
+Hail a trader with **H**. Press **D** to demand cargo or **V** to demand
+the ship and everything aboard. The captain tells you whether you’ll have
+to fight for her. The threat to take the ship counts as an attack even
+if you let her sail away. A captain can give up the ship without a fight
+if you have at least three times the hands and twice the visible strength.
+A personal enemy will fight you.
+
+For a cargo demand, a smaller crew yields, while an equal or
 larger crew refuses. A personal enemy refuses even when outnumbered. You can claim
 up to half the load, rounded down, once per shipment. The trader delivers
 the rest to its destination. Press **C** to keep the prize. If at least
@@ -412,7 +419,7 @@ ship on your own deck. Try it from the title: press **B**, then **M**.
 
 ### Naval battles
 
-Hail a trader with **H**, demand cargo with **D** and choose **F** after a
+Hail a trader with **H**, demand cargo with **D** or the ship with **V**, then choose **F** after a
 refusal. Press **B** then **O** at the title to start a voyage at that moment.
 You sail the battle exactly as in the [practice duel](#practice-duel), on the
 water where you met.
@@ -422,7 +429,8 @@ water where you met.
   waits while you fight.
 * A sloop is a match for yours, and a brig or a merchantman outguns you. Sit
   still and you will lose. Get behind her and fire up her stern.
-* You need room for a prize and two hands fit to fight. You need a repair kit
+* You need two hands fit to fight. A cargo demand needs room in your hold.
+  You can demand the ship even with a full hold. You need a repair kit
   aboard to mend anything in the fight.
 * At the hooks, check the two parties and the name of your leader.
   **Enter** puts you in control of your fit First mate, or your captain if
@@ -448,6 +456,32 @@ water where you met.
 * Torn sails slow your voyage. A shipwright mends hull, sails and guns
   together.
 * Quitting takes you back to the first moment of the battle.
+
+### Buying a brig and guarding the mail
+
+At the Shipyard (**S**), press **V**. The shipwright wants 120g for the
+brig. She has twice your sloop’s room and firepower, with space for 40
+crates and 12 guns. Your crew and cargo move aboard. The sloop keeps her
+fittings. Each missing hand costs another 4g. With twelve fit hands you can
+choose either offer.
+
+* **F** buys the brig and hires four hands for a total of 136g. Your sloop
+  waits at this quay. Return to her with **Y** to sell her or sail her again.
+* **E** spends 168g in all. Sixteen hands sail the brig and eight bring
+  your sloop along. Both crews draw wages.
+* If you’re short and the shipwright has a letter for you, **J** signs for
+  it and sets sail. Press **N** to resume once passing traffic clears.
+
+A captured brig can earn the same living. Take command with **C** in
+**Your ships** and visit the Shipyard with **S**, then **V**. The shipwright
+can fill your watch or crew a second ship alongside after repairs.
+
+Visit the Post House (**L**) and sign with **J**. A full watch aboard a
+brig or frigate earns up to 6g extra per letter. One ship following you
+with her own full watch can earn the same again. Keep each ship’s guns
+above 40%. If you sail without a watch, its fee is lost for that letter.
+The postmaster pays for the watches you had when you signed and kept
+through delivery. Cargo reduces only the ordinary letter fee.
 
 ### Taking ships
 
@@ -490,8 +524,7 @@ Then give her an order:
 
 Press **Y** at sea or in port to come back to this page. You can only move
 hands and goods, or take command, while she lies alongside. The chart shows
-each ship with the days she has left. Every hand on every ship eats and draws
-pay. Only the hands on your own ship fight and count when you demand cargo.
+each ship with the days she has left. All hands draw pay. The galley counts the hands aboard your flagship. Only the hands on your own ship fight and count when you demand cargo.
 If you lose your ship, those sailing with you wait at the port that takes you in.
 
 ### A tavern of your own
@@ -867,7 +900,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `W` / `S` | Set more / less sail |
 | `1` / `2` / `3` | Jump to full / half / furled sail |
 | `Enter` / `O` | Dock at an adjacent town |
-| `D` / `C` | While hailing, demand cargo and claim a surrendered share. Escape lets the trader pass. |
+| `D` / `C` | While hailing, demand cargo and claim a surrendered share. **V** demands the whole ship. Escape lets the trader pass. |
 | `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns within 8 tiles, or 10 with a spyglass. The size of your window makes no difference. |
@@ -1130,8 +1163,8 @@ one back to the port you just left. The long one goes somewhere you've never
 docked, for 2g more, or to the port you've been away from longest.
 Press **J** to accept one letter and mark its destination. Dock at the named
 port to collect payment. The post starts with 10g and replenishes 7g per month
-up to 10g across all ports. Signing reserves the full offer, including any
-Quartermaster share. The letter takes no cargo space. Each crate in your
+up to 10g across all ports. Signing reserves the ordinary fee, including any
+Quartermaster share. [Guard pay](#buying-a-brig-and-guarding-the-mail) is extra. The letter takes no cargo space. Each crate in your
 largest load since signing reduces your payment by 1g, down to a minimum
 of 1g. Selling or storing the load keeps that deduction. Clearing the mark
 or following a tavern lead keeps the letter aboard.

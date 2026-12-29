@@ -13,7 +13,6 @@ import (
 // controls appear when something makes them matter. More shows all of them.
 const (
 	firstQuaySeed = 42 // Hailey and the captain.
-	brigPrice     = 120
 	quayRows      = 6
 )
 
@@ -99,7 +98,7 @@ func (gs *GameState) meetOnArrival() {
 		page reveal
 		due  bool
 	}{
-		{yardReveal, gs.flagship.Repairs() > 0 || hurt},
+		{yardReveal, gs.flagship.Repairs() > 0 || hurt || gs.hold.Gold >= 90 || len(gs.prizes) > 0},
 		{marketReveal, c.Deliveries > 0},
 		{crewReveal, c.readyHands() < c.fullWatch() || gs.hold.Gold >= 90},
 		{boardReveal, c.Deliveries > 1},
@@ -202,7 +201,7 @@ func (gs *GameState) quayScreen() overlayScreen {
 		}
 	}
 	if gs.brigInPort() && !gs.met(yardReveal) {
-		add(dockPageBrig, shipIcon, "The brig Constance", fmt.Sprintf("%dg. You have %dg.", brigPrice, gs.hold.Gold), "Look her over (B)", func() { gs.openDockPage(dockPageBrig) })
+		add(dockPageBrig, shipIcon, "The brig "+gs.brigName(), fmt.Sprintf("You have %dg to spend.", gs.hold.Gold), "Look her over (B)", func() { gs.openDockPage(dockPageBrig) })
 	}
 	if len(gs.prizes) > 0 {
 		add(dockPageShips, shipIcon, "Your ships", gs.shipsSummary(), "Your ships (Y)", gs.openFirstShip)
@@ -241,19 +240,6 @@ func (gs *GameState) quayScreen() overlayScreen {
 // The brig lies where the career began, as something to want.
 func (gs *GameState) brigInPort() bool {
 	return gs.dockTown != nil && gs.dockTown.GetID() == gs.quay.Home
-}
-
-func (gs *GameState) brigScreen() overlayScreen {
-	short := "You could pay for her today."
-	if n := brigPrice - gs.hold.Gold; n > 0 {
-		short = fmt.Sprintf("You’re %dg short.", n)
-	}
-	return overlayScreen{icon: shipIcon, title: "The Constance", subtitle: "A brig at her mooring", rows: []overlayRow{
-		{kind: rowCallout, icon: shipIcon, text: "Two masts, and guns along both sides", subtext: "Her deck is wide enough that nobody has to step over the cargo."},
-		{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("%dg", brigPrice), subtext: fmt.Sprintf("You have %dg. %s", gs.hold.Gold, short)},
-		{text: "Her owner hasn’t put her up for sale yet. “Come back when you’ve made a name.”"},
-		{buttons: []overlayAction{{label: "Back to the quay (Esc)", style: btnPrimary, do: func() { gs.openDockPage(dockPageMenu) }}}},
-	}}
 }
 
 // sailingPlan tells the player what Set sail will do.

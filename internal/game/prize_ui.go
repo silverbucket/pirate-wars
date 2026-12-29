@@ -27,6 +27,7 @@ import (
 type shipsView struct {
 	id        string // The ship shown beside yours.
 	candidate int
+	receipt   string
 	boarding  string // Taken in the fight on screen, to show once it closes.
 	back      int
 	scene     world.DuelScene
@@ -78,6 +79,7 @@ func (gs *GameState) openShips(p *prizeShip) {
 		}
 	}
 	gs.ships.candidate = 0
+	gs.ships.receipt = ""
 	gs.ships.id, gs.ships.said, gs.ships.boats, gs.armed = p.ID, "", nil, ""
 	gs.slowDown()
 	ViewType = world.ViewTypeShips
@@ -114,6 +116,7 @@ func (gs *GameState) nextShip() {
 // shipOrder runs an order on the ship shown, or says why it can't.
 func shipOrder(reason func(*GameState, *prizeShip) string, do func(*GameState, *prizeShip)) func(*GameState) {
 	return func(gs *GameState) {
+		gs.ships.receipt = ""
 		gs.armed = "" // A new order cancels a pending sale or abandonment.
 		p := gs.shownShip()
 		if p == nil {
@@ -445,6 +448,9 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	if atYard {
 		watch, _ := gs.commandWatch(p)
 		line = "Your crew will follow you aboard " + p.Name + " if you take command. " + watch + " " + gs.firstReload(p.Vessel.Hull)
+	}
+	if v.receipt != "" {
+		line, ink = v.receipt, colorGood
 	}
 	if gs.armed == "part "+p.ID {
 		returning := "her crew"

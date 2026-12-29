@@ -1,6 +1,9 @@
 package game
 
+import "pirate-wars/internal/ship"
+
 const (
+	guardRate     = 6
 	postCapacity  = 2400
 	pointsPerGold = 240
 	postRate      = 7
@@ -37,7 +40,7 @@ func (gs *GameState) letterPayout(j courierJob) int {
 	if j.legacy {
 		return j.reward
 	}
-	return max(1, j.reward-max(gs.post.Peak, gs.letterLoad())) + j.bonus
+	return max(1, j.reward-max(gs.post.Peak, gs.letterLoad())) + j.bonus + gs.guardPay(j)
 }
 
 // Above the largest possible offer the fee can no longer change.
@@ -60,13 +63,16 @@ func (gs *GameState) restorePost(s *voyageSave) bool {
 		}
 		gs.post = p
 	}
+	if s.LetterGuard < 0 || s.LetterGuard > 2 || s.LetterGuard > 0 && (s.Letter == "" || s.LegacyLetter || s.Post == nil) {
+		return false
+	}
 	if s.Letter == "" {
 		return gs.post.Peak == 0 && !s.LegacyLetter && s.Steps == 0 && s.LetterReward == 0 && s.LetterBroker == 0 && s.LetterBonus == 0 && s.ContractDue == 0
 	}
 	if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 || s.LetterBonus != 0 && s.LetterBonus != firstVisit || s.LetterBroker < 0 || s.LetterBroker > gs.company.lastHero()+1 || s.ContractDue < 0 {
 		return false
 	}
-	j := courierJob{destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, bonus: s.LetterBonus, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}
+	j := courierJob{guard: s.LetterGuard, destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, bonus: s.LetterBonus, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}
 	if j.legacy {
 		// The earliest saves locked the signing officer in place until delivery.
 		oldRate := 8 + j.steps/10
@@ -90,4 +96,31 @@ func (gs *GameState) restorePost(s *voyageSave) bool {
 	}
 	gs.job = j
 	return true
+}
+
+// An armed flagship earns one fee. A consort with her own watch earns
+// another while she follows. A ship left at the quay cannot guard the mail.
+func guardShip(v ship.Ship) bool { return v.Specs().Guns >= ship.Brig.Specs().Guns && v.G > 40 }
+
+func (gs *GameState) mailGuard() int {
+	if !guardShip(gs.flagship) || gs.company.readyHands() < gs.company.fullWatch() {
+		return 0
+	}
+	for _, p := range gs.prizes {
+		if p.Order == withYou && p.Hands >= p.watch() && p.Vessel.G > 40 {
+			return 2
+		}
+	}
+	return 1
+}
+
+func (gs *GameState) guardPay(j courierJob) int {
+	if j.legacy || j.reward <= 0 {
+		return 0
+	}
+	n := gs.mailGuard()
+	if j.accepted {
+		n = min(n, j.guard)
+	}
+	return n * min(guardRate, j.reward)
 }

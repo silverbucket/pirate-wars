@@ -77,7 +77,7 @@ func (gs *GameState) beginBattleVoyage() {
 // battleReason is what stops a fight with a ship that has refused you.
 func (gs *GameState) battleReason(foe *npc.Npc) string {
 	switch {
-	case gs.prizeSize(foe) == 0:
+	case foe.Response() != npc.ShipRefused && gs.prizeSize(foe) == 0:
 		return "Make room in your hold for a prize first."
 	case gs.company.readyHands() < 2:
 		return "Too few hands are fit to fight."
@@ -90,7 +90,7 @@ func (gs *GameState) battleReason(foe *npc.Npc) string {
 
 func (gs *GameState) canBattle() bool {
 	foe := gs.hailedTrader()
-	return foe != nil && foe.Response() == npc.Refused && !gs.fighting() && gs.battleReason(foe) == ""
+	return foe != nil && (foe.Response() == npc.Refused || foe.Response() == npc.ShipRefused) && !gs.fighting() && gs.battleReason(foe) == ""
 }
 
 func (gs *GameState) startBattle() {
@@ -121,13 +121,10 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 		}
 		gs.cancelPetition(foe.GetFlag())
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Fought %s instead of surrendering · +%d infamy", foe.GetName(), resistInfamy))})
+	} else if foe.Response() == npc.ShipRefused {
+		foe.Engage()
 	} else {
-		if foe.GetFlag() == gs.commission {
-			gs.spendCommission()
-			gs.record(logEntry{Event: "Letter void · Attacked the issuer"})
-		}
-		gs.cancelPetition(foe.GetFlag())
-		gs.happened(Deed{Kind: forceUsed, Actor: gs.player.GetID(), Victim: foe.GetID(), At: gs.player.GetPos(), Flag: foe.GetFlag()})
+		gs.reportForce(foe)
 		gs.record(logEntry{Event: logEvent("Battle with " + foe.GetName() + " · +20 infamy if reported")})
 	}
 	gs.notice = notice{}

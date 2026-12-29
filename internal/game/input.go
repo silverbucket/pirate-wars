@@ -172,7 +172,7 @@ func (m *GameState) actionFocusPage() bool {
 		return m.companyPage != crewPage && m.companyPage != postPage
 	case world.ViewTypeDock:
 		switch m.dockPage {
-		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
+		case dockPageTavern, dockPageBrig, dockPageShipwright, dockPageRecruit, dockPageStores,
 			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet, dockPageLessons, dockPagePirates:
 			return true
 		}
@@ -448,7 +448,20 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return m.homeKey(name)
 	case dockPageFleet:
 		return m.fleetKey(name)
+	case dockPageBrig:
+		if name == "J" {
+			m.sailFromYard()
+			return true
+		}
+		if name == "F" || name == "E" {
+			m.signWatch(name == "E")
+			return true
+		}
 	case dockPageShipwright:
+		if name == "V" {
+			m.openDockPage(dockPageBrig)
+			return true
+		}
 		if name == "O" {
 			m.openDockPage(dockPageHome)
 			return true
@@ -966,6 +979,7 @@ func hailKeyMap() KeyMap {
 	}
 	return KeyMap{
 		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
+		{key: []string{"V"}, label: "Demand ship", cat: KeyCatAction, barEnabled: (*GameState).canDemandShip, exec: (*GameState).demandShip},
 		{key: []string{"D"}, label: "Demand", cat: KeyCatAction, barEnabled: (*GameState).canDemand, disabledReason: "No demand available for this shipment.", exec: (*GameState).demandCargo},
 		{key: []string{"F"}, label: "Battle", cat: KeyCatAction, barEnabled: (*GameState).canBattle, disabledReason: "Needs a refusal, room for a prize and clear water between you.", exec: (*GameState).startBattle},
 		{key: []string{"G"}, label: "Safe passage", cat: KeyCatAction, barEnabled: (*GameState).canGrantPassage, exec: (*GameState).grantPassage},

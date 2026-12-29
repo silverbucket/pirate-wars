@@ -73,7 +73,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 27 | ES-3 | Trade that beats letters | ES-2, CA-1 | playable |
 | 28 | TP-9 | Automatic balance reports | TP-2, ES-3 | planned |
 | 29 | CR-1 | Crew who gain experience | NC-4, CR-2 | muster panel playable, battle effect can start |
-| 29a | OS-1a | Captains who stand their ground. Demand the ship. | – | planned |
+| 29a | OS-1a | Captains who stand their ground. Demand the ship. | – | [Ship demands playable](evidence/brig-progression.md). Captain nerve planned |
 | 29b | OS-2 | Traders who roam | – | [playable](evidence/os-2-roaming.md) |
 | 29c | OS-3 | Price news carried by ships | OS-2 | [playable](evidence/os-3-news.md) |
 | 29d | OS-4 | Letters that lead somewhere | OS-3 | [playable](evidence/os-4-letters.md) |
@@ -81,9 +81,9 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 29f | OS-6 | Something special in every far port | OS-3, OS-5 | [playable](evidence/os-6-specialities.md) |
 | 29g | OS-1b | Take any beaten ship and build a fleet | – | playable |
 | 29h | OS-8 | Plunder from the ships you sink | OS-1b | playable |
-| 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1, OS-2, OS-3 | planned |
+| 30 | ES-4 | Buy and crew the brig | ES-3, TP-6, CR-1, OS-2, OS-3 | [Purchase and crew playable](evidence/brig-progression.md). Large cargo trials pending |
 | 30a | OS-7 | Brigs among the traders and pirates | ES-4, OS-2, OS-5 | brigs and merchantmen trade, the rest planned |
-| 30b | OS-1c | Living with a fleet | OS-1b, ES-4 | follow, port, sale and command playable. Trade and losses planned |
+| 30b | OS-1c | Living with a fleet | OS-1b, ES-4 | Follow, port, sale, command and [guard pay](evidence/brig-progression.md) playable. Trade and losses planned |
 | 31 | TP-7 | Ships with their own intentions | TP-6 | playable |
 | 32 | WP-1 | One pirate who hunts loaded ships | NC-7, TP-7, ES-3, CA-4 | [playable](evidence/wp-1-crane.md) |
 | 33 | BD-2 | A sail on the horizon | BD-1 | playable |

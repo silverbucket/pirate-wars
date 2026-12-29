@@ -143,7 +143,7 @@ func (gs *GameState) backdrop() (string, int) {
 			return "inn", theme
 		case dockPageMerchant:
 			return "market", theme
-		case dockPageShipwright, dockPageHome:
+		case dockPageShipwright, dockPageHome, dockPageBrig:
 			return "yard", theme
 		case dockPageStores:
 			return "stores", theme
