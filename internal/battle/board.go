@@ -93,7 +93,7 @@ type GrappleView struct {
 
 // board counts how long each party has been alongside and lets the hooks fly.
 func (f *Fight) board() {
-	if f.grapple.on || f.over() || f.step >= limitSteps {
+	if f.grapple.on || f.over() {
 		return
 	}
 	var held [2]int

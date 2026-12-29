@@ -1,0 +1,34 @@
+//go:build capture
+
+package game
+
+import "time"
+
+func blockadeShots(dir string) []shotSpec {
+	shot := func(steps, turn int, shoot bool, keys ...string) func(*GameState) {
+		return func(gs *GameState) {
+			gs.saves.dir = dir
+			if err := gs.openTrial("../../docs/plan/evidence/cf-1c-blockade.sav"); err != nil {
+				panic(err)
+			}
+			gs.duel.land.Paint(time.Second)
+			press(gs, keys...)
+			crossChannel(gs, steps, turn, shoot)
+		}
+	}
+	return []shotSpec{
+		{name: "cf-1c-opening", setup: shot(0, 0, false)},
+		{name: "cf-1c-fire", setup: shot(6, 0, false, "Space")},
+		{name: "cf-1c-guard", setup: shot(200, 0, false, "Space")},
+		{name: "cf-1c-lure", setup: shot(80, 96, false, "A", "A", "Space")},
+		{name: "cf-1c-relief", setup: func(gs *GameState) { shot(0, 0, false)(gs); drawThorneOff(gs, 208) }},
+		{name: "cf-1c-escort", setup: func(gs *GameState) { shot(0, 0, false)(gs); drawThorneOff(gs, 400) }},
+		{name: "cf-1c-run", setup: shot(600, 64, true, "A", "A", "A", "A", "Space")},
+		{name: "cf-1c-sale", setup: func(gs *GameState) {
+			shot(600, 64, false, "A", "A", "A", "A", "Space")(gs)
+			press(gs, "Enter")
+			gs.spendRest()
+			press(gs, "Enter", "M", "Down", "3", "V", "Escape")
+		}},
+	}
+}

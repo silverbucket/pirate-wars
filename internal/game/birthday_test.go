@@ -205,8 +205,11 @@ func TestLongCareersAndDeathsReload(t *testing.T) {
 
 func TestHelmDateFits(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	gs.clock = economy.ClockAt(30*yearTicks + 6*economy.TicksPerMonth)
-	if got, room := gfx.TextWidthFace(gs.dateLine(), gfx.FaceMedium()), sidePanelRect.Dx()-24-56; got > room {
-		t.Fatalf("%q takes %d of %d pixels", gs.dateLine(), got, room)
+	gs.clock = economy.ClockAt(30*yearTicks + 7*economy.TicksPerMonth - 1)
+	if gs.helmDate() != "30 Sep 1720 · Age 50" || gs.dateLine() != "30 September 1720 · Age 50" {
+		t.Fatalf("unexpected dates at sea %q or ashore %q", gs.helmDate(), gs.dateLine())
+	}
+	if got, room := gfx.TextWidthFace(gs.helmDate(), gfx.FaceMedium()), sidePanelRect.Dx()-24-56; got > room {
+		t.Fatalf("%q takes %d of %d pixels", gs.helmDate(), got, room)
 	}
 }

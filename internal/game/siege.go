@@ -1,0 +1,207 @@
+package game
+
+import (
+	"fmt"
+
+	"pirate-wars/internal/economy"
+)
+
+// CF-1 is opt-in via the staged career. Only the final ultimatum is in
+// play. Keep its assessment so later purchases can't rewrite the result.
+const (
+	fortPowder     = 6
+	reliefStanding = 6
+)
+
+type portSiege struct {
+	Port     string
+	Deadline int
+	Assessed int
+	Escort   string `json:",omitempty"` // The rescued trader, until the next port call.
+	Landed   bool   `json:",omitempty"`
+	Supplied int    `json:",omitempty"` // Net powder sold here by the captain.
+	Award    int    `json:",omitempty"` // Actual change after the national cap.
+}
+
+func (gs *GameState) siegePending() bool {
+	return gs.siege.Port != "" && gs.clock.CurrentTick() < gs.siege.Deadline
+}
+
+func (gs *GameState) restoreSiege(s portSiege) bool {
+	if s == (portSiege{}) {
+		return true
+	}
+	p := gs.towns.GetByID(s.Port)
+	if p == nil || rivalFlag(p.GetFlag()) == "" || s.Deadline <= 0 || s.Assessed < 0 || gs.zoneAt(p.GetPos()) == homeWaters {
+		return false
+	}
+	if s.Award < 0 || s.Award > reliefStanding || s.Award > 0 && !s.helped() || s.Landed && s.Escort != "" {
+		return false
+	}
+	other := false
+	for _, q := range gs.towns.GetTowns() {
+		if q.GetID() != s.Port && q.GetFlag() == p.GetFlag() {
+			other = true
+			break
+		}
+	}
+	if !other {
+		return false
+	}
+	gs.siege = s
+	if gs.siegePending() {
+		return s.Assessed == 0
+	}
+	if s.Assessed < fortPowder {
+		p.Occupy(rivalFlag(p.GetFlag()))
+	}
+	return true
+}
+
+// A filed accusation belongs to the authority that heard it, including
+// when a player revisits a conquered port and saves again.
+func (gs *GameState) flagAtReceipt(port string, tick int) string {
+	p := gs.towns.GetByID(port)
+	if port == gs.siege.Port && tick < gs.siege.Deadline {
+		return p.FoundingFlag()
+	}
+	return p.GetFlag()
+}
+
+// Buying back a delivery cancels its credit. A surplus sale alone
+// cannot earn a commendation once the garrison has enough.
+func (gs *GameState) siegeTrade(good economy.Good, sold int) {
+	if good == economy.GoodPowder && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port {
+		gs.siege.Supplied += sold
+	}
+}
+
+func (s portSiege) helped() bool {
+	return s.Assessed >= fortPowder && (s.Landed || s.Supplied > s.Assessed-fortPowder)
+}
+
+// Traders unload and buy their next cargo in one movement pass. If the
+// shipment was taken en route, an empty arrival must not earn credit.
+func (gs *GameState) checkReliefCargo() {
+	s := &gs.siege
+	if s.Escort != "" {
+		n := gs.npcs.GetByID(s.Escort)
+		if n == nil || n.TraderGood() != economy.GoodPowder || n.TraderAmount() == 0 {
+			s.Escort = ""
+		}
+	}
+}
+
+// Only the first port call by the rescued merchant can complete the escort.
+func (gs *GameState) reliefArrival() {
+	s := &gs.siege
+	if s.Escort == "" || !gs.siegePending() {
+		return
+	}
+	for _, call := range gs.npcs.PortCalls() {
+		if call.Ship == s.Escort {
+			s.Escort = ""
+			s.Landed = call.Port == s.Port
+			return
+		}
+	}
+}
+
+// Run at the opening bell, before market consumption and new arrivals.
+func (gs *GameState) settleSiege() {
+	s := &gs.siege
+	if s.Port == "" || gs.clock.CurrentTick() != s.Deadline {
+		return
+	}
+	p := gs.towns.GetByID(s.Port)
+	s.Assessed = p.Market().Stock(economy.GoodPowder)
+	s.Escort = ""
+	if s.helped() {
+		before := gs.standing(p.GetFlag()).Score
+		gs.changeStanding(p.GetFlag(), reliefStanding)
+		s.Award = gs.standing(p.GetFlag()).Score - before
+	}
+	if s.Assessed < fortPowder {
+		p.Occupy(rivalFlag(p.GetFlag()))
+		delete(gs.offices.Posts, s.Port)
+		if gs.navy != nil && gs.navy.Station == s.Port {
+			gs.loseMail(navyID)
+			gs.navy = nil
+		}
+		if !gs.validPetition() {
+			gs.petition = petition{}
+			gs.record(logEntry{Event: "Apology returned · The receiving office has changed"})
+		}
+	}
+	msg := gs.siegeResult()
+	gs.record(logEntry{Event: logEvent(msg), PortID: s.Port})
+	if gs.months.remaining == 0 {
+		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg, logged: true})
+	}
+}
+
+func (gs *GameState) siegeResult() string {
+	s := gs.siege
+	p := gs.towns.GetByID(s.Port)
+	if s.Assessed < fortPowder {
+		return fmt.Sprintf("With only %d of %d crates, %s surrendered to the %s.", s.Assessed, fortPowder, p.GetName(), p.GetFlag())
+	}
+	if s.helped() {
+		return fmt.Sprintf("You helped the %s hold %s. %s", p.GetFlag(), p.GetName(), gs.siegeCredit())
+	}
+	return fmt.Sprintf("The %s held %s. The garrison had enough powder.", p.GetFlag(), p.GetName())
+}
+
+func (gs *GameState) siegeCredit() string {
+	flag := gs.towns.GetByID(gs.siege.Port).GetFlag()
+	if gs.siege.Award == 0 {
+		return flag + " standing is already at its limit."
+	}
+	return fmt.Sprintf("%s standing +%d", flag, gs.siege.Award)
+}
+
+func (gs *GameState) siegeTimeLeft() string {
+	return gs.daysLeft(gs.siege.Deadline) + " left"
+}
+
+func (gs *GameState) siegeNotice() string {
+	p := gs.towns.GetByID(gs.siege.Port)
+	if gs.canDivertPirate() {
+		return fmt.Sprintf("Press H to draw %s away from the powder ship bound for %s.", gs.pirate.surname(), p.GetName())
+	}
+	stock := p.Market().Stock(economy.GoodPowder)
+	if stock >= fortPowder {
+		return fmt.Sprintf("%s has enough powder. The garrison counts its stores on %s.", p.GetName(), dueDate(gs.siege.Deadline))
+	}
+	missing := fortPowder - stock
+	msg := fmt.Sprintf("%s still needs %s of powder before %s.", p.GetName(), crates(missing), dueDate(gs.siege.Deadline))
+	if !gs.course.Active && gs.markedPort() == p && p != gs.adjacentDockTown() {
+		msg += " Press N to sail there."
+	}
+	return msg
+}
+
+func (gs *GameState) siegeRow() overlayRow {
+	p := gs.dockTown
+	row := overlayRow{kind: rowCallout, height: 60, icon: anchorIcon}
+	if !gs.siegePending() {
+		row.text = "The siege is over."
+		row.subtext = gs.siegeResult()
+		if gs.siege.helped() {
+			row.text = "You helped defend " + p.GetName() + "."
+			row.subtext = "The garrison salutes you. " + gs.siegeCredit()
+		}
+		return row
+	}
+	stock := p.Market().Stock(economy.GoodPowder)
+	row.text = "The fort needs " + crates(fortPowder-stock) + " of powder."
+	row.subtext = "You have " + gs.siegeTimeLeft() + " to sell powder at the market."
+	if stock >= fortPowder {
+		row.text = "The fort has enough powder."
+		if gs.siege.Landed {
+			row.text = "The ship you saved delivered the powder."
+		}
+		row.subtext = "Leave the powder here until " + dueDate(gs.siege.Deadline) + ". You have " + gs.siegeTimeLeft() + "."
+	}
+	return row
+}

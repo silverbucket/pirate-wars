@@ -60,6 +60,9 @@ func (c *captain) patience() int { return 18 - 2*c.skill }
 
 // Decide asks one side's captain for the next step's orders.
 func (f *Fight) Decide(side Side) Orders {
+	if side == B && f.channel != nil {
+		return f.guardOrders()
+	}
 	return f.captains[side].decide(f.View(side))
 }
 
@@ -189,7 +192,7 @@ func (v View) fallOff() float64 {
 
 // wantsShot decides whether a side that bears should fire.
 func (s style) wantsShot(v View, b Battery) bool {
-	return v.Aim(b).Ready() && (s.flee > 0 || v.Range <= FightingRange)
+	return v.Aim(b).Ready() && (s.flee > 0 || v.Range <= FightingRange || v.You.S == 0 && v.Foe.S == 0)
 }
 
 // wants is the shot to load next. An able captain cuts up the sails of a ship
@@ -203,7 +206,7 @@ func (c *captain) wants(v View) Shot {
 }
 
 // duty sends hands to repairs when the ship can't go on without them. A
-// green captain never thinks of it.
+// green captain only thinks of it when dismasted.
 func (c *captain) duty(v View) Duty {
 	if c.skill > 1 && c.style.flee == 0 && v.You.Led && v.You.Rebuff == 0 && v.Party() >= overwhelm*v.Foe.Defence() {
 		// Most captains only take the chance when a ship lies alongside. A
@@ -217,6 +220,8 @@ func (c *captain) duty(v View) Duty {
 	switch {
 	case v.You.Boarding:
 		return SailFirst
+	case v.You.S == 0 && v.You.Kits > 0:
+		return MendSails
 	case c.skill == 1 || v.You.Kits == 0 && !v.You.Duty.Mends():
 		return Steady
 	case c.style.flee > 0 && v.You.S < 25:

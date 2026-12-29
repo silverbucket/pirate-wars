@@ -198,6 +198,9 @@ func (gs *GameState) stranger() tavernGuest {
 	if cut := legal + contrabandPremium - net; cut > 0 {
 		g.means = append(g.means, fmt.Sprintf("%dg of that goes to your rescue debt.", cut))
 	}
+	if gs.pilotLanding() {
+		return gs.pilotBuyer(g)
+	}
 	odds := fmt.Sprintf("Your chance of slipping past customs is %d%%. Infamy and a full hold make it harder, and a false floor makes it easier.", gs.slipChance())
 	if gs.pastCustoms {
 		g.means = append(g.means, "You’re already past customs on this visit, so nobody will stop you.")

@@ -347,7 +347,7 @@ type tallyRow struct {
 
 func (r tallyRow) String() string {
 	sort.Ints(r.steps)
-	return fmt.Sprintf("won %3.0f%%  lost %3.0f%%  escaped %3.0f%%  timeout %3.0f%%  median %3.0fs  hull %3.0f  hers %3.0f  rakes %.1f for %.1f  boarded %d",
+	return fmt.Sprintf("won %3.0f%%  lost %3.0f%%  escaped %3.0f%%  unresolved %3.0f%%  median %3.0fs  hull %3.0f  hers %3.0f  rakes %.1f for %.1f  boarded %d",
 		pct(r.wins, r.n), pct(r.losses, r.n), pct(r.clear, r.n), pct(r.late, r.n), float64(r.steps[r.n/2])*StepSeconds, r.hull/float64(r.n), r.foe/float64(r.n), float64(r.rakes)/float64(r.n), float64(r.taken)/float64(r.n), r.took)
 }
 
@@ -409,7 +409,7 @@ func contestOn(t testing.TB, sea Sea, tactic func() helm, skill int, rake bool, 
 				s.Wind.Downwind = float64(90 * (seed / 2 % 4))
 			}
 			f, you := begin(t, s), tactic()
-			for !f.Done() {
+			for !f.Done() && f.step < trialSteps {
 				for _, m := range f.Step(you(f.View(A)), f.Decide(B)) {
 					if m.Kind == Impact && m.Rake == SternRake {
 						if m.Actor == A {
@@ -434,7 +434,7 @@ func contestOn(t testing.TB, sea Sea, tactic func() helm, skill int, rake bool, 
 				r.clear++
 			case res.Cause == Escaped:
 				r.clear++
-			case res.Cause == Timeout:
+			case res.Cause == "" || res.Cause == Stalemate:
 				r.late++
 			case res.Ships[A].Outcome != Afloat:
 				r.losses++
@@ -609,7 +609,7 @@ func TestPirateComesToBoard(t *testing.T) {
 				for i := range f.ships {
 					f.ships[i].pos = f.ships[i].pos.Scale(chase)
 				}
-				for !f.Done() && !f.grapple.on {
+				for !f.Done() && f.step < trialSteps && !f.grapple.on {
 					f.Step(Orders{Sail: true, Trim: c.trim}, f.Decide(B))
 				}
 				if f.grapple.on && f.grapple.by == B {
@@ -649,7 +649,7 @@ func TestHullsDoNotLock(t *testing.T) {
 	s.Seed, s.Ships[B].Skill = 2, 1
 	f, you := begin(t, s), jamAlongside()
 	stuck, longest := 0, 0
-	for !f.Done() {
+	for !f.Done() && f.step < trialSteps {
 		f.Step(you(f.View(A)), f.Decide(B))
 		if f.ships[A].touching && f.ships[A].speed == 0 && f.ships[B].speed == 0 {
 			stuck++
@@ -671,7 +671,7 @@ func TestRakingChangesDecisions(t *testing.T) {
 		blind := wellSailed
 		blind.rakes = false
 		you, last := tactics["cross her stern"](), f.View(B).You.Heading
-		for !f.Done() {
+		for !f.Done() && f.step < trialSteps {
 			v := f.View(A)
 			swing := Turn(last, v.Foe.Heading)
 			last = v.Foe.Heading

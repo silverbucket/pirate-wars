@@ -11,7 +11,11 @@ import (
 
 func robberyCrossing(t *testing.T, units int, reverse bool) *GameState {
 	t.Helper()
-	gs := pirateReach(t)
+	return stageRobbery(t, pirateReach(t), units, reverse)
+}
+
+func stageRobbery(t *testing.T, gs *GameState, units int, reverse bool) *GameState {
+	t.Helper()
 	gs.hold.Cargo.Set(economy.GoodRum, 0)
 	gs.hold.Cargo.Set(economy.GoodCloth, 0)
 	gs.pirate.Ship.SetPos(at(61, 30))

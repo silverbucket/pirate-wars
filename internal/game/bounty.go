@@ -16,6 +16,9 @@ type bounty struct {
 
 // Post the largest rival cargo still inbound. Ties follow seeded fleet order.
 func (gs *GameState) bountyOffer() *npc.Npc {
+	if gs.siegePending() && gs.siege.Port == gs.dockTown.GetID() {
+		return nil // No new prize contracts from the besieged office.
+	}
 	if gs.portScore(gs.dockTown) < 0 {
 		return nil
 	}

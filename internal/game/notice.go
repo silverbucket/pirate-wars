@@ -81,6 +81,9 @@ func (gs *GameState) activeNotice() string {
 		if !gs.paused && gs.retryDue != 0 {
 			return "Checking traffic · " + gs.waitBill(gs.retryDue)
 		}
+		if gs.siegePending() && !gs.paused && gs.arrivalDockPort() == "" {
+			return gs.siegeNotice()
+		}
 	}
 	return ""
 }
@@ -133,6 +136,14 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		fillRoundedRect(screen, r, 6, colorNoticeBg)
 		strokeRoundedRect(screen, r, 6, 1.2, colorDanger)
 		drawTextFace(screen, text, r.Min.X+10, r.Min.Y+(r.Dy()-gfx.TextHeightFace(f))/2, f, colorDanger)
+	}
+	if gs.siegeBriefing() {
+		gs.drawSiegeBriefing(screen)
+		return
+	}
+	if gs.siegeDispatch() {
+		gs.drawSiegeDispatch(screen)
+		return
 	}
 	msg := gs.activeNotice()
 	isPausedBanner := false
@@ -302,6 +313,16 @@ func drawHarbour(screen *ebiten.Image, name string) {
 
 // bannerAuxTargets registers clickable hit areas for active floating banners.
 func (gs *GameState) bannerAuxTargets() []auxHitTarget {
+	if gs.siegeBriefing() {
+		r := siegePanel()
+		return []auxHitTarget{
+			{rect: image.Rect(r.Min.X+10, r.Max.Y-49, r.Min.X+200, r.Max.Y), action: func() { gs.handleKeyPress("H") }},
+			{rect: image.Rect(r.Min.X+200, r.Max.Y-49, r.Max.X, r.Max.Y), action: gs.togglePause},
+		}
+	}
+	if gs.siegeDispatch() {
+		return []auxHitTarget{{rect: siegeDispatchRect(), action: gs.togglePause}}
+	}
 	var out []auxHitTarget
 	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {
 		out = append(out, auxHitTarget{rect: shipsChipRect, action: gs.openFirstShip})

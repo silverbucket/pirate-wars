@@ -258,7 +258,7 @@ func TestDamage(t *testing.T) {
 	}
 }
 
-// Shots in the air are settled before a fight can end by escape or time,
+// Shots in the air are settled before a fight can end by escape,
 // and a hit means the ships are still in touch.
 func TestCommittedShotsLandFirst(t *testing.T) {
 	inAir := func(hits int) *Fight {
@@ -266,19 +266,7 @@ func TestCommittedShotsLandFirst(t *testing.T) {
 		f.shots = []volley{{by: A, shot: Round, origin: Vec{}, mark: Vec{2, 0}, distance: 2, lands: 3, pieces: 3, hits: hits}}
 		return f
 	}
-	f := inAir(3)
-	f.ships[B].h, f.step, f.shots[0].lands = 2, limitSteps-1, limitSteps+2
-	for !f.Done() {
-		for _, m := range f.Step(Orders{Fire: [2]bool{true, true}}, Orders{}) {
-			if m.Kind == Fire && m.Step >= limitSteps {
-				t.Fatal("a gun fired after time was called")
-			}
-		}
-	}
-	if r := f.Result(); r.Cause != Destroyed {
-		t.Fatalf("a shot in the air at the limit was thrown away: %+v", r)
-	}
-	f = inAir(1)
+	f := inAir(1)
 	f.apart = 20
 	for range 3 {
 		f.ships[B].pos = Vec{8, 0}
@@ -362,5 +350,55 @@ func TestTimberArmour(t *testing.T) {
 	}
 	if hull(true, 90) != hull(false, 90) {
 		t.Fatal("armour stopped a rake")
+	}
+}
+
+func TestFiveMinutesDoesNotStopCombat(t *testing.T) {
+	f := still(t, Vec{}, Vec{2, 0}, 0, 0)
+	for range trialSteps + 1 {
+		f.Step(Orders{}, Orders{})
+	}
+	f.Step(broadside[Starboard], Orders{})
+	if f.Done() || len(f.shots) != 1 {
+		t.Fatal("guns fell silent after five minutes")
+	}
+	f.shots[0].hits = 3
+	f.ships[B].h = 2
+	if _, ok := until(f, Finish); !ok || f.cause != Destroyed {
+		t.Fatal("late volley did not finish the fight")
+	}
+	f = beside(t, nil)
+	f.step = trialSteps - 1
+	if _, ok := until(f, Grapple); !ok {
+		t.Fatal("boarding blocked at five minutes")
+	}
+}
+
+func TestStalemateRequiresBothShipsHelpless(t *testing.T) {
+	adrift := func() *Fight {
+		f := still(t, Vec{}, Vec{0, 2}, 0, 0)
+		for i := range f.ships {
+			f.ships[i].s, f.ships[i].kits = 0, 0
+		}
+		return f
+	}
+	f := adrift()
+	f.Step(Orders{}, Orders{})
+	if f.cause != Stalemate {
+		t.Fatal("both stuck out of arc")
+	}
+	for name, change := range map[string]func(*Fight){
+		"repair":         func(f *Fight) { f.ships[B].kits = 1 },
+		"reloading":      func(f *Fight) { f.ships[A].heading = 90; f.ships[A].work = [2]float64{} },
+		"board":          func(f *Fight) { f.ships[B].pos = Vec{1, 0}; f.ships[A].g, f.ships[B].g = 0, 0 },
+		"coasting":       func(f *Fight) { f.ships[B].speed = .1 },
+		"shot in flight": func(f *Fight) { f.shots = []volley{{lands: 2}} },
+	} {
+		f = adrift()
+		change(f)
+		f.Step(Orders{}, Orders{})
+		if f.Done() {
+			t.Errorf("stalemate despite %s", name)
+		}
 	}
 }

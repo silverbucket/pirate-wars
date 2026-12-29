@@ -73,8 +73,8 @@ func trialPassage(gs *GameState, id string) string {
 			gs.answerPirate("G") // A cautious captain pays and sails on.
 		}
 		if ViewType == world.ViewTypeBattle { // Some pirates never ask.
-			if !trialFight(gs) {
-				return "lost"
+			if reason := trialFight(gs); reason != "" {
+				return reason
 			}
 			failed, retry = 0, 0
 		}
@@ -89,20 +89,23 @@ func trialPassage(gs *GameState, id string) string {
 }
 
 // An able captain takes the helm when boarded. It reports whether she still floats.
-func trialFight(gs *GameState) bool {
+func trialFight(gs *GameState) string {
 	d := gs.duel
 	for !d.fight.Done() {
+		if d.now.Step >= 600/rules.StepSeconds {
+			return "unresolved battle"
+		}
 		d.orders = d.fight.Decide(rules.A)
 		d.step()
 	}
 	gs.settleBattle(d.fight.Result())
 	if gs.inScene() || gs.flagship.H <= 0 {
-		return false
+		return "lost"
 	}
 	gs.duel = nil
 	ViewType = world.ViewTypeMainMap
 	gs.spendRest()
-	return true
+	return ""
 }
 
 func runFreightTrial(t *testing.T, seed int, role string, limit int) [2]freightSample {

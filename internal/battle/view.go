@@ -145,8 +145,7 @@ const EscapeRange = escapeRange
 const (
 	GunRange  = roundRange
 	RakeRange = rakeRange
-	// Captains hold their fire beyond FightingRange, so this is the water to
-	// stay out of.
+	// Most captains hold fire beyond FightingRange unless both rigs are down.
 	FightingRange = 3.5
 	Splash        = splash // how near the mark a ship must be to be hit
 	ArcWidth      = 25.    // degrees either side of the beam

@@ -36,6 +36,7 @@ const (
 	dockPageBuyers
 	dockPageLessons
 	dockPagePirates
+	dockPagePilots // Quay action opening the collector’s scene.
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -154,6 +155,7 @@ func (gs *GameState) buyGoodAtDock(good economy.Good) {
 	}
 	before := gs.hold.Gold
 	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
+		gs.siegeTrade(good, -bought)
 		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
 	}
 }
@@ -182,6 +184,7 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 		sell()
 	}
 	if sold > 0 {
+		gs.siegeTrade(good, sold)
 		gs.checkContrabandLot()
 		paid := gs.creditSale(proceeds)
 		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: paid})
@@ -246,6 +249,9 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		return gs.quayScreen()
 	}
 	rows := gs.courierRows()
+	if gs.siege.Port == gs.dockTown.GetID() {
+		rows = append(rows, gs.pilotRow())
+	}
 	km := dockKeyMap()
 	recruit := "Hire an officer or deckhands."
 	if waiting := gs.waitingHere(); waiting != "" {
@@ -257,6 +263,9 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	tavernDetail := gs.tavernDetail("Hear rumours and mark a port on your chart")
 	if gs.contrabandOpen {
 		tavernDetail = "A smuggler is buying until you leave port"
+	}
+	if gs.pilotLanding() {
+		tavernDetail = gs.pilotTavernDetail()
 	}
 	if row, ok := gs.newsRow(); ok {
 		rows = append(rows, row)
@@ -613,6 +622,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.returnProof()
 	gs.collectBounty()
 	gs.readPost()
+	gs.cashPilotBill()
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
 	gs.dockFocus = dockPageMenu
 	gs.openDockPage(dockPageMenu)

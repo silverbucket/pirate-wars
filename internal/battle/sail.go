@@ -103,10 +103,23 @@ func (w Wind) drive() float64 { return [...]float64{0, .55, 1, 1.25}[w.Strength]
 
 func (t Trim) drive() float64 { return [...]float64{0, .55, 1}[t] }
 
+// canvas is the fraction of drive still available. Below three quarters
+// the torn rig stops drawing cleanly. The last scraps give little purchase.
+func (s *ship) canvas() float64 {
+	switch {
+	case s.s >= 75:
+		return s.s / 100
+	case s.s >= 25:
+		return .15 + (s.s-25)*.012
+	default:
+		return s.s * .006
+	}
+}
+
 // drive is the speed the ship would settle at on her present heading.
 func (s *ship) drive(w Wind) float64 {
 	return s.hull.Speed(w.OffWind(s.heading)) * w.drive() * s.trim.drive() * s.sailing() *
-		(.25 + float64(.0075*s.s)) * (.5 + float64(.005*s.h))
+		s.canvas() * (.5 + float64(.005*s.h))
 }
 
 // sail turns the ship towards her ordered heading and lets her speed follow.
@@ -117,12 +130,16 @@ func (s *ship) sail(w Wind) {
 		if s.ground.shore > 0 {
 			way = max(way, polesOff)
 		}
-		limit = s.hull.spec().turn * (.25 + float64(.75*s.sailing())) * (.22 + float64(.78*way)) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
+		limit = s.hull.spec().turn * (.25 + float64(.75*s.sailing())) * (way + (1-way)*.22*s.canvas()) * s.hull.helm(w.OffWind(s.heading)) * StepSeconds
 	}
 	turn = max(-limit, min(limit, turn))
 	s.heading = Compass(snap(s.heading + turn))
 	s.speed += float64(.08 * (s.drive(w) - s.speed))
 	s.speed = snap(s.speed * math.Pow(.99, math.Abs(turn)))
+	// Rounding can otherwise leave a dismasted ship creeping forever.
+	if s.s == 0 && s.speed < .002 {
+		s.speed = 0
+	}
 
 	copy(s.turned[1:], s.turned[:])
 	copy(s.way[1:], s.way[:])

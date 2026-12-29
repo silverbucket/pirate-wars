@@ -165,3 +165,65 @@ func checkCompass(t *testing.T, deg float64) {
 		t.Fatalf("Compass(%v) is %v, want %v", deg, got, want)
 	}
 }
+
+// Same beam reach and helm order, with only the rig changed.
+func TestCutRiggingCostsWayAndHelm(t *testing.T) {
+	w := Wind{Downwind: 180, Strength: 1}
+	last := 91.
+	for _, c := range []struct{ sails, fraction float64 }{{100, 1}, {75, .75}, {50, .45}, {25, .15}, {0, 0}} {
+		s := ship{hull: Sloop, heading: 90, ordered: 180, h: 100, s: c.sails, trim: Full, at: Sloop.Stations(SailFirst, 12)}
+		s.speed = s.drive(w)
+		if !near(s.speed, .25*.55*c.fraction) {
+			t.Fatalf("sails %.0f, drive %v", c.sails, s.speed)
+		}
+		start := s.speed
+		for range 8 * stepsPerSecond {
+			s.sail(w)
+		}
+		turned := s.heading - 90
+		t.Logf("sails %.0f, reach %.3f L/s, turned %.1f degrees in eight seconds", c.sails, start, turned)
+		if turned >= last || c.sails == 100 && turned < 50 || c.sails == 25 && turned > 18 || c.sails == 0 && turned != 0 {
+			t.Errorf("sails %.0f, turned %.1f after %.1f with more canvas", c.sails, turned, last)
+		}
+		last = turned
+	}
+}
+
+func TestDismastedShipCoastsThenStops(t *testing.T) {
+	f := begin(t, duel(6))
+	s := &f.ships[A]
+	s.s = 0
+	f.Step(Orders{Helm: true, Heading: 90}, Orders{})
+	if s.speed <= 0 || s.heading == 0 {
+		t.Fatal("the last hit took away momentum")
+	}
+	for range 20 * stepsPerSecond {
+		f.Step(Orders{}, Orders{})
+	}
+	before, heading := s.pos, s.heading
+	for range 5 * stepsPerSecond {
+		f.Step(Orders{}, Orders{})
+	}
+	if s.speed != 0 || s.heading != heading || s.pos != before || f.Done() {
+		t.Fatal("ship still drifting or turning, or cut off early")
+	}
+}
+
+// Cross a sloop's stern while she turns away. The very same pass should
+// miss the stern of a sound ship and rake one whose sails are in ribbons.
+func TestRiggingOpensASternRake(t *testing.T) {
+	for _, sails := range []float64{100, 25} {
+		s := duel(6)
+		s.Wind = Wind{Downwind: 135, Strength: 1}
+		s.Ships[A].Position, s.Ships[A].Heading = Vec{-1.05, 2.1}, 90
+		s.Ships[B].Position, s.Ships[B].Hull, s.Ships[B].S = Vec{}, Sloop, sails
+		f := begin(t, s)
+		for range 8 * stepsPerSecond {
+			f.Step(Orders{}, Orders{Helm: true, Heading: 90})
+		}
+		a := f.View(A).Aim(Port)
+		if (a.Ready() && a.Rake == SternRake) != (sails == 25) {
+			t.Fatalf("sails %.0f, aim %+v", sails, a)
+		}
+	}
+}

@@ -36,9 +36,14 @@ func (gs *GameState) age(p *character) int { return ageAt(p, gs.clock.CurrentTic
 
 func (gs *GameState) captainAge() int { return gs.age(&gs.company.Profile) }
 
-// dateLine is the date and age shown at the top of every screen.
+// The helm has less room beside the portrait than the shore screens.
+func (gs *GameState) helmDate() string {
+	d := gs.clock.Date()
+	return fmt.Sprintf("%s %d · Age %d", d.Short(), d.Year, gs.captainAge())
+}
+
 func (gs *GameState) dateLine() string {
-	return fmt.Sprintf("%s · Age %d", gs.clock.Date().MonthYear(), gs.captainAge())
+	return fmt.Sprintf("%s · Age %d", gs.clock.Date().Full(), gs.captainAge())
 }
 
 func (gs *GameState) birthdayText() string {

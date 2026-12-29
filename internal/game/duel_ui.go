@@ -68,6 +68,9 @@ func (gs *GameState) duelButtons() []button {
 			}
 			i := map[string]int{"Pause": 0, "Slower": 1, "Restart": 2, "Title": 3}[item.label]
 			r = image.Rect(704+i*142, 12, 838+i*142, 46)
+			if _, guarded := d.fight.Channel(); guarded {
+				r = r.Add(image.Pt(284, 0))
+			}
 			style = btnGhost
 			if i == 0 && d.paused {
 				shown, style = "Resume (Space)", btnPrimary
@@ -161,10 +164,14 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 	d.drawWindStreaks(water, down, look)
 
 	d.drawArcs(water)
+	channel, guarded := d.fight.Channel()
+	if guarded {
+		d.drawChannel(water, channel, t, look)
+	}
 	pairs := [2][2]rules.ShipView{{d.last.You, d.now.You}, {d.last.Foe, d.now.Foe}}
 	for i, pair := range pairs {
 		at := mix(pair[0].Position, pair[1].Position, t)
-		d.drawTrail(water, i, at, t)
+		d.drawTrail(water, i, at, t, pair[1].Speed)
 	}
 	d.drawCourse(water)
 	for i, pair := range pairs {
@@ -176,13 +183,22 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		heading := pair[0].Heading + rules.Turn(pair[0].Heading, pair[1].Heading)*t
 		canvas := [...]float64{0, .4, 1}[pair[1].Trim]
 		d.scene.Hull(water, world.DuelHull{Class: string(pair[1].Hull), Flag: [2]uint32{0x13798b, 0xc33528}[i], Hostile: i == 1,
-			X: x, Y: y, Heading: heading * math.Pi / 180, Canvas: canvas, Bank: d.bank[i], Scale: d.zoom / 54}, look)
+			X: x, Y: y, Heading: heading * math.Pi / 180, Canvas: canvas, Torn: 1 - pair[1].S/100, Bank: d.bank[i], Scale: d.zoom / 54}, look)
 		d.drawName(water, pair[1], x, y, i)
+		if guarded && i == 1 {
+			drawPortFlag(water, duelWater, image.Pt(int(x), int(y)-12), "English")
+		}
 	}
-	d.drawShots(water, t)
-	d.drawEffects(water)
+	d.drawShots(water, t, look.Reduced)
+	d.drawEffects(water, look.Reduced)
 	d.drawCompass(water, image.Pt(92, 96))
-	d.drawAdvice(water)
+	if d.relief != nil && !d.fight.Done() && !d.asking && !d.now.Grapple.On && (!d.paused || d.now.Step == 0) {
+		d.drawRelief(water, look.Reduced)
+	}
+	if guarded {
+		gs.drawChannelOrders(water, channel)
+	}
+	gs.drawAdvice(water)
 	d.drawDuelPanel(dst)
 	for _, b := range gs.buttons {
 		if b.rect == duelGuns(rules.Port) || b.rect == duelGuns(rules.Starboard) {
@@ -222,7 +238,7 @@ func (d *duel) drawWindStreaks(dst *ebiten.Image, down rules.Vec, l world.DuelLo
 	}
 }
 
-func (d *duel) drawTrail(dst *ebiten.Image, i int, at rules.Vec, t float64) {
+func (d *duel) drawTrail(dst *ebiten.Image, i int, at rules.Vec, t, speed float64) {
 	trail := d.trails[i]
 	points := make([]world.WakePoint, 0, len(trail)+1)
 	x, y := d.screen(at)
@@ -231,13 +247,13 @@ func (d *duel) drawTrail(dst *ebiten.Image, i int, at rules.Vec, t float64) {
 		x, y := d.screen(trail[k])
 		points = append(points, world.WakePoint{X: x, Y: y, Age: min(1, (float64(len(trail)-1-k)+t)/wakeSteps)})
 	}
-	d.scene.Wake(dst, points, d.zoom*.34)
+	d.scene.Wake(dst, points, d.zoom*.34*min(1, speed/.10))
 }
 
 // drawCourse dots the water your ship will cover if you hold these orders.
 func (d *duel) drawCourse(dst *ebiten.Image) {
 	foe := d.now.Foe
-	for i := 4; i <= 24 && d.now.Hidden == 0; i += 4 {
+	for i := 4; i <= 24 && d.now.Hidden == 0 && foe.Speed > .01; i += 4 {
 		x, y := d.screen(foe.Position.Add(rules.Forward(foe.Heading).Scale(foe.Speed * float64(i) * rules.StepSeconds)))
 		vector.StrokeCircle(dst, float32(x), float32(y), 3, 1.5, nrgba(255, 150, 130, uint8(220-6*i)), true)
 	}
@@ -260,17 +276,45 @@ func (d *duel) drawLastSeen(dst *ebiten.Image) {
 	drawTextCentered(dst, "?", int(x), int(y)-16, menuHeading, colorDanger)
 	text, f := fmt.Sprintf("Last seen %.0f s ago", d.now.Hidden), gfx.FaceHeading()
 	w := gfx.TextWidthFace(text, f)
-	r := image.Rect(int(x)-w/2-7, int(y+d.zoom*.62), int(x)+w/2+7, int(y+d.zoom*.62)+20)
+	// Keep the space between the ships free for the broadside.
+	top := int(y + d.zoom*.58)
+	if (y < float64(duelWater.Dy())/2 && y-d.zoom*.58 > 70) || top > 570 {
+		top = int(y-d.zoom*.58) - 20
+	}
+	r := image.Rect(int(x)-w/2-7, top, int(x)+w/2+7, top+20)
 	fillRoundedRect(dst, r, 5, nrgba(6, 20, 27, 190))
 	drawTextFace(dst, text, r.Min.X+7, r.Min.Y+2, f, colorDanger)
 }
 
 func (d *duel) drawName(dst *ebiten.Image, s rules.ShipView, x, y float64, i int) {
-	name := [2]string{"You · sloop", d.foe.ship}[i]
+	name := "You · " + string(s.Hull)
+	if i == 1 {
+		name = d.foe.ship
+		if d.voyage {
+			name = d.foe.name
+		}
+	}
+	switch {
+	case s.S == 0:
+		name += " · Adrift"
+	case s.S <= 25:
+		name += " · Crippled"
+	case s.S <= 50:
+		name += " · Torn sails"
+	}
 	ink := [2]color.Color{colorGood, colorDanger}[i]
 	f := gfx.FaceHeading()
 	w := gfx.TextWidthFace(name, f)
-	r := image.Rect(int(x)-w/2-7, int(y+d.zoom*.62), int(x)+w/2+7, int(y+d.zoom*.62)+20)
+	// Keep the space between the ships free for the broadside.
+	top := int(y + d.zoom*.58)
+	above := y < float64(duelWater.Dy())/2
+	if _, guarded := d.fight.Channel(); guarded && d.now.Range < 2.4 {
+		above = (i == 0) == (d.now.You.Position.Y < d.now.Foe.Position.Y)
+	}
+	if (above && y-d.zoom*.58 > 70) || top > 570 {
+		top = int(y-d.zoom*.58) - 20
+	}
+	r := image.Rect(int(x)-w/2-7, top, int(x)+w/2+7, top+20)
 	fillRoundedRect(dst, r, 5, nrgba(6, 20, 27, 190))
 	drawTextFace(dst, name, r.Min.X+7, r.Min.Y+2, f, ink)
 }
@@ -392,7 +436,7 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 	}
 }
 
-func (d *duel) drawShots(dst *ebiten.Image, t float64) {
+func (d *duel) drawShots(dst *ebiten.Image, t float64, reduced bool) {
 	for _, s := range d.now.Shots {
 		u := min(1, (float64(d.now.Step-s.Fired)+t)/float64(s.Lands-s.Fired))
 		x0, y0 := d.screen(s.Origin)
@@ -405,7 +449,24 @@ func (d *duel) drawShots(dst *ebiten.Image, t float64) {
 			side := (float64(i) - float64(s.Pieces-1)/2) * 9
 			x, y := x0+(x1-x0)*u+px*side, y0+(y1-y0)*u+py*side
 			vector.DrawFilledCircle(dst, float32(x+4), float32(y+4), 3, nrgba(0, 0, 0, 90), true)
-			vector.DrawFilledCircle(dst, float32(x), float32(y-26*math.Sin(u*math.Pi)), 4, nrgba(24, 20, 22, 255), true)
+			y -= 26 * math.Sin(u*math.Pi)
+			iron := nrgba(24, 20, 22, 255)
+			if s.Shot == rules.Chain {
+				// Two weights cartwheel about the middle of the chain.
+				phase := float64(i)
+				if !reduced {
+					phase += u * 3 * math.Pi
+				}
+				dx, dy := 7*math.Cos(phase), 7*math.Sin(phase)
+				vector.StrokeLine(dst, float32(x-dx), float32(y-dy), float32(x+dx), float32(y+dy), 2, iron, true)
+				for _, sign := range [...]float64{-1, 1} {
+					bx, by := float32(x+sign*dx), float32(y+sign*dy)
+					vector.DrawFilledCircle(dst, bx, by, 3.5, iron, true)
+					vector.DrawFilledCircle(dst, bx-1, by-1, 1, menuGold, true)
+				}
+			} else {
+				vector.DrawFilledCircle(dst, float32(x), float32(y), 4, iron, true)
+			}
 		}
 	}
 }
@@ -420,7 +481,35 @@ func (d *duel) coversShip(r image.Rectangle) bool {
 	return false
 }
 
-func (d *duel) drawEffects(dst *ebiten.Image) {
+// A broadside runs along the firing rail. Smoke blows off the gun ports
+// and drifts downwind, leaving the other side of the ship in view.
+func (d *duel) drawBroadside(dst *ebiten.Image, e duelEffect, x, y, age float64, reduced bool) {
+	wind := rules.Forward(d.now.Wind.Downwind)
+	for i := range e.guns {
+		elapsed := age - .08*float64(i)/float64(e.guns)
+		if elapsed < 0 {
+			continue
+		}
+		along := (float64(i) - float64(e.guns-1)/2) * d.zoom * .46 / float64(e.guns)
+		fly := elapsed
+		if reduced {
+			fly = .3
+		}
+		out := d.zoom*.16 + 30*fly
+		cx := float32(x + out*e.beam.X - along*e.beam.Y + wind.X*fly*20)
+		cy := float32(y + out*e.beam.Y + along*e.beam.X + wind.Y*fly*20)
+		if !reduced && elapsed < .15 {
+			vector.DrawFilledCircle(dst, cx, cy, 14, nrgba(255, 132, 36, 155), true)
+			vector.DrawFilledCircle(dst, cx, cy, 8, nrgba(255, 246, 187, 255), true)
+		}
+		r := float32(7 + fly*12)
+		alpha := uint8(155 * max(0, 1-elapsed/2.6))
+		vector.DrawFilledCircle(dst, cx, cy, r, nrgba(194, 197, 192, alpha), true)
+		vector.DrawFilledCircle(dst, cx-r*.4, cy-r*.38, r*.74, nrgba(250, 245, 222, alpha), true)
+	}
+}
+
+func (d *duel) drawEffects(dst *ebiten.Image, reduced bool) {
 	if age := d.clock - d.refusal.born; d.refusal.text != "" && age < 1.6 {
 		f := gfx.FaceTitle()
 		w := gfx.TextWidthFace(d.refusal.text, f)
@@ -444,13 +533,27 @@ func (d *duel) drawEffects(dst *ebiten.Image) {
 		fade := 1 - age/2.6
 		switch {
 		case e.kind == rules.Fire:
-			for i := range 7 {
-				a := float64(i) * .9
-				r := 9 + 22*age
-				vector.DrawFilledCircle(dst, float32(x+math.Cos(a)*r), float32(y+math.Sin(a)*r), float32(7+11*age), nrgba(232, 230, 222, uint8(130*fade)), true)
-			}
+			d.drawBroadside(dst, e, x, y, age, reduced)
 		case e.kind == rules.Miss:
 			vector.StrokeCircle(dst, float32(x), float32(y), float32(8+26*age), 3, nrgba(214, 248, 255, uint8(220*fade)), true)
+		case e.chain:
+			wind := rules.Forward(d.now.Wind.Downwind)
+			flight := age
+			if reduced {
+				flight = .6
+			}
+			for i := range 12 {
+				a := float64(i) * 2.4
+				r := (1 - math.Exp(-flight*3)) * (d.zoom*.25 + float64(i%5)*10)
+				cx := x + math.Cos(a)*r + wind.X*flight*24
+				cy := y + math.Sin(a)*r + wind.Y*flight*24
+				dx, dy := 6*math.Cos(a+5*flight), 6*math.Sin(a+5*flight)
+				cloth := nrgba(255, 244, 204, uint8(255*fade))
+				if i%3 == 0 {
+					cloth = nrgba(103, 56, 30, uint8(255*fade))
+				}
+				vector.StrokeLine(dst, float32(cx-dx), float32(cy-dy), float32(cx+dx), float32(cy+dy), 3, cloth, true)
+			}
 		case e.kind == rules.Impact:
 			for i := range 9 {
 				a := float64(i) * 2.4
@@ -473,7 +576,14 @@ func (d *duel) drawEffects(dst *ebiten.Image) {
 			f = menuLabel
 		}
 		w := gfx.TextWidthFace(e.text, f)
-		r := image.Rect(int(x)-w/2-8, int(y-54-18*age), int(x)+w/2+8, int(y-54-18*age)+28)
+		// Send the report outside the pair, clear of the sails and shot.
+		offset := d.zoom*.43 + float64(w)/2 + 23 + 12*age
+		if x < float64(duelWater.Dx())/2 {
+			offset = -offset
+		}
+		cx := max(w/2+10, min(duelWater.Dx()-w/2-10, int(x+offset)))
+		top := int(y - 20 - 10*age)
+		r := image.Rect(cx-w/2-8, top, cx+w/2+8, top+28)
 		fillRoundedRect(dst, r, 6, nrgba(6, 20, 27, uint8(210*min(1, fade*2))))
 		drawTextFace(dst, e.text, r.Min.X+8, r.Min.Y+3, f, ink)
 	}
@@ -570,6 +680,9 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	} else if v.Clear > 0 {
 		line, ink = fmt.Sprintf("Losing touch, %.0f s", v.ClearIn), colorWarn
 	}
+	if _, ok := d.fight.Channel(); ok {
+		line = "Sail west to retreat."
+	}
 	drawTextFace(dst, line, 1050, 773, gfx.FaceSmall(), ink)
 }
 
@@ -584,7 +697,8 @@ func gaugeText(v rules.View) string {
 }
 
 // drawAdvice puts one line of help, a question or the ending over the water.
-func (d *duel) drawAdvice(dst *ebiten.Image) {
+func (gs *GameState) drawAdvice(dst *ebiten.Image) {
+	d := gs.duel
 	card := func(r image.Rectangle, title, line string, ink color.Color) {
 		drawDropShadow(dst, r, 8)
 		fillRoundedRect(dst, r, 9, nrgba(7, 23, 30, 244))
@@ -592,7 +706,12 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		drawTextCentered(dst, title, 640, r.Min.Y+14, menuHeading, ink)
 		drawTextCentered(dst, line, 640, r.Min.Y+70, gfx.FaceTitle(), colorText)
 	}
+	channel, guarded := d.fight.Channel()
 	if d.fight.Done() {
+		if guarded {
+			gs.drawChannelResult(dst, channel)
+			return
+		}
 		title, line := d.ending()
 		ink := color.Color(menuGold)
 		if d.won() {
@@ -600,7 +719,30 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		} else if title == "You lost" {
 			ink = colorDanger
 		}
-		card(image.Rect(340, 76, 940, 230), title, line, ink)
+		if d.relief != nil {
+			next := d.relief.aftermath()
+			if result := d.fight.Result(); result.Cause == rules.Escaped || result.Cause == rules.LostSight {
+				title = "You broke off too soon"
+				line = "You left the powder ship within " + d.relief.raider + "'s reach."
+				if d.relief.clear {
+					title, ink = "You saved the powder ship", colorGood
+					line = "You kept " + d.relief.raider + " busy long enough for the merchant to slip past."
+				} else if plan := gs.reliefDelivery(d.relief); plan != "" {
+					title = d.relief.raider + " took half the powder"
+					line = "The harbour is still open. Your powder can save " + d.relief.port + "."
+					next = plan
+				}
+			}
+			if d.relief.thanks != "" {
+				card(image.Rect(246, 10, 1034, 230), title, line, ink)
+				drawTextCentered(dst, d.relief.thanks, 640, 111, gfx.FaceTitle(), colorGood)
+			} else {
+				card(image.Rect(246, 40, 1034, 230), title, line, ink)
+			}
+			drawTextCentered(dst, next, 640, 143, gfx.FaceHeading(), menuGold)
+		} else {
+			card(image.Rect(340, 76, 940, 230), title, line, ink)
+		}
 
 		return
 	}
@@ -625,14 +767,19 @@ func (d *duel) drawAdvice(dst *ebiten.Image) {
 		drawTextCentered(dst, foot, 640, r.Max.Y-29, gfx.FaceTitle(), colorTextMuted)
 		return
 	}
-	if d.paused {
+	if !guarded && d.paused && (d.relief == nil || d.now.Step > 0) {
 		d.drawShotGuide(dst)
 	}
 	if d.duty() == rules.BoardHer {
 		d.drawBoarding(dst)
 		return
 	}
-	line, f := d.advice(), gfx.FaceTitle()
+	line, f := "", gfx.FaceTitle()
+	if guarded {
+		line = d.channelAdvice(channel)
+	} else {
+		line = d.advice()
+	}
 	w := gfx.TextWidthFace(line, f)
 	r := image.Rect(640-w/2-16, 594, 640+w/2+16, 626)
 	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 226))
@@ -739,10 +886,12 @@ func (d *duel) endingOf(r rules.Result) (title, line string) {
 		return "You got away", "She lost you behind the land" + left
 	case (r.Cause == rules.Escaped || r.Cause == rules.LostSight) && d.foe.flees:
 		return "She got away", "The trader slipped off" + left
-	case r.Cause == rules.Escaped:
-		return "Nobody won", "The ships lost touch" + left
+	case r.Cause == rules.Escaped && foe.S <= 50 && you.S > foe.S:
+		return "You got away", "Her torn sails cost her the chase" + left
+	case r.Cause == rules.Stalemate:
+		return "Both ships adrift", "Neither crew could make sail, bring guns to bear or board."
 	}
-	return "Nobody won", "Five minutes passed without a decision."
+	return "Nobody won", "The ships lost touch" + left
 }
 
 func (d *duel) won() bool {

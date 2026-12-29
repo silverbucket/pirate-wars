@@ -347,6 +347,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageMenu:
+		if name == "W" && m.canMeetCollector() && m.dockTown == m.decidedGate() {
+			m.meetCollector()
+			return true
+		}
 		if name == "O" {
 			m.switchLetter()
 			return true

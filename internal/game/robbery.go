@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 )
 
@@ -47,6 +48,9 @@ func (gs *GameState) traderContact() {
 		p.Cargo[good] += taken
 		dest, _ := n.DestinationTown()
 		result = fmt.Sprintf("%s took %d %s from %s · %d left for %s", p.surname(), taken, good, n.GetName(), n.TraderAmount(), dest.GetName())
+		if gs.siegePending() && dest.GetID() == gs.siege.Port && good == economy.GoodPowder {
+			result = fmt.Sprintf("%s took %d crates. Press N to carry your powder to %s.", p.surname(), taken, dest.GetName())
+		}
 	}
 	if gs.pirateRange() <= flagRange && tilesApart(n.GetPos(), gs.player.GetPos()) <= flagRange && gs.openWater(gs.player.GetPos(), n.GetPos()) {
 		gs.record(logEntry{Event: logEvent(result)})

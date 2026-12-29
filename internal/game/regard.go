@@ -77,8 +77,7 @@ func (gs *GameState) meetTrader(ship *npc.Npc) {
 	gs.remember(ship.GetID(), r, 0)
 }
 
-// Await the outcome, including across a reload. Hailing Crane and then
-// surrendering or sailing away earns no rescue credit.
+// A rescue requires a victory or a successful escort to safety.
 func (gs *GameState) finishRescueDuel(won bool) {
 	for id, r := range gs.regard {
 		if !r.Defending {
@@ -93,13 +92,31 @@ func (gs *GameState) finishRescueDuel(won bool) {
 		if trader == nil || trader.GetName() != r.Name {
 			return
 		}
-		r.Rescued = gs.clock.CurrentTick() + 1
-		gs.remember(id, r, 20)
-		gs.changeStanding(trader.GetFlag(), 12)
-		gs.honour(trader.GetFlag())
-		gs.record(logEntry{Event: logEvent("Saved " + r.Name + " · Regard +20 · " + trader.GetFlag() + " +12")})
+		thanks := gs.creditRescue(trader)
+		if gs.duel != nil && gs.duel.relief != nil && gs.duel.relief.trader == id {
+			gs.siege.Escort = id
+			gs.duel.relief.thanks = thanks
+		}
 		return
 	}
+}
+
+// A rescue earns the skipper's friendship now. The garrison will count
+// what actually reached the market when it decides whether to hold out.
+func (gs *GameState) creditRescue(trader *npc.Npc) string {
+	r := gs.relationWith(trader)
+	r.Rescued = gs.clock.CurrentTick() + 1
+	gs.remember(trader.GetID(), r, 20)
+	flag := trader.GetFlag()
+	before := gs.standing(flag).Score
+	gs.changeStanding(flag, 12)
+	gain := gs.standing(flag).Score - before
+	gs.honour(flag)
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Saved %s · Regard +20 · %s +%d", r.Name, flag, gain))})
+	if gain == 0 {
+		return flag + " standing is at its limit."
+	}
+	return fmt.Sprintf("%s standing +%d", flag, gain)
 }
 
 func (gs *GameState) validRegard() bool {
@@ -144,6 +161,9 @@ func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 		cause = "I remember the goods you took."
 	case r.Rescued:
 		cause = "You risked your ship for ours."
+	}
+	if story := gs.pilotGreeting(ship, last); story != "" {
+		cause = story
 	}
 	if r.Helped == gs.clock.CurrentTick()+1 && r.Score >= 20 {
 		cause += " · Food +1"

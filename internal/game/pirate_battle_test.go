@@ -74,7 +74,7 @@ func TestOnlyTheBoardingPirateBoards(t *testing.T) {
 						t.Fatal(err)
 					}
 					party, hooks := false, false
-					for !f.Done() {
+					for step := 0; !f.Done() && step < 300/rules.StepSeconds; step++ {
 						v, them := f.View(rules.A), f.Decide(rules.B)
 						var you rules.Orders
 						if run {

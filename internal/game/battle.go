@@ -18,7 +18,7 @@ import (
 
 const (
 	battleTicks  = 16 // Two days to patch up and part, whoever won.
-	battleReach  = 24 // Tiles of chart each side of a fight. Five minutes can't sail past it.
+	battleReach  = 24 // Tiles each side of the opening. Beyond the chart lies open sea.
 	battleMorale = 80 // Merchants are content enough.
 	officerHurt  = 40 // Health an officer loses to a hit.
 	captainID    = "captain"
@@ -138,6 +138,9 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 // newBattle builds the fight from its first moment, ready to draw.
 func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 	setup := gs.battleSetup(foe)
+	if gs.blockade.ID == foe.GetID() {
+		gs.channelSetup(&setup)
+	}
 	fight, err := rules.New(setup)
 	if err != nil {
 		return nil
@@ -152,6 +155,9 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 		captain.ship, captain.deck = foe.GetFlag()+" patrol", mutiny.Privateer
 	case them.Hull == rules.Brig && them.Skill == 3:
 		captain.deck = mutiny.WarBrig // an able captain posts guards at both ladders
+	}
+	if setup.Blockade != nil {
+		captain.ship, captain.deck = "English brig", mutiny.WarBrig
 	}
 	leader := gs.company.Captain
 	if id := setup.Ships[rules.A].Leader; id != "" && id != captainID {
@@ -291,7 +297,12 @@ func (gs *GameState) settleBattle(r rules.Result) {
 		gs.hurtInBattle(setup.Ships[rules.A].Leader, boardingInjury)
 	}
 	foe.SetCondition(condition(them.H, them.Outcome), int(math.Ceil(them.S)), int(math.Ceil(them.G)))
-	gs.partShips(foe, you, them)
+	channel := gs.blockade.ID == foe.GetID()
+	if channel {
+		gs.partBlockade(foe, them, r.Cause)
+	} else {
+		gs.partShips(foe, you, them)
+	}
 	gs.pursuit = pursuit{}
 	gs.rest = rest{Ticks: battleTicks, Ship: foe.GetID()}
 	gs.notice = notice{}
@@ -307,10 +318,12 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	}
 	if report.Pirate {
 		loot = gs.pirate.Cargo
-		gs.finishRescueDuel(you.Outcome == rules.Afloat && them.Outcome != rules.Afloat)
+		gs.finishRescueDuel(gs.finishRelief(you, them))
 		gs.settlePirate(them.Outcome)
 	}
-	if report.Law {
+	if channel {
+		gs.rest.Ship = ""
+	} else if report.Law {
 		gs.settlePatrol(foe, them.Outcome != rules.Afloat, you.Outcome != rules.Afloat)
 	}
 	name := foe.GetName()
@@ -333,8 +346,13 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			gs.surviveFight(foe.GetID())
 		}
 		event := "Lost touch with " + name
-		if r.Cause == rules.Timeout || r.Cause == rules.Surrendered {
+		if r.Cause == rules.Stalemate {
+			event = "Both ships dismasted against " + name
+		} else if r.Cause == rules.Surrendered {
 			event = "Nobody won against " + name + " · Both ships sailed on"
+		}
+		if channel {
+			event = passageReport(r.Cause)
 		}
 		gs.record(logEntry{Event: logEvent(event)})
 	default:
@@ -356,6 +374,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 				event = "Sank " + name + " and the " + vessel + " · " + sink(loot, false)
 			case rules.Captured:
 				event = "Boarded and took " + name + "’s sloop"
+				if channel {
+					event = "Boarded and took " + name + "’s brig"
+				}
 			}
 			gs.record(logEntry{Event: logEvent(event)})
 			if them.Outcome != rules.Sunk {
@@ -576,6 +597,7 @@ func (gs *GameState) restoreBattle() bool {
 			return false
 		}
 		gs.duel = gs.newBattle(raider.Ship)
+		gs.beginRelief()
 		return gs.duel != nil
 	}
 	if c := gs.cutter; c != nil && c.foe != "" && p.Fighting && p.ID == c.foe {
@@ -584,6 +606,10 @@ func (gs *GameState) restoreBattle() bool {
 		}
 		gs.duel = gs.newBattle(gs.npcs.GetByID(p.ID))
 		return gs.duel != nil
+	}
+	if p.Fighting && p.ID != "" && p.ID == gs.blockade.ID {
+		gs.duel = gs.newBattle(gs.npcs.GetByID(p.ID))
+		return !gs.course.Active && gs.duel != nil
 	}
 	if !p.Fighting && p.Waiting == 0 {
 		return true

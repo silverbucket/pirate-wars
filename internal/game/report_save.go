@@ -33,7 +33,7 @@ func (gs *GameState) restoreMail(m shipMail) bool {
 			if bit == 0 || mask&bit != 0 || v.Witness == "" || v.Courier == "" || v.Tick < prev || v.Tick > gs.clock.CurrentTick() {
 				return false
 			}
-			if gs.towns.GetByID(v.Port).GetFlag() == r.Flag {
+			if gs.flagAtReceipt(v.Port, v.Tick) == r.Flag {
 				decided = true
 			}
 			mask |= bit
