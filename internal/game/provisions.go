@@ -46,7 +46,7 @@ func (gs *GameState) cycleLimit() {
 // again at departure in case the captain changed the mark or refitted.
 func (gs *GameState) estimateStores() {
 	gs.storePassage = passageEstimate{}
-	if gs.stores.Provision != provisionPassage || gs.company.holder(quartermaster) == nil {
+	if gs.dockPage != dockPageStores && (gs.stores.Provision != provisionPassage || gs.company.holder(quartermaster) == nil) {
 		return
 	}
 	if port := gs.markedPort(); port != nil && port != gs.dockTown {
@@ -78,9 +78,13 @@ func (gs *GameState) provisionQuote() provisionQuote {
 		q.target = gs.rationsFor(gs.storePassage.Meals + 2)
 		q.keep = max(q.keep, gs.storePassage.Wages)
 	}
+	return gs.quoteStores(q, u.Limit)
+}
+
+func (gs *GameState) quoteStores(q provisionQuote, limit int) provisionQuote {
 	budget := max(0, gs.hold.Gold-q.keep)
-	if u.Limit > 0 {
-		budget = min(budget, u.Limit)
+	if limit > 0 {
+		budget = min(budget, limit)
 	}
 	q.buy, q.cost = gs.rationQuote(q.target-gs.rations(), budget)
 	switch {
@@ -162,4 +166,46 @@ func (gs *GameState) provisionRow() overlayRow {
 		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.holder(quartermaster) == nil && u.Provision == 0, disabledReason: "Needs a Quartermaster"},
 		{label: "Change limit (L)", style: btnGhost, do: gs.cycleLimit},
 	}}
+}
+
+// A captain can buy for one crossing without appointing an officer or
+// changing standing orders. Protect the voyage payroll as the cook would.
+func (gs *GameState) stockUpQuote() (string, provisionQuote) {
+	plan, meals, keep := "four months", 4, gs.payDue()
+	if route := gs.storePassage; route.Valid {
+		plan, meals, keep = "the trip plus one month", route.Meals+1, max(keep, route.Wages)
+	}
+	return plan, gs.quoteStores(provisionQuote{target: gs.rationsFor(meals), keep: keep}, 0)
+}
+
+// The merchant confirms the deal. Fill in the affordable quantity without
+// moving goods, spending wages or changing the standing order.
+func (gs *GameState) reviewProvisions() {
+	_, q := gs.stockUpQuote()
+	if q.buy > 0 {
+		gs.openProvisions()
+		gs.merchantQty = q.buy
+	} else if q.issue != "" {
+		gs.setNotice(q.issue)
+	}
+}
+
+func (gs *GameState) stockUpRow() overlayRow {
+	plan, q := gs.stockUpQuote()
+	title := "Pack for " + plan + "."
+	detail := fmt.Sprintf("You have %s. Keep %dg for pay.", countRations(gs.rations()), q.keep)
+	if q.issue != "" {
+		detail += " " + q.issue
+	} else if q.buy == 0 {
+		detail += " You have enough food."
+	}
+	label := fmt.Sprintf("Review %d · %dg (4)", q.buy, q.cost)
+	if q.buy == 0 {
+		label = "Fully stocked (4)"
+		if q.issue != "" {
+			label = "Cannot buy (4)"
+		}
+	}
+	return overlayRow{kind: rowCallout, height: 64, icon: shipIcon, text: title, subtext: detail,
+		buttons: []overlayAction{{label: label, style: btnInfo, do: gs.reviewProvisions, disabled: q.buy == 0, disabledReason: detail}}}
 }

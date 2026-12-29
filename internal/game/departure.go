@@ -119,7 +119,7 @@ func (gs *GameState) departureScreen() overlayScreen {
 	for d := standardStart; d <= hardshipStart; d++ {
 		o := gs.outfit(d)
 		reason := gs.startBlock(d)
-		text := fmt.Sprintf("%s · %dg · %d hands · Stores %s", o.name, o.gold, o.hands, economy.CountMonths(o.food*rationPortions/handPairs(o.hands)))
+		text := fmt.Sprintf("%s · %dg · %d hands · Stores %s", o.name, o.gold, o.hands, economy.CountMonths(o.food*rationServings/o.hands))
 		detail := fmt.Sprintf("%d%% hull. Wages of %dg due %s. %s", maxDamage-o.damage, crewPay(o.hands), monthStart(2).DayMonth(), o.detail)
 		if reason != "" {
 			detail = reason

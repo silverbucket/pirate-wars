@@ -59,10 +59,10 @@ func (c *shipCompany) validPosts() bool {
 	return len(seen) <= c.postLimit() && (c.Away.Post == "" || slices.Contains(posts[:], c.Away.Post))
 }
 
-// berthReason explains why nobody else can join. An officer commanding the
-// trading sloop keeps their place aboard.
+// berthReason explains why nobody else can join. Officers commanding
+// other ships keep their places for the voyage home.
 func (c *shipCompany) berthReason() string {
-	n := len(c.Officers)
+	n := len(c.Officers) + len(c.PrizeCaptains)
 	if c.Away.Name != "" {
 		n++
 	}

@@ -86,7 +86,7 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 		t.Fatal("quay should refresh the estimate while preserving fixed pay")
 	}
 	gs.stores.Arrears = 4
-	gs.stores.Portions = rationPortions
+	gs.stores.Portions = rationServings / 2 // Saved portions are pairs.
 	keys("U", "Escape")
 	if heading, _ := gs.letterBudget(); !strings.Contains(heading, fmt.Sprintf("After 10g wages and 0g food, you lose %dg.", 11-reward)) {
 		t.Fatal(heading)

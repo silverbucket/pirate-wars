@@ -455,8 +455,8 @@ func (gs *GameState) sloopScreen() overlayScreen {
 		}
 	} else if port := gs.towns.GetByID(f.Port); port != nil {
 		orders := "Visit the shipwright there (S, L) and choose who captains her."
-		if h := gs.sloopCaptain(); h != nil {
-			orders = h.Name + " captains her. Give her orders at the shipwright there (S, L)."
+		if h := gs.appointedCaptain(); h != nil {
+			orders = h.Name + " will captain her. They stay on your flagship until you send her out."
 		}
 		s.rows = []overlayRow{
 			{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port)},

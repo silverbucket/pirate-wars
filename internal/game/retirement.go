@@ -126,7 +126,13 @@ func (gs *GameState) careerScreen() overlayScreen {
 		crew.text = fmt.Sprintf("Your crew · %s · %d hands", officerCount(len(c.Officers)), c.Hands)
 		crew.subtext = fmt.Sprintf("%s, %s · %s", h.Name, h.yourPost(), h.trustLabel(c.Command.ID))
 	}
+	if len(c.PrizeCaptains) > 0 && len(c.Officers) == 0 {
+		crew.text = "Your officers command other ships"
+	}
 	rows = append(rows, crew)
+	for _, a := range c.PrizeCaptains {
+		rows = append(rows, overlayRow{text: a.Officer.Name + " commands " + gs.prizeByID(a.ShipID).Name + "."})
+	}
 	if c.Former.Hero.Name != "" {
 		h := c.Former.Hero
 		story := "Left to seek command"

@@ -33,7 +33,7 @@ func (gs *GameState) timeLeft(due int) string { return economy.Span(due - gs.clo
 // helmStores is the panel’s line of food and wages, side by side.
 func (gs *GameState) helmStores() (food, pay string) {
 	date, due := gs.payday()
-	return economy.CountMonths(gs.mealsLeft()), fmt.Sprintf("Pay %s · %dg", careerDate(date).Short(), due)
+	return foodDays(gs.mealsLeft()), fmt.Sprintf("Pay %s · %dg", careerDate(date).Short(), due)
 }
 
 // tilesPerDay converts the ship’s speed per tick for display.

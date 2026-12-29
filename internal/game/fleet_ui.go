@@ -520,7 +520,7 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 		if penalty := c.watchPenalty(ready); penalty > 0 {
 			speed = fmt.Sprintf("%d%% slower", penalty)
 		}
-		meals := gs.mealsFor(c.aboardHands() - n)
+		meals := gs.mealsFor(gs.galleyHands() - n)
 		detail = fmt.Sprintf("Your ship keeps %d ready hands, sails %s and has stores for %s.", ready, speed, economy.CountMonths(meals))
 	}
 	// Name the crew that Space picks next, so the button says what it does.

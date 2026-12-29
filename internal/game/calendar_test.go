@@ -73,7 +73,7 @@ func TestForecastNamesMonths(t *testing.T) {
 	}
 	gs.stores.Food, gs.company.Hands, gs.stores.Arrears = maxFood, 2, 99
 	food, pay := gs.helmStores()
-	if food != "48 months" || pay != "Pay 1 May · 100g" {
+	if food != "1440 days" || pay != "Pay 1 May · 100g" {
 		t.Fatalf("helm shows %q and %q", food, pay)
 	}
 	room := sidePanelRect.Dx() - 24 - 35

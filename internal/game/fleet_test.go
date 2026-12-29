@@ -293,7 +293,7 @@ func TestSloopWatch(t *testing.T) {
 	keys("S", "L", "N", "N", "B", "O")
 	gold := gs.hold.Gold
 	keys("Space")
-	if gs.orderCost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "sails 13% slower and has stores for 12 months") {
+	if gs.orderCost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "sails 13% slower and has stores for 13 months") {
 		t.Fatal("mixed watch preview")
 	}
 	keys("Space")

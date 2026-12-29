@@ -121,6 +121,7 @@ type Ship struct {
 	Morale            float64  // 0-100
 	Skill             int      // of the captain, 1-5
 	Gunnery, Boarding float64  // what officers add to loading and to a fight on deck, .85-1.15. Zero is 1.
+	GunsFirst         bool     `json:",omitempty"` // The opening watch. Zero keeps sails first.
 	Armoured          bool     // timber over the planking. Rakes find a way round it
 	Flees             bool     // a trader who would sooner run than fight
 	Boards            bool     // a pirate who closes to take you hand to hand
@@ -382,6 +383,9 @@ func New(s Setup) (*Fight, error) {
 	for i, from := range s.Ships {
 		to := &f.ships[i]
 		*to = ship{id: from.ShipID, hull: from.Hull, pos: from.Position, trim: from.Trim, h: from.H, s: from.S, g: from.G, hands: from.Hands, ready: from.Ready, kits: from.Kits, duty: SailFirst, after: SailFirst, leader: from.Leader, drill: from.Gunnery, arms: from.Boarding}
+		if from.GunsFirst {
+			to.assign(GunsFirst)
+		}
 		to.at = to.hull.Stations(to.duty, to.ready)
 		to.officers = slices.Sorted(slices.Values(from.Officers))
 		to.shot, to.next = [2]Shot{Round, Round}, [2]Shot{Round, Round}
