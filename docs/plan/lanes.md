@@ -68,3 +68,12 @@ Before adding a menu, describe what the captain sees, what they can do about it 
 - The step's own script checks pass and are real Go tests.
 - You ran the game, went through the changed sequence by keyboard and mouse, and included screenshots.
 - You say what you didn't check. Bots and agents can't tell us whether it's fun.
+
+## After each merge
+
+The thread that owns a PR reports directly to the owner in that conversation as soon as the merge is confirmed, before moving on. Send one update per merged PR, including merges by the owner or automation.
+
+- **Just merged** — Link the PR and describe what changed in plain language. For gameplay, say what the player can now do.
+- **My remaining work, in order** — Number every remaining responsibility assigned to this thread, starting with the next task. Mark anything already underway or blocked, and name the dependency. If the list is empty, say “I have no remaining assignments.”
+
+Use the thread's current assignments and the build order to decide the sequence. Keep other lanes' work and unassigned ideas out of the list. In T3, watch each owned PR through merge. On resuming, check for any missed merge before continuing. Passing checks or closing without merging does not count. Watching gives no permission to merge.
