@@ -24,7 +24,7 @@ func (gs *GameState) checkContrabandLot() {
 
 func (gs *GameState) lotValue(market economy.TownMarket, good economy.Good) int {
 	cargo := economy.NewCargoHold(contrabandLot)
-	cargo.Add(good, contrabandLot)
+	cargo.Set(good, contrabandLot)
 	gold := 0
 	economy.SellToTown(&market, &cargo, &gold, gs.economyCfg, good, contrabandLot)
 	return gold

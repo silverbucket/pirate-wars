@@ -44,6 +44,10 @@ func TestPickRumorShipIntelNamesRealNPC(t *testing.T) {
 func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	cfg := economy.DefaultConfig()
 	shortTown := town.NewTownForTest(common.Coordinates{X: 5, Y: 6}, cfg)
+	for _, g := range economy.AllGoods {
+		_, high := cfg.StockRange(g)
+		shortTown.Market().SetStock(g, high, cfg)
+	}
 	shortTown.Market().SetStock(economy.GoodPowder, cfg.PowderStockMin, cfg)
 
 	lead := PickRumor(cfg, npc.TestNpcsWith(), town.TestTownsWith(shortTown), nil, seen(1, shortTown), 1)
@@ -57,7 +61,7 @@ func TestPickRumorTownShortageNamesRealTownAndGood(t *testing.T) {
 	if !strings.Contains(rumor, shortTown.GetName()) {
 		t.Fatalf("rumor = %q, want town %q", rumor, shortTown.GetName())
 	}
-	if !strings.Contains(rumor, "powder") || !strings.HasPrefix(lead.Deal, "Sell powder at ") || !strings.Contains(lead.Detail, "crates left") {
+	if !strings.Contains(rumor, "ammunition") || !strings.HasPrefix(lead.Deal, "Sell ammunition at ") || !strings.Contains(lead.Detail, "crates left") {
 		t.Fatalf("rumor = %+v, want short good", lead)
 	}
 	assertNoFlavorRumor(t, rumor)

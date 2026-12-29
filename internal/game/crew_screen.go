@@ -303,7 +303,7 @@ func (gs *GameState) crewBand() []bandCell {
 		morale.detail = "25% slower below 40"
 	}
 	meals := gs.mealsLeft()
-	food := bandCell{label: "FOOD", value: economy.CountMonths(meals), detail: fmt.Sprintf("%d of %d rations", u.Food, maxFood), ink: colorText}
+	food := bandCell{label: "FOOD", value: economy.CountMonths(meals), detail: countRations(gs.rations()), ink: colorText}
 	if meals == 0 {
 		food.detail, food.ink = "Buy rations this month", colorDanger
 	}

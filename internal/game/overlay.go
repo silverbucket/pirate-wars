@@ -706,7 +706,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if gs.chaser() != nil {
 			risk = "The " + gs.cutter.name() + " is after you"
 		}
-		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
+		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
 		if gs.canSharePrize() {
 			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: fmt.Sprintf("You keep %d. Morale rises from %d to %d.", gs.prizeSize(ship)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus()), buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
 		}

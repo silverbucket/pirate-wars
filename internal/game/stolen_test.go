@@ -53,7 +53,7 @@ func saleLuck(t *testing.T, gs *GameState, slip bool) {
 	t.Fatal("the odds never change")
 }
 
-func rumRow(gs *GameState) string { return gs.dockMerchantScreen(gs.dockTown).rows[1].detail }
+func rumRow(gs *GameState) string { return screenText(gs.dockMerchantScreen(gs.dockTown)) }
 
 func TestOrdinaryPortsBuyStolenCargo(t *testing.T) {
 	gs := plunderer(t, false, 5, 3)
@@ -290,15 +290,15 @@ func TestWarehouseKeepsTrackOfStolenCargo(t *testing.T) {
 	gs.home.Port = gs.dockTown.GetID()
 	gs.openDockPage(dockPageHome)
 	press(gs, "1", "1", "1")
-	if gs.home.Goods != [3]int{3} || gs.home.Stolen != [3]int{2} || gs.hold.Cargo.Total() != 0 {
+	if gs.home.Goods != (economy.Manifest{3}) || gs.home.Stolen != (economy.Manifest{2}) || gs.hold.Cargo.Total() != 0 {
 		t.Fatalf("%+v", gs.home)
 	}
 	press(gs, "4")
-	if gs.home.Stolen != [3]int{2} || gs.hold.Cargo.TotalStolen() != 0 {
+	if gs.home.Stolen != (economy.Manifest{2}) || gs.hold.Cargo.TotalStolen() != 0 {
 		t.Fatal("your own crates should come back first")
 	}
 	press(gs, "4", "4")
-	if gs.home.Stolen != [3]int{} || gs.hold.Cargo.TotalStolen() != 2 {
+	if gs.home.Stolen != (economy.Manifest{}) || gs.hold.Cargo.TotalStolen() != 2 {
 		t.Fatal("the warehouse made stolen cargo honest")
 	}
 }
@@ -368,7 +368,8 @@ func TestStolenNoteFitsItsLine(t *testing.T) {
 	gs.hold.Cargo.Set(good, 90)
 	gs.hold.Cargo.SetStolen(good, 88)
 	// The tavern's offer must not hide what customs would do.
-	note := gs.dockMerchantScreen(gs.dockTown).rows[1+int(good)].detail
+	gs.merchantSel = int(good)
+	note := gs.dockMerchantScreen(gs.dockTown).rows[2+economy.GoodCount].text
 	if !strings.Contains(note, "chance to slip past customs") || !strings.Contains(note, "Ends the tavern offer") {
 		t.Fatal(note)
 	}

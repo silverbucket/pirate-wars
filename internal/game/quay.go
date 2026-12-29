@@ -216,10 +216,10 @@ func (gs *GameState) quayScreen() overlayScreen {
 		label        string
 		open         func()
 	}{
-		{gs.mealsLeft() <= 2, dockPageStores, breadIcon, "Supplies", "Food for " + economy.CountMonths(gs.mealsLeft()) + ".", "Supplies (U)", open(dockPageStores)},
+		{gs.mealsLeft() <= 2, dockPageMerchant, breadIcon, "Merchant", "Buy provisions. We have food for " + economy.CountMonths(gs.mealsLeft()) + ".", "Merchant (M)", gs.openProvisions},
 		{gs.met(crewReveal), dockPageRecruit, hatIcon, "Crew", fmt.Sprintf("%d of %d hands fit. Hire more here.", gs.company.readyHands(), gs.company.aboardHands()), "Recruit (H)", open(dockPageRecruit)},
 		{gs.met(yardReveal), dockPageShipwright, hammerIcon, "Shipyard", gs.hullLabel() + gs.yardDetail() + ".", "Shipwright (S)", open(dockPageShipwright)},
-		{gs.met(marketReveal), dockPageMerchant, purseIcon, "Market", "Buy cheap here and sell dear elsewhere.", "Merchant (M)", open(dockPageMerchant)},
+		{gs.met(marketReveal) && gs.mealsLeft() > 2, dockPageMerchant, purseIcon, "Market", "Buy cheap here and sell dear elsewhere.", "Merchant (M)", open(dockPageMerchant)},
 		{gs.met(boardReveal), dockPageTavern, mugIcon, "Tavern", gs.tavernDetail("Rumours of ships, wrecks and prices."), "Tavern (T)", gs.openTavern},
 	} {
 		if r.show && len(rows)-receipt < quayRows-1 {

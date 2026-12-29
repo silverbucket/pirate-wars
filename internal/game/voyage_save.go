@@ -87,11 +87,12 @@ type voyageSave struct {
 	OldWind                  common.Facing
 	Alongside, Hailed        string
 	Traders                  []npc.Passage
-	Markets                  map[string][3]int
+	MarketGoods              int // Zero in careers with only rum, powder and cloth.
+	Markets                  map[string]economy.Manifest
 	Gold                     int
 	Banked                   int `json:",omitempty"`
-	Cargo                    [3]int
-	Stolen                   [3]int `json:",omitzero"`
+	Cargo                    economy.Manifest
+	Stolen                   economy.Manifest `json:",omitzero"`
 	Mark                     tavern.Rumor
 	Course                   shipCourse
 	WaitPort                 string `json:",omitempty"`
@@ -148,7 +149,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: gs.survey.pack(gs.world.Sea().Side), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
-		Markets: make(map[string][3]int), Gold: gs.hold.Gold, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
+		MarketGoods: economy.GoodCount, Markets: make(map[string]economy.Manifest), Gold: gs.hold.Gold, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
 	}
@@ -199,7 +200,7 @@ func (gs *GameState) snapshot() voyageSave {
 		s.Cargo[g], s.Stolen[g] = gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g)
 	}
 	for _, t := range gs.towns.GetTowns() {
-		var stock [3]int
+		var stock economy.Manifest
 		for _, g := range economy.AllGoods {
 			stock[g] = t.Market().Stock(g)
 		}
@@ -357,7 +358,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.hold.Cargo.SetStolen(economy.Good(g), s.Stolen[g])
 	}
 	towns := gs.towns.GetTowns()
-	if len(s.Markets) != len(towns) {
+	if s.MarketGoods == 0 {
+		s.MarketGoods = int(economy.GoodProvisions)
+	}
+	if len(s.Markets) != len(towns) || s.MarketGoods != int(economy.GoodProvisions) && s.MarketGoods != economy.GoodCount {
 		return nil, errInvalidVoyage
 	}
 	for i := range towns {
@@ -365,7 +369,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		if !ok {
 			return nil, errInvalidVoyage
 		}
-		for g, n := range stock {
+		// Keep the seeded stock of goods that did not exist in this career.
+		for g, n := range stock[:s.MarketGoods] {
 			if n < 0 {
 				return nil, errInvalidVoyage
 			}

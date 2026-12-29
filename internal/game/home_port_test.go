@@ -23,20 +23,20 @@ func TestHomePort(t *testing.T) {
 	gs.hold.Gold = 500
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "O")
+	keys("Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "O")
 	gold := gs.hold.Gold
 	home := gs.dockTown.GetID()
 	keys("B", "B")
 	if gs.hold.Gold != gold-homeCost || gs.home.Port != home {
 		t.Fatal("expected a single purchase")
 	}
-	keys("S", "L", "N", "N", "B", "F", "D", "M", "3", "Down", "B", "S", "L", "R")
+	keys("S", "L", "N", "N", "B", "F", "D", "M", "Down", "A", "B", "S", "L", "R")
 	if gs.company.Away.Name == "" || gs.fleet.Units != 5 || gs.hold.Cargo.FreeSpace() != 0 {
 		t.Fatal("full hold should prevent sloop pickup")
 	}
 	keys("S", "O", "2", "2", "2", "2", "2", "2")
 	save := gs.snapshot()
-	if save.Home.Goods != [3]int{0, 5, 0} || gs.hold.Cargo.FreeSpace() != 5 {
+	if save.Home.Goods != (economy.Manifest{0, 5, 0}) || gs.hold.Cargo.FreeSpace() != 5 {
 		t.Fatal("warehouse exceeded capacity or lost cargo")
 	}
 	v, err := save.restore(gs.logger)
@@ -69,7 +69,7 @@ func TestHomePort(t *testing.T) {
 	if gs.home.Port != other || gs.hold.Gold != save.Gold-homeCost || gs.markedLead.TownID != "" {
 		t.Fatal("relocation left a stale home")
 	}
-	for _, h := range []homePort{{Port: "missing"}, {Goods: [3]int{1}}, {Port: home, Goods: [3]int{-1}}, {Port: home, Goods: [3]int{3, 3}}, {Port: home, Goods: [3]int{1}, Stolen: [3]int{2}}} {
+	for _, h := range []homePort{{Port: "missing"}, {Goods: economy.Manifest{1}}, {Port: home, Goods: economy.Manifest{-1}}, {Port: home, Goods: economy.Manifest{3, 3}}, {Port: home, Goods: economy.Manifest{1}, Stolen: economy.Manifest{2}}} {
 		save.Home = h
 		if _, err := save.restore(gs.logger); err == nil {
 			t.Fatalf("accepted invalid warehouse %+v", h)

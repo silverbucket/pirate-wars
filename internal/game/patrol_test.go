@@ -95,7 +95,7 @@ func TestPatrolChaseAcrossReload(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	keys("Enter", "J", "U", "B", "B", "B", "Escape", "Escape")
+	keys("Enter", "J", "M", "P", "Right", "Right", "B", "Escape", "Escape")
 	gs.changeStanding("French", -50)
 	keys("N", "R")
 	warned := false

@@ -166,19 +166,6 @@ func (gs *GameState) upkeepTick() {
 	}
 }
 
-func (gs *GameState) buyFood() {
-	if gs.stores.Food >= maxFood {
-		return
-	}
-	if reason := gs.purchaseReason(foodPrice); reason != "" {
-		gs.setNotice(reason)
-		return
-	}
-	gs.stores.Food++
-	gs.hold.Gold -= foodPrice
-	gs.record(logEntry{Event: "One crew ration", Gold: -foodPrice})
-}
-
 func (gs *GameState) payArrears() {
 	if gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
 		gs.settlePay()
@@ -188,27 +175,18 @@ func (gs *GameState) payArrears() {
 
 func (gs *GameState) storesScreen() overlayScreen {
 	u := gs.stores
-	var endurance string
+	endurance := fmt.Sprintf("We have food for %s.", economy.CountMonths(gs.mealsLeft()))
 	if gs.mealsLeft() == 0 {
-		endurance = fmt.Sprintf("%d of %d rations. You need %d more by %s", u.Food, maxFood, gs.rationsFor(1)-u.Food, gs.nextStores())
-	} else {
-		endurance = fmt.Sprintf("%d of %d rations, enough through %s", u.Food, maxFood, gs.fedThrough())
+		endurance = "We need food by " + gs.nextStores() + "."
 	}
-	portions := fmt.Sprintf("%d hands eat %d portions a month. A ration holds %d.", gs.company.aboardHands(), handPairs(gs.company.aboardHands()), gs.portionsPerRation())
-	if u.Portions > 0 {
-		portions += fmt.Sprintf(" You have %d left from the last one.", u.Portions)
-	}
-	foodReason := gs.purchaseReason(foodPrice)
-	if u.Food >= maxFood {
-		foodReason = "Stores full"
-	}
+	portions := fmt.Sprintf("The galley has %s. The hold has %s.", countRations(u.Food), countRations(gs.hold.Cargo.Amount(economy.GoodProvisions)))
 	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands cost %dg every two months. Pay on time for +1 trust. Miss it and lose 2.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
 		pay.subtext = fmt.Sprintf("%dg every two months, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
 	}
-	return overlayScreen{title: "Ship’s stores", subtitle: gs.dockTown.GetName(), rows: []overlayRow{
-		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: portions, accentColor: colorBrass, buttons: []overlayAction{{label: "Buy 1 ration · 2g (B)", style: btnPrimary, do: gs.buyFood, disabled: foodReason != "", disabledReason: foodReason}}},
+	return overlayScreen{title: "Pay & orders", subtitle: gs.dockTown.GetName(), rows: []overlayRow{
+		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: portions, accentColor: colorBrass, buttons: []overlayAction{{label: "Visit merchant (B)", style: btnPrimary, do: gs.openProvisions}}},
 		{kind: rowSection, text: "Crew pay"},
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("Morale   %d / 100", u.Morale)},

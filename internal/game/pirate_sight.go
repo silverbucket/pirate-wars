@@ -20,7 +20,7 @@ import (
 func (gs *GameState) pirateBand() int {
 	p := gs.pirate
 	v := p.Ship.Condition()
-	units := p.Cargo[0] + p.Cargo[1] + p.Cargo[2]
+	units := p.Cargo.Used()
 	return npc.Sight(p.Ship.GetID(), p.Ship.GetPos(), p.Ship.GetFacing(), v.Hull, units, v.Specs().Hold).LoadBand
 }
 

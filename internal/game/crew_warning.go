@@ -43,7 +43,7 @@ func (gs *GameState) nextDraw() crewDraw {
 	c, u := &gs.company, gs.stores
 	d := crewDraw{tick: (gs.month() + 1) * economy.TicksPerMonth, morale: u.Morale}
 	add := func(n int) { d.morale = min(100, max(0, d.morale+n)) }
-	d.rations = max(0, gs.rationsFor(1)-u.Food)
+	d.rations = max(0, gs.rationsFor(1)-gs.rations())
 	if d.hungry = d.rations > 0; d.hungry {
 		add(-c.hardship())
 	} else {
@@ -152,7 +152,7 @@ func (d crewDraw) warning(aboard int) string {
 func (gs *GameState) remedy(d crewDraw) string {
 	var s []string
 	if d.hungry {
-		s = append(s, fmt.Sprintf("Buy %s in port for %dg.", countRations(d.rations), d.rations*foodPrice))
+		s = append(s, fmt.Sprintf("Buy %s at the merchant (M, P).", countRations(d.rations)))
 	}
 	if d.short > 0 {
 		switch {
@@ -165,7 +165,7 @@ func (gs *GameState) remedy(d crewDraw) string {
 		}
 	}
 	if !d.uncovered() && gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
-		s = append(s, fmt.Sprintf("You can pay the %dg you owe in any port, under Supplies.", gs.stores.Arrears))
+		s = append(s, fmt.Sprintf("You can pay the %dg you owe in any port, under Pay & orders.", gs.stores.Arrears))
 	}
 	return strings.Join(s, " ")
 }

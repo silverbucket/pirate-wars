@@ -106,7 +106,7 @@ func (gs *GameState) canInvite() bool {
 func (gs *GameState) supperReason(choice supperChoice) string {
 	h := gs.company.hero(gs.heroIndex)
 	switch {
-	case gs.stores.Food == 0:
+	case gs.rations() == 0:
 		return "Need one unopened ration."
 	case h.Profile.TreatBy != 0 || gs.company.Profile.TreatBy != 0:
 		return "Treat serious wounds first (X)."
@@ -130,7 +130,7 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 	}
 	h := gs.company.hero(gs.heroIndex)
 	h.Supper = sharedSupper{Captain: gs.company.Command.ID, Choice: choice}
-	gs.stores.Food--
+	gs.changeRations(-1)
 	msg := h.Name + " and " + gs.company.Captain + " became friends"
 	if choice == crewFeast {
 		msg = h.Name + " shared supper with the crew"
@@ -146,10 +146,10 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 
 func (gs *GameState) supperScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
-	after := gs.mealsFrom(gs.company.aboardHands(), max(0, gs.stores.Food-1))
+	after := gs.mealsFrom(gs.company.aboardHands(), max(0, gs.rations()-1))
 	supplies := fmt.Sprintf("The crew will have stores for %s.", economy.CountMonths(after))
-	if gs.stores.Food == 0 {
-		supplies = "No unopened ration · Restock in Supplies"
+	if gs.rations() == 0 {
+		supplies = "No unopened ration · Buy provisions at the merchant"
 	} else if after == 0 {
 		supplies = "Too little food left for next month"
 	}

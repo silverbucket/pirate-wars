@@ -119,8 +119,8 @@ func (gs *GameState) foundReason(p *prizeShip) string {
 		return fmt.Sprintf("%d hands stay behind with her, and you need one more to sail. You have %d fit.", founders, c.readyHands()+p.Hands)
 	case c.aboardHands()+p.Hands-founders > c.berths():
 		return fmt.Sprintf("Your ship has berths for %d. Not all her hands would fit.", c.berths())
-	case p.goods() > gs.hold.Cargo.FreeSpace():
-		return fmt.Sprintf("She has %d goods aboard and your hold has room for %d. Sell some first.", p.goods(), max(0, gs.hold.Cargo.FreeSpace()))
+	case p.goods() > gs.hold.Cargo.Pack(p.Cargo).Total():
+		return fmt.Sprintf("She has %d goods aboard and your hold has room for %d. Sell some first.", p.goods(), gs.hold.Cargo.Pack(p.Cargo).Total())
 	}
 	return ""
 }

@@ -52,7 +52,7 @@ func TestPiratePatrolAndFence(t *testing.T) {
 		p.Ship.SetCondition(75, 80, 90)
 		sailUntil(func() bool { return p.Mode == "cruise" })
 		gs.movePirate(occupied)
-		if home.Market().Stock(economy.GoodRum) != before+3 || p.Cargo != [3]int{} || p.Ship.Condition().Repairs() != 0 {
+		if home.Market().Stock(economy.GoodRum) != before+3 || p.Cargo != (economy.Manifest{}) || p.Ship.Condition().Repairs() != 0 {
 			t.Fatal("fence failed to unload once and repair")
 		}
 	}

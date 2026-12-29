@@ -12,6 +12,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"pirate-wars/assets"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/world"
 )
@@ -100,7 +101,9 @@ const (
 )
 
 func (icon menuIcon) draw(dst *ebiten.Image, x, y, size int) {
-	if icon >= wheelIcon {
+	if icon < 0 {
+		drawCargoMark(dst, economy.Good(-icon), x, y, size)
+	} else if icon >= wheelIcon {
 		drawTile(dst, "deck.png", 3, int(icon-wheelIcon), image.Rect(x, y, x+size, y+size))
 	} else if icon != 0 {
 		drawTile(dst, "icons.png", 4, int(icon)-1, image.Rect(x, y, x+size, y+size))
@@ -217,7 +220,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	drawBoard(dst, panel.Inset(-14))
 	x, y, right := panel.Min.X+overlayPadding, panel.Min.Y, panel.Max.X-overlayPadding
 	day := gs.dateLine()
-	coins, food := gs.hold.Gold, gs.stores.Food
+	coins, food := gs.hold.Gold, gs.rations()
 	if ViewType == world.ViewTypeCreator {
 		start := gs.outfit(gs.creator.departure)
 		coins, food = start.gold, start.food
@@ -230,7 +233,10 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	if food == 1 {
 		rations = "1 ration"
 	}
-	resources := fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity(), rations)
+	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMerchant {
+		rations = "Food for " + economy.CountMonths(gs.mealsLeft())
+	}
+	resources := fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), rations)
 	if ViewType == world.ViewTypeCareers {
 		day, resources = "", "" // The ship behind this page is nobody's.
 	}
@@ -244,7 +250,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 			icon  menuIcon
 			label string
 		}{
-			{coinIcon, gold}, {shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())}, {breadIcon, rations}} {
+			{coinIcon, gold}, {shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity())}, {breadIcon, rations}} {
 			left := cx - 226 + i*154
 			stat.icon.draw(dst, left, foot-121, 38)
 			drawTextFace(dst, stat.label, left+43, foot-112, gfx.FaceTitle(), menuGold)
@@ -267,7 +273,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	sub := strings.TrimSpace(s.subtitle + "   " + s.badge)
 	subX := titleX + gfx.TextWidthFace(s.title, menuHeading) + 20
 	available := right - subX - gfx.TextWidthFace(resources, gfx.FaceHeading()) - 16
-	if msg := gs.activeNotice(); ViewType == world.ViewTypeCrew && msg != "" {
+	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMerchant && gs.dockTown != nil && available >= 100 {
+		gs.drawHoldPreview(dst, image.Rect(subX, y+21, subX+available, y+36))
+	} else if msg := gs.activeNotice(); ViewType == world.ViewTypeCrew && msg != "" {
 		drawTextFace(dst, truncateText(msg, available, gfx.FaceMedium()), subX, y+17, gfx.FaceMedium(), colorWarn)
 	} else {
 		face := gfx.FaceTitle()

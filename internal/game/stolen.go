@@ -12,7 +12,7 @@ import (
 
 const stolenWarning = "It’s stolen cargo. Customs take it if they catch you selling it."
 
-func validStolen(stolen, goods [3]int) bool {
+func validStolen(stolen, goods economy.Manifest) bool {
 	for i, n := range stolen {
 		if n < 0 || n > goods[i] {
 			return false

@@ -266,7 +266,7 @@ func (gs *GameState) letterBudget() (string, string) {
 	if !p.Valid {
 		return fmt.Sprintf("At least %d tiles away. No time estimate.", gs.job.steps), terms
 	}
-	food := foodPrice * gs.rationsFor(p.Meals)
+	food := gs.rationCost(gs.rationsFor(p.Meals))
 	net := gs.letterPayout(gs.job) - p.Wages - food
 	result := fmt.Sprintf("you keep %dg", net)
 	if net == 0 {

@@ -3,8 +3,6 @@ package game
 import (
 	"cmp"
 	"fmt"
-	"image/color"
-	"strings"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/dock"
@@ -51,7 +49,7 @@ func (gs *GameState) tradeBatchSize() int {
 func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good) int {
 	qty := gs.tradeBatchSize()
 	if qty < 0 {
-		qty = gs.hold.Cargo.FreeSpace()
+		qty = gs.hold.Cargo.Fits(good)
 	}
 	if qty <= 0 {
 		return 0
@@ -93,13 +91,13 @@ func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Go
 		return 0, 0, "No merchant available."
 	}
 	stock := market.Stock(good)
-	free := gs.hold.Cargo.FreeSpace()
+	free := gs.hold.Cargo.Fits(good)
 	unitPrice := market.BuyPrice(good)
 	switch {
 	case stock <= 0:
-		return 0, 0, fmt.Sprintf("Port has no %s in stock.", good.Label())
+		return 0, 0, fmt.Sprintf("This port has no %s in stock.", good)
 	case free <= 0:
-		return 0, 0, "Cargo hold is full."
+		return 0, 0, fmt.Sprintf("There is no room for more %s.", good)
 	}
 	if reason := gs.purchaseReason(unitPrice); reason != "" {
 		return 0, 0, reason
@@ -280,7 +278,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		{purseIcon, "Merchant", "Buy and sell cargo", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + cmp.Or(gs.yardDetail(), " · Repairs, sails and fleet"), dockPageShipwright},
-		{breadIcon, "Supplies", fmt.Sprintf("Buy food. %s. Morale %d.", gs.payForecast(), gs.stores.Morale), dockPageStores},
+		{bookIcon, "Pay & orders", gs.payForecast() + ".", dockPageStores},
 	} {
 		open := func() { gs.openDockPage(stop.page) }
 		if stop.page == dockPageTavern {
@@ -297,187 +295,6 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 	}
 	rows[selected].selected = true
 	return overlayScreen{title: gs.dockTown.GetName(), subtitle: gs.portStatus(gs.dockTown), icon: anchorIcon, rows: rows}
-}
-
-// dockMerchantScreen lists the town market with aligned columns, keyboard row
-// selection, batch quantity toggles, and per-good Buy/Sell buttons.
-// Row 0 is the table header; rows 1..3 are the commodities with Buy at buttons[0]
-// and Sell at buttons[1].
-func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
-	market := t.Market()
-	batch := gs.tradeBatchSize()
-
-	rows := []overlayRow{
-		{
-			kind: rowTableHeader,
-			cols: []tableCol{
-				{x: 60, text: "Goods"},
-				{x: 285, text: "Hold", right: true},
-				{x: 435, text: "Stock", right: true},
-				{x: 545, text: "Buy"}, {x: 710, text: "Sell"},
-			},
-		},
-	}
-	var selectedSummary string
-	for i, g := range economy.AllGoods {
-		good := g
-		inHold := gs.hold.Cargo.Amount(good)
-		stock := market.Stock(good)
-		buyPrice := market.BuyPrice(good)
-		sellPrice := market.SellPrice(good, gs.economyCfg)
-
-		buyN, buyTotal, buyReason := gs.previewBuyTrade(market, good)
-		sellN, sellTotal, sellReason := gs.previewSellTrade(market, good)
-		canBuy := buyN > 0
-		canSell := sellN > 0
-		net, _ := gs.debt.split(sellTotal)
-
-		buyBtnLabel, sellBtnLabel := "Cannot buy", "None aboard"
-		if canBuy {
-			buyBtnLabel = fmt.Sprintf("Buy ×%d · %dg", buyN, buyTotal)
-		}
-		if canSell {
-			sellBtnLabel = fmt.Sprintf("Sell ×%d · +%dg", sellN, net)
-		} else if inHold > 0 {
-			sellBtnLabel = "Cannot sell"
-		}
-		if i == gs.merchantSel {
-			selectedSummary = fmt.Sprintf("%s   ·   ↑/↓ Select    B Buy    V Sell    ·    Choose how many to trade below. Prices change with each unit.", good.Label())
-			if canBuy {
-				buyBtnLabel += " (B)"
-			}
-			if canSell {
-				sellBtnLabel += " (V)"
-			}
-		}
-		holdText := "—"
-		holdColor := color.Color(colorTextDim)
-		if inHold > 0 {
-			holdText = fmt.Sprintf("%d", inHold)
-			holdColor = colorHeading
-		}
-
-		stockColor := color.Color(colorText)
-		if stock <= 4 {
-			stockColor = colorWarn
-		} else if stock >= 15 {
-			stockColor = colorGood
-		}
-
-		// Reserve fixed column widths across transaction states so buying or
-		// selling the last unit never shifts adjacent Buy/Sell targets under the pointer.
-		const btnMinW = 158
-		var details []string
-		if batch != 1 {
-			if canBuy {
-				switch {
-				case buyN == stock && buyN != batch:
-					details = append(details, fmt.Sprintf("Only %d in port", buyN))
-				case buyN == gs.hold.Cargo.FreeSpace() && buyN != batch:
-					details = append(details, fmt.Sprintf("Room for %d", buyN))
-				case buyN != batch:
-					details = append(details, fmt.Sprintf("Your gold buys %d", buyN))
-				}
-				if rise := buyTotal - buyN*buyPrice; rise > 0 {
-					details = append(details, fmt.Sprintf("The first costs %dg. Each one you buy raises the price.", buyPrice))
-				}
-			} else {
-				details = append(details, buyReason)
-			}
-			if canSell && sellN != batch {
-				details = append(details, fmt.Sprintf("Only %d aboard", sellN))
-			}
-		}
-		if note := gs.stolenNote(good, sellN); note != "" {
-			if gs.stolenInSale(good, sellN) > 0 {
-				details = nil
-			}
-			details = append([]string{note}, details...)
-		}
-		if gs.losesBuyer(good, sellN) {
-			offer := "Selling this much ends the tavern offer, even if you buy it back."
-			if details = []string{offer}; gs.stolenInSale(good, sellN) > 0 {
-				details = []string{gs.stolenNote(good, sellN), "Ends the tavern offer"}
-			}
-		}
-		if cut := sellTotal - net; cut > 0 {
-			details = append(details, fmt.Sprintf("%dg to rescue debt", cut))
-		}
-		// Keep the line below each good even when it is blank. Otherwise a trade
-		// or another lot size moves the buttons under the pointer.
-		detail := strings.Join(details, "    ·    ")
-		if detail == "" {
-			detail = " "
-		}
-		buyStyle, sellStyle := btnGhost, btnGhost
-		if i == gs.merchantSel {
-			buyStyle, sellStyle = btnPrimary, btnSuccess
-		}
-		rows = append(rows, overlayRow{
-			kind:     rowTableRow,
-			striped:  i%2 == 1,
-			selected: i == gs.merchantSel,
-			height:   90, detail: detail, icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
-			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
-				good.Label(), stock, buyPrice, sellPrice),
-			cols: []tableCol{
-				{x: 60, text: good.Label(), color: colorText, bold: true},
-				{x: 285, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
-				{x: 435, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
-			},
-			buttons: []overlayAction{
-				{
-					label:          buyBtnLabel,
-					disabled:       !canBuy,
-					disabledReason: buyReason,
-					style:          buyStyle,
-					minWidth:       btnMinW,
-					do: func() {
-						gs.merchantSel = i
-						gs.buyGoodAtDock(good)
-					},
-				},
-				{
-					label:          sellBtnLabel,
-					disabled:       !canSell,
-					disabledReason: sellReason,
-					style:          sellStyle,
-					minWidth:       btnMinW,
-					do: func() {
-						gs.merchantSel = i
-						gs.sellGoodAtDock(good)
-					},
-				},
-			},
-		})
-	}
-
-	industry := t.Industry()
-	made, used := t.MonthlyChange(gs.economyCfg)
-	if row, ok := gs.contractRow(); ok {
-		rows = append(rows, row)
-	}
-	qtyStyle := func(v int) buttonStyle {
-		if batch == v {
-			return btnInfo
-		}
-		return btnDefault
-	}
-	rows = append(rows,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("Each month this port makes %d %s and uses %d %s", made, strings.ToLower(industry.Product.Label()), used, strings.ToLower(industry.Demand.Label()))},
-		gs.merchantPassageRow(selectedSummary),
-		overlayRow{buttons: []overlayAction{
-			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},
-			{label: "Up to 5 (2)", style: qtyStyle(5), do: func() { gs.merchantQty = 5 }},
-			{label: "Max (3)", style: qtyStyle(-1), do: func() { gs.merchantQty = -1 }},
-			{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
-			{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
-		}},
-	)
-	return overlayScreen{
-		title: fmt.Sprintf("Merchant — %s", t.GetName()),
-		rows:  rows,
-	}
 }
 
 // dockShipwrightScreen offers repairs, refits and fleet management.

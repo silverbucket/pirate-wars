@@ -8,18 +8,16 @@ import (
 	"pirate-wars/internal/world"
 )
 
-func (gs *GameState) toll() [3]int {
-	var offer [3]int
+func (gs *GameState) toll() economy.Manifest {
+	var offer economy.Manifest
 	room := gs.pirate.Ship.Condition().Specs().Hold
-	for _, n := range gs.pirate.Cargo {
-		room -= n
-	}
-	left := min(room, gs.pirateShare())
+	load := gs.pirate.Cargo
+	left := gs.pirateShare()
 	for left > 0 {
 		var largest economy.Good
 		count := 0
 		for _, g := range economy.AllGoods {
-			if n := gs.hold.Cargo.Amount(g); offer[g] == 0 && n > count {
+			if n := min(gs.hold.Cargo.Amount(g), load.Fits(g, room)); offer[g] == 0 && n > count {
 				largest, count = g, n
 			}
 		}
@@ -27,6 +25,7 @@ func (gs *GameState) toll() [3]int {
 			break
 		}
 		offer[largest] = min(left, count)
+		load[largest] += offer[largest]
 		left -= offer[largest]
 	}
 	return offer
@@ -36,7 +35,7 @@ func (gs *GameState) pirateShare() int {
 	return gs.pirate.share(gs.hold.Cargo.Total())
 }
 
-func tollText(offer [3]int) string {
+func tollText(offer economy.Manifest) string {
 	var items []string
 	for _, g := range economy.AllGoods {
 		if offer[g] > 0 {
@@ -80,7 +79,7 @@ func (gs *GameState) answerPirate(key string) {
 func (gs *GameState) tollScreen() overlayScreen {
 	p := gs.pirate
 	offer := gs.toll()
-	detail := fmt.Sprintf("%d aboard now · %d left after payment", gs.hold.Cargo.Total(), gs.hold.Cargo.Total()-offer[0]-offer[1]-offer[2])
+	detail := fmt.Sprintf("%d aboard now · %d left after payment", gs.hold.Cargo.Total(), gs.hold.Cargo.Total()-offer.Total())
 	if gs.job.due != 0 {
 		g, _ := gs.contractTerms()
 		if gs.hold.Cargo.Amount(g) >= contractLot && gs.hold.Cargo.Amount(g)-offer[g] < contractLot {

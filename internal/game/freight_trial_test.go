@@ -25,17 +25,27 @@ func trialPurchase(t *testing.T, gs *GameState) string {
 	slices.SortStableFunc(near, func(a, b buyerReport) int { return a.steps - b.steps })
 	near = near[:min(3, len(near))]
 	id := near[0].id
-	best := 0
+	best, qty := 0, 0
 	var good economy.Good
 	for _, r := range near {
-		if tip, ok := gs.freightTip(r); ok && tip.bid-tip.cost > best {
-			id, best, good = r.id, tip.bid-tip.cost, tip.good
+		if !gs.quoted(r) {
+			continue
+		}
+		for n := 1; n <= gs.hold.Cargo.FreeSpace(); n++ {
+			tip, ok := gs.bestLot(*gs.dockTown.Market(), r, n)
+			if !ok {
+				break
+			}
+			if tip.bid-tip.cost > best {
+				id, best, good, qty = r.id, tip.bid-tip.cost, tip.good, n
+			}
 		}
 	}
 	if best > 0 {
-		gs.merchantQty = 5
+		before := gs.hold.Cargo.Amount(good)
+		gs.merchantQty = qty
 		gs.buyGoodAtDock(good)
-		if gs.hold.Cargo.Amount(good) != 5 {
+		if gs.hold.Cargo.Amount(good)-before != qty {
 			t.Fatal("could not buy the quoted lot")
 		}
 	}
@@ -131,12 +141,9 @@ func runFreightTrial(t *testing.T, seed int, role string, limit int) [2]freightS
 		if gs.spendableGold() > gs.repairCost() {
 			gs.repairHull()
 		}
-		for gs.stores.Food < 4 && gs.spendableGold() >= foodPrice {
-			before := gs.stores.Food
-			gs.buyFood()
-			if gs.stores.Food == before {
-				t.Fatal("restock failed despite available funds")
-			}
+		gs.merchantQty = max(0, 4-gs.rations())
+		if gs.merchantQty > 0 {
+			gs.buyGoodAtDock(economy.GoodProvisions)
 		}
 		var id string
 		if role == "mail" {

@@ -98,7 +98,7 @@ func (gs *GameState) handHireReason() string {
 	}
 	next := crewPay(gs.company.Hands+1) + gs.stores.Arrears
 	if gs.stores.Reserve && gs.hold.Gold-handPrice < next {
-		return fmt.Sprintf("Wages reserved · Keep %dg after hiring or release in Supplies.", next)
+		return fmt.Sprintf("Wages reserved · Keep %dg after hiring or release in Pay & orders.", next)
 	}
 	return ""
 }

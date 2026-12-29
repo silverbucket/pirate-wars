@@ -37,6 +37,7 @@ func (t *Town) AdvanceMarket(cfg economy.Config) {
 	made, used := t.MonthlyChange(cfg)
 	t.market.AddStock(industry.Product, made)
 	t.market.RemoveStock(industry.Demand, used)
+	t.advanceFreight(cfg)
 	t.market.RecalcBuyPrices(cfg)
 }
 

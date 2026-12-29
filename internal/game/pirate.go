@@ -4,6 +4,7 @@ import (
 	"cmp"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/world"
@@ -22,7 +23,7 @@ type pirateState struct {
 	Way                    pirateWay `json:",omitempty"`
 	Leg                    int
 	Home, Mode, Target     string
-	Cargo                  [3]int
+	Cargo                  economy.Manifest
 	Seen                   common.Coordinates
 	Heading                common.Facing
 	Blind, Elapsed         int
@@ -87,7 +88,7 @@ func (gs *GameState) releasePirate() {
 	p.Target, p.Elapsed, p.Blind, p.Running = "", 0, 0, false
 	p.ResolveTick = 0
 	p.Mode = "cruise"
-	if p.Cargo != [3]int{} || p.Ship.Condition().Repairs() > 0 {
+	if p.Cargo != (economy.Manifest{}) || p.Ship.Condition().Repairs() > 0 {
 		p.Mode = "return"
 	}
 }

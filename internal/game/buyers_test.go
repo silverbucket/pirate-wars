@@ -26,7 +26,7 @@ func newsVisit(t *testing.T, seed uint64) *GameState {
 	return gs
 }
 
-func TestFiveCratesRaceToBuyer(t *testing.T) {
+func TestFirstCrateRaceToBuyer(t *testing.T) {
 	gs := newsVisit(t, 3)
 	r := &gs.buyers[0]
 	for _, g := range economy.AllGoods {
@@ -37,7 +37,7 @@ func TestFiveCratesRaceToBuyer(t *testing.T) {
 	r.market.SetStock(cloth, 12, gs.economyCfg)
 	r.incoming[cloth] = shipmentReport{name: "Anne", amount: 8}
 	before, market := gs.hold, *gs.dockTown.Market()
-	tip, ok := gs.freightTip(*r)
+	tip, ok := gs.bestLot(*gs.dockTown.Market(), *r, 5)
 	if !ok || tip != (freightTip{good: cloth, cost: 15, bid: 37, rivalBid: 27}) {
 		t.Fatalf("wrong prices for five cloth: %+v", tip)
 	}
@@ -45,12 +45,16 @@ func TestFiveCratesRaceToBuyer(t *testing.T) {
 	gs.handleKeyPress("D")
 	s := gs.dockOverlayScreen()
 	checkChoiceLayout(t, gs, s)
-	if text := screenText(s); !strings.Contains(text, "Cloth · Buy here 15g · Sell there 37g") || !strings.Contains(text, "8 Cloth left here") || !strings.Contains(text, "five sell for 27g") {
+	tip, ok = gs.freightTip(*r)
+	if !ok || tip.cost != gs.dockTown.Market().BuyPrice(cloth) || tip.bid != r.market.SellPrice(cloth, gs.economyCfg) {
+		t.Fatalf("first crate disagrees with merchant: %+v", tip)
+	}
+	if text := screenText(s); strings.Contains(text, "five") || !strings.Contains(text, "8 crates of cloth") || !strings.Contains(text, fmtGold(tip.rivalBid)+" per crate") {
 		t.Fatal(text)
 	}
 	gs.handleKeyPress("Enter")
-	if gs.dockPage != dockPageMerchant || economy.AllGoods[gs.merchantSel] != cloth || gs.tradeBatchSize() != 5 || gs.markedLead.TownID != r.id || !strings.Contains(gs.markedLead.Quote, "Sell there 37g") || !strings.Contains(gs.markedLead.Quote, "27g") {
-		t.Fatal("mark did not carry the quoted five-crate lot to the merchant", gs.markedLead)
+	if gs.dockPage != dockPageMerchant || economy.AllGoods[gs.merchantSel] != cloth || gs.tradeBatchSize() != 1 || gs.markedLead.TownID != r.id || !strings.Contains(gs.markedLead.Quote, "Sell there "+fmtGold(tip.bid)+" per crate") || !strings.Contains(gs.markedLead.Quote, fmtGold(tip.rivalBid)+" after rivals") {
+		t.Fatal("mark did not carry the first crate quote to the merchant", gs.markedLead)
 	}
 	if gs.hold != before || *gs.dockTown.Market() != market || r.market.Stock(cloth) != 12 {
 		t.Fatal("checking or marking prices traded goods")

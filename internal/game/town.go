@@ -185,7 +185,7 @@ func (gs *GameState) townStops() waterfront {
 		case dockPagePilots:
 			s.name, s.title, s.story, s.detail = "Collector", row.text, row.subtext, "Hear the offer before you decide."
 		case dockPageMerchant:
-			s.name, s.title, s.story, s.detail = "Market", "Along the warehouse steps", "Buy local goods here or sell what we brought. Check what buyers elsewhere will pay before filling the hold.", ""
+			s.name, s.title, s.story, s.detail = "Market", "Along the warehouse steps", "The merchant buys our cargo and sells provisions. We can check prices at other ports before we load.", ""
 			if gs.siege.Port != "" && gs.siege.Port == gs.dockTown.GetID() {
 				r := gs.pilotRow()
 				s.title, s.story, s.detail = "The fort at "+gs.dockTown.GetName(), r.text, r.subtext
@@ -204,11 +204,11 @@ func (gs *GameState) townStops() waterfront {
 		case dockPageShipwright:
 			s.name, s.title, s.story = "Shipyard", "Down on the slipway", "Ask the shipwright to patch our hull, fit out the ship or see to the rest of the fleet."
 		case dockPageStores:
-			// Preserve the familiar wrap from the letter up to provisions.
+			// Keep the crew’s pay one step up from the Post House.
 			if !gs.shortQuay() {
 				w.stops = append(w.stops, gs.portOffice())
 			}
-			s.name, s.title, s.story = "Provisions", "Food and wages", "We can buy rations and put aside the crew’s pay here. A hungry watch is a poor one."
+			s.name, s.title, s.story = "Pay & orders", "The crew’s pay", "We can set aside wages and tell the quartermaster how much food to buy at the market before we sail."
 		case dockPageWord:
 			s.name, s.story, s.detail = "Shipmate", row.subtext, "Listen before you sail."
 			if gs.canTalkWreck() && !gs.quay.Spoken {

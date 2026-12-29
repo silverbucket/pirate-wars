@@ -24,7 +24,7 @@ const (
 
 // leavePlunder marks where a ship you sank went down. It returns nil if she had
 // nothing aboard. Ask before she is removed.
-func (gs *GameState) leavePlunder(foe *npc.Npc, goods [3]int, stolen bool) *lostCargo {
+func (gs *GameState) leavePlunder(foe *npc.Npc, goods economy.Manifest, stolen bool) *lostCargo {
 	w := lostCargo{Present: true, Pos: foe.GetPos(), Hull: foe.Condition().Hull, Stolen: stolen}
 	share, lasts := wreckShare, wreckLasts
 	if !gs.shoalWater(w.Pos) {
@@ -55,7 +55,7 @@ func (gs *GameState) clearPlunder() {
 func (gs *GameState) gatherCrates(from common.Coordinates) {
 	for i := range gs.sunk {
 		w := &gs.sunk[i]
-		if !w.Adrift || gs.player.GetPos() != w.Pos || gs.hold.Cargo.FreeSpace() == 0 && from == w.Pos {
+		if !w.Adrift || gs.player.GetPos() != w.Pos || from == w.Pos && gs.hold.Cargo.Pack(w.Goods).Total() == 0 {
 			continue
 		}
 		msg, done := gs.haul(w)

@@ -33,7 +33,12 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	home := berthAtFlag(t, gs, "English")
 	n := stageFreight(t, gs, economy.GoodRum, 14)
 	home.Market().SetStock(economy.GoodCloth, 38, gs.economyCfg)
-	home.Market().SetStock(economy.GoodPowder, 0, gs.economyCfg)
+	// Leave cloth as the only possible return freight.
+	for _, g := range economy.AllGoods {
+		if g != economy.GoodRum && g != economy.GoodCloth {
+			home.Market().SetStock(g, 0, gs.economyCfg)
+		}
+	}
 	gs.towns.GetByID(n.Passage().Origin).Market().SetStock(economy.GoodCloth, 0, gs.economyCfg)
 	spreadNews(gs)
 	keys("H", "D")

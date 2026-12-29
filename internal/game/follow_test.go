@@ -31,7 +31,7 @@ func TestFollowFlagship(t *testing.T) {
 	}
 	gs.hold.Gold = 120
 	gs.company.Officers[0].XP = 1
-	keys("Enter", "H", "R", "Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter")
+	keys("Enter", "H", "R", "Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter")
 	gs.company.helmsman().PayTrust = 3
 	keys("S", "L", "N", "N", "B")
 	keys("F", "D", "Escape", "Escape")

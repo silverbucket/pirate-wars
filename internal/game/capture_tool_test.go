@@ -703,8 +703,8 @@ func TestMain(m *testing.M) {
 					gs.openDockPage(dockPageMerchant)
 					gs.buyGoodAtDock(economy.GoodRum)
 					gs.buyGoodAtDock(economy.GoodRum)
-					gs.merchantSel = 1 // Powder (with 38g, x5 batch previews exact affordable qty & cost!)
-					gs.merchantQty = 5
+					gs.merchantSel = 1 // Ammunition
+					gs.merchantQty = 2
 				},
 			},
 			{
@@ -932,6 +932,7 @@ func TestMain(m *testing.M) {
 		},
 	}
 
+	runner.shots = append(runner.shots, cargoShots(base, dir)...)
 	runner.shots = append(runner.shots, shipShots()...)
 	runner.shots = append(runner.shots, chaseShots()...)
 	runner.shots = append(runner.shots, brawlShots()...)
@@ -1331,7 +1332,7 @@ func chaseShots() []shotSpec {
 			gs.hold.Cargo.Add(economy.GoodRum, 8)
 			gs.hold.Cargo.SetStolen(economy.GoodRum, 6)
 			gs.hold.Cargo.SetStolen(gs.dockTown.Industry().Demand, 3)
-			gs.merchantQty = 5
+			gs.merchantQty = 2
 			gs.dockPage = dockPageMerchant
 			ViewType = world.ViewTypeDock
 		}},

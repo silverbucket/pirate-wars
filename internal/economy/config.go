@@ -174,6 +174,16 @@ func (c Config) Price(g Good) int {
 		return c.PowderPrice
 	case GoodCloth:
 		return c.ClothPrice
+	case GoodProvisions:
+		return 6
+	case GoodTimber:
+		return 4
+	case GoodSugar:
+		return 5
+	case GoodMedicine:
+		return 10
+	case GoodIndigo:
+		return 24
 	default:
 		return 0
 	}
@@ -187,6 +197,14 @@ func (c Config) StockRange(g Good) (min, max int) {
 		return c.PowderStockMin, c.PowderStockMax
 	case GoodCloth:
 		return c.ClothStockMin, c.ClothStockMax
+	case GoodProvisions, GoodSugar:
+		return 10, 40
+	case GoodTimber:
+		return 10, 130
+	case GoodMedicine:
+		return 5, 25
+	case GoodIndigo:
+		return 2, 14
 	default:
 		return 0, 0
 	}

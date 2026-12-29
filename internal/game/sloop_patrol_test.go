@@ -33,7 +33,7 @@ func TestPatrolPayment(t *testing.T) {
 	gs.stores.Food = 8
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "N", "N", "B", "O")
+	keys("Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "N", "N", "B", "O")
 	keys("Left") // Longest passage from the home port.
 	keys("P", "D", "Escape", "Escape")
 	if gs.fleet.Mission != patrolMission || gs.hold.Cargo.Total() != 5 {

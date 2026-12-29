@@ -108,14 +108,14 @@ func TestSunkTraderLeavesCratesInDeepWater(t *testing.T) {
 
 func TestPiratePlunderIsYours(t *testing.T) {
 	gs := pirateDuel(t)
-	gs.pirate.Cargo = [3]int{3, 0, 2}
+	gs.pirate.Cargo = economy.Manifest{3, 0, 2}
 	sinkAt(t, gs, true)
 	if len(gs.sunk) != 1 || gs.sunk[0].Stolen || gs.sunk[0].crates() != 2 {
 		t.Fatalf("a pirate with 5 crates left %+v", gs.sunk)
 	}
 
 	gs = pirateDuel(t)
-	gs.pirate.Cargo = [3]int{}
+	gs.pirate.Cargo = economy.Manifest{}
 	sinkAt(t, gs, true)
 	if len(gs.sunk) != 0 || strings.Contains(gs.activeNotice(), "wreck") {
 		t.Fatalf("an empty pirate left %+v, said %q", gs.sunk, gs.activeNotice())
@@ -146,7 +146,7 @@ func TestPlunderValidation(t *testing.T) {
 	good := gs.sunk[0]
 	for name, spoil := range map[string]func(*lostCargo){
 		"ashore":     func(w *lostCargo) { w.Pos = gs.towns.GetTowns()[0].GetPos() },
-		"empty":      func(w *lostCargo) { w.Goods = [3]int{} },
+		"empty":      func(w *lostCargo) { w.Goods = economy.Manifest{} },
 		"negative":   func(w *lostCargo) { w.Goods[economy.GoodRum] = -1 },
 		"no hull":    func(w *lostCargo) { w.Hull = 99 },
 		"no date":    func(w *lostCargo) { w.Until = 0 },

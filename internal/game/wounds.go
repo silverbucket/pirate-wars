@@ -107,11 +107,11 @@ func (gs *GameState) treatWound() {
 		return
 	}
 	cost, id, healer := gs.treatment()
-	if gs.stores.Food < cost {
+	if gs.rations() < cost {
 		gs.setNotice(noTreatment)
 		return
 	}
-	gs.stores.Food -= cost
+	gs.changeRations(-cost)
 	p.Mortal = false
 	p.TreatBy = 0
 	p.Health = min(p.maxHealth(), p.Health+boardingInjury)
@@ -146,5 +146,5 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 	if p.Mortal {
 		warning = "Dies in " + gs.daysLeft(p.TreatBy) + " without treatment"
 	}
-	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.stores.Food < cost, disabledReason: noTreatment, do: gs.treatWound}}}
+	return overlayRow{kind: rowCallout, height: 56, icon: hatIcon, text: warning, subtext: detail, buttons: []overlayAction{{label: "Treat (X)", style: btnSuccess, disabled: gs.rations() < cost, disabledReason: noTreatment, do: gs.treatWound}}}
 }

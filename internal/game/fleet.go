@@ -120,7 +120,7 @@ func (gs *GameState) orderUnits() int {
 	if gs.orderMeetsCustoms() {
 		have -= gs.hold.Cargo.Stolen(gs.order.good)
 	}
-	return min(gs.sloopCaptain().sloopSpace(), have)
+	return min(economy.Manifest{}.Fits(gs.order.good, gs.sloopCaptain().sloopSpace()), have)
 }
 
 func (gs *GameState) orderMeetsCustoms() bool {
@@ -337,8 +337,11 @@ func (gs *GameState) transferReason() string {
 	} else if !f.waiting() || gs.dockTown == nil || gs.dockTown.GetID() != f.target() {
 		return "Meet the sloop at its berth."
 	}
-	if !f.Delivered && gs.hold.Cargo.FreeSpace() < f.Units {
-		need := f.Units - gs.hold.Cargo.FreeSpace()
+	if !f.Delivered && gs.hold.Cargo.Fits(f.Good) < f.Units {
+		need := f.Units - gs.hold.Cargo.Fits(f.Good)
+		if f.Good == economy.GoodTimber || f.Good == economy.GoodMedicine {
+			return fmt.Sprintf("Only %d of her %d %s fit. Sell some cargo first.", f.Units-need, f.Units, f.Good)
+		}
 		if gs.home.Port == gs.dockTown.GetID() && sloopCapacity-gs.home.total() >= need {
 			return fmt.Sprintf("Store %d goods ashore (S, O).", need)
 		}
@@ -512,7 +515,7 @@ func (gs *GameState) fleetTick() {
 
 func sloopSale(m *economy.TownMarket, cfg economy.Config, g economy.Good, n int) int {
 	hold := economy.NewCargoHold(n)
-	hold.Add(g, n)
+	hold.Set(g, n)
 	gold := 0
 	economy.SellToTown(m, &hold, &gold, cfg, g, n)
 	return gold
@@ -572,11 +575,11 @@ func (gs *GameState) validFleet() bool {
 			return false
 		}
 	case followMission:
-		if f.Mapped != 0 || f.Delivered || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 0 || f.Units > h.sloopSpace() {
+		if f.Mapped != 0 || f.Delivered || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 0 || f.Units > (economy.Manifest{}).Fits(f.Good, h.sloopSpace()) {
 			return false
 		}
 	case tradeMission:
-		if f.Mapped != 0 || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > h.sloopSpace() {
+		if f.Mapped != 0 || !slices.Contains(economy.AllGoods, f.Good) || f.Units < 1 || f.Units > (economy.Manifest{}).Fits(f.Good, h.sloopSpace()) {
 			return false
 		}
 	case surveyMission:

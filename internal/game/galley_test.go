@@ -87,7 +87,7 @@ func TestQuartermasterCountsGalleySavings(t *testing.T) {
 	}
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
-	if gs.stores.Food != 3 || gs.mealsLeft() != 3 {
+	if gs.rations() != 3 || gs.mealsLeft() != 3 {
 		t.Fatal("incorrect departure stock")
 	}
 }
@@ -103,20 +103,20 @@ func TestFullWatchPortionsAndResupply(t *testing.T) {
 	}
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
-	if gs.mealsLeft() != 3 || !gs.serveMeal() || gs.stores.Food != 3 || gs.stores.Portions != 3 {
+	if gs.mealsLeft() != 3 || !gs.serveMeal() || gs.rations() != 3 || gs.stores.Portions != 3 {
 		t.Fatalf("first meal: %+v", gs.stores)
 	}
 	loaded, err := gs.snapshot().restore(gs.logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !loaded.serveMeal() || loaded.stores.Food != 2 || loaded.stores.Portions != 0 {
+	if !loaded.serveMeal() || loaded.rations() != 2 || loaded.stores.Portions != 0 {
 		t.Fatal("leftovers lost on reload")
 	}
 	if !loaded.serveMeal() || loaded.serveMeal() || loaded.stores.Portions != 3 {
 		t.Fatal("expected three spare portions but no fourth meal")
 	}
-	loaded.buyFood()
+	loaded.hold.Cargo.Add(economy.GoodProvisions, 1)
 	if loaded.mealsLeft() != 1 || !loaded.serveMeal() || loaded.stores.Portions != 0 {
 		t.Fatal("restocking failed to complete the meal")
 	}

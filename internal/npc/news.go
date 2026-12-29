@@ -13,15 +13,16 @@ import (
 
 // Report is what one captain saw on a port's shelves. Prices follow from stock.
 type Report struct {
-	Port  string // Where they saw it.
-	Tick  int
-	Stock [3]int
-	Who   string `json:",omitempty"` // The captain who saw it. Empty for harbour talk.
+	Port       string // Where they saw it.
+	Tick       int
+	Stock      economy.Manifest
+	FullMarket bool   `json:",omitempty"` // Older reports saw only rum, powder and cloth.
+	Who        string `json:",omitempty"` // The captain who saw it. Empty for harbour talk.
 }
 
 // Valid checks a saved report. The caller knows the calendar and checks its age.
 func (r Report) Valid(towns *town.Towns) bool {
-	return towns.GetByID(r.Port) != nil && min(r.Stock[0], r.Stock[1], r.Stock[2]) >= 0 && strings.IndexFunc(r.Who, unicode.IsControl) < 0
+	return towns.GetByID(r.Port) != nil && slices.Min(r.Stock[:]) >= 0 && strings.IndexFunc(r.Who, unicode.IsControl) < 0
 }
 
 // A price holds to within a gold or so for five months and drifts after six.
@@ -37,11 +38,19 @@ type News map[string]map[string]Report
 
 // Sighting records a port as it stands, in the name of whoever saw it.
 func Sighting(port *town.Town, who string, tick int) Report {
-	r := Report{Port: port.GetID(), Tick: tick, Who: who}
+	r := Report{FullMarket: true, Port: port.GetID(), Tick: tick, Who: who}
 	for _, g := range economy.AllGoods {
 		r.Stock[g] = port.Market().Stock(g)
 	}
 	return r
+}
+
+// Goods excludes unobserved prices from an old report, even after resaving.
+func (r Report) Goods() []economy.Good {
+	if !r.FullMarket {
+		return economy.AllGoods[:economy.GoodProvisions]
+	}
+	return economy.AllGoods
 }
 
 // Market prices the shelves as the witness saw them.

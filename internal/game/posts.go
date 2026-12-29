@@ -119,7 +119,7 @@ func (gs *GameState) postExtra(h *officer) string {
 		if c.portions > 0 {
 			extra += " Rations feed a third more hands."
 		}
-		return extra + " They can stock food as you leave port. Set the order in Supplies (U)."
+		return extra + " They can stock food as you leave port. Set the order in Pay & orders (U)."
 	}
 	return ""
 }

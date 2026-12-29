@@ -23,7 +23,7 @@ func (gs *GameState) portionsPerRation() int {
 }
 
 func (gs *GameState) mealsFor(hands int) int {
-	return gs.mealsFrom(hands, gs.stores.Food)
+	return gs.mealsFrom(hands, gs.rations())
 }
 
 func (gs *GameState) mealsFrom(hands, food int) int {
@@ -45,13 +45,12 @@ func (gs *GameState) rationsFor(meals int) int {
 func (gs *GameState) serveMeal() bool {
 	u := &gs.stores
 	opened := gs.rationsFor(1)
-	if opened > u.Food {
+	if !gs.changeRations(-opened) {
 		return false
 	}
 	need := handPairs(gs.company.aboardHands())
 	hero := gs.company.holder(quartermaster)
 	g := hero.cooking()
-	u.Food -= opened
 	u.Portions += opened*(rationPortions+g.portions) - need
 	switch {
 	case opened == 0:

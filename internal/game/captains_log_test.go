@@ -15,11 +15,8 @@ func TestLogGroupsPurchasesAndKeepsBalanceAfterSale(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	gs.handleKeyPress("Enter")
 	gs.openDockPage(dockPageMerchant)
-	trade := gs.dockOverlayScreen().rows[1].buttons
 	start := gs.hold.Gold
-	trade[1].do() // Empty hold
-	trade[0].do()
-	trade[0].do()
+	press(gs, "V", "B", "B") // Selling from an empty hold does nothing.
 	afterBuy := gs.hold.Gold
 	gs.handleKeyPress("G")
 	if ViewType != world.ViewTypeLog {
@@ -29,7 +26,7 @@ func TestLogGroupsPurchasesAndKeepsBalanceAfterSale(t *testing.T) {
 	if ViewType != world.ViewTypeDock || gs.dockPage != dockPageMerchant {
 		t.Fatal("lost merchant screen")
 	}
-	trade[1].do()
+	gs.handleKeyPress("V")
 	if len(gs.history) != 2 {
 		t.Fatalf("want a purchase and a sale, got %+v", gs.history)
 	}

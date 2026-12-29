@@ -360,7 +360,7 @@ func (gs *GameState) restorePirates(first *pirateSave, r *pirateRoster) bool {
 		// Home waters became safe while this toll was being asked. Let them go.
 		c := *first
 		c.Mode, c.Target, c.Elapsed, c.Blind = "cruise", "", 0, 0
-		if c.Cargo != [3]int{} {
+		if c.Cargo != (economy.Manifest{}) {
 			c.Mode = "return"
 		}
 		first = &c

@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 
 	"go.uber.org/zap"
@@ -19,7 +20,7 @@ func TestNaturalRaids(t *testing.T) {
 		gs.months.remaining = 1
 		type voyage struct {
 			mode, id string
-			load     [3]int
+			load     economy.Manifest
 		}
 		for range 2880 {
 			was := make(map[*pirateState]voyage)
@@ -41,13 +42,13 @@ func TestNaturalRaids(t *testing.T) {
 						fights++
 					}
 				}
-				if old.load != [3]int{} && p.Cargo == [3]int{} {
+				if old.load != (economy.Manifest{}) && p.Cargo == (economy.Manifest{}) {
 					sold++
 				}
 			}
 		}
 		for _, p := range gs.pirates {
-			if p.Cargo != [3]int{} {
+			if p.Cargo != (economy.Manifest{}) {
 				inTransit++
 			}
 		}

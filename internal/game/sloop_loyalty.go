@@ -64,7 +64,7 @@ func (gs *GameState) buybackReason() string {
 		return "Sloop already yours."
 	}
 	if gs.stores.Arrears > 0 {
-		return "Settle wages in Supplies (U, O)."
+		return "Settle wages in Pay & orders (U, O)."
 	}
 	if reason := gs.transferReason(); reason != "" {
 		return reason
@@ -100,7 +100,7 @@ func (gs *GameState) claimedReport() []overlayRow {
 		{text: fmt.Sprintf("Buy back for %dg at the shipwright (S, L, B) · −2 trust", buybackCost)},
 	}
 	if gs.stores.Arrears > 0 {
-		rows = append(rows, overlayRow{text: "Settle wages in Supplies (U, O) first."})
+		rows = append(rows, overlayRow{text: "Settle wages in Pay & orders (U, O) first."})
 	}
 	return rows
 }

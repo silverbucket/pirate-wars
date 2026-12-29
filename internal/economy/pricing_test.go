@@ -33,8 +33,12 @@ func TestShortageRoutesRewardSmallShipments(t *testing.T) {
 		gold := cfg.StartingGold
 		bought := BuyFromTown(&origin, &cargo, &gold, cfg, g, 5)
 		sold := SellToTown(&dest, &cargo, &gold, cfg, g, 5)
-		if bought != 5 || sold != 5 {
-			t.Fatalf("%s shipment bought %d and sold %d, want five each", g, bought, sold)
+		want := 5
+		if g == GoodIndigo {
+			want = 2 // Two luxury crates are all a starting purse can afford.
+		}
+		if bought != want || sold != want {
+			t.Fatalf("%s shipment bought %d and sold %d, want %d each", g, bought, sold, want)
 		}
 		if gold <= cfg.StartingGold {
 			t.Errorf("%s shipment earned %d gold", g, gold-cfg.StartingGold)
