@@ -23,6 +23,7 @@ type ShipView struct {
 	Walking   [stationCount]int // hands on their way there
 	Walk      float64           // seconds until they arrive
 	Kits      int               // repairs left, known only for your own ship
+	Ammo      Magazine          // remaining rounds, known only for your own ship
 	Mended    float64           // how much of a repair is done, 0 to 1
 	Boarding  bool              // a party is gathering at the rail, plain to see
 	Led       bool              // someone is fit to lead it
@@ -63,6 +64,10 @@ func (s *ship) view() ShipView {
 // View is a read-only picture of the fight from one side.
 func (f *Fight) View(side Side) View {
 	v := View{Step: f.step, Wind: f.setup.Wind, You: f.ships[side].view(), Foe: f.ships[side.other()].view(), Sea: f.setup.Sea, Hidden: float64(f.hidden) * StepSeconds}
+	v.You.Ammo = f.ammo(side)
+	if v.You.Ammo.Empty() {
+		v.You.Load = [2]float64{}
+	}
 	if f.hidden > 0 {
 		v.Foe = f.seen[side.other()]
 		v.Foe.Outcome = f.ships[side.other()].outcome
@@ -106,6 +111,12 @@ func (f *Fight) View(side Side) View {
 		v.Shots = append(v.Shots, ShotView{Mine: sh.by == side, Battery: sh.battery, Shot: sh.shot, Origin: sh.origin, Mark: sh.mark, Fired: sh.fired, Lands: sh.lands, Pieces: sh.pieces})
 	}
 	return v
+}
+
+// CanPressSail reports whether calling the gun crews would put more hands
+// on a working rig than an ordinary sailing watch.
+func (s ShipView) CanPressSail() bool {
+	return s.S > 0 && s.Crew > s.Hull.Stations(SailFirst, s.Crew)[Sails]
 }
 
 // BoardHands leaves enough hands at the sails to bring the party alongside.
@@ -173,12 +184,18 @@ func (s ShipView) sailing() ship {
 	return ship{hull: s.Hull, pos: s.Position, heading: s.Heading, ordered: s.Ordered, speed: s.Speed, trim: s.Trim, h: s.H, s: s.S, g: s.G, hands: s.Hands, ready: s.Crew, at: s.At, ground: s.ground, drill: s.drill, arms: s.arms}
 }
 
-// Pieces is how many guns still fire from one side.
+// WorkingGuns counts intact pieces per side, even while the crew are away.
+func (s ShipView) WorkingGuns() int { return s.Hull.pieces(s.G) }
+
+// Pieces is how many guns can fire from one side with this crew and stock.
 func (s ShipView) Pieces() int {
-	if s.At[Guns] == 0 {
+	if s.At[Guns] == 0 || s.Duty == PressSail {
 		return 0
 	}
-	return s.Hull.pieces(s.G)
+	if s.Ammo.Limited {
+		return min(s.WorkingGuns(), s.Ammo.Rounds)
+	}
+	return s.WorkingGuns()
 }
 
 // LoadSeconds is how long one side takes to load with the hands she has.

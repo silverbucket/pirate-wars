@@ -20,6 +20,7 @@ func TestStations(t *testing.T) {
 	}{
 		{Sloop, SailFirst, 20, [stationCount]int{8, 6, 0, 6}},
 		{Sloop, SailFirst, 12, [stationCount]int{8, 4, 0, 0}},
+		{Sloop, PressSail, 12, [stationCount]int{12, 0, 0, 0}},
 		{Sloop, GunsFirst, 12, [stationCount]int{6, 6, 0, 0}},
 		{Sloop, MendHull, 12, [stationCount]int{6, 2, 4, 0}},
 		{Sloop, MendSails, 14, [stationCount]int{8, 2, 4, 0}},
@@ -33,7 +34,7 @@ func TestStations(t *testing.T) {
 		}
 	}
 	for h := range hulls {
-		for d := SailFirst; d <= MendSails; d++ {
+		for d := SailFirst; d <= PressSail; d++ {
 			for ready := range 100 {
 				at := h.Stations(d, ready)
 				for _, n := range at {

@@ -17,6 +17,8 @@ Aim for two to four minutes of unpaused play in a contested duel. A clean escape
 
 **Built so far.** NC-1 to NC-6 are playable as the practice duel (B at the title). The rules are in `internal/battle`, and `duel.go` and `duel_ui.go` draw them. Round, chain and grape, raking and damage to hull, sails, guns, crew and resolve work. A runaway trader can be chased. The crew can put sails, guns or repairs first, or board. A pirate comes to board you. The fight can be in open water or among islands with shoals, where a ship can hide and slip away.
 
+**[The last broadside](evidence/career-ammo.md) is playable in practice.** Press **L** before the fight to try five rounds or an empty magazine. Both sides draw from the same supply aboard each ship. In practice and ordinary voyage duels, **C** calls the gun crews to [press sail](evidence/duel-sail.md#press-sail-after-a-hit). Voyage ammunition still awaits cargo integration.
+
 **[The Coral Gate blockade](evidence/cf-1-coral-gate.md) is ready to try.** The player can draw an English brig away from a merchant or run powder past her guns. The earlier open harbour trial remains available for comparison. Rigging damage and gunnery feedback apply across practice and voyages. A duel can continue past five minutes. Earlier tactics tables use a five-minute observation window.
 
 **Boarding at sea is playable.** The owner approved the two-deck fight after trying the flag watch and halfway counterattack. At the hooks, lead with Enter or leave the exchanges to the crew with Space. B then G at the title still starts practice at the rail. The [voyage checks](evidence/boarding-on-deck.md#voyage-integration) cover the approach, capture, prize and automatic fight.
@@ -63,6 +65,17 @@ Measure angle from the direction wind comes **from**. Interpolate linearly betwe
 
 Speeds in L/s. For example, in fresh wind, undamaged and fully worked, a sloop makes .095 L/s directly upwind by alternating 60° legs before turn losses. The brig makes .065. On parallel broad reaches the brig gains .02 L/s. A bad tack can spend that entire advantage.
 
+The [battle speed display and sail trial](evidence/duel-sail.md) use 0.01 nautical mile per tactical length and the battle clock. Pause with **P** to compare steady speeds on the ordered course. At half sail the practice sloop needs less room and more time to turn.
+
+Pressing sail increases the speeds above toward these limits, in L/s, with the same no-go angle. Each extra hand beyond the minimum works a share of the extra canvas. The full benefit requires half a watch extra, rounded up. Wind, hull, rigging, turning losses and shoal limits still apply.
+
+| Hull | Fit hands for maximum | 60° close | 90° beam | 135° broad | 180° run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sloop | 12 | .22 | .275 | .275 | .21 |
+| Brig | 24 | .14 | .26 | .305 | .25 |
+| Merchantman | 21 | .095 | .19 | .22 | .19 |
+| Frigate | 53 | .125 | .28 | .35 | .29 |
+
 - Let dt be .25 seconds and `a = min(1, sail hands / hull minimum)`. Battle stations split the sailing watch. Below minimum, emergency handling is possible with a penalty. No sail hands means no drive or helm. Let `way = min(1,speed/.16)`. Turn towards ordered heading by at most `maxTurn × (.25 + .75a) × (way + (1−way) × .22 × canvas) × point × dt`. Point factor is .65 in irons, 1 at 60° and 90°, .9 at 135°, .8 running, interpolated as above. Use pre-turn values. The slower the hull moves, the more it depends on backing the remaining canvas to turn. Furled ships lose helm at speed below .02.
 - Target speed = table at new heading × wind (0/.55/1/1.25 for strengths 0–3) × trim (full 1, half .55, furled 0) × a × `canvas × (.5+.005 H)` × speed modifier. S and H are remaining sails and hull. Interpolate canvas between 100, 75, 45, 15 and 0 percent at 100, 75, 50, 25 and 0 S. At zero S the hull coasts to a stop. A repair kit restores 15 S. Voyage sailing keeps its own emergency handling.
 - Each step add .08 of the difference to target, then multiply by `0.99 ^ abs(degrees turned)`. Move along the new heading by speed × dt. A late hard turn bleeds way. A tack begun slowly can leave the stern exposed for a reload. Hold wind fixed during a duel. In dead calm allow **both** to accept separation immediately if out of gun range. Otherwise use the stalemate rule.
@@ -89,6 +102,7 @@ H, S, G (guns), C (crew) and R (resolve) are remaining points, clamped to 0–10
 | Station | Order and cost |
 | --- | --- |
 | Sails | Controls a. Moving four sloop hands to the deck halves drive with eight on sail before the order. |
+| [Press sail](evidence/duel-sail.md#press-sail-after-a-hit) | **C** sets full sail and sends all hands to the sails. The speed gain depends on the hull and course. Both batteries stop firing and loading. Press **C** again to bring the gunners back. |
 | Guns | Both batteries work independently at `g = min(1,gun hands/total guns)`. No gun hands means no firing or loading. Two hands always stay at the guns while two are fit, or a few hits of grape would silence a ship. |
 | Repairs | Pick hull or sails. Each second accrue `min(1,repair hands/4)` work. At 12 work spend one kit for +10 H or +15 S up to 100. Never revive a sinking ship. The crew go back to their last duty when the kits or the damage run out. Leaving a repair, or switching target, loses the work done. Guns need port. |
 | Boarding | Defend at full weight and supply attackers. Other hands defend at reduced weight. |

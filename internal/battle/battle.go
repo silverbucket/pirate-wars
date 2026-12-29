@@ -115,6 +115,7 @@ type Ship struct {
 	H, S, G           float64  // hull, sails and guns remaining, 0-100
 	Hands, Ready      int      // aboard, and fit to work
 	Kits              int      // for repairs, 0-3
+	Ammo              Magazine // shared by both batteries and every shot type
 	Officers          []string // person IDs
 	Leader            string   // who would lead a boarding party, if anyone is fit to
 	Morale            float64  // 0-100
@@ -174,6 +175,8 @@ func (s Setup) Validate() error {
 			return errors.New("battle: nobody fit to sail")
 		case ship.Kits < 0 || ship.Kits > mostKits:
 			return errors.New("battle: repair kits out of range")
+		case ship.Ammo.Rounds < 0 || !ship.Ammo.Limited && ship.Ammo.Rounds != 0:
+			return errors.New("battle: invalid ammunition stock")
 		case ship.Morale < 0 || ship.Morale > 100:
 			return errors.New("battle: morale out of range")
 		case !fair(ship.Gunnery) || !fair(ship.Boarding):
@@ -292,6 +295,7 @@ type After struct {
 	H, S, G, R float64
 	Ready      int
 	KitsUsed   int
+	RoundsUsed int      // discharges from a finite magazine, including misses
 	Led        int      // times their leader fought hand to hand
 	Wounds     []string // an officer's ID for each time they were hit
 	Position   Vec
@@ -348,13 +352,14 @@ type ship struct {
 
 // Fight is a duel in progress.
 type Fight struct {
-	channel  *channel
-	setup    Setup
-	step     int
-	ships    [2]ship
-	captains [2]captain
-	orders   [][2]Orders
-	pending  []Moment
+	channel    *channel
+	setup      Setup
+	step       int
+	ships      [2]ship
+	roundsUsed [2]int
+	captains   [2]captain
+	orders     [][2]Orders
+	pending    []Moment
 
 	gauge   int         // which side is to windward: 1 A, -1 B, 0 neither
 	apart   int         // steps beyond escape range
@@ -568,7 +573,7 @@ func (f *Fight) stranded(side Side) bool {
 	if f.hidden > 0 {
 		return true
 	}
-	if s.pos.Distance(other.pos) <= roundRange && s.hull.pieces(s.g) > 0 && s.hull.Stations(GunsFirst, s.ready)[Guns] > 0 &&
+	if !f.ammo(side).Empty() && s.pos.Distance(other.pos) <= roundRange && s.hull.pieces(s.g) > 0 && s.hull.Stations(GunsFirst, s.ready)[Guns] > 0 &&
 		(bears(s.pos, s.heading, Port, other.pos) || bears(s.pos, s.heading, Starboard, other.pos)) {
 		return false
 	}
@@ -597,6 +602,7 @@ func (f *Fight) Result() Result {
 	r := Result{EncounterID: f.setup.EncounterID, Cause: f.cause, Steps: f.step}
 	for i, s := range f.ships {
 		r.Ships[i] = After{ShipID: s.id, Outcome: s.outcome, H: s.h, S: s.s, G: s.g, R: s.r, Ready: s.ready, KitsUsed: s.used, Led: s.led, Wounds: s.wounds, Position: s.pos, Heading: s.heading}
+		r.Ships[i].RoundsUsed = f.roundsUsed[i]
 	}
 	return r
 }

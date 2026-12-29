@@ -71,3 +71,106 @@ func TestPursuerCannotReadYourHelm(t *testing.T) {
 		t.Fatal("the brig steered by an order she couldn't see")
 	}
 }
+
+// Compare both captains on parallel courses, with the faster ship ahead.
+// No turn, gunfire or hidden crew bonus should decide these races.
+func TestHullEscapeCourses(t *testing.T) {
+	for _, c := range []struct {
+		ahead, behind Hull
+		off           float64
+		lead, pursuit Duty
+	}{
+		{Sloop, Brig, 60, SailFirst, PressSail},
+		{Sloop, Frigate, 60, SailFirst, PressSail},
+		{Brig, Sloop, 135, SailFirst, PressSail},
+		{Brig, Sloop, 180, PressSail, PressSail},
+		{Frigate, Brig, 135, SailFirst, PressSail},
+		{Frigate, Brig, 180, SailFirst, PressSail},
+		{Sloop, Merchantman, 180, SailFirst, PressSail},
+		{Brig, Merchantman, 90, SailFirst, PressSail},
+		{Frigate, Merchantman, 135, SailFirst, PressSail},
+	} {
+		for _, side := range []Side{A, B} {
+			setup := duel(1)
+			setup.Wind.Downwind = 180 + c.off
+			for i, h := range []Hull{c.ahead, c.behind} {
+				s := &setup.Ships[int(side)^i]
+				s.Hull, s.Position = h, Vec{Y: float64(i*6 - 3)}
+				s.Hands = 2 * h.spec().minimum
+				s.Ready = s.Hands
+			}
+			f := begin(t, setup)
+			orders := [2]Orders{}
+			orders[side].Crew, orders[side.other()].Crew = c.lead, c.pursuit
+			for range 600 * stepsPerSecond {
+				f.Step(orders[A], orders[B])
+				if f.Done() {
+					break
+				}
+			}
+			v := f.View(side)
+			if f.Result().Cause != Escaped || v.You.Position.Y >= v.Foe.Position.Y {
+				t.Errorf("%s failed to escape %s at %.0f° on side %d, gap %.2f", c.ahead, c.behind, c.off, side, v.Range)
+			}
+		}
+	}
+}
+
+// The same damage, crew and wind limits govern both sets of canvas.
+func TestPressSailByHull(t *testing.T) {
+	for h, spec := range hulls {
+		for _, off := range []float64{0, spec.noGo, 60, 75, 90, 120, 135, 180} {
+			s := ship{hull: h, h: 100, s: 100, trim: Full, at: h.Stations(PressSail, 2*spec.minimum)}
+			w := Wind{Downwind: 180 + off, Strength: 2}
+			pressed, ordinary := s.drive(w), h.Speed(off)
+			if off <= spec.noGo {
+				if pressed != 0 {
+					t.Errorf("%s moved in irons", h)
+				}
+				continue
+			}
+			if pressed <= ordinary || pressed > 1.16*ordinary {
+				t.Errorf("%s at %.0f°: ordinary %.4f, pressed %.4f", h, off, ordinary, pressed)
+			}
+			t.Logf("%s %.0f° full %.3f pressed %.3f L/s", h, off, ordinary, pressed)
+			s.s, s.h = 50, 80
+			if !near(s.drive(w), pressed*.45*.9) {
+				t.Errorf("%s ignored damage at %.0f°", h, off)
+			}
+			s.s, s.h = 100, 100
+			s.at = h.Stations(PressSail, spec.minimum)
+			if !near(s.drive(w), ordinary) {
+				t.Errorf("%s set extra canvas on a minimum watch", h)
+			}
+			w.Strength = 0
+			if s.drive(w) != 0 {
+				t.Errorf("%s moved in a calm", h)
+			}
+		}
+	}
+}
+
+func TestFleeingWatch(t *testing.T) {
+	setup := duel(1)
+	setup.Ships[B].Flees = true
+	f := begin(t, setup)
+	v := f.View(B)
+	v.Range = 5
+	v.Foe.Position = v.You.Position.Add(Vec{Y: 5})
+	if escapeWatch(v) != PressSail {
+		t.Fatal("no extra canvas with the pursuer astern")
+	}
+	v.You.Duty = PressSail
+	v.Range = 3
+	if escapeWatch(v) != SailFirst {
+		t.Fatal("armed captain did not call back gun crews")
+	}
+	v.You.Ammo = Magazine{Limited: true}
+	if escapeWatch(v) != PressSail {
+		t.Fatal("empty ship called hands to useless guns")
+	}
+	v.You.S = 0
+	if escapeWatch(v) != SailFirst {
+		t.Fatal("tried to set lost sails")
+	}
+}

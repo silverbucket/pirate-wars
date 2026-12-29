@@ -35,16 +35,24 @@ func newCaptain(s Ship) captain {
 	c.style = style{shot: 8, rake: 5, exposed: 5, raked: 12, windward: 2, distance: 1, likes: 3, pinched: .1, further: 2}
 	switch {
 	case s.Boards:
-		c.awake, c.boards = true, true
-		c.style.likes, c.style.distance, c.style.exposed = .9, 4, 2
+		c.closeToBoard()
 	case s.Flees:
-		c.awake = true
-		c.style = style{flee: 4, exposed: 5, raked: 4, pinched: .1, further: 6}
+		c.run()
 	case s.Skill == 1:
 		// A green captain wants only to bring guns to bear.
 		c.style = style{shot: 4, distance: 1, likes: 2.5}
 	}
 	return c
+}
+
+func (c *captain) closeToBoard() {
+	c.awake, c.boards = true, true
+	c.style.likes, c.style.distance, c.style.exposed = .9, 4, 2
+}
+
+func (c *captain) run() {
+	c.awake, c.boards = true, false
+	c.style = style{flee: 4, exposed: 5, raked: 4, pinched: .1, further: 6}
 }
 
 const (
@@ -83,13 +91,26 @@ func (c *captain) decide(v View) Orders {
 		o.Cut = g.Mine && g.Fought > 0 && g.Attack < g.Defence
 		return o
 	}
-	for _, b := range []Battery{Port, Starboard} {
-		o.Fire[b] = c.style.wantsShot(v, b)
-		if c.awake {
-			o.Next[b] = c.wants(v)
+	if v.You.Ammo.Empty() {
+		// Stop chasing a firing angle. An able captain with a strong
+		// party can still take the deck. Traders keep running.
+		if c.canOverwhelm(v) {
+			c.closeToBoard()
+		} else {
+			c.run()
+		}
+	} else {
+		for _, b := range []Battery{Port, Starboard} {
+			o.Fire[b] = c.style.wantsShot(v, b)
+			if c.awake {
+				o.Next[b] = c.wants(v)
+			}
 		}
 	}
 	o.Crew = c.duty(v)
+	if c.style.flee > 0 && o.Crew == Steady && !v.You.Duty.Mends() {
+		o.Crew = escapeWatch(v)
+	}
 	if !c.awake || v.Step < c.next {
 		return o
 	}
@@ -105,6 +126,25 @@ func (c *captain) decide(v View) Orders {
 		o.Helm, o.Heading, o.Sail, o.Trim = c.style.course(v)
 	}
 	return o
+}
+
+// A fleeing captain can spend gun time on speed too. Keep the last
+// broadside available, then recall the crew before the next close pass.
+func escapeWatch(v View) Duty {
+	s := v.You
+	if s.Trim == Full && s.CanPressSail() {
+		if s.Ammo.Empty() {
+			return PressSail
+		}
+		if v.Range > FightingRange && (s.Duty == PressSail ||
+			v.Range > 4.5 && !v.Aim(Port).Ready() && !v.Aim(Starboard).Ready()) {
+			return PressSail
+		}
+	}
+	if s.Duty == PressSail {
+		return SailFirst
+	}
+	return Steady
 }
 
 // walled reports land between the ships or in the way of a hull.
@@ -205,10 +245,14 @@ func (c *captain) wants(v View) Shot {
 	return Round
 }
 
+func (c *captain) canOverwhelm(v View) bool {
+	return c.skill > 1 && c.style.flee == 0 && v.You.Led && v.You.Rebuff == 0 && v.Party() >= overwhelm*v.Foe.Defence()
+}
+
 // duty sends hands to repairs when the ship can't go on without them. A
 // green captain only thinks of it when dismasted.
 func (c *captain) duty(v View) Duty {
-	if c.skill > 1 && c.style.flee == 0 && v.You.Led && v.You.Rebuff == 0 && v.Party() >= overwhelm*v.Foe.Defence() {
+	if c.canOverwhelm(v) {
 		// Most captains only take the chance when a ship lies alongside. A
 		// pirate has the party ready on the way in.
 		ready := v.You

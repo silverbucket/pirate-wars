@@ -2,6 +2,21 @@ package battle
 
 import "math"
 
+// Magazine counts individual cannon discharges. The zero value keeps
+// older setups unlimited. Set Limited even when sailing with no rounds.
+type Magazine struct {
+	Limited bool
+	Rounds  int
+}
+
+func (m Magazine) Empty() bool { return m.Limited && m.Rounds == 0 }
+
+func (f *Fight) ammo(side Side) Magazine {
+	m := f.setup.Ships[side].Ammo
+	m.Rounds -= f.roundsUsed[side]
+	return m
+}
+
 // Battery is one side of a ship. Each loads and fires on its own.
 type Battery int
 
@@ -188,6 +203,11 @@ func (f *Fight) fire(orders [2]Orders) {
 			}
 			s.work[b], s.shot[b] = 0, s.next[b]
 			s.fired[b] = f.step + 1
+			// Loading commits time only. Spend the actual pieces at release,
+			// even if the target sails clear or strikes before impact.
+			if f.setup.Ships[side].Ammo.Limited {
+				f.roundsUsed[side] += sh.pieces
+			}
 			f.shots = append(f.shots, sh)
 			f.moment(Moment{Kind: Fire, Actor: side, At: s.pos, Battery: b, Shot: sh.shot, Range: a.Range, Pieces: sh.pieces, Rake: a.Rake})
 		}

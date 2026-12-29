@@ -49,6 +49,7 @@ type duel struct {
 	drift        rules.Vec // how far the camera has moved over the sea, in pixels
 	zoom         float64   // pixels to a tactical length
 	opening      int
+	stores       int // starting ammunition choice in practice
 	slow         bool
 	ranges       []float64 // recent distances, to tell who is gaining
 	rival        int       // which of the practice rivals she is
@@ -140,12 +141,20 @@ func practiceSetup(opening, rival int) rules.Setup {
 func (gs *GameState) beginDuel() { gs.openDuel(0, 0) }
 
 func (gs *GameState) openDuel(opening, rival int) {
-	fight, err := rules.New(practiceSetup(opening, rival))
+	stores := 0
+	if old := gs.duel; old != nil && !old.voyage {
+		stores = old.stores
+	}
+	setup := practiceSetup(opening, rival)
+	for side, rounds := range practiceAmmo[stores] {
+		setup.Ships[side].Ammo = rules.Magazine{Limited: true, Rounds: rounds}
+	}
+	fight, err := rules.New(setup)
 	if err != nil {
 		gs.setNotice("Practice duel unavailable")
 		return
 	}
-	d := newDuel(&duel{fight: fight, opening: opening, rival: rival, foe: rivals[rival]})
+	d := newDuel(&duel{fight: fight, opening: opening, rival: rival, foe: rivals[rival], stores: stores})
 	if old := gs.duel; old != nil && old.land != nil && slices.Equal(old.now.Sea.Rows, d.now.Sea.Rows) {
 		d.land = old.land // already painted
 	}
@@ -217,6 +226,11 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"Y"}, label: "Surrender", exec: func(*GameState) { d.yield() }},
 		quitItem(),
 	}
+	if d != nil {
+		if _, guarded := d.fight.Channel(); !guarded {
+			keys = append(keys, keyItem{key: []string{"C"}, label: "Press sail", exec: func(*GameState) { d.pressSail() }})
+		}
+	}
 	if d != nil && d.voyage {
 		return append(keys, keyItem{key: []string{"Enter"}, label: "Carry on", exec: func(gs *GameState) {
 			d.paused, d.asking = false, false
@@ -230,6 +244,10 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		{key: []string{"R"}, label: "Restart", exec: func(gs *GameState) { gs.openDuel(d.opening, d.rival) }},
 		{key: []string{"N"}, label: "Opening", exec: ashore(func(gs *GameState) { gs.openDuel((d.opening+1)%len(openings), d.rival) })},
 		{key: []string{"V"}, label: "Rival", exec: ashore(func(gs *GameState) { gs.openDuel(d.opening, (d.rival+1)%len(rivals)) })},
+		{key: []string{"L"}, label: "Ammunition", exec: ashore(func(gs *GameState) {
+			d.stores = (d.stores + 1) % len(practiceAmmo)
+			gs.openDuel(d.opening, d.rival)
+		})},
 		{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel},
 		{key: []string{"O"}, label: "Voyage battle", exec: ashore((*GameState).beginBattleVoyage)},
 		{key: []string{"M"}, label: "Mutiny", exec: ashore(func(gs *GameState) { gs.practiseBrawl(1) })},
@@ -269,7 +287,12 @@ func (d *duel) steer(heading float64) {
 	d.orders.Helm, d.orders.Heading = true, rules.Compass(heading)
 }
 
-func (d *duel) setTrim(t rules.Trim) { d.orders.Sail, d.orders.Trim = true, t }
+func (d *duel) setTrim(t rules.Trim) {
+	if t != rules.Full && d.duty() == rules.PressSail {
+		d.assign(rules.SailFirst)
+	}
+	d.orders.Sail, d.orders.Trim = true, t
+}
 
 // heading and trim are what the ship will answer to, counting orders not
 // yet carried out.
@@ -369,6 +392,8 @@ func (d *duel) trigger() {
 	case d.asking || d.fight.Done():
 	case d.paused:
 		d.paused = false
+	case d.now.You.Ammo.Empty():
+		d.refuse(d.emptyAdvice())
 	case d.faces(rules.Port):
 		d.fire(rules.Port)
 	case d.faces(rules.Starboard):
@@ -392,6 +417,10 @@ func (d *duel) faces(b rules.Battery) bool {
 // draws whatever else is loaded and starts over, which costs the wait.
 func (d *duel) choose(k rules.Shot) {
 	if d.fight.Done() {
+		return
+	}
+	if d.now.You.Ammo.Empty() {
+		d.refuse(d.emptyAdvice())
 		return
 	}
 	loaded := d.now.You.Shot
@@ -431,6 +460,10 @@ func (d *duel) nextShot() rules.Shot {
 
 // assign tells the crew what to see to first, and says what it will cost.
 func (d *duel) assign(duty rules.Duty) {
+	if duty == rules.GunsFirst && d.now.You.Ammo.Empty() {
+		d.refuse(d.emptyAdvice())
+		return
+	}
 	if d.fight.Done() || d.duty() == duty {
 		return
 	}
@@ -439,6 +472,11 @@ func (d *duel) assign(duty rules.Duty) {
 		return
 	}
 	d.orders.Crew = duty
+	if duty == rules.PressSail {
+		d.orders.Fire = [2]bool{}
+		d.refuse("All hands to the sails. Your guns fall silent. Press C again to call the crew back.")
+		return
+	}
 	if duty == rules.BoardHer {
 		d.refusal = duelEffect{} // the boarding advice stays up until cancelled
 		return
@@ -447,7 +485,8 @@ func (d *duel) assign(duty rules.Duty) {
 	say := map[rules.Duty]string{rules.SailFirst: "Hands to the sails first.", rules.GunsFirst: "Hands to the guns first.",
 		rules.MendHull: "Mending the hull.", rules.MendSails: "Mending the sails."}[duty]
 	at, full := you.Hull.Stations(duty, you.Crew), you.Hull.Stations(rules.SailFirst, 1000)
-	slow, late := at[rules.Sails] < full[rules.Sails], at[rules.Guns] < full[rules.Guns]
+	slow := at[rules.Sails] < full[rules.Sails]
+	late := !you.Ammo.Empty() && at[rules.Guns] < full[rules.Guns]
 	switch {
 	case slow && late:
 		say += " You'll sail and load slower."
@@ -455,7 +494,7 @@ func (d *duel) assign(duty rules.Duty) {
 		say += " You'll sail slower."
 	case late:
 		say += " Your guns load slower."
-	case !duty.Mends():
+	case !duty.Mends() && !you.Ammo.Empty():
 		say = "You have hands enough for sails and guns."
 	}
 	d.refuse(say)
@@ -489,6 +528,8 @@ func (d *duel) odds() string {
 		return "You're a little stronger."
 	case attack == defence:
 		return "Even fight."
+	case d.now.You.Ammo.Empty():
+		return "They're stronger. You can still break off."
 	}
 	return "They're stronger. Try grape (6) first."
 }
@@ -515,10 +556,16 @@ func (d *duel) lay() string {
 		return fmt.Sprintf("Hold her there! Hooks catch in %.1f s.", (1-v.You.Alongside)*rules.BoardSeconds)
 	case rules.NoParty:
 		if v.You.Crew < v.You.Hull.BoardHands() {
+			if v.You.Ammo.Empty() {
+				return "Too few hands can board. Press B to call them back and sail clear."
+			}
 			return "Too few hands left to board. Press B to man your guns again."
 		}
 		return "Boarders to the rail. Sail parallel with her in gold and match her speed."
 	case rules.NoLeader:
+		if v.You.Ammo.Empty() {
+			return "No one can lead. Press B to call the party back and sail clear."
+		}
 		return "No one fit to lead. Press B to man your guns again."
 	case rules.Rebuffed:
 		return fmt.Sprintf("Your boarders need %.0f s before they can try again.", math.Ceil(v.You.Rebuff))
@@ -536,6 +583,9 @@ func (d *duel) lay() string {
 			return "You're passing her. Press 2 or 3 to slow down."
 		case v.You.Trim != rules.Full:
 			return "She's passing you. Press 1 for full sail."
+		}
+		if v.You.Ammo.Empty() {
+			return "She's too fast for you. Cut across her course or break off."
 		}
 		return "She's too fast for you. Press B to man your guns, then tear her sails with chain (5)."
 	}
@@ -604,7 +654,11 @@ func (d *duel) fire(b rules.Battery) {
 	if d.fight.Done() {
 		return
 	}
-	if d.now.Aim(b).Ready() && d.duty() != rules.BoardHer {
+	if d.now.You.Ammo.Empty() {
+		d.refuse(d.emptyAdvice())
+		return
+	}
+	if d.now.Aim(b).Ready() && d.duty() != rules.BoardHer && d.duty() != rules.PressSail {
 		d.orders.Fire[b] = true
 		return
 	}
@@ -619,11 +673,15 @@ func (d *duel) refuse(why string) {
 func (d *duel) blocked(b rules.Battery) string {
 	a := d.now.Aim(b)
 	switch {
+	case d.now.You.Ammo.Empty():
+		return "No ammunition"
 	case d.now.Grapple.On:
 		return "Locked together"
 	case d.duty() == rules.BoardHer:
 		return "Gunners at the rail"
-	case d.now.You.Boarding || a.Guns == 0 && d.now.You.Walking[rules.Guns] > 0:
+	case d.duty() == rules.PressSail:
+		return "All hands at sails"
+	case d.now.You.Boarding || d.now.You.Duty == rules.PressSail || a.Guns == 0 && d.now.You.Walking[rules.Guns] > 0:
 		return "Gunners returning"
 	case a.Guns == 0:
 		return "No guns left"
@@ -801,6 +859,7 @@ func (d *duel) advice() string {
 		ready = starboard
 	}
 	turn := d.bringToBear()
+	chase := d.chaseAdvice()
 	flees, whole := d.foe.flees, v.Foe.S > 50
 	loaded := func(s rules.ShipView) bool { return s.Load[0] >= 1 || s.Load[1] >= 1 }
 	switch {
@@ -808,14 +867,23 @@ func (d *duel) advice() string {
 		return "She's sending a party to board you. Turn away from her!"
 	case v.You.S == 0 && v.You.Kits > 0 && !d.duty().Mends():
 		return "Dismasted! Press 9 to send hands to repairs."
+	case v.You.S > 0 && d.trim() == rules.Furled && v.You.Speed < rules.FurledHelmSpeed && v.You.Stuck == 0 && d.duty() != rules.BoardHer:
+		if v.Step == 0 {
+			if d.foe.boards {
+				return "She means to board you. Press 1 to make sail and Space to start."
+			}
+			return "Set sail with 1 or 2 to steer. Press Space to start."
+		}
+		return "You're too slow to steer with sails furled. Press 2 to turn or 1 to give chase."
+	case v.You.Ammo.Empty() && d.duty() != rules.BoardHer:
+		if warning := d.hazard(); warning != "" {
+			return warning
+		}
+		return d.emptyAdvice()
 	case v.You.S == 0 && d.duty() == rules.MendSails:
 		return "The crew are rigging a jury sail. Keep the guns ready."
 	case v.You.S == 0:
 		return "Adrift. Fire when she crosses your guns or board alongside."
-	case v.Step == 0 && d.trim() == rules.Furled && d.foe.boards:
-		return "She means to board you. Press 1 to make sail and Space to start."
-	case v.Step == 0 && d.trim() == rules.Furled:
-		return "Press 1 to make sail. Turn with A or D and press Space to start."
 	case v.Step == 0 && d.foe.boards && d.duty() != rules.BoardHer:
 		return "She means to board you. Keep off her sides and rake her from behind."
 	case v.Step == 0 && d.voyage && d.duty() != rules.BoardHer: // before any shoal, since most fights start on one
@@ -830,15 +898,22 @@ func (d *duel) advice() string {
 		return "She can't see you. Get four lengths off to slip away, or wait for her."
 	case d.duty() == rules.BoardHer:
 		return d.lay()
+	case d.duty() == rules.PressSail:
+		if chase != "" {
+			return chase
+		}
+		return "You're pressing sail. Press C again to man the guns before you turn to fire."
 	case v.You.Boarding || v.You.Pieces() == 0 && v.You.Walking[rules.Guns] > 0:
 		return "Your gunners are going back to the guns. Keep out of the red water."
 	case v.You.Pieces() == 0:
 		return "None of your guns will fire. Get away from her, or surrender with Y."
 
 	case d.trim() == rules.Furled:
-		return "Your sails are furled. Press 1 for full sail."
+		return "You're coasting. Turn now or set half sail with 2 to keep steering."
 	case port.Ready() && port.Rake == rules.SternRake, starboard.Ready() && starboard.Rake == rules.SternRake:
 		return "Her stern is open. Fire with Space!"
+	case v.You.Ammo.Limited && v.You.Ammo.Rounds <= 2*v.You.WorkingGuns() && ready.Ready() && ready.Shot == rules.Round && ready.Range > rules.RakeRange:
+		return "Save your shot. Close to three lengths and fire up her stern in the green water."
 	case v.Step == 0 && len(v.Sea.Rows) > 0 && !flees && !d.voyage:
 		return "Get behind an island to slip away. The pale shallows are safe for you at half sail (2)."
 	case v.Step == 0 && flees:
@@ -853,6 +928,8 @@ func (d *duel) advice() string {
 		return "Her loaded guns bear on you. Turn out of the red."
 	case v.Clear > 0:
 		return "You're losing touch with her. Turn back if you want this fight."
+	case d.duty() == rules.SailFirst && chase != "":
+		return chase
 	case v.Foe.S <= 50 && d.nextShot() == rules.Chain:
 		return "Her rig is torn. Sail clear or load round (4) and cross her stern."
 	case v.Foe.S == 0 && !ready.Ready():
@@ -860,7 +937,7 @@ func (d *duel) advice() string {
 	case ready.Ready() && ready.Shot != rules.Round:
 		return "Fire " + strings.ToLower(shotNames[ready.Shot]) + " with Space. " + shotTactics[ready.Shot]
 	case flees && whole && v.Range > 2 && d.nextShot() != rules.Chain:
-		return "She's faster than you. Press 5 for chain and slow her down."
+		return "She's trying to get away. Press 5 for chain to slow her down."
 	case flees && whole && !port.Ready() && !starboard.Ready():
 		return "Go after her. Bring a side round within four lengths and use the chain."
 	case v.Range < 3 && v.You.Rebuff == 0 && v.You.Led && v.You.Crew >= v.You.Hull.BoardHands() && v.Party() >= 1.1*v.Foe.Defence():
@@ -887,7 +964,7 @@ func (d *duel) hazard() string {
 	if v.You.Stuck > 0 {
 		return fmt.Sprintf("You're aground. She'll float off in %.0f s.", math.Ceil(v.You.Stuck))
 	}
-	track, h := v.Track(d.heading(), d.trim(), 40)
+	track, h := d.courseTrack(40)
 	switch {
 	case v.You.Ashore && track[len(track)-1].Distance(v.You.Position) > .6:
 		return "Coming off the land."
