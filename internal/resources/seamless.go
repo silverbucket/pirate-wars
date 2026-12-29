@@ -231,33 +231,39 @@ func fbm2(wx, wy, scale float64) float64 {
 
 // sampleWrap samples a 64×64 seamless texture continuously in world pixel space.
 func sampleWrap(tex *image.RGBA, wx, wy int) color.RGBA {
-	sx := ((wx % TileSize) + TileSize) % TileSize
-	sy := ((wy % TileSize) + TileSize) % TileSize
-	return tex.RGBAAt(sx, sy)
+	i := (wy&(TileSize-1))*tex.Stride + (wx&(TileSize-1))*4
+	p := tex.Pix[i : i+4 : i+4]
+	return color.RGBA{R: p[0], G: p[1], B: p[2], A: p[3]}
 }
 
 // sampleAperiodic eliminates 64px wallpaper repetition completely by combining
 // two domain-warped, phase-offset samples of a seamless base tile across smooth
-// multi-tile noise patches in continuous world coordinates.
-func sampleAperiodic(tex *image.RGBA, wx, wy int, warpAmp float64, transposeSecond bool) color.RGBA {
-	fx, fy := float64(wx), float64(wy)
-	dx1 := int(math.Round(warpAmp * fbm2(fx+17.3, fy+41.7, 94.0)))
-	dy1 := int(math.Round(warpAmp * fbm2(fx+103.1, fy+67.9, 94.0)))
-	p1 := sampleWrap(tex, wx+dx1, wy+dy1)
-
-	var sx2, sy2 int
+// multi-tile noise patches in continuous world coordinates. x and y are pixels
+// of the tile.
+func (n *tileNoise) sampleAperiodic(tex *image.RGBA, x, y int, warpAmp float64, transposeSecond bool) color.RGBA {
+	wx, wy := n.baseX+x, n.baseY+y
+	mask := smoothstep(-0.32, 0.32, n.at(noiseWarpMask, x, y))
+	var dx1, dy1 int
+	if mask < 1 || transposeSecond {
+		dx1 = int(math.Round(warpAmp * n.at(noiseWarpX1, x, y)))
+		dy1 = int(math.Round(warpAmp * n.at(noiseWarpY1, x, y)))
+	}
+	var p1, p2 color.RGBA
+	if mask < 1 {
+		p1 = sampleWrap(tex, wx+dx1, wy+dy1)
+	}
+	if mask <= 0 {
+		return p1
+	}
 	if transposeSecond {
-		sx2 = wy + 29 - dy1
-		sy2 = wx + 17 + dx1
+		p2 = sampleWrap(tex, wy+29-dy1, wx+17+dx1)
 	} else {
 		// Incommensurate diagonal offset keeps horizontal wave crests oriented
 		// naturally while breaking every 64px vertical/horizontal lattice line.
-		sx2 = wx + 37 + int(math.Round(warpAmp*1.1*fbm2(fx+211.5, fy+83.2, 82.0)))
-		sy2 = wy + 23 + int(math.Round(warpAmp*0.9*fbm2(fx+59.4, fy+173.8, 82.0)))
+		p2 = sampleWrap(tex,
+			wx+37+int(math.Round(warpAmp*1.1*n.at(noiseWarpX2, x, y))),
+			wy+23+int(math.Round(warpAmp*0.9*n.at(noiseWarpY2, x, y))))
 	}
-	p2 := sampleWrap(tex, sx2, sy2)
-
-	mask := smoothstep(-0.32, 0.32, fbm2(fx+313.7, fy+197.3, 108.0))
 	return lerpRGBA(p1, p2, mask)
 }
 
@@ -302,8 +308,8 @@ func shoreLandWeight(tt common.TerrainType) float64 {
 	}
 }
 
-func evalShoreField(landGrid [3][3]float64, wx, wy int, u, v, surfPhase float64) float64 {
-	return cornerInterp(landGrid, u, v) + 0.18*fbm2(float64(wx), float64(wy), 38.0) + surfPhase
+func (n *tileNoise) evalShoreField(landGrid *[3][3]float64, x, y int, u, v, surfPhase float64) float64 {
+	return cornerInterp(landGrid, u, v) + 0.18*n.at(noiseShore, x, y) + surfPhase
 }
 
 // mixHash provides a strong avalanche 32-bit mix of (cx, cy) so neighbouring
@@ -321,7 +327,7 @@ func mixHash(cx, cy int) uint32 {
 // bsplineInterp evaluates a C1-continuous biquadratic B-spline over a 3×3 cell
 // neighborhood. Both value AND analytical first derivatives (du, dv) match
 // identically across every 64px tile border (zero slope discontinuity).
-func bsplineInterp(vals [3][3]float64, u, v float64) (val, du, dv float64) {
+func bsplineInterp(vals *[3][3]float64, u, v float64) (val, du, dv float64) {
 	wu := [3]float64{0.5 * (1 - u) * (1 - u), 0.5 + u*(1-u), 0.5 * u * u}
 	wv := [3]float64{0.5 * (1 - v) * (1 - v), 0.5 + v*(1-v), 0.5 * v * v}
 	dwu := [3]float64{-(1 - u), 1 - 2*u, u}
@@ -340,14 +346,14 @@ func bsplineInterp(vals [3][3]float64, u, v float64) (val, du, dv float64) {
 // evalHighlandElevAndSlope returns C1-continuous world-space elevation AND
 // NW->SE directional slope over a 3×3 Highland neighborhood, eliminating all
 // 64px slope seams across tile boundaries.
-func evalHighlandElevAndSlope(hillGrid [3][3]float64, wx, wy int, u, v float64) (elev, slope float64) {
+func (n *tileNoise) evalHighlandElevAndSlope(hillGrid *[3][3]float64, x, y int, u, v float64) (elev, slope float64) {
 	base, du, dv := bsplineInterp(hillGrid, u, v)
 	fade := smoothstep(0.0, 0.30, base)
-	ridge := func(x, y float64) float64 {
-		return 0.24*fbm2(x, y, 56.0) + 0.12*(1.0-math.Abs(fbm2(x+137.0, y+89.0, 36.0)))
+	ridge := func(broad, fold noiseID) float64 {
+		return 0.24*n.at(broad, x, y) + 0.12*(1.0-math.Abs(n.at(fold, x, y)))
 	}
-	rHere := ridge(float64(wx), float64(wy))
-	rNW := ridge(float64(wx-6), float64(wy-6))
+	rHere := ridge(noiseRidge, noiseRidgeFold)
+	rNW := ridge(noiseRidgeNW, noiseRidgeFoldNW)
 	elev = base + fade*rHere
 	// Analytical C1 base step over 6px (6/64 of a tile) + continuous world-space noise step.
 	step := 6.0 / float64(TileSize)
@@ -369,7 +375,7 @@ func grassPresenceScalar(tt common.TerrainType) float64 {
 // cornerInterp computes a C0-continuous dual-grid bilinear value across a 64×64
 // cell from its 3×3 neighborhood scalar values, guaranteeing exact continuity
 // across every cell edge and corner.
-func cornerInterp(vals [3][3]float64, u, v float64) float64 {
+func cornerInterp(vals *[3][3]float64, u, v float64) float64 {
 	c00 := 0.25 * (vals[0][0] + vals[1][0] + vals[0][1] + vals[1][1])
 	c10 := 0.25 * (vals[1][0] + vals[2][0] + vals[1][1] + vals[2][1])
 	c01 := 0.25 * (vals[0][1] + vals[1][1] + vals[0][2] + vals[1][2])
@@ -382,24 +388,24 @@ func cornerInterp(vals [3][3]float64, u, v float64) float64 {
 // sampleLandGround evaluates the unified grass/beach ground pixel + rolling
 // sunlit meadow modulation identically across Beach, Lowland, Highland, Rock,
 // Peak, and Town cells — guaranteeing zero straight vertical/horizontal seams.
-func sampleLandGround(grassGrid [3][3]float64, hasGrassContrast bool, isGrassCenter bool, wx, wy int, u, v float64, grassTex, beachTex *image.RGBA) color.RGBA {
+func (n *tileNoise) sampleLandGround(grassGrid *[3][3]float64, hasGrassContrast bool, isGrassCenter bool, x, y int, u, v float64, grassTex, beachTex *image.RGBA) color.RGBA {
 	var p color.RGBA
 	if hasGrassContrast {
-		gf := cornerInterp(grassGrid, u, v) + 0.26*fbm2(float64(wx), float64(wy), 38.0)
-		t := smoothstep(0.36, 0.64, gf+bayer2x2[wy&1][wx&1]*0.12)
+		gf := cornerInterp(grassGrid, u, v) + 0.26*n.at(noiseShore, x, y)
+		t := smoothstep(0.36, 0.64, gf+bayer2x2[y&1][x&1]*0.12)
 		p = lerpRGBA(
-			sampleAperiodic(beachTex, wx, wy, 10.0, true),
-			sampleAperiodic(grassTex, wx, wy, 12.0, true),
+			n.sampleAperiodic(beachTex, x, y, 10.0, true),
+			n.sampleAperiodic(grassTex, x, y, 12.0, true),
 			t,
 		)
 	} else if isGrassCenter {
-		p = sampleAperiodic(grassTex, wx, wy, 12.0, true)
+		p = n.sampleAperiodic(grassTex, x, y, 12.0, true)
 	} else {
-		p = sampleAperiodic(beachTex, wx, wy, 10.0, true)
+		p = n.sampleAperiodic(beachTex, x, y, 10.0, true)
 	}
 
 	// Shared sunlit meadow/dune shading across ~2 tiles.
-	meadowLight := fbm2(float64(wx), float64(wy), 132.0) * 10.5
+	meadowLight := n.at(noiseMeadow, x, y) * 10.5
 	return color.RGBA{
 		R: clampByte(float64(p.R) + meadowLight*0.85),
 		G: clampByte(float64(p.G) + meadowLight),
@@ -461,51 +467,49 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	foamWash := color.RGBA{R: 162, G: 214, B: 224, A: 255}
 	wetSand := color.RGBA{R: 186, G: 158, B: 108, A: 255}
 
-	baseX, baseY := cx*TileSize, cy*TileSize
+	n := noiseFor(cx, cy)
 	for y := 0; y < TileSize; y++ {
-		wy := baseY + y
 		v := (float64(y) + 0.5) / float64(TileSize)
 		for x := 0; x < TileSize; x++ {
-			wx := baseX + x
 			u := (float64(x) + 0.5) / float64(TileSize)
 
 			// Broad sunlit ocean swell light across ~2.5 tiles.
-			swell := fbm2(float64(wx), float64(wy), 150.0)
+			swell := n.at(noiseSwell, x, y)
 
 			var p color.RGBA
 			if uniform {
 				switch centerTT {
 				case common.TerrainTypeDeepWater:
-					p = sampleAperiodic(deepTex, wx, wy, 15.0, false)
+					p = n.sampleAperiodic(deepTex, x, y, 15.0, false)
 				case common.TerrainTypeOpenWater:
-					p = sampleAperiodic(openTex, wx, wy, 14.0, false)
+					p = n.sampleAperiodic(openTex, x, y, 14.0, false)
 				default:
-					p = sampleAperiodic(shallowTex, wx, wy, 11.0, false)
+					p = n.sampleAperiodic(shallowTex, x, y, 11.0, false)
 				}
 			} else {
-				d := cornerInterp(depthGrid, u, v) + 0.34*fbm2(float64(wx), float64(wy), 58.0)
+				d := cornerInterp(&depthGrid, u, v) + 0.34*n.at(noiseDepth, x, y)
 				dith := bayer2x2[y&1][x&1] * 0.14
 				switch {
 				case d <= 0.25:
-					p = sampleAperiodic(shallowTex, wx, wy, 11.0, false)
+					p = n.sampleAperiodic(shallowTex, x, y, 11.0, false)
 				case d < 0.78:
 					t := smoothstep(0.25, 0.78, d+dith)
 					p = lerpRGBA(
-						sampleAperiodic(shallowTex, wx, wy, 11.0, false),
-						sampleAperiodic(openTex, wx, wy, 14.0, false),
+						n.sampleAperiodic(shallowTex, x, y, 11.0, false),
+						n.sampleAperiodic(openTex, x, y, 14.0, false),
 						t,
 					)
 				case d <= 1.24:
-					p = sampleAperiodic(openTex, wx, wy, 14.0, false)
+					p = n.sampleAperiodic(openTex, x, y, 14.0, false)
 				case d < 1.76:
 					t := smoothstep(1.24, 1.76, d+dith)
 					p = lerpRGBA(
-						sampleAperiodic(openTex, wx, wy, 14.0, false),
-						sampleAperiodic(deepTex, wx, wy, 15.0, false),
+						n.sampleAperiodic(openTex, x, y, 14.0, false),
+						n.sampleAperiodic(deepTex, x, y, 15.0, false),
 						t,
 					)
 				default:
-					p = sampleAperiodic(deepTex, wx, wy, 15.0, false)
+					p = n.sampleAperiodic(deepTex, x, y, 15.0, false)
 				}
 			}
 
@@ -521,14 +525,14 @@ func renderWaterCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// color as renderLandCell — guarantees zero edge discontinuities on
 			// Beach coasts, Lowland coasts, and seawall joins alike.
 			if hasLandNeighbor {
-				lf := evalShoreField(landGrid, wx, wy, u, v, surfPhase)
+				lf := n.evalShoreField(&landGrid, x, y, u, v, surfPhase)
 				switch {
 				case lf >= 0.61:
-					p = sampleLandGround(grassGrid, hasGrassContrast, false, wx, wy, u, v, grassTex, beachTex)
+					p = n.sampleLandGround(&grassGrid, hasGrassContrast, false, x, y, u, v, grassTex, beachTex)
 				case lf >= 0.54:
 					t := smoothstep(0.54, 0.61, lf)
-					sandP := sampleAperiodic(beachTex, wx, wy, 10.0, true)
-					landP := sampleLandGround(grassGrid, hasGrassContrast, false, wx, wy, u, v, grassTex, beachTex)
+					sandP := n.sampleAperiodic(beachTex, x, y, 10.0, true)
+					landP := n.sampleLandGround(&grassGrid, hasGrassContrast, false, x, y, u, v, grassTex, beachTex)
 					wet := lerpRGBA(wetSand, sandP, t)
 					p = lerpRGBA(wet, landP, t*0.55)
 				case lf >= 0.49:
@@ -609,22 +613,20 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 	rockMid := color.RGBA{R: 118, G: 120, B: 114, A: 255}
 	rockShade := color.RGBA{R: 68, G: 74, B: 74, A: 255}
 
-	baseX, baseY := cx*TileSize, cy*TileSize
+	n := noiseFor(cx, cy)
 	for y := 0; y < TileSize; y++ {
-		wy := baseY + y
 		v := (float64(y) + 0.5) / float64(TileSize)
 		for x := 0; x < TileSize; x++ {
-			wx := baseX + x
 			u := (float64(x) + 0.5) / float64(TileSize)
 
 			// 1. Unified grass/beach ground pixel.
-			landP := sampleLandGround(grassGrid, hasGrassContrast, centerGrass > 0.5, wx, wy, u, v, grassTex, beachTex)
+			landP := n.sampleLandGround(&grassGrid, hasGrassContrast, centerGrass > 0.5, x, y, u, v, grassTex, beachTex)
 
 			// 2. C1-continuous world-space Highland relief via biquadratic B-spline:
 			// both height and analytical NW->SE slope match seamlessly across every
 			// 64px tile border (zero straight lighting seams).
 			if hasHillPresence {
-				hf, slope := evalHighlandElevAndSlope(hillGrid, wx, wy, u, v)
+				hf, slope := n.evalHighlandElevAndSlope(&hillGrid, x, y, u, v)
 				if hf > 0.34 {
 					elev := smoothstep(0.34, 0.72, hf)
 					switch {
@@ -651,13 +653,13 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// 3. Sculpted C1-continuous granite mountain crags for Rock/Peak using
 			// biquadratic B-spline + broad directional light/shadow cliff masses.
 			if hasRockPresence {
-				rBase, rdu, rdv := bsplineInterp(rockGrid, u, v)
+				rBase, rdu, rdv := bsplineInterp(&rockGrid, u, v)
 				rFade := smoothstep(0.0, 0.30, rBase)
-				cragNoise := func(x, y float64) float64 {
-					return 0.24*fbm2(x+19.0, y+31.0, 42.0) + 0.10*(1.0-math.Abs(fbm2(x, y, 22.0)))
+				cragNoise := func(broad, fold noiseID) float64 {
+					return 0.24*n.at(broad, x, y) + 0.10*(1.0-math.Abs(n.at(fold, x, y)))
 				}
-				cnHere := cragNoise(float64(wx), float64(wy))
-				cnNW := cragNoise(float64(wx-6), float64(wy-6))
+				cnHere := cragNoise(noiseCrag, noiseCragFold)
+				cnNW := cragNoise(noiseCragNW, noiseCragFoldNW)
 				rf := rBase + rFade*cnHere
 				if rf > 0.42 {
 					rSlope := (rdu+rdv)*(6.0/float64(TileSize)) + rFade*(cnHere-cnNW)
@@ -681,7 +683,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			// so foam NEVER appears on dry meadow against a town wall while keeping
 			// every shared Land<->Water border bit-for-bit C0-continuous.
 			if hasWaterNeighbor {
-				lf := evalShoreField(landGrid, wx, wy, u, v, surfPhase)
+				lf := n.evalShoreField(&landGrid, x, y, u, v, surfPhase)
 				var townBoost float64
 				if townW {
 					fade := 1.0
@@ -727,8 +729,8 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 
 				switch {
 				case lf < 0.44:
-					wp := sampleAperiodic(shallowTex, wx, wy, 11.0, false)
-					swell := fbm2(float64(wx), float64(wy), 150.0) * 8.5
+					wp := n.sampleAperiodic(shallowTex, x, y, 11.0, false)
+					swell := n.at(noiseSwell, x, y) * 8.5
 					wp = color.RGBA{
 						R: clampByte(float64(wp.R) + swell*0.70),
 						G: clampByte(float64(wp.G) + swell*0.95),
@@ -739,8 +741,8 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 					continue
 				case lf < 0.49:
 					t := smoothstep(0.44, 0.49, lf)
-					wp := sampleAperiodic(shallowTex, wx, wy, 11.0, false)
-					swell := fbm2(float64(wx), float64(wy), 150.0) * 8.5
+					wp := n.sampleAperiodic(shallowTex, x, y, 11.0, false)
+					swell := n.at(noiseSwell, x, y) * 8.5
 					wp = color.RGBA{
 						R: clampByte(float64(wp.R) + swell*0.70),
 						G: clampByte(float64(wp.G) + swell*0.95),
@@ -755,7 +757,7 @@ func renderLandCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 					continue
 				case lf < 0.61:
 					t := smoothstep(0.54, 0.61, lf)
-					sandP := sampleAperiodic(beachTex, wx, wy, 10.0, true)
+					sandP := n.sampleAperiodic(beachTex, x, y, 10.0, true)
 					wet := lerpRGBA(wetSand, sandP, t)
 					img.SetRGBA(x, y, lerpRGBA(wet, landP, t*0.55))
 					continue
@@ -997,14 +999,12 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 			}
 		}
 	}
-	baseX, baseY := cx*TileSize, cy*TileSize
+	n := noiseFor(cx, cy)
 	for y := 0; y < TileSize; y++ {
-		wy := baseY + y
 		v := (float64(y) + 0.5) / float64(TileSize)
 		for x := 0; x < TileSize; x++ {
-			wx := baseX + x
 			u := (float64(x) + 0.5) / float64(TileSize)
-			img.SetRGBA(x, y, sampleLandGround(grassGrid, hasGrassContrast, true, wx, wy, u, v, grassTex, beachTex))
+			img.SetRGBA(x, y, n.sampleLandGround(&grassGrid, hasGrassContrast, true, x, y, u, v, grassTex, beachTex))
 		}
 	}
 
@@ -1026,7 +1026,7 @@ func renderTownCell(cx, cy, waveFrame int, g CellGrid3x3) *image.RGBA {
 		for y := max(0, y0); y < min(TileSize, y1); y++ {
 			for x := max(0, x0); x < min(TileSize, x1); x++ {
 				c := cobble
-				if ((baseX+x)/4+(baseY+y)/4)%2 == 0 {
+				if ((n.baseX+x)/4+(n.baseY+y)/4)%2 == 0 {
 					c = cobbleDark
 				}
 				// Soft feathered lane edges
@@ -1303,7 +1303,7 @@ func drawMarketStall(img *image.RGBA, x0, y0, w, h int, stripe color.RGBA) {
 		for x := x0; x < x0+w; x++ {
 			if x == x0 || x == x0+w-1 || y == y0 || y == y0+h-1 {
 				img.SetRGBA(x, y, outline)
-			} else if ((x - x0) / 3) % 2 == 0 {
+			} else if ((x-x0)/3)%2 == 0 {
 				img.SetRGBA(x, y, stripe)
 			} else {
 				img.SetRGBA(x, y, cream)
