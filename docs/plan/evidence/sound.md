@@ -4,7 +4,7 @@
 
 ## How it works
 
-`sound.go` looks at the voyage after each update and picks one song, one bed (sea, harbour or tavern) and the single sounds that belong there. All of them play together and fade over about a second. The rules never call it.
+`sound.go` looks at the voyage after each update and picks a song, an optional bed (sea, harbour or tavern) and the single sounds that belong there. The loops fade over about a second. The rules never call it.
 
 - **F2** opens Options, then **U** for music and **E** for effects: Full, Medium, Low, Off ([screenshot](sound-options.webp)). With both off at the start, no sound device is opened. `-mute` does the same for one run.
 - Menus that open anywhere keep the sound of the place behind them. Pausing drops the music to 40%. The game is silent while another window is in front.
@@ -31,3 +31,11 @@
 - The victory, defeat, treasure and retirement songs, and chain and grape shot, have been tested in code but not in scripted play.
 - Sound in a browser, and frame rate there while it plays. Linux and Windows with sound, and the restart when a sound device fails.
 - Still to do from BD-4: captions, hits and splashes, and lowering the music under a turning-point line.
+
+## Town visits, 29 December 2026
+
+The owner found the sea too loud on arrival. After hearing the quieter mix, they liked the five new tunes and asked to cut the waves entirely. Only gulls accompany the town tunes. The harbour loop and breakers still play at retirement.
+
+On seed 42, scripted play with sound logged the pirate tune at Santa Luz through the merchant and shipwright pages. Clicking into the tavern brought up the jig and crowd. Escape restored the town tune, then the sailing music and sea. Placing the ship alongside Port Ember, Coral Gate, Rum Harbour and Crown Reef and pressing Enter started the French, English, Dutch and Spanish tunes respectively.
+
+All five loops passed the decoder and level checks. In a repeat visit to Santa Luz with a swell already playing, its gain fell from 0.36 before docking to zero by the next check 1.3 seconds later. The town tune was the only loop playing on the quay.
