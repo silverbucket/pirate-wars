@@ -42,6 +42,18 @@ func (gs *GameState) duelButtons() []button {
 			r = duelHelm(-1)
 		case "Starboard":
 			r, shown = duelHelm(1), "Stbd (D)"
+		case "Press sail":
+			if d.asking || d.fight.Done() || d.now.Grapple.On {
+				continue
+			}
+			r = image.Rect(12, 504, 212, 538)
+			if d.duty() == rules.PressSail {
+				shown, style = "Normal sail (C)", btnSuccess
+			} else if !d.now.You.CanPressSail() {
+				continue
+			} else {
+				shown = "Press sail · " + battleSpeed(d.steadySpeed(rules.Full, rules.PressSail)) + " (C)"
+			}
 		case "Full sail", "Half sail", "Furl":
 			i := int(rules.Full) - map[string]int{"Full sail": 2, "Half sail": 1, "Furl": 0}[item.label]
 			r = image.Rect(466+i*118, 687, 578+i*118, 715)
@@ -49,6 +61,9 @@ func (gs *GameState) duelButtons() []button {
 				style = btnSuccess
 			}
 		case "Round", "Chain", "Grape":
+			if d.now.You.Ammo.Empty() {
+				continue
+			}
 			i := map[string]int{"Round": 0, "Chain": 1, "Grape": 2}[item.label]
 			r = image.Rect(466+i*118, 720, 578+i*118, 748)
 			if d.nextShot() == rules.Round+rules.Shot(i) {
@@ -103,7 +118,7 @@ func (gs *GameState) duelButtons() []button {
 				}
 				r = gateContinue(crossingPanel)
 			}
-		case "Opening", "Rival", "Voyage battle", "Mutiny", "Tavern", "Boarding fight":
+		case "Opening", "Rival", "Ammunition", "Voyage battle", "Mutiny", "Tavern", "Boarding fight":
 			if d.underway() {
 				continue
 			}
@@ -113,6 +128,8 @@ func (gs *GameState) duelButtons() []button {
 				r, shown = image.Rect(12, 206, 212, 240), openings[d.opening].name+" (N)"
 			case "Rival":
 				r, shown = image.Rect(12, 248, 212, 282), d.foe.name+" (V)"
+			case "Ammunition":
+				r, shown = image.Rect(12, 458, 212, 492), fmt.Sprintf("Ammo · %d rounds (L)", d.now.You.Ammo.Rounds)
 			case "Mutiny":
 				r, shown = image.Rect(12, 332, 212, 366), "Practice mutiny (M)"
 			case "Boarding fight":
@@ -203,6 +220,9 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 	d.drawShots(water, t, look.Reduced)
 	d.drawEffects(water, look.Reduced)
 	d.drawCompass(water, image.Pt(92, 96))
+	if !guarded && d.paused && !d.asking && !d.fight.Done() && !d.now.Grapple.On && (d.relief == nil || d.now.Step > 0) {
+		d.drawSailGuide(water)
+	}
 	if d.relief != nil && !d.fight.Done() && !d.asking && !d.now.Grapple.On && (!d.paused || d.now.Step == 0) {
 		d.drawRelief(water, look.Reduced)
 	}
@@ -211,8 +231,8 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 	}
 	if guarded && d.fight.Done() {
 		fillRect(dst, duelPanel, colorBgDeep)
-		drawCondition(dst, 20, "Your "+string(d.now.You.Hull), d.now.You)
-		drawCondition(dst, 1050, d.foe.ship, d.now.Foe)
+		drawCondition(dst, 20, "Your "+string(d.now.You.Hull), d.now.You, false)
+		drawCondition(dst, 1050, d.foe.ship, d.now.Foe, false)
 		gs.crossingReport(channel).draw(dst, crossingPanel)
 		for _, b := range gs.buttons {
 			gs.drawMenuButton(dst, b)
@@ -220,6 +240,9 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		return
 	}
 	gs.drawAdvice(water)
+	if d.now.You.Ammo.Limited {
+		d.drawAmmo(water)
+	}
 	d.drawDuelPanel(dst)
 	for _, b := range gs.buttons {
 		if b.rect == duelGuns(rules.Port) || b.rect == duelGuns(rules.Starboard) {
@@ -268,7 +291,9 @@ func (d *duel) drawTrail(dst *ebiten.Image, i int, at rules.Vec, t, speed float6
 		x, y := d.screen(trail[k])
 		points = append(points, world.WakePoint{X: x, Y: y, Age: min(1, (float64(len(trail)-1-k)+t)/wakeSteps)})
 	}
-	d.scene.Wake(dst, points, d.zoom*.34*min(1, speed/.10))
+	// A sloop reaching at half sail should leave a narrower wake than
+	// the same ship running at full speed.
+	d.scene.Wake(dst, points, d.zoom*.34*min(1, speed/.25))
 }
 
 // drawCourse dots the water your ship will cover if you hold these orders.
@@ -278,7 +303,7 @@ func (d *duel) drawCourse(dst *ebiten.Image) {
 		x, y := d.screen(foe.Position.Add(rules.Forward(foe.Heading).Scale(foe.Speed * float64(i) * rules.StepSeconds)))
 		vector.StrokeCircle(dst, float32(x), float32(y), 3, 1.5, nrgba(255, 150, 130, uint8(220-6*i)), true)
 	}
-	track, trouble := d.now.Track(d.heading(), d.trim(), 32)
+	track, trouble := d.courseTrack(32)
 	for i := 3; i < len(track); i += 4 {
 		x, y := d.screen(track[i])
 		ink := color.Color(nrgba(255, 226, 120, uint8(255-5*i)))
@@ -313,6 +338,9 @@ func (d *duel) drawName(dst *ebiten.Image, s rules.ShipView, x, y float64, i int
 		name = d.foe.ship
 		if d.voyage {
 			name = d.foe.name
+		}
+		if !strings.EqualFold(name, string(s.Hull)) {
+			name += " · " + string(s.Hull)
 		}
 	}
 	switch {
@@ -418,7 +446,7 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 			d.wedge(dst, v.Foe.Position, v.Foe.Heading+beam(b), rules.ArcWidth, .5, d.herReach(), nrgba(214, 58, 44, 62), nrgba(255, 120, 96, 130))
 		}
 	}
-	if v.Hidden == 0 {
+	if v.Hidden == 0 && !v.You.Ammo.Empty() {
 		d.wedge(dst, v.Foe.Position, v.Foe.Heading+180, rules.RakeWidth, .55, rules.RakeRange, nrgba(70, 230, 140, 74), nrgba(130, 255, 180, 190))
 	}
 	// The water where a party can cross, beside whoever has one at the rail.
@@ -435,7 +463,7 @@ func (d *duel) drawArcs(dst *ebiten.Image) {
 		}
 	}
 	for _, b := range []rules.Battery{rules.Port, rules.Starboard} {
-		if v.You.Boarding || v.Grapple.On {
+		if v.You.Boarding || v.Grapple.On || v.You.Ammo.Empty() || d.duty() == rules.PressSail {
 			break // nobody is at your guns
 		}
 		a := v.Aim(b)
@@ -615,6 +643,8 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 	a := d.now.Aim(b)
 	bg, edge, state, ink := nrgba(9, 43, 44, 255), color.Color(colorBrassDim), d.blocked(b), color.Color(colorTextMuted)
 	switch {
+	case d.now.You.Ammo.Empty():
+		bg, edge, ink = nrgba(55, 27, 24, 255), colorDanger, colorDanger
 	case d.orders.Fire[b]:
 		bg, edge, state, ink = nrgba(149, 66, 21, 255), menuGold, "Firing", colorText
 	case state == "" && a.Rake == rules.SternRake:
@@ -632,13 +662,20 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 		drawMenuKey(dst, "Space", r.Max.X-gfx.TextWidthFace("Space", gfx.FaceHeading())-22, r.Min.Y+60, true)
 	}
 	drawTextFace(dst, state, r.Min.X+14, r.Min.Y+50, gfx.FaceTitle(), ink)
+	if d.now.You.Ammo.Empty() {
+		return
+	}
 	drawProgressBar(dst, image.Rect(r.Min.X+14, r.Min.Y+82, r.Max.X-14, r.Min.Y+92), a.Loaded, [2]color.Color{colorWarn, colorGood}[btoi(a.Loaded >= 1)])
 	shot := strings.ToLower(shotNames[a.Shot])
 	hint := "Loading " + shot
-	if a.Loaded >= 1 {
-		hint = fmt.Sprintf("%d guns, %s", a.Guns, shot)
+	if d.duty() == rules.PressSail {
+		hint = "Press C to man the guns."
+	} else if a.Guns == 0 && d.now.You.Walking[rules.Guns] > 0 {
+		hint = fmt.Sprintf("Back in %.0f s", math.Ceil(d.now.You.Walk))
+	} else if a.Loaded >= 1 {
+		hint = counted(a.Guns, "gun") + ", " + shot
 	}
-	if next := d.nextShot(); next != a.Shot {
+	if next := d.nextShot(); next != a.Shot && d.duty() != rules.PressSail {
 		hint += ", then " + strings.ToLower(shotNames[next])
 	}
 	drawTextFace(dst, hint, r.Min.X+14, r.Min.Y+98, gfx.FaceSmall(), colorTextMuted)
@@ -651,8 +688,16 @@ func btoi(b bool) int {
 	return 0
 }
 
-func drawCondition(dst *ebiten.Image, x int, name string, s rules.ShipView) {
-	drawTextFace(dst, name, x, 646, menuLabel, menuGold)
+func drawCondition(dst *ebiten.Image, x int, name string, s rules.ShipView, visible bool) {
+	face := menuLabel
+	if visible {
+		speed := battleSpeed(s.Speed)
+		if gfx.TextWidthFace(name, face)+gfx.TextWidthFace(speed, gfx.FaceTitle())+8 > 206 {
+			face = gfx.FaceHeading()
+		}
+		drawTextRight(dst, speed, x+206, 651, gfx.FaceTitle(), colorText)
+	}
+	drawTextFace(dst, name, x, 646, face, menuGold)
 	for i, track := range []struct {
 		label string
 		left  float64
@@ -673,18 +718,22 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	fillRect(dst, duelPanel, nrgba(7, 23, 30, 255))
 	drawDivider(dst, 0, duelPanel.Max.X, duelPanel.Min.Y, colorBrass)
 	v := d.now
-	drawCondition(dst, 20, "Your "+string(v.You.Hull), v.You)
-	drawTextFace(dst, fmt.Sprintf("%.0f%% speed, %.0f° off wind", 100*v.You.Speed/v.You.Hull.Speed(135), v.Wind.OffWind(v.You.Heading)), 20, 756, gfx.FaceSmall(), colorTextMuted)
+	drawCondition(dst, 20, "Your "+string(v.You.Hull), v.You, true)
+	drawTextFace(dst, fmt.Sprintf("%.0f° off wind", v.Wind.OffWind(v.You.Heading)), 20, 756, gfx.FaceSmall(), colorTextMuted)
+	drawTextRight(dst, d.sailStatus(), 226, 756, gfx.FaceSmall(), menuGold)
 	drawTextFace(dst, gaugeText(v), 20, 773, gfx.FaceSmall(), colorTextMuted)
 	drawTextCentered(dst, fmt.Sprintf("%03.0f°", d.heading()), 640, 648, menuLabel, menuGold)
 	drawTextCentered(dst, "HELM", 640, 672, gfx.FaceMicro(), colorTextMuted)
 	drawTextCentered(dst, d.crewLine(), 640, 784, gfx.FaceSmall(), colorTextMuted)
+	if v.You.Ammo.Empty() && !d.fight.Done() && !v.Grapple.On {
+		drawTextCentered(dst, fmt.Sprintf("Sail %.1f lengths clear to escape.", rules.EscapeRange), 640, 725, gfx.FaceHeading(), menuGold)
+	}
 	drawTextRight(dst, fmt.Sprintf("Repair kits: %d", v.You.Kits), 226, 773, gfx.FaceSmall(), colorTextMuted)
-	drawCondition(dst, 1050, d.foe.ship, v.Foe)
+	drawCondition(dst, 1050, d.foe.ship, v.Foe, v.Hidden == 0)
 	trend, ink := "holding", color.Color(colorTextMuted)
-	if g := d.gaining(); g > .02 {
+	if g := d.gaining(); g > .005 {
 		trend = "opening"
-	} else if g < -.02 {
+	} else if g < -.005 {
 		trend = "closing"
 	}
 	far := fmt.Sprintf("%.1f lengths, %s", v.Range, trend)
@@ -757,6 +806,10 @@ func (gs *GameState) drawAdvice(dst *ebiten.Image) {
 				card(image.Rect(246, 40, 1034, 230), title, line, ink)
 			}
 			drawTextCentered(dst, next, 640, 143, gfx.FaceHeading(), menuGold)
+		} else if !d.voyage && d.now.You.Ammo.Limited {
+			card(image.Rect(310, 38, 970, 230), title, line, ink)
+			spent := d.fight.Result().Ships
+			drawTextCentered(dst, fmt.Sprintf("You fired %s. She fired %s.", counted(spent[rules.A].RoundsUsed, "round"), counted(spent[rules.B].RoundsUsed, "round")), 640, 142, gfx.FaceHeading(), menuGold)
 		} else {
 			card(image.Rect(340, 76, 940, 230), title, line, ink)
 		}
@@ -784,7 +837,7 @@ func (gs *GameState) drawAdvice(dst *ebiten.Image) {
 		drawTextCentered(dst, foot, 640, r.Max.Y-29, gfx.FaceTitle(), colorTextMuted)
 		return
 	}
-	if !guarded && d.paused && (d.relief == nil || d.now.Step > 0) {
+	if !guarded && d.paused && !d.now.You.Ammo.Empty() && (d.relief == nil || d.now.Step > 0) {
 		d.drawShotGuide(dst)
 	}
 	if d.duty() == rules.BoardHer {
@@ -798,17 +851,29 @@ func (gs *GameState) drawAdvice(dst *ebiten.Image) {
 		line = d.advice()
 	}
 	w := gfx.TextWidthFace(line, f)
-	r := image.Rect(640-w/2-16, 594, 640+w/2+16, 626)
+	x := 640
+	if d.now.You.Ammo.Limited {
+		x = max(x, 238+w/2)
+	}
+	r := image.Rect(x-w/2-16, 594, x+w/2+16, 626)
 	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 226))
-	drawTextCentered(dst, line, 640, 600, f, colorText)
+	drawTextCentered(dst, line, x, 600, f, colorText)
 }
 
-// drawShotGuide moves across if either ship would be hidden at the pause.
-func (d *duel) drawShotGuide(dst *ebiten.Image) {
+// The shot guide moves across if either ship would be hidden at the pause.
+func (d *duel) shotGuideRect() image.Rectangle {
 	r := image.Rect(188, 12, 634, 180)
+	if d.now.You.Ammo.Limited {
+		r.Max.Y += 24
+	}
 	if d.coversShip(r) {
 		r = r.Add(image.Pt(552, 88))
 	}
+	return r
+}
+
+func (d *duel) drawShotGuide(dst *ebiten.Image) {
+	r := d.shotGuideRect()
 	fillRoundedRect(dst, r, 8, nrgba(7, 23, 30, 232))
 	x := r.Min.X + 14
 	for i, shot := range []rules.Shot{rules.Round, rules.Chain, rules.Grape} {
@@ -819,9 +884,12 @@ func (d *duel) drawShotGuide(dst *ebiten.Image) {
 		drawTextFace(dst, shotTactics[shot], x+165, y-8, gfx.FaceMedium(), colorText)
 	}
 	drawDivider(dst, x, r.Max.X-14, r.Min.Y+98, colorBrassDim)
-	drawTextFace(dst, "Once queues the next load. Twice discards the current load.", x, r.Min.Y+106, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, "Press once to queue a shot. Press twice to restart loading.", x, r.Min.Y+106, gfx.FaceMedium(), colorText)
 	drawMenuKey(dst, "B", x, r.Min.Y+142, true)
 	drawTextFace(dst, fmt.Sprintf("Board · Guns idle. Match course and speed alongside for %.0f s.", rules.BoardSeconds), x+30, r.Min.Y+134, gfx.FaceMedium(), colorText)
+	if d.now.You.Ammo.Limited {
+		drawTextFace(dst, "All shots share one supply. Each gun fired uses one round.", x, r.Min.Y+162, gfx.FaceMedium(), menuGold)
+	}
 }
 
 func (d *duel) drawBoarding(dst *ebiten.Image) {

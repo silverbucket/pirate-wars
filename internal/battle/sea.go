@@ -228,6 +228,8 @@ func (h Hazard) Any() bool { return h.Ashore || h.Hull > 0 || h.Stuck > 0 }
 func (v View) Track(heading float64, trim Trim, steps int) ([]Vec, Hazard) {
 	hull := v.You.sailing()
 	hull.ordered, hull.trim = snap(Compass(heading)), trim
+	// The course preview includes hands walking to or from the sails.
+	hull.duty, hull.walking, hull.walk = v.You.Duty, v.You.Walking, int(v.You.Walk/StepSeconds)
 	track := make([]Vec, steps)
 	var h Hazard
 	for i := range track {
@@ -235,6 +237,9 @@ func (v View) Track(heading float64, trim Trim, steps int) ([]Vec, Hazard) {
 		was := hull.ground.stuck
 		hull.pos = to
 		cost := hull.sound(v.Sea)
+		if hull.duty != Steady && (i == 0 || hull.walk > 0) {
+			hull.muster(false)
+		}
 		if sat := hull.ground.stuck > was; !h.Any() && (ashore || cost > 0 || sat) {
 			h = Hazard{Ashore: ashore, Hull: cost, Seconds: float64(i+1) * StepSeconds}
 			if sat {

@@ -21,7 +21,8 @@ const (
 	GunsFirst             // man the guns, then the sails
 	MendHull
 	MendSails
-	BoardHer // hands from the guns to the rail, to cross when she's alongside
+	BoardHer  // hands from the guns to the rail, to cross when she's alongside
+	PressSail // all hands on extra canvas, leaving both batteries idle
 )
 
 const (
@@ -47,6 +48,9 @@ func (h Hull) Stations(d Duty, ready int) [stationCount]int {
 	}
 	rest := ready - at[Repairs]
 	switch d {
+	case PressSail:
+		at[Sails] = ready
+		return at
 	case BoardHer: // the sails must still bring them alongside
 		at[Sails] = min(spec.minimum, rest)
 		at[Deck] = rest - at[Sails]
@@ -76,7 +80,7 @@ func (s *ship) canMend(d Duty) bool {
 }
 
 func (s *ship) assign(d Duty) {
-	if d < SailFirst || d > BoardHer || d.Mends() && !s.canMend(d) {
+	if d < SailFirst || d > PressSail || d.Mends() && !s.canMend(d) {
 		return
 	}
 	if d != s.duty {
