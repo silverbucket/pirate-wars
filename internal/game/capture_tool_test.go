@@ -1005,6 +1005,8 @@ func TestMain(m *testing.M) {
 				{name: "brig-demand", setup: trial("challenge", "H")},
 				{name: "brig-response", setup: trial("challenge", "H", "V")},
 			}
+		case strings.HasPrefix(only, "wp-8"):
+			runner.shots = lineShots(filepath.Join(dir, "trial-saves"))
 		case strings.HasPrefix(only, "cf-1"):
 			runner.shots = siegeShots(filepath.Join(dir, "trial-saves"))
 			runner.shots = append(runner.shots, blockadeShots(filepath.Join(dir, "trial-saves"))...)

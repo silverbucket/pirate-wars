@@ -81,6 +81,9 @@ func (gs *GameState) activeNotice() string {
 		if hint, _ := gs.blockadeHint(); hint != "" {
 			return hint
 		}
+		if hint := gs.lineHint(); hint != "" {
+			return hint
+		}
 		if !gs.paused && gs.retryDue != 0 {
 			return "Checking traffic · " + gs.waitBill(gs.retryDue)
 		}
@@ -110,7 +113,7 @@ func (gs *GameState) arrivalDockPort() string {
 	if gs.fighting() || ViewType != world.ViewTypeMainMap || gs.paused || gs.player == nil || gs.player.GetSail() == sailing.SailFurled {
 		return ""
 	}
-	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() && !gs.portClosed(port) {
+	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() && !gs.portClosed(port) && !gs.underInspection(port) {
 		return port.GetName()
 	}
 	return ""

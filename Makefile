@@ -56,6 +56,14 @@ build:
 play-siege:
 	go run . -trial docs/plan/evidence/cf-1-coral-gate.sav
 
+.PHONY: play-runner
+play-runner:
+	go run . -trial docs/plan/evidence/wp-8-runner.sav
+
+.PHONY: play-patrol
+play-patrol:
+	go run . -trial docs/plan/evidence/wp-8-patrol.sav
+
 .PHONY: play-blockade
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav

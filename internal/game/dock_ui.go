@@ -182,6 +182,8 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 	}
 	if sold > 0 {
 		gs.siegeTrade(good, sold)
+		gs.landImports(gs.dockTown.GetID(), sold)
+		gs.lineSale(good, sold)
 		gs.checkContrabandLot()
 		paid := gs.creditSale(proceeds)
 		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: paid})
@@ -451,6 +453,10 @@ func (gs *GameState) tryOpenDock() bool {
 	}
 	if gs.portClosed(t) {
 		gs.offerDiversion(t.GetID())
+		return false
+	}
+	if gs.underInspection(t) {
+		gs.setNotice("Break away or furl your sails to surrender the cargo.")
 		return false
 	}
 	gs.openDock(t)

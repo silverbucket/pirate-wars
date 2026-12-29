@@ -63,6 +63,8 @@ func (gs *GameState) smuggle() {
 	defer gs.recognizeAmbition(gs.careerProgress())
 	gross := contrabandPremium
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
+	gs.landImports(gs.dockTown.GetID(), contrabandLot)
+	gs.lineSale(good, contrabandLot)
 	paid := gs.creditSale(gross)
 	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid})
 	if pilot {

@@ -28,7 +28,7 @@ func TestPortCallsAtExchange(t *testing.T) {
 		ports := town.TestTownsWith(a, b)
 		ships := TestNpcsWith(NewForTest(pos(11), a, b), NewForTest(pos(29), b, a))
 		x, y := ships.list[0].GetID(), ships.list[1].GetID()
-		want := []PortCall{{x, a.GetID()}, {y, b.GetID()}}
+		want := []PortCall{{Ship: x, Port: a.GetID()}, {Ship: y, Port: b.GetID()}}
 		if y < x {
 			slices.Reverse(want)
 		}
@@ -63,5 +63,27 @@ func TestPortCallsAtExchange(t *testing.T) {
 		if len(ships.PortCalls()) != 0 {
 			t.Fatal("previous port calls repeated")
 		}
+	}
+}
+
+func TestDivertLoadedTrader(t *testing.T) {
+	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)), common.WideSea)
+	pos := func(x int) common.Coordinates { return common.Coordinates{X: x, Y: 10} }
+	for x := 11; x < 60; x++ {
+		chart.SetPositionType(pos(x), common.TerrainTypeDeepWater)
+	}
+	cfg := economy.DefaultConfig()
+	port := func(x int) town.Town { return town.NewChartedTownForTest(common.Coordinates{X: x, Y: 9}, chart, cfg) }
+	origin, blocked, near, far := port(12), port(40), port(22), port(55)
+	ports := town.TestTownsWith(far, blocked, origin, near)
+	trader := NewForTest(pos(34), blocked, origin)
+	trader.traderGood, trader.traderAmount = economy.GoodPowder, 7
+	before := trader.Passage()
+	if !trader.Divert(ports, cfg, chart.IsPassableByBoat) {
+		t.Fatal("no diversion")
+	}
+	got := trader.Passage()
+	if got.Origin != before.Origin || got.Destination != near.GetID() || got.Shipment != before.Shipment || got.Amount != before.Amount || got.Good != before.Good {
+		t.Fatalf("diversion changed load or selected the wrong buyer: %+v", got)
 	}
 }

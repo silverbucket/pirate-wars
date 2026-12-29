@@ -51,5 +51,7 @@ func (gs *GameState) calendarAndMarkets() {
 	if gs.clock.CurrentTick()%economy.TicksPerMonth == 0 {
 		gs.towns.AdvanceMarkets(gs.economyCfg)
 		gs.treatyTick()
+		gs.postLine()
+		gs.imports = nil
 	}
 }

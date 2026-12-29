@@ -29,6 +29,7 @@ func (m *GameState) resolveSailingTick() {
 		battle = m.engagement()
 		player = npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.shownCargo(), m.plainHold())
 	}
+	m.divertCarriers()
 	m.npcs.Decide(player, battle)
 	if n := m.reliefTrader(); n != nil {
 		n.Signal()
@@ -55,6 +56,9 @@ func (m *GameState) resolveSailingTick() {
 		}
 	})
 	m.reliefArrival()
+	for _, call := range m.npcs.PortCalls() {
+		m.recordPortCall(call)
+	}
 	m.exchangeMail(m.npcs.PortCalls())
 	m.navyTick()
 	if m.navy != nil {

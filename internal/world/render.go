@@ -28,6 +28,7 @@ type Motion struct {
 	TravelRate  int
 	Helm        *HelmMotion
 	ShiftAge    float64
+	Watch       *common.Coordinates // Keep a nearby interception and the helm in the same frame.
 }
 
 // HelmMotion supplies the live course and fractional movement of the
@@ -116,8 +117,17 @@ func (world *MapView) Draw(
 	player := views[0]
 
 	// Camera top-left in world pixels, clamped to the world.
-	camX := clamp((player.x+0.5)*cell-vw/2, 0, float64(world.sea.Side)*cell-vw)
-	camY := clamp((player.y+0.5)*cell-vh/2, 0, float64(world.sea.Side)*cell-vh)
+	x, y := player.x, player.y
+	if p := motion.Watch; p != nil {
+		// Pan with the interpolated hull. Give the helm back the whole view
+		// as the watched harbour falls astern.
+		dx, dy := float64(p.X)-x, float64(p.Y)-y
+		bias := .62 * clamp((14-max(math.Abs(dx), math.Abs(dy)))/6, 0, 1)
+		x += clamp(dx*bias, -vw/(3*cell), vw/(3*cell))
+		y += clamp(dy*bias, -vh/(3*cell), vh/(3*cell))
+	}
+	camX := clamp((x+0.5)*cell-vw/2, 0, float64(world.sea.Side)*cell-vw)
+	camY := clamp((y+0.5)*cell-vh/2, 0, float64(world.sea.Side)*cell-vh)
 	world.lastCamX = camX
 	world.lastCamY = camY
 

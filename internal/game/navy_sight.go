@@ -35,6 +35,18 @@ func (gs *GameState) navyReport(d int) (string, string) {
 	}
 	p := gs.navy
 	title := p.flag + " navy"
+	if p.Line.Port != "" {
+		if gs.linePort() == nil {
+			return p.flag + " brig · Homeward", ""
+		}
+		if p.Line.Inspection > 0 {
+			return fmt.Sprintf("%s brig · Seizure in %.1f s", p.flag, float64(p.Line.Inspection)*gs.sailingCfg.TickDuration().Seconds()), ""
+		}
+		if !gs.onStation(gs.linePort()) {
+			return p.flag + " brig · Off station", ""
+		}
+		return p.flag + " brig · " + p.Line.Good.Label() + " blockade", ""
+	}
 	if gs.navyProtects(p.flag, gs.player.GetID()) && tilesApart(gs.player.GetPos(), gs.towns.GetByID(p.Station).GetPos()) <= stationLimit {
 		if p.Escort == gs.player.GetID() {
 			return title, "Escorting you"
@@ -70,6 +82,9 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 		return
 	}
 	ink := colorHeadingNeedle
+	if d <= flagRange && gs.onStation(gs.linePort()) {
+		ink = colorDanger
+	}
 	if hint != "" {
 		ink = colorGood
 		if n.Escort == gs.player.GetID() {

@@ -20,13 +20,13 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 [WP-4](evidence/wp-4-friends.md) applies infamy at first filing and a national penalty when the injured flag hears. Ships relay verdicts through neutral ports. Hostile harbours offer restitution or a free passage carrying an apology. Traders remember rescues, releases and seizures separately from their flag. A friend can feed you even when the harbour turns you away.
 
-[WP-5](evidence/wp-5-letters.md) separates the bounty for a shipment from the letter permitting one demand. The league stays neutral. Licensed prizes and rescues count towards Harbour Protector. The patent’s inspection privilege needs a working blockade.
+[WP-5](evidence/wp-5-letters.md) separates the bounty for a shipment from the letter permitting one demand. The league stays neutral. Licensed prizes and rescues count towards Harbour Protector. The patent now clears one flagship inspection per issuer each year.
 
 **[CF-3 is playable](evidence/career-diplomacy.md).** The Port Office names the dispute, the next talks and the current defensive partner. [English proof of a powder seizure](evidence/career-diplomacy.md#powder-among-the-cloth), French relief cloth, Dutch rescues and Spanish prize proof can win an early settlement and patrol protection. A captain trusted by both sides can pledge safe passage to earn cover from both.
 
 [The prisoner list](evidence/career-diplomacy.md#the-prisoner-list) gives a trusted captain a diplomatic voyage in the first six months of war. Carry survivors’ names to the rival government and broker peace early to earn immediate protection on the water.
 
-[WP-6](evidence/wp-6-escort.md) sends one naval patrol against the pirate nearest its station. [OS-5](evidence/os-5-pirates.md) made it three pirates, each with a water and a way of working. Its station protects home and allied merchants, plus captains with +60 locally or with the current partner unless the station is hostile. A patrol can witness a demand, break off an escort and carry testimony back. Hostile entry fines still use the existing patrol chase. Blockades and inspection orders belong to WP-8.
+[WP-6](evidence/wp-6-escort.md) sends one naval patrol against the pirate nearest its station. [OS-5](evidence/os-5-pirates.md) made it three pirates, each with a water and a way of working. Its station protects home and allied merchants, plus captains with +60 locally or with the current partner unless the station is hostile. A patrol can witness a demand, break off an escort and carry testimony back. Hostile entry fines still use the existing patrol chase. [WP-8](evidence/wp-8-patrol.md) can send the free patrol to intercept cargo outside an opposing harbour. The first runner uses a real trader and shipment. Smuggler route choices and privateer orders are still planned.
 
 The table records the starting point at `cdf1eaf`. Paths start at the repository root.
 
