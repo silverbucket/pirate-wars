@@ -188,6 +188,23 @@ func (gs *GameState) writeCareer() error {
 
 func newCareerID() string { return fmt.Sprintf("%016x", rand.Uint64()) }
 
+// The trial source is read-only. The caller supplies an isolated save
+// directory so a replay never replaces the source or a regular career.
+func (gs *GameState) openTrial(path string) error {
+	data, err := storage.Read(path)
+	if err != nil {
+		return err
+	}
+	next, err := gs.readVoyage(data)
+	if err != nil {
+		return err
+	}
+	gs.replaceVoyage(next)
+	gs.settings.Begun = true
+	ViewType = gs.seaView()
+	return nil
+}
+
 // readVoyage builds the voyage a file describes. A file from another build may
 // trip rules nobody foresaw, and that must not stop the game from opening.
 func (gs *GameState) readVoyage(data []byte) (next *GameState, err error) {

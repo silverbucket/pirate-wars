@@ -937,6 +937,24 @@ func TestMain(m *testing.M) {
 	runner.shots = append(runner.shots, brawlShots()...)
 	runner.shots = append(runner.shots, beachShots()...)
 	runner.shots = append(runner.shots, plunderShots()...)
+	if strings.HasPrefix(os.Getenv("CAPTURE_ONLY"), "career-fleet") {
+		trial := func(keys ...string) func(*GameState) {
+			return func(gs *GameState) {
+				gs.saves.dir = filepath.Join(dir, "trial-saves")
+				if err := gs.openTrial("../../docs/plan/evidence/career-fleet.sav"); err != nil {
+					panic(err)
+				}
+				press(gs, "Y")
+				press(gs, keys...)
+			}
+		}
+		runner.shots = []shotSpec{
+			{name: "career-fleet-quay", setup: trial()},
+			{name: "career-fleet-sale", setup: trial("G", "X")},
+			{name: "career-fleet-flag", setup: trial("C", "G")},
+			{name: "career-fleet-order", setup: trial("R", "H", "T")},
+		}
+	}
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}

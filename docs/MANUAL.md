@@ -427,21 +427,28 @@ least one hand on each ship.
 |------|---:|---:|---:|---:|
 | Sloop | 8 | 20 | 6 | 20 |
 | Brig | 16 | 45 | 12 | 40 |
-| Merchantman | 14 | 35 | 8 | 100 |
+| Merchantman | 14 | 35 | 8 | 120 |
 | Frigate | 35 | 90 | 24 | 60 |
 
-<img src="screenshots/ships-crossing.jpg" width="640" alt="Your sloop and a captured brig lie side by side while boats row hands across">
+<img src="plan/evidence/career-fleet-quay.webp" width="640" alt="The shipwright at Red Bluff offers to buy Unicorn for 78g and deduct the 8g repair bill.">
 
 Then give her an order:
 
 * **P** sends her straight to the nearest port for repairs. The page names the
   port, the days it takes and what the yard will charge. Meet her there and
   pay the yard with **R** to take her out.
+* **T** sends her to the open port you marked on the chart. Settle any
+  repair bill and leave at least one hand aboard. She waits there with her
+  cargo even if you change your own course. If the port turns her away,
+  she looks for the nearest open yard.
 * **W** has her sail with you, in your wake. The slowest ship sets the pace.
 * **C** takes command of her. You, your officers and the hands on your ship
-  change places with hers, and your old ship stays in your fleet.
+  change places with hers. Each ship keeps her cargo. This pays any repair
+  bill, and your old ship stays in your fleet.
 * **G** takes her goods and **H** gives her yours.
-* **X** sells her in port. At sea it leaves her adrift and brings her hands back.
+* **X** sells her in port once you have unloaded her. The shipwright takes
+  unpaid repairs out of the offer. At sea **X** leaves her adrift with
+  her cargo. In either case press **X** again to confirm and bring her hands back.
 * **N** turns to your next ship. **Enter** casts off.
 
 Press **Y** at sea or in port to come back to this page. You can only move

@@ -1,0 +1,120 @@
+# A brig at the quay
+
+**OS-1c · Any port is playable.** 29 December 2026, verified against 2d0cfed.
+The [trial save](career-fleet.sav) starts at Red Bluff with a repaired prize.
+The flagship is a sloop with eight rum and eight ready hands. Unicorn is a
+brig with twelve stolen cloth, four hands and an 8g bill. You have 50g.
+
+**Stop rule.** From this one capture, empty and sell her, take command,
+or send her with her freight to a second quay. Stop if the captain cannot
+see the cargo and watch tradeoff or predict the net sale, if a reload changes
+the order, or if a transfer loses goods, hands or money.
+
+## Try it in under five minutes
+
+From the repository root, run `go run . -trial docs/plan/evidence/career-fleet.sav`.
+Press **Y**. Restart the trial for each choice. Saves are temporary.
+
+![The shipwright explains the repairs to Unicorn and offers to take the bill out of the sale price.](career-fleet-quay.webp)
+
+* **Sell the brig.** Press **G** to take the twelve cloth. You now have a
+  full sloop. Press **X** twice. The yard deducts 8g from its 78g offer.
+  You have 120g and all twelve hands. [Sale confirmation](career-fleet-sale.webp)
+* **Keep the brig.** Press **C** to settle the 8g repair bill and take command, then **G** to
+  bring over the rum. You have 42g and room for twenty more crates.
+  With eight hands the brig makes 75% speed. Her twelve guns take 125 seconds
+  to reload under sail-first orders, against 37 for the sloop's six.
+  Press **C** again to return to the sloop. The cargo stays on the brig.
+  [After the switch](career-fleet-flag.webp)
+* **Send the brig ahead.** Press **R** to pay for the repairs, **H** to load the rum,
+  then **T** to send Unicorn to Needle Rock. Press **Enter** to leave the
+  fleet view and resume sailing with **Space** if paused. She sails even
+  if you stay put. Mark another destination for yourself and check **Y**.
+  Meet her at Needle Rock to move the cargo or take command.
+  [The order and estimate](career-fleet-order.webp)
+
+In a regular career, mark a port on the chart before giving the order.
+Use **N** or **Tab** on **Y** to select a ship. She must be alongside, have
+at least one hand and owe the yard nothing. **P** still sends her to the
+nearest open port at sea or leaves her at your quay. **W** calls her back
+while she is still alongside. If a port closes before arrival, she tries the
+nearest open yard. If none is reachable she waits outside and retries daily.
+
+## Hull trial and yard values
+
+For the freight hauler, try twice the capacity of a frigate and three
+times that of a brig. Only the merchantman changes, from 100 to 120.
+With stores still separate, a 30-space sloop would put a six-crate
+shipment below the quarter-load threshold for pursuit. The merchantman now
+crosses that threshold at 30 visible units instead of 25. Check this again
+with mixed loads and supplies. These sizes are provisional.
+
+| Hull | Spaces | Guns | Full watch | Sound hull offer |
+| --- | ---: | ---: | ---: | ---: |
+| Sloop | 20 | 6 | 8 | 52g |
+| Brig | 40 | 12 | 16 | 78g |
+| Merchantman | 120 | 8 | 14 | 195g |
+| Frigate | 60 | 24 | 35 | 390g |
+
+The existing yard rule pays 65% of list value adjusted for hull condition,
+rounded to whole gold. The sloop uses an 80g valuation. The yard adds special
+fitting resale, deducts unpaid repairs, then applies the rescue debt share.
+At sea a prize bound for a yard shows an estimate after repair. No sale takes
+place until you meet and empty her. A different order cancels confirmation.
+
+## Checks and boundaries
+
+The [scripted checks](../../../internal/game/prize_orders_test.go) use the
+existing surrender fixture and the fourth choice on the prize page. The
+duel result, flagship's arrival at the berth and eight rum are staged.
+The prize sails to the yard and incurs the actual repair charge. This small
+trial isolates the capture from ordinary merchant and pirate traffic.
+
+* Keyboard and pointer handlers gave the same order. Four hands saw an
+  estimate of about four weeks, one hand about five. After an autosave
+  and reload, the four-hand ship arrived on tick 454 with all twenty
+  crates. A separate run changed the destination's standing en route.
+  The ship diverted with her damage intact.
+* With 40g owed and half a gold carried toward the next debt payment,
+  the 70g sale yielded 52g and cut the debt to 22g. The bank stayed at
+  100g. A repeated action paid nothing. The balances survived reload.
+* All four hulls went through capture, the yard and a double switch.
+  With 112 units aboard the merchantman took only eight from a full
+  sloop. The twelve remaining units and stolen marks survived the switch.
+  The frigate is a test fixture here. No new traffic spawns were added.
+* The owner found the 8g payment unclear in the first screenshot and asked
+  for a story. The shipwright at Red Bluff now explains that the repairs
+  are finished, what it costs to sail and how much the yard would pay if
+  you sold Unicorn instead. Both payment buttons name the repairs.
+* On the scripted replay, the shipwright quoted 70g through confirmation.
+  Paying for repairs first removed the bill from the offer. Taking command
+  left 42g and the shipwright then offered 52g for Kestrel. The Ebiten
+  capture runner rendered the four views above. Owner replay is pending.
+
+Run from the root with a time limit. The second command writes PNGs under
+`dist/fleet`. The targeted tests, capture, `make` and `make test` passed
+on macOS. The separate browser suite was not run.
+
+```sh
+GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run 'Test(ShipwrightExplains|FleetTrial|PrizeAtQuay|SendPrize|PrizeChanges|PrizeHull|MerchantmanTakes|YardOffer|ShipsButtons|TakeABigger|TakingAPirate)'
+GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-fleet timeout 200 go test -tags capture -count=1 -v ./internal/game
+```
+
+## Next crossing
+
+Ask the owner which ship they would take into a second fight and whether
+they would give up the 70g. Repeated capture income remains unmeasured.
+Autonomous trading, losing cargo to pirates and prize food costs remain open.
+The separate 12g trading sloop keeps its own orders.
+
+* **Hold** should replace the unit-count previews for **G** and **H**
+  with the same fitting calculation used to transfer a mixed manifest,
+  including partial stores and bullion. Keep the existing prize route and
+  preserve cargo ownership on **C**. No save fields changed in this slice.
+* **Crew** should supply the galley draw and watch projection for both
+  companies. Prize hands still draw wages and receive no separate meals.
+  Recheck the reload preview against the new stations.
+* **Fleet** can then replay the crew split on **T**
+  with the two food forecasts and the emergency yard charge shown before
+  departure. Preserve one-hand capture. Coordinate the visible load
+  threshold with Blockade before moving to 30, 60, 180 and 90 spaces.

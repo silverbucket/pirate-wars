@@ -20,7 +20,7 @@ type Hull struct {
 var hulls = [...]Hull{
 	Sloop:       {"Sloop", 0, 8, 20, 6, 20, 1},
 	Brig:        {"Brig", 120, 16, 45, 12, 40, 2},
-	Merchantman: {"Merchantman", 300, 14, 35, 8, 100, 2},
+	Merchantman: {"Merchantman", 300, 14, 35, 8, 120, 2},
 	Frigate:     {"Frigate", 600, 35, 90, 24, 60, 3},
 }
 

@@ -878,6 +878,7 @@ func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
 // Run boots the game and hands the loop to Ebiten.
 func Run() {
 	seed := flag.Uint64("seed", 0, "replay a voyage by its F3 seed")
+	trial := flag.String("trial", "", "open a desktop career file with temporary saves until exit")
 	level := defaultLogLevel
 	mute := flag.Bool("mute", false, "never open a sound device")
 	flag.TextVar(&level, "log", level, "log `level`: debug, info, warn or error")
@@ -888,6 +889,14 @@ func Run() {
 
 	var settings gameSettings
 	dir, dirErr := storage.ConfigDir()
+	if *trial != "" {
+		dir, dirErr = os.MkdirTemp("", "pirate-wars-trial-*")
+		if dirErr != nil {
+			logger.Errorf("Cannot create trial directory: %v", dirErr)
+			return
+		}
+		defer os.RemoveAll(dir)
+	}
 	if dirErr == nil {
 		settings = readSettings(filepath.Join(dir, "pirate-wars"))
 	}
@@ -916,11 +925,19 @@ func Run() {
 		}
 	}
 	ViewType = world.ViewTypeTitle
+	title := "Pirate Wars"
+	if *trial != "" {
+		if err := gs.openTrial(*trial); err != nil {
+			logger.Errorf("Cannot open trial: %v", err)
+			return
+		}
+		title += " · Trial · Saves discarded on exit"
+	}
 	gs.refreshActionBar()
 
 	ebiten.SetWindowSize(window.Page.Width, window.Page.Height)
 	ebiten.SetWindowSizeLimits(window.Page.Width/2, window.Page.Height/2, -1, -1)
-	ebiten.SetWindowTitle("Pirate Wars")
+	ebiten.SetWindowTitle(title)
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowIcon(windowIcons())
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
