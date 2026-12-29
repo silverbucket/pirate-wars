@@ -18,6 +18,7 @@ func (gs *GameState) divertPirate() {
 		r := gs.relationWith(trader)
 		r.Defending = true
 		gs.remember(trader.GetID(), r, 0)
+		gs.beginRelief()
 	}
 }
 

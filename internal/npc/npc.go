@@ -410,13 +410,32 @@ func (ns *Npcs) traderStep(start common.Coordinates, port *town.Town, occupied s
 	if best < cost && ns.channelBlocked(next, port, occupied, water) {
 		return leaveChannel(start, next, occupied, water)
 	}
-	if _, blocked := occupied[common.CoordToKey(next)]; best < cost && !blocked {
-		return next, true
-	}
 
 	const radius = 9
 	center := port.GetPos()
 	near := max(center.X-start.X, start.X-center.X, center.Y-start.Y, start.Y-center.Y) <= radius-2
+	if _, blocked := occupied[common.CoordToKey(next)]; best < cost && !blocked {
+		if !near || port.Alongside(next) {
+			return next, true
+		}
+		// A player can hold a berth indefinitely. If that is where the
+		// next step leads, take an adjacent open berth now instead of
+		// circling back toward the occupied deep-water approach.
+		berth, _ := downhill(next, port, water)
+		if id, busy := occupied[common.CoordToKey(berth)]; busy && port.Alongside(berth) && ns.GetByID(id) == nil {
+			for _, d := range common.Directions {
+				p := common.AddDirection(start, d)
+				if !common.Inbounds(p) || !water(p) || !port.Alongside(p) {
+					continue
+				}
+				if _, busy := occupied[common.CoordToKey(p)]; !busy {
+					return p, true
+				}
+			}
+		}
+		return next, true
+	}
+
 	type node struct {
 		pos, first common.Coordinates
 		depth      int

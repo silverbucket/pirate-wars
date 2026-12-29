@@ -19,7 +19,7 @@ const (
 	StepSeconds    = .25
 	stepsPerSecond = 4
 	// RulesID names these rules. An unfinished fight restarts under new ones.
-	RulesID = "duel-6"
+	RulesID = "duel-7"
 	// SetupVersion is the shape of a Setup.
 	SetupVersion = 6
 
@@ -135,7 +135,8 @@ type Setup struct {
 	Ships       [2]Ship
 	Wind        Wind
 	Sea         Sea
-	NoRake      bool // measure the fight without raking
+	Blockade    *Blockade `json:",omitempty"`
+	NoRake      bool      // measure the fight without raking
 }
 
 // Validate reports why a setup cannot be fought.
@@ -271,7 +272,7 @@ const (
 	Destroyed   Cause = "destroyed"
 	Surrendered Cause = "surrendered"
 	Boarded     Cause = "boarded"
-	Timeout     Cause = "timeout" // neither ship could settle it
+	Stalemate   Cause = "stalemate" // both ships helpless and out of firing position
 )
 
 // Outcome is how one ship came out of it.
@@ -308,7 +309,6 @@ type Result struct {
 const (
 	escapeRange = 7.5
 	escapeSteps = 6 * stepsPerSecond
-	limitSteps  = 300 * stepsPerSecond
 )
 
 type ship struct {
@@ -348,6 +348,7 @@ type ship struct {
 
 // Fight is a duel in progress.
 type Fight struct {
+	channel  *channel
 	setup    Setup
 	step     int
 	ships    [2]ship
@@ -392,6 +393,9 @@ func New(s Setup) (*Fight, error) {
 		}
 		f.captains[i] = newCaptain(from)
 		f.note(Entry, Side(i))
+	}
+	if s.Blockade != nil {
+		f.openChannel(s.Blockade)
 	}
 	f.gauge = f.weather()
 	f.look()
@@ -460,7 +464,7 @@ func (f *Fight) Step(a, b Orders) []Moment {
 		}
 	}
 	locked := f.grapple.on
-	if !f.over() && f.step < limitSteps && !locked {
+	if !f.over() && !locked {
 		f.fire([2]Orders{a, b})
 	}
 	for i, o := range [2]Orders{a, b} { // a side told to fire does so first
@@ -484,6 +488,9 @@ func (f *Fight) Step(a, b Orders) []Moment {
 		}
 	}
 	f.land()
+	if f.channel != nil {
+		f.sailChannel()
+	}
 	f.settle()
 	f.board()
 	f.melee()
@@ -523,7 +530,7 @@ func (f *Fight) weather() int {
 	return 0
 }
 
-// judge ends the fight once a captain has got clear or time runs out.
+// judge ends the fight on separation or when neither ship can fight on.
 func (f *Fight) judge() {
 	if f.over() || f.grapple.on {
 		return
@@ -534,6 +541,10 @@ func (f *Fight) judge() {
 			f.note(Gauge, map[int]Side{1: A, -1: B}[g])
 		}
 	}
+	if f.channel != nil {
+		f.judgeChannel()
+		return
+	}
 	gap := f.ships[A].pos.Distance(f.ships[B].pos)
 	f.apart = tally(f.apart, gap >= escapeRange)
 	f.lost = tally(f.lost, f.hidden > 0 && gap >= lostRange)
@@ -542,9 +553,28 @@ func (f *Fight) judge() {
 		f.finish(LostSight)
 	case f.apart >= escapeSteps && len(f.shots) == 0:
 		f.finish(Escaped)
-	case f.step >= limitSteps && len(f.shots) == 0:
-		f.finish(Timeout)
+	case len(f.shots) == 0 && f.stranded(A) && f.stranded(B):
+		f.finish(Stalemate)
 	}
+}
+
+// Even with both rigs down, allow time to reload, move hands or throw
+// hooks. Only end a fight if neither captain has any of those options.
+func (f *Fight) stranded(side Side) bool {
+	s, other := &f.ships[side], &f.ships[side.other()]
+	if s.s > 0 || s.speed > 0 || s.kits > 0 && s.hull.Stations(MendSails, s.ready)[Repairs] > 0 {
+		return false
+	}
+	if f.hidden > 0 {
+		return true
+	}
+	if s.pos.Distance(other.pos) <= roundRange && s.hull.pieces(s.g) > 0 && s.hull.Stations(GunsFirst, s.ready)[Guns] > 0 &&
+		(bears(s.pos, s.heading, Port, other.pos) || bears(s.pos, s.heading, Starboard, other.pos)) {
+		return false
+	}
+	party := s.view()
+	party.Boarding, party.Rebuff, party.At = true, 0, s.hull.Stations(BoardHer, s.ready)
+	return boards(party, other.view()) != Clear
 }
 
 func tally(n int, on bool) int {

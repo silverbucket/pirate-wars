@@ -280,7 +280,7 @@ func (p *shipPainter) triangle(r rig, y, span, reach, side float64, marked bool)
 	}
 }
 
-func (p *shipPainter) build(r rig, canvas float64, windX, windY, heel, t float64) {
+func (p *shipPainter) build(r rig, canvas float64, windX, windY, heel, t, torn float64) {
 	p.vertices = p.vertices[:0]
 	p.indices = p.indices[:0]
 	p.hull(r)
@@ -317,7 +317,10 @@ func (p *shipPainter) build(r rig, canvas float64, windX, windY, heel, t float64
 		p.line(ink, 3.2, point{0, y + 6}, point{heel, y - 7})
 		p.line(brass, 1.1, point{0, y + 6}, point{heel, y - 7})
 		start := len(p.vertices)
-		if r.profile == sloop || (r.profile == brig && i == 1) {
+		foreAft := r.profile == sloop || (r.profile == brig && i == 1)
+		if torn >= .08 {
+			p.shredded(r, y, width, drop, trim, side, t, torn, foreAft)
+		} else if foreAft {
 			span := 24.
 			if r.masts == 2 {
 				span = 17
@@ -371,7 +374,7 @@ func (p *shipPainter) draw(dst *ebiten.Image, v shipView, x, y float64, m Motion
 	s, c := math.Sincos(v.heading)
 	wx := (c*m.WindX + s*m.WindY) * m.Breeze
 	wy := (c*m.WindY - s*m.WindX) * m.Breeze
-	p.build(r, v.canvas, wx, wy, wx*3*v.canvas-v.bank*5+roll*17, m.Time)
+	p.build(r, v.canvas, wx, wy, wx*3*v.canvas-v.bank*5+roll*17, m.Time, 0)
 	// Rotate before downsampling so subpixel lines have consistent
 	// coverage even at diagonal headings.
 	s, c = math.Sincos(angle)
@@ -394,4 +397,59 @@ func (p *shipPainter) draw(dst *ebiten.Image, v shipView, x, y float64, m Motion
 	shadow.ColorScale.Scale(.018, .056, .09, .55)
 	dst.DrawImage(p.target, &shadow)
 	dst.DrawImage(p.target, &op)
+}
+
+// shredded leaves separate strips attached to the luff or the yard. The
+// rents stay in the same places as the free ends flutter and pull apart.
+func (p *shipPainter) shredded(r rig, y, width, drop, trim, side, t, torn float64, foreAft bool) {
+	if torn >= 1 {
+		// Broken spar and a scrap of sail dragging over the rail.
+		tip := point{21, y + 10}
+		p.line(ink, 3.6, point{0, y - 5}, tip)
+		p.line(0xc89152, 1.8, point{0, y - 5}, tip)
+		p.line(ink, 1, point{0, y + 7}, tip)
+		p.quad(0xdac6a0, point{12, y + 4}, tip, point{18, y + 17}, point{16, y + 11})
+		return
+	}
+	colour := uint32(0xffedc4)
+	if foreAft && r.profile == sloop {
+		colour = r.flag
+	}
+	span := 24.
+	if r.masts == 2 {
+		span = 17
+	}
+	// A triangular sail hangs from the mast, a square one from the yard.
+	at := func(u, v float64) point {
+		if foreAft {
+			return point{side * 1.9 * drop * v, y - 10 + span*(u-.22*v)}
+		}
+		a := 2*u - 1
+		return point{width * a, y - 5 + trim*a + drop*v}
+	}
+	p.line(ink, 2.8, at(0, 0), at(1, 0))
+	p.line(brass, 1, at(0, 0), at(1, 0))
+	if foreAft {
+		p.line(ink, 1.6, at(1, 0), at(1, 1-torn*.6))
+	}
+	for i, rip := range [...]float64{.48, 1.6, .82, 2.1, .6, 1.28, .81, .38} {
+		a, b := float64(i)/8, float64(i+1)/8
+		left := max(0, 1-rip*torn)
+		if left == 0 {
+			continue
+		}
+		end := func(u, length float64) point {
+			if foreAft {
+				length *= u
+			}
+			q := at(u, length)
+			q.x += torn * 1.8 * math.Sin(t*9+u*21)
+			q.y += torn * 2 * math.Cos(t*7+u*17)
+			return q
+		}
+		c, d := end(b, left), end(a, left*(1-.65*torn))
+		p.quad(colour, at(a, 0), at(b, 0), c, d)
+		p.line(ink, 1, c, d)
+		p.line(0xf8dc9c, .72, at(b, 0), c)
+	}
 }

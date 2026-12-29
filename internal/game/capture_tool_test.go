@@ -956,6 +956,13 @@ func TestMain(m *testing.M) {
 		}
 	}
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
+		switch {
+		case strings.HasPrefix(only, "cf-1"):
+			runner.shots = siegeShots(filepath.Join(dir, "trial-saves"))
+			runner.shots = append(runner.shots, blockadeShots(filepath.Join(dir, "trial-saves"))...)
+		case strings.HasPrefix(only, "cf-2"):
+			runner.shots = pilotShots(filepath.Join(dir, "trial-saves"))
+		}
 		runner.shots = slices.DeleteFunc(runner.shots, func(s shotSpec) bool { return !strings.HasPrefix(s.name, only) })
 	}
 	ebiten.SetWindowSize(toolWindow())

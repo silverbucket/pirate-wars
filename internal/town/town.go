@@ -24,6 +24,7 @@ type Towns struct {
 
 type Town struct {
 	name        string
+	occupier    string
 	id          string
 	pos         []common.Coordinates
 	terrainType common.TerrainType
@@ -104,6 +105,16 @@ func (t *Town) GetTileImage() image.Image {
 }
 
 func (t *Town) GetFlag() string {
+	if t.occupier != "" {
+		return t.occupier
+	}
+	return t.FoundingFlag()
+}
+
+// Occupy changes jurisdiction without regenerating the port or its market.
+func (t *Town) Occupy(flag string) { t.occupier = flag }
+
+func (t *Town) FoundingFlag() string {
 	if len(t.pos) == 0 {
 		return "NA"
 	}

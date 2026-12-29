@@ -121,11 +121,11 @@ func (gs *GameState) hasCustoms(p *town.Town) bool {
 	return best != nil && best.GetID() == p.GetID()
 }
 
-// smugglerIn reports whether someone in this port's tavern wants your cargo. They
-// deal only where there is duty to dodge, and lie low for a while after a try.
+// A smuggler needs duty to dodge. The Coral Gate pilots can arrange one
+// landing elsewhere too. Both lie low for a while after a try.
 func (gs *GameState) smugglerIn() bool {
 	p := gs.dockTown
-	if p == nil || gs.towns == nil || gs.hold.Cargo.Amount(p.Industry().Demand) < contrabandLot || !gs.hasCustoms(p) {
+	if p == nil || gs.towns == nil || gs.hold.Cargo.Amount(p.Industry().Demand) < contrabandLot || (!gs.pilotLanding() && !gs.hasCustoms(p)) {
 		return false
 	}
 	tried, ok := gs.offices.Smuggled[p.GetID()]

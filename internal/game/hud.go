@@ -37,7 +37,7 @@ type shipStatus struct {
 func (gs *GameState) newShipStatus() shipStatus {
 	s := shipStatus{
 		Hull:          gs.flagship.Specs().Name,
-		Date:          gs.clock.Date().MonthYear(),
+		Date:          gs.clock.Date().Full(),
 		Gold:          gs.hold.Gold,
 		CargoTotal:    gs.hold.Cargo.Total(),
 		CargoCapacity: gs.hold.Cargo.Capacity(),

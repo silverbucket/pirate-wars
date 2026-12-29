@@ -16,8 +16,8 @@ import (
 	"go.uber.org/zap"
 )
 
-// A day of the old clock is now a month, so hours, clock times and numbered
-// days mean nothing to a player. Read every string the game can show.
+// A day of the old clock is now a month. Reject its clock times and running
+// day counter. Dates within a career month, such as 21 March, are valid.
 func TestNoClockTimesInGameText(t *testing.T) {
 	stale := regexp.MustCompile(`(?i)%02d:%02d|\b\d\d:\d\d\b|\w/h\b|%dh\b|\b\d+h\b|%d h\b|\bhours?\b|midnight|\bday %d|\bD%d|\bday \d|every two days|%d nights|per meal\b|%d ticks|per tick`)
 	read := 0

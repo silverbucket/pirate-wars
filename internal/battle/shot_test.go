@@ -68,8 +68,8 @@ func TestChainCannotFinishAHealthyShip(t *testing.T) {
 		t.Fatalf("after sixty volleys of chain: hull %v, sails %v, resolve %v, over %v", s.h, s.s, s.r, f.Done())
 	}
 	s.heading, s.trim = 0, Full
-	if v := s.drive(Wind{Downwind: 90, Strength: 2}); v <= 0 {
-		t.Error("a ship with no sails left cannot limp home")
+	if v := s.drive(Wind{Downwind: 90, Strength: 2}); v != 0 {
+		t.Error("a ship with no sails still has drive")
 	}
 }
 

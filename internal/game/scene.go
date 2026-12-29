@@ -92,6 +92,8 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{defeatPages, (*GameState).defeatPage, (*GameState).validDefeat}, true
 	case victoryScene:
 		return sceneScript{victoryPages, (*GameState).victoryPage, (*GameState).validVictory}, true
+	case pilotScene:
+		return sceneScript{1, (*GameState).pilotPage, (*GameState).validPilotScene}, true
 	case customsScene:
 		return sceneScript{2, (*GameState).customsPage, (*GameState).validCustoms}, true
 	case patrolScene:

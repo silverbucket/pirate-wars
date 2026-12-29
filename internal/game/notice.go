@@ -78,8 +78,14 @@ func (gs *GameState) activeNotice() string {
 		if p := gs.petitionPort(); p != nil {
 			return gs.buoyHint(p)
 		}
+		if hint, _ := gs.blockadeHint(); hint != "" {
+			return hint
+		}
 		if !gs.paused && gs.retryDue != 0 {
 			return "Checking traffic · " + gs.waitBill(gs.retryDue)
+		}
+		if gs.siegePending() && !gs.paused && gs.arrivalDockPort() == "" {
+			return gs.siegeNotice()
 		}
 	}
 	return ""
@@ -133,6 +139,16 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		fillRoundedRect(screen, r, 6, colorNoticeBg)
 		strokeRoundedRect(screen, r, 6, 1.2, colorDanger)
 		drawTextFace(screen, text, r.Min.X+10, r.Min.Y+(r.Dy()-gfx.TextHeightFace(f))/2, f, colorDanger)
+	}
+	if gs.siegeBriefing() {
+		gs.drawSiegeBriefing(screen)
+		return
+	}
+	if gs.siegeDispatch() {
+		box := defencePanel()
+		gs.defenceReport().draw(screen, box)
+		gs.drawMenuButton(screen, button{rect: gateContinue(box), label: "Resume sailing (Space)", enabled: true, style: btnPrimary})
+		return
 	}
 	msg := gs.activeNotice()
 	isPausedBanner := false
@@ -302,6 +318,13 @@ func drawHarbour(screen *ebiten.Image, name string) {
 
 // bannerAuxTargets registers clickable hit areas for active floating banners.
 func (gs *GameState) bannerAuxTargets() []auxHitTarget {
+	if gs.siegeBriefing() {
+		r := siegePanel()
+		return []auxHitTarget{
+			{rect: image.Rect(r.Min.X+10, r.Max.Y-49, r.Min.X+200, r.Max.Y), action: func() { gs.handleKeyPress("H") }},
+			{rect: image.Rect(r.Min.X+200, r.Max.Y-49, r.Max.X, r.Max.Y), action: gs.togglePause},
+		}
+	}
 	var out []auxHitTarget
 	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {
 		out = append(out, auxHitTarget{rect: shipsChipRect, action: gs.openFirstShip})
@@ -313,6 +336,12 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 				out = append(out, auxHitTarget{rect: noticeRect(msg), action: gs.offerPetition})
 			}
 		}
+	}
+	if gs.siegeDispatch() {
+		return append(out, auxHitTarget{rect: defencePanel(), action: gs.togglePause})
+	}
+	if hint, action := gs.blockadeHint(); hint != "" && hint == gs.activeNotice() {
+		return append(out, auxHitTarget{rect: noticeRect(hint), action: action})
 	}
 	if msg := gs.activeNotice(); gs.paused && ViewType == world.ViewTypeMainMap && msg != "" && msg == gs.heldNotice {
 		out = append(out, auxHitTarget{rect: noticeRect(msg), action: gs.togglePause})

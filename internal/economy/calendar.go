@@ -37,7 +37,7 @@ func DateAt(tick int) Date {
 
 func (d Date) MonthName() string { return monthNames[d.Month-1] }
 
-// MonthYear is the date as the helm shows it: "March 1690".
+// MonthYear names a month without specifying a day: "March 1690".
 func (d Date) MonthYear() string { return fmt.Sprintf("%s %d", d.MonthName(), d.Year) }
 
 // DayMonth is a deadline within the year: "14 March".

@@ -139,7 +139,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		rate = "Paused"
 	}
 	drawTextRight(dst, rate, right, 13, gfx.FaceHeading(), colorHeadingNeedle)
-	drawTextFace(dst, gs.dateLine(), x+56, 35, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, gs.helmDate(), x+56, 35, gfx.FaceMedium(), colorText)
 	wheelIcon.draw(dst, cx-94, 50, 188)
 	drawCompass(dst, image.Rect(cx-64, 78, cx+64, 206), gs.bearing(), gs.windAngle(), gs.wind)
 	cursor := image.Pt(ebiten.CursorPosition())
@@ -246,7 +246,15 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		}
 		drawTextCentered(dst, msg, cx, 360, gfx.FaceSmall(), ink)
 	}
-	ornament(dst, cx, 389, 98)
+	if gs.siegePending() {
+		ink := color.Color(menuGold)
+		if gs.siege.Deadline-gs.clock.CurrentTick() <= 3*economy.TicksPerDay {
+			ink = colorWarn
+		}
+		drawTextCentered(dst, gs.towns.GetByID(gs.siege.Port).GetName()+" · "+gs.siegeTimeLeft(), cx, 380, gfx.FaceSmall(), ink)
+	} else {
+		ornament(dst, cx, 389, 98)
+	}
 	coinIcon.draw(dst, x, 401, 30)
 	drawTextFace(dst, fmt.Sprintf("%dg", s.Gold), x+35, 405, gfx.FaceTitle(), menuGold)
 	shipIcon.draw(dst, cx-10, 398, 33)

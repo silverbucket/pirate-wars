@@ -47,7 +47,7 @@ func TestEvenSloopsRewardSailing(t *testing.T) {
 				var r tallyRow
 				for seed := from; seed < from+n; seed++ {
 					f, you := begin(t, evenSloops(seed, skill)), tactics[name]()
-					for !f.Done() {
+					for !f.Done() && f.step < trialSteps {
 						f.Step(you(f.View(A)), f.Decide(B))
 					}
 					end := f.Result()
@@ -56,7 +56,7 @@ func TestEvenSloopsRewardSailing(t *testing.T) {
 					r.hull += end.Ships[A].H
 					r.foe += end.Ships[B].H
 					switch {
-					case end.Cause == Timeout:
+					case end.Cause == "" || end.Cause == Stalemate:
 						r.late++
 					case end.Cause == Escaped || end.Cause == LostSight:
 						r.clear++

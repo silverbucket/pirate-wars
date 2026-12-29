@@ -535,7 +535,7 @@ func TestPatrolsUsuallyWin(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for !f.Done() {
+		for step := 0; !f.Done() && step < 300/rules.StepSeconds; step++ {
 			f.Step(f.Decide(rules.A), f.Decide(rules.B))
 		}
 		r := f.Result()

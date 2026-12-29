@@ -17,9 +17,13 @@ import (
 // seed 2 ships. Only their starting positions and the cargo are staged.
 func pirateReach(t *testing.T) *GameState {
 	t.Helper()
+	return pirateReachOn(t, newVoyage(zap.NewNop().Sugar(), 2))
+}
+
+func pirateReachOn(t *testing.T, gs *GameState) *GameState {
+	t.Helper()
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 2)
 	onlyPirate(gs, gs.pirates[busiestLane])
 	sloopsOnly(t, gs)
 	gs.player.SetPos(at(60, 30))

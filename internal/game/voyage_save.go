@@ -30,7 +30,10 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
-	Navy          *navySave `json:",omitempty"`
+	Pilots        pilotRecord `json:",omitzero"`
+	Blockade      blockade    `json:",omitzero"`
+	Siege         portSiege   `json:",omitzero"`
+	Navy          *navySave   `json:",omitempty"`
 	Offices       offices
 	Petition      petition
 	Regard        map[string]relationship
@@ -132,7 +135,10 @@ func (gs *GameState) snapshot() voyageSave {
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	s := voyageSave{
-		Offices: gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
+		Siege:    gs.siege,
+		Blockade: gs.blockade,
+		Pilots:   gs.pilots,
+		Offices:  gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -329,6 +335,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.clock = economy.ClockAt(s.Tick)
+	if !gs.restoreSiege(s.Siege) {
+		return nil, errInvalidVoyage
+	}
 	gs.hold.Gold, gs.banked = s.Gold, s.Banked
 	gs.debt, gs.wreckage, gs.sunk = s.Debt, s.Wreckage, slices.Clone(s.Sunk)
 	if !gs.debt.valid() || !gs.validWreckage() || !gs.validPlunder() {
@@ -464,6 +473,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage
 	}
+	if !gs.restoreBlockade(s.Blockade) {
+		return nil, errInvalidVoyage
+	}
 	if ship := gs.npcs.GetByID(gs.pursuit.ID); ship != nil && !gs.pursuit.Fighting && !gs.canExamine(ship.GetPos()) {
 		gs.pursuit = pursuit{} // Saved when anything on screen could be followed, however far.
 	}
@@ -523,7 +535,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if gs.pirate != nil && gs.pirate.Mode == "hail" && (gs.inScene() || gs.fighting() || gs.resting() || gs.course.Active) {
 		return nil, errInvalidVoyage
 	}
-	if !gs.validPapers() || !gs.validPatents() || !gs.validRegard() || !gs.validScene() {
+	gs.pilots = s.Pilots
+	if !gs.validPilots() || !gs.validPapers() || !gs.validPatents() || !gs.validRegard() || !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch

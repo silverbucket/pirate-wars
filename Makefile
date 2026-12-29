@@ -52,6 +52,14 @@ coverage-report-text: coverage
 build:
 	go build
 
+.PHONY: play-siege
+play-siege:
+	go run . -trial docs/plan/evidence/cf-1-coral-gate.sav
+
+.PHONY: play-blockade
+play-blockade:
+	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
+
 .PHONY: clean
 clean:
 	go clean

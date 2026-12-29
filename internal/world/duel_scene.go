@@ -34,6 +34,7 @@ type DuelHull struct {
 	Ashore        bool // laid up for good, with nothing on her sails
 	X, Y, Heading float64
 	Canvas, Bank  float64
+	Torn          float64 // fraction of the rig shot away
 	Scale         float64
 }
 
@@ -102,7 +103,7 @@ func (s *DuelScene) Hull(dst *ebiten.Image, h DuelHull, l DuelLook) {
 	if l.Reduced {
 		time, bank = 0, 0
 	}
-	p.build(h.rig(), h.Canvas, wx, wy, wx*3*h.Canvas-bank*5+roll*17, time)
+	p.build(h.rig(), h.Canvas, wx, wy, wx*3*h.Canvas*(1-h.Torn)-bank*5+roll*17, time, h.Torn)
 	sn, cs = math.Sincos(h.Heading + roll*.6)
 	for i := range p.vertices {
 		v := &p.vertices[i]

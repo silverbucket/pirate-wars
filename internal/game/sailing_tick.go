@@ -30,6 +30,9 @@ func (m *GameState) resolveSailingTick() {
 		player = npc.Sight(m.player.GetID(), m.player.GetPos(), m.player.GetFacing(), m.flagship.Hull, m.shownCargo(), m.plainHold())
 	}
 	m.npcs.Decide(player, battle)
+	if n := m.reliefTrader(); n != nil {
+		n.Signal()
+	}
 	var turned *pirateState
 	m.eachPirate(func(p *pirateState) {
 		if m.pirateOrder(player) {
@@ -44,12 +47,14 @@ func (m *GameState) resolveSailingTick() {
 	if turned == nil && !ashore && !m.resting() {
 		before = m.moveFlagship(occupancy, m.wind.Facing != previousWind)
 	}
+	m.checkReliefCargo()
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle, m.news, m.clock.CurrentTick())
 	m.eachPirate(func(p *pirateState) {
 		if m.rest.Ship != p.Ship.GetID() && p != turned && !(p.Running && p.Elapsed < castOffTicks) {
 			m.movePirate(occupancy)
 		}
 	})
+	m.reliefArrival()
 	m.exchangeMail(m.npcs.PortCalls())
 	m.navyTick()
 	if m.navy != nil {

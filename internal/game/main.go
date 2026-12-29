@@ -37,6 +37,9 @@ import (
 var ViewType = world.ViewTypeMainMap
 
 type GameState struct {
+	siege                    portSiege
+	blockade                 blockade
+	pilots                   pilotRecord
 	pirateRoutes             map[string]*pirateRoute // Ways home to each port they use.
 	pirates                  []*pirateState
 	quiet                    []quietWater
@@ -300,6 +303,7 @@ func (gs *GameState) processTick() {
 		return
 	}
 	gs.worldTick()
+	gs.checkBlockade()
 	gs.askOldShip()
 }
 
@@ -627,6 +631,10 @@ func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town
 			continue
 		}
 		name := t.GetName()
+		if gs.siege.Port != "" && t.GetID() == gs.siege.Port {
+			gs.drawFortLabel(screen, cx, topY, name, t.GetFlag())
+			continue
+		}
 		tw := gfx.TextWidthFace(name, f)
 		w := tw + 18
 		h := th + 8

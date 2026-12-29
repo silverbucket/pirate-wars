@@ -12,6 +12,10 @@ import (
 	"testing"
 )
 
+// Keep the historical five-minute observation window for the automated
+// tactics comparisons. An unfinished trial has an empty cause.
+const trialSteps = 300 * stepsPerSecond
+
 // duel is a sloop and a brig abreast in open water, 4 L apart, both reaching.
 func duel(seed uint64) Setup {
 	return Setup{
@@ -97,7 +101,7 @@ func digest(f *Fight, seen []Moment) uint64 {
 // macOS, on Linux for Intel and ARM, and in the browser's WebAssembly. Record a
 // new value only when a rule changes on purpose.
 func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
-	const want = "7fb6f9b25c97cdd3"
+	const want = "9fe574ef7addf8d9"
 	h := fnv.New64a()
 	for seed := range uint64(40) {
 		r := wander(seed, 1200)
@@ -117,7 +121,7 @@ func TestSameOrdersSameFightOnEveryBuild(t *testing.T) {
 				s.Sea = PracticeSea
 			}
 			f := begin(t, s)
-			for !f.Done() {
+			for !f.Done() && f.step < trialSteps {
 				f.Step(f.Decide(A), f.Decide(B))
 			}
 			fmt.Fprintln(h, digest(f, nil))
