@@ -115,7 +115,7 @@ func tradeUnit(g economy.Good) string {
 func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	m := t.Market()
 	rows := []overlayRow{{kind: rowTableHeader, height: 26, cols: []tableCol{
-		{x: 56, text: "Goods"}, {x: 212, text: "Local trade"}, {x: 415, text: "In port", right: true}, {x: 519, text: "Aboard", right: true}, {x: 610, text: "Fits", right: true}, {x: 734, text: "Buy each", right: true}, {x: 852, text: "Sell each", right: true},
+		{x: 56, text: "Goods"}, {x: 212, text: "Local trade"}, {x: 415, text: "In port", right: true}, {x: 519, text: "Aboard", right: true}, {x: 610, text: "Fits", right: true}, {x: 734, text: "Buy", right: true}, {x: 852, text: "Sell", right: true},
 	}}}
 	for i, g := range economy.AllGoods {
 		have, stock := gs.hold.Cargo.Amount(g), m.Stock(g)
