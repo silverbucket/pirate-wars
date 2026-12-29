@@ -4,13 +4,13 @@
 
 ## Try the same delivery three ways
 
-Build with `make` in the repository root. Start the [earned voyage](brig-earned.sav) with
+From the repository root, start the [earned voyage](brig-earned.sav) with the command below. Each command builds the game and opens the selected save.
 
 ```sh
-./pirate-wars -trial docs/plan/evidence/brig-earned.sav
+make play-brig-earned
 ```
 
-Each launch uses a temporary copy. Quit and run the same command for each choice. You are outside Tern Haven with an empty hold, four rations, twelve hands and 209g earned from mail and trade. Your quartermaster has set 6g aside for wages, so the harbour shows 203g free.
+From a different directory, use `make -C /path/to/this/checkout play-brig-earned`. Each launch uses a temporary copy. Quit and run the same command for each choice. You are outside Tern Haven with an empty hold, four rations, twelve hands and 209g earned from mail and trade. Your quartermaster has set 6g aside for wages, so the harbour shows 203g free.
 
 1. Press **Enter** to dock. For the sloop, skip to step 3. For a brig, press **S** for Shipyard and **V** to see Constance. Before choosing, predict how much you will have left to trade.
 2. **F** buys the brig and leaves your sloop here. **E** hires enough hands to bring both ships. Check the ship cards and the receipt. Press **Enter** to return to the waterfront.
@@ -32,7 +32,7 @@ A brig or frigate with a full sailing watch earns up to 6g per letter. One ship 
 
 ## Earn the money yourself
 
-Run `./pirate-wars -trial docs/plan/evidence/brig-start.sav` for the [opening voyage](brig-start.sav). At Greenhook press **Enter**, **S**, **V**. You have 50g. The shortfall is 94g for a brig or 130g for both ships when you protect the next payday. **J** accepts a 7g letter for Silver Sound and sets sail. Unpause if needed. If a ship blocks the way, let her pass and press **N** to resume. Dock with **Enter** to earn your Navigator’s first XP.
+Run `make play-brig-start` for the [opening voyage](brig-start.sav). At Greenhook press **Enter**, **S**, **V**. You have 50g. The shortfall is 94g for a brig or 130g for both ships when you protect the next payday. **J** accepts a 7g letter for Silver Sound and sets sail. Unpause if needed. If a ship blocks the way, let her pass and press **N** to resume. Dock with **Enter** to earn your Navigator’s first XP.
 
 At the Market press **M** from the quay, then **D** to read buyer reports. Compare the three nearest ports. Use the arrows and **Enter** to mark a buyer and select five crates, then **N** to buy and sail. Sell on arrival. Refill to four rations and repair when you can. The recorded voyage took these loads.
 
@@ -44,15 +44,15 @@ Prices can change before you arrive. We reached 209g on 17 September after nine 
 
 ## Take a brig instead
 
-Run `./pirate-wars -trial docs/plan/evidence/brig-challenge.sav` for the [encounter](brig-challenge.sav). **H** hails Anne March. Her French brig has seventeen hands, six cloth and damage to all three tracks. **V** demands the ship even with a full hold. The threat counts as force. A report adds 20 infamy and costs 18 French standing. Backing away after the threat leaves that risk in place.
+Run `make play-brig-challenge` for the [encounter](brig-challenge.sav). The game opens paused on the sea chart. Press **H** while paused to hail Anne March. Her French brig has seventeen hands, six cloth and damage to all three tracks. **V** demands the ship even with a full hold. The threat counts as force. A report adds 20 infamy and costs 18 French standing. Backing away after the threat leaves that risk in place.
 
 ![Anne March will fight for her brig. The hail explains the cost before you threaten her.](brig-demand.webp)
 
 Press **F** to fight. Steer with **A** and **D**. Press **6** once to load grape after your first broadside. Fire with **Space**. Close to within two ship lengths for grape. Board her or make her strike. Sinking her loses the hull.
 
-To jump to the [actual surrender](brig-surrender.sav), run `./pirate-wars -trial docs/plan/evidence/brig-surrender.sav`. Use **Enter** until the choices appear, then **4** to take the brig. Inspect Unicorn’s hull and the estimated 11g repair bill. Press **C** while alongside to command her. You have 50g, eight ready hands on a 47% hull and six stolen cloth. The remaining four hands have your sloop. You can limp home. You still need a crew for full speed.
+To jump to the [actual surrender](brig-surrender.sav), run `make play-brig-surrender`. Use **Enter** until the choices appear, then **4** to take the brig. Inspect Unicorn’s hull and the estimated 11g repair bill. Press **C** while alongside to command her. You have 50g, eight ready hands on a 47% hull and six stolen cloth. The remaining four hands have your sloop. You can limp home. You still need a crew for full speed.
 
-For a separate [repaired capture](career-fleet.sav), launch `./pirate-wars -trial docs/plan/evidence/career-fleet.sav`. Press **Y**, **C** to pay 8g for completed repairs. Press **Enter**, **Enter**, **S**, **V**, **F** to hire eight more hands for 32g. You have 10g left and a full watch. See [the other orders](career-fleet.md) for selling or dispatching a prize.
+For a separate [repaired capture](career-fleet.sav), launch `go run . -trial docs/plan/evidence/career-fleet.sav`. Press **Y**, **C** to pay 8g for completed repairs. Press **Enter**, **Enter**, **S**, **V**, **F** to hire eight more hands for 32g. You have 10g left and a full watch. See [the other orders](career-fleet.md) for selling or dispatching a prize.
 
 ## What to report
 

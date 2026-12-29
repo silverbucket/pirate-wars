@@ -60,6 +60,15 @@ play-siege:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
+BRIG_PLAY_TARGETS = play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+.PHONY: $(BRIG_PLAY_TARGETS)
+play-brig-challenge: hint = The game opens paused. Press H to hail Anne March, V to demand her brig and F to fight.
+play-brig-surrender: hint = Press Enter until the choices appear, then 4 to take the brig and C to command her.
+play-brig-start play-brig-earned: hint = Press Enter to dock, S for the shipyard and V to inspect the brig.
+$(BRIG_PLAY_TARGETS): play-%: docs/plan/evidence/%.sav
+	@echo "$(hint)"
+	go run . -trial $<
+
 .PHONY: clean
 clean:
 	go clean
