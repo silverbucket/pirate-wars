@@ -175,6 +175,7 @@ func TestEveryoneStartsYoungEnough(t *testing.T) {
 
 func TestLongCareersAndDeathsReload(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	advanceTreaties(gs, 30*economy.MonthsPerYear)
 	gs.clock = economy.ClockAt(30*yearTicks + 5)
 	gs.company.Officers[0].Profile.Age = 56
 	gs.company.Officers[0].XP = 1

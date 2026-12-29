@@ -42,7 +42,7 @@ func (gs *GameState) portProtects(post *town.Town, id string) bool {
 	if rivalFlag(flag) == "" || id == "" {
 		return false
 	}
-	partner := partnerFlag(flag, gs.month())
+	partner := gs.WarState(flag).Partner
 	if id == gs.player.GetID() {
 		for _, r := range gs.mail.Reports {
 			if r.Guard == flag && gs.clock.CurrentTick()-r.Tick < 60 {
@@ -50,7 +50,7 @@ func (gs *GameState) portProtects(post *town.Town, id string) bool {
 			}
 		}
 		score := gs.portScore(post)
-		return score > hostileScore && (score >= protectorStanding || gs.standing(partner).Score >= protectorStanding)
+		return score > hostileScore && (gs.truceCover(flag) || score >= protectorStanding || gs.standing(partner).Score >= protectorStanding)
 	}
 	victim := gs.npcs.GetByID(id)
 	return victim != nil && (victim.GetFlag() == flag || victim.GetFlag() == partner)

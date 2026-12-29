@@ -89,7 +89,7 @@ func TestForecastNamesMonths(t *testing.T) {
 			t.Errorf("%d ticks to live shown as %s, want %s", ticks, got, want)
 		}
 	}
-	if truce, next := gs.treaty("English"); truce || gs.warStatus("English") != "Campaign until July" || next != 4 {
+	if s := gs.WarState("English"); !s.AtWar || gs.warStatus("English") != "Talks in March 1691" || s.Talks != 12 {
 		t.Fatalf("war status %q", gs.warStatus("English"))
 	}
 }

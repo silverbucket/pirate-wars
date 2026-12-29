@@ -317,6 +317,14 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageFlags:
+		if name == "P" {
+			m.mediate()
+			return true
+		}
+		if name == "D" {
+			m.sendRelief()
+			return true
+		}
 		if name == "R" {
 			m.surrenderLetter()
 			return true

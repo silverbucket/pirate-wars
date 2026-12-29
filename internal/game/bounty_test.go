@@ -122,7 +122,8 @@ func TestBountyProofSurvivesShipAndTruce(t *testing.T) {
 		t.Fatal("no proof for a prize taken")
 	}
 	gs.loseTrader(ship)
-	gs.clock = economy.ClockAt(4 * economy.TicksPerMonth)
+	gs.diplomacy.Channel.Proof = true
+	advanceTreaties(gs, 12)
 	next, err := gs.snapshot().restore(gs.logger)
 	if err != nil {
 		t.Fatal(err)

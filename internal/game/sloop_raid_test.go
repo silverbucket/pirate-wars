@@ -131,10 +131,18 @@ func TestSloopRaid(t *testing.T) {
 		t.Fatal("broke safe passage")
 	}
 	reload(before)
-	gs.clock = economy.ClockAt(4 * economy.TicksPerMonth)
+	gs.diplomacy.Channel.Proof = true
+	advanceTreaties(gs, 12)
+	reload(gs.snapshot())
 	gs.processTick()
 	if gs.fleet.RaidShip != "" || gs.commission == "" {
 		t.Fatal("ignored truce")
+	}
+	advanceTreaties(gs, gs.diplomacy.Channel.Next)
+	reload(gs.snapshot())
+	gs.raidMerchant()
+	if gs.fleet.RaidShip != after.Fleet.RaidShip || gs.commission != "" {
+		t.Fatal("the same dispatch failed to resume under its original letter")
 	}
 	for _, id := range []string{"", "missing"} {
 		invalid := after

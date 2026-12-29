@@ -13,6 +13,7 @@ type prizeReceipt struct {
 	Serial, Deed, Shipment int
 	Issuer, Ship           string
 	Taken                  bool
+	Campaign               int `json:",omitempty"`
 }
 type papers struct {
 	Serial   int
@@ -33,7 +34,7 @@ func (gs *GameState) issueLetter(flag string) {
 
 func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
 	gs.papers.Receipts = append(gs.papers.Receipts, prizeReceipt{
-		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken})
+		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, n.TraderGood())})
 }
 
 // lawfulPrize reports whether a letter of marque covers what you take from
@@ -69,6 +70,7 @@ func (gs *GameState) returnProof() {
 		}
 		gs.changeStanding(flag, 10)
 		gs.honour(flag)
+		gs.fileEvidence(r)
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s prize confirmed · Letter #%d · Standing +10", flag, r.Serial))})
 		return true
 	})
@@ -82,6 +84,9 @@ func (gs *GameState) validPapers() bool {
 	serial, deed := 0, 0
 	last := map[string]int{}
 	for _, r := range p.Receipts {
+		if r.Campaign < 0 || r.Campaign > gs.month()+1 || r.Campaign != 0 && r.Issuer != "English" && r.Issuer != "Spanish" {
+			return false
+		}
 		if r.Serial <= serial || r.Serial > p.Serial || r.Serial == p.Serial && gs.commission != "" || r.Deed <= deed || r.Deed > gs.progress.LastDeed || r.Shipment < 0 || rivalFlag(r.Issuer) == "" || !gs.knownShip(r.Ship) || !r.Taken && !r.pending(gs) {
 			return false
 		}

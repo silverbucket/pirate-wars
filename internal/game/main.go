@@ -167,6 +167,7 @@ type GameState struct {
 	petition       petition
 	buoyWarning    string
 	regard         map[string]relationship
+	diplomacy      diplomacy
 	commission     string
 	papers         papers
 	patents        [5]patent
@@ -251,6 +252,7 @@ func voyageChart(logger *zap.SugaredLogger, seed uint64, sea common.Sea, resolve
 	economyCfg := economy.LoadConfig(gameConfigPath("economy.cfg"))
 	gs := GameState{
 		seed:         seed,
+		diplomacy:    openingTreaties(),
 		windSource:   windSource,
 		traderSource: traderSource,
 		initialized:  false,

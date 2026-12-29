@@ -1,7 +1,6 @@
 package game
 
 import (
-	"strings"
 	"testing"
 
 	"pirate-wars/internal/economy"
@@ -19,18 +18,20 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	stageTrader(t, gs, 14)
 	day := economy.TicksPerMonth
 	gs.changeStanding("English", 20)
-	gs.clock = economy.ClockAt(4*day - 1)
+	advanceTreaties(gs, 11)
+	gs.diplomacy.Channel.Proof = true
+	gs.clock = economy.ClockAt(12*day - 1)
 	for _, key := range []string{"Enter", "F", "C", "B", "Escape", "Escape"} {
 		gs.handleKeyPress(key)
 	}
-	if !gs.licensed("French") || gs.bounty.Ship == "" || gs.warStatus("Dutch") != "Truce until August" {
+	if !gs.licensed("French") || gs.bounty.Ship == "" || gs.warStatus("Dutch") != "Talks in November 1691" {
 		t.Fatal("wrong front or offers on the eve of truce")
 	}
 	before := gs.snapshot()
 	gs.pursuit = pursuit{ID: gs.bounty.Ship, Mode: intercept}
 	gs.travelRate = 8
 	gs.processTick()
-	if gs.pursuit.ID != "" || gs.licensed("French") || gs.bounty.Ship != "" || gs.travelRate != 1 || gs.warStatus("French") != "Truce until September" {
+	if gs.pursuit.ID != "" || gs.licensed("French") || gs.bounty.Ship != "" || gs.travelRate != 1 || gs.warStatus("French") != "Truce since March 1691" {
 		t.Fatal("truce failed to suspend letter, cancel bounty and slow travel")
 	}
 	restored, err := gs.snapshot().restore(gs.logger)
@@ -40,7 +41,9 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	if restored.licensed("French") {
 		t.Fatal("reload reactivated suspended letter")
 	}
-	restored.clock = economy.ClockAt(6*day - 1)
+	next := restored.diplomacy.Channel.Next
+	advanceTreaties(restored, next-1)
+	restored.clock = economy.ClockAt(next*day - 1)
 	ViewType = world.ViewTypeMainMap
 	restored.paused = false
 	restored.processTick()
@@ -70,35 +73,62 @@ func TestTruceSuspendsLettersAndEndsOnlyUnwonBounties(t *testing.T) {
 	}
 }
 
+func advanceTreaties(gs *GameState, month int) {
+	for m := gs.month() + 1; m <= month; m++ {
+		gs.clock = economy.ClockAt(m * economy.TicksPerMonth)
+		gs.treatyTick()
+	}
+}
+
 func TestFortyYearsOfFronts(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for m := 0; m < 40*12; m++ {
-		gs.clock = economy.ClockAt(m * economy.TicksPerMonth)
-		if partnerFlag("Pirate", m) != "" || rivalFlag("Pirate") != "" || gs.warStatus("Pirate") != "Neutral league" {
-			t.Fatal("league took sides")
+	other := newVoyage(gs.logger, 42)
+	wars, truces := map[int]int{}, map[int]int{}
+	for m := 1; m <= 40*12; m++ {
+		old := gs.diplomacy
+		advanceTreaties(gs, m)
+		advanceTreaties(other, m)
+		if gs.diplomacy != other.diplomacy || gs.WarState("Pirate") != (WarState{}) {
+			t.Fatal(m, gs.diplomacy, other.diplomacy)
 		}
-		for _, flag := range []string{"English", "French", "Dutch", "Spanish"} {
-			rival, ally := rivalFlag(flag), partnerFlag(flag, m)
-			if rival == ally || rival == flag || ally == flag || rivalFlag(rival) != flag || partnerFlag(ally, m) != flag || partnerFlag(flag, m+6) != rivalFlag(ally) {
-				t.Fatalf("month %d, %s against %s with %s", m, flag, rival, ally)
+		if m%11 == 0 {
+			var err error
+			other, err = other.snapshot().restore(gs.logger)
+			if err != nil {
+				t.Fatal(m, err)
 			}
-			truce, next := gs.treaty(flag)
-			other, date := gs.treaty(rival)
-			offset := 0
-			if flag == "Dutch" || flag == "Spanish" {
-				offset = 1
+		}
+		for _, flag := range []string{"English", "French", "Spanish", "Dutch"} {
+			s := gs.WarState(flag)
+			r := gs.WarState(s.Rival)
+			if s.Rival == s.Partner || r.Rival != flag || gs.WarState(s.Partner).Partner != flag || s.AtWar != r.AtWar || s.Since != r.Since || s.Talks != r.Talks || s.Declaration != r.Declaration {
+				t.Fatal(m, flag, s, r)
 			}
-			if truce != ((m+offset)%6 >= 4) || truce != other || next != date || next <= m || next > m+4 {
-				t.Fatalf("front out of step in month %d for %s", m, flag)
+			if old.partner(flag) != s.Partner && (!gs.diplomacy.Channel.Truce || old.Channel.Truce) {
+				t.Fatal("unannounced alliance", m)
+			}
+			f := old.front(flag)
+			if s.AtWar == f.Truce {
+				span := m - f.Since
+				if s.AtWar {
+					if span < 6 || f.Next != m {
+						t.Fatal("short truce", m, span)
+					}
+					truces[span]++
+				} else {
+					if span < 12 || span > 36 || span%6 != 0 {
+						t.Fatal("bad war", m, span)
+					}
+					wars[span]++
+				}
+			}
+			if s.AtWar && (s.Talks <= m || s.Declaration != 0) || !s.AtWar && (s.Declaration != 0) != (gs.diplomacy.front(flag).Next-m <= 2) {
+				t.Fatal("bad public dates", m, s)
 			}
 		}
 	}
-	gs.clock = economy.ClockAt(0)
-	if !strings.HasSuffix(gs.warNews("English"), "allied with the Dutch until September") {
-		t.Fatal(gs.warNews("English"))
-	}
-	gs.clock = economy.ClockAt(6 * economy.TicksPerMonth)
-	if !strings.HasSuffix(gs.warNews("English"), "allied with the Spanish until March") {
-		t.Fatal(gs.warNews("English"))
+	t.Log("Flag transitions by duration in months", wars, truces)
+	if wars[36] == 0 || len(wars) < 2 || len(truces) < 2 {
+		t.Fatal("no variety")
 	}
 }

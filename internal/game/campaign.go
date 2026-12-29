@@ -1,0 +1,230 @@
+package game
+
+import (
+	"fmt"
+
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/town"
+)
+
+func (f front) settlement(flag string) string {
+	switch {
+	case f.Mediated || f.Proof && f.Relief:
+		return "Both navies offer you cover."
+	case f.Proof:
+		if flag == "English" || flag == "French" {
+			return "English inspectors win access."
+		}
+		return "Spain wins prize hearings."
+	case f.Relief:
+		if flag == "English" || flag == "French" {
+			return "France wins relief passage."
+		}
+		return "Dutch convoys win passage."
+	}
+	return "Neither side wins concessions."
+}
+
+// A signatory whose case you made extends local protection for the truce.
+// A closed harbour or an attack on a ward still overrides the invitation.
+func (gs *GameState) truceCover(flag string) bool {
+	f := gs.diplomacy.front(flag)
+	return f != nil && f.Truce && f.backed(flag)
+}
+
+func (f front) backed(flag string) bool {
+	if flag == "English" || flag == "Spanish" {
+		return f.Proof || f.Mediated
+	}
+	return f.Relief || f.Mediated
+}
+
+// A receipt can pay long after a war but can only sway its own talks.
+// The stamp is one-based. Old receipts carry no campaign evidence.
+func (gs *GameState) proofStamp(issuer string, cargo economy.Good) int {
+	if issuer == "Spanish" || issuer == "English" && cargo == economy.GoodPowder {
+		if s := gs.WarState(issuer); s.AtWar {
+			return s.Since + 1
+		}
+	}
+	return 0
+}
+
+func (gs *GameState) fileEvidence(r prizeReceipt) {
+	f := gs.diplomacy.front(r.Issuer)
+	if f == nil || f.Truce || f.Proof || r.Campaign != f.Since+1 {
+		return
+	}
+	f.Proof = true
+	gs.record(logEntry{Event: logEvent("The " + r.Issuer + " delegation will present your prize at the talks.")})
+}
+
+func (gs *GameState) convoySaved(flag string) {
+	f := &gs.diplomacy.Passage
+	if flag == "Dutch" && !f.Truce && !f.Relief {
+		f.Relief = true
+		gs.record(logEntry{Event: "The Dutch will cite your rescue at the talks."})
+	}
+}
+
+// Use a real relief port on this chart. Keep the same quay for the war.
+func (gs *GameState) reliefPort() *town.Town {
+	ports := gs.towns.GetTowns()
+	var fallback *town.Town
+	for i := range ports {
+		p := &ports[i]
+		if p.GetFlag() == "French" {
+			if p.GetName() == "Windward" {
+				return p
+			}
+			if fallback == nil {
+				fallback = p
+			}
+		}
+	}
+	return fallback
+}
+
+const reliefCloth = 3
+
+func (gs *GameState) canSendRelief() bool {
+	f := gs.diplomacy.Channel
+	if gs.dockTown == nil || gs.dockPage != dockPageFlags || f.Truce || f.Relief || f.Mediated || f.Next-gs.month() > season {
+		return false
+	}
+	p := gs.reliefPort()
+	c := &gs.hold.Cargo
+	return p != nil && p.GetID() == gs.dockTown.GetID() && !gs.portClosed(p) &&
+		c.Amount(economy.GoodCloth)-c.Stolen(economy.GoodCloth) >= reliefCloth
+}
+
+func (gs *GameState) sendRelief() {
+	if !gs.canSendRelief() {
+		return
+	}
+	gs.ownFirst(economy.GoodCloth, func() { gs.hold.Cargo.Remove(economy.GoodCloth, reliefCloth) })
+	gs.diplomacy.Channel.Relief = true
+	gs.record(logEntry{Event: "France will present your three crates of relief cloth at the talks."})
+}
+
+func (gs *GameState) canMediate() bool {
+	if gs.dockTown == nil || gs.dockPage != dockPageFlags {
+		return false
+	}
+	flag := gs.dockTown.GetFlag()
+	f := gs.diplomacy.front(flag)
+	if f == nil || f.Truce || f.Mediated || f.Broken || f.Next-gs.month() > season ||
+		gs.portScore(gs.dockTown) < 20 || gs.standing(flag).Score < 20 || gs.standing(rivalFlag(flag)).Score < 20 {
+		return false
+	}
+	if gs.diplomacy.front(gs.commission) == f {
+		return false
+	}
+	b := gs.bounty
+	return b.Ship == "" || b.Won || gs.diplomacy.front(gs.towns.GetByID(b.Port).GetFlag()) != f
+}
+
+func (gs *GameState) mediate() {
+	if gs.canMediate() {
+		flag := gs.dockTown.GetFlag()
+		gs.diplomacy.front(flag).Mediated = true
+		gs.record(logEntry{Event: logEvent("You pledge safe passage to " + flag + " and " + rivalFlag(flag) + " traders until talks.")})
+	}
+}
+
+func (gs *GameState) pledged(flag string) bool {
+	f := gs.diplomacy.front(flag)
+	return f != nil && !f.Truce && f.Mediated
+}
+
+func (gs *GameState) breakPledge(flag string) {
+	if gs.pledged(flag) {
+		f := gs.diplomacy.front(flag)
+		f.Mediated, f.Broken = false, true
+		gs.record(logEntry{Event: "You broke your pledge. The governors withdrew your proposal."})
+	}
+}
+
+func (gs *GameState) campaignRows(flag string) []overlayRow {
+	s := gs.WarState(flag)
+	f := gs.diplomacy.front(flag)
+	if f == nil {
+		return []overlayRow{{kind: rowSection, text: "The league trades in prizes and stays neutral. It issues no letters."}}
+	}
+	status := "At war since " + monthStart(f.Since).MonthYear()
+	if f.Truce {
+		status = "At peace"
+		if s.Declaration != 0 {
+			status = "Mobilising"
+		}
+	}
+	rows := []overlayRow{{kind: rowKPI, kpis: []kpiCell{
+		{label: flag + " / " + s.Rival, value: status, color: colorBrass},
+		{label: "Diplomacy", value: gs.warStatus(flag), color: colorText},
+		{label: flag + " patrols also guard", value: s.Partner + " ships", color: colorGood},
+	}}}
+	r := overlayRow{kind: rowCallout, height: 64, icon: anchorIcon}
+	if f.Truce {
+		r.text = f.settlement(flag)
+		r.subtext = "Patrols still defend home and allied ships against pirates."
+		if gs.truceCover(flag) {
+			r.subtext = "Local patrols protect you until war resumes. Closed ports still refuse help."
+		} else if f.Proof || f.Relief {
+			r.subtext = "Only the " + s.Rival + " navy owes you protection under this agreement."
+		}
+		if s.Declaration != 0 {
+			r.subtext = "Spain wants prize hearings. The Dutch want safe passage. Letters remain suspended."
+			if flag == "English" || flag == "French" {
+				r.subtext = "England wants inspections. France wants relief passage. Letters remain suspended."
+			}
+		}
+	} else {
+		switch flag {
+		case "English", "French":
+			port := "the French quay"
+			if p := gs.reliefPort(); p != nil {
+				port = p.GetName()
+			}
+			r.icon = powderIcon
+			r.text = "England wants inspections. France wants relief for " + port + "."
+			r.subtext = "Return proof of a licensed French powder seizure to win English patrol cover at peace."
+			if flag == "French" {
+				r.icon = clothIcon
+				r.subtext = "Give three crates of legal cloth at " + port + " in the six months before talks."
+				if gs.dockTown == gs.reliefPort() && !f.Relief && !f.Mediated && f.Next-gs.month() <= season {
+					r.text = "France needs cloth to keep relief ships sailing."
+					r.subtext = "Give three crates of legal cloth to win French patrol cover at peace."
+					r.buttons = []overlayAction{{label: "Give cloth (D)", style: btnSuccess, do: gs.sendRelief, disabled: !gs.canSendRelief(), disabledReason: "Bring three crates of lawful cloth."}}
+				}
+			}
+		case "Dutch", "Spanish":
+			r.text = "Spain wants prize hearings. The Dutch want free passage."
+			r.subtext = "Save a Dutch trader from pirates to win Dutch patrol cover at peace."
+			if flag == "Spanish" {
+				r.icon = scrollIcon
+				r.subtext = "Return proof of a licensed Dutch prize to win Spanish patrol cover at peace."
+			}
+		}
+		if f.Mediated {
+			r.text = "Both governors have your proposal."
+			r.subtext = "Leave their traders in peace until talks and both navies will protect you."
+		} else if f.Proof || f.Relief {
+			r.text = "Your evidence will secure a truce at the next talks."
+			if f.backed(flag) {
+				r.subtext = f.settlement(flag) + " The " + flag + " navy will protect you during the truce."
+			}
+		}
+	}
+	rows = append(rows, r)
+	if !f.Truce && !f.Mediated && f.Next-gs.month() <= season {
+		detail := "Earn +20 on both sides and give up this front’s letters and bounties."
+		if f.Broken {
+			detail = "You broke your pledge. The governors refuse another for this war."
+		} else if gs.canMediate() {
+			detail = "Spare both flags’ traders until talks. Both navies will protect you at peace."
+		}
+		rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: scrollIcon, text: fmt.Sprintf("Broker peace between the %s and the %s.", flag, s.Rival), subtext: detail,
+			buttons: []overlayAction{{label: "Mediate (P)", style: btnInfo, do: gs.mediate, disabled: !gs.canMediate(), disabledReason: detail}}})
+	}
+	return rows
+}

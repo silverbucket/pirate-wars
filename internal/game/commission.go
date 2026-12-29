@@ -9,8 +9,7 @@ import (
 // A letter of marque covers one demand, including a refusal. It never
 // excuses an escalation or protects standing with the rival.
 func (gs *GameState) licensed(flag string) bool {
-	truce, _ := gs.treaty(gs.commission)
-	return !truce && gs.commission != "" && gs.papers.Enemy == flag
+	return gs.WarState(gs.commission).AtWar && gs.papers.Enemy == flag
 }
 
 func (gs *GameState) takeCommission() {
@@ -18,7 +17,7 @@ func (gs *GameState) takeCommission() {
 		return
 	}
 	flag := gs.dockTown.GetFlag()
-	if truce, _ := gs.treaty(flag); truce || gs.portScore(gs.dockTown) < 20 {
+	if !gs.WarState(flag).AtWar || gs.pledged(flag) || gs.portScore(gs.dockTown) < 20 {
 		return
 	}
 
@@ -54,16 +53,18 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		issuer = local
 	}
 	target := rivalFlag(issuer)
-	offer := overlayRow{kind: rowCallout, icon: letterIcon, text: issuer + " letter of marque against " + target + " ships",
+	offer := overlayRow{kind: rowCallout, height: 60, icon: letterIcon, text: issuer + " letter of marque against " + target + " ships",
 		subtext: "Your letter covers one demand, even if the captain refuses.", accentColor: colorBrass}
-	if truce, _ := gs.treaty(issuer); truce {
+	if !gs.WarState(issuer).AtWar {
 		offer.subtext = "The " + issuer + " sign no letters during a truce."
 		if gs.commission != "" {
 			offer.subtext = "Your letter is suspended. Demands risk infamy until the truce ends."
 		}
+	} else if gs.pledged(issuer) {
+		offer.subtext = "Your peace pledge rules out new letters and bounties."
 	} else if gs.commission == "" {
 		locked := gs.portScore(gs.dockTown) < 20
-		offer.subtext = "Free to sign, but costs 10 " + target + " standing now. Covers one demand."
+		offer.subtext = "Signing costs 10 " + target + " standing. The letter covers one demand."
 		if gs.registrationCloses(target) {
 			offer.subtext = "Signing costs 10 " + target + " standing and shuts their ports to you."
 			offer.accentColor = colorWarn
@@ -78,48 +79,55 @@ func (gs *GameState) flagsScreen() overlayScreen {
 		offer.text = fmt.Sprintf("%s letter of marque #%d against %s ships", issuer, gs.papers.Serial, target)
 		offer.buttons = []overlayAction{{label: "Return (R)", style: btnGhost, do: gs.surrenderLetter}}
 	}
-	rows := []overlayRow{}
+	rows := gs.campaignRows(local)
 	if target != "" {
-		terms := fmt.Sprintf("Demand cargo without infamy. %s standing falls 12 if their ports hear. Bring home proof of a prize for +10.", target)
-		if truce, _ := gs.treaty(issuer); truce {
+		terms := fmt.Sprintf("A licensed demand adds no infamy. Reports cost 12 %s standing. Return proof for +10.", target)
+		if !gs.WarState(issuer).AtWar {
 			terms = "During a truce, a demand adds 10 infamy if any port hears of it. No letter covers you."
 		}
-		rows = append(rows, overlayRow{kind: rowSection, height: 28, text: gs.warNews(issuer)}, offer,
+		rows = append(rows, offer,
 			overlayRow{text: terms},
 			overlayRow{text: "Battle still adds 20 infamy if any port hears. Attacking " + issuer + " ships cancels the letter."})
-	} else {
-		rows = append(rows, overlayRow{kind: rowSection, text: "This port is neutral and signs no letters of marque"})
 	}
 	if local != "Pirate" || gs.bounty.Ship != "" {
 		rows = append(rows, gs.bountyRow())
 	}
 	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your standing   ·   Infamy %d   ·   Ports shut at −50   ·   Navy protects you at +60 or with their ally at +60", gs.notoriety)})
+	here := overlayRow{kind: rowCallout, height: 30, heading: true, text: gs.portStatus(gs.dockTown) + " · This port", subtext: gs.localMail()}
+	if here.subtext != "" {
+		here.height = 60
+	}
+	if gs.portProtects(gs.dockTown, gs.player.GetID()) {
+		here.text += fmt.Sprintf(" · Navy protects you within %d tiles", stationLimit)
+	}
+	if title := gs.patentLabel(local); title != "" {
+		here.text += " · " + title
+	}
+	rows = append(rows, here)
+	var pair []tableCol
 	for _, f := range common.Flags {
-		row := overlayRow{kind: rowCallout, height: 40, text: gs.portStanding(f.Name)}
 		if f.Name == local {
-			if msg := gs.localMail(); msg != "" {
-				row.subtext = msg
-				row.height = 60
-			}
-			row.text = gs.portStatus(gs.dockTown) + " · This port"
-			if local != "Pirate" && gs.portProtects(gs.dockTown, gs.player.GetID()) {
-				row.text += fmt.Sprintf(" · Navy protects you within %d tiles", stationLimit)
-			}
-			row.heading = true
+			continue
 		}
+		const half = (overlayWidth - 2*overlayPadding) / 2
+		col := tableCol{x: 18 + len(pair)*half, maxW: half - 18, text: gs.portStanding(f.Name)}
 		if gs.standing(f.Name).Score <= hostileScore {
-			row.accentColor = colorDanger
+			col.color = colorDanger
 		}
 		if title := gs.patentLabel(f.Name); title != "" {
-			row.text += " · " + title
+			col.text += " · " + title
 		}
 		for _, proof := range gs.papers.Receipts {
 			if proof.Taken && proof.Issuer == f.Name {
-				row.text += " · Prize proof aboard, dock for +10"
+				col.text += " · Prize proof +10"
 				break
 			}
 		}
-		rows = append(rows, row)
+		pair = append(pair, col)
+		if len(pair) == 2 {
+			rows = append(rows, overlayRow{kind: rowTableRow, height: 26, cols: pair})
+			pair = nil
+		}
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Flags and commissions", rows: rows}

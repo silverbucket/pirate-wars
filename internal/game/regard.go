@@ -112,6 +112,7 @@ func (gs *GameState) creditRescue(trader *npc.Npc) string {
 	gs.changeStanding(flag, 12)
 	gain := gs.standing(flag).Score - before
 	gs.honour(flag)
+	gs.convoySaved(flag)
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Saved %s · Regard +20 · %s +%d", r.Name, flag, gain))})
 	if gain == 0 {
 		return flag + " standing is at its limit."
