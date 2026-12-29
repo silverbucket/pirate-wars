@@ -985,7 +985,7 @@ func dockKeyMap() KeyMap {
 			},
 		},
 		{key: []string{"E"}, cat: KeyCatAdmin, label: "More", barEnabled: func(gs *GameState) bool { return gs.guided && gs.dockPage == dockPageMenu }, exec: (*GameState).toggleQuay},
-		{key: []string{"F"}, cat: KeyCatAdmin, label: "Flags", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
+		{key: []string{"F"}, cat: KeyCatAdmin, label: "Port Office", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, disabledReason: "Already on the recruiting quay.", exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"K"}, cat: KeyCatAdmin, label: "Crew", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil }, exec: (*GameState).openCrew},
 		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageStores }, disabledReason: "Already at the ship’s stores.", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},

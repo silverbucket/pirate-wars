@@ -37,6 +37,11 @@ func (gs *GameState) townLandmarks() landmarks {
 func (l landmarks) position(page dockPage) image.Point {
 	var p image.Point
 	switch page {
+	case dockPagePilots:
+		p = image.Pt(1090, 182)
+		if l.office.X >= 875 {
+			p.X = 660
+		}
 	case dockPageFlags:
 		p = l.office
 	case dockPageMenu:

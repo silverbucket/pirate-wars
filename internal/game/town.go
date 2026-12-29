@@ -24,6 +24,9 @@ func (gs *GameState) arrivalFocus() dockPage {
 		return dockPageMenu
 	}
 	if gs.siege.Port != "" && gs.siege.Port == gs.dockTown.GetID() {
+		if gs.canMeetCollector() {
+			return dockPagePilots
+		}
 		return dockPageMerchant
 	}
 	if gs.job.accepted || gs.courierPaid > 0 {
@@ -179,10 +182,12 @@ func (gs *GameState) townStops() waterfront {
 		s := townStop{page: row.shop, icon: row.icon, title: row.text, detail: row.subtext, visit: row.cardAction}
 		_, s.key, _ = splitButtonLabel(row.buttons[0].label)
 		switch row.shop {
+		case dockPagePilots:
+			s.name, s.title, s.story, s.detail = "Collector", row.text, row.subtext, "Hear the offer before you decide."
 		case dockPageMerchant:
 			s.name, s.title, s.story, s.detail = "Market", "Along the warehouse steps", "Buy local goods here or sell what we brought. Check what buyers elsewhere will pay before filling the hold.", ""
 			if gs.siege.Port != "" && gs.siege.Port == gs.dockTown.GetID() {
-				r := gs.siegeRow()
+				r := gs.pilotRow()
 				s.title, s.story, s.detail = "The fort at "+gs.dockTown.GetName(), r.text, r.subtext
 			}
 		case dockPageRecruit:
@@ -234,6 +239,8 @@ func (gs *GameState) townKey(key string) bool {
 	}
 	w := gs.waterfront
 	switch key {
+	case "W":
+		gs.meetCollector()
 	case "L", "O":
 		if key == "O" {
 			gs.switchLetter()

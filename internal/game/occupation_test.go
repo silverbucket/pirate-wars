@@ -69,6 +69,10 @@ func pilotSail(gs *GameState) {
 func TestPilotVisit(t *testing.T) {
 	for _, sell := range []bool{false, true} {
 		gs := pilotVisit(t, sell)
+		checkWaterfront(t, gs)
+		if gs.dockFocus != dockPagePilots {
+			t.Fatal("collector was not waiting at the quay")
+		}
 		before := gs.relations
 		press(gs, "W")
 		readScene(gs)
@@ -78,18 +82,24 @@ func TestPilotVisit(t *testing.T) {
 		}
 		checkFit(t, p)
 		fitsSpeaker(t, gs)
-		press(gs, "2", "3")
+		press(gs, "1", "2", "3", "4", "5")
+		if !gs.inScene() || gs.pilots.Choice != "" {
+			t.Fatal("a stray number answered the collector")
+		}
+		touch(t, gs, "Give a bolt")
+		touch(t, gs, "Broker a pilot")
 		if !gs.inScene() || gs.pilots.Choice != "" {
 			t.Fatal("no cloth or trust, but accepted")
 		}
 		choice, payment := inform, 12
 		if sell {
 			choice, payment = armConvoy, 16
-			press(gs, "1")
+			touch(t, gs, "Arm the escort")
 			if !gs.inScene() {
 				t.Fatal("no powder left after the siege sale")
 			}
-			press(gs, "5", "M", "Down", "B", "Escape", "W")
+			touch(t, gs, "Go back")
+			press(gs, "M", "Down", "B", "Escape", "W")
 			readScene(gs)
 			fitsSpeaker(t, gs)
 		}
@@ -97,7 +107,7 @@ func TestPilotVisit(t *testing.T) {
 		gs = reloadScene(t, gs)
 		readScene(gs)
 		gold := gs.hold.Gold
-		press(gs, "1")
+		press(gs, "Tab", "Enter")
 		if gs.inScene() || gs.pilots.Choice != choice || gs.hold.Gold != gold || gs.relations != before {
 			t.Fatalf("wrong terms: %+v", gs.pilots)
 		}
@@ -131,7 +141,7 @@ func TestPilotLanding(t *testing.T) {
 	gs := pilotVisit(t, false)
 	press(gs, "M", "Down", "Down", "B", "B", "B", "B", "Escape")
 	for _, b := range gs.buttons {
-		if b.label == "Listen (W)" {
+		if b.label == "Collector (W)" {
 			clickOn(gs, b.rect)
 			break
 		}
@@ -143,7 +153,7 @@ func TestPilotLanding(t *testing.T) {
 	checkFit(t, gs.currentScenePage())
 	fitsSpeaker(t, gs)
 	clickOn(gs, gs.sceneButtons()[1].rect)
-	if gs.pilots.Choice != hidePilots || gs.hold.Cargo.Amount(economy.GoodCloth) != 3 || !strings.Contains(gs.pilotRow().subtext, "Heron Bay") || gs.pilotLanding() {
+	if gs.pilots.Choice != hidePilots || gs.hold.Cargo.Amount(economy.GoodCloth) != 3 || !strings.Contains(gs.waterfront.stops[gs.waterfront.selected].detail, "Heron Bay") || gs.pilotLanding() {
 		t.Fatal("sailcloth or next destination missing")
 	}
 	if gs.relationWith(gs.powderSkipper()).Score != 20 {
@@ -184,7 +194,7 @@ func TestPilotCharterAndRefusal(t *testing.T) {
 	press(gs, "W")
 	readScene(gs)
 	fitsSpeaker(t, gs)
-	press(gs, "3")
+	touch(t, gs, "Broker a pilot")
 	if gs.pilots.Choice != pilotCharter || gs.relationWith(gs.powderSkipper()).Score != 20 {
 		t.Fatal("charter refused")
 	}
@@ -195,14 +205,16 @@ func TestPilotCharterAndRefusal(t *testing.T) {
 
 	gs = pilotVisit(t, true)
 	gs.changeStanding("English", 40)
-	press(gs, "F", "C", "Escape", "W")
+	press(gs, "F")
+	touch(t, gs, "Accept")
+	press(gs, "Escape", "W")
 	readScene(gs)
-	press(gs, "3")
+	touch(t, gs, "Broker a pilot")
 	if gs.commission != "French" || !gs.inScene() {
 		t.Fatal("a commissioned captain brokered neutral terms")
 	}
 	before := gs.snapshot()
-	press(gs, "4")
+	touch(t, gs, "Leave it")
 	gs = reloadScene(t, gs)
 	press(gs, "Enter", "W")
 	if gs.inScene() || gs.pilots.Choice != declinePilots || gs.hold.Gold != before.Gold || gs.relations != before.Relations || gs.commission != before.Commission || gs.papers.Serial != before.Papers.Serial {
@@ -239,7 +251,7 @@ func TestPilotRescue(t *testing.T) {
 	if !strings.Contains(pageText(gs.currentScenePage()), "We owe you a landing") {
 		t.Fatal("rescue not mentioned")
 	}
-	press(gs, "2")
+	touch(t, gs, "Call in the rescue")
 	if gs.pilots.Choice != hidePilots || gs.relationWith(gs.powderSkipper()).Score != 40 || gs.hold.Cargo.Amount(economy.GoodPowder) != 3 {
 		t.Fatal("lost the rescue favour")
 	}
@@ -313,13 +325,14 @@ func TestPilotRequiresOwnCloth(t *testing.T) {
 	c.Load(economy.GoodCloth, 1, 1)
 	press(gs, "W")
 	readScene(gs)
-	press(gs, "2")
+	touch(t, gs, "Give a bolt")
 	if !gs.inScene() || gs.pilots.Choice != "" {
 		t.Fatal("the pilot accepted stolen cloth")
 	}
-	press(gs, "5", "M", "Down", "Down", "B", "Escape", "W")
+	touch(t, gs, "Go back")
+	press(gs, "M", "Down", "Down", "B", "Escape", "W")
 	readScene(gs)
-	press(gs, "2")
+	touch(t, gs, "Give a bolt")
 	if gs.pilots.Choice != hidePilots || c.Amount(economy.GoodCloth) != 1 || c.Stolen(economy.GoodCloth) != 1 {
 		t.Fatal("the pilot laundered stolen cloth")
 	}
