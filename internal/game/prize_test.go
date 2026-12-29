@@ -313,3 +313,50 @@ func TestTakingCommandNeverSlowsAShip(t *testing.T) {
 		}
 	}
 }
+
+func TestYardOfferAndFlagship(t *testing.T) {
+	for _, choice := range []string{"sell", "command"} {
+		t.Run(choice, func(t *testing.T) {
+			gs, p := take(t, ship.Sloop)
+			gs.player.SetPos(berthAt(t, gs, p.Port))
+			p.Position = p.Route[len(p.Route)-1]
+			gs.berthPrize(p)
+			p.Bill = 6
+			gs.hold.Gold = 50
+			gs.openShips(p)
+			if p.offer() != 52 || p.salePrice() != 46 || !strings.Contains(gs.shipsLine(p), p.Name) {
+				t.Fatalf("unexpected quote for %s: %d", p.Name, p.salePrice())
+			}
+			if choice == "sell" {
+				gs.takeGoods(p)
+				press(gs, "X", "X")
+				if len(gs.prizes) != 0 || gs.hold.Gold != 96 {
+					t.Fatalf("sale left %dg and %d prizes", gs.hold.Gold, len(gs.prizes))
+				}
+				return
+			}
+			was, name, hands := gs.flagship, p.Name, gs.company.readyHands()
+			gs.hold.Gold = 5
+			press(gs, "C")
+			if p.Bill != 6 || gs.hold.Gold != 5 || gs.flagName == name {
+				t.Fatal("switched without paying")
+			}
+			gs.hold.Gold = 50
+			gs.refreshActionBar()
+			for _, b := range gs.buttons {
+				if strings.Contains(b.label, "make flagship") {
+					gs.tap(b.rect.Min.X+15, b.rect.Min.Y+12)
+					break
+				}
+			}
+			if gs.flagName != name || p.Name == name || gs.hold.Gold != 44 || p.Bill != 0 || gs.shownShip() != p || p.ID != gs.ships.id || p.Vessel != was || gs.company.readyHands() != hands || gs.hold.Cargo.Total() != 12 || p.goods() != 0 {
+				t.Fatalf("flagship %q, gold %d, cargo %d, spare %+v", gs.flagName, gs.hold.Gold, gs.hold.Cargo.Total(), p)
+			}
+			reload(t, gs)
+			press(gs, "C")
+			if gs.flagship != was || p.Name != name || p.goods() != 12 || gs.hold.Gold != 44 {
+				t.Fatal("second swap changed a hold or charged twice")
+			}
+		})
+	}
+}

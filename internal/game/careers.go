@@ -110,6 +110,18 @@ func (gs *GameState) saveAway() error {
 	return gs.saveCareer()
 }
 
+// A trial has no persistent career list. Pass its latest save to the
+// muted child while the parent's temporary directory is still alive.
+func (gs *GameState) saveForRestart(trial bool) (checkpoint string, unsaved bool) {
+	if gs.saveAway() != nil {
+		return "", true
+	}
+	if trial && gs.canSave() && gs.saves.id != "" {
+		return filepath.Join(gs.saves.dir, careerFile(gs.world.Sea().Chart, gs.saves.id, currentSave)), false
+	}
+	return "", false
+}
+
 func (gs *GameState) saveCareer() error {
 	err := gs.writeCareer()
 	gs.saves.failed = err != nil
@@ -187,6 +199,23 @@ func (gs *GameState) writeCareer() error {
 }
 
 func newCareerID() string { return fmt.Sprintf("%016x", rand.Uint64()) }
+
+// The trial source is read-only. The caller supplies an isolated save
+// directory so a replay never replaces the source or a regular career.
+func (gs *GameState) openTrial(path string) error {
+	data, err := storage.Read(path)
+	if err != nil {
+		return err
+	}
+	next, err := gs.readVoyage(data)
+	if err != nil {
+		return err
+	}
+	gs.replaceVoyage(next)
+	gs.settings.Begun = true
+	ViewType = gs.seaView()
+	return nil
+}
 
 // readVoyage builds the voyage a file describes. A file from another build may
 // trip rules nobody foresaw, and that must not stop the game from opening.

@@ -38,7 +38,7 @@ type prizeOrder uint8
 
 const (
 	withYou   prizeOrder = iota // Sails in your wake.
-	toPort                      // Alone, for the nearest port that lets her in.
+	toPort                      // Alone, for the chosen or nearest open port.
 	berthed                     // Waits at the quay.
 	lastOrder = berthed
 )
@@ -46,9 +46,9 @@ const (
 const (
 	leastCrew   = .5 // One hand can bring any ship home, slowly. Every other hand helps.
 	patchedUp   = .75
-	prizeWait   = 6  // Then she slips by whoever is in her way.
-	sloopValue  = 40 // The yard has no list price for a sloop.
-	saleShare   = .4 // What a yard pays for a ship it didn't build.
+	prizeWait   = 6   // Then she slips by whoever is in her way.
+	sloopValue  = 80  // The yard has no list price for a sloop.
+	saleShare   = .65 // What a yard pays for a ship it didn't build.
 	formerNames = "Marigold,Swallow,Good Intent,Black Heron,Providence,Kestrel,Saint Agnes,Hopewell,Nightjar,Fair Rosamund,Tern,Constant Anne,Dolphin,Wild Rose,Mermaid,Sparrowhawk,Lady Grace,Petrel,Unicorn,Fortune,Golden Hind,Curlew,Patience,Red Fox"
 )
 
@@ -280,6 +280,15 @@ func (gs *GameState) moveHands(p *prizeShip, n int) bool {
 	return true
 }
 
+// As on the trading sloop, let temporary traffic clear en route if it
+// blocks every passage to the quay.
+func (gs *GameState) prizeRoute(start common.Coordinates, port string) []common.Coordinates {
+	if route := gs.routeToPort(start, port, false, waterSteps); route != nil {
+		return route
+	}
+	return gs.routeToPort(start, port, false, unreservedSteps)
+}
+
 // nearestYard is the closest port by sea that will let her in, and the way.
 func (gs *GameState) nearestYard(p *prizeShip) (string, []common.Coordinates) {
 	if here := gs.towns.AdjacentTown(p.Position, gs.world); here != nil && !gs.portClosed(here) {
@@ -289,7 +298,7 @@ func (gs *GameState) nearestYard(p *prizeShip) (string, []common.Coordinates) {
 		if r.Port == nil || gs.portClosed(r.Port) {
 			continue
 		}
-		if route := gs.routeToPort(p.Position, r.Port.GetID(), false, waterSteps); len(route) > 0 {
+		if route := gs.prizeRoute(p.Position, r.Port.GetID()); len(route) > 0 {
 			return r.Port.GetID(), route
 		}
 	}
@@ -299,6 +308,12 @@ func (gs *GameState) nearestYard(p *prizeShip) (string, []common.Coordinates) {
 func (gs *GameState) sendReason(p *prizeShip) string {
 	if reason := gs.alongsideReason(p); reason != "" {
 		return reason
+	}
+	if here := gs.adjacentDockTown(); here != nil {
+		if gs.portClosed(here) {
+			return here.GetName() + " is closed to you."
+		}
+		return ""
 	}
 	if p.Order != toPort {
 		if port, _ := gs.nearestYard(p); port == "" {
@@ -312,11 +327,57 @@ func (gs *GameState) sendToPort(p *prizeShip) {
 	if gs.sendReason(p) != "" {
 		return
 	}
+	if here := gs.adjacentDockTown(); here != nil {
+		p.Order, p.Port, p.Route, p.Progress, p.Waited = berthed, here.GetID(), nil, 0, 0
+		return
+	}
 	port, route := gs.nearestYard(p)
+	if port == "" {
+		gs.ships.said = "No port she can reach will let her in."
+		return
+	}
 	p.Order, p.Port, p.Route, p.Progress, p.Waited = toPort, port, route, 0, 0
-	if here := gs.adjacentDockTown(); here != nil && here.GetID() == port || len(route) == 0 {
+	if len(route) == 0 {
 		p.Order, p.Route = berthed, nil
 	}
+}
+
+func (gs *GameState) prizeDispatchReason(p *prizeShip) string {
+	if reason := gs.followReason(p); reason != "" {
+		return reason
+	}
+	port := gs.markedPort()
+	switch {
+	case port == nil:
+		return "Mark a port on the chart first."
+	case gs.portClosed(port):
+		return port.GetName() + " is closed to you."
+	case port == gs.adjacentDockTown():
+		return "You are already there. Press P to leave her here."
+	case p.Order == toPort && p.Port == port.GetID():
+		return "She is already sailing there."
+	}
+	return ""
+}
+
+// Keep the chart mark independent of the order. The captain can sail
+// elsewhere as soon as the prize has her own copy of the passage.
+func (gs *GameState) dispatchPrize(p *prizeShip) {
+	if gs.ships.said = gs.prizeDispatchReason(p); gs.ships.said != "" {
+		return
+	}
+	port, start := gs.markedPort(), p.Position
+	if p.Order == berthed {
+		// A moored ship's last position can be well back along the line.
+		start = gs.waterNear(gs.player.GetPos(), p.ID)
+	}
+	route := gs.prizeRoute(start, port.GetID())
+	if route == nil {
+		gs.ships.said = "She cannot reach " + port.GetName() + " from here."
+		return
+	}
+	p.Position, p.Order, p.Port, p.Route, p.Progress, p.Waited = start, toPort, port.GetID(), route, 0, 0
+	gs.record(logEntry{Event: logEvent("Sent " + p.Name + " to " + port.GetName()), Destination: p.Port})
 }
 
 func (gs *GameState) followReason(p *prizeShip) string {
@@ -326,7 +387,7 @@ func (gs *GameState) followReason(p *prizeShip) string {
 	case p.Hands < 1:
 		return "She needs at least one hand to sail."
 	case p.Bill > 0:
-		return fmt.Sprintf("Pay the yard its %dg first.", p.Bill)
+		return fmt.Sprintf("Pay the %dg repair bill before she sails.", p.Bill)
 	}
 	return ""
 }
@@ -363,7 +424,7 @@ func (gs *GameState) mendPrize(p *prizeShip) {
 	cost := p.yardCost()
 	gs.hold.Gold -= cost
 	p.Bill, p.Vessel.H, p.Vessel.S, p.Vessel.G = 0, 100, 100, 100
-	gs.record(logEntry{Event: logEvent("Paid the yard for the " + p.Name), Gold: -cost})
+	gs.record(logEntry{Event: logEvent("Paid for repairs to " + p.Name), Gold: -cost})
 }
 
 func shipValue(v ship.Ship) int {
@@ -374,18 +435,27 @@ func shipValue(v ship.Ship) int {
 	return int(math.Round(float64(price) * saleShare * float64(v.H) / 100))
 }
 
+func (p *prizeShip) offer() int {
+	return shipValue(p.Vessel) + p.Vessel.Fittings.Special.Resale()
+}
+
 func (p *prizeShip) salePrice() int {
-	return max(0, shipValue(p.Vessel)+p.Vessel.Fittings.Special.Resale()-p.Bill)
+	return max(0, p.offer()-p.Bill)
 }
 
 // leavePrizeReason covers selling her in port and leaving her at sea.
 func (gs *GameState) leavePrizeReason(p *prizeShip) string {
 	c := &gs.company
 	switch {
+	case gs.prizeByID(p.ID) != p:
+		return "She has already left your fleet."
 	case gs.alongsideReason(p) != "":
 		return gs.alongsideReason(p)
 	case gs.adjacentDockTown() != nil && p.goods() > 0:
-		return "Take her goods aboard first."
+		if p.goods() > gs.hold.Cargo.FreeSpace() {
+			return "Your hold is too small for her cargo. Make her flagship to sell her goods at the market."
+		}
+		return "Press G to take her cargo before you sell her."
 	case c.aboardHands()+p.Hands > c.berths():
 		return fmt.Sprintf("Your ship has berths for %d. Her %d hands won't fit.", c.berths(), p.Hands)
 	}
@@ -463,8 +533,8 @@ func (gs *GameState) commandReason(p *prizeShip) string {
 	switch {
 	case gs.alongsideReason(p) != "":
 		return gs.alongsideReason(p)
-	case p.Bill > 0:
-		return fmt.Sprintf("Pay the yard its %dg first.", p.Bill)
+	case p.Bill > 0 && gs.mendReason(p) != "":
+		return gs.mendReason(p)
 	case c.aboardHands() > p.berths():
 		return fmt.Sprintf("She has berths for %d. You have %d aboard.", p.berths(), c.aboardHands())
 	case p.Hands > c.berths():
@@ -479,11 +549,20 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 	if gs.commandReason(p) != "" {
 		return
 	}
+	if p.Bill > 0 {
+		gs.mendPrize(p)
+	}
 	c := &gs.company
 	was := *p
 	p.ID = gs.shipIDs.Next()
-	if p.Name = gs.flagName; p.Name == "" {
+	if gs.ships.id == was.ID {
+		gs.ships.id, gs.ships.boats, gs.armed = p.ID, nil, ""
+	}
+	// Reserve the incoming flagship's name while naming the old ship.
+	if gs.flagName == "" {
 		p.Name = gs.newShipName(p.ID)
+	} else {
+		p.Name = gs.flagName
 	}
 	p.Vessel, p.Capstan = gs.flagship, c.Capstan
 	for _, g := range economy.AllGoods {
@@ -566,6 +645,9 @@ func (gs *GameState) closeUp(p *prizeShip, lead, was common.Coordinates) {
 
 func (gs *GameState) sailPrize(p *prizeShip) {
 	if len(p.Route) == 0 {
+		if gs.portClosed(gs.towns.GetByID(p.Port)) && gs.clock.CurrentTick()%economy.TicksPerDay != 0 {
+			return // Retry once a day while every reachable yard is closed.
+		}
 		gs.berthPrize(p)
 		return
 	}
@@ -589,15 +671,33 @@ func (gs *GameState) sailPrize(p *prizeShip) {
 // berthPrize brings her in. The yard starts at once and sends you the bill.
 func (gs *GameState) berthPrize(p *prizeShip) {
 	port := gs.towns.GetByID(p.Port)
+	if gs.portClosed(port) {
+		// A flag or a verdict may have changed during the passage.
+		id, route := gs.nearestYard(p)
+		if id == "" {
+			p.Route, p.Progress, p.Waited = nil, 0, 0
+			return
+		}
+		p.Port, p.Route, p.Progress, p.Waited = id, route, 0, 0
+		msg := fmt.Sprintf("%s turned %s away. She is sailing to %s.", port.GetName(), p.Name, gs.towns.GetByID(id).GetName())
+		gs.record(logEntry{Event: logEvent(msg), PortID: id})
+		gs.interrupt(Stop{Reason: stopArrival, Text: msg, logged: true})
+		return
+	}
+	// A saved passage can run out before the ship reaches the quay.
+	if gs.towns.AdjacentTown(p.Position, gs.world) != port {
+		p.Route, p.Progress, p.Waited = gs.prizeRoute(p.Position, p.Port), 0, 0
+		return
+	}
 	cost := p.yardCost()
 	p.Order, p.Route, p.Progress, p.Waited = berthed, nil, 0, 0
 	p.Bill, p.Vessel.H, p.Vessel.S, p.Vessel.G = cost, 100, 100, 100
-	msg := "The " + p.Name + " is safe at " + port.GetName()
+	msg := p.Name + " is safe at " + port.GetName() + "."
 	if cost > 0 {
-		msg += fmt.Sprintf(" · Repaired for %dg", cost)
+		msg += fmt.Sprintf(" The shipwright has finished the repairs. You owe the yard %dg.", cost)
 	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: p.Port})
-	gs.interrupt(Stop{Reason: stopArrival, Text: msg + " · Meet her there"})
+	gs.interrupt(Stop{Reason: stopArrival, Text: msg + " Meet her there."})
 }
 
 // passConsort trades places with a ship in your own line.

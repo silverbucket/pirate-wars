@@ -117,7 +117,7 @@ Use the [combat plan](01-naval-combat.md) for turns, polar speeds, shoals, resis
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Sloop | Start | 8 / 20 | 6 | 20 | 1 | Tack into shallow shelter with a small payroll. |
 | Brig | 120g | 16 / 45 | 12 | 40 | 2 | Carry two buyers' lots and still contest a lane. |
-| Merchantman | 300g | 14 / 35 | 8 | 100 | 2 | Buy deep at the timber yards. Plan the escape before loading. |
+| Merchantman | 300g | 14 / 35 | 8 | 120 | 2 | [Carry six sloop loads](evidence/career-fleet.md#hull-trial-and-yard-values). Plan the escape before loading. |
 | Frigate | 600g | 35 / 90 | 24 | 60 | 3 | Catch a rich convoy off the wind. Pay for the hands to work both sides. |
 
 One fitting per slot, no duplicates. Prices include labour. Fitting racks, capstan, nets or false floor takes no calendar time. Sails, cannon or armour take one month each via 05’s lay-up clock, with no pay or food charge during yard work. Show expiring jobs before starting. Removal is immediate. Removal sells for floor(half). Show resulting ETA, available space and first broadside reload with today's hands. Disable a change that strands goods or exceeds berths. Add percentage adjustments within each stat, then clamp once as in 01. Show wasted excess. Each side still loads separately.

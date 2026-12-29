@@ -64,7 +64,7 @@ The steps add up and stop at green and able. The hail reads: `Able captain · Wi
 - **One hand can sail any ship, slowly.** Speed rises from half with an empty deck to full at the hull's minimum. Damage costs at most a quarter of her speed, because her hands patch what they can.
 - **She can sail straight to the nearest port.** The page names the port, the days and the yard's price before you cast off. The yard mends her when she arrives and you pay it when you collect her.
 - **Or she sails in your wake.** The slowest ship sets the pace.
-- **You can take command of her** whenever she lies alongside. Your old ship stays in the fleet.
+- **Choose your flagship** on **Y**. Use **N** or **Tab** to select a ship alongside, then **C** or **Make flagship**. Pay any repair bill with **R** or settle it as you switch. Both crews must fit. Your crew comes with you, each hold and its fittings stay with its hull and the old flagship stays in the fleet. [Try the switch at Red Bluff](evidence/career-fleet.md).
 - **No officer is needed.** An officer in command could make her faster or safer later. They should be a reason to want one, not a lock.
 
 **What it costs today:** pay and food for every hand, fewer hands on your own guns, and the yard's bill.
@@ -79,8 +79,8 @@ There is no limit on ships. Each is a real `ship.Ship` with her own hold, guns, 
 | --- | --- | --- |
 | Sail with me | Follows. Her hold is open to you when alongside. | playable |
 | Nearest port | Sails there, is mended and waits at the quay. | playable |
-| Sell her | 40% of list price times hull left, at any port. | playable |
-| Any port | Takes her cargo to a port you choose. | planned |
+| Sell her | At any port, round 65% of list price times hull fraction. Add special fitting resale and deduct unpaid repairs, then withhold any rescue debt share. A sound sloop valued at 80g brings 52g before deductions. | playable |
+| Any port | Mark an open port on the chart. While alongside, press **Y** then **T** to send her there. She waits with her cargo. | [playable](evidence/career-fleet.md) |
 | Trade | Runs loads by the news her port has (OS-3). An officer keeps a tenth. | planned |
 
 Battles stay one against one, so your other ships stand off when you fight. **Nothing attacks a ship on her own passage yet.** When pirates can take her, tell the player at the next port with news, and never kill an officer unseen (D10).

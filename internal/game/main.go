@@ -877,7 +877,14 @@ func (gs *GameState) drawDebugOverlay(screen *ebiten.Image) {
 
 // Run boots the game and hands the loop to Ebiten.
 func Run() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
 	seed := flag.Uint64("seed", 0, "replay a voyage by its F3 seed")
+	trial := flag.String("trial", "", "open a desktop career file with temporary saves until exit")
 	level := defaultLogLevel
 	mute := flag.Bool("mute", false, "never open a sound device")
 	flag.TextVar(&level, "log", level, "log `level`: debug, info, warn or error")
@@ -888,6 +895,13 @@ func Run() {
 
 	var settings gameSettings
 	dir, dirErr := storage.ConfigDir()
+	if *trial != "" {
+		dir, dirErr = os.MkdirTemp("", "pirate-wars-trial-*")
+		if dirErr != nil {
+			return fmt.Errorf("cannot create trial directory: %w", dirErr)
+		}
+		defer os.RemoveAll(dir)
+	}
 	if dirErr == nil {
 		settings = readSettings(filepath.Join(dir, "pirate-wars"))
 	}
@@ -916,11 +930,18 @@ func Run() {
 		}
 	}
 	ViewType = world.ViewTypeTitle
+	title := "Pirate Wars"
+	if *trial != "" {
+		if err := gs.openTrial(*trial); err != nil {
+			return fmt.Errorf("cannot open trial %q: %w", *trial, err)
+		}
+		title += " · Trial · Saves discarded on exit"
+	}
 	gs.refreshActionBar()
 
 	ebiten.SetWindowSize(window.Page.Width, window.Page.Height)
 	ebiten.SetWindowSizeLimits(window.Page.Width/2, window.Page.Height/2, -1, -1)
-	ebiten.SetWindowTitle("Pirate Wars")
+	ebiten.SetWindowTitle(title)
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowIcon(windowIcons())
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
@@ -934,13 +955,15 @@ func Run() {
 		// Ebitengine stops the whole game when it can't use a sound device, and
 		// it can only run once. Start again without sound.
 		if gs.sound.open() {
-			unsaved := gs.saveAway() != nil
+			checkpoint, unsaved := gs.saveForRestart(*trial != "")
 			logger.Warn(fmt.Sprintf("Starting again without sound: %v", err))
-			if restartMuted(unsaved) == nil {
-				return
+			if restartErr := restartMuted(unsaved, checkpoint); restartErr != nil {
+				return fmt.Errorf("pirate-wars exited: %w; muted restart failed: %w", err, restartErr)
 			}
+			return nil
 		}
-		log.Fatalf("pirate-wars exited: %v", err)
+		return fmt.Errorf("pirate-wars exited: %w", err)
 	}
 	logger.Info("Exiting...")
+	return nil
 }

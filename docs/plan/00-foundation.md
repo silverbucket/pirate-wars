@@ -92,7 +92,7 @@ Starting values for design and tests. They're deliberately round and nobody has 
 | --- | --- | --- | --- | --- | --- | --- |
 | Sloop (start) | – | 8 / 20 | 6 | 20 | 3 | Shallow draught, sails closest to the wind, turns fast |
 | Brig | 120g | 16 / 45 | 12 | 40 | 4 | All-rounder, the first big goal |
-| Merchantman | 300g | 14 / 35 | 8 | 100 | 4 | Slow, rich, tempting to pirates |
+| Merchantman | 300g | 14 / 35 | 8 | 120 | 4 | Slow, rich, tempting to pirates |
 | Frigate | 600g | 35 / 90 | 24 | 60 | 5 | Strong and fast off the wind, slow to turn, deep draught |
 
 **Battle damage.** Four separate tracks from 0 to 100: hull, sails, guns, crew. A fifth value, resolve, decides when a captain strikes their colours. **Guns load per side.** Shot types: round, chain, grape.
