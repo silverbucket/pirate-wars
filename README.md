@@ -37,7 +37,7 @@ This brig has twice your guns. Sit still and trade broadsides and you'll probabl
 </tr>
 <tr>
 <td><img src="docs/readme/crew.webp" alt="The crew screen, with the captain at the top and the navigator, bosun and first mate below"><br><b>Know your crew.</b> Officers have favours to ask, ambitions and scars. They can die. So can you, and then a healthy first mate takes command. Without one, the voyage ends.</td>
-<td><img src="docs/readme/chart.webp" alt="The world chart, half explored, with home waters, trade lanes and pirate waters marked"><br><b>Fill in the chart.</b> Home waters are safer. Pirate waters are not. Plot a course and let your navigator take the wheel.</td>
+<td><img src="docs/readme/chart.webp" alt="The world chart, half explored, with a national flag at every port and a dotted edge around the water its warships guard"><br><b>Fill in the chart.</b> Home waters are safe. Farther out, it helps to know whose flag you’re under. Plot a course and let your navigator take the wheel.</td>
 </tr>
 </table>
 

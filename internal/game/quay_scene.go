@@ -404,8 +404,9 @@ func (gs *GameState) drawTrip(dst *ebiten.Image) {
 	if gs.minimapTex == nil {
 		gs.minimapTex = ebiten.NewImageFromImage(gs.surveyedMap())
 	}
-	drawBoard(dst, quayTrip.Inset(-16))
+	drawBoard(dst, image.Rect(quayTrip.Min.X-16, 4, quayTrip.Max.X+16, quayTrip.Max.Y+16))
 	drawPainting(dst, gs.minimapTex, quayTrip)
+	drawTextCentered(dst, "Dark striped areas are not charted yet.", (quayTrip.Min.X+quayTrip.Max.X)/2, 23, gfx.FaceHeading(), colorText)
 	chart := dst.SubImage(quayTrip).(*ebiten.Image)
 	o := &gs.order
 	from := gs.chartPoint(quayTrip, gs.player.GetPos())
@@ -428,9 +429,14 @@ func (gs *GameState) drawTrip(dst *ebiten.Image) {
 		stroke(5, menuInk)
 		stroke(2.5, menuGold)
 	}
+	var dots []image.Point
+	var names []string
+	for _, p := range o.ports {
+		dots, names = append(dots, gs.chartPoint(quayTrip, p.Port.GetPos())), append(names, p.Port.GetName())
+	}
+	spots := placePortNames(quayTrip, dots, names, gfx.FaceHeading())
 	for i, p := range o.ports {
-		at := gs.chartPoint(quayTrip, p.Port.GetPos())
-		ink, name := color.Color(colorText), p.Port.GetName()
+		at, ink := dots[i], color.Color(colorText)
 		if gs.portClosed(p.Port) {
 			ink = colorDanger
 		}
@@ -438,17 +444,10 @@ func (gs *GameState) drawTrip(dst *ebiten.Image) {
 			ink = menuGold
 			vector.StrokeCircle(chart, float32(at.X), float32(at.Y), 10, 2.5, menuGold, true)
 		}
+		drawPortFlag(chart, quayTrip, at, p.Port.GetFlag())
 		vector.DrawFilledCircle(chart, float32(at.X), float32(at.Y), 5, colorBgDeep, true)
 		vector.DrawFilledCircle(chart, float32(at.X), float32(at.Y), 3.5, ink, true)
-		w := gfx.TextWidthFace(name, gfx.FaceHeading())
-		x := min(at.X+12, quayTrip.Max.X-w-4)
-		if at.X+12+w > quayTrip.Max.X {
-			x = at.X - w - 12
-		}
-		for _, d := range []image.Point{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
-			drawTextFace(chart, name, x+d.X, at.Y-9+d.Y, gfx.FaceHeading(), menuInk)
-		}
-		drawTextFace(chart, name, x, at.Y-9, gfx.FaceHeading(), ink)
+		drawPortName(chart, spots[i].Min, names[i], gfx.FaceHeading(), ink)
 	}
 	h := gs.sloopCaptain()
 	vector.DrawFilledCircle(chart, float32(from.X), float32(from.Y), 7, colorBgDeep, true)

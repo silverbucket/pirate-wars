@@ -12,7 +12,7 @@ Build the race for one buyer first. Prove the second hold is worth filling befor
 
 New careers sail chart 4, [the wide sea](evidence/wide-sea.md): 384×384, 30 ports, 30 nearest-route traders and 75 ordinary shuttles. It keeps chart 3’s density and rules. The rest of this document gives the numbers for chart 3.
 
-ES-1 landed on chart 3. The 280×280 sea has 16 ports, 16 nearest-route traders and 40 ordinary shuttles. The chart shows home waters, trade lanes and pirate waters. [Try the opening encounter](evidence/smaller-sea.md). For older careers, download [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic).
+ES-1 landed on chart 3. The 280×280 sea has 16 ports, 16 nearest-route traders and 40 ordinary shuttles. The chart first coloured home waters, trade lanes and pirate waters. It now shows each port’s flag and the reach of its warships. [Try the opening encounter](evidence/smaller-sea.md). For older careers, download [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic).
 
 ES-2 checks a course before combining a purchase with departure. An incoming trader gives way in a narrow channel. If the way stays blocked, retry or divert with your goods and orders. A demand names the buyer it would close. At a refused quay you can also wait and see the cost. [Try both crossings](evidence/diversions.md).
 
@@ -35,7 +35,7 @@ Original audit at `cdf1eaf`. The [roadmap](../ROADMAP.md) records earlier script
 
 Use 280×280, 16 ports. Start from the experiment's 56 traders, one from each port placed halfway along its nearest route, 40 ordinary shuttles. Keep seeded names from the full list. Require centres at least 26 tiles apart by larger axis and three clear six-tile ocean rays. Check actual dockable water and two independent exits from the starting berth by removing each adjacent water tile in turn and testing reachability. Reject a start without two reachable markets of different industries. Try 20,000 candidate centres per chart, then up to eight deterministic regenerations, then a tested fallback chart. Save the resolved chart seed. Reserve distinct water cells. Debit starting freight from real export stock or leave the ship light.
 
-Rank ports by shortest water distance from the starting berth, ties by ID. Count the starting port first. The first four are home waters, the next eight trade lanes and the last four pirate waters. Label each sea tile by nearest port over water with the same tie rule. Show the boundaries on the chart. Pass the zones to 05 and 06. A zone changes patrol and buyer opportunities, never the bid by itself.
+Rank ports by shortest water distance from the starting berth, ties by ID. Count the starting port first. The first four are home waters, the next eight trade lanes and the last four pirate waters. Label each sea tile by nearest port over water with the same tie rule. **The owner has since ruled out coloured zones on the chart.** It shows each port’s flag and the water its warships guard, and names the zone in words. Pass the zones to 05 and 06. A zone changes patrol and buyer opportunities, never the bid by itself.
 
 Two tempting shortcuts failed. Density alone let seed 2 earn 48g in 75 ticks. Two scheduled ships per port consumed the opportunities and jammed seeds 11 and 13. Moving out to 320² also weakened trade. Three rays can share one narrow channel. Guard both observed dead ends.
 
