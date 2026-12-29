@@ -76,7 +76,7 @@ func TestTownVisits(t *testing.T) {
 		name string
 		page dockPage
 	}{
-		{"Market", dockPageMerchant}, {"Provisions", dockPageStores}, {"Hiring Pier", dockPageRecruit}, {"Tavern", dockPageTavern}, {"Shipyard", dockPageShipwright}, {"Port Office", dockPageFlags},
+		{"Market", dockPageMerchant}, {"Pay & orders", dockPageStores}, {"Hiring Pier", dockPageRecruit}, {"Tavern", dockPageTavern}, {"Shipyard", dockPageShipwright}, {"Port Office", dockPageFlags},
 	} {
 		touch(t, gs, stop.name)
 		if gs.dockPage != stop.page {

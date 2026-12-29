@@ -1,6 +1,6 @@
 # CF-5 and CF-6 · Packing at the quay
 
-**Playable revision, 30 December 2026.** The merchant handles all eight goods, including provisions. The captain chooses the order size. This trial builds on the Coral Gate blockade and marked prize orders in `f4c2150`. The observations below come from scripted desktop play.
+**Playable revision, 30 December 2026.** The merchant handles all eight goods, including provisions. The captain chooses the order size. This trial builds on the waterfront in `4fdd4e6`. The observations below come from scripted desktop play.
 
 **Stop rule.** Revise the merchant if inspecting a row moves goods, a quantity carries into another good, a quote differs from the deal or buying food requires another shop. Check that transfers preserve both capacity limits, old cargo and Coral Gate powder.
 
@@ -18,6 +18,7 @@ GOMAXPROCS=2 GOFLAGS=-p=2 go run . -trial docs/plan/evidence/career-hold.sav
 4. To try the larger order instead, press **A** before buying. Eight bundles fit but you can afford six. Click **Buy**. You have 2g and 15/20 occupied. Press **1**, then **V** to sell one bundle for 5g. Press **D** to inspect dated reports and **Esc** to return.
 5. Press **S**, **O**, then **B** to open a warehouse for 4g. Store one bundle with **8**. Four more timber, six medicine or nine sugar now fit. Collect the timber with **I**. **U** handles wages and standing orders. Its **Visit merchant** button returns to provisions without buying anything.
 
+![The Market takes cargo and sells provisions. The ledger marks Pay & orders.](career-hold-town.webp)
 ![Hailey explains the effect of selling both barrels.](career-hold-food.webp)
 ![The captain chooses three bundles of timber for 18g.](career-hold-market.webp)
 ![The larger order leaves two gold and room for two bundles.](career-hold-packed.webp)
@@ -30,7 +31,7 @@ GOMAXPROCS=2 GOFLAGS=-p=2 go run . -trial docs/plan/evidence/career-hold.sav
 - **Meals.** With an empty galley, the [merchant replay](../../../internal/game/merchant_test.go) used a pointer and keys to buy three barrels. The crew warned before a sale of all three. Selling one, saving, reloading and serving one meal left one barrel. A separate replay checked a full hold, an empty market and protected wages. The budget voyage crossed payday on a Quartermaster’s order and kept the cook’s saved portions after reloading.
 - **Transfers.** A separate staged sloop carried 13 provisions. The prize had four stolen timber and four stolen medicine. The **Take** preview offered three timber and one medicine. **G** brought exactly those four across, using the last seven spaces. **H** moved goods back. The two ships still had 21 pieces, eight stolen, across both reload checks.
 - **Old careers.** The [Coral Gate save](cf-1-coral-gate.sav) opened with its three powder crates, purse, bank and original market stocks. Selling at tick 77 left 80g. With the merchant's delivery the French held at tick 160. Standing by left three of six crates and the English won. A separate round trip preserved all eight goods, stolen counts aboard and ashore, a sold-out medicine market and the siege. Old reports still showed just three goods after saving again.
-- **Presentation.** The [capture replay](../../../internal/game/cargo_capture_test.go) used the game's key handlers and clicked the purchase button through the overlay. Tests also measured officer advice for every good on twelve charts. At 1280×800 the **Buy** and **Sell** columns showed 3g and 2g for provisions. The buttons quoted 6g and 4g for two barrels. All eight rows and actions stayed visible, including the eight prices in a fresh report. Switching goods resets the order. The prize screen shows the transfer count on the button and lists the goods on hover.
+- **Presentation.** The [capture replay](../../../internal/game/cargo_capture_test.go) used the game's key handlers and clicked the purchase button through the overlay. Tests also measured officer advice for every good on twelve charts. The waterfront showed 3/20 hold and six rations, counting the two barrels. The Market sign led straight to trade, and the ledger opened Pay & orders. At 1280×800 the **Buy** and **Sell** columns showed 3g and 2g for provisions. The buttons quoted 6g and 4g for two barrels. All eight rows and actions stayed visible, including the eight prices in a fresh report. Switching goods resets the order. The prize screen shows the transfer count on the button and lists the goods on hover.
 
 ![A staged prize transfer previews exactly what will cross.](career-hold-prize.webp)
 
@@ -77,10 +78,10 @@ The targeted tests, capture replay, `make` and `make test` passed on macOS ARM64
 
 ```sh
 export GOMAXPROCS=2 GOFLAGS=-p=2
-timeout 180 go test -count=1 -v ./internal/economy ./internal/npc ./internal/game -run 'TestPacking|TestManifest|TestRegularGoods|TestShortage|TestBestLoad|TestCargo|TestSiege|TestTraderReplay|TestMerchant|TestBudgetVoyage|TestProvision|TestHomePort|TestLogGroups|TestPlainWording|TestIndependentTradingVoyage|TestPrizeSaleBefore'
+timeout 180 go test -count=1 -v ./internal/economy ./internal/npc ./internal/game -run 'TestPacking|TestManifest|TestRegularGoods|TestShortage|TestBestLoad|TestCargo|TestSiege|TestTraderReplay|TestMerchant|TestBudgetVoyage|TestProvision|TestHomePort|TestLogGroups|TestPlainWording|TestIndependentTradingVoyage|TestFirstCrate|TestBlockade|TestPrize|TestTown|TestDockNavigation|TestCampaign|TestPortButtons|TestStolen|TestFirstVoyage|TestSloopRaid|TestAudienceRequiresDeliberateReply'
 CAPTURE_ONLY=career-hold CAPTURE_DIR="$PWD/hold-shots" timeout 180 go test -count=1 -tags capture -v ./internal/game
 timeout 180 make
 timeout 1300 make test
 ```
 
-The capture command writes eight PNGs and a fresh copy of the trial into the selected directory. [Game tests](../../../internal/game/cargo_test.go) also load the checked-in trial. [Packing tests](../../../internal/economy/manifest_test.go) check every pair of goods across starting quantities from zero through twenty.
+The capture command writes nine PNGs and a fresh copy of the trial into the selected directory. [Game tests](../../../internal/game/cargo_test.go) also load the checked-in trial. [Packing tests](../../../internal/economy/manifest_test.go) check every pair of goods across starting quantities from zero through twenty.

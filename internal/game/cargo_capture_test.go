@@ -36,6 +36,7 @@ func cargoShots(base func() *GameState, dir string) []shotSpec {
 		clickOn(gs, buttons[len(buttons)-4].rect)
 	}
 	return []shotSpec{
+		{name: "career-hold-town", setup: func(gs *GameState) { market(gs); press(gs, "Escape", "Down", "Down") }},
 		{name: "career-hold-market", setup: func(gs *GameState) { market(gs); press(gs, "1", "Right", "Right") }},
 		{name: "career-hold-food", setup: func(gs *GameState) { market(gs); press(gs, "P", "Right") }},
 		{name: "career-hold-orders", setup: func(gs *GameState) { market(gs); press(gs, "U") }},

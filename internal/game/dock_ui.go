@@ -278,7 +278,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		{purseIcon, "Merchant", "Buy and sell cargo", dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + cmp.Or(gs.yardDetail(), " · Repairs, sails and fleet"), dockPageShipwright},
-		{purseIcon, "Pay & orders", gs.payForecast() + ".", dockPageStores},
+		{bookIcon, "Pay & orders", gs.payForecast() + ".", dockPageStores},
 	} {
 		open := func() { gs.openDockPage(stop.page) }
 		if stop.page == dockPageTavern {

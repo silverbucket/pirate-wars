@@ -121,8 +121,8 @@ func TestAudienceRequiresDeliberateReply(t *testing.T) {
 	if gs.commission != "English" || gs.pledged("English") {
 		t.Fatal("could not select and keep a commission")
 	}
-	press(gs, "Escape", "M", "2")
-	if gs.dockPage != dockPageMerchant || gs.tradeBatchSize() != 5 {
+	press(gs, "Escape", "M", "Right")
+	if gs.dockPage != dockPageMerchant || gs.tradeBatchSize() != 2 {
 		t.Fatal("lost town or trade shortcuts")
 	}
 }

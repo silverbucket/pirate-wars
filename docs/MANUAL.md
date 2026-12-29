@@ -899,9 +899,9 @@ saves use a different chart, so open those with the original build. So do saves
 made with a custom `ticks_per_day`. Version 2 starts with
 [connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
 
-At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
-shops with the shortcuts along the bottom. Visit the **Merchant (M)** for all
-eight goods. Press **P** for provisions. Tap a row or use **↑ / ↓** to inspect
+At the dock, use **↑ / ↓** and **Enter** or tap a sign. Visit the merchant
+at the **Market (M)** for all eight goods. Press **P** for provisions.
+Tap a row or use **↑ / ↓** to inspect
 the price of one item and how many more fit. Each new selection starts at one.
 Use **← / →** to change the quantity, **1** to reset it or **A** for the most
 you can buy or sell. The two buttons show the quantity and total for each

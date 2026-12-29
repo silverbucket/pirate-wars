@@ -135,6 +135,9 @@ func (gs *GameState) townButtons() []button {
 		if s.page == dockPageWord {
 			label = "Listen (" + s.key + ")"
 		}
+		if s.page == dockPageStores {
+			label = "Give orders (U)"
+		}
 		if s.page == dockPageBrig {
 			label = "Look aboard (B)"
 		}
@@ -208,15 +211,12 @@ func (gs *GameState) drawTownHeader(dst *ebiten.Image) {
 	x := max(346, 50+gfx.TextWidthFace(name, title))
 	drawTextFace(dst, gs.dateLine(), x, 21, gfx.FaceHeading(), colorText)
 	gold := gs.goldLine()
-	food := fmt.Sprintf("%d rations", gs.stores.Food)
-	if gs.stores.Food == 1 {
-		food = "1 ration"
-	}
+	food := countRations(gs.rations())
 	stats := []struct {
 		icon  menuIcon
 		label string
 	}{
-		{coinIcon, gold}, {shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Total(), gs.hold.Cargo.Capacity())}, {breadIcon, food},
+		{coinIcon, gold}, {shipIcon, fmt.Sprintf("%d/%d hold", gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity())}, {breadIcon, food},
 	}
 	need := 0
 	for _, stat := range stats {
