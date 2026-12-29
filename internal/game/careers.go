@@ -110,6 +110,18 @@ func (gs *GameState) saveAway() error {
 	return gs.saveCareer()
 }
 
+// A trial has no persistent career list. Pass its latest save to the
+// muted child while the parent's temporary directory is still alive.
+func (gs *GameState) saveForRestart(trial bool) (checkpoint string, unsaved bool) {
+	if gs.saveAway() != nil {
+		return "", true
+	}
+	if trial && gs.canSave() && gs.saves.id != "" {
+		return filepath.Join(gs.saves.dir, careerFile(gs.world.Sea().Chart, gs.saves.id, currentSave)), false
+	}
+	return "", false
+}
+
 func (gs *GameState) saveCareer() error {
 	err := gs.writeCareer()
 	gs.saves.failed = err != nil

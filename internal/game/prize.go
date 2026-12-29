@@ -280,6 +280,15 @@ func (gs *GameState) moveHands(p *prizeShip, n int) bool {
 	return true
 }
 
+// As on the trading sloop, let temporary traffic clear en route if it
+// blocks every passage to the quay.
+func (gs *GameState) prizeRoute(start common.Coordinates, port string) []common.Coordinates {
+	if route := gs.routeToPort(start, port, false, waterSteps); route != nil {
+		return route
+	}
+	return gs.routeToPort(start, port, false, unreservedSteps)
+}
+
 // nearestYard is the closest port by sea that will let her in, and the way.
 func (gs *GameState) nearestYard(p *prizeShip) (string, []common.Coordinates) {
 	if here := gs.towns.AdjacentTown(p.Position, gs.world); here != nil && !gs.portClosed(here) {
@@ -289,7 +298,7 @@ func (gs *GameState) nearestYard(p *prizeShip) (string, []common.Coordinates) {
 		if r.Port == nil || gs.portClosed(r.Port) {
 			continue
 		}
-		if route := gs.routeToPort(p.Position, r.Port.GetID(), false, waterSteps); len(route) > 0 {
+		if route := gs.prizeRoute(p.Position, r.Port.GetID()); len(route) > 0 {
 			return r.Port.GetID(), route
 		}
 	}
@@ -362,11 +371,7 @@ func (gs *GameState) dispatchPrize(p *prizeShip) {
 		// A moored ship's last position can be well back along the line.
 		start = gs.waterNear(gs.player.GetPos(), p.ID)
 	}
-	route := gs.routeToPort(start, port.GetID(), false, waterSteps)
-	if route == nil {
-		// As on the trading sloop, let temporary traffic clear en route.
-		route = gs.routeToPort(start, port.GetID(), false, unreservedSteps)
-	}
+	route := gs.prizeRoute(start, port.GetID())
 	if route == nil {
 		gs.ships.said = "She cannot reach " + port.GetName() + " from here."
 		return
@@ -677,6 +682,11 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 		msg := fmt.Sprintf("%s turned %s away. She is sailing to %s.", port.GetName(), p.Name, gs.towns.GetByID(id).GetName())
 		gs.record(logEntry{Event: logEvent(msg), PortID: id})
 		gs.interrupt(Stop{Reason: stopArrival, Text: msg, logged: true})
+		return
+	}
+	// A saved passage can run out before the ship reaches the quay.
+	if gs.towns.AdjacentTown(p.Position, gs.world) != port {
+		p.Route, p.Progress, p.Waited = gs.prizeRoute(p.Position, p.Port), 0, 0
 		return
 	}
 	cost := p.yardCost()

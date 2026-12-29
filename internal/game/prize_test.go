@@ -319,6 +319,7 @@ func TestYardOfferAndFlagship(t *testing.T) {
 		t.Run(choice, func(t *testing.T) {
 			gs, p := take(t, ship.Sloop)
 			gs.player.SetPos(berthAt(t, gs, p.Port))
+			p.Position = p.Route[len(p.Route)-1]
 			gs.berthPrize(p)
 			p.Bill = 6
 			gs.hold.Gold = 50

@@ -1,6 +1,6 @@
 # A brig at the quay
 
-**OS-1c · Any port is playable.** 29 December 2026, verified against 2d0cfed.
+**OS-1c · Any port is playable.** 29 December 2026, verified at [525f79c](https://github.com/silverbucket/pirate-wars/commit/525f79cd026bca3018d6c618e47c6e29fc3f9906).
 The [trial save](career-fleet.sav) starts at Red Bluff with a repaired prize.
 The flagship is a sloop with eight rum and eight ready hands. Unicorn is a
 brig with twelve stolen cloth, four hands and an 8g bill. You have 50g.
@@ -75,6 +75,14 @@ trial isolates the capture from ordinary merchant and pirate traffic.
   and reload, the four-hand ship arrived on tick 454 with all twenty
   crates. A separate run changed the destination's standing en route.
   The ship diverted with her damage intact.
+* In the review tests, the flagship blocked the only channel to an open
+  yard. The prize still plotted a passage. A damaged brig with a missing
+  route sailed to the quay before the shipwright charged 8g.
+* A local test build simulated a sound failure after **Y**, **C**, **G**.
+  The muted game resumed with the brig, 42g and twenty crates. Even when
+  the second launch failed, both temporary directories were removed and
+  the original trial stayed unchanged. Invalid trial files and an unusable
+  temporary directory each produced a terminal error and exit status 1.
 * With 40g owed and half a gold carried toward the next debt payment,
   the 70g sale yielded 52g and cut the debt to 22g. The bank stayed at
   100g. A repeated action paid nothing. The balances survived reload.
@@ -96,7 +104,7 @@ Run from the root with a time limit. The second command writes PNGs under
 on macOS. The separate browser suite was not run.
 
 ```sh
-GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run 'Test(ShipwrightExplains|FleetTrial|PrizeAtQuay|SendPrize|PrizeChanges|PrizeHull|MerchantmanTakes|YardOffer|ShipsButtons|TakeABigger|TakingAPirate)'
+GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run 'Test(ShipwrightExplains|FleetTrial|Prize|SendPrize|MerchantmanTakes|YardOffer|ShipsButtons|TakeABigger|TakingAPirate|Sound|Loops)'
 GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-fleet timeout 200 go test -tags capture -count=1 -v ./internal/game
 ```
 

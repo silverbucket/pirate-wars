@@ -211,6 +211,37 @@ func TestPrizeChangesCourseWhenPortCloses(t *testing.T) {
 	reload(t, gs)
 }
 
+func TestPrizeDiversionThroughTraffic(t *testing.T) {
+	gs := testChart(t, "1~~~P~~~2")
+	home, dest := &gs.towns.GetTowns()[0], &gs.towns.GetTowns()[1]
+	gs.offices.Posts = map[string]stamp{home.GetID(): {Score: hostileScore}}
+	p := &prizeShip{Order: toPort, Port: home.GetID(), Position: at(1, 0)}
+	if gs.routeToPort(p.Position, dest.GetID(), false, waterSteps) != nil {
+		t.Fatal("the flagship must block the channel")
+	}
+	gs.berthPrize(p)
+	if p.Port != dest.GetID() || len(p.Route) == 0 || p.Order != toPort {
+		t.Fatal("traffic hid the only open yard")
+	}
+}
+
+func TestPrizeNeedsToReachTheQuay(t *testing.T) {
+	gs, p := take(t, ship.Brig)
+	start := p.Position
+	p.Route = nil
+	reload(t, gs)
+	gs.sailPrize(p)
+	if p.Order != toPort || p.Position != start || p.Bill != 0 || p.Vessel.H != 55 || len(p.Route) == 0 {
+		t.Fatal("the yard repaired a distant prize instead of waiting for her to sail in")
+	}
+	for i := 0; i < 20000 && p.Order == toPort; i++ {
+		gs.sailPrize(p)
+	}
+	if p.Order != berthed || p.Bill != 8 || gs.towns.AdjacentTown(p.Position, gs.world) != gs.towns.GetByID(p.Port) {
+		t.Fatal("the yard never received the prize")
+	}
+}
+
 func TestPrizeHullChoices(t *testing.T) {
 	for _, tc := range []struct {
 		hull              ship.HullID
@@ -219,6 +250,7 @@ func TestPrizeHullChoices(t *testing.T) {
 		t.Run(tc.hull.Specs().Name, func(t *testing.T) {
 			gs, p := take(t, tc.hull)
 			gs.player.SetPos(berthAt(t, gs, p.Port))
+			p.Position = p.Route[len(p.Route)-1]
 			gs.berthPrize(p)
 			if p.hold() != tc.hold || p.offer() != tc.offer {
 				t.Fatalf("space %d, offer %d", p.hold(), p.offer())
@@ -273,9 +305,15 @@ func TestFleetTrial(t *testing.T) {
 	if gs.saves.failed || gs.saves.id == "" {
 		t.Fatal("the order did not save")
 	}
-	if err := gs.openCareer(gs.saves.id, currentSave); err != nil {
+	checkpoint, unsaved := gs.saveForRestart(true)
+	if unsaved || checkpoint == "" {
+		t.Fatal("the muted restart lost its trial checkpoint")
+	}
+	gs = atTitle(t, t.TempDir(), 9)
+	if err := gs.openTrial(checkpoint); err != nil {
 		t.Fatal(err)
 	}
+	gs.autosave()
 	p := gs.prizes[0]
 	if p.Order != toPort || p.Port != dest || p.goods() != 20 {
 		t.Fatalf("the checkpoint lost the order: %+v", p)

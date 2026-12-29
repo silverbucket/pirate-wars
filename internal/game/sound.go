@@ -3,12 +3,12 @@ package game
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"math/rand/v2"
 	"os"
 	"os/exec"
-	"slices"
 	"strings"
 	"time"
 
@@ -230,12 +230,20 @@ func (s *speaker) open() bool { return s != nil && s.ctx != nil }
 // its title says so. It empties the old log.
 const unsavedEnv = "PIRATE_WARS_UNSAVED"
 
-func restartMuted(unsaved bool) error {
+func restartMuted(unsaved bool, checkpoint string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	again := exec.Command(exe, append(slices.Clone(os.Args[1:]), "-mute")...)
+	args := []string{"-mute"}
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "trial" && checkpoint != "" {
+			args = append(args, "-trial="+checkpoint)
+		} else if f.Name != "mute" {
+			args = append(args, "-"+f.Name+"="+f.Value.String())
+		}
+	})
+	again := exec.Command(exe, args...)
 	again.Stdout, again.Stderr = os.Stdout, os.Stderr
 	if unsaved {
 		again.Env = append(os.Environ(), unsavedEnv+"=1")
