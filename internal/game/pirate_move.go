@@ -42,7 +42,7 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 					dest.Market().AddStock(good, p.Cargo[good])
 				}
 				dest.Market().RecalcBuyPrices(gs.economyCfg)
-				p.Cargo = [3]int{}
+				p.Cargo = economy.Manifest{}
 				p.Mode = "cruise"
 				n.SetCondition(100, 100, 100)
 			}

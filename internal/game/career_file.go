@@ -19,8 +19,8 @@ const (
 	buildVersion = "0.3 (chart 3)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	// Format 10 keeps active naval patrols on the chart across reloads.
-	saveFormat = 10
+	// Format 11 prevents older builds from silently truncating eight-good manifests.
+	saveFormat = 11
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20

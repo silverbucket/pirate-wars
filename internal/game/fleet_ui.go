@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"pirate-wars/internal/economy"
@@ -395,7 +396,7 @@ func (gs *GameState) sloopQuote(dest *town.Town) (here, net int, seen string) {
 	local := *gs.dockTown.Market()
 	here = sloopSale(&local, gs.economyCfg, g, n)
 	word, known := gs.news[gs.dockTown.GetID()][dest.GetID()]
-	if !known || gs.newsAge(word) >= npc.StaleNews {
+	if !known || !slices.Contains(word.Goods(), g) || gs.newsAge(word) >= npc.StaleNews {
 		return here, 0, ""
 	}
 	away := word.Market(gs.economyCfg)

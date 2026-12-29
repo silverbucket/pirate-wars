@@ -75,7 +75,7 @@ func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, board map[strin
 		}
 		there := *p.to
 		*there.Market() = word.Market(cfg)
-		p.load = bestLoad(port, &there, ns.departed(port, p.to), p.steps, cfg, preferred, incoming, limit)
+		p.load = bestLoad(port, &there, ns.departed(port, p.to), p.steps, cfg, preferred, incoming, min(limit, n.vessel.Specs().Hold), word.Goods())
 		if p.load.amount >= 2 {
 			paying = append(paying, p)
 		}
@@ -100,8 +100,8 @@ func (n *Npc) lot(what string, voyage int) uint64 {
 
 // departed adds up loads that left this quay for the same buyer. The whole
 // harbour saw them go. Ships from elsewhere come as a surprise.
-func (ns *Npcs) departed(from, to *town.Town) [3]int {
-	var bound [3]int
+func (ns *Npcs) departed(from, to *town.Town) economy.Manifest {
+	var bound economy.Manifest
 	for i := range ns.list {
 		r, at := ns.list[i].agenda.tradeRoute, ns.list[i].agenda.tradeTarget
 		if len(r) == 2 && ns.list[i].traderAmount > 0 && r[at].GetID() == to.GetID() && r[at^1].GetID() == from.GetID() {
@@ -113,21 +113,22 @@ func (ns *Npcs) departed(from, to *town.Town) [3]int {
 
 // bestLoad is the most profitable single load. Simulate both ends one unit at
 // a time, with up to three nights of trade at the far end on a long leg.
-func bestLoad(port, destination *town.Town, bound [3]int, steps int, cfg economy.Config, preferred, incoming economy.Good, limit int) load {
+func bestLoad(port, destination *town.Town, bound economy.Manifest, steps int, cfg economy.Config, preferred, incoming economy.Good, limit int, goods []economy.Good) load {
 	forecast := *destination
 	for range min(3, steps/forecastLeg) {
 		forecast.AdvanceMarket(cfg)
 	}
 	var best load
-	for i := range economy.AllGoods {
-		g := economy.AllGoods[(int(preferred)+i)%len(economy.AllGoods)]
+	for i := range goods {
+		g := goods[(int(preferred)+i)%len(goods)]
 		if g == incoming {
 			continue
 		}
 		from, to := *port.Market(), *forecast.Market()
 		to.SetStock(g, to.Stock(g)+bound[g], cfg)
 		profit := 0
-		for qty := 1; qty <= limit && !economy.IsShortOnGood(cfg, from.Stock(g), g); qty++ {
+		fits := economy.Manifest{}.Fits(g, limit)
+		for qty := 1; qty <= fits && !economy.IsShortOnGood(cfg, from.Stock(g), g); qty++ {
 			cost := from.BuyPrice(g)
 			margin := to.SellPrice(g, cfg) - cost
 			if cost <= 0 || margin < leastMargin || from.Stock(g) == 0 {

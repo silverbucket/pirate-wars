@@ -247,7 +247,7 @@ func (c *shipCompany) leadership() int { return min(5, c.favors()) }
 // laden is your own ship's speed with what she carries, before her crew.
 func (gs *GameState) laden() float64 {
 	speed := gs.flagship.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus)
-	if gs.flagship.Fittings.Special == ship.CargoRacks && gs.hold.Cargo.Total() > gs.plainHold() {
+	if gs.flagship.Fittings.Special == ship.CargoRacks && gs.hold.Cargo.Used() > gs.plainHold() {
 		speed *= ship.RackedSpeed
 	}
 	return speed

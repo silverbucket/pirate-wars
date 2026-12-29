@@ -49,16 +49,24 @@ func TestBestLoadUsesLocalSurplusAndMarginalPrices(t *testing.T) {
 		b.Market().SetStock(g, lo, cfg)
 	}
 	before, far := *a.Market(), *b.Market()
-	got := bestLoad(&a, &b, [3]int{}, 19, cfg, economy.GoodRum, economy.GoodPowder, 15)
+	// Only the original three prices were observed in a legacy report.
+	legacy := Report{}.Goods()
+	got := bestLoad(&a, &b, economy.Manifest{}, 19, cfg, economy.GoodRum, economy.GoodPowder, 15, legacy)
 	if got.good != economy.GoodCloth || got.amount < 5 || got.profit < leastMargin*got.amount {
 		t.Fatalf("unexpected load %+v", got)
 	}
 	// A load already bound there leaves less room for the next captain.
-	if after := bestLoad(&a, &b, [3]int{economy.GoodCloth: 10}, 19, cfg, economy.GoodRum, economy.GoodPowder, 15); after.profit >= got.profit {
+	if after := bestLoad(&a, &b, economy.Manifest{economy.GoodCloth: 10}, 19, cfg, economy.GoodRum, economy.GoodPowder, 15, legacy); after.profit >= got.profit {
 		t.Fatalf("ignored the ship ahead: %+v after %+v", after, got)
 	}
-	if empty := bestLoad(&b, &a, [3]int{}, 19, cfg, economy.GoodRum, -1, 15); empty.amount != 0 {
+	if empty := bestLoad(&b, &a, economy.Manifest{}, 19, cfg, economy.GoodRum, -1, 15, legacy); empty.amount != 0 {
 		t.Fatalf("bought from a shortage: %+v", empty)
+	}
+	// A fresh report opens new trades. A limit of five spaces allows
+	// at most two heavy cases, even when shelves and margin allow more.
+	medicine := economy.GoodMedicine
+	if fresh := bestLoad(&a, &b, economy.Manifest{}, 19, cfg, medicine, -1, 5, []economy.Good{medicine}); fresh.good != medicine || fresh.amount != 2 {
+		t.Fatalf("wrong medicine load: %+v", fresh)
 	}
 	if *a.Market() != before || *b.Market() != far {
 		t.Fatal("weighing a load changed a market")

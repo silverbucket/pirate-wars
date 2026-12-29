@@ -39,7 +39,7 @@ func (gs *GameState) newShipStatus() shipStatus {
 		Hull:          gs.flagship.Specs().Name,
 		Date:          gs.clock.Date().Full(),
 		Gold:          gs.hold.Gold,
-		CargoTotal:    gs.hold.Cargo.Total(),
+		CargoTotal:    gs.hold.Cargo.Used(),
 		CargoCapacity: gs.hold.Cargo.Capacity(),
 		Wind:          gs.wind,
 	}

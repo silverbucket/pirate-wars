@@ -94,7 +94,7 @@ func TestPiratePaymentAndReload(t *testing.T) {
 	}
 	next.hold.Cargo.Set(economy.GoodRum, 5)
 	next.hold.Cargo.Set(economy.GoodPowder, 5)
-	if got := next.toll(); got != [3]int{5, 2, 0} {
+	if got := next.toll(); got != (economy.Manifest{5, 2, 0}) {
 		t.Fatal("stack order", got)
 	}
 	paid := next.snapshot()

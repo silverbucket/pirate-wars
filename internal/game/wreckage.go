@@ -16,7 +16,7 @@ import (
 type lostCargo struct {
 	Present bool
 	Pos     common.Coordinates
-	Goods   [3]int
+	Goods   economy.Manifest
 	Hull    ship.HullID `json:",omitempty"`
 	Adrift  bool        `json:",omitempty"` // Crates on the water, with no hull to search.
 	Stolen  bool        `json:",omitempty"`
@@ -34,7 +34,7 @@ func (gs *GameState) leaveWreck() {
 
 // oneIn saves every nth crate across the whole manifest, including mixed lots.
 // Start the count at n-1 to round up.
-func oneIn(n int, goods [3]int, count int) [3]int {
+func oneIn(n int, goods economy.Manifest, count int) economy.Manifest {
 	for i, have := range goods {
 		count += have % n
 		goods[i] = have/n + count/n
@@ -64,7 +64,7 @@ func (gs *GameState) validCargo(w lostCargo) bool {
 }
 
 func (w lostCargo) crates() int {
-	return w.Goods[0] + w.Goods[1] + w.Goods[2]
+	return w.Goods.Total()
 }
 
 func (gs *GameState) nearWreckage() bool { return gs.wreckHere() != nil }
@@ -91,7 +91,7 @@ func (gs *GameState) canSearch(w lostCargo) bool {
 		return false
 	}
 	// Keep the quay and other shore actions accessible with a full hold.
-	if w.crates() > 0 && gs.hold.Cargo.FreeSpace() == 0 {
+	if w.crates() > 0 && gs.hold.Cargo.Pack(w.Goods).Total() == 0 {
 		return gs.adjacentDockTown() == nil && !gs.atHideout() && gs.landing() == nil &&
 			gs.nearbyChest() == nil && gs.nearbyWreck() == nil
 	}

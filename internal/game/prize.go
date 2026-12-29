@@ -21,8 +21,8 @@ type prizeShip struct {
 	ID, Name string
 	Vessel   ship.Ship
 	Capstan  bool `json:",omitempty"`
-	Cargo    [3]int
-	Stolen   [3]int `json:",omitzero"`
+	Cargo    economy.Manifest
+	Stolen   economy.Manifest `json:",omitzero"`
 	Hands    int
 	Order    prizeOrder
 	Port     string // Where she is bound, or lies.
@@ -69,7 +69,7 @@ func (gs *GameState) stowHold() {
 	gs.hold.Cargo.SetCapacity(gs.plainHold() + gs.flagship.Fittings.Special.Space())
 }
 
-func (p *prizeShip) goods() int { return p.Cargo[0] + p.Cargo[1] + p.Cargo[2] }
+func (p *prizeShip) goods() int { return p.Cargo.Total() }
 
 func hullBerths(h ship.HullID, capstan bool) int {
 	n := h.Specs().FullHands
@@ -104,7 +104,7 @@ func (gs *GameState) prizeSpeed(p *prizeShip) float64 {
 	whole := p.Vessel
 	whole.H, whole.S = 100, 100
 	speed := whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * p.share()
-	if p.goods() > p.Vessel.Specs().Hold { // Only racks can carry this much.
+	if p.Cargo.Used() > p.Vessel.Specs().Hold { // Only racks can carry this much.
 		speed *= ship.RackedSpeed
 	}
 	return speed
@@ -174,7 +174,7 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 // takePirate wins the ship and whatever she had already stolen. Nobody can say
 // whose that was, so it counts as yours. Her people
 // are gone, so nobody asks first. She can be cut loose like any other.
-func (gs *GameState) takePirate(foe *npc.Npc, loot [3]int) {
+func (gs *GameState) takePirate(foe *npc.Npc, loot economy.Manifest) {
 	if gs.takeReason() != "" {
 		return
 	}
@@ -487,8 +487,8 @@ func (gs *GameState) takeGoodsReason(p *prizeShip) string {
 		return gs.alongsideReason(p)
 	case p.goods() == 0:
 		return "Her hold is empty."
-	case gs.hold.Cargo.FreeSpace() <= 0:
-		return "Your hold is full."
+	case gs.hold.Cargo.Pack(p.Cargo).Total() == 0:
+		return "None of her cargo fits in your hold."
 	}
 	return ""
 }
@@ -510,8 +510,8 @@ func (gs *GameState) giveGoodsReason(p *prizeShip) string {
 		return gs.alongsideReason(p)
 	case gs.hold.Cargo.Total() == 0:
 		return "Your hold is empty."
-	case p.goods() >= p.hold():
-		return "Her hold is full."
+	case p.Cargo.Pack(gs.hold.Cargo.Manifest(), p.hold()).Total() == 0:
+		return "None of your cargo fits in her hold."
 	}
 	return ""
 }
@@ -521,7 +521,7 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 		return
 	}
 	for _, g := range economy.AllGoods {
-		n, hot := gs.hold.Cargo.Unload(g, max(0, p.hold()-p.goods()))
+		n, hot := gs.hold.Cargo.Unload(g, p.Cargo.Fits(g, p.hold()))
 		p.Cargo[g] += n
 		p.Stolen[g] += hot
 	}

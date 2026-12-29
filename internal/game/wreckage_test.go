@@ -17,11 +17,11 @@ func TestWreckageSalvageAcrossReload(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	initial := gs.hold.Gold
-	for good, n := range [3]int{3, 6, 10} {
+	for good, n := range (economy.Manifest{3, 6, 10}) {
 		gs.hold.Cargo.Add(economy.Good(good), n)
 	}
 	gs.leaveWreck()
-	if gs.wreckage.Goods != [3]int{0, 2, 2} || !gs.nearWreckage() {
+	if gs.wreckage.Goods != (economy.Manifest{0, 2, 2}) || !gs.nearWreckage() {
 		t.Fatalf("lost track of mixed cargo: %+v", gs.wreckage)
 	}
 	reload := func() {
@@ -68,11 +68,11 @@ func TestWreckageValidation(t *testing.T) {
 	}
 	s := gs.snapshot()
 	for _, w := range []lostCargo{
-		{Goods: [3]int{2}},
+		{Goods: economy.Manifest{2}},
 		{Present: true, Pos: common.Coordinates{X: -1}},
 		{Present: true, Pos: gs.towns.GetTowns()[0].GetPos()},
-		{Present: true, Pos: gs.player.GetPos(), Goods: [3]int{-1}},
-		{Present: true, Pos: gs.player.GetPos(), Goods: [3]int{math.MaxInt, 1}},
+		{Present: true, Pos: gs.player.GetPos(), Goods: economy.Manifest{-1}},
+		{Present: true, Pos: gs.player.GetPos(), Goods: economy.Manifest{math.MaxInt, 1}},
 	} {
 		s.Wreckage = w
 		if _, err := s.restore(gs.logger); err == nil {

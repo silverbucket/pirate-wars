@@ -307,8 +307,8 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	gs.rest = rest{Ticks: battleTicks, Ship: foe.GetID()}
 	gs.notice = notice{}
 
-	var loot [3]int
-	sink := func(goods [3]int, stolen bool) string {
+	var loot economy.Manifest
+	sink := func(goods economy.Manifest, stolen bool) string {
 		left := gs.leavePlunder(foe, goods, stolen)
 		gs.rest.Wreck = left != nil
 		if gs.duel != nil {
@@ -385,7 +385,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			return
 		}
 		if them.Outcome == rules.Sunk {
-			var cargo [3]int
+			var cargo economy.Manifest
 			cargo[foe.TraderGood()] = foe.TraderAmount()
 			gs.record(logEntry{Event: logEvent("Sank " + name + " · " + sink(cargo, true))})
 			gs.loseTrader(foe)

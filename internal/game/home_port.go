@@ -13,14 +13,19 @@ const (
 	loadedCargo logEvent = "Loaded"
 )
 
+// Keep the original three pairs of keys. The remaining goods use two
+// neighbouring strips on the keyboard, clear of the strongbox commands.
+const storeKeys = "1237890Q"
+const loadKeys = "456UIOPL"
+
 // One shore warehouse holds a sloop load. It stays put across changes of command.
 type homePort struct {
 	Port   string
-	Goods  [3]int
-	Stolen [3]int `json:",omitzero"`
+	Goods  economy.Manifest
+	Stolen economy.Manifest `json:",omitzero"`
 }
 
-func (h homePort) total() int { return h.Goods[0] + h.Goods[1] + h.Goods[2] }
+func (h homePort) total() int { return h.Goods.Total() }
 
 func (gs *GameState) validHome() bool {
 	h := gs.home
@@ -77,7 +82,7 @@ func (gs *GameState) homeKey(key string) bool {
 	}
 	for i, g := range economy.AllGoods {
 		switch key {
-		case fmt.Sprint(i + 1):
+		case string(storeKeys[i]):
 			if h.total() >= sloopCapacity {
 				return true
 			}
@@ -87,7 +92,7 @@ func (gs *GameState) homeKey(key string) bool {
 				gs.checkContrabandLot()
 				gs.record(logEntry{Event: storedCargo, Good: g, Quantity: 1})
 			}
-		case fmt.Sprint(i + 4):
+		case string(loadKeys[i]):
 			if h.Goods[g] == 0 {
 				return true
 			}
@@ -130,13 +135,17 @@ func (gs *GameState) homeScreen() overlayScreen {
 		screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Warehouse · %d/%d stored", h.total(), sloopCapacity), subtext: "Move one unit at a time. Goods stay here when you sail."})
 		for i, g := range economy.AllGoods {
 			aboard := gs.hold.Cargo.Amount(g)
-			store, load := fmt.Sprint(i+1), fmt.Sprint(i+4)
+			store, load := string(storeKeys[i]), string(loadKeys[i])
 			if aboard > 0 && h.total() < sloopCapacity && gs.losesBuyer(g, 1) {
 				screen.rows = append(screen.rows, overlayRow{text: "Storing " + g.String() + " ends the tavern offer. Loading it again won’t restore the offer."})
 			}
-			screen.rows = append(screen.rows, overlayRow{kind: rowCallout, icon: rumIcon + menuIcon(g), text: g.Label(), subtext: aboardAndAshore(aboard, gs.hold.Cargo.Stolen(g), h.Goods[g], h.Stolen[g]), buttons: []overlayAction{
-				{label: "Store (" + store + ")", disabled: aboard == 0 || h.total() == sloopCapacity, do: func() { gs.homeKey(store) }},
-				{label: "Load (" + load + ")", disabled: h.Goods[g] == 0 || gs.hold.Cargo.FreeSpace() == 0, do: func() { gs.homeKey(load) }},
+			screen.rows = append(screen.rows, overlayRow{height: 44, kind: rowTableRow, icon: cargoIcon(g), cols: []tableCol{
+				{x: 60, text: g.Label(), bold: true},
+				{x: 200, text: aboardAndAshore(aboard, gs.hold.Cargo.Stolen(g), h.Goods[g], h.Stolen[g])},
+				{x: 590, right: true, text: fmt.Sprintf("Fits %d", gs.hold.Cargo.Fits(g))},
+			}, buttons: []overlayAction{
+				{label: "Store (" + store + ")", minWidth: 112, disabled: aboard == 0 || h.total() == sloopCapacity, do: func() { gs.homeKey(store) }},
+				{label: "Load (" + load + ")", minWidth: 112, disabled: h.Goods[g] == 0 || gs.hold.Cargo.Fits(g) == 0, do: func() { gs.homeKey(load) }},
 			}})
 		}
 	}

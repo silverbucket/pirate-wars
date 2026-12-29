@@ -51,7 +51,7 @@ func (gs *GameState) tradeBatchSize() int {
 func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good) int {
 	qty := gs.tradeBatchSize()
 	if qty < 0 {
-		qty = gs.hold.Cargo.FreeSpace()
+		qty = gs.hold.Cargo.Fits(good)
 	}
 	if qty <= 0 {
 		return 0
@@ -93,13 +93,13 @@ func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Go
 		return 0, 0, "No merchant available."
 	}
 	stock := market.Stock(good)
-	free := gs.hold.Cargo.FreeSpace()
+	free := gs.hold.Cargo.Fits(good)
 	unitPrice := market.BuyPrice(good)
 	switch {
 	case stock <= 0:
-		return 0, 0, fmt.Sprintf("Port has no %s in stock.", good.Label())
+		return 0, 0, fmt.Sprintf("This port has no %s in stock.", good)
 	case free <= 0:
-		return 0, 0, "Cargo hold is full."
+		return 0, 0, fmt.Sprintf("There is no room for more %s.", good)
 	}
 	if reason := gs.purchaseReason(unitPrice); reason != "" {
 		return 0, 0, reason
@@ -301,7 +301,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 
 // dockMerchantScreen lists the town market with aligned columns, keyboard row
 // selection, batch quantity toggles, and per-good Buy/Sell buttons.
-// Row 0 is the table header; rows 1..3 are the commodities with Buy at buttons[0]
+// Row 0 is the table header; the next rows are commodities with Buy at buttons[0]
 // and Sell at buttons[1].
 func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	market := t.Market()
@@ -309,12 +309,14 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 
 	rows := []overlayRow{
 		{
-			kind: rowTableHeader,
+			kind: rowTableHeader, height: 28,
 			cols: []tableCol{
 				{x: 60, text: "Goods"},
-				{x: 285, text: "Hold", right: true},
-				{x: 435, text: "Stock", right: true},
-				{x: 545, text: "Buy"}, {x: 710, text: "Sell"},
+				{x: 216, text: "Aboard", right: true},
+				{x: 290, text: "Stock", right: true},
+				{x: 352, text: "Fits", right: true},
+				{x: 426, text: "Buy 1", right: true}, {x: 498, text: "Sell 1", right: true},
+				{x: 550, text: "Buy lot"}, {x: 732, text: "Sell lot"},
 			},
 		},
 	}
@@ -342,7 +344,27 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			sellBtnLabel = "Cannot sell"
 		}
 		if i == gs.merchantSel {
-			selectedSummary = fmt.Sprintf("%s   ·   ↑/↓ Select    B Buy    V Sell    ·    Choose how many to trade below. Prices change with each unit.", good.Label())
+			selectedSummary = "Use ↑ and ↓ to select goods. The green bar shows how much room your purchase will take."
+			switch good {
+			case economy.GoodTimber:
+				selectedSummary = "Timber takes extra room. You can pack heavy medicine cases alongside it."
+			case economy.GoodMedicine:
+				selectedSummary = "These cases are heavy. You can pack long bundles of timber alongside them."
+			case economy.GoodProvisions:
+				selectedSummary = "These barrels are for trade. Buy crew rations at Supplies (U)."
+			case economy.GoodAmmunition:
+				selectedSummary = "These crates carry powder. Your guns still have their own supply."
+			}
+			if !canBuy && canSell {
+				hold := gs.hold.Cargo
+				hold.Remove(good, sellN)
+				selectedSummary = fmt.Sprintf("Selling %d brings your hold to %d/%d.", sellN, hold.Used(), hold.Capacity())
+			} else if !canBuy && gs.hold.Cargo.Fits(good) == 0 {
+				selectedSummary = "Sell some cargo to make room for this purchase."
+			}
+			if good == economy.GoodAmmunition && gs.siege.Port == t.GetID() && gs.siegePending() {
+				selectedSummary = "Sell ammunition here to supply the fort with powder."
+			}
 			if canBuy {
 				buyBtnLabel += " (B)"
 			}
@@ -357,6 +379,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			holdColor = colorHeading
 		}
 
+		ask := fmt.Sprintf("%dg", buyPrice)
+		if stock == 0 {
+			ask = "—"
+		}
 		stockColor := color.Color(colorText)
 		if stock <= 4 {
 			stockColor = colorWarn
@@ -366,33 +392,15 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 
 		// Reserve fixed column widths across transaction states so buying or
 		// selling the last unit never shifts adjacent Buy/Sell targets under the pointer.
-		const btnMinW = 158
+		const btnMinW = 173
 		var details []string
-		if batch != 1 {
-			if canBuy {
-				switch {
-				case buyN == stock && buyN != batch:
-					details = append(details, fmt.Sprintf("Only %d in port", buyN))
-				case buyN == gs.hold.Cargo.FreeSpace() && buyN != batch:
-					details = append(details, fmt.Sprintf("Room for %d", buyN))
-				case buyN != batch:
-					details = append(details, fmt.Sprintf("Your gold buys %d", buyN))
-				}
-				if rise := buyTotal - buyN*buyPrice; rise > 0 {
-					details = append(details, fmt.Sprintf("The first costs %dg. Each one you buy raises the price.", buyPrice))
-				}
-			} else {
-				details = append(details, buyReason)
-			}
-			if canSell && sellN != batch {
-				details = append(details, fmt.Sprintf("Only %d aboard", sellN))
-			}
+		if canBuy && i == gs.merchantSel {
+			details = append(details, purchaseSpace(gs.hold.Cargo, good, buyN))
+		} else if i == gs.merchantSel || stock == 0 {
+			details = append(details, buyReason)
 		}
 		if note := gs.stolenNote(good, sellN); note != "" {
-			if gs.stolenInSale(good, sellN) > 0 {
-				details = nil
-			}
-			details = append([]string{note}, details...)
+			details = []string{note}
 		}
 		if gs.losesBuyer(good, sellN) {
 			offer := "Selling this much ends the tavern offer, even if you buy it back."
@@ -417,13 +425,16 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			kind:     rowTableRow,
 			striped:  i%2 == 1,
 			selected: i == gs.merchantSel,
-			height:   90, detail: detail, icon: rumIcon + menuIcon(i), cardAction: func() { gs.merchantSel = i },
+			height:   52, detail: detail, icon: cargoIcon(good), cardAction: func() { gs.merchantSel = i },
 			text: fmt.Sprintf("%-10s stock %3d  buy %4d  sell %4d",
 				good.Label(), stock, buyPrice, sellPrice),
 			cols: []tableCol{
 				{x: 60, text: good.Label(), color: colorText, bold: true},
-				{x: 285, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
-				{x: 435, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
+				{x: 216, text: holdText, color: holdColor, right: true, mono: true, bold: inHold > 0},
+				{x: 290, text: fmt.Sprintf("%d", stock), color: stockColor, right: true, mono: true},
+				{x: 352, text: fmt.Sprint(gs.hold.Cargo.Fits(good)), color: colorHeading, right: true, mono: true},
+				{x: 426, text: ask, right: true, mono: true},
+				{x: 498, text: fmt.Sprintf("%dg", sellPrice), right: true, mono: true},
 			},
 			buttons: []overlayAction{
 				{
@@ -452,10 +463,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		})
 	}
 
-	industry := t.Industry()
-	made, used := t.MonthlyChange(gs.economyCfg)
+	industry, freight := t.Industry(), t.Freight()
+	portLine := fmt.Sprintf("This port produces %s and %s. It needs %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)
 	if row, ok := gs.contractRow(); ok {
-		rows = append(rows, row)
+		portLine = row.text + " · " + row.subtext
 	}
 	qtyStyle := func(v int) buttonStyle {
 		if batch == v {
@@ -464,7 +475,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		return btnDefault
 	}
 	rows = append(rows,
-		overlayRow{kind: rowSection, text: fmt.Sprintf("Each month this port makes %d %s and uses %d %s", made, strings.ToLower(industry.Product.Label()), used, strings.ToLower(industry.Demand.Label()))},
+		overlayRow{kind: rowSection, text: portLine},
 		gs.merchantPassageRow(selectedSummary),
 		overlayRow{buttons: []overlayAction{
 			{label: "×1 (1)", style: qtyStyle(1), do: func() { gs.merchantQty = 1 }},

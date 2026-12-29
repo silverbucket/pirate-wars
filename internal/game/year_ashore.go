@@ -13,15 +13,18 @@ import (
 // Title practice has its own clock, markets and ships. It cannot save over a career.
 type yearAshore struct {
 	voyage  *GameState
-	opening [3][3]int
+	opening [3][len(sampleGoods)]int
 }
+
+// The practice panel compares the same three goods at three ports.
+var sampleGoods = [...]economy.Good{economy.GoodRum, economy.GoodAmmunition, economy.GoodCloth}
 
 func (gs *GameState) previewYear() {
 	v := newVoyage(gs.logger, gs.seed)
 	p := &yearAshore{voyage: v}
 	ports := v.towns.GetTowns()
 	for i := range p.opening {
-		for j, g := range economy.AllGoods {
+		for j, g := range sampleGoods {
 			p.opening[i][j] = ports[i].Market().Stock(g)
 		}
 	}
@@ -40,7 +43,7 @@ func (gs *GameState) drawYear(dst *ebiten.Image) {
 	ornament(dst, 640, 260, 280)
 	drawTextCentered(dst, "Goods on the quay   ·   Departure  →  Today", 640, 286, gfx.FaceHeading(), menuGold)
 	ports := v.towns.GetTowns()
-	for j, g := range economy.AllGoods {
+	for j, g := range sampleGoods {
 		x := 580 + j*180
 		drawTextCentered(dst, g.Label(), x, 345, gfx.FaceMedium(), menuGold)
 		for i, row := range p.opening {

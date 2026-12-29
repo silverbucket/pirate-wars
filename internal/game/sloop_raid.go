@@ -67,7 +67,7 @@ func (gs *GameState) raidMerchant() {
 
 func (gs *GameState) validRaid() bool {
 	f := gs.fleet
-	if f.Mapped != 0 || f.Units < 0 || f.Units > sloopCapacity || !slices.Contains(economy.AllGoods, f.Good) {
+	if f.Mapped != 0 || f.Units < 0 || f.Units > (economy.Manifest{}).Fits(f.Good, sloopCapacity) || !slices.Contains(economy.AllGoods, f.Good) {
 		return false
 	}
 	if f.Units == 0 && (f.Good != 0 || f.Proceeds != 0) {

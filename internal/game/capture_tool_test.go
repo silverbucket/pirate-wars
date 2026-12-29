@@ -932,6 +932,7 @@ func TestMain(m *testing.M) {
 		},
 	}
 
+	runner.shots = append(runner.shots, cargoShots(base, dir)...)
 	runner.shots = append(runner.shots, shipShots()...)
 	runner.shots = append(runner.shots, chaseShots()...)
 	runner.shots = append(runner.shots, brawlShots()...)

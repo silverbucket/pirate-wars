@@ -4,8 +4,8 @@ import "math/rand"
 
 // TownMarket holds stock and buy prices for a town.
 type TownMarket struct {
-	stock  [3]int
-	prices [3]int // buy prices, recalculated from stock
+	stock  Manifest
+	prices Manifest // buy prices, recalculated from stock
 }
 
 func NewTownMarket(cfg Config, rng *rand.Rand) TownMarket {
@@ -54,13 +54,14 @@ func (m *TownMarket) RecalcBuyPrices(cfg Config) {
 	}
 }
 
-// SetStock sets stock for a good and recalculates buy prices.
+// SetStock changes one stock and reprices that good. RecalcBuyPrices applies a new config to the whole market.
 func (m *TownMarket) SetStock(g Good, stock int, cfg Config) {
 	if stock < 0 {
 		stock = 0
 	}
 	m.stock[g] = stock
-	m.RecalcBuyPrices(cfg)
+	low, high := cfg.StockRange(g)
+	m.prices[g] = BuyPriceAtStock(cfg, g, stock, low, high)
 }
 
 func (m *TownMarket) AddStock(g Good, amount int) {

@@ -124,7 +124,7 @@ func TestPirateWays(t *testing.T) {
 	if p.Target != gs.player.GetID() {
 		t.Fatal("ignored a crippled ship")
 	}
-	if offer := gs.toll(); offer != [3]int{economy.GoodRum: 4} {
+	if offer := gs.toll(); offer != (economy.Manifest{economy.GoodRum: 4}) {
 		t.Fatal("wanted more than a third", offer)
 	}
 	gs.flagship.H = 100

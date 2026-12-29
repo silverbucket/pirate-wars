@@ -32,6 +32,7 @@ type Town struct {
 	color       color.Color
 	HeatMap     HeatMap
 	market      economy.TownMarket
+	freight     Industry
 	blink       bool
 	alternate   bool
 }
@@ -247,6 +248,7 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 	}
 	for i, index := range rng.Perm(len(names))[:len(ts.list)] {
 		ts.list[i].name = names[index]
+		ts.list[i].seedFreight(i, cfg)
 	}
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
 	return &ts

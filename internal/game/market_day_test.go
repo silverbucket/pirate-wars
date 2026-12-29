@@ -31,6 +31,11 @@ func TestMonthlyShipmentsAcrossReload(t *testing.T) {
 	want := before
 	want.AddStock(industry.Product, made)
 	want.RemoveStock(industry.Demand, used)
+	// The opening secondary export is at capacity. The timber yard
+	// uses up the ten bundles still on the quay.
+	if port.Freight().Demand != economy.GoodTimber || want.RemoveStock(economy.GoodTimber, 36) != 10 {
+		t.Fatal("expected a timber buyer")
+	}
 	want.RecalcBuyPrices(gs.economyCfg)
 	loaded.processTick()
 	if before == want || *loaded.adjacentDockTown().Market() != before {

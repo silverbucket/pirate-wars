@@ -27,7 +27,7 @@ func (gs *GameState) contactByID(id string) *npc.Npc {
 }
 
 func (gs *GameState) prizeSize(ship *npc.Npc) int {
-	return min(ship.TraderAmount()/2, gs.hold.Cargo.FreeSpace())
+	return min(ship.TraderAmount()/2, gs.hold.Cargo.Fits(ship.TraderGood()))
 }
 
 func (gs *GameState) canDemand() bool {
@@ -231,7 +231,7 @@ func (gs *GameState) prizeQuote(ship *npc.Npc) (kpiCell, bool) {
 	}
 	market := *port.Market()
 	cargo := economy.NewCargoHold(qty)
-	cargo.Add(good, qty)
+	cargo.Set(good, qty)
 	gold := 0
 	economy.SellToTown(&market, &cargo, &gold, gs.economyCfg, good, qty)
 	return kpiCell{label: label, value: fmt.Sprintf("%d %s · %dg", qty, good.Label(), gold), color: colorGood}, true

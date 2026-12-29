@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/entities"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
@@ -63,7 +64,7 @@ func (gs *GameState) restorePirate(s *pirateSave) bool {
 		}
 		space -= a
 	}
-	if p.Mode != "return" && p.Cargo != [3]int{} || p.Mode != "signal" && p.ResolveTick != 0 {
+	if p.Cargo.Used() > v.Specs().Hold || p.Mode != "return" && p.Cargo != (economy.Manifest{}) || p.Mode != "signal" && p.ResolveTick != 0 {
 		return false
 	}
 	switch p.Mode {

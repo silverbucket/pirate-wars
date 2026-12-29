@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// Captured with OS-2 roaming captains on chart 3, after sixteen ships start on their nearest routes.
+// Captured with eight regular goods and OS-2 roaming captains on chart 3, after sixteen ships start on their nearest routes.
 // Include every tick so a delayed delivery cannot hide behind a later one.
 func TestTraderReplay(t *testing.T) {
 	keepView(t)
@@ -24,11 +24,11 @@ func TestTraderReplay(t *testing.T) {
 	// Replay the pre-pirate traffic baseline without an extra hull in its lane.
 	onlyPirate(gs, nil)
 	for block, want := range []string{
-		"0333159252cd281fd3996ba3",
-		"633d5598b6fc0fd7dbca568a",
-		"676d8a7b3e787f8a2ddc83be",
-		"c4fff8fcfd81db6990394826",
-		"e68fa759a0367284cc2d0edd",
+		"99026b4229e506f506bca616",
+		"ec79b8dffd79b9599c45d6fb",
+		"1a7b10a40ba3de0d6f96b970",
+		"dc3999c436df569790f774ce",
+		"d3fd16658821e1ba66139d5a",
 	} {
 		h := sha256.New()
 		for range 128 {

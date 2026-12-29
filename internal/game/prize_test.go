@@ -220,10 +220,10 @@ func TestTakingAPirateBringsItsLoot(t *testing.T) {
 	gs := pirateReach(t)
 	p := gs.pirate
 	p.Ship.SetPos(at(61, 30))
-	p.Target, p.Cargo = gs.player.GetID(), [3]int{0, 0, 4}
+	p.Target, p.Cargo = gs.player.GetID(), economy.Manifest{0, 0, 4}
 	gs.fightPirate()
 	endBattle(gs, func(_, them *rules.After) { them.H, them.Outcome = 30, rules.Captured })
-	if ViewType != world.ViewTypeShips || len(gs.prizes) != 1 || gs.prizes[0].Cargo != [3]int{0, 0, 4} || gs.pirate != nil {
+	if ViewType != world.ViewTypeShips || len(gs.prizes) != 1 || gs.prizes[0].Cargo != (economy.Manifest{0, 0, 4}) || gs.pirate != nil {
 		t.Fatalf("view %d, %d ships", ViewType, len(gs.prizes))
 	}
 	reload(t, gs)

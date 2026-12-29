@@ -209,7 +209,7 @@ func (gs *GameState) tavernDetail(plain string) string {
 
 // shownCargo is what another deck can count. A false floor hides the rest.
 func (gs *GameState) shownCargo() int {
-	n := gs.hold.Cargo.Total()
+	n := gs.hold.Cargo.Used()
 	if gs.flagship.Fittings.Special == ship.FalseFloor {
 		n = max(0, n-ship.HiddenCargo)
 	}
@@ -225,7 +225,10 @@ func crates(n int) string {
 
 func (gs *GameState) refitReason(f ship.Fitting) string {
 	room := gs.plainHold() + f.Space()
-	if n := gs.hold.Cargo.Total(); n > room {
+	if n := gs.hold.Cargo.Used(); n > room {
+		if n != gs.hold.Cargo.Total() {
+			return fmt.Sprintf("Unload some cargo first. The hold drops to %d.", room)
+		}
 		return fmt.Sprintf("Sell %s first. The hold drops to %d.", crates(n-room), room)
 	}
 	return gs.purchaseReason(f.Price() - gs.flagship.Fittings.Special.Resale())

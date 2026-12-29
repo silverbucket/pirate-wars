@@ -241,6 +241,8 @@ func (gs *GameState) shipsButtons() []button {
 	if len(gs.prizes) < 2 {
 		next = "You have no other ship."
 	}
+	take := gs.hold.Cargo.Pack(p.Cargo)
+	give := p.Cargo.Pack(gs.hold.Cargo.Manifest(), p.hold())
 	faces := map[string]face{
 		"Send one over":  {image.Rect(yourCard.Max.X-184, yourCard.Min.Y+8, yourCard.Max.X-12, yourCard.Min.Y+38), "Send one over (→)", gs.moveHandsReason(p, 1), btnDefault},
 		"Bring one back": {image.Rect(herCard.Max.X-184, herCard.Min.Y+8, herCard.Max.X-12, herCard.Min.Y+38), "Bring one back (←)", gs.moveHandsReason(p, -1), btnDefault},
@@ -248,8 +250,8 @@ func (gs *GameState) shipsButtons() []button {
 		"Send to mark":   {image.Rect(500, 333, 780, 373), dispatch, gs.prizeDispatchReason(p), btnInfo},
 		"Sail with me":   {small(1), "Sail with me (W)", gs.followReason(p), on(withYou)},
 		"Repair":         {small(2), mend, gs.mendReason(p), btnDefault},
-		"Take goods":     {small(3), transfer("Take", min(p.goods(), gs.hold.Cargo.FreeSpace()), "G"), gs.takeGoodsReason(p), btnDefault},
-		"Give goods":     {small(4), transfer("Give", min(gs.hold.Cargo.Total(), p.hold()-p.goods()), "H"), gs.giveGoodsReason(p), btnDefault},
+		"Take goods":     {small(3), transfer("Take", take.Total(), "G"), gs.takeGoodsReason(p), btnDefault},
+		"Give goods":     {small(4), transfer("Give", give.Total(), "H"), gs.giveGoodsReason(p), btnDefault},
 		"Take command":   {image.Rect(herMoor.X-160, 333, herMoor.X+160, 373), command, gs.commandReason(p), btnPrimary},
 		"Part":           {small(5), part, gs.leavePrizeReason(p), partStyle},
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
@@ -263,6 +265,12 @@ func (gs *GameState) shipsButtons() []button {
 		}
 		// A held-back order still answers a click with the reason.
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
+		switch item.label {
+		case "Take goods":
+			b.hint = "You can take " + tollText(take) + "."
+		case "Give goods":
+			b.hint = "You can give her " + tollText(give) + "."
+		}
 		out = append(out, b)
 	}
 	return out
@@ -340,9 +348,9 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 
 	c := &gs.company
 	gs.drawShipCard(dst, yourCard, shipCard{name: yours, vessel: gs.flagship, hands: c.aboardHands() - v.afloat(false), fit: c.readyHands(),
-		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Total(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.firstReload(gs.flagship.Hull)})
+		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.firstReload(gs.flagship.Hull)})
 	gs.drawShipCard(dst, herCard, shipCard{name: p.Name, vessel: p.Vessel, hands: p.Hands - v.afloat(true), fit: p.Hands,
-		watch: p.watch(), berths: p.berths(), goods: p.goods(), hold: p.hold(), speed: p.share()})
+		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used(), hold: p.hold(), speed: p.share()})
 
 	line, ink := gs.shipsLine(p), color.Color(menuGold)
 	if atYard {
@@ -362,6 +370,8 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	for _, b := range gs.buttons {
 		if b.hovered && b.disabledReason != "" {
 			line, ink = p.Name+" · "+b.disabledReason, colorWarn
+		} else if b.hovered && b.hint != "" {
+			line, ink = b.hint, colorText
 		}
 	}
 	if atYard {

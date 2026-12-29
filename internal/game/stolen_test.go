@@ -290,15 +290,15 @@ func TestWarehouseKeepsTrackOfStolenCargo(t *testing.T) {
 	gs.home.Port = gs.dockTown.GetID()
 	gs.openDockPage(dockPageHome)
 	press(gs, "1", "1", "1")
-	if gs.home.Goods != [3]int{3} || gs.home.Stolen != [3]int{2} || gs.hold.Cargo.Total() != 0 {
+	if gs.home.Goods != (economy.Manifest{3}) || gs.home.Stolen != (economy.Manifest{2}) || gs.hold.Cargo.Total() != 0 {
 		t.Fatalf("%+v", gs.home)
 	}
 	press(gs, "4")
-	if gs.home.Stolen != [3]int{2} || gs.hold.Cargo.TotalStolen() != 0 {
+	if gs.home.Stolen != (economy.Manifest{2}) || gs.hold.Cargo.TotalStolen() != 0 {
 		t.Fatal("your own crates should come back first")
 	}
 	press(gs, "4", "4")
-	if gs.home.Stolen != [3]int{} || gs.hold.Cargo.TotalStolen() != 2 {
+	if gs.home.Stolen != (economy.Manifest{}) || gs.hold.Cargo.TotalStolen() != 2 {
 		t.Fatal("the warehouse made stolen cargo honest")
 	}
 }

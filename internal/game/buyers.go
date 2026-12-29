@@ -24,8 +24,8 @@ type buyerReport struct {
 	steps    int
 	known    bool
 	word     npc.Report
-	market   economy.TownMarket // Priced from the report, never from the port itself.
-	incoming [3]shipmentReport  // Loads that left this quay for the same buyer.
+	market   economy.TownMarket                // Priced from the report, never from the port itself.
+	incoming [economy.GoodCount]shipmentReport // Loads that left this quay for the same buyer.
 }
 
 type freightTip struct {
@@ -172,7 +172,7 @@ func (gs *GameState) bestLot(origin economy.TownMarket, r buyerReport) (freightT
 	budget := gs.spendableGold()
 	var best freightTip
 	found := false
-	for _, g := range economy.AllGoods {
+	for _, g := range r.word.Goods() {
 		buy, hold, gold := origin, gs.hold.Cargo, budget
 		if economy.BuyFromTown(&buy, &hold, &gold, gs.economyCfg, g, 5) != 5 {
 			continue
@@ -248,7 +248,7 @@ func (gs *GameState) witness(r npc.Report) string {
 	return "Told by " + r.Who
 }
 
-const newsRows, goodsHeight = 7, 32
+const newsRows, goodsHeight = 4, 25
 
 func (gs *GameState) buyerScreen() overlayScreen {
 	s := overlayScreen{title: "Other ports", subtitle: "Prices as captains last saw them"}
@@ -307,14 +307,14 @@ func (gs *GameState) newsDetail(r buyerReport) []overlayRow {
 	if !r.known {
 		// As tall as a report, so the list stays put while you look through it.
 		return []overlayRow{{kind: rowSection, text: port.GetName()}, {text: "No word of prices there. Go and see, and the next harbourmaster may pay for the news."},
-			{kind: rowSpacer, height: overlayRowHeight(overlayRow{kind: rowTableHeader}) + 3*(goodsHeight+overlayRowGap) - overlayRowGap}}
+			{kind: rowSpacer, height: overlayRowHeight(overlayRow{kind: rowTableHeader}) + economy.GoodCount*(goodsHeight+overlayRowGap) - overlayRowGap}}
 	}
 	head := fmt.Sprintf("%s  ·  %s, %s", port.GetName(), gs.witness(r.word), strings.ToLower(gs.newsSpan(r.word)))
 	if note := gs.portNote(port, "  ·  "); note != "" {
 		head += "  ·  " + note
 	}
 	rows := []overlayRow{{kind: rowSection, text: head}, {kind: rowTableHeader, cols: []tableCol{{x: 60, text: "Goods"}, {x: 250, text: "Buy there"}, {x: 430, text: "Sell there"}, {x: 610, text: "You have"}}}}
-	for i, g := range economy.AllGoods {
+	for i, g := range r.word.Goods() {
 		buy := gs.newsPrice(r, func(m *economy.TownMarket) int { return m.BuyPrice(g) })
 		if r.word.Stock[g] == 0 {
 			buy = "None left"
@@ -329,9 +329,12 @@ func (gs *GameState) newsDetail(r buyerReport) []overlayRow {
 				have = fmt.Sprintf("%d  ·  Sell all for about %dg", n, gs.saleValue(r.market, gs.hold.Cargo, g, n))
 			}
 		}
-		rows = append(rows, overlayRow{kind: rowTableRow, height: goodsHeight, striped: i%2 == 1, icon: rumIcon + menuIcon(i), cols: []tableCol{
+		rows = append(rows, overlayRow{kind: rowTableRow, height: goodsHeight, striped: i%2 == 1, icon: cargoIcon(g), cols: []tableCol{
 			{x: 60, text: g.Label(), bold: true}, {x: 250, text: buy}, {x: 430, text: gs.newsPrice(r, func(m *economy.TownMarket) int { return m.SellPrice(g, gs.economyCfg) })}, {x: 610, text: have},
 		}})
+	}
+	if missing := economy.GoodCount - len(r.word.Goods()); missing > 0 {
+		rows = append(rows, overlayRow{kind: rowSpacer, height: missing*(goodsHeight+overlayRowGap) - overlayRowGap})
 	}
 	note := "Prices are for one crate. Each crate you sell lowers the next."
 	if tip, ok := gs.freightTip(r); ok {

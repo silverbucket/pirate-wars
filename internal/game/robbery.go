@@ -44,7 +44,7 @@ func (gs *GameState) traderContact() {
 	result := n.GetName() + " held off " + p.Ship.GetName()
 	if n.TraderHands() < shortCrew && p.Way != boardsOnHail || gs.robberyWinner(n) > 0 {
 		good := n.TraderGood()
-		taken := n.PayPirate(min(p.share(n.TraderAmount()), p.Ship.Condition().Specs().Hold))
+		taken := n.PayPirate(min(p.share(n.TraderAmount()), p.Cargo.Fits(good, p.Ship.Condition().Specs().Hold)))
 		p.Cargo[good] += taken
 		dest, _ := n.DestinationTown()
 		result = fmt.Sprintf("%s took %d %s from %s · %d left for %s", p.surname(), taken, good, n.GetName(), n.TraderAmount(), dest.GetName())
