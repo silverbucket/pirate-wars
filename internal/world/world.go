@@ -90,6 +90,7 @@ type MapView struct {
 	fleet  shipPainter
 	// cellCache caches synthesized world-space terrain tiles per (x, y, waveFrame).
 	cellCache map[cellTileKey]image.Image
+	ahead     tilesAhead
 	// lastCamX/Y cache the smoothed camera top-left used on the most recent Draw
 	// so HUD overlays like floating port nameplates stay locked to the terrain.
 	lastCamX float64

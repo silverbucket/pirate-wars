@@ -2,6 +2,8 @@ package world
 
 import (
 	"image"
+	"time"
+
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/resources"
@@ -77,6 +79,12 @@ func (world *MapView) trimCellCache(x, y, w, h float64) {
 // Only surf and quay edges need multiple frames. Offshore the shader
 // animates a single cached base, even at accelerated travel speeds.
 func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
+	tile, _ := world.tileAt(pos, resources.CurrentWaveFrame())
+	return tile
+}
+
+// tileAt also reports whether the tile had to be painted.
+func (world *MapView) tileAt(pos common.Coordinates, wave int) (image.Image, bool) {
 	tt := world.terrain.Cells[pos.X][pos.Y]
 	var grid resources.CellGrid3x3
 	var hasLand, hasWater bool
@@ -94,7 +102,7 @@ func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
 
 	frame := 0
 	if hasWater && hasLand {
-		frame = resources.CurrentWaveFrame()
+		frame = wave
 	}
 
 	if world.cellCache == nil {
@@ -102,9 +110,52 @@ func (world *MapView) terrainTileAt(pos common.Coordinates) image.Image {
 	}
 	key := cellTileKey{x: pos.X, y: pos.Y, frame: frame}
 	if cached, ok := world.cellCache[key]; ok {
-		return cached
+		return cached, false
 	}
 	tile := resources.RenderWorldTerrainTile(pos.X, pos.Y, frame, grid)
 	world.cellCache[key] = tile
-	return tile
+	return tile, true
+}
+
+// aheadTime is what one frame may spend on tiles it doesn't show yet.
+const aheadTime = time.Millisecond
+
+// tilesAhead is how far painting ahead has come for one view and surf frame.
+type tilesAhead struct {
+	cells image.Rectangle
+	wave  int
+	next  int
+}
+
+// paintAhead paints the tiles the next frames will want: the cells just outside
+// the view, then the coming surf along the coast. Left until they show, a whole
+// row or coastline is painted in one frame and the ship stutters. cells is the
+// view. trimCellCache keeps one cell more on each side, so go no further.
+func (world *MapView) paintAhead(cells image.Rectangle, still bool) {
+	cells = cells.Inset(-1).Intersect(image.Rect(0, 0, common.WorldCols, common.WorldRows))
+	wave := resources.CurrentWaveFrame()
+	a := &world.ahead
+	if a.cells != cells || a.wave != wave {
+		*a = tilesAhead{cells: cells, wave: wave}
+	}
+	total := cells.Dx() * cells.Dy()
+	if total == 0 {
+		return
+	}
+	frames := resources.WaveFrameCount
+	if still {
+		frames = 1
+	}
+	for start := time.Now(); a.next < total*frames; {
+		i := a.next % total
+		pos := common.Coordinates{X: cells.Min.X + i/cells.Dy(), Y: cells.Min.Y + i%cells.Dy()}
+		tile, painted := world.tileAt(pos, (wave+a.next/total)%resources.WaveFrameCount)
+		a.next++
+		if painted {
+			gfx.Texture(tile)
+			if time.Since(start) >= aheadTime {
+				return
+			}
+		}
+	}
 }

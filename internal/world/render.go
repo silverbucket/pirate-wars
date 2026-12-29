@@ -152,6 +152,8 @@ func (world *MapView) Draw(
 		}
 	}
 
+	world.paintAhead(image.Rect(col0, row0, int(math.Ceil((camX+vw)/cell)), int(math.Ceil((camY+vh)/cell))), motion.Reduced)
+
 	// Keep the navigation clock live for visualPos. Freeze only scenery and canvas.
 	now := motion.Time
 	if motion.Reduced {
