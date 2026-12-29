@@ -28,7 +28,8 @@ func careerCrewShots() []shotSpec {
 			keys(gs, "Y")
 		}},
 		{name: "career-crew-captain", setup: func(gs *GameState) { keys(gs, "O") }},
-		{name: "career-crew-posts", setup: func(gs *GameState) { keys(gs, "K") }},
+		{name: "career-crew-roster", setup: func(gs *GameState) { keys(gs, "F"); readScene(gs) }},
+		{name: "career-crew-posts", setup: func(gs *GameState) { keys(gs, "Escape", "K") }},
 		{name: "career-crew-prize", setup: func(gs *GameState) { keys(gs, "K", "O", "1") }},
 		{name: "career-crew-speed", setup: func(gs *GameState) { keys(gs, "2") }},
 		{name: "career-crew-command", setup: func(gs *GameState) { keys(gs, "C", "K") }},

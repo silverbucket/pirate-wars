@@ -192,3 +192,21 @@ func TestPrizeCaptainLeavesTradingAppointment(t *testing.T) {
 	}
 	reload(t, gs)
 }
+
+func TestPrizeCaptainBalance(t *testing.T) {
+	gs, p := captainTrial(t)
+	press(gs, "O", "B")
+	readScene(gs)
+	if !gs.scene.rosterOpen() || len(gs.scene.Crew) == 0 || gs.company.prizeCommand(p.ID) == nil {
+		t.Fatal("balancing should preview crew changes without recalling the officer")
+	}
+	before := p.Hands
+	clickFleet(gs, "Apply changes")
+	if p.Hands == before || gs.company.prizeCommand(p.ID) == nil || gs.mealsLeft() != 3 || gs.payDue() != 10 {
+		t.Fatal("balancing should move deckhands and preserve the captain, pay and food")
+	}
+	press(gs, "O")
+	if gs.company.helmsman() == nil {
+		t.Fatal("recall after balancing did not restore the navigator")
+	}
+}

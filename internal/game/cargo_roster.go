@@ -194,10 +194,17 @@ func (gs *GameState) drawRoster(dst *ebiten.Image, near cargoFleet) {
 			fillRect(dst, r, nrgba(6, 18, 20, 145))
 		}
 		gs.ships.scene.Hull(dst, world.DuelHull{Class: strings.ToLower(h.vessel.Specs().Name), X: 159, Y: float64(y + 35), Heading: .72, Flag: 0x13798b, Canvas: .25, Scale: 1.26}, world.DuelLook{Reduced: true})
-		drawTextFace(dst, truncateText(h.name, 210, gfx.FaceTitle()), 209, y+10, gfx.FaceTitle(), menuGold)
+		drawTextFace(dst, truncateText(h.name, 210, gfx.FaceTitle()), 209, y+3, gfx.FaceTitle(), menuGold)
 		where := h.vessel.Specs().Name + " · Flagship"
+		captain := "Captain · " + gs.company.Captain
+		berths := gs.company.berths()
 		if p := h.prize; p != nil {
 			where = p.Vessel.Specs().Name + " · With you"
+			berths = p.berths()
+			captain = "No captain"
+			if a := gs.company.prizeCommand(p.ID); a != nil {
+				captain = "Captain · " + a.Officer.Name
+			}
 			if p.Order == berthed {
 				where = "At " + gs.towns.GetByID(p.Port).GetName()
 			}
@@ -205,10 +212,11 @@ func (gs *GameState) drawRoster(dst *ebiten.Image, near cargoFleet) {
 				where = "Bound for " + gs.towns.GetByID(p.Port).GetName()
 			}
 		}
-		drawTextFace(dst, truncateText(where, 210, gfx.FaceMedium()), 209, y+41, gfx.FaceMedium(), colorText)
-		status, ink := "Full crew", colorGood
+		drawTextFace(dst, truncateText(where, 210, gfx.FaceMedium()), 209, y+28, gfx.FaceMedium(), colorText)
+		drawTextFace(dst, truncateText(captain, 210, gfx.FaceMedium()), 209, y+49, gfx.FaceMedium(), colorTextMuted)
+		status, ink := "Full sails", colorGood
 		if h.fit < h.watch {
-			status, ink = fmt.Sprintf("Needs %d more", h.watch-h.fit), colorWarn
+			status, ink = fmt.Sprintf("Full sails need %d more", h.watch-h.fit), colorWarn
 		}
 		if h.fit > h.watch {
 			status = fmt.Sprintf("%d to spare", h.spare())
@@ -217,8 +225,11 @@ func (gs *GameState) drawRoster(dst *ebiten.Image, near cargoFleet) {
 		if old := h.originalFit(gs); old != h.fit {
 			crew = fmt.Sprintf("%d → %s", old, crew)
 		}
-		drawTextFace(dst, crew, 436, y+10, gfx.FaceTitle(), colorText)
-		drawTextFace(dst, status, 436, y+41, gfx.FaceMedium(), ink)
+		drawTextFace(dst, crew, 436, y+3, gfx.FaceTitle(), colorText)
+		drawTextFace(dst, status, 436, y+28, gfx.FaceMedium(), ink)
+		// Sick and wounded hands keep their berths through a transfer.
+		occupied := berths - (h.maxFit - h.fit)
+		drawTextFace(dst, fmt.Sprintf("%d of %d berths filled", occupied, berths), 436, y+49, gfx.FaceMedium(), colorTextMuted)
 		c := &h.hold
 		drawTextFace(dst, fmt.Sprintf("%d / %d", c.Capacity()-h.free(), c.Capacity()), 659, y+10, gfx.FaceTitle(), colorText)
 		drawProgressBar(dst, image.Rect(659, y+45, 749, y+55), float64(c.Capacity()-h.free())/float64(c.Capacity()), menuGold)

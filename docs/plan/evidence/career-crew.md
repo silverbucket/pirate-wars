@@ -1,6 +1,6 @@
 # Ship capacity and crew assignments
 
-**Playable · 30 December 2026 · built on `efa64d2`.** The owner flagged that “8 of 8” looked like a ship limit. Eight fit hands can sail a sloop at full speed. It has twenty berths. After testing the revised crew split and officer portraits, the owner requested direct command appointments. You can now appoint and recall officers on captured ships.
+**Playable · 30 December 2026 · built on `0e7701f`.** The owner flagged that “8 of 8” looked like a ship limit. Eight fit hands can sail a sloop at full speed. It has twenty berths. After testing the revised crew split and officer portraits, the owner requested direct command appointments. You can now appoint and recall officers on captured ships.
 
 **Stop rule.** Revise if muster and the fight assign different hands, splitting a crew saves wages or food, a save loses a portion or order, or a full frigate with enough money, room and stock cannot provision for four months in one purchase. Check the first five-crate purchase against reserved wages and compare long passages before recommending a price or a larger crew scale.
 
@@ -26,10 +26,12 @@ Question for the owner — would you keep the guns staffed while the prize limps
 ## Who commands each ship?
 
 1. Start the trial again. Press **Y** to open [Your ships](career-crew-offer.webp). Storm Oiltown commands the sloop. Hailey Xensor is the navigator. The captured brig Unicorn has eight deckhands and no captain.
-2. Click **Appoint Hailey** beside Unicorn. [Hailey now commands the brig](career-crew-captain.webp). Her 10% steering bonus raises the displayed speed from 75% to 82%. The sloop still has 12 of 20 berths filled and the brig has 8 of 45. Food still lasts 90 days and pay is still 10g on 1 May.
-3. Click **Manage crew**. [The navigator post is vacant](career-crew-posts.webp) and Hailey's card says she captains Unicorn. Select that card to return to the brig. Click **Recall Hailey**. She returns as navigator if the post is still free.
+2. Click **Appoint Hailey** beside Unicorn or press **O**. [Hailey now commands the brig](career-crew-captain.webp). Her 10% steering bonus raises the displayed speed from 75% to 82%. The sloop still has 12 of 20 berths filled and the brig has 8 of 45. Food still lasts 90 days and pay is still 10g on 1 May.
+3. Click [All ships](career-crew-roster.webp) to see both captains, how many people are fit to sail and how many berths each crew fills. Choose **Back**, then **Manage crew**. [The navigator post is vacant](career-crew-posts.webp) and Hailey's card says she captains Unicorn. Select that card to return to the brig. Click **Recall Hailey**. She returns as navigator if the post is still free.
 4. With Hailey back aboard, choose **Make flagship**. On [the new flagship](career-crew-swapped.webp), Storm and Hailey now sail aboard Unicorn. If you had left Hailey in command, she would have taken the old sloop with her crew.
 5. Choose **Manage crew** to see [Unicorn's officers](career-crew-command.webp). Select Hailey, choose **Change post**, then **Gunner**. Choose **Back to ships**. Hailey should appear as gunner beside Unicorn.
+
+**Balance crew** (**B**) previews a split across all nearby ships. Applying the split moves deckhands and leaves each captain with their ship. **Battle** and **Prize speed** move deckhands immediately between just the two ships on screen.
 
 When several officers are aboard, **Next** previews another candidate and shows the post you would lose. **Next ship** changes the ship you are looking at. Appointments and recalls require the ships to be alongside or together in port. Selling or abandoning a ship brings her captain home. Ordinary hands can still sail her without a named officer.
 
@@ -44,6 +46,7 @@ I ran the desktop renderer with game input and inspected the frames. The keyboar
 * On the trial save, [keeping fourteen](career-crew-prize.webp) left the brig holding up the sloop. [Sending sixteen](career-crew-speed.webp) put the slow ship under my command. I counted the filled and empty spaces against the 20 sloop berths and 45 brig berths. Each figure matches its battle job on the flagship. A transfer updates both ships immediately, even while the boat is rowing. The held cargo, food and payday stayed put. The [full frigate](career-crew-frigate.webp) is a staged size check. Her ninety hands fit in two ranks.
 * The Recruit buttons now show their keyboard shortcuts at rest. The second button uses **A** because **2** is already an interview choice.
 * Seven people now get thirteen complete months from eight rations, with five individual servings left. Previously the preview rounded seven eaters up to eight and showed twelve months.
+* On the [four-ship trial](career-shipments.md), the crew balance preview proposed moving eleven hands to nearby ships, left the ship at Moon Key alone and preserved the silver bars aboard Marigold. In the two-ship trial I confirmed that balancing keeps Hailey aboard Unicorn and that **Recall Hailey** still restores her post.
 * The trading sloop forecast matched the actual stores after dispatch. Five hands had two months of food when the experienced cook went surveying. They had three when the cook stayed and one extra barrel went to trade. Paying 18g in arrears immediately removed that amount from the marked passage estimate.
 * I also captured `career-crew-guns` and `career-crew-captain` independently. The first showed six people working the guns and the second showed Hailey commanding Unicorn, as in the full replay.
 
@@ -70,10 +73,10 @@ The following checks used an empty galley and hold, 40 barrels in the market at 
 
 ## Reproduce
 
-On macOS, the 90 targeted tests, desktop captures, `make` and `make test` passed. The full run reported 936 passing top-level tests, including the trial import and the existing Coral Gate save. Eight tests skipped, including the optional packaged browser test. No packaging or storage path changed.
+On macOS, the 113 targeted tests, desktop captures, `make` and `make test` passed. The full run reported 957 passing top-level tests, including the trial import and the existing Coral Gate save. Eight tests skipped, including the optional packaged browser test. No packaging or storage path changed.
 
 ```sh
-GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test -count=1 -v ./internal/game -run 'Test(SendPrize|FleetTrial|Shipwright|Prize|CareerCrew|ShipsButtons|Muster|Crew|Sloop|IndependentTrading|Quay|TakeABigger|YardOffer|Retir|OldPosts|Merchant|BudgetVoyage|Provision|Galley|FreightOpening|Siege|RecruitInterview|Forecast|Cargo|Departure)'
+GOMAXPROCS=2 GOFLAGS=-p=2 timeout 200 go test -count=1 -v ./internal/game -run 'Test(SendPrize|Fleet|Shipment|Shipwright|Prize|CareerCrew|ShipsButtons|Muster|Crew|Sloop|IndependentTrading|Quay|TakeABigger|YardOffer|Retir|OldPosts|Merchant|BudgetVoyage|Provision|Galley|FreightOpening|Siege|RecruitInterview|Forecast|Cargo|Departure)'
 GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_ONLY=career-crew CAPTURE_DIR=/tmp/crew-shots timeout 180 go test -tags capture -count=1 ./internal/game
 GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 make
 GOMAXPROCS=2 GOFLAGS=-p=2 timeout 1800 make test
