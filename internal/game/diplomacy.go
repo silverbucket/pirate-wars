@@ -33,7 +33,9 @@ type front struct {
 	Truce       bool
 	// Evidence stays with the agreement until hostilities reopen.
 	Proof, Relief, Mediated bool
-	Broken                  bool `json:",omitempty"` // The governors refuse a second pledge in this war.
+	Roll                    string `json:",omitempty"` // Receiving port while the prisoner list is aboard.
+	Envoy                   bool   `json:",omitempty"` // Delivered before the first talks.
+	Broken                  bool   `json:",omitempty"` // The governors refuse a second pledge in this war.
 }
 
 func (d *diplomacy) front(flag string) *front {
@@ -88,11 +90,21 @@ func (gs *GameState) restoreTreaties(d diplomacy) bool {
 			}
 		}
 	}
-	for _, f := range []front{d.Channel, d.Passage} {
+	for _, side := range []string{"English", "Spanish"} {
+		f := d.front(side)
 		if f.Since < 0 || f.Since > m || f.Next <= m || f.Broken && f.Mediated {
 			return false
 		}
 		span := f.Next - f.Since
+		if (f.Roll != "" || f.Envoy) && (f.Truce || span != firstTalks) {
+			return false
+		}
+		if f.Roll != "" {
+			p := gs.towns.GetByID(f.Roll)
+			if p == nil || d.front(p.GetFlag()) != f || f.Envoy || f.Mediated || f.Broken || gs.siegePending() && gs.siege.Port == f.Roll {
+				return false
+			}
+		}
 		if f.Truce {
 			if span < season+mobilisation || span > 17 || (span-season-mobilisation)%3 != 0 {
 				return false
@@ -155,6 +167,11 @@ func (gs *GameState) review(flag string, f *front) string {
 		*f = front{Since: m, Next: m + firstTalks}
 		return flag + " and " + rivalFlag(flag) + " fleets are at war."
 	}
+	if f.Roll != "" {
+		gs.clearRoll(f)
+		gs.record(logEntry{Event: "Talks began before you delivered the prisoner list. The seal has expired."})
+	}
+	f.Envoy = false
 	rng := rand.New(rand.NewPCG(gs.seed, uint64(f.Since)*2+uint64(factionIndex(flag))))
 	limit := 18 + season*rng.IntN(4)
 	if flag == "English" && f.Since == 0 {
@@ -192,7 +209,7 @@ func (gs *GameState) treatyTick() {
 	involved := false
 	for _, flag := range []string{"English", "Spanish"} {
 		f := gs.diplomacy.front(flag)
-		stake := f.Proof || f.Relief || f.Mediated
+		stake := f.Proof || f.Relief || f.Mediated || f.Roll != ""
 		if msg := gs.review(flag, f); msg != "" {
 			gs.record(logEntry{Event: logEvent(msg)})
 			if stake || !involved {

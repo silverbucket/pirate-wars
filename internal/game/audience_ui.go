@@ -86,7 +86,17 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	}
 	if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
-		if top-at >= 33 {
+		f := gs.diplomacy.front(gs.dockTown.GetFlag())
+		if f != nil && f.Roll != "" && f.Roll != gs.dockTown.GetID() && top-at >= 78 {
+			port := gs.towns.GetByID(f.Roll)
+			who := collectors[factionIndex(port.GetFlag())]
+			r := image.Rect(x, top-76, x+62, top-14)
+			drawTile(dst, who.sheet, len(common.Flags), who.tile, r)
+			strokeRect(dst, r.Inset(-1), colorBrass)
+			drawTextFace(dst, who.name, x+78, top-75, menuLabel, menuGold)
+			drawTextFace(dst, port.GetName()+" lies "+bearingWords(gs.player.GetPos(), port.GetPos())+" of here.", x+78, top-43, gfx.FaceBody(), colorText)
+			drawPortFlag(dst, dst.Bounds(), image.Pt(x+673, top-28), port.GetFlag())
+		} else if top-at >= 33 {
 			drawTextFace(dst, "Your reply", x, top-37, menuLabel, menuGold)
 			drawDivider(dst, x+112, x+707, top-21, colorBrassDim)
 		}

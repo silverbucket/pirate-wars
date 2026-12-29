@@ -180,6 +180,7 @@ type GameState struct {
 	auxTargets        []auxHitTarget
 	dockFocus         dockPage
 	audience          int
+	envoyPort         string // Reachable rival office for this visit.
 	waterfront        waterfront
 	menuFocus         image.Rectangle
 	focusPointer      image.Point

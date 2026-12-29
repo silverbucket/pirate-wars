@@ -50,7 +50,7 @@ func (gs *GameState) portProtects(post *town.Town, id string) bool {
 			}
 		}
 		score := gs.portScore(post)
-		return score > hostileScore && (gs.truceCover(flag) || score >= protectorStanding || gs.standing(partner).Score >= protectorStanding)
+		return score > hostileScore && (gs.truceCover(flag) || gs.envoyCover(flag) || score >= protectorStanding || gs.standing(partner).Score >= protectorStanding)
 	}
 	victim := gs.npcs.GetByID(id)
 	return victim != nil && (victim.GetFlag() == flag || victim.GetFlag() == partner)

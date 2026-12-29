@@ -442,6 +442,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.readPost()
 	gs.cashPilotBill()
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
+	gs.envoyPort = gs.envoyDestination()
 	gs.dockFocus = gs.arrivalFocus()
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0
