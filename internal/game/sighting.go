@@ -112,7 +112,7 @@ func (gs *GameState) sailTitle(ship *npc.Npc, named int) string {
 		return ship.GetName()
 	case d <= flagRange:
 		return ship.GetFlag() + " merchant"
-	case d <= loadRange && 2*ship.TraderAmount() >= gs.economyCfg.TraderCargoMax:
+	case d <= loadRange && 2*ship.LoadSize() >= gs.economyCfg.TraderCargoMax:
 		return "Merchant, sits low"
 	case d <= loadRange:
 		return "Merchant, rides high"

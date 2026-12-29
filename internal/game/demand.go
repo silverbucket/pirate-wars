@@ -11,7 +11,7 @@ import (
 
 // Always use the selected contact. The first ship alongside may be a different trader.
 func (gs *GameState) hailedTrader() *npc.Npc {
-	if gs.scene.Kind == victoryScene {
+	if gs.scene.Kind == victoryScene || gs.scene.Kind == tollScene {
 		return gs.npcs.GetByID(gs.scene.Battle.Rival) // They come to you.
 	}
 	return gs.contactByID(gs.hailData.NpcID)
@@ -27,7 +27,7 @@ func (gs *GameState) contactByID(id string) *npc.Npc {
 }
 
 func (gs *GameState) prizeSize(ship *npc.Npc) int {
-	return min(ship.TraderAmount()/2, gs.hold.Cargo.Fits(ship.TraderGood()))
+	return gs.fleetLimit(ship, false)
 }
 
 func (gs *GameState) canDemand() bool {
@@ -76,7 +76,7 @@ func (gs *GameState) shareBonus() int {
 }
 
 func (gs *GameState) canSharePrize() bool {
-	return gs.canClaim() && gs.prizeSize(gs.hailedTrader()) >= 2 && gs.shareBonus() > 0
+	return gs.canClaim() && gs.hailedTrader().ClaimLimit(&gs.hold.Cargo, false) >= 2 && gs.shareBonus() > 0
 }
 
 func (gs *GameState) sharePrize() {
@@ -85,7 +85,14 @@ func (gs *GameState) sharePrize() {
 	}
 }
 
-func (gs *GameState) claimCargo() { gs.takePrize(false) }
+func (gs *GameState) claimCargo() {
+	if n := gs.hailedTrader(); n != nil && gs.splitLoot(n) && gs.canClaim() {
+		gs.closeHail()
+		gs.startScene(scene{Kind: tollScene, Battle: gs.reportBattle(n)})
+		return
+	}
+	gs.takePrize(false)
+}
 
 func (gs *GameState) takePrize(share bool) {
 	ship := gs.hailedTrader()
@@ -100,9 +107,7 @@ func (gs *GameState) takePrize(share bool) {
 	if g := ship.TraderGood(); !lawful {
 		gs.hold.Cargo.SetStolen(g, gs.hold.Cargo.Stolen(g)+taken)
 	}
-	gs.confirmPrize(ship)
-	gs.rememberSeizure(ship)
-	gs.hailData = hail.PayloadFromNPC(ship)
+	gs.finishClaim(ship)
 	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
 	if share {
 		// The crew's crate comes out of what you just took.
@@ -113,6 +118,14 @@ func (gs *GameState) takePrize(share bool) {
 			give()
 		}
 		gs.moraleEvent(logEvent("Crew share · 1 "+ship.TraderGood().Label()), gs.shareBonus(), 0)
+	}
+}
+
+func (gs *GameState) finishClaim(ship *npc.Npc) {
+	gs.confirmPrize(ship)
+	gs.rememberSeizure(ship)
+	if !gs.inScene() {
+		gs.hailData = hail.PayloadFromNPC(ship)
 	}
 	if gs.bountyTarget(ship.GetID()) {
 		gs.bounty.Won = true
@@ -141,7 +154,11 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 	case ship.Response() == npc.Refused:
 		row.text = "The captain refuses"
 		if qty > 0 {
-			row.text += fmt.Sprintf(" to hand over %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
+			if gs.splitLoot(ship) {
+				row.text += " to surrender the cargo."
+			} else {
+				row.text += fmt.Sprintf(" to hand over %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
+			}
 		}
 		row.subtext = "Dismiss to withdraw without further cost."
 		if reason := gs.battleReason(ship); reason != "" {
@@ -176,6 +193,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		}
 		row.height = 98
 		row.accentColor = colorGood
+		if gs.splitLoot(ship) {
+			row.text = fmt.Sprintf("The captain yields. Choose up to %d crates.", qty)
+			row.subtext = "You can take one share. The rest goes on to port."
+		}
 		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
 	default:
 		answer := "They’ll give in"
@@ -204,6 +225,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			cost = "+10 infamy, lose your letter"
 		}
 		row.subtext = fmt.Sprintf("Take %d %s. If word gets out: %s, %s.", qty, strings.ToLower(ship.TraderGood().Label()), cost, effect)
+		if gs.splitLoot(ship) {
+			row.subtext = fmt.Sprintf("Choose up to %d crates. If word gets out: %s, %s.", qty, cost, effect)
+		}
 		if gs.pledged(flag) {
 			row.height, row.detail = 98, "A demand breaks your peace pledge."
 		}
@@ -216,7 +240,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 // After a claim the cargo is fungible, so quote the whole stack aboard.
 func (gs *GameState) prizeQuote(ship *npc.Npc) (kpiCell, bool) {
 	port := gs.adjacentDockTown()
-	if port == nil || ship.Response() == npc.Robbed || ship.Response() == npc.SafePassage {
+	if ship.Mixed() || port == nil || ship.Response() == npc.Robbed || ship.Response() == npc.SafePassage {
 		return kpiCell{}, false
 	}
 	good := ship.TraderGood()

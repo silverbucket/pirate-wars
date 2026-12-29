@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/npc"
 	"pirate-wars/internal/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -25,11 +26,14 @@ type sceneKind string
 // scene is saved with the voyage. It holds facts and answers, never text, so
 // reopening a page reads the same.
 type scene struct {
-	Kind    sceneKind
-	Page    int
-	Answers []string       // The id of each choice made so far, in order.
-	Picks   map[string]int // Which wording each slot uses.
-	Battle  battleReport   // Facts for the battle scenes.
+	cargoPlan
+	Kind     sceneKind
+	TakeHull bool           `json:",omitempty"`
+	Order    npc.CargoOrder `json:",omitzero"`
+	Page     int
+	Answers  []string       // The id of each choice made so far, in order.
+	Picks    map[string]int // Which wording each slot uses.
+	Battle   battleReport   // Facts for the battle scenes.
 }
 
 type sceneScript struct {
@@ -46,6 +50,8 @@ type scenePage struct {
 	speaker  *sceneSpeaker // Somebody else in the scene, across the top.
 	lines    []string
 	tally    []kpiCell
+	holds    cargoFleet
+	transfer []lootRow     // An editable split with one final choice.
 	choices  []sceneChoice // None means Enter turns the page.
 	numbered bool          // Only routine commands such as handling prizes get shortcuts.
 	hold     int           // Frames of darkness before the page appears.
@@ -91,6 +97,10 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 	switch gs.scene.Kind {
 	case defeatScene:
 		return sceneScript{defeatPages, (*GameState).defeatPage, (*GameState).validDefeat}, true
+	case cargoScene:
+		return sceneScript{1, (*GameState).cargoPage, (*GameState).validCargoScene}, true
+	case tollScene:
+		return sceneScript{2, (*GameState).tollPage, (*GameState).validToll}, true
 	case victoryScene:
 		return sceneScript{victoryPages, (*GameState).victoryPage, (*GameState).validVictory}, true
 	case pilotScene:
@@ -161,6 +171,9 @@ func (gs *GameState) seaView() int {
 }
 
 func (s scene) clone() scene {
+	s.Crew = maps.Clone(s.Crew)
+	s.Orders = maps.Clone(s.Orders)
+	s.Moves = slices.Clone(s.Moves)
 	s.Answers = slices.Clone(s.Answers)
 	s.Picks = maps.Clone(s.Picks)
 	return s
@@ -238,6 +251,9 @@ func (gs *GameState) finishReveal() bool {
 // choice the player has already highlighted.
 func (gs *GameState) sceneKey(name string) bool {
 	p := gs.currentScenePage()
+	if len(p.holds) > 0 {
+		return gs.transferKey(p, name)
+	}
 	if name == "Enter" && gs.finishReveal() {
 		return true
 	}
@@ -381,6 +397,9 @@ func (p scenePage) layout() sceneText {
 
 func (gs *GameState) sceneButtons() []button {
 	p := gs.currentScenePage()
+	if len(p.holds) > 0 {
+		return gs.transferButtons(p)
+	}
 	rows := p.layout().rows
 	if len(p.choices) == 0 {
 		if !gs.inScene() {
@@ -408,6 +427,10 @@ func sceneKeyMap() KeyMap { return KeyMap{quitItem()} }
 
 func (gs *GameState) drawScene(dst *ebiten.Image) {
 	p := gs.currentScenePage()
+	if len(p.holds) > 0 {
+		gs.drawTransfer(dst, p)
+		return
+	}
 	t := p.layout()
 	age := gs.sceneAge
 	if gs.settings.ReducedMotion {

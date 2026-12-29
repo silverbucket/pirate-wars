@@ -453,6 +453,7 @@ func (gs *GameState) yieldToPatrol() {
 	for _, g := range economy.AllGoods {
 		gs.hold.Cargo.Remove(g, gs.hold.Cargo.Amount(g))
 	}
+	gs.hold.Cargo.Parcel = economy.Parcel{}
 	gs.hold.Gold -= r.Share
 	gs.sendHome()
 	gs.record(logEntry{Event: logEvent(text), Gold: -r.Share})

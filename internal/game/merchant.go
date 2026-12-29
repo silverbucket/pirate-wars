@@ -198,10 +198,18 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}}
 	industry, freight := t.Industry(), t.Freight()
 	quay := overlayRow{kind: rowSection, text: fmt.Sprintf("This port produces %s and %s. It needs %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
-	if row, ok := gs.contractRow(); ok {
+	row, contract := gs.contractRow()
+	if contract {
 		quay.text = row.text + " · " + row.subtext
 	}
-	rows = append(rows, order, overlayRow{height: 22, text: detail}, quay, gs.merchantPassageRow("Choose goods with ↑ and ↓. Press P for provisions. Prices change with each item traded."), overlayRow{buttons: []overlayAction{
+	rows = append(rows, order, overlayRow{height: 22, text: detail})
+	if gs.hold.Cargo.Parcel.Space() > 0 {
+		rows = append(rows, gs.parcelRow())
+	}
+	if contract || gs.hold.Cargo.Parcel.Space() == 0 {
+		rows = append(rows, quay)
+	}
+	rows = append(rows, gs.merchantPassageRow("Choose goods with ↑ and ↓. Press P for provisions. Prices change with each item traded."), overlayRow{buttons: []overlayAction{
 		{label: buyLabel, disabled: buy == 0, disabledReason: whyBuy, style: btnPrimary, minWidth: 205, do: func() { gs.buyGoodAtDock(good) }},
 		{label: sellLabel, disabled: sell == 0, disabledReason: whySell, style: btnSuccess, minWidth: 205, do: func() { gs.sellGoodAtDock(good) }},
 		{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},

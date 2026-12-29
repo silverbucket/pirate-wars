@@ -145,6 +145,10 @@ func shipsKeyMap() KeyMap {
 		{key: []string{"T"}, label: "Send to mark", exec: shipOrder((*GameState).prizeDispatchReason, (*GameState).dispatchPrize)},
 		{key: []string{"W"}, label: "Sail with me", exec: shipOrder((*GameState).followReason, (*GameState).keepCompany)},
 		{key: []string{"R"}, label: "Repair", exec: shipOrder((*GameState).mendReason, (*GameState).mendPrize)},
+		{key: []string{"S"}, label: "Send spare", exec: (*GameState).previewSpare},
+		{key: []string{"B"}, label: "Balance crew", exec: (*GameState).previewBalance},
+		{key: []string{"F"}, label: "All ships", exec: (*GameState).openAllShips},
+		{key: []string{"M"}, label: "Crew & cargo", exec: shipOrder((*GameState).alongsideReason, (*GameState).openCargo)},
 		{key: []string{"G"}, label: "Take goods", exec: shipOrder((*GameState).takeGoodsReason, (*GameState).takeGoods)},
 		{key: []string{"H"}, label: "Give goods", exec: shipOrder((*GameState).giveGoodsReason, (*GameState).giveGoods)},
 		{key: []string{"C"}, label: "Take command", exec: shipOrder((*GameState).commandReason, (*GameState).takeCommand)},
@@ -241,17 +245,26 @@ func (gs *GameState) shipsButtons() []button {
 	if len(gs.prizes) < 2 {
 		next = "You have no other ship."
 	}
-	take := gs.hold.Cargo.Pack(p.Cargo)
-	give := p.Cargo.Pack(gs.hold.Cargo.Manifest(), p.hold())
+	_, reason := gs.spareFor(p)
+	send := "Add crew to " + truncateText(p.Name, 147, gfx.FaceMedium())
+	balance := ""
+	if len(gs.nearbyHolds()) < 2 {
+		balance = "Meet another ship to move hands."
+	}
+	take, give := gs.takeLoad(p), gs.giveLoad(p)
 	faces := map[string]face{
+		"Send spare":     {image.Rect(510, 235, 770, 275), send, reason, btnInfo},
+		"Balance crew":   {image.Rect(510, 283, 770, 323), "Balance crew", balance, btnInfo},
 		"Send one over":  {image.Rect(yourCard.Max.X-184, yourCard.Min.Y+8, yourCard.Max.X-12, yourCard.Min.Y+38), "Send one over (→)", gs.moveHandsReason(p, 1), btnDefault},
 		"Bring one back": {image.Rect(herCard.Max.X-184, herCard.Min.Y+8, herCard.Max.X-12, herCard.Min.Y+38), "Bring one back (←)", gs.moveHandsReason(p, -1), btnDefault},
 		"Nearest port":   {small(0), port, gs.sendReason(p), portStyle},
 		"Send to mark":   {image.Rect(500, 333, 780, 373), dispatch, gs.prizeDispatchReason(p), btnInfo},
 		"Sail with me":   {small(1), "Sail with me (W)", gs.followReason(p), on(withYou)},
 		"Repair":         {small(2), mend, gs.mendReason(p), btnDefault},
-		"Take goods":     {small(3), transfer("Take", take.Total(), "G"), gs.takeGoodsReason(p), btnDefault},
-		"Give goods":     {small(4), transfer("Give", give.Total(), "H"), gs.giveGoodsReason(p), btnDefault},
+		"All ships":      {image.Rect(640, 12, 810, 50), "All ships", "", btnInfo},
+		"Crew & cargo":   {image.Rect(827, 12, 1035, 50), "Crew & cargo", gs.alongsideReason(p), btnInfo},
+		"Take goods":     {small(3), transfer("Take", take.count(), "G"), gs.takeGoodsReason(p), btnDefault},
+		"Give goods":     {small(4), transfer("Give", give.count(), "H"), gs.giveGoodsReason(p), btnDefault},
 		"Take command":   {image.Rect(herMoor.X-160, 333, herMoor.X+160, 373), command, gs.commandReason(p), btnPrimary},
 		"Part":           {small(5), part, gs.leavePrizeReason(p), partStyle},
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
@@ -267,9 +280,9 @@ func (gs *GameState) shipsButtons() []button {
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
 		switch item.label {
 		case "Take goods":
-			b.hint = "You can take " + tollText(take) + "."
+			b.hint = "You can take " + take.text() + "."
 		case "Give goods":
-			b.hint = "You can give her " + tollText(give) + "."
+			b.hint = "You can give her " + give.text() + "."
 		}
 		out = append(out, b)
 	}
@@ -344,13 +357,13 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	}
 	fillRect(dst, image.Rect(0, 0, window.Page.Width, 62), nrgba(5, 19, 21, 190))
 	drawTextFace(dst, "Your ships", 24, 12, gfx.FaceTitle(), menuGold)
-	drawTextFace(dst, fmt.Sprintf("Flagship and %s   ·   %d gold", gs.shipsSummary(), gs.hold.Gold), 190, 21, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, truncateText(fmt.Sprintf("Flagship and %s   ·   %d gold", gs.shipsSummary(), gs.hold.Gold), 435, gfx.FaceMedium()), 190, 21, gfx.FaceMedium(), colorText)
 
 	c := &gs.company
 	gs.drawShipCard(dst, yourCard, shipCard{name: yours, vessel: gs.flagship, hands: c.aboardHands() - v.afloat(false), fit: c.readyHands(),
 		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.firstReload(gs.flagship.Hull)})
 	gs.drawShipCard(dst, herCard, shipCard{name: p.Name, vessel: p.Vessel, hands: p.Hands - v.afloat(true), fit: p.Hands,
-		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used(), hold: p.hold(), speed: p.share()})
+		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space(), hold: p.hold(), speed: p.share()})
 
 	line, ink := gs.shipsLine(p), color.Color(menuGold)
 	if atYard {

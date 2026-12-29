@@ -47,7 +47,7 @@ func (gs *GameState) traderContact() {
 		taken := n.PayPirate(min(p.share(n.TraderAmount()), p.Cargo.Fits(good, p.Ship.Condition().Specs().Hold)))
 		p.Cargo[good] += taken
 		dest, _ := n.DestinationTown()
-		result = fmt.Sprintf("%s took %d %s from %s · %d left for %s", p.surname(), taken, good, n.GetName(), n.TraderAmount(), dest.GetName())
+		result = fmt.Sprintf("%s took %d %s from %s · %d left for %s", p.surname(), taken, good, n.GetName(), n.LoadSize(), dest.GetName())
 		if gs.siegePending() && dest.GetID() == gs.siege.Port && good == economy.GoodPowder {
 			result = fmt.Sprintf("%s took %d crates. Press N to carry your powder to %s.", p.surname(), taken, dest.GetName())
 		}

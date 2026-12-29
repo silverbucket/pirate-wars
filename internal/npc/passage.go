@@ -25,6 +25,8 @@ type Passage struct {
 	Origin, Destination string
 	Good                economy.Good
 	Amount              int
+	Extra               economy.Manifest `json:",omitzero"`
+	Parcel              economy.Parcel   `json:",omitzero"`
 	Response            DemandResponse
 	SparedBy            int
 	Waiting             bool
@@ -36,7 +38,7 @@ func (n *Npc) Passage() Passage {
 	p := Passage{
 		Ship: n.avatar.Navigation(), Vessel: n.vessel, Name: n.name, Flag: n.flag,
 		Target: n.agenda.tradeTarget, Shipment: n.shipment, Destination: dest.GetID(),
-		Good: n.traderGood, Amount: n.traderAmount, Response: n.response,
+		Good: n.traderGood, Amount: n.traderAmount, Extra: n.extra, Parcel: n.parcel, Response: n.response,
 		SparedBy: n.sparedBy, Waiting: n.waiting, News: slices.Clone(n.news),
 	}
 	if len(n.agenda.tradeRoute) == 2 {
@@ -64,7 +66,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		}
 		route := make([]town.Town, 2)
 		route[p.Target], route[p.Target^1] = *to, *from
-		if p.Response > Robbed || p.Response == Robbed && p.Amount == 0 || p.Amount < 0 || !p.Good.Valid() {
+		if p.Response > Robbed || p.Response == Robbed && p.Amount == 0 || p.Amount < 0 || !p.Good.Valid() || !p.validManifest() {
 			return nil, false
 		}
 		if p.SparedBy < 0 || p.SparedBy != 0 && p.Response != NoDemand && p.Response != SafePassage && p.Response != Robbed {
@@ -80,7 +82,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		ns.list = append(ns.list, Npc{
 			eType: "NPC", vessel: p.Vessel, name: p.Name, flag: p.Flag, ship: flag.Ship, logger: logger, avatar: avatar,
 			agenda:   Agenda{tradeTarget: p.Target, tradeRoute: route},
-			shipment: p.Shipment, traderGood: p.Good, traderAmount: p.Amount, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting, news: slices.Clone(p.News),
+			shipment: p.Shipment, traderGood: p.Good, traderAmount: p.Amount, extra: p.Extra, parcel: p.Parcel, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting, news: slices.Clone(p.News),
 		})
 	}
 	return ns, true

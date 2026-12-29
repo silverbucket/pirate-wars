@@ -22,6 +22,7 @@ type prizeShip struct {
 	Vessel   ship.Ship
 	Capstan  bool `json:",omitempty"`
 	Cargo    economy.Manifest
+	Parcel   economy.Parcel   `json:",omitzero"`
 	Stolen   economy.Manifest `json:",omitzero"`
 	Hands    int
 	Order    prizeOrder
@@ -69,7 +70,7 @@ func (gs *GameState) stowHold() {
 	gs.hold.Cargo.SetCapacity(gs.plainHold() + gs.flagship.Fittings.Special.Space())
 }
 
-func (p *prizeShip) goods() int { return p.Cargo.Total() }
+func (p *prizeShip) goods() int { return p.Cargo.Total() + p.Parcel.Space() }
 
 func hullBerths(h ship.HullID, capstan bool) int {
 	n := h.Specs().FullHands
@@ -104,7 +105,7 @@ func (gs *GameState) prizeSpeed(p *prizeShip) float64 {
 	whole := p.Vessel
 	whole.H, whole.S = 100, 100
 	speed := whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * p.share()
-	if p.Cargo.Used() > p.Vessel.Specs().Hold { // Only racks can carry this much.
+	if p.Cargo.Used()+p.Parcel.Space() > p.Vessel.Specs().Hold { // Only racks can carry this much.
 		speed *= ship.RackedSpeed
 	}
 	return speed
@@ -142,20 +143,34 @@ func (gs *GameState) slowestInCompany(own float64) *prizeShip {
 // takeReason is what stops you putting hands aboard a beaten ship. Her size
 // never does.
 func (gs *GameState) takeReason() string {
-	if gs.company.readyHands() < 2 {
+	ready := gs.company.readyHands()
+	if gs.scene.Kind == victoryScene && len(gs.scene.Crew) > 0 {
+		if f := gs.plannedHolds(); len(f) > 0 {
+			ready = f[0].fit
+		} else {
+			ready = 0
+		}
+	}
+	if ready < 2 {
 		return "You need two fit hands: one for her and one for your own ship"
 	}
 	return ""
 }
 
 func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
-	if gs.takeReason() != "" {
+	if gs.takeReason() != "" || foe == nil || gs.npcs.GetByID(foe.GetID()) != foe || foe.Response() != npc.Yielded {
+		return nil
+	}
+	if gs.scene.TakeHull && !gs.moveCargo(foe) {
 		return nil
 	}
 	p := &prizeShip{ID: foe.GetID(), Vessel: foe.Condition(), Position: foe.GetPos(), Heading: foe.GetFacing()}
-	p.Cargo[foe.TraderGood()] = foe.TraderAmount()
+	p.Cargo, p.Parcel = foe.Manifest(), foe.Parcel()
 	if !gs.lawfulPrize(foe) {
 		p.Stolen = p.Cargo
+		if p.Parcel.Space() > 0 {
+			p.Parcel.Stolen = true
+		}
 	}
 	gs.confirmPrize(foe)
 	gs.rememberSeizure(foe)
@@ -452,7 +467,7 @@ func (gs *GameState) leavePrizeReason(p *prizeShip) string {
 	case gs.alongsideReason(p) != "":
 		return gs.alongsideReason(p)
 	case gs.adjacentDockTown() != nil && p.goods() > 0:
-		if gs.hold.Cargo.Pack(p.Cargo).Total() < p.goods() {
+		if gs.takeLoad(p).count() < p.goods() {
 			return "Your hold is too small for her cargo. Make her flagship to sell her goods at the market."
 		}
 		return "Press G to take her cargo before you sell her."
@@ -480,14 +495,52 @@ func (gs *GameState) dropPrize(p *prizeShip) {
 	gs.countPrizeHands()
 }
 
+// Bulk transfers move a seal first, just as the two decks preview it.
+type bulkLoad struct {
+	goods  economy.Manifest
+	parcel economy.Parcel
+}
+
+func (l bulkLoad) count() int { return l.goods.Total() + l.parcel.Space() }
+
+func (l bulkLoad) text() string {
+	goods := tollText(l.goods)
+	if l.parcel.Space() == 0 {
+		return goods
+	}
+	if goods == "" {
+		return l.parcel.Kind
+	}
+	return goods + " and " + l.parcel.Kind
+}
+
+func bulkTransfer(dst economy.CargoHold, goods economy.Manifest, parcel economy.Parcel) bulkLoad {
+	var load bulkLoad
+	if parcel.MoveTo(&dst.Parcel, dst.FreeSpace()) {
+		load.parcel = dst.Parcel
+	}
+	load.goods = dst.Pack(goods)
+	return load
+}
+
+func (gs *GameState) takeLoad(p *prizeShip) bulkLoad {
+	return bulkTransfer(gs.hold.Cargo, p.Cargo, p.Parcel)
+}
+
+func (gs *GameState) giveLoad(p *prizeShip) bulkLoad {
+	return bulkTransfer(p.cargoView().hold, gs.hold.Cargo.Manifest(), gs.hold.Cargo.Parcel)
+}
+
 // takeGoods and giveGoods move whatever fits.
 func (gs *GameState) takeGoodsReason(p *prizeShip) string {
 	switch {
 	case gs.alongsideReason(p) != "":
 		return gs.alongsideReason(p)
+	case p.Parcel.Space() > 0 && p.goods() == 1 && gs.hold.Cargo.Parcel.Space() > 0:
+		return "You already guard one seal on this ship."
 	case p.goods() == 0:
 		return "Her hold is empty."
-	case gs.hold.Cargo.Pack(p.Cargo).Total() == 0:
+	case gs.takeLoad(p).count() == 0:
 		return "None of her cargo fits in your hold."
 	}
 	return ""
@@ -497,6 +550,7 @@ func (gs *GameState) takeGoods(p *prizeShip) {
 	if gs.takeGoodsReason(p) != "" {
 		return
 	}
+	p.Parcel.MoveTo(&gs.hold.Cargo.Parcel, gs.hold.Cargo.FreeSpace())
 	for _, g := range economy.AllGoods {
 		n, hot := gs.hold.Cargo.Load(g, p.Cargo[g], p.Stolen[g])
 		p.Cargo[g] -= n
@@ -508,9 +562,11 @@ func (gs *GameState) giveGoodsReason(p *prizeShip) string {
 	switch {
 	case gs.alongsideReason(p) != "":
 		return gs.alongsideReason(p)
+	case p.Parcel.Space() > 0 && gs.hold.Cargo.Total() == 1 && gs.hold.Cargo.Parcel.Space() > 0:
+		return "She already carries a sealed shipment."
 	case gs.hold.Cargo.Total() == 0:
 		return "Your hold is empty."
-	case p.Cargo.Pack(gs.hold.Cargo.Manifest(), p.hold()).Total() == 0:
+	case gs.giveLoad(p).count() == 0:
 		return "None of your cargo fits in her hold."
 	}
 	return ""
@@ -520,8 +576,9 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 	if gs.giveGoodsReason(p) != "" {
 		return
 	}
+	gs.hold.Cargo.Parcel.MoveTo(&p.Parcel, p.hold()-p.Cargo.Used())
 	for _, g := range economy.AllGoods {
-		n, hot := gs.hold.Cargo.Unload(g, p.Cargo.Fits(g, p.hold()))
+		n, hot := gs.hold.Cargo.Unload(g, p.Cargo.Fits(g, p.hold()-p.Parcel.Space()))
 		p.Cargo[g] += n
 		p.Stolen[g] += hot
 	}
@@ -565,6 +622,7 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 		p.Name = gs.flagName
 	}
 	p.Vessel, p.Capstan = gs.flagship, c.Capstan
+	p.Parcel, gs.hold.Cargo.Parcel = gs.hold.Cargo.Parcel, was.Parcel
 	for _, g := range economy.AllGoods {
 		p.Cargo[g], p.Stolen[g] = gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g)
 		gs.hold.Cargo.Set(g, was.Cargo[g])

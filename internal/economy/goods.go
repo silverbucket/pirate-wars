@@ -3,6 +3,7 @@ package economy
 // CargoHold tracks goods with a fixed capacity.
 type CargoHold struct {
 	capacity int
+	Parcel   Parcel
 	items    Manifest
 	stolen   Manifest // How many of those you robbed somebody of.
 }
@@ -19,10 +20,10 @@ func (c *CargoHold) Capacity() int {
 func (c *CargoHold) SetCapacity(n int) { c.capacity = n }
 
 // Total counts pieces for tolls, sales and crew shares. Used measures space.
-func (c CargoHold) Total() int         { return c.items.Total() }
-func (c CargoHold) Used() int          { return c.items.Used() }
+func (c CargoHold) Total() int         { return c.items.Total() + c.Parcel.Space() }
+func (c CargoHold) Used() int          { return c.items.Used() + c.Parcel.Space() }
 func (c CargoHold) Manifest() Manifest { return c.items }
-func (c CargoHold) Fits(g Good) int    { return c.items.Fits(g, c.capacity) }
+func (c CargoHold) Fits(g Good) int    { return c.items.Fits(g, c.capacity-c.Parcel.Space()) }
 
 // FreeSpace is the displayed headroom. Always use Fits for a particular good.
 func (c CargoHold) FreeSpace() int { return max(0, c.capacity-c.Used()) }
@@ -55,7 +56,13 @@ func (c *CargoHold) SetStolen(g Good, n int) {
 	}
 }
 
-func (c *CargoHold) TotalStolen() int { return c.stolen.Total() }
+func (c *CargoHold) TotalStolen() int {
+	n := c.stolen.Total()
+	if c.Parcel.Stolen {
+		n++
+	}
+	return n
+}
 
 // Load adds units that are partly stolen, stolen ones first. It returns how
 // many came aboard and how many of those were stolen.
@@ -152,4 +159,6 @@ func itoa(n int) string {
 }
 
 // Pack previews the units that would fit in this hold, in manifest order.
-func (c CargoHold) Pack(from Manifest) Manifest { return c.items.Pack(from, c.capacity) }
+func (c CargoHold) Pack(from Manifest) Manifest {
+	return c.items.Pack(from, c.capacity-c.Parcel.Space())
+}

@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/entities"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/npc"
@@ -656,6 +657,17 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 	for i, ship := range ships {
 		if ship.GetID() == p.NpcID {
 			badge = ship.GetFlag() + " merchant"
+			if ship.Mixed() {
+				manifest = manifest[:1]
+				for g, units := range ship.Manifest() {
+					if units > 0 {
+						manifest = append(manifest, kpiCell{label: strings.ToUpper(economy.Good(g).Label()), value: crates(units), color: colorText})
+					}
+				}
+				if c := ship.Parcel(); c.Space() > 0 {
+					manifest = append(manifest, kpiCell{label: "UNDER SEAL", value: sentence(c.Kind), color: colorBrass})
+				}
+			}
 			if quote, ok := gs.prizeQuote(ship); ok {
 				manifest = append(manifest, quote)
 			}
@@ -696,6 +708,13 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 	}
 	if ship := gs.hailedTrader(); ship != nil {
+		if c := ship.Parcel(); c.Space() > 0 && (ship.Response() == npc.NoDemand || ship.Response() == npc.Refused) {
+			terms := gs.parcelTerms(c)
+			if c.Kind != economy.Wine {
+				terms += " Sink the ship and the bars go down with her."
+			}
+			rows = append(rows, overlayRow{kind: rowSection, text: terms})
+		}
 		if f := gs.company.Former; f.Ship != "" && f.Ship == ship.GetID() {
 			rows = append(rows, f.greeting(gs.company.Command.ID))
 		}
@@ -708,7 +727,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
 		if gs.canSharePrize() {
-			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: fmt.Sprintf("You keep %d. Morale rises from %d to %d.", gs.prizeSize(ship)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus()), buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
+			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: fmt.Sprintf("You keep %d. Morale rises from %d to %d.", ship.ClaimLimit(&gs.hold.Cargo, false)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus()), buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
 		}
 		if ship.Response() == npc.Yielded || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID) {
 			rows = append(rows, gs.passageRow(ship))

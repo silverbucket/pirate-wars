@@ -313,7 +313,13 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			if gs.company.hasGlass() {
 				title = fmt.Sprintf("%s   %d / %d", focus.GetFlag(), ExamineData.CurrentIndex(), ExamineData.Count())
 				cargo := fmt.Sprintf("%d %s", ship.TraderAmount(), ship.TraderGood().Label())
-				if ship.TraderAmount() == 0 {
+				if ship.Mixed() {
+					cargo = "Mixed cargo"
+				}
+				if c := ship.Parcel(); c.Space() > 0 {
+					cargo = c.Kind
+				}
+				if ship.LoadSize() == 0 {
 					cargo = "Empty hold"
 				}
 				note = fmt.Sprintf("%s · %d hands · %s", rangeLabel, ship.TraderHands(), cargo)
@@ -325,7 +331,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 				status := "Bound for "
 				if ship.Waiting() {
 					status = "Waiting for passage to "
-				} else if dest.Alongside(ship.GetPos()) && ship.TraderAmount() > 0 {
+				} else if dest.Alongside(ship.GetPos()) && ship.LoadSize() > 0 {
 					status = "Unloading at "
 				} else if sailing.ClassifyPointOfSail(ship.GetFacing(), gs.wind.Facing) == sailing.PointIrons {
 					status = "In irons toward "

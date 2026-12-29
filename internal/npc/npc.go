@@ -39,6 +39,8 @@ type Npc struct {
 	agenda       Agenda
 	traderGood   economy.Good
 	traderAmount int
+	extra        economy.Manifest
+	parcel       economy.Parcel
 	shipment     int
 	crew         int // Fixed for ships that carry no cargo.
 	response     DemandResponse
@@ -83,15 +85,17 @@ func (n *Npc) TraderAmount() int {
 }
 
 func (n *Npc) dumpCargoAtTown(t *town.Town, cfg economy.Config) {
-	if n.traderAmount <= 0 || t == nil {
+	if n.LoadSize() == 0 || t == nil {
 		return
 	}
-	t.Market().AddStock(n.traderGood, n.traderAmount)
+	for g, units := range n.Manifest() {
+		t.Market().AddStock(economy.Good(g), units)
+	}
 	t.Market().RecalcBuyPrices(cfg)
 	if n.logger != nil {
 		n.logger.Infof("[%v] dumped %d %s at %s", n.GetID(), n.traderAmount, n.traderGood, t.GetName())
 	}
-	n.traderAmount = 0
+	n.traderAmount, n.extra, n.parcel = 0, economy.Manifest{}, economy.Parcel{}
 }
 
 // NewForTest builds a trader with an empty hold, shuttling between two ports.

@@ -28,11 +28,11 @@ func (n *Npc) TraderHands() int {
 	}
 	switch n.vessel.Hull {
 	case ship.Brig:
-		return 16 + n.traderAmount/4
+		return 16 + n.LoadSize()/4
 	case ship.Merchantman:
-		return 14 + n.traderAmount/8
+		return 14 + n.LoadSize()/8
 	}
-	return 6 + n.traderAmount/2
+	return 6 + n.LoadSize()/2
 }
 
 // traderHull makes half the traders sloops, a quarter brigs and a quarter
@@ -61,15 +61,12 @@ func (n *Npc) AnswerDemand(hands int) {
 }
 
 func (n *Npc) TransferPrize(hold *economy.CargoHold) int {
-	if n.response != Yielded {
+	var order CargoOrder
+	order.Goods[n.traderGood] = min(n.traderAmount, n.ClaimLimit(hold, false))
+	if !n.TransferManifest(hold, order, false, false) {
 		return 0
 	}
-	taken := hold.Add(n.traderGood, n.traderAmount/2)
-	if taken > 0 {
-		n.traderAmount -= taken
-		n.response = Claimed
-	}
-	return taken
+	return order.Size()
 }
 
 // Concede changes only a refusal on this shipment. Cargo still needs a claim.

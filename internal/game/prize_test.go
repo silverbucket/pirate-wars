@@ -257,7 +257,11 @@ func TestShipsButtonsHoldStill(t *testing.T) {
 				t.Errorf("%s: %s moved", when, b.label)
 			}
 			name, key, ok := splitButtonLabel(b.label)
-			if !ok || gfx.TextWidthFace(name, gfx.FaceButton())+gfx.TextWidthFace(key, gfx.FaceHeading())+24 > b.rect.Dx() {
+			width := gfx.TextWidthFace(name, gfx.FaceMedium())
+			if ok {
+				width = gfx.TextWidthFace(name, gfx.FaceButton()) + gfx.TextWidthFace(key, gfx.FaceHeading())
+			}
+			if width+24 > b.rect.Dx() {
 				t.Errorf("%s: %q doesn't fit", when, b.label)
 			}
 			if !b.enabled && b.disabledReason == "" {

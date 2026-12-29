@@ -2,7 +2,6 @@ package npc
 
 import (
 	"pirate-wars/internal/common"
-	"pirate-wars/internal/economy"
 	"pirate-wars/internal/ship"
 )
 
@@ -31,9 +30,7 @@ func Sight(id string, pos common.Coordinates, heading common.Facing, hull ship.H
 }
 
 func (n *Npc) Contact() Contact {
-	var load economy.Manifest
-	load[n.traderGood] = n.traderAmount
-	return Sight(n.GetID(), n.GetPos(), n.GetFacing(), n.vessel.Hull, load.Used(), n.vessel.Specs().Hold)
+	return Sight(n.GetID(), n.GetPos(), n.GetFacing(), n.vessel.Hull, n.Manifest().Used()+n.parcel.Space(), n.vessel.Specs().Hold)
 }
 
 type Goal uint8
