@@ -9,6 +9,10 @@ import (
 )
 
 func (gs *GameState) togglePause() {
+	if gs.lineReport != 0 {
+		gs.lineReport = 0
+		gs.notice = notice{}
+	}
 	if gs.siegeDispatch() {
 		gs.notice = notice{}
 	}
@@ -30,6 +34,9 @@ func (gs *GameState) changeRate(rate int) {
 }
 
 func (gs *GameState) slowReason() string {
+	if gs.lineClose() {
+		return "The blockade needs your attention at the helm."
+	}
 	if gs.pirate != nil && gs.pirate.Target == gs.player.GetID() {
 		return "Pirate in pursuit · Normal speed only"
 	}
@@ -86,7 +93,14 @@ func (gs *GameState) advanceTravel(tps int) bool {
 		return false
 	}
 	interval := max(1, gs.sailingCfg.TickMS) * tps
-	gs.tickProgress += 1000 * gs.travelRate
+	// Slow the simulation and its interpolated motion together. Helm inputs
+	// still run at full speed, and the calendar advances only on whole ticks.
+	if gs.lineClose() {
+		gs.travelRate = 1
+		gs.tickProgress += 1000 / lineSlowdown
+	} else {
+		gs.tickProgress += 1000 * gs.travelRate
+	}
 	advanced := false
 	for gs.tickProgress >= interval {
 		gs.tickProgress -= interval
@@ -141,6 +155,7 @@ const (
 )
 
 type Stop struct {
+	line      lineEvent
 	Reason    stopReason
 	Level     stopLevel
 	Text      string
@@ -201,6 +216,7 @@ func (gs *GameState) showStop(s Stop) {
 	case s.discovery:
 		gs.showDiscoveryNotice()
 	case s.Level == stopPause:
+		gs.lineReport = s.line
 		gs.heldNotice = s.Text + " · Space to resume"
 		gs.setNotice(gs.heldNotice)
 	default:

@@ -137,6 +137,8 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	rate := fmt.Sprintf("Time ×%d", gs.travelRate)
 	if !live || gs.paused {
 		rate = "Paused"
+	} else if gs.lineClose() {
+		rate = fmt.Sprintf("Time 1/%d", lineSlowdown)
 	}
 	drawTextRight(dst, rate, right, 13, gfx.FaceHeading(), colorHeadingNeedle)
 	drawTextFace(dst, gs.helmDate(), x+56, 35, gfx.FaceMedium(), colorText)

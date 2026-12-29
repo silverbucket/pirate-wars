@@ -420,6 +420,9 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 
 // enterDock opens the dock overlay for a town.
 func (gs *GameState) enterDock(t *town.Town) {
+	if gs.lineReport != 0 {
+		gs.lineReport, gs.heldNotice = 0, ""
+	}
 	gs.clearCourse()
 	gs.notice = notice{}
 	gs.dockTown = t

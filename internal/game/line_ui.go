@@ -2,10 +2,8 @@ package game
 
 import (
 	"fmt"
-	"image"
 
 	"pirate-wars/internal/common"
-	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/town"
 	"pirate-wars/internal/window"
 
@@ -54,49 +52,19 @@ func (gs *GameState) drawLine(dst *ebiten.Image) {
 			}
 		}
 	}
-	if r := gs.lineRunner(); r != nil && gs.rangeTo(r) <= loadRange && gs.openWater(gs.player.GetPos(), r.GetPos()) {
-		at := gs.world.LastShipCenter(r)
-		label := fmt.Sprintf("%s · %d %s", firstName(r.GetName()), r.TraderAmount(), r.TraderGood())
-		f := gfx.FaceSmall()
-		w := gfx.TextWidthFace(label, f)/2 + 9
-		if !at.In(overlayRegion().Inset(-20)) {
-			return
-		}
-		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 28, 1.7, colorBrassBright, true)
-		at.X = max(w+5, min(at.X, overlayRegion().Dx()-w-5))
-		at.Y = max(36, min(at.Y, overlayRegion().Dy()-62))
-		box := image.Rect(at.X-w, at.Y+32, at.X+w, at.Y+56)
-		fillRoundedRect(dst, box, 5, colorNoticeBg)
-		drawTextCentered(dst, label, at.X, box.Min.Y+3, f, colorBrassBright)
-	}
 }
 
-func (gs *GameState) lineHint() string {
+func (gs *GameState) lineReceipt() string {
 	p := gs.linePort()
-	if p == nil || tilesApart(gs.player.GetPos(), p.GetPos()) > stationLimit {
+	if p == nil || p != gs.dockTown {
 		return ""
 	}
 	l := gs.navy.Line
-	runner := gs.lineRunner()
-	switch {
-	case l.Inspection > 0:
-		return fmt.Sprintf("The %s demand your %s. Sail clear or furl (3) to yield.", gs.navy.flag, l.Good)
-	case p.Alongside(gs.player.GetPos()):
-		if l.Carried >= reliefLot-l.Sold && !l.Rewarded && !gs.portClosed(p) {
-			return fmt.Sprintf("You got through. Dock and sell %d %s for relief.", reliefLot-l.Sold, l.Good)
-		}
-		return ""
-	case l.Cleared:
-		return "Your Harbour Protector papers cleared this passage."
-	case !gs.onStation(p):
-		return fmt.Sprintf("The channel into %s is open. The brig is off station.", p.GetName())
-	case runner != nil && l.Inbound:
-		return fmt.Sprintf("The brig is following you. Lead it past the buoys so %s can pass.", firstName(runner.GetName()))
-	case runner != nil && gs.hold.Cargo.Amount(l.Good) > 0 && gs.rangeTo(runner) <= loadRange && gs.openWater(gs.player.GetPos(), runner.GetPos()):
-		return fmt.Sprintf("%s needs a gap. Cross the line with your %s to draw the brig away.", firstName(runner.GetName()), l.Good)
-	case gs.hold.Cargo.Amount(l.Good) > 0:
-		return fmt.Sprintf("The %s are stopping %s at %s. Keep clear of the brig.", gs.navy.flag, l.Good, p.GetName())
-	default:
-		return fmt.Sprintf("The %s are stopping %s at %s. Your cargo can pass.", gs.navy.flag, l.Good, p.GetName())
+	if l.Rewarded {
+		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
 	}
+	if l.Carried > 0 {
+		return fmt.Sprintf("Sell %d more units of %s from the crossing to relieve %s.", reliefLot-l.Sold, l.Good, p.GetName())
+	}
+	return ""
 }

@@ -28,10 +28,7 @@ func atLine(t *testing.T) *GameState {
 	return gs
 }
 
-func approachLine(gs *GameState, turn bool) {
-	if turn {
-		press(gs, "A")
-	}
+func approachLine(gs *GameState) {
 	press(gs, "Space")
 	for range 4 {
 		gs.processTick()
@@ -44,11 +41,14 @@ func TestLinePhysicalRelief(t *testing.T) {
 	g := gs.navy.Line.Good
 	before := p.Market().Stock(g)
 	imports := gs.imports[p.GetID()]
-	approachLine(gs, true)
+	approachLine(gs)
 	if !gs.paused || !gs.underInspection(p) || gs.navyRange() != 1 || gs.navy.Line.Carried != 6 {
 		t.Fatal("no demand alongside")
 	}
-	press(gs, "Space")
+	if gs.lineBrief().key != "A" {
+		t.Fatalf("missing escape order: %+v", gs.lineBrief())
+	}
+	press(gs, "A", "Space")
 	for range 4 {
 		gs.processTick()
 	}
@@ -64,8 +64,8 @@ func TestLinePhysicalRelief(t *testing.T) {
 		t.Fatal("premature reward")
 	}
 	press(gs, "V")
-	if gs.standing("Spanish").Score != 12 || gs.patents[factionIndex("Spanish")].Service != 1 || !strings.Contains(gs.activeNotice(), "relieved") {
-		t.Fatal("relief was not recognized", gs.activeNotice())
+	if gs.standing("Spanish").Score != 12 || gs.patents[factionIndex("Spanish")].Service != 1 || !strings.Contains(gs.lineReceipt(), "relieved") {
+		t.Fatal("relief was not recognized", gs.lineReceipt())
 	}
 	press(gs, "3", "V")
 	if p.Market().Stock(g) != before+6 || gs.hold.Cargo.Amount(g) != 0 || gs.imports[p.GetID()] != imports+6 || gs.standing("Spanish").Score != 12 {
@@ -82,7 +82,7 @@ func TestLineSeizureAndReturn(t *testing.T) {
 	g := gs.navy.Line.Good
 	gs.hold.Cargo.Add(economy.GoodRum, 2)
 	gs.hold.Cargo.SetStolen(g, 3)
-	approachLine(gs, false)
+	approachLine(gs)
 	if !gs.paused || gs.hold.Cargo.Amount(g) != 6 || gs.navy.Line.Seized != 0 {
 		t.Fatal("contact seized the load")
 	}
@@ -116,7 +116,7 @@ func TestLineSeizureAndReturn(t *testing.T) {
 func TestLineLureAndExpiry(t *testing.T) {
 	gs := atLine(t)
 	p := gs.markedPort()
-	approachLine(gs, false)
+	approachLine(gs)
 	gs.player.SetHeading(common.FacingE)
 	gs.wind.Facing = common.FacingE
 	gs.paused = false
@@ -148,7 +148,7 @@ func TestLinePapersAndCapacity(t *testing.T) {
 			gs.hold.Cargo.SetCapacity(80)
 			gs.hold.Cargo.Add(economy.GoodPowder, 60)
 		}
-		approachLine(gs, false)
+		approachLine(gs)
 		if papers {
 			if gs.paused || !gs.navy.Line.Cleared {
 				t.Fatal("patent ignored")
@@ -268,6 +268,12 @@ func TestLineRunnerGap(t *testing.T) {
 			if gs.linePort() != nil && !gs.onStation(p) {
 				gap = true
 			}
+			if gs.paused && gs.lineReport == brigTurns && lure {
+				if !gs.linePanelVisible() || gs.lineBrief().key != "A" {
+					t.Fatalf("missing turn: %+v", gs.lineBrief())
+				}
+				press(gs, "A", "Space")
+			}
 			if gs.paused {
 				break
 			}
@@ -286,5 +292,83 @@ func TestLineRunnerGap(t *testing.T) {
 		} else if gs.navy.Line.Seized != cargo || p.Market().Stock(g) != before || r.TraderAmount() != 0 {
 			t.Fatal("guard failed to cut off cargo")
 		}
+	}
+}
+
+func TestLineWaitsForHelm(t *testing.T) {
+	keepView(t)
+	for _, turn := range []bool{false, true} {
+		gs := atTitle(t, t.TempDir(), 9)
+		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
+			t.Fatal(err)
+		}
+		click := func(i int) {
+			t.Helper()
+			if !gs.linePanelVisible() {
+				t.Fatal("missing helm panel", gs.activeNotice())
+			}
+			buttons := gs.lineButtons(gs.lineBrief())
+			if i < 0 {
+				i = len(buttons) - 1
+			}
+			r := buttons[i].rect
+			gs.tap(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2)
+		}
+		frames := func(n int) {
+			for range n {
+				gs.advanceTravel(60)
+			}
+		}
+		start := gs.clock.CurrentTick()
+		click(-1)
+		frames(149)
+		if gs.paused || gs.clock.CurrentTick() != start+1 {
+			t.Fatal("approach did not take 2.5 seconds")
+		}
+		frames(1)
+		if !gs.paused || gs.lineReport != brigTurns {
+			t.Fatal("no decision at the line")
+		}
+		frames(600)
+		if gs.clock.CurrentTick() != start+2 {
+			t.Fatal("the game sailed on without orders")
+		}
+		if turn {
+			click(0)
+			if !gs.paused || !gs.sailingOut() {
+				t.Fatal("turn did not redraw a course beyond the line")
+			}
+		}
+		click(-1)
+		frames(7 * 75)
+		want := lineSearch
+		if turn {
+			want = runnerLanded
+		}
+		if !gs.paused || gs.lineReport != want || !gs.linePanelVisible() {
+			t.Fatalf("turn %t: got %d, want %d, %s", turn, gs.lineReport, want, gs.heldNotice)
+		}
+	}
+}
+
+func TestLineInspectionDeadline(t *testing.T) {
+	gs := atLine(t)
+	press(gs, "Space")
+	for range 5 * 60 {
+		gs.advanceTravel(60)
+	}
+	if !gs.paused || gs.lineReport != lineSearch || gs.searchSeconds() != 7.5 {
+		t.Fatal("missing search deadline", gs.heldNotice, gs.searchSeconds())
+	}
+	press(gs, "Space")
+	for range 449 {
+		gs.advanceTravel(60)
+	}
+	if gs.navy.Line.Seized != 0 || gs.searchSeconds() >= .02 {
+		t.Fatal("cargo lost early", gs.searchSeconds())
+	}
+	gs.advanceTravel(60)
+	if !gs.paused || gs.lineReport != lineLoss || !gs.linePanelVisible() || gs.navy.Line.Seized != 6 {
+		t.Fatal("search did not conclude at deadline", gs.heldNotice)
 	}
 }

@@ -33,6 +33,7 @@ type lineOrders struct {
 	Cleared       bool
 	Carried, Sold int
 	Rewarded      bool
+	DrewOff       bool `json:",omitempty"`
 }
 
 func (gs *GameState) landImports(port string, units int) {
@@ -216,8 +217,11 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		return
 	}
 	msg := fmt.Sprintf("%s got through. %s received %d %s.", r.GetName(), p.GetName(), call.Unloaded, gs.navy.Line.Good)
+	if gs.navy.Line.DrewOff {
+		msg = fmt.Sprintf("You drew the brig away. %s delivered %d %s to %s.", r.GetName(), call.Unloaded, gs.navy.Line.Good, p.GetName())
+	}
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.interrupt(Stop{Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+	gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 }
 
 func (gs *GameState) sailToStation(p *town.Town) {
@@ -258,6 +262,9 @@ func (gs *GameState) lineTick() {
 		gs.navy = nil
 		return
 	}
+	if gs.onStation(p) {
+		l.DrewOff = false
+	}
 	if gs.playerApproach(p) {
 		return
 	}
@@ -273,7 +280,7 @@ func (gs *GameState) lineTick() {
 			if gs.navyRange() <= flagRange {
 				msg := fmt.Sprintf("The %s took %d %s from %s. The brig is heading home.", n.flag, l.Seized, l.Good, r.GetName())
 				gs.record(logEntry{Event: logEvent(msg)})
-				gs.interrupt(Stop{Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+				gs.interrupt(Stop{line: runnerCaught, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 			}
 		}
 		return
@@ -308,7 +315,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		gs.sailGuard(p, at, false)
 		if !gs.onStation(p) {
 			l.Inbound = false
-			gs.setNotice("You drew the brig away. The channel is open.")
+			l.DrewOff = true
 		}
 		return true
 	}
@@ -319,6 +326,9 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 	if gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius {
 		l.Inbound = true
 		l.Carried = cargo
+		if r := gs.visibleRunner(); r != nil && gs.navyRange() <= flagRange && gs.navyRange() > 1 {
+			gs.interrupt(Stop{line: brigTurns, Reason: stopHostile, Level: stopPause, Text: "The brig has turned toward you."})
+		}
 	}
 	if !l.Inbound {
 		return false
@@ -335,16 +345,13 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		if gs.player.MovedThisTick() && gs.shoalAt(at) && gs.player.GetSail() == sailing.SailFull {
 			msg += " The shoals damaged your hull by 1%."
 		}
-		gs.interrupt(Stop{Reason: stopDanger, Level: stopPause, Text: msg})
+		gs.interrupt(Stop{line: lineArrival, Reason: stopDanger, Level: stopPause, Text: msg})
 		return false
 	}
 	if l.Cleared {
 		return false
 	}
 	if gs.navyRange() > 1 {
-		if l.Inspection > 0 {
-			gs.setNotice("You broke away with your cargo.")
-		}
 		l.Inspection = 0
 		if gs.navyRange() <= flagRange {
 			gs.sailGuard(p, at, false)
@@ -363,11 +370,10 @@ func (gs *GameState) inspectCargo(cargo int) bool {
 		year := gs.month()/economy.MonthsPerYear + 1
 		if patent.Granted > 0 && gs.standing(n.flag).Score >= protectorStanding && patent.PassageYear != year {
 			patent.PassageYear, l.Cleared = year, true
-			gs.setNotice("Your Harbour Protector papers cleared this passage.")
 			return false
 		}
 		l.Inspection = inspectionTicks
-		gs.interrupt(Stop{Reason: stopHostile, Level: stopPause, Text: gs.lineHint()})
+		gs.interrupt(Stop{line: lineSearch, Reason: stopHostile, Level: stopPause, Text: fmt.Sprintf("The %s demand your %s.", n.flag, l.Good)})
 		return true
 	}
 	l.Inspection--
@@ -376,7 +382,7 @@ func (gs *GameState) inspectCargo(cargo int) bool {
 		l.Inspection, l.Carried = 0, 0
 		msg := fmt.Sprintf("The %s took %d %s. The channel is open.", n.flag, l.Seized, l.Good)
 		gs.record(logEntry{Event: logEvent(msg)})
-		gs.interrupt(Stop{Reason: stopHostile, Level: stopPause, Text: msg, logged: true})
+		gs.interrupt(Stop{line: lineLoss, Reason: stopHostile, Level: stopPause, Text: msg, logged: true})
 	}
 	return true
 }
@@ -406,5 +412,4 @@ func (gs *GameState) lineSale(good economy.Good, units int) {
 		msg = fmt.Sprintf("You relieved %s. Your %s standing is already at its highest.", p.GetName(), flag)
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.setNotice(msg)
 }

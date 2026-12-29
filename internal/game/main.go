@@ -178,6 +178,7 @@ type GameState struct {
 	bounty         bounty
 	navy           *navalPatrol
 	imports        map[string]int
+	lineReport     lineEvent
 	cutter         *patrolShip
 	heldNotice     string // Why the game paused itself. Stays up until you resume.
 
@@ -568,6 +569,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 			gs.drawBearing(viewport)
 			gs.drawShipsChip(screen)
 			gs.drawSightings(viewport)
+			gs.drawLineShips(viewport)
 		}
 	}
 

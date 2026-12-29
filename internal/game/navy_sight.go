@@ -70,7 +70,7 @@ func drawNavyAnchor(dst *ebiten.Image, x, y float32, ink color.Color) {
 
 func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 	d := gs.navyRange()
-	if d > sailRange {
+	if d > sailRange || gs.showLineShips() && d <= flagRange {
 		return
 	}
 	n := gs.navy
