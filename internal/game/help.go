@@ -37,8 +37,8 @@ func helpScreenSections() []helpSection {
 		{title: "In port", rows: [][2]string{
 			{"↑ / ↓", "Choose a stop, Enter to visit. Esc goes back or leaves port."},
 			{"H / J", "Recruit officers and hands or take a courier letter."},
-			{"M", "Visit the merchant. B buys and V sells the selected goods."},
-			{"T / S / U", "Visit the tavern, shipwright or supplies."},
+			{"M", "Merchant. P selects provisions. ← / → set quantity. B buys, V sells."},
+			{"T / S / U", "Visit the tavern, shipwright or crew pay and orders."},
 		}},
 	}
 }

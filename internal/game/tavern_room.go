@@ -359,8 +359,8 @@ func (gs *GameState) drawTavern(dst *ebiten.Image) {
 	}
 	// Notices take the top row, so the port name sits below them.
 	drawTextFace(dst, gs.dockTavernScreen().title, 40, 54, menuHeading, menuGold)
-	rations := fmt.Sprintf("%d rations", gs.stores.Food)
-	if gs.stores.Food == 1 {
+	rations := fmt.Sprintf("%d rations", gs.rations())
+	if gs.rations() == 1 {
 		rations = "1 ration"
 	}
 	drawTextRight(dst, gs.dateLine(), 1240, 18, gfx.FaceMedium(), colorText)

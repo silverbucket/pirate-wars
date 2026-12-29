@@ -220,7 +220,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	drawBoard(dst, panel.Inset(-14))
 	x, y, right := panel.Min.X+overlayPadding, panel.Min.Y, panel.Max.X-overlayPadding
 	day := gs.dateLine()
-	coins, food := gs.hold.Gold, gs.stores.Food
+	coins, food := gs.hold.Gold, gs.rations()
 	if ViewType == world.ViewTypeCreator {
 		start := gs.outfit(gs.creator.departure)
 		coins, food = start.gold, start.food
@@ -232,6 +232,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	rations := fmt.Sprintf("%d rations", food)
 	if food == 1 {
 		rations = "1 ration"
+	}
+	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMerchant {
+		rations = "Food for " + economy.CountMonths(gs.mealsLeft())
 	}
 	resources := fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), rations)
 	if ViewType == world.ViewTypeCareers {

@@ -371,7 +371,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			m.toggleReserve()
 			return true
 		case "B":
-			m.buyFood()
+			m.openProvisions()
 			return true
 		case "O":
 			m.payArrears()
@@ -405,18 +405,24 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			m.buyAndSail()
 			return true
 		case "Up":
-			m.merchantSel = (m.merchantSel - 1 + n) % n
+			m.chooseGoods((m.merchantSel - 1 + n) % n)
 			return true
 		case "Down":
-			m.merchantSel = (m.merchantSel + 1) % n
+			m.chooseGoods((m.merchantSel + 1) % n)
 			return true
 		case "1":
 			m.merchantQty = 1
 			return true
-		case "2":
-			m.merchantQty = 5
+		case "Left":
+			m.adjustTrade(-1)
 			return true
-		case "3":
+		case "Right":
+			m.adjustTrade(1)
+			return true
+		case "P":
+			m.chooseGoods(int(economy.GoodProvisions))
+			return true
+		case "A", "3":
 			m.merchantQty = -1
 			return true
 		case "B", "Enter":
@@ -988,7 +994,7 @@ func dockKeyMap() KeyMap {
 		{key: []string{"F"}, cat: KeyCatAdmin, label: "Port Office", barEnabled: func(m *GameState) bool { return m.dockTown != nil && m.dockPage == dockPageMenu }, exec: func(m *GameState) { m.openDockPage(dockPageFlags) }},
 		{key: []string{"H"}, cat: KeyCatAction, label: "Recruit", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageRecruit }, disabledReason: "Already on the recruiting quay.", exec: func(gs *GameState) { gs.openDockPage(dockPageRecruit) }},
 		{key: []string{"K"}, cat: KeyCatAdmin, label: "Crew", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil }, exec: (*GameState).openCrew},
-		{key: []string{"U"}, cat: KeyCatAdmin, label: "Supplies", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageStores }, disabledReason: "Already at the ship’s stores.", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
+		{key: []string{"U"}, cat: KeyCatAdmin, label: "Pay & orders", barEnabled: func(gs *GameState) bool { return gs.dockTown != nil && gs.dockPage != dockPageStores }, disabledReason: "You are already giving orders.", exec: func(gs *GameState) { gs.openDockPage(dockPageStores) }},
 		{key: []string{"Y"}, label: "Your ships", cat: KeyCatAdmin, barEnabled: func(gs *GameState) bool { return len(gs.prizes) > 0 }, exec: (*GameState).openFirstShip},
 
 		{

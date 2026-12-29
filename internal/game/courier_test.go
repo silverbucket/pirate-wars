@@ -72,7 +72,8 @@ func TestLetterBudgetAtQuay(t *testing.T) {
 	keys("Enter")
 	reward := gs.job.reward
 	heading, detail := gs.letterBudget()
-	if !strings.Contains(heading, fmt.Sprintf("After 6g wages and 2g food, you lose %dg.", 8-reward)) || !strings.Contains(detail, "crate you carry cuts the pay by 1g") {
+	food := gs.dockTown.Market().BuyPrice(economy.GoodProvisions)
+	if !strings.Contains(heading, fmt.Sprintf("After 6g wages and %dg food, you lose %dg.", food, 6+food-reward)) || !strings.Contains(detail, "crate you carry cuts the pay by 1g") {
 		t.Fatalf("untrained offer %s %s", heading, detail)
 	}
 	keys("J", "M", "Up", "1", "B", "Escape")

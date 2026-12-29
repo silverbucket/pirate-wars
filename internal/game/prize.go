@@ -452,7 +452,7 @@ func (gs *GameState) leavePrizeReason(p *prizeShip) string {
 	case gs.alongsideReason(p) != "":
 		return gs.alongsideReason(p)
 	case gs.adjacentDockTown() != nil && p.goods() > 0:
-		if p.goods() > gs.hold.Cargo.FreeSpace() {
+		if gs.hold.Cargo.Pack(p.Cargo).Total() < p.goods() {
 			return "Your hold is too small for her cargo. Make her flagship to sell her goods at the market."
 		}
 		return "Press G to take her cargo before you sell her."

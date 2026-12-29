@@ -1,32 +1,36 @@
 # CF-5 and CF-6 · Packing at the quay
 
-**First slice playable, 29 December 2026.** Build `e27aada` on Coral Gate `e153214`. Both [trials](../11-changing-flags.md) are still building. This is scripted desktop play. The owner has yet to try this slice.
+**Playable revision, 29 December 2026.** The owner found the fixed order of five confusing and wanted one merchant for all cargo, including food. The new merchant builds on the integrated chart at `c6b33b6`. Both [trials](../11-changing-flags.md) remain open for another owner sail. The observations below come from scripted desktop play.
 
-**Stop rule.** Revise the slice if the preview differs from the purchase, a transfer can overfill either ship or lose cargo, or an old career changes its cargo or Coral Gate powder count. Leave consumption, hull changes and mixed trader itineraries with their respective lanes.
+**Stop rule.** Revise the merchant if inspecting a row moves goods, a quantity carries into another good, a quote differs from the deal or buying food requires another shop. Check that transfers preserve both capacity limits, old cargo and Coral Gate powder.
 
 ## Try it at Santa Luz
 
-From the repository root, open the [trial save](career-hold.sav). Trial saves are discarded on exit.
+Open the [trial save](career-hold.sav) from the repository root. The game discards trial changes on exit.
 
 ```sh
 GOMAXPROCS=2 GOFLAGS=-p=2 go run . -trial docs/plan/evidence/career-hold.sav
 ```
 
-1. Press **Enter**, then **M**. Your sloop carries five ammunition crates and five barrels of provisions. The trial started with 120g to let you compare purchases. You have 72g left.
-2. Press **↓** four times to select timber, then **3** for Max. Brass shows the space in use. Green shows what the selected purchase will take. The **Fits** column ignores prices and local stock. Ten sugar fit, or five timber. Ten indigo fit, but you can afford only two.
-3. Click **Buy ×5** on the timber row or press **B**. The lot costs 30g and fills the hold. Every buy button goes dark. Press **1**, then **V**, to sell one bundle for 5g. Press **D** to see dated reports from other ports, then **Esc** to return.
-4. Press **S**, **O**, then **B** to open a warehouse for 4g. Store one bundle with **8**. You now have room for two timber, three medicine or four sugar. Load the timber again with **I**.
+1. Press **Enter**, **M**, then **P**. You started with 50g and spent 12g on one ammunition crate and two barrels of provisions. The galley has four rations. You have 38g and food for six months.
+2. Press **→** once. Hailey says selling both barrels leaves four months of food. The merchant offers 4g for them or will sell two for 6g. Nothing changes hands until you decide.
+3. Press **↓** for timber. The order starts at one bundle. Press **→** twice. Three cost 18g. The brass shows the load aboard and the green shows the extra space required. Press **B** for this deal to reach 9/20 with 20g left.
+4. To try the larger order instead, press **A** before buying. Eight bundles fit but you can afford six. Click **Buy**. You have 2g and 15/20 occupied. Press **1**, then **V** to sell one bundle for 5g. Press **D** to inspect dated reports and **Esc** to return.
+5. Press **S**, **O**, then **B** to open a warehouse for 4g. Store one bundle with **8**. Four more timber, six medicine or nine sugar now fit. Collect the timber with **I**. **U** handles wages and standing orders. Its **Visit merchant** button returns to provisions without buying anything.
 
-![The merchant previews five timber beside five barrels and five ammunition crates.](career-hold-market.webp)
-![Fifteen pieces fill twenty spaces. Selling the timber would return the hold to half full.](career-hold-packed.webp)
-![With three timber aboard, two timber or three medicine fit.](career-hold-warehouse.webp)
+![Hailey explains the effect of selling both barrels.](career-hold-food.webp)
+![The captain chooses three bundles of timber for 18g.](career-hold-market.webp)
+![The larger order leaves two gold and room for two bundles.](career-hold-packed.webp)
+![One bundle ashore frees enough room to carry six medicine cases.](career-hold-warehouse.webp)
+![The captain can protect wages and set standing orders.](career-hold-orders.webp)
 
 ## What happened
 
-- **Food voyage.** On the 30-port chart, seed 42, the script gave the first officer one XP for navigation. With 50g, it used harbour news to mark Heron Bay, bought five barrels for 15g and sailed from Santa Luz with normal traffic. After 105 ticks the buyer paid 37g. The purse reached 72g and all four crew rations remained. No payday fell on this leg. This checks an opening margin only. On the older 16-port chart, seed 42, each regular good had at least two producers and two consumers.
+- **Food voyage.** On the 30-port chart, seed 42, the script gave the first officer one XP for navigation. With 50g, it used harbour news to mark Heron Bay, bought three barrels for 9g and sailed from Santa Luz with normal traffic. After 105 ticks the buyer paid 23g. The purse reached 64g and all four crew rations remained. No payday fell on this leg. This checks an opening margin only. On the older 16-port chart, seed 42, each regular good had at least two producers and two consumers.
+- **Meals.** With an empty galley, the [merchant replay](../../../internal/game/merchant_test.go) used a pointer and keys to buy three barrels. The crew warned before a sale of all three. Selling one, saving, reloading and serving one meal left one barrel. A separate replay checked a full hold, an empty market and protected wages. The budget voyage crossed payday on a Quartermaster’s order and kept the cook’s saved portions after reloading.
 - **Transfers.** A separate staged sloop carried 13 provisions. The prize had four stolen timber and four stolen medicine. The **Take** preview offered three timber and one medicine. **G** brought exactly those four across, using the last seven spaces. **H** moved goods back. The two ships still had 21 pieces, eight stolen, across both reload checks.
 - **Old careers.** The [Coral Gate save](cf-1-coral-gate.sav) opened with its three powder crates, purse, bank and original market stocks. Selling at tick 77 left 80g. With the merchant's delivery the French held at tick 160. Standing by left three of six crates and the English won. A separate round trip preserved all eight goods, stolen counts aboard and ashore, a sold-out medicine market and the siege. Old reports still showed just three goods after saving again.
-- **Presentation.** The [capture replay](../../../internal/game/cargo_capture_test.go) used the game's key handlers and clicked the timber button through the overlay. At 1280×800 the eight rows and actions stayed visible, including the eight prices in a fresh report. The initial full-hold hint still suggested packing more medicine. It now previews the sale. The prize screen shows the transfer count on the button and lists the goods on hover.
+- **Presentation.** The [capture replay](../../../internal/game/cargo_capture_test.go) used the game's key handlers and clicked the purchase button through the overlay. Tests also measured officer advice for every good on twelve charts. At 1280×800 the eight rows and actions stayed visible, including the eight prices in a fresh report. Switching goods resets the order. The quay forecasts the effect of a sale when it would help the dockworkers. The prize screen shows the transfer count on the button and lists the goods on hover.
 
 ![A staged prize transfer previews exactly what will cross.](career-hold-prize.webp)
 
@@ -49,7 +53,7 @@ The first three prices and bands use the existing configuration. The new values 
 
 - Use [CargoHold](../../../internal/economy/goods.go) by value for a preview. Display `Used()` over `Capacity()`. Used is the larger of the **combined** weight and bulk. `Total()` counts pieces. `FreeSpace()` is the displayed headroom. Ask `Fits(g)` how many more units of a particular good fit.
 - `Manifest()` returns a copy. `Pack(from)` returns the exact subset that fits in ID order. A prize with a plain manifest uses `m.Fits(g, capacity)` and `m.Pack(from, capacity)`. For a live transfer, move only what actually fits. `Load(g, count, stolen)` and `Unload(g, count)` return the number moved and the stolen part, taking stolen goods first. Preserve the existing customs and warehouse exceptions. `Add` and `Remove` return counts. Reserve `Set` for restoring a known quantity or staging a quote. It bypasses capacity.
-- Use `BuyFromTown` and `SellToTown` for actual trade and on copies for previews. Each crate changes the next price. Use `GoodProvisions` and `GoodAmmunition` for future consumption. `GoodPowder` aliases ammunition, including its stock and siege deliveries.
+- Use `BuyFromTown` and `SellToTown` for actual trade and on copies for previews. Each crate changes the next price. Meals use `GoodProvisions`. The battle lane can draw `GoodAmmunition` when live combat uses cargo. `GoodPowder` aliases ammunition, including its stock and siege deliveries.
 
 ## Integration and next play
 
@@ -59,7 +63,11 @@ The first three prices and bands use the existing configuration. The new values 
 
 **Ports and ships.** [Freight](../../../internal/town/freight.go) rotates a second export and need through the five new goods by placement order. They start at high and low stock respectively, the rest at midpoint. Monthly turnover is up to 14 units, 36 for timber and three for indigo. All eight goods have rows. The proposed narrower local inventory and wartime demand remain to test. Captains can choose any observed good but take one kind per leg. The 640-tick traffic replay now covers all eight stocks and changed trade choices. Ship specifications are unchanged. Warehouses still hold five pieces.
 
-**Next playable step.** Repeat the Heron Bay run after the crew and battle lanes agree how many meals and discharges a barrel and crate supply. They own partial use and migration of leftovers. Until then crew rations stay separate and firing costs no cargo. Compare the second sailing after wages, and fight once with the packed hold. The open-sea lane can then replace each trader's single lot with a manifest debited at departure and reduced on transfer or loss. Keep bullion and sealed shipments as separately identified lots alongside it. Add their dimensions to the shared load before calculating fit. Preserve each identity through capture and salvage. Only exchange should credit the purse, and only a deposit should credit the bank. No extra market rows are needed.
+**Crew handoff.** Keep [ration_stock.go](../../../internal/game/ration_stock.go) from Hold when integrating Crew at `54cf06e`. Its `rations`, `rationRoom`, `changeRations`, `rationCost`, `rationQuote` and `purchaseRations` match Crew’s calls. Keep Crew’s `rationServings`, individual portions and watch calculations in `galley.go`. Use its `galleyHands()` for the forecast in `merchant.go`. Keep one definition each of `foodPrice` for the starting outfit and `maxFood` for the old locker and fixed orders. Keep the merchant entry in `input.go` and `upkeep.go`, the repriced orders in `provisions.go` and the shared counts in `crew_screen.go`, `supper.go` and `wounds.go`. Do not reintroduce a direct food purchase under Pay & orders.
+
+Existing saves and starting outfits retain food already issued to the galley. On this branch hideout and captain gifts still go there. The cook uses it before opening cargo, so a saved full hold never loses food. Crew’s gift calls can load unopened cargo through positive `changeRations` after integration. The merchant sells only barrels in the hold. A barrel counts as one existing ration. Recheck gift capacity, a full hold, odd watches, the voyage across payday and the old save on the combined branch.
+
+**Next playable step.** Ask the owner to buy food for the second leg and decide how much to risk selling. Compare cash after wages and a fight. Firing still costs no cargo in the main voyage. The battle lane owns the number of discharges per crate and any partial-use migration. The open-sea lane can then replace each trader's single lot with a manifest debited at departure and reduced on transfer or loss. Keep bullion and sealed shipments as separately identified lots alongside it. Add their dimensions to the shared load before calculating fit. Preserve each identity through capture and salvage. Only exchange should credit the purse, and only a deposit should credit the bank. No extra market rows are needed.
 
 ## Reproduce the checks
 
@@ -67,10 +75,10 @@ The targeted tests, capture replay, `make` and `make test` passed on macOS ARM64
 
 ```sh
 export GOMAXPROCS=2 GOFLAGS=-p=2
-timeout 180 go test -count=1 -v ./internal/economy ./internal/npc ./internal/game -run 'TestPacking|TestManifest|TestRegularGoods|TestShortage|TestBestLoad|TestCargo|TestSiege|TestTraderReplay|TestMerchantRemembers|TestIndependentTradingVoyage|TestPrizeSaleBefore'
+timeout 180 go test -count=1 -v ./internal/economy ./internal/npc ./internal/game -run 'TestPacking|TestManifest|TestRegularGoods|TestShortage|TestBestLoad|TestCargo|TestSiege|TestTraderReplay|TestMerchant|TestBudgetVoyage|TestProvision|TestHomePort|TestLogGroups|TestPlainWording|TestIndependentTradingVoyage|TestPrizeSaleBefore'
 CAPTURE_ONLY=career-hold CAPTURE_DIR="$PWD/hold-shots" timeout 180 go test -count=1 -tags capture -v ./internal/game
 timeout 180 make
 timeout 1300 make test
 ```
 
-The capture command writes five PNGs and a fresh copy of the trial into the selected directory. [Game tests](../../../internal/game/cargo_test.go) also load the checked-in trial. [Packing tests](../../../internal/economy/manifest_test.go) check every pair of goods across starting quantities from zero through twenty.
+The capture command writes eight PNGs and a fresh copy of the trial into the selected directory. [Game tests](../../../internal/game/cargo_test.go) also load the checked-in trial. [Packing tests](../../../internal/economy/manifest_test.go) check every pair of goods across starting quantities from zero through twenty.

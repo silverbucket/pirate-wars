@@ -46,9 +46,10 @@ func TestRescueDebtMerchantAndPrize(t *testing.T) {
 	price := market.SellPrice(good, gs.economyCfg)
 	cut := (price + 3) / 4
 	before := gs.hold.Gold
-	row := gs.dockMerchantScreen(gs.dockTown).rows[1+int(good)]
-	if !strings.Contains(row.buttons[1].label, fmt.Sprintf("+%dg", price-cut)) || !strings.Contains(row.detail, fmt.Sprintf("%dg to rescue debt", cut)) || gs.debt != (rescueDebt{60, 3}) {
-		t.Fatal("merchant preview changed debt or hid payment", row.buttons[1].label, row.detail, gs.debt)
+	s := gs.dockMerchantScreen(gs.dockTown)
+	row := s.rows[len(s.rows)-1]
+	if !strings.Contains(row.buttons[1].label, fmt.Sprintf("+%dg", price-cut)) || !strings.Contains(screenText(s), fmt.Sprintf("%dg to rescue debt", cut)) || gs.debt != (rescueDebt{60, 3}) {
+		t.Fatal("merchant preview changed debt or hid payment", row.buttons[1].label, screenText(s), gs.debt)
 	}
 	row.buttons[1].do()
 	if gs.hold.Gold != before+price-cut || gs.debt != (rescueDebt{60 - cut, (price + 3) % 4}) {

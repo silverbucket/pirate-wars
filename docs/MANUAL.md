@@ -55,7 +55,7 @@ lets you squeeze by.
 Prices travel by ship. A captain who docks tells the port what they saw at
 their last one, and passes on the four freshest reports they heard there. At
 the merchant, **D** lists every other port: who told of it, how long ago, and
-the best five crates to carry there. **Buy** is what you pay and **Sell** is
+what one crate would fetch there. **Buy** is what you pay and **Sell** is
 what you're paid, on every screen. News under two months old shows a price,
 and up to six months a range. After that it's history. Merchants trade on the
 same news, so they can be wrong too. You carry news yourself: a harbourmaster
@@ -645,7 +645,7 @@ Watch payroll while your officer is away, even when waiting in port.
 After two consecutive missed paydays they claim the sloop and sail
 back to the departure port. At +4 trust or higher they wait for a
 third miss. Check the deadline in Fleet (**K**, sloop card). Pay the debt
-in Supplies (**U**, **O**) before then to keep command.
+under Pay & orders (**U**, **O**) before then to keep command.
 
 After a claim, settle wages and meet the officer at the departure
 shipwright. In Fleet press **B** to buy the sloop back for 6 gold.
@@ -854,7 +854,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns within 8 tiles, or 10 with a spyglass. The size of your window makes no difference. |
 | `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
-| `U` | Open Supplies at port. B buys a ration for 2 gold. O settles overdue pay. |
+| `U` | Open Pay & orders in port. B visits the merchant for provisions. O settles overdue pay. |
 | `K` | Open your crew, at sea or in port. Arrows choose, Enter opens, P changes a post and C opens your own page. |
 | `H` | In town, open Recruit. R hires the local officer and B hires a deckhand. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
@@ -900,9 +900,22 @@ made with a custom `ticks_per_day`. Version 2 starts with
 [connected seas (#114)](https://github.com/silverbucket/pirate-wars/pull/114).
 
 At the dock, use **↑ / ↓** and **Enter** or tap a destination. Jump between
-shops with the shortcuts along the bottom. In the market, tap a cargo row to
-inspect it, choose a batch with **1 / 2 / 3**, then buy with **B** or sell
-with **V**. **Esc** returns to the dock, then to sea.
+shops with the shortcuts along the bottom. Visit the **Merchant (M)** for all
+eight goods. Press **P** for provisions. Tap a row or use **↑ / ↓** to inspect
+the price of one item and how many more fit. Each new selection starts at one.
+Use **← / →** to change the quantity, **1** to reset it or **A** for the most
+you can buy or sell. The two buttons show the quantity and total for each
+deal. Each item changes the price of the next. Press **B** to buy or **V** to
+sell. **Esc** returns to the dock, then to sea.
+
+The brass bar shows how full your hold is. Green previews the purchase.
+Timber takes extra room and medicine weighs more. Check **Fits** to see how
+many more bundles or cases you can stow, regardless of stock or price.
+
+Each barrel of provisions in the hold is one ration. Your crew eats from
+the galley first, then opens barrels as needed. Only unopened cargo can be
+sold. When you select provisions, your crew tells you how long the food
+will last and warns you if a sale would leave you short.
 
 In captain creation, edit the suggested captain or press **R** for another roll.
 Press **C** for a custom captain, type a name and confirm with **Enter**.
@@ -1064,7 +1077,7 @@ still count rations.
 
 ### Quartermaster orders and wage reserves
 
-Open **Supplies (U)** in port. Both orders start off and persist across saves.
+Open **Pay & orders (U)** in port. Both orders start off and persist across saves.
 
 - **R** protects the next payday and all overdue wages from purchases.
   The dock shows the gold you can spend. Press **R** again to release it.
@@ -1073,9 +1086,10 @@ Open **Supplies (U)** in port. Both orders start off and persist across saves.
   You need a Quartermaster (**K**) first. Passage + 2
   uses the marked port, current wind and two spare months of food. If the route
   cannot be estimated, choose a fixed target.
-- **L** cycles the spending cap per departure through 16, 4 and 8 gold.
+- **L** cycles the spending cap per departure through 4 gold, 8 gold and no cap.
 
-The quartermaster buys missing rations when you leave port. They always
+The quartermaster buys barrels from the same merchant when you leave port.
+The price, local stock and space aboard all matter. They always
 leave funds for overdue wages and the next payday and allow for extra
 paydays in the passage estimate. The order pauses while the post is empty. Check the departure notice for shortages and **G** for
 the purchase. Wind shifts, detours and changing your route after departure
@@ -1088,7 +1102,7 @@ train your navigator. Sailing manually skips that purchase. Weather,
 detours and changes to your watch can move the actual cost.
 
 At the merchant, press **D** for word of other ports. **Up** and **Down** look
-through them. **Enter** marks one and selects five crates of the best cargo.
+through them. **Enter** marks one and selects one unit of the suggested cargo.
 Watch for loads that left here for the same port. **B** buys only. **N** buys
 and sails with a trained
 navigator when the route is clear. Reports age while you sail.

@@ -37,13 +37,13 @@ func TestProvisionOrderOnDepartureAndReload(t *testing.T) {
 		}
 	}
 	gs.handleKeyPress("Escape")
-	if !gs.stores.Reserve || gs.stores.Food != food || gs.hold.Gold != gold {
+	if !gs.stores.Reserve || gs.rations() != food || gs.hold.Gold != gold {
 		t.Fatal("setting orders should not purchase stores")
 	}
 	entries := len(gs.history)
 	gs.handleKeyPress("Escape")
-	cost := (6 - food) * foodPrice
-	if gs.stores.Food != 6 || gs.hold.Gold != gold-cost || len(gs.history) != entries+1 || gs.history[entries].Gold != -cost || gs.history[entries].PortID == "" {
+	cost := (6 - food) * 6 // Two barrels at this port cost 6g each.
+	if gs.rations() != 6 || gs.hold.Gold != gold-cost || len(gs.history) != entries+1 || gs.history[entries].Gold != -cost || gs.history[entries].PortID == "" {
 		t.Fatalf("unexpected departure purchase: %+v, %dg, %+v", gs.stores, gs.hold.Gold, gs.history)
 	}
 	save := gs.snapshot()
@@ -69,28 +69,29 @@ func TestProvisioningProtectsWagesAndArrears(t *testing.T) {
 	gs := provisionVoyage(t)
 	gs.stores.Food = 0
 	gs.stores.Arrears = wages
-	gs.hold.Gold = 2*wages + foodPrice + 1
+	gs.hold.Gold = 2*wages + gs.dockTown.Market().BuyPrice(economy.GoodProvisions) + 1
 	gs.handleKeyPress("Q")
 	gs.handleKeyPress("Q")
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
-	if gs.stores.Reserve || gs.stores.Food != 1 || gs.stores.Arrears != wages || gs.hold.Gold != 2*wages+1 {
+	if gs.stores.Reserve || gs.rations() != 1 || gs.stores.Arrears != wages || gs.hold.Gold != 2*wages+1 {
 		t.Fatalf("quartermaster overspent or skipped an affordable ration: %+v, %dg", gs.stores, gs.hold.Gold)
 	}
 	gs.handleKeyPress("Enter")
 	gs.handleKeyPress("U")
 	gs.handleKeyPress("R")
-	gs.handleKeyPress("B")
-	if !gs.stores.Reserve || gs.stores.Food != 1 || gs.hold.Gold != 2*wages+1 {
+	press(gs, "M", "P", "B")
+	if !gs.stores.Reserve || gs.rations() != 1 || gs.hold.Gold != 2*wages+1 {
 		t.Fatal("manual purchase spent protected pay")
 	}
-	gs.handleKeyPress("O")
+	press(gs, "U", "O")
 	if gs.stores.Arrears != 0 || gs.hold.Gold != wages+1 {
 		t.Fatal("reserve blocked payment of overdue wages")
 	}
 	gs.handleKeyPress("R")
-	gs.handleKeyPress("B")
-	if gs.stores.Reserve || gs.stores.Food != 2 || gs.hold.Gold != wages+1-foodPrice {
+	price := gs.dockTown.Market().BuyPrice(economy.GoodProvisions)
+	press(gs, "M", "P", "B")
+	if gs.stores.Reserve || gs.rations() != 2 || gs.hold.Gold != wages+1-price {
 		t.Fatal("captain could not spend released reserve")
 	}
 }
@@ -104,7 +105,7 @@ func TestProvisioningRequiresQuartermaster(t *testing.T) {
 	gold, food := gs.hold.Gold, gs.stores.Food
 	gs.handleKeyPress("Enter")
 	gs.handleKeyPress("Escape")
-	if gs.hold.Gold != gold || gs.stores.Food != food {
+	if gs.hold.Gold != gold || gs.rations() != food {
 		t.Fatal("navigator spent gold on a quartermaster order")
 	}
 }
@@ -121,7 +122,7 @@ func TestProvisionForMarkedPassage(t *testing.T) {
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
 	want := min(maxFood, estimate.Meals+2)
-	if gs.stores.Food != want || gs.hold.Gold != gold-want*foodPrice {
+	if gs.rations() != want || gs.hold.Gold != gold-want*6 {
 		t.Fatalf("wanted %d meals plus two spare, got %d rations at %dg", estimate.Meals, gs.stores.Food, gold-gs.hold.Gold)
 	}
 }
@@ -132,18 +133,22 @@ func TestProvisionBudgetAndMissingRoute(t *testing.T) {
 	gold := gs.hold.Gold
 	gs.handleKeyPress("Q")
 	gs.handleKeyPress("L")
-	if q := gs.provisionQuote(); q.buy != 2 || q.issue == "" {
+	if q := gs.provisionQuote(); q.buy != 0 || q.issue == "" {
 		t.Fatal("missing budget warning", q)
+	}
+	gs.handleKeyPress("L")
+	if q := gs.provisionQuote(); q.buy != 1 || q.cost != 6 || q.issue == "" {
+		t.Fatal("wrong 8g cap", q)
 	}
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
-	if gs.hold.Gold != gold-4 || gs.stores.Food != 2 {
-		t.Fatal("exceeded 4g cap")
+	if gs.hold.Gold != gold-6 || gs.rations() != 1 {
+		t.Fatal("exceeded 8g cap")
 	}
 	gs.markedLead.TownID = ""
 	gs.handleKeyPress("Enter")
 	gs.handleKeyPress("Escape")
-	if gs.stores.Food != 2 || gs.hold.Gold != gold-4 || gs.activeNotice() == "" {
+	if gs.rations() != 1 || gs.hold.Gold != gold-6 || gs.activeNotice() == "" {
 		t.Fatal("bought without a passage")
 	}
 	saved := gs.snapshot()

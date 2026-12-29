@@ -131,7 +131,7 @@ func TestPortButtonsHoldStill(t *testing.T) {
 	pages := []dockPage{dockPageMerchant, dockPageShipwright, dockPageStores, dockPageRecruit, dockPageHome}
 	gs.openDockPage(dockPageTavern)
 	steadyButtons(t, gs, "port tabs", len(pages), func(i int) { gs.openDockPage(pages[i]) }, func(label string) string {
-		for _, tab := range []string{"Recruit", "Crew", "Supplies", "Merchant", "Tavern", "Shipwright", "Log"} {
+		for _, tab := range []string{"Recruit", "Crew", "Pay & orders", "Merchant", "Tavern", "Shipwright", "Log"} {
 			if strings.HasPrefix(label, tab+" (") {
 				return label
 			}
@@ -166,15 +166,15 @@ func TestPortButtonsHoldStill(t *testing.T) {
 
 	gs.openDockPage(dockPageMerchant)
 	trade := func(label string) string {
-		if strings.HasPrefix(label, "Buy ×") || strings.HasPrefix(label, "Sell ×") || label == "Cannot buy" || label == "None aboard" || label == "Cannot sell" {
+		if strings.HasPrefix(label, "Buy ") || strings.HasPrefix(label, "Sell ") || label == "Cannot buy" || label == "None aboard" || label == "Cannot sell" {
 			return ""
 		}
 		return label
 	}
-	trades := func() (out [2 * 3]image.Rectangle) {
+	trades := func() (out [2]image.Rectangle) {
 		_, buttons := gs.overlayLayout(gs.currentOverlayScreen())
 		for i := range out {
-			out[i] = buttons[i].rect
+			out[i] = buttons[len(buttons)-4+i].rect
 		}
 		return out
 	}

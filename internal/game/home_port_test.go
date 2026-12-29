@@ -23,14 +23,14 @@ func TestHomePort(t *testing.T) {
 	gs.hold.Gold = 500
 	keys("Enter", "H", "R")
 	gs.company.Officers[1].PayTrust = 3
-	keys("Escape", "M", "2", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "O")
+	keys("Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "O")
 	gold := gs.hold.Gold
 	home := gs.dockTown.GetID()
 	keys("B", "B")
 	if gs.hold.Gold != gold-homeCost || gs.home.Port != home {
 		t.Fatal("expected a single purchase")
 	}
-	keys("S", "L", "N", "N", "B", "F", "D", "M", "3", "Down", "B", "S", "L", "R")
+	keys("S", "L", "N", "N", "B", "F", "D", "M", "Down", "A", "B", "S", "L", "R")
 	if gs.company.Away.Name == "" || gs.fleet.Units != 5 || gs.hold.Cargo.FreeSpace() != 0 {
 		t.Fatal("full hold should prevent sloop pickup")
 	}

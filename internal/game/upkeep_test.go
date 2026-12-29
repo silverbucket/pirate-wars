@@ -49,12 +49,9 @@ func TestPaydayAcrossSaveAndDock(t *testing.T) {
 	if gs.stores.Arrears != 6 || gs.hold.Gold != 5 {
 		t.Fatal("partial payment cleared debt")
 	}
-	gs.hold.Gold = 8
-	for range 2 {
-		gs.handleKeyPress("O")
-		gs.handleKeyPress("B")
-	}
-	if gs.hold.Gold != 0 || gs.stores.Food != 1 || gs.stores.Morale != 40 || gs.stores.Arrears != 0 || gs.playerSailing().HullSpeed != gs.sailingCfg.HullSpeed {
+	gs.hold.Gold = wages + gs.dockTown.Market().BuyPrice(economy.GoodProvisions)
+	press(gs, "O", "M", "P", "B", "B")
+	if gs.hold.Gold != 0 || gs.rations() != 1 || gs.stores.Morale != 40 || gs.stores.Arrears != 0 || gs.playerSailing().HullSpeed != gs.sailingCfg.HullSpeed {
 		t.Fatalf("recovery: %+v, gold %d", gs.stores, gs.hold.Gold)
 	}
 }

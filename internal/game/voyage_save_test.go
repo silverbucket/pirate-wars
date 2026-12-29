@@ -64,7 +64,7 @@ func TestResumePassage(t *testing.T) {
 	a.handleKeyPress("Enter")
 	a.handleKeyPress("J")
 	a.openDockPage(dockPageMerchant)
-	a.dockOverlayScreen().rows[1].buttons[0].do()
+	a.handleKeyPress("B")
 	a.buyFineSails()
 	a.handleKeyPress("Escape") // back to dock menu
 	a.handleKeyPress("Escape") // leave dock to sea

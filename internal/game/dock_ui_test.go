@@ -94,15 +94,15 @@ func TestDockNavigationAndMarketSelection(t *testing.T) {
 		gs.handleKeyPress(key)
 	}
 	if gs.dockPage != dockPageStores {
-		t.Fatal("Up should wrap from the courier to supplies")
+		t.Fatal("Up should wrap from the courier to pay and orders")
 	}
-	food := gs.stores.Food
-	gs.handleKeyPress("Down")
-	if gs.stores.Food != food {
-		t.Fatal("moving focus bought rations")
+	press(gs, "B")
+	if gs.dockPage != dockPageMerchant || gs.merchantSel != int(economy.GoodProvisions) {
+		t.Fatal("expected merchant to show provisions")
 	}
-	gs.handleKeyPress("Enter")
-	if gs.stores.Food != food+1 {
+	food := gs.rations()
+	press(gs, "Enter")
+	if gs.rations() != food+1 {
 		t.Fatal("Enter did not buy the highlighted ration")
 	}
 	for _, key := range []string{"Escape", "Down", "Enter", "Down", "Enter"} {

@@ -53,7 +53,7 @@ func saleLuck(t *testing.T, gs *GameState, slip bool) {
 	t.Fatal("the odds never change")
 }
 
-func rumRow(gs *GameState) string { return gs.dockMerchantScreen(gs.dockTown).rows[1].detail }
+func rumRow(gs *GameState) string { return screenText(gs.dockMerchantScreen(gs.dockTown)) }
 
 func TestOrdinaryPortsBuyStolenCargo(t *testing.T) {
 	gs := plunderer(t, false, 5, 3)
@@ -368,7 +368,8 @@ func TestStolenNoteFitsItsLine(t *testing.T) {
 	gs.hold.Cargo.Set(good, 90)
 	gs.hold.Cargo.SetStolen(good, 88)
 	// The tavern's offer must not hide what customs would do.
-	note := gs.dockMerchantScreen(gs.dockTown).rows[1+int(good)].detail
+	gs.merchantSel = int(good)
+	note := gs.dockMerchantScreen(gs.dockTown).rows[2+economy.GoodCount].text
 	if !strings.Contains(note, "chance to slip past customs") || !strings.Contains(note, "Ends the tavern offer") {
 		t.Fatal(note)
 	}

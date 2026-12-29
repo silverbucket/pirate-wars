@@ -81,9 +81,9 @@ func TestTradeAdviceExcludesReservedWages(t *testing.T) {
 		origin.Market().SetStock(good, highest+5, gs.economyCfg)
 		dest.Market().SetStock(good, 0, gs.economyCfg)
 	}
-	gs.hold.Gold = 5 * origin.Market().BuyPrice(economy.GoodRum)
+	gs.hold.Gold = origin.Market().BuyPrice(economy.GoodRum)
 	if gs.tradeAdvice(job) == "" {
-		t.Fatal("expected a profitable five-unit shipment")
+		t.Fatal("expected a profitable first crate")
 	}
 	gs.stores.Reserve = true
 	if gs.tradeAdvice(job) != "" {

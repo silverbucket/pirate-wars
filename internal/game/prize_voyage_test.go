@@ -87,9 +87,9 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	if gs.player.GetPos() != home || gs.flagship.H != 84 || gs.hold.Cargo.Amount(economy.GoodCloth) != 5 {
 		t.Fatal("failed to bring the prize back with only battle damage", gs.player.GetPos(), home, gs.flagship.H)
 	}
-	keys("Enter", "M", "Down", "Down", "3", "V", "S", "R", "U", "B", "B", "B")
-	// 50 starting gold + 24 sale - 6 wages - 2 repairs - 6 food.
-	if gs.hold.Gold != 60 || gs.hold.Cargo.Total() != 0 || gs.stores.Food != 5 || gs.stores.Arrears != 0 || gs.flagship.H != 100 || gs.company.readyHands() != 11 {
+	keys("Enter", "M", "Down", "Down", "3", "V", "S", "R", "M", "P", "Right", "Right", "B")
+	// 50 starting gold + 24 sale - 6 wages - 2 repairs - 18 food.
+	if gs.hold.Gold != 48 || gs.hold.Cargo.Total() != 3 || gs.rations() != 5 || gs.stores.Arrears != 0 || gs.flagship.H != 100 || gs.company.readyHands() != 11 {
 		t.Fatalf("voyage did not pay for itself: %+v", gs.history)
 	}
 }

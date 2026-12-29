@@ -6,7 +6,7 @@ import (
 	"pirate-wars/internal/economy"
 )
 
-// The last fourteen gold must cover one repair, four meals and payday.
+// The remaining gold must cover one repair, four meals and payday.
 func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	gs := provisionVoyage(t)
 	gs.company.Officers = []officer{gs.company.Officers[0], gs.recruits[0], gs.recruits[1]}
@@ -14,7 +14,7 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	chef := &gs.company.Officers[1]
 	chef.Post, chef.XP = quartermaster, 1
 	gs.company.Officers[2].Post = bosun
-	gs.hold.Gold = wages + kitPrice + 3*foodPrice
+	gs.hold.Gold = wages + kitPrice + 3*gs.dockTown.Market().BuyPrice(economy.GoodProvisions)
 	gs.stores.Food, gs.stores.Morale = 0, 50
 	gs.flagship.H = 90
 	keys := func(list ...string) {
@@ -27,7 +27,7 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 		t.Fatalf("unexpected departure quote %+v with stores %+v", q, gs.stores)
 	}
 	keys("Escape", "Escape")
-	if gs.hold.Gold != wages || gs.spendableGold() != 0 || gs.stores.Food != 3 || gs.mealsLeft() != 4 {
+	if gs.hold.Gold != wages || gs.spendableGold() != 0 || gs.rations() != 3 || gs.mealsLeft() != 4 {
 		t.Fatalf("expected three rations to cover four meals and reserve intact, got %+v and %dg", gs.stores, gs.hold.Gold)
 	}
 	// A second visit must neither repurchase the rations nor spend the
@@ -44,7 +44,7 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	for range day {
 		gs.processTick()
 	}
-	if gs.flagship.H != 100 || gs.stores.Kits != 0 || gs.stores.Food != 2 || gs.stores.Portions != 2 || gs.hold.Gold != wages {
+	if gs.flagship.H != 100 || gs.stores.Kits != 0 || gs.rations() != 2 || gs.stores.Portions != 2 || gs.hold.Gold != wages {
 		t.Fatalf("first midnight: damage %d, stores %+v, gold %d", gs.flagship.Damage(), gs.stores, gs.hold.Gold)
 	}
 	loaded, err := gs.snapshot().restore(gs.logger)
@@ -56,7 +56,7 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 	for range day {
 		gs.processTick()
 	}
-	if gs.hold.Gold != 0 || gs.stores.Arrears != 0 || gs.stores.Food != 1 || gs.mealsLeft() != 2 {
+	if gs.hold.Gold != 0 || gs.stores.Arrears != 0 || gs.rations() != 1 || gs.mealsLeft() != 2 {
 		t.Fatalf("payday: stores %+v, gold %d", gs.stores, gs.hold.Gold)
 	}
 	for range day {

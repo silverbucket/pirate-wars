@@ -128,7 +128,8 @@ func TestPaydayPromise(t *testing.T) {
 	gs.stores.Morale, gs.stores.Food, gs.hold.Gold = 32, 0, 8
 	sailTick(gs)
 	gs.handleKeyPress("V")
-	gs.buyFood()
+	gs.stores.Food++ // Stage a meal and the money already spent on it.
+	gs.hold.Gold -= 2
 	first := gs.snapshot()
 	if first.Company.Officers[0].Promise.State != promised {
 		t.Fatal("missing guarantee")
@@ -141,7 +142,8 @@ func TestPaydayPromise(t *testing.T) {
 		t.Fatal("keeping the promise should boost payday morale", gs.stores.Morale)
 	}
 	reload(first)
-	gs.buyFood()
+	gs.stores.Food++ // Stage a meal and the money already spent on it.
+	gs.hold.Gold -= 2
 	for range 240 {
 		sailTick(gs)
 	}

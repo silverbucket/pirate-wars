@@ -16,22 +16,22 @@ import (
 func TestCargoAtMerchant(t *testing.T) {
 	gs := newsVisit(t, 42)
 	gs.hold.Gold = 120
-	press(gs, "M", "Down", "2", "B", "Down", "Down", "B", "Down", "3")
+	press(gs, "M", "Down", "Right", "Right", "Right", "Right", "B", "P", "Right", "Right", "Right", "Right", "B", "Down", "3")
 	const timber = economy.GoodTimber
 	m := gs.dockTown.Market()
 	before, stock := gs.hold, *m
 	n, price, why := gs.previewBuyTrade(m, timber)
 	s := gs.dockOverlayScreen()
 	checkChoiceLayout(t, gs, s)
-	if n != 5 || price != 30 || why != "" || gs.hold != before || *m != stock || gs.hold.Cargo.Fits(economy.GoodSugar) != 10 || !strings.Contains(s.rows[1+timber].detail, "fills the hold") {
+	if n != 5 || price != 30 || why != "" || gs.hold != before || *m != stock || gs.hold.Cargo.Fits(economy.GoodSugar) != 10 || !strings.Contains(screenText(s), "fills the hold") {
 		t.Fatalf("wrong preview: %d timber for %dg, %q, hold %+v", n, price, why, gs.hold)
 	}
 	_, buttons := gs.overlayLayout(s)
-	clickOn(gs, buttons[2*timber].rect)
+	clickOn(gs, buttons[len(buttons)-4].rect)
 	if gs.hold.Gold != before.Gold-price || gs.hold.Cargo.Used() != 20 || gs.hold.Cargo.Total() != 15 || m.Stock(timber) != stock.Stock(timber)-5 {
 		t.Fatal("pointer purchase differed from preview", gs.hold)
 	}
-	if !strings.Contains(gs.dockOverlayScreen().rows[2+economy.GoodCount].text, "10/20") {
+	if !strings.Contains(screenText(gs.dockOverlayScreen()), "10/20") {
 		t.Fatal("selling all five timbers should free ten spaces")
 	}
 	for _, g := range economy.AllGoods {
@@ -208,10 +208,10 @@ func TestCargoProvisionsVoyage(t *testing.T) {
 		}
 	}
 	chooseFood()
-	press(gs, "2", "N")
+	press(gs, "Right", "Right", "N")
 	paid := start - gs.hold.Gold
-	if gs.hold.Cargo.Amount(g) != 5 || gs.hold.Cargo.Total() != 5 {
-		t.Fatal("expected five provisions", gs.hold)
+	if gs.hold.Cargo.Amount(g) != 3 || gs.hold.Cargo.Total() != 3 {
+		t.Fatal("expected three provisions", gs.hold)
 	}
 	sailToMarkedBuyer(t, gs)
 	press(gs, "Enter", "M")
@@ -219,10 +219,10 @@ func TestCargoProvisionsVoyage(t *testing.T) {
 	stock := buyer.Market().Stock(g)
 	chooseFood()
 	press(gs, "3", "V")
-	if gs.hold.Cargo.Total() != 0 || gs.hold.Gold <= start || buyer.Market().Stock(g) != stock+5 {
+	if gs.hold.Cargo.Total() != 0 || gs.hold.Gold <= start || buyer.Market().Stock(g) != stock+3 {
 		t.Fatal("food voyage", gs.hold, stock, buyer.Market().Stock(g))
 	}
-	t.Logf("%s to %s in %d ticks. Five barrels cost %dg and sold for %dg. Purse %dg to %dg, %d rations left.", from, buyer.GetName(), gs.clock.CurrentTick(), paid, gs.hold.Gold-before, start, gs.hold.Gold, gs.stores.Food)
+	t.Logf("%s to %s in %d ticks. Three barrels cost %dg and sold for %dg. Purse %dg to %dg, %d rations left.", from, buyer.GetName(), gs.clock.CurrentTick(), paid, gs.hold.Gold-before, start, gs.hold.Gold, gs.stores.Food)
 }
 
 func TestCargoTrial(t *testing.T) {
@@ -231,13 +231,13 @@ func TestCargoTrial(t *testing.T) {
 	if err := gs.openTrial("../../docs/plan/evidence/career-hold.sav"); err != nil {
 		t.Fatal(err)
 	}
-	press(gs, "Enter", "M", "Down", "Down", "Down", "Down", "3")
-	want := economy.Manifest{economy.GoodAmmunition: 5, economy.GoodProvisions: 5}
-	if gs.dockTown == nil || gs.merchantSel != int(economy.GoodTimber) || gs.hold.Cargo.Manifest() != want || gs.hold.Gold != 72 {
+	press(gs, "Enter", "M", "P", "Down", "Right", "Right")
+	want := economy.Manifest{economy.GoodAmmunition: 1, economy.GoodProvisions: 2}
+	if gs.dockTown == nil || gs.merchantSel != int(economy.GoodTimber) || gs.hold.Cargo.Manifest() != want || gs.hold.Gold != 38 {
 		t.Fatal("wrong trial opening", gs.hold)
 	}
 	press(gs, "B")
-	if gs.hold.Cargo.Used() != 20 || gs.hold.Gold != 42 || gs.hold.Cargo.Amount(economy.GoodTimber) != 5 {
-		t.Fatal("expected to fill the hold with five timber", gs.hold)
+	if gs.hold.Cargo.Used() != 9 || gs.hold.Gold != 20 || gs.hold.Cargo.Amount(economy.GoodTimber) != 3 {
+		t.Fatal("expected three bundles of timber", gs.hold)
 	}
 }

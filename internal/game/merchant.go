@@ -1,0 +1,211 @@
+package game
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/npc"
+	"pirate-wars/internal/town"
+)
+
+func (gs *GameState) chooseGoods(i int) {
+	if i != gs.merchantSel {
+		gs.merchantQty = 1
+	}
+	gs.merchantSel = i
+}
+
+// Both directions use the same selector. The buttons always give the actual
+// number and price, since the town and the captain seldom own equal amounts.
+func (gs *GameState) orderLimit() int {
+	g := economy.AllGoods[gs.merchantSel]
+	hold, m, gold := gs.hold.Cargo, *gs.dockTown.Market(), gs.spendableGold()
+	have := hold.Amount(g)
+	return max(1, have, economy.BuyFromTown(&m, &hold, &gold, gs.economyCfg, g, hold.Fits(g)))
+}
+
+func (gs *GameState) adjustTrade(delta int) {
+	limit := gs.orderLimit()
+	n := gs.tradeBatchSize()
+	if n < 0 {
+		n = limit
+	}
+	n = min(n, limit)
+	gs.merchantQty = max(1, min(limit, n+delta))
+}
+
+// A deck officer can point to a real buyer. Only use fresh reports for
+// ports the captain may enter, and quote the first unit just as the board does.
+func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
+	if g == economy.GoodProvisions {
+		now := gs.mealsLeft()
+		after := gs.mealsFrom(gs.company.aboardHands(), gs.rations()-sell)
+		if sell > 0 && after == 0 {
+			return fmt.Sprintf("Sell that and we’ll be short of food on %s.", gs.nextStores())
+		}
+		if now == 0 {
+			return fmt.Sprintf("We need %s more by %s.", countRations(gs.rationsFor(1)-gs.rations()), gs.nextStores())
+		}
+		if sell > 0 && after != now {
+			return fmt.Sprintf("If we sell, we’ll have food for %s.", economy.CountMonths(after))
+		}
+		if buy > 0 {
+			fed := gs.mealsFrom(gs.company.aboardHands(), gs.rations()+buy)
+			return fmt.Sprintf("If we buy, we’ll have food for %s.", economy.CountMonths(fed))
+		}
+		return fmt.Sprintf("We can feed %s for %s.", countHands(gs.company.aboardHands()), economy.CountMonths(now))
+	}
+	if g == economy.GoodAmmunition && gs.siege.Port == t.GetID() && gs.siegePending() {
+		return "The fort needs powder, Captain. Sell our ammunition here."
+	}
+	if gs.hold.Cargo.Fits(g) == 0 && sell > 0 {
+		hold := gs.hold.Cargo
+		hold.Remove(g, sell)
+		return fmt.Sprintf("Selling %d brings our hold to %d/%d.", sell, hold.Used(), hold.Capacity())
+	}
+	var best *buyerReport
+	bid := t.Market().BuyPrice(g)
+	if gs.hold.Cargo.Amount(g) > 0 {
+		bid = t.Market().SellPrice(g, gs.economyCfg)
+	}
+	for i := range gs.buyers {
+		r := &gs.buyers[i]
+		if !r.known || gs.newsAge(r.word) >= npc.FreshNews || !slices.Contains(r.word.Goods(), g) {
+			continue
+		}
+		if price := r.market.SellPrice(g, gs.economyCfg); price > bid && !gs.portClosed(gs.towns.GetByID(r.id)) {
+			best, bid = r, price
+		}
+	}
+	if best != nil {
+		return fmt.Sprintf("%s bid %dg for one %s %s.", gs.towns.GetByID(best.id).GetName(), bid, tradeUnit(g), strings.ToLower(gs.newsSpan(best.word)))
+	}
+	if sell > 0 && (g == t.Industry().Demand || g == t.Freight().Demand) {
+		return fmt.Sprintf("They’re asking for %s here, Captain.", g)
+	}
+	switch g {
+	case economy.GoodTimber:
+		return "We can tuck medicine cases between the timbers."
+	case economy.GoodMedicine:
+		return "Heavy cases, but we can fit timber alongside."
+	case economy.GoodAmmunition:
+		return "We can sell powder and still fire our guns."
+	}
+	return "Let’s ask at the tavern for a better price."
+}
+
+func tradeUnit(g economy.Good) string {
+	switch g {
+	case economy.GoodProvisions, economy.GoodRum:
+		return "barrel"
+	case economy.GoodTimber:
+		return "bundle"
+	case economy.GoodCloth, economy.GoodIndigo:
+		return "bale"
+	case economy.GoodMedicine:
+		return "case"
+	case economy.GoodSugar:
+		return "sack"
+	}
+	return "crate"
+}
+
+func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
+	m := t.Market()
+	rows := []overlayRow{{kind: rowTableHeader, height: 26, cols: []tableCol{
+		{x: 56, text: "Goods"}, {x: 212, text: "Local trade"}, {x: 415, text: "In port", right: true}, {x: 519, text: "Aboard", right: true}, {x: 610, text: "Fits", right: true}, {x: 734, text: "Buy each", right: true}, {x: 852, text: "Sell each", right: true},
+	}}}
+	for i, g := range economy.AllGoods {
+		have, stock := gs.hold.Cargo.Amount(g), m.Stock(g)
+		ask := fmt.Sprintf("%dg", m.BuyPrice(g))
+		trade, ink := "", colorTextMuted
+		switch {
+		case stock == 0:
+			trade, ink, ask = "Sold out", colorWarn, "—"
+		case g == t.Industry().Product || g == t.Freight().Product:
+			trade, ink = "Export", colorGood
+		case g == t.Industry().Demand || g == t.Freight().Demand:
+			trade, ink = "In demand", colorHeading
+		}
+		if n := gs.hold.Cargo.Stolen(g); n > 0 {
+			trade, ink = fmt.Sprintf("%d stolen", n), colorWarn
+		}
+		rows = append(rows, overlayRow{kind: rowTableRow, height: 35, icon: cargoIcon(g), striped: i%2 == 1, selected: i == gs.merchantSel, cardAction: func() { gs.chooseGoods(i) }, cols: []tableCol{
+			{x: 56, text: g.Label(), bold: true}, {x: 212, text: trade, color: ink}, {x: 415, text: fmt.Sprint(stock), right: true, mono: true}, {x: 519, text: fmt.Sprint(have), right: true, bold: have > 0, mono: true}, {x: 610, text: fmt.Sprint(gs.hold.Cargo.Fits(g)), color: colorHeading, right: true, mono: true}, {x: 734, text: ask, right: true, mono: true}, {x: 852, text: fmt.Sprintf("%dg", m.SellPrice(g, gs.economyCfg)), right: true, mono: true},
+		}})
+	}
+	good := economy.AllGoods[gs.merchantSel]
+	buy, cost, whyBuy := gs.previewBuyTrade(m, good)
+	sell, gross, whySell := gs.previewSellTrade(m, good)
+	net, _ := gs.debt.split(gross)
+	buyLabel, sellLabel := "Cannot buy", "None aboard"
+	detail := whyBuy
+	if buy > 0 {
+		buyLabel = fmt.Sprintf("Buy %d · %dg (B)", buy, cost)
+		detail = purchaseSpace(gs.hold.Cargo, good, buy)
+	}
+	if sell > 0 {
+		sellLabel = fmt.Sprintf("Sell %d · +%dg (V)", sell, net)
+	} else if gs.hold.Cargo.Amount(good) > 0 {
+		sellLabel = "Cannot sell"
+		detail = whySell
+	}
+	if good == economy.GoodProvisions && gs.stores.Food > 0 {
+		detail += " The galley has " + countRations(gs.stores.Food) + " set aside."
+	}
+	if note := gs.stolenNote(good, sell); note != "" {
+		detail = note
+	}
+	if gs.losesBuyer(good, sell) {
+		if gs.stolenInSale(good, sell) > 0 {
+			detail += " Ends the tavern offer."
+		} else {
+			detail = "Selling this much ends the tavern offer, even if you buy it back."
+		}
+	}
+	if cut := gross - net; cut > 0 {
+		detail += fmt.Sprintf(" %dg to rescue debt.", cut)
+	}
+	voice := gs.company.holder(quartermaster)
+	if voice == nil {
+		voice = gs.company.spokesman()
+	}
+	icon, who := cargoIcon(good), "An old hand"
+	if voice != nil {
+		icon, who = portraitIcon+menuIcon(gs.face(voice.Home+1)), firstName(voice.Name)
+	}
+	comment := gs.marketWord(t, good, buy, sell)
+	n := gs.tradeBatchSize()
+	limit := gs.orderLimit()
+	if n < 0 || n > limit {
+		n = limit
+	}
+	unit := tradeUnit(good)
+	if n != 1 {
+		unit += "s"
+	}
+	quantity := fmt.Sprintf("%d %s", n, unit)
+	if gs.tradeBatchSize() < 0 {
+		quantity = "Maximum"
+	}
+	order := overlayRow{kind: rowCallout, height: 67, icon: icon, text: good.Label() + "   ·   " + quantity, subtext: who + "   “" + comment + "”", buttons: []overlayAction{
+		{label: "One (1)", do: func() { gs.merchantQty = 1 }},
+		{label: "− (←)", minWidth: 69, disabled: n <= 1, do: func() { gs.adjustTrade(-1) }},
+		{label: "+ (→)", minWidth: 69, disabled: n >= limit, do: func() { gs.adjustTrade(1) }},
+		{label: "Max (A)", minWidth: 86, do: func() { gs.merchantQty = -1 }},
+	}}
+	industry, freight := t.Industry(), t.Freight()
+	quay := overlayRow{kind: rowSection, text: fmt.Sprintf("This port produces %s and %s. It needs %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
+	if row, ok := gs.contractRow(); ok {
+		quay.text = row.text + " · " + row.subtext
+	}
+	rows = append(rows, order, overlayRow{height: 22, text: detail}, quay, gs.merchantPassageRow("Choose goods with ↑ and ↓. Press P for provisions. Prices change with each item traded."), overlayRow{buttons: []overlayAction{
+		{label: buyLabel, disabled: buy == 0, disabledReason: whyBuy, style: btnPrimary, minWidth: 205, do: func() { gs.buyGoodAtDock(good) }},
+		{label: sellLabel, disabled: sell == 0, disabledReason: whySell, style: btnSuccess, minWidth: 205, do: func() { gs.sellGoodAtDock(good) }},
+		{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
+		{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
+	}})
+	return overlayScreen{title: "Merchant — " + t.GetName(), rows: rows}
+}

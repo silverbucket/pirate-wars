@@ -9,7 +9,7 @@ import (
 	"pirate-wars/internal/ship"
 )
 
-// Start at the normal berth on chart 42, with enough cash to compare loads.
+// Start with the ordinary purse and berth on seed 42.
 // Replay from the berth even if the runner selects only one frame.
 func cargoShots(base func() *GameState, dir string) []shotSpec {
 	trial := filepath.Join(dir, "career-hold.sav")
@@ -17,8 +17,8 @@ func cargoShots(base func() *GameState, dir string) []shotSpec {
 	market := func(gs *GameState) {
 		if !ready {
 			*gs = *base()
-			gs.hold.Gold = 120
-			press(gs, "Enter", "M", "Down", "2", "B", "Down", "Down", "B")
+
+			press(gs, "Enter", "M", "Down", "B", "P", "Right", "B")
 			if err := gs.saveVoyage(trial); err != nil {
 				panic(err)
 			}
@@ -28,16 +28,19 @@ func cargoShots(base func() *GameState, dir string) []shotSpec {
 		if err := gs.openTrial(trial); err != nil {
 			panic(err)
 		}
-		press(gs, "Enter", "M", "Down", "Down", "Down", "Down", "3")
+		press(gs, "Enter", "M", "P", "Down", "A")
 	}
 	packed := func(gs *GameState) {
 		market(gs)
 		_, buttons := gs.overlayLayout(gs.dockOverlayScreen())
-		clickOn(gs, buttons[2*economy.GoodTimber].rect)
+		clickOn(gs, buttons[len(buttons)-4].rect)
 	}
 	return []shotSpec{
-		{name: "career-hold-market", setup: market},
-		{name: "career-hold-packed", setup: packed},
+		{name: "career-hold-market", setup: func(gs *GameState) { market(gs); press(gs, "1", "Right", "Right") }},
+		{name: "career-hold-food", setup: func(gs *GameState) { market(gs); press(gs, "P", "Right") }},
+		{name: "career-hold-orders", setup: func(gs *GameState) { market(gs); press(gs, "U") }},
+		{name: "career-hold-rum", setup: func(gs *GameState) { market(gs); press(gs, "Up", "Up", "Up", "Up") }},
+		{name: "career-hold-purchase", setup: packed},
 		{name: "career-hold-news", setup: func(gs *GameState) {
 			packed(gs)
 			press(gs, "1", "V", "D")

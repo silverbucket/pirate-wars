@@ -42,7 +42,7 @@ func (gs *GameState) cycleLimit() {
 	gs.stores.Limit = provisionLimits[(i+1)%len(provisionLimits)]
 }
 
-// The clock stops at dock. Compute the route on entry to Supplies and
+// The clock stops at dock. Compute the route on entry to Pay & orders and
 // again at departure in case the captain changed the mark or refitted.
 func (gs *GameState) estimateStores() {
 	gs.storePassage = passageEstimate{}
@@ -55,8 +55,8 @@ func (gs *GameState) estimateStores() {
 }
 
 type provisionQuote struct {
-	target, buy, keep int
-	issue             string
+	target, buy, keep, cost int
+	issue                   string
 }
 
 func (gs *GameState) provisionQuote() provisionQuote {
@@ -82,14 +82,14 @@ func (gs *GameState) provisionQuote() provisionQuote {
 	if u.Limit > 0 {
 		budget = min(budget, u.Limit)
 	}
-	q.buy = min(max(0, q.target-u.Food), maxFood-u.Food, budget/foodPrice)
+	q.buy, q.cost = gs.rationQuote(q.target-gs.rations(), budget)
 	switch {
 	case gs.hold.Gold < q.keep:
 		q.issue = fmt.Sprintf("You’re %dg short for wages.", q.keep-gs.hold.Gold)
-	case q.target > maxFood:
-		q.issue = fmt.Sprintf("You need %d but can only store %d.", q.target, maxFood)
-	case u.Food+q.buy < q.target:
-		q.issue = fmt.Sprintf("Still %d short.", q.target-u.Food-q.buy)
+	case q.target > gs.rations()+gs.rationRoom():
+		q.issue = "There is too little room in the hold."
+	case gs.rations()+q.buy < q.target:
+		q.issue = fmt.Sprintf("We still need %s.", countRations(q.target-gs.rations()-q.buy))
 	}
 	return q
 }
@@ -102,15 +102,9 @@ func (gs *GameState) provisionOnDeparture() {
 	q := gs.provisionQuote()
 	report := ""
 	if q.buy > 0 {
-		cost := q.buy * foodPrice
-		gs.stores.Food += q.buy
-		gs.hold.Gold -= cost
-		report = fmt.Sprintf("%s bought %d rations", gs.company.holder(quartermaster).Name, q.buy)
-		if q.buy == 1 {
-			report = gs.company.holder(quartermaster).Name + " bought 1 ration"
-		}
-		gs.record(logEntry{Event: logEvent(report), Gold: -cost})
-		report += fmt.Sprintf(" for %dg", cost)
+		report = gs.company.holder(quartermaster).Name + " bought " + countRations(q.buy)
+		gs.purchaseRations(q.buy, logEvent(report))
+		report += fmt.Sprintf(" for %dg", q.cost)
 	}
 	if q.issue != "" {
 		if report != "" {
@@ -135,7 +129,7 @@ func (gs *GameState) reserveRow() overlayRow {
 func (gs *GameState) provisionRow() overlayRow {
 	u := gs.stores
 	mode := "off"
-	detail := "Tops up your rations and keeps gold back for wages."
+	detail := "Buy provisions at local prices and keep gold back for wages."
 	switch u.Provision {
 	case 0:
 	case provisionPassage:
@@ -145,12 +139,12 @@ func (gs *GameState) provisionRow() overlayRow {
 	}
 	q := gs.provisionQuote()
 	if q.target > 0 {
-		detail = fmt.Sprintf("Will buy %d for %dg and keep %dg for wages.", q.buy, q.buy*foodPrice, q.keep)
+		detail = fmt.Sprintf("Will buy %d for %dg and keep %dg for wages.", q.buy, q.cost, q.keep)
 	}
 	if q.issue != "" {
 		detail = q.issue
 		if q.buy > 0 {
-			detail = fmt.Sprintf("Will buy %d for %dg. %s", q.buy, q.buy*foodPrice, q.issue)
+			detail = fmt.Sprintf("Will buy %d for %dg. %s", q.buy, q.cost, q.issue)
 		}
 	}
 	if gs.company.holder(quartermaster) == nil && u.Provision == 0 {
@@ -160,11 +154,11 @@ func (gs *GameState) provisionRow() overlayRow {
 	if gs.company.holder(quartermaster) == nil && u.Provision != 0 {
 		targetAction = "Cancel order (Q)"
 	}
-	limit := u.Limit
-	if limit == 0 {
-		limit = maxFood * foodPrice
+	limit := "No spending cap."
+	if u.Limit > 0 {
+		limit = fmt.Sprintf("Limit %dg.", u.Limit)
 	}
-	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Buy food on leaving port: %s (limit %dg)", mode, limit), subtext: detail, buttons: []overlayAction{
+	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Provisioning · %s · %s", mode, limit), subtext: detail, buttons: []overlayAction{
 		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.holder(quartermaster) == nil && u.Provision == 0, disabledReason: "Needs a Quartermaster"},
 		{label: "Change limit (L)", style: btnGhost, do: gs.cycleLimit},
 	}}

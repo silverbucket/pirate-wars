@@ -125,11 +125,11 @@ func (gs *GameState) drawPassages(dst *ebiten.Image, cx int) {
 		drawTextCentered(dst, fmt.Sprintf("%d tiles · %d shallow", e.Steps, e.Shoals), cx, y+56, gfx.FaceMedium(), colorText)
 		food, gold := colorText, colorText
 		need := gs.rationsFor(e.Meals)
-		meals := fmt.Sprintf("Food  %d / %d", need, gs.stores.Food)
+		meals := fmt.Sprintf("Food  %d / %d", need, gs.rations())
 		pay := fmt.Sprintf("Pay  %dg / %dg", e.Wages, gs.hold.Gold)
-		if need > gs.stores.Food {
+		if need > gs.rations() {
 			food = colorDanger
-			meals = fmt.Sprintf("Food short by %d", need-gs.stores.Food)
+			meals = fmt.Sprintf("Food short by %d", need-gs.rations())
 		}
 		if e.Wages > gs.hold.Gold {
 			gold = colorDanger

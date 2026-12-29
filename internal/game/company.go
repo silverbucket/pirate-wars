@@ -273,7 +273,7 @@ func (gs *GameState) baseSailing() sailing.Config {
 	return cfg
 }
 
-// Price a full sample shipment using the same repricing as the merchant.
+// Quote the first unit, as on the merchant’s board.
 // Quotes change as traders arrive. They come from this port's
 // board. Never mutate the live markets or purse.
 func (gs *GameState) tradeAdvice(job courierJob) string {
@@ -284,9 +284,9 @@ func (gs *GameState) tradeAdvice(job courierJob) string {
 	if !gs.quoted(r) {
 		return "No recent prices."
 	}
-	tip, ok := gs.bestLot(*origin.Market(), r)
+	tip, ok := gs.bestLot(*origin.Market(), r, 1)
 	if !ok || tip.bid <= tip.cost {
 		return ""
 	}
-	return fmt.Sprintf("Taking 5 %s should earn about %dg but cuts the letter’s pay.", strings.ToLower(tip.good.Label()), tip.bid-tip.cost)
+	return fmt.Sprintf("The first crate of %s could earn %dg. Cargo cuts the letter’s pay.", strings.ToLower(tip.good.Label()), tip.bid-tip.cost)
 }
