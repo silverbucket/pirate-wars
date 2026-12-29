@@ -209,6 +209,9 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 	}
 
 	rect := noticeRect(msg)
+	if gs.atTownPage(dockPageMenu) {
+		rect = rect.Add(image.Pt(canvas.Width-26-rect.Max.X, 81-rect.Min.Y))
+	}
 	f := gfx.FaceMedium()
 	h := rect.Dy()
 	th := gfx.TextHeightFace(f)

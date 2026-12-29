@@ -23,7 +23,7 @@ func powderCrossing(t *testing.T) *GameState {
 	gs.changeStanding("French", 20)
 	advanceTreaties(gs, 11)
 	gs.clock = economy.ClockAt(12*economy.TicksPerMonth - 1)
-	gs.record(logEntry{Event: "The governors meet tomorrow. Dock and open Flags to choose a side."})
+	gs.record(logEntry{Event: "The governors meet tomorrow. Visit the Port Office (F) to hear both sides."})
 	return gs
 }
 

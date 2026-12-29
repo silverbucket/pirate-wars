@@ -349,6 +349,14 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 
 // drawOverlay paints the atmospheric scrim, framed maritime modal panel, structured rows, and interactive buttons.
 func (gs *GameState) drawOverlay(screen *ebiten.Image) {
+	if gs.atTownPage(dockPageFlags) {
+		gs.drawAudience(screen)
+		return
+	}
+	if gs.atTownPage(dockPageMenu) {
+		gs.drawTown(screen)
+		return
+	}
 	if gs.atQuay() {
 		gs.drawQuay(screen)
 		return

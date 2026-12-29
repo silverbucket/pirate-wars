@@ -179,6 +179,8 @@ type GameState struct {
 	buttons           []button
 	auxTargets        []auxHitTarget
 	dockFocus         dockPage
+	audience          int
+	waterfront        waterfront
 	menuFocus         image.Rectangle
 	focusPointer      image.Point
 	merchantSel       int

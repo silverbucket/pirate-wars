@@ -289,6 +289,9 @@ func (gs *GameState) sideCommands() []button {
 }
 
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
+	if gs.atTownPage(dockPageMenu) || gs.atTownPage(dockPageFlags) {
+		return nil
+	}
 	if views[ViewType].draw != nil {
 		return nil
 	}

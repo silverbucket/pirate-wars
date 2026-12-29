@@ -317,6 +317,9 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	}
 	switch m.dockPage {
 	case dockPageFlags:
+		if m.audienceKey(name) {
+			return true
+		}
 		if name == "P" {
 			m.mediate()
 			return true
@@ -355,40 +358,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageMenu:
-		if name == "W" && m.canMeetCollector() && m.dockTown == m.decidedGate() {
-			m.meetCollector()
-			return true
-		}
-		if name == "O" {
-			m.switchLetter()
-			return true
-		}
-		if m.quayKey(name) {
-			return true
-		}
-		if name != "Up" && name != "Down" && name != "Enter" {
-			return false
-		}
-		var choices []overlayRow
-		current := 0
-		for _, r := range m.dockMenuScreen().rows {
-			if r.selected {
-				current = len(choices)
-			}
-			if r.cardAction != nil {
-				choices = append(choices, r)
-			}
-		}
-		n := len(choices)
-		switch name {
-		case "Up":
-			m.dockFocus = choices[(current+n-1)%n].shop
-		case "Down":
-			m.dockFocus = choices[(current+1)%n].shop
-		case "Enter":
-			choices[current].cardAction()
-		}
-		return true
+		return m.townKey(name)
 	case dockPageInterview:
 		switch name {
 		case "Escape":
