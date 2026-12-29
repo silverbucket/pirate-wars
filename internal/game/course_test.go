@@ -95,7 +95,7 @@ func TestWaypointRoundTripUnlocksNavigation(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	home := gs.adjacentDockTown().GetID()
 	for _, key := range []string{"Enter", "J", "Escape"} {
 		gs.handleKeyPress(key)

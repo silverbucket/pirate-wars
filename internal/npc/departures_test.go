@@ -16,7 +16,7 @@ import (
 func TestStartingFreightComesFromEachPort(t *testing.T) {
 	cfg := economy.DefaultConfig()
 	logger := zap.NewNop().Sugar()
-	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	towns := town.Init(chart, logger, cfg, rand.New(rand.NewPCG(42, 3)))
 	if towns == nil {
 		t.Fatal("missing test chart")
@@ -34,7 +34,7 @@ func TestStartingFreightComesFromEachPort(t *testing.T) {
 	var ids ship.Counter
 	occupied := map[common.Coordinates]bool{chart.ReserveDeepWaterSpawn(): true}
 	ships := Init(towns, chart, logger, cfg, rand.New(rand.NewPCG(42, 4)), &ids).GetList()
-	if len(ships) != 56 {
+	if len(ships) != common.WideSea.Traders {
 		t.Fatalf("got %d ships", len(ships))
 	}
 	for i, n := range ships {
@@ -64,7 +64,7 @@ func TestStartingFreightComesFromEachPort(t *testing.T) {
 
 func TestNearestPassageUsesWaterAndBreaksTiesByID(t *testing.T) {
 	cfg := economy.DefaultConfig()
-	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(1, 2)))
+	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(1, 2)), common.WideSea)
 	// A one-tile channel. A third buyer two tiles south is across dry land.
 	for x := 8; x <= 22; x++ {
 		for y := 8; y <= 14; y++ {

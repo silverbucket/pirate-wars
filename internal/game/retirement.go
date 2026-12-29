@@ -55,7 +55,7 @@ func (gs *GameState) nextCareer(same bool) {
 		return
 	}
 	if same {
-		gs.replaceVoyage(newVoyage(gs.logger, gs.seed))
+		gs.replaceVoyage(voyageOn(gs.logger, gs.seed, gs.world.Sea(), &gs.chartSeed))
 	} else {
 		gs.replaceVoyage(initGameState(gs.logger, gs.settings.Met...))
 	}
@@ -103,7 +103,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   SEED %d", c.Profile.Background, gs.seed)},
-		{kind: rowCallout, height: 92, icon: gs.captainFace(), text: c.Captain, subtext: fmt.Sprintf("Captain (you)   ·   Age %d   ·   %s", gs.captainAge(), gs.ambitionStatus()), detail: fmt.Sprintf("Letters %d · Favors %d · Infamy %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.survey.coverage())},
+		{kind: rowCallout, height: 92, icon: gs.captainFace(), text: c.Captain, subtext: fmt.Sprintf("Captain (you)   ·   Age %d   ·   %s", gs.captainAge(), gs.ambitionStatus()), detail: fmt.Sprintf("Letters %d · Favors %d · Infamy %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.surveyCoverage())},
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "BANKED", value: fmt.Sprintf("%dg", gs.banked)},

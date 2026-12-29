@@ -475,7 +475,7 @@ func (gs *GameState) missionReport() []overlayRow {
 	} else if f.Mission == followMission {
 		rows = append(rows, overlayRow{kind: rowCallout, icon: shipIcon, text: fmt.Sprintf("Convoy · %d goods · Cost %dg", f.Units, expenses), subtext: "No longer following you. Unload when the officer rejoins."})
 	} else if f.Mission == surveyMission {
-		detail := "Mapping the passage · " + gs.survey.coverage()
+		detail := "Mapping the passage · " + gs.surveyCoverage()
 		switch {
 		case f.Delivered && f.Mapped > 0:
 			detail = "Survey complete. The sloop captain earned 1 XP."

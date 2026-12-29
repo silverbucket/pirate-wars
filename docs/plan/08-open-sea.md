@@ -157,7 +157,7 @@ A port with old or no news of a place asks for news: the letter to it pays the 1
 
 ### OS-5 · Pirates, plural
 
-Three pirates, each with a name, a water of their own and one way of doing business you can learn.
+Three pirates, each with a name, a water of their own and one way of doing business you can learn. [The wide sea](evidence/wide-sea.md) has five: another in pirate waters and another in the trade lanes.
 
 | Pirate | Waters | Way of working | How to deal with them |
 | --- | --- | --- | --- |

@@ -87,7 +87,9 @@ func TestContractDeadlineAndDeliveryAcrossReload(t *testing.T) {
 }
 
 func TestLegacyContractKeepsOriginalDemand(t *testing.T) {
-	gs := crewVoyage(t, 1)
+	keepView(t)
+	ViewType = world.ViewTypeMainMap
+	gs := oldSea(42)
 	gs.handleKeyPress("Enter")
 	gs.takeLetter()
 	gs.closeDock()

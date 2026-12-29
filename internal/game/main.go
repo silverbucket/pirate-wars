@@ -91,7 +91,7 @@ type GameState struct {
 	pickIndex      int
 	memorialIndex  int
 	storyPage      int
-	recruits       [common.TotalTowns]officer
+	recruits       []officer // One waits in each port, in port order.
 	faces          []int
 	portraits      map[int]int
 	stores         upkeep
@@ -223,7 +223,12 @@ func initGameState(logger *zap.SugaredLogger, met ...int) *GameState {
 }
 
 func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
-	gs := voyageChart(logger, seed, nil)
+	return voyageOn(logger, seed, common.WideSea, nil)
+}
+
+// voyageOn can also put the seed's people and weather on another seed's chart.
+func voyageOn(logger *zap.SugaredLogger, seed uint64, sea common.Sea, chart *uint64) *GameState {
+	gs := voyageChart(logger, seed, sea, chart)
 	id := gs.shipIDs.Next()
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing, id)
 	gs.startingBerth = gs.player.GetPos()
@@ -236,7 +241,7 @@ func newVoyage(logger *zap.SugaredLogger, seed uint64) *GameState {
 
 // Restore builds the chart without rolling a new set of ships or reserving
 // their starting tiles. The save supplies every ship still afloat.
-func voyageChart(logger *zap.SugaredLogger, seed uint64, resolved *uint64) *GameState {
+func voyageChart(logger *zap.SugaredLogger, seed uint64, sea common.Sea, resolved *uint64) *GameState {
 	windSource, traderSource := rand.NewPCG(seed, 1), rand.NewPCG(seed, 4)
 	sailingCfg := sailing.LoadConfig(gameConfigPath("sailing.cfg"))
 	economyCfg := economy.LoadConfig(gameConfigPath("economy.cfg"))
@@ -255,14 +260,14 @@ func voyageChart(logger *zap.SugaredLogger, seed uint64, resolved *uint64) *Game
 	gs.slowDown()
 	gs.purse = economyCfg.StartingGold
 	gs.faces = dealFaces(seed)
-	gs.company, gs.recruits = generateCompany(seed, gs.faces)
+	gs.company, gs.recruits = generateCompany(seed, gs.faces, sea.Ports)
 	gs.stores = upkeep{Food: 4, Morale: 75}
 	gs.logger = logger
 	if resolved == nil {
-		gs.world, gs.towns = openChart(gs.logger, seed, economyCfg)
+		gs.world, gs.towns = openChart(gs.logger, seed, sea, economyCfg)
 		gs.chartSeed = lastChart.resolved
 	} else {
-		gs.world, gs.towns = openResolvedChart(gs.logger, *resolved, economyCfg)
+		gs.world, gs.towns = openResolvedChart(gs.logger, *resolved, sea, economyCfg)
 		if gs.world == nil {
 			return nil
 		}
@@ -674,7 +679,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	if port := gs.chartPortAt(image.Pt(ebiten.CursorPosition())); port != nil {
 		drawTextCentered(screen, port.GetName()+"   ·   "+bearingTo(gs.player.GetPos(), port), headerRect.Min.X+w/2, topY+12, gfx.FaceHeading(), colorText)
 	} else {
-		drawTextCentered(screen, gs.survey.coverage()+"   ·   Sail to survey shaded waters", headerRect.Min.X+w/2+28, topY+12, gfx.FaceSmall(), colorText)
+		drawTextCentered(screen, gs.surveyCoverage()+"   ·   Sail to survey shaded waters", headerRect.Min.X+w/2+28, topY+12, gfx.FaceSmall(), colorText)
 	}
 	// Compact North pointer inside top-right of the header bar.
 	ncx := float32(headerRect.Max.X - 24)
@@ -701,7 +706,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	cw, ch := gs.world.MinimapCellSize()
 	cw, ch = cw*float32(scale), ch*float32(scale)
 	project := func(pos common.Coordinates) image.Point {
-		return chartPoint(mapRect, pos)
+		return gs.chartPoint(mapRect, pos)
 	}
 
 	gs.drawSquall(screen, mapRect)
@@ -721,7 +726,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 
 	// On-screen viewport frame with comfortable minimum footprint so the cyan
 	// frame stays clearly separated around the white directional ship chevron.
-	vpr := window.GetViewportRegion(gs.player.GetPos())
+	vpr := window.GetViewportRegion(gs.player.GetPos(), gs.world.Sea().Side)
 	vpRect := image.Rect(
 		originX+int(float32(vpr.X)*cw),
 		mapY+int(float32(vpr.Y)*ch),

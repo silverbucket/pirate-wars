@@ -43,7 +43,7 @@ func TestStrongboxLeadsToCoastalSurvey(t *testing.T) {
 	if l == nil || gs.world.GetPositionType(l.pos) != common.TerrainTypeBeach {
 		t.Fatal("missing coastal light")
 	}
-	point := chartPoint(gs.chartWaterBounds(), l.pos)
+	point := gs.chartPoint(gs.chartWaterBounds(), l.pos)
 	if !gs.tapChart(point) || len(gs.course.Points) == 0 {
 		t.Fatal("marker did not plot approach")
 	}

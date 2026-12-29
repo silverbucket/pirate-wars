@@ -6,15 +6,13 @@ import (
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/world"
-
-	"go.uber.org/zap"
 )
 
 func merchantVisit(t *testing.T, seed uint64, keys ...string) *GameState {
 	t.Helper()
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), seed)
+	gs := oldSea(seed)
 	gs.company.Officers[0].XP = 1
 	gs.handleKeyPress("Enter")
 	for _, k := range keys {

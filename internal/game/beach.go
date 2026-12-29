@@ -362,7 +362,7 @@ func (gs *GameState) plotBeach(at common.Coordinates, pixel *image.Point) bool {
 		if at == p {
 			return true
 		}
-		return pixel != nil && pixel.Sub(chartPoint(gs.chartWaterBounds(), p)).In(image.Rect(-7, -7, 8, 8))
+		return pixel != nil && pixel.Sub(gs.chartPoint(gs.chartWaterBounds(), p)).In(image.Rect(-7, -7, 8, 8))
 	}
 	if t := gs.tavern; t != nil && hit(t.Site) {
 		gs.plotApproach(t.Site, t.Village.Name())
@@ -386,7 +386,7 @@ func (gs *GameState) drawBeachMark(dst *ebiten.Image, chart image.Rectangle) {
 	if !ok {
 		return
 	}
-	p := chartPoint(chart, at)
+	p := gs.chartPoint(chart, at)
 	if chart.Empty() {
 		cx, cy := gs.world.LastCamera()
 		cell := float64(window.CellSize)
@@ -398,7 +398,7 @@ func (gs *GameState) drawBeachMark(dst *ebiten.Image, chart image.Rectangle) {
 	w := gfx.TextWidthFace(label, gfx.FaceSmall())/2 + 9
 	x := max(dst.Bounds().Min.X+w, min(dst.Bounds().Max.X-w, p.X))
 	top := p.Y - 41
-	if !chart.Empty() && chartPoint(chart, gs.player.GetPos()).Y < p.Y { // keep your own ship in sight
+	if !chart.Empty() && gs.chartPoint(chart, gs.player.GetPos()).Y < p.Y { // keep your own ship in sight
 		top = p.Y + 16
 	}
 	fillRoundedRect(dst, image.Rect(x-w, top, x+w, top+25), 5, colorBgDeep)

@@ -26,20 +26,20 @@ type seededChart struct {
 var lastChart *seededChart
 
 // openChart returns a private copy of the seed's world and towns.
-func openChart(logger *zap.SugaredLogger, seed uint64, cfg economy.Config) (*world.MapView, *town.Towns) {
-	if lastChart != nil && lastChart.seed == seed && lastChart.economy == cfg {
+func openChart(logger *zap.SugaredLogger, seed uint64, sea common.Sea, cfg economy.Config) (*world.MapView, *town.Towns) {
+	if lastChart != nil && lastChart.seed == seed && lastChart.world.Sea() == sea && lastChart.economy == cfg {
 		return lastChart.clone()
 	}
 	// Retry eight times with a fixed odd stride, then use the reference
 	// chart. The voyage seed still governs wind, people and traffic.
 	const stride uint64 = 0x9e3779b97f4a7c15
 	for attempt := range 9 {
-		if w, ports := openResolvedChart(logger, seed+uint64(attempt)*stride, cfg); w != nil {
+		if w, ports := openResolvedChart(logger, seed+uint64(attempt)*stride, sea, cfg); w != nil {
 			lastChart.seed = seed
 			return w, ports
 		}
 	}
-	w, ports := openResolvedChart(logger, 42, cfg)
+	w, ports := openResolvedChart(logger, 42, sea, cfg)
 	if w != nil {
 		lastChart.seed = seed
 	}
@@ -47,12 +47,12 @@ func openChart(logger *zap.SugaredLogger, seed uint64, cfg economy.Config) (*wor
 }
 
 // Restoring a saved chart never substitutes a different sea.
-func openResolvedChart(logger *zap.SugaredLogger, resolved uint64, cfg economy.Config) (*world.MapView, *town.Towns) {
-	if lastChart == nil || lastChart.resolved != resolved || lastChart.economy != cfg {
+func openResolvedChart(logger *zap.SugaredLogger, resolved uint64, sea common.Sea, cfg economy.Config) (*world.MapView, *town.Towns) {
+	if lastChart == nil || lastChart.resolved != resolved || lastChart.world.Sea() != sea || lastChart.economy != cfg {
 		lastChart = nil
 		spawn := rand.NewPCG(resolved, 2)
-		chart := world.Init(logger, rand.New(spawn))
-		if !chart.HasDeepSpawns(common.TotalNpcs + 1) {
+		chart := world.Init(logger, rand.New(spawn), sea)
+		if !chart.HasDeepSpawns(sea.Traders + 1) {
 			return nil, nil
 		}
 		towns := town.Init(chart, logger, cfg, rand.New(rand.NewPCG(resolved, 3)))

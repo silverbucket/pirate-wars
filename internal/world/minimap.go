@@ -13,8 +13,8 @@ import (
 // generateMinimapImage rasterises the whole world once, at world init.
 func (world *MapView) generateMinimapImage() {
 	world.logger.Info("Generating minimap")
-	cols := common.WorldCols
-	rows := common.WorldRows
+	cols := world.sea.Side
+	rows := world.sea.Side
 	cellWidth := float32(window.MiniMapArea.Width) / float32(cols)
 	cellHeight := float32(window.MiniMapArea.Height) / float32(rows)
 
@@ -50,14 +50,14 @@ func (world *MapView) MinimapBase() *image.RGBA {
 // MinimapCellSize returns the minimap pixels per world cell, so callers can place
 // markers and the viewport outline in the same space as the raster.
 func (world *MapView) MinimapCellSize() (float32, float32) {
-	return float32(window.MiniMapArea.Width) / float32(common.WorldCols),
-		float32(window.MiniMapArea.Height) / float32(common.WorldRows)
+	return float32(window.MiniMapArea.Width) / float32(world.sea.Side),
+		float32(window.MiniMapArea.Height) / float32(world.sea.Side)
 }
 
 // MinimapImage renders the whole-world minimap with player and town markers.
 func (world *MapView) MinimapImage(pos common.Coordinates, entities entities.ViewableEntities) *image.RGBA {
-	cols := common.WorldCols
-	rows := common.WorldRows
+	cols := world.sea.Side
+	rows := world.sea.Side
 
 	// Create a copy of the base image
 	img := image.NewRGBA(world.minimap.Rect)

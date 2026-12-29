@@ -103,7 +103,7 @@ func TestSloopNeedsACaptain(t *testing.T) {
 	if v.sloopCaptain() != nil || v.dispatchReason() == "" {
 		t.Fatal("chose a captain for the player")
 	}
-	for _, bad := range []int{-1, lastHeroID + 2} {
+	for _, bad := range []int{-1, gs.company.lastHero() + 2} {
 		save.Fleet.Captain = bad
 		if _, err := save.restore(gs.logger); err == nil {
 			t.Fatal("accepted an unknown captain")
@@ -284,7 +284,7 @@ func TestTripChart(t *testing.T) {
 	gs, keys := quayside(t)
 	keys("N", "B", "O")
 	want := len(gs.order.ports) - 1
-	at := chartPoint(quayTrip, gs.order.ports[want].Port.GetPos())
+	at := gs.chartPoint(quayTrip, gs.order.ports[want].Port.GetPos())
 	gs.tap(at.X, at.Y)
 	if gs.order.index != want {
 		t.Fatalf("chose port %d, want %d", gs.order.index, want)

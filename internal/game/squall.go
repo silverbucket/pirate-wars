@@ -13,7 +13,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// Each squall crosses the chart from west to east over four months.
+// Each squall crosses the chart from west to east over four months, or five on
+// the wide sea to keep the same pace.
 // The track depends only on the seed and clock, preserving wind and trade.
 const (
 	squallRadius      = 32
@@ -21,12 +22,16 @@ const (
 )
 
 func (gs *GameState) squallCenter() common.Coordinates {
+	side := gs.world.Sea().Side
 	period := 4 * economy.TicksPerMonth
+	if side > common.SmallSea.Side {
+		period = 5 * economy.TicksPerMonth
+	}
 	tick := gs.clock.CurrentTick()
 	const margin = squallRadius + 16
 	return common.Coordinates{
-		X: (tick%period)*(common.WorldCols+2*margin)/period - margin,
-		Y: margin + int((gs.seed*137+uint64(tick/period)*283)%uint64(common.WorldRows-2*margin)),
+		X: (tick%period)*(side+2*margin)/period - margin,
+		Y: margin + int((gs.seed*137+uint64(tick/period)*283)%uint64(side-2*margin)),
 	}
 }
 
@@ -85,8 +90,8 @@ func (gs *GameState) squallTick(warned bool) {
 }
 
 func (gs *GameState) drawSquall(dst *ebiten.Image, bounds image.Rectangle) {
-	at := chartPoint(bounds, gs.squallCenter())
-	r := float32(squallRadius*bounds.Dx()) / float32(common.WorldCols)
+	at := gs.chartPoint(bounds, gs.squallCenter())
+	r := float32(squallRadius*bounds.Dx()) / float32(gs.world.Sea().Side)
 	x, y := float32(at.X), float32(at.Y)
 	if at.X+int(r) < bounds.Min.X || at.X-int(r) >= bounds.Max.X {
 		return

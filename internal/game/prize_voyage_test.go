@@ -3,6 +3,7 @@ package game
 import (
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/world"
 
@@ -16,7 +17,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	logger := zap.NewNop().Sugar()
-	gs := newVoyage(logger, 42)
+	gs := voyageOn(logger, 42, common.SmallSea, nil)
 	gs.company.Hands = 11
 	keys := func(list ...string) {
 		for _, key := range list {

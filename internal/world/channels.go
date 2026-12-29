@@ -19,7 +19,7 @@ func (world *MapView) connectSeas() {
 			first := len(water)
 			water = world.floodWater(water, start, &seen)
 			sea := water[first:]
-			if len(sea) < minSeaTiles && !touchesEdge(sea) {
+			if len(sea) < minSeaTiles && !world.touchesEdge(sea) {
 				continue
 			}
 			seas = append(seas, sea)
@@ -64,9 +64,9 @@ func (world *MapView) floodWater(queue []common.Coordinates, start common.Coordi
 	return queue
 }
 
-func touchesEdge(sea []common.Coordinates) bool {
+func (world *MapView) touchesEdge(sea []common.Coordinates) bool {
 	for _, p := range sea {
-		if p.X == 0 || p.Y == 0 || p.X == common.WorldRows-1 || p.Y == common.WorldCols-1 {
+		if p.X == 0 || p.Y == 0 || p.X == world.sea.Side-1 || p.Y == world.sea.Side-1 {
 			return true
 		}
 	}
@@ -95,7 +95,7 @@ func (back *channelSearch) connect(world *MapView, sea []common.Coordinates) {
 		p := queue[i]
 		for j, d := range dirs {
 			q := common.AddDirection(p, d)
-			if !common.Inbounds(q) || back[q.X][q.Y] != 0 {
+			if max(q.X, q.Y) >= world.sea.Side || !common.Inbounds(q) || back[q.X][q.Y] != 0 {
 				continue
 			}
 			if world.InOcean(q) {

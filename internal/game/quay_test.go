@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/world"
@@ -119,6 +120,9 @@ func TestFirstVoyage(t *testing.T) {
 			if tc.toast {
 				reward--
 			}
+			if w, at := gs.firstWreck(), gs.player.GetPos(); w.pos.X-at.X < 20 || max(w.pos.Y-at.Y, at.Y-w.pos.Y) > 5 {
+				t.Fatalf("Hailey says the wreck lies a week east of %v, not %v", at, w.pos)
+			}
 			if gs.scene.Kind != wordScene {
 				t.Fatal("Hailey said nothing")
 			}
@@ -163,6 +167,9 @@ func TestFirstVoyage(t *testing.T) {
 			p.answer("1")
 			p.sail()
 			p.keys("Enter")
+			if tick := gs.clock.CurrentTick(); tick > 120 {
+				t.Fatalf("the first voyage took %d ticks", tick)
+			}
 			if gs.company.Deliveries != 1 || gs.hold.Gold != tc.gold+reward {
 				t.Fatalf("deliveries %d, purse %d", gs.company.Deliveries, gs.hold.Gold)
 			}
@@ -282,7 +289,7 @@ func TestMoreShowsTheWholeDock(t *testing.T) {
 	if gs.shortQuay() {
 		t.Fatal("More did nothing")
 	}
-	full := newVoyage(zap.NewNop().Sugar(), firstQuaySeed)
+	full := voyageOn(zap.NewNop().Sugar(), firstQuaySeed, common.WideSea, &firstQuayChart)
 	ViewType = world.ViewTypeMainMap
 	full.handleKeyPress("Enter")
 	has := map[dockPage]bool{}

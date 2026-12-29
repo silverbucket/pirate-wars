@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.uber.org/zap"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/world"
@@ -14,7 +13,7 @@ func signedCrossing(t *testing.T, seed uint64) *GameState {
 	t.Helper()
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), seed)
+	gs := oldSea(seed)
 	gs.company.Officers[0].XP = 1
 	for _, key := range []string{"Enter", "J", "Escape"} {
 		gs.handleKeyPress(key)

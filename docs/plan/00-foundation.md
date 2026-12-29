@@ -29,6 +29,7 @@ These came from the owner directly. Don't reverse them without asking.
 | D15 | The sea must not feel paired between two ports. Traders roam, letters lead somewhere new, and there is more than one pirate. |
 | D16 | Prices reach a port on the ships that saw them, and reports go stale. Always say whether a price is for buying or selling. |
 | D17 | You can found one village per career. It has no income and no management screen. You choose the flag it flies: a nation's, pirate or none. See [10](10-beach-village.md). |
+| D18 | 16 ports felt too few and the map too small. Aim for about 30 ports on a larger sea. See [the wide sea](evidence/wide-sea.md). |
 
 ## Proposals the owner has seen but not confirmed
 
@@ -106,7 +107,7 @@ Starting values for design and tests. They're deliberately round and nobody has 
 
 **Callings:** trader, pirate, hunter, renown seeker, privateer, smuggler, navy.
 
-**World.** Start with 280×280 tiles and 16 ports in three kinds of water: home waters, trade lanes, pirate waters.
+**World.** 384×384 tiles and 30 ports in three kinds of water: 7 ports in home waters, 16 in the trade lanes and 7 in pirate waters. Careers begun on the 280×280 sea with 16 ports keep it.
 
 ## Who owns what
 

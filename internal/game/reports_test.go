@@ -175,3 +175,30 @@ func TestWitnessNeedsClearSightAndLatestPost(t *testing.T) {
 		t.Fatal("older post masked a demand still at sea")
 	}
 }
+
+// Each port has a bit in a report. News that has been everywhere must still load.
+func TestMailFromEveryPortSurvivesReload(t *testing.T) {
+	gs := postCrossing(t)
+	press(gs, "H", "D", "Escape")
+	var carrier string
+	for id := range gs.mail.Reports[0].Carriers {
+		carrier = id
+	}
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		if i == len(ports)-1 { // Reload before the last port hears, then after.
+			next, err := gs.snapshot().restore(gs.logger)
+			if err != nil {
+				t.Fatal("news lost before the last port:", err)
+			}
+			gs = next
+		}
+		gs.exchangeMail([]npc.PortCall{{Ship: carrier, Port: ports[i].GetID()}})
+	}
+	if got := len(gs.mail.Reports[0].Receipts); got != len(ports) {
+		t.Fatalf("%d of %d ports heard", got, len(ports))
+	}
+	if _, err := gs.snapshot().restore(gs.logger); err != nil {
+		t.Fatal("news from every port did not reload:", err)
+	}
+}

@@ -14,17 +14,17 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestThreePirateStretches(t *testing.T) {
+func TestPirateStretches(t *testing.T) {
 	lanes := 0
 	for seed := range uint64(40) {
 		gs := newVoyage(zap.NewNop().Sugar(), seed)
-		if len(gs.pirates) != 3 {
+		if len(gs.pirates) != 5 {
 			t.Fatalf("seed %d: %d pirates", seed, len(gs.pirates))
 		}
 		names, ports := map[string]bool{}, map[string]bool{}
 		for i, p := range gs.pirates {
 			names[p.Ship.GetName()] = true
-			if p.Stretch != i || p.Way != []pirateWay{takesHalf, boardsOnHail, prefersWeak}[i] || p.Ship.GetName() == "Silas Crane" != (i == busiestLane) {
+			if p.Stretch != i || i < 3 && p.Way != []pirateWay{takesHalf, boardsOnHail, prefersWeak}[i] || p.Ship.GetName() == "Silas Crane" != (i == busiestLane) {
 				t.Fatalf("seed %d: wrong opening pirate %+v", seed, p)
 			}
 			for _, id := range p.Ports {
@@ -32,15 +32,15 @@ func TestThreePirateStretches(t *testing.T) {
 				if gs.zoneAt(gs.towns.GetByID(id).GetPos()) == homeWaters {
 					t.Fatalf("seed %d: %s hunts a home port", seed, p.Ship.GetName())
 				}
-				if i == farWaters && gs.zoneAt(gs.towns.GetByID(id).GetPos()) != pirateWaters {
+				if (i == farWaters || i == secondFar) && gs.zoneAt(gs.towns.GetByID(id).GetPos()) != pirateWaters {
 					t.Fatalf("seed %d: far pirate left pirate waters", seed)
 				}
 			}
 		}
-		if len(names) != 3 {
+		if len(names) != 5 {
 			t.Fatalf("seed %d: shared name", seed)
 		}
-		if len(ports) == 6 {
+		if len(ports) == 10 {
 			lanes++
 		}
 	}
@@ -49,7 +49,7 @@ func TestThreePirateStretches(t *testing.T) {
 	}
 }
 
-// Bring all three within reach of the same loaded ship.
+// Bring them all within reach of the same loaded ship.
 func threePirates(t *testing.T) *GameState {
 	gs := newVoyageAtSea(t)
 	for i, p := range gs.pirates {
@@ -141,7 +141,7 @@ func TestPirateSuccession(t *testing.T) {
 	beaten, lane := gs.pirate.Ship.GetName(), gs.pirate.Ports
 	slices.Sort(lane[:])
 	gs.settlePirate(rules.Sunk)
-	if len(gs.pirates) != 2 || len(gs.quiet) != 1 || gs.pirateNamed(gs.pirates[0].Ship.GetID()) == nil {
+	if len(gs.pirates) != 4 || len(gs.quiet) != 1 || gs.pirateNamed(gs.pirates[0].Ship.GetID()) == nil {
 		t.Fatal("beat the wrong pirate")
 	}
 	due := gs.quiet[0].Due
@@ -154,16 +154,16 @@ func TestPirateSuccession(t *testing.T) {
 	}
 	gs.clock = economy.ClockAt(due - 1)
 	gs.succeedPirates()
-	if len(gs.pirates) != 2 {
+	if len(gs.pirates) != 4 {
 		t.Fatal("successor came early")
 	}
 	next, err := gs.snapshot().restore(gs.logger)
-	if err != nil || len(next.pirates) != 2 || !slices.Equal(next.quiet, gs.quiet) {
+	if err != nil || len(next.pirates) != 4 || !slices.Equal(next.quiet, gs.quiet) {
 		t.Fatal("quiet water lost on reload", err)
 	}
 	next.clock.Tick()
 	next.succeedPirates()
-	if len(next.pirates) != 3 || len(next.quiet) != 0 {
+	if len(next.pirates) != 5 || len(next.quiet) != 0 {
 		t.Fatal("no successor after six months")
 	}
 	p := next.pirates[2]
@@ -179,7 +179,7 @@ func TestPirateSuccession(t *testing.T) {
 		t.Fatal("taverns silent about the successor", talk)
 	}
 	again, err := next.snapshot().restore(next.logger)
-	if err != nil || len(again.pirates) != 3 || again.pirateCount != 4 || again.pirates[2].Ship.GetName() != p.Ship.GetName() {
+	if err != nil || len(again.pirates) != 5 || again.pirateCount != 6 || again.pirates[2].Ship.GetName() != p.Ship.GetName() {
 		t.Fatal("successor lost on reload", err)
 	}
 }
@@ -193,7 +193,7 @@ func TestPiratesActInTheSameOrderAfterReload(t *testing.T) {
 	gs.clock = economy.ClockAt(gs.quiet[0].Due)
 	gs.succeedPirates()
 	next, err := gs.snapshot().restore(gs.logger)
-	if err != nil || len(gs.pirates) != 3 {
+	if err != nil || len(gs.pirates) != 5 {
 		t.Fatal("no successor", err)
 	}
 	for i, p := range gs.pirates {
@@ -245,8 +245,11 @@ func TestOlderTollInHomeWaters(t *testing.T) {
 	}
 }
 
-func TestOlderCareersMeetThree(t *testing.T) {
-	gs := newVoyageAtSea(t)
+func TestOlderCareersMeetTheOthers(t *testing.T) {
+	keepView(t)
+	ViewType = world.ViewTypeMainMap
+	gs := oldSea(2)
+	gs.player.SetPos(at(60, 30))
 	onlyPirate(gs, gs.pirates[busiestLane])
 	crane := gs.pirate.Ship.GetPos()
 	old := gs.snapshot()

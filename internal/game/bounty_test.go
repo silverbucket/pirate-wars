@@ -14,7 +14,7 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	berthAtFlag(t, gs, "English")
 	other := stageTrader(t, gs, 11)
 	quarry := stageTrader(t, gs, 14)

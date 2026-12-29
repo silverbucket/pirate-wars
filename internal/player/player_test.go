@@ -15,9 +15,9 @@ import (
 // The final fallback must provide a dock and an escape for every wind.
 func TestFallbackDeparture(t *testing.T) {
 	logger := zap.NewNop().Sugar()
-	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	ports := town.Init(chart, logger, economy.DefaultConfig(), rand.New(rand.NewPCG(42, 3)))
-	if ports == nil || !chart.HasDeepSpawns(common.TotalNpcs+1) {
+	if ports == nil || !chart.HasDeepSpawns(common.WideSea.Traders+1) {
 		t.Fatal("fallback cannot place fleet")
 	}
 	for wind := common.FacingN; wind <= common.FacingNW; wind++ {

@@ -23,6 +23,12 @@ var chartKey = map[rune]common.TerrainType{
 	'#': common.TerrainTypeRock,
 }
 
+// oldSea opens a voyage on chart 3, which careers under way still sail. Use it
+// for a passage scripted around one coast. Everything else belongs on newVoyage.
+func oldSea(seed uint64) *GameState {
+	return voyageOn(zap.NewNop().Sugar(), seed, common.SmallSea, nil)
+}
+
 // testChart opens a voyage on a drawn chart instead of a generated one. The top
 // left character is tile (0,0) and everything outside the drawing is rock.
 //
@@ -33,7 +39,7 @@ var chartKey = map[rune]common.TerrainType{
 // first two ports, so moving them needs two. The sea has no wrecks.
 func testChart(t testing.TB, rows ...string) *GameState {
 	t.Helper()
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	gs.pirate, gs.pirates, gs.zones = nil, nil, nil // The drawing supplies all traffic and replaces the coast.
 	for x := range common.WorldRows {
 		for y := range common.WorldCols {
@@ -122,12 +128,13 @@ func findShip(t testing.TB, gs *GameState, want string, ok func(*npc.Npc) bool) 
 // traders' starting tiles and routes.
 func chartHash(gs *GameState) string {
 	h := sha256.New()
-	for x := range common.WorldRows {
-		var row [common.WorldCols]byte
+	side := gs.world.Sea().Side
+	for x := range side {
+		row := make([]byte, side)
 		for y := range row {
 			row[y] = byte(gs.world.GetPositionType(at(x, y)))
 		}
-		h.Write(row[:])
+		h.Write(row)
 	}
 	for _, p := range gs.towns.GetTowns() {
 		fmt.Fprintln(h, p.GetID(), p.GetName(), p.GetPositions())

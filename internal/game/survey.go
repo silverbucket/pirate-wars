@@ -9,7 +9,8 @@ import (
 	"pirate-wars/internal/common"
 )
 
-// Four-tile squares keep the entire survey under 1 KB per voyage.
+// Four-tile squares keep the entire survey near 1 KB per voyage. It has room
+// for the widest sea, and a save holds only the squares its own chart has.
 const (
 	sightRadius = 5
 	surveySize  = 4
@@ -31,8 +32,9 @@ func (gs *GameState) surveyAround(pos common.Coordinates) {
 func (gs *GameState) surveyRadius(pos common.Coordinates, radius int) int {
 	added := 0
 	cx, cy := pos.X/surveySize, pos.Y/surveySize
-	for y := max(0, cy-radius); y <= min(surveyRows-1, cy+radius); y++ {
-		for x := max(0, cx-radius); x <= min(surveyCols-1, cx+radius); x++ {
+	last := gs.world.Sea().Side/surveySize - 1
+	for y := max(0, cy-radius); y <= min(last, cy+radius); y++ {
+		for x := max(0, cx-radius); x <= min(last, cx+radius); x++ {
 			if (x-cx)*(x-cx)+(y-cy)*(y-cy) > radius*radius {
 				continue
 			}
@@ -56,8 +58,36 @@ func (s *survey) squares() int {
 	return n
 }
 
-func (s *survey) coverage() string {
-	return fmt.Sprintf("%.1f%% charted", 100*float64(s.squares())/float64(surveyCols*surveyRows))
+// pack lists the squares of a chart this wide, in the order saves keep them.
+func (s *survey) pack(side int) []byte {
+	cols := side / surveySize
+	out := make([]byte, (cols*cols+7)/8)
+	for i := range cols * cols {
+		if s.charted(common.Coordinates{X: i % cols * surveySize, Y: i / cols * surveySize}) {
+			out[i/8] |= 1 << (i % 8)
+		}
+	}
+	return out
+}
+
+// unpack adds saved squares. It reports whether they fit a chart this wide.
+func (s *survey) unpack(side int, saved []byte) bool {
+	cols := side / surveySize
+	if len(saved) != (cols*cols+7)/8 {
+		return false
+	}
+	for i := range cols * cols {
+		if saved[i/8]&(1<<(i%8)) != 0 {
+			at := i/cols*surveyCols + i%cols
+			s[at/8] |= 1 << (at % 8)
+		}
+	}
+	return true
+}
+
+func (gs *GameState) surveyCoverage() string {
+	cols := gs.world.Sea().Side / surveySize
+	return fmt.Sprintf("%.1f%% charted", 100*float64(gs.survey.squares())/float64(cols*cols))
 }
 
 func surveySample(pos common.Coordinates) common.Coordinates {
@@ -67,14 +97,14 @@ func surveySample(pos common.Coordinates) common.Coordinates {
 // Leave broad, hatched land silhouettes beyond the surveyed coast.
 // Keep the original terrain raster intact for subsequent discoveries.
 func (gs *GameState) surveyedMap() *image.RGBA {
-	base := gs.world.MinimapBase()
+	base, side := gs.world.MinimapBase(), gs.world.Sea().Side
 	img := image.NewRGBA(base.Bounds())
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	above := make([]seaZone, w)
 	for y := range h {
 		var left seaZone
 		for x := range w {
-			pos := common.Coordinates{X: ((x+1)*common.WorldCols - 1) / w, Y: ((y+1)*common.WorldRows - 1) / h}
+			pos := common.Coordinates{X: ((x+1)*side - 1) / w, Y: ((y+1)*side - 1) / h}
 			ink := base.RGBAAt(x, y)
 			if !gs.survey.charted(pos) {
 				pos = surveySample(pos)

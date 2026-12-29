@@ -3,6 +3,8 @@ package game
 import (
 	"math/rand/v2"
 	"slices"
+
+	"pirate-wars/internal/common"
 )
 
 type (
@@ -144,7 +146,7 @@ func strangerSeed(met []int) uint64 {
 // familiar counts the recent faces a seed would deal again.
 func familiar(seed uint64, met []int) int {
 	gs := GameState{seed: seed, faces: dealFaces(seed)}
-	gs.company, gs.recruits = generateCompany(seed, gs.faces)
+	gs.company, gs.recruits = generateCompany(seed, gs.faces, common.WideSea.Ports)
 	gs.castPortraits()
 	n := 0
 	if slices.Contains(met, gs.face(0)) {

@@ -53,9 +53,9 @@ func TestPlotAndReplaceCourseOnChart(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	gs.handleKeyPress("M")
 	r := gs.chartWaterBounds()
-	p := chartPoint(r, at(7, 2))
+	p := gs.chartPoint(r, at(7, 2))
 	gs.tap(p.X, p.Y)
-	if len(gs.course.Points) != 1 || chartPoint(r, gs.course.Points[0]) != p {
+	if len(gs.course.Points) != 1 || gs.chartPoint(r, gs.course.Points[0]) != p {
 		t.Fatalf("chart tap at %v plotted %v", p, gs.course.Points)
 	}
 	second := gs.course.Points[0]

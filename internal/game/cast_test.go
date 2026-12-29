@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/world"
 
 	"go.uber.org/zap"
@@ -42,7 +43,7 @@ func TestSailorsMetTogetherLookDifferent(t *testing.T) {
 	repeats, pairs := 0, 0
 	for seed := range uint64(200) {
 		gs := GameState{seed: seed, faces: dealFaces(seed)}
-		gs.company, gs.recruits = generateCompany(seed, gs.faces)
+		gs.company, gs.recruits = generateCompany(seed, gs.faces, common.WideSea.Ports)
 		gs.castPortraits()
 		for home := 2; home <= len(gs.recruits)+1; home++ {
 			a, b := officerCast[gs.portraits[gs.face(home-1)]], officerCast[gs.portraits[gs.face(home)]]

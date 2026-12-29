@@ -12,10 +12,14 @@ import (
 // A first career opens on one tested chart and a short quay. Pages and sea
 // controls appear when something makes them matter. More shows all of them.
 const (
-	firstQuaySeed = 42
+	firstQuaySeed = 42 // Hailey and the captain.
 	brigPrice     = 120
 	quayRows      = 6
 )
+
+// firstQuayChart has cheap rum on the first quay, a letter for 8g and Hailey's
+// wreck a week east, as the opening scenes say. The whole voyage takes 100 ticks.
+var firstQuayChart uint64 = 566
 
 // reveal is one part of the game the player has met.
 type reveal uint8
@@ -63,7 +67,7 @@ func (gs *GameState) beginCareer() {
 
 // beginGuide starts the first quay again with the captain it came with.
 func (gs *GameState) beginGuide() {
-	gs.replaceVoyage(newVoyage(gs.logger, firstQuaySeed))
+	gs.replaceVoyage(voyageOn(gs.logger, firstQuaySeed, common.WideSea, &firstQuayChart))
 	gs.guided = true
 	if port := gs.adjacentDockTown(); port != nil {
 		gs.quay.Home = port.GetID()

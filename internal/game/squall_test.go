@@ -7,15 +7,13 @@ import (
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/world"
-
-	"go.uber.org/zap"
 )
 
 func TestSquallWarningAndReefingAcrossReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 18)
+	gs := oldSea(18)
 	gs.travelRate = 8
 	for range 4 * economy.TicksPerMonth {
 		gs.processTick()
@@ -60,7 +58,7 @@ func TestStormEscort(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 18)
+	gs := oldSea(18)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)

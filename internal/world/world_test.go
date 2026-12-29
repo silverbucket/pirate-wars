@@ -44,7 +44,7 @@ func (av AvatarMock) Highlight(b bool)    {}
 func TestWorldInit(t *testing.T) {
 	c := common.Coordinates{X: 10, Y: 10}
 	logger := initTestLogger()
-	world := Init(logger, rand.New(rand.NewPCG(1, 2)))
+	world := Init(logger, rand.New(rand.NewPCG(1, 2)), common.WideSea)
 	world.SetPositionType(c, 99)
 	tt := world.GetPositionType(c)
 	if tt != 99 {
@@ -56,7 +56,7 @@ func TestWorldInit(t *testing.T) {
 func TestMinimapImage(t *testing.T) {
 	avatar := AvatarMock{pos: common.Coordinates{X: 100, Y: 100}, char: '@'}
 	logger := initTestLogger()
-	world := Init(logger, rand.New(rand.NewPCG(1, 2)))
+	world := Init(logger, rand.New(rand.NewPCG(1, 2)), common.WideSea)
 	img := world.MinimapImage(avatar.GetPos(), entities.ViewableEntities{})
 	if img == nil {
 		t.Fatal("expected minimap image")
@@ -68,7 +68,7 @@ func TestMinimapImage(t *testing.T) {
 
 func TestSpawnRetriesOccupiedCell(t *testing.T) {
 	rng := func() *rand.Rand { return rand.New(rand.NewPCG(11, 22)) }
-	w := Init(zap.NewNop().Sugar(), rng())
+	w := Init(zap.NewNop().Sugar(), rng(), common.WideSea)
 	w.spawnRNG = rng()
 	first := w.ReserveDeepWaterSpawn()
 	w.spawnRNG = rng()
@@ -78,7 +78,7 @@ func TestSpawnRetriesOccupiedCell(t *testing.T) {
 }
 
 func TestOceanConnectsEnclosedCorner(t *testing.T) {
-	w := MapView{terrain: &terrain.Terrain{}}
+	w := MapView{sea: common.WideSea, terrain: &terrain.Terrain{}}
 	// The zero value is deep water. Seal off a corner, leaving a diagonal
 	// passage between two tiles on the ocean side.
 	for i := 0; i <= 20; i++ {
@@ -112,7 +112,7 @@ func TestOceanConnectsEnclosedCorner(t *testing.T) {
 
 func TestOnlyTinyInlandLakesRemainDisconnected(t *testing.T) {
 	for _, seed := range []uint64{0, 13, 16, 17} {
-		w := Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(seed, 2)))
+		w := Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(seed, 2)), common.WideSea)
 		var seen [common.WorldRows][common.WorldCols]bool
 		start := w.ReserveDeepWaterSpawn()
 		w.floodWater(nil, start, &seen)
@@ -123,7 +123,7 @@ func TestOnlyTinyInlandLakesRemainDisconnected(t *testing.T) {
 					continue
 				}
 				lake := w.floodWater(nil, p, &seen)
-				if len(lake) >= minSeaTiles || touchesEdge(lake) {
+				if len(lake) >= minSeaTiles || w.touchesEdge(lake) {
 					t.Fatalf("seed %d: disconnected sea of %d tiles at %v", seed, len(lake), p)
 				}
 			}

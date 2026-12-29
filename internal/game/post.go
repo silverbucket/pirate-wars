@@ -63,7 +63,7 @@ func (gs *GameState) restorePost(s *voyageSave) bool {
 	if s.Letter == "" {
 		return gs.post.Peak == 0 && !s.LegacyLetter && s.Steps == 0 && s.LetterReward == 0 && s.LetterBroker == 0 && s.LetterBonus == 0 && s.ContractDue == 0
 	}
-	if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 || s.LetterBonus != 0 && s.LetterBonus != firstVisit || s.LetterBroker < 0 || s.LetterBroker > lastHeroID+1 || s.ContractDue < 0 {
+	if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 || s.LetterBonus != 0 && s.LetterBonus != firstVisit || s.LetterBroker < 0 || s.LetterBroker > gs.company.lastHero()+1 || s.ContractDue < 0 {
 		return false
 	}
 	j := courierJob{destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, bonus: s.LetterBonus, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}

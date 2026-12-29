@@ -26,7 +26,7 @@ type demandReport struct {
 	Actor, Victim, Flag, Authority string
 	At                             common.Coordinates
 	Carriers                       map[string]string
-	Received                       uint16
+	Received                       uint32
 	Receipts                       []mailReceipt
 }
 type mailReceipt struct {
@@ -87,7 +87,7 @@ func (gs *GameState) pruneMail() {
 }
 
 // The chart's seeded port order is fixed for the lifetime of a save.
-func (gs *GameState) postBit(id string) uint16 {
+func (gs *GameState) postBit(id string) uint32 {
 	for i, t := range gs.towns.GetTowns() {
 		if t.GetID() == id {
 			return 1 << i

@@ -47,7 +47,7 @@ func TestSeaZonesSurviveReload(t *testing.T) {
 	for _, p := range gs.towns.GetTowns() {
 		counts[gs.zoneAt(p.GetPos())]++
 	}
-	if counts != [4]int{0, 4, 8, 4} || gs.zoneAt(gs.player.GetPos()) != homeWaters {
+	if counts != [4]int{0, 7, 16, 7} || gs.zoneAt(gs.player.GetPos()) != homeWaters {
 		t.Fatalf("port ranks %v", counts)
 	}
 	for x := range common.WorldRows {
@@ -84,7 +84,7 @@ func TestChartLastPixelSelectsLastTile(t *testing.T) {
 	gs := testChart(t, "P~~~1")
 	corner := gs.chartWaterBounds().Max.Sub(image.Pt(1, 1))
 	gs.tapChart(corner)
-	want := common.Coordinates{X: common.WorldCols - 1, Y: common.WorldRows - 1}
+	want := common.Coordinates{X: gs.world.Sea().Side - 1, Y: gs.world.Sea().Side - 1}
 	if gs.chartCursor == nil || *gs.chartCursor != want {
 		t.Fatalf("last pixel selected %v, want %v", gs.chartCursor, want)
 	}

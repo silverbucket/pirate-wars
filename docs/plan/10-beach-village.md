@@ -107,7 +107,7 @@ In the kept sketch, a scripted captain with two guns ashore won 34 and 42 fights
 ## What it builds on
 
 - `hideout.go` is already a saved place on a beach, with food. Extend it.
-- **Don't make the village a seventeenth town.** Prices, news and mail have exactly 16 places (`reports.go`).
+- **Don't make the village another town.** Prices, news and mail have one place for each port on the chart, and a report has room for 32 (`reports.go`).
 - `retirement.go` needs an open port today. It must accept the village.
 - `internal/battle` knows two moving ships. Add fixed guns and a building that can be hit, which leaves ordinary fights alone. A second warship is harder, so start with one.
 - [CA-10](05-career.md) plans "one place that changed" between careers. The village is that place.

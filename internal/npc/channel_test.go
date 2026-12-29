@@ -17,7 +17,7 @@ import (
 // A sloop has just unloaded inside a single-file harbour. The arriving
 // ship must leave the approach clear even when first in movement order.
 func TestDepartureHasPriorityInChannel(t *testing.T) {
-	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	pos := func(x int) common.Coordinates { return common.Coordinates{X: x, Y: 10} }
 	for x := range common.WorldRows {
 		for y := range common.WorldCols {
@@ -71,7 +71,7 @@ func TestDepartureHasPriorityInChannel(t *testing.T) {
 // Roaming captains can meet head-on in a strait. Queues on both sides must
 // still get through, in either wind (chart 38 jammed for good).
 func TestHeadOnTradersPassInStrait(t *testing.T) {
-	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	pos := func(x int) common.Coordinates { return common.Coordinates{X: x, Y: 10} }
 	for x := range common.WorldRows {
 		for y := range common.WorldCols {

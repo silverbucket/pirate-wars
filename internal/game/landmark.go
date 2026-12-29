@@ -125,7 +125,7 @@ func (gs *GameState) visibleLight(w wreck) bool {
 func (gs *GameState) lightAt(chart image.Rectangle, p image.Point) *lighthouse {
 	for _, w := range gs.wrecks {
 		if gs.visibleLight(w) {
-			delta := p.Sub(chartPoint(chart, w.light.pos))
+			delta := p.Sub(gs.chartPoint(chart, w.light.pos))
 			if delta.X*delta.X+delta.Y*delta.Y <= 7*7 {
 				return w.light
 			}
@@ -140,7 +140,7 @@ func (gs *GameState) drawLights(dst *ebiten.Image, chart image.Rectangle) {
 		if !gs.visibleLight(w) {
 			continue
 		}
-		p := chartPoint(chart, l.pos)
+		p := gs.chartPoint(chart, l.pos)
 		ink := colorBrassBright
 		if l.visited {
 			ink = colorGood

@@ -63,7 +63,7 @@ func TestSeaStaysInsideTheLookoutsRange(t *testing.T) {
 	ViewType = world.ViewTypeMainMap
 	resizeFor(t, gs, image.Pt(5120, 2880))
 	at := common.Coordinates{X: 140, Y: 140}
-	r := window.GetViewportRegion(at)
+	r := window.GetViewportRegion(at, common.WideSea.Side)
 	for _, corner := range []common.Coordinates{{X: r.X, Y: r.Y}, {X: r.X + r.Cols - 1, Y: r.Y + r.Rows - 1}} {
 		if d := tilesApart(at, corner); d > sailRange {
 			t.Errorf("the view reaches %d tiles, past the lookout's %d", d, sailRange)
@@ -89,7 +89,7 @@ func TestFullWindowPagesKeepTheSeaView(t *testing.T) {
 	gs := mainMapGameState()
 	ViewType = world.ViewTypeMainMap
 	resizeFor(t, gs, image.Pt(1920, 1080))
-	sea := window.GetViewportRegion(common.Coordinates{X: 140, Y: 140})
+	sea := window.GetViewportRegion(common.Coordinates{X: 140, Y: 140}, common.WideSea.Side)
 	for _, view := range []int{world.ViewTypeTitle, world.ViewTypeBattle, world.ViewTypeScene, world.ViewTypeShips} {
 		ViewType = view
 		if canvas == gs.wantedCanvas() {
@@ -99,7 +99,7 @@ func TestFullWindowPagesKeepTheSeaView(t *testing.T) {
 		if w, h := gs.Layout(1920, 1080); w != 1280 || h != 800 {
 			t.Errorf("view %d is laid out at %dx%d", view, w, h)
 		}
-		if got := window.GetViewportRegion(common.Coordinates{X: 140, Y: 140}); got != sea {
+		if got := window.GetViewportRegion(common.Coordinates{X: 140, Y: 140}, common.WideSea.Side); got != sea {
 			t.Errorf("view %d changed the sea view from %v to %v", view, sea, got)
 		}
 		ViewType = world.ViewTypeMainMap

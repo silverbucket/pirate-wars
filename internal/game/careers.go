@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/storage"
 	"pirate-wars/internal/world"
 )
@@ -31,8 +32,8 @@ const (
 
 var saveKinds = []string{currentSave, previousSave, harbourSave}
 
-func careerFile(id, kind string) string {
-	return fmt.Sprintf("career-f%d-c%d-%s-%s.sav", saveFormat, voyageVersion, id, kind)
+func careerFile(chart int, id, kind string) string {
+	return fmt.Sprintf("career-f%d-c%d-%s-%s.sav", saveFormat, chart, id, kind)
 }
 
 // careerSaves is one voyage's link to its files.
@@ -119,12 +120,12 @@ func (gs *GameState) saveCareer() error {
 }
 
 func (gs *GameState) header(kind string) saveHeader {
-	return saveHeader{Format: saveFormat, Chart: voyageVersion, Build: buildVersion, Kind: kind, Captain: gs.company.Captain,
+	return saveHeader{Format: saveFormat, Chart: gs.world.Sea().Chart, Build: buildVersion, Kind: kind, Captain: gs.company.Captain,
 		Date: gs.clock.Date().Full(), Ship: strings.ToLower(gs.flagship.Specs().Name), Gold: gs.hold.Gold, Saved: time.Now().Unix(), Order: max(gs.saves.order, time.Now().Unix())}
 }
 
 func (gs *GameState) writeCareer() error {
-	s := &gs.saves
+	s, chart := &gs.saves, gs.world.Sea().Chart
 	voyage, err := json.Marshal(gs.snapshot())
 	if err != nil {
 		return err
@@ -147,7 +148,7 @@ func (gs *GameState) writeCareer() error {
 		}
 		s.left = false
 	}
-	old, err := storage.Read(filepath.Join(s.dir, careerFile(s.id, currentSave)))
+	old, err := storage.Read(filepath.Join(s.dir, careerFile(chart, s.id, currentSave)))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		old = nil
@@ -169,15 +170,15 @@ func (gs *GameState) writeCareer() error {
 		}
 		if old != nil {
 			// A full disk may refuse this copy yet still take the newer save.
-			_ = storage.Write(filepath.Join(s.dir, careerFile(s.id, previousSave)), old)
+			_ = storage.Write(filepath.Join(s.dir, careerFile(chart, s.id, previousSave)), old)
 		}
-		if err := storage.Write(filepath.Join(s.dir, careerFile(s.id, currentSave)), data); err != nil {
+		if err := storage.Write(filepath.Join(s.dir, careerFile(chart, s.id, currentSave)), data); err != nil {
 			return err
 		}
 		s.owned, s.owns, s.voyage = sha256.Sum256(data), true, digest
 	}
 	if s.harbour != nil {
-		if err := storage.Write(filepath.Join(s.dir, careerFile(s.id, harbourSave)), s.harbour); err != nil {
+		if err := storage.Write(filepath.Join(s.dir, careerFile(chart, s.id, harbourSave)), s.harbour); err != nil {
 			return err
 		}
 		s.harbour = nil
@@ -230,7 +231,7 @@ func (gs *GameState) openCareer(id string, kinds ...string) error {
 			// Going back to a harbour may replace the career's own latest save.
 			// A damaged one stays, because the next save won't own it.
 			if kind != currentSave {
-				data, err = storage.Read(filepath.Join(dir, careerFile(id, currentSave)))
+				data, err = storage.Read(filepath.Join(dir, careerFile(next.world.Sea().Chart, id, currentSave)))
 			}
 			if err == nil {
 				sum := sha256.Sum256(data)
@@ -274,7 +275,7 @@ func findSave(dir, id, kind string) string {
 	if id == legacySave {
 		return legacySave
 	}
-	name, best := careerFile(id, kind), 0
+	name, best := careerFile(common.WideSea.Chart, id, kind), 0
 	names, _ := storage.List(dir)
 	for _, n := range names {
 		if m := careerName.FindStringSubmatch(n); m != nil && m[3] == id && m[4] == kind && canOpen(m) {
@@ -286,11 +287,17 @@ func findSave(dir, id, kind string) string {
 	return name
 }
 
+// canRead says whether this build can load a whole file with this header.
+func canRead(h saveHeader) bool {
+	_, known := common.SeaFor(h.Chart)
+	return known && h.Format <= saveFormat
+}
+
 // canOpen says whether a file's name is one this build can read.
 func canOpen(name []string) bool {
 	format, _ := strconv.Atoi(name[1])
 	chart, _ := strconv.Atoi(name[2])
-	return format <= saveFormat && chart == voyageVersion
+	return canRead(saveHeader{Format: format, Chart: chart})
 }
 
 func listCareers(dir string) []careerEntry {
@@ -330,7 +337,7 @@ func listCareers(dir string) []careerEntry {
 			// The name still tells which version wrote a damaged file.
 			fmt.Sscanf(name, "career-f%d-c%d-", &h.Format, &h.Chart)
 		}
-		loads := whole && h.Format <= saveFormat && h.Chart == voyageVersion
+		loads := whole && canRead(h)
 		if kind == harbourSave && loads && e.harbour == "" {
 			e.harbour = h.Date
 		}
@@ -379,7 +386,7 @@ func (gs *GameState) importCareer(data []byte) error {
 			return err
 		}
 	}
-	return storage.Write(filepath.Join(gs.saves.dir, careerFile(newCareerID(), currentSave)), data)
+	return storage.Write(filepath.Join(gs.saves.dir, careerFile(next.world.Sea().Chart, newCareerID(), currentSave)), data)
 }
 
 var errNotSaved = errors.New("the voyage was not saved")

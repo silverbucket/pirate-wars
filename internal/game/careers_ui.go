@@ -174,9 +174,9 @@ func (e careerEntry) detail() string {
 	switch {
 	case !e.loads && e.Chart == 2:
 		return classicNotice
-	case !e.loads && (e.Format > saveFormat || e.Chart != voyageVersion) && e.Build != "":
+	case !e.loads && !canRead(e.saveHeader) && e.Build != "":
 		return "Sails in version " + e.Build + ". This version can't open it. Your file is safe."
-	case !e.loads && e.Chart != 0 && e.Chart != voyageVersion:
+	case !e.loads && e.Chart != 0 && !canRead(e.saveHeader):
 		return "From an older version. This version can't open it. Your file is safe."
 	case !e.loads:
 		return "These files are damaged. Nothing was deleted."

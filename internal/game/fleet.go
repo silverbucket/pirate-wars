@@ -526,7 +526,7 @@ func (gs *GameState) validFleet() bool {
 	if f.Mission != patrolMission && f.Sightings != (patrolReport{}) {
 		return false
 	}
-	if f.Captain < 0 || f.Captain > lastHeroID+1 || f.Captain != 0 && f.Port == "" {
+	if f.Captain < 0 || f.Captain > gs.company.lastHero()+1 || f.Captain != 0 && f.Port == "" {
 		return false
 	}
 	if f.Blocked < 0 || f.Blocked >= trafficWait || (len(f.Route) == 0 && (f.AtSea || f.Blocked != 0)) || (f.AtSea && gs.sloopBlocked(f.Position)) {

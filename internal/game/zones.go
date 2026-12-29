@@ -36,11 +36,12 @@ func (gs *GameState) chartZones() *seaZones {
 	ports := dock.ReachablePorts(gs.startingBerth, gs.world, gs.towns, "", len(gs.towns.GetTowns()))
 	byID := func(a, b dock.Passage) int { return cmp.Compare(a.Port.GetID(), b.Port.GetID()) }
 	slices.SortFunc(ports, func(a, b dock.Passage) int { return cmp.Or(cmp.Compare(a.Steps, b.Steps), byID(a, b)) })
+	quarter := gs.world.Sea().Ports / 4
 	for i, p := range ports {
 		zone := homeWaters
-		if i >= 12 {
+		if i >= gs.world.Sea().Ports-quarter {
 			zone = pirateWaters
-		} else if i >= 4 {
+		} else if i >= quarter {
 			zone = tradeLanes
 		}
 		for _, tile := range p.Port.GetPositions() {

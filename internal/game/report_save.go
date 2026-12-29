@@ -25,7 +25,7 @@ func (gs *GameState) restoreMail(m shipMail) bool {
 				return false
 			}
 		}
-		var mask uint16
+		var mask uint32
 		decided := false
 		prev := r.Tick
 		for _, v := range r.Receipts {

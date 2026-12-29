@@ -6,13 +6,39 @@ import (
 	"math/rand/v2"
 )
 
+const LogFile = "pirate-wars.log"
+
+// WorldCols and WorldRows are the size of the widest sea. A smaller one fills
+// the top left corner, with rock beyond it.
 const (
-	LogFile        = "pirate-wars.log"
-	WorldCols  int = 280 // Y
-	WorldRows  int = 280 // X
-	TotalTowns     = 16
-	TotalNpcs      = 56
+	WorldCols int = 384 // Y
+	WorldRows int = 384 // X
 )
+
+// Sea is what a chart version draws. A career keeps the sea it began on.
+type Sea struct {
+	Chart   int // The version its saves carry.
+	Side    int // Tiles along each edge, a multiple of four for the survey.
+	Ports   int
+	Traders int
+}
+
+// Both seas have one port to 4,900 tiles and seven traders to two ports, so
+// neighbours are as close and lanes as busy on either.
+var (
+	SmallSea = Sea{Chart: 3, Side: 280, Ports: 16, Traders: 56}
+	WideSea  = Sea{Chart: 4, Side: 384, Ports: 30, Traders: 105}
+)
+
+// SeaFor finds the sea a chart version draws.
+func SeaFor(chart int) (Sea, bool) {
+	for _, s := range []Sea{SmallSea, WideSea} {
+		if s.Chart == chart {
+			return s, true
+		}
+	}
+	return Sea{}, false
+}
 
 type Coordinates struct {
 	X int // left right
@@ -49,8 +75,8 @@ func IsPositionAdjacent(p Coordinates, t Coordinates) bool {
 	return false
 }
 
-func RandomPosition(rng *rand.Rand) Coordinates {
-	return Coordinates{X: rng.IntN(WorldCols - 1), Y: rng.IntN(WorldRows - 1)}
+func RandomPosition(rng *rand.Rand, side int) Coordinates {
+	return Coordinates{X: rng.IntN(side - 1), Y: rng.IntN(side - 1)}
 }
 
 func AddDirection(p Coordinates, d Coordinates) Coordinates {

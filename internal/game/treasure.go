@@ -96,7 +96,7 @@ func (gs *GameState) checkDigSite(at common.Coordinates, pixel *image.Point) boo
 			continue
 		}
 		// Some chart pixels represent several tiles. Arrow keys select an exact tile.
-		if at == l.cache.pos || pixel != nil && chartPoint(gs.chartWaterBounds(), l.cache.pos) == *pixel {
+		if at == l.cache.pos || pixel != nil && gs.chartPoint(gs.chartWaterBounds(), l.cache.pos) == *pixel {
 			l.cache.marked = true
 			gs.plotApproach(l.cache.pos, "Treasure")
 			return true
@@ -136,7 +136,7 @@ func (gs *GameState) drawChests(dst *ebiten.Image, chart image.Rectangle) {
 		if !c.marked || c.opened && !isHideout {
 			continue
 		}
-		p := chartPoint(chart, c.pos)
+		p := gs.chartPoint(chart, c.pos)
 		if chart.Empty() {
 			p = image.Pt(int((float64(c.pos.X)+.5)*float64(window.CellSize)-cx), int((float64(c.pos.Y)+.5)*float64(window.CellSize)-cy))
 			if !p.In(dst.Bounds()) {
