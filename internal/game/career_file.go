@@ -94,7 +94,7 @@ func decodeCareer(data []byte) (voyageSave, error) {
 	if !ok {
 		return s, errInvalidVoyage
 	}
-	if h.Format > saveFormat || h.Chart != voyageVersion {
+	if !canRead(h) {
 		return s, errIncompatible
 	}
 	body := data

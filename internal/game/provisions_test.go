@@ -14,7 +14,7 @@ func provisionVoyage(t *testing.T) *GameState {
 	old := ViewType
 	t.Cleanup(func() { ViewType = old })
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	// Leave just before the first meal, even on short passages.
 	gs.clock = economy.ClockAt(economy.TicksPerMonth - 5)
 	for _, key := range []string{"K", "P", "5", "K", "Enter", "O", "J", "U"} {

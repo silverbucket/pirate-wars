@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/town"
@@ -13,16 +14,17 @@ import (
 )
 
 // A save stores a seed, not a chart. If this fails, old saves would open on the
-// wrong sea: raise voyageVersion, then copy in the new hashes.
-func TestChartMatchesVoyageVersion(t *testing.T) {
-	const version = 3
-	want := map[uint64]string{0: "7a90763009af24d8", 7: "56f2fe098f871454", 42: "9bf1896cbdbe3f3b"}
-	if voyageVersion != version {
-		t.Errorf("voyageVersion is %d, but these hashes belong to %d", voyageVersion, version)
-	}
-	for _, seed := range []uint64{0, 7, 42} {
-		if got := chartHash(newVoyage(zap.NewNop().Sugar(), seed)); got != want[seed] {
-			t.Errorf("seed %d draws chart %s, want %s", seed, got, want[seed])
+// wrong sea: add a common.Sea with a new chart version and its own hashes.
+func TestChartsMatchTheirVersions(t *testing.T) {
+	for chart, want := range map[int]map[uint64]string{
+		3: {0: "7a90763009af24d8", 7: "56f2fe098f871454", 42: "9bf1896cbdbe3f3b"},
+		4: {0: "3c6d8488b7ba6651", 7: "64fe777fd0f531db", 42: "9478d9f683afc678"},
+	} {
+		sea, _ := common.SeaFor(chart)
+		for seed, hash := range want {
+			if got := chartHash(voyageOn(zap.NewNop().Sugar(), seed, sea, nil)); got != hash {
+				t.Errorf("chart %d, seed %d draws %s, want %s", chart, seed, got, hash)
+			}
 		}
 	}
 }

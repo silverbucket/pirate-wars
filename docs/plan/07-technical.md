@@ -301,7 +301,7 @@ Point 5 reverses the [config-in-save patch](evidence/patches/config-in-save.patc
 
 **Shared land.** Built in TP-2. `openChart` in `chart_cache.go` keeps the last generated chart and gives each voyage its own copy, in the game as well as in tests. Distance maps never change after building, so copies share them. Traders are created fresh. `make test` splits the root tests across up to eight processes. `TestCachedChartSailsLikeAFreshOne` sails 500 ticks on a new chart and on its copy, and fails if anything differs.
 
-**Fixtures.** `testkit_test.go` holds `testChart`, `findPort` and `findShip`. Use them in new tests. `TestChartMatchesVoyageVersion` hashes the land, ports and starting traders of three seeds, so nobody can change the sea without raising the chart version.
+**Fixtures.** `testkit_test.go` holds `testChart`, `findPort` and `findShip`. Use them in new tests. `TestChartsMatchTheirVersions` hashes the land, ports and starting traders of three seeds on every chart a save can carry. To change the sea, add a `common.Sea` with a new chart version and keep the old ones. `oldSea` opens a voyage on chart 3, for a passage scripted around one coast.
 
 **Letting go of seed 42.** 149 root tests use it [evidence], and the smaller sea breaks about 60. Do not rewrite 149 tests. When ES-1 lands, sort only the broken ones:
 

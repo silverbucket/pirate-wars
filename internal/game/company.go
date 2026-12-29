@@ -60,6 +60,7 @@ type shipCompany struct {
 	Training     int
 	Teacher      string
 
+	ports   int        // On this career's chart. Officers trained aboard are numbered after them.
 	oldDuty assignment // Set while loading a voyage saved before the five posts.
 }
 
@@ -73,7 +74,7 @@ var portraitStyles = [...]common.NameStyle{
 	common.Feminine, common.Masculine, common.Masculine, common.Masculine, common.Feminine, common.Masculine,
 }
 
-func generateCompany(seed uint64, faces []int) (shipCompany, [common.TotalTowns]officer) {
+func generateCompany(seed uint64, faces []int, ports int) (shipCompany, []officer) {
 	rng := rand.New(rand.NewPCG(seed, 5))
 	used := map[string]bool{}
 	name := func(index int) string {
@@ -94,11 +95,11 @@ func generateCompany(seed uint64, faces []int) (shipCompany, [common.TotalTowns]
 		profile.Background, profile.Ambition = backgrounds[i], ambitions[i]
 		return officer{Profile: profile, Name: name(home + 1), Home: home, Background: backgrounds[i], Ambition: ambitions[i], CloseBonus: 15 + rng.IntN(21), Share: 1 + rng.IntN(4)}
 	}
-	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Hands: 12, Experience: startExperience}
+	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Hands: 12, Experience: startExperience, ports: ports}
 	first := mate(0)
 	first.Post = navigator
 	c.Officers = []officer{first}
-	var recruits [common.TotalTowns]officer
+	recruits := make([]officer, ports)
 	for i := range recruits {
 		recruits[i] = mate(i + 1)
 	}
@@ -149,7 +150,7 @@ func (c *shipCompany) valid() bool {
 	if c.Training < 0 || c.Training > trainingGoal || (c.Training == trainingGoal) != (c.Teacher != "") {
 		return false
 	}
-	if c.Command.ID < 0 || c.Command.ID > lastHeroID+1 || c.Command.StartingXP < 0 || c.Command.PriorService < 0 {
+	if c.Command.ID < 0 || c.Command.ID > c.lastHero()+1 || c.Command.StartingXP < 0 || c.Command.PriorService < 0 {
 		return false
 	}
 	seen := map[int]bool{}
@@ -184,19 +185,19 @@ func (c *shipCompany) valid() bool {
 			}
 			hasPartner = true
 		}
-		if o.Sponsored && (o.Home <= 0 || o.Home > common.TotalTowns || o.XP < 1) {
+		if o.Sponsored && (o.Home <= 0 || o.Home > c.ports || o.XP < 1) {
 			return false
 		}
 		if o.PayTrust < -5 || o.PayTrust > 3 {
 			return false
 		}
-		if o.Home < 0 || o.Home > lastHeroID || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share > maxOfficerShare || o.CloseBonus <= 0 || o.CloseBonus > 100 {
+		if o.Home < 0 || o.Home > c.lastHero() || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share > maxOfficerShare || o.CloseBonus <= 0 || o.CloseBonus > 100 {
 			return false
 		}
 		if o.CaredBy[o.Home+1] {
 			return false
 		}
-		if o.Home > common.TotalTowns {
+		if o.Home > c.ports {
 			if o.Mentor == "" || o.XP < 1 {
 				return false
 			}
@@ -209,12 +210,12 @@ func (c *shipCompany) valid() bool {
 		if e.XP < 0 || (e.Home == -1 || e.XP == 0) && e.Post != "Captain" {
 			return false
 		}
-		if e.Home < -1 || e.Home > lastHeroID || seen[e.Home] || e.Name == "" || names[e.Name] || e.Age < minAge || e.Age > maxAge || e.Background == "" || e.Post == "" {
+		if e.Home < -1 || e.Home > c.lastHero() || seen[e.Home] || e.Name == "" || names[e.Name] || e.Age < minAge || e.Age > maxAge || e.Background == "" || e.Post == "" {
 			return false
 		}
 		seen[e.Home], names[e.Name] = true, true
 	}
-	for id := common.TotalTowns + 1; id < c.nextPromotion(); id++ {
+	for id := c.ports + 1; id < c.nextPromotion(); id++ {
 		if !seen[id] {
 			return false
 		}

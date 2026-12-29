@@ -27,11 +27,11 @@ func TestBootIsTheOceanGame(t *testing.T) {
 		t.Fatalf("player spawned on impassable cell %+v", gs.player.GetPos())
 	}
 
-	if got := len(gs.towns.GetTowns()); got != common.TotalTowns {
-		t.Fatalf("boot has %d towns, want the master count %d", got, common.TotalTowns)
+	if got := len(gs.towns.GetTowns()); got != common.WideSea.Ports {
+		t.Fatalf("boot has %d towns, want the master count %d", got, common.WideSea.Ports)
 	}
-	if got := len(gs.npcs.GetList()); got != common.TotalNpcs {
-		t.Fatalf("boot has %d NPC traders, want the master count %d", got, common.TotalNpcs)
+	if got := len(gs.npcs.GetList()); got != common.WideSea.Traders {
+		t.Fatalf("boot has %d NPC traders, want the master count %d", got, common.WideSea.Traders)
 	}
 	if gs.wind == nil {
 		t.Fatal("no wind")

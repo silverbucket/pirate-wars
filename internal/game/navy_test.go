@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.uber.org/zap"
-
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
@@ -18,7 +16,7 @@ func navyCrossing(t *testing.T) *GameState {
 	t.Helper()
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	g := newVoyage(zap.NewNop().Sugar(), 42)
+	g := oldSea(42)
 	onlyPirate(g, g.pirates[busiestLane])
 	g.player.SetPos(at(111, 18))
 	g.player.SetHeading(common.FacingS)

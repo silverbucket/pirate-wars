@@ -116,8 +116,8 @@ func (world *MapView) Draw(
 	player := views[0]
 
 	// Camera top-left in world pixels, clamped to the world.
-	camX := clamp((player.x+0.5)*cell-vw/2, 0, float64(common.WorldCols)*cell-vw)
-	camY := clamp((player.y+0.5)*cell-vh/2, 0, float64(common.WorldRows)*cell-vh)
+	camX := clamp((player.x+0.5)*cell-vw/2, 0, float64(world.sea.Side)*cell-vw)
+	camY := clamp((player.y+0.5)*cell-vh/2, 0, float64(world.sea.Side)*cell-vh)
 	world.lastCamX = camX
 	world.lastCamY = camY
 
@@ -140,7 +140,7 @@ func (world *MapView) Draw(
 	row0 := int(camY / cell)
 	for x := col0; float64(x)*cell < camX+vw; x++ {
 		for y := row0; float64(y)*cell < camY+vh; y++ {
-			if x < 0 || x >= common.WorldCols || y < 0 || y >= common.WorldRows {
+			if x < 0 || x >= world.sea.Side || y < 0 || y >= world.sea.Side {
 				continue
 			}
 			pos := common.Coordinates{X: x, Y: y}
@@ -164,8 +164,8 @@ func (world *MapView) Draw(
 		blit(dst, world.terrainTileAt(pos), float64(pos.X)*cell-camX, float64(pos.Y)*cell-camY)
 	}
 	// Draw overlapping foliage only after all the surrounding terrain.
-	for x := max(0, col0-2); x < common.WorldCols && float64(x)*cell < camX+vw+2*cell; x++ {
-		for y := max(0, row0-2); y < common.WorldRows && float64(y)*cell < camY+vh+2*cell; y++ {
+	for x := max(0, col0-2); x < world.sea.Side && float64(x)*cell < camX+vw+2*cell; x++ {
+		for y := max(0, row0-2); y < world.sea.Side && float64(y)*cell < camY+vh+2*cell; y++ {
 			at := common.Coordinates{X: x, Y: y}
 			drawScenery(dst, at, world.GetPositionType(at), float64(x)*cell-camX, float64(y)*cell-camY, cell, motion)
 		}

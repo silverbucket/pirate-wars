@@ -10,6 +10,8 @@ Build the race for one buyer first. Prove the second hold is worth filling befor
 
 ## 2. What exists today
 
+New careers sail chart 4, [the wide sea](evidence/wide-sea.md): 384×384, 30 ports, 30 nearest-route traders and 75 ordinary shuttles. It keeps chart 3’s density and rules. The rest of this document gives the numbers for chart 3.
+
 ES-1 landed on chart 3. The 280×280 sea has 16 ports, 16 nearest-route traders and 40 ordinary shuttles. The chart shows home waters, trade lanes and pirate waters. [Try the opening encounter](evidence/smaller-sea.md). For older careers, download [Pirate Wars Classic](https://github.com/silverbucket/pirate-wars/releases/tag/Classic).
 
 ES-2 checks a course before combining a purchase with departure. An incoming trader gives way in a narrow channel. If the way stays blocked, retry or divert with your goods and orders. A demand names the buyer it would close. At a refused quay you can also wait and see the cost. [Try both crossings](evidence/diversions.md).

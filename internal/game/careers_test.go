@@ -12,6 +12,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/storage"
 	"pirate-wars/internal/world"
@@ -216,7 +217,7 @@ func TestDamagedFilesFallBackAndStay(t *testing.T) {
 		dir := t.TempDir()
 		id := career(t, dir).saves.id
 		for i, kind := range saveKinds {
-			path := filepath.Join(dir, careerFile(id, kind))
+			path := filepath.Join(dir, careerFile(common.WideSea.Chart, id, kind))
 			data, _ := os.ReadFile(path)
 			if err := os.WriteFile(path, hurt(data), 0600); err != nil {
 				t.Fatal(err)
@@ -470,7 +471,7 @@ func TestImportCareer(t *testing.T) {
 	keepView(t)
 	dir := t.TempDir()
 	src := career(t, dir)
-	data, _ := os.ReadFile(filepath.Join(dir, careerFile(src.saves.id, currentSave)))
+	data, _ := os.ReadFile(filepath.Join(dir, careerFile(common.WideSea.Chart, src.saves.id, currentSave)))
 	old, _ := os.ReadFile("testdata/voyage-88b2ee7.sav")
 	there := t.TempDir()
 	gs := atTitle(t, there, 1)
@@ -534,7 +535,7 @@ func TestLastHarbourAsksAfterALoss(t *testing.T) {
 func TestUnreadableCurrentStillSaves(t *testing.T) {
 	keepView(t)
 	dir := t.TempDir()
-	path := filepath.Join(dir, careerFile(career(t, dir).saves.id, currentSave))
+	path := filepath.Join(dir, careerFile(common.WideSea.Chart, career(t, dir).saves.id, currentSave))
 	// A folder in its place can't be read by anyone, root included.
 	if err := os.Rename(path, path+".away"); err != nil {
 		t.Fatal(err)
@@ -556,7 +557,7 @@ func TestClockGoingBack(t *testing.T) {
 	dir := t.TempDir()
 	id := career(t, dir).saves.id
 	for _, kind := range saveKinds {
-		path := filepath.Join(dir, careerFile(id, kind))
+		path := filepath.Join(dir, careerFile(common.WideSea.Chart, id, kind))
 		data, _ := os.ReadFile(path)
 		h, _ := readHeader(data)
 		s, err := decodeCareer(data)
@@ -599,7 +600,7 @@ func TestHarbourSaveRetries(t *testing.T) {
 	keepView(t)
 	dir := t.TempDir()
 	gs := career(t, dir)
-	path := filepath.Join(dir, careerFile(gs.saves.id, harbourSave))
+	path := filepath.Join(dir, careerFile(common.WideSea.Chart, gs.saves.id, harbourSave))
 	if err := os.Rename(path, path+".away"); err != nil {
 		t.Fatal(err)
 	}
@@ -642,7 +643,7 @@ func TestCareerFromAnOlderFormatIsOneCareer(t *testing.T) {
 	dir := t.TempDir()
 	id := career(t, dir).saves.id
 	for _, kind := range saveKinds {
-		name := careerFile(id, kind)
+		name := careerFile(common.WideSea.Chart, id, kind)
 		if err := os.Rename(filepath.Join(dir, name), filepath.Join(dir, strings.Replace(name, fmt.Sprintf("-f%d-", saveFormat), "-f1-", 1))); err != nil {
 			t.Fatal(err)
 		}
@@ -665,7 +666,7 @@ func TestCareerFromAnOlderFormatIsOneCareer(t *testing.T) {
 func TestImportingSeveralFilesCountsFailures(t *testing.T) {
 	keepView(t)
 	dir := t.TempDir()
-	data, _ := os.ReadFile(filepath.Join(dir, careerFile(career(t, dir).saves.id, currentSave)))
+	data, _ := os.ReadFile(filepath.Join(dir, careerFile(common.WideSea.Chart, career(t, dir).saves.id, currentSave)))
 	gs := atTitle(t, t.TempDir(), 1)
 	gs.importFiles(fstest.MapFS{"a.sav": {Data: data[:len(data)-5]}, "b.sav": {Data: data}})
 	if said := gs.activeNotice(); said != "Careers added: 1. Files not added: 1." {
@@ -708,7 +709,7 @@ func TestTrimmedCareerKeepsFormatFourCheckpoint(t *testing.T) {
 	dir := t.TempDir()
 	gs := atTitle(t, dir, 42)
 	id := newCareerID()
-	oldPath := filepath.Join(dir, fmt.Sprintf("career-f4-c%d-%s-current.sav", voyageVersion, id))
+	oldPath := filepath.Join(dir, fmt.Sprintf("career-f4-c%d-%s-current.sav", common.WideSea.Chart, id))
 	legacy := gs.snapshot()
 	legacy.Progress = nil
 	legacy.History = []logEntry{{Event: paidLetter}}
@@ -791,7 +792,7 @@ func TestPirateCrossingKeepsFormatSixCheckpoint(t *testing.T) {
 	if err := gs.writeCareer(); err != nil {
 		t.Fatal(err)
 	}
-	current, err := os.ReadFile(filepath.Join(dir, careerFile("abcd", currentSave)))
+	current, err := os.ReadFile(filepath.Join(dir, careerFile(common.SmallSea.Chart, "abcd", currentSave)))
 	if err != nil {
 		t.Fatal(err)
 	}

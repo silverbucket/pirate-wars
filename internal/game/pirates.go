@@ -13,12 +13,14 @@ import (
 	"pirate-wars/internal/town"
 )
 
-// Three pirates share the sea, one to each stretch of water.
+// Pirates share the sea, one to each stretch of water. The small sea has the
+// first three and the wide sea all five.
 const (
 	busiestLane = iota
 	farWaters   // Near the ports furthest from home.
 	secondLane
-	pirateStretches
+	secondFar
+	thirdLane
 
 	quietTime = 6 * economy.TicksPerMonth // Peace after a pirate is beaten.
 	shortCrew = 10                        // Hands below this look like easy prey.
@@ -156,7 +158,7 @@ func (gs *GameState) setPirates(list ...*pirateState) {
 
 // pirateLane picks two ports to hunt between, clear of home waters and, where
 // the chart allows, of every other pirate's ports. The far waters come from
-// the zones. The other two follow the traders. A successor keeps the waters
+// the zones. The others follow the traders. A successor keeps the waters
 // they inherit.
 func (gs *GameState) pirateLane(stretch int) (from, to *town.Town) {
 	taken := make(map[string]bool)
@@ -194,7 +196,7 @@ func (gs *GameState) pirateLane(stretch int) (from, to *town.Town) {
 			}
 			near := min(tilesApart(a.GetPos(), gs.startingBerth), tilesApart(b.GetPos(), gs.startingBerth))
 			score := [4]int{-count(taken[a.GetID()], taken[b.GetID()]), 0, routes[[2]string{a.GetID(), b.GetID()}], -near}
-			if stretch == farWaters {
+			if stretch == farWaters || stretch == secondFar {
 				score[1] = count(gs.zoneAt(a.GetPos()) == pirateWaters, gs.zoneAt(b.GetPos()) == pirateWaters)
 			}
 			if from == nil || slices.Compare(score[:], best[:]) > 0 {
@@ -223,9 +225,16 @@ func (gs *GameState) pirateHome(from *town.Town) *town.Town {
 	return home
 }
 
+func (gs *GameState) pirateStretches() int {
+	if gs.world.Sea().Ports > common.SmallSea.Ports {
+		return thirdLane + 1
+	}
+	return secondLane + 1
+}
+
 // launchPirates fills every stretch nobody holds.
 func (gs *GameState) launchPirates() {
-	for stretch := range pirateStretches {
+	for stretch := range gs.pirateStretches() {
 		held := slices.ContainsFunc(gs.pirates, func(p *pirateState) bool { return p.Stretch == stretch }) ||
 			slices.ContainsFunc(gs.quiet, func(q quietWater) bool { return q.Stretch == stretch })
 		if !held {
@@ -345,7 +354,7 @@ func (gs *GameState) saveRoster() *pirateRoster {
 }
 
 // restorePirates reads Crane's stretch where older careers kept him, then the
-// rest. Older careers meet the other two when they load.
+// rest. Older careers meet the others when they load.
 func (gs *GameState) restorePirates(first *pirateSave, r *pirateRoster) bool {
 	if r == nil && first != nil && first.Mode == "hail" && (gs.sheltered(first.Nav.Position) || gs.sheltered(gs.player.GetPos())) {
 		// Home waters became safe while this toll was being asked. Let them go.
@@ -371,13 +380,13 @@ func (gs *GameState) restorePirates(first *pirateSave, r *pirateRoster) bool {
 	held := map[int]bool{busiestLane: len(gs.pirates) > 0}
 	for i := range r.Others {
 		s := &r.Others[i]
-		if s.Gone || s.Stretch <= busiestLane || s.Stretch >= pirateStretches || held[s.Stretch] || !gs.restorePirate(s) {
+		if s.Gone || s.Stretch <= busiestLane || s.Stretch >= gs.pirateStretches() || held[s.Stretch] || !gs.restorePirate(s) {
 			return false
 		}
 		held[s.Stretch] = true
 	}
 	for _, q := range r.Quiet {
-		if q.Stretch < 0 || q.Stretch >= pirateStretches || held[q.Stretch] || q.Beaten == "" || q.Ports != [2]string{} && (q.Ports[0] == q.Ports[1] || gs.towns.GetByID(q.Ports[0]) == nil || gs.towns.GetByID(q.Ports[1]) == nil) || q.Due < 0 || q.Due > gs.clock.CurrentTick()+quietTime {
+		if q.Stretch < 0 || q.Stretch >= gs.pirateStretches() || held[q.Stretch] || q.Beaten == "" || q.Ports != [2]string{} && (q.Ports[0] == q.Ports[1] || gs.towns.GetByID(q.Ports[0]) == nil || gs.towns.GetByID(q.Ports[1]) == nil) || q.Due < 0 || q.Due > gs.clock.CurrentTick()+quietTime {
 			return false
 		}
 		held[q.Stretch] = true

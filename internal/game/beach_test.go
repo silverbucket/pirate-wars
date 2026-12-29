@@ -251,8 +251,9 @@ func TestTavern(t *testing.T) {
 	if ViewType != world.ViewTypeMainMap || gs.beach != nil {
 		t.Fatal("B must take you back aboard")
 	}
+	heading := gs.tavern.Village.Heading
 	gs = reloaded(t, gs)
-	if v := gs.tavern.Village; !v.Lit || len(v.Met) < 4 || v.Heading == 0 {
+	if v := gs.tavern.Village; !v.Lit || len(v.Met) < 4 || v.Heading != heading {
 		t.Fatalf("saved tavern %+v", v)
 	}
 

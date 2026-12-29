@@ -58,7 +58,7 @@ func TestTreasureClueAndSinglePayment(t *testing.T) {
 		t.Fatal("exact solution did not plot approach")
 	}
 	keys("C")
-	if !gs.tapChart(chartPoint(gs.chartWaterBounds(), l.cache.pos)) || len(gs.course.Points) == 0 {
+	if !gs.tapChart(gs.chartPoint(gs.chartWaterBounds(), l.cache.pos)) || len(gs.course.Points) == 0 {
 		t.Fatal("pointer missed treasure")
 	}
 	reload()

@@ -47,7 +47,7 @@ func TestSpecialsSpread(t *testing.T) {
 				t.Fatalf("seed %d: %s and its nearest neighbour are alike", seed, ports[i].GetName())
 			}
 		}
-		if count != [specialKinds]int{4, 4, 4} || len(fitted) != 4 || len(taught) != 4 {
+		if min(count[0], count[1], count[2]) != 7 || count[0]+count[1]+count[2] != 23 || len(fitted) != 4 || len(taught) != 4 {
 			t.Fatalf("seed %d: dealt %v, %d fittings, %d teachers", seed, count, len(fitted), len(taught))
 		}
 	}

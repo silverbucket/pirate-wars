@@ -183,7 +183,7 @@ func (gs *GameState) drawWrecks(dst *ebiten.Image, chart image.Rectangle) {
 		if w.recovered || (!w.known && !gs.survey.charted(w.pos)) {
 			continue
 		}
-		p := chartPoint(chart, w.pos)
+		p := gs.chartPoint(chart, w.pos)
 		x, y := float32(p.X), float32(p.Y)
 		vector.DrawFilledCircle(dst, x, y, 7, colorBgDeep, true)
 		for _, d := range []float32{-4, 4} {
@@ -192,7 +192,7 @@ func (gs *GameState) drawWrecks(dst *ebiten.Image, chart image.Rectangle) {
 	}
 	for _, w := range append(slices.Clone(gs.sunk), gs.wreckage) {
 		if w.Present {
-			drawChartMark(dst, chart, chartPoint(chart, w.Pos), chartPoint(chart, gs.player.GetPos()), w.label(), false)
+			drawChartMark(dst, chart, gs.chartPoint(chart, w.Pos), gs.chartPoint(chart, gs.player.GetPos()), w.label(), false)
 		}
 	}
 }

@@ -93,7 +93,7 @@ func spreadKinds(near [][]int, seed uint64) []specialKind {
 	each := (len(near) + int(specialKinds) - 1) / int(specialKinds)
 	var best, now []specialKind
 	var used [specialKinds]int
-	least := math.MaxInt
+	least, tries := math.MaxInt, 0
 	alike := func(i, j int) (n int) {
 		for rank, other := range near[i] {
 			if other == j {
@@ -104,7 +104,8 @@ func spreadKinds(near [][]int, seed uint64) []specialKind {
 	}
 	var deal func(score int)
 	deal = func(score int) {
-		if score >= least {
+		// Thirty ports can have a very long tail. The best deal so far will do.
+		if tries++; score >= least || best != nil && tries > 100_000 {
 			return
 		}
 		i := len(now)

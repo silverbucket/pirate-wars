@@ -85,10 +85,10 @@ var MiniMapArea Dimensions = Dimensions{
 // GetViewportRegion includes partially visible cells at the settled camera
 // position. The camera centres on the full render area, then the action bar
 // covers the bottom strip.
-func GetViewportRegion(pos common.Coordinates) Region {
+func GetViewportRegion(pos common.Coordinates, side int) Region {
 	w, h := ViewPort.Dimensions.Width, ViewPort.Dimensions.Height
-	left := max(0, min(pos.X*CellSize+CellSize/2-w/2, common.WorldCols*CellSize-w))
-	top := max(0, min(pos.Y*CellSize+CellSize/2-h/2, common.WorldRows*CellSize-h))
+	left := max(0, min(pos.X*CellSize+CellSize/2-w/2, side*CellSize-w))
+	top := max(0, min(pos.Y*CellSize+CellSize/2-h/2, side*CellSize-h))
 	right := left + w
 	bottom := top + min(h, Window.Height-ActionMenu.Height)
 	return Region{

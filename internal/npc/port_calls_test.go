@@ -15,7 +15,7 @@ import (
 )
 
 func TestPortCallsAtExchange(t *testing.T) {
-	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(zap.NewNop().Sugar(), rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	pos := func(x int) common.Coordinates { return common.Coordinates{X: x, Y: 10} }
 	for x := 11; x < 30; x++ {
 		chart.SetPositionType(pos(x), common.TerrainTypeDeepWater)

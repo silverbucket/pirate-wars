@@ -13,10 +13,10 @@ import (
 
 func TestPortApproaches(t *testing.T) {
 	logger := zap.NewNop().Sugar()
-	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	cfg := economy.DefaultConfig()
 	ports := Init(chart, logger, cfg, rand.New(rand.NewPCG(42, 3)))
-	if ports == nil || len(ports.list) != 16 {
+	if ports == nil || len(ports.list) != common.WideSea.Ports {
 		t.Fatal("missing ports")
 	}
 	for i, p := range ports.list {
@@ -49,7 +49,7 @@ func TestPortApproaches(t *testing.T) {
 
 func TestNoCoastExhaustsPlacementBudget(t *testing.T) {
 	logger := zap.NewNop().Sugar()
-	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)))
+	chart := world.Init(logger, rand.New(rand.NewPCG(42, 2)), common.WideSea)
 	for x := range common.WorldRows {
 		for y := range common.WorldCols {
 			chart.SetPositionType(common.Coordinates{X: x, Y: y}, common.TerrainTypeRock)
@@ -61,7 +61,7 @@ func TestNoCoastExhaustsPlacementBudget(t *testing.T) {
 	}
 	rng := rand.New(want)
 	for range 20000 {
-		common.RandomPosition(rng)
+		common.RandomPosition(rng, common.WideSea.Side)
 	}
 	if source.Uint64() != want.Uint64() {
 		t.Fatal("placement did not stop after 20,000 candidates")

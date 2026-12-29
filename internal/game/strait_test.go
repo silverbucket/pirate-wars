@@ -82,7 +82,7 @@ func TestPassedMerchantKeepsItsTile(t *testing.T) {
 func TestCourseThroughCrowdedRiverMouth(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 13)
+	gs := oldSea(13)
 	onlyPirate(gs, nil)
 	gs.pirate = nil
 	ships := gs.npcs.GetList()

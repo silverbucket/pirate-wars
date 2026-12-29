@@ -109,8 +109,9 @@ func drawDashedLine(dst *ebiten.Image, x0, y0, x1, y1, dashLen, gapLen, width fl
 	}
 }
 
-func chartPoint(r image.Rectangle, at common.Coordinates) image.Point {
-	return r.Min.Add(image.Pt(at.X*r.Dx()/common.WorldCols, at.Y*r.Dy()/common.WorldRows))
+func (gs *GameState) chartPoint(r image.Rectangle, at common.Coordinates) image.Point {
+	side := gs.world.Sea().Side
+	return r.Min.Add(image.Pt(at.X*r.Dx()/side, at.Y*r.Dy()/side))
 }
 
 // Pick the closest dot when hit areas overlap in crowded bays.
@@ -133,7 +134,7 @@ func (gs *GameState) chartPortAt(p image.Point) *town.Town {
 	var port *town.Town
 	ports := gs.towns.GetTowns()
 	for i := range ports {
-		delta := p.Sub(chartPoint(r, ports[i].GetPos()))
+		delta := p.Sub(gs.chartPoint(r, ports[i].GetPos()))
 		dx, dy := delta.X, delta.Y
 		if d := dx*dx + dy*dy; d < best {
 			port = &ports[i]

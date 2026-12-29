@@ -26,6 +26,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [rescue.md](rescue.md) | CA-4 recovery from six losses, salvage and debt | 200 seeds per cause |
 | [strongbox.md](strongbox.md) | CA-4 deposits, withdrawals and a year ashore | Before ship loss |
 | [smaller-sea.md](smaller-sea.md) | ES-1 generation, the three zones and an opening encounter | Chart 3 |
+| [wide-sea.md](wide-sea.md) | 30 ports on a larger sea, and how older careers keep theirs | Chart 4, current |
 | [diversions.md](diversions.md) | ES-2 blocked passage and refused buyer, with two playable saves | Chart 3 |
 | [five-crates.md](five-crates.md) | ES-3 buyer reports, letter fees and a playable freight race | Chart 3 |
 | [es-3-crossings.md](es-3-crossings.md) | ES-3 freight and mail over 18 crossings and 300 months | 40 matched starts |

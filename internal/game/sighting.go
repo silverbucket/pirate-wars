@@ -80,7 +80,7 @@ func (gs *GameState) openWater(from, to common.Coordinates) bool {
 // player cannot see yet, or that a large window shows too far off to examine.
 func (gs *GameState) beyondView() []sail {
 	from := gs.player.GetPos()
-	view := window.GetViewportRegion(from)
+	view := window.GetViewportRegion(from, gs.world.Sea().Side)
 	var out []sail
 	add := func(id string, at common.Coordinates, title string, alarm bool) {
 		if tilesApart(from, at) <= sailRange && (!view.IsPositionWithin(at) || !gs.canExamine(at)) && gs.openWater(from, at) {

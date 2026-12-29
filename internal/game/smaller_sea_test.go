@@ -16,7 +16,7 @@ func TestSmallSeaStarts(t *testing.T) {
 	for seed := range uint64(100) {
 		v := newVoyage(logger, seed)
 		home := v.adjacentDockTown()
-		if home == nil || len(v.towns.GetTowns()) != 16 || len(v.npcs.GetList()) != 56 || lastHeroID-common.TotalTowns != 4 {
+		if home == nil || len(v.towns.GetTowns()) != 30 || len(v.npcs.GetList()) != 105 || v.company.lastHero()-common.WideSea.Ports != 4 {
 			t.Fatalf("seed %d: invalid starting roster or berth", seed)
 		}
 		seen := map[common.Coordinates]bool{v.player.GetPos(): true}
@@ -27,12 +27,12 @@ func TestSmallSeaStarts(t *testing.T) {
 			}
 			seen[p] = true
 		}
-		routes := dock.ReachablePorts(v.startingBerth, v.world, v.towns, home.GetID(), 16)
+		routes := dock.ReachablePorts(v.startingBerth, v.world, v.towns, home.GetID(), 30)
 		products := map[economy.Good]bool{}
 		for _, p := range routes {
 			products[p.Port.Industry().Product] = true
 		}
-		if len(routes) != 15 || len(products) < 2 {
+		if len(routes) != 29 || len(products) < 2 {
 			t.Fatalf("seed %d: %d routes to %d industries", seed, len(routes), len(products))
 		}
 		if seed%10 == 0 {

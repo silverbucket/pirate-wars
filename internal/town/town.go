@@ -208,8 +208,8 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		logger: logger,
 		list:   []Town{},
 	}
-	for attempt := 0; attempt < 20000 && len(ts.list) < common.TotalTowns; attempt++ {
-		c := common.RandomPosition(rng)
+	for attempt := 0; attempt < 20000 && len(ts.list) < world.Sea().Ports; attempt++ {
+		c := common.RandomPosition(rng, world.Sea().Side)
 		if c.X <= 1 || c.Y <= 1 || world.GetPositionType(c) != common.TerrainTypeBeach ||
 			!world.IsAdjacentToOcean(c) || !ts.hasFreeBerth(c, world) || !ts.clearApproach(c, world) {
 			continue
@@ -222,7 +222,7 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		ts.logger.Infof("[%v] Town created at %v", town.id, c)
 		ts.list = append(ts.list, town)
 	}
-	if len(ts.list) != common.TotalTowns {
+	if len(ts.list) != world.Sea().Ports {
 		return nil
 	}
 	// Assign names after placement so changing the list cannot move a port.

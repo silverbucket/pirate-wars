@@ -63,7 +63,7 @@ func TestRandomPlayAlwaysLoads(t *testing.T) {
 			if gs.saves.owned == before || rng.IntN(5) != 0 {
 				continue
 			}
-			data, err := storage.Read(filepath.Join(dir, careerFile(gs.saves.id, currentSave)))
+			data, err := storage.Read(filepath.Join(dir, careerFile(gs.world.Sea().Chart, gs.saves.id, currentSave)))
 			if err != nil {
 				t.Fatal(err)
 			}

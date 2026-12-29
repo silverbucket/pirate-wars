@@ -17,8 +17,9 @@ import (
 	"go.uber.org/zap"
 )
 
-// Bump this when the seed generates different terrain, ports or routes.
-const voyageVersion = 3
+// A save's Version is its chart, from common.Sea. Add a sea there when the seed
+// generates different terrain, ports or routes, and keep the old ones so
+// careers under way can still open.
 
 var errInvalidVoyage = errors.New("damaged voyage")
 var errIncompatible = errors.New("different chart version")
@@ -135,9 +136,9 @@ func (gs *GameState) snapshot() voyageSave {
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
-		Version: voyageVersion, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
+		Version: gs.world.Sea().Chart, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
-		Survey: slices.Clone(gs.survey[:]), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
+		Survey: gs.survey.pack(gs.world.Sea().Side), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		Markets: make(map[string][3]int), Gold: gs.hold.Gold, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
 		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
@@ -255,7 +256,8 @@ func (gs *GameState) validCourse(c shipCourse) bool {
 
 // Restore into a fresh world. No change reaches the current voyage on failure.
 func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
-	if s.Version != voyageVersion {
+	sea, ok := common.SeaFor(s.Version)
+	if !ok {
 		return nil, errIncompatible
 	}
 	// Only a defeat scene can be saved without a hull.
@@ -263,7 +265,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !s.Flagship.Valid() || (s.Flagship.H == 0) != sunk {
 		return nil, errInvalidVoyage
 	}
-	gs := voyageChart(logger, s.Seed, &s.ChartSeed)
+	gs := voyageChart(logger, s.Seed, sea, &s.ChartSeed)
 	if gs == nil || !common.Inbounds(s.StartingBerth) || !gs.world.InOcean(s.StartingBerth) {
 		return nil, errInvalidVoyage
 	}
@@ -307,7 +309,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.stores = u
 	}
 	if s.Company != nil {
-		s.Company.hull, s.Company.prizeHands = s.Flagship.Hull, savedPrizeHands(s.Prizes)
+		s.Company.hull, s.Company.prizeHands, s.Company.ports = s.Flagship.Hull, savedPrizeHands(s.Prizes), sea.Ports
 		if !s.Company.valid() {
 			return nil, errInvalidVoyage
 		}
@@ -561,13 +563,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 		gs.trip = t
 	}
-	if s.Survey != nil {
-		if len(s.Survey) != len(gs.survey) {
-			return nil, errInvalidVoyage
-		}
-		for i, b := range s.Survey {
-			gs.survey[i] |= b
-		}
+	if s.Survey != nil && !gs.survey.unpack(sea.Side, s.Survey) {
+		return nil, errInvalidVoyage
 	}
 	if gs.fleet.Mapped > gs.survey.squares() {
 		return nil, errInvalidVoyage

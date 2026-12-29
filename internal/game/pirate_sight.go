@@ -178,5 +178,5 @@ func (gs *GameState) drawPirateMark(dst *ebiten.Image, chart image.Rectangle) {
 		return
 	}
 	label := p.surname() + " · " + economy.DateAt(p.SightTick).Full()
-	drawChartMark(dst, chart, chartPoint(chart, p.LastSight), chartPoint(chart, gs.player.GetPos()), label, false)
+	drawChartMark(dst, chart, gs.chartPoint(chart, p.LastSight), gs.chartPoint(chart, gs.player.GetPos()), label, false)
 }

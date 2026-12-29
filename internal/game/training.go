@@ -12,10 +12,10 @@ const trainingGoal = 80
 
 // The seeded name styles reserve two slots for the captain and starting
 // officer. Four slots after the town recruits are available for promotions.
-const lastHeroID = common.TotalTowns + 4
+func (c *shipCompany) lastHero() int { return c.ports + 4 }
 
 func (c *shipCompany) nextPromotion() int {
-	id := max(common.TotalTowns+1, c.Command.ID)
+	id := max(c.ports+1, c.Command.ID)
 	for _, e := range c.Memorial {
 		id = max(id, e.Home+1)
 	}
@@ -40,7 +40,7 @@ func (c *shipCompany) trainingRate() int {
 // without interrupting an accelerated passage.
 func (gs *GameState) trainHands() {
 	c := &gs.company
-	if c.readyHands() < 2 || c.Training == trainingGoal || c.nextPromotion() > lastHeroID {
+	if c.readyHands() < 2 || c.Training == trainingGoal || c.nextPromotion() > c.lastHero() {
 		return
 	}
 	c.Training = min(trainingGoal, c.Training+c.trainingRate())
@@ -89,7 +89,7 @@ func (gs *GameState) graduateNameTaken(name string) bool {
 func (gs *GameState) promoteReason() string {
 	c := &gs.company
 	switch {
-	case c.nextPromotion() > lastHeroID || c.Training != trainingGoal:
+	case c.nextPromotion() > c.lastHero() || c.Training != trainingGoal:
 		return "Nobody is ready yet."
 	case c.readyHands() < 2:
 		return "Needs two ready hands."

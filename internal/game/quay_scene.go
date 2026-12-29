@@ -136,7 +136,7 @@ func (gs *GameState) quayTargets() []auxHitTarget {
 	}
 	var out []auxHitTarget
 	for i, p := range gs.order.ports {
-		at := chartPoint(quayTrip, p.Port.GetPos())
+		at := gs.chartPoint(quayTrip, p.Port.GetPos())
 		out = append(out, auxHitTarget{rect: image.Rect(at.X-11, at.Y-11, at.X+11, at.Y+11), action: func() { gs.order.index = i }})
 	}
 	return out
@@ -408,12 +408,12 @@ func (gs *GameState) drawTrip(dst *ebiten.Image) {
 	drawPainting(dst, gs.minimapTex, quayTrip)
 	chart := dst.SubImage(quayTrip).(*ebiten.Image)
 	o := &gs.order
-	from := chartPoint(quayTrip, gs.player.GetPos())
+	from := gs.chartPoint(quayTrip, gs.player.GetPos())
 	if !o.mission.convoy() {
 		var line vector.Path
 		line.MoveTo(float32(from.X), float32(from.Y))
 		for _, at := range gs.tripRoute() {
-			p := chartPoint(quayTrip, at)
+			p := gs.chartPoint(quayTrip, at)
 			line.LineTo(float32(p.X), float32(p.Y))
 		}
 		stroke := func(width float32, c color.Color) {
@@ -423,13 +423,13 @@ func (gs *GameState) drawTrip(dst *ebiten.Image) {
 		}
 		// Shade the water she can see or hunt in on the way.
 		if reach := gs.tripReach(); reach > 0 {
-			stroke(2*float32(reach)*float32(quayTrip.Dx())/float32(common.WorldCols), nrgba(255, 215, 132, 60))
+			stroke(2*float32(reach)*float32(quayTrip.Dx())/float32(gs.world.Sea().Side), nrgba(255, 215, 132, 60))
 		}
 		stroke(5, menuInk)
 		stroke(2.5, menuGold)
 	}
 	for i, p := range o.ports {
-		at := chartPoint(quayTrip, p.Port.GetPos())
+		at := gs.chartPoint(quayTrip, p.Port.GetPos())
 		ink, name := color.Color(colorText), p.Port.GetName()
 		if gs.portClosed(p.Port) {
 			ink = colorDanger

@@ -51,7 +51,7 @@ func Init(towns *town.Towns, chart *world.MapView, logger *zap.SugaredLogger, cf
 			}
 		}
 	}
-	for len(ns.list) < common.TotalNpcs {
+	for len(ns.list) < chart.Sea().Traders {
 		from := rng.IntN(len(ports))
 		to := rng.IntN(len(ports) - 1)
 		if to >= from {
@@ -63,7 +63,7 @@ func Init(towns *town.Towns, chart *world.MapView, logger *zap.SugaredLogger, cf
 	return ns
 }
 
-// Reuse the search space for the sixteen departures.
+// Reuse the search space for every departure.
 type passageSearch struct {
 	seen  [common.WorldRows * common.WorldCols]bool
 	queue []passageStep

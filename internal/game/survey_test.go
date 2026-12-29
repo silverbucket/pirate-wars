@@ -59,7 +59,8 @@ func TestSurveyRequiresSailingAndSurvivesReload(t *testing.T) {
 }
 
 func TestSurveyStopsAtMapEdges(t *testing.T) {
-	gs := new(GameState)
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.survey = survey{}
 	gs.surveyAround(common.Coordinates{})
 	if !gs.survey.charted(common.Coordinates{}) || gs.survey.charted(common.Coordinates{X: common.WorldCols - 1}) {
 		t.Fatal("survey wrapped past west edge")

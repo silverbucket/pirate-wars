@@ -75,6 +75,7 @@ var WorldProps = Props{
 }
 
 type MapView struct {
+	sea          common.Sea
 	spawnRNG     *rand.Rand
 	oceanWater   [common.WorldRows][common.WorldCols]bool
 	reserved     map[common.Coordinates]bool
@@ -149,12 +150,15 @@ func (world *MapView) GetAdjacentCoords(c common.Coordinates) []common.Coordinat
 	return adjacentCoords
 }
 
+// Sea is the size of this chart and what it was drawn with.
+func (world *MapView) Sea() common.Sea { return world.sea }
+
 func (world *MapView) GetWidth() int {
-	return len(world.terrain.Cells[0])
+	return world.sea.Side
 }
 
 func (world *MapView) GetHeight() int {
-	return len(world.terrain.Cells)
+	return world.sea.Side
 }
 
 func (world *MapView) IsPassableByBoat(c common.Coordinates) bool {
@@ -197,15 +201,15 @@ func (world *MapView) ReserveSpawn(pos common.Coordinates) bool {
 
 func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 	for range 256 {
-		c := common.Coordinates{X: world.spawnRNG.IntN(common.WorldCols-2) + 1, Y: world.spawnRNG.IntN(common.WorldRows-2) + 1}
+		c := common.Coordinates{X: world.spawnRNG.IntN(world.sea.Side-2) + 1, Y: world.spawnRNG.IntN(world.sea.Side-2) + 1}
 		if world.GetPositionType(c) == common.TerrainTypeDeepWater && world.ReserveSpawn(c) {
 			return c
 		}
 	}
 	// A generated chart has at least one deep tile per ship. Scan once
 	// rather than retry random draws indefinitely.
-	for x := 1; x < common.WorldRows-1; x++ {
-		for y := 1; y < common.WorldCols-1; y++ {
+	for x := 1; x < world.sea.Side-1; x++ {
+		for y := 1; y < world.sea.Side-1; y++ {
 			c := common.Coordinates{X: x, Y: y}
 			if world.GetPositionType(c) == common.TerrainTypeDeepWater && world.ReserveSpawn(c) {
 				return c
@@ -216,8 +220,8 @@ func (world *MapView) ReserveDeepWaterSpawn() common.Coordinates {
 }
 
 func (world *MapView) HasDeepSpawns(n int) bool {
-	for x := 1; x < common.WorldRows-1; x++ {
-		for y := 1; y < common.WorldCols-1; y++ {
+	for x := 1; x < world.sea.Side-1; x++ {
+		for y := 1; y < world.sea.Side-1; y++ {
 			c := common.Coordinates{X: x, Y: y}
 			if world.InOcean(c) && world.GetPositionType(c) == common.TerrainTypeDeepWater {
 				n--
@@ -241,9 +245,10 @@ func (world *MapView) Clone(rng *rand.Rand) *MapView {
 	return &c
 }
 
-func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
+func Init(logger *zap.SugaredLogger, rng *rand.Rand, sea common.Sea) *MapView {
 	t := &terrain.Terrain{}
 	world := MapView{
+		sea:          sea,
 		spawnRNG:     rng,
 		reserved:     make(map[common.Coordinates]bool),
 		logger:       logger,
@@ -254,8 +259,12 @@ func Init(logger *zap.SugaredLogger, rng *rand.Rand) *MapView {
 	world.logger.Info("Initializing world...")
 	noise := opensimplex.New(rng.Int64())
 
-	for x := 0; x < common.WorldCols; x++ {
-		for y := 0; y < common.WorldRows; y++ {
+	for x := range common.WorldRows {
+		for y := range common.WorldCols {
+			if x >= sea.Side || y >= sea.Side {
+				world.SetPositionType(common.Coordinates{X: x, Y: y}, common.TerrainTypeRock)
+				continue
+			}
 			// sample x and y and apply scale
 			xFloat := float64(x) / WorldProps.scale
 			yFloat := float64(y) / WorldProps.scale

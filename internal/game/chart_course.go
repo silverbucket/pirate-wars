@@ -33,7 +33,7 @@ func (gs *GameState) tapChart(p image.Point) bool {
 	}
 	gs.preview = nil
 	if h := gs.hideout; h.established() {
-		delta := p.Sub(chartPoint(r, h.Site))
+		delta := p.Sub(gs.chartPoint(r, h.Site))
 		if delta.X*delta.X+delta.Y*delta.Y <= 7*7 {
 			gs.plotApproach(h.Site, "Hideout")
 			return true
@@ -45,8 +45,8 @@ func (gs *GameState) tapChart(p image.Point) bool {
 	}
 	d := p.Sub(r.Min)
 	at := common.Coordinates{
-		X: ((d.X+1)*common.WorldCols - 1) / r.Dx(),
-		Y: ((d.Y+1)*common.WorldRows - 1) / r.Dy(),
+		X: ((d.X+1)*gs.world.Sea().Side - 1) / r.Dx(),
+		Y: ((d.Y+1)*gs.world.Sea().Side - 1) / r.Dy(),
 	}
 	gs.chartCursor = &at
 	if !gs.checkDigSite(at, &p) && !gs.plotBeach(at, &p) {
@@ -115,15 +115,15 @@ func (gs *GameState) chartKey(key string) bool {
 		} else if n := len(gs.course.Points); n > 0 {
 			at = gs.course.Points[n-1]
 		}
-		at.X = min(common.WorldCols-1, max(0, at.X+step.X))
-		at.Y = min(common.WorldRows-1, max(0, at.Y+step.Y))
+		at.X = min(gs.world.Sea().Side-1, max(0, at.X+step.X))
+		at.Y = min(gs.world.Sea().Side-1, max(0, at.Y+step.Y))
 		gs.chartCursor = &at
 	}
 	return true
 }
 
 func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
-	from := chartPoint(chart, gs.player.GetPos())
+	from := gs.chartPoint(chart, gs.player.GetPos())
 	path := gs.course.Points
 	if len(path) == 0 {
 		path = gs.course.Route
@@ -135,7 +135,7 @@ func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
 		var line vector.Path
 		line.MoveTo(float32(from.X), float32(from.Y))
 		for _, at := range path {
-			p := chartPoint(chart, at)
+			p := gs.chartPoint(chart, at)
 			line.LineTo(float32(p.X), float32(p.Y))
 		}
 		op := &vector.DrawPathOptions{AntiAlias: true}
@@ -143,13 +143,13 @@ func (gs *GameState) drawChartCourse(dst *ebiten.Image, chart image.Rectangle) {
 		vector.StrokePath(dst, &line, &vector.StrokeOptions{Width: 2}, op)
 	}
 	for i, at := range gs.course.Points {
-		p := chartPoint(chart, at)
+		p := gs.chartPoint(chart, at)
 		vector.DrawFilledCircle(dst, float32(p.X), float32(p.Y), 8, colorBgDeep, true)
 		vector.StrokeCircle(dst, float32(p.X), float32(p.Y), 8, 1.5, colorHeadingNeedle, true)
 		drawTextCentered(dst, fmt.Sprint(i+1), p.X, p.Y-gfx.TextHeightFace(gfx.FaceSmall())/2, gfx.FaceSmall(), colorText)
 	}
 	if gs.chartCursor != nil {
-		p := chartPoint(chart, *gs.chartCursor)
+		p := gs.chartPoint(chart, *gs.chartCursor)
 		ink := colorGood
 		if !gs.survey.charted(*gs.chartCursor) {
 			ink = colorBrassBright

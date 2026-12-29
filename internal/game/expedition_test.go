@@ -5,15 +5,13 @@ import (
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/world"
-
-	"go.uber.org/zap"
 )
 
 func TestExpeditionBudgetsAndReturn(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	keys := func(names ...string) {
 		for _, key := range names {
 			gs.handleKeyPress(key)

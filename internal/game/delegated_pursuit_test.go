@@ -5,8 +5,6 @@ import (
 
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/world"
-
-	"go.uber.org/zap"
 )
 
 // Open the spyglass on a merchant four tiles east of Coral Gate while
@@ -16,7 +14,7 @@ func examineMerchantAtSea(t *testing.T) *GameState {
 	view, examine := ViewType, ExamineData
 	t.Cleanup(func() { ViewType, ExamineData = view, examine })
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	gs.company.Officers[0].XP = 1
 	for _, key := range []string{"Enter", "J", "Escape", "N", "R"} {
 		gs.handleKeyPress(key)

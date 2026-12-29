@@ -191,17 +191,22 @@ she closes. By the time you can read her flag she is usually in view. At most
 three show. The lookout also watches for a **Hunt** order, a bounty or a
 captain you once sent home.
 
-Watch for the **hook pennant**. Three pirates hunt ships at least a quarter
+Watch for the **hook pennant**. Five pirates hunt ships at least a quarter
 full. Home waters are safe. Taverns say where each one hunts and how they work.
 
 * **Silas Crane** sails the busiest lane and takes half your cargo.
 * One sails pirate waters, asks nothing and **boards on contact**. They bring
   fifteen hands, throw hooks if they can lie alongside you, and take your ship
   if they win the deck. Keep out of the red water beside them, or run. The
-  other two carry ten hands and fight with their guns.
+  others carry ten hands and fight with their guns.
 * One sails the next busiest lane and takes a third, but only from a damaged
   ship or one with fewer than ten hands fit to work. They leave a sound ship
   with a full crew alone.
+* A second pirate hunts in pirate waters and another sails the trade lanes.
+  Each works in one of these three ways.
+
+Careers begun before the sea grew keep their smaller sea, with sixteen ports
+and the first three pirates. Start a new career for the wider one.
 
 When a pirate turns for you, sailing pauses. Follow the red line to their
 sloop. Steer away, set full sail with **1** and press **Space** to resume. If

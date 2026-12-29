@@ -14,7 +14,7 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs := oldSea(42)
 	press := func(keys ...string) {
 		for _, key := range keys {
 			gs.handleKeyPress(key)
@@ -90,7 +90,7 @@ func TestTrainingRatesAndPromotionLimit(t *testing.T) {
 	if c.Training != 6 {
 		t.Fatal("expected 1 + 2 + 3 practice")
 	}
-	for id := common.TotalTowns + 1; id <= lastHeroID; id++ {
+	for id := common.WideSea.Ports + 1; id <= gs.company.lastHero(); id++ {
 		for range trainingGoal {
 			gs.trainHands()
 		}
@@ -100,7 +100,7 @@ func TestTrainingRatesAndPromotionLimit(t *testing.T) {
 		if !c.valid() || h.Home != id {
 			t.Fatal("invalid graduate", h)
 		}
-		if id < lastHeroID {
+		if id < gs.company.lastHero() {
 			// Four more would not fit aboard, so they wait in port.
 			h.Post = ""
 			c.Ashore = append(c.Ashore, ashoreOfficer{Officer: *h, Port: gs.towns.GetTowns()[0].GetID()})

@@ -35,7 +35,7 @@ func (gs *GameState) castPortraits() {
 	// change on a birthday. Officers in older saves keep their recorded age.
 	ages := map[int]int{gs.company.Command.ID - 1: gs.company.Profile.Age}
 	recoverStyle := func(home int, name string) {
-		if home > common.TotalTowns && home+1 < len(gs.faces) {
+		if home > gs.company.ports && home+1 < len(gs.faces) {
 			if style := common.CrewNameStyle(name); style != common.AnyName {
 				styles[gs.faces[home+1]] = style
 			}
