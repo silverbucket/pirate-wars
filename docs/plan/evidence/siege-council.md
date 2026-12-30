@@ -1,0 +1,82 @@
+# Coral Gate siege council
+
+**Round 2 is ready for a vote.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+
+| Round | Astra | Opus | Decision |
+| --- | --- | --- | --- |
+| [1](#round-1) | 7.5 | 6.5 | Revise the tactics and the payoff. |
+| [2](#round-2) | Pending | Pending | Replay the new approaches and check both outcomes. |
+
+## Round 1
+
+The prototype on `0dfb94a` staged two English landings six days and at least fourteen days into the voyage. The wall, smoke and incoming boats made the attack visible. The captain could win without leaving the anchorage.
+
+**Astra · 7.5/10.** Waiting for a breach and firing twice still saved the town. Move the second approach, make English credit depend on a decisive contribution, show the cost before firing, and keep the flag visible. Test the attack against a stocked battery.
+
+**Opus · 6.5/10.** One opening shot earned English credit even if the player did nothing else. Selling six crates immediately also settled both waves. Split the deliveries, move the starting ship, announce the firing window, show the standing loss, match colours to allegiances and clear the fort at the end. Keep the tests focused on distinct outcomes.
+
+### The opening and the shot
+
+The fort is already within range. The first shot commits the player with no preview of the standing loss.
+
+![The captain starts within gun range of the fort.](siege-council/1-opening.webp)
+
+![The English reach firing range while the player waits.](siege-council/1-attack.webp)
+
+![The English penalty appears after the first shot.](siege-council/1-hit.webp)
+
+### Two ways to meet the second wave
+
+![A breach opens and the powder ship approaches.](siege-council/1-breach.webp)
+
+![The player has driven back the first landing.](siege-council/1-escape.webp)
+
+### The payoff
+
+Both dispatches hide the battery and the flag that tell you who controls the port.
+
+![French victory with the fort obscured.](siege-council/1-win.webp)
+
+![English victory with the fort obscured.](siege-council/1-fall.webp)
+
+## Round 2
+
+**What changed.** The sloop starts southwest of the fort. Let the wall fall and the second wave heads for a more distant beach. The captain can intercept it by sailing northeast to the east end of the pier. A merchant can still make a difference. The first three crates hold the wall, and the relief ship brings two of the three needed for the next attack.
+
+### Choosing a side
+
+![The fort now starts beyond the sloop’s range.](siege-council/2-opening.webp)
+
+![The gunner calls when the English boats come into range.](siege-council/2-attack.webp)
+
+The clock stops for the first order. Confirm it by clicking again or repeating the key. Space cancels. No ammunition or standing is spent until confirmation.
+
+![The captain can back out before losing six English standing.](siege-council/2-confirm.webp)
+
+![One boat remains after the first shot.](siege-council/2-hit.webp)
+
+### Supplying the town
+
+The merchant quotes the amount the fort can take. The captain keeps three crates for a return trip or a fight.
+
+![The maximum order sells three of the six crates aboard.](siege-council/2-magazine.webp)
+
+### Fighting on different shores
+
+![The first landing failed. The French gained four days.](siege-council/2-escape.webp)
+
+![With the wall breached, the boats head farther east.](siege-council/2-breach.webp)
+
+![A northeast run puts the boats in range after the breach.](siege-council/2-intercept.webp)
+
+![On the English side, the launches and shore camp are friendly.](siege-council/2-english.webp)
+
+### Seeing who won
+
+One early shot earns no English credit. Silence both guns during the final wave and the English recognise the captain. The outcome appears below the town.
+
+![The French keep their flag over the breached wall.](siege-council/2-win.webp)
+
+![The English take the fort and award standing.](siege-council/2-fall.webp)
+
+**Replay evidence.** The build, focused siege and blockade tests, and all eleven rendered scenes passed. The defensive replay sailed to the east end of the pier and used two shots after the breach. The attack test silenced a stocked fort. The supply replay returned to the market after the first defence. Keyboard and pointer orders both fired.

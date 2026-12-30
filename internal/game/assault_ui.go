@@ -72,14 +72,18 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 	for i := 2 - count; i < 2; i++ {
 		launch(dst, boat(i), t+float64(i), wave)
 	}
+	english, french := colorDanger, colorGood
+	if a.Side == "English" {
+		english, french = french, english
+	}
 	if count > 0 {
 		name := "English boats"
 		if count == 1 {
 			name = "Last boat"
 		}
-		assaultLabel(dst, boats.Add(image.Pt(0, 39)), name, colorDanger)
+		assaultLabel(dst, boats.Add(image.Pt(0, 39)), name, english)
 	}
-	assaultLabel(dst, camp.Add(image.Pt(0, 36)), "English guns", colorDanger)
+	assaultLabel(dst, camp.Add(image.Pt(0, 36)), "English guns", english)
 	if broken || guns < 2 {
 		burningRoof(dst, fort.Add(image.Pt(19, 5)), t)
 	}
@@ -98,7 +102,7 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 				if at.Y+50 >= assaultBox().Min.Y {
 					dy = -42
 				}
-				assaultLabel(dst, at.Add(image.Pt(0, dy)), "Powder ship", colorGood)
+				assaultLabel(dst, at.Add(image.Pt(0, dy)), "Powder ship", french)
 			}
 		}
 	}
@@ -286,16 +290,16 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 	for _, boats := range []bool{true, false} {
 		b := assaultButton(boats)
 		why := gs.shotBlocked(boats)
-		key, caption := "Q", "Fire on English boats"
+		key, caption := "Q", "Target English boats"
 		if !boats {
-			key, caption = "E", "Fire on French fort"
+			key, caption = "E", "Target French fort"
 		}
 		enabled := why == ""
 		ink := color.Color(colorGood)
 		if !enabled {
 			ink = colorTextMuted
 		} else if boats {
-			why = "Defend Coral Gate"
+			why = "Defend the French"
 		} else {
 			why = "Help the English"
 		}
@@ -305,6 +309,13 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		drawTextFace(dst, why, b.Min.X+41, b.Min.Y+24, gfx.FaceSmall(), ink)
 	}
 	cx := r.Min.X + r.Dx()/2
-	drawTextCentered(dst, fmt.Sprintf("Powder aboard  ·  %d", gs.hold.Cargo.Amount(economy.GoodPowder)), cx, r.Min.Y+49, gfx.FaceMedium(), menuGold)
-	drawTextCentered(dst, "One crate per volley", cx, r.Min.Y+72, gfx.FaceSmall(), colorTextMuted)
+	drawTextCentered(dst, fmt.Sprintf("Ammunition  ·  %d", gs.hold.Cargo.Amount(economy.GoodPowder)), cx, r.Min.Y+49, gfx.FaceMedium(), menuGold)
+	cost := "1 crate per volley · 1 day to reload"
+	a := gs.siege.Assault
+	if max(now, a.Ready)+economy.TicksPerDay >= due && a.Shots[a.wave(now)] == 0 {
+		cost = "Time for only one volley!"
+	} else if a.Ready >= due && a.Shots[a.wave(now)] == 1 {
+		cost = "No time to reload before landing."
+	}
+	drawTextCentered(dst, cost, cx, r.Min.Y+72, gfx.FaceSmall(), colorTextMuted)
 }

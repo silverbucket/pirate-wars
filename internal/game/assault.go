@@ -109,16 +109,16 @@ func (gs *GameState) firstLanding() {
 	}
 	market.SetStock(economy.GoodPowder, stock-a.Spent, gs.economyCfg)
 	s.Deadline = a.deadline()
-	msg := "The west wall fell. Stop the next landing or the French will surrender."
+	msg := "The wall fell! Head for the east end of the quay to cut off the boats."
 	switch {
 	case a.Side == "English" && a.Repelled:
 		msg = "The French held the wall. The English will try again from the east."
 	case a.Side == "English":
 		msg = "The French pulled back. Cover the next landing from the east."
 	case a.Repelled && a.Spent == 0:
-		msg = "Your guns broke the first landing. You gained four days."
+		msg = "You bought four days. The next boats will come from the east."
 	case a.Repelled:
-		msg = "The French drove them back. You gained four days."
+		msg = "The wall held! You gained four days to bring more ammunition."
 	case a.Spent > 0:
 		msg = "The wall fell, but the powder bought you " + economy.CountDays(min(a.Spent, 2)) + "."
 	}
@@ -145,6 +145,10 @@ func (gs *GameState) assaultTarget(boats bool) (float64, float64) {
 		start, end, side = firstLanding, gs.siege.Deadline, 1
 	}
 	u := float64(now-start) / float64(end-start)
+	if wave == 1 && !gs.siege.Assault.Repelled {
+		// With the wall down the launches can make for the eastern beach.
+		return 5.5 - 2.7*u, 2.3 - 1.6*u
+	}
 	return side * (4.5 - 2.6*u), 2.3 - 1.6*u
 }
 
@@ -160,7 +164,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 	a := gs.siege.Assault
 
 	if a.Side != "" && (a.Side == "French") != boats {
-		return "Allied"
+		return "Our allies"
 	}
 	if a.Shots[a.wave(now)] >= 2 {
 		if boats {
@@ -169,7 +173,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 		return "Guns silenced"
 	}
 	if gs.hold.Cargo.Amount(economy.GoodPowder) == 0 {
-		return "No powder"
+		return "No ammunition"
 	}
 	if gs.flagship.G == 0 {
 		return "Guns disabled"
@@ -178,7 +182,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 		return "Reloading"
 	}
 	if gs.assaultRange(boats) > 3 {
-		return "Out of range"
+		return fmt.Sprintf("%.1f tiles away · range 3", gs.assaultRange(boats))
 	}
 	x, y := gs.assaultTarget(boats)
 	p := gs.towns.GetByID(gs.siege.Port).GetPos()
@@ -200,35 +204,41 @@ func (gs *GameState) fireOnShore(boats bool) {
 	a := &s.Assault
 	now := gs.clock.CurrentTick()
 	w := a.wave(now)
-	gs.hold.Cargo.Remove(economy.GoodPowder, 1)
-	gs.slowDown()
-	penalty := ""
 	if a.Side == "" {
-		a.Side = "English"
-		enemy := "French"
+		side, enemy, key := "English", "French", "E"
 		if boats {
-			a.Side, enemy = enemy, a.Side
+			side, enemy, key = enemy, side, "Q"
 		}
-		before := gs.standing(enemy).Score
-		gs.changeStanding(enemy, -reliefStanding)
-		penalty = fmt.Sprintf(" %s standing %+d", enemy, gs.standing(enemy).Score-before)
+		loss := min(reliefStanding, gs.standing(enemy).Score+100)
+		prompt := fmt.Sprintf("Fight for the %s? %s standing −%d. Press %s again to fire or Space to cancel.", side, enemy, loss, key)
+		if !gs.paused || gs.heldNotice != prompt || gs.activeNotice() != prompt {
+			gs.paused, gs.heldNotice = true, prompt
+			gs.slowDown()
+			gs.setNotice(prompt)
+			return
+		}
+		gs.togglePause()
+		a.Side = side
+		gs.changeStanding(enemy, -loss)
 	}
+	gs.hold.Cargo.Remove(economy.GoodPowder, 1)
+	gs.shoreBoom = true
+	gs.slowDown()
 	a.Shots[w]++
 	a.Ready = now + economy.TicksPerDay
-	msg := "Your broadside struck the French battery. One gun is still firing."
+	msg := "Your broadside struck the French battery. One gun remains."
 	if boats {
 		msg = "You sank an English boat. One is still coming ashore."
 	}
 	if a.Shots[w] == 2 {
 		msg = "You silenced the fort. The English can land unopposed."
 		if boats {
-			msg = "You sank both boats. The English have called off this landing."
+			msg = "You sank both boats. The English will try again from the east."
 		}
 	}
 	if w == 1 && a.Shots[w] == 2 && boats {
 		msg = "Both boats are down. The English are withdrawing."
 	}
-	msg += penalty
 	gs.record(logEntry{Event: logEvent(msg), PortID: s.Port})
 	gs.setNotice(msg)
 }
@@ -245,14 +255,17 @@ func (gs *GameState) assaultReport() string {
 		return "The French guns are silent. The English can land."
 	}
 	if a.Side == "English" {
-		return "Silence the French guns to cover the landing."
+		if w == 0 {
+			return "The French will remount their guns after this wave."
+		}
+		return "Silence both guns to earn English standing."
 	}
 	stock := gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder)
 	missing := a.needed(w) - stock
 	if missing <= 0 {
-		return "The fort has enough powder for this attack."
+		return "The fort has enough ammunition for this attack."
 	}
-	return fmt.Sprintf("Sink the boats or sell %s of powder at Coral Gate.", crates(missing))
+	return fmt.Sprintf("Sink the boats or sell %s of ammunition here.", crates(missing))
 }
 
 // The player can win on either side of the wall.

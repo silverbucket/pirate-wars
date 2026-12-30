@@ -38,6 +38,7 @@ var ViewType = world.ViewTypeMainMap
 
 type GameState struct {
 	siege                    portSiege
+	shoreBoom                bool
 	blockade                 blockade
 	pilots                   pilotRecord
 	pilotCall                pilotCall
@@ -313,7 +314,12 @@ func (gs *GameState) processTick() {
 		ViewType = world.ViewTypeScene
 		return
 	}
+	watch := gs.assaultUnderway() && gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3
 	gs.worldTick()
+	if watch && gs.assaultUnderway() && !gs.paused && gs.shotBlocked(true) == "" {
+		gs.slowDown()
+		gs.setNotice("The English boats are in range, Captain! Press Q to target them.")
+	}
 	gs.checkBlockade()
 	gs.askOldShip()
 }

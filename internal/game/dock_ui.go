@@ -125,6 +125,12 @@ func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.G
 		return 0, 0, fmt.Sprintf("No %s in your cargo hold to sell.", good.Label())
 	}
 	want := gs.sellUnitsFor(good)
+	if good == economy.GoodAmmunition && gs.assaultUnderway() && gs.clock.CurrentTick() < firstLanding && market == gs.towns.GetByID(gs.siege.Port).Market() {
+		want = min(want, 3-market.Stock(good))
+		if want <= 0 {
+			return 0, 0, "The magazine is full. Bring more after the first landing."
+		}
+	}
 	if want <= 0 {
 		return 0, 0, ""
 	}

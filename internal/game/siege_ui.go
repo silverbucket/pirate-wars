@@ -160,6 +160,14 @@ func (d *duel) drawRelief(dst *ebiten.Image, reduced bool) {
 	}
 }
 
+func (gs *GameState) dispatchPanel() image.Rectangle {
+	box := defencePanel()
+	if gs.siege.Assault.Active {
+		box = box.Add(image.Pt(0, assaultBox().Max.Y-box.Max.Y))
+	}
+	return box
+}
+
 // Use the normal pause and log. A higher-priority stop keeps its own banner.
 func (gs *GameState) siegeDispatch() bool {
 	return ViewType == world.ViewTypeMainMap && gs.paused && gs.siege.Port != "" &&

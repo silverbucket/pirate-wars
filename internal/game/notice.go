@@ -89,13 +89,13 @@ func (gs *GameState) activeNotice() string {
 				return "The siege continues. Press Space to resume sailing."
 			}
 			if gs.paused {
-				return "The English are landing at Coral Gate. Your first shot chooses a side. Press Space to sail."
+				return "English boats are closing on Coral Gate. Press Space to sail or N to approach the fort."
 			}
 			if gs.arrivalDockPort() != "" || gs.adjacentDockTown() != nil {
 				return ""
 			}
 			if gs.siege.Assault.Side == "" && gs.markedPort() == gs.towns.GetByID(gs.siege.Port) && !gs.course.Active {
-				return "Your first shot chooses a side. Press N to sail to the French quay."
+				return "Press N to sail to the French quay. Your first shot commits you to a side."
 			}
 			return ""
 		}
@@ -163,7 +163,7 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		return
 	}
 	if gs.siegeDispatch() {
-		box := defencePanel()
+		box := gs.dispatchPanel()
 		gs.defenceReport().draw(screen, box)
 		gs.drawMenuButton(screen, button{rect: gateContinue(box), label: "Resume sailing (Space)", enabled: true, style: btnPrimary})
 		return
@@ -373,7 +373,7 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 		return append(out, gs.lineTargets()...)
 	}
 	if gs.siegeDispatch() {
-		return append(out, auxHitTarget{rect: defencePanel(), action: gs.togglePause})
+		return append(out, auxHitTarget{rect: gs.dispatchPanel(), action: gs.togglePause})
 	}
 	if hint, action := gs.blockadeHint(); hint != "" && hint == gs.activeNotice() {
 		return append(out, auxHitTarget{rect: noticeRect(hint), action: action})

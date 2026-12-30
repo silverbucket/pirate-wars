@@ -93,7 +93,7 @@ func (s portSiege) helped() bool {
 }
 
 func (s portSiege) backedEnglish() bool {
-	return s.Assault.Side == "English" && !s.held()
+	return s.Assault.Side == "English" && s.Assault.Shots[1] == 2
 }
 
 // Traders unload and buy their next cargo in one movement pass. If the

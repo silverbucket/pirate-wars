@@ -16,7 +16,7 @@ func TestShoreTrial(t *testing.T) {
 	if os.Getenv("WRITE_SHORE_TRIAL") == "1" {
 		gs := lastPowder(t)
 		gs.setPirates()
-		gs.player.SetPos(at(69, 21))
+		gs.player.SetPos(at(68, 22))
 		gs.player.SetSail(sailing.SailFurled)
 		gs.surveyAround(gs.player.GetPos())
 		gs.siege = portSiege{Port: coralGate, Deadline: lastLanding, Assault: shoreAssault{Active: true}}
@@ -73,12 +73,17 @@ func TestShoreGunnery(t *testing.T) {
 	if !gs.paused || gs.siege.Assault.Repelled || gs.siege.Deadline != lastLanding {
 		t.Fatal("expected a breach")
 	}
+	gs.addWaypoint(at(70, 20))
+	press(gs, "N")
 	untilLanding(t, gs, 96)
 	if gs.markedPort().Market().Stock(economy.GoodPowder) != 2 {
 		t.Fatal("relief ship did not unload")
 	}
 	b := assaultButton(true)
 	gs.tap(b.Min.X+15, b.Min.Y+20)
+	if !gs.paused || gs.siege.Assault.Side != "" {
+		t.Fatal("commitment was not confirmed", gs.player.GetPos(), gs.activeNotice())
+	}
 	press(gs, "Q", "E")
 	if gs.siege.Assault.Shots != [2]int{0, 1} || gs.hold.Cargo.Amount(economy.GoodPowder) != 5 || gs.standing("English").Score != -16 {
 		t.Fatal("cooldown or side lost", gs.siege, gs.standing("English"))
@@ -101,12 +106,24 @@ func TestShoreGunnery(t *testing.T) {
 
 func TestShoreAttack(t *testing.T) {
 	gs := shoreTrial(t)
-	press(gs, "E")
-	untilLanding(t, gs, 10)
+	press(gs, "N")
+	untilLanding(t, gs, 30)
+	press(gs, "E", "E")
+	untilLanding(t, gs, lastLanding)
+	if gs.siege.Assault.Shots[0] != 1 || gs.siege.Award != 0 {
+		t.Fatal("token shot", gs.player.GetPos(), gs.siege)
+	}
+
+	gs = shoreTrial(t)
+	press(gs, "N")
+	untilLanding(t, gs, 30)
+	gs.markedPort().Market().SetStock(economy.GoodPowder, 10, gs.economyCfg)
+	press(gs, "E", "E")
+	untilLanding(t, gs, 39)
 	press(gs, "E")
 	untilLanding(t, gs, firstLanding)
-	if gs.siege.Assault.Repelled {
-		t.Fatal("guns fired after being disabled")
+	if gs.siege.Assault.Repelled || gs.siege.Assault.Shots[0] != 2 {
+		t.Fatal("guns fired after being disabled", gs.player.GetPos(), gs.siege)
 	}
 	untilLanding(t, gs, 80)
 	press(gs, "E")
@@ -140,7 +157,7 @@ func TestShoreSupply(t *testing.T) {
 			press(gs, "3")
 		}
 		press(gs, "V", "Escape", "Escape")
-		if gs.siege.Supplied != amount {
+		if gs.siege.Supplied != min(3, amount) {
 			t.Fatalf("sold %d of %d", gs.siege.Supplied, amount)
 		}
 		untilLanding(t, gs, firstLanding)
@@ -149,6 +166,9 @@ func TestShoreSupply(t *testing.T) {
 			t.Fatalf("first attack %+v", gs.siege)
 		}
 		reloadBlockade(t, gs)
+		if amount == 6 {
+			press(gs, "Enter", "M", "Down", "V", "Escape", "Escape")
+		}
 		untilLanding(t, gs, gs.siege.Deadline)
 		reloadBlockade(t, gs)
 		if gs.siege.helped() != (amount == 6) || gs.siege.held() != (amount == 6) {

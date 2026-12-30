@@ -66,6 +66,12 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 		return fmt.Sprintf("We can feed %s for %s.", countHands(gs.galleyHands()), economy.CountMonths(now))
 	}
 	if g == economy.GoodAmmunition && gs.siege.Port == t.GetID() && gs.siegePending() {
+		if gs.assaultUnderway() {
+			if gs.clock.CurrentTick() < firstLanding {
+				return "Room for three crates. Return after the first landing."
+			}
+			return gs.assaultReport()
+		}
 		return "The fort needs powder, Captain. Sell our ammunition here."
 	}
 	if gs.hold.Cargo.Fits(g) == 0 && sell > 0 {
