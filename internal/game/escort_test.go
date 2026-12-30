@@ -1,6 +1,7 @@
 package game
 
 import (
+	"strings"
 	"testing"
 
 	rules "pirate-wars/internal/battle"
@@ -26,7 +27,17 @@ func TestEscortReplays(t *testing.T) {
 		t.Fatal("missing shipment")
 	}
 	press(gs, "Space")
+	// The first passing broadside hits before the captain intervenes.
+	sailEscort(gs, 89)
+	d := gs.duel
+	c, _ := d.fight.Channel()
+	if c.Chasing || d.escort.hitsTaken == 0 || d.escort.damage == "" || d.escort.incomingUntil <= d.clock || d.now.You.H >= 100 {
+		t.Fatal("the brig hit us while pursuing Cordelia without reporting the damage", d.escort)
+	}
 	sailEscort(gs, 350)
+	if !strings.Contains(d.escortReport().next, counted(d.escort.hitsTaken, "hit")) {
+		t.Fatal("result omitted incoming hits", d.escortReport())
+	}
 	if gs.duel.fight.Result().Cause != rules.Seized || gs.duel.escortReport().success || gs.navy.Line.Seized != 13 {
 		t.Fatal(gs.duel.escortReport())
 	}
@@ -43,7 +54,7 @@ func TestEscortReplays(t *testing.T) {
 		t.Fatal("missing button", label)
 	}
 	tap("Try again (Enter)")
-	if gs.duel == nil || gs.duel.now.Step != 0 || gs.lineRunner() == nil || gs.duel.escort == nil {
+	if gs.duel == nil || gs.duel.now.Step != 0 || gs.lineRunner() == nil || gs.duel.escort == nil || gs.duel.escort.hitsTaken != 0 {
 		t.Fatal("did not reset")
 	}
 	tap("Sail (Space)")
@@ -71,6 +82,13 @@ func TestEscortReplays(t *testing.T) {
 		c, _ = d.fight.Channel()
 		if !c.Chasing || c.Waiting || c.Search != 0 || !d.escort.drewWithGuns || gs.linePort().Market().Stock(good) != before {
 			t.Fatal("the volley should free the merchant without delivering her cargo", c)
+		}
+		if !late {
+			// Both volleys land together. The captain must see both results.
+			sailEscort(gs, 89)
+			if d.escort.damage == "" || !strings.Contains(d.escort.lastShot, "rigging") || !strings.Contains(d.escort.incoming, "hit us") {
+				t.Fatal("a simultaneous impact masked the other broadside", d.escort)
+			}
 		}
 		press(gs, "F")
 		sailEscort(gs, 480)

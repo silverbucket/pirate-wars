@@ -85,7 +85,11 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	brig := d.escortPoint(mix(d.last.Foe.Position, d.now.Foe.Position, t))
 	q := d.escortPoint(rules.Quay)
 	radius := int(d.escortRadius()) + 6
+	incoming := d.clock < e.incomingUntil && !d.fight.Done()
 	box := image.Rect(865, 520, 1262, 625)
+	if incoming {
+		box.Min.Y -= 28
+	}
 	if you.In(box.Inset(-radius)) || m.In(box.Inset(-radius)) || brig.In(box.Inset(-radius)) {
 		box = box.Add(image.Pt(0, -164))
 	}
@@ -108,7 +112,10 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	}
 	label(m, name, shipIcon, menuGold, 2)
 	helm := "You"
-	if d.now.You.Ashore {
+	if incoming && e.damage != "" {
+		helm += " · " + e.damage
+		vector.StrokeCircle(dst, float32(you.X), float32(you.Y), float32(d.escortRadius()+5), 4, colorDanger, true)
+	} else if d.now.You.Ashore {
 		helm += " · Against shore"
 	} else if !d.fight.Done() && d.trim() != rules.Furled && d.now.Wind.OffWind(d.heading()) <= d.now.You.Hull.NoGo() {
 		helm += " · Into the wind"
@@ -186,6 +193,13 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	drawTextFace(dst, title, x, y, gfx.FaceTitle(), ink)
 	drawTextFace(dst, detail, x, y+32, gfx.FaceHeading(), colorText)
 	drawTextFace(dst, foot, x, y+58, gfx.FaceHeading(), colorTextMuted)
+	if incoming {
+		ink := colorWarn
+		if e.damage != "" {
+			ink = colorDanger
+		}
+		drawTextFace(dst, e.incoming, x, y+86, gfx.FaceHeading(), ink)
+	}
 }
 
 // Point from the helm, even when the camera is centred between the ships.

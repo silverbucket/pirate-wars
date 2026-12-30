@@ -30,6 +30,9 @@ type escortTrial struct {
 	merchant, port, flag, lastShot string
 	engaged, drewWithGuns          bool
 	lastShotStep                   int
+	hitsTaken                      int
+	incoming, damage               string
+	incomingUntil                  float64
 	crates, unloaded               int
 }
 
@@ -111,7 +114,8 @@ func (gs *GameState) finishEscort() {
 func (d *duel) escortReport() gateReport {
 	e := d.escort
 	result := d.fight.Result()
-	cost := fmt.Sprintf("You fired %s. Your hull is at %.0f%% and your sails are at %.0f%%.", counted(result.Ships[rules.A].RoundsUsed, "round"), math.Ceil(d.now.You.H), math.Ceil(d.now.You.S))
+	cost := fmt.Sprintf("The brig landed %s. You fired %s. Your hull is at %.0f%% and your sails are at %.0f%%.",
+		counted(e.hitsTaken, "hit"), counted(result.Ships[rules.A].RoundsUsed, "round"), math.Ceil(d.now.You.H), math.Ceil(d.now.You.S))
 	switch {
 	case e.unloaded > 0:
 		return gateReport{true, "Delivery succeeded", fmt.Sprintf("%s unloaded %s at %s.", e.merchant, counted(e.unloaded, "crate"), e.port), cost, shipIcon}
@@ -140,22 +144,27 @@ func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
 		e.drewWithGuns = false
 	}
 	for _, m := range seen {
-		if m.Unseen || (m.Kind != rules.Fire && m.Kind != rules.Miss && m.Kind != rules.Impact) {
+		if m.Kind != rules.Fire && m.Kind != rules.Miss && m.Kind != rules.Impact {
+			continue
+		}
+		if m.Actor == rules.B {
+			if !m.Unseen || m.Kind == rules.Impact {
+				e.brigVolley(d, m)
+			}
+			continue
+		}
+		if m.Unseen {
 			continue
 		}
 		e.lastShotStep = d.now.Step
-		if m.Actor == rules.A && c.Chasing && m.Kind != rules.Miss {
+		if c.Chasing && m.Kind != rules.Miss {
 			e.drewWithGuns = true
-		}
-		who, target := "Our", "the brig’s"
-		if m.Actor == rules.B {
-			who, target = "The brig’s", "our"
 		}
 		switch m.Kind {
 		case rules.Fire:
-			e.lastShot = who + " broadside is in flight."
+			e.lastShot = "Our broadside is in flight."
 		case rules.Miss:
-			e.lastShot = who + " broadside missed."
+			e.lastShot = "Our broadside missed."
 		case rules.Impact:
 			part := "hull"
 			if m.Shot == rules.Chain {
@@ -163,7 +172,32 @@ func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
 			} else if m.Shot == rules.Grape {
 				part = "crew"
 			}
-			e.lastShot = fmt.Sprintf("%d of %d shots hit %s %s.", m.Hits, m.Pieces, target, part)
+			e.lastShot = fmt.Sprintf("%d of %d shots hit the brig’s %s.", m.Hits, m.Pieces, part)
 		}
+	}
+}
+
+// The brig can fire in passing while pursuing Cordelia. Keep its volley
+// separate from ours, even if both broadsides land on the same step.
+func (e *escortTrial) brigVolley(d *duel, m rules.Moment) {
+	e.incomingUntil = d.clock + 5 // seconds of unpaused play, even at ×4
+	e.damage = ""
+	switch m.Kind {
+	case rules.Fire:
+		e.incoming = "The brig fired at us!"
+	case rules.Miss:
+		e.incoming = "The brig’s broadside missed us."
+	case rules.Impact:
+		e.hitsTaken += m.Hits
+		e.incoming = fmt.Sprintf("%d of the brig’s %d shots hit us.", m.Hits, m.Pieces)
+		before, after := d.last.You, d.now.You
+		part, from, to := "Hull", before.H, after.H
+		switch m.Shot {
+		case rules.Chain:
+			part, from, to = "Sails", before.S, after.S
+		case rules.Grape:
+			part, from, to = "Crew", before.C, after.C
+		}
+		e.damage = fmt.Sprintf("%s %.0f%% → %.0f%%", part, math.Ceil(from), math.Ceil(to))
 	}
 }

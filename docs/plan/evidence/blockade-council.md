@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+**[Did the brig hit us?](#did-the-brig-hit-us)** · The brig can fire while pursuing Cordelia. The sloop now shows how much damage the broadside caused.
+
 **[Battle camera](#battle-camera)** · Start wide, fight up close and press **V** to check on Cordelia. The comparisons below come from desktop replays.
 
 **[Tactical replay](#second-tactical-playtest)** · The owner drew the brig off and got Cordelia through on the revised approach. Run `make play-escort` to try it.
@@ -796,3 +798,25 @@ In this replay the captain clicked the brig 17 seconds into the crossing. Later 
 The [desktop replay](../../../internal/game/line_capture_test.go) captured 16 frames. The [camera test](../../../internal/game/escort_test.go) checks the opening, close approach, pointer and keyboard controls, pause and reduced motion. This camera change applies to the standalone trial. It has no new council score.
 
 **Verification.** All 35 focused tests passed. `make` and `make test` passed with 1,088 tests passing and 15 skipped.
+
+## Did the brig hit us?
+
+The captain could hardly tell when the sloop took a hit. The brig can fire at the sloop while heading for Cordelia. The escort hid the usual battle captions and showed a gunnery report only while the brig was fighting the captain. A return volley could also replace the report of the captain’s own shots.
+
+**Try it.** Run `make play-escort`, press **Space** once and hold course. At normal speed the brig fires about 20 seconds in. Five of six shots strike the sloop about a second and a half later. The hull falls from 100% to 75%. The crew can still fire the starboard guns to save Cordelia.
+
+| The brig opens fire | The broadside strikes |
+| --- | --- |
+| ![The lower-right panel warns that the brig has fired while pursuing Cordelia.](blockade/escort-hit/ready.webp) | ![A red ring marks the sloop. The hull drops from 100% to 75% and the seizure is underway.](blockade/escort-hit/hit.webp) |
+
+**Return fire.** On the next run, fire as the starboard guns first bear. When both volleys land together, the lower-right panel shows both results. The damage label and incoming report stay visible for five seconds of unpaused play, even at four times speed. The final report totals the hits taken over the crossing.
+
+| Simultaneous broadsides | A close pass without firing |
+| --- | --- |
+| ![Three shots hit the brig’s rigging. Four of its six shots hit the sloop.](blockade/escort-hit/exchange.webp) | ![Cordelia delivers the cargo. The sloop takes eight hits and finishes with 60% hull.](blockade/escort-hit/cover.webp) |
+
+**Replay check.** A temporary test replayed the same save 88 times. One run held course, 39 fired once from 20 to 29.5 seconds, and 48 turned towards the brig from 8 to 19.75 seconds. The orders varied by a quarter second. Every run took at least one hit. In 36 of those runs the brig was pursuing Cordelia at every impact, so the old panel missed all incoming hits. These are repeatable timings for this save. They do not measure a random player’s chances or establish what happened on the owner’s run.
+
+The [replay test](../../../internal/game/escort_test.go) checks the passing broadside, simultaneous impacts, the result and retry. The change leaves accuracy, damage and steering alone.
+
+**Verification.** All 59 focused tests passed. The desktop replay captured 18 frames. `make` and `make test` passed with 1,088 tests passing and 15 skipped.

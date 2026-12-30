@@ -49,6 +49,9 @@ func lineShots(dir string) []shotSpec {
 				press(gs, "Space")
 			}
 			switch order {
+			case "exchange":
+				sailEscort(gs, 80)
+				press(gs, "Space")
 			case "fire":
 				sailEscort(gs, 108)
 				press(gs, "Space")
@@ -73,6 +76,8 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-escort-bearing", setup: escort(235, "late")},
 		{name: "wp-8-escort-overview", setup: escort(235, "overview")},
 		{name: "wp-8-escort-wind", setup: escort(0, "wind")},
+		{name: "wp-8-escort-hit", setup: escort(89, "")},
+		{name: "wp-8-escort-exchange", setup: escort(89, "exchange")},
 		{name: "wp-8-escort-ready", setup: escort(84, "")},
 		{name: "wp-8-escort-search", setup: escort(108, "")},
 		{name: "wp-8-escort-seized", setup: escort(160, "")},
