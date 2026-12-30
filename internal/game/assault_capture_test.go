@@ -62,6 +62,10 @@ func shoreShots(dir string) []shotSpec {
 		{name: "shore-miss", setup: run(firstLanding, map[int]string{0: "N", firstLanding - 6: "Q"})},
 		{name: "shore-reload", setup: run(39, map[int]string{31: "Q"})},
 		{name: "shore-cover", setup: func(gs *GameState) { run(30, map[int]string{0: "N"})(gs); press(gs, "E") }},
+		{name: "shore-safe", setup: market("3", "V", "V", "Escape", "Escape")},
+		{name: "shore-warning", setup: func(gs *GameState) { run(firstLanding-6, nil)(gs); press(gs, "Q") }},
+		{name: "shore-onegun", setup: run(firstLanding, map[int]string{0: "N", 39: "E"})},
+		{name: "shore-eastmiss", setup: run(lastLanding, map[int]string{firstLanding: "east", lastLanding - 3: "Q"})},
 		{name: "shore-reserve", setup: func(gs *GameState) {
 			market("3", "V", "V", "Escape", "Escape", "Q")(gs)
 			for i := 0; i < lastLanding+respite && gs.clock.CurrentTick() < gs.siege.Deadline; i++ {

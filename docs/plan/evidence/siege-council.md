@@ -1,6 +1,6 @@
 # Coral Gate siege council
 
-**Round 6 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Round 7 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -9,7 +9,8 @@
 | [3](#round-3) | 8.5 | 8 | Show who came ashore and when a reward is possible. |
 | [4](#round-4) | 9 | 8.4 | Explain the combined shot and delivery. Require a move east. |
 | [5](#round-5) | 8.6 | 8.4 | Separate the magazines and steer around the pier. |
-| [6](#round-6) | Pending | Pending | Test the route, the last shot and the second defence. |
+| [6](#round-6) | 9.1 | 8.7 | Explain lost landings and avoid promising a second reward. |
+| [7](#round-7) | Pending | Pending | Check the last shot and the reasons for defeat. |
 
 ## Round 1
 
@@ -262,6 +263,10 @@ The captain fired with six ticks left, docked, sold two crates and resumed saili
 
 ## Round 6
 
+**Astra · 9.1/10.** Approved the prototype. The west delivery no longer pays twice, and the course around the pier works. Explain what happens when the east battery misses and account for its ammunition. Warn when the fort already has enough powder.
+
+**Opus · 8.7/10.** The dispatch could praise a successful west defence without saying how the town fell. Show which boat got through, explain why a single hit on the west battery failed to protect the English boats, and tell the captain before committing if one shot still leaves a shortage. Both designers flagged the redundant reward on Q.
+
 **Replay evidence.** The desktop replay rendered 27 scenes. The build and full suite passed with 981 top-level passes and 12 skips.
 
 ### Six ticks before the first landing
@@ -301,3 +306,39 @@ The west garrison keeps its delivery. In this replay the captain sold three crat
 ![Standing aside costs England a boat at each landing. The town falls and the captain earns no credit.](siege-council/6-neutral.webp)
 
 ![Silencing both batteries saves all four boats and earns six English standing.](siege-council/6-fall.webp)
+
+## Round 7
+
+**Replay evidence.** The desktop replay rendered 31 scenes. The build and full suite passed with 981 top-level passes and 12 skips.
+
+### Is the last shot worth it?
+
+The lookout now tells you what one shot can do before you commit to France. At sea it still leaves the west wall two crates short. Alongside, you can land those crates yourself. If you have already stocked the fort, save your ammunition for the east.
+
+![The captain sees the shortage and the cost in English standing before firing.](siege-council/7-warning.webp)
+
+![A last shot and two crates at the quay buy four days.](siege-council/7-mixed.webp)
+
+![With three crates in the magazine, Q stays available but offers no extra credit.](siege-council/7-safe.webp)
+
+### How did the town fall?
+
+In the first replay the west wall held. The east battery sank a boat and the other slipped through. In the second replay the wall had fallen. The captain sank the lead boat and the gunners spent their two crates trying to hit the survivor. Look for one wreck and one beached boat in both scenes.
+
+![The west wall is intact. The crew explains how a boat got past the eastern guns.](siege-council/7-reserve.webp)
+
+![After a breach, the captain sank one boat and the east battery missed the other.](siege-council/7-eastmiss.webp)
+
+### Protecting the landing boats
+
+![A single hit on the west battery leaves a gun firing. One boat reaches the beach.](siege-council/7-onegun.webp)
+
+![Two hits protect both crews. The lookout describes the route to the eastern guns.](siege-council/7-shift.webp)
+
+### Returning to Coral Gate
+
+![The powder ship arrives from the west as the second attack approaches from the east.](siege-council/7-breach.webp)
+
+![Defending both shores earns six French standing.](siege-council/7-both.webp)
+
+![All four English boats reach shore after the captain silences both batteries.](siege-council/7-fall.webp)

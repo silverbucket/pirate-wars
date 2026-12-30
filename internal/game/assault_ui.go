@@ -209,7 +209,7 @@ func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 	if s.Assault.Side == "French" {
 		lost = s.Assault.Shots[wave]
 	}
-	if s.batteryVolley(wave) {
+	if lost == 0 && s.batteryVolley(wave) {
 		lost++
 	}
 	for i := range 2 {

@@ -14,13 +14,13 @@ Your first shot or confirmed arms sale commits you for this siege. You lose up t
 
 The first defence takes three crates if you leave both boats afloat. A partial delivery buys a day per crate. Repelling the first attack buys four days and keeps the wall intact. A breach doubles the second defence from three crates to six. A merchant can bring two more crates if she reaches the quay. Watch the remaining shortfall change when she unloads. Both final routes pass beyond the west berth. Press **M** to plot a course to the water east of the pier, then **N** to sail. If the wall falls, the launches head for the far beach. Waiting at anchor leaves them out of reach. The west battery starts with a shot loaded. In the east the garrison needs two crates to sink one unprotected boat even if it cannot hold the fort. Silencing both guns saves the landing party. Compare the boats and wreckage during each pause.
 
-![The wall is breached. A powder ship approaches from the west while the English return from the east.](evidence/siege-council/6-breach.webp)
+![The wall is breached. A powder ship approaches from the west while the English return from the east.](evidence/siege-council/7-breach.webp)
 
 ## What the prototype proves
 
 The [scripted crossings](../../internal/game/assault_test.go) cover standing aside, intervening after the breach, silencing a stocked battery, supplying the fort through the market and reloading both results. A [desktop replay](../../internal/game/assault_capture_test.go) also clicked a visible boat. The dispatch now leaves the flag and wall visible. See the [council playthroughs](evidence/siege-council.md) for the changes between rounds.
 
-![The capture notice reports the captain's part in the assault and the change in English standing.](evidence/siege-council/6-fall.webp)
+![The capture notice reports the captain's part in the assault and the change in English standing.](evidence/siege-council/7-fall.webp)
 
 The two landings follow staged approaches. The guns on the ridge illustrate the bombardment and cannot damage your ship. A clear shot within three tiles always hits. This trial starts inside the blockade and does not generate wars, link two separate saves or simulate a roaming invasion fleet. The following sections describe the campaign we want to build toward.
 

@@ -104,14 +104,15 @@ func (s portSiege) held() bool {
 }
 
 // The west battery starts loaded. At the east battery the gunners
-// need two crates to hit one boat before the other breaks through.
+// need two crates to fire. If the captain sinks the lead boat,
+// the guns miss the second. A miss still costs powder.
 func (s portSiege) batteryVolley(wave int) bool {
 	stock, held := s.Assault.Spent, s.Assault.Repelled
 	if wave == 1 {
 		stock, held = s.Assessed, s.held()
 	}
 	a := s.Assault
-	return !held && (wave == 0 || stock >= 2) && (a.Shots[wave] == 0 || a.Side == "English" && a.Shots[wave] < 2)
+	return !held && (wave == 0 || stock >= 2) && a.Shots[wave] < 2
 }
 
 // A gun crew earns credit for stopping a landing or silencing a battery.
@@ -151,8 +152,10 @@ func (gs *GameState) firstLanding() {
 	switch {
 	case a.Repelled:
 		msg = "The wall held! We gained four days."
+	case a.Side == "English" && a.Shots[0] == 1:
+		msg = "The last French gun sank a boat. The guns moved east."
 	case a.Side == "English":
-		msg = "The guns moved east."
+		msg = "Both boats landed. The guns moved east."
 	case a.Side == "French" && a.Shots[0] == 1:
 		msg = "You sank one. Our guns missed the other. The wall fell."
 	case s.batteryVolley(0):
@@ -257,9 +260,12 @@ func (gs *GameState) shoreOrder(boats bool, due int) (string, bool) {
 	if boats {
 		side, goal = "French", "Sink both boats"
 	}
+	stock := gs.towns.GetByID(gs.siege.Port).Market().Stock(economy.GoodPowder)
+	if boats && a.holds(wave, stock) {
+		return "No extra credit", false
+	}
 	a.Side = side
 	a.Shots[wave]++
-	stock := gs.towns.GetByID(gs.siege.Port).Market().Stock(economy.GoodPowder)
 	enough := a.Shots[wave] == 2 || boats && a.holds(wave, stock)
 	aboard := gs.hold.Cargo.Amount(economy.GoodPowder)
 	if !enough && (now+economy.TicksPerDay >= due || aboard < 2) {
@@ -308,7 +314,14 @@ func (gs *GameState) fireOnShore(boats bool) {
 			task = "Two hits sink both boats."
 		}
 		if now+economy.TicksPerDay >= s.landingDue(now) || gs.hold.Cargo.Amount(economy.GoodPowder) < 2 {
-			task = "Only one shot is available."
+			task = "One shot won't silence both guns."
+			if boats {
+				stock := gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder)
+				task = "One hit will hold the fort."
+				if need := a.needed(w) - stock - 1; need > 0 {
+					task = "One hit leaves us " + crates(need) + " short."
+				}
+			}
 		}
 		prompt := fmt.Sprintf("Fight for the %s? %s %s standing −%d. Press %s to fire or Space to cancel.", side, task, enemy, loss, key)
 		if !gs.paused || gs.heldNotice != prompt || gs.activeNotice() != prompt {
@@ -412,7 +425,13 @@ func (gs *GameState) assaultResult() gateReport {
 	a := s.Assault
 	title, line, next := "Coral Gate fell.", "The English landing party stormed the fort.", "The English flag now flies over the harbour."
 	won := a.Side == "English"
-	if s.batteryVolley(1) {
+	switch {
+	case a.Side == "French" && a.Shots[1] == 1 && !s.held():
+		line = "You sank one boat. The other took the fort."
+		if s.batteryVolley(1) {
+			line = "You sank one boat. The east guns missed the other."
+		}
+	case s.batteryVolley(1):
 		line = "French fire sank one boat. The other reached the fort."
 	}
 	if s.held() {
@@ -423,6 +442,9 @@ func (gs *GameState) assaultResult() gateReport {
 	if a.FirstCredit || last {
 		if a.Side == "English" {
 			line = "You shielded the first landing from French fire."
+			if s.batteryVolley(1) {
+				line = "You saved the first wave. The east guns sank a boat."
+			}
 			if last {
 				line = "You silenced the east battery. Both boats made shore."
 			}
@@ -433,7 +455,12 @@ func (gs *GameState) assaultResult() gateReport {
 				title = "Coral Gate fell!"
 			}
 		} else {
-			line = "You helped the garrison hold the west wall."
+			if !last && a.Shots[1] == 0 {
+				line = "You held the west wall. The east battery fell silent."
+				if s.batteryVolley(1) {
+					line = "You held the west wall. One boat slipped past the east guns."
+				}
+			}
 			if last {
 				line = "Your ammunition kept the eastern guns firing."
 			}
