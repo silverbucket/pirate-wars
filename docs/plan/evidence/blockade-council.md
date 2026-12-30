@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 3 is complete. Round 4 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 4 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
-| Game design review | Round 1 | Round 2 | Round 3 |
-| --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 |
+| Game design review | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | Pending |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | Pending |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | Pending |
 
 ## Before the council
 
@@ -120,35 +120,35 @@ At Port Indigo the first pause still gives you as much time as you need. The nex
 
 | The game opens paused | The brig picks you as its target |
 | --- | --- |
-| ![Cordelia carries thirteen crates and you carry three](wp-8-runner.webp) | ![The brig changes course and waits for orders](wp-8-turn.webp) |
+| ![Cordelia carries thirteen crates and you carry three](blockade/round-3/runner.webp) | ![The brig changes course and waits for orders](blockade/round-3/turn.webp) |
 
 The red arrow follows the target. When the brig turns back, the action slows to one-tenth speed for 2.5 seconds. The loss report stays until you resume. The panel stays on the left and a late steering click cannot dismiss it.
 
 | You stayed inside | The brig takes Cordelia’s cargo |
 | --- | --- |
-| ![The brig switches to Cordelia](wp-8-reversal.webp) | ![The report explains the turn back](wp-8-straight.webp) |
+| ![The brig switches to Cordelia](blockade/round-3/reversal.webp) | ![The report explains the turn back](blockade/round-3/straight.webp) |
 
 | You held back from the start | You offered a smaller prize at the turn |
 | --- | --- |
-| ![The brig stayed at its post](wp-8-taken.webp) | ![The brig took three and Cordelia landed thirteen](wp-8-sacrifice.webp) |
+| ![The brig stayed at its post](blockade/round-3/taken.webp) | ![The brig took three and Cordelia landed thirteen](blockade/round-3/sacrifice.webp) |
 
 ### Run the blockade
 
 | Your projected course | Cordelia starts for the quay |
 | --- | --- |
-| ![The helm warns you about the hooks](wp-8-preview.webp) | ![The green line shows a gap with all the cargo still aboard](wp-8-gap.webp) |
+| ![The helm warns you about the hooks](blockade/round-3/preview.webp) | ![The green line shows a gap with all the cargo still aboard](blockade/round-3/gap.webp) |
 
 | The brig hooks your rigging | You can still change your mind |
 | --- | --- |
-| ![The brig is one tile away and Resume waits for an order](wp-8-hooks.webp) | ![The preview tells you what cutting loose costs](wp-8-cut.webp) |
+| ![The brig is one tile away and Resume waits for an order](blockade/round-3/hooks.webp) | ![The preview tells you what cutting loose costs](blockade/round-3/cut.webp) |
 
 | Cut loose and keep the cargo | Hand over three crates and spare your sails |
 | --- | --- |
-| ![Port Indigo gains thirteen crates and your sails fall to ninety percent](wp-8-landed.webp) | ![Your hold is empty when Cordelia delivers](wp-8-spared.webp) |
+| ![Port Indigo gains thirteen crates and your sails fall to ninety percent](blockade/round-3/landed.webp) | ![Your hold is empty when Cordelia delivers](blockade/round-3/spared.webp) |
 
 **A clean escape.** The same turn at a wider angle kept the sloop beyond the brig’s reach when Cordelia reached the quay. The delivery still required the trader to unload.
 
-![A heading of 231 degrees keeps the sloop clear](wp-8-clear.webp)
+![A heading of 231 degrees keeps the sloop clear](blockade/round-3/clear.webp)
 
 ### Break off the search at Santa Luz
 
@@ -156,11 +156,11 @@ Furling during a running inspection now pauses before the next tick. You can rai
 
 | Furl while under way | Turn to escape |
 | --- | --- |
-| ![The six crates are still aboard at confirmation](wp-8-confirm.webp) | ![The green ring marks the nearest escape on this heading](wp-8-escape.webp) |
+| ![The six crates are still aboard at confirmation](blockade/round-3/confirm.webp) | ![The green ring marks the nearest escape on this heading](blockade/round-3/escape.webp) |
 
 | Fail to break contact | Reach the quay under half sail |
 | --- | --- |
-| ![The search ends in seizure](wp-8-expired.webp) | ![The sloop arrives with the hull intact and six crates aboard](wp-8-safe.webp) |
+| ![The search ends in seizure](blockade/round-3/expired.webp) | ![The sloop arrives with the hull intact and six crates aboard](blockade/round-3/safe.webp) |
 
 **Replay evidence.** The pointer replay held the turn for ten seconds and followed five choices to a verified seizure or change in market stock. It also tried a late steering click at the result, a double click on Left, a reload at the hooks and a change of orders after resuming. In a separate sweep of 17 heading offsets at two sail settings, 21 Port Indigo runs delivered and 13 lost the shipment. Six delivered without sacrificing cargo or sail condition. Nine reached the hooks. At Santa Luz the projection matched 17 escapes and 17 seizures. The sweep ended at the end of the search. The [play instructions](wp-8-patrol.md) include a separate route to the quay and sale.
 
@@ -169,3 +169,51 @@ Furling during a running inspection now pauses before the next tick. You can rai
 - **First play, 9/10.** The ships and outcomes are clear. A captain still has to discover by trial and error which courses avoid the hooks.
 - **Visual feedback, 8/10.** The arrow disappears as the brig closes in. Crossing the buoys earns a green ring even when the brig can catch you. Cut loose looks selected before the captain has chosen an order.
 - **Tactics, 8/10.** Both trials offer real decisions. At Port Indigo the 10 points of sail damage cost just 1g to repair on this ship. Yielding three crates rarely looks worthwhile. The helm needs to show interception risk.
+
+## Round 4 · See the danger before you commit
+
+### Port Indigo
+
+You can steer at the first pause and watch the forecast change. The red arrow follows the target beyond the buoys. A green channel means Cordelia can run for the quay. The brig can still be closing on you.
+
+| The brig is after Cordelia | The brig turns to chase you |
+| --- | --- |
+| ![The first target has a name](wp-8-runner.webp) | ![The brig points at the sloop and waits for orders](wp-8-turn.webp) |
+
+| At 253° the brig can catch you | At 231° you can outrun it |
+| --- | --- |
+| ![The amber ring and warning show the interception risk](wp-8-preview.webp) | ![A wider turn gives room to escape in this wind](wp-8-wide.webp) |
+
+| The brig closes to two tiles | The hooks catch your rigging |
+| --- | --- |
+| ![The red arrow stays visible and time drops to one-tenth speed](wp-8-gap.webp) | ![Both orders start unselected and Resume is disabled](wp-8-hooks.webp) |
+
+The order heading and highlighted button now agree. You can compare the cost of each order before resuming. Cutting free now costs up to 40 points of sail condition, up from 10 in round 3. For the undamaged sloop that means sailing 30% slower until a 2g repair. The speed loss matters most if you still need to outrun another ship. Keeping the crates can still be the better bargain close to a friendly shipyard.
+
+| Save the cargo | Save the rigging |
+| --- | --- |
+| ![Cut loose is selected and the preview shows the speed loss](wp-8-cut.webp) | ![Yield cargo is selected and the sloop keeps its sails](wp-8-give.webp) |
+| ![The sloop kept three crates and has sixty percent sails](wp-8-landed.webp) | ![Cordelia arrived while the brig took the sloop’s three crates home](wp-8-spared.webp) |
+
+| Outrun the brig | Stay inside the buoys |
+| --- | --- |
+| ![The whole shipment arrives without damage or surrender](wp-8-clear.webp) | ![The brig turns back and Port Indigo gets nothing](wp-8-straight.webp) |
+
+### Santa Luz
+
+The search still shows the escape route under the current wind. These captures compare a search and an escape with a safe arrival and a sale.
+
+| The brig searches the sloop | A turn across the shoals |
+| --- | --- |
+| ![The search begins with six crates at stake](wp-8-search.webp) | ![The ring shows the way out and half sail protects the hull](wp-8-escape.webp) |
+| ![All six crates and an intact hull reach Santa Luz](wp-8-safe.webp) | ![Selling the cargo earns standing at the merchant](wp-8-sale.webp) |
+
+### What the forecast can tell you
+
+A second sweep tested 32 finer turns to port at full sail, spaced 2.8125° apart. All 21 green courses escaped cleanly. Of the 11 amber courses, nine ended at the hooks. On the two shallowest turns the brig turned back before the sloop could draw it out. The first warning wrongly promised that the brig would leave Cordelia. The revised wording below explains both dangers.
+
+| A shallow turn may cross too late | The brig doubles back |
+| --- | --- |
+| ![The amber warning covers both risks](wp-8-shallow.webp) | ![The brig switches to Cordelia when you stay inside](wp-8-reversal.webp) |
+
+The forecast sails copies of the two ships for up to nine ticks. It assumes the current wind and the positions of other traffic hold. It cannot guarantee delivery. In the original sweep of 17 headings at each of two sail settings, all eight marked full-sail crossings matched the forecast. Two ended at the hooks and six got clear. The pointer replay now holds the turn through a clean escape as well as trying the two orders at contact. [Play both trials](wp-8-patrol.md).

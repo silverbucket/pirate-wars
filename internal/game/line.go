@@ -16,7 +16,7 @@ const (
 	lineRadius      = 4
 	inspectionTicks = 6
 	reliefLot       = 3
-	hookDamage      = 10
+	hookDamage      = 40
 )
 
 // The patrol stays in the ordinary navy slot from departure to landfall.
@@ -240,7 +240,7 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 	if gs.navy.Line.Yielded {
 		msg = fmt.Sprintf("You gave up %d crates. While the brig carried them home, %s delivered %d crates of %s to %s.", gs.navy.Line.Seized, firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	} else if gs.navy.Line.Torn > 0 {
-		msg = fmt.Sprintf("You cut loose and kept your cargo. Sails fell to %d%%. %s delivered %d crates to %s.", gs.flagship.S, firstName(r.GetName()), call.Unloaded, p.GetName())
+		msg = fmt.Sprintf("You cut loose and kept your cargo. Sails are at %d%%. You are %d%% slower. %s delivered %d crates to %s.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
 	} else if gs.navy.Line.DrewOff {
 		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	}

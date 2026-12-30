@@ -28,11 +28,13 @@ func lineShots(dir string) []shotSpec {
 	patrol := func(ticks int, order ...string) func(*GameState) {
 		return shot("patrol", ticks, map[int][]string{4: order})
 	}
+	wide := []string{"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}
 	return []shotSpec{
 		{name: "wp-8-runner", setup: runner(0)},
 		{name: "wp-8-bearings", setup: shot("runner", 0, map[int][]string{0: {"M"}})},
 		{name: "wp-8-turn", setup: runner(2)},
 		{name: "wp-8-preview", setup: runner(2, "A")},
+		{name: "wp-8-shallow", setup: runner(2, "Left", "Left")},
 		{name: "wp-8-pursuit", setup: runner(5, "A")},
 		{name: "wp-8-reversal", setup: runner(5)},
 		{name: "wp-8-straight", setup: runner(6)},
@@ -42,7 +44,9 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-cut", setup: shot("runner", 9, map[int][]string{2: {"A"}, 9: {"1"}})},
 		{name: "wp-8-landed", setup: shot("runner", 13, map[int][]string{2: {"A"}, 9: {"1"}})},
 		{name: "wp-8-spared", setup: shot("runner", 13, map[int][]string{2: {"A"}, 9: {"3"}})},
-		{name: "wp-8-clear", setup: runner(12, "A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left")},
+		{name: "wp-8-wide", setup: runner(2, wide...)},
+		{name: "wp-8-give", setup: shot("runner", 9, map[int][]string{2: {"A"}, 9: {"3"}})},
+		{name: "wp-8-clear", setup: runner(12, wide...)},
 		{name: "wp-8-offer", setup: runner(2, "3")},
 		{name: "wp-8-sacrifice", setup: runner(11, "3")},
 		{name: "wp-8-approach", setup: patrol(0)},

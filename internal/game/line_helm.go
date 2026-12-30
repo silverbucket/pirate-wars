@@ -22,8 +22,13 @@ import (
 const lineSlowdown = 5
 const lineSpeedLocked = "Time controls are locked while paused or at a blockade."
 
+func (gs *GameState) brigClosing() bool {
+	l := gs.navy.Line
+	return l.DrewOff && l.Torn == 0 && l.Seized == 0 && gs.lineRunner() != nil
+}
+
 func (gs *GameState) linePace() int {
-	if gs.navy.Line.TurnedBack && gs.lineRunner() != nil {
+	if gs.navy.Line.TurnedBack && gs.lineRunner() != nil || gs.brigClosing() && !gs.navy.Line.Hooked && gs.navyRange() <= 2 {
 		return 2 * lineSlowdown
 	}
 	return lineSlowdown
@@ -113,14 +118,17 @@ func (gs *GameState) lineBrief() helmBrief {
 	cargo := gs.hold.Cargo.Amount(l.Good)
 	furled := gs.player.GetSail() == sailing.SailFurled
 	if l.Hooked {
-		after := max(0, gs.flagship.S-hookDamage)
+		after := *gs
+		after.flagship.S = max(0, gs.flagship.S-hookDamage)
+		cost := fmt.Sprintf("Sails fall to %d%%. You sail %d%% slower until repairs (%dg).", after.flagship.S, after.flagship.Slowed(), after.repairCost())
+		loss := min(cargo, ship.Brig.Specs().Hold)
 		if !l.HookOrder {
-			return helmBrief{"The brig hooked us!", fmt.Sprintf("Cut loose to keep %d crates. Your sails will fall from %d%% to %d%%. Yield the cargo to spare your sails. Choose an order, then resume.", min(cargo, ship.Brig.Specs().Hold), gs.flagship.S, after), anchorIcon, colorDanger}
+			return helmBrief{"The brig hooked us!", fmt.Sprintf("Cut loose to keep your cargo. %s Or yield %d crates to spare your sails. Choose, then resume.", cost, loss), anchorIcon, colorDanger}
 		}
 		if furled {
-			return helmBrief{"The brig hooked us!", fmt.Sprintf("Resume now to give up %d crates. Raise sail (1) to cut loose instead. Your sails would fall to %d%%.", min(cargo, ship.Brig.Specs().Hold), after), anchorIcon, colorDanger}
+			return helmBrief{"Ready to yield", fmt.Sprintf("You will give up %d crates and keep your sails at %d%%. If you cut loose instead, you keep the cargo. %s", loss, gs.flagship.S, cost), anchorIcon, colorWarn}
 		}
-		return helmBrief{"Ready to cut loose", fmt.Sprintf("Resume to keep %d crates and cut the rigging. Sails will fall to %d%%. Furl (3) to give up the cargo instead.", cargo, after), sailIcon, colorWarn}
+		return helmBrief{"Ready to cut loose", fmt.Sprintf("You will keep %d crates and cut the rigging. %s Yield %d crates instead to spare your sails.", cargo, cost, loss), sailIcon, colorWarn}
 	}
 	if l.Inspection > 0 {
 		if furled {
@@ -147,7 +155,7 @@ func (gs *GameState) lineBrief() helmBrief {
 		} else if l.Torn > 0 {
 			body = fmt.Sprintf("You kept all %d crates. Your sails are at %d%%. The brig is falling behind.", cargo, gs.flagship.S)
 		} else if l.DrewOff && r != nil {
-			body = fmt.Sprintf("%s is making for the quay. Stay clear of the brig’s hooks or risk your sails and cargo.", firstName(r.GetName()))
+			return helmBrief{"The brig is closing!", fmt.Sprintf("%s has a gap. The brig is still after you. If it hooks you, cut loose and lose speed or give up your cargo.", firstName(r.GetName())), anchorIcon, colorDanger}
 		} else if l.DrewOff {
 			body = "You drew the brig past the buoys. The channel is open."
 		}
@@ -166,10 +174,13 @@ func (gs *GameState) lineBrief() helmBrief {
 				return helmBrief{"Offering your cargo", fmt.Sprintf("The brig will stop for your %d crates. %s can slip through with %d. Set full sail (1) to change your mind.", cargo, name, r.TraderAmount()), anchorIcon, colorWarn}
 			}
 			if gs.sailingOut() {
-				if gs.player.GetSail() == sailing.SailHalf && tilesApart(gs.player.GetPos(), p.GetPos()) <= lineRadius {
+				if gs.player.GetSail() == sailing.SailHalf {
 					return helmBrief{"A race to the buoys", fmt.Sprintf("At half sail, %s may reach the buoys before you clear them. Set full sail (1) to draw the brig out.", name), sailIcon, colorWarn}
 				}
-				return helmBrief{"Leading the brig away", fmt.Sprintf("Keep the brig outside so %s can land %d crates. If it hooks you, cutting free will damage your sails.", name, r.TraderAmount()), wheelIcon, colorGood}
+				if gs.hookRisk() {
+					return helmBrief{"In reach of the hooks", fmt.Sprintf("The brig can hook you or turn back for %s. Hold the turn button or use the arrow keys to find a green ring.", name), anchorIcon, colorWarn}
+				}
+				return helmBrief{"Room to escape", fmt.Sprintf("This course gives you room to outrun the brig in this wind. Keep it outside so %s can land %d crates.", name, r.TraderAmount()), wheelIcon, colorGood}
 			}
 			return helmBrief{"The brig is after you", fmt.Sprintf("Stay inside and the brig turns back for %s. Lead it out and risk your rigging, or furl to offer %d crates.", name, cargo), wheelIcon, colorWarn}
 		}
@@ -248,6 +259,38 @@ func (gs *GameState) linePath() []common.Coordinates {
 	return route
 }
 
+// Forecast the chase on copies. Keep the current wind and other traffic
+// fixed, and use the same headway, rudder and guard path as a sailing tick.
+func (gs *GameState) hookRisk() bool {
+	v, player, guard, hull := *gs, *gs.player, *gs.navy, *gs.navy.Avatar
+	v.player, v.navy, guard.Avatar = &player, &guard, &hull
+	p := v.linePort()
+	for range stationLimit {
+		speed := v.sailingSpeed()
+		v.helm.Rudder = 0
+		player.SetLastSpeed(speed)
+		if player.AccumulateSpeed(speed) {
+			at := common.AddDirection(player.GetPos(), v.helm.step(v.bearing()))
+			if !v.world.IsPassableByBoat(at) || at == guard.GetPos() {
+				return true
+			}
+			heading := player.GetFacing()
+			player.SetPos(at)
+			player.SetHeading(heading)
+		}
+		if tilesApart(player.GetPos(), p.GetPos()) >= stationLimit || v.navyRange() > flagRange {
+			return false
+		}
+		if v.navyRange() > 1 {
+			v.sailGuard(p, player.GetPos(), false)
+		}
+		if v.navyRange() <= 1 {
+			return true
+		}
+	}
+	return false
+}
+
 func (gs *GameState) sailingOut() bool {
 	p := gs.linePort()
 	path := gs.linePath()
@@ -283,8 +326,16 @@ func (gs *GameState) lineButtons() []button {
 	// own permanent target in the action bar.
 	if gs.navy.Line.Hooked {
 		y -= 44
-		add("Cut loose", "1", left+170, btnInfo)
-		add("Yield cargo", "3", box.Max.X-17, btnGhost)
+		cut, yield := btnGhost, btnGhost
+		if gs.navy.Line.HookOrder {
+			if gs.player.GetSail() == sailing.SailFurled {
+				yield = btnInfo
+			} else {
+				cut = btnInfo
+			}
+		}
+		add("Cut loose", "1", left+170, cut)
+		add("Yield cargo", "3", box.Max.X-17, yield)
 		y += 44
 	} else {
 		switch gs.lineReport {
@@ -368,18 +419,22 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 			lineArrow(dst, last, here, false)
 			if !clear && (l.Inspection > 0 && tilesApart(q, n.GetPos()) > 1 || r != nil && l.Inbound && gs.player.GetSail() == sailing.SailFull && tilesApart(q, p.GetPos()) > lineRadius) {
 				clear = true
+				ink := color.Color(colorGood)
+				if l.Inspection == 0 && gs.hookRisk() {
+					ink = colorWarn
+				}
 				vector.StrokeCircle(dst, float32(here.X), float32(here.Y), 15, 4, menuInk, true)
-				vector.StrokeCircle(dst, float32(here.X), float32(here.Y), 15, 2.5, colorGood, true)
+				vector.StrokeCircle(dst, float32(here.X), float32(here.Y), 15, 2.5, ink, true)
 			}
 			if gs.shoalAt(q) {
 				drawTextFace(dst, "Shoals", here.X-23, here.Y+18, gfx.FaceHeading(), menuGold)
 			}
 			last = here
 		}
-		if gs.onStation(gs.linePort()) && gs.navyRange() <= flagRange {
-			if l.Inbound && !l.Cleared {
+		if gs.navyRange() <= flagRange {
+			if l.Inbound && !l.Cleared || gs.brigClosing() {
 				lineArrow(dst, guard, you, true)
-			} else if r != nil {
+			} else if r != nil && gs.onStation(gs.linePort()) {
 				lineArrow(dst, guard, gs.world.LastShipCenter(r), true)
 			}
 		}
@@ -418,10 +473,10 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 		if !gs.onStation(gs.linePort()) {
 			role = "Off station"
 		}
-		if l.DrewOff && gs.lineRunner() != nil && l.Torn == 0 {
+		if gs.brigClosing() {
 			role = "Closing on you"
 		}
-		if r != nil && l.TurnedBack && l.Seized == 0 {
+		if r != nil && !l.Inbound && gs.onStation(gs.linePort()) {
 			role = "After " + firstName(r.GetName())
 		}
 		if l.Hooked {

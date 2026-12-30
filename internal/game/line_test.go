@@ -256,7 +256,7 @@ func TestLineCareerRunner(t *testing.T) {
 
 func TestLineWaitsForHelm(t *testing.T) {
 	keepView(t)
-	for _, order := range []string{"straight", "left", "spare sails", "yield", "hold back"} {
+	for _, order := range []string{"straight", "left", "spare sails", "wide", "yield", "hold back"} {
 		gs := atTitle(t, t.TempDir(), 9)
 		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
 			t.Fatal(err)
@@ -300,11 +300,19 @@ func TestLineWaitsForHelm(t *testing.T) {
 				t.Fatal("sailed on without orders")
 			}
 			switch order {
-			case "left", "spare sails":
+			case "left", "spare sails", "wide":
 				click(0)
 				click(0)
 				if !gs.paused || !gs.sailingOut() || gs.player.GetSail() != sailing.SailFull {
 					t.Fatal("double click changed the order")
+				}
+				if order == "wide" {
+					for i := 9; i < 25; i++ {
+						gs.holdHelm(i, 0)
+					}
+				}
+				if gs.hookRisk() != (order != "wide") {
+					t.Fatalf("%s: wrong pursuit forecast", order)
 				}
 			case "yield":
 				click(2)
@@ -354,14 +362,14 @@ func TestLineWaitsForHelm(t *testing.T) {
 		if !gs.paused {
 			t.Fatal("steering click cleared the result")
 		}
-		saved := order == "left" || order == "spare sails" || order == "yield"
+		drewOff := order == "left" || order == "spare sails" || order == "wide"
 		if (gs.flagship.S == startSails-hookDamage) != (order == "left") {
 			t.Fatalf("%s: sails %d", order, gs.flagship.S)
 		}
-		if gap != (order == "left" || order == "spare sails") || (gs.hold.Cargo.Amount(g) == 0) != (order == "yield" || order == "spare sails") {
+		if gap != drewOff || (gs.hold.Cargo.Amount(g) == 0) != (order == "yield" || order == "spare sails") {
 			t.Fatalf("%s: wrong cost or gap", order)
 		}
-		if saved {
+		if drewOff || order == "yield" {
 			if gs.lineReport != runnerLanded || p.Market().Stock(g) != before+amount || r.Shipment() != gs.navy.Line.Leg+1 || gs.standing(p.GetFlag()).Score != 0 {
 				t.Fatalf("%s: missing delivery: %s", order, gs.heldNotice)
 			}
