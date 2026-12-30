@@ -326,6 +326,9 @@ func TestLineWaitsForHelm(t *testing.T) {
 			frames(75)
 			if gs.navy.Line.DrewOff {
 				gap = true
+				if order == "wide" && gs.lineRunner() != nil && (!gs.lineClose() || gs.hookRisk()) {
+					t.Fatal("lost the forecast or raised a false alarm during a clean escape")
+				}
 			}
 			if gs.lineReport == brigHooks {
 				click(-1)
@@ -375,6 +378,17 @@ func TestLineWaitsForHelm(t *testing.T) {
 			}
 		} else if gs.lineReport != runnerCaught || gs.navy.Line.Seized != amount || r.TraderAmount() != 0 || p.Market().Stock(g) != before {
 			t.Fatalf("%s: %s", order, gs.heldNotice)
+		}
+		// Follow the same patrol after the delivery. A diversion buys
+		// time, whereas carrying the prize home ends this blockade.
+		if drewOff {
+			press(gs, "3", "Space")
+			for range start + 43 - gs.clock.CurrentTick() {
+				gs.processTick()
+			}
+			if gs.onStation(p) != (order != "spare sails") || order == "spare sails" && gs.linePort() != nil {
+				t.Fatalf("%s: unexpected patrol after delivery", order)
+			}
 		}
 	}
 }

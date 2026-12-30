@@ -238,11 +238,11 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 	}
 	msg := fmt.Sprintf("%s got through. %s received %d crates of %s.", firstName(r.GetName()), p.GetName(), call.Unloaded, gs.navy.Line.Good)
 	if gs.navy.Line.Yielded {
-		msg = fmt.Sprintf("You gave up %d crates. While the brig carried them home, %s delivered %d crates of %s to %s.", gs.navy.Line.Seized, firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
+		msg = fmt.Sprintf("You gave up %d crates. The brig is heading home, leaving the channel open. %s delivered %d crates of %s to %s.", gs.navy.Line.Seized, firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	} else if gs.navy.Line.Torn > 0 {
-		msg = fmt.Sprintf("You cut loose and kept your cargo. Sails are at %d%%. You are %d%% slower. %s delivered %d crates to %s.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
+		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %d crates to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
 	} else if gs.navy.Line.DrewOff {
-		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
+		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s. The gap is temporary. The brig can resume its patrol.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})

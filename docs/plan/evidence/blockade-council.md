@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 4 is complete. Round 5 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 5 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
-| Game design review | Round 1 | Round 2 | Round 3 | Round 4 |
-| --- | --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 |
+| Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | Pending |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | Pending |
 
 ## Before the council
 
@@ -178,26 +178,26 @@ You can steer at the first pause and watch the forecast change. The red arrow fo
 
 | The brig is after Cordelia | The brig turns to chase you |
 | --- | --- |
-| ![The first target has a name](wp-8-runner.webp) | ![The brig points at the sloop and waits for orders](wp-8-turn.webp) |
+| ![The first target has a name](blockade/round-4/runner.webp) | ![The brig points at the sloop and waits for orders](blockade/round-4/turn.webp) |
 
 | At 253° the brig can catch you | At 231° you can outrun it |
 | --- | --- |
-| ![The amber ring and warning show the interception risk](wp-8-preview.webp) | ![A wider turn gives room to escape in this wind](wp-8-wide.webp) |
+| ![The amber ring and warning show the interception risk](blockade/round-4/preview.webp) | ![A wider turn gives room to escape in this wind](blockade/round-4/wide.webp) |
 
 | The brig closes to two tiles | The hooks catch your rigging |
 | --- | --- |
-| ![The red arrow stays visible and time drops to one-tenth speed](wp-8-gap.webp) | ![Both orders start unselected and Resume is disabled](wp-8-hooks.webp) |
+| ![The red arrow stays visible and time drops to one-tenth speed](blockade/round-4/gap.webp) | ![Both orders start unselected and Resume is disabled](blockade/round-4/hooks.webp) |
 
 The order heading and highlighted button now agree. You can compare the cost of each order before resuming. Cutting free now costs up to 40 points of sail condition, up from 10 in round 3. For the undamaged sloop that means sailing 30% slower until a 2g repair. The speed loss matters most if you still need to outrun another ship. Keeping the crates can still be the better bargain close to a friendly shipyard.
 
 | Save the cargo | Save the rigging |
 | --- | --- |
-| ![Cut loose is selected and the preview shows the speed loss](wp-8-cut.webp) | ![Yield cargo is selected and the sloop keeps its sails](wp-8-give.webp) |
-| ![The sloop kept three crates and has sixty percent sails](wp-8-landed.webp) | ![Cordelia arrived while the brig took the sloop’s three crates home](wp-8-spared.webp) |
+| ![Cut loose is selected and the preview shows the speed loss](blockade/round-4/cut.webp) | ![Yield cargo is selected and the sloop keeps its sails](blockade/round-4/give.webp) |
+| ![The sloop kept three crates and has sixty percent sails](blockade/round-4/landed.webp) | ![Cordelia arrived while the brig took the sloop’s three crates home](blockade/round-4/spared.webp) |
 
 | Outrun the brig | Stay inside the buoys |
 | --- | --- |
-| ![The whole shipment arrives without damage or surrender](wp-8-clear.webp) | ![The brig turns back and Port Indigo gets nothing](wp-8-straight.webp) |
+| ![The whole shipment arrives without damage or surrender](blockade/round-4/clear.webp) | ![The brig turns back and Port Indigo gets nothing](blockade/round-4/straight.webp) |
 
 ### Santa Luz
 
@@ -205,8 +205,8 @@ The search still shows the escape route under the current wind. These captures c
 
 | The brig searches the sloop | A turn across the shoals |
 | --- | --- |
-| ![The search begins with six crates at stake](wp-8-search.webp) | ![The ring shows the way out and half sail protects the hull](wp-8-escape.webp) |
-| ![All six crates and an intact hull reach Santa Luz](wp-8-safe.webp) | ![Selling the cargo earns standing at the merchant](wp-8-sale.webp) |
+| ![The search begins with six crates at stake](blockade/round-4/search.webp) | ![The ring shows the way out and half sail protects the hull](blockade/round-4/escape.webp) |
+| ![All six crates and an intact hull reach Santa Luz](blockade/round-4/safe.webp) | ![Selling the cargo earns standing at the merchant](blockade/round-4/sale.webp) |
 
 ### What the forecast can tell you
 
@@ -214,7 +214,7 @@ A second sweep tested 32 finer turns to port at full sail, spaced 2.8125° apart
 
 | A shallow turn may cross too late | The brig doubles back |
 | --- | --- |
-| ![The amber warning covers both risks](wp-8-shallow.webp) | ![The brig switches to Cordelia when you stay inside](wp-8-reversal.webp) |
+| ![The amber warning covers both risks](blockade/round-4/shallow.webp) | ![The brig switches to Cordelia when you stay inside](blockade/round-4/reversal.webp) |
 
 The forecast sails copies of the two ships for up to nine ticks. It assumes the current wind and the positions of other traffic hold. It cannot guarantee delivery. In the original sweep of 17 headings at each of two sail settings, all eight marked full-sail crossings matched the forecast. Two ended at the hooks and six got clear. The pointer replay now holds the turn through a clean escape as well as trying the two orders at contact. [Play both trials](wp-8-patrol.md).
 
@@ -223,3 +223,47 @@ The forecast sails copies of the two ships for up to nine ticks. It assumes the 
 - **First play, 9/10.** The ring, reversible orders and search controls are clear. A nearby repair makes cutting loose attractive.
 - **Visual feedback, 9/10.** The pursuit arrow, colour changes and selection are readable. The clean route can still show a false alarm after crossing the buoys.
 - **Tactics, 8/10.** The best course looks free. The reason to give up your cargo is unclear. The inside-course warning overlooks an early search, and the evidence needs a recovery under way.
+
+## Round 5 · Who can get through after Cordelia?
+
+The previous replay ended at the quay. Sailing on revealed why surrendering three crates can matter. You can draw the brig away to save one shipment, or send it home with a prize to end the patrol. This round makes that choice visible at the helm and follows both outcomes to 24 April. The patrol and repair rules stayed the same.
+
+| The opening plan | The brig turns toward the sloop |
+| --- | --- |
+| ![One crossing or an end to the patrol](wp-8-runner.webp) | ![The inside course now warns of a search or a reversal](wp-8-turn.webp) |
+
+| Outrun the brig | End its patrol early |
+| --- | --- |
+| ![The wide course buys time for Cordelia](wp-8-wide.webp) | ![Furling at the turn offers three crates for a clear channel](wp-8-offer.webp) |
+
+### Change course during the chase
+
+These first two frames are at the same tick, two ticks after resuming at the turn. Only the helm order changed. The brig is directly north of the sloop. Turning from 253° to 217° at full sail changes amber to green. The scripted replay continued without pausing until the delivery.
+
+| Stay on 253° | Swing to 217° |
+| --- | --- |
+| ![The first order still leads to the hooks](wp-8-before-swing.webp) | ![The forecast changes while time runs](wp-8-swing.webp) |
+| ![The brig closes on the original heading](wp-8-gap.webp) | ![The new heading saves the shipment without surrender or damage](wp-8-swing-landed.webp) |
+
+**Timing matters.** A separate sweep tried 32 corrections at each of six moments after resuming on 253°. Three corrections in the first tick and one in the second saved both cargoes and the sails. Waiting longer missed the chance in these runs. You can pause while steering. There is no countdown at the first decision.
+
+The 231° course from round 4 now keeps its forecast and the identity of the ship you are protecting through the gap. A captain pulling away no longer gets the same alarm as one about to be caught.
+
+| The clean chase | The delivery |
+| --- | --- |
+| ![The brig is pursuing but the green projection stays visible](wp-8-opening.webp) | ![The delivery report warns the gap is temporary](wp-8-clear.webp) |
+
+### Keep your cargo or clear the channel
+
+| Cut free | Give up three crates |
+| --- | --- |
+| ![Cutting loose lets the brig go back on watch](wp-8-cut.webp) | ![Yielding sends the brig home with its prize](wp-8-give.webp) |
+| ![Cordelia delivers thirteen, the sloop keeps three and loses speed](wp-8-landed.webp) | ![Cordelia delivers thirteen, the sloop loses three and the blockade ends](wp-8-spared.webp) |
+
+After both deliveries the captain furled sail and waited. The two captures below show **the same day and tick**. The first brig guards the approach again. The second is still visible, but has orders to take the cargo home. The red perimeter and inspection area have disappeared. A future patrol can receive fresh orders.
+
+| 24 April · The brig is back on watch | 24 April · The channel is open |
+| --- | --- |
+| ![After cutting loose the sloop still faces a search on return](wp-8-back.webp) | ![After surrender the brig is homeward bound and cannot stop another cargo](wp-8-withdrawn.webp) |
+
+The pointer test now follows both decisions and the wide escape through tick 426. It checks which patrol is actually on station after unloading. It also checks that the clean escape keeps its forecast. The separate Santa Luz lure test covers opening a channel during an inspection without another runner. [Play the two trials](wp-8-patrol.md).

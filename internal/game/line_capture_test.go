@@ -3,8 +3,8 @@
 package game
 
 func lineShots(dir string) []shotSpec {
-	// Each order is issued at a real pause in the voyage. Leave the final
-	// pause open for the shot, including previews before sailing on.
+	// Orders use the live helm both at a pause and under way. Leave
+	// the last frame open for the shot before sailing on.
 	shot := func(trial string, ticks int, orders map[int][]string) func(*GameState) {
 		return func(gs *GameState) {
 			gs.saves.dir = dir
@@ -29,7 +29,14 @@ func lineShots(dir string) []shotSpec {
 		return shot("patrol", ticks, map[int][]string{4: order})
 	}
 	wide := []string{"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}
+	swing := map[int][]string{2: {"A"}, 4: {"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}}
 	return []shotSpec{
+		{name: "wp-8-before-swing", setup: runner(4, "A")},
+		{name: "wp-8-swing", setup: shot("runner", 4, swing)},
+		{name: "wp-8-swing-landed", setup: shot("runner", 12, swing)},
+		{name: "wp-8-opening", setup: runner(8, wide...)},
+		{name: "wp-8-back", setup: shot("runner", 43, map[int][]string{2: {"A"}, 9: {"1"}, 13: {"3"}})},
+		{name: "wp-8-withdrawn", setup: shot("runner", 43, map[int][]string{2: {"A"}, 9: {"3"}, 13: {"3"}})},
 		{name: "wp-8-runner", setup: runner(0)},
 		{name: "wp-8-bearings", setup: shot("runner", 0, map[int][]string{0: {"M"}})},
 		{name: "wp-8-turn", setup: runner(2)},

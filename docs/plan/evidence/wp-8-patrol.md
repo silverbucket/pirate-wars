@@ -1,6 +1,6 @@
 # WP-8 · Draw the brig away
 
-**The fourth council build is playable on desktop.** The [screenshot report](blockade-council.md) compares the original version with each design round. Both trials open isolated copies of paused wide-sea careers. Action runs at one-fifth speed near the blockade and drops to one-tenth when the brig turns back or closes to two tiles in pursuit outside the buoys. You can steer at the usual rate even while paused.
+**The fifth council build is playable on desktop.** The [screenshot report](blockade-council.md) compares the original version with each design round. Both trials open isolated copies of paused wide-sea careers. Action runs at one-fifth speed near the blockade and drops to one-tenth when the brig turns back or closes to two tiles in pursuit outside the buoys. You can steer at the usual rate even while paused.
 
 ## Get Cordelia into Port Indigo
 
@@ -10,6 +10,10 @@ Run `make play-runner`. The [runner save](wp-8-runner.sav) starts at tick 383 on
 2. Restart and press **Space**. At the turn tap **A** once and check that the [amber ring](wp-8-preview.webp) is south of the buoys. The brig can intercept this course. Press **Space**. The gap opens at tick 391. The brig [hooks your rigging](wp-8-hooks.webp) one tick later. Press **1** to cut loose or **3** to give up your cargo. Press **Space** to commit. After yielding, resume once more. At tick 396 the port gains 13 crates. Cutting free leaves you with three crates and 60% sails. Your speed drops 30% until you repair the ship for 2g. Yielding spares your sails.
 3. For a [clean escape](wp-8-clear.webp), turn farther to port at the same pause. Press **A** once and tap the **left arrow** eight times, until the compass shows 231°. You can also hold the Left button. Look for a [green ring](wp-8-wide.webp). Stay at full sail and press **Space**. You keep all three crates and Cordelia delivers 13 at tick 395.
 4. Restart, press **Space** and furl with **3** at the turn. Resume and let the inspection finish. The brig takes your three crates and sails home. Resume to watch Cordelia unload all 13 at tick 394.
+
+5. To see the cost to the harbour, furl with **3** on the delivery report, then press **Space**. Wait until 24 April. If you got clear or cut loose, the [brig returns](wp-8-back.webp) to stop more cargo. After you yield, the [brig heads home](wp-8-withdrawn.webp) and the patrol is over.
+
+You can still save a risky crossing under way. In the keyboard replay the captain resumed on 253°, waited two ticks (2.5 seconds) and [turned to 217°](wp-8-swing.webp) before the next tick. To try it yourself, pause as the brig comes directly north of you, then turn left until the heading reads 217°. The margin is narrow. On this course the brig never hooked the sloop, and Cordelia reached the quay with all 13 crates.
 
 ## Take your own cargo through Santa Luz
 
