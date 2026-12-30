@@ -130,6 +130,24 @@ In the six months before talks you can offer to broker peace. You need +20
 standing on both sides and no outstanding letter or unearned bounty on that front.
 Spare both sides’ traders until talks to earn protection from both navies.
 
+### Carrying the prisoners’ names
+
+In the first six months of a war, a collector who trusts you at +10 may
+ask you to tell families which sailors survived. Return any letter of marque
+and drop any outstanding bounty for that war first. The collector marks
+an open enemy port on your chart. If your crew can plot a course, choose
+**Set sail** there and then. You can still carry a paid letter.
+
+Visit the named Port Office before the first talks and hand over the list.
+You earn up to 10 standing with each nation. With +20 on both sides you
+can now offer to broker peace early. Both navies will defend you from
+pirates as soon as you pledge safe passage. Peace still waits for the talks.
+
+While carrying the list, leave both sides’ traders alone. Attack one or
+demand cargo and the governors refuse you as a mediator for this war. If
+you change your mind, hand the list back at another office on this front
+before you take sides.
+
 ### Sailing for help
 
 Look for the anchor pennant. At +60 standing, a state and its current

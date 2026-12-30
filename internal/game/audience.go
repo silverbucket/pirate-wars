@@ -36,6 +36,9 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 		return s
 	}
 
+	if s, ok := gs.envoySpeech(f, flag); ok {
+		return s
+	}
 	when := monthStart(war.Talks).Full()
 	resume := "Let time pass at sea."
 	if gs.paused {
@@ -125,10 +128,33 @@ func (gs *GameState) audienceButtons() []button {
 		for _, order := range row.buttons {
 			b := button{label: order.label, icon: row.icon, action: order.do, enabled: !order.disabled, disabledReason: order.disabledReason, hint: row.subtext}
 			switch order.label {
+			case carryRoll:
+				b.displayLabel = "I’ll carry the prisoner list to " + gs.towns.GetByID(gs.envoyPort).GetName() + "."
+				b.hint = "I’ll mark the harbour on my chart. Delivery earns up to 10 standing with each side."
+			case deliverRoll:
+				b.displayLabel = "These are the names of the survivors."
+				b.hint = "Give the families the news. Both sides will remember who brought it."
+			case markRoll:
+				b.displayLabel = "Mark the receiving port on my chart."
+				b.hint = "You can steer there yourself. This replaces your current chart mark."
+			case sailRoll:
+				b.icon = shipIcon
+				b.displayLabel = "Set sail for " + gs.towns.GetByID(gs.diplomacy.front(flag).Roll).GetName() + "."
+				b.hint = "Your crew will plot the crossing. Visit the Port Office when you arrive."
+				if gs.paused {
+					b.hint = "Press Space at sea to start the crossing. Visit the Port Office when you arrive."
+				}
+			case returnRoll:
+				b.icon = scrollIcon
+				b.displayLabel = "Find another captain to carry the list."
+				b.hint = "You’ll give up the voyage and be free to take sides again."
 			case mediateReply:
 				b.displayLabel = "I’ll broker peace by promising safe passage."
 				if b.enabled {
 					b.hint = "Leave both sides’ traders alone until talks. Both navies will protect you at peace."
+					if gs.diplomacy.front(flag).Envoy {
+						b.hint = "Spare both sides’ traders until talks. Both navies will protect you now and through the truce."
+					}
 				} else if !gs.diplomacy.front(flag).Broken {
 					b.hint = "You need +20 standing with both sides. Return their letters and drop any open bounty."
 				}
@@ -177,7 +203,7 @@ func (gs *GameState) audienceButtons() []button {
 		replies[i].rect = image.Rect(505, y, 1212, y+step-10).Add(o)
 	}
 	leave := "Back to town (Esc)"
-	if f := gs.diplomacy.front(flag); f != nil && !f.Truce && !f.Mediated && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
+	if f := gs.diplomacy.front(flag); f != nil && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
 		leave = "Leave without signing (Esc)"
 	}
 	return append(replies,

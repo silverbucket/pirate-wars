@@ -29,15 +29,18 @@ func (gs *GameState) arrivalFocus() dockPage {
 		}
 		return dockPageMerchant
 	}
+	flag := gs.dockTown.GetFlag()
+	f := gs.diplomacy.front(flag)
+	if f != nil && f.Roll == gs.dockTown.GetID() {
+		return dockPageFlags
+	}
 	if gs.job.accepted || gs.courierPaid > 0 {
 		return dockPageMenu
 	}
-	flag := gs.dockTown.GetFlag()
-	f := gs.diplomacy.front(flag)
 	if f == nil {
 		return dockPageMenu
 	}
-	if f.Mediated || f.Proof || f.Relief || gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID() {
+	if gs.pledged(flag) || f.Envoy || f.Broken || f.Proof || f.Relief || gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID() {
 		return dockPageFlags
 	}
 	if gs.portScore(gs.dockTown) >= 20 && gs.bountyOffer() != nil {
@@ -76,6 +79,19 @@ func (gs *GameState) portOffice() townStop {
 		if war.Declaration != 0 {
 			s.detail = "War resumes on " + monthStart(war.Declaration).Full() + "."
 		}
+	case f.Roll == gs.dockTown.GetID():
+		s.title = "Families are waiting on the quay"
+		s.story = collectors[factionIndex(flag)].name + " is waiting at the Port Office. Hand over the prisoner list so the families know who survived."
+		s.detail = "Give them the names before " + monthStart(f.Next).Full() + "."
+	case f.Roll != "":
+		port := gs.towns.GetByID(f.Roll)
+		s.title = "The prisoner list"
+		s.story = "Take the names to the Port Office at " + port.GetName() + " before " + monthStart(f.Next).Full() + ". The families think the crew drowned."
+		s.detail = "Spare both sides’ traders. Visit the Port Office to check your route."
+	case gs.envoyCover(flag):
+		s.title = "Under both flags"
+		s.story = "The " + flag + " and " + war.Rival + " patrols will defend us from pirates. Make for their harbours if a pirate gives chase."
+		s.detail = "Spare both sides’ traders until " + monthStart(war.Talks).Full() + " to keep their protection."
 	case f.Mediated:
 		s.title = "We gave our word"
 		s.story = "Leave the " + flag + " and " + war.Rival + " traders alone until " + monthStart(war.Talks).Full() + ". Both navies will protect us if we keep our promise."
@@ -107,6 +123,14 @@ func (gs *GameState) portOffice() townStop {
 				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
 			}
 		}
+	case f.Broken:
+		s.title = "The governors withdrew their trust"
+		s.story = "We broke our promise to the merchants. Neither side will accept us as a peace broker again in this war."
+		s.detail = "The Port Office still takes privateers."
+	case f.Envoy:
+		s.title = "The families have their answer"
+		s.story = "Both governors will hear an early peace proposal. Visit the Port Office when we have +20 standing with each side."
+		s.detail = gs.envoyStanding(flag)
 	default:
 		who := collectors[factionIndex(flag)].name
 		s.title = "A summons from " + who
@@ -119,6 +143,11 @@ func (gs *GameState) portOffice() townStop {
 			}
 		}
 		s.detail = "The next peace talks begin on " + monthStart(war.Talks).Full() + ". You can also stay out of the war."
+		if gs.canCarryRoll() {
+			s.title = "News for the prisoners’ families"
+			s.story = who + " has the names of sailors who survived a wreck. Ask at the Port Office about carrying the list across enemy waters."
+			s.detail = "Deliver the names to earn both sides’ trust, or hear what the privateers are offering."
+		}
 		if war.Talks*economy.TicksPerMonth-gs.clock.CurrentTick() <= economy.TicksPerDay {
 			s.detail = "Peace talks begin tomorrow. Hear the terms or stay out of the war."
 		}

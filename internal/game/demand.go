@@ -230,6 +230,11 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		}
 		if gs.pledged(flag) {
 			row.height, row.detail = 98, "A demand breaks your peace pledge."
+			if gs.diplomacy.front(flag).Roll != "" {
+				row.detail = "A demand voids the prisoner list and bars you from brokering peace this war."
+			} else if gs.envoyCover(flag) {
+				row.detail = "A demand breaks your pledge and costs you both navies’ protection."
+			}
 		}
 		row.buttons = []overlayAction{{label: "Demand (D)", style: btnPrimary, do: gs.demandCargo}}
 	}

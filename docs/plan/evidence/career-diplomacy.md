@@ -58,6 +58,28 @@ The revised town and campaign passed targeted tests, `make` and `make test` on m
 * On seed 42 the forty-year calendar check observed all four unattended war lengths and all four truce lengths, comparing an uninterrupted career with reloads every eleven months. The intervention test reached peace after exactly twelve months. On seed 6, the fourteen-year traffic check observed Dutch patrols protecting French shipping at tick 13,805 and English shipping at tick 38,290. The old ten-year sample missed the second partner on this calendar.
 * Tests cover surrender before peace and collection after it, late filings, returning old proof exactly once, breaking a pledge, suspended sloop orders, spending the original letter after renewal, neutral ports, migration across all twelve months of the old cycle and damaged dates. To repeat, run `timeout 180 go test ./internal/game -count=1 -run 'Test(Campaign|FortyYears|Truce|Commission|Bounty|PrizeProof|SloopRaid|Naval|Navy|Siege|Plain|YearAshore)'`. Regenerate the trial with `CAMPAIGN_SAVE="$PWD/docs/plan/evidence/cf-3-powder.sav" timeout 90 go test ./internal/game -count=1 -run '^TestCampaignCrossing$'`.
 
+## The prisoner list
+
+**Playable, 30 December 2026.** Can a captain earn a hearing before either governor is willing to discuss peace? A collector now offers a voyage in the first six months of war. The crew of a captured ship survived. Their families think they drowned. Deliver the names, then decide whether to use that trust or to take a privateer’s commission.
+
+Run `go run . -trial docs/plan/evidence/cf-3-envoy.sav` with the [Palmwater save](cf-3-envoy.sav). Dock with **Enter**, visit the Port Office and offer to take the list. Pym shows you the receiving collector, the direction and the date. Choose **Set sail for Bell Shoal**, then **Space** to start time. **R** speeds up the crossing. Dock when you arrive. Hand over the names at the Port Office.
+
+![Pym shows who is waiting at Bell Shoal](cf-3-envoy-orders.webp)
+
+I played the trial in the desktop window with the playthrough driver. I clicked the offer and used **Tab** and **Enter** to take the marked route. The driver advanced sailing ticks on that course. I left on 1 March 1690 and reached Bell Shoal on 12 April with three rations left. The crew directed me to Anatole de Brissac. He told me about a girl waiting for her father. After the handover I had French +20 and English +30. I could offer safe passage or sign a French commission. I offered safe passage. The collector and crew both explained which patrols to seek out.
+
+![The family hears the news and the collector offers a choice](cf-3-envoy-thanks.webp)
+
+Restart the trial and take the list again. Leave the office and the quay with **Esc** twice. Hail Ada Reed with **H**. I saw the warning before I demanded cargo with **D**. When I returned, Pym refused to put my name forward. His offer of a privateer’s commission remained.
+
+![Pym explains why the captain has lost his trust](cf-3-envoy-broken.webp)
+
+* The trial uses a trained navigator, a single trader and no pirates. In a separate test, the English station let Crane close in after delivery alone. After the captain pledged safe passage, the same station chased him off and escorted the captain before the truce.
+* The working terms are +10 local standing to get the offer and up to 10 standing with each side for delivery. Only the first delivery counts per war. Mediation still requires +20 with both nations and the local office. A pledge after delivery brings protection forward. It leaves the first possible peace date at twelve months. Hostile stations and recent attacks on their charges still take precedence.
+* The optional fields `front.Roll` and `front.Envoy` save the destination while carrying the list and the right to an early hearing after delivery. Both clear at the first talks. The story is authored. The voyage uses a reachable port, the normal crew, chart, supplies and sailing clock. The sailors are not individually simulated.
+* On macOS, `make` and `make test` passed with 904 passing top-level tests and eight skips. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run 'Test(Envoy|Audience|Town|Campaign|FortyYears|Truce|Commission|Bounty|Pilot|Naval|Navy)'`. The tests cover the crossing, a real patrol, broken promises, late and returned lists, retained mail, manual navigation, both wars, invalid saves and reloads. Add `ENVOY_SAVE="$PWD/docs/plan/evidence/cf-3-envoy.sav"` before that command to regenerate the trial.
+* For an unprompted playtest, ask what happened to the prisoners, who can help in a pirate chase now and when the war can end. The next operation that counts actual blockade crossings still needs the ordinary-career patrol and shipment records described below.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.

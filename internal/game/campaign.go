@@ -89,7 +89,7 @@ const reliefCloth = 3
 
 func (gs *GameState) canSendRelief() bool {
 	f := gs.diplomacy.Channel
-	if gs.dockTown == nil || gs.dockPage != dockPageFlags || f.Truce || f.Relief || f.Mediated || f.Next-gs.month() > season {
+	if gs.dockTown == nil || gs.dockPage != dockPageFlags || f.Truce || f.Relief || gs.pledged("French") || f.Next-gs.month() > season {
 		return false
 	}
 	p := gs.reliefPort()
@@ -113,15 +113,11 @@ func (gs *GameState) canMediate() bool {
 	}
 	flag := gs.dockTown.GetFlag()
 	f := gs.diplomacy.front(flag)
-	if f == nil || f.Truce || f.Mediated || f.Broken || f.Next-gs.month() > season ||
+	if f == nil || f.Truce || gs.pledged(flag) || f.Broken || (!f.Envoy && f.Next-gs.month() > season) ||
 		gs.portScore(gs.dockTown) < 20 || gs.standing(flag).Score < 20 || gs.standing(rivalFlag(flag)).Score < 20 {
 		return false
 	}
-	if gs.diplomacy.front(gs.commission) == f {
-		return false
-	}
-	b := gs.bounty
-	return b.Ship == "" || b.Won || gs.diplomacy.front(gs.towns.GetByID(b.Port).GetFlag()) != f
+	return gs.freeToNegotiate(f)
 }
 
 func (gs *GameState) mediate() {
@@ -134,13 +130,18 @@ func (gs *GameState) mediate() {
 
 func (gs *GameState) pledged(flag string) bool {
 	f := gs.diplomacy.front(flag)
-	return f != nil && !f.Truce && f.Mediated
+	return f != nil && !f.Truce && (f.Mediated || f.Roll != "")
 }
 
 func (gs *GameState) breakPledge(flag string) {
 	if gs.pledged(flag) {
 		f := gs.diplomacy.front(flag)
 		f.Mediated, f.Broken = false, true
+		if f.Roll != "" {
+			gs.clearRoll(f)
+			gs.record(logEntry{Event: "You broke your pledge. The governors cancelled your seal and refuse mediation for this war."})
+			return
+		}
 		gs.record(logEntry{Event: "You broke your pledge. The governors withdrew your proposal."})
 	}
 }
@@ -205,9 +206,14 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 				r.subtext = "Return proof of a licensed Dutch prize to win Spanish patrol cover at peace."
 			}
 		}
-		if f.Mediated {
+		if f.Roll != "" {
+			r = gs.rollRow(f)
+		} else if f.Mediated {
 			r.text = "Both governors have your proposal."
 			r.subtext = "Leave their traders in peace until talks and both navies will protect you."
+			if f.Envoy {
+				r.subtext = "Both navies protect you now. Spare their traders to keep that protection."
+			}
 		} else if f.Proof || f.Relief {
 			r.text = "Your evidence will secure a truce at the next talks."
 			if f.backed(flag) {
@@ -216,12 +222,20 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 		}
 	}
 	rows = append(rows, r)
-	if !f.Truce && !f.Mediated && f.Next-gs.month() <= season {
+	if gs.canCarryRoll() {
+		port := gs.towns.GetByID(gs.envoyPort)
+		rows = append(rows, overlayRow{kind: rowCallout, icon: letterIcon, height: 64, text: "Take the prisoner list to " + port.GetName() + ".", subtext: "Spare both flags’ traders. Delivery earns up to 10 standing with each.",
+			buttons: []overlayAction{{label: carryRoll, do: gs.acceptRoll}}})
+	}
+	if !f.Truce && !gs.pledged(flag) && (f.Next-gs.month() <= season || f.Envoy) {
 		detail := "Earn +20 on both sides and give up this front’s letters and bounties."
 		if f.Broken {
 			detail = "You broke your pledge. The governors refuse another for this war."
 		} else if gs.canMediate() {
 			detail = "Spare both flags’ traders until talks. Both navies will protect you at peace."
+			if f.Envoy {
+				detail = "Both navies will protect you now if you spare their traders until talks."
+			}
 		}
 		rows = append(rows, overlayRow{kind: rowCallout, height: 60, icon: scrollIcon, text: fmt.Sprintf("Broker peace between the %s and the %s.", flag, s.Rival), subtext: detail,
 			buttons: []overlayAction{{label: mediateReply, style: btnInfo, do: gs.mediate, disabled: !gs.canMediate(), disabledReason: detail}}})

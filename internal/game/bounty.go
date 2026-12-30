@@ -54,6 +54,9 @@ func (gs *GameState) bountyRow() overlayRow {
 		}
 		if gs.pledged(flag) {
 			row.subtext = "You promised safe passage until the talks."
+			if gs.diplomacy.front(flag).Roll != "" {
+				row.subtext = "You promised safe passage while carrying the list."
+			}
 			return row
 		}
 		if !gs.WarState(flag).AtWar {
