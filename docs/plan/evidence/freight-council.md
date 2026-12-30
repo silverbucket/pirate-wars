@@ -2,10 +2,10 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
 
 ## Round 1 · The original voyage
 
@@ -85,7 +85,7 @@ A separate replay followed ordinary full-hold trade for 21 legs from the same st
 
 ## Round 3 · What could we carry next?
 
-At `6f7fc49b` the crew names both options from the start. The cards describe the mixed order. A double click on Reconsider keeps the ship in port.
+At `0ff38f0e` the crew names both options from the start. The cards describe the mixed order. A double click on Reconsider keeps the ship in port.
 
 ![The crew asks what to load at Tern Haven.](freight-council/r3-freight-1-quay.webp)
 
@@ -123,7 +123,7 @@ At Cape Finch, before selling, press **T** and select the Stranger. The 33g offe
 
 ## Round 4 · When the crew is unsure
 
-The [playable trial](brig-freight.md) at `3c4f1c1b` keeps the same prices and keys. Wind matters. The crew estimated eight days to Silver Sound and it took about fourteen. A recommendation now needs more than a 20% lead in estimated earnings per day. That threshold is a design choice.
+The [playable trial](brig-freight.md) at `5e639af5` keeps the same prices and keys. Wind matters. The crew estimated eight days to Silver Sound and it took about fourteen. A recommendation now needs more than a 20% lead in estimated earnings per day. That threshold is a design choice.
 
 ![The crew still favours timber at Tern Haven but warns that the wind can change.](freight-council/r4-freight-2-choice.webp)
 
@@ -153,7 +153,7 @@ A separate test put a pirate alongside and paid the toll with all fourteen barre
 
 ## Round 5 · Is 4g worth another 47 days?
 
-In the [revised trial](brig-freight.md) at `d0d0a893`, the captain gets a warning about headwinds before buying. The eight-day forecast took about fourteen days in play.
+In the [revised trial](brig-freight.md) at `64e07f21`, the captain gets a warning about headwinds before buying. The eight-day forecast took about fourteen days in play.
 
 ![The crew explains what could delay the timber delivery.](freight-council/r5-freight-2-choice.webp)
 
@@ -187,7 +187,7 @@ The build, full suite, twelve new careers and five trading strategies passed. Se
 
 ## Round 6 · What could we carry instead?
 
-On chart 1 in the build at `1d31f9af`, we reached Saint Orla with a rival already heading to Rose Cay. A month ago the buyer there offered 67g for our medicine. Saint Orla offers 39g now. The extra 40 days at sea would leave us just 5g ahead if the old price held.
+On chart 1 in the build at `5818249c`, we reached Saint Orla with a rival already heading to Rose Cay. A month ago the buyer there offered 67g for our medicine. Saint Orla offers 39g now. The extra 40 days at sea would leave us just 5g ahead if the old price held.
 
 ### Before
 
@@ -233,7 +233,7 @@ On chart 10 at Cape Finch we have three bales of indigo. Before the fix the crew
 
 ![Before the change the crew advised selling indigo to buy more indigo.](freight-council/r6-freight-extra-cape.webp)
 
-At `7a00b5d7`, the crew checks for a different cargo. With no better alternative in sight, they favour keeping the three bales for Blackwater. We can still buy more at the market.
+At `c64a9698`, the crew checks for a different cargo. With no better alternative in sight, they favour keeping the three bales for Blackwater. We can still buy more at the market.
 
 ![The captain can keep the three bales aboard or take 30g.](freight-council/r7-freight-extra-cape.webp)
 
@@ -245,7 +245,7 @@ At Port Indigo, two different voyages offer similar earnings per day. The crew s
 
 ### Take the cash at Saint Orla
 
-These were the orders at `7a00b5d7`. For the current replay, see [Buy and sail](#round-8--buy-and-sail).
+These were the orders at `c64a9698`. For the current replay, see [Arming the brig](#round-9--arming-the-brig).
 
 Try the [Saint Orla checkpoint](brig-orla.sav) with `go run . -trial docs/plan/evidence/brig-orla.sav`. Press **Enter** to dock. The crew suggests selling six cases of medicine for 39g and moving on to indigo. The first cargo has already sold for 72g.
 
@@ -275,7 +275,7 @@ In another replay, a pirate took the rum and the captain lost the ship before do
 
 ## Round 8 · Buy and sail
 
-At `0f163230` the crew warns us before we set out with empty guns. At Tern Haven the larger order fills every space. We can still reconsider and take on ammunition.
+At `84f476c3` the crew warns us before we set out with empty guns. At Tern Haven the larger order fills every space. We can still reconsider and take on ammunition.
 
 ![The warning appears beside the two orders before leaving Tern Haven.](freight-council/r8-freight-2-choice.webp)
 
@@ -295,7 +295,7 @@ Press **B**. The crew loads 17 bundles for 68g and the navigator takes the helm 
 
 ![The brig leaves Saint Orla with the navigator steering for Port Indigo.](freight-council/r8-freight-extra-follow.webp)
 
-At Port Indigo press **Enter**, **R**. The crossing took 298 ticks, about 37 days. Timber fetched 85g. We made 17g before upkeep and our purse rose by 11g, including the news payment.
+At Port Indigo press **Enter**, **R**. The crossing took 298 ticks, about 37 days. Timber fetched 85g. The 17g margin covered 8g in wages. The port paid another 2g for news, so our purse rose by 11g. We used three rations worth 15g at Saint Orla. That makes the timber run a **6g loss** before news payments.
 
 ![The Port Indigo sale leaves 133g in the purse and 125g free.](freight-council/r8-freight-extra-arrive.webp)
 
@@ -306,3 +306,60 @@ After a pirate toll the crew records what was aboard when we cancelled. Selling 
 ![The crew describes the timber left when the run ended.](freight-council/r8-freight-extra-cancelled.webp)
 
 Across twelve charts, 46 of 153 fresh decisions highlighted replacement cargo. Replaying the previous routes gave 58 of 216. At every highlighted offer the replay reloaded, pressed **Enter**, **C**, **B** and checked the cargo, purse and active course. None bought back either load. These scripts deliberately take paired loads whenever offered. The checks also covered pointer input, a repeated sale click, a changed purse, a manual purchase and a reload after the sale. The build, suite, five long comparisons, twelve new careers and 27 desktop captures passed.
+
+**Astra · 9/10.** Astra would take the local cash and check ammunition before loading timber. The forecast put the brig in Port Indigo just before payday. A delay would cost more than the expected gain. Astra wanted the captain to see that risk and any shortage of food before buying.
+
+**Opus · 8.5/10.** Opus confirmed all five fixes from round seven. Buying two crates of ammunition made the timber order disappear even though 16 bundles still fit. Opus also wanted the forecast beside the purchase, an accurate account of food costs and a replay of the race to Rose Cay. Both reviewers would take timber at Tern Haven, cash at Silver Sound and both loads at Greenhook.
+
+![After arming the brig in round eight, only Visit Market and Set sail remained.](freight-council/r8-freight-extra-armed.webp)
+
+## Round 9 · Arming the brig
+
+At `edfdd597`, run `go run . -trial docs/plan/evidence/brig-orla.sav`. Press **Enter**. There’s a rival on the way to Rose Cay. We can race them there or take Saint Orla’s 39g and put the brig to work carrying timber.
+
+![The captain can sell the medicine or risk the crossing.](freight-council/r9-freight-extra-orla.webp)
+
+Press **C**. The crew expects the timber to earn 7g after upkeep. If the crossing lasts until 1 September, we owe 8g more in wages. Our guns are empty. Do we want to sail like this?
+
+![The crew names the buyer, sailing time, expected earnings and cost of a delay.](freight-council/r9-freight-extra-receipt.webp)
+
+Press **M**, then **↑** three times and **→** once. The merchant asks 14g for two crates of ammunition.
+
+![Two crates give us 72 rounds.](freight-council/r9-freight-extra-powder.webp)
+
+Press **B** to buy the ammunition and **Esc** to return to the quay. We can carry one fewer bundle. The timber now costs 64g and could earn 6g. The order follows the same cargo to the same buyer. If the crew finds a different buyer or cargo, we have to consider a fresh order.
+
+![The crew offers 16 bundles of timber after taking on ammunition.](freight-council/r9-freight-extra-armed.webp)
+
+Press **B** to buy the timber and sail. We have 44g, five provisions and 72 rounds. The buyer paid 80g on arrival. The purse reached 118g.
+
+![The navigator takes the armed brig to Port Indigo.](freight-council/r9-freight-extra-loaded.webp)
+
+In a separate check with the food removed, the crew told us to visit the market first. They also check whether a full hold would leave no room for a standing provisions order. The captain can still choose to sail.
+
+![The food warning takes priority over a possible delay.](freight-council/r9-freight-extra-food.webp)
+
+### What if we race the rival?
+
+Restart the checkpoint and press **Enter**, **N**. At Rose Cay press **Enter**. The bid had fallen from 67g to 52g. We arrived on 28 August, before payday.
+
+![Rose Cay offers 52g for six cases of medicine.](freight-council/r9-freight-extra-rose.webp)
+
+Press **R**. The voyage still lost 44g before upkeep. Choosing Rose Cay left us 4g and one ration ahead of taking the cash and sailing straight to Port Indigo.
+
+![The Rose Cay receipt shows 137g in the purse, with 8g reserved.](freight-council/r9-freight-extra-paid.webp)
+
+Both unarmed replays started at Saint Orla with 83g, five provisions and the medicine. Each port paid 2g for news. The last column values the food used at Saint Orla’s price of 5g per ration and includes the news payment.
+
+| Order | Ticks | Wages | Final purse | Food left | Purse gain less food used |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Race to Rose Cay | 239 | 0g | 137g | 3 | 44g |
+| Sell locally and carry timber | 298 | 8g | 133g | 2 | 35g |
+
+At the long comparison’s standard 2g per ration, the gap narrows. Rose Cay still finishes 6g ahead. These figures compare the choice after the first sale. They include selling medicine that we already owned.
+
+### Checks after the blockade update
+
+The rebase onto `90ecd0cb` kept the blockade warning for selling the last ammunition and the warning for breaking a delivery. Both saved crossings and all five long comparisons repeated their earlier results. On newly generated charts, six of twelve offered pairs immediately after buying the brig, up from four. All six used more than twenty spaces. All six direct orders still looked better per day.
+
+The replay checked **50 highlighted orders in 148 decisions** across twelve charts. A second pass allowed goods already sold when selecting the starting routes, then restored the real log for the decision and checked **56 in 204**. Every highlighted order survived a reload before the sale and sent the quoted cargo to the right buyer for the price shown. The rearming check passed with one through seven crates. The build, full suite, targeted checks and 33 desktop captures passed. Browser play remains untested.

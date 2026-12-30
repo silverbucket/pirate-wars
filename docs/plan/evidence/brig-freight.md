@@ -1,6 +1,6 @@
 # Two buyers for one voyage
 
-**ES-4 · Playable on 30 December 2026 at `0f163230`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
+**ES-4 · Playable on 30 December 2026 at `edfdd597`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
 
 ## Try the run in about two minutes
 
@@ -46,11 +46,13 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ### Follow a replacement cargo
 
-Run `go run . -trial docs/plan/evidence/brig-orla.sav` to try the [Saint Orla checkpoint](brig-orla.sav). See [the illustrated crossing](freight-council.md#round-8--buy-and-sail).
+Run `go run . -trial docs/plan/evidence/brig-orla.sav` to try the [Saint Orla checkpoint](brig-orla.sav). See [the illustrated crossing](freight-council.md#round-9--arming-the-brig).
 
 1. Press **Enter**. We’ve sold our indigo for 72g. A rival is heading to Rose Cay, where we hoped to sell the medicine. Press **N** to race them or **C** to take 39g here.
 2. After **C**, look for the 57g loss on the first voyage. You should still have 122g, with 114g free. Press **B** to spend 68g on 17 bundles of timber and set sail for Port Indigo. Look for 54g and **39/40** at sea. To change the quantity or buy ammunition instead, use **M** before buying. The market starts with the quoted timber selected and lets you choose your own course.
-3. At Port Indigo, press **Enter**, **R**. Our timber fetched 85g after about 37 days. Compare your price and sailing time with the crew’s estimate.
+3. At Port Indigo, press **Enter**, **R**. Our timber fetched 85g after about 37 days. We expected to arrive in 28 days, just before payday. We arrived after it. The extra 8g in wages and 15g to replace three rations at Saint Orla turned a 17g margin into a 6g loss before news. We finished with 133g and two provisions.
+4. Relaunch and press **Enter**, **N**. At Rose Cay press **Enter**, **R**. We arrived in 239 ticks with a bid of 52g instead of 67g. The purse reached 137g with three provisions. Compare the dates, prices and stores on both routes.
+5. Relaunch and press **Enter**, **C**, **M**. Press **↑** three times to select ammunition, **→** once for two crates, then **B**, **Esc**. Look for 16 timber for 64g and a 6g estimate. Press **B** again. The navigator should take the helm with 72 rounds aboard, 44g and **39/40** spaces used.
 
 The shortcut lasts for this visit. A reload puts the brig outside the dock. The purse, hold, log and any voyage already under way survive. A quote you haven’t accepted and its market selection expire.
 
@@ -60,6 +62,7 @@ The shortcut lasts for this visit. A reload puts the brig outside the dock. The 
 * Did you spot the 47g offer? What would have persuaded you to take it? Was it clear which buyer could change their price?
 * Did the extra 20 spaces change how soon you wanted a brig? Tell us if the second stop felt worth the time or if you simply followed the best number.
 * At Saint Orla, was it clear when you were collecting 39g and when you were committing 68g to a new voyage?
+* Did the September payday change your decision? After buying ammunition, did you notice that the crew offered one fewer bundle?
 * If the ship stopped unexpectedly, include the displayed port, last key, current date, purse and notice. A screenshot of that moment is useful.
 
 ## What the scripts measured
@@ -78,7 +81,7 @@ The longer comparison starts at the same chart 3 checkpoint. It keeps 16 hands, 
 
 The ordinary single-cargo script checks three nearby ports. The direct-only comparison uses the same advice as the mixed strategy but takes the direct order whenever both are available. It earned 163g more on this chart. The mixed strategy takes the higher forecast per day even in close calls when the crew leaves both buttons unlit. It took two paired runs in each brig and none in the sloop. When the quay had no pair, the script used the ordinary single-cargo strategy. A second stop can pay more in total but consume days that another run could use. These routes diverge, omit the purchase price and give the sloop extra hands. This is one chart, so the results tell us little about typical earnings.
 
-On twelve new charts, the script earned at least 180g, bought a brig and sold the sloop. Four charts offered paired cargo that improved the estimated total after upkeep. All four filled more than 20 spaces including stores. Direct runs looked better per day on all four. The check measures available bids before sailing.
+On twelve new charts, the script earned at least 180g, bought a brig and sold the sloop. Six charts offered paired cargo that improved the estimated total after upkeep. All six filled more than 20 spaces including stores. Direct runs looked better per day on all six. The check measures available bids before sailing.
 
 ## Implementation and verification
 
