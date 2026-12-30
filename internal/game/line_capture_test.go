@@ -35,52 +35,45 @@ func lineShots(dir string) []shotSpec {
 	cover := map[int][]string{2: wide}
 	draw := map[int][]string{5: {"A", "A", "A", "A", "A", "A"}}
 	watch := map[int][]string{5: draw[5], 13: {"3"}}
-	escort := func(steps int, orders map[int][]string, turn ...func(*GameState)) func(*GameState) {
+	escort := func(steps int, order string) func(*GameState) {
 		return func(gs *GameState) {
 			shot("flank", 0, nil)(gs)
 			if err := gs.beginEscort(); err != nil {
 				panic(err)
 			}
 			gs.duel.land.Paint(time.Second)
-			for _, steer := range turn {
-				steer(gs)
+			if order == "wind" {
+				press(gs, "A", "A", "A", "A", "A")
 			}
 			if steps > 0 {
 				press(gs, "Space")
 			}
-			for i := 0; i <= steps && !gs.duel.fight.Done(); i++ {
-				sailEscort(gs, i)
-				if keys := orders[i]; len(keys) > 0 {
-					press(gs, keys...)
-				}
+			switch order {
+			case "fire":
+				sailEscort(gs, 108)
+				press(gs, "Space")
+			case "close":
+				sailEscort(gs, 60)
+				closeOnBrig(gs)
 			}
+			sailEscort(gs, steps)
 		}
 	}
-	single := map[int][]string{58: {"Space"}}
-	swing := map[int][]string{58: {"Space"}, 64: {"A", "A", "A", "A", "A", "A", "A"}}
-	pressIn := map[int][]string{64: {"D", "D"}}
-	both := map[int][]string{58: single[58], 64: swing[64], 108: {"Space"}, 148: {"3", "F"}}
 	return []shotSpec{
-		{name: "wp-8-escort", setup: escort(0, nil)},
-		{name: "wp-8-escort-ready", setup: escort(58, nil)},
-		{name: "wp-8-escort-paused", setup: escort(58, map[int][]string{58: {"P"}})},
-		{name: "wp-8-escort-broadside", setup: escort(60, single)},
-		{name: "wp-8-escort-defense", setup: escort(77, single)},
-		{name: "wp-8-escort-search", setup: escort(94, nil)},
-		{name: "wp-8-escort-seized", setup: escort(250, single)},
-		{name: "wp-8-escort-return", setup: escort(92, swing)},
-		{name: "wp-8-escort-second", setup: escort(108, swing)},
-		{name: "wp-8-escort-caught", setup: escort(180, swing)},
-		{name: "wp-8-escort-rescue", setup: escort(111, both)},
-		{name: "wp-8-escort-arrival", setup: escort(223, both)},
-		{name: "wp-8-escort-landed", setup: escort(360, both)},
-		{name: "wp-8-escort-pass", setup: escort(88, nil, closePass)},
-		{name: "wp-8-escort-approach", setup: escort(64, nil, closePass)},
-		{name: "wp-8-escort-miss", setup: escort(160, nil, closePass)},
-		{name: "wp-8-escort-turn", setup: escort(88, pressIn, closePass)},
-		{name: "wp-8-escort-duck", setup: escort(133, pressIn, closePass)},
-		{name: "wp-8-escort-clear", setup: escort(194, pressIn, closePass)},
-		{name: "wp-8-escort-cover", setup: escort(420, pressIn, closePass)},
+		{name: "wp-8-escort", setup: escort(0, "")},
+		{name: "wp-8-escort-wind", setup: escort(0, "wind")},
+		{name: "wp-8-escort-ready", setup: escort(84, "")},
+		{name: "wp-8-escort-search", setup: escort(108, "")},
+		{name: "wp-8-escort-seized", setup: escort(160, "")},
+		{name: "wp-8-escort-broadside", setup: escort(111, "fire")},
+		{name: "wp-8-escort-defense", setup: escort(125, "fire")},
+		{name: "wp-8-escort-return", setup: escort(170, "fire")},
+		{name: "wp-8-escort-arrival", setup: escort(251, "fire")},
+		{name: "wp-8-escort-landed", setup: escort(400, "fire")},
+		{name: "wp-8-escort-turn", setup: escort(74, "close")},
+		{name: "wp-8-escort-pass", setup: escort(115, "close")},
+		{name: "wp-8-escort-clear", setup: escort(185, "close")},
+		{name: "wp-8-escort-cover", setup: escort(420, "close")},
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
 		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},
 		{name: "wp-8-flank-decision", setup: shot("flank", 2, nil)},

@@ -15,9 +15,11 @@ const (
 func (s *Setup) AtIndigo(hands int) {
 	s.Blockade = &Blockade{ReliefHands: hands, Escort: true}
 	s.Sea = Sea{At: Vec{3.55, -10}, Rows: []string{".###", ".###", ".###", ".###", ".###"}}
-	s.Wind = Wind{Downwind: 0, Strength: 2}
+	// Start abreast of the merchant. The wind carries the escort across
+	// her course, and the starboard guns cover the point of interception.
+	s.Wind = Wind{Downwind: 155, Strength: 2}
 	a, b := &s.Ships[A], &s.Ships[B]
-	a.Position, a.Heading, a.Trim, a.MakingWay = Vec{-6.6, -1.65}, 90, Full, true
+	a.Position, a.Heading, a.Trim, a.MakingWay = Vec{-8.6, -1.65}, 90, Full, true
 	b.Position, b.Heading, b.Trim, b.MakingWay = Vec{-.3, 1.3}, 270, Full, true
 }
 
@@ -30,13 +32,15 @@ func (f *Fight) escortTarget() {
 	gap := f.ships[A].pos.Distance(f.ships[B].pos)
 	for _, m := range f.pending {
 		if m.Actor == A && (m.Kind == Fire || m.Kind == Impact) {
-			c.defendUntil = f.step + 6*stepsPerSecond
+			// Under fire the brig commits to fighting for longer than
+			// she would to dodge a ship bearing down on her.
+			c.defendUntil = f.step + 12*stepsPerSecond
 		}
 	}
 	// A sloop bearing down on the brig can force a turn before the
 	// ships are close enough for hooks. Sailing past at range cannot.
 	you := &f.ships[A]
-	closing := math.Abs(Turn(you.heading, Bearing(you.pos, f.ships[B].pos))) < 50
+	closing := math.Abs(Turn(you.heading, Bearing(you.pos, f.ships[B].pos))) < 45
 	if gap < Chain.Reach() && closing && you.speed > .05 {
 		c.defendUntil = max(c.defendUntil, f.step+6*stepsPerSecond)
 	}

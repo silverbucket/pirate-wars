@@ -86,6 +86,8 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	helm := "You"
 	if d.now.You.Ashore {
 		helm += " · Against shore"
+	} else if !d.fight.Done() && d.trim() != rules.Furled && d.now.Wind.OffWind(d.heading()) <= d.now.You.Hull.NoGo() {
+		helm += " · Into the wind"
 	}
 	label(you, helm, wheelIcon, colorHeadingNeedle, 0)
 	if d.now.Hidden == 0 {
@@ -108,27 +110,40 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	}
 	drawCard(dst, box, 7, colorNoticeBg, colorBrass)
 	x, y := box.Min.X+15, box.Min.Y+11
-	title := "Protect " + e.merchant
-	detail := fmt.Sprintf("The %s are blockading %s.", e.flag, e.port)
-	foot := fmt.Sprintf("%s must land %s of ammunition.", e.merchant, counted(e.crates, "crate"))
+	title := "Break the " + e.flag + " blockade"
+	detail := fmt.Sprintf("%s must land %s of ammunition.", e.merchant, counted(e.crates, "crate"))
+	foot := "The brig will turn if we close in or fire."
 	ink := color.Color(menuGold)
+	left := c.Merchant.Distance(rules.Quay)
 	switch {
 	case c.Waiting:
 		title, ink = "The brig is seizing the cargo!", colorDanger
 		drawProgressBar(dst, image.Rect(x, y+36, box.Max.X-15, y+50), c.Search, colorDanger)
 		detail = ""
 	case c.Chasing:
-		title, ink = "The brig is fighting us", colorGood
-		detail = "They’ll turn back if we ease off."
+		title, ink = "The brig turned to fight us", colorGood
+		if e.drewWithGuns {
+			title = "Our guns drew the brig off"
+		}
+		detail = e.merchant + " has room to run."
+		foot = "They’ll turn back if we ease off."
+		if e.lastShot != "" && float64(d.now.Step-e.lastShotStep)*rules.StepSeconds < 6 {
+			foot = e.lastShot
+		}
 	case e.engaged:
 		title, ink = "The brig turned back", colorWarn
-		detail = fmt.Sprintf("%s is %.1f lengths from the quay.", e.merchant, c.Merchant.Distance(rules.Quay))
-	}
-	if e.lastShot != "" {
-		if !c.Waiting && !e.engaged {
-			detail = foot
+		detail = fmt.Sprintf("%s is %.1f lengths from the quay.", e.merchant, left)
+		if d.now.Foe.Position.Distance(rules.Quay) > left+1 {
+			title, ink = e.merchant+" has pulled ahead", colorGood
+			foot = "The brig is chasing her to the quay."
 		}
-		foot = e.lastShot
+	}
+	if !c.Chasing {
+		if d.blocked(rules.Starboard) == "" {
+			foot = "Our starboard guns can draw them off."
+		} else if d.blocked(rules.Port) == "" {
+			foot = "Our port guns can draw them off."
+		}
 	}
 	drawTextFace(dst, title, x, y, gfx.FaceTitle(), ink)
 	drawTextFace(dst, detail, x, y+32, gfx.FaceHeading(), colorText)

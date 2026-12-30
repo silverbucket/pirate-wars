@@ -16,7 +16,8 @@ import (
 // against a disposable trial and never replaces an active career fight.
 type escortTrial struct {
 	merchant, port, flag, lastShot string
-	engaged                        bool
+	engaged, drewWithGuns          bool
+	lastShotStep                   int
 	crates, unloaded               int
 }
 
@@ -87,7 +88,11 @@ func (d *duel) escortReport() gateReport {
 	case e.unloaded > 0:
 		return gateReport{true, "Delivery succeeded", fmt.Sprintf("%s unloaded %s at %s.", e.merchant, counted(e.unloaded, "crate"), e.port), cost, shipIcon}
 	case result.Cause == rules.Seized:
-		return gateReport{false, "Delivery failed", fmt.Sprintf("The brig seized %s’s %s. %s received none.", e.merchant, counted(e.crates, "crate"), e.port), cost, anchorIcon}
+		cause := "The brig took"
+		if e.engaged {
+			cause = "The brig returned and took"
+		}
+		return gateReport{false, "Delivery failed", fmt.Sprintf("%s %s’s %s. %s received none.", cause, e.merchant, counted(e.crates, "crate"), e.port), cost, anchorIcon}
 	case result.Ships[rules.A].Outcome != rules.Afloat:
 		return gateReport{false, "You lost your ship", e.merchant + " lost her escort before reaching the quay.", cost, skullIcon}
 	case result.Ships[rules.B].Outcome != rules.Afloat:
@@ -99,13 +104,20 @@ func (d *duel) escortReport() gateReport {
 	}
 }
 
-// Keep the most recent exchange readable until the next broadside lands.
+// Remember what drew the brig away for this engagement only.
 func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
 	c, _ := d.fight.Channel()
 	e.engaged = e.engaged || c.Chasing
+	if !c.Chasing {
+		e.drewWithGuns = false
+	}
 	for _, m := range seen {
-		if m.Unseen {
+		if m.Unseen || (m.Kind != rules.Fire && m.Kind != rules.Miss && m.Kind != rules.Impact) {
 			continue
+		}
+		e.lastShotStep = d.now.Step
+		if m.Actor == rules.A && c.Chasing && m.Kind != rules.Miss {
+			e.drewWithGuns = true
 		}
 		who, target := "Our", "the brig’s"
 		if m.Actor == rules.B {

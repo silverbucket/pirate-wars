@@ -47,72 +47,57 @@ func TestEscortReplays(t *testing.T) {
 		t.Fatal("did not reset")
 	}
 	tap("Sail (Space)")
-	sailEscort(gs, 58)
-	tap("Fire starboard")
-	sailEscort(gs, 350)
-	if gs.duel.fight.Result().Cause != rules.Seized || !gs.duel.escort.engaged || gs.navy.Line.Seized != 13 {
-		t.Fatal("one diversion kept the brig away for the whole crossing")
-	}
-	// The same starboard volley followed by a turn brings the loaded
-	// port guns to bear during the seizure. Compare identical tracks.
-	for _, again := range []bool{false, true} {
-		press(gs, "Enter", "Space")
-		sailEscort(gs, 58)
-		press(gs, "Space")
-		sailEscort(gs, 64)
-		comeAbout(gs)
-		for gs.duel.now.Step < 170 && !gs.duel.fight.Done() && !gs.duel.paused && !gs.duel.now.Aim(rules.Port).Ready() {
-			sailEscort(gs, gs.duel.now.Step+1)
-		}
-		c, _ := gs.duel.fight.Channel()
-		if !c.Waiting || c.Search <= 0 || gs.linePort().Market().Stock(good) != before || gs.lineRunner() == nil {
-			t.Fatal("no chance to intervene at the search", c, gs.duel.now.Step)
-		}
-		if again {
-			tap("Fire port")
-		}
-		sailEscort(gs, 148)
-		if !again {
-			if gs.duel.fight.Result().Cause != rules.Seized {
-				t.Fatal("turn alone won", gs.duel.escortReport())
+	// The same course should support firing at first opportunity or
+	// intervening after the Dutch have started taking the cargo.
+	for _, late := range []bool{false, true} {
+		d := gs.duel
+		for i := 1; i < 250 && !d.fight.Done(); i++ {
+			sailEscort(gs, i)
+			c, _ := d.fight.Channel()
+			if late && c.Search >= .65 || !late && d.now.Aim(rules.Starboard).Ready() {
+				break
 			}
-			continue
 		}
-		press(gs, "3", "F")
-		sailEscort(gs, 380)
+		c, _ := d.fight.Channel()
+		if c.Chasing || d.fight.Done() || late && !c.Waiting || !d.now.Aim(rules.Starboard).Ready() {
+			t.Fatal("no broadside available to interrupt the brig", c, d.now.Step)
+		}
+		if late {
+			press(gs, "Space")
+		} else {
+			tap("Fire starboard")
+		}
+		sailEscort(gs, d.now.Step+1)
+		c, _ = d.fight.Channel()
+		if !c.Chasing || c.Waiting || c.Search != 0 || !d.escort.drewWithGuns || gs.linePort().Market().Stock(good) != before {
+			t.Fatal("the volley should free the merchant without delivering her cargo", c)
+		}
+		press(gs, "F")
+		sailEscort(gs, 480)
+		r := d.fight.Result()
+		if r.Cause != rules.Delivered || r.Ships[rules.B].Outcome != rules.Afloat || d.escort.unloaded != 13 || gs.linePort().Market().Stock(good) != before+13 {
+			t.Fatal("expected a single delivery with both ships afloat", r)
+		}
+		if gs.roundsAboard() != rounds-r.Ships[rules.A].RoundsUsed || r.Ships[rules.B].RoundsUsed == 0 || r.Ships[rules.A].RoundsUsed == 0 {
+			t.Fatal("wrong ammunition cost", r)
+		}
+		press(gs, "R", "Space")
 	}
-	d := gs.duel
-	r := d.fight.Result()
-	if r.Cause != rules.Delivered || r.Ships[rules.B].Outcome != rules.Afloat || d.escort.unloaded != 13 || gs.linePort().Market().Stock(good) != before+13 {
-		t.Fatal("expected a single delivery with both ships afloat", r)
+
+	// Click on the approaching brig. The wind must allow a direct
+	// interception and give the merchant room to get past without firing.
+	sailEscort(gs, 60)
+	closeOnBrig(gs)
+	if gs.duel.steadySpeed(rules.Full, gs.duel.duty()) == 0 {
+		t.Fatal("the brig is directly upwind")
 	}
-	if gs.roundsAboard() != rounds-r.Ships[rules.A].RoundsUsed || r.Ships[rules.B].RoundsUsed == 0 || r.Ships[rules.A].RoundsUsed == 0 {
-		t.Fatal("wrong delivery or cost", r)
-	}
-	press(gs, "R")
-	closePass(gs)
-	press(gs, "Space")
 	sailEscort(gs, 480)
-	if gs.duel.fight.Result().Cause != rules.Seized {
-		t.Fatal("sailing away kept the brig occupied", gs.duel.escortReport())
-	}
-	press(gs, "R")
-	closePass(gs)
-	press(gs, "Space")
-	sailEscort(gs, 64)
-	press(gs, "D", "D")
-	sailEscort(gs, 480)
-	if gs.duel.escort.unloaded != 13 || gs.duel.fight.Result().Ships[rules.A].RoundsUsed != 0 {
+	if !gs.duel.escort.engaged || gs.duel.escort.unloaded != 13 || gs.duel.fight.Result().Ships[rules.A].RoundsUsed != 0 {
 		t.Fatal("close pass", gs.duel.escortReport())
 	}
 }
 
-// Click open water to set the same approach for both steering runs.
-func closePass(gs *GameState) {
-	pt := gs.duel.escortPoint(gs.duel.now.You.Position)
-	gs.tap(pt.X+200, pt.Y+54)
-}
-
-func comeAbout(gs *GameState) {
-	press(gs, "A", "A", "A", "A", "A", "A", "A")
+func closeOnBrig(gs *GameState) {
+	pt := gs.duel.escortPoint(gs.duel.now.Foe.Position)
+	gs.tap(pt.X, pt.Y)
 }

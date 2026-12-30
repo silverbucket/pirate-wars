@@ -1,6 +1,8 @@
 # Who gets through the blockade?
 
-**[Escort council](#escort-council)** · Try the new three-ship fight with `make play-escort`. Astra and Opus both scored [round 3](#escort-round-3) 9/10. It compares sailing past with turning to engage.
+**[First tactical playtest](#first-tactical-playtest)** · Run `make play-escort`. The new approach puts the brig downwind and keeps the guns in range through the seizure.
+
+**[Escort council](#escort-council)** · Astra and Opus both scored [round 3](#escort-round-3) 9/10. The first live playtest exposed a problem the scripted runs missed. Those scores apply to the earlier build.
 
 **[Second human playtest](#second-human-playtest)** · Why would the brig leave Cordelia? Compare its choice when only your cargo changes. Run `make play-flank` to try the wider approach.
 
@@ -694,3 +696,42 @@ The desktop capture recorded 20 scenes. The keyboard and mouse replays and all 5
 **Next playtest.** Both reviewers assessed the same screenshots, code and scripted replays. Neither played live. Run `make play-escort` before reading the walkthrough. Check whether the player notices the brig turning back in time to respond. On the route without gunfire the sloop ends up 30 degrees off the wind, inside its 32-degree no-go zone. Can the player tell why full sail gives so little speed?
 
 **Verification.** `make` and `make test` passed with 1,056 tests passing and 13 skipped. Both reviewers would keep the paired replays and cargo checks. They noted that the fixed timing of the failed interception may need adjusting if ship handling changes.
+
+### First tactical playtest
+
+The owner lost every run. Steering towards the brig seemed impossible, and even a shot appeared to do nothing. The council’s two successful replays had hidden how much depended on timing. This revision follows the live playtest and has no council score.
+
+**What happened?** In the previous opening, the captain could turn straight into the wind. Even without touching the helm, the sloop briefly drew the brig’s attention. A shot at the first opportunity extended the same short diversion. On the original course the Dutch took the cargo at 27.25 seconds without a shot and 28.75 seconds with one. Both results looked much the same.
+
+| The earlier opening | The new opening |
+| --- | --- |
+| ![The sloop is two lengths ahead. The wind blows away from the brig.](blockade/escort-2/start.webp) | ![The sloop starts abreast of Cordelia. The wind blows towards the Dutch.](blockade/escort-playtest/start.webp) |
+| ![Full sail used to leave the sloop almost motionless on the way across.](blockade/escort-3/duck.webp) | ![The label warns when the ordered course points into the wind, even while paused.](blockade/escort-playtest/wind.webp) |
+
+**Hold course and fire.** On this heading the starboard guns bear from 20 seconds until the seizure ends at 29.75 seconds. The Dutch now commit to defence for twelve seconds after a broadside or hit while the sloop remains in range. Sailing close still threatens them for six seconds. The new approach leaves the Dutch focused on Cordelia until the captain acts.
+
+| Wait for the Dutch | Hold fire |
+| --- | --- |
+| ![The starboard battery bears.](blockade/escort-playtest/ready.webp) | ![The Dutch take all 13 crates.](blockade/escort-playtest/seized.webp) |
+
+| At 27 seconds | Less than a second later |
+| --- | --- |
+| ![The brig is two thirds of the way through the seizure. The starboard guns bear.](blockade/escort-playtest/search.webp) | ![The broadside breaks up the seizure immediately. The arrow now points at the sloop.](blockade/escort-playtest/broadside.webp) |
+
+| The brig fights | Cordelia gets away |
+| --- | --- |
+| ![The panel gives the result of the volley.](blockade/escort-playtest/defense.webp) | ![The brig turns back, but Cordelia has pulled ahead.](blockade/escort-playtest/return.webp) |
+| ![The captain is heading for the beach while Cordelia approaches the quay.](blockade/escort-playtest/arrival.webp) | ![All 13 crates landed. The captain spent three rounds and kept 75 percent hull.](blockade/escort-playtest/landed.webp) |
+
+**Close under sail instead.** In this run the captain clicked the approaching brig at 15 seconds. The sloop crossed the Dutch captain’s path under full sail. She took more damage but never fired.
+
+| Draw the brig off | Make room for Cordelia |
+| --- | --- |
+| ![The sloop bears down on the brig.](blockade/escort-playtest/turn.webp) | ![The sloop makes seven knots across the path of the Dutch.](blockade/escort-playtest/pass.webp) |
+| ![Cordelia slips ahead while the brig turns.](blockade/escort-playtest/clear.webp) | ![The sloop spent no rounds and kept 60 percent hull.](blockade/escort-playtest/cover.webp) |
+
+**How forgiving is the opening?** A temporary replay repeated the same save at quarter-second intervals. Each run gave just one order after starting. Firing from 20 through 29.5 seconds saved the shipment in 38 of 39 runs. At 28 seconds the shot broke the seizure but the brig caught up again. Clicking the brig from 8 through 19.75 seconds worked in 44 of 48 runs. The other four ended in two seizures and two retreats. These counts describe the timing of this particular opening. They do not predict how often players will win.
+
+**What to watch next.** A well-placed broadside can now be enough. In the illustrated run the sloop continued straight onto the shore while Cordelia finished the crossing. The captain can turn away, shorten sail or choose faster time. Check whether a player can see the moment the diversion works and whether the rest of the passage holds their interest.
+
+**Verification.** All 53 focused tests passed. The desktop replay captured 14 frames with the new wind and both approaches. `make` and `make test` passed with 1,056 tests passing and 13 skipped. The [replay test](../../../internal/game/escort_test.go) checks the brig’s target and the cleared seizure on the first step after firing, then checks the transfer at the quay.
