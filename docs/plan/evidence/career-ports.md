@@ -37,7 +37,8 @@ After I moved the cargo onto Unicorn, the crew offered two ways forward. **Y** o
 * At Old Lantern, five cloth completed the warehouse. It held 48 rum and a load of twenty cost 52 gold. Keeping the cloth left the town with a cargo quay, 40 rum and a price of 73 gold for twenty. The difference came from stock. Buying back the delivery before settlement cancels its contribution.
 * Ordinary traffic gave Cape Finch all five facilities after 30 months. Rum Harbour’s warehouse was idle in month 30 and reopened in month 36. A change of flag preserves the town’s works.
 * A garrison with 30 ammunition drew 21 during war and bid 10 gold. In a truce it drew 14 and bid 8 gold. Peace alone left an empty market empty.
-* Across 40 fresh charts, war raised the first bid on 29, one below the proposed target. A five-crate sale paid more on 36. A warehouse opened on 39 charts in the first year. All 39 closed after twelve months without deliveries and reopened within a year of ordinary traffic. Median opening freight earnings were 21.84 gold per month, including voyages cut short by losses.
+* Across 40 fresh charts with live blockades, war raised the first bid on 29, one below the proposed target. A five-crate sale paid more on 35. A warehouse opened on 39 charts in the first year. All 39 closed after twelve months without deliveries. Ordinary traffic reopened 38 within a year. Median opening freight earnings were 22.38 gold per month, including voyages cut short by losses.
+* Port Indigo on chart 15 stayed idle. Two months in its second season had met the target. In the final month it received four bales of cloth. I compared the same market just before settlement with and without one extra bale. Selling that bale earned eight gold and reopened the warehouse. Without it, the warehouse stayed closed for another two years of ordinary traffic.
 
 ## Verification
 
@@ -46,7 +47,7 @@ The build, full test suite, targeted checks and 40-chart comparison passed on ma
 ```sh
 make
 make test
-timeout 240 go test -count=1 -run 'Test(Anchorage|Harbour|TradeScenes|Quay|OldLantern|Prize|Campaign|Market|Merchant|PortButtons)' ./internal/game
+timeout 240 go test -count=1 -run 'Test(Anchorage|Harbour|TradeScenes|Quay|OldLantern|Prize|Campaign|Market|Merchant|PortButtons|Line)' ./internal/game
 PORT_TRIAL=1 timeout 1100 go test -timeout 18m ./internal/game -run '^TestPortTradeTrial$' -v -count=1
 ```
 
@@ -57,5 +58,6 @@ The mixed shipment test buys and sells five timber and seven medicine in a sloop
 * Shared code touched for this change includes voyage creation and persistence, port entry, the helm and lookout, course planning, fleet orders and rescue. The crossing exists only while a boat is away.
 * Keep the same town through surrender. The regional import and export fund development. Secondary goods affect prices and buyer reports. Keep `Report.Facilities` beside `FullMarket`.
 * `calendarAndMarkets` calls `SettleMonth` after surrender and before treaty talks. `campaignOrder` reads `WarState`. No additional war clock is needed.
+* With [live blockades](wp-8-patrol.md), both the counter and the boat record imports when goods land. The five barrels sold at Moon Key took its import count from zero to five. The personal relief award still requires the captain to run the blockade and sell at the dock. In the Santa Luz check the crew reported +12 Spanish standing beside the ammunition order while the merchant confirmed the warehouse delivery. A patrol search or chase keeps the helm available until the captain decides how to respond.
 * The trading boat is a real crewed fleet ship. Each trip buys or sells clean goods at landfall. Loading by hand costs a quarter day per five items or part thereof. Independent merchants and patrols retain their existing navigation. The brig still uses a larger rendering of the sloop painting.
-* Next, race an ammunition carrier into Port Ember and compare the price after an interception. Show a dated report naming the ship and let the captain pick another buyer. This needs the CF-4 traffic and blockade work. Revisit the balance if the last delivery no longer changes the town, stock or price, or if a round trip can manufacture progress.
+* Next, use the live patrol and carrier records to compare the price after an interception. Show a dated report naming the ship and let the captain pick another buyer. Coordinate the route with CF-4. Revisit the balance if the last delivery no longer changes the town, stock or price, or if a round trip can manufacture progress.

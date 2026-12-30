@@ -92,7 +92,7 @@ func TestHarbourTrade(t *testing.T) {
 			if !returning && p.Market().Stock(economy.GoodPowder) != stock {
 				t.Fatal("unloaded offshore")
 			}
-			if returning && (g.hold.Gold <= gold || p.Market().Stock(economy.GoodPowder) != stock+5 || p.StillNeeded() != 0) {
+			if returning && (g.hold.Gold <= gold || p.Market().Stock(economy.GoodPowder) != stock+5 || p.StillNeeded() != 0 || g.imports[p.GetID()] != 5) {
 				t.Fatal("the market did not get the shipment")
 			}
 			path := filepath.Join(g.saves.dir, "leg.sav")
@@ -129,6 +129,22 @@ func TestHarbourTrade(t *testing.T) {
 		if g.hold.Cargo.Amount(economy.GoodCloth) != 5 || g.onRun() {
 			t.Fatal("did not bring cloth aboard")
 		}
+	}
+}
+
+func TestAnchorageDuringInspection(t *testing.T) {
+	g := harbourStart(t, false)
+	p := g.offshorePort()
+	g.player.SetSail(sailing.SailFull)
+	g.navy = newNavalPatrol(p, g.prizes[0].Position)
+	g.navy.flag = "English"
+	g.navy.Line = lineOrders{Port: p.GetID(), Month: g.month(), Good: p.Industry().Demand, Inspection: inspectionTicks}
+	if g.tryOpenDock() || g.player.GetSail() != sailing.SailFull {
+		t.Fatal("anchoring surrendered the cargo during a search")
+	}
+	g.navy.Line.Inspection = 0
+	if !g.tryOpenDock() || ViewType != world.ViewTypeOffshore {
+		t.Fatal("the captain cannot anchor after the search")
 	}
 }
 

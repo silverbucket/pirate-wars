@@ -62,6 +62,15 @@ func (gs *GameState) offshorePort() *town.Town {
 	if !gs.needsChannel() || gs.onRun() {
 		return nil
 	}
+	// Anchoring furls the sails and locks the helm. Never make that
+	// choice for a captain being chased, searched or held by the brig.
+	if port := gs.linePort(); port != nil {
+		line := gs.navy.Line
+		drawingBrigOut := line.Inbound && tilesApart(gs.player.GetPos(), port.GetPos()) > lineRadius
+		if line.Inspection > 0 || line.Hooked || drawingBrigOut || gs.brigPursuing() {
+			return nil
+		}
+	}
 	p := gs.anchorages()[gs.player.GetPos()]
 	if p != nil && !hasDeepQuay(p) {
 		return p
