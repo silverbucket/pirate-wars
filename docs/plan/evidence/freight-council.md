@@ -2,12 +2,12 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 | Round 10 | Round 11 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 | Round 10 | Round 11 | Round 12 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
 
-[Jump to the latest replay](#round-11--what-if-they-land-first) to compare the two orders from the same checkpoint.
+[Jump to the latest replay](#round-12--what-reaches-the-purse) to follow the same offer from the quay to the counter.
 
 ## Round 1 · The original voyage
 
@@ -467,3 +467,63 @@ For the second check we left one barrel of rum aboard, filled the warehouse and 
 After integrating the east battery update at `f62196ec`, the build, full suite, five long comparisons, twelve new careers and 42 desktop captures passed. The two sets of scripted routes repeated 148 and 204 decisions. We followed the same 50 and 56 offers that beat the onward estimate by over 20% per day. All 106 loaded the expected cargo at the stated price and sailed to its buyer. For known rivals or a payday that could consume the gain, the replay checked that the sale and the purchase stayed neutral. At Saint Orla, pressing **←** in the market changed the Port Indigo estimate from 85g for 17 bundles to 80g for 16.
 
 These are desktop replays. We haven’t measured player choices or tested the browser version. The receipts still separate the cargo margin from the purse change. They don’t itemise every expense along the way.
+
+**Astra · 9/10.** Astra would keep the sugar. With only 13 days to Old Lantern, there’s time for another crossing. The crew lost sight of the rum traders when the captain went to the counter. Astra also wanted the receipt to explain actual upkeep and flagged the shared ES-4 listing for the coordinator.
+
+**Opus · 8.5/10.** Opus would risk 56g from the 779g purse and race to Palmwater. Both reviewers would take timber at the start and the 47g cash at Silver Sound. Opus found two numbers that appeared to contradict that cash recommendation when the captain owed a rescue debt. Opus also wanted the competing bid in the market and the timber recommendation to stand when only the rum had competition.
+
+## Round 12 · What reaches the purse?
+
+### Taking the warning to the counter
+
+At `428dc6b1`, run `go run . -trial docs/plan/evidence/brig-rival.sav`. Press **Enter**, **C**. You’ve sold the sugar and can afford to risk 56g. The report is four months old. Another ship’s arrival is just one way the price could change.
+
+![Before selling, the crew offers the choice between sugar and a race with rum.](freight-council/r12-rival.webp)
+
+Press **M**. On the previous build, the crew forgot to mention the two other traders just as we reached the point of purchase.
+
+![Before. Gladwin quoted the 120g bid alone.](freight-council/r12-before-rival-market.webp)
+
+![After. Gladwin also tells us what the other ships could do to the price.](freight-council/r12-rival-market.webp)
+
+Press **←** to leave one barrel on the quay. We save 4g on the purchase. The bid falls by 5g if we get there first and by only 1g if the other ships beat us. The same choice about cargo size looks different depending on who wins the race.
+
+![Twenty barrels cost 52g. The crew quotes 115g or 65g.](freight-council/r12-rival-less.webp)
+
+### When the harbour takes its share
+
+For this comparison we staged 60g of rescue debt after unloading timber at Silver Sound. The ordinary trial starts free of this debt. The earlier advice compared what Cape Finch offered with what we’d actually keep at Silver Sound. Subtracting the displayed expenses seemed to put us 15g ahead.
+
+![Before. The 74g bid and the 36g cash offer appear to contradict the advice.](freight-council/r12-before-debt.webp)
+
+The harbour takes 18g from the 74g bid. Of the 56g left, 8g would go to the crew and 15g would replace provisions. That leaves us 33g against 36g here. Selling now puts us **3g ahead**.
+
+![After. The captain can see what reaches the purse at either port.](freight-council/r12-debt.webp)
+
+![With eight competing barrels added to the report, we might keep only 42g at Cape Finch before upkeep.](freight-council/r12-debt-rival.webp)
+
+### Can the new cargo lose money?
+
+We added the same 60g debt to the Palmwater trial. Selling the sugar pays 3g towards the rescue and puts 9g in our purse. The crew accounts for that payment before predicting the harbour’s share of the rum.
+
+![Before the sale, the crew flags a possible loss of 9g on the rum.](freight-council/r12-debt-rum.webp)
+
+![After the sale, the purchase still costs 56g. The crew forecasts 90g or 50g in proceeds before upkeep.](freight-council/r12-debt-buy.webp)
+
+![The officer at the counter agrees. The old 120g bid would leave 90g after debt.](freight-council/r12-debt-market.webp)
+
+### When only the rum faces competition
+
+For this last check we added a competitor carrying eight barrels to Cape Finch. That leaves Silver Sound’s timber bid untouched.
+
+![Before. The crew warned of a 0g drop on timber and withdrew both recommendations.](freight-council/r12-before-rum-only.webp)
+
+![After. Timber alone keeps its lead and the crew explains why the rum might fetch 76g instead of 84g.](freight-council/r12-rum-only.webp)
+
+### What we checked
+
+The replay priced each quantity from 21 barrels down to one against the same report with 18 competing barrels added. Every quote fit the market panel. After returning to 21, pressing **B** at the counter left the brig in port with 723g. Pressing **Esc**, **B** instead sent her to Palmwater with the same cargo and purse.
+
+An early draft overflowed the quay at Saint Orla when both traders had rivals and we owed rescue money. Combining what we’d keep at either port in one sentence left room for the payday warning. We checked both saved ports with 1g, 8g, 60g and 120g of staged debt. The complete suite, build, 106 replacement purchases across the two route sets, five long comparisons, twelve new careers and 50 desktop captures passed. We kept the longer comparisons as opt-in measurements so another captain can reproduce the figures without making every test run simulate two years. Browser play remains untested.
+
+The shared index still needs the coordinator’s ES-4 link to the [playable large cargo trial](brig-freight.md). A breakdown of the actual wages and food on each receipt remains a follow-up.

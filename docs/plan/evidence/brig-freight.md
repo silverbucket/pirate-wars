@@ -1,6 +1,6 @@
 # Two buyers for one voyage
 
-**ES-4 · Playable on 30 December 2026 at `2ee54428`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
+**ES-4 · Playable on 30 December 2026 at `428dc6b1`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
 
 ## Try the run in about two minutes
 
@@ -60,6 +60,10 @@ The shortcut lasts for this visit. A reload puts the brig outside the dock. The 
 
 Run `go run . -trial docs/plan/evidence/brig-rival.sav` to open the [later Tern Haven checkpoint](brig-rival.sav). Press **Enter**. Look for two estimates for 30 days at sea. Palmwater bid 120g four months ago. After buying the rum and replacing food we could earn 61g. If the two known shipments arrive first, the same market would bid 66g and leave us 7g. Neither order should light up green. Press **C** to take 12g for the sugar, then **B** to spend 56g on 21 barrels of rum and sail. At Palmwater press **Enter**, **R**. The report suggested 120g. We received 54g and another 2g for news. Restart with **Enter**, **N** to carry the sugar to Old Lantern instead. At the buyer, press **Enter**, **R**. The [illustrated comparison](freight-council.md#round-11--what-if-they-land-first) follows both choices.
 
+### Change the size of the order
+
+Relaunch the rum trial. Press **Enter**, **C**, **M**. Gladwin should quote Palmwater’s 120g bid for 21 barrels and warn that the bid might fall to 66g. Press **←** once. Look for 20 barrels at 52g, a bid of 115g and a competing estimate of 65g. Press **→** to return to 21 barrels. **B** at the counter buys the goods and leaves you in charge of departure. **Esc** without buying takes you back to the quay, where **B** buys the quoted load and sets sail. See the [market screenshots and staged rescue cases](freight-council.md#round-12--what-reaches-the-purse).
+
 ## What would improve the next pass?
 
 * Which order did you choose before looking at these instructions? What did you expect it to cost, and did you expect to sail right away?
@@ -67,7 +71,7 @@ Run `go run . -trial docs/plan/evidence/brig-rival.sav` to open the [later Tern 
 * Did the extra 20 spaces change how soon you wanted a brig? Tell us if the second stop felt worth the time or if you simply followed the best number.
 * At Saint Orla, was it clear when you were collecting 39g and when you were committing 68g to a new voyage?
 * Did the September payday change your decision? After buying ammunition, did you notice that the crew offered one fewer bundle?
-* Did the lower estimate of 7g change your order? Did you expect the buyer could pay less than 66g?
+* When you changed the size of the order, did you see both bids change? Did the lower estimate of 7g change your order? Did you expect the buyer could pay less than 66g?
 * If the ship stopped unexpectedly, include the displayed port, last key, current date, purse and notice. A screenshot of that moment is useful.
 
 ## What the scripts measured
