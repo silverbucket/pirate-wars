@@ -71,12 +71,12 @@ func untilLanding(t *testing.T, gs *GameState, tick int) {
 // A helmsman who only sees the cues on the water. Check the course
 // every 25 frames, approach the urgent beach, then turn the loaded side
 // towards the lead mark. Miss the first shot on the second pass on purpose.
-func sailLanding(gs *GameState, frames int, miss bool) {
+func sailLanding(gs *GameState, frames, targets int, miss bool) {
 	h := gs.harbourFight
 	var rudder float64
 	trim := 2
 	wide := miss
-	for i := 0; i < frames && !h.Done(); i++ {
+	for i := 0; i < frames && !h.Done() && h.Stopped() < targets; i++ {
 		o := rules.LandingOrder{}
 		if i%25 == 0 {
 			j := 0
@@ -155,7 +155,7 @@ func TestShoreGunnery(t *testing.T) {
 				if !gs.atLanding() || gs.siege.Assault.Shots[wave] != 0 {
 					t.Fatal("orders must begin a fight without dealing damage", gs.activeNotice())
 				}
-				sailLanding(gs, 2200, true)
+				sailLanding(gs, 2200, 2, true)
 				h := gs.harbourFight
 				if !h.Done() || h.Stopped() != 2 {
 					t.Fatal("failed to recover after missing", wave, h.Hits, h.Hull)
@@ -208,7 +208,7 @@ func TestShoreEnglishWithdrawal(t *testing.T) {
 		untilLanding(t, gs, 16)
 		press(gs, "E", "E")
 		if partial {
-			sailLanding(gs, 700, false)
+			sailLanding(gs, 2400, 1, false)
 		}
 		gs.endLanding()
 		untilLanding(t, gs, firstLanding)
@@ -231,7 +231,7 @@ func TestShoreMixed(t *testing.T) {
 	gs := shoreTrial(t)
 	untilLanding(t, gs, 16)
 	press(gs, "Q", "Q")
-	sailLanding(gs, 550, false)
+	sailLanding(gs, 2400, 1, false)
 	gs.endLanding()
 	if gs.siege.Assault.Shots[0] != 1 {
 		t.Fatal("expected one launch down")
@@ -247,7 +247,7 @@ func TestShoreRelief(t *testing.T) {
 	gs := shoreTrial(t)
 	untilLanding(t, gs, 16)
 	press(gs, "E", "E")
-	sailLanding(gs, 1600, false)
+	sailLanding(gs, 2400, 2, false)
 	gs.endLanding()
 	untilLanding(t, gs, 96)
 	reloadBlockade(t, gs)

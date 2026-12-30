@@ -8,7 +8,8 @@
 | --- | --- | --- | --- |
 | [1](#combat-round-1) | 3 | 2.5 | Replace automatic hits and harmless artillery. |
 | [2](#combat-round-2) | 7.5 | 7.5 | Reward dodging and leading shots. Correct the English outcome. |
-| [3](#combat-round-3) | Pending | Pending | Check the second pass, damage, rescue and recovery. |
+| [3](#combat-round-3) | 9 | 8.5 | Let the final hit play out, show repair costs and correct the lookout. |
+| [4](#combat-round-4) | Pending | Pending | Check the last broadside and the return to the quay. |
 
 ### Combat round 1
 
@@ -98,6 +99,39 @@ The first range allowed three stationary eastern wins across 200 sampled berths.
 | Attack east after a breach | 54.3% | 82.3% | 25.0% | 83.9% |
 
 Dodging saved hull on every route. The west defence sometimes rewarded pressing the attack. In a separate aiming comparison on the eastern defence, aiming at the boats’ current positions stopped both in 60.7% of runs. Leading them raised that to 84%. Anchored, straight-line and constant-turn fire stopped neither target. Simulations show tradeoffs. They cannot establish how the first five minutes feel to someone playing by hand.
+
+**Astra · 9/10.** Both sides recovered from a deliberate miss on the second target. Carrying damage between waves, an evasive pilot cleared both waves in 239 of 300 French runs and 225 English runs. Ignoring shells gave 217 French and just four English successes. Astra also caught a bad order. After shortening sail, the lookout predicted 83 pixels of clearance. The ship slowed to 69 pixels from impact, inside the 73-pixel blast. The hit forced withdrawal.
+
+**Opus · 8.5/10.** The last shot froze the whole bay for 55 frames. A damaged captain had no hint the yard could help before the second wave. In a separate comparison of 1,000 English runs per row, Opus measured the effect of taking the same ship east with and without repairs.
+
+| Pilot | Average hull after the west fight | East wins carrying damage | East wins at full hull |
+| --- | --- | --- | --- |
+| Ignores incoming fire | 44% | 2.5% | 47% |
+| Dodges shells | 91% | 81% | 82% |
+
+| Frozen at impact | Forced withdrawal |
+| --- | --- |
+| ![The last shot hangs over the wreck.](siege-council/combat-3-frozen.webp) | ![The crew reports damage without mentioning repairs.](siege-council/combat-3-break.webp) |
+
+### Combat round 4
+
+**The last shot.** Compare the frozen view above with these frames at impact, 0.30 seconds later and 1.25 seconds later. The sloop keeps sailing as the spray clears and the survivors bob among the wreckage. After the last hit, the crew stops taking orders. No late shot can change the outcome. The campaign resumes its watch after 1.5 seconds, paused for the captain.
+
+![The last shot hits the second launch.](siege-council/combat-4-finish.webp)
+![The burst spreads and the ship sails on.](siege-council/combat-4-burst.webp)
+![Only the wreckage and survivors remain behind the sloop.](siege-council/combat-4-wake.webp)
+![On the English side, the last battery burns.](siege-council/combat-4-battery.webp)
+
+**The lookout.** The forecast now follows the ship frame by frame through acceleration, braking and contact with the pier. In 10,000 seeded cases I held the indicated course and compared the forecast with the actual impact. Every forecast matched. I also stepped through 90 further frames in each case with an incoming shell and repeated fire orders. The result, ammunition and hull stayed fixed. Smoke now rises from a hit on our own deck.
+
+![The crew takes a hit while trying to fight at anchor.](siege-council/combat-4-exposed.webp)
+
+**The west quay.** After two hits, I broke off with 54% hull. The crew quoted five gold for repairs. I could dock at once or wait for the landing and make the call before sailing east. I tried both flags. The shipyard took five gold and restored the hull without advancing the clock. The following views come from scripted desktop play. The two bottom frames show the immediate repair on 3 March.
+
+| Back at the quay | Waiting until the wall falls |
+| --- | --- |
+| ![The crew quotes the shipwright’s price.](siege-council/combat-4-damage.webp) | ![The crew reminds us before we set off east.](siege-council/combat-4-price.webp) |
+| ![The yard offers to repair the ship for five gold.](siege-council/combat-4-yard.webp) | ![The sloop is at full hull with 45 gold left.](siege-council/combat-4-repaired.webp) |
 
 ## Earlier reviews
 

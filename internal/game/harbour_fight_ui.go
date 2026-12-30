@@ -59,7 +59,9 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 			burningRoof(water, pos, t)
 		}
 	}
-	h.drawAim(water)
+	if !h.Done() {
+		h.drawAim(water)
+	}
 	h.sea.Wake(water, h.trail, 22)
 	if h.East {
 		p := h.Guard()
@@ -93,7 +95,7 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 				vector.StrokeLine(water, x-9, y+5, x+9, y+5, 1.5, colorText, true)
 			}
 		}
-		if !h.Live(i) {
+		if h.Done() || !h.Live(i) {
 			continue
 		}
 		target := h.Target(i)
@@ -124,11 +126,16 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 		assaultLabel(water, at, fmt.Sprintf("%s · %ds", tag, h.SecondsLeft(i)), colorWarn)
 	}
 	h.sea.Hull(water, world.DuelHull{Class: string(battleHulls[gs.flagship.Hull]), X: h.At.X, Y: h.At.Y, Heading: h.Heading * math.Pi / 180, Flag: 0x13798b, Canvas: float64(h.Trim) / 2, Torn: 1 - float64(gs.flagship.S)/100, Scale: 1.7}, look)
-	vector.StrokeCircle(water, float32(h.At.X), float32(h.At.Y), 45, 2, colorGood, true)
-	for j := range 5 {
-		p := h.At.Add(rules.Forward(h.Heading).Scale(54 + float64(j)*14))
-		if !h.Pier(p, 0) && h.Trim > 0 {
-			vector.DrawFilledCircle(water, float32(p.X), float32(p.Y), 3, colorGood, true)
+	if s := h.Shell; s != nil && s.Hit && !gs.settings.ReducedMotion {
+		smokeColumn(water, bayPoint(h.At), s.Age-s.Flight)
+	}
+	if !h.Done() {
+		vector.StrokeCircle(water, float32(h.At.X), float32(h.At.Y), 45, 2, colorGood, true)
+		for j := range 5 {
+			p := h.At.Add(rules.Forward(h.Heading).Scale(54 + float64(j)*14))
+			if !h.Pier(p, 0) && h.Trim > 0 {
+				vector.DrawFilledCircle(water, float32(p.X), float32(p.Y), 3, colorGood, true)
+			}
 		}
 	}
 	if h.Time < 2 {
@@ -142,8 +149,8 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 	if h.Shell != nil {
 		drawBayShot(water, h.Shell, true)
 	}
-	h.drawOrders(dst)
-	if h.paused {
+	h.drawOrders(dst, gs.roundsAboard()-h.Rounds)
+	if h.paused && !h.Done() {
 		b := helmBrief{"At the helm", "Press P to resume. Steer with A and D. Click in a gold arc or fire along the dots with Q or E. Dodge the red circles to reload faster. Hits cost 23 hull and delay both gun crews.", shipIcon, menuGold}
 		if h.withdrawing {
 			b.title = "Break off the attack?"
@@ -214,7 +221,7 @@ func drawBayShot(dst *ebiten.Image, s *rules.LandingShot, enemy bool) {
 	}
 }
 
-func (h *harbourFight) drawOrders(dst *ebiten.Image) {
+func (h *harbourFight) drawOrders(dst *ebiten.Image, fired int) {
 	title := "Cover the English landing"
 	line := "Hit each French battery twice before its boat reaches the beach."
 	if h.Defend {
@@ -222,7 +229,7 @@ func (h *harbourFight) drawOrders(dst *ebiten.Image) {
 		line = "Hit each boat twice. Aim at the white mark ahead of her."
 	}
 	if h.East {
-		line = "Race to the right beach first. Hit the escort once to silence her guns."
+		line = "Race to the right beach. Hit the escort if she crosses our guns."
 		if !h.Live(1) {
 			line = "Sail below the pier and turn for the other beach."
 			if h.At.X < 570 {
@@ -263,9 +270,13 @@ func (h *harbourFight) drawOrders(dst *ebiten.Image) {
 		}
 	}
 	drawHelmBrief(dst, image.Rect(0, 651, 632, 800), helmBrief{title, line, shipIcon, menuGold})
-	drawTextFace(dst, "A / D   Steer      W / S   Sail      P   Pause      Esc   Withdraw", 22, 765, gfx.FaceHeading(), colorBrassBright)
 	drawBoard(dst, image.Rect(632, 651, 1280, 800))
 	drawTextFace(dst, fmt.Sprintf("Hull %d%%    ·    %s    ·    %d rounds", h.Hull, []string{"Furled", "Half sail", "Full sail"}[h.Trim], h.Rounds), 660, 670, gfx.FaceHeading(), colorText)
+	if h.Done() {
+		drawTextFace(dst, fmt.Sprintf("We fired %s and dodged %s.", counted(fired, "round"), counted(h.Dodges, "shell")), 660, 713, gfx.FaceHeading(), menuGold)
+		return
+	}
+	drawTextFace(dst, "A / D   Steer      W / S   Sail      P   Pause      Esc   Withdraw", 22, 765, gfx.FaceHeading(), colorBrassBright)
 	if h.Shell != nil && h.Shell.Age >= h.Shell.Flight {
 		if h.Shell.Hit {
 			drawTextRight(dst, fmt.Sprintf("Hit!  −%d hull", rules.LandingDamage), 1250, 670, gfx.FaceHeading(), colorDanger)

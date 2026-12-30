@@ -69,8 +69,9 @@ func (gs *GameState) readLanding() {
 		return
 	}
 	if h.Done() {
+		gs.stepLanding(rules.LandingOrder{})
 		h.ending++
-		if h.ending >= 55 {
+		if h.ending >= 90 {
 			gs.endLanding()
 		}
 		return
@@ -159,7 +160,7 @@ func (gs *GameState) endLanding() {
 		gs.changeStanding(rivalFlag(a.Side), -reliefStanding)
 	}
 	a.Shots[w], a.Fought[w] = h.Stopped(), true
-	spent, damage := gs.roundsAboard()-h.Rounds, gs.flagship.H-h.Hull
+	spent := gs.roundsAboard() - h.Rounds
 	gs.spendRounds(spent)
 	gs.flagship.H = h.Hull
 	gs.harbourFight = nil
@@ -170,8 +171,13 @@ func (gs *GameState) endLanding() {
 	if h.Hull <= 15 {
 		what = "We had to break off. " + what
 	}
-	msg := fmt.Sprintf("%s We fired %d rounds.", what, spent)
-	if damage > 0 {
+	msg := what
+	if spent > 0 {
+		msg += " We fired " + counted(spent, "round") + "."
+	}
+	if price := gs.westRepairs(); w == 0 && price > 0 {
+		msg += fmt.Sprintf(" Our hull is at %d%%. Dock here and the shipwright can mend her for %d gold before the next wave.", h.Hull, price)
+	} else if h.Hull < 100 {
 		msg += fmt.Sprintf(" Our hull is down to %d%%.", h.Hull)
 	} else if h.Stopped() == 2 && h.Dodges > 0 {
 		msg += " You dodged every shell, Captain!"

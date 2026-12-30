@@ -191,7 +191,11 @@ func (gs *GameState) firstLanding() {
 		msg += " The powder bought " + economy.CountDays(min(a.Spent, 2)) + "."
 	}
 	if gs.atWestBerth() {
-		msg += " Sail east around the pier to meet the next wave."
+		if price := gs.westRepairs(); price > 0 {
+			msg += fmt.Sprintf(" The yard can mend our hull for %d gold before we sail east around the pier.", price)
+		} else {
+			msg += " Sail east around the pier to meet the next wave."
+		}
 	} else if !a.Repelled {
 		msg += " The next wave will land to the east."
 	}
@@ -207,6 +211,16 @@ func (gs *GameState) firstLanding() {
 	if gs.months.remaining == 0 {
 		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg, logged: true})
 	}
+}
+
+func (gs *GameState) westRepairs() int {
+	if gs.flagship.H < 100 && gs.atWestBerth() {
+		port := gs.towns.GetByID(gs.siege.Port)
+		if !gs.portClosed(port) && !gs.underInspection(port) {
+			return gs.repairCost()
+		}
+	}
+	return 0
 }
 
 func (gs *GameState) atWestBerth() bool {
@@ -253,7 +267,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 	a := gs.siege.Assault
 
 	if a.Side != "" && (a.Side == "French") != boats {
-		return "Our allies"
+		return "We chose the " + a.Side
 	}
 	if a.Shots[a.wave(now)] >= 2 {
 		if boats {

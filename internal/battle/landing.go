@@ -322,10 +322,24 @@ func (l *Landing) projectiles() {
 	}
 }
 
-// SafeCourse checks whether continuing at present speed clears the blast.
+// SafeCourse follows the current sail setting all the way to impact. A
+// ship still losing way or sliding along the pier can fall short of safety.
 func (l *Landing) SafeCourse() bool {
 	s := l.Shell
-	return s == nil || s.Age >= s.Flight || l.course(s.Flight-s.Age).Distance(s.At) >= LandingBlast
+	if s == nil || s.Age >= s.Flight {
+		return true
+	}
+	ship := *l
+	for age := s.Age; age < s.Flight; age += LandingStep {
+		ship.sail()
+	}
+	return ship.At.Distance(s.At) >= LandingBlast
+}
+
+func (l *Landing) sail() {
+	drive := float64(l.Trim) * 42
+	l.Speed += (drive - l.Speed) * LandingStep * 3
+	l.At = l.course(LandingStep)
 }
 
 func (l *Landing) course(seconds float64) Vec {
@@ -342,11 +356,29 @@ func (l *Landing) course(seconds float64) Vec {
 	return p
 }
 
+func (s *LandingShot) afterImpact() *LandingShot {
+	if s == nil || s.Age < s.Flight {
+		return nil
+	}
+	s.Age += LandingStep
+	if s.Age >= s.Flight+.65 {
+		return nil
+	}
+	return s
+}
+
 func (l *Landing) Step(o LandingOrder) {
+	l.Time += LandingStep
 	if l.Done() {
+		// Coast through the last burst without taking orders or resolving
+		// any more hits. Only shots that already landed leave a splash.
+		l.sail()
+		for i, s := range l.Shots {
+			l.Shots[i] = s.afterImpact()
+		}
+		l.Shell = l.Shell.afterImpact()
 		return
 	}
-	l.Time += LandingStep
 	if l.Time > l.impactUntil {
 		l.Impact = ""
 	}
@@ -355,9 +387,7 @@ func (l *Landing) Step(o LandingOrder) {
 	}
 	l.Trim = max(0, min(2, l.Trim+o.Trim))
 	l.Heading = Compass(l.Heading + o.Rudder*LandingStep*68)
-	drive := float64(l.Trim) * 42
-	l.Speed += (drive - l.Speed) * LandingStep * 3
-	l.At = l.course(LandingStep)
+	l.sail()
 	l.moveBoats(LandingStep)
 	for i := range l.Reload {
 		l.Reload[i] = max(0., l.Reload[i]-LandingStep)

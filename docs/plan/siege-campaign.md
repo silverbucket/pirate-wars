@@ -20,6 +20,8 @@ The harbour fight starts under sail. The campaign calendar waits. Hold **A** or 
 
 Watch the red ring. The gunners aim for where you’re heading. Circle back to bring the opposite guns to bear, or shorten sail so the shot falls ahead. A hit costs 23 hull and delays both gun crews. A clean dodge gets the guns ready as soon as the last ball lands. **P** pauses. Press **Esc** twice to withdraw. You keep damage, spent rounds and any targets destroyed. At 15% hull or less the crew pulls away. You get one fight per landing. You can still supply the French before the campaign deadline.
 
+Damage carries across the pier. If you’re still at the west quay, the crew quotes the shipyard’s repair price before you leave. Dock with **Enter**, open the shipyard with **S** and repair with **R**. The work costs gold and takes no campaign time.
+
 In the east the right boat rushes the beach while the other takes the long way around. A breach gives the fast boat a head start. Hit the escort to slow enemy fire, or risk passing under its guns. Sail south of the pier to cross between beaches.
 
 ![Turning to bring the loaded guns around](evidence/siege-council/combat-3-turn.webp)
