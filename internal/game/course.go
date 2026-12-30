@@ -252,8 +252,12 @@ func (gs *GameState) steerCourse() {
 			gs.player.SetSail(sailing.SailFurled)
 			return
 		}
-		if !common.Inbounds(next) || !gs.world.IsPassableByBoat(next) || gs.trafficBlocks(next) {
+		if !common.Inbounds(next) || !gs.world.IsPassableByBoat(next) {
 			gs.stopCourse("Leg blocked · M to replot or take the helm")
+			return
+		}
+		if gs.trafficBlocks(next) {
+			gs.stopCourse("A ship blocks our course. Press N to resume when she clears.")
 			return
 		}
 	}

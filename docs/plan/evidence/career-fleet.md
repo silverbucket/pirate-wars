@@ -10,6 +10,8 @@ or send her with her freight to a second quay. Stop if the captain cannot
 see the cargo and watch tradeoff or predict the net sale, if a reload changes
 the order, or if a transfer loses goods, hands or money.
 
+For the next step, [buy or take a brig and crew her for paid mail duty](brig-progression.md). The trial also picks up this repaired prize and signs on her missing watch.
+
 ## Try it in under five minutes
 
 From the repository root, run `go run . -trial docs/plan/evidence/career-fleet.sav`.

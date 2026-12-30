@@ -27,6 +27,7 @@ import (
 type shipsView struct {
 	id        string // The ship shown beside yours.
 	candidate int
+	receipt   string
 	boarding  string // Taken in the fight on screen, to show once it closes.
 	back      int
 	scene     world.DuelScene
@@ -78,6 +79,7 @@ func (gs *GameState) openShips(p *prizeShip) {
 		}
 	}
 	gs.ships.candidate = 0
+	gs.ships.receipt = ""
 	gs.ships.id, gs.ships.said, gs.ships.boats, gs.armed = p.ID, "", nil, ""
 	gs.slowDown()
 	ViewType = world.ViewTypeShips
@@ -114,6 +116,7 @@ func (gs *GameState) nextShip() {
 // shipOrder runs an order on the ship shown, or says why it can't.
 func shipOrder(reason func(*GameState, *prizeShip) string, do func(*GameState, *prizeShip)) func(*GameState) {
 	return func(gs *GameState) {
+		gs.ships.receipt = ""
 		gs.armed = "" // A new order cancels a pending sale or abandonment.
 		p := gs.shownShip()
 		if p == nil {
@@ -446,6 +449,9 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		watch, _ := gs.commandWatch(p)
 		line = "Your crew will follow you aboard " + p.Name + " if you take command. " + watch + " " + gs.firstReload(p.Vessel.Hull)
 	}
+	if v.receipt != "" {
+		line, ink = v.receipt, colorGood
+	}
 	if gs.armed == "part "+p.ID {
 		returning := "her crew"
 		if a := c.prizeCommand(p.ID); a != nil {
@@ -455,6 +461,9 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		if gs.adjacentDockTown() != nil {
 			net, _ := gs.debt.split(p.salePrice())
 			line = fmt.Sprintf("Sell %s for %dg after deductions and bring %s back aboard?", p.Name, net, returning)
+			if p.Hands == 0 && c.prizeCommand(p.ID) == nil {
+				line = fmt.Sprintf("Sell %s to the shipwright for %dg?", p.Name, net)
+			}
 		}
 	}
 	if v.said != "" {
@@ -467,11 +476,21 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			line, ink = b.hint, colorText
 		}
 	}
-	if atYard {
+	if gs.armed == "part "+p.ID && gs.adjacentDockTown() != nil {
+		hint := "Press X again to sell her or Escape to walk away."
+		if gs.job.guard == 2 && gs.mailGuard() == 2 && !gs.hasGuardEscort(p) {
+			hint += fmt.Sprintf(" Without another escort we lose %dg in guard pay.", guardFee(gs.job))
+		}
+		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+	} else if why, gold := gs.guardRisk(); gold > 0 {
+		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold)
+		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
+	} else if gs.job.guard == 2 && !gs.hasGuardEscort(p) {
+		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
+		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
+	} else if atYard {
 		hint := "Each ship keeps her cargo when you switch flagships."
-		if gs.armed == "part "+p.ID {
-			hint = "Press X again to accept the shipwright’s offer or Escape to walk away."
-		} else if p.goods() > 0 {
+		if p.goods() > 0 {
 			hint += " " + gs.leavePrizeReason(p)
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
@@ -538,6 +557,22 @@ func (gs *GameState) drawCommandPreview(dst *ebiten.Image, p *prizeShip) {
 }
 
 func (gs *GameState) commandWatch(p *prizeShip) (string, color.Color) {
+	if gs.job.guard > 0 && gs.commandReason(p) == "" {
+		// Taking command swaps hulls under the two crews.
+		watches := 0
+		if guardShip(p.Vessel) && gs.company.readyHands() >= p.watch() {
+			watches = 1
+			if gs.hasGuardEscort(p) || p.Order == withYou && p.Hands >= gs.company.fullWatch() && gs.flagship.G > 40 {
+				watches++
+			}
+		}
+		if loss := (gs.job.guard - watches) * guardFee(gs.job); loss > 0 {
+			return fmt.Sprintf("Sail under her flag and lose %dg in guard pay.", loss), colorWarn
+		}
+		if _, gold := gs.guardRisk(); gold > 0 {
+			return fmt.Sprintf("Take command before sailing to save %dg.", gold), colorGood
+		}
+	}
 	watch, ink := "Your crew can fill her sailing watch.", color.Color(colorGood)
 	if need := p.watch() - gs.company.readyHands(); need > 0 {
 		watch, ink = fmt.Sprintf("You need %d more hands for a full watch.", need), colorWarn

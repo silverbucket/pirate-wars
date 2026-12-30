@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/ship"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -141,7 +142,16 @@ func (gs *GameState) townButtons() []button {
 		if s.page == dockPageBrig {
 			label = "Look aboard (B)"
 		}
-		add(image.Rect(left, h-149, right, h-96), label, 0, btnSuccess, s.visit)
+		if s.page == dockPageShipwright {
+			inspect := "Guard the mail (V)"
+			if gs.flagship.Hull == ship.Sloop {
+				inspect = "Inspect the brig (V)"
+			}
+			add(image.Rect(left, h-188, right, h-144), inspect, 0, btnSuccess, func() { gs.openDockPage(dockPageBrig) })
+			add(image.Rect(left, h-139, right, h-95), label, 0, btnGhost, s.visit)
+		} else {
+			add(image.Rect(left, h-149, right, h-96), label, 0, btnSuccess, s.visit)
+		}
 	}
 	return buttons
 }

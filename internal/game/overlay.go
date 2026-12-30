@@ -330,6 +330,9 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 	}
 
 	w := overlayWidth
+	if ViewType == world.ViewTypeHail && gs.hailData.NpcID != "" {
+		w = 1100
+	}
 	if availW := region.Dx() - 40; availW > 200 && w > availW {
 		w = availW
 	}
@@ -350,6 +353,10 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 
 // drawOverlay paints the atmospheric scrim, framed maritime modal panel, structured rows, and interactive buttons.
 func (gs *GameState) drawOverlay(screen *ebiten.Image) {
+	if gs.atTownPage(dockPageBrig) {
+		gs.drawYard(screen)
+		return
+	}
 	if gs.atTownPage(dockPageFlags) {
 		gs.drawAudience(screen)
 		return
@@ -371,7 +378,11 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 		return
 	}
 	panel, rows := gs.overlayPanel(s)
-	gs.drawMenuScene(screen, s, panel)
+	if ViewType == world.ViewTypeHail && gs.hailedTrader() != nil {
+		gs.drawParley(screen, panel, gs.hailedTrader())
+	} else {
+		gs.drawMenuScene(screen, s, panel)
+	}
 	mx, my := ebiten.CursorPosition()
 	if !gs.menuFocus.Empty() {
 		mx, my = -1, -1
@@ -625,7 +636,8 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			defaultEnter := creator
 			if key != "←" && key != "→" && key != "↑" && key != "↓" && !strings.HasPrefix(key, "Esc") && !(defaultEnter && key == "Enter" && gs.menuFocus.Empty()) {
 				guide = true
-				if !focused && ViewType != world.ViewTypeCrew && (!b.hovered || key == "Enter") {
+				yard := ViewType == world.ViewTypeDock && gs.dockPage == dockPageShipwright
+				if !yard && !focused && ViewType != world.ViewTypeCrew && (!b.hovered || key == "Enter") {
 					b.label = name
 				}
 			}
@@ -684,7 +696,12 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 	}
 	rows := []overlayRow{}
-	if p.Name != "" {
+	if ship := gs.hailedTrader(); ship != nil {
+		// The captain's destination is already in the scene heading.
+		if len(manifest) > 1 {
+			rows = append(rows, overlayRow{kind: rowKPI, kpis: manifest[1:]})
+		}
+	} else if p.Name != "" {
 		rows = append(rows,
 			overlayRow{
 				kind:        rowCallout,
@@ -708,7 +725,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 	}
 	if ship := gs.hailedTrader(); ship != nil {
-		if c := ship.Parcel(); c.Space() > 0 && (ship.Response() == npc.NoDemand || ship.Response() == npc.Refused) {
+		if c := ship.Parcel(); c.Space() > 0 && (ship.Response() == npc.NoDemand || ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused) {
 			terms := gs.parcelTerms(c)
 			if c.Kind != economy.Wine {
 				terms += " Sink the ship and the bars go down with her."
@@ -725,7 +742,10 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if gs.chaser() != nil {
 			risk = "The " + gs.cutter.name() + " is after you"
 		}
-		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your hold   %d / %d    ·    Infamy   %d    ·    %s", gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), gs.notoriety, risk)}, gs.demandRow(ship))
+		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s    ·    Infamy %d    ·    %s", detail, gs.notoriety, risk)}, gs.demandRow(ship))
+		if ship.Response() == npc.NoDemand {
+			rows = append(rows, gs.shipDemandRow(ship))
+		}
 		if gs.canSharePrize() {
 			share := fmt.Sprintf("You keep %d. Morale rises from %d to %d.", ship.ClaimLimit(&gs.hold.Cargo, false)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus())
 			if ship.TraderGood() != economy.GoodPowder && gs.needsPowder(gs.receiptFor(ship)) {
@@ -736,7 +756,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if ship.Response() == npc.Yielded || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID) {
 			rows = append(rows, gs.passageRow(ship))
 		}
-		if p := gs.company.Profile; ship.Response() == npc.Refused && p.Scars > 0 && p.Health <= boardingInjury+officerHurt {
+		if p := gs.company.Profile; (ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused) && p.Scars > 0 && p.Health <= boardingInjury+officerHurt {
 			rows = append(rows, overlayRow{text: gs.company.successionHint()})
 		}
 	}

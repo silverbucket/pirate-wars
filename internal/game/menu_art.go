@@ -143,7 +143,7 @@ func (gs *GameState) backdrop() (string, int) {
 			return "inn", theme
 		case dockPageMerchant:
 			return "market", theme
-		case dockPageShipwright, dockPageHome:
+		case dockPageShipwright, dockPageHome, dockPageBrig:
 			return "yard", theme
 		case dockPageStores:
 			return "stores", theme
@@ -291,6 +291,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
+	if gs.atTownPage(dockPageBrig) {
+		return gs.yardButtons()
+	}
 	if gs.atTownPage(dockPageFlags) {
 		return gs.audienceButtons()
 	}

@@ -66,7 +66,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 		}
 		route := make([]town.Town, 2)
 		route[p.Target], route[p.Target^1] = *to, *from
-		if p.Response > Robbed || p.Response == Robbed && p.Amount == 0 || p.Amount < 0 || !p.Good.Valid() || !p.validManifest() {
+		if p.Response > ShipRefused || p.Response == Robbed && p.Amount == 0 || p.Amount < 0 || !p.Good.Valid() || !p.validManifest() {
 			return nil, false
 		}
 		if p.SparedBy < 0 || p.SparedBy != 0 && p.Response != NoDemand && p.Response != SafePassage && p.Response != Robbed {
