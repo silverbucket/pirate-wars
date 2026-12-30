@@ -1,6 +1,6 @@
 # Changing flags · Coral Gate and Sable Cove
 
-**[Follow the Sable Cove council](#sable-cove-council)** · [See the new market](#settlement-round-4) · [Play the two saves](#play-the-crossing)
+**[Follow the Sable Cove council](#sable-cove-council)** · [See the final screenshots](#after-the-vote) · [Play the two saves](#play-the-crossing)
 
 ## Coral Gate · The pilot’s boat
 
@@ -517,7 +517,7 @@ CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-2 timeout 180 go test -tags capture -
 
 ### Play the crossing
 
-These ten screens show the original build. [See the revised crossing](#settlement-round-2) and [the return visit after the count](#settlement-round-3).
+These ten screens show the original build. [See the current market](#settlement-round-4), [the return visit after the count](#settlement-round-3) and [the final changes](#after-the-vote).
 
 Run `make play-settlement` to open [Sable Cove](cf-8-sable-cove.sav) on 21 November 1690. You have 50g and three crates of ammunition. The French brig is inside the buoys. Press **Enter** to dock, then **F** to hear Pym at the Port Office. Click a reply or select it with **Tab** and **Enter**. Restart the trial for each choice.
 
@@ -581,14 +581,14 @@ Run `timeout 300 go test -count=1 -run 'Settlement|Line|Pilot|Siege|Audience|Env
 
 ## Sable Cove council
 
-**Round 3 reached consensus.** [Round 4](#settlement-round-4) checks the merged harbour market and the last fixes. The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
+**Rounds 3 and 4 reached consensus.** All three reviewers gave the integrated harbour market 9/10. [See the six follow-up screenshots](#after-the-vote) for the changes made after their votes. The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
 
 | Round | Astra · incentives | Opus · story | Opus · interaction | Result |
 | --- | --- | --- | --- | --- |
 | [1 · The original settlement](#settlement-round-1) | 8 | 7.5 | 7 | Revise |
 | [2 · The captain’s part](#settlement-round-2) | 9 | 8 | 8 | Revise |
 | [3 · After the count](#settlement-round-3) | 9 | 9 | 9 | Approved |
-| [4 · The new harbour market](#settlement-round-4) | Pending | Pending | Pending | In review |
+| [4 · The new harbour market](#settlement-round-4) | 9 | 9 | 9 | Approved |
 
 ### Settlement round 1
 
@@ -750,3 +750,31 @@ Build `cb8a25de` brings the crossing into the harbour economy from #299. The war
 We switched the regression to seed 8 to keep exercising both outcomes. The English took Needle Rock on 17 May 1691, the French reclaimed it on 19 November 1698 and the French took Port Cinder on 28 November 1702. The checks for a reachable refuge, the limit of one foreign holding, reloads and final flags remain in place. We left the conquest rules unchanged.
 
 **Verification.** `make`, the focused checks and `make test` passed with 1,048 top-level passes and 13 skips in the full suite. Separate scripted checks covered a seizure and reload without a second award, the ledger, priority for a prisoner list and Pym’s memory after the patrol left. With two crates already ashore, buying two and selling three in either order left one net crate delivered. That saved the fort without earning a runner’s award, including after reloading between trades.
+
+**The council approved the integrated build.** All three reviewers independently read the game code at `cb8a25de` and inspected the 21 frames supplied with `5c5379d2`. None ran a separate playtest. Their votes cover that revision.
+
+- **Astra · 9/10.** Sell the three crates, wait for the count, then buy one back. At the quoted price that leaves 68g and 36 rounds. The reviewer spotted that buying supplies back by boat could leave Pym thanking the wrong captain.
+- **Opus story · 9/10.** Pay 12g for inspections and sail at once with 108 rounds. A runner close to earning a letter of marque might prefer the standing. The reviewer wanted a reminder to leave the cargo ashore after drawing off the brig.
+- **Opus interaction · 9/10.** Sell and wait, then buy back one or two crates. The reviewer found a previous reward could hide a new shortage. Like Astra, they wanted the crew to distinguish the fort’s needs from the runner’s reward.
+
+The reviewers kept all existing tests. The interaction reviewer flagged the career test’s sensitivity to economic changes. If trade changes again, check the distribution of outcomes before revisiting the two-takeover requirement. The unresolved playtest question is how it feels to lure the brig away under sail.
+
+#### After the vote
+
+Build `3c24b66f` addresses the minor findings. The desktop replay produced 23 frames. Two new setups stage a runner arriving with two crates already in the fort and a previously rewarded runner facing a fresh shortage.
+
+| One crate saves the fort | A new demand after a reward |
+| --- | --- |
+| ![The fort has enough. Gladwin explains that two more crates would earn the captain relief credit.](sable-cove/r4-final-partial.webp) | ![Gladwin names the current shortage and count date instead of repeating an earlier victory.](sable-cove/r4-final-renewed.webp) |
+
+| At the market | Out at sea |
+| --- | --- |
+| ![The warning points to the sale below and the gunner and tavern warnings remain visible.](sable-cove/r4-final-warning.webp) | ![The crew advises leaving supplies ashore when the count ends early and a new one is possible.](sable-cove/r4-final-early.webp) |
+
+| Hear Pym’s terms | Return after selling |
+| --- | --- |
+| ![The governor names the two counts and explains the inspection bond.](sable-cove/r4-final-terms.webp) | ![Pym thanks the captain and Back to town leaves the office.](sable-cove/r4-final-thanks.webp) |
+
+**Who supplied the fort?** Boats now record quantities and actual prices for each good in the log. A separate scripted check sold three ammunition crates, then bought them back by boat alongside one barrel of rum. The quote left the purse and log untouched. The two purchases added up to the quoted cost. After restocking the market to simulate another delivery and reloading, Pym no longer thanked the captain for it. Earlier saves still load. Old boat receipts recorded as prose cannot be counted retroactively.
+
+**Final verification.** `make`, focused checks including harbour and anchorage trades, and `make test` passed. The full suite recorded 1,048 top-level passes and 13 skips. The post-vote changes were checked by script and screenshot, without another council vote or a human playtest.
