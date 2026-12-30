@@ -111,12 +111,14 @@ func TestSettlementChoices(t *testing.T) {
 
 func TestSettlementRunnerCredit(t *testing.T) {
 	gs := termsTrial(t, "sable-cove")
-	gs.navy.Line.Carried = reliefLot // Simulate arriving through the cordon.
+	gs.hold.Cargo.Add(gs.navy.Line.Good, reliefLot)
+	gs.navy.Line.Carried = 2 * reliefLot // Simulate bringing six crates through the cordon.
 	before := gs.standing("English").Score
-	press(gs, "Enter", "F", "Tab", "Enter", "V")
-	if gs.navy.Line.Sold != reliefLot || gs.standing("English").Score != before {
+	press(gs, "Enter", "F", "Tab", "Enter", "V", "V")
+	if gs.navy.Line.Sold != 2*reliefLot || gs.standing("English").Score != before {
 		t.Fatal("relief must await the count")
 	}
+	press(gs, "B") // Three still ashore at the count.
 	pending := gs.snapshot()
 	press(gs, "B", "Escape", "Escape")
 	if gs.navy.Line.Sold != 0 || gs.suppliedFort() {

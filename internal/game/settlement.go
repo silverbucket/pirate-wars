@@ -145,7 +145,7 @@ func (gs *GameState) settleQuay(p *town.Town, kind string, cost int) {
 		if p.GetFlag() == p.FoundingFlag() {
 			verb = "returned to"
 		}
-		msg = fmt.Sprintf("%s %s the %s. The new port office honours your standing of %+d.", p.GetName(), verb, p.GetFlag(), gs.portScore(p))
+		msg = fmt.Sprintf("%s %s the %s. Your standing here is now %+d.", p.GetName(), verb, p.GetFlag(), gs.portScore(p))
 		if gs.portClosed(p) {
 			msg = fmt.Sprintf("%s %s the %s. They bar your ship. Petition at the buoy.", p.GetName(), verb, p.GetFlag())
 		}
@@ -194,14 +194,21 @@ func (gs *GameState) withdrawLine() {
 func (gs *GameState) settlementTick() {
 	p := gs.linePort()
 	if p == nil {
-		if gs.navy != nil {
-			gs.navy.Line.endCount()
+		if gs.navy != nil && gs.navy.Line.Deadline > 0 {
+			l := &gs.navy.Line
+			if l.Seized > 0 {
+				gs.holdQuay(gs.towns.GetByID(l.Port))
+			}
+			l.endCount()
 		}
 		return
 	}
 	l := &gs.navy.Line
 	now := gs.clock.CurrentTick()
 	if !gs.onStation(p) || l.Hooked {
+		if l.Deadline > 0 {
+			gs.announceTerms(p, "The brig left its station. The count at "+p.GetName()+" is off.", false)
+		}
 		l.endCount()
 		return
 	}
@@ -211,28 +218,35 @@ func (gs *GameState) settlementTick() {
 			return
 		}
 		l.Deadline = now + 2*reliefWatch
-		gs.announceTerms(p, p.GetName()+" faces surrender. "+gs.countTerms(p))
+		gs.announceTerms(p, p.GetName()+" faces surrender. "+gs.countTerms(p), false)
 		return
 	}
 	if now != l.Deadline-reliefWatch && now != l.Deadline {
 		return
 	}
 	if stock >= reliefLot || gs.papersAtRisk(l.Port) || !gs.transferable(p, now, false) {
-		msg := p.GetName() + " holds. The " + gs.navy.flag + " brig is sailing home."
-		if stock >= reliefLot {
-			if gs.suppliedFort() {
-				msg = "Your supplies helped " + p.GetName() + " hold. The " + gs.navy.flag + " brig is sailing home."
-			}
-			gs.creditRunner(p)
-		}
+		gs.holdQuay(p)
 		gs.withdrawLine()
-		gs.announceTerms(p, msg)
 	} else if now == l.Deadline {
 		gs.withdrawLine()
 		gs.settleQuay(p, surrender, 0)
 	} else {
-		gs.announceTerms(p, fmt.Sprintf("%s still needs %s by %s. The %s brig holds the channel.", p.GetName(), storesOf(l.Good, reliefLot-stock), dueDate(l.Deadline), gs.navy.flag))
+		gs.announceTerms(p, fmt.Sprintf("%s still needs %s by %s. The %s brig holds the channel.", p.GetName(), storesOf(l.Good, reliefLot-stock), dueDate(l.Deadline), gs.navy.flag), false)
 	}
+}
+
+func (gs *GameState) holdQuay(p *town.Town) {
+	supplied := false
+	msg := p.GetName() + " holds. The " + gs.navy.flag + " brig is sailing home."
+	if p.Market().Stock(gs.navy.Line.Good) >= reliefLot {
+		supplied = gs.suppliedFort()
+		if result := gs.creditRunner(p); result != "" {
+			msg = result
+		} else if supplied {
+			msg = "Your supplies helped " + p.GetName() + " hold. The " + gs.navy.flag + " brig is sailing home."
+		}
+	}
+	gs.announceTerms(p, msg, supplied)
 }
 
 // Only credit the captain in the story for net deliveries during this demand.
@@ -257,8 +271,8 @@ func (gs *GameState) suppliedFort() bool {
 	return net > 0
 }
 
-func (gs *GameState) announceTerms(p *town.Town, msg string) {
-	gs.record(logEntry{PortID: p.GetID(), Event: logEvent(msg)})
+func (gs *GameState) announceTerms(p *town.Town, msg string, supplied bool) {
+	gs.record(logEntry{PortID: p.GetID(), Event: logEvent(msg), SuppliedFort: supplied})
 	if gs.months.remaining > 0 {
 		return
 	}

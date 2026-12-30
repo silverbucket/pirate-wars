@@ -34,8 +34,12 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	}
 	s := gs.campaignSpeech()
 	p := gs.dockTown
-	if gs.protectedQuay(p.GetID()) && !gs.officeOrders() {
-		switch gs.latestAccord(p.GetID()).Kind {
+	if gs.officeOrders() || gs.termsAt(p) {
+		return s
+	}
+	a := gs.latestAccord(p.GetID())
+	if gs.protectedQuay(p.GetID()) {
+		switch a.Kind {
 		case inspections:
 			s.title, s.icon = "Two seals on the quay", anchorIcon
 			s.words = "Your bond sent the brig home, Captain. Now their inspectors stand beside mine. We open every suspect crate together."
@@ -45,6 +49,22 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 		case surrender:
 			s.title, s.icon = "A new seal", scrollIcon
 			s.words = "I took the keys when the fort ran short. Your old letters keep their seals, but you answer to the " + p.GetFlag() + " here."
+			if p.GetFlag() == p.FoundingFlag() {
+				s.title = "Our colours fly again"
+				s.words = "Our brig brought us home, Captain. I have my keys back, and the " + p.GetFlag() + " flag flies over the fort again."
+			}
+		}
+	} else {
+		for i := len(gs.history) - 1; i >= 0; i-- {
+			e := gs.history[i]
+			if e.Tick <= a.Tick || gs.clock.CurrentTick()-e.Tick >= inspectionTerm {
+				break
+			}
+			if e.PortID == p.GetID() && e.SuppliedFort {
+				s.title, s.icon = "The fort held", anchorIcon
+				s.words = "I remember your shipment, Captain. The brig sailed home and I kept my keys. You have my thanks."
+				break
+			}
 		}
 	}
 	return s

@@ -170,7 +170,7 @@ func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
 		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
 		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
-		l.Carried >= 0 && l.Sold >= 0 && l.Sold <= reliefLot && (l.Rewarded == (l.Sold == reliefLot) || l.Deadline > 0 && !l.Rewarded) &&
+		l.Carried >= 0 && l.Sold >= 0 && (l.Deadline > 0 && !l.Rewarded || l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot)) &&
 		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
 }
 
@@ -529,28 +529,37 @@ func (gs *GameState) lineSale(good economy.Good, units int) {
 		}
 		return
 	}
-	landed := min(units, l.Carried, reliefLot-l.Sold)
+	// Count the whole crossing. Buying back the surplus still leaves a full lot.
+	landed := min(units, l.Carried)
+	if l.Deadline == 0 {
+		landed = min(landed, reliefLot-l.Sold)
+	}
 	l.Sold += landed
 	l.Carried -= landed
 	if l.Deadline == 0 {
-		gs.creditRunner(p)
+		if result := gs.creditRunner(p); result != "" {
+			gs.record(logEntry{Event: logEvent(result)})
+		}
 	}
 }
 
 // During an ultimatum the fort must still have the supplies at the count.
-func (gs *GameState) creditRunner(p *town.Town) {
+func (gs *GameState) creditRunner(p *town.Town) string {
 	l := &gs.navy.Line
-	if l.Rewarded || l.Sold != reliefLot {
-		return
+	if l.Rewarded || l.Sold < reliefLot {
+		return ""
 	}
-	l.Rewarded = true
+	l.Sold, l.Rewarded = reliefLot, true
 	flag := p.GetFlag()
 	before := gs.standing(flag).Score
 	gs.changeStanding(flag, 12)
 	gs.honour(flag)
+	if l.Deadline > 0 {
+		return fmt.Sprintf("You relieved %s. Your %s standing is %+d (%+d). You have %d of %d service credits.", p.GetName(), flag, gs.standing(flag).Score, gs.standing(flag).Score-before, gs.patents[factionIndex(flag)].Service, protectorService)
+	}
 	msg := fmt.Sprintf("You relieved %s. Your %s standing rose by %d.", p.GetName(), flag, gs.standing(flag).Score-before)
 	if before == 100 {
 		msg = fmt.Sprintf("You relieved %s. Your %s standing is already at its highest.", p.GetName(), flag)
 	}
-	gs.record(logEntry{Event: logEvent(msg)})
+	return msg
 }

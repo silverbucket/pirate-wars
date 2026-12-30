@@ -12,6 +12,14 @@ func settlementShots(dir string) []shotSpec {
 			press(gs, keys...)
 		}
 	}
+	sail := func(gs *GameState, ticks int) {
+		for range ticks {
+			if gs.paused {
+				press(gs, "Space")
+			}
+			sailTick(gs)
+		}
+	}
 	return []shotSpec{
 		{name: "cf-8-shore", setup: visit("sable-cove")},
 		{name: "cf-8-quay", setup: func(gs *GameState) { press(gs, "Enter") }},
@@ -21,23 +29,25 @@ func settlementShots(dir string) []shotSpec {
 		{name: "cf-8-thanks", setup: func(gs *GameState) { press(gs, "Escape", "F") }},
 		{name: "cf-8-held", setup: func(gs *GameState) {
 			press(gs, "Escape", "Escape")
-			for range reliefWatch {
-				if gs.paused {
-					press(gs, "Space")
-				}
-				sailTick(gs)
-			}
+			sail(gs, reliefWatch)
+		}},
+		{name: "cf-8-revisit", setup: func(gs *GameState) { press(gs, "Enter", "F") }},
+		{name: "cf-8-runner", setup: func(gs *GameState) {
+			visit("sable-cove")(gs)
+			gs.navy.Line.Carried = reliefLot // Stage a successful crossing.
+			press(gs, "Enter", "F", "Tab", "Enter", "V", "Escape", "Escape")
+			sail(gs, reliefWatch)
 		}},
 		{name: "cf-8-customs", setup: visit("sable-cove", "Enter", "F", "Tab", "Tab", "Enter")},
 		{name: "cf-8-inspectors", setup: func(gs *GameState) { press(gs, "F") }},
+		{name: "cf-8-offer", setup: func(gs *GameState) {
+			visit("sable-cove")(gs)
+			gs.diplomacy.Channel.Next += season // Stage an earlier offer in the war.
+			press(gs, "Enter", "F", "Tab", "Tab", "Enter", "F")
+		}},
 		{name: "cf-8-loss", setup: func(gs *GameState) {
 			visit("sable-cove", "Space")(gs)
-			for range 2 * reliefWatch {
-				if gs.paused {
-					press(gs, "Space")
-				}
-				sailTick(gs)
-			}
+			sail(gs, 2*reliefWatch)
 		}},
 		{name: "cf-8-surrender", setup: func(gs *GameState) { press(gs, "Enter") }},
 		{name: "cf-8-governor", setup: func(gs *GameState) { press(gs, "F") }},

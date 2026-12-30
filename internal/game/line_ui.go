@@ -74,7 +74,7 @@ func (gs *GameState) lineReceipt() string {
 	if l.Rewarded {
 		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
 	}
-	if l.Sold == reliefLot {
+	if l.Sold >= reliefLot {
 		return "Leave your shipment here for the count on " + gs.nextCount() + " to earn relief credit."
 	}
 	if l.Carried > 0 {
