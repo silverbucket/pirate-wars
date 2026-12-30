@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 
@@ -143,31 +144,37 @@ func tradeUnit(g economy.Good) string {
 
 func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	m := t.Market()
-	rows := []overlayRow{{kind: rowTableHeader, height: 26, cols: []tableCol{
-		{x: 56, text: "Goods"}, {x: 212, text: "Local trade"}, {x: 415, text: "In port", right: true}, {x: 519, text: "Aboard", right: true}, {x: 610, text: "Fits", right: true}, {x: 734, text: "Buy", right: true}, {x: 852, text: "Sell", right: true},
-	}}}
+	industry, freight := t.Industry(), t.Freight()
+	s := overlayScreen{title: "Merchant — " + t.GetName(), trade: &tradeScene{paint: gs.drawMarket},
+		subtitle: fmt.Sprintf("We sell %s and %s. We need %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
+	if gs.campaignOrder(t) {
+		s.subtitle = fmt.Sprintf("We sell cloth and %s. War calls for %d ammunition a month. We need %s too.", freight.Product, t.Demand(true), freight.Demand)
+	}
+	s.place(overlayRow{kind: rowSection, text: s.subtitle})
 	for i, g := range economy.AllGoods {
 		have, stock := gs.hold.Cargo.Amount(g), m.Stock(g)
-		aboard := fmt.Sprint(have)
+		aboard := fmt.Sprintf("%d aboard", have)
 		if g == economy.GoodAmmunition && gs.flagship.OpenRounds > 0 {
-			aboard += " sealed"
+			aboard = fmt.Sprintf("%d sealed", have)
 		}
 		ask := fmt.Sprintf("%dg", m.BuyPrice(g))
 		trade, ink := "", colorTextMuted
 		switch {
 		case stock == 0:
 			trade, ink, ask = "Sold out", colorWarn, "—"
-		case g == t.Industry().Product || g == t.Freight().Product:
+		case g == industry.Product || g == freight.Product:
 			trade, ink = "Export", colorGood
-		case g == t.Industry().Demand || g == t.Freight().Demand:
+		case g == industry.Demand || g == freight.Demand:
 			trade, ink = "In demand", colorHeading
 		}
 		if n := gs.hold.Cargo.Stolen(g); n > 0 {
 			trade, ink = fmt.Sprintf("%d stolen", n), colorWarn
 		}
-		rows = append(rows, overlayRow{kind: rowTableRow, height: 35, icon: cargoIcon(g), striped: i%2 == 1, selected: i == gs.merchantSel, cardAction: func() { gs.chooseGoods(i) }, cols: []tableCol{
-			{x: 56, text: g.Label(), bold: true}, {x: 212, text: trade, color: ink}, {x: 415, text: fmt.Sprint(stock), right: true, mono: true}, {x: 519, text: aboard, right: true, bold: have > 0, mono: true}, {x: 610, text: fmt.Sprint(gs.hold.Cargo.Fits(g)), color: colorHeading, right: true, mono: true}, {x: 734, text: ask, right: true, mono: true}, {x: 852, text: fmt.Sprintf("%dg", m.SellPrice(g, gs.economyCfg)), right: true, mono: true},
-		}})
+		s.place(overlayRow{kind: rowSection, icon: cargoIcon(g), selected: i == gs.merchantSel,
+			text: g.Label(), badge: trade, accentColor: ink,
+			subtext: fmt.Sprintf("%d ashore   %s   %d fit", stock, aboard, gs.hold.Cargo.Fits(g)),
+			detail:  fmt.Sprintf("Buy %s     Sell %dg each", ask, m.SellPrice(g, gs.economyCfg))})
+		s.trade.targets = append(s.trade.targets, auxHitTarget{rect: marketCard(i), action: func() { gs.chooseGoods(i) }})
 	}
 	good := economy.AllGoods[gs.merchantSel]
 	buy, cost, whyBuy := gs.previewBuyTrade(m, good)
@@ -233,6 +240,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		icon, who = portraitIcon+menuIcon(gs.face(voice.Home+1)), firstName(voice.Name)
 	}
 	comment := gs.marketWord(t, good, buy, sell)
+	if receipt := gs.lineReceipt(); receipt != "" && good == gs.navy.Line.Good {
+		comment = receipt
+	}
 	if sell > 0 && good == economy.GoodAmmunition && gs.termsAt(t) && good == gs.navy.Line.Good &&
 		gs.flagship.OpenRounds == 0 && sell == gs.hold.Cargo.Amount(good) {
 		if m.Stock(good) >= reliefLot || gs.stolenNote(good, sell) != "" || gs.losesBuyer(good, sell) || gross > net {
@@ -268,33 +278,31 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	if gs.tradeBatchSize() < 0 {
 		quantity = "Maximum"
 	}
-	order := overlayRow{kind: rowCallout, height: 67, icon: icon, text: good.Label() + "   ·   " + quantity, subtext: who + "   “" + comment + "”", buttons: []overlayAction{
+	order := overlayRow{kind: rowSection, icon: icon, text: good.Label() + "   ·   " + quantity, subtext: who + "   “" + comment + "”", buttons: []overlayAction{
 		{label: "One (1)", do: func() { gs.merchantQty = 1 }},
 		{label: "− (←)", minWidth: 69, disabled: n <= 1, do: func() { gs.adjustTrade(-1) }},
 		{label: "+ (→)", minWidth: 69, disabled: n >= limit, do: func() { gs.adjustTrade(1) }},
 		{label: "Max (A)", minWidth: 86, do: func() { gs.merchantQty = -1 }},
 	}}
-	industry, freight := t.Industry(), t.Freight()
-	quay := overlayRow{kind: rowSection, text: fmt.Sprintf("This port produces %s and %s. It needs %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
-	row, contract := gs.contractRow()
-	if receipt := gs.lineReceipt(); receipt != "" && good == gs.navy.Line.Good {
-		quay.text = receipt
-	}
-	if contract {
-		quay.text = row.text + " · " + row.subtext
-	}
-	rows = append(rows, order, overlayRow{height: 22, text: detail})
+	s.place(order, image.Rect(832, 522, 929, 567), image.Rect(937, 522, 1019, 567), image.Rect(1027, 522, 1109, 567), image.Rect(1117, 522, 1229, 567))
+	s.place(overlayRow{text: detail})
 	if gs.hold.Cargo.Parcel.Space() > 0 {
-		rows = append(rows, gs.parcelRow())
+		parcel := gs.parcelRow()
+		parcel.kind = rowSection
+		s.place(parcel, image.Rect(950, 226, 1229, 270))
 	}
-	if contract || gs.hold.Cargo.Parcel.Space() == 0 {
-		rows = append(rows, quay)
+	if contract, ok := gs.contractRow(); ok {
+		contract.kind = rowSection
+		s.place(contract)
 	}
-	rows = append(rows, gs.merchantPassageRow("Choose goods with ↑ and ↓. Press P for provisions. Prices change with each item traded.", buyStyle), overlayRow{buttons: []overlayAction{
+	s.place(gs.quayRow(t), image.Rect(283, 225, 618, 270))
+	s.place(overlayRow{kind: rowSection, buttons: []overlayAction{{label: "Harbour works (I)", do: gs.openWorks}}}, image.Rect(797, 646, 1025, 695))
+	s.place(gs.merchantPassageRow("Choose goods with ↑ and ↓ or press P for provisions. Prices change with each item traded.", buyStyle), image.Rect(1035, 741, 1230, 785))
+	s.place(overlayRow{kind: rowSection, buttons: []overlayAction{
 		{label: buyLabel, disabled: buy == 0, disabledReason: whyBuy, style: buyStyle, minWidth: 205, do: func() { gs.buyGoodAtDock(good) }},
 		{label: sellLabel, disabled: sell == 0, disabledReason: whySell, style: btnSuccess, minWidth: 205, do: func() { gs.sellGoodAtDock(good) }},
 		{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
-		{label: "Back to town (Esc)", style: backStyle, do: func() { gs.openDockPage(dockPageMenu) }},
-	}})
-	return overlayScreen{title: "Market — " + t.GetName(), rows: rows}
+		{label: "Back (Esc)", style: backStyle, do: func() { gs.openDockPage(dockPageMenu) }},
+	}}, image.Rect(47, 646, 293, 695), image.Rect(302, 646, 548, 695), image.Rect(557, 646, 788, 695), image.Rect(1034, 646, 1229, 695))
+	return s
 }

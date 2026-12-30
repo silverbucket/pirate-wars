@@ -110,6 +110,7 @@ func (gs *GameState) townButtons() []button {
 	if !gs.shortQuay() {
 		tool("Log (G)", gs.openLog)
 		tool("Crew (K)", gs.openCrew)
+		tool("Harbour works (I)", gs.openWorks)
 	}
 	if len(gs.prizes) > 0 {
 		tool("Ships (Y)", gs.openFirstShip)

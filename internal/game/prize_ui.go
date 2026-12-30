@@ -627,6 +627,9 @@ func (gs *GameState) firstReload(id ship.HullID) string {
 
 // shipsLine says what her orders come to.
 func (gs *GameState) shipsLine(p *prizeShip) string {
+	if gs.boatAway() && gs.crossing.Boat == p.ID {
+		return gs.alongsideReason(p)
+	}
 	switch p.Order {
 	case toPort:
 		if len(p.Route) == 0 && gs.portClosed(gs.towns.GetByID(p.Port)) {

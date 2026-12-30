@@ -34,6 +34,7 @@ const (
 	dockPageLessons
 	dockPagePirates
 	dockPagePilots // Quay action opening the collector’s scene.
+	dockPageWorks
 )
 
 // tradeBatchSize returns how many units a single Merchant Buy/Sell action attempts.
@@ -45,8 +46,7 @@ func (gs *GameState) tradeBatchSize() int {
 	return gs.merchantQty
 }
 
-func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good) int {
-	qty := gs.tradeBatchSize()
+func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good, qty int) int {
 	if qty < 0 {
 		qty = gs.hold.Cargo.Fits(good)
 	}
@@ -59,9 +59,8 @@ func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good) 
 	return qty
 }
 
-func (gs *GameState) sellUnitsFor(good economy.Good) int {
+func (gs *GameState) sellUnitsFor(good economy.Good, qty int) int {
 	have := gs.hold.Cargo.Amount(good)
-	qty := gs.tradeBatchSize()
 	if qty < 0 || qty > have {
 		return have
 	}
@@ -86,6 +85,10 @@ func (gs *GameState) purchaseReason(cost int) string {
 // the live market, returning the exact executable unit count, total gold cost,
 // and an explanatory disabled reason when 0 units can be purchased.
 func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Good) (units, totalGold int, reason string) {
+	return gs.quoteBuy(market, good, gs.tradeBatchSize())
+}
+
+func (gs *GameState) quoteBuy(market *economy.TownMarket, good economy.Good, qty int) (units, totalGold int, reason string) {
 	if market == nil {
 		return 0, 0, "No merchant available."
 	}
@@ -101,7 +104,7 @@ func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Go
 	if reason := gs.purchaseReason(unitPrice); reason != "" {
 		return 0, 0, reason
 	}
-	want := gs.buyUnitsFor(market, good)
+	want := gs.buyUnitsFor(market, good, qty)
 	if want <= 0 {
 		return 0, 0, ""
 	}
@@ -117,25 +120,23 @@ func (gs *GameState) previewBuyTrade(market *economy.TownMarket, good economy.Go
 // previewSellTrade simulates a per-unit repriced batch sale without mutating
 // the live market, returning exact executable unit count, total proceeds, and reason.
 func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.Good) (units, totalGold int, reason string) {
+	return gs.quoteSell(market, good, gs.tradeBatchSize())
+}
+
+func (gs *GameState) quoteSell(market *economy.TownMarket, good economy.Good, qty int) (units, totalGold int, reason string) {
 	if market == nil {
 		return 0, 0, "No merchant available."
 	}
 	have := gs.hold.Cargo.Amount(good)
 	if have <= 0 {
-		return 0, 0, fmt.Sprintf("No %s in your cargo hold to sell.", good.Label())
-	}
-	want := gs.sellUnitsFor(good)
-	if gs.siegeDelivery(market, good) && gs.siege.Assault.Side == "English" {
-		return 0, 0, "You’re fighting for the English. The French refuse your ammunition."
-	}
-	if gs.siegeDelivery(market, good) && gs.clock.CurrentTick() < firstLanding {
-		want = min(want, gs.siege.Assault.needed(0)-market.Stock(good))
-		if want <= 0 {
-			return 0, 0, "The west wall has enough. Return after the first landing."
+		if good == economy.GoodAmmunition && gs.flagship.OpenRounds > 0 {
+			return 0, 0, "We have no sealed crates to sell. The gunner keeps the open crate aboard."
 		}
+		return 0, 0, fmt.Sprintf("You have no %s aboard.", good)
 	}
+	want, why := gs.deliveryLimit(market, good, gs.sellUnitsFor(good, qty))
 	if want <= 0 {
-		return 0, 0, ""
+		return 0, 0, why
 	}
 	simMarket := *market
 	simCargo := gs.hold.Cargo
@@ -151,13 +152,33 @@ func (gs *GameState) siegeDelivery(market *economy.TownMarket, good economy.Good
 	return good == economy.GoodAmmunition && gs.assaultUnderway() && market == gs.towns.GetByID(gs.siege.Port).Market()
 }
 
+// The same magazine takes deliveries from the counter and from boats.
+func (gs *GameState) deliveryLimit(market *economy.TownMarket, good economy.Good, want int) (int, string) {
+	if gs.siegeDelivery(market, good) {
+		if gs.siege.Assault.Side == "English" {
+			return 0, "You’re fighting for the English. The French refuse your ammunition."
+		}
+		if gs.clock.CurrentTick() < firstLanding {
+			want = min(want, gs.siege.Assault.needed(0)-market.Stock(good))
+			if want <= 0 {
+				return 0, "The west wall has enough. Return after the first landing."
+			}
+		}
+	}
+	return want, ""
+}
+
 func (gs *GameState) buyGoodAtDock(good economy.Good) {
+	gs.buyLot(good, gs.tradeBatchSize())
+}
+
+func (gs *GameState) buyLot(good economy.Good, qty int) {
 	gs.confirmDelivery = 0
 	if gs.dockTown == nil {
 		return
 	}
 	market := gs.dockTown.Market()
-	n, _, reason := gs.previewBuyTrade(market, good)
+	n, _, reason := gs.quoteBuy(market, good, qty)
 	if n <= 0 {
 		if reason != "" {
 			gs.setNotice(reason)
@@ -166,18 +187,23 @@ func (gs *GameState) buyGoodAtDock(good economy.Good) {
 	}
 	before := gs.hold.Gold
 	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
-		gs.siegeTrade(good, -bought)
+		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
 		gs.lineSale(good, -bought)
+		gs.tradeReceipt = fmt.Sprintf("You loaded %d %s for %d gold.", bought, good, before-gs.hold.Gold)
 		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
 	}
 }
 
 func (gs *GameState) sellGoodAtDock(good economy.Good) {
+	gs.sellLot(good, gs.tradeBatchSize())
+}
+
+func (gs *GameState) sellLot(good economy.Good, qty int) {
 	if gs.dockTown == nil {
 		return
 	}
 	market := gs.dockTown.Market()
-	n, _, reason := gs.previewSellTrade(market, good)
+	n, _, reason := gs.quoteSell(market, good, qty)
 	if n <= 0 {
 		if reason != "" {
 			gs.setNotice(reason)
@@ -210,25 +236,28 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 			gs.siege.Run.Resold += hot
 			lawful -= hot
 		}
-		if commit {
-			gs.siege.Assault.Side = "French"
-			gs.changeStanding("English", -reliefStanding)
-		}
-		gs.siegeTrade(good, lawful)
-		gs.landImports(gs.dockTown.GetID(), sold)
+		gs.siegeTrade(gs.dockTown.GetID(), good, lawful)
 		gs.lineSale(good, sold)
 		gs.checkContrabandLot()
-		paid := gs.creditSale(proceeds)
-		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: paid})
-		if sold >= 3 {
-			switch good {
-			case economy.GoodRum:
-				gs.achieve(supplyInn)
-			case economy.GoodCloth:
-				gs.achieve(supplyLoft)
-			}
+		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
+		gs.tradeReceipt = fmt.Sprintf("You sold %d %s for %d gold.", sold, good, paid)
+	}
+}
+
+// A landing party earns the same credit as a captain at the counter.
+func (gs *GameState) completeSale(port string, good economy.Good, sold, proceeds int) int {
+	gs.landImports(port, sold)
+	paid := gs.creditSale(proceeds)
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: good, Quantity: sold, Gold: paid})
+	if sold >= 3 {
+		switch good {
+		case economy.GoodRum:
+			gs.achieve(supplyInn)
+		case economy.GoodCloth:
+			gs.achieve(supplyLoft)
 		}
 	}
+	return paid
 }
 
 // dockOverlayScreen routes to the current page of the dock.
@@ -243,6 +272,8 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		}
 	}
 	switch gs.dockPage {
+	case dockPageWorks:
+		return gs.worksScreen()
 	case dockPageBrig:
 		return overlayScreen{title: "The shipwright"}
 	case dockPageHome:
@@ -307,7 +338,7 @@ func (gs *GameState) dockMenuScreen() overlayScreen {
 		page         dockPage
 	}{
 		{anchorIcon, "Recruit", recruit, dockPageRecruit},
-		{purseIcon, "Merchant", "Buy and sell cargo", dockPageMerchant},
+		{purseIcon, "Merchant", gs.portTrade(gs.dockTown), dockPageMerchant},
 		{mugIcon, "Tavern", tavernDetail, dockPageTavern},
 		{hammerIcon, "Shipwright", gs.hullLabel() + cmp.Or(gs.yardDetail(), " · Repairs, sails and fleet"), dockPageShipwright},
 		{bookIcon, "Pay & orders", gs.payForecast() + ".", dockPageStores},
@@ -367,6 +398,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }},
 		{label: offer, style: btnPrimary, do: func() { gs.openDockPage(dockPageBrig) }},
 		{label: "Fleet (L)", style: btnInfo, do: gs.openFleet},
+		{label: "Harbour (I)", do: gs.openWorks},
 		{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
 	}
 	rows = append(rows,
@@ -408,7 +440,12 @@ func (gs *GameState) openDockPage(p dockPage) {
 		gs.dockFocus = p
 	}
 	gs.dockPage, gs.soldFitting = p, ship.NoFitting
+	gs.tradeReceipt = ""
 	if p == dockPageMerchant {
+		// Keep the offer pointing the same way throughout the visit. A second
+		// click must never buy cargo when the first one sold it.
+		t := gs.dockTown
+		gs.merchantDelivery = t != nil && t.StillNeeded() > 0 && gs.hold.Cargo.Amount(t.Industry().Demand) > 0
 		gs.checkMerchantPassage()
 	}
 	if p == dockPageMenu {
@@ -449,7 +486,14 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 	if gs.world == nil {
 		return nil
 	}
-	return dock.AdjacentTown(gs.player.GetPos(), gs.world, gs.towns)
+	if gs.needsChannel() && !gs.world.DeepApproach(gs.player.GetPos()) {
+		return nil
+	}
+	port := dock.AdjacentTown(gs.player.GetPos(), gs.world, gs.towns)
+	if port != nil && !canBerth(gs.flagship.Hull, port) {
+		return nil
+	}
+	return port
 }
 
 // enterDock opens the dock overlay for a town.
@@ -486,7 +530,7 @@ func (gs *GameState) tryOpenDock() bool {
 	}
 	t := gs.adjacentDockTown()
 	if t == nil {
-		return false
+		return gs.openOffshore()
 	}
 	if gs.portClosed(t) {
 		gs.offerDiversion(t.GetID())

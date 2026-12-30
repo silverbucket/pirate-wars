@@ -29,7 +29,7 @@ func (gs *GameState) wantedCanvas() window.Dimensions {
 	case world.ViewTypeOptions, world.ViewTypeTitle, world.ViewTypeBattle, world.ViewTypeScene, world.ViewTypeShips, world.ViewTypeHail, world.ViewTypeBrawl, world.ViewTypeBeach:
 		return window.Page
 	}
-	if gs.atQuay() || gs.atTavern() || gs.atTownPage(dockPageBrig) {
+	if gs.atQuay() || gs.atTavern() || gs.atTownPage(dockPageBrig) || gs.trading() {
 		return window.Page
 	}
 	return window.Window

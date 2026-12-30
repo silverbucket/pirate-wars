@@ -44,11 +44,23 @@ func huntTrial(t *testing.T, stocked bool) *GameState {
 	}
 	gs.saves.dir = t.TempDir()
 	port := gs.markedPort()
-	port.Market().SetStock(economy.GoodPowder, 17, gs.economyCfg)
+	port.Market().SetStock(economy.GoodPowder, 24, gs.economyCfg)
 	gs.sightings = map[string]npc.Report{port.GetID(): npc.Sighting(port, "", s.Tick)}
 	gs.paused = true
 	ViewType = world.ViewTypeMainMap
 	return gs
+}
+
+func TestHuntForecastFollowsTreaty(t *testing.T) {
+	gs := huntTrial(t, false)
+	gs.diplomacy.Channel.Truce = true
+	if stock, _ := gs.reportedPowder(); stock != 10 {
+		t.Fatalf("the peacetime draw should leave 10 crates, got %d", stock)
+	}
+	gs.diplomacy.Channel.Truce = false
+	if stock, _ := gs.reportedPowder(); stock != 3 || gs.markedPort().Market().Stock(economy.GoodPowder) != 24 {
+		t.Fatalf("the wartime draw should leave 3 crates without touching live stock, got %d", stock)
+	}
 }
 
 // Use the real hail, transfer, duel, navigation and market inputs. Each
@@ -58,7 +70,7 @@ func TestHunt(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			gs := huntTrial(t, path == "spare")
 			id := gs.pirate.Target
-			if stock, _ := gs.reportedPowder(); stock != 3 || gs.markedPort().Market().Stock(economy.GoodPowder) != 17 {
+			if stock, _ := gs.reportedPowder(); stock != 3 || gs.markedPort().Market().Stock(economy.GoodPowder) != 24 {
 				t.Fatal("the estimate must leave the 1 April draw to the market")
 			}
 			if file := os.Getenv("HUNT_SAVE"); file != "" && (path == "leave" || path == "spare") {

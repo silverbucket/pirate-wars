@@ -72,3 +72,51 @@ func TestBestLoadUsesLocalSurplusAndMarginalPrices(t *testing.T) {
 		t.Fatal("weighing a load changed a market")
 	}
 }
+
+func TestDevelopedFreight(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	a := town.NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg)
+	b := town.NewTownForTest(common.Coordinates{X: 36, Y: 1}, cfg)
+	for _, g := range economy.AllGoods {
+		a.Market().SetStock(g, 0, cfg)
+		b.Market().SetStock(g, 0, cfg)
+	}
+	product := a.Industry().Product
+	a.Market().SetStock(product, 35, cfg)
+	for _, tc := range []struct {
+		q           town.Facility
+		space, want int
+	}{{town.Landing, 20, 5}, {town.Developed, 20, 10}, {town.Developed, 7, 7}, {town.Idle, 20, 5}} {
+		a.Harbour.Quay = tc.q
+		l := profitableLot(&a, &b, economy.Manifest{}, 19, cfg, product, economy.Manifest{}, 5, tc.space, leastMargin, economy.AllGoods)
+		if l.good != product || l.amount != tc.want {
+			t.Fatalf("quay %v, hold %d, got %+v", tc.q, tc.space, l)
+		}
+	}
+}
+
+// A merchant learns of this month's draw through a sighting. The larger
+// wartime sale must come out of the same stock at the powder mill.
+func TestCampaignFreight(t *testing.T) {
+	cfg := economy.DefaultConfig()
+	mill := town.NewTownForTest(common.Coordinates{X: 1, Y: 1}, cfg)
+	fort := town.NewTownForTest(common.Coordinates{X: 36, Y: 1}, cfg)
+	const good = economy.GoodPowder
+	for _, g := range economy.AllGoods {
+		mill.Market().SetStock(g, 0, cfg)
+	}
+	mill.Market().SetStock(good, 35, cfg)
+	fort.Market().SetStock(good, 30, cfg)
+	shipment := func(port town.Town, war bool) load {
+		port.SettleMonth(cfg, war)
+		report := Sighting(&port, "Ada", 1)
+		buyer := fort
+		*buyer.Market() = report.Market(cfg)
+		return bestLoad(&mill, &buyer, economy.Manifest{}, 19, cfg, good, -1, 15, report.Goods())
+	}
+	war, peace := shipment(fort, true), shipment(fort, false)
+	if war.good != good || war.amount <= peace.amount || war.profit <= peace.profit {
+		t.Fatalf("war %+v, peace %+v", war, peace)
+	}
+	t.Logf("war %+v, peace %+v", war, peace)
+}

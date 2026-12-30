@@ -119,6 +119,9 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 		if _, ok := gs.beachHere(); ok {
 			return "Beach her (Enter)"
 		}
+		if gs.offshorePort() != nil {
+			return "Anchor (Enter)"
+		}
 	case "Leave dock":
 		if gs.dockPage != dockPageMenu {
 			return "Back to dock (Esc)"

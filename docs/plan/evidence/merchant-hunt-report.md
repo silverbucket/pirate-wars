@@ -112,7 +112,7 @@ In a clean rescue, Lark landed all three. France rewarded us when she docked and
 
 ### What the input replays verified
 
-The standard start has 25 hands, 75 morale and three free spaces. The port’s 17 crates on 29 March become three after the regular 1 April draw. Lark carries ammunition as her second lot. The fort counts at dawn on 12 April.
+The standard start has 25 hands, 75 morale and three free spaces. The port has 24 crates on 29 March. The wartime draw takes 21 on 1 April, leaving three. Lark carries ammunition as her second lot. The fort counts at dawn on 12 April.
 
 | Captain’s course | Powder at dawn | Morale | Outcome |
 | --- | --- | --- | --- |

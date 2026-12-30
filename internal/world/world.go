@@ -59,6 +59,7 @@ const ViewTypeBrawl = 24
 // ViewTypeBeach is the beach where you run your old ship ashore, and the
 // tavern she becomes.
 const ViewTypeBeach = 25
+const ViewTypeOffshore = 26
 
 type Props struct {
 	scale       float64
@@ -78,6 +79,7 @@ type MapView struct {
 	sea          common.Sea
 	spawnRNG     *rand.Rand
 	oceanWater   [common.WorldRows][common.WorldCols]bool
+	approach     *[common.WorldRows][common.WorldCols]bool
 	reserved     map[common.Coordinates]bool
 	logger       *zap.SugaredLogger
 	terrain      *terrain.Terrain
@@ -177,6 +179,7 @@ func (world *MapView) GetPositionType(c common.Coordinates) common.TerrainType {
 }
 
 func (world *MapView) SetPositionType(c common.Coordinates, tt common.TerrainType) {
+	world.approach = nil
 	world.terrain.Cells[c.X][c.Y] = tt
 }
 

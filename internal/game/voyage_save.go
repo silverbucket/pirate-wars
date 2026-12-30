@@ -13,6 +13,7 @@ import (
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/tavern"
+	"pirate-wars/internal/town"
 
 	"go.uber.org/zap"
 )
@@ -55,6 +56,7 @@ type voyageSave struct {
 	Guided        bool
 	Quay          *quayMemory `json:",omitempty"`
 	Fleet         tradeSloop
+	Crossing      *shoreRun    `json:",omitempty"`
 	Prizes        []*prizeShip `json:",omitempty"`
 	Tavern        *beachTavern `json:",omitempty"`
 	OldShip       oldShip      `json:",omitzero"`
@@ -91,6 +93,7 @@ type voyageSave struct {
 	Traders                  []npc.Passage
 	MarketGoods              int // Zero in careers with only rum, powder and cloth.
 	Markets                  map[string]economy.Manifest
+	Harbours                 map[string]town.Harbour `json:",omitempty"`
 	Gold                     int
 	Banked                   int            `json:",omitempty"`
 	Parcel                   economy.Parcel `json:",omitzero"`
@@ -151,13 +154,14 @@ func (gs *GameState) snapshot() voyageSave {
 		Offices:   gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(), Imports: maps.Clone(gs.imports),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
-		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
+		Home:     gs.home, Fleet: fleet, Crossing: gs.crossing.clone(), Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: gs.world.Sea().Chart, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
 		Tick: gs.clock.CurrentTick(), WindSource: wind, TraderSource: traders, Wind: gs.wind.Facing, Strength: gs.wind.Strength,
 		Survey: gs.survey.pack(gs.world.Sea().Side), Player: gs.player.Navigation(), Turned: gs.turnedThisTick, Helm: gs.helm, LastTurn: gs.lastTurn,
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		MarketGoods: economy.GoodCount, Markets: make(map[string]economy.Manifest), Gold: gs.hold.Gold, Parcel: gs.hold.Cargo.Parcel, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
-		Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
+		Harbours: make(map[string]town.Harbour),
+		Mark:     gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
 	}
 	if gs.validPortWait(gs.waitPort, gs.retryDue) {
@@ -213,6 +217,7 @@ func (gs *GameState) snapshot() voyageSave {
 			stock[g] = t.Market().Stock(g)
 		}
 		s.Markets[t.GetID()] = stock
+		s.Harbours[t.GetID()] = t.Harbour
 	}
 	for _, n := range gs.npcs.GetList() {
 		s.Traders = append(s.Traders, n.Passage())
@@ -268,7 +273,7 @@ func (gs *GameState) validCourse(c shipCourse) bool {
 		}
 		from = step
 	}
-	return len(c.Route) > 0 && gs.towns.AdjacentTown(from, gs.world) == port
+	return len(c.Route) > 0 && (gs.towns.AdjacentTown(from, gs.world) == port || gs.needsChannel() && gs.anchorages()[from] == port)
 }
 
 // Restore into a fresh world. No change reaches the current voyage on failure.
@@ -371,13 +376,30 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.MarketGoods == 0 {
 		s.MarketGoods = int(economy.GoodProvisions)
 	}
-	if len(s.Markets) != len(towns) || s.MarketGoods != int(economy.GoodProvisions) && s.MarketGoods != economy.GoodCount {
+	if s.Harbours != nil && len(s.Harbours) != len(towns) || len(s.Markets) != len(towns) || s.MarketGoods != int(economy.GoodProvisions) && s.MarketGoods != economy.GoodCount {
 		return nil, errInvalidVoyage
 	}
 	for i := range towns {
 		stock, ok := s.Markets[towns[i].GetID()]
 		if !ok {
 			return nil, errInvalidVoyage
+		}
+		if s.Harbours == nil {
+			// Earlier careers have stock but no record of how it arrived.
+			towns[i].Harbour.Opening = stock[towns[i].Industry().Demand]
+			towns[i].Harbour.ExportOpening = stock[towns[i].Industry().Product]
+		} else {
+			h, ok := s.Harbours[towns[i].GetID()]
+			if !ok || !h.Valid() || !h.Facilities.Valid(towns[i].Deep()) {
+				return nil, errInvalidVoyage
+			}
+			// Earlier harbour books lacked an export baseline. Start
+			// with what is on hand, without credit for past departures.
+			if h.ExportOpening == 0 {
+				h.ExportOpening = stock[towns[i].Industry().Product]
+			}
+			h.Facilities = h.Current(towns[i].Deep())
+			towns[i].Harbour = h
 		}
 		// Keep the seeded stock of goods that did not exist in this career.
 		for g, n := range stock[:s.MarketGoods] {
@@ -441,7 +463,8 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if !gs.validHome() {
 		return nil, errInvalidVoyage
 	}
-	if !gs.restorePrizes(s.Prizes, s.FlagName) || !gs.validParcels() {
+	gs.crossing = s.Crossing.clone()
+	if !gs.restorePrizes(s.Prizes, s.FlagName) || !gs.validParcels() || !gs.validRun() {
 		return nil, errInvalidVoyage
 	}
 	if gs.tavern, gs.oldShip = s.Tavern.clone(), s.OldShip; !gs.validTavern() {
