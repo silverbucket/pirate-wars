@@ -347,8 +347,7 @@ func (gs *GameState) lineTick() {
 		gs.navy = nil
 		return
 	}
-	// Keep chasing outside the buoys while the runner makes the crossing.
-	// The guard still has to turn back at the edge of its patrol.
+	// Resolve an actual grapple before reconsidering the target.
 	d := tilesApart(gs.player.GetPos(), p.GetPos())
 	if l.Hooked {
 		l.Hooked, l.HookOrder = false, false
@@ -361,7 +360,23 @@ func (gs *GameState) lineTick() {
 		}
 		return
 	}
-	if l.DrewOff && d > lineRadius && d < stationLimit && gs.lineRunner() != nil && gs.navyRange() <= flagRange {
+	// Reassess both ships every step, including after leaving station.
+	// An inspection already alongside must finish or be escaped first.
+	if (l.Inbound || l.DrewOff) && !l.TurnedBack && l.Inspection == 0 && !l.Cleared && gs.lineRunner() != nil {
+		beyondPatrol := d >= stationLimit || gs.navyRange() > flagRange
+		if beyondPatrol || (l.Torn == 0 && gs.preferRunner(p)) {
+			l.Inbound, l.TurnedBack = false, true
+			if r := gs.visibleRunner(); r != nil && gs.manual() && !gs.resting() && gs.months.remaining == 0 {
+				reason := "We’re beyond the patrol."
+				if !beyondPatrol {
+					reason = "The brig can still catch her."
+				}
+				msg := fmt.Sprintf("%s still carries %s. %s", firstName(r.GetName()), counted(r.TraderAmount(), "crate"), reason)
+				gs.interrupt(Stop{line: brigReturns, Reason: stopArrival, Level: stopPause, Text: msg})
+			}
+		}
+	}
+	if l.DrewOff && !l.TurnedBack && d > lineRadius && d < stationLimit && gs.lineRunner() != nil && gs.navyRange() <= flagRange {
 		if l.Torn > 0 {
 			return
 		}
@@ -393,13 +408,14 @@ func (gs *GameState) lineTick() {
 		if tilesApart(n.GetPos(), r.GetPos()) > 1 {
 			gs.sailGuard(p, r.GetPos(), false, stationLimit)
 		} else {
+			witnessed := gs.navyRange() <= flagRange || gs.visibleRunner() == r
 			l.Seized = r.Confiscate(ship.Brig.Specs().Hold)
-			if gs.navyRange() <= flagRange {
+			if witnessed {
 				cause := "The brig held the channel."
-				if l.TurnedBack {
-					cause = "You sailed too close to port, so the brig turned back."
-				} else if l.CoveredRunner {
-					cause = "The brig returned before the cargo was safe."
+				if l.CoveredRunner || l.DrewOff {
+					cause = "The brig returned before she could unload."
+				} else if l.TurnedBack {
+					cause = "The brig chose her shipment over yours."
 				} else if gs.player.GetSail() == sailing.SailFurled {
 					cause = "You held back."
 				}
@@ -413,6 +429,30 @@ func (gs *GameState) lineTick() {
 	if tilesApart(n.GetPos(), p.GetPos()) > 2 {
 		gs.sailToStation(p)
 	}
+}
+
+// An immediate seizure beats a chase. Inside the line the brig compares
+// loads at equal reach. Outside it will only pursue a larger load within
+// three tiles, and never sail past the nearer inbound merchant to do so.
+func (gs *GameState) preferRunner(p *town.Town) bool {
+	r := gs.runnerInReach(p)
+	if r == nil {
+		return false
+	}
+	guard := gs.navy.GetPos()
+	other, ours := tilesApart(guard, r.GetPos()), gs.navyRange()
+	out := tilesApart(gs.player.GetPos(), p.GetPos()) > lineRadius
+	cargo := gs.hold.Cargo.Amount(gs.navy.Line.Good)
+	if other == 1 || !gs.openWater(guard, gs.player.GetPos()) {
+		return true
+	}
+	if ours == 1 {
+		return false
+	}
+	if out && (ours > 3 || other < ours) {
+		return true
+	}
+	return r.TraderAmount() >= cargo && (out || other <= ours)
 }
 
 func (gs *GameState) runnerInReach(p *town.Town) *npc.Npc {
@@ -458,6 +498,10 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 	}
 	crossing := gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius
 	if crossing {
+		if gs.preferRunner(p) {
+			l.Inbound, l.TurnedBack = false, true
+			return false
+		}
 		l.Inbound = true
 		l.TurnedBack = false
 		l.Carried = cargo
@@ -484,15 +528,6 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		return false
 	}
 	if l.Cleared {
-		return false
-	}
-	// Give the captain the turn at the buoys even if both ships enter
-	// together. Keep chasing a decoy headed back out while it gathers
-	// enough headway for its next step.
-	if r := gs.runnerInReach(p); r != nil && r.TraderAmount() > cargo && l.Inspection == 0 &&
-		!crossing && gs.player.GetSail() != sailing.SailFurled && !gs.sailingOut() {
-		l.Inbound = false
-		l.TurnedBack = true
 		return false
 	}
 	if gs.navyRange() > 1 {

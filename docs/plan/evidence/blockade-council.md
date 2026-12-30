@@ -1,6 +1,8 @@
 # Who gets through the blockade?
 
-**[First human playtest](#first-human-playtest)** · The owner could identify the ships but could not tell how to help or who won. The new build keeps the lower order box, puts a clickable wheel on the water and names the delivery outcome.
+**[Second human playtest](#second-human-playtest)** · Why would the brig leave Cordelia? Compare its choice when only your cargo changes. Run `make play-flank` to try the wider approach.
+
+[First human playtest](#first-human-playtest) · The owner could identify the ships but could not tell how to help or who won. That revision added the wheel and named the outcome. The second playtest retired the wheel.
 
 **The [merchant council](#merchant-council) reached three votes of 9/10 in round 4.** [Compare the final orders and outcomes](#merchant-round-4) or run `make play-flank` to try the southern approach.
 
@@ -523,3 +525,53 @@ The previous test called the steering helper directly. The live input loop ignor
 | ![The player's three crates have gone, and Cordelia still carries 13.](blockade/playtest-1/price.webp) | ![Only unloading triggers delivery success. Later merchants can now get through.](blockade/playtest-1/unloaded.webp) |
 
 The last two pictures follow the offer. The desktop replay captured 67 scenes. The build, 56 focused tests and the full suite passed (1,054 passes and 13 skips). The pointer replay sailed straight, lost the shipment, retried, clicked the wheel and sailed the new course. It verified that the market gained exactly 13 crates on the second run. [Play the trial](wp-8-patrol.md#watch-cordelia-choose-a-berth) to check whether the orders and result now make sense unaided. This revision has had scripted desktop verification only.
+
+
+## Second human playtest
+
+The owner found the harbour cramped and felt steered toward a prescribed answer. The clock sped up after the turn and the sloop sailed away while the report was still on screen. Most importantly, why would a brig ordered to stop ammunition chase a sloop carrying three crates and leave a merchant carrying 13?
+
+### Which shipment is worth chasing?
+
+Previously, crossing the line gave the sloop priority. Now the brig checks the ships’ distance and cargo while it can see the merchant inside its perimeter. An immediate seizure beats a chase. The brig knows the actual quantities aboard each ship. This is a simplification. It does not have to discover them through scouting.
+
+These two runs start in the same wind with the same positions and orders. Only the sloop’s load changes. Five ticks later the red arrow points at a different ship.
+
+| Three crates aboard the sloop | Sixteen crates aboard the sloop |
+| --- | --- |
+| ![The brig heads toward Cordelia’s 13 crates.](blockade/playtest-2/light.webp) | ![The brig closes on the larger shipment and the game pauses for orders.](blockade/playtest-2/turn.webp) |
+
+The old save is still playable. Repeating the old 231° turn shows how the brig responds once Cordelia comes within reach.
+
+| The brig abandons the chase | The sloop escapes but the delivery fails |
+| --- | --- |
+| ![The brig turns back for Cordelia.](blockade/playtest-2/old-turn.webp) | ![The Dutch take 13 crates. Port Indigo receives none.](blockade/playtest-2/old-loss.webp) |
+
+### Room to steer and time to read
+
+The new southern trial starts the sloop two tiles farther east. It takes 2.5 seconds to reach the first decision on the starting course. You can steer before or during the pause. The blue arrows show where your bow points. The crossing stays at half speed, with a separate slower clock for an inspection.
+
+| Last playtest | Revised crossing |
+| --- | --- |
+| ![The earlier sloop starts close to the buoys.](blockade/playtest-1/opening.webp) | ![The sloop starts eight tiles from Port Indigo with 16 crates at risk.](blockade/playtest-2/start.webp) |
+| ![The wheel offered a particular turn.](blockade/playtest-1/decision.webp) | ![The captain sets a course with the helm while paused.](blockade/playtest-2/helm.webp) |
+| ![The previous result showed the port 15 tiles away by direct distance.](blockade/playtest-1/delivered.webp) | ![The game pauses when the brig breaks off. The quay and all three ships remain in view.](blockade/playtest-2/return.webp) |
+
+### Watch the race back to port
+
+A gap buys time. The market gains nothing until Cordelia unloads. The replay left the game paused for 900 frames at 60 updates per second. Neither the ship nor the clock moved. **Hold position** then **Watch** kept the sloop in place through delivery.
+
+| Getting clear | Watching from the sloop |
+| --- | --- |
+| ![Cordelia slips behind the pursuing brig.](blockade/playtest-2/chase.webp) | ![The captain furls sails at the pause and can choose Watch.](blockade/playtest-2/wait.webp) |
+| ![The brig races back while Cordelia still carries all 13 crates.](blockade/playtest-2/race.webp) | ![Port Indigo receives 13 crates and the captain keeps all 16. The brig is back on watch.](blockade/playtest-2/landed.webp) |
+
+### What can the captain lose?
+
+| Stay outside the patrol | Risk the larger shipment |
+| --- | --- |
+| ![Holding back lets the brig take Cordelia’s shipment.](blockade/playtest-2/lost.webp) | ![A shallower turn lets the brig hook the sloop. The captain must choose between sails and cargo.](blockade/playtest-2/hook.webp) |
+
+![After a voluntary surrender the sloop has no ammunition. Cordelia still has to land her own 13 crates.](blockade/playtest-2/price.webp)
+
+The desktop replay captured 36 scenes across the trials. The build, 57 focused tests and full suite passed (1,055 passes and 13 skips). The separate browser save test was outside this run. The new crossing has had scripted keyboard and pointer checks only. The earlier council scores apply to their pictured versions. The next human check is whether the captain can anticipate the brig’s choice and follow the outcome without reading the [replay instructions](wp-8-patrol.md#watch-cordelia-choose-a-berth).

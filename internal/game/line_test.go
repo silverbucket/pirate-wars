@@ -258,7 +258,13 @@ func TestLineWaitsForHelm(t *testing.T) {
 	keepView(t)
 	for _, order := range []string{"straight", "left", "spare sails", "wide", "yield", "hold back"} {
 		gs := atTitle(t, t.TempDir(), 9)
-		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
+		// The larger load draws a sustained pursuit. With just three
+		// crates the brig can turn back for the merchant instead.
+		trial := "north"
+		if order == "straight" || order == "hold back" {
+			trial = "runner"
+		}
+		if err := gs.openTrial("../../docs/plan/evidence/wp-8-" + trial + ".sav"); err != nil {
 			t.Fatal(err)
 		}
 		click := func(i int) {
@@ -347,6 +353,8 @@ func TestLineWaitsForHelm(t *testing.T) {
 						t.Fatal("changing the order under way needs confirmation")
 					}
 				}
+			} else if gs.lineReport == brigReturns {
+				click(0)
 			} else if gs.paused && gs.lineReport != lineSearch && gs.lineReport != lineLoss {
 				break
 			}
