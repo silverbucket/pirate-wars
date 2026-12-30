@@ -2,10 +2,10 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
 
 ## Round 1 · The original voyage
 
@@ -222,3 +222,45 @@ After the pirate took the rum, the crew named the eleven bundles of timber that 
 ![Silver Sound after paying the toll with rum.](freight-council/r6-freight-extra-cancelled.webp)
 
 The build, full suite, five long voyages, twelve new careers and 21 desktop captures passed. The twelve-chart trial now fails if no paired trip uses the extra space. The double-click check runs once. We kept the restricted brig in the optional long trial to separate hold capacity from hull speed.
+
+**Astra · 9/10.** Astra chose cash and indigo at Saint Orla. The crew forgot the advice as soon as the captain took the cash. Astra also spotted a green sailing order for a blocked first destination and an old receipt surviving the loss of the ship.
+
+**Opus · 8.5/10.** Opus found the crew recommending a sale and immediate repurchase of the same good in 28 of 83 highlighted alternatives. Keeping the original cargo and buying only the difference looked better in 22 of those cases. A close contest with another cargo could also trigger an unwarranted warning about a small price drop.
+
+## Round 7 · Keep the indigo or sell it?
+
+On chart 10 at Cape Finch we have three bales of indigo. Before the fix the crew wanted to sell them for 30g and buy six for 78g. That would cost us 48g. Buying three more would cost just 42g.
+
+![Before the change the crew advised selling indigo to buy more indigo.](freight-council/r6-freight-extra-cape.webp)
+
+At `7a00b5d7`, the crew checks for a different cargo. With no better alternative in sight, they favour keeping the three bales for Blackwater. We can still buy more at the market.
+
+![The captain can keep the three bales aboard or take 30g.](freight-council/r7-freight-extra-cape.webp)
+
+The replay deliberately took every paired offer across twelve charts. Of 216 decisions, 60 highlighted a replacement. None proposed buying back the same goods. The regression test also failed with the exclusion removed and passed with it restored. These counts describe the scripted choices. A captain following the crew would take far fewer pairs.
+
+At Port Indigo, two different voyages offer similar earnings per day. The crew shows both estimates and leaves the decision open. A warning about a small drop in price now requires a gain of at most 20% of the cash bid.
+
+![Carry cloth to Gull Point or take timber elsewhere.](freight-council/r7-freight-extra-close.webp)
+
+### Take the cash at Saint Orla
+
+Try the [Saint Orla checkpoint](brig-orla.sav) with `go run . -trial docs/plan/evidence/brig-orla.sav`. Press **Enter** to dock. The crew suggests selling six cases of medicine for 39g and moving on to indigo. The first cargo has already sold for 72g.
+
+![The crew names the cargo, the purchase price and the port.](freight-council/r7-freight-extra-orla.webp)
+
+Press **C**. The first voyage lost 57g before upkeep. The crew still remembers the next buyer. Press **M** to see five bales selected for 62g. You can change the quantity, back out or press **B** to buy.
+
+![The receipt keeps the Port Ember lead and the wage reserve in view.](freight-council/r7-freight-extra-receipt.webp)
+
+![The five bales are selected before the captain spends anything.](freight-council/r6-freight-extra-indigo.webp)
+
+After buying, press **D**, **↓** twice to Port Ember and **Enter** to mark it. Press **Esc** twice to leave the dock, **N** to start the course and **Space** if paused. At Port Ember, press **Enter**, **M**, **↑**, **A**, **V**. This replay used only game controls. It took 84 ticks and the merchant paid 135g. The crew leaves the destination and purchase to the captain.
+
+### A closed port and a lost ship
+
+In a staged diversion before selling the first cargo, Cape Finch turned hostile. The crew now explains the refusal and points to **M** for a local sale. Sailing has lost its green highlight.
+
+![The crew explains why we cannot dock and how to sell locally.](freight-council/r7-freight-extra-blocked.webp)
+
+In another replay, a pirate took the rum and the captain lost the ship before docking. The log retained the news about the eleven bundles of timber. The replacement sloop arrived without the timber or the old receipt. The build, full suite, five long comparisons, twelve new careers, replay checks and 25 desktop captures passed.

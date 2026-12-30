@@ -1,6 +1,6 @@
 # Two buyers for one voyage
 
-**ES-4 · Playable on 30 December 2026 at `1d31f9af`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
+**ES-4 · Playable on 30 December 2026 at `7a00b5d7`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
 
 ## Try the run in about two minutes
 
@@ -44,6 +44,10 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ![The local buyer pays for both loads.](freight-council/r3-freight-9-local.webp)
 
+### Follow a replacement cargo
+
+Run `go run . -trial docs/plan/evidence/brig-orla.sav` to try the [Saint Orla checkpoint](brig-orla.sav). Press **Enter**, **C**, **M**. Check that five bales of indigo are selected for 62g and the purchase still needs your order. The [round seven replay](freight-council.md#take-the-cash-at-saint-orla) follows the brig to Port Ember using only the keyboard.
+
 ## What would improve the next pass?
 
 * Which order did you choose before looking at these instructions? What did you expect it to cost, and did you expect to sail right away?
@@ -71,7 +75,7 @@ On twelve new charts, the script earned at least 180g, bought a brig and sold th
 
 ## Implementation and verification
 
-The crew checks reported stock at the five nearest ports against the local price curve, hold space, spendable gold and rescue debt. It skips ports where the flagship cannot berth, closed ports, stale quotes, food, ammunition and goods already aboard. It chooses the best direct return per day, then considers a different good for another buyer after that first stop. It ranks the extra profit per extra day and highlights an order only when the projected daily return beats the alternative by more than 20%. At the first stop the crew checks what else we could buy after selling here. If another cargo would earn over 20% more per day than sailing on, they name the cargo, purchase price and destination. Otherwise a gain of up to 20% of the local cash offer leaves both orders neutral on a viable, provisioned crossing with a current report. A competing tavern offer keeps both options open with a warning. The navigator holds wind and crew performance steady for estimates. The second port can receive fresh news, and rivals may arrive first. The captain can always trade through the market.
+The crew checks reported stock at the five nearest ports against the local price curve, hold space, spendable gold and rescue debt. It skips ports where the flagship cannot berth, closed ports, stale quotes, food, ammunition and goods already aboard. It chooses the best direct return per day, then considers a different good for another buyer after that first stop. It ranks the extra profit per extra day and highlights an order only when the projected daily return beats the alternative by more than 20%. At the first stop the crew checks what else we could buy after selling here. The crew excludes the goods we would be selling. If another cargo would earn over 20% more per day than sailing on, they name the cargo, purchase price and destination. Otherwise a gain of up to 20% of the local cash offer leaves both orders neutral on a viable, provisioned crossing with a current report. A competing tavern offer keeps both options open with a warning. The navigator holds wind and crew performance steady for estimates. The second port can receive fresh news, and rivals may arrive first. The captain can always trade through the market.
 
 The optional Coasting save field records both lots, their report dates, the starting purse and the first payment. The optional FreightNotice carries an explanation of a cancelled delivery through a reload at sea. Old saves have no active run. Saves contain no extra cargo or entitlement to payment. Ship loss ends the plan. No price, hold or wage rule changed.
 
