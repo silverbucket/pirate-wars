@@ -293,7 +293,7 @@ func (gs *GameState) tradeAdvice(job courierJob) string {
 	if !gs.quoted(r) {
 		return "No recent prices."
 	}
-	tip, ok := gs.bestLot(*origin.Market(), r, 1)
+	tip, ok := gs.bestLot(origin.Market(), r, 1)
 	if !ok || tip.bid <= tip.cost {
 		return ""
 	}

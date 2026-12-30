@@ -37,7 +37,7 @@ func TestFirstCrateRaceToBuyer(t *testing.T) {
 	r.market.SetStock(cloth, 12, gs.economyCfg)
 	r.incoming[cloth] = shipmentReport{name: "Anne", amount: 8}
 	before, market := gs.hold, *gs.dockTown.Market()
-	tip, ok := gs.bestLot(*gs.dockTown.Market(), *r, 5)
+	tip, ok := gs.bestLot(gs.dockTown.Market(), *r, 5)
 	if !ok || tip != (freightTip{good: cloth, cost: 15, bid: 37, rivalBid: 27}) {
 		t.Fatalf("wrong prices for five cloth: %+v", tip)
 	}

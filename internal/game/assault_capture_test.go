@@ -40,6 +40,15 @@ func shoreShots(dir string) []shotSpec {
 		}
 	}
 	return []shotSpec{
+		{name: "shore-silent", setup: run(firstLanding+3, map[int]string{31: "Q", 40: "Q"})},
+		{name: "shore-loaded", setup: run(96, map[int]string{31: "Q", 40: "Q"})},
+		{name: "shore-garrison", setup: func(gs *GameState) {
+			run(96, map[int]string{0: "N", 30: "E", 39: "E"})(gs)
+			press(gs, "Enter", "M")
+			card := marketCard(1)
+			gs.tap(card.Min.X+20, card.Min.Y+20)
+		}},
+		{name: "shore-lastgun", setup: run(lastLanding, map[int]string{firstLanding: "east", 96: "E"})},
 		{name: "shore-opening", setup: run(0, nil)},
 		{name: "shore-attack", setup: run(34, nil)},
 		{name: "shore-confirm", setup: func(gs *GameState) { run(34, nil)(gs); press(gs, "Q") }},

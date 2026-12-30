@@ -151,6 +151,73 @@ func TestShoreAttack(t *testing.T) {
 	}
 }
 
+func TestShoreRelief(t *testing.T) {
+	gs := shoreTrial(t)
+	press(gs, "N")
+	untilLanding(t, gs, 30)
+	press(gs, "E", "E")
+	untilLanding(t, gs, 39)
+	press(gs, "E")
+	untilLanding(t, gs, 96)
+	reloadBlockade(t, gs)
+	m := gs.markedPort().Market()
+	const ammo = economy.GoodPowder
+	if m.Stock(ammo) != 2 {
+		t.Fatal("the merchant should have delivered two crates")
+	}
+	gold := gs.hold.Gold
+	press(gs, "Enter", "M", "Down", "A", "B")
+	if gs.dockPage != dockPageMerchant || gs.hold.Gold != gold || m.Stock(ammo) != 2 {
+		t.Fatal("the captain bought the relief shipment", m.Stock(ammo), gs.hold.Gold)
+	}
+	press(gs, "Escape", "Escape")
+	untilLanding(t, gs, lastLanding)
+	if !gs.siege.batteryVolley(1) || m.Stock(ammo) != 0 || gs.siege.Award != 3 {
+		t.Fatal("the second landing should cost England a boat", gs.siege)
+	}
+}
+
+func TestShoreBoatReserve(t *testing.T) {
+	gs := harbourStart(t, false)
+	port := gs.offshorePort()
+	m := port.Market()
+	const ammo = economy.GoodPowder
+	gs.siege = portSiege{Port: port.GetID(), Deadline: lastLanding, Supplied: 1, Assault: shoreAssault{Active: true, Side: "French"}}
+	for gs.clock.CurrentTick() < firstLanding {
+		gs.clock.Tick()
+	}
+	gs.hold.Gold = 200
+	m.SetStock(ammo, 5, gs.economyCfg)
+	m.SetStock(economy.GoodRum, 5, gs.economyCfg)
+	press(gs, "Enter")
+	if !gs.orderBoat.Buy {
+		press(gs, "B")
+	}
+	press(gs, "2", "A", "L", "1")
+	if gs.orderBoat.load()[ammo] != 3 || m.Stock(ammo) != 5 {
+		t.Fatal("the merchant should offer only the surplus", gs.orderBoat)
+	}
+	press(gs, "Enter")
+	if !gs.boatAway() {
+		t.Fatal("the mixed order did not sail")
+	}
+	// Another buyer takes two crates during the crossing. Only
+	// the captain’s original delivery remains for sale.
+	m.SetStock(ammo, 3, gs.economyCfg)
+	for i := 0; i < 60 && gs.boatAway() && !gs.crossing.Returning; i++ {
+		sailTick(gs)
+	}
+	if m.Stock(ammo) != 2 || gs.siege.Supplied != 0 || m.Stock(economy.GoodRum) != 0 {
+		t.Fatal("mixed order took reserved powder or lost its other cargo", gs.siege)
+	}
+	for gs.clock.CurrentTick() < lastLanding {
+		gs.clock.Tick()
+	}
+	if n, _, _ := gs.quoteBuy(m, ammo, -1); n != 2 {
+		t.Fatal("reservation outlasted the landing", n)
+	}
+}
+
 func TestShoreSupply(t *testing.T) {
 	for _, amount := range []int{1, 6} {
 		gs := shoreTrial(t)

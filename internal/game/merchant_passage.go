@@ -43,6 +43,9 @@ func (gs *GameState) merchantPassageRow(summary string, buyStyle buttonStyle) ov
 	}
 	good := economy.AllGoods[gs.merchantSel]
 	n, cost, _ := gs.previewBuyTrade(gs.dockTown.Market(), good)
+	if n == 0 && gs.siegeDelivery(gs.dockTown.Market(), good) {
+		return row
+	}
 	switch {
 	case p.obstacle != "":
 		row.text = p.obstacle + " Press B to buy without sailing."

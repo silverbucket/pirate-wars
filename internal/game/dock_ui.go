@@ -46,17 +46,16 @@ func (gs *GameState) tradeBatchSize() int {
 	return gs.merchantQty
 }
 
-func (gs *GameState) buyUnitsFor(market *economy.TownMarket, good economy.Good, qty int) int {
-	if qty < 0 {
-		qty = gs.hold.Cargo.Fits(good)
+// The east battery keeps the relief ship's shot until the final landing.
+// A captain can still reclaim personal deliveries and forfeit their credit.
+// Leave physical stock intact for pricing and the gunners at the bell.
+func (gs *GameState) stockForSale(m *economy.TownMarket, g economy.Good) int {
+	stock := m.Stock(g)
+	if gs.siegeDelivery(m, g) && gs.clock.CurrentTick() >= firstLanding {
+		personal := min(stock, max(0, gs.siege.Supplied))
+		return stock - min(eastVolley, stock-personal)
 	}
-	if qty <= 0 {
-		return 0
-	}
-	if stock := market.Stock(good); qty > stock {
-		qty = stock
-	}
-	return qty
+	return stock
 }
 
 func (gs *GameState) sellUnitsFor(good economy.Good, qty int) int {
@@ -92,19 +91,24 @@ func (gs *GameState) quoteBuy(market *economy.TownMarket, good economy.Good, qty
 	if market == nil {
 		return 0, 0, "No merchant available."
 	}
-	stock := market.Stock(good)
+	available := gs.stockForSale(market, good)
 	free := gs.hold.Cargo.Fits(good)
 	unitPrice := market.BuyPrice(good)
 	switch {
-	case stock <= 0:
+	case market.Stock(good) <= 0:
 		return 0, 0, fmt.Sprintf("This port has no %s in stock.", good)
+	case available == 0:
+		return 0, 0, "The east battery has claimed the relief shipment."
 	case free <= 0:
 		return 0, 0, fmt.Sprintf("There is no room for more %s.", good)
 	}
 	if reason := gs.purchaseReason(unitPrice); reason != "" {
 		return 0, 0, reason
 	}
-	want := gs.buyUnitsFor(market, good, qty)
+	if qty < 0 {
+		qty = free
+	}
+	want := min(available, qty)
 	if want <= 0 {
 		return 0, 0, ""
 	}
