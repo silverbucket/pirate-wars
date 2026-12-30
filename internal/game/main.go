@@ -132,6 +132,7 @@ type GameState struct {
 	letterPassage  passageEstimate
 	dockTown       *town.Town
 	dockPage       dockPage
+	yard           yardVisit
 	tavernRumor    tavern.Rumor
 	buyers         []buyerReport
 	buyerSel       int

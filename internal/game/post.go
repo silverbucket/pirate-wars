@@ -106,13 +106,24 @@ func (gs *GameState) mailGuard() int {
 	if !guardShip(gs.flagship) || gs.company.readyHands() < gs.company.fullWatch() {
 		return 0
 	}
-	for _, p := range gs.prizes {
-		if p.Order == withYou && p.Hands >= p.watch() && p.Vessel.G > 40 {
-			return 2
-		}
+	if gs.hasGuardEscort() {
+		return 2
 	}
 	return 1
 }
+
+func (gs *GameState) hasGuardEscort() bool {
+	for _, p := range gs.prizes {
+		if p.Order == withYou && p.Hands >= p.watch() && p.Vessel.G > 40 {
+			return true
+		}
+	}
+	return false
+}
+
+// The postmaster contributes up to two extra gold toward each watch's
+// provisions on smaller contracts. The total fee never exceeds six.
+func guardFee(j courierJob) int { return min(guardRate, j.reward+2) }
 
 func (gs *GameState) guardPay(j courierJob) int {
 	if j.legacy || j.reward <= 0 {
@@ -122,5 +133,5 @@ func (gs *GameState) guardPay(j courierJob) int {
 	if j.accepted {
 		n = min(n, j.guard)
 	}
-	return n * min(guardRate, j.reward)
+	return n * guardFee(j)
 }

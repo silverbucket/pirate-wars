@@ -190,6 +190,9 @@ func (m *GameState) focusHint() string {
 }
 
 func (m *GameState) focusAction(key string) bool {
+	if m.atTownPage(dockPageBrig) && key == "Enter" && m.menuFocus.Empty() {
+		return false
+	}
 	// At the beach arrows walk and an unfocused Enter carries on talking.
 	if ViewType == world.ViewTypeBeach && (m.beach == nil || len(m.beach.choices()) == 0) {
 		return false
@@ -222,7 +225,7 @@ func (m *GameState) focusAction(key string) bool {
 			if b.rect != beachChoice(0) && b.rect != beachChoice(1) {
 				continue
 			}
-		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
+		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || (b.rect.Overlaps(actionBarRect) && !m.atTownPage(dockPageBrig)) || shortcut == "←" || shortcut == "→" {
 			continue
 		}
 		if b.rect == m.menuFocus {
@@ -249,6 +252,9 @@ func (m *GameState) focusAction(key string) bool {
 		m.menuFocus = image.Rectangle{}
 		chosen.action()
 		m.refreshActionBar()
+		if m.atTownPage(dockPageBrig) {
+			return true // Enter now confirms the selected watch.
+		}
 		// Repeated purchases and cycling a watch order stay on the same control.
 		for _, b := range m.buttons {
 			if (b.enabled || ViewType == world.ViewTypeCreator) && b.rect == chosen.rect && (b.label == chosen.label || ViewType == world.ViewTypeOptions) {
@@ -449,14 +455,7 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	case dockPageFleet:
 		return m.fleetKey(name)
 	case dockPageBrig:
-		if name == "J" {
-			m.sailFromYard()
-			return true
-		}
-		if name == "F" || name == "E" {
-			m.signWatch(name == "E")
-			return true
-		}
+		return m.yardKey(name)
 	case dockPageShipwright:
 		if name == "V" {
 			m.openDockPage(dockPageBrig)

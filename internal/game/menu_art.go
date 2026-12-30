@@ -291,6 +291,9 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 
 // Menu footers only offer travel and commands absent from the current page.
 func (gs *GameState) menuButtons() []button {
+	if gs.atTownPage(dockPageBrig) {
+		return gs.yardButtons()
+	}
 	if gs.atTownPage(dockPageFlags) {
 		return gs.audienceButtons()
 	}

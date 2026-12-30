@@ -976,11 +976,20 @@ func TestMain(m *testing.M) {
 			}
 			runner.shots = []shotSpec{
 				{name: "brig-start", setup: trial("start", "Enter", "S", "V")},
+				{name: "brig-waterfront", setup: func(gs *GameState) {
+					trial("earned", "Enter")(gs)
+					gs.dockFocus = dockPageShipwright
+					gs.refreshActionBar()
+				}},
 				{name: "brig-yard", setup: trial("earned", "Enter", "S")},
-				{name: "brig-offer", setup: trial("earned", "Enter", "S", "V")},
-				{name: "brig-bought", setup: trial("earned", "Enter", "S", "V", "F")},
-				{name: "brig-pair", setup: trial("earned", "Enter", "S", "V", "E")},
-				{name: "brig-letter", setup: trial("earned", "Enter", "S", "V", "E", "Enter", "L")},
+				{name: "brig-offer", setup: trial("earned", "Enter", "V")},
+				{name: "brig-confirm", setup: trial("earned", "Enter", "V", "E")},
+				{name: "brig-bought", setup: trial("earned", "Enter", "V", "F", "Enter")},
+				{name: "brig-pair", setup: func(gs *GameState) {
+					trial("earned", "Enter", "V", "E", "Enter")(gs)
+					gs.order.age += 60 // Let the escort hoist her pennant.
+				}},
+				{name: "brig-letter", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "L")},
 				{name: "brig-demand", setup: trial("challenge", "H")},
 				{name: "brig-response", setup: trial("challenge", "H", "V")},
 			}

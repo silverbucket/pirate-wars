@@ -61,10 +61,14 @@ func (n *Npc) AnswerDemand(hands int) {
 	}
 }
 
-// RefuseShip leaves the cargo aboard even when the attacking hold is full.
-func (n *Npc) RefuseShip() {
-	if n.response == NoDemand {
-		n.sparedBy, n.response = 0, ShipRefused
+// AnswerShip leaves the entire manifest aboard for the winning captain.
+func (n *Npc) AnswerShip(yields bool) {
+	if n.response != NoDemand {
+		return
+	}
+	n.sparedBy, n.response = 0, ShipRefused
+	if yields {
+		n.response = Yielded
 	}
 }
 

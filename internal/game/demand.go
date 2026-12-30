@@ -156,11 +156,11 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.subtext = "The trader keeps the rest. You can’t demand more this trip."
 		row.accentColor = colorGood
 	case ship.Response() == npc.ShipRefused:
-		row.text = "“You’ll have to fight me for her, Captain.”"
+		row.text = "Keep her afloat if you want to take command."
 		row.subtext = gs.battleReason(ship)
 		if row.subtext == "" {
 			row.height = 104
-			row.subtext = "Force a surrender or board her. If she sinks, you lose the ship."
+			row.subtext = "Board her or force her captain to strike the colours."
 			row.detail = fmt.Sprintf("%s. Fighting takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
 			row.buttons = []overlayAction{{label: "Fight (F)", style: btnDanger, do: gs.startBattle}}
 		}
@@ -213,11 +213,10 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		}
 		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
 	default:
-		answer := "They’ll give in"
+		row.text = "Take a share and let her sail on."
 		if ship.TraderHands() >= gs.demandStrength(ship) {
-			answer = "They’ll refuse"
+			row.text = "Be ready to fight for a share of the cargo."
 		}
-		row.text = fmt.Sprintf("%s. They have %d hands to your %d", answer, ship.TraderHands(), gs.company.readyHands())
 		flag := ship.GetFlag()
 		effect := "−12 " + flag + " standing"
 		if gs.standing(flag).Score <= -38 {
@@ -226,7 +225,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 				p = gs.towns.GetByID(gs.job.destination)
 			}
 			if p != nil && p.GetFlag() == flag {
-				row.text += ". Could shut " + p.GetName()
+				row.text += " We could lose access to " + p.GetName() + "."
 				row.accentColor = colorWarn
 			}
 		}
@@ -301,10 +300,10 @@ func (gs *GameState) yieldsShip(n *npc.Npc) bool {
 
 func (gs *GameState) shipDemandRow(n *npc.Npc) overlayRow {
 	spec := n.Condition().Specs()
-	text := fmt.Sprintf("Their %s carries %d guns and %d hands.", strings.ToLower(spec.Name), spec.Guns, n.TraderHands())
-	reply := "They’ll fight for her."
+	text := fmt.Sprintf("Take the %s with her cargo aboard.", strings.ToLower(spec.Name))
+	reply := "Board her or force a surrender. The threat alone counts as force."
 	if gs.yieldsShip(n) {
-		reply = "They’ll leave her to us."
+		reply = "They’ll leave us the ship and take to the boats."
 	}
 	reason := gs.takeReason()
 	detail := "If reported, you lose 18 " + n.GetFlag() + " standing and gain 20 infamy."
@@ -314,7 +313,7 @@ func (gs *GameState) shipDemandRow(n *npc.Npc) overlayRow {
 	if gs.pledged(n.GetFlag()) {
 		detail += " This breaks your pledge."
 	}
-	return overlayRow{kind: rowCallout, height: 126, text: text, subtext: reply + " We can keep the ship and her cargo.", detail: detail, icon: shipIcon, buttons: []overlayAction{{label: "Demand ship (V)", style: btnDanger, disabled: reason != "", disabledReason: reason, do: gs.demandShip}}}
+	return overlayRow{kind: rowCallout, height: 106, text: text, subtext: reply, detail: detail, icon: shipIcon, buttons: []overlayAction{{label: "Demand ship (V)", style: btnDanger, disabled: reason != "", disabledReason: reason, do: gs.demandShip}}}
 }
 
 func (gs *GameState) demandShip() {
@@ -325,8 +324,8 @@ func (gs *GameState) demandShip() {
 	yields := gs.yieldsShip(n)
 	gs.reportForce(n)
 	gs.record(logEntry{Event: logEvent("Demanded " + n.GetName() + "’s ship"), Witness: n.GetName()})
+	n.AnswerShip(yields)
 	if !yields {
-		n.RefuseShip()
 		return
 	}
 	name := n.GetName()

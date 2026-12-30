@@ -459,21 +459,24 @@ water where you met.
 
 ### Buying a brig and guarding the mail
 
-At the Shipyard (**S**), press **V**. The shipwright wants 120g for the
-brig. She has twice your sloop’s room and firepower, with space for 40
-crates and 12 guns. Your crew and cargo move aboard. The sloop keeps her
-fittings. Each missing hand costs another 4g. With twelve fit hands you can
-choose either offer.
+Press **V** on the waterfront to meet the shipwright. You can also
+point at the Shipyard and choose **Inspect the brig**. She carries 12 guns
+and has 40 spaces in the hold, twice the room of your sloop. The brig costs
+120g. Your crew and cargo move aboard. The sloop keeps her fittings.
+Each missing hand costs another 4g. With twelve fit hands you have a choice.
 
-* **F** buys the brig and hires four hands for a total of 136g. Your sloop
-  waits at this quay. Return to her with **Y** to sell her or sail her again.
-* **E** spends 168g in all. Sixteen hands sail the brig and eight bring
-  your sloop along. Both crews draw wages.
-* If you’re short and the shipwright has a letter for you, **J** signs for
-  it and sets sail. Press **N** to resume once passing traffic clears.
+* Tap the brig or press **F** to hire four hands and leave your sloop here.
+  The total is 136g. You still own the sloop.
+* Tap the sloop or press **E** to spend 168g in all. Sixteen hands sail
+  the brig and eight bring your sloop along. Both crews eat and draw wages.
+
+**Enter** pays the quoted price. **Esc** lets you reconsider. After paying,
+use **Y** to give orders or sell your old ship. With a helmsman and a letter
+on offer, **J** signs for the letter and sets sail. You can do that even
+before you buy the brig. Press **N** to resume once passing traffic clears.
 
 A captured brig can earn the same living. Take command with **C** in
-**Your ships** and visit the Shipyard with **S**, then **V**. The shipwright
+**Your ships** and press **V** on the waterfront. The shipwright
 can fill your watch or crew a second ship alongside after repairs.
 
 Visit the Post House (**L**) and sign with **J**. A full watch aboard a
@@ -524,7 +527,10 @@ Then give her an order:
 
 Press **Y** at sea or in port to come back to this page. You can only move
 hands and goods, or take command, while she lies alongside. The chart shows
-each ship with the days she has left. All hands draw pay. The galley counts the hands aboard your flagship. Only the hands on your own ship fight and count when you demand cargo.
+each ship with the days she has left. All hands draw pay. The galley feeds all your prize
+crews, including those waiting in port. The separate trading sloop buys
+her own provisions. Only hands on your flagship fight and count when you
+demand cargo.
 If you lose your ship, those sailing with you wait at the port that takes you in.
 
 ### A tavern of your own

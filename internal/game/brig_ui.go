@@ -1,0 +1,267 @@
+package game
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"math"
+
+	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/ship"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// A quote is only a preview. Leave the quay or change the order and
+// nothing moves until the captain signs for the displayed amount.
+type yardVisit struct {
+	choice, receipt, other string
+	raised                 int
+}
+
+func (gs *GameState) yardKey(key string) bool {
+	y := &gs.yard
+	switch key {
+	case "F", "E":
+		if y.receipt == "" && gs.quoteWatch(key == "E").reason == "" {
+			y.choice = key
+		}
+	case "Enter":
+		if y.choice != "" {
+			gs.signWatch(y.choice == "E")
+		} else if y.receipt != "" {
+			gs.openDockPage(dockPageMenu)
+		}
+	case "Escape":
+		if y.choice != "" {
+			y.choice = ""
+		} else {
+			gs.openDockPage(dockPageMenu)
+		}
+	case "J":
+		gs.sailFromYard()
+	case "Y":
+		if y.receipt == "" {
+			y.choice = ""
+			return false
+		}
+		p := gs.prizeByID(y.other)
+		gs.openDockPage(dockPageMenu)
+		if p != nil {
+			gs.openShips(p)
+		} else {
+			gs.openFirstShip()
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+func (gs *GameState) yardButtons() []button {
+	var out []button
+	add := func(r image.Rectangle, label, key, why string, style buttonStyle) {
+		out = append(out, button{rect: r, label: label + " (" + key + ")", style: style, enabled: why == "", disabledReason: why, action: func() { gs.yardKey(key) }})
+	}
+	y := gs.yard
+	back := "Back to town"
+	if y.receipt == "" {
+		for i, key := range []string{"F", "E"} {
+			q := gs.quoteWatch(i == 1)
+			label := "Fill my watch"
+			if q.buy {
+				label = "Sail the brig alone"
+			}
+			if i == 1 {
+				label = "Crew both ships"
+			}
+			if i == 1 && !q.buy && q.escort == nil {
+				continue
+			}
+			if q.cost > 0 {
+				label += fmt.Sprintf(" for %dg", q.cost)
+			}
+			style := btnPrimary
+			if key == y.choice {
+				style = btnSuccess
+			}
+			add(image.Rect(94+740*i, 595, 446+740*i, 647), label, key, q.reason, style)
+		}
+	} else if len(gs.prizes) > 0 {
+		add(image.Rect(900, 595, 1190, 647), "Give fleet orders", "Y", "", btnInfo)
+	}
+	if y.choice != "" {
+		back = "Reconsider"
+		q := gs.quoteWatch(y.choice == "E")
+		label := fmt.Sprintf("Pay %dg", q.cost)
+		if q.cost == 0 {
+			label = "Give the order"
+		}
+		add(image.Rect(768, 716, 1046, 772), label, "Enter", q.reason, btnSuccess)
+	} else if gs.yardLetter() {
+		label := fmt.Sprintf("Sail to %s for %dg", gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayout(gs.job))
+		add(image.Rect(685, 716, 1046, 772), label, "J", "", btnSuccess)
+	}
+	add(image.Rect(1060, 716, 1250, 772), back, "Escape", "", btnGhost)
+	return out
+}
+
+func (gs *GameState) yardSpeech() string {
+	y := gs.yard
+	if y.receipt != "" {
+		return y.receipt
+	}
+	if y.choice != "" {
+		q := gs.quoteWatch(y.choice == "E")
+		msg := fmt.Sprintf("I’ll sign on %s for %dg.", countHands(q.hires), q.hires*handPrice)
+		if q.hires == 0 {
+			msg = "Your crew can manage."
+		}
+		if q.buy {
+			msg = fmt.Sprintf("The brig costs %dg. %s", ship.Brig.Specs().Price, msg)
+			if y.choice == "F" {
+				msg += " Your sloop stays here."
+			}
+		}
+		return fmt.Sprintf("%s You’ll have %dg left. Shall we shake on it?", msg, gs.hold.Gold-q.cost)
+	}
+	if gs.flagship.Hull == ship.Sloop {
+		return fmt.Sprintf("I’ll sell you %s for %dg, Captain. I’ll move your cargo aboard. Will you bring the sloop along?", gs.brigName(), ship.Brig.Specs().Price)
+	}
+	if !guardShip(gs.flagship) {
+		return "The postmaster wants twelve guns in fighting trim. Bring me a brig or a frigate with her guns repaired."
+	}
+	return "The postmaster pays for a full watch. Bring a second ship with her own watch and he’ll pay twice for the guard."
+}
+
+func (gs *GameState) drawYard(dst *ebiten.Image) {
+	y := gs.yard
+	dst.DrawImage(menuImage("quay.jpg"), nil)
+	bob := func(t float64) float64 {
+		if gs.settings.ReducedMotion {
+			return 0
+		}
+		return 3 * math.Sin(float64(gs.order.age)/44+t)
+	}
+	done := y.receipt != ""
+	flag, name := gs.flagship, gs.flagshipLabel()
+	other := gs.quoteWatch(true).escort
+	buy := flag.Hull == ship.Sloop
+	if buy {
+		other = &prizeShip{Name: gs.flagshipLabel(), Vessel: gs.flagship, Capstan: gs.company.Capstan}
+		flag, name = ship.New(ship.Brig), gs.brigName()
+	} else if done && y.other != "" {
+		other = gs.prizeByID(y.other)
+	}
+	drawShip(dst, "quay-flagship.png", 77, 80+bob(0), 372)
+	if other != nil {
+		sprite := "quay-sloop.png"
+		if other.Vessel.Hull != ship.Sloop {
+			sprite = "quay-flagship.png"
+		}
+		drawShip(dst, sprite, 855, 152+bob(2), 292)
+		if !buy && other.Order == withYou && other.Vessel.Hull == ship.Sloop {
+			up := float32(1)
+			if done && !gs.settings.ReducedMotion {
+				up = min(1, float32(gs.order.age-y.raised)/42)
+			}
+			if up > 0 {
+				drawPennant(dst, 1001, 156+float32(bob(2)), 54*up)
+			}
+		}
+	}
+	for i := range 44 {
+		fillRect(dst, image.Rect(0, 2*i, 1280, 2*i+2), nrgba(4, 17, 22, uint8(220-5*i)))
+	}
+	drawTextFace(dst, "The shipwright at "+gs.dockTown.GetName(), 32, 12, menuHeadingSmall, colorText)
+	drawTextRight(dst, fmt.Sprintf("You have %dg and %s.", gs.hold.Gold, countHands(gs.galleyHands())), 1248, 22, gfx.FaceTitle(), menuGold)
+	// The shipwright speaks between the two hulls, away from their rigging.
+	lines := wrapTextPixels(gs.yardSpeech(), 318, gfx.FaceStory())
+	r := image.Rect(459, 104, 821, 132+25*len(lines))
+	fillRoundedRect(dst, r.Add(image.Pt(1, 4)), 10, nrgba(0, 0, 0, 100))
+	fillRoundedRect(dst, r, 10, nrgba(250, 234, 201, 250))
+	for i, line := range lines {
+		drawTextCentered(dst, line, 640, 118+25*i, gfx.FaceStory(), menuInk)
+	}
+	paintCell(dst, cutSheet("coast-m.jpg"), 79, 494, 376, 292, 1, 1)
+	for i, key := range []string{"F", "E"} {
+		x := 270 + 740*i
+		title := name
+		spec := flag.Specs()
+		watch := gs.company.fullWatch()
+		hold := gs.hold.Cargo.Capacity()
+		if buy {
+			watch, hold = spec.MinimumHands, spec.Hold
+		}
+		if i == 1 {
+			if other == nil {
+				continue
+			}
+			title, spec, watch, hold = other.Name, other.Vessel.Specs(), other.watch(), other.hold()
+		}
+		if title != spec.Name {
+			title += " · " + spec.Name
+		}
+		q := gs.quoteWatch(i == 1)
+		edge := color.Color(colorBrassDim)
+		if y.choice == key {
+			edge = menuGold
+		}
+		drawCard(dst, image.Rect(x-223, 454, x+223, 586), 8, nrgba(5, 23, 30, 236), edge)
+		drawTextCentered(dst, title, x, 461, menuHeadingSmall, menuGold)
+		drawTextCentered(dst, fmt.Sprintf("%d guns   ·   %d spaces   ·   %d for full sail", spec.Guns, hold, watch), x, 503, gfx.FaceHeading(), colorText)
+		line := fmt.Sprintf("Hire %s for %dg. Wages will be %dg.", countHands(q.hires), q.hires*handPrice, q.wages)
+		if q.hires == 0 {
+			line = fmt.Sprintf("No new hands needed. Wages will be %dg.", q.wages)
+		}
+		if q.reason != "" {
+			line = q.reason
+		}
+		if done {
+			line = fmt.Sprintf("%s sail with you on your flagship.", countHands(gs.company.readyHands()))
+			if i == 1 {
+				line = fmt.Sprintf("%s follow in your wake.", countHands(other.Hands))
+				if other.Order == berthed {
+					line = "She’ll wait here until you return."
+				}
+			}
+		}
+		for j, s := range wrapTextPixels(line, 412, gfx.FaceMedium()) {
+			drawTextCentered(dst, s, x, 532+j*19, gfx.FaceMedium(), colorText)
+		}
+	}
+	fillRect(dst, image.Rect(0, 660, 1280, 800), nrgba(18, 12, 8, 251))
+	drawDivider(dst, 0, 1280, 660, colorBrass)
+	line := fmt.Sprintf("A full watch earns up to %dg extra per ship on the next letter.", guardRate)
+	if gs.job.destination != "" {
+		port := gs.towns.GetByID(gs.job.destination).GetName()
+		pay := gs.letterPayout(gs.job)
+		line = fmt.Sprintf("The postmaster offers %dg for a letter to %s.", pay, port)
+		if gs.job.accepted {
+			line = fmt.Sprintf("You’ve signed for %s. New hands can guard the next letter.", port)
+		} else if buy {
+			fee := guardFee(gs.job)
+			line = fmt.Sprintf("The letter to %s pays %dg in your sloop, %dg with the brig or %dg with both ships.", port, pay, pay+fee, pay+2*fee)
+			if gs.hasGuardEscort() {
+				line = fmt.Sprintf("Your escort can already guard the brig. Either purchase earns %dg on the letter to %s.", pay+2*fee, port)
+			}
+		} else if fee := gs.guardPay(gs.job); fee > 0 {
+			line = fmt.Sprintf("Keep your watch to %s and you’ll earn %dg, including %dg for guarding the mail.", port, pay, fee)
+		}
+	}
+	drawTextCentered(dst, line, 640, 674, gfx.FaceTitle(), menuGold)
+	note := "At sea, hail a brig with H and demand her with V."
+	if y.choice != "" {
+		q := gs.quoteWatch(y.choice == "E")
+		note = fmt.Sprintf("Food will last %s. Keep %dg for payday.", foodDays(gs.mealsFor(gs.galleyHands()+q.hires)), q.wages)
+	} else if done || !buy {
+		note = fmt.Sprintf("Food lasts %s. You owe %dg on payday.", foodDays(gs.mealsLeft()), gs.payDue())
+	}
+	drawTextFace(dst, note, 31, 734, gfx.FaceHeading(), colorText)
+	for _, b := range gs.buttons {
+		gs.drawMenuButton(dst, b)
+		if b.rect == gs.menuFocus {
+			strokeRect(dst, b.rect.Inset(-2), menuGold)
+		}
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,8 +29,22 @@ func yardCaptain(t *testing.T, gold int) *GameState {
 	if gs.dockTown == nil || gs.dockPage != dockPageBrig {
 		t.Fatalf("missed the yard %d", gs.dockPage)
 	}
-	checkChoiceLayout(t, gs, gs.brigScreen())
+	checkYard(t, gs)
 	return gs
+}
+
+func checkYard(t *testing.T, gs *GameState) {
+	t.Helper()
+	for i, b := range gs.buttons {
+		if b.rect.Min.X < 0 || b.rect.Min.Y < 0 || b.rect.Max.X > 1280 || b.rect.Max.Y > 800 || b.action == nil {
+			t.Fatalf("unreachable yard order %s", b.label)
+		}
+		for _, other := range gs.buttons[:i] {
+			if b.rect.Overlaps(other.rect) {
+				t.Fatalf("overlap %s and %s", b.label, other.label)
+			}
+		}
+	}
 }
 
 func TestBrigPurchase(t *testing.T) {
@@ -45,12 +60,11 @@ func TestBrigPurchase(t *testing.T) {
 	}
 	gs.hold.Gold++
 	gs.refreshActionBar()
-	for _, b := range gs.buttons {
-		if strings.HasPrefix(b.label, "Buy the brig") {
-			gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
-			break
-		}
+	touch(t, gs, "Sail the brig alone")
+	if gs.flagship != original {
+		t.Fatal("spent gold before confirmation")
 	}
+	touch(t, gs, "Pay 136g")
 	if gs.flagship != ship.New(ship.Brig) || gs.company.readyHands() != 16 || gs.hold.Gold != 8 || gs.payDue() != 8 || gs.hold.Cargo.FreeSpace() != 20 || gs.hold.Cargo.Stolen(economy.GoodRum) != 8 || len(gs.prizes) != 1 {
 		t.Fatalf("wrong sale %v %dg %d hands", gs.flagship, gs.hold.Gold, gs.company.Hands)
 	}
@@ -60,16 +74,55 @@ func TestBrigPurchase(t *testing.T) {
 	}
 	gs.signWatch(false)
 	reload(t, gs)
-	press(gs, "C", "C")
+	press(gs, "Y", "C", "C")
 	if gs.hold.Gold != 8 || gs.hold.Cargo.Total() != 20 || gs.flagship.Hull != ship.Brig {
 		t.Fatal("second swap changed the deal")
+	}
+}
+
+func TestBrigQuayOrders(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/brig-earned.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "V")
+	gs.tap(238, 320)
+	if gs.yard.choice != "F" {
+		t.Fatal("tapping the brig should quote just her watch")
+	}
+	press(gs, "Escape")
+	if gs.yard.choice != "" || gs.hold.Gold != 209 {
+		t.Fatal("reconsidering a quote should leave the purse alone")
+	}
+	gs.tap(990, 292)
+	checkYard(t, gs)
+	touch(t, gs, "Pay 168g")
+	if gs.company.readyHands() != 16 || len(gs.prizes) != 1 || gs.prizes[0].Hands != 8 || gs.yard.receipt == "" {
+		t.Fatal("the shipwright did not crew both vessels")
+	}
+	touch(t, gs, "Sail to Cape Finch")
+	if !gs.job.accepted || gs.job.guard != 2 || !gs.course.Active || gs.paused {
+		t.Fatal("both watches should be underway with the letter")
+	}
+}
+
+func TestBrigKeyboardConfirmation(t *testing.T) {
+	gs := yardCaptain(t, 180)
+	press(gs, "Right", "Right", "Enter")
+	if gs.yard.choice != "E" || gs.hold.Gold != 180 {
+		t.Fatal("arrows should preview the escort order")
+	}
+	press(gs, "Enter")
+	if gs.mailGuard() != 2 || gs.hold.Gold != 12 {
+		t.Fatal("Enter should confirm the preview")
 	}
 }
 
 func TestBrigSpareHands(t *testing.T) {
 	gs := yardCaptain(t, 148)
 	gs.company.Hands = 20
-	press(gs, "E")
+	press(gs, "E", "Enter")
 	if gs.hold.Gold != 12 || gs.company.readyHands() != 16 || gs.company.Hands != 24 || gs.mailGuard() != 2 {
 		t.Fatal("the shipwright should move four spare hands and hire four more")
 	}
@@ -77,13 +130,16 @@ func TestBrigSpareHands(t *testing.T) {
 }
 
 func TestGuardDelivery(t *testing.T) {
+	if guardFee(courierJob{reward: 2}) != 4 || guardFee(courierJob{reward: 9}) != 6 {
+		t.Fatal("the food allowance should help short routes without exceeding the guard cap")
+	}
 	gs := yardCaptain(t, 180)
-	press(gs, "E", "Enter")
+	press(gs, "E", "Enter", "Escape")
 	if gs.company.readyHands() != 16 || len(gs.prizes) != 1 || gs.prizes[0].Hands != 8 || gs.payDue() != 12 || gs.hold.Gold != 12 || gs.mailGuard() != 2 {
 		t.Fatal("wrong watches")
 	}
 	base := gs.job.reward + gs.job.bonus
-	fee := min(6, gs.job.reward)
+	fee := guardFee(gs.job)
 	press(gs, "J")
 	if !gs.job.accepted || gs.letterPayout(gs.job) != base+fee*2 {
 		t.Fatalf("offer did not include both watches: %+v", gs.job)
@@ -184,7 +240,7 @@ func TestShipDemand(t *testing.T) {
 
 func TestShipDemandOverwhelmingForce(t *testing.T) {
 	gs := yardCaptain(t, 250)
-	press(gs, "F", "Enter")
+	press(gs, "F", "Enter", "Escape")
 	gs.closeDock()
 	raidTarget(t, gs, ship.Sloop)
 	gs.company.Hands = 27
@@ -217,7 +273,7 @@ func TestBrigFreight(t *testing.T) {
 	sailToBrig(t, gs, 195, 5)
 	gs.closeDock()
 	gs.paused = true
-	if err := gs.saveVoyage(filepath.Join(dir, "brig-earned.sav")); err != nil {
+	if err := gs.saveVoyage(filepath.Join(dir, "brig-freight.sav")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -233,7 +289,7 @@ func openingFreight(t *testing.T, seed uint64) *GameState {
 func sailToBrig(t *testing.T, gs *GameState, savings, reward int) {
 	press(gs, "Enter", "S", "V")
 	t.Logf("Opening at %s for %dg to %s", gs.dockTown.GetName(), gs.letterPayout(gs.job), gs.towns.GetByID(gs.job.destination).GetName())
-	checkChoiceLayout(t, gs, gs.brigScreen())
+	checkYard(t, gs)
 	press(gs, "J")
 	for i := 0; i < 3000 && gs.adjacentDockTown() != gs.markedPort(); i++ {
 		if !gs.course.Active && len(gs.course.Points) > 0 && i%8 == 0 {
@@ -250,14 +306,19 @@ func sailToBrig(t *testing.T, gs *GameState, savings, reward int) {
 		if gs.spendableGold() > gs.repairCost() {
 			gs.repairHull()
 		}
-		for gs.stores.Food < 4 && gs.spendableGold() >= foodPrice {
-			gs.buyFood()
+		if gs.rations() < 4 {
+			gs.merchantQty = 4 - gs.rations()
+			gs.buyGoodAtDock(economy.GoodProvisions)
 		}
 		if gs.hold.Gold >= savings && gs.job.reward >= reward {
-			t.Logf("Funded at %s after %d legs in %d ticks with %dg, %d hands and %d food. Letter to %s for %dg", gs.dockTown.GetName(), leg, gs.clock.CurrentTick(), gs.hold.Gold, gs.company.Hands, gs.stores.Food, gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayout(gs.job))
+			t.Logf("Funded at %s after %d legs in %d ticks with %dg, %d hands and %d food. Letter to %s for %dg", gs.dockTown.GetName(), leg, gs.clock.CurrentTick(), gs.hold.Gold, gs.company.Hands, gs.rations(), gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayout(gs.job))
 			return
 		}
+		// Check the plotted route before spending the trading purse.
+		reports := gs.buyers
+		gs.buyers = slices.DeleteFunc(slices.Clone(reports), func(r buyerReport) bool { return len(gs.portRoute(r.id, false)) == 0 })
 		id := trialPurchase(t, gs)
+		gs.buyers = reports
 		t.Logf("From %s sail to %s with %s", gs.dockTown.GetName(), gs.towns.GetByID(id).GetName(), gs.holdList())
 		stop := trialPassage(gs, id)
 		if stop == "blocked" {
@@ -269,9 +330,13 @@ func sailToBrig(t *testing.T, gs *GameState, savings, reward int) {
 		if stop != "" {
 			t.Fatalf("leg %d %dg stopped: %s", leg, gs.hold.Gold, stop)
 		}
-		gs.merchantQty = -1
 		for _, g := range economy.AllGoods {
-			if gs.hold.Cargo.Amount(g) > 0 {
+			n := gs.hold.Cargo.Amount(g)
+			if g == economy.GoodProvisions {
+				n -= max(0, 4-gs.stores.Food)
+			}
+			if n > 0 {
+				gs.merchantQty = n
 				gs.sellGoodAtDock(g)
 			}
 		}
@@ -286,14 +351,12 @@ func TestBrigEarnedPassage(t *testing.T) {
 		if err := gs.openTrial("../../docs/plan/evidence/brig-earned.sav"); err != nil {
 			t.Fatal(err)
 		}
-		press(gs, "Enter")
+		press(gs, "Enter", "V")
 		if choice != "" {
-			press(gs, "S", "V", choice, "Enter")
+			press(gs, choice, "Enter")
 		}
-		press(gs, "L")
-		t.Log(choice, gs.postStop().story, gs.hold.Gold, gs.stores.Food)
-		press(gs, "J", "Escape", "N")
-		if !gs.job.accepted || !gs.course.Active {
+		press(gs, "J")
+		if !gs.job.accepted || !gs.course.Active || gs.paused {
 			t.Fatalf("no course for %q, %q", choice, gs.activeNotice())
 		}
 		for i := 0; i < 3500 && gs.course.Active; i++ {
@@ -303,7 +366,7 @@ func TestBrigEarnedPassage(t *testing.T) {
 				t.Fatalf("stopped %q on screen %d / %v / %s", choice, ViewType, gs.scene.Kind, gs.activeNotice())
 			}
 		}
-		t.Log(gs.activeNotice(), gs.clock.CurrentTick(), gs.hold.Gold, gs.stores.Food)
+		t.Log(gs.activeNotice(), gs.clock.CurrentTick(), gs.hold.Gold, gs.rations())
 		if gs.adjacentDockTown() != gs.markedPort() {
 			t.Fatalf("missed arrival %q", choice)
 		}
@@ -327,7 +390,7 @@ func TestBrigSeries(t *testing.T) {
 		}
 		press(gs, "Enter")
 		if choice != "" {
-			press(gs, "S", "V", choice, "Enter")
+			press(gs, "V", choice, "Enter", "Escape")
 		}
 		sailGuardLetters(t, gs)
 	}
@@ -342,7 +405,7 @@ func TestBrigSample(t *testing.T) {
 		t.Run(fmt.Sprint(i), func(t *testing.T) {
 			gs := openingFreight(t, uint64(i))
 			sailToBrig(t, gs, 180, 0)
-			press(gs, "S", "V", "E", "Enter")
+			press(gs, "V", "E", "Enter", "Escape")
 			if gs.mailGuard() != 2 {
 				t.Fatalf("no pair with %dg left", gs.hold.Gold)
 			}
@@ -379,13 +442,18 @@ func sailGuardLetters(t *testing.T, gs *GameState) {
 		if stop != "" || gs.courierPaid == 0 {
 			t.Fatalf("letter %d to %s interrupted at %dg: %s", i, gs.towns.GetByID(id).GetName(), gs.hold.Gold, stop)
 		}
-		for gs.stores.Food < 4 && gs.spendableGold() >= foodPrice {
-			gs.buyFood()
+		want := gs.rationsFor(2)
+		if i == 12 {
+			want = 4
+		}
+		if gs.rations() < want {
+			gs.merchantQty = want - gs.rations()
+			gs.buyGoodAtDock(economy.GoodProvisions)
 		}
 	}
 	net := gs.hold.Gold - start - gs.stores.Arrears
 	t.Logf("After 12 letters, month %d, net %+dg", gs.month(), net)
-	if net <= 0 || gs.stores.Food != 4 || gs.stores.Arrears > 0 {
+	if net <= 0 || gs.mealsLeft() == 0 || gs.stores.Arrears > 0 {
 		t.Fatal("the mail run could not support the watch")
 	}
 }
@@ -422,6 +490,20 @@ func TestBrigDuelTrial(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	checkBrigSurrender(t, gs)
+}
+
+func TestBrigSavedSurrender(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/brig-surrender.sav"); err != nil {
+		t.Fatal(err)
+	}
+	checkBrigSurrender(t, gs)
+}
+
+func checkBrigSurrender(t *testing.T, gs *GameState) {
+	t.Helper()
 	readScene(gs)
 	press(gs, "4")
 	if len(gs.prizes) != 1 {
@@ -443,9 +525,9 @@ func TestBrigFirstLetter(t *testing.T) {
 		t.Fatal(err)
 	}
 	press(gs, "Enter", "S", "V")
-	checkChoiceLayout(t, gs, gs.brigScreen())
+	checkYard(t, gs)
 	for _, b := range gs.buttons {
-		if strings.HasPrefix(b.label, "Carry letter") {
+		if strings.HasPrefix(b.label, "Sail to") {
 			gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
 			break
 		}
@@ -473,8 +555,8 @@ func TestBrigCapturedWatch(t *testing.T) {
 	if gs.flagship.Hull != ship.Brig || gs.dockPage != dockPageBrig {
 		t.Fatal("missed the captured brig")
 	}
-	checkChoiceLayout(t, gs, gs.brigScreen())
-	press(gs, "F")
+	checkYard(t, gs)
+	press(gs, "F", "Enter")
 	if gs.hold.Gold != 10 || gs.company.readyHands() != 16 || gs.mailGuard() != 1 || len(gs.prizes) != 1 {
 		t.Fatalf("bad watch: %dg and %d ready", gs.hold.Gold, gs.company.readyHands())
 	}

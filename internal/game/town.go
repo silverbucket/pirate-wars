@@ -287,6 +287,8 @@ func (gs *GameState) townKey(key string) bool {
 	}
 	w := gs.waterfront
 	switch key {
+	case "V":
+		gs.openDockPage(dockPageBrig)
 	case "W":
 		gs.meetCollector()
 	case "L", "O":

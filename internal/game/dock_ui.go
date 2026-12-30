@@ -210,7 +210,7 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 	}
 	switch gs.dockPage {
 	case dockPageBrig:
-		return gs.brigScreen()
+		return overlayScreen{title: "The shipwright"}
 	case dockPageHome:
 		return gs.homeScreen()
 	case dockPageFleet:
@@ -389,6 +389,7 @@ func (gs *GameState) buyFineSails() {
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
 	gs.audience = 0
+	gs.yard = yardVisit{}
 	if p == dockPageFlags {
 		gs.dockFocus = p
 	}
