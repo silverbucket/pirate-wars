@@ -147,16 +147,16 @@ func (gs *GameState) envoySpeech(f *front, flag string) (audienceSpeech, bool) {
 	passage := f == &gs.diplomacy.Passage
 	switch {
 	case gs.envoyCover(flag):
-		return audienceSpeech{"Under both flags", "I’ve sent your word to the fleet. If a pirate gives chase, make for either side’s patrols. They’ll defend you from today.", "Spare both sides’ traders until " + when + ". Break your word and both navies withdraw their promise.", anchorIcon}, true
+		return audienceSpeech{"Under both flags", "I’ve sent your word to the fleet. If a pirate gives chase, make for either side’s patrols. They’ll defend you from today.", "If you attack either side’s merchants or demand their cargo before " + when + ", both navies will stop protecting you.", anchorIcon}, true
 	case f.Roll == gs.dockTown.GetID():
 		words := "A girl comes here every morning with her father’s sea chest. She thinks he’ll need dry clothes. Is his name on that list?"
 		if passage {
 			words = "The bell tolls once for every man we’ve lost. Our pilot’s wife is up in the tower now. Have you news of him?"
 		}
-		return audienceSpeech{"The missing crew", words, "Hand the list to the collector. You’ll earn up to 10 standing with each side and can propose peace at +20 with both.", letterIcon}, true
+		return audienceSpeech{"The missing crew", words, "Giving the collector the list raises your standing with each side by up to 10 points. You can propose peace once both scores reach +20.", letterIcon}, true
 	case f.Roll != "":
 		port := gs.towns.GetByID(f.Roll)
-		advice := "Spare both flags’ traders or lose the right to broker peace this war."
+		advice := "If you attack either side’s merchants or demand cargo, the governors will cancel your mission and refuse to let you negotiate peace."
 		if gs.portClosed(port) {
 			advice = "Petition outside the closed port to regain entry. " + advice
 		} else if !gs.canPlotPort() || gs.company.helmsman() == nil {
@@ -172,7 +172,7 @@ func (gs *GameState) envoySpeech(f *front, flag string) (audienceSpeech, bool) {
 		if gs.canMediate() {
 			advice += " You can ask both navies for protection today."
 		} else {
-			advice += " You need +20 with each to broker peace."
+			advice += " Each governor requires at least +20 standing before you can propose peace."
 		}
 		return audienceSpeech{"Word reached home", words + " Both governors will hear you out.", advice, scrollIcon}, true
 	case f.Broken && gs.freeToNegotiate(f) && !f.Proof && !f.Relief:
@@ -185,7 +185,7 @@ func (gs *GameState) envoySpeech(f *front, flag string) (audienceSpeech, bool) {
 		} else if rival == "English" {
 			words = "An English brig went down under our guns. Her crew are prisoners here. The families at " + port.GetName() + " think they drowned."
 		}
-		return audienceSpeech{"Names of the living", words, "Take their names to the Port Office before talks. Spare both flags’ traders on the way. At +20 with both, you can broker peace early.", letterIcon}, true
+		return audienceSpeech{"Names of the living", words, "Take the list to the Port Office at " + port.GetName() + " before " + when + ". If you attack either side’s merchants or demand their cargo, the governors will cancel your mission.", letterIcon}, true
 	}
 	return audienceSpeech{}, false
 }

@@ -106,7 +106,7 @@ func (gs *GameState) standingRows() []overlayRow {
 		here.height = 60
 	}
 	if gs.portProtects(gs.dockTown, gs.player.GetID()) {
-		here.text += fmt.Sprintf(" · Navy protects you within %d tiles", stationLimit)
+		here.text += fmt.Sprintf(" · Patrols can respond within %d tiles", gs.watchLimit(local, gs.player.GetID()))
 	}
 	if title := gs.patentLabel(local); title != "" {
 		here.text += " · " + title

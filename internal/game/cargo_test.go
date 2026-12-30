@@ -23,7 +23,7 @@ func TestCargoAtMerchant(t *testing.T) {
 	n, price, why := gs.previewBuyTrade(m, timber)
 	s := gs.dockOverlayScreen()
 	checkChoiceLayout(t, gs, s)
-	if n != 5 || price != 30 || why != "" || gs.hold != before || *m != stock || gs.hold.Cargo.Fits(economy.GoodSugar) != 10 || !strings.Contains(screenText(s), "fills the hold") {
+	if n != 5 || price != 30 || why != "" || gs.hold != before || *m != stock || gs.hold.Cargo.Fits(economy.GoodSugar) != 10 || !strings.Contains(screenText(s), "5 bundles of timber will fill your hold") {
 		t.Fatalf("wrong preview: %d timber for %dg, %q, hold %+v", n, price, why, gs.hold)
 	}
 	_, buttons := gs.overlayLayout(s)

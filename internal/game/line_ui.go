@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/town"
 	"pirate-wars/internal/window"
@@ -67,6 +68,11 @@ func (gs *GameState) drawLine(dst *ebiten.Image) {
 }
 
 func (gs *GameState) lineReceipt() string {
+	if gs.navy != nil && gs.dockTown != nil && gs.navy.Line.Port == gs.dockTown.GetID() {
+		if missed := gs.missedRelief(); missed != "" {
+			return missed
+		}
+	}
 	p := gs.linePort()
 	if p == nil || p != gs.dockTown {
 		return ""
@@ -76,13 +82,20 @@ func (gs *GameState) lineReceipt() string {
 		if gs.termsAt(p) && p.Market().Stock(l.Good) < reliefLot {
 			return "" // Show the current shortage instead of the earlier award.
 		}
+		f := gs.diplomacy.front(p.GetFlag())
+		if f.Exhibit.Port == l.Port && !f.Exhibit.Seized && f.Exhibit.Tick/economy.TicksPerMonth == l.Month {
+			return fmt.Sprintf("All three crates reached the harbour. The %s will defend us from pirates when the truce begins on %s.", p.GetFlag(), monthStart(f.Next).DayMonth())
+		}
 		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
 	}
 	if l.Sold >= reliefLot {
 		return "Leave your shipment here for the count on " + gs.nextCount() + " to earn relief credit."
 	}
 	if l.Carried > 0 && l.Sold+l.Carried > 0 {
-		return fmt.Sprintf("Sell %d more from our crossing to earn relief credit.", reliefLot-l.Sold)
+		if l.Deadline > 0 {
+			return fmt.Sprintf("Sell %d more from our crossing to earn relief credit.", reliefLot-l.Sold)
+		}
+		return fmt.Sprintf("We still need to sell %s from our crossing before %s to help the harbour.", storesOf(l.Good, reliefLot-l.Sold), monthStart(l.Month+1).DayMonth())
 	}
 	return ""
 }

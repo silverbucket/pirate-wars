@@ -41,7 +41,7 @@ func TestOldLanternTrial(t *testing.T) {
 		p := g.towns.GetByID(id)
 		g.saves.dir = t.TempDir()
 		press(g, "Enter", "M", "Down", "Down", "A")
-		if g.dockPage != dockPageMerchant || !strings.Contains(screenText(g.dockMerchantScreen(p)), "Sell 5 more cloth") {
+		if g.dockPage != dockPageMerchant || !strings.Contains(screenText(g.dockMerchantScreen(p)), "If you sell us 5 bales of cloth today") {
 			t.Fatalf("cannot see final shortage: %s", screenText(g.currentOverlayScreen()))
 		}
 		if sell {

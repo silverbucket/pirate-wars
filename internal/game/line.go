@@ -160,7 +160,8 @@ func (gs *GameState) postLine() {
 func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 	l := s.Line
 	if l == (lineOrders{}) {
-		return tilesApart(home.GetPos(), s.Nav.Position) <= stationLimit
+		// A patrol returning from a treaty escort can outlast the truce.
+		return tilesApart(home.GetPos(), s.Nav.Position) <= treatyLimit
 	}
 	p := gs.towns.GetByID(l.Port)
 	if p == nil || !gs.validTerms(l, p, home.GetFlag()) {
@@ -351,7 +352,7 @@ func (gs *GameState) lineTick() {
 	if l.Hooked {
 		l.Hooked, l.HookOrder = false, false
 		if gs.player.GetSail() == sailing.SailFurled {
-			gs.takeLineCargo(gs.hold.Cargo.Amount(l.Good))
+			gs.takeLineCargo(gs.hold.Cargo.Amount(l.Good), false)
 		} else {
 			l.Torn = min(hookDamage, gs.flagship.S)
 			gs.flagship.S -= l.Torn
@@ -364,7 +365,7 @@ func (gs *GameState) lineTick() {
 			return
 		}
 		if gs.navyRange() > 1 {
-			gs.sailGuard(p, gs.player.GetPos(), false)
+			gs.sailGuard(p, gs.player.GetPos(), false, stationLimit)
 		}
 		if gs.navyRange() == 1 && gs.hold.Cargo.Amount(l.Good) > 0 && gs.flagship.S > 0 && !gs.resting() && gs.months.remaining == 0 {
 			l.Hooked = true
@@ -389,7 +390,7 @@ func (gs *GameState) lineTick() {
 	}
 	if r := gs.runnerInReach(p); r != nil {
 		if tilesApart(n.GetPos(), r.GetPos()) > 1 {
-			gs.sailGuard(p, r.GetPos(), false)
+			gs.sailGuard(p, r.GetPos(), false, stationLimit)
 		} else {
 			l.Seized = r.Confiscate(ship.Brig.Specs().Hold)
 			if gs.navyRange() <= flagRange {
@@ -443,7 +444,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 			l.Inbound = false
 			return false
 		}
-		gs.sailGuard(p, at, false)
+		gs.sailGuard(p, at, false, stationLimit)
 		if !gs.onStation(p) {
 			l.Inbound = false
 			l.DrewOff = true
@@ -496,7 +497,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 	if gs.navyRange() > 1 {
 		l.Inspection = 0
 		if gs.navyRange() <= flagRange {
-			gs.sailGuard(p, at, false)
+			gs.sailGuard(p, at, false, stationLimit)
 			return true
 		}
 		return false
@@ -520,12 +521,12 @@ func (gs *GameState) inspectCargo(cargo int) bool {
 	}
 	l.Inspection--
 	if l.Inspection == 0 || gs.player.GetSail() == sailing.SailFurled {
-		gs.takeLineCargo(cargo)
+		gs.takeLineCargo(cargo, true)
 	}
 	return true
 }
 
-func (gs *GameState) takeLineCargo(cargo int) {
+func (gs *GameState) takeLineCargo(cargo int, inspected bool) {
 	n := gs.navy
 	l := &n.Line
 	l.Yielded = gs.lineRunner() != nil
@@ -536,11 +537,14 @@ func (gs *GameState) takeLineCargo(cargo int) {
 	if gs.player.GetSail() == sailing.SailFurled {
 		cause = "You struck sail."
 	}
-	msg := fmt.Sprintf("%s The %s took %d crates of %s. The channel is open.", cause, n.flag, l.Seized, l.Good)
+	msg := fmt.Sprintf("%s The %s took %s of %s. The channel is open.", cause, n.flag, crates(l.Seized), l.Good)
 	if l.Yielded {
-		msg = fmt.Sprintf("%s The %s took your %d crates. %s can now run for the quay.", cause, n.flag, l.Seized, firstName(gs.lineRunner().GetName()))
+		msg = fmt.Sprintf("%s The %s took your %s. %s can now run for the quay.", cause, n.flag, crates(l.Seized), firstName(gs.lineRunner().GetName()))
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
+	if inspected {
+		msg += gs.inspectionReceipt(*l)
+	}
 	gs.interrupt(Stop{line: lineLoss, Reason: stopHostile, Level: stopPause, Text: msg, logged: true})
 }
 
@@ -579,6 +583,9 @@ func (gs *GameState) creditRunner(p *town.Town) string {
 		return ""
 	}
 	l.Sold, l.Rewarded = reliefLot, true
+	if l.Month == gs.month() {
+		gs.presentAccount(blockadeAccount{Port: l.Port, Tick: gs.clock.CurrentTick(), Crates: l.Sold, Good: l.Good})
+	}
 	flag := p.GetFlag()
 	before := gs.standing(flag).Score
 	gs.changeStanding(flag, 12)

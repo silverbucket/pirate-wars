@@ -51,7 +51,7 @@ func (gs *GameState) localTerms() bool {
 func (gs *GameState) officeOrders() bool {
 	p := gs.dockTown
 	f := gs.diplomacy.front(p.GetFlag())
-	return gs.canCarryRoll() || gs.visitingSpanishCourt() || gs.commission == p.GetFlag() || gs.bounty.Port == p.GetID() ||
+	return f.canEndorse() || gs.canCarryRoll() || gs.visitingSpanishCourt() || gs.commission == p.GetFlag() || gs.bounty.Port == p.GetID() ||
 		f != nil && (f.Roll != "" || f.Mediated || f.Proof || f.Relief || f.Envoy || f.Broken)
 }
 
@@ -103,7 +103,7 @@ func (gs *GameState) settlementSpeech() audienceSpeech {
 			}
 		}
 		return audienceSpeech{"The keys to the fort", "My men have been here since " + careerDate(since).MonthYear() + ". Pay their passage and I’ll hand the keys back to the " + p.FoundingFlag() + " today.",
-			fmt.Sprintf("Your %s standing is %+d. It will decide entry. The port gets two years free of blockades.", p.FoundingFlag(), gs.standing(p.FoundingFlag()).Score), shipIcon}
+			fmt.Sprintf("Your %s standing of %+d will determine whether you can dock here. The agreement prevents another blockade for two years.", p.FoundingFlag(), gs.standing(p.FoundingFlag()).Score), shipIcon}
 	}
 	if p.Market().Stock(gs.navy.Line.Good) >= reliefLot {
 		words := "The stores are full, Captain."
@@ -114,7 +114,7 @@ func (gs *GameState) settlementSpeech() audienceSpeech {
 			"You can sail now. Buying the supplies back could leave the fort short.", anchorIcon}
 	}
 	return audienceSpeech{"Hold the quay", gs.countTerms(p) + " Their captain will also settle for inspectors on our quay.",
-		fmt.Sprintf("Cross the buoys inward with %s and lure the brig back out to stop the count. If we surrender, your %s standing of %+d applies.", gs.navy.Line.Good, gs.navy.flag, gs.standing(gs.navy.flag).Score), anchorIcon}
+		fmt.Sprintf("To stop the count, sail inside the buoys with %s and lure the brig back out. If the fort falls, your %s standing of %+d will determine whether you can dock here.", gs.navy.Line.Good, gs.navy.flag, gs.standing(gs.navy.flag).Score), anchorIcon}
 }
 
 func (gs *GameState) termsRefusal(kind string) string {

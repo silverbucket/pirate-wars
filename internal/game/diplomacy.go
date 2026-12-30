@@ -33,9 +33,11 @@ type front struct {
 	Truce       bool
 	// Evidence stays with the agreement until hostilities reopen.
 	Proof, Relief, Mediated bool
-	Roll                    string `json:",omitempty"` // Receiving port while the prisoner list is aboard.
-	Envoy                   bool   `json:",omitempty"` // Delivered before the first talks.
-	Broken                  bool   `json:",omitempty"` // The governors refuse a second pledge in this war.
+	Roll                    string          `json:",omitempty"` // Receiving port while the prisoner list is aboard.
+	Envoy                   bool            `json:",omitempty"` // Delivered before the first talks.
+	Broken                  bool            `json:",omitempty"` // The governors refuse a second pledge in this war.
+	Receipt                 blockadeAccount `json:",omitzero"`  // Still awaiting the captain's signature.
+	Exhibit                 blockadeAccount `json:",omitzero"`  // The most recent case accepted at talks.
 }
 
 func (d *diplomacy) front(flag string) *front {
@@ -96,6 +98,11 @@ func (gs *GameState) restoreTreaties(d diplomacy) bool {
 			return false
 		}
 		span := f.Next - f.Since
+		if !gs.validAccount(f.Receipt, &d, f) || !gs.validAccount(f.Exhibit, &d, f) ||
+			f.Receipt.Port != "" && (f.Truce || !f.Receipt.Seized) ||
+			f.Exhibit.Port != "" && !f.backed(f.Exhibit.side()) {
+			return false
+		}
 		if (f.Roll != "" || f.Envoy) && (f.Truce || span != firstTalks) {
 			return false
 		}
@@ -172,6 +179,12 @@ func (gs *GameState) review(flag string, f *front) string {
 		gs.record(logEntry{Event: "Talks began before you delivered the prisoner list. The seal has expired."})
 	}
 	f.Envoy = false
+	if f.Receipt.Port != "" {
+		if !f.backed(f.Receipt.side()) {
+			gs.record(logEntry{Event: "You left the search receipt unsigned. The admiral can no longer use it at the peace talks."})
+		}
+		f.Receipt = blockadeAccount{}
+	}
 	rng := rand.New(rand.NewPCG(gs.seed, uint64(f.Since)*2+uint64(factionIndex(flag))))
 	limit := 18 + season*rng.IntN(4)
 	if flag == "English" && f.Since == 0 {
@@ -179,7 +192,7 @@ func (gs *GameState) review(flag string, f *front) string {
 	}
 	if !f.Proof && !f.Relief && !f.Mediated && m-f.Since < limit {
 		f.Next += season
-		return fmt.Sprintf("%s talks failed. Both sides return in %s.", flag, monthStart(f.Next).MonthYear())
+		return fmt.Sprintf("The %s and %s are still at war. They’ll meet again in %s.", flag, rivalFlag(flag), monthStart(f.Next).MonthYear())
 	}
 	f.Truce, f.Since, f.Next = true, m, m+season+mobilisation+3*rng.IntN(4)
 	if flag == "English" {
@@ -203,13 +216,16 @@ func (gs *GameState) cancelTruceBounty() string {
 }
 
 func (gs *GameState) treatyTick() {
+	if missed := gs.missedRelief(); missed != "" {
+		gs.record(logEntry{Event: logEvent(missed)})
+	}
 	active := gs.WarState(gs.commission).AtWar
 	guarded := gs.navy != nil && gs.navy.Escort == gs.player.GetID() && gs.navyProtects(gs.navy.flag, gs.player.GetID())
 	var news string
 	involved := false
 	for _, flag := range []string{"English", "Spanish"} {
 		f := gs.diplomacy.front(flag)
-		stake := f.Proof || f.Relief || f.Mediated || f.Roll != ""
+		stake := f.Proof || f.Relief || f.Mediated || f.Roll != "" || f.Receipt.Port != ""
 		if msg := gs.review(flag, f); msg != "" {
 			gs.record(logEntry{Event: logEvent(msg)})
 			if stake || !involved {

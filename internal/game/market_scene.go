@@ -25,7 +25,7 @@ func (gs *GameState) shipment(p *town.Town, buy bool, units int) overlayAction {
 		if n == 0 {
 			return overlayAction{disabled: true, disabledReason: why}
 		}
-		return overlayAction{style: btnPrimary, label: fmt.Sprintf("Buy %d %s for %d gold (F)", n, i.Product, cost), do: func() { gs.buyLot(i.Product, n) }}
+		return overlayAction{style: btnPrimary, label: fmt.Sprintf("Buy %s for %d gold (F)", storesOf(i.Product, n), cost), do: func() { gs.buyLot(i.Product, n) }}
 	}
 	n, gross, why := gs.quoteSell(p.Market(), i.Demand, units)
 	if n == 0 {
@@ -51,7 +51,7 @@ func (gs *GameState) shipment(p *town.Town, buy bool, units int) overlayAction {
 		}
 		return gs.reviewPowder(n, "Review last rounds (F)")
 	}
-	return overlayAction{style: btnPrimary, label: fmt.Sprintf("Sell %d %s for %d gold (F)", n, i.Demand, net), do: func() { gs.sellLot(i.Demand, n) }}
+	return overlayAction{style: btnPrimary, label: fmt.Sprintf("Sell %s for %d gold (F)", storesOf(i.Demand, n), net), do: func() { gs.sellLot(i.Demand, n) }}
 }
 
 func (gs *GameState) reviewPowder(n int, label string) overlayAction {
