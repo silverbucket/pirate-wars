@@ -10,24 +10,24 @@ import (
 func (f front) settlement(flag string) string {
 	switch {
 	case f.Mediated || f.Proof && f.Relief:
-		return "Both navies offer you cover."
+		return "Both navies will defend you from pirates."
 	case f.Exhibit.Port != "":
 		if f.Exhibit.Seized {
 			return "The " + f.Exhibit.side() + " win the right to search ships."
 		}
-		return "The " + f.Exhibit.side() + " win passage for relief ships."
+		return "The " + f.Exhibit.side() + " have secured safe passage for supply ships."
 	case f.Proof:
 		if flag == "English" || flag == "French" {
-			return "English inspectors win access."
+			return "England can now search French ships for gunpowder."
 		}
-		return "Spain wins prize hearings."
+		return "Spanish judges will decide who owns captured cargo."
 	case f.Relief:
 		if flag == "English" || flag == "French" {
-			return "France wins relief passage."
+			return "French relief ships can now sail through without a search."
 		}
-		return "Dutch convoys win passage."
+		return "Dutch convoys now have safe passage."
 	}
-	return "Neither side wins concessions."
+	return "Neither governor agreed to change the rules for merchants."
 }
 
 // A signatory whose case you made extends local protection for the truce.

@@ -34,7 +34,7 @@ func (gs *GameState) courtSpeech() audienceSpeech {
 	name := gs.postedCaptain(gs.bounty)
 	score := gs.portScore(gs.dockTown)
 	if gs.bounty.Won {
-		words := fmt.Sprintf("I see you took %s’s cargo. I can only pay another port’s bounty to an ally. You have %+d here. You need +%d.", name, score, protectorStanding)
+		words := fmt.Sprintf("I see you took %s’s cargo. I can only pay another port’s bounty to an ally. Your standing here is %+d, and I need to see +%d before I can pay you.", name, score, protectorStanding)
 		advice := fmt.Sprintf("Dock at %s for your %d gold. They issued the warrant and will pay even after peace is signed.", home, bountyPay)
 		if gs.portClosed(gs.towns.GetByID(gs.bounty.Port)) {
 			advice = home + " is closed to you. Your bounty will wait until you can dock again."
@@ -50,9 +50,9 @@ func (gs *GameState) courtSpeech() audienceSpeech {
 	default:
 		words += fmt.Sprintf("Only allies can collect here. You need +%d standing. The office at %s will always pay.", protectorStanding, home)
 	}
-	advice := "Seize the cargo before the ship unloads or peace begins. Without a letter you risk infamy."
+	advice := "Take the cargo before the ship unloads or the war ends. If you demand it without a letter of marque, you risk gaining infamy."
 	if gs.commission == "Spanish" {
-		advice = "Hail " + name + " (H) and demand cargo once. If they yield, take it. Dock at a Spanish port to file proof for +10 standing."
+		advice = "Press H to hail " + name + " and demand cargo. If the captain agrees, take the cargo and dock at a Spanish port to raise your Spanish standing by 10."
 	}
 	return audienceSpeech{"A warrant from " + home, words, advice, coinIcon}
 }

@@ -118,9 +118,9 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		if state := gs.WarState(flag); state.Partner != "" {
 			status = "Local patrols guard " + flag + " and " + state.Partner + " ships."
 			if gs.portProtects(gs.dockTown, gs.player.GetID()) {
-				status += fmt.Sprintf(" They will defend you from pirates within %d tiles of this port.", stationLimit)
+				status += fmt.Sprintf(" If pirates give chase, steer toward the patrol. It can drive them off once it gets within %d tiles of either ship.", coverRange)
 			} else {
-				status += " You have no patrol protection here today."
+				status += " If pirates chase you here, the watch won’t send help."
 			}
 		}
 		for i, line := range wrapTextPixels(status, 580, gfx.FaceStory()) {

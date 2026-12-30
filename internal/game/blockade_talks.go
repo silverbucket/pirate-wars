@@ -53,8 +53,8 @@ func (gs *GameState) inspectionReceipt(l lineOrders) string {
 		return ""
 	}
 	f.Receipt = blockadeAccount{Port: l.Port, Tick: gs.clock.CurrentTick(), Crates: l.Seized, Good: l.Good, Seized: true}
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Search off %s. Sign at either side’s Port Office before %s.", gs.towns.GetByID(l.Port).GetName(), monthStart(f.Next).Full()))})
-	return " Take the receipt to either side’s Port Office."
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("You can sign the %s search receipt at the Port Office before %s.", gs.navy.flag, monthStart(f.Next).DayMonth()))})
+	return " You can sign the receipt at the Port Office."
 }
 
 const endorseSearch = "Sign the receipt"
@@ -111,27 +111,38 @@ func (gs *GameState) missedRelief() string {
 	if l.Port == "" || l.Month+1 != gs.month() || l.Sold <= 0 || l.Deadline > 0 || l.Rewarded {
 		return ""
 	}
-	return fmt.Sprintf("%s received only %d of %d crates in time. Later sales earn gold only.", gs.towns.GetByID(l.Port).GetName(), l.Sold, reliefLot)
+	return fmt.Sprintf("Only %d of %d crates arrived before %s. Late sales earn gold but no patrol protection.", l.Sold, reliefLot, monthStart(l.Month+1).DayMonth())
 }
 
 func (gs *GameState) accountSpeech(f *front) audienceSpeech {
+	when := monthStart(f.Next).Full()
 	if f.canEndorse() {
 		a := f.Receipt
 		side := a.side()
-		words := fmt.Sprintf("The %s took %s of ammunition off %s. Their admiral wants your word that the search was lawful. Shall I send him your name?", side, crates(a.Crates), gs.towns.GetByID(a.Port).GetName())
-		return audienceSpeech{"The admiral’s witness", words, fmt.Sprintf("Sign before %s to secure a truce and %s protection. You can leave and decide later.", monthStart(f.Next).Full(), side), letterIcon}
+		words := fmt.Sprintf("When the %s boarded you off %s, they took %s of ammunition. Now their admiral wants to keep searching ships. Will you swear he had the right to search yours?", side, gs.towns.GetByID(a.Port).GetName(), crates(a.Crates))
+		advice := fmt.Sprintf("If you sign, the governors will agree to a truce on %s. You can leave the receipt unsigned and come back before the talks begin.", when)
+		return audienceSpeech{"The admiral’s witness", words, advice, letterIcon}
 	}
 	a := f.Exhibit
 	port := gs.towns.GetByID(a.Port).GetName()
-	words := fmt.Sprintf("You got %d crates of %s through to %s on %s. Now the governors have a reason to let supply ships pass.", a.Crates, a.Good, port, careerDate(a.Tick).Full())
+	words := fmt.Sprintf("You got %s past the blockade at %s. The %s will take that news to the governors and ask them to let the next supply ship through unharmed.", storesOf(a.Good, a.Crates), port, a.side())
 	title := "The cargo that got through"
 	if a.Seized {
 		title = "Your sworn account"
-		words = fmt.Sprintf("I’ve sent your account of the search off %s on %s. The %s have their witness. It cost you %s, Captain.", port, careerDate(a.Tick).Full(), a.side(), crates(a.Crates))
+		words = fmt.Sprintf("I’ve sent the %s admiral your signed receipt. He’ll use it to argue that his crews should be allowed to search other ships off %s, just as they searched yours.", a.side(), port)
 	}
-	cover := "The " + a.side() + " navy will defend you from pirates."
-	if f.Proof && f.Relief {
-		cover = "Both navies will defend you from pirates."
+	advice := "The truce begins on " + when + ". " + f.patrolAdvice(a.side())
+	return audienceSpeech{title, words, advice, scrollIcon}
+}
+
+// A treaty promises help near the signatory's ports. The local watch can
+// still turn the captain away, so show the current harbour separately.
+func (f front) patrolAdvice(flag string) string {
+	if f.Mediated || f.Proof && f.Relief {
+		return "Both navies can send help if pirates chase you near their ports."
 	}
-	return audienceSpeech{title, words, "The truce begins on " + monthStart(f.Next).Full() + ". " + cover + " Check the log after talks.", scrollIcon}
+	if !f.backed(flag) {
+		flag = rivalFlag(flag)
+	}
+	return fmt.Sprintf("Head for a %s port if pirates give chase. The watch can send help once both ships are within %d tiles of the port.", flag, stationLimit)
 }

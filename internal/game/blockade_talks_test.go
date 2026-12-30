@@ -236,3 +236,25 @@ func TestBlockadeTalksValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestBlockadeTalksOfficeAdvice(t *testing.T) {
+	gs := searchedAtSantaLuz(t)
+	s := gs.audienceSpeech()
+	if !strings.Contains(s.advice, "1 May 1691") || !strings.Contains(s.advice, "unsigned") {
+		t.Fatal("the captain needs a deadline and a way to decline", s.advice)
+	}
+	for _, b := range gs.buttons {
+		if b.label == mediateReply && (!strings.Contains(b.hint, "Spanish") || !strings.Contains(b.hint, "Dutch") || strings.Contains(b.hint, "Return")) {
+			t.Fatal("explain both standings without asking for a letter the captain never took", b.hint)
+		}
+	}
+	touch(t, gs, endorseSearch)
+	press(gs, "Escape", "Escape")
+	waitForTalks(t, gs)
+	press(gs, "Enter", "F")
+	checkAudienceFit(t, gs)
+	s = gs.audienceSpeech()
+	if !strings.Contains(s.words, "signed receipt") || !strings.Contains(s.advice, "Dutch port") || !strings.Contains(s.advice, "both ships") || !strings.Contains(s.advice, "9 tiles") {
+		t.Fatal("the Spanish collector should explain where Dutch protection applies", s)
+	}
+}

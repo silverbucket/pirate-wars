@@ -252,6 +252,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	comment := gs.marketWord(t, good, buy, sell)
 	if receipt := gs.lineReceipt(); receipt != "" && good == gs.navy.Line.Good {
 		comment = receipt
+		l := gs.navy.Line
+		if l.Rewarded && l.Month == gs.month() && !gs.termsAt(t) {
+			detail = fmt.Sprintf("Your standing with the %s is now %+d. %s", t.GetFlag(), gs.standing(t.GetFlag()).Score, detail)
+		}
 	}
 	if sell > 0 && good == economy.GoodAmmunition && gs.termsAt(t) && good == gs.navy.Line.Good &&
 		gs.flagship.OpenRounds == 0 && sell == gs.hold.Cargo.Amount(good) {

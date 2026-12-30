@@ -181,7 +181,7 @@ func (gs *GameState) review(flag string, f *front) string {
 	f.Envoy = false
 	if f.Receipt.Port != "" {
 		if !f.backed(f.Receipt.side()) {
-			gs.record(logEntry{Event: "Talks opened without your signature. The search receipt has expired."})
+			gs.record(logEntry{Event: "You left the search receipt unsigned. The admiral can no longer use it at the peace talks."})
 		}
 		f.Receipt = blockadeAccount{}
 	}
@@ -192,7 +192,7 @@ func (gs *GameState) review(flag string, f *front) string {
 	}
 	if !f.Proof && !f.Relief && !f.Mediated && m-f.Since < limit {
 		f.Next += season
-		return fmt.Sprintf("%s talks failed. Both sides return in %s.", flag, monthStart(f.Next).MonthYear())
+		return fmt.Sprintf("The %s and %s are still at war. They’ll meet again in %s.", flag, rivalFlag(flag), monthStart(f.Next).MonthYear())
 	}
 	f.Truce, f.Since, f.Next = true, m, m+season+mobilisation+3*rng.IntN(4)
 	if flag == "English" {

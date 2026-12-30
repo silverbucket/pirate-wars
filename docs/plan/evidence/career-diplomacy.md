@@ -1,6 +1,6 @@
 # CF-3 · The powder papers
 
-The latest trial is [Three days to peace](#three-days-to-peace). Take six crates past the Dutch brig or give them up and decide what to tell the governors.
+The latest trial is [Three days to peace](#three-days-to-peace). See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help). Take six crates past the Dutch brig or give them up and decide what to tell the governors.
 
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
@@ -192,11 +192,41 @@ Choose **I’ll sign. The Dutch had a right to search us.** Signing lets the Dut
 | --- | --- |
 | ![After declining to sign, the captain still has empty guns and the war continues](cf-4-expiry.webp) | ![The log records two crates before talks, wages and the late sale](cf-4-log.webp) |
 
+### What the collector means
+
+**Dialogue pass, 30 December 2026.** The captain has already lost the ammunition. The choice at the desk is whether to give the admiral a witness. Doña Inés explains what he wants to tell the governors. The gold text says when they meet and whether you can come back. Each reply explains its own consequences. A captain with no letter to return now sees what the two governors think of them and why neither will accept their offer of mediation.
+
+| Earlier visit | Same captain and cargo after the rewrite |
+| --- | --- |
+| ![The old advice says to sign for Dutch protection](cf-4-before-offer.webp) | ![The collector explains why the admiral needs a signature and what the captain can still refuse](cf-4-offer.webp) |
+| ![The crew announces that Santa Luz has been relieved but the merchant asks for two more ammunition](cf-4-before-sale.webp) | ![The crew confirms all three crates reached the harbour and the merchant explains the separate warehouse order](cf-4-sale.webp) |
+
+Signing gives the Dutch permission to cite the captain’s testimony. It does not bring back the six crates. After the talks, the Spanish collector can tell the captain to head for a Dutch port even while refusing local help at Santa Luz.
+
+| The collector sends the receipt | The governors agree to a truce |
+| --- | --- |
+| ![The captain’s signature will support the admiral’s argument for more searches](cf-4-signed.webp) | ![The Spanish watch declines to send help, and the collector explains where the Dutch will respond](cf-4-dutch.webp) |
+
+I also replayed the [Needle Rock trial](cf-3-powder.sav) and the [prisoner list trial](cf-3-envoy.sav). Dock and visit the Port Office in each. At Needle Rock, listen for why Pym needs ammunition, then take his letter and check how to prove what you found. At Palmwater, offer to carry the list and check where to take it and what would break your promise.
+
+| Pym needs proof before the governors meet | The collector names the families’ port |
+| --- | --- |
+| ![Pym names Ada Reed and explains why the French cargo matters](cf-4-powder.webp) | ![The Port Office names Bell Shoal and explains what would cancel the mission](cf-4-envoy.webp) |
+| ![After signing, the captain learns how to hail Ada and bring back ammunition](cf-4-letter.webp) | ![After accepting the list the captain can see the receiving collector and the bearing to Bell Shoal](cf-4-names.webp) |
+
+### How far the watch can help
+
+The [naval watch](../../../internal/game/navy.go) can launch only when **both ships** are within nine tiles of its port. It needs a free berth and a clear view. One patrol serves at a time. It must come within four tiles of either ship to drive off the pirate. It turns back if the escorted ship leaves the station. The rewritten Port Office advice separates the range at which help can set out from the distance at which it can intervene.
+
+I tried a wider watch in a temporary test of the launch decision. After the third sale and the truce, I cleared the active patrol, placed the captain on every sea tile nine tiles from Santa Luz and placed a pirate three tiles farther out on the same bearing, rounding toward the port. I kept pairs on open water with a clear line between them. The current watch could launch from Santa Luz on none of those 34 approaches. Letting it look out to 14 tiles, the distance at which a sail first comes into view, allowed 32 launches. With the captain six tiles out and the pirate nine tiles out, both settings allowed all 21 launches.
+
+That experiment only measured whether the watch would send a ship. **The playable range is still nine tiles.** The next playtest should compare actual rescues on the same approaches, allowing treaty patrols to venture 14 tiles while keeping the four-tile interception distance. Keep the existing harbour defence and blockade distances separate. Watch whether the captain has time to steer toward help before the pirate boards.
+
 ### Verification and handoff
 
-I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The receipt and the third sale led to different patrols defending the captain. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. The 100 targeted tests, `make` and `make test` passed. The full suite reported 1,057 top-level passes and 13 skips. I did not play the browser build.
+I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The collector named different ports where the captain could seek help after signing the receipt and after selling the third crate. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. The 137 targeted tests, `make` and `make test` passed. The full suite reported 1,058 top-level passes and 13 skips. I did not play the browser build.
 
-The [seven tests](../../../internal/game/blockade_talks_test.go) follow the real helm, port, sale and treaty ticks. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestBlockadeTalks'`. Set `TALKS_SAVE="$PWD/docs/plan/evidence/cf-4-talks.sav"` before that command to rebuild the trial. The trial changes the calendar and patrol month. It does not simulate the intervening year.
+The [eight tests](../../../internal/game/blockade_talks_test.go) follow the real helm, port, sale and treaty ticks. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestBlockadeTalks'`. Set `TALKS_SAVE="$PWD/docs/plan/evidence/cf-4-talks.sav"` before that command to rebuild the trial. The trial changes the calendar and patrol month. It does not simulate the intervening year.
 
 * The [patrol](../../../internal/game/line.go) supplies the completed inspection and the relief award. Under a fort ultimatum, the stores must still qualify at the count. Buying the delivery back first loses the case. Merely approaching, losing cargo to grappling hooks or witnessing another ship’s loss supplies no signed evidence.
 * [Diplomacy](../../../internal/game/blockade_talks.go) keeps an optional unsigned receipt and the latest accepted account per front, with the station, tick, cargo and quantity. Old saves start with neither. The same side can earn protection once per war. Proving both cases still earns joint protection. Ordinary letters, relief cloth and rescue missions remain available outside this trial.

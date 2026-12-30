@@ -78,9 +78,9 @@ func purchaseSpace(hold economy.CargoHold, good economy.Good, n int) string {
 	hold.Add(good, n)
 	switch hold.FreeSpace() {
 	case 0:
-		return fmt.Sprintf("Buying %d fills the hold.", n)
+		return fmt.Sprintf("Buying %s will fill your hold.", storesOf(good, n))
 	case 1:
-		return fmt.Sprintf("Buying %d leaves one space free.", n)
+		return fmt.Sprintf("Buying %s will leave one space free in your hold.", storesOf(good, n))
 	}
-	return fmt.Sprintf("Buying %d leaves %d spaces free.", n, hold.FreeSpace())
+	return fmt.Sprintf("Buying %s will leave %d spaces free in your hold.", storesOf(good, n), hold.FreeSpace())
 }

@@ -84,7 +84,7 @@ func (gs *GameState) lineReceipt() string {
 		}
 		f := gs.diplomacy.front(p.GetFlag())
 		if f.Exhibit.Port == l.Port && !f.Exhibit.Seized && f.Exhibit.Tick/economy.TicksPerMonth == l.Month {
-			return fmt.Sprintf("You relieved %s. %s standing is %+d. The truce starts on %s.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score, monthStart(f.Next).Full())
+			return fmt.Sprintf("All three crates reached the harbour. The %s will defend us from pirates when the truce begins on %s.", p.GetFlag(), monthStart(f.Next).DayMonth())
 		}
 		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
 	}
@@ -95,7 +95,7 @@ func (gs *GameState) lineReceipt() string {
 		if l.Deadline > 0 {
 			return fmt.Sprintf("Sell %d more from our crossing to earn relief credit.", reliefLot-l.Sold)
 		}
-		return fmt.Sprintf("Sell %d more by the end of %s to relieve %s.", reliefLot-l.Sold, monthStart(l.Month).MonthName(), p.GetName())
+		return fmt.Sprintf("We still need to sell %s from our crossing before %s to help the harbour.", storesOf(l.Good, reliefLot-l.Sold), monthStart(l.Month+1).DayMonth())
 	}
 	return ""
 }

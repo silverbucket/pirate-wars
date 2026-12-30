@@ -75,7 +75,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	war := gs.WarState(flag)
 	f := gs.diplomacy.front(flag)
 	if f == nil {
-		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can trade prizes here. For a letter of marque or a bounty, visit a nation at war.", skullIcon}
+		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can sell captured cargo here. If you want permission to take cargo from enemy ships, ask for a letter of marque at a port whose nation is at war.", skullIcon}
 	}
 	if f.canEndorse() {
 		return gs.accountSpeech(f)
@@ -84,15 +84,21 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return gs.courtSpeech()
 	}
 	if f.Truce {
-		s := audienceSpeech{"The guns fall silent", "The governors have signed. Let the merchants sail. " + f.settlement(flag), "Trade in peace. A demand for cargo can now cost you 10 infamy, even if you hold a letter.", scrollIcon}
-		if gs.truceCover(flag) && !f.backed(war.Rival) {
-			s.words += " You have our patrols at your back until the war resumes."
-		} else if !gs.truceCover(flag) && f.backed(war.Rival) {
-			s.words += " Only the " + war.Rival + " patrols owe you protection."
+		s := audienceSpeech{"The guns fall silent", "The governors have signed a truce. " + f.settlement(flag), "During the truce, a letter of marque gives you no right to take cargo. If a port hears about your demand, you’ll gain 10 infamy.", scrollIcon}
+		if a := f.Exhibit; a.Port != "" && !f.Mediated && !(f.Proof && f.Relief) {
+			port := gs.towns.GetByID(a.Port).GetName()
+			if a.Seized {
+				s.words = fmt.Sprintf("The admiral read your signed receipt aloud, Captain. The governors agreed to a truce and let the %s keep searching ships like yours off %s.", a.side(), port)
+			} else {
+				s.words = fmt.Sprintf("The governors heard how you got %s through to %s. They’ve agreed to a truce. The %s can now send supply ships through the blockade.", a.Good, port, a.side())
+			}
+		}
+		if f.backed(flag) || f.backed(war.Rival) {
+			s.advice = f.patrolAdvice(flag) + " A demand for cargo during the truce adds 10 infamy if a port hears about it."
 		}
 		if war.Declaration != 0 {
 			s.title = "The fleets assemble"
-			s.advice = "War resumes on " + monthStart(war.Declaration).Full() + ". Letters against the " + war.Rival + " are suspended until then."
+			s.advice = "The war resumes on " + monthStart(war.Declaration).Full() + ". Until then, even a signed letter gives you no right to demand cargo from the " + war.Rival + "."
 		}
 		return s
 	}
@@ -104,58 +110,71 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return s
 	}
 	when := monthStart(war.Talks).Full()
-	resume := "Let time pass at sea."
+	resume := "Time passes once you leave port."
 	if gs.paused {
-		resume = "Resume time at sea with Space."
+		resume = "Once you leave port, press Space to let time pass."
 	}
 	flags := flag + " and " + war.Rival
 	if f.Mediated {
-		return audienceSpeech{"You have given your word", "I’ll send your proposal to both governors. Let the " + flags + " merchants pass in peace and both navies will protect you during the truce.", resume + " Make no demands or attacks on either side’s traders until " + when + ". Read the log with G after the talks.", scrollIcon}
+		return audienceSpeech{"You have given your word", "I’ll send your proposal to both governors. If the " + flags + " merchants pass unharmed, both navies will defend you from pirates during the truce.", "Until the governors meet on " + when + ", don’t attack either side’s traders or demand their cargo. " + resume + " Your log will record their decision.", scrollIcon}
 	}
 	if f.Proof || f.Relief {
-		promise := " The " + war.Rival + " navy will protect you during the truce."
-		if f.backed(flag) && f.backed(war.Rival) {
-			promise = ""
-		} else if f.backed(flag) {
-			promise = " Our navy will protect you during the truce."
-		}
-		return audienceSpeech{"A case for peace", "Your work will bring the governors to terms on " + when + ". " + f.settlement(flag) + promise, resume + " The log (G) will carry the news. Any unused letters in this war will be suspended when peace begins.", scrollIcon}
+		words := "The governors have seen your evidence, Captain. They’ll sign a truce on " + when + ". " + f.settlement(flag)
+		return audienceSpeech{"A case for peace", words, f.patrolAdvice(flag) + " " + resume, scrollIcon}
 	}
 	if gs.commission == flag {
-		target := "one of the " + war.Rival + " traders"
+		target := "a " + war.Rival + " merchant ship"
 		if flag == "English" {
-			target = "a French trader carrying ammunition"
+			target = "a French ship carrying ammunition"
 		}
+		words := "Find " + target + "."
 		if n := gs.commissionTarget(flag); n != nil {
-			target = n.GetName() + ", alongside you"
+			words = n.GetName() + " is alongside you now, Captain."
 		}
+		words += " My letter lets you demand cargo once. Even if the captain refuses, you’ve used your one chance. Start a fight and you still risk infamy."
+		advice := "Sail alongside and hail the captain with H. If they yield to your demand, take the cargo. Dock at a " + flag + " port to submit proof and gain 10 standing."
 		if flag == "English" {
-			words := "Hail " + target + ". One demand spends my letter, even if refused. A fight risks infamy. Bring me powder before talks and our navy will guard you during the truce."
-			return audienceSpeech{"Your orders at sea", words, "At sea, hail (H) and demand cargo. Take ammunition as proof. Any lawful prize earns +10 standing at an English port, even after talks.", letterIcon}
+			advice = "At sea, press H to hail the ship, then demand cargo. If the captain agrees, take ammunition as proof. Bring it to an English port before " + when + " to earn protection from pirates."
 		}
-		words := fmt.Sprintf("My seal is on letter #%d. Hail %s. One demand spends the letter, even if the captain refuses. Start a battle and you still risk infamy.", gs.papers.Serial, target)
-		return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice). Sail alongside, hail (H) and demand cargo. If they yield, take cargo. Dock under the " + flag + " flag to file proof for +10 standing.", letterIcon}
+		return audienceSpeech{"Your orders at sea", words, advice, letterIcon}
 	}
 	if gs.bounty.Ship != "" && !gs.bounty.Won && gs.bounty.Port == gs.dockTown.GetID() {
+		words := fmt.Sprintf("I’ll pay you %d gold for %s’s cargo. You’ll have to take it before the ship unloads or the governors sign a truce.", bountyPay, gs.postedCaptain(gs.bounty))
 		if flag == "Spanish" {
-			return audienceSpeech{"A price on the cargo", "I’ll pay you for " + gs.postedCaptain(gs.bounty) + "’s cargo. Take it before the ship unloads or peace begins. At +60 standing you can collect at any Spanish port.", "Take a letter to cover one demand. At sea, hail the captain (H), demand cargo and take it if offered. Dock here to collect.", coinIcon}
+			words += " With +60 Spanish standing, you can collect at any Spanish port."
 		}
-		return audienceSpeech{"A price on the cargo", "I’ll pay you for " + gs.postedCaptain(gs.bounty) + "’s cargo. Take it before the ship unloads or the war ends. This bounty alone won’t save your reputation.", "A letter covers one demand. At sea, hail the captain (H), demand cargo and take it if offered. Dock here again to collect your gold.", coinIcon}
+		return audienceSpeech{"A price on the cargo", words, "The bounty gives you no legal right to the cargo. A letter of marque lets you demand it once without risking infamy. Return here for payment if you succeed.", coinIcon}
 	}
 
 	switch flag {
 	case "English":
-		words := "France wants relief ships to reach " + gs.reliefQuay() + " without a search. Cloth, they say. I’d wager my wig there’s gunpowder aboard."
+		words := "The French swear they’re only taking cloth to " + gs.reliefQuay() + ". I need proof they carry gunpowder too, or the governors will put a stop to our searches."
 		if n := gs.commissionTarget(flag); n != nil {
-			words += " Look alongside. " + n.GetName() + " is carrying it under French colours."
+			words += " " + n.GetName() + " is alongside with powder in the hold."
 		}
-		return audienceSpeech{"Powder in the hold", words, "Sign a letter, seize French powder and dock at an English port before talks. England wins the right to search ships. Its navy will defend you from pirates during the truce.", powderIcon}
+		return audienceSpeech{"Powder in the hold", words, "With a letter of marque, you can demand French ammunition. Bring it to an English port before " + when + " and English patrols will defend you from pirates during the truce.", powderIcon}
 	case "French":
-		return audienceSpeech{"A sail for " + gs.reliefQuay(), "England stops our ships to search for powder. Meanwhile my sailmakers at " + gs.reliefQuay() + " are cutting up their shirts to patch the relief fleet.", "Give three crates of legal cloth at " + gs.reliefQuay() + " in the six months before talks. France will win safe passage and its navy will protect you during the truce.", clothIcon}
+		return audienceSpeech{"A sail for " + gs.reliefQuay(), "England stops our ships to search for powder. Meanwhile my sailmakers at " + gs.reliefQuay() + " are cutting up their shirts to patch the relief fleet.", "In the six months before the talks, give the Port Office at " + gs.reliefQuay() + " three crates of cloth you own. French patrols will defend you from pirates during the truce.", clothIcon}
 	case "Spanish":
-		return audienceSpeech{"A case for the Crown", "The Dutch want their merchants to sail free of our courts. Bring me a lawful seizure and I’ll make the governors hear our claim.", "Sign a letter, seize Dutch cargo and dock at a Spanish port before talks. Spain will win prize hearings and its navy will protect you during the truce.", scrollIcon}
+		return audienceSpeech{"A case for the Crown", "The Dutch say we have no right to seize their cargo. Bring me a case our judges can hear, Captain. I’ll see that our navy looks after you during the truce.", "A Spanish letter of marque lets you demand cargo from one Dutch ship. If the captain surrenders it, take the cargo and dock at a Spanish port before " + when + ".", scrollIcon}
 	default:
-		return audienceSpeech{"Passage for our merchants", "Spain wants our cargo hauled before a judge. I have a more immediate concern. Pirates are taking our ships before they ever reach court.", "At sea, save a Dutch trader from pirates before talks. Our convoys will win free passage and our navy will protect you during the truce.", shipIcon}
+		return audienceSpeech{"Passage for our merchants", "Spain wants our cargo hauled before a judge. I have a more immediate concern. Pirates are taking our ships before they ever reach court.", "If you rescue a Dutch merchant from pirates before " + when + ", the governors will grant Dutch convoys safe passage. Dutch patrols will protect you during the truce.", shipIcon}
+	}
+}
+
+func (gs *GameState) mediationRefusal(flag string) string {
+	f := gs.diplomacy.front(flag)
+	switch {
+	case f.Broken:
+		return "You broke your promise to the merchants. Neither governor will accept another offer from you during this war."
+	case gs.diplomacy.front(gs.commission) == f:
+		return "You can’t promise merchants safe passage while you hold a letter authorising you to take their cargo. Return the letter first."
+	case !gs.freeToNegotiate(f):
+		return "You’re still hunting a merchant in this war. Give up the bounty before you offer both sides safe passage."
+	case gs.portScore(gs.dockTown) < 20 && gs.standing(flag).Score >= 20 && gs.standing(rivalFlag(flag)).Score >= 20:
+		return fmt.Sprintf("Both governors trust you, but your standing here is only %+d. Deliver mail here to reach +20 or try another port.", gs.portScore(gs.dockTown))
+	default:
+		return gs.envoyStanding(flag) + " Both governors require at least +20 to let you negotiate peace."
 	}
 }
 
@@ -202,13 +221,13 @@ func (gs *GameState) audienceButtons() []button {
 			case endorseSearch:
 				side := gs.diplomacy.front(flag).Receipt.side()
 				b.displayLabel = "I’ll sign. The " + side + " had a right to search us."
-				b.hint = "Their patrols will protect you during the truce. You won’t get the cargo back."
+				b.hint = "The " + side + " keep the ammunition either way. If you sign, their patrols can come to your aid near their ports during the truce."
 			case carryRoll:
 				b.displayLabel = "I’ll carry the prisoner list to " + gs.towns.GetByID(gs.envoyPort).GetName() + "."
-				b.hint = "I’ll mark the harbour on my chart. Delivery earns up to 10 standing with each side."
+				b.hint = "Your crew will mark the harbour on your chart. Delivering the list raises your standing with each side by up to 10 points."
 			case deliverRoll:
 				b.displayLabel = "These are the names of the survivors."
-				b.hint = "Give the families the news. Both sides will remember who brought it."
+				b.hint = "The collector will tell the families who survived. Both governors will then consider your peace proposal."
 			case markRoll:
 				b.displayLabel = "Mark the receiving port on my chart."
 				b.hint = "You can steer there yourself. This replaces your current chart mark."
@@ -224,14 +243,14 @@ func (gs *GameState) audienceButtons() []button {
 				b.displayLabel = "Find another captain to carry the list."
 				b.hint = "You’ll give up the voyage and be free to take sides again."
 			case mediateReply:
-				b.displayLabel = "I’ll broker peace by promising safe passage."
+				b.displayLabel = "I’ll promise safe passage to both sides’ traders."
 				if b.enabled {
-					b.hint = "Leave both sides’ traders alone until talks. Both navies will protect you at peace."
+					b.hint = "If you let the merchants pass without attacking or demanding cargo until the talks, both navies will protect you during the truce."
 					if gs.diplomacy.front(flag).Envoy {
-						b.hint = "Spare both sides’ traders until talks. Both navies will protect you now and through the truce."
+						b.hint = "Both navies will protect you from today through the truce if you let the merchants pass without attacking or demanding cargo."
 					}
-				} else if !gs.diplomacy.front(flag).Broken {
-					b.hint = "You need +20 standing with both sides. Return their letters and drop any open bounty."
+				} else {
+					b.hint = gs.mediationRefusal(flag)
 				}
 			case reliefReply:
 				b.displayLabel = "Give the sailmakers three crates of cloth."
@@ -240,16 +259,15 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = "Buy three crates of cloth at the market. Stolen cloth won’t do."
 				}
 			case signReply:
-				b.displayLabel = "I’ll take a letter to demand cargo from the " + rivalFlag(flag) + "."
+				b.displayLabel = "I’ll take a letter of marque against the " + rivalFlag(flag) + "."
 				if !b.enabled && gs.portScore(gs.dockTown) < 20 {
-					b.displayLabel = "Letter of marque unavailable"
-					b.hint = fmt.Sprintf("You need +20 standing here. You have %+d. Deliver letters to this port to earn standing.", gs.portScore(gs.dockTown))
+					b.hint = fmt.Sprintf("Your standing here is %+d. Deliver mail to this port to reach +20, and the collector can authorise you to demand enemy cargo.", gs.portScore(gs.dockTown))
 				} else if b.enabled && !gs.registrationCloses(rivalFlag(flag)) {
-					b.hint = "One demand is legal, even if refused. Signing costs you 10 " + rivalFlag(flag) + " standing."
+					b.hint = "The letter lets you demand cargo once without gaining infamy. Signing lowers your " + rivalFlag(flag) + " standing by 10."
 				}
 			case returnReply:
 				b.displayLabel = "Return my " + gs.commission + " letter."
-				b.hint = "You give up the right to make a demand. You won’t regain lost standing."
+				b.hint = "You give up permission to demand cargo. Returning the letter won’t restore the standing you lost when you signed."
 				if !gs.WarState(gs.commission).AtWar {
 					b.hint = "The letter is suspended. Keep it to use again when the war resumes."
 				}
@@ -265,14 +283,14 @@ func (gs *GameState) audienceButtons() []button {
 				b.hint = "This replaces your current chart mark. Dock there to collect your gold."
 			case bountyReply, abandonReply:
 				b.displayLabel = "I’ll take the " + row.text + "."
-				b.hint = "Seize the cargo before it lands. Sign the letter too or risk infamy."
+				b.hint = "You must take the cargo before the ship unloads or the war ends. Without a letter of marque, demanding cargo risks infamy."
 				if gs.bounty.Ship != "" {
 					b.displayLabel = "Abandon the bounty on " + gs.postedCaptain(gs.bounty) + "."
 					b.hint = "You’ll give up the reward at " + gs.towns.GetByID(gs.bounty.Port).GetName() + "."
 				} else if gs.commission == flag {
-					b.hint = "Take the cargo before it unloads or peace begins. Dock here again to collect."
+					b.hint = "Take the cargo before the ship unloads or the war ends. Return to this port to collect your reward."
 					if flag == "Spanish" {
-						b.hint = "Take the cargo before it lands or peace begins. Allies at +60 can collect at any Spanish port."
+						b.hint = "Take the cargo before the ship unloads or the war ends. With +60 Spanish standing, you can collect at any Spanish port."
 					}
 				}
 			default:

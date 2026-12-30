@@ -97,7 +97,7 @@ func (gs *GameState) quayRow(p *town.Town) overlayRow {
 		}
 	case h.Warehouse == town.Developed && gs.merchantDelivery:
 		r.text = "A delivery for the warehouse"
-		r.subtext = fmt.Sprintf("Can you spare %d more %s before %s? Our warehouse keeps the %s dry until the next ship calls.", need, i.Demand, next, i.Product)
+		r.subtext = fmt.Sprintf("Can you spare %s before %s? Our warehouse keeps the %s dry until the next ship calls.", storesOf(i.Demand, need), next, i.Product)
 		if need == 0 {
 			r.subtext = fmt.Sprintf("That’s our %s for the month, Captain. We have %d crates of %s if you’re looking for a return cargo.", i.Demand, p.Market().Stock(i.Product), i.Product)
 		}
@@ -136,11 +136,11 @@ func (gs *GameState) quayRow(p *town.Town) overlayRow {
 				r.subtext = fmt.Sprintf("That’s the last of it, Captain! Leave the %s here and we can %s the warehouse on %s.", i.Demand, verb, review)
 			}
 		default:
-			r.subtext = fmt.Sprintf("Sell %d more %s before %s, Captain. Regular deliveries will help us %s a warehouse for our %s.", need, i.Demand, next, verb, i.Product)
+			r.subtext = fmt.Sprintf("We still need %s before %s to fill our warehouse order. Regular deliveries will help us %s a warehouse for our %s.", storesOf(i.Demand, need), next, verb, i.Product)
 			if (h.PreviousGood || h.Warehouse == town.Idle) && h.Supplied+1 == town.SupplyMonths {
-				r.subtext = fmt.Sprintf("Sell %d more %s before %s and we can %s the warehouse on %s.", need, i.Demand, next, verb, review)
+				r.subtext = fmt.Sprintf("If you sell us %s before %s, we can %s the warehouse on %s.", storesOf(i.Demand, need), next, verb, review)
 				if next == review && gs.clock.Date().Day == economy.DaysPerMonth {
-					r.subtext = fmt.Sprintf("Sell %d more %s today, Captain, and we can %s the warehouse on %s. We’ll have room for %d more crates of %s.", need, i.Demand, verb, review, town.ExtraStorage, i.Product)
+					r.subtext = fmt.Sprintf("If you sell us %s today, we can %s the warehouse on %s. We’ll have room for %d more crates of %s.", storesOf(i.Demand, need), verb, review, town.ExtraStorage, i.Product)
 				}
 			}
 		}

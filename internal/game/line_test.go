@@ -71,7 +71,7 @@ func TestLinePhysicalRelief(t *testing.T) {
 		t.Fatal("premature reward")
 	}
 	press(gs, "V")
-	if gs.standing("Spanish").Score != 12 || gs.patents[factionIndex("Spanish")].Service != 1 || !strings.Contains(gs.lineReceipt(), "relieved") {
+	if gs.standing("Spanish").Score != 12 || gs.patents[factionIndex("Spanish")].Service != 1 || !strings.Contains(gs.lineReceipt(), "All three crates") {
 		t.Fatal("relief was not recognized", gs.lineReceipt())
 	}
 	press(gs, "A", "V")
