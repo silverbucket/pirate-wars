@@ -35,7 +35,7 @@ func (gs *GameState) duelButtons() []button {
 		if d.escort != nil && item.label == "Title" {
 			continue
 		}
-		if channel && d.fight.Done() && item.label != "Carry on" {
+		if channel && d.fight.Done() && item.label != "Carry on" && item.label != "Next approach" {
 			continue
 		}
 		var r image.Rectangle
@@ -116,6 +116,20 @@ func (gs *GameState) duelButtons() []button {
 					style = btnPrimary
 				}
 			}
+		case "Overview":
+			if d.asking {
+				continue
+			}
+			r, style = image.Rect(704, 12, 838, 46), btnGhost
+			if d.escort.view != escortBattle {
+				shown = "Battle view (V)"
+			}
+		case "Next approach":
+			r, style = image.Rect(530, 12, 696, 46), btnGhost
+			if d.fight.Done() {
+				r = gateContinue(crossingPanel).Add(image.Pt(135, 0))
+				style = btnDefault
+			}
 		case "Retry escort":
 			r, style = image.Rect(846, 12, 980, 46), btnGhost
 		case "Carry on":
@@ -130,6 +144,7 @@ func (gs *GameState) duelButtons() []button {
 				}
 				r = gateContinue(crossingPanel)
 				if d.escort != nil {
+					r = r.Add(image.Pt(-135, 0))
 					shown = "Try again (Enter)"
 				}
 			}
@@ -780,7 +795,7 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	} else if v.Clear > 0 {
 		line, ink = fmt.Sprintf("Losing touch, %.0f s", v.ClearIn), colorWarn
 	}
-	if _, ok := d.fight.Channel(); ok {
+	if c, ok := d.fight.Channel(); ok && (d.escort == nil || !c.Resolved()) {
 		line = "Sail west to retreat."
 		if d.escort != nil {
 			line = ""

@@ -229,11 +229,15 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		quitItem(),
 	}
 	if d != nil {
-		if _, guarded := d.fight.Channel(); !guarded {
+		if _, guarded := d.fight.Channel(); !guarded || d.escort != nil && d.escort.resolved {
 			keys = append(keys, keyItem{key: []string{"C"}, label: "Press sail", exec: func(*GameState) { d.pressSail() }})
 		}
 	}
 	if d != nil && d.escort != nil {
+		if d.fight.Done() || d.paused && d.now.Step == 0 {
+			keys = append(keys, keyItem{key: []string{"N"}, label: "Next approach", exec: func(gs *GameState) { gs.restartEscort(d.escort.approach + 1) }})
+		}
+		keys = append(keys, keyItem{key: []string{"V"}, label: "Overview", exec: (*GameState).toggleEscortView})
 		return append(keys, keyItem{key: []string{"R"}, label: "Retry escort", exec: (*GameState).retryEscort}, keyItem{key: []string{"Enter"}, label: "Carry on", exec: func(gs *GameState) {
 			if d.fight.Done() {
 				gs.retryEscort()
@@ -386,13 +390,13 @@ func (gs *GameState) advanceDuel(tps int) bool {
 func (gs *GameState) stepDuel() {
 	d := gs.duel
 	d.step()
+	if d.escort != nil {
+		gs.advanceEscort()
+	}
 	if !d.now.Grapple.On {
 		d.delegated = false
 	} else if !d.delegated && !d.asking && d.fight.CanLeadDeck() {
 		gs.raidFromDuel()
-	}
-	if d.escort != nil && d.fight.Done() {
-		gs.finishEscort()
 	}
 	if d.voyage && d.fight.Done() {
 		gs.settleBattle(d.fight.Result())
@@ -544,6 +548,8 @@ func (d *duel) odds() string {
 		return "You're a little stronger."
 	case attack == defence:
 		return "Even fight."
+	case d.escort != nil:
+		return "They have the stronger party."
 	case d.now.You.Ammo.Empty():
 		return "They're stronger. You can still break off."
 	}
@@ -1030,12 +1036,28 @@ func (d *duel) bringToBear() string {
 // With still set the view holds and cuts to a new place only when a ship
 // nears the edge or they have closed enough to look much bigger.
 func (d *duel) frame(ease float64, still bool) {
-	if _, ok := d.fight.Channel(); ok {
-		d.zoom = 56
-		if d.escort != nil {
-			d.zoom = 46
-			d.camera = rules.Vec{X: -1}
+	if e := d.escort; e != nil {
+		if e.view == escortOpening && !d.paused {
+			e.view = escortBattle
+			if still {
+				d.zoom = 0
+			}
 		}
+		if e.view != escortBattle {
+			mid, zoom := rules.Vec{X: -1}, 46.
+			if e.view == escortOverview && !e.resolved {
+				// Both retreat lines fit between the controls and the gun crews.
+				zoom = 250 / rules.EscortFlank
+			}
+			// A chase can leave the roadstead even before the merchant lands.
+			for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
+				zoom = min(zoom, 500/max(1, math.Abs(p.X-mid.X)), 245/max(1, math.Abs(p.Y)))
+			}
+			d.frameAt(mid, zoom, ease, still)
+			return
+		}
+	} else if _, ok := d.fight.Channel(); ok {
+		d.zoom = 56
 		return
 	}
 	you, foe := d.now.You.Position, d.now.Foe.Position
@@ -1049,13 +1071,17 @@ func (d *duel) frame(ease float64, still bool) {
 	// approaching land during a chase.
 	most += (144 - most) * min(1, max(0, (5-gap.Length())/2.5))
 	want := min(most, float64(duelWater.Dx()-360)/max(1, math.Abs(gap.X)), float64(duelWater.Dy()-250)/max(1, math.Abs(gap.Y)))
+	d.frameAt(middle, want, ease, still)
+}
+
+func (d *duel) frameAt(middle rules.Vec, want, ease float64, still bool) {
 	if d.zoom == 0 {
 		d.zoom, d.camera = want, middle
 	}
 	pan := middle.Sub(d.camera)
 	if still {
 		inside := true
-		for _, p := range []rules.Vec{you, foe} {
+		for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
 			x, y := d.screen(p)
 			inside = inside && image.Pt(int(x), int(y)).In(duelWater.Inset(80))
 		}

@@ -270,7 +270,7 @@ func TestVoyageBoardingChoices(t *testing.T) {
 }
 
 func TestVoyageDefendDeck(t *testing.T) {
-	for _, held := range []bool{true, false} {
+	for _, outcome := range []string{"hold", "lose", "take"} {
 		gs := pirateDuel(t)
 		gs.pirate.Way = boardsOnHail
 		gs.duel = gs.newBattle(gs.quarry())
@@ -302,17 +302,25 @@ func TestVoyageDefendDeck(t *testing.T) {
 		if r.cut || gs.brawl.state != brawlOn {
 			t.Fatal("defenders cut the enemy hooks")
 		}
-		if held {
+		switch outcome {
+		case "hold":
 			r.T = mutiny.RaidLimit
-		} else {
+		case "take":
+			r.Pike.HP, r.Pike.Down = 0, mutiny.Step
+		case "lose":
 			r.You.HP, r.You.Down = 0, mutiny.Step
 		}
 		runDuel(gs, 7)
 		press(gs, "Enter")
-		if d.fight.Result().Ships[battle.A].Led != 1 || d.now.Grapple.On || held != gs.fighting() {
+		if d.fight.Result().Ships[battle.A].Led != 1 || d.now.Grapple.On || (outcome == "hold") != gs.fighting() {
 			t.Fatal("defence credited to the wrong side")
 		}
-		if !held {
+		switch outcome {
+		case "take":
+			if len(gs.prizes) != 1 || gs.prizes[0].ID != s.Ships[battle.B].ShipID || gs.prizes[0].Hands < 1 {
+				t.Fatal("taking the pirate's ship should put a crew aboard the prize")
+			}
+		case "lose":
 			press(gs, "Enter")
 			if gs.scene.Kind != defeatScene || gs.scene.Battle.Loss != string(battle.Captured) || !gs.validScene() {
 				t.Fatal("pirate capture did not reach defeat")

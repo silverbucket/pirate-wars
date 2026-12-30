@@ -1,5 +1,15 @@
 # Who gets through the blockade?
 
+**[Taking the brig on defence](#taking-the-brig-on-defence)** · When their captain falls on your deck, you can take the brig or cast off.
+
+**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-5).
+
+**[After the crossing](#after-the-crossing)** · Cordelia can deliver while you’re still fighting. Break away, stay for the fight or board a brig carrying stolen cargo.
+
+**[Did the brig hit us?](#did-the-brig-hit-us)** · The brig can fire while pursuing Cordelia. The sloop now shows how much damage the broadside caused.
+
+**[Battle camera](#battle-camera)** · Start wide, fight up close and press **V** to check on Cordelia. The comparisons below come from desktop replays.
+
 **[Tactical replay](#second-tactical-playtest)** · The owner drew the brig off and got Cordelia through on the revised approach. Run `make play-escort` to try it.
 
 [The search and the statement](#the-search-and-the-statement) · How surrendering cargo on the voyage map can help Cordelia reach the quay and give evidence.
@@ -761,3 +771,327 @@ Inside the patrol area, the brig now accepts a surrender when it has already tur
 ![The captain’s log shows the surrender, receipt, successful delivery and statement.](cf-4-witness-log.webp)
 
 **Integration checks.** All 88 focused tests passed, including the original merchant testimony replay and both tactical approaches. `make` and `make test` passed with 1,082 tests passing and 15 skipped. A 1280 × 800 capture showed the full delivery entry and both choices at the Port Office. Comparing the rebuilt voyage with the previous trial found only two changed log messages in the voyage data.
+
+## Battle camera
+
+Run `make play-escort`. The captain can see the wind, the retreat line and the route into Port Indigo before the first order. Press **Space** to sail. The ordinary battle camera follows the sloop and the brig as they close. The lower-right panel keeps reporting what the brig is doing.
+
+| Before sailing | Starboard guns in range |
+| --- | --- |
+| ![The opening view shows the three ships, the quay and the retreat line.](blockade/escort-camera/start.webp) | ![The camera has closed in on the ships. The white arrow shows the direction to Port Indigo.](blockade/escort-camera/ready.webp) |
+
+### The same manoeuvres at two scales
+
+| Previous fixed view | Battle camera |
+| --- | --- |
+| ![The old view of the broadside kept the harbour on screen.](blockade/escort-playtest/broadside.webp) | ![The sloop fires chain across the gap. The brig breaks off the seizure.](blockade/escort-camera/broadside.webp) |
+| ![The old view of the close pass showed the whole crossing.](blockade/escort-playtest/pass.webp) | ![The brig turns to fight the sloop. Cordelia slips past on the far side.](blockade/escort-camera/pass.webp) |
+
+### Where did Cordelia go?
+
+In this replay the captain clicked the brig 17 seconds into the crossing. Later both Cordelia and the quay went out of view to the north-east. The gold arrow showed Cordelia 4.6 lengths from the sloop. The white arrow put the quay 6.4 lengths away. The lookout reported that Cordelia had just 1.9 lengths left to sail.
+
+| Following the fight | The same instant after pressing **P** and **V** |
+| --- | --- |
+| ![Two arrows beneath the controls point towards Cordelia and Port Indigo.](blockade/escort-camera/bearing.webp) | ![The wide view reveals Cordelia almost at the pier and the brig well behind.](blockade/escort-camera/overview.webp) |
+
+**V** changes the view without changing the course, speed or pause state. The overview stays wide until you switch back. With reduced motion enabled the camera cuts between views.
+
+| The broadside buys time | The captain holds fire and sails straight on |
+| --- | --- |
+| ![The port received 13 crates. The captain fired three rounds.](blockade/escort-camera/landed.webp) | ![The brig took all 13 crates and the port received none.](blockade/escort-camera/seized.webp) |
+
+The [desktop replay](../../../internal/game/line_capture_test.go) captured 16 frames. The [camera test](../../../internal/game/escort_test.go) checks the opening, close approach, pointer and keyboard controls, pause and reduced motion. This camera change applies to the standalone trial. It has no new council score.
+
+**Verification.** All 35 focused tests passed. `make` and `make test` passed with 1,088 tests passing and 15 skipped.
+
+## Did the brig hit us?
+
+The captain could hardly tell when the sloop took a hit. The brig can fire at the sloop while heading for Cordelia. The escort hid the usual battle captions and showed a gunnery report only while the brig was fighting the captain. A return volley could also replace the report of the captain’s own shots.
+
+**Try it.** Run `make play-escort`, press **Space** once and hold course. At normal speed the brig fires about 20 seconds in. Five of six shots strike the sloop about a second and a half later. The hull falls from 100% to 75%. The crew can still fire the starboard guns to save Cordelia.
+
+| The brig opens fire | The broadside strikes |
+| --- | --- |
+| ![The lower-right panel warns that the brig has fired while pursuing Cordelia.](blockade/escort-hit/ready.webp) | ![A red ring marks the sloop. The hull drops from 100% to 75% and the seizure is underway.](blockade/escort-hit/hit.webp) |
+
+**Return fire.** On the next run, fire as the starboard guns first bear. When both volleys land together, the lower-right panel shows both results. The damage label and incoming report stay visible for five seconds of unpaused play, even at four times speed. The final report totals the hits taken over the crossing.
+
+| Simultaneous broadsides | A close pass without firing |
+| --- | --- |
+| ![Three shots hit the brig’s rigging. Four of its six shots hit the sloop.](blockade/escort-hit/exchange.webp) | ![Cordelia delivers the cargo. The sloop takes eight hits and finishes with 60% hull.](blockade/escort-hit/cover.webp) |
+
+**Replay check.** A temporary test replayed the same save 88 times. One run held course, 39 fired once from 20 to 29.5 seconds, and 48 turned towards the brig from 8 to 19.75 seconds. The orders varied by a quarter second. Every run took at least one hit. In 36 of those runs the brig was pursuing Cordelia at every impact, so the old panel missed all incoming hits. These are repeatable timings for this save. They do not measure a random player’s chances or establish what happened on the owner’s run.
+
+The [replay test](../../../internal/game/escort_test.go) checks the passing broadside, simultaneous impacts, the result and retry. The change leaves accuracy, damage and steering alone.
+
+**Verification.** All 59 focused tests passed. The desktop replay captured 18 frames. `make` and `make test` passed with 1,088 tests passing and 15 skipped.
+
+## After the crossing
+
+*This earlier playtest used retreat lines after delivery and a staged deck victory. See [the new replay](#variation-round-2) for the current escape and boarding rules.*
+
+The owner got Cordelia to safety while the brig was still in reach. The result screen cut the fight short. Now the lower-right panel turns green when the quay receives the cargo. You keep the helm. If you were sailing at four times speed, the game returns to normal speed.
+
+| Before, the close pass ended here | Now, the brig is still fighting |
+| --- | --- |
+| ![The result screen interrupts the battle as Cordelia unloads.](blockade/escort-hit/cover.webp) | ![The green panel confirms that Port Indigo received 13 crates. The captain can still steer.](blockade/escort-aftermath/safe.webp) |
+
+**Try the close pass.** Run `make play-escort`, press **Space** and click the approaching brig about 15 seconds into the run. Hold fire. When Cordelia is safe, staying on that course takes the sloop across the southern retreat line in about 14 seconds. Turn back towards the brig to keep fighting. Even if you lose the sloop, the 13 crates stay in Port Indigo.
+
+| Turn back towards the brig | Hold course and break away |
+| --- | --- |
+| ![The sloop closes on the brig again with the delivery confirmed.](blockade/escort-aftermath/fight.webp) | ![The sloop broke away. Cordelia delivered 13 crates.](blockade/escort-aftermath/cover.webp) |
+
+**Try a passing broadside.** Hold the opening course and fire as the brig searches Cordelia. In this replay the ships were already 10.1 lengths apart when Cordelia unloaded. With no shots in flight and the brig beyond the 7.5-length escape range, the crossing ended immediately.
+
+| Surrender after a successful escort | Finish with the brig already far astern |
+| --- | --- |
+| ![The sloop surrendered, but the port kept the shipment.](blockade/escort-aftermath/yield.webp) | ![The delivery ends the encounter because the ships are already clear.](blockade/escort-aftermath/landed.webp) |
+
+### Can we take the cargo back?
+
+Leave the brig alone and she seizes Cordelia’s cargo. Her crew spends 12 seconds stowing it, then sails west at half sail for 24 seconds before setting full sail. She can fire on a pursuer. Sinking her costs the shipment.
+
+| The Dutch stow the crates | The sloop gives chase |
+| --- | --- |
+| ![Cordelia sails on empty as the brig takes the cargo.](blockade/escort-aftermath/seized.webp) | ![The captain prepares to board while closing on the brig.](blockade/escort-aftermath/pursue.webp) |
+
+The [replay](../../../internal/game/escort_test.go) steered southwest when the seizure finished, then west alongside the brig and ordered **B** to board. The ships grappled and opened the deck fight through normal play. The test supplied a winning deck result to check the transfer. The sloop’s hold gained 13 crates. Port Indigo received none.
+
+| The crew reaches the brig’s deck | The captain wins the staged deck fight |
+| --- | --- |
+| ![The boarding party is ready to fight on deck.](blockade/escort-aftermath/deck.webp) | ![The result distinguishes recovered crates from a delivery.](blockade/escort-aftermath/recover.webp) |
+
+![If you let the brig go, she escapes with the cargo.](blockade/escort-aftermath/away.webp)
+
+**Next playtest.** Does the close pass give you enough time to decide whether to turn back? Can you catch the laden brig by watching her sails? This trial has no new council vote.
+
+**Verification.** All 76 focused tests passed. The desktop replay captured 25 frames. `make` and `make test` passed with 1,090 tests passing and 15 skipped.
+
+## Escort variation council
+
+**Both reviewers voted 9/10 in [round 5](#variation-round-5) and recommended a human playtest.** The three approaches use different entry positions, wind, coastlines and berths at the same town. They are authored for this trial. A future voyage encounter will need to read these conditions from the world.
+
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 7.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 | 7/10 | 8/10 | 8.5/10 | 8/10 | 9/10 |
+
+### Variation round 1
+
+Both reviewers found the delivery and combat outcomes clear. Both identified the same problem with replaying the crossing. Every run opens with the same wind, straight coast and starboard shot. Opus tested 40 seeds with a captain who held course and fired whenever the guns bore. Cordelia delivered on all 40. She delivered on none of the 40 runs without fire. These were scripted runs.
+
+| The lookout recommends the shot | A nearby fight can end at the retreat line |
+| --- | --- |
+| ![The sloop can fire on the brig while holding course.](blockade/escort-hit/ready.webp) | ![The panel confirms delivery and the retreat line still cuts across the fight.](blockade/escort-aftermath/safe.webp) |
+
+Astra flagged the brig’s fixed westward escape and the risk of losing a boarding attempt at the boundary. Opus asked for proof that a captain could win the deck fight. Both recommended letting the player read the situation from the ships and the wind. The next comparison keeps this crossing as a control.
+
+### Variation round 2
+
+Run `make play-escort`. At the opening or the result, press **N** for the next approach. **R** retries the current one. The three approaches use the same captain, merchant, shipment and town. Each stages a different entry, wind, shoreline and berth. They are repeatable trials. Using the voyage’s actual position, chart and weather remains a separate integration step.
+
+| The original roadstead | A southern approach to the north quay |
+| --- | --- |
+| ![Cordelia starts abreast of the sloop. The wind favours a starboard shot.](blockade/escort-variation/open.webp) | ![The sloop enters from the south. A shoal separates her from the brig.](blockade/escort-variation/shoal.webp) |
+| ![Holding the opening course at the shoal leaves Cordelia empty.](blockade/escort-variation/shoal-miss.webp) | ![Turning towards the brig takes the sloop over the shoal and pulls the Dutch off the merchant.](blockade/escort-variation/shoal-turn.webp) |
+| ![After a turn the port battery bears. The sloop fires chain across the shoal.](blockade/escort-variation/shoal-guns.webp) | ![A close pass alone gets the shipment through. Crossing the shoal costs a point of hull.](blockade/escort-variation/shoal-out.webp) |
+
+| A strong wind off the headland | Intercepting early |
+| --- | --- |
+| ![The sloop enters astern and to the north of Cordelia. The headland juts across the sloop’s opening course.](blockade/escort-variation/point.webp) | ![The brig turns while Cordelia runs south of the headland.](blockade/escort-variation/point-turn.webp) |
+| ![A later turn and a starboard broadside can still save the shipment.](blockade/escort-variation/point-fire.webp) | ![The early interception succeeds. Holding that course puts the sloop against the shore.](blockade/escort-variation/point-out.webp) |
+
+#### Which plans travel well?
+
+A temporary rules probe ran 40 combat seeds per approach and plan. These counts measure Cordelia reaching the quay with cargo. The probe stopped at delivery, seizure, battle end or 150 seconds. The [desktop tests](../../../internal/game/escort_test.go) separately check actual market stock. A turn means steering once towards the brig’s position at that instant and holding fire. The timings are samples from the probe. They are not deadlines.
+
+| Plan | Roadstead | Shoal | Headland |
+| --- | ---: | ---: | ---: |
+| Hold course without firing | 0/40 | 0/40 | 0/40 |
+| Hold course and fire whenever a battery bears | 40/40 | 0/40 | 0/40 |
+| Turn at the start | 0/40 | 0/40 | 40/40 |
+| Turn after 10 seconds | 40/40 | 40/40 | 0/40 |
+| Turn after 20 seconds | 40/40 | 40/40 | 0/40 |
+| Turn after 25 seconds | 0/40 | 40/40 | 0/40 |
+
+A separate desktop run at the headland turned after ten seconds and fired when the starboard guns bore. Cordelia got through. The firing arcs and lookout now leave the decision to you.
+
+#### The brig can choose her escape
+
+Only the approach has retreat lines. After delivery or seizure, the ordinary battle rules decide when the ships lose contact. When you draw away from the harbour, a brig outside close fighting range can abandon pursuit. The control run took about a minute from unloading to separation at normal speed. Use **F** to accelerate. The brig with a captured cargo chooses a course using the wind, coast and your position.
+
+| The fight continues with no retreat line | The brig gives up the pursuit |
+| --- | --- |
+| ![The lookout confirms delivery while the brig remains in range.](blockade/escort-variation/safe.webp) | ![The result offers the same crossing or the next approach.](blockade/escort-variation/cover.webp) |
+| ![The sloop turns south and then southwest to intercept the departing brig.](blockade/escort-variation/pursue.webp) | ![The captain crosses the left plank and parries a blow.](blockade/escort-variation/deck-fight.webp) |
+
+![Winning the fight puts the 13 crates in the sloop’s hold. Port Indigo received none.](blockade/escort-variation/recover.webp)
+
+The recovery replay now uses movement, strikes and timed parries all the way through the deck fight. It beat the opposing captain with four hands against nine. It demonstrates a possible win with precise timing. A person still needs to judge the difficulty.
+
+**Verification.** All 77 focused tests passed. The desktop capture run produced 40 frames. `make` and `make test` passed with 1,091 tests passing and 15 skipped.
+
+**Round 2 votes.** Astra flagged the retreat boundary outside the overview, the boarding prompt recommending grape shot, and gunfire taking credit for a diversion already underway. Opus found a missing comparison. Turning straight at the brig and firing whenever the guns bore delivered 40 times in 40 combat seeds at every berth. I reproduced that result. The shoal barely slowed this plan, and a close chase could carry the patrol far out to sea while it still claimed to be fighting.
+
+### Variation round 3
+
+**Run `make play-escort`.** Press **N** once for the shoal or twice for the headland. **R** retries the same approach. These are three authored views of Port Indigo. The game still uses the original trial’s captain, trader and market. The live voyage’s geography and weather are future work.
+
+#### What the shoal costs
+
+The sloop now comes up from the south in a wind blowing north-northeast. The patch of pale water slows her just as the brig cuts across her bow. Steering at the brig’s starting position leaves the sloop chasing a ship that has already turned. You can steer to meet her or let her cross your battery.
+
+| Opening | Press **V** at sea |
+| --- | --- |
+| ![The shoal lies across the bow and the lookout reports the loss of speed.](blockade/escort-shoal/shoal.webp) | ![The entire approach fits between the north, south and west retreat lines.](blockade/escort-shoal/shoal-wide.webp) |
+| ![The sloop turns straight at the brig. Three hits land after she turns to fight.](blockade/escort-shoal/shoal-turn.webp) | ![The Dutch return to Cordelia and take the crates while the sloop sails on.](blockade/escort-shoal/shoal-taken.webp) |
+| ![The captain sails northeast and lets the brig cross the port battery. Gunfire draws her away.](blockade/escort-shoal/shoal-guns.webp) | ![The port receives all 13 crates. The sloop finishes with 99 percent hull in this replay.](blockade/escort-shoal/shoal-out.webp) |
+
+#### Turn and fire
+
+This time each pilot fires whenever a battery bears. Every cell shows deliveries out of 40 combat seeds and the mean hull remaining **at delivery**, rounded to the nearest percent. A dash means no ship delivered. These are repeatable rules simulations. The screenshots use the desktop trial, which has its own fixed seed.
+
+| One helm order, then hold course | Roadstead | Shoal | Headland |
+| --- | --- | --- | --- |
+| Keep the opening heading | 40/40 · 87% | 0/40 · — | 0/40 · — |
+| Turn at the brig immediately | 40/40 · 80% | 0/40 · — | 40/40 · 95% |
+| Turn at the brig after 5 seconds | 40/40 · 83% | 0/40 · — | 40/40 · 97% |
+| Turn at the brig after 10 seconds | 40/40 · 79% | 19/40 · 90% | 40/40 · 98% |
+| Turn at the brig after 15 seconds | 38/40 · 84% | 0/40 · — | 40/40 · 96% |
+| Turn at the brig after 20 seconds | 40/40 · 87% | 0/40 · — | 0/40 · — |
+| Steer northeast immediately | 0/40 · — | 40/40 · 96% | 0/40 · — |
+| Steer north immediately | 0/40 · — | 40/40 · 66% | 0/40 · — |
+
+**Control run.** With only the shoal changed to deep water, the immediate turn at the brig succeeded 23 times. With the shoal present it succeeded zero times. The Dutch seized 22 shipments and 18 runs ended or reached the 150-second limit without either outcome. A failed delivery does not always mean seizure. A captain can also leave the crossing.
+
+**Room to react.** At the shoal, separate turns north after 2.5, 5, 7.5 and 10 seconds each delivered in all 40 runs. The crew can take more damage on this course. Those timings sample a window a captain can use while reading the water.
+
+#### When the fight changes
+
+The brig withdraws once she is more than 12 lengths from the quay, even if a pursuing captain is close on her stern. In the replay below the gap is just 1.3 lengths. You can still pursue, board or sail away. A sustained pursuit can last several minutes.
+
+| The patrol breaks off at close range | The boarding party weighs the odds |
+| --- | --- |
+| ![The label changes to Withdrawing while the sloop remains close enough to try the hooks.](blockade/escort-shoal/shoal-chase.webp) | ![The crew reports that the opposing party is stronger. The captain decides how to proceed.](blockade/escort-shoal/pursue.webp) |
+
+![Off the headland the sloop fires after the brig has already turned. The lookout keeps the original explanation and reports the shot separately.](blockade/escort-shoal/point-fire.webp)
+
+The boarding replay still proves one recovery in open water. The difficulty of recovering the cargo at the other two berths needs human playtesting.
+
+**Verification.** All 77 focused tests passed. The desktop replay produced 46 frames. `make` and `make test` passed with 1,091 tests passing and 15 skipped.
+
+**Round 3 votes.** Astra accepted the different routes and the clearer decisions after delivery. Opus found that a captain who repeatedly steered towards the brig could keep her away on all three approaches without ever firing. The old rule treated a bow pointing at her four lengths away as a fresh boarding threat on every step. The single-turn table above missed this.
+
+### Variation round 4
+
+Run `make play-escort`. At the opening or result, press **N** to change approaches. **R** retries the same passage. The brig now waits until a sloop bearing down on her comes within two lengths. Hooks reach 1.35 lengths. At longer range, a broadside can still make her break off the seizure.
+
+#### What happens if you keep steering at the brig?
+
+The pilot turns towards the brig’s current position at regular intervals. I ran each route with 40 combat seeds twice, once holding fire and once firing whenever the guns bore. Each cell gives **deliveries holding fire / deliveries firing when possible**, followed by mean hull remaining on delivery. The hull means agreed to one decimal place in the two runs. A dash means no deliveries.
+
+| First turn and interval | Roadstead | Shoal | Headland |
+| --- | --- | --- | --- |
+| Immediately, every 3 seconds | 40 / 40 · 66.9% | 40 / 40 · 96.5% | 29 / 29 · 96.7% |
+| After 5 seconds, every 3 seconds | 40 / 40 · 34.0% | 24 / 24 · 98.2% | 0 / 0 · — |
+| After 10 seconds, every 3 seconds | 40 / 40 · 38.6% | 0 / 0 · — | 0 / 0 · — |
+| Immediately, every 5 seconds | 40 / 40 · 100% | 18 / 18 · 93.4% | 29 / 29 · 96.7% |
+| After 5 seconds, every 5 seconds | 40 / 40 · 42.6% | 40 / 40 · 96.5% | 0 / 0 · — |
+| After 10 seconds, every 5 seconds | 40 / 40 · 66.4% | 0 / 0 · — | 0 / 0 · — |
+
+**Where the missing cargo went.** At the shoal, the two partial results above came from 16 and 22 retreats respectively. The brig seized none of those shipments. All other missing deliveries in this table were seizures, including 11 in each immediate pursuit off the headland. These counts apply to each firing policy separately.
+
+**Why the firing columns match.** A sloop pointing her bow straight at the brig rarely brings a battery to bear. In the first row the guns never bore on any approach. The early pursuit is still effective, especially in open water. Waiting five seconds costs roughly a third of the hull there and lets the Dutch finish the seizure at the headland.
+
+**Giving the guns room.** The same rules probe steered once and fired when a battery bore. At the shoal, a 40° course taken at the start, 2.5 seconds or 5 seconds gave 40 deliveries in each set with about 96% hull. At the headland one tap to starboard at the start delivered 40 times with about 97% hull. Turning to 115° after 5, 7.5 or 10 seconds delivered 39, 39 and 40 times respectively. These are sample approaches. The player can set the helm while paused.
+
+These are simulations of the same three authored approaches. Human timing and recovery after a seizure still need a playtest. Integrating a voyage’s actual entry, town, chart and wind remains separate work.
+
+#### The same ships, different decisions
+
+| Keep steering at the brig off the headland | Too late to stop the seizure |
+| --- | --- |
+| ![The captain has been steering at the brig every three seconds. She keeps searching while both batteries face away.](blockade/escort-intercept/point-reaim.webp) | ![The Dutch have the 13 crates. The sloop arrives in time to give chase.](blockade/escort-intercept/point-seized.webp) |
+| ![The captain turns to starboard once and the starboard guns interrupt the seizure.](blockade/escort-intercept/point-fire.webp) | ![The brig withdraws. All 13 crates reach the quay. Holding the firing course has put the sloop against shore.](blockade/escort-intercept/point-out.webp) |
+
+| Port guns across the shoal | The cost of the crossing |
+| --- | --- |
+| ![The sloop fires to port across the shallows.](blockade/escort-intercept/shoal-guns.webp) | ![The port receives the shipment. The sloop spends three rounds and one point of hull.](blockade/escort-intercept/shoal-out.webp) |
+| ![In the roadstead a close pass under sail turns the brig away without a shot.](blockade/escort-intercept/pass.webp) | ![The lookout confirms delivery while the brig begins to withdraw. The sloop can still pursue.](blockade/escort-intercept/safe.webp) |
+
+**Verification.** All 77 focused tests passed. `make` and `make test` passed with 1,091 tests passing and 15 skipped. The desktop replay produced 41 frames. The display was asleep, so the capture build used a temporary copy of Ebitengine that included sleeping monitors in display discovery. The game, tests and project dependencies used the regular build.
+
+**Round 4 votes.** Astra accepted the different approaches and recommended human playtesting. Opus found a pursuit where both ships sailed over the retreat line while the brig was fighting the player. The game reported that the brig held the passage, even though Cordelia was about to dock.
+
+### Variation round 5
+
+Run `make play-escort`, press **N** twice for the headland and **Space** to sail. Click the brig straight away and keep clicking her every three seconds. Hold fire. **V** shows the whole harbour, even when the fight has moved beyond the retreat line.
+
+#### Same helm orders, two seconds from the quay
+
+The retreat lines now disappear while the brig fights you. They return if she turns back towards Cordelia before the crossing ends. Crossing a marked line while disengaged still ends the escort. Once the cargo lands or is seized, the two armed ships use ordinary battle rules.
+
+| Before, 61 seconds into the run | After, at the same instant |
+| --- | --- |
+| ![The game calls a retreat with the Dutch brig still just ahead of the sloop.](blockade/escort-retreat/before.webp) | ![The lookout reports that the brig is fighting us. The two ships are 1.6 lengths apart.](blockade/escort-retreat/point-stern.webp) |
+| **The overview at 61 seconds** | **The battle at 63 seconds** |
+| ![Cordelia has nearly reached the quay while the brig and sloop are fighting south of the headland.](blockade/escort-retreat/point-wide.webp) | ![Port Indigo received 13 crates. The brig is still fighting us.](blockade/escort-retreat/point-stern-land.webp) |
+
+At step 244, Cordelia was 1.51 lengths from the quay and had unloaded nothing. By step 252 she had delivered 13 crates. The fight continued. The desktop replay uses clicks at screen coordinates, so its headings differ slightly from the exact bearings in the simulations below.
+
+#### How often did the line end a fight?
+
+Each cell gives **deliveries / seizures / retreats** in 40 combat seeds. The pilot kept turning to the brig’s exact bearing. Holding fire and firing whenever a battery bore produced identical counts. Human players may find different routes.
+
+| Entry and steering | Before | After |
+| --- | --- | --- |
+| Shoal, after 5 seconds and every 3 seconds | 24 / 0 / 16 | 40 / 0 / 0 |
+| Shoal, immediately and every 5 seconds | 18 / 0 / 22 | 40 / 0 / 0 |
+| Headland, immediately and every second | 10 / 11 / 19 | 29 / 11 / 0 |
+| Headland, immediately and every 3 seconds | 29 / 11 / 0 | 29 / 11 / 0 |
+| Roadstead, after 10 seconds and every 3 seconds | 40 / 0 / 0 | 40 / 0 / 0 |
+| Shoal, after 10 seconds and every 3 seconds | 0 / 40 / 0 | 0 / 40 / 0 |
+| Headland, after 10 seconds and every 3 seconds | 0 / 40 / 0 | 0 / 40 / 0 |
+
+An early pursuit works reliably at the shoal. Waiting ten seconds costs the shipment there and off the headland. The same late pursuit still works in open water, where the sloop averages 39% hull at delivery.
+
+| The lookout covered the port name | The bearing stays clear of the lookout |
+| --- | --- |
+| ![The panel obscures Port Indigo during a starboard broadside.](blockade/escort-intercept/point-fire.webp) | ![A bearing beside the action points to the quay during the same broadside.](blockade/escort-retreat/point-fire.webp) |
+
+**Verification.** All 77 focused tests passed. `make` and `make test` passed with 1,091 tests passing and 15 skipped. The desktop replay produced 44 frames. Human timing and cargo recovery outside the roadstead still need a playtest.
+
+#### Round 5 votes
+
+Astra confirmed that the extra time for Cordelia to land preserved genuine seizures. Opus independently reproduced all seven pursuit results above and found no sudden retreats when the brig broke off in the runs sampled. Both reviewed the desktop replays of `db845c2e`. Neither played the encounter live.
+
+Opus also compared three opening courses. I repeated each course over 40 seeds, firing whenever the guns bore and leaving the helm alone after the initial order. Each cell gives **deliveries / seizures / retreats**.
+
+| Course | Roadstead | Shoal | Headland |
+| --- | --- | --- | --- |
+| 45° northeast | 0 / 40 / 0 | 40 / 0 / 0 | 0 / 0 / 40 |
+| 90° east | 40 / 0 / 0 | 0 / 40 / 0 | 0 / 40 / 0 |
+| 135° southeast | 1 / 0 / 39 | 0 / 40 / 0 | 40 / 0 / 0 |
+
+**Next playtest.** Can a captain spot the short interception window at the headland without a hint? When the brig draws away, does “Fighting you” still describe what the captain sees? If the Dutch seize the cargo at the shoal or headland, is the chase worth pursuing?
+
+Opus also flagged square edges on the overview coast and the retreat report saying the brig holds the passage even when Cordelia is close to port. An early departure leaves her eventual fate unknown.
+
+## Taking the brig on defence
+
+The owner beat the brig’s boarding party and its captain, then found both ships fighting again at sea. The first hooks decide which ship is defending, even when both captains give the order to board. Previously, every successful defence released the hooks. Defeating the enemy captain now leaves the planks in place for one last order.
+
+| Before | After |
+| --- | --- |
+| ![The captain falls. The crew cuts the hooks and the only order returns to the duel.](blockade/escort-boarding/before-won.webp) | ![The brig has full hull and sails. The player can take the brig or cast off.](blockade/escort-boarding/won.webp) |
+| ![The sloop is low on resolve. The crew asks whether to surrender immediately after winning on deck.](blockade/escort-boarding/before-taken.webp) | ![The player takes the brig. The battle ends with Cordelia’s delivery of 13 crates intact.](blockade/escort-boarding/taken.webp) |
+
+**Desktop replay.** In the opening roadstead of `make play-escort`, the pilot clicked the brig after 11 seconds and held fire. Cordelia delivered 13 crates. When the Dutch gathered at the rail, the pilot pressed **B**. The Dutch hooked on first. Six hands helped the captain defend against eight boarders. After five parries and 18 seconds, Bess Flint fell. Three of our hands and seven of hers were wounded.
+
+**Enter** takes the brig and ends the battle. **X** releases the hooks and returns to the paused fight. If the attacking captain is still standing when the minute runs out, the boarders withdraw with their ship.
+
+The [escort replay](../../../internal/game/escort_test.go) checks the mouse and keyboard orders, a single delivery and the capture on replay. The [voyage test](../../../internal/game/raid_test.go) also verifies that a captured pirate ship gets a prize crew. The escort trial still resets on retry and adds nothing to a saved fleet.
+
+**Verification.** All 42 focused tests passed. `make` and `make test` passed with 1,092 tests passing and 15 skipped. The screenshots use the same scripted approach and deck fight before and after the change.

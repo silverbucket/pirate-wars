@@ -53,7 +53,7 @@ func (gs *GameState) raidFromDuel() {
 	s.Rival = d.foe.deck
 	p := d.fight.DeckParties()
 	s.Hands = [2]int{p.Hands[battle.B], p.Hands[battle.A]}
-	if d.voyage {
+	if d.voyage || d.escort != nil {
 		s.Seed, s.Captain = p.Seed, d.foe.name
 		s.Drill = [2]float64{p.Drill[battle.B], p.Drill[battle.A]}
 	} else {
@@ -85,7 +85,13 @@ func (gs *GameState) openRaid(s mutiny.RaidSetup, pick int, ship string, linked 
 	ViewType = world.ViewTypeBrawl
 }
 
-func (gs *GameState) leaveRaid() {
+// Holding the flag until time runs out only repels the attack. With
+// their captain down, we can cross before anyone cuts the hooks.
+func (r *deckBattle) canTakeShip() bool {
+	return r.linked && r.Setup.Defend && r.Ending == mutiny.Won && !r.Pike.Up()
+}
+
+func (gs *GameState) leaveRaid(takeShip bool) {
 	b := gs.brawl
 	r := b.raid
 	d := r.sea
@@ -99,6 +105,7 @@ func (gs *GameState) leaveRaid() {
 		return
 	}
 	result := battle.DeckResult{Played: true, Captured: (r.Ending == mutiny.Won) != r.Setup.Defend, Cut: r.cut}
+	result.CounterCapture = takeShip && r.canTakeShip()
 	for i, side := range []mutiny.Side{mutiny.Against, mutiny.With} {
 		result.Wounded[1-i] = r.Setup.Hands[i] - r.Remaining(side)
 	}
@@ -113,6 +120,13 @@ func (gs *GameState) leaveRaid() {
 func (gs *GameState) raidKeys(quit keyItem) KeyMap {
 	b := gs.brawl
 	r := b.raid
+	if b.state == brawlOver && r.canTakeShip() {
+		return KeyMap{
+			quit,
+			{key: []string{"Enter"}, exec: func(gs *GameState) { gs.leaveRaid(true) }},
+			{key: []string{"X"}, exec: func(gs *GameState) { gs.leaveRaid(false) }},
+		}
+	}
 	keys := KeyMap{
 		quit,
 		{key: []string{"Enter"}, exec: func(gs *GameState) {
@@ -121,7 +135,7 @@ func (gs *GameState) raidKeys(quit keyItem) KeyMap {
 				b.start()
 			case brawlOver:
 				if r.linked {
-					gs.leaveRaid()
+					gs.leaveRaid(false)
 				} else {
 					gs.duel = r.sea
 					gs.practiceRaid(b.pick)
@@ -132,7 +146,7 @@ func (gs *GameState) raidKeys(quit keyItem) KeyMap {
 		}},
 		{key: []string{"Escape"}, exec: func(gs *GameState) {
 			if !r.linked || b.state == brawlOver {
-				gs.leaveRaid()
+				gs.leaveRaid(false)
 			} else if b.state == brawlOn {
 				b.paused = !b.paused
 			}
@@ -171,7 +185,7 @@ func (gs *GameState) raidKeys(quit keyItem) KeyMap {
 		}},
 		{key: []string{"X"}, exec: func(gs *GameState) {
 			if b.state == brawlReady && r.linked && !r.Setup.Defend {
-				gs.leaveRaid()
+				gs.leaveRaid(false)
 				gs.duel.cutFree()
 				return
 			}
@@ -189,7 +203,7 @@ func (gs *GameState) raidKeys(quit keyItem) KeyMap {
 	if r.linked {
 		return append(keys, keyItem{key: []string{"Space"}, exec: func(gs *GameState) {
 			if b.state == brawlReady {
-				gs.leaveRaid()
+				gs.leaveRaid(false)
 			}
 		}})
 	}

@@ -152,6 +152,9 @@ func (s Setup) Validate() error {
 	if s.Wind.Strength < 0 || s.Wind.Strength > 3 || !finite(s.Wind.Downwind) {
 		return errors.New("battle: impossible wind")
 	}
+	if b := s.Blockade; b != nil && b.Escort && (b.Approach < 0 || b.Approach >= len(approaches)) {
+		return errors.New("battle: unknown escort approach")
+	}
 	if err := s.Sea.validate(); err != nil {
 		return err
 	}
@@ -554,6 +557,10 @@ func (f *Fight) judge() {
 		f.judgeChannel()
 		return
 	}
+	f.judgeSeparation()
+}
+
+func (f *Fight) judgeSeparation() {
 	gap := f.ships[A].pos.Distance(f.ships[B].pos)
 	f.apart = tally(f.apart, gap >= escapeRange)
 	f.lost = tally(f.lost, f.hidden > 0 && gap >= lostRange)

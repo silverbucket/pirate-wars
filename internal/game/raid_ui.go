@@ -44,6 +44,9 @@ func (gs *GameState) raidButtons() []button {
 				if !r.Setup.Defend {
 					add(image.Rect(865, 740, 1084, 784), "Cut free  −10 resolve", "X", btnGhost)
 				}
+			} else if r.canTakeShip() {
+				add(image.Rect(396, 740, 650, 784), "Take the "+string(r.sea.now.Foe.Hull), "Enter", btnPrimary)
+				add(image.Rect(666, 740, 862, 784), "Cast off", "X", btnDefault)
 			} else {
 				add(image.Rect(530, 740, 750, 784), "Back to duel", "Enter", btnPrimary)
 			}
@@ -370,6 +373,8 @@ func (b *brawl) drawRaidPanel(dst *ebiten.Image) {
 		heading = []string{"Boarding lost", "Boarding won!"}[btoi(r.Ending == mutiny.Won)]
 		if r.cut {
 			heading = "Cut free"
+		} else if r.Setup.Defend && r.Ending == mutiny.Won {
+			heading = "You held the deck!"
 		}
 	}
 	drawTextFace(dst, heading, 20, 6, menuLabel, menuGold)
@@ -423,16 +428,24 @@ func (b *brawl) drawRaidPanel(dst *ebiten.Image) {
 			controls = "Try another crossing, call your crew or choose another opponent."
 			if r.linked {
 				summary = "Hooks cut. Both ships keep their wounds."
-				if (r.Ending == mutiny.Won) != r.Setup.Defend {
+				if r.canTakeShip() {
+					foe := r.sea.now.Foe
+					summary = fmt.Sprintf("Their captain has fallen. Their %s has %.0f%% hull and %.0f%% sails left.", foe.Hull, math.Ceil(foe.H), math.Ceil(foe.S))
+				} else if r.Setup.Defend && r.Ending == mutiny.Won {
+					summary = "You held them off until they withdrew. Their captain still commands the ship."
+				} else if (r.Ending == mutiny.Won) != r.Setup.Defend {
 					if r.Setup.Defend {
 						summary = "They took your ship."
 					} else {
 						summary = "You took their ship."
 					}
 				}
-				controls = "Press Enter to return to the practice duel."
+				controls = "Press Enter to return to the battle."
+				if r.canTakeShip() {
+					controls = "Taking their ship ends the battle. Cast off to keep fighting at sea."
+				}
 				if r.sea.voyage {
-					controls = fmt.Sprintf("%s loses %d health. Press Enter to return to the battle.", r.You.Name, boardingInjury)
+					controls = fmt.Sprintf("%s loses %d health. ", r.You.Name, boardingInjury) + controls
 				}
 			}
 		}
