@@ -2,14 +2,14 @@
 
 ## Combat at Coral Gate
 
-**The combat gate is closed.** Both designers must give the same playable fight at least 9/10. The earlier votes cover strategy and the approach to port.
+**Both judges approved combat in Round 4.** Astra gave 9.2/10 and Opus gave 9/10 to the same playable build, `16b8d3bd`. Run `make play-campaign` to try it. The earlier votes cover strategy and the approach to port.
 
 | Combat round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
 | [1](#combat-round-1) | 3 | 2.5 | Replace automatic hits and harmless artillery. |
 | [2](#combat-round-2) | 7.5 | 7.5 | Reward dodging and leading shots. Correct the English outcome. |
 | [3](#combat-round-3) | 9 | 8.5 | Let the final hit play out, show repair costs and correct the lookout. |
-| [4](#combat-round-4) | Pending | Pending | Check the last broadside and the return to the quay. |
+| [4](#combat-round-4) | 9.2 | 9 | Both approved. Playtest the English attack in the east by hand. |
 
 ### Combat round 1
 
@@ -132,6 +132,12 @@ Dodging saved hull on every route. The west defence sometimes rewarded pressing 
 | --- | --- |
 | ![The crew quotes the shipwright’s price.](siege-council/combat-4-damage.webp) | ![The crew reminds us before we set off east.](siege-council/combat-4-price.webp) |
 | ![The yard offers to repair the ship for five gold.](siege-council/combat-4-yard.webp) | ![The sloop is at full hull with 45 gold left.](siege-council/combat-4-repaired.webp) |
+
+**Astra · 9.2/10.** Under both flags Astra forced a withdrawal at 8% hull, spent ten gold at the yard and recovered after a deliberate miss to earn three standing in the east. Across six keyboard steering intervals, all six cleared each French fight and the English west. Two cleared the English east with damage carried forward and four after repairs.
+
+**Opus · 9/10.** In 3,000 simulated endings, repeated fire and steering orders after the deciding hit never changed ammunition, hull or hits. Following the lookout’s advice to hold course avoided all 27,093 incoming shells tested. Constant turning with aimed fire never cleared both targets. The average evasive pilot won 81% of eastern English fights carrying damage and 82.2% repaired. An equally responsive pilot who ignored incoming fire won 2.5% carrying damage and 47.1% repaired.
+
+**Next human playtest.** Both judges reviewed screenshots and scripted play. Neither played by hand or listened to the audio. Try the English eastern landing with the mouse, then with Q and E. Can you reach the right battery in time, recognise a passing chance to silence the escort and recover after a miss? If the right boat consistently outruns new players, try giving it a longer crossing. Keep the current timing until we see how players fare. Other polish to watch for includes the premature report that both boats got past us after withdrawal, zero counts on the closing panel and whether the crew explains aimed fire and the escort’s effect on incoming fire clearly enough.
 
 ## Earlier reviews
 
