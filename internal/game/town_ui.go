@@ -278,7 +278,13 @@ func (gs *GameState) drawTownStory(dst *ebiten.Image) {
 		officer := gs.company.Officers[0]
 		id, name = gs.face(officer.Home+1), officer.Name
 	}
-	gs.drawCutout(dst, id, -6, h-244, 257, 1, 1)
+	if s.kit {
+		name = "Kit, harbour pilot"
+		cell := gs.kitFace()
+		paintCell(dst, cutSheet(portraits[cell/25].file), cell, -6, h-244, 257, 1, 1)
+	} else {
+		gs.drawCutout(dst, id, -6, h-244, 257, 1, 1)
+	}
 	x, right := 266, w-274
 	drawDivider(dst, x, right, h-201, colorBrass)
 	drawDiamond(dst, float32(x), float32(h-201), 5, menuGold)

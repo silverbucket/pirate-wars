@@ -50,7 +50,12 @@ func pilotVisit(t *testing.T, sell bool) *GameState {
 }
 
 func pilotSail(gs *GameState) {
-	press(gs, "J", "Escape", "N")
+	press(gs, "J", "Escape")
+	pilotVoyage(gs)
+}
+
+func pilotVoyage(gs *GameState) {
+	press(gs, "N")
 	if gs.paused {
 		press(gs, "Space")
 	}
@@ -86,27 +91,35 @@ func TestPilotVisit(t *testing.T) {
 		if !gs.inScene() || gs.pilots.Choice != "" {
 			t.Fatal("a stray number answered the collector")
 		}
-		touch(t, gs, "Give a bolt")
 		touch(t, gs, "Broker a pilot")
 		if !gs.inScene() || gs.pilots.Choice != "" {
-			t.Fatal("no cloth or trust, but accepted")
+			t.Fatal("a stranger brokered a charter")
 		}
-		choice, payment := inform, 12
+		choice, payment, cost := inform, 12, 0
 		if sell {
 			choice, payment = armConvoy, 16
-			touch(t, gs, "Arm the escort")
-			if !gs.inScene() {
-				t.Fatal("no powder left after the siege sale")
+			cost = gs.dockTown.Market().BuyPrice(economy.GoodPowder)
+			if !strings.Contains(p.speaker.words, "Your 3 crates") || !strings.Contains(p.choices[0].label, "for ") {
+				t.Fatal("no credit or price on a direct return")
 			}
-			touch(t, gs, "Go back")
-			press(gs, "M", "Down", "B", "Escape", "W")
+		} else {
+			touch(t, gs, "Give Pym")
+			if !gs.inScene() || gs.pilots.Choice != "" || !strings.Contains(p.speaker.words, "3 crates of powder aboard") {
+				t.Fatal("premature betrayal or missing cargo")
+			}
 			readScene(gs)
 			fitsSpeaker(t, gs)
+			press(gs, "Escape")
+			readScene(gs)
+			press(gs, "Tab", "Enter")
 		}
 		// Continue the saved audience, with the player alongside.
 		gs = reloadScene(t, gs)
 		readScene(gs)
-		gold := gs.hold.Gold
+		gold := gs.hold.Gold - cost
+		if !sell {
+			press(gs, "Tab")
+		}
 		press(gs, "Tab", "Enter")
 		if gs.inScene() || gs.pilots.Choice != choice || gs.hold.Gold != gold || gs.relations != before {
 			t.Fatalf("wrong terms: %+v", gs.pilots)
@@ -125,7 +138,7 @@ func TestPilotVisit(t *testing.T) {
 		destination := gs.job.destination
 		pilotSail(gs)
 		t.Log(gs.clock.CurrentTick(), gs.pilots, gs.hold.Gold, gs.activeNotice())
-		if gs.pilots.UsedAt != destination || gs.hold.Gold != gold+payment+gs.courierPaid {
+		if gs.pilots.UsedAt != destination || gs.hold.Gold != gold+payment+gs.courierPaid || !strings.Contains(gs.waterfront.receipts, "Coral Gate bill") {
 			t.Fatal("missing or duplicate payment")
 		}
 		after := gs.hold.Gold
@@ -166,8 +179,7 @@ func TestPilotLanding(t *testing.T) {
 		t.Fatal("no landing")
 	}
 	press(gs, "T")
-	clickOn(gs, chairOf(t, gs, strangerSeat))
-	if gs.tavernTalk().name != "Pilot" {
+	if gs.dockFocus != dockPageTavern || gs.tavernTalk().name != "Kit" {
 		t.Fatal("not the pilot")
 	}
 	market := gs.dockTown.Market()
@@ -214,7 +226,12 @@ func TestPilotCharterAndRefusal(t *testing.T) {
 		t.Fatal("a commissioned captain brokered neutral terms")
 	}
 	before := gs.snapshot()
-	touch(t, gs, "Leave it")
+	press(gs, "Escape", "Escape")
+	readScene(gs)
+	if gs.pilots.Choice != "" {
+		t.Fatal("no chance to reconsider")
+	}
+	touch(t, gs, "Sail without Kit")
 	gs = reloadScene(t, gs)
 	press(gs, "Enter", "W")
 	if gs.inScene() || gs.pilots.Choice != declinePilots || gs.hold.Gold != before.Gold || gs.relations != before.Relations || gs.commission != before.Commission || gs.papers.Serial != before.Papers.Serial {
@@ -222,11 +239,9 @@ func TestPilotCharterAndRefusal(t *testing.T) {
 	}
 }
 
-func TestPilotRescue(t *testing.T) {
-	keepView(t)
-	gs := atTitle(t, t.TempDir(), 2)
+func returnAfterRescue(gs *GameState) {
 	if err := gs.openTrial("../../docs/plan/evidence/cf-1-coral-gate.sav"); err != nil {
-		t.Fatal(err)
+		panic(err)
 	}
 	sailPastCrane(gs, func(rules.View) bool { return false })
 	press(gs, "Enter")
@@ -243,6 +258,12 @@ func TestPilotRescue(t *testing.T) {
 		sailDays(gs, 160)
 	}
 	press(gs, "Enter", "W")
+}
+
+func TestPilotRescue(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 2)
+	returnAfterRescue(gs)
 	if gs.scene.Kind != pilotScene || !gs.pilotFriend() {
 		t.Fatalf("missing rescue at tick %d view %d: %+v", gs.clock.CurrentTick(), ViewType, gs.regard)
 	}
@@ -252,7 +273,7 @@ func TestPilotRescue(t *testing.T) {
 		t.Fatal("rescue not mentioned")
 	}
 	touch(t, gs, "Call in the rescue")
-	if gs.pilots.Choice != hidePilots || gs.relationWith(gs.powderSkipper()).Score != 40 || gs.hold.Cargo.Amount(economy.GoodPowder) != 3 {
+	if gs.pilots.Choice != hidePilots || gs.relationWith(gs.powderSkipper()).Score != 20 || gs.hold.Cargo.Amount(economy.GoodPowder) != 3 {
 		t.Fatal("lost the rescue favour")
 	}
 }
@@ -319,21 +340,64 @@ func TestPilotQuarterCentury(t *testing.T) {
 	}
 }
 
-func TestPilotRequiresOwnCloth(t *testing.T) {
+func TestPilotMerchantDeparture(t *testing.T) {
+	gs := pilotVisit(t, false)
+	gs.company.Officers[0].XP = 1
+	press(gs, "J", "M")
+	stock, gold := *gs.dockTown.Market(), gs.hold.Gold
+	gs.hold.Gold = 0
+	press(gs, "N")
+	if gs.inScene() || gs.pilots.Choice != "" || gs.dockTown == nil {
+		t.Fatal("unaffordable order asked to abandon Kit")
+	}
+	gs.hold.Gold = gold
+	press(gs, "N")
+	if gs.scene.Kind != pilotScene || gs.course.Active || gs.hold.Gold != gold || *gs.dockTown.Market() != stock {
+		t.Fatal("buy and sail must wait for the pilot decision")
+	}
+	reloaded := reloadScene(t, gs)
+	press(reloaded, "Escape", "Escape")
+	if ViewType != world.ViewTypeDock || reloaded.dockTown != reloaded.decidedGate() || reloaded.hold.Gold != gold || reloaded.pilots.Choice != "" || reloaded.course.Active {
+		t.Fatal("reloading a pending order lost the quay or completed the purchase")
+	}
+	ViewType = gs.seaView()
+	readScene(gs)
+	touch(t, gs, "Sail without Kit")
+	if gs.pilots.Choice != declinePilots || gs.dockTown != nil || gs.hold.Gold >= gold || !gs.course.Active || gs.course.PortID != gs.job.destination {
+		t.Fatal("confirmed order did not buy and sail")
+	}
+}
+
+func TestPilotBuysCleanSail(t *testing.T) {
 	gs := pilotVisit(t, false)
 	c := &gs.hold.Cargo
 	c.Load(economy.GoodCloth, 1, 1)
+	m := gs.dockTown.Market()
+	stock, gold := m.Stock(economy.GoodCloth), gs.hold.Gold
+	price := m.BuyPrice(economy.GoodCloth)
+	gs.hold.Gold = price - 1
 	press(gs, "W")
 	readScene(gs)
-	touch(t, gs, "Give a bolt")
-	if !gs.inScene() || gs.pilots.Choice != "" {
-		t.Fatal("the pilot accepted stolen cloth")
+	touch(t, gs, "Buy Kit")
+	if !gs.inScene() || gs.pilots.Choice != "" || m.Stock(economy.GoodCloth) != stock {
+		t.Fatal("the pilot accepted stolen cloth or overspent")
 	}
-	touch(t, gs, "Go back")
-	press(gs, "M", "Down", "Down", "B", "Escape", "W")
+	press(gs, "Escape")
+	gs.hold.Gold = gold
+	press(gs, "W")
 	readScene(gs)
-	touch(t, gs, "Give a bolt")
-	if gs.pilots.Choice != hidePilots || c.Amount(economy.GoodCloth) != 1 || c.Stolen(economy.GoodCloth) != 1 {
-		t.Fatal("the pilot laundered stolen cloth")
+	touch(t, gs, "Buy Kit")
+	if gs.pilots.Choice != hidePilots || gs.hold.Gold != gold-price || m.Stock(economy.GoodCloth) != stock-1 || c.Amount(economy.GoodCloth) != 1 || c.Stolen(economy.GoodCloth) != 1 {
+		t.Fatal("the pilot failed to buy the quoted bolt or laundered stolen cloth")
+	}
+	gs = reloadScene(t, gs)
+	press(gs, "Enter", "M")
+	if economy.AllGoods[gs.merchantSel] != economy.GoodCloth || gs.merchantQty != 2 {
+		t.Fatal("redocking lost the two missing bolts")
+	}
+	first := gs.job.destination
+	press(gs, "Escape", "O", "M")
+	if gs.job.destination == first || economy.AllGoods[gs.merchantSel] != gs.towns.GetByID(gs.job.destination).Industry().Demand {
+		t.Fatal("the order did not follow the new letter")
 	}
 }

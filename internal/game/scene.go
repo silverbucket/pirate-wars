@@ -49,6 +49,7 @@ type scenePage struct {
 	face     menuIcon      // portraitIcon plus a face, or zero for none.
 	speaker  *sceneSpeaker // Somebody else in the scene, across the top.
 	lines    []string
+	terms    string // Optional trade terms below the dialogue.
 	tally    []kpiCell
 	holds    cargoFleet
 	transfer []lootRow     // An editable split with one final choice.
@@ -251,6 +252,14 @@ func (gs *GameState) finishReveal() bool {
 // choice the player has already highlighted.
 func (gs *GameState) sceneKey(name string) bool {
 	p := gs.currentScenePage()
+	if gs.scene.Kind == pilotScene && name == "Escape" {
+		if len(gs.scene.Answers) > 0 {
+			gs.reconsiderPilots()
+		} else {
+			gs.turnPage()
+		}
+		return true
+	}
 	if len(p.holds) > 0 {
 		return gs.transferKey(p, name)
 	}
@@ -290,11 +299,20 @@ func (gs *GameState) sceneKey(name string) bool {
 		return true
 	case step == 0:
 		step = 1
+		if gs.scene.Kind == pilotScene && len(gs.scene.Answers) == 0 {
+			current = len(p.choices) - 2 // Repeated Enter can only return to the quay.
+		}
 	case current < 0 && step < 0:
 		current = 0
 	}
 	n := len(p.choices)
-	gs.menuFocus = gs.sceneButtons()[(current+step+n)%n].rect
+	next := (current + step + n) % n
+	if gs.scene.Kind == pilotScene {
+		for p.choices[next].disabled != "" {
+			next = (next + step + n) % n
+		}
+	}
+	gs.menuFocus = gs.sceneButtons()[next].rect
 	gs.focusPointer = image.Pt(ebiten.CursorPosition())
 	return true
 }
@@ -369,6 +387,9 @@ func (p scenePage) layout() sceneText {
 		wrapped := wrapTextPixels(line, min(width, 900), gfx.FaceStory())
 		t.lines = append(t.lines, wrapped)
 		height += len(wrapped)*sceneLineHeight + 7
+	}
+	if p.terms != "" {
+		height += 24
 	}
 	if len(p.tally) > 0 {
 		height += sceneTallyHeight + 14
@@ -469,15 +490,21 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 	if p.face != 0 {
 		r := image.Rect(sceneLeft, t.top+4, sceneLeft+sceneFace, t.top+4+sceneFace)
 		fillRect(dst, r.Inset(-3), menuInk)
-		gs.drawPortrait(dst, int(p.face-portraitIcon), r.Min.X, r.Min.Y, sceneFace)
+		if gs.scene.Kind == pilotScene {
+			gs.drawCell(dst, gs.kitFace(), r.Min.X, r.Min.Y, sceneFace)
+		} else {
+			gs.drawPortrait(dst, int(p.face-portraitIcon), r.Min.X, r.Min.Y, sceneFace)
+		}
 		id := int(p.face - portraitIcon)
 		var edge color.Color = colorBrass
-		if id == gs.face(gs.company.Command.ID) {
+		if gs.scene.Kind != pilotScene && id == gs.face(gs.company.Command.ID) {
 			edge = menuGold
 			strokeRect(dst, r.Inset(-4), edge)
 		}
 		strokeRect(dst, r.Inset(-3), edge)
-		if name, role := gs.whoseFace(id); name != "" {
+		if gs.scene.Kind == pilotScene {
+			drawPlate(dst, r.Add(image.Pt(0, scenePlate)), "Kit", "Harbour pilot", "", edge, nil)
+		} else if name, role := gs.whoseFace(id); name != "" {
 			drawPlate(dst, r.Add(image.Pt(0, scenePlate)), name, role, "", edge, nil)
 		}
 		fillRect(dst, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y+scenePlate), nrgba(5, 19, 21, uint8(255*(1-alpha))))
@@ -490,6 +517,9 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 			y += sceneLineHeight
 		}
 		y += 7
+	}
+	if p.terms != "" {
+		drawSceneText(dst, p.terms, t.left, y, gfx.FaceHeading(), menuGold, alpha)
 	}
 	if n := len(p.tally); n > 0 {
 		alpha = next()
@@ -552,8 +582,15 @@ func (gs *GameState) drawSceneChoices(dst *ebiten.Image, p scenePage) {
 		switch {
 		case !b.enabled:
 			note, ink, noteInk, bg = c.disabled, colorTextOff, colorTextMuted, nrgba(12, 20, 24, 220)
+		case gs.scene.Kind == pilotScene && c.id == "confirm":
+			bg = nrgba(96, 29, 19, 245)
+			if b.rect == gs.menuFocus || b.hovered {
+				edge, bg = colorBrassBright, nrgba(143, 43, 26, 245)
+			}
 		case b.rect == gs.menuFocus || b.hovered:
 			edge, bg = colorBrassBright, nrgba(116, 62, 20, 245)
+		case gs.scene.Kind == pilotScene && c.id == "later":
+			bg = nrgba(12, 20, 24, 220)
 		}
 		fillRect(dst, b.rect.Add(image.Pt(0, 3)), nrgba(0, 0, 0, 140))
 		fillRect(dst, b.rect, bg)
@@ -568,7 +605,13 @@ func (gs *GameState) drawSceneChoices(dst *ebiten.Image, p scenePage) {
 			left += 36
 		}
 		drawTextFace(dst, c.label, left, cy-gfx.TextHeightFace(gfx.FaceTitle())/2, gfx.FaceTitle(), ink)
-		drawTextRight(dst, note, b.rect.Max.X-16, cy-gfx.TextHeightFace(gfx.FaceHeading())/2, gfx.FaceHeading(), noteInk)
+		h := gfx.TextHeightFace(gfx.FaceHeading())
+		if first, second, ok := strings.Cut(note, "\n"); ok {
+			drawTextRight(dst, first, b.rect.Max.X-16, cy-h, gfx.FaceHeading(), noteInk)
+			drawTextRight(dst, second, b.rect.Max.X-16, cy, gfx.FaceHeading(), noteInk)
+		} else {
+			drawTextRight(dst, note, b.rect.Max.X-16, cy-h/2, gfx.FaceHeading(), noteInk)
+		}
 	}
 }
 

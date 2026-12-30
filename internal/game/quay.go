@@ -280,6 +280,9 @@ func (gs *GameState) wreckAgreed() bool {
 }
 
 func (gs *GameState) setSailFromQuay() {
+	if gs.askBeforeLeavingKit(gs.setSailFromQuay) {
+		return
+	}
 	wreck, letter := gs.wreckAgreed(), gs.job.accepted
 	if gs.company.helmsman() == nil {
 		gs.closeDock()

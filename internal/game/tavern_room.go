@@ -199,6 +199,7 @@ func (gs *GameState) stranger() tavernGuest {
 		g.means = append(g.means, fmt.Sprintf("%dg of that goes to your rescue debt.", cut))
 	}
 	if gs.pilotLanding() {
+		g.means[0] = fmt.Sprintf("Kit pays %dg for %s today. The merchant would pay %dg.", legal+contrabandPremium, lot, legal)
 		return gs.pilotBuyer(g)
 	}
 	odds := fmt.Sprintf("Your chance of slipping past customs is %d%%. Infamy and a full hold make it harder, and a false floor makes it easier.", gs.slipChance())
@@ -309,6 +310,10 @@ func (gs *GameState) tavernCast() (cast [tavernSeats]int) {
 			faces = watchFaces
 		}
 		if len(faces) == 0 {
+			continue
+		}
+		if tavernSeat(seat) == strangerSeat && gs.pilotLanding() {
+			cast[seat] = gs.kitFace()
 			continue
 		}
 		h := fnv.New64a()

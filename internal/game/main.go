@@ -40,6 +40,7 @@ type GameState struct {
 	siege                    portSiege
 	blockade                 blockade
 	pilots                   pilotRecord
+	pilotCall                pilotCall
 	pirateRoutes             map[string]*pirateRoute // Ways home to each port they use.
 	pirates                  []*pirateState
 	quiet                    []quietWater

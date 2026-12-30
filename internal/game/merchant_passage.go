@@ -35,7 +35,7 @@ func (gs *GameState) checkMerchantPassage() {
 	gs.merchantPassage = p
 }
 
-func (gs *GameState) merchantPassageRow(summary string) overlayRow {
+func (gs *GameState) merchantPassageRow(summary string, buyStyle buttonStyle) overlayRow {
 	row := overlayRow{text: summary, dim: true, height: 38}
 	p := gs.merchantPassage
 	if p.id == "" {
@@ -51,7 +51,7 @@ func (gs *GameState) merchantPassageRow(summary string) overlayRow {
 		row.text = "Press B to buy. Steer to " + p.name + " by hand, or train a navigator."
 	case n > 0:
 		row.text = fmt.Sprintf("Buy %d %s for %dg and sail to %s. Press B to buy without sailing.", n, strings.ToLower(good.Label()), cost, p.name)
-		row.buttons = []overlayAction{{label: "Buy and sail (N)", style: btnPrimary, do: gs.buyAndSail}}
+		row.buttons = []overlayAction{{label: "Buy and sail (N)", style: buyStyle, do: gs.buyAndSail}}
 	}
 	return row
 }
@@ -75,6 +75,9 @@ func (gs *GameState) buyAndSail() {
 		return
 	}
 	good := economy.AllGoods[gs.merchantSel]
+	if n, _, _ := gs.previewBuyTrade(gs.dockTown.Market(), good); n == 0 || gs.askBeforeLeavingKit(gs.buyAndSail) {
+		return
+	}
 	before := gs.hold.Cargo.Amount(good)
 	gs.buyGoodAtDock(good)
 	if gs.hold.Cargo.Amount(good) > before {

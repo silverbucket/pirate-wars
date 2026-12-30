@@ -18,7 +18,7 @@ The crossing report explains who got through. Press **Enter** to return to the h
 
 ## CF-2 · Return after the decision
 
-If the French hold, your help earns up to six points of French standing. Protecting the merchant earns another twelve at the crossing. On the next visit press **W** to hear the collector. The French want powder for a convoy. The English want the name of a pilot. If you saved the merchant, the pilots will help you without asking for cloth.
+If the French hold, your help earns up to six points of French standing. Protecting the merchant earns another twelve at the crossing. On the next visit press **W** to hear the collector. The French want powder and Kit to escort the wounded. The English want the name of Kit’s captain. If you saved the merchant, Kit offers a safe landing without asking for cloth. [Follow Kit to the next port](career-occupation.md#round-8) to see how each decision plays out.
 
 ![Coral Gate acknowledges the supply run and invites you to speak to the collector.](cf-2-defence.webp)
 

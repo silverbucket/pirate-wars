@@ -39,6 +39,14 @@ func (gs *GameState) adjustTrade(delta int) {
 // A deck officer can point to a real buyer. Only use fresh reports for
 // ports the captain may enter, and quote the first unit just as the board does.
 func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
+	if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" {
+		if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == g {
+			if gs.hold.Cargo.Amount(g) >= contrabandLot {
+				return fmt.Sprintf("We have enough aboard for Kit’s %dg premium at %s.", contrabandPremium, dest.GetName())
+			}
+			return fmt.Sprintf("Kit pays %dg extra for %d %s at %s.", contrabandPremium, contrabandLot, g, dest.GetName())
+		}
+	}
 	if g == economy.GoodProvisions {
 		now := gs.mealsLeft()
 		after := gs.mealsFrom(gs.galleyHands(), gs.rations()-sell)
@@ -141,10 +149,20 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	sell, gross, whySell := gs.previewSellTrade(m, good)
 	net, _ := gs.debt.split(gross)
 	buyLabel, sellLabel := "Cannot buy", "None aboard"
+	buyStyle, backStyle := btnPrimary, btnGhost
 	detail := whyBuy
 	if buy > 0 {
 		buyLabel = fmt.Sprintf("Buy %d · %dg (B)", buy, cost)
 		detail = purchaseSpace(gs.hold.Cargo, good, buy)
+		if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" && gs.job.destination != "" {
+			if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == good && gs.hold.Cargo.Amount(good) >= contrabandLot {
+				buyStyle, backStyle = btnGhost, btnPrimary
+			}
+			after := gs.letterPayAtLoad(gs.job, gs.hold.Cargo.Total()+buy)
+			if before := gs.letterPayout(gs.job); after < before {
+				detail += fmt.Sprintf(" This load cuts the letter’s pay from %dg to %dg.", before, after)
+			}
+		}
 	}
 	if sell > 0 {
 		sellLabel = fmt.Sprintf("Sell %d · +%dg (V)", sell, net)
@@ -209,11 +227,11 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	if contract || gs.hold.Cargo.Parcel.Space() == 0 {
 		rows = append(rows, quay)
 	}
-	rows = append(rows, gs.merchantPassageRow("Choose goods with ↑ and ↓. Press P for provisions. Prices change with each item traded."), overlayRow{buttons: []overlayAction{
-		{label: buyLabel, disabled: buy == 0, disabledReason: whyBuy, style: btnPrimary, minWidth: 205, do: func() { gs.buyGoodAtDock(good) }},
+	rows = append(rows, gs.merchantPassageRow("Choose goods with ↑ and ↓. Press P for provisions. Prices change with each item traded.", buyStyle), overlayRow{buttons: []overlayAction{
+		{label: buyLabel, disabled: buy == 0, disabledReason: whyBuy, style: buyStyle, minWidth: 205, do: func() { gs.buyGoodAtDock(good) }},
 		{label: sellLabel, disabled: sell == 0, disabledReason: whySell, style: btnSuccess, minWidth: 205, do: func() { gs.sellGoodAtDock(good) }},
 		{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
-		{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
+		{label: "Back (Esc)", style: backStyle, do: func() { gs.openDockPage(dockPageMenu) }},
 	}})
 	return overlayScreen{title: "Merchant — " + t.GetName(), rows: rows}
 }

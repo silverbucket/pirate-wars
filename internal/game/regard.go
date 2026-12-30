@@ -145,7 +145,8 @@ func (gs *GameState) validRegard() bool {
 func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 	r := gs.relationWith(ship)
 	last := max(r.Rescued, r.Released, r.Seized)
-	if last == 0 && r.Score == 0 {
+	story := gs.pilotGreeting(ship, last)
+	if last == 0 && r.Score == 0 && story == "" {
 		return ""
 	}
 	bond := "Regard"
@@ -163,7 +164,7 @@ func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 	case r.Rescued:
 		cause = "You risked your ship for ours."
 	}
-	if story := gs.pilotGreeting(ship, last); story != "" {
+	if story != "" {
 		cause = story
 	}
 	if r.Helped == gs.clock.CurrentTick()+1 && r.Score >= 20 {
