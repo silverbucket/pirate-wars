@@ -2,10 +2,12 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 | Round 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+
+[Jump to the latest replay](#round-10--a-rival-bound-for-palmwater) to compare the two orders from the same checkpoint.
 
 ## Round 1 · The original voyage
 
@@ -363,3 +365,55 @@ At the long comparison’s standard 2g per ration, the gap narrows. Rose Cay sti
 The rebase onto `90ecd0cb` kept the blockade warning for selling the last ammunition and the warning for breaking a delivery. Both saved crossings and all five long comparisons repeated their earlier results. On newly generated charts, six of twelve offered pairs immediately after buying the brig, up from four. All six used more than twenty spaces. All six direct orders still looked better per day.
 
 The replay checked **50 highlighted orders in 148 decisions** across twelve charts. A second pass allowed goods already sold when selecting the starting routes, then restored the real log for the decision and checked **56 in 204**. Every highlighted order survived a reload before the sale and sent the quoted cargo to the right buyer for the price shown. The rearming check passed with one through seven crates. The build, full suite, targeted checks and 33 desktop captures passed. Browser play remains untested.
+
+**Astra · 9/10.** Astra would sail for Rose Cay. An 8g payday could swallow the entire gain on timber, but we only heard that after selling the medicine. Astra also spotted a lost delivery when the harbour kept the full payment. The receipt still reports the trading margin and purse change separately. It doesn’t itemise the actual wages and provisions used.
+
+**Opus · 8.5/10.** Opus confirmed the rearming fixes and found a known rival on nine of the fifty highlighted replacements. The crew said nothing about them. In Opus’s comparison, carrying the new cargo beat sailing on per day in 40 of those 50 decisions. The crew’s forecasts were optimistic. Both reviewers would take timber at Tern Haven, local cash at Silver Sound and both loads at Greenhook.
+
+![The earlier comparison never mentioned the ship already carrying rum.](freight-council/r9-freight-extra-rival.webp)
+
+![Only headwinds and empty guns appeared beside the 56g purchase.](freight-council/r9-freight-extra-rival-buy.webp)
+
+## Round 10 · A rival bound for Palmwater
+
+Run `go run . -trial docs/plan/evidence/brig-rival.sav` at `96653790` and press **Enter**. In [this later visit to Tern Haven](brig-rival.sav), Captain Ripley has sold the first cargo for 121g. He still has three sacks of sugar for Old Lantern. A rum trader has already left for Palmwater. Do we keep the sugar or race the trader?
+
+![The crew names the rival’s cargo and destination while we still have the sugar.](freight-council/r10-freight-extra-rival.webp)
+
+Press **C**. The merchant pays 12g for the sugar. The crew thinks rum could earn us 61g after upkeep, assuming the old bid holds. We can still change our minds about buying.
+
+![The crew repeats the warning before committing 56g.](freight-council/r10-freight-extra-rival-buy.webp)
+
+Press **B**. At Palmwater press **Enter**, **R**. The buyer offers 54g for 21 barrels against a reported 120g. We lost 2g before upkeep. News from Tern Haven brought in 2g, so our purse stayed at 779g. We used one ration along the way.
+
+![The 221-tick run ends with two provisions and 779g.](freight-council/r10-freight-extra-rival-end.webp)
+
+Restart and press **Enter**, **N**. At Old Lantern press **Enter**, **R**. The buyer honours the 18g bid for sugar. This crossing took 105 ticks. The brig finished with 8g more, an extra ration and about two weeks to spare. The receipt includes the first 121g sale.
+
+![The original sugar buyer leaves us with three provisions and 787g.](freight-council/r10-freight-extra-rival-other.webp)
+
+### What we know before committing
+
+At Saint Orla, the crew flags the medicine shipment headed for Rose Cay. The warning about the 8g September payday appears while we still have the medicine. A delay could turn the 7g timber forecast into a loss.
+
+![The captain can weigh the rival and the payroll before selling the medicine.](freight-council/r10-freight-extra-orla.webp)
+
+When we took away the food for a staged shortage, neither loading order lit up. The merchant remains available with **M**.
+
+![The crew asks for provisions before we buy at Tern Haven.](freight-council/r10-freight-extra-hungry.webp)
+
+![The same rule applies before taking the replacement timber.](freight-council/r10-freight-extra-food.webp)
+
+### When the harbour keeps the payment
+
+In the small-hold test, Silver Sound had so much timber it offered just 1g for our bundle. We owed 1g for rescue. Three quarters had carried over from prior sales, making the entire payment due to the harbour.
+
+![The merchant tells us the bid will pay the rescue debt.](freight-council/r10-freight-extra-zero-offer.webp)
+
+Pressing **R** previously cancelled the run. The sale now pays off the debt and leaves the rum delivery intact. After a reload, **Enter**, **C** sold the rum once for 47g. Earlier saves with a positive first payment still resume at the second buyer.
+
+![The first cargo card records the payment to the harbour. The rum is still aboard.](freight-council/r10-freight-extra-zero.webp)
+
+Across twelve charts, the crew named a replacement in 50 of 148 decisions. Nine had known rivals and 13 had a payday that could consume the gain. The alternate routes produced 56 replacements in 204 decisions. All 106 highlighted orders loaded the quoted goods and started the expected course. The replay checked the warning text and available space on the quay. A long Saint Orla warning wrapped too far on the first attempt. The shorter wording passed, including a staged case with rivals for both cargoes. These are scripted decisions. We haven’t measured how often players choose them.
+
+The build, suite, targeted checks, five long comparisons, twelve new careers and 40 desktop captures passed. Browser play remains untested.
