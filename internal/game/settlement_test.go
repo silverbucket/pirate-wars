@@ -14,7 +14,8 @@ import (
 func TestSettlementQuarterCentury(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 9)
+	// With the harbour economy, Needle Rock falls and is reclaimed before Port Cinder falls.
+	gs := newVoyage(zap.NewNop().Sugar(), 8)
 	gs.passMonths(25*economy.MonthsPerYear, "Watch the blockades")
 	captured, reclaimed := 0, 0
 	for gs.months.remaining > 0 {

@@ -43,6 +43,9 @@ func (gs *GameState) adjustTrade(delta int) {
 func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
 	if gs.termsAt(t) && g == gs.navy.Line.Good {
 		if t.Market().Stock(g) >= reliefLot {
+			if g == economy.GoodAmmunition && gs.roundsAboard() == 0 {
+				return gs.ammunitionWord(0)
+			}
 			return "We have enough. Leave it here until " + gs.nextCount() + "."
 		}
 		return fmt.Sprintf("The fort is short by %d for the count on %s.", reliefLot-t.Market().Stock(g), gs.nextCount())
@@ -147,7 +150,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	industry, freight := t.Industry(), t.Freight()
 	s := overlayScreen{title: "Merchant — " + t.GetName(), trade: &tradeScene{paint: gs.drawMarket},
 		subtitle: fmt.Sprintf("We sell %s and %s. We need %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
-	if gs.campaignOrder(t) {
+	if gs.termsAt(t) {
+		s.subtitle = "The " + gs.navy.flag + " demand the keys. You can also negotiate at the Port Office."
+	} else if gs.campaignOrder(t) {
 		s.subtitle = fmt.Sprintf("We sell cloth and %s. War calls for %d ammunition a month. We need %s too.", freight.Product, t.Demand(true), freight.Demand)
 	}
 	s.place(overlayRow{kind: rowSection, text: s.subtitle})
