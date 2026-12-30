@@ -82,6 +82,9 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 		}
 		return "The fort needs powder, Captain. Sell our ammunition here."
 	}
+	if g == economy.GoodAmmunition && !gs.siegePending() {
+		return gs.ammunitionWord(sell)
+	}
 	if gs.hold.Cargo.Fits(g) == 0 && sell > 0 {
 		hold := gs.hold.Cargo
 		hold.Remove(g, sell)
@@ -112,8 +115,6 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 		return "We can tuck medicine cases between the timbers."
 	case economy.GoodMedicine:
 		return "Heavy cases, but we can fit timber alongside."
-	case economy.GoodAmmunition:
-		return "We can sell powder and still fire our guns."
 	}
 	return "Let’s ask at the tavern for a better price."
 }
@@ -141,6 +142,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}}}
 	for i, g := range economy.AllGoods {
 		have, stock := gs.hold.Cargo.Amount(g), m.Stock(g)
+		aboard := fmt.Sprint(have)
+		if g == economy.GoodAmmunition && gs.flagship.OpenRounds > 0 {
+			aboard += " sealed"
+		}
 		ask := fmt.Sprintf("%dg", m.BuyPrice(g))
 		trade, ink := "", colorTextMuted
 		switch {
@@ -155,7 +160,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			trade, ink = fmt.Sprintf("%d stolen", n), colorWarn
 		}
 		rows = append(rows, overlayRow{kind: rowTableRow, height: 35, icon: cargoIcon(g), striped: i%2 == 1, selected: i == gs.merchantSel, cardAction: func() { gs.chooseGoods(i) }, cols: []tableCol{
-			{x: 56, text: g.Label(), bold: true}, {x: 212, text: trade, color: ink}, {x: 415, text: fmt.Sprint(stock), right: true, mono: true}, {x: 519, text: fmt.Sprint(have), right: true, bold: have > 0, mono: true}, {x: 610, text: fmt.Sprint(gs.hold.Cargo.Fits(g)), color: colorHeading, right: true, mono: true}, {x: 734, text: ask, right: true, mono: true}, {x: 852, text: fmt.Sprintf("%dg", m.SellPrice(g, gs.economyCfg)), right: true, mono: true},
+			{x: 56, text: g.Label(), bold: true}, {x: 212, text: trade, color: ink}, {x: 415, text: fmt.Sprint(stock), right: true, mono: true}, {x: 519, text: aboard, right: true, bold: have > 0, mono: true}, {x: 610, text: fmt.Sprint(gs.hold.Cargo.Fits(g)), color: colorHeading, right: true, mono: true}, {x: 734, text: ask, right: true, mono: true}, {x: 852, text: fmt.Sprintf("%dg", m.SellPrice(g, gs.economyCfg)), right: true, mono: true},
 		}})
 	}
 	good := economy.AllGoods[gs.merchantSel]
@@ -183,6 +188,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	} else if gs.hold.Cargo.Amount(good) > 0 {
 		sellLabel = "Cannot sell"
 		detail = whySell
+	}
+	if good == economy.GoodAmmunition && gs.flagship.OpenRounds > 0 && gs.hold.Cargo.Amount(good) == 0 {
+		sellLabel = "No sealed crates"
+		whySell = "The gunner keeps the open crate aboard."
 	}
 	if good == economy.GoodProvisions && gs.stores.Food > 0 {
 		detail += " The galley has " + countRations(gs.stores.Food) + " set aside."

@@ -128,7 +128,7 @@ func (ns *Npcs) depart(from, to *town.Town, pos common.Coordinates, cfg economy.
 	id := ids.Next()
 	n := Npc{
 		eType:      "NPC",
-		vessel:     ship.New(traderHull(id)),
+		vessel:     ship.Armed(traderHull(id)),
 		logger:     ns.logger,
 		name:       common.GenerateCaptainName(ns.rng),
 		flag:       flag.Name,
@@ -141,7 +141,7 @@ func (ns *Npcs) depart(from, to *town.Town, pos common.Coordinates, cfg economy.
 	low, _ := cfg.StockRange(n.traderGood)
 	market := from.Market()
 	available := market.Stock(n.traderGood) - low - cfg.ShortStockSlack
-	n.traderAmount = market.RemoveStock(n.traderGood, min(limit, n.vessel.Specs().Hold, available))
+	n.traderAmount = market.RemoveStock(n.traderGood, min(limit, n.vessel.Specs().Hold-n.vessel.AmmoSpace(), available))
 	market.RecalcBuyPrices(cfg)
 	n.news = []Report{Sighting(from, n.name, 0)}
 	ns.list = append(ns.list, n)

@@ -522,6 +522,7 @@ func TestPatrolsUsuallyWin(t *testing.T) {
 	const n = 40
 	won, lost := 0, 0
 	gs := caught(t, 42, "French", 20, 0)
+	gs.hold.Cargo.Add(economy.GoodAmmunition, 1) // Compare two armed sloops.
 	setup := gs.battleSetup(gs.asCaptain(cutterID))
 	if setup.Ships[rules.B].Hull != rules.Sloop || gs.flagship.Hull != ship.Sloop {
 		t.Fatal("expected two sloops")

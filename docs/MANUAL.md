@@ -292,6 +292,9 @@ news of it. **Other ports** (**M**, then **D**) and the chart remember it.
 Press **B** at the title. It's the same sea battle you fight on a voyage,
 against a ship you choose. Nothing in it is saved.
 
+* Before you start, **L** changes ammunition. Both ships start with 36
+  rounds. Press once for five each, twice for empty guns against five,
+  and a third time to restore both supplies.
 * Hold **A/D** or the arrows to turn. She steadies when you let go. Clicking
   the water steers for it.
 * **1**, **2** and **3** set full sail, half sail or furl. **W/S** step
@@ -299,8 +302,12 @@ against a ship you choose. Nothing in it is saved.
 * The compass shows the wind in blue. The red arc is too close to the wind
   to sail. The gold ring is the heading you ordered.
 * **Space** fires whichever side bears on her. If neither can, it says why.
-  Each side loads on its own, so you can save one.
-* The brig has twice your guns. Red water shows where her loaded guns reach.
+  Each side loads on its own. Both sides and all three shot types share
+  one supply. Each gun fired spends one round, even on a miss. Changing
+  loads costs time. You only spend rounds when the guns fire.
+* With two rounds left on a sloop, two of your three guns can fire.
+  When the last round goes, board if you can or sail clear.
+* The brig has twice your guns. Red water shows where her guns may reach.
   Wait for her to fire before you close, or come round behind her.
 * Choose a shot once to load it after each side fires. Choose it again to
   discard a different load and start over now. **P** pauses and shows the
@@ -431,6 +438,12 @@ refusal. Press **B** then **O** at the title to start a voyage at that moment.
 You sail the battle exactly as in the [practice duel](#practice-duel), on the
 water where you met.
 
+* A new sloop carries an open crate of 36 rounds. Buy sealed ammunition
+  from a merchant. The gunner opens the next crate as needed. An open
+  crate takes one hold space until the last round goes. It stays with
+  the ship if you change command. You can trade only sealed crates.
+  During the staged Coral Gate relief run, powder remains available for
+  delivery and fighting does not consume it.
 * Before you commit, the refusal says how good their captain is: green,
   steady or able. A battle takes two days. The voyage
   waits while you fight.

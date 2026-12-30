@@ -7,6 +7,7 @@ import (
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/ship"
 	"pirate-wars/internal/town"
 )
 
@@ -46,6 +47,7 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 				p.Mode = "cruise"
 				n.SetCondition(100, 100, 100)
 			}
+			n.SetOpenRounds(ship.RoundsPerCrate)
 			if gs.towns.GetByID(p.Ports[p.Leg]).Alongside(from) {
 				p.Leg ^= 1
 			}

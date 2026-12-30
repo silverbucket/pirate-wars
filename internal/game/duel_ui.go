@@ -430,7 +430,7 @@ func (d *duel) wedge(dst *ebiten.Image, at rules.Vec, middle, width, from, to fl
 }
 
 // drawArcs paints the water that matters: green behind the enemy where a
-// shot rakes her, red where her loaded guns reach, and your own two sides.
+// shot rakes her, red where her guns may reach, and your own two sides.
 func (d *duel) drawArcs(dst *ebiten.Image) {
 	v := d.now
 	if d.fight.Done() {
@@ -806,10 +806,21 @@ func (gs *GameState) drawAdvice(dst *ebiten.Image) {
 				card(image.Rect(246, 40, 1034, 230), title, line, ink)
 			}
 			drawTextCentered(dst, next, 640, 143, gfx.FaceHeading(), menuGold)
-		} else if !d.voyage && d.now.You.Ammo.Limited {
+		} else if d.now.You.Ammo.Limited {
 			card(image.Rect(310, 38, 970, 230), title, line, ink)
 			spent := d.fight.Result().Ships
-			drawTextCentered(dst, fmt.Sprintf("You fired %s. She fired %s.", counted(spent[rules.A].RoundsUsed, "round"), counted(spent[rules.B].RoundsUsed, "round")), 640, 142, gfx.FaceHeading(), menuGold)
+			summary := fmt.Sprintf("You fired %s. She fired %s.", counted(spent[rules.A].RoundsUsed, "round"), counted(spent[rules.B].RoundsUsed, "round"))
+			if d.voyage && spent[rules.A].Outcome == rules.Afloat {
+				summary = fmt.Sprintf("You fired %s. She fired %d. You have %d left.", counted(spent[rules.A].RoundsUsed, "round"), spent[rules.B].RoundsUsed, d.now.You.Ammo.Rounds)
+				if d.opened > 0 {
+					summary += " You opened " + counted(d.opened, "crate") + "."
+				}
+			}
+			face := gfx.FaceHeading()
+			if gfx.TextWidthFace(summary, face) > 630 {
+				face = gfx.FaceMedium()
+			}
+			drawTextCentered(dst, summary, 640, 142, face, menuGold)
 		} else {
 			card(image.Rect(340, 76, 940, 230), title, line, ink)
 		}
@@ -899,7 +910,7 @@ func (d *duel) drawBoarding(dst *ebiten.Image) {
 	drawTextCentered(dst, d.odds(), 640, 558, gfx.FaceHeading(), colorText)
 	warning, ink := fmt.Sprintf("Hooks catch after %.0f s alongside", rules.BoardSeconds), colorTextMuted
 	if d.underFire() {
-		warning, ink = "Her guns can hit you!", colorDanger
+		warning, ink = "You’re in her line of fire.", colorDanger
 	} else if d.now.You.Alongside > 0 {
 		ink = colorGood
 	}

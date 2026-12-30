@@ -33,7 +33,7 @@ type load struct {
 func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, board map[string]Report, cfg economy.Config, preferred economy.Good, limit int, water func(common.Coordinates) bool) *town.Town {
 	last := n.agenda.tradeRoute[n.agenda.tradeTarget^1].GetID()
 	incoming := n.Manifest()
-	limit = min(limit, n.vessel.Specs().Hold+n.vessel.Fittings.Special.Space())
+	limit = min(limit, n.vessel.Specs().Hold+n.vessel.Fittings.Special.Space()-n.vessel.AmmoSpace())
 	n.dumpCargoAtTown(port, cfg)
 	n.shipment++
 	n.response = NoDemand
@@ -86,7 +86,7 @@ func (ns *Npcs) roam(n *Npc, port *town.Town, towns *town.Towns, board map[strin
 	n.traderGood, n.traderAmount = p.load.good, p.load.amount
 	// A private consignment occasionally travels on a well-stocked run.
 	// Its seal belongs to this passage, never to a market row.
-	if roll := n.lot("seal", n.shipment) % 24; roll < 3 && p.load.amount >= 4 && n.Manifest().Used() < n.vessel.Specs().Hold {
+	if roll := n.lot("seal", n.shipment) % 24; roll < 3 && p.load.amount >= 4 && n.Manifest().Used()+n.vessel.AmmoSpace() < n.vessel.Specs().Hold {
 		n.parcel = economy.Parcel{Ship: n.GetID(), Voyage: n.shipment, Buyer: p.to.GetID(),
 			Kind: [...]string{economy.Silver, economy.GoldBars, economy.Wine}[roll]}
 	}
