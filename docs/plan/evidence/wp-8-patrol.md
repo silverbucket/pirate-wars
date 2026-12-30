@@ -1,6 +1,18 @@
 # WP-8 · Draw the brig away
 
-**The sixth council build is playable on desktop.** The [screenshot report](blockade-council.md) compares the original version with each design round. Both trials open isolated copies of paused wide-sea careers. Action runs at one-fifth speed near the blockade and drops to one-tenth when the brig turns back or closes to two tiles in pursuit outside the buoys. You can steer at the usual rate even while paused.
+**The live patrol and the new merchant approach are playable on desktop.** The [screenshot report](blockade-council.md) compares the original version with each design round. All three trials open isolated copies of paused wide-sea careers. Action runs at one-fifth speed near the blockade and drops to one-tenth when the brig turns back or closes to two tiles in pursuit outside the buoys. You can steer at the usual rate even while paused.
+
+## Watch Cordelia choose a berth
+
+Run `make play-flank`. This [paused career](wp-8-flank.sav) starts from the same crossing as `make play-runner`, with Cordelia moved to the southern approach and facing west. The wind, date, crew, player ship, Dutch brig and 13 crates are unchanged. The gold trail shows the berth she is aiming for while the guard and other traffic hold their present positions. The route can change. [Compare the screenshots](blockade-council.md#follow-up--cordelia-chooses-a-berth).
+
+1. Choose **Furl** and **Resume** or press **3**, **Space**. Cordelia skirts the buoys toward the western berth. The brig cuts her off and takes all 13 crates. The port receives none.
+2. Restart and press **Space**. At the turn press **A** once and the **left arrow** eight times to reach 231°. Resume at full sail. Cordelia cuts north behind the brig. The port gains 13 crates when she unloads. You keep all three of yours, but the brig can return.
+3. Restart and choose **Resume**. When the brig turns, choose **Furl** and **Resume**. Resume after the search warning and again after the seizure. The brig takes your three crates home. Watch Cordelia unload at the quay. The patrol ends.
+
+The [runner’s approach](../../../internal/game/line_approach.go) starts within one tile of the buoys when the skipper can see the guard. She looks for a short passage that stays beyond the brig’s next move and grapple or uses land to break sight. She can afford one extra tile per gold of estimated margin per crate, up to three. Without a usable pair of carried price reports she allows one extra tile. These are tuning choices. She checks again each tick. A moving guard can close the gap. If there is no affordable way around, she risks the ordinary approach. The [movement pass](../../../internal/npc/npc.go) checks the selected step against traffic and applies the same wind and speed as any other passage.
+
+The [replay tests](../../../internal/game/line_approach_test.go) use keyboard and pointer orders, compare the actual tracks, verify cargo and stock before and after the exchange, and check that a reload preserves the approach. No new save fields are needed. On 30 December, `make`, the focused tests and `make test` passed with 990 top-level passes and 12 skips in the full suite. The desktop run captured 48 scenes across all three trials. For a first human playtest, check whether a captain can predict the two turns from the arrows and tell when the 13 crates change hands.
 
 ## Get Cordelia into Port Indigo
 
@@ -47,4 +59,4 @@ The local orders and markings live in [line_helm.go](../../../internal/game/line
 
 ## Next playable step
 
-Give the runner a choice of approaches based on the visible patrol and the profit on the shipment. Compare the same merchant seeking cover and taking a clear gap. The current runner stays on a normal trade route. Longer-term changes of calling and a privateer with a specific letter remain with the nations and people lane. Company sloop sales count as imports, while inspection and the patent passage currently apply to the flagship. Fighting the inspecting brig still requires a handoff to the duel system. The [Coral Gate trial](career-blockade.md) remains available for tactical gunnery.
+Connect a decision to fight the inspecting brig to the existing duel and its consequences. The [patrol fight](../../../internal/game/patrol.go) currently binds its opponent and settlement to the customs cutter. A blockade fight needs to carry the actual navy brig through battle, recovery and return without creating a second ship or charging twice. Coordinate the ammunition transfer with the battle lane. Longer-term changes of calling and a privateer with a specific letter remain with the nations and people lane. Company sloop sales count as imports, while inspection and the patent passage currently apply to the flagship. The [Coral Gate trial](career-blockade.md) remains available for tactical gunnery.

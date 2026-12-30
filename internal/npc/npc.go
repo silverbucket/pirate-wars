@@ -296,6 +296,10 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		switch npc.intent.Goal {
 		case Wait:
 			// Struck ships hold position.
+		case Flank:
+			target = npc.intent.Target.Position
+			_, ok = common.FacingFromDelta(target.X-npcpos.X, target.Y-npcpos.Y)
+			ok = ok && world.IsPassableByBoat(target) && !occupancy.IsOccupied(target, npc.GetID())
 		case Close, Flee:
 			target, ok = battle.next(npc, sailingCfg, wind, occupancy, world.IsPassableByBoat)
 		default:

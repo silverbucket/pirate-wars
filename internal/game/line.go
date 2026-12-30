@@ -229,10 +229,19 @@ func (gs *GameState) lineRunner() *npc.Npc {
 // The runner heaves to at the buoys while a decoy draws the guard
 // away. No cargo moves until the ordinary trader reaches its berth.
 func (gs *GameState) waitForGap() {
-	if p := gs.linePort(); p != nil && (gs.navy.Line.Hooked || gs.onStation(p) && gs.navy.Line.Inbound && !gs.navy.Line.Cleared) {
+	p := gs.linePort()
+	if p == nil {
+		return
+	}
+	if gs.navy.Line.Hooked || gs.onStation(p) && gs.navy.Line.Inbound && !gs.navy.Line.Cleared {
 		if r := gs.lineRunner(); r != nil && r.GetID() != gs.pursuit.ID && tilesApart(r.GetPos(), p.GetPos()) <= lineRadius && (!p.Alongside(r.GetPos()) || gs.navy.Line.Hooked) {
 			r.Signal()
 		}
+		return
+	}
+	r := gs.lineRunner()
+	if route := gs.runnerFlank(p, r); len(route) > 0 {
+		r.Flank(route[0])
 	}
 }
 

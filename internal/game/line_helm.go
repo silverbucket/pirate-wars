@@ -185,6 +185,16 @@ func (gs *GameState) lineBrief() helmBrief {
 	}
 	if r != nil {
 		name := firstName(r.GetName())
+		if !l.Inbound && !l.TurnedBack && gs.navyRange() <= flagRange && tilesApart(n.GetPos(), r.GetPos()) <= 2 && gs.runnerInReach(p) != nil {
+			return helmBrief{"The brig is closing", fmt.Sprintf("%s has lost her opening. If the brig comes alongside, it can seize her %d crates of %s.", name, r.TraderAmount(), l.Good), anchorIcon, colorDanger}
+		}
+		if !l.TurnedBack && gs.navyRange() <= flagRange && len(gs.runnerFlank(p, r)) > 0 {
+			body := fmt.Sprintf("The gold trail shows where %s plans to land %d crates. The brig can cut her off.", name, r.TraderAmount())
+			if cargo > 0 && tilesApart(gs.player.GetPos(), p.GetPos()) > lineRadius {
+				body += " Cross the buoys at full sail to draw it away."
+			}
+			return helmBrief{name + " seeks cover", body, shipIcon, menuGold}
+		}
 		if l.TurnedBack {
 			return helmBrief{"The brig turned back", fmt.Sprintf("Your course stayed inside the buoys. The brig is closing on %s and her %d crates.", name, r.TraderAmount()), anchorIcon, colorDanger}
 		}
@@ -440,6 +450,9 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 	} else if gs.paused && gs.lineReport == nextCarrierReport {
 		r = gs.npcs.GetByID(l.Follow)
 	}
+	if r != nil && !l.Hooked && (gs.lineReport == 0 || gs.lineReport == brigTurns) {
+		taken = gs.drawRunnerRoute(dst, r, taken)
+	}
 	if l.Hooked {
 		vector.StrokeLine(dst, float32(guard.X), float32(guard.Y), float32(you.X), float32(you.Y), 6, menuInk, true)
 		vector.StrokeLine(dst, float32(guard.X), float32(guard.Y), float32(you.X), float32(you.Y), 3, menuGold, true)
@@ -451,6 +464,7 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 		for _, q := range gs.linePath() {
 			here := image.Pt(int((float64(q.X)+.5)*float64(window.CellSize)-cx), int((float64(q.Y)+.5)*float64(window.CellSize)-cy))
 			lineArrow(dst, last, here, false)
+			taken = append(taken, image.Rect(-12, -12, 12, 12).Add(here))
 			if !clear && (l.Inspection > 0 && tilesApart(q, n.GetPos()) > 1 || r != nil && (l.Inbound || gs.brigPursuing()) && gs.player.GetSail() == sailing.SailFull && tilesApart(q, p.GetPos()) > lineRadius) {
 				clear = true
 				ink := color.Color(colorGood)
@@ -497,7 +511,18 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 		if gs.lineReport == runnerCaught {
 			title = firstName(r.GetName()) + " · Cargo lost"
 		}
-		taken = drawLineLabel(dst, taken, gs.world.LastShipCenter(r), title, shipIcon, menuGold, 1)
+		at := gs.world.LastShipCenter(r)
+		if !at.In(overlayRegion()) && gs.lineReport == runnerLanded {
+			// A wide escape can put the quay beyond the edge of the view.
+			port := gs.towns.GetByID(l.Port)
+			title += " · " + compass(gs.player.GetPos(), port.GetPos())
+			half := gfx.TextWidthFace(title, gfx.FaceHeading())/2 + 24
+			at, _ = gs.edgePoint(port.GetPos(), image.Pt(half+16, 64))
+			box := image.Rect(-half, -18, half, 18).Add(at)
+			taken = drawLineBoard(dst, taken, clearOf(box, taken), title, shipIcon, menuGold)
+		} else {
+			taken = drawLineLabel(dst, taken, at, title, shipIcon, menuGold, 1)
+		}
 	}
 	if gs.navyRange() <= flagRange {
 		role := "Blockading"
@@ -601,12 +626,17 @@ func drawLineLabel(dst *ebiten.Image, taken []image.Rectangle, at image.Point, t
 		box = clearOf(image.Rect(at.X-w/2, at.Y+38, at.X+w/2, at.Y+74), taken)
 		box = box.Add(image.Pt(max(v.Min.X-box.Min.X, min(0, v.Max.X-box.Max.X)), max(v.Min.Y-box.Min.Y, min(0, v.Max.Y-box.Max.Y))))
 	}
-	taken = append(taken, box)
 	end := image.Pt(max(box.Min.X, min(at.X, box.Max.X)), max(box.Min.Y, min(at.Y, box.Max.Y)))
 	dx, dy := float64(end.X-at.X), float64(end.Y-at.Y)
 	if d := math.Hypot(dx, dy); d > 30 {
 		vector.StrokeLine(dst, float32(float64(at.X)+30*dx/d), float32(float64(at.Y)+30*dy/d), float32(end.X), float32(end.Y), 2, ink, true)
 	}
+	return drawLineBoard(dst, taken, box, title, icon, ink)
+}
+
+func drawLineBoard(dst *ebiten.Image, taken []image.Rectangle, box image.Rectangle, title string, icon menuIcon, ink color.Color) []image.Rectangle {
+	f := gfx.FaceHeading()
+	taken = append(taken, box)
 	fillRoundedRect(dst, box, 6, menuInk)
 	strokeRoundedRect(dst, box, 6, 1.5, ink)
 	icon.draw(dst, box.Min.X+4, box.Min.Y+3, 30)

@@ -30,7 +30,19 @@ func lineShots(dir string) []shotSpec {
 	}
 	wide := []string{"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}
 	swing := map[int][]string{2: {"A"}, 4: {"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}}
+	hold := map[int][]string{0: {"3"}}
+	cover := map[int][]string{2: wide}
 	return []shotSpec{
+		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
+		{name: "wp-8-flank-west", setup: shot("flank", 2, hold)},
+		{name: "wp-8-flank-cutoff", setup: shot("flank", 5, hold)},
+		{name: "wp-8-flank-lost", setup: shot("flank", 6, hold)},
+		{name: "wp-8-flank-turn", setup: shot("flank", 2, cover)},
+		{name: "wp-8-flank-gap", setup: shot("flank", 8, cover)},
+		{name: "wp-8-flank-quay", setup: shot("flank", 18, cover)},
+		{name: "wp-8-flank-passage", setup: shot("flank", 11, map[int][]string{2: {"3"}})},
+		{name: "wp-8-flank-unloaded", setup: shot("flank", 17, map[int][]string{2: {"3"}})},
+		{name: "wp-8-flank-delivered", setup: shot("flank", 19, cover)},
 		{name: "wp-8-before-swing", setup: runner(4, "A")},
 		{name: "wp-8-swing", setup: shot("runner", 4, swing)},
 		{name: "wp-8-swing-landed", setup: shot("runner", 12, swing)},

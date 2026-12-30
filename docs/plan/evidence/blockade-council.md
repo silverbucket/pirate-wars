@@ -8,7 +8,7 @@
 | Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | 9/10 | 9/10 |
 | Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | 8/10 | 9/10 |
 
-[Jump to the final comparison](#round-6--the-next-ship) · [Play the two trials](wp-8-patrol.md)
+[Jump to the final comparison](#round-6--the-next-ship) · [Play the trials](wp-8-patrol.md) · [See the new merchant approach](#follow-up--cordelia-chooses-a-berth)
 
 ## Before the council
 
@@ -331,3 +331,31 @@ The comparison counts only the traders’ deliveries. Keeping your three crates 
 Arrival timing matters. In a separate check of 16 nearby starting positions, Zimoslav still unloaded after cutting loose in 13 cases. The temporary gap often lasts long enough for more than one ship. The trial uses a later approach to show what happens when the brig gets back first.
 
 For a first playtest, watch whether a captain understands why the brig turned and whether they stay to see the second merchant. To reproduce the comparison, furl at Cordelia’s delivery report and resume. Stay near Port Indigo until 24 April.
+
+## Follow-up · Cordelia chooses a berth
+
+This playthrough follows the six scored rounds. The council scores above apply to the earlier build. [Try the new approach](wp-8-patrol.md#watch-cordelia-choose-a-berth) with `make play-flank`.
+
+Cordelia carries the same 13 crates as before. This time she starts south of Port Indigo. Look for the gold dots leading to the western quay. The blue arrows belong to your sloop. The red arrow shows who the brig is after.
+
+![Cordelia starts south of the guarded quay and plots a course around the Dutch brig.](wp-8-flank.webp)
+
+### Hold back or draw the brig out
+
+| Furl before you cross | Cross the buoys and turn wide |
+| --- | --- |
+| ![Cordelia sails west outside the buoys.](wp-8-flank-west.webp) | ![The guard turns toward your sloop.](wp-8-flank-turn.webp) |
+| The brig closes on the western approach. | Cordelia turns north as the brig follows you south. |
+| ![The guard cuts across the gold route.](wp-8-flank-cutoff.webp) | ![Green buoys and the new gold route show the crossing.](wp-8-flank-gap.webp) |
+| The brig takes all 13 crates. Port Indigo gets nothing. | The quay gets all 13 crates. You keep your cargo and sails. |
+| ![Cordelia loses her cargo at the line.](wp-8-flank-lost.webp) | ![The delivery report points northeast to the harbour after the sloop escapes.](wp-8-flank-delivered.webp) |
+
+### Give up your own cargo
+
+Furl when the brig turns toward you. The Dutch take your three crates and head home. Stay to see Cordelia cross the open water. The goods still belong to her until she unloads.
+
+| Cordelia still carries 13 crates | Port Indigo has received all 13 |
+| --- | --- |
+| ![The gold trail leads to a berth while the Dutch carry your cargo home.](wp-8-flank-passage.webp) | ![Cordelia unloads beside the quay and the game pauses on the result.](wp-8-flank-unloaded.webp) |
+
+In the first replay the orders panel clipped the trail and the brig’s label covered the intended berth. The camera now leaves room on the west side of the harbour and the ship labels avoid the gold markers. A wide escape can take the quay out of view. The delivery card then stays up with a gold bearing at the edge of the screen.

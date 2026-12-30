@@ -129,7 +129,9 @@ func (world *MapView) Draw(
 		if dy < -2 {
 			right = min(right, 1)
 		}
-		x += clamp(dx*bias, -vw/(3*cell), right)
+		// Leave a lane beside the order panel for ships approaching
+		// the western berth. Ease out with the rest of the watch.
+		x += clamp((dx+clamp(dx, -2, 0))*bias, -vw/(3*cell), right)
 		y += clamp(dy*bias, -vh/(3*cell), vh/(3*cell))
 	}
 	camX := clamp((x+0.5)*cell-vw/2, 0, float64(world.sea.Side)*cell-vw)
