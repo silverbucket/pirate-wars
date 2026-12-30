@@ -1,6 +1,6 @@
 # Coral Gate siege council
 
-**Round 7 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Approved in Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@
 | [4](#round-4) | 9 | 8.4 | Explain the combined shot and delivery. Require a move east. |
 | [5](#round-5) | 8.6 | 8.4 | Separate the magazines and steer around the pier. |
 | [6](#round-6) | 9.1 | 8.7 | Explain lost landings and avoid promising a second reward. |
-| [7](#round-7) | Pending | Pending | Check the last shot and the reasons for defeat. |
+| [7](#round-7) | 9.1 | 9 | Both designers approved the same build. |
 
 ## Round 1
 
@@ -309,6 +309,10 @@ The west garrison keeps its delivery. In this replay the captain sold three crat
 
 ## Round 7
 
+**Astra · 9.1/10.** The move east, combined defence and last-volley rescue all gave the captain meaningful decisions. Astra checked the code and all 31 captures. The five priority fixes read clearly.
+
+**Opus · 9/10.** Opus replayed seven choices with and without the merchant’s powder. Token shots earned no standing. The breach, flags, wreckage and beached boats told the story before the dispatch appeared. Opus saw the previous round’s scores in the diff but had no access to the other Round 7 vote.
+
 **Replay evidence.** The desktop replay rendered 31 scenes. The build and full suite passed with 981 top-level passes and 12 skips.
 
 ### Is the last shot worth it?
@@ -342,3 +346,9 @@ In the first replay the west wall held. The east battery sank a boat and the oth
 ![Defending both shores earns six French standing.](siege-council/7-both.webp)
 
 ![All four English boats reach shore after the captain silences both batteries.](siege-council/7-fall.webp)
+
+### What to test before ordinary careers
+
+- **Can the captain buy away the defence?** An English captain can buy a crate from the relief shipment at the quay. That leaves too little powder for the eastern guns and earns no extra standing. Try reserving the merchant’s delivery and compare the risk of supplying the fort with sailing east to fight.
+- **Do the guns match the stores?** The eastern battery can appear to return fire with fewer than the two crates needed to fire at the landing boats. Tie those visuals to the available powder.
+- **Does the crew explain partial successes?** A single English hit in the east can go unmentioned. A French captain who holds the west and then loses the east after emptying the stores can see the award without its cause. Revisit those dispatches, the two short warning captions and the label below the landed boats.
