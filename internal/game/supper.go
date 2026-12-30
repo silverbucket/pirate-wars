@@ -146,7 +146,7 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 
 func (gs *GameState) supperScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
-	after := gs.mealsFrom(gs.company.aboardHands(), max(0, gs.rations()-1))
+	after := gs.mealsFrom(gs.galleyHands(), max(0, gs.rations()-1))
 	supplies := fmt.Sprintf("The crew will have stores for %s.", economy.CountMonths(after))
 	if gs.rations() == 0 {
 		supplies = "No unopened ration · Buy provisions at the merchant"

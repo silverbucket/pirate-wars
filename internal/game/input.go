@@ -361,6 +361,9 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return m.recruitKey(name)
 	case dockPageStores:
 		switch name {
+		case "4":
+			m.reviewProvisions()
+			return true
 		case "Q":
 			m.cycleProvisions()
 			return true

@@ -25,13 +25,14 @@ import (
 // shipsView is the close view of your own ship and one you took. Nothing in
 // it is saved. Every order takes effect as it is given.
 type shipsView struct {
-	id       string // The ship shown beside yours.
-	boarding string // Taken in the fight on screen, to show once it closes.
-	back     int
-	scene    world.DuelScene
-	clock    float64
-	boats    []longboat
-	said     string // Why the last key did nothing.
+	id        string // The ship shown beside yours.
+	candidate int
+	boarding  string // Taken in the fight on screen, to show once it closes.
+	back      int
+	scene     world.DuelScene
+	clock     float64
+	boats     []longboat
+	said      string // Why the last key did nothing.
 }
 
 // longboat carries one hand across. The hand already counts where they're going.
@@ -51,8 +52,8 @@ var (
 	shipsChipRect = image.Rect(16, 12, 230, 42)
 	yourCard      = image.Rect(24, 480, 628, 664)
 	herCard       = image.Rect(652, 480, 1256, 664)
-	yourMoor      = image.Pt(326, 211)
-	herMoor       = image.Pt(954, 211)
+	yourMoor      = image.Pt(360, 202)
+	herMoor       = image.Pt(920, 202)
 )
 
 func (gs *GameState) openFirstShip() {
@@ -76,6 +77,7 @@ func (gs *GameState) openShips(p *prizeShip) {
 			gs.ships.back = world.ViewTypeDock
 		}
 	}
+	gs.ships.candidate = 0
 	gs.ships.id, gs.ships.said, gs.ships.boats, gs.armed = p.ID, "", nil, ""
 	gs.slowDown()
 	ViewType = world.ViewTypeShips
@@ -137,8 +139,55 @@ func rowHands(n int) func(*GameState) {
 	})
 }
 
+// Keep enough fit hands to fight, or give the prize as many as she
+// needs for full speed. Neither order strands the other ship.
+func (gs *GameState) splitWatch(p *prizeShip, fight bool) (int, string) {
+	c := &gs.company
+	minimum := 1
+	if p.Order == berthed {
+		minimum = 0
+	}
+	n := min(p.watch()-p.Hands, c.readyHands()-1)
+	if fight {
+		sails, guns := gs.battleWatch()
+		n = min(n, c.readyHands()-sails-guns)
+	}
+	n = max(n, minimum-p.Hands, c.aboardHands()-c.berths())
+	if reason := gs.moveHandsReason(p, n); reason != "" {
+		return 0, reason
+	}
+	if n == 0 {
+		return 0, "The crews are already in position."
+	}
+	return n, ""
+}
+
+func splitOrder(fight bool) func(*GameState) {
+	return func(gs *GameState) {
+		gs.armed = ""
+		p := gs.shownShip()
+		if p == nil {
+			return
+		}
+		n, reason := gs.splitWatch(p, fight)
+		gs.ships.said = reason
+		if reason == "" {
+			gs.moveHands(p, n)
+			gs.ships.boats = nil
+		}
+	}
+}
+
 func shipsKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"K"}, label: "Manage crew", exec: func(gs *GameState) {
+			gs.armed, gs.ships.said = "", ""
+			gs.openCrew()
+		}},
+		{key: []string{"O"}, label: "Prize captain", exec: shipOrder((*GameState).appointReason, (*GameState).changePrizeCaptain)},
+		{key: []string{"V"}, label: "Next officer", exec: shipOrder((*GameState).nextCandidateReason, (*GameState).nextCandidate)},
+		{key: []string{"1"}, label: "Arm flagship", exec: splitOrder(true)},
+		{key: []string{"2"}, label: "Speed prize", exec: splitOrder(false)},
 		{key: []string{"Right", "D"}, label: "Send one over", exec: rowHands(1)},
 		{key: []string{"Left", "A"}, label: "Bring one back", exec: rowHands(-1)},
 		{key: []string{"P"}, label: "Nearest port", exec: shipOrder((*GameState).sendReason, (*GameState).sendToPort)},
@@ -246,26 +295,36 @@ func (gs *GameState) shipsButtons() []button {
 		next = "You have no other ship."
 	}
 	_, reason := gs.spareFor(p)
-	send := "Add crew to " + truncateText(p.Name, 147, gfx.FaceMedium())
+	addCrew := "Add crew to " + truncateText(p.Name, 147, gfx.FaceMedium())
 	balance := ""
 	if len(gs.nearbyHolds()) < 2 {
 		balance = "Meet another ship to move hands."
 	}
 	take, give := gs.takeLoad(p), gs.giveLoad(p)
+	keep, whyKeep := gs.splitWatch(p, true)
+	send, whySend := gs.splitWatch(p, false)
+	split := func(goal string, n, key int) string {
+		return fmt.Sprintf("%s · %d on flagship, %d on prize (%d)", goal, gs.company.aboardHands()-n, p.Hands+n, key)
+	}
 	faces := map[string]face{
-		"Send spare":     {image.Rect(510, 235, 770, 275), send, reason, btnInfo},
+		"Send spare":     {image.Rect(510, 235, 770, 275), addCrew, reason, btnInfo},
 		"Balance crew":   {image.Rect(510, 283, 770, 323), "Balance crew", balance, btnInfo},
-		"Send one over":  {image.Rect(yourCard.Max.X-184, yourCard.Min.Y+8, yourCard.Max.X-12, yourCard.Min.Y+38), "Send one over (→)", gs.moveHandsReason(p, 1), btnDefault},
-		"Bring one back": {image.Rect(herCard.Max.X-184, herCard.Min.Y+8, herCard.Max.X-12, herCard.Min.Y+38), "Bring one back (←)", gs.moveHandsReason(p, -1), btnDefault},
+		"Prize captain":  {image.Rect(1000, 195, 1158, 229), gs.appointLabel(p), gs.appointReason(p), btnInfo},
+		"Next officer":   {image.Rect(1164, 195, 1244, 229), "Next (V)", gs.nextCandidateReason(p), btnDefault},
+		"Manage crew":    {manageCrewRect, gs.manageCrewLabel(), "", btnDefault},
+		"Arm flagship":   {image.Rect(24, 333, 320, 373), split("Battle", keep, 1), whyKeep, btnInfo},
+		"Speed prize":    {image.Rect(332, 333, 628, 373), split("Prize speed", send, 2), whySend, btnInfo},
+		"Send one over":  {image.Rect(yourCard.Max.X-184, yourCard.Min.Y+8, yourCard.Max.X-12, yourCard.Min.Y+38), "Send 1 over (→)", gs.moveHandsReason(p, 1), btnDefault},
+		"Bring one back": {image.Rect(herCard.Max.X-184, herCard.Min.Y+8, herCard.Max.X-12, herCard.Min.Y+38), "Bring 1 back (←)", gs.moveHandsReason(p, -1), btnDefault},
 		"Nearest port":   {small(0), port, gs.sendReason(p), portStyle},
-		"Send to mark":   {image.Rect(500, 333, 780, 373), dispatch, gs.prizeDispatchReason(p), btnInfo},
+		"Send to mark":   {image.Rect(652, 333, 948, 373), dispatch, gs.prizeDispatchReason(p), btnInfo},
 		"Sail with me":   {small(1), "Sail with me (W)", gs.followReason(p), on(withYou)},
 		"Repair":         {small(2), mend, gs.mendReason(p), btnDefault},
 		"All ships":      {image.Rect(640, 12, 810, 50), "All ships", "", btnInfo},
 		"Crew & cargo":   {image.Rect(827, 12, 1035, 50), "Crew & cargo", gs.alongsideReason(p), btnInfo},
 		"Take goods":     {small(3), transfer("Take", take.count(), "G"), gs.takeGoodsReason(p), btnDefault},
 		"Give goods":     {small(4), transfer("Give", give.count(), "H"), gs.giveGoodsReason(p), btnDefault},
-		"Take command":   {image.Rect(herMoor.X-160, 333, herMoor.X+160, 373), command, gs.commandReason(p), btnPrimary},
+		"Take command":   {image.Rect(960, 333, 1256, 373), command, gs.commandReason(p), btnPrimary},
 		"Part":           {small(5), part, gs.leavePrizeReason(p), partStyle},
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
 		"Cast off":       {image.Rect(1054, 12, 1256, 50), done, "", btnPrimary},
@@ -307,14 +366,13 @@ func (gs *GameState) passageSpan(p *prizeShip) string {
 	return "about " + strings.TrimPrefix(economy.Span(gs.passageDays(p)*economy.TicksPerDay), "about ")
 }
 
-// afloat is how many hands are still in the boats, and so on neither deck.
-func (v *shipsView) afloat(toHer bool) (n int) {
-	for _, b := range v.boats {
-		if b.toHer == toHer {
-			n++
-		}
+func (gs *GameState) fleetCrew(p *prizeShip) string {
+	c := &gs.company
+	line := fmt.Sprintf("%d hands in the fleet", c.Hands)
+	if other := c.Hands - c.aboardHands() - p.Hands; other > 0 {
+		line += fmt.Sprintf("   ·   %d on other ships", other)
 	}
-	return n
+	return line
 }
 
 func (gs *GameState) drawShips(dst *ebiten.Image) {
@@ -331,13 +389,22 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	near := gs.alongside(p)
 	atYard := near && p.Order == berthed
 	class := func(s ship.Ship) string { return strings.ToLower(s.Specs().Name) }
-	yours := gs.flagName
-	if yours == "" {
-		yours = "Your flagship"
+	yours := "Flagship"
+	if gs.flagName != "" {
+		yours += " · " + gs.flagName
 	}
-	drawMooring(water, yourMoor, yours, shipRole(gs.flagship), colorGood)
-	drawMooring(water, herMoor, p.Name, shipRole(p.Vessel), menuGold)
-	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 4.2}, look)
+	c := &gs.company
+	duties := "In battle, " + gs.battleSplit(c.readyHands()) + "."
+	if hurt := c.aboardHands() - c.readyHands(); hurt > 0 {
+		duties += fmt.Sprintf(" %d hurt.", hurt)
+	}
+	prizeDuty := "She has enough hands to work all sails."
+	if short := p.watch() - p.Hands; short > 0 {
+		prizeDuty = fmt.Sprintf("She needs %d more hands to work all sails.", short)
+	}
+	drawMooring(water, yourCard, yours, gs.flagship, duties, colorGood)
+	drawMooring(water, herCard, "Prize · "+p.Name, p.Vessel, prizeDuty, menuGold)
+	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
 		if atYard {
 			gs.drawShipwrightOffer(water, p)
@@ -348,22 +415,31 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		if p.Order == toPort {
 			canvas = .4
 		}
-		v.scene.Hull(water, world.DuelHull{Class: class(p.Vessel), Flag: 0x13798b, X: float64(herMoor.X), Y: float64(herMoor.Y), Canvas: canvas, Scale: 4.2}, look)
+		v.scene.Hull(water, world.DuelHull{Class: class(p.Vessel), Flag: 0x13798b, X: float64(herMoor.X), Y: float64(herMoor.Y), Canvas: canvas, Scale: 3.8}, look)
 		for _, b := range v.boats {
 			drawLongboat(water, b)
 		}
 	} else {
-		drawTextCentered(water, gs.alongsideReason(p), herMoor.X, herMoor.Y, gfx.FaceTitle(), colorText)
+		for i, line := range wrapTextPixels(gs.alongsideReason(p), 310, gfx.FaceTitle()) {
+			drawTextCentered(water, line, 640, 119+25*i, gfx.FaceTitle(), colorText)
+		}
 	}
+	gs.drawShipOfficers(water, p)
 	fillRect(dst, image.Rect(0, 0, window.Page.Width, 62), nrgba(5, 19, 21, 190))
-	drawTextFace(dst, "Your ships", 24, 12, gfx.FaceTitle(), menuGold)
-	drawTextFace(dst, truncateText(fmt.Sprintf("Flagship and %s   ·   %d gold", gs.shipsSummary(), gs.hold.Gold), 435, gfx.FaceMedium()), 190, 21, gfx.FaceMedium(), colorText)
+	drawTextFace(dst, "Your ships", 24, 18, gfx.FaceTitle(), menuGold)
+	drawTextFace(dst, fmt.Sprintf("%s   ·   %d gold", gs.fleetCrew(p), gs.hold.Gold), 170, 9, gfx.FaceMedium(), colorText)
 
-	c := &gs.company
-	gs.drawShipCard(dst, yourCard, shipCard{name: yours, vessel: gs.flagship, hands: c.aboardHands() - v.afloat(false), fit: c.readyHands(),
+	payday, pay := gs.payday()
+	food := fmt.Sprintf("Stores feed %s for %s. Pay %dg on %s.", countHands(gs.galleyHands()), foodDays(gs.mealsLeft()), pay, careerDate(payday).Short())
+	drawTextFace(dst, food, 170, 33, gfx.FaceMedium(), menuGold)
+	gs.drawShipCard(dst, yourCard, shipCard{vessel: gs.flagship, hands: c.aboardHands(), fit: c.readyHands(),
 		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.firstReload(gs.flagship.Hull)})
-	gs.drawShipCard(dst, herCard, shipCard{name: p.Name, vessel: p.Vessel, hands: p.Hands - v.afloat(true), fit: p.Hands,
-		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space(), hold: p.hold(), speed: p.share()})
+	bill := ""
+	if p.Bill > 0 {
+		bill = fmt.Sprintf("Repairs cost %d gold.", p.Bill)
+	}
+	gs.drawShipCard(dst, herCard, shipCard{vessel: p.Vessel, hands: p.Hands, fit: p.Hands,
+		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space(), hold: p.hold(), speed: gs.prizePace(p), guns: bill})
 
 	line, ink := gs.shipsLine(p), color.Color(menuGold)
 	if atYard {
@@ -371,10 +447,14 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		line = "Your crew will follow you aboard " + p.Name + " if you take command. " + watch + " " + gs.firstReload(p.Vessel.Hull)
 	}
 	if gs.armed == "part "+p.ID {
-		line, ink = "Leave "+p.Name+" and her cargo adrift? Confirm to give her up.", colorWarn
+		returning := "her crew"
+		if a := c.prizeCommand(p.ID); a != nil {
+			returning = a.Officer.Name + " and her crew"
+		}
+		line, ink = "Leave "+p.Name+" and her cargo adrift and bring "+returning+" back aboard?", colorWarn
 		if gs.adjacentDockTown() != nil {
 			net, _ := gs.debt.split(p.salePrice())
-			line = fmt.Sprintf("Sell %s for %dg after deductions and bring her crew back aboard?", p.Name, net)
+			line = fmt.Sprintf("Sell %s for %dg after deductions and bring %s back aboard?", p.Name, net, returning)
 		}
 	}
 	if v.said != "" {
@@ -438,25 +518,12 @@ func (gs *GameState) shipwrightOffer(p *prizeShip) string {
 }
 
 func (gs *GameState) drawShipwrightOffer(dst *ebiten.Image, p *prizeShip) {
-	const width = 428
+	const width = 372
 	lines := wrapTextPixels(gs.shipwrightOffer(p), width, gfx.FaceBody())
-	drawCard(dst, image.Rect(408, 76, 872, 123+len(lines)*20), 8, nrgba(5, 23, 30, 238), colorBrassDim)
-	drawTextFace(dst, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), 426, 85, gfx.FaceTitle(), menuGold)
+	drawCard(dst, image.Rect(436, 76, 844, 123+len(lines)*20), 8, nrgba(5, 23, 30, 238), colorBrassDim)
+	drawTextFace(dst, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), 454, 85, gfx.FaceTitle(), menuGold)
 	for i, line := range lines {
-		drawTextFace(dst, line, 426, 112+i*20, gfx.FaceBody(), colorText)
-	}
-}
-
-func shipRole(v ship.Ship) string {
-	switch v.Hull {
-	case ship.Brig:
-		return "She has room for a large boarding party."
-	case ship.Merchantman:
-		return "She carries the most freight."
-	case ship.Frigate:
-		return "She mounts the heaviest broadside."
-	default:
-		return "She needs the smallest sailing watch."
+		drawTextFace(dst, line, 454, 112+i*20, gfx.FaceBody(), colorText)
 	}
 }
 
@@ -485,12 +552,15 @@ func (gs *GameState) commandWatch(p *prizeShip) (string, color.Color) {
 }
 
 // The two moorings line up with their cards even when both hulls look alike.
-func drawMooring(dst *ebiten.Image, at image.Point, name, role string, ink color.Color) {
+func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel ship.Ship, role string, ink color.Color) {
+	specs := vessel.Specs()
+	name = fmt.Sprintf("%s   ·   %s   ·   %d guns", name, specs.Name, specs.Guns)
 	w := max(gfx.TextWidthFace(name, gfx.FaceTitle()), gfx.TextWidthFace(role, gfx.FaceMedium()))/2 + 20
-	r := image.Rect(at.X-w, 389, at.X+w, 454)
+	x := card.Min.X + card.Dx()/2
+	r := image.Rect(x-w, 389, x+w, 454)
 	drawCard(dst, r, 8, nrgba(5, 23, 30, 230), colorBrassDim)
-	drawTextCentered(dst, name, at.X, r.Min.Y+6, gfx.FaceTitle(), ink)
-	drawTextCentered(dst, role, at.X, r.Min.Y+37, gfx.FaceMedium(), colorText)
+	drawTextCentered(dst, name, x, r.Min.Y+6, gfx.FaceTitle(), ink)
+	drawTextCentered(dst, role, x, r.Min.Y+37, gfx.FaceMedium(), colorText)
 }
 
 // ownPace is your share of a whole and fully crewed ship's speed.
@@ -501,7 +571,7 @@ func (gs *GameState) ownPace() float64 {
 
 func (gs *GameState) firstReload(id ship.HullID) string {
 	hull, c := battleHulls[id], &gs.company
-	at := hull.Stations(rules.SailFirst, c.readyHands())
+	at := hull.Stations(c.openingDuty(), c.readyHands())
 	if at[rules.Guns] == 0 {
 		return "Nobody can load the guns."
 	}
@@ -559,7 +629,6 @@ func (gs *GameState) shipsSummary() string {
 }
 
 type shipCard struct {
-	name                                   string
 	vessel                                 ship.Ship
 	hands, fit, watch, berths, goods, hold int
 	speed                                  float64
@@ -574,9 +643,7 @@ func (gs *GameState) drawShipCard(dst *ebiten.Image, r image.Rectangle, c shipCa
 	if r == yourCard {
 		titleInk = colorGood
 	}
-	drawTextFace(dst, c.name, x, y, gfx.FaceTitle(), titleInk)
-	specs := c.vessel.Specs()
-	drawTextFace(dst, fmt.Sprintf("%s, %d guns", specs.Name, specs.Guns), x+gfx.TextWidthFace(c.name, gfx.FaceTitle())+14, y+8, gfx.FaceMedium(), colorTextMuted)
+	drawTextFace(dst, berthCount(c.hands, c.berths), x, y, gfx.FaceTitle(), titleInk)
 	for i, m := range []struct {
 		name string
 		left int
@@ -592,25 +659,33 @@ func (gs *GameState) drawShipCard(dst *ebiten.Image, r image.Rectangle, c shipCa
 	drawTextFace(dst, fmt.Sprintf("Cargo fills %d of %d spaces.", c.goods, c.hold), x+400, y+34, gfx.FaceSmall(), colorText)
 	drawProgressBar(dst, image.Rect(x+400, y+51, r.Max.X-14, y+56), float64(c.goods)/float64(max(1, c.hold)), menuGold)
 
-	// A place for every hand she needs to sail, then whoever is over.
-	size := (r.Dx() - 28) / handsInRow
-	for i := range max(c.watch, c.hands) {
-		cell := image.Rect(x+i%handsInRow*size, y+62+i/handsInRow*34, x+i%handsInRow*size+size-2, y+94+i/handsInRow*34)
-		shirt := nrgba(143, 208, 238, 255)
-		if i >= c.watch {
-			shirt = nrgba(255, 154, 107, 255)
-		}
-		if i >= c.fit {
+	// Only berths get outlines. A hand in a longboat already counts at
+	// the destination, just as in the order and speed previews.
+	sails, guns := c.fit, 0
+	if r == yourCard {
+		sails, guns, _ = gs.stations(c.fit)
+	}
+	perRow := max(handsInRow, (c.berths+1)/2)
+	size := (r.Dx() - 28) / perRow
+	for i := range c.berths {
+		cell := image.Rect(x+i%perRow*size, y+62+i/perRow*34, x+i%perRow*size+size-2, y+94+i/perRow*34)
+		shirt := sailShirt
+		switch {
+		case i >= c.fit:
 			shirt = nrgba(150, 150, 150, 255)
+		case i >= sails+guns:
+			shirt = spareShirt
+		case i >= sails:
+			shirt = gunShirt
 		}
 		drawSailor(dst, cell, shirt, i < c.hands)
 	}
-	speed, ink := fmt.Sprintf("With %d of %d hands, she makes %.0f%% speed.", min(c.fit, c.watch), c.watch, 100*c.speed), color.Color(colorText)
+	speed, ink := fmt.Sprintf("Speed %.0f%%   ·   Full sails need %d fit hands.", 100*c.speed, c.watch), color.Color(colorText)
 	if c.fit < c.watch {
 		ink = colorWarn
 	}
 	if c.hands == 0 {
-		speed = fmt.Sprintf("No one is aboard. Full speed takes %d hands.", c.watch)
+		speed = fmt.Sprintf("No deckhands aboard. Full sails need %d hands.", c.watch)
 	}
 	drawTextFace(dst, speed, x, r.Max.Y-25, gfx.FaceMedium(), ink)
 	drawTextRight(dst, c.guns, r.Max.X-14, r.Max.Y-25, gfx.FaceMedium(), colorText)
@@ -619,6 +694,10 @@ func (gs *GameState) drawShipCard(dst *ebiten.Image, r image.Rectangle, c shipCa
 func drawSailor(dst *ebiten.Image, cell image.Rectangle, shirt color.Color, aboard bool) {
 	if !aboard {
 		strokeRoundedRect(dst, cell.Inset(2), 5, 1, colorBrassDim)
+		return
+	}
+	if cell.Dx() < 14 {
+		fillRoundedRect(dst, cell.Inset(1), 3, shirt)
 		return
 	}
 	cx, top := float32(cell.Min.X+cell.Max.X)/2, float32(cell.Min.Y)

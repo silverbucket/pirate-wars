@@ -7,15 +7,17 @@ import (
 )
 
 const (
-	foodPrice = 2
-	maxFood   = 8
-	lowMorale = 40
+	foodPrice      = 2
+	maxFood        = 8
+	rationServings = 12
+	lowMorale      = 40
 )
 
 type upkeep struct {
 	Heard                 bool
 	Food, Morale, Arrears int
 	Portions              int
+	OddPortion            bool `json:",omitempty"`
 	Kits                  int
 	Repairs               repairOrder
 	Reserve               bool
@@ -25,9 +27,7 @@ type upkeep struct {
 }
 
 // Pay one gold per pair, rounding up. Wounded hands stay on the payroll.
-func crewPay(hands int) int { return handPairs(hands) }
-
-func handPairs(hands int) int { return (hands + 1) / 2 }
+func crewPay(hands int) int { return (hands + 1) / 2 }
 
 func (gs *GameState) payDue() int {
 	return crewPay(gs.company.Hands) + gs.stores.Arrears
@@ -169,17 +169,16 @@ func (gs *GameState) upkeepTick() {
 func (gs *GameState) payArrears() {
 	if gs.stores.Arrears > 0 && gs.hold.Gold >= gs.stores.Arrears {
 		gs.settlePay()
+		gs.estimateStores()
 		gs.setNotice("Overdue wages paid. Paying late earns no trust.")
 	}
 }
 
 func (gs *GameState) storesScreen() overlayScreen {
 	u := gs.stores
-	endurance := fmt.Sprintf("We have food for %s.", economy.CountMonths(gs.mealsLeft()))
-	if gs.mealsLeft() == 0 {
-		endurance = "We need food by " + gs.nextStores() + "."
-	}
-	portions := fmt.Sprintf("The galley has %s. The hold has %s.", countRations(u.Food), countRations(gs.hold.Cargo.Amount(economy.GoodProvisions)))
+	meals := gs.mealsLeft()
+	endurance := fmt.Sprintf("Food for %s lasts %s.", countHands(gs.galleyHands()), foodDays(meals))
+	portions := fmt.Sprintf("We have %s in the galley and %d in the hold. Food runs short on %s.", countRations(u.Food), gs.hold.Cargo.Amount(economy.GoodProvisions), careerDate(gs.shortfallTick(meals)).Full())
 	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands cost %dg every two months. Pay on time for +1 trust. Miss it and lose 2.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
 		pay.subtext = fmt.Sprintf("%dg every two months, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
@@ -187,7 +186,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 	}
 	return overlayScreen{title: "Pay & orders", subtitle: gs.dockTown.GetName(), rows: []overlayRow{
 		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: portions, accentColor: colorBrass, buttons: []overlayAction{{label: "Visit merchant (B)", style: btnPrimary, do: gs.openProvisions}}},
-		{kind: rowSection, text: "Crew pay"},
+		gs.stockUpRow(),
 		pay, gs.reserveRow(), gs.provisionRow(),
 		{kind: rowSection, text: fmt.Sprintf("Morale   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},

@@ -104,7 +104,7 @@ func (p *prizeShip) share() float64 {
 func (gs *GameState) prizeSpeed(p *prizeShip) float64 {
 	whole := p.Vessel
 	whole.H, whole.S = 100, 100
-	speed := whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * p.share()
+	speed := whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * gs.prizePace(p)
 	if p.Cargo.Used()+p.Parcel.Space() > p.Vessel.Specs().Hold { // Only racks can carry this much.
 		speed *= ship.RackedSpeed
 	}
@@ -120,8 +120,8 @@ func (gs *GameState) prizeByID(id string) *prizeShip {
 	return nil
 }
 
-// countPrizeHands tells the company who is away. Everything that eats, sails
-// or fights aboard your own ship counts the rest.
+// countPrizeHands tells the company who is away. Only the rest can work
+// or fight aboard your own ship. Everyone still eats and draws pay.
 func (gs *GameState) countPrizeHands() {
 	gs.company.prizeHands = 0
 	for _, p := range gs.prizes {
@@ -491,6 +491,7 @@ func (gs *GameState) partWith(p *prizeShip) {
 }
 
 func (gs *GameState) dropPrize(p *prizeShip) {
+	gs.recallPrizeCaptain(p)
 	gs.prizes = slices.DeleteFunc(gs.prizes, func(o *prizeShip) bool { return o == p })
 	gs.countPrizeHands()
 }
@@ -612,6 +613,9 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 	c := &gs.company
 	was := *p
 	p.ID = gs.shipIDs.Next()
+	if a := c.prizeCommand(was.ID); a != nil {
+		a.ShipID = p.ID
+	}
 	if gs.ships.id == was.ID {
 		gs.ships.id, gs.ships.boats, gs.armed = p.ID, nil, ""
 	}

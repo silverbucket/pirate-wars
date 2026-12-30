@@ -8,6 +8,7 @@ The short version:
 - **Officers are your people.** Up to five named posts replace today's eleven. Each officer has five levels, one choice per level, one want and one temper.
 - **You learn from everything you do**, including losing.
 - **Scenes come to you on deck.** They cost things gold can't buy back.
+- **Name the order on the button.** Let the captain click **Appoint Hailey** beside her ship or **Hire 2 · 8g** beside the offer. Keep every choice reachable by keyboard. Reserve dedicated shortcuts for frequent actions. Show a shortcut only when the player points at or focuses that order.
 
 ## 1. What this is for
 
@@ -28,6 +29,8 @@ The crew must create these feelings and decisions:
 Crew is also where trade and raiding meet. Gold becomes hands, hands become victories, victories become better hands.
 
 ## 2. What exists today
+
+**30 December 2026 · [Crew and ship command](evidence/career-crew.md) is playable.** Choose the opening battle order in Muster. Recruit shows how many deckhands you can hire, what they cost and which jobs they can fill. Your ships shows each hull’s capacity and lets you appoint an officer to command a captured ship. The helm shows days of food. The merchant and galley count the hands aboard every prize, including those sent to port.
 
 All **read** in the code at `cdf1eaf` unless marked. CR-2 has since replaced the rows marked *done*. The code now lives in `posts.go`, `crew_screen.go`, `crew_sheet.go`, `ashore.go` and `crew_migrate.go`.
 

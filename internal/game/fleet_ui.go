@@ -520,7 +520,14 @@ func (gs *GameState) sloopWatchRow() overlayRow {
 		if penalty := c.watchPenalty(ready); penalty > 0 {
 			speed = fmt.Sprintf("%d%% slower", penalty)
 		}
-		meals := gs.mealsFor(c.aboardHands() - n)
+		cook, food := c.holder(quartermaster), gs.rations()
+		if cook == gs.sloopCaptain() {
+			cook = nil
+		}
+		if gs.order.good == economy.GoodProvisions && (gs.order.mission == tradeMission || gs.order.mission == followMission) {
+			food -= gs.orderUnits()
+		}
+		meals := gs.mealsWithCook(gs.galleyHands()-n, food, cook)
 		detail = fmt.Sprintf("Your ship keeps %d ready hands, sails %s and has stores for %s.", ready, speed, economy.CountMonths(meals))
 	}
 	// Name the crew that Space picks next, so the button says what it does.

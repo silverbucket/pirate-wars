@@ -134,6 +134,7 @@ func (gs *GameState) snapshot() voyageSave {
 	company.Memorial = slices.Clone(company.Memorial)
 	company.Officers = slices.Clone(company.Officers)
 	company.Ashore = slices.Clone(company.Ashore)
+	company.PrizeCaptains = slices.Clone(company.PrizeCaptains)
 	stores := gs.stores
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
@@ -327,6 +328,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.company.Memorial = slices.Clone(s.Company.Memorial)
 		gs.company.Officers = slices.Clone(s.Company.Officers)
 		gs.company.Ashore = slices.Clone(s.Company.Ashore)
+		gs.company.PrizeCaptains = slices.Clone(s.Company.PrizeCaptains)
 		for _, e := range gs.company.Memorial {
 			if e.Tick < 0 || e.Tick > s.Tick {
 				return nil, errInvalidVoyage
@@ -441,7 +443,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.fleet = s.Fleet
 	gs.fleet.Route = slices.Clone(s.Fleet.Route)
-	if !gs.validFleet() || !gs.validAshore() || !gs.validFormer() || !gs.validBounty(s.Bounty) {
+	if !gs.validFleet() || !gs.validPrizeCaptains() || !gs.validAshore() || !gs.validFormer() || !gs.validBounty(s.Bounty) {
 		return nil, errInvalidVoyage
 	}
 	gs.bounty = s.Bounty

@@ -204,9 +204,10 @@ func TestMusterPage(t *testing.T) {
 				t.Fatal("N did not open the muster")
 			}
 			checkChoiceLayout(t, gs, gs.crewScreen())
+			const column = (overlayWidth - 2*overlayPadding - 2*22) / 3
 			for _, s := range gs.musterStations() {
-				if w := gfx.TextWidthFace(s.effect, gfx.FaceBody()); w > s.full*40 {
-					t.Errorf("%q runs %d wide past %d places", s.effect, w, s.full)
+				if w := gfx.TextWidthFace(s.effect, gfx.FaceBody()); w > column {
+					t.Errorf("%q is %d wide in a %d pixel column", s.effect, w, column)
 				}
 			}
 			gs.handleKeyPress("Escape")

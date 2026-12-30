@@ -22,37 +22,62 @@ type musterStation struct {
 	name     string
 	icon     menuIcon
 	at, full int
-	count    string
-	open     bool // show the empty places too
 	effect   string
 	ink      color.Color // of the effect
 	shirt    color.Color
 }
 
-// stations are the places the battle rules give this many ready hands.
+func (c *shipCompany) openingDuty() rules.Duty {
+	if c.GunsFirst {
+		return rules.GunsFirst
+	}
+	return rules.SailFirst
+}
+
+// Use the duel's station rules for the current watch and every preview.
 func (gs *GameState) stations(ready int) (sails, guns, reserve int) {
-	at := battleHulls[gs.flagship.Hull].Stations(rules.SailFirst, ready)
+	at := battleHulls[gs.flagship.Hull].Stations(gs.company.openingDuty(), ready)
 	return at[rules.Sails], at[rules.Guns], at[rules.Deck]
 }
 
-// reloadSeconds is how long round shot takes with this many ready hands.
+// A capstan saves hands on passage. Under fire the ship still needs
+// the full sail party, even if there aren't that many berths left.
+func (gs *GameState) battleWatch() (sails, guns int) {
+	s := gs.flagship.Specs()
+	sails, guns, _ = gs.stations(s.FullHands)
+	return sails, guns
+}
+
 func (gs *GameState) reloadSeconds(ready int) float64 {
-	hull, c := battleHulls[gs.flagship.Hull], &gs.company
-	you := rules.ShipView{Hull: hull, At: hull.Stations(rules.SailFirst, ready)}
+	return gs.reloadWith(ready, &gs.company)
+}
+
+func (gs *GameState) reloadWith(ready int, c *shipCompany) float64 {
+	hull := battleHulls[gs.flagship.Hull]
+	you := rules.ShipView{Hull: hull, At: hull.Stations(c.openingDuty(), ready)}
 	return you.LoadSeconds(rules.Round) / c.drill(c.holder(gunner))
+}
+
+func (gs *GameState) watchOrders() overlayRow {
+	order := func(label string, i int) overlayAction {
+		style := btnDefault
+		if gs.company.GunsFirst == (i == 7) {
+			style = btnSuccess
+		}
+		return overlayAction{label: label, style: style, do: func() { gs.crewChoice(i) }}
+	}
+	return overlayRow{text: "Choose who gets priority. You can change orders in battle.", buttons: []overlayAction{order("Sails first (7)", 6), order("Guns first (8)", 7)}}
 }
 
 func (gs *GameState) musterStations() []musterStation {
 	c := &gs.company
 	ready := c.readyHands()
 	sails, guns, reserve := gs.stations(ready)
-	allSails, allGuns, allReserve := gs.stations(c.berths())
+	allSails, allGuns := gs.battleWatch()
 
-	speed, speedInk := "Full speed", color.Color(colorText)
-	if penalty := c.watchPenalty(ready); penalty > 0 {
-		speed, speedInk = fmt.Sprintf("You sail %d%% slower", penalty), colorWarn
-	} else if sails < allSails {
-		speed = "Full speed, but slower in battle"
+	speed, speedInk := "Full battle speed", color.Color(colorText)
+	if sails < allSails {
+		speed, speedInk = fmt.Sprintf("%.0f%% battle speed", 100*float64(sails)/float64(allSails)), colorWarn
 	}
 	reload, reloadInk := "Nobody to load the guns", color.Color(colorWarn)
 	if guns > 0 {
@@ -61,11 +86,14 @@ func (gs *GameState) musterStations() []musterStation {
 	if guns == allGuns {
 		reloadInk = colorText
 	}
+	cover := "They replace the wounded"
+	if reserve == 0 {
+		cover = "No replacements"
+	}
 	return []musterStation{
-		{"Sails", sailIcon, sails, allSails, fmt.Sprintf("%d of %d", sails, allSails), true, speed, speedInk, nrgba(143, 208, 238, 255)},
-		{"Guns", powderIcon, guns, allGuns, fmt.Sprintf("%d of %d", guns, allGuns), true, reload, reloadInk, nrgba(255, 154, 107, 255)},
-		// A ship without spare hands lacks nothing, so their empty places don't show.
-		{"Spare", bellIcon, reserve, allReserve, fmt.Sprint(reserve), false, "They replace the wounded", colorText, nrgba(169, 217, 130, 255)},
+		{"Sails", sailIcon, sails, allSails, speed, speedInk, sailShirt},
+		{"Guns", powderIcon, guns, allGuns, reload, reloadInk, gunShirt},
+		{"Spare", bellIcon, reserve, reserve, cover, colorText, spareShirt},
 	}
 }
 
@@ -73,17 +101,27 @@ func (gs *GameState) musterStations() []musterStation {
 func (gs *GameState) musterAdvice() (title, detail string) {
 	c := &gs.company
 	ready, hurt := c.readyHands(), c.Wounded+c.Sick
-	allSails, allGuns, _ := gs.stations(c.berths())
+	allSails, allGuns := gs.battleWatch()
 	_, _, spare := gs.stations(ready)
 	short := allSails + allGuns - ready
 	hire := short - hurt
 
-	gain := fmt.Sprintf("reload in %.0f seconds", gs.reloadSeconds(allSails+allGuns))
+	if short > 0 && c.berths() < allSails+allGuns {
+		return "The capstan saves hands on passage.", fmt.Sprintf("In battle you need %d on sails and %d on guns. Remove the capstan for more berths.", allSails, allGuns)
+	}
+	after := *c
+	if hire > 0 {
+		after.Experience = c.withRecruits(hire, recruitExperience)
+	}
+	gain := fmt.Sprintf("reload in %.0f seconds", gs.reloadWith(allSails+allGuns, &after))
 	if _, guns, _ := gs.stations(ready); guns > 0 {
 		gain += fmt.Sprintf(" instead of %.0f", gs.reloadSeconds(ready))
 	}
 	if c.watchPenalty(ready) > 0 {
 		gain = "sail at full speed and " + gain
+	}
+	if _, guns, _ := gs.stations(ready); guns == allGuns && short > 0 {
+		gain = "work the sails at full speed in battle"
 	}
 	healed := fmt.Sprintf("%d hurt, fit again in %s.", hurt, economy.CountMonths(c.monthsToRecover(0)))
 	switch {
@@ -107,12 +145,30 @@ func (gs *GameState) musterAdvice() (title, detail string) {
 	return title, detail
 }
 
+var (
+	sailShirt  = nrgba(143, 208, 238, 255)
+	gunShirt   = nrgba(255, 154, 107, 255)
+	spareShirt = nrgba(169, 217, 130, 255)
+)
+
+func berthCount(aboard, capacity int) string {
+	return fmt.Sprintf("%d of %d berths filled   ·   %d free", aboard, capacity, capacity-aboard)
+}
+
+func (gs *GameState) crewHeading() string {
+	c := &gs.company
+	heading := fmt.Sprintf("%s   ·   %s   ·   %d fit", gs.flagship.Specs().Name, berthCount(c.aboardHands(), c.berths()), c.readyHands())
+	if hurt := c.Wounded + c.Sick; hurt > 0 {
+		heading += fmt.Sprintf("   ·   %d hurt", hurt)
+	}
+	if away := c.Hands - c.aboardHands(); away > 0 {
+		heading += fmt.Sprintf("   ·   %d on other ships", away)
+	}
+	return heading
+}
+
 func (gs *GameState) musterScreen() overlayScreen {
 	c := &gs.company
-	heading := fmt.Sprintf("%d of %d fit to work", c.readyHands(), c.aboardHands())
-	if free := c.berths() - c.aboardHands(); free > 0 {
-		heading += fmt.Sprintf("   ·   Room for %d more", free)
-	}
 	pace := "They reload and board at the usual pace."
 	if percent := math.Round(100 * (drillFactor(c.Experience) - 1)); percent < 0 {
 		pace = fmt.Sprintf("They reload and board %.0f%% slower than the usual pace.", -percent)
@@ -120,9 +176,12 @@ func (gs *GameState) musterScreen() overlayScreen {
 		pace = fmt.Sprintf("They reload and board %.0f%% faster than the usual pace.", percent)
 	}
 	title, detail := gs.musterAdvice()
-	return overlayScreen{icon: anchorIcon, title: "The hands", subtitle: grade(c.Experience) + " crew", rows: []overlayRow{
-		{kind: rowSection, text: heading},
+	return overlayScreen{icon: anchorIcon, title: "Your deckhands", subtitle: grade(c.Experience) + " crew", rows: []overlayRow{
+		{kind: rowSection, text: gs.crewHeading()},
+		{height: 24, text: fmt.Sprintf("At sea, %d fit hands can sail at full speed.", c.fullWatch())},
+		{kind: rowSection, text: "When battle starts"},
 		{kind: rowMuster, height: 146},
+		gs.watchOrders(),
 		{kind: rowCallout, height: 64, icon: purseIcon, text: title, subtext: detail},
 		{kind: rowSection, text: fmt.Sprintf("Experience   ·   %.0f of 100", math.Floor(c.Experience))},
 		{kind: rowExperience, height: 40},
@@ -132,32 +191,32 @@ func (gs *GameState) musterScreen() overlayScreen {
 	}}
 }
 
-// drawMuster fills one meter from the left: sails, guns, then whoever is spare.
+// Each column shows a job. Only the ship's berth count measures capacity.
 func (gs *GameState) drawMuster(dst *ebiten.Image, r image.Rectangle) {
 	const gap = 22
 	stations := gs.musterStations()
-	places := 0
-	for _, s := range stations {
-		places += s.full
-	}
-	each := (r.Dx() - gap*(len(stations)-1)) / places
-	x := r.Min.X
-	for _, s := range stations {
-		if s.at == 0 && !s.open {
-			continue
-		}
+	width := (r.Dx()+gap)/len(stations) - gap
+	for column, s := range stations {
+		x := r.Min.X + column*(width+gap)
 		s.icon.draw(dst, x, r.Min.Y+2, 44)
 		drawTextFace(dst, s.name, x+54, r.Min.Y+3, gfx.FaceHeading(), s.shirt)
-		drawTextFace(dst, s.count, x+54, r.Min.Y+21, gfx.FaceTitle(), colorText)
+		drawTextFace(dst, countHands(s.at), x+54, r.Min.Y+21, gfx.FaceTitle(), colorText)
+		if short := s.full - s.at; short > 0 {
+			drawTextRight(dst, fmt.Sprintf("%d short", short), x+width, r.Min.Y+25, gfx.FaceHeading(), colorWarn)
+		}
 		for i := range s.full {
-			if i >= s.at && !s.open {
-				break
+			if width/s.full < 22 {
+				perRow := (s.full + 1) / 2
+				each := min(26, width/perRow)
+				left, top := x+i%perRow*each, r.Min.Y+55+i/perRow*27
+				drawSailor(dst, image.Rect(left, top, left+each-1, top+26), s.shirt, i < s.at)
+			} else {
+				each := min(40, width/s.full)
+				cell := image.Rect(x+i*each, r.Min.Y+56, x+(i+1)*each-4, r.Min.Y+106)
+				drawHand(dst, cell, s.shirt, i < s.at)
 			}
-			cell := image.Rect(x+i*each, r.Min.Y+56, x+(i+1)*each-4, r.Min.Y+106)
-			drawHand(dst, cell, s.shirt, i < s.at)
 		}
 		drawTextFace(dst, s.effect, x, r.Min.Y+114, gfx.FaceBody(), s.ink)
-		x += s.full*each + gap
 	}
 }
 

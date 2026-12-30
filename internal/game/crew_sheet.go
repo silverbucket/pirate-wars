@@ -365,18 +365,14 @@ func (gs *GameState) postScreen() overlayScreen {
 	if gs.pickedPost == "" && len(choices) > 0 {
 		title = "A post for " + gs.company.hero(gs.heroIndex).Name
 	}
-	s := overlayScreen{icon: flagIcon, title: title, subtitle: "↑ ↓ then Enter"}
+	s := overlayScreen{icon: flagIcon, title: title}
 	if len(choices) == 0 {
-		s.subtitle = ""
-		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "No officers aboard", subtext: "Hire one in port. Dock and open Recruit (H)."}, back}
+		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "No officers aboard", subtext: "Open Recruit in port to hire an officer."}, back}
 		return s
 	}
 	start := max(0, min(gs.pickIndex-shown+1, len(choices)-shown))
 	for i := start; i < min(len(choices), start+shown); i++ {
 		row := choices[i].row
-		if i < 9 {
-			row.text = fmt.Sprintf("%d   %s", i+1, row.text)
-		}
 		row.selected = i == gs.pickIndex
 		row.cardAction = func() { gs.choosePost(i) }
 		s.rows = append(s.rows, row)
@@ -455,8 +451,8 @@ func (gs *GameState) sloopScreen() overlayScreen {
 		}
 	} else if port := gs.towns.GetByID(f.Port); port != nil {
 		orders := "Visit the shipwright there (S, L) and choose who captains her."
-		if h := gs.sloopCaptain(); h != nil {
-			orders = h.Name + " captains her. Give her orders at the shipwright there (S, L)."
+		if h := gs.appointedCaptain(); h != nil {
+			orders = h.Name + " will captain her. They stay on your flagship until you send her out."
 		}
 		s.rows = []overlayRow{
 			{kind: rowCallout, icon: anchorIcon, text: "Berthed at " + port.GetName(), subtext: bearingTo(gs.player.GetPos(), port)},

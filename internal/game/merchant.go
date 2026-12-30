@@ -41,7 +41,7 @@ func (gs *GameState) adjustTrade(delta int) {
 func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
 	if g == economy.GoodProvisions {
 		now := gs.mealsLeft()
-		after := gs.mealsFrom(gs.company.aboardHands(), gs.rations()-sell)
+		after := gs.mealsFrom(gs.galleyHands(), gs.rations()-sell)
 		if sell > 0 && after == 0 {
 			return fmt.Sprintf("Sell that and we’ll be short of food on %s.", gs.nextStores())
 		}
@@ -52,10 +52,10 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 			return fmt.Sprintf("If we sell, we’ll have food for %s.", economy.CountMonths(after))
 		}
 		if buy > 0 {
-			fed := gs.mealsFrom(gs.company.aboardHands(), gs.rations()+buy)
+			fed := gs.mealsFrom(gs.galleyHands(), gs.rations()+buy)
 			return fmt.Sprintf("If we buy, we’ll have food for %s.", economy.CountMonths(fed))
 		}
-		return fmt.Sprintf("We can feed %s for %s.", countHands(gs.company.aboardHands()), economy.CountMonths(now))
+		return fmt.Sprintf("We can feed %s for %s.", countHands(gs.galleyHands()), economy.CountMonths(now))
 	}
 	if g == economy.GoodAmmunition && gs.siege.Port == t.GetID() && gs.siegePending() {
 		return "The fort needs powder, Captain. Sell our ammunition here."

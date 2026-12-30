@@ -52,6 +52,7 @@ type shipCompany struct {
 	prizeHands   int         // Aboard the ships you took. Counted from them, never saved.
 	hull         ship.HullID // Your own ship. Set with it, never saved.
 	Capstan      bool
+	GunsFirst    bool `json:",omitempty"` // The opening order in a duel.
 	Wounded      int
 	Sick         int
 	MissedMeal   bool
@@ -59,6 +60,8 @@ type shipCompany struct {
 	CaptainPlots bool
 	Training     int
 	Teacher      string
+
+	PrizeCaptains []prizeCaptain `json:",omitempty"`
 
 	ports   int        // On this career's chart. Officers trained aboard are numbered after them.
 	oldDuty assignment // Set while loading a voyage saved before the five posts.
@@ -119,6 +122,9 @@ func (c *shipCompany) people() []*officer {
 	for i := range c.Ashore {
 		all = append(all, &c.Ashore[i].Officer)
 	}
+	for i := range c.PrizeCaptains {
+		all = append(all, &c.PrizeCaptains[i].Officer)
+	}
 	for _, h := range []*officer{&c.Away, &c.Former.Hero} {
 		if h.Name != "" {
 			all = append(all, h)
@@ -169,6 +175,9 @@ func (c *shipCompany) valid() bool {
 		if a.Port == "" || a.Officer.Post != "" && !slices.Contains(posts[:], a.Officer.Post) || a.Officer.Profile.TreatBy != 0 {
 			return false
 		}
+		crew = append(crew, a.Officer)
+	}
+	for _, a := range c.PrizeCaptains {
 		crew = append(crew, a.Officer)
 	}
 	if c.Away != (officer{}) {

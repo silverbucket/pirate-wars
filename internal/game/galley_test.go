@@ -23,7 +23,7 @@ func TestGalleyForecastMatchesMeals(t *testing.T) {
 				for food := 0; food <= maxFood; food++ {
 					gs.stores = upkeep{Food: food, Portions: portions}
 					forecast := gs.mealsLeft()
-					if want := (portions + food*(6+tc.extra)) / ((hands + 1) / 2); forecast != want {
+					if want := (2*portions + food*(12+2*tc.extra)) / hands; forecast != want {
 						t.Fatalf("%d hands with %+v forecast %d meals, want %d", hands, gs.stores, forecast, want)
 					}
 					if gs.rationsFor(forecast) > food || gs.rationsFor(forecast+1) <= food {

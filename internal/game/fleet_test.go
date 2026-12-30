@@ -293,7 +293,7 @@ func TestSloopWatch(t *testing.T) {
 	keys("S", "L", "N", "N", "B", "O")
 	gold := gs.hold.Gold
 	keys("Space")
-	if gs.orderCost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "sails 13% slower and has stores for 12 months") {
+	if gs.orderCost() != 2 || !strings.Contains(gs.sloopWatchRow().subtext, "sails 13% slower and has stores for 13 months") {
 		t.Fatal("mixed watch preview")
 	}
 	keys("Space")
@@ -450,6 +450,30 @@ func TestSloopSurvey(t *testing.T) {
 		bad(&invalid.Fleet)
 		if _, err := invalid.restore(gs.logger); err == nil {
 			t.Fatal("accepted invalid survey")
+		}
+	}
+}
+
+func TestSloopFoodForecast(t *testing.T) {
+	for _, mission := range []sloopMission{surveyMission, tradeMission} {
+		gs, keys := quayside(t)
+		keys("N", "B", "O")
+		gs.company.Hands, gs.stores.Food = 5, 1
+		gs.order.mission = mission
+		cook := gs.sloopCaptain()
+		want := 2
+		if mission == tradeMission {
+			// Leave the cook aboard, but send the extra barrel on the sloop.
+			cook = gs.company.hero(1)
+			gs.hold.Cargo.Add(economy.GoodProvisions, 1)
+			gs.order.good = economy.GoodProvisions
+			want = 3
+		}
+		cook.Post, cook.XP = quartermaster, 1
+		preview := gs.sloopWatchRow().subtext
+		keys("D")
+		if gs.fleet.Destination == "" || gs.mealsLeft() != want || !strings.Contains(preview, economy.CountMonths(want)) {
+			t.Errorf("mission %v, preview %q, %d months after dispatch", mission, preview, gs.mealsLeft())
 		}
 	}
 }

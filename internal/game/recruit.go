@@ -89,34 +89,39 @@ func (gs *GameState) signHero(sponsor bool) {
 	gs.record(logEntry{Event: logEvent(event), Gold: -cost})
 }
 
-func (gs *GameState) handHireReason() string {
-	if gs.company.aboardHands() >= gs.company.berths() {
+func (gs *GameState) handHireReason() string { return gs.hireHandsReason(1) }
+
+func (gs *GameState) hireHandsReason(n int) string {
+	if gs.company.aboardHands()+n > gs.company.berths() || n < 1 {
 		return "Crew full"
 	}
-	if reason := gs.purchaseReason(handPrice); reason != "" {
+	cost := n * handPrice
+	if reason := gs.purchaseReason(cost); reason != "" {
 		return reason
 	}
-	next := crewPay(gs.company.Hands+1) + gs.stores.Arrears
-	if gs.stores.Reserve && gs.hold.Gold-handPrice < next {
-		return fmt.Sprintf("Wages reserved · Keep %dg after hiring or release in Pay & orders.", next)
+	next := crewPay(gs.company.Hands+n) + gs.stores.Arrears
+	if gs.stores.Reserve && gs.hold.Gold-cost < next {
+		return fmt.Sprintf("Keep %dg for wages after hiring. Release the reserve in Pay & orders.", next)
 	}
 	return ""
 }
 
-func (gs *GameState) hireHand() {
-	if reason := gs.handHireReason(); reason != "" {
+func (gs *GameState) hireHand() { gs.hireHands(1) }
+
+func (gs *GameState) hireHands(n int) {
+	if reason := gs.hireHandsReason(n); reason != "" {
 		gs.setNotice(reason)
 		return
 	}
-	gs.hold.Gold -= handPrice
+	gs.hold.Gold -= n * handPrice
 	c := &gs.company
 	before := grade(c.Experience)
-	c.Experience = c.withRecruits(1, recruitExperience)
-	c.Hands++
+	c.Experience = c.withRecruits(n, recruitExperience)
+	c.Hands += n
 	if after := grade(c.Experience); after != before {
-		gs.setNotice("Your hands are only " + after + " now")
+		gs.setNotice("Your hands are " + after + " now.")
 	}
-	gs.record(logEntry{Event: "Hired a hand", Gold: -handPrice})
+	gs.record(logEntry{Event: logEvent("Hired " + countHands(n)), Gold: -n * handPrice})
 }
 
 // Keep each request, its cost and its reply together. A completed
@@ -245,6 +250,11 @@ func (gs *GameState) recruitKey(key string) bool {
 		gs.hireHero()
 	case "B":
 		gs.hireHand()
+	case "A":
+		n := gs.nextHireCount()
+		if n > 1 {
+			gs.hireHands(n)
+		}
 	default:
 		return false
 	}
@@ -255,6 +265,7 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	hero := gs.localRecruit()
 	card := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(hero.Home+1)), text: hero.Name + " · " + hero.Background, subtext: "“" + hero.introduction() + "”"}
 	c := &gs.company
+	command := gs.officerShip(hero.Home)
 	heading := "Local sailor"
 	compare := false
 	switch {
@@ -262,6 +273,8 @@ func (gs *GameState) recruitScreen() overlayScreen {
 		card.badge, card.subtext = "CAPTAIN", "You command this company."
 	case c.fallen(hero.Home):
 		card.badge, card.subtext = "IN MEMORIAM", "Remembered in Crew (K, M)."
+	case command != nil:
+		card.badge, card.subtext = "ON COMMAND", "Commands "+command.Name+"."
 	case hero.Home != 0 && hero.Home == c.Away.Home:
 		card.badge, card.subtext = "ON COMMAND", "Away commanding your trading sloop."
 	case hero.Home != 0 && hero.Home == c.Former.Hero.Home:
@@ -283,35 +296,11 @@ func (gs *GameState) recruitScreen() overlayScreen {
 		heading = "Already in your crew"
 		card.badge, card.subtext = "ABOARD", "“I’m with you, Captain. Just say the word.”"
 	}
-	handReason := gs.handHireReason()
-	hands := gs.company.Hands
-	ready := c.readyHands()
-	payroll := fmt.Sprintf("All berths are full. Wages cost %dg every two months.", crewPay(hands))
-	if hands < c.berths() {
-		payroll = fmt.Sprintf("Wages stay at %dg every two months.", crewPay(hands))
-		if crewPay(hands+1) != crewPay(hands) {
-			payroll = fmt.Sprintf("Wages rise from %dg to %dg every two months.", crewPay(hands), crewPay(hands+1))
-		}
-		meals := gs.mealsFor(c.aboardHands() + 1)
-		if meals == gs.mealsLeft() {
-			payroll += fmt.Sprintf(" Your stores still last %s.", economy.CountMonths(meals))
-		} else {
-			payroll += fmt.Sprintf(" Your stores last %s instead of %d.", economy.CountMonths(meals), gs.mealsLeft())
-		}
-	}
-	benefit := fmt.Sprintf("You already have the %d hands needed for full speed. Extra hands can cover injuries.", c.fullWatch())
-	if hands >= c.berths() {
-		benefit = fmt.Sprintf("You need %d ready hands to sail at full speed.", c.fullWatch())
-	} else if penalty := c.watchPenalty(ready); penalty > 0 {
-		benefit = fmt.Sprintf("Hiring one hand cuts your speed penalty from %d%% to %d%%.", penalty, c.watchPenalty(ready+1))
-	}
 	rows := []overlayRow{{kind: rowSection, text: heading}, card}
 	if compare {
 		rows = append(rows, recruitWork(&hero))
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: "Hire deckhands"}, overlayRow{text: benefit, height: 21}, overlayRow{text: gs.recruitLesson(), height: 21},
-		overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("%d of %d berths filled, %d ready", hands, c.berths(), ready), subtext: payroll, detail: handReason, height: 104},
-		overlayRow{buttons: []overlayAction{{label: fmt.Sprintf("Hire deckhand · %dg (B)", handPrice), do: gs.hireHand, disabled: handReason != "", disabledReason: handReason}}},
-		overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
+	rows = append(rows, gs.deckhandRows()...)
+	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
 	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Recruit", rows: rows}
 }

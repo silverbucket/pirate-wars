@@ -109,11 +109,16 @@ func (gs *GameState) crewCardList() []crewCard {
 		card.face = gs.face(card.hero.Home + 1)
 		add(card, func() { gs.openPerson(card.index) })
 	}
-	add(crewCard{index: -1, title: "Captain (you)", face: gs.face(c.Command.ID)}, func() { gs.companyPage = captainPage })
+	add(crewCard{index: -1, title: "Captain (you)   ·   Flagship · " + gs.flagshipLabel(), face: gs.face(c.Command.ID)}, func() { gs.companyPage = captainPage })
 	for i := range c.Officers {
 		if h := c.hero(i); h.Post == "" {
-			add(crewCard{hero: h, index: i, title: "No post", face: gs.face(h.Home + 1)}, func() { gs.openPerson(i) })
+			add(crewCard{hero: h, index: i, title: "Flagship · No post", face: gs.face(h.Home + 1)}, func() { gs.openPerson(i) })
 		}
+	}
+	for i := range c.PrizeCaptains {
+		a := &c.PrizeCaptains[i]
+		p := gs.prizeByID(a.ShipID)
+		add(crewCard{hero: &a.Officer, index: -1, title: "Captains " + p.Name, face: gs.face(a.Officer.Home + 1)}, func() { gs.openShips(p) })
 	}
 	for i, a := range c.Ashore {
 		title := "Waiting here for you"
@@ -123,11 +128,11 @@ func (gs *GameState) crewCardList() []crewCard {
 		add(crewCard{hero: &c.Ashore[i].Officer, index: -1, ashore: true, title: title, face: gs.face(a.Officer.Home + 1)}, func() { gs.bringAboard(i) })
 	}
 	if c.Away.Name != "" {
-		add(crewCard{hero: &c.Away, index: -1, title: "Commands the sloop", face: gs.face(c.Away.Home + 1)}, func() { gs.companyPage = sloopPage })
+		add(crewCard{hero: &c.Away, index: -1, title: "Trading sloop captain", face: gs.face(c.Away.Home + 1)}, func() { gs.companyPage = sloopPage })
 	} else if gs.fleet.Port != "" {
 		title := "Waiting for a captain"
-		if h := gs.sloopCaptain(); h != nil {
-			title = firstName(h.Name) + " captains her"
+		if h := gs.appointedCaptain(); h != nil {
+			title = firstName(h.Name) + " is appointed"
 		}
 		add(crewCard{index: -1, title: title, face: -1}, func() { gs.companyPage = sloopPage })
 	}
@@ -285,7 +290,7 @@ type bandCell struct {
 // The hands are one group. Nobody assigns them one by one.
 func (gs *GameState) crewBand() []bandCell {
 	c, u := &gs.company, gs.stores
-	hands := bandCell{label: "HANDS", value: fmt.Sprintf("%d of %d fit", c.readyHands(), c.aboardHands()), detail: fmt.Sprintf("%s. %d needed to sail", grade(c.Experience), c.fullWatch()), ink: colorText}
+	hands := bandCell{label: "FLAGSHIP BERTHS", value: fmt.Sprintf("%d of %d filled", c.aboardHands(), c.berths()), detail: fmt.Sprintf("%d fit · %d free", c.readyHands(), c.berths()-c.aboardHands()), ink: colorText}
 	if hurt := c.Wounded + c.Sick; hurt > 0 {
 		hands.detail = fmt.Sprintf("%d hurt, fit in %s", hurt, economy.CountMonths(c.monthsToRecover(0)))
 		hands.ink = colorWarn
@@ -303,7 +308,7 @@ func (gs *GameState) crewBand() []bandCell {
 		morale.detail = "25% slower below 40"
 	}
 	meals := gs.mealsLeft()
-	food := bandCell{label: "FOOD", value: economy.CountMonths(meals), detail: countRations(gs.rations()), ink: colorText}
+	food := bandCell{label: "FOOD", value: foodDays(meals), detail: fmt.Sprintf("Feeding %s", countHands(gs.galleyHands())), ink: colorText}
 	if meals == 0 {
 		food.detail, food.ink = "Buy rations this month", colorDanger
 	}
@@ -514,14 +519,23 @@ func (gs *GameState) backFromCrew() {
 }
 
 func (gs *GameState) crewExit() string {
+	if gs.ships.id != "" {
+		return "Back to ships"
+	}
 	if gs.dockTown != nil {
 		return "Back to port"
 	}
 	return "Back to sea"
 }
 
-// leaveCrew returns to the page the captain came from, ashore or at the helm.
+// leaveCrew returns to the page the captain came from.
 func (gs *GameState) leaveCrew() {
+	if gs.ships.id != "" {
+		gs.armed = ""
+		gs.restoreSeaNotice()
+		ViewType = world.ViewTypeShips
+		return
+	}
 	if gs.dockTown != nil {
 		gs.notice.text = ""
 		ViewType = world.ViewTypeDock
@@ -599,6 +613,10 @@ func (gs *GameState) crewArrow(key string) {
 
 func (gs *GameState) crewChoice(i int) {
 	switch gs.companyPage {
+	case musterPage:
+		if i == 6 || i == 7 {
+			gs.company.GunsFirst = i == 7
+		}
 	case postPage:
 		gs.choosePost(i)
 	case personPage, captainPage:
