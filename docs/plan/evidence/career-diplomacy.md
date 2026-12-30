@@ -1,5 +1,7 @@
 # CF-3 · The powder papers
 
+The latest trial is [Three days to peace](#three-days-to-peace). Take six crates past the Dutch brig or give them up and decide what to tell the governors.
+
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
 **Playable, 29 December 2026.** This is the first [long-war trial](../06-world-people.md). The calendar and the choices run in ordinary careers. The staged [Needle Rock save](cf-3-powder.sav) isolates the last tick before talks. The owner tried the original visit and found the war page too terse to act on. They also found town actions split across unrelated menus. After seeing the new waterfront they asked to reserve shortcuts for navigation and routine actions.
@@ -145,6 +147,61 @@ Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run
 
 After the live patrol, merchant and siege changes landed, 72 targeted tests passed on macOS. `make` and `make test` passed with 997 top-level passes and 12 skips. I replayed both routes with the desktop playthrough driver using the saved trial. All seven new screenshots matched the captures above byte for byte, including both payments and the 16 August landfall. I did not test the browser build.
 
+## Three days to peace
+
+**Playable in wide-sea careers, 30 December 2026.** The Dutch brig off Santa Luz wants the ammunition in your hold. The Spanish harbour needs three crates before 1 May. Getting them ashore can win safe passage for relief ships. If the brig seizes your cargo, its admiral still needs your signature to defend the search.
+
+Run `go run . -trial docs/plan/evidence/cf-4-talks.sav`. Restart the [trial](cf-4-talks.sav) for each crossing. This is the [WP-8 patrol](wp-8-patrol.md) staged a year later on 28 April 1691, three days before the first talks in a year-long war. You start paused with 50 gold and six crates. Press **Space** and watch the brig turn. Resume once more without steering to reach the search.
+
+![The brig turns and the crew calls out the deadline at Santa Luz](cf-4-warning.webp)
+
+### Run the blockade
+
+Tap **A** once at the search. Check that the ring turns green and press **Space**. I slipped past the brig at full sail and lost one hull point on the shoals. Press **Enter** to dock. The crew points you to the market. Open **Market**, select **Ammunition** and sell one crate at a time with **V**. On the third sale my purse reached 80 gold and Spanish standing rose to +12. The town also wants supplies for a warehouse. Its order has a separate tally.
+
+| The crew names the buyer and deadline | The merchant confirms the truce on the third sale |
+| --- | --- |
+| ![The market sign is selected at Santa Luz](cf-4-quay.webp) | ![The third sale wins Spanish support](cf-4-sale.webp) |
+
+Return to town with **Esc**. Visit the **Port Office** to hear how the governors will use the delivery. From the office, press **Esc** twice to leave town. Furl with **3** and press **Space** if paused. Stay alongside until 1 May. Dock again and visit the office to check your protection.
+
+### Give up the ammunition
+
+At the search, press **3** and **Space**. The Dutch take all six crates. The guns are empty. You have a receipt and can still refuse to endorse the search. Set half sail with **2**, resume with **Space**, then dock with **Enter** as soon as Santa Luz comes alongside. Open the **Port Office**.
+
+| The brig takes the cargo | Doña Inés offers to send your testimony |
+| --- | --- |
+| ![The Dutch turn for home and leave a receipt](cf-4-receipt.webp) | ![The captain can sign or leave without committing](cf-4-offer.webp) |
+
+Choose **I’ll sign. The Dutch had a right to search us.** Signing lets the Dutch cite your search, even though you filed at a Spanish office. It earns no payment or standing. Leave the office and town, furl and let time run to 1 May. Revisit the same collector.
+
+| After the delivery | After signing the receipt |
+| --- | --- |
+| ![Spanish patrols defend the captain within nine tiles of Santa Luz](cf-4-spanish.webp) | ![The Dutch win search rights and the Spanish decline to protect the captain](cf-4-dutch.webp) |
+
+### Miss the deadline
+
+* **Keep the receipt unsigned.** Leave the conversation with **Esc**. Furl outside town and wait for 1 May. The receipt expires at the talks. In this trial the two sides keep fighting and agree to meet again in November.
+* **Sell the last crate too late.** Run the blockade and sell just two crates. Leave town, furl and wait for 1 May. Dock and sell a third crate. The merchant paid another 10 gold, bringing the purse to 74 after wages. Spanish standing stayed at zero. Leave the market and open the captain’s log with **G** to see why.
+
+| Two crates at the deadline | A sale after talks |
+| --- | --- |
+| ![The two governors postpone talks until November](cf-4-missed.webp) | ![Santa Luz pays for the cargo after the deadline](cf-4-late.webp) |
+
+| The Dutch lack a witness | The log explains the short delivery |
+| --- | --- |
+| ![After declining to sign, the captain still has empty guns and the war continues](cf-4-expiry.webp) | ![The log records two crates before talks, wages and the late sale](cf-4-log.webp) |
+
+### Verification and handoff
+
+I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The receipt and the third sale led to different patrols defending the captain. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. The 100 targeted tests, `make` and `make test` passed. The full suite reported 1,057 top-level passes and 13 skips. I did not play the browser build.
+
+The [seven tests](../../../internal/game/blockade_talks_test.go) follow the real helm, port, sale and treaty ticks. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestBlockadeTalks'`. Set `TALKS_SAVE="$PWD/docs/plan/evidence/cf-4-talks.sav"` before that command to rebuild the trial. The trial changes the calendar and patrol month. It does not simulate the intervening year.
+
+* The [patrol](../../../internal/game/line.go) supplies the completed inspection and the relief award. Under a fort ultimatum, the stores must still qualify at the count. Buying the delivery back first loses the case. Merely approaching, losing cargo to grappling hooks or witnessing another ship’s loss supplies no signed evidence.
+* [Diplomacy](../../../internal/game/blockade_talks.go) keeps an optional unsigned receipt and the latest accepted account per front, with the station, tick, cargo and quantity. Old saves start with neither. The same side can earn protection once per war. Proving both cases still earns joint protection. Ordinary letters, relief cloth and rescue missions remain available outside this trial.
+* The [calendar](../../../internal/game/diplomacy.go) expires unsigned receipts at the review, keeps the accepted case through the truce and clears it when war resumes. No new price, ownership or port access rule was added. The treaty’s gameplay effect is patrol protection.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.
@@ -152,4 +209,4 @@ After the live patrol, merchant and siege changes landed, 72 targeted tests pass
 * Query `gs.WarState(flag)` after the calendar step. It returns a copy with `Rival`, `Partner`, `AtWar`, `Since`, `Talks` and `Declaration`. Dates are career months. An empty rival means neutral. Use `AtWar` for operations. `Talks` is a review date and `Declaration` appears only in mobilisation. Neither authorises seizures. Commissions still use `licensed` and the stored enemy and serial.
 * Save additions are `voyageSave.Diplomacy` and the one-based campaign stamp on `prizeReceipt`. Old careers keep their current war or truce and partner at load, with a fresh term starting that month. Old receipts still pay and carry no evidence into new talks. No chart or format bump.
 * The working terms above are trial choices. Inspections and hearings are settlement text with a real patrol consequence. There is no new enforcement ship, inspection, stock or price rule, or transfer of government. The staged encounter isolates one trader and removes pirates. The naval tests exercise actual pirate encounters separately.
-* **Next step for CF-4 / WP-8.** [The live patrol](wp-8-patrol.md) now records seizures in `takeLineCargo` and completed relief lots in `lineSale` in [line.go](../../../internal/game/line.go). Connect those outcomes to the relevant front with the station, cargo and date. Count distinct requested shipments through that line and actual powder inspections, replacing the cloth handover and the broad powder test. Keep the port and trade lanes responsible for ownership, unloading and markets. Compare a relief voyage, an interception and a late delivery before adding another treaty. Ask the owner which patrol they would sail toward after each settlement.
+* **Next playtest.** Try the [Santa Luz crossing](#three-days-to-peace) without reading the route first. Ask which patrol the captain would sail toward after each settlement. The next possible extension is a named merchant’s testimony after a player-assisted landing. It would need the runner’s identity, shipment and confirmed unloading, so opening a gap alone never gets credit.

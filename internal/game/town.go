@@ -45,6 +45,12 @@ func (gs *GameState) arrivalFocus() dockPage {
 	if f != nil && f.Roll == gs.dockTown.GetID() {
 		return dockPageFlags
 	}
+	if gs.reliefAtMarket() {
+		return dockPageMerchant
+	}
+	if f.canEndorse() {
+		return dockPageFlags
+	}
 	if gs.job.accepted || gs.courierPaid > 0 {
 		return dockPageMenu
 	}
@@ -87,6 +93,11 @@ func (gs *GameState) portOffice() townStop {
 	case f == nil:
 		s.title = "No crown rules this quay"
 		s.story = "The pirate league keeps its own books. Ask at the Port Office which flags will still let us put in for repairs."
+	case f.canEndorse():
+		a := f.Receipt
+		s.title = "A receipt for the ammunition"
+		s.story = fmt.Sprintf("The %s seized %s off %s. They want us to testify that the search was lawful. The Port Office can send our answer.", a.side(), crates(a.Crates), gs.towns.GetByID(a.Port).GetName())
+		s.detail = "We have until " + monthStart(f.Next).Full() + " to decide."
 	case gs.visitingSpanishCourt() && gs.bounty.Won && f.Roll == "":
 		s.title = "The bounty is still ours"
 		s.story = fmt.Sprintf("Only allies can collect here. We have %+d standing and need +%d. The office at %s still owes us %d gold.", gs.portScore(gs.dockTown), protectorStanding, gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay)
@@ -277,6 +288,12 @@ func (gs *GameState) townStops() waterfront {
 					s.title, s.story = gs.pilotOutcome()
 					s.kit = gs.pilots.Tick == gs.clock.CurrentTick() && gs.pilots.Choice != declinePilots
 				}
+			} else if gs.reliefAtMarket() {
+				l := gs.navy.Line
+				flag := gs.dockTown.GetFlag()
+				s.title = "The harbour needs our " + l.Good.String()
+				s.story = fmt.Sprintf("Sell %s of %s before %s. The %s will use our delivery to win passage for supply ships at the peace talks.", crates(reliefLot-l.Sold), l.Good, monthStart(l.Month+1).DayMonth(), flag)
+				s.detail = "Their patrols will guard us during the truce."
 			} else if gs.pilotCall.letter {
 				s.title, s.story = gs.pilotLetter()
 				s.kit = gs.pilots.Choice == pilotCharter

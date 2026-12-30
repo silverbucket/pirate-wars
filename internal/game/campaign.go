@@ -11,6 +11,11 @@ func (f front) settlement(flag string) string {
 	switch {
 	case f.Mediated || f.Proof && f.Relief:
 		return "Both navies offer you cover."
+	case f.Exhibit.Port != "":
+		if f.Exhibit.Seized {
+			return "The " + f.Exhibit.side() + " win the right to search ships."
+		}
+		return "The " + f.Exhibit.side() + " win passage for relief ships."
 	case f.Proof:
 		if flag == "English" || flag == "French" {
 			return "English inspectors win access."
@@ -210,7 +215,13 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 				r.subtext = "Seize Dutch cargo with a letter of marque. Bring proof here for protection during the truce."
 			}
 		}
-		if f.Roll != "" {
+		if f.canEndorse() {
+			a := f.Receipt
+			r = overlayRow{kind: rowCallout, icon: letterIcon, height: 64,
+				text:    fmt.Sprintf("The %s seized %s off %s.", a.side(), crates(a.Crates), gs.towns.GetByID(a.Port).GetName()),
+				subtext: "Endorse the search before " + monthStart(f.Next).Full() + " to secure a truce.",
+				buttons: []overlayAction{{label: endorseSearch, do: gs.signSearch}}}
+		} else if f.Roll != "" {
 			r = gs.rollRow(f)
 		} else if f.Mediated {
 			r.text = "Both governors have your proposal."
@@ -220,7 +231,13 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 			}
 		} else if f.Proof || f.Relief {
 			r.text = "Your evidence will secure a truce at the next talks."
-			if f.backed(flag) {
+			if a := f.Exhibit; a.Port != "" {
+				r.text = "The governors will hear your case from " + gs.towns.GetByID(a.Port).GetName() + "."
+				r.subtext = f.settlement(flag)
+				if !(f.Proof && f.Relief) {
+					r.subtext += " The " + a.side() + " navy will protect you at peace."
+				}
+			} else if f.backed(flag) {
 				r.subtext = f.settlement(flag) + " The " + flag + " navy will protect you during the truce."
 			}
 		}

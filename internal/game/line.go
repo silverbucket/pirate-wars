@@ -351,7 +351,7 @@ func (gs *GameState) lineTick() {
 	if l.Hooked {
 		l.Hooked, l.HookOrder = false, false
 		if gs.player.GetSail() == sailing.SailFurled {
-			gs.takeLineCargo(gs.hold.Cargo.Amount(l.Good))
+			gs.takeLineCargo(gs.hold.Cargo.Amount(l.Good), false)
 		} else {
 			l.Torn = min(hookDamage, gs.flagship.S)
 			gs.flagship.S -= l.Torn
@@ -520,12 +520,12 @@ func (gs *GameState) inspectCargo(cargo int) bool {
 	}
 	l.Inspection--
 	if l.Inspection == 0 || gs.player.GetSail() == sailing.SailFurled {
-		gs.takeLineCargo(cargo)
+		gs.takeLineCargo(cargo, true)
 	}
 	return true
 }
 
-func (gs *GameState) takeLineCargo(cargo int) {
+func (gs *GameState) takeLineCargo(cargo int, inspected bool) {
 	n := gs.navy
 	l := &n.Line
 	l.Yielded = gs.lineRunner() != nil
@@ -536,11 +536,14 @@ func (gs *GameState) takeLineCargo(cargo int) {
 	if gs.player.GetSail() == sailing.SailFurled {
 		cause = "You struck sail."
 	}
-	msg := fmt.Sprintf("%s The %s took %d crates of %s. The channel is open.", cause, n.flag, l.Seized, l.Good)
+	msg := fmt.Sprintf("%s The %s took %s of %s. The channel is open.", cause, n.flag, crates(l.Seized), l.Good)
 	if l.Yielded {
-		msg = fmt.Sprintf("%s The %s took your %d crates. %s can now run for the quay.", cause, n.flag, l.Seized, firstName(gs.lineRunner().GetName()))
+		msg = fmt.Sprintf("%s The %s took your %s. %s can now run for the quay.", cause, n.flag, crates(l.Seized), firstName(gs.lineRunner().GetName()))
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
+	if inspected {
+		msg += gs.inspectionReceipt(*l)
+	}
 	gs.interrupt(Stop{line: lineLoss, Reason: stopHostile, Level: stopPause, Text: msg, logged: true})
 }
 
@@ -579,6 +582,9 @@ func (gs *GameState) creditRunner(p *town.Town) string {
 		return ""
 	}
 	l.Sold, l.Rewarded = reliefLot, true
+	if l.Month == gs.month() {
+		gs.presentAccount(blockadeAccount{Port: l.Port, Tick: gs.clock.CurrentTick(), Crates: l.Sold, Good: l.Good})
+	}
 	flag := p.GetFlag()
 	before := gs.standing(flag).Score
 	gs.changeStanding(flag, 12)

@@ -77,6 +77,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	if f == nil {
 		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can trade prizes here. For a letter of marque or a bounty, visit a nation at war.", skullIcon}
 	}
+	if f.canEndorse() {
+		return gs.accountSpeech(f)
+	}
 	if gs.visitingSpanishCourt() && f.Roll == "" && (gs.bounty.Won || !f.Mediated && (gs.commission == "" || gs.commission == flag)) {
 		return gs.courtSpeech()
 	}
@@ -94,6 +97,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return s
 	}
 
+	if f.Exhibit.Port != "" && f.Roll == "" && !f.Mediated {
+		return gs.accountSpeech(f)
+	}
 	if s, ok := gs.envoySpeech(f, flag); ok {
 		return s
 	}
@@ -193,6 +199,10 @@ func (gs *GameState) audienceButtons() []button {
 		for _, order := range row.buttons {
 			b := button{label: order.label, icon: row.icon, action: order.do, enabled: !order.disabled, disabledReason: order.disabledReason, hint: row.subtext}
 			switch order.label {
+			case endorseSearch:
+				side := gs.diplomacy.front(flag).Receipt.side()
+				b.displayLabel = "I’ll sign. The " + side + " had a right to search us."
+				b.hint = "Their patrols will protect you during the truce. You won’t get the cargo back."
 			case carryRoll:
 				b.displayLabel = "I’ll carry the prisoner list to " + gs.towns.GetByID(gs.envoyPort).GetName() + "."
 				b.hint = "I’ll mark the harbour on my chart. Delivery earns up to 10 standing with each side."

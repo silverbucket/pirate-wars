@@ -175,6 +175,9 @@ func (gs *GameState) lineBrief() helmBrief {
 	}
 	if l.Inspection > 0 {
 		if furled {
+			if ammo != "" && !gs.diplomacy.front(n.flag).backed(n.flag) {
+				return helmBrief{"Sails furled", fmt.Sprintf("Resume to yield %s.%s You can back the search in port. Set full sail (1) to escape.", crates(loss), ammo), anchorIcon, colorWarn}
+			}
 			return helmBrief{"Sails furled", fmt.Sprintf("Resume to give up %s and send the brig home.%s Set full sail (1) to try to escape.", counted(loss, "crate"), ammo), anchorIcon, colorWarn}
 		}
 		title, body, ink := "The brig is alongside", "Steer out of the red square. Furl to surrender.", color.Color(colorDanger)
@@ -279,6 +282,9 @@ func (gs *GameState) lineBrief() helmBrief {
 	}
 	if l.Inbound {
 		body := fmt.Sprintf("Sail into the moving red square and the brig will search you. %s needs %d crates.", p.GetName(), reliefLot-l.Sold)
+		if l.Deadline == 0 && !gs.diplomacy.front(n.flag).backed(p.GetFlag()) && l.Carried >= reliefLot-l.Sold {
+			body = fmt.Sprintf("Avoid the red square. Sell %s at %s before %s for %s protection at peace.", crates(reliefLot-l.Sold), p.GetName(), monthStart(l.Month+1).DayMonth(), p.GetFlag())
+		}
 		if gs.lineShoals() {
 			body += " Half sail (2) protects the hull on shoals."
 		}
