@@ -20,6 +20,13 @@ func settlementShots(dir string) []shotSpec {
 			sailTick(gs)
 		}
 	}
+	drawOff := func(gs *GameState) {
+		at := gs.linePort().GetPos()
+		at.Y -= lineRadius + 1
+		gs.navy.SetPos(at)
+		gs.navy.Line.DrewOff = true
+		sail(gs, 1)
+	}
 	return []shotSpec{
 		{name: "cf-8-shore", setup: visit("sable-cove")},
 		{name: "cf-8-quay", setup: func(gs *GameState) { press(gs, "Enter") }},
@@ -37,6 +44,21 @@ func settlementShots(dir string) []shotSpec {
 			gs.navy.Line.Carried = reliefLot // Stage a successful crossing.
 			press(gs, "Enter", "F", "Tab", "Enter", "V", "Escape", "Escape")
 			sail(gs, reliefWatch)
+		}},
+		{name: "cf-8-warning", setup: func(gs *GameState) {
+			visit("sable-cove", "Enter", "F", "Tab", "Enter")(gs)
+			gs.hold.Cargo.SetStolen(gs.navy.Line.Good, 1)
+			gs.contrabandOpen = true
+		}},
+		{name: "cf-8-lure", setup: func(gs *GameState) {
+			visit("sable-cove")(gs)
+			drawOff(gs)
+		}},
+		{name: "cf-8-early", setup: func(gs *GameState) {
+			visit("sable-cove")(gs)
+			gs.navy.Line.Carried = reliefLot
+			press(gs, "Enter", "F", "Tab", "Enter", "V", "Escape", "Escape")
+			drawOff(gs)
 		}},
 		{name: "cf-8-customs", setup: visit("sable-cove", "Enter", "F", "Tab", "Tab", "Enter")},
 		{name: "cf-8-inspectors", setup: func(gs *GameState) { press(gs, "F") }},

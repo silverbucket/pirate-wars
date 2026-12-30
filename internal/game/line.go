@@ -170,7 +170,7 @@ func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
 		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
 		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
-		l.Carried >= 0 && l.Sold >= 0 && (l.Deadline > 0 && !l.Rewarded || l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot)) &&
+		l.Carried >= 0 && (l.Deadline > 0 && !l.Rewarded || l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot)) &&
 		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
 }
 
@@ -521,25 +521,22 @@ func (gs *GameState) lineSale(good economy.Good, units int) {
 	if l.Rewarded {
 		return
 	}
-	if units < 0 {
-		if l.Deadline > 0 {
-			returned := min(l.Sold, -units)
-			l.Sold -= returned
-			l.Carried += returned
-		}
+	if l.Deadline > 0 {
+		// Purchases count against relief even before the first sale. Moving
+		// units between these two counters never adds to the qualifying load.
+		landed := min(units, l.Carried)
+		l.Sold += landed
+		l.Carried -= landed
 		return
 	}
-	// Count the whole crossing. Buying back the surplus still leaves a full lot.
-	landed := min(units, l.Carried)
-	if l.Deadline == 0 {
-		landed = min(landed, reliefLot-l.Sold)
+	if units <= 0 {
+		return
 	}
+	landed := min(units, l.Carried, reliefLot-l.Sold)
 	l.Sold += landed
 	l.Carried -= landed
-	if l.Deadline == 0 {
-		if result := gs.creditRunner(p); result != "" {
-			gs.record(logEntry{Event: logEvent(result)})
-		}
+	if result := gs.creditRunner(p); result != "" {
+		gs.record(logEntry{Event: logEvent(result)})
 	}
 }
 

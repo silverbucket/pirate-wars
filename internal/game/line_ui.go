@@ -77,7 +77,7 @@ func (gs *GameState) lineReceipt() string {
 	if l.Sold >= reliefLot {
 		return "Leave your shipment here for the count on " + gs.nextCount() + " to earn relief credit."
 	}
-	if l.Carried > 0 {
+	if l.Carried > 0 && l.Sold+l.Carried > 0 {
 		return fmt.Sprintf("Sell %d more units of %s from the crossing to relieve %s.", reliefLot-l.Sold, l.Good, p.GetName())
 	}
 	return ""

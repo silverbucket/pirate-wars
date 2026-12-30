@@ -62,7 +62,7 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 			}
 			if e.PortID == p.GetID() && e.SuppliedFort {
 				s.title, s.icon = "The fort held", anchorIcon
-				s.words = "I remember your shipment, Captain. The brig sailed home and I kept my keys. You have my thanks."
+				s.words = "I remember your shipment, Captain. The fort held and I kept my keys. You have my thanks."
 				break
 			}
 		}

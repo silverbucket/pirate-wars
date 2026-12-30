@@ -130,15 +130,21 @@ func TestSettlementRunnerCredit(t *testing.T) {
 	if gs.markedPort().GetFlag() != "French" || gs.standing("English").Score != before {
 		t.Fatal("a withdrawn shipment saved the fort or earned standing")
 	}
-	gs, err := pending.restore(gs.logger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for range reliefWatch {
-		gs.worldTick()
-	}
-	if gs.standing("English").Score != before+12 || gs.patents[factionIndex("English")].Service != 1 {
-		t.Fatal("the successful count lost the runner’s reward after reload")
+	for _, drewOff := range []bool{false, true} {
+		restored, err := pending.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if drewOff {
+			restored.navy.SetPos(restored.towns.GetByID(restored.navy.Station).GetPos())
+			restored.navy.Line.DrewOff = true
+		}
+		for range reliefWatch {
+			restored.worldTick()
+		}
+		if restored.standing("English").Score != before+12 || restored.patents[factionIndex("English")].Service != 1 {
+			t.Fatal("lost or duplicated relief after reload", drewOff)
+		}
 	}
 }
 
