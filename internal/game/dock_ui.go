@@ -129,9 +129,9 @@ func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.G
 		return 0, 0, "You’re fighting for the English. The French refuse your ammunition."
 	}
 	if gs.siegeDelivery(market, good) && gs.clock.CurrentTick() < firstLanding {
-		want = min(want, 3-market.Stock(good))
+		want = min(want, gs.siege.Assault.needed(0)-market.Stock(good))
 		if want <= 0 {
-			return 0, 0, "The magazine is full. Bring more after the first landing."
+			return 0, 0, "The west wall has enough. Return after the first landing."
 		}
 	}
 	if want <= 0 {

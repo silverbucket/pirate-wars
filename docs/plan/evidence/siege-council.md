@@ -1,6 +1,6 @@
 # Coral Gate siege council
 
-**Round 5 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Round 6 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -8,7 +8,8 @@
 | [2](#round-2) | 8 | 7.5 | Make both landings count. |
 | [3](#round-3) | 8.5 | 8 | Show who came ashore and when a reward is possible. |
 | [4](#round-4) | 9 | 8.4 | Explain the combined shot and delivery. Require a move east. |
-| [5](#round-5) | Pending | Pending | Replay the combined defence and both crossings. |
+| [5](#round-5) | 8.6 | 8.4 | Separate the magazines and steer around the pier. |
+| [6](#round-6) | Pending | Pending | Test the route, the last shot and the second defence. |
 
 ## Round 1
 
@@ -217,6 +218,12 @@ With no intervention, the relief ship’s two crates let the French sink one boa
 
 ## Round 5
 
+**Astra · 8.6/10.** Selling three crates and sinking one boat left a spare crate for the second defence. The relief ship then finished the job with no further action. Reserve early deliveries for the western guns. Keep the final volley cost visible, describe the English objective and only suggest immediate sales at the quay.
+
+**Opus · 8.4/10.** Sailing straight east from the west berth left time for only one shot. Sailing southeast and then northeast reached the interception early. The battery appeared to stop firing when the captain sank one boat. Explain the miss and improve reload and range calls. Suppress stale supply orders.
+
+**Replay evidence.** The 22 rendered scenes included the combined defence with six ticks remaining. The full suite passed with 981 top-level passes and 12 skips.
+
 **What changed.** The crew names the two hits needed and offers a combined defence when time is short. Both final approaches pass beyond the west berth. The west battery starts with a shot loaded, so protecting the first wave also saves a boat. Successful launches now come to rest at the shoreline.
 
 ### A last-minute decision at the quay
@@ -252,3 +259,45 @@ The captain fired with six ticks left, docked, sold two crates and resumed saili
 ![The relief ship supplies a shot, but one English boat gets through.](siege-council/5-neutral.webp)
 
 ![Cover both landings and all four launches reach shore.](siege-council/5-fall.webp)
+
+## Round 6
+
+**Replay evidence.** The desktop replay rendered 27 scenes. The build and full suite passed with 981 top-level passes and 12 skips.
+
+### Six ticks before the first landing
+
+Compare the same order from two positions. Offshore, your last volley still leaves the French two crates short. At the quay, you have time to put that powder ashore. An amber warning marks an English shot that cannot save both boats.
+
+![Offshore, a single hit will leave the garrison short.](siege-council/6-offshore.webp)
+
+![At the quay, the captain can still shoot and sell two crates.](siege-council/6-late.webp)
+
+![The west battery misses the survivor. The crew gives directions around the pier.](siege-council/6-miss.webp)
+
+![The same shot followed by a delivery earns three French standing and four more days.](siege-council/6-mixed.webp)
+
+### Can one trip win both landings?
+
+The west garrison keeps its delivery. In this replay the captain sold three crates, sank one boat and waited. The relief ship brought two crates to the east battery. It needed three. The captain kept the first award, but the English took Coral Gate.
+
+![The merchant explains where the first delivery goes.](siege-council/6-magazine.webp)
+
+![The dispatch credits the first defence even though the second failed.](siege-council/6-reserve.webp)
+
+### Following the guns
+
+![The captain can confirm the cost of covering the English boats before firing.](siege-council/6-cover.webp)
+
+![The gun crew calls out when it can fire again.](siege-council/6-reload.webp)
+
+![After the west battery falls silent, the lookout calls for a turn around the pier.](siege-council/6-shift.webp)
+
+![The wall is down. The French need six crates or help sinking the boats.](siege-council/6-breach.webp)
+
+### Three endings
+
+![The captain stops both waves with help from the relief ship and earns six French standing.](siege-council/6-both.webp)
+
+![Standing aside costs England a boat at each landing. The town falls and the captain earns no credit.](siege-council/6-neutral.webp)
+
+![Silencing both batteries saves all four boats and earns six English standing.](siege-council/6-fall.webp)

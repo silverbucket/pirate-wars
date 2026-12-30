@@ -365,7 +365,11 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		if !enabled {
 			ink = colorTextMuted
 		} else {
-			why = gs.shoreOrder(boats, due)
+			var credit bool
+			why, credit = gs.shoreOrder(boats, due)
+			if !credit {
+				ink = colorWarn
+			}
 		}
 		drawCard(dst, b, 5, colorBgDeep, ink)
 		drawKeycap(dst, key, b.Min.X+8, b.Min.Y+10, enabled)
@@ -377,7 +381,7 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 	cost := "1 crate per volley · 1 day to reload"
 	a := gs.siege.Assault
 	if max(now, a.Ready)+economy.TicksPerDay >= due && a.Shots[a.wave(now)] == 0 {
-		cost = "Time for only one volley!"
+		cost = "Last volley · 1 crate"
 	} else if a.Ready >= due && a.Shots[a.wave(now)] == 1 {
 		cost = "No time to reload before landing."
 	}

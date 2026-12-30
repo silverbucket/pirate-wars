@@ -70,13 +70,13 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 		if gs.assaultUnderway() {
 			if gs.clock.CurrentTick() < firstLanding {
 				if t.Market().Stock(g) >= 3 {
-					return "We have enough to hold the wall for four extra days."
+					return "The west magazine is full. Bring more for the east."
 				}
 				need := gs.siege.Assault.needed(0) - t.Market().Stock(g)
 				if need <= 0 {
 					return "The wall is safe. Save your powder for the east."
 				}
-				return fmt.Sprintf("We need %s to hold the wall and gain four days.", crates(need))
+				return fmt.Sprintf("The west wall needs %s to gain four days.", crates(need))
 			}
 			return gs.assaultReport()
 		}
@@ -213,10 +213,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 	comment := gs.marketWord(t, good, buy, sell)
 	if gs.siegeDelivery(m, good) && gs.clock.CurrentTick() < firstLanding && gs.siege.Assault.Side == "French" && sell > 0 {
-		detail = "Holding the wall earns +3 and buys four days. Fewer crates buy a day each."
+		detail = "These crates stay west. Holding the wall earns +3. Fewer crates buy one day each."
 	}
 	if sell > 0 && gs.siegeDelivery(m, good) && gs.siege.Assault.Side == "" {
-		landings := "Three crates buy four days and +3. Fewer buy a day each."
+		landings := "These crates stay west. Three earn +3. Fewer buy a day each."
 		if gs.clock.CurrentTick() >= firstLanding {
 			landings = "Earn +3 if your powder saves the fort."
 		}

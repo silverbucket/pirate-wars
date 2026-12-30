@@ -315,14 +315,21 @@ func (gs *GameState) processTick() {
 		ViewType = world.ViewTypeScene
 		return
 	}
-	watch := gs.assaultUnderway() && gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3
+	boats := gs.siege.Assault.Side != "English"
+	watch := gs.assaultUnderway() && gs.assaultRange(boats) > 3
 	gs.worldTick()
-	if watch && gs.assaultUnderway() && !gs.paused && gs.shotBlocked(true) == "" {
-		if gs.clock.CurrentTick() >= firstLanding && gs.clock.CurrentTick()+economy.TicksPerDay >= gs.siege.Deadline {
+	now := gs.clock.CurrentTick()
+	if gs.assaultUnderway() && !gs.paused && (watch || gs.siege.Assault.Ready == now) && gs.shotBlocked(boats) == "" {
+		gs.slowDown()
+		switch {
+		case boats && now >= firstLanding && now+economy.TicksPerDay >= gs.siege.Deadline:
 			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: lastChance})
-		} else {
-			gs.slowDown()
+		case !watch:
+			gs.setNotice("Guns ready, Captain!")
+		case boats:
 			gs.setNotice("The English boats are in range, Captain! Press Q to target them.")
+		default:
+			gs.setNotice("The French battery is in range, Captain! Press E to fire.")
 		}
 	}
 	gs.checkBlockade()

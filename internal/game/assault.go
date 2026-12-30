@@ -140,20 +140,31 @@ func (gs *GameState) firstLanding() {
 	if a.Side == "English" && a.Shots[0] == 2 {
 		a.Spent = 0
 	}
-	market.SetStock(economy.GoodPowder, stock-a.Spent, gs.economyCfg)
+	// The west garrison keeps the rest of its delivery, even if a
+	// broadside saved a crate. The east battery needs its own stores.
+	reserved := max(a.Spent, min(stock, s.Supplied))
+	market.SetStock(economy.GoodPowder, stock-reserved, gs.economyCfg)
 	s.Deadline = a.deadline()
 	a.FirstCredit = s.aided(0, stock)
-	s.Supplied -= min(max(0, s.Supplied), a.Spent)
-	msg := "The wall fell! Sail east of the pier to meet the boats."
+	s.Supplied = 0
+	msg := "The wall fell."
 	switch {
-	case a.Side == "English":
-		msg = "The guns moved east. Sail southeast past the pier, then northeast."
-	case s.batteryVolley(0) && a.Spent == 0:
-		msg = "The west battery sank one boat. The other breached the wall!"
 	case a.Repelled:
-		msg = "We gained four days! Watch the eastern shore."
-	case a.Spent > 0:
-		msg = "The wall fell, but your powder bought " + economy.CountDays(min(a.Spent, 2)) + "."
+		msg = "The wall held! We gained four days."
+	case a.Side == "English":
+		msg = "The guns moved east."
+	case a.Side == "French" && a.Shots[0] == 1:
+		msg = "You sank one. Our guns missed the other. The wall fell."
+	case s.batteryVolley(0):
+		msg = "One boat got past the guns and breached the wall."
+	}
+	if !a.Repelled && a.Spent > 0 {
+		msg += " The powder bought " + economy.CountDays(min(a.Spent, 2)) + "."
+	}
+	if gs.atWestBerth() {
+		msg += " Sail southeast past the pier, then northeast."
+	} else if !a.Repelled {
+		msg += " Watch the eastern shore."
 	}
 	if a.FirstCredit {
 		gs.commend(a.Side, reliefStanding/2)
@@ -163,6 +174,11 @@ func (gs *GameState) firstLanding() {
 	if gs.months.remaining == 0 {
 		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg, logged: true})
 	}
+}
+
+func (gs *GameState) atWestBerth() bool {
+	p := gs.towns.GetByID(gs.siege.Port)
+	return gs.player.GetPos().X < p.GetPos().X && gs.adjacentDockTown() == p
 }
 
 func (gs *GameState) assaultUnderway() bool {
@@ -233,7 +249,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 }
 
 // Preview a hit against the same stores and deadline used at the bell.
-func (gs *GameState) shoreOrder(boats bool, due int) string {
+func (gs *GameState) shoreOrder(boats bool, due int) (string, bool) {
 	now := gs.clock.CurrentTick()
 	a := gs.siege.Assault
 	wave := a.wave(now)
@@ -248,17 +264,17 @@ func (gs *GameState) shoreOrder(boats bool, due int) string {
 	aboard := gs.hold.Cargo.Amount(economy.GoodPowder)
 	if !enough && (now+economy.TicksPerDay >= due || aboard < 2) {
 		if !boats {
-			return "No credit for one hit"
+			return "No credit for one hit", false
 		}
 		need := a.needed(wave) - stock
 		if aboard-1 < need || gs.adjacentDockTown() != gs.towns.GetByID(gs.siege.Port) {
-			return "One hit needs relief"
+			return "One hit needs relief", false
 		}
 		goal = "Then sell " + crates(need)
 	}
 	gain := min(reliefStanding/2, 100-gs.standing(side).Score)
 	if gain == 0 {
-		return "Standing at limit"
+		return "Standing at limit", false
 	}
 	if enough {
 		goal = "Silence last gun"
@@ -266,7 +282,7 @@ func (gs *GameState) shoreOrder(boats bool, due int) string {
 			goal = "Hold the fort"
 		}
 	}
-	return fmt.Sprintf("%s · +%d", goal, gain)
+	return fmt.Sprintf("%s · +%d", goal, gain), true
 }
 
 func (gs *GameState) fireOnShore(boats bool) {
@@ -287,7 +303,7 @@ func (gs *GameState) fireOnShore(boats bool) {
 			side, enemy, key = enemy, side, "Q"
 		}
 		loss := min(reliefStanding, gs.standing(enemy).Score+100)
-		task := "Silence both guns."
+		task := "Silence both guns to save both boats."
 		if boats {
 			task = "Two hits sink both boats."
 		}
@@ -379,11 +395,11 @@ func (gs *GameState) assaultReport() string {
 		return "Sink one boat or deliver one more crate."
 	}
 	if one {
-		if left < missing {
-			return fmt.Sprintf("One hit still leaves us %s short.", crates(missing-1))
-		}
 		if ViewType == world.ViewTypeMainMap && gs.shotBlocked(true) != "" {
 			return "The garrison needs " + crates(missing) + " now."
+		}
+		if left < missing || gs.adjacentDockTown() != gs.towns.GetByID(s.Port) {
+			return fmt.Sprintf("One hit still leaves us %s short.", crates(missing-1))
 		}
 		return fmt.Sprintf("Sink one and sell %s, or sell %d.", crates(missing-1), missing)
 	}

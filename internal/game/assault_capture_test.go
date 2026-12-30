@@ -58,6 +58,22 @@ func shoreShots(dir string) []shotSpec {
 			sailDays(gs, 3)
 		}},
 		{name: "shore-neutral", setup: run(lastLanding, nil)},
+		{name: "shore-offshore", setup: run(firstLanding-6, nil)},
+		{name: "shore-miss", setup: run(firstLanding, map[int]string{0: "N", firstLanding - 6: "Q"})},
+		{name: "shore-reload", setup: run(39, map[int]string{31: "Q"})},
+		{name: "shore-cover", setup: func(gs *GameState) { run(30, map[int]string{0: "N"})(gs); press(gs, "E") }},
+		{name: "shore-reserve", setup: func(gs *GameState) {
+			market("3", "V", "V", "Escape", "Escape", "Q")(gs)
+			for i := 0; i < lastLanding+respite && gs.clock.CurrentTick() < gs.siege.Deadline; i++ {
+				if gs.paused {
+					press(gs, "Space")
+				}
+				gs.processTick()
+			}
+			if gs.siege.Assault.Shots[0] != 1 || gs.siege.Award != 3 || gs.siege.Assessed != 2 || gs.siege.held() {
+				panic("west delivery counted twice")
+			}
+		}},
 		{name: "shore-late", setup: func(gs *GameState) { run(firstLanding-6, map[int]string{0: "N"})(gs); press(gs, "Q") }},
 		{name: "shore-mixed", setup: func(gs *GameState) {
 			run(firstLanding-6, map[int]string{0: "N"})(gs)

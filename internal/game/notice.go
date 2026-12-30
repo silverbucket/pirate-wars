@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"time"
 
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/storage"
@@ -91,13 +92,20 @@ func (gs *GameState) activeNotice() string {
 			if gs.paused {
 				return "English boats are closing on Coral Gate. Press Space to sail or N to approach the fort."
 			}
-			if gs.clock.CurrentTick() >= firstLanding && gs.siege.Assault.Shots[1] < 2 && !gs.course.Active {
-				if gs.siege.Assault.Side == "English" && gs.assaultRange(false) > 3 {
-					return "Press M to plot a course southeast past the pier, then northeast. Press N to sail."
+			if gs.clock.CurrentTick() >= firstLanding {
+				a := gs.siege.Assault
+				p := gs.towns.GetByID(gs.siege.Port)
+				boats := a.Side != "English"
+				if gs.course.Active || a.Shots[1] == 2 || boats && a.holds(1, p.Market().Stock(economy.GoodPowder)) {
+					return ""
 				}
-				if gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3 && gs.player.GetPos().X <= gs.towns.GetByID(gs.siege.Port).GetPos().X {
-					return "Press M to plot a course east of the pier and N to sail, or dock to supply the French."
+				if gs.assaultRange(boats) > 3 && gs.player.GetPos().X <= p.GetPos().X {
+					if gs.atWestBerth() {
+						return "Press M to plot southeast past the pier, then northeast. Press N to sail."
+					}
+					return "Press M to plot a course to the water east of the pier, then N to sail."
 				}
+				return ""
 			}
 			if gs.arrivalDockPort() != "" || gs.adjacentDockTown() != nil {
 				return ""
