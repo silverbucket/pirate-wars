@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 5 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 5 is complete. Round 6 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
 | --- | --- | --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | Pending |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | Pending |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | 8/10 |
 
 ## Before the council
 
@@ -267,3 +267,9 @@ After both deliveries the captain furled sail and waited. The two captures below
 | ![After cutting loose the sloop still faces a search on return](wp-8-back.webp) | ![After surrender the brig is homeward bound and cannot stop another cargo](wp-8-withdrawn.webp) |
 
 The pointer test now follows both decisions and the wide escape through tick 426. It checks which patrol is actually on station after unloading. It also checks that the clean escape keeps its forecast. The separate Santa Luz lure test covers opening a channel during an inspection without another runner. [Play the two trials](wp-8-patrol.md).
+
+### Round 5 votes
+
+- **First play, 9/10.** Recovery is real but unforgiving. Santa Luz explains that surrender opens the channel only after you give up your cargo.
+- **Visual feedback, 9/10.** The forecast stays visible and the false alarm is gone. The advice to widen the turn persists after the last successful correction in the replay.
+- **Tactics, 8/10.** The open channel lasts until the next patrol. Show what happens to an actual merchant arriving after Cordelia. The amber advice also needs to reflect the short recovery window.
