@@ -31,6 +31,7 @@ func (m *GameState) resolveSailingTick() {
 	}
 	m.divertCarriers()
 	m.npcs.Decide(player, battle)
+	m.waitForGap()
 	if n := m.reliefTrader(); n != nil {
 		n.Signal()
 	}

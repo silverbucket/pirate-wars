@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"image"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/town"
@@ -32,6 +33,13 @@ func (gs *GameState) drawLine(dst *ebiten.Image) {
 	}
 	cx, cy := gs.world.LastCamera()
 	cell := float32(window.CellSize)
+	if guarded && gs.showLineShips() && gs.navyRange() <= flagRange && !gs.navy.Line.Cleared && (gs.visibleRunner() == nil || gs.navy.Line.Inspection > 0) && gs.lineReport != lineArrival {
+		at := gs.navy.GetPos()
+		x, y := (at.X-1)*window.CellSize-int(cx), (at.Y-1)*window.CellSize-int(cy)
+		box := image.Rect(x, y, x+3*window.CellSize, y+3*window.CellSize)
+		fillRect(dst, box, nrgba(210, 30, 30, 62))
+		strokeRect(dst, box, colorDanger)
+	}
 	for _, d := range []common.Coordinates{{X: -1}, {X: 1}, {Y: -1}, {Y: 1}} {
 		for i := -lineRadius; i <= lineRadius; i++ {
 			q := p.GetPos()

@@ -32,6 +32,9 @@ func approachLine(gs *GameState) {
 	press(gs, "Space")
 	for range 4 {
 		gs.processTick()
+		if gs.lineReport == brigTurns {
+			press(gs, "Space")
+		}
 	}
 }
 
@@ -45,10 +48,14 @@ func TestLinePhysicalRelief(t *testing.T) {
 	if !gs.paused || !gs.underInspection(p) || gs.navyRange() != 1 || gs.navy.Line.Carried != 6 {
 		t.Fatal("no demand alongside")
 	}
-	if gs.lineBrief().key != "A" {
-		t.Fatalf("missing escape order: %+v", gs.lineBrief())
+	if gs.breaksContact() {
+		t.Fatal("the quay is still in reach of the brig")
 	}
-	press(gs, "A", "Space")
+	press(gs, "A")
+	if !gs.breaksContact() || !gs.lineShoals() {
+		t.Fatal("missing escape across shoals")
+	}
+	press(gs, "Space")
 	for range 4 {
 		gs.processTick()
 	}
@@ -67,7 +74,7 @@ func TestLinePhysicalRelief(t *testing.T) {
 	if gs.standing("Spanish").Score != 12 || gs.patents[factionIndex("Spanish")].Service != 1 || !strings.Contains(gs.lineReceipt(), "relieved") {
 		t.Fatal("relief was not recognized", gs.lineReceipt())
 	}
-	press(gs, "3", "V")
+	press(gs, "A", "V")
 	if p.Market().Stock(g) != before+6 || gs.hold.Cargo.Amount(g) != 0 || gs.imports[p.GetID()] != imports+6 || gs.standing("Spanish").Score != 12 {
 		t.Fatal("repeated relief or missing stock")
 	}
@@ -218,6 +225,7 @@ func TestLineCareerRunner(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 3)
+	gs.diplomacy.Passage = front{Next: firstTalks} // Both fronts at war.
 	for range economy.TicksPerMonth - 1 {
 		gs.worldTick()
 	}
@@ -246,58 +254,9 @@ func TestLineCareerRunner(t *testing.T) {
 	}
 }
 
-func TestLineRunnerGap(t *testing.T) {
-	keepView(t)
-	for _, lure := range []bool{false, true} {
-		gs := atTitle(t, t.TempDir(), 9)
-		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
-			t.Fatal(err)
-		}
-		p := gs.linePort()
-		r := gs.lineRunner()
-		g := gs.navy.Line.Good
-		before := p.Market().Stock(g)
-		cargo := r.TraderAmount()
-		if !lure {
-			press(gs, "3")
-		}
-		press(gs, "Space")
-		gap := false
-		for range 24 {
-			gs.processTick()
-			if gs.linePort() != nil && !gs.onStation(p) {
-				gap = true
-			}
-			if gs.paused && gs.lineReport == brigTurns && lure {
-				if !gs.linePanelVisible() || gs.lineBrief().key != "A" {
-					t.Fatalf("missing turn: %+v", gs.lineBrief())
-				}
-				press(gs, "A", "Space")
-			}
-			if gs.paused {
-				break
-			}
-			if p.Market().Stock(g) != before {
-				t.Fatal("stock changed before delivery")
-			}
-		}
-		t.Log(r.GetName(), gs.clock.CurrentTick(), gs.heldNotice, gs.player.GetPos())
-		if !gs.paused || !strings.Contains(gs.heldNotice, r.GetName()) {
-			t.Fatal("the outcome was not signalled")
-		}
-		if lure {
-			if !gap || gs.navy.Line.Seized != 0 || p.Market().Stock(g) != before+cargo || r.Shipment() != gs.navy.Line.Leg+1 || gs.standing(p.GetFlag()).Score != 0 {
-				t.Fatal("merchant did not deliver through the gap", gs.navy.Line)
-			}
-		} else if gs.navy.Line.Seized != cargo || p.Market().Stock(g) != before || r.TraderAmount() != 0 {
-			t.Fatal("guard failed to cut off cargo")
-		}
-	}
-}
-
 func TestLineWaitsForHelm(t *testing.T) {
 	keepView(t)
-	for _, turn := range []bool{false, true} {
+	for _, order := range []string{"straight", "left", "yield", "hold back"} {
 		gs := atTitle(t, t.TempDir(), 9)
 		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
 			t.Fatal(err)
@@ -307,7 +266,7 @@ func TestLineWaitsForHelm(t *testing.T) {
 			if !gs.linePanelVisible() {
 				t.Fatal("missing helm panel", gs.activeNotice())
 			}
-			buttons := gs.lineButtons(gs.lineBrief())
+			buttons := gs.lineButtons()
 			if i < 0 {
 				i = len(buttons) - 1
 			}
@@ -319,6 +278,12 @@ func TestLineWaitsForHelm(t *testing.T) {
 				gs.advanceTravel(60)
 			}
 		}
+		p, r := gs.linePort(), gs.lineRunner()
+		g := gs.navy.Line.Good
+		before, amount := p.Market().Stock(g), r.TraderAmount()
+		if order == "hold back" {
+			click(2)
+		}
 		start := gs.clock.CurrentTick()
 		click(-1)
 		frames(149)
@@ -326,27 +291,55 @@ func TestLineWaitsForHelm(t *testing.T) {
 			t.Fatal("approach did not take 2.5 seconds")
 		}
 		frames(1)
-		if !gs.paused || gs.lineReport != brigTurns {
-			t.Fatal("no decision at the line")
+		if order != "hold back" {
+			if !gs.paused || gs.lineReport != brigTurns {
+				t.Fatal("missing turn")
+			}
+			frames(600)
+			if gs.clock.CurrentTick() != start+2 {
+				t.Fatal("sailed on without orders")
+			}
+			switch order {
+			case "left":
+				click(0)
+				click(0)
+				if !gs.paused || !gs.sailingOut() || gs.player.GetSail() != sailing.SailFull {
+					t.Fatal("double click changed the order")
+				}
+			case "yield":
+				click(2)
+			}
+			click(-1)
 		}
-		frames(600)
-		if gs.clock.CurrentTick() != start+2 {
-			t.Fatal("the game sailed on without orders")
-		}
-		if turn {
-			click(0)
-			if !gs.paused || !gs.sailingOut() {
-				t.Fatal("turn did not redraw a course beyond the line")
+		gap := false
+		for range 16 {
+			frames(75)
+			if gs.navy.Line.DrewOff {
+				gap = true
+			}
+			if gs.paused && gs.lineReport != lineSearch && gs.lineReport != lineLoss {
+				break
+			}
+			if p.Market().Stock(g) != before {
+				t.Fatal("stock changed before unloading")
+			}
+			if gs.paused {
+				click(-1)
 			}
 		}
-		click(-1)
-		frames(7 * 75)
-		want := lineSearch
-		if turn {
-			want = runnerLanded
+		if !gs.paused || !gs.linePanelVisible() || !strings.Contains(gs.heldNotice, firstName(r.GetName())) {
+			t.Fatalf("%s: %s", order, gs.heldNotice)
 		}
-		if !gs.paused || gs.lineReport != want || !gs.linePanelVisible() {
-			t.Fatalf("turn %t: got %d, want %d, %s", turn, gs.lineReport, want, gs.heldNotice)
+		saved := order == "left" || order == "yield"
+		if gap != (order == "left") || (gs.hold.Cargo.Amount(g) == 0) != (order == "yield") {
+			t.Fatalf("%s: wrong cost or gap", order)
+		}
+		if saved {
+			if gs.lineReport != runnerLanded || p.Market().Stock(g) != before+amount || r.Shipment() != gs.navy.Line.Leg+1 || gs.standing(p.GetFlag()).Score != 0 {
+				t.Fatalf("%s: missing delivery: %s", order, gs.heldNotice)
+			}
+		} else if gs.lineReport != runnerCaught || gs.navy.Line.Seized != amount || r.TraderAmount() != 0 || p.Market().Stock(g) != before {
+			t.Fatalf("%s: %s", order, gs.heldNotice)
 		}
 	}
 }
@@ -354,7 +347,14 @@ func TestLineWaitsForHelm(t *testing.T) {
 func TestLineInspectionDeadline(t *testing.T) {
 	gs := atLine(t)
 	press(gs, "Space")
-	for range 5 * 60 {
+	for range 150 {
+		gs.advanceTravel(60)
+	}
+	if !gs.paused || gs.lineReport != brigTurns {
+		t.Fatal("missing warning at the buoys")
+	}
+	press(gs, "Space")
+	for range 150 {
 		gs.advanceTravel(60)
 	}
 	if !gs.paused || gs.lineReport != lineSearch || gs.searchSeconds() != 7.5 {
