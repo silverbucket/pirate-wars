@@ -1,4 +1,8 @@
-# Coral Gate · The pilot’s boat
+# Changing flags · Coral Gate and Sable Cove
+
+**[Follow the Sable Cove council](#sable-cove-council)** · [Play the two saves](#play-the-crossing)
+
+## Coral Gate · The pilot’s boat
 
 **Round 8 reached consensus.** All three reviewers independently scored the return to Coral Gate at least 9/10 in the same round. The report follows Kit from the original quay to the final encounter at the next harbour.
 
@@ -513,6 +517,8 @@ CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-2 timeout 180 go test -tags capture -
 
 ### Play the crossing
 
+These ten screens show the original build. [See the revised crossing and all four outcomes](#settlement-round-2).
+
 Run `make play-settlement` to open [Sable Cove](cf-8-sable-cove.sav) on 21 November 1690. You have 50g and three crates of ammunition. The French brig is inside the buoys. Press **Enter** to dock, then **F** to hear Pym at the Port Office. Click a reply or select it with **Tab** and **Enter**. Restart the trial for each choice.
 
 | From your deck | On the quay |
@@ -572,3 +578,68 @@ Run `timeout 300 go test -count=1 -run 'Settlement|Line|Pilot|Siege|Audience|Env
 **Verification and handoff.** The targeted checks, `make` and `make test` passed against the tree merged in #305. The suite recorded 995 top-level passes and 12 skips, including the optional browser restart test. All eight settlement tests passed. The desktop replay produced the ten images above. The settlement rules use the existing patrol and war schedule. Shared hooks cover harbour orders, market advice, patrol orders, office eligibility, customs, mail history and saving. The optional save fields are `Accords` on the voyage and `Deadline` and `Recalled` on the patrol’s line orders. The earlier council scores apply to Kit’s return visit only.
 
 **Next playable check.** Start alongside Sable Cove without the walkthrough. Check whether a captain can predict the two count dates and what the inspectors will cost, then revisit the occupied port during the truce. The current balance is based on simulations and scripted play.
+
+## Sable Cove council
+
+The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
+
+| Round | Astra · incentives | Opus · story | Opus · interaction | Result |
+| --- | --- | --- | --- | --- |
+| [1 · The original settlement](#settlement-round-1) | 8 | 7.5 | 7 | Revise |
+| [2 · The captain’s part](#settlement-round-2) | Pending | Pending | Pending | In review |
+
+### Settlement round 1
+
+Build `696eff67` introduces a blockade with two counts of the stores, joint inspections and a later handover during a truce. The [ten original captures](#play-the-crossing) follow the same port through each outcome.
+
+| Pym’s wartime terms | De Brissac’s offer at peace |
+| --- | --- |
+| ![Pym asks for ammunition or joint inspections.](sable-cove/terms.webp) | ![De Brissac will withdraw the garrison for 24g.](sable-cove/return.webp) |
+
+All three reviewers would sell the ammunition for 30g here. They saw value in inspections for a short hold and in choosing which crown controls a familiar port. They reviewed the code and ten captures. None played the game independently.
+
+- **Astra · 8/10.** A runner could take relief credit, buy back the crates and let the port fall. The inspection order omitted its year of protection.
+- **Opus story · 7.5/10.** Pym still asked for supplies after a sale. The officers forgot the captain’s role in the outcome. De Brissac always said two years had passed, even at a later truce.
+- **Opus interaction · 7/10.** The two count dates looked like rival deadlines. A victory could slip by while sailing. Old settlement news displaced active orders. The ledger lost the conversation the captain came from.
+
+The reviewers found no whole test to remove. The last reload checks the flags after the full career, the second signature checks double payment and the future transfer check also exercises snapshot isolation.
+
+### Settlement round 2
+
+**Build `7f69c3f2`.** The crew now point out the first count from the deck. Pym gives two chances to stop the surrender. Leave three crates ashore for either count and the brig goes home. The 12g order names the full year of protection and the price of giving customs a second set of eyes.
+
+| From your deck | On the quay |
+| --- | --- |
+| ![The Alongside panel gives the first count on 25 November and the key to dock.](sable-cove/r2-shore.webp) | ![The quay gives both chances to save the port and compares the empty market with the three crates aboard.](sable-cove/r2-quay.webp) |
+
+| Before the review | After the review |
+| --- | --- |
+| ![The original reply explains the restrictions but omits the year without blockades.](sable-cove/terms.webp) | ![Pym names both counts and the 12g order promises a year without blockades.](sable-cove/r2-terms.webp) |
+
+**Sell and come back.** After **V**, press **Esc** then **F**. Pym thanks you and says you can sail. Buying the crates back can still cost the fort. A captain who actually ran the blockade earns standing and service at the successful count. The trial starts alongside, so its captain earns only the market price.
+
+| Gladwin and the sale | Pym after the sale |
+| --- | --- |
+| ![Gladwin points to the first count beside the 30g order.](sable-cove/r2-market.webp) | ![Pym credits the shipment, removes the market shortcut and warns against buying back the supplies.](sable-cove/r2-thanks.webp) |
+
+**Read the result at sea.** Leave the supplies or wait alongside with them in your hold. Both outcomes pause here. The top of the screen records what you did. At a distant port, the warning and a successful defence appear as brief news unless you are bound there or marked it on your chart.
+
+| 25 November · The fort holds | 29 November · The fort falls |
+| --- | --- |
+| ![The French brig sails home. The captain supplied the fort and has 80g.](sable-cove/r2-held.webp) | ![The captain kept the cargo. The French take the port and use French standing.](sable-cove/r2-loss.webp) |
+
+**Visit the office again.** Press **F** after paying for inspections. Alternatively, dock just after surrender and press **F**. The official explains the new terms while the regular orders remain available. On subsequent visits, an active prisoner list, commission or peace pledge takes precedence over old news. Closing the ledger returns you to the conversation you left.
+
+| Pym after the 12g agreement | The occupied quay |
+| --- | --- |
+| ![Pym remembers the bond and explains who opens each suspect crate.](sable-cove/r2-inspectors.webp) | ![The French flag flies and the English can press their claim after 29 November 1692.](sable-cove/r2-surrender.webp) |
+
+| De Brissac takes the keys | De Brissac offers to return them |
+| --- | --- |
+| ![De Brissac accepts old seals and explains whose law applies.](sable-cove/r2-governor.webp) | ![In March 1693 the collector recalls the actual month of surrender and asks for 24g.](sable-cove/r2-return.webp) |
+
+**Pay for passage.** In `make play-restoration`, pay 24g and press **F** again. Pym remembers who brought him back.
+
+![Pym thanks the captain for paying the garrison’s passage. The English recognise the captain’s standing of +20.](sable-cove/r2-home.webp)
+
+**Verification.** After integrating #303, `make`, the focused checks and `make test` passed with 997 top-level passes and 12 skips. The desktop replay produced 15 screens. Twelve changed or show new moments and appear here. The other three match the original sale receipt, inspection quay and restoration quay. The runner regression starts from a staged crossing and forks the sale. Buying the load back earned no standing and the fort fell. Reloading the sale with the cargo ashore earned +12 standing and one service credit at the count. A separate input check verified the ledger return and prisoner list priority. This evidence comes from scripted play.
