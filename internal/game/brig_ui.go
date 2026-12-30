@@ -136,6 +136,7 @@ func (gs *GameState) yardSpeech() string {
 		if y.choice == "E" {
 			msg += " Your escort guards the mail but stays out of battle."
 		}
+		msg += " Keep watches full and guns above 40% for guard pay."
 		left := gs.hold.Gold - q.cost
 		if left < q.wages {
 			return fmt.Sprintf("%s You’ll be %dg short on payday. Shall we risk it?", msg, q.wages-left)

@@ -152,6 +152,9 @@ func TestGuardDelivery(t *testing.T) {
 	if why, gold := gs.guardRisk(); gold != 2*fee || !strings.Contains(why, "1 hand") {
 		t.Fatalf("missing warning before sailing: %s (%dg)", why, gold)
 	}
+	if preview, _ := gs.commandWatch(gs.prizes[0]); !strings.Contains(preview, fmt.Sprintf("lose %dg", 2*fee)) {
+		t.Fatalf("switching hulls would still lose the signed fee: %s", preview)
+	}
 	press(gs, "Left")
 	if _, gold := gs.guardRisk(); gold != 0 || gs.job.guard != 2 {
 		t.Fatal("restoring the watch before departure should protect both fees")

@@ -4,10 +4,10 @@ A captain can buy a brig, take one at sea, and decide whether to keep the sloop 
 
 | Council | Round 1 | Round 2 | Round 3 |
 | --- | --- | --- | --- |
-| Astra | 8/10 | 9/10 | Pending |
-| Opus | 7/10 | 8/10 | Pending |
+| Astra | 8/10 | 9/10 | 9/10 |
+| Opus | 7/10 | 8/10 | 9/10 |
 
-**The target is at least 9/10 from each reviewer in the same round.** The [playtest instructions](brig-progression.md) include controls, checkpoints and the twelve-chart results.
+**Both reviewers approved round 3 at 9/10 on `0b81319`.** The [playtest instructions](brig-progression.md) include controls, checkpoints and the twelve-chart results.
 
 ## Round 1 · What the captain saw
 
@@ -105,7 +105,7 @@ Anne has refused. The half-cargo quote disappears. Her six cloth are still aboar
 
 The shipwright explains that the sloop will guard the mail and stand off in a fight. Stores that feed one crew for 90 days will last both crews 60 days. Payday comes every two months.
 
-![The paired quote with duties, food and wages](brig-confirm.png)
+![The paired quote with duties, food and wages](brig-council/round-3-confirm.webp)
 
 ### 2 · Leave both ships ready for sea
 
@@ -143,4 +143,36 @@ The first **X** opens the existing sale confirmation. The crew and purse have no
 
 ![The shipwright waits for the captain’s final answer](brig-council/round-3-sale.webp)
 
-**Review status** · Awaiting both votes. The playthroughs are scripted. Time at the keyboard and how the decision feels to a human player remain open.
+**Astra · 9/10.** The escort’s duties and costs are clear, and the crew warning comes in time to undo the move. Astra flagged the command preview after an earlier transfer and the missing gun condition at signing.
+
+**Opus · 9/10.** The direct sale, watch warnings, food comparison and noncombat role resolved the main concerns. Opus also wanted reminders about restoring command and confirming a sale while the guard fee is at stake. The fleet screen remains busy and still handles sale confirmation.
+
+The council assessed game captures and code. Scripted voyages check the arithmetic and controls. Human pacing and live combat feel remain open.
+
+## After the vote · Final checks
+
+These five captures show the follow-up to the round 3 notes. The scores above apply to the version the reviewers saw.
+
+### What keeps the guard fee safe?
+
+The shipwright and the postmaster both explain that each watch must stay full and gun condition must stay above 40%.
+
+![The shipwright includes the gun requirement in the quote](brig-confirm.png)
+
+![The postmaster repeats the guard terms before signing](brig-letter.webp)
+
+### Can the captain recover a watch before sailing?
+
+The command preview compares the proposed order with the signed fee even after a crew transfer. Here, changing to Unicorn would still risk the whole 12g.
+
+![The flagship preview keeps the original guard fee visible after a transfer](brig-council/final-hand.webp)
+
+With the sloop in front, the brig’s preview explains how to protect the fee. Take command again before sailing.
+
+![Switching back to Good Intent can save the guard fee](brig-council/final-flag.webp)
+
+### Can the captain back out of a sale?
+
+The confirmation keeps both keys in view. When a signed escort is up for sale, the same prompt also explains what sailing without a replacement would cost.
+
+![The sale confirmation for the moored sloop](brig-council/final-sale.webp)

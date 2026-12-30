@@ -476,7 +476,13 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			line, ink = b.hint, colorText
 		}
 	}
-	if why, gold := gs.guardRisk(); gold > 0 {
+	if gs.armed == "part "+p.ID && gs.adjacentDockTown() != nil {
+		hint := "Press X again to sell her or Escape to walk away."
+		if gs.job.guard == 2 && gs.mailGuard() == 2 && !gs.hasGuardEscort(p) {
+			hint += fmt.Sprintf(" Without another escort we lose %dg in guard pay.", guardFee(gs.job))
+		}
+		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+	} else if why, gold := gs.guardRisk(); gold > 0 {
 		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold)
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if gs.job.guard == 2 && !gs.hasGuardEscort(p) {
@@ -484,9 +490,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if atYard {
 		hint := "Each ship keeps her cargo when you switch flagships."
-		if gs.armed == "part "+p.ID {
-			hint = "Press X again to accept the shipwright’s offer or Escape to walk away."
-		} else if p.goods() > 0 {
+		if p.goods() > 0 {
 			hint += " " + gs.leavePrizeReason(p)
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
@@ -562,8 +566,11 @@ func (gs *GameState) commandWatch(p *prizeShip) (string, color.Color) {
 				watches++
 			}
 		}
-		if loss := gs.guardPay(gs.job) - watches*guardFee(gs.job); loss > 0 {
+		if loss := (gs.job.guard - watches) * guardFee(gs.job); loss > 0 {
 			return fmt.Sprintf("Sail under her flag and lose %dg in guard pay.", loss), colorWarn
+		}
+		if _, gold := gs.guardRisk(); gold > 0 {
+			return fmt.Sprintf("Take command before sailing to save %dg.", gold), colorGood
 		}
 	}
 	watch, ink := "Your crew can fill her sailing watch.", color.Color(colorGood)
