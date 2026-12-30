@@ -29,6 +29,9 @@ func (gs *GameState) commissionTarget(flag string) *npc.Npc {
 }
 
 func (gs *GameState) audienceSpeech() audienceSpeech {
+	if gs.treatyVisit() {
+		return gs.treatySpeech()
+	}
 	if gs.localTerms() {
 		return gs.settlementSpeech()
 	}
@@ -87,19 +90,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return gs.courtSpeech()
 	}
 	if f.Truce {
-		s := audienceSpeech{"The guns fall silent", "The governors have signed a truce. " + f.settlement(flag), "During the truce, a letter of marque gives you no right to take cargo. If a port hears about your demand, you’ll gain 10 infamy.", scrollIcon}
-		if a := f.Exhibit; a.Port != "" && !f.Mediated {
-			port := gs.towns.GetByID(a.Port).GetName()
-			if a.Master != "" {
-				s.words = fmt.Sprintf("The governors read %s’s account of the crossing at %s. They’ve signed a truce. The blockade is over, and the next supply ship won’t have to run the guns.", firstName(a.Master), port)
-			} else if f.Proof && f.Relief {
-				s.words = fmt.Sprintf("The governors heard both sides of the dispute at %s. They’ve signed a truce, and each admiral has orders to look out for your ship.", port)
-			} else if a.Seized {
-				s.words = fmt.Sprintf("The admiral read your signed receipt aloud, Captain. The governors agreed to a truce and let the %s keep searching ships like yours off %s.", a.side(), port)
-			} else {
-				s.words = fmt.Sprintf("The governors heard how you got %s through to %s. They’ve agreed to a truce. The %s can now send supply ships through the blockade.", a.Good, port, a.side())
-			}
-		}
+		s := audienceSpeech{"The guns fall silent", gs.truceWords(f, flag), "During the truce, a letter of marque gives you no right to take cargo. If a port hears about your demand, you’ll gain 10 infamy.", scrollIcon}
 		if f.backed(flag) || f.backed(war.Rival) {
 			s.advice = gs.patrolAdvice(flag) + " If a port hears you demanded cargo during the truce, you gain 10 infamy."
 		}
@@ -219,6 +210,9 @@ func (gs *GameState) audienceButtons() []button {
 	if gs.audience&audienceLedger != 0 {
 		return []button{{label: "Return to the conversation (Esc)", enabled: true, style: btnInfo, rect: image.Rect(435, 665, 845, 714).Add(o), action: func() { gs.audienceKey("Escape") }}}
 	}
+	if gs.treatyVisit() {
+		return gs.treatyButtons()
+	}
 	flag := gs.dockTown.GetFlag()
 	var replies []button
 	for _, row := range gs.flagsScreen().rows {
@@ -313,17 +307,12 @@ func (gs *GameState) audienceButtons() []button {
 		replies = gs.settlementReplies()
 	} else if f := gs.diplomacy.front(flag); gs.witnessOffer(f) {
 		replies = gs.witnessReplies(f)
-	} else if len(replies) == 0 && !gs.visitingSpanishCourt() {
-		replies = gs.patrolReplies()
 	}
 	step := 103
 	if len(replies) == 4 {
 		step = 84
 	}
 	top := 332 + max(0, 3-len(replies))*36
-	if len(replies) > 0 && patrolFlag(replies[0]) != "" {
-		top = 438
-	}
 	if len(replies) == 4 {
 		top = 301
 	}

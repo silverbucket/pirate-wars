@@ -82,8 +82,14 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 	s := gs.audienceSpeech()
 	end := audienceOrigin().Y + 129 + 26*len(wrapTextPixels("“"+s.words+"”", 707, gfx.FaceStory())) + 12 + 23*len(wrapTextPixels(s.advice, 707, gfx.FaceTitle()))
 	limit := gs.buttons[0].rect.Min.Y
-	if patrolFlag(gs.buttons[0]) != "" {
-		limit -= localWatchHeight
+	if gs.treatyVisit() && gs.audience&showHarbours == 0 {
+		end = audienceOrigin().Y + 129 + 26*len(wrapTextPixels("“"+s.words+"”", 707, gfx.FaceStory()))
+		limit = audienceOrigin().Y + 242
+		if len(wrapTextPixels(s.advice, 379, gfx.FaceStory())) > 6 {
+			t.Fatal("reward text overflows the harbour", s.advice)
+		}
+	} else if patrolFlag(gs.buttons[0]) != "" {
+		limit -= 47
 	}
 	if end > limit {
 		t.Fatalf("instructions reach %d, next section starts at %d", end, limit)

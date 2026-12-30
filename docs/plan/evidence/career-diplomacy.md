@@ -1,6 +1,6 @@
 # CF-3 · The powder papers
 
-Try [Finding a friendly patrol](#finding-a-friendly-patrol) to choose a harbour after the truce. Start with [Cordelia’s statement](#cordelias-statement) to decide whose account of a blockade crossing goes to the governors. Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
+Start with [the May visit](#after-the-governors-sign) to see what the truce changed. Play [Cordelia’s statement](#cordelias-statement) to decide whose account of a blockade crossing goes to the governors. Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
 
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
@@ -312,13 +312,15 @@ I replayed the original delivery on the macOS desktop and verified that the helm
 
 ## Finding a friendly patrol
 
+**First version.** The owner tried this visit and could not tell what they were being asked to decide. [The revised visit](#after-the-governors-sign) shows the outcome first.
+
 **Stop rule.** After the talks at Port Indigo, can the captain tell whether this harbour will help, name a port that will and find it on the chart? Stop if the collector offers a closed port, sends you to the wrong navy, changes your mark without an order or promises an escort across open water. Check both accounts separately and together, then reload with a mark.
 
 **Playable, 30 December 2026.** Run `go run . -trial docs/plan/evidence/cf-3-patrols.sav`. The [short trial](cf-3-patrols.sav) starts alongside Port Indigo on 1 May. The governors have accepted both your receipt and Cordelia’s statement. Press **Enter** to dock and **F** to visit Doña Inés. If a pirate followed you out of port, where would you turn?
 
 ![Doña Inés explains why the Spanish watch at Port Indigo can help and offers two harbours under different flags](cf-3-guide-both.webp)
 
-**Try the order.** Mark Gull Point, then change your mind and mark Saint Orla. Each reply tells you which mark it will replace. Leave the office and town with **Esc** twice. Open the chart with **M** and find the gold ring. Your ship stays put. Both admirals still owe you protection.
+**Try the order.** In the current build, ask **Where can I find help?** Mark Gull Point, then change your mind and mark Saint Orla. Each reply tells you which mark it will replace. Leave the office and town with **Esc** twice. Open the chart with **M** and find the gold ring. Your ship stays put. Both admirals still owe you protection.
 
 | After choosing Gull Point | After changing the mark to Saint Orla |
 | --- | --- |
@@ -348,6 +350,36 @@ Run `timeout 190 go test ./internal/game -run '^TestTreatyPort' -count=1` for th
 
 `make`, 126 targeted checks and `make test` passed. The full suite recorded 1,078 top-level passes and 15 skips. The final desktop replay of the short trial matched all three captures of the joint offer, the first mark and the chart after switching. The browser build and an unaided player trial are still untested.
 
+## After the governors sign
+
+**Owner playtest, 30 December 2026.** The May visit failed its first test. The captain saw “Your decision” and two destinations and could not tell what the collector wanted. Both navies had already promised help. The only possible change was to a chart mark.
+
+**Stop rule.** On arrival, can the captain tell what they earned and leave without choosing a port? Stop if the visit looks like another assignment, if leaving alters the existing mark or if asking about other harbours orders the ship to sail.
+
+**Try it now.** Run `go run . -trial docs/plan/evidence/cf-3-patrols.sav`. Press **Enter** to dock at Port Indigo and **F** to see Doña Inés. She tells you that the governors lifted the blockade after reading Cordelia’s statement. Spanish and Dutch patrols can now help you near their ports. You can go straight **Back to town** and keep everything you earned.
+
+| The owner’s first visit | The same visit after the change |
+| --- | --- |
+| ![The old visit asked for a decision and presented two harbours immediately.](cf-3-guide-both.webp) | ![Doña Inés confirms the blockade has ended. The harbour shows the reward and the main action returns to town.](cf-3-truce-welcome.webp) |
+
+**Where can I find help?** Ask this only if you want directions. Doña Inés explains how close the pirate has to come before a patrol can help. You can mark Gull Point or Saint Orla. Changing the mark leaves both promises intact. To see the penalty for demanding cargo during the truce, open the **Port ledger**.
+
+| Asking about the patrols | Changing the mark to Saint Orla |
+| --- | --- |
+| ![The collector explains the range of the watch and offers to mark a harbour.](cf-3-truce-ask.webp) | ![The collector confirms that the chart is ready and tells you to look for a gold ring at sea.](cf-3-truce-switch.webp) |
+
+**Who is speaking?** The owner asked to see the official’s flag on the portrait. The same badge appears on the waterfront, in the Port Office and on the chart. The collector’s title spells out the nation. The flag follows the current government.
+
+| Spanish collector, Dutch protection only | Dutch collector, both navies pledged |
+| --- | --- |
+| ![Doña Inés wears the yellow and black Spanish badge. The Dutch alone accepted the captain’s evidence.](cf-3-truce-dutch.webp) | ![Cornelis at Old Lantern displays the Dutch white cross on green.](cf-3-truce-holland.webp) |
+
+**Desktop replay.** At 1280 × 800 I left without picking a harbour, returned, asked for directions, marked Gull Point with **Tab** and **Enter**, then clicked Saint Orla and checked the chart. I replayed both single-navy outcomes from [the April trial](cf-4-witness.sav). Opening and closing the ledger returned to the same chart confirmation. I also staged visits to English, French, Dutch and pirate ports to check the other portraits.
+
+The [Port Office tests](../../../internal/game/treaty_ports_test.go) cover leaving with the original mark, asking for directions without moving, switching harbours, reloading and losing patrol support. Run `timeout 190 go test ./internal/game -run '^Test(TreatyPort|BlockadeTalksOfficeAdvice)' -count=1`. No new dialogue shortcuts or save fields. Active commissions, bounties and local peace terms keep their existing replies.
+
+`make`, 126 targeted checks and `make test` passed on the version with portrait flags. The full suite recorded 1,078 top-level passes and 15 skips. The browser build and an unaided replay of the revised visit are still untested.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.
@@ -355,4 +387,4 @@ Run `timeout 190 go test ./internal/game -run '^TestTreatyPort' -count=1` for th
 * Query `gs.WarState(flag)` after the calendar step. It returns a copy with `Rival`, `Partner`, `AtWar`, `Since`, `Talks` and `Declaration`. Dates are career months. An empty rival means neutral. Use `AtWar` for operations. `Talks` is a review date and `Declaration` appears only in mobilisation. Neither authorises seizures. Commissions still use `licensed` and the stored enemy and serial.
 * Save additions are `voyageSave.Diplomacy` and the one-based campaign stamp on `prizeReceipt`. Old careers keep their current war or truce and partner at load, with a fresh term starting that month. Old receipts still pay and carry no evidence into new talks. No chart or format bump.
 * The working terms above are trial choices. Inspections and hearings are settlement text with a real patrol consequence. There is no new enforcement ship, inspection, stock or price rule, or transfer of government. The staged encounter isolates one trader and removes pirates. The naval tests exercise actual pirate encounters separately.
-* **Next playtest.** Try the [Santa Luz crossing](#three-days-to-peace) without reading the route first. Ask which patrol the captain would sail toward after each settlement. Then try Port Indigo. Can you tell which account the governors will hear, what each navy offers and whether you can walk away? In the [May trial](#finding-a-friendly-patrol), ask the captain to pick a refuge and find it on the chart. Watch for confusion between marking a harbour and summoning a patrol. The next change should address the first decision a captain finds unclear.
+* **Next playtest.** Try the [Santa Luz crossing](#three-days-to-peace) without reading the route first. Ask which patrol the captain would sail toward after each settlement. Then try Port Indigo. Can you tell which account the governors will hear, what each navy offers and whether you can walk away? In the [May visit](#after-the-governors-sign), ask what the collector still needs and which navy she serves. Then ask how to find a friendly harbour. Watch for confusion between marking a harbour and summoning a patrol. The next change should address the first decision a captain finds unclear.

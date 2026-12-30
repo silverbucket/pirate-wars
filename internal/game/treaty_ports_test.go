@@ -20,10 +20,26 @@ func TestTreatyPortJointTrial(t *testing.T) {
 	}
 	reloadBlockade(t, g)
 	press(g, "Enter", "F")
+	checkPatrolReplies(t, g)
+	before, mark := g.diplomacy, g.markedLead
+	s := g.audienceSpeech()
+	if !strings.Contains(s.words, "done your part") || !strings.Contains(s.advice, "Spanish and Dutch") ||
+		strings.Contains(s.advice, "tiles") || g.buttons[0].label != "Back to town (Esc)" || g.buttons[0].style != btnPrimary {
+		t.Fatal("the first visit should announce the reward and let the captain leave", s)
+	}
+	press(g, "Tab", "Enter")
+	if g.dockPage != dockPageMenu || before != g.diplomacy || mark != g.markedLead {
+		t.Fatal("returning to town should keep the treaty and chart intact")
+	}
+	press(g, "F")
+	touch(t, g, askWatch)
+	press(g, "L", "Escape")
 	checkPatrolReplies(t, g, "Spanish", "Dutch")
-	before := g.diplomacy
+	if g.markedLead != mark || before != g.diplomacy || g.course.Active {
+		t.Fatal("asking for directions should not give an order")
+	}
 	touch(t, g, markWatch+"Spanish")
-	if p := g.markedPort(); p == nil || p.GetName() != "Gull Point" || !strings.Contains(g.buttons[1].hint, p.GetName()) {
+	if p := g.markedPort(); p == nil || p.GetName() != "Gull Point" || !strings.Contains(g.audienceSpeech().advice, p.GetName()) {
 		t.Fatal("expected to see which mark would be replaced", g.markedLead)
 	}
 	touch(t, g, markWatch+"Dutch")
@@ -55,8 +71,10 @@ func TestTreatyPortMark(t *testing.T) {
 	press(g, "Escape", "Escape")
 	waitForWitnessTalks(t, g)
 	press(g, "Enter", "F")
+	checkPatrolReplies(t, g)
+	touch(t, g, askWatch)
 	checkPatrolReplies(t, g, "Dutch")
-	if g.markedPort() != g.dockTown || !strings.Contains(g.buttons[0].hint, "Port Indigo") {
+	if g.markedPort() != g.dockTown || !strings.Contains(g.audienceSpeech().advice, "Port Indigo") {
 		t.Fatal("lost the old mark or failed to warn", g.markedLead, g.buttons[0])
 	}
 	touch(t, g, markWatch+"Dutch")
@@ -69,6 +87,8 @@ func TestTreatyPortMark(t *testing.T) {
 	mark := g.markedLead
 	reloadBlockade(t, g)
 	press(g, "Enter", "F")
+	checkPatrolReplies(t, g)
+	touch(t, g, askWatch)
 	checkPatrolReplies(t, g, "Dutch")
 	if g.markedLead != mark || g.buttons[0].enabled {
 		t.Fatal("lost the chart mark after reload", g.markedLead)
@@ -84,6 +104,8 @@ func TestTreatyPortChoices(t *testing.T) {
 	g.paused = false
 	g.processTick()
 	press(g, "Enter", "F")
+	checkPatrolReplies(t, g)
+	press(g, "Tab", "Tab", "Tab", "Enter")
 	checkPatrolReplies(t, g, "English", "French")
 	press(g, "Tab", "Enter")
 	if p := g.markedPort(); p == nil || p.GetFlag() != "English" {
@@ -104,8 +126,9 @@ func TestTreatyPortChoices(t *testing.T) {
 	}
 	g.mail.Reports = []demandReport{{Guard: "French", Tick: g.clock.CurrentTick()}}
 	press(g, "Escape", "F")
+	touch(t, g, askWatch)
 	checkPatrolReplies(t, g, "English")
-	if strings.Contains(g.audienceSpeech().advice, "French") || g.markedPort() != p {
+	if strings.Contains(g.audienceSpeech().words, "French") || g.markedPort() != p {
 		t.Fatal("lost the old mark or promised protection after an attack")
 	}
 	g.mail.Reports = append(g.mail.Reports, demandReport{Guard: "English", Tick: g.clock.CurrentTick()})

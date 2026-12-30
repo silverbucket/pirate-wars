@@ -44,6 +44,12 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	face := image.Rect(70, 64, 270, 264).Add(o)
 	drawTile(dst, official.sheet, len(common.Flags), official.tile, face)
 	strokeRect(dst, face.Inset(-2), colorBrass)
+	// Match the pennant on the waterfront and the chart. The collector
+	// serves the current government, even at a port that has changed hands.
+	badge := image.Rect(-61, -49, -6, -6).Add(face.Max)
+	fillRoundedRect(dst, badge, 4, colorBgDeep)
+	strokeRoundedRect(dst, badge, 4, 1, colorBrass)
+	drawFlagCloth(dst, badge.Min.Add(image.Pt(5, 5)), factionIndex(flag), 3)
 	x := o.X + 284
 	drawTextFace(dst, official.name, x, o.Y+65, menuLabel, menuGold)
 	for i, line := range wrapTextPixels(role, 196, gfx.FaceHeading()) {
@@ -55,7 +61,9 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	drawTextFace(dst, gs.clock.Date().Full(), x, o.Y+222, gfx.FaceHeading(), colorText)
 	ornament(dst, o.X+267, o.Y+292, 187)
 	gs.drawPlayerCaptain(dst, o.X+267, o.Y+723, 366)
-	drawTextCentered(dst, "Your decision", o.X+267, o.Y+316, menuLabel, menuGold)
+	if !gs.treatyVisit() && len(gs.buttons) > 2 {
+		drawTextCentered(dst, "Your decision", o.X+267, o.Y+316, menuLabel, menuGold)
+	}
 }
 
 func (gs *GameState) audienceDate() string {
@@ -71,8 +79,6 @@ func (gs *GameState) audienceDate() string {
 	}
 	return gs.warStatus(flag)
 }
-
-const localWatchHeight = 111
 
 func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	o := audienceOrigin()
@@ -90,6 +96,10 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		drawTextFace(dst, line, x, at, gfx.FaceStory(), colorText)
 		at += 26
 	}
+	if gs.treatyVisit() && gs.audience&showHarbours == 0 {
+		gs.drawTreatyReward(dst, s.advice)
+		return
+	}
 	at += 12
 	for _, line := range wrapTextPixels(s.advice, 707, gfx.FaceTitle()) {
 		drawTextFace(dst, line, x, at, gfx.FaceTitle(), menuGold)
@@ -99,7 +109,13 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())
 		if patrolFlag(gs.buttons[0]) != "" {
-			gs.drawLocalWatch(dst, x, top-localWatchHeight)
+			prompt := "Would you like me to mark a harbour?"
+			for _, b := range gs.buttons[:n] {
+				if !b.enabled {
+					prompt = "Your chart is ready."
+				}
+			}
+			drawTextFace(dst, prompt, x, top-47, menuLabel, menuGold)
 		} else if f != nil && f.Roll != "" && f.Roll != gs.dockTown.GetID() && top-at >= 78 {
 			port := gs.towns.GetByID(f.Roll)
 			who := collectors[factionIndex(port.GetFlag())]
@@ -135,17 +151,33 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	drawDivider(dst, x, x+707, y+649, colorBrassDim)
 }
 
-func (gs *GameState) drawLocalWatch(dst *ebiten.Image, x, y int) {
-	p := gs.dockTown
-	drawDivider(dst, x, x+707, y, colorBrassDim)
-	drawFlagCloth(dst, image.Pt(x+10, y+31), factionIndex(p.GetFlag()), 4)
-	drawTextFace(dst, "The "+p.GetFlag()+" watch at "+p.GetName(), x+88, y+14, menuLabel, menuGold)
-	status := "If pirates chase you here, the watch won’t send help."
-	if gs.portProtects(p, gs.player.GetID()) {
-		status = fmt.Sprintf("A patrol can help you here. Steer towards it so it can get within %d tiles of you or the pirate.", coverRange)
+// Use the waterfront outside this office. The reward is already in force,
+// so it has no button or hover state.
+func (gs *GameState) drawTreatyReward(dst *ebiten.Image, advice string) {
+	r := image.Rect(505, 242, 1212, 516).Add(audienceOrigin())
+	name, tile := gs.backdrop()
+	sheet := menuImage("scene-" + name + ".jpg")
+	w, h := sheet.Bounds().Dx()/2, sheet.Bounds().Dy()/2
+	cell := image.Rect(0, 0, w, h).Add(image.Pt(tile%2*w, tile/2*h)).Inset(4)
+	inset := (cell.Dy() - cell.Dx()*r.Dy()/r.Dx()) / 2
+	cell.Min.Y += inset
+	cell.Max.Y -= inset
+	drawPainting(dst, sheet.SubImage(cell).(*ebiten.Image), r)
+	for i := 0; i < r.Dx(); i += 8 {
+		alpha := max(0, 234-max(i-325, 0))
+		fillRect(dst, image.Rect(i, 0, min(i+8, r.Dx()), r.Dy()).Add(r.Min), nrgba(2, 20, 25, uint8(alpha)))
 	}
-	for i, line := range wrapTextPixels(status, 619, gfx.FaceBody()) {
-		drawTextFace(dst, line, x+88, y+48+19*i, gfx.FaceBody(), colorText)
+	drawShip(dst, "quay-flagship.png", float64(r.Max.X-297), float64(r.Min.Y+22), 220)
+	strokeRect(dst, r, colorBrass)
+	x, y := r.Min.X+26, r.Min.Y+30
+	title := "You’ve earned protection"
+	if gs.helpingNavies(gs.dockTown.GetFlag(), " and ") == "" {
+		title = "Protection suspended"
+	}
+	drawTextFace(dst, title, x, y, menuHeadingSmall, menuGold)
+	drawDivider(dst, x, x+367, y+49, colorBrassDim)
+	for i, line := range wrapTextPixels(advice, 379, gfx.FaceStory()) {
+		drawTextFace(dst, line, x, y+69+i*27, gfx.FaceStory(), colorText)
 	}
 }
 
