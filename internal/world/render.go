@@ -123,7 +123,13 @@ func (world *MapView) Draw(
 		// as the watched harbour falls astern.
 		dx, dy := float64(p.X)-x, float64(p.Y)-y
 		bias := .62 * clamp((14-max(math.Abs(dx), math.Abs(dy)))/6, 0, 1)
-		x += clamp(dx*bias, -vw/(3*cell), vw/(3*cell))
+		// The order panel occupies the lower left. Keep the helm clear
+		// of it when the harbour is to starboard and above the ship.
+		right := vw / (3 * cell)
+		if dy < -2 {
+			right = min(right, 1)
+		}
+		x += clamp(dx*bias, -vw/(3*cell), right)
 		y += clamp(dy*bias, -vh/(3*cell), vh/(3*cell))
 	}
 	camX := clamp((x+0.5)*cell-vw/2, 0, float64(world.sea.Side)*cell-vw)

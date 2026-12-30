@@ -326,18 +326,27 @@ func setPlayerSail(m *GameState, sail sailing.SailSetting) {
 	m.takeHelm()
 	m.slowDown()
 	m.player.SetSail(sail)
+	if m.navy != nil && m.navy.Line.Hooked {
+		m.navy.Line.HookOrder = true
+		if !m.paused {
+			m.paused = true
+			m.showStop(Stop{line: brigHooks, Level: stopPause, Text: "Resume to carry out your order."})
+		}
+	}
+	if sail == sailing.SailFurled && !m.paused && m.navy != nil && m.navy.Line.Inspection > 0 {
+		// Stop before the next tick can confiscate cargo. Keep the
+		// fraction of the search already spent if the player reconsiders.
+		m.paused = true
+		m.showStop(Stop{line: lineSearch, Level: stopPause, Text: "Resume to surrender your cargo."})
+	}
 }
 
 // trimPlayerSailMore sets one step more canvas, clamped at full.
 func trimPlayerSailMore(m *GameState) {
-	m.takeHelm()
-	m.slowDown()
-	m.player.SetSail(m.player.GetSail().More())
+	setPlayerSail(m, m.player.GetSail().More())
 }
 
 // trimPlayerSailLess sets one step less canvas, clamped at furled.
 func trimPlayerSailLess(m *GameState) {
-	m.takeHelm()
-	m.slowDown()
-	m.player.SetSail(m.player.GetSail().Less())
+	setPlayerSail(m, m.player.GetSail().Less())
 }

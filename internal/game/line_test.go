@@ -256,7 +256,7 @@ func TestLineCareerRunner(t *testing.T) {
 
 func TestLineWaitsForHelm(t *testing.T) {
 	keepView(t)
-	for _, order := range []string{"straight", "left", "yield", "hold back"} {
+	for _, order := range []string{"straight", "left", "spare sails", "yield", "hold back"} {
 		gs := atTitle(t, t.TempDir(), 9)
 		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
 			t.Fatal(err)
@@ -300,7 +300,7 @@ func TestLineWaitsForHelm(t *testing.T) {
 				t.Fatal("sailed on without orders")
 			}
 			switch order {
-			case "left":
+			case "left", "spare sails":
 				click(0)
 				click(0)
 				if !gs.paused || !gs.sailingOut() || gs.player.GetSail() != sailing.SailFull {
@@ -312,12 +312,32 @@ func TestLineWaitsForHelm(t *testing.T) {
 			click(-1)
 		}
 		gap := false
-		for range 16 {
+		startSails := gs.flagship.S
+		steer := gs.lineButtons()[0].rect
+		for range 18 {
 			frames(75)
 			if gs.navy.Line.DrewOff {
 				gap = true
 			}
-			if gs.paused && gs.lineReport != lineSearch && gs.lineReport != lineLoss {
+			if gs.lineReport == brigHooks {
+				click(-1)
+				if !gs.paused || gs.navyRange() != 1 {
+					t.Fatal("contact needs a deliberate order")
+				}
+				if order == "left" {
+					click(0)
+				} else {
+					if restored, err := gs.snapshot().restore(gs.logger); err != nil || !restored.needsHookOrder() {
+						t.Fatalf("lost the choice on reload: %v", err)
+					}
+					click(0)
+					click(-1)
+					click(1)
+					if !gs.paused || gs.hold.Cargo.Amount(g) == 0 {
+						t.Fatal("changing the order under way needs confirmation")
+					}
+				}
+			} else if gs.paused && gs.lineReport != lineSearch && gs.lineReport != lineLoss {
 				break
 			}
 			if p.Market().Stock(g) != before {
@@ -330,8 +350,15 @@ func TestLineWaitsForHelm(t *testing.T) {
 		if !gs.paused || !gs.linePanelVisible() || !strings.Contains(gs.heldNotice, firstName(r.GetName())) {
 			t.Fatalf("%s: %s", order, gs.heldNotice)
 		}
-		saved := order == "left" || order == "yield"
-		if gap != (order == "left") || (gs.hold.Cargo.Amount(g) == 0) != (order == "yield") {
+		gs.tap(steer.Min.X+15, steer.Min.Y+15)
+		if !gs.paused {
+			t.Fatal("steering click cleared the result")
+		}
+		saved := order == "left" || order == "spare sails" || order == "yield"
+		if (gs.flagship.S == startSails-hookDamage) != (order == "left") {
+			t.Fatalf("%s: sails %d", order, gs.flagship.S)
+		}
+		if gap != (order == "left" || order == "spare sails") || (gs.hold.Cargo.Amount(g) == 0) != (order == "yield" || order == "spare sails") {
 			t.Fatalf("%s: wrong cost or gap", order)
 		}
 		if saved {
@@ -361,7 +388,15 @@ func TestLineInspectionDeadline(t *testing.T) {
 		t.Fatal("missing search deadline", gs.heldNotice, gs.searchSeconds())
 	}
 	press(gs, "Space")
-	for range 449 {
+	for range 60 {
+		gs.advanceTravel(60)
+	}
+	press(gs, "3")
+	if !gs.paused || gs.navy.Line.Seized != 0 {
+		t.Fatal("furling surrendered without confirmation")
+	}
+	press(gs, "1", "Space")
+	for range 389 {
 		gs.advanceTravel(60)
 	}
 	if gs.navy.Line.Seized != 0 || gs.searchSeconds() >= .02 {

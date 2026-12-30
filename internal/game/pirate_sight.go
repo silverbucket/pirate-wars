@@ -120,10 +120,10 @@ func drawChase(dst *ebiten.Image, at, player image.Point, ring bool) {
 	}
 }
 
-func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
+func (gs *GameState) drawPirateSight(dst *ebiten.Image) image.Rectangle {
 	d := gs.pirateRange()
 	if d > sailRange {
-		return
+		return image.Rectangle{}
 	}
 	p := gs.pirate
 	title, detail := gs.pirateReport(d)
@@ -145,8 +145,9 @@ func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
 	if d > hullRange {
 		at, _ := gs.farBoard(p.Ship)
 		s := sail{at: at, pos: p.Ship.GetPos(), title: title, alarm: gs.pirateClosing()}
-		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
-		return
+		r := clearOf(sailBoard(s), gs.sailBoards())
+		gs.drawSail(dst, r, s)
+		return r
 	}
 	width := max(gfx.TextWidthFace(title, gfx.FaceHeading()), gfx.TextWidthFace(detail, gfx.FaceMedium())) + 55
 	left := max(area.Min.X, min(at.X-width/2, area.Max.X-width))
@@ -170,6 +171,7 @@ func (gs *GameState) drawPirateSight(dst *ebiten.Image) {
 	}
 	drawTextFace(dst, title, r.Min.X+43, r.Min.Y+4, gfx.FaceHeading(), ink)
 	drawTextFace(dst, detail, r.Min.X+43, r.Min.Y+25, gfx.FaceMedium(), colorText)
+	return r
 }
 
 func (gs *GameState) drawPirateMark(dst *ebiten.Image, chart image.Rectangle) {

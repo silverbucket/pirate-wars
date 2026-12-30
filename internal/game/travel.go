@@ -9,6 +9,9 @@ import (
 )
 
 func (gs *GameState) togglePause() {
+	if gs.needsHookOrder() {
+		return
+	}
 	if gs.lineReport != 0 {
 		gs.lineReport = 0
 		gs.notice = notice{}
@@ -35,7 +38,7 @@ func (gs *GameState) changeRate(rate int) {
 
 func (gs *GameState) slowReason() string {
 	if gs.lineClose() {
-		return "The blockade needs your attention at the helm."
+		return lineSpeedLocked
 	}
 	if gs.pirate != nil && gs.pirate.Target == gs.player.GetID() {
 		return "Pirate in pursuit · Normal speed only"
@@ -97,7 +100,7 @@ func (gs *GameState) advanceTravel(tps int) bool {
 	// still run at full speed, and the calendar advances only on whole ticks.
 	if gs.lineClose() {
 		gs.travelRate = 1
-		gs.tickProgress += 1000 / lineSlowdown
+		gs.tickProgress += 1000 / gs.linePace()
 	} else {
 		gs.tickProgress += 1000 * gs.travelRate
 	}

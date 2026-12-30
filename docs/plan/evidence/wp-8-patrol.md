@@ -1,20 +1,21 @@
 # WP-8 · Draw the brig away
 
-**The second council build is playable on desktop.** The [screenshot report](blockade-council.md) compares the original version with each design round. Both trials open isolated copies of paused wide-sea careers. Action runs at one-fifth speed near the blockade. You can steer at the usual rate even while paused.
+**The third council build is playable on desktop.** The [screenshot report](blockade-council.md) compares the original version with each design round. Both trials open isolated copies of paused wide-sea careers. Action runs at one-fifth speed near the blockade and drops to one-tenth when the brig turns back. You can steer at the usual rate even while paused.
 
 ## Get Cordelia into Port Indigo
 
 Run `make play-runner`. The [runner save](wp-8-runner.sav) starts at tick 383 on seed 3. It stages the flagship’s approach, hold and mark. The market month, orders, wind and inbound merchant came from the simulation. The blue wheel marks your sloop, the red anchor marks the Dutch brig and the gold ship marks Cordelia. The red arrow points at the target. Blue arrows preview your heading. Press **M** for the [world chart](wp-8-bearings.webp) and **M** again to return.
 
 1. Press **Space**. After 2.5 seconds the brig turns to chase you. The game pauses and waits. Press **Space** again without steering and the brig turns back to intercept Cordelia when she reaches the buoys. Port Indigo receives nothing. [Holding back from the start](wp-8-taken.webp) with **3**, **Space** also loses the shipment.
-2. Restart and press **Space**. At the turn tap **A** once and check that the green ring is south of the buoys. Press **Space**. The gap opens at tick 391. At tick 395 the port gains 13 crates of ammunition. You keep your three.
-3. Restart, press **Space** and furl with **3** at the turn. Resume and let the inspection finish. The brig takes your three crates and sails home. Resume to watch Cordelia unload all 13 at tick 394.
+2. Restart and press **Space**. At the turn tap **A** once and check that the green ring is south of the buoys. Press **Space**. The gap opens at tick 391. The brig [hooks your rigging](wp-8-hooks.webp) one tick later. Press **1** to cut loose or **3** to give up your cargo. Press **Space** to commit. After yielding, resume once more. At tick 396 the port gains 13 crates. Cutting free leaves you with three crates and 90% sails. Yielding spares your sails.
+3. For a [clean escape](wp-8-clear.webp), turn farther to port at the same pause. Press **A** once and tap the **left arrow** eight times, until the compass shows 231°. Stay at full sail and press **Space**. You keep all three crates and Cordelia delivers 13 at tick 395.
+4. Restart, press **Space** and furl with **3** at the turn. Resume and let the inspection finish. The brig takes your three crates and sails home. Resume to watch Cordelia unload all 13 at tick 394.
 
 ## Take your own cargo through Santa Luz
 
 Run `make play-patrol`. This [crossing](wp-8-patrol.sav) starts at tick 400 on seed 10 with six crates, a [marked destination](wp-8-chart.webp) and a following wind. Press **Space**. At the warning you can steer to avoid the red square. Press **Space** again to sail straight into the search.
 
-- **Surrender.** Press **3**, then **Space**. [The Dutch take six crates](wp-8-yield.webp). Their market gains the crates only when the brig docks. Holding the original course also loses the cargo after 7.5 seconds of sailing.
+- **Surrender.** Press **3**, then **Space**. Furling while the search is running also pauses for confirmation. Press **1** to reconsider. [The Dutch take six crates](wp-8-yield.webp). Their market gains the crates only when the brig docks. Holding the original course also loses the cargo after 7.5 seconds of sailing.
 - **Escape.** At the search tap **A** once. The green ring shows the first tile outside the search. Press **Space**. You arrive with all six crates after five seconds, with one point of hull damage. Choosing half sail with **2** after turning adds 1.25 seconds but saves the hull.
 - **Deliver.** Press **Enter** to dock, **M** to trade and **Down** to select ammunition. Press **V** three times. The third sale earns 12 Spanish standing and one service toward Harbour Protector. Sell the rest with **A**, **V**. Stock rose from 5 to 11 and the purse from 50g to 109g. Docking alone paid nothing.
 
@@ -26,7 +27,7 @@ The brig watches a four-tile perimeter. Other merchants approaching with the res
 
 The desktop build, focused tests and full test suite passed. Scripted desktop play captured the approach, turn, inspection, delivery, seizure, arrival and sale. At 60 updates per second the pointer test clicked Resume, waited ten seconds at the forced pause and compared resuming straight with clicking Left and resuming. The inspection test verified that the cargo was still aboard at frame 449 of the search and was seized at frame 450. Human feedback on the revised timing is still due. The browser-only save test is separate and was not run.
 
-Optional save fields hold the current month’s imports, orders on the existing navy ship and the year of each patent passage. Optional `DrewOff` and `Yielded` flags distinguish luring the brig away from losing your own cargo to open the route. Older saves default to false. The [game tests](../../../internal/game/line_test.go) cover natural dispatch, the two routes, saves during a search and return, capacity, stolen goods, the annual exemption and the standing award. The fourteen-year escort run checks both Dutch partners. The [merchant test](../../../internal/npc/port_calls_test.go) checks the diversion preserves the shipment.
+Optional save fields hold the current month’s imports, orders on the existing navy ship and the year of each patent passage. Optional fields on the patrol order remember the chase, the reversal, any pending hook order and the cost of the escape. Older saves start with those fields unset. The [game tests](../../../internal/game/line_test.go) cover natural dispatch, the two routes, saves during a search and return, capacity, stolen goods, the annual exemption and the standing award. The fourteen-year escort run checks both Dutch partners. The [merchant test](../../../internal/npc/port_calls_test.go) checks the diversion preserves the shipment.
 
 ```sh
 export GOMAXPROCS=2 GOFLAGS=-p=2
@@ -38,7 +39,7 @@ timeout 2400 make test
 
 ## Integration
 
-The local orders and markings live in [line_helm.go](../../../internal/game/line_helm.go). The shared hooks are the sailing draw pass and stop state in [main.go](../../../internal/game/main.go), the [travel clock](../../../internal/game/travel.go), [helm speed](../../../internal/game/helm.go), [notices and hit targets](../../../internal/game/notice.go), [patrol sighting](../../../internal/game/navy_sight.go), [chart guide](../../../internal/game/chart_course.go) and [merchant](../../../internal/game/merchant.go). Treasure clues and lighthouse directions keep their space on the chart when present. The blue course projects a heading over water. It cannot predict traffic or the wind speed on a later tick.
+The local orders and markings live in [line_helm.go](../../../internal/game/line_helm.go). The [camera](../../../internal/world/render.go) keeps the sloop clear of the lower left panel. [Pirate sightings](../../../internal/game/pirate_sight.go) reserve their label space. The shared hooks are the sailing draw pass and stop state in [main.go](../../../internal/game/main.go), the [travel clock](../../../internal/game/travel.go), [sail controls](../../../internal/game/sailing_tick.go), [orders](../../../internal/game/input.go), [helm speed](../../../internal/game/helm.go), [notices and hit targets](../../../internal/game/notice.go), [patrol sighting](../../../internal/game/navy_sight.go), [chart guide](../../../internal/game/chart_course.go) and [merchant](../../../internal/game/merchant.go). Treasure clues and lighthouse directions keep their space on the chart when present. The blue course projects a heading over water. It cannot predict traffic or the wind speed on a later tick.
 
 ## Next playable step
 

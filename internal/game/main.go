@@ -564,12 +564,17 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		gs.drawViewportPortLabels(screen, harbourPort)
 		gs.drawCutterSight(viewport)
 		gs.drawNavySight(viewport)
-		gs.eachPirate(func(*pirateState) { gs.drawPirateSight(viewport) })
+		var pirateBoards []image.Rectangle
+		gs.eachPirate(func(*pirateState) {
+			if r := gs.drawPirateSight(viewport); !r.Empty() {
+				pirateBoards = append(pirateBoards, r)
+			}
+		})
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawShipsChip(screen)
 			gs.drawSightings(viewport)
-			gs.drawLineShips(viewport)
+			gs.drawLineShips(viewport, pirateBoards)
 		}
 	}
 

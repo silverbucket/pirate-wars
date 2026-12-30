@@ -138,7 +138,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	if !live || gs.paused {
 		rate = "Paused"
 	} else if gs.lineClose() {
-		rate = fmt.Sprintf("Time 1/%d", lineSlowdown)
+		rate = fmt.Sprintf("Time 1/%d", gs.linePace())
 	}
 	drawTextRight(dst, rate, right, 13, gfx.FaceHeading(), colorHeadingNeedle)
 	drawTextFace(dst, gs.helmDate(), x+56, 35, gfx.FaceMedium(), colorText)
@@ -210,7 +210,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if blocked != "" {
 			msg = blocked
 		}
-		if gs.paused {
+		if gs.needsHookOrder() {
+			msg = "Choose an order first."
+		} else if gs.paused {
 			msg = "Space to resume"
 		}
 		if !gs.paused && gs.inSquall(gs.player.GetPos(), gs.squallWarningRange()) {
