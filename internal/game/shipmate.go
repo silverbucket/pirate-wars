@@ -162,7 +162,7 @@ func (gs *GameState) wreckOpenedPage() scenePage {
 	}
 	name := firstName(h.Name)
 	p := scenePage{
-		numbered: true, art: shipGraves, kicker: gs.sceneMoment(gs.placeName(gs.player.GetPos())), title: "The box, and nothing else", face: gs.shipmateFace(h),
+		art: shipGraves, kicker: gs.sceneMoment(gs.placeName(gs.player.GetPos())), title: "The box, and nothing else", face: gs.shipmateFace(h),
 		lines: []string{"The lid gives on the second pull.", "“We got the money. I still don’t know who was aboard.”"},
 		tally: []kpiCell{{label: "IN THE BOX", value: fmt.Sprintf("+%dg", wreckGold)}, {label: "IN THE PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)}, {label: "THE NAMES", value: "Not found"}},
 	}

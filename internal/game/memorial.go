@@ -67,7 +67,7 @@ func (gs *GameState) memorialScreen() overlayScreen {
 		{kind: rowCallout, icon: anchorIcon, text: "Died of an untreated wound", subtext: careerDate(e.Tick).Full()},
 	}
 	if e.FavorDone {
-		s.rows = append(s.rows, overlayRow{text: "The captain earned their trust through a favor."})
+		s.rows = append(s.rows, overlayRow{text: "You earned " + firstName(e.Name) + "’s trust with a favor."})
 	}
 	if len(entries) > 1 {
 		s.rows = append(s.rows, overlayRow{text: fmt.Sprintf("%d of %d", gs.memorialIndex+1, len(entries))}, overlayRow{buttons: []overlayAction{{label: "Previous (←)", do: func() { gs.turnMemorial(-1) }}, {label: "Next (→)", do: func() { gs.turnMemorial(1) }}, back}})

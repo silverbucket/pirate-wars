@@ -214,7 +214,7 @@ func TestEscapePatrolAcrossWind(t *testing.T) {
 		t.Fatal("peaceful crossing disturbed")
 	}
 	gs = restore(start)
-	play(gs, "H", "D")
+	play(gs, "H", "Down", "Enter")
 	boardAndRob(t, gs, 0)
 	gs.flagship.H = 86
 	sendPatrol(t, gs, "French")
@@ -442,7 +442,8 @@ func TestFightingAPatrol(t *testing.T) {
 					t.Fatalf("wrong sentence: %+v", plan)
 				}
 				readScene(gs)
-				press(gs, "3", "Enter")
+				touch(t, gs, "Keep this captain")
+				press(gs, "Enter")
 				finishPassage(t, gs, gs.loss.months)
 				if gs.cutter != nil {
 					t.Fatal("still chased after a year ashore")

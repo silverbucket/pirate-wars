@@ -62,7 +62,7 @@ func takeAll(gs *GameState) {
 // skips the days it owes.
 func boardAndRob(t *testing.T, gs *GameState, hurt int) {
 	t.Helper()
-	gs.handleKeyPress("F")
+	touch(t, gs, "Battle")
 	if !gs.fighting() {
 		t.Fatalf("no battle: %q, %q", gs.activeNotice(), gs.battleReason(gs.hailedTrader()))
 	}

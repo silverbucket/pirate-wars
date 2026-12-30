@@ -15,9 +15,11 @@ func TestBosunOrdersAcrossReload(t *testing.T) {
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	for _, key := range []string{"Enter", "H", "R", "S", "C", "C", "Escape", "Escape", "K", "P", "3", "Enter", "O", "K"} {
+	for _, key := range []string{"Enter", "H", "Down", "Enter", "S", "C", "C", "Escape", "Escape", "K", "P", "3", "Enter"} {
 		gs.handleKeyPress(key)
 	}
+	touch(t, gs, "Repair at 75%")
+	gs.handleKeyPress("K")
 	hero := gs.company.holder(bosun)
 	if hero == nil || gs.stores.Kits != 2 || gs.stores.Repairs != repairHeavy {
 		t.Fatal("failed to set up watch", gs.stores)
@@ -45,7 +47,8 @@ func TestBosunOrdersAcrossReload(t *testing.T) {
 	}
 	loaded.handleKeyPress("K")
 	loaded.openPerson(1)
-	loaded.handleKeyPress("O")
+	loaded.refreshActionBar()
+	touch(t, loaded, "Repairs off")
 	loaded.handleKeyPress("K")
 	loaded.flagship.H = 20
 	for range day {

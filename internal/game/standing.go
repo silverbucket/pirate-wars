@@ -191,6 +191,10 @@ func (s standings) valid(tick, day int) bool {
 	return true
 }
 func standingLabel(flag string, score int) string {
+	return flag + " · " + standingDescription(score)
+}
+
+func standingDescription(score int) string {
 	status := "Neutral"
 	switch {
 	case score <= hostileScore:
@@ -202,7 +206,7 @@ func standingLabel(flag string, score int) string {
 	case score > 0:
 		status = "Friendly"
 	}
-	return fmt.Sprintf("%s · %s %+d", flag, status, score)
+	return fmt.Sprintf("%s %+d", status, score)
 }
 func (gs *GameState) portStanding(flag string) string {
 	return standingLabel(flag, gs.standing(flag).Score)

@@ -33,12 +33,12 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			t.Fatalf("expected tick %d, reached %d", tick, gs.clock.CurrentTick())
 		}
 	}
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
+	keys("Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P", "4", "K")
 	waitUntil(t, 577)
 	stageTrader(t, gs, 11)
 	fight := func(outcome rules.Outcome, hurt, hull int) {
 		t.Helper()
-		keys("H", "D", "F")
+		keys("H", "Down", "Enter", "Down", "Enter")
 		if !gs.fighting() {
 			t.Fatal("no battle")
 		}
@@ -74,7 +74,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			}
 			waitUntil(t, 864)
 			stageTrader(t, gs, 7)
-			keys("H", "D")
+			keys("H", "Down", "Enter")
 			ship := gs.hailedTrader()
 			if ship == nil || ship.TraderHands() != 9 || ship.Response() != npc.Refused || !gs.canBattle() {
 				t.Fatal("nine ready hands should receive a refusal and a battle")
@@ -107,7 +107,7 @@ func TestRepeatedEncountersDuringRecovery(t *testing.T) {
 			// The same stronger ship now faces a watch of either seven or nine.
 			waitUntil(t, 938)
 			stageTrader(t, gs, 14)
-			keys("H", "D")
+			keys("H", "Down", "Enter")
 			ship = gs.hailedTrader()
 			if ship == nil || ship.TraderHands() != 13 || ship.Response() != npc.Refused {
 				t.Fatal("expected a third, stronger trader")

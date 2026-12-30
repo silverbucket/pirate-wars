@@ -117,7 +117,7 @@ func TestNavyWitnessWithdrawsEscort(t *testing.T) {
 	g.navyTick()
 	station := g.navy.Station
 	n := stageShipment(t, g, g.towns.GetByID(station), at(112, 18), "Spanish", economy.GoodCloth, 8)
-	press(g, "H", "D", "Escape")
+	press(g, "H", "Down", "Enter", "Escape")
 	if g.navy.Escort != "" || g.navyProtects("English", g.player.GetID()) || g.notoriety != 0 {
 		t.Fatal("patrol still protecting aggressor or instant filing")
 	}

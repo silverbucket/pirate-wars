@@ -77,7 +77,8 @@ func TestPlainEncounterWordingFits(t *testing.T) {
 	gs.commission = "French"
 	hail(gs, ship, "lose your letter")
 	gs.issueLetter("English")
-	hail(gs, ship, "no infamy (your letter)")
+	hail(gs, ship, "uses your letter")
+	hail(gs, ship, "no infamy")
 	gs.changeStanding("French", -40)
 	hail(gs, ship, "−12 French standing")
 

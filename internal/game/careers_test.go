@@ -523,7 +523,7 @@ func TestLastHarbourAsksAfterALoss(t *testing.T) {
 	gs.flagship.H = 0
 	gs.checkLoss()
 	press(gs, "H")
-	if (1+gs.month()) != 3 || !strings.Contains(gs.activeNotice(), "Press H again") {
+	if (1+gs.month()) != 3 || !strings.Contains(gs.activeNotice(), "again to confirm") {
 		t.Fatalf("day %d, said %q", (1 + gs.month()), gs.activeNotice())
 	}
 	press(gs, "H")

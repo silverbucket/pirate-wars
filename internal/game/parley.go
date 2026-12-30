@@ -32,7 +32,7 @@ func (gs *GameState) drawParley(dst *ebiten.Image, panel image.Rectangle, n *npc
 	sea.Hull(dst, world.DuelHull{Class: strings.ToLower(left.Name), Flag: flag, X: 246, Y: y, Heading: .35, Canvas: .3, Scale: scale}, look)
 	sea.Hull(dst, world.DuelHull{Class: strings.ToLower(right.Name), Flag: 0x13798b, X: 1034, Y: y, Heading: -.35, Canvas: .3, Scale: scale}, look)
 	tint := nrgba(4, 23, 29, 229)
-	labels := []string{fmt.Sprintf("%s %s   ·   %d guns   ·   %s", n.GetFlag(), strings.ToLower(left.Name), left.Guns, countHands(n.TraderHands())), fmt.Sprintf("Your %s   ·   %d guns   ·   %s", strings.ToLower(right.Name), right.Guns, countHands(gs.company.readyHands()))}
+	labels := []string{fmt.Sprintf("%s %s   ·   %d guns   ·   %s", n.GetFlag(), strings.ToLower(left.Name), hailGuns(n.Condition()), countHands(n.TraderHands())), fmt.Sprintf("Your %s   ·   %d guns   ·   %s", strings.ToLower(right.Name), hailGuns(gs.flagship), countHands(gs.company.readyHands()))}
 	for i, s := range labels {
 		x := 246 + 788*i
 		v := n.Condition()

@@ -132,7 +132,11 @@ func TestEnvoyLapses(t *testing.T) {
 				if !strings.Contains(gs.demandRow(gs.hailedTrader()).detail, "prisoner list") {
 					t.Fatal("no warning")
 				}
-				press(gs, "D", "Escape")
+				press(gs, "D", "Enter")
+				if gs.diplomacy.Channel.Broken || !gs.canDemand() {
+					t.Fatal("an unfocused hail order broke the pledge")
+				}
+				press(gs, "Down", "Enter", "Escape")
 				if !gs.diplomacy.Channel.Broken {
 					t.Fatal("demand went unpunished")
 				}

@@ -115,12 +115,12 @@ func (gs *GameState) portOffice() townStop {
 		if gs.bounty.Port == gs.dockTown.GetID() {
 			target = gs.postedCaptain(gs.bounty)
 		}
-		s.story = "Set sail, draw alongside " + target + " and hail them (H). Demand cargo (D), then take it (C) if they yield."
+		s.story = "Set sail, draw alongside " + target + " and hail them (H). Demand cargo, then take it if they yield."
 		s.detail = "Without a letter from the Port Office, a demand can cost us our good name."
 		if gs.commission == flag {
 			s.detail = "Our letter covers one demand. Return here with the prize to file proof."
 			if n := gs.commissionTarget(flag); gs.paused && n != nil && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
-				s.story = n.GetName() + " is already alongside. Set sail and stay paused. Hail (H), demand cargo (D) and take it (C) if the crew yields."
+				s.story = n.GetName() + " is already alongside. Set sail and stay paused. Hail (H), demand cargo and take it if the crew yields."
 				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
 			}
 			if flag == "English" {
@@ -172,7 +172,7 @@ func (gs *GameState) postStop() townStop {
 	pay := gs.letterPayout(gs.job)
 	budget, terms := gs.letterBudget()
 	s.title = "A letter for " + port
-	s.story = fmt.Sprintf("The postmaster offers %d gold if we dock at %s with this letter. %s", pay, port, terms)
+	s.story = fmt.Sprintf("The postmaster offers you %d gold to dock at %s with this letter. %s", pay, port, terms)
 	s.detail = budget
 	if fee := gs.guardPay(gs.job); fee > 0 {
 		s.story = fmt.Sprintf("The postmaster offers %dg for %s, including %dg for guarding the mail. %s", pay, port, fee, terms)
@@ -183,7 +183,7 @@ func (gs *GameState) postStop() townStop {
 	s.visit = gs.takeLetter
 	if gs.job.accepted {
 		s.title = "Aboard for " + port
-		s.story = fmt.Sprintf("The letter is safe in the captain’s chest. Dock at %s to collect %d gold.", port, pay)
+		s.story = fmt.Sprintf("The letter is safe in your chest. Dock at %s to collect %d gold.", port, pay)
 		if fee := gs.guardPay(gs.job); fee > 0 {
 			s.story = fmt.Sprintf("Bring the letter to %s for %dg. Keep watches full and guns above 40%% to keep the included %dg guard fee.", port, pay, fee)
 		}

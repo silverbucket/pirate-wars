@@ -70,7 +70,7 @@ func (gs *GameState) flagsScreen() overlayScreen {
 			offer.accentColor = colorWarn
 		}
 		if locked {
-			offer.subtext = "You need +20 standing here. Deliveries earn up to 4."
+			offer.subtext = "You need +20 standing here. Deliver letters to this port to earn up to 4 per delivery."
 		}
 		offer.buttons = []overlayAction{{label: signReply, style: btnSuccess, do: gs.takeCommission, disabled: locked, disabledReason: "Earn +20 standing first."}}
 	}
@@ -81,19 +81,27 @@ func (gs *GameState) flagsScreen() overlayScreen {
 	}
 	rows := gs.campaignRows(local)
 	if target != "" {
-		terms := fmt.Sprintf("A licensed demand adds no infamy. Reports cost 12 %s standing. Return proof for +10.", target)
+		terms := fmt.Sprintf("A licensed demand adds no infamy. If the %s hear of it, you lose 12 standing with them.", target)
 		if !gs.WarState(issuer).AtWar {
 			terms = "During a truce, a demand adds 10 infamy if any port hears of it. No letter covers you."
 		}
-		rows = append(rows, offer,
-			overlayRow{text: terms},
-			overlayRow{text: "Battle still adds 20 infamy if any port hears. Attacking " + issuer + " ships cancels the letter."})
+		rows = append(rows, offer, overlayRow{text: terms})
+		if gs.WarState(issuer).AtWar {
+			rows = append(rows, overlayRow{text: "Take the cargo under your letter and dock at a port flying the " + issuer + " flag to earn 10 standing."})
+		}
+		rows = append(rows,
+			overlayRow{text: "A reported battle adds 20 infamy. Attacking " + issuer + " ships cancels the letter."})
 	}
 	if local != "Pirate" || gs.bounty.Ship != "" {
 		rows = append(rows, gs.bountyRow())
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("Your standing   ·   Infamy %d   ·   Ports shut at −50   ·   Navy protects you at +60 or with their ally at +60", gs.notoriety)})
-	here := overlayRow{kind: rowCallout, height: 30, heading: true, text: gs.portStatus(gs.dockTown) + " · This port", subtext: gs.localMail()}
+	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Flags and commissions", rows: append(gs.standingRows(), rows...)}
+}
+
+func (gs *GameState) standingRows() []overlayRow {
+	local := gs.dockTown.GetFlag()
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Your standing at %s   ·   Infamy %d", gs.dockTown.GetName(), gs.notoriety)}}
+	here := overlayRow{kind: rowCallout, height: 30, heading: true, text: gs.portStatus(gs.dockTown), subtext: gs.localMail()}
 	if here.subtext != "" {
 		here.height = 60
 	}
@@ -110,7 +118,7 @@ func (gs *GameState) flagsScreen() overlayScreen {
 			continue
 		}
 		const half = (overlayWidth - 2*overlayPadding) / 2
-		col := tableCol{x: 18 + len(pair)*half, maxW: half - 18, text: gs.portStanding(f.Name)}
+		col := tableCol{x: 18 + len(pair)*half, maxW: half - 18, flag: f.Name, text: gs.portStanding(f.Name)}
 		if gs.standing(f.Name).Score <= hostileScore {
 			col.color = colorDanger
 		}
@@ -129,6 +137,5 @@ func (gs *GameState) flagsScreen() overlayScreen {
 			pair = nil
 		}
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Flags and commissions", rows: rows}
+	return append(rows, overlayRow{text: "At −50 a port turns you away. At +60 with a navy or its ally, its patrols can protect you."})
 }

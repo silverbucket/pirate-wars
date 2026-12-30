@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/world"
 )
@@ -15,11 +16,24 @@ func TestTownLandmarks(t *testing.T) {
 	seen := map[landmarks]bool{}
 	for _, size := range windowSizes {
 		resizeFor(t, gs, size)
-		for range harbours {
-			gs.seed++
-			gs.refreshActionBar()
-			seen[gs.townLandmarks()] = true
-			checkWaterfront(t, gs)
+		for _, flag := range common.Flags {
+			gs.dockTown.Occupy(flag.Name)
+			for range 8 {
+				gs.seed++
+				gs.refreshActionBar()
+				scene, tile := gs.backdrop()
+				skull := scene == "harbor" && tile == 1 || scene == "island" && tile != 1
+				if skull != (flag.Name == "Pirate") {
+					t.Fatalf("%s port got %s painting %d", flag.Name, scene, tile)
+				}
+				seen[gs.townLandmarks()] = true
+				checkWaterfront(t, gs)
+				gs.dockPage = dockPageTavern
+				if _, inn := gs.backdrop(); inn == 0 && flag.Name != "Pirate" {
+					t.Fatalf("skull flag in a %s tavern", flag.Name)
+				}
+				gs.dockPage = dockPageMenu
+			}
 		}
 	}
 	if len(seen) != len(harbours) {

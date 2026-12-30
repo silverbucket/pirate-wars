@@ -78,11 +78,9 @@ func (gs *GameState) replyAfterWatch(reply personalReply) {
 func (gs *GameState) talkScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
 	return overlayScreen{title: "After the watch", subtitle: h.Name, rows: []overlayRow{
-		{kind: rowSection, text: "A quiet moment with " + gs.company.Captain},
-		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "There’s something I’d like to tell you.", subtext: watchStories[h.goal()]},
-		{text: "I’ve fallen for you. Do you feel the same way?"},
-		{kind: rowCallout, icon: sunIcon, text: "I love you too.", subtext: "Become partners and plan a future together.", buttons: []overlayAction{{label: "Partners", style: btnInfo, do: func() { gs.replyAfterWatch(partners) }}}},
-		{kind: rowCallout, icon: anchorIcon, text: "You’re a dear friend.", subtext: "Keep your friendship. I won’t ask again.", buttons: []overlayAction{{label: "Friends", style: btnInfo, do: func() { gs.replyAfterWatch(closeFriends) }}}},
+		{kind: rowSpeaker, height: 218, speaker: &sceneSpeaker{portrait: gs.shipmateFace(h), name: h.Name, role: "A private word after the watch", words: "“" + watchStories[h.goal()] + " I’ve fallen for you. Do you feel the same way?”"}},
+		{kind: rowCallout, icon: sunIcon, text: "I love you too.", subtext: "Become partners and plan a future together.", buttons: []overlayAction{{label: "Be together", style: btnInfo, do: func() { gs.replyAfterWatch(partners) }}}},
+		{kind: rowCallout, icon: anchorIcon, text: "You’re a dear friend.", subtext: "You’ll stay friends. This is the last time you’ll be asked.", buttons: []overlayAction{{label: "Stay friends", style: btnInfo, do: func() { gs.replyAfterWatch(closeFriends) }}}},
 		{text: "Either answer keeps your trust and recovery bonuses."},
 		{buttons: []overlayAction{{label: "Decide later (Esc)", style: btnGhost, do: gs.backFromCrew}}},
 	}}

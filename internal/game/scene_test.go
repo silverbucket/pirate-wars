@@ -135,7 +135,7 @@ func TestDefeatMenusReturnToTheScene(t *testing.T) {
 	}
 	readScene(gs)
 	tick := gs.clock.CurrentTick()
-	for _, keys := range [][]string{{"1"}, {"2"}, {"4", "Escape"}, {"5", "Escape"}, {"ctrl+q", "Escape"}} {
+	for _, keys := range [][]string{{"1"}, {"2"}, {"3"}, {"Up", "Up", "Enter", "Escape"}, {"Up", "Enter", "Escape"}, {"ctrl+q", "Escape"}} {
 		for _, key := range keys {
 			gs.handleKeyPress(key)
 		}
@@ -145,7 +145,7 @@ func TestDefeatMenusReturnToTheScene(t *testing.T) {
 			t.Fatalf("%v left the defeat", keys)
 		}
 	}
-	gs.handleKeyPress("3")
+	touch(t, gs, "Keep this captain")
 	if ViewType != world.ViewTypeLoss || gs.inScene() || gs.loss.months != 8 {
 		t.Fatal("rescue terms missing after battle")
 	}
@@ -449,16 +449,16 @@ func TestDefeatOffersSavesThatExist(t *testing.T) {
 		}
 	}
 	lose()
-	press(gs, "1")
+	touch(t, gs, "Go back to your last save")
 	if !gs.fighting() || !reflect.DeepEqual(gs.snapshot(), start) {
 		t.Fatal("did not go back to the start of the battle")
 	}
 	lose()
-	press(gs, "2")
-	if !gs.inScene() || !strings.Contains(gs.activeNotice(), "Press 2 again") {
+	touch(t, gs, "Go back to your last harbour")
+	if !gs.inScene() || !strings.Contains(gs.activeNotice(), "again to confirm") {
 		t.Fatalf("said %q", gs.activeNotice())
 	}
-	press(gs, "2")
+	touch(t, gs, "Go back to your last harbour")
 	if gs.inScene() || !gs.fighting() { // This save left port already fighting.
 		t.Fatal("did not go back to port")
 	}

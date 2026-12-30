@@ -33,7 +33,7 @@ func TestAmbitionCreditsOnlyTheDiverYouHelped(t *testing.T) {
 	}
 	wreckRun := func() {
 		t.Helper()
-		keys("Enter", "T", "W", "Escape", "Escape", "N")
+		keys("Enter", "T", "Right", "Enter", "Escape", "Escape", "N")
 		for range 500 {
 			if !gs.course.Active {
 				break
@@ -45,7 +45,7 @@ func TestAmbitionCreditsOnlyTheDiverYouHelped(t *testing.T) {
 		}
 		keys("Enter")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape")
 	wreckRun()
 	h := *gs.company.hero(1)
 	if gs.company.hero(0).AmbitionDone || !h.AmbitionDone || h.trust(0) != 3 || h.XP != 2 || gs.fulfill(gs.company.hero(1), findWreck) {

@@ -69,8 +69,8 @@ func crewOfMany() *GameState {
 
 func personSlot(label string) string {
 	for _, slot := range [][]string{
-		{"Together", "Supper (", "Talk (", "Homecoming ("}, {"Story", "More story", "Earlier story"},
-		{"", "Give 1 ", "Repair", "Orders"}, // Offers inside the page belong to one officer.
+		{"Stay and talk", "Supper (", "Talk (", "Homecoming ("}, {"Story", "More story", "Earlier story"},
+		{"", "Give 1 ", "Buy and give", "Repair", "Orders"}, // Offers inside the page belong to one officer.
 	} {
 		for _, prefix := range slot[1:] {
 			if strings.HasPrefix(label, prefix) {
@@ -144,14 +144,14 @@ func TestPortButtonsHoldStill(t *testing.T) {
 		t.Fatal("the fixture needs a rumour about a port")
 	}
 	offer := func(label string) string {
-		for _, prefix := range []string{"Mark on chart", "Plot wreck", "Take it", "Smuggle", "Nothing to take"} {
+		for _, prefix := range []string{"Mark on chart", "Plot wreck", "Take the spyglass", "Smuggle", "Nothing to take"} {
 			if strings.HasPrefix(label, prefix) {
 				return "Offer"
 			}
 		}
 		return label
 	}
-	turns := []string{"P", "Right", "W", "Right", "Right", "I", "Right", "4", "1"}
+	turns := []string{"Enter", "Right", "Enter", "Right", "Right", "Enter", "Right"}
 	steadyButtons(t, gs, "tavern", len(turns), func(i int) { gs.handleKeyPress(turns[i]) }, offer)
 	if !gs.company.hasGlass() || gs.markedLead != gs.tavernRumor {
 		t.Fatal("the tavern visit skipped an offer")
@@ -159,7 +159,12 @@ func TestPortButtonsHoldStill(t *testing.T) {
 
 	gs.hold.Gold = 500
 	gs.openDockPage(dockPageShipwright)
-	steadyButtons(t, gs, "shipwright", 1, func(int) { gs.buyFineSails() }, nil)
+	steadyButtons(t, gs, "shipwright", 1, func(int) { gs.buyFineSails() }, func(label string) string {
+		if strings.HasPrefix(label, "Fit sails for") || label == "Sails fitted" {
+			return "Sails"
+		}
+		return label
+	})
 	if !gs.flagship.Fittings.FineSails {
 		t.Fatal("the sails were not bought")
 	}

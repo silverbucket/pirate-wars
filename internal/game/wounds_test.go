@@ -30,13 +30,13 @@ func TestUrgentCareAndScars(t *testing.T) {
 		keys("Space")
 	}
 	gs.company.Hands = 11
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
+	keys("Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P", "4", "K")
 	for i, tick := range []int{577, 864, 938} {
 		for range tick - gs.clock.CurrentTick() {
 			sailTick(gs)
 		}
 		stageTrader(t, gs, []int{11, 7, 14}[i])
-		keys("H", "D")
+		keys("H", "Down", "Enter")
 		boardAndRob(t, gs, []int{3, 2, 4}[i])
 	}
 	p := &gs.company.Officers[1].Profile

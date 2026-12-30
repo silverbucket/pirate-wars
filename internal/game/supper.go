@@ -147,11 +147,11 @@ func (gs *GameState) shareSupper(choice supperChoice) {
 func (gs *GameState) supperScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
 	after := gs.mealsFrom(gs.galleyHands(), max(0, gs.rations()-1))
-	supplies := fmt.Sprintf("The crew will have stores for %s.", economy.CountMonths(after))
+	supplies := fmt.Sprintf("You’ll have enough food for %s afterward.", economy.CountMonths(after))
 	if gs.rations() == 0 {
-		supplies = "No unopened ration · Buy provisions at the merchant"
+		supplies = "You have none left. Buy provisions at the market."
 	} else if after == 0 {
-		supplies = "Too little food left for next month"
+		supplies = "You won’t have enough food left for next month."
 	}
 	option := func(choice supperChoice, icon menuIcon, title, detail, label string) overlayRow {
 		reason := gs.supperReason(choice)
@@ -162,11 +162,11 @@ func (gs *GameState) supperScreen() overlayScreen {
 	}
 	bonus := 5 * h.friendshipStrength()
 	return overlayScreen{title: "Supper", subtitle: h.Name, rows: []overlayRow{
-		{kind: rowSection, text: "Supper    " + supplies},
-		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "I’ve saved you a seat, Captain.", subtext: supperStories[h.goal()]},
-		option(privateTable, lanternIcon, "Stay and talk", fmt.Sprintf("Become friends. You recover up to %d extra health each fed month.", bonus), "Together"),
-		option(crewFeast, mugIcon, "Invite the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Feast"),
-		{text: "You can accept this invitation only once. Either choice uses one ration."},
+		{kind: rowSection, text: "Supper costs one ration. " + supplies},
+		{kind: rowSpeaker, height: 222, speaker: &sceneSpeaker{portrait: gs.shipmateFace(h), name: h.Name, role: sentence(h.yourPost()), words: "“I’ve saved you a seat, Captain. " + supperStories[h.goal()] + "”"}},
+		option(privateTable, lanternIcon, "Just the two of us", fmt.Sprintf("Become friends. You recover up to %d extra health each fed month.", bonus), "Stay and talk"),
+		option(crewFeast, mugIcon, "Supper with the whole watch", fmt.Sprintf("Crew morale %d → %d now.", gs.stores.Morale, min(100, gs.stores.Morale+feastMorale)), "Invite them"),
+		{text: "You can accept this invitation only once."},
 		{text: "Only your closest friend aboard improves your recovery. Fulfilling their ambition raises the bonus to 10 health."},
 		{buttons: []overlayAction{{label: "Decide later (Esc)", style: btnGhost, do: gs.backFromCrew}}},
 	}}

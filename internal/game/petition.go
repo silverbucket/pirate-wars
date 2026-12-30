@@ -109,9 +109,6 @@ func (gs *GameState) offerPetition() {
 
 func petitionKeys() KeyMap {
 	return KeyMap{
-		{key: []string{"G"}, label: "Pay restitution", exec: func(gs *GameState) { gs.answerPetition("G") }},
-		{key: []string{"A"}, label: "Carry apology", exec: func(gs *GameState) { gs.answerPetition("A") }},
-		{key: []string{"D"}, label: "Deliver apology", exec: func(gs *GameState) { gs.answerPetition("D") }},
 		{key: []string{"Escape"}, label: "Leave", exec: func(gs *GameState) { gs.answerPetition("Escape") }},
 		quitItem(),
 	}
@@ -193,13 +190,13 @@ func (gs *GameState) petitionScreen() overlayScreen {
 	}
 	s.rows = []overlayRow{{kind: rowCallout, icon: letterIcon, text: flag + " amnesty · Reopens their ports to you", subtext: "Raises standing to −30 and clears up to 15 infamy. You lose their papers. Captains keep personal grudges."}}
 	if q.Destination == p.GetID() {
-		s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Deliver the sealed apology", subtext: "The buoy keeper will take it here.", buttons: []overlayAction{{label: "Deliver (D)", style: btnSuccess, do: func() { gs.answerPetition("D") }}}})
+		s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Deliver the sealed apology", subtext: "The buoy keeper will take it here.", buttons: []overlayAction{{label: "Deliver apology", style: btnSuccess, do: func() { gs.answerPetition("D") }}}})
 	} else {
-		s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Pay 12g restitution", subtext: fmt.Sprintf("%dg aboard · Settle here without docking.", gs.hold.Gold), buttons: []overlayAction{{label: "Pay (G)", style: btnPrimary, disabled: gs.hold.Gold < restitutionCost, disabledReason: "Need 12g aboard.", do: func() { gs.answerPetition("G") }}}})
+		s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Pay 12g restitution", subtext: fmt.Sprintf("%dg aboard · Settle here without docking.", gs.hold.Gold), buttons: []overlayAction{{label: "Pay 12g", style: btnPrimary, disabled: gs.hold.Gold < restitutionCost, disabledReason: "Need 12g aboard.", do: func() { gs.answerPetition("G") }}}})
 		if q.Flag != "" {
 			s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Already carrying an apology to " + gs.towns.GetByID(q.Destination).GetName(), subtext: "Press P within seven tiles to deliver."})
 		} else if dest := gs.apologyPort(p); dest != nil {
-			s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Free · Carry an apology to " + dest.GetName(), subtext: "No hold space needed. Press P within seven tiles. Attacking this flag voids passage.", buttons: []overlayAction{{label: "Carry (A)", style: btnSuccess, do: func() { gs.answerPetition("A") }}}})
+			s.rows = append(s.rows, overlayRow{kind: rowCallout, text: "Free · Carry an apology to " + dest.GetName(), subtext: "No hold space needed. Press P within seven tiles. Attacking this flag voids passage.", buttons: []overlayAction{{label: "Carry the apology", style: btnSuccess, do: func() { gs.answerPetition("A") }}}})
 		}
 	}
 	s.rows = append(s.rows, overlayRow{buttons: []overlayAction{{label: "Leave (Esc)", style: btnGhost, do: func() { gs.answerPetition("Escape") }}}})

@@ -29,7 +29,7 @@ func TestSharedSupper(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape")
 	gs.company.Profile.Health = 60
 	gs.company.Officers[1].Profile.Health = 60
 	first := gs.snapshot()
@@ -71,7 +71,7 @@ func TestSharedSupper(t *testing.T) {
 
 	reload(first)
 	keys("K", "Enter", "Space")
-	touch(t, gs, "Feast")
+	touch(t, gs, "Invite them")
 	keys("K")
 	reload(gs.snapshot())
 	for range 240 {
@@ -88,8 +88,8 @@ func TestSharedSupper(t *testing.T) {
 	}
 	gs.stores.Food = 0
 	gs.refreshActionBar()
-	touch(t, gs, "Together")
-	touch(t, gs, "Feast")
+	touch(t, gs, "Stay and talk")
+	touch(t, gs, "Invite them")
 	if gs.companyPage != supperPage || gs.stores.Food != 0 || gs.company.Officers[1].Supper.Choice != noSupper {
 		t.Fatal("free supper")
 	}

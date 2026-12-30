@@ -29,7 +29,7 @@ func TestMemorialAcrossReload(t *testing.T) {
 		keys("Space")
 	}
 	gs.company.Hands = 11
-	keys("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
+	keys("Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P", "4", "K")
 	for range 577 {
 		gs.processTick()
 	}
@@ -38,7 +38,7 @@ func TestMemorialAcrossReload(t *testing.T) {
 	h.Profile.Scars, h.Profile.Health = 1, 50
 	h.FavorDone = true
 	gs.company.Spyglass = 1
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	boardAndRob(t, gs, 0)
 	if h := gs.company.Officers[1]; !h.Profile.Mortal {
 		t.Fatal("leading the boarders at 50 health did not leave a mortal wound")
@@ -71,7 +71,7 @@ func TestMemorialAcrossReload(t *testing.T) {
 	if e.Tick != 817 || e.Name != h.Name || e.Home != h.Home || e.XP != 1 || e.Post != "First mate" || gs.crewScreen().subtitle != h.Name {
 		t.Fatalf("lost service history: %+v", e)
 	}
-	keys("K", "Enter", "H", "R")
+	keys("K", "Enter", "H", "Down", "Enter")
 	if gs.canHire(gs.localRecruit()) || len(c.Officers) != 1 {
 		t.Fatal("rehired deceased officer")
 	}

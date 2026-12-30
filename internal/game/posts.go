@@ -112,14 +112,14 @@ func (gs *GameState) postWork(post assignment, h *officer) string {
 func (gs *GameState) postExtra(h *officer) string {
 	switch h.Post {
 	case firstMate:
-		return fmt.Sprintf(" Trains hands %d times as fast.", gs.company.trainingRate())
+		return fmt.Sprintf("Trains hands %d times as fast.", gs.company.trainingRate())
 	case quartermaster:
 		c := h.cooking()
-		extra := fmt.Sprintf(" Each fed month lifts morale %d. Hunger and missed pay cost less morale.", c.morale)
+		extra := fmt.Sprintf("A fed month adds %d morale. Hunger and missed pay hurt less.", c.morale)
 		if c.portions > 0 {
 			extra += " Rations feed a third more hands."
 		}
-		return extra + " They can stock food as you leave port. Set the order in Pay & orders (U)."
+		return extra + " Set a food budget in Pay & orders."
 	}
 	return ""
 }

@@ -306,7 +306,7 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		}
 	}
 	drawTextCentered(dst, line, 640, 674, gfx.FaceTitle(), menuGold)
-	note := "At sea, hail a brig with H and demand her with V."
+	note := "Hail a brig with H, then choose Demand ship."
 	if y.choice != "" {
 		food := func(q yardQuote) string { return foodDays(gs.mealsFor(gs.galleyHands() + q.hires)) }
 		note = fmt.Sprintf("Food lasts %s. Wages fall due every two months.", food(solo))

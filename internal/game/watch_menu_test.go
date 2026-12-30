@@ -3,53 +3,29 @@ package game
 import (
 	"testing"
 
-	"pirate-wars/internal/world"
-
-	"github.com/hajimehoshi/ebiten/v2"
 	"go.uber.org/zap"
+	"pirate-wars/internal/world"
 )
 
 func TestWatchOrdersControls(t *testing.T) {
-	old := ViewType
-	defer func() { ViewType = old }()
+	keepView(t)
 	ViewType = world.ViewTypeMainMap
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
-	tap := func(label string) {
-		t.Helper()
-		for _, b := range gs.buttons {
-			if b.enabled && b.label == label {
-				p := b.rect.Min.Add(b.rect.Max).Div(2)
-				gs.tap(p.X, p.Y)
-				return
-			}
-		}
-		t.Fatalf("no active button for %q", label)
-	}
 	gs.handleKeyPress("V")
-	tap("Watch orders (W)")
-	if !gs.watchOpen {
-		t.Fatal("failed to open watch orders")
+	touch(t, gs, "Watch orders")
+	touch(t, gs, "Ignore")
+	if gs.watch[watchTraders] != watchIgnore {
+		t.Fatal("cannot silence a merchant sighting in one order")
 	}
-	for _, key := range []ebiten.Key{ebiten.KeyDigit1, ebiten.KeyDigit2, ebiten.KeyDigit3, ebiten.KeyDigit4, ebiten.KeyNumpad5} {
-		gs.handleKeyPress(keyName(key, false))
-	}
-	for _, row := range watchRows {
-		if gs.watch.mode(row.event) != watchPause {
-			t.Fatalf("key %s did not set Pause", row.key)
-		}
-	}
-	tap("Set to Notify (4)")
-	tap("Back (Esc/W)")
+	press(gs, "Right", "Down", "Right", "Enter", "Escape")
 	if gs.watchOpen || ViewType != world.ViewTypeVoyage {
-		t.Fatal("back should return to voyage menu")
+		t.Fatal("back should return to quarters")
 	}
-	gs.handleKeyPress("W")
-	tap("Set to Notify (5)")
-	if gs.watch.mode(watchPay) != watchNotify || gs.watch.mode(watchWind) != watchNotify || gs.watch.mode(watchPorts) != watchPause {
-		t.Fatal("changing one order should preserve the others")
+	press(gs, "W")
+	if gs.watch != (watchSettings{watchTraders: watchIgnore, watchPrizes: watchPause}) {
+		t.Fatalf("changed another order: %v", gs.watch)
 	}
-	gs.handleKeyPress("Escape")
-	gs.handleKeyPress("Escape")
+	press(gs, "Escape", "Escape")
 	if ViewType != world.ViewTypeMainMap || gs.watchOpen || gs.clock.CurrentTick() != 0 {
 		t.Fatal("leaving watch orders did not return to sea at the same tick")
 	}

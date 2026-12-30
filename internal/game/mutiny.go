@@ -35,7 +35,7 @@ func (gs *GameState) guaranteeReason() string {
 		return "This officer has already vouched for you."
 	}
 	if h.trustMorale(gs.company.Command.ID) <= 0 {
-		return fmt.Sprintf("Needs 3 trust · %s has %d.", h.Name, h.trust(gs.company.Command.ID))
+		return fmt.Sprintf("%s needs 3 trust to vouch for you and has %d.", h.Name, h.trust(gs.company.Command.ID))
 	}
 	return ""
 }
@@ -54,7 +54,7 @@ func (gs *GameState) answerCrew(key string) {
 		}
 		gs.clearArrears()
 		gs.moraleEvent("Crew bonus and arrears", lowMorale-u.Morale, cost)
-		msg = "Crew paid · Morale restored to 40"
+		msg = "Your crew goes back to work. Morale is back to 40."
 	case "V":
 		if gs.guaranteeReason() != "" {
 			return
@@ -67,7 +67,7 @@ func (gs *GameState) answerCrew(key string) {
 		msg = fmt.Sprintf("%s vouched · Morale %d · Pay %dg by %s", h.Name, u.Morale, due, dueDate(date))
 	case "R":
 		gs.record(logEntry{Event: "Refused the crew’s demands"})
-		msg = "Demands refused · At zero morale the crew fights you for the ship"
+		msg = "You refused. At zero morale your crew will fight you for the ship."
 	default:
 		return
 	}
@@ -80,9 +80,6 @@ func (gs *GameState) answerCrew(key string) {
 
 func mutinyKeyMap() KeyMap {
 	return KeyMap{
-		{key: []string{"P"}, label: "Pay", cat: KeyCatAction, exec: func(gs *GameState) { gs.answerCrew("P") }},
-		{key: []string{"V"}, label: "Vouch", cat: KeyCatAction, exec: func(gs *GameState) { gs.answerCrew("V") }},
-		{key: []string{"R"}, label: "Refuse", cat: KeyCatAction, exec: func(gs *GameState) { gs.answerCrew("R") }},
 		logItem(), quitItem(),
 	}
 }
@@ -101,12 +98,16 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 	reason := gs.guaranteeReason()
 	face, name := hatIcon, "an officer"
 	if h := gs.company.spokesman(); h != nil {
-		face, name = portraitIcon+menuIcon(gs.face(h.Home+1)), h.Name
+		if h == gs.company.ringleader() && reason != "" {
+			reason = h.Name + " is leading the mutiny."
+		} else {
+			face, name = gs.shipmateFace(h), h.Name
+		}
 	}
 	date, due := gs.payday()
 	pay += fmt.Sprintf(" Regular wages of %dg are still due on %s.", crewPay(gs.company.Hands), dueDate(date))
-	offer := fmt.Sprintf("Once per officer. Morale rises to %d. You promise %dg by %s.", u.Morale+20, due, dueDate(date))
-	hint := "If this officer vouches, talks end until morale reaches 40. Keep your word for +2 payday morale or lose 2 if you break it."
+	offer := fmt.Sprintf("Morale rises to %d. You promise %dg by %s. They can only vouch once.", u.Morale+20, due, dueDate(date))
+	hint := "A promise ends talks until morale reaches 40. Keep it for 2 more morale on payday. Break it and lose 2."
 	if reason != "" {
 		offer = reason
 		hint = "Check the log for hungry months and missed wages. A settlement does not refill stores."
@@ -116,14 +117,20 @@ func (gs *GameState) mutinyScreen() overlayScreen {
 		refuse = "They fight you for the ship now. If they win, you also lose three months."
 	}
 	crew, below := gs.mutinySides()
-	s := overlayScreen{title: "Mutiny", subtitle: "The crew demands a share", rows: []overlayRow{
+	speaker := &sceneSpeaker{name: "A sailor on watch", role: "Speaking for the crew", words: "“We won’t work another watch without our share, Captain.”"}
+	if h := gs.company.ringleader(); h != nil {
+		speaker.name, speaker.portrait = h.Name, gs.shipmateFace(h)
+		speaker.role = sentence(h.yourPost()) + "  ·  Leading the mutiny"
+	}
+	s := overlayScreen{title: "Mutiny", subtitle: "Your crew demands a share", rows: []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%d HANDS   ·   MORALE %d   ·   STORES %s", gs.company.Hands, u.Morale, strings.ToUpper(economy.CountMonths(gs.mealsLeft())))},
-		{text: strings.TrimSpace(u.Trouble.report(u.Arrears) + " The crew has stopped work.")},
-		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg (P)", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
-		{kind: rowCallout, icon: face, text: "Ask " + name + " to vouch", subtext: offer, buttons: []overlayAction{{label: "Vouch (V)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
-		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse (R)", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
+		{kind: rowSpeaker, height: 162, speaker: speaker},
+		{kind: rowSection, text: "Your orders    " + u.Trouble.report(u.Arrears)},
+		{kind: rowCallout, icon: purseIcon, text: title, subtext: pay, buttons: []overlayAction{{label: fmt.Sprintf("Pay %dg", cost), style: btnSuccess, disabled: cost > gs.hold.Gold, disabledReason: "Not enough gold.", do: func() { gs.answerCrew("P") }}}},
+		{kind: rowCallout, height: 78, icon: face, text: "Ask " + name + " to vouch for you", subtext: offer, buttons: []overlayAction{{label: "Ask for help", style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.answerCrew("V") }}}},
+		{kind: rowCallout, icon: skullIcon, text: "Refuse the demand", subtext: refuse, buttons: []overlayAction{{label: "Refuse", style: btnWarn, do: func() { gs.answerCrew("R") }}}},
 	}}
-	sides := "If they rise: " + sidesLine(crew, below, cmp.Or(crew.Leader, "the ringleader"))
+	sides := "If they rise, " + sidesLine(crew, below, cmp.Or(crew.Leader, "the ringleader"))
 	for _, line := range append(wrapTextPixels(sides, 860, gfx.FaceBody()), hint) {
 		s.rows = append(s.rows, overlayRow{text: line})
 	}

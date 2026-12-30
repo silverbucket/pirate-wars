@@ -52,7 +52,7 @@ func TestCampaignCrossing(t *testing.T) {
 				touch(t, gs, "Accept")
 				touch(t, gs, "Take bounty")
 				gs.mediate()
-				press(gs, "Escape", "Escape", "H", "D", "C", "Escape")
+				press(gs, "Escape", "Escape", "H", "Down", "Enter", "Down", "Enter", "Escape")
 				if gs.pledged("English") || !gs.bounty.Won || len(gs.papers.Receipts) != 1 || gs.diplomacy.Channel.Proof {
 					t.Fatal("unfiled prize changed the talks", gs.papers)
 				}
@@ -77,7 +77,7 @@ func TestCampaignCrossing(t *testing.T) {
 					if !strings.Contains(gs.demandRow(gs.hailedTrader()).detail, "pledge") {
 						t.Fatal("missing warning")
 					}
-					press(gs, "D", "Escape")
+					press(gs, "Down", "Enter", "Escape")
 					if gs.pledged("English") {
 						t.Fatal("unlawful demand kept peace pledge")
 					}
@@ -190,10 +190,10 @@ func TestCampaignPrizeFromAnEarlierWar(t *testing.T) {
 	press(gs, "Enter", "F")
 	touch(t, gs, "Accept")
 	touch(t, gs, "Take bounty")
-	press(gs, "Escape", "Escape", "H", "D", "Escape")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter", "Escape")
 	gs.diplomacy.Channel.Relief = true
 	advanceTreaties(gs, 12)
-	press(gs, "H", "C", "Escape")
+	press(gs, "H", "Down", "Enter", "Escape")
 	if gs.bounty.Ship != "" || len(gs.papers.Receipts) != 1 || !gs.papers.Receipts[0].Taken || gs.hold.Cargo.Stolen(economy.GoodPowder) != 0 {
 		t.Fatal("truce changed the surrender or kept an unearned bounty", gs.papers)
 	}
@@ -220,7 +220,7 @@ func TestCampaignPassage(t *testing.T) {
 	gs.changeStanding("Spanish", 24)
 	press(gs, "Enter", "F")
 	touch(t, gs, "Accept")
-	press(gs, "Escape", "Escape", "H", "D", "C", "Escape", "Enter")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter", "Down", "Enter", "Escape", "Enter")
 	if !gs.diplomacy.Passage.Proof || gs.diplomacy.Channel.Proof {
 		t.Fatal("wrong prize court", gs.papers, gs.diplomacy)
 	}

@@ -109,7 +109,7 @@ func closedBuyerOnThree(t *testing.T) *GameState {
 		t.Fatal("demand did not warn about the marked buyer")
 	}
 	mark := gs.markedLead
-	press(gs, "D", "D", "Escape")
+	press(gs, "Down", "Enter", "Enter", "Escape")
 	if gs.portClosed(p) || gs.notoriety != 0 {
 		t.Fatal("port heard the report before the witness arrived")
 	}
@@ -126,7 +126,7 @@ func TestSeed3PetitionPreservesSignedDelivery(t *testing.T) {
 	p := gs.markedPort()
 	job, pos, food, gold := gs.job, gs.player.GetPos(), gs.mealsLeft(), gs.hold.Gold
 	checkChoiceLayout(t, gs, gs.diversionScreen())
-	press(gs, "P", "G")
+	press(gs, "P", "Down", "Enter")
 	if gs.portScore(p) != -30 || gs.portClosed(p) || gs.mealsLeft() != food || gs.hold.Gold != gold-12 || gs.player.GetPos() != pos || gs.job != job || gs.hold.Cargo.Amount(p.Industry().Demand) != 5 {
 		t.Fatalf("petition altered the delivery or failed to reopen the buyer: %d standing, %dg, %d meals", gs.portScore(p), gs.hold.Gold, gs.mealsLeft())
 	}

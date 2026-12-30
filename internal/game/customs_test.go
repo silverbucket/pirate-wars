@@ -56,7 +56,8 @@ func tryLuck(t *testing.T, gs *GameState, slip bool) {
 	for range 1000 {
 		gs.clock = economy.ClockAt(gs.clock.CurrentTick() + 1)
 		if gs.slipPast("slip") == slip {
-			press(gs, "R")
+			clickOn(gs, chairOf(t, gs, strangerSeat))
+			clickOn(gs, tavernOffer)
 			return
 		}
 	}

@@ -152,7 +152,7 @@ func (d crewDraw) warning(aboard int) string {
 func (gs *GameState) remedy(d crewDraw) string {
 	var s []string
 	if d.hungry {
-		s = append(s, fmt.Sprintf("Buy %s at the merchant (M, P).", countRations(d.rations)))
+		s = append(s, fmt.Sprintf("Buy %s at the market.", countRations(d.rations)))
 	}
 	if d.short > 0 {
 		switch {
@@ -212,11 +212,11 @@ func (gs *GameState) crewWarningPage() scenePage {
 	if r := gs.remedy(d); r != "" {
 		p.lines = append(p.lines, r)
 	}
-	p.speaker = &sceneSpeaker{name: "The watch", role: "Your crew", words: words}
+	p.speaker = &sceneSpeaker{name: "A sailor on watch", role: "Reporting to you", words: words}
 	if h := gs.company.spokesman(); h != nil {
-		p.speaker = &sceneSpeaker{portrait: portraitIcon + menuIcon(gs.face(h.Home+1)), name: h.Name, role: sentence(h.yourPost()), words: words}
+		p.speaker = &sceneSpeaker{portrait: portraitIcon + menuIcon(gs.face(h.Home+1)), name: h.Name, role: sentence(h.yourPost()) + "  ·  Reporting to you", words: words}
 	}
-	p.choices = []sceneChoice{gs.warningPort(d), {id: "on", label: "Sail on", note: "You have been warned.", do: gs.heardWarning}}
+	p.choices = []sceneChoice{gs.warningPort(d), {id: "on", label: "Sail on", note: "Keep our present course.", do: gs.heardWarning}}
 	return p
 }
 
@@ -236,11 +236,28 @@ func (gs *GameState) heardWarning() { gs.stores.Trouble = crewTrouble{} }
 // warningPort turns back into the port alongside, or marks the nearest useful one.
 func (gs *GameState) warningPort(d crewDraw) sceneChoice {
 	if p := gs.adjacentDockTown(); p != nil && !gs.portClosed(p) {
-		return sceneChoice{id: "port", label: "Go into " + p.GetName(), note: "Alongside now.", stay: true, do: func() {
+		page, note := dockPageMenu, "Look for work at the Post House."
+		switch {
+		case d.short > 0 && gs.banked > 0 && gs.zoneAt(p.GetPos()) == homeWaters:
+			page, note = dockPageHome, "Withdraw gold from your strongbox."
+		case d.hungry:
+			page, note = dockPageMerchant, "Check the price of provisions."
+		case d.short > 0 && gs.hold.Cargo.Total() > 0:
+			page, note = dockPageMerchant, "Sell cargo at the market."
+		case d.short == 0:
+			page, note = dockPageStores, "Review your crew’s pay and food."
+		}
+		return sceneChoice{id: "port", label: "Go into " + p.GetName(), note: note, stay: true, do: func() {
 			gs.heardWarning()
 			gs.scene, gs.menuFocus = scene{}, image.Rectangle{}
 			ViewType = world.ViewTypeMainMap
-			gs.tryOpenDock()
+			if gs.tryOpenDock() && gs.atTownPage(dockPageMenu) {
+				if d.hungry && page == dockPageMerchant {
+					gs.openProvisions()
+				} else {
+					gs.openDockPage(page)
+				}
+			}
 		}}
 	}
 	p := gs.helpfulPort(d)

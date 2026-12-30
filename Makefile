@@ -62,7 +62,7 @@ play-blockade:
 
 BRIG_PLAY_TARGETS = play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
-play-brig-challenge: hint = The game opens paused. Press H to hail Anne March, V to demand her brig and F to fight.
+play-brig-challenge: hint = The game opens paused. Press H to hail Anne March. Choose Demand ship, then Battle to fight.
 play-brig-surrender: hint = Press Enter until the choices appear, then 4 to take the brig and C to command her.
 play-brig-start: hint = Press Enter to dock and V to inspect the brig. Press J to sail with the first letter.
 play-brig-earned: hint = Press Enter to dock and V to inspect the brig. Preview with F or E, confirm with Enter and sail with J.

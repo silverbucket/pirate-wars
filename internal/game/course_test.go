@@ -157,10 +157,10 @@ func TestReassignNavigatorAtSea(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	press("Enter", "H", "R")
+	press("Enter", "H", "Down", "Enter")
 	_, good := gs.company.hero(1).favor()
 	gs.hold.Cargo.Add(good, 1)
-	press("K", "Enter", "F", "K", "Escape", "Escape", "K", "P", "1", "K", "M", "P", "P", "N", "R")
+	press("K", "Enter", "Tab", "Enter", "K", "Escape", "Escape", "K", "P", "1", "K", "M", "P", "P", "N", "R")
 	if !gs.course.Active {
 		t.Fatal("experienced recruit could not plot a passage", gs.activeNotice())
 	}

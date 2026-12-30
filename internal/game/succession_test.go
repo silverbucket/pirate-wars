@@ -30,7 +30,7 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 		keys("Space")
 	}
 	gs.company.Hands = 11
-	keys("Enter", "H", "R", "Escape", "Escape")
+	keys("Enter", "H", "Down", "Enter", "Escape", "Escape")
 	for range 577 {
 		sailTick(gs)
 	}
@@ -42,7 +42,7 @@ func TestCaptainSuccessionAcrossSave(t *testing.T) {
 	c.Spyglass = 1
 	captain, heir, officer := c.Captain, *h, c.Officers[0]
 	portrait := gs.face(heir.Home + 1)
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	boardAndRob(t, gs, 0)
 	if !c.Profile.Mortal || c.Profile.TreatBy != 817 {
 		t.Fatal("missing captain warning")
