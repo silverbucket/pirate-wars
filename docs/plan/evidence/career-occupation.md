@@ -13,7 +13,6 @@
 | [1 · Original visit](#round-1) | 7.5 | 6 | 6 | Revise |
 | [2 · Revised visit](#round-2) | 9 | 7.5 | 7.5 | Revise |
 | [3 · Kit and the convoy](#round-3) | 9 | 8 | 8 | Revise |
-| [3 · After the count](#settlement-round-3) | Pending | Pending | Pending | In review |
 | [4 · One pilot, one tide](#round-4) | 9 | 8.5 | 8.5 | Revise |
 | [5 · The order and the log](#round-5) | 9 | 9 | 8.8 | Revise |
 | [6 · The price of a sail](#round-6) | 9.2 | 8.8 | 9 | Revise |
@@ -582,13 +581,13 @@ Run `timeout 300 go test -count=1 -run 'Settlement|Line|Pilot|Siege|Audience|Env
 
 ## Sable Cove council
 
-The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
+**Round 3 reached consensus.** The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
 
 | Round | Astra · incentives | Opus · story | Opus · interaction | Result |
 | --- | --- | --- | --- | --- |
 | [1 · The original settlement](#settlement-round-1) | 8 | 7.5 | 7 | Revise |
 | [2 · The captain’s part](#settlement-round-2) | 9 | 8 | 8 | Revise |
-| [3 · After the count](#settlement-round-3) | Pending | Pending | Pending | In review |
+| [3 · After the count](#settlement-round-3) | 9 | 9 | 9 | Approved |
 
 ### Settlement round 1
 
@@ -689,3 +688,11 @@ The panel found no redundant test to remove. The runner regression can cover the
 | ![The English return and the port is safe from a new blockade until March 1695.](sable-cove/r3-restored.webp) | ![Pym acknowledges the passage money and the patrol panel shows the actual level of protection.](sable-cove/r3-home.webp) |
 
 **Verification.** With #304, #307 and #308 integrated, `make`, the focused checks and `make test` passed. The full suite recorded 1,013 top-level passes and 12 skips. The desktop replay produced 18 frames. The runner regression now sells six crates, buys three back and reloads with three ashore. That earned +12 and one service credit. Buying all six back led to surrender without credit. Separate scripted checks covered a visit after reload without the patrol, reconquest dialogue, a patrol leaving with a seizure, the ledger and prisoner list priority. A human playtest is still outstanding.
+
+**The council approved this build.** All three reviewers independently read the code and 18 captures. They disagreed about the best order for the same ship.
+
+- **Astra · 9/10.** Sell the cargo and buy back one crate after the count. Buying before selling could still change the runner’s credit. A customs warning could hide the cost to the guns.
+- **Opus story · 9/10.** Pay for inspections to keep all 108 rounds. Pym now remembers who saved him. A brig leaving its station early could still erase a runner’s credit.
+- **Opus interaction · 9/10.** Sell and buy back ammunition after the count. Explain when the brig can return and start a fresh count. A clearer difference between the two flags at sea could help in future.
+
+No reviewer recommended removing a test. They distinguished the supplied scripted evidence from a human playtest.
