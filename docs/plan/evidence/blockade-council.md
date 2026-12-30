@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+**[Taking the brig on defence](#taking-the-brig-on-defence)** · When their captain falls on your deck, you can take the brig or cast off.
+
 **[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-5).
 
 **[After the crossing](#after-the-crossing)** · Cordelia can deliver while you’re still fighting. Break away, stay for the fight or board a brig carrying stolen cargo.
@@ -1076,3 +1078,20 @@ Opus also compared three opening courses. I repeated each course over 40 seeds, 
 **Next playtest.** Can a captain spot the short interception window at the headland without a hint? When the brig draws away, does “Fighting you” still describe what the captain sees? If the Dutch seize the cargo at the shoal or headland, is the chase worth pursuing?
 
 Opus also flagged square edges on the overview coast and the retreat report saying the brig holds the passage even when Cordelia is close to port. An early departure leaves her eventual fate unknown.
+
+## Taking the brig on defence
+
+The owner beat the brig’s boarding party and its captain, then found both ships fighting again at sea. The first hooks decide which ship is defending, even when both captains give the order to board. Previously, every successful defence released the hooks. Defeating the enemy captain now leaves the planks in place for one last order.
+
+| Before | After |
+| --- | --- |
+| ![The captain falls. The crew cuts the hooks and the only order returns to the duel.](blockade/escort-boarding/before-won.webp) | ![The brig has full hull and sails. The player can take the brig or cast off.](blockade/escort-boarding/won.webp) |
+| ![The sloop is low on resolve. The crew asks whether to surrender immediately after winning on deck.](blockade/escort-boarding/before-taken.webp) | ![The player takes the brig. The battle ends with Cordelia’s delivery of 13 crates intact.](blockade/escort-boarding/taken.webp) |
+
+**Desktop replay.** In the opening roadstead of `make play-escort`, the pilot clicked the brig after 11 seconds and held fire. Cordelia delivered 13 crates. When the Dutch gathered at the rail, the pilot pressed **B**. The Dutch hooked on first. Six hands helped the captain defend against eight boarders. After five parries and 18 seconds, Bess Flint fell. Three of our hands and seven of hers were wounded.
+
+**Enter** takes the brig and ends the battle. **X** releases the hooks and returns to the paused fight. If the attacking captain is still standing when the minute runs out, the boarders withdraw with their ship.
+
+The [escort replay](../../../internal/game/escort_test.go) checks the mouse and keyboard orders, a single delivery and the capture on replay. The [voyage test](../../../internal/game/raid_test.go) also verifies that a captured pirate ship gets a prize crew. The escort trial still resets on retry and adds nothing to a saved fleet.
+
+**Verification.** All 42 focused tests passed. `make` and `make test` passed with 1,092 tests passing and 15 skipped. The screenshots use the same scripted approach and deck fight before and after the change.

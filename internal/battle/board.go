@@ -228,7 +228,8 @@ func (f *Fight) DeckParties() (p DeckParties) {
 // DeckResult replaces the automatic exchanges in the naval replay. The
 // naval clock waits on the action, after the last cannonball has landed.
 type DeckResult struct {
-	Played, Captured, Cut bool
+	Played, Captured, Cut bool   // Captured means the attackers took the deck.
+	CounterCapture        bool   // The defenders crossed back and took the attacking ship.
 	Wounded               [2]int // indexed by naval side, regardless of who attacked
 }
 
@@ -254,10 +255,14 @@ func (f *Fight) finishDeck(d DeckResult) {
 			s.muster(false)
 		}
 	}
-	if d.Captured && !d.Cut {
+	if (d.Captured || d.CounterCapture) && !d.Cut {
+		captor := by
+		if d.CounterCapture {
+			captor = by.other()
+		}
 		f.grapple.on = false
-		f.ships[by.other()].outcome = Captured
-		f.note(Capture, by)
+		f.ships[captor.other()].outcome = Captured
+		f.note(Capture, captor)
 	} else {
 		s := &f.ships[by]
 		s.r = max(1, s.r-cutCost)

@@ -337,7 +337,10 @@ against a ship you choose. Nothing in it is saved.
   If you attacked, **X** cuts you free for 10 resolve. Cut before anyone
   crosses to spare your leader the injury.
 * If she sends a party, red water shows beside her. Turn away and
-  she can't hook on.
+  she can't hook on. If her hooks catch first, you defend your flag.
+  Beat her captain on deck and press **Enter** to take her ship or
+  **X** to cast off and keep fighting at sea. If you hold out until
+  time runs out, the boarders withdraw with their ship.
 * She gives up when her resolve runs out. So does your crew. **Y** surrenders
   your ship.
 * Two of the six starts are among islands. Land stops shot and hides ships.

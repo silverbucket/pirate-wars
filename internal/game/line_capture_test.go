@@ -55,6 +55,15 @@ func lineShots(dir string) []shotSpec {
 				press(gs, "Space")
 			}
 			switch order {
+			case "hooks", "hooks-won", "hooks-taken":
+				meetBoarders(gs)
+				if order != "hooks" {
+					fightEscortDeck(gs, 61)
+					if order == "hooks-taken" {
+						press(gs, "Enter")
+					}
+				}
+				return
 			case "shoal-wide":
 				sailEscort(gs, 1)
 				press(gs, "P", "V")
@@ -120,6 +129,7 @@ func lineShots(dir string) []shotSpec {
 			}
 			if order == "recover" {
 				fightEscortDeck(gs, 61)
+				press(gs, "Enter")
 			}
 			if order == "overview" || order == "point-wide" {
 				press(gs, "P", "V")
@@ -172,6 +182,9 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-escort-deck-fight", setup: escort(270, "deck-fight")},
 		{name: "wp-8-escort-deck", setup: escort(270, "pursue")},
 		{name: "wp-8-escort-recover", setup: escort(270, "recover")},
+		{name: "wp-8-escort-hooks", setup: escort(600, "hooks")},
+		{name: "wp-8-escort-hooks-won", setup: escort(600, "hooks-won")},
+		{name: "wp-8-escort-hooks-taken", setup: escort(600, "hooks-taken")},
 		{name: "wp-8-escort-away", setup: escort(350, "")},
 		{name: "wp-8-escort-cover", setup: escort(600, "close")},
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},

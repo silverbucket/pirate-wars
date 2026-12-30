@@ -2,6 +2,7 @@ package game
 
 import (
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -228,6 +229,21 @@ func chasePrize(gs *GameState) {
 	press(gs, "D", "D", "B")
 }
 
+// On this pass the brig throws her hooks first, even if we order
+// our own boarders to the rail as soon as we see hers.
+func meetBoarders(gs *GameState) {
+	sailEscort(gs, 44)
+	closeOnBrig(gs)
+	d := gs.duel
+	for gs.duel == d && !d.now.Foe.Boarding && !d.fight.Done() && !d.paused && d.now.Step < 600 {
+		sailEscort(gs, d.now.Step+1)
+	}
+	if gs.duel == d && d.now.Foe.Boarding {
+		press(gs, "B")
+		sailEscort(gs, 600)
+	}
+}
+
 // Cross the left plank, close with the captain and parry incoming blows.
 func fightEscortDeck(gs *GameState, seconds float64) {
 	press(gs, "Enter")
@@ -250,7 +266,6 @@ func fightEscortDeck(gs *GameState, seconds float64) {
 	}
 	if b.state == brawlEnding {
 		runDuel(gs, 6)
-		press(gs, "Enter")
 	}
 }
 
@@ -272,11 +287,58 @@ func TestEscortRecoverShipment(t *testing.T) {
 		t.Fatal("the prize crew escaped before we could board", d.now.Step, d.now.Range, d.now.You.Ordered)
 	}
 	fightEscortDeck(gs, mutiny.RaidLimit+1)
+	press(gs, "Enter")
 	if gs.duel != d || !d.fight.Done() || d.fight.Result().Ships[rules.B].Outcome != rules.Captured || d.escort.recovered != 13 || gs.navy.Line.Seized != 0 || gs.hold.Cargo.Amount(good) != before+13 {
 		t.Fatal("capturing the brig did not transfer the seized shipment", d.escortReport())
 	}
 	if d.escort.unloaded != 0 || port.Market().Stock(good) != stock || !strings.Contains(d.escortReport().detail, "received none") {
 		t.Fatal("recovery counted as a delivery")
+	}
+}
+
+func TestEscortDefendAndTakeBrig(t *testing.T) {
+	for _, take := range []bool{true, false} {
+		gs := atFlank(t)
+		if err := gs.beginEscort(); err != nil {
+			t.Fatal(err)
+		}
+		d, port, good := gs.duel, gs.linePort(), gs.navy.Line.Good
+		before := port.Market().Stock(good)
+		press(gs, "Space")
+		meetBoarders(gs)
+		if gs.brawl == nil || !gs.brawl.raid.Setup.Defend || !d.now.You.Boarding || d.escort.unloaded != 13 {
+			t.Fatal("expected the brig to hook us first after delivery")
+		}
+		fightEscortDeck(gs, mutiny.RaidLimit+1)
+		press(gs, "Space", "Escape")
+		if gs.brawl == nil || !gs.brawl.raid.canTakeShip() || d.fight.Done() {
+			t.Fatal("the captain must choose while the ships are still hooked")
+		}
+		gs.refreshActionBar()
+		checkDuelButtons(t, gs)
+		if take {
+			gs.tap(530, 760)
+		} else {
+			press(gs, "X")
+		}
+		if gs.duel != d || d.now.Grapple.On || port.Market().Stock(good) != before+13 {
+			t.Fatal("the order should release the hooks and preserve the original delivery")
+		}
+		if !take {
+			if d.fight.Done() || !d.paused || d.now.Foe.Rebuff == 0 {
+				t.Fatal("casting off should leave the ships free to fight")
+			}
+			continue
+		}
+		press(gs, "Space")
+		result := d.fight.Result()
+		if !d.fight.Done() || d.asking || result.Cause != rules.Boarded || result.Ships[rules.B].Outcome != rules.Captured || result.Ships[rules.A].Outcome != rules.Afloat {
+			t.Fatal("the defender should have the brig", result)
+		}
+		replayed, _, err := rules.Replay(d.fight.Record())
+		if err != nil || !reflect.DeepEqual(replayed.Result(), result) {
+			t.Fatal("replay lost the defender's capture", err)
+		}
 	}
 }
 
