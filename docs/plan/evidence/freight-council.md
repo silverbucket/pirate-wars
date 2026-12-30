@@ -2,10 +2,10 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
-| --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
 
 ## Round 1 · The original voyage
 
@@ -180,3 +180,45 @@ The test gave the navigator one point of experience on chart 5 and bought both l
 Using the crew’s direct orders alone earned 937g across 40 legs on the trial chart. The same forecasts with both options enabled earned 774g across 42 legs. Opus found other charts where mixed loads did better. The routes diverge, so a captain should weigh each detour on its own merits. The matched voyage still earned 30g more with the larger hold.
 
 The build, full suite, twelve new careers and five trading strategies passed. Separate checks covered a patrol seizure, a relief donation, a cancelled order restored from a short hold and a sale of fifteen barrels. Of the 52g paid for those barrels, the first fourteen accounted for 50g on the market’s price curve. Only that 50g went into the voyage profit calculation.
+
+**Astra · 9/10.** Astra would ship the brig. The hold earned its keep on the same crossing. Astra spotted a competing tavern offer that hid the cash order, an extra stolen barrel that cancelled a lawful delivery and a missed opportunity to recommend another cargo.
+
+**Opus · 8.5/10.** Opus found a better cargo in 12 of 15 close decisions while deliberately taking every mixed offer on twelve charts. The crew had stopped mentioning it. Opus also wanted the crew to name what remained after a loss. Both reviewers would take timber at Tern Haven, cash at Silver Sound and both loads at Greenhook.
+
+## Round 6 · What could we carry instead?
+
+On chart 1 in the build at `1d31f9af`, we reached Saint Orla with a rival already heading to Rose Cay. A month ago the buyer there offered 67g for our medicine. Saint Orla offers 39g now. The extra 40 days at sea would leave us just 5g ahead if the old price held.
+
+### Before
+
+The crew left both choices open. They knew about a quicker voyage to Port Ember and never mentioned it.
+
+![Saint Orla before the change. The crew asks about 5g for 40 days.](freight-council/r5-freight-extra-orla.webp)
+
+### After
+
+The crew now tells us what we could do with the cash. Five bales of indigo cost 62g and could earn 34g in 11 days at Port Ember. The captain still has both orders. The crew favours selling here when a replacement cargo leads by more than 20% in forecast earnings per day.
+
+![Saint Orla after the change. The crew recommends selling the medicine for 39g.](freight-council/r6-freight-extra-orla.webp)
+
+![The market quotes 62g for the five bales.](freight-council/r6-freight-extra-indigo.webp)
+
+We took the 39g with **C**, opened the market with **M**, selected indigo and pressed **1**, **→** four times and **B**. The merchant charged exactly 62g. We reached Port Ember in 84 ticks, about eleven days. The price had improved. The merchant paid 135g for all five bales, a gain of 73g before upkeep. This separate chart came from a scripted career. The standard trial still opens at Tern Haven.
+
+At Silver Sound the crew found no better cargo. The risk of waiting 47 days for another 4g is still the captain’s call.
+
+![Neither choice is highlighted at Silver Sound.](freight-council/r6-freight-5-onward.webp)
+
+### Three ways a voyage can change
+
+For a staged diversion at Cape Finch we gave the captain a closed destination and a competing tavern offer. The quay keeps the 84g cash order available and warns that taking it ends the tavern’s 33g offer for three barrels. Pressing **N** leaves the ship in port. Pressing **C** completes the sale.
+
+![The captain can take the local bid or hear the stranger out.](freight-council/r6-freight-extra-conflict.webp)
+
+Salvaging one stolen barrel no longer cancels an order for fourteen lawful barrels. We reopened the voyage with the order intact. A sale at Silver Sound paid for fourteen barrels and left the stolen one aboard.
+
+After the pirate took the rum, the crew named the eleven bundles of timber that survived. We saw the same explanation after reloading at sea. The captain’s log keeps it after leaving port.
+
+![Silver Sound after paying the toll with rum.](freight-council/r6-freight-extra-cancelled.webp)
+
+The build, full suite, five long voyages, twelve new careers and 21 desktop captures passed. The twelve-chart trial now fails if no paired trip uses the extra space. The double-click check runs once. We kept the restricted brig in the optional long trial to separate hold capacity from hull speed.
