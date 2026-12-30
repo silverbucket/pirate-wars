@@ -491,7 +491,7 @@ func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
 	defer gs.callSloop()
 	facing := func(deg float64) common.Facing { return common.Facing(int(math.Round(deg/45)) % 8) }
 	// An anchored flagship keeps her rendezvous with the trading boat.
-	if !gs.onRun() {
+	if !gs.boatAway() {
 		gs.player.SetPos(place(gs.player.GetID(), gs.player.GetPos(), you.Position))
 	}
 	gs.player.SetHeading(facing(you.Heading))

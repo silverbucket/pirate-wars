@@ -65,7 +65,7 @@ func TestHarbourTrade(t *testing.T) {
 				t.Fatalf("direct trade failed, view %d", ViewType)
 			}
 			press(g, "Down", "Right", "Right", "Right", "Right", "V")
-			if g.hold.Cargo.Total() != 5 || g.hold.Gold <= 50 || g.onRun() {
+			if g.hold.Cargo.Total() != 5 || g.hold.Gold <= 50 || g.boatAway() {
 				t.Fatal("no direct sale")
 			}
 			continue
@@ -81,12 +81,12 @@ func TestHarbourTrade(t *testing.T) {
 		}
 		checkChoiceLayout(t, g, g.offshoreScreen())
 		press(g, "Tab", "Tab", "Up", "Right", "Left", "Enter")
-		if !g.onRun() || g.prizes[0].Hands != 8 || g.prizes[0].goods() != 5 || g.hold.Cargo.Total() != 5 || g.hold.Gold != gold {
+		if !g.boatAway() || g.prizes[0].Hands != 8 || g.prizes[0].goods() != 5 || g.hold.Cargo.Total() != 5 || g.hold.Gold != gold {
 			t.Fatalf("launch %v %v %v", g.crossing, g.prizes, ViewType)
 		}
 		t.Log("started", g.prizes[0].Route)
 		for _, returning := range []bool{false, true} {
-			if g.alongside(g.prizes[0]) || g.onRun() && g.crossing.Returning != returning {
+			if g.alongside(g.prizes[0]) || g.boatAway() && g.crossing.Returning != returning {
 				t.Fatal("wrong leg")
 			}
 			if !returning && p.Market().Stock(economy.GoodPowder) != stock {
@@ -104,7 +104,7 @@ func TestHarbourTrade(t *testing.T) {
 			}
 			g.paused = false
 			p = g.towns.GetByID(p.GetID())
-			for i := 0; i < 120 && g.onRun() && g.crossing.Returning == returning; i++ {
+			for i := 0; i < 120 && g.boatAway() && g.crossing.Returning == returning; i++ {
 				g.player.SetSail(sailing.SailFull)
 				sailTick(g)
 				if g.player.GetPos() != start {
@@ -113,20 +113,20 @@ func TestHarbourTrade(t *testing.T) {
 			}
 			t.Log(g.clock.CurrentTick(), g.hold.Gold, g.crossing, g.prizes[0].Position, ViewType)
 		}
-		if g.onRun() || !g.alongside(g.prizes[0]) || g.prizes[0].goods() != 0 || g.company.prizeHands != 24 {
+		if g.boatAway() || !g.alongside(g.prizes[0]) || g.prizes[0].goods() != 0 || g.company.prizeHands != 24 {
 			t.Fatal("did not return")
 		}
 		press(g, "Enter", "B", "Enter")
-		if !g.onRun() || !g.crossing.Buy {
+		if !g.boatAway() || !g.crossing.Buy {
 			t.Fatal("no purchase")
 		}
 		for range 120 {
 			sailTick(g)
-			if !g.onRun() {
+			if !g.boatAway() {
 				break
 			}
 		}
-		if g.hold.Cargo.Amount(economy.GoodCloth) != 5 || g.onRun() {
+		if g.hold.Cargo.Amount(economy.GoodCloth) != 5 || g.boatAway() {
 			t.Fatal("did not bring cloth aboard")
 		}
 	}
@@ -181,7 +181,7 @@ func TestHarbourInterrupted(t *testing.T) {
 	p := g.offshorePort()
 	gold, stock := g.hold.Gold, p.Market().Stock(economy.GoodPowder)
 	press(g, "Enter", "Tab", "Enter")
-	if !g.onRun() || g.crossing.Boat != g.prizes[1].ID {
+	if !g.boatAway() || g.crossing.Boat != g.prizes[1].ID {
 		t.Fatal("the selected brig did not sail")
 	}
 	for _, damage := range []func(voyageSave){
@@ -199,11 +199,11 @@ func TestHarbourInterrupted(t *testing.T) {
 	g.changeStanding(p.GetFlag(), -100)
 	for range 120 {
 		sailTick(g)
-		if !g.onRun() {
+		if !g.boatAway() {
 			break
 		}
 	}
-	if g.onRun() || g.hold.Gold != gold || g.hold.Cargo.Amount(economy.GoodPowder) != 10 || p.Market().Stock(economy.GoodPowder) != stock {
+	if g.boatAway() || g.hold.Gold != gold || g.hold.Cargo.Amount(economy.GoodPowder) != 10 || p.Market().Stock(economy.GoodPowder) != stock {
 		t.Fatal("a closed port must send the goods back")
 	}
 }
@@ -274,7 +274,7 @@ func TestAnchorageFreight(t *testing.T) {
 		reloaded := false
 		for range 120 {
 			sailTick(g)
-			if !g.onRun() {
+			if !g.boatAway() {
 				break
 			}
 			if !reloaded && g.crossing.Returning {
@@ -284,13 +284,13 @@ func TestAnchorageFreight(t *testing.T) {
 				}
 			}
 		}
-		if !reloaded || g.onRun() || g.hold.Cargo != after || g.hold.Gold != gold {
+		if !reloaded || g.boatAway() || g.hold.Cargo != after || g.hold.Gold != gold {
 			t.Fatal("order did not arrive as quoted", g.hold, after, gold)
 		}
 		g.hold.Cargo.Remove(other, 21)
 		g.hold.Cargo.Add(good, 9)
 		press(g, "Enter", fmt.Sprint(int(good)+1), "A", "Enter")
-		if !g.onRun() || g.crossing.Buy || g.prizes[0].Cargo[good] != 10 || g.hold.Cargo.Amount(good) != 7 {
+		if !g.boatAway() || g.crossing.Buy || g.prizes[0].Cargo[good] != 10 || g.hold.Cargo.Amount(good) != 7 {
 			t.Fatal("sale exceeded the sloop's hold", g.crossing)
 		}
 		if _, err := g.snapshot().restore(g.logger); err != nil {
@@ -343,11 +343,11 @@ func TestAnchorageProvisionOrder(t *testing.T) {
 	press(g, "Enter")
 	for range 120 {
 		sailTick(g)
-		if !g.onRun() {
+		if !g.boatAway() {
 			break
 		}
 	}
-	if g.onRun() || g.mealsLeft() != 1 || g.hold.Cargo.Amount(economy.GoodProvisions) != 2 || g.hold.Gold >= before.Gold {
+	if g.boatAway() || g.mealsLeft() != 1 || g.hold.Cargo.Amount(economy.GoodProvisions) != 2 || g.hold.Gold >= before.Gold {
 		t.Fatal("the food did not come aboard", g.hold)
 	}
 }
@@ -363,7 +363,7 @@ func TestAnchorageWithoutBoat(t *testing.T) {
 	}
 	checkChoiceLayout(t, g, g.offshoreScreen())
 	press(g, "Enter", "M")
-	if ViewType != world.ViewTypeMainMap || g.markedLead.TownID != port.GetID() || g.onRun() {
+	if ViewType != world.ViewTypeMainMap || g.markedLead.TownID != port.GetID() || g.boatAway() {
 		t.Fatal("could not mark the quay")
 	}
 }
@@ -398,16 +398,16 @@ func TestAnchorageMixedLoad(t *testing.T) {
 			t.Fatalf("bad preview %+v", g.orderBoat)
 		}
 		press(g, "Enter")
-		if !g.onRun() || g.crossing.Load != want || g.crossing.Buy != buy {
+		if !g.boatAway() || g.crossing.Load != want || g.crossing.Buy != buy {
 			t.Fatal("boat failed to launch")
 		}
 		for range 120 {
 			sailTick(g)
-			if !g.onRun() {
+			if !g.boatAway() {
 				break
 			}
 		}
-		if g.onRun() || g.prizes[0].goods() != 0 || (buy && g.hold.Gold >= gold) || (!buy && g.hold.Gold <= gold) {
+		if g.boatAway() || g.prizes[0].goods() != 0 || (buy && g.hold.Gold >= gold) || (!buy && g.hold.Gold <= gold) {
 			t.Fatal("trade did not settle")
 		}
 		if buy && g.careerProgress() != 0 || !buy && (g.careerProgress() != 1 || g.progress.SalePorts[0] != p.GetID()) {

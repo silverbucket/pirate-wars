@@ -44,7 +44,7 @@ func (r *shoreRun) clone() *shoreRun {
 	return &copy
 }
 
-func (gs *GameState) onRun() bool { return gs.crossing != nil }
+func (gs *GameState) boatAway() bool { return gs.crossing != nil }
 
 func (gs *GameState) validRun() bool {
 	r := gs.crossing
@@ -303,6 +303,8 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 				if n > 0 {
 					good := economy.Good(i)
 					gross := sloopSale(port.Market(), gs.economyCfg, good, n)
+					// Boats may only carry lawful cargo to the counter.
+					gs.siegeTrade(p.Port, good, n)
 					r.Gold += gs.completeSale(p.Port, good, n, gross)
 				}
 			}

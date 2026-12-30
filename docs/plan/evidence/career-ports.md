@@ -47,7 +47,7 @@ The build, full test suite, targeted checks and 40-chart comparison passed on ma
 ```sh
 make
 make test
-timeout 240 go test -count=1 -run 'Test(Anchorage|Harbour|TradeScenes|Quay|OldLantern|Prize|Campaign|Market|Merchant|PortButtons|Line)' ./internal/game
+timeout 240 go test -count=1 -run 'Test(Anchorage|Harbour|TradeScenes|Quay|OldLantern|Prize|Campaign|Market|Merchant|PortButtons|Line|Hunt|News)' ./internal/game
 PORT_TRIAL=1 timeout 1100 go test -timeout 18m ./internal/game -run '^TestPortTradeTrial$' -v -count=1
 ```
 
@@ -58,6 +58,7 @@ The mixed shipment test buys and sells five timber and seven medicine in a sloop
 * Shared code touched for this change includes voyage creation and persistence, port entry, the helm and lookout, course planning, fleet orders and rescue. The crossing exists only while a boat is away.
 * Keep the same town through surrender. The regional import and export fund development. Secondary goods affect prices and buyer reports. Keep `Report.Facilities` beside `FullMarket`.
 * `calendarAndMarkets` calls `SettleMonth` after surrender and before treaty talks. `campaignOrder` reads `WarState`. No additional war clock is needed.
+* The Coral Gate dispatch and buyer estimates use the current treaty to project the last reported stock. At Coral Gate, 24 crates leave ten after the peacetime draw or three during war. I replayed both wartime outcomes on desktop. Lark landed three crates and the fort held with six. When Crane took one, the fort fell with five. Selling two stolen crates counted both imports once and earned no commendation.
 * With [live blockades](wp-8-patrol.md), both the counter and the boat record imports when goods land. The five barrels sold at Moon Key took its import count from zero to five. The personal relief award still requires the captain to run the blockade and sell at the dock. In the Santa Luz check the crew reported +12 Spanish standing beside the ammunition order while the merchant confirmed the warehouse delivery. A patrol search or chase keeps the helm available until the captain decides how to respond.
 * The trading boat is a real crewed fleet ship. Each trip buys or sells clean goods at landfall. Loading by hand costs a quarter day per five items or part thereof. Independent merchants and patrols retain their existing navigation. The brig still uses a larger rendering of the sloop painting.
 * Next, use the live patrol and carrier records to compare the price after an interception. Show a dated report naming the ship and let the captain pick another buyer. Coordinate the route with CF-4. Revisit the balance if the last delivery no longer changes the town, stock or price, or if a round trip can manufacture progress.

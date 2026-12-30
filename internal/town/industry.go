@@ -47,11 +47,9 @@ func (t *Town) monthlyChange(cfg economy.Config, campaign bool) (made, used int)
 	return min(turnover, max(0, capacity-t.market.Stock(industry.Product))), min(t.Demand(campaign), t.market.Stock(industry.Demand))
 }
 
-func (t *Town) AdvanceMarket(cfg economy.Config) {
-	t.advanceMarket(cfg, false)
-}
-
-func (t *Town) advanceMarket(cfg economy.Config, campaign bool) {
+// AdvanceMarket applies the same draw to live markets and reported stock.
+// Forecasts without treaty information assume ordinary demand.
+func (t *Town) AdvanceMarket(cfg economy.Config, campaign bool) {
 	industry := t.Industry()
 	made, used := t.monthlyChange(cfg, campaign)
 	t.market.AddStock(industry.Product, made)
@@ -62,6 +60,6 @@ func (t *Town) advanceMarket(cfg economy.Config, campaign bool) {
 
 func (ts *Towns) AdvanceMarkets(cfg economy.Config) {
 	for i := range ts.list {
-		ts.list[i].AdvanceMarket(cfg)
+		ts.list[i].AdvanceMarket(cfg, false)
 	}
 }

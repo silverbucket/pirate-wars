@@ -128,7 +128,7 @@ func (gs *GameState) finishRescue() {
 		gs.debt.Owed = min(120, gs.debt.Owed+60)
 	}
 
-	if gs.onRun() {
+	if gs.boatAway() {
 		// With the flagship gone, the trading boat stays in port with
 		// whatever she was carrying when the captain went overboard.
 		p := gs.prizeByID(gs.crossing.Boat)

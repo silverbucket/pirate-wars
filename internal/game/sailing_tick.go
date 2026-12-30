@@ -146,7 +146,7 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 
 // resolvePlayerMovement accumulates speed and steps the player one cell when due.
 func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
-	if m.onRun() {
+	if m.boatAway() {
 		m.takeHelm()
 		m.player.SetSail(sailing.SailFurled)
 		m.player.SetLastSpeed(0)
@@ -348,7 +348,7 @@ func (m *GameState) cycleHail(step int) {
 
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.
 func setPlayerSail(m *GameState, sail sailing.SailSetting) {
-	if m.onRun() {
+	if m.boatAway() {
 		m.setNotice("Wait for the trading boat to return.")
 		return
 	}

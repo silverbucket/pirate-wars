@@ -123,7 +123,7 @@ func offshorePanel() image.Rectangle {
 
 func (gs *GameState) drawOffshore(dst *ebiten.Image) {
 	var title, line string
-	if gs.onRun() {
+	if gs.boatAway() {
 		r := gs.crossing
 		p := gs.prizeByID(r.Boat)
 		title = p.Name + " is sailing to " + gs.towns.GetByID(p.Port).GetName() + "."

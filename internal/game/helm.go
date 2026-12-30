@@ -212,7 +212,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if gs.course.Waiting > 0 {
 			msg = "Traffic ahead · Waiting for space"
 		}
-		if gs.onRun() {
+		if gs.boatAway() {
 			msg = "You are anchored offshore."
 		}
 		if blocked != "" {

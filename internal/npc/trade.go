@@ -147,7 +147,7 @@ func bestLoad(port, destination *town.Town, bound economy.Manifest, steps int, c
 func profitableLot(port, destination *town.Town, bound economy.Manifest, steps int, cfg economy.Config, preferred economy.Good, excluded economy.Manifest, limit, space, minimum int, goods []economy.Good) load {
 	forecast := *destination
 	for range min(3, steps/forecastLeg) {
-		forecast.AdvanceMarket(cfg)
+		forecast.AdvanceMarket(cfg, false)
 	}
 	var best load
 	for i := range goods {

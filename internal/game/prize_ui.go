@@ -627,7 +627,7 @@ func (gs *GameState) firstReload(id ship.HullID) string {
 
 // shipsLine says what her orders come to.
 func (gs *GameState) shipsLine(p *prizeShip) string {
-	if gs.onRun() && gs.crossing.Boat == p.ID {
+	if gs.boatAway() && gs.crossing.Boat == p.ID {
 		return gs.alongsideReason(p)
 	}
 	switch p.Order {

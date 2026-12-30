@@ -87,7 +87,7 @@ func (t *Town) SettleMonth(cfg economy.Config, campaign bool) {
 	if h.Months == SeasonMonths {
 		h.finishSeason(t.Deep())
 	}
-	t.advanceMarket(cfg, campaign)
+	t.AdvanceMarket(cfg, campaign)
 	h.Opening = t.market.Stock(t.Industry().Demand)
 	h.ExportOpening = t.market.Stock(t.Industry().Product)
 }

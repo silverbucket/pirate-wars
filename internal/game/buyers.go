@@ -207,7 +207,7 @@ func (gs *GameState) drifted(r buyerReport) economy.TownMarket {
 	*port.Market() = r.market
 	month := func(tick int) int { return (tick + economy.TicksPerMonth) / economy.TicksPerMonth }
 	for range month(gs.clock.CurrentTick()) - month(r.word.Tick) {
-		port.AdvanceMarket(gs.economyCfg)
+		port.AdvanceMarket(gs.economyCfg, gs.campaignOrder(&port))
 	}
 	return *port.Market()
 }

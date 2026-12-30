@@ -59,7 +59,7 @@ func (gs *GameState) anchorages() map[common.Coordinates]*town.Town {
 }
 
 func (gs *GameState) offshorePort() *town.Town {
-	if !gs.needsChannel() || gs.onRun() {
+	if !gs.needsChannel() || gs.boatAway() {
 		return nil
 	}
 	// Anchoring furls the sails and locks the helm. Never make that

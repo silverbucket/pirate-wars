@@ -97,7 +97,7 @@ func TestAnchorageQuote(t *testing.T) {
 		t.Fatal("missing reason")
 	}
 	press(g, "Enter")
-	if g.onRun() {
+	if g.boatAway() {
 		t.Fatal("sent a stolen lot")
 	}
 }

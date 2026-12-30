@@ -122,7 +122,7 @@ func (gs *GameState) reportedPowder() (int, string) {
 	*port.Market() = report.Market(gs.economyCfg)
 	for month := report.Tick / economy.TicksPerMonth; month < (gs.siege.Deadline-1)/economy.TicksPerMonth; month++ {
 		before := port.Market().Stock(economy.GoodPowder)
-		port.AdvanceMarket(gs.economyCfg)
+		port.AdvanceMarket(gs.economyCfg, gs.campaignOrder(&port))
 		if before == port.Market().Stock(economy.GoodPowder) {
 			break
 		}

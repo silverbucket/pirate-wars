@@ -199,10 +199,10 @@ func TestHarbourHandling(t *testing.T) {
 					t.Fatal("reload replayed the trade")
 				}
 			}
-			for i := 0; i < 100 && g.onRun(); i++ {
+			for i := 0; i < 100 && g.boatAway(); i++ {
 				sailTick(g)
 			}
-			if g.onRun() {
+			if g.boatAway() {
 				t.Fatal("failed to return")
 			}
 			if q == town.Developed {

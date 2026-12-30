@@ -254,7 +254,7 @@ func (gs *GameState) waterNear(at common.Coordinates, id string) common.Coordina
 
 // alongside is close enough to row between the ships.
 func (gs *GameState) alongside(p *prizeShip) bool {
-	if gs.onRun() && gs.crossing.Boat == p.ID {
+	if gs.boatAway() && gs.crossing.Boat == p.ID {
 		return false
 	}
 	if p.Order == berthed {
@@ -269,7 +269,7 @@ func (gs *GameState) alongsideReason(p *prizeShip) string {
 	switch {
 	case gs.alongside(p):
 		return ""
-	case gs.onRun() && gs.crossing.Boat == p.ID:
+	case gs.boatAway() && gs.crossing.Boat == p.ID:
 		if gs.crossing.Returning {
 			return "She is on her way back."
 		}
@@ -608,7 +608,7 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 }
 
 func (gs *GameState) commandReason(p *prizeShip) string {
-	if gs.onRun() {
+	if gs.boatAway() {
 		return "Wait for the trading boat to return."
 	}
 	c := &gs.company
@@ -746,7 +746,7 @@ func (gs *GameState) closeUp(p *prizeShip, lead, was common.Coordinates) {
 }
 
 func (gs *GameState) sailPrize(p *prizeShip) {
-	if gs.onRun() && gs.crossing.Boat == p.ID && gs.crossing.Handling > 0 {
+	if gs.boatAway() && gs.crossing.Boat == p.ID && gs.crossing.Handling > 0 {
 		gs.crossing.Handling--
 		if gs.crossing.Handling == 0 && len(p.Route) == 0 {
 			gs.unloadBoat(p)
@@ -780,7 +780,7 @@ func (gs *GameState) sailPrize(p *prizeShip) {
 
 // berthPrize brings her in. The yard starts at once and sends you the bill.
 func (gs *GameState) berthPrize(p *prizeShip) {
-	if gs.onRun() && gs.crossing.Boat == p.ID {
+	if gs.boatAway() && gs.crossing.Boat == p.ID {
 		gs.finishLeg(p)
 		return
 	}
