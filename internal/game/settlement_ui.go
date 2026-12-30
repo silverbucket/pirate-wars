@@ -26,6 +26,18 @@ func (gs *GameState) nextCount() string {
 	return dueDate(deadline)
 }
 
+func (gs *GameState) countTerms(p *town.Town) string {
+	l := gs.navy.Line
+	if p.Market().Stock(l.Good) >= reliefLot {
+		return "The fort has enough. Leave it here until " + gs.nextCount() + " and the brig will go home."
+	}
+	when := dueDate(l.Deadline)
+	if gs.clock.CurrentTick() < l.Deadline-reliefWatch {
+		when = gs.nextCount() + " or " + when
+	}
+	return fmt.Sprintf("The brig leaves if we count %s on %s.", storesOf(l.Good, reliefLot), when)
+}
+
 func (gs *GameState) restorationTalks(p *town.Town) bool {
 	return p.GetFlag() != p.FoundingFlag() && gs.latestAccord(p.GetID()).Port != "" &&
 		!gs.protectedQuay(p.GetID()) && !gs.WarState(p.GetFlag()).AtWar
@@ -33,6 +45,14 @@ func (gs *GameState) restorationTalks(p *town.Town) bool {
 
 func (gs *GameState) localTerms() bool {
 	return gs.audience == 0 && (gs.termsAt(gs.dockTown) || gs.restorationTalks(gs.dockTown))
+}
+
+// A standing agreement must not displace live orders on a return visit.
+func (gs *GameState) officeOrders() bool {
+	p := gs.dockTown
+	f := gs.diplomacy.front(p.GetFlag())
+	return gs.commission == p.GetFlag() || gs.bounty.Port == p.GetID() ||
+		f != nil && (f.Roll != "" || f.Mediated || f.Proof || f.Relief || f.Envoy)
 }
 
 func (gs *GameState) quayTerms(s *townStop) bool {
@@ -43,8 +63,10 @@ func (gs *GameState) quayTerms(s *townStop) bool {
 	case gs.termsAt(p):
 		l := gs.navy.Line
 		s.title = "A brig off the point"
-		s.story = fmt.Sprintf("The %s demand the port. Keep %s here by %s or negotiate with the collector.", gs.navy.flag, storesOf(l.Good, reliefLot), dueDate(l.Deadline))
-		s.detail = fmt.Sprintf("The market has %d. We have %d aboard. The next count is on %s.", p.Market().Stock(l.Good), gs.hold.Cargo.Amount(l.Good), gs.nextCount())
+		s.story = "The " + gs.navy.flag + " demand the port. " + gs.countTerms(p)
+		s.detail = fmt.Sprintf("The market has %d. We have %d aboard. Hear the collector’s terms.", p.Market().Stock(l.Good), gs.hold.Cargo.Amount(l.Good))
+	case gs.officeOrders() && !gs.restorationTalks(p):
+		return false
 	case gs.jointCustoms(id):
 		s.title = "Two seals on every crate"
 		s.story = "Our flag still flies. Both crews inspect cargo on the quay. No one will buy smuggled goods here."
@@ -73,12 +95,26 @@ func (gs *GameState) quayTerms(s *townStop) bool {
 func (gs *GameState) settlementSpeech() audienceSpeech {
 	p := gs.dockTown
 	if gs.restorationTalks(p) {
-		return audienceSpeech{"The keys to the fort", "My men have waited two years to see their families. Pay their passage and I’ll hand the keys back to the " + p.FoundingFlag() + " today.",
+		var since int
+		for _, a := range slices.Backward(gs.accords) {
+			if a.Port == p.GetID() && a.Kind == surrender {
+				since = a.Tick
+				break
+			}
+		}
+		return audienceSpeech{"The keys to the fort", "My men have been here since " + careerDate(since).MonthYear() + ". Pay their passage and I’ll hand the keys back to the " + p.FoundingFlag() + " today.",
 			fmt.Sprintf("Your %s standing is %+d. It will decide entry and protection. The port gets two years free of blockades.", p.FoundingFlag(), gs.standing(p.FoundingFlag()).Score), shipIcon}
 	}
-	l := gs.navy.Line
-	return audienceSpeech{"Hold the quay", fmt.Sprintf("The %s brig wants our keys. We need %s by %s or I must hand them over.", gs.navy.flag, storesOf(l.Good, reliefLot), dueDate(l.Deadline)),
-		fmt.Sprintf("Keep the goods here for the count on %s or draw the brig away. If the port falls, your %s standing of %+d will apply.", gs.nextCount(), gs.navy.flag, gs.standing(gs.navy.flag).Score), anchorIcon}
+	if p.Market().Stock(gs.navy.Line.Good) >= reliefLot {
+		words := "The stores are full, Captain."
+		if gs.suppliedFort() {
+			words = "Thank you, Captain. Your shipment is ashore."
+		}
+		return audienceSpeech{"Ready for the count", words + " Leave the supplies here until " + gs.nextCount() + " and the brig will sail home.",
+			"You can sail now. Buying the supplies back could leave the fort short.", anchorIcon}
+	}
+	return audienceSpeech{"Hold the quay", gs.countTerms(p) + " Their captain will also settle for inspectors on our quay.",
+		fmt.Sprintf("Draw the brig away to stop the count. If we surrender, your %s standing of %+d will apply.", gs.navy.flag, gs.standing(gs.navy.flag).Score), anchorIcon}
 }
 
 func (gs *GameState) termsRefusal(kind string) string {
@@ -98,8 +134,11 @@ func (gs *GameState) termsRefusal(kind string) string {
 		}
 		return gs.purchaseReason(passageMoney)
 	}
-	if gs.portScore(p) < envoyTrust || gs.standing(gs.navy.flag).Score <= hostileScore {
-		return "You need +10 standing here and permission to enter the other side’s ports."
+	if score := gs.portScore(p); score < envoyTrust {
+		return fmt.Sprintf("You need +10 standing here. You have %+d.", score)
+	}
+	if score := gs.standing(gs.navy.flag).Score; score <= hostileScore {
+		return fmt.Sprintf("The %s bar you at %+d. Raise your standing above %d.", gs.navy.flag, score, hostileScore)
 	}
 	if p.Market().Stock(gs.navy.Line.Good) >= reliefLot {
 		return "The stores are full enough. Keep them here until the count."
@@ -123,11 +162,11 @@ func (gs *GameState) signTerms(kind string) {
 func (gs *GameState) settlementReplies() []button {
 	p := gs.dockTown
 	var replies []button
-	if gs.termsAt(p) {
+	if gs.termsAt(p) && p.Market().Stock(gs.navy.Line.Good) < reliefLot {
 		g := gs.navy.Line.Good
-		missing := max(0, reliefLot-p.Market().Stock(g))
+		missing := reliefLot - p.Market().Stock(g)
 		replies = append(replies, button{label: "Market", displayLabel: "Take me to the market.", icon: cargoIcon(g), enabled: true,
-			hint: fmt.Sprintf("We have %s aboard. The fort needs %d more.", storesOf(g, gs.hold.Cargo.Amount(g)), missing),
+			hint: fmt.Sprintf("We have %s aboard. The fort is short by %d.", storesOf(g, gs.hold.Cargo.Amount(g)), missing),
 			action: func() {
 				gs.openDockPage(dockPageMerchant)
 				gs.chooseGoods(slices.Index(economy.AllGoods[:], g))
@@ -136,7 +175,7 @@ func (gs *GameState) settlementReplies() []button {
 	}
 	kind := inspections
 	label := fmt.Sprintf("Pay %dg for joint inspections.", inspectionBond)
-	hint := "The brig leaves. For one year customs checks stolen goods and the tavern buyer stays away."
+	hint := "We get a year free of blockades. Customs checks stolen goods and the tavern buyer stays away."
 	if gs.restorationTalks(p) {
 		kind = restitution
 		label = fmt.Sprintf("Pay %dg to restore the %s flag.", passageMoney, p.FoundingFlag())

@@ -170,7 +170,7 @@ func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
 		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
 		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
-		l.Carried >= 0 && l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot) &&
+		l.Carried >= 0 && l.Sold >= 0 && l.Sold <= reliefLot && (l.Rewarded == (l.Sold == reliefLot) || l.Deadline > 0 && !l.Rewarded) &&
 		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
 }
 
@@ -441,7 +441,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		msg := "You got through. Press Enter to dock."
 		if gs.portClosed(p) {
 			msg = "You passed the brig, but the port still bars your ship."
-		} else if !l.Rewarded && l.Carried >= reliefLot-l.Sold {
+		} else if l.Sold < reliefLot && l.Carried >= reliefLot-l.Sold {
 			msg = fmt.Sprintf("You got through. Press Enter to dock and sell %d crates of %s for relief.", reliefLot-l.Sold, l.Good)
 		}
 		if gs.player.MovedThisTick() && gs.shoalAt(at) && gs.player.GetSail() == sailing.SailFull {
@@ -521,10 +521,26 @@ func (gs *GameState) lineSale(good economy.Good, units int) {
 	if l.Rewarded {
 		return
 	}
+	if units < 0 {
+		if l.Deadline > 0 {
+			returned := min(l.Sold, -units)
+			l.Sold -= returned
+			l.Carried += returned
+		}
+		return
+	}
 	landed := min(units, l.Carried, reliefLot-l.Sold)
 	l.Sold += landed
 	l.Carried -= landed
-	if l.Sold != reliefLot {
+	if l.Deadline == 0 {
+		gs.creditRunner(p)
+	}
+}
+
+// During an ultimatum the fort must still have the supplies at the count.
+func (gs *GameState) creditRunner(p *town.Town) {
+	l := &gs.navy.Line
+	if l.Rewarded || l.Sold != reliefLot {
 		return
 	}
 	l.Rewarded = true

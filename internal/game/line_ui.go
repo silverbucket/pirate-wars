@@ -14,7 +14,7 @@ import (
 
 func (gs *GameState) lineWarning(p *town.Town) string {
 	if gs.termsAt(p) {
-		return fmt.Sprintf("Keep %s here by %s or the %s take the port.", storesOf(gs.navy.Line.Good, reliefLot), dueDate(gs.navy.Line.Deadline), gs.navy.flag)
+		return gs.countTerms(p)
 	}
 	if !gs.onStation(p) {
 		return fmt.Sprintf("The %s brig is off station. The channel is open.", gs.navy.flag)
@@ -73,6 +73,9 @@ func (gs *GameState) lineReceipt() string {
 	l := gs.navy.Line
 	if l.Rewarded {
 		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
+	}
+	if l.Sold == reliefLot {
+		return "Leave your shipment here for the count on " + gs.nextCount() + " to earn relief credit."
 	}
 	if l.Carried > 0 {
 		return fmt.Sprintf("Sell %d more units of %s from the crossing to relieve %s.", reliefLot-l.Sold, l.Good, p.GetName())

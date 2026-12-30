@@ -31,7 +31,7 @@ func (gs *GameState) arrivalFocus() dockPage {
 		}
 		return dockPageMerchant
 	}
-	if gs.termsAt(gs.dockTown) || gs.restorationTalks(gs.dockTown) || gs.protectedQuay(gs.dockTown.GetID()) {
+	if gs.termsAt(gs.dockTown) || gs.restorationTalks(gs.dockTown) {
 		return dockPageFlags
 	}
 	if gs.pilotCall.letter {
@@ -47,6 +47,9 @@ func (gs *GameState) arrivalFocus() dockPage {
 	}
 	if gs.job.accepted || gs.courierPaid > 0 {
 		return dockPageMenu
+	}
+	if a := gs.latestAccord(gs.dockTown.GetID()); a.Kind == surrender && gs.clock.CurrentTick() == a.Tick {
+		return dockPageFlags
 	}
 	if f == nil {
 		return dockPageMenu

@@ -153,6 +153,7 @@ func (gs *GameState) buyGoodAtDock(good economy.Good) {
 	before := gs.hold.Gold
 	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
 		gs.siegeTrade(good, -bought)
+		gs.lineSale(good, -bought)
 		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
 	}
 }

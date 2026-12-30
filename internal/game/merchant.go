@@ -43,7 +43,7 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 		if t.Market().Stock(g) >= reliefLot {
 			return "We have enough. Leave it here until " + gs.nextCount() + "."
 		}
-		return fmt.Sprintf("The fort needs %d more by %s.", reliefLot-t.Market().Stock(g), dueDate(gs.navy.Line.Deadline))
+		return fmt.Sprintf("The fort is short by %d for the count on %s.", reliefLot-t.Market().Stock(g), gs.nextCount())
 	}
 	if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" {
 		if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == g {

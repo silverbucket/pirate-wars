@@ -18,6 +18,7 @@ func settlementShots(dir string) []shotSpec {
 		{name: "cf-8-terms", setup: func(gs *GameState) { press(gs, "F") }},
 		{name: "cf-8-market", setup: func(gs *GameState) { press(gs, "Tab", "Enter") }},
 		{name: "cf-8-stock", setup: func(gs *GameState) { press(gs, "V") }},
+		{name: "cf-8-thanks", setup: func(gs *GameState) { press(gs, "Escape", "F") }},
 		{name: "cf-8-held", setup: func(gs *GameState) {
 			press(gs, "Escape", "Escape")
 			for range reliefWatch {
@@ -28,7 +29,8 @@ func settlementShots(dir string) []shotSpec {
 			}
 		}},
 		{name: "cf-8-customs", setup: visit("sable-cove", "Enter", "F", "Tab", "Tab", "Enter")},
-		{name: "cf-8-surrender", setup: func(gs *GameState) {
+		{name: "cf-8-inspectors", setup: func(gs *GameState) { press(gs, "F") }},
+		{name: "cf-8-loss", setup: func(gs *GameState) {
 			visit("sable-cove", "Space")(gs)
 			for range 2 * reliefWatch {
 				if gs.paused {
@@ -36,9 +38,11 @@ func settlementShots(dir string) []shotSpec {
 				}
 				sailTick(gs)
 			}
-			press(gs, "Enter")
 		}},
+		{name: "cf-8-surrender", setup: func(gs *GameState) { press(gs, "Enter") }},
+		{name: "cf-8-governor", setup: func(gs *GameState) { press(gs, "F") }},
 		{name: "cf-8-return", setup: visit("restoration", "Enter", "F")},
 		{name: "cf-8-restored", setup: func(gs *GameState) { press(gs, "Tab", "Enter") }},
+		{name: "cf-8-home", setup: func(gs *GameState) { press(gs, "F") }},
 	}
 }

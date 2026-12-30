@@ -95,7 +95,7 @@ func TestSettlementChoices(t *testing.T) {
 		t.Fatal("missing relief trade", gs.dockPage, gs.merchantQty)
 	}
 	press(gs, "V", "Escape", "F")
-	if gs.hold.Gold <= gold || gs.buttons[1].enabled || gs.dockTown.Market().Stock(economy.GoodPowder) != 3 {
+	if gs.hold.Gold <= gold || gs.buttons[0].label != inspections || gs.buttons[0].enabled || gs.dockTown.Market().Stock(economy.GoodPowder) != 3 {
 		t.Fatal("sale failed")
 	}
 	press(gs, "Escape", "Escape")
@@ -107,6 +107,37 @@ func TestSettlementChoices(t *testing.T) {
 		t.Fatal("supplied quay failed")
 	}
 	reloadBlockade(t, gs)
+}
+
+func TestSettlementRunnerCredit(t *testing.T) {
+	gs := termsTrial(t, "sable-cove")
+	gs.navy.Line.Carried = reliefLot // Simulate arriving through the cordon.
+	before := gs.standing("English").Score
+	press(gs, "Enter", "F", "Tab", "Enter", "V")
+	if gs.navy.Line.Sold != reliefLot || gs.standing("English").Score != before {
+		t.Fatal("relief must await the count")
+	}
+	pending := gs.snapshot()
+	press(gs, "B", "Escape", "Escape")
+	if gs.navy.Line.Sold != 0 || gs.suppliedFort() {
+		t.Fatal("buying back the load left credit for the sale")
+	}
+	for range 2 * reliefWatch {
+		gs.worldTick()
+	}
+	if gs.markedPort().GetFlag() != "French" || gs.standing("English").Score != before {
+		t.Fatal("a withdrawn shipment saved the fort or earned standing")
+	}
+	gs, err := pending.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range reliefWatch {
+		gs.worldTick()
+	}
+	if gs.standing("English").Score != before+12 || gs.patents[factionIndex("English")].Service != 1 {
+		t.Fatal("the successful count lost the runner’s reward after reload")
+	}
 }
 
 func TestSettlementInspections(t *testing.T) {

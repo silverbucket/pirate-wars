@@ -149,6 +149,12 @@ func (gs *GameState) settleQuay(p *town.Town, kind string, cost int) {
 		if gs.portClosed(p) {
 			msg = fmt.Sprintf("%s %s the %s. They bar your ship. Petition at the buoy.", p.GetName(), verb, p.GetFlag())
 		}
+		if kind == surrender && gs.months.remaining == 0 && p.Alongside(gs.player.GetPos()) {
+			g := gs.navy.Line.Good
+			if gs.hold.Cargo.Amount(g) >= reliefLot-p.Market().Stock(g) {
+				msg += " You kept the supplies aboard."
+			}
+		}
 	}
 	gs.record(logEntry{PortID: id, Event: logEvent(msg), Gold: -cost})
 	if cost > 0 {
@@ -168,10 +174,18 @@ func (gs *GameState) termsAt(p *town.Town) bool {
 	return p != nil && gs.onStation(p) && gs.navy.Line.Deadline > 0 && !gs.navy.Line.Hooked
 }
 
+func (l *lineOrders) endCount() {
+	if l.Deadline > 0 && !l.Rewarded {
+		l.Sold = 0
+	}
+	l.Deadline = 0
+}
+
 func (gs *GameState) withdrawLine() {
 	l := &gs.navy.Line
 	l.Recalled = true
-	l.Deadline, l.Inspection, l.Carried = 0, 0, 0
+	l.endCount()
+	l.Inspection, l.Carried = 0, 0
 	l.Hooked, l.HookOrder, l.Inbound = false, false, false
 }
 
@@ -181,31 +195,38 @@ func (gs *GameState) settlementTick() {
 	p := gs.linePort()
 	if p == nil {
 		if gs.navy != nil {
-			gs.navy.Line.Deadline = 0
+			gs.navy.Line.endCount()
 		}
 		return
 	}
 	l := &gs.navy.Line
 	now := gs.clock.CurrentTick()
 	if !gs.onStation(p) || l.Hooked {
-		l.Deadline = 0
+		l.endCount()
 		return
 	}
 	stock := p.Market().Stock(l.Good)
 	if l.Deadline == 0 {
-		if gs.siege.Port != "" || gs.world.Sea().Chart < common.WideSea.Chart || stock >= reliefLot || l.Rewarded || (l.Month+1)*economy.TicksPerMonth <= now+2*reliefWatch || gs.papersAtRisk(l.Port) || !gs.transferable(p, now, false) {
+		if gs.siege.Port != "" || gs.world.Sea().Chart < common.WideSea.Chart || stock >= reliefLot || (l.Month+1)*economy.TicksPerMonth <= now+2*reliefWatch || gs.papersAtRisk(l.Port) || !gs.transferable(p, now, false) {
 			return
 		}
 		l.Deadline = now + 2*reliefWatch
-		gs.announceTerms(p, fmt.Sprintf("The %s demand %s. Keep %s here by %s or negotiate at the Port Office.", gs.navy.flag, p.GetName(), storesOf(l.Good, reliefLot), dueDate(l.Deadline)))
+		gs.announceTerms(p, p.GetName()+" faces surrender. "+gs.countTerms(p))
 		return
 	}
 	if now != l.Deadline-reliefWatch && now != l.Deadline {
 		return
 	}
 	if stock >= reliefLot || gs.papersAtRisk(l.Port) || !gs.transferable(p, now, false) {
+		msg := p.GetName() + " holds. The " + gs.navy.flag + " brig is sailing home."
+		if stock >= reliefLot {
+			if gs.suppliedFort() {
+				msg = "Your supplies helped " + p.GetName() + " hold. The " + gs.navy.flag + " brig is sailing home."
+			}
+			gs.creditRunner(p)
+		}
 		gs.withdrawLine()
-		gs.announceTerms(p, p.GetName()+" holds. The "+gs.navy.flag+" brig is sailing home.")
+		gs.announceTerms(p, msg)
 	} else if now == l.Deadline {
 		gs.withdrawLine()
 		gs.settleQuay(p, surrender, 0)
@@ -214,11 +235,38 @@ func (gs *GameState) settlementTick() {
 	}
 }
 
+// Only credit the captain in the story for net deliveries during this demand.
+// A trader can also fill the stores, and the captain can buy a shipment back.
+func (gs *GameState) suppliedFort() bool {
+	l, net := gs.navy.Line, 0
+	for i := len(gs.history) - 1; i >= 0; i-- {
+		e := gs.history[i]
+		if e.Tick < l.Deadline-2*reliefWatch {
+			break
+		}
+		if e.PortID != l.Port || e.Good != l.Good {
+			continue
+		}
+		switch e.Event {
+		case soldCargo, smuggledCargo:
+			net += e.Quantity
+		case boughtCargo:
+			net -= e.Quantity
+		}
+	}
+	return net > 0
+}
+
 func (gs *GameState) announceTerms(p *town.Town, msg string) {
 	gs.record(logEntry{PortID: p.GetID(), Event: logEvent(msg)})
-	if gs.months.remaining == 0 && (gs.course.PortID == p.GetID() || gs.markedPort() == p || tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange) {
-		gs.interrupt(Stop{Reason: stopNews, Text: msg, logged: true})
+	if gs.months.remaining > 0 {
+		return
 	}
+	level := stopSlow
+	if gs.course.PortID == p.GetID() || gs.markedPort() == p || tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange {
+		level = stopPause
+	}
+	gs.interrupt(Stop{Reason: stopNews, Level: level, Text: msg, logged: true})
 }
 
 func (gs *GameState) validTerms(l lineOrders, p *town.Town, flag string) bool {
