@@ -178,6 +178,7 @@ type GameState struct {
 	bounty         bounty
 	navy           *navalPatrol
 	imports        map[string]int
+	accords        []portAccord
 	lineReport     lineEvent
 	cutter         *patrolShip
 	heldNotice     string // Why the game paused itself. Stays up until you resume.

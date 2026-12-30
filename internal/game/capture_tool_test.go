@@ -1010,6 +1010,8 @@ func TestMain(m *testing.M) {
 		case strings.HasPrefix(only, "cf-1"):
 			runner.shots = siegeShots(filepath.Join(dir, "trial-saves"))
 			runner.shots = append(runner.shots, blockadeShots(filepath.Join(dir, "trial-saves"))...)
+		case strings.HasPrefix(only, "cf-8"):
+			runner.shots = settlementShots(filepath.Join(dir, "trial-saves"))
 		case strings.HasPrefix(only, "cf-2"):
 			runner.shots = pilotShots(filepath.Join(dir, "trial-saves"))
 		}

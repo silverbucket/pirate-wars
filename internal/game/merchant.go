@@ -39,6 +39,12 @@ func (gs *GameState) adjustTrade(delta int) {
 // A deck officer can point to a real buyer. Only use fresh reports for
 // ports the captain may enter, and quote the first unit just as the board does.
 func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
+	if gs.termsAt(t) && g == gs.navy.Line.Good {
+		if t.Market().Stock(g) >= reliefLot {
+			return "We have enough. Leave it here until " + gs.nextCount() + "."
+		}
+		return fmt.Sprintf("The fort needs %d more by %s.", reliefLot-t.Market().Stock(g), dueDate(gs.navy.Line.Deadline))
+	}
 	if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" {
 		if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == g {
 			if gs.hold.Cargo.Amount(g) >= contrabandLot {
@@ -162,6 +168,12 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			if before := gs.letterPayout(gs.job); after < before {
 				detail += fmt.Sprintf(" This load cuts the letter’s pay from %dg to %dg.", before, after)
 			}
+		}
+	}
+	if gs.termsAt(t) && good == gs.navy.Line.Good && m.Stock(good) >= reliefLot {
+		buyStyle, backStyle = btnGhost, btnPrimary
+		if buy > 0 && m.Stock(good)-buy < reliefLot {
+			detail = "Buying this load would leave the fort short again."
 		}
 	}
 	if sell > 0 {

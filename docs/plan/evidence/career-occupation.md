@@ -2,7 +2,7 @@
 
 **Round 8 reached consensus.** All three reviewers independently scored the return to Coral Gate at least 9/10 in the same round. The report follows Kit from the original quay to the final encounter at the next harbour.
 
-[See the final decisions](#round-8) · [See the updated harbours](#returning-to-the-new-harbours) · [Play the trial](#play-the-return-visit) · [Check the evidence](#verification-and-handoff)
+[Play the Sable Cove settlement](#cf-8--the-keys-to-sable-cove) · [See the final decisions](#round-8) · [See the updated harbours](#returning-to-the-new-harbours) · [Play the trial](#play-the-return-visit) · [Check the evidence](#verification-and-handoff)
 
 | Round | Astra · incentives | Opus · story | Opus · interaction | Result |
 | --- | --- | --- | --- | --- |
@@ -505,4 +505,70 @@ CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-2 timeout 180 go test -tags capture -
 
 **Integration.** The occupation code owns Kit’s story. Shared changes cover departure checks on the quay and in combined orders, market selection and letter estimates, the scene and tavern controls, NPC greetings, the log and resuming a docked conversation. Siege assessment, rewards, blockade combat, the war calendar and economic growth remain with their owners.
 
-**Next playable step.** Try both flags without the walkthrough. Check whether a captain can predict the cost of a sail, the consequence of leaving and where to meet Kit again. Keep the people and ships in view, put costs beside the orders and show the result where it happens. The existing quarter-century test checks a single transfer and access to ports. CF-8 still needs the decision to expand beyond the trial and competing siege events before it can test repeated transfers, concessions, restoration or runaway conquest.
+**Next playable step.** Try both flags without the walkthrough. Check whether a captain can predict the cost of a sail, the consequence of leaving and where to meet Kit again. Keep the people and ships in view, put costs beside the orders and show the result where it happens.
+
+## CF-8 · The keys to Sable Cove
+
+**Playable in ordinary wide-sea careers.** A shortage can now cost a governor the port while the captain is elsewhere. The [live blockade](https://github.com/silverbucket/pirate-wars/pull/305) supplies the brig, its station, the contested cargo and the actual merchant traffic. The old Coral Gate saves keep their original siege and Kit’s story.
+
+### Play the crossing
+
+Run `make play-settlement` to open [Sable Cove](cf-8-sable-cove.sav) on 21 November 1690. You have 50g and three crates of ammunition. The French brig is inside the buoys. Press **Enter** to dock, then **F** to hear Pym at the Port Office. Click a reply or select it with **Tab** and **Enter**. Restart the trial for each choice.
+
+| From your deck | On the quay |
+| --- | --- |
+| ![The French brig is holding the channel. The captain is alongside Sable Cove.](sable-cove/shore.webp) | ![The quay points to the Port Office and shows how much ammunition is ashore and aboard.](sable-cove/quay.webp) |
+
+![Pym wants three crates of ammunition. The captain can supply them, negotiate inspections or discuss other orders.](sable-cove/terms.webp)
+
+**Keep the port English.** Choose **Take me to the market**. The merchant selects the missing three crates. Press **V** to sell for 30g. The purse rises to 80g and the crew warn that buying the crates back would leave the fort short. Press **Esc** twice and resume with **Space** if paused. Stay alongside until the count on 25 November.
+
+| Before selling | After selling |
+| --- | --- |
+| ![The merchant offers 30g for the three crates.](sable-cove/market.webp) | ![The fort has three crates. The captain can return to town.](sable-cove/stock.webp) |
+
+![The French brig sails home on 25 November. The English keep the fort.](sable-cove/held.webp)
+
+**Keep the cargo.** Pay 12g for joint inspections. The French leave immediately, the purse falls to 38g and the English keep the keys. For a year the port is free of blockades, customs checks stolen goods and the tavern buyer stays away. The captain needs at least +10 local standing, must be on speaking terms with the other crown and must be free to negotiate on that front.
+
+**Let the French take it.** From the opening save press **Space** and stay alongside without unloading. Resume after any stops. On 29 November, press **Enter**. The French now decide entry, commissions and protection. The captain keeps the cargo and 50g. The new office reads French standing, even if it bars the captain.
+
+| Negotiated access | Surrender |
+| --- | --- |
+| ![Both countries inspect the quay until November 1691. The captain still has all three crates.](sable-cove/customs.webp) | ![The French hold Sable Cove and the English can press their claim again in 1692.](sable-cove/surrender.webp) |
+
+**Bring the old governor home.** Run `make play-restoration` to open [the later truce](cf-8-restoration.sav) on 1 March 1693. Press **Enter**, then **F**. Pay 24g for the garrison’s passage or leave the French in charge. The captain needs +20 with the founding nation and freedom to negotiate. A live patrol using the port must finish its orders first. The new English office recognises +20 standing and the purse falls to 26g. The market keeps its stock.
+
+| The French collector’s offer | The English return |
+| --- | --- |
+| ![De Brissac offers the keys in return for passage for his men.](sable-cove/return.webp) | ![The restored English port is safe from another blockade until March 1695.](sable-cove/restored.webp) |
+
+### What stops runaway conquest
+
+A brig must reach its station in wartime with time for two four-day counts before its orders expire. The threatened market must have fewer than three units of the contested import when terms are announced and at both counts. A gap in the blockade breaks the count. The brig can issue a fresh demand only if there is time for both counts again. Any merchant can save the port. The chart, log and Port Office carry the terms.
+
+Home waters and neutral ports cannot change hands. A crown must retain a reachable founding refuge and cannot lose the last one open to the captain. A crown can hold one foreign port at a time. A change of government buys two years without a new blockade. Afterwards a displaced nation gives its old port priority when sending a wartime patrol. At peace a trusted captain can pay for a withdrawal instead. The prices and time limits are initial balance choices.
+
+An outstanding bounty at the port or a prisoner list bound there protects the issuing or receiving office. A displaced office returns an invalid apology. Existing letters retain their issuer. The save records successive agreements and the brig’s deadline and recall. On load, the game reconstructs authority before restoring the patrol, standing and mail. Past complaints stay with the office that heard them. Existing saves without agreements need no conversion.
+
+### Career evidence
+
+Seven scripted voyages each ran 25 years with the captain ashore. No test assigned a victor or launched a patrol by hand. The voyages produced 17 changes of government, including three military restorations. Seed 3 held its one conquest. Seed 9 saw Spain take Copper Key in 1695, the Dutch reclaim it in 1706 and Spain take Driftwood in 1713. This sample establishes that both outcomes occur. It does not establish a target frequency.
+
+| Voyage seed | Foreign takeovers | Military restorations |
+| --- | ---: | ---: |
+| 1 | 2 | 0 |
+| 2 | 2 | 0 |
+| 3 | 1 | 0 |
+| 4 | 3 | 1 |
+| 5 | 2 | 1 |
+| 7 | 2 | 0 |
+| 9 | 2 | 1 |
+
+The retained [quarter-century regression](../../../internal/game/settlement_test.go) uses seed 9. It checks every transfer for an open refuge under each flag, the foreign holding limit and a reloadable world. At year 25 it checks reachability and every restored flag. The other seeds were exploratory runs. Both playable saves use seed 2 and the actual patrol and treaty schedule. We staged the captain alongside, with cargo, gold and enough trust to try the bargains. The [desktop replay](../../../internal/game/settlement_capture_test.go) used the game controls. A separate pointer test accepted the inspection agreement. No human playtest is recorded.
+
+Run `timeout 300 go test -count=1 -run 'Settlement|Line|Pilot|Siege|Audience|Envoy|Customs' ./internal/game` for focused checks. To repeat the captures, use `CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-8 timeout 300 go test -tags capture -count=1 ./internal/game`.
+
+**Verification and handoff.** The targeted checks, `make` and `make test` passed against the tree merged in #305. The suite recorded 995 top-level passes and 12 skips, including the optional browser restart test. All eight settlement tests passed. The desktop replay produced the ten images above. The settlement rules use the existing patrol and war schedule. Shared hooks cover harbour orders, market advice, patrol orders, office eligibility, customs, mail history and saving. The optional save fields are `Accords` on the voyage and `Deadline` and `Recalled` on the patrol’s line orders. The earlier council scores apply to Kit’s return visit only.
+
+**Next playable check.** Start alongside Sable Cove without the walkthrough. Check whether a captain can predict the two count dates and what the inspectors will cost, then revisit the occupied port during the truce. The current balance is based on simulations and scripted play.

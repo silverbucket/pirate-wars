@@ -117,6 +117,9 @@ func (gs *GameState) customsPort(flag string) *town.Town {
 }
 
 func (gs *GameState) hasCustoms(p *town.Town) bool {
+	if gs.jointCustoms(p.GetID()) {
+		return true
+	}
 	best := gs.customsPort(p.GetFlag())
 	return best != nil && best.GetID() == p.GetID()
 }
@@ -125,7 +128,7 @@ func (gs *GameState) hasCustoms(p *town.Town) bool {
 // landing elsewhere too. Both lie low for a while after a try.
 func (gs *GameState) smugglerIn() bool {
 	p := gs.dockTown
-	if p == nil || gs.towns == nil || gs.hold.Cargo.Amount(p.Industry().Demand) < contrabandLot || (!gs.pilotLanding() && !gs.hasCustoms(p)) {
+	if p == nil || gs.towns == nil || gs.jointCustoms(p.GetID()) || gs.hold.Cargo.Amount(p.Industry().Demand) < contrabandLot || (!gs.pilotLanding() && !gs.hasCustoms(p)) {
 		return false
 	}
 	tried, ok := gs.offices.Smuggled[p.GetID()]

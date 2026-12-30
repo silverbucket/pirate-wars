@@ -29,6 +29,9 @@ func (gs *GameState) commissionTarget(flag string) *npc.Npc {
 }
 
 func (gs *GameState) audienceSpeech() audienceSpeech {
+	if gs.localTerms() {
+		return gs.settlementSpeech()
+	}
 	flag := gs.dockTown.GetFlag()
 	war := gs.WarState(flag)
 	f := gs.diplomacy.front(flag)
@@ -124,7 +127,11 @@ const (
 
 func (gs *GameState) audienceKey(name string) bool {
 	if name == "L" || name == "Escape" && gs.audience == audienceLedger {
-		gs.audience = audienceLedger - gs.audience
+		if gs.audience == audienceLedger {
+			gs.audience = 0
+		} else {
+			gs.audience = audienceLedger
+		}
 		return true
 	}
 	return false
@@ -209,6 +216,9 @@ func (gs *GameState) audienceButtons() []button {
 			}
 			replies = append(replies, b)
 		}
+	}
+	if gs.localTerms() {
+		replies = gs.settlementReplies()
 	}
 	step := 103
 	if len(replies) == 4 {

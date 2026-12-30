@@ -13,6 +13,9 @@ import (
 )
 
 func (gs *GameState) lineWarning(p *town.Town) string {
+	if gs.termsAt(p) {
+		return fmt.Sprintf("Keep %s here by %s or the %s take the port.", storesOf(gs.navy.Line.Good, reliefLot), dueDate(gs.navy.Line.Deadline), gs.navy.flag)
+	}
 	if !gs.onStation(p) {
 		return fmt.Sprintf("The %s brig is off station. The channel is open.", gs.navy.flag)
 	}
