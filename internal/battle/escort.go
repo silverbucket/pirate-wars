@@ -54,11 +54,11 @@ func (f *Fight) escortTarget() {
 			c.defendUntil = f.step + 12*stepsPerSecond
 		}
 	}
-	// A sloop bearing down on the brig can force a turn before the
-	// ships are close enough for hooks. Sailing past at range cannot.
+	// A sloop closing to within two lengths can throw hooks in a few
+	// seconds. Beyond that the brig holds course until she comes under fire.
 	you := &f.ships[A]
 	closing := math.Abs(Turn(you.heading, Bearing(you.pos, f.ships[B].pos))) < 45
-	if gap < Chain.Reach() && closing && you.speed > .05 {
+	if gap < 2 && closing && you.speed > .05 {
 		c.defendUntil = max(c.defendUntil, f.step+6*stepsPerSecond)
 	}
 	v.Chasing = f.grapple.on || f.step < c.defendUntil && gap <= Round.Reach() && f.setup.Sea.Clear(f.ships[A].pos, f.ships[B].pos)

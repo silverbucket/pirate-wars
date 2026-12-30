@@ -106,12 +106,12 @@ func TestEscortReplays(t *testing.T) {
 
 	// Click on the approaching brig. The wind must allow a direct
 	// interception and give the merchant room to get past without firing.
-	sailEscort(gs, 60)
+	sailEscort(gs, 40)
 	closeOnBrig(gs)
 	if gs.duel.steadySpeed(rules.Full, gs.duel.duty()) == 0 {
 		t.Fatal("the brig is directly upwind")
 	}
-	sailEscort(gs, 255)
+	sailEscort(gs, 320)
 	if gs.duel.fight.Done() || gs.duel.escort.unloaded != 13 || gs.linePort().Market().Stock(good) != before+13 {
 		t.Fatal("delivering the cargo should leave a nearby brig in play")
 	}
@@ -185,27 +185,30 @@ func TestEscortCamera(t *testing.T) {
 	}
 }
 
-// Cross the shoal on a port broadside, then cover the headland under sail.
+// The shoal favours a port broadside, the headland a starboard one.
 func TestEscortApproaches(t *testing.T) {
 	gs := atFlank(t)
 	if err := gs.beginEscort(); err != nil {
 		t.Fatal(err)
 	}
-	for _, guns := range []bool{true, false} {
+	for _, side := range []rules.Battery{rules.Port, rules.Starboard} {
 		press(gs, "N")
 		d := gs.duel
 		port, good := gs.linePort(), gs.navy.Line.Good
 		before := port.Market().Stock(good)
 		press(gs, "Space")
-		if guns {
+		if side == rules.Port {
 			press(gs, "A")
-			for step := 1; step < 160 && !d.now.Aim(rules.Port).Ready(); step++ {
-				sailEscort(gs, step)
-			}
-			press(gs, "Space")
 		} else {
-			closeOnBrig(gs)
+			press(gs, "D")
 		}
+		for step := 1; step < 160 && !d.now.Aim(side).Ready(); step++ {
+			sailEscort(gs, step)
+		}
+		if !d.now.Aim(side).Ready() {
+			t.Fatal("no broadside available", side)
+		}
+		press(gs, "Space")
 		sailEscort(gs, 600)
 		if !d.fight.Done() || d.escort.unloaded != 13 || port.Market().Stock(good) != before+13 {
 			t.Fatal("failed to cover the crossing", d.escort.approach, d.now.Step, d.escortReport())
@@ -285,14 +288,16 @@ func TestEscortLossAfterDelivery(t *testing.T) {
 	d, port, good := gs.duel, gs.linePort(), gs.navy.Line.Good
 	stock, rounds := port.Market().Stock(good), gs.roundsAboard()
 	press(gs, "Space")
-	sailEscort(gs, 60)
+	sailEscort(gs, 32)
 	closeOnBrig(gs)
-	sailEscort(gs, 251)
+	for !d.escort.resolved && !d.fight.Done() && !d.paused && gs.duel == d && d.now.Step < 400 {
+		sailEscort(gs, d.now.Step+1)
+	}
 	if !d.escort.resolved || d.fight.Done() || d.paused || d.escort.unloaded != 13 {
 		t.Fatal("the fight should continue as the merchant unloads")
 	}
 	// Fight on in the same ships. The brig sinks the sloop on this course.
-	for !d.fight.Done() && !d.paused && gs.duel == d && d.now.Step < 500 {
+	for !d.fight.Done() && !d.paused && gs.duel == d && d.now.Step < 600 {
 		d.orders = d.fight.Decide(rules.A)
 		sailEscort(gs, d.now.Step+1)
 	}

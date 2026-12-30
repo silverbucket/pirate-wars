@@ -1,6 +1,6 @@
 # Who gets through the blockade?
 
-**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-3).
+**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-4).
 
 **[After the crossing](#after-the-crossing)** · Cordelia can deliver while you’re still fighting. Break away, stay for the fight or board a brig carrying stolen cargo.
 
@@ -869,10 +869,10 @@ The [replay](../../../internal/game/escort_test.go) steered southwest when the s
 
 ## Escort variation council
 
-| Reviewer | Round 1 | Round 2 |
-| --- | --- | --- |
-| GPT-6.3 Astra | 7.5/10 | 8.5/10 |
-| Claude Opus 5.6 | 7/10 | 8/10 |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- |
+| GPT-6.3 Astra | 7.5/10 | 8.5/10 | 9/10 |
+| Claude Opus 5.6 | 7/10 | 8/10 | 8.5/10 |
 
 ### Variation round 1
 
@@ -977,3 +977,42 @@ The brig withdraws once she is more than 12 lengths from the quay, even if a pur
 The boarding replay still proves one recovery in open water. The difficulty of recovering the cargo at the other two berths needs human playtesting.
 
 **Verification.** All 77 focused tests passed. The desktop replay produced 46 frames. `make` and `make test` passed with 1,091 tests passing and 15 skipped.
+
+**Round 3 votes.** Astra accepted the different routes and the clearer decisions after delivery. Opus found that a captain who repeatedly steered towards the brig could keep her away on all three approaches without ever firing. The old rule treated a bow pointing at her four lengths away as a fresh boarding threat on every step. The single-turn table above missed this.
+
+### Variation round 4
+
+Run `make play-escort`. At the opening or result, press **N** to change approaches. **R** retries the same passage. The brig now waits until a sloop bearing down on her comes within two lengths. Hooks reach 1.35 lengths. At longer range, a broadside can still make her break off the seizure.
+
+#### What happens if you keep steering at the brig?
+
+The pilot turns towards the brig’s current position at regular intervals. I ran each route with 40 combat seeds twice, once holding fire and once firing whenever the guns bore. Each cell gives **deliveries holding fire / deliveries firing when possible**, followed by mean hull remaining on delivery. The hull means agreed to one decimal place in the two runs. A dash means no deliveries.
+
+| First turn and interval | Roadstead | Shoal | Headland |
+| --- | --- | --- | --- |
+| Immediately, every 3 seconds | 40 / 40 · 66.9% | 40 / 40 · 96.5% | 29 / 29 · 96.7% |
+| After 5 seconds, every 3 seconds | 40 / 40 · 34.0% | 24 / 24 · 98.2% | 0 / 0 · — |
+| After 10 seconds, every 3 seconds | 40 / 40 · 38.6% | 0 / 0 · — | 0 / 0 · — |
+| Immediately, every 5 seconds | 40 / 40 · 100% | 18 / 18 · 93.4% | 29 / 29 · 96.7% |
+| After 5 seconds, every 5 seconds | 40 / 40 · 42.6% | 40 / 40 · 96.5% | 0 / 0 · — |
+| After 10 seconds, every 5 seconds | 40 / 40 · 66.4% | 0 / 0 · — | 0 / 0 · — |
+
+**Why the firing columns match.** A sloop pointing her bow straight at the brig rarely brings a battery to bear. In the first row the guns never bore on any approach. The early pursuit is still effective, especially in open water. Waiting five seconds costs roughly a third of the hull there and lets the Dutch finish the seizure at the headland.
+
+**Giving the guns room.** The same rules probe steered once and fired when a battery bore. At the shoal, a 40° course taken at the start, 2.5 seconds or 5 seconds gave 40 deliveries in each set with about 96% hull. At the headland one tap to starboard at the start delivered 40 times with about 97% hull. Turning to 115° after 5, 7.5 or 10 seconds delivered 39, 39 and 40 times respectively. These are sample approaches. The player can set the helm while paused.
+
+These are simulations of the same three authored approaches. Human timing and recovery after a seizure still need a playtest. Integrating a voyage’s actual entry, town, chart and wind remains separate work.
+
+#### The same ships, different decisions
+
+| Keep steering at the brig off the headland | Too late to stop the seizure |
+| --- | --- |
+| ![The captain has been steering at the brig every three seconds. She keeps searching while both batteries face away.](blockade/escort-intercept/point-reaim.webp) | ![The Dutch have the 13 crates. The sloop arrives in time to give chase.](blockade/escort-intercept/point-seized.webp) |
+| ![The captain turns to starboard once and the starboard guns interrupt the seizure.](blockade/escort-intercept/point-fire.webp) | ![The brig withdraws. All 13 crates reach the quay. Holding the firing course has put the sloop against shore.](blockade/escort-intercept/point-out.webp) |
+
+| Port guns across the shoal | The cost of the crossing |
+| --- | --- |
+| ![The sloop fires to port across the shallows.](blockade/escort-intercept/shoal-guns.webp) | ![The port receives the shipment. The sloop spends three rounds and one point of hull.](blockade/escort-intercept/shoal-out.webp) |
+| ![In the roadstead a close pass under sail turns the brig away without a shot.](blockade/escort-intercept/pass.webp) | ![The lookout confirms delivery while the brig begins to withdraw. The sloop can still pursue.](blockade/escort-intercept/safe.webp) |
+
+**Verification.** All 77 focused tests passed. `make` and `make test` passed with 1,091 tests passing and 15 skipped. The desktop replay produced 41 frames. The display was asleep, so the capture build used a temporary copy of Ebitengine that included sleeping monitors in display discovery. The game, tests and project dependencies used the regular build.

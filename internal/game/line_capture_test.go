@@ -44,7 +44,7 @@ func lineShots(dir string) []shotSpec {
 			switch order {
 			case "shoal", "shoal-turn", "shoal-fire", "shoal-wide", "shoal-chase":
 				press(gs, "N")
-			case "point", "point-turn", "point-fire":
+			case "point", "point-turn", "point-fire", "point-pursuit":
 				press(gs, "N", "N")
 			}
 			gs.duel.land.Paint(time.Second)
@@ -75,13 +75,17 @@ func lineShots(dir string) []shotSpec {
 				press(gs, "A")
 				sailEscort(gs, 70)
 				press(gs, "Space")
+			case "point-pursuit":
+				for step := 20; step < steps; step += 12 {
+					sailEscort(gs, step)
+					closeOnBrig(gs)
+				}
 			case "point-fire":
-				sailEscort(gs, 40)
-				closeOnBrig(gs)
-				sailEscort(gs, 141)
+				press(gs, "D")
+				sailEscort(gs, 110)
 				press(gs, "Space")
 			case "point-turn":
-				closeOnBrig(gs)
+				press(gs, "D", "D")
 			case "exchange":
 				sailEscort(gs, 80)
 				press(gs, "Space")
@@ -95,11 +99,11 @@ func lineShots(dir string) []shotSpec {
 				sailEscort(gs, 119)
 				chasePrize(gs)
 			case "close", "fight", "yield":
-				sailEscort(gs, 60)
+				sailEscort(gs, 40)
 				closeOnBrig(gs)
 			}
 			if order == "fight" || order == "yield" {
-				sailEscort(gs, 251)
+				sailEscort(gs, 315)
 				if order == "yield" {
 					press(gs, "Y", "Y")
 				} else {
@@ -133,9 +137,11 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-escort-shoal-out", setup: escort(600, "shoal-fire")},
 		{name: "wp-8-escort-point", setup: escort(0, "point")},
 		{name: "wp-8-escort-point-miss", setup: escort(144, "point")},
+		{name: "wp-8-escort-point-reaim", setup: escort(114, "point-pursuit")},
+		{name: "wp-8-escort-point-seized", setup: escort(135, "point-pursuit")},
 		{name: "wp-8-escort-point-turn", setup: escort(112, "point-turn")},
-		{name: "wp-8-escort-point-fire", setup: escort(145, "point-fire")},
-		{name: "wp-8-escort-point-out", setup: escort(500, "point-turn")},
+		{name: "wp-8-escort-point-fire", setup: escort(114, "point-fire")},
+		{name: "wp-8-escort-point-out", setup: escort(500, "point-fire")},
 		{name: "wp-8-escort-bearing", setup: escort(235, "late")},
 		{name: "wp-8-escort-overview", setup: escort(235, "overview")},
 		{name: "wp-8-escort-wind", setup: escort(0, "wind")},
@@ -152,9 +158,9 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-escort-turn", setup: escort(74, "close")},
 		{name: "wp-8-escort-pass", setup: escort(115, "close")},
 		{name: "wp-8-escort-clear", setup: escort(185, "close")},
-		{name: "wp-8-escort-safe", setup: escort(255, "close")},
-		{name: "wp-8-escort-fight", setup: escort(285, "fight")},
-		{name: "wp-8-escort-yield", setup: escort(300, "yield")},
+		{name: "wp-8-escort-safe", setup: escort(320, "close")},
+		{name: "wp-8-escort-fight", setup: escort(345, "fight")},
+		{name: "wp-8-escort-yield", setup: escort(330, "yield")},
 		{name: "wp-8-escort-pursue", setup: escort(201, "pursue")},
 		{name: "wp-8-escort-deck-fight", setup: escort(270, "deck-fight")},
 		{name: "wp-8-escort-deck", setup: escort(270, "pursue")},
