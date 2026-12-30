@@ -1,11 +1,11 @@
 # Pirate Wars · Port design council
 
-**Round 3 is ready for review.** Both designers must independently award at least 9 out of 10 before the feature leaves draft.
+**Consensus reached in Round 3.** Both designers gave the [reviewed build](https://github.com/silverbucket/pirate-wars/commit/29fed34b436c11e358996d6b869b11aa9e5931e1) 9/10. [PR #299](https://github.com/silverbucket/pirate-wars/pull/299) includes the before-and-after comparisons.
 
 | Reviewer | Round 1 | Round 2 | Round 3 |
 | --- | ---: | ---: | ---: |
-| GPT-6.3 Astra | 8/10 | 9/10 | Pending |
-| Claude Opus 5.6 | 7/10 | 8/10 | Pending |
+| GPT-6.3 Astra | 8/10 | 9/10 | **9/10** |
+| Claude Opus 5.6 | 7/10 | 8/10 | **9/10** |
 
 ## At a glance
 
@@ -147,3 +147,14 @@ I picked the sloop again and clicked **Confirm**. The shipwright delivered Marig
 ![Marigold waits at the quay with no crew and Unicorn has all twelve hands](port-r3-newboat.webp)
 
 The desktop harness repeated each voyage from a new career. It automated battle, steering, waiting and the captain’s orders. No port, purse, ship or crew was granted for the pictures. The focused tests, `make` and `make test` passed on macOS. The full suite ran with two workers after the first attempt exhausted temporary disk space. A regression check covers a boat that cannot deliver food by the next issue.
+
+### Final votes
+
+Both designers inspected the screenshots, voyage records and implementation. The desktop playthroughs and tests were run separately from their reviews.
+
+* **Astra awarded 9/10.** The delivery changed Moon Key’s stock and created a return shipment. At Pearl Reach the captain had to weigh the cost of Marigold against feeding the crew and dividing twelve hands between two ships.
+* **Opus awarded 9/10.** The watch, damage, food forecast and order prices now explain the consequences of sending Unicorn ashore. The same click that once spent 80 gold now cancels the order.
+
+### What could be clearer
+
+Both designers would show the damage warning before the watch is full. Astra also noticed that the dockside merchant still says “each” for the opening price, even though the order total accounts for changing prices. Opus found two food messages worth refining. A crew with exactly enough food for the crossing may see a warning about running out on the way. The fleet screen can also show zero days of stores when the current month’s rations have already been issued. Neither designer considered these reasons to hold the feature.
