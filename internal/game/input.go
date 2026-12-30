@@ -152,7 +152,7 @@ func (m *GameState) handleInput() {
 		return
 	}
 	ctrl := ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)
-	if ViewType == world.ViewTypeMainMap && !m.paused && m.manual() && !ctrl {
+	if ViewType == world.ViewTypeMainMap && m.manual() && !ctrl {
 		left := max(inpututil.KeyPressDuration(ebiten.KeyA), inpututil.KeyPressDuration(ebiten.KeyArrowLeft))
 		right := max(inpututil.KeyPressDuration(ebiten.KeyD), inpututil.KeyPressDuration(ebiten.KeyArrowRight))
 		if duration := inpututil.MouseButtonPressDuration(ebiten.MouseButtonLeft); duration > 0 && m.pointerTurn != 0 {

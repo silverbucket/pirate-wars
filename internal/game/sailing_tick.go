@@ -248,7 +248,7 @@ func (m *GameState) tack(direction int) {
 		m.pointerTurn = direction
 	}
 	m.slowDown()
-	if m.turnedThisTick && m.lastTurn == direction && m.manual() {
+	if m.turnedThisTick && m.lastTurn == direction && m.manual() && !(m.paused && m.lineSteering()) {
 		return
 	}
 	m.turnedThisTick, m.lastTurn = true, direction

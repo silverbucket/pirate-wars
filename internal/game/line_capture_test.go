@@ -2,6 +2,8 @@
 
 package game
 
+import "github.com/hajimehoshi/ebiten/v2"
+
 func lineShots(dir string) []shotSpec {
 	// Orders use the live helm both at a pause and under way. Leave
 	// the last frame open for the shot before sailing on.
@@ -37,6 +39,26 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
 		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},
 		{name: "wp-8-flank-decision", setup: shot("flank", 2, nil)},
+		{name: "wp-8-flank-wheel", setup: func(gs *GameState) {
+			shot("flank", 2, nil)(gs)
+			frame := ebiten.NewImage(canvas.Width, canvas.Height)
+			defer frame.Deallocate()
+			gs.Draw(frame)
+			target, turn := gs.escortTarget()
+			if turn == 0 {
+				panic("missing escape wheel")
+			}
+			gs.tap(target.X, target.Y)
+		}},
+		{name: "wp-8-flank-price", setup: func(gs *GameState) {
+			shot("flank", 2, map[int][]string{2: {"3"}})(gs)
+			for i := 0; i < 10 && gs.lineReport != lineLoss; i++ {
+				if gs.paused {
+					press(gs, "Space")
+				}
+				gs.processTick()
+			}
+		}},
 		{name: "wp-8-flank-straight", setup: shot("flank", 5, nil)},
 		{name: "wp-8-flank-straight-lost", setup: shot("flank", 6, nil)},
 		{name: "wp-8-flank-amber", setup: shot("flank", 2, map[int][]string{2: {"A"}})},

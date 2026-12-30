@@ -113,7 +113,7 @@ func (gs *GameState) holdHelm(left, right int) {
 	}
 	duration := max(left, right)
 	// After the initial tap, steer every update at about 84° per second.
-	if duration <= 8 {
+	if duration <= 8 || gs.paused && !gs.lineSteering() {
 		return
 	}
 	if left > 0 {

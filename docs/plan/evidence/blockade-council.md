@@ -1,8 +1,10 @@
 # Who gets through the blockade?
 
+**[First human playtest](#first-human-playtest)** · The owner could identify the ships but could not tell how to help or who won. The new build keeps the lower order box, puts a clickable wheel on the water and names the delivery outcome.
+
 **The [merchant council](#merchant-council) reached three votes of 9/10 in round 4.** [Compare the final orders and outcomes](#merchant-round-4) or run `make play-flank` to try the southern approach.
 
-**The original crossing reached three votes of 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. Human playtesting is still due.
+**The original crossing reached three votes of 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. The council reviewed scripted desktop captures. The owner later played the southern approach.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -492,4 +494,32 @@ All three reviewers scored the same build, `6164a518`. Each inspected 27 souther
 
 The build passed. The focused run passed 42 tests, including ten blockade patrol tests. The full suite recorded 1,041 passes and 13 skips. The browser-only save test was outside this desktop run.
 
-For the first human playtest, give the captain the helm without naming a heading. Watch whether they expect the pause, find a green exit and understand why the brig turned back if they stayed inside. Ask what the next merchant faces after each success.
+## First human playtest
+
+The owner could tell who was who and preferred the lower box to the brief messages at the top. The order to furl sails was unclear, the blue arrows had no explanation, the ship barely moved and “cross the buoys” gave no useful direction. The final message reported a loss and an open channel together. It left the owner guessing whether they had helped.
+
+### Before and after
+
+| What the owner played | Revised desktop trial |
+| --- | --- |
+| ![The opening asks the captain to cross the buoys.](wp-8-flank.webp) | ![Protect Cordelia names the objective and explains the two routes.](blockade/playtest-1/opening.webp) |
+| ![The turn asks for a green ring that is not visible yet.](blockade/playtest-1/before-turn.webp) | ![A wheel on the water offers a turn while the player can still choose a different course.](blockade/playtest-1/decision.webp) |
+| ![The Dutch took the cargo and opened the channel.](blockade/merchant-4/flank-straight-lost.webp) | ![Delivery failed. Cordelia lost 13 crates and Port Indigo received none. The trial offers a retry.](blockade/playtest-1/straight-lost.webp) |
+
+### Steering while paused
+
+The previous test called the steering helper directly. The live input loop ignored a held turn while paused, and the helm ignored a second tap in the same direction until time advanced. Both inputs now turn the ship at the decision. At 60 updates per second the brig turns after 60 frames. The pause still lasts as long as the captain needs.
+
+| Preview the turn | Sail the new course |
+| --- | --- |
+| ![Clicking the wheel changes the heading and leaves the clock paused.](blockade/playtest-1/wheel.webp) | ![The brig follows the player south as Cordelia turns north.](blockade/playtest-1/chase.webp) |
+| ![Cordelia reaches port with the goods still aboard.](blockade/playtest-1/quay.webp) | ![Delivery succeeded. Cordelia unloaded 13 crates and the player kept all three.](blockade/playtest-1/delivered.webp) |
+
+### Whose cargo did the brig take?
+
+| Hold back before the chase | Offer cargo after the brig turns |
+| --- | --- |
+| ![Stopping now leaves Cordelia exposed.](blockade/playtest-1/furled.webp) | ![The player can cancel the offer or give up all three ammunition crates.](blockade/playtest-1/offer.webp) |
+| ![The player's three crates have gone, and Cordelia still carries 13.](blockade/playtest-1/price.webp) | ![Only unloading triggers delivery success. Later merchants can now get through.](blockade/playtest-1/unloaded.webp) |
+
+The last two pictures follow the offer. The desktop replay captured 67 scenes. The build, 56 focused tests and the full suite passed (1,054 passes and 13 skips). The pointer replay sailed straight, lost the shipment, retried, clicked the wheel and sailed the new course. It verified that the market gained exactly 13 crates on the second run. [Play the trial](wp-8-patrol.md#watch-cordelia-choose-a-berth) to check whether the orders and result now make sense unaided. This revision has had scripted desktop verification only.

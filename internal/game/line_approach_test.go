@@ -2,6 +2,7 @@ package game
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"pirate-wars/internal/npc"
@@ -119,5 +120,88 @@ func TestLineRunnerReports(t *testing.T) {
 	gs.navy.SetPos(route[0])
 	if gs.runnerFlank(gs.linePort(), gs.lineRunner()) != nil {
 		t.Fatal("still avoiding an absent guard")
+	}
+}
+
+// Sail the trial with the on-screen orders. Losing the shipment and
+// retrying must leave exactly one delivery in the second voyage.
+func TestLineEscortOrders(t *testing.T) {
+	gs := atFlank(t)
+	click := func(label string) {
+		t.Helper()
+		for _, b := range gs.lineButtons() {
+			if strings.HasPrefix(b.label, label) && b.enabled {
+				at := b.rect.Min.Add(b.rect.Max).Div(2)
+				gs.tap(at.X, at.Y)
+				return
+			}
+		}
+		t.Fatal("missing order", label, gs.lineBrief())
+	}
+	run := func(event lineEvent) {
+		t.Helper()
+		for i := 0; i < 900 && !gs.paused; i++ {
+			gs.advanceTravel(60)
+		}
+		if !gs.paused || gs.lineReport != event {
+			t.Fatal("missing decision", event, gs.lineReport, gs.heldNotice)
+		}
+	}
+	start := gs.clock.CurrentTick()
+	good := gs.navy.Line.Good
+	before := gs.linePort().Market().Stock(good)
+	if b := gs.lineBrief(); b.title != "Protect Cordelia" || !strings.Contains(b.body, "13 crates") || !strings.Contains(b.body, "Blue arrows") {
+		t.Fatal(b)
+	}
+	click("Sail ahead")
+	run(brigTurns)
+	click("Stay on course")
+	run(runnerCaught)
+	if b := gs.lineBrief(); b.title != "Delivery failed" || !strings.Contains(b.body, "13 crates from Cordelia") || gs.navy.Line.Seized != 13 || gs.hold.Cargo.Amount(good) != 3 {
+		t.Fatal(b)
+	}
+	click("Retry trial")
+	if !gs.paused || gs.clock.CurrentTick() != start || gs.lineRunner().TraderAmount() != 13 || gs.navy.Line.Seized != 0 {
+		t.Fatal("retry did not reset the crossing")
+	}
+	click("Sail ahead")
+	run(brigTurns)
+	aim(gs)
+	tick, bearing := gs.clock.CurrentTick(), gs.bearing()
+	target, turn := gs.escortTarget()
+	if turn == 0 || !strings.Contains(gs.lineBrief().body, "green wheel") || gs.bearing() != bearing {
+		t.Fatal("missing steering cue or forecast moved the helm", gs.lineBrief())
+	}
+	gs.tap(target.X, target.Y)
+	if !gs.paused || gs.clock.CurrentTick() != tick || !gs.sailingOut() || gs.hookRisk() {
+		t.Fatal("steering did not preview a clear turn", gs.lineBrief())
+	}
+	click("Sail this course")
+	run(runnerLanded)
+	if b := gs.lineBrief(); b.title != "Delivery succeeded" || gs.linePort().Market().Stock(good) != before+13 || gs.hold.Cargo.Amount(good) != 3 {
+		t.Fatal(b)
+	}
+	click("Resume")
+	if gs.lineTrial != "" {
+		t.Fatal("retry survived the trial")
+	}
+}
+
+func TestLinePausedSteering(t *testing.T) {
+	gs := atFlank(t)
+	press(gs, "Space")
+	gs.processTick()
+	gs.processTick()
+	if !gs.paused || !gs.lineSteering() {
+		t.Fatal("helm locked at the turn")
+	}
+	press(gs, "A", "A", "A")
+	if !gs.sailingOut() || gs.hookRisk() {
+		t.Fatal("repeated taps ignored while paused")
+	}
+	before := gs.bearing()
+	gs.holdHelm(0, 10)
+	if gs.bearing() == before || !gs.paused {
+		t.Fatal("held rudder ignored while paused")
 	}
 }

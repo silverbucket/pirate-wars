@@ -282,13 +282,13 @@ func TestLineWaitsForHelm(t *testing.T) {
 		g := gs.navy.Line.Good
 		before, amount := p.Market().Stock(g), r.TraderAmount()
 		if order == "hold back" {
-			click(2)
+			click(0)
 		}
 		start := gs.clock.CurrentTick()
 		click(-1)
-		frames(149)
+		frames(59)
 		if gs.paused || gs.clock.CurrentTick() != start+1 {
-			t.Fatal("approach did not take 2.5 seconds")
+			t.Fatal("approach did not take one second")
 		}
 		frames(1)
 		if order != "hold back" {
@@ -302,9 +302,8 @@ func TestLineWaitsForHelm(t *testing.T) {
 			switch order {
 			case "left", "spare sails", "wide":
 				click(0)
-				click(0)
 				if !gs.paused || !gs.sailingOut() || gs.player.GetSail() != sailing.SailFull {
-					t.Fatal("double click changed the order")
+					t.Fatal("left turn did not change the course")
 				}
 				if order == "wide" {
 					for i := 9; i < 25; i++ {

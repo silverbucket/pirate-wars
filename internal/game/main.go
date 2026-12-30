@@ -188,6 +188,7 @@ type GameState struct {
 	imports        map[string]int
 	accords        []portAccord
 	lineReport     lineEvent
+	lineTrial      string // Read-only escort replay, never part of a career save.
 	cutter         *patrolShip
 	heldNotice     string // Why the game paused itself. Stays up until you resume.
 

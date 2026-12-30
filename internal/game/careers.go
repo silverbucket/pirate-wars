@@ -214,6 +214,9 @@ func (gs *GameState) openTrial(path string) error {
 	gs.replaceVoyage(next)
 	gs.settings.Begun = true
 	ViewType = gs.seaView()
+	if gs.visibleRunner() != nil {
+		gs.lineTrial = path
+	}
 	return nil
 }
 
