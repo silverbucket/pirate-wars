@@ -2,7 +2,7 @@
 
 ## Combat at Coral Gate
 
-**Both judges approved the [Round 6 briefing](#combat-round-6).** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. **P** pauses to review the objective and controls. [Round 7](#combat-round-7) follows up on sailing instructions and the placement of the pause card.
+**Both judges approved [Round 7](#combat-round-7).** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. **P** pauses to review the objective and controls.
 
 | Combat round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | [4](#combat-round-4) | 9.2 | 9 | Both approved. Playtest the English attack in the east by hand. |
 | [5](#combat-round-5) | 9.4 | 8.8 | Keep the paused plan and answer orders before the ship reaches the quay. |
 | [6](#combat-round-6) | 9.5 | 9.1 | Both approved the opening and the paused briefing. |
-| [7](#combat-round-7) | Pending | Pending | Recheck the lookout after a change of orders and keep the sloop visible. |
+| [7](#combat-round-7) | 9.5 | 9.1 | Both approved. Fixed the missing lookout reply after returning from Voyage or Crew. |
 
 ### Combat round 1
 
@@ -185,6 +185,10 @@ The captain reported that pressing Q twice failed and that reading the instructi
 
 ### Combat round 7
 
+**Astra · 9.5/10.** On `5ba1c62b`, a second press of Q left the battle clock at zero and all 216 rounds aboard. Enter started combat. The first shot spent three rounds. In scripted runs with deliberate misses, both sides reached the second landing and earned six standing. The French run finished with 77% hull and the English run with 54%.
+
+**Opus · 9.1/10.** Opus checked the pause card throughout four scripted fights on the same build. It stayed clear of the sloop, live targets and incoming shells in every frame. Opus also found a case where leaving Voyage or Crew lost the lookout’s reply.
+
 The crew’s advice now depends on what you can do at that moment. Furling the sails clears the previous sailing instruction. Backing out of an early preview keeps the course paused and tells you how to resume. When you need the other side of the harbour, the lookout names the order to sail east. The pause card moves aside if it would cover your sloop.
 
 | Before | After |
@@ -194,6 +198,14 @@ The crew’s advice now depends on what you can do at that moment. Furling the s
 | ![The pause card covered the sloop under fire.](siege-council/combat-6-pausecover.webp) | ![The ship and incoming shell stay visible together.](siege-council/combat-7-pausecover.webp) |
 
 **Replay.** I repeated both orders before sailing, after taking the helm, at the west quay and on the way east. I tested opening the English plan while the boats were still out of range and cancelling it. I also replayed a French victory in the west and checked the next order after the landing. The six desktop captures above use the same situations before and after the changes. Combat timing and damage stayed the same.
+
+**Follow-up after the vote.** Press Q before sailing, wait four seconds, open Voyage with V, then press Esc. The card used to come back empty. At the second landing it could show the fate of the west wall under the wrong heading. Opus tested a fix that preserves the reply while paused. I applied it and repeated the sequence with Voyage and Crew at both landings. The lookout now gives the correct order even after the usual banner timer runs out.
+
+| Returning from Voyage before the fix | Returning from Voyage after the fix |
+| --- | --- |
+| ![The card lost the lookout’s instructions.](siege-council/combat-7-voyage-before.webp) | ![The lookout explains how to sail in and when to press Q.](siege-council/combat-7-voyage-after.webp) |
+
+**Next playtest.** Try the eastern English attack by hand after missing the first gun. The scripted runs show that recovery is possible. They cannot tell us how that feels to a new player. Both judges also suggested making the Space prompt clearer when pausing halfway around the pier.
 
 ## Earlier reviews
 

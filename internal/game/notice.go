@@ -54,8 +54,13 @@ func (gs *GameState) restoreSeaNotice() {
 	}
 }
 
-// activeNotice returns the message still within its display window, or "".
+// activeNotice returns the message still on screen, or "".
 func (gs *GameState) activeNotice() string {
+	// Voyage and Crew save this reply for the return to the helm. While
+	// paused, it stays on the orders card past the usual banner timeout.
+	if gs.paused && gs.notice.landingOrder && gs.notice.text != "" {
+		return gs.notice.text
+	}
 	if time.Since(gs.notice.shownAt) <= noticeDuration {
 		if gs.notice.discovery && gs.notice.atSea == "" {
 			if w := gs.wreckHere(); w != nil {
