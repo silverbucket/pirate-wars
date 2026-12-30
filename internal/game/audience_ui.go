@@ -15,7 +15,7 @@ import (
 func (gs *GameState) drawAudience(dst *ebiten.Image) {
 	gs.drawBackdrop(dst)
 	fillRect(dst, dst.Bounds(), nrgba(4, 12, 16, 112))
-	if gs.audience == audienceLedger {
+	if gs.audience&audienceLedger != 0 {
 		gs.drawAudienceLedger(dst)
 	} else {
 		gs.drawOfficial(dst)
@@ -59,6 +59,9 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 }
 
 func (gs *GameState) audienceDate() string {
+	if gs.localTerms() && gs.termsAt(gs.dockTown) {
+		return "Count on " + gs.nextCount()
+	}
 	flag := gs.dockTown.GetFlag()
 	if s := gs.WarState(flag); s.AtWar {
 		if s.Talks*economy.TicksPerMonth-gs.clock.CurrentTick() <= economy.TicksPerDay {

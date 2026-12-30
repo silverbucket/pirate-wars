@@ -31,6 +31,9 @@ func (gs *GameState) arrivalFocus() dockPage {
 		}
 		return dockPageMerchant
 	}
+	if gs.termsAt(gs.dockTown) || gs.restorationTalks(gs.dockTown) {
+		return dockPageFlags
+	}
 	if gs.pilotCall.letter {
 		return dockPageMerchant
 	}
@@ -44,6 +47,9 @@ func (gs *GameState) arrivalFocus() dockPage {
 	}
 	if gs.job.accepted || gs.courierPaid > 0 {
 		return dockPageMenu
+	}
+	if a := gs.latestAccord(gs.dockTown.GetID()); a.Kind == surrender && gs.clock.CurrentTick() == a.Tick {
+		return dockPageFlags
 	}
 	if f == nil {
 		return dockPageMenu
@@ -73,6 +79,9 @@ func (gs *GameState) portOffice() townStop {
 	flag := gs.dockTown.GetFlag()
 	war := gs.WarState(flag)
 	s := townStop{page: dockPageFlags, name: "Port Office", key: "F", icon: scrollIcon, visit: func() { gs.openDockPage(dockPageFlags) }}
+	if gs.quayTerms(&s) {
+		return s
+	}
 	f := gs.diplomacy.front(flag)
 	switch {
 	case f == nil:

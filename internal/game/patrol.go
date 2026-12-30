@@ -302,6 +302,9 @@ func (gs *GameState) approachNote(port *town.Town, normal string) string {
 		return "P to deliver apology within seven tiles"
 	}
 	if !gs.portClosed(port) {
+		if gs.termsAt(port) && normal == "Press Enter to dock." {
+			return "Fort count on " + gs.nextCount() + ". Press Enter to dock."
+		}
 		return normal
 	}
 	return gs.portStatus(port) + "\nP to petition within seven tiles"

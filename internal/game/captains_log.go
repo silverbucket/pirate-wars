@@ -23,6 +23,8 @@ const (
 
 // Keep the facts, including the amount actually paid, independent of later prices.
 type logEntry struct {
+	SuppliedFort bool `json:",omitempty"`
+
 	Witness     string `json:",omitempty"`
 	Officer     string
 	Morale      int

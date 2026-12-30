@@ -29,6 +29,48 @@ func (gs *GameState) commissionTarget(flag string) *npc.Npc {
 }
 
 func (gs *GameState) audienceSpeech() audienceSpeech {
+	if gs.localTerms() {
+		return gs.settlementSpeech()
+	}
+	s := gs.campaignSpeech()
+	p := gs.dockTown
+	if gs.officeOrders() || gs.termsAt(p) {
+		return s
+	}
+	a := gs.latestAccord(p.GetID())
+	if gs.protectedQuay(p.GetID()) {
+		switch a.Kind {
+		case inspections:
+			s.title, s.icon = "Two seals on the quay", anchorIcon
+			s.words = "Your bond sent the brig home, Captain. Now their inspectors stand beside mine. We open every suspect crate together."
+		case restitution:
+			s.title, s.icon = "The keys are back", shipIcon
+			s.words = "You paid the garrison’s passage, Captain. They handed me the keys before they boarded. We owe you this quay."
+		case surrender:
+			s.title, s.icon = "A new seal", scrollIcon
+			s.words = "I took the keys when the fort ran short. Your old letters keep their seals, but you answer to the " + p.GetFlag() + " here."
+			if p.GetFlag() == p.FoundingFlag() {
+				s.title = "Our colours fly again"
+				s.words = "Our brig brought us home, Captain. I have my keys back, and the " + p.GetFlag() + " flag flies over the fort again."
+			}
+		}
+	} else {
+		for i := len(gs.history) - 1; i >= 0; i-- {
+			e := gs.history[i]
+			if e.Tick <= a.Tick || gs.clock.CurrentTick()-e.Tick >= inspectionTerm {
+				break
+			}
+			if e.PortID == p.GetID() && e.SuppliedFort {
+				s.title, s.icon = "The fort held", anchorIcon
+				s.words = "I remember your shipment, Captain. The fort held and I kept my keys. You have my thanks."
+				break
+			}
+		}
+	}
+	return s
+}
+
+func (gs *GameState) campaignSpeech() audienceSpeech {
 	flag := gs.dockTown.GetFlag()
 	war := gs.WarState(flag)
 	f := gs.diplomacy.front(flag)
@@ -129,8 +171,8 @@ const (
 )
 
 func (gs *GameState) audienceKey(name string) bool {
-	if name == "L" || name == "Escape" && gs.audience == audienceLedger {
-		gs.audience = audienceLedger - gs.audience
+	if name == "L" || name == "Escape" && gs.audience&audienceLedger != 0 {
+		gs.audience ^= audienceLedger
 		return true
 	}
 	return false
@@ -142,8 +184,8 @@ func audienceOrigin() image.Point {
 
 func (gs *GameState) audienceButtons() []button {
 	o := audienceOrigin()
-	if gs.audience == audienceLedger {
-		return []button{{label: "Return to the conversation (Esc)", enabled: true, style: btnInfo, rect: image.Rect(435, 665, 845, 714).Add(o), action: func() { gs.audience = 0 }}}
+	if gs.audience&audienceLedger != 0 {
+		return []button{{label: "Return to the conversation (Esc)", enabled: true, style: btnInfo, rect: image.Rect(435, 665, 845, 714).Add(o), action: func() { gs.audienceKey("Escape") }}}
 	}
 	flag := gs.dockTown.GetFlag()
 	var replies []button
@@ -229,6 +271,9 @@ func (gs *GameState) audienceButtons() []button {
 			replies = append(replies, b)
 		}
 	}
+	if gs.localTerms() {
+		replies = gs.settlementReplies()
+	}
 	step := 103
 	if len(replies) == 4 {
 		step = 84
@@ -242,10 +287,10 @@ func (gs *GameState) audienceButtons() []button {
 		replies[i].rect = image.Rect(505, y, 1212, y+step-10).Add(o)
 	}
 	leave := "Back to town (Esc)"
-	if f := gs.diplomacy.front(flag); f != nil && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
+	if f := gs.diplomacy.front(flag); f != nil && !gs.localTerms() && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
 		leave = "Leave without signing (Esc)"
 	}
 	return append(replies,
-		button{label: "Port ledger (L)", enabled: true, style: btnGhost, rect: image.Rect(505, 665, 846, 714).Add(o), action: func() { gs.audience = audienceLedger }},
+		button{label: "Port ledger (L)", enabled: true, style: btnGhost, rect: image.Rect(505, 665, 846, 714).Add(o), action: func() { gs.audienceKey("L") }},
 		button{label: leave, enabled: true, style: btnInfo, rect: image.Rect(858, 665, 1212, 714).Add(o), action: func() { gs.openDockPage(dockPageMenu) }})
 }

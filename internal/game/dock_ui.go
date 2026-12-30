@@ -188,6 +188,7 @@ func (gs *GameState) buyLot(good economy.Good, qty int) {
 	before := gs.hold.Gold
 	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
 		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
+		gs.lineSale(good, -bought)
 		gs.tradeReceipt = fmt.Sprintf("You loaded %d %s for %d gold.", bought, good, before-gs.hold.Gold)
 		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
 	}

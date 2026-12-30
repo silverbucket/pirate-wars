@@ -240,7 +240,7 @@ func (gs *GameState) boatQuote(p *town.Town) string {
 	}
 	load := o.load()
 	if o.Buy {
-		_, cost := gs.buyBoatLoad(&market, load)
+		_, cost := gs.buyBoatLoad(&market, load, "")
 		return fmt.Sprintf("Bring back %s for about %d gold.", describeLoad(load), cost)
 	}
 	gross := 0

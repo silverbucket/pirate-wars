@@ -41,6 +41,15 @@ func (gs *GameState) adjustTrade(delta int) {
 // A deck officer can point to a real buyer. Only use fresh reports for
 // ports the captain may enter, and quote the first unit just as the board does.
 func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
+	if gs.termsAt(t) && g == gs.navy.Line.Good {
+		if t.Market().Stock(g) >= reliefLot {
+			if g == economy.GoodAmmunition && gs.roundsAboard() == 0 {
+				return gs.ammunitionWord(0)
+			}
+			return "We have enough. Leave it here until " + gs.nextCount() + "."
+		}
+		return fmt.Sprintf("The fort is short by %d for the count on %s.", reliefLot-t.Market().Stock(g), gs.nextCount())
+	}
 	if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" {
 		if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == g {
 			if gs.hold.Cargo.Amount(g) >= contrabandLot {
@@ -141,7 +150,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	industry, freight := t.Industry(), t.Freight()
 	s := overlayScreen{title: "Merchant — " + t.GetName(), trade: &tradeScene{paint: gs.drawMarket},
 		subtitle: fmt.Sprintf("We sell %s and %s. We need %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
-	if gs.campaignOrder(t) {
+	if gs.termsAt(t) {
+		s.subtitle = "The " + gs.navy.flag + " demand the keys. You can also negotiate at the Port Office."
+	} else if gs.campaignOrder(t) {
 		s.subtitle = fmt.Sprintf("We sell cloth and %s. War calls for %d ammunition a month. We need %s too.", freight.Product, t.Demand(true), freight.Demand)
 	}
 	s.place(overlayRow{kind: rowSection, text: s.subtitle})
@@ -190,6 +201,12 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			}
 		}
 	}
+	if gs.termsAt(t) && good == gs.navy.Line.Good && m.Stock(good) >= reliefLot {
+		buyStyle, backStyle = btnGhost, btnPrimary
+		if buy > 0 && m.Stock(good)-buy < reliefLot {
+			detail = "Buying this load would leave the fort short again."
+		}
+	}
 	if sell > 0 {
 		sellLabel = fmt.Sprintf("Sell %d · +%dg (V)", sell, net)
 	} else if gs.hold.Cargo.Amount(good) > 0 {
@@ -230,6 +247,14 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	comment := gs.marketWord(t, good, buy, sell)
 	if receipt := gs.lineReceipt(); receipt != "" && good == gs.navy.Line.Good {
 		comment = receipt
+	}
+	if sell > 0 && good == economy.GoodAmmunition && gs.termsAt(t) && good == gs.navy.Line.Good &&
+		gs.flagship.OpenRounds == 0 && sell == gs.hold.Cargo.Amount(good) {
+		if m.Stock(good) >= reliefLot || gs.stolenNote(good, sell) != "" || gs.losesBuyer(good, sell) || gross > net {
+			comment = "Selling leaves our guns empty. The count is on " + gs.nextCount() + "."
+		} else {
+			detail = gs.ammunitionWord(sell)
+		}
 	}
 	if gs.siegeDelivery(m, good) && gs.clock.CurrentTick() < firstLanding && gs.siege.Assault.Side == "French" && sell > 0 {
 		detail = "These crates stay west. Holding the wall earns +3. Fewer crates buy one day each."

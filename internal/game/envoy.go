@@ -47,7 +47,7 @@ func (gs *GameState) envoyDestination() string {
 	}
 	rival := rivalFlag(gs.dockTown.GetFlag())
 	for _, r := range dock.ReachablePorts(gs.player.GetPos(), gs.world, gs.towns, gs.dockTown.GetID(), len(gs.towns.GetTowns())) {
-		if r.Port.GetFlag() == rival && !gs.portClosed(r.Port) && !(gs.siegePending() && gs.siege.Port == r.Port.GetID()) {
+		if !gs.termsAt(r.Port) && r.Port.GetFlag() == rival && !gs.portClosed(r.Port) && !(gs.siegePending() && gs.siege.Port == r.Port.GetID()) {
 			return r.Port.GetID()
 		}
 	}

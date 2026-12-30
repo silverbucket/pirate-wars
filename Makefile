@@ -64,6 +64,13 @@ play-runner:
 play-patrol:
 	go run . -trial docs/plan/evidence/wp-8-patrol.sav
 
+.PHONY: play-settlement play-restoration
+play-settlement:
+	go run . -trial docs/plan/evidence/cf-8-sable-cove.sav
+
+play-restoration:
+	go run . -trial docs/plan/evidence/cf-8-restoration.sav
+
 .PHONY: play-campaign
 play-campaign:
 	go run . -trial docs/plan/evidence/coral-campaign.sav

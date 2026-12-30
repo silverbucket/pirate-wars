@@ -31,15 +31,19 @@ func (gs *GameState) shipment(p *town.Town, buy bool, units int) overlayAction {
 	if n == 0 {
 		return overlayAction{disabled: true, disabledReason: why}
 	}
+	review := "Check the sale at the merchant’s counter."
+	if gs.dockPage == dockPageMerchant {
+		review = fmt.Sprintf("Check the sale of %s below.", i.Demand)
+	}
 	if gs.hold.Cargo.Stolen(i.Demand) > 0 {
-		return overlayAction{disabled: true, disabledReason: "Some of that cargo is stolen. Check the terms at the merchant’s counter."}
+		return overlayAction{disabled: true, disabledReason: "Some of that cargo is stolen. " + review}
 	}
 	if gs.losesBuyer(i.Demand, n) {
-		return overlayAction{disabled: true, disabledReason: "That sale would end the tavern offer. Decide at the merchant’s counter."}
+		return overlayAction{disabled: true, disabledReason: "That sale would end the tavern offer. " + review}
 	}
 	net, _ := gs.debt.split(gross)
 	if net != gross {
-		return overlayAction{disabled: true, disabledReason: "Part of your payment goes to rescue debt. Check the sale at the counter."}
+		return overlayAction{disabled: true, disabledReason: "Part of your payment goes to rescue debt. " + review}
 	}
 	if i.Demand == economy.GoodAmmunition && !gs.siegePending() && gs.roundsAboard() == n*ship.RoundsPerCrate {
 		if gs.dockPage == dockPageMerchant && gs.merchantSel == int(i.Demand) && gs.sellUnitsFor(i.Demand, gs.tradeBatchSize()) == n {

@@ -150,17 +150,24 @@ func (o boatOrder) load() economy.Manifest {
 	return m
 }
 
-// Buy on copies for a quote, or on the real market at landfall. The
+// An empty port ID quotes on a market copy without charging the captain. The
 // flagship has to fit the return cargo alongside what stayed aboard.
-func (gs *GameState) buyBoatLoad(m *economy.TownMarket, want economy.Manifest) (economy.Manifest, int) {
-	hold, gold := gs.hold.Cargo, gs.spendableGold()
+func (gs *GameState) buyBoatLoad(m *economy.TownMarket, want economy.Manifest, portID string) (economy.Manifest, int) {
+	budget := gs.spendableGold()
+	hold, gold := gs.hold.Cargo, budget
 	var bought economy.Manifest
 	for i, n := range want {
 		if n > 0 {
+			before := gold
 			bought[i] = economy.BuyFromTown(m, &hold, &gold, gs.economyCfg, economy.Good(i), n)
+			if portID != "" && bought[i] > 0 {
+				// The fort counts purchases back out of mixed loads, just as at the quay.
+				gs.hold.Gold -= before - gold
+				gs.record(logEntry{Event: boughtCargo, PortID: portID, Good: economy.Good(i), Quantity: bought[i], Gold: gold - before})
+			}
 		}
 	}
-	return bought, gs.spendableGold() - gold
+	return bought, budget - gold
 }
 
 func (gs *GameState) chooseBoat(p *prizeShip) {
@@ -311,10 +318,9 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 	if !gs.portClosed(port) && accepted == powder {
 		if r.Buy {
 			var cost int
-			p.Cargo, cost = gs.buyBoatLoad(port.Market(), r.Load)
+			p.Cargo, cost = gs.buyBoatLoad(port.Market(), r.Load, p.Port)
 			r.Traded, r.Gold = p.Cargo.Total(), -cost
 			gs.siegeTrade(p.Port, economy.GoodPowder, -p.Cargo[economy.GoodPowder])
-			gs.hold.Gold -= cost
 		} else {
 			r.Traded = p.goods()
 			defer gs.recognizeAmbition(gs.careerProgress())
@@ -332,8 +338,6 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 	}
 	if r.Traded == 0 {
 		gs.record(logEntry{Event: logEvent(p.Name + " couldn’t trade at " + port.GetName() + "."), PortID: p.Port})
-	} else if r.Buy {
-		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s bought %s at %s.", p.Name, describeLoad(p.Cargo), port.GetName())), PortID: p.Port, Gold: r.Gold})
 	}
 	p.Route, r.Homeward, r.Returning = r.Homeward, nil, true
 	if port.Harbour.Quay != town.Developed {

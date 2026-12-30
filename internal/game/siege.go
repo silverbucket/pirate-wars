@@ -85,7 +85,15 @@ func (gs *GameState) flagAtReceipt(port string, tick int) string {
 	if port == gs.siege.Port && tick < gs.siege.Deadline {
 		return p.FoundingFlag()
 	}
-	return p.GetFlag()
+	flag := p.GetFlag()
+	for i := len(gs.accords) - 1; i >= 0; i-- {
+		a := gs.accords[i]
+		// A truce buyout takes place at the desk after this tick's mail.
+		if a.Port == port && a.Kind != inspections && (a.Tick > tick || a.Tick == tick && a.Kind == restitution) {
+			flag = rivalFlag(flag)
+		}
+	}
+	return flag
 }
 
 // Buying back a delivery cancels its credit. A surplus sale alone

@@ -23,6 +23,9 @@ const (
 // A captured load ends its watch. Even after the month turns the load
 // remains aboard until the brig reaches its own quay.
 type lineOrders struct {
+	Deadline int  `json:",omitempty"` // Final count of the stores after two failed watches.
+	Recalled bool `json:",omitempty"`
+
 	Port          string
 	Month         int
 	Good          economy.Good
@@ -80,8 +83,12 @@ func (gs *GameState) lineTarget(flag string) *town.Town {
 			continue
 		}
 		open++
-		if p == first[0].Port || p == first[1].Port {
+		if p == first[0].Port || p == first[1].Port || gs.protectedQuay(p.GetID()) {
 			continue
+		}
+		// The displaced governor asks for the first available expedition.
+		if p.FoundingFlag() == flag {
+			return p
 		}
 		if target == nil {
 			target = p
@@ -106,7 +113,7 @@ func (gs *GameState) postLine() {
 		return
 	}
 	target := gs.lineTarget(flag)
-	if target == nil || gs.imports[target.GetID()] == 0 {
+	if target == nil || target.FoundingFlag() != flag && gs.imports[target.GetID()] == 0 {
 		return
 	}
 	occupied := gs.buildOccupancy()
@@ -155,18 +162,21 @@ func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 		return tilesApart(home.GetPos(), s.Nav.Position) <= stationLimit
 	}
 	p := gs.towns.GetByID(l.Port)
-	return p != nil && p.GetFlag() == rivalFlag(home.GetFlag()) && s.Escort == "" && s.Drove == "" &&
+	if p == nil || !gs.validTerms(l, p, home.GetFlag()) {
+		return false
+	}
+	return s.Escort == "" && s.Drove == "" &&
 		l.Month > 0 && l.Month <= gs.month() && lineFlag(l.Month) == home.GetFlag() && l.Good == p.Industry().Demand &&
 		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
 		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
 		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
-		l.Carried >= 0 && l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot) &&
+		l.Carried >= 0 && (l.Deadline > 0 && !l.Rewarded || l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot)) &&
 		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
 }
 
 func (gs *GameState) linePort() *town.Town {
 	n := gs.navy
-	if n == nil || n.Line.Port == "" || n.Line.Seized > 0 || n.Line.Month != gs.month() || !gs.WarState(n.flag).AtWar {
+	if n == nil || n.Line.Port == "" || n.Line.Recalled || n.Line.Seized > 0 || n.Line.Month != gs.month() || !gs.WarState(n.flag).AtWar {
 		return nil
 	}
 	return gs.towns.GetByID(n.Line.Port)
@@ -431,7 +441,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		msg := "You got through. Press Enter to dock."
 		if gs.portClosed(p) {
 			msg = "You passed the brig, but the port still bars your ship."
-		} else if !l.Rewarded && l.Carried >= reliefLot-l.Sold {
+		} else if l.Sold < reliefLot && l.Carried >= reliefLot-l.Sold {
 			msg = fmt.Sprintf("You got through. Press Enter to dock and sell %d crates of %s for relief.", reliefLot-l.Sold, l.Good)
 		}
 		if gs.player.MovedThisTick() && gs.shoalAt(at) && gs.player.GetSail() == sailing.SailFull {
@@ -511,20 +521,42 @@ func (gs *GameState) lineSale(good economy.Good, units int) {
 	if l.Rewarded {
 		return
 	}
+	if l.Deadline > 0 {
+		// Purchases count against relief even before the first sale. Moving
+		// units between these two counters never adds to the qualifying load.
+		landed := min(units, l.Carried)
+		l.Sold += landed
+		l.Carried -= landed
+		return
+	}
+	if units <= 0 {
+		return
+	}
 	landed := min(units, l.Carried, reliefLot-l.Sold)
 	l.Sold += landed
 	l.Carried -= landed
-	if l.Sold != reliefLot {
-		return
+	if result := gs.creditRunner(p); result != "" {
+		gs.record(logEntry{Event: logEvent(result)})
 	}
-	l.Rewarded = true
+}
+
+// During an ultimatum the fort must still have the supplies at the count.
+func (gs *GameState) creditRunner(p *town.Town) string {
+	l := &gs.navy.Line
+	if l.Rewarded || l.Sold < reliefLot {
+		return ""
+	}
+	l.Sold, l.Rewarded = reliefLot, true
 	flag := p.GetFlag()
 	before := gs.standing(flag).Score
 	gs.changeStanding(flag, 12)
 	gs.honour(flag)
+	if l.Deadline > 0 {
+		return fmt.Sprintf("You relieved %s. Your %s standing is %+d (%+d). You have %d of %d service credits.", p.GetName(), flag, gs.standing(flag).Score, gs.standing(flag).Score-before, gs.patents[factionIndex(flag)].Service, protectorService)
+	}
 	msg := fmt.Sprintf("You relieved %s. Your %s standing rose by %d.", p.GetName(), flag, gs.standing(flag).Score-before)
 	if before == 100 {
 		msg = fmt.Sprintf("You relieved %s. Your %s standing is already at its highest.", p.GetName(), flag)
 	}
-	gs.record(logEntry{Event: logEvent(msg)})
+	return msg
 }

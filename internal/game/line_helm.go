@@ -214,6 +214,9 @@ func (gs *GameState) lineBrief() helmBrief {
 		}
 		return helmBrief{"Cover " + name, fmt.Sprintf("Cross the buoys to draw the brig off %s and her %d crates. You can lure it away for one crossing or give up %d crates to end its patrol.", name, r.TraderAmount(), cargo), shipIcon, menuGold}
 	}
+	if l.Sold >= reliefLot && !l.Rewarded {
+		return helmBrief{"The fort has your cargo", "Leave the supplies ashore until the count on " + gs.nextCount() + ". The brig can still search you.", anchorIcon, colorWarn}
+	}
 	if l.Rewarded {
 		return helmBrief{"The brig is on watch", fmt.Sprintf("You already relieved %s. The %s can still seize your %s.", p.GetName(), n.flag, l.Good), anchorIcon, colorWarn}
 	}

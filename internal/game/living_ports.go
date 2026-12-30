@@ -68,6 +68,18 @@ func (gs *GameState) quayRow(p *town.Town) overlayRow {
 	if gs.siegeDelivery(p.Market(), economy.GoodPowder) {
 		return gs.magazineRequest(p)
 	}
+	if gs.termsAt(p) {
+		r := overlayRow{kind: rowSection, text: "Supplies for the fort", subtext: gs.countTerms(p)}
+		missing := reliefLot - p.Market().Stock(gs.navy.Line.Good)
+		if missing <= 0 {
+			r.detail = "You can sail now. We’ll send word after the count."
+		} else if a := gs.shipment(p, false, missing); a.disabled {
+			r.detail = a.disabledReason
+		} else {
+			r.buttons = []overlayAction{a}
+		}
+		return r
+	}
 	h, i := p.Harbour, p.Industry()
 	r := overlayRow{kind: rowSection, text: "The merchant"}
 	next := monthStart(gs.month() + 1).DayMonth()

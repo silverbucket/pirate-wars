@@ -31,6 +31,7 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Accords       []portAccord   `json:",omitempty"`
 	Imports       map[string]int `json:",omitempty"`
 	Diplomacy     diplomacy
 	Pilots        pilotRecord `json:",omitzero"`
@@ -147,6 +148,7 @@ func (gs *GameState) snapshot() voyageSave {
 	s := voyageSave{
 		Diplomacy: gs.diplomacy,
 		Siege:     gs.siege,
+		Accords:   slices.Clone(gs.accords),
 		Blockade:  gs.blockade,
 		Pilots:    gs.pilots,
 		Offices:   gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
@@ -350,7 +352,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.clock = economy.ClockAt(s.Tick)
-	if !gs.restoreSiege(s.Siege) || !gs.restoreTreaties(s.Diplomacy) {
+	if !gs.restoreSiege(s.Siege) || !gs.restoreAccords(s.Accords) || !gs.restoreTreaties(s.Diplomacy) {
 		return nil, errInvalidVoyage
 	}
 	gs.hold.Gold, gs.banked = s.Gold, s.Banked
