@@ -12,18 +12,21 @@ import (
 // Only the staged campaign has shore batteries and landing boats. The first
 // landing can open a breach, but only the second can decide the port.
 type shoreAssault struct {
-	Active   bool
-	Side     string `json:",omitempty"`
-	Shots    [2]int `json:",omitzero"`
-	Ready    int    `json:",omitempty"`
-	Spent    int    `json:",omitempty"`
-	Repelled bool   `json:",omitempty"`
+	Active      bool
+	Side        string `json:",omitempty"`
+	Shots       [2]int `json:",omitzero"`
+	Ready       int    `json:",omitempty"`
+	Spent       int    `json:",omitempty"`
+	FirstCredit bool   `json:",omitempty"`
+	Repelled    bool   `json:",omitempty"`
 }
 
 const (
-	firstLanding = 6 * economy.TicksPerDay
-	lastLanding  = 14 * economy.TicksPerDay
-	respite      = 4 * economy.TicksPerDay
+	lastChance                 = "Last chance, Captain! Press Q to fire before they land."
+	westBatteryX, westBatteryY = -1.8, -.38
+	firstLanding               = 6 * economy.TicksPerDay
+	lastLanding                = 14 * economy.TicksPerDay
+	respite                    = 4 * economy.TicksPerDay
 )
 
 func (a shoreAssault) deadline() int {
@@ -51,8 +54,11 @@ func (a shoreAssault) valid(s portSiege, now int) bool {
 	if a.Spent < 0 || a.Spent > a.needed(0) || now >= firstLanding && a.Repelled != a.holds(0, a.Spent) {
 		return false
 	}
+	if a.FirstCredit && (now < firstLanding || a.Side == "" || a.Side == "English" && a.Shots[0] != 2 || a.Side == "French" && !a.Repelled) {
+		return false
+	}
 	if a.Shots == [2]int{} {
-		return a.Side == "" && a.Ready == 0
+		return (a.Side == "" || a.Side == "French") && a.Ready == 0
 	}
 	if a.Side != "French" && a.Side != "English" {
 		return false
@@ -97,6 +103,22 @@ func (s portSiege) held() bool {
 	return s.Assessed >= fortPowder
 }
 
+// A gun crew earns credit for stopping a landing or silencing a battery.
+// Only net deliveries needed at the bell count. Never credit surplus twice.
+func (s portSiege) aided(wave, stock int) bool {
+	a := s.Assault
+	if a.Side == "English" {
+		return a.Shots[wave] == 2
+	}
+	return a.Side == "French" && a.holds(wave, stock) && (a.Shots[wave] > 0 || s.Supplied > stock-a.needed(wave))
+}
+
+func (gs *GameState) commend(flag string, points int) {
+	before := gs.standing(flag).Score
+	gs.changeStanding(flag, points)
+	gs.siege.Award += gs.standing(flag).Score - before
+}
+
 func (gs *GameState) firstLanding() {
 	s := &gs.siege
 	a := &s.Assault
@@ -109,18 +131,20 @@ func (gs *GameState) firstLanding() {
 	}
 	market.SetStock(economy.GoodPowder, stock-a.Spent, gs.economyCfg)
 	s.Deadline = a.deadline()
-	msg := "The wall fell! Head for the east end of the quay to cut off the boats."
+	a.FirstCredit = s.aided(0, stock)
+	s.Supplied -= min(max(0, s.Supplied), a.Spent)
+	msg := "The wall fell! Sail east of the pier to meet the boats."
 	switch {
-	case a.Side == "English" && a.Repelled:
-		msg = "The French held the wall. The English will try again from the east."
 	case a.Side == "English":
-		msg = "The French pulled back. Cover the next landing from the east."
-	case a.Repelled && a.Spent == 0:
-		msg = "You bought four days. The next boats will come from the east."
+		msg = "The French moved their guns east. Round the pier!"
 	case a.Repelled:
-		msg = "The wall held! You gained four days to bring more ammunition."
+		msg = "We gained four days! Watch the eastern shore."
 	case a.Spent > 0:
-		msg = "The wall fell, but the powder bought you " + economy.CountDays(min(a.Spent, 2)) + "."
+		msg = "The wall fell, but your powder bought " + economy.CountDays(min(a.Spent, 2)) + "."
+	}
+	if a.FirstCredit {
+		gs.commend(a.Side, reliefStanding/2)
+		msg += " " + gs.siegeCredit()
 	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: s.Port})
 	if gs.months.remaining == 0 {
@@ -136,7 +160,10 @@ func (gs *GameState) assaultUnderway() bool {
 // Use the same positions for sighting, firing and drawing.
 func (gs *GameState) assaultTarget(boats bool) (float64, float64) {
 	if !boats {
-		return -1, -.25
+		if gs.clock.CurrentTick() >= firstLanding {
+			return 2.68, -.49
+		}
+		return westBatteryX, westBatteryY
 	}
 	now := gs.clock.CurrentTick()
 	wave := gs.siege.Assault.wave(now)
@@ -182,7 +209,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 		return "Reloading"
 	}
 	if gs.assaultRange(boats) > 3 {
-		return fmt.Sprintf("%.1f tiles away · range 3", gs.assaultRange(boats))
+		return fmt.Sprintf("%.1f tiles away · range 3", math.Ceil(10*gs.assaultRange(boats))/10)
 	}
 	x, y := gs.assaultTarget(boats)
 	p := gs.towns.GetByID(gs.siege.Port).GetPos()
@@ -221,6 +248,9 @@ func (gs *GameState) fireOnShore(boats bool) {
 		a.Side = side
 		gs.changeStanding(enemy, -loss)
 	}
+	if gs.paused && gs.heldNotice == lastChance+" · Space to resume" {
+		gs.togglePause()
+	}
 	gs.hold.Cargo.Remove(economy.GoodPowder, 1)
 	gs.shoreBoom = true
 	gs.slowDown()
@@ -256,33 +286,63 @@ func (gs *GameState) assaultReport() string {
 	}
 	if a.Side == "English" {
 		if w == 0 {
-			return "The French will remount their guns after this wave."
+			return "Silence the west battery to protect the landing."
 		}
-		return "Silence both guns to earn English standing."
+		return "Silence the east battery to protect the landing."
 	}
 	stock := gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder)
 	missing := a.needed(w) - stock
 	if missing <= 0 {
 		return "The fort has enough ammunition for this attack."
 	}
-	return fmt.Sprintf("Sink the boats or sell %s of ammunition here.", crates(missing))
+	if a.Shots[w] == 1 {
+		return "Sink the last boat or deliver " + crates(missing) + "."
+	}
+	if missing == 1 {
+		return "Sink one boat or deliver one more crate."
+	}
+	return fmt.Sprintf("Sink the boats or bring %s to the fort.", crates(missing))
 }
 
-// The player can win on either side of the wall.
+// Describe the captain's actual contribution, even if the town later fell.
 func (gs *GameState) assaultResult() gateReport {
 	s := gs.siege
-	if s.backedEnglish() {
-		return gateReport{true, "Coral Gate fell!", "Your guns helped the English come ashore.", "The English now control the harbour.  ·  " + gs.siegeCredit(), bellIcon}
+	a := s.Assault
+	title, line, next := "Coral Gate fell.", "The English landing party stormed the fort.", "The English flag now flies over the harbour."
+	won := a.Side == "English"
+	if s.held() {
+		title, line, next = "Coral Gate held.", "The French batteries drove the boats offshore.", "The French still control the harbour."
+		won = a.Side != "English"
 	}
-	if !s.held() {
-		return gateReport{false, "Coral Gate fell.", "The English landing party stormed the fort.", "The English flag now flies over the harbour.", bellIcon}
+	last := s.aided(1, s.Assessed)
+	if a.FirstCredit || last {
+		if a.Side == "English" {
+			line = "You shielded the first landing from French fire."
+			if last {
+				line = "You silenced the east battery for the last boats."
+			}
+			if last && a.FirstCredit {
+				line = "You silenced both batteries and protected both landings."
+			}
+			if won {
+				title = "Coral Gate fell!"
+			}
+		} else {
+			line = "You helped the garrison hold the west wall."
+			if last {
+				line = "Your ammunition kept the eastern guns firing."
+			}
+			if last && a.Shots[1] > 0 {
+				line = "Your guns stopped the last landing."
+			}
+			if last && a.FirstCredit {
+				line = "You held the west wall and stopped the eastern landing."
+			}
+			if won {
+				title = "Coral Gate held!"
+			}
+		}
+		next = "Siege total  ·  " + gs.siegeCredit()
 	}
-	if !s.helped() {
-		return gateReport{s.Assault.Side != "English", "Coral Gate held.", "The French batteries drove the boats offshore.", "The French still control the harbour.", bellIcon}
-	}
-	line := "Your powder kept the fort’s guns firing."
-	if s.Assault.Side == "French" {
-		line = "Your guns struck the English landing boats."
-	}
-	return gateReport{true, "Coral Gate held!", line, "The garrison salutes you.  ·  " + gs.siegeCredit(), bellIcon}
+	return gateReport{won, title, line, next, bellIcon}
 }

@@ -191,6 +191,7 @@ type GameState struct {
 	waterfront        waterfront
 	menuFocus         image.Rectangle
 	focusPointer      image.Point
+	confirmDelivery   int
 	merchantSel       int
 	merchantQty       int
 	tavernVisited     bool
@@ -317,8 +318,12 @@ func (gs *GameState) processTick() {
 	watch := gs.assaultUnderway() && gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3
 	gs.worldTick()
 	if watch && gs.assaultUnderway() && !gs.paused && gs.shotBlocked(true) == "" {
-		gs.slowDown()
-		gs.setNotice("The English boats are in range, Captain! Press Q to target them.")
+		if gs.clock.CurrentTick() >= firstLanding && gs.clock.CurrentTick()+economy.TicksPerDay >= gs.siege.Deadline {
+			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: lastChance})
+		} else {
+			gs.slowDown()
+			gs.setNotice("The English boats are in range, Captain! Press Q to target them.")
+		}
 	}
 	gs.checkBlockade()
 	gs.askOldShip()

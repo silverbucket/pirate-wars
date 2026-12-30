@@ -91,6 +91,14 @@ func (gs *GameState) activeNotice() string {
 			if gs.paused {
 				return "English boats are closing on Coral Gate. Press Space to sail or N to approach the fort."
 			}
+			if gs.clock.CurrentTick() >= firstLanding && gs.siege.Assault.Shots[1] < 2 && !gs.course.Active {
+				if gs.siege.Assault.Side == "English" && gs.assaultRange(false) > 3 {
+					return "The French guns are east of the pier. Sail around the pier to bring them into range."
+				}
+				if gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3 && gs.adjacentDockTown() == nil {
+					return "Sail east of the pier to intercept the boats, or dock at Coral Gate to supply the French."
+				}
+			}
 			if gs.arrivalDockPort() != "" || gs.adjacentDockTown() != nil {
 				return ""
 			}

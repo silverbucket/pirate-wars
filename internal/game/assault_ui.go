@@ -58,7 +58,10 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 	if a.Side == "English" {
 		guns -= hits
 	}
-	stoneBattery(dst, fort, p.GetFlag(), broken || !live && !gs.siege.held(), guns)
+	if wave == 1 {
+		stoneBattery(dst, offset(westBatteryX, westBatteryY), p.GetFlag(), broken, 0)
+	}
+	stoneBattery(dst, fort, p.GetFlag(), !live && !gs.siege.held(), guns)
 	if !live {
 		return
 	}
@@ -72,9 +75,18 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 	for i := 2 - count; i < 2; i++ {
 		launch(dst, boat(i), t+float64(i), wave)
 	}
-	english, french := colorDanger, colorGood
+	english, french := color.Color(colorBrassBright), color.Color(colorBrassBright)
 	if a.Side == "English" {
-		english, french = french, english
+		english, french = colorGood, colorDanger
+	} else if a.Side == "French" {
+		english, french = colorDanger, colorGood
+	}
+	if guns > 0 {
+		name := "West battery"
+		if wave == 1 {
+			name = "East battery"
+		}
+		assaultLabel(dst, fort.Add(image.Pt(0, 27)), name, french)
 	}
 	if count > 0 {
 		name := "English boats"
@@ -84,11 +96,11 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 		assaultLabel(dst, boats.Add(image.Pt(0, 39)), name, english)
 	}
 	assaultLabel(dst, camp.Add(image.Pt(0, 36)), "English guns", english)
-	if broken || guns < 2 {
+	if guns < 2 {
 		burningRoof(dst, fort.Add(image.Pt(19, 5)), t)
 	}
 	if broken {
-		burningRoof(dst, origin.Add(image.Pt(47, -6)), t+.4)
+		burningRoof(dst, offset(westBatteryX, westBatteryY), t+.4)
 	}
 	if !broken && guns == 2 {
 		smokeColumn(dst, origin.Add(image.Pt(49, -5)), t)
@@ -97,12 +109,12 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 		if town, ok := merchant.DestinationTown(); ok && town.GetID() == p.GetID() {
 			pos := merchant.GetPos()
 			at := offset(float64(pos.X-p.GetPos().X), float64(pos.Y-p.GetPos().Y))
-			if at.Y < assaultBox().Min.Y && at.In(dst.Bounds().Inset(56)) && tilesApart(gs.player.GetPos(), pos) > 1 {
+			if at.Y < assaultBox().Min.Y && at.In(dst.Bounds().Inset(56)) {
 				dy := 28
-				if at.Y+50 >= assaultBox().Min.Y {
+				if at.Y+50 >= assaultBox().Min.Y || at.Y < viewportRect.Dy()/2 && tilesApart(gs.player.GetPos(), pos) <= 1 {
 					dy = -42
 				}
-				assaultLabel(dst, at.Add(image.Pt(0, dy)), "Powder ship", french)
+				assaultLabel(dst, at.Add(image.Pt(0, dy)), fmt.Sprintf("Relief · %s", crates(merchant.TraderAmount())), french)
 			}
 		}
 	}
@@ -292,16 +304,19 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		why := gs.shotBlocked(boats)
 		key, caption := "Q", "Target English boats"
 		if !boats {
-			key, caption = "E", "Target French fort"
+			key, caption = "E", "Target west battery"
+			if now >= firstLanding {
+				caption = "Target east battery"
+			}
 		}
 		enabled := why == ""
 		ink := color.Color(colorGood)
 		if !enabled {
 			ink = colorTextMuted
 		} else if boats {
-			why = "Defend the French"
+			why = "Defend France · +3"
 		} else {
-			why = "Help the English"
+			why = "Aid England · +3"
 		}
 		drawCard(dst, b, 5, colorBgDeep, ink)
 		drawKeycap(dst, key, b.Min.X+8, b.Min.Y+10, enabled)

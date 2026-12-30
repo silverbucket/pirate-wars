@@ -13,6 +13,7 @@ import (
 func (gs *GameState) chooseGoods(i int) {
 	if i != gs.merchantSel {
 		gs.merchantQty = 1
+		gs.confirmDelivery = 0
 	}
 	gs.merchantSel = i
 }
@@ -68,7 +69,11 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 	if g == economy.GoodAmmunition && gs.siege.Port == t.GetID() && gs.siegePending() {
 		if gs.assaultUnderway() {
 			if gs.clock.CurrentTick() < firstLanding {
-				return "Room for three crates. Return after the first landing."
+				room := 3 - t.Market().Stock(g)
+				if room <= 0 {
+					return "We’re full. Return after the first landing."
+				}
+				return fmt.Sprintf("We can take %s. Each buys a day.", crates(room))
 			}
 			return gs.assaultReport()
 		}
@@ -204,6 +209,17 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		icon, who = portraitIcon+menuIcon(gs.face(voice.Home+1)), firstName(voice.Name)
 	}
 	comment := gs.marketWord(t, good, buy, sell)
+	if sell > 0 && gs.siegeDelivery(m, good) && gs.siege.Assault.Side == "" {
+		landings := "You can earn +3 per landing."
+		if gs.clock.CurrentTick() >= firstLanding {
+			landings = "Only the last landing remains (+3)."
+		}
+		detail = fmt.Sprintf("Selling arms commits you to the French. English standing −%d. %s", min(reliefStanding, gs.standing("English").Score+100), landings)
+		if gs.confirmDelivery == sell {
+			sellLabel = fmt.Sprintf("Confirm %d · +%dg (V)", sell, net)
+			comment = "Stand with the French? Confirm or press Esc."
+		}
+	}
 	n := gs.tradeBatchSize()
 	limit := gs.orderLimit()
 	if n < 0 || n > limit {

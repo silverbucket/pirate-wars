@@ -17,6 +17,9 @@ func shoreShots(dir string) []shotSpec {
 				}
 				if key := fire[i]; key != "" {
 					if key == "east" {
+						if gs.adjacentDockTown() != nil {
+							gs.addWaypoint(at(69, 21))
+						}
 						gs.addWaypoint(at(70, 20))
 						key = "N"
 					}
@@ -27,6 +30,13 @@ func shoreShots(dir string) []shotSpec {
 				}
 				gs.processTick()
 			}
+		}
+	}
+	market := func(keys ...string) func(*GameState) {
+		return func(gs *GameState) {
+			run(30, map[int]string{0: "N"})(gs)
+			press(gs, "Enter", "M", "Down")
+			press(gs, keys...)
 		}
 	}
 	return []shotSpec{
@@ -50,9 +60,26 @@ func shoreShots(dir string) []shotSpec {
 		{name: "shore-breach", setup: run(65, nil)},
 		{name: "shore-escape", setup: run(56, map[int]string{31: "Q", 40: "Q"})},
 		{name: "shore-intercept", setup: run(89, map[int]string{firstLanding: "east"})},
-		{name: "shore-english", setup: run(72, map[int]string{0: "N", 30: "E", 39: "E", 68: "E"})},
-		{name: "shore-magazine", setup: func(gs *GameState) { run(30, map[int]string{0: "N"})(gs); press(gs, "Enter", "M", "Down", "3") }},
+		{name: "shore-english", setup: run(72, map[int]string{0: "N", 30: "E", 39: "E", firstLanding: "east", 68: "E"})},
+		{name: "shore-magazine", setup: market("3")},
+		{name: "shore-oath", setup: market("3", "V")},
+		{name: "shore-partial", setup: market("V", "V")},
+		{name: "shore-full", setup: market("3", "V", "V")},
+		{name: "shore-shift", setup: run(firstLanding, map[int]string{0: "N", 30: "E", 39: "E"})},
+		{name: "shore-lookout", setup: func(gs *GameState) {
+			market("3", "V", "V", "Escape", "Escape")(gs)
+			for i := 0; i < lastLanding+respite && gs.clock.CurrentTick() < lastLanding+respite-3; i++ {
+				if gs.paused {
+					press(gs, "Space")
+				}
+				gs.processTick()
+			}
+			if !gs.paused || gs.shotBlocked(true) != "" {
+				panic("missed last chance")
+			}
+		}},
+		{name: "shore-both", setup: run(lastLanding+respite, map[int]string{31: "Q", 40: "Q", firstLanding: "east", 107: "Q", 120: "Q"})},
 		{name: "shore-win", setup: run(lastLanding, map[int]string{firstLanding: "east", 96: "Q", 105: "Q"})},
-		{name: "shore-fall", setup: run(lastLanding, map[int]string{0: "N", 30: "E", 39: "E", 68: "E", 80: "E"})},
+		{name: "shore-fall", setup: run(lastLanding, map[int]string{0: "N", 30: "E", 39: "E", firstLanding: "east", 68: "E", 80: "E"})},
 	}
 }

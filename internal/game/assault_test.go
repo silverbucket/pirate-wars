@@ -84,7 +84,7 @@ func TestShoreGunnery(t *testing.T) {
 	if !gs.paused || gs.siege.Assault.Side != "" {
 		t.Fatal("commitment was not confirmed", gs.player.GetPos(), gs.activeNotice())
 	}
-	press(gs, "Q", "E")
+	press(gs, "Q", "Q", "E")
 	if gs.siege.Assault.Shots != [2]int{0, 1} || gs.hold.Cargo.Amount(economy.GoodPowder) != 5 || gs.standing("English").Score != -16 {
 		t.Fatal("cooldown or side lost", gs.siege, gs.standing("English"))
 	}
@@ -99,7 +99,7 @@ func TestShoreGunnery(t *testing.T) {
 		t.Fatal("missing campaign victory", gs.defenceReport())
 	}
 	reloadBlockade(t, gs)
-	if gs.markedPort().GetFlag() != "French" || gs.standing("French").Score != 26 || gs.siege.Award != 6 || gs.hold.Cargo.Amount(economy.GoodPowder) != 4 {
+	if gs.markedPort().GetFlag() != "French" || gs.standing("French").Score != 23 || gs.siege.Award != 3 || gs.hold.Cargo.Amount(economy.GoodPowder) != 4 {
 		t.Fatal(gs.siegeResult())
 	}
 }
@@ -125,7 +125,17 @@ func TestShoreAttack(t *testing.T) {
 	if gs.siege.Assault.Repelled || gs.siege.Assault.Shots[0] != 2 {
 		t.Fatal("guns fired after being disabled", gs.player.GetPos(), gs.siege)
 	}
+	if gs.siege.Award != 3 || gs.shotBlocked(false) == "" {
+		t.Fatal("west berth can cover both landings", gs.siege)
+	}
+	reloadBlockade(t, gs)
+	gs.addWaypoint(at(69, 21))
+	gs.addWaypoint(at(70, 20))
+	press(gs, "N")
 	untilLanding(t, gs, 80)
+	if why := gs.shotBlocked(false); why != "" {
+		t.Fatal("east battery", gs.player.GetPos(), why, gs.activeNotice())
+	}
 	press(gs, "E")
 	untilLanding(t, gs, 90)
 	press(gs, "E")
@@ -156,7 +166,14 @@ func TestShoreSupply(t *testing.T) {
 		if amount == 6 {
 			press(gs, "3")
 		}
+		press(gs, "V")
+		if gs.siege.Assault.Side != "" || gs.siege.Supplied != 0 {
+			t.Fatal("unconfirmed arms sale")
+		}
 		press(gs, "V", "Escape", "Escape")
+		if gs.standing("English").Score != -16 {
+			t.Fatal("missing political cost")
+		}
 		if gs.siege.Supplied != min(3, amount) {
 			t.Fatalf("sold %d of %d", gs.siege.Supplied, amount)
 		}
@@ -171,7 +188,7 @@ func TestShoreSupply(t *testing.T) {
 		}
 		untilLanding(t, gs, gs.siege.Deadline)
 		reloadBlockade(t, gs)
-		if gs.siege.helped() != (amount == 6) || gs.siege.held() != (amount == 6) {
+		if gs.standing("English").Score != -16 || amount == 6 && gs.siege.Award != 6 || gs.siege.helped() != (amount == 6) || gs.siege.held() != (amount == 6) {
 			t.Fatalf("supply %d: %+v", amount, gs.siege)
 		}
 	}

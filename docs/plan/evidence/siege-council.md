@@ -1,11 +1,12 @@
 # Coral Gate siege council
 
-**Round 2 finished below the target.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Round 3 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
 | [1](#round-1) | 7.5 | 6.5 | Revise the tactics and the payoff. |
 | [2](#round-2) | 8 | 7.5 | Make both landings count. |
+| [3](#round-3) | Pending | Pending | Check both awards, the move east and arms sales. |
 
 ## Round 1
 
@@ -86,3 +87,53 @@ One early shot earns no English credit. Silence both guns during the final wave 
 ![The English take the fort and award standing.](siege-council/2-fall.webp)
 
 **Replay evidence.** The build, focused siege and blockade tests, and all eleven rendered scenes passed. The defensive replay sailed to the east end of the pier and used two shots after the breach. The attack test silenced a stocked fort. The supply replay returned to the market after the first defence. Keyboard and pointer orders both fired.
+
+## Round 3
+
+**What changed.** The captain can earn three standing for each landing. First-wave credit survives a later defeat. The second battery lies east of the pier, beyond the range of the western berth. The first sale of ammunition requires the same political commitment as firing on the English.
+
+### The west wall
+
+![Both sides have brass labels while the captain is neutral.](siege-council/3-opening.webp)
+
+![The lookout calls as the boats close on the west wall.](siege-council/3-attack.webp)
+
+![The crew waits for confirmation before attacking the English.](siege-council/3-confirm.webp)
+
+![After one hit the gun crew needs a day to reload.](siege-council/3-hit.webp)
+
+### An arms deal
+
+The quartermaster names the buyer and shows the loss of English standing before a sale. The first order for three crates pays 30 gold. The captain can back out before any gold, standing or ammunition changes hands.
+
+![The merchant quotes the sale and the political cost.](siege-council/3-magazine.webp)
+
+![The confirm button shows both the quantity and the payment.](siege-council/3-oath.webp)
+
+![Selling a single crate leaves room for two.](siege-council/3-partial.webp)
+
+![The quartermaster asks the captain to return once the magazine is full.](siege-council/3-full.webp)
+
+### The guns move east
+
+![The French remount their guns beyond the west berth. The first English award is already earned.](siege-council/3-shift.webp)
+
+![After rounding the pier the captain knocks out one eastern gun.](siege-council/3-english.webp)
+
+### Intercepting the second wave
+
+![A successful defence buys four days.](siege-council/3-escape.webp)
+
+![The two crates under sail are separate from the six needed ashore.](siege-council/3-breach.webp)
+
+![The sloop intercepts the boats east of the pier.](siege-council/3-intercept.webp)
+
+![After a first delivery and merchant relief, one shot can save the town. The clock stops at the last chance.](siege-council/3-lookout.webp)
+
+### What the town remembers
+
+![The captain saved the town after a breach and earned three French standing.](siege-council/3-win.webp)
+
+![Stopping both landings earned six French standing.](siege-council/3-both.webp)
+
+![Silencing both batteries earned six English standing.](siege-council/3-fall.webp)
