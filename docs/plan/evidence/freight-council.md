@@ -9,7 +9,7 @@ The crew can buy timber alone or take rum as well. A merchant in Silver Sound of
 
 ## Round 1 · The original voyage
 
-The first review covered `50148818`. The [original screenshots](brig-freight/) preserve all nine scenes.
+The first review covered the original voyage before the port changes. The [original screenshots](brig-freight/) preserve all nine scenes.
 
 ![The crew suggests two buyers.](brig-freight/freight-1-quay.webp)
 
@@ -29,7 +29,7 @@ The first review covered `50148818`. The [original screenshots](brig-freight/) p
 
 ## Round 2 · How many days is the extra gold worth?
 
-The revised voyage at `2ab8792f` starts with the same 197g. The crew now estimates how much we could earn per day after replacing food and paying the hands. The captain can take either order. The [full playthrough](brig-freight.md) includes all nine screens, exact keys and trial results.
+The revised voyage in the second review starts with the same 197g. The crew now estimates how much we could earn per day after replacing food and paying the hands. The captain can take either order. The [full playthrough](brig-freight.md) includes all nine screens, exact keys and trial results.
 
 ### We can sell the rum early if the wind turns
 
@@ -85,9 +85,11 @@ A separate replay followed ordinary full-hold trade for 21 legs from the same st
 
 ## Round 3 · What could we carry next?
 
-At `a5cbe469` the crew names both options from the start. The cards describe the mixed order. A double click on Reconsider keeps the ship in port.
+At `6f7fc49b` the crew names both options from the start. The cards describe the mixed order. A double click on Reconsider keeps the ship in port.
 
 ![The crew asks what to load at Tern Haven.](freight-council/r3-freight-1-quay.webp)
+
+The [harbour update](https://github.com/silverbucket/pirate-wars/pull/299) changed sailing time and trade. Replaying the original save took 434 ticks. The full brig still earned 30g more than the smaller hold on the same route. Over two years the crew chose two mixed runs and earned 774g in all. Ordinary full-hold trade earned 636g. See the [current trial and results](brig-freight.md) for all five strategies. The two-year comparison in round 2 records the earlier rules.
 
 ### Same buttons in both ports
 
