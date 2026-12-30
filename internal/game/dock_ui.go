@@ -220,6 +220,12 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		return
 	}
 	stolen := gs.hold.Cargo.Stolen(good)
+	// A market batch can include extra goods. Credit the run only for
+	// its own units, priced first on the same curve as the whole sale.
+	freight := 0
+	if gs.deliversLot(good, n) {
+		freight = gs.lotPayment(gs.coasting.next())
+	}
 	proceeds, sold := 0, 0
 	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
 	defer gs.recognizeAmbition(gs.careerProgress())
@@ -240,7 +246,9 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		gs.lineSale(good, sold)
 		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
 		gs.tradeReceipt = fmt.Sprintf("You sold %d %s for %d gold.", sold, good, paid)
-		gs.coastalSale(good, sold, paid)
+		if freight > 0 {
+			gs.coastalSale(freight)
+		}
 		gs.checkContrabandLot()
 	}
 }
@@ -577,6 +585,7 @@ func (gs *GameState) closeDock() {
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.rememberPort()
+	gs.freightReceipt = ""
 	gs.dockTown = nil
 	gs.buyers = nil
 	gs.dockPage = dockPageMenu

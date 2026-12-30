@@ -284,6 +284,7 @@ func (gs *GameState) launchBoat() {
 		for i, n := range o.load() {
 			p.Cargo[i] = gs.hold.Cargo.Remove(economy.Good(i), n)
 		}
+		gs.checkCargoPlan()
 	}
 	p.Order, p.Port, p.Route, p.Waited, p.Progress = toPort, port.GetID(), route, 0, 0
 	gs.crossing = &shoreRun{Boat: o.Boat, Buy: o.Buy, Load: o.load(), Homeward: back}

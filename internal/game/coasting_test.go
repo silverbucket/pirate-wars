@@ -47,6 +47,21 @@ func freightArrival(t *testing.T, gs *GameState) {
 	checkWaterfront(t, gs)
 }
 
+func TestCoastingOpeningReports(t *testing.T) {
+	gs := openingFreight(t, 5)
+	gs.company.helmsman().XP = 1
+	press(gs, "Enter")
+	gs.dockFocus = dockPageMerchant
+	gs.refreshActionBar()
+	press(gs, "R", "B")
+	if gs.coasting.First.Seen != -4*economy.TicksPerDay {
+		t.Fatal("expected the four-day-old opening report at Sable Cove")
+	}
+	if next, err := gs.snapshot().restore(gs.logger); err != nil || next.coasting != gs.coasting {
+		t.Fatalf("lost an opening order on reload: %v", err)
+	}
+}
+
 func TestCoastingVoyage(t *testing.T) {
 	gs := freightQuay(t)
 	before := gs.hold
@@ -157,6 +172,7 @@ func TestCoastingRecheck(t *testing.T) {
 	if gs.coastingOffer().Last.Port == r.Last.Port {
 		t.Fatal("closed destination")
 	}
+	delete(gs.offices.Posts, r.Last.Port)
 	for i := range gs.buyers {
 		gs.buyers[i].word.Tick = gs.clock.CurrentTick() - npc.StaleNews
 	}
@@ -232,7 +248,7 @@ func TestCoastingSeasons(t *testing.T) {
 	if os.Getenv("BRIG_TRIALS") == "" {
 		t.Skip("set BRIG_TRIALS to run the longer comparison")
 	}
-	for _, policy := range []string{"single", "sloop", "restricted brig", "brig"} {
+	for _, policy := range []string{"single", "direct only", "sloop", "restricted brig", "brig"} {
 		gs := freightQuay(t)
 		if policy == "sloop" {
 			gs.flagship = ship.New(ship.Sloop)
@@ -257,7 +273,7 @@ func TestCoastingSeasons(t *testing.T) {
 				continue
 			}
 			loads := []coastalLot{r.direct}
-			if r.preferBoth() {
+			if policy != "direct only" && r.preferBoth() {
 				loads = []coastalLot{r.First, r.Last}
 				split++
 			}

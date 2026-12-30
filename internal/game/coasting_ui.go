@@ -66,7 +66,7 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	hold.Add(b.Good, b.Units)
 	s.title = "The short run looks better per day"
 	s.story = fmt.Sprintf("After wages and food, %s could earn %dg in about %s. Both loads could earn %dg in about %s.", offer.direct.cargo(), offer.shortNet, economy.CountDays(offer.short.Days), offer.longNet, economy.CountDays(offer.long.Days))
-	s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Wind and prices can change. Either order sets sail.", hold.Used(), hold.Capacity())
+	s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Headwinds can add days. Prices can change. Either order sets sail.", hold.Used(), hold.Capacity())
 	if gs.mealsLeft() < offer.long.Meals || gs.stores.Provision > 0 && hold.Fits(economy.GoodProvisions) == 0 {
 		s.detail = "Check food at the market (M) first. Either purchase sends us straight to sea."
 	}
@@ -136,8 +136,14 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		if r.Received > 0 && !gs.losesBuyer(l.Good, l.Units) {
 			s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() { gs.landCargo(l, local) }})
 			switch {
-			case stale || blocked || gain <= 0 || gs.mealsLeft() < p.Meals:
+			case stale || blocked || gain < 0 || gs.mealsLeft() < p.Meals:
 				s.orders[1].style = btnSuccess
+			case 5*gain <= local:
+				s.orders[0].style = btnGhost
+				if gain > 0 {
+					s.title = fmt.Sprintf("Is %dg worth another %s?", gain, economy.CountDays(p.Days))
+					s.detail = fmt.Sprintf("Allow %dg for wages and %dg for food. A small drop in price could wipe out our gain.", p.Wages, gs.crossingCost(p)-p.Wages)
+				}
 			default:
 				next := gs.afterLocalSale(l)
 				if next.shortNet*p.Days > gain*next.short.Days {

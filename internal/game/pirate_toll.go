@@ -61,8 +61,10 @@ func (gs *GameState) answerPirate(key string) {
 		for _, g := range economy.AllGoods {
 			p.Cargo[g] += gs.hold.Cargo.Remove(g, offer[g])
 		}
-		gs.checkCargoPlan()
 		msg := "Gave " + tollText(offer) + " to " + p.Ship.GetName()
+		if gs.checkCargoPlan() {
+			msg += ". We’ve cancelled the delivery"
+		}
 		gs.record(logEntry{Event: logEvent(msg)})
 		gs.releasePirate()
 		gs.setNotice(msg + " · " + p.surname() + " turns for home")

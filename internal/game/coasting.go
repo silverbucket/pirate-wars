@@ -161,9 +161,10 @@ func (gs *GameState) validCoastingRun(r coastingRun) bool {
 		return true
 	}
 	valid := func(l coastalLot) bool {
+		// OpenNews gives a new captain reports already two to four days old.
 		return gs.towns.GetByID(l.Port) != nil && l.Good.Valid() && l.Good != economy.GoodProvisions && l.Good != economy.GoodAmmunition &&
 			l.Units > 0 && l.Units <= ship.Merchantman.Specs().Hold && l.Cost > 0 && l.Cost <= math.MaxInt/4 &&
-			l.Bid > 0 && l.Bid <= math.MaxInt/4 && l.Seen >= 0 && l.Seen <= gs.clock.CurrentTick()
+			l.Bid > 0 && l.Bid <= math.MaxInt/4 && l.Seen >= -4*economy.TicksPerDay && l.Seen <= gs.clock.CurrentTick()
 	}
 	if r.Purse < 0 || !valid(r.First) {
 		return false
@@ -184,21 +185,21 @@ func (gs *GameState) stillAboard() bool {
 	return (r.Received > 0 || aboard(r.First)) && aboard(r.Last)
 }
 
-func (gs *GameState) checkCargoPlan() {
+func (gs *GameState) checkCargoPlan() bool {
 	if gs.stillAboard() {
-		return
+		return false
 	}
 	if gs.markedLead == gs.coasting.next().mark() {
 		gs.markedLead = tavern.Rumor{}
 	}
 	gs.coasting = coastingRun{}
-	gs.freightReceipt = "Our cargo changed. We’ve set aside the old plan and can trade what’s left."
+	gs.freightReceipt = "We no longer have the cargo we planned to deliver. We’ve cancelled the run."
 	gs.checkMerchantPassage()
+	return true
 }
 
 // Let urgent business and mail keep their usual place on the quay.
 func (gs *GameState) coastalArrival() {
-	gs.freightReceipt = ""
 	gs.checkCargoPlan()
 	// Remember newer bids even if we divert before making the first sale.
 	for _, l := range []*coastalLot{&gs.coasting.First, &gs.coasting.Last} {
@@ -313,7 +314,7 @@ func (gs *GameState) landCargo(l coastalLot, seen int) {
 
 func (gs *GameState) deliversLot(g economy.Good, n int) bool {
 	l := gs.coasting.next()
-	return n > 0 && g == l.Good && n == l.Units && (gs.coasting.Received > 0 || l.Port == gs.dockTown.GetID())
+	return l.Units > 0 && g == l.Good && n >= l.Units && (gs.coasting.Received > 0 || l.Port == gs.dockTown.GetID())
 }
 
 func (gs *GameState) breaksDelivery(g economy.Good, n int) bool {
@@ -327,12 +328,9 @@ func (gs *GameState) breaksDelivery(g economy.Good, n int) bool {
 
 // A sale through the ordinary market counts exactly like the quay order.
 // A broken lot ends the plan before a replacement purchase can revive it.
-func (gs *GameState) coastalSale(g economy.Good, n, paid int) {
+func (gs *GameState) coastalSale(paid int) {
 	r := gs.coasting
 	l := r.next()
-	if paid <= 0 || !gs.deliversLot(g, n) {
-		return
-	}
 	defer gs.checkMerchantPassage()
 	if r.Received == 0 && r.Last.Units > 0 {
 		gs.coasting.Received = paid
