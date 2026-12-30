@@ -1,12 +1,14 @@
 # Who gets through the blockade?
 
-**Round 6 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**All three reviewers voted 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | 9/10 | Pending |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | 8/10 | Pending |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | 8/10 | 9/10 |
+
+[Jump to the final comparison](#round-6--the-next-ship) · [Play the two trials](wp-8-patrol.md)
 
 ## Before the council
 
@@ -313,3 +315,19 @@ The two reports follow actual events. The first names the alternate buyer when t
 | ![Furling now explains why surrender opens the channel before the decision](wp-8-confirm.webp) | ![The Dutch take the six crates when the captain resumes](wp-8-yield.webp) |
 
 [Play both trials and follow the second shipment](wp-8-patrol.md)
+
+### Round 6 votes
+
+All three reviewers inspected build `f7ceab30`. The desktop replays and tests were run separately.
+
+- **First play, 9/10.** The player can identify the target and change the outcome. The window for a late correction is narrow. The first delivery report gives little reason to stay nearby.
+- **Visual feedback, 9/10.** The chase and surrender hints now match the replay. The later merchant remains unlabelled until the result. A deliberate surrender at Santa Luz still uses the red seizure heading.
+- **Tactics, 9/10.** Following the second merchant proves that sending the brig home matters. In this example the captain gives up three crates to let two more land. The captain earns no standing for another merchant’s delivery.
+
+### Reading the results
+
+The comparison counts only the traders’ deliveries. Keeping your three crates leaves them available to sell on another run. Giving them up clears this patrol, even if you leave the area and miss the next report. At Santa Luz both surrender and a failed escape cost six crates. Surrender ends the wait sooner.
+
+Arrival timing matters. In a separate check of 16 nearby starting positions, Zimoslav still unloaded after cutting loose in 13 cases. The temporary gap often lasts long enough for more than one ship. The trial uses a later approach to show what happens when the brig gets back first.
+
+For a first playtest, watch whether a captain understands why the brig turned and whether they stay to see the second merchant. To reproduce the comparison, furl at Cordelia’s delivery report and resume. Stay near Port Indigo until 24 April.
