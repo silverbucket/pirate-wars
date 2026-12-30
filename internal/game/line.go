@@ -38,6 +38,7 @@ type lineOrders struct {
 	Carried, Sold int
 	Rewarded      bool
 	DrewOff       bool   `json:",omitempty"`
+	CoveredRunner bool   `json:",omitempty"`
 	Yielded       bool   `json:",omitempty"`
 	TurnedBack    bool   `json:",omitempty"`
 	HookOrder     bool   `json:",omitempty"`
@@ -169,6 +170,7 @@ func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 		l.Month > 0 && l.Month <= gs.month() && lineFlag(l.Month) == home.GetFlag() && l.Good == p.Industry().Demand &&
 		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
 		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
+		(!l.CoveredRunner || l.Runner != "") &&
 		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
 		l.Carried >= 0 && (l.Deadline > 0 && !l.Rewarded || l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot)) &&
 		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
@@ -229,10 +231,30 @@ func (gs *GameState) lineRunner() *npc.Npc {
 // The runner heaves to at the buoys while a decoy draws the guard
 // away. No cargo moves until the ordinary trader reaches its berth.
 func (gs *GameState) waitForGap() {
-	if p := gs.linePort(); p != nil && (gs.navy.Line.Hooked || gs.onStation(p) && gs.navy.Line.Inbound && !gs.navy.Line.Cleared) {
+	p := gs.linePort()
+	if p == nil {
+		return
+	}
+	if gs.navy.Line.Hooked || gs.onStation(p) && gs.navy.Line.Inbound && !gs.navy.Line.Cleared {
 		if r := gs.lineRunner(); r != nil && r.GetID() != gs.pursuit.ID && tilesApart(r.GetPos(), p.GetPos()) <= lineRadius && (!p.Alongside(r.GetPos()) || gs.navy.Line.Hooked) {
 			r.Signal()
 		}
+		return
+	}
+	r := gs.lineRunner()
+	if r == nil || r.GetID() == gs.pursuit.ID || !gs.onStation(p) || p.Alongside(r.GetPos()) {
+		return
+	}
+	if route := gs.runnerFlank(p, r); len(route) > 0 {
+		r.Flank(route[0])
+		return
+	}
+	// A cornered runner heaves to. The brig must close the last tile
+	// itself. Outside the buoys a poor offer can wait for an opening.
+	d := tilesApart(r.GetPos(), p.GetPos())
+	if d <= lineRadius+1 && gs.openWater(r.GetPos(), gs.navy.GetPos()) &&
+		(tilesApart(r.GetPos(), gs.navy.GetPos()) <= 2 || d > lineRadius && gs.runnerAllowance(r) == 0) {
+		r.Signal()
 	}
 }
 
@@ -276,6 +298,8 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		msg = fmt.Sprintf("You gave up %d crates. The brig is heading home, leaving the channel open. %s delivered %d crates of %s to %s.", gs.navy.Line.Seized, firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	} else if gs.navy.Line.Torn > 0 {
 		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %d crates to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
+	} else if gs.onStation(p) && (gs.navy.Line.CoveredRunner || gs.navy.Line.DrewOff) {
+		msg = fmt.Sprintf("You drew the brig away long enough for %s to land %d crates of %s at %s. The brig is back on watch.", firstName(r.GetName()), call.Unloaded, call.Good, p.GetName())
 	} else if gs.navy.Line.DrewOff {
 		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s. The gap is temporary. The brig can resume its patrol.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	}
@@ -350,6 +374,10 @@ func (gs *GameState) lineTick() {
 		return
 	}
 	if gs.onStation(p) {
+		// Remember who opened the crossing after the chase ends.
+		if l.DrewOff && gs.runnerInReach(p) != nil {
+			l.CoveredRunner = true
+		}
 		l.DrewOff = false
 	}
 	if gs.playerApproach(p) {
@@ -367,11 +395,13 @@ func (gs *GameState) lineTick() {
 			if gs.navyRange() <= flagRange {
 				cause := "The brig held the channel."
 				if l.TurnedBack {
-					cause = "You stayed inside the buoys. The brig turned back."
+					cause = "You stayed inside the buoys."
+				} else if l.CoveredRunner {
+					cause = "The brig returned before the cargo was safe."
 				} else if gs.player.GetSail() == sailing.SailFurled {
-					cause = "You held back. The brig kept its station."
+					cause = "You held back."
 				}
-				msg := fmt.Sprintf("%s The %s took %d crates from %s. %s received none.", cause, n.flag, l.Seized, firstName(r.GetName()), p.GetName())
+				msg := fmt.Sprintf("%s The %s took %d crates from %s. %s got none. The brig is heading home, so the channel is open.", cause, n.flag, l.Seized, firstName(r.GetName()), p.GetName())
 				gs.record(logEntry{Event: logEvent(msg)})
 				gs.interrupt(Stop{line: runnerCaught, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 			}
@@ -424,7 +454,8 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		l.Inspection = 0
 		return false
 	}
-	if gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius {
+	crossing := gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius
+	if crossing {
 		l.Inbound = true
 		l.TurnedBack = false
 		l.Carried = cargo
@@ -453,10 +484,11 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 	if l.Cleared {
 		return false
 	}
-	// A moving decoy that stays inside the line loses the guard's
-	// attention when a bigger shipment enters. A ship yielding its
-	// cargo is an immediate prize and a search already begun must finish.
-	if r := gs.runnerInReach(p); r != nil && r.TraderAmount() > cargo && l.Inspection == 0 && gs.player.GetSail() != sailing.SailFurled {
+	// Give the captain the turn at the buoys even if both ships enter
+	// together. Keep chasing a decoy headed back out while it gathers
+	// enough headway for its next step.
+	if r := gs.runnerInReach(p); r != nil && r.TraderAmount() > cargo && l.Inspection == 0 &&
+		!crossing && gs.player.GetSail() != sailing.SailFurled && !gs.sailingOut() {
 		l.Inbound = false
 		l.TurnedBack = true
 		return false

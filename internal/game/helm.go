@@ -137,7 +137,7 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	rate := fmt.Sprintf("Time ×%d", gs.travelRate)
 	if !live || gs.paused {
 		rate = "Paused"
-	} else if gs.lineClose() {
+	} else if gs.lineClose() && gs.linePace() > 1 {
 		rate = fmt.Sprintf("Time 1/%d", gs.linePace())
 	}
 	if gfx.TextWidthFace(name, menuLabel)+gfx.TextWidthFace(rate, gfx.FaceHeading())+64 > right-x {

@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/npc"
 	"pirate-wars/internal/town"
 	"pirate-wars/internal/window"
 
@@ -36,7 +37,7 @@ func (gs *GameState) drawLine(dst *ebiten.Image) {
 	}
 	cx, cy := gs.world.LastCamera()
 	cell := float32(window.CellSize)
-	if guarded && gs.showLineShips() && gs.navyRange() <= flagRange && !gs.navy.Line.Cleared && (gs.visibleRunner() == nil || gs.navy.Line.Inspection > 0) && gs.lineReport != lineArrival {
+	if guarded && gs.showLineShips() && gs.navyRange() <= flagRange && !gs.navy.Line.Cleared && (gs.visibleRunner() == nil || gs.navy.Line.Inspection > 0) && gs.lineReport != lineArrival && gs.lineReport != runnerLanded {
 		at := gs.navy.GetPos()
 		x, y := (at.X-1)*window.CellSize-int(cx), (at.Y-1)*window.CellSize-int(cy)
 		box := image.Rect(x, y, x+3*window.CellSize, y+3*window.CellSize)
@@ -84,4 +85,64 @@ func (gs *GameState) lineReceipt() string {
 		return fmt.Sprintf("Sell %d more from our crossing to earn relief credit.", reliefLot-l.Sold)
 	}
 	return ""
+}
+
+// A gold trail belongs to the merchant. The captain's own forecast is
+// blue. Draw to the projected berth only while the runner is under way.
+func (gs *GameState) drawRunnerRoute(dst *ebiten.Image, r *npc.Npc, taken []image.Rectangle) []image.Rectangle {
+	p := gs.towns.GetByID(gs.navy.Line.Port)
+	if p.Alongside(r.GetPos()) || r.GetID() == gs.pursuit.ID {
+		return taken
+	}
+	var route []common.Coordinates
+	preview := gs.onStation(p) && gs.navy.Line.Inbound
+	if gs.onStation(p) && !preview {
+		if gs.navyRange() > flagRange {
+			return taken
+		}
+		route = gs.runnerFlank(p, r)
+	} else {
+		at := r.GetPos()
+		occupied := gs.buildOccupancy()
+		delete(occupied, common.CoordToKey(at))
+		// Even a conditional route needs a free berth. Keep the brig's
+		// current tile reserved until it actually moves.
+		for range lineRadius + 2 {
+			next, ok := gs.npcs.PortStep(at, p, occupied, gs.world.IsPassableByBoat)
+			if !ok {
+				break
+			}
+			route = append(route, next)
+			at = next
+			if p.Alongside(at) {
+				break
+			}
+		}
+	}
+	if len(route) == 0 {
+		return taken
+	}
+	cx, cy := gs.world.LastCamera()
+	last := gs.world.LastShipCenter(r)
+	for _, q := range route {
+		here := image.Pt(int((float64(q.X)+.5)*float64(window.CellSize)-cx), int((float64(q.Y)+.5)*float64(window.CellSize)-cy))
+		taken = append(taken, image.Rect(-14, -14, 14, 14).Add(here))
+		x, y := float32(here.X), float32(here.Y)
+		if preview {
+			drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 3, 9, 3.5, menuInk)
+			drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 3, 9, 2, menuGold)
+			vector.StrokeCircle(dst, x, y, 5, 1.5, menuGold, true)
+		} else {
+			drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 5, 7, 5, menuInk)
+			drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 5, 7, 2.5, menuGold)
+			vector.DrawFilledCircle(dst, x, y, 5, menuInk, true)
+			vector.DrawFilledCircle(dst, x, y, 3, menuGold, true)
+		}
+		if p.Alongside(q) {
+			vector.StrokeCircle(dst, x, y, 12, 5, menuInk, true)
+			vector.StrokeCircle(dst, x, y, 12, 2.5, menuGold, true)
+		}
+		last = here
+	}
+	return taken
 }

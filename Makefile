@@ -60,6 +60,10 @@ play-siege:
 play-runner:
 	go run . -trial docs/plan/evidence/wp-8-runner.sav
 
+.PHONY: play-flank
+play-flank:
+	go run . -trial docs/plan/evidence/wp-8-flank.sav
+
 .PHONY: play-patrol
 play-patrol:
 	go run . -trial docs/plan/evidence/wp-8-patrol.sav
