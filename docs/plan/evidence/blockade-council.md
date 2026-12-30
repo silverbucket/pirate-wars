@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 3 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 3 is complete. Round 4 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
 | Game design review | Round 1 | Round 2 | Round 3 |
 | --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | Pending |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | Pending |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | Pending |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 |
 
 ## Before the council
 
@@ -163,3 +163,9 @@ Furling during a running inspection now pauses before the next tick. You can rai
 | ![The search ends in seizure](wp-8-expired.webp) | ![The sloop arrives with the hull intact and six crates aboard](wp-8-safe.webp) |
 
 **Replay evidence.** The pointer replay held the turn for ten seconds and followed five choices to a verified seizure or change in market stock. It also tried a late steering click at the result, a double click on Left, a reload at the hooks and a change of orders after resuming. In a separate sweep of 17 heading offsets at two sail settings, 21 Port Indigo runs delivered and 13 lost the shipment. Six delivered without sacrificing cargo or sail condition. Nine reached the hooks. At Santa Luz the projection matched 17 escapes and 17 seizures. The sweep ended at the end of the search. The [play instructions](wp-8-patrol.md) include a separate route to the quay and sale.
+
+### Round 3 votes
+
+- **First play, 9/10.** The ships and outcomes are clear. A captain still has to discover by trial and error which courses avoid the hooks.
+- **Visual feedback, 8/10.** The arrow disappears as the brig closes in. Crossing the buoys earns a green ring even when the brig can catch you. Cut loose looks selected before the captain has chosen an order.
+- **Tactics, 8/10.** Both trials offer real decisions. At Port Indigo the 10 points of sail damage cost just 1g to repair on this ship. Yielding three crates rarely looks worthwhile. The helm needs to show interception risk.
