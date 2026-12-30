@@ -139,7 +139,15 @@ func (gs *GameState) drawPirateSight(dst *ebiten.Image) image.Rectangle {
 	if edge {
 		at, _ = gs.edgePoint(p.Ship.GetPos(), image.Pt(118, 84))
 	}
-	if alarm {
+	var quarry image.Point
+	if n := gs.npcs.GetByID(p.Target); gs.onRun(n) && !edge && d <= flagRange && gs.canExamine(n.GetPos()) {
+		quarry = gs.world.LastShipCenter(n)
+		drawChase(dst, at, quarry, true)
+		detail = "Closing on " + n.GetName()
+		if p.Mode == "signal" {
+			detail = "Holding " + n.GetName()
+		}
+	} else if alarm {
 		drawChase(dst, at, player, !edge)
 	}
 	if d > hullRange {
@@ -158,6 +166,12 @@ func (gs *GameState) drawPirateSight(dst *ebiten.Image) image.Rectangle {
 		top = at.Y + 37
 	}
 	r := image.Rect(left, top, left+width, top+48)
+	if quarry != (image.Point{}) && quarry.In(r.Inset(-30)) {
+		r = r.Add(image.Pt(-width/2-34, 0))
+		if r.Min.X < area.Min.X {
+			r = r.Add(image.Pt(width+68, 0))
+		}
+	}
 	r = clearOf(r, gs.sailBoards())
 	fillRoundedRect(dst, r, 6, colorNoticeBg)
 	strokeRoundedRect(dst, r, 6, 1.5, ink)

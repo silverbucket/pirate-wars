@@ -737,7 +737,13 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused {
 			dismiss = "Withdraw (Esc)"
 		}
-		if c := ship.Parcel(); c.Space() > 0 && (ship.Response() == npc.NoDemand || ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused) {
+		if gs.onRun(ship) && ship.Response() == npc.NoDemand {
+			rows = append(rows,
+				overlayRow{kind: rowSection, text: gs.runForecast()},
+				overlayRow{kind: rowSection, text: gs.foodIssue(gs.rations()) + " A fight costs two days."},
+				overlayRow{kind: rowSection, text: "“Threaten my ship or cargo and I won’t vouch for you, even if you drive off Crane.”"},
+			)
+		} else if c := ship.Parcel(); c.Space() > 0 && (ship.Response() == npc.NoDemand || ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused) {
 			terms := gs.parcelTerms(c)
 			if c.Kind != economy.Wine {
 				terms += " Sink the ship and the bars go down with her."

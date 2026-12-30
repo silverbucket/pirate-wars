@@ -172,16 +172,24 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 	if gs.stolenInSale(good, n) > 0 && !gs.sneakPast() {
 		return
 	}
+	stolen := gs.hold.Cargo.Stolen(good)
 	proceeds, sold := 0, 0
 	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
 	defer gs.recognizeAmbition(gs.careerProgress())
-	if gs.atCustoms() {
+	relief := gs.siege.Run.Ship != "" && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port && good == economy.GoodPowder
+	if gs.atCustoms() || relief {
 		gs.ownFirst(good, sell)
 	} else {
 		sell()
 	}
 	if sold > 0 {
-		gs.siegeTrade(good, sold)
+		lawful := sold
+		if relief {
+			hot := stolen - gs.hold.Cargo.Stolen(good)
+			gs.siege.Run.Resold += hot
+			lawful -= hot
+		}
+		gs.siegeTrade(good, lawful)
 		gs.landImports(gs.dockTown.GetID(), sold)
 		gs.lineSale(good, sold)
 		gs.checkContrabandLot()

@@ -61,6 +61,18 @@ func (gs *GameState) crossingReport(c rules.ChannelView) gateReport {
 func (gs *GameState) defenceReport() gateReport {
 	s := gs.siege
 	p := gs.towns.GetByID(s.Port)
+	if s.Run.Ship != "" {
+		held := s.Assessed >= fortPowder
+		result := " fell."
+		if held {
+			result = " held!"
+		}
+		line := fmt.Sprintf("At dawn the fort had %d of %d crates. The %s hold the harbour.", s.Assessed, fortPowder, p.GetFlag())
+		if s.helped() {
+			line += " " + gs.siegeCredit()
+		}
+		return gateReport{held, p.GetName() + result, s.Run.account(), line, bellIcon}
+	}
 	if s.helped() {
 		line := "Your powder kept the fort’s guns firing."
 		if s.Landed {

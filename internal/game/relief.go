@@ -13,6 +13,7 @@ import (
 type reliefRun struct {
 	port, raider, trader string
 	crates               int
+	dispatch             string
 	engaged, clear       bool
 	lead                 float64
 	taken                int
@@ -30,14 +31,20 @@ func (gs *GameState) beginRelief() {
 			continue
 		}
 		n := gs.npcs.GetByID(id)
-		if n == nil || n.TraderGood() != economy.GoodPowder || n.TraderAmount() < 2 {
+		if n == nil || powder(n) < 2 {
 			return
 		}
 		dest, ok := n.DestinationTown()
 		if !ok || dest.GetID() != gs.siege.Port {
 			return
 		}
-		gs.duel.relief = &reliefRun{trader: id, port: dest.GetName(), raider: gs.pirate.surname(), crates: n.TraderAmount()}
+		run := &reliefRun{trader: id, port: dest.GetName(), raider: gs.pirate.surname(), crates: powder(n)}
+		if gs.onRun(n) {
+			if count, _ := gs.reportedPowder(); count >= 0 {
+				run.dispatch = fmt.Sprintf("%d aboard. The fort expects to need %d.", run.crates, max(0, fortPowder-count))
+			}
+		}
+		gs.duel.relief = run
 		return
 	}
 }
@@ -98,8 +105,7 @@ func (gs *GameState) finishRelief(you, them rules.After) bool {
 		return you.Outcome == rules.Afloat
 	}
 	if n := gs.npcs.GetByID(r.trader); n != nil {
-		r.taken = n.PayPirate(gs.pirate.share(n.TraderAmount()))
-		gs.pirate.Cargo[economy.GoodPowder] += r.taken
+		_, r.taken = gs.takePirateShare(n)
 		gs.record(logEntry{Event: logEvent(r.aftermath()), PortID: gs.siege.Port})
 	}
 	return false

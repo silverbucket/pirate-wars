@@ -6,7 +6,6 @@ import (
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
-	"pirate-wars/internal/npc"
 )
 
 const signalTicks = 8
@@ -23,7 +22,7 @@ func (gs *GameState) traderContact() {
 		return
 	}
 	n := gs.npcs.GetByID(p.Target)
-	if n == nil || n.Response() != npc.NoDemand || n.TraderAmount() < 2 || gs.engagement().ID == p.Target {
+	if !gs.raidTarget(n) || gs.engagement().ID == p.Target {
 		gs.releasePirate()
 		return
 	}
@@ -36,6 +35,9 @@ func (gs *GameState) traderContact() {
 			return
 		}
 		p.Mode, p.ResolveTick = "signal", gs.clock.CurrentTick()+signalTicks
+		if gs.onRun(n) && gs.pirateRange() <= flagRange && !gs.resting() && gs.months.remaining == 0 {
+			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: p.surname() + " has stopped " + n.GetName() + "."})
+		}
 		return
 	}
 	if gs.clock.CurrentTick() < p.ResolveTick {
@@ -43,12 +45,12 @@ func (gs *GameState) traderContact() {
 	}
 	result := n.GetName() + " held off " + p.Ship.GetName()
 	if n.TraderHands() < shortCrew && p.Way != boardsOnHail || gs.robberyWinner(n) > 0 {
-		good := n.TraderGood()
-		taken := n.PayPirate(min(p.share(n.TraderAmount()), p.Cargo.Fits(good, p.Ship.Condition().Specs().Hold)))
-		p.Cargo[good] += taken
+		good, taken := gs.takePirateShare(n)
 		dest, _ := n.DestinationTown()
 		result = fmt.Sprintf("%s took %d %s from %s · %d left for %s", p.surname(), taken, good, n.GetName(), n.LoadSize(), dest.GetName())
-		if gs.siegePending() && dest.GetID() == gs.siege.Port && good == economy.GoodPowder {
+		if gs.onRun(n) {
+			result = fmt.Sprintf("%s took %s. %s has %d left for %s.", p.surname(), crates(taken), n.GetName(), powder(n), dest.GetName())
+		} else if gs.siegePending() && dest.GetID() == gs.siege.Port && good == economy.GoodPowder {
 			result = fmt.Sprintf("%s took %d crates. Press N to carry your powder to %s.", p.surname(), taken, dest.GetName())
 		}
 	}

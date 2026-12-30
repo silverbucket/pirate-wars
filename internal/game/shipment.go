@@ -106,6 +106,16 @@ func (gs *GameState) lootReceipt(n *npc.Npc) scenePage {
 	if n.LoadSize() == 0 {
 		line = n.GetName() + " sails on with an empty hold."
 	}
+	if gs.onRun(n) {
+		line = fmt.Sprintf("%s carries %s of powder to %s.", n.GetName(), crates(powder(n)), to.GetName())
+		if gs.pirate != nil && gs.pirate.Target == n.GetID() {
+			if powder(n) < 2 {
+				line += " Crane can’t take half a crate. He’ll turn away."
+			} else {
+				line += " Crane is still after her."
+			}
+		}
+	}
 	lines := []string{"Your hold now carries " + gs.holdList() + ".", line}
 	order := gs.scene.totalOrder()
 	if !order.Seal && len(gs.scene.Orders) == 0 {
@@ -262,6 +272,9 @@ func (gs *GameState) moveCargo(n *npc.Npc) bool {
 	boats := economy.NewCargoHold(n.Manifest().Used() + n.Parcel().Space())
 	if !n.TransferManifest(&boats, o, gs.scene.Kind == victoryScene, !gs.lawfulPrize(n)) {
 		return false
+	}
+	if gs.onRun(n) {
+		gs.siege.Run.Taken += o.Goods[economy.GoodPowder]
 	}
 	kind := boats.Parcel.Kind
 	for _, h := range f {
