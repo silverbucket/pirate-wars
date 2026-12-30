@@ -153,17 +153,23 @@ func (o boatOrder) load() economy.Manifest {
 // An empty port ID quotes on a market copy without charging the captain. The
 // flagship has to fit the return cargo alongside what stayed aboard.
 func (gs *GameState) buyBoatLoad(m *economy.TownMarket, want economy.Manifest, portID string) (economy.Manifest, int) {
+	source := m
+	if portID == "" {
+		quote := *m
+		m = &quote
+	}
 	budget := gs.spendableGold()
 	hold, gold := gs.hold.Cargo, budget
 	var bought economy.Manifest
 	for i, n := range want {
 		if n > 0 {
 			before := gold
-			bought[i] = economy.BuyFromTown(m, &hold, &gold, gs.economyCfg, economy.Good(i), n)
+			g := economy.Good(i)
+			bought[i] = economy.BuyFromTown(m, &hold, &gold, gs.economyCfg, g, min(n, gs.stockForSale(source, g)))
 			if portID != "" && bought[i] > 0 {
 				// The fort counts purchases back out of mixed loads, just as at the quay.
 				gs.hold.Gold -= before - gold
-				gs.record(logEntry{Event: boughtCargo, PortID: portID, Good: economy.Good(i), Quantity: bought[i], Gold: gold - before})
+				gs.record(logEntry{Event: boughtCargo, PortID: portID, Good: g, Quantity: bought[i], Gold: gold - before})
 			}
 		}
 	}
@@ -183,14 +189,16 @@ func (gs *GameState) boatLimit() int {
 	}
 	room := o.Other.Fits(o.Good, p.boatSpace())
 	if o.Buy {
-		market, hold := *gs.offshorePort().Market(), gs.hold.Cargo
+		m := gs.offshorePort().Market()
+		market, hold := *m, gs.hold.Cargo
 		budget := gs.spendableGold()
 		for i, n := range o.Other {
-			if n > 0 && economy.BuyFromTown(&market, &hold, &budget, gs.economyCfg, economy.Good(i), n) != n {
+			g := economy.Good(i)
+			if n > 0 && (gs.stockForSale(m, g) < n || economy.BuyFromTown(&market, &hold, &budget, gs.economyCfg, g, n) != n) {
 				return 0
 			}
 		}
-		return economy.BuyFromTown(&market, &hold, &budget, gs.economyCfg, o.Good, room)
+		return economy.BuyFromTown(&market, &hold, &budget, gs.economyCfg, o.Good, min(room, gs.stockForSale(m, o.Good)))
 	}
 	for i, n := range o.Other {
 		g := economy.Good(i)

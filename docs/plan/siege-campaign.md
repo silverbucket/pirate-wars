@@ -16,6 +16,10 @@ The first defence takes three crates if you leave both boats afloat. A partial d
 
 ![The wall is breached. A powder ship approaches from the west while the English return from the east.](evidence/siege-council/7-breach.webp)
 
+## The east battery’s powder
+
+**Stop rule.** From the west berth, try to buy the relief shipment after it lands. Stop if a captain or a ship’s boat can take the gunners’ two crates, if the battery fires too early, or if the reserve persists after the siege. Check that the captain can still reclaim a personal delivery and loses credit for it.
+
 ## What the prototype proves
 
 The [scripted crossings](../../internal/game/assault_test.go) cover standing aside, intervening after the breach, silencing a stocked battery, supplying the fort through the market and reloading both results. A [desktop replay](../../internal/game/assault_capture_test.go) also clicked a visible boat. The dispatch now leaves the flag and wall visible. See the [council playthroughs](evidence/siege-council.md) for the changes between rounds.

@@ -233,14 +233,14 @@ func (gs *GameState) boatQuote(p *town.Town) string {
 			return fmt.Sprintf("We can’t add %s. Select a green stack or press L to start over.", o.Good)
 		}
 		if o.Buy {
-			_, _, why := gs.quoteBuy(&market, o.Good, 1)
+			_, _, why := gs.quoteBuy(p.Market(), o.Good, 1)
 			return why
 		}
 		return fmt.Sprintf("You have no %s aboard. Choose a different cargo.", o.Good)
 	}
 	load := o.load()
 	if o.Buy {
-		_, cost := gs.buyBoatLoad(&market, load, "")
+		_, cost := gs.buyBoatLoad(p.Market(), load, "")
 		return fmt.Sprintf("Bring back %s for about %d gold.", describeLoad(load), cost)
 	}
 	gross := 0
@@ -474,7 +474,7 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 		cargoIcon(g).draw(dst, x+39, 419, 45)
 		drawMenuKey(dst, fmt.Sprint(j+1), x+4, 431, true)
 		drawTextCentered(dst, g.Label(), x+63, 467, gfx.FaceHeading(), menuGold)
-		for side, n := range []int{port.Market().Stock(g), gs.hold.Cargo.Amount(g)} {
+		for side, n := range []int{gs.stockForSale(port.Market(), g), gs.hold.Cargo.Amount(g)} {
 			box := freightRect(j + side*economy.GoodCount)
 			fillRect(dst, box, menuInk)
 			packed := o.Buy == (side == 0) && o.Other[g] > 0
@@ -507,7 +507,11 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 				label = fmt.Sprintf("%d of %d", o.load()[g], n)
 			}
 			if side == 0 && n == 0 {
-				drawTextCentered(dst, "Sold out", x+63, box.Min.Y+10, gfx.FaceHeading(), ink)
+				reason := "Sold out"
+				if port.Market().Stock(g) > 0 {
+					reason = "Reserved"
+				}
+				drawTextCentered(dst, reason, x+63, box.Min.Y+10, gfx.FaceHeading(), ink)
 				continue
 			}
 			drawTextCentered(dst, label, x+63, box.Min.Y+1, gfx.FaceHeading(), ink)

@@ -23,9 +23,8 @@ func (gs *GameState) chooseGoods(i int) {
 // number and price, since the town and the captain seldom own equal amounts.
 func (gs *GameState) orderLimit() int {
 	g := economy.AllGoods[gs.merchantSel]
-	hold, m, gold := gs.hold.Cargo, *gs.dockTown.Market(), gs.spendableGold()
-	have := hold.Amount(g)
-	return max(1, have, economy.BuyFromTown(&m, &hold, &gold, gs.economyCfg, g, hold.Fits(g)))
+	buy, _, _ := gs.quoteBuy(gs.dockTown.Market(), g, -1)
+	return max(1, gs.hold.Cargo.Amount(g), buy)
 }
 
 func (gs *GameState) adjustTrade(delta int) {
@@ -163,8 +162,14 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			aboard = fmt.Sprintf("%d sealed", have)
 		}
 		ask := fmt.Sprintf("%dg", m.BuyPrice(g))
+		bid := fmt.Sprintf("%dg each", m.SellPrice(g, gs.economyCfg))
+		if _, why := gs.deliveryLimit(m, g, 1); why != "" {
+			bid = "—"
+		}
 		trade, ink := "", colorTextMuted
 		switch {
+		case stock > 0 && gs.stockForSale(m, g) == 0:
+			trade, ink, ask = "Reserved", colorWarn, "—"
 		case stock == 0:
 			trade, ink, ask = "Sold out", colorWarn, "—"
 		case g == industry.Product || g == freight.Product:
@@ -178,7 +183,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		s.place(overlayRow{kind: rowSection, icon: cargoIcon(g), selected: i == gs.merchantSel,
 			text: g.Label(), badge: trade, accentColor: ink,
 			subtext: fmt.Sprintf("%d ashore   %s   %d fit", stock, aboard, gs.hold.Cargo.Fits(g)),
-			detail:  fmt.Sprintf("Buy %s     Sell %dg each", ask, m.SellPrice(g, gs.economyCfg))})
+			detail:  fmt.Sprintf("Buy %s     Sell %s", ask, bid)})
 		s.trade.targets = append(s.trade.targets, auxHitTarget{rect: marketCard(i), action: func() { gs.chooseGoods(i) }})
 	}
 	good := economy.AllGoods[gs.merchantSel]
@@ -254,6 +259,15 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			comment = "Selling leaves our guns empty. The count is on " + gs.nextCount() + "."
 		} else {
 			detail = gs.ammunitionWord(sell)
+		}
+	}
+	if reserved := m.Stock(good) - gs.stockForSale(m, good); reserved > 0 {
+		comment = "The east battery has claimed " + crates(reserved) + " of powder."
+		if gs.siege.Assault.Side == "English" {
+			detail = gs.assaultReport()
+			if gs.atWestBerth() && gs.siege.Assault.Shots[1] < 2 {
+				detail += " Sail southeast past the pier, then northeast."
+			}
 		}
 	}
 	if gs.siegeDelivery(m, good) && gs.clock.CurrentTick() < firstLanding && gs.siege.Assault.Side == "French" && sell > 0 {
