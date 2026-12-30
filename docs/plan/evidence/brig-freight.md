@@ -1,6 +1,6 @@
 # Two buyers for one voyage
 
-**ES-4 · Playable on 30 December 2026 at `2ab8792f`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
+**ES-4 · Playable on 30 December 2026 at `a5cbe469`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
 
 ## Try the run in about two minutes
 
@@ -8,11 +8,11 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 1. Press **Enter** to dock at Tern Haven. The Market sign lights up. You have 197g, including 8g held for wages. Four barrels of provisions are already aboard. If another sign has focus, use the arrows or rest the pointer on Market. Clicking the sign or pressing **M** opens ordinary trade.
 
-![The crew points out two buyers at Tern Haven.](freight-council/r2-freight-1-quay.webp)
+![The crew points out two buyers at Tern Haven.](freight-council/r3-freight-1-quay.webp)
 
 2. Press **R** to compare. Try **Esc** once to reconsider without spending, then **R** again. For 36g the brig can carry 18 bundles of timber. For 66g she can take 11 bundles and 14 barrels of rum. The crew favours timber alone for an estimated 47g in eight days. Both loads might earn 55g in 43 days. Both estimates allow for wages and replacing food. Each purchase sends the ship to sea.
 
-![The crew explains what the captain spends and stands to earn.](freight-council/r2-freight-2-choice.webp)
+![The crew explains what the captain spends and stands to earn.](freight-council/r3-freight-2-choice.webp)
 
 3. Press **B** for both. The purse drops to 131g. The 11 bundles of timber take 22 spaces. With 14 rum and four provisions, the hold reads **40/40**. Let the navigator steer. Press **8** for fast travel if you like. Wait for the ship to stop alongside Silver Sound.
 
@@ -22,9 +22,9 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ![The merchant names a price for the timber.](freight-council/r2-freight-4-first.webp)
 
-5. The first cargo mark turns green. The buyer offers **47g now** for the rum. The report from Cape Finch is 29 days old. Its bid of **74g** looks tempting. The navigator now expects 47 days at sea, with 8g in wages and 15g to replace provisions at Silver Sound’s prices. The advantage has narrowed to **4g**. Press **N** to have the navigator sail there. **Esc** lets you steer yourself. The market remains available with **M**.
+5. The first cargo mark turns green. The buyer offers **47g now** for the rum. The report from Cape Finch is 29 days old. Its bid of **74g** looks tempting. The navigator now expects 47 days at sea, with 8g in wages and 15g to replace provisions at Silver Sound’s prices. The advantage has narrowed to **4g**. The crew checks whether selling the rum and carrying fresh cargo would earn more per day. Here they see no better offer among nearby buyers. Press **N** to have the navigator sail there. **Esc** lets you steer yourself. The market remains available with **M**.
 
-![The second choice puts the cash offer beside the reported bid.](freight-council/r2-freight-5-onward.webp)
+![The second choice puts the cash offer beside the reported bid.](freight-council/r3-freight-5-onward.webp)
 
 6. When the brig stops at Cape Finch, press **Enter**. Check what the buyer offers, then press **R** to sell. Another merchant delivering rum first can lower the bid. On the uninterrupted trial the merchant paid 84g. The tavern offers 33g for just three barrels, with a risk of discovery. Selling all fourteen here ends that offer.
 
@@ -75,7 +75,7 @@ The crew checks reported stock at the five nearest ports against the local price
 
 The optional Coasting save field records both lots, their report dates, the starting purse and the first payment. Old saves have no active run. Saves contain no extra cargo or entitlement to payment. Ship loss ends the plan. No price, hold or wage rule changed.
 
-The keyboard replay includes a reload between sales. Pointer input exercised both purchase buttons, the first sale and the local exit. The tests also cover cancellation, a changed quote, exact reserve, a rival delivery, a closed destination, missing cargo, invalid saved goods and a repeated sale. The ordinary market advances a fully sold first lot and cancels a broken load. Double clicks on the comparison or the first sale cannot issue the next order. Desktop capture rendered all nine scenes above. The first pass lacked an immediate bid for the rum. A second pass added it and separated the two selling keys. A clipped steering label was shortened to **Steer**. Browser play and a human assessment are still open.
+The keyboard replay includes a reload between sales. Pointer input exercised both purchase buttons, the first sale and the local exit. The tests also cover cancellation, a changed quote, exact reserve, a rival delivery, a closed destination, missing cargo, invalid saved goods and a repeated sale. The market warns before a partial sale and advances a fully sold first lot. Diverting cargo at the tavern, losing it at customs or transferring it off the flagship can break the plan. Double clicks on Compare, Reconsider or the first sale cannot issue the next order. Desktop capture rendered all nine scenes above. The first pass lacked an immediate bid for the rum. A second pass added it and separated the two selling keys. A clipped steering label was shortened to **Steer**. Browser play and a human assessment are still open.
 
 From the repository root, repeat the checks with the following commands.
 
