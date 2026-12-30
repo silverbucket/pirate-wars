@@ -242,7 +242,7 @@ The comparison builds changed the shared station limit. The permanent change app
 
 ### Verification and handoff
 
-I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The collector named different ports where the captain could seek help after signing the receipt and after selling the third crate. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. After extending the patrol range, all 81 targeted tests, `make` and `make test` passed. The full suite reported 1,061 top-level passes and 13 skips. I did not play the browser build.
+I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The collector named different ports where the captain could seek help after signing the receipt and after selling the third crate. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. After integrating the latest market changes, I replayed both settlements and the Cape Finch rescue. All 119 targeted tests, `make` and `make test` passed. The full suite reported 1,063 top-level passes and 13 skips. I did not play the browser build.
 
 The [eight tests](../../../internal/game/blockade_talks_test.go) follow the real helm, port, sale and treaty ticks. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestBlockadeTalks'`. Set `TALKS_SAVE="$PWD/docs/plan/evidence/cf-4-talks.sav"` before that command to rebuild the trial. The trial changes the calendar and patrol month. It does not simulate the intervening year.
 
