@@ -29,6 +29,9 @@ func (gs *GameState) commissionTarget(flag string) *npc.Npc {
 }
 
 func (gs *GameState) audienceSpeech() audienceSpeech {
+	if gs.treatyVisit() {
+		return gs.treatySpeech()
+	}
 	if gs.localTerms() {
 		return gs.settlementSpeech()
 	}
@@ -77,6 +80,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	if f == nil {
 		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can sell captured cargo here. If you want permission to take cargo from enemy ships, ask for a letter of marque at a port whose nation is at war.", skullIcon}
 	}
+	if gs.witnessOffer(f) {
+		return gs.witnessSpeech(f)
+	}
 	if f.canEndorse() {
 		return gs.accountSpeech(f)
 	}
@@ -84,17 +90,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return gs.courtSpeech()
 	}
 	if f.Truce {
-		s := audienceSpeech{"The guns fall silent", "The governors have signed a truce. " + f.settlement(flag), "During the truce, a letter of marque gives you no right to take cargo. If a port hears about your demand, you’ll gain 10 infamy.", scrollIcon}
-		if a := f.Exhibit; a.Port != "" && !f.Mediated && !(f.Proof && f.Relief) {
-			port := gs.towns.GetByID(a.Port).GetName()
-			if a.Seized {
-				s.words = fmt.Sprintf("The admiral read your signed receipt aloud, Captain. The governors agreed to a truce and let the %s keep searching ships like yours off %s.", a.side(), port)
-			} else {
-				s.words = fmt.Sprintf("The governors heard how you got %s through to %s. They’ve agreed to a truce. The %s can now send supply ships through the blockade.", a.Good, port, a.side())
-			}
-		}
+		s := audienceSpeech{"The guns fall silent", gs.truceWords(f, flag), "During the truce, a letter of marque gives you no right to take cargo. If a port hears about your demand, you’ll gain 10 infamy.", scrollIcon}
 		if f.backed(flag) || f.backed(war.Rival) {
-			s.advice = f.patrolAdvice(flag) + " A demand for cargo during the truce adds 10 infamy if a port hears about it."
+			s.advice = gs.patrolAdvice(flag) + " If a port hears you demanded cargo during the truce, you gain 10 infamy."
 		}
 		if war.Declaration != 0 {
 			s.title = "The fleets assemble"
@@ -120,7 +118,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	}
 	if f.Proof || f.Relief {
 		words := "The governors have seen your evidence, Captain. They’ll sign a truce on " + when + ". " + f.settlement(flag)
-		return audienceSpeech{"A case for peace", words, f.patrolAdvice(flag) + " " + resume, scrollIcon}
+		return audienceSpeech{"A case for peace", words, gs.patrolAdvice(flag) + " " + resume, scrollIcon}
 	}
 	if gs.commission == flag {
 		target := "a " + war.Rival + " merchant ship"
@@ -212,6 +210,9 @@ func (gs *GameState) audienceButtons() []button {
 	if gs.audience&audienceLedger != 0 {
 		return []button{{label: "Return to the conversation (Esc)", enabled: true, style: btnInfo, rect: image.Rect(435, 665, 845, 714).Add(o), action: func() { gs.audienceKey("Escape") }}}
 	}
+	if gs.treatyVisit() {
+		return gs.treatyButtons()
+	}
 	flag := gs.dockTown.GetFlag()
 	var replies []button
 	for _, row := range gs.flagsScreen().rows {
@@ -222,6 +223,9 @@ func (gs *GameState) audienceButtons() []button {
 				side := gs.diplomacy.front(flag).Receipt.side()
 				b.displayLabel = "I’ll sign. The " + side + " had a right to search us."
 				b.hint = "The " + side + " keep the ammunition either way. If you sign, their patrols can come to your aid near their ports during the truce."
+				if f := gs.diplomacy.front(flag); f.backed(rivalFlag(side)) {
+					b.hint = "The " + rivalFlag(side) + " have promised to protect you. Sign the receipt and both navies will defend you during the truce."
+				}
 			case carryRoll:
 				b.displayLabel = "I’ll carry the prisoner list to " + gs.towns.GetByID(gs.envoyPort).GetName() + "."
 				b.hint = "Your crew will mark the harbour on your chart. Delivering the list raises your standing with each side by up to 10 points."
@@ -301,6 +305,8 @@ func (gs *GameState) audienceButtons() []button {
 	}
 	if gs.localTerms() {
 		replies = gs.settlementReplies()
+	} else if f := gs.diplomacy.front(flag); gs.witnessOffer(f) {
+		replies = gs.witnessReplies(f)
 	}
 	step := 103
 	if len(replies) == 4 {

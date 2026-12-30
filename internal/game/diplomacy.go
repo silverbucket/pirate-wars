@@ -37,6 +37,7 @@ type front struct {
 	Envoy                   bool            `json:",omitempty"` // Delivered before the first talks.
 	Broken                  bool            `json:",omitempty"` // The governors refuse a second pledge in this war.
 	Receipt                 blockadeAccount `json:",omitzero"`  // Still awaiting the captain's signature.
+	Witness                 blockadeAccount `json:",omitzero"`  // The merchant has signed, the player decides whether to send it.
 	Exhibit                 blockadeAccount `json:",omitzero"`  // The most recent case accepted at talks.
 }
 
@@ -98,7 +99,8 @@ func (gs *GameState) restoreTreaties(d diplomacy) bool {
 			return false
 		}
 		span := f.Next - f.Since
-		if !gs.validAccount(f.Receipt, &d, f) || !gs.validAccount(f.Exhibit, &d, f) ||
+		if !gs.validAccount(f.Witness, &d, f) || f.Witness.Port != "" && (f.Truce || f.Witness.Master == "") ||
+			!gs.validAccount(f.Receipt, &d, f) || !gs.validAccount(f.Exhibit, &d, f) ||
 			f.Receipt.Port != "" && (f.Truce || !f.Receipt.Seized) ||
 			f.Exhibit.Port != "" && !f.backed(f.Exhibit.side()) {
 			return false
@@ -179,6 +181,12 @@ func (gs *GameState) review(flag string, f *front) string {
 		gs.record(logEntry{Event: "Talks began before you delivered the prisoner list. The seal has expired."})
 	}
 	f.Envoy = false
+	if f.Witness.Port != "" {
+		if !f.backed(f.Witness.side()) {
+			gs.record(logEntry{Event: logEvent(f.Witness.Master + "’s statement never reached the governors. The talks have begun.")})
+		}
+		f.Witness = blockadeAccount{}
+	}
 	if f.Receipt.Port != "" {
 		if !f.backed(f.Receipt.side()) {
 			gs.record(logEntry{Event: "You left the search receipt unsigned. The admiral can no longer use it at the peace talks."})
@@ -225,7 +233,7 @@ func (gs *GameState) treatyTick() {
 	involved := false
 	for _, flag := range []string{"English", "Spanish"} {
 		f := gs.diplomacy.front(flag)
-		stake := f.Proof || f.Relief || f.Mediated || f.Roll != "" || f.Receipt.Port != ""
+		stake := f.Proof || f.Relief || f.Mediated || f.Roll != "" || f.Receipt.Port != "" || f.Witness.Port != ""
 		if msg := gs.review(flag, f); msg != "" {
 			gs.record(logEntry{Event: logEvent(msg)})
 			if stake || !involved {

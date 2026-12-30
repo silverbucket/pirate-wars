@@ -1,6 +1,6 @@
 # CF-3 · The powder papers
 
-Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
+Start with [the May visit](#after-the-governors-sign) to see what the truce changed. Play [Cordelia’s statement](#cordelias-statement) to decide whose account of a blockade crossing goes to the governors. Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
 
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
@@ -238,7 +238,21 @@ I replayed 15 pursuits outside sheltered waters after securing Spanish protectio
 
 The owner compared the two ranges northwest of Cape Finch with Crane five tiles astern. The ordinary patrol launched on tick 21 and intervened on tick 25. The wider patrol launched on tick 1 and intervened on tick 9. Try both without steering first. Then try changing course. Does the earlier launch give you a patrol to steer toward, or does it end the danger before you need to make a decision?
 
-The comparison builds changed the shared station limit. The permanent change applies to the protected captain during the truce. I replayed all 15 pursuits with that rule and checked the Cape Finch approach and both treaty outcomes in the desktop window. The earlier launch initially put the patrol label behind the port bearing, so the two labels now keep clear of one another. The next test should include slower ships and adverse winds to find out whether the extra time changes who gets home.
+The comparison builds changed the shared station limit. The permanent change applies to the protected captain during the truce. I replayed all 15 pursuits with that rule and checked the Cape Finch approach and both treaty outcomes in the desktop window. The earlier launch initially put the patrol label behind the port bearing, so the two labels now keep clear of one another. The owner preferred 14 tiles.
+
+### Torn sails and headwinds
+
+I ran a temporary simulation on the merged build of [#314](https://github.com/silverbucket/pirate-wars/pull/314). I reloaded each of the 15 starts for each combination of sail condition and wind. The comparison build changed only the earned treaty range. The sloop carried the same 12 units and held full sail on the initial heading. Damaging the sails to 60% and 20% reduced the sloop’s speed by 30% and 60%. A fresh wind held steady down the course, 45° off the bow or directly against us.
+
+**Crane reached hailing distance in 31 of 135 pursuits with the wider watch, down from 49.** Each cell counts how often Crane got close enough to demand cargo in 15 starts. A hail still gives the captain a choice.
+
+| Sail condition | Following wind, 9 tiles | Following wind, 14 tiles | Close-hauled, 9 tiles | Close-hauled, 14 tiles | Dead ahead, either range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100% | 3 | 3 | 0 | 0 | 0 |
+| 60% | 11 | 9 | 5 | 0 | 0 |
+| 20% | 15 | 14 | 15 | 5 | 0 |
+
+All 59 earlier rescues still worked. Of the 45 extra escorts, 18 prevented a hail. In the other 27 Crane would have broken off on his own while sailing into the wind. The biggest change came on the close-hauled approach with badly torn sails. With a following wind, a slow sloop still risks being caught. Keep the 14-tile watch and the four-tile intervention distance. This tests the same sloop under damage, without steering, across two harbours. It does not measure survival in battle or across the whole chart.
 
 ### Verification and handoff
 
@@ -250,6 +264,142 @@ The [eight tests](../../../internal/game/blockade_talks_test.go) follow the real
 * [Diplomacy](../../../internal/game/blockade_talks.go) keeps an optional unsigned receipt and the latest accepted account per front, with the station, tick, cargo and quantity. Old saves start with neither. The same side can earn protection once per war. Proving both cases still earns joint protection. Ordinary letters, relief cloth and rescue missions remain available outside this trial.
 * The [calendar](../../../internal/game/diplomacy.go) expires unsigned receipts at the review, keeps the accepted case through the truce and clears it when war resumes. No new price, ownership or port access rule was added. The treaty’s gameplay effect is patrol protection.
 
+## Cordelia’s statement
+
+**Playable, 30 December 2026.** Run `go run . -trial docs/plan/evidence/cf-4-witness.sav`. The [trial](cf-4-witness.sav) starts alongside Spanish Port Indigo on 27 April 1691. You gave up three crates of ammunition to a Dutch brig. While the sailors searched your hold, Cordelia slipped past with thirteen crates for the port. She wants the next merchant to have safe passage. The Dutch admiral wants you to defend his right to search ships.
+
+**First visit.** Press **Enter** to dock and visit the highlighted **Port Office**. Before reading on, decide which account to send. Which navy would you sail toward if pirates chased you after the talks?
+
+**Stop rule.** Stop if a sighting, an empty berth, a different shipment or confiscation earns testimony, if the captain cannot decline to send it, or if the clerk fails to explain who will help and when. A signed search receipt must still have its own consequence.
+
+### Decide what goes to the governors
+
+![The captain points out Cordelia’s account at the Port Office](cf-4-witness-after-town.webp)
+
+| Before, only the search mattered | Now both captains can give evidence |
+| --- | --- |
+| ![The admiral seeks permission to search other ships](cf-4-witness-before-office.webp) | ![The collector reads Cordelia’s words and explains what both navies offer](cf-4-witness-after-office.webp) |
+
+* **Send Cordelia’s statement.** The Spanish will ask for safe passage for supply ships. Their patrols can help you during the truce.
+* **Sign the search receipt.** You swear that the Dutch had a right to search your ship. Their patrols can help you instead. You can send both accounts in either order to earn protection from both navies.
+* **Leave without filing.** You can discuss other business and return before 1 May. If you leave both papers on the desk, neither navy owes you protection. In this trial, the war continues.
+
+After sending the statement, leave the office and town, furl and resume. Another merchant, Zimoslav, unloads two more crates while the channel is open. Resume again. On 1 May dock and visit the collector.
+
+| After sending the statement | After the truce |
+| --- | --- |
+| ![The collector tells the captain when Spanish protection begins](cf-4-witness-sent.webp) | ![The collector remembers Cordelia and names the ports where the watch can help](cf-4-witness-treaty.webp) |
+
+On a second run I signed the search receipt first. The collector confirmed the Dutch promise while Cordelia’s statement was still on the desk. I sent it too. At the May hearing, the collector explained that I could now run for a port on either side.
+
+| The Dutch agree to help | Both navies agree to help |
+| --- | --- |
+| ![The captain can still send Cordelia’s statement after signing the Dutch receipt](cf-4-witness-joint-first.webp) | ![The collector explains how to seek help from either navy](cf-4-witness-joint-outcome.webp) |
+
+### Evidence and integration
+
+The blockade work owns the [approach and unloading](wp-8-patrol.md#get-cordelia-into-port-indigo), including the brig, controls and delivery report. Diplomacy receives the completed port call, records the offer in the captain’s log and lets the captain decide at the Port Office. The log opens with **G**. The statement changes neither the helm message nor the timing of the pause.
+
+![The captain’s log records Cordelia’s offer, the filing deadline and the earlier search receipt](cf-4-witness-log.webp)
+
+**Handoff for the delivery report.** At 1280 × 800 the existing entry beginning “You gave up 3 crates” runs past the right edge of the log. The new statement entry above it fits. The blockade and log owners can reproduce this by opening the trial and pressing **G**.
+
+The [merchant tests](../../../internal/game/merchant_witness_test.go) follow the real cargo exchange, Port Office and calendar. Run `timeout 180 go test ./internal/game -run '^TestMerchantWitness' -count=1`. Set `WITNESS_SAVE="$PWD/docs/plan/evidence/cf-4-witness.sav"` and run only `^TestMerchantWitnessCrossing$` to rebuild the trial. It starts from the [existing blockade save](wp-8-runner.sav), stages the date, patrol month and diplomatic calendar, then plays through the seizure, unloading and return to the harbour before saving. No intervening year is simulated.
+
+The [port call](../../../internal/game/line.go) must match the runner, destination and completed shipment. The [statement](../../../internal/game/merchant_witness.go) requires actual unloading of the restricted good and a nearby player who drew off the guard or gave up cargo to clear the way. Ordinary deliveries and active fort ultimatums keep their own rules. A pending prisoner list takes precedence. The latest qualifying statement per front stays available until the talks. The optional `Witness` account and `Master` name keep the signed account readable after the merchant sails away. Old saves have neither. No change to prices, standing, port control or save version.
+
+I replayed the original delivery on the macOS desktop and verified that the helm still showed the blockade report. In the new trial I opened the log, docked, clicked the statement and returned to the collector after the truce. The automated checks also cover refusing, signing only, filing both ways and reloading before and after the talks. A temporary save check restored a statement for 125 crates. A merchant can fit extra cargo racks or carry an older load after a refit, so the record keeps the quantity that landed. `make`, 123 targeted tests and `make test` passed. After rebasing onto the freight changes in [#312](https://github.com/silverbucket/pirate-wars/pull/312), the full suite recorded 1,075 top-level passes and 15 skips. All ten desktop captures matched the earlier run. Human feedback on both crossings is still open. I did not play the browser build.
+
+## Finding a friendly patrol
+
+**First version.** The owner tried this visit and could not tell what they were being asked to decide. [The revised visit](#after-the-governors-sign) shows the outcome first.
+
+**Stop rule.** After the talks at Port Indigo, can the captain tell whether this harbour will help, name a port that will and find it on the chart? Stop if the collector offers a closed port, sends you to the wrong navy, changes your mark without an order or promises an escort across open water. Check both accounts separately and together, then reload with a mark.
+
+**Playable, 30 December 2026.** Run `go run . -trial docs/plan/evidence/cf-3-patrols.sav`. The [short trial](cf-3-patrols.sav) starts alongside Port Indigo on 1 May. The governors have accepted both your receipt and Cordelia’s statement. Press **Enter** to dock and **F** to visit Doña Inés. If a pirate followed you out of port, where would you turn?
+
+![Doña Inés explains why the Spanish watch at Port Indigo can help and offers two harbours under different flags](cf-3-guide-both.webp)
+
+**Try the order.** In the current build, ask **Where can I find help?** Mark Gull Point, then change your mind and mark Saint Orla. Each reply tells you which mark it will replace. Leave the office and town with **Esc** twice. Open the chart with **M** and find the gold ring. Your ship stays put. Both admirals still owe you protection.
+
+| After choosing Gull Point | After changing the mark to Saint Orla |
+| --- | --- |
+| ![The captain’s chart now points to Gull Point. The second order warns that it will replace that mark.](cf-3-guide-keys.webp) | ![The chart shows Saint Orla north-east of Port Indigo, with its Dutch flag and a gold ring.](cf-3-guide-chart.webp) |
+
+### What one signature changes
+
+To play the decision yourself, restart [Cordelia’s trial](#cordelias-statement). Sign the Dutch receipt alone. Leave town and wait for the truce as above. At the May visit, Doña Inés has to tell you that her own watch will leave you to fend for yourself.
+
+| Before | Now |
+| --- | --- |
+| ![The collector suggests a Dutch port but leaves the captain to find one.](cf-3-guide-before-dutch.webp) | ![The collector identifies Saint Orla under Dutch colours and warns that Port Indigo will refuse help.](cf-3-guide-dutch.webp) |
+
+I clicked the reply and saw Saint Orla confirmed. On a separate voyage I sent only Cordelia’s statement. This time the Spanish watch could help right here. The collector offered Gull Point for the onward voyage.
+
+| The Dutch receipt alone | Cordelia’s statement alone |
+| --- | --- |
+| ![The reply confirms Saint Orla and explains how to recognise the mark at sea.](cf-3-guide-marked.webp) | ![The local watch will answer. Gull Point is another Spanish harbour 30 tiles south-west.](cf-3-guide-spanish.webp) |
+
+**What the flags mean.** The collector offers one other harbour for each navy whose protection you earned. The [Port Office](../../../internal/game/treaty_ports.go) chooses the shortest sailing passage from the distances measured on arrival. It skips hostile ports, quays your flagship cannot use and ports facing an active ultimatum. The distance shown is the direct bearing you’ll see on the chart. Islands can make the voyage longer.
+
+A mark records a place. A truce can end or a navy can withdraw protection after witnessing an attack. The office checks the current watch on each visit. The [patrol rules](#how-far-the-watch-can-help) still require a free patrol and a clear view of both ships within 14 tiles of the port. Nothing reserves a ship or orders the crew to sail.
+
+**Replay and handoff.** I played the Spanish, Dutch and joint outcomes on the macOS desktop at 1280 × 800. I used the mouse for Saint Orla and **Tab**, **Enter** for Gull Point. I then changed the mark and checked it on the chart. The first pass told a novice crew to plot a course before they had the skill. The confirmation now points to the gold ring. No new dialogue shortcuts, save fields, chart controls or changes to combat, blockade orders or prices.
+
+Run `timeout 190 go test ./internal/game -run '^TestTreatyPort' -count=1` for the [focused checks](../../../internal/game/treaty_ports_test.go). They also cover English and French mediation, a closed port, a recent attack, a change in freight rankings and a reload with an existing mark. To reproduce the trial, set `PATROL_SAVE="$PWD/docs/plan/evidence/cf-3-patrols.sav"` for that command. It plays forward from the April trial through the second merchant’s arrival and the May talks.
+
+`make`, 126 targeted checks and `make test` passed. The full suite recorded 1,078 top-level passes and 15 skips. The final desktop replay of the short trial matched all three captures of the joint offer, the first mark and the chart after switching. The browser build and an unaided player trial are still untested.
+
+## After the governors sign
+
+**Owner playtest, 30 December 2026.** The May visit failed its first test. The captain saw “Your decision” and two destinations and could not tell what the collector wanted. Both navies had already promised help. The only possible change was to a chart mark.
+
+**Stop rule.** On arrival, can the captain tell what they earned and leave without choosing a port? Stop if the visit looks like another assignment, if leaving alters the existing mark or if asking about other harbours orders the ship to sail.
+
+**Try it now.** Run `go run . -trial docs/plan/evidence/cf-3-patrols.sav`. Press **Enter** to dock at Port Indigo and **F** to see Doña Inés. She tells you that the governors lifted the blockade after reading Cordelia’s statement. Spanish and Dutch patrols can now help you near their ports. You can go straight **Back to town** and keep everything you earned.
+
+| The owner’s first visit | The same visit after the change |
+| --- | --- |
+| ![The old visit asked for a decision and presented two harbours immediately.](cf-3-guide-both.webp) | ![Doña Inés confirms the blockade has ended. The harbour shows the reward and the main action returns to town.](cf-3-truce-welcome.webp) |
+
+**Where can I find help?** Ask this only if you want directions. Doña Inés explains how close the pirate has to come before a patrol can help. You can mark Gull Point or Saint Orla. Changing the mark leaves both promises intact. To see the penalty for demanding cargo during the truce, open the **Port ledger**.
+
+| Asking about the patrols | Changing the mark to Saint Orla |
+| --- | --- |
+| ![The collector explains the range of the watch and offers to mark a harbour.](cf-3-truce-ask.webp) | ![The collector confirms that the chart is ready and tells you to look for a gold ring at sea.](cf-3-truce-switch.webp) |
+
+**Who is speaking?** The owner asked to see the official’s flag on the portrait. The same badge appears on the waterfront, in the Port Office and on the chart. The collector’s title spells out the nation. The flag follows the current government.
+
+| Spanish collector, Dutch protection only | Dutch collector, both navies pledged |
+| --- | --- |
+| ![Doña Inés wears the yellow and black Spanish badge. The Dutch alone accepted the captain’s evidence.](cf-3-truce-dutch.webp) | ![Cornelis at Old Lantern displays the Dutch white cross on green.](cf-3-truce-holland.webp) |
+
+**Desktop replay.** At 1280 × 800 I left without picking a harbour, returned, asked for directions, marked Gull Point with **Tab** and **Enter**, then clicked Saint Orla and checked the chart. I replayed both single-navy outcomes from [the April trial](cf-4-witness.sav). Opening and closing the ledger returned to the same chart confirmation. I also staged visits to English, French, Dutch and pirate ports to check the other portraits.
+
+The [Port Office tests](../../../internal/game/treaty_ports_test.go) cover leaving with the original mark, asking for directions without moving, switching harbours, reloading and losing patrol support. Run `timeout 190 go test ./internal/game -run '^Test(TreatyPort|BlockadeTalksOfficeAdvice)' -count=1`. No new dialogue shortcuts or save fields. Active commissions, bounties and local peace terms keep their existing replies.
+
+`make`, 126 targeted checks and `make test` passed on the version with portrait flags. The full suite recorded 1,078 top-level passes and 15 skips. The browser build and an unaided replay of the revised visit are still untested.
+
+## Recognising the flags
+
+**Owner playtest, 30 December 2026.** The framed stripes on Doña Inés’s portrait looked like a status bar. Stop if the flag still needs its label to be recognisable as a flag, covers the official’s face or loses its national emblem at town size.
+
+Run `go run . -trial docs/plan/evidence/cf-3-patrols.sav` and press **Enter**. Look for the flag beside **Spanish port**. Press **F** to see it again on Doña Inés’s portrait. Ask **Where can I find help?** to compare the Spanish stripes and Dutch cross.
+
+| Before | Now |
+| --- | --- |
+| ![A brass frame surrounds a rectangle of yellow and black stripes.](cf-3-truce-welcome.webp) | ![The striped flag flies from a brass pole in the lower corner of Doña Inés’s portrait.](cf-3-flag-welcome.webp) |
+
+| At the waterfront | When asking for directions |
+| --- | --- |
+| ![The smaller flag beside Spanish port has the same forked tail.](cf-3-flag-town.webp) | ![The flags beside Gull Point and Saint Orla match the nations named in the directions.](cf-3-flag-ask.webp) |
+
+I checked all five officials on the macOS desktop at 1280 × 800. The first fold tilted the [pirate skull](cf-3-flag-pirate.webp) too far. The final cloth curves more at the edges so the emblem stays legible. I marked Gull Point with the keyboard, switched to Saint Orla with the mouse and saw the gold ring at Saint Orla on the chart.
+
+The [new flags](../../../internal/game/office_flag.go) reuse the chart colours and emblems. Each flag is drawn once and reused at three sizes. The small flags on the chart and in the ledger keep their existing shape. No controls, treaty rules or save fields changed.
+
+I also checked the portrait and both harbour choices at 1440 × 850. `make`, 126 targeted checks and `make test` passed. The full suite recorded 1,078 top-level passes and 15 skips. The browser build remains untested.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.
@@ -257,4 +407,4 @@ The [eight tests](../../../internal/game/blockade_talks_test.go) follow the real
 * Query `gs.WarState(flag)` after the calendar step. It returns a copy with `Rival`, `Partner`, `AtWar`, `Since`, `Talks` and `Declaration`. Dates are career months. An empty rival means neutral. Use `AtWar` for operations. `Talks` is a review date and `Declaration` appears only in mobilisation. Neither authorises seizures. Commissions still use `licensed` and the stored enemy and serial.
 * Save additions are `voyageSave.Diplomacy` and the one-based campaign stamp on `prizeReceipt`. Old careers keep their current war or truce and partner at load, with a fresh term starting that month. Old receipts still pay and carry no evidence into new talks. No chart or format bump.
 * The working terms above are trial choices. Inspections and hearings are settlement text with a real patrol consequence. There is no new enforcement ship, inspection, stock or price rule, or transfer of government. The staged encounter isolates one trader and removes pirates. The naval tests exercise actual pirate encounters separately.
-* **Next playtest.** Try the [Santa Luz crossing](#three-days-to-peace) without reading the route first. Ask which patrol the captain would sail toward after each settlement. The next possible extension is a named merchant’s testimony after a player-assisted landing. It would need the runner’s identity, shipment and confirmed unloading, so opening a gap alone never gets credit.
+* **Next playtest.** Try the [Santa Luz crossing](#three-days-to-peace) without reading the route first. Ask which patrol the captain would sail toward after each settlement. Then try Port Indigo. Can you tell which account the governors will hear, what each navy offers and whether you can walk away? In the [May visit](#after-the-governors-sign), ask what the collector still needs and which navy she serves. Then ask how to find a friendly harbour. Watch for confusion between marking a harbour and summoning a patrol. The next change should address the first decision a captain finds unclear.

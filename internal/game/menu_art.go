@@ -412,7 +412,7 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	// or keyboard focus needs to advertise its shortcut.
 	crewOrder := ViewType == world.ViewTypeShips || ViewType == world.ViewTypeCrew ||
 		ViewType == world.ViewTypeDock && (gs.dockPage == dockPageRecruit || gs.dockPage == dockPageStores)
-	if ViewType == world.ViewTypeTitle && b.icon != 0 && key != "Enter" {
+	if b.icon != 0 && (ViewType == world.ViewTypeTitle && key != "Enter" || !ok && gs.atTownPage(dockPageFlags)) {
 		b.icon.draw(dst, r.Min.X+17, r.Min.Y+2, r.Dy()-4)
 		drawTextFace(dst, name, r.Min.X+78, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceTitle()))/2, gfx.FaceTitle(), fg)
 		return

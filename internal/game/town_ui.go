@@ -257,7 +257,7 @@ func (gs *GameState) drawTownHeader(dst *ebiten.Image) {
 	r := image.Rect(28, 74, statusX+gfx.TextWidthFace(status, gfx.FaceHeading())+16, 119)
 	fillRoundedRect(dst, r, 5, nrgba(4, 22, 27, 242))
 	strokeRoundedRect(dst, r, 5, 1, colorBrass)
-	drawFlagCloth(dst, image.Pt(35, 80), factionIndex(flag), 3)
+	drawOfficeFlag(dst, flag, image.Pt(35, 75), 43)
 	drawTextFace(dst, nation, 88, 78, menuHeadingSmall, menuGold)
 	drawTextFace(dst, status, statusX, 87, gfx.FaceHeading(), colorText)
 	x := max(346, 50+gfx.TextWidthFace(name, title))
