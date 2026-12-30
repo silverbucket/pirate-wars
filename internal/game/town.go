@@ -12,6 +12,8 @@ import (
 // A stop is a place in the painting. The post is the only one where a visit
 // could sign a contract, so clicking its sign first brings up the offer.
 type townStop struct {
+	loads                coastingRun
+	orders               []overlayAction
 	page                 dockPage
 	name, key            string
 	icon                 menuIcon
@@ -301,6 +303,8 @@ func (gs *GameState) townStops() waterfront {
 				if fee := gs.pilots.fee(); fee > 0 {
 					s.detail = fmt.Sprintf("The shipping agent paid us %dg and handed us this note.", fee)
 				}
+			} else {
+				gs.coastalTrade(&s)
 			}
 		case dockPageRecruit:
 			s.name, s.title, s.story, s.icon = "Hiring Pier", "Hands for the voyage", "The sailors on the pier are looking for a berth. We can sign an officer or take on hands for the watch.", hatIcon
@@ -361,6 +365,20 @@ func (gs *GameState) townKey(key string) bool {
 		return true
 	}
 	w := gs.waterfront
+	if len(w.stops) > 0 {
+		for _, o := range w.stops[w.selected].orders {
+			if _, k, _ := splitButtonLabel(o.label); k == key {
+				o.do()
+				return true
+			}
+		}
+	}
+	if gs.compareLoads {
+		gs.compareLoads = false
+		if key == "Escape" {
+			return true
+		}
+	}
 	switch key {
 	case "V":
 		gs.openDockPage(dockPageBrig)

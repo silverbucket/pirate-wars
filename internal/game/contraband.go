@@ -17,6 +17,9 @@ func (gs *GameState) losesBuyer(good economy.Good, units int) bool {
 }
 
 func (gs *GameState) checkContrabandLot() {
+	// All dockside transfers check the cargo here, including transfers to
+	// another hull. Replacing missing goods must not revive a broken plan.
+	gs.checkCargoPlan()
 	if gs.contrabandOpen && gs.hold.Cargo.Amount(gs.dockTown.Industry().Demand) < contrabandLot {
 		gs.contrabandOpen = false
 	}
@@ -63,6 +66,7 @@ func (gs *GameState) smuggle() {
 	defer gs.recognizeAmbition(gs.careerProgress())
 	gross := contrabandPremium
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
+	gs.checkContrabandLot()
 	gs.landImports(gs.dockTown.GetID(), contrabandLot)
 	gs.lineSale(good, contrabandLot)
 	paid := gs.creditSale(gross)

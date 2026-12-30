@@ -63,6 +63,9 @@ func (gs *GameState) answerPirate(key string) {
 		}
 		msg := "Gave " + tollText(offer) + " to " + p.Ship.GetName()
 		gs.record(logEntry{Event: logEvent(msg)})
+		if gs.checkCargoPlan() {
+			msg += ". We’ve cancelled the delivery"
+		}
 		gs.releasePirate()
 		gs.setNotice(msg + " · " + p.surname() + " turns for home")
 	case "R":

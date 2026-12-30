@@ -103,19 +103,22 @@ func (gs *GameState) quayButtons() []button {
 	command, _ := gs.quayCommand()
 	// The next command takes the same place, so a double click could send her
 	// and pay to call her back at once.
-	do := command.do
-	command.do = func() {
-		if gs.order.age >= gs.order.guard {
-			gs.order.guard = gs.order.age + quayGuard
-			do()
-		}
-	}
+	command.do = gs.guardQuayOrder(command.do)
 	out = add(out, command, quayDo)
 	return add(out, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() {
 		if !gs.fleetKey("Escape") {
 			gs.openDockPage(dockPageMenu)
 		}
 	}}, quayBack)
+}
+
+func (gs *GameState) guardQuayOrder(do func()) func() {
+	return func() {
+		if gs.order.age >= gs.order.guard {
+			gs.order.guard = gs.order.age + quayGuard
+			do()
+		}
+	}
 }
 
 func (gs *GameState) quayRows() []overlayRow {

@@ -106,6 +106,13 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 	}
 	for i := range gs.buyers {
 		r := &gs.buyers[i]
+		if l := gs.freightLead; l.Port == r.id && l.Good == g && buy > 0 && sell == 0 {
+			hold := gs.hold.Cargo
+			hold.Set(g, buy)
+			l.Units, l.Bid = buy, gs.saleValue(r.market, hold, g, buy)
+			risk, _, _ := gs.freightRisk(l, gs.debt)
+			return fmt.Sprintf("%s bid %dg for %s %s.", gs.towns.GetByID(r.id).GetName(), l.Bid, l.cargo(), strings.ToLower(gs.newsSpan(r.word))) + risk
+		}
 		if !r.known || gs.newsAge(r.word) >= npc.FreshNews || !slices.Contains(r.word.Goods(), g) {
 			continue
 		}
@@ -264,6 +271,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		} else {
 			detail = gs.ammunitionWord(sell)
 		}
+	}
+	if gs.breaksDelivery(good, sell) {
+		comment = "This sale would cancel our delivery plan."
 	}
 	if reserved := m.Stock(good) - gs.stockForSale(m, good); reserved > 0 {
 		comment = "The east battery has claimed " + crates(reserved) + " of powder."

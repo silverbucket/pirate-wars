@@ -112,6 +112,7 @@ func (gs *GameState) sendRelief() {
 		return
 	}
 	gs.ownFirst(economy.GoodCloth, func() { gs.hold.Cargo.Remove(economy.GoodCloth, reliefCloth) })
+	gs.checkContrabandLot()
 	gs.diplomacy.Channel.Relief = true
 	gs.record(logEntry{Event: "France will present your three crates of relief cloth at the talks."})
 }

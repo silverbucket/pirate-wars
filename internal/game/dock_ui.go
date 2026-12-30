@@ -224,11 +224,18 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		return
 	}
 	stolen := gs.hold.Cargo.Stolen(good)
+	// A market batch can include extra goods. Credit the run only for
+	// its own units, priced first on the same curve as the whole sale.
+	freight := 0
+	delivering := gs.deliversLot(good, n)
+	if delivering {
+		freight = gs.lotPayment(gs.coasting.next())
+	}
 	proceeds, sold := 0, 0
 	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
 	defer gs.recognizeAmbition(gs.careerProgress())
 	relief := gs.siege.Run.Ship != "" && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port && good == economy.GoodPowder
-	if gs.atCustoms() || relief {
+	if gs.atCustoms() || relief || delivering {
 		gs.ownFirst(good, sell)
 	} else {
 		sell()
@@ -242,9 +249,12 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		}
 		gs.siegeTrade(gs.dockTown.GetID(), good, lawful)
 		gs.lineSale(good, sold)
-		gs.checkContrabandLot()
 		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
 		gs.tradeReceipt = fmt.Sprintf("You sold %s for %d gold.", storesOf(good, sold), paid)
+		if delivering {
+			gs.coastalSale(freight)
+		}
+		gs.checkContrabandLot()
 	}
 }
 
@@ -437,6 +447,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 	if p == dockPageMerchant && gs.dockPage == dockPageMenu {
 		gs.preparePilotCargo()
 	}
+	gs.compareLoads = false
 	gs.audience = 0
 	gs.yard = yardVisit{}
 	gs.confirmDelivery = 0
@@ -520,6 +531,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
 	gs.envoyPort = gs.envoyDestination()
 	gs.dockFocus = gs.arrivalFocus()
+	gs.coastalArrival()
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0
 	gs.merchantQty = 1
@@ -578,6 +590,8 @@ func (gs *GameState) closeDock() {
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.rememberPort()
+	gs.freightReceipt = ""
+	gs.freightLead = coastalLot{}
 	gs.dockTown = nil
 	gs.buyers = nil
 	gs.dockPage = dockPageMenu

@@ -532,6 +532,7 @@ func (gs *GameState) takeLineCargo(cargo int, inspected bool) {
 	l.Yielded = gs.lineRunner() != nil
 	l.Inbound = false
 	l.Seized = gs.hold.Cargo.Remove(l.Good, min(cargo, ship.Brig.Specs().Hold))
+	gs.checkCargoPlan()
 	l.Inspection, l.Carried = 0, 0
 	cause := "You stayed within reach."
 	if gs.player.GetSail() == sailing.SailFurled {
