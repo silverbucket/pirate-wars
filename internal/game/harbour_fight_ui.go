@@ -119,6 +119,9 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 		if h.Hits[i] == 1 {
 			tag = "One hit left"
 		}
+		if h.briefing && (i == 1) == h.East {
+			tag = "First target"
+		}
 		at := bayPoint(target).Add(image.Pt(0, 27))
 		if !h.Defend {
 			at.Y = 32
@@ -149,6 +152,10 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 	if h.Shell != nil {
 		drawBayShot(water, h.Shell, true)
 	}
+	if h.briefing {
+		gs.drawLandingPlan(dst)
+		return
+	}
 	h.drawOrders(dst, gs.roundsAboard()-h.Rounds)
 	if h.paused && !h.Done() {
 		b := helmBrief{"At the helm", "Press P to resume. Steer with A and D. Click in a gold arc or fire along the dots with Q or E. Dodge the red circles to reload faster. Hits cost 23 hull and delay both gun crews.", shipIcon, menuGold}
@@ -158,6 +165,49 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 		}
 		drawHelmBrief(dst, image.Rect(380, 235, 900, 410), b)
 	}
+}
+
+var (
+	backLandingButton  = image.Rect(818, 723, 978, 775)
+	startLandingButton = image.Rect(994, 723, 1253, 775)
+)
+
+// Keep the guns, boats, pier and both firing arcs visible on the actual
+// opening frame. These orders disappear before the first sailing update.
+func (gs *GameState) drawLandingPlan(dst *ebiten.Image) {
+	h := gs.harbourFight
+	title, enemy := "Cover the English landing", "French"
+	goal := "Hit each French battery twice before the boat on that side reaches shore. Both crews need cover."
+	aim := "Turn until the gun is inside a gold arc. When its ring turns green, click the gun to fire."
+	if h.Defend {
+		title, enemy = "Defend Coral Gate", "English"
+		goal = "Sink both English boats before they reach the beach. The first hit slows a boat. The second sinks her."
+		aim = "Bring the white mark ahead of the boat into a gold arc. When the boat’s ring turns green, click the white mark to fire."
+	}
+	course := "Sail left and turn to bring the first target alongside. Turn again to use the other guns while we reload."
+	if h.East {
+		course = "Race right first, then sail below the pier. If the escort crosses our guns, one hit slows enemy fire."
+	}
+	course += " Sail clear of red circles to reload faster."
+	drawHelmBrief(dst, image.Rect(26, 170, 448, 358), helmBrief{"Your first pass", course, wheelIcon, menuGold})
+	drawHelmBrief(dst, image.Rect(832, 170, 1254, 358), helmBrief{"Fire a broadside", aim, powderIcon, menuGold})
+	drawTextFace(dst, "A and D steer. W raises sail and S shortens it.", 47, 319, gfx.FaceHeading(), colorBrassBright)
+	drawTextFace(dst, "Q and E fire straight along the dotted lines.", 853, 319, gfx.FaceHeading(), colorBrassBright)
+
+	drawHelmBrief(dst, image.Rect(0, 651, 640, 800), helmBrief{title, goal, flagIcon, menuGold})
+	drawBoard(dst, image.Rect(640, 651, 1280, 800))
+	drawTextFace(dst, "Paused", 665, 671, gfx.FaceHeading(), colorGood)
+	terms := fmt.Sprintf("We have %d%% hull and %s left.", h.Hull, counted(h.Rounds, "round"))
+	if gs.siege.Assault.Side == "" {
+		loss := min(reliefStanding, gs.standing(enemy).Score+100)
+		terms = fmt.Sprintf("Joining the fight costs %d standing with the %s.", loss, enemy)
+	}
+	drawTextFace(dst, terms, 742, 671, gfx.FaceHeading(), colorText)
+	drawDivider(dst, 664, 1253, 705, colorBrassDim)
+	drawTextFace(dst, "P pauses combat.", 665, 740, gfx.FaceHeading(), colorBrassBright)
+	cursor := image.Pt(ebiten.CursorPosition())
+	gs.drawMenuButton(dst, button{rect: backLandingButton, label: "Back (Esc)", enabled: true, hovered: cursor.In(backLandingButton), style: btnGhost})
+	gs.drawMenuButton(dst, button{rect: startLandingButton, label: "Start battle (Enter)", enabled: true, hovered: cursor.In(startLandingButton), style: btnPrimary})
 }
 
 func (h *harbourFight) drawAim(dst *ebiten.Image) {
@@ -180,6 +230,9 @@ func (h *harbourFight) drawAim(dst *ebiten.Image) {
 		}
 		p := bayPoint(h.At.Add(rules.Forward(dir).Scale(106)))
 		assaultLabel(dst, p, []string{"Q", "E"}[i], ink)
+	}
+	if h.briefing {
+		return
 	}
 	x, y := ebiten.CursorPosition()
 	aim := rules.Vec{X: float64(x), Y: float64(y)}

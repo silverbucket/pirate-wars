@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"image"
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/world"
@@ -17,6 +18,7 @@ type harbourFight struct {
 	sea                 world.DuelScene
 	land                world.DuelChart
 	trail               []world.WakePoint
+	briefing            bool
 	paused, withdrawing bool
 	ending              int
 	sounds              []brawlSound
@@ -27,7 +29,7 @@ func (gs *GameState) atLanding() bool {
 	return ViewType == world.ViewTypeMainMap && gs.harbourFight != nil
 }
 
-func (gs *GameState) beginHarbourFight(defend bool) {
+func (gs *GameState) previewLanding(defend bool) {
 	a := gs.siege.Assault
 	w := a.wave(gs.clock.CurrentTick())
 	h := &harbourFight{Landing: rules.NewLanding(w == 1, defend, !a.Repelled, broadsideGuns(gs.flagship), gs.roundsAboard(), gs.flagship.H)}
@@ -51,10 +53,23 @@ func (gs *GameState) beginHarbourFight(defend bool) {
 			h.land.Tiles = append(h.land.Tiles, tile)
 		}
 	}
-	gs.paused, gs.heldNotice, gs.notice = true, "", notice{}
+	// Keep the lookout's original report for captains who go back.
+	gs.paused, h.briefing = true, true
 	gs.harbourFight = h
 	gs.slowDown()
-	gs.autosave()
+}
+
+func (gs *GameState) briefingKey(key string) {
+	switch key {
+	case "Enter":
+		gs.harbourFight.briefing = false
+		gs.heldNotice, gs.notice = "", notice{}
+		gs.autosave()
+	case "Escape":
+		gs.harbourFight = nil
+		gs.refreshActionBar()
+	}
+	ebiten.SetCursorShape(ebiten.CursorShapeDefault)
 }
 
 func (gs *GameState) readLanding() {
@@ -62,6 +77,25 @@ func (gs *GameState) readLanding() {
 	just := inpututil.IsKeyJustPressed
 	if (ebiten.IsKeyPressed(ebiten.KeyControlLeft) || ebiten.IsKeyPressed(ebiten.KeyControlRight)) && just(ebiten.KeyQ) {
 		keyQuit(gs)
+		return
+	}
+	if h.briefing {
+		if ebiten.IsFocused() {
+			at := image.Pt(ebiten.CursorPosition())
+			shape := ebiten.CursorShapeDefault
+			if at.In(startLandingButton) || at.In(backLandingButton) {
+				shape = ebiten.CursorShapePointer
+			}
+			ebiten.SetCursorShape(shape)
+			// Consume the whole frame even when Back returns to the map.
+			for _, key := range pressedKeyNames() {
+				if key == "Escape" || key == "Enter" || key == "Fullscreen" {
+					gs.handleKeyPress(key)
+					return
+				}
+			}
+			gs.handlePointer()
+		}
 		return
 	}
 	if !ebiten.IsFocused() {
@@ -118,6 +152,9 @@ func (gs *GameState) readLanding() {
 
 func (gs *GameState) stepLanding(o rules.LandingOrder) {
 	h := gs.harbourFight
+	if h.briefing || h.paused {
+		return
+	}
 	rounds, shell := h.Rounds, h.Shell
 	h.Step(o)
 	if h.Rounds < rounds || h.Shell != nil && h.Shell != shell {
@@ -166,7 +203,7 @@ func (gs *GameState) endLanding() {
 	gs.harbourFight = nil
 	what := [...]string{"Neither boat has cover.", "One boat has cover. The other faces French fire.", "Both boats can land safely."}[h.Stopped()]
 	if h.Defend {
-		what = [...]string{"Both boats got past us.", "We sank one boat.", "We sank both boats."}[h.Stopped()]
+		what = [...]string{"Both boats escaped our guns.", "We sank one boat.", "We sank both boats."}[h.Stopped()]
 	}
 	if h.Hull <= 15 {
 		what = "We had to break off. " + what

@@ -51,10 +51,6 @@ func (gs *GameState) assaultButton(boats bool) image.Rectangle {
 	return image.Rect(x, r.Max.Y-104, x+196, r.Max.Y-60)
 }
 
-func (gs *GameState) confirmingVolley() bool {
-	return gs.paused && strings.HasPrefix(gs.heldNotice, "Fight for the ") && gs.activeNotice() == gs.heldNotice
-}
-
 func (gs *GameState) assaultBrief() helmBrief {
 	now := gs.clock.CurrentTick()
 	s := gs.siege
@@ -63,9 +59,6 @@ func (gs *GameState) assaultBrief() helmBrief {
 	b := helmBrief{"The siege of Coral Gate", "", shipIcon, menuGold}
 	msg := gs.activeNotice()
 	switch {
-	case gs.confirmingVolley():
-		title, body, _ := strings.Cut(gs.heldNotice, "? ")
-		b.title, b.body, b.ink = title+"?", body, colorWarn
 	case gs.paused && gs.heldNotice != "" && msg == gs.heldNotice:
 		b.body = strings.TrimSuffix(gs.heldNotice, " · Space to resume")
 		if gs.heldNotice == boatsInRange+" · Space to resume" {
@@ -74,7 +67,7 @@ func (gs *GameState) assaultBrief() helmBrief {
 				b.body = "The English are closing in, Captain. We can intercept their boats now. If we let them through, the west wall will fall."
 				return b
 			}
-			b.body = "We’ve stopped at the quay, Captain. Sink the boats to save the French or silence the guns to help the English. We can also dock and sell ammunition to the fort."
+			b.body = "Captain, we can sink the English boats or silence the French guns. Choose a side to see the plan. We’ll wait for your order to attack. You can also dock and sell ammunition to the fort."
 		} else if gs.heldNotice == eastInRange+" · Space to resume" {
 			b.title = "The east channel"
 			b.body = "An English escort guards the pier. The right boat lands first. " + gs.assaultReport()
@@ -88,7 +81,7 @@ func (gs *GameState) assaultBrief() helmBrief {
 			}
 		}
 	case now == 0 && gs.course.Active && gs.course.PortID == s.Port:
-		b.body = "Captain, the English are attacking this French fort in two waves. We’ll sail in and wait for your orders. Sink the boats to defend the port, or silence the French guns to help the English land."
+		b.body = "The English are landing troops at this French fort in two waves. Press Space to sail in. We’ll stop in range so you can study the battle plan before choosing sides."
 	case gs.course.Active && gs.course.PortID == s.Port && w == 0:
 		b.title = "Closing on the west wall"
 		b.body = "We’re sailing to the French quay. When the boats come within three tiles, we can intercept them. If the English break through, the next attack will be harder to stop."
@@ -146,9 +139,6 @@ func (gs *GameState) assaultButtons() []button {
 		if !boats {
 			key, label = "E", "Back the English"
 		}
-		if gs.confirmingVolley() && strings.Contains(gs.heldNotice, "Press "+key+" ") {
-			label = "Take the helm"
-		}
 		add(label, key, gs.assaultButton(boats), btnInfo, gs.shotBlocked(boats) == "")
 	}
 	left := box.Min.X + 17
@@ -167,9 +157,6 @@ func (gs *GameState) assaultButtons() []button {
 		label = "Resume"
 		if gs.clock.CurrentTick() == 0 && gs.course.Active && gs.course.PortID == gs.siege.Port {
 			label = "Sail to the fort"
-		}
-		if gs.confirmingVolley() {
-			label = "Cancel"
 		}
 	}
 	right := box.Max.X - 17
@@ -203,9 +190,9 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		reason := gs.shotBlocked(boats)
 		ink := colorTextMuted
 		if b.enabled {
-			reason = "Silence the guns"
+			reason = "Plan the attack"
 			if boats {
-				reason = "Intercept the boats"
+				reason = "Plan the defence"
 			}
 			ink = colorGood
 

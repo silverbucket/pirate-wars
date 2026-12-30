@@ -298,7 +298,7 @@ func (gs *GameState) shotBlocked(boats bool) string {
 	return ""
 }
 
-// The first order chooses an allegiance. Neither order fires a shot.
+// A side selection previews the actual battlefield. Only Start commits the captain.
 func (gs *GameState) joinLanding(boats bool) {
 	if !gs.assaultUnderway() || gs.harbourFight != nil || ViewType != world.ViewTypeMainMap || gs.resting() || gs.inScene() {
 		return
@@ -307,23 +307,7 @@ func (gs *GameState) joinLanding(boats bool) {
 		gs.setNotice(why + ".")
 		return
 	}
-	if gs.siege.Assault.Side == "" {
-		side, enemy, key := "English", "French", "E"
-		task := "Silence both batteries to bring both boats ashore. England may take the fort even if we fail."
-		if boats {
-			side, enemy, key = enemy, side, "Q"
-			task = "Hunt down both troop boats before they reach the beach."
-		}
-		loss := min(reliefStanding, gs.standing(enemy).Score+100)
-		prompt := fmt.Sprintf("Fight for the %s? %s Joining costs you %d standing with the %s. Press %s to take the helm or Space to cancel.", side, task, loss, enemy, key)
-		if !gs.confirmingVolley() || gs.heldNotice != prompt {
-			gs.paused, gs.heldNotice = true, prompt
-			gs.slowDown()
-			gs.setNotice(prompt)
-			return
-		}
-	}
-	gs.beginHarbourFight(boats)
+	gs.previewLanding(boats)
 }
 
 func (s portSiege) landingDue(now int) int {

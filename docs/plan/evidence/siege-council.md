@@ -2,7 +2,7 @@
 
 ## Combat at Coral Gate
 
-**Both judges approved combat in Round 4.** Astra gave 9.2/10 and Opus gave 9/10 to the same playable build, `16b8d3bd`. Run `make play-campaign` to try it. The earlier votes cover strategy and the approach to port.
+**[Round 5](#combat-round-5) adds time to learn before battle.** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. Both judges previously approved the combat in `16b8d3bd`.
 
 | Combat round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -10,6 +10,7 @@
 | [2](#combat-round-2) | 7.5 | 7.5 | Reward dodging and leading shots. Correct the English outcome. |
 | [3](#combat-round-3) | 9 | 8.5 | Let the final hit play out, show repair costs and correct the lookout. |
 | [4](#combat-round-4) | 9.2 | 9 | Both approved. Playtest the English attack in the east by hand. |
+| [5](#combat-round-5) | Pending | Pending | Teach the controls and tactics before either landing starts. |
 
 ### Combat round 1
 
@@ -27,7 +28,7 @@ The next trial must show a moving shot that misses, an exposed ship taking lasti
 
 **Opus · 7.5/10.** Adaptive steering beat the fixed route. Aiming at the current position and ignoring incoming fire worked too well. In English service the hostile escort flew English colours. Hits need audible feedback, surviving wreckage and a clear consequence for the crew.
 
-Run `make play-campaign`. Press Space to approach. Choose Q for France or E for England and repeat to commit. The sloop starts moving. A and D turn her, W and S change sail, and P pauses. Click inside the gold arcs to aim. Q and E fire along the dotted lines. A volley uses three rounds on the trial sloop. After the west landing, press J at the quay to round the pier.
+In Round 2, choosing Q for France or E for England and repeating it started the fight immediately. A and D turned the sloop, W and S changed sail, and P paused. Clicking inside the gold arcs aimed the shot. Q and E fired along the dotted lines. A volley used three rounds on the trial sloop. After the west landing, J at the quay set a course around the pier.
 
 **The first pass.** The sloop wasted both opening broadsides. The ridge guns aimed ahead. Shortening sail left the shell in front of the bow. At half sail the captain broke a boat’s oars, turned north and brought the fresh starboard guns to bear. The boat sank. A second pass and an aimed shot finished the other one with the hull intact.
 
@@ -138,6 +139,22 @@ Dodging saved hull on every route. The west defence sometimes rewarded pressing 
 **Opus · 9/10.** In 3,000 simulated endings, repeated fire and steering orders after the deciding hit never changed ammunition, hull or hits. Following the lookout’s advice to hold course avoided all 27,093 incoming shells tested. Constant turning with aimed fire never cleared both targets. The average evasive pilot won 81% of eastern English fights carrying damage and 82.2% repaired. An equally responsive pilot who ignored incoming fire won 2.5% carrying damage and 47.1% repaired.
 
 **Next human playtest.** Both judges reviewed screenshots and scripted play. Neither played by hand or listened to the audio. Try the English eastern landing with the mouse, then with Q and E. Can you reach the right battery in time, recognise a passing chance to silence the escort and recover after a miss? If the right boat consistently outruns new players, try giving it a longer crossing. Keep the current timing until we see how players fare. Other polish to watch for includes the premature report that both boats got past us after withdrawal, zero counts on the closing panel and whether the crew explains aimed fire and the escort’s effect on incoming fire clearly enough.
+
+### Combat round 5
+
+The captain reported that pressing Q twice failed and that reading the instructions cost precious seconds under fire. The old trial used the confirmation message to recognise the second order. Now either side opens a paused view of the harbour in one press. Only **Enter** or **Start battle** starts a fight. Press **Esc** or click **Back** to return to the same watch. The first target, position of the pier, firing arcs and enemy colours are visible before the clocks run.
+
+| Before | After |
+| --- | --- |
+| ![The old plan asked for another press of the same key.](siege-council/combat-3-rescue.webp) | ![The English plan shows the French batteries before the attack begins.](siege-council/combat-5-rescue.webp) |
+| ![The sloop was already moving while the crew explained the controls.](siege-council/combat-2-helm.webp) | ![The first boat and the aiming mark are visible during the French briefing.](siege-council/combat-5-confirm.webp) |
+
+| At the quay | Under way |
+| --- | --- |
+| ![Choose which plan to study at the quay.](siege-council/combat-5-decision.webp) | ![The plans clear as battle starts.](siege-council/combat-5-helm.webp) |
+| ![The French plan for the eastern shore shows the right boat arriving first.](siege-council/combat-5-plan-east.webp) | ![Cover the English after the breach with a French escort on patrol.](siege-council/combat-5-plan-cover.webp) |
+
+**Keyboard replay.** A temporary test supplied key events to the desktop game loop with simulated focus. Two distinct Q presses worked on the old build in this replay, so the exact keyboard failure remains unconfirmed. On the revised build the first Q opened the chart, the second left it paused, and the sloop stayed at its starting point with all 216 rounds. I backed out, inspected the other side, then returned to the French plan. Enter started sailing. The next Q spent three rounds and P paused the fight. Separate campaign tests exercise the clickable controls, backing out, stray input and both waves under either flag.
 
 ## Earlier reviews
 
@@ -512,7 +529,7 @@ In the repeat crossing the captain still had 50 gold after trying the same order
 
 ### Look for the relief ship
 
-Run `make play-campaign`. Press **Space** and watch the boats. When they come within range, press **Q** twice to commit to France and fire. Fire again when the crew reloads. After the west wall holds, watch the eastern guns while the merchant is still sailing. Wait until she docks.
+Run `make play-campaign`. Press **Space** and watch the boats. When they come within range, press **Q** to review the French plan and **Enter** to fight. Sink the two boats. After the west wall holds, watch the eastern guns while the merchant is still sailing. Wait until she docks.
 
 ![The guns are waiting for powder. The merchant is carrying two crates.](siege-council/stores-silent.webp)
 
@@ -520,7 +537,7 @@ Run `make play-campaign`. Press **Space** and watch the boats. When they come wi
 
 ### Cover the English landing
 
-For a fresh run, sail to the quay with **N**. Silence the west battery with **E**, confirming the first shot and letting the crew reload. Follow the lookout’s course around the pier. Compare hitting just one eastern gun with silencing both.
+For a fresh run, sail to the quay with **Space**. Choose **E** and **Enter** to cover the English landing. Silence the west batteries. Follow the lookout’s course around the pier. Compare silencing just one eastern battery with silencing both.
 
 ![Both English boats are on the beach. The crew gives directions around the pier.](siege-council/stores-shift.webp)
 

@@ -30,13 +30,17 @@ func shoreShots(dir string) []shotSpec {
 	fight := func(key string, east bool, frames int) func(*GameState) {
 		return func(gs *GameState) {
 			quay(gs)
-			press(gs, key, key)
+			press(gs, key, "Enter")
 			if east {
 				sailLanding(gs, 1800, 2, false)
 				gs.endLanding()
 				until(gs, firstLanding)
 				meetEastWave(gs)
 				press(gs, key)
+				if frames < 0 {
+					return
+				}
+				press(gs, "Enter")
 			}
 			sailLanding(gs, frames, 2, true)
 		}
@@ -58,7 +62,7 @@ func shoreShots(dir string) []shotSpec {
 	}
 	damaged := func(gs *GameState) {
 		quay(gs)
-		press(gs, "E", "E")
+		press(gs, "E", "Enter")
 		for gs.harbourFight.Hull > 54 && !gs.harbourFight.Done() {
 			gs.stepLanding(rules.LandingOrder{Trim: -1})
 		}
@@ -77,6 +81,8 @@ func shoreShots(dir string) []shotSpec {
 		{name: "shore-sailing", setup: func(gs *GameState) { start(gs); until(gs, 5) }},
 		{name: "shore-decision", setup: quay},
 		{name: "shore-confirm", setup: func(gs *GameState) { quay(gs); press(gs, "Q") }},
+		{name: "shore-plan-east", setup: fight("Q", true, -1)},
+		{name: "shore-plan-cover", setup: fight("E", true, -1)},
 		{name: "shore-helm", setup: fight("Q", false, 1)},
 		{name: "shore-miss", setup: fight("Q", false, 899)},
 		{name: "shore-shell", setup: fight("Q", false, 199)},
@@ -85,7 +91,7 @@ func shoreShots(dir string) []shotSpec {
 		{name: "shore-hit", setup: fight("Q", false, 516)},
 		{name: "shore-exposed", setup: func(gs *GameState) {
 			quay(gs)
-			press(gs, "Q", "Q")
+			press(gs, "Q", "Enter")
 			for i := range 295 {
 				gs.stepLanding(rules.LandingOrder{Fire: true, Side: rules.Battery(i % 2), Trim: -1})
 			}
@@ -115,7 +121,7 @@ func shoreShots(dir string) []shotSpec {
 			until(gs, firstLanding)
 			press(gs, "J")
 			until(gs, 96)
-			press(gs, "E")
+			press(gs, "E", "Enter")
 			gs.endLanding()
 			until(gs, gs.siege.Deadline)
 		}},

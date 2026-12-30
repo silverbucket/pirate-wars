@@ -8,7 +8,9 @@ The trial opens on 1 March with sails set and the helmsman ready to sail to Cora
 
 You can take the wheel by turning or changing sail. **3** furls the sails, **W** raises them and **N** puts the helmsman back on the marked course. After the first landing, **Sail east (J)** takes you around the pier from the west quay. It leaves any route you plotted yourself alone. Close and relaunch for a fresh attempt. Trial saves disappear on exit.
 
-- **Defend the French.** Choose **Q** or click the boats. Confirm once to take the helm. Space cancels. Hit a launch to break her oars, then hit her again to sink her. Each has a separate route and time to shore. If one slips through, dock at the west quay and sell two crates to stop the other half of the landing party.
+**Study the plan first.** Once in range, press **Q** or **E** once, or click the side you want to help. The harbour stays paused while you find the first target, study the guns and read the cost of joining. **Esc** returns to the paused map without committing. **Enter** or **Start battle** starts the action. The second landing has its own briefing.
+
+- **Defend the French.** Choose **Q** or click the boats. Hit a launch to break her oars, then hit her again to sink her. Each has a separate route and time to shore. If one slips through, dock at the west quay and sell two crates to stop the other half of the landing party.
 - **Support the English.** Choose **E** or click the French battery. Break each gun emplacement with two hits before the boat on that side lands. After the west fight the French remount their guns in the east.
 - **Supply the fort.** Press **Enter** at the quay. Sell ammunition at the market. The first sale asks you to confirm the French alliance. Press **V** again to confirm or **Esc** to leave. The west garrison keeps the first delivery of up to three crates, even if your guns do some of the work. After the first attack, come back to supply the east battery or sail southeast past the pier, then northeast to intercept the boats.
 

@@ -137,7 +137,7 @@ func TestShoreGunnery(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			gs := shoreTrial(t)
 			press(gs, key)
-			if gs.atLanding() || gs.confirmingVolley() {
+			if gs.atLanding() {
 				t.Fatal("joined from beyond the harbour")
 			}
 			untilLanding(t, gs, 16)
@@ -149,10 +149,15 @@ func TestShoreGunnery(t *testing.T) {
 					}
 				}
 				press(gs, key)
-				if wave == 0 {
-					press(gs, key)
+				if !gs.atLanding() || !gs.harbourFight.briefing {
+					t.Fatal("each beach needs a frozen plan", wave)
 				}
-				if !gs.atLanding() || gs.siege.Assault.Shots[wave] != 0 {
+				if wave == 0 {
+					press(gs, "Enter")
+				} else {
+					clickOn(gs, startLandingButton)
+				}
+				if !gs.atLanding() || gs.harbourFight.briefing || gs.siege.Assault.Shots[wave] != 0 {
 					t.Fatal("orders must begin a fight without dealing damage", gs.activeNotice())
 				}
 				sailLanding(gs, 2200, 2, true)
@@ -182,7 +187,7 @@ func TestShoreExposed(t *testing.T) {
 	for _, key := range []string{"Q", "E"} {
 		gs := shoreTrial(t)
 		untilLanding(t, gs, 16)
-		press(gs, key, key)
+		press(gs, key, "Enter")
 		h := gs.harbourFight
 		for i := 0; i < 2400 && !h.Done(); i++ {
 			gs.stepLanding(rules.LandingOrder{Fire: true, Side: rules.Battery(i % 2), Trim: -1})
@@ -206,7 +211,7 @@ func TestShoreEnglishWithdrawal(t *testing.T) {
 	for _, partial := range []bool{false, true} {
 		gs := shoreTrial(t)
 		untilLanding(t, gs, 16)
-		press(gs, "E", "E")
+		press(gs, "E", "Enter")
 		if partial {
 			sailLanding(gs, 2400, 1, false)
 		}
@@ -218,7 +223,7 @@ func TestShoreEnglishWithdrawal(t *testing.T) {
 		reloadBlockade(t, gs)
 		press(gs, "J")
 		untilLanding(t, gs, 96)
-		press(gs, "E")
+		press(gs, "E", "Enter")
 		gs.endLanding()
 		untilLanding(t, gs, gs.siege.Deadline)
 		if gs.defenceReport().success || gs.markedPort().GetFlag() != "English" || partial != (gs.siege.Award == 1) {
@@ -230,7 +235,7 @@ func TestShoreEnglishWithdrawal(t *testing.T) {
 func TestShoreMixed(t *testing.T) {
 	gs := shoreTrial(t)
 	untilLanding(t, gs, 16)
-	press(gs, "Q", "Q")
+	press(gs, "Q", "Enter")
 	sailLanding(gs, 2400, 1, false)
 	gs.endLanding()
 	if gs.siege.Assault.Shots[0] != 1 {
@@ -246,7 +251,7 @@ func TestShoreMixed(t *testing.T) {
 func TestShoreRelief(t *testing.T) {
 	gs := shoreTrial(t)
 	untilLanding(t, gs, 16)
-	press(gs, "E", "E")
+	press(gs, "E", "Enter")
 	sailLanding(gs, 2400, 2, false)
 	gs.endLanding()
 	untilLanding(t, gs, 96)
@@ -384,11 +389,18 @@ func TestShoreOpeningOrders(t *testing.T) {
 		t.Fatal("the watch must bring both targets into range before asking for orders", gs.clock.CurrentTick(), gs.player.GetPos())
 	}
 	clickOn(gs, gs.assaultButton(true))
-	if !gs.confirmingVolley() {
-		t.Fatal("a shot needs confirmation")
+	if !gs.atLanding() || !gs.harbourFight.briefing {
+		t.Fatal("the plan should open before the battle")
 	}
-	press(gs, "Space")
-	if gs.siege.Assault.Side != "" || gs.hold.Cargo.Amount(economy.GoodPowder) != 6 {
+	tick, rounds := gs.clock.CurrentTick(), gs.roundsAboard()
+	press(gs, "Q", "Q", "Space", "P")
+	gs.tap(640, 280) // Inside the broadside arc.
+	gs.stepLanding(rules.LandingOrder{Fire: true})
+	if h := gs.harbourFight; h == nil || !h.briefing || h.Time != 0 || h.Rounds != rounds || gs.clock.CurrentTick() != tick {
+		t.Fatal("stray orders started the fight during the briefing")
+	}
+	clickOn(gs, backLandingButton)
+	if gs.atLanding() || !gs.paused || gs.siege.Assault.Side != "" || gs.hold.Cargo.Amount(economy.GoodPowder) != 6 {
 		t.Fatal("cancel fired a shot")
 	}
 	untilLanding(t, gs, firstLanding)
@@ -409,8 +421,8 @@ func TestShoreOpeningOrders(t *testing.T) {
 	for i := 0; i < firstLanding && !gs.paused; i++ {
 		gs.processTick()
 	}
-	press(gs, "E", "Enter", "M", "Down", "3", "V", "V", "Escape", "Escape")
-	if gs.siege.Assault.Side != "French" || gs.heldNotice != "" || gs.confirmingVolley() {
+	press(gs, "E", "Escape", "Enter", "M", "Down", "3", "V", "V", "Escape", "Escape")
+	if gs.siege.Assault.Side != "French" || gs.heldNotice != "" || gs.atLanding() {
 		t.Fatal("a pending English order survived supplying the French", gs.heldNotice)
 	}
 

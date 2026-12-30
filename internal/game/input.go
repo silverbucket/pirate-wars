@@ -302,6 +302,10 @@ func (m *GameState) handleKeyPress(name string) {
 		toggleFullscreen()
 		return
 	}
+	if m.atLanding() && m.harbourFight.briefing {
+		m.briefingKey(name)
+		return
+	}
 	if m.notice.text == m.focusHint() {
 		m.notice.text = ""
 	}
@@ -552,6 +556,15 @@ func (m *GameState) handlePointer() {
 
 // tap runs the command under a pointer press, or explains a disabled one.
 func (m *GameState) tap(x, y int) {
+	if m.atLanding() && m.harbourFight.briefing {
+		switch at := image.Pt(x, y); {
+		case at.In(startLandingButton):
+			m.briefingKey("Enter")
+		case at.In(backLandingButton):
+			m.briefingKey("Escape")
+		}
+		return
+	}
 	if m.notice.text == m.focusHint() {
 		m.notice.text = ""
 	}
