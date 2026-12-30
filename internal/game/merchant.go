@@ -197,6 +197,10 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 	if sell > 0 {
 		sellLabel = fmt.Sprintf("Sell %d · +%dg (V)", sell, net)
+		if good == economy.GoodAmmunition && gs.termsAt(t) && good == gs.navy.Line.Good &&
+			m.Stock(good) < reliefLot && gs.flagship.OpenRounds == 0 && sell == gs.hold.Cargo.Amount(good) {
+			detail = gs.ammunitionWord(sell)
+		}
 	} else if gs.hold.Cargo.Amount(good) > 0 {
 		sellLabel = "Cannot sell"
 		detail = whySell
