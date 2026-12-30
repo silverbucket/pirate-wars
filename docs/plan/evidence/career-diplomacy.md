@@ -1,6 +1,6 @@
 # CF-3 · The powder papers
 
-The latest trial is [Three days to peace](#three-days-to-peace). See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help). Take six crates past the Dutch brig or give them up and decide what to tell the governors.
+Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
 
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
@@ -177,7 +177,7 @@ Choose **I’ll sign. The Dutch had a right to search us.** Signing lets the Dut
 
 | After the delivery | After signing the receipt |
 | --- | --- |
-| ![Spanish patrols defend the captain within nine tiles of Santa Luz](cf-4-spanish.webp) | ![The Dutch win search rights and the Spanish decline to protect the captain](cf-4-dutch.webp) |
+| ![The collector explains the Spanish watch’s 14-tile range](cf-4-spanish.webp) | ![The Dutch win search rights and the Spanish decline to protect the captain](cf-4-dutch.webp) |
 
 ### Miss the deadline
 
@@ -214,9 +214,21 @@ I also replayed the [Needle Rock trial](cf-3-powder.sav) and the [prisoner list 
 | ![Pym names Ada Reed and explains why the French cargo matters](cf-4-powder.webp) | ![The Port Office names Bell Shoal and explains what would cancel the mission](cf-4-envoy.webp) |
 | ![After signing, the captain learns how to hail Ada and bring back ammunition](cf-4-letter.webp) | ![After accepting the list the captain can see the receiving collector and the bearing to Bell Shoal](cf-4-names.webp) |
 
+### The Cape Finch pursuit
+
+**Playable, 30 December 2026.** The owner preferred the 14-tile patrol in the comparison. A navy whose protection you earn at peace now sends help farther out to sea for the duration of the truce. Ordinary allies, merchants and blockade patrols keep their nine-tile limits. An envoy’s early protection uses the ordinary range until the governors sign.
+
+Run `go run . -trial docs/plan/evidence/cf-4-cape-finch.sav`. This [staged pursuit](cf-4-cape-finch.sav) starts after the delivery to Santa Luz. Your hold has three crates of ammunition and nine barrels of rum. Silas Crane is closing from the northwest. Press **Space** and hold your course. Watch the blue anchor appear by the bearing to Cape Finch, then turn green as the Spanish navy drives Crane away. The captain keeps all twelve units of cargo.
+
+| A patrol sets out from Cape Finch | The Spanish navy takes up the escort |
+| --- | --- |
+| ![The patrol’s blue anchor sits above the bearing to Cape Finch](cf-4-launch.webp) | ![Crane turns away and a green anchor marks the escort](cf-4-rescue.webp) |
+
+The [pursuit tests](../../../internal/game/navy_test.go) cover the first launch, the interception after reloading, both ends of the pursuit crossing the watch boundary, ordinary allies and a patrol returning after peace ends. Run `timeout 120 go test ./internal/game -run '^TestNavyTreaty' -count=1`. The captain can save while the ship is still beyond nine tiles, even if the treaty has expired. There are no new save fields.
+
 ### How far the watch can help
 
-The [naval watch](../../../internal/game/navy.go) can launch only when **both ships** are within nine tiles of its port. It needs a free berth and a clear view. One patrol serves at a time. It must come within four tiles of either ship to drive off the pirate. It turns back if the escorted ship leaves the station. The rewritten Port Office advice separates the range at which help can set out from the distance at which it can intervene.
+The [naval watch](../../../internal/game/navy.go) can launch only when **both ships** are within range of its port. The watch counts diagonal steps as one tile, while the bearing shows straight-line distance. It needs a free berth and a clear view. One patrol serves at a time. It must come within four tiles of either ship to drive off the pirate. It turns back if the escorted ship leaves the station. The rewritten Port Office advice separates the range at which help can set out from the distance at which it can intervene.
 
 I tried a wider watch in a temporary test of the launch decision. After the third sale and the truce, I cleared the active patrol, placed the captain on every sea tile nine tiles from Santa Luz and placed a pirate three tiles farther out on the same bearing, rounding toward the port. I kept pairs on open water with a clear line between them. The current watch could launch from Santa Luz on none of those 34 approaches. Letting it look out to 14 tiles, the distance at which a sail first comes into view, allowed 32 launches. With the captain six tiles out and the pirate nine tiles out, both settings allowed all 21 launches.
 
@@ -224,13 +236,13 @@ I tried a wider watch in a temporary test of the launch decision. After the thir
 
 I replayed 15 pursuits outside sheltered waters after securing Spanish protection. I staged Silas Crane three, four or five tiles behind a laden sloop, nine tiles from port. The five starting positions were northwest, north and northeast of Cape Finch and southwest and south of Greenhook. I kept full sail and the initial heading in both builds. A temporary build changed the station limit from nine to 14 for the comparison, keeping the four-tile interception distance. Both builds drove Crane off in all 15 pursuits. The wider watch intervened earlier in 14 of them.
 
-For the clearest comparison, start northwest of Cape Finch with Crane five tiles astern. The ordinary patrol launched on tick 21 and intervened on tick 25. The wider patrol launched on tick 1 and intervened on tick 9. Try both without steering first. Then try changing course. Does the earlier launch give you a patrol to steer toward, or does it end the danger before you need to make a decision?
+The owner compared the two ranges northwest of Cape Finch with Crane five tiles astern. The ordinary patrol launched on tick 21 and intervened on tick 25. The wider patrol launched on tick 1 and intervened on tick 9. Try both without steering first. Then try changing course. Does the earlier launch give you a patrol to steer toward, or does it end the danger before you need to make a decision?
 
-**The normal game still uses nine tiles.** The comparison used a temporary change to the shared station limit. A permanent treaty extension would need to keep ordinary harbour defence and blockade distances separate. The next test should include slower ships and adverse winds to find out whether the extra time changes who gets home.
+The comparison builds changed the shared station limit. The permanent change applies to the protected captain during the truce. I replayed all 15 pursuits with that rule and checked the Cape Finch approach and both treaty outcomes in the desktop window. The earlier launch initially put the patrol label behind the port bearing, so the two labels now keep clear of one another. The next test should include slower ships and adverse winds to find out whether the extra time changes who gets home.
 
 ### Verification and handoff
 
-I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The collector named different ports where the captain could seek help after signing the receipt and after selling the third crate. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. The 137 targeted tests, `make` and `make test` passed. The full suite reported 1,058 top-level passes and 13 skips. I did not play the browser build.
+I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The collector named different ports where the captain could seek help after signing the receipt and after selling the third crate. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. After extending the patrol range, all 81 targeted tests, `make` and `make test` passed. The full suite reported 1,061 top-level passes and 13 skips. I did not play the browser build.
 
 The [eight tests](../../../internal/game/blockade_talks_test.go) follow the real helm, port, sale and treaty ticks. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestBlockadeTalks'`. Set `TALKS_SAVE="$PWD/docs/plan/evidence/cf-4-talks.sav"` before that command to rebuild the trial. The trial changes the calendar and patrol month. It does not simulate the intervening year.
 

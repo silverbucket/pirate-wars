@@ -378,7 +378,7 @@ func (gs *GameState) hookRisk() bool {
 			return false
 		}
 		if v.navyRange() > 1 {
-			v.sailGuard(p, player.GetPos(), false)
+			v.sailGuard(p, player.GetPos(), false, stationLimit)
 		}
 		if v.navyRange() <= 1 {
 			return true

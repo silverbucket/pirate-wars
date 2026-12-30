@@ -47,7 +47,7 @@ func (gs *GameState) navyReport(d int) (string, string) {
 		}
 		return p.flag + " brig · " + p.Line.Good.Label() + " blockade", ""
 	}
-	if gs.navyProtects(p.flag, gs.player.GetID()) && tilesApart(gs.player.GetPos(), gs.towns.GetByID(p.Station).GetPos()) <= stationLimit {
+	if gs.navyProtects(p.flag, gs.player.GetID()) && tilesApart(gs.player.GetPos(), gs.towns.GetByID(p.Station).GetPos()) <= gs.watchLimit(p.flag, gs.player.GetID()) {
 		if p.Escort == gs.player.GetID() {
 			return title, "Escorting you"
 		}
@@ -75,10 +75,14 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 	}
 	n := gs.navy
 	title, hint := gs.navyReport(d)
+	taken := gs.sailBoards()
+	if b, ok := gs.bearingBoard(); ok {
+		taken = append(taken, b)
+	}
 	if d > hullRange {
 		at, _ := gs.farBoard(n)
 		s := sail{at: at, pos: n.GetPos(), title: title}
-		gs.drawSail(dst, clearOf(sailBoard(s), gs.sailBoards()), s)
+		gs.drawSail(dst, clearOf(sailBoard(s), taken), s)
 		return
 	}
 	ink := colorHeadingNeedle
@@ -105,7 +109,6 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 		top = at.Y + 34
 	}
 	r := image.Rect(left, top, left+width, top+30)
-	taken := gs.sailBoards()
 	for _, o := range gs.pirates {
 		if gs.rangeToPirate(o) <= hullRange {
 			p := gs.world.LastShipCenter(o.Ship)

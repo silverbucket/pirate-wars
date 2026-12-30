@@ -139,10 +139,10 @@ func (gs *GameState) accountSpeech(f *front) audienceSpeech {
 // still turn the captain away, so show the current harbour separately.
 func (f front) patrolAdvice(flag string) string {
 	if f.Mediated || f.Proof && f.Relief {
-		return "Both navies can send help if pirates chase you near their ports."
+		return fmt.Sprintf("Both navies can send help if pirates chase you. Keep both ships within %d tiles of a port on either side.", treatyLimit)
 	}
 	if !f.backed(flag) {
 		flag = rivalFlag(flag)
 	}
-	return fmt.Sprintf("Head for a %s port if pirates give chase. The watch can send help once both ships are within %d tiles of the port.", flag, stationLimit)
+	return fmt.Sprintf("Head for a %s port if pirates give chase. The watch can send help once both ships are within %d tiles of the port.", flag, treatyLimit)
 }

@@ -14,6 +14,7 @@ import (
 const (
 	navyID       = "navy"
 	stationLimit = 9
+	treatyLimit  = 14
 	coverRange   = 4
 )
 
@@ -29,6 +30,15 @@ func newNavalPatrol(port *town.Town, at common.Coordinates) *navalPatrol {
 	f := common.Flags[factionIndex(port.GetFlag())]
 	hull := entities.CreateAvatarWithID(navyID, at, f.Ship, f.Color)
 	return &navalPatrol{Avatar: &hull, Station: port.GetID(), flag: f.Name}
+}
+
+// Only the captain who earned a signatory's protection gets the wider watch.
+// Ordinary allies, merchants and blockade patrols keep their harbour limits.
+func (gs *GameState) watchLimit(flag, id string) int {
+	if id == gs.player.GetID() && gs.truceCover(flag) {
+		return treatyLimit
+	}
+	return stationLimit
 }
 
 func (gs *GameState) navyProtects(flag, id string) bool {
@@ -69,21 +79,21 @@ func (gs *GameState) wardPosition(id string) (common.Coordinates, bool) {
 
 func (gs *GameState) underGuard(id string, at common.Coordinates) bool {
 	n := gs.navy
-	return n != nil && tilesApart(n.GetPos(), at) <= coverRange && gs.navyProtects(n.flag, id) && gs.openWater(n.GetPos(), at) && tilesApart(at, gs.towns.GetByID(n.Station).GetPos()) <= stationLimit
+	return n != nil && tilesApart(n.GetPos(), at) <= coverRange && gs.navyProtects(n.flag, id) && gs.openWater(n.GetPos(), at) && tilesApart(at, gs.towns.GetByID(n.Station).GetPos()) <= gs.watchLimit(n.flag, id)
 }
 
 // One patrol sails at a time, for one pirate. Launch only from a
 // free berth where the watch can see both the aggressor and the quarry.
 func (gs *GameState) sendGuard(id string, at, hook common.Coordinates) {
 	ports := gs.towns.GetTowns()
-	best := stationLimit + 1
+	best := treatyLimit + 1
 	var post *town.Town
 	var berth common.Coordinates
 	occupied := gs.buildOccupancy()
 	for i := range ports {
 		p := &ports[i]
 		d := max(tilesApart(p.GetPos(), at), tilesApart(p.GetPos(), hook))
-		if d >= best || !gs.portProtects(p, id) {
+		if d >= best || d > gs.watchLimit(p.GetFlag(), id) || !gs.portProtects(p, id) {
 			continue
 		}
 		found := false
@@ -115,32 +125,30 @@ func (gs *GameState) navyTick() {
 	defer gs.facePirate()
 	// Answer the attack nearest the station, or the first one a port can see.
 	near := math.MaxInt
-	attacker := gs.pirate
-	for _, p := range gs.pirates {
-		if p.Mode != "close" && p.Mode != "signal" {
+	var p *pirateState
+	var ward, hook common.Coordinates
+	var limit int
+	for _, pirate := range gs.pirates {
+		if pirate.Mode != "close" && pirate.Mode != "signal" {
 			continue
 		}
-		at, ok := gs.wardPosition(p.Target)
+		at, ok := gs.wardPosition(pirate.Target)
 		if !ok {
 			continue
 		}
 		if gs.navy == nil {
-			gs.sendGuard(p.Target, at, p.Ship.GetPos())
+			gs.sendGuard(pirate.Target, at, pirate.Ship.GetPos())
 		}
-		if gs.navy == nil || !gs.navyProtects(gs.navy.flag, p.Target) {
+		if gs.navy == nil || !gs.navyProtects(gs.navy.flag, pirate.Target) {
 			continue
 		}
-		if d := tilesApart(gs.towns.GetByID(gs.navy.Station).GetPos(), p.Ship.GetPos()); d < near {
-			attacker, near = p, d
+		station := gs.towns.GetByID(gs.navy.Station).GetPos()
+		reach := gs.watchLimit(gs.navy.flag, pirate.Target)
+		d := tilesApart(station, pirate.Ship.GetPos())
+		if d < near && d <= reach && tilesApart(station, at) <= reach && tilesApart(station, gs.navy.GetPos()) <= reach {
+			p, near = pirate, d
+			ward, hook, limit = at, pirate.Ship.GetPos(), reach
 		}
-	}
-	gs.pirate = attacker
-	p := gs.pirate
-	attack := p != nil && (p.Mode == "close" || p.Mode == "signal")
-	var ward, hook common.Coordinates
-	if attack {
-		ward, attack = gs.wardPosition(p.Target)
-		hook = p.Ship.GetPos()
 	}
 	n := gs.navy
 	if n == nil {
@@ -149,10 +157,11 @@ func (gs *GameState) navyTick() {
 	n.ClearMovedFlag()
 	post := gs.towns.GetByID(n.Station)
 	now := gs.clock.CurrentTick()
-	if attack && gs.navyProtects(n.flag, p.Target) && tilesApart(post.GetPos(), hook) <= stationLimit && tilesApart(post.GetPos(), ward) <= stationLimit && gs.openWater(n.GetPos(), hook) && gs.openWater(n.GetPos(), ward) {
+	if p != nil && gs.openWater(n.GetPos(), hook) && gs.openWater(n.GetPos(), ward) {
+		gs.pirate = p
 		n.Escort, n.Until = "", 0
 		if !gs.underGuard(p.Target, ward) && tilesApart(n.GetPos(), hook) > coverRange {
-			gs.sailGuard(post, hook, false)
+			gs.sailGuard(post, hook, false, limit)
 			if !gs.underGuard(p.Target, ward) && tilesApart(n.GetPos(), hook) > coverRange {
 				return
 			}
@@ -181,13 +190,14 @@ func (gs *GameState) navyTick() {
 	}
 	if n.Escort != "" {
 		at, ok := gs.wardPosition(n.Escort)
-		if ok && now < n.Until && tilesApart(post.GetPos(), at) <= stationLimit && gs.navyProtects(n.flag, n.Escort) {
+		limit := gs.watchLimit(n.flag, n.Escort)
+		if ok && now < n.Until && tilesApart(post.GetPos(), at) <= limit && gs.navyProtects(n.flag, n.Escort) {
 			// Let the ward get clear after the patrol turns back.
 			for _, o := range gs.pirates {
 				o.spare(n.Escort, now+60)
 			}
 			if tilesApart(n.GetPos(), at) > 2 {
-				gs.sailGuard(post, at, false)
+				gs.sailGuard(post, at, false, limit)
 			}
 			return
 		}
@@ -199,12 +209,18 @@ func (gs *GameState) navyTick() {
 		gs.navy = nil
 		return
 	}
-	gs.sailGuard(post, post.GetPos(), true)
+	// A truce or escort can end while the ship is still beyond the harbour.
+	// Let it retrace its route even if the captain no longer has protection.
+	homeLimit := stationLimit
+	if tilesApart(post.GetPos(), n.GetPos()) > stationLimit {
+		homeLimit = treatyLimit
+	}
+	gs.sailGuard(post, post.GetPos(), true, homeLimit)
 }
 
 // Search only the station's waters. Navigate round headlands and other
 // traffic, returning to any free quay rather than the original tile.
-func (gs *GameState) sailGuard(post *town.Town, goal common.Coordinates, home bool) {
+func (gs *GameState) sailGuard(post *town.Town, goal common.Coordinates, home bool, limit int) {
 	n := gs.navy
 	from := n.GetPos()
 	occupied := gs.buildOccupancy()
@@ -220,7 +236,7 @@ func (gs *GameState) sailGuard(post *town.Town, goal common.Coordinates, home bo
 		queue = queue[1:]
 		for f := common.FacingN; f <= common.FacingNW; f++ {
 			next, ok := sailing.TryStep(cur.at, f, navyID, occupied, gs.world.InOcean)
-			if !ok || seen[next] || next == gs.player.GetPos() || tilesApart(next, post.GetPos()) > stationLimit {
+			if !ok || seen[next] || next == gs.player.GetPos() || tilesApart(next, post.GetPos()) > limit {
 				continue
 			}
 			seen[next] = true

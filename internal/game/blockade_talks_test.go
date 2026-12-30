@@ -254,7 +254,7 @@ func TestBlockadeTalksOfficeAdvice(t *testing.T) {
 	press(gs, "Enter", "F")
 	checkAudienceFit(t, gs)
 	s = gs.audienceSpeech()
-	if !strings.Contains(s.words, "signed receipt") || !strings.Contains(s.advice, "Dutch port") || !strings.Contains(s.advice, "both ships") || !strings.Contains(s.advice, "9 tiles") {
+	if !strings.Contains(s.words, "signed receipt") || !strings.Contains(s.advice, "Dutch port") || !strings.Contains(s.advice, "both ships") || !strings.Contains(s.advice, "14 tiles") {
 		t.Fatal("the Spanish collector should explain where Dutch protection applies", s)
 	}
 }

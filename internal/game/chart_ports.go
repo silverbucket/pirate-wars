@@ -16,15 +16,14 @@ import (
 )
 
 // warshipReach is the radius of a port's edge on the chart, or 0 for none. The
-// rules count tiles as a square, so each circle keeps a promise. Anywhere inside
-// an open port's edge its warships answer pirates. Anywhere outside a closed
-// port's edge nobody comes after you. See navyTick and petitionPort.
+// rules count tiles as a square. Both ships inside an open port's circle are
+// in range of the watch. Outside a closed port's circle no cutter can pursue.
 func (gs *GameState) warshipReach(p *town.Town) float64 {
 	if !gs.portClosed(p) {
 		if rivalFlag(p.GetFlag()) == "" {
 			return 0
 		}
-		return stationLimit
+		return float64(gs.watchLimit(p.GetFlag(), gs.player.GetID()))
 	}
 	far, c := 0., p.GetPos()
 	for _, at := range p.GetPositions() {
@@ -209,7 +208,7 @@ func (gs *GameState) portWaters(p *town.Town) string {
 	case rivalFlag(flag) == "":
 		return "No warship comes from this port if pirates attack you."
 	case gs.portProtects(p, gs.player.GetID()):
-		return "A warship comes if pirates attack you inside the dotted edge."
+		return "The watch can send help if both ships are inside the dotted edge."
 	}
 	return fmt.Sprintf("At %s +%d a warship comes if pirates attack you inside the dotted edge.", flag, protectorStanding)
 }

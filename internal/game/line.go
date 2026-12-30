@@ -160,7 +160,8 @@ func (gs *GameState) postLine() {
 func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 	l := s.Line
 	if l == (lineOrders{}) {
-		return tilesApart(home.GetPos(), s.Nav.Position) <= stationLimit
+		// A patrol returning from a treaty escort can outlast the truce.
+		return tilesApart(home.GetPos(), s.Nav.Position) <= treatyLimit
 	}
 	p := gs.towns.GetByID(l.Port)
 	if p == nil || !gs.validTerms(l, p, home.GetFlag()) {
@@ -364,7 +365,7 @@ func (gs *GameState) lineTick() {
 			return
 		}
 		if gs.navyRange() > 1 {
-			gs.sailGuard(p, gs.player.GetPos(), false)
+			gs.sailGuard(p, gs.player.GetPos(), false, stationLimit)
 		}
 		if gs.navyRange() == 1 && gs.hold.Cargo.Amount(l.Good) > 0 && gs.flagship.S > 0 && !gs.resting() && gs.months.remaining == 0 {
 			l.Hooked = true
@@ -389,7 +390,7 @@ func (gs *GameState) lineTick() {
 	}
 	if r := gs.runnerInReach(p); r != nil {
 		if tilesApart(n.GetPos(), r.GetPos()) > 1 {
-			gs.sailGuard(p, r.GetPos(), false)
+			gs.sailGuard(p, r.GetPos(), false, stationLimit)
 		} else {
 			l.Seized = r.Confiscate(ship.Brig.Specs().Hold)
 			if gs.navyRange() <= flagRange {
@@ -443,7 +444,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 			l.Inbound = false
 			return false
 		}
-		gs.sailGuard(p, at, false)
+		gs.sailGuard(p, at, false, stationLimit)
 		if !gs.onStation(p) {
 			l.Inbound = false
 			l.DrewOff = true
@@ -496,7 +497,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 	if gs.navyRange() > 1 {
 		l.Inspection = 0
 		if gs.navyRange() <= flagRange {
-			gs.sailGuard(p, at, false)
+			gs.sailGuard(p, at, false, stationLimit)
 			return true
 		}
 		return false
