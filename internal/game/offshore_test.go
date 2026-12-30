@@ -519,3 +519,32 @@ func TestShoreBoatPledge(t *testing.T) {
 		}
 	}
 }
+
+func TestAnchorageGunnerSpace(t *testing.T) {
+	g := harbourStart(t, false)
+	sloop := g.prizes[0]
+	sloop.Vessel.OpenRounds = 1
+	const ammo = economy.GoodAmmunition
+	g.hold.Cargo.Set(ammo, 20)
+	press(g, "Enter", "A")
+	if g.orderBoat.Units != 19 || g.boatLimit() != sloop.cargoView().free() {
+		t.Fatal("the gunner needs one space until the last round is fired", g.orderBoat)
+	}
+	press(g, "Enter")
+	if !g.boatAway() || sloop.Cargo[ammo] != 19 || !g.validRun() {
+		t.Fatal("failed to dispatch the full boat")
+	}
+	g.crossing.Load[ammo]++
+	sloop.Cargo[ammo]++
+	if g.validRun() {
+		t.Fatal("accepted a crossing that crowded out the gunner")
+	}
+	g.crossing.Load[ammo]--
+	sloop.Cargo[ammo]--
+	for i := 0; i < 120 && g.boatAway(); i++ {
+		sailTick(g)
+	}
+	if g.boatAway() || sloop.Vessel.OpenRounds != 1 || sloop.goods() != 0 || g.hold.Cargo.Amount(ammo) != 1 {
+		t.Fatal("the gunner's round and the sealed shipment must stay separate")
+	}
+}

@@ -213,3 +213,28 @@ func TestShoreMagazineRequest(t *testing.T) {
 		t.Fatal("the west magazine should close after three crates", g.siege)
 	}
 }
+
+func TestMarketGunnerSpace(t *testing.T) {
+	g := harbourStart(t, true)
+	const ammo = economy.GoodAmmunition
+	g.hold.Cargo.Set(ammo, 5)
+	p := g.adjacentDockTown()
+	p.Harbour.Opening = p.Market().Stock(ammo)
+	press(g, "Enter", "M", "F", "F")
+	if g.hold.Cargo.Amount(ammo) != 5 || g.merchantSel != int(ammo) || !strings.Contains(g.quayRow(p).detail, "empty our guns") {
+		t.Fatal("the last ammunition needs a decision at the counter")
+	}
+	press(g, "V")
+	if g.roundsAboard() != 0 {
+		t.Fatal("the captain can still choose to sell the last crate")
+	}
+	g.flagship.OpenRounds = 2
+	g.stowHold()
+	g.hold.Cargo.Set(ammo, 5)
+	p.Harbour.Opening = p.Market().Stock(ammo) + 1 // One crate was sold ashore before our delivery.
+	press(g, "F")
+	s := g.dockMerchantScreen(p)
+	if g.roundsAboard() != 2 || !strings.Contains(g.quayRow(p).detail, "no sealed crates") || !strings.Contains(s.rows[1+ammo].subtext, "0 sealed") || !strings.Contains(screenText(s), "open crate") {
+		t.Fatal("the gunner's open crate is not for sale", g.roundsAboard(), s.rows[1+ammo].subtext)
+	}
+}

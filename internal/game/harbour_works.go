@@ -162,11 +162,11 @@ func (gs *GameState) workRequest(p *town.Town) overlayRow {
 		if gs.workSite == shipyardSite {
 			first = ship.Merchantman
 		}
-		r.subtext += " Each ship comes without a crew. Send hands aboard before you sail."
+		r.subtext += " Each ship comes without a crew or ammunition. Send hands aboard before you sail."
 		r.buttons = []overlayAction{gs.hullButton(first), gs.hullButton(first + 1)}
 		if gs.hullOrder != nil {
 			h := *gs.hullOrder
-			r.subtext = fmt.Sprintf("Buy a %s for %d gold? You’ll have %d gold left. She’ll wait here until you give her a crew.", strings.ToLower(h.Specs().Name), consortCost(h), gs.hold.Gold-consortCost(h))
+			r.subtext = fmt.Sprintf("Buy a %s for %d gold? You’ll have %d gold left. She’ll need a crew and ammunition.", strings.ToLower(h.Specs().Name), consortCost(h), gs.hold.Gold-consortCost(h))
 		}
 		return r
 	}

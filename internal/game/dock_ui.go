@@ -129,6 +129,9 @@ func (gs *GameState) quoteSell(market *economy.TownMarket, good economy.Good, qt
 	}
 	have := gs.hold.Cargo.Amount(good)
 	if have <= 0 {
+		if good == economy.GoodAmmunition && gs.flagship.OpenRounds > 0 {
+			return 0, 0, "We have no sealed crates to sell. The gunner keeps the open crate aboard."
+		}
 		return 0, 0, fmt.Sprintf("You have no %s aboard.", good)
 	}
 	want, why := gs.deliveryLimit(market, good, gs.sellUnitsFor(good, qty))

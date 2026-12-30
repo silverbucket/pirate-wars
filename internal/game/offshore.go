@@ -45,6 +45,10 @@ func (r *shoreRun) clone() *shoreRun {
 	return &copy
 }
 
+// A crossing starts with an empty manifest. The gunner’s open crate
+// still travels with the hull, even when only one round remains.
+func (p *prizeShip) boatSpace() int { return p.hold() - p.Vessel.AmmoSpace() }
+
 func (gs *GameState) boatAway() bool { return gs.crossing != nil }
 
 func (gs *GameState) validRun() bool {
@@ -57,7 +61,7 @@ func (gs *GameState) validRun() bool {
 		gs.anchorages()[gs.player.GetPos()] != gs.towns.GetByID(p.Port) {
 		return false
 	}
-	if slices.Min(r.Load[:]) < 0 || slices.Max(r.Load[:]) > p.hold() || r.Load.Used() > p.hold() || r.Load.Total() == 0 ||
+	if slices.Min(r.Load[:]) < 0 || slices.Max(r.Load[:]) > p.boatSpace() || r.Load.Used() > p.boatSpace() || r.Load.Total() == 0 ||
 		r.Traded < 0 || r.Traded > r.Load.Total() || len(p.Route) == 0 && r.Handling == 0 ||
 		p.Stolen != (economy.Manifest{}) || p.Parcel.Space() != 0 || !r.Returning && (r.Traded != 0 || r.Gold != 0) {
 		return false
@@ -170,7 +174,7 @@ func (gs *GameState) boatLimit() int {
 	if p == nil {
 		return 0
 	}
-	room := o.Other.Fits(o.Good, p.hold())
+	room := o.Other.Fits(o.Good, p.boatSpace())
 	if o.Buy {
 		market, hold := *gs.offshorePort().Market(), gs.hold.Cargo
 		budget := gs.spendableGold()

@@ -64,7 +64,7 @@ func (gs *GameState) nextBoat() {
 		if p.ID == gs.orderBoat.Boat {
 			next := boats[(i+1)%len(boats)]
 			gs.chooseBoat(next)
-			if gs.orderBoat.Other.Used() >= next.hold() {
+			if gs.orderBoat.Other.Used() >= next.boatSpace() {
 				gs.orderBoat.Other = economy.Manifest{}
 			}
 			gs.adjustLoad(0)
@@ -221,6 +221,9 @@ func (gs *GameState) boatQuote(p *town.Town) string {
 		return fmt.Sprintf("Some of your %s is stolen. Choose a different cargo.", o.Good)
 	}
 	if gs.boatLimit() == 0 {
+		if !o.Buy && o.Good == economy.GoodAmmunition && gs.hold.Cargo.Amount(o.Good) == 0 {
+			return gs.ammunitionWord(0)
+		}
 		if !o.Buy {
 			if _, why := gs.deliveryLimit(p.Market(), o.Good, 1); why != "" {
 				return why
@@ -454,9 +457,12 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 	}
 	drawTextFace(dst, watch, 43, 242, gfx.FaceTitle(), colorText)
 	drawTextFace(dst, pace, 43, 275, gfx.FaceTitle(), menuGold)
-	space := fmt.Sprintf("Her hold fits %d %s.", p.Cargo.Fits(o.Good, p.hold()), o.Good)
+	space := fmt.Sprintf("Her hold fits %d %s.", p.Cargo.Fits(o.Good, p.boatSpace()), o.Good)
 	if o.Mix {
-		space = fmt.Sprintf("This load uses %d of %d spaces.", o.load().Used(), p.hold())
+		space = fmt.Sprintf("This load uses %d of %d spaces.", o.load().Used(), p.boatSpace())
+	}
+	if p.Vessel.OpenRounds > 0 {
+		space = fmt.Sprintf("Cargo uses %d/%d. The guns take one space.", o.load().Used(), p.boatSpace())
 	}
 	drawTextFace(dst, space, 43, 306, gfx.FaceHeading(), colorText)
 	port := gs.offshorePort()
@@ -494,6 +500,8 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 			label := fmt.Sprintf("%d aboard", n)
 			if side == 0 {
 				label = fmt.Sprintf("%d in port", n)
+			} else if g == economy.GoodAmmunition && gs.flagship.OpenRounds > 0 {
+				label = fmt.Sprintf("%d sealed", n)
 			}
 			if packed || g == o.Good && o.Buy == (side == 0) && gs.boatLimit() > 0 {
 				label = fmt.Sprintf("%d of %d", o.load()[g], n)
@@ -548,6 +556,9 @@ func (gs *GameState) shoreNews() string {
 	}
 	if gs.siegeDelivery(p.Market(), economy.GoodPowder) {
 		return gs.assaultReport()
+	}
+	if n := o.load()[economy.GoodAmmunition]; !o.Buy && n > 0 && gs.boatLimit() > 0 {
+		return gs.ammunitionWord(n)
 	}
 	if gs.boatLimit() == 0 {
 		return gs.portTrade(p)

@@ -6,6 +6,7 @@ import (
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/ship"
 	"pirate-wars/internal/town"
 	"pirate-wars/internal/world"
 
@@ -40,7 +41,21 @@ func (gs *GameState) shipment(p *town.Town, buy bool, units int) overlayAction {
 	if net != gross {
 		return overlayAction{disabled: true, disabledReason: "Part of your payment goes to rescue debt. Check the sale at the counter."}
 	}
+	if i.Demand == economy.GoodAmmunition && !gs.siegePending() && gs.roundsAboard() == n*ship.RoundsPerCrate {
+		if gs.dockPage == dockPageMerchant && gs.merchantSel == int(i.Demand) && gs.sellUnitsFor(i.Demand, gs.tradeBatchSize()) == n {
+			return overlayAction{disabled: true, disabledReason: "That would empty our guns. Choose Sell below to go ahead."}
+		}
+		return gs.reviewPowder(n, "Review last rounds (F)")
+	}
 	return overlayAction{style: btnPrimary, label: fmt.Sprintf("Sell %d %s for %d gold (F)", n, i.Demand, net), do: func() { gs.sellLot(i.Demand, n) }}
+}
+
+func (gs *GameState) reviewPowder(n int, label string) overlayAction {
+	return overlayAction{style: btnPrimary, label: label, do: func() {
+		gs.openDockPage(dockPageMerchant)
+		gs.chooseGoods(int(economy.GoodPowder))
+		gs.merchantQty = n
+	}}
 }
 
 // Review a military shipment at the counter. Repeating the harbour
@@ -71,11 +86,7 @@ func (gs *GameState) magazineRequest(p *town.Town) overlayRow {
 				r.detail = "The merchant has priced your shipment below."
 			}
 		} else if gs.confirmDelivery != n {
-			r.buttons = []overlayAction{{style: btnPrimary, label: "Review " + crates(n) + " (F)", do: func() {
-				gs.openDockPage(dockPageMerchant)
-				gs.chooseGoods(int(economy.GoodPowder))
-				gs.merchantQty = n
-			}}}
+			r.buttons = []overlayAction{gs.reviewPowder(n, "Review "+crates(n)+" (F)")}
 		}
 	}
 	return r
