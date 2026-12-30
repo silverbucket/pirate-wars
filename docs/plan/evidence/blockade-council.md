@@ -447,3 +447,5 @@ The brig now looks for an exit in the next two moves, the same moves the blue ar
 The third round includes the new ammunition display and harbour depth labels from the main branch. The first combined run exposed a change in the five-year warehouse recovery test. On chart 42, Windward never built the warehouse that had previously closed in month 36 and reopened in month 42.
 
 I replayed charts 42, 43, 3, 10, 1 and 2 for five years on the main branch at `9bb5f591` and with the new merchant routes. Both runs produced 20 reopenings across those six charts. The ports and dates varied. On chart 2, both runs produced the same five reopenings, starting at Rum Harbour in month 36. The [recovery test](../../../internal/game/living_ports_test.go) now uses that chart with the original five-year limit and assertions. No warehouse rules changed.
+
+The integrated build and full suite passed with 1,041 top-level passes and 13 skips. All 42 focused checks and three port tests passed. The desktop replay produced 24 frames, including seven of the late rescue.
