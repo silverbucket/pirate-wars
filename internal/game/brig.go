@@ -133,6 +133,9 @@ func (gs *GameState) sailFromYard() {
 	if !gs.atTownPage(dockPageBrig) || !gs.yardLetter() {
 		return
 	}
+	if gs.askBeforeLeavingKit(gs.sailFromYard) {
+		return
+	}
 	gs.takeLetter()
 	if gs.job.accepted {
 		gs.closeDock()

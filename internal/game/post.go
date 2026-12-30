@@ -41,10 +41,14 @@ func (gs *GameState) grossLetter(steps int) int {
 }
 
 func (gs *GameState) letterPayout(j courierJob) int {
+	return gs.letterPayAtLoad(j, gs.letterLoad())
+}
+
+func (gs *GameState) letterPayAtLoad(j courierJob, load int) int {
 	if j.legacy {
 		return j.reward
 	}
-	return max(1, j.reward-max(gs.post.Peak, gs.letterLoad())) + j.bonus + gs.guardPay(j)
+	return max(1, j.reward-max(gs.post.Peak, load)) + j.bonus + gs.guardPay(j)
 }
 
 // Above the largest possible offer the fee can no longer change.

@@ -71,6 +71,9 @@ func (gs *GameState) divert() {
 		gs.offerDiversion(d.blocked)
 		return
 	}
+	if d.back == world.ViewTypeDock && gs.askBeforeLeavingKit(gs.divert) {
+		return
+	}
 	gs.cancelDiversion()
 	if ViewType == world.ViewTypeDock {
 		gs.closeDock()
@@ -100,6 +103,9 @@ func (gs *GameState) canRetryTo(p *town.Town) bool {
 func (gs *GameState) retryTraffic() {
 	p := gs.towns.GetByID(gs.diversion.blocked)
 	if p == nil || p != gs.markedPort() || p == gs.adjacentDockTown() || !gs.canRetryTo(p) || gs.company.helmsman() == nil {
+		return
+	}
+	if gs.diversion.back == world.ViewTypeDock && gs.askBeforeLeavingKit(gs.retryTraffic) {
 		return
 	}
 	gs.cancelDiversion()

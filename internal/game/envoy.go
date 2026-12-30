@@ -118,10 +118,15 @@ func (gs *GameState) rollRow(f *front) overlayRow {
 		return r
 	}
 	if gs.canPlotPort() && gs.company.helmsman() != nil && !gs.portClosed(gs.towns.GetByID(f.Roll)) {
-		r.buttons = append(r.buttons, overlayAction{label: sailRoll, do: func() {
+		sail := func() {
 			gs.markedLead = f.rollMark()
 			gs.closeDock()
 			gs.sailTo(f.Roll)
+		}
+		r.buttons = append(r.buttons, overlayAction{label: sailRoll, do: func() {
+			if !gs.askBeforeLeavingKit(sail) {
+				sail()
+			}
 		}})
 	} else if gs.markedLead.TownID != f.Roll {
 		r.buttons = append(r.buttons, overlayAction{label: markRoll, do: func() { gs.markedLead = f.rollMark() }})

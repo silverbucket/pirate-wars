@@ -363,6 +363,9 @@ func (gs *GameState) buyFineSails() {
 
 // openDockPage switches which dock page is showing.
 func (gs *GameState) openDockPage(p dockPage) {
+	if p == dockPageMerchant && gs.dockPage == dockPageMenu {
+		gs.preparePilotCargo()
+	}
 	gs.audience = 0
 	gs.yard = yardVisit{}
 	if p == dockPageFlags {
@@ -389,7 +392,11 @@ func (gs *GameState) openTavern() {
 		gs.tavernRumor = tavern.PickRumor(gs.economyCfg, gs.npcs, gs.towns, gs.dockTown, gs.news[gs.dockTown.GetID()], gs.clock.CurrentTick())
 		gs.tavernVisited = true
 		gs.room = tavernRoom{}
-		gs.talkTo(barkeepSeat)
+		if gs.pilotLanding() && gs.contrabandOpen {
+			gs.talkTo(strangerSeat)
+		} else {
+			gs.talkTo(barkeepSeat)
+		}
 	}
 	gs.dockPage = dockPageTavern
 }
@@ -422,7 +429,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.returnProof()
 	gs.collectBounty()
 	gs.readPost()
-	gs.cashPilotBill()
+	gs.pilotCall = pilotCall{letter: gs.receivePilotLetter()}
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
 	gs.envoyPort = gs.envoyDestination()
 	gs.dockFocus = gs.arrivalFocus()
@@ -474,6 +481,9 @@ func (gs *GameState) openDock(t *town.Town) {
 
 // closeDock leaves the dock and clears its per-visit state.
 func (gs *GameState) closeDock() {
+	if gs.askBeforeLeavingKit(gs.closeDock) {
+		return
+	}
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.rememberPort()

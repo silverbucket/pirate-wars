@@ -601,6 +601,19 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.waitPort, gs.retryDue = s.WaitPort, s.RetryDue
+	if gs.scene.Kind == pilotScene {
+		// Resume the audience without repeating arrival payments or orders.
+		gs.dockTown = gs.decidedGate()
+		gs.postBuyers()
+		if !gs.job.accepted {
+			gs.previewRoutes(coralGate)
+			gs.selectOffer()
+		}
+		gs.contrabandOpen = gs.smugglerIn()
+		gs.envoyPort = gs.envoyDestination()
+		gs.dockFocus = dockPagePilots
+		gs.openDockPage(dockPageMenu)
+	}
 	gs.paused = true
 	if s.Hooks == nil {
 		gs.launchPirates()

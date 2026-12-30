@@ -17,6 +17,7 @@ type townStop struct {
 	icon                 menuIcon
 	visit                func()
 	title, story, detail string
+	kit                  bool
 }
 
 // Pick the most pressing news just once, when we first step ashore.
@@ -29,6 +30,12 @@ func (gs *GameState) arrivalFocus() dockPage {
 			return dockPagePilots
 		}
 		return dockPageMerchant
+	}
+	if gs.pilotCall.letter {
+		return dockPageMerchant
+	}
+	if gs.pilotLanding() && gs.contrabandOpen {
+		return dockPageTavern
 	}
 	flag := gs.dockTown.GetFlag()
 	f := gs.diplomacy.front(flag)
@@ -219,6 +226,9 @@ func (gs *GameState) townStops() waterfront {
 		}
 		w.receipts = receipt + " You and your posted officers earned 1 XP. " + gs.shareResult
 	}
+	if gs.pilotCall.letter && gs.pilots.fee() > 0 {
+		w.receipts += " " + gs.pilotReceipt()
+	}
 	if news, ok := gs.newsRow(); ok {
 		w.receipts += " " + news.text + "."
 	}
@@ -234,12 +244,23 @@ func (gs *GameState) townStops() waterfront {
 		_, s.key, _ = splitButtonLabel(row.buttons[0].label)
 		switch row.shop {
 		case dockPagePilots:
-			s.name, s.title, s.story, s.detail = "Collector", row.text, row.subtext, "Hear the offer before you decide."
+			s.name, s.title, s.story, s.detail = "Collector", row.text, row.subtext, "Kit, the harbour pilot, needs an answer before we sail."
 		case dockPageMerchant:
 			s.name, s.title, s.story, s.detail = "Market", "Along the warehouse steps", "The merchant buys our cargo and sells provisions. We can check prices at other ports before we load.", ""
 			if gs.siege.Port != "" && gs.siege.Port == gs.dockTown.GetID() {
 				r := gs.pilotRow()
 				s.title, s.story, s.detail = "The fort at "+gs.dockTown.GetName(), r.text, r.subtext
+				if gs.pilots.Choice != "" {
+					s.title, s.story = gs.pilotOutcome()
+					s.kit = gs.pilots.Tick == gs.clock.CurrentTick() && gs.pilots.Choice != declinePilots
+				}
+			} else if gs.pilotCall.letter {
+				s.title, s.story = gs.pilotLetter()
+				s.kit = gs.pilots.Choice == pilotCharter
+				s.detail = "The note reached us by the morning packet."
+				if fee := gs.pilots.fee(); fee > 0 {
+					s.detail = fmt.Sprintf("The shipping agent paid us %dg and handed us this note.", fee)
+				}
 			}
 		case dockPageRecruit:
 			s.name, s.title, s.story, s.icon = "Hiring Pier", "Hands for the voyage", "The sailors on the pier are looking for a berth. We can sign an officer or take on hands for the watch.", hatIcon
@@ -251,6 +272,14 @@ func (gs *GameState) townStops() waterfront {
 			}
 		case dockPageTavern:
 			s.name, s.title, s.story = "Tavern", "Word from the other islands", "Ask the barkeep what the last crew had to say. A good lead can put a wreck or a new market on our chart."
+			if gs.pilotLanding() && gs.contrabandOpen {
+				s.kit = true
+				s.title, s.story = "Kit kept the promise", "The pilot from Coral Gate has tied up below the tavern. Our cargo can go ashore without a customs search."
+			} else if paid := gs.pilotCall.sale; paid > 0 {
+				s.kit = true
+				s.title, s.story = "Kit casts off", pilotFarewell
+				s.detail = fmt.Sprintf("You received %dg. Kit paid %dg over the market price before any debt. The favour is spent.", paid, contrabandPremium)
+			}
 			s.detail = strings.TrimSuffix(s.detail, ".") + "."
 		case dockPageShipwright:
 			s.name, s.title, s.story = "Shipyard", "Down on the slipway", "The shipwright can repair our ship or sign a crew to guard the mail."

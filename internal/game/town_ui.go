@@ -302,7 +302,14 @@ func (gs *GameState) drawTownSign(dst *ebiten.Image, b button) {
 func (gs *GameState) drawTownStory(dst *ebiten.Image) {
 	w, h := canvas.Width, canvas.Height
 	s := gs.waterfront.stops[gs.waterfront.selected]
-	gs.drawPlayerCaptain(dst, 130, h-9, 248)
+	if s.kit {
+		cell := gs.kitFace()
+		face := image.Rect(6, h-257, 254, h-9)
+		paintCell(dst, cutSheet(portraits[cell/25].file), cell, face.Min.X, face.Min.Y, face.Dx(), 1, 1)
+		drawPlate(dst, face, "Kit", "Harbour pilot", "", menuGold, nil)
+	} else {
+		gs.drawPlayerCaptain(dst, 130, h-9, 248)
+	}
 	x, right := 266, w-274
 	drawDivider(dst, x, right, h-201, colorBrass)
 	drawDiamond(dst, float32(x), float32(h-201), 5, menuGold)

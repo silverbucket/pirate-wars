@@ -49,9 +49,10 @@ func (gs *GameState) smuggle() {
 		gs.offices.Smuggled = make(map[string]int)
 	}
 	gs.offices.Smuggled[gs.dockTown.GetID()] = gs.clock.CurrentTick()
-	if gs.pilotLanding() {
+	pilot := gs.pilotLanding()
+	if pilot {
 		gs.pilots.UsedAt = gs.dockTown.GetID()
-		gs.record(logEntry{Event: "The Coral Gate pilots landed your cargo."})
+		gs.record(logEntry{Event: logEvent("Kit says, " + pilotFarewell)})
 	} else {
 		if !gs.pastCustoms && !gs.slipPast("slip") {
 			gs.caughtByCustoms(false)
@@ -64,5 +65,10 @@ func (gs *GameState) smuggle() {
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
 	paid := gs.creditSale(gross)
 	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid})
+	if pilot {
+		gs.pilotCall.sale = paid
+		gs.setNotice(fmt.Sprintf("Kit landed your cargo for %dg. The favour is spent.", paid))
+		return
+	}
 	gs.setNotice(fmt.Sprintf("You slipped past customs and got %dg", paid))
 }
