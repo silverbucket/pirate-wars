@@ -34,9 +34,16 @@ func lineShots(dir string) []shotSpec {
 	cover := map[int][]string{2: wide}
 	return []shotSpec{
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
+		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},
+		{name: "wp-8-flank-decision", setup: shot("flank", 2, nil)},
+		{name: "wp-8-flank-amber", setup: shot("flank", 2, map[int][]string{2: {"A"}})},
+		{name: "wp-8-flank-offer", setup: shot("flank", 2, map[int][]string{2: {"3"}})},
+		{name: "wp-8-flank-chase", setup: shot("flank", 5, cover)},
+		{name: "wp-8-flank-away", setup: shot("flank", 15, cover)},
 		{name: "wp-8-flank-west", setup: shot("flank", 2, hold)},
 		{name: "wp-8-flank-cutoff", setup: shot("flank", 5, hold)},
-		{name: "wp-8-flank-lost", setup: shot("flank", 6, hold)},
+		{name: "wp-8-flank-close", setup: shot("flank", 6, hold)},
+		{name: "wp-8-flank-lost", setup: shot("flank", 7, hold)},
 		{name: "wp-8-flank-turn", setup: shot("flank", 2, cover)},
 		{name: "wp-8-flank-gap", setup: shot("flank", 8, cover)},
 		{name: "wp-8-flank-quay", setup: shot("flank", 18, cover)},

@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+[Follow the new merchant council](#merchant-council)
+
 **All three reviewers voted 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
@@ -359,3 +361,53 @@ Furl when the brig turns toward you. The Dutch take your three crates and head h
 | ![The gold trail leads to a berth while the Dutch carry your cargo home.](wp-8-flank-passage.webp) | ![Cordelia unloads beside the quay and the game pauses on the result.](wp-8-flank-unloaded.webp) |
 
 In the first replay the orders panel clipped the trail and the brig’s label covered the intended berth. The camera now leaves room on the west side of the harbour and the ship labels avoid the gold markers. A wide escape can take the quay out of view. The delivery card then stays up with a gold bearing at the edge of the screen.
+
+## Merchant council
+
+The three reviewers independently read the code, tests and native desktop captures. These votes concern the southern approach. They did not play the trial live.
+
+| Reviewer | Round 1 |
+| --- | --- |
+| GPT-6.3 Astra · First play | 8/10 |
+| Claude Opus 5.6 · Visual feedback | 8/10 |
+| Claude Opus 5.6 · Tactics | 7/10 |
+
+### Merchant round 1
+
+The [nine screenshots above](#follow-up--cordelia-chooses-a-berth) show the first build, `791de200`. The tenth frame below is one tick before Cordelia unloads. The ship that looks like Cordelia near the sloop is another merchant.
+
+![The captain loses sight of Cordelia just before the delivery.](blockade/merchant-1/quay.webp)
+
+- **First play, 8/10.** Furling left the instruction to cross at full sail on screen. The first turn picture already had the right heading. Show how to find it from the untouched pause.
+- **Visual feedback, 8/10.** The gold trail vanished at the turn. The wide escape lost Cordelia’s marker and the Dutch brig changed to a blue navy label. The loss report left the patrol’s departure unexplained.
+- **Tactics, 7/10.** The red arrow implied a chase before the brig moved. When the western approach closed, Cordelia sailed into the brig’s reach. The guard should have to catch her.
+
+The reviewers also found repeated route and reload assertions. Keep the checks that distinguish this approach from the original crossing.
+
+### Merchant round 2
+
+Run `make play-flank` and compare the same order at two moments. Furling at the start leaves the brig free to catch Cordelia. Furling after the chase starts offers the captain’s three crates to the Dutch.
+
+| Furl before crossing | Furl once the brig turns |
+| --- | --- |
+| ![The captain holds back while Cordelia looks for a way round.](blockade/merchant-2/furled.webp) | ![The Dutch can take the captain’s three crates instead.](blockade/merchant-2/offer.webp) |
+
+At the first pause during the chase the helm still reads 264°. Hollow gold rings trace a possible route for Cordelia. Keep turning left while paused to see where the brig could intercept you and where you have room to escape.
+
+| The guard cuts off the west side | The guard turns toward the captain in the second run |
+| --- | --- |
+| ![The brig moves to cut off Cordelia’s approach.](blockade/merchant-2/cutoff.webp) | ![The captain has yet to steer at the forced pause.](blockade/merchant-2/decision.webp) |
+| The brig has to sail alongside Cordelia. | One tap of A still puts the sloop in reach. |
+| ![Cordelia waits while the brig closes the last tile.](blockade/merchant-2/close.webp) | ![The amber ring warns of an interception.](blockade/merchant-2/amber.webp) |
+| The port gets nothing. The Dutch take the cargo home. | A little more turn gives the sloop a clear run. |
+| ![The loss report explains why the channel is now open.](blockade/merchant-2/lost.webp) | ![The green ring lies outside the buoys at 231 degrees.](blockade/merchant-2/turn.webp) |
+
+After a wide escape the brig and Cordelia keep their colours and names even at the edge of the screen. The quay only gets the goods when the merchant unloads.
+
+| The gap opens | One tick before unloading |
+| --- | --- |
+| ![The gold trail now runs through the gap.](blockade/merchant-2/gap.webp) | ![Cordelia is at the quay. Her marker points back to the harbour.](blockade/merchant-2/quay.webp) |
+| You escape with your cargo. The guard can return. | You give up three crates. The guard goes home. |
+| ![Port Indigo receives 13 crates after a clean escape.](blockade/merchant-2/delivered.webp) | ![Cordelia unloads all 13 crates after the captain yields.](blockade/merchant-2/unloaded.webp) |
+
+The desktop replay captured 17 frames of this approach. The focused run passed 40 tests. The build and full suite passed with 995 top-level passes and 12 skips. The keyboard and pointer replays check the orders and the cargo exchange. A first-time captain still needs to try the encounter without instructions.

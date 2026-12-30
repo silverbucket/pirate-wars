@@ -95,7 +95,8 @@ func (gs *GameState) drawRunnerRoute(dst *ebiten.Image, r *npc.Npc, taken []imag
 		return taken
 	}
 	var route []common.Coordinates
-	if gs.onStation(p) {
+	preview := gs.onStation(p) && gs.navy.Line.Inbound
+	if gs.onStation(p) && !preview {
 		if gs.navyRange() > flagRange {
 			return taken
 		}
@@ -104,6 +105,10 @@ func (gs *GameState) drawRunnerRoute(dst *ebiten.Image, r *npc.Npc, taken []imag
 		at := r.GetPos()
 		occupied := gs.buildOccupancy()
 		delete(occupied, common.CoordToKey(at))
+		if preview {
+			// Project the unguarded approach if the captain draws the brig out.
+			delete(occupied, common.CoordToKey(gs.navy.GetPos()))
+		}
 		for range lineRadius + 2 {
 			next, ok := gs.npcs.PortStep(at, p, occupied, gs.world.IsPassableByBoat)
 			if !ok {
@@ -125,6 +130,13 @@ func (gs *GameState) drawRunnerRoute(dst *ebiten.Image, r *npc.Npc, taken []imag
 		here := image.Pt(int((float64(q.X)+.5)*float64(window.CellSize)-cx), int((float64(q.Y)+.5)*float64(window.CellSize)-cy))
 		taken = append(taken, image.Rect(-14, -14, 14, 14).Add(here))
 		x, y := float32(here.X), float32(here.Y)
+		if preview {
+			drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 3, 9, 3.5, menuInk)
+			drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 3, 9, 2, menuGold)
+			vector.StrokeCircle(dst, x, y, 5, 1.5, menuGold, true)
+			last = here
+			continue
+		}
 		drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 5, 7, 5, menuInk)
 		drawDashedLine(dst, float32(last.X), float32(last.Y), x, y, 5, 7, 2.5, menuGold)
 		vector.DrawFilledCircle(dst, x, y, 5, menuInk, true)

@@ -240,8 +240,19 @@ func (gs *GameState) waitForGap() {
 		return
 	}
 	r := gs.lineRunner()
+	if r == nil || r.GetID() == gs.pursuit.ID || !gs.onStation(p) || p.Alongside(r.GetPos()) {
+		return
+	}
 	if route := gs.runnerFlank(p, r); len(route) > 0 {
 		r.Flank(route[0])
+		return
+	}
+	// A cornered runner heaves to. The brig must close the last tile
+	// itself. Outside the buoys a poor offer can wait for an opening.
+	d := tilesApart(r.GetPos(), p.GetPos())
+	if d <= lineRadius+1 && gs.openWater(r.GetPos(), gs.navy.GetPos()) &&
+		(tilesApart(r.GetPos(), gs.navy.GetPos()) <= 2 || d > lineRadius && gs.runnerAllowance(r) == 0) {
+		r.Signal()
 	}
 }
 
@@ -376,11 +387,11 @@ func (gs *GameState) lineTick() {
 			if gs.navyRange() <= flagRange {
 				cause := "The brig held the channel."
 				if l.TurnedBack {
-					cause = "You stayed inside the buoys. The brig turned back."
+					cause = "You stayed inside the buoys."
 				} else if gs.player.GetSail() == sailing.SailFurled {
-					cause = "You held back. The brig kept its station."
+					cause = "You held back."
 				}
-				msg := fmt.Sprintf("%s The %s took %d crates from %s. %s received none.", cause, n.flag, l.Seized, firstName(r.GetName()), p.GetName())
+				msg := fmt.Sprintf("%s The %s took %d crates from %s. %s got none. The brig is heading home, so the channel is open.", cause, n.flag, l.Seized, firstName(r.GetName()), p.GetName())
 				gs.record(logEntry{Event: logEvent(msg)})
 				gs.interrupt(Stop{line: runnerCaught, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 			}

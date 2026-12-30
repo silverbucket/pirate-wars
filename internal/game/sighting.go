@@ -89,6 +89,9 @@ func (gs *GameState) beyondView() []sail {
 	}
 	list := gs.npcs.GetList()
 	for i := range list {
+		if gs.navy != nil && gs.navy.Line.Runner == list[i].GetID() && gs.showLineShips() && gs.visibleRunner() != nil {
+			continue
+		}
 		add(list[i].GetID(), list[i].GetPos(), "", false)
 	}
 	if gs.chaser() != nil {
