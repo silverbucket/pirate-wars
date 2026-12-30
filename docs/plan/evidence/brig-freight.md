@@ -1,6 +1,6 @@
 # Two buyers for one voyage
 
-**ES-4 · Playable on 30 December 2026 at `3c4f1c1b`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
+**ES-4 · Playable on 30 December 2026 at `d0d0a893`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
 
 ## Try the run in about two minutes
 
@@ -12,7 +12,7 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 2. Press **R** to compare. Try **Esc** once to reconsider without spending, then **R** again. For 36g the brig can carry 18 bundles of timber. For 66g she can take 11 bundles and 14 barrels of rum. The crew favours timber alone for an estimated 47g in eight days. Both loads might earn 55g in 43 days. Both estimates allow for wages and replacing food. Each purchase sends the ship to sea.
 
-![The crew explains what the captain spends and stands to earn.](freight-council/r4-freight-2-choice.webp)
+![The crew explains what the captain spends and stands to earn.](freight-council/r5-freight-2-choice.webp)
 
 3. Press **B** for both. The purse drops to 131g. The 11 bundles of timber take 22 spaces. With 14 rum and four provisions, the hold reads **40/40**. Let the navigator steer. Press **8** for fast travel if you like. Wait for the ship to stop alongside Silver Sound.
 
@@ -22,9 +22,9 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ![The merchant names a price for the timber.](freight-council/r3-freight-4-first.webp)
 
-5. The first cargo mark turns green. The buyer offers **47g now** for the rum. The report from Cape Finch is one month old. Its bid of **74g** looks tempting. The navigator now expects 47 days at sea, with 8g in wages and 15g to replace provisions at Silver Sound’s prices. The advantage has narrowed to **4g**. The crew checks whether selling the rum and carrying fresh cargo would earn more per day. Here they see no better offer among nearby buyers. Press **N** to have the navigator sail there. **Esc** lets you steer yourself. The market remains available with **M**.
+5. The first cargo mark turns green. The buyer offers **47g now** for the rum. The report from Cape Finch is one month old. Its bid of **74g** looks tempting. The navigator now expects 47 days at sea, with 8g in wages and 15g to replace provisions at Silver Sound’s prices. The advantage has narrowed to **4g**. A small change in price could erase the gain. Neither order is highlighted. Press **C** for the cash or **N** to sail to Cape Finch. **Esc** lets you steer yourself. The market remains available with **M**.
 
-![The second choice puts the cash offer beside the reported bid.](freight-council/r3-freight-5-onward.webp)
+![The second choice puts the cash offer beside the reported bid.](freight-council/r5-freight-5-onward.webp)
 
 6. When the brig stops at Cape Finch, press **Enter**. Check what the buyer offers, then press **R** to sell. Another merchant delivering rum first can lower the bid. On the uninterrupted trial the merchant paid 84g. The tavern offers 33g for just three barrels, with a risk of discovery. Selling all fourteen here ends that offer.
 
@@ -60,21 +60,22 @@ The longer comparison starts at the same chart 3 checkpoint. It keeps 16 hands, 
 | Strategy | Legs | Ticks | Net | Net per month |
 | --- | ---: | ---: | ---: | ---: |
 | Brig trading one cargo with its full hold | 36 | 6,018 | 636g | 25.4g |
+| Brig taking only the crew’s direct orders | 40 | 5,818 | 937g | 38.7g |
 | Sloop following the crew’s advice | 32 | 5,867 | 385g | 15.7g |
 | Brig limited to 20 spaces following the crew | 37 | 5,813 | 562g | 23.2g |
 | Brig with 40 spaces following the crew | 42 | 6,056 | 774g | 30.7g |
 
-The script takes the higher forecast per day even in close calls when the crew leaves both buttons unlit. It took two paired runs in each brig and none in the sloop. When the quay had no pair, the script used the ordinary single-cargo strategy. A second stop can pay more in total but consume days that another run could use. These routes diverge, omit the purchase price and give the sloop extra hands. This is one chart, so the results tell us little about typical earnings.
+The ordinary single-cargo script checks three nearby ports. The direct-only comparison uses the same advice as the mixed strategy but takes the direct order whenever both are available. It earned 163g more on this chart. The mixed strategy takes the higher forecast per day even in close calls when the crew leaves both buttons unlit. It took two paired runs in each brig and none in the sloop. When the quay had no pair, the script used the ordinary single-cargo strategy. A second stop can pay more in total but consume days that another run could use. These routes diverge, omit the purchase price and give the sloop extra hands. This is one chart, so the results tell us little about typical earnings.
 
 On twelve new charts, the script earned at least 180g, bought a brig and sold the sloop. Four charts offered paired cargo that improved the estimated total after upkeep. All four filled more than 20 spaces including stores. Direct runs looked better per day on all four. The check measures available bids before sailing.
 
 ## Implementation and verification
 
-The crew checks reported stock at the five nearest ports against the local price curve, hold space, spendable gold and rescue debt. It skips ports where the flagship cannot berth, closed ports, stale quotes, food, ammunition and goods already aboard. It chooses the best direct return per day, then considers a different good for another buyer after that first stop. It ranks the extra profit per extra day and highlights an order only when the projected daily return beats the alternative by more than 20%. The navigator holds wind and crew performance steady for estimates. The second port can receive fresh news, and rivals may arrive first. The captain can always trade through the market.
+The crew checks reported stock at the five nearest ports against the local price curve, hold space, spendable gold and rescue debt. It skips ports where the flagship cannot berth, closed ports, stale quotes, food, ammunition and goods already aboard. It chooses the best direct return per day, then considers a different good for another buyer after that first stop. It ranks the extra profit per extra day and highlights an order only when the projected daily return beats the alternative by more than 20%. At the first stop, an estimated extra gain of up to 20% of the local cash offer leaves both orders neutral on a viable, provisioned crossing with a current report. The navigator holds wind and crew performance steady for estimates. The second port can receive fresh news, and rivals may arrive first. The captain can always trade through the market.
 
 The optional Coasting save field records both lots, their report dates, the starting purse and the first payment. Old saves have no active run. Saves contain no extra cargo or entitlement to payment. Ship loss ends the plan. No price, hold or wage rule changed.
 
-The keyboard replay includes a reload between sales. Pointer input exercised both purchase buttons, the first sale and the local exit. The tests also cover cancellation, a changed quote, exact reserve, a rival delivery, a closed destination, missing cargo, invalid saved goods and a repeated sale. The market warns before a sale that would break either outstanding load, and the warehouse sends those orders to the counter. Selling the whole first load at its destination advances the plan. A newer bid stays with the cargo through a diversion. After six months the crew warns that the price is unreliable. Diverting cargo at the tavern, losing it at customs or transferring it off the flagship can break the plan. Double clicks on Compare, Reconsider or the first sale cannot issue the next order. Desktop capture rendered all nine scenes above. The first pass lacked an immediate bid for the rum. A second pass added it and separated the two selling keys. A clipped steering label was shortened to **Steer**. Browser play and a human assessment are still open.
+The keyboard replay includes a reload between sales. A Sable Cove regression test reloads a voyage based on reports up to four days older than the career. Patrol seizure, pirate tolls and relief donations cancel a plan if they leave the hold short. A larger market sale credits the planned quantity first and keeps extra units out of the freight profit. Pointer input exercised both purchase buttons, the first sale and the local exit. The tests also cover cancellation, a changed quote, exact reserve, a rival delivery, a closed destination, missing cargo, invalid saved goods and a repeated sale. The market warns before a sale that would break either outstanding load, and the warehouse sends those orders to the counter. Selling the whole first load at its destination advances the plan. A newer bid stays with the cargo through a diversion. After six months the crew warns that the price is unreliable. Diverting cargo at the tavern, losing it at customs or transferring it off the flagship can break the plan. Double clicks on Compare, Reconsider or the first sale cannot issue the next order. Desktop capture rendered all nine scenes above. The first pass lacked an immediate bid for the rum. A second pass added it and separated the two selling keys. A clipped steering label was shortened to **Steer**. Browser play and a human assessment are still open.
 
 From the repository root, repeat the checks with the following commands.
 

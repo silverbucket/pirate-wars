@@ -2,10 +2,10 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
-| --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
+| --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | Pending |
 
 ## Round 1 · The original voyage
 
@@ -146,3 +146,37 @@ Silver Sound’s 74g report travels with the rum through a save and reload. An o
 ![After six months the crew warns against relying on the old Cape Finch price.](freight-council/r4-freight-extra-expired.webp)
 
 A separate test put a pirate alongside and paid the toll with all fourteen barrels of rum. The plan and its chart mark cleared immediately and stayed gone after reload. A warehouse sale that would leave a load short now sends the captain to the counter for the decision. The full suite, four trading strategies and twelve new careers passed. The older five-space script and obsolete checkpoint generator were retired.
+
+**Astra · 8.5/10.** Astra rated the trading decision itself 9/10. Reports from before the career began could invalidate a legitimate save. A patrol or a relief donation could leave an order active after its goods were gone. Astra would take the local cash at Silver Sound.
+
+**Opus · 8.5/10.** Opus also chose the cash. A 4g advantage seemed too small to recommend a long crossing. The pirate toll cleared the plan before the captain heard why, and a batch sale containing an extra barrel lost the receipt. Opus suggested testing the same crew forecasts while always choosing the direct order.
+
+## Round 5 · Is 4g worth another 47 days?
+
+In the [revised trial](brig-freight.md) at `d0d0a893`, the captain gets a warning about headwinds before buying. The eight-day forecast took about fourteen days in play.
+
+![The crew explains what could delay the timber delivery.](freight-council/r5-freight-2-choice.webp)
+
+At Silver Sound, the crew puts the extra gold beside the extra time. The 74g rum bid is a month old. After upkeep, a drop of 4g would leave us level with the merchant’s 47g cash offer. Either order is available and neither gets the green highlight.
+
+![The captain can take the cash or risk a long crossing.](freight-council/r5-freight-5-onward.webp)
+
+### When a pirate takes the rum
+
+For this test we staged a pirate demand just after loading. Silas Crane took all fourteen barrels. The warning appeared immediately, and the crew explained the cancellation again at Silver Sound. The timber remained available to sell through the market.
+
+![The notice explains why the delivery is cancelled.](freight-council/r5-freight-extra-toll.webp)
+
+![The crew accounts for the lost cargo at Silver Sound.](freight-council/r5-freight-extra-cancelled.webp)
+
+### A save from the first morning
+
+The test gave the navigator one point of experience on chart 5 and bought both loads at Sable Cove. The reports for indigo and rum came from four and three days before the captain set out. The original validator rejected this save. The corrected build reopened it with both loads and the destination intact.
+
+![The reloaded sloop leaves Sable Cove with five spaces filled and a course to Cape Finch.](freight-council/r5-freight-extra-opening.webp)
+
+### What the second buyer is worth
+
+Using the crew’s direct orders alone earned 937g across 40 legs on the trial chart. The same forecasts with both options enabled earned 774g across 42 legs. Opus found other charts where mixed loads did better. The routes diverge, so a captain should weigh each detour on its own merits. The matched voyage still earned 30g more with the larger hold.
+
+The build, full suite, twelve new careers and five trading strategies passed. Separate checks covered a patrol seizure, a relief donation, a cancelled order restored from a short hold and a sale of fifteen barrels. Of the 52g paid for those barrels, the first fourteen accounted for 50g on the market’s price curve. Only that 50g went into the voyage profit calculation.
