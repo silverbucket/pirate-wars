@@ -1,6 +1,6 @@
 # Two buyers for one voyage
 
-**ES-4 · Playable on 30 December 2026 at `7a00b5d7`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
+**ES-4 · Playable on 30 December 2026 at `0f163230`.** At Tern Haven, the crew of Good Intent can fill the brig for two buyers. After the timber lands at Silver Sound, the merchant offers 47g for the rum. A month-old report from Cape Finch suggests 74g. Would you risk another crossing for an estimated 4g extra after upkeep? See the [council’s screenshots and votes](freight-council.md).
 
 ## Try the run in about two minutes
 
@@ -10,9 +10,9 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ![The crew points out two buyers at Tern Haven.](freight-council/r3-freight-1-quay.webp)
 
-2. Press **R** to compare. Try **Esc** once to reconsider without spending, then **R** again. For 36g the brig can carry 18 bundles of timber. For 66g she can take 11 bundles and 14 barrels of rum. The crew favours timber alone for an estimated 47g in eight days. Both loads might earn 55g in 43 days. Both estimates allow for wages and replacing food. Each purchase sends the ship to sea.
+2. Press **R** to compare. Try **Esc** once to reconsider without spending, then **R** again. For 36g the brig can carry 18 bundles of timber. For 66g she can take 11 bundles and 14 barrels of rum. The crew favours timber alone for an estimated 47g in eight days. Both loads might earn 55g in 43 days. Both estimates allow for wages and replacing food. Each purchase sends the ship to sea. Our guns are empty. To leave room for ammunition, reconsider and buy it at the market first.
 
-![The crew explains what the captain spends and stands to earn.](freight-council/r5-freight-2-choice.webp)
+![The crew explains what the captain spends and stands to earn.](freight-council/r8-freight-2-choice.webp)
 
 3. Press **B** for both. The purse drops to 131g. The 11 bundles of timber take 22 spaces. With 14 rum and four provisions, the hold reads **40/40**. Let the navigator steer. Press **8** for fast travel if you like. Wait for the ship to stop alongside Silver Sound.
 
@@ -46,13 +46,20 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ### Follow a replacement cargo
 
-Run `go run . -trial docs/plan/evidence/brig-orla.sav` to try the [Saint Orla checkpoint](brig-orla.sav). Press **Enter**, **C**, **M**. Check that five bales of indigo are selected for 62g and the purchase still needs your order. The [round seven replay](freight-council.md#take-the-cash-at-saint-orla) follows the brig to Port Ember using only the keyboard.
+Run `go run . -trial docs/plan/evidence/brig-orla.sav` to try the [Saint Orla checkpoint](brig-orla.sav). See [the illustrated crossing](freight-council.md#round-8--buy-and-sail).
+
+1. Press **Enter**. We’ve sold our indigo for 72g. A rival is heading to Rose Cay, where we hoped to sell the medicine. Press **N** to race them or **C** to take 39g here.
+2. After **C**, look for the 57g loss on the first voyage. You should still have 122g, with 114g free. Press **B** to spend 68g on 17 bundles of timber and set sail for Port Indigo. Look for 54g and **39/40** at sea. To change the quantity or buy ammunition instead, use **M** before buying. The market starts with the quoted timber selected and lets you choose your own course.
+3. At Port Indigo, press **Enter**, **R**. Our timber fetched 85g after about 37 days. Compare your price and sailing time with the crew’s estimate.
+
+The shortcut lasts for this visit. A reload puts the brig outside the dock. The purse, hold, log and any voyage already under way survive. A quote you haven’t accepted and its market selection expire.
 
 ## What would improve the next pass?
 
 * Which order did you choose before looking at these instructions? What did you expect it to cost, and did you expect to sail right away?
 * Did you spot the 47g offer? What would have persuaded you to take it? Was it clear which buyer could change their price?
 * Did the extra 20 spaces change how soon you wanted a brig? Tell us if the second stop felt worth the time or if you simply followed the best number.
+* At Saint Orla, was it clear when you were collecting 39g and when you were committing 68g to a new voyage?
 * If the ship stopped unexpectedly, include the displayed port, last key, current date, purse and notice. A screenshot of that moment is useful.
 
 ## What the scripts measured
@@ -75,7 +82,7 @@ On twelve new charts, the script earned at least 180g, bought a brig and sold th
 
 ## Implementation and verification
 
-The crew checks reported stock at the five nearest ports against the local price curve, hold space, spendable gold and rescue debt. It skips ports where the flagship cannot berth, closed ports, stale quotes, food, ammunition and goods already aboard. It chooses the best direct return per day, then considers a different good for another buyer after that first stop. It ranks the extra profit per extra day and highlights an order only when the projected daily return beats the alternative by more than 20%. At the first stop the crew checks what else we could buy after selling here. The crew excludes the goods we would be selling. If another cargo would earn over 20% more per day than sailing on, they name the cargo, purchase price and destination. Otherwise a gain of up to 20% of the local cash offer leaves both orders neutral on a viable, provisioned crossing with a current report. A competing tavern offer keeps both options open with a warning. The navigator holds wind and crew performance steady for estimates. The second port can receive fresh news, and rivals may arrive first. The captain can always trade through the market.
+The crew checks reported stock at the five nearest ports against the local price curve, hold space, spendable gold and rescue debt. It skips ports where the flagship cannot berth, closed ports, stale quotes, food, ammunition and goods already aboard. It chooses the best direct return per day, then considers a different good for another buyer after that first stop. It ranks the extra profit per extra day and highlights an order only when the projected daily return beats the alternative by more than 20%. At the first stop the crew checks what else we could buy after selling here. The crew excludes the goods we would be selling and anything the log says we sold at this port on this tick. Use the market to buy those goods back or add to cargo already aboard. If another cargo would earn over 20% more per day than sailing on, they name the cargo, purchase price and destination. Otherwise a gain of up to 20% of the local cash offer leaves both orders neutral on a viable, provisioned crossing with a current report. A competing tavern offer keeps both options open with a warning. The navigator holds wind and crew performance steady for estimates. The second port can receive fresh news, and rivals may arrive first. The captain can always trade through the market.
 
 The optional Coasting save field records both lots, their report dates, the starting purse and the first payment. The optional FreightNotice carries an explanation of a cancelled delivery through a reload at sea. Old saves have no active run. Saves contain no extra cargo or entitlement to payment. Ship loss ends the plan. No price, hold or wage rule changed.
 

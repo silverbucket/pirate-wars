@@ -2,10 +2,10 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
 
 ## Round 1 · The original voyage
 
@@ -237,13 +237,15 @@ At `7a00b5d7`, the crew checks for a different cargo. With no better alternative
 
 ![The captain can keep the three bales aboard or take 30g.](freight-council/r7-freight-extra-cape.webp)
 
-The replay deliberately took every paired offer across twelve charts. Of 216 decisions, 60 highlighted a replacement. None proposed buying back the same goods. The regression test also failed with the exclusion removed and passed with it restored. These counts describe the scripted choices. A captain following the crew would take far fewer pairs.
+The replay deliberately took every paired offer across twelve charts. Of 216 decisions, 60 highlighted a replacement. None proposed buying back the second cargo in the initial comparison. This check missed the first cargo and the orders after the sale. The regression test also failed with the exclusion removed and passed with it restored. These counts describe the scripted choices. A captain following the crew would take far fewer pairs.
 
 At Port Indigo, two different voyages offer similar earnings per day. The crew shows both estimates and leaves the decision open. A warning about a small drop in price now requires a gain of at most 20% of the cash bid.
 
 ![Carry cloth to Gull Point or take timber elsewhere.](freight-council/r7-freight-extra-close.webp)
 
 ### Take the cash at Saint Orla
+
+These were the orders at `7a00b5d7`. For the current replay, see [Buy and sail](#round-8--buy-and-sail).
 
 Try the [Saint Orla checkpoint](brig-orla.sav) with `go run . -trial docs/plan/evidence/brig-orla.sav`. Press **Enter** to dock. The crew suggests selling six cases of medicine for 39g and moving on to indigo. The first cargo has already sold for 72g.
 
@@ -264,3 +266,43 @@ In a staged diversion before selling the first cargo, Cape Finch turned hostile.
 ![The crew explains why we cannot dock and how to sell locally.](freight-council/r7-freight-extra-blocked.webp)
 
 In another replay, a pirate took the rum and the captain lost the ship before docking. The log retained the news about the eleven bundles of timber. The replacement sloop arrived without the timber or the old receipt. The build, full suite, five long comparisons, twelve new careers, replay checks and 25 desktop captures passed.
+
+**Astra · 9/10.** Astra would take timber at Tern Haven, cash at Silver Sound and both loads at Greenhook. Astra wanted a warning about the empty guns before filling the hold and a cancellation receipt that still reads correctly after selling the remaining cargo. At Cape Finch, adding to the indigo already aboard could be worth considering. The captain can do this at the market. The crew doesn’t price that option yet.
+
+**Opus · 8.5/10.** After taking 39g for medicine at Saint Orla, pressing **B** offered to buy four cases back for 26g. Across the 60 highlighted sales, the next pair included a buyback 26 times. Nine of those came from pairs the crew had favoured or considered close. Following the original quote through the market also took more than ten keystrokes.
+
+![The former Next cargo order suggested buying medicine again.](freight-council/r7-freight-extra-follow.webp)
+
+## Round 8 · Buy and sail
+
+At `0f163230` the crew warns us before we set out with empty guns. At Tern Haven the larger order fills every space. We can still reconsider and take on ammunition.
+
+![The warning appears beside the two orders before leaving Tern Haven.](freight-council/r8-freight-2-choice.webp)
+
+### A fresh start at Saint Orla
+
+Run `go run . -trial docs/plan/evidence/brig-orla.sav` and press **Enter**. The first six bales we sold for 72g were indigo. Even the old Port Ember plan bought some of them back. The crew now checks the ship’s log for everything sold at this stop and excludes the cargo we’re considering selling too.
+
+A rival is heading to Rose Cay. Do we race them for a possible 5g extra in 40 days, or take the cash and try to earn 7g on timber in 28 days?
+
+![The crew offers 39g for medicine and suggests timber for Port Indigo.](freight-council/r8-freight-extra-orla.webp)
+
+Press **C**. The sale brings in 39g. We paid 168g for both loads and collected 111g. We can see that loss and the price of our next voyage together. The 8g set aside pays the crew. We have 114g to spend.
+
+![The receipt offers a separate order to buy the timber and sail for 68g.](freight-council/r8-freight-extra-receipt.webp)
+
+Press **B**. The crew loads 17 bundles for 68g and the navigator takes the helm for Port Indigo. That leaves 54g, five provisions and one free space. For another quantity or a different course, choose **M** at the receipt instead.
+
+![The brig leaves Saint Orla with the navigator steering for Port Indigo.](freight-council/r8-freight-extra-follow.webp)
+
+At Port Indigo press **Enter**, **R**. The crossing took 298 ticks, about 37 days. Timber fetched 85g. We made 17g before upkeep and our purse rose by 11g, including the news payment.
+
+![The Port Indigo sale leaves 133g in the purse and 125g free.](freight-council/r8-freight-extra-arrive.webp)
+
+### When the plan falls apart
+
+After a pirate toll the crew records what was aboard when we cancelled. Selling the timber later leaves that account accurate. If the destination closes, the crew points to **C** when a local cash bid is available and **M** when we need the market.
+
+![The crew describes the timber left when the run ended.](freight-council/r8-freight-extra-cancelled.webp)
+
+Across twelve charts, 46 of 153 fresh decisions highlighted replacement cargo. Replaying the previous routes gave 58 of 216. At every highlighted offer the replay reloaded, pressed **Enter**, **C**, **B** and checked the cargo, purse and active course. None bought back either load. These scripts deliberately take paired loads whenever offered. The checks also covered pointer input, a repeated sale click, a changed purse, a manual purchase and a reload after the sale. The build, suite, five long comparisons, twelve new careers and 27 desktop captures passed.
