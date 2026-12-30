@@ -241,6 +241,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		gs.checkContrabandLot()
 		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
 		gs.tradeReceipt = fmt.Sprintf("You sold %d %s for %d gold.", sold, good, paid)
+		gs.coastalSale(good, sold, paid)
 	}
 }
 
@@ -517,7 +518,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
 	gs.envoyPort = gs.envoyDestination()
 	gs.dockFocus = gs.arrivalFocus()
- gs.coastalArrival()
+	gs.coastalArrival()
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0
 	gs.merchantQty = 1

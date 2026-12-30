@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/tavern"
@@ -16,11 +17,13 @@ type coastalLot struct {
 	Port             string
 	Good             economy.Good
 	Units, Cost, Bid int
+	Seen             int `json:",omitempty"`
 }
 
 type coastingRun struct {
 	First, Last coastalLot
 	Received    int
+	Purse       int `json:",omitempty"`
 }
 
 func (r coastingRun) cost() int { return r.First.Cost + r.Last.Cost }
@@ -44,7 +47,7 @@ func (gs *GameState) coastalLots(b buyerReport) [][]coastalLot {
 		for sell.SellPrice(g, gs.economyCfg) > buy.BuyPrice(g) && economy.BuyFromTown(&buy, &hold, &gold, gs.economyCfg, g, 1) == 1 {
 			sample := hold
 			economy.SellToTown(&sell, &sample, &bid, gs.economyCfg, g, 1)
-			lot = append(lot, coastalLot{b.id, g, len(lot), budget - gold, bid})
+			lot = append(lot, coastalLot{b.id, g, len(lot), budget - gold, bid, b.word.Tick})
 		}
 		if len(lot) > 1 {
 			lots = append(lots, lot)
@@ -53,44 +56,92 @@ func (gs *GameState) coastalLots(b buyerReport) [][]coastalLot {
 	return lots
 }
 
-// Try different splits between two nearby buyers. Different goods keep
-// each price curve independent. Tight cash or space can favour a smaller
-// first sale. Visit the nearer buyer first.
-func (gs *GameState) coastingOffer() coastingRun {
-	var best coastingRun
+type freightChoice struct {
+	coastingRun
+	direct            coastalLot
+	short, long       passageEstimate
+	shortNet, longNet int
+}
+
+func (q freightChoice) preferBoth() bool { return q.longNet*q.short.Days > q.shortNet*q.long.Days }
+
+func (gs *GameState) crossingCost(p passageEstimate) int {
+	return p.Wages + gs.rationCost(gs.rationsFor(p.Meals))
+}
+
+// First find the strongest direct cargo by earnings per day. Keep that
+// full load on offer. Only divert if another buyer improves the total
+// after upkeep, ranking detours by the return on each extra day.
+func (gs *GameState) coastingOffer() freightChoice {
+	var best freightChoice
+	var path []common.Coordinates
+	var first []coastalLot
 	near := slices.Clone(gs.buyers)
 	slices.SortStableFunc(near, func(a, b buyerReport) int { return a.steps - b.steps })
-	var earlier [][]coastalLot
-	for _, b := range near[:min(5, len(near))] {
+	near = near[:min(5, len(near))]
+	lots := make([][][]coastalLot, len(near))
+	avoid := gs.course.Order == "Avoid"
+	for i, b := range near {
 		if !gs.quoted(b) || gs.portClosed(gs.towns.GetByID(b.id)) {
 			continue
 		}
-		lots := gs.coastalLots(b)
-		for _, first := range earlier {
-			for _, last := range lots {
-				if first[1].Good == last[1].Good {
-					continue
+		lots[i] = gs.coastalLots(b)
+		if len(lots[i]) == 0 {
+			continue
+		}
+		route := gs.portRoute(b.id, avoid)
+		p := gs.estimatePassage(route)
+		if !p.Valid {
+			continue
+		}
+		for _, prices := range lots[i] {
+			l := prices[len(prices)-1]
+			paid, _ := gs.debt.split(l.Bid)
+			net := paid - l.Cost - gs.crossingCost(p)
+			if net*max(1, best.short.Days) > best.shortNet*p.Days {
+				first, path = prices, route
+				best.direct, best.short, best.shortNet = l, p, net
+			}
+		}
+	}
+	if first == nil {
+		return best
+	}
+	for i, b := range near {
+		if b.id == best.direct.Port || len(lots[i]) == 0 {
+			continue
+		}
+		leg := gs.routeToPort(path[len(path)-1], b.id, avoid, sailingTime)
+		if len(leg) == 0 {
+			continue
+		}
+		p := gs.estimatePassage(append(path, leg...))
+		if !p.Valid {
+			continue
+		}
+		upkeep := gs.crossingCost(p)
+		for _, last := range lots[i] {
+			if last[1].Good == best.direct.Good {
+				continue
+			}
+			n := len(last) - 1
+			for _, a := range first[1:] {
+				hold := gs.hold.Cargo
+				hold.Add(a.Good, a.Units)
+				n = min(n, hold.Fits(last[1].Good))
+				for n > 0 && a.Cost+last[n].Cost > gs.spendableGold() {
+					n--
 				}
-				n := len(last) - 1
-				for _, a := range first[1:] {
-					hold := gs.hold.Cargo
-					hold.Add(a.Good, a.Units)
-					n = min(n, hold.Fits(last[1].Good))
-					for n > 0 && a.Cost+last[n].Cost > gs.spendableGold() {
-						n--
-					}
-					if n == 0 {
-						break
-					}
-					r := coastingRun{First: a, Last: last[n]}
-					firstNet, _ := gs.debt.split(a.Bid)
-					if firstNet > a.Cost && r.margin(gs.debt) > firstNet-a.Cost && r.margin(gs.debt) > best.margin(gs.debt) {
-						best = r
-					}
+				if n == 0 {
+					break
+				}
+				r := coastingRun{First: a, Last: last[n]}
+				net := r.margin(gs.debt) - upkeep
+				if net > best.shortNet && (net-best.shortNet)*max(1, best.long.Days-best.short.Days) > (best.longNet-best.shortNet)*max(1, p.Days-best.short.Days) {
+					best.coastingRun, best.long, best.longNet = r, p, net
 				}
 			}
 		}
-		earlier = append(earlier, lots...)
 	}
 	return best
 }
@@ -110,7 +161,7 @@ func (gs *GameState) validRun(r coastingRun) bool {
 		return gs.towns.GetByID(l.Port) != nil && l.Good.Valid() && l.Good != economy.GoodProvisions && l.Good != economy.GoodAmmunition &&
 			l.Units > 0 && l.Units <= ship.Merchantman.Specs().Hold && l.Cost > 0 && l.Bid > l.Cost && l.Bid <= math.MaxInt/4
 	}
-	if !valid(r.First) {
+	if r.Purse < 0 || !valid(r.First) {
 		return false
 	}
 	if r.Last == (coastalLot{}) {
@@ -129,15 +180,20 @@ func (gs *GameState) stillAboard() bool {
 	return (r.Received > 0 || aboard(r.First)) && aboard(r.Last)
 }
 
+func (gs *GameState) dropCargoPlan() {
+	if gs.markedLead == gs.coasting.next().mark() {
+		gs.markedLead = tavern.Rumor{}
+	}
+	gs.coasting = coastingRun{}
+	gs.tradeReceipt = "Our cargo changed. We’ve set aside the old plan and can trade what’s left."
+	gs.checkMerchantPassage()
+}
+
 // Let urgent business and mail keep their usual place on the quay.
 func (gs *GameState) coastalArrival() {
 	gs.tradeReceipt = ""
 	if !gs.stillAboard() {
-		if gs.markedLead == gs.coasting.next().mark() {
-			gs.markedLead = tavern.Rumor{}
-		}
-		gs.coasting = coastingRun{}
-		gs.tradeReceipt = "We no longer have the cargo we set out with. The merchant can buy what’s left."
+		gs.dropCargoPlan()
 	}
 	if gs.dockFocus != dockPageMenu || gs.shortQuay() || gs.job.accepted || gs.courierPaid > 0 {
 		return
@@ -178,7 +234,7 @@ func (gs *GameState) sailWithCargo() {
 	gs.paused = false
 }
 
-func (gs *GameState) loadCoastwise(seen coastingRun, both bool) {
+func (gs *GameState) loadCoastwise(seen freightChoice, both bool) {
 	if !gs.atTownPage(dockPageMenu) || gs.job.accepted || gs.coasting != (coastingRun{}) || !gs.compareLoads || seen.First.Units == 0 {
 		return
 	}
@@ -194,8 +250,9 @@ func (gs *GameState) loadCoastwise(seen coastingRun, both bool) {
 		return
 	}
 	if !both {
-		seen.Last = coastalLot{}
+		seen.First, seen.Last = seen.direct, coastalLot{}
 	}
+	seen.Purse = gs.hold.Gold
 	// Repricing both lots above proves the whole purchase fits before either
 	// transaction touches the market. Dock time stands still through departure.
 	for _, l := range []coastalLot{seen.First, seen.Last} {
@@ -205,7 +262,7 @@ func (gs *GameState) loadCoastwise(seen coastingRun, both bool) {
 		gs.merchantQty = l.Units
 		gs.buyGoodAtDock(l.Good)
 	}
-	gs.coasting = seen
+	gs.coasting = seen.coastingRun
 	gs.sailWithCargo()
 }
 
@@ -220,14 +277,27 @@ func (gs *GameState) landCargo(l coastalLot, seen int) {
 	if !gs.atTownPage(dockPageMenu) || l.Units <= 0 || l != r.next() || (l.Port != gs.dockTown.GetID() && r.Received == 0) || !gs.stillAboard() || gs.lotPayment(l) != seen {
 		return
 	}
-	before, qty := gs.hold.Gold, gs.merchantQty
+	qty := gs.merchantQty
 	gs.merchantQty = l.Units
 	gs.sellGoodAtDock(l.Good)
 	gs.merchantQty = qty
-	paid := gs.hold.Gold - before
-	if paid <= 0 {
+}
+
+// A sale through the ordinary market counts exactly like the quay order.
+// A broken lot ends the plan before a replacement purchase can revive it.
+func (gs *GameState) coastalSale(g economy.Good, n, paid int) {
+	r := gs.coasting
+	l := r.next()
+	if l.Units == 0 {
 		return
 	}
+	if g != l.Good || n != l.Units || (r.Received == 0 && l.Port != gs.dockTown.GetID()) || paid <= 0 {
+		if !gs.stillAboard() {
+			gs.dropCargoPlan()
+		}
+		return
+	}
+	defer gs.checkMerchantPassage()
 	if r.Received == 0 && r.Last.Units > 0 {
 		gs.coasting.Received = paid
 		gs.markedLead = r.Last.mark()
@@ -243,6 +313,9 @@ func (gs *GameState) landCargo(l coastalLot, seen int) {
 		gs.tradeReceipt += fmt.Sprintf(" We made %dg before wages and food.", paid-r.cost())
 	} else {
 		gs.tradeReceipt += fmt.Sprintf(" We lost %dg before wages and food.", r.cost()-paid)
+	}
+	if r.Purse > 0 {
+		gs.tradeReceipt += fmt.Sprintf(" Our purse went from %dg to %dg.", r.Purse, gs.hold.Gold)
 	}
 	gs.record(logEntry{Event: logEvent(gs.tradeReceipt)})
 }

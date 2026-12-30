@@ -156,9 +156,9 @@ func (gs *GameState) townButtons() []button {
 			label = "Look aboard (B)"
 		}
 		if len(s.orders) > 0 {
-			add(image.Rect(left, h-188, right, h-144), s.orders[0].label, 0, btnSuccess, s.orders[0].do)
+			add(image.Rect(left, h-188, right, h-144), s.orders[0].label, 0, btnSuccess, gs.guardQuayOrder(s.orders[0].do))
 			if len(s.orders) > 1 {
-				label, s.visit = s.orders[1].label, s.orders[1].do
+				label, s.visit = s.orders[1].label, gs.guardQuayOrder(s.orders[1].do)
 			}
 			add(image.Rect(left, h-139, right, h-95), label, 0, btnGhost, s.visit)
 		} else if s.page == dockPageShipwright {
