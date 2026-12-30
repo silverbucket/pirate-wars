@@ -468,10 +468,12 @@ Each missing hand costs another 4g. With twelve fit hands you have a choice.
 * Tap the brig or press **F** to hire four hands and leave your sloop here.
   The total is 136g. You still own the sloop.
 * Tap the sloop or press **E** to spend 168g in all. Sixteen hands sail
-  the brig and eight bring your sloop along. Both crews eat and draw wages.
+  the brig and eight bring your sloop along. Both crews eat and draw wages. The escort stays
+  out of battle.
 
 **Enter** pays the quoted price. **Esc** lets you reconsider. After paying,
-use **Y** to give orders or sell your old ship. With a helmsman and a letter
+use **Y** to give orders. If you left the sloop at the quay, **X** opens
+her sale offer. Press **X** again to sell her or **Esc** to keep her. With a helmsman and a letter
 on offer, **J** signs for the letter and sets sail. You can do that even
 before you buy the brig. Press **N** to resume once passing traffic clears.
 
@@ -484,6 +486,7 @@ brig or frigate earns up to 6g extra per letter. One ship following you
 with her own full watch can earn the same again. Keep each ship’s guns
 above 40%. Sending the escort away costs her fee if no other ship can
 cover the watch. If your flagship cannot keep guard, you lose both fees.
+You can undo a crew transfer or a change of command before time advances.
 The crew tells you at sea and the postmaster explains the loss on arrival.
 The postmaster pays for the watches you had when you signed and kept
 through delivery. Cargo reduces only the ordinary letter fee.

@@ -187,6 +187,9 @@ func (gs *GameState) postStop() townStop {
 		if fee := gs.guardPay(gs.job); fee > 0 {
 			s.story = fmt.Sprintf("Bring the letter to %s for %dg. Keep the watch to earn the %dg guard fee included in that offer.", port, pay, fee)
 		}
+		if why, gold := gs.guardRisk(); gold > 0 {
+			s.detail = fmt.Sprintf("%s Sail now and we lose %dg in guard pay.", why, gold)
+		}
 		if gs.job.due != 0 {
 			s.detail = gs.contractLabel()
 		}

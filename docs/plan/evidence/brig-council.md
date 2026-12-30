@@ -2,10 +2,10 @@
 
 A captain can buy a brig, take one at sea, and decide whether to keep the sloop working. Each round follows the same voyage. The pictures are game captures, with the original 209g purse at Tern Haven and Anne March’s brig alongside in the challenge.
 
-| Council | Round 1 | Round 2 |
-| --- | --- | --- |
-| Astra | 8/10 | Pending |
-| Opus | 7/10 | Pending |
+| Council | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- |
+| Astra | 8/10 | 9/10 | Pending |
+| Opus | 7/10 | 8/10 | Pending |
 
 **The target is at least 9/10 from each reviewer in the same round.** The [playtest instructions](brig-progression.md) include controls, checkpoints and the twelve-chart results.
 
@@ -23,7 +23,7 @@ Both offers looked affordable. The captain had to work out the cost of the secon
 
 The quote left 41g in the purse. Only 29g was available to spend after protecting the next payday. Pay occupied the same spot as the next sailing order.
 
-![Original confirmation for both ships](brig-council/round-1-confirm.webp)
+![Original confirmation for both ships](brig-council/round-1-confirm.png)
 
 ### 3 · Raising the flag
 
@@ -41,7 +41,7 @@ The postmaster offered 18g. A lost watch could silently reduce that offer, even 
 
 A sloop faced a twelve-gun brig. The captain could see the numbers aboard but had no way to judge the brig’s damage. The 23g quote applied to half the cloth.
 
-![Original hail and cargo valuation](brig-council/round-1-demand.webp)
+![Original hail and cargo valuation](brig-council/round-1-demand.png)
 
 **Astra** prioritised showing what hiring aboard a captured brig earns, clarifying the cargo share, and pricing the alternative of selling the sloop. **Opus** prioritised the silent loss of guard fees, extra wages, the ambiguous recruiting total, the hidden damage and the risk of a double click. Opus also wanted different yards to sell differently named brigs.
 
@@ -57,13 +57,13 @@ The shipwright at Tern Haven now has Good Intent for sale. The captain sees the 
 
 The captain can now see the 120g hull, the 48g hiring charge, the 12g wage reserve and the 29g left for trade. The escort adds 6g to this letter. Pay sits under the shipwright, clear of the sailing order.
 
-![Paying the shipwright and protecting wages](brig-confirm.webp)
+![Paying the shipwright and protecting wages](brig-council/round-2-confirm.webp)
 
 ### 3 · Where did the hands go?
 
 Sixteen hands crew Good Intent and eight follow aboard Unicorn. Her pennant rises. A second click where Pay was cannot accidentally sign the letter.
 
-![The new flagship and escort ready for Cape Finch](brig-pair.webp)
+![The new flagship and escort ready for Cape Finch](brig-council/round-2-pair.webp)
 
 ### 4 · What if I captured my brig?
 
@@ -87,7 +87,7 @@ We left Unicorn at Tern Haven. The watch reported the loss at sea and entered it
 
 Anne March has more guns, but her hull is at 65%, sails at 55% and guns at 50%. The 23g quote now names the cargo share it prices.
 
-![Comparing both ships before making a demand](brig-demand.webp)
+![Comparing both ships before making a demand](brig-demand.png)
 
 ### 8 · Can we still walk away?
 
@@ -95,4 +95,52 @@ Anne has refused. The half-cargo quote disappears. Her six cloth are still aboar
 
 ![The captain refuses to surrender her ship](brig-council/round-2-response.webp)
 
-**Review status** · Awaiting fresh independent votes. The playthroughs are scripted. Time at the keyboard and how the decision feels to a human player remain open.
+**Astra · 9/10.** The purchase now makes financial sense on screen. Changing flagships still risks both fees without advance warning. The shipwright could offer to buy the old sloop directly.
+
+**Opus · 8/10.** Crew transfers can put the guard pay at risk. Keep a warning visible while the captain can still undo the transfer. Say who fights before the player buys the escort. Show what feeding two crews costs and keep the sale within reach.
+
+## Round 3 · Orders you can still reverse
+
+### 1 · What will the escort actually do?
+
+The shipwright explains that the sloop will guard the mail and stand off in a fight. Stores that feed one crew for 90 days will last both crews 60 days. Payday comes every two months.
+
+![The paired quote with duties, food and wages](brig-confirm.png)
+
+### 2 · Leave both ships ready for sea
+
+After buying both ships, the crew splits between Good Intent and Unicorn. Sail directly with **J**, or use **Esc**, **J**, **Y** to sign the same letter and inspect the fleet before sailing.
+
+![The crew splits between the ships at the quay](brig-pair.webp)
+
+### 3 · Compare the two orders
+
+The command preview above the ships warns that putting the sloop in charge risks the entire 12g guard fee. The line beside the fleet orders warns that sending the escort away costs 6g.
+
+![Comparing a change of command and dispatch](brig-council/round-3-guard.webp)
+
+### 4 · Move one sailor
+
+Press **Right**. The sailor crosses to Unicorn, leaving Good Intent with fifteen hands. The warning names the ship, the missing hand and the 12g at stake. Press **Left** before sailing to restore the watch. The test verifies both fees survive the correction.
+
+![The longboat has set out and the crew calls out the shortage](brig-council/round-3-hand.webp)
+
+### 5 · Hoist your flag aboard the sloop
+
+Press **C**. Unicorn now leads. The warning explains why the postmaster requires a twelve-gun flagship. Press **C** again to restore command before sailing. Once time advances, the shortfall is permanent for this letter.
+
+![The sloop leads and the postmaster’s condition is visible](brig-council/round-3-flag.webp)
+
+### 6 · Take the money instead
+
+Restart the earned voyage, then press **Enter**, **V**, **F**, **Enter**. Leave Unicorn in port or choose **Sell Unicorn for 52g** beneath her hull.
+
+![The shipwright offers to buy Unicorn](brig-council/round-3-bought.webp)
+
+### 7 · Keep the last word
+
+The first **X** opens the existing sale confirmation. The crew and purse have not changed. Confirm with **X** to collect the gold or press **Esc** to keep her.
+
+![The shipwright waits for the captain’s final answer](brig-council/round-3-sale.webp)
+
+**Review status** · Awaiting both votes. The playthroughs are scripted. Time at the keyboard and how the decision feels to a human player remain open.

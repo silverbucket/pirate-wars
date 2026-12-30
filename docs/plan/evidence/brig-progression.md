@@ -27,9 +27,9 @@ From a different directory, use `make -C /path/to/this/checkout play-brig-earned
 
 ![The shipwright explains what each crew costs and what the postmaster offers.](brig-offer.webp)
 
-![The shipwright separates the price of the hull from the cost of signing twelve hands.](brig-confirm.webp)
+![The shipwright separates the price of the hull from the cost of signing twelve hands.](brig-confirm.png)
 
-The brig costs 120g. Hiring costs 4g per missing hand. The shipwright sends spare hands to the second ship before signing on more. Your crew and cargo move to the new brig. The sloop keeps her fittings and damage. You can sell her separately through **Y**, **X**, **X** at her quay after unloading her. Selling a sound sloop raises 52g immediately.
+The brig costs 120g. Hiring costs 4g per missing hand. The shipwright sends spare hands to the second ship before signing on more. Your crew and cargo move to the new brig. The sloop keeps her fittings and damage. After buying the brig alone, press **X** to see the sloop sale confirmation and **X** again to accept. You can also sell her later through **Y**, **X**, **X** at her quay after unloading her. Selling a sound sloop raises 52g immediately.
 
 ![The crew raises a pennant on Unicorn. You can give her orders or sail with the letter.](brig-pair.webp)
 
@@ -57,7 +57,7 @@ Prices can change before you arrive. We reached Greenhook with 209g after seven 
 
 Run `make play-brig-challenge` for the [encounter](brig-challenge.sav). The game opens paused on the sea chart. Press **H** while paused to hail Anne March. Her French brig has seventeen hands, six cloth and damage to all three tracks. **V** demands the ship even with a full hold. The threat counts as force. A report adds 20 infamy and costs 18 French standing. Backing away after the threat leaves that risk in place.
 
-![Anne March will fight for her brig. The hail explains the cost before you threaten her.](brig-demand.webp)
+![Anne March will fight for her brig. The hail explains the cost before you threaten her.](brig-demand.png)
 
 Press **F** to fight. Steer with **A** and **D**. Press **6** once to load grape after your first broadside. Fire with **Space**. Close to within two ship lengths for grape. Board her or make her strike. Sinking her loses the hull.
 
@@ -80,7 +80,7 @@ The opening, trading and delivery runs use game input, market transactions, sail
 * On charts 1 through 12, the first goal was 180g for both ships including the wage reserve. All twelve reached it after 3 to 21 freight legs, with a median of 10½. The test aims for two months of provisions between deliveries and four rations at the finish. All twelve completed twelve further deliveries with food left and no overdue pay. Operating gains ranged from 2g to 70g with a median of 23g. The smallest margin leaves little room for a mistake.
 * The galley now feeds the prize crews. Keeping stores back when selling freight and adding up to 2g per watch on small contracts made the escorted runs viable in this sample. The allowance is provisional. The bill for feeding prize crews still applies when they wait in port.
 * The encounter places a damaged trader alongside for a repeatable fight. With the battle AI at the helm, keeping the opening broadside and setting grape as the next load won a surrender. Repeated round shot sank her in an earlier run. The surrender save was made in the victory scene. A separate test checks surrender without a fight against an overwhelmingly stronger crew.
-* The keyboard and pointer tests cover the offers, keeping stolen cargo, protecting wages, moving spare hands, losing a fee, resuming a refusal, collecting once and reloading. The desktop executable opened each trial in temporary storage. Thirteen rendered views covered the waterfront, shipyard, quote, confirmation, both purchases, Post House and hail. In the paired purchase the shipwright explained the 120g hull and 48g hiring charge before payment. The crew then split 16 and 8 and the letter changed from 6g to 18g. Anne March answered the threat alongside the two ships. The browser build and human pacing remain untested.
+* The keyboard and pointer tests cover the offers, keeping stolen cargo, protecting wages, moving spare hands, losing a fee, resuming a refusal, collecting once and reloading. The desktop executable opened each trial in temporary storage. Sixteen rendered views covered the waterfront, shipyard, quote, confirmation, both purchases, Post House and hail. In the paired purchase the shipwright explained the 120g hull and 48g hiring charge before payment. The crew then split 16 and 8 and the letter changed from 6g to 18g. Anne March answered the threat alongside the two ships. The browser build and human pacing remain untested.
 
 Run from the root to repeat the longer tests and write fresh checkpoints under the ignored build directory.
 

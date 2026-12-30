@@ -72,6 +72,11 @@ func TestBrigPurchase(t *testing.T) {
 		t.Fatal("lost the original ship")
 	}
 	gs.signWatch(false)
+	press(gs, "X")
+	if gs.armed != "part "+p.ID || gs.hold.Gold != 8 {
+		t.Fatal("the shipwright should ask before selling the sloop")
+	}
+	press(gs, "Escape")
 	reload(t, gs)
 	press(gs, "Y", "C", "C")
 	if gs.hold.Gold != 8 || gs.hold.Cargo.Total() != 20 || gs.flagship.Hull != ship.Brig {
@@ -143,6 +148,15 @@ func TestGuardDelivery(t *testing.T) {
 	if !gs.job.accepted || gs.letterPayout(gs.job) != base+fee*2 {
 		t.Fatalf("offer did not include both watches: %+v", gs.job)
 	}
+	press(gs, "Y", "Right")
+	if why, gold := gs.guardRisk(); gold != 2*fee || !strings.Contains(why, "1 hand") {
+		t.Fatalf("missing warning before sailing: %s (%dg)", why, gold)
+	}
+	press(gs, "Left")
+	if _, gold := gs.guardRisk(); gold != 0 || gs.job.guard != 2 {
+		t.Fatal("restoring the watch before departure should protect both fees")
+	}
+	press(gs, "Enter")
 	gs.closeDock()
 	saved := gs.snapshot()
 	for _, drop := range []bool{false, true} {

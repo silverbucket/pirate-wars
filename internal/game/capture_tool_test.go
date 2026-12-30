@@ -998,6 +998,9 @@ func TestMain(m *testing.M) {
 					press(gs, "Y", "C", "Enter", "Enter", "V", "F")
 				}},
 				{name: "brig-guard", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y")},
+				{name: "brig-hand", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "Right")},
+				{name: "brig-flag", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "C")},
+				{name: "brig-sale", setup: trial("earned", "Enter", "V", "F", "Enter", "X")},
 				{name: "brig-shortfall", setup: func(gs *GameState) {
 					trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "P", "Enter", "V", "J")(gs)
 					for i := 0; i < 3500 && gs.course.Active; i++ {

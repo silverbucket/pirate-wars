@@ -149,22 +149,47 @@ func (j courierJob) guardLoss(lost int) string {
 	return fmt.Sprintf("We lost %dg in guard pay because %s.", lost*guardFee(j), reason)
 }
 
+// A captain can still undo fleet orders until time advances.
+func (gs *GameState) guardRisk() (string, int) {
+	if gs.job.guard == 0 {
+		return "", 0
+	}
+	n := gs.mailGuard()
+	gold := (gs.job.guard - n) * guardFee(gs.job)
+	if gold <= 0 {
+		return "", 0
+	}
+	if n == 0 {
+		if gs.flagship.Specs().Guns < ship.Brig.Specs().Guns {
+			return "We need a flagship with twelve guns.", gold
+		}
+		if gs.flagship.G <= 40 {
+			return "Our flagship’s guns need repairs.", gold
+		}
+		return fmt.Sprintf("We’re short %s aboard %s.", countHands(gs.company.fullWatch()-gs.company.readyHands()), gs.flagshipLabel()), gold
+	}
+	for _, p := range gs.prizes {
+		if p.Order == withYou {
+			if p.Vessel.G <= 40 {
+				return p.Name + " needs her guns repaired.", gold
+			}
+			return fmt.Sprintf("We’re short %s aboard %s.", countHands(p.watch()-p.Hands), p.Name), gold
+		}
+	}
+	return "We have no escort following us.", gold
+}
+
 // A watch can be restored for the next contract, never retroactively.
 func (gs *GameState) checkMailGuard() {
 	j := &gs.job
-	if j.guard == 0 {
+	reason, gold := gs.guardRisk()
+	if gold == 0 {
 		return
 	}
 	lost := j.guard - gs.mailGuard()
-	if lost <= 0 {
-		return
-	}
 	j.guard -= lost
 	j.lostGuard += lost
-	msg := j.guardLoss(lost)
-	if j.guard == 0 && guardShip(gs.flagship) {
-		msg = fmt.Sprintf("Captain, we’re short %s on the flagship. We lost %dg in guard pay.", countHands(gs.company.fullWatch()-gs.company.readyHands()), lost*guardFee(*j))
-	}
+	msg := fmt.Sprintf("%s We lost %dg in guard pay.", reason, gold)
 	gs.record(logEntry{Event: logEvent(msg)})
 	if gs.dockTown == nil {
 		gs.setNotice(msg)

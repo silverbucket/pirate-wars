@@ -40,15 +40,21 @@ func (gs *GameState) yardKey(key string) bool {
 		}
 	case "J":
 		gs.sailFromYard()
-	case "Y":
+	case "Y", "X":
 		if y.receipt == "" {
 			y.choice = ""
 			return false
 		}
 		p := gs.prizeByID(y.other)
+		if key == "X" && (p == nil || p.Order != berthed || gs.leavePrizeReason(p) != "") {
+			return true
+		}
 		gs.openDockPage(dockPageMenu)
 		if p != nil {
 			gs.openShips(p)
+			if key == "X" {
+				gs.confirmPart() // Ask for confirmation through the existing sale.
+			}
 		} else {
 			gs.openFirstShip()
 		}
@@ -88,7 +94,11 @@ func (gs *GameState) yardButtons() []button {
 			add(image.Rect(94+740*i, 595, 446+740*i, 647), label, key, q.reason, style)
 		}
 	} else if len(gs.prizes) > 0 {
-		add(image.Rect(900, 595, 1190, 647), "Give fleet orders", "Y", "", btnInfo)
+		if p := gs.prizeByID(y.other); p != nil && p.Order == berthed {
+			net, _ := gs.debt.split(p.salePrice())
+			add(image.Rect(834, 595, 1186, 647), fmt.Sprintf("Sell %s for %dg", p.Name, net), "X", gs.leavePrizeReason(p), btnDanger)
+		}
+		add(image.Rect(94, 595, 446, 647), "Give fleet orders", "Y", "", btnInfo)
 	}
 	if y.choice != "" {
 		back = "Reconsider"
@@ -122,6 +132,9 @@ func (gs *GameState) yardSpeech() string {
 			if y.choice == "F" {
 				msg += " Your sloop stays here."
 			}
+		}
+		if y.choice == "E" {
+			msg += " Your escort guards the mail but stays out of battle."
 		}
 		left := gs.hold.Gold - q.cost
 		if left < q.wages {
@@ -248,7 +261,7 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 			if i == 1 {
 				line = fmt.Sprintf("%s follow in your wake.", countHands(other.Hands))
 				if other.Order == berthed {
-					line = "She’ll wait here until you return."
+					line = "She can wait here, or I can buy her from you."
 				}
 			}
 		}
@@ -265,6 +278,9 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		line = fmt.Sprintf("The postmaster offers %dg for a letter to %s.", pay, port)
 		if gs.job.accepted {
 			line = fmt.Sprintf("You’ve signed for %s. New hands can guard the next letter.", port)
+			if why, gold := gs.guardRisk(); gold > 0 {
+				line = fmt.Sprintf("%s Sail now and we lose %dg in guard pay.", why, gold)
+			}
 		} else if buy {
 			fee := guardFee(gs.job)
 			line = fmt.Sprintf("The letter to %s pays %dg in your sloop, %dg with the brig or %dg with both ships.", port, pay, pay+fee, pay+2*fee)
@@ -291,11 +307,11 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 	drawTextCentered(dst, line, 640, 674, gfx.FaceTitle(), menuGold)
 	note := "At sea, hail a brig with H and demand her with V."
 	if y.choice != "" {
-		q := gs.quoteWatch(y.choice == "E")
-		note = fmt.Sprintf("Food lasts %s. Keep both guns and crew ready.", foodDays(gs.mealsFor(gs.galleyHands()+q.hires)))
-		if gs.job.destination != "" && !gs.job.accepted {
-			note = fmt.Sprintf("Food lasts %s. Keep each watch full and guns above 40%%.", foodDays(gs.mealsFor(gs.galleyHands()+q.hires)))
-			if y.choice == "E" && !gs.hasGuardEscort(nil) {
+		food := func(q yardQuote) string { return foodDays(gs.mealsFor(gs.galleyHands() + q.hires)) }
+		note = fmt.Sprintf("Food lasts %s. Wages fall due every two months.", food(solo))
+		if y.choice == "E" {
+			note = fmt.Sprintf("Food lasts %s with both crews or %s with one. Wages fall due every two months.", food(pair), food(solo))
+			if gs.job.destination != "" && !gs.job.accepted && !gs.hasGuardEscort(nil) {
 				note += fmt.Sprintf(" The escort earns %dg extra on this letter.", guardFee(gs.job))
 			}
 		}
