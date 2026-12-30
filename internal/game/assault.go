@@ -103,15 +103,15 @@ func (s portSiege) held() bool {
 	return s.Assessed >= fortPowder
 }
 
-// Two crates let a battery take one boat down even as the others break
-// through. A lone surviving boat can still take the fort.
+// The west battery starts loaded. At the east battery the gunners
+// need two crates to hit one boat before the other breaks through.
 func (s portSiege) batteryVolley(wave int) bool {
 	stock, held := s.Assault.Spent, s.Assault.Repelled
 	if wave == 1 {
 		stock, held = s.Assessed, s.held()
 	}
 	a := s.Assault
-	return !held && stock >= 2 && (a.Shots[wave] == 0 || a.Side == "English" && a.Shots[wave] < 2)
+	return !held && (wave == 0 || stock >= 2) && (a.Shots[wave] == 0 || a.Side == "English" && a.Shots[wave] < 2)
 }
 
 // A gun crew earns credit for stopping a landing or silencing a battery.
@@ -147,9 +147,9 @@ func (gs *GameState) firstLanding() {
 	msg := "The wall fell! Sail east of the pier to meet the boats."
 	switch {
 	case a.Side == "English":
-		msg = "The French moved their guns east. Round the pier!"
-	case s.batteryVolley(0):
-		msg = "One boat broke through. Our guns sank the other and bought two days."
+		msg = "The guns moved east. Sail southeast past the pier, then northeast."
+	case s.batteryVolley(0) && a.Spent == 0:
+		msg = "The west battery sank one boat. The other breached the wall!"
 	case a.Repelled:
 		msg = "We gained four days! Watch the eastern shore."
 	case a.Spent > 0:
@@ -180,16 +180,16 @@ func (gs *GameState) assaultTarget(boats bool) (float64, float64) {
 	}
 	now := gs.clock.CurrentTick()
 	wave := gs.siege.Assault.wave(now)
-	start, end, side := 0, firstLanding, -1.
-	if wave == 1 {
-		start, end, side = firstLanding, gs.siege.Deadline, 1
+	if wave == 0 {
+		u := float64(now) / firstLanding
+		return -4.5 + 1.8*u, 2.3 - 1.6*u
 	}
-	u := float64(now-start) / float64(end-start)
-	if wave == 1 && !gs.siege.Assault.Repelled {
-		// With the wall down the launches can make for the eastern beach.
+	// Both routes clear the west berth. A breach opens the far beach.
+	u := float64(now-firstLanding) / float64(gs.siege.Deadline-firstLanding)
+	if !gs.siege.Assault.Repelled {
 		return 5.5 - 2.7*u, 2.3 - 1.6*u
 	}
-	return side * (4.5 - 2.6*u), 2.3 - 1.6*u
+	return 4.5 - 2.3*u, 2.3 - 1.6*u
 }
 
 func (gs *GameState) assaultRange(boats bool) float64 {
@@ -239,19 +239,22 @@ func (gs *GameState) shoreOrder(boats bool, due int) string {
 	wave := a.wave(now)
 	side, goal := "English", "Silence both guns"
 	if boats {
-		side, goal = "French", "Stop the landing"
+		side, goal = "French", "Sink both boats"
 	}
 	a.Side = side
 	a.Shots[wave]++
 	stock := gs.towns.GetByID(gs.siege.Port).Market().Stock(economy.GoodPowder)
 	enough := a.Shots[wave] == 2 || boats && a.holds(wave, stock)
-	if !enough {
-		if now+economy.TicksPerDay >= due {
-			return "No time for credit"
+	aboard := gs.hold.Cargo.Amount(economy.GoodPowder)
+	if !enough && (now+economy.TicksPerDay >= due || aboard < 2) {
+		if !boats {
+			return "No credit for one hit"
 		}
-		if gs.hold.Cargo.Amount(economy.GoodPowder) < 2 {
-			return "Two crates needed"
+		need := a.needed(wave) - stock
+		if aboard-1 < need || gs.adjacentDockTown() != gs.towns.GetByID(gs.siege.Port) {
+			return "One hit needs relief"
 		}
+		goal = "Then sell " + crates(need)
 	}
 	gain := min(reliefStanding/2, 100-gs.standing(side).Score)
 	if gain == 0 {
@@ -284,7 +287,14 @@ func (gs *GameState) fireOnShore(boats bool) {
 			side, enemy, key = enemy, side, "Q"
 		}
 		loss := min(reliefStanding, gs.standing(enemy).Score+100)
-		prompt := fmt.Sprintf("Fight for the %s? %s standing −%d. Press %s again to fire or Space to cancel.", side, enemy, loss, key)
+		task := "Silence both guns."
+		if boats {
+			task = "Two hits sink both boats."
+		}
+		if now+economy.TicksPerDay >= s.landingDue(now) || gs.hold.Cargo.Amount(economy.GoodPowder) < 2 {
+			task = "Only one shot is available."
+		}
+		prompt := fmt.Sprintf("Fight for the %s? %s %s standing −%d. Press %s to fire or Space to cancel.", side, task, enemy, loss, key)
 		if !gs.paused || gs.heldNotice != prompt || gs.activeNotice() != prompt {
 			gs.paused, gs.heldNotice = true, prompt
 			gs.slowDown()
@@ -320,6 +330,13 @@ func (gs *GameState) fireOnShore(boats bool) {
 	gs.setNotice(msg)
 }
 
+func (s portSiege) landingDue(now int) int {
+	if now < firstLanding {
+		return firstLanding
+	}
+	return s.Deadline
+}
+
 func (gs *GameState) assaultReport() string {
 	s := gs.siege
 	a := s.Assault
@@ -331,7 +348,14 @@ func (gs *GameState) assaultReport() string {
 		}
 		return "The French guns are silent. The English can land."
 	}
+	due := s.landingDue(now)
+	left := gs.hold.Cargo.Amount(economy.GoodPowder)
+	ready := max(now, a.Ready)
+	one := ready+economy.TicksPerDay >= due || left < 2
 	if a.Side == "English" {
+		if ready >= due || left == 0 || one && a.Shots[w] == 0 {
+			return "The crew cannot silence both guns in time."
+		}
 		if w == 1 && gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder) >= 2 {
 			return "Silence both guns or a boat will take fire."
 		}
@@ -345,13 +369,25 @@ func (gs *GameState) assaultReport() string {
 	if missing <= 0 {
 		return "The fort has enough ammunition for this attack."
 	}
+	if ready >= due || left == 0 {
+		return "The fort still needs " + crates(missing) + "."
+	}
 	if a.Shots[w] == 1 {
 		return "Sink the last boat or deliver " + crates(missing) + "."
 	}
 	if missing == 1 {
 		return "Sink one boat or deliver one more crate."
 	}
-	return fmt.Sprintf("Sink the boats or bring %s to the fort.", crates(missing))
+	if one {
+		if left < missing {
+			return fmt.Sprintf("One hit still leaves us %s short.", crates(missing-1))
+		}
+		if ViewType == world.ViewTypeMainMap && gs.shotBlocked(true) != "" {
+			return "The garrison needs " + crates(missing) + " now."
+		}
+		return fmt.Sprintf("Sink one and sell %s, or sell %d.", crates(missing-1), missing)
+	}
+	return fmt.Sprintf("Sink both boats or bring %s to the fort.", crates(missing))
 }
 
 // Describe the captain's actual contribution, even if the town later fell.

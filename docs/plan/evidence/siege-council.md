@@ -1,13 +1,14 @@
 # Coral Gate siege council
 
-**Round 4 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Round 5 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
 | [1](#round-1) | 7.5 | 6.5 | Revise the tactics and the payoff. |
 | [2](#round-2) | 8 | 7.5 | Make both landings count. |
 | [3](#round-3) | 8.5 | 8 | Show who came ashore and when a reward is possible. |
-| [4](#round-4) | Pending | Pending | Compare a late shot, a rescue and a protected landing. |
+| [4](#round-4) | 9 | 8.4 | Explain the combined shot and delivery. Require a move east. |
+| [5](#round-5) | Pending | Pending | Replay the combined defence and both crossings. |
 
 ## Round 1
 
@@ -147,6 +148,12 @@ The quartermaster names the buyer and shows the loss of English standing before 
 
 ## Round 4
 
+**Astra · 9/10.** Approved the trial. A late rescue works and the boats make the difference between standing aside and covering the landing visible. Give the first battery a loaded shot too. Make the final arms reward conditional and give more precise directions around the pier.
+
+**Opus · 8.4/10.** With six ticks left before the first landing, a captain could sink one boat and sell two crates at the quay. The order wrongly ruled out credit. The west berth also just reached the second wave. Move the approach, name the two hits needed, explain the chart controls and show landed boats closer to the sand.
+
+**Replay evidence.** The full suite passed with 981 top-level passes and 12 skips. The desktop renderer captured 20 scenes.
+
 **What changed.** The crew checks the time left, ammunition aboard, shots already fired and stores ashore before offering a reward. The merchant explains what a partial sale buys. Each pause shows the boats that landed, turned back or broke apart.
 
 ### When one shot matters
@@ -207,3 +214,41 @@ With no intervention, the relief ship’s two crates let the French sink one boa
 </details>
 
 **Balance to revisit.** The second defence still needs three crates with an intact wall. That leaves a single crate or one well-timed shot for the captain when the merchant arrives. Try five crates if supply runs consistently crowd out combat in human playtests.
+
+## Round 5
+
+**What changed.** The crew names the two hits needed and offers a combined defence when time is short. Both final approaches pass beyond the west berth. The west battery starts with a shot loaded, so protecting the first wave also saves a boat. Successful launches now come to rest at the shoreline.
+
+### A last-minute decision at the quay
+
+![The gunner explains that two hits sink both boats.](siege-council/5-confirm.webp)
+
+![Only one volley remains. The order offers a shot and a sale of two crates.](siege-council/5-late.webp)
+
+The captain fired with six ticks left, docked, sold two crates and resumed sailing. One boat sank and the other turned back. The town gained four days and the captain gained three French standing.
+
+![The captain holds the west wall by combining gunfire and supplies.](siege-council/5-mixed.webp)
+
+### Covering the first landing
+
+![The west battery’s loaded shot destroys one boat when the captain stands aside.](siege-council/5-west.webp)
+
+![With the west guns silenced, both boats make shore. The lookout describes the route around the pier.](siege-council/5-shift.webp)
+
+### Reaching the east shore
+
+![After the breach the lookout explains how to plot the course and sail it.](siege-council/5-breach.webp)
+
+![A sloop east of the pier has both targets in range.](siege-council/5-intercept.webp)
+
+![One shot is enough with two crates ashore and the wall still intact.](siege-council/5-lookout.webp)
+
+![One wreck, one retreating boat and six standing across the two defences.](siege-council/5-both.webp)
+
+### Late rescue, neutrality and English service
+
+![Saving only the second landing earns three French standing.](siege-council/5-win.webp)
+
+![The relief ship supplies a shot, but one English boat gets through.](siege-council/5-neutral.webp)
+
+![Cover both landings and all four launches reach shore.](siege-council/5-fall.webp)

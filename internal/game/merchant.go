@@ -218,7 +218,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	if sell > 0 && gs.siegeDelivery(m, good) && gs.siege.Assault.Side == "" {
 		landings := "Three crates buy four days and +3. Fewer buy a day each."
 		if gs.clock.CurrentTick() >= firstLanding {
-			landings = "Only the last landing remains (+3)."
+			landings = "Earn +3 if your powder saves the fort."
 		}
 		detail = fmt.Sprintf("Selling arms commits you to the French. English standing −%d. %s", min(reliefStanding, gs.standing("English").Score+100), landings)
 		if gs.confirmDelivery == sell {

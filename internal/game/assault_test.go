@@ -117,7 +117,7 @@ func TestShoreAttack(t *testing.T) {
 	gs = shoreTrial(t)
 	press(gs, "N")
 	untilLanding(t, gs, 30)
-	gs.markedPort().Market().SetStock(economy.GoodPowder, 10, gs.economyCfg)
+	gs.markedPort().Market().SetStock(economy.GoodPowder, 3, gs.economyCfg)
 	press(gs, "E", "E")
 	untilLanding(t, gs, 39)
 	press(gs, "E")
@@ -185,6 +185,10 @@ func TestShoreSupply(t *testing.T) {
 		reloadBlockade(t, gs)
 		if amount == 6 {
 			press(gs, "Enter", "M", "Down", "V", "Escape", "Escape")
+		}
+		untilLanding(t, gs, gs.siege.Deadline-1)
+		if gs.assaultRange(true) <= 3 {
+			t.Fatal("west berth covers both landings")
 		}
 		untilLanding(t, gs, gs.siege.Deadline)
 		reloadBlockade(t, gs)

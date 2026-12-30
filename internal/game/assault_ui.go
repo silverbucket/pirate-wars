@@ -201,7 +201,7 @@ func fieldBattery(dst *ebiten.Image, p image.Point) {
 // nearest the guns is the first target of the battery or the captain.
 func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 	s := gs.siege
-	wave, held, at := 1, s.held(), gs.shorePoint(3.35, .25)
+	wave, held, at := 1, s.held(), gs.shorePoint(3.8, .25)
 	if first {
 		wave, held, at = 0, s.Assault.Repelled, gs.shorePoint(-2.95, .36)
 	}
@@ -227,7 +227,11 @@ func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 		} else if held {
 			launch(dst, pos.Add(image.Pt(0, 30)), 0, 1-wave)
 		} else {
-			launch(dst, pos, 0, wave)
+			beach := image.Pt(0, -int(48+i*39))
+			if first {
+				beach = image.Pt(-10, -61)
+			}
+			launch(dst, pos.Add(beach), 0, wave)
 		}
 	}
 	label := "Both boats landed"
@@ -338,10 +342,9 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 	r := assaultBox()
 	now := gs.clock.CurrentTick()
 	title := "First landing"
-	due := firstLanding
+	due := gs.siege.landingDue(now)
 	if now >= firstLanding {
 		title = "Final landing"
-		due = gs.siege.Deadline
 	}
 	drawDropShadow(dst, r, 8)
 	drawCard(dst, r, 9, colorNoticeBg, colorBrass)
