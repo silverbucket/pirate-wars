@@ -3,6 +3,7 @@ package game
 import (
 	"math"
 	"os"
+	"strings"
 	"testing"
 
 	rules "pirate-wars/internal/battle"
@@ -136,9 +137,20 @@ func TestShoreGunnery(t *testing.T) {
 	for _, key := range []string{"Q", "E"} {
 		t.Run(key, func(t *testing.T) {
 			gs := shoreTrial(t)
-			press(gs, key)
-			if gs.atLanding() {
-				t.Fatal("joined from beyond the harbour")
+			press(gs, key, key)
+			if b := gs.assaultBrief(); gs.atLanding() || !gs.paused || !strings.Contains(b.body, "Space") || !strings.Contains(b.body, "press "+key) {
+				t.Fatal("early orders need visible sailing instructions", b.body)
+			}
+			untilLanding(t, gs, 5)
+			clickOn(gs, gs.assaultButton(key == "Q"))
+			// The fixed battery comes within reach before the moving boats.
+			if key == "E" {
+				if !gs.atLanding() || !gs.harbourFight.briefing || gs.harbourFight.Defend {
+					t.Fatal("the battery should be in reach")
+				}
+				press(gs, "Escape")
+			} else if b := gs.assaultBrief(); gs.atLanding() || gs.paused || strings.Contains(b.body, "Space") || !strings.Contains(b.body, "press Q") {
+				t.Fatal("the lookout should explain that the boats are still approaching", b.body)
 			}
 			untilLanding(t, gs, 16)
 			for wave := range 2 {
@@ -395,7 +407,6 @@ func TestShoreOpeningOrders(t *testing.T) {
 	tick, rounds := gs.clock.CurrentTick(), gs.roundsAboard()
 	press(gs, "Q", "Q", "Space", "P")
 	gs.tap(640, 280) // Inside the broadside arc.
-	gs.stepLanding(rules.LandingOrder{Fire: true})
 	if h := gs.harbourFight; h == nil || !h.briefing || h.Time != 0 || h.Rounds != rounds || gs.clock.CurrentTick() != tick {
 		t.Fatal("stray orders started the fight during the briefing")
 	}

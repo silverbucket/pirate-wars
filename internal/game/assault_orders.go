@@ -51,6 +51,33 @@ func (gs *GameState) assaultButton(boats bool) image.Rectangle {
 	return image.Rect(x, r.Max.Y-104, x+196, r.Max.Y-60)
 }
 
+// An early order needs a reply even while the opening instructions are up.
+// Keep it readable until Space, then let the lookout call us into range.
+func (gs *GameState) reportApproach(boats bool) {
+	target, key := "French guns", "E"
+	if boats {
+		target, key = "English boats", "Q"
+	}
+	msg := "The " + target + " are still out of range. "
+	approaching := gs.course.Active && gs.course.PortID == gs.siege.Port
+	if approaching || gs.atWestBerth() {
+		if gs.paused {
+			if approaching {
+				msg += "Press Space to sail in. "
+			} else {
+				msg += "Press Space to let the boats close in. "
+			}
+		}
+		msg += "When the lookout calls, press " + key + " to see the plan."
+		if gs.paused {
+			gs.heldNotice = msg
+		}
+	} else {
+		msg += "Sail within three tiles and press " + key + " to see the plan."
+	}
+	gs.setNotice(msg)
+}
+
 func (gs *GameState) assaultBrief() helmBrief {
 	now := gs.clock.CurrentTick()
 	s := gs.siege
@@ -80,7 +107,9 @@ func (gs *GameState) assaultBrief() helmBrief {
 				b.title, b.ink = "The west wall held!", colorGood
 			}
 		}
-	case now == 0 && gs.course.Active && gs.course.PortID == s.Port:
+	case msg != "" && !gs.notice.watchSpecific && !strings.HasPrefix(msg, "Arrived at Coral Gate") && msg != "Final waypoint reached":
+		b.body = msg
+	case gs.paused && now == 0 && gs.course.Active && gs.course.PortID == s.Port:
 		b.body = "The English are landing troops at this French fort in two waves. Press Space to sail in. We’ll stop in range so you can study the battle plan before choosing sides."
 	case gs.course.Active && gs.course.PortID == s.Port && w == 0:
 		b.title = "Closing on the west wall"
@@ -88,8 +117,6 @@ func (gs *GameState) assaultBrief() helmBrief {
 	case gs.player.GetSail() == sailing.SailFurled && gs.manual() && now == 0:
 		b.title = "Our sails are furled"
 		b.body = "Captain, we’re stopped. Press N to set a course for the fort, or W to raise sail and steer yourself."
-	case msg != "" && !gs.notice.watchSpecific && !strings.HasPrefix(msg, "Arrived at Coral Gate") && msg != "Final waypoint reached":
-		b.body = msg
 	case a.Shots[w] == 2:
 		b.title, b.body, b.ink = "The guns fall silent", gs.assaultReport(), colorGood
 		if w == 0 {

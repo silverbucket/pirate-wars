@@ -304,6 +304,10 @@ func (gs *GameState) joinLanding(boats bool) {
 		return
 	}
 	if why := gs.shotBlocked(boats); why != "" {
+		if gs.siege.Assault.Side == "" && gs.clock.CurrentTick() < firstLanding && gs.assaultRange(boats) > 3 {
+			gs.reportApproach(boats)
+			return
+		}
 		gs.setNotice(why + ".")
 		return
 	}

@@ -2,7 +2,7 @@
 
 ## Combat at Coral Gate
 
-**[Round 5](#combat-round-5) adds time to learn before battle.** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. Both judges previously approved the combat in `16b8d3bd`.
+**[Round 6](#combat-round-6) answers early orders.** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. **P** pauses to review the objective and controls.
 
 | Combat round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -10,7 +10,8 @@
 | [2](#combat-round-2) | 7.5 | 7.5 | Reward dodging and leading shots. Correct the English outcome. |
 | [3](#combat-round-3) | 9 | 8.5 | Let the final hit play out, show repair costs and correct the lookout. |
 | [4](#combat-round-4) | 9.2 | 9 | Both approved. Playtest the English attack in the east by hand. |
-| [5](#combat-round-5) | Pending | Pending | Teach the controls and tactics before either landing starts. |
+| [5](#combat-round-5) | 9.4 | 8.8 | Keep the paused plan and answer orders before the ship reaches the quay. |
+| [6](#combat-round-6) | Pending | Pending | Check the opening, keyboard aim and the pause card. |
 
 ### Combat round 1
 
@@ -155,6 +156,27 @@ The captain reported that pressing Q twice failed and that reading the instructi
 | ![The French plan for the eastern shore shows the right boat arriving first.](siege-council/combat-5-plan-east.webp) | ![Cover the English after the breach with a French escort on patrol.](siege-council/combat-5-plan-cover.webp) |
 
 **Keyboard replay.** A temporary test supplied key events to the desktop game loop with simulated focus. Two distinct Q presses worked on the old build in this replay, so the exact keyboard failure remains unconfirmed. On the revised build the first Q opened the chart, the second left it paused, and the sloop stayed at its starting point with all 216 rounds. I backed out, inspected the other side, then returned to the French plan. Enter started sailing. The next Q spent three rounds and P paused the fight. Separate campaign tests exercise the clickable controls, backing out, stray input and both waves under either flag.
+
+**Astra · 9.4/10.** Repeated Q, double clicks, Space and clicking a firing arc left the preview frozen. Cancelling preserved the captain’s standing. After starting, a shot spent three rounds and withdrawal applied the six-point standing loss once. Astra asked for clearer keyboard aiming instructions.
+
+**Opus · 8.8/10.** Our first replay only tried Q at the quay. Opus tried it before sailing and saw no response. The opening speech hid the range report. Opus also measured how much it costs to spend ten seconds reading once the fight begins. In 300 scripted trials per condition, the mouse pilot covered both eastern English boats in 93% of runs when ready at the start and 8% after the delay. The pilot started with full hull and no breach. These are simulated outcomes, not human win rates.
+
+### Combat round 6
+
+**From the opening frame.** I reproduced the silent Q at 3.6 tiles and the silent E at 3.5 tiles. The ship needs to get within three tiles. The crew now names the distant target and tells you to press Space to sail. The reply stays on screen while the game is paused. Once under way, the lookout tells you when to try the order again. You can approach without committing to a side.
+
+| Before | After |
+| --- | --- |
+| ![Pressing Q twice left the opening speech unchanged.](siege-council/combat-5-early.webp) | ![The lookout explains how to reach the boats.](siege-council/combat-6-early.webp) |
+| ![Pressing E before sailing names the French guns.](siege-council/combat-6-early-guns.webp) | ![When sailing, Q tells us to wait for the lookout.](siege-council/combat-6-approach.webp) |
+
+**At the guns.** The green ring shows when you can aim with a click. For keyboard fire, line up the dots with the white lead mark or the gun. P recalls the objective, aiming instructions, sail controls and how to dodge. Returning focus to the game during the final burst lets the animation finish.
+
+| Defend the French | Cover the English |
+| --- | --- |
+| ![The captain can line up the dots with the white mark.](siege-council/combat-6-confirm.webp) | ![Line up the dots with the French battery.](siege-council/combat-6-rescue.webp) |
+
+![The paused fight recalls the objective and controls.](siege-council/combat-6-pause.webp)
 
 ## Earlier reviews
 

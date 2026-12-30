@@ -8,7 +8,7 @@ The trial opens on 1 March with sails set and the helmsman ready to sail to Cora
 
 You can take the wheel by turning or changing sail. **3** furls the sails, **W** raises them and **N** puts the helmsman back on the marked course. After the first landing, **Sail east (J)** takes you around the pier from the west quay. It leaves any route you plotted yourself alone. Close and relaunch for a fresh attempt. Trial saves disappear on exit.
 
-**Study the plan first.** Once in range, press **Q** or **E** once, or click the side you want to help. The harbour stays paused while you find the first target, study the guns and read the cost of joining. **Esc** returns to the paused map without committing. **Enter** or **Start battle** starts the action. The second landing has its own briefing.
+**Study the plan first.** Once in range, press **Q** or **E** once, or click the side you want to help. An early order tells you how to get closer. The fixed guns can come into reach before the moving boats. The harbour stays paused while you find the first target, study the guns and read the cost of joining. **Esc** returns to the paused map without committing. **Enter** or **Start battle** starts the action. The second landing has its own briefing.
 
 - **Defend the French.** Choose **Q** or click the boats. Hit a launch to break her oars, then hit her again to sink her. Each has a separate route and time to shore. If one slips through, dock at the west quay and sell two crates to stop the other half of the landing party.
 - **Support the English.** Choose **E** or click the French battery. Break each gun emplacement with two hits before the boat on that side lands. After the west fight the French remount their guns in the east.

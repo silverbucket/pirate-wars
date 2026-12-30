@@ -152,7 +152,7 @@ func (gs *GameState) readLanding() {
 
 func (gs *GameState) stepLanding(o rules.LandingOrder) {
 	h := gs.harbourFight
-	if h.briefing || h.paused {
+	if h.briefing {
 		return
 	}
 	rounds, shell := h.Rounds, h.Shell
