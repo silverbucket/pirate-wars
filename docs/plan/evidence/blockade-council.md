@@ -2,6 +2,8 @@
 
 **[First tactical playtest](#first-tactical-playtest)** · Run `make play-escort`. The new approach puts the brig downwind and keeps the guns in range through the seizure.
 
+[The search and the statement](#the-search-and-the-statement) · How surrendering cargo on the voyage map can help Cordelia reach the quay and give evidence.
+
 **[Escort council](#escort-council)** · Astra and Opus both scored [round 3](#escort-round-3) 9/10. The first live playtest exposed a problem the scripted runs missed. Those scores apply to the earlier build.
 
 **[Second human playtest](#second-human-playtest)** · Why would the brig leave Cordelia? Compare its choice when only your cargo changes. Run `make play-flank` to try the wider approach.
@@ -735,3 +737,21 @@ The owner lost every run. Steering towards the brig seemed impossible, and even 
 **What to watch next.** A well-placed broadside can now be enough. In the illustrated run the sloop continued straight onto the shore while Cordelia finished the crossing. The captain can turn away, shorten sail or choose faster time. Check whether a player can see the moment the diversion works and whether the rest of the passage holds their interest.
 
 **Verification.** All 53 focused tests passed. The desktop replay captured 14 frames with the new wind and both approaches. `make` and `make test` passed with 1,056 tests passing and 13 skipped. The [replay test](../../../internal/game/escort_test.go) checks the brig’s target and the cleared seizure on the first step after firing, then checks the transfer at the quay.
+
+### The search and the statement
+
+The newer patrol rules broke the voyage that earns Cordelia’s statement. When both ships were equally close, the brig abandoned the captain’s confirmed offer of three crates to chase Cordelia’s thirteen. The player had already struck sail and was waiting for the search.
+
+**Try the crossing.** Run `go run . -trial docs/plan/evidence/wp-8-runner.sav`. Press **Space** and wait for the brig to turn towards you. Offer your cargo with **3**, then confirm with **Space**. Resume at the inspection and watch Cordelia reach the quay. Compare sailing straight on without making an offer. In that run the brig takes Cordelia’s shipment.
+
+| Offer your cargo | Clear the way |
+| --- | --- |
+| ![The captain can offer three crates or cancel before surrendering.](blockade/testimony-offer.webp) | ![The brig heads home with three crates. Cordelia still carries all thirteen.](blockade/testimony-receipt.webp) |
+
+Inside the patrol area, the brig now accepts a surrender when it has already turned towards the captain and the merchant is no closer. A merchant already alongside the brig still takes priority. The crew must reach the captain’s ship to take the cargo. A search can earn a receipt. Cordelia can offer a statement only after unloading.
+
+**Check the evidence.** The [diplomacy replay](career-diplomacy.md#cordelias-statement) runs the crossing before the May talks. The rebuilt [trial](cf-4-witness.sav) starts at Port Indigo. Press **G** to see the log, then close it and press **Enter** and **F** to see both offers at the Port Office. The standalone `make play-escort` battle still uses a disposable trial.
+
+![The captain’s log shows the surrender, receipt, successful delivery and statement.](cf-4-witness-log.webp)
+
+**Integration checks.** All 88 focused tests passed, including the original merchant testimony replay and both tactical approaches. `make` and `make test` passed with 1,082 tests passing and 15 skipped. A 1280 × 800 capture showed the full delivery entry and both choices at the Port Office. Comparing the rebuilt voyage with the previous trial found only two changed log messages in the voyage data.

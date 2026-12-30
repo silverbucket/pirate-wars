@@ -296,7 +296,7 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 	}
 	msg := fmt.Sprintf("%s got through. %s received %d crates of %s.", firstName(r.GetName()), p.GetName(), call.Unloaded, gs.navy.Line.Good)
 	if gs.navy.Line.Yielded {
-		msg = fmt.Sprintf("You gave up %d crates to end the patrol. %s delivered %d crates of %s to %s. The port is open to other ships.", gs.navy.Line.Seized, firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
+		msg = fmt.Sprintf("You gave up %s. %s landed %s of %s at %s. The port is open.", crates(gs.navy.Line.Seized), firstName(r.GetName()), crates(call.Unloaded), call.Good, p.GetName())
 	} else if gs.navy.Line.Torn > 0 {
 		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %d crates to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
 	} else if gs.onStation(p) && (gs.navy.Line.CoveredRunner || gs.navy.Line.DrewOff) {
@@ -446,7 +446,10 @@ func (gs *GameState) preferRunner(p *town.Town) bool {
 	if other == 1 || !gs.openWater(guard, gs.player.GetPos()) {
 		return true
 	}
-	if ours == 1 {
+	// A captain who struck sail after the brig turned has offered
+	// the cargo. Take the surrender if the merchant is no closer.
+	offered := !out && gs.navy.Line.Inbound && gs.player.GetSail() == sailing.SailFurled
+	if ours == 1 || offered && ours <= other {
 		return false
 	}
 	if out && (ours > 3 || other < ours) {
@@ -577,7 +580,7 @@ func (gs *GameState) takeLineCargo(cargo int, inspected bool) {
 	msg := fmt.Sprintf("%s The %s took %s of %s. The channel is open.", cause, n.flag, crates(l.Seized), l.Good)
 	if l.Yielded {
 		r := gs.lineRunner()
-		msg = fmt.Sprintf("The %s took your %s and left. %s still has %s. Resume to watch her sail into port.", n.flag, crates(l.Seized), firstName(r.GetName()), crates(r.TraderAmount()))
+		msg = fmt.Sprintf("The %s took your %s. %s still has %s aboard.", n.flag, crates(l.Seized), firstName(r.GetName()), crates(r.TraderAmount()))
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	if inspected {
