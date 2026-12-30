@@ -255,7 +255,14 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if gs.siege.Deadline-gs.clock.CurrentTick() <= 3*economy.TicksPerDay {
 			ink = colorWarn
 		}
-		drawTextCentered(dst, gs.towns.GetByID(gs.siege.Port).GetName()+" · "+gs.siegeTimeLeft(), cx, 380, gfx.FaceSmall(), ink)
+		label := gs.towns.GetByID(gs.siege.Port).GetName() + " · " + gs.siegeTimeLeft()
+		if gs.assaultUnderway() {
+			label = "Siege of Coral Gate"
+			if side := gs.siege.Assault.Side; side != "" {
+				label = "Fighting for the " + side
+			}
+		}
+		drawTextCentered(dst, label, cx, 380, gfx.FaceSmall(), ink)
 	} else {
 		ornament(dst, cx, 389, 98)
 	}

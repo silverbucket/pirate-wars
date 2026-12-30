@@ -16,7 +16,7 @@ func (gs *GameState) togglePause() {
 		gs.lineReport = 0
 		gs.notice = notice{}
 	}
-	if gs.siegeDispatch() {
+	if gs.siegeDispatch() || gs.assaultUnderway() && gs.paused && gs.notice.text == gs.heldNotice {
 		gs.notice = notice{}
 	}
 	gs.paused = !gs.paused

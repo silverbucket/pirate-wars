@@ -64,6 +64,10 @@ play-runner:
 play-patrol:
 	go run . -trial docs/plan/evidence/wp-8-patrol.sav
 
+.PHONY: play-campaign
+play-campaign:
+	go run . -trial docs/plan/evidence/coral-campaign.sav
+
 .PHONY: play-blockade
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav

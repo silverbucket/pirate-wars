@@ -13,6 +13,7 @@ import (
 func (gs *GameState) chooseGoods(i int) {
 	if i != gs.merchantSel {
 		gs.merchantQty = 1
+		gs.confirmDelivery = 0
 	}
 	gs.merchantSel = i
 }
@@ -66,6 +67,19 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 		return fmt.Sprintf("We can feed %s for %s.", countHands(gs.galleyHands()), economy.CountMonths(now))
 	}
 	if g == economy.GoodAmmunition && gs.siege.Port == t.GetID() && gs.siegePending() {
+		if gs.assaultUnderway() {
+			if gs.clock.CurrentTick() < firstLanding {
+				if t.Market().Stock(g) >= 3 {
+					return "The west magazine is full. Bring more for the east."
+				}
+				need := gs.siege.Assault.needed(0) - t.Market().Stock(g)
+				if need <= 0 {
+					return "The wall is safe. Save your powder for the east."
+				}
+				return fmt.Sprintf("The west wall needs %s to gain four days.", crates(need))
+			}
+			return gs.assaultReport()
+		}
 		return "The fort needs powder, Captain. Sell our ammunition here."
 	}
 	if gs.hold.Cargo.Fits(g) == 0 && sell > 0 {
@@ -198,6 +212,20 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		icon, who = portraitIcon+menuIcon(gs.face(voice.Home+1)), firstName(voice.Name)
 	}
 	comment := gs.marketWord(t, good, buy, sell)
+	if gs.siegeDelivery(m, good) && gs.clock.CurrentTick() < firstLanding && gs.siege.Assault.Side == "French" && sell > 0 {
+		detail = "These crates stay west. Holding the wall earns +3. Fewer crates buy one day each."
+	}
+	if sell > 0 && gs.siegeDelivery(m, good) && gs.siege.Assault.Side == "" {
+		landings := "These crates stay west. Three earn +3. Fewer buy a day each."
+		if gs.clock.CurrentTick() >= firstLanding {
+			landings = "Earn +3 if your powder saves the fort."
+		}
+		detail = fmt.Sprintf("Selling arms commits you to the French. English standing −%d. %s", min(reliefStanding, gs.standing("English").Score+100), landings)
+		if gs.confirmDelivery == sell {
+			sellLabel = fmt.Sprintf("Confirm %d · +%dg (V)", sell, net)
+			comment = "Stand with the French? Confirm or press Esc."
+		}
+	}
 	n := gs.tradeBatchSize()
 	limit := gs.orderLimit()
 	if n < 0 || n > limit {

@@ -282,6 +282,10 @@ func (gs *GameState) playSound(tps int, focused bool) {
 	if gs.paused && ViewType == world.ViewTypeMainMap && !gs.siegeDispatch() || d != nil && d.paused || gs.brawl != nil && gs.brawl.paused {
 		music *= 0.4
 	}
+	if gs.shoreBoom {
+		s.play("cannon-round", .8, effects)
+		gs.shoreBoom = false
+	}
 	if d != nil {
 		for ; d.heard < len(d.reports); d.heard++ {
 			m := d.reports[d.heard]
