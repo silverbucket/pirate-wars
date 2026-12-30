@@ -15,6 +15,19 @@ type audienceSpeech struct {
 	icon                 menuIcon
 }
 
+// Match the demand rules for the lead lot, but look for evidence
+// anywhere in the shipment the captain can choose from.
+func (gs *GameState) commissionTarget(flag string) *npc.Npc {
+	n := gs.hailTarget()
+	if n == nil || n.GetFlag() != rivalFlag(flag) || n.Response() != npc.NoDemand || n.TraderAmount() < 2 {
+		return nil
+	}
+	if flag == "English" && n.Manifest()[economy.GoodPowder] == 0 {
+		return nil
+	}
+	return n
+}
+
 func (gs *GameState) audienceSpeech() audienceSpeech {
 	flag := gs.dockTown.GetFlag()
 	war := gs.WarState(flag)
@@ -62,10 +75,13 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 		if flag == "English" {
 			target = "a French trader carrying powder"
 		}
-		if n := gs.hailTarget(); n != nil && n.GetFlag() == war.Rival && n.Response() == npc.NoDemand && n.TraderAmount() >= 2 && (flag != "English" || n.TraderGood() == economy.GoodPowder) {
+		if n := gs.commissionTarget(flag); n != nil {
 			target = n.GetName() + ", alongside you"
 		}
 		words := fmt.Sprintf("My seal is on letter #%d. Hail %s. One demand spends the letter, even if the captain refuses. Start a battle and you still risk infamy.", gs.papers.Serial, target)
+		if flag == "English" {
+			return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice), hail (H) and demand cargo (D). Take one crate of ammunition (C) as proof. Dock at an English port before talks for +10 standing.", letterIcon}
+		}
 		return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice). Sail alongside, hail (H) and demand cargo (D). If they yield, take cargo (C). Dock under the " + flag + " flag to file proof for +10 standing.", letterIcon}
 	}
 	if gs.bounty.Ship != "" && !gs.bounty.Won && gs.bounty.Port == gs.dockTown.GetID() {
@@ -75,7 +91,7 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	switch flag {
 	case "English":
 		words := "France wants relief ships to reach " + gs.reliefQuay() + " without a search. Cloth, they say. I’d wager my wig there’s gunpowder aboard."
-		if n := gs.hailTarget(); n != nil && n.GetFlag() == "French" && n.Response() == npc.NoDemand && n.TraderAmount() >= 2 && n.TraderGood() == economy.GoodPowder {
+		if n := gs.commissionTarget(flag); n != nil {
 			words += " Look alongside. " + n.GetName() + " is carrying it under French colours."
 		}
 		return audienceSpeech{"Powder in the hold", words, "Sign a letter, seize French powder and dock at an English port before talks. England wins the right to search ships. Its navy will defend you from pirates during the truce.", powderIcon}

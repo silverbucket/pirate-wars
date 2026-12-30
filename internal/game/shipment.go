@@ -117,6 +117,16 @@ func (gs *GameState) lootReceipt(n *npc.Npc) scenePage {
 	if gs.scene.Order.Seal {
 		lines = append(lines, gs.parcelTerms(gs.hold.Cargo.Parcel))
 	}
+	if r := gs.receiptFor(n); r != nil && r.Taken {
+		line := r.returnOrder()
+		f := gs.diplomacy.Channel
+		if r.Issuer == "English" && f.acceptsEvidence(*r) {
+			line += " Arrive before " + monthStart(f.Next).Full() + " and the governor can use the powder as proof."
+		} else if r.Issuer == "English" && !f.Truce && !f.Proof && n.Manifest()[economy.GoodPowder] > 0 && gs.scene.totalOrder().Goods[economy.GoodPowder] == 0 {
+			line += " You left the powder with " + n.GetName() + ". England still needs proof."
+		}
+		lines = append(lines, line)
+	}
 	return scenePage{art: wheelAndSail, kicker: gs.sceneMoment("aboard"), title: "The last boat comes back", lines: lines}
 }
 
@@ -207,7 +217,7 @@ func (gs *GameState) manifestPage(n *npc.Npc) scenePage {
 func (gs *GameState) collectManifest() {
 	n := gs.hailedTrader()
 	if gs.moveCargo(n) {
-		gs.finishClaim(n)
+		gs.finishClaim(n, gs.scene.totalOrder().Goods[economy.GoodPowder] > 0)
 	}
 }
 

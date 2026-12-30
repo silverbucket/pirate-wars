@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 )
 
@@ -33,24 +34,45 @@ func (gs *GameState) issueLetter(flag string) {
 }
 
 func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
+	// A sloop has already taken its share from the lead lot. For a
+	// surrender, reserve the current campaign until the captain chooses.
+	powder := n.Manifest()[economy.GoodPowder] > 0
+	if taken {
+		powder = n.TraderGood() == economy.GoodPowder
+	}
 	gs.papers.Receipts = append(gs.papers.Receipts, prizeReceipt{
-		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, n.TraderGood())})
+		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder)})
 }
 
 // lawfulPrize reports whether a letter of marque covers what you take from
 // this ship. Anything else you take from a merchant is stolen.
 func (gs *GameState) lawfulPrize(n *npc.Npc) bool {
-	return slices.ContainsFunc(gs.papers.Receipts, func(r prizeReceipt) bool { return r.Ship == n.GetID() && r.Shipment == n.Shipment() })
+	return gs.receiptFor(n) != nil
 }
 
-func (gs *GameState) confirmPrize(n *npc.Npc) {
+func (gs *GameState) receiptFor(n *npc.Npc) *prizeReceipt {
 	for i, r := range gs.papers.Receipts {
-		if !r.Taken && r.Ship == n.GetID() && r.Shipment == n.Shipment() {
-			gs.papers.Receipts[i].Taken = true
-			gs.setNotice("Prize proof · Return to a " + r.Issuer + " port for +10 standing")
-			return
+		if r.Ship == n.GetID() && r.Shipment == n.Shipment() {
+			return &gs.papers.Receipts[i]
 		}
 	}
+	return nil
+}
+
+func (gs *GameState) confirmPrize(n *npc.Npc, tookPowder bool) {
+	if r := gs.receiptFor(n); r != nil && !r.Taken {
+		r.Taken = true
+		if r.Issuer == "English" && !tookPowder {
+			r.Campaign = 0
+		}
+		if gs.scene.Kind != tollScene {
+			gs.setNotice(r.returnOrder())
+		}
+	}
+}
+
+func (r prizeReceipt) returnOrder() string {
+	return "Dock under the " + r.Issuer + " flag to earn +10 standing."
 }
 
 func (r prizeReceipt) pending(gs *GameState) bool {

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/world"
@@ -316,8 +317,14 @@ func (gs *GameState) drawTransfer(dst *ebiten.Image, p scenePage) {
 			}
 		}
 		drawTextFace(dst, msg, 120, 694, gfx.FaceHeading(), colorText)
-		if !gs.lawfulPrize(n) {
+		if r := gs.receiptFor(n); r == nil {
 			drawTextFace(dst, stolenWarning, 120, 721, gfx.FaceMedium(), colorWarn)
+		} else if f := gs.diplomacy.Channel; r.Issuer == "English" && f.acceptsEvidence(*r) {
+			hint := "Take a crate of ammunition. England needs the powder as proof."
+			if s.TakeHull || s.totalOrder().Goods[economy.GoodPowder] > 0 {
+				hint = "Dock at an English port before " + monthStart(f.Next).Full() + " to show them the powder."
+			}
+			drawTextFace(dst, hint, 120, 721, gfx.FaceMedium(), menuGold)
 		}
 	} else if _, _, spare := spareMove(left, right); spare == 0 {
 		msg := "Confirm to move crew and cargo."
