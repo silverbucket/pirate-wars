@@ -71,6 +71,10 @@ play-settlement:
 play-restoration:
 	go run . -trial docs/plan/evidence/cf-8-restoration.sav
 
+.PHONY: play-campaign
+play-campaign:
+	go run . -trial docs/plan/evidence/coral-campaign.sav
+
 .PHONY: play-blockade
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav

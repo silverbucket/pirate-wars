@@ -67,6 +67,7 @@ func (gs *GameState) plainHold() int {
 // already aboard stay.
 func (gs *GameState) stowHold() {
 	gs.company.hull = gs.flagship.Hull
+	gs.hold.Cargo.OpenCrate = gs.flagship.OpenRounds > 0
 	gs.hold.Cargo.SetCapacity(gs.plainHold() + gs.flagship.Fittings.Special.Space())
 }
 
@@ -105,7 +106,7 @@ func (gs *GameState) prizeSpeed(p *prizeShip) float64 {
 	whole := p.Vessel
 	whole.H, whole.S = 100, 100
 	speed := whole.BaseSpeed(gs.sailingCfg.HullSpeed, gs.economyCfg.SailUpgradeHullBonus) * gs.prizePace(p)
-	if p.Cargo.Used()+p.Parcel.Space() > p.Vessel.Specs().Hold { // Only racks can carry this much.
+	if p.Cargo.Used()+p.Parcel.Space()+p.Vessel.AmmoSpace() > p.Vessel.Specs().Hold { // Only racks can carry this much.
 		speed *= ship.RackedSpeed
 	}
 	return speed
@@ -579,9 +580,9 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 	if gs.giveGoodsReason(p) != "" {
 		return
 	}
-	gs.hold.Cargo.Parcel.MoveTo(&p.Parcel, p.hold()-p.Cargo.Used())
+	gs.hold.Cargo.Parcel.MoveTo(&p.Parcel, p.hold()-p.Vessel.AmmoSpace()-p.Cargo.Used())
 	for _, g := range economy.AllGoods {
-		n, hot := gs.hold.Cargo.Unload(g, p.Cargo.Fits(g, p.hold()-p.Parcel.Space()))
+		n, hot := gs.hold.Cargo.Unload(g, p.Cargo.Fits(g, p.hold()-p.Vessel.AmmoSpace()-p.Parcel.Space()))
 		p.Cargo[g] += n
 		p.Stolen[g] += hot
 	}

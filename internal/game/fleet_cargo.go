@@ -46,7 +46,7 @@ func (h *fleetHold) projected() (economy.Manifest, int) {
 	for g, n := range h.order.Goods {
 		m[g] += n
 	}
-	room := h.hold.Capacity() - h.hold.Parcel.Space()
+	room := h.hold.Capacity() - h.hold.Reserved()
 	if h.order.Seal {
 		room--
 	}
@@ -77,6 +77,7 @@ func (f cargoFleet) get(id string) *fleetHold {
 func (p *prizeShip) cargoView() *fleetHold {
 	c := economy.NewCargoHold(p.hold())
 	c.Parcel = p.Parcel
+	c.OpenCrate = p.Vessel.OpenRounds > 0
 	for _, g := range economy.AllGoods {
 		c.Set(g, p.Cargo[g])
 		c.SetStolen(g, p.Stolen[g])

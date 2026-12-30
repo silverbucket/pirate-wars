@@ -2,10 +2,11 @@ package economy
 
 // CargoHold tracks goods with a fixed capacity.
 type CargoHold struct {
-	capacity int
-	Parcel   Parcel
-	items    Manifest
-	stolen   Manifest // How many of those you robbed somebody of.
+	capacity  int
+	OpenCrate bool // Reserved by the guns. Only sealed goods can change hands.
+	Parcel    Parcel
+	items     Manifest
+	stolen    Manifest // How many of those you robbed somebody of.
 }
 
 func NewCargoHold(capacity int) CargoHold {
@@ -20,10 +21,20 @@ func (c *CargoHold) Capacity() int {
 func (c *CargoHold) SetCapacity(n int) { c.capacity = n }
 
 // Total counts pieces for tolls, sales and crew shares. Used measures space.
-func (c CargoHold) Total() int         { return c.items.Total() + c.Parcel.Space() }
-func (c CargoHold) Used() int          { return c.items.Used() + c.Parcel.Space() }
+func (c CargoHold) Total() int { return c.items.Total() + c.Parcel.Space() }
+func (c CargoHold) Used() int  { return c.items.Used() + c.Reserved() }
+
+// Reserved counts occupied spaces outside the manifest.
+func (c CargoHold) Reserved() int {
+	n := c.Parcel.Space()
+	if c.OpenCrate {
+		n++
+	}
+	return n
+}
+
 func (c CargoHold) Manifest() Manifest { return c.items }
-func (c CargoHold) Fits(g Good) int    { return c.items.Fits(g, c.capacity-c.Parcel.Space()) }
+func (c CargoHold) Fits(g Good) int    { return c.items.Fits(g, c.capacity-c.Reserved()) }
 
 // FreeSpace is the displayed headroom. Always use Fits for a particular good.
 func (c CargoHold) FreeSpace() int { return max(0, c.capacity-c.Used()) }
@@ -160,5 +171,5 @@ func itoa(n int) string {
 
 // Pack previews the units that would fit in this hold, in manifest order.
 func (c CargoHold) Pack(from Manifest) Manifest {
-	return c.items.Pack(from, c.capacity-c.Parcel.Space())
+	return c.items.Pack(from, c.capacity-c.Reserved())
 }

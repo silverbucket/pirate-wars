@@ -6,13 +6,10 @@ import (
 	"testing"
 
 	"pirate-wars/internal/common"
-	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
-	"pirate-wars/internal/window"
 	"pirate-wars/internal/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"go.uber.org/zap"
 )
 
 // sailingRing is the octant order, clockwise = starboard.
@@ -262,11 +259,8 @@ func TestCancelQuitReturnsToTheScreenItWasRaisedFrom(t *testing.T) {
 // silence, which leaves the player unable to tell a broken key from an unmet
 // condition.
 func TestExamineWithNothingInSightSaysSo(t *testing.T) {
-	gs := initGameState(zap.NewNop().Sugar())
-	gs.npcs = npc.TestNpcsWith()
+	gs := testChart(t, "P")
 	ViewType = world.ViewTypeMainMap
-
-	gs.player.SetPos(emptyOceanAwayFromTowns(gs))
 	gs.handleKeyPress("X")
 
 	if ViewType == world.ViewTypeExamine {
@@ -275,19 +269,6 @@ func TestExamineWithNothingInSightSaysSo(t *testing.T) {
 	if got := gs.activeNotice(); !strings.Contains(got, "Nothing within 8 tiles") {
 		t.Fatalf("examine with nothing in sight should say so, got %q", got)
 	}
-}
-
-// emptyOceanAwayFromTowns finds navigable water with no town in view.
-func emptyOceanAwayFromTowns(gs *GameState) common.Coordinates {
-	for x := 1; x < 200; x++ {
-		for y := 1; y < 200; y++ {
-			c := common.Coordinates{X: x, Y: y}
-			if gs.world.IsPassableByBoat(c) && len(gs.towns.GetVisible(window.Around(c, nakedEye))) == 0 {
-				return c
-			}
-		}
-	}
-	return gs.player.GetPos()
 }
 
 // TestSailPresetsStillJump keeps the cheap 1/2/3 shortcuts working.

@@ -63,7 +63,7 @@ func TestRescueAfterBattle(t *testing.T) {
 	finishPassage(t, gs, 8)
 	again := atTitle(t, gs.saves.dir, 1)
 	press(again, "Enter")
-	if again.company.Captain != captain || again.debt.Owed != 60 || again.banked != 180 || !again.wreckage.Present || again.flagship.H != 60 || again.fighting() {
+	if again.roundsAboard() != 36 || again.company.Captain != captain || again.debt.Owed != 60 || again.banked != 180 || !again.wreckage.Present || again.flagship.H != 60 || again.fighting() {
 		t.Fatal("rescue failed to persist")
 	}
 }
@@ -137,7 +137,7 @@ func TestRansomAndSurvivors(t *testing.T) {
 	checkChoiceLayout(t, gs, gs.rescueScreen())
 	press(gs, "B", "B")
 	finishPassage(t, gs, 4)
-	if gs.banked != 104 || gs.hold.Gold != 0 || gs.company.Captain != captain || len(gs.company.Officers) != officers || gs.company.Profile.Mortal || gs.company.Capstan || gs.wreckage.Present {
+	if gs.roundsAboard() != 36 || gs.banked != 104 || gs.hold.Gold != 0 || gs.company.Captain != captain || len(gs.company.Officers) != officers || gs.company.Profile.Mortal || gs.company.Capstan || gs.wreckage.Present {
 		t.Fatalf("incorrect ransom or survival after surrender: %dg", gs.banked)
 	}
 	if _, err := gs.snapshot().restore(gs.logger); err != nil {

@@ -336,6 +336,11 @@ func (m *GameState) handleKeyPress(name string) {
 
 func (m *GameState) handleSubpageKey(name string) bool {
 	switch ViewType {
+	case world.ViewTypeMainMap:
+		if m.assaultUnderway() && (name == "Q" || name == "E") {
+			m.fireOnShore(name == "Q")
+			return true
+		}
 	case world.ViewTypeMiniMap:
 		return m.chartKey(name)
 	case world.ViewTypeDock:

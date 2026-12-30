@@ -75,7 +75,10 @@ func (gs *GameState) bountyRow() overlayRow {
 	home := gs.towns.GetByID(b.Port).GetName()
 	row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, gs.postedCaptain(b))
 	if b.Won {
-		row.subtext = "You took the prize. Dock at " + home + " to be paid."
+		row.subtext = gs.bountyDirections()
+		if gs.visitingSpanishCourt() && gs.diplomacy.Passage.Roll == "" {
+			row.buttons = gs.courtRoute()
+		}
 	} else {
 		row.subtext = "Act before arrival at " + home + " or a truce. Without a letter you risk infamy."
 		row.buttons = []overlayAction{{label: abandonReply, style: btnGhost, do: gs.bountyAction}}
@@ -154,14 +157,24 @@ func (gs *GameState) postedCaptain(b bounty) string {
 }
 
 func (gs *GameState) collectBounty() {
-	if !gs.bounty.Won || gs.dockTown.GetID() != gs.bounty.Port {
+	if !gs.bounty.Won {
+		return
+	}
+	away := gs.dockTown.GetID() != gs.bounty.Port
+	if away && (!gs.visitingSpanishCourt() || gs.portScore(gs.dockTown) < protectorStanding) {
 		return
 	}
 	name := gs.postedCaptain(gs.bounty)
 	paid := gs.creditSale(bountyPay)
-	gs.bounty = bounty{}
 	msg := fmt.Sprintf("Bounty paid · %s · +%dg", name, paid)
-	gs.record(logEntry{Event: logEvent("Bounty paid · " + name), Gold: paid})
+	event := "Bounty paid · " + name
+	if away {
+		event = fmt.Sprintf("Spain honoured the bounty from %s on %s.", gs.towns.GetByID(gs.bounty.Port).GetName(), name)
+		msg = fmt.Sprintf("As Spain’s ally, you collected %d gold here for taking %s’s cargo.", paid, name)
+	}
+	gs.record(logEntry{Event: logEvent(event), Gold: paid, PortID: gs.dockTown.GetID()})
+	gs.clearBountyMark()
+	gs.bounty = bounty{}
 	gs.setNotice(msg)
 }
 

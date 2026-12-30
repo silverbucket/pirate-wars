@@ -405,8 +405,8 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	if short := p.watch() - p.Hands; short > 0 {
 		prizeDuty = fmt.Sprintf("She needs %d more hands to work all sails.", short)
 	}
-	drawMooring(water, yourCard, yours, gs.flagship, duties, colorGood)
-	drawMooring(water, herCard, "Prize · "+p.Name, p.Vessel, prizeDuty, menuGold)
+	drawMooring(water, yourCard, yours, gs.flagship, gs.roundsAboard(), duties, colorGood)
+	drawMooring(water, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, menuGold)
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
 		if atYard {
@@ -436,18 +436,18 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	food := fmt.Sprintf("Stores feed %s for %s. Pay %dg on %s.", countHands(gs.galleyHands()), foodDays(gs.mealsLeft()), pay, careerDate(payday).Short())
 	drawTextFace(dst, food, 170, 33, gfx.FaceMedium(), menuGold)
 	gs.drawShipCard(dst, yourCard, shipCard{vessel: gs.flagship, hands: c.aboardHands(), fit: c.readyHands(),
-		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.firstReload(gs.flagship.Hull)})
+		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.commandGuns(gs.flagship, gs.roundsAboard())})
 	bill := ""
 	if p.Bill > 0 {
 		bill = fmt.Sprintf("Repairs cost %d gold.", p.Bill)
 	}
 	gs.drawShipCard(dst, herCard, shipCard{vessel: p.Vessel, hands: p.Hands, fit: p.Hands,
-		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space(), hold: p.hold(), speed: gs.prizePace(p), guns: bill})
+		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space() + p.Vessel.AmmoSpace(), hold: p.hold(), speed: gs.prizePace(p), guns: bill})
 
 	line, ink := gs.shipsLine(p), color.Color(menuGold)
 	if atYard {
 		watch, _ := gs.commandWatch(p)
-		line = "Your crew will follow you aboard " + p.Name + " if you take command. " + watch + " " + gs.firstReload(p.Vessel.Hull)
+		line = "Your crew will follow you aboard " + p.Name + " if you take command. " + watch + " " + gs.commandGuns(p.Vessel, p.roundsAboard())
 	}
 	if v.receipt != "" {
 		line, ink = v.receipt, colorGood
@@ -553,7 +553,7 @@ func (gs *GameState) drawCommandPreview(dst *ebiten.Image, p *prizeShip) {
 	drawTextCentered(dst, fmt.Sprintf("You get %d spaces. Each ship keeps her cargo.", p.hold()), x, 120, gfx.FaceMedium(), colorText)
 	watch, ink := gs.commandWatch(p)
 	drawTextCentered(dst, watch, x, 146, gfx.FaceMedium(), ink)
-	drawTextCentered(dst, gs.firstReload(p.Vessel.Hull), x, 172, gfx.FaceMedium(), colorText)
+	drawTextCentered(dst, gs.commandGuns(p.Vessel, p.roundsAboard()), x, 172, gfx.FaceMedium(), colorText)
 }
 
 func (gs *GameState) commandWatch(p *prizeShip) (string, color.Color) {
@@ -587,14 +587,18 @@ func (gs *GameState) commandWatch(p *prizeShip) (string, color.Color) {
 }
 
 // The two moorings line up with their cards even when both hulls look alike.
-func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel ship.Ship, role string, ink color.Color) {
+func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel ship.Ship, rounds int, role string, ink color.Color) {
 	specs := vessel.Specs()
-	name = fmt.Sprintf("%s   ·   %s   ·   %d guns", name, specs.Name, specs.Guns)
-	w := max(gfx.TextWidthFace(name, gfx.FaceTitle()), gfx.TextWidthFace(role, gfx.FaceMedium()))/2 + 20
+	name = fmt.Sprintf("%s  ·  %s  ·  %d guns  ·  %s", name, specs.Name, specs.Guns, counted(rounds, "round"))
+	face := gfx.FaceTitle()
+	if gfx.TextWidthFace(name, face) > card.Dx()-40 {
+		face = gfx.FaceHeading()
+	}
+	w := max(gfx.TextWidthFace(name, face), gfx.TextWidthFace(role, gfx.FaceMedium()))/2 + 20
 	x := card.Min.X + card.Dx()/2
 	r := image.Rect(x-w, 389, x+w, 454)
 	drawCard(dst, r, 8, nrgba(5, 23, 30, 230), colorBrassDim)
-	drawTextCentered(dst, name, x, r.Min.Y+6, gfx.FaceTitle(), ink)
+	drawTextCentered(dst, name, x, r.Min.Y+6, face, ink)
 	drawTextCentered(dst, role, x, r.Min.Y+37, gfx.FaceMedium(), colorText)
 }
 
@@ -602,6 +606,13 @@ func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel sh
 func (gs *GameState) ownPace() float64 {
 	c := &gs.company
 	return c.sailFactor(c.readyHands()) * float64(100-gs.flagship.Slowed()) / 100
+}
+
+func (gs *GameState) commandGuns(v ship.Ship, rounds int) string {
+	if warning := gs.gunWarning(v, rounds); warning != "" {
+		return warning
+	}
+	return gs.firstReload(v.Hull)
 }
 
 func (gs *GameState) firstReload(id ship.HullID) string {

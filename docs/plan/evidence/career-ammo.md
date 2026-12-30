@@ -1,6 +1,46 @@
 # CF-5 · The last broadside
 
-29 December 2026. **Playable in practice.** Each ship carries a single supply for round, chain and grape. [Voyage integration](#handoff-to-hold) awaits the cargo work.
+30 December 2026. **Playable in ordinary voyage battles and in practice.** One crate supplies 36 discharges across both batteries and all shot types. The gunner keeps the open crate aboard until the last round goes. It occupies one hold space, even with one round left. Only sealed crates can be sold, transferred or delivered.
+
+[Follow the design council votes and compare the screens across three rounds.](ammunition-council.md)
+
+## Try a voyage battle
+
+1. From the title press **B**, then **O**. You take command of a sloop alongside a merchant brig with an open crate aboard your sloop. Like a new captain, you have 36 rounds.
+2. Press **Space** and click **Starboard guns**. Three rounds leave the ship together. The counter shows 33 while they are still in flight.
+3. After about two thirds of a second, tap **A** three times and press **C** to put all hands on sail. In the desktop replay the ships lost touch after 34 seconds of battle time. The result showed 98 hull and 33 rounds left. Press **Enter** to return to sea.
+4. Visit the merchant and select **Ammunition**. The officer tells you how many rounds you can still fire after selling. Selling the last sealed crate with empty guns gives a warning. A gunner with two rounds can still fire two guns, board or run.
+
+![Three rounds spent on the way out of the bay](career-ammo-voyage-finish.webp)
+
+Replay the escape from the repository root with temporary saves.
+
+```sh
+GOMAXPROCS=2 GOFLAGS=-p=2 PLAY_DIR="$PWD/dist/ammo-voyage" \
+  PLAY="B O shot:open Space click:940,714 wait:40 shot:fired A A A C wait:1080 shot:finish Enter wait:25 shot:after" \
+  timeout 90 go test -count=1 -tags play -run TestPlay ./internal/game
+```
+
+## What came home
+
+- **At the quay.** I staged a return to Santa Luz with 33 rounds in the open crate and bought one more crate for 6g with **B**. The hold showed 2/20. Hailey said selling it would leave 33 rounds for 11 full broadsides. **V** sold the sealed crate for 5g and left the open one aboard.
+- **Taking command.** I staged the result of boarding the brig in the voyage opening. **4** took the ship. The sloop had two rounds. Lady Grace had 23 in her open crate and ten sealed crates in her shipment, giving 383 rounds once seized. **C** exchanged commands. Both ships kept their rounds and their occupied spaces. The port and capture pictures use staged starting conditions. The escape above ran from the title with ordinary controls.
+- **Two encounters.** The [voyage checks](../../../internal/game/battle_ammo_test.go) applied seven and five discharges to two ships carrying one crate each. After a reload and the two days of repairs, the same opponents entered the next fight with 29 and 31. The second scripted result left two and 23. Capturing the brig, swapping commands twice and firing the last two freed exactly one space on the sloop. Separate tests replayed the actual escape with both 36 and zero rounds, restarted a save with shot in flight, struck with shot in flight, opened a crate from the older Hold save and transferred a sealed crate into the last space on a prize.
+- **Patrol check.** With one crate per sloop, a new captain won four and lost 36 of the existing 40 simulated patrol fights. The empty captain tried to escape instead. These runs do not establish the right crate size for a frigate or the right price for a long voyage.
+
+![Hailey quotes the broadsides left after selling](career-ammo-voyage-merchant.webp)
+![The sloop has two rounds and Lady Grace carries the captured shipment](career-ammo-voyage-prize.webp)
+![Taking command keeps each magazine aboard its own ship](career-ammo-voyage-command.webp)
+
+## Voyage handoff
+
+- **Battle.** [Setup and settlement](../../../internal/game/battle.go) use the existing encounter check. [The gunner](../../../internal/game/battle_ammo.go) spends the open rounds first and removes newly opened crates with the existing stolen-first cargo rule. Only a finished battle debits the voyage. Loading a fight restarts its first moment. A duplicate result or a result from the previous encounter has no effect.
+- **Hold and saves.** The optional `ship.Ship.OpenRounds` travels with the vessel. The hold derives `OpenCrate` from it. `Used`, `Fits`, `Pack` and fleet transfers reserve its space. The manifest still counts sealed crates. No goods IDs, cargo migration, trade prices or crew costs changed. Older saves have zero open rounds and retain all sealed powder. Captains without any powder can board or escape until they resupply.
+- **Opponents.** Newly outfitted rivals have a single 36-round fighting crate. They leave commercial freight and plunder sealed. Merchants and pirates replenish on port calls without reducing town stock. Older rivals with no open crate sail unarmed until then. Patrols leave after their fight. The staged Coral Gate siege keeps its previous gunnery while the ultimatum is pending so the relief run and blockade still use powder for deliveries.
+- **Verification.** On macOS, run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 150 go test -count=1 -run 'TestAmmo|TestOldBattleSavesOpen|TestBattleSettlesOnce|TestPilotRescue|TestPatrolsUsuallyWin' ./internal/game ./internal/battle`, then `make` and `make test` with the same Go limits. These passed, as did `GOMAXPROCS=1 GOFLAGS=-p=2 timeout 240 make test-web`. The browser smoke test retained tick 12 across reload and restart. The specific ammunition checks ran in the desktop suite.
+- **Next playable step.** Compare an armed sloop and frigate over several passages with the same resupply budget. Check whether crews buy a reserve or sell every sealed crate. Hold can price partial resale if desired. The siege lane needs to decide when the gunner may open powder pledged to the fort before bringing the same rules to Coral Gate.
+
+## Practice trial · 29 December 2026
 
 **Scene and stop rule.** Start abreast of the practice brig. With five rounds, fire three guns and decide where to spend the last two. Compare an early shot with a close stern rake. Revise if either battery can spend those rounds again, changing shot costs ammunition, a miss is free, the opponent ignores empty stores, or a captain cannot see the last volley coming and still board or sail clear. Keep the voyage frozen and replay from the original setup.
 
@@ -46,10 +86,3 @@ Run `timeout 120 go test -count=1 -v -run 'TestAmmo|TestBattleSettlesOnce|TestOl
 | Trade broadsides | 26 / 33 | 21 / 29 | 12 / 24 | 27 / 28 | 0 of 4 | 2.36 |
 
 Crossing spent 60 rounds for 243.3 hull points across four fights. Trading broadsides spent 86 for 202.7. Neither side emptied a crate in this small sample. The five-round opening exposes the last decision quickly. These runs do not establish crate size, a price, or how often a captain wants to resupply.
-
-## Handoff to Hold
-
-- In `GameState.battleSetup`, pass each ship's **actual individual rounds**, including the remainder of an open crate, as `battle.Ship.Ammo = battle.Magazine{Limited: true, Rounds: n}`. Zero with the limit set means empty. The zero-value magazine preserves unlimited fire for existing setups. No voyage, save format, cargo, crew cost or blockade changes are part of this trial.
-- During the fight use `Fight.View(side).You.Ammo`. Both sides load independently against one ship's stock. Only a legal release spends rounds. The opponent's magazine is private. Red arcs estimate danger from observed firing times as before. An empty able captain with a strong party closes to board. A trader or an outmatched captain tries to escape.
-- After `Fight.Done()`, debit each ship's `Result.Ships[side].RoundsUsed` once inside the existing fighting and encounter checks in `GameState.settleBattle`, beside `KitsUsed` and before prize or loss handling. Do not debit from fire or impact events, from a preview, or on save. An unfinished fight restarts with its original stock. Existing voyage settlement tests exercise that guard for kits. An actual cargo debit still needs a Hold integration test.
-- **Next playable step.** Once Hold supports partial lots on both ships, take one crate into two voyage battles. Compare restarting during flight, reloading after settlement and taking a prize. Verify the same exact remainder on both ships each time, including the space occupied by an open crate.

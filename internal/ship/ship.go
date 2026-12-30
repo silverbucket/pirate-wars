@@ -29,14 +29,33 @@ type Fittings struct {
 	Special   Fitting `json:",omitempty"`
 }
 
+// RoundsPerCrate is the trial load shared by all three types of shot.
+const RoundsPerCrate = 36
+
 type Ship struct {
-	Hull     HullID
-	Fittings Fittings
-	H, S, G  int // Hull, sails and guns remaining, in percent.
+	OpenRounds int `json:",omitempty"` // The gunner's open crate goes with the hull.
+	Hull       HullID
+	Fittings   Fittings
+	H, S, G    int // Hull, sails and guns remaining, in percent.
 }
 
 func New(hull HullID) Ship {
 	return Ship{Hull: hull, H: 100, S: 100, G: 100}
+}
+
+// Armed outfits an opponent with a single fighting crate. Freight is
+// consigned to a buyer and stays sealed even if the guns fall silent.
+func Armed(hull HullID) Ship {
+	s := New(hull)
+	s.OpenRounds = RoundsPerCrate
+	return s
+}
+
+func (s Ship) AmmoSpace() int {
+	if s.OpenRounds > 0 {
+		return 1
+	}
+	return 0
 }
 
 func (h HullID) Specs() Hull { return hulls[h] }
@@ -68,5 +87,5 @@ func (s Ship) BaseSpeed(base, bonus float64) float64 {
 }
 
 func (s Ship) Valid() bool {
-	return int(s.Hull) < len(hulls) && s.H >= 0 && s.H <= 100 && s.S >= 0 && s.S <= 100 && s.G >= 0 && s.G <= 100 && s.Fittings.Special.Valid()
+	return s.OpenRounds >= 0 && s.OpenRounds <= RoundsPerCrate && int(s.Hull) < len(hulls) && s.H >= 0 && s.H <= 100 && s.S >= 0 && s.S <= 100 && s.G >= 0 && s.G <= 100 && s.Fittings.Special.Valid()
 }

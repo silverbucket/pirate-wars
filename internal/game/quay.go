@@ -75,6 +75,7 @@ func (gs *GameState) beginGuide() {
 }
 
 func (gs *GameState) careerBegun() {
+	gs.outfitGuns()
 	gs.settings.Begun = true
 	gs.meetCompany() // This saves the settings too.
 }

@@ -52,6 +52,7 @@ func (gs *GameState) beginBattleVoyage() {
 		gs.saveSettings()
 	}
 	next := newVoyage(gs.logger, 8)
+	next.outfitGuns()
 	port := next.adjacentDockTown()
 	pos := common.AddDirection(next.player.GetPos(), common.FacingToDelta(common.FacingE))
 	if port != nil && next.world.IsPassableByBoat(pos) && !next.buildOccupancy().IsOccupied(pos, "") {
@@ -198,16 +199,17 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 	for i := range c.Officers {
 		you.Officers = append(you.Officers, strconv.Itoa(c.Officers[i].Home))
 	}
-	if h := c.holder(firstMate); h != nil && h.Profile.fitToLead() {
-		you.Leader = strconv.Itoa(h.Home)
-	} else if c.Profile.fitToLead() {
-		you.Leader = captainID
-	}
+	you.Leader = c.boardingLeader()
 	them := rules.Ship{
 		ShipID: foe.GetID(), CaptainID: foe.GetName(), Hull: battleHulls[vessel.Hull],
 		Position: battlePoint(foe.GetPos()), Heading: 45 * float64(foe.GetFacing()), Trim: rules.Full, MakingWay: foe.GetLastSpeed() > 0,
 		H: float64(vessel.H), S: float64(vessel.S), G: float64(vessel.G),
 		Hands: foe.TraderHands(), Ready: foe.TraderHands(), Kits: 1, Morale: battleMorale, Skill: merchantSkill(foe), Leader: foe.GetName(),
+	}
+	// The staged Coral Gate relief and blockade use powder for deliveries.
+	if !gs.siegePending() && gs.blockade.ID != foe.GetID() {
+		you.Ammo = rules.Magazine{Limited: true, Rounds: gs.roundsAboard()}
+		them.Ammo = rules.Magazine{Limited: true, Rounds: vessel.OpenRounds}
 	}
 	if foe.GetType() == "Pirate" {
 		p := gs.pirateNamed(foe.GetID())
@@ -222,6 +224,16 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 		Wind: rules.Wind{Downwind: rules.Bearing(rules.Vec{}, rules.Vec{X: wx, Y: wy}), Strength: gs.wind.Strength},
 		Sea:  gs.battleSea(foe.GetPos()), Ships: [2]rules.Ship{you, them},
 	}
+}
+
+func (c *shipCompany) boardingLeader() string {
+	if h := c.holder(firstMate); h != nil && h.Profile.fitToLead() {
+		return strconv.Itoa(h.Home)
+	}
+	if c.Profile.fitToLead() {
+		return captainID
+	}
+	return ""
 }
 
 func (p *character) fitToLead() bool { return p.Health > boardingInjury && p.TreatBy == 0 }
@@ -287,6 +299,13 @@ func (gs *GameState) settleBattle(r rules.Result) {
 
 	gs.flagship.H, gs.flagship.S, gs.flagship.G = condition(you.H, you.Outcome), int(math.Ceil(you.S)), int(math.Ceil(you.G))
 	gs.stores.Kits -= you.KitsUsed
+	if setup.Ships[rules.A].Ammo.Limited {
+		opened := gs.spendRounds(you.RoundsUsed)
+		if gs.duel != nil {
+			gs.duel.opened = opened
+		}
+		foe.SetOpenRounds(setup.Ships[rules.B].Ammo.Rounds - them.RoundsUsed)
+	}
 	gs.company.Wounded += min(report.Hurt, gs.company.readyHands()-1)
 	for _, id := range you.Wounds {
 		gs.hurtInBattle(id, officerHurt)

@@ -81,7 +81,7 @@ Use integer division for `(x div 36 + y div 36) mod 3`. District 0 exports powde
 | --- | ---: | ---: | ---: | --- |
 | Rum | 5 | 10–40 | 14 | Cheap return cargo after a bad sale. Keep one for a crew request or sell the last crate. |
 | Cloth | 6 | 12–38 | 14 | Common fixed orders protect a price. Giving away one bolt can break the lot. |
-| Powder | 8 | 8–35 | 14 | Highest early value per space. A full load draws attention and ties up payday money. Keep battle ammunition separate. |
+| Powder | 8 | 8–35 | 14 | Highest early value per space. A full load draws attention and ties up payday money. In ordinary voyage battles the gunner can open a sealed crate for [36 rounds](evidence/career-ammo.md). |
 | Timber, later | 4 | 10–130 | 36 | A low-value bulk run for the merchantman. A yard buying timber also accepts two units in lieu of 3g of hull work once per repair bill. |
 | Spices, last | 24 | 2–14 | 3 | Six crates concentrate wealth on a fast sloop. One rival can ruin the bid. |
 

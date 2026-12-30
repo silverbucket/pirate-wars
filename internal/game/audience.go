@@ -77,6 +77,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	if f == nil {
 		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can trade prizes here. For a letter of marque or a bounty, visit a nation at war.", skullIcon}
 	}
+	if gs.visitingSpanishCourt() && f.Roll == "" && (gs.bounty.Won || !f.Mediated && (gs.commission == "" || gs.commission == flag)) {
+		return gs.courtSpeech()
+	}
 	if f.Truce {
 		s := audienceSpeech{"The guns fall silent", "The governors have signed. Let the merchants sail. " + f.settlement(flag), "Trade in peace. A demand for cargo can now cost you 10 infamy, even if you hold a letter.", scrollIcon}
 		if gs.truceCover(flag) && !f.backed(war.Rival) {
@@ -128,6 +131,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice). Sail alongside, hail (H) and demand cargo. If they yield, take cargo. Dock under the " + flag + " flag to file proof for +10 standing.", letterIcon}
 	}
 	if gs.bounty.Ship != "" && !gs.bounty.Won && gs.bounty.Port == gs.dockTown.GetID() {
+		if flag == "Spanish" {
+			return audienceSpeech{"A price on the cargo", "I’ll pay you for " + gs.postedCaptain(gs.bounty) + "’s cargo. Take it before the ship unloads or peace begins. At +60 standing you can collect at any Spanish port.", "Take a letter to cover one demand. At sea, hail the captain (H), demand cargo and take it if offered. Dock here to collect.", coinIcon}
+		}
 		return audienceSpeech{"A price on the cargo", "I’ll pay you for " + gs.postedCaptain(gs.bounty) + "’s cargo. Take it before the ship unloads or the war ends. This bounty alone won’t save your reputation.", "A letter covers one demand. At sea, hail the captain (H), demand cargo and take it if offered. Dock here again to collect your gold.", coinIcon}
 	}
 
@@ -237,6 +243,16 @@ func (gs *GameState) audienceButtons() []button {
 				if !gs.WarState(gs.commission).AtWar {
 					b.hint = "The letter is suspended. Keep it to use again when the war resumes."
 				}
+			case sailBounty:
+				b.icon = shipIcon
+				b.displayLabel = "Set sail for " + gs.towns.GetByID(gs.bounty.Port).GetName() + "."
+				b.hint = "Your crew will mark the port and plot a course. Dock there to collect your gold."
+				if gs.paused {
+					b.hint = "Press Space at sea to start the crossing. Dock there to collect your gold."
+				}
+			case markBounty:
+				b.displayLabel = "Mark " + gs.towns.GetByID(gs.bounty.Port).GetName() + " on my chart."
+				b.hint = "This replaces your current chart mark. Dock there to collect your gold."
 			case bountyReply, abandonReply:
 				b.displayLabel = "I’ll take the " + row.text + "."
 				b.hint = "Seize the cargo before it lands. Sign the letter too or risk infamy."
@@ -245,6 +261,9 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = "You’ll give up the reward at " + gs.towns.GetByID(gs.bounty.Port).GetName() + "."
 				} else if gs.commission == flag {
 					b.hint = "Take the cargo before it unloads or peace begins. Dock here again to collect."
+					if flag == "Spanish" {
+						b.hint = "Take the cargo before it lands or peace begins. Allies at +60 can collect at any Spanish port."
+					}
 				}
 			default:
 				continue

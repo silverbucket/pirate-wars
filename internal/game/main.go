@@ -38,6 +38,7 @@ var ViewType = world.ViewTypeMainMap
 
 type GameState struct {
 	siege                    portSiege
+	shoreBoom                bool
 	blockade                 blockade
 	pilots                   pilotRecord
 	pilotCall                pilotCall
@@ -191,6 +192,7 @@ type GameState struct {
 	waterfront        waterfront
 	menuFocus         image.Rectangle
 	focusPointer      image.Point
+	confirmDelivery   int
 	merchantSel       int
 	merchantQty       int
 	tavernVisited     bool
@@ -314,7 +316,23 @@ func (gs *GameState) processTick() {
 		ViewType = world.ViewTypeScene
 		return
 	}
+	boats := gs.siege.Assault.Side != "English"
+	watch := gs.assaultUnderway() && gs.assaultRange(boats) > 3
 	gs.worldTick()
+	now := gs.clock.CurrentTick()
+	if gs.assaultUnderway() && !gs.paused && (watch || gs.siege.Assault.Ready == now) && gs.shotBlocked(boats) == "" {
+		gs.slowDown()
+		switch {
+		case boats && now >= firstLanding && now+economy.TicksPerDay >= gs.siege.Deadline:
+			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: lastChance})
+		case !watch:
+			gs.setNotice("Guns ready, Captain!")
+		case boats:
+			gs.setNotice("The English boats are in range, Captain! Press Q to target them.")
+		default:
+			gs.setNotice("The French battery is in range, Captain! Press E to fire.")
+		}
+	}
 	gs.checkBlockade()
 	gs.askOldShip()
 }
@@ -545,6 +563,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	}
 	gs.world.Draw(viewport, gs.ownAvatar(), gs.visibleNPCs(), focus, motion)
 	gs.drawLine(viewport)
+	gs.drawAssault(viewport, motion.Time)
 	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawChests(viewport, image.Rectangle{})
@@ -574,6 +593,9 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawShipsChip(screen)
+			if gs.assaultUnderway() {
+				gs.drawAssaultOrders(viewport)
+			}
 			gs.drawSightings(viewport)
 			gs.drawLineShips(viewport, pirateBoards)
 		}

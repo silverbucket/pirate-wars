@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/ship"
 	"pirate-wars/internal/world"
 
 	"go.uber.org/zap"
@@ -88,6 +89,10 @@ func TestCaptainCreationLeavesSeededWorldIntact(t *testing.T) {
 	if !reflect.DeepEqual(loaded.company, gs.company) || loaded.face(0) != draft.face {
 		t.Fatal("captain changed on load")
 	}
+	if loaded.roundsAboard() != ship.RoundsPerCrate || loaded.hold.Cargo.Used() != 1 {
+		t.Fatal("a new captain should have one open crate, including after reload")
+	}
+	initial.Flagship.OpenRounds = ship.RoundsPerCrate
 	saved.Company = initial.Company
 	if !reflect.DeepEqual(saved, initial) {
 		t.Fatal("captain edits changed the rest of the voyage")

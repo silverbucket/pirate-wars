@@ -255,9 +255,28 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		if gs.siege.Deadline-gs.clock.CurrentTick() <= 3*economy.TicksPerDay {
 			ink = colorWarn
 		}
-		drawTextCentered(dst, gs.towns.GetByID(gs.siege.Port).GetName()+" · "+gs.siegeTimeLeft(), cx, 380, gfx.FaceSmall(), ink)
+		label := gs.towns.GetByID(gs.siege.Port).GetName() + " · " + gs.siegeTimeLeft()
+		if gs.assaultUnderway() {
+			label = "Siege of Coral Gate"
+			if side := gs.siege.Assault.Side; side != "" {
+				label = "Fighting for the " + side
+			}
+		}
+		drawTextCentered(dst, label, cx, 380, gfx.FaceSmall(), ink)
 	} else {
-		ornament(dst, cx, 389, 98)
+		n, ink := gs.roundsAboard(), color.Color(menuGold)
+		stock := counted(n, "round")
+		if gs.flagship.OpenRounds > 0 {
+			stock += " · 1 open crate"
+		}
+		if gs.flagship.G == 0 {
+			stock, ink = "No working guns · "+counted(n, "round"), colorDanger
+		} else if n == 0 {
+			stock, ink = "Guns empty · Buy ammunition", colorDanger
+		} else if n <= broadsideGuns(gs.flagship) {
+			stock, ink = "Last volley · "+counted(n, "round"), colorWarn
+		}
+		drawTextCentered(dst, stock, cx, 380, gfx.FaceSmall(), ink)
 	}
 	coinIcon.draw(dst, x, 401, 30)
 	drawTextFace(dst, fmt.Sprintf("%dg", s.Gold), x+35, 405, gfx.FaceTitle(), menuGold)

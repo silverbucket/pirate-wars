@@ -125,6 +125,15 @@ func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.G
 		return 0, 0, fmt.Sprintf("No %s in your cargo hold to sell.", good.Label())
 	}
 	want := gs.sellUnitsFor(good)
+	if gs.siegeDelivery(market, good) && gs.siege.Assault.Side == "English" {
+		return 0, 0, "You’re fighting for the English. The French refuse your ammunition."
+	}
+	if gs.siegeDelivery(market, good) && gs.clock.CurrentTick() < firstLanding {
+		want = min(want, gs.siege.Assault.needed(0)-market.Stock(good))
+		if want <= 0 {
+			return 0, 0, "The west wall has enough. Return after the first landing."
+		}
+	}
 	if want <= 0 {
 		return 0, 0, ""
 	}
@@ -138,7 +147,12 @@ func (gs *GameState) previewSellTrade(market *economy.TownMarket, good economy.G
 	return n, proceeds, ""
 }
 
+func (gs *GameState) siegeDelivery(market *economy.TownMarket, good economy.Good) bool {
+	return good == economy.GoodAmmunition && gs.assaultUnderway() && market == gs.towns.GetByID(gs.siege.Port).Market()
+}
+
 func (gs *GameState) buyGoodAtDock(good economy.Good) {
+	gs.confirmDelivery = 0
 	if gs.dockTown == nil {
 		return
 	}
@@ -170,6 +184,12 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 		}
 		return
 	}
+	commit := gs.siegeDelivery(market, good) && gs.siege.Assault.Side == ""
+	if commit && gs.confirmDelivery != n {
+		gs.confirmDelivery = n
+		return
+	}
+	gs.confirmDelivery = 0
 	if gs.stolenInSale(good, n) > 0 && !gs.sneakPast() {
 		return
 	}
@@ -189,6 +209,10 @@ func (gs *GameState) sellGoodAtDock(good economy.Good) {
 			hot := stolen - gs.hold.Cargo.Stolen(good)
 			gs.siege.Run.Resold += hot
 			lawful -= hot
+		}
+		if commit {
+			gs.siege.Assault.Side = "French"
+			gs.changeStanding("English", -reliefStanding)
 		}
 		gs.siegeTrade(good, lawful)
 		gs.landImports(gs.dockTown.GetID(), sold)
@@ -379,6 +403,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 	}
 	gs.audience = 0
 	gs.yard = yardVisit{}
+	gs.confirmDelivery = 0
 	if p == dockPageFlags {
 		gs.dockFocus = p
 	}

@@ -91,7 +91,7 @@ Keep flag order. On chart creation give each flag at least two accessible ports.
 | French · diamond | Provisioning relief ports | See the current shortage and incoming loads at one French destination |
 | English · cross | Intercepting rival freight | See departure and intended route on a bounty |
 | Dutch · bars | Keeping passages open | Request an existing patrol's next circuit past a named home port |
-| Spanish · disc | Bringing prizes before a court | Redeem earned Spanish bounties at any Spanish port |
+| Spanish · disc | Bringing prizes before a court | [Playable at Old Lantern](evidence/career-diplomacy.md#the-warrant-from-rose-cay). Any Spanish port that knows you as an ally pays an earned Spanish bounty. Filing proof on arrival counts. |
 
 **D24 · Terms of war and peace.** A war lasts at least a year and can run for several years. A truce lasts at least six months. The [calendar](../../internal/game/diplomacy.go) holds first talks after twelve months and tries again every six months. A signed English–French truce changes defensive partners. Each front stays quiet for at least six months before a two-month mobilisation.
 

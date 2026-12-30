@@ -202,6 +202,7 @@ func TestBattleSettlesOnce(t *testing.T) {
 	gs.duel = gs.newBattle(foe)
 	good, had := foe.TraderGood(), foe.TraderAmount()
 	r := endResult(gs, func(you, them *rules.After) {
+		you.RoundsUsed, them.RoundsUsed = 3, 5
 		you.H, you.S, you.G, you.Ready, you.KitsUsed = 61.2, 40, 80, you.Ready-3, 1
 		you.Wounds = []string{captainID}
 		them.H, them.S, them.G, them.Outcome = 30.5, 12, 50, rules.Struck
@@ -221,7 +222,7 @@ func TestBattleSettlesOnce(t *testing.T) {
 	}
 	gs.closeBattle()
 	c := foe.Condition()
-	if gs.flagship.H != 62 || gs.flagship.S != 40 || gs.flagship.G != 80 || gs.company.Wounded != 3 || gs.stores.Kits != 1 ||
+	if gs.roundsAboard() != 33 || c.OpenRounds != 31 || gs.flagship.H != 62 || gs.flagship.S != 40 || gs.flagship.G != 80 || gs.company.Wounded != 3 || gs.stores.Kits != 1 ||
 		gs.company.Profile.Health != health-officerHurt || c.H != 31 || c.S != 12 || c.G != 50 {
 		t.Fatalf("the damage was lost: %+v, theirs %+v", gs.flagship, c)
 	}

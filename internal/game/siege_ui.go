@@ -19,7 +19,11 @@ import (
 func (gs *GameState) drawFortLabel(dst *ebiten.Image, cx, top int, port, flag string) {
 	name := port + " · " + flag
 	if gs.siegePending() {
-		name += " · Under siege"
+		if gs.siege.Assault.Active && gs.clock.CurrentTick() >= firstLanding && !gs.siege.Assault.Repelled {
+			name += " · Wall breached"
+		} else {
+			name += " · Under siege"
+		}
 	}
 	f := gfx.FaceSmall()
 	width := gfx.TextWidthFace(name, f) + 48
@@ -154,6 +158,14 @@ func (d *duel) drawRelief(dst *ebiten.Image, reduced bool) {
 	for i, line := range wrapTextPixels(r.report(d.now), box.Max.X-x-8, gfx.FaceMedium()) {
 		drawTextFace(dst, line, x, y+49+i*17, gfx.FaceMedium(), ink)
 	}
+}
+
+func (gs *GameState) dispatchPanel() image.Rectangle {
+	box := defencePanel()
+	if gs.siege.Assault.Active {
+		box = box.Add(image.Pt(0, assaultBox().Max.Y-box.Max.Y))
+	}
+	return box
 }
 
 // Use the normal pause and log. A higher-priority stop keeps its own banner.

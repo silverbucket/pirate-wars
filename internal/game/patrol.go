@@ -346,7 +346,7 @@ func (gs *GameState) drawCutterSight(dst *ebiten.Image) {
 func (gs *GameState) asCaptain(id string) *npc.Npc {
 	c := gs.cutter
 	i := factionIndex(c.flag)
-	return npc.NewPatrol(id, patrolCaptains[i].name, common.Flags[i], c.GetPos(), c.GetFacing(), c.GetLastSpeed(), ship.New(ship.Sloop), patrolHands)
+	return npc.NewPatrol(id, patrolCaptains[i].name, common.Flags[i], c.GetPos(), c.GetFacing(), c.GetLastSpeed(), ship.Armed(ship.Sloop), patrolHands)
 }
 
 func (gs *GameState) dropCutter() {
@@ -425,7 +425,7 @@ func (gs *GameState) patrolPage() scenePage {
 	case cargo > 0:
 		want = fmt.Sprintf("They want everything in your hold (%s).", gs.holdList())
 	case r.Share > 0:
-		want = fmt.Sprintf("Your hold is empty, so they want half your gold (%dg).", r.Share)
+		want = fmt.Sprintf("They want half your gold (%dg).", r.Share)
 	}
 	p.lines = []string{
 		"You’ve made an enemy of the " + people(r.Flag) + ", and their ports are closed to you. " + want,
@@ -435,7 +435,13 @@ func (gs *GameState) patrolPage() scenePage {
 	if booty(cargo, r.Share) == "" {
 		yield.label = "Turn out your empty pockets"
 	}
-	p.choices = []sceneChoice{yield, {id: "fight", label: "Fight", note: "Try to sink or take their ship", disabled: gs.resistReason(), stay: true, do: gs.fightPatrol}}
+	note := gs.gunReport()
+	if note == "" {
+		note = "Try to sink or take their ship."
+	} else if gs.roundsAboard() > 0 && gs.flagship.G > 0 && gs.canSendBoarders() {
+		note += " Try to sink or take their ship."
+	}
+	p.choices = []sceneChoice{yield, {id: "fight", label: "Fight", note: note, disabled: gs.resistReason(), stay: true, do: gs.fightPatrol}}
 	return p
 }
 

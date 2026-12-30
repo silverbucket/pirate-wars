@@ -110,7 +110,7 @@ func lossKeyMap() KeyMap {
 		{key: []string{"H"}, cat: KeyCatAction, label: "Last harbour", exec: func(gs *GameState) { gs.returnToHarbour() }},
 		{key: []string{"N"}, cat: KeyCatAction, label: "New voyage", exec: func(gs *GameState) {
 			gs.replaceVoyage(initGameState(gs.logger, gs.settings.Met...))
-			gs.meetCompany()
+			gs.careerBegun()
 			ViewType = world.ViewTypeMainMap
 		}},
 		careerItem(), quitItem(),
