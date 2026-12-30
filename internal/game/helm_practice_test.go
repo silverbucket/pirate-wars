@@ -37,7 +37,12 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 	if c.Profile.HelmTiles != helmGoal || c.Officers[0].Profile.HelmTiles != 0 || len(gs.history) != 1 {
 		t.Fatal("manual practice credited to wrong person")
 	}
-	press("K", "C", "2", "1", "Escape", "K")
+	press("K", "C", "2", "1")
+	if c.Profile.HelmPerk != noHelmPerk {
+		t.Fatal("a sail key spent the captain's skill")
+	}
+	touch(t, gs, "Half sail +40%")
+	press("Escape", "K")
 	base := gs.sailingCfg
 	if c.Profile.HelmPerk != halfSailPerk || gs.playerSailing().SailHalf != base.SailHalf*1.4 || gs.watchSailing().SailHalf != base.SailHalf || len(gs.history) != 2 {
 		t.Fatal("captain bonus leaked or applied twice")
@@ -59,7 +64,9 @@ func TestHelmPracticeFollowsActiveSteerer(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs = loaded
-	press("K", "Enter", "1", "2", "Escape", "K")
+	press("K", "Enter", "1", "2")
+	touch(t, gs, "Full sail +10%")
+	press("Escape", "K")
 	if gs.watchSailing().SailFull != base.SailFull*1.1 || gs.playerSailing().SailFull != base.SailFull || len(gs.history) != 4 {
 		t.Fatal("helm bonus missing after reload or credited twice")
 	}

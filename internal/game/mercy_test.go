@@ -41,19 +41,23 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	}
 	gs.towns.GetByID(n.Passage().Origin).Market().SetStock(economy.GoodCloth, 0, gs.economyCfg)
 	spreadNews(gs)
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	ship := gs.hailedTrader()
 	if ship == nil || ship.Response() != npc.Yielded || ship.TraderAmount() != 14 {
 		t.Fatal("missing inbound rum")
 	}
 	id := ship.GetID()
 	gs.bounty = bounty{Ship: id}
-	keys("G", "C", "S", "D", "G", "Escape")
+	touch(t, gs, "Release")
+	keys("Escape")
 	if gs.bounty != (bounty{}) || gs.notoriety != 0 || gs.hold.Cargo.Total() != 0 || ship.Response() != npc.SafePassage || ship.TraderAmount() != 14 {
 		t.Fatal("release did not protect delivery or clear bounty")
 	}
 	reload(gs.snapshot())
-	keys("G", "C", "Escape")
+	if gs.canClaim() || gs.canGrantPassage() {
+		t.Fatal("released shipment still available after reload")
+	}
+	keys("Escape")
 	port := gs.adjacentDockTown()
 	stock := port.Market().Stock(economy.GoodRum)
 	gs.economyCfg.TraderCargoMin, gs.economyCfg.TraderCargoMax = 7, 7
@@ -69,19 +73,25 @@ func TestMerchantRemembersRelease(t *testing.T) {
 	}
 	share := ship.TraderAmount() / 2
 	gs.stores.Food = maxFood
-	keys("G")
+	gs.refreshActionBar()
+	touch(t, gs, "Agree")
 	if ship.Response() != npc.NoDemand {
 		t.Fatal("full locker consumed offer")
 	}
 	gs.stores.Food = 4
-	keys("G", "Escape")
+	gs.refreshActionBar()
+	touch(t, gs, "Agree")
+	keys("Escape")
 	reload(gs.snapshot())
-	keys("G", "C", "D")
+	if gs.canGrantPassage() || gs.canClaim() || gs.canDemand() {
+		t.Fatal("safe passage offered again")
+	}
 	if gs.stores.Food != 5 || gs.notoriety != 10 || gs.hailedTrader().Response() != npc.SafePassage || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
 		t.Fatal("safe passage repeated or allowed another demand")
 	}
 	reload(offer)
-	keys("D", "C")
+	touch(t, gs, "Demand")
+	touch(t, gs, "Take cargo")
 	if gs.notoriety != 10 || gs.hold.Cargo.Amount(economy.GoodCloth) != share || gs.hailedTrader().RemembersRelease(gs.company.Command.ID) {
 		t.Fatal("new demand should cancel the favor")
 	}

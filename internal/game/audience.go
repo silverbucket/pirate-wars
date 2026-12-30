@@ -33,7 +33,7 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	war := gs.WarState(flag)
 	f := gs.diplomacy.front(flag)
 	if f == nil {
-		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "The pirate league stays neutral. You can trade prizes here, but we issue no letters or bounties.", skullIcon}
+		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can trade prizes here. For a letter of marque or a bounty, visit a nation at war.", skullIcon}
 	}
 	if f.Truce {
 		s := audienceSpeech{"The guns fall silent", "The governors have signed. Let the merchants sail. " + f.settlement(flag), "Trade in peace. A demand for cargo can now cost you 10 infamy, even if you hold a letter.", scrollIcon}
@@ -73,20 +73,20 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	if gs.commission == flag {
 		target := "one of the " + war.Rival + " traders"
 		if flag == "English" {
-			target = "a French trader carrying powder"
+			target = "a French trader carrying ammunition"
 		}
 		if n := gs.commissionTarget(flag); n != nil {
 			target = n.GetName() + ", alongside you"
 		}
 		if flag == "English" {
 			words := "Hail " + target + ". One demand spends my letter, even if refused. A fight risks infamy. Bring me powder before talks and our navy will guard you during the truce."
-			return audienceSpeech{"Your orders at sea", words, "At sea, hail (H) and demand cargo (D). Take ammunition (C) as proof. Any lawful prize earns +10 standing at an English port, even after talks.", letterIcon}
+			return audienceSpeech{"Your orders at sea", words, "At sea, hail (H) and demand cargo. Take ammunition as proof. Any lawful prize earns +10 standing at an English port, even after talks.", letterIcon}
 		}
 		words := fmt.Sprintf("My seal is on letter #%d. Hail %s. One demand spends the letter, even if the captain refuses. Start a battle and you still risk infamy.", gs.papers.Serial, target)
-		return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice). Sail alongside, hail (H) and demand cargo (D). If they yield, take cargo (C). Dock under the " + flag + " flag to file proof for +10 standing.", letterIcon}
+		return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice). Sail alongside, hail (H) and demand cargo. If they yield, take cargo. Dock under the " + flag + " flag to file proof for +10 standing.", letterIcon}
 	}
 	if gs.bounty.Ship != "" && !gs.bounty.Won && gs.bounty.Port == gs.dockTown.GetID() {
-		return audienceSpeech{"A price on the cargo", "I’ll pay you for " + gs.postedCaptain(gs.bounty) + "’s cargo. Take it before the ship unloads or the war ends. This bounty alone won’t save your reputation.", "A letter covers one demand. At sea, hail the captain (H), demand cargo (D) and take it (C) if offered. Dock here again to collect your gold.", coinIcon}
+		return audienceSpeech{"A price on the cargo", "I’ll pay you for " + gs.postedCaptain(gs.bounty) + "’s cargo. Take it before the ship unloads or the war ends. This bounty alone won’t save your reputation.", "A letter covers one demand. At sea, hail the captain (H), demand cargo and take it if offered. Dock here again to collect your gold.", coinIcon}
 	}
 
 	switch flag {
@@ -182,9 +182,12 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = "Buy three crates of cloth at the market. Stolen cloth won’t do."
 				}
 			case signReply:
-				b.displayLabel = "I’ll sign the " + flag + " letter of marque."
-				if b.enabled && !gs.registrationCloses(rivalFlag(flag)) {
-					b.hint = "I can demand cargo once without infamy. My " + rivalFlag(flag) + " standing drops by 10."
+				b.displayLabel = "I’ll take a letter to demand cargo from the " + rivalFlag(flag) + "."
+				if !b.enabled && gs.portScore(gs.dockTown) < 20 {
+					b.displayLabel = "Letter of marque unavailable"
+					b.hint = fmt.Sprintf("You need +20 standing here. You have %+d. Deliver letters to this port to earn standing.", gs.portScore(gs.dockTown))
+				} else if b.enabled && !gs.registrationCloses(rivalFlag(flag)) {
+					b.hint = "One demand is legal, even if refused. Signing costs you 10 " + rivalFlag(flag) + " standing."
 				}
 			case returnReply:
 				b.displayLabel = "Return my " + gs.commission + " letter."
@@ -224,6 +227,6 @@ func (gs *GameState) audienceButtons() []button {
 		leave = "Leave without signing (Esc)"
 	}
 	return append(replies,
-		button{label: "Standing and terms (L)", enabled: true, style: btnGhost, rect: image.Rect(505, 665, 846, 714).Add(o), action: func() { gs.audience = audienceLedger }},
+		button{label: "Port ledger (L)", enabled: true, style: btnGhost, rect: image.Rect(505, 665, 846, 714).Add(o), action: func() { gs.audience = audienceLedger }},
 		button{label: leave, enabled: true, style: btnInfo, rect: image.Rect(858, 665, 1212, 714).Add(o), action: func() { gs.openDockPage(dockPageMenu) }})
 }

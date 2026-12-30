@@ -53,7 +53,7 @@ func (gs *GameState) practiceHelm() {
 	if p.HelmTiles == helmGoal {
 		report := name + " can learn a helm skill · Crew (K)"
 		if p == &gs.company.Profile {
-			report = "You can learn a helm skill · Crew (K), You (C)"
+			report = "You can learn a helm skill · Crew (K), Your record (C)"
 		}
 		gs.record(logEntry{Event: logEvent(report)})
 		if gs.activeNotice() == "" {
@@ -77,8 +77,8 @@ func (gs *GameState) practiceRow(p *character) (overlayRow, bool) {
 	if p.HelmPerk != noHelmPerk || p.HelmTiles < helmGoal {
 		return overlayRow{}, false
 	}
-	return overlayRow{kind: rowCallout, height: 58, icon: wheelIcon, text: "Ready to learn a helm skill", subtext: "Works while they steer. You can’t change it later.", buttons: []overlayAction{
-		{label: "Full sail +10% (1)", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
-		{label: "Half sail +40% (2)", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},
+	return overlayRow{kind: rowCallout, height: 58, icon: wheelIcon, text: "Ready to learn a helm skill", subtext: "This choice is permanent. It applies only while steering.", buttons: []overlayAction{
+		{label: "Full sail +10%", style: btnInfo, do: func() { gs.chooseHelmPerk(fullSailPerk) }},
+		{label: "Half sail +40%", style: btnInfo, do: func() { gs.chooseHelmPerk(halfSailPerk) }},
 	}}, true
 }

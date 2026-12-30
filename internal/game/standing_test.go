@@ -27,7 +27,7 @@ func TestStandingBoundaries(t *testing.T) {
 		t.Fatal("waiting opened a hostile port")
 	}
 	ViewType = world.ViewTypeMainMap
-	press(gs, "P", "G")
+	press(gs, "P", "Down", "Enter")
 	if !gs.tryOpenDock() || gs.portScore(p) != -30 {
 		t.Fatal("could not settle")
 	}
@@ -45,7 +45,7 @@ func TestStandingByWitness(t *testing.T) {
 		t.Fatal("need two French posts")
 	}
 	gs.changeStanding("French", -38)
-	press(gs, "H", "D", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Enter", "Escape")
 	if gs.notoriety != 0 || gs.standing("French").Score != -38 || len(gs.mail.Reports) != 1 {
 		t.Fatal("demand announced at sea")
 	}
@@ -126,7 +126,7 @@ func TestPetitionUnderSail(t *testing.T) {
 	start := gs.adjacentDockTown()
 	flag := start.GetFlag()
 	gs.changeStanding(flag, -100)
-	press(gs, "P", "A", "N")
+	press(gs, "P", "Down", "Enter", "N")
 	goal := gs.petition.Destination
 	for range 1500 {
 		if p := gs.petitionPort(); p != nil && p.GetID() == goal {
@@ -137,7 +137,7 @@ func TestPetitionUnderSail(t *testing.T) {
 		}
 		gs.processTick()
 	}
-	press(gs, "P", "D")
+	press(gs, "P", "Down", "Enter")
 	if gs.petition.Flag != "" || gs.standing(flag).Score != -30 {
 		t.Fatalf("failed to sail to %s, tick %d, %v, %v", goal, gs.clock.CurrentTick(), ViewType, gs.activeNotice())
 	}
@@ -166,7 +166,7 @@ func TestLongCareerOfGrudgesAndReleases(t *testing.T) {
 
 func TestEarlierCareerKeepsPaidPenalties(t *testing.T) {
 	gs := postCrossing(t)
-	press(gs, "H", "D", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Enter", "Escape")
 	s := gs.snapshot()
 	i := factionIndex("French")
 	s.Relations[i].Score = -2

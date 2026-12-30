@@ -61,18 +61,16 @@ and up to six months a range. After that it's history. Merchants trade on the
 same news, so they can be wrong too. You carry news yourself: a harbourmaster
 pays 1g for a port they've no recent word of, up to 2g a visit.
 
-In the tavern, talk to whoever has something for you. Click them, press
-their number or use **← / →**. The barkeep only knows ships that left from
-there and prices the port has heard. **P** marks the port they name on your
-chart. An old sailor may know of a wreck, and **W** plots a course to it. A trader tells you where
-a pirate hunts and how they work, or that one is beaten. In far ports you may
-meet an old hand or the harbour watch, and **E** asks what they offer. Until
-you own a spyglass, a fisher gives you one with **I**.
+In the tavern, click a guest or use **← / →** to turn to them. Read their
+offer, then click it or press **Enter**. The barkeep can mark a port on your
+chart. Ask the old sailor about wrecks, the trader about pirates or the
+fisher for a spyglass. Farther afield you may find a teacher or the harbour watch.
 
 ## Merchant demands
 
-Hail a trader with **H**. Press **D** to demand cargo or **V** to demand
-the ship and everything aboard. The captain tells you whether you’ll have
+Hail a trader with **H**. Click an order or use **↑ / ↓** and **Enter**.
+Choose **Demand cargo** for a share or **Demand ship** for the ship
+and everything aboard. The captain tells you whether you’ll have
 to fight for her. The threat to take the ship counts as an attack even
 if you let her sail away. A captain can give up the ship without a fight
 if you have at least three times the hands and twice the visible strength.
@@ -81,14 +79,14 @@ A personal enemy will fight you.
 For a cargo demand, a smaller crew yields, while an equal or
 larger crew refuses. A personal enemy refuses even when outnumbered. You can claim
 up to half the load, rounded down, once per shipment. The trader delivers
-the rest to its destination. Press **C** to keep the prize. If at least
-two goods fit and morale is below 100, **S** gives one to the crew
+the rest to its destination. Choose **Take cargo** to keep the prize. If at least
+two goods fit and morale is below 100, **Share** gives one to the crew
 for up to 8 morale and keeps the rest. Both choices settle the claim.
 Check the captain’s log for the result.
 
 The trader and nearby captains who see both ships carry word of your
 demand. A survivor can tell the next port, where other ships pick up the
-story. Open **Standing and terms (L)** in the **Port Office (F)** to see whether the latest demand has
+story. Open **Port ledger (L)** in the **Port Office (F)** to see whether the latest demand has
 reached it. The log **(G)** names the witness. The first filing adds 10 infamy for an
 unlicensed demand. The trader’s flag takes 12 standing when it hears.
 An attack adds 20 infamy on filing and costs 18 standing on receipt.
@@ -100,15 +98,20 @@ their ports are shut. Releasing cargo earns 10 regard once a year.
 Taking cargo costs 25. At −20 you have a personal enemy.
 
 At −50 standing the harbour shuts until you make amends. Within seven
-tiles press **P**. Pay **G** for 12 gold or press **A** to carry a sealed
-apology without using hold space. At the marked buoy press **P**, then
-**D**. Attacking that flag voids the passage. Either settlement restores
+tiles press **P**. Choose **Pay 12g** or **Carry the apology**.
+The letter takes no hold space. At the marked buoy press **P** and choose
+**Deliver apology**. Attacking that flag voids the passage. Either settlement restores
 trade at −30 and clears up to 15 infamy with that flag. The captains
 you wronged still remember.
 
 ### Taking sides
 
-Open the **Port Office (F)** to hear the local government's offer. England
+Open the **Port Office (F)** to hear the local government's offer.
+Open the **Port ledger (L)** to see your standing and the terms. **Esc**
+returns to the official. Choose a reply by clicking it or using **Tab**
+and **Enter**.
+
+England
 and France start at war. Spain and the Dutch start at peace. The Pirate
 league stays neutral. Peace talks begin after a year of war. If talks fail,
 the two sides try again six months later. A war can last three years.
@@ -159,7 +162,7 @@ before you take sides.
 
 Look for the anchor pennant. At +60 standing, a state and its current
 defensive partner can send a ship to your aid. A hostile harbour will
-still turn you away. Check **Standing and terms (L)** at the **Port Office (F)**
+still turn you away. Check **Port ledger (L)** at the **Port Office (F)**
 for the current partners. They change when England and France make peace.
 
 When a pirate gives chase, steer towards a friendly harbour. The watch needs
@@ -216,14 +219,14 @@ the stranger, they stay away from that port for three months.
 
 ### Safe passage
 
-After a surrender, **G** releases the whole shipment. The demand
+After a surrender, **Release** frees the whole shipment. The demand
 still counts against you and you give up any bounty on that shipment.
 Hail the same captain after delivery and they’ll offer one ration
-for safe passage. Press **G** to accept and leave the new cargo alone,
+for safe passage. Choose **Agree** to accept and leave the new cargo alone,
 or make another demand and lose the offer. If your food locker is
 full, you can wait. A change of captain on either ship ends the offer.
 
-After a refusal, **Escape** lets the trader go. **F** fights them for it.
+After a refusal, **Escape** lets the trader go. Choose **Battle** to fight for the cargo.
 See [naval battles](#naval-battles).
 
 ### Sails on the horizon
@@ -254,8 +257,8 @@ and the first three pirates. Start a new career for the wider one.
 
 When a pirate turns for you, sailing pauses. Follow the red line to their
 sloop. Steer away, set full sail with **1** and press **Space** to resume. If
-they get alongside and name a price, **G** gives them the cargo, **F** fights
-them, and **R** buys two seconds to get moving once you resume. If they catch
+they get alongside and name a price, you can give up cargo, fight or
+try to escape. Escaping buys two seconds to get moving once you resume. If they catch
 you again, you fight. Only one pirate chases you at a time.
 
 Beat a pirate and their waters stay quiet for six months. Then a new captain
@@ -273,12 +276,12 @@ Every port outside home waters has one thing its nearest neighbour doesn't.
 
 * **A yard with a speciality.** It fits cargo racks (5 more crates), a false
   floor (pirates count 3 crates fewer), timber armour (less hull damage) or
-  copper sheathing (full sail over shoals). Press **S**, then **X**. You can
-  carry one at a time. **Z** sells it for half its price at any shipwright.
+  copper sheathing (full sail over shoals). Press **S** and select the fitting.
+  You can carry one at a time. Any shipwright will buy it for half price.
   It stays with the ship if you take command of another.
-* **An old hand.** Press **T**, then **E**. For 15g they give an officer a
+* **An old hand.** Choose the teacher at the tavern. For 15g they give an officer a
   lesson worth 1 XP. Each officer learns once from each of the four.
-* **An ear to the ground.** Press **T**, then **E** to see where all three
+* **An ear to the ground.** Ask the harbour watch in the tavern where the
   pirates are, how strong they are and what they carry. Your chart marks them.
 
 You learn what a port is known for when you dock there, or when a harbour has
@@ -393,6 +396,10 @@ A red circle means burning powder will hit both crews inside it.
 
 ### Mutiny
 
+Your watch brings you warnings about food, pay and morale. Your orders
+are beside your portrait. If you’re beside a port, you can go straight
+to supplies, pay or the strongbox when the warning offers it.
+
 At 20 morale the crew stops work and makes demands. The meeting tells you who
 would stand with you and who against. At zero they rise, and you fight for the
 ship on your own deck. Try it from the title: press **B**, then **M**.
@@ -419,7 +426,7 @@ ship on your own deck. Try it from the title: press **B**, then **M**.
 
 ### Naval battles
 
-Hail a trader with **H**, demand cargo with **D** or the ship with **V**, then choose **F** after a
+Hail a trader with **H**, choose **Demand cargo** or **Demand ship**, then **Battle** after a
 refusal. Press **B** then **O** at the title to start a voyage at that moment.
 You sail the battle exactly as in the [practice duel](#practice-duel), on the
 water where you met.
@@ -770,13 +777,13 @@ and is not something you can trim your way out of.
 
 Use **2** for half sail in pale coastal water. At full sail, each shallow
 tile costs one point of hull. Every ten points lost cuts speed by 5%.
-Visit the shipwright with **S** at the dock and press **R** to repair.
+Visit the Shipyard with **S** at the dock and choose the repair offer.
 Each ten points of damage or part thereof costs one gold. A Bosun saves one gold per repair, with a minimum bill of one gold.
 
-For repairs at sea, buy up to three kits at the shipwright with **C**
+For repairs at sea, buy up to three kits at the Shipyard
 for 2 gold each. A Bosun uses one each month if the hull is at or below
-90%. Open their page from the crew screen (**K**) and press **O** to cycle
-between 90%, 75% and off. The order and unused kits survive a reload.
+90%. Open their page from the crew screen (**K**) and choose
+**Repair at 90%**, **Repair at 75%** or **Repairs off**. The order and unused kits survive a reload.
 
 A kit restores 10 hull, or 15 when the Bosun has 1 XP. **G** shows the
 repair and remaining kits.
@@ -870,10 +877,9 @@ Saving keeps the course and orders. Loading pauses at normal speed.
 
 ### Watch orders
 
-At sea press **V**, then **W**. Tap a row or press **1–5** to choose how
-the crew reports merchant sightings outside Hunt, Hunt contacts, passing
-ports, course adjustments after wind shifts and successful paydays.
-Each row describes what happens now. Its button names the next setting.
+At sea press **V**, then **W**. Each row says how the crew currently
+reports an event. Click a response to change it, or use the arrows to
+choose a response and **Enter** to give the order.
 
 - **Default** keeps the behavior shown under the event.
 - **Pause** freezes the voyage and records the event. **Space** resumes the course.
@@ -911,17 +917,17 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `W` / `S` | Set more / less sail |
 | `1` / `2` / `3` | Jump to full / half / furled sail |
 | `Enter` / `O` | Dock at an adjacent town |
-| `D` / `C` | While hailing, demand cargo and claim a surrendered share. **V** demands the whole ship. Escape lets the trader pass. |
+| ↑ / ↓ and `Enter` | Choose an order while hailing. Escape lets the trader pass. |
 | `H` | Hail an adjacent ship, including diagonals. Use ← / → to switch ships. |
 | `T` | Select a trader with ← / → and press T to track. Press T at sea to break off. |
 | `X` | Examine ships and towns within 8 tiles, or 10 with a spyglass. The size of your window makes no difference. |
 | `S` / `I` | In the spyglass, shadow the selected trader or intercept and pause alongside. |
 | `U` | Open Pay & orders in port. B visits the merchant for provisions. O settles overdue pay. |
 | `K` | Open your crew, at sea or in port. Arrows choose, Enter opens, P changes a post and C opens your own page. |
-| `H` | In town, open Recruit. R hires the local officer and B hires a deckhand. |
+| `H` | Visit the Hiring Pier to hire or train an officer or take on hands. |
 | `J` | Take a courier letter or restore its mark from the dock menu |
 | `T` | Visit the tavern from the dock menu |
-| `P` | Petition at a hostile buoy at sea or mark a lead in the tavern |
+| `P` | Petition at a hostile buoy at sea |
 | `V` | Estimate a course on the chart. Voyage menu at sea. S saves at once. R goes back to your last harbour. |
 | `Y` | Your ships, at sea or in port, once you have taken one. |
 | `G` | Captain's log at sea or in port. Use ← and → for older and newer pages. |
@@ -934,7 +940,7 @@ to resume your plotted course. If paused, press **Space** to start the clock.
 | `R` | Toggle 64× time on a crewed course |
 | `C` | Clear the course and marked lead on the chart. Keep standing orders. |
 | `Alt+Enter` / `F11` | Switch between a window and full screen on desktop. |
-| `F2` | Open Options from the title, Help at sea or the quay in port. Press `U` to change the music volume, `E` to change the effects volume, `M` to change motion or `Esc` to return. |
+| `F2` | Open Options from the title, Help at sea or the quay in port. Select a setting to change it or `Esc` to return. |
 | `?` / `F1` | Help screen. Press `M` there to reduce motion across voyages. Ship movement and storm warnings remain visible. |
 | `Esc` | Back out of any screen |
 | `F3` | Debug overlay |
@@ -988,29 +994,28 @@ Use **N** to rename, **← / →** to browse faces, **X** to switch sex and
 There are 40 captains, dealt in a new order each career. The line in gold is what
 happened to them this time. A face you have played before may have a different past.
 
-In crew menus, the captain’s quarters and most shops, **↑ / ↓** moves
-between actions and **Enter** selects the highlighted one. Click an action
-directly. Focus or hover over it to see its shortcut. On the Shipwright page **B** buys
-fine sails. In the market **↑ / ↓** still selects goods.
+In most shops and the captain’s quarters, **↑ / ↓** moves between
+actions and **Enter** selects the highlighted one. You can also click an
+action directly. In the market **↑ / ↓** selects goods.
 
-Each town has a different officer to hire. Press **H** in port to meet
-them. They cost 12 gold. **R** hires immediately. Press
-**Space** to meet them first, then **1** to hire at the usual rate or
-**2** to hire and train them for 5 gold extra. A trained sailor starts
-with 1 XP and can plot routes as soon as you make them Navigator.
-**Esc** walks away.
+Press **H** in port to visit the Hiring Pier. You can hear the local
+officer’s story and see what they would do aboard. Hire them for 12 gold
+or pay 17 gold to include a lesson. A trained officer starts with 1 XP
+and can plot routes as soon as you make them Navigator. Choose a post
+right there or leave them aboard without one.
 
 A deckhand costs 4 gold, up to 20 hands.
 Hands count together when demanding cargo. Each officer asks
-for one favor. Open their page (**K**, **Enter**) and press **F** to give
-them the item from your hold. You each earn 1 XP and their trust in you
+for one favor. Open their page (**K**, then choose the officer). Give
+them the item from the hold or use **Buy and give** in port. The price
+is for one item, regardless of the quantity you last traded. You each earn 1 XP and their trust in you
 rises by 2.
 A sloop has room for three officers. In port, **W** on an officer’s page
 leaves them ashore. They wait there with their history and show on the
 crew screen. Dock at that port, choose them and press **Enter** to bring
 them back for free.
 At an officer’s home port, **L** on their page asks whether to part ways permanently.
-Choose **Keep aboard** or press **Esc** to cancel. **Y** confirms departure.
+Choose **Keep aboard** or press **Esc** to cancel. Choose **Part ways** to confirm departure.
 
 You are at the top of the crew screen (**K**), with your officers below.
 At sea your face is beside the date. Your portrait always has a gold frame.
@@ -1018,15 +1023,15 @@ At sea your face is beside the date. Your portrait always has a gold frame.
 Open an officer’s page from the crew screen (**K**) to follow what they
 want. **Space** shares supper, talks or settles their homecoming when the
 time comes. For the homecoming, return to their recruiting port, or any
-open port for the starting officer and promoted hands. Choose **Personal** for
-another point of XP or **Town** for one point of local standing. **Esc**
+open port for the starting officer and promoted hands. The personal ending gives the officer
+1 XP. Helping the town earns you one point of local standing. **Esc**
 leaves the choice open. They remember your decision in any post.
 
 Eight ready hands sail at full speed. With fewer you sail in
 proportion, so six hands give three quarters of your speed. At the
-shipwright (**S**), press **W** to fit a geared capstan for 8 gold. It lowers
+shipwright (**S**), choose the geared capstan for 8 gold. It lowers
 the full watch to six and leaves 12 berths. Fit it with at most 12 hands
-aboard. **Y** removes it without a refund and restores 20 berths. Wages and
+aboard. Removing it gives no refund and restores 20 berths. Wages and
 food still depend on all deckhands, sick or fit.
 
 ### Your crew
@@ -1038,7 +1043,7 @@ it. **P** changes the selected officer’s post, **C** opens your own page
 and **M** remembers the people you lost. **Esc** goes back a page. **K**
 closes the crew and returns you to the helm or the port page you came from.
 
-**N** opens the muster. The hands share one experience from 0 to 100: Green,
+**N** opens the deckhand muster. The hands share one experience from 0 to 100: Green,
 Able from 25, Seasoned from 55 and Veteran from 80. A month at sea adds 1, up
 to 40. A fight won adds 4, and one lost or broken off after both sides fired
 adds 3. A First mate adds 1 more. New hands arrive at 10 and pull the average
@@ -1110,8 +1115,7 @@ shadowing or intercepting, your Navigator earns the practice instead.
 Green hands holding a heading earn collective training only.
 
 After 60 tiles at the helm, open that person’s page from the crew screen
-(**K**). Choose **1** for 10% more speed
-under full sail or **2** for 40% more speed under half sail. You can leave
+(**K**). Choose **Full sail +10%** or **Half sail +40%**. You can leave
 the choice open. Once selected, the bonus is permanent and applies only
 when that person steers. Route estimates use your Navigator.
 
@@ -1144,11 +1148,11 @@ Open **Pay & orders (U)** in port. Both orders start off and persist across save
 - **R** protects the next payday and all overdue wages from purchases.
   The dock shows the gold you can spend. Press **R** again to release it.
   **O** pays overdue wages even while the reserve is active.
-- **Q** cycles through Passage + 2, four, six or eight rations, then Off.
-  You need a Quartermaster (**K**) first. Passage + 2
-  uses the marked port, current wind and two spare months of food. If the route
-  cannot be estimated, choose a fixed target.
-- **L** cycles the spending cap per departure through 4 gold, 8 gold and no cap.
+- Select the food to carry on departure. If you need a Quartermaster,
+  choose one here. **Trip + 2 months** uses the marked port, current wind
+  and two spare months of food. If the route cannot be estimated, choose
+  a fixed target.
+- Select a spending limit of 4 gold, 8 gold or no limit per departure.
 
 The quartermaster buys barrels from the same merchant when you leave port.
 The price, local stock and space aboard all matter. They always

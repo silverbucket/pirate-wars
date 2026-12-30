@@ -55,11 +55,11 @@ Prices can change before you arrive. We reached Greenhook with 209g after seven 
 
 ## Take a brig instead
 
-Run `make play-brig-challenge` for the [encounter](brig-challenge.sav). The game opens paused on the sea chart. Press **H** while paused to hail Anne March. Her French brig has seventeen hands, six cloth and damage to all three tracks. **V** demands the ship even with a full hold. The threat counts as force. A report adds 20 infamy and costs 18 French standing. Backing away after the threat leaves that risk in place.
+Run `make play-brig-challenge` for the [encounter](brig-challenge.sav). The game opens paused on the sea chart. Press **H** while paused to hail Anne March. Her French brig has seventeen hands, six cloth and damage to all three tracks. Click **Demand ship** or use the arrow keys and **Enter**. You can demand the ship even with a full hold. The threat counts as force. A report adds 20 infamy and costs 18 French standing. Backing away after the threat leaves that risk in place.
 
 ![Anne March will fight for her brig. The hail explains the cost before you threaten her.](brig-demand.png)
 
-Press **F** to fight. Steer with **A** and **D**. Press **6** once to load grape after your first broadside. Fire with **Space**. Close to within two ship lengths for grape. Board her or make her strike. Sinking her loses the hull.
+Choose **Battle** to fight. Steer with **A** and **D**. Press **6** once to load grape after your first broadside. Fire with **Space**. Close to within two ship lengths for grape. Board her or make her strike. Sinking her loses the hull.
 
 To jump to the [actual surrender](brig-surrender.sav), run `make play-brig-surrender`. Use **Enter** until the choices appear, then **4** to take the brig. Inspect Unicorn’s hull and the estimated 11g repair bill. Press **C** while alongside to command her. You have 50g, eight ready hands on a 47% hull and six stolen cloth. The remaining four hands have your sloop. You can limp home. You still need a crew for full speed.
 

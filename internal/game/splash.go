@@ -111,7 +111,7 @@ func (gs *GameState) drawSplash(dst *ebiten.Image) {
 		drawTextCentered(dst, gs.storageNote, r.Min.X+r.Dx()/2, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceMedium()))/2, gfx.FaceMedium(), colorWarn)
 	}
 	for _, b := range gs.buttons {
-		if b.hovered && b.hint != "" {
+		if (b.hovered && gs.menuFocus.Empty() || b.rect == gs.menuFocus) && b.hint != "" {
 			drawHint(dst, b)
 		}
 	}

@@ -242,7 +242,7 @@ func TestOverlayActionBarLabels(t *testing.T) {
 		want string
 	}{
 		{world.ViewTypeDock, "Leave dock (Esc)"},
-		{world.ViewTypeHail, "Dismiss (Enter/Esc/X)"},
+		{world.ViewTypeHail, "Dismiss (Esc)"},
 		{world.ViewTypeMiniMap, "Exit minimap (M/Enter/Esc)"},
 	}
 	for _, c := range cases {
@@ -528,7 +528,7 @@ func TestOverlayButtonsMatchBarLabels(t *testing.T) {
 	if got := barLabelFor(dockKeyMap(), "Leave dock"); got != "Leave dock (Esc)" {
 		t.Fatalf("dock overlay label = %q", got)
 	}
-	if got := barLabelFor(hailKeyMap(), "Dismiss"); got != "Dismiss (Enter/Esc/X)" {
+	if got := barLabelFor(hailKeyMap(), "Dismiss"); got != "Dismiss (Esc)" {
 		t.Fatalf("hail overlay label = %q", got)
 	}
 	if got := barLabelFor(dockKeyMap(), "Back"); got != "Back" {

@@ -89,19 +89,30 @@ func drawPortFlag(dst *ebiten.Image, chart image.Rectangle, foot image.Point, fl
 	r := portFlagRect(chart, foot)
 	fillRect(dst, r.Inset(-1), colorBgDeep)
 	fillRect(dst, image.Rect(foot.X, r.Min.Y-1, foot.X+1, foot.Y), colorText)
+	drawFlagCloth(dst, r.Min, i, 1)
+}
+
+// The quay flies the same colours and badge as the port on the chart.
+func drawFlagCloth(dst *ebiten.Image, at image.Point, i, scale int) {
+	if i < 0 {
+		return
+	}
+	flag := common.Flags[i].Name
+	r := image.Rectangle{Min: at, Max: at.Add(image.Pt(15, 11).Mul(scale))}
 	cloth, ink := common.Flags[i].Color, color.Color(color.RGBA{255, 248, 222, 255})
 	if flag == "Pirate" {
 		cloth = color.RGBA{38, 40, 46, 255}
 	}
 	fillRect(dst, r, cloth)
-	x, y := float32(r.Min.X)+7.5, float32(r.Min.Y)+5.5
-	line := func(x1, y1, x2, y2 float32) { vector.StrokeLine(dst, x+x1, y+y1, x+x2, y+y2, 2, ink, true) }
+	s := float32(scale)
+	x, y := float32(r.Min.X)+7.5*s, float32(r.Min.Y)+5.5*s
+	line := func(x1, y1, x2, y2 float32) { vector.StrokeLine(dst, x+x1*s, y+y1*s, x+x2*s, y+y2*s, 2*s, ink, true) }
 	switch flag {
 	case "Pirate":
-		vector.DrawFilledCircle(dst, x, y-1, 3, ink, true)
-		fillRect(dst, image.Rect(int(x)-1, int(y)+1, int(x)+2, int(y)+4), ink)
-		for _, eye := range []int{-2, 1} {
-			fillRect(dst, image.Rect(int(x)+eye, int(y)-2, int(x)+eye+1, int(y)), cloth)
+		vector.DrawFilledCircle(dst, x, y-s, 3*s, ink, true)
+		fillRect(dst, image.Rect(6*scale, 5*scale, 9*scale, 8*scale).Add(at), ink)
+		for _, eye := range []int{5, 8} {
+			fillRect(dst, image.Rect(eye*scale, 3*scale, (eye+1)*scale, 4*scale).Add(at), cloth)
 		}
 	case "English":
 		line(-7.5, 0, 7.5, 0)

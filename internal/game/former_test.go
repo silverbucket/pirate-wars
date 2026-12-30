@@ -29,7 +29,7 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter")
 	h := gs.company.Officers[1]
 	gs.company.Officers[1].Post = bosun
 	gs.refreshActionBar()
@@ -41,7 +41,9 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 	if gs.companyPage != personPage || len(gs.company.Officers) != 2 {
 		t.Fatal("first choice should keep the companion")
 	}
-	keys("L", "Y", "K", "R", "Escape", "Escape")
+	keys("L")
+	touch(t, gs, "Part ways")
+	keys("K", "R", "Escape", "Escape")
 	if len(gs.company.Officers) != 1 || gs.company.Former.Hero != h || gs.company.captainXP() != 1 {
 		t.Fatal("departure lost service history or let the same recruit sign on twice")
 	}
@@ -101,13 +103,13 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 	betrayal.Company.Former.Hero.Vouched = true
 	betrayal.Company.Former.Hero.Promise = payPromise{State: resented}
 	reload(betrayal)
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	if gs.stores.Morale != morale || gs.hailedTrader().Response() != npc.Refused {
 		t.Fatal("a broken pledge should outweigh the favor on reunion")
 	}
 	before.Company.Former.Hero.PayTrust = -4
 	reload(before)
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	if gs.stores.Morale != morale || gs.hailedTrader().Response() != npc.Refused || gs.hailedTrader().TraderHands() >= gs.company.readyHands() {
 		t.Fatal("missed wages should cause refusal despite a smaller crew")
 	}

@@ -143,7 +143,7 @@ func TestFleetCrewTransferAndSave(t *testing.T) {
 
 func TestFleetCrewNewPrize(t *testing.T) {
 	gs := cargoConvoy(t, true)
-	press(gs, "H", "D", "F")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	endBattle(gs, func(_, them *rules.After) { them.Outcome = rules.Captured })
 	readScene(gs)
 	press(gs, "4", "Right", "M", "C")

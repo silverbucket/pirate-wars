@@ -44,7 +44,7 @@ func TestCareerCrewCapacity(t *testing.T) {
 		{"20 aboard after hiring   ·   8 on sails, 6 on guns, 6 spare", "Hire 2 · 8g (A)", 20},
 	} {
 		rows := gs.deckhandRows()
-		offer := rows[len(rows)-2]
+		offer := rows[len(rows)-1]
 		if offer.text != tc.preview || len(offer.buttons) != 1 || offer.buttons[0].label != tc.button {
 			t.Fatalf("unexpected offer %+v", offer)
 		}

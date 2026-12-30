@@ -21,7 +21,7 @@ func TestHomePort(t *testing.T) {
 	}
 	gs.adjacentDockTown().Market().SetStock(economy.GoodPowder, 20, gs.economyCfg)
 	gs.hold.Gold = 500
-	keys("Enter", "H", "R")
+	keys("Enter", "H", "Down", "Enter")
 	gs.company.Officers[1].PayTrust = 3
 	keys("Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "O")
 	gold := gs.hold.Gold

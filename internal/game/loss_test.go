@@ -58,7 +58,8 @@ func TestRescueAfterBattle(t *testing.T) {
 	gs.banked = 180
 	captain := gs.company.Captain
 	readScene(gs)
-	press(gs, "3", "Enter")
+	touch(t, gs, "Keep this captain")
+	press(gs, "Enter")
 	finishPassage(t, gs, 8)
 	again := atTitle(t, gs.saves.dir, 1)
 	press(again, "Enter")
@@ -132,7 +133,7 @@ func TestRansomAndSurvivors(t *testing.T) {
 	captain, officers := gs.company.Captain, len(gs.company.Officers)
 	endBattle(gs, func(you, _ *rules.After) { you.Outcome = rules.Struck })
 	readScene(gs)
-	press(gs, "3")
+	touch(t, gs, "Keep this captain")
 	checkChoiceLayout(t, gs, gs.rescueScreen())
 	press(gs, "B", "B")
 	finishPassage(t, gs, 4)

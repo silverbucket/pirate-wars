@@ -1,5 +1,7 @@
 # Evidence
 
+[Follow the menu review and compare game screenshots](menu/README.md).
+
 Kept so later work doesn't have to rediscover it. Everything here was made on 25 December 2026 against commit `cdf1eaf`, unless the file says otherwise.
 
 **These come from scripted bots and code reading. No person has played any of it, so none of it is evidence of fun.**

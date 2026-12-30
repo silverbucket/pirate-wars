@@ -227,7 +227,7 @@ func TestWarningLeadsToPort(t *testing.T) {
 		t.Fatal("no way back into port")
 	}
 	answerWarning(gs, 0)
-	if ViewType != world.ViewTypeDock || gs.dockTown != port || gs.inScene() {
+	if ViewType != world.ViewTypeDock || gs.dockTown != port || gs.inScene() || gs.dockPage != dockPageMerchant || gs.merchantSel != int(economy.GoodProvisions) {
 		t.Fatal("didn't go back into port")
 	}
 }

@@ -10,11 +10,11 @@ From the repository root run `go run . -trial docs/plan/evidence/cf-3-powder.sav
 
 ![Hailey points out the Port Office and explains why Pym wants Reed stopped](cf-3-town.webp)
 
-Click **Port Office** or press **F**. Sir Horatio Pym suspects the French relief ships carry gunpowder. He wants a reason to search them. Reed is alongside with six crates of powder. You can help Pym, promise both sides safe passage or leave without signing. Click your reply or select it with **Tab** and confirm with **Enter**. Open **Standing and terms** with **L** for the numbers. **Esc** returns from the ledger to the conversation.
+Click **Port Office** or press **F**. Sir Horatio Pym suspects the French relief ships carry gunpowder. He wants a reason to search them. Reed is alongside with six crates of powder. You can help Pym, promise both sides safe passage or leave without signing. Click your reply or select it with **Tab** and confirm with **Enter**. Open the **Port ledger** with **L** for the numbers. **Esc** returns from the ledger to the conversation.
 
 ![Pym explains his suspicions and waits for your reply](cf-3-offer.webp)
 
-* **Intercept Reed.** Choose **I’ll sign the English letter of marque**, then **I’ll take the 10g bounty on Ada Reed**. Press **Esc** twice. Hail with **H**, demand with **D** and take the cargo with **C**. Press **Esc**, **Enter**, **F**. Docking files the proof. I saw three crates aboard, 60g, English +34 and French +10. For the suspension test choose the same signing reply again.
+* **Intercept Reed.** Choose **I’ll take a letter to demand cargo from the French** and then **I’ll take the 10g bounty on Ada Reed**. Press **Esc** twice. Hail with **H**. Choose **Demand cargo** and then **Take cargo**. Click each order or select it with the arrow keys and press **Enter**. Press **Esc**, **Enter**, **F**. Docking files the proof. I saw three crates aboard, 60g, English +34 and French +10. For the suspension test choose the same signing reply again.
 * **Mediate.** Choose **I’ll broker peace by promising safe passage**. You need +20 on both sides and no outstanding letter or unearned bounty on this front. Both governments agree to protect you if you spare their traders until talks. Try breaking the pledge by demanding cargo. The governors refuse a second pledge in this war.
 * **Wait.** Sign the letter and leave Reed alone. The 10g bounty is optional. It grants no immunity by itself.
 
@@ -70,7 +70,7 @@ I played the trial in the desktop window with the playthrough driver. I clicked 
 
 ![The family hears the news and the collector offers a choice](cf-3-envoy-thanks.webp)
 
-Restart the trial and take the list again. Leave the office and the quay with **Esc** twice. Hail Ada Reed with **H**. I saw the warning before I demanded cargo with **D**. When I returned, Pym refused to put my name forward. His offer of a privateer’s commission remained.
+Restart the trial and take the list again. Leave the office and the quay with **Esc** twice. Hail Ada Reed with **H**. The warning appears before you choose **Demand cargo**. When I returned, Pym refused to put my name forward. His offer of a privateer’s commission remained.
 
 ![Pym explains why the captain has lost his trust](cf-3-envoy-broken.webp)
 
@@ -86,7 +86,7 @@ Restart the trial and take the list again. Leave the office and the quay with **
 
 **Playable, 30 December 2026.** Ada Reed has six crates of cloth and two of ammunition. Pym suspects the French are hiding gunpowder on relief ships. The governors meet tomorrow. Reed will surrender up to four crates. Will you include the powder and give Pym grounds to search French ships?
 
-Run `go run . -trial docs/plan/evidence/cf-3-mixed.sav` with the [mixed shipment](cf-3-mixed.sav). Stay paused. Dock with **Enter**, click the Port Office and sign the English letter. Leave with **Esc** twice. Hail Reed with **H**, demand cargo with **D** and choose your share with **C**.
+Run `go run . -trial docs/plan/evidence/cf-3-mixed.sav` with the [mixed shipment](cf-3-mixed.sav). Stay paused. Dock with **Enter**, click the Port Office and sign the English letter. Leave with **Esc** twice. Hail Reed with **H**. Choose **Demand cargo**, then **Take cargo** to pick the crates yourself. You can click either order or select it with the arrow keys and press **Enter**.
 
 * Click the right arrow beside **Cloth**. Reed will keep seven crates. The crew warns that leaving the powder behind costs you Pym’s promise of naval protection. Confirm to take the cloth alone.
 * Restart the trial. This time take one crate of **Ammunition**. That is all Pym needs. You can take three crates of cloth as well. The order changes to show the deadline. You can also use **Up** or **Down** to select cargo and **Right** or **Left** to change the amount. **Enter** confirms.

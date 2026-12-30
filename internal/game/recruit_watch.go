@@ -50,7 +50,7 @@ func (gs *GameState) hirePreview(n int) string {
 func (gs *GameState) deckhandRows() []overlayRow {
 	c := &gs.company
 	line := fmt.Sprintf("You start a fight with %s. %s", gs.battleSplit(c.readyHands()), gs.firstReload(gs.flagship.Hull))
-	rows := []overlayRow{{kind: rowSection, text: gs.crewHeading()}, {text: line, height: 21},
+	rows := []overlayRow{{kind: rowSection, text: "Deckhands   ·   " + gs.crewHeading()}, {text: line, height: 21},
 		{text: fmt.Sprintf("Food lasts %s. You pay %s %dg every two months.", foodDays(gs.mealsLeft()), countHands(c.Hands), crewPay(c.Hands)), height: 21}}
 	n := gs.nextHireCount()
 	if n <= 0 {
@@ -64,7 +64,7 @@ func (gs *GameState) deckhandRows() []overlayRow {
 	}
 	rows = append(rows, row("B", 1, btnDefault))
 	if n > 1 {
-		rows = append(rows, row("A", n, btnPrimary))
+		rows = append(rows, row("A", n, btnInfo))
 	}
-	return append(rows, overlayRow{text: gs.recruitLesson(), height: 21})
+	return rows
 }

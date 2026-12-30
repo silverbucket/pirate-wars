@@ -162,11 +162,11 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			row.height = 104
 			row.subtext = "Board her or force her to strike. Sink her and we lose the ship."
 			row.detail = fmt.Sprintf("%s. Fighting takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
-			row.buttons = []overlayAction{{label: "Fight (F)", style: btnDanger, do: gs.startBattle}}
+			row.buttons = []overlayAction{{label: "Battle", style: btnDanger, do: gs.startBattle}}
 		}
 		row.accentColor = colorWarn
 	case ship.Response() == npc.Refused:
-		row.text = "The captain refuses"
+		row.text = ship.GetName() + " refuses"
 		if qty > 0 {
 			if gs.splitLoot(ship) {
 				row.text += " to surrender the cargo."
@@ -174,12 +174,12 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 				row.text += fmt.Sprintf(" to hand over %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
 			}
 		}
-		row.subtext = "Dismiss to withdraw without further cost."
+		row.subtext = "You can withdraw without further cost."
 		if reason := gs.battleReason(ship); reason != "" {
 			row.subtext = reason
 		} else {
 			row.height = 98
-			row.subtext = fmt.Sprintf("%s. A battle takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
+			row.subtext = fmt.Sprintf("%s. %d hands to your %d. You risk your ship and %s.", merchantWord(ship), ship.TraderHands(), gs.company.readyHands(), economy.CountDays(economy.Days(battleTicks)))
 			row.detail = fmt.Sprintf("If word gets out: +20 infamy, −18 %s standing.", ship.GetFlag())
 			if due, _ := gs.payday(); due-gs.clock.CurrentTick() <= battleTicks {
 				row.detail += " Payday passes."
@@ -188,9 +188,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 				row.detail += " Recalls your shore party."
 			}
 			if gs.pledged(ship.GetFlag()) {
-				row.detail += " Fighting breaks your pledge."
+				row.subtext += " Fighting breaks your pledge."
 			}
-			row.buttons = []overlayAction{{label: "Battle (F)", style: btnDanger, do: gs.startBattle}}
+			row.buttons = []overlayAction{{label: "Battle", style: btnDanger, do: gs.startBattle}}
 		}
 		row.accentColor = colorWarn
 	case ship.TraderAmount() < 2:
@@ -200,7 +200,7 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.text = "Your hold is full"
 		row.subtext = "Make space before asking for a share."
 	case ship.Response() == npc.Yielded:
-		row.text = fmt.Sprintf("The captain gives in. Take %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
+		row.text = fmt.Sprintf("%s gives in. Take %d %s", ship.GetName(), qty, strings.ToLower(ship.TraderGood().Label()))
 		row.subtext = fmt.Sprintf("You can only do this once. They keep %d to deliver.", ship.TraderAmount()-qty)
 		if row.detail = "Your letter makes this lawful, so customs won’t mind."; !gs.lawfulPrize(ship) {
 			row.detail = stolenWarning
@@ -208,15 +208,20 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.height = 98
 		row.accentColor = colorGood
 		if gs.splitLoot(ship) {
-			row.text = fmt.Sprintf("The captain yields. Choose up to %d crates.", qty)
+			row.text = fmt.Sprintf("%s yields. Choose up to %d crates.", ship.GetName(), qty)
 			row.subtext = "You can take one share. The rest goes on to port."
+			if gs.needsPowder(gs.receiptFor(ship)) {
+				row.subtext = "Choose at least one crate of ammunition to prove Pym’s case."
+			}
 		}
-		row.buttons = []overlayAction{{label: "Take cargo (C)", style: btnSuccess, do: gs.claimCargo}}
+		row.buttons = []overlayAction{{label: "Take cargo", style: btnSuccess, do: gs.claimCargo}}
 	default:
-		row.text = "Take a share and let her sail on."
-		if ship.TraderHands() >= gs.demandStrength(ship) {
-			row.text = "Be ready to fight for a share of the cargo."
+		answer := "They’ll give up some cargo"
+		refuses := ship.TraderHands() >= gs.demandStrength(ship)
+		if refuses {
+			answer = "They’ll refuse to give up cargo"
 		}
+		row.text = answer + "."
 		flag := ship.GetFlag()
 		effect := "−12 " + flag + " standing"
 		if gs.standing(flag).Score <= -38 {
@@ -231,25 +236,51 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		}
 		cost := "+10 infamy"
 		if gs.licensed(flag) {
-			cost = "no infamy (your letter)"
+			cost = "no infamy"
 		} else if gs.commission != "" && gs.papers.Enemy == flag {
 			cost = "+10 infamy (truce)"
-		} else if gs.commission != "" && flag == gs.commission {
-			cost = "+10 infamy, lose your letter"
 		}
-		row.subtext = fmt.Sprintf("Take %d %s. If word gets out: %s, %s.", qty, strings.ToLower(ship.TraderGood().Label()), cost, effect)
+		request := fmt.Sprintf("Demand %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
 		if gs.splitLoot(ship) {
-			row.subtext = fmt.Sprintf("Choose up to %d crates. If word gets out: %s, %s.", qty, cost, effect)
+			request = fmt.Sprintf("Demand up to %d crates", qty)
+		}
+		row.height = 98
+		row.subtext = request + ". You can collect it once they agree."
+		if refuses {
+			row.subtext = request + ". You’ll have to fight or withdraw."
+		}
+		if gs.licensed(flag) {
+			row.subtext = request + ". This uses your letter of marque."
+			if refuses {
+				row.subtext += " You must fight or withdraw."
+			} else if gs.proofStamp(gs.commission, ship.Manifest()[economy.GoodPowder] > 0) != 0 {
+				if gs.diplomacy.front(gs.commission).Proof {
+					row.subtext += " You’ve already filed proof."
+				} else if gs.commission == "English" {
+					row.subtext += " Take ammunition as proof."
+				} else {
+					row.subtext += " This prize helps at the talks."
+				}
+			} else if gs.commission == "English" {
+				row.subtext += " No credit at the talks."
+			}
+		} else if gs.commission != "" && gs.commission == flag {
+			row.subtext += " You lose your letter."
+		}
+		row.detail = fmt.Sprintf("If word gets out, %s and %s.", cost, effect)
+		if gs.licensed(flag) && !refuses {
+			row.detail = "File proof for +10 " + gs.commission + " standing. If reported, " + effect + " but no infamy."
 		}
 		if gs.pledged(flag) {
-			row.height, row.detail = 98, "A demand breaks your peace pledge."
+			pledge := "A demand breaks your peace pledge."
 			if gs.diplomacy.front(flag).Roll != "" {
-				row.detail = "A demand voids the prisoner list and bars you from brokering peace this war."
+				pledge = "You lose the prisoner list and your role in talks."
 			} else if gs.envoyCover(flag) {
-				row.detail = "A demand breaks your pledge and costs you both navies’ protection."
+				pledge = "Breaking your pledge costs both navies’ protection."
 			}
+			row.detail = pledge + " " + row.detail
 		}
-		row.buttons = []overlayAction{{label: "Demand cargo (D)", style: btnPrimary, do: gs.demandCargo}}
+		row.buttons = []overlayAction{{label: "Demand cargo", style: btnPrimary, do: gs.demandCargo}}
 	}
 	return row
 }
@@ -313,7 +344,7 @@ func (gs *GameState) shipDemandRow(n *npc.Npc) overlayRow {
 	if gs.pledged(n.GetFlag()) {
 		detail += " This breaks your pledge."
 	}
-	return overlayRow{kind: rowCallout, height: 106, text: text, subtext: reply, detail: detail, icon: shipIcon, buttons: []overlayAction{{label: "Demand ship (V)", style: btnDanger, disabled: reason != "", disabledReason: reason, do: gs.demandShip}}}
+	return overlayRow{kind: rowCallout, height: 106, text: text, subtext: reply, detail: detail, icon: shipIcon, buttons: []overlayAction{{label: "Demand ship", style: btnDanger, disabled: reason != "", disabledReason: reason, do: gs.demandShip}}}
 }
 
 func (gs *GameState) demandShip() {

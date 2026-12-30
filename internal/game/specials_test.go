@@ -98,7 +98,7 @@ func TestYardSpeciality(t *testing.T) {
 	}
 	press(gs, "S")
 	fitted := gs.flagship
-	steadyButtons(t, gs, "special yard", 2, func(i int) { press(gs, []string{"X", "Z"}[i]) }, func(label string) string {
+	steadyButtons(t, gs, "special yard", 2, func(i int) { touch(t, gs, []string{"Fit 24g", "Sell"}[i]) }, func(label string) string {
 		for _, slot := range []string{"Fit 24g", "Sell"} {
 			if strings.HasPrefix(label, slot) {
 				return slot
@@ -124,7 +124,8 @@ func TestYardSpeciality(t *testing.T) {
 	gs.flagship.Hull, gs.flagship.Fittings.Special = ship.Sloop, ship.NoFitting
 	gs.special(gs.dockTown.GetID()).Fitting = ship.CargoRacks
 	plain := gs.baseSailing().HullSpeed
-	press(gs, "X")
+	gs.refreshActionBar()
+	touch(t, gs, "Fit 24g")
 	if gs.hold.Gold != 76 || gs.hold.Cargo.Capacity() != 25 {
 		t.Fatalf("racks cost %d and hold %d", 100-gs.hold.Gold, gs.hold.Cargo.Capacity())
 	}
@@ -140,22 +141,25 @@ func TestYardSpeciality(t *testing.T) {
 	if err != nil || next.hold.Cargo.Capacity() != 25 || next.flagship.Fittings.Special != ship.CargoRacks || !next.heard[gs.dockTown.GetID()] {
 		t.Fatal("fitting or its port lost on reload", err)
 	}
-	press(gs, "Z")
+	gs.refreshActionBar()
+	touch(t, gs, "Sell")
 	if gs.flagship.Fittings.Special != ship.CargoRacks || !strings.Contains(gs.activeNotice(), "Sell 3 crates") {
 		t.Fatal("sold the racks from under the cargo")
 	}
 	gs.hold.Cargo.Set(economy.GoodRum, 0)
-	press(gs, "Z")
+	gs.refreshActionBar()
+	touch(t, gs, "Sell")
 	if gs.hold.Gold != 88 || gs.hold.Cargo.Capacity() != 20 {
 		t.Fatal("no fair price for the racks")
 	}
 	// The next yard takes the old fitting in part exchange.
-	press(gs, "X")
+	touch(t, gs, "Fit 24g")
 	racks := gs.hold.Gold
 	next = dockAtSpecial(t, yardFor(ship.FalseFloor))
 	next.flagship, next.hold.Gold = gs.flagship, racks
 	next.stowHold()
-	press(next, "S", "X")
+	press(next, "S")
+	touch(t, next, "Pay 20g")
 	if next.flagship.Fittings.Special != ship.FalseFloor || next.hold.Gold != racks-20 || next.hold.Cargo.Capacity() != 16 {
 		t.Fatal("wrong exchange", next.hold.Gold, next.hold.Cargo.Capacity())
 	}
@@ -168,7 +172,10 @@ func TestOrdinaryYardBuysFittings(t *testing.T) {
 	gs.flagship.Fittings.Special = ship.CargoRacks
 	gs.stowHold()
 	press(gs, "S")
-	steadyButtons(t, gs, "ordinary yard", 1, func(int) { press(gs, "Z") }, func(label string) string {
+	steadyButtons(t, gs, "ordinary yard", 1, func(int) {
+		gs.refreshActionBar()
+		touch(t, gs, "Sell")
+	}, func(label string) string {
 		if strings.HasPrefix(label, "Sell") {
 			return "Sell"
 		}
@@ -284,7 +291,8 @@ func TestOldHandTeaches(t *testing.T) {
 	if g := gs.tavernSpecials(); len(g) != 2 || !strings.Contains(g[0].means[0], "hunts between") {
 		t.Fatal("the old hand's tavern never speaks of pirates", g)
 	}
-	press(gs, "E")
+	touch(t, gs, "Old hand")
+	press(gs, "Enter")
 	for _, post := range posts {
 		for xp := range 3 {
 			givePost(gs, 0, post)
@@ -294,7 +302,8 @@ func TestOldHandTeaches(t *testing.T) {
 	}
 	givePost(gs, 0, gunner)
 	h.XP = 0
-	press(gs, "1", "1")
+	gs.refreshActionBar()
+	press(gs, "Down", "Enter", "Enter")
 	if h.XP != 1 || h.drilled() <= before || gs.hold.Gold != 85 {
 		t.Fatalf("lesson gave %d XP for %dg", h.XP, 100-gs.hold.Gold)
 	}
@@ -342,7 +351,8 @@ func TestEarToTheGround(t *testing.T) {
 	gs.pirates[2].Cargo[economy.GoodRum], gs.pirates[2].Mode = 6, "return"
 	press(gs, "T")
 	checkTavern(t, gs)
-	press(gs, "E")
+	touch(t, gs, "Harbour watch")
+	press(gs, "Enter")
 	s := gs.piratesScreen()
 	checkChoiceLayout(t, gs, s)
 	if !strings.Contains(s.rows[3].subtext, "6 rum") {

@@ -267,10 +267,10 @@ func (gs *GameState) refitSpecial(f ship.Fitting) {
 func (gs *GameState) specialRow() (overlayRow, bool) {
 	aboard, here := gs.flagship.Fittings.Special, gs.localSpecial().Fitting
 	row := overlayRow{kind: rowCallout, icon: hammerIcon}
-	sell := overlayAction{label: "Sell (Z)", disabled: true, disabledReason: "You have nothing like this fitted to sell.", do: func() { gs.refitSpecial(ship.NoFitting) }}
+	sell := overlayAction{label: "Sell", disabled: true, disabledReason: "You have nothing like this fitted to sell.", do: func() { gs.refitSpecial(ship.NoFitting) }}
 	if aboard != ship.NoFitting {
 		reason := gs.refitReason(ship.NoFitting)
-		sell.label, sell.disabled, sell.disabledReason = fmt.Sprintf("Sell %dg (Z)", aboard.Resale()), reason != "", reason
+		sell.label, sell.disabled, sell.disabledReason = fmt.Sprintf("Sell %dg", aboard.Resale()), reason != "", reason
 		row.text, row.subtext = aboard.Name()+" fitted", aboard.Effect(gs.plainHold())
 	} else if old := gs.soldFitting; old != ship.NoFitting {
 		// The row stays until you leave, so nothing below it moves.
@@ -280,7 +280,7 @@ func (gs *GameState) specialRow() (overlayRow, bool) {
 	if here == ship.NoFitting {
 		return row, row.text != ""
 	}
-	fit := overlayAction{label: fmt.Sprintf("Fit %dg (X)", here.Price()), style: btnInfo, disabled: true, disabledReason: "Already fitted to your ship.", do: func() { gs.refitSpecial(here) }}
+	fit := overlayAction{label: fmt.Sprintf("Fit %dg", here.Price()), style: btnInfo, disabled: true, disabledReason: "Already fitted to your ship.", do: func() { gs.refitSpecial(here) }}
 	if here != aboard {
 		fit.disabledReason = gs.refitReason(here)
 		fit.disabled = fit.disabledReason != ""
@@ -289,7 +289,7 @@ func (gs *GameState) specialRow() (overlayRow, bool) {
 			row.text = here.Name() + " · Only this yard fits them"
 		}
 		if aboard != ship.NoFitting {
-			fit.label = fmt.Sprintf("Pay %dg (X)", here.Price()-aboard.Resale())
+			fit.label = fmt.Sprintf("Pay %dg", here.Price()-aboard.Resale())
 			row.text = here.Name() + " · Trades in your " + strings.ToLower(aboard.Name())
 		}
 	}
@@ -306,7 +306,7 @@ func (gs *GameState) tavernSpecials() []tavernGuest {
 			seat: traderSeat, icon: skullIcon, name: "Harbour watch", hook: "Tracks every pirate", intro: "The harbour watch drinks here",
 			says:  "Nothing sails past without me writing it down. Ask away.",
 			means: []string{"They know where every pirate is today, how strong they are and what they carry.", "Asking is free."},
-			offer: overlayAction{label: "Ask (E)", style: btnInfo, do: gs.askTavern},
+			offer: overlayAction{label: "Ask about pirates", style: btnInfo, do: gs.askTavern},
 		}}
 	}
 	var out []tavernGuest
@@ -319,7 +319,7 @@ func (gs *GameState) tavernSpecials() []tavernGuest {
 			seat: teacherSeat, icon: bookIcon, name: "Old hand", hook: "Teaches officers", intro: s.Teacher + " pulls out a chair",
 			says:  "Bring me your officers, captain. I’ll make something of them.",
 			means: []string{fmt.Sprintf("They teach each of your officers one lesson. A lesson costs %dg and gives 1 XP.", lessonPrice)},
-			offer: overlayAction{label: "Lessons (E)", style: btnInfo, do: gs.askTavern},
+			offer: overlayAction{label: "See who can train", style: btnInfo, do: gs.askTavern},
 		})
 	}
 	return out
@@ -382,7 +382,7 @@ func (gs *GameState) tavernBack() overlayRow {
 }
 
 func (gs *GameState) lessonsScreen() overlayScreen {
-	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("One lesson for each officer · %dg · +1 XP · What they’d do after it", lessonPrice)}}
+	rows := []overlayRow{{kind: rowSection, text: fmt.Sprintf("Each officer can take one lesson here. It costs %dg and gives them 1 XP.", lessonPrice)}}
 	for i := range gs.company.Officers {
 		h := &gs.company.Officers[i]
 		reason := gs.lessonReason(h)
@@ -393,7 +393,7 @@ func (gs *GameState) lessonsScreen() overlayScreen {
 		}
 		post := cmp.Or(string(h.Post), "No post")
 		rows = append(rows, overlayRow{kind: rowCallout, height: 92, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: h.Name + " · " + post, subtext: first, detail: more,
-			buttons: []overlayAction{{label: fmt.Sprintf("Teach %dg (%d)", lessonPrice, i+1), style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.giveLesson(i) }}}})
+			buttons: []overlayAction{{label: fmt.Sprintf("Teach for %dg", lessonPrice), style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.giveLesson(i) }}}})
 	}
 	if len(gs.company.Officers) == 0 {
 		rows = append(rows, overlayRow{text: "Bring an officer. There's nobody here to teach."})

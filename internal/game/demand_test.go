@@ -57,16 +57,17 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	deliver(gs, 11)
 	gs = restore(start)
 	gs.handleKeyPress("H")
-	gs.handleKeyPress("D")
+	touch(t, gs, "Demand")
 	gs.handleKeyPress("Escape")
 	gs = restore(gs.snapshot())
 	gs.handleKeyPress("H")
-	gs.handleKeyPress("C")
+	touch(t, gs, "Take cargo")
 	gs.handleKeyPress("Escape")
 	gs = restore(gs.snapshot())
 	gs.handleKeyPress("H")
-	gs.handleKeyPress("D")
-	gs.handleKeyPress("C")
+	if gs.canDemand() || gs.canClaim() {
+		t.Fatal("claimed cargo available again after reload")
+	}
 	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.notoriety != 0 || len(gs.history) != len(start.History)+2 || gs.history[len(gs.history)-1].Quantity != 5 {
 		t.Fatalf("replayed demand: %+v", gs.history)
 	}
@@ -76,13 +77,14 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	gs = restore(start)
 	gs.stores.Morale = 97
 	gs.handleKeyPress("H")
-	gs.handleKeyPress("D")
-	gs.handleKeyPress("S")
+	touch(t, gs, "Demand")
+	touch(t, gs, "Share")
 	gs.handleKeyPress("Escape")
 	gs = restore(gs.snapshot())
 	gs.handleKeyPress("H")
-	gs.handleKeyPress("C")
-	gs.handleKeyPress("S")
+	if gs.canClaim() || gs.canSharePrize() {
+		t.Fatal("shared prize available again after reload")
+	}
 	last := gs.history[len(gs.history)-1]
 	if gs.hold.Cargo.Amount(economy.GoodCloth) != 4 || gs.stores.Morale != 100 || last.Morale != 3 || last.Event != "Crew share · 1 Cloth" || gs.notoriety != 0 {
 		t.Fatalf("shared prize after reload: %+v", gs.history)
@@ -99,18 +101,17 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 	stageTrader(t, gs, 11)
 	gs.handleKeyPress("H")
 	gs.hold.Cargo.Add(economy.GoodRum, gs.hold.Cargo.Capacity())
-	gs.handleKeyPress("D")
 	if gs.notoriety != 0 || gs.canDemand() {
 		t.Fatal("demand with full hold")
 	}
 	gs.hold.Cargo.Remove(economy.GoodRum, 1)
 	ship := gs.hailedTrader()
-	gs.handleKeyPress("D")
-	gs.handleKeyPress("S")
+	gs.refreshActionBar()
+	touch(t, gs, "Demand")
 	if !gs.canClaim() || gs.canSharePrize() {
 		t.Fatal("one free slot must preserve the ordinary claim")
 	}
-	gs.handleKeyPress("C")
+	touch(t, gs, "Take cargo")
 	if ship.TraderAmount() != 10 || gs.hold.Cargo.Amount(economy.GoodCloth) != 1 {
 		t.Fatal("partial prize lost goods")
 	}
@@ -132,9 +133,9 @@ func TestDemandRespectsCapacityAndRefusal(t *testing.T) {
 		gs.handleKeyPress("Right")
 	}
 	gs.hold.Cargo.Remove(economy.GoodRum, 5)
-	gs.handleKeyPress("D")
-	gs.handleKeyPress("C")
-	if other.Response() != npc.Refused || other.TraderAmount() != 15 || gs.notoriety != 0 || gs.hold.Cargo.FreeSpace() != 5 {
+	gs.refreshActionBar()
+	touch(t, gs, "Demand")
+	if gs.canClaim() || other.Response() != npc.Refused || other.TraderAmount() != 15 || gs.notoriety != 0 || gs.hold.Cargo.FreeSpace() != 5 {
 		t.Fatal("refusal changed cargo or charged the wrong ship")
 	}
 }

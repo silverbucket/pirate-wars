@@ -45,7 +45,7 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 	if gs.bountyInSight() != nil {
 		t.Fatal("quarry should be offshore")
 	}
-	keys("H", "D", "C", "Escape")
+	keys("H", "Down", "Enter", "Down", "Enter", "Escape")
 	if gs.bounty.Won || gs.hold.Cargo.Total() != 5 {
 		t.Fatal("wrong ship credited")
 	}
@@ -80,7 +80,7 @@ func TestBountyFollowsShipmentAcrossReload(t *testing.T) {
 		t.Fatal("unloading should expire an unclaimed bounty")
 	}
 	restore(before)
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	boardAndRob(t, gs, 0)
 	if !gs.bounty.Won || gs.hold.Gold != before.Gold {
 		t.Fatal("claim should secure but not pay the bounty")
@@ -120,7 +120,7 @@ func TestBountyProofSurvivesShipAndTruce(t *testing.T) {
 		t.Fatal("posting revealed live position or omitted legal terms")
 	}
 	ship.SetPos(pos)
-	press(gs, "Escape", "Escape", "H", "D", "C", "Escape")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter", "Down", "Enter", "Escape")
 	if !gs.bounty.Won {
 		t.Fatal("no proof for a prize taken")
 	}

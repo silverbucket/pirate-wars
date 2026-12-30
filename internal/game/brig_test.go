@@ -237,7 +237,12 @@ func TestShipDemand(t *testing.T) {
 	gs.hold.Cargo.Add(economy.GoodRum, 20)
 	press(gs, "H")
 	checkChoiceLayout(t, gs, gs.hailOverlayScreen())
-	press(gs, "V", "V")
+	press(gs, "V", "Enter")
+	if len(gs.mail.Reports) != 0 {
+		t.Fatal("an unfocused key threatened the ship")
+	}
+	touch(t, gs, "Demand ship")
+	press(gs, "V", "F")
 	if !gs.canBattle() || gs.hailedTrader().Response() != npc.ShipRefused || len(gs.mail.Reports) != 1 || !gs.mail.Reports[0].Force {
 		t.Fatal("no challenge or duplicate report")
 	}
@@ -246,7 +251,7 @@ func TestShipDemand(t *testing.T) {
 		t.Fatal(err)
 	}
 	ViewType = world.ViewTypeMainMap
-	press(next, "H", "F")
+	press(next, "H", "Down", "Enter")
 	if !next.fighting() || len(next.mail.Reports) != 1 {
 		t.Fatal("refusal lost or charged twice")
 	}
@@ -493,7 +498,7 @@ func TestBrigDuelTrial(t *testing.T) {
 	if err := gs.openTrial("../../docs/plan/evidence/brig-challenge.sav"); err != nil {
 		t.Fatal(err)
 	}
-	press(gs, "H", "V", "F")
+	press(gs, "H", "Down", "Down", "Enter", "Down", "Enter")
 	if !gs.fighting() {
 		t.Fatal("no fight")
 	}

@@ -30,7 +30,7 @@ func TestRetireAndStartAnotherCareer(t *testing.T) {
 	if gs.ending != sailingCareer || ViewType != world.ViewTypeCareer || gs.hold.Gold != purse {
 		t.Fatal("preview replaced an active career")
 	}
-	keys("Escape", "Escape", "Enter", "T", "W", "Escape", "Escape", "N")
+	keys("Escape", "Escape", "Enter", "T", "Right", "Enter", "Escape", "Escape", "N")
 	for range 20 {
 		gs.processTick()
 	}

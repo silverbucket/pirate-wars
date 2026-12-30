@@ -42,11 +42,13 @@ const (
 	rowMorale
 	rowCrewBoard
 	rowPerson
+	rowSpeaker
 	rowMuster
 	rowExperience
 )
 
 type tableCol struct {
+	flag  string
 	x     int
 	maxW  int
 	text  string
@@ -84,6 +86,7 @@ type overlayRow struct {
 	badgeEdge   color.Color
 	keycap      string
 	desc        string
+	speaker     *sceneSpeaker
 	quoteLines  []string // multi-line uniform quote paragraph inside rowCallout
 	shop        dockPage
 	cardAction  func() // makes an entire rowCallout card clickable
@@ -344,6 +347,9 @@ func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRo
 			X: region.Min.X + (region.Dx()-w)/2,
 			Y: region.Max.Y - 18 - height,
 		})
+	if gs.captainScene() && region.Dx() >= 1280 {
+		panel = panel.Add(image.Pt(min(220, (region.Dx()-w)/2-36), 0))
+	}
 	if gs.scenicPage() {
 		panel.Min.X = region.Max.X - 726
 		panel.Max.X = region.Max.X - 46
@@ -397,6 +403,8 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 		switch r.kind {
 		case rowCrewBoard:
 			gs.drawCrewBoard(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), image.Pt(mx, my))
+		case rowSpeaker:
+			r.speaker.drawAt(gs, screen, image.Rect(innerX, y, innerX+innerW, y+rowH), 1)
 		case rowPerson:
 			gs.drawPerson(screen, image.Rect(innerX, y, innerX+innerW, y+rowH), r)
 		case rowMuster:
@@ -724,7 +732,11 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			rows = append(rows, overlayRow{text: line})
 		}
 	}
+	dismiss := barLabelFor(hailKeyMap(), "Dismiss")
 	if ship := gs.hailedTrader(); ship != nil {
+		if ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused {
+			dismiss = "Withdraw (Esc)"
+		}
 		if c := ship.Parcel(); c.Space() > 0 && (ship.Response() == npc.NoDemand || ship.Response() == npc.Refused || ship.Response() == npc.ShipRefused) {
 			terms := gs.parcelTerms(c)
 			if c.Kind != economy.Wine {
@@ -749,9 +761,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if gs.canSharePrize() {
 			share := fmt.Sprintf("You keep %d. Morale rises from %d to %d.", ship.ClaimLimit(&gs.hold.Cargo, false)-1, gs.stores.Morale, gs.stores.Morale+gs.shareBonus())
 			if ship.TraderGood() != economy.GoodPowder && gs.needsPowder(gs.receiptFor(ship)) {
-				share += " This leaves the powder aboard. Pym gets no proof."
+				share += " You leave the powder behind. Pym gets no proof."
 			}
-			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: share, buttons: []overlayAction{{label: "Share (S)", style: btnInfo, do: gs.sharePrize}}})
+			rows = append(rows, overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Share 1 %s with the crew", ship.TraderGood().Label()), subtext: share, buttons: []overlayAction{{label: "Share", style: btnInfo, do: gs.sharePrize}}})
 		}
 		if ship.Response() == npc.Yielded || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID) {
 			rows = append(rows, gs.passageRow(ship))
@@ -762,7 +774,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 	}
 	rows = append(rows, overlayRow{kind: rowSpacer})
 	rows = append(rows, overlayRow{buttons: []overlayAction{
-		{label: barLabelFor(hailKeyMap(), "Dismiss"), style: btnGhost, do: gs.closeHail},
+		{label: dismiss, style: btnGhost, do: gs.closeHail},
 	}})
 	return overlayScreen{
 		title:    "Ship ahoy!",

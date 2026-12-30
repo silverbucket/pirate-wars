@@ -35,7 +35,8 @@ func pirateDuel(t *testing.T) *GameState {
 	gs.hold.Cargo.Add(economy.GoodRum, gs.hold.Cargo.FreeSpace())
 	p.Target, p.Mode, p.Seen, p.Heading = gs.player.GetID(), "hail", gs.player.GetPos(), gs.player.GetFacing()
 	ViewType = world.ViewTypeToll
-	press(gs, "F")
+	gs.refreshActionBar()
+	touch(t, gs, "Fight")
 	if ViewType != world.ViewTypeBattle || gs.duel == nil || !gs.duel.voyage || gs.notoriety != 0 || gs.quarry() != p.Ship {
 		t.Fatal("full hold prevented a lawful defence against a pirate")
 	}
@@ -137,7 +138,8 @@ func TestPirateDuelReloadAndSurrender(t *testing.T) {
 		t.Fatal("wrong defeat after surrender")
 	}
 	readScene(again)
-	press(again, "3", "Enter")
+	touch(t, again, "Keep this captain")
+	press(again, "Enter")
 	finishPassage(t, again, 6)
 	if again.banked != 180 || again.notoriety != 0 {
 		t.Fatal("pirate ransom or crime charged for self defence")

@@ -213,7 +213,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		{label: buyLabel, disabled: buy == 0, disabledReason: whyBuy, style: btnPrimary, minWidth: 205, do: func() { gs.buyGoodAtDock(good) }},
 		{label: sellLabel, disabled: sell == 0, disabledReason: whySell, style: btnSuccess, minWidth: 205, do: func() { gs.sellGoodAtDock(good) }},
 		{label: "Other ports (D)", style: btnInfo, do: func() { gs.openDockPage(dockPageBuyers) }},
-		{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
+		{label: "Back to town (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
 	}})
-	return overlayScreen{title: "Merchant — " + t.GetName(), rows: rows}
+	return overlayScreen{title: "Market — " + t.GetName(), rows: rows}
 }

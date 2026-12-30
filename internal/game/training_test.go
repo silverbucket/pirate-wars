@@ -20,7 +20,7 @@ func TestWatchTrialAcrossReload(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	press("Enter", "H", "R", "Escape", "Escape", "K", "P", "4", "K")
+	press("Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P", "4", "K")
 	gs.company.Officers[0].XP = 1
 	gs.processTick()
 	if gs.company.Training != 0 {

@@ -180,7 +180,7 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 		if s.Declaration != 0 {
 			r.subtext = "Spain wants prize hearings. The Dutch want safe passage. Letters remain suspended."
 			if flag == "English" || flag == "French" {
-				r.subtext = "England wants inspections. France wants relief passage. Letters remain suspended."
+				r.subtext = "England wants to search ships. France wants relief passage. Letters remain suspended."
 			}
 		}
 	} else {
@@ -191,8 +191,8 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 				port = p.GetName()
 			}
 			r.icon = powderIcon
-			r.text = "England wants inspections. France wants relief for " + port + "."
-			r.subtext = "Return proof of a licensed French powder seizure to win English patrol cover at peace."
+			r.text = "England wants to search ships. France wants relief for " + port + "."
+			r.subtext = "Use a letter of marque to seize French ammunition. File proof before talks for naval protection."
 			if flag == "French" {
 				r.icon = clothIcon
 				r.subtext = "Give three crates of legal cloth at " + port + " in the six months before talks."
@@ -207,7 +207,7 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 			r.subtext = "Save a Dutch trader from pirates to win Dutch patrol cover at peace."
 			if flag == "Spanish" {
 				r.icon = scrollIcon
-				r.subtext = "Return proof of a licensed Dutch prize to win Spanish patrol cover at peace."
+				r.subtext = "Seize Dutch cargo with a letter of marque. Bring proof here for protection during the truce."
 			}
 		}
 		if f.Roll != "" {

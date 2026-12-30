@@ -68,7 +68,7 @@ func (gs *GameState) bountyRow() overlayRow {
 			return row
 		}
 		row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, n.GetName())
-		row.subtext = "Act before unloading or a truce. Without a letter you risk infamy."
+		row.subtext = "Take the cargo before they unload or peace comes. Even with a letter, battle risks infamy."
 		row.buttons = []overlayAction{{label: bountyReply, style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}

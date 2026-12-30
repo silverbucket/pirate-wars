@@ -56,18 +56,18 @@ func TestHomecoming(t *testing.T) {
 	berthByDiver(t, gs)
 	recruitedAt := gs.adjacentDockTown().GetName()
 	home := gs.player.GetPos()
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape", "K", "P", "4", "Enter", "Space", "Escape", "Space")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape", "K", "P", "4", "Enter", "Space", "Escape", "Space")
 	if gs.companyPage != supperPage {
 		t.Fatal("skipped ambition")
 	}
-	touch(t, gs, "Feast")
-	keys("K", "Enter", "T", "W", "Escape", "Escape")
+	touch(t, gs, "Invite them")
+	keys("K", "Enter", "T", "Right", "Enter", "Escape", "Escape")
 	sail()
 	keys("Enter")
 	open()
 	tap("Homecoming (Space)")
-	touch(t, gs, "Personal")
-	touch(t, gs, "Town")
+	touch(t, gs, "For "+firstName(gs.company.Officers[1].Name))
+	touch(t, gs, "For the town")
 	if gs.companyPage != homecomingPage || gs.company.Officers[1].Homecoming != noHomecoming || !strings.Contains(gs.homecomingReason(&gs.company.Officers[1]), recruitedAt) {
 		t.Fatal("expected a return to the town of recruitment")
 	}
@@ -78,7 +78,7 @@ func TestHomecoming(t *testing.T) {
 	before := gs.snapshot()
 	flag := gs.adjacentDockTown().GetFlag()
 	open("Space", "Escape", "Space")
-	tap("Town")
+	tap("For the town")
 	keys("K")
 	reload(gs.snapshot())
 	h := &gs.company.Officers[1]
@@ -88,11 +88,11 @@ func TestHomecoming(t *testing.T) {
 	reload(before)
 	gs.changeStanding(flag, 100)
 	open("Space")
-	touch(t, gs, "Town")
+	touch(t, gs, "For the town")
 	if gs.companyPage != homecomingPage {
 		t.Fatal("spent choice at maximum standing")
 	}
-	tap("Personal")
+	tap("For " + firstName(gs.company.Officers[1].Name))
 	keys("K")
 	reload(gs.snapshot())
 	open("Space", "2")

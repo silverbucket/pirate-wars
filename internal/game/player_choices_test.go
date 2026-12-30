@@ -84,23 +84,27 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	check(gs.dockMenuScreen())
 	keys("H")
 	check(gs.recruitScreen())
+	gs.company.Officers[0].Post = quartermaster
+	gs.openDockPage(dockPageStores)
+	check(gs.storesScreen())
+	gs.openDockPage(dockPageRecruit)
 	gs.stores.Reserve = true
 	gs.hold.Gold = heroPrice
 	check(gs.recruitScreen())
 	gs.stores.Reserve = false
 	gs.hold.Gold = 50
-	keys("Space")
-	check(gs.interviewScreen())
-	keys("1", "M")
+	keys("Down", "Enter", "M")
 	check(gs.dockMerchantScreen(gs.dockTown))
 	keys("T")
 	checkTavern(t, gs)
 	keys("S")
 	check(gs.dockShipwrightScreen())
 	ViewType = world.ViewTypeVoyage
+	gs.watchOpen = true
 	check(gs.watchScreen())
 	gs.course.Order = "Avoid"
 	check(gs.watchScreen())
+	gs.watchOpen = false
 	ViewType = world.ViewTypeMutiny
 	gs.company.Officers[0].PayTrust = 3
 	gs.stores.Morale = 12

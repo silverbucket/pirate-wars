@@ -81,7 +81,8 @@ func TestQuartermasterCountsGalleySavings(t *testing.T) {
 	hero.Post = quartermaster
 	hero.XP = 1
 	gs.company.Officers = []officer{gs.company.Officers[0], hero}
-	gs.handleKeyPress("Q")
+	gs.refreshActionBar()
+	touch(t, gs, "Trip +")
 	if gs.storePassage.Meals != 1 || gs.provisionQuote().buy != 3 {
 		t.Fatal("expected three rations to cover one meal and two spare", gs.storePassage, gs.provisionQuote())
 	}
@@ -97,7 +98,8 @@ func TestFullWatchPortionsAndResupply(t *testing.T) {
 	gs.company.Hands = 18
 	gs.company.Wounded = 4
 	gs.stores.Food = 0
-	gs.handleKeyPress("Q")
+	gs.refreshActionBar()
+	touch(t, gs, "Trip +")
 	if q := gs.provisionQuote(); q.buy != 5 || q.keep != 9 || gs.storePassage.Meals != 1 {
 		t.Fatalf("expected five rations to feed eighteen hands for three nights: %+v", q)
 	}

@@ -30,7 +30,7 @@ All numbers are **starting values**.
 
 ### OS-1a · Captains who stand their ground
 
-**Playable now.** [Demand the ship](evidence/brig-progression.md) from the hail with **V**. The threat itself counts as force. The cargo demand still uses the original crew comparison. The following nerve rules remain proposals.
+**Playable now.** Hail with **H**, then choose [Demand ship](evidence/brig-progression.md). The threat itself counts as force. The cargo demand still uses the original crew comparison. The following nerve rules remain proposals.
 
 A trader refuses when `their hands × nerve ≥ your ready hands`. Nerve comes from the captain, who is already green, steady or able for life.
 

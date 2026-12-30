@@ -20,13 +20,16 @@ func TestCapstanWatchAndBerths(t *testing.T) {
 	gs.hold.Gold = capstanPrice
 	gs.stores.Reserve = true
 	slow := gs.baseSailing().HullSpeed
-	keys("Enter", "S", "W")
+	keys("Enter", "S")
+	touch(t, gs, "Fit 8g")
 	if gs.company.Capstan || gs.hold.Gold != capstanPrice {
 		t.Fatal("spent reserved wages")
 	}
 	gs.stores.Reserve = false
 	gs.hold.Gold = 30
-	keys("W", "W", "H", "B", "Escape", "Escape")
+	gs.refreshActionBar()
+	touch(t, gs, "Fit 8g")
+	keys("W", "H", "B", "Escape", "Escape")
 	if !gs.company.Capstan || gs.hold.Gold != 30-capstanPrice || gs.company.Hands != 12 || gs.handHireReason() != "Crew full" {
 		t.Fatal("double charge or excess hire")
 	}
@@ -43,11 +46,13 @@ func TestCapstanWatchAndBerths(t *testing.T) {
 	if _, err := save.restore(gs.logger); err == nil {
 		t.Fatal("accepted overcrowded save")
 	}
-	keys("Space", "Enter", "S", "Y", "Y")
+	keys("Space", "Enter", "S")
+	touch(t, gs, "Remove")
 	if gs.company.Capstan || gs.baseSailing().HullSpeed != slow || gs.hold.Gold != 30-capstanPrice {
 		t.Fatal("removal must restore the original speed without refund")
 	}
-	keys("H", "B", "S", "W")
+	keys("H", "B", "S")
+	touch(t, gs, "Fit 8g")
 	if gs.company.Capstan || gs.company.Hands != 13 || gs.hold.Gold != 30-capstanPrice-handPrice {
 		t.Fatal("refit displaced a hand or spent gold")
 	}

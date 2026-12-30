@@ -262,7 +262,7 @@ func TestMain(m *testing.M) {
 			}},
 			{name: "choices-sloop", setup: func(gs *GameState) {
 				*gs = *base()
-				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "Enter", "S", "L"} {
+				for _, key := range []string{"Enter", "H", "Down", "Enter", "Escape", "Escape", "Enter", "S", "L"} {
 					gs.handleKeyPress(key)
 				}
 			}},
@@ -305,16 +305,10 @@ func TestMain(m *testing.M) {
 				gs.company.Officers, gs.stores.Heard = nil, true
 				warnShot(gs, 480, 0, 35, 4)
 			}},
-			{name: "choices-interview", setup: func(gs *GameState) {
-				*gs = *base()
-				for _, key := range []string{"Enter", "H", "Space"} {
-					gs.handleKeyPress(key)
-				}
-			}},
 			{name: "crew-start", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("K") }},
 			{name: "crew-hired", setup: func(gs *GameState) {
 				*gs = *base()
-				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K"} {
+				for _, key := range []string{"Enter", "H", "Down", "Enter", "Escape", "Escape", "K"} {
 					gs.handleKeyPress(key)
 				}
 			}},
@@ -343,7 +337,7 @@ func TestMain(m *testing.M) {
 			}},
 			{name: "crew-post", setup: func(gs *GameState) {
 				*gs = *base()
-				for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "P"} {
+				for _, key := range []string{"Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P"} {
 					gs.handleKeyPress(key)
 				}
 			}},
@@ -459,9 +453,9 @@ func TestMain(m *testing.M) {
 			{name: "26-poor", setup: func(gs *GameState) { gs.hold.Gold = 2; gs.handleKeyPress("H") }},
 			{name: "26-request", setup: func(gs *GameState) { gs.handleKeyPress("K"); gs.handleKeyPress("Enter") }},
 			{name: "26-recruit", setup: func(gs *GameState) { *gs = *base(); gs.handleKeyPress("Enter"); gs.handleKeyPress("H") }},
-			{name: "26-hired", setup: func(gs *GameState) { gs.handleKeyPress("R"); gs.handleKeyPress("B") }},
+			{name: "26-hired", setup: func(gs *GameState) { gs.handleKeyPress("Down"); gs.handleKeyPress("Enter"); gs.handleKeyPress("B") }},
 			{name: "26-favor", setup: func(gs *GameState) {
-				for _, key := range []string{"M", "B", "K", "Right", "F"} {
+				for _, key := range []string{"M", "B", "K", "Enter", "Tab", "Enter"} {
 					gs.handleKeyPress(key)
 				}
 			}},
@@ -513,16 +507,16 @@ func TestMain(m *testing.M) {
 					gs.openTavern()
 				},
 			},
-			{name: "05-tavern-sailor", setup: func(gs *GameState) { tavernScene(gs, base(), "2") }},
-			{name: "05-tavern-plotted", setup: func(gs *GameState) { tavernScene(gs, base(), "W") }},
-			{name: "05-tavern-fisher", setup: func(gs *GameState) { tavernScene(gs, base(), "4") }},
-			{name: "05-tavern-trader", setup: func(gs *GameState) { tavernScene(gs, base(), "3") }},
-			{name: "05-tavern-given", setup: func(gs *GameState) { tavernScene(gs, base(), "I") }},
+			{name: "05-tavern-sailor", setup: func(gs *GameState) { tavernScene(gs, base(), "Right") }},
+			{name: "05-tavern-plotted", setup: func(gs *GameState) { tavernScene(gs, base(), "Right", "Enter") }},
+			{name: "05-tavern-fisher", setup: func(gs *GameState) { tavernScene(gs, base(), "Left") }},
+			{name: "05-tavern-trader", setup: func(gs *GameState) { tavernScene(gs, base(), "Right", "Right") }},
+			{name: "05-tavern-given", setup: func(gs *GameState) { tavernScene(gs, base(), "Left", "Enter") }},
 			{name: "05-tavern-stranger", setup: func(gs *GameState) {
 				tavernScene(gs, base())
 				gs.contrabandOpen = true
 				gs.hold.Cargo.Add(gs.dockTown.Industry().Demand, contrabandLot)
-				gs.handleKeyPress("5")
+				gs.handleKeyPress("Left")
 			}},
 			{
 				name: "06-shipwright",

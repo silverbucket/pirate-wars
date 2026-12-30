@@ -88,7 +88,8 @@ func TestPiratePaymentAndReload(t *testing.T) {
 	if err != nil || next.seaView() != world.ViewTypeToll {
 		t.Fatalf("lost toll: %v", err)
 	}
-	press(next, "G", "G")
+	next.refreshActionBar()
+	press(next, "Down", "Enter", "G")
 	if next.hold.Cargo.Amount(economy.GoodRum) != 1 || next.hold.Cargo.Amount(economy.GoodCloth) != 5 || next.pirate.Cargo[economy.GoodRum] != 6 || next.pirate.Mode != "return" {
 		t.Fatal("wrong toll or duplicate payment")
 	}
@@ -113,9 +114,11 @@ func TestPirateRunOrFight(t *testing.T) {
 		t.Run(choice, func(t *testing.T) {
 			gs := alongsideCrane(t)
 			if choice == "fight" {
-				press(gs, "F")
+				gs.refreshActionBar()
+				touch(t, gs, "Fight")
 			} else {
-				press(gs, "R")
+				gs.refreshActionBar()
+				touch(t, gs, "Try to escape")
 				if choice == "escape" {
 					press(gs, "1")
 				}

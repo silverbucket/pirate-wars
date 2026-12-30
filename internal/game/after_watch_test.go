@@ -29,7 +29,7 @@ func TestAfterWatch(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape")
 	keys("K", "P", "4", "Enter", "Space", "Tab", "Enter", "K")
 	c := &gs.company
 	h := c.holder(firstMate)
@@ -45,7 +45,7 @@ func TestAfterWatch(t *testing.T) {
 	if h.Supper.Reply != undecided {
 		t.Fatal("a number selected a personal reply")
 	}
-	touch(t, gs, "Friends")
+	touch(t, gs, "Stay friends")
 	keys("Space", "1", "K")
 	reload(gs.snapshot())
 	c = &gs.company

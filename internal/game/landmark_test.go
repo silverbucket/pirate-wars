@@ -33,7 +33,7 @@ func TestStrongboxLeadsToCoastalSurvey(t *testing.T) {
 		}
 		t.Fatal("failed to arrive")
 	}
-	keys("Enter", "T", "W", "Escape", "Escape")
+	keys("Enter", "T", "Right", "Enter", "Escape", "Escape")
 	sail()
 	if gs.nearestLight() != nil {
 		t.Fatal("clue before recovery")

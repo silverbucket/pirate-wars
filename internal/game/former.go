@@ -53,7 +53,7 @@ func (gs *GameState) partScreen() overlayScreen {
 	h := gs.company.hero(gs.heroIndex)
 	return overlayScreen{title: "Part ways with " + h.Name + "?", rows: []overlayRow{
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: "They will leave your crew for good.", subtext: "In a month they take command of a merchant ship. You can’t hire them again."},
-		{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: gs.backFromCrew}, {label: "Part ways (Y)", style: btnWarn, do: gs.partWays}}},
+		{buttons: []overlayAction{{label: "Keep aboard (Esc)", style: btnPrimary, do: gs.backFromCrew}, {label: "Part ways", style: btnWarn, do: gs.partWays}}},
 	}}
 }
 
