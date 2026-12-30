@@ -1,6 +1,6 @@
 # Who gets through the blockade?
 
-**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-4).
+**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-5).
 
 **[After the crossing](#after-the-crossing)** · Cordelia can deliver while you’re still fighting. Break away, stay for the fight or board a brig carrying stolen cargo.
 
@@ -869,10 +869,10 @@ The [replay](../../../internal/game/escort_test.go) steered southwest when the s
 
 ## Escort variation council
 
-| Reviewer | Round 1 | Round 2 | Round 3 |
-| --- | --- | --- | --- |
-| GPT-6.3 Astra | 7.5/10 | 8.5/10 | 9/10 |
-| Claude Opus 5.6 | 7/10 | 8/10 | 8.5/10 |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 7.5/10 | 8.5/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 | 7/10 | 8/10 | 8.5/10 | 8/10 |
 
 ### Variation round 1
 
@@ -997,6 +997,8 @@ The pilot turns towards the brig’s current position at regular intervals. I ra
 | After 5 seconds, every 5 seconds | 40 / 40 · 42.6% | 40 / 40 · 96.5% | 0 / 0 · — |
 | After 10 seconds, every 5 seconds | 40 / 40 · 66.4% | 0 / 0 · — | 0 / 0 · — |
 
+**Where the missing cargo went.** At the shoal, the two partial results above came from 16 and 22 retreats respectively. The brig seized none of those shipments. All other missing deliveries in this table were seizures, including 11 in each immediate pursuit off the headland. These counts apply to each firing policy separately.
+
 **Why the firing columns match.** A sloop pointing her bow straight at the brig rarely brings a battery to bear. In the first row the guns never bore on any approach. The early pursuit is still effective, especially in open water. Waiting five seconds costs roughly a third of the hull there and lets the Dutch finish the seizure at the headland.
 
 **Giving the guns room.** The same rules probe steered once and fired when a battery bore. At the shoal, a 40° course taken at the start, 2.5 seconds or 5 seconds gave 40 deliveries in each set with about 96% hull. At the headland one tap to starboard at the start delivered 40 times with about 97% hull. Turning to 115° after 5, 7.5 or 10 seconds delivered 39, 39 and 40 times respectively. These are sample approaches. The player can set the helm while paused.
@@ -1016,3 +1018,43 @@ These are simulations of the same three authored approaches. Human timing and re
 | ![In the roadstead a close pass under sail turns the brig away without a shot.](blockade/escort-intercept/pass.webp) | ![The lookout confirms delivery while the brig begins to withdraw. The sloop can still pursue.](blockade/escort-intercept/safe.webp) |
 
 **Verification.** All 77 focused tests passed. `make` and `make test` passed with 1,091 tests passing and 15 skipped. The desktop replay produced 41 frames. The display was asleep, so the capture build used a temporary copy of Ebitengine that included sleeping monitors in display discovery. The game, tests and project dependencies used the regular build.
+
+**Round 4 votes.** Astra accepted the different approaches and recommended human playtesting. Opus found a pursuit where both ships sailed over the retreat line while the brig was fighting the player. The game reported that the brig held the passage, even though Cordelia was about to dock.
+
+### Variation round 5
+
+Run `make play-escort`, press **N** twice for the headland and **Space** to sail. Click the brig straight away and keep clicking her every three seconds. Hold fire. **V** shows the whole harbour, even when the fight has moved beyond the retreat line.
+
+#### Same helm orders, two seconds from the quay
+
+The retreat lines now disappear while the brig fights you. They return if she turns back towards Cordelia before the crossing ends. Crossing a marked line while disengaged still ends the escort. Once the cargo lands or is seized, the two armed ships use ordinary battle rules.
+
+| Before, 61 seconds into the run | After, at the same instant |
+| --- | --- |
+| ![The game calls a retreat with the Dutch brig still just ahead of the sloop.](blockade/escort-retreat/before.webp) | ![The lookout reports that the brig is fighting us. The two ships are 1.6 lengths apart.](blockade/escort-retreat/point-stern.webp) |
+| **The overview at 61 seconds** | **The battle at 63 seconds** |
+| ![Cordelia has nearly reached the quay while the brig and sloop are fighting south of the headland.](blockade/escort-retreat/point-wide.webp) | ![Port Indigo received 13 crates. The brig is still fighting us.](blockade/escort-retreat/point-stern-land.webp) |
+
+At step 244, Cordelia was 1.51 lengths from the quay and had unloaded nothing. By step 252 she had delivered 13 crates. The fight continued. The desktop replay uses clicks at screen coordinates, so its headings differ slightly from the exact bearings in the simulations below.
+
+#### How often did the line end a fight?
+
+Each cell gives **deliveries / seizures / retreats** in 40 combat seeds. The pilot kept turning to the brig’s exact bearing. Holding fire and firing whenever a battery bore produced identical counts. Human players may find different routes.
+
+| Entry and steering | Before | After |
+| --- | --- | --- |
+| Shoal, after 5 seconds and every 3 seconds | 24 / 0 / 16 | 40 / 0 / 0 |
+| Shoal, immediately and every 5 seconds | 18 / 0 / 22 | 40 / 0 / 0 |
+| Headland, immediately and every second | 10 / 11 / 19 | 29 / 11 / 0 |
+| Headland, immediately and every 3 seconds | 29 / 11 / 0 | 29 / 11 / 0 |
+| Roadstead, after 10 seconds and every 3 seconds | 40 / 0 / 0 | 40 / 0 / 0 |
+| Shoal, after 10 seconds and every 3 seconds | 0 / 40 / 0 | 0 / 40 / 0 |
+| Headland, after 10 seconds and every 3 seconds | 0 / 40 / 0 | 0 / 40 / 0 |
+
+An early pursuit works reliably at the shoal. Waiting ten seconds costs the shipment there and off the headland. The same late pursuit still works in open water, where the sloop averages 39% hull at delivery.
+
+| The lookout covered the port name | The bearing stays clear of the lookout |
+| --- | --- |
+| ![The panel obscures Port Indigo during a starboard broadside.](blockade/escort-intercept/point-fire.webp) | ![A bearing beside the action points to the quay during the same broadside.](blockade/escort-retreat/point-fire.webp) |
+
+**Verification.** All 77 focused tests passed. `make` and `make test` passed with 1,091 tests passing and 15 skipped. The desktop replay produced 44 frames. Human timing and cargo recovery outside the roadstead still need a playtest.

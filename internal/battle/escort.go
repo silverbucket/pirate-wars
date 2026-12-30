@@ -137,7 +137,8 @@ func (f *Fight) judgeEscort() {
 	c := f.channel
 	at := f.ships[A].pos
 	if !c.view.Resolved() {
-		if len(f.shots) == 0 && (at.X <= EscortWest || math.Abs(at.Y) >= EscortFlank) {
+		// Drawing the brig over the line still covers the merchant.
+		if !c.view.Chasing && len(f.shots) == 0 && (at.X <= EscortWest || math.Abs(at.Y) >= EscortFlank) {
 			f.finish(Escaped)
 		}
 		return

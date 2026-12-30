@@ -58,6 +58,9 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 		}
 		drawCourseArrow(dst, d.escortPoint(mix(d.last.Foe.Position, d.now.Foe.Position, t)), target, true, colorDanger, d.escortRadius()+10)
 	}
+	if c.Chasing {
+		return // There is no retreat until the brig breaks off.
+	}
 	for _, flank := range []float64{-rules.EscortFlank, rules.EscortFlank} {
 		y := d.escortPoint(rules.Vec{Y: flank}).Y
 		if y >= 0 && y < duelWater.Dy() {
@@ -155,11 +158,13 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		}
 		label(brig, d.foe.ship+role, anchorIcon, colorDanger, 1)
 	}
-	if !q.In(duelWater.Inset(24)) {
+	half := gfx.TextWidthFace(e.port, gfx.FaceHeading())/2 + 9
+	portX := min(q.X+int(d.zoom*2.5)+105, duelWater.Max.X-half-5)
+	portLabel := image.Rect(portX-half, q.Y-12, portX+half, q.Y+12)
+	if !q.In(duelWater.Inset(24)) || portLabel.Overlaps(box) {
 		d.escortBearing(dst, taken, you, q, e.port, colorText)
 	} else {
-		x := min(q.X+int(d.zoom*2.5)+105, duelWater.Max.X-gfx.TextWidthFace(e.port, gfx.FaceHeading())/2-14)
-		channelLabel(dst, x, q.Y-12, e.port, menuGold)
+		channelLabel(dst, portX, q.Y-12, e.port, menuGold)
 	}
 	if d.fight.Done() || d.asking || d.now.Grapple.On {
 		return

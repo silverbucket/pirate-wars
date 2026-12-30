@@ -1049,12 +1049,9 @@ func (d *duel) frame(ease float64, still bool) {
 				// Both retreat lines fit between the controls and the gun crews.
 				zoom = 250 / rules.EscortFlank
 			}
-			if e.resolved {
-				// The chase can leave the roadstead. Keep the harbour
-				// and both fighting ships within the overview.
-				for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
-					zoom = min(zoom, 500/max(1, math.Abs(p.X-mid.X)), 245/max(1, math.Abs(p.Y)))
-				}
+			// A chase can leave the roadstead even before the merchant lands.
+			for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
+				zoom = min(zoom, 500/max(1, math.Abs(p.X-mid.X)), 245/max(1, math.Abs(p.Y)))
 			}
 			d.frameAt(mid, zoom, ease, still)
 			return

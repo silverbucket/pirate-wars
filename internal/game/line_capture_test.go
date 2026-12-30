@@ -44,7 +44,7 @@ func lineShots(dir string) []shotSpec {
 			switch order {
 			case "shoal", "shoal-turn", "shoal-fire", "shoal-wide", "shoal-chase":
 				press(gs, "N")
-			case "point", "point-turn", "point-fire", "point-pursuit":
+			case "point", "point-turn", "point-fire", "point-pursuit", "point-stern", "point-wide":
 				press(gs, "N", "N")
 			}
 			gs.duel.land.Paint(time.Second)
@@ -75,8 +75,12 @@ func lineShots(dir string) []shotSpec {
 				press(gs, "A")
 				sailEscort(gs, 70)
 				press(gs, "Space")
-			case "point-pursuit":
-				for step := 20; step < steps; step += 12 {
+			case "point-pursuit", "point-stern", "point-wide":
+				start := 20
+				if order != "point-pursuit" {
+					start = 0
+				}
+				for step := start; step < steps && !gs.duel.fight.Done(); step += 12 {
 					sailEscort(gs, step)
 					closeOnBrig(gs)
 				}
@@ -117,7 +121,7 @@ func lineShots(dir string) []shotSpec {
 			if order == "recover" {
 				fightEscortDeck(gs, 61)
 			}
-			if order == "overview" {
+			if order == "overview" || order == "point-wide" {
 				press(gs, "P", "V")
 				for range 120 {
 					gs.advanceDuel(60)
@@ -137,6 +141,9 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-escort-shoal-out", setup: escort(600, "shoal-fire")},
 		{name: "wp-8-escort-point", setup: escort(0, "point")},
 		{name: "wp-8-escort-point-miss", setup: escort(144, "point")},
+		{name: "wp-8-escort-point-stern", setup: escort(244, "point-stern")},
+		{name: "wp-8-escort-point-wide", setup: escort(244, "point-wide")},
+		{name: "wp-8-escort-point-stern-land", setup: escort(252, "point-stern")},
 		{name: "wp-8-escort-point-reaim", setup: escort(114, "point-pursuit")},
 		{name: "wp-8-escort-point-seized", setup: escort(135, "point-pursuit")},
 		{name: "wp-8-escort-point-turn", setup: escort(112, "point-turn")},
