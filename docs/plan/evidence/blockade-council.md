@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 2 is ready for review.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 2 is complete. Round 3 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
 | Game design review | Round 1 | Round 2 |
 | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | Pending |
-| Claude Opus 5.6 · Visual feedback | 5/10 | Pending |
-| Claude Opus 5.6 · Tactics | 6/10 | Pending |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 |
 
 ## Before the council
 
@@ -97,3 +97,9 @@ The brig’s red square shows where it can search. The blue course now uses the 
 **Replay evidence.** An exploratory sweep compared 17 headings under full and half sail in each trial. At Santa Luz the projection matched 17 escapes and 17 seizures. At Port Indigo 21 runs delivered and 13 lost the shipment. One half-sail route crossed too late, so half sail now carries a warning. A separate test follows the pointer orders through to physical unloading or seizure, including a double click on Left. The green gap lasted five seconds in the full-sail replay, up from 1.25 seconds.
 
 [Play both trials and reproduce the captures](wp-8-patrol.md)
+
+### Round 2 votes
+
+- **First play, 9/10.** The delivery routes and the search preview now communicate the stakes. Furling under way during a search could still commit a surrender before the promised pause.
+- **Visual feedback, 8/10.** Resume and Dock could replace a steering target as the outcome arrived. The brig’s reversal lasted only 1.25 seconds, and holding back and holding course gave the same explanation.
+- **Tactics, 7/10.** The brig could catch the player outside the buoys without consequence. Turning left saved both shipments without a second order or a cost.
