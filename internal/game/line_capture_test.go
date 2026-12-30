@@ -52,15 +52,26 @@ func lineShots(dir string) []shotSpec {
 			case "fire":
 				sailEscort(gs, 108)
 				press(gs, "Space")
+			case "late", "overview":
+				sailEscort(gs, 68)
+				closeOnBrig(gs)
 			case "close":
 				sailEscort(gs, 60)
 				closeOnBrig(gs)
 			}
 			sailEscort(gs, steps)
+			if order == "overview" {
+				press(gs, "P", "V")
+				for range 120 {
+					gs.advanceDuel(60)
+				}
+			}
 		}
 	}
 	return []shotSpec{
 		{name: "wp-8-escort", setup: escort(0, "")},
+		{name: "wp-8-escort-bearing", setup: escort(235, "late")},
+		{name: "wp-8-escort-overview", setup: escort(235, "overview")},
 		{name: "wp-8-escort-wind", setup: escort(0, "wind")},
 		{name: "wp-8-escort-ready", setup: escort(84, "")},
 		{name: "wp-8-escort-search", setup: escort(108, "")},

@@ -10,11 +10,23 @@ import (
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/world"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+type escortView int
+
+const (
+	escortOpening escortView = iota // follow the fight as soon as the captain sets sail
+	escortBattle
+	escortOverview // stay wide until the captain switches back
 )
 
 // A tactical replay of the visible WP-8 crossing. It can only be opened
 // against a disposable trial and never replaces an active career fight.
 type escortTrial struct {
+	view                           escortView
+	quay                           *ebiten.Image
 	merchant, port, flag, lastShot string
 	engaged, drewWithGuns          bool
 	lastShotStep                   int
@@ -39,6 +51,22 @@ func (gs *GameState) beginEscort() error {
 	gs.notice = notice{}
 	ViewType = world.ViewTypeBattle
 	return nil
+}
+
+func (gs *GameState) toggleEscortView() {
+	d := gs.duel
+	if d.fight.Done() || d.asking {
+		return
+	}
+	if d.escort.view == escortBattle {
+		d.escort.view = escortOverview
+	} else {
+		d.escort.view = escortBattle
+	}
+	if gs.settings.ReducedMotion {
+		d.zoom = 0
+		d.frame(1, true)
+	}
 }
 
 func (gs *GameState) retryEscort() {

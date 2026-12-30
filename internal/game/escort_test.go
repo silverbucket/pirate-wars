@@ -101,3 +101,62 @@ func closeOnBrig(gs *GameState) {
 	pt := gs.duel.escortPoint(gs.duel.now.Foe.Position)
 	gs.tap(pt.X, pt.Y)
 }
+
+func TestEscortCamera(t *testing.T) {
+	for _, still := range []bool{false, true} {
+		gs := atFlank(t)
+		gs.settings.ReducedMotion = still
+		if err := gs.beginEscort(); err != nil {
+			t.Fatal(err)
+		}
+		d := gs.duel
+		wide := d.zoom
+		checkOverview := func() {
+			t.Helper()
+			c, _ := d.fight.Channel()
+			for _, at := range []rules.Vec{d.now.You.Position, d.now.Foe.Position, c.Merchant, rules.Quay} {
+				if !d.escortPoint(at).In(duelWater) {
+					t.Fatalf("overview lost %v with reduced motion %v", at, still)
+				}
+			}
+		}
+		checkOverview()
+		press(gs, "Space")
+		sailEscort(gs, 68)
+		closeOnBrig(gs)
+		sailEscort(gs, 115)
+		if d.zoom < 2*wide || d.escort.view != escortBattle {
+			t.Fatalf("camera stayed wide at contact: %v", d.zoom)
+		}
+		press(gs, "P")
+		step := d.now.Step
+		gs.refreshActionBar()
+		for _, b := range gs.buttons {
+			if b.label == "Overview (V)" {
+				at := b.rect.Min.Add(b.rect.Max).Div(2)
+				gs.tap(at.X, at.Y)
+				break
+			}
+		}
+		if still && d.zoom != wide {
+			t.Fatal("reduced motion should cut immediately")
+		}
+		for range 120 {
+			gs.advanceDuel(60)
+		}
+		checkOverview()
+		if !d.paused || d.now.Step != step || d.zoom > wide+1 {
+			t.Fatal("switching view should leave the fight paused at the same instant")
+		}
+		press(gs, "Space")
+		sailEscort(gs, 132)
+		if d.zoom > wide+1 {
+			t.Fatal("the selected overview should hold under sail")
+		}
+		press(gs, "V")
+		sailEscort(gs, 150)
+		if d.zoom <= wide+1 {
+			t.Fatal("the battle camera did not resume")
+		}
+	}
+}

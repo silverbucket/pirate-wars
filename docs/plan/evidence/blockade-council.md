@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+**[Battle camera](#battle-camera)** · Start wide, fight up close and press **V** to check on Cordelia. The comparisons below come from desktop replays.
+
 **[Tactical replay](#second-tactical-playtest)** · The owner drew the brig off and got Cordelia through on the revised approach. Run `make play-escort` to try it.
 
 [The search and the statement](#the-search-and-the-statement) · How surrendering cargo on the voyage map can help Cordelia reach the quay and give evidence.
@@ -761,3 +763,36 @@ Inside the patrol area, the brig now accepts a surrender when it has already tur
 ![The captain’s log shows the surrender, receipt, successful delivery and statement.](cf-4-witness-log.webp)
 
 **Integration checks.** All 88 focused tests passed, including the original merchant testimony replay and both tactical approaches. `make` and `make test` passed with 1,082 tests passing and 15 skipped. A 1280 × 800 capture showed the full delivery entry and both choices at the Port Office. Comparing the rebuilt voyage with the previous trial found only two changed log messages in the voyage data.
+
+## Battle camera
+
+Run `make play-escort`. The captain can see the wind, the retreat line and the route into Port Indigo before the first order. Press **Space** to sail. The ordinary battle camera follows the sloop and the brig as they close. The lower-right panel keeps reporting what the brig is doing.
+
+| Before sailing | Starboard guns in range |
+| --- | --- |
+| ![The opening view shows the three ships, the quay and the retreat line.](blockade/escort-camera/start.webp) | ![The camera has closed in on the ships. The white arrow shows the direction to Port Indigo.](blockade/escort-camera/ready.webp) |
+
+### The same manoeuvres at two scales
+
+| Previous fixed view | Battle camera |
+| --- | --- |
+| ![The old view of the broadside kept the harbour on screen.](blockade/escort-playtest/broadside.webp) | ![The sloop fires chain across the gap. The brig breaks off the seizure.](blockade/escort-camera/broadside.webp) |
+| ![The old view of the close pass showed the whole crossing.](blockade/escort-playtest/pass.webp) | ![The brig turns to fight the sloop. Cordelia slips past on the far side.](blockade/escort-camera/pass.webp) |
+
+### Where did Cordelia go?
+
+In this replay the captain clicked the brig 17 seconds into the crossing. Later both Cordelia and the quay went out of view to the north-east. The gold arrow showed Cordelia 4.6 lengths from the sloop. The white arrow put the quay 6.4 lengths away. The lookout reported that Cordelia had just 1.9 lengths left to sail.
+
+| Following the fight | The same instant after pressing **P** and **V** |
+| --- | --- |
+| ![Two arrows beneath the controls point towards Cordelia and Port Indigo.](blockade/escort-camera/bearing.webp) | ![The wide view reveals Cordelia almost at the pier and the brig well behind.](blockade/escort-camera/overview.webp) |
+
+**V** changes the view without changing the course, speed or pause state. The overview stays wide until you switch back. With reduced motion enabled the camera cuts between views.
+
+| The broadside buys time | The captain holds fire and sails straight on |
+| --- | --- |
+| ![The port received 13 crates. The captain fired three rounds.](blockade/escort-camera/landed.webp) | ![The brig took all 13 crates and the port received none.](blockade/escort-camera/seized.webp) |
+
+The [desktop replay](../../../internal/game/line_capture_test.go) captured 16 frames. The [camera test](../../../internal/game/escort_test.go) checks the opening, close approach, pointer and keyboard controls, pause and reduced motion. This camera change applies to the standalone trial. It has no new council score.
+
+**Verification.** All 35 focused tests passed. `make` and `make test` passed with 1,088 tests passing and 15 skipped.

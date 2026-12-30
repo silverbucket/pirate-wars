@@ -711,6 +711,10 @@ func lineArrow(dst *ebiten.Image, start, end image.Point, pursuit bool) {
 	if pursuit {
 		ink, pad = colorDanger, 32
 	}
+	drawCourseArrow(dst, start, end, pursuit, ink, pad)
+}
+
+func drawCourseArrow(dst *ebiten.Image, start, end image.Point, pursuit bool, ink color.Color, pad float64) {
 	dx, dy := float64(end.X-start.X), float64(end.Y-start.Y)
 	d := math.Hypot(dx, dy)
 	if d < 2*pad+8 {
@@ -746,26 +750,27 @@ func drawShipLabel(dst *ebiten.Image, region image.Rectangle, taken []image.Rect
 	f := gfx.FaceHeading()
 	w := gfx.TextWidthFace(title, f) + 48
 	v := region.Inset(6)
+	gap := max(40, int(radius)+10)
 	var box image.Rectangle
 	for _, dir := range []int{side, -side, 0, 2, 3, 4, 5, 6, 7} {
-		x, y := at.X-w/2, at.Y-76
+		x, y := at.X-w/2, at.Y-gap-36
 		switch dir {
 		case 1:
-			x, y = at.X+42, at.Y-18
+			x, y = at.X+gap+2, at.Y-18
 		case -1:
-			x, y = at.X-42-w, at.Y-18
+			x, y = at.X-gap-2-w, at.Y-18
 		case 2:
-			y = at.Y + 40
+			y = at.Y + gap
 		case 3:
-			x = at.X + 42
+			x = at.X + gap + 2
 		case 4:
-			x = at.X - 42 - w
+			x = at.X - gap - 2 - w
 		case 5:
-			x, y = at.X+30, at.Y+40
+			x, y = at.X+30, at.Y+gap
 		case 6:
-			x, y = at.X-30-w, at.Y+40
+			x, y = at.X-30-w, at.Y+gap
 		case 7:
-			x, y = at.X+42, at.Y+81
+			x, y = at.X+gap+2, at.Y+gap+41
 		}
 		try := image.Rect(x, y, x+w, y+36)
 		if !try.In(v) {
@@ -784,7 +789,7 @@ func drawShipLabel(dst *ebiten.Image, region image.Rectangle, taken []image.Rect
 		}
 	}
 	if box.Empty() {
-		box = clearOf(image.Rect(at.X-w/2, at.Y+38, at.X+w/2, at.Y+74), taken)
+		box = clearOf(image.Rect(at.X-w/2, at.Y+gap-2, at.X+w/2, at.Y+gap+34), taken)
 		box = box.Add(image.Pt(max(v.Min.X-box.Min.X, min(0, v.Max.X-box.Max.X)), max(v.Min.Y-box.Min.Y, min(0, v.Max.Y-box.Max.Y))))
 	}
 	end := image.Pt(max(box.Min.X, min(at.X, box.Max.X)), max(box.Min.Y, min(at.Y, box.Max.Y)))

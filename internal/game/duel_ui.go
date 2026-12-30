@@ -116,6 +116,14 @@ func (gs *GameState) duelButtons() []button {
 					style = btnPrimary
 				}
 			}
+		case "Overview":
+			if d.asking {
+				continue
+			}
+			r, style = image.Rect(704, 12, 838, 46), btnGhost
+			if d.escort.view != escortBattle {
+				shown = "Battle view (V)"
+			}
 		case "Retry escort":
 			r, style = image.Rect(846, 12, 980, 46), btnGhost
 		case "Carry on":
