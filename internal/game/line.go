@@ -305,6 +305,7 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s. The gap is temporary. The brig can resume its patrol.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
+	gs.takeStatement(call, r.GetName())
 	gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 }
 

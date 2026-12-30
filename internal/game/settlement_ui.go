@@ -51,7 +51,7 @@ func (gs *GameState) localTerms() bool {
 func (gs *GameState) officeOrders() bool {
 	p := gs.dockTown
 	f := gs.diplomacy.front(p.GetFlag())
-	return f.canEndorse() || gs.canCarryRoll() || gs.visitingSpanishCourt() || gs.commission == p.GetFlag() || gs.bounty.Port == p.GetID() ||
+	return f.canEndorse() || f.canTestify() || gs.canCarryRoll() || gs.visitingSpanishCourt() || gs.commission == p.GetFlag() || gs.bounty.Port == p.GetID() ||
 		f != nil && (f.Roll != "" || f.Mediated || f.Proof || f.Relief || f.Envoy || f.Broken)
 }
 

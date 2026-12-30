@@ -50,7 +50,7 @@ func (gs *GameState) arrivalFocus() dockPage {
 	if gs.reliefAtMarket() {
 		return dockPageMerchant
 	}
-	if f.canEndorse() {
+	if f.canEndorse() || f.canTestify() {
 		return dockPageFlags
 	}
 	if gs.job.accepted || gs.courierPaid > 0 {
@@ -95,6 +95,11 @@ func (gs *GameState) portOffice() townStop {
 	case f == nil:
 		s.title = "No crown rules this quay"
 		s.story = "The pirate league keeps its own books. Ask at the Port Office which flags will still let us put in for repairs."
+	case f.canTestify():
+		a := f.Witness
+		s.title = "A merchant speaks up"
+		s.story = fmt.Sprintf("%s says we saved the shipment to %s. We can ask the collector to send that statement to the governors before %s.", a.Master, gs.towns.GetByID(a.Port).GetName(), monthStart(f.Next).Full())
+		s.detail = "The " + a.side() + " navy will defend us during the truce if we send it."
 	case f.canEndorse():
 		a := f.Receipt
 		s.title = "A receipt for the ammunition"

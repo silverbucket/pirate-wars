@@ -2,6 +2,8 @@ package game
 
 import (
 	"fmt"
+	"strings"
+	"unicode"
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/ship"
@@ -14,6 +16,7 @@ type blockadeAccount struct {
 	Tick, Crates int
 	Good         economy.Good
 	Seized       bool
+	Master       string `json:",omitempty"`
 }
 
 func (a blockadeAccount) side() string {
@@ -35,6 +38,11 @@ func (gs *GameState) validAccount(a blockadeAccount, d *diplomacy, f *front) boo
 	}
 	if f.Truce && (m >= f.Since || m < f.Since-36) || !f.Truce && m < f.Since {
 		return false
+	}
+	if a.Master != "" {
+		// An old manifest can exceed today's hold after a refit. The signed
+		// quantity describes the completed shipment, not the current ship.
+		return !a.Seized && a.Crates > 0 && strings.TrimSpace(a.Master) != "" && strings.IndexFunc(a.Master, unicode.IsControl) < 0
 	}
 	if a.Seized {
 		return a.Good == economy.GoodAmmunition && a.Crates > 0 && a.Crates <= ship.Brig.Specs().Hold
@@ -89,6 +97,10 @@ func (gs *GameState) presentAccount(a blockadeAccount) {
 		f.Relief = true
 	}
 	f.Exhibit = a
+	if a.Master != "" {
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("You sent %s’s statement to the governors for the talks on %s.", firstName(a.Master), monthStart(f.Next).Full()))})
+		return
+	}
 	what := "delivery to "
 	if a.Seized {
 		what = "signed receipt from "
@@ -116,7 +128,7 @@ func (gs *GameState) missedRelief() string {
 
 func (gs *GameState) accountSpeech(f *front) audienceSpeech {
 	when := monthStart(f.Next).Full()
-	if f.canEndorse() {
+	if f.canEndorse() && f.Exhibit.Master == "" {
 		a := f.Receipt
 		side := a.side()
 		words := fmt.Sprintf("When the %s boarded you off %s, they took %s of ammunition. Now their admiral wants to keep searching ships. Will you swear he had the right to search yours?", side, gs.towns.GetByID(a.Port).GetName(), crates(a.Crates))
@@ -127,6 +139,10 @@ func (gs *GameState) accountSpeech(f *front) audienceSpeech {
 	port := gs.towns.GetByID(a.Port).GetName()
 	words := fmt.Sprintf("You got %s past the blockade at %s. The %s will take that news to the governors and ask them to let the next supply ship through unharmed.", storesOf(a.Good, a.Crates), port, a.side())
 	title := "The cargo that got through"
+	if a.Master != "" {
+		title = "A voice at the talks"
+		words = fmt.Sprintf("I’ve sent %s’s statement to the governors. Now they know what it took to get %s through to %s. The %s will ask for safe passage for the next ship.", a.Master, storesOf(a.Good, a.Crates), port, a.side())
+	}
 	if a.Seized {
 		title = "Your sworn account"
 		words = fmt.Sprintf("I’ve sent the %s admiral your signed receipt. He’ll use it to argue that his crews should be allowed to search other ships off %s, just as they searched yours.", a.side(), port)
