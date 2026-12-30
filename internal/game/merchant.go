@@ -107,6 +107,12 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 	}
 	for i := range gs.buyers {
 		r := &gs.buyers[i]
+		if l := gs.freightLead; l.Port == r.id && l.Good == g && buy > 0 && sell == 0 {
+			hold := gs.hold.Cargo
+			hold.Set(g, buy)
+			l.Units = buy
+			return fmt.Sprintf("%s bid %dg for %s %s.", gs.towns.GetByID(r.id).GetName(), gs.saleValue(r.market, hold, g, buy), l.cargo(), strings.ToLower(gs.newsSpan(r.word)))
+		}
 		if !r.known || gs.newsAge(r.word) >= npc.FreshNews || !slices.Contains(r.word.Goods(), g) {
 			continue
 		}

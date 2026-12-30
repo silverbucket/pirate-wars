@@ -387,7 +387,7 @@ func (gs *GameState) coastalSale(paid int) {
 	}
 	gs.coasting = coastingRun{}
 	paid += r.Received
-	gs.freightReceipt = fmt.Sprintf("We paid %dg for the cargo and brought in %dg.", r.cost(), paid)
+	gs.freightReceipt = fmt.Sprintf("We paid %dg and took %dg.", r.cost(), paid)
 	if paid >= r.cost() {
 		gs.freightReceipt += fmt.Sprintf(" We made %dg before wages and food.", paid-r.cost())
 	} else {

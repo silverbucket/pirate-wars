@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"slices"
+	"strings"
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
@@ -17,13 +18,37 @@ func (l coastalLot) cargo() string {
 	return counted(l.Units, tradeUnit(l.Good)) + " of " + l.Good.String()
 }
 
-func (gs *GameState) rivalWarning(l coastalLot) string {
+func (gs *GameState) rivalBid(l coastalLot) (int, bool) {
 	for _, report := range gs.buyers {
 		if report.id == l.Port && report.incoming[l.Good].amount > 0 {
-			return fmt.Sprintf(" A rival is taking %s to %s.", l.Good, gs.towns.GetByID(l.Port).GetName())
+			// Aboard we may have a newer price than this quay can explain.
+			if !report.known || report.word.Tick != l.Seen {
+				return 0, true
+			}
+			return gs.bidAfterRivals(report, l.Good, l.Units), true
 		}
 	}
-	return ""
+	return l.Bid, false
+}
+
+func (gs *GameState) replacementWord(q freightChoice) (string, string, bool) {
+	l := q.direct
+	age := strings.ToLower(gs.newsSpan(npc.Report{Tick: l.Seen}))
+	word := fmt.Sprintf(" We can buy %s for %dg. %s bid %dg %s.", l.cargo(), l.Cost, gs.towns.GetByID(l.Port).GetName(), l.Bid, age)
+	earn := fmt.Sprintf("earn %dg", q.shortNet)
+	bid, race := gs.rivalBid(l)
+	if race {
+		word += fmt.Sprintf(" If rivals land first, we may get %dg.", bid)
+		// With rescue debt, the harbour's share can change on either sale.
+		if gs.debt.Owed == 0 && bid < l.Bid {
+			if low := q.shortNet - (l.Bid - bid); low < 0 {
+				earn += fmt.Sprintf(" or lose %dg", -low)
+			} else {
+				earn += fmt.Sprintf(" or just %dg", low)
+			}
+		}
+	}
+	return word, earn, race
 }
 
 func (gs *GameState) paydayRisk(q freightChoice) string {
@@ -50,14 +75,18 @@ func (gs *GameState) coastalTrade(s *townStop) {
 			hold := gs.hold.Cargo
 			hold.Add(l.Good, l.Units)
 			s.title = fmt.Sprintf("%s in about %s", gs.towns.GetByID(l.Port).GetName(), economy.CountDays(offer.short.Days))
-			s.story += fmt.Sprintf(" We can load %s for %dg.", l.cargo(), l.Cost) + gs.rivalWarning(l)
-			s.detail = fmt.Sprintf("We could earn %dg after upkeep.", offer.shortNet)
+			word, earn, race := gs.replacementWord(offer)
+			s.story += word
+			s.detail = "We could " + earn + " after upkeep."
 			s.orders = []overlayAction{{label: fmt.Sprintf("Buy and sail · %dg (B)", l.Cost), do: func() { gs.loadCoastwise(offer, false) }}}
 			if gs.checkFoodBeforeSailing(hold, offer.short) {
 				s.orders[0].style = btnGhost
 				s.detail += " Check food at the market (M) first."
 			} else if risk := gs.paydayRisk(offer); risk != "" {
+				s.orders[0].style = btnGhost
 				s.detail += " " + capitalized(risk)
+			} else if race {
+				s.orders[0].style = btnGhost
 			} else {
 				s.detail += " Headwinds can add days."
 			}
@@ -108,7 +137,6 @@ func (gs *GameState) coastalTrade(s *townStop) {
 		s.detail = "Check food at the market (M) first. Either purchase sends us straight to sea."
 	}
 	s.detail += gs.departureWarning()
-	s.detail += gs.rivalWarning(a) + gs.rivalWarning(b)
 	s.orders = []overlayAction{
 		{label: fmt.Sprintf("Buy %d %s · %dg (A)", offer.direct.Units, a.Good, offer.direct.Cost), do: func() { gs.loadCoastwise(offer, false) }},
 		{label: fmt.Sprintf("Buy both · %dg (B)", r.cost()), do: func() { gs.loadCoastwise(offer, true) }},
@@ -123,7 +151,17 @@ func (gs *GameState) coastalTrade(s *townStop) {
 		s.title = "Two stops look better per day"
 		s.orders[1].style = btnSuccess
 	}
-	if checkFood {
+	direct, race := gs.rivalBid(offer.direct)
+	lastBid, otherRace := gs.rivalBid(b)
+	if race || otherRace {
+		firstBid, _ := gs.rivalBid(a)
+		s.title = "Rivals are already under way"
+		s.story += fmt.Sprintf(" If they land first, bids could drop %dg for %s alone or %dg for both.", offer.direct.Bid-direct, a.Good, a.Bid+b.Bid-firstBid-lastBid)
+		if !checkFood {
+			s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Either order sets sail.", hold.Used(), hold.Capacity()) + gs.departureWarning()
+		}
+	}
+	if checkFood || race || otherRace {
 		s.orders[0].style, s.orders[1].style = btnGhost, btnGhost
 	}
 }
@@ -154,7 +192,22 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		stale := gs.newsAge(word) >= npc.StaleNews
 		expected, _ := gs.debt.split(l.Bid)
 		local := gs.lotPayment(l)
-		s.story = fmt.Sprintf("%s, %s bid %dg for our %s. We can take %dg here.", age, port, expected, l.Good, local) + gs.rivalWarning(l)
+		s.story = fmt.Sprintf("%s, %s bid %dg for our %s.", age, port, l.Bid, l.Good)
+		rival, race := gs.rivalBid(l)
+		if race {
+			if rival > 0 {
+				s.story += fmt.Sprintf(" If rivals land first, we may get %dg.", rival)
+			} else {
+				s.story += " A rival carries the same cargo."
+			}
+		}
+		cash := fmt.Sprintf("Sell here · %dg (C)", local)
+		if local == 0 && gs.debt.Owed > 0 {
+			cash = "Pay rescue debt (C)"
+			s.story += " Our rescue debt takes the whole local bid."
+		} else {
+			s.story += fmt.Sprintf(" We can take %dg here.", local)
+		}
 		p := gs.estimatePassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
 		obstacle := gs.coastalObstacle(l, p.Valid)
 		cost := gs.crossingCost(p)
@@ -195,14 +248,14 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 			}
 		}}}
 		favorCash := stale || obstacle != "" || gain < 0 || gs.mealsLeft() < p.Meals
-		if favorCash {
+		if favorCash || race {
 			s.orders[0].style = btnGhost
 		}
 		if !r.FirstSold {
 			return
 		}
 		var replacement coastalLot
-		s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() {
+		s.orders = append(s.orders, overlayAction{label: cash, do: func() {
 			if gs.coasting != r {
 				return
 			}
@@ -226,42 +279,34 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		next := gs.afterLocalSale(l)
 		here, onward := next.shortNet*p.Days, gain*next.short.Days
 		preferCash := 5*here > 6*onward
-		switch {
-		case preferCash:
+		small := 5*gain <= local
+		if next.direct.Units > 0 && (small || 5*onward <= 6*here) {
 			replacement = next.direct
-			s.orders[1].style = btnSuccess
-			s.title = fmt.Sprintf("%s could earn %dg in %s", next.direct.Good.Label(), next.shortNet, economy.CountDays(next.short.Days))
-			s.story += fmt.Sprintf(" We could buy %s for %dg and sail to %s.", replacement.cargo(), replacement.Cost, gs.towns.GetByID(replacement.Port).GetName())
-		case 5*gain <= local || next.direct.Units > 0 && 5*onward <= 6*here:
+			word, earn, contested := gs.replacementWord(next)
+			s.story += word
+			s.title = fmt.Sprintf("%s could %s in %s", replacement.Good.Label(), earn, economy.CountDays(next.short.Days))
+			s.detail = fmt.Sprintf("%s could earn %dg in %s.", port, gain, economy.CountDays(p.Days))
+			if cost > 0 {
+				s.detail = fmt.Sprintf("%s could earn %dg in %s after %dg upkeep.", port, gain, economy.CountDays(p.Days), cost)
+			}
 			s.orders[0].style = btnGhost
-			if gain > 0 && 5*gain <= local {
+			if risk := gs.paydayRisk(next); risk != "" {
+				s.detail += " For " + replacement.Good.String() + ", " + risk
+			} else if preferCash && !contested {
+				s.orders[1].style = btnSuccess
+			}
+		} else if small {
+			s.orders[0].style = btnGhost
+			if gain > 0 {
 				s.title = fmt.Sprintf("Is %dg worth another %s?", gain, economy.CountDays(p.Days))
 				s.detail = "A small drop in price could wipe out our gain."
 				if upkeep != "" {
 					s.detail = "Allow " + upkeep + ". " + s.detail
 				}
 			}
-			if next.direct.Units > 0 {
-				replacement = next.direct
-				s.story += fmt.Sprintf(" Taking %s to %s could earn %dg in %s.", next.direct.Good, gs.towns.GetByID(next.direct.Port).GetName(), next.shortNet, economy.CountDays(next.short.Days))
-			} else {
-				s.story += " We see no better cargo here."
-			}
-		default:
+			s.story += " We see no better cargo here."
+		} else {
 			s.story += " No other cargo here looks better per day."
-		}
-		if replacement.Units > 0 {
-			s.story += gs.rivalWarning(replacement)
-			risk := gs.paydayRisk(next)
-			if preferCash || risk != "" {
-				s.detail = fmt.Sprintf("%s could earn %dg in %s.", port, gain, economy.CountDays(p.Days))
-				if cost > 0 {
-					s.detail = fmt.Sprintf("%s could earn %dg in %s after %dg upkeep.", port, gain, economy.CountDays(p.Days), cost)
-				}
-				if risk != "" {
-					s.detail += " For " + replacement.Good.String() + ", " + risk
-				}
-			}
 		}
 		return
 	}

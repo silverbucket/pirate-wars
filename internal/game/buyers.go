@@ -183,14 +183,21 @@ func (gs *GameState) bestLot(origin economy.TownMarket, r buyerReport, qty int) 
 			continue
 		}
 		best = freightTip{good: g, cost: cost, bid: bid, rivalBid: bid}
-		if n := r.incoming[g].amount; n > 0 {
-			m := r.market
-			m.SetStock(g, m.Stock(g)+n, gs.economyCfg)
-			best.rivalBid = gs.saleValue(m, hold, g, qty)
+		if r.incoming[g].amount > 0 {
+			best.rivalBid = gs.bidAfterRivals(r, g, qty)
 		}
 		found = true
 	}
 	return best, found
+}
+
+// Price the whole shipment against the reported stock, including loads
+// seen leaving this quay. The captain may still be carrying another cargo.
+func (gs *GameState) bidAfterRivals(r buyerReport, g economy.Good, qty int) int {
+	m, hold := r.market, gs.hold.Cargo
+	m.SetStock(g, m.Stock(g)+r.incoming[g].amount, gs.economyCfg)
+	hold.Set(g, qty)
+	return gs.saleValue(m, hold, g, qty)
 }
 
 func (gs *GameState) saleValue(m economy.TownMarket, hold economy.CargoHold, g economy.Good, n int) int {
