@@ -1,17 +1,17 @@
 # Pirate Wars · Port design council
 
-**Round 1 reviewed. Changes are being tested for Round 2.** Both designers must independently award at least 9 out of 10 before the feature leaves draft.
+**Round 3 is ready for review.** Both designers must independently award at least 9 out of 10 before the feature leaves draft.
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| GPT-6.3 Astra | 8/10 |
-| Claude Opus 5.6 | 7/10 |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | ---: | ---: | ---: |
+| GPT-6.3 Astra | 8/10 | 9/10 | Pending |
+| Claude Opus 5.6 | 7/10 | 8/10 | Pending |
 
 ## At a glance
 
 | Original order | Revised order |
 | --- | --- |
-| ![The first order lacks prices and a time estimate](career-ports-order.webp) | ![The same crossing with each price, time at anchor and wages due](port-r2-order.webp) |
+| ![The first order lacks prices and a time estimate](career-ports-order.webp) | ![The same crossing with each price, time at anchor and wages due](port-r3-order.webp) |
 
 ## Round 1 · What the captain saw
 
@@ -47,7 +47,7 @@ Show prices and time at risk, make each cargo stack removable, credit offshore t
 
 ## Round 2 · The revised voyage
 
-**Awaiting independent scores.** These are new captures from the desktop game. The two voyages below start at the same port. One repeats the first round’s purchase. The other supplies the powder mills with rum.
+**Astra 9/10 · Opus 8/10.** These are new captures from the desktop game. The two voyages below start at the same port. One repeats the first round’s purchase. The other supplies the powder mills with rum.
 
 ### Bitter Bay · Why return?
 
@@ -97,3 +97,53 @@ The next order shows five barrels of rum in port. The crew now offers to load am
 - At Old Lantern, the final cloth delivery gave the warehouse priority over the cargo quay. A test checks that the harbourmaster names the winning project. The shipping target had already been met earlier in the season.
 - A mixed sale now records one port toward the Merchant ambition. The same sale accounting updates officer goals and ammunition relief. Buying ammunition back offsets relief credit.
 - The separate return-navigation test was removed. The ordinary traffic check remains because it exercises development across a whole world. The facility tests check the individual rules.
+
+### What still confused the reviewers
+
+Astra and Opus both saw a full watch sailing at 75% speed. The sloop was damaged in battle, but the order screen never said so. Opus found that the confirmation button occupied the old Back position. Astra found that the galley forecast counted incoming provisions before the boat could bring them back. Both raised clarity issues with the prices and cargo labels.
+
+## Round 3 · Orders you can trust
+
+### Why is Unicorn still slow?
+
+Eight hands fill the watch. Moving anyone else off the merchantman will leave her even shorter of crew. Unicorn needs repairs to sail faster. The order now explains the damage and tells the captain that unloading takes time.
+
+| Round 2 promised full speed | Round 3 explains the 75% limit |
+| --- | --- |
+| ![The watch is full but the cause of the slowdown is missing](port-r2-watch.webp) | ![Unicorn needs repairs and the merchantman has four fit hands](port-r3-watch.webp) |
+
+### What will be aboard when she gets back?
+
+On 27 April we had enough food for three more monthly issues. Bringing in provisions adds one, but the crew eats on 1 May while Unicorn is away. The captain can now plan on three months of food after the crossing. If the crew cannot eat while they wait, the order warns that the boat may return too late.
+
+| Two barrels for 13 gold | Five crates for 21 gold |
+| --- | --- |
+| ![The forecast accounts for the May issue and the six stolen barrels cannot be sold](port-r3-order.webp) | ![After selling the rum the captain sees the opening price and the cost of the full order](port-r3-restocked.webp) |
+
+The six stolen barrels are marked in the sell row. The price for ammunition is four gold for the first crate. Buying more raises the price as stock falls.
+
+### A third voyage · Return to Pearl Reach
+
+This time I took command of Unicorn again, repaired and sold the captured merchantman, and traded cloth for sugar between Bitter Bay and Pearl Reach. The first 18 bales brought in 134 gold. I waited through the intervening seasons, paying wages and buying provisions. Other traders kept sailing and their deliveries counted too.
+
+| April 1690 · The town needs a warehouse | October 1691 · The harbourmaster wants to build sloops |
+| --- | --- |
+| ![The first cloth delivery counts toward a warehouse if the cloth stays ashore](port-r3-firstcloth.webp) | ![Pearl Reach has a warehouse and two quays, with the boatyard still planned](port-r3-early.webp) |
+
+On 1 March 1692 the yard opened. Pearl Reach had kept its warehouse, cargo quay and deepwater quay. The captain could now buy a shallow draught ship with room for 20 cargo spaces and 20 hands.
+
+![The new boatyard offers a sloop for 80 gold and a brig for 120](port-r3-yard.webp)
+
+### Can I safely change my mind?
+
+I replayed that voyage with both versions of the yard. After selecting a sloop, I clicked where **Back to dock** had been. In Round 2 that click spent 80 gold. In Round 3 it cancelled the order and returned to the screen above with all 101 gold.
+
+| Round 2 put Confirm in the old Back position | Round 3 keeps Cancel there |
+| --- | --- |
+| ![The old confirmation occupied the bottom right corner](port-r2-prevConfirm.webp) | ![The new confirmation is separate from all three original buttons](port-r3-confirm.webp) |
+
+I picked the sloop again and clicked **Confirm**. The shipwright delivered Marigold at Pearl Reach. I had 21 gold left and had to decide which of my twelve hands to send aboard.
+
+![Marigold waits at the quay with no crew and Unicorn has all twelve hands](port-r3-newboat.webp)
+
+The desktop harness repeated each voyage from a new career. It automated battle, steering, waiting and the captain’s orders. No port, purse, ship or crew was granted for the pictures. The focused tests, `make` and `make test` passed on macOS. The full suite ran with two workers after the first attempt exhausted temporary disk space. A regression check covers a boat that cannot deliver food by the next issue.

@@ -286,14 +286,16 @@ func (gs *GameState) worksScreen() overlayScreen {
 		s.trade.targets = append(s.trade.targets, auxHitTarget{rect: workSign(j, len(sites)), action: func() { gs.visitSite(j) }})
 	}
 	request := gs.workRequest(p)
+	s.place(request, image.Rect(352, 630, 634, 682), image.Rect(650, 630, 932, 682))
+	exit := image.Rect(1010, 630, 1226, 682)
 	if gs.hullOrder != nil {
-		// The confirmation sits clear of both hull buttons.
-		request.buttons[int(*gs.hullOrder)%2] = overlayAction{label: "Cancel (Esc)", do: func() { gs.hullOrder = nil }}
-		s.place(request, image.Rect(352, 630, 634, 682), image.Rect(650, 630, 932, 682))
-		s.place(overlayRow{buttons: []overlayAction{{label: "Confirm (Enter)", style: btnPrimary, do: gs.confirmHull}}}, image.Rect(1010, 630, 1226, 682))
+		// Keep both hulls in place. Signing has its own target above Cancel.
+		s.place(overlayRow{buttons: []overlayAction{
+			{label: "Cancel (Esc)", do: func() { gs.hullOrder = nil }},
+			{label: "Confirm (Enter)", style: btnPrimary, do: gs.confirmHull},
+		}}, exit, image.Rect(1010, 538, 1226, 594))
 		return s
 	}
-	s.place(request, image.Rect(352, 630, 634, 682), image.Rect(650, 630, 932, 682))
 	back := "Back to dock (Esc)"
 	switch gs.worksBack {
 	case dockPageMerchant:

@@ -247,11 +247,8 @@ func (gs *GameState) boatQuote(p *town.Town) string {
 
 // The return follows the outward route in reverse, ending at the
 // boat's starting tile. Round only after counting both legs and loading.
-func (gs *GameState) crossingForecast(p *prizeShip, port *town.Town) string {
+func (gs *GameState) crossingTicks(p *prizeShip, port *town.Town) int {
 	o := gs.orderBoat
-	if o.Route == nil {
-		return "Another ship blocks the crossing. Wait for her to pass."
-	}
 	boat := *p
 	ticks := 0.
 	if n := len(o.Route); n > 0 {
@@ -268,15 +265,27 @@ func (gs *GameState) crossingForecast(p *prizeShip, port *town.Town) string {
 	if port.Harbour.Quay != town.Developed {
 		ticks += float64(handlingTicks(o.load().Total()))
 	}
+	return int(math.Ceil(ticks))
+}
+
+func (gs *GameState) crossingForecast(p *prizeShip, port *town.Town) string {
+	if gs.orderBoat.Route == nil {
+		return "Another ship blocks the crossing. Wait for her to pass."
+	}
+	ticks := gs.crossingTicks(p, port)
 	if ticks == 0 {
 		return "She’s already alongside the quay. We can trade at once."
 	}
-	days := economy.Days(int(math.Ceil(ticks)))
+	days := economy.Days(ticks)
 	note := fmt.Sprintf("We’ll be exposed at anchor for about %s.", economy.CountDays(days))
 	if port.Harbour.Quay != town.Developed {
-		note += " The crew must load by hand."
+		if gs.orderBoat.Buy {
+			note += " The crew must load by hand."
+		} else {
+			note += " The crew must unload by hand."
+		}
 	}
-	if due, wages := gs.payday(); due <= gs.clock.CurrentTick()+int(math.Ceil(ticks)) {
+	if due, wages := gs.payday(); due <= gs.clock.CurrentTick()+ticks {
 		note += fmt.Sprintf(" We owe the crew %d gold on %s.", wages, dueDate(due))
 	} else {
 		note += " Prices may change."
@@ -387,7 +396,7 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 	tradeShade(dst, image.Rect(785, 316, 1254, 406))
 	c := &gs.company
 	drawTextFace(dst, fmt.Sprintf("Your %s has %d fit hands.", strings.ToLower(gs.flagship.Specs().Name), c.readyHands()), 804, 328, gfx.FaceTitle(), menuGold)
-	drawTextFace(dst, fmt.Sprintf("She needs %d for full speed. %d of %d berths are taken.", c.fullWatch(), c.aboardHands(), c.berths()), 804, 362, gfx.FaceHeading(), colorText)
+	drawTextFace(dst, fmt.Sprintf("A full watch takes %d. %d of %d berths are taken.", c.fullWatch(), c.aboardHands(), c.berths()), 804, 362, gfx.FaceHeading(), colorText)
 	r := s.rows[0]
 	o := gs.orderBoat
 	p := gs.prizeByID(o.Boat)
@@ -421,11 +430,19 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 		drawSailor(dst, image.Rect(x, 166, x+min(32, 323/p.watch()), 199), colorGood, j < p.Hands)
 	}
 	drawTextFace(dst, fmt.Sprintf("%d of %d berths are taken.", p.Hands, p.berths()), 43, 214, gfx.FaceTitle(), colorText)
-	drawTextFace(dst, fmt.Sprintf("She needs %d hands for full speed.", p.watch()), 43, 242, gfx.FaceTitle(), colorText)
+	watch := fmt.Sprintf("A full watch takes %d hands.", p.watch())
+	if p.Hands >= p.watch() {
+		watch = "She has a full watch."
+	}
 	pace := fmt.Sprintf("She sails at %.0f%% speed.", 100*gs.prizePace(p))
 	if a := c.prizeCommand(p.ID); a != nil {
 		pace = fmt.Sprintf("%s makes %.0f%% speed.", firstName(a.Officer.Name), 100*gs.prizePace(p))
 	}
+	if p.Vessel.Slowed() > 0 && p.Hands >= p.watch() {
+		watch = "Full watch. She needs repairs."
+		pace = fmt.Sprintf("Damage limits her to %.0f%% speed.", 100*gs.prizePace(p))
+	}
+	drawTextFace(dst, watch, 43, 242, gfx.FaceTitle(), colorText)
 	drawTextFace(dst, pace, 43, 275, gfx.FaceTitle(), menuGold)
 	space := fmt.Sprintf("Her hold fits %d %s.", p.Cargo.Fits(o.Good, p.hold()), o.Good)
 	if o.Mix {
@@ -433,7 +450,7 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 	}
 	drawTextFace(dst, space, 43, 306, gfx.FaceHeading(), colorText)
 	port := gs.offshorePort()
-	drawTextFace(dst, "Unit prices", 43, 446, gfx.FaceTitle(), menuGold)
+	drawTextFace(dst, "First item", 43, 446, gfx.FaceTitle(), menuGold)
 	drawTextFace(dst, "Buy ashore", 43, 502, gfx.FaceTitle(), colorText)
 	drawTextFace(dst, "Sell cargo", 43, 545, gfx.FaceTitle(), colorText)
 	for j, g := range economy.AllGoods {
@@ -476,7 +493,11 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 				continue
 			}
 			drawTextCentered(dst, label, x+63, box.Min.Y+1, gfx.FaceHeading(), ink)
-			drawTextCentered(dst, fmt.Sprintf("%dg each", price), x+63, box.Min.Y+20, gfx.FaceBody(), menuGold)
+			priceTag := fmt.Sprintf("%d gold", price)
+			if side == 1 && gs.hold.Cargo.Stolen(g) > 0 {
+				priceTag = "Stolen"
+			}
+			drawTextCentered(dst, priceTag, x+63, box.Min.Y+20, gfx.FaceBody(), menuGold)
 		}
 	}
 	tradeLines(dst, r.text, 43, 588, 705, 23, gfx.FaceTitle(), menuGold)
@@ -496,7 +517,15 @@ func (gs *GameState) boatStores() string {
 	if after == 0 {
 		return fmt.Sprintf("This leaves us short of food for %s on %s.", countHands(gs.galleyHands()), gs.nextStores())
 	}
-	return fmt.Sprintf("After this trade we can feed %s for %s.", countHands(gs.galleyHands()), economy.CountMonths(after))
+	ticks := gs.crossingTicks(gs.prizeByID(o.Boat), gs.offshorePort())
+	issues := (gs.clock.CurrentTick()+ticks)/economy.TicksPerMonth - gs.month()
+	if o.Buy && gs.mealsLeft() < issues {
+		return fmt.Sprintf("She may return too late to feed %s on %s.", countHands(gs.galleyHands()), dueDate(gs.shortfallTick(gs.mealsLeft())))
+	}
+	if after <= issues {
+		return "We may run out of food during the crossing."
+	}
+	return fmt.Sprintf("On return we should have enough to feed %s for %s.", countHands(gs.galleyHands()), economy.CountMonths(after-issues))
 }
 
 // Show the part of the order the town will count, even when other ships

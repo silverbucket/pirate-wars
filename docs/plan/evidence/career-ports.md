@@ -2,7 +2,7 @@
 
 **Playable in every career, 30 December 2026.** A warehouse stores cargo. A cargo quay speeds loading. A deepwater quay lets large ships dock. A town can have all three if its channel runs deep enough.
 
-See the [design council report](port-council.md) for before-and-after screenshots, votes and a second voyage supplying Moon Key.
+See the [design council report](port-council.md) for before-and-after screenshots, votes and two further voyages supplying Moon Key and buying a sloop at Pearl Reach.
 
 ## Sailing into port
 
@@ -18,11 +18,11 @@ Start a career. Press **Enter** alongside a town, then **I** to visit the harbou
 
 I played the desktop game from a new voyage on chart 69 with the starting sloop, twelve hands and 50 gold. At Bitter Bay I challenged a passing merchantman, won the battle and took command. The original sloop, Unicorn, stayed with me. The desktop harness automated sailing and combat. The ships, cargo, crew and ports came from play.
 
-At Moon Key the merchantman had to anchor. **Enter** showed three hands aboard Unicorn and nine aboard the merchantman. A sloop has twenty berths and needs eight hands for full speed. Giving her more hands would slow the flagship. The crew could make this crossing as they were.
+At Moon Key the merchantman had to anchor. **Enter** showed three hands aboard Unicorn and nine aboard the merchantman. A sloop has twenty berths and needs eight hands for a full watch. Damage limited Unicorn to 75% speed even with all eight. Giving her more hands would slow the flagship. The crew could make this crossing as they were.
 
 Choose an amount in the upper row to buy or the lower row to sell. Use **←** and **→** to adjust it. Press **L** to keep the first good and pick another in the same row. The load must fit by both weight and bulk. **P** prepares enough provisions for the next fleet issue, subject to space, funds and stock. **Enter** sends the boat.
 
-![Unicorn can fetch rum and provisions in one crossing.](port-r2-order.webp)
+![Unicorn can fetch rum and provisions in one crossing.](port-r3-order.webp)
 
 Unicorn bought a barrel of rum and a barrel of provisions for 13 gold. I started with six barrels of rum from the prize. She returned to a hold of eight items. The purse held 31 gold because six gold in wages also fell due while she was away.
 

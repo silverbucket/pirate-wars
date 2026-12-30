@@ -318,6 +318,12 @@ func TestAnchorageProvisionOrder(t *testing.T) {
 	if !g.orderBoat.Buy || g.orderBoat.Good != economy.GoodProvisions || g.orderBoat.Units != 2 || g.hold != before || g.mealsLeft() != 0 {
 		t.Fatal("wrong order for 64 hands", g.orderBoat)
 	}
+	clock := g.clock
+	g.clock = economy.ClockAt(economy.TicksPerMonth - 1)
+	if note := g.boatStores(); !strings.Contains(note, "too late") {
+		t.Fatal("counted food before the boat returns", note)
+	}
+	g.clock = clock
 	press(g, "Enter")
 	for range 120 {
 		sailTick(g)
