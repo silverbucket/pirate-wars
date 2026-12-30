@@ -534,6 +534,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.coasting = s.Coasting
 	gs.markedLead = s.Mark
+	gs.checkCargoPlan()
 	if !gs.restorePost(&s) {
 		return nil, errInvalidVoyage
 	}

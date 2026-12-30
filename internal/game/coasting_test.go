@@ -2,7 +2,6 @@ package game
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -11,33 +10,6 @@ import (
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/world"
 )
-
-// Rebuild the checkpoint by earning the purse, without seeding a market.
-func TestCoastingCheckpoint(t *testing.T) {
-	dir := os.Getenv("BRIG_TRIALS")
-	if dir == "" {
-		t.Skip("set BRIG_TRIALS to write the freight checkpoint")
-	}
-	keepView(t)
-	gs := atTitle(t, t.TempDir(), 42)
-	if err := gs.openTrial("../../docs/plan/evidence/brig-earned.sav"); err != nil {
-		t.Fatal(err)
-	}
-	press(gs, "Enter", "V", "F", "Enter", "X", "X")
-	for range 6 {
-		if gs.rations() < 5 {
-			gs.merchantQty = 5 - gs.rations()
-			gs.buyGoodAtDock(economy.GoodProvisions)
-		}
-		if reason := tradeSingleLoad(t, gs, false); reason != "" {
-			t.Fatal(reason)
-		}
-	}
-
-	if err := gs.saveVoyage(filepath.Join(dir, "brig-freight.sav")); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func freightQuay(t *testing.T) *GameState {
 	t.Helper()
@@ -260,7 +232,7 @@ func TestCoastingSeasons(t *testing.T) {
 	if os.Getenv("BRIG_TRIALS") == "" {
 		t.Skip("set BRIG_TRIALS to run the longer comparison")
 	}
-	for _, policy := range []string{"five", "single", "sloop", "restricted brig", "brig"} {
+	for _, policy := range []string{"single", "sloop", "restricted brig", "brig"} {
 		gs := freightQuay(t)
 		if policy == "sloop" {
 			gs.flagship = ship.New(ship.Sloop)
@@ -279,8 +251,8 @@ func TestCoastingSeasons(t *testing.T) {
 				gs.buyGoodAtDock(economy.GoodProvisions)
 			}
 			r := gs.coastingOffer()
-			if policy == "single" || policy == "five" || r.First.Units == 0 {
-				stop = tradeSingleLoad(t, gs, policy == "five")
+			if policy == "single" || r.First.Units == 0 {
+				stop = tradeSingleLoad(t, gs)
 				legs++
 				continue
 			}
@@ -310,14 +282,8 @@ func TestCoastingSeasons(t *testing.T) {
 	}
 }
 
-func tradeSingleLoad(t *testing.T, gs *GameState, small bool) string {
-	hold := &gs.hold.Cargo
-	capacity := hold.Capacity()
-	if small {
-		hold.SetCapacity(min(capacity, hold.Used()+5))
-	}
+func tradeSingleLoad(t *testing.T, gs *GameState) string {
 	id := trialPurchase(t, gs)
-	hold.SetCapacity(capacity)
 	if stop := trialPassage(gs, id); stop != "" {
 		return stop
 	}

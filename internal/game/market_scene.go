@@ -41,6 +41,9 @@ func (gs *GameState) shipment(p *town.Town, buy bool, units int) overlayAction {
 	if gs.losesBuyer(i.Demand, n) {
 		return overlayAction{disabled: true, disabledReason: "That sale would end the tavern offer. " + review}
 	}
+	if gs.breaksDelivery(i.Demand, n) {
+		return overlayAction{disabled: true, disabledReason: "This sale would cancel our delivery plan. Decide at the merchant’s counter."}
+	}
 	net, _ := gs.debt.split(gross)
 	if net != gross {
 		return overlayAction{disabled: true, disabledReason: "Part of your payment goes to rescue debt. " + review}

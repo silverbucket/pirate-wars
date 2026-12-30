@@ -19,9 +19,7 @@ func (gs *GameState) losesBuyer(good economy.Good, units int) bool {
 func (gs *GameState) checkContrabandLot() {
 	// All dockside transfers check the cargo here, including transfers to
 	// another hull. Replacing missing goods must not revive a broken plan.
-	if !gs.stillAboard() {
-		gs.dropCargoPlan()
-	}
+	gs.checkCargoPlan()
 	if gs.contrabandOpen && gs.hold.Cargo.Amount(gs.dockTown.Industry().Demand) < contrabandLot {
 		gs.contrabandOpen = false
 	}
