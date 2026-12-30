@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/ship"
 	"pirate-wars/internal/world"
 )
 
@@ -125,9 +126,12 @@ func (gs *GameState) portOffice() townStop {
 		s.detail = "Without a letter from the Port Office, a demand can cost us our good name."
 		if gs.commission == flag {
 			s.detail = "Our letter covers one demand. Return here with the prize to file proof."
-			if n := gs.hailTarget(); gs.paused && n != nil && n.GetFlag() == war.Rival && n.TraderAmount() >= 2 && (flag != "English" || n.TraderGood() == economy.GoodPowder) && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
+			if n := gs.commissionTarget(flag); gs.paused && n != nil && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
 				s.story = n.GetName() + " is already alongside. Set sail and stay paused. Hail (H), demand cargo (D) and take it (C) if the crew yields."
 				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
+			}
+			if flag == "English" {
+				s.detail = "Look for gunpowder in the ammunition crates. Take one and dock here again before the governors meet."
 			}
 		}
 	case f.Broken:
@@ -145,7 +149,7 @@ func (gs *GameState) portOffice() townStop {
 		if n := gs.bountyOffer(); n != nil && gs.bounty.Ship == "" {
 			s.title = n.GetName() + " is bound for " + gs.dockTown.GetName()
 			s.story = who + " has put a price on " + n.GetName() + "’s cargo. The " + flag + " and " + war.Rival + " are at war. Visit the Port Office to hear the offer."
-			if n.TraderGood() == economy.GoodPowder && flag == "English" {
+			if n.Manifest()[economy.GoodPowder] > 0 && flag == "English" {
 				s.story = "The French are bringing in gunpowder. " + who + " wants it seized before it reaches the quay. He’s waiting for you at the Port Office."
 			}
 		}
@@ -177,10 +181,22 @@ func (gs *GameState) postStop() townStop {
 	s.title = "A letter for " + port
 	s.story = fmt.Sprintf("The postmaster offers %d gold if we dock at %s with this letter. %s", pay, port, terms)
 	s.detail = budget
+	if fee := gs.guardPay(gs.job); fee > 0 {
+		s.story = fmt.Sprintf("The postmaster offers %dg for %s, including %dg for guarding the mail. %s", pay, port, fee, terms)
+	}
+	if !gs.letterPassage.Valid && !gs.job.accepted && len(gs.otherLetters()) > 0 && !gs.shortQuay() {
+		s.detail = "We can’t plot a clear route today. Press O to read the other letter."
+	}
 	s.visit = gs.takeLetter
 	if gs.job.accepted {
 		s.title = "Aboard for " + port
 		s.story = fmt.Sprintf("The letter is safe in the captain’s chest. Dock at %s to collect %d gold.", port, pay)
+		if fee := gs.guardPay(gs.job); fee > 0 {
+			s.story = fmt.Sprintf("Bring the letter to %s for %dg. Keep watches full and guns above 40%% to keep the included %dg guard fee.", port, pay, fee)
+		}
+		if why, gold := gs.guardRisk(); gold > 0 {
+			s.detail = fmt.Sprintf("%s Sail now and we lose %dg in guard pay.", why, gold)
+		}
 		if gs.job.due != 0 {
 			s.detail = gs.contractLabel()
 		}
@@ -199,8 +215,14 @@ func (gs *GameState) townStops() waterfront {
 	var w waterfront
 	if gs.courierPaid > 0 {
 		receipt := fmt.Sprintf("The postmaster paid us %d gold for the letter.", gs.courierPaid)
+		if gs.guardPaid > 0 {
+			receipt = fmt.Sprintf("The postmaster paid us %dg, including %dg for guarding the mail.", gs.courierPaid, gs.guardPaid)
+		}
 		if gs.contractResult != "" {
 			receipt = gs.contractResult + "."
+		}
+		if gs.guardLoss != "" {
+			receipt += " " + gs.guardLoss
 		}
 		w.receipts = receipt + " You and your posted officers earned 1 XP. " + gs.shareResult
 	}
@@ -260,7 +282,10 @@ func (gs *GameState) townStops() waterfront {
 			}
 			s.detail = strings.TrimSuffix(s.detail, ".") + "."
 		case dockPageShipwright:
-			s.name, s.title, s.story = "Shipyard", "Down on the slipway", "Ask the shipwright to patch our hull, fit out the ship or see to the rest of the fleet."
+			s.name, s.title, s.story = "Shipyard", "Down on the slipway", "The shipwright can repair our ship or sign a crew to guard the mail."
+			if gs.flagship.Hull == ship.Sloop {
+				s.story = "The shipwright has a brig for sale. We can leave our sloop here or crew both ships to guard the mail."
+			}
 		case dockPageStores:
 			// Keep the crew’s pay one step up from the Post House.
 			if !gs.shortQuay() {
@@ -276,7 +301,7 @@ func (gs *GameState) townStops() waterfront {
 				s.name = firstName(h.Name)
 			}
 		case dockPageBrig:
-			s.name, s.story = "Constance", "See that brig at anchor? Her owner won’t part with her yet. We can still take a look."
+			s.name, s.story = gs.brigName(), "See that brig at anchor? Her owner is selling. Let’s ask what it costs to put a crew aboard."
 		case dockPageSail:
 			s.name, s.story, s.detail = "Set sail", row.subtext, ""
 		}
@@ -297,6 +322,8 @@ func (gs *GameState) townKey(key string) bool {
 	}
 	w := gs.waterfront
 	switch key {
+	case "V":
+		gs.openDockPage(dockPageBrig)
 	case "W":
 		gs.meetCollector()
 	case "L", "O":

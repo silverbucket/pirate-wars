@@ -289,6 +289,12 @@ func (gs *GameState) sideCommands() []button {
 }
 
 func (gs *GameState) buildAuxTargets() []auxHitTarget {
+	if gs.atTownPage(dockPageBrig) && gs.yard.receipt == "" {
+		return []auxHitTarget{
+			{rect: image.Rect(80, 85, 448, 586), action: func() { gs.yardKey("F") }},
+			{rect: image.Rect(855, 156, 1147, 586), action: func() { gs.yardKey("E") }},
+		}
+	}
 	if gs.atTownPage(dockPageMenu) || gs.atTownPage(dockPageFlags) {
 		return nil
 	}

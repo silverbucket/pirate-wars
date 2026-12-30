@@ -445,6 +445,16 @@ The desktop replay produced 33 frames. Four temporary checks covered the combine
 
 **What the premium means.** Kit pays 15g above the local merchant’s price. At Heron Bay the 39g sale leaves 55g after buying a sail and cargo and collecting the reduced letter fee. Sailing away without making a bargain leaves 54g on the same route. Informing pays enough to leave 66g. These are replay outcomes at the captured prices.
 
+## Leaving from the shipyard
+
+After Round 8 we replayed the new shipyard departure at Coral Gate. We gave the captain 200g and a trained navigator so we could crew both ships. The 168g purchase left 32g. The shipwright offered 16g for Heron Bay, including 12g for the two watches. The regression test also checked the quote with three more bolts aboard. The letter fee fell from 4g to 1g and the guard pay stayed intact.
+
+![The shipwright quotes 16g for Heron Bay with Good Intent and Fortune guarding the mail.](coral-gate/yard.webp)
+
+Pressing **J** at the yard brought up Pym’s warning before the captain signed the letter or set a course. **Esc** let us hear Kit’s offer again. We returned to the yard and confirmed **Sail without Kit**. Both ships set out for Heron Bay and the lookout reported that Pym’s men had taken Kit.
+
+![Pym warns the captain that sailing will cost Kit his freedom. The order still shows Heron Bay and 16g.](coral-gate/yard-warning.webp)
+
 ## Play the return visit
 
 1. Run `make play-siege`. Press **Space** and let Crane take half the powder. When the raid ends, press **N** to follow the course. Press **Enter** alongside Coral Gate.
@@ -455,12 +465,14 @@ The desktop replay produced 33 frames. Four temporary checks covered the combine
 
 ## Verification and handoff
 
-The targeted checks, `make` and `make test` passed. The full suite recorded 965 top-level passes, including cached packages, and eight skips. The separate web restart test was among the skips. Low disk space interrupted earlier attempts. We stripped debug symbols for the desktop replay and ran the default suite with one Go build job at a time. We also repeated the ordinary build and targeted tests successfully once space was available.
+After integrating the shipyard, the targeted checks, `make` and `make test` passed. The suite recorded 978 top-level passes and 12 skips. We also replayed the shipyard purchase, departure warning, cancellation and confirmed departure on desktop.
+
+In Round 8, the full suite recorded 965 top-level passes, including cached packages, and eight skips. The separate web restart test was among the skips. Low disk space interrupted earlier attempts. We stripped debug symbols for the desktop replay and ran the default suite with one Go build job at a time. We also repeated the ordinary build and targeted tests successfully once space was available.
 
 The desktop replay used scripted keyboard and pointer input. We inspected the renders and the reviewers judged the code and captures. The charter examples stage English standing. The navigator examples give an officer enough experience to plot the course.
 
 ```sh
-timeout 180 go test -count=1 -run 'Pilot|Siege|Blockade|Tavern|Merchant|Letter|Contraband' ./internal/game
+timeout 180 go test -count=1 -run 'Pilot|Siege|Blockade|Tavern|Merchant|Letter|Contraband|Guard|Brig|Post|PowderManifest' ./internal/game
 timeout 300 make
 timeout 2100 make test
 CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-2 timeout 180 go test -tags capture -count=1 ./internal/game

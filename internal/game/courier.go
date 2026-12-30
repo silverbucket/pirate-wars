@@ -11,6 +11,8 @@ import (
 )
 
 type courierJob struct {
+	lostGuard   int // Watches forfeited on this letter, for the arrival receipt.
+	guard       int // Fewest qualifying ships since signing, including the flagship.
 	destination string
 	steps       int
 	reward      int
@@ -23,7 +25,7 @@ type courierJob struct {
 
 // updateCourier runs once on arrival, never while drawing the dock.
 func (gs *GameState) updateCourier() {
-	gs.courierPaid = 0
+	gs.courierPaid, gs.guardPaid, gs.guardLoss = 0, 0, ""
 	gs.shareResult = ""
 	gs.contractResult = ""
 	gs.offers = letterOffers{}
@@ -32,7 +34,13 @@ func (gs *GameState) updateCourier() {
 			return
 		}
 		defer gs.recognizeAmbition(gs.careerProgress())
-		gs.courierPaid = gs.creditGold(gs.letterPayout(gs.job))
+		gs.checkMailGuard()
+		if gs.job.lostGuard > 0 {
+			gs.guardLoss = gs.job.guardLoss(gs.job.lostGuard)
+		}
+		pay := gs.letterPayout(gs.job)
+		gs.courierPaid = gs.creditGold(pay)
+		gs.guardPaid = max(0, gs.courierPaid-(pay-gs.guardPay(gs.job)))
 		gs.happened(Deed{Kind: deliveredLetter, Actor: gs.player.GetID(), Port: gs.job.destination, Flag: gs.dockTown.GetFlag(), Amount: gs.courierPaid})
 		if gs.job.broker != 0 && gs.job.broker == gs.company.Command.ID {
 			gs.shareResult = fmt.Sprintf("Your %dg share as Quartermaster was deducted when you signed.", gs.company.Command.Share)
@@ -228,6 +236,7 @@ func (gs *GameState) takeLetter() {
 			return
 		}
 		gs.offices.Origin = gs.dockTown.GetID()
+		gs.job.guard = gs.mailGuard()
 		gs.post = postAccount{Spent: postCapacity - gs.postPoints() + gross*pointsPerGold, Updated: gs.clock.CurrentTick(), Peak: gs.letterLoad()}
 		duty := assignment("")
 		if gs.job.broker != 0 {
@@ -259,6 +268,16 @@ func (gs *GameState) letterBudget() (string, string) {
 	}
 	if h := gs.letterBroker(); h != nil && !gs.job.accepted {
 		terms = fmt.Sprintf("After %s’s %dg share. Each crate cuts the pay by 1g.", firstName(h.Name), h.Share)
+	}
+	if gs.guardPay(gs.job) > 0 {
+		terms = "Each crate cuts the letter fee by 1g."
+		if gs.job.bonus > 0 {
+			terms = fmt.Sprintf("A first visit adds %dg. Cargo cuts only the letter fee.", gs.job.bonus)
+		}
+		if h := gs.letterBroker(); h != nil && !gs.job.accepted {
+			terms = fmt.Sprintf("That’s after %s’s %dg share. Cargo cuts only the letter fee.", firstName(h.Name), h.Share)
+		}
+		terms += " Keep watches full and guns above 40%."
 	}
 	if gs.job.legacy {
 		terms = fmt.Sprintf("Pays %dg however much you carry.", gs.job.reward)

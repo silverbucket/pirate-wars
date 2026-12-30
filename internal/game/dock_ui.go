@@ -210,7 +210,7 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 	}
 	switch gs.dockPage {
 	case dockPageBrig:
-		return gs.brigScreen()
+		return overlayScreen{title: "The shipwright"}
 	case dockPageHome:
 		return gs.homeScreen()
 	case dockPageFleet:
@@ -348,9 +348,15 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		rows = append(rows, row)
 	}
 	rows = append(rows, gs.capstanRow())
+	offer := "Guard mail (V)"
+	if gs.flagship.Hull == ship.Sloop {
+		offer = "Buy a brig (V)"
+	}
+
 	actions := []overlayAction{
 		{label: "Buy fine sails (B)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buyFineSails},
 		{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }},
+		{label: offer, style: btnPrimary, do: func() { gs.openDockPage(dockPageBrig) }},
 		{label: "Fleet (L)", style: btnInfo, do: gs.openFleet},
 		{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }},
 	}
@@ -386,6 +392,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 		gs.preparePilotCargo()
 	}
 	gs.audience = 0
+	gs.yard = yardVisit{}
 	if p == dockPageFlags {
 		gs.dockFocus = p
 	}

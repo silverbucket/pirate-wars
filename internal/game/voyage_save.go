@@ -119,6 +119,8 @@ type voyageSave struct {
 	ContractDue              int
 	LetterReward             int
 	LetterBroker             int
+	LetterGuard              int `json:",omitempty"`
+	LetterGuardLost          int `json:",omitempty"`
 	LetterBonus              int `json:",omitempty"`
 	History                  []logEntry
 	Scene                    *scene           `json:",omitempty"`
@@ -196,6 +198,7 @@ func (gs *GameState) snapshot() voyageSave {
 		s.LegacyLetter = gs.job.legacy
 		s.Letter, s.Steps, s.LetterReward = gs.job.destination, gs.job.steps, gs.job.reward
 		s.LetterBroker, s.LetterBonus = gs.job.broker, gs.job.bonus
+		s.LetterGuard, s.LetterGuardLost = gs.job.guard, gs.job.lostGuard
 		s.ContractDue = gs.job.due
 	}
 	for _, g := range economy.AllGoods {

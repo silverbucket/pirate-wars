@@ -964,6 +964,53 @@ func TestMain(m *testing.M) {
 	}
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
 		switch {
+		case strings.HasPrefix(only, "brig-"):
+			trial := func(save string, keys ...string) func(*GameState) {
+				return func(gs *GameState) {
+					gs.saves.dir = filepath.Join(dir, "trial-saves")
+					if err := gs.openTrial("../../docs/plan/evidence/brig-" + save + ".sav"); err != nil {
+						panic(err)
+					}
+					press(gs, keys...)
+				}
+			}
+			runner.shots = []shotSpec{
+				{name: "brig-start", setup: trial("start", "Enter", "S", "V")},
+				{name: "brig-waterfront", setup: func(gs *GameState) {
+					trial("earned", "Enter")(gs)
+					gs.dockFocus = dockPageShipwright
+					gs.refreshActionBar()
+				}},
+				{name: "brig-yard", setup: trial("earned", "Enter", "S")},
+				{name: "brig-offer", setup: trial("earned", "Enter", "V")},
+				{name: "brig-confirm", setup: trial("earned", "Enter", "V", "E")},
+				{name: "brig-bought", setup: trial("earned", "Enter", "V", "F", "Enter")},
+				{name: "brig-pair", setup: func(gs *GameState) {
+					trial("earned", "Enter", "V", "E", "Enter")(gs)
+					gs.order.age += 60 // Let the escort hoist her pennant.
+				}},
+				{name: "brig-letter", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "L")},
+				{name: "brig-watch", setup: func(gs *GameState) {
+					gs.saves.dir = filepath.Join(dir, "trial-saves")
+					if err := gs.openTrial("../../docs/plan/evidence/career-fleet.sav"); err != nil {
+						panic(err)
+					}
+					press(gs, "Y", "C", "Enter", "Enter", "V", "F")
+				}},
+				{name: "brig-guard", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y")},
+				{name: "brig-hand", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "Right")},
+				{name: "brig-flag", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "C")},
+				{name: "brig-sale", setup: trial("earned", "Enter", "V", "F", "Enter", "X")},
+				{name: "brig-shortfall", setup: func(gs *GameState) {
+					trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "P", "Enter", "V", "J")(gs)
+					for i := 0; i < 3500 && gs.course.Active; i++ {
+						sailTick(gs)
+					}
+					press(gs, "Enter")
+				}},
+				{name: "brig-demand", setup: trial("challenge", "H")},
+				{name: "brig-response", setup: trial("challenge", "H", "V")},
+			}
 		case strings.HasPrefix(only, "cf-1"):
 			runner.shots = siegeShots(filepath.Join(dir, "trial-saves"))
 			runner.shots = append(runner.shots, blockadeShots(filepath.Join(dir, "trial-saves"))...)

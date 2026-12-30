@@ -172,7 +172,7 @@ func (m *GameState) actionFocusPage() bool {
 		return m.companyPage != crewPage && m.companyPage != postPage
 	case world.ViewTypeDock:
 		switch m.dockPage {
-		case dockPageTavern, dockPageShipwright, dockPageRecruit, dockPageStores,
+		case dockPageTavern, dockPageBrig, dockPageShipwright, dockPageRecruit, dockPageStores,
 			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet, dockPageLessons, dockPagePirates:
 			return true
 		}
@@ -190,6 +190,9 @@ func (m *GameState) focusHint() string {
 }
 
 func (m *GameState) focusAction(key string) bool {
+	if m.atTownPage(dockPageBrig) && key == "Enter" && m.menuFocus.Empty() {
+		return false
+	}
 	// At the beach arrows walk and an unfocused Enter carries on talking.
 	if ViewType == world.ViewTypeBeach && (m.beach == nil || len(m.beach.choices()) == 0) {
 		return false
@@ -222,7 +225,7 @@ func (m *GameState) focusAction(key string) bool {
 			if b.rect != beachChoice(0) && b.rect != beachChoice(1) {
 				continue
 			}
-		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || b.rect.Overlaps(actionBarRect) || shortcut == "←" || shortcut == "→" {
+		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || (b.rect.Overlaps(actionBarRect) && !m.atTownPage(dockPageBrig)) || shortcut == "←" || shortcut == "→" {
 			continue
 		}
 		if b.rect == m.menuFocus {
@@ -249,6 +252,9 @@ func (m *GameState) focusAction(key string) bool {
 		m.menuFocus = image.Rectangle{}
 		chosen.action()
 		m.refreshActionBar()
+		if m.atTownPage(dockPageBrig) {
+			return true // Enter now confirms the selected watch.
+		}
 		// Repeated purchases and cycling a watch order stay on the same control.
 		for _, b := range m.buttons {
 			if (b.enabled || ViewType == world.ViewTypeCreator) && b.rect == chosen.rect && (b.label == chosen.label || ViewType == world.ViewTypeOptions) {
@@ -448,7 +454,13 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		return m.homeKey(name)
 	case dockPageFleet:
 		return m.fleetKey(name)
+	case dockPageBrig:
+		return m.yardKey(name)
 	case dockPageShipwright:
+		if name == "V" {
+			m.openDockPage(dockPageBrig)
+			return true
+		}
 		if name == "O" {
 			m.openDockPage(dockPageHome)
 			return true
@@ -966,6 +978,7 @@ func hailKeyMap() KeyMap {
 	}
 	return KeyMap{
 		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
+		{key: []string{"V"}, label: "Demand ship", cat: KeyCatAction, barEnabled: (*GameState).canDemandShip, exec: (*GameState).demandShip},
 		{key: []string{"D"}, label: "Demand", cat: KeyCatAction, barEnabled: (*GameState).canDemand, disabledReason: "No demand available for this shipment.", exec: (*GameState).demandCargo},
 		{key: []string{"F"}, label: "Battle", cat: KeyCatAction, barEnabled: (*GameState).canBattle, disabledReason: "Needs a refusal, room for a prize and clear water between you.", exec: (*GameState).startBattle},
 		{key: []string{"G"}, label: "Safe passage", cat: KeyCatAction, barEnabled: (*GameState).canGrantPassage, exec: (*GameState).grantPassage},

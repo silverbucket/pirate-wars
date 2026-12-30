@@ -111,6 +111,8 @@ Five cloth in a sloop already reach band 2. Three spices in a brig look light bu
 
 ### The yard
 
+**Playable ES-4 slice.** The [shipwright’s trial](evidence/brig-progression.md) offers the brig for 120g and hires the missing hands for 4g each. The sloop stays in your fleet. Sell her separately or crew her to guard letters. The exchange and trade credit below remain proposals.
+
 Use the [combat plan](01-naval-combat.md) for turns, polar speeds, shoals, resistance, gun arcs and stations. For chart travel scale the existing sloop speed at each wind angle by the ratio of hull to sloop polar speed there, zero inside the hull's no-go angle. Use zero when both polar speeds are zero. Apply fitting factors to both representations. The route planner, rivals and pursuit use the same hull data.
 
 | Hull | Price | Minimum / full hands | Guns total | Hold | Slots | Reason to keep it |
@@ -241,7 +243,7 @@ Each row is one or two PRs. Keep the current voyage playable until the new chart
 
 ## 8. Open questions for the owner
 
-1. **Settled by the owner on 26 December 2026.** A captured hull can join you under an officer, and you can shift your flag to her at a yard. A sloop's crew can't hold a brig, so the first savings goal stands. See [08](08-open-sea.md).
+1. **Settled by the owner on 26 December 2026.** Under D14 you can take a brig from a sloop and shift your flag while alongside. The shipwright can bring her up to a full watch. See [08](08-open-sea.md).
 2. Should relief be a recurring use for fortunes? I recommend one visible delivery per blockade with a remembered beneficiary. Cut it if late play should focus entirely on private ambition.
 
 ## 9. Requested changes to the foundation

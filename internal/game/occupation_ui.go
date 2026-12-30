@@ -239,6 +239,9 @@ func (gs *GameState) pilotPage() scenePage {
 			n, cost, _ := gs.previewBuyTrade(gate.Market(), good)
 			page.terms = fmt.Sprintf("You will buy %d %s for %dg and sail to %s.", n, good, cost, gs.merchantPassage.name)
 		}
+		if gs.pilotCall.depart != nil && gs.dockPage == dockPageBrig {
+			page.terms = fmt.Sprintf("You will carry the letter to %s for %dg.", gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayout(gs.job))
+		}
 		label, note := "Sail without Kit", "Kit misses his son. The wounded wait. Both offers end."
 		if gate.GetFlag() == "English" {
 			note = "Pym takes Kit. You lose these offers for good."

@@ -22,7 +22,7 @@ Ship the first decision after the first duel (P5, proposed). Give one pirate a r
 
 [WP-5](evidence/wp-5-letters.md) separates the bounty for a shipment from the letter permitting one demand. The league stays neutral. Licensed prizes and rescues count towards Harbour Protector. The patent’s inspection privilege needs a working blockade.
 
-**[CF-3 is playable](evidence/career-diplomacy.md).** The Port Office names the dispute, the next talks and the current defensive partner. English powder evidence, French relief cloth, Dutch rescues and Spanish prize proof can win an early settlement and patrol protection. A captain trusted by both sides can pledge safe passage to earn cover from both.
+**[CF-3 is playable](evidence/career-diplomacy.md).** The Port Office names the dispute, the next talks and the current defensive partner. [English proof of a powder seizure](evidence/career-diplomacy.md#powder-among-the-cloth), French relief cloth, Dutch rescues and Spanish prize proof can win an early settlement and patrol protection. A captain trusted by both sides can pledge safe passage to earn cover from both.
 
 [The prisoner list](evidence/career-diplomacy.md#the-prisoner-list) gives a trusted captain a diplomatic voyage in the first six months of war. Carry survivors’ names to the rival government and broker peace early to earn immediate protection on the water.
 

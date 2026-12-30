@@ -340,6 +340,29 @@ func TestPilotQuarterCentury(t *testing.T) {
 	}
 }
 
+func TestPilotShipyardDeparture(t *testing.T) {
+	gs := pilotVisit(t, false)
+	gs.company.Officers[0].XP = 1
+	gs.hold.Gold = 200
+	press(gs, "V", "E", "Enter")
+	// Kit's suggested cargo cuts the letter fee, but both watches still earn their pay.
+	load := gs.hold.Cargo.Total() + contrabandLot
+	want := max(1, gs.job.reward-load) + gs.job.bonus + 2*guardFee(gs.job)
+	if got := gs.letterPayAtLoad(gs.job, load); got != want {
+		t.Fatalf("guarded letter with Kit’s cargo quoted %dg, want %dg", got, want)
+	}
+	press(gs, "J")
+	if gs.scene.Kind != pilotScene || gs.job.accepted || gs.course.Active {
+		t.Fatal("shipyard must wait for the pilot decision before signing or sailing")
+	}
+	press(gs, "Escape", "Escape", "V", "J")
+	readScene(gs)
+	touch(t, gs, "Sail without Kit")
+	if gs.pilots.Choice != declinePilots || !gs.job.accepted || gs.job.guard != 2 || !gs.course.Active || gs.course.PortID != gs.job.destination {
+		t.Fatal("confirmed shipyard order did not sail with both guards")
+	}
+}
+
 func TestPilotMerchantDeparture(t *testing.T) {
 	gs := pilotVisit(t, false)
 	gs.company.Officers[0].XP = 1

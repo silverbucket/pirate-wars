@@ -41,8 +41,8 @@ func (f front) backed(flag string) bool {
 
 // A receipt can pay long after a war but can only sway its own talks.
 // The stamp is one-based. Old receipts carry no campaign evidence.
-func (gs *GameState) proofStamp(issuer string, cargo economy.Good) int {
-	if issuer == "Spanish" || issuer == "English" && cargo == economy.GoodPowder {
+func (gs *GameState) proofStamp(issuer string, powder bool) int {
+	if issuer == "Spanish" || issuer == "English" && powder {
 		if s := gs.WarState(issuer); s.AtWar {
 			return s.Since + 1
 		}
@@ -50,9 +50,13 @@ func (gs *GameState) proofStamp(issuer string, cargo economy.Good) int {
 	return 0
 }
 
+func (f *front) acceptsEvidence(r prizeReceipt) bool {
+	return f != nil && !f.Truce && !f.Proof && r.Campaign == f.Since+1
+}
+
 func (gs *GameState) fileEvidence(r prizeReceipt) {
 	f := gs.diplomacy.front(r.Issuer)
-	if f == nil || f.Truce || f.Proof || r.Campaign != f.Since+1 {
+	if !f.acceptsEvidence(r) {
 		return
 	}
 	f.Proof = true
