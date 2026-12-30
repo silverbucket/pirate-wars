@@ -287,7 +287,7 @@ func (gs *GameState) audienceButtons() []button {
 		replies[i].rect = image.Rect(505, y, 1212, y+step-10).Add(o)
 	}
 	leave := "Back to town (Esc)"
-	if f := gs.diplomacy.front(flag); f != nil && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
+	if f := gs.diplomacy.front(flag); f != nil && !gs.localTerms() && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
 		leave = "Leave without signing (Esc)"
 	}
 	return append(replies,

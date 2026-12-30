@@ -239,13 +239,14 @@ func (gs *GameState) holdQuay(p *town.Town, homeward bool) {
 	supplied := false
 	msg := p.GetName() + " holds. The " + gs.navy.flag + " brig is sailing home."
 	l := gs.navy.Line
+	canRestart := (l.Month+1)*economy.TicksPerMonth > gs.clock.CurrentTick()+1+2*reliefWatch
 	if !homeward {
 		msg = "The brig left its station. "
 		if l.DrewOff {
 			msg = "You drew the brig away. "
 		}
 		msg += "The count at " + p.GetName() + " is off."
-		if (l.Month+1)*economy.TicksPerMonth > gs.clock.CurrentTick()+1+2*reliefWatch {
+		if canRestart {
 			msg += " If the brig returns, it can start a new count."
 		}
 	}
@@ -255,6 +256,9 @@ func (gs *GameState) holdQuay(p *town.Town, homeward bool) {
 			msg = result
 			if !homeward {
 				msg = "The count is off. " + result
+				if canRestart {
+					msg = "The count is off. Leave supplies ashore. " + result
+				}
 			}
 		} else if supplied && homeward {
 			msg = "Your supplies helped " + p.GetName() + " hold. The " + gs.navy.flag + " brig is sailing home."

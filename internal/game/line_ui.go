@@ -72,13 +72,16 @@ func (gs *GameState) lineReceipt() string {
 	}
 	l := gs.navy.Line
 	if l.Rewarded {
+		if gs.termsAt(p) && p.Market().Stock(l.Good) < reliefLot {
+			return "" // Show the current shortage instead of the earlier award.
+		}
 		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
 	}
 	if l.Sold >= reliefLot {
 		return "Leave your shipment here for the count on " + gs.nextCount() + " to earn relief credit."
 	}
 	if l.Carried > 0 && l.Sold+l.Carried > 0 {
-		return fmt.Sprintf("Sell %d more units of %s from the crossing to relieve %s.", reliefLot-l.Sold, l.Good, p.GetName())
+		return fmt.Sprintf("Sell %d more from our crossing to earn relief credit.", reliefLot-l.Sold)
 	}
 	return ""
 }

@@ -45,6 +45,17 @@ func settlementShots(dir string) []shotSpec {
 			press(gs, "Enter", "F", "Tab", "Enter", "V", "Escape", "Escape")
 			sail(gs, reliefWatch)
 		}},
+		{name: "cf-8-partial", setup: func(gs *GameState) {
+			visit("sable-cove")(gs)
+			gs.navy.Line.Carried = reliefLot
+			gs.linePort().Market().SetStock(gs.navy.Line.Good, 2, gs.economyCfg)
+			press(gs, "Enter", "F", "Tab", "Enter", "V")
+		}},
+		{name: "cf-8-renewed", setup: func(gs *GameState) {
+			visit("sable-cove")(gs)
+			gs.navy.Line.Rewarded, gs.navy.Line.Sold = true, reliefLot
+			press(gs, "Enter", "F", "Tab", "Enter")
+		}},
 		{name: "cf-8-warning", setup: func(gs *GameState) {
 			visit("sable-cove", "Enter", "F", "Tab", "Enter")(gs)
 			gs.hold.Cargo.SetStolen(gs.navy.Line.Good, 1)
