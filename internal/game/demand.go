@@ -156,11 +156,11 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.subtext = "The trader keeps the rest. You can’t demand more this trip."
 		row.accentColor = colorGood
 	case ship.Response() == npc.ShipRefused:
-		row.text = "Keep her afloat if you want to take command."
+		row.text = "Even if we leave, they can report our threat."
 		row.subtext = gs.battleReason(ship)
 		if row.subtext == "" {
 			row.height = 104
-			row.subtext = "Board her or force her captain to strike the colours."
+			row.subtext = "Board her or force her to strike. Sink her and we lose the ship."
 			row.detail = fmt.Sprintf("%s. Fighting takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
 			row.buttons = []overlayAction{{label: "Fight (F)", style: btnDanger, do: gs.startBattle}}
 		}
@@ -258,12 +258,12 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 // After a claim the cargo is fungible, so quote the whole stack aboard.
 func (gs *GameState) prizeQuote(ship *npc.Npc) (kpiCell, bool) {
 	port := gs.adjacentDockTown()
-	if ship.Mixed() || port == nil || ship.Response() == npc.Robbed || ship.Response() == npc.SafePassage {
+	if ship.Mixed() || port == nil || ship.Response() == npc.ShipRefused || ship.Response() == npc.Robbed || ship.Response() == npc.SafePassage {
 		return kpiCell{}, false
 	}
 	good := ship.TraderGood()
 	qty := gs.prizeSize(ship)
-	label := "PRIZE VALUE HERE"
+	label := "CARGO SHARE HERE"
 	if ship.Response() == npc.Claimed {
 		qty = gs.hold.Cargo.Amount(good)
 		label = "YOUR GOODS HERE"

@@ -990,6 +990,21 @@ func TestMain(m *testing.M) {
 					gs.order.age += 60 // Let the escort hoist her pennant.
 				}},
 				{name: "brig-letter", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "L")},
+				{name: "brig-watch", setup: func(gs *GameState) {
+					gs.saves.dir = filepath.Join(dir, "trial-saves")
+					if err := gs.openTrial("../../docs/plan/evidence/career-fleet.sav"); err != nil {
+						panic(err)
+					}
+					press(gs, "Y", "C", "Enter", "Enter", "V", "F")
+				}},
+				{name: "brig-guard", setup: trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y")},
+				{name: "brig-shortfall", setup: func(gs *GameState) {
+					trial("earned", "Enter", "V", "E", "Enter", "Escape", "J", "Y", "P", "Enter", "V", "J")(gs)
+					for i := 0; i < 3500 && gs.course.Active; i++ {
+						sailTick(gs)
+					}
+					press(gs, "Enter")
+				}},
 				{name: "brig-demand", setup: trial("challenge", "H")},
 				{name: "brig-response", setup: trial("challenge", "H", "V")},
 			}

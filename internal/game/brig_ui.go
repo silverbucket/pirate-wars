@@ -97,7 +97,7 @@ func (gs *GameState) yardButtons() []button {
 		if q.cost == 0 {
 			label = "Give the order"
 		}
-		add(image.Rect(768, 716, 1046, 772), label, "Enter", q.reason, btnSuccess)
+		add(image.Rect(490, 595, 790, 647), label, "Enter", q.reason, btnSuccess)
 	} else if gs.yardLetter() {
 		label := fmt.Sprintf("Sail to %s for %dg", gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayout(gs.job))
 		add(image.Rect(685, 716, 1046, 772), label, "J", "", btnSuccess)
@@ -123,7 +123,11 @@ func (gs *GameState) yardSpeech() string {
 				msg += " Your sloop stays here."
 			}
 		}
-		return fmt.Sprintf("%s You’ll have %dg left. Shall we shake on it?", msg, gs.hold.Gold-q.cost)
+		left := gs.hold.Gold - q.cost
+		if left < q.wages {
+			return fmt.Sprintf("%s You’ll be %dg short on payday. Shall we risk it?", msg, q.wages-left)
+		}
+		return fmt.Sprintf("%s Set aside %dg for wages and you’ll have %dg free. Agreed?", msg, q.wages, left-q.wages)
 	}
 	if gs.flagship.Hull == ship.Sloop {
 		return fmt.Sprintf("I’ll sell you %s for %dg, Captain. I’ll move your cargo aboard. Will you bring the sloop along?", gs.brigName(), ship.Brig.Specs().Price)
@@ -131,7 +135,10 @@ func (gs *GameState) yardSpeech() string {
 	if !guardShip(gs.flagship) {
 		return "The postmaster wants twelve guns in fighting trim. Bring me a brig or a frigate with her guns repaired."
 	}
-	return "The postmaster pays for a full watch. Bring a second ship with her own watch and he’ll pay twice for the guard."
+	if q := gs.quoteWatch(true); q.escort == nil {
+		return "The postmaster pays for a full watch. Bring another ship alongside with her guns in order and her repairs paid to earn a second fee."
+	}
+	return "The postmaster pays for a full watch. Keep both crews fit and the guns above 40% all the way or we lose guard pay."
 }
 
 func (gs *GameState) drawYard(dst *ebiten.Image) {
@@ -145,7 +152,8 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 	}
 	done := y.receipt != ""
 	flag, name := gs.flagship, gs.flagshipLabel()
-	other := gs.quoteWatch(true).escort
+	solo, pair := gs.quoteWatch(false), gs.quoteWatch(true)
+	other := pair.escort
 	buy := flag.Hull == ship.Sloop
 	if buy {
 		other = &prizeShip{Name: gs.flagshipLabel(), Vessel: gs.flagship, Capstan: gs.company.Capstan}
@@ -202,7 +210,10 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		if title != spec.Name {
 			title += " · " + spec.Name
 		}
-		q := gs.quoteWatch(i == 1)
+		q := solo
+		if i == 1 {
+			q = pair
+		}
 		edge := color.Color(colorBrassDim)
 		if y.choice == key {
 			edge = menuGold
@@ -213,6 +224,21 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		line := fmt.Sprintf("Hire %s for %dg. Wages will be %dg.", countHands(q.hires), q.hires*handPrice, q.wages)
 		if q.hires == 0 {
 			line = fmt.Sprintf("No new hands needed. Wages will be %dg.", q.wages)
+		}
+		if buy && i == 0 {
+			net, _ := gs.debt.split(other.salePrice())
+			line += fmt.Sprintf(" Keep the sloop here or sell her for %dg.", net)
+		}
+		if i == 1 {
+			line = fmt.Sprintf("Hire %s for both ships at %dg total.", countHands(q.hires), q.hires*handPrice)
+			if q.hires == 0 {
+				line = "Both ships can sail without new hands."
+			}
+			if q.cost > solo.cost {
+				line += fmt.Sprintf(" Pay %dg more now and %dg more each payday.", q.cost-solo.cost, q.wages-solo.wages)
+			} else {
+				line += " The escort costs no extra wages."
+			}
 		}
 		if q.reason != "" {
 			line = q.reason
@@ -242,8 +268,21 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		} else if buy {
 			fee := guardFee(gs.job)
 			line = fmt.Sprintf("The letter to %s pays %dg in your sloop, %dg with the brig or %dg with both ships.", port, pay, pay+fee, pay+2*fee)
-			if gs.hasGuardEscort() {
+			if gs.hasGuardEscort(nil) {
 				line = fmt.Sprintf("Your escort can already guard the brig. Either purchase earns %dg on the letter to %s.", pay+2*fee, port)
+			}
+		} else if !done && guardShip(gs.flagship) && gs.mailGuard() < 2 {
+			fee := guardFee(gs.job)
+			base := pay - gs.guardPay(gs.job)
+			if gs.mailGuard() == 0 {
+				full := base + fee
+				if gs.hasGuardEscort(nil) {
+					full += fee
+				}
+				line = fmt.Sprintf("The letter to %s pays %dg now or %dg with a full watch.", port, pay, full)
+			}
+			if pair.escort != nil && !gs.hasGuardEscort(nil) {
+				line += fmt.Sprintf(" With both watches you earn %dg.", base+2*fee)
 			}
 		} else if fee := gs.guardPay(gs.job); fee > 0 {
 			line = fmt.Sprintf("Keep your watch to %s and you’ll earn %dg, including %dg for guarding the mail.", port, pay, fee)
@@ -253,7 +292,13 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 	note := "At sea, hail a brig with H and demand her with V."
 	if y.choice != "" {
 		q := gs.quoteWatch(y.choice == "E")
-		note = fmt.Sprintf("Food will last %s. Keep %dg for payday.", foodDays(gs.mealsFor(gs.galleyHands()+q.hires)), q.wages)
+		note = fmt.Sprintf("Food lasts %s. Keep both guns and crew ready.", foodDays(gs.mealsFor(gs.galleyHands()+q.hires)))
+		if gs.job.destination != "" && !gs.job.accepted {
+			note = fmt.Sprintf("Food lasts %s. Keep each watch full and guns above 40%%.", foodDays(gs.mealsFor(gs.galleyHands()+q.hires)))
+			if y.choice == "E" && !gs.hasGuardEscort(nil) {
+				note += fmt.Sprintf(" The escort earns %dg extra on this letter.", guardFee(gs.job))
+			}
+		}
 	} else if done || !buy {
 		note = fmt.Sprintf("Food lasts %s. You owe %dg on payday.", foodDays(gs.mealsLeft()), gs.payDue())
 	}

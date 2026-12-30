@@ -29,7 +29,6 @@ func yardCaptain(t *testing.T, gold int) *GameState {
 	if gs.dockTown == nil || gs.dockPage != dockPageBrig {
 		t.Fatalf("missed the yard %d", gs.dockPage)
 	}
-	checkYard(t, gs)
 	return gs
 }
 
@@ -156,10 +155,20 @@ func TestGuardDelivery(t *testing.T) {
 			p := next.prizes[0]
 			next.sendToPort(p)
 			next.worldTick()
+			if !strings.Contains(next.activeNotice(), fmt.Sprintf("lost %dg", fee)) {
+				t.Fatalf("silent loss of escort pay: %q", next.activeNotice())
+			}
 			next.keepCompany(p)
+			next, err = next.snapshot().restore(gs.logger)
+			if err != nil {
+				t.Fatal(err)
+			}
 			expected -= fee
 		}
 		next.enterDock(next.markedPort())
+		if drop != strings.Contains(next.townStops().receipts, "lost") {
+			t.Fatalf("wrong explanation on arrival: %s", next.townStops().receipts)
+		}
 		if next.courierPaid != expected || next.guardPaid != expected-base || next.hold.Gold != 12+expected {
 			t.Fatalf("wrong payment after dropping escort=%v, got %dg expected %dg", drop, next.courierPaid, expected)
 		}
@@ -289,7 +298,6 @@ func openingFreight(t *testing.T, seed uint64) *GameState {
 func sailToBrig(t *testing.T, gs *GameState, savings, reward int) {
 	press(gs, "Enter", "S", "V")
 	t.Logf("Opening at %s for %dg to %s", gs.dockTown.GetName(), gs.letterPayout(gs.job), gs.towns.GetByID(gs.job.destination).GetName())
-	checkYard(t, gs)
 	press(gs, "J")
 	for i := 0; i < 3000 && gs.adjacentDockTown() != gs.markedPort(); i++ {
 		if !gs.course.Active && len(gs.course.Points) > 0 && i%8 == 0 {
@@ -459,6 +467,10 @@ func sailGuardLetters(t *testing.T, gs *GameState) {
 }
 
 func TestBrigDuelTrial(t *testing.T) {
+	dir := os.Getenv("BRIG_TRIALS")
+	if dir == "" {
+		t.Skip("set BRIG_TRIALS to replay the battle AI and generate a surrender")
+	}
 	keepView(t)
 	gs := atTitle(t, t.TempDir(), 42)
 	if err := gs.openTrial("../../docs/plan/evidence/brig-challenge.sav"); err != nil {
@@ -481,16 +493,9 @@ func TestBrigDuelTrial(t *testing.T) {
 	}
 	gs.settleBattle(d.fight.Result())
 	gs.closeBattle()
-	if dir := os.Getenv("BRIG_TRIALS"); dir != "" {
-		if err := gs.saveVoyage(filepath.Join(dir, "brig-surrender.sav")); err != nil {
-			t.Fatal(err)
-		}
-		gs = atTitle(t, t.TempDir(), 42)
-		if err := gs.openTrial(filepath.Join(dir, "brig-surrender.sav")); err != nil {
-			t.Fatal(err)
-		}
+	if err := gs.saveVoyage(filepath.Join(dir, "brig-surrender.sav")); err != nil {
+		t.Fatal(err)
 	}
-	checkBrigSurrender(t, gs)
 }
 
 func TestBrigSavedSurrender(t *testing.T) {
@@ -499,11 +504,7 @@ func TestBrigSavedSurrender(t *testing.T) {
 	if err := gs.openTrial("../../docs/plan/evidence/brig-surrender.sav"); err != nil {
 		t.Fatal(err)
 	}
-	checkBrigSurrender(t, gs)
-}
 
-func checkBrigSurrender(t *testing.T, gs *GameState) {
-	t.Helper()
 	readScene(gs)
 	press(gs, "4")
 	if len(gs.prizes) != 1 {

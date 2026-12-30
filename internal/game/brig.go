@@ -17,7 +17,7 @@ type yardQuote struct {
 }
 
 func (gs *GameState) brigName() string {
-	if gs.flagName != "Constance" && !slices.ContainsFunc(gs.prizes, func(p *prizeShip) bool { return p.Name == "Constance" }) {
+	if gs.brigInPort() && gs.flagName != "Constance" && !slices.ContainsFunc(gs.prizes, func(p *prizeShip) bool { return p.Name == "Constance" }) {
 		return "Constance"
 	}
 	return gs.newShipName(gs.dockTown.GetID())
@@ -77,8 +77,10 @@ func (gs *GameState) signWatch(pair bool) {
 	companion := q.escort
 	if q.buy {
 		id := gs.shipIDs.Next()
+		brig := gs.brigName()
 		name := gs.flagName
 		if name == "" {
+			gs.flagName = brig // Reserve the name shown on the quote.
 			name = gs.newShipName(id)
 		}
 		companion = &prizeShip{
@@ -86,7 +88,7 @@ func (gs *GameState) signWatch(pair bool) {
 			Position: gs.player.GetPos(), Heading: gs.player.GetFacing(), Vessel: gs.flagship, Capstan: c.Capstan,
 		}
 		gs.prizes = append(gs.prizes, companion)
-		gs.flagName, gs.flagship, c.Capstan = gs.brigName(), ship.New(ship.Brig), false
+		gs.flagName, gs.flagship, c.Capstan = brig, ship.New(ship.Brig), false
 		gs.stowHold()
 		gs.leftOldShip(companion)
 	}
@@ -99,9 +101,9 @@ func (gs *GameState) signWatch(pair bool) {
 		gs.keepCompany(companion)
 	}
 	gs.hold.Gold -= q.cost
-	event := fmt.Sprintf("You hired %d hands", n)
+	event := fmt.Sprintf("You hired %s", countHands(n))
 	if q.buy {
-		event = fmt.Sprintf("You bought %s and hired %d hands", gs.flagName, n)
+		event = fmt.Sprintf("You bought %s and hired %s", gs.flagName, countHands(n))
 	}
 	if n == 0 {
 		event = "The watch is ready"

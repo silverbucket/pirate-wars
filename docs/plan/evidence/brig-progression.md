@@ -2,6 +2,8 @@
 
 **30 December 2026 · ES-4, OS-1a and OS-1c.** You can buy a brig, take one at sea and earn guard pay with either. A second watch earns a second fee. The figures below come from scripted play. We still need a captain to tell us how the choices feel.
 
+See the [council’s illustrated review](brig-council.md) for the decisions and screenshots from each round.
+
 ## Try the same delivery three ways
 
 From the repository root, start the [earned voyage](brig-earned.sav) with the command below. Each command builds the game and opens the selected save.
@@ -12,7 +14,7 @@ make play-brig-earned
 
 From a different directory, use `make -C /path/to/this/checkout play-brig-earned`. Each launch uses a temporary copy. Quit and run the same command for each choice. You are outside Tern Haven with an empty hold, four rations, twelve hands and 209g earned from mail and trade. Your quartermaster has set 6g aside for wages, so the harbour shows 203g free.
 
-1. Press **Enter** to dock at Tern Haven. Point at the Shipyard and choose **Inspect the brig**, or press **V** from the waterfront. The shipwright introduces Constance. Compare what each ship can carry and what the postmaster offers for Cape Finch.
+1. Press **Enter** to dock at Tern Haven. Point at the Shipyard and choose **Inspect the brig**, or press **V** from the waterfront. The shipwright introduces Good Intent. Compare what each ship can carry and what the postmaster offers for Cape Finch.
 2. Tap the brig or press **F**. The shipwright quotes 120g for the hull and 16g for four hands. Press **Esc** to reconsider. The purse should still hold 209g. Tap the sloop or press **E**. Now twelve hires cost 48g. Before paying, predict how much you will have free after payday.
 3. Choose **F** or **E** and press **Enter** to pay. Watch for the pennant on the escort if you chose both. For the sloop alone, press **Esc** to clear the quote and leave both offers unsigned.
 4. Press **J** at the shipwright’s quay. You sign for Cape Finch and the helmsman sets off immediately. **R** speeds up the crossing. Press **Enter** on arrival. Compare the receipt with the prediction. Keep your hold empty on this first run.
@@ -35,7 +37,7 @@ You can also press **Esc** and visit the Post House with **L** before signing.
 
 ![The postmaster includes 12g for the two watches in his offer of 18g.](brig-letter.webp)
 
-A brig or frigate with a full sailing watch earns up to 6g per letter. One ship following with a full watch of her own earns the same again. Each watch earns the ordinary posted rate before cargo deductions plus 2g toward provisions, up to 6g total per watch. The guns on each ship must stay above 40%. The fewest qualifying watches at signing, during travel and on delivery sets the fee. Try **Y**, **P** at the departure quay after signing to leave the escort there. Travel without her and the second fee is gone. Filling a watch mid-passage helps on the next letter.
+A brig or frigate with a full sailing watch earns up to 6g per letter. One ship following with a full watch of her own earns the same again. Each watch earns the ordinary posted rate before cargo deductions plus 2g toward provisions, up to 6g total per watch. The guns on each ship must stay above 40%. The fewest qualifying watches at signing, during travel and on delivery sets the fee. After buying both, press **Esc**, **J**, **Y** to sign at the waterfront and inspect the escort warning. Press **P**, **Enter**, **V**, **J** to leave her there and sail. Look for the 6g loss at sea and the 12g receipt on arrival. Filling a watch mid-passage helps on the next letter.
 
 ## Earn the money yourself
 
@@ -78,7 +80,7 @@ The opening, trading and delivery runs use game input, market transactions, sail
 * On charts 1 through 12, the first goal was 180g for both ships including the wage reserve. All twelve reached it after 3 to 21 freight legs, with a median of 10½. The test aims for two months of provisions between deliveries and four rations at the finish. All twelve completed twelve further deliveries with food left and no overdue pay. Operating gains ranged from 2g to 70g with a median of 23g. The smallest margin leaves little room for a mistake.
 * The galley now feeds the prize crews. Keeping stores back when selling freight and adding up to 2g per watch on small contracts made the escorted runs viable in this sample. The allowance is provisional. The bill for feeding prize crews still applies when they wait in port.
 * The encounter places a damaged trader alongside for a repeatable fight. With the battle AI at the helm, keeping the opening broadside and setting grape as the next load won a surrender. Repeated round shot sank her in an earlier run. The surrender save was made in the victory scene. A separate test checks surrender without a fight against an overwhelmingly stronger crew.
-* The keyboard and pointer tests cover the offers, keeping stolen cargo, protecting wages, moving spare hands, losing a fee, resuming a refusal, collecting once and reloading. The desktop executable opened each trial in temporary storage. Ten rendered views covered the waterfront, shipyard, quote, confirmation, both purchases, Post House and hail. In the paired purchase the shipwright explained the 120g hull and 48g hiring charge before payment. The crew then split 16 and 8 and the letter changed from 6g to 18g. Anne March answered the threat alongside the two ships. The browser build and human pacing remain untested.
+* The keyboard and pointer tests cover the offers, keeping stolen cargo, protecting wages, moving spare hands, losing a fee, resuming a refusal, collecting once and reloading. The desktop executable opened each trial in temporary storage. Thirteen rendered views covered the waterfront, shipyard, quote, confirmation, both purchases, Post House and hail. In the paired purchase the shipwright explained the 120g hull and 48g hiring charge before payment. The crew then split 16 and 8 and the letter changed from 6g to 18g. Anne March answered the threat alongside the two ships. The browser build and human pacing remain untested.
 
 Run from the root to repeat the longer tests and write fresh checkpoints under the ignored build directory.
 
@@ -91,7 +93,7 @@ make
 make test
 ```
 
-**Saves.** The optional LetterGuard count records zero, one or two watches. Old signed letters keep their original price. ShipRefused follows the existing response values. No format bump is required.
+**Saves.** The optional LetterGuard and LetterGuardLost counts record remaining and forfeited watches. Old signed letters keep their original price. ShipRefused follows the existing response values. No format bump is required.
 
 **Open work.** Guard rates are provisional. The escort draws wages and can slow the convoy. A guard earns pay for staying in company and does not join tactical combat. Independent trading, fleet combat and the wider change to merchant nerve remain separate work.
 

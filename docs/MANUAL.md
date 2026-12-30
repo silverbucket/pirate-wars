@@ -482,7 +482,9 @@ can fill your watch or crew a second ship alongside after repairs.
 Visit the Post House (**L**) and sign with **J**. A full watch aboard a
 brig or frigate earns up to 6g extra per letter. One ship following you
 with her own full watch can earn the same again. Keep each ship’s guns
-above 40%. If you sail without a watch, its fee is lost for that letter.
+above 40%. Sending the escort away costs her fee if no other ship can
+cover the watch. If your flagship cannot keep guard, you lose both fees.
+The crew tells you at sea and the postmaster explains the loss on arrival.
 The postmaster pays for the watches you had when you signed and kept
 through delivery. Cargo reduces only the ordinary letter fee.
 

@@ -211,6 +211,9 @@ func (gs *GameState) townStops() waterfront {
 		if gs.contractResult != "" {
 			receipt = gs.contractResult + "."
 		}
+		if gs.guardLoss != "" {
+			receipt += " " + gs.guardLoss
+		}
 		w.receipts = receipt + " You and your posted officers earned 1 XP. " + gs.shareResult
 	}
 	if news, ok := gs.newsRow(); ok {

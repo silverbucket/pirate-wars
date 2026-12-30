@@ -473,7 +473,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			line, ink = b.hint, colorText
 		}
 	}
-	if atYard {
+	if gs.job.guard == 2 && gs.mailGuard() == 2 && !gs.hasGuardEscort(p) {
+		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
+		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
+	} else if atYard {
 		hint := "Each ship keeps her cargo when you switch flagships."
 		if gs.armed == "part "+p.ID {
 			hint = "Press X again to accept the shipwright’s offer or Escape to walk away."

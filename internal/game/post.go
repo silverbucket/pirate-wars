@@ -1,6 +1,10 @@
 package game
 
-import "pirate-wars/internal/ship"
+import (
+	"fmt"
+
+	"pirate-wars/internal/ship"
+)
 
 const (
 	guardRate     = 6
@@ -63,7 +67,8 @@ func (gs *GameState) restorePost(s *voyageSave) bool {
 		}
 		gs.post = p
 	}
-	if s.LetterGuard < 0 || s.LetterGuard > 2 || s.LetterGuard > 0 && (s.Letter == "" || s.LegacyLetter || s.Post == nil) {
+	if s.LetterGuard < 0 || s.LetterGuard > 2 || s.LetterGuardLost < 0 || s.LetterGuardLost > 2-s.LetterGuard ||
+		s.LetterGuard+s.LetterGuardLost > 0 && (s.Letter == "" || s.LegacyLetter || s.Post == nil) {
 		return false
 	}
 	if s.Letter == "" {
@@ -72,7 +77,7 @@ func (gs *GameState) restorePost(s *voyageSave) bool {
 	if gs.towns.GetByID(s.Letter) == nil || s.Steps <= 0 || s.LetterBonus != 0 && s.LetterBonus != firstVisit || s.LetterBroker < 0 || s.LetterBroker > gs.company.lastHero()+1 || s.ContractDue < 0 {
 		return false
 	}
-	j := courierJob{guard: s.LetterGuard, destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, bonus: s.LetterBonus, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}
+	j := courierJob{guard: s.LetterGuard, lostGuard: s.LetterGuardLost, destination: s.Letter, steps: s.Steps, reward: s.LetterReward, broker: s.LetterBroker, bonus: s.LetterBonus, accepted: true, due: s.ContractDue, legacy: s.Post == nil || s.LegacyLetter}
 	if j.legacy {
 		// The earliest saves locked the signing officer in place until delivery.
 		oldRate := 8 + j.steps/10
@@ -106,15 +111,15 @@ func (gs *GameState) mailGuard() int {
 	if !guardShip(gs.flagship) || gs.company.readyHands() < gs.company.fullWatch() {
 		return 0
 	}
-	if gs.hasGuardEscort() {
+	if gs.hasGuardEscort(nil) {
 		return 2
 	}
 	return 1
 }
 
-func (gs *GameState) hasGuardEscort() bool {
+func (gs *GameState) hasGuardEscort(except *prizeShip) bool {
 	for _, p := range gs.prizes {
-		if p.Order == withYou && p.Hands >= p.watch() && p.Vessel.G > 40 {
+		if p != except && p.Order == withYou && p.Hands >= p.watch() && p.Vessel.G > 40 {
 			return true
 		}
 	}
@@ -134,4 +139,34 @@ func (gs *GameState) guardPay(j courierJob) int {
 		n = min(n, j.guard)
 	}
 	return n * guardFee(j)
+}
+
+func (j courierJob) guardLoss(lost int) string {
+	reason := "our escort didn’t keep watch"
+	if j.guard == 0 {
+		reason = "our flagship couldn’t keep guard"
+	}
+	return fmt.Sprintf("We lost %dg in guard pay because %s.", lost*guardFee(j), reason)
+}
+
+// A watch can be restored for the next contract, never retroactively.
+func (gs *GameState) checkMailGuard() {
+	j := &gs.job
+	if j.guard == 0 {
+		return
+	}
+	lost := j.guard - gs.mailGuard()
+	if lost <= 0 {
+		return
+	}
+	j.guard -= lost
+	j.lostGuard += lost
+	msg := j.guardLoss(lost)
+	if j.guard == 0 && guardShip(gs.flagship) {
+		msg = fmt.Sprintf("Captain, we’re short %s on the flagship. We lost %dg in guard pay.", countHands(gs.company.fullWatch()-gs.company.readyHands()), lost*guardFee(*j))
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+	if gs.dockTown == nil {
+		gs.setNotice(msg)
+	}
 }

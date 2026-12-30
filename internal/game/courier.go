@@ -11,6 +11,7 @@ import (
 )
 
 type courierJob struct {
+	lostGuard   int // Watches forfeited on this letter, for the arrival receipt.
 	guard       int // Fewest qualifying ships since signing, including the flagship.
 	destination string
 	steps       int
@@ -24,7 +25,7 @@ type courierJob struct {
 
 // updateCourier runs once on arrival, never while drawing the dock.
 func (gs *GameState) updateCourier() {
-	gs.courierPaid, gs.guardPaid = 0, 0
+	gs.courierPaid, gs.guardPaid, gs.guardLoss = 0, 0, ""
 	gs.shareResult = ""
 	gs.contractResult = ""
 	gs.offers = letterOffers{}
@@ -33,6 +34,10 @@ func (gs *GameState) updateCourier() {
 			return
 		}
 		defer gs.recognizeAmbition(gs.careerProgress())
+		gs.checkMailGuard()
+		if gs.job.lostGuard > 0 {
+			gs.guardLoss = gs.job.guardLoss(gs.job.lostGuard)
+		}
 		pay := gs.letterPayout(gs.job)
 		gs.courierPaid = gs.creditGold(pay)
 		gs.guardPaid = max(0, gs.courierPaid-(pay-gs.guardPay(gs.job)))

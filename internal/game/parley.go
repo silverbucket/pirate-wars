@@ -26,7 +26,7 @@ func (gs *GameState) drawParley(dst *ebiten.Image, panel image.Rectangle, n *npc
 	r, g, b, _ := n.GetColor().RGBA()
 	flag := r>>8<<16 | g>>8<<8 | b>>8
 	top := panel.Min.Y
-	y := float64(top-32) * .5
+	y := float64(top-60) * .5
 	scale := min(4.5, y/30)
 	left, right := n.Condition().Specs(), gs.flagship.Specs()
 	sea.Hull(dst, world.DuelHull{Class: strings.ToLower(left.Name), Flag: flag, X: 246, Y: y, Heading: .35, Canvas: .3, Scale: scale}, look)
@@ -35,8 +35,14 @@ func (gs *GameState) drawParley(dst *ebiten.Image, panel image.Rectangle, n *npc
 	labels := []string{fmt.Sprintf("%s %s   ·   %d guns   ·   %s", n.GetFlag(), strings.ToLower(left.Name), left.Guns, countHands(n.TraderHands())), fmt.Sprintf("Your %s   ·   %d guns   ·   %s", strings.ToLower(right.Name), right.Guns, countHands(gs.company.readyHands()))}
 	for i, s := range labels {
 		x := 246 + 788*i
-		drawCard(dst, image.Rect(x-196, top-52, x+196, top-12), 7, tint, colorBrassDim)
-		drawTextCentered(dst, s, x, top-43, gfx.FaceHeading(), colorText)
+		v := n.Condition()
+		if i == 1 {
+			v = gs.flagship
+		}
+		drawCard(dst, image.Rect(x-196, top-70, x+196, top-8), 7, tint, colorBrassDim)
+		drawTextCentered(dst, s, x, top-63, gfx.FaceHeading(), colorText)
+		wear := fmt.Sprintf("Hull %d%%   ·   Sails %d%%   ·   Guns %d%%", v.H, v.S, v.G)
+		drawTextCentered(dst, wear, x, top-36, gfx.FaceMedium(), menuGold)
 	}
 	reply := "“What business have you with us, Captain?”"
 	switch n.Response() {
