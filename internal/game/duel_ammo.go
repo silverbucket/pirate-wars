@@ -8,14 +8,15 @@ import (
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/ship"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
 // Starting discharges for the sloop and her rival. A full practice
-// magazine is the proposed single crate. No cargo moves in practice.
-var practiceAmmo = [...][2]int{{36, 36}, {5, 5}, {0, 5}}
+// magazine is one crate. No cargo moves in practice.
+var practiceAmmo = [...][2]int{{ship.RoundsPerCrate, ship.RoundsPerCrate}, {5, 5}, {0, 5}}
 
 func (d *duel) emptyAdvice() string {
 	v := d.now

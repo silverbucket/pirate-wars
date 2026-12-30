@@ -57,6 +57,7 @@ type duel struct {
 	voyage       bool   // a real fight, which the voyage is waiting on
 	leader       string // name of the officer leading the boarding party
 	delegated    bool   // let the crew resolve this grapple
+	opened       int    // Sealed crates broken during the fight.
 	remains      string // what she left if you sank her
 	effects      []duelEffect
 	reports      []rules.Moment // every broadside you could hear
@@ -925,7 +926,7 @@ func (d *duel) advice() string {
 	case v.Wind.OffWind(v.You.Heading) <= v.You.Hull.NoGo()+3 && v.You.Speed < .1:
 		return "Too close to the wind. Turn the ring out of the red."
 	case d.underFire():
-		return "Her loaded guns bear on you. Turn out of the red."
+		return "Her guns may be loaded. Turn out of the red."
 	case v.Clear > 0:
 		return "You're losing touch with her. Turn back if you want this fight."
 	case d.duty() == rules.SailFirst && chase != "":

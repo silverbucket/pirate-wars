@@ -46,7 +46,8 @@ func (gs *GameState) takePirateShare(n *npc.Npc) (economy.Good, int) {
 	if gs.onRun(n) {
 		good, units = economy.GoodPowder, powder(n)
 	}
-	share := min(p.share(units), p.Cargo.Fits(good, p.Ship.Condition().Specs().Hold))
+	v := p.Ship.Condition()
+	share := min(p.share(units), p.Cargo.Fits(good, v.Specs().Hold-v.AmmoSpace()))
 	taken := 0
 	if gs.onRun(n) {
 		if gs.raidTarget(n) {

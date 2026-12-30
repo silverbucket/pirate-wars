@@ -10,7 +10,8 @@ import (
 
 func (gs *GameState) toll() economy.Manifest {
 	var offer economy.Manifest
-	room := gs.pirate.Ship.Condition().Specs().Hold
+	v := gs.pirate.Ship.Condition()
+	room := v.Specs().Hold - v.AmmoSpace()
 	load := gs.pirate.Cargo
 	left := gs.pirateShare()
 	for left > 0 {
@@ -85,10 +86,14 @@ func (gs *GameState) tollScreen() overlayScreen {
 	if p.Way == prefersWeak {
 		line = "“A third. You don’t look fit to argue.”"
 	}
+	fight := "Defend your cargo without gaining infamy."
+	if report := gs.gunReport(); report != "" {
+		fight = report + " You won’t gain infamy."
+	}
 	hands, _ := p.crew()
 	rows := []overlayRow{{kind: rowCallout, icon: skullIcon, text: line, subtext: fmt.Sprintf("%s has brought a pirate sloop alongside with %d hands. You have %d ready.", p.Ship.GetName(), hands, gs.company.readyHands())},
 		{kind: rowCallout, text: "Give " + tollText(offer), subtext: detail, buttons: []overlayAction{{label: "Give up the cargo", style: btnPrimary, do: func() { gs.answerPirate("G") }}}},
 		{kind: rowCallout, text: "Run under sail", subtext: "You have two seconds to get moving. If they catch you, you’ll have to fight.", buttons: []overlayAction{{label: "Try to escape", style: btnInfo, do: func() { gs.answerPirate("R") }}}},
-		{kind: rowCallout, text: "Stand and fight", subtext: "Defend your cargo without gaining infamy.", buttons: []overlayAction{{label: "Fight", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}
+		{kind: rowCallout, text: "Stand and fight", subtext: fight, buttons: []overlayAction{{label: "Fight", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}
 	return overlayScreen{title: p.Ship.GetName(), subtitle: "Pirate alongside", rows: rows}
 }

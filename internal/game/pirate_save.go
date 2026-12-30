@@ -57,14 +57,14 @@ func (gs *GameState) restorePirate(s *pirateSave) bool {
 	if p.Blind < 0 || p.Blind >= 8 || p.Elapsed < 0 || p.Elapsed >= 60 || p.SightTick < -1 || p.SightTick > gs.clock.CurrentTick() || !common.Inbounds(p.LastSight) || !common.Inbounds(p.Seen) || p.Heading < common.FacingN || p.Heading > common.FacingNW {
 		return false
 	}
-	space := v.Specs().Hold
+	space := v.Specs().Hold - v.AmmoSpace()
 	for _, a := range p.Cargo {
 		if a < 0 || a > space {
 			return false
 		}
 		space -= a
 	}
-	if p.Cargo.Used() > v.Specs().Hold || p.Mode != "return" && p.Cargo != (economy.Manifest{}) || p.Mode != "signal" && p.ResolveTick != 0 {
+	if p.Cargo.Used()+v.AmmoSpace() > v.Specs().Hold || p.Mode != "return" && p.Cargo != (economy.Manifest{}) || p.Mode != "signal" && p.ResolveTick != 0 {
 		return false
 	}
 	switch p.Mode {
@@ -106,6 +106,7 @@ func (gs *GameState) restorePirate(s *pirateSave) bool {
 		return false
 	}
 	p.Ship.SetCondition(v.H, v.S, v.G)
+	p.Ship.SetOpenRounds(v.OpenRounds)
 	gs.setPirates(append(slices.Clone(gs.pirates), &p)...)
 	return true
 }

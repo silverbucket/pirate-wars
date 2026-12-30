@@ -28,7 +28,7 @@ func (p Passage) validManifest() bool {
 	if c := p.Parcel; c.Space() > 0 && (!c.Valid() || c.Stolen || c.Ship != p.Ship.ID || c.Voyage != p.Shipment || c.Buyer != p.Destination) {
 		return false
 	}
-	room := p.Vessel.Specs().Hold + p.Vessel.Fittings.Special.Space() - p.Parcel.Space()
+	room := p.Vessel.Specs().Hold + p.Vessel.Fittings.Special.Space() - p.Parcel.Space() - p.Vessel.AmmoSpace()
 	load := p.Extra
 	load[p.Good] = p.Amount
 	for _, units := range load {

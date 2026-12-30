@@ -162,6 +162,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		if row.subtext == "" {
 			row.height = 104
 			row.subtext = "Board her or force her to strike. Sink her and we lose the ship."
+			if report := gs.gunReport(); report != "" {
+				row.subtext = report + " Sink her and we lose the ship."
+			}
 			row.detail = fmt.Sprintf("%s. Fighting takes %s and could cost you your ship.", merchantWord(ship), economy.CountDays(economy.Days(battleTicks)))
 			row.buttons = []overlayAction{{label: "Battle", style: btnDanger, do: gs.startBattle}}
 		}
@@ -180,6 +183,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			row.subtext = reason
 		} else {
 			row.height = 98
+			if report := gs.gunReport(); report != "" {
+				row.text = ship.GetName() + " refuses. " + report
+			}
 			row.subtext = fmt.Sprintf("%s. %d hands to your %d. You risk your ship and %s.", merchantWord(ship), ship.TraderHands(), gs.company.readyHands(), economy.CountDays(economy.Days(battleTicks)))
 			row.detail = fmt.Sprintf("If word gets out: +20 infamy, −18 %s standing.", ship.GetFlag())
 			if due, _ := gs.payday(); due-gs.clock.CurrentTick() <= battleTicks {

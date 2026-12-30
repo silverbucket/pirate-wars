@@ -82,6 +82,8 @@ func (n *Npc) SetCondition(hull, sails, guns int) {
 	n.vessel.H, n.vessel.S, n.vessel.G = hull, sails, guns
 }
 
+func (n *Npc) SetOpenRounds(rounds int) { n.vessel.OpenRounds = rounds }
+
 func (n *Npc) TraderAmount() int {
 	return n.traderAmount
 }
@@ -268,6 +270,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		// Shallow water adds ten to route cost even at the quay.
 		if npc.intent.Goal == Exchange {
 			npc.vessel.H, npc.vessel.S, npc.vessel.G = 100, 100, 100 // Repaired in port.
+			npc.vessel.OpenRounds = ship.RoundsPerCrate
 			preferred, limit := freightTerms(econCfg, ns.rng)
 			if port := towns.GetByID(targetTown.GetID()); port != nil {
 				npc.tellNews(news, port.GetID())

@@ -400,8 +400,8 @@ func TestTitleOffersOneWayIn(t *testing.T) {
 	}
 	gs.settings.Begun = true
 	gs.handleKeyPress("Space")
-	if ViewType != world.ViewTypeMainMap {
-		t.Fatal("quick voyage lost for good")
+	if ViewType != world.ViewTypeMainMap || gs.roundsAboard() != 36 || gs.hold.Cargo.Used() != 1 {
+		t.Fatal("quick voyage should start with one open crate")
 	}
 }
 

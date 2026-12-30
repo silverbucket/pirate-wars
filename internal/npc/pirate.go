@@ -14,7 +14,7 @@ func NewPirate(id, name string, pos common.Coordinates) *Npc {
 	flag := common.Flags[0]
 	a := entities.CreateAvatarWithID(id, pos, flag.Ship, flag.Color)
 	a.SetSail(sailing.SailFull)
-	return &Npc{avatar: a, vessel: ship.New(ship.Sloop), eType: "Pirate", name: name, flag: flag.Name, ship: flag.Ship}
+	return &Npc{avatar: a, vessel: ship.Armed(ship.Sloop), eType: "Pirate", name: name, flag: flag.Name, ship: flag.Ship}
 }
 
 // SetPatrol adds the patrol you are fighting to the same lookup. Until

@@ -250,6 +250,10 @@ func (gs *GameState) drawRoster(dst *ebiten.Image, near cargoFleet) {
 				kinds++
 			}
 		}
+		if c.OpenCrate && parcel.Space() == 0 && kinds <= 3 {
+			dy = y + 5
+			drawTextFace(dst, "Open crate · "+counted(h.vessel.OpenRounds, "round"), 793, y+43, gfx.FaceMedium(), menuGold)
+		}
 		if kinds > 3 {
 			dy = y + 3
 			if parcel.Space() > 0 {
@@ -277,7 +281,7 @@ func (gs *GameState) drawRoster(dst *ebiten.Image, near cargoFleet) {
 			drawTextFace(dst, strconv.Itoa(q), x+39, dy+9, gfx.FaceHeading(), colorText)
 			x += 68
 		}
-		if c.Total()+h.order.Size() == 0 {
+		if !c.OpenCrate && c.Total()+h.order.Size() == 0 {
 			drawTextFace(dst, "Empty", 793, y+27, gfx.FaceHeading(), colorTextMuted)
 		}
 		if row.enabled {

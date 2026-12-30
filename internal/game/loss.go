@@ -61,8 +61,8 @@ func (gs *GameState) rescueScreen() overlayScreen {
 		}
 		rows = append(rows, overlayRow{buttons: []overlayAction{{label: label, disabled: gs.banked < 40, disabledReason: "Need 40g ashore.", do: gs.toggleFine}}})
 	}
-	rows = append(rows, overlayRow{kind: rowCallout, text: "Worn sloop · 60% hull, eight hands, food and 20g", subtext: fmt.Sprintf("Debt rises to %dg. A quarter of sales and prizes repays it.", min(120, gs.debt.Owed+60)), buttons: []overlayAction{{label: "Take sloop (Enter)", style: btnPrimary, do: func() { gs.acceptRescue(false) }}}},
-		overlayRow{kind: rowCallout, text: "New sloop · Full hull, eight hands and food", subtext: "Pay 40g from savings. No new debt or pocket money.", buttons: []overlayAction{{label: "Buy 40g (B)", disabled: left < 40, disabledReason: "Need 40g after release.", do: func() { gs.acceptRescue(true) }}}})
+	rows = append(rows, overlayRow{kind: rowCallout, text: fmt.Sprintf("Worn sloop · 60%% hull, eight hands, food, %d rounds and 20g", ship.RoundsPerCrate), subtext: fmt.Sprintf("Debt rises to %dg. A quarter of sales and prizes repays it.", min(120, gs.debt.Owed+60)), buttons: []overlayAction{{label: "Take sloop (Enter)", style: btnPrimary, do: func() { gs.acceptRescue(false) }}}},
+		overlayRow{kind: rowCallout, text: fmt.Sprintf("New sloop · Full hull, eight hands, food and %d rounds", ship.RoundsPerCrate), subtext: "Pay 40g from savings. No new debt or pocket money.", buttons: []overlayAction{{label: "Buy 40g (B)", disabled: left < 40, disabledReason: "Need 40g after release.", do: func() { gs.acceptRescue(true) }}}})
 	rows = append(rows, overlayRow{buttons: gs.lossActions()})
 	return overlayScreen{title: "Another command", subtitle: "You · Captain " + gs.company.Captain, rows: rows}
 }
@@ -115,7 +115,7 @@ func (gs *GameState) finishRescue() {
 	gs.ending, gs.foundered = sailingCareer, false
 	gs.flagship = ship.New(ship.Sloop)
 	gs.flagName = ""
-	gs.stowHold()
+	gs.outfitGuns()
 	c := &gs.company
 	c.Hands, c.Wounded, c.Sick, c.MissedMeal, c.Capstan = 8+c.SloopHands+c.prizeHands, 0, 0, false, false
 	c.Experience /= 2
