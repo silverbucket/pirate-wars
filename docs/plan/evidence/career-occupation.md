@@ -13,6 +13,7 @@
 | [1 · Original visit](#round-1) | 7.5 | 6 | 6 | Revise |
 | [2 · Revised visit](#round-2) | 9 | 7.5 | 7.5 | Revise |
 | [3 · Kit and the convoy](#round-3) | 9 | 8 | 8 | Revise |
+| [3 · After the count](#settlement-round-3) | Pending | Pending | Pending | In review |
 | [4 · One pilot, one tide](#round-4) | 9 | 8.5 | 8.5 | Revise |
 | [5 · The order and the log](#round-5) | 9 | 9 | 8.8 | Revise |
 | [6 · The price of a sail](#round-6) | 9.2 | 8.8 | 9 | Revise |
@@ -517,7 +518,7 @@ CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-2 timeout 180 go test -tags capture -
 
 ### Play the crossing
 
-These ten screens show the original build. [See the revised crossing and all four outcomes](#settlement-round-2).
+These ten screens show the original build. [See the revised crossing](#settlement-round-2) and [the return visit after the count](#settlement-round-3).
 
 Run `make play-settlement` to open [Sable Cove](cf-8-sable-cove.sav) on 21 November 1690. You have 50g and three crates of ammunition. The French brig is inside the buoys. Press **Enter** to dock, then **F** to hear Pym at the Port Office. Click a reply or select it with **Tab** and **Enter**. Restart the trial for each choice.
 
@@ -586,7 +587,8 @@ The three reviewers score the same build independently. A round passes when all 
 | Round | Astra · incentives | Opus · story | Opus · interaction | Result |
 | --- | --- | --- | --- | --- |
 | [1 · The original settlement](#settlement-round-1) | 8 | 7.5 | 7 | Revise |
-| [2 · The captain’s part](#settlement-round-2) | Pending | Pending | Pending | In review |
+| [2 · The captain’s part](#settlement-round-2) | 9 | 8 | 8 | Revise |
+| [3 · After the count](#settlement-round-3) | Pending | Pending | Pending | In review |
 
 ### Settlement round 1
 
@@ -643,3 +645,47 @@ The reviewers found no whole test to remove. The last reload checks the flags af
 ![Pym thanks the captain for paying the garrison’s passage. The English recognise the captain’s standing of +20.](sable-cove/r2-home.webp)
 
 **Verification.** After integrating #303, `make`, the focused checks and `make test` passed with 997 top-level passes and 12 skips. The desktop replay produced 15 screens. Twelve changed or show new moments and appear here. The other three match the original sale receipt, inspection quay and restoration quay. The runner regression starts from a staged crossing and forks the sale. Buying the load back earned no standing and the fort fell. Reloading the sale with the cargo ashore earned +12 standing and one service credit at the count. A separate input check verified the ledger return and prisoner list priority. This evidence comes from scripted play.
+
+All three reviewers preferred the sale for this captain, while a different cargo or better French standing could change the choice. The three reviews used the code and desktop captures.
+
+- **Astra · 9/10.** The new timing closed the buyback exploit. Selling six crates and taking three back still lost the whole reward despite leaving enough ashore.
+- **Opus story · 8/10.** Pym remembered a sale until the count, then forgot who saved his fort. The runner’s reward appeared only in the log. A military return sounded like a first occupation.
+- **Opus interaction · 8/10.** The runner needed the result at sea. Early in a war, inspectors could displace the introduction to a prisoner list while the advice still spoke of “their names”. Drawing off the brig deserved clearer instructions and a visible result.
+
+The panel found no redundant test to remove. The runner regression can cover the surplus case in the same crossing.
+
+### Settlement round 3
+
+**Build `5e28b470`.** The latest ammunition rules make the sale a harder choice. The three crates in `make play-settlement` contain all 108 rounds aboard. Sell for 30g and the ship must board or run until you restock. Pay 12g for inspections and you keep the rounds. The market now gives both the count date and the gunner’s warning before you sell.
+
+| Ammunition aboard | An alternative to selling |
+| --- | --- |
+| ![The ship has 108 rounds when the captain arrives.](sable-cove/r3-shore.webp) | ![Pym explains how to draw the brig out across the buoys. When the brig leaves its station the count stops.](sable-cove/r3-terms.webp) |
+
+| Round 2 · The stock shortfall | Round 3 · The cost to your ship |
+| --- | --- |
+| ![Gladwin names the count and the market reports empty stores.](sable-cove/r2-market.webp) | ![The order pays 30g and warns that without rounds the crew must board or run.](sable-cove/r3-market.webp) |
+
+**Return after a successful defence.** Leave the three crates ashore until the game pauses on 25 November. Press **Enter**, then **F**. Pym remembers the shipment even after the brig goes home. For up to a year, the office can recognise the successful delivery in the captain’s log. A later agreement supersedes it and current orders come first. The optional `SuppliedFort` mark on the log entry has no effect on rewards or protection. Older saves need no conversion.
+
+| The fort holds | Pym on your next visit |
+| --- | --- |
+| ![The brig heads home on 25 November. The ship has 80g and empty guns.](sable-cove/r3-held.webp) | ![Pym remembers the captain who helped him keep his keys.](sable-cove/r3-revisit.webp) |
+
+**Two extra situations.** For the left capture the replay marked the three crates as having crossed the cordon before docking. For the right capture it moved the talks six months later so that the prisoner list was available after the agreement. Both use the normal orders and outcome code. Neither setup changes the two playable saves.
+
+| A runner sees the award at sea | A new offer takes priority |
+| --- | --- |
+| ![The runner’s English standing rose by 12 to +22, with one of three service credits.](sable-cove/r3-runner.webp) | ![After joint inspections, Pym explains whose names to take to Port Ember and why.](sable-cove/r3-offer.webp) |
+
+**Hold on to the cargo.** Wait alongside through both counts. On 29 November the French take control and you still have 108 rounds. In the later truce, De Brissac explains the standing that will govern entry. He makes no promise of naval protection.
+
+| The French take the port | The 24g passage offer |
+| --- | --- |
+| ![The new flag changes local standing and the ship keeps the ammunition.](sable-cove/r3-loss.webp) | ![De Brissac names the month his men arrived and the effect of restoring English rule.](sable-cove/r3-return.webp) |
+
+| The old colours return | The captain who paid for passage |
+| --- | --- |
+| ![The English return and the port is safe from a new blockade until March 1695.](sable-cove/r3-restored.webp) | ![Pym acknowledges the passage money and the patrol panel shows the actual level of protection.](sable-cove/r3-home.webp) |
+
+**Verification.** With #304, #307 and #308 integrated, `make`, the focused checks and `make test` passed. The full suite recorded 1,013 top-level passes and 12 skips. The desktop replay produced 18 frames. The runner regression now sells six crates, buys three back and reloads with three ashore. That earned +12 and one service credit. Buying all six back led to surrender without credit. Separate scripted checks covered a visit after reload without the patrol, reconquest dialogue, a patrol leaving with a seizure, the ledger and prisoner list priority. A human playtest is still outstanding.
