@@ -10,7 +10,9 @@ or send her with her freight to a second quay. Stop if the captain cannot
 see the cargo and watch tradeoff or predict the net sale, if a reload changes
 the order, or if a transfer loses goods, hands or money.
 
-For the next step, [buy or take a brig and crew her for paid mail duty](brig-progression.md). The trial also picks up this repaired prize and signs on her missing watch.
+In the [shipwright’s trial](brig-progression.md), buy or take a brig, sign on the missing hands for this repaired prize or crew two ships for paid mail duty.
+
+**ES-4 · Large cargo playable.** On 30 December 2026 at `f0719cec`, the [two-buyer trial and nine screenshots](brig-freight.md) follow Good Intent from Tern Haven to Cape Finch. Run `make play-brig-freight`, press **Enter**, **R**, **B**, then **Enter**, **R** at Silver Sound. Choose **C** for 47g now or **N** to sail on. Press **Enter**, **R** at Cape Finch. Both loads used all 40 spaces including provisions. The full brig earned 30g more than the same voyage capped at 20 spaces. The build, suite and extended trials passed. The next comparison is repairing a second prize versus selling her to finance the next cargo. The save owner should note the optional Coasting record. The market, hold and crew rules are unchanged.
 
 ## Try it in under five minutes
 

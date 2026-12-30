@@ -18,6 +18,8 @@ ES-2 checks a course before combining a purchase with departure. An incoming tra
 
 ES-3 gives the merchant [three nearby buyers](evidence/five-crates.md) and shows how a rival can change the sale. The post reserves its allowance on signing and adjusts payment for cargo. New bundled jobs are hidden until ES-7. [Forty matched starts](evidence/es-3-crossings.md) put five-crate trade ahead of mail at both horizons.
 
+ES-4 now has a [two-buyer freight trial](evidence/brig-freight.md). Choose how much to buy on the quay, sell the first load and decide whether to take cash for the rest or sail on. On the matched crossing, the extra 20 spaces earned another 30g.
+
 Original audit at `cdf1eaf`. The [roadmap](../ROADMAP.md) records earlier scripts. The [economy experiment](evidence/economy-prototype.md) changes the game only when its patch is applied.
 
 | Keep | Change or remove |
