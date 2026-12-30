@@ -22,7 +22,7 @@ func TestMarketRequest(t *testing.T) {
 	before, gold := *p.Market(), g.hold.Gold
 	s := g.dockMerchantScreen(p)
 	req := s.rows[len(s.rows)-4]
-	if len(req.buttons) != 1 || !strings.Contains(req.buttons[0].label, "Sell 3 ammunition") || *p.Market() != before || g.hold.Gold != gold {
+	if len(req.buttons) != 1 || !strings.Contains(req.buttons[0].label, "Sell 3 crates of ammunition") || *p.Market() != before || g.hold.Gold != gold {
 		t.Fatal("missing or destructive quote", req)
 	}
 	press(g, "F", "F")
@@ -36,7 +36,7 @@ func TestMarketRequest(t *testing.T) {
 	press(g, "Right")
 	h.ExportOpening = p.Market().Stock(i.Product)
 	buy := g.workRequest(p)
-	if len(buy.buttons) != 1 || !strings.Contains(buy.buttons[0].label, "Buy 5 cloth") {
+	if len(buy.buttons) != 1 || !strings.Contains(buy.buttons[0].label, "Buy 5 bales of cloth") {
 		t.Fatal(buy)
 	}
 	buy.buttons[0].do()

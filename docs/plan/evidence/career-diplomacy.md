@@ -1,5 +1,7 @@
 # CF-3 · The powder papers
 
+Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
+
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
 **Playable, 29 December 2026.** This is the first [long-war trial](../06-world-people.md). The calendar and the choices run in ordinary careers. The staged [Needle Rock save](cf-3-powder.sav) isolates the last tick before talks. The owner tried the original visit and found the war page too terse to act on. They also found town actions split across unrelated menus. After seeing the new waterfront they asked to reserve shortcuts for navigation and routine actions.
@@ -145,6 +147,109 @@ Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run
 
 After the live patrol, merchant and siege changes landed, 72 targeted tests passed on macOS. `make` and `make test` passed with 997 top-level passes and 12 skips. I replayed both routes with the desktop playthrough driver using the saved trial. All seven new screenshots matched the captures above byte for byte, including both payments and the 16 August landfall. I did not test the browser build.
 
+## Three days to peace
+
+**Playable in wide-sea careers, 30 December 2026.** The Dutch brig off Santa Luz wants the ammunition in your hold. The Spanish harbour needs three crates before 1 May. Getting them ashore can win safe passage for relief ships. If the brig seizes your cargo, its admiral still needs your signature to defend the search.
+
+Run `go run . -trial docs/plan/evidence/cf-4-talks.sav`. Restart the [trial](cf-4-talks.sav) for each crossing. This is the [WP-8 patrol](wp-8-patrol.md) staged a year later on 28 April 1691, three days before the first talks in a year-long war. You start paused with 50 gold and six crates. Press **Space** and watch the brig turn. Resume once more without steering to reach the search.
+
+![The brig turns and the crew calls out the deadline at Santa Luz](cf-4-warning.webp)
+
+### Run the blockade
+
+Tap **A** once at the search. Check that the ring turns green and press **Space**. I slipped past the brig at full sail and lost one hull point on the shoals. Press **Enter** to dock. The crew points you to the market. Open **Market**, select **Ammunition** and sell one crate at a time with **V**. On the third sale my purse reached 80 gold and Spanish standing rose to +12. The town also wants supplies for a warehouse. Its order has a separate tally.
+
+| The crew names the buyer and deadline | The merchant confirms the truce on the third sale |
+| --- | --- |
+| ![The market sign is selected at Santa Luz](cf-4-quay.webp) | ![The third sale wins Spanish support](cf-4-sale.webp) |
+
+Return to town with **Esc**. Visit the **Port Office** to hear how the governors will use the delivery. From the office, press **Esc** twice to leave town. Furl with **3** and press **Space** if paused. Stay alongside until 1 May. Dock again and visit the office to check your protection.
+
+### Give up the ammunition
+
+At the search, press **3** and **Space**. The Dutch take all six crates. The guns are empty. You have a receipt and can still refuse to endorse the search. Set half sail with **2**, resume with **Space**, then dock with **Enter** as soon as Santa Luz comes alongside. Open the **Port Office**.
+
+| The brig takes the cargo | Doña Inés offers to send your testimony |
+| --- | --- |
+| ![The Dutch turn for home and leave a receipt](cf-4-receipt.webp) | ![The captain can sign or leave without committing](cf-4-offer.webp) |
+
+Choose **I’ll sign. The Dutch had a right to search us.** Signing lets the Dutch cite your search, even though you filed at a Spanish office. It earns no payment or standing. Leave the office and town, furl and let time run to 1 May. Revisit the same collector.
+
+| After the delivery | After signing the receipt |
+| --- | --- |
+| ![The collector explains the Spanish watch’s 14-tile range](cf-4-spanish.webp) | ![The Dutch win search rights and the Spanish decline to protect the captain](cf-4-dutch.webp) |
+
+### Miss the deadline
+
+* **Keep the receipt unsigned.** Leave the conversation with **Esc**. Furl outside town and wait for 1 May. The receipt expires at the talks. In this trial the two sides keep fighting and agree to meet again in November.
+* **Sell the last crate too late.** Run the blockade and sell just two crates. Leave town, furl and wait for 1 May. Dock and sell a third crate. The merchant paid another 10 gold, bringing the purse to 74 after wages. Spanish standing stayed at zero. Leave the market and open the captain’s log with **G** to see why.
+
+| Two crates at the deadline | A sale after talks |
+| --- | --- |
+| ![The two governors postpone talks until November](cf-4-missed.webp) | ![Santa Luz pays for the cargo after the deadline](cf-4-late.webp) |
+
+| The Dutch lack a witness | The log explains the short delivery |
+| --- | --- |
+| ![After declining to sign, the captain still has empty guns and the war continues](cf-4-expiry.webp) | ![The log records two crates before talks, wages and the late sale](cf-4-log.webp) |
+
+### What the collector means
+
+**Dialogue pass, 30 December 2026.** The captain has already lost the ammunition. The choice at the desk is whether to give the admiral a witness. Doña Inés explains what he wants to tell the governors. The gold text says when they meet and whether you can come back. Each reply explains its own consequences. A captain with no letter to return now sees what the two governors think of them and why neither will accept their offer of mediation.
+
+| Earlier visit | Same captain and cargo after the rewrite |
+| --- | --- |
+| ![The old advice says to sign for Dutch protection](cf-4-before-offer.webp) | ![The collector explains why the admiral needs a signature and what the captain can still refuse](cf-4-offer.webp) |
+| ![The crew announces that Santa Luz has been relieved but the merchant asks for two more ammunition](cf-4-before-sale.webp) | ![The crew confirms all three crates reached the harbour and the merchant explains the separate warehouse order](cf-4-sale.webp) |
+
+Signing gives the Dutch permission to cite the captain’s testimony. It does not bring back the six crates. After the talks, the Spanish collector can tell the captain to head for a Dutch port even while refusing local help at Santa Luz.
+
+| The collector sends the receipt | The governors agree to a truce |
+| --- | --- |
+| ![The captain’s signature will support the admiral’s argument for more searches](cf-4-signed.webp) | ![The Spanish watch declines to send help, and the collector explains where the Dutch will respond](cf-4-dutch.webp) |
+
+I also replayed the [Needle Rock trial](cf-3-powder.sav) and the [prisoner list trial](cf-3-envoy.sav). Dock and visit the Port Office in each. At Needle Rock, listen for why Pym needs ammunition, then take his letter and check how to prove what you found. At Palmwater, offer to carry the list and check where to take it and what would break your promise.
+
+| Pym needs proof before the governors meet | The collector names the families’ port |
+| --- | --- |
+| ![Pym names Ada Reed and explains why the French cargo matters](cf-4-powder.webp) | ![The Port Office names Bell Shoal and explains what would cancel the mission](cf-4-envoy.webp) |
+| ![After signing, the captain learns how to hail Ada and bring back ammunition](cf-4-letter.webp) | ![After accepting the list the captain can see the receiving collector and the bearing to Bell Shoal](cf-4-names.webp) |
+
+### The Cape Finch pursuit
+
+**Playable, 30 December 2026.** The owner preferred the 14-tile patrol in the comparison. A navy whose protection you earn at peace now sends help farther out to sea for the duration of the truce. Ordinary allies, merchants and blockade patrols keep their nine-tile limits. An envoy’s early protection uses the ordinary range until the governors sign.
+
+Run `go run . -trial docs/plan/evidence/cf-4-cape-finch.sav`. This [staged pursuit](cf-4-cape-finch.sav) starts after the delivery to Santa Luz. Your hold has three crates of ammunition and nine barrels of rum. Silas Crane is closing from the northwest. Press **Space** and hold your course. Watch the blue anchor appear by the bearing to Cape Finch, then turn green as the Spanish navy drives Crane away. The captain keeps all twelve units of cargo.
+
+| A patrol sets out from Cape Finch | The Spanish navy takes up the escort |
+| --- | --- |
+| ![The patrol’s blue anchor sits above the bearing to Cape Finch](cf-4-launch.webp) | ![Crane turns away and a green anchor marks the escort](cf-4-rescue.webp) |
+
+The [pursuit tests](../../../internal/game/navy_test.go) cover the first launch, the interception after reloading, both ends of the pursuit crossing the watch boundary, ordinary allies and a patrol returning after peace ends. Run `timeout 120 go test ./internal/game -run '^TestNavyTreaty' -count=1`. The captain can save while the ship is still beyond nine tiles, even if the treaty has expired. There are no new save fields.
+
+### How far the watch can help
+
+The [naval watch](../../../internal/game/navy.go) can launch only when **both ships** are within range of its port. The watch counts diagonal steps as one tile, while the bearing shows straight-line distance. It needs a free berth and a clear view. One patrol serves at a time. It must come within four tiles of either ship to drive off the pirate. It turns back if the escorted ship leaves the station. The rewritten Port Office advice separates the range at which help can set out from the distance at which it can intervene.
+
+I tried a wider watch in a temporary test of the launch decision. After the third sale and the truce, I cleared the active patrol, placed the captain on every sea tile nine tiles from Santa Luz and placed a pirate three tiles farther out on the same bearing, rounding toward the port. I kept pairs on open water with a clear line between them. The current watch could launch from Santa Luz on none of those 34 approaches. Letting it look out to 14 tiles, the distance at which a sail first comes into view, allowed 32 launches. With the captain six tiles out and the pirate nine tiles out, both settings allowed all 21 launches.
+
+**Correction after playing the pursuit.** All 34 approaches in that nine-tile sample are in sheltered waters. The [pirate breaks off](../../../internal/game/pirate.go) there before the navy needs to act. The launch counts describe the isolated watch decision. They cannot tell us whether the captain would be rescued.
+
+I replayed 15 pursuits outside sheltered waters after securing Spanish protection. I staged Silas Crane three, four or five tiles behind a laden sloop, nine tiles from port. The five starting positions were northwest, north and northeast of Cape Finch and southwest and south of Greenhook. I kept full sail and the initial heading in both builds. A temporary build changed the station limit from nine to 14 for the comparison, keeping the four-tile interception distance. Both builds drove Crane off in all 15 pursuits. The wider watch intervened earlier in 14 of them.
+
+The owner compared the two ranges northwest of Cape Finch with Crane five tiles astern. The ordinary patrol launched on tick 21 and intervened on tick 25. The wider patrol launched on tick 1 and intervened on tick 9. Try both without steering first. Then try changing course. Does the earlier launch give you a patrol to steer toward, or does it end the danger before you need to make a decision?
+
+The comparison builds changed the shared station limit. The permanent change applies to the protected captain during the truce. I replayed all 15 pursuits with that rule and checked the Cape Finch approach and both treaty outcomes in the desktop window. The earlier launch initially put the patrol label behind the port bearing, so the two labels now keep clear of one another. The next test should include slower ships and adverse winds to find out whether the extra time changes who gets home.
+
+### Verification and handoff
+
+I played all four routes on macOS with the desktop playthrough driver using the keyboard and a click on the signing reply. The collector named different ports where the captain could seek help after signing the receipt and after selling the third crate. Leaving the receipt unsigned and missing the delivery deadline both kept the war going. After integrating the latest market changes, I replayed both settlements and the Cape Finch rescue. All 119 targeted tests, `make` and `make test` passed. The full suite reported 1,063 top-level passes and 13 skips. I did not play the browser build.
+
+The [eight tests](../../../internal/game/blockade_talks_test.go) follow the real helm, port, sale and treaty ticks. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestBlockadeTalks'`. Set `TALKS_SAVE="$PWD/docs/plan/evidence/cf-4-talks.sav"` before that command to rebuild the trial. The trial changes the calendar and patrol month. It does not simulate the intervening year.
+
+* The [patrol](../../../internal/game/line.go) supplies the completed inspection and the relief award. Under a fort ultimatum, the stores must still qualify at the count. Buying the delivery back first loses the case. Merely approaching, losing cargo to grappling hooks or witnessing another ship’s loss supplies no signed evidence.
+* [Diplomacy](../../../internal/game/blockade_talks.go) keeps an optional unsigned receipt and the latest accepted account per front, with the station, tick, cargo and quantity. Old saves start with neither. The same side can earn protection once per war. Proving both cases still earns joint protection. Ordinary letters, relief cloth and rescue missions remain available outside this trial.
+* The [calendar](../../../internal/game/diplomacy.go) expires unsigned receipts at the review, keeps the accepted case through the truce and clears it when war resumes. No new price, ownership or port access rule was added. The treaty’s gameplay effect is patrol protection.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.
@@ -152,4 +257,4 @@ After the live patrol, merchant and siege changes landed, 72 targeted tests pass
 * Query `gs.WarState(flag)` after the calendar step. It returns a copy with `Rival`, `Partner`, `AtWar`, `Since`, `Talks` and `Declaration`. Dates are career months. An empty rival means neutral. Use `AtWar` for operations. `Talks` is a review date and `Declaration` appears only in mobilisation. Neither authorises seizures. Commissions still use `licensed` and the stored enemy and serial.
 * Save additions are `voyageSave.Diplomacy` and the one-based campaign stamp on `prizeReceipt`. Old careers keep their current war or truce and partner at load, with a fresh term starting that month. Old receipts still pay and carry no evidence into new talks. No chart or format bump.
 * The working terms above are trial choices. Inspections and hearings are settlement text with a real patrol consequence. There is no new enforcement ship, inspection, stock or price rule, or transfer of government. The staged encounter isolates one trader and removes pirates. The naval tests exercise actual pirate encounters separately.
-* **Next step for CF-4 / WP-8.** [The live patrol](wp-8-patrol.md) now records seizures in `takeLineCargo` and completed relief lots in `lineSale` in [line.go](../../../internal/game/line.go). Connect those outcomes to the relevant front with the station, cargo and date. Count distinct requested shipments through that line and actual powder inspections, replacing the cloth handover and the broad powder test. Keep the port and trade lanes responsible for ownership, unloading and markets. Compare a relief voyage, an interception and a late delivery before adding another treaty. Ask the owner which patrol they would sail toward after each settlement.
+* **Next playtest.** Try the [Santa Luz crossing](#three-days-to-peace) without reading the route first. Ask which patrol the captain would sail toward after each settlement. The next possible extension is a named merchant’s testimony after a player-assisted landing. It would need the runner’s identity, shipment and confirmed unloading, so opening a gap alone never gets credit.

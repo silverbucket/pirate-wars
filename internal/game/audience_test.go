@@ -29,7 +29,7 @@ func TestAudienceReplies(t *testing.T) {
 	touch(t, gs, "Accept")
 	touch(t, gs, "Take bounty")
 	s = gs.audienceSpeech()
-	if gs.commission != "English" || gs.bounty.Captain != "Ada Reed" || !strings.Contains(s.advice, "hail (H)") || !strings.Contains(s.advice, "proof") {
+	if gs.commission != "English" || gs.bounty.Captain != "Ada Reed" || !strings.Contains(s.advice, "press H to hail") || !strings.Contains(s.advice, "proof") {
 		t.Fatal("missing instructions after signing", s)
 	}
 	checkAudienceFit(t, gs)
@@ -71,7 +71,7 @@ func TestAudienceRelief(t *testing.T) {
 		t.Fatal("a key handed over the cargo")
 	}
 	touch(t, gs, "Give cloth")
-	if !gs.diplomacy.Channel.Relief || !strings.Contains(gs.audienceSpeech().words, "relief passage") {
+	if !gs.diplomacy.Channel.Relief || !strings.Contains(gs.audienceSpeech().words, "French relief ships") {
 		t.Fatal("no reply to the cloth shipment")
 	}
 	checkAudienceFit(t, gs)

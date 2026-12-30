@@ -18,6 +18,8 @@ Run `go run . -trial docs/plan/evidence/brig-orla.sav` and press **Enter**, **C*
 
 Run `go run . -trial docs/plan/evidence/brig-rival.sav` and press **Enter**. Before selling the sugar, compare the [two Palmwater estimates](freight-council.md#round-11--what-if-they-land-first). Racing the other rum traders could leave us 61g or just 7g after upkeep. Neither order lights up green. Try **C**, **M**, **←** to [compare both bids for 20 barrels](freight-council.md#round-12--what-reaches-the-purse). Restart with **Enter**, then press **C**, **B** to race them or **N** to sail to Old Lantern. A sale now advances the plan even when the harbour withholds the full bid. The optional FirstSold flag inside Coasting records that case across reloads.
 
+**Silver Sound after the blockade update at `49efa922`.** Take both loads and press **Enter**, **M** at Silver Sound. Select timber, then press **A**, **V**. The market receipt read “You sold 11 bundles of timber for 55 gold.” Pressing **Esc** returned to the quay with the timber marked sold, 14 barrels of rum still aboard and Cape Finch still marked as the buyer. The merchant offered 47g for the rum.
+
 ## Try it in under five minutes
 
 From the repository root, run `go run . -trial docs/plan/evidence/career-fleet.sav`.

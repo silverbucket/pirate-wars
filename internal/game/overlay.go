@@ -531,6 +531,8 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 				hf := gfx.FaceTitle()
 				if gs.scenicPage() || r.icon >= portraitIcon {
 					hf = menuLabel
+				} else if ViewType == world.ViewTypeLog && gfx.TextWidthFace(r.text, hf) > cardRect.Max.X-tx {
+					hf = gfx.FaceHeading()
 				}
 				hh := gfx.TextHeightFace(hf)
 				mid := y + rowH/2

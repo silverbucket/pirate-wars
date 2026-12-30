@@ -47,6 +47,12 @@ func (gs *GameState) arrivalFocus() dockPage {
 	if f != nil && f.Roll == gs.dockTown.GetID() {
 		return dockPageFlags
 	}
+	if gs.reliefAtMarket() {
+		return dockPageMerchant
+	}
+	if f.canEndorse() {
+		return dockPageFlags
+	}
 	if gs.job.accepted || gs.courierPaid > 0 {
 		return dockPageMenu
 	}
@@ -89,6 +95,11 @@ func (gs *GameState) portOffice() townStop {
 	case f == nil:
 		s.title = "No crown rules this quay"
 		s.story = "The pirate league keeps its own books. Ask at the Port Office which flags will still let us put in for repairs."
+	case f.canEndorse():
+		a := f.Receipt
+		s.title = "A receipt for the ammunition"
+		s.story = fmt.Sprintf("The %s took %s of our ammunition off %s. Their admiral wants us to swear he had the right to search our ship.", a.side(), crates(a.Crates), gs.towns.GetByID(a.Port).GetName())
+		s.detail = "We can sign the receipt at the Port Office before " + monthStart(f.Next).Full() + " or leave it unsigned."
 	case gs.visitingSpanishCourt() && gs.bounty.Won && f.Roll == "":
 		s.title = "The bounty is still ours"
 		s.story = fmt.Sprintf("Only allies can collect here. We have %+d standing and need +%d. The office at %s still owes us %d gold.", gs.portScore(gs.dockTown), protectorStanding, gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay)
@@ -113,17 +124,17 @@ func (gs *GameState) portOffice() townStop {
 		port := gs.towns.GetByID(f.Roll)
 		s.title = "The prisoner list"
 		s.story = "Take the names to the Port Office at " + port.GetName() + " before " + monthStart(f.Next).Full() + ". The families think the crew drowned."
-		s.detail = "Spare both sides’ traders. Visit the Port Office to check your route."
+		s.detail = "If we attack a merchant or demand cargo along the way, the governors will cancel our mission."
 	case gs.envoyCover(flag):
 		s.title = "Under both flags"
 		s.story = "The " + flag + " and " + war.Rival + " patrols will defend us from pirates. Make for their harbours if a pirate gives chase."
-		s.detail = "Spare both sides’ traders until " + monthStart(war.Talks).Full() + " to keep their protection."
+		s.detail = "We’ll lose that protection if we attack a merchant or demand cargo before " + monthStart(war.Talks).Full() + "."
 	case f.Mediated:
 		s.title = "We gave our word"
 		s.story = "Leave the " + flag + " and " + war.Rival + " traders alone until " + monthStart(war.Talks).Full() + ". Both navies will protect us if we keep our promise."
-		s.detail = "Set sail and let time pass. Check the log for news of the talks."
+		s.detail = "Once we leave port, time will pass again. The captain’s log will record the governors’ decision."
 		if gs.paused {
-			s.detail = "Set sail, then press Space to let time pass. Read the log with G."
+			s.detail = "After we set sail, press Space to let time pass. The captain’s log will record the outcome."
 		}
 	case gs.visitingSpanishCourt() && gs.commission == "" && gs.portScore(gs.dockTown) >= 20:
 		s.title = "A bounty on " + gs.postedCaptain(gs.bounty)
@@ -134,9 +145,9 @@ func (gs *GameState) portOffice() townStop {
 		}
 	case f.Proof || f.Relief:
 		s.title = "Our part is done"
-		s.story = "The delegates will take our evidence to the talks on " + monthStart(war.Talks).Full() + ". We can sail on. The log will carry news of the settlement."
+		s.story = "The governors will sign a truce on " + monthStart(war.Talks).Full() + ". The collector can tell us whose patrols will come to our aid if pirates give chase."
 		if gs.paused {
-			s.detail = "Set sail, then press Space to let time pass. Read the log with G."
+			s.detail = "After we set sail, press Space to let time pass. The captain’s log will record the outcome."
 		}
 	case gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID():
 		s.title = "Before the ship unloads"
@@ -150,13 +161,13 @@ func (gs *GameState) portOffice() townStop {
 		s.story = "Set sail, draw alongside " + target + " and hail them (H). Demand cargo, then take it if they yield."
 		s.detail = "Without a letter from the Port Office, a demand can cost us our good name."
 		if gs.commission == flag {
-			s.detail = "Our letter covers one demand. Return here with the prize to file proof."
+			s.detail = "Our letter lets us demand cargo once. If we take it, docking here will register the seizure."
 			if n := gs.commissionTarget(flag); gs.paused && n != nil && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
-				s.story = n.GetName() + " is already alongside. Set sail and stay paused. Hail (H), demand cargo and take it if the crew yields."
+				s.story = n.GetName() + " is alongside us. Once we leave port, keep the game paused and press H to hail the ship. We can demand cargo and take it if the captain agrees."
 				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
 			}
 			if flag == "English" {
-				s.detail = "Look for gunpowder in the ammunition crates. Take one and dock here again before the governors meet."
+				s.detail = "An ammunition crate will prove the French carry powder. We must bring it here before the talks."
 			}
 		}
 	case f.Broken:
@@ -279,6 +290,12 @@ func (gs *GameState) townStops() waterfront {
 					s.title, s.story = gs.pilotOutcome()
 					s.kit = gs.pilots.Tick == gs.clock.CurrentTick() && gs.pilots.Choice != declinePilots
 				}
+			} else if gs.reliefAtMarket() {
+				l := gs.navy.Line
+				flag := gs.dockTown.GetFlag()
+				s.title = "The harbour needs our " + l.Good.String()
+				s.story = fmt.Sprintf("If we sell %s of %s here before %s, the %s can show the governors why supply ships need a way through the blockade.", crates(reliefLot-l.Sold), l.Good, monthStart(l.Month+1).DayMonth(), flag)
+				s.detail = "In return, " + flag + " patrols will defend us from pirates during the truce."
 			} else if gs.pilotCall.letter {
 				s.title, s.story = gs.pilotLetter()
 				s.kit = gs.pilots.Choice == pilotCharter

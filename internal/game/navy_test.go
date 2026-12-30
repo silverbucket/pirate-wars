@@ -137,3 +137,93 @@ func TestNavyWitnessWithdrawsEscort(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The comparison voyage begins nine tiles northwest of Cape Finch with
+// Crane five tiles astern. The Spanish truce came from supplying Santa Luz.
+func capeFinch(t *testing.T) *GameState {
+	t.Helper()
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 9)
+	if err := gs.openTrial("../../docs/plan/evidence/cf-4-cape-finch.sav"); err != nil {
+		t.Fatal(err)
+	}
+	port := gs.markedPort()
+	if port == nil || port.GetName() != "Cape Finch" || !gs.truceCover("Spanish") || !gs.pirateClosing() || gs.navy != nil {
+		t.Fatal("expected a pursuit off the Spanish treaty port")
+	}
+	return gs
+}
+
+func TestNavyTreatyPursuit(t *testing.T) {
+	gs := capeFinch(t)
+	port := gs.markedPort()
+	if gs.warshipReach(port) != 14 || tilesApart(gs.pirate.Ship.GetPos(), port.GetPos()) != 14 {
+		t.Fatal("the chart should reach the pirate at the edge of treaty waters")
+	}
+	press(gs, "Space")
+	gs.processTick()
+	if gs.navy == nil || gs.navy.Station != port.GetID() || gs.navy.Escort != "" || !gs.pirateClosing() {
+		t.Fatal("the patrol should have launched but not reached the chase")
+	}
+	reloadBlockade(t, gs)
+	gs.paused = false
+	for i := 2; i <= 9; i++ {
+		gs.processTick()
+		if gs.navy == nil || (gs.navy.Escort == gs.player.GetID()) != (i == 9) {
+			t.Fatalf("unexpected intervention on tick %d", i)
+		}
+	}
+	if gs.pirateClosing() || gs.hold.Cargo.Total() != 12 {
+		t.Fatal("the escort should have saved the cargo")
+	}
+}
+
+func TestNavyTreatyBoundaries(t *testing.T) {
+	gs := capeFinch(t)
+	port := gs.markedPort()
+	id := gs.player.GetID()
+	atSea, hook := gs.player.GetPos(), gs.pirate.Ship.GetPos()
+	outside := at(hook.X-1, hook.Y-1)
+	gs.sendGuard(id, atSea, outside)
+	gs.sendGuard(id, outside, atSea)
+	if gs.navy != nil || gs.watchLimit("Spanish", gs.pirate.Ship.GetID()) != 9 || gs.watchLimit("Dutch", id) != 9 {
+		t.Fatal("treaty protection spread to other ships, flags or distant waters")
+	}
+	gs.diplomacy.Passage.Proof = false
+	gs.changeStanding("Spanish", 60)
+	gs.sendGuard(id, atSea, hook)
+	if !gs.portProtects(port, id) || gs.navy != nil || gs.warshipReach(port) != 9 {
+		t.Fatal("ordinary standing should still give nine tiles of cover")
+	}
+}
+
+func TestNavyTreatyReturn(t *testing.T) {
+	gs := capeFinch(t)
+	port := gs.markedPort()
+	gs.navyTick()
+	if gs.navy == nil {
+		t.Fatal("missing patrol")
+	}
+	gs.releasePirate()
+	// Put the escort twelve tiles out, with the player one tile farther.
+	gs.player.SetPos(at(328, 61))
+	gs.navy.SetPos(at(329, 62))
+	gs.navy.Escort, gs.navy.Until = gs.player.GetID(), gs.clock.CurrentTick()+60
+	reloadBlockade(t, gs)
+	gs.navyTick()
+	if !gs.underGuard(gs.player.GetID(), gs.player.GetPos()) || gs.navy.Escort == "" {
+		t.Fatal("lost the outer escort after reloading")
+	}
+	gs.diplomacy.Passage = front{Since: gs.month(), Next: gs.month() + firstTalks}
+	gs.navyTick()
+	if gs.navy == nil || gs.navy.Escort != "" || tilesApart(gs.navy.GetPos(), port.GetPos()) <= 9 {
+		t.Fatal("the patrol must leave the captain and return from offshore")
+	}
+	reloadBlockade(t, gs)
+	for i := 0; i < 180 && gs.navy != nil; i++ {
+		gs.navyTick()
+	}
+	if gs.navy != nil {
+		t.Fatal("patrol stranded after the truce ended", gs.navy.GetPos())
+	}
+}
