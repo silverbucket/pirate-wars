@@ -177,7 +177,7 @@ func (gs *GameState) buyLot(good economy.Good, qty int) {
 	}
 	before := gs.hold.Gold
 	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
-		gs.siegeTrade(good, -bought)
+		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
 		gs.tradeReceipt = fmt.Sprintf("You loaded %d %s for %d gold.", bought, good, before-gs.hold.Gold)
 		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
 	}
@@ -229,22 +229,28 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 			gs.siege.Assault.Side = "French"
 			gs.changeStanding("English", -reliefStanding)
 		}
-		gs.siegeTrade(good, lawful)
-		gs.landImports(gs.dockTown.GetID(), sold)
+		gs.siegeTrade(gs.dockTown.GetID(), good, lawful)
 		gs.lineSale(good, sold)
 		gs.checkContrabandLot()
-		paid := gs.creditSale(proceeds)
+		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
 		gs.tradeReceipt = fmt.Sprintf("You sold %d %s for %d gold.", sold, good, paid)
-		gs.record(logEntry{Event: soldCargo, Good: good, Quantity: sold, Gold: paid})
-		if sold >= 3 {
-			switch good {
-			case economy.GoodRum:
-				gs.achieve(supplyInn)
-			case economy.GoodCloth:
-				gs.achieve(supplyLoft)
-			}
+	}
+}
+
+// A landing party earns the same credit as a captain at the counter.
+func (gs *GameState) completeSale(port string, good economy.Good, sold, proceeds int) int {
+	gs.landImports(port, sold)
+	paid := gs.creditSale(proceeds)
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: good, Quantity: sold, Gold: paid})
+	if sold >= 3 {
+		switch good {
+		case economy.GoodRum:
+			gs.achieve(supplyInn)
+		case economy.GoodCloth:
+			gs.achieve(supplyLoft)
 		}
 	}
+	return paid
 }
 
 // dockOverlayScreen routes to the current page of the dock.

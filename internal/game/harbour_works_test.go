@@ -54,7 +54,11 @@ func TestHarbourWorks(t *testing.T) {
 	if len(g.prizes) != n || gold != g.hold.Gold {
 		t.Fatal("overdrew the purse")
 	}
-	press(g, "1")
+	press(g, "Left", "1", "Enter", "Right", "1", "1")
+	if len(g.prizes) != n || gold != g.hold.Gold || !strings.Contains(screenText(g.worksScreen()), "Buy a sloop for 80 gold?") {
+		t.Fatal("purchase bypassed the yard or confirmation")
+	}
+	press(g, "Escape", "Enter", "1", "Enter")
 	boat := g.shownShip()
 	if ViewType != world.ViewTypeShips || boat == nil || boat.Vessel.Hull != ship.Sloop || boat.Port != p.GetID() || boat.Order != berthed || boat.Hands != 0 || g.hold.Gold != gold-sloopValue {
 		t.Fatal("consort was not delivered empty at the quoted price")
@@ -64,7 +68,7 @@ func TestHarbourWorks(t *testing.T) {
 		t.Fatal("cannot crew and sail the new boat")
 	}
 	g.hold.Gold = 1000
-	press(g, "3")
+	press(g, "3", "Enter", "Right", "Right", "3", "Enter")
 	if g.shownShip().Vessel.Hull != ship.Merchantman || len(g.prizes) != n+2 || g.hold.Gold != 700 {
 		t.Fatal("shipyard failed to build a merchantman")
 	}
@@ -92,7 +96,7 @@ func TestHarbourShallowYard(t *testing.T) {
 	if len(g.prizes) != 2 || g.hold.Gold != 1000 {
 		t.Fatal("ordered a large hull in shallow water")
 	}
-	press(g, "2")
+	press(g, "2", "Enter")
 	if len(g.prizes) != 3 || g.shownShip().Vessel.Hull != ship.Brig || g.hold.Gold != 880 {
 		t.Fatal("no brig at the boatyard")
 	}

@@ -415,14 +415,14 @@ func TestSiegeCreditAndLayout(t *testing.T) {
 	gs.siege.Landed = true
 	check()
 	gs.siege.Landed = false
-	gs.siegeTrade(economy.GoodPowder, 3)
-	gs.siegeTrade(economy.GoodPowder, -3)
-	gs.siegeTrade(economy.GoodRum, 3)
+	gs.siegeTrade(port.GetID(), economy.GoodPowder, 3)
+	gs.siegeTrade(port.GetID(), economy.GoodPowder, -3)
+	gs.siegeTrade(port.GetID(), economy.GoodRum, 3)
 	gs.siege.Assessed = fortPowder
 	if gs.siege.helped() {
 		t.Fatal("selling and buying back the same cargo earned credit")
 	}
-	gs.siegeTrade(economy.GoodPowder, 3)
+	gs.siegeTrade(port.GetID(), economy.GoodPowder, 3)
 	gs.siege.Assessed += 3
 	if gs.siege.helped() {
 		t.Fatal("unneeded cargo earned credit")

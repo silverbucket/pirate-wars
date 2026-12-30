@@ -353,6 +353,7 @@ func TestAnchorageMixedLoad(t *testing.T) {
 	market := p.Market()
 	market.SetStock(economy.GoodTimber, 40, g.economyCfg)
 	market.SetStock(economy.GoodMedicine, 30, g.economyCfg)
+	g.company.Profile.Background = "Merchant"
 	opening := *market
 	want := economy.Manifest{economy.GoodTimber: 5, economy.GoodMedicine: 7}
 	for _, buy := range []bool{true, false} {
@@ -361,7 +362,15 @@ func TestAnchorageMixedLoad(t *testing.T) {
 		if g.orderBoat.Buy != buy {
 			press(g, "B")
 		}
-		press(g, "5", "L", "7", "A")
+		press(g, "5", "L", "7")
+		if buy {
+			press(g, "1", "Left", "Left", "Left", "Left", "Left")
+			if g.orderBoat.load() != (economy.Manifest{economy.GoodTimber: 5, economy.GoodMedicine: 5}) {
+				t.Fatal("removing rum lost a second stack", g.orderBoat)
+			}
+			press(g, "7")
+		}
+		press(g, "A")
 		checkChoiceLayout(t, g, g.offshoreScreen())
 		if g.orderBoat.load() != want || *market != before || g.hold.Gold != gold {
 			t.Fatalf("bad preview %+v", g.orderBoat)
@@ -378,6 +387,9 @@ func TestAnchorageMixedLoad(t *testing.T) {
 		}
 		if g.onRun() || g.prizes[0].goods() != 0 || (buy && g.hold.Gold >= gold) || (!buy && g.hold.Gold <= gold) {
 			t.Fatal("trade did not settle")
+		}
+		if buy && g.careerProgress() != 0 || !buy && (g.careerProgress() != 1 || g.progress.SalePorts[0] != p.GetID()) {
+			t.Fatal("wrong sale credit", g.progress.SalePorts)
 		}
 		for i, n := range want {
 			if n == 0 {

@@ -45,7 +45,11 @@ func TestOldLanternTrial(t *testing.T) {
 			t.Fatalf("cannot see final shortage: %s", screenText(g.currentOverlayScreen()))
 		}
 		if sell {
-			press(g, "V")
+			press(g, "V", "I", "Right")
+			if !strings.Contains(g.workRequest(p).detail, "warehouse comes first") {
+				t.Fatal("the quay must yield to the warehouse", g.workRequest(p).detail)
+			}
+			press(g, "Escape")
 		}
 		press(g, "Escape", "Escape")
 		if g.paused {

@@ -90,8 +90,8 @@ func (gs *GameState) flagAtReceipt(port string, tick int) string {
 
 // Buying back a delivery cancels its credit. A surplus sale alone
 // cannot earn a commendation once the garrison has enough.
-func (gs *GameState) siegeTrade(good economy.Good, sold int) {
-	if good == economy.GoodPowder && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port {
+func (gs *GameState) siegeTrade(port string, good economy.Good, sold int) {
+	if good == economy.GoodPowder && gs.siegePending() && port == gs.siege.Port {
 		gs.siege.Supplied += sold
 	}
 }

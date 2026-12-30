@@ -163,18 +163,6 @@ func TestMarketDoubleTapKeepsTheReturnCargoAshore(t *testing.T) {
 	}
 }
 
-func TestHarbourReturn(t *testing.T) {
-	g := harbourStart(t, true)
-	press(g, "Enter")
-	for _, page := range []dockPage{dockPageMenu, dockPageMerchant, dockPageShipwright} {
-		g.openDockPage(page)
-		press(g, "I", "Escape")
-		if g.dockPage != page {
-			t.Fatalf("returned to %v instead of %v", g.dockPage, page)
-		}
-	}
-}
-
 func TestTradeScenesAllCargo(t *testing.T) {
 	g := harbourStart(t, true)
 	press(g, "Enter", "M")

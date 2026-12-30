@@ -681,15 +681,19 @@ func (gs *GameState) prizeSailing(p *prizeShip) sailing.Config {
 // passageDays is about how long she needs. The wind will turn on the way, so
 // it reckons with all of them alike.
 func (gs *GameState) passageDays(p *prizeShip) int {
+	return max(1, economy.Days(int(math.Ceil(gs.prizePassageTicks(p, p.Route)))))
+}
+
+func (gs *GameState) prizePassageTicks(p *prizeShip, route []common.Coordinates) float64 {
 	cfg := gs.prizeSailing(p)
 	slow := 1/cfg.PointOfSailRun + 2/cfg.PointOfSailBroad + 2/cfg.PointOfSailBeam + 2/cfg.PointOfSailClose + 1/cfg.PointOfSailIrons
 	breeze := (cfg.WindStrengthFactor(1) + cfg.WindStrengthFactor(2) + cfg.WindStrengthFactor(3)) / 3
 	pace := cfg.HullSpeed * breeze * 8 / slow
 	ticks := 0.
-	for _, next := range p.Route {
+	for _, next := range route {
 		ticks += 1 / (pace * cfg.SailMultiplier(gs.prizeSail(p, next)))
 	}
-	return max(1, economy.Days(int(math.Ceil(ticks))))
+	return ticks
 }
 
 // prizeSail keeps her hull off the shoals, unless it's coppered.

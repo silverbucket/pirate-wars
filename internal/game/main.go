@@ -199,6 +199,7 @@ type GameState struct {
 	merchantDelivery  bool
 	tradeReceipt      string
 	workSite          int
+	hullOrder         *ship.HullID // An unsigned order at the selected yard.
 	worksBack         dockPage
 	merchantQty       int
 	tavernVisited     bool

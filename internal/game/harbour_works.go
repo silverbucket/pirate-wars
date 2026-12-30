@@ -25,7 +25,7 @@ const (
 func (gs *GameState) openWorks() {
 	gs.worksBack = gs.dockPage
 	gs.openDockPage(dockPageWorks)
-	gs.workSite = warehouseSite
+	gs.visitSite(warehouseSite)
 	h := gs.dockTown.Harbour
 	switch {
 	case h.Warehouse != town.Developed:
@@ -49,8 +49,14 @@ func (gs *GameState) worksKey(key string) bool {
 		}
 		gs.visitSite((gs.workSite + step + count) % count)
 	case "1", "2", "3", "4":
-		gs.orderHull(ship.HullID(key[0] - '1'))
+		gs.selectHull(ship.HullID(key[0] - '1'))
+	case "Enter":
+		gs.confirmHull()
 	case "Escape":
+		if gs.hullOrder != nil {
+			gs.hullOrder = nil
+			return true
+		}
 		gs.openDockPage(gs.worksBack)
 	default:
 		return false
@@ -85,10 +91,22 @@ func (gs *GameState) buildReason(h ship.HullID) string {
 	return gs.purchaseReason(consortCost(h))
 }
 
-// Deliver the hull empty at this port. Assigning hands and ordering her
-// to follow are explicit actions in Your ships, as for any moored prize.
-func (gs *GameState) orderHull(h ship.HullID) {
-	if ViewType != world.ViewTypeDock || gs.dockPage != dockPageWorks || h > ship.Frigate || gs.buildReason(h) != "" {
+func (gs *GameState) selectHull(h ship.HullID) {
+	if gs.workSite == boatyardSite && !deepDraught(h) || gs.workSite == shipyardSite && deepDraught(h) {
+		if gs.buildReason(h) == "" {
+			gs.hullOrder = &h
+		}
+	}
+}
+
+// Confirm separately so a stray number or a double tap cannot spend gold.
+func (gs *GameState) confirmHull() {
+	if ViewType != world.ViewTypeDock || gs.dockPage != dockPageWorks || gs.hullOrder == nil {
+		return
+	}
+	h := *gs.hullOrder
+	gs.hullOrder = nil
+	if gs.buildReason(h) != "" {
 		return
 	}
 	cost := consortCost(h)
@@ -102,7 +120,7 @@ func (gs *GameState) orderHull(h ship.HullID) {
 
 func (gs *GameState) hullButton(h ship.HullID) overlayAction {
 	reason := gs.buildReason(h)
-	return overlayAction{label: fmt.Sprintf("Buy a %s for %d gold (%d)", strings.ToLower(h.Specs().Name), consortCost(h), h+1), do: func() { gs.orderHull(h) }, style: btnPrimary, disabled: reason != "", disabledReason: reason}
+	return overlayAction{label: fmt.Sprintf("%s for %d gold (%d)", h.Specs().Name, consortCost(h), h+1), do: func() { gs.selectHull(h) }, style: btnPrimary, disabled: reason != "", disabledReason: reason}
 }
 
 type harbourSite struct {
@@ -115,7 +133,7 @@ type harbourSite struct {
 func harbourSites(p *town.Town) []harbourSite {
 	h := p.Harbour
 	sites := []harbourSite{
-		{"Warehouse", purseIcon, h.Warehouse, fmt.Sprintf("We can store %d extra crates of %s here.", town.ExtraStorage, p.Industry().Product)},
+		{"Warehouse", purseIcon, h.Warehouse, fmt.Sprintf("We can store %d extra crates of %s. With more in stock, you can often buy a full load for less.", town.ExtraStorage, p.Industry().Product)},
 		{"Cargo quay", anchorIcon, h.Quay, fmt.Sprintf("Traders can load %d more crates per trip. Your boats can turn straight around.", town.ExtraLoad)},
 		{"Boatyard", hammerIcon, h.Boatyard, "We build sloops and brigs that can cross the shallows."},
 	}
@@ -130,6 +148,7 @@ func (gs *GameState) exporting() bool {
 }
 
 func (gs *GameState) visitSite(i int) {
+	gs.hullOrder = nil
 	gs.workSite = i
 	gs.tradeReceipt = ""
 }
@@ -145,6 +164,10 @@ func (gs *GameState) workRequest(p *town.Town) overlayRow {
 		}
 		r.subtext += " Each ship comes without a crew. Send hands aboard before you sail."
 		r.buttons = []overlayAction{gs.hullButton(first), gs.hullButton(first + 1)}
+		if gs.hullOrder != nil {
+			h := *gs.hullOrder
+			r.subtext = fmt.Sprintf("Buy a %s for %d gold? You’ll have %d gold left. She’ll wait here until you give her a crew.", strings.ToLower(h.Specs().Name), consortCost(h), gs.hold.Gold-consortCost(h))
+		}
 		return r
 	}
 	buy := gs.exporting()
@@ -207,13 +230,25 @@ func (gs *GameState) workRequest(p *town.Town) overlayRow {
 	}
 	// Only announce a change when the actual settlement rules would give
 	// this site the building slot, including any higher-priority projects.
-	if h.Months == town.SeasonMonths-1 && need == 0 && site.state != town.Developed {
+	if h.Months == town.SeasonMonths-1 && site.state != town.Developed && (need == 0 || count >= town.SupplyMonths) {
 		preview := *p
 		preview.SettleMonth(gs.economyCfg, false)
-		if harbourSites(&preview)[gs.workSite].state == town.Developed {
+		after := harbourSites(&preview)
+		if after[gs.workSite].state == town.Developed {
+			if need > 0 {
+				r.detail = fmt.Sprintf("We’ve traded enough this season. The %s will open on %s.", strings.ToLower(site.name), review)
+				return r
+			}
 			r.detail = fmt.Sprintf("Leave the %s ashore and we’ll open the %s on %s.", good, strings.ToLower(site.name), review)
 			if buy {
 				r.detail = fmt.Sprintf("Keep the %s aboard and we’ll open the %s on %s.", good, strings.ToLower(site.name), review)
+			}
+		} else if site.state == town.Landing && prev && count+1 >= town.SupplyMonths {
+			for j, before := range harbourSites(p) {
+				if before.state == town.Landing && after[j].state == town.Developed {
+					r.detail = fmt.Sprintf("We can build one project per season. The %s comes first on %s.", strings.ToLower(before.name), review)
+					return r
+				}
 			}
 		}
 	}
@@ -250,7 +285,15 @@ func (gs *GameState) worksScreen() overlayScreen {
 		s.place(overlayRow{kind: rowSection, text: site.name, subtext: status, icon: site.icon, accentColor: ink, selected: j == gs.workSite})
 		s.trade.targets = append(s.trade.targets, auxHitTarget{rect: workSign(j, len(sites)), action: func() { gs.visitSite(j) }})
 	}
-	s.place(gs.workRequest(p), image.Rect(352, 630, 634, 682), image.Rect(650, 630, 932, 682))
+	request := gs.workRequest(p)
+	if gs.hullOrder != nil {
+		// The confirmation sits clear of both hull buttons.
+		request.buttons[int(*gs.hullOrder)%2] = overlayAction{label: "Cancel (Esc)", do: func() { gs.hullOrder = nil }}
+		s.place(request, image.Rect(352, 630, 634, 682), image.Rect(650, 630, 932, 682))
+		s.place(overlayRow{buttons: []overlayAction{{label: "Confirm (Enter)", style: btnPrimary, do: gs.confirmHull}}}, image.Rect(1010, 630, 1226, 682))
+		return s
+	}
+	s.place(request, image.Rect(352, 630, 634, 682), image.Rect(650, 630, 932, 682))
 	back := "Back to dock (Esc)"
 	switch gs.worksBack {
 	case dockPageMerchant:

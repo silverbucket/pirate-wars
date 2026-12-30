@@ -25,7 +25,8 @@ type shoreRun struct {
 }
 
 type boatOrder struct {
-	Haven string // A reachable deepwater quay if no boat can go ashore.
+	Route []common.Coordinates // The sea is paused while orders are given.
+	Haven string               // A reachable deepwater quay if no boat can go ashore.
 	Boat  string
 	Good  economy.Good
 	Units int
@@ -125,7 +126,7 @@ func (gs *GameState) openOffshore() bool {
 	gs.player.SetSail(sailing.SailFurled)
 	gs.orderBoat = boatOrder{Good: port.Industry().Demand, Units: 1}
 	if boats := gs.boats(); len(boats) > 0 {
-		gs.orderBoat.Boat = boats[0].ID
+		gs.chooseBoat(boats[0])
 		if gs.boatLimit() == 0 {
 			gs.orderBoat.Buy = true
 			gs.orderBoat.Good = port.Industry().Product
@@ -157,14 +158,9 @@ func (gs *GameState) buyBoatLoad(m *economy.TownMarket, want economy.Manifest) (
 	return bought, gs.spendableGold() - gold
 }
 
-func (gs *GameState) sellBoatLoad(m *economy.TownMarket, load economy.Manifest) int {
-	gross := 0
-	for i, n := range load {
-		if n > 0 {
-			gross += sloopSale(m, gs.economyCfg, economy.Good(i), n)
-		}
-	}
-	return gross
+func (gs *GameState) chooseBoat(p *prizeShip) {
+	gs.orderBoat.Boat = p.ID
+	gs.orderBoat.Route = gs.routeToPort(p.Position, gs.offshorePort().GetID(), false, waterSteps)
 }
 
 func (gs *GameState) boatLimit() int {
@@ -198,6 +194,15 @@ func (gs *GameState) boatLimit() int {
 
 func (gs *GameState) adjustLoad(n int) {
 	o := &gs.orderBoat
+	if n < 0 && o.Units == 1 && o.Mix {
+		// Drop just this stack and move the cursor to a remaining one.
+		for i, qty := range o.Other {
+			if qty > 0 {
+				o.Good, o.Units, o.Other[i] = economy.Good(i), qty, 0
+				return
+			}
+		}
+	}
 	o.Units = max(1, min(o.Units+n, gs.boatLimit()))
 }
 
@@ -217,15 +222,7 @@ func describeLoad(load economy.Manifest) string {
 			continue
 		}
 		g := economy.Good(i)
-		unit := "crate"
-		switch g {
-		case economy.GoodRum, economy.GoodProvisions:
-			unit = "barrel"
-		case economy.GoodTimber:
-			unit = "bundle"
-		case economy.GoodCloth:
-			unit = "bolt"
-		}
+		unit := tradeUnit(g)
 		if n != 1 {
 			unit += "s"
 		}
@@ -250,7 +247,7 @@ func (gs *GameState) launchBoat() {
 	if port == nil || gs.portClosed(port) || !slices.Contains(gs.boats(), p) || o.Units < 1 || o.Units > gs.boatLimit() {
 		return
 	}
-	route := gs.routeToPort(p.Position, port.GetID(), false, waterSteps)
+	route := o.Route
 	if route == nil {
 		gs.setNotice("There is no clear passage. Give the other ships room.")
 		ViewType = world.ViewTypeMainMap
@@ -297,22 +294,26 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 			var cost int
 			p.Cargo, cost = gs.buyBoatLoad(port.Market(), r.Load)
 			r.Traded, r.Gold = p.Cargo.Total(), -cost
+			gs.siegeTrade(p.Port, economy.GoodPowder, -p.Cargo[economy.GoodPowder])
 			gs.hold.Gold -= cost
 		} else {
 			r.Traded = p.goods()
-			r.Gold = gs.creditSale(gs.sellBoatLoad(port.Market(), p.Cargo))
+			defer gs.recognizeAmbition(gs.careerProgress())
+			for i, n := range p.Cargo {
+				if n > 0 {
+					good := economy.Good(i)
+					gross := sloopSale(port.Market(), gs.economyCfg, good, n)
+					r.Gold += gs.completeSale(p.Port, good, n, gross)
+				}
+			}
 			p.Cargo = economy.Manifest{}
 		}
 	}
-	msg := p.Name + " couldn’t trade at " + port.GetName() + "."
-	if r.Traded > 0 {
-		verb, goods := "sold", r.Load
-		if r.Buy {
-			verb, goods = "bought", p.Cargo
-		}
-		msg = fmt.Sprintf("%s %s %s at %s.", p.Name, verb, describeLoad(goods), port.GetName())
+	if r.Traded == 0 {
+		gs.record(logEntry{Event: logEvent(p.Name + " couldn’t trade at " + port.GetName() + "."), PortID: p.Port})
+	} else if r.Buy {
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s bought %s at %s.", p.Name, describeLoad(p.Cargo), port.GetName())), PortID: p.Port, Gold: r.Gold})
 	}
-	gs.record(logEntry{Event: logEvent(msg), PortID: port.GetID(), Gold: r.Gold})
 	p.Route, r.Homeward, r.Returning = r.Homeward, nil, true
 	if port.Harbour.Quay != town.Developed {
 		r.Handling = handlingTicks(r.Traded)

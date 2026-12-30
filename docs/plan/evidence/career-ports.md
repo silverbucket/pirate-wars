@@ -2,6 +2,8 @@
 
 **Playable in every career, 30 December 2026.** A warehouse stores cargo. A cargo quay speeds loading. A deepwater quay lets large ships dock. A town can have all three if its channel runs deep enough.
 
+See the [design council report](port-council.md) for before-and-after screenshots, votes and a second voyage supplying Moon Key.
+
 ## Sailing into port
 
 Start a career. Press **Enter** alongside a town, then **I** to visit the harbourmaster. Select a building to see what the town needs and when the next shipment counts. Sell the requested goods with **F**. Leave them ashore until market day. Look for the new building on a return visit.
@@ -10,7 +12,7 @@ Start a career. Press **Enter** alongside a town, then **I** to visit the harbou
 * A merchantman or frigate can dock at a working deepwater quay. Each nation with a suitable harbour starts with one. Later quays depend on sustained trade. Any of them can close and reopen.
 * After taking a larger ship, use **C** to take command, **W** to keep your old sloop with you and **Enter** to cast off. Keep the sloop when your crew asks about her.
 
-![Bitter Bay has a deepwater quay and wants ammunition for its warehouse.](career-ports-works.webp)
+![Bitter Bay has a deepwater quay and wants ammunition for its warehouse.](port-r2-works.webp)
 
 ## A crossing at Moon Key
 
@@ -20,7 +22,7 @@ At Moon Key the merchantman had to anchor. **Enter** showed three hands aboard U
 
 Choose an amount in the upper row to buy or the lower row to sell. Use **←** and **→** to adjust it. Press **L** to keep the first good and pick another in the same row. The load must fit by both weight and bulk. **P** prepares enough provisions for the next fleet issue, subject to space, funds and stock. **Enter** sends the boat.
 
-![Unicorn can fetch rum and provisions in one crossing.](career-ports-order.webp)
+![Unicorn can fetch rum and provisions in one crossing.](port-r2-order.webp)
 
 Unicorn bought a barrel of rum and a barrel of provisions for 13 gold. I started with six barrels of rum from the prize. She returned to a hold of eight items. The purse held 31 gold because six gold in wages also fell due while she was away.
 

@@ -6,6 +6,7 @@ import (
 	"math"
 	"strings"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/ship"
@@ -62,7 +63,7 @@ func (gs *GameState) nextBoat() {
 	for i, p := range boats {
 		if p.ID == gs.orderBoat.Boat {
 			next := boats[(i+1)%len(boats)]
-			gs.orderBoat.Boat = next.ID
+			gs.chooseBoat(next)
 			if gs.orderBoat.Other.Used() >= next.hold() {
 				gs.orderBoat.Other = economy.Manifest{}
 			}
@@ -234,8 +235,53 @@ func (gs *GameState) boatQuote(p *town.Town) string {
 		_, cost := gs.buyBoatLoad(&market, load)
 		return fmt.Sprintf("Bring back %s for about %d gold.", describeLoad(load), cost)
 	}
-	net, _ := gs.debt.split(gs.sellBoatLoad(&market, load))
+	gross := 0
+	for i, n := range load {
+		if n > 0 {
+			gross += sloopSale(&market, gs.economyCfg, economy.Good(i), n)
+		}
+	}
+	net, _ := gs.debt.split(gross)
 	return fmt.Sprintf("Sell %s and bring back about %d gold.", describeLoad(load), min(net, gs.goldRoom()))
+}
+
+// The return follows the outward route in reverse, ending at the
+// boat's starting tile. Round only after counting both legs and loading.
+func (gs *GameState) crossingForecast(p *prizeShip, port *town.Town) string {
+	o := gs.orderBoat
+	if o.Route == nil {
+		return "Another ship blocks the crossing. Wait for her to pass."
+	}
+	boat := *p
+	ticks := 0.
+	if n := len(o.Route); n > 0 {
+		if !o.Buy {
+			boat.Cargo = o.load()
+		}
+		ticks = gs.prizePassageTicks(&boat, o.Route)
+		boat.Cargo = economy.Manifest{}
+		if o.Buy {
+			boat.Cargo = o.load()
+		}
+		ticks += gs.prizePassageTicks(&boat, o.Route[:n-1]) + gs.prizePassageTicks(&boat, []common.Coordinates{p.Position})
+	}
+	if port.Harbour.Quay != town.Developed {
+		ticks += float64(handlingTicks(o.load().Total()))
+	}
+	if ticks == 0 {
+		return "She’s already alongside the quay. We can trade at once."
+	}
+	days := economy.Days(int(math.Ceil(ticks)))
+	note := fmt.Sprintf("We’ll be exposed at anchor for about %s.", economy.CountDays(days))
+	if port.Harbour.Quay != town.Developed {
+		note += " The crew must load by hand."
+	}
+	if due, wages := gs.payday(); due <= gs.clock.CurrentTick()+int(math.Ceil(ticks)) {
+		note += fmt.Sprintf(" We owe the crew %d gold on %s.", wages, dueDate(due))
+	} else {
+		note += " Prices may change."
+	}
+	return note
 }
 
 func freightRect(j int) image.Rectangle {
@@ -283,21 +329,26 @@ func (gs *GameState) offshoreScreen() overlayScreen {
 	if o.Buy {
 		verb = "buy"
 	}
-	note := "Prices can change. Other ships can reach you at anchor."
-	if port.Harbour.Quay != town.Developed {
-		note = "Without a cargo quay, each lot of five takes a quarter day to handle. You’re exposed at anchor."
-	}
+	note := gs.crossingForecast(p, port)
+	less := "Less (←)"
 	send := fmt.Sprintf("Send %s to %s %s (Enter)", p.Name, verb, loadName(o.load()))
 	mix := "Mix cargo (L)"
 	if o.Mix {
 		mix = "Keep one kind (L)"
+		if o.Other.Total() == 0 {
+			s.subtitle = "Choose more goods in the same row. Changing rows starts a new order."
+		}
 		if o.Other.Total() > 0 {
 			send = "Send " + p.Name + " ashore (Enter)"
 		}
-		note = "Choose goods in the same row to combine them. Changing rows starts a new order."
+		if o.Units == 1 && o.Other.Total() > 0 {
+			less = "Drop (←)"
+		}
 	}
 	if limit == 0 {
 		send = "Choose another cargo"
+	} else if o.Route == nil {
+		send = "Passage blocked"
 	}
 	fill := p.watch() - p.Hands
 	s.place(overlayRow{kind: rowSection, text: gs.boatQuote(port), subtext: note, buttons: []overlayAction{
@@ -305,12 +356,12 @@ func (gs *GameState) offshoreScreen() overlayScreen {
 		{label: "Add (↑)", do: func() { gs.crewBoat(1) }, disabled: gs.moveHandsReason(p, 1) != ""},
 		{label: "Fill watch (W)", do: gs.fillBoatWatch, disabled: fill <= 0 || gs.moveHandsReason(p, fill) != ""},
 		{label: "Change ship (Tab)", do: gs.nextBoat, disabled: len(gs.boats()) < 2},
-		{label: "Less (←)", do: func() { gs.adjustLoad(-1) }, disabled: o.Units <= 1},
+		{label: less, do: func() { gs.adjustLoad(-1) }, disabled: o.Units <= 1 && o.Other.Total() == 0},
 		{label: "More (→)", do: func() { gs.adjustLoad(1) }, disabled: o.Units >= limit},
 		{label: "Max (A)", do: gs.fullBoatLoad, disabled: o.Units >= limit},
 		{label: "Buy or sell (B)", do: gs.boatTrade},
 		{label: mix, do: gs.mixBoatCargo, style: btnInfo},
-		{label: send, style: btnPrimary, do: gs.launchBoat, disabled: o.Units > limit},
+		{label: send, style: btnPrimary, do: gs.launchBoat, disabled: o.Units > limit || o.Route == nil},
 		back,
 	}}, image.Rect(38, 343, 142, 386), image.Rect(147, 343, 238, 386), image.Rect(243, 343, 384, 386), image.Rect(489, 361, 700, 405),
 		image.Rect(42, 643, 131, 689), image.Rect(137, 643, 230, 689), image.Rect(236, 643, 322, 689), image.Rect(328, 643, 477, 689), image.Rect(483, 643, 657, 689), image.Rect(671, 638, 1091, 694), image.Rect(1104, 638, 1237, 694))
@@ -382,7 +433,7 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 	}
 	drawTextFace(dst, space, 43, 306, gfx.FaceHeading(), colorText)
 	port := gs.offshorePort()
-	drawTextFace(dst, "Choose cargo", 43, 446, gfx.FaceTitle(), menuGold)
+	drawTextFace(dst, "Unit prices", 43, 446, gfx.FaceTitle(), menuGold)
 	drawTextFace(dst, "Buy ashore", 43, 502, gfx.FaceTitle(), colorText)
 	drawTextFace(dst, "Sell cargo", 43, 545, gfx.FaceTitle(), colorText)
 	for j, g := range economy.AllGoods {
@@ -409,14 +460,23 @@ func (gs *GameState) drawAnchorage(dst *ebiten.Image, s overlayScreen) {
 			if n == 0 {
 				ink = colorTextMuted
 			}
+			price := port.Market().SellPrice(g, gs.economyCfg)
+			if side == 0 {
+				price = port.Market().BuyPrice(g)
+			}
 			label := fmt.Sprintf("%d aboard", n)
 			if side == 0 {
 				label = fmt.Sprintf("%d in port", n)
 			}
-			if o.Mix && (packed || g == o.Good && o.Buy == (side == 0)) {
+			if packed || g == o.Good && o.Buy == (side == 0) && gs.boatLimit() > 0 {
 				label = fmt.Sprintf("%d of %d", o.load()[g], n)
 			}
-			drawTextCentered(dst, label, x+63, box.Min.Y+10, gfx.FaceHeading(), ink)
+			if side == 0 && n == 0 {
+				drawTextCentered(dst, "Sold out", x+63, box.Min.Y+10, gfx.FaceHeading(), ink)
+				continue
+			}
+			drawTextCentered(dst, label, x+63, box.Min.Y+1, gfx.FaceHeading(), ink)
+			drawTextCentered(dst, fmt.Sprintf("%dg each", price), x+63, box.Min.Y+20, gfx.FaceBody(), menuGold)
 		}
 	}
 	tradeLines(dst, r.text, 43, 588, 705, 23, gfx.FaceTitle(), menuGold)
@@ -444,16 +504,25 @@ func (gs *GameState) boatStores() string {
 func (gs *GameState) shoreNews() string {
 	p := gs.offshorePort()
 	i, o := p.Industry(), gs.orderBoat
+	if gs.boatLimit() == 0 {
+		return gs.portTrade(p)
+	}
 	due := monthStart(gs.month() + 1).DayMonth()
 	switch {
-	case !o.Buy && o.Good == i.Demand:
+	case !o.Buy && o.load()[i.Demand] > 0:
 		if n := p.StillNeeded(); n > 0 {
-			return fmt.Sprintf("%s needs %d more %s before %s. Steady deliveries pay for the warehouse and boatyard.", p.GetName(), n, i.Demand, due)
+			if o.load()[i.Demand] >= n {
+				return fmt.Sprintf("%s needs %d more %s for the warehouse. Land this load before %s to cover it.", p.GetName(), n, i.Demand, due)
+			}
+			return fmt.Sprintf("%s needs %d more %s before %s. This load brings %d.", p.GetName(), n, i.Demand, due, o.load()[i.Demand])
 		}
 		return fmt.Sprintf("%s already has this month’s %s. You can still sell more.", p.GetName(), i.Demand)
-	case o.Buy && o.Good == i.Product:
+	case o.Buy && o.load()[i.Product] > 0:
 		if n := p.StillToLoad(); n > 0 {
-			return fmt.Sprintf("Ship %d more %s before %s to help the dockhands at %s keep the cargo quay busy.", n, i.Product, due, p.GetName())
+			if o.load()[i.Product] >= n {
+				return fmt.Sprintf("Load the %s before %s and the dockhands at %s will have shipped enough for this month.", i.Product, due, p.GetName())
+			}
+			return fmt.Sprintf("The quay at %s needs to ship %d more %s before %s. This load takes %d.", p.GetName(), n, i.Product, due, o.load()[i.Product])
 		}
 		return fmt.Sprintf("The dockhands at %s have shipped enough %s for this month.", p.GetName(), i.Product)
 	case o.Good == p.Freight().Product || o.Good == p.Freight().Demand:
