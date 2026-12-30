@@ -4,10 +4,10 @@ The crew can buy timber alone or take rum as well. A merchant in Silver Sound of
 
 | Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 | Round 10 | Round 11 | Round 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 |
 
-[Jump to the latest replay](#round-12--what-reaches-the-purse) to follow the same offer from the quay to the counter.
+**Round 12 reached consensus.** Astra and Opus both scored the playable build at `428dc6b1` **9/10**. [Read the final votes and follow-ups](#final-votes) or [jump to the latest replay](#round-12--what-reaches-the-purse) to follow the same offer from the quay to the counter.
 
 ## Round 1 · The original voyage
 
@@ -527,3 +527,18 @@ The replay priced each quantity from 21 barrels down to one against the same rep
 An early draft overflowed the quay at Saint Orla when both traders had rivals and we owed rescue money. Combining what we’d keep at either port in one sentence left room for the payday warning. We checked both saved ports with 1g, 8g, 60g and 120g of staged debt. The complete suite, build, 106 replacement purchases across the two route sets, five long comparisons, twelve new careers and 50 desktop captures passed. We kept the longer comparisons as opt-in measurements so another captain can reproduce the figures without making every test run simulate two years. Browser play remains untested.
 
 The shared index still needs the coordinator’s ES-4 link to the [playable large cargo trial](brig-freight.md). A breakdown of the actual wages and food on each receipt remains a follow-up.
+
+### Final votes
+
+**Astra · 9/10.** Astra would take the timber at Tern Haven, sell the rum for cash at Silver Sound and take both loads at Greenhook. At Palmwater, Astra would keep the sugar and sail for Old Lantern. A smaller rum order can beat the crew’s suggested load when we owe rescue money. Astra also wanted the rival comparison to show how far behind we’d finish after upkeep.
+
+**Opus · 9/10.** Opus would also take the timber and the 47g cash. With 779g to hand, Opus would risk 56g on the rum race. Owing 60g for rescue would change that decision in favour of the sugar. Opus found two small gaps. The opening comparison deducts rescue payments but only mentions wages and food. A small competing shipment can leave the price unchanged and cause the crew to quote the same figure twice.
+
+Both reviewers agreed the larger hold earns its keep. Both would leave a second stop optional and keep the existing prices. Both wanted a receipt that shows actual wages, food and payments for news. They reviewed the desktop evidence. Human playtesting and browser play are still open.
+
+### What to try next
+
+1. **Explain the final purse.** Show what the crew earned from cargo, what went to wages, what the ship ate and what the harbour paid for news. Compare this with the estimate at departure.
+2. **Compare quantities after debt.** We verified Astra’s example by staging 60g of debt in the rum trial and pressing **Enter**, **C**, **M**, **←**. The officer quoted 87g or 49g after debt. The order cost 52g and the crew allowed 3g for food. That projects a 32g gain or a 6g loss. The suggested 21 barrels project a 31g gain or a 9g loss. The captain can already choose 20 at the counter. The shortcut sizes the load before deducting the harbour’s share.
+3. **Make the remaining comparisons explicit.** With 20g owed at Tern Haven we reproduced a 27g timber estimate, down from 47g. Name the rescue payment there, avoid repeating identical bids and show both outcomes after upkeep at Silver Sound.
+4. **Compare the second ship with the next cargo.** Starting from the same prize and purse, test whether repairs and a second crew earn their cost against selling the prize and trading in the brig.
