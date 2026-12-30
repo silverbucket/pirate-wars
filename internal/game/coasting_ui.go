@@ -31,24 +31,37 @@ func (gs *GameState) rivalBid(l coastalLot) (int, bool) {
 	return l.Bid, false
 }
 
+// At the quay and at the counter, compare what reaches the purse.
+func (gs *GameState) freightRisk(l coastalLot, debt rescueDebt) (word string, loss int, race bool) {
+	paid, _ := debt.split(l.Bid)
+	bid, race := gs.rivalBid(l)
+	keep, _ := debt.split(bid)
+	if paid < l.Bid {
+		word = fmt.Sprintf(" After debt we’d keep %dg", paid)
+		if race {
+			word += fmt.Sprintf(" or %dg if rivals land first", keep)
+		}
+		word += "."
+	} else if race {
+		word = fmt.Sprintf(" If rivals land first, the bid may be %dg.", bid)
+	}
+	return word, paid - keep, race
+}
+
 func (gs *GameState) replacementWord(q freightChoice) (string, string, bool) {
 	l := q.direct
 	age := strings.ToLower(gs.newsSpan(npc.Report{Tick: l.Seen}))
-	word := fmt.Sprintf(" We can buy %s for %dg. %s bid %dg %s.", l.cargo(), l.Cost, gs.towns.GetByID(l.Port).GetName(), l.Bid, age)
+	word := fmt.Sprintf(" %dg buys %s. %s bid %dg %s.", l.Cost, l.cargo(), gs.towns.GetByID(l.Port).GetName(), l.Bid, age)
 	earn := fmt.Sprintf("earn %dg", q.shortNet)
-	bid, race := gs.rivalBid(l)
-	if race {
-		word += fmt.Sprintf(" If rivals land first, we may get %dg.", bid)
-		// With rescue debt, the harbour's share can change on either sale.
-		if gs.debt.Owed == 0 && bid < l.Bid {
-			if low := q.shortNet - (l.Bid - bid); low < 0 {
-				earn += fmt.Sprintf(" or lose %dg", -low)
-			} else {
-				earn += fmt.Sprintf(" or just %dg", low)
-			}
+	risk, loss, race := gs.freightRisk(l, q.debt)
+	if loss > 0 {
+		if low := q.shortNet - loss; low < 0 {
+			earn += fmt.Sprintf(" or lose %dg", -low)
+		} else {
+			earn += fmt.Sprintf(" or %dg", low)
 		}
 	}
-	return word, earn, race
+	return word + risk, earn, race
 }
 
 func (gs *GameState) paydayRisk(q freightChoice) string {
@@ -154,14 +167,19 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	direct, race := gs.rivalBid(offer.direct)
 	lastBid, otherRace := gs.rivalBid(b)
 	if race || otherRace {
-		firstBid, _ := gs.rivalBid(a)
-		s.title = "Rivals are already under way"
-		s.story += fmt.Sprintf(" If they land first, bids could drop %dg for %s alone or %dg for both.", offer.direct.Bid-direct, a.Good, a.Bid+b.Bid-firstBid-lastBid)
+		if !race {
+			s.title = fmt.Sprintf("A rival is carrying %s", b.Good)
+			s.story += fmt.Sprintf(" If they land first, the %s may fetch %dg instead of %dg.", b.Good, lastBid, b.Bid)
+		} else {
+			firstBid, _ := gs.rivalBid(a)
+			s.title = "Rivals are already under way"
+			s.story += fmt.Sprintf(" If they land first, bids could drop %dg for %s alone or %dg for both.", offer.direct.Bid-direct, a.Good, a.Bid+b.Bid-firstBid-lastBid)
+		}
 		if !checkFood {
 			s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Either order sets sail.", hold.Used(), hold.Capacity()) + gs.departureWarning()
 		}
 	}
-	if checkFood || race || otherRace {
+	if checkFood || race || otherRace && offer.preferBoth() {
 		s.orders[0].style, s.orders[1].style = btnGhost, btnGhost
 	}
 }
@@ -193,20 +211,22 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		expected, _ := gs.debt.split(l.Bid)
 		local := gs.lotPayment(l)
 		s.story = fmt.Sprintf("%s, %s bid %dg for our %s.", age, port, l.Bid, l.Good)
-		rival, race := gs.rivalBid(l)
-		if race {
-			if rival > 0 {
-				s.story += fmt.Sprintf(" If rivals land first, we may get %dg.", rival)
-			} else {
-				s.story += " A rival carries the same cargo."
-			}
-		}
 		cash := fmt.Sprintf("Sell here · %dg (C)", local)
 		if local == 0 && gs.debt.Owed > 0 {
 			cash = "Pay rescue debt (C)"
-			s.story += " Our rescue debt takes the whole local bid."
+			s.story = fmt.Sprintf("%s, %s bid %dg. After rescue debt we’d keep %dg there and nothing here.", age, port, l.Bid, expected)
+		} else if gs.debt.Owed > 0 {
+			s.story = fmt.Sprintf("%s, %s bid %dg. After rescue debt we’d keep %dg there or %dg here.", age, port, l.Bid, expected, local)
 		} else {
 			s.story += fmt.Sprintf(" We can take %dg here.", local)
+		}
+		rival, race := gs.rivalBid(l)
+		if race {
+			if keep, _ := gs.debt.split(rival); rival > 0 && keep < expected {
+				s.story += fmt.Sprintf(" If rivals land first, we may keep %dg there.", keep)
+			} else {
+				s.story += fmt.Sprintf(" A rival has %s too.", l.Good)
+			}
 		}
 		p := gs.estimatePassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
 		obstacle := gs.coastalObstacle(l, p.Valid)

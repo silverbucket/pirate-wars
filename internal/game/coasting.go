@@ -60,6 +60,7 @@ func (gs *GameState) coastalLots(b buyerReport, sold [economy.GoodCount]bool) []
 
 type freightChoice struct {
 	coastingRun
+	debt              rescueDebt // Balance after any local sale in the preview.
 	direct            coastalLot
 	short, long       passageEstimate
 	shortNet, longNet int
@@ -89,7 +90,7 @@ func (gs *GameState) coastingOffer() freightChoice {
 	if gs.coasting.FirstSold {
 		sold[gs.coasting.Last.Good] = true // Preview of the local cash sale.
 	}
-	var best freightChoice
+	best := freightChoice{debt: gs.debt}
 	var path []common.Coordinates
 	var first []coastalLot
 	near := slices.Clone(gs.buyers)
