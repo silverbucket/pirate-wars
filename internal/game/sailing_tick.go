@@ -146,6 +146,15 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 
 // resolvePlayerMovement accumulates speed and steps the player one cell when due.
 func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
+	if m.boatAway() {
+		m.takeHelm()
+		m.player.SetSail(sailing.SailFurled)
+		m.player.SetLastSpeed(0)
+		return
+	}
+	if m.brigInShoals(m.player.GetPos()) && m.player.GetSail() == sailing.SailFull {
+		m.player.SetSail(sailing.SailHalf)
+	}
 	speed := m.sailingSpeed()
 	m.helm.Rudder = 0
 	m.player.SetLastSpeed(speed)
@@ -169,6 +178,15 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 	m.helm.ErrorX, m.helm.ErrorY = 0, 0
 	target := common.Coordinates{X: from.X + delta.X, Y: from.Y + delta.Y}
 
+	if m.needsChannel() && !m.world.DeepApproach(target) {
+		m.stopCourse("Your ship needs deeper water. Stay clear of the shoals.")
+		return
+	}
+	if m.brigInShoals(target) && m.player.GetSail() == sailing.SailFull {
+		m.player.SetSail(sailing.SailHalf)
+		m.setNotice("The crew takes in sail to cross the shoals.")
+		return
+	}
 	if occupantID, bumped := occupancy.OccupantAt(target, m.player.GetID()); bumped && !m.squeezePast(occupantID, occupancy) && !m.passConsort(occupantID, occupancy) {
 		// Coming alongside offers a hail on the action bar rather than forcing a
 		// modal open. Movement is accumulator-driven, so the player cannot stop
@@ -330,6 +348,10 @@ func (m *GameState) cycleHail(step int) {
 
 // setPlayerSail jumps straight to a sail state, for the 1/2/3 presets.
 func setPlayerSail(m *GameState, sail sailing.SailSetting) {
+	if m.boatAway() {
+		m.setNotice("Wait for the trading boat to return.")
+		return
+	}
 	m.takeHelm()
 	m.slowDown()
 	m.player.SetSail(sail)

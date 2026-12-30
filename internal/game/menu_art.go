@@ -158,7 +158,7 @@ func (gs *GameState) backdrop() (string, int) {
 			return "inn", theme
 		case dockPageMerchant:
 			return "market", theme
-		case dockPageShipwright, dockPageHome, dockPageBrig:
+		case dockPageShipwright, dockPageWorks, dockPageHome, dockPageBrig:
 			return "yard", theme
 		case dockPageStores:
 			return "stores", theme
@@ -334,6 +334,9 @@ func (gs *GameState) menuButtons() []button {
 	}
 	_, km := gs.commandContext()
 	x := panel.Min.X + overlayPadding
+	if gs.trading() {
+		x = (1280-overlayWidth)/2 + overlayPadding
+	}
 	if gs.scenicPage() {
 		x = 32
 	}

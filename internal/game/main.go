@@ -81,6 +81,9 @@ type GameState struct {
 	hideout        hideout
 	fleet          tradeSloop
 	prizes         []*prizeShip
+	crossing       *shoreRun
+	roads          map[common.Coordinates]*town.Town
+	orderBoat      boatOrder
 	flagName       string // Yours, once you command a ship you took.
 	ships          shipsView
 	home           homePort
@@ -193,6 +196,11 @@ type GameState struct {
 	focusPointer      image.Point
 	confirmDelivery   int
 	merchantSel       int
+	merchantDelivery  bool
+	tradeReceipt      string
+	workSite          int
+	hullOrder         *ship.HullID // An unsigned order at the selected yard.
+	worksBack         dockPage
 	merchantQty       int
 	tavernVisited     bool
 	room              tavernRoom
@@ -248,6 +256,17 @@ func voyageOn(logger *zap.SugaredLogger, seed uint64, sea common.Sea, chart *uin
 	id := gs.shipIDs.Next()
 	gs.player = player.Create(gs.world, gs.towns, gs.wind.Facing, id)
 	gs.startingBerth = gs.player.GetPos()
+	// Each nation with access to the open sea starts with a naval berth.
+	// Commercial traffic can build more, and an unused berth can close.
+	established := map[string]bool{}
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		port := &ports[i]
+		if port.Deep() && !established[port.GetFlag()] {
+			port.Harbour.DeepQuay = town.Developed
+			established[port.GetFlag()] = true
+		}
+	}
 	gs.npcs = npc.Init(gs.towns, gs.world, logger, gs.economyCfg, rand.New(gs.traderSource), &gs.shipIDs)
 	gs.news = npc.OpenNews(gs.towns, 0)
 	gs.launchPirates()
@@ -564,6 +583,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawLine(viewport)
 	gs.drawAssault(viewport, motion.Time)
 	gs.drawLighthouses(viewport)
+	gs.drawDevelopedQuays(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawChests(viewport, image.Rectangle{})
 	gs.drawBeachMark(viewport, image.Rectangle{})
@@ -595,6 +615,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 			if gs.assaultUnderway() {
 				gs.drawAssaultOrders(viewport)
 			}
+			gs.drawOffshore(viewport)
 			gs.drawSightings(viewport)
 			gs.drawLineShips(viewport, pirateBoards)
 		}
@@ -610,7 +631,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawActionBar(screen)
 
 	if harbourPort != nil {
-		drawHarbour(screen, harbourPort.GetName())
+		drawHarbour(screen, gs.harbourName(harbourPort))
 	}
 	gs.drawNotice(screen)
 	if debugOverlayVisible {
@@ -658,24 +679,17 @@ func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town
 		if len(positions) == 0 {
 			continue
 		}
-		minX, maxX, minY := positions[0].X, positions[0].X, positions[0].Y
+		minX, maxX, minY, maxY := positions[0].X, positions[0].X, positions[0].Y, positions[0].Y
 		for _, p := range positions[1:] {
-			if p.X < minX {
-				minX = p.X
-			}
-			if p.X > maxX {
-				maxX = p.X
-			}
-			if p.Y < minY {
-				minY = p.Y
-			}
+			minX, maxX = min(minX, p.X), max(maxX, p.X)
+			minY, maxY = min(minY, p.Y), max(maxY, p.Y)
 		}
 		cx := int(math.Round((float64(minX+maxX)/2.0+0.5)*cell - camX))
 		topY := int(math.Round(float64(minY)*cell - camY))
 		if cx < 44 || cx > viewportRect.Dx()-44 || topY < 28 || topY > actionBarRect.Min.Y-24 {
 			continue
 		}
-		name := t.GetName()
+		name := gs.harbourName(&t)
 		if gs.siege.Port != "" && t.GetID() == gs.siege.Port {
 			gs.drawFortLabel(screen, cx, topY, name, t.GetFlag())
 			continue
@@ -684,7 +698,10 @@ func (gs *GameState) drawViewportPortLabels(screen *ebiten.Image, skipPort *town
 		w := tw + 18
 		h := th + 8
 		r := image.Rect(cx-w/2, topY-h-8, cx+w/2, topY-8)
-		if r.Min.Y < 8 {
+		if t.Alongside(gs.player.GetPos()) && gs.player.GetPos().Y < minY {
+			y := int(float64(maxY+1)*cell-camY) + 8
+			r = image.Rect(cx-w/2, y, cx+w/2, y+h)
+		} else if r.Min.Y < 8 {
 			r = image.Rect(cx-w/2, topY+int(cell)+8, cx+w/2, topY+int(cell)+8+h)
 		}
 		drawDropShadow(screen, r, 6)

@@ -90,8 +90,14 @@ func (gs *GameState) flagAtReceipt(port string, tick int) string {
 
 // Buying back a delivery cancels its credit. A surplus sale alone
 // cannot earn a commendation once the garrison has enough.
-func (gs *GameState) siegeTrade(good economy.Good, sold int) {
-	if good == economy.GoodPowder && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port {
+func (gs *GameState) siegeTrade(port string, good economy.Good, sold int) {
+	if good == economy.GoodPowder && gs.siegePending() && port == gs.siege.Port {
+		// The captain confirms before selling or dispatching a boat. Only
+		// an actual delivery binds us, even if the tide delayed the boat.
+		if sold > 0 && gs.siege.Assault.Active && gs.siege.Assault.Side == "" {
+			gs.siege.Assault.Side = "French"
+			gs.changeStanding("English", -reliefStanding)
+		}
 		gs.siege.Supplied += sold
 	}
 }

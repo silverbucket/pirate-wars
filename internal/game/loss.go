@@ -128,6 +128,13 @@ func (gs *GameState) finishRescue() {
 		gs.debt.Owed = min(120, gs.debt.Owed+60)
 	}
 
+	if gs.boatAway() {
+		// With the flagship gone, the trading boat stays in port with
+		// whatever she was carrying when the captain went overboard.
+		p := gs.prizeByID(gs.crossing.Boat)
+		p.Order, p.Route, p.Progress, p.Waited = berthed, nil, 0, 0
+		gs.crossing = nil
+	}
 	gs.moorConsorts(port.GetID())
 	if f := &gs.fleet; f.following() {
 		f.Position, f.ReturnPort = gs.player.GetPos(), port.GetID()

@@ -44,6 +44,9 @@ const (
 	sailingTime routeMetric = iota
 	waterSteps
 	unreservedSteps
+	flagshipSteps
+	channelSteps
+	clearChannelSteps
 )
 
 func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
@@ -51,14 +54,14 @@ func (gs *GameState) portRoute(portID string, avoid bool) []common.Coordinates {
 }
 
 func (gs *GameState) shortPortRoute(portID string, avoid bool) []common.Coordinates {
-	return gs.routeToPort(gs.player.GetPos(), portID, avoid, waterSteps)
+	return gs.routeToPort(gs.player.GetPos(), portID, avoid, flagshipSteps)
 }
 
-// Both routes end at a dockable berth. Traffic is a snapshot, so the helm
+// Flagships can stop at an offshore anchorage or a berth. Traffic is a snapshot, so the helm
 // checks each step again before committing.
 func (gs *GameState) routeToPort(start common.Coordinates, portID string, avoid bool, metric routeMetric) []common.Coordinates {
 	port := gs.towns.GetByID(portID)
-	if port == nil {
+	if port == nil || (metric == channelSteps || metric == clearChannelSteps) && !hasDeepQuay(port) {
 		return nil
 	}
 	if gs.towns.AdjacentTown(start, gs.world) == port {
@@ -74,6 +77,18 @@ func (gs *GameState) routeToPort(start common.Coordinates, portID string, avoid 
 				berths[p] = true
 			}
 		}
+	}
+	if gs.needsChannel() && (metric == sailingTime || metric == flagshipSteps) && !hasDeepQuay(port) {
+		clear(berths)
+		radius := 0
+		for at, p := range gs.anchorages() {
+			if p == port {
+				berths[at] = true
+				dx, dy := at.X-port.GetPos().X, at.Y-port.GetPos().Y
+				radius = max(radius, dx, -dx, dy, -dy)
+			}
+		}
+		return gs.findPassage(start, port.GetPos(), radius, berths, avoid, image.Rect(0, 0, common.WorldRows, common.WorldCols), metric)
 	}
 	// A town extends one cell from its centre, and a berth one more.
 	return gs.findPassage(start, port.GetPos(), 2, berths, avoid, image.Rect(0, 0, common.WorldRows, common.WorldCols), metric)
@@ -97,7 +112,8 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 		}
 	}
 
-	if metric != unreservedSteps {
+	deep := metric == channelSteps || metric == clearChannelSteps || (metric == sailingTime || metric == flagshipSteps) && gs.needsChannel()
+	if metric != unreservedSteps && metric != clearChannelSteps {
 		ships := gs.npcs.GetList()
 		for i := range ships {
 			if !gs.squeezes(&ships[i]) {
@@ -181,7 +197,7 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 				continue
 			}
 			k := key(p)
-			if best[k] < 0 || !gs.world.IsPassableByBoat(p) {
+			if best[k] < 0 || !gs.world.IsPassableByBoat(p) || deep && !gs.world.DeepApproach(p) {
 				continue
 			}
 			sail := sailing.SailFull

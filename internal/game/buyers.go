@@ -203,10 +203,11 @@ func (gs *GameState) saleValue(m economy.TownMarket, hold economy.CargoHold, g e
 // Ships that called in the meantime are anyone's guess.
 func (gs *GameState) drifted(r buyerReport) economy.TownMarket {
 	port := *gs.towns.GetByID(r.id)
+	port.Harbour.Facilities = r.word.Current(port.Deep())
 	*port.Market() = r.market
 	month := func(tick int) int { return (tick + economy.TicksPerMonth) / economy.TicksPerMonth }
 	for range month(gs.clock.CurrentTick()) - month(r.word.Tick) {
-		port.AdvanceMarket(gs.economyCfg)
+		port.AdvanceMarket(gs.economyCfg, gs.campaignOrder(&port))
 	}
 	return *port.Market()
 }
@@ -351,7 +352,7 @@ func (gs *GameState) newsDetail(r buyerReport) []overlayRow {
 	if missing := economy.GoodCount - len(r.word.Goods()); missing > 0 {
 		rows = append(rows, overlayRow{kind: rowSpacer, height: missing*(goodsHeight+overlayRowGap) - overlayRowGap})
 	}
-	note := "Prices can fall as you sell. The total accounts for that."
+	note := gs.tradeReport(port, r.word.Current(port.Deep()))
 	if tip, ok := gs.freightTip(r); ok && tip.bid > tip.cost {
 		if rival := r.incoming[tip.good]; rival.amount > 0 {
 			note = fmt.Sprintf("A rival is carrying %s of %s. If they arrive first, you could sell for %dg per crate.", crates(rival.amount), strings.ToLower(tip.good.Label()), tip.rivalBid)

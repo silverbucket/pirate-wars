@@ -33,6 +33,9 @@ type Town struct {
 	HeatMap     HeatMap
 	market      economy.TownMarket
 	freight     Industry
+	Harbour     Harbour
+	deep        bool
+	quaySite    common.Coordinates
 	blink       bool
 	alternate   bool
 }
@@ -166,6 +169,7 @@ func (ts *Towns) CreateTown(c common.Coordinates, world *world.MapView, cfg econ
 	low, _ := cfg.StockRange(industry.Demand)
 	town.market.SetStock(industry.Product, high, cfg)
 	town.market.SetStock(industry.Demand, low, cfg)
+	town.Harbour.Opening, town.Harbour.ExportOpening = low, high
 	world.SetPositionType(c, common.TerrainTypeTown)
 	town.HeatMap.SetCost(c, 0)
 
@@ -250,8 +254,41 @@ func Init(world *world.MapView, logger *zap.SugaredLogger, cfg economy.Config, r
 		ts.list[i].name = names[index]
 		ts.list[i].seedFreight(i, cfg)
 	}
+	// Only a berth connected to the main sea can support a deep quay.
+	for i := range ts.list {
+		t := &ts.list[i]
+		t.quaySite = t.GetPos()
+	survey:
+		for _, tile := range t.pos {
+			for _, d := range common.Directions {
+				at := common.AddDirection(tile, d)
+				if world.DeepApproach(at) && ts.AdjacentTown(at, world) == t {
+					t.deep, t.quaySite = true, tile
+					break survey
+				}
+			}
+		}
+	}
 	ts.logger.Info(fmt.Sprintf("Created %v towns", len(ts.list)))
 	return &ts
+}
+
+func (t *Town) Deep() bool { return t.deep }
+
+// Waterfront puts the crane on land bordering the navigable channel.
+// Leave room for stores on another tile wherever possible.
+func (t *Town) Waterfront() (quay, stores common.Coordinates) {
+	quay, stores = t.GetPos(), t.GetPos()
+	if t.deep {
+		quay = t.quaySite
+	}
+	for _, at := range t.pos {
+		if at != quay {
+			stores = at
+			break
+		}
+	}
+	return quay, stores
 }
 
 // Clone copies ports whose markets and highlights can change. Quays and heat maps

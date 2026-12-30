@@ -28,7 +28,7 @@ func (gs *GameState) hullLabel() string {
 
 // shoalAt is shallow water that would wear this hull at full sail.
 func (gs *GameState) shoalAt(at common.Coordinates) bool {
-	return gs.world.GetPositionType(at) == common.TerrainTypeShallowWater && gs.flagship.Fittings.Special != ship.CopperSheathing
+	return gs.world.GetPositionType(at) == common.TerrainTypeShallowWater && (gs.flagship.Fittings.Special != ship.CopperSheathing || gs.brigInShoals(at))
 }
 
 // Only actual movement at full sail across a shallow cell wears the hull.
@@ -64,6 +64,11 @@ func (gs *GameState) repairRow() overlayRow {
 	r := overlayRow{kind: rowCallout, icon: hammerIcon, text: gs.hullLabel(), subtext: "Full sail in shallow water damages the hull. Half sail (2) is safe.", accentColor: colorGood}
 	if gs.flagship.Fittings.Special == ship.CopperSheathing {
 		r.subtext = "Copper sheathing keeps the shoals from wearing it at sea."
+	}
+	if gs.needsChannel() {
+		r.subtext = "Stay in open water. You need a deepwater quay to dock."
+	} else if gs.flagship.Hull == ship.Brig {
+		r.subtext = "The crew takes in sail to cross shallows at half speed."
 	}
 	if gs.flagship.Repairs() > 0 {
 		cost := gs.repairCost()

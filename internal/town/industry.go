@@ -24,17 +24,34 @@ func (t *Town) Industry() Industry {
 	}
 }
 
+// Only ports already buying powder supply a garrison.
+func (t *Town) Demand(campaign bool) int {
+	if campaign && t.Industry().Demand == economy.GoodPowder {
+		return turnover + 7
+	}
+	return turnover
+}
+
 // MonthlyChange reports actual units, including a partial month's output
 // near capacity. A delivery above the local production cap stays in port.
 func (t *Town) MonthlyChange(cfg economy.Config) (made, used int) {
-	industry := t.Industry()
-	_, capacity := cfg.StockRange(industry.Product)
-	return min(turnover, max(0, capacity-t.market.Stock(industry.Product))), min(turnover, t.market.Stock(industry.Demand))
+	return t.monthlyChange(cfg, false)
 }
 
-func (t *Town) AdvanceMarket(cfg economy.Config) {
+func (t *Town) monthlyChange(cfg economy.Config, campaign bool) (made, used int) {
 	industry := t.Industry()
-	made, used := t.MonthlyChange(cfg)
+	_, capacity := cfg.StockRange(industry.Product)
+	if t.Harbour.Warehouse == Developed {
+		capacity += ExtraStorage
+	}
+	return min(turnover, max(0, capacity-t.market.Stock(industry.Product))), min(t.Demand(campaign), t.market.Stock(industry.Demand))
+}
+
+// AdvanceMarket applies the same draw to live markets and reported stock.
+// Forecasts without treaty information assume ordinary demand.
+func (t *Town) AdvanceMarket(cfg economy.Config, campaign bool) {
+	industry := t.Industry()
+	made, used := t.monthlyChange(cfg, campaign)
 	t.market.AddStock(industry.Product, made)
 	t.market.RemoveStock(industry.Demand, used)
 	t.advanceFreight(cfg)
@@ -43,6 +60,6 @@ func (t *Town) AdvanceMarket(cfg economy.Config) {
 
 func (ts *Towns) AdvanceMarkets(cfg economy.Config) {
 	for i := range ts.list {
-		ts.list[i].AdvanceMarket(cfg)
+		ts.list[i].AdvanceMarket(cfg, false)
 	}
 }

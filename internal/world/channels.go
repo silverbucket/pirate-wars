@@ -114,3 +114,39 @@ func (back *channelSearch) connect(world *MapView, sea []common.Coordinates) {
 		}
 	}
 }
+
+// DeepApproach reports whether a deep-draught hull can reach this cell
+// from the main body of open water without crossing a shoal. An isolated
+// patch of blue behind a sandbar is no use to a visiting frigate.
+func (world *MapView) DeepApproach(at common.Coordinates) bool {
+	if !world.InOcean(at) {
+		return false
+	}
+	if world.approach == nil {
+		var seen [common.WorldRows][common.WorldCols]bool
+		for x := range seen {
+			for y := range seen[x] {
+				p := common.Coordinates{X: x, Y: y}
+				seen[x][y] = !world.InOcean(p) || world.GetPositionType(p) == common.TerrainTypeShallowWater
+			}
+		}
+		var water, largest []common.Coordinates
+		for x := range seen {
+			for y := range seen[x] {
+				if seen[x][y] {
+					continue
+				}
+				first := len(water)
+				water = world.floodWater(water, common.Coordinates{X: x, Y: y}, &seen)
+				if len(water)-first > len(largest) {
+					largest = water[first:]
+				}
+			}
+		}
+		world.approach = new([common.WorldRows][common.WorldCols]bool)
+		for _, p := range largest {
+			world.approach[p.X][p.Y] = true
+		}
+	}
+	return world.approach[at.X][at.Y]
+}

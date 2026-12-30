@@ -20,7 +20,7 @@ GOMAXPROCS=2 GOFLAGS=-p=2 go run . -trial docs/plan/evidence/hunt.sav
 
 With a spyglass, examining a laden trader shows the manifest and a passage estimate in current wind. The route follows the port’s cost field. Traffic, crew action and changes of wind can delay arrival. Known sales use the last observed market and account for falling prices as a batch sells. A private parcel shows its bid at the destination.
 
-The specific chase, dated fort dispatch and honour rules belong to the staged siege. The merchant, pirate and captain each draw from real cargo. Their claims survive a reload. One toll leaves Crane free to chase the remaining powder. A demand before or after defending Lark voids her endorsement until the end of that voyage. The market still draws 14 powder on 1 April. Its opening stock of 17 leaves three before any deliveries. At dawn on 12 April the garrison assesses the actual market before new arrivals.
+The specific chase, dated fort dispatch and honour rules belong to the staged siege. The merchant, pirate and captain each draw from real cargo. Their claims survive a reload. One toll leaves Crane free to chase the remaining powder. A demand before or after defending Lark voids her endorsement until the end of that voyage. On 1 April the wartime market draws 21 crates of powder from the opening stock of 24. That leaves three before any deliveries. At dawn on 12 April the garrison assesses the actual market before new arrivals.
 
 ## Repeat the proof
 

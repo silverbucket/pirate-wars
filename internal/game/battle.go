@@ -476,6 +476,9 @@ func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
 			for x := at.X - 4; x <= at.X+4; x++ {
 				p := common.Coordinates{X: x, Y: y}
 				d := math.Hypot(float64(x-at.X), float64(y-at.Y))
+				if id == gs.player.GetID() && gs.needsChannel() && !gs.world.DeepApproach(p) {
+					continue
+				}
 				if d < near && common.Inbounds(p) && gs.world.IsPassableByBoat(p) && gs.world.InOcean(p) && !taken.IsOccupied(p, id) {
 					best, near = p, d
 				}
@@ -487,7 +490,10 @@ func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
 	}
 	defer gs.callSloop()
 	facing := func(deg float64) common.Facing { return common.Facing(int(math.Round(deg/45)) % 8) }
-	gs.player.SetPos(place(gs.player.GetID(), gs.player.GetPos(), you.Position))
+	// An anchored flagship keeps her rendezvous with the trading boat.
+	if !gs.boatAway() {
+		gs.player.SetPos(place(gs.player.GetID(), gs.player.GetPos(), you.Position))
+	}
 	gs.player.SetHeading(facing(you.Heading))
 	gs.helm, gs.alongsideNpcID, gs.lastHailedNpcID = manualHelm{}, "", ""
 	foe.SetPos(place(foe.GetID(), foe.GetPos(), them.Position))
