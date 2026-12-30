@@ -72,6 +72,8 @@ func (gs *GameState) audienceDate() string {
 	return gs.warStatus(flag)
 }
 
+const localWatchHeight = 111
+
 func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	o := audienceOrigin()
 	x, y := o.X+505, o.Y
@@ -96,7 +98,9 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())
-		if f != nil && f.Roll != "" && f.Roll != gs.dockTown.GetID() && top-at >= 78 {
+		if patrolFlag(gs.buttons[0]) != "" {
+			gs.drawLocalWatch(dst, x, top-localWatchHeight)
+		} else if f != nil && f.Roll != "" && f.Roll != gs.dockTown.GetID() && top-at >= 78 {
 			port := gs.towns.GetByID(f.Roll)
 			who := collectors[factionIndex(port.GetFlag())]
 			r := image.Rect(x, top-76, x+62, top-14)
@@ -131,6 +135,20 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	drawDivider(dst, x, x+707, y+649, colorBrassDim)
 }
 
+func (gs *GameState) drawLocalWatch(dst *ebiten.Image, x, y int) {
+	p := gs.dockTown
+	drawDivider(dst, x, x+707, y, colorBrassDim)
+	drawFlagCloth(dst, image.Pt(x+10, y+31), factionIndex(p.GetFlag()), 4)
+	drawTextFace(dst, "The "+p.GetFlag()+" watch at "+p.GetName(), x+88, y+14, menuLabel, menuGold)
+	status := "If pirates chase you here, the watch won’t send help."
+	if gs.portProtects(p, gs.player.GetID()) {
+		status = fmt.Sprintf("A patrol can help you here. Steer towards it so it can get within %d tiles of you or the pirate.", coverRange)
+	}
+	for i, line := range wrapTextPixels(status, 619, gfx.FaceBody()) {
+		drawTextFace(dst, line, x+88, y+48+19*i, gfx.FaceBody(), colorText)
+	}
+}
+
 func (gs *GameState) drawAudienceReply(dst *ebiten.Image, b button) {
 	r := b.rect
 	var bg, edge, title, detail color.Color = nrgba(9, 53, 52, 224), colorBrass, menuGold, colorText
@@ -144,7 +162,11 @@ func (gs *GameState) drawAudienceReply(dst *ebiten.Image, b button) {
 	fillRect(dst, r, bg)
 	strokeRect(dst, r, edge)
 	x, mid := r.Min.X+81, r.Min.Y+r.Dy()/2
-	b.icon.draw(dst, r.Min.X+12, mid-27, 54)
+	if flag := patrolFlag(b); flag != "" {
+		drawFlagCloth(dst, image.Pt(r.Min.X+17, mid-17), factionIndex(flag), 3)
+	} else {
+		b.icon.draw(dst, r.Min.X+12, mid-27, 54)
+	}
 	lines := wrapTextPixels(b.hint, r.Max.X-x-20, gfx.FaceBody())
 	y := mid - 16 - 9*len(lines)
 	drawTextFace(dst, b.displayLabel, x, y, menuLabel, title)

@@ -147,18 +147,6 @@ func (gs *GameState) accountSpeech(f *front) audienceSpeech {
 		title = "Your sworn account"
 		words = fmt.Sprintf("I’ve sent the %s admiral your signed receipt. He’ll use it to argue that his crews should be allowed to search other ships off %s, just as they searched yours.", a.side(), port)
 	}
-	advice := "The truce begins on " + when + ". " + f.patrolAdvice(a.side())
+	advice := "The truce begins on " + when + ". " + gs.patrolAdvice(a.side())
 	return audienceSpeech{title, words, advice, scrollIcon}
-}
-
-// A treaty promises help near the signatory's ports. The local watch can
-// still turn the captain away, so show the current harbour separately.
-func (f front) patrolAdvice(flag string) string {
-	if f.Mediated || f.Proof && f.Relief {
-		return fmt.Sprintf("Both navies can send help if pirates chase you. Keep both ships within %d tiles of a port on either side.", treatyLimit)
-	}
-	if !f.backed(flag) {
-		flag = rivalFlag(flag)
-	}
-	return fmt.Sprintf("Head for a %s port if pirates give chase. The watch can send help once both ships are within %d tiles of the port.", flag, treatyLimit)
 }

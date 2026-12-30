@@ -106,6 +106,20 @@ func witnessOffice(t *testing.T) *GameState {
 	return g
 }
 
+func waitForWitnessTalks(t *testing.T, g *GameState) {
+	t.Helper()
+	press(g, "3")
+	for i := 0; i < 6*economy.TicksPerDay && g.month() < 14; i++ {
+		if g.paused {
+			press(g, "Space")
+		}
+		g.processTick()
+	}
+	if g.month() != 14 {
+		t.Fatal(g.activeNotice())
+	}
+}
+
 func TestMerchantWitnessChoice(t *testing.T) {
 	for _, order := range []string{"send", "sign", "both", "reverse", "decline"} {
 		g := witnessOffice(t)
@@ -135,16 +149,7 @@ func TestMerchantWitnessChoice(t *testing.T) {
 		checkAudienceFit(t, g)
 		press(g, "Escape", "Escape")
 		reloadBlockade(t, g)
-		press(g, "3")
-		for i := 0; i < 6*economy.TicksPerDay && g.month() < 14; i++ {
-			if g.paused {
-				press(g, "Space")
-			}
-			g.processTick()
-		}
-		if g.month() != 14 {
-			t.Fatal(g.activeNotice())
-		}
+		waitForWitnessTalks(t, g)
 		f := g.diplomacy.Passage
 		joint := order == "both" || order == "reverse"
 		if f.Truce != (order != "decline") || g.truceCover("Spanish") != (order == "send" || joint) || g.truceCover("Dutch") != (order == "sign" || joint) || f.Witness.Port != "" || f.Receipt.Port != "" {

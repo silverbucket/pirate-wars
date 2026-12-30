@@ -81,8 +81,12 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 	t.Helper()
 	s := gs.audienceSpeech()
 	end := audienceOrigin().Y + 129 + 26*len(wrapTextPixels("“"+s.words+"”", 707, gfx.FaceStory())) + 12 + 23*len(wrapTextPixels(s.advice, 707, gfx.FaceTitle()))
-	if end > gs.buttons[0].rect.Min.Y {
-		t.Fatalf("instructions reach %d, first reply starts at %d", end, gs.buttons[0].rect.Min.Y)
+	limit := gs.buttons[0].rect.Min.Y
+	if patrolFlag(gs.buttons[0]) != "" {
+		limit -= localWatchHeight
+	}
+	if end > limit {
+		t.Fatalf("instructions reach %d, next section starts at %d", end, limit)
 	}
 	for i, b := range gs.buttons {
 		for _, other := range gs.buttons[:i] {

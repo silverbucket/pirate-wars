@@ -91,7 +91,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		if a := f.Exhibit; a.Port != "" && !f.Mediated {
 			port := gs.towns.GetByID(a.Port).GetName()
 			if a.Master != "" {
-				s.words = fmt.Sprintf("The governors read %s’s account of the crossing at %s. They’ve signed a truce. The blockade is over, and the next supply ship won’t have to run the guns.", a.Master, port)
+				s.words = fmt.Sprintf("The governors read %s’s account of the crossing at %s. They’ve signed a truce. The blockade is over, and the next supply ship won’t have to run the guns.", firstName(a.Master), port)
 			} else if f.Proof && f.Relief {
 				s.words = fmt.Sprintf("The governors heard both sides of the dispute at %s. They’ve signed a truce, and each admiral has orders to look out for your ship.", port)
 			} else if a.Seized {
@@ -101,7 +101,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 			}
 		}
 		if f.backed(flag) || f.backed(war.Rival) {
-			s.advice = f.patrolAdvice(flag) + " A demand for cargo during the truce adds 10 infamy if a port hears about it."
+			s.advice = gs.patrolAdvice(flag) + " If a port hears you demanded cargo during the truce, you gain 10 infamy."
 		}
 		if war.Declaration != 0 {
 			s.title = "The fleets assemble"
@@ -127,7 +127,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	}
 	if f.Proof || f.Relief {
 		words := "The governors have seen your evidence, Captain. They’ll sign a truce on " + when + ". " + f.settlement(flag)
-		return audienceSpeech{"A case for peace", words, f.patrolAdvice(flag) + " " + resume, scrollIcon}
+		return audienceSpeech{"A case for peace", words, gs.patrolAdvice(flag) + " " + resume, scrollIcon}
 	}
 	if gs.commission == flag {
 		target := "a " + war.Rival + " merchant ship"
@@ -313,12 +313,17 @@ func (gs *GameState) audienceButtons() []button {
 		replies = gs.settlementReplies()
 	} else if f := gs.diplomacy.front(flag); gs.witnessOffer(f) {
 		replies = gs.witnessReplies(f)
+	} else if len(replies) == 0 && !gs.visitingSpanishCourt() {
+		replies = gs.patrolReplies()
 	}
 	step := 103
 	if len(replies) == 4 {
 		step = 84
 	}
 	top := 332 + max(0, 3-len(replies))*36
+	if len(replies) > 0 && patrolFlag(replies[0]) != "" {
+		top = 438
+	}
 	if len(replies) == 4 {
 		top = 301
 	}
