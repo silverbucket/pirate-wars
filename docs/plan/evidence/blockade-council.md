@@ -366,11 +366,11 @@ In the first replay the orders panel clipped the trail and the brig’s label co
 
 The three reviewers independently read the code, tests and native desktop captures. These votes concern the southern approach. They did not play the trial live.
 
-| Reviewer | Round 1 |
-| --- | --- |
-| GPT-6.3 Astra · First play | 8/10 |
-| Claude Opus 5.6 · Visual feedback | 8/10 |
-| Claude Opus 5.6 · Tactics | 7/10 |
+| Reviewer | Round 1 | Round 2 |
+| --- | --- | --- |
+| GPT-6.3 Astra · First play | 8/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 8/10 | 8/10 |
+| Claude Opus 5.6 · Tactics | 7/10 | 8/10 |
 
 ### Merchant round 1
 
@@ -411,3 +411,39 @@ After a wide escape the brig and Cordelia keep their colours and names even at t
 | ![Port Indigo receives 13 crates after a clean escape.](blockade/merchant-2/delivered.webp) | ![Cordelia unloads all 13 crates after the captain yields.](blockade/merchant-2/unloaded.webp) |
 
 The desktop replay captured 17 frames of this approach. The focused run passed 40 tests. The build and full suite passed with 995 top-level passes and 12 skips. The keyboard and pointer replays check the orders and the cargo exchange. A first-time captain still needs to try the encounter without instructions.
+
+- **First play, 9/10.** All three outcomes made sense. The reviewer wanted the 13 crates visible during the decision and noticed that the Dutch were still sailing home when the report said they had returned.
+- **Visual feedback, 8/10.** The gold trail pointed straight into the brig. The actual berth lay two tiles west. A selected Furl also looked like a second Resume button.
+- **Tactics, 8/10.** After a short wait the helm still recommended full sail. Replaying that order showed the brig could start and abandon the chase in the same tick.
+
+### Merchant round 3
+
+Compare [the previous turn](blockade/merchant-2/decision.webp) with the new one. The hollow gold trail now ends in a large ring at a free berth. Cordelia’s cargo stays beside her name while you compare the cost of yielding your own three crates.
+
+| The brig starts the chase | The sloop turns to 231° |
+| --- | --- |
+| ![The gold trail ends at an empty berth west of the guard.](blockade/merchant-3/decision.webp) | ![The green exit and the gold berth are visible together.](blockade/merchant-3/turn.webp) |
+| You select Furl at the turn. | The brig takes your cargo home. |
+| ![Furl is selected in teal. Resume is the orange button.](blockade/merchant-3/offer.webp) | ![The Dutch are still returning while Cordelia sails on.](blockade/merchant-3/passage.webp) |
+
+#### Change your mind after holding back
+
+In `make play-flank`, press **3**, then **Space**. Wait until Cordelia moves one tile west, about 2.5 seconds, then press **1**. On the old build, the chase was already over when the game paused. In this run the sloop and merchant cross together and the brig waits for your order.
+
+| Cordelia heads west | Full sail brings you to the buoys |
+| --- | --- |
+| ![The sloop is still furled when the merchant moves west.](blockade/merchant-3/west.webp) | ![The game pauses for the captain even though Cordelia has already entered the perimeter.](blockade/merchant-3/late.webp) |
+| You turn toward the green ring. | The brig follows and the crossing opens. |
+| ![The late turn still offers a way out at 231 degrees.](blockade/merchant-3/late-turn.webp) | ![The green perimeter shows the brig has left its station.](blockade/merchant-3/late-gap.webp) |
+| The brig breaks off. You can furl here. | A headwind slows Cordelia. |
+| ![The helm offers a chance to stay in sight of the quay.](blockade/merchant-3/late-clear.webp) | ![The captain waits at ordinary speed and can watch both ships.](blockade/merchant-3/late-wait.webp) |
+| The guard returns as Cordelia reaches the quay. | Port Indigo receives the crates one tick later. |
+| ![Cordelia still has 13 crates aboard as the brig closes in.](blockade/merchant-3/late-quay.webp) | ![The delivery report confirms 13 crates landed even though the guard is back.](blockade/merchant-3/late-landed.webp) |
+
+The brig now looks for an exit in the next two moves, the same moves the blue arrows show. Looking four moves ahead let the sloop drift through on its starting course. The original pointer replay caught that mistake. Holding that course still costs Cordelia her cargo. The delayed rescue above reaches the quay at tick 46 and unloads at tick 47, counting from the start of the trial.
+
+#### What changed in the wider sea
+
+The third round includes the new ammunition display and harbour depth labels from the main branch. The first combined run exposed a change in the five-year warehouse recovery test. On chart 42, Windward never built the warehouse that had previously closed in month 36 and reopened in month 42.
+
+I replayed charts 42, 43, 3, 10, 1 and 2 for five years on the main branch at `9bb5f591` and with the new merchant routes. Both runs produced 20 reopenings across those six charts. The ports and dates varied. On chart 2, both runs produced the same five reopenings, starting at Rum Harbour in month 36. The [recovery test](../../../internal/game/living_ports_test.go) now uses that chart with the original five-year limit and assertions. No warehouse rules changed.
