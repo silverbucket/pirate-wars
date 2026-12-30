@@ -1,8 +1,8 @@
 # Who gets through the blockade?
 
-[Follow the new merchant council](#merchant-council)
+**The [merchant council](#merchant-council) reached three votes of 9/10 in round 4.** [Compare the final orders and outcomes](#merchant-round-4) or run `make play-flank` to try the southern approach.
 
-**All three reviewers voted 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**The original crossing reached three votes of 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. Human playtesting is still due.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -366,11 +366,11 @@ In the first replay the orders panel clipped the trail and the brig’s label co
 
 The three reviewers independently read the code, tests and native desktop captures. These votes concern the southern approach. They did not play the trial live.
 
-| Reviewer | Round 1 | Round 2 | Round 3 |
-| --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 8/10 | 9/10 | 9/10 |
-| Claude Opus 5.6 · Visual feedback | 8/10 | 8/10 | 8/10 |
-| Claude Opus 5.6 · Tactics | 7/10 | 8/10 | 8/10 |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra · First play | 8/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 8/10 | 8/10 | 8/10 | 9/10 |
+| Claude Opus 5.6 · Tactics | 7/10 | 8/10 | 8/10 | 9/10 |
 
 ### Merchant round 1
 
@@ -481,3 +481,15 @@ In the southern trial, press **Space** at the turn without steering. The brig tu
 | ![The loss report explains why the Dutch took the cargo.](blockade/merchant-4/flank-straight-lost.webp) | ![The delivery report credits your diversion and explains that the guard is back.](blockade/merchant-4/flank-late-landed.webp) |
 
 The desktop replay captured 65 scenes across the three trials. A separate replay saved and restored the late rescue one tick before unloading. The report still credited the captain. An offer with seven rounds in an open crate showed seven remaining. Yielding cloth gave no ammunition warning.
+
+#### Final votes
+
+All three reviewers scored the same build, `6164a518`. Each inspected 27 southern approach frames and three related surrender screens.
+
+- **First play, 9/10.** The ships and orders were easy to identify. Reversing the offer kept all 108 rounds and restored the steering forecast.
+- **Visual feedback, 9/10.** The selected order stands out. The warning at the quay matches the pursuit arrow. The delivery report credits the captain and the red perimeter shows the patrol has returned.
+- **Tactics, 9/10.** The wide turn saves this shipment and keeps your ammunition. Yielding buys passage for later ships at the cost of your rounds. Holding back and sailing straight fail for visibly different reasons.
+
+The build passed. The focused run passed 42 tests, including ten blockade patrol tests. The full suite recorded 1,041 passes and 13 skips. The browser-only save test was outside this desktop run.
+
+For the first human playtest, give the captain the helm without naming a heading. Watch whether they expect the pause, find a green exit and understand why the brig turned back if they stayed inside. Ask what the next merchant faces after each success.
