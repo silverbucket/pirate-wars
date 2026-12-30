@@ -6,7 +6,7 @@ You start small, trade and raid to grow a ship and crew, make friends and enemie
 
 ## Read in this order
 
-1. **[Foundation](00-foundation.md)**: the vision, the owner's decisions, default answers, shared numbers and who owns what. It wins over every other file.
+1. **[Foundation](00-foundation.md)** includes [Play the captain](00-foundation.md#play-the-captain), the owner's decisions, default answers, shared numbers and who owns what. It wins over every other file.
 2. **This page**: the build order, what to do next and how clashes were settled.
 3. **The document for the step you're building.**
 
