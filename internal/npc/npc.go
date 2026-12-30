@@ -54,6 +54,7 @@ type Npc struct {
 type PortCall struct {
 	Ship, Port string
 	Unloaded   int
+	Good       economy.Good
 }
 
 type Npcs struct {
@@ -270,7 +271,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			preferred, limit := freightTerms(econCfg, ns.rng)
 			if port := towns.GetByID(targetTown.GetID()); port != nil {
 				npc.tellNews(news, port.GetID())
-				unloaded := npc.traderAmount
+				unloaded, good := npc.traderAmount, npc.traderGood
 				next := ns.roam(npc, port, towns, news[port.GetID()], econCfg, preferred, limit, world.IsPassableByBoat)
 				if next != nil {
 					npc.agenda = Agenda{tradeRoute: []town.Town{*next, *port}}
@@ -278,7 +279,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 					npc.agenda.tradeTarget ^= 1
 				}
 				npc.hearNews(news, port, tick)
-				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID(), Unloaded: unloaded})
+				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID(), Unloaded: unloaded, Good: good})
 			}
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			ns.logger.Infof("[%v] trader bound for %v", npc.GetID(), targetTown.GetID())

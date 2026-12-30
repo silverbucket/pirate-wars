@@ -383,11 +383,23 @@ func TestLineWaitsForHelm(t *testing.T) {
 		// time, whereas carrying the prize home ends this blockade.
 		if drewOff {
 			press(gs, "3", "Space")
-			for range start + 43 - gs.clock.CurrentTick() {
+			stock := p.Market().Stock(g)
+			for range start + 45 - gs.clock.CurrentTick() {
 				gs.processTick()
+				if gs.paused {
+					break
+				}
 			}
-			if gs.onStation(p) != (order != "spare sails") || order == "spare sails" && gs.linePort() != nil {
-				t.Fatalf("%s: unexpected patrol after delivery", order)
+			next := gs.npcs.GetByID(gs.navy.Line.Follow)
+			if gs.lineReport != nextCarrierReport || next == nil || firstName(next.GetName()) != "Zimoslav" {
+				t.Fatalf("%s: missing second carrier: %s", order, gs.heldNotice)
+			}
+			if order == "spare sails" {
+				if gs.linePort() != nil || p.Market().Stock(g) != stock+2 {
+					t.Fatal("the second shipment did not reach the open port")
+				}
+			} else if to, ok := next.DestinationTown(); !gs.onStation(p) || !ok || to.GetID() == p.GetID() || next.TraderAmount() != 2 || p.Market().Stock(g) != stock {
+				t.Fatalf("%s: the second merchant did not divert with the cargo", order)
 			}
 		}
 	}

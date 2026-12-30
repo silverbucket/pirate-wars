@@ -34,12 +34,13 @@ type lineOrders struct {
 	Cleared       bool
 	Carried, Sold int
 	Rewarded      bool
-	DrewOff       bool `json:",omitempty"`
-	Yielded       bool `json:",omitempty"`
-	TurnedBack    bool `json:",omitempty"`
-	HookOrder     bool `json:",omitempty"`
-	Hooked        bool `json:",omitempty"`
-	Torn          int  `json:",omitempty"`
+	DrewOff       bool   `json:",omitempty"`
+	Yielded       bool   `json:",omitempty"`
+	TurnedBack    bool   `json:",omitempty"`
+	HookOrder     bool   `json:",omitempty"`
+	Hooked        bool   `json:",omitempty"`
+	Torn          int    `json:",omitempty"`
+	Follow        string `json:",omitempty"`
 }
 
 func (gs *GameState) landImports(port string, units int) {
@@ -157,6 +158,7 @@ func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
 	return p != nil && p.GetFlag() == rivalFlag(home.GetFlag()) && s.Escort == "" && s.Drove == "" &&
 		l.Month > 0 && l.Month <= gs.month() && lineFlag(l.Month) == home.GetFlag() && l.Good == p.Industry().Demand &&
 		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
+		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
 		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
 		l.Carried >= 0 && l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot) &&
 		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
@@ -195,8 +197,9 @@ func (gs *GameState) divertCarriers() {
 		if l.Runner == "" {
 			l.Runner, l.Leg = n.GetID(), n.Shipment()
 		}
-		if l.Runner != n.GetID() || l.Leg != n.Shipment() {
-			n.Divert(gs.towns, gs.economyCfg, gs.world.InOcean)
+		if (l.Runner != n.GetID() || l.Leg != n.Shipment()) && n.Divert(gs.towns, gs.economyCfg, gs.world.InOcean) {
+			to, _ := n.DestinationTown()
+			gs.nextCarrier(n.GetID(), n.TraderAmount(), to.GetName())
 		}
 	}
 }
@@ -223,11 +226,33 @@ func (gs *GameState) waitForGap() {
 	}
 }
 
+// Report one later shipment near the captain. Its destination changes
+// at diversion, but only an actual exchange counts as a delivery.
+func (gs *GameState) nextCarrier(id string, crates int, divertedTo string) {
+	l := &gs.navy.Line
+	first, next := gs.npcs.GetByID(l.Runner), gs.npcs.GetByID(id)
+	if l.Follow != "" || first == nil || next == nil || first.Shipment() != l.Leg+1 || id == l.Runner ||
+		gs.month() != l.Month || gs.months.remaining > 0 || gs.rangeTo(next) > hullRange || !gs.openWater(gs.player.GetPos(), next.GetPos()) {
+		return
+	}
+	l.Follow = id
+	port := gs.towns.GetByID(l.Port).GetName()
+	msg := fmt.Sprintf("You sent the brig home. %s just unloaded %d more crates of %s at %s.", firstName(next.GetName()), crates, l.Good, port)
+	if divertedTo != "" {
+		msg = fmt.Sprintf("The brig is back on watch. %s turned away from %s with %d crates of %s and is bound for %s.", firstName(next.GetName()), port, crates, l.Good, divertedTo)
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+	gs.interrupt(Stop{line: nextCarrierReport, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+}
+
 func (gs *GameState) recordPortCall(call npc.PortCall) {
 	gs.landImports(call.Port, call.Unloaded)
 	p := gs.linePort()
 	if gs.navy != nil && gs.navy.Line.Yielded {
 		p = gs.towns.GetByID(gs.navy.Line.Port)
+		if call.Port == gs.navy.Line.Port && call.Good == gs.navy.Line.Good && call.Unloaded > 0 {
+			gs.nextCarrier(call.Ship, call.Unloaded, "")
+		}
 	}
 	if p == nil || call.Unloaded == 0 || call.Port != p.GetID() || call.Ship != gs.navy.Line.Runner || gs.months.remaining > 0 || tilesApart(gs.player.GetPos(), p.GetPos()) > sailRange {
 		return

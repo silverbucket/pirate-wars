@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 5 is complete. Round 6 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 6 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
-| Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
-| --- | --- | --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | 9/10 |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | 9/10 |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | 8/10 |
+| Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 | 9/10 | Pending |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 | 8/10 | Pending |
 
 ## Before the council
 
@@ -230,11 +230,11 @@ The previous replay ended at the quay. Sailing on revealed why surrendering thre
 
 | The opening plan | The brig turns toward the sloop |
 | --- | --- |
-| ![One crossing or an end to the patrol](wp-8-runner.webp) | ![The inside course now warns of a search or a reversal](wp-8-turn.webp) |
+| ![One crossing or an end to the patrol](blockade/round-5/runner.webp) | ![The inside course now warns of a search or a reversal](blockade/round-5/turn.webp) |
 
 | Outrun the brig | End its patrol early |
 | --- | --- |
-| ![The wide course buys time for Cordelia](wp-8-wide.webp) | ![Furling at the turn offers three crates for a clear channel](wp-8-offer.webp) |
+| ![The wide course buys time for Cordelia](blockade/round-5/wide.webp) | ![Furling at the turn offers three crates for a clear channel](blockade/round-5/offer.webp) |
 
 ### Change course during the chase
 
@@ -242,8 +242,8 @@ These first two frames are at the same tick, two ticks after resuming at the tur
 
 | Stay on 253° | Swing to 217° |
 | --- | --- |
-| ![The first order still leads to the hooks](wp-8-before-swing.webp) | ![The forecast changes while time runs](wp-8-swing.webp) |
-| ![The brig closes on the original heading](wp-8-gap.webp) | ![The new heading saves the shipment without surrender or damage](wp-8-swing-landed.webp) |
+| ![The first order still leads to the hooks](blockade/round-5/before-swing.webp) | ![The forecast changes while time runs](blockade/round-5/swing.webp) |
+| ![The brig closes on the original heading](blockade/round-5/gap.webp) | ![The new heading saves the shipment without surrender or damage](blockade/round-5/swing-landed.webp) |
 
 **Timing matters.** A separate sweep tried 32 corrections at each of six moments after resuming on 253°. Three corrections in the first tick and one in the second saved both cargoes and the sails. Waiting longer missed the chance in these runs. You can pause while steering. There is no countdown at the first decision.
 
@@ -251,20 +251,20 @@ The 231° course from round 4 now keeps its forecast and the identity of the shi
 
 | The clean chase | The delivery |
 | --- | --- |
-| ![The brig is pursuing but the green projection stays visible](wp-8-opening.webp) | ![The delivery report warns the gap is temporary](wp-8-clear.webp) |
+| ![The brig is pursuing but the green projection stays visible](blockade/round-5/opening.webp) | ![The delivery report warns the gap is temporary](blockade/round-5/clear.webp) |
 
 ### Keep your cargo or clear the channel
 
 | Cut free | Give up three crates |
 | --- | --- |
-| ![Cutting loose lets the brig go back on watch](wp-8-cut.webp) | ![Yielding sends the brig home with its prize](wp-8-give.webp) |
-| ![Cordelia delivers thirteen, the sloop keeps three and loses speed](wp-8-landed.webp) | ![Cordelia delivers thirteen, the sloop loses three and the blockade ends](wp-8-spared.webp) |
+| ![Cutting loose lets the brig go back on watch](blockade/round-5/cut.webp) | ![Yielding sends the brig home with its prize](blockade/round-5/give.webp) |
+| ![Cordelia delivers thirteen, the sloop keeps three and loses speed](blockade/round-5/landed.webp) | ![Cordelia delivers thirteen, the sloop loses three and the blockade ends](blockade/round-5/spared.webp) |
 
 After both deliveries the captain furled sail and waited. The two captures below show **the same day and tick**. The first brig guards the approach again. The second is still visible, but has orders to take the cargo home. The red perimeter and inspection area have disappeared. A future patrol can receive fresh orders.
 
 | 24 April · The brig is back on watch | 24 April · The channel is open |
 | --- | --- |
-| ![After cutting loose the sloop still faces a search on return](wp-8-back.webp) | ![After surrender the brig is homeward bound and cannot stop another cargo](wp-8-withdrawn.webp) |
+| ![After cutting loose the sloop still faces a search on return](blockade/round-5/back.webp) | ![After surrender the brig is homeward bound and cannot stop another cargo](blockade/round-5/withdrawn.webp) |
 
 The pointer test now follows both decisions and the wide escape through tick 426. It checks which patrol is actually on station after unloading. It also checks that the clean escape keeps its forecast. The separate Santa Luz lure test covers opening a channel during an inspection without another runner. [Play the two trials](wp-8-patrol.md).
 
@@ -273,3 +273,43 @@ The pointer test now follows both decisions and the wide escape through tick 426
 - **First play, 9/10.** Recovery is real but unforgiving. Santa Luz explains that surrender opens the channel only after you give up your cargo.
 - **Visual feedback, 9/10.** The forecast stays visible and the false alarm is gone. The advice to widen the turn persists after the last successful correction in the replay.
 - **Tactics, 8/10.** The open channel lasts until the next patrol. Show what happens to an actual merchant arriving after Cordelia. The amber advice also needs to reflect the short recovery window.
+
+## Round 6 · The next ship
+
+**Zimoslav carries two crates of ammunition.** He is a second trader in the Port Indigo trial. The trial save sets his starting position and destination so he arrives after Cordelia. The cargo was already aboard. The ordinary trade simulation handles the voyage, choice of another buyer and exchange at the quay. The captain can see the effect of the earlier decision on 24 April, before the patrol’s orders expire on 1 May.
+
+| What you do | Your sloop keeps | What happens to Zimoslav | Total from the two traders |
+| --- | --- | --- | --- |
+| Outrun the brig | Three crates and full sails | He diverts to Windward | 13 crates |
+| Cut loose | Three crates and 60% sails | He diverts to Windward | 13 crates |
+| Yield to the hooks | Full sails and no cargo | He lands two more crates | 15 crates |
+
+### Before and after contact
+
+| The first turn | The moment to prepare for contact |
+| --- | --- |
+| ![The captain can still make a wider turn](wp-8-preview.webp) | ![Beyond the buoys the panel prepares you for the hooks](wp-8-pursuit.webp) |
+
+At 253° the advice changes on tick five as the sloop leaves the perimeter. The amber ring stays on the water. Steering still works. The warning no longer assumes another turn will save the rigging.
+
+| Keep the cargo | End the patrol |
+| --- | --- |
+| ![The rigging will cost two gold to repair](wp-8-cut.webp) | ![Yielding leaves the channel clear for the next ship](wp-8-give.webp) |
+| ![Cordelia delivers and the brig can return](wp-8-landed.webp) | ![Cordelia delivers while the brig takes your cargo home](wp-8-spared.webp) |
+
+### On 24 April
+
+| The patrol resumes | The patrol ends |
+| --- | --- |
+| ![The red perimeter returns around the guarded harbour](wp-8-back.webp) | ![The homeward brig has given up its watch](wp-8-withdrawn.webp) |
+| ![Zimoslav leaves with two crates for Windward](wp-8-diverted.webp) | ![Zimoslav lands his two crates at Port Indigo](wp-8-second.webp) |
+
+The two reports follow actual events. The first names the alternate buyer when the trader changes destination. The second appears only after the exchange. The replay verifies that the diverted ship has both crates and the local stock stays unchanged. After surrender it verifies a two-crate gain at the port. No standing is granted for another captain’s trade.
+
+### At Santa Luz
+
+| Reconsider surrender | Complete the surrender |
+| --- | --- |
+| ![Furling now explains why surrender opens the channel before the decision](wp-8-confirm.webp) | ![The Dutch take the six crates when the captain resumes](wp-8-yield.webp) |
+
+[Play both trials and follow the second shipment](wp-8-patrol.md)

@@ -45,6 +45,7 @@ const (
 	lineSearch
 	runnerLanded
 	runnerCaught
+	nextCarrierReport
 	lineArrival
 	lineLoss
 )
@@ -120,6 +121,11 @@ func (gs *GameState) lineBrief() helmBrief {
 				return helmBrief{"Blockade lifted", report, shipIcon, colorGood}
 			}
 			return helmBrief{"Relief reached " + p.GetName(), report, shipIcon, colorGood}
+		case nextCarrierReport:
+			if l.Yielded {
+				return helmBrief{"Another ship got through", report, shipIcon, colorGood}
+			}
+			return helmBrief{"A merchant turned away", report, shipIcon, colorWarn}
 		case runnerCaught:
 			return helmBrief{"The brig took the cargo", report, anchorIcon, colorDanger}
 		case lineLoss:
@@ -145,7 +151,7 @@ func (gs *GameState) lineBrief() helmBrief {
 	}
 	if l.Inspection > 0 {
 		if furled {
-			return helmBrief{"Sails furled", fmt.Sprintf("The brig will take %d crates when you resume. Set full sail (1) to try to escape.", min(cargo, ship.Brig.Specs().Hold)), anchorIcon, colorWarn}
+			return helmBrief{"Sails furled", fmt.Sprintf("Resume to give up %d crates and send the brig home. The channel will open. Set full sail (1) to try to escape.", min(cargo, ship.Brig.Specs().Hold)), anchorIcon, colorWarn}
 		}
 		title, body, ink := "The brig is alongside", "Steer out of the red square. Furl to surrender.", color.Color(colorDanger)
 		if gs.breaksContact() {
@@ -194,6 +200,9 @@ func (gs *GameState) lineBrief() helmBrief {
 					return helmBrief{"A race to the buoys", fmt.Sprintf("At half sail, %s may reach the buoys before you clear them. Set full sail (1) to draw the brig out.", name), sailIcon, colorWarn}
 				}
 				if gs.hookRisk() {
+					if tilesApart(gs.player.GetPos(), p.GetPos()) > lineRadius {
+						return helmBrief{"Brace for the hooks", "The brig can catch you on this course. If it does, cut loose and lose speed or yield your cargo to end the patrol.", anchorIcon, colorWarn}
+					}
 					return helmBrief{"In reach of the hooks", fmt.Sprintf("The brig can hook you or turn back for %s. Hold the turn button or use the arrow keys to find a wider course.", name), anchorIcon, colorWarn}
 				}
 				return helmBrief{"Room to escape", fmt.Sprintf("You can outrun the brig and give %s a gap for %d crates. The brig can return to stop the next ship.", name, r.TraderAmount()), wheelIcon, colorGood}
@@ -355,7 +364,7 @@ func (gs *GameState) lineButtons() []button {
 		y += 44
 	} else {
 		switch gs.lineReport {
-		case lineArrival, lineLoss, runnerLanded, runnerCaught:
+		case lineArrival, lineLoss, runnerLanded, runnerCaught, nextCarrierReport:
 		default:
 			add("Left", "A", left+70, btnInfo)
 			add("Right", "D", left+76, btnInfo)
@@ -425,6 +434,8 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 	r := gs.visibleRunner()
 	if gs.paused && (gs.lineReport == runnerLanded || gs.lineReport == runnerCaught) {
 		r = gs.npcs.GetByID(l.Runner)
+	} else if gs.paused && gs.lineReport == nextCarrierReport {
+		r = gs.npcs.GetByID(l.Follow)
 	}
 	if l.Hooked {
 		vector.StrokeLine(dst, float32(guard.X), float32(guard.Y), float32(you.X), float32(you.Y), 6, menuInk, true)
@@ -474,8 +485,11 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 	taken = drawLineLabel(dst, taken, you, "You · "+gs.flagship.Specs().Name, wheelIcon, colorHeadingNeedle, 1)
 	if r != nil {
 		title := fmt.Sprintf("%s · %d crates", firstName(r.GetName()), r.TraderAmount())
-		if gs.lineReport == runnerLanded {
+		if gs.lineReport == runnerLanded || gs.lineReport == nextCarrierReport && l.Yielded {
 			title = firstName(r.GetName()) + " · Delivered"
+		}
+		if gs.lineReport == nextCarrierReport && !l.Yielded {
+			title = firstName(r.GetName()) + " · Diverted"
 		}
 		if gs.lineReport == runnerCaught {
 			title = firstName(r.GetName()) + " · Cargo lost"
@@ -496,7 +510,7 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 		if gs.brigPursuing() {
 			role = "In pursuit"
 		}
-		if r != nil && !l.Inbound && gs.onStation(gs.linePort()) {
+		if r != nil && gs.lineReport != nextCarrierReport && !l.Inbound && gs.onStation(gs.linePort()) {
 			role = "After " + firstName(r.GetName())
 		}
 		if l.Hooked {
