@@ -94,8 +94,7 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 	}
 	s.loads = r
 	if l.Port != gs.dockTown.GetID() {
-		dest := gs.towns.GetByID(l.Port)
-		port := dest.GetName()
+		port := gs.towns.GetByID(l.Port).GetName()
 		s.title = "Bound for " + port
 		word := npc.Report{Tick: l.Seen}
 		age := gs.newsSpan(word)
@@ -110,10 +109,10 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		local := gs.lotPayment(l)
 		s.story = fmt.Sprintf("%s, %s offered %dg for our %s. We can take %dg here today.", age, port, expected, l.Good, local) + rival
 		p := gs.estimatePassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
-		blocked := !p.Valid || gs.portClosed(dest) || !canBerth(gs.flagship.Hull, dest)
+		obstacle := gs.coastalObstacle(l, p.Valid)
 		gain := expected - local - gs.crossingCost(p)
-		if blocked {
-			s.detail = "We can’t sail there now. Sell here or wait for a clear passage."
+		if obstacle != "" {
+			s.detail = obstacle + " We can sell at the market (M)."
 		} else {
 			s.detail = fmt.Sprintf("Allow %s, %dg in wages and %dg for food. ", economy.CountDays(p.Days), p.Wages, gs.crossingCost(p)-p.Wages)
 			switch {
@@ -134,16 +133,31 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 				gs.sailWithCargo()
 			}
 		}}}
+		favorCash := stale || obstacle != "" || gain < 0 || gs.mealsLeft() < p.Meals
+		if favorCash {
+			s.orders[0].style = btnGhost
+		}
 		if r.Received == 0 {
 			return
 		}
-		s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() { gs.landCargo(l, local) }})
+		var replacement coastalLot
+		s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() {
+			if gs.coasting != r {
+				return
+			}
+			gs.landCargo(l, local)
+			if replacement.Units > 0 && gs.coasting.First.Units == 0 {
+				gs.chooseGoods(slices.Index(economy.AllGoods, replacement.Good))
+				gs.merchantQty = replacement.Units
+				gs.freightReceipt += fmt.Sprintf(" %s wants %s. The market (M) quoted %dg.", gs.towns.GetByID(replacement.Port).GetName(), replacement.cargo(), replacement.Cost)
+			}
+		}})
 		if gs.losesBuyer(l.Good, l.Units) {
 			s.orders[0].style = btnGhost
 			s.story += " " + gs.tavernWarning(l.Good) + " Check the risk (T)."
 			return
 		}
-		if stale || blocked || gain < 0 || gs.mealsLeft() < p.Meals {
+		if favorCash {
 			s.orders[1].style = btnSuccess
 			return
 		}
@@ -152,17 +166,19 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		here, onward := next.shortNet*p.Days, gain*next.short.Days
 		switch {
 		case 5*here > 6*onward:
+			replacement = next.direct
 			s.orders[1].style = btnSuccess
 			s.title = fmt.Sprintf("%s could earn %dg in %s", next.direct.Good.Label(), next.shortNet, economy.CountDays(next.short.Days))
-			s.story += fmt.Sprintf(" Sell here and we can buy %s for %dg at the market (M) and sail to %s.", counted(next.direct.Units, tradeUnit(next.direct.Good)), next.direct.Cost, gs.towns.GetByID(next.direct.Port).GetName())
+			s.story += fmt.Sprintf(" Sell here and we can buy %s for %dg (M) and sail to %s.", replacement.cargo(), replacement.Cost, gs.towns.GetByID(replacement.Port).GetName())
 			s.detail = fmt.Sprintf("Sailing on to %s takes about %s. After %dg in wages and %dg for food, we’d gain %dg.", port, economy.CountDays(p.Days), p.Wages, gs.crossingCost(p)-p.Wages, gain)
 		case 5*gain <= local || next.direct.Units > 0 && 5*onward <= 6*here:
 			s.orders[0].style = btnGhost
-			if gain > 0 {
+			if gain > 0 && 5*gain <= local {
 				s.title = fmt.Sprintf("Is %dg worth another %s?", gain, economy.CountDays(p.Days))
 				s.detail = fmt.Sprintf("Allow %dg for wages and %dg for food. A small drop in price could wipe out our gain.", p.Wages, gs.crossingCost(p)-p.Wages)
 			}
 			if next.direct.Units > 0 {
+				replacement = next.direct
 				s.story += fmt.Sprintf(" Carrying %s could earn %dg in %s.", next.direct.Good, next.shortNet, economy.CountDays(next.short.Days))
 			} else {
 				s.story += " We see no better cargo here."

@@ -175,6 +175,14 @@ func TestCoastingRecheck(t *testing.T) {
 		t.Fatal("closed destination")
 	}
 	delete(gs.offices.Posts, r.Last.Port)
+	// Timber is the best direct cargo here. Arriving with timber already
+	// aboard must not prompt a sale followed by a purchase of more timber.
+	gs.coasting = coastingRun{First: r.Last, Last: r.First, Received: r.Last.Bid}
+	gs.hold.Cargo.Add(r.First.Good, r.First.Units)
+	if next := gs.afterLocalSale(r.First).direct; next.Units > 0 && next.Good == r.First.Good {
+		t.Fatal("recommended buying back the same cargo")
+	}
+	gs.coasting, gs.hold.Cargo = coastingRun{}, before.Cargo
 	for i := range gs.buyers {
 		gs.buyers[i].word.Tick = gs.clock.CurrentTick() - npc.StaleNews
 	}

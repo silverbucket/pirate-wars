@@ -37,7 +37,9 @@ func (r coastingRun) margin(debt rescueDebt) int {
 func (gs *GameState) coastalLots(b buyerReport) [][]coastalLot {
 	var lots [][]coastalLot
 	for _, g := range b.word.Goods() {
-		if g == economy.GoodProvisions || g == economy.GoodAmmunition || gs.hold.Cargo.Amount(g) > 0 {
+		// A replacement must not ask us to sell and buy back the same cargo.
+		if g == economy.GoodProvisions || g == economy.GoodAmmunition || gs.hold.Cargo.Amount(g) > 0 ||
+			gs.coasting.Received > 0 && g == gs.coasting.Last.Good {
 			continue
 		}
 		buy, sell, hold := *gs.dockTown.Market(), b.market, gs.hold.Cargo
@@ -231,21 +233,27 @@ func (gs *GameState) coastalArrival() {
 	}
 }
 
-func (gs *GameState) coastalPassage(l coastalLot) bool {
+func (gs *GameState) coastalObstacle(l coastalLot, clear bool) string {
 	p := gs.towns.GetByID(l.Port)
 	switch {
 	case !gs.canPlotPort() || gs.company.helmsman() == nil:
-		gs.setNotice("Post a trained navigator before we sail.")
+		return "Post a trained navigator before we sail."
 	case gs.portClosed(p):
-		gs.setNotice(gs.portRefusal(p))
+		return p.GetName() + " is hostile. Petition at the buoy."
 	case !canBerth(gs.flagship.Hull, p):
-		gs.setNotice("We need a smaller ship to dock at " + p.GetName() + ".")
-	case len(gs.portRoute(l.Port, gs.course.Order == "Avoid")) == 0:
-		gs.setNotice("The way to " + p.GetName() + " is blocked. Try again when traffic clears.")
-	default:
-		return true
+		return "We need a smaller ship to dock at " + p.GetName() + "."
+	case !clear:
+		return "The way to " + p.GetName() + " is blocked."
 	}
-	return false
+	return ""
+}
+
+func (gs *GameState) coastalPassage(l coastalLot) bool {
+	if why := gs.coastalObstacle(l, len(gs.portRoute(l.Port, gs.course.Order == "Avoid")) > 0); why != "" {
+		gs.setNotice(why)
+		return false
+	}
+	return true
 }
 
 func (l coastalLot) mark() tavern.Rumor {
