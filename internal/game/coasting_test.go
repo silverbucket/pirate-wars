@@ -115,10 +115,10 @@ func TestCoastingVoyage(t *testing.T) {
 	press(gs, "N")
 	freightArrival(t, gs)
 	press(gs, "R", "R")
-	if gs.coasting != (coastingRun{}) || gs.hold.Gold != 264 || gs.rations() != 2 || !strings.Contains(gs.tradeReceipt, "73g") || gs.hold.Cargo.Amount(r.Last.Good) != 0 {
-		t.Fatalf("wrong receipt: %q, %dg", gs.tradeReceipt, gs.hold.Gold)
+	if gs.coasting != (coastingRun{}) || gs.hold.Gold != 264 || gs.rations() != 2 || !strings.Contains(gs.freightReceipt, "73g") || gs.hold.Cargo.Amount(r.Last.Good) != 0 {
+		t.Fatalf("wrong receipt: %q, %dg", gs.freightReceipt, gs.hold.Gold)
 	}
-	t.Log(gs.clock.CurrentTick(), gs.tradeReceipt, gs.hold.Gold, gs.rations())
+	t.Log(gs.clock.CurrentTick(), gs.freightReceipt, gs.hold.Gold, gs.rations())
 }
 
 func TestCoastingByPointer(t *testing.T) {
@@ -129,6 +129,12 @@ func TestCoastingByPointer(t *testing.T) {
 		if !gs.compareLoads || gs.hold.Gold != 197 {
 			t.Fatal("double click bought cargo")
 		}
+		b = touch(t, gs, "Reconsider")
+		gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
+		if gs.dockTown == nil || gs.compareLoads {
+			t.Fatal("double click left port")
+		}
+		press(gs, "R")
 		gs.order.age += quayGuard
 		checkWaterfront(t, gs)
 		if both {
@@ -150,13 +156,13 @@ func TestCoastingByPointer(t *testing.T) {
 			if gs.hold.Gold != 187+local {
 				t.Fatal("local bid changed")
 			}
-		} else if !strings.Contains(gs.tradeReceipt, "36g") {
-			t.Fatal(gs.tradeReceipt)
+		} else if !strings.Contains(gs.freightReceipt, "36g") {
+			t.Fatal(gs.freightReceipt)
 		}
-		if gs.coasting != (coastingRun{}) || gs.tradeReceipt == "" || gs.hold.Cargo.Used() != 4 {
+		if gs.coasting != (coastingRun{}) || gs.freightReceipt == "" || gs.hold.Cargo.Used() != 4 {
 			t.Fatalf("cargo left behind: %+v", gs.coasting)
 		}
-		t.Log(gs.tradeReceipt)
+		t.Log(gs.freightReceipt)
 	}
 }
 
@@ -264,7 +270,7 @@ func TestCoastingSeasons(t *testing.T) {
 			gs.hold.Cargo.SetCapacity(ship.Sloop.Specs().Hold)
 		}
 		start, purse, food := gs.clock.CurrentTick(), gs.hold.Gold, gs.rations()
-		legs, split, big := 0, 0, 0
+		legs, split := 0, 0
 		stop := ""
 		for gs.clock.CurrentTick()-start < 24*economy.TicksPerMonth && legs < 120 && stop == "" {
 			gs.payArrears()
@@ -282,9 +288,6 @@ func TestCoastingSeasons(t *testing.T) {
 			if r.preferBoth() {
 				loads = []coastalLot{r.First, r.Last}
 				split++
-				if r.First.Units+r.Last.Units > 20 {
-					big++
-				}
 			}
 			for _, l := range loads {
 				gs.merchantQty = l.Units
@@ -303,7 +306,7 @@ func TestCoastingSeasons(t *testing.T) {
 		if stop != "" || gs.clock.CurrentTick()-start < 24*economy.TicksPerMonth {
 			t.Errorf("%s stopped early: %s", policy, stop)
 		}
-		t.Logf("%s: %d legs, %d splits, %d over 20 units, %d ticks, %dg net, stop %q", policy, legs, split, big, gs.clock.CurrentTick()-start, net, stop)
+		t.Logf("%s: %d legs, %d splits, %d ticks, %dg net, stop %q", policy, legs, split, gs.clock.CurrentTick()-start, net, stop)
 	}
 }
 

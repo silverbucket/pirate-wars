@@ -268,6 +268,7 @@ func (gs *GameState) seizeCargo(r battleReport) {
 		c.Parcel = economy.Parcel{}
 	}
 	gs.contrabandOpen, gs.pastCustoms = false, true
+	gs.checkContrabandLot()
 }
 
 func (gs *GameState) payFine() {

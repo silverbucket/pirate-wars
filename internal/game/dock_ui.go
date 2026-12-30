@@ -238,10 +238,10 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		}
 		gs.siegeTrade(gs.dockTown.GetID(), good, lawful)
 		gs.lineSale(good, sold)
-		gs.checkContrabandLot()
 		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
 		gs.tradeReceipt = fmt.Sprintf("You sold %d %s for %d gold.", sold, good, paid)
 		gs.coastalSale(good, sold, paid)
+		gs.checkContrabandLot()
 	}
 }
 

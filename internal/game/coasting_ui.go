@@ -20,13 +20,13 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	if gs.shortQuay() || gs.dockFocus != dockPageMerchant {
 		return
 	}
-	if gs.tradeReceipt != "" {
-		s.title, s.story = "The voyage so far", gs.tradeReceipt
+	if gs.freightReceipt != "" {
+		s.title, s.story = "The voyage so far", gs.freightReceipt
 		if held := gs.hold.Gold - gs.spendableGold(); held > 0 {
 			s.detail = fmt.Sprintf("We’ve set aside %dg for wages. That leaves %dg to spend.", held, gs.spendableGold())
 		}
 		if !gs.job.accepted && gs.canPlotPort() && gs.company.helmsman() != nil && gs.coastingOffer().First.Units > 0 {
-			s.orders = []overlayAction{{label: "Next cargo (B)", do: func() { gs.tradeReceipt = "" }}}
+			s.orders = []overlayAction{{label: "Next cargo (B)", do: func() { gs.freightReceipt = "" }}}
 		}
 		return
 	}
@@ -46,8 +46,8 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	s.loads = r
 	a, b := r.First, r.Last
 	first, last := gs.towns.GetByID(a.Port).GetName(), gs.towns.GetByID(b.Port).GetName()
-	s.title = "Two buyers for one voyage"
-	s.story = fmt.Sprintf("Captain, %s was buying %s. We’ve room for %s too if we sail on to %s.", first, a.Good, b.Good, last)
+	s.title = "What shall we load, Captain?"
+	s.story = fmt.Sprintf("We could take just %s to %s, or leave room for %s and sail on to %s.", a.Good, first, b.Good, last)
 	s.detail = fmt.Sprintf("Both loads cost %dg. A rival could lower the bids before we arrive.", r.cost())
 	for _, report := range gs.buyers {
 		if report.id == a.Port && slices.Contains(report.word.Goods(), b.Good) {
@@ -64,7 +64,7 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	hold.Add(a.Good, a.Units)
 	hold.Add(b.Good, b.Units)
 	s.title = "The short run pays more per day"
-	s.story = fmt.Sprintf("After wages and food, %s could earn us %dg in %s. Both loads could earn %dg in %s.", offer.direct.cargo(), offer.shortNet, economy.CountDays(offer.short.Days), offer.longNet, economy.CountDays(offer.long.Days))
+	s.story = fmt.Sprintf("After wages and food, %s could earn %dg in about %s. Both loads could earn %dg in about %s.", offer.direct.cargo(), offer.shortNet, economy.CountDays(offer.short.Days), offer.longNet, economy.CountDays(offer.long.Days))
 	s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Prices may fall. Either order sends us to sea.", hold.Used(), hold.Capacity())
 	if gs.mealsLeft() < offer.long.Meals || gs.stores.Provision > 0 && hold.Fits(economy.GoodProvisions) == 0 {
 		s.detail = "Check food at the market (M) first. Either purchase sends us straight to sea."
@@ -75,7 +75,7 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	}
 	if offer.preferBoth() {
 		s.title = "Two stops pay more per day"
-		slices.Reverse(s.orders)
+		s.orders[1].style = btnSuccess
 	} else if offer.shortNet*offer.long.Days == offer.longNet*offer.short.Days {
 		s.title = "Both runs pay the same per day"
 	}
@@ -127,8 +127,17 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		}}}
 		if r.Received > 0 && !gs.losesBuyer(l.Good, l.Units) {
 			s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() { gs.landCargo(l, local) }})
-			if blocked || gain <= 0 || gs.mealsLeft() < p.Meals {
-				slices.Reverse(s.orders)
+			switch {
+			case blocked || gain <= 0 || gs.mealsLeft() < p.Meals:
+				s.orders[1].style = btnSuccess
+			default:
+				next := gs.afterLocalSale(l)
+				if next.shortNet*p.Days > gain*next.short.Days {
+					s.orders[1].style = btnSuccess
+					s.story += fmt.Sprintf(" Selling here to carry %s looks better per day.", next.direct.Good)
+				} else {
+					s.story += " No other cargo here looks better per day."
+				}
 			}
 		}
 		return

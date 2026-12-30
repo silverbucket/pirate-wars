@@ -256,6 +256,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			detail = gs.ammunitionWord(sell)
 		}
 	}
+	if l := gs.coasting.next(); sell > 0 && good == l.Good && sell < l.Units && gs.hold.Cargo.Amount(good)-sell < l.Units {
+		comment = "Selling part of this load cancels our delivery plan."
+	}
 	if gs.siegeDelivery(m, good) && gs.clock.CurrentTick() < firstLanding && gs.siege.Assault.Side == "French" && sell > 0 {
 		detail = "These crates stay west. Holding the wall earns +3. Fewer crates buy one day each."
 	}
