@@ -131,7 +131,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 		} else {
 			p.Blind++
 		}
-		invalid := visible && (gs.sheltered(c.Position) || tilesApart(from, c.Position) <= loadRange && c.LoadBand < 2)
+		invalid := visible && (gs.sheltered(c.Position) || tilesApart(from, c.Position) <= loadRange && c.LoadBand < 2 && !gs.onRun(gs.npcs.GetByID(c.ID)))
 		if p.Blind >= 8 || p.Elapsed >= 60 || c.ID == "" || invalid || gs.sheltered(from) {
 			if p.Target == player.ID {
 				gs.setNotice("The hook turns away · You’re clear")
@@ -160,7 +160,7 @@ func (gs *GameState) pirateOrder(player npc.Contact) bool {
 	list := gs.npcs.GetList()
 	for i := range list {
 		n := &list[i]
-		if tilesApart(from, n.GetPos()) <= loadRange && n.Response() == npc.NoDemand {
+		if tilesApart(from, n.GetPos()) <= loadRange && n.Response() == npc.NoDemand && (!gs.onRun(n) || gs.raidTarget(n)) {
 			consider(n.Contact(), n.Condition(), n.TraderAmount(), n.TraderHands())
 		}
 	}

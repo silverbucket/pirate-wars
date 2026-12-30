@@ -1,7 +1,6 @@
 package game
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -147,7 +146,11 @@ func (d *duel) drawRelief(dst *ebiten.Image, reduced bool) {
 		ink = colorGood
 	}
 	drawTextFace(dst, "Siege of "+r.port, x, y, gfx.FaceHeading(), ink)
-	drawTextFace(dst, fmt.Sprintf("The fort needs all %d crates of powder.", r.crates), x, y+23, gfx.FaceMedium(), colorText)
+	line := r.dispatch
+	if line == "" {
+		line = "The merchant carries " + crates(r.crates) + " of powder."
+	}
+	drawTextFace(dst, line, x, y+23, gfx.FaceMedium(), colorText)
 	for i, line := range wrapTextPixels(r.report(d.now), box.Max.X-x-8, gfx.FaceMedium()) {
 		drawTextFace(dst, line, x, y+49+i*17, gfx.FaceMedium(), ink)
 	}

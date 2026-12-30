@@ -175,6 +175,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 	if note := gs.stolenNote(good, sell); note != "" {
 		detail = note
+		if gs.siege.Run.Ship != "" && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port && good == economy.GoodPowder && !gs.atCustoms() {
+			detail = "Stolen powder helps the fort, but earns no commendation. There are no customs here."
+		}
 	}
 	if gs.losesBuyer(good, sell) {
 		if gs.stolenInSale(good, sell) > 0 {

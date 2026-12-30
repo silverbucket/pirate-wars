@@ -50,12 +50,19 @@ func (m *GameState) resolveSailingTick() {
 		before = m.moveFlagship(occupancy, m.wind.Facing != previousWind)
 	}
 	m.checkReliefCargo()
+	cargo := 0
+	if m.siege.Run.Ship != "" {
+		if n := m.npcs.GetByID(m.siege.Run.Ship); m.onRun(n) {
+			cargo = powder(n)
+		}
+	}
 	m.npcs.ResolveMovements(m.sailingCfg, m.economyCfg, m.wind, m.world, m.towns, occupancy, battle, m.news, m.clock.CurrentTick())
 	m.eachPirate(func(p *pirateState) {
 		if m.rest.Ship != p.Ship.GetID() && p != turned && !(p.Running && p.Elapsed < castOffTicks) {
 			m.movePirate(occupancy)
 		}
 	})
+	m.runArrival(cargo)
 	m.reliefArrival()
 	for _, call := range m.npcs.PortCalls() {
 		m.recordPortCall(call)

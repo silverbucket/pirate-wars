@@ -140,6 +140,9 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		strokeRoundedRect(screen, r, 6, 1.2, colorDanger)
 		drawTextFace(screen, text, r.Min.X+10, r.Min.Y+(r.Dy()-gfx.TextHeightFace(f))/2, f, colorDanger)
 	}
+	if gs.drawMerchantSight(screen) {
+		return
+	}
 	if gs.siegeBriefing() {
 		gs.drawSiegeBriefing(screen)
 		return
