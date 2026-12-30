@@ -298,6 +298,9 @@ func (gs *GameState) checkCourse() {
 		}
 		if len(c.Route) == 0 {
 			msg := "Arrived at " + gs.courseLabel() + " · Enter to dock"
+			if port := gs.offshorePort(); port != nil {
+				msg = "Press Enter to anchor off " + port.GetName() + "."
+			}
 			if port := gs.towns.GetByID(c.PortID); port != nil && (gs.portClosed(port) || port.GetID() == gs.petition.Destination) {
 				msg = gs.buoyHint(port)
 			}

@@ -235,12 +235,16 @@ func (gs *GameState) newShipName(id string) string {
 // waterNear is the closest free water to a place, never the place itself.
 func (gs *GameState) waterNear(at common.Coordinates, id string) common.Coordinates {
 	taken := gs.buildOccupancy()
+	deep := id == gs.player.GetID() && gs.needsChannel()
+	if ship := gs.prizeByID(id); ship != nil {
+		deep = deepDraught(ship.Vessel.Hull)
+	}
 	best, near := at, math.Inf(1)
 	for y := at.Y - 4; y <= at.Y+4; y++ {
 		for x := at.X - 4; x <= at.X+4; x++ {
 			p := common.Coordinates{X: x, Y: y}
 			d := math.Hypot(float64(x-at.X), float64(y-at.Y))
-			if d > 0 && d < near && common.Inbounds(p) && gs.world.IsPassableByBoat(p) && gs.world.InOcean(p) && !taken.IsOccupied(p, id) {
+			if d > 0 && d < near && (!deep || gs.world.DeepApproach(p)) && common.Inbounds(p) && gs.world.IsPassableByBoat(p) && gs.world.InOcean(p) && !taken.IsOccupied(p, id) {
 				best, near = p, d
 			}
 		}
@@ -250,6 +254,9 @@ func (gs *GameState) waterNear(at common.Coordinates, id string) common.Coordina
 
 // alongside is close enough to row between the ships.
 func (gs *GameState) alongside(p *prizeShip) bool {
+	if gs.onRun() && gs.crossing.Boat == p.ID {
+		return false
+	}
 	if p.Order == berthed {
 		port := gs.adjacentDockTown()
 		return port != nil && port.GetID() == p.Port
@@ -262,6 +269,11 @@ func (gs *GameState) alongsideReason(p *prizeShip) string {
 	switch {
 	case gs.alongside(p):
 		return ""
+	case gs.onRun() && gs.crossing.Boat == p.ID:
+		if gs.crossing.Returning {
+			return "She is on her way back."
+		}
+		return "She is trading at " + gs.towns.GetByID(p.Port).GetName() + "."
 	case p.Order == berthed:
 		return "She lies at " + gs.towns.GetByID(p.Port).GetName() + ". Meet her there."
 	}
@@ -300,23 +312,27 @@ func (gs *GameState) moveHands(p *prizeShip, n int) bool {
 
 // As on the trading sloop, let temporary traffic clear en route if it
 // blocks every passage to the quay.
-func (gs *GameState) prizeRoute(start common.Coordinates, port string) []common.Coordinates {
-	if route := gs.routeToPort(start, port, false, waterSteps); route != nil {
+func (gs *GameState) prizeRoute(hull ship.HullID, start common.Coordinates, port string) []common.Coordinates {
+	metric, free := waterSteps, unreservedSteps
+	if deepDraught(hull) {
+		metric, free = channelSteps, clearChannelSteps
+	}
+	if route := gs.routeToPort(start, port, false, metric); route != nil {
 		return route
 	}
-	return gs.routeToPort(start, port, false, unreservedSteps)
+	return gs.routeToPort(start, port, false, free)
 }
 
 // nearestYard is the closest port by sea that will let her in, and the way.
-func (gs *GameState) nearestYard(p *prizeShip) (string, []common.Coordinates) {
-	if here := gs.towns.AdjacentTown(p.Position, gs.world); here != nil && !gs.portClosed(here) {
+func (gs *GameState) nearestYard(hull ship.HullID, at common.Coordinates) (string, []common.Coordinates) {
+	if here := gs.towns.AdjacentTown(at, gs.world); here != nil && canBerth(hull, here) && !gs.portClosed(here) {
 		return here.GetID(), nil
 	}
-	for _, r := range dock.ReachablePorts(p.Position, gs.world, gs.towns, "", len(gs.towns.GetTowns())) {
-		if r.Port == nil || gs.portClosed(r.Port) {
+	for _, r := range dock.ReachablePorts(at, gs.world, gs.towns, "", len(gs.towns.GetTowns())) {
+		if r.Port == nil || !canBerth(hull, r.Port) || gs.portClosed(r.Port) {
 			continue
 		}
-		if route := gs.prizeRoute(p.Position, r.Port.GetID()); len(route) > 0 {
+		if route := gs.prizeRoute(hull, at, r.Port.GetID()); len(route) > 0 {
 			return r.Port.GetID(), route
 		}
 	}
@@ -327,14 +343,14 @@ func (gs *GameState) sendReason(p *prizeShip) string {
 	if reason := gs.alongsideReason(p); reason != "" {
 		return reason
 	}
-	if here := gs.adjacentDockTown(); here != nil {
+	if here := gs.adjacentDockTown(); here != nil && canBerth(p.Vessel.Hull, here) {
 		if gs.portClosed(here) {
 			return here.GetName() + " is closed to you."
 		}
 		return ""
 	}
 	if p.Order != toPort {
-		if port, _ := gs.nearestYard(p); port == "" {
+		if port, _ := gs.nearestYard(p.Vessel.Hull, p.Position); port == "" {
 			return "No port she can reach will let her in."
 		}
 	}
@@ -345,11 +361,11 @@ func (gs *GameState) sendToPort(p *prizeShip) {
 	if gs.sendReason(p) != "" {
 		return
 	}
-	if here := gs.adjacentDockTown(); here != nil {
+	if here := gs.adjacentDockTown(); here != nil && canBerth(p.Vessel.Hull, here) {
 		p.Order, p.Port, p.Route, p.Progress, p.Waited = berthed, here.GetID(), nil, 0, 0
 		return
 	}
-	port, route := gs.nearestYard(p)
+	port, route := gs.nearestYard(p.Vessel.Hull, p.Position)
 	if port == "" {
 		gs.ships.said = "No port she can reach will let her in."
 		return
@@ -370,6 +386,8 @@ func (gs *GameState) prizeDispatchReason(p *prizeShip) string {
 		return "Mark a port on the chart first."
 	case gs.portClosed(port):
 		return port.GetName() + " is closed to you."
+	case !canBerth(p.Vessel.Hull, port):
+		return p.Name + " needs a working deepwater quay. Choose another port."
 	case port == gs.adjacentDockTown():
 		return "You are already there. Press P to leave her here."
 	case p.Order == toPort && p.Port == port.GetID():
@@ -389,7 +407,7 @@ func (gs *GameState) dispatchPrize(p *prizeShip) {
 		// A moored ship's last position can be well back along the line.
 		start = gs.waterNear(gs.player.GetPos(), p.ID)
 	}
-	route := gs.prizeRoute(start, port.GetID())
+	route := gs.prizeRoute(p.Vessel.Hull, start, port.GetID())
 	if route == nil {
 		gs.ships.said = "She cannot reach " + port.GetName() + " from here."
 		return
@@ -590,6 +608,9 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 }
 
 func (gs *GameState) commandReason(p *prizeShip) string {
+	if gs.onRun() {
+		return "Wait for the trading boat to return."
+	}
 	c := &gs.company
 	switch {
 	case gs.alongsideReason(p) != "":
@@ -600,6 +621,9 @@ func (gs *GameState) commandReason(p *prizeShip) string {
 		return fmt.Sprintf("She has berths for %d. You have %d aboard.", p.berths(), c.aboardHands())
 	case p.Hands > c.berths():
 		return fmt.Sprintf("Your ship has berths for %d. Her %d hands won't fit.", c.berths(), p.Hands)
+	}
+	if _, ok := gs.commandBerth(p); !ok {
+		return "Take command in open water or at a working deepwater quay."
 	}
 	return ""
 }
@@ -614,6 +638,9 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 		gs.mendPrize(p)
 	}
 	c := &gs.company
+	if at, _ := gs.commandBerth(p); at != gs.player.GetPos() {
+		gs.player.SetPos(at)
+	}
 	was := *p
 	p.ID = gs.shipIDs.Next()
 	if a := c.prizeCommand(was.ID); a != nil {
@@ -667,7 +694,7 @@ func (gs *GameState) passageDays(p *prizeShip) int {
 
 // prizeSail keeps her hull off the shoals, unless it's coppered.
 func (gs *GameState) prizeSail(p *prizeShip, next common.Coordinates) sailing.SailSetting {
-	if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater && p.Vessel.Fittings.Special != ship.CopperSheathing {
+	if gs.world.GetPositionType(next) == common.TerrainTypeShallowWater && (p.Vessel.Fittings.Special != ship.CopperSheathing || p.Vessel.Hull == ship.Brig) {
 		return sailing.SailHalf
 	}
 	return sailing.SailFull
@@ -702,6 +729,12 @@ func (gs *GameState) closeUp(p *prizeShip, lead, was common.Coordinates) {
 	if next == lead || next == gs.player.GetPos() || !common.IsPositionAdjacent(next, lead) || !gs.world.IsPassableByBoat(next) || gs.sloopBlocked(next) {
 		next = gs.waterNear(lead, p.ID)
 	}
+	if deepDraught(p.Vessel.Hull) && !gs.world.DeepApproach(next) {
+		next = gs.waterNear(lead, p.ID)
+		if !gs.world.DeepApproach(next) {
+			return
+		}
+	}
 	if heading, ok := common.FacingFromDelta(next.X-p.Position.X, next.Y-p.Position.Y); ok {
 		p.Heading = heading
 	}
@@ -709,8 +742,16 @@ func (gs *GameState) closeUp(p *prizeShip, lead, was common.Coordinates) {
 }
 
 func (gs *GameState) sailPrize(p *prizeShip) {
+	if gs.onRun() && gs.crossing.Boat == p.ID && gs.crossing.Handling > 0 {
+		gs.crossing.Handling--
+		if gs.crossing.Handling == 0 && len(p.Route) == 0 {
+			gs.unloadBoat(p)
+		}
+		return
+	}
 	if len(p.Route) == 0 {
-		if gs.portClosed(gs.towns.GetByID(p.Port)) && gs.clock.CurrentTick()%economy.TicksPerDay != 0 {
+		port := gs.towns.GetByID(p.Port)
+		if (gs.portClosed(port) || !canBerth(p.Vessel.Hull, port)) && gs.clock.CurrentTick()%economy.TicksPerDay != 0 {
 			return // Retry once a day while every reachable yard is closed.
 		}
 		gs.berthPrize(p)
@@ -735,10 +776,14 @@ func (gs *GameState) sailPrize(p *prizeShip) {
 
 // berthPrize brings her in. The yard starts at once and sends you the bill.
 func (gs *GameState) berthPrize(p *prizeShip) {
+	if gs.onRun() && gs.crossing.Boat == p.ID {
+		gs.finishLeg(p)
+		return
+	}
 	port := gs.towns.GetByID(p.Port)
-	if gs.portClosed(port) {
+	if gs.portClosed(port) || !canBerth(p.Vessel.Hull, port) {
 		// A flag or a verdict may have changed during the passage.
-		id, route := gs.nearestYard(p)
+		id, route := gs.nearestYard(p.Vessel.Hull, p.Position)
 		if id == "" {
 			p.Route, p.Progress, p.Waited = nil, 0, 0
 			return
@@ -751,7 +796,7 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 	}
 	// A saved passage can run out before the ship reaches the quay.
 	if gs.towns.AdjacentTown(p.Position, gs.world) != port {
-		p.Route, p.Progress, p.Waited = gs.prizeRoute(p.Position, p.Port), 0, 0
+		p.Route, p.Progress, p.Waited = gs.prizeRoute(p.Vessel.Hull, p.Position, p.Port), 0, 0
 		return
 	}
 	cost := p.yardCost()
@@ -772,6 +817,9 @@ func (gs *GameState) passConsort(id string, occupied sailing.Occupancy) bool {
 		return false
 	}
 	from, to := gs.player.GetPos(), p.Position
+	if deepDraught(p.Vessel.Hull) && !gs.world.DeepApproach(from) {
+		return false
+	}
 	p.Position = from
 	delete(occupied, common.CoordToKey(to))
 	occupied[common.CoordToKey(from)] = id
@@ -782,7 +830,14 @@ func (gs *GameState) passConsort(id string, occupied sailing.Occupancy) bool {
 func (gs *GameState) moorConsorts(port string) {
 	for _, p := range gs.prizes {
 		if p.Order == withYou {
-			p.Order, p.Port, p.Route, p.Progress, p.Waited = berthed, port, nil, 0, 0
+			yard := port
+			if !canBerth(p.Vessel.Hull, gs.towns.GetByID(port)) {
+				yard, _ = gs.nearestYard(p.Vessel.Hull, p.Position)
+				if yard == "" {
+					continue
+				}
+			}
+			p.Order, p.Port, p.Route, p.Progress, p.Waited = berthed, yard, nil, 0, 0
 		}
 	}
 }

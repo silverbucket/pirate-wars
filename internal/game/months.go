@@ -49,7 +49,10 @@ func (gs *GameState) calendarAndMarkets() {
 	gs.clearPlunder()
 
 	if gs.clock.CurrentTick()%economy.TicksPerMonth == 0 {
-		gs.towns.AdvanceMarkets(gs.economyCfg)
+		ports := gs.towns.GetTowns()
+		for i := range ports {
+			ports[i].SettleMonth(gs.economyCfg, gs.campaignOrder(&ports[i]))
+		}
 		gs.treatyTick()
 		gs.postLine()
 		gs.imports = nil

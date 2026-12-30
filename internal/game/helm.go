@@ -133,12 +133,17 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 	s := gs.newShipStatus()
 	live := ViewType == world.ViewTypeMainMap
 	gs.drawYou(dst, image.Rect(x, 7, x+48, 55))
-	drawTextFace(dst, gs.flagship.Specs().Name, x+56, 4, menuLabel, menuGold)
+	name := gs.flagship.Specs().Name
 	rate := fmt.Sprintf("Time ×%d", gs.travelRate)
 	if !live || gs.paused {
 		rate = "Paused"
 	} else if gs.lineClose() {
 		rate = fmt.Sprintf("Time 1/%d", gs.linePace())
+	}
+	if gfx.TextWidthFace(name, menuLabel)+gfx.TextWidthFace(rate, gfx.FaceHeading())+64 > right-x {
+		drawTextFace(dst, name, x+56, 13, gfx.FaceHeading(), menuGold)
+	} else {
+		drawTextFace(dst, name, x+56, 4, menuLabel, menuGold)
 	}
 	drawTextRight(dst, rate, right, 13, gfx.FaceHeading(), colorHeadingNeedle)
 	drawTextFace(dst, gs.helmDate(), x+56, 35, gfx.FaceMedium(), colorText)
@@ -206,6 +211,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		}
 		if gs.course.Waiting > 0 {
 			msg = "Traffic ahead · Waiting for space"
+		}
+		if gs.onRun() {
+			msg = "You are anchored offshore."
 		}
 		if blocked != "" {
 			msg = blocked

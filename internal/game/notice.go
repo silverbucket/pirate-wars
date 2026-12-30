@@ -373,6 +373,8 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 				out = append(out, auxHitTarget{rect: r, action: func() { gs.fireOnShore(boats) }})
 			}
 		}
+	} else if ViewType == world.ViewTypeMainMap && gs.offshorePort() != nil {
+		out = append(out, auxHitTarget{rect: offshorePanel(), action: func() { gs.openOffshore() }})
 	}
 	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {
 		out = append(out, auxHitTarget{rect: shipsChipRect, action: gs.openFirstShip})
@@ -405,7 +407,7 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 	}
 	if !gs.fighting() && !gs.paused && ViewType == world.ViewTypeMainMap && gs.player != nil && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == "" {
 		if port := gs.adjacentDockTown(); port != nil {
-			_, visitRect, sailRect := harbourBannerLayout(port.GetName())
+			_, visitRect, sailRect := harbourBannerLayout(gs.harbourName(port))
 			out = append(out,
 				auxHitTarget{rect: visitRect, action: func() { gs.tryOpenDock() }},
 				auxHitTarget{rect: sailRect, action: func() { trimPlayerSailMore(gs) }},

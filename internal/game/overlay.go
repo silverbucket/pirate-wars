@@ -95,6 +95,7 @@ type overlayRow struct {
 }
 
 type overlayScreen struct {
+	trade    *tradeScene
 	icon     menuIcon
 	title    string
 	subtitle string
@@ -174,6 +175,9 @@ func widestLabel(labels ...string) int {
 // targets for those rows.
 func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) {
 	panel, rows := gs.overlayPanel(s)
+	if s.trade != nil {
+		return panel, s.trade.buttons
+	}
 
 	// Pre-compute uniform column widths for tabular row buttons (e.g. Merchant
 	// Buy/Sell columns) so buttons align vertically across every row and never
@@ -279,6 +283,9 @@ func (gs *GameState) overlayLayout(s overlayScreen) (image.Rectangle, []button) 
 
 // overlayCardTargets returns clickable full-card regions for interactive callout rows.
 func (gs *GameState) overlayCardTargets(s overlayScreen) []auxHitTarget {
+	if s.trade != nil {
+		return s.trade.targets
+	}
 	panel, rows := gs.overlayPanel(s)
 	innerX := panel.Min.X + overlayPadding
 	innerW := panel.Dx() - overlayPadding*2
@@ -304,6 +311,9 @@ func (gs *GameState) overlayCardTargets(s overlayScreen) []auxHitTarget {
 
 // overlayPanel sizes the panel and returns the rows to render in it.
 func (gs *GameState) overlayPanel(s overlayScreen) (image.Rectangle, []overlayRow) {
+	if s.trade != nil {
+		return image.Rect(0, 0, 1280, 800), s.rows
+	}
 	region := overlayRegion()
 	maxHeight := region.Dy() - 36
 	chrome := overlayPadding*2 + gfx.LineHeight + overlayRowGap
@@ -376,6 +386,10 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 		return
 	}
 	s := gs.currentOverlayScreen()
+	if s.trade != nil {
+		gs.drawTrade(screen, s)
+		return
+	}
 	if s.title == "" && len(s.rows) == 0 {
 		return
 	}

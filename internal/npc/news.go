@@ -13,6 +13,7 @@ import (
 
 // Report is what one captain saw on a port's shelves. Prices follow from stock.
 type Report struct {
+	town.Facilities
 	Port       string // Where they saw it.
 	Tick       int
 	Stock      economy.Manifest
@@ -22,7 +23,8 @@ type Report struct {
 
 // Valid checks a saved report. The caller knows the calendar and checks its age.
 func (r Report) Valid(towns *town.Towns) bool {
-	return towns.GetByID(r.Port) != nil && slices.Min(r.Stock[:]) >= 0 && strings.IndexFunc(r.Who, unicode.IsControl) < 0
+	port := towns.GetByID(r.Port)
+	return port != nil && r.Facilities.Valid(port.Deep()) && slices.Min(r.Stock[:]) >= 0 && strings.IndexFunc(r.Who, unicode.IsControl) < 0
 }
 
 // A price holds to within a gold or so for five months and drifts after six.
@@ -38,7 +40,7 @@ type News map[string]map[string]Report
 
 // Sighting records a port as it stands, in the name of whoever saw it.
 func Sighting(port *town.Town, who string, tick int) Report {
-	r := Report{FullMarket: true, Port: port.GetID(), Tick: tick, Who: who}
+	r := Report{Facilities: port.Harbour.Facilities, FullMarket: true, Port: port.GetID(), Tick: tick, Who: who}
 	for _, g := range economy.AllGoods {
 		r.Stock[g] = port.Market().Stock(g)
 	}

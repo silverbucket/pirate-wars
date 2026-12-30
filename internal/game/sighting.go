@@ -262,6 +262,9 @@ func (gs *GameState) drawSightings(dst *ebiten.Image) {
 // lookout's words and each other.
 func (gs *GameState) sailBoards() []image.Rectangle {
 	var taken, out []image.Rectangle
+	if gs.onRun() || gs.offshorePort() != nil {
+		taken = append(taken, offshorePanel())
+	}
 	if r, ok := gs.bearingBoard(); ok {
 		taken = append(taken, r)
 	}

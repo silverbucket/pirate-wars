@@ -364,7 +364,13 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 	if m.dockTown == nil {
 		return false
 	}
+	if name == "I" && (m.dockPage == dockPageShipwright || m.dockPage == dockPageMerchant || m.dockPage == dockPageMenu) {
+		m.openWorks()
+		return true
+	}
 	switch m.dockPage {
+	case dockPageWorks:
+		return m.worksKey(name)
 	case dockPageFlags:
 		return m.audienceKey(name)
 	case dockPageTavern:
@@ -414,6 +420,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			return true
 		}
 	case dockPageMerchant:
+		if name == "F" {
+			m.fillRequest()
+			return true
+		}
 		n := len(economy.AllGoods)
 		switch name {
 		case "E":
@@ -768,7 +778,7 @@ func sailingKeyMap() KeyMap {
 				if _, beach := gs.beachHere(); beach || gs.atVillage() {
 					return true
 				}
-				return gs.nearWreckage() || gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil || gs.landing() != nil || gs.atHideout()
+				return gs.offshorePort() != nil || gs.nearWreckage() || gs.adjacentDockTown() != nil || gs.nearbyWreck() != nil || gs.nearbyChest() != nil || gs.landing() != nil || gs.atHideout()
 			},
 			disabledReason: "No town within reach. Sail alongside one first.",
 			exec: func(m *GameState) {
