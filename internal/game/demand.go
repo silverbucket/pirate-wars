@@ -131,7 +131,7 @@ func (gs *GameState) finishClaim(ship *npc.Npc, tookPowder bool) {
 	}
 	if gs.bountyTarget(ship.GetID()) {
 		gs.bounty.Won = true
-		gs.setNotice(fmt.Sprintf("Dock at %s for your %dg bounty.", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+		gs.setNotice(gs.bountyDirections())
 	}
 	if leftPowder {
 		gs.setNotice("Your letter is spent. " + ship.GetName() + " kept the powder. " + gs.activeNotice())

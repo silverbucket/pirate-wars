@@ -107,6 +107,44 @@ Before the fix, the same voyage gave England credit for cloth when powder was li
 
 Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestCampaignMixedToll$'`. Add `MIXED_POWDER_SAVE="$PWD/docs/plan/evidence/cf-3-mixed.sav"` before the command to regenerate the trial. The test reloads the selection, the receipt and the voyage before talks. It also checks a consort and a crew share. Separate temporary checks covered sloop raids, taking the hull and an unstamped receipt. On macOS, the targeted game tests, `make` and `make test` passed with 965 top-level passes and eight skips in the full suite. I did not test the browser build. The trial stages a single merchant. It does not simulate a blockade inspection.
 
+## The warrant from Rose Cay
+
+**Playable, 30 December 2026.** Spain’s ally service works in ordinary careers. Rose Cay has offered 10 gold for taking Elske Vos’s cargo. You catch her off Old Lantern, another Spanish port. Is a Spanish letter worth losing 10 standing with the Dutch if it saves you the voyage back?
+
+Run `go run . -trial docs/plan/evidence/cf-3-court.sav` from the repository root. This [staged encounter](cf-3-court.sav) starts paused with the bounty already accepted, the merchant alongside, a trained navigator and +50 Spanish standing. Press **Enter** to dock. The harbourmaster pays one gold for news, bringing your purse to 51.
+
+![Your captain spots Elske Vos and points out the Port Office](cf-3-court-after-quay.webp)
+
+**Take the letter.** Open the Port Office and choose **I’ll take a letter to demand cargo from the Dutch**. Doña Inés can hear the case here. Filing proof earns the last ten points you need to call on her as an ally.
+
+![Doña Inés explains what her seal will buy](cf-3-court-after-offer.webp)
+
+Leave town with **Esc** twice. Stay paused. Hail Vos with **H**, choose **Demand cargo**, then **Take cargo**. Three crates of cloth come aboard. The message above the ships tells you where to file.
+
+![The prize is aboard and any Spanish port can now pay](cf-3-court-after-claim.webp)
+
+Close the encounter with **Esc** and dock with **Enter**. In the desktop playthrough I saw the same ship, date and cargo in both builds. Old Lantern filed proof in both. The new court also paid the bounty on that visit.
+
+| Before, +60 and 51 gold | After, +60 and 61 gold |
+| --- | --- |
+| ![The old court filed proof and left the bounty unpaid](cf-3-court-before-paid.webp) | ![The new court paid the ally and named the captured cargo](cf-3-court-after-paid.webp) |
+
+**Sail without a letter.** Restart the trial. Dock once for the news payment, leave with **Esc** and make the same demand without signing. You avoid the signing cost, though a reported demand risks infamy and lost standing. Take the cloth and dock again. You still have +50 with Spain and 51 gold. The bounty remains yours. Visit the Port Office and choose **Set sail for Rose Cay**. Press **Space** to start the crossing. A crew without a trained hand to plot the course can mark the port instead.
+
+![The collector explains why the captain must sail and offers the crossing](cf-3-court-unlicensed-route.webp)
+
+My navigator brought us alongside Rose Cay on 16 August, fifteen days after leaving Old Lantern. I pressed **Enter** to dock. Rose Cay paid 10 gold for the bounty and another gold for news, bringing the purse to 62.
+
+| The watch calls landfall | The original office pays at +50 |
+| --- | --- |
+| ![The watch has stopped alongside Rose Cay](cf-3-court-landfall.webp) | ![The original office pays ten gold for Elske Vos](cf-3-court-home.webp) |
+
+The original office pays an earned warrant at any standing that allows entry. Another Spanish office must know you as an ally at +60. A partner’s friendship or a temporary promise of naval protection cannot replace that standing. A truce preserves earned rewards. Both routes use the existing rescue debt deduction and save format.
+
+Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestSpanishCourt'`. Set `COURT_SAVE="$PWD/docs/plan/evidence/cf-3-court.sav"` before the command to regenerate the trial. Tests cover a reload before payment and another after it, +59 and the return voyage, a chart mark through reload, debt after peace, local reports and both flags on the warrant.
+
+After the live patrol, merchant and siege changes landed, 72 targeted tests passed on macOS. `make` and `make test` passed with 997 top-level passes and 12 skips. I replayed both routes with the desktop playthrough driver using the saved trial. All seven new screenshots matched the captures above byte for byte, including both payments and the 16 August landfall. I did not test the browser build.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.
@@ -114,4 +152,4 @@ Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run
 * Query `gs.WarState(flag)` after the calendar step. It returns a copy with `Rival`, `Partner`, `AtWar`, `Since`, `Talks` and `Declaration`. Dates are career months. An empty rival means neutral. Use `AtWar` for operations. `Talks` is a review date and `Declaration` appears only in mobilisation. Neither authorises seizures. Commissions still use `licensed` and the stored enemy and serial.
 * Save additions are `voyageSave.Diplomacy` and the one-based campaign stamp on `prizeReceipt`. Old careers keep their current war or truce and partner at load, with a fresh term starting that month. Old receipts still pay and carry no evidence into new talks. No chart or format bump.
 * The working terms above are trial choices. Inspections and hearings are settlement text with a real patrol consequence. There is no new enforcement ship, inspection, stock or price rule, or transfer of government. The staged encounter isolates one trader and removes pirates. The naval tests exercise actual pirate encounters separately.
-* **Next step for CF-4 / WP-8.** The blockade lane needs to supply a real station, a ship on it and a dated arrival or seizure from ordinary traffic. Then count distinct requested shipments through that line and actual powder inspections, replacing the cloth handover and the broad powder test. Keep the port and trade lanes responsible for ownership, unloading and markets. Compare a relief voyage, an interception and a late delivery before adding another treaty. Ask the owner which patrol they would sail toward after each settlement.
+* **Next step for CF-4 / WP-8.** [The live patrol](wp-8-patrol.md) now records seizures in `takeLineCargo` and completed relief lots in `lineSale` in [line.go](../../../internal/game/line.go). Connect those outcomes to the relevant front with the station, cargo and date. Count distinct requested shipments through that line and actual powder inspections, replacing the cloth handover and the broad powder test. Keep the port and trade lanes responsible for ownership, unloading and markets. Compare a relief voyage, an interception and a late delivery before adding another treaty. Ask the owner which patrol they would sail toward after each settlement.
