@@ -1,6 +1,6 @@
 # Who gets through the blockade?
 
-**[First tactical playtest](#first-tactical-playtest)** · Run `make play-escort`. The new approach puts the brig downwind and keeps the guns in range through the seizure.
+**[Tactical replay](#second-tactical-playtest)** · The owner drew the brig off and got Cordelia through on the revised approach. Run `make play-escort` to try it.
 
 [The search and the statement](#the-search-and-the-statement) · How surrendering cargo on the voyage map can help Cordelia reach the quay and give evidence.
 
@@ -737,6 +737,12 @@ The owner lost every run. Steering towards the brig seemed impossible, and even 
 **What to watch next.** A well-placed broadside can now be enough. In the illustrated run the sloop continued straight onto the shore while Cordelia finished the crossing. The captain can turn away, shorten sail or choose faster time. Check whether a player can see the moment the diversion works and whether the rest of the passage holds their interest.
 
 **Verification.** All 53 focused tests passed. The desktop replay captured 14 frames with the new wind and both approaches. `make` and `make test` passed with 1,056 tests passing and 13 skipped. The [replay test](../../../internal/game/escort_test.go) checks the brig’s target and the cleared seizure on the first step after firing, then checks the transfer at the quay.
+
+### Second tactical playtest
+
+The owner confirmed that they drew the brig off and got Cordelia through on the revised build at `0d85c8a2`. In the [first playtest](#first-tactical-playtest), every attempt had ended in a seizure. Keep the new starting positions and wind. The owner did not say which manoeuvre worked or how the rest of the crossing felt.
+
+The screenshots above are from scripted replays. The live result confirms that the diversion worked in the temporary trial. The [next step](wp-8-patrol.md#next-playable-step) is to carry a fight with the actual patrol back into a career.
 
 ### The search and the statement
 
