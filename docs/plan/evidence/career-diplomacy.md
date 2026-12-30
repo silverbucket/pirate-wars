@@ -220,7 +220,13 @@ The [naval watch](../../../internal/game/navy.go) can launch only when **both sh
 
 I tried a wider watch in a temporary test of the launch decision. After the third sale and the truce, I cleared the active patrol, placed the captain on every sea tile nine tiles from Santa Luz and placed a pirate three tiles farther out on the same bearing, rounding toward the port. I kept pairs on open water with a clear line between them. The current watch could launch from Santa Luz on none of those 34 approaches. Letting it look out to 14 tiles, the distance at which a sail first comes into view, allowed 32 launches. With the captain six tiles out and the pirate nine tiles out, both settings allowed all 21 launches.
 
-That experiment only measured whether the watch would send a ship. **The playable range is still nine tiles.** The next playtest should compare actual rescues on the same approaches, allowing treaty patrols to venture 14 tiles while keeping the four-tile interception distance. Keep the existing harbour defence and blockade distances separate. Watch whether the captain has time to steer toward help before the pirate boards.
+**Correction after playing the pursuit.** All 34 approaches in that nine-tile sample are in sheltered waters. The [pirate breaks off](../../../internal/game/pirate.go) there before the navy needs to act. The launch counts describe the isolated watch decision. They cannot tell us whether the captain would be rescued.
+
+I replayed 15 pursuits outside sheltered waters after securing Spanish protection. I staged Silas Crane three, four or five tiles behind a laden sloop, nine tiles from port. The five starting positions were northwest, north and northeast of Cape Finch and southwest and south of Greenhook. I kept full sail and the initial heading in both builds. A temporary build changed the station limit from nine to 14 for the comparison, keeping the four-tile interception distance. Both builds drove Crane off in all 15 pursuits. The wider watch intervened earlier in 14 of them.
+
+For the clearest comparison, start northwest of Cape Finch with Crane five tiles astern. The ordinary patrol launched on tick 21 and intervened on tick 25. The wider patrol launched on tick 1 and intervened on tick 9. Try both without steering first. Then try changing course. Does the earlier launch give you a patrol to steer toward, or does it end the danger before you need to make a decision?
+
+**The normal game still uses nine tiles.** The comparison used a temporary change to the shared station limit. A permanent treaty extension would need to keep ordinary harbour defence and blockade distances separate. The next test should include slower ships and adverse winds to find out whether the extra time changes who gets home.
 
 ### Verification and handoff
 
