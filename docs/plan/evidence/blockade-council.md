@@ -1,12 +1,12 @@
 # Who gets through the blockade?
 
-**Round 4 is playable. The votes are pending.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
+**Round 4 is complete. Round 5 is in development.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. The scores reflect expert review, with human playtesting still due.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 |
 | --- | --- | --- | --- | --- |
-| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | Pending |
-| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | Pending |
-| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | Pending |
+| GPT-6.3 Astra · First play | 7/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 5/10 | 8/10 | 8/10 | 9/10 |
+| Claude Opus 5.6 · Tactics | 6/10 | 7/10 | 8/10 | 8/10 |
 
 ## Before the council
 
@@ -217,3 +217,9 @@ A second sweep tested 32 finer turns to port at full sail, spaced 2.8125° apart
 | ![The amber warning covers both risks](wp-8-shallow.webp) | ![The brig switches to Cordelia when you stay inside](wp-8-reversal.webp) |
 
 The forecast sails copies of the two ships for up to nine ticks. It assumes the current wind and the positions of other traffic hold. It cannot guarantee delivery. In the original sweep of 17 headings at each of two sail settings, all eight marked full-sail crossings matched the forecast. Two ended at the hooks and six got clear. The pointer replay now holds the turn through a clean escape as well as trying the two orders at contact. [Play both trials](wp-8-patrol.md).
+
+### Round 4 votes
+
+- **First play, 9/10.** The ring, reversible orders and search controls are clear. A nearby repair makes cutting loose attractive.
+- **Visual feedback, 9/10.** The pursuit arrow, colour changes and selection are readable. The clean route can still show a false alarm after crossing the buoys.
+- **Tactics, 8/10.** The best course looks free. The reason to give up your cargo is unclear. The inside-course warning overlooks an early search, and the evidence needs a recovery under way.
