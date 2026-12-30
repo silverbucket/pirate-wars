@@ -32,6 +32,7 @@ func lineShots(dir string) []shotSpec {
 	swing := map[int][]string{2: {"A"}, 4: {"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}}
 	hold := map[int][]string{0: {"3"}}
 	cover := map[int][]string{2: wide}
+	late := map[int][]string{0: {"3"}, 2: {"1"}, 4: wide, 16: {"3"}}
 	return []shotSpec{
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
 		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},
@@ -41,6 +42,13 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-flank-chase", setup: shot("flank", 5, cover)},
 		{name: "wp-8-flank-away", setup: shot("flank", 15, cover)},
 		{name: "wp-8-flank-west", setup: shot("flank", 2, hold)},
+		{name: "wp-8-flank-late", setup: shot("flank", 4, map[int][]string{0: {"3"}, 2: {"1"}})},
+		{name: "wp-8-flank-late-turn", setup: shot("flank", 4, late)},
+		{name: "wp-8-flank-late-gap", setup: shot("flank", 10, late)},
+		{name: "wp-8-flank-late-clear", setup: shot("flank", 16, map[int][]string{0: {"3"}, 2: {"1"}, 4: wide})},
+		{name: "wp-8-flank-late-wait", setup: shot("flank", 19, late)},
+		{name: "wp-8-flank-late-quay", setup: shot("flank", 46, late)},
+		{name: "wp-8-flank-late-landed", setup: shot("flank", 47, late)},
 		{name: "wp-8-flank-cutoff", setup: shot("flank", 5, hold)},
 		{name: "wp-8-flank-close", setup: shot("flank", 6, hold)},
 		{name: "wp-8-flank-lost", setup: shot("flank", 7, hold)},

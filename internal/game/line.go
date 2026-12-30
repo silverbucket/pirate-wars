@@ -444,7 +444,8 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		l.Inspection = 0
 		return false
 	}
-	if gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius {
+	crossing := gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius
+	if crossing {
 		l.Inbound = true
 		l.TurnedBack = false
 		l.Carried = cargo
@@ -473,10 +474,11 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 	if l.Cleared {
 		return false
 	}
-	// A moving decoy that stays inside the line loses the guard's
-	// attention when a bigger shipment enters. A ship yielding its
-	// cargo is an immediate prize and a search already begun must finish.
-	if r := gs.runnerInReach(p); r != nil && r.TraderAmount() > cargo && l.Inspection == 0 && gs.player.GetSail() != sailing.SailFurled {
+	// Give the captain the turn at the buoys even if both ships enter
+	// together. Keep chasing a decoy headed back out while it gathers
+	// enough headway for its next step.
+	if r := gs.runnerInReach(p); r != nil && r.TraderAmount() > cargo && l.Inspection == 0 &&
+		!crossing && gs.player.GetSail() != sailing.SailFurled && !gs.sailingOut() {
 		l.Inbound = false
 		l.TurnedBack = true
 		return false

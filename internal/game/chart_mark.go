@@ -242,7 +242,7 @@ func (gs *GameState) bearingBoard() (image.Rectangle, bool) {
 		return image.Rectangle{}, false
 	}
 	// The runner's gold course or edge marker already marks this quay.
-	if gs.showLineShips() && gs.navy.Line.DrewOff && gs.navy.Line.Port == port.GetID() && gs.visibleRunner() != nil {
+	if gs.showLineShips() && gs.navy.Line.Port == port.GetID() && gs.watchingDelivery(gs.visibleRunner()) {
 		return image.Rectangle{}, false
 	}
 	p, d := gs.edgePoint(port.GetPos(), image.Pt(98, 62))

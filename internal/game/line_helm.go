@@ -29,6 +29,11 @@ func (gs *GameState) brigPursuing() bool {
 }
 
 func (gs *GameState) linePace() int {
+	// Once the brig gives up, a captain lying to can watch the runner
+	// beat into a headwind at ordinary speed.
+	if gs.navy.Line.DrewOff && !gs.brigPursuing() && gs.player.GetSail() == sailing.SailFurled {
+		return 1
+	}
 	if gs.navy.Line.TurnedBack && gs.lineRunner() != nil || gs.brigPursuing() && !gs.navy.Line.Hooked && gs.navyRange() <= 2 {
 		return 2 * lineSlowdown
 	}
@@ -50,6 +55,12 @@ const (
 	lineLoss
 )
 
+// A returning guard can reach the buoys just as the runner docks.
+// Keep the lookout on the shipment until the quay takes it.
+func (gs *GameState) watchingDelivery(r *npc.Npc) bool {
+	return r != nil && (gs.navy.Line.DrewOff || gs.towns.GetByID(gs.navy.Line.Port).Alongside(r.GetPos()))
+}
+
 func (gs *GameState) visibleRunner() *npc.Npc {
 	r := gs.lineRunner()
 	if r == nil {
@@ -58,7 +69,7 @@ func (gs *GameState) visibleRunner() *npc.Npc {
 	// Keep tracking the shipment we drew the guard away from while
 	// the lookout can still see the sail.
 	limit := loadRange
-	if gs.navy.Line.DrewOff {
+	if gs.watchingDelivery(r) {
 		limit = sailRange
 	}
 	if tilesApart(gs.player.GetPos(), r.GetPos()) > limit || !gs.openWater(gs.player.GetPos(), r.GetPos()) {
@@ -76,7 +87,7 @@ func (gs *GameState) lineClose() bool {
 		return false
 	}
 	l := gs.navy.Line
-	if l.DrewOff && gs.visibleRunner() != nil && tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange {
+	if gs.watchingDelivery(gs.visibleRunner()) && tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange {
 		return true
 	}
 	if tilesApart(gs.player.GetPos(), p.GetPos()) > stationLimit {
@@ -170,17 +181,27 @@ func (gs *GameState) lineBrief() helmBrief {
 		return helmBrief{"Passage granted", "Your Harbour Protector papers cleared this crossing. You can sail into port.", scrollIcon, colorGood}
 	}
 	r := gs.visibleRunner()
+	if r != nil && !l.Inbound && p.Alongside(r.GetPos()) {
+		return helmBrief{"At the quay", fmt.Sprintf("%s has reached %s. Her %d crates are still aboard until she unloads.", firstName(r.GetName()), p.GetName(), r.TraderAmount()), shipIcon, menuGold}
+	}
 	if !gs.onStation(p) {
 		body := "The brig is outside the buoys. The channel is open."
 		if l.Yielded && r != nil {
-			body = fmt.Sprintf("The patrol is over. The brig took your %d crates home. %s is running for the quay with %d.", l.Seized, firstName(r.GetName()), r.TraderAmount())
+			body = fmt.Sprintf("The patrol is over. The brig is taking your %d crates home. %s is running for the quay with %d.", l.Seized, firstName(r.GetName()), r.TraderAmount())
 		} else if l.Torn > 0 {
 			body = fmt.Sprintf("You kept all %d crates. Your sails are at %d%%. The brig is falling behind.", cargo, gs.flagship.S)
 		} else if l.DrewOff && r != nil {
-			if p.Alongside(r.GetPos()) {
-				return helmBrief{"At the quay", fmt.Sprintf("%s has reached %s. Her %d crates are still aboard until she unloads.", firstName(r.GetName()), p.GetName(), r.TraderAmount()), shipIcon, menuGold}
+			if !gs.brigPursuing() {
+				order := "Furl to watch the delivery before you sail out of sight."
+				if furled {
+					order = "You can watch from here. The brig is heading back."
+					if sailing.ClassifyPointOfSail(r.GetFacing(), gs.wind.Facing) == sailing.PointIrons {
+						order = "A headwind is slowing her down. The brig is heading back."
+					}
+				}
+				return helmBrief{"You shook off the brig", fmt.Sprintf("%s is making for the quay with %d crates. %s", firstName(r.GetName()), r.TraderAmount(), order), shipIcon, colorGood}
 			}
-			if gs.brigPursuing() && gs.hookRisk() {
+			if gs.hookRisk() {
 				return helmBrief{"The brig is closing!", fmt.Sprintf("%s has a gap. If the brig hooks you, cut loose and lose speed or give up your cargo to end the patrol.", firstName(r.GetName())), anchorIcon, colorDanger}
 			}
 			return helmBrief{"Clear of the hooks", fmt.Sprintf("Keep this course. %s is taking the gold route to the quay. The brig can return once you get away.", firstName(r.GetName())), sailIcon, colorGood}
@@ -282,6 +303,11 @@ func (gs *GameState) linePath() []common.Coordinates {
 	h := gs.helm
 	at := gs.player.GetPos()
 	steps := 4
+	// Only an exit in the next two moves keeps the brig interested.
+	// A later drift across the far side is too late to cover the runner.
+	if gs.navy.Line.Inbound && gs.lineRunner() != nil {
+		steps = 2
+	}
 	if ticks := gs.navy.Line.Inspection; ticks > 0 {
 		preview, player := *gs, *gs.player
 		preview.player = &player
@@ -392,7 +418,7 @@ func (gs *GameState) lineButtons() []button {
 			add("Right", "D", left+76, btnInfo)
 			style := btnGhost
 			if gs.player.GetSail() == sailing.SailFurled {
-				style = btnPrimary
+				style = btnInfo
 			}
 			add("Furl", "3", left+68, style)
 		}
@@ -511,9 +537,6 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 	taken = drawLineLabel(dst, taken, you, "You · "+gs.flagship.Specs().Name, wheelIcon, colorHeadingNeedle, 1)
 	if r != nil {
 		title := fmt.Sprintf("%s · %d crates", firstName(r.GetName()), r.TraderAmount())
-		if l.Inbound && !l.Cleared && gs.lineReport != runnerCaught {
-			title = firstName(r.GetName()) + " · Needs cover"
-		}
 		if gs.lineReport == runnerLanded || gs.lineReport == nextCarrierReport && l.Yielded {
 			title = firstName(r.GetName()) + " · Delivered"
 		}
@@ -524,7 +547,7 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 			title = firstName(r.GetName()) + " · Cargo lost"
 		}
 		at := gs.world.LastShipCenter(r)
-		if !at.In(overlayRegion().Inset(30)) && (gs.lineReport == runnerLanded || l.DrewOff && gs.lineReport == 0) {
+		if !at.In(overlayRegion().Inset(30)) && (gs.lineReport == runnerLanded || gs.lineReport == 0 && gs.watchingDelivery(r)) {
 			// A wide escape can put the quay beyond the edge of the view.
 			port := gs.towns.GetByID(l.Port)
 			if gs.lineReport == runnerLanded {
@@ -559,7 +582,7 @@ func (gs *GameState) drawLineShips(dst *ebiten.Image, taken []image.Rectangle) {
 		if gs.brigPursuing() {
 			role = "In pursuit"
 		}
-		if r != nil && gs.lineReport != nextCarrierReport && !l.Inbound && gs.onStation(gs.linePort()) {
+		if r != nil && gs.lineReport != nextCarrierReport && gs.lineReport != runnerLanded && !l.Inbound && gs.onStation(gs.linePort()) {
 			role = "Watching " + firstName(r.GetName())
 			if gs.runnerInReach(gs.linePort()) == r {
 				role = "After " + firstName(r.GetName())
