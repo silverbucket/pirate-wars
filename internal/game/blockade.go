@@ -102,8 +102,8 @@ func (gs *GameState) channelSetup(s *rules.Setup) {
 
 // Use real, distinct berths. Neither reaching cover nor beating Thorne
 // adds stock. The trader exchanges on her next voyage tick at the quay.
-func (gs *GameState) channelBerth(id string) (common.Coordinates, bool) {
-	port := gs.towns.GetByID(gs.siege.Port)
+func (gs *GameState) channelBerth(portID, id string) (common.Coordinates, bool) {
+	port := gs.towns.GetByID(portID)
 	taken := gs.buildOccupancy()
 	for _, tile := range port.GetPositions() {
 		for _, dir := range common.Directions {
@@ -124,7 +124,7 @@ func (gs *GameState) partBlockade(foe *npc.Npc, them rules.After, cause rules.Ca
 			gs.siege.Escort = n.GetID()
 			gs.duel.escortThanks = gs.creditRescue(n)
 			if v.Landed {
-				if at, ok := gs.channelBerth(n.GetID()); ok {
+				if at, ok := gs.channelBerth(gs.siege.Port, n.GetID()); ok {
 					n.SetPos(at)
 				}
 				gs.record(logEntry{PortID: gs.siege.Port, Event: "The powder ship passed the English brig and made for the quay."})
@@ -136,7 +136,7 @@ func (gs *GameState) partBlockade(foe *npc.Npc, them rules.After, cause rules.Ca
 	gs.helm = manualHelm{}
 	gs.alongsideNpcID, gs.lastHailedNpcID = "", ""
 	if cause == rules.Alongside {
-		if at, ok := gs.channelBerth(gs.player.GetID()); ok {
+		if at, ok := gs.channelBerth(gs.siege.Port, gs.player.GetID()); ok {
 			gs.player.SetPos(at)
 			gs.surveyAround(at)
 		}

@@ -188,6 +188,7 @@ type GameState struct {
 	imports        map[string]int
 	accords        []portAccord
 	lineReport     lineEvent
+	lineTrial      string // Read-only escort replay, never part of a career save.
 	cutter         *patrolShip
 	heldNotice     string // Why the game paused itself. Stays up until you resume.
 
@@ -961,11 +962,15 @@ func Run() {
 
 func run() error {
 	seed := flag.Uint64("seed", 0, "replay a voyage by its F3 seed")
+	escort := flag.Bool("escort", false, "fight the blockade in a temporary merchant trial")
 	trial := flag.String("trial", "", "open a desktop career file with temporary saves until exit")
 	level := defaultLogLevel
 	mute := flag.Bool("mute", false, "never open a sound device")
 	flag.TextVar(&level, "log", level, "log `level`: debug, info, warn or error")
 	flag.Parse()
+	if *escort && *trial == "" {
+		return fmt.Errorf("-escort requires -trial")
+	}
 	logger, closeLogger := createLogger(level)
 	defer closeLogger()
 	logger.Info("Starting...")
@@ -1011,6 +1016,11 @@ func run() error {
 	if *trial != "" {
 		if err := gs.openTrial(*trial); err != nil {
 			return fmt.Errorf("cannot open trial %q: %w", *trial, err)
+		}
+		if *escort {
+			if err := gs.beginEscort(); err != nil {
+				return err
+			}
 		}
 		title += " · Trial · Saves discarded on exit"
 	}

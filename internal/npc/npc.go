@@ -254,6 +254,33 @@ func (ns *Npcs) ClearMovedFlags() {
 	}
 }
 
+// ExchangeAtQuay settles one arrival without advancing unrelated traffic.
+// A tactical crossing and a normal sailing tick use the same transaction.
+func (ns *Npcs) ExchangeAtQuay(npc *Npc, econCfg economy.Config, world *world.MapView, towns *town.Towns, news News, tick int) PortCall {
+	target, ok := npc.DestinationTown()
+	if !ok || !target.Alongside(npc.GetPos()) {
+		return PortCall{}
+	}
+	port := towns.GetByID(target.GetID())
+	if port == nil {
+		return PortCall{}
+	}
+	npc.vessel.H, npc.vessel.S, npc.vessel.G = 100, 100, 100 // Repaired in port.
+	npc.vessel.OpenRounds = ship.RoundsPerCrate
+	preferred, limit := freightTerms(econCfg, ns.rng)
+
+	npc.tellNews(news, port.GetID())
+	unloaded, good := npc.traderAmount, npc.traderGood
+	next := ns.roam(npc, port, towns, news[port.GetID()], econCfg, preferred, limit, world.IsPassableByBoat)
+	if next != nil {
+		npc.agenda = Agenda{tradeRoute: []town.Town{*next, *port}}
+	} else { // Nowhere else to go, so turn back.
+		npc.agenda.tradeTarget ^= 1
+	}
+	npc.hearNews(news, port, tick)
+	return PortCall{Ship: npc.GetID(), Port: port.GetID(), Unloaded: unloaded, Good: good}
+}
+
 func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, wind *sailing.Wind, world *world.MapView, towns *town.Towns, occupancy sailing.Occupancy, battle Engagement, news News, tick int) {
 	ns.calls = ns.calls[:0]
 	for i := range ns.list {
@@ -269,20 +296,8 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 
 		// Shallow water adds ten to route cost even at the quay.
 		if npc.intent.Goal == Exchange {
-			npc.vessel.H, npc.vessel.S, npc.vessel.G = 100, 100, 100 // Repaired in port.
-			npc.vessel.OpenRounds = ship.RoundsPerCrate
-			preferred, limit := freightTerms(econCfg, ns.rng)
-			if port := towns.GetByID(targetTown.GetID()); port != nil {
-				npc.tellNews(news, port.GetID())
-				unloaded, good := npc.traderAmount, npc.traderGood
-				next := ns.roam(npc, port, towns, news[port.GetID()], econCfg, preferred, limit, world.IsPassableByBoat)
-				if next != nil {
-					npc.agenda = Agenda{tradeRoute: []town.Town{*next, *port}}
-				} else { // Nowhere else to go, so turn back.
-					npc.agenda.tradeTarget ^= 1
-				}
-				npc.hearNews(news, port, tick)
-				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID(), Unloaded: unloaded, Good: good})
+			if call := ns.ExchangeAtQuay(npc, econCfg, world, towns, news, tick); call.Ship != "" {
+				ns.calls = append(ns.calls, call)
 			}
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			ns.logger.Infof("[%v] trader bound for %v", npc.GetID(), targetTown.GetID())

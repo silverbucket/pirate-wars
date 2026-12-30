@@ -2,6 +2,8 @@
 
 package game
 
+import "time"
+
 func lineShots(dir string) []shotSpec {
 	// Orders use the live helm both at a pause and under way. Leave
 	// the last frame open for the shot before sailing on.
@@ -23,71 +25,87 @@ func lineShots(dir string) []shotSpec {
 		}
 	}
 	runner := func(ticks int, order ...string) func(*GameState) {
-		return shot("runner", ticks, map[int][]string{2: order})
+		return shot("north", ticks, map[int][]string{2: order})
 	}
 	patrol := func(ticks int, order ...string) func(*GameState) {
 		return shot("patrol", ticks, map[int][]string{4: order})
 	}
 	wide := []string{"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}
-	swing := map[int][]string{2: {"A"}, 4: {"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}}
 	hold := map[int][]string{0: {"3"}}
 	cover := map[int][]string{2: wide}
-	late := map[int][]string{0: {"3"}, 2: {"1"}, 4: wide, 16: {"3"}}
+	draw := map[int][]string{5: {"A", "A", "A", "A", "A", "A"}}
+	watch := map[int][]string{5: draw[5], 13: {"3"}}
+	escort := func(steps int, order string) func(*GameState) {
+		return func(gs *GameState) {
+			shot("flank", 0, nil)(gs)
+			if err := gs.beginEscort(); err != nil {
+				panic(err)
+			}
+			gs.duel.land.Paint(time.Second)
+			if order == "wind" {
+				press(gs, "A", "A", "A", "A", "A")
+			}
+			if steps > 0 {
+				press(gs, "Space")
+			}
+			switch order {
+			case "fire":
+				sailEscort(gs, 108)
+				press(gs, "Space")
+			case "close":
+				sailEscort(gs, 60)
+				closeOnBrig(gs)
+			}
+			sailEscort(gs, steps)
+		}
+	}
 	return []shotSpec{
+		{name: "wp-8-escort", setup: escort(0, "")},
+		{name: "wp-8-escort-wind", setup: escort(0, "wind")},
+		{name: "wp-8-escort-ready", setup: escort(84, "")},
+		{name: "wp-8-escort-search", setup: escort(108, "")},
+		{name: "wp-8-escort-seized", setup: escort(160, "")},
+		{name: "wp-8-escort-broadside", setup: escort(111, "fire")},
+		{name: "wp-8-escort-defense", setup: escort(125, "fire")},
+		{name: "wp-8-escort-return", setup: escort(170, "fire")},
+		{name: "wp-8-escort-arrival", setup: escort(251, "fire")},
+		{name: "wp-8-escort-landed", setup: escort(400, "fire")},
+		{name: "wp-8-escort-turn", setup: escort(74, "close")},
+		{name: "wp-8-escort-pass", setup: escort(115, "close")},
+		{name: "wp-8-escort-clear", setup: escort(185, "close")},
+		{name: "wp-8-escort-cover", setup: escort(420, "close")},
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
 		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},
 		{name: "wp-8-flank-decision", setup: shot("flank", 2, nil)},
-		{name: "wp-8-flank-straight", setup: shot("flank", 5, nil)},
-		{name: "wp-8-flank-straight-lost", setup: shot("flank", 6, nil)},
-		{name: "wp-8-flank-amber", setup: shot("flank", 2, map[int][]string{2: {"A"}})},
-		{name: "wp-8-flank-offer", setup: shot("flank", 2, map[int][]string{2: {"3"}})},
-		{name: "wp-8-flank-reconsider", setup: shot("flank", 2, map[int][]string{2: {"3", "1"}})},
-		{name: "wp-8-flank-chase", setup: shot("flank", 5, cover)},
-		{name: "wp-8-flank-away", setup: shot("flank", 15, cover)},
-		{name: "wp-8-flank-west", setup: shot("flank", 2, hold)},
-		{name: "wp-8-flank-late", setup: shot("flank", 4, map[int][]string{0: {"3"}, 2: {"1"}})},
-		{name: "wp-8-flank-late-turn", setup: shot("flank", 4, late)},
-		{name: "wp-8-flank-late-gap", setup: shot("flank", 10, late)},
-		{name: "wp-8-flank-late-clear", setup: shot("flank", 16, map[int][]string{0: {"3"}, 2: {"1"}, 4: wide})},
-		{name: "wp-8-flank-late-wait", setup: shot("flank", 19, late)},
-		{name: "wp-8-flank-late-quay", setup: shot("flank", 46, late)},
-		{name: "wp-8-flank-late-landed", setup: shot("flank", 47, late)},
-		{name: "wp-8-flank-cutoff", setup: shot("flank", 5, hold)},
-		{name: "wp-8-flank-close", setup: shot("flank", 6, hold)},
-		{name: "wp-8-flank-lost", setup: shot("flank", 7, hold)},
-		{name: "wp-8-flank-turn", setup: shot("flank", 2, cover)},
-		{name: "wp-8-flank-gap", setup: shot("flank", 8, cover)},
-		{name: "wp-8-flank-quay", setup: shot("flank", 18, cover)},
-		{name: "wp-8-flank-passage", setup: shot("flank", 11, map[int][]string{2: {"3"}})},
-		{name: "wp-8-flank-unloaded", setup: shot("flank", 17, map[int][]string{2: {"3"}})},
-		{name: "wp-8-flank-delivered", setup: shot("flank", 19, cover)},
-		{name: "wp-8-before-swing", setup: runner(4, "A")},
-		{name: "wp-8-swing", setup: shot("runner", 4, swing)},
-		{name: "wp-8-swing-landed", setup: shot("runner", 12, swing)},
-		{name: "wp-8-opening", setup: runner(8, wide...)},
-		{name: "wp-8-diverted", setup: shot("runner", 43, map[int][]string{2: {"A"}, 9: {"1"}, 13: {"3"}})},
-		{name: "wp-8-second", setup: shot("runner", 45, map[int][]string{2: {"A"}, 9: {"3"}, 13: {"3"}})},
-		{name: "wp-8-back", setup: shot("runner", 42, map[int][]string{2: {"A"}, 9: {"1"}, 13: {"3"}})},
-		{name: "wp-8-withdrawn", setup: shot("runner", 42, map[int][]string{2: {"A"}, 9: {"3"}, 13: {"3"}})},
-		{name: "wp-8-runner", setup: runner(0)},
-		{name: "wp-8-bearings", setup: shot("runner", 0, map[int][]string{0: {"M"}})},
-		{name: "wp-8-turn", setup: runner(2)},
-		{name: "wp-8-preview", setup: runner(2, "A")},
-		{name: "wp-8-shallow", setup: runner(2, "Left", "Left")},
-		{name: "wp-8-pursuit", setup: runner(5, "A")},
-		{name: "wp-8-reversal", setup: runner(5)},
-		{name: "wp-8-straight", setup: runner(6)},
-		{name: "wp-8-taken", setup: shot("runner", 6, map[int][]string{0: {"3"}})},
-		{name: "wp-8-gap", setup: runner(8, "A")},
-		{name: "wp-8-hooks", setup: runner(9, "A")},
-		{name: "wp-8-cut", setup: shot("runner", 9, map[int][]string{2: {"A"}, 9: {"1"}})},
-		{name: "wp-8-landed", setup: shot("runner", 13, map[int][]string{2: {"A"}, 9: {"1"}})},
-		{name: "wp-8-spared", setup: shot("runner", 13, map[int][]string{2: {"A"}, 9: {"3"}})},
-		{name: "wp-8-wide", setup: runner(2, wide...)},
-		{name: "wp-8-give", setup: shot("runner", 9, map[int][]string{2: {"A"}, 9: {"3"}})},
-		{name: "wp-8-clear", setup: runner(12, wide...)},
-		{name: "wp-8-offer", setup: runner(2, "3")},
-		{name: "wp-8-sacrifice", setup: runner(11, "3")},
+		{name: "wp-8-convoy", setup: shot("convoy", 0, nil)},
+		{name: "wp-8-convoy-light", setup: func(gs *GameState) {
+			shot("convoy", 0, nil)(gs)
+			gs.hold.Cargo.Remove(gs.navy.Line.Good, 13)
+			press(gs, "Space")
+			for range 5 {
+				gs.processTick()
+			}
+		}},
+		{name: "wp-8-convoy-turn", setup: shot("convoy", 5, nil)},
+		{name: "wp-8-convoy-helm", setup: shot("convoy", 5, draw)},
+		{name: "wp-8-convoy-chase", setup: shot("convoy", 9, draw)},
+		{name: "wp-8-convoy-return", setup: shot("convoy", 13, draw)},
+		{name: "wp-8-convoy-wait", setup: shot("convoy", 13, watch)},
+		{name: "wp-8-convoy-race", setup: shot("convoy", 19, watch)},
+		{name: "wp-8-convoy-landed", setup: shot("convoy", 24, watch)},
+		{name: "wp-8-convoy-lost", setup: shot("convoy", 7, hold)},
+		{name: "wp-8-convoy-hook", setup: shot("convoy", 11, map[int][]string{5: {"A", "A", "A"}})},
+		{name: "wp-8-convoy-offer", setup: shot("convoy", 5, map[int][]string{5: {"3"}})},
+		{name: "wp-8-convoy-price", setup: shot("convoy", 9, map[int][]string{5: {"3"}})},
+		{name: "wp-8-convoy-old-turn", setup: shot("flank", 5, cover)},
+		{name: "wp-8-convoy-old-loss", setup: shot("flank", 6, cover)},
+		{name: "wp-8-north", setup: runner(0)},
+		{name: "wp-8-north-turn", setup: runner(2)},
+		{name: "wp-8-north-pursuit", setup: runner(5, "A")},
+		{name: "wp-8-north-hooks", setup: runner(9, "A")},
+		{name: "wp-8-north-cut", setup: shot("north", 9, map[int][]string{2: {"A"}, 9: {"1"}})},
+		{name: "wp-8-north-give", setup: shot("north", 9, map[int][]string{2: {"A"}, 9: {"3"}})},
+		{name: "wp-8-north-clear", setup: runner(12, "A", "A", "A")},
 		{name: "wp-8-approach", setup: patrol(0)},
 		{name: "wp-8-chart", setup: shot("patrol", 0, map[int][]string{0: {"M"}})},
 		{name: "wp-8-warning", setup: patrol(2)},

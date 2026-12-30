@@ -58,11 +58,15 @@ play-siege:
 
 .PHONY: play-runner
 play-runner:
-	go run . -trial docs/plan/evidence/wp-8-runner.sav
+	go run . -trial docs/plan/evidence/wp-8-north.sav
+
+.PHONY: play-escort
+play-escort:
+	go run . -trial docs/plan/evidence/wp-8-flank.sav -escort
 
 .PHONY: play-flank
 play-flank:
-	go run . -trial docs/plan/evidence/wp-8-flank.sav
+	go run . -trial docs/plan/evidence/wp-8-convoy.sav
 
 .PHONY: play-patrol
 play-patrol:

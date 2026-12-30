@@ -258,7 +258,13 @@ func TestLineWaitsForHelm(t *testing.T) {
 	keepView(t)
 	for _, order := range []string{"straight", "left", "spare sails", "wide", "yield", "hold back"} {
 		gs := atTitle(t, t.TempDir(), 9)
-		if err := gs.openTrial("../../docs/plan/evidence/wp-8-runner.sav"); err != nil {
+		// The larger load draws a sustained pursuit. With just three
+		// crates the brig can turn back for the merchant instead.
+		trial := "north"
+		if order == "straight" || order == "hold back" {
+			trial = "runner"
+		}
+		if err := gs.openTrial("../../docs/plan/evidence/wp-8-" + trial + ".sav"); err != nil {
 			t.Fatal(err)
 		}
 		click := func(i int) {
@@ -282,13 +288,13 @@ func TestLineWaitsForHelm(t *testing.T) {
 		g := gs.navy.Line.Good
 		before, amount := p.Market().Stock(g), r.TraderAmount()
 		if order == "hold back" {
-			click(2)
+			click(0)
 		}
 		start := gs.clock.CurrentTick()
 		click(-1)
-		frames(149)
+		frames(59)
 		if gs.paused || gs.clock.CurrentTick() != start+1 {
-			t.Fatal("approach did not take 2.5 seconds")
+			t.Fatal("approach did not take one second")
 		}
 		frames(1)
 		if order != "hold back" {
@@ -302,9 +308,8 @@ func TestLineWaitsForHelm(t *testing.T) {
 			switch order {
 			case "left", "spare sails", "wide":
 				click(0)
-				click(0)
 				if !gs.paused || !gs.sailingOut() || gs.player.GetSail() != sailing.SailFull {
-					t.Fatal("double click changed the order")
+					t.Fatal("left turn did not change the course")
 				}
 				if order == "wide" {
 					for i := 9; i < 25; i++ {
@@ -348,6 +353,8 @@ func TestLineWaitsForHelm(t *testing.T) {
 						t.Fatal("changing the order under way needs confirmation")
 					}
 				}
+			} else if gs.lineReport == brigReturns {
+				click(0)
 			} else if gs.paused && gs.lineReport != lineSearch && gs.lineReport != lineLoss {
 				break
 			}

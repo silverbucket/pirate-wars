@@ -34,6 +34,7 @@ var (
 // voyage. The rules live in internal/battle. This half carries the player's orders
 // in and draws what a captain could see. The voyage behind it never moves.
 type duel struct {
+	escort       *escortTrial
 	escortThanks string
 	relief       *reliefRun
 	passage      string // After a blockade run, how long to return or what to sell.
@@ -232,6 +233,15 @@ func (gs *GameState) duelKeyMap() KeyMap {
 			keys = append(keys, keyItem{key: []string{"C"}, label: "Press sail", exec: func(*GameState) { d.pressSail() }})
 		}
 	}
+	if d != nil && d.escort != nil {
+		return append(keys, keyItem{key: []string{"R"}, label: "Retry escort", exec: (*GameState).retryEscort}, keyItem{key: []string{"Enter"}, label: "Carry on", exec: func(gs *GameState) {
+			if d.fight.Done() {
+				gs.retryEscort()
+			} else {
+				d.paused, d.asking = false, false
+			}
+		}}, keyItem{key: []string{"Escape"}, label: "Title", exec: (*GameState).leaveDuel})
+	}
 	if d != nil && d.voyage {
 		return append(keys, keyItem{key: []string{"Enter"}, label: "Carry on", exec: func(gs *GameState) {
 			d.paused, d.asking = false, false
@@ -358,6 +368,8 @@ func (gs *GameState) advanceDuel(tps int) bool {
 	pace := 2
 	if d.slow {
 		pace = 1
+	} else if d.escort != nil {
+		pace = 4
 	}
 	d.clock += 1 / float64(tps)
 	d.progress += pace * int(1/rules.StepSeconds)
@@ -378,6 +390,9 @@ func (gs *GameState) stepDuel() {
 		d.delegated = false
 	} else if !d.delegated && !d.asking && d.fight.CanLeadDeck() {
 		gs.raidFromDuel()
+	}
+	if d.escort != nil && d.fight.Done() {
+		gs.finishEscort()
 	}
 	if d.voyage && d.fight.Done() {
 		gs.settleBattle(d.fight.Result())
@@ -825,6 +840,9 @@ func (d *duel) step() {
 	if len(d.ranges) > 16 {
 		d.ranges = d.ranges[1:]
 	}
+	if d.escort != nil {
+		d.escort.observe(d, seen)
+	}
 	for _, m := range seen {
 		d.tell(m)
 	}
@@ -1014,6 +1032,10 @@ func (d *duel) bringToBear() string {
 func (d *duel) frame(ease float64, still bool) {
 	if _, ok := d.fight.Channel(); ok {
 		d.zoom = 56
+		if d.escort != nil {
+			d.zoom = 46
+			d.camera = rules.Vec{X: -1}
+		}
 		return
 	}
 	you, foe := d.now.You.Position, d.now.Foe.Position

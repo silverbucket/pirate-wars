@@ -2,6 +2,7 @@ package game
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"pirate-wars/internal/npc"
@@ -68,16 +69,13 @@ func TestLineRunnerApproach(t *testing.T) {
 	if r.GetPos().Y >= route[0].Y || r.GetPos().X != route[0].X {
 		t.Fatal("runner failed to turn north", r.GetPos())
 	}
-	for range 13 {
-		gs.processTick()
+	if !gs.paused || gs.lineReport != brigReturns || !gs.navy.Line.TurnedBack {
+		t.Fatal("brig ignored a larger inbound load", gs.lineBrief())
 	}
-	p = gs.linePort()
-	if !p.Alongside(r.GetPos()) || !gs.linePanelVisible() || p.Market().Stock(guard.Line.Good) != stock || r.TraderAmount() != amount {
-		t.Fatal("lost the runner before unloading")
-	}
+	press(gs, "3", "Space")
 	gs.processTick()
-	if !gs.paused || gs.lineReport != runnerLanded || p.Market().Stock(guard.Line.Good) != stock+amount {
-		t.Fatal(gs.heldNotice)
+	if !gs.paused || gs.lineReport != runnerCaught || gs.navy.Line.Seized != amount || gs.hold.Cargo.Amount(guard.Line.Good) != 3 {
+		t.Fatal("the old decoy still works", gs.heldNotice)
 	}
 }
 
@@ -119,5 +117,121 @@ func TestLineRunnerReports(t *testing.T) {
 	gs.navy.SetPos(route[0])
 	if gs.runnerFlank(gs.linePort(), gs.lineRunner()) != nil {
 		t.Fatal("still avoiding an absent guard")
+	}
+}
+
+// Sail the trial with the on-screen orders. Losing the shipment and
+// retrying must leave exactly one delivery in the second voyage.
+func TestLineEscortOrders(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 9)
+	if err := gs.openTrial("../../docs/plan/evidence/wp-8-convoy.sav"); err != nil {
+		t.Fatal(err)
+	}
+	click := func(label string) {
+		t.Helper()
+		for _, b := range gs.lineButtons() {
+			if strings.HasPrefix(b.label, label) && b.enabled {
+				at := b.rect.Min.Add(b.rect.Max).Div(2)
+				gs.tap(at.X, at.Y)
+				return
+			}
+		}
+		t.Fatal("missing order", label, gs.lineBrief())
+	}
+	run := func(event lineEvent) {
+		t.Helper()
+		for i := 0; i < 900 && !gs.paused; i++ {
+			gs.advanceTravel(60)
+		}
+		if !gs.paused || gs.lineReport != event {
+			t.Fatal("missing decision", event, gs.lineReport, gs.heldNotice)
+		}
+	}
+	start := gs.clock.CurrentTick()
+	good := gs.navy.Line.Good
+	before := gs.linePort().Market().Stock(good)
+	if b := gs.lineBrief(); b.title != "Protect Cordelia" || !strings.Contains(b.body, "16 crates") || !strings.Contains(b.body, "13") {
+		t.Fatal(b)
+	}
+	click("Hold back")
+	click("Wait here")
+	run(runnerCaught)
+	if b := gs.lineBrief(); b.title != "Delivery failed" || gs.navy.Line.Seized != 13 || gs.hold.Cargo.Amount(good) != 16 {
+		t.Fatal(b)
+	}
+	click("Retry trial")
+	if !gs.paused || gs.clock.CurrentTick() != start || gs.lineRunner().TraderAmount() != 13 || gs.navy.Line.Seized != 0 {
+		t.Fatal("retry did not reset the crossing")
+	}
+	click("Sail ahead")
+	run(brigTurns)
+	for range 6 {
+		click("Turn left")
+	}
+	click("Sail this course")
+	run(brigReturns)
+	tick, pos := gs.clock.CurrentTick(), gs.player.GetPos()
+	if !gs.navy.Line.DrewOff || !gs.navy.Line.TurnedBack || gs.brigPursuing() || gs.linePace() != 2 || gs.linePort().Market().Stock(good) != before {
+		t.Fatal("missing breakoff", gs.lineBrief())
+	}
+	for range 900 {
+		gs.advanceTravel(60)
+	}
+	if !gs.paused || tick != gs.clock.CurrentTick() || gs.player.GetPos() != pos {
+		t.Fatal("sailed on during the report")
+	}
+	click("Hold position")
+	click("Watch")
+	run(runnerLanded)
+	if b := gs.lineBrief(); b.title != "Delivery succeeded" || gs.linePort().Market().Stock(good) != before+13 || gs.hold.Cargo.Amount(good) != 16 || gs.player.GetPos() != pos {
+		t.Fatal(b, gs.player.GetPos(), pos)
+	}
+	click("Resume")
+	if gs.lineTrial != "" {
+		t.Fatal("retry survived the trial")
+	}
+}
+
+func TestLinePausedSteering(t *testing.T) {
+	gs := atFlank(t)
+	press(gs, "Space")
+	gs.processTick()
+	gs.processTick()
+	if !gs.paused || !gs.lineSteering() {
+		t.Fatal("helm locked at the turn")
+	}
+	press(gs, "A", "A", "A")
+	if !gs.sailingOut() || gs.hookRisk() {
+		t.Fatal("repeated taps ignored while paused")
+	}
+	before := gs.bearing()
+	gs.holdHelm(0, 10)
+	if gs.bearing() == before || !gs.paused {
+		t.Fatal("held rudder ignored while paused")
+	}
+}
+
+// Same wind, tracks and time. Only the ammunition aboard the sloop changes.
+func TestLinePatrolPriorities(t *testing.T) {
+	keepView(t)
+	for _, load := range []int{3, 16} {
+		gs := atTitle(t, t.TempDir(), 9)
+		if err := gs.openTrial("../../docs/plan/evidence/wp-8-convoy.sav"); err != nil {
+			t.Fatal(err)
+		}
+		l := &gs.navy.Line
+		gs.hold.Cargo.Remove(l.Good, 16-load)
+		press(gs, "Space")
+		for range 5 {
+			gs.processTick()
+		}
+		if load == 3 {
+			if l.Inbound || !l.TurnedBack || gs.paused {
+				t.Fatal("the brig abandoned a larger shipment for three crates", *l)
+			}
+		} else if !gs.paused || gs.lineReport != brigTurns || !l.Inbound {
+			t.Fatal("the brig ignored the larger sloop shipment", *l)
+		}
 	}
 }

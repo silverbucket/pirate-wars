@@ -1,0 +1,103 @@
+package game
+
+import (
+	"testing"
+
+	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/world"
+)
+
+func sailEscort(gs *GameState, steps int) {
+	d := gs.duel
+	for frame := 0; frame < steps*16 && d.now.Step < steps && !d.fight.Done() && !d.paused && ViewType == world.ViewTypeBattle; frame++ {
+		gs.advanceDuel(60)
+	}
+}
+
+func TestEscortReplays(t *testing.T) {
+	gs := atFlank(t)
+	if err := gs.beginEscort(); err != nil {
+		t.Fatal(err)
+	}
+	good := gs.navy.Line.Good
+	before := gs.linePort().Market().Stock(good)
+	rounds := gs.roundsAboard()
+	if !gs.duel.paused || gs.duel.escort.crates != 13 {
+		t.Fatal("missing shipment")
+	}
+	press(gs, "Space")
+	sailEscort(gs, 350)
+	if gs.duel.fight.Result().Cause != rules.Seized || gs.duel.escortReport().success || gs.navy.Line.Seized != 13 {
+		t.Fatal(gs.duel.escortReport())
+	}
+	tap := func(label string) {
+		t.Helper()
+		gs.refreshActionBar()
+		for _, button := range gs.buttons {
+			if button.label == label {
+				pt := button.rect.Min.Add(button.rect.Max).Div(2)
+				gs.tap(pt.X, pt.Y)
+				return
+			}
+		}
+		t.Fatal("missing button", label)
+	}
+	tap("Try again (Enter)")
+	if gs.duel == nil || gs.duel.now.Step != 0 || gs.lineRunner() == nil || gs.duel.escort == nil {
+		t.Fatal("did not reset")
+	}
+	tap("Sail (Space)")
+	// The same course should support firing at first opportunity or
+	// intervening after the Dutch have started taking the cargo.
+	for _, late := range []bool{false, true} {
+		d := gs.duel
+		for i := 1; i < 250 && !d.fight.Done(); i++ {
+			sailEscort(gs, i)
+			c, _ := d.fight.Channel()
+			if late && c.Search >= .65 || !late && d.now.Aim(rules.Starboard).Ready() {
+				break
+			}
+		}
+		c, _ := d.fight.Channel()
+		if c.Chasing || d.fight.Done() || late && !c.Waiting || !d.now.Aim(rules.Starboard).Ready() {
+			t.Fatal("no broadside available to interrupt the brig", c, d.now.Step)
+		}
+		if late {
+			press(gs, "Space")
+		} else {
+			tap("Fire starboard")
+		}
+		sailEscort(gs, d.now.Step+1)
+		c, _ = d.fight.Channel()
+		if !c.Chasing || c.Waiting || c.Search != 0 || !d.escort.drewWithGuns || gs.linePort().Market().Stock(good) != before {
+			t.Fatal("the volley should free the merchant without delivering her cargo", c)
+		}
+		press(gs, "F")
+		sailEscort(gs, 480)
+		r := d.fight.Result()
+		if r.Cause != rules.Delivered || r.Ships[rules.B].Outcome != rules.Afloat || d.escort.unloaded != 13 || gs.linePort().Market().Stock(good) != before+13 {
+			t.Fatal("expected a single delivery with both ships afloat", r)
+		}
+		if gs.roundsAboard() != rounds-r.Ships[rules.A].RoundsUsed || r.Ships[rules.B].RoundsUsed == 0 || r.Ships[rules.A].RoundsUsed == 0 {
+			t.Fatal("wrong ammunition cost", r)
+		}
+		press(gs, "R", "Space")
+	}
+
+	// Click on the approaching brig. The wind must allow a direct
+	// interception and give the merchant room to get past without firing.
+	sailEscort(gs, 60)
+	closeOnBrig(gs)
+	if gs.duel.steadySpeed(rules.Full, gs.duel.duty()) == 0 {
+		t.Fatal("the brig is directly upwind")
+	}
+	sailEscort(gs, 480)
+	if !gs.duel.escort.engaged || gs.duel.escort.unloaded != 13 || gs.duel.fight.Result().Ships[rules.A].RoundsUsed != 0 {
+		t.Fatal("close pass", gs.duel.escortReport())
+	}
+}
+
+func closeOnBrig(gs *GameState) {
+	pt := gs.duel.escortPoint(gs.duel.now.Foe.Position)
+	gs.tap(pt.X, pt.Y)
+}

@@ -302,7 +302,7 @@ The blockade work owns the [approach and unloading](wp-8-patrol.md#get-cordelia-
 
 ![The captain’s log records Cordelia’s offer, the filing deadline and the earlier search receipt](cf-4-witness-log.webp)
 
-**Handoff for the delivery report.** At 1280 × 800 the existing entry beginning “You gave up 3 crates” runs past the right edge of the log. The new statement entry above it fits. The blockade and log owners can reproduce this by opening the trial and pressing **G**.
+**Delivery report.** Press **G** in the rebuilt trial. At 1280 × 800 the log now fits both the three crates surrendered and the thirteen delivered. The [crossing replay](blockade-council.md#the-search-and-the-statement) shows how the captain earned the two offers.
 
 The [merchant tests](../../../internal/game/merchant_witness_test.go) follow the real cargo exchange, Port Office and calendar. Run `timeout 180 go test ./internal/game -run '^TestMerchantWitness' -count=1`. Set `WITNESS_SAVE="$PWD/docs/plan/evidence/cf-4-witness.sav"` and run only `^TestMerchantWitnessCrossing$` to rebuild the trial. It starts from the [existing blockade save](wp-8-runner.sav), stages the date, patrol month and diplomatic calendar, then plays through the seizure, unloading and return to the harbour before saving. No intervening year is simulated.
 

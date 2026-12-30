@@ -21,7 +21,9 @@ func (d *duel) drawChannel(dst *ebiten.Image, c rules.ChannelView, t float64, lo
 	x, y := d.screen(rules.Quay)
 	cx, cy := float32(x), float32(y)
 	r := float32(d.zoom * rules.QuayRadius)
-	drawBatteryFort(dst, int(x+d.zoom*2.35), int(y))
+	fort := int(x + d.zoom*2.35)
+	drawQuayWorks(dst, fort, int(y), "French", true)
+	channelLabel(dst, fort+13, int(y)-96, "Coral Gate", menuGold)
 	vector.DrawFilledCircle(dst, cx, cy, r, nrgba(35, 230, 182, 48), true)
 	vector.StrokeCircle(dst, cx, cy, r, 2.5, colorGood, true)
 	drawDiamond(dst, cx, cy, 6, menuGold)
@@ -95,8 +97,8 @@ func channelLabel(dst *ebiten.Image, x, y int, name string, ink color.Color) {
 	drawTextCentered(dst, name, x, y+3, f, ink)
 }
 
-// The stone wall faces west. A timber pier runs out between its two guns.
-func drawBatteryFort(dst *ebiten.Image, x, y int) {
+// The same timber pier serves a merchant quay or a shore battery.
+func drawQuayWorks(dst *ebiten.Image, x, y int, flag string, armed bool) {
 	stone, dark := nrgba(206, 179, 128, 255), nrgba(66, 51, 43, 255)
 	rect := func(l, t, r, b int, ink color.Color) { fillRect(dst, image.Rect(x+l, y+t, x+r, y+b), ink) }
 	rect(-110, -15, 24, 17, dark)
@@ -121,19 +123,31 @@ func drawBatteryFort(dst *ebiten.Image, x, y int) {
 		rect(l+1, t+1, l+10, t+9, colorBrass)
 		rect(l+4, t+1, l+6, t+9, dark)
 	}
-	for _, dy := range []int{-40, 40} {
-		cx, cy := float32(x-17), float32(y+dy)
-		vector.DrawFilledCircle(dst, cx, cy+4, 27, dark, true)
-		vector.DrawFilledCircle(dst, cx, cy, 25, stone, true)
-		vector.DrawFilledCircle(dst, cx, cy, 18, dark, true)
-		for a := 0.; a < 6.28; a += math.Pi / 6 {
-			vector.DrawFilledCircle(dst, cx+float32(math.Cos(a))*24, cy+float32(math.Sin(a))*24, 4, stone, true)
+	if armed {
+		for _, dy := range []int{-40, 40} {
+			cx, cy := float32(x-17), float32(y+dy)
+			vector.DrawFilledCircle(dst, cx, cy+4, 27, dark, true)
+			vector.DrawFilledCircle(dst, cx, cy, 25, stone, true)
+			vector.DrawFilledCircle(dst, cx, cy, 18, dark, true)
+			for a := 0.; a < 6.28; a += math.Pi / 6 {
+				vector.DrawFilledCircle(dst, cx+float32(math.Cos(a))*24, cy+float32(math.Sin(a))*24, 4, stone, true)
+			}
+			rect(-53, dy-5, -12, dy+6, colorBgDeep)
+			rect(-52, dy-4, -13, dy-1, colorTextMuted)
 		}
-		rect(-53, dy-5, -12, dy+6, colorBgDeep)
-		rect(-52, dy-4, -13, dy-1, colorTextMuted)
+	} else {
+		// Red tile roofs over two warehouses beside the landing.
+		for _, dy := range []int{-33, 32} {
+			rect(-20, dy-15, 30, dy+17, dark)
+			rect(-18, dy-13, 28, dy+14, nrgba(123, 54, 39, 255))
+			rect(-18, dy-13, 28, dy, nrgba(205, 105, 66, 255))
+			for i := -17; i < 28; i += 5 {
+				rect(i, dy-13, i+1, dy+14, nrgba(164, 75, 47, 255))
+			}
+			rect(-18, dy-1, 28, dy+1, nrgba(244, 152, 90, 255))
+		}
 	}
-	drawPortFlag(dst, duelWater, image.Pt(x+17, y-5), "French")
-	channelLabel(dst, x+13, y-96, "Coral Gate", menuGold)
+	drawPortFlag(dst, duelWater, image.Pt(x+17, y-5), flag)
 }
 
 func (gs *GameState) drawChannelOrders(dst *ebiten.Image, c rules.ChannelView) {

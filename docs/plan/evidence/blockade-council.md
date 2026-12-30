@@ -1,8 +1,18 @@
 # Who gets through the blockade?
 
+**[Tactical replay](#second-tactical-playtest)** · The owner drew the brig off and got Cordelia through on the revised approach. Run `make play-escort` to try it.
+
+[The search and the statement](#the-search-and-the-statement) · How surrendering cargo on the voyage map can help Cordelia reach the quay and give evidence.
+
+**[Escort council](#escort-council)** · Astra and Opus both scored [round 3](#escort-round-3) 9/10. The first live playtest exposed a problem the scripted runs missed. Those scores apply to the earlier build.
+
+**[Second human playtest](#second-human-playtest)** · Why would the brig leave Cordelia? Compare its choice when only your cargo changes. Run `make play-flank` to try the wider approach.
+
+[First human playtest](#first-human-playtest) · The owner could identify the ships but could not tell how to help or who won. That revision added the wheel and named the outcome. The second playtest retired the wheel.
+
 **The [merchant council](#merchant-council) reached three votes of 9/10 in round 4.** [Compare the final orders and outcomes](#merchant-round-4) or run `make play-flank` to try the southern approach.
 
-**The original crossing reached three votes of 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. These are scripted desktop captures. Human playtesting is still due.
+**The original crossing reached three votes of 9/10 in round 6.** Each designer votes independently. The target is at least 9/10 from every reviewer. The council reviewed scripted desktop captures. The owner later played the southern approach.
 
 | Game design review | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -492,4 +502,262 @@ All three reviewers scored the same build, `6164a518`. Each inspected 27 souther
 
 The build passed. The focused run passed 42 tests, including ten blockade patrol tests. The full suite recorded 1,041 passes and 13 skips. The browser-only save test was outside this desktop run.
 
-For the first human playtest, give the captain the helm without naming a heading. Watch whether they expect the pause, find a green exit and understand why the brig turned back if they stayed inside. Ask what the next merchant faces after each success.
+## First human playtest
+
+The owner could tell who was who and preferred the lower box to the brief messages at the top. The order to furl sails was unclear, the blue arrows had no explanation, the ship barely moved and “cross the buoys” gave no useful direction. The final message reported a loss and an open channel together. It left the owner guessing whether they had helped.
+
+### Before and after
+
+| What the owner played | Revised desktop trial |
+| --- | --- |
+| ![The opening asks the captain to cross the buoys.](wp-8-flank.webp) | ![Protect Cordelia names the objective and explains the two routes.](blockade/playtest-1/opening.webp) |
+| ![The turn asks for a green ring that is not visible yet.](blockade/playtest-1/before-turn.webp) | ![A wheel on the water offers a turn while the player can still choose a different course.](blockade/playtest-1/decision.webp) |
+| ![The Dutch took the cargo and opened the channel.](blockade/merchant-4/flank-straight-lost.webp) | ![Delivery failed. Cordelia lost 13 crates and Port Indigo received none. The trial offers a retry.](blockade/playtest-1/straight-lost.webp) |
+
+### Steering while paused
+
+The previous test called the steering helper directly. The live input loop ignored a held turn while paused, and the helm ignored a second tap in the same direction until time advanced. Both inputs now turn the ship at the decision. At 60 updates per second the brig turns after 60 frames. The pause still lasts as long as the captain needs.
+
+| Preview the turn | Sail the new course |
+| --- | --- |
+| ![Clicking the wheel changes the heading and leaves the clock paused.](blockade/playtest-1/wheel.webp) | ![The brig follows the player south as Cordelia turns north.](blockade/playtest-1/chase.webp) |
+| ![Cordelia reaches port with the goods still aboard.](blockade/playtest-1/quay.webp) | ![Delivery succeeded. Cordelia unloaded 13 crates and the player kept all three.](blockade/playtest-1/delivered.webp) |
+
+### Whose cargo did the brig take?
+
+| Hold back before the chase | Offer cargo after the brig turns |
+| --- | --- |
+| ![Stopping now leaves Cordelia exposed.](blockade/playtest-1/furled.webp) | ![The player can cancel the offer or give up all three ammunition crates.](blockade/playtest-1/offer.webp) |
+| ![The player's three crates have gone, and Cordelia still carries 13.](blockade/playtest-1/price.webp) | ![Only unloading triggers delivery success. Later merchants can now get through.](blockade/playtest-1/unloaded.webp) |
+
+The last two pictures follow the offer. The desktop replay captured 67 scenes. The build, 56 focused tests and the full suite passed (1,054 passes and 13 skips). The pointer replay sailed straight, lost the shipment, retried, clicked the wheel and sailed the new course. It verified that the market gained exactly 13 crates on the second run. [Play the trial](wp-8-patrol.md#watch-cordelia-choose-a-berth) to check whether the orders and result now make sense unaided. This revision has had scripted desktop verification only.
+
+
+## Second human playtest
+
+The owner found the harbour cramped and felt steered toward a prescribed answer. The clock sped up after the turn and the sloop sailed away while the report was still on screen. Most importantly, why would a brig ordered to stop ammunition chase a sloop carrying three crates and leave a merchant carrying 13?
+
+### Which shipment is worth chasing?
+
+Previously, crossing the line gave the sloop priority. Now the brig checks the ships’ distance and cargo while it can see the merchant inside its perimeter. An immediate seizure beats a chase. The brig knows the actual quantities aboard each ship. This is a simplification. It does not have to discover them through scouting.
+
+These two runs start in the same wind with the same positions and orders. Only the sloop’s load changes. Five ticks later the red arrow points at a different ship.
+
+| Three crates aboard the sloop | Sixteen crates aboard the sloop |
+| --- | --- |
+| ![The brig heads toward Cordelia’s 13 crates.](blockade/playtest-2/light.webp) | ![The brig closes on the larger shipment and the game pauses for orders.](blockade/playtest-2/turn.webp) |
+
+The old save is still playable. Repeating the old 231° turn shows how the brig responds once Cordelia comes within reach.
+
+| The brig abandons the chase | The sloop escapes but the delivery fails |
+| --- | --- |
+| ![The brig turns back for Cordelia.](blockade/playtest-2/old-turn.webp) | ![The Dutch take 13 crates. Port Indigo receives none.](blockade/playtest-2/old-loss.webp) |
+
+### Room to steer and time to read
+
+The new southern trial starts the sloop two tiles farther east. It takes 2.5 seconds to reach the first decision on the starting course. You can steer before or during the pause. The blue arrows show where your bow points. The crossing stays at half speed, with a separate slower clock for an inspection.
+
+| Last playtest | Revised crossing |
+| --- | --- |
+| ![The earlier sloop starts close to the buoys.](blockade/playtest-1/opening.webp) | ![The sloop starts eight tiles from Port Indigo with 16 crates at risk.](blockade/playtest-2/start.webp) |
+| ![The wheel offered a particular turn.](blockade/playtest-1/decision.webp) | ![The captain sets a course with the helm while paused.](blockade/playtest-2/helm.webp) |
+| ![The previous result showed the port 15 tiles away by direct distance.](blockade/playtest-1/delivered.webp) | ![The game pauses when the brig breaks off. The quay and all three ships remain in view.](blockade/playtest-2/return.webp) |
+
+### Watch the race back to port
+
+A gap buys time. The market gains nothing until Cordelia unloads. The replay left the game paused for 900 frames at 60 updates per second. Neither the ship nor the clock moved. **Hold position** then **Watch** kept the sloop in place through delivery.
+
+| Getting clear | Watching from the sloop |
+| --- | --- |
+| ![Cordelia slips behind the pursuing brig.](blockade/playtest-2/chase.webp) | ![The captain furls sails at the pause and can choose Watch.](blockade/playtest-2/wait.webp) |
+| ![The brig races back while Cordelia still carries all 13 crates.](blockade/playtest-2/race.webp) | ![Port Indigo receives 13 crates and the captain keeps all 16. The brig is back on watch.](blockade/playtest-2/landed.webp) |
+
+### What can the captain lose?
+
+| Stay outside the patrol | Risk the larger shipment |
+| --- | --- |
+| ![Holding back lets the brig take Cordelia’s shipment.](blockade/playtest-2/lost.webp) | ![A shallower turn lets the brig hook the sloop. The captain must choose between sails and cargo.](blockade/playtest-2/hook.webp) |
+
+![After a voluntary surrender the sloop has no ammunition. Cordelia still has to land her own 13 crates.](blockade/playtest-2/price.webp)
+
+The desktop replay captured 36 scenes across the trials. The build, 57 focused tests and full suite passed (1,055 passes and 13 skips). The separate browser save test was outside this run. The new crossing has had scripted keyboard and pointer checks only. The earlier council scores apply to their pictured versions. The next human check is whether the captain can anticipate the brig’s choice and follow the outcome without reading the [replay instructions](wp-8-patrol.md#watch-cordelia-choose-a-berth).
+
+## Escort council
+
+The owner wanted room to improvise and a reason for the Dutch to fight. In this separate tactical trial, the brig can take Cordelia’s shipment unless you occupy its captain. Your sloop starts with the original three crates. The merchant steers herself. The entire crossing plays out in one view.
+
+| Reviewer | [Round 1](#escort-round-1) | [Round 2](#escort-round-2) | [Round 3](#escort-round-3) |
+| --- | --- | --- | --- |
+| GPT-6.3 Astra | 8/10 | 9/10 | **9/10** |
+| Claude Opus 5.6 | 7/10 | 8/10 | **9/10** |
+
+### Escort round 1
+
+Run `make play-escort` to try it without the walkthrough. The older map encounter remains available with `make play-flank`. Both use temporary saves.
+
+| Before | Tactical crossing |
+| --- | --- |
+| ![The map trial asks for a decision when the brig takes the bait.](blockade/playtest-2/turn.webp) | ![The brig heads for Cordelia. The water is open and the guns are loaded.](blockade/escort-1/start.webp) |
+
+The trial opens paused. Once under way the brig needs eight uninterrupted seconds alongside Cordelia to seize her cargo. This run took just over 27 seconds.
+
+| Holding fire | Consequence |
+| --- | --- |
+| ![The Dutch start searching the merchant.](blockade/escort-1/search.webp) | ![The Dutch take all 13 crates. Port Indigo receives none.](blockade/escort-1/seized.webp) |
+
+The next run starts on exactly the same heading. Under fire the Dutch captain manoeuvres to bring the guns to bear, then returns to the merchant. Cordelia still has to make the quay. At normal speed she reaches port in just over a minute.
+
+| The captain’s action | What happens on the water |
+| --- | --- |
+| ![The brig enters the starboard arc.](blockade/escort-1/ready.webp) | ![The sloop fires chain.](blockade/escort-1/broadside.webp) |
+| ![The brig engages the sloop.](blockade/escort-1/defense.webp) | ![The brig resumes the interception.](blockade/escort-1/return.webp) |
+| ![The merchant approaches Port Indigo.](blockade/escort-1/arrival.webp) | ![Cordelia delivers 13 crates. Both armed ships survive.](blockade/escort-1/landed.webp) |
+
+A close pass also forces the brig to defend itself. The two runs below used different approaches. Neither required firing the sloop’s guns.
+
+| Cross the brig’s bow | Buy enough time |
+| --- | --- |
+| ![The sloop draws the Dutch into a close engagement.](blockade/escort-1/pass.webp) | ![The merchant unloads while the captain has spent zero rounds.](blockade/escort-1/cover.webp) |
+
+![After a shorter diversion the brig catches Cordelia again before she can unload.](blockade/escort-1/caught.webp)
+
+The keyboard and pointer replay checked retry, both ships’ ammunition use, the patrol’s return and the exact stock change at the quay. The desktop capture ran separately. These are scripted plays. The tactical trial has no persistent career consequences.
+
+**Astra voted 8/10.** The ships and goal were clear, but one broadside left about 45 seconds with little to do. The reviewer asked for persistent feedback on changes of target and a correction to the firing shortcut during a pause.
+
+**Opus voted 7/10.** The reviewer could see a reason to cross the brig’s bow, then found that almost every course that got a shot away succeeded. The fort appeared armed but never fired. The orders also left out the reason the Dutch wanted the cargo. The next comparison needs to show a brig that returns after one broadside and a second action that changes the result.
+
+### Escort round 2
+
+**Can one more order change the result?** This time the Dutch break off after six seconds without a fresh threat. They respond to a sloop bearing down on them as well as a shot. The lower panel reports the last volley and who has an opening. The captain controls time throughout.
+
+| The first round | The revised opening |
+| --- | --- |
+| ![The old shore battery had guns but did not fire.](blockade/escort-1/start.webp) | ![Warehouses line the quay. The panel names the blockade and the cargo.](blockade/escort-2/start.webp) |
+| ![At sea Space fires the starboard guns when they bear.](blockade/escort-2/ready.webp) | ![Paused on the same frame, only Resume advertises Space.](blockade/escort-2/paused.webp) |
+
+At 14.5 seconds the captain fires the starboard guns. The brig responds to the shot and then returns to Cordelia. Keeping the original course costs her all 13 crates.
+
+| The first exchange | Stay on course |
+| --- | --- |
+| ![The brig fights the sloop. The report stays below the action.](blockade/escort-2/defense.webp) | ![The Dutch get the shipment after one broadside.](blockade/escort-2/seized.webp) |
+
+The two runs below share the same first volley and the same turn to port. By 27 seconds, the Dutch are seizing the cargo and the port guns bear. The sloop’s starboard guns are still loading. In one run the captain holds fire. In the other, the port guns fire.
+
+| The same approach | Hold fire |
+| --- | --- |
+| ![The port battery bears during the seizure.](blockade/escort-2/second.webp) | ![The turn alone leaves the Dutch in possession of all 13 crates.](blockade/escort-2/caught.webp) |
+
+| Fire the port guns | Watch from the sloop |
+| --- | --- |
+| ![The second broadside interrupts the seizure. The red arrow switches back to the player.](blockade/escort-2/rescue.webp) | ![The captain furled sails and chose four times speed. The brig turns back again.](blockade/escort-2/arrival.webp) |
+
+![Cordelia unloads all 13 crates. The captain spent six rounds and has 44 percent hull left.](blockade/escort-2/landed.webp)
+
+**A second route remains open.** The player can also threaten a close pass under sail. The outcome varies with course and timing. A well-timed single volley can still suffice, and a passing threat can end too early.
+
+| A different approach | No ammunition spent |
+| --- | --- |
+| ![A course set by clicking on the sea pulls the brig off station.](blockade/escort-2/pass.webp) | ![The merchant unloads without the player firing.](blockade/escort-2/cover.webp) |
+
+A scripted desktop replay used keyboard and pointer orders. It checked that the market stayed unchanged during the seizure and gained 13 crates at the exchange. Both combatants stayed afloat and the captain spent six rounds. The capture run produced 15 scenes. All 53 focused tests passed.
+
+**Astra voted 9/10.** The second decision mattered, the brig had a reason to return and the captain controlled the pace. The previous volley’s hit count was still on screen when the next broadside fired.
+
+**Opus voted 8/10.** The gunnery worked, but the successful close pass above took just one click before sailing. The Dutch stayed occupied even as the sloop sailed away. Cordelia got through and the sloop kept 90 percent hull. The reviewer asked for a comparison with a second turn and a view of the intervening chase.
+
+### Escort round 3
+
+**What keeps the brig occupied?** The Dutch now judge where the sloop is heading even at close quarters. A sloop passing astern no longer renews the threat just by being nearby. The Dutch can still fight off an approaching ship or answer a broadside. They turn back after six seconds without a fresh threat.
+
+![At 16 seconds both captains have made the same opening click. The sloop is on a course of 105 degrees.](blockade/escort-3/approach.webp)
+
+Both runs start on the course that won round 2. At 16 seconds one captain holds course and the other turns towards the brig. Neither fires. The first pair shows the same instant six seconds later.
+
+| Hold course | Turn towards the brig |
+| --- | --- |
+| ![The brig starts to seize the cargo. The starboard guns still bear.](blockade/escort-3/pass.webp) | ![The Dutch remain engaged with the sloop. Cordelia is still moving.](blockade/escort-3/turn.webp) |
+| ![The old single order now loses all 13 crates.](blockade/escort-3/miss.webp) | ![At 33 seconds the brig turns back, with the sloop in the way.](blockade/escort-3/duck.webp) |
+
+| The chase at 48.5 seconds | The cost at the quay |
+| --- | --- |
+| ![Cordelia has pulled ahead. The sloop has taken a second broadside.](blockade/escort-3/clear.webp) | ![All 13 crates landed. The captain spent no rounds and has 53 percent hull left.](blockade/escort-3/cover.webp) |
+
+This comparison tests a specific opening. The brig reacts to the ships and guns. It does not count orders. Other opening courses can still succeed without another turn. In a separate heading sweep, steering at 135 degrees got the cargo through with only 15 percent hull left.
+
+| The second broadside | The report after landing |
+| --- | --- |
+| ![The lower panel identifies the volley in flight and says the brig can turn back.](blockade/escort-3/rescue.webp) | ![The report and the ship panel both show 95 percent sails.](blockade/escort-3/landed.webp) |
+
+The desktop capture recorded 20 scenes. The keyboard and mouse replays and all 53 focused tests passed. The two gunnery runs still diverge at the second broadside. The ammunition check compares the hold with the actual shots spent so a change to the battery size need not change the test.
+
+**Astra voted 9/10.** The opening made it possible to choose a plan independently. The paired replays showed that a turn or a second battery can save the cargo. The reviewer wanted a cue beside the speed when the sloop stalls in the wind.
+
+**Opus voted 9/10.** The brig had a reason to engage and a reason to leave. Even while the seizure was underway, the starboard guns still offered a way out. The reviewer noted the quiet finish of the run without gunfire, the lingering hit report and the unexplained green stern arc.
+
+**Next playtest.** Both reviewers assessed the same screenshots, code and scripted replays. Neither played live. Run `make play-escort` before reading the walkthrough. Check whether the player notices the brig turning back in time to respond. On the route without gunfire the sloop ends up 30 degrees off the wind, inside its 32-degree no-go zone. Can the player tell why full sail gives so little speed?
+
+**Verification.** `make` and `make test` passed with 1,056 tests passing and 13 skipped. Both reviewers would keep the paired replays and cargo checks. They noted that the fixed timing of the failed interception may need adjusting if ship handling changes.
+
+### First tactical playtest
+
+The owner lost every run. Steering towards the brig seemed impossible, and even a shot appeared to do nothing. The council’s two successful replays had hidden how much depended on timing. This revision follows the live playtest and has no council score.
+
+**What happened?** In the previous opening, the captain could turn straight into the wind. Even without touching the helm, the sloop briefly drew the brig’s attention. A shot at the first opportunity extended the same short diversion. On the original course the Dutch took the cargo at 27.25 seconds without a shot and 28.75 seconds with one. Both results looked much the same.
+
+| The earlier opening | The new opening |
+| --- | --- |
+| ![The sloop is two lengths ahead. The wind blows away from the brig.](blockade/escort-2/start.webp) | ![The sloop starts abreast of Cordelia. The wind blows towards the Dutch.](blockade/escort-playtest/start.webp) |
+| ![Full sail used to leave the sloop almost motionless on the way across.](blockade/escort-3/duck.webp) | ![The label warns when the ordered course points into the wind, even while paused.](blockade/escort-playtest/wind.webp) |
+
+**Hold course and fire.** On this heading the starboard guns bear from 20 seconds until the seizure ends at 29.75 seconds. The Dutch now commit to defence for twelve seconds after a broadside or hit while the sloop remains in range. Sailing close still threatens them for six seconds. The new approach leaves the Dutch focused on Cordelia until the captain acts.
+
+| Wait for the Dutch | Hold fire |
+| --- | --- |
+| ![The starboard battery bears.](blockade/escort-playtest/ready.webp) | ![The Dutch take all 13 crates.](blockade/escort-playtest/seized.webp) |
+
+| At 27 seconds | Less than a second later |
+| --- | --- |
+| ![The brig is two thirds of the way through the seizure. The starboard guns bear.](blockade/escort-playtest/search.webp) | ![The broadside breaks up the seizure immediately. The arrow now points at the sloop.](blockade/escort-playtest/broadside.webp) |
+
+| The brig fights | Cordelia gets away |
+| --- | --- |
+| ![The panel gives the result of the volley.](blockade/escort-playtest/defense.webp) | ![The brig turns back, but Cordelia has pulled ahead.](blockade/escort-playtest/return.webp) |
+| ![The captain is heading for the beach while Cordelia approaches the quay.](blockade/escort-playtest/arrival.webp) | ![All 13 crates landed. The captain spent three rounds and kept 75 percent hull.](blockade/escort-playtest/landed.webp) |
+
+**Close under sail instead.** In this run the captain clicked the approaching brig at 15 seconds. The sloop crossed the Dutch captain’s path under full sail. She took more damage but never fired.
+
+| Draw the brig off | Make room for Cordelia |
+| --- | --- |
+| ![The sloop bears down on the brig.](blockade/escort-playtest/turn.webp) | ![The sloop makes seven knots across the path of the Dutch.](blockade/escort-playtest/pass.webp) |
+| ![Cordelia slips ahead while the brig turns.](blockade/escort-playtest/clear.webp) | ![The sloop spent no rounds and kept 60 percent hull.](blockade/escort-playtest/cover.webp) |
+
+**How forgiving is the opening?** A temporary replay repeated the same save at quarter-second intervals. Each run gave just one order after starting. Firing from 20 through 29.5 seconds saved the shipment in 38 of 39 runs. At 28 seconds the shot broke the seizure but the brig caught up again. Clicking the brig from 8 through 19.75 seconds worked in 44 of 48 runs. The other four ended in two seizures and two retreats. These counts describe the timing of this particular opening. They do not predict how often players will win.
+
+**What to watch next.** A well-placed broadside can now be enough. In the illustrated run the sloop continued straight onto the shore while Cordelia finished the crossing. The captain can turn away, shorten sail or choose faster time. Check whether a player can see the moment the diversion works and whether the rest of the passage holds their interest.
+
+**Verification.** All 53 focused tests passed. The desktop replay captured 14 frames with the new wind and both approaches. `make` and `make test` passed with 1,056 tests passing and 13 skipped. The [replay test](../../../internal/game/escort_test.go) checks the brig’s target and the cleared seizure on the first step after firing, then checks the transfer at the quay.
+
+### Second tactical playtest
+
+The owner confirmed that they drew the brig off and got Cordelia through on the revised build at `0d85c8a2`. In the [first playtest](#first-tactical-playtest), every attempt had ended in a seizure. Keep the new starting positions and wind. The owner did not say which manoeuvre worked or how the rest of the crossing felt.
+
+The screenshots above are from scripted replays. The live result confirms that the diversion worked in the temporary trial. The [next step](wp-8-patrol.md#next-playable-step) is to carry a fight with the actual patrol back into a career.
+
+### The search and the statement
+
+The newer patrol rules broke the voyage that earns Cordelia’s statement. When both ships were equally close, the brig abandoned the captain’s confirmed offer of three crates to chase Cordelia’s thirteen. The player had already struck sail and was waiting for the search.
+
+**Try the crossing.** Run `go run . -trial docs/plan/evidence/wp-8-runner.sav`. Press **Space** and wait for the brig to turn towards you. Offer your cargo with **3**, then confirm with **Space**. Resume at the inspection and watch Cordelia reach the quay. Compare sailing straight on without making an offer. In that run the brig takes Cordelia’s shipment.
+
+| Offer your cargo | Clear the way |
+| --- | --- |
+| ![The captain can offer three crates or cancel before surrendering.](blockade/testimony-offer.webp) | ![The brig heads home with three crates. Cordelia still carries all thirteen.](blockade/testimony-receipt.webp) |
+
+Inside the patrol area, the brig now accepts a surrender when it has already turned towards the captain and the merchant is no closer. A merchant already alongside the brig still takes priority. The crew must reach the captain’s ship to take the cargo. A search can earn a receipt. Cordelia can offer a statement only after unloading.
+
+**Check the evidence.** The [diplomacy replay](career-diplomacy.md#cordelias-statement) runs the crossing before the May talks. The rebuilt [trial](cf-4-witness.sav) starts at Port Indigo. Press **G** to see the log, then close it and press **Enter** and **F** to see both offers at the Port Office. The standalone `make play-escort` battle still uses a disposable trial.
+
+![The captain’s log shows the surrender, receipt, successful delivery and statement.](cf-4-witness-log.webp)
+
+**Integration checks.** All 88 focused tests passed, including the original merchant testimony replay and both tactical approaches. `make` and `make test` passed with 1,082 tests passing and 15 skipped. A 1280 × 800 capture showed the full delivery entry and both choices at the Port Office. Comparing the rebuilt voyage with the previous trial found only two changed log messages in the voyage data.

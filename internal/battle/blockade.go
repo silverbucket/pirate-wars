@@ -5,6 +5,7 @@ import "math"
 // Blockade stages one coastwise approach. Only the two armed ships fight.
 // The relief sloop uses the same helm, wind and shoreline as the combatants.
 type Blockade struct {
+	Escort      bool `json:",omitempty"`
 	Loaded      bool // the flagship carries powder
 	ReliefHands int  // zero when the trader has already passed
 }
@@ -23,7 +24,7 @@ var Quay = Vec{5.6, 0}
 // AtCoralGate puts the ships in the same fresh southerly on each attempt.
 // Headlands narrow the final stretch to four lengths.
 func (s *Setup) AtCoralGate(loaded bool, hands int) {
-	s.Blockade = &Blockade{loaded, hands}
+	s.Blockade = &Blockade{Loaded: loaded, ReliefHands: hands}
 	s.Sea = Sea{At: Vec{-1, -10}, Rows: []string{".###", ".###", "..##", ".###", ".###"}}
 	s.Wind = Wind{Downwind: 0, Strength: 2}
 	a, b := &s.Ships[A], &s.Ships[B]
@@ -32,12 +33,14 @@ func (s *Setup) AtCoralGate(loaded bool, hands int) {
 }
 
 type channel struct {
-	merchant ship
-	view     ChannelView
+	defendUntil, search int
+	merchant            ship
+	view                ChannelView
 }
 
 // ChannelView also records which carrier, if either, reached the quay.
 type ChannelView struct {
+	Search                           float64
 	Merchant, Previous               Vec
 	Heading, Speed                   float64
 	Relief, Waiting, Landed, Chasing bool
@@ -62,6 +65,9 @@ func (f *Fight) openChannel(b *Blockade) {
 	}
 	if n := b.ReliefHands; n > 0 {
 		p := Vec{-4.8, 2}
+		if b.Escort {
+			p = Vec{-8.6, 2.1}
+		}
 		c.merchant = ship{hull: Sloop, pos: p, heading: 90, h: 100, s: 100, trim: Full, at: Sloop.Stations(SailFirst, n)}
 		c.view = ChannelView{Relief: true, Merchant: p, Previous: p, Heading: 90}
 	}
@@ -71,6 +77,10 @@ func (f *Fight) openChannel(b *Blockade) {
 // Thorne aims ahead of the leading carrier, committing to a chase once
 // within chain range. A hit can also draw him off an unarmed merchant.
 func (f *Fight) pickCarrier() {
+	if f.setup.Blockade.Escort {
+		f.escortTarget()
+		return
+	}
 	v := &f.channel.view
 	you, brig := &f.ships[A], &f.ships[B]
 	gap := brig.pos.Distance(you.pos)
@@ -88,6 +98,9 @@ func (f *Fight) pickCarrier() {
 
 func (f *Fight) guardOrders() Orders {
 	v := f.View(B)
+	if f.setup.Blockade.Escort && f.channel.view.Chasing {
+		return f.captains[B].decide(v)
+	}
 	o := Orders{Helm: true, Sail: true, Trim: Full, Crew: SailFirst}
 	for _, side := range []Battery{Port, Starboard} {
 		o.Fire[side] = v.Aim(side).Ready()
@@ -101,13 +114,14 @@ func (f *Fight) guardOrders() Orders {
 		target, heading, speed = v.Foe.Position, v.Foe.Heading, v.Foe.Speed
 	}
 	lead := min(8., v.You.Position.Distance(target)/.36)
-	if v.You.Position.Distance(target) > 2.5 {
+	// Once the merchant has slipped past, make all sail to catch her.
+	if v.You.Position.Distance(target) > 2.5 && (!f.setup.Blockade.Escort || target.X < v.You.Position.X) {
 		o.Trim = Half
 	}
 	aim := target.Add(Forward(heading).Scale(speed * lead))
 	// The fort ranges the approaches. Turn out under its guns instead
 	// of chasing a ship up the quay or following her over the headland.
-	if v.You.Position.X > 2.65 || state.BatteryStep > 0 && v.Step-state.BatteryStep < stepsPerSecond*6 {
+	if !f.setup.Blockade.Escort && (v.You.Position.X > 2.65 || state.BatteryStep > 0 && v.Step-state.BatteryStep < stepsPerSecond*6) {
 		aim = Vec{0, 0}
 	}
 	o.Heading = Bearing(v.You.Position, aim)
@@ -125,22 +139,29 @@ func (f *Fight) sailChannel() {
 	m, v := &c.merchant, &c.view
 	f.pickCarrier()
 	brig := &f.ships[B]
-	if brig.pos.Distance(Quay) < 5.5 && f.setup.Sea.Clear(Quay, brig.pos) && (v.BatteryStep == 0 || f.step-v.BatteryStep >= 12*stepsPerSecond) {
+	if !f.setup.Blockade.Escort && brig.pos.Distance(Quay) < 5.5 && f.setup.Sea.Clear(Quay, brig.pos) && (v.BatteryStep == 0 || f.step-v.BatteryStep >= 12*stepsPerSecond) {
 		v.BatteryStep, v.BatteryMark = f.step, brig.pos.Add(Forward(brig.heading).Scale(brig.speed*2))
 	}
-	if !v.Relief || v.Landed {
+	if !v.Relief || v.Landed || v.Search >= 1 {
 		v.Previous = v.Merchant
 		return
 	}
 	// The skipper heaves to when the brig cuts across her bow. When
 	// the brig gives chase she can fill her sails and try the gap again.
 	gap := brig.pos.Distance(m.pos)
-	v.Waiting = brig.s > 50 && (brig.pos.X > m.pos.X && gap < 1.8 || v.Waiting && gap < 2.35)
 	m.ordered, m.trim = Bearing(m.pos, Quay), Full
-	if v.Waiting {
-		m.ordered, m.trim = 180, Half
+	if f.setup.Blockade.Escort {
+		f.stopMerchant(gap)
+	} else {
+		v.Waiting = brig.s > 50 && (brig.pos.X > m.pos.X && gap < 1.8 || v.Waiting && gap < 2.35)
+		if v.Waiting {
+			m.ordered, m.trim = 180, Half
+		}
 	}
 	to, _ := m.glide(f.setup.Wind, f.setup.Sea)
+	if f.setup.Blockade.Escort {
+		to = f.fendMerchant(to)
+	}
 	if to.Distance(brig.pos) < 2*hullRadius || to.Distance(f.ships[A].pos) < 2*hullRadius {
 		m.speed = 0
 	} else {
@@ -153,6 +174,10 @@ func (f *Fight) sailChannel() {
 func (f *Fight) judgeChannel() {
 	you, brig := &f.ships[A], &f.ships[B]
 	if len(f.shots) > 0 {
+		return
+	}
+	if f.setup.Blockade.Escort {
+		f.judgeEscort()
 		return
 	}
 	switch {

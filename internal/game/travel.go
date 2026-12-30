@@ -12,6 +12,9 @@ func (gs *GameState) togglePause() {
 	if gs.needsHookOrder() {
 		return
 	}
+	if gs.lineReport == runnerLanded || gs.lineReport == runnerCaught {
+		gs.lineTrial = ""
+	}
 	if gs.lineReport != 0 {
 		gs.lineReport = 0
 		gs.notice = notice{}
