@@ -161,7 +161,7 @@ func (gs *GameState) townButtons() []button {
 		if len(s.orders) > 0 {
 			top, bottom := btnSuccess, btnGhost
 			if len(s.orders) > 1 {
-				label, s.visit = s.orders[1].label, gs.guardQuayOrder(s.orders[1].do)
+				label, s.visit = s.orders[1].label, s.orders[1].do
 				if s.orders[1].style == btnSuccess {
 					top, bottom = bottom, top
 				}
@@ -170,7 +170,7 @@ func (gs *GameState) townButtons() []button {
 				top = btnGhost
 			}
 			add(image.Rect(left, h-188, right, h-144), s.orders[0].label, 0, top, gs.guardQuayOrder(s.orders[0].do))
-			add(image.Rect(left, h-139, right, h-95), label, 0, bottom, s.visit)
+			add(image.Rect(left, h-139, right, h-95), label, 0, bottom, gs.guardQuayOrder(s.visit))
 		} else if s.page == dockPageShipwright {
 			inspect := "Guard the mail (V)"
 			if gs.flagship.Hull == ship.Sloop {

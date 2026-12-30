@@ -145,7 +145,7 @@ func TestCoastingByPointer(t *testing.T) {
 			if gs.hold.Gold != 187+local {
 				t.Fatal("local bid changed")
 			}
-		} else if !strings.Contains(gs.freightReceipt, "36g") {
+		} else if gs.hold.Gold != 251 {
 			t.Fatal(gs.freightReceipt)
 		}
 		if gs.coasting != (coastingRun{}) || gs.freightReceipt == "" || gs.hold.Cargo.Used() != 4 {

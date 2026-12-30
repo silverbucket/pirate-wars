@@ -26,7 +26,18 @@ func (gs *GameState) coastalTrade(s *townStop) {
 		if held := gs.hold.Gold - gs.spendableGold(); held > 0 {
 			s.detail = fmt.Sprintf("We’ve set aside %dg for wages. That leaves %dg to spend.", held, gs.spendableGold())
 		}
-		if !gs.job.accepted && gs.canPlotPort() && gs.company.helmsman() != nil && gs.coastingOffer().First.Units > 0 {
+		if gs.job.accepted || !gs.canPlotPort() || gs.company.helmsman() == nil {
+			return
+		}
+		offer := gs.coastingOffer()
+		if l := gs.freightLead; l.Units > 0 {
+			if offer.direct == l {
+				s.title = "We can sail to " + gs.towns.GetByID(l.Port).GetName()
+				s.story += fmt.Sprintf(" We can load %s for %dg and sail now.", l.cargo(), l.Cost)
+				s.detail += gs.departureWarning()
+				s.orders = []overlayAction{{label: fmt.Sprintf("Buy and sail · %dg (B)", l.Cost), do: func() { gs.loadCoastwise(offer, false) }}}
+			}
+		} else if offer.First.Units > 0 {
 			s.orders = []overlayAction{{label: "Next cargo (B)", do: func() { gs.freightReceipt = "" }}}
 		}
 		return
@@ -70,6 +81,7 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	if gs.mealsLeft() < offer.long.Meals || gs.stores.Provision > 0 && hold.Fits(economy.GoodProvisions) == 0 {
 		s.detail = "Check food at the market (M) first. Either purchase sends us straight to sea."
 	}
+	s.detail += gs.departureWarning()
 	s.orders = []overlayAction{
 		{label: fmt.Sprintf("Buy %d %s · %dg (A)", offer.direct.Units, a.Good, offer.direct.Cost), do: func() { gs.loadCoastwise(offer, false) }},
 		{label: fmt.Sprintf("Buy both · %dg (B)", r.cost()), do: func() { gs.loadCoastwise(offer, true) }},
@@ -84,6 +96,13 @@ func (gs *GameState) coastalTrade(s *townStop) {
 		s.title = "Two stops look better per day"
 		s.orders[1].style = btnSuccess
 	}
+}
+
+func (gs *GameState) departureWarning() string {
+	if gs.roundsAboard() == 0 {
+		return " Our guns are empty."
+	}
+	return ""
 }
 
 func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
@@ -112,7 +131,10 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		obstacle := gs.coastalObstacle(l, p.Valid)
 		gain := expected - local - gs.crossingCost(p)
 		if obstacle != "" {
-			s.detail = obstacle + " We can sell at the market (M)."
+			s.detail = obstacle + " We can sell here (C)."
+			if r.Received == 0 {
+				s.detail = obstacle + " We can sell at the market (M)."
+			}
 		} else {
 			s.detail = fmt.Sprintf("Allow %s, %dg in wages and %dg for food. ", economy.CountDays(p.Days), p.Wages, gs.crossingCost(p)-p.Wages)
 			switch {
@@ -149,7 +171,7 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 			if replacement.Units > 0 && gs.coasting.First.Units == 0 {
 				gs.chooseGoods(slices.Index(economy.AllGoods, replacement.Good))
 				gs.merchantQty = replacement.Units
-				gs.freightReceipt += fmt.Sprintf(" %s wants %s. The market (M) quoted %dg.", gs.towns.GetByID(replacement.Port).GetName(), replacement.cargo(), replacement.Cost)
+				gs.freightLead = replacement
 			}
 		}})
 		if gs.losesBuyer(l.Good, l.Units) {

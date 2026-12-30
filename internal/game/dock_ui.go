@@ -586,6 +586,7 @@ func (gs *GameState) closeDock() {
 	gs.provisionOnDeparture()
 	gs.rememberPort()
 	gs.freightReceipt = ""
+	gs.freightLead = coastalLot{}
 	gs.dockTown = nil
 	gs.buyers = nil
 	gs.dockPage = dockPageMenu
