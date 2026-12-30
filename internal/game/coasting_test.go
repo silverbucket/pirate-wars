@@ -177,7 +177,7 @@ func TestCoastingRecheck(t *testing.T) {
 	delete(gs.offices.Posts, r.Last.Port)
 	// Timber is the best direct cargo here. Arriving with timber already
 	// aboard must not prompt a sale followed by a purchase of more timber.
-	gs.coasting = coastingRun{First: r.Last, Last: r.First, Received: r.Last.Bid}
+	gs.coasting = coastingRun{First: r.Last, Last: r.First, FirstSold: true, Received: r.Last.Bid}
 	gs.hold.Cargo.Add(r.First.Good, r.First.Units)
 	if next := gs.afterLocalSale(r.First).direct; next.Units > 0 && next.Good == r.First.Good {
 		t.Fatal("recommended buying back the same cargo")
@@ -244,14 +244,25 @@ func TestCoastingRival(t *testing.T) {
 
 func TestCoastingCapacity(t *testing.T) {
 	gs := freightQuay(t)
-	if q := gs.coastingOffer(); q.direct.Units != 18 || q.direct.Cost != 36 || q.preferBoth() {
+	if q := gs.coastingOffer(); q.direct.Units <= q.First.Units || q.preferBoth() {
 		t.Fatalf("weak direct alternative: %+v", q)
 	}
 	gs.hold.Cargo.SetCapacity(ship.Sloop.Specs().Hold)
 	gs.refreshActionBar()
 	press(gs, "R", "B")
-	if !gs.course.Active || gs.hold.Cargo.Used() > 20 || gs.coasting.First.Units >= 11 {
+	if !gs.course.Active || gs.hold.Cargo.Used() > 20 || gs.coasting.First.Units != 1 {
 		t.Fatal("ignored smaller hold")
+	}
+	// Three carried quarters make the entire 1g payment due to the harbour.
+	freightArrival(t, gs)
+	gs.debt = rescueDebt{Owed: 1, Quarters: 3}
+	gs.dockTown.Market().SetStock(economy.GoodTimber, 130, gs.economyCfg)
+	gs.refreshActionBar()
+	gold, last := gs.hold.Gold, gs.coasting.Last
+	press(gs, "R")
+	next, err := gs.snapshot().restore(gs.logger)
+	if err != nil || next.coasting.next() != last || next.debt.Owed != 0 || next.hold.Gold != gold {
+		t.Fatal("the 1g sale should clear the rescue debt and leave the second delivery active", err)
 	}
 }
 

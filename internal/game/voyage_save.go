@@ -533,6 +533,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {
 		return nil, errInvalidVoyage
 	}
+	// Earlier freight saves marked the first sale only by its payment.
+	if s.Coasting.Received > 0 {
+		s.Coasting.FirstSold = true
+	}
 	if !gs.validCoastingRun(s.Coasting) || len(s.FreightNotice) > 256 || s.FreightNotice != "" && s.Coasting.First.Units != 0 {
 		return nil, errInvalidVoyage
 	}
