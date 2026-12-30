@@ -32,6 +32,9 @@ func (gs *GameState) duelButtons() []button {
 	var out []button
 	_, channel := d.fight.Channel()
 	for _, item := range gs.duelKeyMap() {
+		if d.escort != nil && item.label == "Title" {
+			continue
+		}
 		if channel && d.fight.Done() && item.label != "Carry on" {
 			continue
 		}
@@ -93,11 +96,18 @@ func (gs *GameState) duelButtons() []button {
 			style = btnGhost
 			if i == 0 && d.paused {
 				shown, style = "Resume (Space)", btnPrimary
+				if d.escort != nil && d.now.Step == 0 {
+					shown = "Sail (Space)"
+				}
 				if d.asking {
 					r, shown = image.Rect(420, 338, 620, 374), "Fight on (Enter)"
 				}
 			}
-			if i == 1 && d.slow {
+			if i == 1 && d.slow && d.escort != nil {
+				shown = "Go to ×4 (F)"
+			} else if i == 1 && d.escort != nil {
+				shown, style = "Back to ×1 (F)", btnSuccess
+			} else if i == 1 && d.slow {
 				shown, style = "Normal (F)", btnSuccess
 			}
 			if i == 2 && d.fight.Done() {
@@ -106,6 +116,8 @@ func (gs *GameState) duelButtons() []button {
 					style = btnPrimary
 				}
 			}
+		case "Retry escort":
+			r, style = image.Rect(846, 12, 980, 46), btnGhost
 		case "Carry on":
 			if !d.fight.Done() {
 				continue
@@ -117,6 +129,9 @@ func (gs *GameState) duelButtons() []button {
 					shown = "See the aftermath (Enter)"
 				}
 				r = gateContinue(crossingPanel)
+				if d.escort != nil {
+					shown = "Try again (Enter)"
+				}
 			}
 		case "Opening", "Rival", "Ammunition", "Voyage battle", "Mutiny", "Tavern", "Boarding fight":
 			if d.underway() {
@@ -193,7 +208,9 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 
 	d.drawArcs(water)
 	channel, guarded := d.fight.Channel()
-	if guarded {
+	if d.escort != nil {
+		gs.drawEscort(water, channel, t, look)
+	} else if guarded {
 		d.drawChannel(water, channel, t, look)
 	}
 	pairs := [2][2]rules.ShipView{{d.last.You, d.now.You}, {d.last.Foe, d.now.Foe}}
@@ -201,7 +218,9 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		at := mix(pair[0].Position, pair[1].Position, t)
 		d.drawTrail(water, i, at, t, pair[1].Speed)
 	}
-	d.drawCourse(water)
+	if d.escort == nil || !d.fight.Done() {
+		d.drawCourse(water)
+	}
 	for i, pair := range pairs {
 		if i == 1 && d.now.Hidden > 0 {
 			d.drawLastSeen(water)
@@ -212,13 +231,18 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		canvas := [...]float64{0, .4, 1}[pair[1].Trim]
 		d.scene.Hull(water, world.DuelHull{Class: string(pair[1].Hull), Flag: [2]uint32{0x13798b, 0xc33528}[i], Hostile: i == 1,
 			X: x, Y: y, Heading: heading * math.Pi / 180, Canvas: canvas, Torn: 1 - pair[1].S/100, Bank: d.bank[i], Scale: d.zoom / 54}, look)
+		if d.escort != nil {
+			continue
+		}
 		d.drawName(water, pair[1], x, y, i)
 		if guarded && i == 1 {
 			drawPortFlag(water, duelWater, image.Pt(int(x), int(y)-12), "English")
 		}
 	}
 	d.drawShots(water, t, look.Reduced)
-	d.drawEffects(water, look.Reduced)
+	if d.escort == nil || !d.fight.Done() {
+		d.drawEffects(water, look.Reduced)
+	}
 	d.drawCompass(water, image.Pt(92, 96))
 	if !guarded && d.paused && !d.asking && !d.fight.Done() && !d.now.Grapple.On && (d.relief == nil || d.now.Step > 0) {
 		d.drawSailGuide(water)
@@ -226,7 +250,9 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 	if d.relief != nil && !d.fight.Done() && !d.asking && !d.now.Grapple.On && (!d.paused || d.now.Step == 0) {
 		d.drawRelief(water, look.Reduced)
 	}
-	if guarded {
+	if d.escort != nil {
+		d.drawEscortNames(water, channel, t)
+	} else if guarded {
 		gs.drawChannelOrders(water, channel)
 	}
 	if guarded && d.fight.Done() {
@@ -614,7 +640,7 @@ func (d *duel) drawEffects(dst *ebiten.Image, reduced bool) {
 				vector.DrawFilledRect(dst, float32(x+math.Cos(a)*r), float32(y+math.Sin(a)*r), 6, 3, nrgba(204, 142, 82, uint8(255*fade)), true)
 			}
 		}
-		if e.text == "" {
+		if e.text == "" || d.escort != nil && (e.kind == rules.Impact || e.kind == rules.Miss) {
 			continue
 		}
 		ink := colorDanger
@@ -662,7 +688,7 @@ func (d *duel) drawBattery(dst *ebiten.Image, r image.Rectangle, b rules.Battery
 	fillRect(dst, r, bg)
 	strokeRect(dst, r, edge)
 	drawTextFace(dst, name, r.Min.X+14, r.Min.Y+12, menuLabel, menuGold)
-	if d.blocked(b) == "" {
+	if !d.paused && d.blocked(b) == "" {
 		drawMenuKey(dst, "Space", r.Max.X-gfx.TextWidthFace("Space", gfx.FaceHeading())-22, r.Min.Y+60, true)
 	}
 	drawTextFace(dst, state, r.Min.X+14, r.Min.Y+50, gfx.FaceTitle(), ink)
@@ -756,6 +782,9 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	}
 	if _, ok := d.fight.Channel(); ok {
 		line = "Sail west to retreat."
+		if d.escort != nil {
+			line = ""
+		}
 	}
 	drawTextFace(dst, line, 1050, 773, gfx.FaceSmall(), ink)
 }
@@ -857,6 +886,9 @@ func (gs *GameState) drawAdvice(dst *ebiten.Image) {
 	}
 	if d.duty() == rules.BoardHer {
 		d.drawBoarding(dst)
+		return
+	}
+	if d.escort != nil {
 		return
 	}
 	line, f := "", gfx.FaceTitle()

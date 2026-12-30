@@ -730,18 +730,22 @@ func lineArrow(dst *ebiten.Image, start, end image.Point, pursuit bool) {
 }
 
 func drawLineLabel(dst *ebiten.Image, taken []image.Rectangle, at image.Point, title string, icon menuIcon, ink color.Color, side int) []image.Rectangle {
-	if !at.In(overlayRegion()) {
+	return drawShipLabel(dst, overlayRegion(), taken, at, title, icon, ink, side, 30)
+}
+
+func drawShipLabel(dst *ebiten.Image, region image.Rectangle, taken []image.Rectangle, at image.Point, title string, icon menuIcon, ink color.Color, side int, radius float64) []image.Rectangle {
+	if !at.In(region) {
 		return taken
 	}
 	for _, pen := range []struct {
 		w   float32
 		ink color.Color
 	}{{5, menuInk}, {2.5, ink}} {
-		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), 30, pen.w, pen.ink, true)
+		vector.StrokeCircle(dst, float32(at.X), float32(at.Y), float32(radius), pen.w, pen.ink, true)
 	}
 	f := gfx.FaceHeading()
 	w := gfx.TextWidthFace(title, f) + 48
-	v := overlayRegion().Inset(6)
+	v := region.Inset(6)
 	var box image.Rectangle
 	for _, dir := range []int{side, -side, 0, 2, 3, 4, 5, 6, 7} {
 		x, y := at.X-w/2, at.Y-76
@@ -785,8 +789,8 @@ func drawLineLabel(dst *ebiten.Image, taken []image.Rectangle, at image.Point, t
 	}
 	end := image.Pt(max(box.Min.X, min(at.X, box.Max.X)), max(box.Min.Y, min(at.Y, box.Max.Y)))
 	dx, dy := float64(end.X-at.X), float64(end.Y-at.Y)
-	if d := math.Hypot(dx, dy); d > 30 {
-		vector.StrokeLine(dst, float32(float64(at.X)+30*dx/d), float32(float64(at.Y)+30*dy/d), float32(end.X), float32(end.Y), 2, ink, true)
+	if d := math.Hypot(dx, dy); d > radius {
+		vector.StrokeLine(dst, float32(float64(at.X)+radius*dx/d), float32(float64(at.Y)+radius*dy/d), float32(end.X), float32(end.Y), 2, ink, true)
 	}
 	return drawLineBoard(dst, taken, box, title, icon, ink)
 }

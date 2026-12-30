@@ -22,6 +22,9 @@ type gateReport struct {
 
 func (gs *GameState) crossingReport(c rules.ChannelView) gateReport {
 	d := gs.duel
+	if d.escort != nil {
+		return d.escortReport()
+	}
 	r := d.fight.Result()
 	you, them := settled(r)
 	switch {

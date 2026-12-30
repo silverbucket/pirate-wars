@@ -2,6 +2,16 @@
 
 **The Port Indigo escort and Santa Luz crossing are playable on desktop.** The [second human playtest](blockade-council.md#second-human-playtest) led to a wider approach, a brig that weighs both shipments and a pause when it turns back. The trials open isolated copies of paused careers. The escort runs at half speed, including the race back to the quay. A boarding search still gives you 7.5 seconds of unpaused play.
 
+## Fight for Cordelia’s passage
+
+Run `make play-escort` for the [three-ship trial](blockade-council.md#escort-council). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages a fresh wind and open roadstead with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
+
+**Controls.** Press **Space** to start. Click open water or use **A** and **D** to steer. Click a battery or press **Space** while sailing to fire the side that bears. **P** pauses and **F** switches between real time and four times speed. **R** retries. At the result, **Enter** reopens the same starting position. **Escape** returns to the title.
+
+**Replay evidence.** The Dutch need eight uninterrupted seconds alongside. The [matched replays](../../../internal/game/escort_test.go) fire at 14.5 seconds and turn the same way at 16 seconds. With the starboard guns still loading, the port battery can interrupt the seizure. The winning run spends six rounds and leaves both ships afloat. The same turn with no second volley loses all 13 crates. Two more runs start on the same course. Sailing past costs Cordelia her cargo. Turning in draws a second broadside and saves the shipment without spending ammunition. [See the third round](blockade-council.md#escort-round-3).
+
+**Scope.** The [tactical encounter](../../../internal/battle/escort.go) runs only with the desktop escort trial. At the quay the [original merchant](../../../internal/game/escort.go) exchanges her actual shipment through the [normal port transaction](../../../internal/npc/npc.go). A seizure removes the load from her hold. Retry discards the trial’s changes. No damage, stock, standing, prizes or battle state passes into a regular career. Save data and the Coral Gate battery are unchanged.
+
 ## Watch Cordelia choose a berth
 
 Run `make play-flank`. In the [southern trial](wp-8-convoy.sav) your sloop starts two tiles farther east than in the [original](wp-8-flank.sav). You carry 16 crates of ammunition, Cordelia carries 13 and the Dutch want to stop both shipments. Blue arrows show your heading. The gold trail shows Cordelia’s approach. The red arrow shows whom the brig is chasing.
@@ -55,4 +65,4 @@ The local orders and markings live in [line_helm.go](../../../internal/game/line
 
 ## Next playable step
 
-Connect a decision to fight the inspecting brig to the existing duel and its consequences. The [patrol fight](../../../internal/game/patrol.go) currently binds its opponent and settlement to the customs cutter. A blockade fight needs to carry the actual navy brig through battle, recovery and return without creating a second ship or charging twice. Coordinate the ammunition transfer with the battle lane. Longer-term changes of calling and a privateer with a specific letter remain with the nations and people lane. Company sloop sales count as imports, while inspection and the patent passage currently apply to the flagship. The [Coral Gate trial](career-blockade.md) remains available for tactical gunnery.
+Play the standalone escort with the owner and check whether the captain recognises when a second engagement matters. Then connect a decision to fight the inspecting brig to the existing duel and its consequences. The [patrol fight](../../../internal/game/patrol.go) currently binds its opponent and settlement to the customs cutter. A blockade fight needs to carry the actual navy brig through battle, recovery and return without creating a second ship or charging twice. Coordinate the ammunition transfer with the battle lane. Longer-term changes of calling and a privateer with a specific letter remain with the nations and people lane. Company sloop sales count as imports, while inspection and the patent passage currently apply to the flagship. The [Coral Gate trial](career-blockade.md) remains available for tactical gunnery.
