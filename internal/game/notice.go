@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"time"
 
-	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/storage"
@@ -86,33 +85,6 @@ func (gs *GameState) activeNotice() string {
 			return "Checking traffic · " + gs.waitBill(gs.retryDue)
 		}
 		if gs.assaultUnderway() {
-			if gs.paused && gs.siege.Assault.Side != "" {
-				return "The siege continues. Press Space to resume sailing."
-			}
-			if gs.paused {
-				return "English boats are closing on Coral Gate. Press Space to sail or N to approach the fort."
-			}
-			if gs.clock.CurrentTick() >= firstLanding {
-				a := gs.siege.Assault
-				p := gs.towns.GetByID(gs.siege.Port)
-				boats := a.Side != "English"
-				if gs.course.Active || a.Shots[1] == 2 || boats && a.holds(1, p.Market().Stock(economy.GoodPowder)) {
-					return ""
-				}
-				if gs.assaultRange(boats) > 3 && gs.player.GetPos().X <= p.GetPos().X {
-					if gs.atWestBerth() {
-						return "Press M to plot southeast past the pier, then northeast. Press N to sail."
-					}
-					return "Press M to plot a course to the water east of the pier, then N to sail."
-				}
-				return ""
-			}
-			if gs.arrivalDockPort() != "" || gs.adjacentDockTown() != nil {
-				return ""
-			}
-			if gs.siege.Assault.Side == "" && gs.markedPort() == gs.towns.GetByID(gs.siege.Port) && !gs.course.Active {
-				return "Press N to sail to the French quay. Your first shot commits you to a side."
-			}
 			return ""
 		}
 		if gs.siegePending() && !gs.paused && gs.arrivalDockPort() == "" {
@@ -182,6 +154,10 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		box := gs.dispatchPanel()
 		gs.defenceReport().draw(screen, box)
 		gs.drawMenuButton(screen, button{rect: gateContinue(box), label: "Resume sailing (Space)", enabled: true, style: btnPrimary})
+		return
+	}
+	if ViewType == world.ViewTypeMainMap && gs.assaultUnderway() {
+		gs.drawAssaultOrders(screen)
 		return
 	}
 	if gs.linePanelVisible() {
@@ -367,18 +343,20 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 		}
 	}
 	var out []auxHitTarget
-	if ViewType == world.ViewTypeMainMap && gs.assaultUnderway() {
-		for _, boats := range []bool{true, false} {
-			for _, r := range []image.Rectangle{assaultButton(boats), gs.shoreHitBox(boats)} {
-				out = append(out, auxHitTarget{rect: r, action: func() { gs.fireOnShore(boats) }})
-			}
-		}
-	}
 	if ViewType == world.ViewTypeMainMap && gs.offshorePort() != nil {
 		out = append(out, auxHitTarget{rect: offshorePanel(), action: func() { gs.openOffshore() }})
 	}
 	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {
 		out = append(out, auxHitTarget{rect: shipsChipRect, action: gs.openFirstShip})
+	}
+	if ViewType == world.ViewTypeMainMap && gs.assaultUnderway() {
+		for _, b := range gs.assaultButtons() {
+			out = append(out, auxHitTarget{rect: b.rect, action: b.action})
+		}
+		for _, boats := range []bool{true, false} {
+			out = append(out, auxHitTarget{rect: gs.shoreHitBox(boats), action: func() { gs.fireOnShore(boats) }})
+		}
+		return out
 	}
 	if ViewType == world.ViewTypeMainMap {
 		if p := gs.petitionPort(); p != nil {

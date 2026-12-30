@@ -152,13 +152,13 @@ func (gs *GameState) firstLanding() {
 	msg := "The wall fell."
 	switch {
 	case a.Repelled:
-		msg = "The wall held! We gained four days."
+		msg = "We stopped the first landing, Captain. That buys us four extra days."
 	case a.Side == "English" && a.Shots[0] == 1:
-		msg = "The last French gun sank a boat. The guns moved east."
+		msg = "The last French gun sank a boat. The survivors broke through the wall."
 	case a.Side == "English":
-		msg = "Both boats landed. The guns moved east."
+		msg = "Both boats landed. The French have moved their guns east."
 	case a.Side == "French" && a.Shots[0] == 1:
-		msg = "You sank one. Our guns missed the other. The wall fell."
+		msg = "You sank one boat, but the other broke through the west wall."
 	case s.batteryVolley(0):
 		msg = "One boat got past the guns and breached the wall."
 	}
@@ -166,13 +166,17 @@ func (gs *GameState) firstLanding() {
 		msg += " The powder bought " + economy.CountDays(min(a.Spent, 2)) + "."
 	}
 	if gs.atWestBerth() {
-		msg += " Sail southeast past the pier, then northeast."
+		msg += " Sail east around the pier to meet the next wave."
 	} else if !a.Repelled {
-		msg += " Watch the eastern shore."
+		msg += " The next wave will land to the east."
 	}
 	if a.FirstCredit {
 		gs.commend(a.Side, reliefStanding/2)
-		msg += " " + gs.siegeCredit()
+		if s.Award > 0 {
+			msg += fmt.Sprintf(" Your %s standing rose by %d.", a.Side, s.Award)
+		} else {
+			msg += " " + gs.siegeCredit()
+		}
 	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: s.Port})
 	if gs.months.remaining == 0 {
@@ -257,9 +261,9 @@ func (gs *GameState) shoreOrder(boats bool, due int) (string, bool) {
 	now := gs.clock.CurrentTick()
 	a := gs.siege.Assault
 	wave := a.wave(now)
-	side, goal := "English", "Silence both guns"
+	side, goal := "English", "Silence both"
 	if boats {
-		side, goal = "French", "Sink both boats"
+		side, goal = "French", "Sink both"
 	}
 	stock := gs.towns.GetByID(gs.siege.Port).Market().Stock(economy.GoodPowder)
 	if boats && a.holds(wave, stock) {
@@ -277,19 +281,19 @@ func (gs *GameState) shoreOrder(boats bool, due int) (string, bool) {
 		if aboard-1 < need || gs.adjacentDockTown() != gs.towns.GetByID(gs.siege.Port) {
 			return "Still " + crates(need) + " short", false
 		}
-		goal = "Then sell " + crates(need)
+		goal = fmt.Sprintf("Then sell %d", need)
 	}
 	gain := min(reliefStanding/2, 100-gs.standing(side).Score)
 	if gain == 0 {
 		return "Standing at limit", false
 	}
 	if enough {
-		goal = "Silence last gun"
+		goal = "Last gun"
 		if boats {
-			goal = "Hold the fort"
+			goal = "Hold fort"
 		}
 	}
-	return fmt.Sprintf("%s · +%d", goal, gain), true
+	return fmt.Sprintf("%s · %s +%d", goal, side, gain), true
 }
 
 func (gs *GameState) fireOnShore(boats bool) {
@@ -310,9 +314,9 @@ func (gs *GameState) fireOnShore(boats bool) {
 			side, enemy, key = enemy, side, "Q"
 		}
 		loss := min(reliefStanding, gs.standing(enemy).Score+100)
-		task := "Silence both guns to save both boats."
+		task := "Silence both French guns to protect the landing."
 		if boats {
-			task = "Two hits sink both boats."
+			task = "A shot sinks one boat. We need a day to reload."
 		}
 		if now+economy.TicksPerDay >= s.landingDue(now) || gs.hold.Cargo.Amount(economy.GoodPowder) < 2 {
 			task = "One shot won't silence both guns."
@@ -324,7 +328,7 @@ func (gs *GameState) fireOnShore(boats bool) {
 				}
 			}
 		}
-		prompt := fmt.Sprintf("Fight for the %s? %s %s standing −%d. Press %s to fire or Space to cancel.", side, task, enemy, loss, key)
+		prompt := fmt.Sprintf("Fight for the %s? %s Firing costs you %d standing with the %s. Press %s to fire or Space to cancel.", side, task, loss, enemy, key)
 		if !gs.paused || gs.heldNotice != prompt || gs.activeNotice() != prompt {
 			gs.paused, gs.heldNotice = true, prompt
 			gs.slowDown()
@@ -345,7 +349,7 @@ func (gs *GameState) fireOnShore(boats bool) {
 	a.Ready = now + economy.TicksPerDay
 	msg := "Your broadside struck the French battery. One gun remains."
 	if boats {
-		msg = "You sank an English boat. One is still coming ashore."
+		msg = "We sank one English boat, Captain. The other is still coming. Our crew needs a day to reload."
 	}
 	if a.Shots[w] == 2 {
 		msg = "You silenced the fort. The English can land unopposed."

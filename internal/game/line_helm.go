@@ -54,6 +54,10 @@ const (
 	nextCarrierReport
 	lineArrival
 	lineLoss
+	fortDemand
+	fortSaved
+	fortLost
+	fortReprieve
 )
 
 // A returning guard can reach the buoys just as the runner docks.
@@ -98,6 +102,9 @@ func (gs *GameState) lineClose() bool {
 }
 
 func (gs *GameState) showLineShips() bool {
+	if gs.fortPanelVisible() {
+		return false
+	}
 	return ViewType == world.ViewTypeMainMap && gs.navy != nil && gs.navy.Line.Port != "" && (gs.lineClose() || gs.paused && gs.lineReport != 0 && gs.heldNotice != "")
 }
 
@@ -106,6 +113,9 @@ func (gs *GameState) needsHookOrder() bool {
 }
 
 func (gs *GameState) linePanelVisible() bool {
+	if gs.fortPanelVisible() {
+		return true
+	}
 	if !gs.showLineShips() {
 		return false
 	}
@@ -125,6 +135,9 @@ type helmBrief struct {
 }
 
 func (gs *GameState) lineBrief() helmBrief {
+	if gs.fortPanelVisible() {
+		return gs.fortBrief()
+	}
 	n := gs.navy
 	l := n.Line
 	p := gs.towns.GetByID(l.Port)
@@ -398,6 +411,9 @@ func (gs *GameState) linePanel() image.Rectangle {
 	w := min(391, v.Dx()-10)
 	x := v.Min.X
 	height := 220
+	if gs.fortPanelVisible() {
+		height += gs.fortBrief().extraHeight(w)
+	}
 	if gs.navy.Line.Hooked {
 		height += 44
 	}
@@ -420,7 +436,11 @@ func (gs *GameState) lineButtons() []button {
 	}
 	// Leave steering slots empty on reports. Dock already has its
 	// own permanent target in the action bar.
-	if gs.navy.Line.Hooked {
+	if gs.fortPanelVisible() {
+		if p := gs.adjacentDockTown(); p != nil && !gs.portClosed(p) && !gs.underInspection(p) {
+			add("Dock", "Enter", left+126, btnInfo)
+		}
+	} else if gs.navy.Line.Hooked {
 		y -= 44
 		cut, yield := btnGhost, btnGhost
 		if gs.navy.Line.HookOrder {
@@ -468,21 +488,8 @@ func (gs *GameState) lineTargets() []auxHitTarget {
 func (gs *GameState) drawLinePanel(dst *ebiten.Image) {
 	b := gs.lineBrief()
 	box := gs.linePanel()
-	x, y := box.Min.X, box.Min.Y
-	drawDropShadow(dst, box, 8)
-	drawBoard(dst, box)
-	fillRect(dst, box.Inset(8), nrgba(5, 24, 28, 241))
-	strokeRect(dst, box.Inset(8), colorBrass)
-	b.icon.draw(dst, x+17, y+14, 44)
-	f := menuHeadingSmall
-	if gfx.TextWidthFace(b.title, f) > box.Dx()-90 {
-		f = menuLabel
-	}
-	drawTextFace(dst, b.title, x+68, y+17, f, b.ink)
-	drawDivider(dst, x+19, box.Max.X-19, y+60, colorBrassDim)
-	for i, line := range wrapTextPixels(b.body, box.Dx()-42, gfx.FaceHeading()) {
-		drawTextFace(dst, line, x+21, y+69+i*20, gfx.FaceHeading(), colorText)
-	}
+	drawHelmBrief(dst, box, b)
+	x := box.Min.X
 	if gs.navy.Line.Inspection > 0 {
 		bar := image.Rect(x+19, box.Max.Y-63, box.Max.X-19, box.Max.Y-59)
 		fillRect(dst, bar, colorBrassDim)
@@ -759,4 +766,27 @@ func (gs *GameState) drawLineKey(dst *ebiten.Image, cx int) {
 	if r := gs.visibleRunner(); r != nil {
 		row(638, shipIcon, firstName(r.GetName())+" · "+compass(from, r.GetPos()), menuGold)
 	}
+}
+
+func drawHelmBrief(dst *ebiten.Image, box image.Rectangle, b helmBrief) {
+	x, y := box.Min.X, box.Min.Y
+	drawDropShadow(dst, box, 8)
+	drawBoard(dst, box)
+	fillRect(dst, box.Inset(8), nrgba(5, 24, 28, 241))
+	strokeRect(dst, box.Inset(8), colorBrass)
+	b.icon.draw(dst, x+17, y+14, 44)
+	f := menuHeadingSmall
+	if gfx.TextWidthFace(b.title, f) > box.Dx()-90 {
+		f = menuLabel
+	}
+	drawTextFace(dst, b.title, x+68, y+17, f, b.ink)
+	drawDivider(dst, x+19, box.Max.X-19, y+60, colorBrassDim)
+	for i, line := range wrapTextPixels(b.body, box.Dx()-42, gfx.FaceHeading()) {
+		drawTextFace(dst, line, x+21, y+69+i*20, gfx.FaceHeading(), colorText)
+	}
+}
+
+// Leave room for orders under a long port name or a report with a reward.
+func (b helmBrief) extraHeight(width int) int {
+	return max(0, len(wrapTextPixels(b.body, width-42, gfx.FaceHeading()))-4) * 20
 }

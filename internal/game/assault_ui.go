@@ -9,6 +9,7 @@ import (
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/window"
+	"pirate-wars/internal/world"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -116,14 +117,18 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 		if town, ok := merchant.DestinationTown(); ok && town.GetID() == p.GetID() {
 			pos := merchant.GetPos()
 			at := offset(float64(pos.X-p.GetPos().X), float64(pos.Y-p.GetPos().Y))
-			if at.Y < assaultBox().Min.Y && at.In(dst.Bounds().Inset(56)) {
+			if !at.In(gs.assaultBox()) && at.In(dst.Bounds().Inset(56)) {
 				dy := 28
-				if at.Y+50 >= assaultBox().Min.Y || at.Y < viewportRect.Dy()/2 && tilesApart(gs.player.GetPos(), pos) <= 1 {
+				if at.Add(image.Pt(0, 50)).In(gs.assaultBox()) || at.Y < viewportRect.Dy()/2 && tilesApart(gs.player.GetPos(), pos) <= 1 {
 					dy = -42
 				}
 				assaultLabel(dst, at.Add(image.Pt(0, dy)), fmt.Sprintf("Relief · %s", crates(powder(merchant))), french)
 			}
 		}
+	}
+	if ViewType == world.ViewTypeMainMap {
+		taken := []image.Rectangle{gs.assaultBox(), image.Rect(-60, -40, 60, 62).Add(boats), image.Rect(-66, -46, 66, 54).Add(fort)}
+		drawLineLabel(dst, taken, gs.world.LastShipCenter(gs.player), "You · "+gs.flagship.Specs().Name, wheelIcon, colorHeadingNeedle, 1)
 	}
 	if !gs.settings.ReducedMotion {
 		mortar(dst, camp.Add(image.Pt(18, 9)), fort, t+.39, 2.7)
@@ -255,17 +260,22 @@ func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 }
 
 func launch(dst *ebiten.Image, p image.Point, t float64, wave int) {
-	sign := 1.
+	angle := -.57
 	if wave == 1 {
-		sign = -1
+		angle = -math.Pi - angle
 	}
-	line := func(x, y, u, v, w float64, c color.Color) {
+	rowLaunch(dst, p, t, angle, "English")
+}
+
+func rowLaunch(dst *ebiten.Image, p image.Point, t, angle float64, flag string) {
+	s, c := math.Sincos(angle)
+	line := func(x, y, u, v, w float64, ink color.Color) {
 		pt := func(a, b float64) (float32, float32) {
-			return float32(float64(p.X) + sign*(.84*a+.54*b)), float32(float64(p.Y) - .54*a + .84*b)
+			return float32(float64(p.X) + c*a - s*b), float32(float64(p.Y) + s*a + c*b)
 		}
 		x0, y0 := pt(x, y)
 		x1, y1 := pt(u, v)
-		vector.StrokeLine(dst, x0, y0, x1, y1, float32(w), c, true)
+		vector.StrokeLine(dst, x0, y0, x1, y1, float32(w), ink, true)
 	}
 	for _, side := range []float64{-1, 1} {
 		line(-7, side*5, -28, side*10, 2, nrgba(220, 252, 242, 130))
@@ -281,7 +291,7 @@ func launch(dst *ebiten.Image, p image.Point, t float64, wave int) {
 		line(x, -4, x, 4, 4, nrgba(167, 43, 29, 255))
 		line(x, -3, x, 3, 1, colorText)
 	}
-	drawPortFlag(dst, dst.Bounds(), p.Add(image.Pt(int(-sign*12), 5)), "English")
+	drawPortFlag(dst, dst.Bounds(), p.Add(image.Pt(int(-c*14), int(-s*14))), flag)
 }
 
 func smokeColumn(dst *ebiten.Image, p image.Point, t float64) {
@@ -330,68 +340,4 @@ func mortar(dst *ebiten.Image, from, to image.Point, t, period float64) {
 		}
 		vector.DrawFilledCircle(dst, x, y, float32(11*(1-v)), colorHeading, true)
 	}
-}
-
-func assaultBox() image.Rectangle {
-	x, y := viewportRect.Dx()/2, actionBarRect.Min.Y-16
-	return image.Rect(x-334, y-103, x+334, y)
-}
-
-func assaultButton(boats bool) image.Rectangle {
-	r := assaultBox()
-	x := r.Min.X + 14
-	if !boats {
-		x = r.Max.X - 210
-	}
-	return image.Rect(x, r.Min.Y+47, x+196, r.Max.Y-10)
-}
-
-func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
-	r := assaultBox()
-	now := gs.clock.CurrentTick()
-	title := "First landing"
-	due := gs.siege.landingDue(now)
-	if now >= firstLanding {
-		title = "Final landing"
-	}
-	drawDropShadow(dst, r, 8)
-	drawCard(dst, r, 9, colorNoticeBg, colorBrass)
-	drawTextFace(dst, title+" in "+gs.daysLeft(due), r.Min.X+14, r.Min.Y+13, gfx.FaceMedium(), colorBrassBright)
-	drawTextRight(dst, gs.assaultReport(), r.Max.X-14, r.Min.Y+13, gfx.FaceMedium(), colorText)
-	for _, boats := range []bool{true, false} {
-		b := assaultButton(boats)
-		why := gs.shotBlocked(boats)
-		key, caption := "Q", "Target English boats"
-		if !boats {
-			key, caption = "E", "Target west battery"
-			if now >= firstLanding {
-				caption = "Target east battery"
-			}
-		}
-		enabled := why == ""
-		ink := color.Color(colorGood)
-		if !enabled {
-			ink = colorTextMuted
-		} else {
-			var credit bool
-			why, credit = gs.shoreOrder(boats, due)
-			if !credit {
-				ink = colorWarn
-			}
-		}
-		drawCard(dst, b, 5, colorBgDeep, ink)
-		drawKeycap(dst, key, b.Min.X+8, b.Min.Y+10, enabled)
-		drawTextFace(dst, caption, b.Min.X+41, b.Min.Y+5, gfx.FaceSmall(), colorText)
-		drawTextFace(dst, why, b.Min.X+41, b.Min.Y+24, gfx.FaceSmall(), ink)
-	}
-	cx := r.Min.X + r.Dx()/2
-	drawTextCentered(dst, fmt.Sprintf("Ammunition  ·  %d", gs.hold.Cargo.Amount(economy.GoodPowder)), cx, r.Min.Y+49, gfx.FaceMedium(), menuGold)
-	cost := "1 crate per volley · 1 day to reload"
-	a := gs.siege.Assault
-	if max(now, a.Ready)+economy.TicksPerDay >= due && a.Shots[a.wave(now)] == 0 {
-		cost = "Last volley · 1 crate"
-	} else if a.Ready >= due && a.Shots[a.wave(now)] == 1 {
-		cost = "No time to reload before landing."
-	}
-	drawTextCentered(dst, cost, cx, r.Min.Y+72, gfx.FaceSmall(), colorTextMuted)
 }

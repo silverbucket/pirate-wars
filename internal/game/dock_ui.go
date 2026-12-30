@@ -513,7 +513,9 @@ func (gs *GameState) adjacentDockTown() *town.Town {
 
 // enterDock opens the dock overlay for a town.
 func (gs *GameState) enterDock(t *town.Town) {
-	if gs.lineReport != 0 {
+	// A market delivery can change sides or fill the magazine. On return
+	// show the current orders and never carry a pending shot through town.
+	if gs.lineReport != 0 || gs.assaultUnderway() {
 		gs.lineReport, gs.heldNotice = 0, ""
 	}
 	gs.clearCourse()

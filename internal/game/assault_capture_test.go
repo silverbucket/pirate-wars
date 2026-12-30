@@ -17,11 +17,12 @@ func shoreShots(dir string) []shotSpec {
 				}
 				if key := fire[i]; key != "" {
 					if key == "east" {
-						if gs.adjacentDockTown() != nil {
-							gs.addWaypoint(at(69, 21))
+						if gs.canRoundPier() {
+							key = "J"
+						} else {
+							gs.addWaypoint(at(70, 20))
+							key = "N"
 						}
-						gs.addWaypoint(at(70, 20))
-						key = "N"
 					}
 					press(gs, key)
 					if gs.paused && (key == "Q" || key == "E") {
@@ -50,6 +51,20 @@ func shoreShots(dir string) []shotSpec {
 		}},
 		{name: "shore-lastgun", setup: run(lastLanding, map[int]string{firstLanding: "east", 96: "E"})},
 		{name: "shore-opening", setup: run(0, nil)},
+		{name: "shore-sailing", setup: run(5, nil)},
+		{name: "shore-decision", setup: func(gs *GameState) {
+			run(0, nil)(gs)
+			clickOn(gs, gs.assaultButtons()[2].rect)
+			for i := 0; i < firstLanding && !gs.paused; i++ {
+				gs.processTick()
+			}
+			if !gs.paused || gs.shotBlocked(true) != "" || !gs.atWestBerth() {
+				panic("no decision at the quay")
+			}
+		}},
+		{name: "shore-decision-supply", setup: func(gs *GameState) {
+			press(gs, "Enter", "M", "Down", "3", "V", "V", "Escape", "Escape")
+		}},
 		{name: "shore-attack", setup: run(34, nil)},
 		{name: "shore-confirm", setup: func(gs *GameState) { run(34, nil)(gs); press(gs, "Q") }},
 		{name: "shore-hit", setup: func(gs *GameState) {

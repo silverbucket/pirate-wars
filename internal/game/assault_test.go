@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/world"
@@ -17,7 +18,9 @@ func TestShoreTrial(t *testing.T) {
 		gs := lastPowder(t)
 		gs.setPirates()
 		gs.player.SetPos(at(68, 22))
-		gs.player.SetSail(sailing.SailFurled)
+		gs.player.SetHeading(common.FacingN)
+		gs.player.SetSail(sailing.SailFull)
+		gs.startCourse()
 		gs.surveyAround(gs.player.GetPos())
 		gs.siege = portSiege{Port: coralGate, Deadline: lastLanding, Assault: shoreAssault{Active: true}}
 		gs.hold.Cargo.Set(economy.GoodPowder, 6)
@@ -73,13 +76,12 @@ func TestShoreGunnery(t *testing.T) {
 	if !gs.paused || gs.siege.Assault.Repelled || gs.siege.Deadline != lastLanding {
 		t.Fatal("expected a breach")
 	}
-	gs.addWaypoint(at(70, 20))
-	press(gs, "N")
+	press(gs, "J")
 	untilLanding(t, gs, 96)
 	if gs.markedPort().Market().Stock(economy.GoodPowder) != 2 {
 		t.Fatal("relief ship did not unload")
 	}
-	b := assaultButton(true)
+	b := gs.assaultButton(true)
 	gs.tap(b.Min.X+15, b.Min.Y+20)
 	if !gs.paused || gs.siege.Assault.Side != "" {
 		t.Fatal("commitment was not confirmed", gs.player.GetPos(), gs.activeNotice())
@@ -273,5 +275,60 @@ func TestShoreSaveValidation(t *testing.T) {
 		if _, err := s.restore(gs.logger); err == nil {
 			t.Fatalf("accepted %+v", bad)
 		}
+	}
+}
+
+func TestShoreOpeningOrders(t *testing.T) {
+	gs := shoreTrial(t)
+	start := gs.player.GetPos()
+	if !gs.paused || !gs.course.Active || gs.player.GetSail() == sailing.SailFurled {
+		t.Fatal("the opening needs a course under sail")
+	}
+	press(gs, "Space")
+	for range firstLanding {
+		gs.processTick()
+		if gs.paused {
+			break
+		}
+	}
+	if !gs.paused || gs.player.GetPos() == start || !gs.atWestBerth() || gs.shotBlocked(true) != "" || gs.shotBlocked(false) != "" {
+		t.Fatal("the watch must bring both targets into range before asking for orders", gs.clock.CurrentTick(), gs.player.GetPos())
+	}
+	clickOn(gs, gs.assaultButton(true))
+	if !gs.confirmingVolley() {
+		t.Fatal("a shot needs confirmation")
+	}
+	press(gs, "Space")
+	if gs.siege.Assault.Side != "" || gs.hold.Cargo.Amount(economy.GoodPowder) != 6 {
+		t.Fatal("cancel fired a shot")
+	}
+	untilLanding(t, gs, firstLanding)
+	if !gs.canRoundPier() {
+		t.Fatal("no way to reach the eastern landing")
+	}
+	clickOn(gs, gs.assaultButtons()[2].rect)
+	if gs.paused || !gs.course.Active {
+		t.Fatal("the order should get the ship under way")
+	}
+	untilLanding(t, gs, 96)
+	if gs.shotBlocked(true) != "" || gs.shotBlocked(false) != "" {
+		t.Fatal("the eastern course left the guns out of range")
+	}
+
+	gs = shoreTrial(t)
+	press(gs, "Space")
+	for i := 0; i < firstLanding && !gs.paused; i++ {
+		gs.processTick()
+	}
+	press(gs, "E", "Enter", "M", "Down", "3", "V", "V", "Escape", "Escape")
+	if gs.siege.Assault.Side != "French" || gs.heldNotice != "" || gs.confirmingVolley() {
+		t.Fatal("a pending English order survived supplying the French", gs.heldNotice)
+	}
+
+	gs = shoreTrial(t)
+	press(gs, "3", "Space")
+	sailDays(gs, 6)
+	if gs.course.Active || gs.player.GetPos() != start {
+		t.Fatal("the watch overruled the captain")
 	}
 }

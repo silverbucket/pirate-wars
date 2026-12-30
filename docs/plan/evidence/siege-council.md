@@ -1,5 +1,7 @@
 # Coral Gate siege council
 
+[Latest playtest · Orders at the helm](#follow-up-orders-at-the-helm)
+
 **Approved in Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
@@ -386,3 +388,49 @@ For a fresh run, sail to the quay with **N**. Silence the west battery with **E*
 ### Still open
 
 The market route is safer and pays more than firing broadsides. Test that trade-off on an active blockade before changing pay or standing. Ordinary career settlements retain their own supply rules.
+
+## Follow-up · Orders at the helm
+
+**30 December 2026.** The captain reported that the ship turned in place while the battle went on. The starting save had furled sails and no course. Space started the clock. The top banner said the captain could sail, even though no one had raised canvas.
+
+### Coral Gate
+
+Run `make play-campaign`. The captain now starts with full sails, facing the French quay. Click **Sail to the fort** or press **Space**. Follow the sloop with the blue ring. It sailed two tiles north in the desktop replay. The helmsman furled the sails on arrival. The lookout paused the action when the English boats came within three tiles. Neither side had earned our allegiance.
+
+| Before | After |
+| --- | --- |
+| ![Furled sails and a banner telling us to press Space to sail.](siege-council/watch-before.webp) | ![The crew explains both sides and offers to sail to the fort.](siege-council/watch-opening.webp) |
+| ![The sloop is under way toward the west wall.](siege-council/watch-sailing.webp) | ![Both boats are visible when the lookout calls for orders.](siege-council/watch-decision.webp) |
+
+At the first pause, **Q** targets the boats and **E** targets the French guns. Repeat the order to commit. **Space** cancels the proposed shot and resumes time. The first replay covered a boat with the panel, so the orders now sit opposite the wave. The report uses the same frame and controls as the blockade.
+
+| Take a side with a shot | Take a side with a delivery |
+| --- | --- |
+| ![The gunner names the standing cost before firing.](siege-council/watch-confirm.webp) | ![The fort has enough for this attack after a sale of three crates.](siege-council/watch-decision-supply.webp) |
+
+The first landing changes the next attack. After holding the wall, the French have twelve days and need three crates. After an unopposed breach they have eight days and need six. Choose **Sail east (J)** at the west quay to round the pier. The helmsman uses the ordinary wind and traffic rules. Steering or trimming sail takes back the helm.
+
+| Let the English ashore | Stop both boats |
+| --- | --- |
+| ![The wall is breached. The boats are now to the east.](siege-council/watch-west.webp) | ![The crew explains the four extra days and French standing.](siege-council/watch-defence.webp) |
+
+![After rounding the pier the captain covers the English with a shot at the eastern battery.](siege-council/watch-english.webp)
+
+### Sable Cove
+
+Run `make play-settlement`. Wait through the first count. The French attack an English port here. The fort still needs three crates. The final four days of an ammunition blockade now show the threat on the water. The landing uses the existing settlement deadline. It creates no extra cargo, damage, service credit or standing.
+
+| Before | After |
+| --- | --- |
+| ![The previous count reported a date above an empty stretch of water.](siege-council/watch-prior.webp) | ![The crew calls out the French boats, shortage and time remaining.](siege-council/watch-boats.webp) |
+
+| Leave the ammunition aboard | Sell it ashore |
+| --- | --- |
+| ![French boats close with the burning fort.](siege-council/watch-close.webp) | ![The garrison drives the boats back to the buoys.](siege-council/watch-armed.webp) |
+| ![The French flag flies over the breach and the crew accounts for our cargo.](siege-council/watch-fall.webp) | ![The garrison holds and credits the delivery.](siege-council/watch-held.webp) |
+
+![Joint inspections keep the English flag over the quay. The French brig heads home.](siege-council/watch-treaty.webp)
+
+**Verification.** Scripted keyboard and pointer play covered 38 campaign frames and 32 settlement frames. Save and reload kept the same deadline. A separate check moved the brig off station and confirmed that the boats disappeared. The test did not sail a full decoy chase. These follow-ups have no new council scores.
+
+**Next question.** Does firing feel worth the risk compared with selling supplies? The landing in an ordinary career responds to the blockade, trade and negotiations. Direct attacks on the boats and guns are still exclusive to the two-wave Coral Gate trial.

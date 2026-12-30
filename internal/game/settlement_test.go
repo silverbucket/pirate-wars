@@ -306,3 +306,79 @@ func TestSettlementBadRecords(t *testing.T) {
 		t.Fatal("allowed an immediate reversal")
 	}
 }
+
+func TestSettlementLastWatch(t *testing.T) {
+	gs := termsTrial(t, "sable-cove")
+	p := gs.linePort()
+	deadline := gs.navy.Line.Deadline
+	if gs.landingWatch(p) {
+		t.Fatal("the brig has only just arrived")
+	}
+	for range reliefWatch {
+		gs.worldTick()
+	}
+	if !gs.landingWatch(p) || !gs.fortPanelVisible() || gs.navy.Line.Deadline != deadline {
+		t.Fatal("missing last watch", gs.lineReport)
+	}
+	at, step, n := gs.landingLane(p)
+	if n == 0 {
+		t.Fatal("no landing route")
+	}
+	for range n {
+		at = common.AddDirection(at, step)
+		if !gs.world.InOcean(at) || tilesApart(at, p.GetPos()) > lineRadius {
+			t.Fatal("the landing boats left the channel", at)
+		}
+	}
+	gs = reloadScene(t, gs)
+	p = gs.linePort()
+	if !gs.landingWatch(p) || gs.navy.Line.Deadline != deadline {
+		t.Fatal("reloading reset the landing")
+	}
+	clickOn(gs, gs.lineButtons()[0].rect)
+	press(gs, "F", "Tab", "Enter", "V", "Escape", "Escape")
+	if p.Market().Stock(economy.GoodAmmunition) != reliefLot || gs.lineBrief().title != "The guns are ready" {
+		t.Fatal("the garrison missed our shipment", gs.lineBrief())
+	}
+	for range reliefWatch {
+		gs.worldTick()
+	}
+	if gs.lineReport != fortSaved || gs.landingWatch(p) || p.GetFlag() != "English" || len(gs.accords) != 0 {
+		t.Fatal("a supplied port fell", gs.lineReport)
+	}
+
+	for _, action := range []string{"leave", "terms", "lure", "hook", "other cargo"} {
+		gs = termsTrial(t, "sable-cove")
+		for range reliefWatch {
+			gs.worldTick()
+		}
+		p = gs.linePort()
+		switch action {
+		case "leave":
+			for range reliefWatch {
+				gs.worldTick()
+			}
+			if len(gs.accords) != 1 || gs.accords[0].Tick != deadline || gs.lineReport != fortLost || p.GetFlag() != "French" {
+				t.Fatal("the blockade must decide the flag once", gs.accords)
+			}
+		case "terms":
+			press(gs, "Enter", "F", "Tab", "Tab", "Enter", "Escape")
+			if !gs.inspectionsSigned() || !gs.fortPanelVisible() {
+				t.Fatal("the agreement was lost")
+			}
+		case "lure":
+			gs.navy.SetPos(gs.towns.GetByID(gs.navy.Station).GetPos())
+			gs.settlementTick()
+			if gs.lineReport != fortReprieve {
+				t.Fatal("missing reprieve")
+			}
+		case "hook":
+			gs.navy.Line.Hooked = true
+		case "other cargo":
+			gs.navy.Line.Good = economy.GoodRum
+		}
+		if gs.landingWatch(p) {
+			t.Fatal("boats still advancing", action)
+		}
+	}
+}

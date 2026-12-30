@@ -27,7 +27,32 @@ func settlementShots(dir string) []shotSpec {
 		gs.navy.Line.DrewOff = true
 		sail(gs, 1)
 	}
+	lastWatch := func(gs *GameState) {
+		visit("sable-cove")(gs)
+		sail(gs, reliefWatch)
+	}
 	return []shotSpec{
+		{name: "cf-8-watch-boats", setup: lastWatch},
+		{name: "cf-8-watch-close", setup: func(gs *GameState) { sail(gs, reliefWatch-4) }},
+		{name: "cf-8-watch-fall", setup: func(gs *GameState) { sail(gs, 4) }},
+		{name: "cf-8-watch-quay", setup: func(gs *GameState) {
+			lastWatch(gs)
+			press(gs, "Enter")
+		}},
+		{name: "cf-8-watch-terms", setup: func(gs *GameState) { press(gs, "F") }},
+		{name: "cf-8-watch-armed", setup: func(gs *GameState) {
+			press(gs, "Tab", "Enter", "V", "Escape", "Escape")
+			sail(gs, reliefWatch/2)
+		}},
+		{name: "cf-8-watch-held", setup: func(gs *GameState) { sail(gs, reliefWatch/2) }},
+		{name: "cf-8-watch-treaty", setup: func(gs *GameState) {
+			lastWatch(gs)
+			press(gs, "Enter", "F", "Tab", "Tab", "Enter", "Escape")
+		}},
+		{name: "cf-8-watch-lure", setup: func(gs *GameState) {
+			lastWatch(gs)
+			drawOff(gs)
+		}},
 		{name: "cf-8-shore", setup: visit("sable-cove")},
 		{name: "cf-8-quay", setup: func(gs *GameState) { press(gs, "Enter") }},
 		{name: "cf-8-terms", setup: func(gs *GameState) { press(gs, "F") }},

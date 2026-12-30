@@ -166,7 +166,7 @@ func (gs *GameState) settleQuay(p *town.Town, kind string, cost int) {
 		gs.openDockPage(dockPageMenu)
 		gs.setNotice(msg)
 	} else if gs.months.remaining == 0 {
-		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg, logged: true})
+		gs.interrupt(Stop{line: fortLost, Reason: stopNews, Level: stopPause, Text: msg, logged: true})
 	}
 }
 
@@ -218,7 +218,7 @@ func (gs *GameState) settlementTick() {
 			return
 		}
 		l.Deadline = now + 2*reliefWatch
-		gs.announceTerms(p, p.GetName()+" faces surrender. "+gs.countTerms(p), false)
+		gs.announceTerms(p, p.GetName()+" faces surrender. "+gs.countTerms(p), false, fortDemand)
 		return
 	}
 	if now != l.Deadline-reliefWatch && now != l.Deadline {
@@ -230,8 +230,10 @@ func (gs *GameState) settlementTick() {
 	} else if now == l.Deadline {
 		gs.withdrawLine()
 		gs.settleQuay(p, surrender, 0)
+	} else if gs.landingWatch(p) {
+		gs.announceTerms(p, gs.landingWarning(p), false, fortDemand)
 	} else {
-		gs.announceTerms(p, fmt.Sprintf("%s still needs %s by %s. The %s brig holds the channel.", p.GetName(), storesOf(l.Good, reliefLot-stock), dueDate(l.Deadline), gs.navy.flag), false)
+		gs.announceTerms(p, fmt.Sprintf("%s still needs %s by %s. The %s brig holds the channel.", p.GetName(), storesOf(l.Good, reliefLot-stock), dueDate(l.Deadline), gs.navy.flag), false, fortDemand)
 	}
 }
 
@@ -264,7 +266,11 @@ func (gs *GameState) holdQuay(p *town.Town, homeward bool) {
 			msg = "Your supplies helped " + p.GetName() + " hold. The " + gs.navy.flag + " brig is sailing home."
 		}
 	}
-	gs.announceTerms(p, msg, supplied)
+	event := fortSaved
+	if !homeward {
+		event = fortReprieve
+	}
+	gs.announceTerms(p, msg, supplied, event)
 }
 
 // Only credit the captain in the story for net deliveries during this demand.
@@ -289,7 +295,7 @@ func (gs *GameState) suppliedFort() bool {
 	return net > 0
 }
 
-func (gs *GameState) announceTerms(p *town.Town, msg string, supplied bool) {
+func (gs *GameState) announceTerms(p *town.Town, msg string, supplied bool, event lineEvent) {
 	gs.record(logEntry{PortID: p.GetID(), Event: logEvent(msg), SuppliedFort: supplied})
 	if gs.months.remaining > 0 {
 		return
@@ -298,7 +304,7 @@ func (gs *GameState) announceTerms(p *town.Town, msg string, supplied bool) {
 	if gs.course.PortID == p.GetID() || gs.markedPort() == p || tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange {
 		level = stopPause
 	}
-	gs.interrupt(Stop{Reason: stopNews, Level: level, Text: msg, logged: true})
+	gs.interrupt(Stop{line: event, Reason: stopNews, Level: level, Text: msg, logged: true})
 }
 
 func (gs *GameState) validTerms(l lineOrders, p *town.Town, flag string) bool {
