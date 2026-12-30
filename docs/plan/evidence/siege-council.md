@@ -7,7 +7,8 @@
 | Combat round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
 | [1](#combat-round-1) | 3 | 2.5 | Replace automatic hits and harmless artillery. |
-| [2](#combat-round-2) | Pending | Pending | Test the playable replacement. |
+| [2](#combat-round-2) | 7.5 | 7.5 | Reward dodging and leading shots. Correct the English outcome. |
+| [3](#combat-round-3) | Pending | Pending | Check the second pass, damage, rescue and recovery. |
 
 ### Combat round 1
 
@@ -20,6 +21,10 @@ The next trial must show a moving shot that misses, an exposed ship taking lasti
 ![The west wall holds after two automatic hits](siege-council/watch-defence.webp)
 
 ### Combat round 2
+
+**Astra · 7.5/10.** The sloop now has to move. Withdrawing on the English side still produced a victory with no contribution. One wreck appeared while the lookout claimed both boats landed. Warnings obscured gun reports. The initial scripted misses left ample time to recover before the first real shot.
+
+**Opus · 7.5/10.** Adaptive steering beat the fixed route. Aiming at the current position and ignoring incoming fire worked too well. In English service the hostile escort flew English colours. Hits need audible feedback, surviving wreckage and a clear consequence for the crew.
 
 Run `make play-campaign`. Press Space to approach. Choose Q for France or E for England and repeat to commit. The sloop starts moving. A and D turn her, W and S change sail, and P pauses. Click inside the gold arcs to aim. Q and E fire along the dotted lines. A volley uses three rounds on the trial sloop. After the west landing, press J at the quay to round the pier.
 
@@ -56,6 +61,43 @@ Run `make play-campaign`. Press Space to approach. Choose Q for France or E for 
 | English east | 200 | 41 | 9 | 46% |
 
 The first range allowed three stationary eastern wins across 200 sampled berths. Shortening it from 335 to 282 chart pixels removed those wins. Even with instant rotation and aiming at the boats or guns from 200 positions, no stationary run stopped both targets on either side or wave. Straight sailing with repeated fire also failed. English timing is especially tight. The screenshots are scripted desktop captures, and human playtesting is still needed.
+
+### Combat round 3
+
+**Make the crossing shot count.** The white ring shows where the lookout expects a boat to be when the shot arrives. A full-range shot now takes just over two seconds. The green outline means the guns can bear. Turn and fire down the dotted line or click within the arc to choose the bearing. The shot can still fall short, go wide or hit the pier.
+
+![A moving target crosses the loaded arc](siege-council/combat-3-aim.webp)
+![The shot travels while the launch keeps rowing](siege-council/combat-3-shot.webp)
+![The gunner reports broken oars during a warning](siege-council/combat-3-turn.webp)
+![A clean dodge speeds the next broadside](siege-council/combat-3-dodge.webp)
+![The wreck and survivors stay in the water](siege-council/combat-3-hit.webp)
+
+**Recover from a real mistake.** The replay changes course every time the helmsman checks the mark. On the first attempt against the second target, the gunner deliberately shoots wide. The captain circles back and reacquires the target. Each cannon spends one round. Damage interrupts both crews and costs 23 hull. A dodge finishes the reload once the previous ball lands. The lookout's warning and the gunner's call have separate places. Gunfire, timber breaking, splashes and damage use the game's existing audio.
+
+![The first shot at the second boat misses](siege-council/combat-3-miss.webp)
+![The next pass cripples the boat](siege-council/combat-3-recover.webp)
+![The defenders hold both beaches](siege-council/combat-3-win.webp)
+
+**The captain’s job for England.** Open a safe beach for each launch. Both must get through under your cover in the final wave for personal victory. A single battery silenced earns one standing if the party gets ashore. Clearing both earns three. The town can still change hands if you do nothing. The French patrol’s position depends on when you arrive.
+
+![The order describes the rescue before the captain commits](siege-council/combat-3-rescue.webp)
+![A French patrol sails between the launches and the fort](siege-council/combat-3-guard.webp)
+![The battery is down while another shell falls](siege-council/combat-3-english-hit.webp)
+![A shell hit interrupts both gun crews](siege-council/combat-3-wounded.webp)
+![Covering one boat earns one standing](siege-council/combat-3-partial-rescue.webp)
+![England takes the town after the captain withdraws](siege-council/combat-3-failed-rescue.webp)
+![The captain protects all four boats](siege-council/combat-3-fall.webp)
+
+**Adaptive replays.** Each cell below represents 300 simulations starting at full hull. The simulated captain corrects course about every 0.4 seconds with seven degrees of aiming error. The evasive captain checks the projected path against the shell and tries alternative sail and rudder settings when exposed. The other captain only manoeuvres to bring the guns to bear. Each gets the same starting conditions. Success requires stopping both targets. Hull is the average remaining across wins and losses.
+
+| Fight | Ignore shells · success | Dodge · success | Ignore shells · hull | Dodge · hull |
+|---|---|---|---|---|
+| Defend west | 96.3% | 92.3% | 77.2% | 95.3% |
+| Defend east | 79.3% | 79.7% | 74.6% | 92.6% |
+| Attack west | 91.3% | 96.3% | 43.6% | 90.7% |
+| Attack east after a breach | 54.3% | 82.3% | 25.0% | 83.9% |
+
+Dodging saved hull on every route. The west defence sometimes rewarded pressing the attack. In a separate aiming comparison on the eastern defence, aiming at the boats’ current positions stopped both in 60.7% of runs. Leading them raised that to 84%. Anchored, straight-line and constant-turn fire stopped neither target. Simulations show tradeoffs. They cannot establish how the first five minutes feel to someone playing by hand.
 
 ## Earlier reviews
 

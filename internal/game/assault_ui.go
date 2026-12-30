@@ -211,15 +211,7 @@ func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 	for i := range 2 {
 		pos := at.Add(image.Pt(50*i-25, 10*i))
 		if i < lost {
-			x, y := float32(pos.X), float32(pos.Y+16)
-			for k := range 5 {
-				u := x + float32(k*8-16)
-				v := y + float32((k*7)%17)
-				tilt := float32(3 - k%3*3)
-				vector.StrokeLine(dst, u-6, v+tilt, u+5, v-tilt, 5, colorBgDeep, true)
-				vector.StrokeLine(dst, u-6, v+tilt, u+5, v-tilt, 3, colorBrass, true)
-				vector.StrokeLine(dst, u-7, v+8, u+4, v+8, 1, colorText, true)
-			}
+			launchWreck(dst, pos.Add(image.Pt(0, 16)))
 		} else if held {
 			launch(dst, pos.Add(image.Pt(0, 30)), 0, 1-wave)
 		} else {
@@ -244,6 +236,18 @@ func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 		dy = -28 // Put the label below the beached boats instead of over open water.
 	}
 	assaultLabel(dst, at.Add(image.Pt(0, dy)), label, colorBrassBright)
+}
+
+func launchWreck(dst *ebiten.Image, pos image.Point) {
+	x, y := float32(pos.X), float32(pos.Y)
+	for k := range 5 {
+		u := x + float32(k*8-16)
+		v := y + float32((k*7)%17)
+		tilt := float32(3 - k%3*3)
+		vector.StrokeLine(dst, u-6, v+tilt, u+5, v-tilt, 5, colorBgDeep, true)
+		vector.StrokeLine(dst, u-6, v+tilt, u+5, v-tilt, 3, colorBrass, true)
+		vector.StrokeLine(dst, u-7, v+8, u+4, v+8, 1, colorText, true)
+	}
 }
 
 func launch(dst *ebiten.Image, p image.Point, t float64, wave int) {

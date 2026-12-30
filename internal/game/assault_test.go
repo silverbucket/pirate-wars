@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math"
 	"os"
 	"testing"
 
@@ -67,88 +68,67 @@ func untilLanding(t *testing.T, gs *GameState, tick int) {
 	}
 }
 
-// Fixed inputs through the same simulation as the helm, in 60 Hz frames.
-// No target tracking. The west pass turns north to bring the other guns
-// around. The east pass disables the escort and clears the pier to the south.
+// A helmsman who only sees the cues on the water. Check the course
+// every 25 frames, approach the urgent beach, then turn the loaded side
+// towards the lead mark. Miss the first shot on the second pass on purpose.
 func sailLanding(gs *GameState, frames int, miss bool) {
 	h := gs.harbourFight
+	var rudder float64
+	trim := 2
+	wide := miss
 	for i := 0; i < frames && !h.Done(); i++ {
-		var o rules.LandingOrder
-		turn := func(start, duration int, dir float64) {
-			if i >= start && i < start+duration {
-				o.Rudder = dir
+		o := rules.LandingOrder{}
+		if i%25 == 0 {
+			j := 0
+			if h.East {
+				j = 1
+			}
+			if !h.Live(j) {
+				j = 1 - j
+			}
+			p := h.Lead(j)
+			d := p.Distance(h.At)
+			heading := rules.Bearing(h.At, p)
+			trim = 2
+			if d < 270 {
+				side := rules.Port
+				if h.Reload[1] < h.Reload[0] || h.Reload[0] == h.Reload[1] && rules.Turn(h.Heading, heading) > 0 {
+					side = rules.Starboard
+				}
+				heading += 90 - 180*float64(side)
+				if d < 200 {
+					trim = 1
+				}
+			} else if h.East && (h.At.X-640)*(p.X-640) < 0 && (math.Abs(h.At.X-640) > 60 || h.At.Y < 360) {
+				heading = rules.Bearing(h.At, rules.Vec{X: 640, Y: 400})
+			}
+			rudder = 0
+			if turn := rules.Turn(h.Heading, heading); math.Abs(turn) > 8 {
+				rudder = math.Copysign(1, turn)
+			}
+			if s := h.Shell; s != nil && !h.SafeCourse() && s.Age > .35 && rudder == 0 {
+				rudder = 1
+			}
+			if side, _, ok := h.Aim(p); ok && d <= rules.LandingReach && h.Reload[side] == 0 {
+				if wide && h.Stopped() == 1 {
+					p = h.At.Add(rules.Forward(h.Beam(side) + math.Copysign(21, -rules.Turn(h.Beam(side), rules.Bearing(h.At, p)))).Scale(220))
+					wide = false
+				}
+				o.Fire, o.Aim = true, &p
 			}
 		}
-		guns := func(port, starboard int) {
-			if i == port {
-				o.Fire, o.Side = true, rules.Port
-			}
-			if i == starboard {
-				o.Fire, o.Side = true, rules.Starboard
-			}
-		}
-		if miss {
-			guns(2, 5)
-		}
-		if i == 155 {
-			o.Trim--
-		}
-		switch {
-		case !h.East && h.Defend:
-			guns(306, 466)
-			turn(307, 159, 1)
-			if i == 468 || i == 870 {
-				o.Trim++
-			}
-			if i == 749 {
-				o.Trim--
-			}
-			guns(-1, 1050)
-			turn(1051, 159, -1)
-			if i == 1210 {
-				o.Fire, o.Aim = true, &rules.Vec{X: 1055, Y: 342}
-			}
-		case !h.East:
-			guns(620, 460)
-			turn(461, 159, 1)
-			if i == 621 || i == 870 {
-				o.Trim++
-			}
-			if i == 750 {
-				o.Trim--
-			}
-			guns(1310, 1470)
-			turn(1311, 159, -1)
-		case h.Defend:
-			guns(491, 331)
-			turn(332, 159, -1)
-			if i == 492 || i == 953 {
-				o.Trim--
-			}
-			turn(493, 159, -1)
-			guns(-1, 652)
-			turn(653, 159, 1)
-			if i == 706 || i == 707 || i == 1081 {
-				o.Trim++
-			}
-			guns(1470, 1310)
-			turn(1311, 159, -1)
-		default:
-			guns(460, 331)
-			turn(461, 159, -1)
-			guns(-1, 620)
-			turn(621, 10, -1)
-			turn(835, 10, 1)
-			if i == 621 || i == 1081 {
-				o.Trim++
-			}
-			if i == 953 {
-				o.Trim--
-			}
-			guns(1485, 1325)
-			turn(1326, 159, 1)
-		}
+		o.Rudder = rudder
+		o.Trim = max(-1, min(1, trim-h.Trim))
 		gs.stepLanding(o)
+	}
+}
+
+// Take the helm when the lookout calls, even if the tide or the chosen
+// side changes the point at which the guns come into range.
+func meetEastWave(gs *GameState) {
+	press(gs, "J")
+	for !gs.paused && gs.clock.CurrentTick() < gs.siege.Deadline {
+		gs.processTick()
 	}
 }
 
@@ -163,8 +143,10 @@ func TestShoreGunnery(t *testing.T) {
 			untilLanding(t, gs, 16)
 			for wave := range 2 {
 				if wave == 1 {
-					press(gs, "J")
-					untilLanding(t, gs, 96)
+					meetEastWave(gs)
+					if gs.activeNotice() != eastInRange+" · Space to resume" {
+						t.Fatal(gs.activeNotice())
+					}
 				}
 				press(gs, key)
 				if wave == 0 {
@@ -216,6 +198,31 @@ func TestShoreExposed(t *testing.T) {
 		untilLanding(t, gs, firstLanding)
 		if gs.siege.Award != 0 {
 			t.Fatal("credit for blind fire")
+		}
+	}
+}
+
+func TestShoreEnglishWithdrawal(t *testing.T) {
+	for _, partial := range []bool{false, true} {
+		gs := shoreTrial(t)
+		untilLanding(t, gs, 16)
+		press(gs, "E", "E")
+		if partial {
+			sailLanding(gs, 700, false)
+		}
+		gs.endLanding()
+		untilLanding(t, gs, firstLanding)
+		if !gs.siege.batteryVolley(0) || gs.siege.Award != gs.siege.Assault.Shots[0] {
+			t.Fatal("west landing", gs.siege)
+		}
+		reloadBlockade(t, gs)
+		press(gs, "J")
+		untilLanding(t, gs, 96)
+		press(gs, "E")
+		gs.endLanding()
+		untilLanding(t, gs, gs.siege.Deadline)
+		if gs.defenceReport().success || gs.markedPort().GetFlag() != "English" || partial != (gs.siege.Award == 1) {
+			t.Fatal(gs.defenceReport(), gs.siege)
 		}
 	}
 }

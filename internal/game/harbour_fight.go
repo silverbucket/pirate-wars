@@ -19,6 +19,8 @@ type harbourFight struct {
 	trail               []world.WakePoint
 	paused, withdrawing bool
 	ending              int
+	sounds              []brawlSound
+	opened              bool
 }
 
 func (gs *GameState) atLanding() bool {
@@ -29,6 +31,10 @@ func (gs *GameState) beginHarbourFight(defend bool) {
 	a := gs.siege.Assault
 	w := a.wave(gs.clock.CurrentTick())
 	h := &harbourFight{Landing: rules.NewLanding(w == 1, defend, !a.Repelled, broadsideGuns(gs.flagship), gs.roundsAboard(), gs.flagship.H)}
+	if w == 1 {
+		// The escort keeps patrolling while the captain rounds the pier.
+		h.GuardPhase = float64(gs.clock.CurrentTick()-96) * .25
+	}
 	if a.Shots[w] == 1 {
 		h.Hits[0] = 2
 	}
@@ -114,7 +120,21 @@ func (gs *GameState) stepLanding(o rules.LandingOrder) {
 	rounds, shell := h.Rounds, h.Shell
 	h.Step(o)
 	if h.Rounds < rounds || h.Shell != nil && h.Shell != shell {
-		gs.shoreBoom = true
+		h.opened = true
+		h.sounds = append(h.sounds, brawlSound{"cannon-round", .8})
+	}
+	for _, s := range []*rules.LandingShot{h.Shots[0], h.Shots[1], h.Shell} {
+		if s == nil || s.Age < s.Flight || s.Age >= s.Flight+rules.LandingStep {
+			continue
+		}
+		effect := brawlSound{"swell", .95}
+		if s.Hit {
+			effect = brawlSound{"break", .8}
+			if s == h.Shell {
+				effect = brawlSound{"crash", .95}
+			}
+		}
+		h.sounds = append(h.sounds, effect)
 	}
 	if !gs.settings.ReducedMotion {
 		h.trail = append(h.trail, world.WakePoint{})
@@ -143,7 +163,7 @@ func (gs *GameState) endLanding() {
 	gs.spendRounds(spent)
 	gs.flagship.H = h.Hull
 	gs.harbourFight = nil
-	what := [...]string{"Both batteries survived.", "We silenced one battery.", "We silenced both batteries."}[h.Stopped()]
+	what := [...]string{"Neither boat has cover.", "One boat has cover. The other faces French fire.", "Both boats can land safely."}[h.Stopped()]
 	if h.Defend {
 		what = [...]string{"Both boats got past us.", "We sank one boat.", "We sank both boats."}[h.Stopped()]
 	}
@@ -153,8 +173,10 @@ func (gs *GameState) endLanding() {
 	msg := fmt.Sprintf("%s We fired %d rounds.", what, spent)
 	if damage > 0 {
 		msg += fmt.Sprintf(" Our hull is down to %d%%.", h.Hull)
+	} else if h.Stopped() == 2 && h.Dodges > 0 {
+		msg += " You dodged every shell, Captain!"
 	} else {
-		msg += " We came through unscathed."
+		msg += " The hull is intact."
 	}
 	if h.Stopped() < 2 && h.Defend {
 		msg += " " + gs.assaultReport()

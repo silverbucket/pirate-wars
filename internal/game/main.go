@@ -38,7 +38,6 @@ var ViewType = world.ViewTypeMainMap
 
 type GameState struct {
 	siege                    portSiege
-	shoreBoom                bool
 	harbourFight             *harbourFight
 	blockade                 blockade
 	pilots                   pilotRecord

@@ -24,7 +24,7 @@ type shoreAssault struct {
 
 const (
 	eastVolley                 = 2 // Crates the eastern battery needs for one shot.
-	eastInRange                = "We’ve rounded the pier, Captain. Their escort is covering the eastern landing."
+	eastInRange                = "We’ve rounded the pier, Captain. The eastern landing is in reach."
 	westBatteryX, westBatteryY = -1.8, -.38
 	firstLanding               = 6 * economy.TicksPerDay
 	lastLanding                = 14 * economy.TicksPerDay
@@ -123,6 +123,20 @@ func (s portSiege) batteryVolley(wave int) bool {
 	return !held && (wave == 0 || stock >= eastVolley) && a.Shots[wave] < 2
 }
 
+// One exposed gun silenced earns a smaller mention when the party
+// makes shore. Full credit still requires protecting both boats.
+func (s portSiege) landingAward(wave int) int {
+	a := s.Assault
+	if wave == 0 && a.FirstCredit || wave == 1 && s.aided(1, s.Assessed) {
+		return reliefStanding / 2
+	}
+	if a.Side == "English" && a.Fought[wave] && a.Shots[wave] == 1 &&
+		(wave == 0 && !a.Repelled || wave == 1 && !s.held()) {
+		return 1
+	}
+	return 0
+}
+
 // A gun crew earns credit for stopping a landing or silencing a battery.
 // Only net deliveries needed at the bell count. Never credit surplus twice.
 func (s portSiege) aided(wave, stock int) bool {
@@ -158,10 +172,14 @@ func (gs *GameState) firstLanding() {
 	s.Supplied = 0
 	msg := "The wall fell."
 	switch {
+	case a.Repelled && a.Side == "English":
+		msg = "The French drove our boats offshore. Their wall still stands."
 	case a.Repelled:
 		msg = "We stopped the first landing, Captain. That buys us four extra days."
 	case a.Side == "English" && a.Shots[0] == 1:
-		msg = "The last French gun sank a boat. The survivors broke through the wall."
+		msg = "You opened one beach. The other boat went down under French fire."
+	case a.Side == "English" && s.batteryVolley(0):
+		msg = "We left both batteries firing. One boat sank. The survivors breached the wall."
 	case a.Side == "English":
 		msg = "Both boats landed. The French have moved their guns east."
 	case a.Side == "French" && a.Shots[0] == 1:
@@ -177,8 +195,8 @@ func (gs *GameState) firstLanding() {
 	} else if !a.Repelled {
 		msg += " The next wave will land to the east."
 	}
-	if a.FirstCredit {
-		gs.commend(a.Side, reliefStanding/2)
+	if points := s.landingAward(0); points > 0 {
+		gs.commend(a.Side, points)
 		if s.Award > 0 {
 			msg += fmt.Sprintf(" Your %s standing rose by %d.", a.Side, s.Award)
 		} else {
@@ -277,7 +295,7 @@ func (gs *GameState) joinLanding(boats bool) {
 	}
 	if gs.siege.Assault.Side == "" {
 		side, enemy, key := "English", "French", "E"
-		task := "Sail under the fort’s guns and knock out both batteries."
+		task := "Silence both batteries to bring both boats ashore. England may take the fort even if we fail."
 		if boats {
 			side, enemy, key = enemy, side, "Q"
 			task = "Hunt down both troop boats before they reach the beach."
@@ -337,7 +355,29 @@ func (gs *GameState) assaultResult() gateReport {
 	s := gs.siege
 	a := s.Assault
 	title, line, next := "Coral Gate fell.", "The English landing party stormed the fort.", "The English flag now flies over the harbour."
-	won := a.Side == "English"
+	if a.Side == "English" {
+		if s.held() {
+			title, line = "Coral Gate held.", "The French drove the landing party back to sea."
+		} else if a.Shots[1] == 2 {
+			title, line = "Both boats made shore!", "You silenced the east guns. England took Coral Gate."
+			if a.FirstCredit {
+				line = "You brought all four boats through. England took Coral Gate."
+			}
+		} else if s.batteryVolley(1) {
+			line = "England took the fort, but French fire sank a boat."
+			if a.Shots[1] == 1 {
+				line = "You covered one boat. The other was lost taking the fort."
+			}
+		} else {
+			line = "England took the fort before you cleared both beaches."
+		}
+		next = "You earned no English standing for this siege."
+		if a.FirstCredit || s.landingAward(1) > 0 || s.Award > 0 {
+			next = "Siege total  ·  " + gs.siegeCredit()
+		}
+		return gateReport{a.Shots[1] == 2 && !s.held(), title, line, next, bellIcon}
+	}
+	won := false
 	switch {
 	case a.Side == "French" && a.Shots[1] == 1 && !s.held():
 		line = "You sank one boat. The other took the fort."
@@ -346,52 +386,33 @@ func (gs *GameState) assaultResult() gateReport {
 		}
 	case s.batteryVolley(1):
 		line = "French fire sank one boat. The other reached the fort."
-		if a.Side == "English" && a.Shots[1] == 1 {
-			line = "You silenced one gun. The other sank a boat."
-		}
 	}
 	if s.held() {
 		title, line, next = "Coral Gate held.", "The French batteries drove the boats offshore.", "The French still control the harbour."
-		won = a.Side != "English"
+		won = a.Side == "French" && (a.FirstCredit || s.aided(1, s.Assessed))
 	}
 	last := s.aided(1, s.Assessed)
 	if a.FirstCredit || last {
-		if a.Side == "English" {
-			line = "You shielded the first landing from French fire."
+		if !last && a.Shots[1] == 1 {
+			line = "You held the west wall and sank one boat. The other took the fort."
+		}
+		if !last && a.Shots[1] == 0 {
+			line = "You held the west wall. The east battery fell silent."
 			if s.batteryVolley(1) {
-				line = "You saved the first wave. The east guns sank a boat."
+				line = "You held the west wall. One boat slipped past the east guns."
 			}
-			if last {
-				line = "You silenced the east battery. Both boats made shore."
-			}
-			if last && a.FirstCredit {
-				line = "You silenced both batteries. All four boats made shore."
-			}
-			if won {
-				title = "Coral Gate fell!"
-			}
-		} else {
-			if !last && a.Shots[1] == 1 {
-				line = "You held the west wall and sank one boat. The other took the fort."
-			}
-			if !last && a.Shots[1] == 0 {
-				line = "You held the west wall. The east battery fell silent."
-				if s.batteryVolley(1) {
-					line = "You held the west wall. One boat slipped past the east guns."
-				}
-			}
-			if last {
-				line = "Your ammunition kept the eastern guns firing."
-			}
-			if last && a.Shots[1] > 0 {
-				line = "Your guns stopped the last landing."
-			}
-			if last && a.FirstCredit {
-				line = "You held the west wall and stopped the eastern landing."
-			}
-			if won {
-				title = "Coral Gate held!"
-			}
+		}
+		if last {
+			line = "Your ammunition kept the eastern guns firing."
+		}
+		if last && a.Shots[1] > 0 {
+			line = "Your guns stopped the last landing."
+		}
+		if last && a.FirstCredit {
+			line = "You held the west wall and stopped the eastern landing."
+		}
+		if won {
+			title = "Coral Gate held!"
 		}
 		next = "Siege total  ·  " + gs.siegeCredit()
 	}

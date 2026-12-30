@@ -35,8 +35,7 @@ func shoreShots(dir string) []shotSpec {
 				sailLanding(gs, 1800, false)
 				gs.endLanding()
 				until(gs, firstLanding)
-				press(gs, "J")
-				until(gs, 96)
+				meetEastWave(gs)
 				press(gs, key)
 			}
 			sailLanding(gs, frames, true)
@@ -55,11 +54,11 @@ func shoreShots(dir string) []shotSpec {
 		{name: "shore-decision", setup: quay},
 		{name: "shore-confirm", setup: func(gs *GameState) { quay(gs); press(gs, "Q") }},
 		{name: "shore-helm", setup: fight("Q", false, 1)},
-		{name: "shore-miss", setup: fight("Q", false, 77)},
+		{name: "shore-miss", setup: fight("Q", false, 899)},
 		{name: "shore-shell", setup: fight("Q", false, 199)},
-		{name: "shore-shot", setup: fight("Q", false, 318)},
-		{name: "shore-turn", setup: fight("Q", false, 378)},
-		{name: "shore-hit", setup: fight("Q", false, 497)},
+		{name: "shore-shot", setup: fight("Q", false, 185)},
+		{name: "shore-turn", setup: fight("Q", false, 250)},
+		{name: "shore-hit", setup: fight("Q", false, 516)},
 		{name: "shore-exposed", setup: func(gs *GameState) {
 			quay(gs)
 			press(gs, "Q", "Q")
@@ -74,8 +73,28 @@ func shoreShots(dir string) []shotSpec {
 		{name: "shore-defence", setup: outcome("Q", false)},
 		{name: "shore-west", setup: func(gs *GameState) { start(gs); until(gs, firstLanding) }},
 		{name: "shore-escort", setup: fight("Q", true, 132)},
-		{name: "shore-pier", setup: fight("Q", true, 1020)},
-		{name: "shore-english", setup: fight("E", false, 515)},
+		{name: "shore-pier", setup: fight("Q", true, 805)},
+		{name: "shore-english", setup: fight("E", false, 351)},
+		{name: "shore-recover", setup: fight("Q", false, 1193)},
+		{name: "shore-guard", setup: fight("E", true, 200)},
+		{name: "shore-dodge", setup: fight("Q", false, 301)},
+		{name: "shore-aim", setup: fight("Q", false, 145)},
+		{name: "shore-cannon", setup: fight("Q", true, 435)},
+		{name: "shore-english-hit", setup: fight("E", true, 615)},
+		{name: "shore-english-miss", setup: fight("E", true, 1200)},
+		{name: "shore-wounded", setup: fight("E", true, 935)},
+		{name: "shore-rescue", setup: func(gs *GameState) { quay(gs); press(gs, "E") }},
+		{name: "shore-partial-rescue", setup: func(gs *GameState) { fight("E", false, 700)(gs); gs.endLanding(); until(gs, firstLanding) }},
+		{name: "shore-failed-rescue", setup: func(gs *GameState) {
+			fight("E", false, 0)(gs)
+			gs.endLanding()
+			until(gs, firstLanding)
+			press(gs, "J")
+			until(gs, 96)
+			press(gs, "E")
+			gs.endLanding()
+			until(gs, gs.siege.Deadline)
+		}},
 		{name: "shore-win", setup: outcome("Q", true)},
 		{name: "shore-fall", setup: outcome("E", true)},
 		{name: "shore-neutral", setup: func(gs *GameState) { start(gs); until(gs, lastLanding) }},

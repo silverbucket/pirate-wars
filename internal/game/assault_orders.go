@@ -77,7 +77,10 @@ func (gs *GameState) assaultBrief() helmBrief {
 			b.body = "We’ve stopped at the quay, Captain. Sink the boats to save the French or silence the guns to help the English. We can also dock and sell ammunition to the fort."
 		} else if gs.heldNotice == eastInRange+" · Space to resume" {
 			b.title = "The east channel"
-			b.body = "The escort is guarding the breakwater. The boat on the right will reach shore first. " + gs.assaultReport()
+			b.body = "An English escort guards the pier. The right boat lands first. " + gs.assaultReport()
+			if a.Side == "English" {
+				b.body = "A French patrol guards the pier. The right boat lands first. " + gs.assaultReport()
+			}
 		} else if now == firstLanding {
 			b.title = "The west wall fell"
 			if a.Repelled {
