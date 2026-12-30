@@ -158,3 +158,13 @@ Both designers inspected the screenshots, voyage records and implementation. The
 ### What could be clearer
 
 Both designers would show the damage warning before the watch is full. Astra also noticed that the dockside merchant still says “each” for the opening price, even though the order total accounts for changing prices. Opus found two food messages worth refining. A crew with exactly enough food for the crossing may see a warning about running out on the way. The fleet screen can also show zero days of stores when the current month’s rations have already been issued. Neither designer considered these reasons to hold the feature.
+
+## After the council · Replaying the voyages with the new shipwright
+
+At Bitter Bay I pressed **S** to visit the shipwright and **I** to see how the harbour was growing. **Esc** returned me to the shipwright. **V** let me inspect Golden Hind. The shipwright can offer a brig already at anchor and hire her crew, even while the town is still raising money for a boatyard. Once a boatyard opens, the harbourmaster can also build a new, empty sloop or brig for the fleet.
+
+| The harbourmaster needs regular deliveries | The shipwright can sell Golden Hind today |
+| --- | --- |
+| ![Bitter Bay has a deepwater quay and still needs a warehouse and a boatyard](port-rebase-shipWorks.webp) | ![The shipwright quotes a brig with one watch or two ships with both watches manned](port-rebase-brig.webp) |
+
+I used **Demand cargo** and **Battle** in the new encounter screen to repeat the three desktop voyages. The mixed purchase left 31 gold after payday. Selling five barrels at Moon Key brought in 30 gold and put five barrels back on the counter. At Pearl Reach the same click cancelled the sloop order with 101 gold intact. Confirming separately delivered Marigold and left 21 gold.
