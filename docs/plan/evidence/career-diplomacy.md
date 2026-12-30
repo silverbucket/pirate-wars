@@ -380,6 +380,26 @@ The [Port Office tests](../../../internal/game/treaty_ports_test.go) cover leavi
 
 `make`, 126 targeted checks and `make test` passed on the version with portrait flags. The full suite recorded 1,078 top-level passes and 15 skips. The browser build and an unaided replay of the revised visit are still untested.
 
+## Recognising the flags
+
+**Owner playtest, 30 December 2026.** The framed stripes on Doña Inés’s portrait looked like a status bar. Stop if the flag still needs its label to be recognisable as a flag, covers the official’s face or loses its national emblem at town size.
+
+Run `go run . -trial docs/plan/evidence/cf-3-patrols.sav` and press **Enter**. Look for the flag beside **Spanish port**. Press **F** to see it again on Doña Inés’s portrait. Ask **Where can I find help?** to compare the Spanish stripes and Dutch cross.
+
+| Before | Now |
+| --- | --- |
+| ![A brass frame surrounds a rectangle of yellow and black stripes.](cf-3-truce-welcome.webp) | ![The striped flag flies from a brass pole in the lower corner of Doña Inés’s portrait.](cf-3-flag-welcome.webp) |
+
+| At the waterfront | When asking for directions |
+| --- | --- |
+| ![The smaller flag beside Spanish port has the same forked tail.](cf-3-flag-town.webp) | ![The flags beside Gull Point and Saint Orla match the nations named in the directions.](cf-3-flag-ask.webp) |
+
+I checked all five officials on the macOS desktop at 1280 × 800. The first fold tilted the [pirate skull](cf-3-flag-pirate.webp) too far. The final cloth curves more at the edges so the emblem stays legible. I marked Gull Point with the keyboard, switched to Saint Orla with the mouse and saw the gold ring at Saint Orla on the chart.
+
+The [new flags](../../../internal/game/office_flag.go) reuse the chart colours and emblems. Each flag is drawn once and reused at three sizes. The small flags on the chart and in the ledger keep their existing shape. No controls, treaty rules or save fields changed.
+
+I also checked the portrait and both harbour choices at 1440 × 850. `make`, 126 targeted checks and `make test` passed. The full suite recorded 1,078 top-level passes and 15 skips. The browser build remains untested.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.

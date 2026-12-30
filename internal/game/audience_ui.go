@@ -44,12 +44,7 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	face := image.Rect(70, 64, 270, 264).Add(o)
 	drawTile(dst, official.sheet, len(common.Flags), official.tile, face)
 	strokeRect(dst, face.Inset(-2), colorBrass)
-	// Match the pennant on the waterfront and the chart. The collector
-	// serves the current government, even at a port that has changed hands.
-	badge := image.Rect(-61, -49, -6, -6).Add(face.Max)
-	fillRoundedRect(dst, badge, 4, colorBgDeep)
-	strokeRoundedRect(dst, badge, 4, 1, colorBrass)
-	drawFlagCloth(dst, badge.Min.Add(image.Pt(5, 5)), factionIndex(flag), 3)
+	drawOfficeFlag(dst, flag, face.Max.Sub(image.Pt(68, 64)), 64)
 	x := o.X + 284
 	drawTextFace(dst, official.name, x, o.Y+65, menuLabel, menuGold)
 	for i, line := range wrapTextPixels(role, 196, gfx.FaceHeading()) {
@@ -195,7 +190,7 @@ func (gs *GameState) drawAudienceReply(dst *ebiten.Image, b button) {
 	strokeRect(dst, r, edge)
 	x, mid := r.Min.X+81, r.Min.Y+r.Dy()/2
 	if flag := patrolFlag(b); flag != "" {
-		drawFlagCloth(dst, image.Pt(r.Min.X+17, mid-17), factionIndex(flag), 3)
+		drawOfficeFlag(dst, flag, image.Pt(r.Min.X+10, mid-31), 62)
 	} else {
 		b.icon.draw(dst, r.Min.X+12, mid-27, 54)
 	}
