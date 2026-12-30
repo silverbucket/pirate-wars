@@ -90,7 +90,8 @@ func TestOldLanternTrial(t *testing.T) {
 func TestQuayRecoveryAshore(t *testing.T) {
 	keepView(t)
 	ViewType = world.ViewTypeMainMap
-	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	// On chart 2 Rum Harbour idles and reopens with either merchant approach.
+	gs := newVoyage(zap.NewNop().Sugar(), 2)
 	// Leave wind, pirates, markets and traders running. Only the player
 	// stays out of the way. A warehouse must go through all three changes.
 	opened := map[string]bool{}

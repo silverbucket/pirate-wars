@@ -41,6 +41,7 @@ const (
 	Close
 	Flee
 	Wait
+	Flank
 )
 
 // Intent is a single tick's order. The route and the battle that produced
@@ -77,3 +78,10 @@ func (ns *Npcs) Decide(player Contact, battle Engagement) {
 
 // Signal suspends this tick's delivery without changing the route.
 func (n *Npc) Signal() { n.intent = Intent{Goal: Wait} }
+
+// Flank orders one step around a patrol without changing the buyer or cargo.
+func (n *Npc) Flank(at common.Coordinates) {
+	if n.intent.Goal == Deliver {
+		n.intent = Intent{Goal: Flank, Target: Contact{Position: at}}
+	}
+}

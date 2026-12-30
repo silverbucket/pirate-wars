@@ -30,7 +30,37 @@ func lineShots(dir string) []shotSpec {
 	}
 	wide := []string{"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}
 	swing := map[int][]string{2: {"A"}, 4: {"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}}
+	hold := map[int][]string{0: {"3"}}
+	cover := map[int][]string{2: wide}
+	late := map[int][]string{0: {"3"}, 2: {"1"}, 4: wide, 16: {"3"}}
 	return []shotSpec{
+		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
+		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},
+		{name: "wp-8-flank-decision", setup: shot("flank", 2, nil)},
+		{name: "wp-8-flank-straight", setup: shot("flank", 5, nil)},
+		{name: "wp-8-flank-straight-lost", setup: shot("flank", 6, nil)},
+		{name: "wp-8-flank-amber", setup: shot("flank", 2, map[int][]string{2: {"A"}})},
+		{name: "wp-8-flank-offer", setup: shot("flank", 2, map[int][]string{2: {"3"}})},
+		{name: "wp-8-flank-reconsider", setup: shot("flank", 2, map[int][]string{2: {"3", "1"}})},
+		{name: "wp-8-flank-chase", setup: shot("flank", 5, cover)},
+		{name: "wp-8-flank-away", setup: shot("flank", 15, cover)},
+		{name: "wp-8-flank-west", setup: shot("flank", 2, hold)},
+		{name: "wp-8-flank-late", setup: shot("flank", 4, map[int][]string{0: {"3"}, 2: {"1"}})},
+		{name: "wp-8-flank-late-turn", setup: shot("flank", 4, late)},
+		{name: "wp-8-flank-late-gap", setup: shot("flank", 10, late)},
+		{name: "wp-8-flank-late-clear", setup: shot("flank", 16, map[int][]string{0: {"3"}, 2: {"1"}, 4: wide})},
+		{name: "wp-8-flank-late-wait", setup: shot("flank", 19, late)},
+		{name: "wp-8-flank-late-quay", setup: shot("flank", 46, late)},
+		{name: "wp-8-flank-late-landed", setup: shot("flank", 47, late)},
+		{name: "wp-8-flank-cutoff", setup: shot("flank", 5, hold)},
+		{name: "wp-8-flank-close", setup: shot("flank", 6, hold)},
+		{name: "wp-8-flank-lost", setup: shot("flank", 7, hold)},
+		{name: "wp-8-flank-turn", setup: shot("flank", 2, cover)},
+		{name: "wp-8-flank-gap", setup: shot("flank", 8, cover)},
+		{name: "wp-8-flank-quay", setup: shot("flank", 18, cover)},
+		{name: "wp-8-flank-passage", setup: shot("flank", 11, map[int][]string{2: {"3"}})},
+		{name: "wp-8-flank-unloaded", setup: shot("flank", 17, map[int][]string{2: {"3"}})},
+		{name: "wp-8-flank-delivered", setup: shot("flank", 19, cover)},
 		{name: "wp-8-before-swing", setup: runner(4, "A")},
 		{name: "wp-8-swing", setup: shot("runner", 4, swing)},
 		{name: "wp-8-swing-landed", setup: shot("runner", 12, swing)},
