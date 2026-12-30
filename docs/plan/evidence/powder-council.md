@@ -1,14 +1,14 @@
 # The powder among the cloth
 
-**Live design review · 30 December 2026**
+**Consensus reached in round 2 · 30 December 2026**
 [Play the encounter](career-diplomacy.md#powder-among-the-cloth) · [Trial save](cf-3-mixed.sav) · [Round 1](#round-1) · [Round 2](#round-2)
 
 Ada Reed offers four crates. The English collector wants proof that French ships carry gunpowder. His letter covers one demand. Can you tell which order will earn his navy’s protection before you give it?
 
 | Council member | Round 1 | Round 2 |
 | --- | --- | --- |
-| GPT-6.3 Astra | 8/10 | Pending |
-| Claude Opus 5.6 | 8/10 | Pending |
+| GPT-6.3 Astra | 8/10 | 9/10 |
+| Claude Opus 5.6 | 8/10 | 9/10 |
 
 Each designer votes independently. Both must reach 9/10 in the same round. The designers reviewed game captures, implementation and play notes. I ran the desktop playthroughs. The screenshots use the original 1280 × 800 game frames. I replayed the earlier builds from their commits to capture matching scenes.
 
@@ -48,7 +48,13 @@ The old receipt explained that Reed kept the powder but left the fate of the let
 
 ## Round 2
 
-**Revised build ready for voting.** No new menu or key binding. Each decision below starts from the same paused Needle Rock trial.
+**Astra · 9/10.** The commission, crew offer and return to port now tell the same story. A crate of ammunition plus three crates of cloth is an easy choice in this trial. Giving the crew a share offers a real alternative for a captain who needs morale.
+
+**Opus · 9/10.** The dated order and the crew’s report make the consequences clear without an extra confirmation. The board still looks like a ledger. The release order could say explicitly that Reed keeps the evidence. When a bounty is active, the banner names the gold reward and omits the standing reminder.
+
+Both reviewers found no material blockers and would keep the four regression paths. I left the cargo allowance and the single banner unchanged. The crew’s offer shows morale before and after the order. The standing reward is explained when signing. Each decision below starts from the same paused Needle Rock trial.
+
+The revised build (`35299cd`) passed the targeted game tests, `make` and `make test` on macOS. The full suite recorded 965 top-level passes and eight skips. I played through the selection with the mouse and keyboard, checked the share with and without a bounty, and took both goods in one trip. In one scripted run I expected cloth but saw ammunition on the receipt. I repeated the sequence and checked the highlighted row and the order before confirming. The cloth receipt matched the selected crate. I could not reproduce a mismatch between a confirmed order and the receipt.
 
 ### The terms at the Port Office
 
@@ -78,7 +84,7 @@ The crew can fill the remaining three places with cloth.
 
 ![A full four-crate order with the evidence included](powder-council/r2-combo.webp)
 
-Both orders earn the same standing. Only the second brings Pym evidence.
+A cloth-only prize and a mixed prize earn the same standing. Only the mixed prize below brings Pym evidence.
 
 | One cloth crate | One ammunition crate and three cloth crates |
 | --- | --- |
