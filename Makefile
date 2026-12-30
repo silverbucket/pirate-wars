@@ -68,6 +68,10 @@ play-flank:
 play-patrol:
 	go run . -trial docs/plan/evidence/wp-8-patrol.sav
 
+.PHONY: play-approach
+play-approach:
+	go run . -trial docs/plan/evidence/cf-8-approach.sav
+
 .PHONY: play-settlement play-restoration
 play-settlement:
 	go run . -trial docs/plan/evidence/cf-8-sable-cove.sav

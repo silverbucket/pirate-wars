@@ -1,6 +1,6 @@
 # Coral Gate siege council
 
-[Latest playtest · Orders at the helm](#follow-up-orders-at-the-helm)
+[Latest playtest · Approach to Sable Cove](#the-approach-to-a-besieged-port) · [Orders at the helm](#follow-up-orders-at-the-helm)
 
 **Approved in Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
@@ -434,3 +434,104 @@ Run `make play-settlement`. Wait through the first count. The French attack an E
 **Verification.** Scripted keyboard and pointer play covered 38 campaign frames and 32 settlement frames. Save and reload kept the same deadline. A separate check moved the brig off station and confirmed that the boats disappeared. The test did not sail a full decoy chase. These follow-ups have no new council scores.
 
 **Next question.** Does firing feel worth the risk compared with selling supplies? The landing in an ordinary career responds to the blockade, trade and negotiations. Direct attacks on the boats and guns are still exclusive to the two-wave Coral Gate trial.
+
+## The approach to a besieged port
+
+**Approved in Round 4.** Both judges recommend the first report at 14 tiles. At nine the crew warns about the search and gives a loaded ship more time to steer. Crossing the buoys at four still risks interception. Run `make play-approach`, then press **Space** and **R**.
+
+| Judge | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 8/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 | 6.5/10 | 7.5/10 | 8.5/10 | 9/10 |
+
+### Round 1
+
+| Judge | Design vote | Main objection |
+| --- | --- | --- |
+| Astra | 8/10 | A warning helps only if the helmsman has time to act on it. Keep the chase inside the existing rules. |
+| Opus | 6.5/10 | The port is off screen at 14 tiles. A fast course can skip the warning. An empty hold makes the suggested decoy impossible. |
+
+Both judges reviewed the proposal against the code. Neither played it. Nine tiles limits a chase. An inward crossing of the four-tile buoy line with the embargoed cargo starts one. A brig that leaves its station can break the surrender count, so sending it out at nine would let a passing ship lift a siege.
+
+**Next trial.** Approach from outside 14 under accelerated sail. Check what the crew can know, whether you have time to steer, and whether turning away leaves the siege intact. Compare a loaded run with an empty hold.
+
+### Round 2 · Two routes to Sable Cove
+
+Run `make play-approach`. Press **Space**, then **R**. You start 18 tiles east of an English port carrying three crates of ammunition. The French have demanded its surrender. Stay on the plotted course to pass south of the island, or take the helm with **A** or **D**. **3** furls the sails. Time still passes while you wait.
+
+| Before | Round 2 |
+| --- | --- |
+| ![At 14 tiles, only the bearing gives the port away. Time is running at 64 times normal.](siege-council/look-before-far.webp) | ![The watch explains the deadline, shortage and risk. The ship is still moving.](siege-council/look-2-far.webp) |
+| ![The fast course skips from 11 tiles to eight in a single update.](siege-council/look-before-near.webp) | ![At nine tiles the crew checks the hold. The red buoys come into view.](siege-council/look-2-near.webp) |
+
+The report follows a course that will cross the buoy line. It uses public surrender terms, so a captain can learn what the fort needs without seeing a ship through land. It does not announce a sighting, add a log entry or demand acknowledgement. The fivefold slowdown starts only on a fast, loaded approach near the buoys. A slow ship gets less slowdown. Existing close encounters and merchant rescues still have their own rules.
+
+| Take the southern passage | Approach from the north |
+| --- | --- |
+| ![The island hides the guard when we cross.](siege-council/look-2-buoys.webp) | ![Crossing in plain sight brings the French brig about.](siege-council/look-2-north.webp) |
+
+![We reached the quay with all three crates. They still need to go ashore.](siege-council/look-2-arrived.webp)
+
+| Without ammunition | Stop short |
+| --- | --- |
+| ![The crew suggests asking about terms at the Port Office.](siege-council/look-2-empty.webp) | ![Clicking Furl at eight tiles stops the ship and returns the helm.](siege-council/look-2-furl.webp) |
+
+**Scripted play.** At 60 updates per second with a fresh following wind, the old 64× course took four updates from the first frame at 14 tiles to the buoys. The new southern course took 720 updates (12 seconds). It reached the quay on the same game tick, 2118. The northern course first paused at the four-tile crossing, where the guard turned. An early build missed the warning for the northern course until six tiles. Looking ahead across waypoint turns fixed it. The regression test sails both approaches.
+
+I also tried 8×, manual steering, a headwind, a passing course and reloading at eight tiles. Holding the helm to turn away left the French on station and the original countdown running. The pass-by skipped the approach panel. The separate scheduled landing news still reached the captain who had marked the town. These are scripted observations, not a human timing study. No change to patrol movement, surrender rules, gun range or the Coral Gate opening.
+
+**Round 2 votes.** Astra gave 9/10. Opus gave 7.5/10. Both caught the report disappearing when the captain took the helm. Opus timed the first leg at just two seconds and flagged the suggestion to fetch more ammunition. The voyage could take longer than the town had left.
+
+### Round 3 · Time to take the helm
+
+The crew now names the nation demanding surrender and checks what you carry before you choose a route. Taking the helm leaves the order buttons in place while the crossing is still ahead. A ship without enough cargo can ask about terms ashore. The crew makes no promise that a resupply voyage can beat the deadline.
+
+| At 14 tiles | At nine tiles |
+| --- | --- |
+| ![The French demand surrender. Our three crates are enough.](siege-council/look-3-far.webp) | ![The crew warns about a search before we reach the red buoys.](siege-council/look-3-near.webp) |
+
+| Press A to turn | Click Furl to stop |
+| --- | --- |
+| ![Blue arrows show the new heading and the order buttons stay visible.](siege-council/look-3-turn.webp) | ![Stopped at eight tiles with five days left and the crew report still visible.](siege-council/look-3-furl.webp) |
+
+| One crate aboard | Empty hold |
+| --- | --- |
+| ![The crew warns that one crate falls short and the ship risks a search.](siege-council/look-3-partial.webp) | ![We can pass and ask the Port Office about terms.](siege-council/look-3-empty.webp) |
+
+![On the northern route the crew tells the captain to avoid the moving red search area.](siege-council/look-3-north.webp)
+
+**Timing.** These are real-time seconds at 60 updates per second on the same southern course, starting at 64×. The crew keeps the time and cargo figures current throughout. The ship still reaches the quay on game tick 2118.
+
+| Run | 14 to 9 tiles | 9 to 4 tiles | Total to the buoys |
+| --- | ---: | ---: | ---: |
+| Round 2 with three crates | 2.0 | 10.0 | 12.0 |
+| Round 3 with three crates | 6.0 | 10.0 | 16.0 |
+| Round 3 with one crate | 6.0 | 10.0 | 16.0 |
+| Round 3 with no cargo | 6.0 | 6.0 | 12.0 |
+
+The game adjusts the pace with ship speed. The northern course reached the guard in 16.5 seconds. The southern passage still let us cross out of sight. I also checked a stocked fort with an empty hold, a turn away, a headwind, manual control, 8× and a reload. The town kept its original deadline. Once a turn takes us off the crossing, the approach report clears and normal sailing resumes.
+
+**Round 3 votes.** Astra gave 9/10. Opus gave 8.5/10. Opus independently reproduced the timing and found that tapping **D** toward the island dismissed the report. The merchant in view was easy to mistake for the guard. Astra wanted the crew to name what a search could cost us and give the date of the next count.
+
+### Round 4 · Steering past the island
+
+| Round 3 after pressing D | Round 4 after pressing D |
+| --- | --- |
+| ![A turn toward the island dismissed the report and restored full speed.](siege-council/look-3-right.webp) | ![The lookout keeps the orders in view while the new heading points toward the island.](siege-council/look-4-right.webp) |
+
+The lookout used to stop looking ahead at the first patch of land. Steering toward a nearby island on the approach now keeps the orders in place. Holding the turn until the ship heads away releases the slowdown. The crew also says when the brig is out of sight, so the merchant ahead is less likely to be mistaken for the guard.
+
+| Off the coast | At the red buoys |
+| --- | --- |
+| ![The report names the French demand without claiming the distant sail is the brig.](siege-council/look-4-far.webp) | ![The garrison needs the ammunition that the patrol can seize.](siege-council/look-4-near.webp) |
+| ![A turn to port keeps the orders visible.](siege-council/look-4-turn.webp) | ![The crew warns that the patrol can seize our only crate.](siege-council/look-4-partial.webp) |
+
+![With an empty hold and a supplied fort the report gives the date of the count.](siege-council/look-4-stocked.webp)
+
+**Replay.** The added right turn failed on the Round 3 build before the fix. On the revised build I tapped **A** and **D** separately at 14, 12, 9, 7 and 6 tiles, then held the turn. The report and the slower pace held at the instant of all ten taps. Each sustained turn cleared the report once without flicker. The brig stayed on station and the deadline held. The scripted southern run still gave six seconds to read and ten to steer. The northern crossing still drew the brig at four tiles. The permanent test includes the right turn and **N** to resume the southern course.
+
+**Round 4 votes.** Astra and Opus each gave 9/10. Opus independently reproduced the timing and retreat in scripted play. Astra checked the code and captures. Both recommended clarifying what happens to a partial load. The final wording explains that a brig can seize the ammunition. A captain can still escape during the search.
+
+![One crate aboard on the northern approach. The guard is in view and the crew points out the red square.](siege-council/look-4-sighted.webp)
+
+**Limits.** On a steady course, an approaching ship or hull damage on shoals can replace the report and its buttons for 2.5 seconds. The slower pace holds. The crew can identify the nation demanding surrender from the public terms, but the merchant ahead has no nameplate at long range. The timing comes from scripted replays. A first-time player still needs to judge how it feels.

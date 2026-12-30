@@ -30,6 +30,16 @@ func (gs *GameState) brigPursuing() bool {
 }
 
 func (gs *GameState) linePace() int {
+	// Give fast ships time to turn without drawing out a beat into the wind.
+	if p := gs.linePort(); gs.approachingFort(p) && gs.visibleRunner() == nil {
+		// Allow a second per tile to read the report and twice that to
+		// steer a loaded ship past the guard. Never accelerate a slow ship.
+		pace := gs.sailingSpeed() / gs.sailingCfg.TickDuration().Seconds()
+		if tilesApart(gs.player.GetPos(), p.GetPos()) <= stationLimit && gs.hold.Cargo.Amount(gs.navy.Line.Good) > 0 {
+			pace *= 2
+		}
+		return max(1, min(lineSlowdown, int(math.Ceil(pace))))
+	}
 	// Once the brig gives up, a captain lying to can watch the runner
 	// beat into a headwind at ordinary speed.
 	if gs.navy.Line.DrewOff && !gs.brigPursuing() && gs.player.GetSail() == sailing.SailFurled {
@@ -92,7 +102,7 @@ func (gs *GameState) lineClose() bool {
 		return false
 	}
 	l := gs.navy.Line
-	if gs.watchingDelivery(gs.visibleRunner()) && tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange {
+	if gs.approachingFort(p) || (gs.watchingDelivery(gs.visibleRunner()) && tilesApart(gs.player.GetPos(), p.GetPos()) <= sailRange) {
 		return true
 	}
 	if tilesApart(gs.player.GetPos(), p.GetPos()) > stationLimit {
@@ -125,7 +135,8 @@ func (gs *GameState) linePanelVisible() bool {
 	if gs.paused && gs.heldNotice != "" {
 		return gs.lineReport != 0
 	}
-	return (gs.activeNotice() == "" || gs.notice.text == lineSpeedLocked) && gs.adjacentDockTown() == nil
+	msg := gs.activeNotice()
+	return gs.adjacentDockTown() == nil && (msg == "" || msg == lineSpeedLocked || msg == helmTaken || gs.notice.watchSpecific)
 }
 
 type helmBrief struct {
@@ -287,6 +298,9 @@ func (gs *GameState) lineBrief() helmBrief {
 		}
 		return helmBrief{"Cover " + name, fmt.Sprintf("Cross the buoys to draw the brig off %s and her %d crates. You can lure it away for one crossing or give up %d crates to end its patrol.", name, r.TraderAmount(), cargo), shipIcon, menuGold}
 	}
+	if gs.approachingFort(p) {
+		return gs.approachBrief(p)
+	}
 	if l.Sold >= reliefLot && !l.Rewarded {
 		return helmBrief{"The fort has your cargo", "Leave the supplies ashore until the count on " + gs.nextCount() + ". The brig can still search you.", anchorIcon, colorWarn}
 	}
@@ -294,7 +308,17 @@ func (gs *GameState) lineBrief() helmBrief {
 		return helmBrief{"The brig is on watch", fmt.Sprintf("You already relieved %s. The %s can still seize your %s.", p.GetName(), n.flag, l.Good), anchorIcon, colorWarn}
 	}
 	if l.Inbound {
-		body := fmt.Sprintf("Sail into the moving red square and the brig will search you. %s needs %d crates.", p.GetName(), reliefLot-l.Sold)
+		if gs.termsAt(p) && gs.navyRange() > flagRange {
+			return helmBrief{"Inside the buoys", "We’ve crossed the buoys, Captain. We haven’t spotted the brig’s colours yet. Keep watch on the way to the quay.", wheelIcon, colorWarn}
+		}
+		body := "Stay out of the moving red square or the brig will search us."
+		if gs.termsAt(p) {
+			if need := reliefLot - p.Market().Stock(l.Good); need > 0 {
+				body += " The fort still needs " + storesOf(l.Good, need) + "."
+			}
+		} else {
+			body += fmt.Sprintf(" %s needs %s.", p.GetName(), crates(reliefLot-l.Sold))
+		}
 		if l.Deadline == 0 && !gs.diplomacy.front(n.flag).backed(p.GetFlag()) && l.Carried >= reliefLot-l.Sold {
 			body = fmt.Sprintf("Avoid the red square. If you sell %s at %s before %s, %s patrols will defend you from pirates during the truce.", crates(reliefLot-l.Sold), p.GetName(), monthStart(l.Month+1).DayMonth(), p.GetFlag())
 		}
@@ -410,10 +434,7 @@ func (gs *GameState) linePanel() image.Rectangle {
 	v := overlayRegion().Inset(16)
 	w := min(391, v.Dx()-10)
 	x := v.Min.X
-	height := 220
-	if gs.fortPanelVisible() {
-		height += gs.fortBrief().extraHeight(w)
-	}
+	height := 220 + gs.lineBrief().extraHeight(w)
 	if gs.navy.Line.Hooked {
 		height += 44
 	}

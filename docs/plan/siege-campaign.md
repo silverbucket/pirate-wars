@@ -38,6 +38,8 @@ The two landings follow staged approaches. The guns on the ridge illustrate the 
 
 [Career blockades](evidence/wp-8-patrol.md) already put a real patrol on station. [Settlement terms](evidence/career-occupation.md#play-the-crossing) already let towns hold, surrender, negotiate or change hands again. Those ports still trade their stores freely. Coral Gate tests what happens on the beach.
 
+**Approach trial.** Run `make play-approach` to start 18 tiles east of Sable Cove. Press Space and R. The crew warns you when your course takes you toward the buoys within 14 tiles of a port facing surrender. You can steer away or furl sails without accepting an order. At nine tiles a fast ship carrying the embargoed cargo gets more time to turn. Four tiles still marks the crossing. [Compare the two routes through the islands](evidence/siege-council.md#the-approach-to-a-besieged-port).
+
 **Playable in wide-sea careers.** Run `make play-settlement` and let the first count pass without unloading. The French launch their boats on 25 November. The English have four days to get three crates of ammunition ashore. Dock and visit the Port Office (**Enter**, **F**) to sell ammunition or negotiate joint inspections. You can also lure the brig away or stand by and watch the flag change.
 
 The boats advance during the final watch of an ammunition blockade. They turn back when the fort has the required stores. Buying the ammunition back can put the town in danger again. The blockade still owns the deadline, market, witnesses, standing and flag. The career boats show the current threat. Only Coral Gate has direct fire orders and two waves. [Compare the two trials](evidence/siege-council.md#follow-up-orders-at-the-helm).

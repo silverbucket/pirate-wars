@@ -79,6 +79,12 @@ func (gs *GameState) fortBrief() helmBrief {
 	body := gs.landingWarning(p)
 	if gs.adjacentDockTown() == p && !gs.portClosed(p) && !gs.underInspection(p) {
 		body += " Dock and visit the Port Office for supplies or terms."
+	} else if gs.hold.Cargo.Amount(gs.navy.Line.Good) == 0 {
+		if gs.portClosed(p) {
+			body += " The port bars us."
+		} else {
+			body += " We have no ammunition. We can pass the patrol and ask about terms at the Port Office."
+		}
 	} else {
 		body += " Lure the brig past the buoys to stop the landing."
 	}
@@ -157,4 +163,86 @@ func (gs *GameState) drawFinalWatch(dst *ebiten.Image, t float64) {
 			mortar(dst, fort, boat, t, 3.2)
 		}
 	}
+}
+
+// A port's ultimatum is public, even when a headland hides its guard.
+// Preview the next stretch without advancing the helm or moving the brig.
+func (gs *GameState) approachingFort(p *town.Town) bool {
+	if !gs.termsAt(p) || gs.navy.Line.Inbound || gs.navy.Line.DrewOff {
+		return false
+	}
+	at, helm := gs.player.GetPos(), gs.helm
+	d := tilesApart(at, p.GetPos())
+	if d > sailRange || d <= lineRadius {
+		return false
+	}
+	c := gs.course
+	for i := range sailRange {
+		switch {
+		case c.Active && len(c.Route) > 0:
+			if i >= len(c.Route) {
+				return false
+			}
+			at = c.Route[i]
+		case c.Active && gs.company.helmsman() != nil:
+			for len(c.Points) > 0 && at == c.Points[0] {
+				c.LegStart, c.Points = at, c.Points[1:]
+			}
+			if len(c.Points) == 0 {
+				return false
+			}
+			at = waypointStep(c.LegStart, at, c.Points[0])
+		default:
+			at = common.AddDirection(at, helm.step(gs.bearing()))
+		}
+		if !common.Inbounds(at) {
+			return false
+		}
+		ahead := tilesApart(at, p.GetPos())
+		if !gs.world.IsPassableByBoat(at) {
+			// Keep the orders steady while steering around a harbour island.
+			return gs.manual() && ahead <= stationLimit && ahead < d
+		}
+		if ahead <= lineRadius {
+			return true
+		}
+	}
+	return false
+}
+
+func (gs *GameState) approachBrief(p *town.Town) helmBrief {
+	l := gs.navy.Line
+	title := p.GetName() + " · " + tileBearing(gs.player.GetPos(), p.GetPos())
+	need := reliefLot - p.Market().Stock(l.Good)
+	aboard := gs.hold.Cargo.Amount(l.Good)
+	if need <= 0 {
+		body := "The fort has enough supplies for the count on " + gs.nextCount() + "."
+		if aboard > 0 {
+			body += " The patrol can still seize our " + l.Good.String() + " beyond the buoys."
+		}
+		return helmBrief{title, body, anchorIcon, menuGold}
+	}
+	body := fmt.Sprintf("The %s demand surrender. We have %s to land %s. ", gs.navy.flag, gs.daysLeft(l.Deadline), storesOf(l.Good, need))
+	guard := gs.navyRange()
+	if guard > sailRange {
+		body += "Their brig is out of sight. "
+	}
+	switch {
+	case gs.portClosed(p):
+		body += "The port bars us. Steer clear of the buoys."
+	case aboard == 0:
+		body += "We carry none. We can sail through and ask about terms at the Port Office."
+	case guard <= flagRange:
+		if aboard < need {
+			body += fmt.Sprintf("We only have %d. ", aboard)
+		}
+		body += "Keep clear of the red square. The brig can seize our " + l.Good.String() + "."
+	case aboard < need:
+		body += fmt.Sprintf("We only have %d. Beyond the buoys the brig can seize our %s. We can turn away or seek terms ashore.", aboard, l.Good)
+	case tilesApart(gs.player.GetPos(), p.GetPos()) <= stationLimit:
+		body += "We have enough. Beyond the red buoys the brig can seize our " + l.Good.String() + "."
+	default:
+		body += "We have enough aboard, Captain. We can run the blockade or turn away."
+	}
+	return helmBrief{title, body, anchorIcon, colorWarn}
 }

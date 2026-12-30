@@ -382,3 +382,47 @@ func TestSettlementLastWatch(t *testing.T) {
 		}
 	}
 }
+
+// A fast crossing used to pass the island before the first warning.
+// The cargo and the brig's position must still decide the interception.
+func TestSettlementApproach(t *testing.T) {
+	for _, north := range []bool{false, true} {
+		gs := termsTrial(t, "approach")
+		p := gs.linePort()
+		due := gs.navy.Line.Deadline
+		if north {
+			northernApproach(gs)
+		}
+		press(gs, "Space", "R")
+		for i := 0; i < 60 && gs.travelRate > 1; i++ {
+			gs.advanceTravel(60)
+		}
+		if gs.paused || !gs.linePanelVisible() || tilesApart(gs.player.GetPos(), p.GetPos()) != sailRange {
+			t.Fatal("the crew missed the approach", north, gs.player.GetPos(), gs.activeNotice())
+		}
+		if !north {
+			press(gs, "D")
+			if !gs.linePanelVisible() || gs.linePace() <= 1 {
+				t.Fatal("turning toward the island lost the report and the time to steer")
+			}
+			press(gs, "N")
+		}
+		for i := 0; i < 2000 && !gs.paused; i++ {
+			gs.advanceTravel(60)
+			if tilesApart(gs.player.GetPos(), p.GetPos()) > lineRadius && (gs.navy.Line.Inbound || !gs.onStation(p) || gs.navy.Line.Deadline != due) {
+				t.Fatal("the lookout changed the blockade before the crossing")
+			}
+		}
+		if north && gs.lineReport != brigTurns || !north && gs.lineReport != lineArrival {
+			t.Fatal("the northern course should expose the ship and the southern one should reach the quay", north, gs.lineReport)
+		}
+	}
+}
+
+func northernApproach(gs *GameState) {
+	gs.clearCourse()
+	gs.addWaypoint(at(30, 280))
+	gs.addWaypoint(at(25, 280))
+	gs.addWaypoint(at(25, 282))
+	gs.startCourse()
+}

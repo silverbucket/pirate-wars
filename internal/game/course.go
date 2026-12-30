@@ -73,6 +73,8 @@ func (c shipCourse) orderLabel() string {
 	return c.Order
 }
 
+const helmTaken = "You have the helm · N to resume course"
+
 func (gs *GameState) takeHelm() {
 	gs.waitPort, gs.retryDue = "", 0
 	if gs.pursuit.Mode != 0 {
@@ -84,7 +86,7 @@ func (gs *GameState) takeHelm() {
 		gs.course.Waiting = 0
 		gs.course.Route = nil
 		gs.slowDown()
-		gs.setNotice("You have the helm · N to resume course")
+		gs.setNotice(helmTaken)
 	}
 }
 
