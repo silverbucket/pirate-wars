@@ -554,6 +554,10 @@ func (f *Fight) judge() {
 		f.judgeChannel()
 		return
 	}
+	f.judgeSeparation()
+}
+
+func (f *Fight) judgeSeparation() {
 	gap := f.ships[A].pos.Distance(f.ships[B].pos)
 	f.apart = tally(f.apart, gap >= escapeRange)
 	f.lost = tally(f.lost, f.hidden > 0 && gap >= lostRange)

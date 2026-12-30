@@ -58,11 +58,25 @@ func lineShots(dir string) []shotSpec {
 			case "late", "overview":
 				sailEscort(gs, 68)
 				closeOnBrig(gs)
-			case "close":
+			case "pursue", "recover":
+				sailEscort(gs, 119)
+				chasePrize(gs)
+			case "close", "fight", "yield":
 				sailEscort(gs, 60)
 				closeOnBrig(gs)
 			}
+			if order == "fight" || order == "yield" {
+				sailEscort(gs, 251)
+				if order == "yield" {
+					press(gs, "Y", "Y")
+				} else {
+					closeOnBrig(gs)
+				}
+			}
 			sailEscort(gs, steps)
+			if order == "recover" {
+				winEscortDeck(gs)
+			}
 			if order == "overview" {
 				press(gs, "P", "V")
 				for range 120 {
@@ -89,6 +103,13 @@ func lineShots(dir string) []shotSpec {
 		{name: "wp-8-escort-turn", setup: escort(74, "close")},
 		{name: "wp-8-escort-pass", setup: escort(115, "close")},
 		{name: "wp-8-escort-clear", setup: escort(185, "close")},
+		{name: "wp-8-escort-safe", setup: escort(255, "close")},
+		{name: "wp-8-escort-fight", setup: escort(285, "fight")},
+		{name: "wp-8-escort-yield", setup: escort(300, "yield")},
+		{name: "wp-8-escort-pursue", setup: escort(201, "pursue")},
+		{name: "wp-8-escort-deck", setup: escort(270, "pursue")},
+		{name: "wp-8-escort-recover", setup: escort(270, "recover")},
+		{name: "wp-8-escort-away", setup: escort(350, "")},
 		{name: "wp-8-escort-cover", setup: escort(420, "close")},
 		{name: "wp-8-flank", setup: shot("flank", 0, nil)},
 		{name: "wp-8-flank-furled", setup: shot("flank", 0, hold)},

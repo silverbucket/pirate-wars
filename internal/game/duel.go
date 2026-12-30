@@ -229,7 +229,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		quitItem(),
 	}
 	if d != nil {
-		if _, guarded := d.fight.Channel(); !guarded {
+		if _, guarded := d.fight.Channel(); !guarded || d.escort != nil && d.escort.resolved {
 			keys = append(keys, keyItem{key: []string{"C"}, label: "Press sail", exec: func(*GameState) { d.pressSail() }})
 		}
 	}
@@ -387,13 +387,13 @@ func (gs *GameState) advanceDuel(tps int) bool {
 func (gs *GameState) stepDuel() {
 	d := gs.duel
 	d.step()
+	if d.escort != nil {
+		gs.advanceEscort()
+	}
 	if !d.now.Grapple.On {
 		d.delegated = false
 	} else if !d.delegated && !d.asking && d.fight.CanLeadDeck() {
 		gs.raidFromDuel()
-	}
-	if d.escort != nil && d.fight.Done() {
-		gs.finishEscort()
 	}
 	if d.voyage && d.fight.Done() {
 		gs.settleBattle(d.fight.Result())
@@ -1039,7 +1039,15 @@ func (d *duel) frame(ease float64, still bool) {
 			}
 		}
 		if e.view != escortBattle {
-			d.frameAt(rules.Vec{X: -1}, 46, ease, still)
+			mid, zoom := rules.Vec{X: -1}, 46.
+			if e.resolved {
+				// The chase can leave the roadstead. Keep the harbour
+				// and both fighting ships within the overview.
+				for _, p := range []rules.Vec{d.now.You.Position, d.now.Foe.Position} {
+					zoom = min(zoom, 500/max(1, math.Abs(p.X-mid.X)), 245/max(1, math.Abs(p.Y)))
+				}
+			}
+			d.frameAt(mid, zoom, ease, still)
 			return
 		}
 	} else if _, ok := d.fight.Channel(); ok {

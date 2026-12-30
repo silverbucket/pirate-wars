@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+**[After the crossing](#after-the-crossing)** · Cordelia can deliver while you’re still fighting. Break away, stay for the fight or board a brig carrying stolen cargo.
+
 **[Did the brig hit us?](#did-the-brig-hit-us)** · The brig can fire while pursuing Cordelia. The sloop now shows how much damage the broadside caused.
 
 **[Battle camera](#battle-camera)** · Start wide, fight up close and press **V** to check on Cordelia. The comparisons below come from desktop replays.
@@ -820,3 +822,43 @@ The captain could hardly tell when the sloop took a hit. The brig can fire at th
 The [replay test](../../../internal/game/escort_test.go) checks the passing broadside, simultaneous impacts, the result and retry. The change leaves accuracy, damage and steering alone.
 
 **Verification.** All 59 focused tests passed. The desktop replay captured 18 frames. `make` and `make test` passed with 1,088 tests passing and 15 skipped.
+
+## After the crossing
+
+The owner got Cordelia to safety while the brig was still in reach. The result screen cut the fight short. Now the lower-right panel turns green when the quay receives the cargo. You keep the helm. If you were sailing at four times speed, the game returns to normal speed.
+
+| Before, the close pass ended here | Now, the brig is still fighting |
+| --- | --- |
+| ![The result screen interrupts the battle as Cordelia unloads.](blockade/escort-hit/cover.webp) | ![The green panel confirms that Port Indigo received 13 crates. The captain can still steer.](blockade/escort-aftermath/safe.webp) |
+
+**Try the close pass.** Run `make play-escort`, press **Space** and click the approaching brig about 15 seconds into the run. Hold fire. When Cordelia is safe, staying on that course takes the sloop across the southern retreat line in about 14 seconds. Turn back towards the brig to keep fighting. Even if you lose the sloop, the 13 crates stay in Port Indigo.
+
+| Turn back towards the brig | Hold course and break away |
+| --- | --- |
+| ![The sloop closes on the brig again with the delivery confirmed.](blockade/escort-aftermath/fight.webp) | ![The sloop broke away. Cordelia delivered 13 crates.](blockade/escort-aftermath/cover.webp) |
+
+**Try a passing broadside.** Hold the opening course and fire as the brig searches Cordelia. In this replay the ships were already 10.1 lengths apart when Cordelia unloaded. With no shots in flight and the brig beyond the 7.5-length escape range, the crossing ended immediately.
+
+| Surrender after a successful escort | Finish with the brig already far astern |
+| --- | --- |
+| ![The sloop surrendered, but the port kept the shipment.](blockade/escort-aftermath/yield.webp) | ![The delivery ends the encounter because the ships are already clear.](blockade/escort-aftermath/landed.webp) |
+
+### Can we take the cargo back?
+
+Leave the brig alone and she seizes Cordelia’s cargo. Her crew spends 12 seconds stowing it, then sails west at half sail for 24 seconds before setting full sail. She can fire on a pursuer. Sinking her costs the shipment.
+
+| The Dutch stow the crates | The sloop gives chase |
+| --- | --- |
+| ![Cordelia sails on empty as the brig takes the cargo.](blockade/escort-aftermath/seized.webp) | ![The captain prepares to board while closing on the brig.](blockade/escort-aftermath/pursue.webp) |
+
+The [replay](../../../internal/game/escort_test.go) steered southwest when the seizure finished, then west alongside the brig and ordered **B** to board. The ships grappled and opened the deck fight through normal play. The test supplied a winning deck result to check the transfer. The sloop’s hold gained 13 crates. Port Indigo received none.
+
+| The crew reaches the brig’s deck | The captain wins the staged deck fight |
+| --- | --- |
+| ![The boarding party is ready to fight on deck.](blockade/escort-aftermath/deck.webp) | ![The result distinguishes recovered crates from a delivery.](blockade/escort-aftermath/recover.webp) |
+
+![If you let the brig go, she escapes with the cargo.](blockade/escort-aftermath/away.webp)
+
+**Next playtest.** Does the close pass give you enough time to decide whether to turn back? Can you catch the laden brig by watching her sails? This trial has no new council vote.
+
+**Verification.** All 76 focused tests passed. The desktop replay captured 25 frames. `make` and `make test` passed with 1,090 tests passing and 15 skipped.

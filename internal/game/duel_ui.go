@@ -788,7 +788,7 @@ func (d *duel) drawDuelPanel(dst *ebiten.Image) {
 	} else if v.Clear > 0 {
 		line, ink = fmt.Sprintf("Losing touch, %.0f s", v.ClearIn), colorWarn
 	}
-	if _, ok := d.fight.Channel(); ok {
+	if c, ok := d.fight.Channel(); ok && (d.escort == nil || !c.Resolved()) {
 		line = "Sail west to retreat."
 		if d.escort != nil {
 			line = ""

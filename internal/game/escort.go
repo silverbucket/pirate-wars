@@ -33,7 +33,8 @@ type escortTrial struct {
 	hitsTaken                      int
 	incoming, damage               string
 	incomingUntil                  float64
-	crates, unloaded               int
+	resolved                       bool
+	crates, unloaded, recovered    int
 }
 
 func (gs *GameState) beginEscort() error {
@@ -82,21 +83,45 @@ func (gs *GameState) retryEscort() {
 	}
 }
 
-// Put the original trader alongside and let the normal exchange settle
-// her own cargo. A fight ending on its own never mints a delivery.
-func (gs *GameState) finishEscort() {
+// The merchant exchanges cargo once, even if a boarding action or a
+// broadside is still underway. Keep the same duel and settle its magazine
+// only after the last shot, before making room for any recovered crates.
+func (gs *GameState) advanceEscort() {
 	d := gs.duel
+	e := d.escort
+	v, _ := d.fight.Channel()
+	if v.Resolved() && !e.resolved {
+		e.resolved = true
+		d.slow = true
+		gs.settleCrossing(v)
+	}
+	if !d.fight.Done() {
+		return
+	}
+	r := d.fight.Result()
+	gs.spendRounds(r.Ships[rules.A].RoundsUsed)
+	if v.Search < 1 {
+		return
+	}
+	line := &gs.navy.Line
+	switch r.Ships[rules.B].Outcome {
+	case rules.Captured, rules.Struck:
+		if r.Ships[rules.A].Outcome == rules.Afloat {
+			e.recovered = gs.hold.Cargo.Add(line.Good, line.Seized)
+			line.Seized -= e.recovered
+		}
+	case rules.Sunk:
+		line.Seized = 0
+	}
+}
+
+func (gs *GameState) settleCrossing(v rules.ChannelView) {
 	r, p := gs.lineRunner(), gs.linePort()
 	if r == nil || p == nil {
 		return
 	}
-	gs.spendRounds(d.fight.Result().Ships[rules.A].RoundsUsed)
-	v, _ := d.fight.Channel()
 	if v.Search >= 1 {
 		gs.navy.Line.Seized = r.Confiscate(ship.Brig.Specs().Hold)
-		return
-	}
-	if !v.Landed {
 		return
 	}
 	at, ok := gs.channelBerth(p.GetID(), r.GetID())
@@ -107,7 +132,7 @@ func (gs *GameState) finishEscort() {
 	call := gs.npcs.ExchangeAtQuay(r, gs.economyCfg, gs.world, gs.towns, gs.news, gs.clock.CurrentTick())
 	if call.Port == p.GetID() {
 		gs.landImports(call.Port, call.Unloaded)
-		d.escort.unloaded = call.Unloaded
+		gs.duel.escort.unloaded = call.Unloaded
 	}
 }
 
@@ -116,21 +141,59 @@ func (d *duel) escortReport() gateReport {
 	result := d.fight.Result()
 	cost := fmt.Sprintf("The brig landed %s. You fired %s. Your hull is at %.0f%% and your sails are at %.0f%%.",
 		counted(e.hitsTaken, "hit"), counted(result.Ships[rules.A].RoundsUsed, "round"), math.Ceil(d.now.You.H), math.Ceil(d.now.You.S))
+	you, brig := result.Ships[rules.A].Outcome, result.Ships[rules.B].Outcome
+	c, _ := d.fight.Channel()
+	if you != rules.Afloat {
+		title := map[rules.Outcome]string{rules.Sunk: "Your sloop sank", rules.Struck: "You surrendered", rules.Captured: "The brig took your sloop"}[you]
+		detail := e.merchant + " lost her escort before reaching the quay."
+		if e.unloaded > 0 {
+			detail = fmt.Sprintf("%s still delivered %s to %s.", e.merchant, counted(e.unloaded, "crate"), e.port)
+		} else if c.Search >= 1 {
+			detail = "The shipment never reached " + e.port + "."
+		} else if c.Landed {
+			detail = e.merchant + " reached the quay but could not unload."
+		}
+		return gateReport{false, title, detail, cost, skullIcon}
+	}
+	title := "You broke away"
+	switch brig {
+	case rules.Captured:
+		title = "You captured the brig"
+	case rules.Struck:
+		title = "The brig surrendered"
+	case rules.Sunk:
+		title = "You sank the brig"
+	case rules.Afloat:
+		if result.Cause == rules.Stalemate {
+			title = "The fight ended in stalemate"
+		} else if c.Search >= 1 {
+			title = "The brig escaped"
+		} else if result.Cause == rules.Delivered && e.unloaded > 0 {
+			title = "Delivery succeeded"
+		} else if c.Withdrawing {
+			title = "The brig withdrew"
+		}
+	}
 	switch {
 	case e.unloaded > 0:
-		return gateReport{true, "Delivery succeeded", fmt.Sprintf("%s unloaded %s at %s.", e.merchant, counted(e.unloaded, "crate"), e.port), cost, shipIcon}
-	case result.Cause == rules.Seized:
-		cause := "The brig took"
-		if e.engaged {
-			cause = "The brig returned and took"
+		return gateReport{true, title, fmt.Sprintf("%s delivered %s to %s.", e.merchant, counted(e.unloaded, "crate"), e.port), cost, shipIcon}
+	case c.Search >= 1:
+		detail := fmt.Sprintf("The brig took %s. %s received none.", counted(e.crates, "crate"), e.port)
+		switch {
+		case e.recovered > 0:
+			detail = fmt.Sprintf("You recovered %s. %s received none.", counted(e.recovered, "crate"), e.port)
+		case brig == rules.Sunk:
+			detail = "The shipment went down with the brig."
+		case brig != rules.Afloat:
+			detail = "Your hold was full. The cargo stayed on the brig."
+		case result.Cause == rules.Stalemate:
+			detail = "The brig still holds the cargo."
 		}
-		return gateReport{false, "Delivery failed", fmt.Sprintf("%s %s’s %s. %s received none.", cause, e.merchant, counted(e.crates, "crate"), e.port), cost, anchorIcon}
-	case result.Ships[rules.A].Outcome != rules.Afloat:
-		return gateReport{false, "You lost your ship", e.merchant + " lost her escort before reaching the quay.", cost, skullIcon}
-	case result.Ships[rules.B].Outcome != rules.Afloat:
-		return gateReport{true, "You broke the blockade", e.merchant + " has a clear passage. Her cargo is still aboard.", cost, shipIcon}
-	case result.Cause == rules.Delivered:
-		return gateReport{false, "The quay is full", e.merchant + " reached port but could not unload.", cost, anchorIcon}
+		return gateReport{e.recovered > 0, title, detail, cost, anchorIcon}
+	case c.Landed:
+		return gateReport{false, title, e.merchant + " reached port but could not unload.", cost, anchorIcon}
+	case brig != rules.Afloat:
+		return gateReport{true, title, e.merchant + " has a clear passage. Her cargo is still aboard.", cost, shipIcon}
 	default:
 		return gateReport{false, "You left the crossing", e.merchant + " is still at sea. The brig holds the passage.", cost, anchorIcon}
 	}

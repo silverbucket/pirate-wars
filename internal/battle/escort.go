@@ -74,17 +74,71 @@ func (f *Fight) stopMerchant(gap float64) {
 	}
 }
 
-func (f *Fight) judgeEscort() {
-	v := f.channel.view
-	at := f.ships[A].pos
-	switch {
-	case v.Landed:
-		f.finish(Delivered)
-	case v.Search >= 1:
-		f.finish(Seized)
-	case at.X <= EscortWest || math.Abs(at.Y) >= EscortFlank:
-		f.finish(Escaped)
+// Resolved means the merchant's crossing is over. The two captains
+// may still be fighting, even with a boarding party on the other deck.
+func (v ChannelView) Resolved() bool { return v.Landed || v.Search >= 1 }
+
+// A brig carrying a prize tries to keep it. A healthy captain caught
+// at close quarters can still make the escort pay for the run.
+func (f *Fight) afterCrossing() {
+	c := f.channel
+	v, brig := &c.view, &f.ships[B]
+	v.Waiting = false
+	if c.resolvedAt == f.step {
+		f.captains[B].next = 0
 	}
+	if !v.Withdrawing && (v.Search >= 1 || brig.h < 40 || brig.r <= 30 ||
+		brig.pos.Distance(f.ships[A].pos) > GunRange || f.ammo(B).Empty()) {
+		f.captains[B].run()
+		f.captains[B].next = 0
+		v.Withdrawing = true
+	}
+	v.Chasing = !v.Withdrawing
+}
+
+// The boarding party first brings the crates aboard, then secures them
+// under half sail. The captain still fires on a pursuer while heading west.
+func (f *Fight) escortOrders(v View) Orders {
+	o := f.captains[B].decide(v)
+	if f.channel.view.Search < 1 {
+		return o
+	}
+	o.Sail, o.Trim, o.Helm, o.Heading = true, Full, true, 270
+	elapsed := f.step - f.channel.resolvedAt
+	switch {
+	case elapsed < 12*stepsPerSecond:
+		o.Trim, o.Crew = Furled, SailFirst
+	case elapsed < 36*stepsPerSecond:
+		o.Trim, o.Crew = Half, SailFirst
+	}
+	return o
+}
+
+func (f *Fight) judgeEscort() {
+	c := f.channel
+	at := f.ships[A].pos
+	if len(f.shots) == 0 && c.view.Search >= 1 && f.ships[B].pos.X <= EscortWest {
+		f.finish(Seized)
+		return
+	}
+	if len(f.shots) == 0 && (at.X <= EscortWest || math.Abs(at.Y) >= EscortFlank) {
+		f.finish(Escaped)
+		return
+	}
+	if !c.view.Resolved() {
+		return
+	}
+	// A captain already clear needn't sail another leg. Otherwise the
+	// same duel continues, with its normal escape and stalemate rules.
+	if f.step == c.resolvedAt && len(f.shots) == 0 && at.Distance(f.ships[B].pos) >= EscapeRange {
+		if c.view.Landed {
+			f.finish(Delivered)
+		} else {
+			f.finish(Seized)
+		}
+		return
+	}
+	f.judgeSeparation()
 }
 
 // The two fighting ships have already moved. Shed the closing component

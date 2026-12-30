@@ -38,7 +38,7 @@ func TestEscortReplays(t *testing.T) {
 	if !strings.Contains(d.escortReport().next, counted(d.escort.hitsTaken, "hit")) {
 		t.Fatal("result omitted incoming hits", d.escortReport())
 	}
-	if gs.duel.fight.Result().Cause != rules.Seized || gs.duel.escortReport().success || gs.navy.Line.Seized != 13 {
+	if !gs.duel.fight.Done() || gs.duel.escortReport().success || gs.navy.Line.Seized != 13 {
 		t.Fatal(gs.duel.escortReport())
 	}
 	tap := func(label string) {
@@ -109,8 +109,12 @@ func TestEscortReplays(t *testing.T) {
 	if gs.duel.steadySpeed(rules.Full, gs.duel.duty()) == 0 {
 		t.Fatal("the brig is directly upwind")
 	}
+	sailEscort(gs, 255)
+	if gs.duel.fight.Done() || gs.duel.escort.unloaded != 13 || gs.linePort().Market().Stock(good) != before+13 {
+		t.Fatal("delivering the cargo should leave a nearby brig in play")
+	}
 	sailEscort(gs, 480)
-	if !gs.duel.escort.engaged || gs.duel.escort.unloaded != 13 || gs.duel.fight.Result().Ships[rules.A].RoundsUsed != 0 {
+	if gs.duel.fight.Result().Cause != rules.Escaped || gs.linePort().Market().Stock(good) != before+13 || !gs.duel.escort.engaged || gs.duel.escort.unloaded != 13 || gs.duel.fight.Result().Ships[rules.A].RoundsUsed != 0 {
 		t.Fatal("close pass", gs.duel.escortReport())
 	}
 }
@@ -176,5 +180,75 @@ func TestEscortCamera(t *testing.T) {
 		if d.zoom <= wide+1 {
 			t.Fatal("the battle camera did not resume")
 		}
+	}
+}
+
+// Turn southwest when the prize crew takes the crates, then come up
+// parallel to the brig as she heads west.
+func chasePrize(gs *GameState) {
+	press(gs, "D", "D", "D", "D", "D", "D")
+	sailEscort(gs, 185)
+	press(gs, "D", "D", "B")
+}
+
+func winEscortDeck(gs *GameState) {
+	press(gs, "Enter")
+	runDuel(gs, 2)
+	gs.brawl.raid.Finish("The captain surrendered.", true)
+	runDuel(gs, 6)
+	press(gs, "Enter")
+}
+
+func TestEscortRecoverShipment(t *testing.T) {
+	gs := atFlank(t)
+	if err := gs.beginEscort(); err != nil {
+		t.Fatal(err)
+	}
+	d, r, port, good := gs.duel, gs.lineRunner(), gs.linePort(), gs.navy.Line.Good
+	before, stock := gs.hold.Cargo.Amount(good), port.Market().Stock(good)
+	press(gs, "Space", "F")
+	sailEscort(gs, 119)
+	if d.fight.Done() || d.paused || !d.slow || r.TraderAmount() != 0 || gs.navy.Line.Seized != 13 {
+		t.Fatal("the captain should be able to pursue the seized cargo", d.now.Step)
+	}
+	chasePrize(gs)
+	sailEscort(gs, 300)
+	if gs.brawl == nil || !d.now.Grapple.Mine {
+		t.Fatal("the prize crew escaped before we could board", d.now.Step, d.now.Range, d.now.You.Ordered)
+	}
+	winEscortDeck(gs)
+	if gs.duel != d || !d.fight.Done() || d.fight.Result().Ships[rules.B].Outcome != rules.Captured || d.escort.recovered != 13 || gs.navy.Line.Seized != 0 || gs.hold.Cargo.Amount(good) != before+13 {
+		t.Fatal("capturing the brig did not transfer the seized shipment", d.escortReport())
+	}
+	if d.escort.unloaded != 0 || port.Market().Stock(good) != stock || !strings.Contains(d.escortReport().detail, "received none") {
+		t.Fatal("recovery counted as a delivery")
+	}
+}
+
+func TestEscortLossAfterDelivery(t *testing.T) {
+	gs := atFlank(t)
+	if err := gs.beginEscort(); err != nil {
+		t.Fatal(err)
+	}
+	d, port, good := gs.duel, gs.linePort(), gs.navy.Line.Good
+	stock, rounds := port.Market().Stock(good), gs.roundsAboard()
+	press(gs, "Space")
+	sailEscort(gs, 60)
+	closeOnBrig(gs)
+	sailEscort(gs, 251)
+	if !d.escort.resolved || d.fight.Done() || d.paused || d.escort.unloaded != 13 {
+		t.Fatal("the fight should continue as the merchant unloads")
+	}
+	// Fight on in the same ships. The brig sinks the sloop on this course.
+	for !d.fight.Done() && !d.paused && gs.duel == d && d.now.Step < 500 {
+		d.orders = d.fight.Decide(rules.A)
+		sailEscort(gs, d.now.Step+1)
+	}
+	result := d.fight.Result()
+	if result.Ships[rules.A].Outcome != rules.Sunk || d.escortReport().success || !strings.Contains(d.escortReport().detail, "delivered") || port.Market().Stock(good) != stock+13 {
+		t.Fatal("the ship loss and the successful delivery should both stand", d.escortReport())
+	}
+	if spent := result.Ships[rules.A].RoundsUsed; spent == 0 || gs.roundsAboard() != rounds-spent {
+		t.Fatal("wrong ammunition after delivery", spent)
 	}
 }
