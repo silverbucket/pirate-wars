@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
@@ -150,22 +151,31 @@ func (gs *GameState) lineBrief() helmBrief {
 	}
 	cargo := gs.hold.Cargo.Amount(l.Good)
 	furled := gs.player.GetSail() == sailing.SailFurled
+	loss := min(cargo, ship.Brig.Specs().Hold)
+	ammo := ""
+	if l.Good == economy.GoodAmmunition && loss > 0 && (furled || l.Hooked) {
+		left := gs.roundsAboard() - loss*ship.RoundsPerCrate
+		if left == 0 {
+			ammo = " Your guns will be empty."
+		} else {
+			ammo = " You’ll have " + counted(left, "round") + " left."
+		}
+	}
 	if l.Hooked {
 		after := *gs
 		after.flagship.S = max(0, gs.flagship.S-hookDamage)
 		cost := fmt.Sprintf("Sails fall to %d%%. You sail %d%% slower until repairs (%dg).", after.flagship.S, after.flagship.Slowed(), after.repairCost())
-		loss := min(cargo, ship.Brig.Specs().Hold)
 		if !l.HookOrder {
-			return helmBrief{"The brig hooked us!", fmt.Sprintf("Cut loose to keep the cargo. %s Yield %d crates to spare your sails and end the patrol.", cost, loss), anchorIcon, colorDanger}
+			return helmBrief{"The brig hooked us!", fmt.Sprintf("Cut loose to keep the cargo. %s Yield %s to end the patrol.%s", cost, counted(loss, "crate"), ammo), anchorIcon, colorDanger}
 		}
 		if furled {
-			return helmBrief{"Ready to yield", fmt.Sprintf("The brig will carry your %d crates home. You keep %d%% sails and the next ship gets a clear channel. Resume to yield.", loss, gs.flagship.S), anchorIcon, colorWarn}
+			return helmBrief{"Ready to yield", fmt.Sprintf("Resume to give up %s and end the patrol. Your sails stay at %d%%.%s Choose Cut loose to reconsider.", counted(loss, "crate"), gs.flagship.S, ammo), anchorIcon, colorWarn}
 		}
 		return helmBrief{"Ready to cut loose", fmt.Sprintf("You keep %d crates but the brig can return to guard the port. %s Resume to cut loose.", cargo, cost), sailIcon, colorWarn}
 	}
 	if l.Inspection > 0 {
 		if furled {
-			return helmBrief{"Sails furled", fmt.Sprintf("Resume to give up %d crates and send the brig home. The channel will open. Set full sail (1) to try to escape.", min(cargo, ship.Brig.Specs().Hold)), anchorIcon, colorWarn}
+			return helmBrief{"Sails furled", fmt.Sprintf("Resume to give up %s and send the brig home.%s Set full sail (1) to try to escape.", counted(loss, "crate"), ammo), anchorIcon, colorWarn}
 		}
 		title, body, ink := "The brig is alongside", "Steer out of the red square. Furl to surrender.", color.Color(colorDanger)
 		if gs.breaksContact() {
@@ -182,6 +192,9 @@ func (gs *GameState) lineBrief() helmBrief {
 	}
 	r := gs.visibleRunner()
 	if r != nil && !l.Inbound && p.Alongside(r.GetPos()) {
+		if gs.onStation(p) && gs.runnerInReach(p) == r {
+			return helmBrief{"Danger at the quay", fmt.Sprintf("The brig is closing on %s at %s. Her %d crates are at risk until she unloads.", firstName(r.GetName()), p.GetName(), r.TraderAmount()), anchorIcon, colorDanger}
+		}
 		return helmBrief{"At the quay", fmt.Sprintf("%s has reached %s. Her %d crates are still aboard until she unloads.", firstName(r.GetName()), p.GetName(), r.TraderAmount()), shipIcon, menuGold}
 	}
 	if !gs.onStation(p) {
@@ -233,7 +246,11 @@ func (gs *GameState) lineBrief() helmBrief {
 		}
 		if l.Inbound {
 			if furled {
-				return helmBrief{"Offering your cargo", fmt.Sprintf("The brig will take your %d crates home. That ends the patrol for %s and the ships behind her. She carries %d crates.", cargo, name, r.TraderAmount()), anchorIcon, colorWarn}
+				order := "Offer"
+				if gs.paused {
+					order = "Resume to offer"
+				}
+				return helmBrief{"Offering your cargo", fmt.Sprintf("%s %s to end the patrol for %s and the ships behind her.%s Set full sail (1) to reconsider.", order, counted(loss, "crate"), name, ammo), anchorIcon, colorWarn}
 			}
 			if gs.sailingOut() {
 				if gs.player.GetSail() == sailing.SailHalf {
@@ -414,8 +431,8 @@ func (gs *GameState) lineButtons() []button {
 		switch gs.lineReport {
 		case lineArrival, lineLoss, runnerLanded, runnerCaught, nextCarrierReport:
 		default:
-			add("Left", "A", left+70, btnInfo)
-			add("Right", "D", left+76, btnInfo)
+			add("Left", "A", left+70, btnGhost)
+			add("Right", "D", left+76, btnGhost)
 			style := btnGhost
 			if gs.player.GetSail() == sailing.SailFurled {
 				style = btnInfo

@@ -37,7 +37,7 @@ func (gs *GameState) drawLine(dst *ebiten.Image) {
 	}
 	cx, cy := gs.world.LastCamera()
 	cell := float32(window.CellSize)
-	if guarded && gs.showLineShips() && gs.navyRange() <= flagRange && !gs.navy.Line.Cleared && (gs.visibleRunner() == nil || gs.navy.Line.Inspection > 0) && gs.lineReport != lineArrival {
+	if guarded && gs.showLineShips() && gs.navyRange() <= flagRange && !gs.navy.Line.Cleared && (gs.visibleRunner() == nil || gs.navy.Line.Inspection > 0) && gs.lineReport != lineArrival && gs.lineReport != runnerLanded {
 		at := gs.navy.GetPos()
 		x, y := (at.X-1)*window.CellSize-int(cx), (at.Y-1)*window.CellSize-int(cy)
 		box := image.Rect(x, y, x+3*window.CellSize, y+3*window.CellSize)

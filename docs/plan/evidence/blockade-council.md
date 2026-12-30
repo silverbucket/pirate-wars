@@ -366,11 +366,11 @@ In the first replay the orders panel clipped the trail and the brig’s label co
 
 The three reviewers independently read the code, tests and native desktop captures. These votes concern the southern approach. They did not play the trial live.
 
-| Reviewer | Round 1 | Round 2 |
-| --- | --- | --- |
-| GPT-6.3 Astra · First play | 8/10 | 9/10 |
-| Claude Opus 5.6 · Visual feedback | 8/10 | 8/10 |
-| Claude Opus 5.6 · Tactics | 7/10 | 8/10 |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- |
+| GPT-6.3 Astra · First play | 8/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 · Visual feedback | 8/10 | 8/10 | 8/10 |
+| Claude Opus 5.6 · Tactics | 7/10 | 8/10 | 8/10 |
 
 ### Merchant round 1
 
@@ -449,3 +449,35 @@ The third round includes the new ammunition display and harbour depth labels fro
 I replayed charts 42, 43, 3, 10, 1 and 2 for five years on the main branch at `9bb5f591` and with the new merchant routes. Both runs produced 20 reopenings across those six charts. The ports and dates varied. On chart 2, both runs produced the same five reopenings, starting at Rum Harbour in month 36. The [recovery test](../../../internal/game/living_ports_test.go) now uses that chart with the original five-year limit and assertions. No warehouse rules changed.
 
 The integrated build and full suite passed with 1,041 top-level passes and 13 skips. All 42 focused checks and three port tests passed. The desktop replay produced 24 frames, including seven of the late rescue.
+
+- **First play, 9/10.** The late rescue made sense. The reviewer wanted the offer to explain how to change your mind.
+- **Visual feedback, 8/10.** The returning brig erased credit for the rescue. The calm quay card conflicted with the red pursuit arrow. Left, Right and Furl all looked selected.
+- **Tactics, 8/10.** The offer omitted its biggest cost. These three crates supply all 108 rounds for the sloop’s guns.
+
+### Merchant round 4
+
+Start `make play-flank` and resume. When the brig turns, press **3**. Compare [the previous offer](blockade/merchant-3/offer.webp) with the new one. The highlighted control shows your order. You can still change it while paused.
+
+| Offer all three crates | Press 1 to reconsider |
+| --- | --- |
+| ![Furl is selected and the captain learns the guns will be empty.](blockade/merchant-4/flank-offer.webp) | ![Full sail restores the steering forecast. All 108 rounds remain aboard.](blockade/merchant-4/flank-reconsider.webp) |
+| If you yield, the Dutch take your ammunition. | Cordelia gets through and the blockade ends. |
+| ![The hold is empty and the brig is heading home.](blockade/merchant-4/flank-passage.webp) | ![The report confirms that your three crates bought passage for Cordelia’s 13.](blockade/merchant-4/flank-unloaded.webp) |
+
+On the original `make play-runner` crossing, steering to 253° puts the sloop in reach of the hooks. The same warning appears before the captain commits.
+
+| The brig catches your rigging | Yielding spares the sails and empties the guns |
+| --- | --- |
+| ![The choice shows the cost of cutting loose or surrendering the ammunition.](blockade/merchant-4/hooks.webp) | ![Yield cargo is highlighted. The captain can still choose Cut loose.](blockade/merchant-4/give.webp) |
+
+#### Hold course or draw the brig out
+
+In the southern trial, press **Space** at the turn without steering. The brig turns back at tick 5 and seizes the shipment at tick 6. Compare that with [the late rescue](#change-your-mind-after-holding-back). In both runs the brig reaches Cordelia’s side of the channel. The extra time you bought her decides who takes the cargo.
+
+| You hold 264° inside the buoys | You lure the brig out after a late start |
+| --- | --- |
+| ![The brig abandons the chase to intercept the larger shipment.](blockade/merchant-4/flank-straight.webp) | ![The returning brig threatens Cordelia while the cargo is still aboard.](blockade/merchant-4/flank-late-quay.webp) |
+| Port Indigo gets nothing. | Port Indigo gets all 13 crates. |
+| ![The loss report explains why the Dutch took the cargo.](blockade/merchant-4/flank-straight-lost.webp) | ![The delivery report credits your diversion and explains that the guard is back.](blockade/merchant-4/flank-late-landed.webp) |
+
+The desktop replay captured 65 scenes across the three trials. A separate replay saved and restored the late rescue one tick before unloading. The report still credited the captain. An offer with seven rounds in an open crate showed seven remaining. Yielding cloth gave no ammunition warning.
