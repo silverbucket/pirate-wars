@@ -46,6 +46,7 @@ func (gs *GameState) demandCargo() {
 	}
 	ship := gs.hailedTrader()
 	ship.AnswerDemand(gs.demandStrength(ship))
+	gs.threatenRunner(ship)
 	flag := ship.GetFlag()
 	gs.cancelPetition(flag)
 	consequence := "+10 infamy if reported"
@@ -355,6 +356,7 @@ func (gs *GameState) demandShip() {
 	yields := gs.yieldsShip(n)
 	gs.reportForce(n)
 	gs.record(logEntry{Event: logEvent("Demanded " + n.GetName() + "’s ship"), Witness: n.GetName()})
+	gs.threatenRunner(n)
 	n.AnswerShip(yields)
 	if !yields {
 		return

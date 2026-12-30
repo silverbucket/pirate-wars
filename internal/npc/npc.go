@@ -479,3 +479,38 @@ func (ns *Npcs) PortStep(start common.Coordinates, port *town.Town, occupied sai
 	}
 	return start, false
 }
+
+// PassageTicks follows the trader's existing cost field in today's wind.
+// Traffic, changes of wind and time stopped for a hail are unknowable.
+func (n *Npc) PassageTicks(cfg sailing.Config, econ economy.Config, wind *sailing.Wind, water func(common.Coordinates) bool) (int, bool) {
+	port, ok := n.DestinationTown()
+	if !ok || n.Waiting() {
+		return 0, false
+	}
+	cfg.HullSpeed = n.vessel.BaseSpeed(cfg.HullSpeed, econ.SailUpgradeHullBonus)
+	pos := n.GetPos()
+	progress := 0.0
+	ticks := 0
+	for !port.Alongside(pos) {
+		next, cost := downhill(pos, &port, water)
+		if cost >= port.HeatMap.GetCost(pos) {
+			return 0, false
+		}
+		heading, _ := common.FacingFromDelta(next.X-pos.X, next.Y-pos.Y)
+		speed := cfg.EffectiveSpeed(heading, n.GetSail(), wind)
+		if speed <= 0 {
+			return 0, false
+		}
+		for {
+			ticks++
+			if ticks > economy.TicksPerMonth*economy.MonthsPerYear {
+				return 0, false
+			}
+			if sailing.AccumulateSpeed(&progress, speed) {
+				break
+			}
+		}
+		pos = next
+	}
+	return ticks + 1, true
+}

@@ -266,6 +266,9 @@ func (gs *GameState) drawTransfer(dst *ebiten.Image, p scenePage) {
 	if s.Sorting {
 		instruction = "Each arrow moves one crate or one hand."
 	}
+	if !s.Sorting && gs.onRun(n) {
+		instruction = gs.runForecast()
+	}
 	drawTextCentered(dst, instruction, 640, 299, gfx.FaceHeading(), colorText)
 	drawDivider(dst, 112, 1168, 336, colorBrass)
 	focus := gs.transferFocus(p.transfer)
@@ -301,7 +304,19 @@ func (gs *GameState) drawTransfer(dst *ebiten.Image, p scenePage) {
 		}
 	}
 	drawDivider(dst, 112, 1168, 676, colorBrass)
-	if !s.Sorting {
+	if !s.Sorting && gs.onRun(n) {
+		forecast, threat, food, fed := gs.runPreview(n, p.holds.get(""))
+		drawTextFace(dst, forecast, 120, 686, gfx.FaceHeading(), menuGold)
+		drawTextFace(dst, threat, 120, 710, gfx.FaceMedium(), colorText)
+		ink := colorWarn
+		if fed {
+			ink = colorGood
+		}
+		drawTextFace(dst, food, 120, 733, gfx.FaceMedium(), ink)
+		if (selected > 0 || s.TakeHull) && !gs.lawfulPrize(n) {
+			drawTextFace(dst, "This cargo is stolen. Customs can seize it.", 120, 754, gfx.FaceSmall(), colorWarn)
+		}
+	} else if !s.Sorting {
 		msg := "Leave everything to grant safe passage."
 		if selected > 0 {
 			msg = fmt.Sprintf("%s will keep %s.", n.GetName(), crates(n.LoadSize()-selected))

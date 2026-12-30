@@ -92,6 +92,9 @@ func (gs *GameState) barDisplayLabel(k keyItem) string {
 	switch k.label {
 	case "Hail":
 		if ViewType == world.ViewTypeMainMap && gs.canDivertPirate() {
+			if gs.onRun(gs.npcs.GetByID(gs.pirate.Target)) {
+				return "Draw Crane off (H)"
+			}
 			return "Fight pirate (H)"
 		}
 	case "Dock":

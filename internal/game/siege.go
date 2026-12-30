@@ -14,6 +14,7 @@ const (
 )
 
 type portSiege struct {
+	Run      powderRun `json:",omitzero"`
 	Port     string
 	Deadline int
 	Assessed int
@@ -36,6 +37,10 @@ func (gs *GameState) restoreSiege(s portSiege) bool {
 		return false
 	}
 	if s.Award < 0 || s.Award > reliefStanding || s.Award > 0 && !s.helped() || s.Landed && s.Escort != "" {
+		return false
+	}
+	r := s.Run
+	if r != (powderRun{}) && (r.Ship == "" || r.Name == "" || r.Voyage < 0 || r.Taken < 0 || r.Lost < 0 || r.Resold < 0 || r.Delivered < 0 || r.DockedAt < 0 || r.DockedAt > gs.clock.CurrentTick() || r.Delivered > 0 && r.DockedAt == 0 || r.Threatened && (s.Escort == r.Ship || s.Landed)) {
 		return false
 	}
 	other := false
@@ -94,7 +99,7 @@ func (gs *GameState) checkReliefCargo() {
 	s := &gs.siege
 	if s.Escort != "" {
 		n := gs.npcs.GetByID(s.Escort)
-		if n == nil || n.TraderGood() != economy.GoodPowder || n.TraderAmount() == 0 {
+		if n == nil || powder(n) == 0 {
 			s.Escort = ""
 		}
 	}
@@ -142,6 +147,9 @@ func (gs *GameState) settleSiege() {
 		}
 	}
 	msg := gs.siegeResult()
+	if s.Run.Ship != "" {
+		gs.record(logEntry{Event: logEvent(s.Run.account()), PortID: s.Port})
+	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: s.Port})
 	if gs.months.remaining == 0 {
 		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg, logged: true})
@@ -176,6 +184,9 @@ func (gs *GameState) siegeNotice() string {
 	p := gs.towns.GetByID(gs.siege.Port)
 	if gs.canDivertPirate() {
 		return fmt.Sprintf("Press H to draw %s away from the powder ship bound for %s.", gs.pirate.surname(), p.GetName())
+	}
+	if gs.siege.Run.Ship != "" {
+		return gs.runForecast()
 	}
 	stock := p.Market().Stock(economy.GoodPowder)
 	if stock >= fortPowder {

@@ -127,3 +127,21 @@ func (n *Npc) PayPirate(asked int) int {
 	n.response = Robbed
 	return taken
 }
+
+// RaidPowder takes only the garrison's powder. The siege records this
+// raid separately so a prior toll or refusal remains binding.
+func (n *Npc) RaidPowder(asked int) int {
+	if n.response == Robbed || asked <= 0 {
+		return 0
+	}
+	lot := &n.extra[economy.GoodPowder]
+	if n.traderGood == economy.GoodPowder {
+		lot = &n.traderAmount
+	}
+	taken := min(asked, *lot/2)
+	*lot -= taken
+	if taken > 0 && n.response == NoDemand {
+		n.response = Robbed
+	}
+	return taken
+}

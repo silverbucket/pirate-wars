@@ -957,6 +957,9 @@ func TestMain(m *testing.M) {
 		runner.shots = careerCrewShots()
 	}
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
+		if strings.HasPrefix(only, "hunt-") {
+			runner.shots = huntShots(filepath.Join(dir, "trial-saves"))
+		}
 		switch {
 		case strings.HasPrefix(only, "brig-"):
 			trial := func(save string, keys ...string) func(*GameState) {
