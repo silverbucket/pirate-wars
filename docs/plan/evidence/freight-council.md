@@ -2,10 +2,10 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 |
-| --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | Pending |
-| Opus | 6/10 | 8/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | Pending |
 
 ## Round 1 · The original voyage
 
@@ -89,7 +89,7 @@ At `6f7fc49b` the crew names both options from the start. The cards describe the
 
 ![The crew asks what to load at Tern Haven.](freight-council/r3-freight-1-quay.webp)
 
-The [harbour update](https://github.com/silverbucket/pirate-wars/pull/299) changed sailing time and trade. Replaying the original save took 434 ticks. The full brig still earned 30g more than the smaller hold on the same route. Over two years the crew chose two mixed runs and earned 774g in all. Ordinary full-hold trade earned 636g. See the [current trial and results](brig-freight.md) for all five strategies. The two-year comparison in round 2 records the earlier rules.
+The [harbour update](https://github.com/silverbucket/pirate-wars/pull/299) changed sailing time and trade. Replaying the original save took 434 ticks. The full brig still earned 30g more than the smaller hold on the same route. Over two years the crew chose two mixed runs and earned 774g in all. Ordinary full-hold trade earned 636g. See the [current trial and results](brig-freight.md) for the full comparison. The two-year comparison in round 2 records the earlier rules.
 
 ### Same buttons in both ports
 
@@ -116,3 +116,33 @@ The crew checks what we could buy with the space and cash from a local sale. The
 At Cape Finch, before selling, press **T** and select the Stranger. The 33g offer risks confiscation. Press **Esc** to leave without selling. A separate replay confirmed that landing the three barrels, having them seized or removing them in a transfer clears the plan and the chart mark. The remaining eleven barrels are still yours to trade.
 
 ![The stranger offers 33g and the crew explains the odds.](freight-council/r3-freight-extra-tavern.webp)
+
+**Astra · 8.5/10.** Astra chose timber alone at Tern Haven, local cash for rum and both loads at Greenhook. Selling the second load early could end the plan without warning, including through the warehouse. A diversion could bring back the old 84g estimate and paying a pirate toll could leave an obsolete chart mark.
+
+**Opus · 8.5/10.** Opus also chose timber or, once loaded, local cash. The timber opening led over three different lengths of play on this chart. Sailing on beat cash early and fell behind later. Opus confirmed the missing warning and questioned the certainty of the advice at Greenhook, where the daily estimates differed by just 5%. The eight-day timber forecast took about fourteen days in play.
+
+## Round 4 · When the crew is unsure
+
+The [playable trial](brig-freight.md) at `3c4f1c1b` keeps the same prices and keys. Wind matters. The crew estimated eight days to Silver Sound and it took about fourteen. A recommendation now needs more than a 20% lead in estimated earnings per day. That threshold is a design choice.
+
+![The crew still favours timber at Tern Haven but warns that the wind can change.](freight-council/r4-freight-2-choice.webp)
+
+Greenhook’s 5% difference could disappear with a shift in the wind. Neither order gets the green highlight. The captain can choose the earlier payday or the larger one.
+
+![The crew leaves a close call to the captain at Greenhook.](freight-council/r4-freight-extra-greenhook.webp)
+
+### Sell the rum first
+
+At Silver Sound, before selling the timber, press **M**, select rum and press **A**. Falk warns that selling all fourteen barrels would end the plan. Press **1** to check the same warning for one barrel. Press **Esc** to keep both loads, then **R** to sell the timber as planned.
+
+![Falk warns before the captain sells the second load out of order.](freight-council/r4-freight-extra-rum.webp)
+
+![The warning also covers one bundle of timber.](freight-council/r4-freight-extra-market.webp)
+
+### What if we lose time or cargo?
+
+Silver Sound’s 74g report travels with the rum through a save and reload. An older or missing report can no longer bring back the original 84g bid. For this capture the test advanced the clock to the six-month cutoff and cleared the local reports. The crew shows the age of the last bid and favours the certain cash.
+
+![After six months the crew warns against relying on the old Cape Finch price.](freight-council/r4-freight-extra-expired.webp)
+
+A separate test put a pirate alongside and paid the toll with all fourteen barrels of rum. The plan and its chart mark cleared immediately and stayed gone after reload. A warehouse sale that would leave a load short now sends the captain to the counter for the decision. The full suite, four trading strategies and twelve new careers passed. The older five-space script and obsolete checkpoint generator were retired.
