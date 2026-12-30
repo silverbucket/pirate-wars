@@ -58,11 +58,11 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 		}
 		drawCourseArrow(dst, d.escortPoint(mix(d.last.Foe.Position, d.now.Foe.Position, t)), target, true, colorDanger, d.escortRadius()+10)
 	}
-	if math.Abs(d.now.You.Position.Y) > 3.8 {
-		y := d.escortPoint(rules.Vec{Y: math.Copysign(rules.EscortFlank, d.now.You.Position.Y)}).Y
-		drawDashedLine(dst, 0, float32(y), float32(duelWater.Dx()), float32(y), 9, 7, 2, colorBrassBright)
+	for _, flank := range []float64{-rules.EscortFlank, rules.EscortFlank} {
+		y := d.escortPoint(rules.Vec{Y: flank}).Y
 		if y >= 0 && y < duelWater.Dy() {
-			channelLabel(dst, 290, max(4, min(y-12, duelWater.Dy()-28)), "Retreat", menuGold)
+			drawDashedLine(dst, 0, float32(y), float32(duelWater.Dx()), float32(y), 9, 7, 2, colorBrassBright)
+			channelLabel(dst, 440, max(4, min(y-12, duelWater.Dy()-28)), "Retreat", menuGold)
 		}
 	}
 	west := d.escortPoint(rules.Vec{X: rules.EscortWest}).X
@@ -170,7 +170,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	detail := fmt.Sprintf("%s must land %s of ammunition.", e.merchant, counted(e.crates, "crate"))
 	foot := "The brig is moving to cut her off."
 	if d.now.Step == 0 {
-		foot = [...]string{"We’re abreast of " + e.merchant + ".", "A shoal lies across our bow.", "We’re astern of " + e.merchant + " in a strong wind."}[e.approach]
+		foot = [...]string{"We’re abreast of " + e.merchant + ".", "The shoal will slow us down.", "We’re astern of " + e.merchant + " in a strong wind."}[e.approach]
 	}
 	ink := color.Color(menuGold)
 	left := c.Merchant.Distance(c.Quay)

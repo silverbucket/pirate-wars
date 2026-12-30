@@ -548,6 +548,8 @@ func (d *duel) odds() string {
 		return "You're a little stronger."
 	case attack == defence:
 		return "Even fight."
+	case d.escort != nil:
+		return "They have the stronger party."
 	case d.now.You.Ammo.Empty():
 		return "They're stronger. You can still break off."
 	}
@@ -1043,6 +1045,10 @@ func (d *duel) frame(ease float64, still bool) {
 		}
 		if e.view != escortBattle {
 			mid, zoom := rules.Vec{X: -1}, 46.
+			if e.view == escortOverview && !e.resolved {
+				// Both retreat lines fit between the controls and the gun crews.
+				zoom = 250 / rules.EscortFlank
+			}
 			if e.resolved {
 				// The chase can leave the roadstead. Keep the harbour
 				// and both fighting ships within the overview.

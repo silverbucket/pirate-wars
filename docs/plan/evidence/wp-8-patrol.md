@@ -6,7 +6,7 @@
 
 Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tactical-playtest). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages three approaches to Port Indigo with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
 
-**[Choose an approach](blockade-council.md#variation-round-2).** Before setting sail or at the result, press **N** for the next crossing. Compare the open roadstead, the shoal below the north quay and the headland above the south quay. Wind, entry position, heading and coastline change together. **R** retries the same crossing. These are authored approaches to the same town. The trial does not yet draw the coast or wind from your voyage.
+**[Choose an approach](blockade-council.md#variation-round-3).** Before setting sail or at the result, press **N** for the next crossing. Compare the open roadstead, the shoal below the north quay and the headland above the south quay. Wind, entry position, heading and coastline change together. **R** retries the same crossing. These are authored approaches to the same town. The trial does not yet draw the coast or wind from your voyage.
 
 **[Battle camera](blockade-council.md#battle-camera).** The crossing opens paused with all three ships and the quay in view. Once you sail, the camera follows the two fighting ships. Arrows at the edge show direction and distance from your sloop. Press **V** or click **Overview** to see the whole crossing again. Press **V** to return to the fight. Either view works while paused.
 

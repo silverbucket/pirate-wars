@@ -149,7 +149,7 @@ func TestEscortCamera(t *testing.T) {
 		sailEscort(gs, 68)
 		closeOnBrig(gs)
 		sailEscort(gs, 115)
-		if d.zoom <= wide || d.escort.view != escortBattle {
+		if d.zoom < 2*wide || d.escort.view != escortBattle {
 			t.Fatalf("camera stayed wide at contact: %v", d.zoom)
 		}
 		press(gs, "P")
@@ -185,20 +185,27 @@ func TestEscortCamera(t *testing.T) {
 	}
 }
 
-// Cover each new berth under sail and retry the same passage.
+// Cross the shoal on a port broadside, then cover the headland under sail.
 func TestEscortApproaches(t *testing.T) {
 	gs := atFlank(t)
 	if err := gs.beginEscort(); err != nil {
 		t.Fatal(err)
 	}
-	for _, delay := range []int{60, 0} {
+	for _, guns := range []bool{true, false} {
 		press(gs, "N")
 		d := gs.duel
 		port, good := gs.linePort(), gs.navy.Line.Good
 		before := port.Market().Stock(good)
 		press(gs, "Space")
-		sailEscort(gs, delay)
-		closeOnBrig(gs)
+		if guns {
+			press(gs, "A")
+			for step := 1; step < 160 && !d.now.Aim(rules.Port).Ready(); step++ {
+				sailEscort(gs, step)
+			}
+			press(gs, "Space")
+		} else {
+			closeOnBrig(gs)
+		}
 		sailEscort(gs, 600)
 		if !d.fight.Done() || d.escort.unloaded != 13 || port.Market().Stock(good) != before+13 {
 			t.Fatal("failed to cover the crossing", d.escort.approach, d.now.Step, d.escortReport())

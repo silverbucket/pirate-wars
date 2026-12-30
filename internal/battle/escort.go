@@ -23,7 +23,7 @@ var approaches = [...]struct {
 	{Vec{-8.6, -1.65}, Vec{-.3, 1.3}, Vec{-8.6, 2.1}, Quay, 90, Wind{Downwind: 155, Strength: 2},
 		Sea{At: Vec{3.55, -10}, Rows: []string{".###", ".###", ".###", ".###", ".###"}}},
 	// Come up from the south. The north quay lies beyond a shoal.
-	{Vec{-6.6, 4.6}, Vec{.6, -1.5}, Vec{-8.6, -1.9}, Vec{5.6, -2.3}, 67.5, Wind{Downwind: 30, Strength: 2},
+	{Vec{-3, 4.4}, Vec{.6, -1.5}, Vec{-8.6, -1.9}, Vec{5.6, -2.3}, 67.5, Wind{Downwind: 15, Strength: 2},
 		Sea{At: Vec{-4.45, -8}, Rows: []string{"...##", "...##", "~.###", "..###"}}},
 	// Approach from astern, with a headland jutting out above the landing.
 	{Vec{-7.5, -3.5}, Vec{1.4, 1.4}, Vec{-7, 1.7}, Vec{4, 2.4}, 84, Wind{Downwind: 125, Strength: 3},
@@ -106,7 +106,7 @@ func (f *Fight) afterCrossing() {
 	}
 	// A patrol won't abandon its station to chase a departing sloop.
 	you := f.ships[A].pos
-	leaving := you.Distance(v.Quay) > 9 && brig.pos.Distance(you) > FightingRange
+	leaving := brig.pos.Distance(v.Quay) > 2*GunRange || you.Distance(v.Quay) > 9 && brig.pos.Distance(you) > FightingRange
 	if !v.Withdrawing && (leaving || v.Search >= 1 || brig.h < 40 || brig.r <= 30 ||
 		brig.pos.Distance(you) > GunRange || f.ammo(B).Empty()) {
 		f.captains[B].run()

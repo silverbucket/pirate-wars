@@ -1,6 +1,6 @@
 # Who gets through the blockade?
 
-**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-2).
+**[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-3).
 
 **[After the crossing](#after-the-crossing)** · Cordelia can deliver while you’re still fighting. Break away, stay for the fight or board a brig carrying stolen cargo.
 
@@ -869,10 +869,10 @@ The [replay](../../../internal/game/escort_test.go) steered southwest when the s
 
 ## Escort variation council
 
-| Reviewer | Round 1 |
-| --- | --- |
-| GPT-6.3 Astra | 7.5/10 |
-| Claude Opus 5.6 | 7/10 |
+| Reviewer | Round 1 | Round 2 |
+| --- | --- | --- |
+| GPT-6.3 Astra | 7.5/10 | 8.5/10 |
+| Claude Opus 5.6 | 7/10 | 8/10 |
 
 ### Variation round 1
 
@@ -928,3 +928,52 @@ Only the approach has retreat lines. After delivery or seizure, the ordinary bat
 The recovery replay now uses movement, strikes and timed parries all the way through the deck fight. It beat the opposing captain with four hands against nine. It demonstrates a possible win with precise timing. A person still needs to judge the difficulty.
 
 **Verification.** All 77 focused tests passed. The desktop capture run produced 40 frames. `make` and `make test` passed with 1,091 tests passing and 15 skipped.
+
+**Round 2 votes.** Astra flagged the retreat boundary outside the overview, the boarding prompt recommending grape shot, and gunfire taking credit for a diversion already underway. Opus found a missing comparison. Turning straight at the brig and firing whenever the guns bore delivered 40 times in 40 combat seeds at every berth. I reproduced that result. The shoal barely slowed this plan, and a close chase could carry the patrol far out to sea while it still claimed to be fighting.
+
+### Variation round 3
+
+**Run `make play-escort`.** Press **N** once for the shoal or twice for the headland. **R** retries the same approach. These are three authored views of Port Indigo. The game still uses the original trial’s captain, trader and market. The live voyage’s geography and weather are future work.
+
+#### What the shoal costs
+
+The sloop now comes up from the south in a wind blowing north-northeast. The patch of pale water slows her just as the brig cuts across her bow. Steering at the brig’s starting position leaves the sloop chasing a ship that has already turned. You can steer to meet her or let her cross your battery.
+
+| Opening | Press **V** at sea |
+| --- | --- |
+| ![The shoal lies across the bow and the lookout reports the loss of speed.](blockade/escort-shoal/shoal.webp) | ![The entire approach fits between the north, south and west retreat lines.](blockade/escort-shoal/shoal-wide.webp) |
+| ![The sloop turns straight at the brig. Three hits land after she turns to fight.](blockade/escort-shoal/shoal-turn.webp) | ![The Dutch return to Cordelia and take the crates while the sloop sails on.](blockade/escort-shoal/shoal-taken.webp) |
+| ![The captain sails northeast and lets the brig cross the port battery. Gunfire draws her away.](blockade/escort-shoal/shoal-guns.webp) | ![The port receives all 13 crates. The sloop finishes with 99 percent hull in this replay.](blockade/escort-shoal/shoal-out.webp) |
+
+#### Turn and fire
+
+This time each pilot fires whenever a battery bears. Every cell shows deliveries out of 40 combat seeds and the mean hull remaining **at delivery**, rounded to the nearest percent. A dash means no ship delivered. These are repeatable rules simulations. The screenshots use the desktop trial, which has its own fixed seed.
+
+| One helm order, then hold course | Roadstead | Shoal | Headland |
+| --- | --- | --- | --- |
+| Keep the opening heading | 40/40 · 87% | 0/40 · — | 0/40 · — |
+| Turn at the brig immediately | 40/40 · 80% | 0/40 · — | 40/40 · 95% |
+| Turn at the brig after 5 seconds | 40/40 · 83% | 0/40 · — | 40/40 · 97% |
+| Turn at the brig after 10 seconds | 40/40 · 79% | 19/40 · 90% | 40/40 · 98% |
+| Turn at the brig after 15 seconds | 38/40 · 84% | 0/40 · — | 40/40 · 96% |
+| Turn at the brig after 20 seconds | 40/40 · 87% | 0/40 · — | 0/40 · — |
+| Steer northeast immediately | 0/40 · — | 40/40 · 96% | 0/40 · — |
+| Steer north immediately | 0/40 · — | 40/40 · 66% | 0/40 · — |
+
+**Control run.** With only the shoal changed to deep water, the immediate turn at the brig succeeded 23 times. With the shoal present it succeeded zero times. The Dutch seized 22 shipments and 18 runs ended or reached the 150-second limit without either outcome. A failed delivery does not always mean seizure. A captain can also leave the crossing.
+
+**Room to react.** At the shoal, separate turns north after 2.5, 5, 7.5 and 10 seconds each delivered in all 40 runs. The crew can take more damage on this course. Those timings sample a window a captain can use while reading the water.
+
+#### When the fight changes
+
+The brig withdraws once she is more than 12 lengths from the quay, even if a pursuing captain is close on her stern. In the replay below the gap is just 1.3 lengths. You can still pursue, board or sail away. A sustained pursuit can last several minutes.
+
+| The patrol breaks off at close range | The boarding party weighs the odds |
+| --- | --- |
+| ![The label changes to Withdrawing while the sloop remains close enough to try the hooks.](blockade/escort-shoal/shoal-chase.webp) | ![The crew reports that the opposing party is stronger. The captain decides how to proceed.](blockade/escort-shoal/pursue.webp) |
+
+![Off the headland the sloop fires after the brig has already turned. The lookout keeps the original explanation and reports the shot separately.](blockade/escort-shoal/point-fire.webp)
+
+The boarding replay still proves one recovery in open water. The difficulty of recovering the cargo at the other two berths needs human playtesting.
+
+**Verification.** All 77 focused tests passed. The desktop replay produced 46 frames. `make` and `make test` passed with 1,091 tests passing and 15 skipped.

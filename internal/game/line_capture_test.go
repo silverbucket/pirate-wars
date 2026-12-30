@@ -42,7 +42,7 @@ func lineShots(dir string) []shotSpec {
 				panic(err)
 			}
 			switch order {
-			case "shoal", "shoal-turn", "shoal-fire":
+			case "shoal", "shoal-turn", "shoal-fire", "shoal-wide", "shoal-chase":
 				press(gs, "N")
 			case "point", "point-turn", "point-fire":
 				press(gs, "N", "N")
@@ -55,13 +55,25 @@ func lineShots(dir string) []shotSpec {
 				press(gs, "Space")
 			}
 			switch order {
+			case "shoal-wide":
+				sailEscort(gs, 1)
+				press(gs, "P", "V")
+				for range 120 {
+					gs.advanceDuel(60)
+				}
+			case "shoal-chase":
+				closeOnBrig(gs)
+				for step := 7; step < steps; step += 8 {
+					sailEscort(gs, step)
+					closeOnBrig(gs)
+				}
 			case "shoal-turn":
-				sailEscort(gs, 60)
 				closeOnBrig(gs)
+				sailEscort(gs, 91)
+				press(gs, "Space")
 			case "shoal-fire":
-				sailEscort(gs, 40)
-				closeOnBrig(gs)
-				sailEscort(gs, 132)
+				press(gs, "A")
+				sailEscort(gs, 70)
 				press(gs, "Space")
 			case "point-fire":
 				sailEscort(gs, 40)
@@ -112,10 +124,13 @@ func lineShots(dir string) []shotSpec {
 	return []shotSpec{
 		{name: "wp-8-escort", setup: escort(0, "")},
 		{name: "wp-8-escort-shoal", setup: escort(0, "shoal")},
+		{name: "wp-8-escort-shoal-wide", setup: escort(1, "shoal-wide")},
+		{name: "wp-8-escort-shoal-taken", setup: escort(184, "shoal-turn")},
+		{name: "wp-8-escort-shoal-chase", setup: escort(270, "shoal-chase")},
 		{name: "wp-8-escort-shoal-miss", setup: escort(144, "shoal")},
 		{name: "wp-8-escort-shoal-turn", setup: escort(111, "shoal-turn")},
-		{name: "wp-8-escort-shoal-guns", setup: escort(136, "shoal-fire")},
-		{name: "wp-8-escort-shoal-out", setup: escort(500, "shoal-turn")},
+		{name: "wp-8-escort-shoal-guns", setup: escort(76, "shoal-fire")},
+		{name: "wp-8-escort-shoal-out", setup: escort(600, "shoal-fire")},
 		{name: "wp-8-escort-point", setup: escort(0, "point")},
 		{name: "wp-8-escort-point-miss", setup: escort(144, "point")},
 		{name: "wp-8-escort-point-turn", setup: escort(112, "point-turn")},

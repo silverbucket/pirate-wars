@@ -29,7 +29,7 @@ type escortTrial struct {
 	view                           escortView
 	quay                           *ebiten.Image
 	merchant, port, flag, lastShot string
-	engaged, drewWithGuns          bool
+	engaged, chasing, drewWithGuns bool
 	lastShotStep                   int
 	hitsTaken                      int
 	incoming, damage               string
@@ -211,6 +211,8 @@ func (d *duel) escortReport() gateReport {
 // Remember what drew the brig away for this engagement only.
 func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
 	c, _ := d.fight.Channel()
+	turned := c.Chasing && !e.chasing
+	e.chasing = c.Chasing
 	e.engaged = e.engaged || c.Chasing
 	if !c.Chasing {
 		e.drewWithGuns = false
@@ -229,7 +231,7 @@ func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
 			continue
 		}
 		e.lastShotStep = d.now.Step
-		if c.Chasing && m.Kind != rules.Miss {
+		if turned && m.Kind != rules.Miss {
 			e.drewWithGuns = true
 		}
 		switch m.Kind {
