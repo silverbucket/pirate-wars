@@ -151,6 +151,13 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 			return onWater("treasure", 0.3), true
 		}
 	case world.ViewTypeMainMap:
+		if h := gs.harbourFight; h != nil {
+			music := ""
+			if h.opened {
+				music = "battle"
+			}
+			return onWater(music, .8, timbers), true
+		}
 		if gs.siegeDispatch() {
 			return onWater(gs.defenceReport().song(), 0.4), true
 		}
@@ -279,12 +286,14 @@ func (gs *GameState) playSound(tps int, focused bool) {
 		s.scape = scape
 	}
 	d := gs.duel
-	if gs.paused && ViewType == world.ViewTypeMainMap && !gs.siegeDispatch() || d != nil && d.paused || gs.brawl != nil && gs.brawl.paused {
+	if gs.paused && ViewType == world.ViewTypeMainMap && !gs.siegeDispatch() && (gs.harbourFight == nil || gs.harbourFight.paused) || d != nil && d.paused || gs.brawl != nil && gs.brawl.paused {
 		music *= 0.4
 	}
-	if gs.shoreBoom {
-		s.play("cannon-round", .8, effects)
-		gs.shoreBoom = false
+	if h := gs.harbourFight; h != nil {
+		for _, n := range h.sounds {
+			s.play(n.name, n.gain, effects)
+		}
+		h.sounds = h.sounds[:0]
 	}
 	if d != nil {
 		for ; d.heard < len(d.reports); d.heard++ {

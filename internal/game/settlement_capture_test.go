@@ -27,7 +27,65 @@ func settlementShots(dir string) []shotSpec {
 		gs.navy.Line.DrewOff = true
 		sail(gs, 1)
 	}
+	lastWatch := func(gs *GameState) {
+		visit("sable-cove")(gs)
+		sail(gs, reliefWatch)
+	}
 	return []shotSpec{
+		{name: "cf-8-look-far", setup: approachFrame(dir, 14, 3)},
+		{name: "cf-8-look-partial", setup: approachFrame(dir, 14, 1)},
+		{name: "cf-8-look-turn", setup: func(g *GameState) {
+			approachFrame(dir, 14, 3)(g)
+			press(g, "A")
+		}},
+		{name: "cf-8-look-right", setup: func(g *GameState) {
+			approachFrame(dir, 14, 3)(g)
+			press(g, "D")
+		}},
+		{name: "cf-8-look-stocked", setup: func(g *GameState) {
+			approachFrame(dir, 14, 0)(g)
+			g.linePort().Market().SetStock(g.navy.Line.Good, reliefLot, g.economyCfg)
+		}},
+		{name: "cf-8-look-near", setup: approachFrame(dir, 9, 3)},
+		{name: "cf-8-look-north", setup: func(g *GameState) {
+			approachFrame(dir, 18, 3)(g)
+			northernApproach(g)
+			press(g, "R")
+			for range 2000 {
+				if g.paused {
+					break
+				}
+				g.advanceTravel(60)
+			}
+		}},
+		{name: "cf-8-look-arrived", setup: approachFrame(dir, 1, 3)},
+		{name: "cf-8-look-furl", setup: func(g *GameState) {
+			approachFrame(dir, 8, 3)(g)
+			clickOn(g, g.lineButtons()[2].rect)
+		}},
+		{name: "cf-8-look-buoys", setup: approachFrame(dir, 4, 3)},
+		{name: "cf-8-look-empty", setup: approachFrame(dir, 10, 0)},
+		{name: "cf-8-watch-boats", setup: lastWatch},
+		{name: "cf-8-watch-close", setup: func(gs *GameState) { sail(gs, reliefWatch-4) }},
+		{name: "cf-8-watch-fall", setup: func(gs *GameState) { sail(gs, 4) }},
+		{name: "cf-8-watch-quay", setup: func(gs *GameState) {
+			lastWatch(gs)
+			press(gs, "Enter")
+		}},
+		{name: "cf-8-watch-terms", setup: func(gs *GameState) { press(gs, "F") }},
+		{name: "cf-8-watch-armed", setup: func(gs *GameState) {
+			press(gs, "Tab", "Enter", "V", "Escape", "Escape")
+			sail(gs, reliefWatch/2)
+		}},
+		{name: "cf-8-watch-held", setup: func(gs *GameState) { sail(gs, reliefWatch/2) }},
+		{name: "cf-8-watch-treaty", setup: func(gs *GameState) {
+			lastWatch(gs)
+			press(gs, "Enter", "F", "Tab", "Tab", "Enter", "Escape")
+		}},
+		{name: "cf-8-watch-lure", setup: func(gs *GameState) {
+			lastWatch(gs)
+			drawOff(gs)
+		}},
 		{name: "cf-8-shore", setup: visit("sable-cove")},
 		{name: "cf-8-quay", setup: func(gs *GameState) { press(gs, "Enter") }},
 		{name: "cf-8-terms", setup: func(gs *GameState) { press(gs, "F") }},
@@ -87,5 +145,20 @@ func settlementShots(dir string) []shotSpec {
 		{name: "cf-8-return", setup: visit("restoration", "Enter", "F")},
 		{name: "cf-8-restored", setup: func(gs *GameState) { press(gs, "Tab", "Enter") }},
 		{name: "cf-8-home", setup: func(gs *GameState) { press(gs, "F") }},
+	}
+}
+
+func approachFrame(dir string, d, load int) func(*GameState) {
+	return func(g *GameState) {
+		g.saves.dir = dir
+		if err := g.openTrial("../../docs/plan/evidence/cf-8-approach.sav"); err != nil {
+			panic(err)
+		}
+		g.hold.Cargo.Set(g.navy.Line.Good, load)
+		p := g.linePort()
+		press(g, "Space", "R")
+		for i := 0; i < 3500 && !g.paused && tilesApart(g.player.GetPos(), p.GetPos()) > d; i++ {
+			g.advanceTravel(60)
+		}
 	}
 }

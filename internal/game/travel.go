@@ -16,7 +16,7 @@ func (gs *GameState) togglePause() {
 		gs.lineReport = 0
 		gs.notice = notice{}
 	}
-	if gs.siegeDispatch() || gs.assaultUnderway() && gs.paused && gs.notice.text == gs.heldNotice {
+	if gs.notice.landingOrder || gs.siegeDispatch() || gs.assaultUnderway() && gs.paused && gs.notice.text == gs.heldNotice {
 		gs.notice = notice{}
 	}
 	gs.paused = !gs.paused
@@ -111,7 +111,13 @@ func (gs *GameState) advanceTravel(tps int) bool {
 		advanced = true
 		if gs.travelRate > 1 {
 			if reason := gs.slowReason(); reason != "" {
-				gs.interrupt(Stop{Reason: stopDanger, Text: reason})
+				// The lookout explains the approach. Leave the port bearing visible.
+				if reason == lineSpeedLocked && gs.approachingFort(gs.linePort()) {
+					gs.slowDown()
+					gs.tickProgress = 0
+				} else {
+					gs.interrupt(Stop{Reason: stopDanger, Text: reason})
+				}
 				break
 			}
 		}

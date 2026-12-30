@@ -163,7 +163,7 @@ func (d *duel) drawRelief(dst *ebiten.Image, reduced bool) {
 func (gs *GameState) dispatchPanel() image.Rectangle {
 	box := defencePanel()
 	if gs.siege.Assault.Active {
-		box = box.Add(image.Pt(0, assaultBox().Max.Y-box.Max.Y))
+		box = box.Add(image.Pt(0, gs.assaultBox().Max.Y-box.Max.Y))
 	}
 	return box
 }

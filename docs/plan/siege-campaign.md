@@ -4,17 +4,33 @@
 
 ## Play the campaign
 
-The trial opens on 1 March with your sails furled off Coral Gate. Press **Space** to start. Try letting the English ashore on 7 March. Look for damage to the west wall, then watch where the second wave comes from. Close and relaunch for a fresh attempt. Trial saves disappear on exit.
+The trial opens on 1 March with sails set and the helmsman ready to sail to Coral Gate. Click **Sail to the fort** or press **Space**. Follow the blue ring around your sloop. The watch pauses when the English boats come within reach. The fort flies French colours. Resume without firing to see what the landing costs the town.
 
-- **Defend the French.** Click the English boats or press **Q** as they approach. Confirm the first shot by repeating the order. Space cancels. A volley sinks one boat and costs one crate of powder. Give the crew one game day to reload. Two hits stop the landing. Near the quay you can also sink one boat, dock and sell two crates to stop the other.
-- **Support the English.** Sail toward Coral Gate with **N**. Click the French battery or press **E**. Two hits silence the fort for this wave. The French remount their guns between attacks. To follow the guns east from the west berth, plot a course southeast around the pier and then northeast to the water beside it. Silence both guns at each landing to protect both waves.
-- **Supply the fort.** Press **N** to approach the marked port and **Enter** to dock. Sell ammunition at the market. The first sale asks you to confirm the French alliance. Press **V** again to confirm or **Esc** to leave. The west garrison keeps the first delivery of up to three crates, even if your guns do some of the work. After the first attack, come back to supply the east battery or sail southeast past the pier, then northeast to intercept the boats.
+You can take the wheel by turning or changing sail. **3** furls the sails, **W** raises them and **N** puts the helmsman back on the marked course. After the first landing, **Sail east (J)** takes you around the pier from the west quay. It leaves any route you plotted yourself alone. Close and relaunch for a fresh attempt. Trial saves disappear on exit.
 
-Your first shot or confirmed arms sale commits you for this siege. You lose up to six standing with the opposing nation once. Each landing you help repel or shield earns up to three standing immediately. The final dispatch totals the two awards. You keep the first award even if the second landing goes against you. Unused surplus and crates you buy back do not earn credit. You can also stay out of it.
+**Study the plan first.** Once in range, press **Q** or **E** once, or click the side you want to help. An early order tells you how to get closer. The fixed guns can come into reach before the moving boats. The harbour stays paused while you find the first target, study the guns and read the cost of joining. **Esc** returns to the paused map without committing. **Enter** or **Start battle** starts the action. The second landing has its own briefing.
+
+- **Defend the French.** Choose **Q** or click the boats. Hit a launch to break her oars, then hit her again to sink her. Each has a separate route and time to shore. If one slips through, dock at the west quay and sell two crates to stop the other half of the landing party.
+- **Support the English.** Choose **E** or click the French battery. Break each gun emplacement with two hits before the boat on that side lands. After the west fight the French remount their guns in the east.
+- **Supply the fort.** Press **Enter** at the quay. Sell ammunition at the market. The first sale asks you to confirm the French alliance. Press **V** again to confirm or **Esc** to leave. The west garrison keeps the first delivery of up to three crates, even if your guns do some of the work. After the first attack, come back to supply the east battery or sail southeast past the pier, then northeast to intercept the boats.
+
+Your first confirmed intervention or arms sale commits you for this siege. You lose up to six standing with the opposing nation once. Each landing you help repel or shield earns up to three standing immediately. The final dispatch totals the two awards. You keep the first award even if the second landing goes against you. In English service you earn one standing for opening a single beach if the landing party gets ashore. To win the final rescue you must silence both eastern batteries. England can take the fort without your help. Unused surplus and crates you buy back do not earn credit. You can also stay out of it.
+
+### Take the helm
+
+The harbour fight starts under sail. The campaign calendar waits. Hold **A** or **D** to turn. **W** and **S** step between furled, half and full sail. Gold fans show where the guns can reach. **Click** inside one to send a broadside along that bearing, or fire straight along the dots with **Q** on the port side and **E** on the starboard side. At full range the ball takes just over two seconds to reach its mark. Aim for the white ring ahead of the launch. The target outline turns green when a loaded battery can bear. Each working gun uses one round. The two sides load independently in 3.8 seconds.
+
+Watch the red ring. The gunners aim for where you’re heading. Circle back to bring the opposite guns to bear, or shorten sail so the shot falls ahead. A hit costs 23 hull and delays both gun crews. A clean dodge gets the guns ready as soon as the last ball lands. **P** pauses. Press **Esc** twice to withdraw. You keep damage, spent rounds and any targets destroyed. At 15% hull or less the crew pulls away. You get one fight per landing. You can still supply the French before the campaign deadline.
+
+Damage carries across the pier. If you’re still at the west quay, the crew quotes the shipyard’s repair price before you leave. Dock with **Enter**, open the shipyard with **S** and repair with **R**. The work costs gold and takes no campaign time.
+
+In the east the right boat rushes the beach while the other takes the long way around. A breach gives the fast boat a head start. Hit the escort to slow enemy fire, or risk passing under its guns. Sail south of the pier to cross between beaches.
+
+![Turning to bring the loaded guns around](evidence/siege-council/combat-3-turn.webp)
 
 The first defence takes three crates if you leave both boats afloat. A partial delivery buys a day per crate. Repelling the first attack buys four days and keeps the wall intact. A breach doubles the second defence from three crates to six. A merchant can bring two more crates if she reaches the quay. Watch the remaining shortfall change when she unloads. Both final routes pass beyond the west berth. Press **M** to plot a course to the water east of the pier, then **N** to sail. If the wall falls, the launches head for the far beach. Waiting at anchor leaves them out of reach. The west battery starts with a shot loaded. In the east the garrison needs two crates to sink one unprotected boat even if it cannot hold the fort. Silencing both guns saves the landing party. Compare the boats and wreckage during each pause.
 
-![The wall is breached. A powder ship approaches from the west while the English return from the east.](evidence/siege-council/7-breach.webp)
+![The west wall fell. The English approach from the east and the crew offers a course around the pier.](evidence/siege-council/watch-west.webp)
 
 ## The east battery’s powder
 
@@ -26,17 +42,23 @@ The merchant marks the garrison’s ammunition **Reserved**. Until the landing, 
 
 ## What the prototype proves
 
-The [scripted crossings](../../internal/game/assault_test.go) cover standing aside, intervening after the breach, silencing a stocked battery, supplying the fort through the market and reloading both results. A [desktop replay](../../internal/game/assault_capture_test.go) also clicked a visible boat. The dispatch now leaves the flag and wall visible. See the [council playthroughs](evidence/siege-council.md) for the changes between rounds.
+The [scripted crossings](../../internal/game/assault_test.go) cover both flags, recovery after two misses, uncontrolled fire, withdrawal, split defence, supply and saved results. The [desktop replay](../../internal/game/assault_capture_test.go) uses the same helm orders. See the [combat report](evidence/siege-council.md#combat-at-coral-gate) for the latest votes and evidence.
 
-![The capture notice reports the captain's part in the assault and the change in English standing.](evidence/siege-council/7-fall.webp)
+![The final dispatch reports the change of flag and the captain’s standing.](evidence/siege-council/combat-3-fall.webp)
 
-The two landings follow staged approaches. The guns on the ridge illustrate the bombardment and cannot damage your ship. A clear shot within three tiles always hits. This trial starts inside the blockade and does not generate wars, link two separate saves or simulate a roaming invasion fleet. The following sections describe the campaign we want to build toward.
+The two landings follow staged approaches. The close fight uses arcade steering and range on a fixed harbour chart. No wind calculation or crew casualties apply there. The voyage receives the outcome when the fight ends. This trial starts inside the blockade and does not generate wars, link two separate saves or simulate a roaming invasion fleet.
 
 ## Where the siege meets the career
 
 [Career blockades](evidence/wp-8-patrol.md) already put a real patrol on station. [Settlement terms](evidence/career-occupation.md#play-the-crossing) already let towns hold, surrender, negotiate or change hands again. Those ports still trade their stores freely. Coral Gate tests what happens on the beach.
 
-**Next trial.** On a single ammunition blockade, show the boats approaching during the existing final watch. Keep the port’s own deadline, shortages, terms and witnesses. Drawing the brig off station or negotiating access should turn the boats back. Only the settlement can change the flag. Stop if a captain sees two deadlines, earns twice for the same delivery, or sees an assault continue after the blockade lifts.
+**Approach trial.** Run `make play-approach` to start 18 tiles east of Sable Cove. Press Space and R. The crew warns you when your course takes you toward the buoys within 14 tiles of a port facing surrender. You can steer away or furl sails without accepting an order. At nine tiles a fast ship carrying the embargoed cargo gets more time to turn. Four tiles still marks the crossing. [Compare the two routes through the islands](evidence/siege-council.md#the-approach-to-a-besieged-port).
+
+**Playable in wide-sea careers.** Run `make play-settlement` and let the first count pass without unloading. The French launch their boats on 25 November. The English have four days to get three crates of ammunition ashore. Dock and visit the Port Office (**Enter**, **F**) to sell ammunition or negotiate joint inspections. You can also lure the brig away or stand by and watch the flag change.
+
+The boats advance during the final watch of an ammunition blockade. They turn back when the fort has the required stores. Buying the ammunition back can put the town in danger again. The blockade still owns the deadline, market, witnesses, standing and flag. The career boats show the current threat. Only Coral Gate has direct fire orders and two waves. [Compare the two trials](evidence/siege-council.md#follow-up-orders-at-the-helm).
+
+**Stop rule.** Stop if a captain sees two deadlines, earns twice for the same delivery, or sees an assault continue after the blockade lifts.
 
 ## What survives the crossing
 

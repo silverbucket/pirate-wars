@@ -38,7 +38,7 @@ var ViewType = world.ViewTypeMainMap
 
 type GameState struct {
 	siege                    portSiege
-	shoreBoom                bool
+	harbourFight             *harbourFight
 	blockade                 blockade
 	pilots                   pilotRecord
 	pilotCall                pilotCall
@@ -340,21 +340,14 @@ func (gs *GameState) processTick() {
 		return
 	}
 	boats := gs.siege.Assault.Side != "English"
-	watch := gs.assaultUnderway() && gs.assaultRange(boats) > 3
+	watch := gs.assaultUnderway() && gs.shotBlocked(boats) != ""
 	gs.worldTick()
-	now := gs.clock.CurrentTick()
-	if gs.assaultUnderway() && !gs.paused && (watch || gs.siege.Assault.Ready == now) && gs.shotBlocked(boats) == "" {
-		gs.slowDown()
-		switch {
-		case boats && now >= firstLanding && now+economy.TicksPerDay >= gs.siege.Deadline:
-			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: lastChance})
-		case !watch:
-			gs.setNotice("Guns ready, Captain!")
-		case boats:
-			gs.setNotice("The English boats are in range, Captain! Press Q to target them.")
-		default:
-			gs.setNotice("The French battery is in range, Captain! Press E to fire.")
+	if watch && gs.assaultUnderway() && !gs.paused && gs.shotBlocked(boats) == "" {
+		msg := boatsInRange
+		if gs.clock.CurrentTick() >= firstLanding {
+			msg = eastInRange
 		}
+		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg})
 	}
 	gs.checkBlockade()
 	gs.askOldShip()
@@ -489,7 +482,11 @@ func (gs *GameState) Update() error {
 		gs.advanceMonths(gs.months.remaining)
 		return nil
 	}
-	gs.handleInput()
+	if gs.atLanding() {
+		gs.readLanding()
+	} else {
+		gs.handleInput()
+	}
 	if gs.yearPreview != nil {
 		preview := gs.yearPreview.voyage
 		// Keep each month visible for at least ten updates in practice.
@@ -507,6 +504,9 @@ func (gs *GameState) Update() error {
 		return ebiten.Termination
 	}
 
+	if gs.atLanding() {
+		return nil
+	}
 	if !gs.settings.ReducedMotion && !gs.paused && ViewType == world.ViewTypeMainMap {
 		gs.rainFrame++
 	}
@@ -545,6 +545,10 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		return // The view just changed. Hold the last frame until Layout catches up.
 	}
 	screen.Fill(colorBgDeep)
+	if gs.atLanding() {
+		gs.drawHarbourFight(screen)
+		return
+	}
 
 	if draw := views[ViewType].draw; draw != nil {
 		draw(gs, screen)
@@ -587,6 +591,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.world.Draw(viewport, gs.ownAvatar(), gs.visibleNPCs(), focus, motion)
 	gs.drawLine(viewport)
 	gs.drawAssault(viewport, motion.Time)
+	gs.drawFinalWatch(viewport, motion.Time)
 	gs.drawLighthouses(viewport)
 	gs.drawDevelopedQuays(viewport)
 	gs.drawWreckSites(viewport)
@@ -594,7 +599,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	gs.drawBeachMark(viewport, image.Rectangle{})
 	gs.drawRain(viewport)
 
-	showHarbourBanner := !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
+	showHarbourBanner := !gs.fortPanelVisible() && !gs.assaultUnderway() && !gs.paused && ViewType == world.ViewTypeMainMap && gs.player.GetSail() == sailing.SailFurled && gs.activeNotice() == ""
 	var harbourPort *town.Town
 	if showHarbourBanner {
 		harbourPort = gs.adjacentDockTown()
@@ -617,9 +622,6 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawShipsChip(screen)
-			if gs.assaultUnderway() {
-				gs.drawAssaultOrders(viewport)
-			}
 			gs.drawOffshore(viewport)
 			gs.drawSightings(viewport)
 			gs.drawLineShips(viewport, pirateBoards)

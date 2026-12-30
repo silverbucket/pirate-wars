@@ -42,11 +42,11 @@ func (gs *GameState) restoreSiege(s portSiege) bool {
 	}
 	limit := 0
 	if s.Assault.Active {
-		if s.Assault.FirstCredit {
-			limit += reliefStanding / 2
+		if gs.clock.CurrentTick() >= firstLanding {
+			limit += s.landingAward(0)
 		}
-		if gs.clock.CurrentTick() >= s.Deadline && s.aided(1, s.Assessed) {
-			limit += reliefStanding / 2
+		if gs.clock.CurrentTick() >= s.Deadline {
+			limit += s.landingAward(1)
 		}
 	} else if s.helped() {
 		limit = reliefStanding
@@ -169,8 +169,8 @@ func (gs *GameState) settleSiege() {
 	}
 	s.Escort = ""
 	if s.Assault.Active {
-		if s.aided(1, s.Assessed) {
-			gs.commend(s.Assault.Side, reliefStanding/2)
+		if points := s.landingAward(1); points > 0 {
+			gs.commend(s.Assault.Side, points)
 		}
 	} else if s.helped() {
 		gs.commend(p.GetFlag(), reliefStanding)

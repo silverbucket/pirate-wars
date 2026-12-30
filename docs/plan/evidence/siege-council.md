@@ -1,6 +1,217 @@
 # Coral Gate siege council
 
-**Approved in Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+## Combat at Coral Gate
+
+**Both judges approved [Round 7](#combat-round-7).** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. **P** pauses to review the objective and controls.
+
+| Combat round | Astra | Opus | Decision |
+| --- | --- | --- | --- |
+| [1](#combat-round-1) | 3 | 2.5 | Replace automatic hits and harmless artillery. |
+| [2](#combat-round-2) | 7.5 | 7.5 | Reward dodging and leading shots. Correct the English outcome. |
+| [3](#combat-round-3) | 9 | 8.5 | Let the final hit play out, show repair costs and correct the lookout. |
+| [4](#combat-round-4) | 9.2 | 9 | Both approved. Playtest the English attack in the east by hand. |
+| [5](#combat-round-5) | 9.4 | 8.8 | Keep the paused plan and answer orders before the ship reaches the quay. |
+| [6](#combat-round-6) | 9.5 | 9.1 | Both approved the opening and the paused briefing. |
+| [7](#combat-round-7) | 9.5 | 9.1 | Both approved. Fixed the missing lookout reply after returning from Voyage or Crew. |
+
+### Combat round 1
+
+At `17cf410`, Astra traced a shot through the code and the captured trial. The order scored a hit before the ball flew. Opus replayed the trial by script. Repeating Q and sailing east once sank all four boats in 36 seconds. Repeating E knocked out all four guns in 28 seconds. Both earned six standing and took zero damage. Standing by cost the port.
+
+The next trial must show a moving shot that misses, an exposed ship taking lasting damage, a captain recovering, and a second landing that needs a different course. Compare those runs with repeated fire from the same start. These are scripted game captures. Human playtesting remains open.
+
+![Both targets in reach at the quay](siege-council/watch-decision.webp)
+![The first target sinks while the ship sits at anchor](siege-council/combat-1-hit.webp)
+![The west wall holds after two automatic hits](siege-council/watch-defence.webp)
+
+### Combat round 2
+
+**Astra · 7.5/10.** The sloop now has to move. Withdrawing on the English side still produced a victory with no contribution. One wreck appeared while the lookout claimed both boats landed. Warnings obscured gun reports. The initial scripted misses left ample time to recover before the first real shot.
+
+**Opus · 7.5/10.** Adaptive steering beat the fixed route. Aiming at the current position and ignoring incoming fire worked too well. In English service the hostile escort flew English colours. Hits need audible feedback, surviving wreckage and a clear consequence for the crew.
+
+In Round 2, choosing Q for France or E for England and repeating it started the fight immediately. A and D turned the sloop, W and S changed sail, and P paused. Clicking inside the gold arcs aimed the shot. Q and E fired along the dotted lines. A volley used three rounds on the trial sloop. After the west landing, J at the quay set a course around the pier.
+
+**The first pass.** The sloop wasted both opening broadsides. The ridge guns aimed ahead. Shortening sail left the shell in front of the bow. At half sail the captain broke a boat’s oars, turned north and brought the fresh starboard guns to bear. The boat sank. A second pass and an aimed shot finished the other one with the hull intact.
+
+![The captain chooses a side at the quay](siege-council/combat-2-decision.webp)
+![The sloop is already moving at the start of the fight](siege-council/combat-2-helm.webp)
+![Two early shots fall wide and both sides reload](siege-council/combat-2-miss.webp)
+![The shell is falling ahead of the bow](siege-council/combat-2-shell.webp)
+![The port guns fire at the first launch](siege-council/combat-2-shot.webp)
+![Turning north brings the fresh starboard battery around](siege-council/combat-2-turn.webp)
+![The second volley sinks the damaged launch](siege-council/combat-2-hit.webp)
+
+**The cost of standing still.** Furling and firing alternately from the opening position left the crew with 10% hull after five hits and zero targets stopped. A different captain who broke off after sinking one boat could still hold the wall by selling two crates. The campaign awards three standing for each successful intervention.
+
+![A stationary ship takes damage](siege-council/combat-2-exposed.webp)
+![One boat down and two crates needed ashore](siege-council/combat-2-mixed.webp)
+
+**The eastern landing and the other flag.** The right boat now arrives first. One hit on the escort slows the bombardment. The defending captain turned below the breakwater and finished on the left. Playing for England meant making both passes closer to the range limit, under fire from the fort.
+
+![The escort screens the right approach](siege-council/combat-2-escort.webp)
+![The sloop clears the pier under fire](siege-council/combat-2-pier.webp)
+![The French gun emplacement takes a hit](siege-council/combat-2-english.webp)
+![The French hold the port](siege-council/combat-2-win.webp)
+![The English take the port](siege-council/combat-2-fall.webp)
+
+**Timing experiment.** An ad hoc Go test replayed the fixed helm inputs in `sailLanding` with two deliberate opening misses. Each subsequent firing time varied independently by up to the stated amount at 60 updates per second. Counts are fights that stopped both targets out of 200 per cell. The helm followed the same course even after missing. These numbers measure sensitivity to timing. They cannot estimate a human player’s win rate.
+
+| Side and beach | Within 4 frames | Within 12 frames | Within 24 frames | Hull left on exact route |
+|---|---|---|---|---|
+| French west | 200 | 193 | 84 | 100% |
+| French east | 200 | 77 | 24 | 100% |
+| English west | 200 | 95 | 22 | 82% |
+| English east | 200 | 41 | 9 | 46% |
+
+The first range allowed three stationary eastern wins across 200 sampled berths. Shortening it from 335 to 282 chart pixels removed those wins. Even with instant rotation and aiming at the boats or guns from 200 positions, no stationary run stopped both targets on either side or wave. Straight sailing with repeated fire also failed. English timing is especially tight. The screenshots are scripted desktop captures, and human playtesting is still needed.
+
+### Combat round 3
+
+**Make the crossing shot count.** The white ring shows where the lookout expects a boat to be when the shot arrives. A full-range shot now takes just over two seconds. The green outline means the guns can bear. Turn and fire down the dotted line or click within the arc to choose the bearing. The shot can still fall short, go wide or hit the pier.
+
+![A moving target crosses the loaded arc](siege-council/combat-3-aim.webp)
+![The shot travels while the launch keeps rowing](siege-council/combat-3-shot.webp)
+![The gunner reports broken oars during a warning](siege-council/combat-3-turn.webp)
+![A clean dodge speeds the next broadside](siege-council/combat-3-dodge.webp)
+![The wreck and survivors stay in the water](siege-council/combat-3-hit.webp)
+
+**Recover from a real mistake.** The replay changes course every time the helmsman checks the mark. On the first attempt against the second target, the gunner deliberately shoots wide. The captain circles back and reacquires the target. Each cannon spends one round. Damage interrupts both crews and costs 23 hull. A dodge finishes the reload once the previous ball lands. The lookout's warning and the gunner's call have separate places. Gunfire, timber breaking, splashes and damage use the game's existing audio.
+
+![The first shot at the second boat misses](siege-council/combat-3-miss.webp)
+![The next pass cripples the boat](siege-council/combat-3-recover.webp)
+![The defenders hold both beaches](siege-council/combat-3-win.webp)
+
+**The captain’s job for England.** Open a safe beach for each launch. Both must get through under your cover in the final wave for personal victory. A single battery silenced earns one standing if the party gets ashore. Clearing both earns three. The town can still change hands if you do nothing. The French patrol’s position depends on when you arrive.
+
+![The order describes the rescue before the captain commits](siege-council/combat-3-rescue.webp)
+![A French patrol sails between the launches and the fort](siege-council/combat-3-guard.webp)
+![The battery is down while another shell falls](siege-council/combat-3-english-hit.webp)
+![A shell hit interrupts both gun crews](siege-council/combat-3-wounded.webp)
+![Covering one boat earns one standing](siege-council/combat-3-partial-rescue.webp)
+![England takes the town after the captain withdraws](siege-council/combat-3-failed-rescue.webp)
+![The captain protects all four boats](siege-council/combat-3-fall.webp)
+
+**Adaptive replays.** Each cell below represents 300 simulations starting at full hull. The simulated captain corrects course about every 0.4 seconds with seven degrees of aiming error. The evasive captain checks the projected path against the shell and tries alternative sail and rudder settings when exposed. The other captain only manoeuvres to bring the guns to bear. Each gets the same starting conditions. Success requires stopping both targets. Hull is the average remaining across wins and losses.
+
+| Fight | Ignore shells · success | Dodge · success | Ignore shells · hull | Dodge · hull |
+|---|---|---|---|---|
+| Defend west | 96.3% | 92.3% | 77.2% | 95.3% |
+| Defend east | 79.3% | 79.7% | 74.6% | 92.6% |
+| Attack west | 91.3% | 96.3% | 43.6% | 90.7% |
+| Attack east after a breach | 54.3% | 82.3% | 25.0% | 83.9% |
+
+Dodging saved hull on every route. The west defence sometimes rewarded pressing the attack. In a separate aiming comparison on the eastern defence, aiming at the boats’ current positions stopped both in 60.7% of runs. Leading them raised that to 84%. Anchored, straight-line and constant-turn fire stopped neither target. Simulations show tradeoffs. They cannot establish how the first five minutes feel to someone playing by hand.
+
+**Astra · 9/10.** Both sides recovered from a deliberate miss on the second target. Carrying damage between waves, an evasive pilot cleared both waves in 239 of 300 French runs and 225 English runs. Ignoring shells gave 217 French and just four English successes. Astra also caught a bad order. After shortening sail, the lookout predicted 83 pixels of clearance. The ship slowed to 69 pixels from impact, inside the 73-pixel blast. The hit forced withdrawal.
+
+**Opus · 8.5/10.** The last shot froze the whole bay for 55 frames. A damaged captain had no hint the yard could help before the second wave. In a separate comparison of 1,000 English runs per row, Opus measured the effect of taking the same ship east with and without repairs.
+
+| Pilot | Average hull after the west fight | East wins carrying damage | East wins at full hull |
+| --- | --- | --- | --- |
+| Ignores incoming fire | 44% | 2.5% | 47% |
+| Dodges shells | 91% | 81% | 82% |
+
+| Frozen at impact | Forced withdrawal |
+| --- | --- |
+| ![The last shot hangs over the wreck.](siege-council/combat-3-frozen.webp) | ![The crew reports damage without mentioning repairs.](siege-council/combat-3-break.webp) |
+
+### Combat round 4
+
+**The last shot.** Compare the frozen view above with these frames at impact, 0.30 seconds later and 1.25 seconds later. The sloop keeps sailing as the spray clears and the survivors bob among the wreckage. After the last hit, the crew stops taking orders. No late shot can change the outcome. The campaign resumes its watch after 1.5 seconds, paused for the captain.
+
+![The last shot hits the second launch.](siege-council/combat-4-finish.webp)
+![The burst spreads and the ship sails on.](siege-council/combat-4-burst.webp)
+![Only the wreckage and survivors remain behind the sloop.](siege-council/combat-4-wake.webp)
+![On the English side, the last battery burns.](siege-council/combat-4-battery.webp)
+
+**The lookout.** The forecast now follows the ship frame by frame through acceleration, braking and contact with the pier. In 10,000 seeded cases I held the indicated course and compared the forecast with the actual impact. Every forecast matched. I also stepped through 90 further frames in each case with an incoming shell and repeated fire orders. The result, ammunition and hull stayed fixed. Smoke now rises from a hit on our own deck.
+
+![The crew takes a hit while trying to fight at anchor.](siege-council/combat-4-exposed.webp)
+
+**The west quay.** After two hits, I broke off with 54% hull. The crew quoted five gold for repairs. I could dock at once or wait for the landing and make the call before sailing east. I tried both flags. The shipyard took five gold and restored the hull without advancing the clock. The following views come from scripted desktop play. The two bottom frames show the immediate repair on 3 March.
+
+| Back at the quay | Waiting until the wall falls |
+| --- | --- |
+| ![The crew quotes the shipwright’s price.](siege-council/combat-4-damage.webp) | ![The crew reminds us before we set off east.](siege-council/combat-4-price.webp) |
+| ![The yard offers to repair the ship for five gold.](siege-council/combat-4-yard.webp) | ![The sloop is at full hull with 45 gold left.](siege-council/combat-4-repaired.webp) |
+
+**Astra · 9.2/10.** Under both flags Astra forced a withdrawal at 8% hull, spent ten gold at the yard and recovered after a deliberate miss to earn three standing in the east. Across six keyboard steering intervals, all six cleared each French fight and the English west. Two cleared the English east with damage carried forward and four after repairs.
+
+**Opus · 9/10.** In 3,000 simulated endings, repeated fire and steering orders after the deciding hit never changed ammunition, hull or hits. Following the lookout’s advice to hold course avoided all 27,093 incoming shells tested. Constant turning with aimed fire never cleared both targets. The average evasive pilot won 81% of eastern English fights carrying damage and 82.2% repaired. An equally responsive pilot who ignored incoming fire won 2.5% carrying damage and 47.1% repaired.
+
+**Next human playtest.** Both judges reviewed screenshots and scripted play. Neither played by hand or listened to the audio. Try the English eastern landing with the mouse, then with Q and E. Can you reach the right battery in time, recognise a passing chance to silence the escort and recover after a miss? If the right boat consistently outruns new players, try giving it a longer crossing. Keep the current timing until we see how players fare. Other polish to watch for includes the premature report that both boats got past us after withdrawal, zero counts on the closing panel and whether the crew explains aimed fire and the escort’s effect on incoming fire clearly enough.
+
+### Combat round 5
+
+The captain reported that pressing Q twice failed and that reading the instructions cost precious seconds under fire. The old trial used the confirmation message to recognise the second order. Now either side opens a paused view of the harbour in one press. Only **Enter** or **Start battle** starts a fight. Press **Esc** or click **Back** to return to the same watch. The first target, position of the pier, firing arcs and enemy colours are visible before the clocks run.
+
+| Before | After |
+| --- | --- |
+| ![The old plan asked for another press of the same key.](siege-council/combat-3-rescue.webp) | ![The English plan shows the French batteries before the attack begins.](siege-council/combat-5-rescue.webp) |
+| ![The sloop was already moving while the crew explained the controls.](siege-council/combat-2-helm.webp) | ![The first boat and the aiming mark are visible during the French briefing.](siege-council/combat-5-confirm.webp) |
+
+| At the quay | Under way |
+| --- | --- |
+| ![Choose which plan to study at the quay.](siege-council/combat-5-decision.webp) | ![The plans clear as battle starts.](siege-council/combat-5-helm.webp) |
+| ![The French plan for the eastern shore shows the right boat arriving first.](siege-council/combat-5-plan-east.webp) | ![Cover the English after the breach with a French escort on patrol.](siege-council/combat-5-plan-cover.webp) |
+
+**Keyboard replay.** A temporary test supplied key events to the desktop game loop with simulated focus. Two distinct Q presses worked on the old build in this replay, so the exact keyboard failure remains unconfirmed. On the revised build the first Q opened the chart, the second left it paused, and the sloop stayed at its starting point with all 216 rounds. I backed out, inspected the other side, then returned to the French plan. Enter started sailing. The next Q spent three rounds and P paused the fight. Separate campaign tests exercise the clickable controls, backing out, stray input and both waves under either flag.
+
+**Astra · 9.4/10.** Repeated Q, double clicks, Space and clicking a firing arc left the preview frozen. Cancelling preserved the captain’s standing. After starting, a shot spent three rounds and withdrawal applied the six-point standing loss once. Astra asked for clearer keyboard aiming instructions.
+
+**Opus · 8.8/10.** Our first replay only tried Q at the quay. Opus tried it before sailing and saw no response. The opening speech hid the range report. Opus also measured how much it costs to spend ten seconds reading once the fight begins. In 300 scripted trials per condition, the mouse pilot covered both eastern English boats in 93% of runs when ready at the start and 8% after the delay. The pilot started with full hull and no breach. These are simulated outcomes, not human win rates.
+
+### Combat round 6
+
+**From the opening frame.** I reproduced the silent Q at 3.6 tiles and the silent E at 3.5 tiles. The ship needs to get within three tiles. The crew now names the distant target and tells you to press Space to sail. The reply stays on screen while the game is paused. Once under way, the lookout tells you when to try the order again. You can approach without committing to a side.
+
+| Before | After |
+| --- | --- |
+| ![Pressing Q twice left the opening speech unchanged.](siege-council/combat-5-early.webp) | ![The lookout explains how to reach the boats.](siege-council/combat-6-early.webp) |
+| ![Pressing E before sailing names the French guns.](siege-council/combat-6-early-guns.webp) | ![When sailing, Q tells us to wait for the lookout.](siege-council/combat-6-approach.webp) |
+
+**At the guns.** The green ring shows when you can aim with a click. For keyboard fire, line up the dots with the white lead mark or the gun. P recalls the objective, aiming instructions, sail controls and how to dodge. Returning focus to the game during the final burst lets the animation finish.
+
+| Defend the French | Cover the English |
+| --- | --- |
+| ![The captain can line up the dots with the white mark.](siege-council/combat-6-confirm.webp) | ![Line up the dots with the French battery.](siege-council/combat-6-rescue.webp) |
+
+![The paused fight recalls the objective and controls.](siege-council/combat-6-pause.webp)
+
+**Astra · 9.5/10.** Repeated keys and double clicks left the plan frozen with 216 rounds. Back preserved standing. A shot spent three rounds and withdrawal applied the six-point loss once. Returning after a loss of window focus let the final burst play out. Cancelling an English preview while sailing could leave the earlier French order on screen briefly.
+
+**Opus · 9.1/10.** The opening answered both orders. The guns came within reach at tick 4 and the lookout called at tick 16. In 300 scripted fights per condition, the pilot lined up the dots before firing with the keyboard. In the eastern English attack, 70% of keyboard runs covered both boats, compared with 74% using the mouse. These pilots started with a full hull. Neither judge tested the game by hand. The next playtest should check whether a person can recover after missing the first eastern gun.
+
+### Combat round 7
+
+**Astra · 9.5/10.** On `5ba1c62b`, a second press of Q left the battle clock at zero and all 216 rounds aboard. Enter started combat. The first shot spent three rounds. In scripted runs with deliberate misses, both sides reached the second landing and earned six standing. The French run finished with 77% hull and the English run with 54%.
+
+**Opus · 9.1/10.** Opus checked the pause card throughout four scripted fights on the same build. It stayed clear of the sloop, live targets and incoming shells in every frame. Opus also found a case where leaving Voyage or Crew lost the lookout’s reply.
+
+The crew’s advice now depends on what you can do at that moment. Furling the sails clears the previous sailing instruction. Backing out of an early preview keeps the course paused and tells you how to resume. When you need the other side of the harbour, the lookout names the order to sail east. The pause card moves aside if it would cover your sloop.
+
+| Before | After |
+| --- | --- |
+| ![The range alone gave no course to the eastern landing.](siege-council/combat-6-wave2.webp) | ![Press J to round the pier, then Q to preview the defence.](siege-council/combat-7-wave2.webp) |
+| ![The lookout still told us to press Space after furling.](siege-council/combat-6-furl.webp) | ![The crew explains how to set a course or raise sail.](siege-council/combat-7-furl.webp) |
+| ![The pause card covered the sloop under fire.](siege-council/combat-6-pausecover.webp) | ![The ship and incoming shell stay visible together.](siege-council/combat-7-pausecover.webp) |
+
+**Replay.** I repeated both orders before sailing, after taking the helm, at the west quay and on the way east. I tested opening the English plan while the boats were still out of range and cancelling it. I also replayed a French victory in the west and checked the next order after the landing. The six desktop captures above use the same situations before and after the changes. Combat timing and damage stayed the same.
+
+**Follow-up after the vote.** Press Q before sailing, wait four seconds, open Voyage with V, then press Esc. The card used to come back empty. At the second landing it could show the fate of the west wall under the wrong heading. Opus tested a fix that preserves the reply while paused. I applied it and repeated the sequence with Voyage and Crew at both landings. The lookout now gives the correct order even after the usual banner timer runs out.
+
+| Returning from Voyage before the fix | Returning from Voyage after the fix |
+| --- | --- |
+| ![The card lost the lookout’s instructions.](siege-council/combat-7-voyage-before.webp) | ![The lookout explains how to sail in and when to press Q.](siege-council/combat-7-voyage-after.webp) |
+
+**Next playtest.** Try the eastern English attack by hand after missing the first gun. The scripted runs show that recovery is possible. They cannot tell us how that feels to a new player. Both judges also suggested making the Space prompt clearer when pausing halfway around the pier.
+
+## Earlier reviews
+
+[Approach to Sable Cove](#the-approach-to-a-besieged-port) · [Orders at the helm](#follow-up-orders-at-the-helm)
+
+**Earlier strategic review, Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -369,7 +580,7 @@ In the repeat crossing the captain still had 50 gold after trying the same order
 
 ### Look for the relief ship
 
-Run `make play-campaign`. Press **Space** and watch the boats. When they come within range, press **Q** twice to commit to France and fire. Fire again when the crew reloads. After the west wall holds, watch the eastern guns while the merchant is still sailing. Wait until she docks.
+Run `make play-campaign`. Press **Space** and watch the boats. When they come within range, press **Q** to review the French plan and **Enter** to fight. Sink the two boats. After the west wall holds, watch the eastern guns while the merchant is still sailing. Wait until she docks.
 
 ![The guns are waiting for powder. The merchant is carrying two crates.](siege-council/stores-silent.webp)
 
@@ -377,7 +588,7 @@ Run `make play-campaign`. Press **Space** and watch the boats. When they come wi
 
 ### Cover the English landing
 
-For a fresh run, sail to the quay with **N**. Silence the west battery with **E**, confirming the first shot and letting the crew reload. Follow the lookout’s course around the pier. Compare hitting just one eastern gun with silencing both.
+For a fresh run, sail to the quay with **Space**. Choose **E** and **Enter** to cover the English landing. Silence the west batteries. Follow the lookout’s course around the pier. Compare silencing just one eastern battery with silencing both.
 
 ![Both English boats are on the beach. The crew gives directions around the pier.](siege-council/stores-shift.webp)
 
@@ -386,3 +597,150 @@ For a fresh run, sail to the quay with **N**. Silence the west battery with **E*
 ### Still open
 
 The market route is safer and pays more than firing broadsides. Test that trade-off on an active blockade before changing pay or standing. Ordinary career settlements retain their own supply rules.
+
+## Follow-up · Orders at the helm
+
+**30 December 2026.** The captain reported that the ship turned in place while the battle went on. The starting save had furled sails and no course. Space started the clock. The top banner said the captain could sail, even though no one had raised canvas.
+
+### Coral Gate
+
+Run `make play-campaign`. The captain now starts with full sails, facing the French quay. Click **Sail to the fort** or press **Space**. Follow the sloop with the blue ring. It sailed two tiles north in the desktop replay. The helmsman furled the sails on arrival. The lookout paused the action when the English boats came within three tiles. Neither side had earned our allegiance.
+
+| Before | After |
+| --- | --- |
+| ![Furled sails and a banner telling us to press Space to sail.](siege-council/watch-before.webp) | ![The crew explains both sides and offers to sail to the fort.](siege-council/watch-opening.webp) |
+| ![The sloop is under way toward the west wall.](siege-council/watch-sailing.webp) | ![Both boats are visible when the lookout calls for orders.](siege-council/watch-decision.webp) |
+
+At the first pause, **Q** targets the boats and **E** targets the French guns. Repeat the order to commit. **Space** cancels the proposed shot and resumes time. The first replay covered a boat with the panel, so the orders now sit opposite the wave. The report uses the same frame and controls as the blockade.
+
+| Take a side with a shot | Take a side with a delivery |
+| --- | --- |
+| ![The gunner names the standing cost before firing.](siege-council/watch-confirm.webp) | ![The fort has enough for this attack after a sale of three crates.](siege-council/watch-decision-supply.webp) |
+
+The first landing changes the next attack. After holding the wall, the French have twelve days and need three crates. After an unopposed breach they have eight days and need six. Choose **Sail east (J)** at the west quay to round the pier. The helmsman uses the ordinary wind and traffic rules. Steering or trimming sail takes back the helm.
+
+| Let the English ashore | Stop both boats |
+| --- | --- |
+| ![The wall is breached. The boats are now to the east.](siege-council/watch-west.webp) | ![The crew explains the four extra days and French standing.](siege-council/watch-defence.webp) |
+
+![After rounding the pier the captain covers the English with a shot at the eastern battery.](siege-council/watch-english.webp)
+
+### Sable Cove
+
+Run `make play-settlement`. Wait through the first count. The French attack an English port here. The fort still needs three crates. The final four days of an ammunition blockade now show the threat on the water. The landing uses the existing settlement deadline. It creates no extra cargo, damage, service credit or standing.
+
+| Before | After |
+| --- | --- |
+| ![The previous count reported a date above an empty stretch of water.](siege-council/watch-prior.webp) | ![The crew calls out the French boats, shortage and time remaining.](siege-council/watch-boats.webp) |
+
+| Leave the ammunition aboard | Sell it ashore |
+| --- | --- |
+| ![French boats close with the burning fort.](siege-council/watch-close.webp) | ![The garrison drives the boats back to the buoys.](siege-council/watch-armed.webp) |
+| ![The French flag flies over the breach and the crew accounts for our cargo.](siege-council/watch-fall.webp) | ![The garrison holds and credits the delivery.](siege-council/watch-held.webp) |
+
+![Joint inspections keep the English flag over the quay. The French brig heads home.](siege-council/watch-treaty.webp)
+
+**Verification.** Scripted keyboard and pointer play covered 38 campaign frames and 32 settlement frames. Save and reload kept the same deadline. A separate check moved the brig off station and confirmed that the boats disappeared. The test did not sail a full decoy chase. These follow-ups have no new council scores.
+
+**Next question.** Does firing feel worth the risk compared with selling supplies? The landing in an ordinary career responds to the blockade, trade and negotiations. Direct attacks on the boats and guns are still exclusive to the two-wave Coral Gate trial.
+
+## The approach to a besieged port
+
+**Approved in Round 4.** Both judges recommend the first report at 14 tiles. At nine the crew warns about the search and gives a loaded ship more time to steer. Crossing the buoys at four still risks interception. Run `make play-approach`, then press **Space** and **R**.
+
+| Judge | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 8/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 | 6.5/10 | 7.5/10 | 8.5/10 | 9/10 |
+
+### Round 1
+
+| Judge | Design vote | Main objection |
+| --- | --- | --- |
+| Astra | 8/10 | A warning helps only if the helmsman has time to act on it. Keep the chase inside the existing rules. |
+| Opus | 6.5/10 | The port is off screen at 14 tiles. A fast course can skip the warning. An empty hold makes the suggested decoy impossible. |
+
+Both judges reviewed the proposal against the code. Neither played it. Nine tiles limits a chase. An inward crossing of the four-tile buoy line with the embargoed cargo starts one. A brig that leaves its station can break the surrender count, so sending it out at nine would let a passing ship lift a siege.
+
+**Next trial.** Approach from outside 14 under accelerated sail. Check what the crew can know, whether you have time to steer, and whether turning away leaves the siege intact. Compare a loaded run with an empty hold.
+
+### Round 2 · Two routes to Sable Cove
+
+Run `make play-approach`. Press **Space**, then **R**. You start 18 tiles east of an English port carrying three crates of ammunition. The French have demanded its surrender. Stay on the plotted course to pass south of the island, or take the helm with **A** or **D**. **3** furls the sails. Time still passes while you wait.
+
+| Before | Round 2 |
+| --- | --- |
+| ![At 14 tiles, only the bearing gives the port away. Time is running at 64 times normal.](siege-council/look-before-far.webp) | ![The watch explains the deadline, shortage and risk. The ship is still moving.](siege-council/look-2-far.webp) |
+| ![The fast course skips from 11 tiles to eight in a single update.](siege-council/look-before-near.webp) | ![At nine tiles the crew checks the hold. The red buoys come into view.](siege-council/look-2-near.webp) |
+
+The report follows a course that will cross the buoy line. It uses public surrender terms, so a captain can learn what the fort needs without seeing a ship through land. It does not announce a sighting, add a log entry or demand acknowledgement. The fivefold slowdown starts only on a fast, loaded approach near the buoys. A slow ship gets less slowdown. Existing close encounters and merchant rescues still have their own rules.
+
+| Take the southern passage | Approach from the north |
+| --- | --- |
+| ![The island hides the guard when we cross.](siege-council/look-2-buoys.webp) | ![Crossing in plain sight brings the French brig about.](siege-council/look-2-north.webp) |
+
+![We reached the quay with all three crates. They still need to go ashore.](siege-council/look-2-arrived.webp)
+
+| Without ammunition | Stop short |
+| --- | --- |
+| ![The crew suggests asking about terms at the Port Office.](siege-council/look-2-empty.webp) | ![Clicking Furl at eight tiles stops the ship and returns the helm.](siege-council/look-2-furl.webp) |
+
+**Scripted play.** At 60 updates per second with a fresh following wind, the old 64× course took four updates from the first frame at 14 tiles to the buoys. The new southern course took 720 updates (12 seconds). It reached the quay on the same game tick, 2118. The northern course first paused at the four-tile crossing, where the guard turned. An early build missed the warning for the northern course until six tiles. Looking ahead across waypoint turns fixed it. The regression test sails both approaches.
+
+I also tried 8×, manual steering, a headwind, a passing course and reloading at eight tiles. Holding the helm to turn away left the French on station and the original countdown running. The pass-by skipped the approach panel. The separate scheduled landing news still reached the captain who had marked the town. These are scripted observations, not a human timing study. No change to patrol movement, surrender rules, gun range or the Coral Gate opening.
+
+**Round 2 votes.** Astra gave 9/10. Opus gave 7.5/10. Both caught the report disappearing when the captain took the helm. Opus timed the first leg at just two seconds and flagged the suggestion to fetch more ammunition. The voyage could take longer than the town had left.
+
+### Round 3 · Time to take the helm
+
+The crew now names the nation demanding surrender and checks what you carry before you choose a route. Taking the helm leaves the order buttons in place while the crossing is still ahead. A ship without enough cargo can ask about terms ashore. The crew makes no promise that a resupply voyage can beat the deadline.
+
+| At 14 tiles | At nine tiles |
+| --- | --- |
+| ![The French demand surrender. Our three crates are enough.](siege-council/look-3-far.webp) | ![The crew warns about a search before we reach the red buoys.](siege-council/look-3-near.webp) |
+
+| Press A to turn | Click Furl to stop |
+| --- | --- |
+| ![Blue arrows show the new heading and the order buttons stay visible.](siege-council/look-3-turn.webp) | ![Stopped at eight tiles with five days left and the crew report still visible.](siege-council/look-3-furl.webp) |
+
+| One crate aboard | Empty hold |
+| --- | --- |
+| ![The crew warns that one crate falls short and the ship risks a search.](siege-council/look-3-partial.webp) | ![We can pass and ask the Port Office about terms.](siege-council/look-3-empty.webp) |
+
+![On the northern route the crew tells the captain to avoid the moving red search area.](siege-council/look-3-north.webp)
+
+**Timing.** These are real-time seconds at 60 updates per second on the same southern course, starting at 64×. The crew keeps the time and cargo figures current throughout. The ship still reaches the quay on game tick 2118.
+
+| Run | 14 to 9 tiles | 9 to 4 tiles | Total to the buoys |
+| --- | ---: | ---: | ---: |
+| Round 2 with three crates | 2.0 | 10.0 | 12.0 |
+| Round 3 with three crates | 6.0 | 10.0 | 16.0 |
+| Round 3 with one crate | 6.0 | 10.0 | 16.0 |
+| Round 3 with no cargo | 6.0 | 6.0 | 12.0 |
+
+The game adjusts the pace with ship speed. The northern course reached the guard in 16.5 seconds. The southern passage still let us cross out of sight. I also checked a stocked fort with an empty hold, a turn away, a headwind, manual control, 8× and a reload. The town kept its original deadline. Once a turn takes us off the crossing, the approach report clears and normal sailing resumes.
+
+**Round 3 votes.** Astra gave 9/10. Opus gave 8.5/10. Opus independently reproduced the timing and found that tapping **D** toward the island dismissed the report. The merchant in view was easy to mistake for the guard. Astra wanted the crew to name what a search could cost us and give the date of the next count.
+
+### Round 4 · Steering past the island
+
+| Round 3 after pressing D | Round 4 after pressing D |
+| --- | --- |
+| ![A turn toward the island dismissed the report and restored full speed.](siege-council/look-3-right.webp) | ![The lookout keeps the orders in view while the new heading points toward the island.](siege-council/look-4-right.webp) |
+
+The lookout used to stop looking ahead at the first patch of land. Steering toward a nearby island on the approach now keeps the orders in place. Holding the turn until the ship heads away releases the slowdown. The crew also says when the brig is out of sight, so the merchant ahead is less likely to be mistaken for the guard.
+
+| Off the coast | At the red buoys |
+| --- | --- |
+| ![The report names the French demand without claiming the distant sail is the brig.](siege-council/look-4-far.webp) | ![The garrison needs the ammunition that the patrol can seize.](siege-council/look-4-near.webp) |
+| ![A turn to port keeps the orders visible.](siege-council/look-4-turn.webp) | ![The crew warns that the patrol can seize our only crate.](siege-council/look-4-partial.webp) |
+
+![With an empty hold and a supplied fort the report gives the date of the count.](siege-council/look-4-stocked.webp)
+
+**Replay.** The added right turn failed on the Round 3 build before the fix. On the revised build I tapped **A** and **D** separately at 14, 12, 9, 7 and 6 tiles, then held the turn. The report and the slower pace held at the instant of all ten taps. Each sustained turn cleared the report once without flicker. The brig stayed on station and the deadline held. The scripted southern run still gave six seconds to read and ten to steer. The northern crossing still drew the brig at four tiles. The permanent test includes the right turn and **N** to resume the southern course.
+
+**Round 4 votes.** Astra and Opus each gave 9/10. Opus independently reproduced the timing and retreat in scripted play. Astra checked the code and captures. Both recommended clarifying what happens to a partial load. The final wording explains that a brig can seize the ammunition. A captain can still escape during the search.
+
+![One crate aboard on the northern approach. The guard is in view and the crew points out the red square.](siege-council/look-4-sighted.webp)
+
+**Limits.** On a steady course, an approaching ship or hull damage on shoals can replace the report and its buttons for 2.5 seconds. The slower pace holds. The crew can identify the nation demanding surrender from the public terms, but the merchant ahead has no nameplate at long range. The timing comes from scripted replays. A first-time player still needs to judge how it feels.
