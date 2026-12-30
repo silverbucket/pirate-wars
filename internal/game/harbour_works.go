@@ -191,6 +191,12 @@ func (gs *GameState) workRequest(p *town.Town) overlayRow {
 	if gs.workSite == shipyardSite && site.state == town.Idle {
 		r.subtext = "A season of trade both ways will reopen the shipyard."
 	}
+	if !buy && gs.siegeDelivery(p.Market(), i.Demand) {
+		request := gs.magazineRequest(p)
+		r.detail, r.buttons = request.subtext, request.buttons
+		r.badge = "Only ammunition left after the fighting counts on market day."
+		return r
+	}
 	review := monthStart(gs.month() + town.SeasonMonths - h.Months).DayMonth()
 	monthEnd := monthStart(gs.month() + 1).DayMonth()
 	switch {

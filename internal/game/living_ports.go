@@ -65,6 +65,9 @@ func (gs *GameState) tradeReport(p *town.Town, seen town.Facilities) string {
 }
 
 func (gs *GameState) quayRow(p *town.Town) overlayRow {
+	if gs.siegeDelivery(p.Market(), economy.GoodPowder) {
+		return gs.magazineRequest(p)
+	}
 	h, i := p.Harbour, p.Industry()
 	r := overlayRow{kind: rowSection, text: "The merchant"}
 	next := monthStart(gs.month() + 1).DayMonth()

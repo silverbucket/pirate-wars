@@ -373,7 +373,8 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 				out = append(out, auxHitTarget{rect: r, action: func() { gs.fireOnShore(boats) }})
 			}
 		}
-	} else if ViewType == world.ViewTypeMainMap && gs.offshorePort() != nil {
+	}
+	if ViewType == world.ViewTypeMainMap && gs.offshorePort() != nil {
 		out = append(out, auxHitTarget{rect: offshorePanel(), action: func() { gs.openOffshore() }})
 	}
 	if ViewType == world.ViewTypeMainMap && len(gs.prizes) > 0 {

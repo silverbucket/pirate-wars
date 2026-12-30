@@ -131,18 +131,9 @@ func (gs *GameState) quoteSell(market *economy.TownMarket, good economy.Good, qt
 	if have <= 0 {
 		return 0, 0, fmt.Sprintf("You have no %s aboard.", good)
 	}
-	want := gs.sellUnitsFor(good, qty)
-	if gs.siegeDelivery(market, good) && gs.siege.Assault.Side == "English" {
-		return 0, 0, "You’re fighting for the English. The French refuse your ammunition."
-	}
-	if gs.siegeDelivery(market, good) && gs.clock.CurrentTick() < firstLanding {
-		want = min(want, gs.siege.Assault.needed(0)-market.Stock(good))
-		if want <= 0 {
-			return 0, 0, "The west wall has enough. Return after the first landing."
-		}
-	}
+	want, why := gs.deliveryLimit(market, good, gs.sellUnitsFor(good, qty))
 	if want <= 0 {
-		return 0, 0, ""
+		return 0, 0, why
 	}
 	simMarket := *market
 	simCargo := gs.hold.Cargo
@@ -156,6 +147,22 @@ func (gs *GameState) quoteSell(market *economy.TownMarket, good economy.Good, qt
 
 func (gs *GameState) siegeDelivery(market *economy.TownMarket, good economy.Good) bool {
 	return good == economy.GoodAmmunition && gs.assaultUnderway() && market == gs.towns.GetByID(gs.siege.Port).Market()
+}
+
+// The same magazine takes deliveries from the counter and from boats.
+func (gs *GameState) deliveryLimit(market *economy.TownMarket, good economy.Good, want int) (int, string) {
+	if gs.siegeDelivery(market, good) {
+		if gs.siege.Assault.Side == "English" {
+			return 0, "You’re fighting for the English. The French refuse your ammunition."
+		}
+		if gs.clock.CurrentTick() < firstLanding {
+			want = min(want, gs.siege.Assault.needed(0)-market.Stock(good))
+			if want <= 0 {
+				return 0, "The west wall has enough. Return after the first landing."
+			}
+		}
+	}
+	return want, ""
 }
 
 func (gs *GameState) buyGoodAtDock(good economy.Good) {
@@ -224,10 +231,6 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 			hot := stolen - gs.hold.Cargo.Stolen(good)
 			gs.siege.Run.Resold += hot
 			lawful -= hot
-		}
-		if commit {
-			gs.siege.Assault.Side = "French"
-			gs.changeStanding("English", -reliefStanding)
 		}
 		gs.siegeTrade(gs.dockTown.GetID(), good, lawful)
 		gs.lineSale(good, sold)

@@ -43,6 +43,44 @@ func (gs *GameState) shipment(p *town.Town, buy bool, units int) overlayAction {
 	return overlayAction{style: btnPrimary, label: fmt.Sprintf("Sell %d %s for %d gold (F)", n, i.Demand, net), do: func() { gs.sellLot(i.Demand, n) }}
 }
 
+// Review a military shipment at the counter. Repeating the harbour
+// shortcut must never accept an oath on the captain’s behalf.
+func (gs *GameState) magazineRequest(p *town.Town) overlayRow {
+	now := gs.clock.CurrentTick()
+	wave := gs.siege.Assault.wave(now)
+	wall := [2]string{"west", "east"}[wave]
+	need := gs.siege.Assault.needed(wave) - p.Market().Stock(economy.GoodPowder)
+	r := overlayRow{kind: rowSection, text: "The " + wall + " battery"}
+	switch {
+	case gs.siege.Assault.Side == "English":
+		r.subtext = "You fight for the English. The French gunners refuse your ammunition."
+	case need <= 0:
+		r.subtext = "We have enough ammunition to hold this wall."
+		if wave == 0 {
+			r.subtext += " Keep the rest aboard for the east battery."
+		}
+	default:
+		r.subtext = fmt.Sprintf("We need %s of ammunition before dawn on %s to stop the landing.", crates(need), dueDate(gs.siege.landingDue(now)))
+		n, _, why := gs.quoteSell(p.Market(), economy.GoodPowder, need)
+		if n == 0 {
+			r.detail = why
+		} else if gs.dockPage == dockPageMerchant && gs.merchantSel == int(economy.GoodPowder) && gs.tradeBatchSize() == n {
+			if gs.confirmDelivery == n {
+				r.detail = "Confirm below to stand with the French, or press Esc to leave."
+			} else {
+				r.detail = "The merchant has priced your shipment below."
+			}
+		} else if gs.confirmDelivery != n {
+			r.buttons = []overlayAction{{style: btnPrimary, label: "Review " + crates(n) + " (F)", do: func() {
+				gs.openDockPage(dockPageMerchant)
+				gs.chooseGoods(int(economy.GoodPowder))
+				gs.merchantQty = n
+			}}}
+		}
+	}
+	return r
+}
+
 func (gs *GameState) fillRequest() {
 	if ViewType != world.ViewTypeDock || gs.dockTown == nil {
 		return

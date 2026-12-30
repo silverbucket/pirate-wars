@@ -471,3 +471,51 @@ func TestHarbourPrizeNeedsChannel(t *testing.T) {
 		}
 	}
 }
+
+func TestShoreBoatPledge(t *testing.T) {
+	for _, late := range []bool{false, true} {
+		g := harbourStart(t, false)
+		p := g.offshorePort()
+		g.siege = portSiege{Port: p.GetID(), Deadline: lastLanding, Assault: shoreAssault{Active: true}}
+		p.Market().SetStock(economy.GoodPowder, 0, g.economyCfg)
+		standing := g.standing("English").Score
+		press(g, "Enter", "Enter")
+		if g.orderBoat.Units != 3 || g.boatAway() || g.siege.Assault.Side != "" || !strings.Contains(g.shoreNews(), "English standing") {
+			t.Fatal("missing confirmation for the west battery", g.orderBoat)
+		}
+		press(g, "Left", "Enter")
+		if g.boatAway() {
+			t.Fatal("the previous confirmation covered a different load")
+		}
+		press(g, "Enter")
+		if !g.boatAway() || g.siege.Assault.Side != "" {
+			t.Fatal("the pledge must wait for landfall")
+		}
+		if late {
+			p.Market().AddStock(economy.GoodPowder, 3)
+		}
+		for i := 0; i < 120 && g.boatAway(); i++ {
+			outbound, before := !g.crossing.Returning, g.imports[p.GetID()]
+			sailTick(g)
+			if outbound && g.crossing.Returning {
+				want := 2
+				if late {
+					want = 0
+				}
+				if delta := g.imports[p.GetID()] - before; delta != want {
+					t.Fatalf("landed %d imports, want %d", delta, want)
+				}
+			}
+		}
+		if g.boatAway() {
+			t.Fatal("the boat did not return")
+		}
+		if late {
+			if g.siege.Assault.Side != "" || g.standing("English").Score != standing || g.hold.Cargo.Amount(economy.GoodPowder) != 10 {
+				t.Fatal("a full magazine should send the cargo back without penalty")
+			}
+		} else if g.siege.Assault.Side != "French" || g.standing("English").Score != standing-reliefStanding || g.siege.Supplied != 2 {
+			t.Fatal("the fort must count both crates and the pledge once", g.siege, standing, g.standing("English").Score)
+		}
+	}
+}

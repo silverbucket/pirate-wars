@@ -614,9 +614,8 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 			gs.drawShipsChip(screen)
 			if gs.assaultUnderway() {
 				gs.drawAssaultOrders(viewport)
-			} else {
-				gs.drawOffshore(viewport)
 			}
+			gs.drawOffshore(viewport)
 			gs.drawSightings(viewport)
 			gs.drawLineShips(viewport, pirateBoards)
 		}

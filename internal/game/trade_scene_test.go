@@ -193,3 +193,23 @@ func TestTradeScenesAllCargo(t *testing.T) {
 		}
 	}
 }
+
+func TestShoreMagazineRequest(t *testing.T) {
+	g := shoreTrial(t)
+	press(g, "N")
+	untilLanding(t, g, 30)
+	press(g, "Enter", "M", "I", "F", "F")
+	p := g.dockTown
+	request := g.quayRow(p)
+	if g.dockPage != dockPageMerchant || g.merchantSel != int(economy.GoodPowder) || g.merchantQty != 3 || !strings.Contains(request.subtext, "3 crates") || len(request.buttons) != 0 {
+		t.Fatal("the harbourmaster should show the west battery's actual order", request)
+	}
+	press(g, "V", "F")
+	if g.siege.Assault.Side != "" || g.confirmDelivery != 3 || g.siege.Supplied != 0 {
+		t.Fatal("the shortcut accepted or changed a pending pledge")
+	}
+	press(g, "V", "F")
+	if g.siege.Assault.Side != "French" || g.siege.Supplied != 3 || g.imports[p.GetID()] != 3 || len(g.quayRow(p).buttons) != 0 {
+		t.Fatal("the west magazine should close after three crates", g.siege)
+	}
+}

@@ -25,14 +25,15 @@ type shoreRun struct {
 }
 
 type boatOrder struct {
-	Route []common.Coordinates // The sea is paused while orders are given.
-	Haven string               // A reachable deepwater quay if no boat can go ashore.
-	Boat  string
-	Good  economy.Good
-	Units int
-	Buy   bool
-	Mix   bool
-	Other economy.Manifest // The rest of the order while adjusting one good.
+	Route     []common.Coordinates // The sea is paused while orders are given.
+	Haven     string               // A reachable deepwater quay if no boat can go ashore.
+	Boat      string
+	Good      economy.Good
+	Units     int
+	Buy       bool
+	Mix       bool
+	Other     economy.Manifest // The rest of the order while adjusting one good.
+	Confirmed economy.Manifest // The exact load offered for a military pledge.
 }
 
 func (r *shoreRun) clone() *shoreRun {
@@ -189,7 +190,8 @@ func (gs *GameState) boatLimit() int {
 	if gs.hold.Cargo.Stolen(o.Good) > 0 {
 		return 0
 	}
-	return min(room, gs.hold.Cargo.Amount(o.Good))
+	limit, _ := gs.deliveryLimit(gs.offshorePort().Market(), o.Good, min(room, gs.hold.Cargo.Amount(o.Good)))
+	return limit
 }
 
 func (gs *GameState) adjustLoad(n int) {
@@ -238,6 +240,11 @@ func describeLoad(load economy.Manifest) string {
 	}
 }
 
+func (gs *GameState) boatPledge(port *town.Town) bool {
+	o := gs.orderBoat
+	return !o.Buy && o.load()[economy.GoodPowder] > 0 && gs.siegeDelivery(port.Market(), economy.GoodPowder) && gs.siege.Assault.Side == ""
+}
+
 func (gs *GameState) launchBoat() {
 	if ViewType != world.ViewTypeOffshore {
 		return
@@ -251,6 +258,10 @@ func (gs *GameState) launchBoat() {
 	if route == nil {
 		gs.setNotice("There is no clear passage. Give the other ships room.")
 		ViewType = world.ViewTypeMainMap
+		return
+	}
+	if gs.boatPledge(port) && o.Confirmed != o.load() {
+		gs.orderBoat.Confirmed = o.load()
 		return
 	}
 	var back []common.Coordinates
@@ -289,7 +300,11 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 		gs.unloadBoat(p)
 		return
 	}
-	if !gs.portClosed(port) {
+	// A relief ship or a broadside can fill the magazine while we are
+	// crossing. Bring the whole order back if the fort can no longer take it.
+	powder := p.Cargo[economy.GoodPowder]
+	accepted, _ := gs.deliveryLimit(port.Market(), economy.GoodPowder, powder)
+	if !gs.portClosed(port) && accepted == powder {
 		if r.Buy {
 			var cost int
 			p.Cargo, cost = gs.buyBoatLoad(port.Market(), r.Load)

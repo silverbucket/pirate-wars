@@ -221,6 +221,11 @@ func (gs *GameState) boatQuote(p *town.Town) string {
 		return fmt.Sprintf("Some of your %s is stolen. Choose a different cargo.", o.Good)
 	}
 	if gs.boatLimit() == 0 {
+		if !o.Buy {
+			if _, why := gs.deliveryLimit(p.Market(), o.Good, 1); why != "" {
+				return why
+			}
+		}
 		if o.Other.Total() > 0 {
 			return fmt.Sprintf("We can’t add %s. Select a green stack or press L to start over.", o.Good)
 		}
@@ -358,6 +363,11 @@ func (gs *GameState) offshoreScreen() overlayScreen {
 		send = "Choose another cargo"
 	} else if o.Route == nil {
 		send = "Passage blocked"
+	} else if gs.boatPledge(port) {
+		send = "Review arms delivery (Enter)"
+		if o.Confirmed == o.load() {
+			send = "Confirm and send " + p.Name + " (Enter)"
+		}
 	}
 	fill := p.watch() - p.Hands
 	s.place(overlayRow{kind: rowSection, text: gs.boatQuote(port), subtext: note, buttons: []overlayAction{
@@ -533,6 +543,12 @@ func (gs *GameState) boatStores() string {
 func (gs *GameState) shoreNews() string {
 	p := gs.offshorePort()
 	i, o := p.Industry(), gs.orderBoat
+	if gs.boatPledge(p) {
+		return fmt.Sprintf("Delivering arms commits us to the French. We’ll lose %d English standing. Press Esc to cancel.", min(reliefStanding, gs.standing("English").Score+100))
+	}
+	if gs.siegeDelivery(p.Market(), economy.GoodPowder) {
+		return gs.assaultReport()
+	}
 	if gs.boatLimit() == 0 {
 		return gs.portTrade(p)
 	}
