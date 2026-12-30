@@ -2,12 +2,12 @@
 
 The crew can buy timber alone or take rum as well. A merchant in Silver Sound offers cash for the rum. Cape Finch might pay more. Each round follows the same [voyage and controls](brig-freight.md) from the earned 197g purse at Tern Haven.
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 | Round 10 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
-| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Round 9 | Round 10 | Round 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Astra | 7.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | Pending |
+| Opus | 6/10 | 8/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | 8.5/10 | Pending |
 
-[Jump to the latest replay](#round-10--a-rival-bound-for-palmwater) to compare the two orders from the same checkpoint.
+[Jump to the latest replay](#round-11--what-if-they-land-first) to compare the two orders from the same checkpoint.
 
 ## Round 1 · The original voyage
 
@@ -417,3 +417,53 @@ Pressing **R** previously cancelled the run. The sale now pays off the debt and 
 Across twelve charts, the crew named a replacement in 50 of 148 decisions. Nine had known rivals and 13 had a payday that could consume the gain. The alternate routes produced 56 replacements in 204 decisions. All 106 highlighted orders loaded the quoted goods and started the expected course. The replay checked the warning text and available space on the quay. A long Saint Orla warning wrapped too far on the first attempt. The shorter wording passed, including a staged case with rivals for both cargoes. These are scripted decisions. We haven’t measured how often players choose them.
 
 The build, suite, targeted checks, five long comparisons, twelve new careers and 40 desktop captures passed. Browser play remains untested.
+
+**Astra · 9/10.** Astra would keep the sugar and sail for Old Lantern. The report could tell us what the other ships might cost us. With the medicine sold at Saint Orla, the merchant quoted a single bundle for Port Marigold while the crew had proposed 17 for Port Indigo. A local sale that went entirely to rescue debt still looked like a 0g offer.
+
+**Opus · 8.5/10.** Opus also chose Old Lantern. In a separate replay, both routes finished in 48 of the 50 choices. Switching cargo won on earnings per day in 38 of those 48 and on total earnings in 30. In five of the nine races, letting rivals land first cut the estimate to 7g or less. The crew still lit the order green. Opus wanted the age and size of the bid before selling and a second estimate using the rival shipments.
+
+## Round 11 · What if they land first?
+
+Run `go run . -trial docs/plan/evidence/brig-rival.sav` at `2ee54428`. Press **Enter**. Two traders left Tern Haven with seven and eleven barrels of rum. Palmwater was out of rum when we heard from them four months ago. For 21 barrels, that report suggested 120g. Put the other 18 barrels ashore first and the same buyer would offer 66g. Our rum costs 56g and replacing a ration costs 3g.
+
+![The captain can weigh 61g or 7g in 30 days against another 6g in 13 days with the sugar.](freight-council/r11-freight-extra-rival.webp)
+
+Press **C** to sell the sugar for 12g. We can still walk away with 779g. The crew repeats the two estimates before we commit the 56g. Neither the sale nor the purchase gets a green recommendation.
+
+![Buy and sail keeps its place beside the dated bid and the cost of arriving second.](freight-council/r11-freight-extra-rival-buy.webp)
+
+Press **B**, then **Enter**, **R** at Palmwater. Even 66g proved optimistic. The town kept trading and paid 54g when we arrived. The crew only knows the cargoes that left this quay and the report we saw.
+
+![The actual offer left us 2g short before food. News paid another 2g.](freight-council/r11-freight-extra-rival-end.webp)
+
+Restart the trial. Press **Enter**, **N**, then **Enter**, **R** at Old Lantern. We came out 8g and one ration ahead of the race, with 116 ticks to spare.
+
+![The shorter voyage brought our purse to 787g with three rations left.](freight-council/r11-freight-extra-rival-other.webp)
+
+### Who will buy the timber?
+
+Run `go run . -trial docs/plan/evidence/brig-orla.sav` and press **Enter**. At Saint Orla the risk comes from the calendar. A delay to 1 September adds 8g in wages to a trip that might earn 7g. The crew leaves both orders open. They know another trader is taking medicine to Rose Cay, but our bid aboard is newer than the port’s stock report. They can’t reliably price that race.
+
+![The crew compares the medicine and timber while we still own the medicine.](freight-council/r11-freight-extra-orla.webp)
+
+![After C, the crew keeps the payday warning beside the 68g purchase.](freight-council/r11-freight-extra-receipt.webp)
+
+Press **M**. The officer now quotes the same buyer for the selected quantity. Try a smaller order and watch the total change.
+
+![Port Indigo offered 85g for all 17 bundles four months ago.](freight-council/r11-freight-extra-timber.webp)
+
+### Two staged checks
+
+For the first check we added two competing shipments of five units each to the opening reports. Each order has its own quantities. The bids fall by 5g on timber alone and by 9g on the mixed cargo.
+
+![Neither button recommends a purchase when rivals are already at sea.](freight-council/r11-freight-extra-compare.webp)
+
+For the second check we left one barrel of rum aboard, filled the warehouse and made the harbour’s share due. Pressing **C** clears the debt. No money changes hands with the captain.
+
+![The local order tells the captain where the payment goes.](freight-council/r11-freight-extra-local-debt.webp)
+
+### What we checked
+
+After integrating the east battery update at `f62196ec`, the build, full suite, five long comparisons, twelve new careers and 42 desktop captures passed. The two sets of scripted routes repeated 148 and 204 decisions. We followed the same 50 and 56 offers that beat the onward estimate by over 20% per day. All 106 loaded the expected cargo at the stated price and sailed to its buyer. For known rivals or a payday that could consume the gain, the replay checked that the sale and the purchase stayed neutral. At Saint Orla, pressing **←** in the market changed the Port Indigo estimate from 85g for 17 bundles to 80g for 16.
+
+These are desktop replays. We haven’t measured player choices or tested the browser version. The receipts still separate the cargo margin from the purse change. They don’t itemise every expense along the way.
