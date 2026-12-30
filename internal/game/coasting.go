@@ -284,12 +284,18 @@ func (gs *GameState) sailWithCargo() {
 	gs.paused = false
 }
 
+// Buying stores can change the quantity we can carry. Keep the lead only
+// for the same cargo and buyer, then recheck the full displayed quote below.
+func (gs *GameState) followsLead(l coastalLot) bool {
+	return l.Units > 0 && l.Port == gs.freightLead.Port && l.Good == gs.freightLead.Good
+}
+
 func (gs *GameState) loadCoastwise(seen freightChoice, both bool) {
 	if !gs.atTownPage(dockPageMenu) || gs.job.accepted || gs.coasting != (coastingRun{}) {
 		return
 	}
 	comparing := gs.compareLoads && seen.First.Units > 0
-	following := !both && seen.direct.Units > 0 && gs.freightLead == seen.direct
+	following := !both && gs.followsLead(seen.direct)
 	if !comparing && !following {
 		return
 	}

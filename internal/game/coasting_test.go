@@ -191,6 +191,27 @@ func TestCoastingRecheck(t *testing.T) {
 	}
 }
 
+func TestCoastingRearm(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/brig-orla.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "C")
+	lead := gs.freightLead
+	if lead.Good != economy.GoodTimber || lead.Units != 17 || gs.hold.Gold != 122 {
+		t.Fatal("expected a fresh timber offer after selling the medicine", lead)
+	}
+	press(gs, "M", "Up", "Up", "Up", "Right", "B", "Escape")
+	checkWaterfront(t, gs)
+	gold := gs.hold.Gold
+	press(gs, "B")
+	if !gs.course.Active || gs.course.PortID != lead.Port || gs.hold.Gold != gold-64 ||
+		gs.hold.Cargo.Amount(economy.GoodTimber) != 16 || gs.hold.Cargo.Amount(economy.GoodAmmunition) != 2 {
+		t.Fatal("expected two crates of ammunition and a smaller timber load", gs.coasting)
+	}
+}
+
 func TestCoastingRival(t *testing.T) {
 	gs := freightQuay(t)
 	press(gs, "R", "B")
