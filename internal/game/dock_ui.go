@@ -433,6 +433,7 @@ func (gs *GameState) openDockPage(p dockPage) {
 	if p == dockPageMerchant && gs.dockPage == dockPageMenu {
 		gs.preparePilotCargo()
 	}
+	gs.compareLoads = false
 	gs.audience = 0
 	gs.yard = yardVisit{}
 	gs.confirmDelivery = 0
@@ -516,6 +517,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false
 	gs.envoyPort = gs.envoyDestination()
 	gs.dockFocus = gs.arrivalFocus()
+ gs.coastalArrival()
 	gs.openDockPage(dockPageMenu)
 	gs.merchantSel = 0
 	gs.merchantQty = 1

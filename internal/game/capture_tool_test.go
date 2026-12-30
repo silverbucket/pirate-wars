@@ -961,6 +961,35 @@ func TestMain(m *testing.M) {
 			runner.shots = huntShots(filepath.Join(dir, "trial-saves"))
 		}
 		switch {
+		case strings.HasPrefix(only, "freight-"):
+			voyage := func(keys ...string) func(*GameState) {
+				return func(gs *GameState) {
+					gs.saves.dir = filepath.Join(dir, "trial-saves")
+					if err := gs.openTrial("../../docs/plan/evidence/brig-freight.sav"); err != nil {
+						panic(err)
+					}
+					for _, k := range keys {
+						if k == "Cross" {
+							for i := 0; i < 800 && gs.course.Active; i++ {
+								gs.processTick()
+							}
+						} else {
+							press(gs, k)
+						}
+					}
+				}
+			}
+			runner.shots = []shotSpec{
+				{name: "freight-1-quay", setup: voyage("Enter")},
+				{name: "freight-2-choice", setup: voyage("Enter", "R")},
+				{name: "freight-3-loaded", setup: voyage("Enter", "R", "B")},
+				{name: "freight-4-first", setup: voyage("Enter", "R", "B", "Cross", "Enter")},
+				{name: "freight-5-onward", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R")},
+				{name: "freight-6-last", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R", "N", "Cross", "Enter")},
+				{name: "freight-7-paid", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R", "N", "Cross", "Enter", "R")},
+				{name: "freight-9-local", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R", "C")},
+				{name: "freight-8-short", setup: voyage("Enter", "R", "A", "Cross", "Enter", "R")},
+			}
 		case strings.HasPrefix(only, "brig-"):
 			trial := func(save string, keys ...string) func(*GameState) {
 				return func(gs *GameState) {

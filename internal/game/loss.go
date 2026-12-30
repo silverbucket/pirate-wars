@@ -85,6 +85,7 @@ func (gs *GameState) acceptRescue(buy bool) {
 	lost := gs.hold.Gold
 	gs.hold.Gold = 0
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Ship lost · %dg paid ashore", l.cost)), Gold: -lost})
+	gs.coasting = coastingRun{}
 	gs.job, gs.post.Peak, gs.markedLead = courierJob{}, 0, tavern.Rumor{}
 	gs.trip, gs.rest = expedition{}, rest{}
 	gs.dropCutter()

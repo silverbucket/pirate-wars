@@ -1,0 +1,338 @@
+package game
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/npc"
+	"pirate-wars/internal/ship"
+	"pirate-wars/internal/world"
+)
+
+// Rebuild the checkpoint by earning the purse, without seeding a market.
+func TestCoastingCheckpoint(t *testing.T) {
+	dir := os.Getenv("BRIG_TRIALS")
+	if dir == "" {
+		t.Skip("set BRIG_TRIALS to write the freight checkpoint")
+	}
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/brig-earned.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "V", "F", "Enter", "X", "X")
+	for range 6 {
+		if gs.rations() < 5 {
+			gs.merchantQty = 5 - gs.rations()
+			gs.buyGoodAtDock(economy.GoodProvisions)
+		}
+		if reason := tradeSingleLoad(t, gs, false); reason != "" {
+			t.Fatal(reason)
+		}
+	}
+
+	if err := gs.saveVoyage(filepath.Join(dir, "brig-freight.sav")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func freightQuay(t *testing.T) *GameState {
+	t.Helper()
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/brig-freight.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter")
+	if gs.dockFocus != dockPageMerchant || gs.hold.Gold != 197 {
+		t.Fatal("missing waterfront offer")
+	}
+	checkWaterfront(t, gs)
+	return gs
+}
+
+func freightArrival(t *testing.T, gs *GameState) {
+	t.Helper()
+	if !gs.course.Active || gs.paused || gs.course.PortID != gs.coasting.next().Port {
+		t.Fatal("the crew did not sail to the next buyer")
+	}
+	for i := 0; i < 800 && gs.course.Active; i++ {
+		gs.processTick()
+		if ViewType != world.ViewTypeMainMap {
+			t.Fatalf("interrupted %d", ViewType)
+		}
+	}
+	if gs.markedPort() != gs.adjacentDockTown() {
+		t.Fatal("missed the buyer")
+	}
+	press(gs, "Enter")
+	if gs.dockFocus != dockPageMerchant {
+		t.Fatal("the buyer should meet us on arrival")
+	}
+	checkWaterfront(t, gs)
+}
+
+func TestCoastingVoyage(t *testing.T) {
+	gs := freightQuay(t)
+	before := gs.hold
+	press(gs, "R", "Escape")
+	if gs.hold != before || gs.compareLoads || gs.dockTown == nil {
+		t.Fatal("reconsider spent money or left the dock")
+	}
+	press(gs, "R", "B")
+	r := gs.coasting
+	if r.First.Units != 11 || r.Last.Units != 14 || r.cost() != 66 || gs.hold.Gold != 131 || gs.hold.Cargo.Used() != 40 || gs.rations() != 4 {
+		t.Fatalf("loaded %+v, %s", r, gs.holdList())
+	}
+	saved := gs.snapshot()
+	next, err := saved.restore(gs.logger)
+	if err != nil || next.coasting != r {
+		t.Fatalf("lost the cargo plan at sea: %v", err)
+	}
+	saved.Coasting.First.Good = economy.Good(economy.GoodCount)
+	if _, err := saved.restore(gs.logger); err == nil {
+		t.Fatal("accepted invalid cargo")
+	}
+	freightArrival(t, gs)
+	press(gs, "R")
+	if gs.coasting.Received != 55 || gs.hold.Gold != 187 || gs.hold.Cargo.Amount(r.First.Good) != 0 || gs.hold.Cargo.Amount(r.Last.Good) != 14 {
+		t.Fatalf("first sale: %+v", gs.coasting)
+	}
+	// Resume between the two sales. The first buyer must not pay again.
+	next, err = gs.snapshot().restore(gs.logger)
+	if err != nil || next.coasting != gs.coasting {
+		t.Fatalf("lost the first sale: %v", err)
+	}
+	gs = next
+	ViewType = world.ViewTypeMainMap
+	press(gs, "Enter", "R")
+	if gs.coasting.Received != 55 || gs.hold.Gold != 187 || gs.lotPayment(r.Last) != 47 {
+		t.Fatal("a reload repeated a sale or changed the local offer")
+	}
+	press(gs, "N")
+	freightArrival(t, gs)
+	press(gs, "R", "R")
+	if gs.coasting != (coastingRun{}) || gs.hold.Gold != 264 || gs.rations() != 2 || !strings.Contains(gs.tradeReceipt, "73g") || gs.hold.Cargo.Amount(r.Last.Good) != 0 {
+		t.Fatalf("wrong receipt: %q, %dg", gs.tradeReceipt, gs.hold.Gold)
+	}
+	t.Log(gs.clock.CurrentTick(), gs.tradeReceipt, gs.hold.Gold, gs.rations())
+}
+
+func TestCoastingByPointer(t *testing.T) {
+	for _, both := range []bool{false, true} {
+		gs := freightQuay(t)
+		touch(t, gs, "Compare loads")
+		checkWaterfront(t, gs)
+		if both {
+			touch(t, gs, "Buy both")
+		} else {
+			touch(t, gs, "Buy timber")
+		}
+		freightArrival(t, gs)
+		touch(t, gs, "Sell for 55g")
+		if both {
+			local := gs.lotPayment(gs.coasting.Last)
+			touch(t, gs, "Sell here")
+			if gs.hold.Gold != 187+local {
+				t.Fatal("local bid changed")
+			}
+		} else if gs.hold.Gold != 231 || !strings.Contains(gs.tradeReceipt, "33g") {
+			t.Fatal(gs.tradeReceipt)
+		}
+		if gs.coasting != (coastingRun{}) || gs.tradeReceipt == "" || gs.hold.Cargo.Used() != 4 {
+			t.Fatalf("cargo left behind: %+v", gs.coasting)
+		}
+		t.Log(gs.tradeReceipt)
+	}
+}
+
+func TestCoastingRecheck(t *testing.T) {
+	gs := freightQuay(t)
+	r := gs.coastingOffer()
+	gs.hold.Gold = r.cost() + gs.payDue()
+	if gs.coastingOffer() != r {
+		t.Fatal("exact reserve should suffice")
+	}
+	press(gs, "R")
+	gs.hold.Gold--
+	before, stock := gs.hold, *gs.dockTown.Market()
+	press(gs, "B")
+	if gs.hold != before || *gs.dockTown.Market() != stock || gs.compareLoads {
+		t.Fatal("changed terms must not buy a partial load")
+	}
+	gs.hold.Gold = 197
+	gs.offices.Posts = map[string]stamp{r.Last.Port: {Score: hostileScore}}
+	if gs.coastingOffer().Last.Port == r.Last.Port {
+		t.Fatal("closed destination")
+	}
+	for i := range gs.buyers {
+		gs.buyers[i].word.Tick = gs.clock.CurrentTick() - npc.StaleNews
+	}
+	if gs.coastingOffer() != (coastingRun{}) {
+		t.Fatal("traded on stale news")
+	}
+}
+
+func TestCoastingRival(t *testing.T) {
+	gs := freightQuay(t)
+	press(gs, "R", "B")
+	freightArrival(t, gs)
+	r := gs.coasting
+	m := gs.dockTown.Market()
+	m.SetStock(r.First.Good, 100, gs.economyCfg)
+	before := gs.hold
+	press(gs, "R")
+	if gs.hold != before {
+		t.Fatal("sold against the old bid")
+	}
+	paid := gs.lotPayment(r.First)
+	press(gs, "R")
+	if gs.coasting.Received != paid || paid >= r.First.Bid {
+		t.Fatal("did not use the actual bid")
+	}
+	gs.offices.Posts = map[string]stamp{r.Last.Port: {Score: hostileScore}}
+	press(gs, "N")
+	if gs.dockTown == nil || gs.hold.Cargo.Amount(r.Last.Good) != r.Last.Units {
+		t.Fatal("sailed to a closed port or lost the remaining cargo")
+	}
+	delete(gs.offices.Posts, r.Last.Port)
+	gs.hold.Cargo.Remove(r.Last.Good, 1)
+	press(gs, "N")
+	if gs.dockTown == nil || gs.course.Active {
+		t.Fatal("set sail on a short load")
+	}
+}
+
+func TestCoastingCapacity(t *testing.T) {
+	for _, size := range []int{ship.Sloop.Specs().Hold, ship.Brig.Specs().Hold} {
+		gs := freightQuay(t)
+		gs.hold.Cargo.SetCapacity(size)
+		gs.refreshActionBar()
+		press(gs, "R", "B")
+		r := gs.coasting
+		t.Logf("%d spaces: %+v, %d used", size, r, gs.hold.Cargo.Used())
+		if gs.hold.Cargo.Used() > size || (r.First.Units+r.Last.Units > 20) != (size > 20) {
+			t.Fatal("capacity ignored")
+		}
+		freightArrival(t, gs)
+		press(gs, "R", "N")
+		freightArrival(t, gs)
+		press(gs, "R")
+		net := gs.hold.Gold - 197 + (gs.rations()-4)*foodPrice
+		if want := map[int]int{20: 33, 40: 63}[size]; net != want {
+			t.Fatalf("expected %dg after wages and food, got %dg", want, net)
+		}
+		t.Logf("ticks %d, purse %dg, rations %d, %s", gs.clock.CurrentTick()-2188, gs.hold.Gold, gs.rations(), gs.tradeReceipt)
+	}
+}
+
+// Compare the same captain and crew over two years, finishing the last
+// run. Use the existing freight script when the quay has no paired sales.
+func TestCoastingSeasons(t *testing.T) {
+	if os.Getenv("BRIG_TRIALS") == "" {
+		t.Skip("set BRIG_TRIALS to run the longer comparison")
+	}
+	for _, policy := range []string{"five", "sloop", "restricted brig", "brig"} {
+		gs := freightQuay(t)
+		if policy == "sloop" {
+			gs.flagship = ship.New(ship.Sloop)
+			gs.stowHold()
+		}
+		if policy == "restricted brig" {
+			gs.hold.Cargo.SetCapacity(ship.Sloop.Specs().Hold)
+		}
+		start, purse, food := gs.clock.CurrentTick(), gs.hold.Gold, gs.rations()
+		legs, split, big := 0, 0, 0
+		stop := ""
+		for gs.clock.CurrentTick()-start < 24*economy.TicksPerMonth && legs < 120 && stop == "" {
+			gs.payArrears()
+			if gs.rations() < 5 {
+				gs.merchantQty = 5 - gs.rations()
+				gs.buyGoodAtDock(economy.GoodProvisions)
+			}
+			r := gs.coastingOffer()
+			if policy == "five" || r.First.Units == 0 {
+				stop = tradeSingleLoad(t, gs, policy == "five")
+				legs++
+				continue
+			}
+			split++
+			if r.First.Units+r.Last.Units > 20 {
+				big++
+			}
+			for _, l := range []coastalLot{r.First, r.Last} {
+				gs.merchantQty = l.Units
+				gs.buyGoodAtDock(l.Good)
+			}
+			for _, l := range []coastalLot{r.First, r.Last} {
+				if stop = trialPassage(gs, l.Port); stop != "" {
+					break
+				}
+				legs++
+				gs.merchantQty = l.Units
+				gs.sellGoodAtDock(l.Good)
+			}
+		}
+		net := gs.hold.Gold - purse + (gs.rations()-food)*foodPrice - gs.stores.Arrears
+		if stop != "" || gs.clock.CurrentTick()-start < 24*economy.TicksPerMonth {
+			t.Errorf("%s stopped early: %s", policy, stop)
+		}
+		t.Logf("%s: %d legs, %d splits, %d over 20 units, %d ticks, %dg net, stop %q", policy, legs, split, big, gs.clock.CurrentTick()-start, net, stop)
+	}
+}
+
+func tradeSingleLoad(t *testing.T, gs *GameState, small bool) string {
+	hold := &gs.hold.Cargo
+	capacity := hold.Capacity()
+	if small {
+		hold.SetCapacity(min(capacity, hold.Used()+5))
+	}
+	id := trialPurchase(t, gs)
+	hold.SetCapacity(capacity)
+	if stop := trialPassage(gs, id); stop != "" {
+		return stop
+	}
+	for _, g := range economy.AllGoods {
+		n := gs.hold.Cargo.Amount(g)
+		if g == economy.GoodProvisions {
+			n -= max(0, 5-gs.stores.Food)
+		}
+		if n > 0 {
+			gs.merchantQty = n
+			gs.sellGoodAtDock(g)
+		}
+	}
+	return ""
+}
+
+// How often can an ordinary new career use the extra room immediately?
+func TestCoastingNewCharts(t *testing.T) {
+	if os.Getenv("BRIG_TRIALS") == "" {
+		t.Skip("set BRIG_TRIALS for twelve new careers")
+	}
+	offers, large := 0, 0
+	for seed := 1; seed <= 12; seed++ {
+		gs := openingFreight(t, uint64(seed))
+		sailToBrig(t, gs, 180, 0)
+		press(gs, "V", "F", "Enter", "X", "X")
+		if gs.flagship.Hull != ship.Brig || len(gs.prizes) != 0 {
+			t.Fatal("failed to buy a brig and sell the sloop")
+		}
+		r := gs.coastingOffer()
+		if r.First.Units == 0 {
+			continue
+		}
+		offers++
+		hold := gs.hold.Cargo
+		hold.Add(r.First.Good, r.First.Units)
+		hold.Add(r.Last.Good, r.Last.Units)
+		if hold.Used() > ship.Sloop.Specs().Hold {
+			large++
+		}
+		t.Logf("Chart %d at %s: %d spaces, %dg outlay, %dg quoted margin", seed, gs.dockTown.GetName(), hold.Used(), r.cost(), r.margin(gs.debt))
+	}
+	t.Logf("On buying a brig, %d of 12 had two buyers, %d needed the extra room.", offers, large)
+}

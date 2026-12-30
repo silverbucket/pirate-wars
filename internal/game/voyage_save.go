@@ -99,6 +99,7 @@ type voyageSave struct {
 	Parcel                   economy.Parcel `json:",omitzero"`
 	Cargo                    economy.Manifest
 	Stolen                   economy.Manifest `json:",omitzero"`
+	Coasting                 coastingRun      `json:",omitzero"`
 	Mark                     tavern.Rumor
 	Course                   shipCourse
 	WaitPort                 string `json:",omitempty"`
@@ -161,7 +162,7 @@ func (gs *GameState) snapshot() voyageSave {
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		MarketGoods: economy.GoodCount, Markets: make(map[string]economy.Manifest), Gold: gs.hold.Gold, Parcel: gs.hold.Cargo.Parcel, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
 		Harbours: make(map[string]town.Harbour),
-		Mark:     gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
+		Coasting: gs.coasting, Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
 	}
 	if gs.validPortWait(gs.waitPort, gs.retryDue) {
@@ -528,6 +529,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {
 		return nil, errInvalidVoyage
 	}
+	if !gs.validRun(s.Coasting) {
+		return nil, errInvalidVoyage
+	}
+	gs.coasting = s.Coasting
 	gs.markedLead = s.Mark
 	if !gs.restorePost(&s) {
 		return nil, errInvalidVoyage

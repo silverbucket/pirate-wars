@@ -140,6 +140,9 @@ type GameState struct {
 	yard           yardVisit
 	tavernRumor    tavern.Rumor
 	buyers         []buyerReport
+	coasting       coastingRun
+	compareLoads   bool
+	tradeReceipt   string
 	buyerSel       int
 	news           npc.News              // What each port knows of the others.
 	heard          map[string]bool       // Ports whose speciality you know.

@@ -125,7 +125,9 @@ func (gs *GameState) townButtons() []button {
 	gs.waterfront.toolsLeft = x
 	// The gangplank always stays put, even when a new letter arrives.
 	left, right := w-246, w-32
-	if gs.shortQuay() {
+	if gs.compareLoads {
+		add(image.Rect(left, h-83, right, h-27), "Reconsider (Esc)", 0, btnGhost, func() { gs.compareLoads = false })
+	} else if gs.shortQuay() {
 		add(image.Rect(left, h-83, right, h-27), "Set sail (N)", wheelIcon, btnPrimary, gs.setSailFromQuay)
 	} else {
 		add(image.Rect(left, h-83, right, h-27), "Leave dock (Esc)", wheelIcon, btnPrimary, gs.closeDock)
@@ -153,7 +155,13 @@ func (gs *GameState) townButtons() []button {
 		if s.page == dockPageBrig {
 			label = "Look aboard (B)"
 		}
-		if s.page == dockPageShipwright {
+		if len(s.orders) > 0 {
+			add(image.Rect(left, h-188, right, h-144), s.orders[0].label, 0, btnSuccess, s.orders[0].do)
+			if len(s.orders) > 1 {
+				label, s.visit = s.orders[1].label, s.orders[1].do
+			}
+			add(image.Rect(left, h-139, right, h-95), label, 0, btnGhost, s.visit)
+		} else if s.page == dockPageShipwright {
 			inspect := "Guard the mail (V)"
 			if gs.flagship.Hull == ship.Sloop {
 				inspect = "Inspect the brig (V)"
@@ -183,6 +191,7 @@ func (gs *GameState) pointAtTown(p image.Point) {
 	}
 	for i, s := range gs.waterfront.stops {
 		if s.page != dockPageSail && i != gs.waterfront.selected && p.In(gs.buttons[i].rect) {
+			gs.compareLoads = false
 			gs.dockFocus = s.page
 			gs.refreshActionBar()
 			return
@@ -214,6 +223,9 @@ func (gs *GameState) drawTown(dst *ebiten.Image) {
 		} else {
 			if b.label == "Leave dock (Esc)" {
 				b.label = "Set sail (Esc)"
+				if gs.coasting.First.Units > 0 {
+					b.label = "Steer (Esc)"
+				}
 			}
 			gs.drawMenuButton(dst, b)
 		}
@@ -303,6 +315,9 @@ func (gs *GameState) drawTownSign(dst *ebiten.Image, b button) {
 func (gs *GameState) drawTownStory(dst *ebiten.Image) {
 	w, h := canvas.Width, canvas.Height
 	s := gs.waterfront.stops[gs.waterfront.selected]
+	if s.loads.First.Units > 0 {
+		gs.drawCoastalLoads(dst, s.loads)
+	}
 	if s.kit {
 		cell := gs.kitFace()
 		face := image.Rect(6, h-257, 254, h-9)

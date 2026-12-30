@@ -83,8 +83,9 @@ play-campaign:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
-BRIG_PLAY_TARGETS = play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+BRIG_PLAY_TARGETS = play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
+play-brig-freight: hint = Press Enter to dock. Compare loads with R and press B to buy both and sail. Dock with Enter and sell with R. Press N to sail on.
 play-brig-challenge: hint = The game opens paused. Press H to hail Anne March. Choose Demand ship, then Battle to fight.
 play-brig-surrender: hint = Press Enter until the choices appear, then 4 to take the brig and C to command her.
 play-brig-start: hint = Press Enter to dock and V to inspect the brig. Press J to sail with the first letter.
