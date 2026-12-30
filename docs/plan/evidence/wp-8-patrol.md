@@ -4,7 +4,9 @@
 
 ## Fight for Cordelia’s passage
 
-Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tactical-playtest). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages a fresh wind and open roadstead with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
+Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tactical-playtest). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages three approaches to Port Indigo with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
+
+**[Choose an approach](blockade-council.md#variation-round-2).** Before setting sail or at the result, press **N** for the next crossing. Compare the open roadstead, the shoal below the north quay and the headland above the south quay. Wind, entry position, heading and coastline change together. **R** retries the same crossing. These are authored approaches to the same town. The trial does not yet draw the coast or wind from your voyage.
 
 **[Battle camera](blockade-council.md#battle-camera).** The crossing opens paused with all three ships and the quay in view. Once you sail, the camera follows the two fighting ships. Arrows at the edge show direction and distance from your sloop. Press **V** or click **Overview** to see the whole crossing again. Press **V** to return to the fight. Either view works while paused.
 
@@ -12,7 +14,7 @@ Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tact
 
 **[Incoming fire](blockade-council.md#did-the-brig-hit-us).** A red ring marks a hit on your sloop. The ship label shows what changed, and the lower-right panel reports the brig’s volley even when it is chasing Cordelia. The result counts the shots that struck you.
 
-**[After the crossing](blockade-council.md#after-the-crossing).** The green panel confirms the delivery. If the brig is nearby, the fight continues. Cross a marked retreat line to break away, keep firing or press **B** to board when you draw alongside. If the brig takes the crates, catch her before she escapes west. Capturing her lets you recover what fits in your hold. Port Indigo only receives what Cordelia unloads.
+**[After the crossing](blockade-council.md#after-the-crossing).** The green panel confirms the delivery. If the brig is nearby, the fight continues. After delivery or seizure the retreat lines disappear. Sail clear by 7.5 lengths, break sight behind land, keep firing or press **B** to board when you draw alongside. If the brig takes the crates, her crew stows them before she makes for open water. Capturing her lets you recover what fits in your hold. Port Indigo only receives what Cordelia unloads.
 
 **Replay evidence.** The sloop starts abreast of Cordelia. The wind now carries the captain towards the brig. The Dutch need eight uninterrupted seconds to seize the cargo. A close approach distracts them for six seconds after the threat passes. They defend themselves for twelve seconds after a broadside or a hit while in reach. The [keyboard and pointer replays](../../../internal/game/escort_test.go) cover no intervention, firing at the first opportunity, interrupting a seizure and closing under sail without firing. A shot clears the seizure immediately. Only unloading adds 13 crates to the market. [See the first tactical playtest](blockade-council.md#first-tactical-playtest).
 

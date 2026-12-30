@@ -5,6 +5,7 @@ import "math"
 // Blockade stages one coastwise approach. Only the two armed ships fight.
 // The relief sloop uses the same helm, wind and shoreline as the combatants.
 type Blockade struct {
+	Approach    int  `json:",omitempty"`
 	Escort      bool `json:",omitempty"`
 	Loaded      bool // the flagship carries powder
 	ReliefHands int  // zero when the trader has already passed
@@ -41,7 +42,7 @@ type channel struct {
 // ChannelView also records which carrier, if either, reached the quay.
 type ChannelView struct {
 	Search                           float64
-	Merchant, Previous               Vec
+	Merchant, Previous, Quay         Vec
 	Heading, Speed                   float64
 	Relief, Waiting, Landed, Chasing bool
 	Withdrawing                      bool
@@ -66,11 +67,13 @@ func (f *Fight) openChannel(b *Blockade) {
 	}
 	if n := b.ReliefHands; n > 0 {
 		p := Vec{-4.8, 2}
+		quay := Quay
 		if b.Escort {
-			p = Vec{-8.6, 2.1}
+			a := approaches[b.Approach]
+			p, quay = a.merchant, a.quay
 		}
 		c.merchant = ship{hull: Sloop, pos: p, heading: 90, h: 100, s: 100, trim: Full, at: Sloop.Stations(SailFirst, n)}
-		c.view = ChannelView{Relief: true, Merchant: p, Previous: p, Heading: 90}
+		c.view = ChannelView{Relief: true, Quay: quay, Merchant: p, Previous: p, Heading: 90}
 	}
 	f.pickCarrier()
 }
@@ -148,15 +151,16 @@ func (f *Fight) sailChannel() {
 		v.BatteryStep, v.BatteryMark = f.step, brig.pos.Add(Forward(brig.heading).Scale(brig.speed*2))
 	}
 	// A seized merchant can still sail clear of the fight, empty.
-	if !v.Relief || v.Landed || v.Search >= 1 && v.Merchant.Distance(Quay) <= QuayRadius {
+	if !v.Relief || v.Landed || v.Search >= 1 && v.Merchant.Distance(v.Quay) <= QuayRadius {
 		v.Previous, v.Speed = v.Merchant, 0
 		return
 	}
 	// The skipper heaves to when the brig cuts across her bow. When
 	// the brig gives chase she can fill her sails and try the gap again.
 	gap := brig.pos.Distance(m.pos)
-	m.ordered, m.trim = Bearing(m.pos, Quay), Full
+	m.ordered, m.trim = Bearing(m.pos, v.Quay), Full
 	if f.setup.Blockade.Escort {
+		m.ordered = Bearing(m.pos, f.setup.Sea.towards(m.pos, v.Quay, Sloop))
 		if v.Search < 1 {
 			f.stopMerchant(gap)
 		}
@@ -176,7 +180,7 @@ func (f *Fight) sailChannel() {
 		m.pos = to.snap()
 	}
 	v.Previous, v.Merchant, v.Heading, v.Speed = v.Merchant, m.pos, m.heading, m.speed
-	v.Landed = m.pos.Distance(Quay) <= QuayRadius && v.Search < 1
+	v.Landed = m.pos.Distance(v.Quay) <= QuayRadius && v.Search < 1
 	if f.setup.Blockade.Escort && v.Resolved() && c.resolvedAt == 0 {
 		c.resolvedAt = f.step
 		f.afterCrossing()

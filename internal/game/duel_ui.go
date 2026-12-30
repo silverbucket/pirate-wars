@@ -35,7 +35,7 @@ func (gs *GameState) duelButtons() []button {
 		if d.escort != nil && item.label == "Title" {
 			continue
 		}
-		if channel && d.fight.Done() && item.label != "Carry on" {
+		if channel && d.fight.Done() && item.label != "Carry on" && item.label != "Next approach" {
 			continue
 		}
 		var r image.Rectangle
@@ -124,6 +124,12 @@ func (gs *GameState) duelButtons() []button {
 			if d.escort.view != escortBattle {
 				shown = "Battle view (V)"
 			}
+		case "Next approach":
+			r, style = image.Rect(530, 12, 696, 46), btnGhost
+			if d.fight.Done() {
+				r = gateContinue(crossingPanel).Add(image.Pt(135, 0))
+				style = btnDefault
+			}
 		case "Retry escort":
 			r, style = image.Rect(846, 12, 980, 46), btnGhost
 		case "Carry on":
@@ -138,6 +144,7 @@ func (gs *GameState) duelButtons() []button {
 				}
 				r = gateContinue(crossingPanel)
 				if d.escort != nil {
+					r = r.Add(image.Pt(-135, 0))
 					shown = "Try again (Enter)"
 				}
 			}

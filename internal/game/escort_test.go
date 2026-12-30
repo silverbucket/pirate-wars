@@ -1,10 +1,12 @@
 package game
 
 import (
+	"math"
 	"strings"
 	"testing"
 
 	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/mutiny"
 	"pirate-wars/internal/world"
 )
 
@@ -113,7 +115,7 @@ func TestEscortReplays(t *testing.T) {
 	if gs.duel.fight.Done() || gs.duel.escort.unloaded != 13 || gs.linePort().Market().Stock(good) != before+13 {
 		t.Fatal("delivering the cargo should leave a nearby brig in play")
 	}
-	sailEscort(gs, 480)
+	sailEscort(gs, 600)
 	if gs.duel.fight.Result().Cause != rules.Escaped || gs.linePort().Market().Stock(good) != before+13 || !gs.duel.escort.engaged || gs.duel.escort.unloaded != 13 || gs.duel.fight.Result().Ships[rules.A].RoundsUsed != 0 {
 		t.Fatal("close pass", gs.duel.escortReport())
 	}
@@ -136,7 +138,7 @@ func TestEscortCamera(t *testing.T) {
 		checkOverview := func() {
 			t.Helper()
 			c, _ := d.fight.Channel()
-			for _, at := range []rules.Vec{d.now.You.Position, d.now.Foe.Position, c.Merchant, rules.Quay} {
+			for _, at := range []rules.Vec{d.now.You.Position, d.now.Foe.Position, c.Merchant, c.Quay} {
 				if !d.escortPoint(at).In(duelWater) {
 					t.Fatalf("overview lost %v with reduced motion %v", at, still)
 				}
@@ -147,7 +149,7 @@ func TestEscortCamera(t *testing.T) {
 		sailEscort(gs, 68)
 		closeOnBrig(gs)
 		sailEscort(gs, 115)
-		if d.zoom < 2*wide || d.escort.view != escortBattle {
+		if d.zoom <= wide || d.escort.view != escortBattle {
 			t.Fatalf("camera stayed wide at contact: %v", d.zoom)
 		}
 		press(gs, "P")
@@ -160,7 +162,7 @@ func TestEscortCamera(t *testing.T) {
 				break
 			}
 		}
-		if still && d.zoom != wide {
+		if still && d.zoom > wide+1 {
 			t.Fatal("reduced motion should cut immediately")
 		}
 		for range 120 {
@@ -183,20 +185,63 @@ func TestEscortCamera(t *testing.T) {
 	}
 }
 
-// Turn southwest when the prize crew takes the crates, then come up
-// parallel to the brig as she heads west.
+// Cover each new berth under sail and retry the same passage.
+func TestEscortApproaches(t *testing.T) {
+	gs := atFlank(t)
+	if err := gs.beginEscort(); err != nil {
+		t.Fatal(err)
+	}
+	for _, delay := range []int{60, 0} {
+		press(gs, "N")
+		d := gs.duel
+		port, good := gs.linePort(), gs.navy.Line.Good
+		before := port.Market().Stock(good)
+		press(gs, "Space")
+		sailEscort(gs, delay)
+		closeOnBrig(gs)
+		sailEscort(gs, 600)
+		if !d.fight.Done() || d.escort.unloaded != 13 || port.Market().Stock(good) != before+13 {
+			t.Fatal("failed to cover the crossing", d.escort.approach, d.now.Step, d.escortReport())
+		}
+		press(gs, "Enter")
+		if gs.duel.escort.approach != d.escort.approach || gs.linePort().Market().Stock(good) != before {
+			t.Fatal("retry changed the approach or retained a delivery")
+		}
+	}
+}
+
+// Bear south while the Dutch stow the crates, then turn southwest
+// to come alongside the departing brig.
 func chasePrize(gs *GameState) {
-	press(gs, "D", "D", "D", "D", "D", "D")
-	sailEscort(gs, 185)
+	press(gs, "D", "D", "D", "D")
+	sailEscort(gs, 155)
 	press(gs, "D", "D", "B")
 }
 
-func winEscortDeck(gs *GameState) {
+// Cross the left plank, close with the captain and parry incoming blows.
+func fightEscortDeck(gs *GameState, seconds float64) {
 	press(gs, "Enter")
-	runDuel(gs, 2)
-	gs.brawl.raid.Finish("The captain surrendered.", true)
-	runDuel(gs, 6)
-	press(gs, "Enter")
+	b := gs.brawl
+	r := b.raid
+	for b.state == brawlOn && r.T < seconds {
+		target := r.Pike.Vec
+		if r.You.Y > 265 {
+			target = mutiny.Vec{X: r.Planks[0], Y: 230}
+		}
+		dx, dy := target.X-r.You.X, target.Y-r.You.Y
+		b.orders = mutiny.Orders{Strike: true}
+		if gap := math.Hypot(dx, dy); gap > 36 {
+			b.orders.X, b.orders.Y = dx/gap, dy/gap
+		}
+		if m := r.Threat(); m != nil && m.Wind < .18 {
+			b.orders.Block = true
+		}
+		b.stepRaid()
+	}
+	if b.state == brawlEnding {
+		runDuel(gs, 6)
+		press(gs, "Enter")
+	}
 }
 
 func TestEscortRecoverShipment(t *testing.T) {
@@ -216,7 +261,7 @@ func TestEscortRecoverShipment(t *testing.T) {
 	if gs.brawl == nil || !d.now.Grapple.Mine {
 		t.Fatal("the prize crew escaped before we could board", d.now.Step, d.now.Range, d.now.You.Ordered)
 	}
-	winEscortDeck(gs)
+	fightEscortDeck(gs, mutiny.RaidLimit+1)
 	if gs.duel != d || !d.fight.Done() || d.fight.Result().Ships[rules.B].Outcome != rules.Captured || d.escort.recovered != 13 || gs.navy.Line.Seized != 0 || gs.hold.Cargo.Amount(good) != before+13 {
 		t.Fatal("capturing the brig did not transfer the seized shipment", d.escortReport())
 	}

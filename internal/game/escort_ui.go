@@ -21,7 +21,7 @@ func (d *duel) escortPoint(p rules.Vec) image.Point {
 
 func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float64, look world.DuelLook) {
 	d := gs.duel
-	q := d.escortPoint(rules.Quay)
+	q := d.escortPoint(c.Quay)
 	// Keep the end of the pier at the berth as the coast grows closer.
 	if d.escort.quay == nil {
 		port := gs.towns.GetByID(gs.navy.Line.Port)
@@ -37,7 +37,7 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 	at := d.escortPoint(m)
 	if !c.Resolved() {
 		for i := 1; i < 22; i++ {
-			dot := d.escortPoint(mix(m, rules.Quay, float64(i)/22))
+			dot := d.escortPoint(mix(m, c.Quay, float64(i)/22))
 			if float64(dot.X-at.X) > d.escortRadius()+6 {
 				vector.DrawFilledCircle(dst, float32(dot.X), float32(dot.Y), 2, nrgba(255, 215, 119, 195), true)
 			}
@@ -48,10 +48,10 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 		canvas = 0
 	}
 	d.scene.Hull(dst, world.DuelHull{Class: "sloop", Flag: 0xe4b556, X: float64(at.X), Y: float64(at.Y), Heading: c.Heading * math.Pi / 180, Canvas: canvas, Scale: d.zoom / 54}, look)
-	if d.fight.Done() {
+	if d.fight.Done() || c.Resolved() {
 		return
 	}
-	if d.now.Hidden == 0 && !c.Resolved() {
+	if d.now.Hidden == 0 {
 		target := at
 		if c.Chasing {
 			target = d.escortPoint(mix(d.last.You.Position, d.now.You.Position, t))
@@ -72,12 +72,7 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 		if x < 50 {
 			x = west + 67
 		}
-		edge := "← Retreat"
-		if c.Search >= 1 {
-			edge = "← Brig escapes"
-			x = west + 78
-		}
-		channelLabel(dst, x, 304, edge, menuGold)
+		channelLabel(dst, x, 304, "← Retreat", menuGold)
 	}
 }
 
@@ -88,7 +83,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	m := d.escortPoint(mix(c.Previous, c.Merchant, t))
 	you := d.escortPoint(mix(d.last.You.Position, d.now.You.Position, t))
 	brig := d.escortPoint(mix(d.last.Foe.Position, d.now.Foe.Position, t))
-	q := d.escortPoint(rules.Quay)
+	q := d.escortPoint(c.Quay)
 	radius := int(d.escortRadius()) + 6
 	incoming := d.clock < e.incomingUntil && !d.fight.Done()
 	box := image.Rect(865, 520, 1262, 625)
@@ -98,7 +93,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	if d.duty() == rules.BoardHer || you.In(box.Inset(-radius)) || m.In(box.Inset(-radius)) || brig.In(box.Inset(-radius)) {
 		box = box.Add(image.Pt(0, -164))
 	}
-	taken := []image.Rectangle{box, image.Rect(0, 0, 180, 185), image.Rect(0, 498, 220, 640), image.Rect(700, 0, 1280, 52), image.Rect(1136, 52, 1280, 96)}
+	taken := []image.Rectangle{box, image.Rect(0, 0, 180, 185), image.Rect(0, 498, 220, 640), image.Rect(530, 0, 1280, 52), image.Rect(1136, 52, 1280, 96)}
 	if d.duty() == rules.BoardHer {
 		taken = append(taken, image.Rect(222, 548, 1058, 628))
 	}
@@ -173,14 +168,17 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	x, y := box.Min.X+15, box.Min.Y+11
 	title := "Break the " + e.flag + " blockade"
 	detail := fmt.Sprintf("%s must land %s of ammunition.", e.merchant, counted(e.crates, "crate"))
-	foot := "The brig will turn if we close in or fire."
+	foot := "The brig is moving to cut her off."
+	if d.now.Step == 0 {
+		foot = [...]string{"We’re abreast of " + e.merchant + ".", "A shoal lies across our bow.", "We’re astern of " + e.merchant + " in a strong wind."}[e.approach]
+	}
 	ink := color.Color(menuGold)
-	left := c.Merchant.Distance(rules.Quay)
+	left := c.Merchant.Distance(c.Quay)
 	switch {
 	case c.Search >= 1:
 		title, ink = "The brig took the cargo", colorDanger
-		detail = fmt.Sprintf("She’s heading west with %s.", counted(e.crates, "crate"))
-		foot = "Take her intact to recover the cargo."
+		detail = fmt.Sprintf("She’s escaping with %s.", counted(e.crates, "crate"))
+		foot = "The cargo goes down if she sinks."
 		if d.now.Foe.Trim == rules.Furled {
 			detail = "Her crew is stowing the crates."
 		}
@@ -212,7 +210,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	case e.engaged:
 		title, ink = "The brig turned back", colorWarn
 		detail = fmt.Sprintf("%s is %.1f lengths from the quay.", e.merchant, left)
-		if d.now.Foe.Position.Distance(rules.Quay) > left+1 {
+		if d.now.Foe.Position.Distance(c.Quay) > left+1 {
 			title, ink = e.merchant+" has pulled ahead", colorGood
 			foot = "The brig is chasing her to the quay."
 		}
@@ -223,12 +221,8 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		} else if e.lastShot != "" && float64(d.now.Step-e.lastShotStep)*rules.StepSeconds < 6 {
 			foot = e.lastShot
 		}
-	} else if !c.Chasing {
-		if d.blocked(rules.Starboard) == "" {
-			foot = "Our starboard guns can draw them off."
-		} else if d.blocked(rules.Port) == "" {
-			foot = "Our port guns can draw them off."
-		}
+	} else if c.Waiting {
+		foot = "The Dutch are alongside " + e.merchant + "."
 	}
 	drawTextFace(dst, title, x, y, gfx.FaceTitle(), ink)
 	drawTextFace(dst, detail, x, y+32, gfx.FaceHeading(), colorText)

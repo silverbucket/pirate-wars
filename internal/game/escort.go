@@ -25,6 +25,7 @@ const (
 // A tactical replay of the visible WP-8 crossing. It can only be opened
 // against a disposable trial and never replaces an active career fight.
 type escortTrial struct {
+	approach                       int
 	view                           escortView
 	quay                           *ebiten.Image
 	merchant, port, flag, lastShot string
@@ -38,6 +39,10 @@ type escortTrial struct {
 }
 
 func (gs *GameState) beginEscort() error {
+	return gs.escortApproach(0)
+}
+
+func (gs *GameState) escortApproach(approach int) error {
 	r, p := gs.visibleRunner(), gs.linePort()
 	if gs.lineTrial == "" || r == nil || p == nil || gs.duel != nil || r.TraderHands() < 1 {
 		return fmt.Errorf("the escort trial needs a merchant approaching a guarded port")
@@ -45,12 +50,12 @@ func (gs *GameState) beginEscort() error {
 	i := factionIndex(gs.navy.flag)
 	foe := npc.NewPatrol(navyID, patrolCaptains[i].name, common.Flags[i], gs.navy.GetPos(), common.FacingW, 0, ship.Armed(ship.Brig), 24)
 	setup := gs.battleSetup(foe)
-	setup.AtIndigo(r.TraderHands())
+	setup.AtIndigo(r.TraderHands(), approach)
 	fight, err := rules.New(setup)
 	if err != nil {
 		return err
 	}
-	trial := &escortTrial{merchant: firstName(r.GetName()), port: p.GetName(), flag: gs.navy.flag, crates: r.TraderAmount()}
+	trial := &escortTrial{approach: setup.Blockade.Approach, merchant: firstName(r.GetName()), port: p.GetName(), flag: gs.navy.flag, crates: r.TraderAmount()}
 	gs.duel = newDuel(&duel{fight: fight, escort: trial, slow: true, foe: rival{name: foe.GetName(), ship: gs.navy.flag + " brig", deck: mutiny.WarBrig}})
 	gs.notice = notice{}
 	ViewType = world.ViewTypeBattle
@@ -74,11 +79,15 @@ func (gs *GameState) toggleEscortView() {
 }
 
 func (gs *GameState) retryEscort() {
+	gs.restartEscort(gs.duel.escort.approach)
+}
+
+func (gs *GameState) restartEscort(approach int) {
 	if err := gs.openTrial(gs.lineTrial); err != nil {
 		gs.setNotice("Could not reopen the escort trial.")
 		return
 	}
-	if err := gs.beginEscort(); err != nil {
+	if err := gs.escortApproach(approach); err != nil {
 		gs.setNotice(err.Error())
 	}
 }

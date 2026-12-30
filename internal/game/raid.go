@@ -53,7 +53,7 @@ func (gs *GameState) raidFromDuel() {
 	s.Rival = d.foe.deck
 	p := d.fight.DeckParties()
 	s.Hands = [2]int{p.Hands[battle.B], p.Hands[battle.A]}
-	if d.voyage {
+	if d.voyage || d.escort != nil {
 		s.Seed, s.Captain = p.Seed, d.foe.name
 		s.Drill = [2]float64{p.Drill[battle.B], p.Drill[battle.A]}
 	} else {
