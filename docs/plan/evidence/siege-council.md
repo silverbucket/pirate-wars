@@ -1,8 +1,67 @@
 # Coral Gate siege council
 
-[Latest playtest · Approach to Sable Cove](#the-approach-to-a-besieged-port) · [Orders at the helm](#follow-up-orders-at-the-helm)
+## Combat at Coral Gate
 
-**Approved in Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**The combat gate is closed.** Both designers must give the same playable fight at least 9/10. The earlier votes cover strategy and the approach to port.
+
+| Combat round | Astra | Opus | Decision |
+| --- | --- | --- | --- |
+| [1](#combat-round-1) | 3 | 2.5 | Replace automatic hits and harmless artillery. |
+| [2](#combat-round-2) | Pending | Pending | Test the playable replacement. |
+
+### Combat round 1
+
+At `17cf410`, Astra traced a shot through the code and the captured trial. The order scored a hit before the ball flew. Opus replayed the trial by script. Repeating Q and sailing east once sank all four boats in 36 seconds. Repeating E knocked out all four guns in 28 seconds. Both earned six standing and took zero damage. Standing by cost the port.
+
+The next trial must show a moving shot that misses, an exposed ship taking lasting damage, a captain recovering, and a second landing that needs a different course. Compare those runs with repeated fire from the same start. These are scripted game captures. Human playtesting remains open.
+
+![Both targets in reach at the quay](siege-council/watch-decision.webp)
+![The first target sinks while the ship sits at anchor](siege-council/combat-1-hit.webp)
+![The west wall holds after two automatic hits](siege-council/watch-defence.webp)
+
+### Combat round 2
+
+Run `make play-campaign`. Press Space to approach. Choose Q for France or E for England and repeat to commit. The sloop starts moving. A and D turn her, W and S change sail, and P pauses. Click inside the gold arcs to aim. Q and E fire along the dotted lines. A volley uses three rounds on the trial sloop. After the west landing, press J at the quay to round the pier.
+
+**The first pass.** The sloop wasted both opening broadsides. The ridge guns aimed ahead. Shortening sail left the shell in front of the bow. At half sail the captain broke a boat’s oars, turned north and brought the fresh starboard guns to bear. The boat sank. A second pass and an aimed shot finished the other one with the hull intact.
+
+![The captain chooses a side at the quay](siege-council/combat-2-decision.webp)
+![The sloop is already moving at the start of the fight](siege-council/combat-2-helm.webp)
+![Two early shots fall wide and both sides reload](siege-council/combat-2-miss.webp)
+![The shell is falling ahead of the bow](siege-council/combat-2-shell.webp)
+![The port guns fire at the first launch](siege-council/combat-2-shot.webp)
+![Turning north brings the fresh starboard battery around](siege-council/combat-2-turn.webp)
+![The second volley sinks the damaged launch](siege-council/combat-2-hit.webp)
+
+**The cost of standing still.** Furling and firing alternately from the opening position left the crew with 10% hull after five hits and zero targets stopped. A different captain who broke off after sinking one boat could still hold the wall by selling two crates. The campaign awards three standing for each successful intervention.
+
+![A stationary ship takes damage](siege-council/combat-2-exposed.webp)
+![One boat down and two crates needed ashore](siege-council/combat-2-mixed.webp)
+
+**The eastern landing and the other flag.** The right boat now arrives first. One hit on the escort slows the bombardment. The defending captain turned below the breakwater and finished on the left. Playing for England meant making both passes closer to the range limit, under fire from the fort.
+
+![The escort screens the right approach](siege-council/combat-2-escort.webp)
+![The sloop clears the pier under fire](siege-council/combat-2-pier.webp)
+![The French gun emplacement takes a hit](siege-council/combat-2-english.webp)
+![The French hold the port](siege-council/combat-2-win.webp)
+![The English take the port](siege-council/combat-2-fall.webp)
+
+**Timing experiment.** An ad hoc Go test replayed the fixed helm inputs in `sailLanding` with two deliberate opening misses. Each subsequent firing time varied independently by up to the stated amount at 60 updates per second. Counts are fights that stopped both targets out of 200 per cell. The helm followed the same course even after missing. These numbers measure sensitivity to timing. They cannot estimate a human player’s win rate.
+
+| Side and beach | Within 4 frames | Within 12 frames | Within 24 frames | Hull left on exact route |
+|---|---|---|---|---|
+| French west | 200 | 193 | 84 | 100% |
+| French east | 200 | 77 | 24 | 100% |
+| English west | 200 | 95 | 22 | 82% |
+| English east | 200 | 41 | 9 | 46% |
+
+The first range allowed three stationary eastern wins across 200 sampled berths. Shortening it from 335 to 282 chart pixels removed those wins. Even with instant rotation and aiming at the boats or guns from 200 positions, no stationary run stopped both targets on either side or wave. Straight sailing with repeated fire also failed. English timing is especially tight. The screenshots are scripted desktop captures, and human playtesting is still needed.
+
+## Earlier reviews
+
+[Approach to Sable Cove](#the-approach-to-a-besieged-port) · [Orders at the helm](#follow-up-orders-at-the-helm)
+
+**Earlier strategic review, Round 7.** Astra gave the prototype 9.1/10 and Opus gave it 9/10. Both reviewed the same playable build (`7eed9a98`). Run `make play-campaign` to try it. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |

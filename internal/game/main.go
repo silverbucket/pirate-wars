@@ -39,6 +39,7 @@ var ViewType = world.ViewTypeMainMap
 type GameState struct {
 	siege                    portSiege
 	shoreBoom                bool
+	harbourFight             *harbourFight
 	blockade                 blockade
 	pilots                   pilotRecord
 	pilotCall                pilotCall
@@ -340,17 +341,14 @@ func (gs *GameState) processTick() {
 		return
 	}
 	boats := gs.siege.Assault.Side != "English"
-	watch := gs.assaultUnderway() && gs.assaultRange(boats) > 3
+	watch := gs.assaultUnderway() && gs.shotBlocked(boats) != ""
 	gs.worldTick()
-	now := gs.clock.CurrentTick()
-	if gs.assaultUnderway() && !gs.paused && (watch || gs.siege.Assault.Ready == now) && gs.shotBlocked(boats) == "" {
-		gs.slowDown()
-		switch {
-		case boats && now >= firstLanding && now+economy.TicksPerDay >= gs.siege.Deadline:
-			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: lastChance})
-		case watch && now < firstLanding && gs.siege.Assault.Side == "":
-			gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: boatsInRange})
+	if watch && gs.assaultUnderway() && !gs.paused && gs.shotBlocked(boats) == "" {
+		msg := boatsInRange
+		if gs.clock.CurrentTick() >= firstLanding {
+			msg = eastInRange
 		}
+		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg})
 	}
 	gs.checkBlockade()
 	gs.askOldShip()
@@ -485,7 +483,11 @@ func (gs *GameState) Update() error {
 		gs.advanceMonths(gs.months.remaining)
 		return nil
 	}
-	gs.handleInput()
+	if gs.atLanding() {
+		gs.readLanding()
+	} else {
+		gs.handleInput()
+	}
 	if gs.yearPreview != nil {
 		preview := gs.yearPreview.voyage
 		// Keep each month visible for at least ten updates in practice.
@@ -503,6 +505,9 @@ func (gs *GameState) Update() error {
 		return ebiten.Termination
 	}
 
+	if gs.atLanding() {
+		return nil
+	}
 	if !gs.settings.ReducedMotion && !gs.paused && ViewType == world.ViewTypeMainMap {
 		gs.rainFrame++
 	}
@@ -541,6 +546,10 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		return // The view just changed. Hold the last frame until Layout catches up.
 	}
 	screen.Fill(colorBgDeep)
+	if gs.atLanding() {
+		gs.drawHarbourFight(screen)
+		return
+	}
 
 	if draw := views[ViewType].draw; draw != nil {
 		draw(gs, screen)

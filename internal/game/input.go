@@ -134,6 +134,9 @@ func (m *GameState) handleInput() {
 	}
 	for _, name := range pressedKeyNames() {
 		m.handleKeyPress(name)
+		if m.atLanding() {
+			return
+		}
 	}
 	m.handlePointer()
 	if ViewType == world.ViewTypeBattle {
@@ -342,7 +345,7 @@ func (m *GameState) handleSubpageKey(name string) bool {
 			return true
 		}
 		if m.assaultUnderway() && (name == "Q" || name == "E") {
-			m.fireOnShore(name == "Q")
+			m.joinLanding(name == "Q")
 			return true
 		}
 	case world.ViewTypeMiniMap:

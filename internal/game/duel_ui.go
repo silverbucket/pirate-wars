@@ -408,8 +408,12 @@ func (d *duel) drawCompass(dst *ebiten.Image, c image.Point) {
 // wedge fills a slice of water out from a point of the fight.
 func (d *duel) wedge(dst *ebiten.Image, at rules.Vec, middle, width, from, to float64, fill, edge color.Color) {
 	x, y := d.screen(at)
+	drawGunArc(dst, x, y, middle, width, from*d.zoom, to*d.zoom, fill, edge)
+}
+
+func drawGunArc(dst *ebiten.Image, x, y, middle, width, from, to float64, fill, edge color.Color) {
 	point := func(deg, r float64) (float32, float32) {
-		v := rules.Forward(deg).Scale(r * d.zoom)
+		v := rules.Forward(deg).Scale(r)
 		return float32(x + v.X), float32(y + v.Y)
 	}
 	var p vector.Path

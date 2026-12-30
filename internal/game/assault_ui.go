@@ -51,11 +51,6 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 		t = 0
 	}
 	hits := a.Shots[wave]
-	age := t - float64(a.Ready-economy.TicksPerDay)*gs.sailingCfg.TickDuration().Seconds()
-	firing := live && hits > 0 && !gs.settings.ReducedMotion && age >= 0 && age < 1.15
-	if firing && age < .65 {
-		hits--
-	}
 	guns := 2
 	if a.Side == "English" {
 		guns -= hits
@@ -135,15 +130,7 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 		if guns > 0 && loaded {
 			mortar(dst, fort.Add(image.Pt(-10, 1)), camp, t+1.1, 3.2)
 		}
-		if firing {
-			pos := gs.player.GetPos()
-			ship := offset(float64(pos.X-p.GetPos().X), float64(pos.Y-p.GetPos().Y))
-			dest := fort.Add(image.Pt(27-(a.Shots[wave]-1)*54, 6))
-			if a.Side == "French" {
-				dest = boat(a.Shots[wave] - 1)
-			}
-			mortar(dst, ship, dest, age, 2)
-		}
+
 	}
 }
 

@@ -12,7 +12,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-const boatsInRange = "The English boats are in range, Captain. We can open fire now."
+const boatsInRange = "The English boats are in range, Captain."
 
 // Only offer the known turn from the west quay. Keep the captain's
 // own plotted passage, and leave wind and traffic to the normal helm.
@@ -71,10 +71,13 @@ func (gs *GameState) assaultBrief() helmBrief {
 		if gs.heldNotice == boatsInRange+" · Space to resume" {
 			b.title = "The boats are in range"
 			if !gs.atWestBerth() {
-				b.body = "The English are closing in, Captain. We can fire on their boats now. If we let them through, the west wall will fall."
+				b.body = "The English are closing in, Captain. We can intercept their boats now. If we let them through, the west wall will fall."
 				return b
 			}
-			b.body = "We’ve stopped at the quay, Captain. Our first shot commits us. Sink the boats to save the French or silence the guns to help the English. We can also dock and sell ammunition to the fort."
+			b.body = "We’ve stopped at the quay, Captain. Sink the boats to save the French or silence the guns to help the English. We can also dock and sell ammunition to the fort."
+		} else if gs.heldNotice == eastInRange+" · Space to resume" {
+			b.title = "The east channel"
+			b.body = "The escort is guarding the breakwater. The boat on the right will reach shore first. " + gs.assaultReport()
 		} else if now == firstLanding {
 			b.title = "The west wall fell"
 			if a.Repelled {
@@ -85,13 +88,10 @@ func (gs *GameState) assaultBrief() helmBrief {
 		b.body = "Captain, the English are attacking this French fort in two waves. We’ll sail in and wait for your orders. Sink the boats to defend the port, or silence the French guns to help the English land."
 	case gs.course.Active && gs.course.PortID == s.Port && w == 0:
 		b.title = "Closing on the west wall"
-		b.body = "We’re sailing to the French quay. When the boats come within three tiles, we can fire. If the English break through, the next attack will be harder to stop."
+		b.body = "We’re sailing to the French quay. When the boats come within three tiles, we can intercept them. If the English break through, the next attack will be harder to stop."
 	case gs.player.GetSail() == sailing.SailFurled && gs.manual() && now == 0:
 		b.title = "Our sails are furled"
 		b.body = "Captain, we’re stopped. Press N to set a course for the fort, or W to raise sail and steer yourself."
-	case a.Shots[w] == 1 && a.Ready <= now && gs.shotBlocked(a.Side == "French") == "":
-		b.title, b.ink = "Our guns are ready", colorGood
-		b.body = gs.assaultReport()
 	case msg != "" && !gs.notice.watchSpecific && !strings.HasPrefix(msg, "Arrived at Coral Gate") && msg != "Final waypoint reached":
 		b.body = msg
 	case a.Shots[w] == 2:
@@ -123,7 +123,7 @@ func (gs *GameState) assaultBrief() helmBrief {
 			b.body = "We’re anchored at the quay. " + b.body
 		}
 		if a.Side == "" {
-			b.body += " To help the English instead, fire on the French battery."
+			b.body += " To help the English instead, attack the French battery."
 		}
 		if gs.adjacentDockTown() == gs.towns.GetByID(s.Port) && a.Side == "French" && !a.holds(w, gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder)) {
 			b.body += " To supply the fort, dock and sell ammunition."
@@ -139,12 +139,12 @@ func (gs *GameState) assaultButtons() []button {
 		out = append(out, button{rect: r, enabled: enabled, label: label + " (" + key + ")", style: style, hovered: image.Pt(ebiten.CursorPosition()).In(r), action: func() { gs.handleKeyPress(key) }})
 	}
 	for _, boats := range []bool{true, false} {
-		key, label := "Q", "Fire on English boats"
+		key, label := "Q", "Defend the French"
 		if !boats {
-			key, label = "E", "Fire on French guns"
+			key, label = "E", "Back the English"
 		}
 		if gs.confirmingVolley() && strings.Contains(gs.heldNotice, "Press "+key+" ") {
-			label = "Confirm fire"
+			label = "Take the helm"
 		}
 		add(label, key, gs.assaultButton(boats), btnInfo, gs.shotBlocked(boats) == "")
 	}
@@ -190,7 +190,7 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		wave = "Final"
 	}
 	drawTextFace(dst, wave+" landing in "+gs.daysLeft(due), r.Min.X+18, r.Max.Y-128, gfx.FaceSmall(), menuGold)
-	drawTextRight(dst, crates(gs.hold.Cargo.Amount(economy.GoodPowder))+" · 1 per shot · 1 day to reload", r.Max.X-18, r.Max.Y-128, gfx.FaceSmall(), colorTextMuted)
+	drawTextRight(dst, counted(gs.roundsAboard(), "round")+" aboard", r.Max.X-18, r.Max.Y-128, gfx.FaceSmall(), colorTextMuted)
 	for i, b := range gs.assaultButtons() {
 		if i >= 2 {
 			gs.drawMenuButton(dst, b)
@@ -200,12 +200,12 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		reason := gs.shotBlocked(boats)
 		ink := colorTextMuted
 		if b.enabled {
-			var credit bool
-			reason, credit = gs.shoreOrder(boats, due)
-			ink = colorGood
-			if !credit {
-				ink = colorWarn
+			reason = "Silence the guns"
+			if boats {
+				reason = "Intercept the boats"
 			}
+			ink = colorGood
+
 		}
 		name, key, _ := splitButtonLabel(b.label)
 		drawCard(dst, b.rect, 5, colorBgDeep, ink)

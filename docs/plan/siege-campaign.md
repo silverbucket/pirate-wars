@@ -8,11 +8,21 @@ The trial opens on 1 March with sails set and the helmsman ready to sail to Cora
 
 You can take the wheel by turning or changing sail. **3** furls the sails, **W** raises them and **N** puts the helmsman back on the marked course. After the first landing, **Sail east (J)** takes you around the pier from the west quay. It leaves any route you plotted yourself alone. Close and relaunch for a fresh attempt. Trial saves disappear on exit.
 
-- **Defend the French.** Click the English boats or press **Q** as they approach. Confirm the first shot by repeating the order. Space cancels. A volley sinks one boat and costs one crate of powder. Give the crew one game day to reload. Two hits stop the landing. Near the quay you can also sink one boat, dock and sell two crates to stop the other.
-- **Support the English.** Click the French battery or press **E**. Two hits silence the fort for this wave. The French remount their guns between attacks. Use **J** from the west berth or plot your own course around the pier. Silence both guns at each landing to protect both waves.
+- **Defend the French.** Choose **Q** or click the boats. Confirm once to take the helm. Space cancels. Hit a launch to break her oars, then hit her again to sink her. Each has a separate route and time to shore. If one slips through, dock at the west quay and sell two crates to stop the other half of the landing party.
+- **Support the English.** Choose **E** or click the French battery. Break each gun emplacement with two hits before the boat on that side lands. After the west fight the French remount their guns in the east.
 - **Supply the fort.** Press **Enter** at the quay. Sell ammunition at the market. The first sale asks you to confirm the French alliance. Press **V** again to confirm or **Esc** to leave. The west garrison keeps the first delivery of up to three crates, even if your guns do some of the work. After the first attack, come back to supply the east battery or sail southeast past the pier, then northeast to intercept the boats.
 
-Your first shot or confirmed arms sale commits you for this siege. You lose up to six standing with the opposing nation once. Each landing you help repel or shield earns up to three standing immediately. The final dispatch totals the two awards. You keep the first award even if the second landing goes against you. Unused surplus and crates you buy back do not earn credit. You can also stay out of it.
+Your first confirmed intervention or arms sale commits you for this siege. You lose up to six standing with the opposing nation once. Each landing you help repel or shield earns up to three standing immediately. The final dispatch totals the two awards. You keep the first award even if the second landing goes against you. Unused surplus and crates you buy back do not earn credit. You can also stay out of it.
+
+### Take the helm
+
+The harbour fight starts under sail. The campaign calendar waits. Hold **A** or **D** to turn. **W** and **S** step between furled, half and full sail. Gold fans show where the guns can reach. **Click** inside one to send a broadside along that bearing, or fire straight along the dots with **Q** on the port side and **E** on the starboard side. The ball takes time to reach its mark. Each working gun uses one round. The two sides load independently in 3.8 seconds.
+
+Watch the red ring. The gunners aim for where you’re heading. Circle back to bring the opposite guns to bear, or shorten sail so the shot falls ahead. **P** pauses. Press **Esc** twice to withdraw. You keep damage, spent rounds and any targets destroyed. At 15% hull or less the crew pulls away. You get one fight per landing. You can still supply the French before the campaign deadline.
+
+In the east the right boat rushes the beach while the other takes the long way around. A breach gives the fast boat a head start. Hit the escort to slow enemy fire, or risk passing under its guns. Sail south of the pier to cross between beaches.
+
+![Turning to bring the loaded guns around](evidence/siege-council/combat-2-turn.webp)
 
 The first defence takes three crates if you leave both boats afloat. A partial delivery buys a day per crate. Repelling the first attack buys four days and keeps the wall intact. A breach doubles the second defence from three crates to six. A merchant can bring two more crates if she reaches the quay. Watch the remaining shortfall change when she unloads. Both final routes pass beyond the west berth. Press **M** to plot a course to the water east of the pier, then **N** to sail. If the wall falls, the launches head for the far beach. Waiting at anchor leaves them out of reach. The west battery starts with a shot loaded. In the east the garrison needs two crates to sink one unprotected boat even if it cannot hold the fort. Silencing both guns saves the landing party. Compare the boats and wreckage during each pause.
 
@@ -28,11 +38,11 @@ The merchant marks the garrison’s ammunition **Reserved**. Until the landing, 
 
 ## What the prototype proves
 
-The [scripted crossings](../../internal/game/assault_test.go) cover standing aside, intervening after the breach, silencing a stocked battery, supplying the fort through the market and reloading both results. A [desktop replay](../../internal/game/assault_capture_test.go) also clicked a visible boat. The dispatch now leaves the flag and wall visible. See the [council playthroughs](evidence/siege-council.md) for the changes between rounds.
+The [scripted crossings](../../internal/game/assault_test.go) cover both flags, recovery after two misses, uncontrolled fire, withdrawal, split defence, supply and saved results. The [desktop replay](../../internal/game/assault_capture_test.go) uses the same helm orders. See the [combat report](evidence/siege-council.md#combat-at-coral-gate) for the latest votes and evidence.
 
-![The capture notice reports the captain's part in the assault and the change in English standing.](evidence/siege-council/7-fall.webp)
+![The final dispatch reports the change of flag and the captain’s standing.](evidence/siege-council/combat-2-fall.webp)
 
-The two landings follow staged approaches. The guns on the ridge illustrate the bombardment and cannot damage your ship. A clear shot within three tiles always hits. This trial starts inside the blockade and does not generate wars, link two separate saves or simulate a roaming invasion fleet. The following sections describe the campaign we want to build toward.
+The two landings follow staged approaches. The close fight uses arcade steering and range on a fixed harbour chart. No wind calculation or crew casualties apply there. The voyage receives the outcome when the fight ends. This trial starts inside the blockade and does not generate wars, link two separate saves or simulate a roaming invasion fleet.
 
 ## Where the siege meets the career
 

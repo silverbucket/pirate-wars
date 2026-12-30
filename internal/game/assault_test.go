@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
@@ -66,100 +67,181 @@ func untilLanding(t *testing.T, gs *GameState, tick int) {
 	}
 }
 
-func TestShoreGunnery(t *testing.T) {
-	gs := shoreTrial(t)
-	press(gs, "Q")
-	if gs.siege.Assault.Side != "" || gs.hold.Cargo.Amount(economy.GoodPowder) != 6 {
-		t.Fatal("out of range shot counted")
-	}
-	untilLanding(t, gs, firstLanding)
-	if !gs.paused || gs.siege.Assault.Repelled || gs.siege.Deadline != lastLanding {
-		t.Fatal("expected a breach")
-	}
-	press(gs, "J")
-	untilLanding(t, gs, 96)
-	if gs.markedPort().Market().Stock(economy.GoodPowder) != 2 {
-		t.Fatal("relief ship did not unload")
-	}
-	b := gs.assaultButton(true)
-	gs.tap(b.Min.X+15, b.Min.Y+20)
-	if !gs.paused || gs.siege.Assault.Side != "" {
-		t.Fatal("commitment was not confirmed", gs.player.GetPos(), gs.activeNotice())
-	}
-	press(gs, "Q", "Q", "E")
-	if gs.siege.Assault.Shots != [2]int{0, 1} || gs.hold.Cargo.Amount(economy.GoodPowder) != 5 || gs.standing("English").Score != -16 {
-		t.Fatal("cooldown or side lost", gs.siege, gs.standing("English"))
-	}
-	reloadBlockade(t, gs)
-	untilLanding(t, gs, 105)
-	press(gs, "E", "Q")
-	if gs.siege.Assault.Shots != [2]int{0, 2} {
-		t.Fatal("second shot missed", gs.siege)
-	}
-	untilLanding(t, gs, lastLanding)
-	if !gs.siegeDispatch() || !gs.defenceReport().success {
-		t.Fatal("missing campaign victory", gs.defenceReport())
-	}
-	reloadBlockade(t, gs)
-	if gs.markedPort().GetFlag() != "French" || gs.standing("French").Score != 23 || gs.siege.Award != 3 || gs.hold.Cargo.Amount(economy.GoodPowder) != 4 {
-		t.Fatal(gs.siegeResult())
+// Fixed inputs through the same simulation as the helm, in 60 Hz frames.
+// No target tracking. The west pass turns north to bring the other guns
+// around. The east pass disables the escort and clears the pier to the south.
+func sailLanding(gs *GameState, frames int, miss bool) {
+	h := gs.harbourFight
+	for i := 0; i < frames && !h.Done(); i++ {
+		var o rules.LandingOrder
+		turn := func(start, duration int, dir float64) {
+			if i >= start && i < start+duration {
+				o.Rudder = dir
+			}
+		}
+		guns := func(port, starboard int) {
+			if i == port {
+				o.Fire, o.Side = true, rules.Port
+			}
+			if i == starboard {
+				o.Fire, o.Side = true, rules.Starboard
+			}
+		}
+		if miss {
+			guns(2, 5)
+		}
+		if i == 155 {
+			o.Trim--
+		}
+		switch {
+		case !h.East && h.Defend:
+			guns(306, 466)
+			turn(307, 159, 1)
+			if i == 468 || i == 870 {
+				o.Trim++
+			}
+			if i == 749 {
+				o.Trim--
+			}
+			guns(-1, 1050)
+			turn(1051, 159, -1)
+			if i == 1210 {
+				o.Fire, o.Aim = true, &rules.Vec{X: 1055, Y: 342}
+			}
+		case !h.East:
+			guns(620, 460)
+			turn(461, 159, 1)
+			if i == 621 || i == 870 {
+				o.Trim++
+			}
+			if i == 750 {
+				o.Trim--
+			}
+			guns(1310, 1470)
+			turn(1311, 159, -1)
+		case h.Defend:
+			guns(491, 331)
+			turn(332, 159, -1)
+			if i == 492 || i == 953 {
+				o.Trim--
+			}
+			turn(493, 159, -1)
+			guns(-1, 652)
+			turn(653, 159, 1)
+			if i == 706 || i == 707 || i == 1081 {
+				o.Trim++
+			}
+			guns(1470, 1310)
+			turn(1311, 159, -1)
+		default:
+			guns(460, 331)
+			turn(461, 159, -1)
+			guns(-1, 620)
+			turn(621, 10, -1)
+			turn(835, 10, 1)
+			if i == 621 || i == 1081 {
+				o.Trim++
+			}
+			if i == 953 {
+				o.Trim--
+			}
+			guns(1485, 1325)
+			turn(1326, 159, 1)
+		}
+		gs.stepLanding(o)
 	}
 }
 
-func TestShoreAttack(t *testing.T) {
-	gs := shoreTrial(t)
-	press(gs, "N")
-	untilLanding(t, gs, 30)
-	press(gs, "E", "E")
-	untilLanding(t, gs, lastLanding)
-	if gs.siege.Assault.Shots[0] != 1 || gs.siege.Award != 0 {
-		t.Fatal("token shot", gs.player.GetPos(), gs.siege)
+func TestShoreGunnery(t *testing.T) {
+	for _, key := range []string{"Q", "E"} {
+		t.Run(key, func(t *testing.T) {
+			gs := shoreTrial(t)
+			press(gs, key)
+			if gs.atLanding() || gs.confirmingVolley() {
+				t.Fatal("joined from beyond the harbour")
+			}
+			untilLanding(t, gs, 16)
+			for wave := range 2 {
+				if wave == 1 {
+					press(gs, "J")
+					untilLanding(t, gs, 96)
+				}
+				press(gs, key)
+				if wave == 0 {
+					press(gs, key)
+				}
+				if !gs.atLanding() || gs.siege.Assault.Shots[wave] != 0 {
+					t.Fatal("orders must begin a fight without dealing damage", gs.activeNotice())
+				}
+				sailLanding(gs, 2200, true)
+				h := gs.harbourFight
+				if !h.Done() || h.Stopped() != 2 {
+					t.Fatal("failed to recover after missing", wave, h.Hits, h.Hull)
+				}
+				gs.endLanding()
+				if gs.shotBlocked(key == "Q") == "" || gs.roundsAboard() != h.Rounds || gs.flagship.H != h.Hull {
+					t.Fatal("combat result lost")
+				}
+				reloadBlockade(t, gs)
+				untilLanding(t, gs, gs.siege.landingDue(gs.clock.CurrentTick()))
+			}
+			if !gs.siegeDispatch() || !gs.defenceReport().success {
+				t.Fatal("missing campaign dispatch")
+			}
+			reloadBlockade(t, gs)
+			if gs.markedPort().GetFlag() != gs.siege.Assault.Side || gs.siege.Award != 6 || gs.standing("English").Score != map[string]int{"Q": -16, "E": -4}[key] || gs.standing("French").Score != map[string]int{"Q": 26, "E": 14}[key] {
+				t.Fatal(gs.siege, gs.siegeResult())
+			}
+		})
 	}
+}
 
-	gs = shoreTrial(t)
-	press(gs, "N")
-	untilLanding(t, gs, 30)
-	gs.markedPort().Market().SetStock(economy.GoodPowder, 3, gs.economyCfg)
-	press(gs, "E", "E")
-	untilLanding(t, gs, 39)
-	press(gs, "E")
+func TestShoreExposed(t *testing.T) {
+	for _, key := range []string{"Q", "E"} {
+		gs := shoreTrial(t)
+		untilLanding(t, gs, 16)
+		press(gs, key, key)
+		h := gs.harbourFight
+		for i := 0; i < 2400 && !h.Done(); i++ {
+			gs.stepLanding(rules.LandingOrder{Fire: true, Side: rules.Battery(i % 2), Trim: -1})
+		}
+		gs.endLanding()
+		if h.Stopped() != 0 || gs.flagship.H > 15 || gs.roundsAboard() >= 216 || !gs.siege.Assault.Fought[0] {
+			t.Fatal("stationary fire should force a costly withdrawal", h.Landing)
+		}
+		reloadBlockade(t, gs)
+		if gs.shotBlocked(key == "Q") == "" {
+			t.Fatal("retried the landing")
+		}
+		untilLanding(t, gs, firstLanding)
+		if gs.siege.Award != 0 {
+			t.Fatal("credit for blind fire")
+		}
+	}
+}
+
+func TestShoreMixed(t *testing.T) {
+	gs := shoreTrial(t)
+	untilLanding(t, gs, 16)
+	press(gs, "Q", "Q")
+	sailLanding(gs, 550, false)
+	gs.endLanding()
+	if gs.siege.Assault.Shots[0] != 1 {
+		t.Fatal("expected one launch down")
+	}
+	press(gs, "Enter", "M", "Down", "Right", "V", "Escape", "Escape")
 	untilLanding(t, gs, firstLanding)
-	if gs.siege.Assault.Repelled || gs.siege.Assault.Shots[0] != 2 {
-		t.Fatal("guns fired after being disabled", gs.player.GetPos(), gs.siege)
-	}
-	if gs.siege.Award != 3 || gs.shotBlocked(false) == "" {
-		t.Fatal("west berth can cover both landings", gs.siege)
-	}
-	reloadBlockade(t, gs)
-	gs.addWaypoint(at(69, 21))
-	gs.addWaypoint(at(70, 20))
-	press(gs, "N")
-	untilLanding(t, gs, 80)
-	if why := gs.shotBlocked(false); why != "" {
-		t.Fatal("east battery", gs.player.GetPos(), why, gs.activeNotice())
-	}
-	press(gs, "E")
-	untilLanding(t, gs, 90)
-	press(gs, "E")
-	// Even an abundant market cannot fire a destroyed gun.
-	gs.markedPort().Market().SetStock(economy.GoodPowder, 10, gs.economyCfg)
-	untilLanding(t, gs, lastLanding)
-	if !gs.siegeDispatch() || !gs.defenceReport().success {
-		t.Fatal("missing campaign victory", gs.defenceReport())
-	}
-	reloadBlockade(t, gs)
-	if gs.markedPort().GetFlag() != "English" || gs.standing("English").Score != -4 || gs.standing("French").Score != 14 || gs.siege.Award != 6 {
-		t.Fatal(gs.siege, gs.siegeResult())
+	if gs.siege.Award != 3 || !gs.siege.Assault.Repelled || gs.siege.Assault.Spent != 2 {
+		t.Fatal(gs.siege)
 	}
 }
 
 func TestShoreRelief(t *testing.T) {
 	gs := shoreTrial(t)
-	press(gs, "N")
-	untilLanding(t, gs, 30)
+	untilLanding(t, gs, 16)
 	press(gs, "E", "E")
-	untilLanding(t, gs, 39)
-	press(gs, "E")
+	sailLanding(gs, 1600, false)
+	gs.endLanding()
 	untilLanding(t, gs, 96)
 	reloadBlockade(t, gs)
 	m := gs.markedPort().Market()

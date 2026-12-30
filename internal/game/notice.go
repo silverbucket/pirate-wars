@@ -354,7 +354,7 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 			out = append(out, auxHitTarget{rect: b.rect, action: b.action})
 		}
 		for _, boats := range []bool{true, false} {
-			out = append(out, auxHitTarget{rect: gs.shoreHitBox(boats), action: func() { gs.fireOnShore(boats) }})
+			out = append(out, auxHitTarget{rect: gs.shoreHitBox(boats), action: func() { gs.joinLanding(boats) }})
 		}
 		return out
 	}
