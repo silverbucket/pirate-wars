@@ -166,15 +166,18 @@ func (gs *GameState) freightTip(r buyerReport) (freightTip, bool) {
 	if !gs.quoted(r) {
 		return freightTip{}, false
 	}
-	return gs.bestLot(*gs.dockTown.Market(), r, 1)
+	return gs.bestLot(gs.dockTown.Market(), r, 1)
 }
 
-func (gs *GameState) bestLot(origin economy.TownMarket, r buyerReport, qty int) (freightTip, bool) {
+func (gs *GameState) bestLot(origin *economy.TownMarket, r buyerReport, qty int) (freightTip, bool) {
 	budget := gs.spendableGold()
 	var best freightTip
 	found := false
 	for _, g := range r.word.Goods() {
-		buy, hold, gold := origin, gs.hold.Cargo, budget
+		if gs.stockForSale(origin, g) < qty {
+			continue
+		}
+		buy, hold, gold := *origin, gs.hold.Cargo, budget
 		if economy.BuyFromTown(&buy, &hold, &gold, gs.economyCfg, g, qty) != qty {
 			continue
 		}

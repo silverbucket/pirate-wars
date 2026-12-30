@@ -161,7 +161,7 @@ func (gs *GameState) settleSiege() {
 		if s.held() {
 			spent = s.Assault.needed(1)
 		} else if s.batteryVolley(1) {
-			spent = 2
+			spent = eastVolley
 		}
 		if spent > 0 {
 			p.Market().SetStock(economy.GoodPowder, s.Assessed-spent, gs.economyCfg)

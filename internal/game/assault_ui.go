@@ -44,6 +44,7 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 	now := gs.clock.CurrentTick()
 	wave := a.wave(now)
 	broken := wave == 1 && !a.Repelled
+	loaded := wave == 0 || p.Market().Stock(economy.GoodPowder) >= eastVolley
 	live := gs.siegePending()
 	if gs.settings.ReducedMotion {
 		t = 0
@@ -87,7 +88,10 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 	if guns > 0 {
 		name := "West battery"
 		if wave == 1 {
-			name = "East battery"
+			name = "East battery · waiting for powder"
+			if loaded {
+				name = "East battery · loaded"
+			}
 		}
 		assaultLabel(dst, fort.Add(image.Pt(0, 27)), name, french)
 	}
@@ -105,10 +109,10 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 	if broken {
 		burningRoof(dst, offset(westBatteryX, westBatteryY), t+.4)
 	}
-	if !broken && guns == 2 {
+	if loaded && !broken && guns == 2 {
 		smokeColumn(dst, origin.Add(image.Pt(49, -5)), t)
 	}
-	if merchant := gs.powderSkipper(); merchant != nil && merchant.TraderGood() == economy.GoodPowder && merchant.TraderAmount() > 0 {
+	if merchant := gs.powderSkipper(); merchant != nil && powder(merchant) > 0 {
 		if town, ok := merchant.DestinationTown(); ok && town.GetID() == p.GetID() {
 			pos := merchant.GetPos()
 			at := offset(float64(pos.X-p.GetPos().X), float64(pos.Y-p.GetPos().Y))
@@ -117,13 +121,13 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 				if at.Y+50 >= assaultBox().Min.Y || at.Y < viewportRect.Dy()/2 && tilesApart(gs.player.GetPos(), pos) <= 1 {
 					dy = -42
 				}
-				assaultLabel(dst, at.Add(image.Pt(0, dy)), fmt.Sprintf("Relief · %s", crates(merchant.TraderAmount())), french)
+				assaultLabel(dst, at.Add(image.Pt(0, dy)), fmt.Sprintf("Relief · %s", crates(powder(merchant))), french)
 			}
 		}
 	}
 	if !gs.settings.ReducedMotion {
 		mortar(dst, camp.Add(image.Pt(18, 9)), fort, t+.39, 2.7)
-		if guns > 0 && (!broken || p.Market().Stock(economy.GoodPowder) > 0) {
+		if guns > 0 && loaded {
 			mortar(dst, fort.Add(image.Pt(-10, 1)), camp, t+1.1, 3.2)
 		}
 		if firing {
@@ -243,7 +247,11 @@ func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
 	case lost == 1:
 		label = "One boat landed"
 	}
-	assaultLabel(dst, at.Add(image.Pt(0, 62)), label, colorBrassBright)
+	dy := 62
+	if !held && lost == 0 {
+		dy = -28 // Put the label below the beached boats instead of over open water.
+	}
+	assaultLabel(dst, at.Add(image.Pt(0, dy)), label, colorBrassBright)
 }
 
 func launch(dst *ebiten.Image, p image.Point, t float64, wave int) {

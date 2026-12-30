@@ -22,6 +22,7 @@ type shoreAssault struct {
 }
 
 const (
+	eastVolley                 = 2 // Crates the eastern battery needs for one shot.
 	lastChance                 = "Last chance, Captain! Press Q to fire before they land."
 	westBatteryX, westBatteryY = -1.8, -.38
 	firstLanding               = 6 * economy.TicksPerDay
@@ -112,7 +113,7 @@ func (s portSiege) batteryVolley(wave int) bool {
 		stock, held = s.Assessed, s.held()
 	}
 	a := s.Assault
-	return !held && (wave == 0 || stock >= 2) && a.Shots[wave] < 2
+	return !held && (wave == 0 || stock >= eastVolley) && a.Shots[wave] < 2
 }
 
 // A gun crew earns credit for stopping a landing or silencing a battery.
@@ -262,7 +263,7 @@ func (gs *GameState) shoreOrder(boats bool, due int) (string, bool) {
 	}
 	stock := gs.towns.GetByID(gs.siege.Port).Market().Stock(economy.GoodPowder)
 	if boats && a.holds(wave, stock) {
-		return "No extra credit", false
+		return "Fort already safe", false
 	}
 	a.Side = side
 	a.Shots[wave]++
@@ -274,7 +275,7 @@ func (gs *GameState) shoreOrder(boats bool, due int) (string, bool) {
 		}
 		need := a.needed(wave) - stock
 		if aboard-1 < need || gs.adjacentDockTown() != gs.towns.GetByID(gs.siege.Port) {
-			return "One hit needs relief", false
+			return "Still " + crates(need) + " short", false
 		}
 		goal = "Then sell " + crates(need)
 	}
@@ -385,7 +386,7 @@ func (gs *GameState) assaultReport() string {
 		if ready >= due || left == 0 || one && a.Shots[w] == 0 {
 			return "The crew cannot silence both guns in time."
 		}
-		if w == 1 && gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder) >= 2 {
+		if w == 1 && gs.towns.GetByID(s.Port).Market().Stock(economy.GoodPowder) >= eastVolley {
 			return "Silence both guns or a boat will take fire."
 		}
 		if w == 0 {
@@ -433,6 +434,9 @@ func (gs *GameState) assaultResult() gateReport {
 		}
 	case s.batteryVolley(1):
 		line = "French fire sank one boat. The other reached the fort."
+		if a.Side == "English" && a.Shots[1] == 1 {
+			line = "You silenced one gun. The other sank a boat."
+		}
 	}
 	if s.held() {
 		title, line, next = "Coral Gate held.", "The French batteries drove the boats offshore.", "The French still control the harbour."
@@ -455,6 +459,9 @@ func (gs *GameState) assaultResult() gateReport {
 				title = "Coral Gate fell!"
 			}
 		} else {
+			if !last && a.Shots[1] == 1 {
+				line = "You held the west wall and sank one boat. The other took the fort."
+			}
 			if !last && a.Shots[1] == 0 {
 				line = "You held the west wall. The east battery fell silent."
 				if s.batteryVolley(1) {

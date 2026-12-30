@@ -352,3 +352,37 @@ In the first replay the west wall held. The east battery sank a boat and the oth
 - **Can the captain buy away the defence?** An English captain can buy a crate from the relief shipment at the quay. That leaves too little powder for the eastern guns and earns no extra standing. Try reserving the merchant’s delivery and compare the risk of supplying the fort with sailing east to fight.
 - **Do the guns match the stores?** The eastern battery can appear to return fire with fewer than the two crates needed to fire at the landing boats. Tie those visuals to the available powder.
 - **Does the crew explain partial successes?** A single English hit in the east can go unmentioned. A French captain who holds the west and then loses the east after emptying the stores can see the award without its cause. Revisit those dispatches, the two short warning captions and the label below the landed boats.
+
+## Follow-up · The east battery
+
+**30 December 2026 · scripted desktop replay of `7017b563`.** This follow-up covers the two powder issues from Round 7 and the crew’s account of partial successes. The votes above apply to the original prototype.
+
+### What 24 gold used to buy
+
+In the first replay the captain supported England and silenced both western guns. On 13 March the relief ship had landed two crates. At the west berth, **Max** and **Buy** took both for 24 gold. The east battery lost its shot without the captain ever sailing around the pier.
+
+| Before | After |
+| --- | --- |
+| ![The merchant offers the two relief crates at 12 gold apiece.](siege-council/stores-before.webp) | ![The merchant marks the crates reserved and explains the course around the pier.](siege-council/stores-garrison.webp) |
+
+In the repeat crossing the captain still had 50 gold after trying the same order. The gunners spent both crates and sank one boat. The captain kept the three standing earned at the west wall. Selecting the ammunition card by mouse showed the same reservation as the keyboard order.
+
+### Look for the relief ship
+
+Run `make play-campaign`. Press **Space** and watch the boats. When they come within range, press **Q** twice to commit to France and fire. Fire again when the crew reloads. After the west wall holds, watch the eastern guns while the merchant is still sailing. Wait until she docks.
+
+![The guns are waiting for powder. The merchant is carrying two crates.](siege-council/stores-silent.webp)
+
+![The guns are loaded. The captain can now sink one boat or deliver one crate.](siege-council/stores-loaded.webp)
+
+### Cover the English landing
+
+For a fresh run, sail to the quay with **N**. Silence the west battery with **E**, confirming the first shot and letting the crew reload. Follow the lookout’s course around the pier. Compare hitting just one eastern gun with silencing both.
+
+![Both English boats are on the beach. The crew gives directions around the pier.](siege-council/stores-shift.webp)
+
+![The captain silenced one gun. The other sank a landing boat.](siege-council/stores-lastgun.webp)
+
+### Still open
+
+The market route is safer and pays more than firing broadsides. Test that trade-off on an active blockade before changing pay or standing. Ordinary career settlements retain their own supply rules.

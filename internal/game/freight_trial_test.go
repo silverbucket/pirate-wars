@@ -32,7 +32,7 @@ func trialPurchase(t *testing.T, gs *GameState) string {
 			continue
 		}
 		for n := 1; n <= gs.hold.Cargo.FreeSpace(); n++ {
-			tip, ok := gs.bestLot(*gs.dockTown.Market(), r, n)
+			tip, ok := gs.bestLot(gs.dockTown.Market(), r, n)
 			if !ok {
 				break
 			}

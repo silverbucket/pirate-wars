@@ -82,7 +82,7 @@ func (gs *GameState) magazineRequest(p *town.Town) overlayRow {
 			r.subtext += " Keep the rest aboard for the east battery."
 		}
 	default:
-		r.subtext = fmt.Sprintf("We need %s of ammunition before dawn on %s to stop the landing.", crates(need), dueDate(gs.siege.landingDue(now)))
+		r.subtext = fmt.Sprintf("The boats land in %s. We need %s of ammunition to stop them.", gs.daysLeft(gs.siege.landingDue(now)), crates(need))
 		n, _, why := gs.quoteSell(p.Market(), economy.GoodPowder, need)
 		if n == 0 {
 			r.detail = why

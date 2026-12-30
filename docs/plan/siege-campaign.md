@@ -16,6 +16,14 @@ The first defence takes three crates if you leave both boats afloat. A partial d
 
 ![The wall is breached. A powder ship approaches from the west while the English return from the east.](evidence/siege-council/7-breach.webp)
 
+## The east battery’s powder
+
+After the first landing, watch the east battery. It waits for powder even if you saved the west wall. Once two crates reach shore, the guns can fire. One shot can sink a boat. The fort still needs help to turn back the other one.
+
+The merchant marks the garrison’s ammunition **Reserved**. Until the landing, the gunners keep up to two crates from supplies you didn’t deliver yourself. Only the surplus and your own deliveries are for sale. Taking your crates back reduces your contribution. A smaller ship sent ashore gets the same terms when it arrives. [See the replay and screenshots](evidence/siege-council.md#follow-up-the-east-battery).
+
+**Stop rule.** From the west berth, try to buy the relief shipment after it lands. Stop if a captain or a ship’s boat can take the gunners’ two crates, if the battery fires too early, or if the reserve persists after the siege. Check that the captain can still reclaim a personal delivery and loses credit for it.
+
 ## What the prototype proves
 
 The [scripted crossings](../../internal/game/assault_test.go) cover standing aside, intervening after the breach, silencing a stocked battery, supplying the fort through the market and reloading both results. A [desktop replay](../../internal/game/assault_capture_test.go) also clicked a visible boat. The dispatch now leaves the flag and wall visible. See the [council playthroughs](evidence/siege-council.md) for the changes between rounds.
@@ -23,6 +31,12 @@ The [scripted crossings](../../internal/game/assault_test.go) cover standing asi
 ![The capture notice reports the captain's part in the assault and the change in English standing.](evidence/siege-council/7-fall.webp)
 
 The two landings follow staged approaches. The guns on the ridge illustrate the bombardment and cannot damage your ship. A clear shot within three tiles always hits. This trial starts inside the blockade and does not generate wars, link two separate saves or simulate a roaming invasion fleet. The following sections describe the campaign we want to build toward.
+
+## Where the siege meets the career
+
+[Career blockades](evidence/wp-8-patrol.md) already put a real patrol on station. [Settlement terms](evidence/career-occupation.md#play-the-crossing) already let towns hold, surrender, negotiate or change hands again. Those ports still trade their stores freely. Coral Gate tests what happens on the beach.
+
+**Next trial.** On a single ammunition blockade, show the boats approaching during the existing final watch. Keep the port’s own deadline, shortages, terms and witnesses. Drawing the brig off station or negotiating access should turn the boats back. Only the settlement can change the flag. Stop if a captain sees two deadlines, earns twice for the same delivery, or sees an assault continue after the blockade lifts.
 
 ## What survives the crossing
 
