@@ -869,10 +869,12 @@ The [replay](../../../internal/game/escort_test.go) steered southwest when the s
 
 ## Escort variation council
 
-| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
-| --- | --- | --- | --- | --- |
-| GPT-6.3 Astra | 7.5/10 | 8.5/10 | 9/10 | 9/10 |
-| Claude Opus 5.6 | 7/10 | 8/10 | 8.5/10 | 8/10 |
+**Both reviewers voted 9/10 in [round 5](#variation-round-5) and recommended a human playtest.** The three approaches use different entry positions, wind, coastlines and berths at the same town. They are authored for this trial. A future voyage encounter will need to read these conditions from the world.
+
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 7.5/10 | 8.5/10 | 9/10 | 9/10 | 9/10 |
+| Claude Opus 5.6 | 7/10 | 8/10 | 8.5/10 | 8/10 | 9/10 |
 
 ### Variation round 1
 
@@ -1058,3 +1060,19 @@ An early pursuit works reliably at the shoal. Waiting ten seconds costs the ship
 | ![The panel obscures Port Indigo during a starboard broadside.](blockade/escort-intercept/point-fire.webp) | ![A bearing beside the action points to the quay during the same broadside.](blockade/escort-retreat/point-fire.webp) |
 
 **Verification.** All 77 focused tests passed. `make` and `make test` passed with 1,091 tests passing and 15 skipped. The desktop replay produced 44 frames. Human timing and cargo recovery outside the roadstead still need a playtest.
+
+#### Round 5 votes
+
+Astra confirmed that the extra time for Cordelia to land preserved genuine seizures. Opus independently reproduced all seven pursuit results above and found no sudden retreats when the brig broke off in the runs sampled. Both reviewed the desktop replays of `db845c2e`. Neither played the encounter live.
+
+Opus also compared three opening courses. I repeated each course over 40 seeds, firing whenever the guns bore and leaving the helm alone after the initial order. Each cell gives **deliveries / seizures / retreats**.
+
+| Course | Roadstead | Shoal | Headland |
+| --- | --- | --- | --- |
+| 45° northeast | 0 / 40 / 0 | 40 / 0 / 0 | 0 / 0 / 40 |
+| 90° east | 40 / 0 / 0 | 0 / 40 / 0 | 0 / 40 / 0 |
+| 135° southeast | 1 / 0 / 39 | 0 / 40 / 0 | 40 / 0 / 0 |
+
+**Next playtest.** Can a captain spot the short interception window at the headland without a hint? When the brig draws away, does “Fighting you” still describe what the captain sees? If the Dutch seize the cargo at the shoal or headland, is the chase worth pursuing?
+
+Opus also flagged square edges on the overview coast and the retreat report saying the brig holds the passage even when Cordelia is close to port. An early departure leaves her eventual fate unknown.
