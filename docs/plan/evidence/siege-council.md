@@ -2,7 +2,7 @@
 
 ## Combat at Coral Gate
 
-**[Round 6](#combat-round-6) answers early orders.** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. **P** pauses to review the objective and controls.
+**Both judges approved the [Round 6 briefing](#combat-round-6).** Run `make play-campaign`, press **Space** and wait for the watch to stop. **Q** previews the French defence. **E** previews the English attack. **Enter** starts the fight and **Esc** backs out of the plan. **P** pauses to review the objective and controls. [Round 7](#combat-round-7) follows up on sailing instructions and the placement of the pause card.
 
 | Combat round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
@@ -11,7 +11,8 @@
 | [3](#combat-round-3) | 9 | 8.5 | Let the final hit play out, show repair costs and correct the lookout. |
 | [4](#combat-round-4) | 9.2 | 9 | Both approved. Playtest the English attack in the east by hand. |
 | [5](#combat-round-5) | 9.4 | 8.8 | Keep the paused plan and answer orders before the ship reaches the quay. |
-| [6](#combat-round-6) | Pending | Pending | Check the opening, keyboard aim and the pause card. |
+| [6](#combat-round-6) | 9.5 | 9.1 | Both approved the opening and the paused briefing. |
+| [7](#combat-round-7) | Pending | Pending | Recheck the lookout after a change of orders and keep the sloop visible. |
 
 ### Combat round 1
 
@@ -177,6 +178,22 @@ The captain reported that pressing Q twice failed and that reading the instructi
 | ![The captain can line up the dots with the white mark.](siege-council/combat-6-confirm.webp) | ![Line up the dots with the French battery.](siege-council/combat-6-rescue.webp) |
 
 ![The paused fight recalls the objective and controls.](siege-council/combat-6-pause.webp)
+
+**Astra · 9.5/10.** Repeated keys and double clicks left the plan frozen with 216 rounds. Back preserved standing. A shot spent three rounds and withdrawal applied the six-point loss once. Returning after a loss of window focus let the final burst play out. Cancelling an English preview while sailing could leave the earlier French order on screen briefly.
+
+**Opus · 9.1/10.** The opening answered both orders. The guns came within reach at tick 4 and the lookout called at tick 16. In 300 scripted fights per condition, the pilot lined up the dots before firing with the keyboard. In the eastern English attack, 70% of keyboard runs covered both boats, compared with 74% using the mouse. These pilots started with a full hull. Neither judge tested the game by hand. The next playtest should check whether a person can recover after missing the first eastern gun.
+
+### Combat round 7
+
+The crew’s advice now depends on what you can do at that moment. Furling the sails clears the previous sailing instruction. Backing out of an early preview keeps the course paused and tells you how to resume. When you need the other side of the harbour, the lookout names the order to sail east. The pause card moves aside if it would cover your sloop.
+
+| Before | After |
+| --- | --- |
+| ![The range alone gave no course to the eastern landing.](siege-council/combat-6-wave2.webp) | ![Press J to round the pier, then Q to preview the defence.](siege-council/combat-7-wave2.webp) |
+| ![The lookout still told us to press Space after furling.](siege-council/combat-6-furl.webp) | ![The crew explains how to set a course or raise sail.](siege-council/combat-7-furl.webp) |
+| ![The pause card covered the sloop under fire.](siege-council/combat-6-pausecover.webp) | ![The ship and incoming shell stay visible together.](siege-council/combat-7-pausecover.webp) |
+
+**Replay.** I repeated both orders before sailing, after taking the helm, at the west quay and on the way east. I tested opening the English plan while the boats were still out of range and cancelling it. I also replayed a French victory in the west and checked the next order after the landing. The six desktop captures above use the same situations before and after the changes. Combat timing and damage stayed the same.
 
 ## Earlier reviews
 

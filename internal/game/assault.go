@@ -263,39 +263,46 @@ func (gs *GameState) assaultRange(boats bool) float64 {
 }
 
 func (gs *GameState) shotBlocked(boats bool) string {
+	reason, _ := gs.landingBlock(boats)
+	return reason
+}
+
+// A distant target calls for sailing orders. Other restrictions, such as a
+// previous pledge or a broken hull, still take priority on either wave.
+func (gs *GameState) landingBlock(boats bool) (reason string, distant bool) {
 	now := gs.clock.CurrentTick()
 	a := gs.siege.Assault
 
 	if a.Side != "" && (a.Side == "French") != boats {
-		return "We chose the " + a.Side
+		return "We chose the " + a.Side, false
 	}
 	if a.Shots[a.wave(now)] >= 2 {
 		if boats {
-			return "Both sunk"
+			return "Both sunk", false
 		}
-		return "Guns silenced"
+		return "Guns silenced", false
 	}
 	if a.Fought[a.wave(now)] {
-		return "Battle over"
+		return "Battle over", false
 	}
 	if gs.flagship.H <= 15 {
-		return "Repair the hull"
+		return "Repair the hull", false
 	}
 	if gs.roundsAboard() == 0 {
-		return "No ammunition"
+		return "No ammunition", false
 	}
 	if broadsideGuns(gs.flagship) == 0 {
-		return "Guns disabled"
+		return "Guns disabled", false
 	}
-	if gs.assaultRange(boats) > 3 {
-		return fmt.Sprintf("%.1f tiles away · range 3", math.Ceil(10*gs.assaultRange(boats))/10)
+	if d := gs.assaultRange(boats); d > 3 {
+		return fmt.Sprintf("%.1f tiles away · range 3", math.Ceil(10*d)/10), true
 	}
 	x, y := gs.assaultTarget(boats)
 	p := gs.towns.GetByID(gs.siege.Port).GetPos()
 	if !gs.openWater(gs.player.GetPos(), common.Coordinates{X: p.X + int(math.Round(x)), Y: p.Y + int(math.Round(y))}) {
-		return "Land in the way"
+		return "Land in the way", false
 	}
-	return ""
+	return "", false
 }
 
 // A side selection previews the actual battlefield. Only Start commits the captain.
@@ -303,8 +310,8 @@ func (gs *GameState) joinLanding(boats bool) {
 	if !gs.assaultUnderway() || gs.harbourFight != nil || ViewType != world.ViewTypeMainMap || gs.resting() || gs.inScene() {
 		return
 	}
-	if why := gs.shotBlocked(boats); why != "" {
-		if gs.siege.Assault.Side == "" && gs.clock.CurrentTick() < firstLanding && gs.assaultRange(boats) > 3 {
+	if why, distant := gs.landingBlock(boats); why != "" {
+		if distant {
 			gs.reportApproach(boats)
 			return
 		}

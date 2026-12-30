@@ -167,7 +167,15 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 			b.title = "Break off the attack?"
 			b.body = "The damage on both sides will stand. We can’t fight this landing again. Press Escape to withdraw or P to keep fighting."
 		}
-		drawHelmBrief(dst, image.Rect(380, 235, 900, 410+b.extraHeight(520)), b)
+		box := image.Rect(380, 235, 900, 410+b.extraHeight(520))
+		if bayPoint(h.At).In(box.Inset(-64)) {
+			x := 24
+			if h.At.X < 640 {
+				x = 1280 - box.Dx() - 24
+			}
+			box = box.Add(image.Pt(x-box.Min.X, 0))
+		}
+		drawHelmBrief(dst, box, b)
 	}
 }
 

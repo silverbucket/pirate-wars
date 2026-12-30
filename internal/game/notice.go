@@ -25,6 +25,7 @@ type notice struct {
 	atSea         string
 	shownAt       time.Time
 	watchSpecific bool // A departure or trial reminder names the current watch.
+	landingOrder  bool // Advice for the current course, separate from the report that paused us.
 }
 
 // setNotice replaces any message on screen with text.

@@ -59,23 +59,25 @@ func (gs *GameState) reportApproach(boats bool) {
 		target, key = "English boats", "Q"
 	}
 	msg := "The " + target + " are still out of range. "
-	approaching := gs.course.Active && gs.course.PortID == gs.siege.Port
-	if approaching || gs.atWestBerth() {
+	switch {
+	case gs.canRoundPier():
+		msg += "Press J to sail east around the pier. When we stop, press " + key + " to see the plan."
+	case gs.clock.CurrentTick() >= firstLanding:
+		msg += "Sail within three tiles of the eastern beach and press " + key + " to see the plan."
+	case gs.course.Active && gs.course.PortID == gs.siege.Port || gs.atWestBerth():
 		if gs.paused {
-			if approaching {
+			if gs.course.Active {
 				msg += "Press Space to sail in. "
 			} else {
 				msg += "Press Space to let the boats close in. "
 			}
 		}
 		msg += "When the lookout calls, press " + key + " to see the plan."
-		if gs.paused {
-			gs.heldNotice = msg
-		}
-	} else {
+	default:
 		msg += "Sail within three tiles and press " + key + " to see the plan."
 	}
 	gs.setNotice(msg)
+	gs.notice.landingOrder = true
 }
 
 func (gs *GameState) assaultBrief() helmBrief {
@@ -86,6 +88,8 @@ func (gs *GameState) assaultBrief() helmBrief {
 	b := helmBrief{"The siege of Coral Gate", "", shipIcon, menuGold}
 	msg := gs.activeNotice()
 	switch {
+	case gs.paused && gs.notice.landingOrder:
+		b.title, b.body = "Out of range", gs.notice.text
 	case gs.paused && gs.heldNotice != "" && msg == gs.heldNotice:
 		b.body = strings.TrimSuffix(gs.heldNotice, " · Space to resume")
 		if gs.heldNotice == boatsInRange+" · Space to resume" {
@@ -114,6 +118,9 @@ func (gs *GameState) assaultBrief() helmBrief {
 	case gs.course.Active && gs.course.PortID == s.Port && w == 0:
 		b.title = "Closing on the west wall"
 		b.body = "We’re sailing to the French quay. When the boats come within three tiles, we can intercept them. If the English break through, the next attack will be harder to stop."
+		if gs.paused {
+			b.body = "Press Space to resume our course to the French quay. We’ll stop when the English boats come within range."
+		}
 	case gs.player.GetSail() == sailing.SailFurled && gs.manual() && now == 0:
 		b.title = "Our sails are furled"
 		b.body = "Captain, we’re stopped. Press N to set a course for the fort, or W to raise sail and steer yourself."

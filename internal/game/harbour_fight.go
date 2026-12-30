@@ -54,6 +54,9 @@ func (gs *GameState) previewLanding(defend bool) {
 		}
 	}
 	// Keep the lookout's original report for captains who go back.
+	if gs.notice.landingOrder {
+		gs.notice = notice{}
+	}
 	gs.paused, h.briefing = true, true
 	gs.harbourFight = h
 	gs.slowDown()
