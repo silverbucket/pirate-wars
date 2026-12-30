@@ -27,7 +27,7 @@ func TestCaptainCareerAcrossReload(t *testing.T) {
 		}
 		keys("B")
 	}
-	keys("Enter", "Enter", "M", "B", "Up", "B", "Escape", "H", "K", "Enter", "F", "K", "Escape", "Escape")
+	keys("Enter", "Enter", "M", "B", "Up", "B", "Escape", "H", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape")
 	for i := 1; i <= 3; i++ {
 		keys("Enter", "J", "Escape", "N", "R")
 		for range 1000 {

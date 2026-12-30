@@ -426,7 +426,8 @@ func TestCrewScreenInPort(t *testing.T) {
 	}
 	_, good := gs.company.hero(1).favor()
 	gs.hold.Cargo.Add(good, 1)
-	press("W", "L", "F")
+	press("W", "L")
+	touch(t, gs, "Give 1 ")
 	if !gs.company.hero(1).FavorDone || gs.companyPage != personPage || len(gs.company.Officers) != 2 {
 		t.Fatal("wrong orders at sea")
 	}

@@ -36,11 +36,11 @@ func (gs *GameState) grantPassage() {
 }
 
 func (gs *GameState) passageRow(ship *npc.Npc) overlayRow {
-	label := "Release (G)"
+	label := "Release"
 	title := "Let the cargo through"
 	detail := "They’ll still report you. Hail them after delivery for a free ration."
 	if ship.Response() == npc.NoDemand {
-		label = "Agree (G)"
+		label = "Agree"
 		title = "“You let us go last time.”"
 		detail = "They’ll give you a ration for safe passage."
 		if gs.canDemand() {

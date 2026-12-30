@@ -54,7 +54,8 @@ func TestMerchantOrderToGalley(t *testing.T) {
 
 func TestMerchantCannotBypassStockOrHold(t *testing.T) {
 	gs := provisionVoyage(t)
-	press(gs, "Q", "Q", "Q", "B")
+	touch(t, gs, "6 rations")
+	press(gs, "B")
 	const g = economy.GoodProvisions
 	m := gs.dockTown.Market()
 	m.SetStock(g, 0, gs.economyCfg)

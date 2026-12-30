@@ -64,12 +64,13 @@ func pilotShots(dir string) []shotSpec {
 			press(gs, "Tab", "Tab", "Enter")
 		}},
 		{name: "cf-2-market", setup: func(gs *GameState) { press(gs, "M") }},
+		{name: "cf-2-loaded", setup: func(gs *GameState) { press(gs, "B") }},
 		{name: "cf-2-arrival", setup: func(gs *GameState) {
-			press(gs, "B", "Escape")
+			press(gs, "Escape")
 			pilotSail(gs)
 		}},
 		{name: "cf-2-landing", setup: func(gs *GameState) { press(gs, "T") }},
-		{name: "cf-2-sale", setup: func(gs *GameState) { press(gs, "R", "Escape") }},
+		{name: "cf-2-sale", setup: func(gs *GameState) { press(gs, "Enter", "Escape") }},
 		{name: "cf-2-farewell", setup: func(gs *GameState) { press(gs, "G") }},
 	}
 }

@@ -120,7 +120,7 @@ func ornament(dst *ebiten.Image, x, y, half int) {
 }
 
 func (gs *GameState) scenicPage() bool {
-	return ViewType == world.ViewTypeVoyage || ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu && gs.dockTown != nil
+	return ViewType == world.ViewTypeVoyage && !gs.watchOpen || ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu && gs.dockTown != nil
 }
 
 // A port keeps the same scenery and matching shops on every visit.
@@ -137,9 +137,24 @@ func (gs *GameState) backdrop() (string, int) {
 				break
 			}
 		}
-		theme := [...]int{0, 1, 2, 3, 0, 1, 2, 1}[harbor]
+		// Choose the waterfront before its interiors. Only pirate ports
+		// fly the skull on the quay or in the smugglers’ cave.
+		flag := gs.dockTown.GetFlag()
+		if flag == "Pirate" {
+			harbor = [...]int{6, 1, 4, 7}[harbor%4]
+		} else if harbor == 1 || harbor == 4 || harbor == 6 || harbor == 7 {
+			harbor = map[string]int{"Dutch": 8, "Spanish": 9, "French": 10, "English": 11}[flag]
+		}
+		// The shop paintings show a sunny fort, waterfalls, sunset or a rocky coast.
+		theme := [...]int{0, 1, 2, 3, 2, 1, 3, 1, 0, 2, 0, 3}[harbor]
 		switch gs.dockPage {
 		case dockPageTavern, dockPageLessons, dockPagePirates:
+			if flag == "Pirate" && harbor == 6 {
+				return "inn", 0
+			}
+			if theme == 0 {
+				return "inn", 3 // The timbered taproom suits the stone quays.
+			}
 			return "inn", theme
 		case dockPageMerchant:
 			return "market", theme
@@ -148,10 +163,11 @@ func (gs *GameState) backdrop() (string, int) {
 		case dockPageStores:
 			return "stores", theme
 		}
-		if harbor >= 4 {
-			return "island", harbor - 4
-		}
-		return "harbor", harbor
+		return [...]string{"harbor", "island", "ports"}[harbor/4], harbor % 4
+	case world.ViewTypeHail:
+		return "ship", 3
+	case world.ViewTypeMutiny:
+		return "ship", 2
 	case world.ViewTypeCrew:
 		if gs.companyPage == captainPage {
 			return "ship", 0
@@ -217,7 +233,11 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 			fillRect(dst, image.Rect(0, y, dst.Bounds().Max.X, y+6), nrgba(3, 10, 12, uint8(min(150, i*6))))
 		}
 	}
-	drawBoard(dst, panel.Inset(-14))
+	if gs.captainScene() {
+		gs.drawCaptainScene(dst, panel)
+	} else {
+		drawBoard(dst, panel.Inset(-14))
+	}
 	x, y, right := panel.Min.X+overlayPadding, panel.Min.Y, panel.Max.X-overlayPadding
 	day := gs.dateLine()
 	coins, food := gs.hold.Gold, gs.rations()
@@ -233,7 +253,7 @@ func (gs *GameState) drawMenuScene(dst *ebiten.Image, s overlayScreen, panel ima
 	if food == 1 {
 		rations = "1 ration"
 	}
-	if ViewType == world.ViewTypeDock && gs.dockPage == dockPageMerchant {
+	if gs.captainScene() && ViewType != world.ViewTypeCreator {
 		rations = "Food for " + economy.CountMonths(gs.mealsLeft())
 	}
 	resources := fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gold, gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), rations)
@@ -325,7 +345,7 @@ func (gs *GameState) menuButtons() []button {
 		switch item.label {
 		case "Options", "Previous ship", "Next ship":
 		case "Quit":
-			if item.cat != KeyCatAdmin {
+			if item.cat != KeyCatAdmin || gs.captainScene() || ViewType == world.ViewTypeHail || ViewType == world.ViewTypeCrew {
 				continue
 			}
 		default:
@@ -389,6 +409,11 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	// or keyboard focus needs to advertise its shortcut.
 	crewOrder := ViewType == world.ViewTypeShips || ViewType == world.ViewTypeCrew ||
 		ViewType == world.ViewTypeDock && (gs.dockPage == dockPageRecruit || gs.dockPage == dockPageStores)
+	if ViewType == world.ViewTypeTitle && b.icon != 0 && key != "Enter" {
+		b.icon.draw(dst, r.Min.X+17, r.Min.Y+2, r.Dy()-4)
+		drawTextFace(dst, name, r.Min.X+78, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceTitle()))/2, gfx.FaceTitle(), fg)
+		return
+	}
 	if !ok || crewOrder && !b.hovered && r != gs.menuFocus && b.icon == 0 {
 		f := gfx.FaceMedium()
 		if ok && gfx.TextWidthFace(name, f)+12 > r.Dx() {

@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/ship"
 
@@ -12,24 +13,33 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// Locations follow the eight harbour paintings in backdrop order, with
-// room above the waterline for the signs and below it for the crew.
+// Sign centres at 1280 × 800, in backdrop order. The pin under each
+// icon lands about 70 pixels left and 48 below the centre.
 type landmarks struct{ office, post, market, inn, yard, stores, pier image.Point }
 
 var harbours = [...]landmarks{
-	{image.Point{400, 150}, image.Point{566, 300}, image.Point{155, 362}, image.Point{172, 218}, image.Point{1105, 346}, image.Point{354, 490}, image.Point{765, 451}},
-	{image.Point{964, 263}, image.Point{750, 382}, image.Point{1114, 396}, image.Point{577, 254}, image.Point{359, 338}, image.Point{140, 439}, image.Point{531, 510}},
-	{image.Point{488, 180}, image.Point{695, 320}, image.Point{517, 430}, image.Point{164, 231}, image.Point{1080, 356}, image.Point{150, 435}, image.Point{806, 515}},
-	{image.Point{1050, 156}, image.Point{447, 290}, image.Point{315, 418}, image.Point{155, 201}, image.Point{652, 354}, image.Point{134, 510}, image.Point{871, 436}},
-	{image.Point{482, 194}, image.Point{654, 330}, image.Point{361, 393}, image.Point{155, 272}, image.Point{1090, 276}, image.Point{139, 478}, image.Point{919, 451}},
-	{image.Point{815, 223}, image.Point{586, 299}, image.Point{190, 315}, image.Point{354, 199}, image.Point{1112, 408}, image.Point{358, 443}, image.Point{665, 461}},
-	{image.Point{522, 157}, image.Point{700, 299}, image.Point{374, 354}, image.Point{148, 230}, image.Point{1103, 337}, image.Point{160, 451}, image.Point{850, 449}},
-	{image.Point{625, 239}, image.Point{394, 291}, image.Point{171, 327}, image.Point{772, 370}, image.Point{1094, 280}, image.Point{351, 455}, image.Point{568, 483}},
+	// Fort, volcano, sunset and lighthouse.
+	{image.Point{512, 157}, image.Point{604, 332}, image.Point{198, 390}, image.Point{177, 229}, image.Point{1121, 352}, image.Point{394, 481}, image.Point{741, 464}},
+	{image.Point{989, 352}, image.Point{845, 441}, image.Point{1100, 480}, image.Point{1153, 249}, image.Point{440, 346}, image.Point{146, 446}, image.Point{696, 516}},
+	{image.Point{488, 190}, image.Point{675, 357}, image.Point{501, 441}, image.Point{164, 260}, image.Point{1131, 367}, image.Point{169, 444}, image.Point{716, 501}},
+	{image.Point{1087, 159}, image.Point{419, 326}, image.Point{311, 441}, image.Point{155, 218}, image.Point{722, 370}, image.Point{140, 517}, image.Point{489, 503}},
+	// Mission, waterfalls, night fortress and beach.
+	{image.Point{524, 225}, image.Point{635, 354}, image.Point{368, 431}, image.Point{155, 263}, image.Point{1108, 320}, image.Point{143, 489}, image.Point{700, 491}},
+	{image.Point{861, 390}, image.Point{563, 369}, image.Point{216, 412}, image.Point{394, 315}, image.Point{1093, 446}, image.Point{356, 498}, image.Point{655, 470}},
+	{image.Point{618, 203}, image.Point{761, 325}, image.Point{371, 383}, image.Point{154, 293}, image.Point{1131, 309}, image.Point{206, 467}, image.Point{943, 397}},
+	{image.Point{724, 294}, image.Point{442, 338}, image.Point{175, 340}, image.Point{873, 382}, image.Point{1139, 325}, image.Point{339, 453}, image.Point{640, 464}},
+	// Dutch canal, Spanish arcades, French customs house and English dockyard.
+	{image.Point{884, 199}, image.Point{540, 242}, image.Point{186, 406}, image.Point{176, 236}, image.Point{1158, 309}, image.Point{1027, 411}, image.Point{659, 437}},
+	{image.Point{762, 187}, image.Point{942, 311}, image.Point{525, 356}, image.Point{1151, 384}, image.Point{253, 232}, image.Point{762, 459}, image.Point{336, 503}},
+	{image.Point{701, 195}, image.Point{436, 259}, image.Point{403, 407}, image.Point{158, 383}, image.Point{1151, 270}, image.Point{981, 404}, image.Point{628, 492}},
+	{image.Point{774, 166}, image.Point{976, 286}, image.Point{605, 359}, image.Point{1157, 406}, image.Point{277, 266}, image.Point{882, 460}, image.Point{654, 507}},
 }
 
 func (gs *GameState) townLandmarks() landmarks {
 	scene, i := gs.backdrop()
-	if scene == "island" {
+	if scene == "ports" {
+		i += 8
+	} else if scene == "island" {
 		i += 4
 	}
 	return harbours[i]
@@ -41,7 +51,7 @@ func (l landmarks) position(page dockPage) image.Point {
 	case dockPagePilots:
 		p = image.Pt(1090, 182)
 		if l.office.X >= 875 {
-			p.X = 660
+			p.X = 620
 		}
 	case dockPageFlags:
 		p = l.office
@@ -217,11 +227,20 @@ func (gs *GameState) drawTownHeader(dst *ebiten.Image) {
 	}
 	drawTextFace(dst, name, 31, 10, title, menuInk)
 	drawTextFace(dst, name, 29, 7, title, colorText)
-	drawTextFace(dst, gs.portStatus(gs.dockTown), 33, 80, gfx.FaceTitle(), menuGold)
+	flag := gs.dockTown.GetFlag()
+	status := standingDescription(gs.portScore(gs.dockTown))
+	nation := flag + " port"
+	statusX := 104 + gfx.TextWidthFace(nation, menuHeadingSmall)
+	r := image.Rect(28, 74, statusX+gfx.TextWidthFace(status, gfx.FaceHeading())+16, 119)
+	fillRoundedRect(dst, r, 5, nrgba(4, 22, 27, 242))
+	strokeRoundedRect(dst, r, 5, 1, colorBrass)
+	drawFlagCloth(dst, image.Pt(35, 80), factionIndex(flag), 3)
+	drawTextFace(dst, nation, 88, 78, menuHeadingSmall, menuGold)
+	drawTextFace(dst, status, statusX, 87, gfx.FaceHeading(), colorText)
 	x := max(346, 50+gfx.TextWidthFace(name, title))
 	drawTextFace(dst, gs.dateLine(), x, 21, gfx.FaceHeading(), colorText)
 	gold := gs.goldLine()
-	food := countRations(gs.rations())
+	food := "Food for " + economy.CountMonths(gs.mealsLeft())
 	stats := []struct {
 		icon  menuIcon
 		label string
@@ -283,22 +302,18 @@ func (gs *GameState) drawTownSign(dst *ebiten.Image, b button) {
 func (gs *GameState) drawTownStory(dst *ebiten.Image) {
 	w, h := canvas.Width, canvas.Height
 	s := gs.waterfront.stops[gs.waterfront.selected]
-	id, name := gs.face(0), gs.company.Captain
-	if len(gs.company.Officers) > 0 {
-		officer := gs.company.Officers[0]
-		id, name = gs.face(officer.Home+1), officer.Name
-	}
 	if s.kit {
-		name = "Kit, harbour pilot"
 		cell := gs.kitFace()
-		paintCell(dst, cutSheet(portraits[cell/25].file), cell, -6, h-244, 257, 1, 1)
+		face := image.Rect(6, h-257, 254, h-9)
+		paintCell(dst, cutSheet(portraits[cell/25].file), cell, face.Min.X, face.Min.Y, face.Dx(), 1, 1)
+		drawPlate(dst, face, "Kit", "Harbour pilot", "", menuGold, nil)
 	} else {
-		gs.drawCutout(dst, id, -6, h-244, 257, 1, 1)
+		gs.drawPlayerCaptain(dst, 130, h-9, 248)
 	}
 	x, right := 266, w-274
 	drawDivider(dst, x, right, h-201, colorBrass)
 	drawDiamond(dst, float32(x), float32(h-201), 5, menuGold)
-	drawTextFace(dst, name, x, h-189, gfx.FaceHeading(), menuGold)
+	drawTextFace(dst, s.name, x, h-189, gfx.FaceHeading(), menuGold)
 	hint := "←  →   Choose a place      Enter   Visit"
 	if s.page == dockPageMenu {
 		hint = "←  →   Choose a place"

@@ -113,7 +113,7 @@ func (gs *GameState) barkeep() tavernGuest {
 	rumor := gs.tavernRumor
 	g := tavernGuest{
 		seat: barkeepSeat, icon: mugIcon, name: "Barkeep", hook: "Has news for you", intro: "The barkeep leans in", says: rumor.Text,
-		offer: overlayAction{label: barLabelFor(dockKeyMap(), "Mark on chart"), style: btnSuccess, do: gs.markRumor},
+		offer: overlayAction{label: "Mark on chart", style: btnSuccess, do: gs.markRumor},
 	}
 	port := gs.towns.GetByID(rumor.TownID)
 	if rumor.TownID == "" || port == nil {
@@ -129,7 +129,8 @@ func (gs *GameState) barkeep() tavernGuest {
 		seen := strings.ToLower(gs.newsSpan(npc.Report{Tick: rumor.HeardAt}))
 		g.means = []string{rumor.Deal, "Seen " + seen + ". " + rumor.Detail}
 	} else {
-		g.means = []string{"The barkeep knows of no profit in it for you. That cargo may lower its price at " + port.GetName() + "."}
+		g.offer.style = btnGhost
+		g.means = []string{"That shipment could drive prices down at " + port.GetName() + "."}
 	}
 	course := port.GetName() + " is " + tilesAway(gs.player.GetPos(), port.GetPos()) + ". "
 	switch {
@@ -154,7 +155,7 @@ func (gs *GameState) oldSailor(w *wreck) tavernGuest {
 			"There’s a wreck " + tilesAway(gs.player.GetPos(), w.pos) + " of here. Its strongbox holds " + strconv.Itoa(wreckGold) + "g.",
 			"Pull alongside, furl your sails (3) and press Enter to take it.",
 		},
-		offer: overlayAction{label: "Plot wreck (W)", style: btnPrimary, do: gs.plotWreck},
+		offer: overlayAction{label: "Plot wreck", style: btnPrimary, do: gs.plotWreck},
 	}
 	if points := gs.course.Points; len(points) > 0 && common.IsPositionAdjacent(points[len(points)-1], w.pos) {
 		g.hook = "Your course is set"
@@ -172,7 +173,7 @@ func (gs *GameState) fisher() tavernGuest {
 			"The spyglass is free.",
 			"Examine ships (X) up to 10 tiles away, not 8, and see their cargo and crew. On a hunt, you spot ships a tile farther.",
 		},
-		offer: overlayAction{label: "Take it (I)", style: btnInfo, do: gs.recoverGlass},
+		offer: overlayAction{label: "Take the spyglass", style: btnInfo, do: gs.recoverGlass},
 	}
 	if gs.company.hasGlass() {
 		g.icon, g.hook, g.intro = 0, "Gave you the spyglass", "The fisher drains their cup"
@@ -189,11 +190,11 @@ func (gs *GameState) stranger() tavernGuest {
 	g := tavernGuest{
 		seat: strangerSeat, icon: rumIcon + menuIcon(good), name: "Stranger", hook: "Wants " + lot, intro: "A stranger lowers their voice",
 		says:  "I’ll take those crates off you tonight. Nobody writes it down.",
-		offer: overlayAction{label: "Smuggle (R)", style: btnPrimary, do: gs.smuggle},
+		offer: overlayAction{style: btnPrimary, do: gs.smuggle},
 	}
 	legal := gs.lotValue(*gs.dockTown.Market(), good)
 	net, _ := gs.debt.split(legal + contrabandPremium)
-	g.offer.label = fmt.Sprintf("Smuggle · %dg (R)", net)
+	g.offer.label = fmt.Sprintf("Smuggle for %dg", net)
 	g.means = []string{fmt.Sprintf("They pay %dg for %s, this visit only. The merchant would pay %dg.", legal+contrabandPremium, lot, legal)}
 	if cut := legal + contrabandPremium - net; cut > 0 {
 		g.means = append(g.means, fmt.Sprintf("%dg of that goes to your rescue debt.", cut))
@@ -235,25 +236,12 @@ func (gs *GameState) tavernKey(name string) bool {
 	guests := gs.tavernGuests()
 	now := gs.tavernTalk().seat
 	for i, g := range guests {
-		if name == strconv.Itoa(i+1) {
-			gs.talkTo(g.seat)
-			return true
-		}
 		if g.seat == now && (name == "Left" || name == "Right") {
 			step := 1
 			if name == "Left" {
 				step = len(guests) - 1
 			}
 			gs.talkTo(guests[(i+step)%len(guests)].seat)
-			return true
-		}
-		if strings.HasSuffix(g.offer.label, "("+name+")") {
-			gs.talkTo(g.seat)
-			if g.offer.disabled {
-				gs.setNotice(g.offer.disabledReason)
-			} else {
-				g.offer.do()
-			}
 			return true
 		}
 	}
@@ -270,13 +258,13 @@ func tavernChair(i int) image.Rectangle {
 func (gs *GameState) tavernButtons() []button {
 	var out []button
 	for i, g := range gs.tavernGuests() {
-		out = append(out, button{label: fmt.Sprintf("%s (%d)", g.name, i+1), rect: tavernChair(i), enabled: true, action: func() { gs.talkTo(g.seat) }})
+		out = append(out, button{label: g.name, rect: tavernChair(i), enabled: true, action: func() { gs.talkTo(g.seat) }})
 	}
 	add := func(a overlayAction, r image.Rectangle) {
 		out = append(out, button{label: a.label, rect: r, enabled: !a.disabled, disabledReason: a.disabledReason, style: a.style, action: a.do})
 	}
 	add(gs.tavernTalk().offer, tavernOffer)
-	add(overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}, tavernBack)
+	add(overlayAction{label: "Back to town (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}, tavernBack)
 	return out
 }
 
@@ -371,10 +359,11 @@ func (gs *GameState) drawTavern(dst *ebiten.Image) {
 	drawTextRight(dst, gs.dateLine(), 1240, 18, gfx.FaceMedium(), colorText)
 	drawTextRight(dst, fmt.Sprintf("%s   ·   %d/%d hold   ·   %s", gs.goldLine(), gs.hold.Cargo.Used(), gs.hold.Cargo.Capacity(), rations), 1240, 38, gfx.FaceHeading(), menuGold)
 
+	gs.drawPlayerCaptain(dst, 1100, 225, 164)
 	talk := gs.tavernTalk()
 	guests, cast, speaker := gs.tavernGuests(), gs.tavernCast(), 0
 	if len(guests) > 1 {
-		drawTextFace(dst, "Press ← or → to turn to someone else, or click them.", 42, 102, gfx.FaceMedium(), colorText)
+		drawTextFace(dst, "Click a face to talk, or use ← and →. Enter takes the offer in front of you.", 42, 102, gfx.FaceMedium(), colorText)
 	}
 	for i, g := range guests {
 		lit := i < len(gs.buttons) && (gs.buttons[i].hovered || gs.buttons[i].rect == gs.menuFocus)
@@ -446,7 +435,6 @@ func (gs *GameState) drawGuest(dst *ebiten.Image, g tavernGuest, place, face int
 	}
 	drawTextFace(dst, g.name, x, plate.Min.Y+6, gfx.FaceTitle(), menuGold)
 	drawTextFace(dst, g.hook, x, plate.Min.Y+29, gfx.FaceMedium(), colorText)
-	drawMenuKey(dst, strconv.Itoa(place+1), plate.Max.X-30, plate.Min.Y+26, true)
 	if !gs.room.heard[g.seat] && !talking {
 		at := image.Pt(r.Max.X-32, r.Min.Y+30)
 		vector.DrawFilledCircle(dst, float32(at.X), float32(at.Y), 17, menuInk, true)

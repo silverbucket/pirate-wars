@@ -42,12 +42,16 @@ func TestCampaignMixedToll(t *testing.T) {
 				t.Error("The collector missed the powder aboard Ada Reed's ship.")
 			}
 			touch(t, gs, "Accept")
-			press(gs, "Escape", "Escape", "H", "D")
+			press(gs, "Escape", "Escape", "H")
+			if !strings.Contains(gs.demandRow(gs.hailedTrader()).subtext, "ammunition") {
+				t.Fatal("The demand missed the ammunition in the mixed shipment.")
+			}
+			press(gs, "Down", "Enter")
 			if path == "share cloth" {
-				gs.sharePrize()
+				touch(t, gs, "Share")
 				press(gs, "Escape")
 			} else {
-				press(gs, "C")
+				press(gs, "Down", "Enter")
 				if gs.scene.Kind != tollScene {
 					t.Fatal("The captain did not offer a choice of cargo.")
 				}

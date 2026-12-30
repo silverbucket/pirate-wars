@@ -29,7 +29,8 @@ func TestBuoyPetition(t *testing.T) {
 		t.Fatal("cannot signal")
 	}
 	checkChoiceLayout(t, gs, gs.petitionScreen())
-	press(gs, "G", "P")
+	gs.refreshActionBar()
+	press(gs, "Down", "Enter", "P")
 	if ViewType != world.ViewTypeMainMap || gs.portClosed(p) || gs.portScore(p) != -30 || gs.notoriety != 7 || gs.hold.Gold != 0 {
 		t.Fatal("failed restitution")
 	}
@@ -47,7 +48,7 @@ func TestApologyBetweenClosedPorts(t *testing.T) {
 		gs.hold.Cargo.Add(economy.GoodCloth, gs.hold.Cargo.FreeSpace())
 		cargo := gs.hold.Cargo
 		start := gs.adjacentDockTown()
-		press(gs, "P", "G", "A")
+		press(gs, "P", "G", "Down", "Enter")
 		q := gs.petition
 		if q.Origin != start.GetID() || q.Flag != start.GetFlag() || !gs.validPetition() || gs.markedPort() == nil || q.Destination != gs.markedPort().GetID() {
 			t.Fatalf("seed %d missing free passage %+v", seed, q)
@@ -73,7 +74,7 @@ func TestApologyBetweenClosedPorts(t *testing.T) {
 		if next.cutter != nil {
 			t.Fatal("patrol violated safe passage")
 		}
-		press(next, "P", "D")
+		press(next, "P", "Down", "Enter")
 		if next.petition != (petition{}) || next.standing(q.Flag).Score != -30 || next.hold.Gold != 0 || next.hold.Cargo != cargo {
 			t.Fatalf("seed %d delivery failed %+v", seed, next.petition)
 		}

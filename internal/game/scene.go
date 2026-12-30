@@ -487,7 +487,11 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 		drawSceneText(dst, line, t.left, y, t.titleFace, menuGold, alpha)
 		y += t.titleHeight
 	}
-	if p.face != 0 {
+	if p.speaker != nil && p.face != 0 && len(p.choices) > 0 {
+		// Reports come from across the deck. Your portrait belongs to the orders.
+		gs.drawPlayerCaptain(dst, sceneLeft+sceneFace/2, sceneBottom, sceneFace)
+		drawSceneText(dst, "Your orders", sceneLeft, sceneBottom-sceneFace-34, menuLabel, menuGold, alpha)
+	} else if p.face != 0 {
 		r := image.Rect(sceneLeft, t.top+4, sceneLeft+sceneFace, t.top+4+sceneFace)
 		fillRect(dst, r.Inset(-3), menuInk)
 		if gs.scene.Kind == pilotScene {
@@ -538,9 +542,6 @@ func (gs *GameState) drawScene(dst *ebiten.Image) {
 			hint = "1–" + strconv.Itoa(len(p.choices)) + " to choose   ·   " + hint
 		}
 		drawTextFace(dst, hint, t.left, sceneBottom+16, gfx.FaceMedium(), colorTextMuted)
-		drawTextRight(dst, "Ctrl+Q  Quit", sceneRight, sceneBottom+16, gfx.FaceMedium(), colorTextMuted)
-	} else {
-		drawTextFace(dst, "Ctrl+Q  Quit", t.left, sceneBottom+24, gfx.FaceMedium(), colorTextMuted)
 	}
 }
 

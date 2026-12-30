@@ -30,7 +30,7 @@ func TestPrizeSaleBeforeAndAfterEscape(t *testing.T) {
 	}
 	stageTrader(t, gs, 11)
 	home := gs.player.GetPos()
-	keys("H", "D")
+	keys("H", "Down", "Enter")
 	ship := gs.hailedTrader()
 	if ship == nil {
 		t.Fatal("missing incoming cloth shipment")

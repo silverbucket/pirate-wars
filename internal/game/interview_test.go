@@ -8,7 +8,7 @@ import (
 	"pirate-wars/internal/world"
 )
 
-func TestRecruitInterview(t *testing.T) {
+func TestHireAndTrainAtPier(t *testing.T) {
 	old := ViewType
 	defer func() { ViewType = old }()
 	ViewType = world.ViewTypeMainMap
@@ -29,20 +29,18 @@ func TestRecruitInterview(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	tap := func(label string) {
-		t.Helper()
-		for _, b := range gs.buttons {
-			if b.enabled && b.label == label {
-				gs.tap(b.rect.Min.X+3, b.rect.Min.Y+3)
-				return
-			}
-		}
-		t.Fatalf("no button %q", label)
-	}
 	first := gs.snapshot()
 	keys("Enter", "H")
-	tap("Meet (Space)")
-	tap("Hire and train (2)")
+	keys("R", "Space", "1", "2")
+	if len(gs.company.Officers) != 1 {
+		t.Fatal("a stray key hired an officer")
+	}
+	touch(t, gs, "Hire and train")
+	touch(t, gs, "Choose a post")
+	if gs.companyPage != postPage || gs.heroIndex != 1 {
+		t.Fatal("wrong officer at the posts")
+	}
+	keys("K")
 	keys("2", "R", "Escape", "Escape")
 	reload(gs.snapshot())
 	h := gs.company.hero(1)
@@ -54,23 +52,19 @@ func TestRecruitInterview(t *testing.T) {
 		t.Fatal("accepted sponsorship without training")
 	}
 	reload(first)
-	keys("Enter", "H", "Space", "Escape")
+	keys("Enter", "H")
 	if gs.dockPage != dockPageRecruit || len(gs.company.Officers) != 1 || gs.hold.Gold != 50 {
 		t.Fatal("walked away with a hire")
 	}
 	gs.stores.Reserve = true
 	gs.hold.Gold = heroPrice + crewPay(gs.company.Hands)
-	keys("Space", "2")
-	if gs.dockPage != dockPageInterview || len(gs.company.Officers) != 1 || gs.hold.Gold != heroPrice+wages {
+	gs.refreshActionBar()
+	touch(t, gs, "Hire and train")
+	if gs.dockPage != dockPageRecruit || len(gs.company.Officers) != 1 || gs.hold.Gold != heroPrice+wages {
 		t.Fatal("spent reserved wages")
 	}
-	keys("1")
+	keys("Down", "Enter")
 	if gs.hold.Gold != 6 || gs.company.hero(1).XP != 0 || gs.company.hero(1).Sponsored {
 		t.Fatal("standard terms changed")
-	}
-	for goal := earnShare; goal <= teachWatch; goal++ {
-		if recruitStories[goal].request == "" || recruitStories[goal].memory == "" {
-			t.Fatal("missing interview", goal)
-		}
 	}
 }

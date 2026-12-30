@@ -22,7 +22,8 @@ func TestBudgetVoyageAcrossPayday(t *testing.T) {
 			gs.handleKeyPress(key)
 		}
 	}
-	keys("R", "S", "C", "U", "Q")
+	keys("R", "S", "C", "U")
+	touch(t, gs, "Trip +")
 	if q := gs.provisionQuote(); !gs.stores.Reserve || gs.stores.Kits != 1 || q.buy != 3 || q.issue != "" || q.keep != wages {
 		t.Fatalf("unexpected departure quote %+v with stores %+v", q, gs.stores)
 	}

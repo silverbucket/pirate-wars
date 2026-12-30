@@ -136,12 +136,23 @@ func (gs *GameState) personScreen() overlayScreen {
 	card := gs.personRow(gs.face(h.Home+1), h.Name, about, &h.Profile)
 	card.cols = append([]tableCol{{text: h.trustLabel(c.Command.ID), color: h.trustColor(c.Command.ID)}}, card.cols...)
 	card.quoteLines = append([]string{h.trustReason(c.Command.ID)}, card.quoteLines...)
-	rows := []overlayRow{card, {kind: rowSection, text: "What they do"}}
-	rows = append(rows, paragraph(gs.postWork(h.Post, h)+gs.postExtra(h))...)
+	voice := map[assignment]string{
+		navigator:     "I’ll take the helm when you set a course.",
+		gunner:        "I’ll keep the guns loaded.",
+		bosun:         "I’ll keep the hull sound while we sail.",
+		firstMate:     "I’ll lead the boarding party.",
+		quartermaster: "I’ll see to the stores and the wounded.",
+		"":            "Where do you need me, Captain?",
+	}
+	rows := []overlayRow{card, {kind: rowSection, text: "“" + voice[h.Post] + "”"}}
+	rows = append(rows, paragraph(gs.postWork(h.Post, h))...)
+	if extra := gs.postExtra(h); extra != "" {
+		rows = append(rows, paragraph(extra)...)
+	}
 	if perk := h.Profile.HelmPerk; perk != noHelmPerk && h.Post == navigator {
 		rows = append(rows, overlayRow{text: "Helm skill · " + perk.label(), height: 21})
 	}
-	rows = append(rows, overlayRow{kind: rowSection, text: "What they want"})
+	rows = append(rows, overlayRow{kind: rowSection, text: firstName(h.Name) + "’s ambition"})
 	rows = append(rows, paragraph(h.ambitionText())...)
 	entries := 3
 	add := func(row overlayRow) {
@@ -302,6 +313,10 @@ type postChoice struct {
 	row  overlayRow
 }
 
+func postIcon(post assignment) menuIcon {
+	return [...]menuIcon{wheelIcon, skullIcon, hammerIcon, hatIcon, purseIcon}[slices.Index(posts[:], post)]
+}
+
 // postChoices lists posts for one officer, or officers for one post.
 func (gs *GameState) postChoices() []postChoice {
 	c := &gs.company
@@ -310,9 +325,12 @@ func (gs *GameState) postChoices() []postChoice {
 		h := c.hero(hero)
 		row := overlayRow{kind: rowCallout, height: 60, icon: icon, text: title, subtext: detail}
 		if h.Post == post {
-			row.badge = "NOW"
+			row.badge = "Current"
 		} else if reason := c.postReason(h, post); reason != "" {
 			row.subtext = reason
+			row.badge = "Full"
+		} else if post != "" {
+			row.badge = "Assign"
 		}
 		choices = append(choices, postChoice{hero, post, row})
 	}
@@ -331,15 +349,18 @@ func (gs *GameState) postChoices() []postChoice {
 		return nil
 	}
 	h := c.hero(gs.heroIndex)
-	icons := [...]menuIcon{wheelIcon, skullIcon, hammerIcon, hatIcon, purseIcon}
-	for i, post := range posts {
+	for _, post := range posts {
 		title := string(post)
 		if prior := c.holder(post); prior != nil && prior != h {
-			title += " · Swap with " + prior.Name
+			if h.Post == "" {
+				title += " · " + prior.Name + " stays aboard without a post"
+			} else {
+				title += " · " + prior.Name + " becomes " + string(h.Post)
+			}
 		}
-		add(gs.heroIndex, post, icons[i], title, gs.postWork(post, h))
+		add(gs.heroIndex, post, postIcon(post), title, gs.postWork(post, h))
 	}
-	add(gs.heroIndex, "", anchorIcon, "No post", "Keep them aboard without a job.")
+	add(gs.heroIndex, "", anchorIcon, "Stand down", "Keep "+firstName(h.Name)+" aboard without a post.")
 	return choices
 }
 
@@ -363,11 +384,11 @@ func (gs *GameState) postScreen() overlayScreen {
 	back := overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew}}}
 	title := "Who will be " + string(gs.pickedPost) + "?"
 	if gs.pickedPost == "" && len(choices) > 0 {
-		title = "A post for " + gs.company.hero(gs.heroIndex).Name
+		title = "Choose a post for " + gs.company.hero(gs.heroIndex).Name
 	}
 	s := overlayScreen{icon: flagIcon, title: title}
 	if len(choices) == 0 {
-		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "No officers aboard", subtext: "Open Recruit in port to hire an officer."}, back}
+		s.rows = []overlayRow{{kind: rowCallout, icon: anchorIcon, text: "No officers aboard", subtext: "Visit the Hiring Pier in port to hire an officer."}, back}
 		return s
 	}
 	start := max(0, min(gs.pickIndex-shown+1, len(choices)-shown))
@@ -429,7 +450,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 		rows = append(rows, gs.homeRows()...)
 	}
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew}}})
-	return overlayScreen{icon: hatIcon, title: "You", subtitle: "Captain " + c.Captain, rows: rows}
+	return overlayScreen{icon: hatIcon, title: "Your record", subtitle: "Captain " + c.Captain, rows: rows}
 }
 
 func (gs *GameState) homeRows() []overlayRow {

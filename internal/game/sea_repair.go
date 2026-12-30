@@ -58,12 +58,6 @@ func (gs *GameState) kitRow() overlayRow {
 		buttons: []overlayAction{{label: fmt.Sprintf("Buy kit · %dg (C)", kitPrice), style: btnInfo, do: gs.buyKit, disabled: reason != "", disabledReason: reason}}}
 }
 
-func (gs *GameState) cycleRepairOrder() {
-	if h := gs.sheetOfficer(); gs.companyPage == personPage && h != nil && h.Post == bosun {
-		gs.stores.Repairs = (gs.stores.Repairs + 1) % (repairHold + 1)
-	}
-}
-
 func (gs *GameState) seaRepairRow() overlayRow {
 	u := gs.stores
 	order := "Automatic repairs off"
@@ -77,13 +71,11 @@ func (gs *GameState) seaRepairRow() overlayRow {
 	if u.Repairs == repairHold {
 		detail = "No kits will be used."
 	}
-	next := (u.Repairs + 1) % (repairHold + 1)
-	label := "Turn repairs off (O)"
-	if next.threshold() > 0 {
-		label = fmt.Sprintf("Repair at %d%% (O)", next.threshold())
+	row := overlayRow{kind: rowCallout, height: 58, icon: hammerIcon, text: fmt.Sprintf("Kits %d of %d · %s", u.Kits, maxKits, order), subtext: detail}
+	for i, label := range []string{"Repair at 90%", "Repair at 75%", "Repairs off"} {
+		row.buttons = append(row.buttons, orderButton(label, repairOrder(i) == u.Repairs, func() { gs.stores.Repairs = repairOrder(i) }))
 	}
-	return overlayRow{kind: rowCallout, height: 58, icon: hammerIcon, text: fmt.Sprintf("Kits %d of %d · %s", u.Kits, maxKits, order), subtext: detail,
-		buttons: []overlayAction{{label: label, style: btnInfo, do: gs.cycleRepairOrder}}}
+	return row
 }
 
 // Repairs use prepaid stores only. Monthly upkeep runs after hull loss

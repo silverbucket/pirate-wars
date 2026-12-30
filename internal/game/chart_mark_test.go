@@ -24,7 +24,7 @@ func TestTavernMarkSurvivesDeparture(t *testing.T) {
 	home := town.NewTownForTest(common.Coordinates{X: 13, Y: 15}, cfg)
 	gs.news = npc.News{home.GetID(): {port.GetID(): npc.Sighting(&port, "Anne", 0)}}
 	gs.enterDock(&home)
-	for _, key := range []string{"T", "P", "Escape", "Escape", "M"} {
+	for _, key := range []string{"T", "Enter", "Escape", "Escape", "M"} {
 		gs.handleKeyPress(key)
 	}
 	target := gs.markedPort()

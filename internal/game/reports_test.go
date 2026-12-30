@@ -30,7 +30,7 @@ func postCrossing(t *testing.T) *GameState {
 
 func TestWitnessBerth(t *testing.T) {
 	gs := postCrossing(t)
-	press(gs, "H", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Escape")
 	if len(gs.mail.Reports) != 1 || gs.mail.Filed != 0 || gs.history[len(gs.history)-1].Witness != "Ada Reed" {
 		t.Fatal("missing witness at demand")
 	}
@@ -75,7 +75,7 @@ func TestWitnessBerth(t *testing.T) {
 
 func TestSoleWitnessLost(t *testing.T) {
 	gs := postCrossing(t)
-	press(gs, "H", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Escape")
 	gs.loseTrader(&gs.npcs.GetList()[0])
 	if len(gs.mail.Reports) != 0 || gs.mail.Filed != 0 {
 		t.Fatal("ghost testimony")
@@ -93,7 +93,8 @@ func TestWitnessRelay(t *testing.T) {
 		ships[i].SetPos(p)
 	}
 	gs.hailShip(&ships[0])
-	press(gs, "D", "Escape")
+	gs.refreshActionBar()
+	press(gs, "Down", "Enter", "Escape")
 	if len(gs.mail.Reports) != 1 {
 		t.Fatal("no report")
 	}
@@ -131,7 +132,7 @@ func TestWitnessRelay(t *testing.T) {
 
 func TestWitnessAtSeaAndAshore(t *testing.T) {
 	gs := postCrossing(t)
-	press(gs, "H", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Escape")
 	sunk := fightAway(t, gs.snapshot(), gs.mail.Reports[0].Victim, true)
 	if sunk.mail.Filed != 0 || len(sunk.mail.Reports) != 0 {
 		t.Fatal("sunken witness reached a post")
@@ -160,7 +161,8 @@ func TestWitnessNeedsClearSightAndLatestPost(t *testing.T) {
 	ships[1].SetPos(at(64, 30))
 	gs.world.SetPositionType(at(63, 30), common.TerrainTypeRock)
 	gs.hailShip(&ships[0])
-	press(gs, "D", "Escape")
+	gs.refreshActionBar()
+	press(gs, "Down", "Enter", "Escape")
 	r := &gs.mail.Reports[0]
 	if r.Carriers[ships[1].GetID()] != "" {
 		t.Fatal("identified a demand through land")
@@ -169,7 +171,8 @@ func TestWitnessNeedsClearSightAndLatestPost(t *testing.T) {
 	gs.exchangeMail([]npc.PortCall{{Ship: ships[0].GetID(), Port: port.GetID()}})
 	ships[1].SetPos(at(60, 31))
 	gs.hailShip(&ships[1])
-	press(gs, "D", "Escape")
+	gs.refreshActionBar()
+	press(gs, "Down", "Enter", "Escape")
 	gs.enterDock(port)
 	if len(gs.mail.Reports) != 2 || !strings.Contains(gs.localMail(), "haven’t heard") {
 		t.Fatal("older post masked a demand still at sea")
@@ -179,7 +182,7 @@ func TestWitnessNeedsClearSightAndLatestPost(t *testing.T) {
 // Each port has a bit in a report. News that has been everywhere must still load.
 func TestMailFromEveryPortSurvivesReload(t *testing.T) {
 	gs := postCrossing(t)
-	press(gs, "H", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Escape")
 	var carrier string
 	for id := range gs.mail.Reports[0].Carriers {
 		carrier = id

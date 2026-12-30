@@ -97,12 +97,15 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	local := gs.localRecruit()
 
 	gs.hold.Gold = 0
-	press("R", "B")
+	gs.refreshActionBar()
+	touch(t, gs, "Hire for")
+	press("B")
 	if len(gs.company.Officers) != 1 || gs.company.Hands != 12 {
 		t.Fatal("unpaid hire")
 	}
 	gs.hold.Gold = 50
-	press("R", "R", "B", "F")
+	gs.refreshActionBar()
+	press("Down", "Enter", "Enter", "B", "F")
 	if len(gs.company.Officers) != 2 || gs.company.Hands != 13 || gs.hold.Gold != 50-heroPrice-handPrice || gs.company.Officers[0] != original || gs.company.favors() != 0 {
 		t.Fatal("wrong hire, charge or favor", gs.hold.Gold)
 	}
@@ -117,7 +120,11 @@ func TestRecruitmentAndCaptainProgress(t *testing.T) {
 	if h := gs.sheetOfficer(); h == nil || h.Name != local.Name {
 		t.Fatal("expected the new hire’s own page")
 	}
-	press("F", "F")
+	press("F")
+	if gs.hold.Cargo.Amount(good) != 2 {
+		t.Fatal("a stray key gave away cargo")
+	}
+	touch(t, gs, "Give 1 ")
 	if gs.company.leadership() != 1 || gs.hold.Cargo.Amount(good) != 1 {
 		t.Fatal("favor should consume one good once")
 	}

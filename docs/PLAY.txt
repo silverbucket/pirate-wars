@@ -71,7 +71,8 @@ same fight, against a merchant who has refused you. Hold A or D to turn,
 get behind her and fire with Space. If you win, press Enter to carry on,
 then choose what to take. If you sink her, her cargo goes too. If you
 lose, press 1 on the last page to fight it again from the start. In your
-own voyages, H hails a ship, D demands her cargo and F fights for it.
+own voyages, H hails a ship. Choose an order with the arrows and Enter
+or click it. If the crew refuses your demand, you can fight or withdraw.
 
 Save and return
 Your voyage saves itself in port, each new month at sea and when you

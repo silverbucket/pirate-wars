@@ -30,15 +30,15 @@ func helpScreenSections() []helpSection {
 			{"X", "Choose a ship with ← / →. Space hails it from one tile away."},
 			{"T", "Track and steer yourself. T at sea ends any pursuit."},
 			{"S / I", "In the spyglass, shadow at 2–3 tiles or intercept and pause."},
-			{"H", "Hail. D demands, F battles, C claims."},
+			{"H", "Hail a ship. Choose with ↑ ↓ and Enter."},
 			{"Y", "Your ships, once you have taken one. At sea or in port."},
 			{"Enter / O", "Dock at a nearby port."},
 		}},
 		{title: "In port", rows: [][2]string{
 			{"↑ / ↓", "Choose a stop, Enter to visit. Esc goes back or leaves port."},
-			{"H / J", "Recruit officers and hands or take a courier letter."},
-			{"M", "Merchant. P selects provisions. ← / → set quantity. B buys, V sells."},
-			{"T / S / U", "Visit the tavern, shipwright or crew pay and orders."},
+			{"H / J", "Hiring Pier or a courier letter from the Post House."},
+			{"M", "Market. P selects provisions. ← / → set quantity. B buys, V sells."},
+			{"T / S / U", "Visit the Tavern, Shipyard or Pay & orders."},
 		}},
 	}
 }

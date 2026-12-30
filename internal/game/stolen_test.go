@@ -196,7 +196,7 @@ func TestSharingALawfulPrizeKeepsEarlierMarks(t *testing.T) {
 	press(gs, "Enter", "F")
 	touch(t, gs, "Take bounty")
 	touch(t, gs, "Accept")
-	press(gs, "Escape", "Escape", "H", "D", "S")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter", "Down", "Down", "Enter")
 	if gs.hold.Cargo.Amount(economy.GoodCloth) != 3 || gs.hold.Cargo.TotalStolen() != 1 {
 		t.Fatalf("%d cloth, %d stolen", gs.hold.Cargo.Amount(economy.GoodCloth), gs.hold.Cargo.TotalStolen())
 	}
@@ -229,11 +229,11 @@ func TestRobbedCargoIsStolen(t *testing.T) {
 	gs.company.Hands = 14
 	g := stageTrader(t, gs, 6).TraderGood()
 	gs.hold.Cargo.Add(g, 2)
-	press(gs, "H", "D")
+	press(gs, "H", "Down", "Enter")
 	if row := gs.demandRow(gs.hailedTrader()); row.detail != stolenWarning {
 		t.Fatal(row)
 	}
-	press(gs, "C")
+	touch(t, gs, "Take cargo")
 	if gs.hold.Cargo.Amount(g) != 5 || gs.hold.Cargo.Stolen(g) != 3 {
 		t.Fatalf("%d aboard, %d stolen", gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g))
 	}
@@ -253,7 +253,7 @@ func TestLetterMakesAPrizeLawful(t *testing.T) {
 	press(gs, "Enter", "F")
 	touch(t, gs, "Take bounty")
 	touch(t, gs, "Accept")
-	press(gs, "Escape", "Escape", "H", "D", "C")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter", "Down", "Enter")
 	if gs.hold.Cargo.Total() == 0 || gs.hold.Cargo.TotalStolen() != 0 {
 		t.Fatal("cargo taken with a letter counts as stolen")
 	}

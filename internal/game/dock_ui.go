@@ -26,7 +26,6 @@ const (
 	dockPageFlags
 	dockPageFleet
 	dockPageShips // Opens a view of its own. Only the quay's cards use this name.
-	dockPageInterview
 	dockPageHome
 	dockPageBrig
 	dockPageWord // Only names a quay row. It opens a scene.
@@ -219,8 +218,6 @@ func (gs *GameState) dockOverlayScreen() overlayScreen {
 		return gs.flagsScreen()
 	case dockPageStores:
 		return gs.storesScreen()
-	case dockPageInterview:
-		return gs.interviewScreen()
 
 	case dockPageRecruit:
 		return gs.recruitScreen()
@@ -308,42 +305,20 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		{kind: rowSection, text: "Available refits"},
 	}
 
-	switch {
-	case gs.flagship.Fittings.FineSails:
-		reason = "Fine sails are already fitted to your ship."
-		rows = append(rows, overlayRow{
-			kind:        rowCallout,
-			text:        "Fine Sails",
-			subtext:     fmt.Sprintf("+%.2f base hull speed permanently fitted to your ship.", bonus),
-			badge:       "FITTED",
-			badgeColor:  colorGood,
-			badgeBg:     colorGoodBg,
-			badgeEdge:   colorGoodEdge,
-			accentColor: colorGood,
-		})
-	case reason != "":
-		rows = append(rows, overlayRow{
-			kind: rowCallout,
-			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.1f to %.1f tiles a day", tilesPerDay(gs.sailingCfg.HullSpeed), tilesPerDay(gs.sailingCfg.HullSpeed+bonus)),
-			subtext:     reason,
-			badge:       fmt.Sprintf("%dg", cost),
-			badgeColor:  colorDanger,
-			badgeBg:     colorDangerBg,
-			badgeEdge:   colorDangerEdge,
-			accentColor: colorWarn,
-		})
-	default:
-		rows = append(rows, overlayRow{
-			kind: rowCallout,
-			icon: sailIcon, text: fmt.Sprintf("Fine Sails raise base speed from %.1f to %.1f tiles a day", tilesPerDay(gs.sailingCfg.HullSpeed), tilesPerDay(gs.sailingCfg.HullSpeed+bonus)),
-			subtext:     fmt.Sprintf("Sail faster on every trip. You’ll have %d gold left after paying %d.", gs.hold.Gold-cost, cost),
-			badge:       fmt.Sprintf("%dg", cost),
-			badgeColor:  colorBrassBright,
-			badgeBg:     colorPrimaryBg,
-			badgeEdge:   colorBrass,
-			accentColor: colorHeadingNeedle,
-		})
+	speed := gs.sailingCfg.HullSpeed
+	sails := overlayRow{kind: rowCallout, icon: sailIcon, text: fmt.Sprintf("Fine sails raise your speed from %.1f to %.1f tiles a day", tilesPerDay(speed), tilesPerDay(speed+bonus)),
+		subtext: fmt.Sprintf("You’ll have %dg left after the refit.", gs.hold.Gold-cost)}
+	if gs.flagship.Fittings.FineSails {
+		sails.text = "Your ship carries fine sails"
+		sails.subtext = fmt.Sprintf("Your base speed is now %.1f tiles a day.", tilesPerDay(speed+bonus))
+		sails.buttons = []overlayAction{{label: "Sails fitted", disabled: true, minWidth: widestLabel(fmt.Sprintf("Fit sails for %dg", cost))}}
+	} else {
+		if reason != "" {
+			sails.subtext = reason
+		}
+		sails.buttons = []overlayAction{{label: fmt.Sprintf("Fit sails for %dg", cost), style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buyFineSails}}
 	}
+	rows = append(rows, sails)
 	if row, ok := gs.specialRow(); ok {
 		rows = append(rows, row)
 	}
@@ -354,7 +329,6 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	}
 
 	actions := []overlayAction{
-		{label: "Buy fine sails (B)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.buyFineSails},
 		{label: "Strongbox & home (O)", style: btnInfo, do: func() { gs.openDockPage(dockPageHome) }},
 		{label: offer, style: btnPrimary, do: func() { gs.openDockPage(dockPageBrig) }},
 		{label: "Fleet (L)", style: btnInfo, do: gs.openFleet},
@@ -365,7 +339,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 		overlayRow{buttons: actions},
 	)
 	return overlayScreen{
-		title: fmt.Sprintf("Shipwright — %s", gs.dockTown.GetName()),
+		title: fmt.Sprintf("Shipyard — %s", gs.dockTown.GetName()),
 		rows:  rows,
 	}
 }
@@ -384,6 +358,7 @@ func (gs *GameState) buyFineSails() {
 	gs.hold.Gold -= gs.economyCfg.SailUpgradeCost
 	gs.flagship.Fittings.FineSails = true
 	gs.record(logEntry{Event: fittedSails, Gold: -gs.economyCfg.SailUpgradeCost})
+	gs.setNotice("The shipwright has fitted fine sails to " + gs.flagshipLabel() + ".")
 }
 
 // openDockPage switches which dock page is showing.

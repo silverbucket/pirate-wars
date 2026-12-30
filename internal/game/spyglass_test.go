@@ -29,7 +29,7 @@ func TestSpyglassServesTheWholeShip(t *testing.T) {
 		gs.course = shipCourse{}
 	}
 	check(7)
-	for _, key := range []string{"Enter", "T", "I", "I", "Escape", "Escape"} {
+	for _, key := range []string{"Enter", "T", "Left", "Enter", "Enter", "Escape", "Escape"} {
 		gs.handleKeyPress(key)
 	}
 	if !gs.company.hasGlass() || gs.hold.Cargo.Total() != 0 || len(gs.history) != 1 {

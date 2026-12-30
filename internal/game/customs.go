@@ -316,25 +316,44 @@ const speakerTop = 34
 
 func (s *sceneSpeaker) draw(gs *GameState, dst *ebiten.Image, alpha float32) {
 	r := image.Rect(sceneLeft-12, speakerTop, sceneRight, speakerTop+sceneFace+24)
+	s.drawAt(gs, dst, r, alpha)
+}
+
+// A conversation and a warning use the same face and reading direction.
+func (s *sceneSpeaker) drawAt(gs *GameState, dst *ebiten.Image, r image.Rectangle, alpha float32) {
 	fillRoundedRect(dst, r, 8, nrgba(3, 11, 14, uint8(216*alpha)))
-	face := image.Rect(0, 0, sceneFace, sceneFace).Add(image.Pt(sceneLeft, speakerTop+12))
+	face := r.Inset(12)
+	face.Min.X = face.Max.X - face.Dy()
 	fillRect(dst, face.Inset(-3), menuInk)
 	switch {
 	case s.sheet != "":
 		drawTile(dst, s.sheet, len(common.Flags), s.tile, face)
 	case s.portrait != 0:
-		gs.drawPortrait(dst, int(s.portrait-portraitIcon), face.Min.X, face.Min.Y, sceneFace)
+		gs.drawPortrait(dst, int(s.portrait-portraitIcon), face.Min.X, face.Min.Y, face.Dy())
 	default:
-		hatIcon.draw(dst, face.Min.X+24, face.Min.Y+24, sceneFace-48)
+		// An ordinary hand speaks when there is no officer aboard.
+		if gs.portraits == nil {
+			gs.castPortraits()
+		}
+		used := map[int]bool{}
+		for _, id := range gs.portraits {
+			used[id] = true
+		}
+		for cell := range officerFaces {
+			if !used[cell] {
+				gs.drawCell(dst, cell, face.Min.X, face.Min.Y, face.Dy())
+				break
+			}
+		}
 	}
 	fillRect(dst, face, nrgba(5, 19, 21, uint8(255*(1-alpha))))
 	strokeRect(dst, face.Inset(-3), colorBrassDim)
-	x, y := face.Max.X+34, face.Min.Y+4
+	x, y := r.Min.X+24, face.Min.Y+4
 	drawSceneText(dst, s.name, x, y, menuHeading, colorText, alpha)
 	y += gfx.TextHeightFace(menuHeading) + 2
 	drawSceneText(dst, s.role, x, y, gfx.FaceHeading(), colorTextMuted, alpha)
 	y += 34
-	for _, line := range wrapTextPixels(s.words, sceneRight-24-x, gfx.FaceStory()) {
+	for _, line := range wrapTextPixels(s.words, face.Min.X-24-x, gfx.FaceStory()) {
 		drawSceneText(dst, line, x, y, gfx.FaceStory(), colorHeading, alpha)
 		y += sceneLineHeight
 	}

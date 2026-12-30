@@ -2,7 +2,6 @@ package game
 
 import (
 	"fmt"
-	"slices"
 )
 
 // Zero leaves supplies under manual control. Fixed orders count rations
@@ -20,27 +19,6 @@ func (gs *GameState) spendableGold() int {
 }
 
 func (gs *GameState) toggleReserve() { gs.stores.Reserve = !gs.stores.Reserve }
-
-func (gs *GameState) cycleProvisions() {
-	u := &gs.stores
-	if gs.company.holder(quartermaster) == nil {
-		if u.Provision == 0 {
-			gs.setNotice("Needs a Quartermaster")
-			return
-		}
-		u.Provision = 0
-		gs.setNotice("Ration order cancelled")
-		return
-	}
-	i := slices.Index(provisionOrders[:], u.Provision)
-	u.Provision = provisionOrders[(i+1)%len(provisionOrders)]
-	gs.estimateStores()
-}
-
-func (gs *GameState) cycleLimit() {
-	i := slices.Index(provisionLimits[:], gs.stores.Limit)
-	gs.stores.Limit = provisionLimits[(i+1)%len(provisionLimits)]
-}
 
 // The clock stops at dock. Compute the route on entry to Pay & orders and
 // again at departure in case the captain changed the mark or refitted.
@@ -130,42 +108,43 @@ func (gs *GameState) reserveRow() overlayRow {
 	return overlayRow{kind: rowCallout, height: 60, icon: purseIcon, text: held, subtext: fmt.Sprintf("You owe %dg next payday and can spend %dg now.", gs.payDue(), gs.spendableGold()), buttons: []overlayAction{{label: reserve, style: btnInfo, do: gs.toggleReserve}}}
 }
 
-func (gs *GameState) provisionRow() overlayRow {
-	u := gs.stores
-	mode := "off"
-	detail := "Buy provisions at local prices and keep gold back for wages."
-	switch u.Provision {
-	case 0:
-	case provisionPassage:
-		mode = "trip + 2 months"
-	default:
-		mode = fmt.Sprintf("%d rations", u.Provision)
+func (gs *GameState) provisionRows() []overlayRow {
+	u := &gs.stores
+	h := gs.company.holder(quartermaster)
+	if h == nil {
+		r := overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: "No Quartermaster", subtext: "Appoint an officer to buy food each time you leave port."}
+		if u.Provision != 0 {
+			r.subtext = "Your food order is on hold until you appoint someone."
+			r.buttons = append(r.buttons, overlayAction{label: "Cancel order", do: func() { u.Provision = 0 }})
+		}
+		if len(gs.company.Officers) == 0 {
+			r.buttons = append(r.buttons, overlayAction{label: "Visit Hiring Pier", do: func() { gs.openDockPage(dockPageRecruit) }})
+		} else {
+			r.buttons = append(r.buttons, overlayAction{label: "Choose Quartermaster", style: btnInfo, do: func() { gs.openCrew(); gs.pickOfficer(quartermaster) }})
+		}
+		return []overlayRow{r}
 	}
 	q := gs.provisionQuote()
+	detail := "Buy food yourself at the market."
 	if q.target > 0 {
-		detail = fmt.Sprintf("Will buy %d for %dg and keep %dg for wages.", q.buy, q.cost, q.keep)
+		detail = fmt.Sprintf("Buy %d for %dg. Keep %dg for wages.", q.buy, q.cost, q.keep)
 	}
 	if q.issue != "" {
 		detail = q.issue
 		if q.buy > 0 {
-			detail = fmt.Sprintf("Will buy %d for %dg. %s", q.buy, q.cost, q.issue)
+			detail = fmt.Sprintf("Buy %d for %dg. %s", q.buy, q.cost, q.issue)
 		}
 	}
-	if gs.company.holder(quartermaster) == nil && u.Provision == 0 {
-		detail = "Choose a Quartermaster in Crew to buy food automatically."
+	r := overlayRow{kind: rowCallout, height: 60, icon: breadIcon, text: "Food to carry on departure", subtext: detail}
+	for i, n := range provisionOrders {
+		label := [...]string{"Off", "Trip + 2 months", "4 rations", "6 rations", "8 rations"}[i]
+		r.buttons = append(r.buttons, orderButton(label, n == u.Provision, func() { u.Provision = n; gs.estimateStores() }))
 	}
-	targetAction := "Change target (Q)"
-	if gs.company.holder(quartermaster) == nil && u.Provision != 0 {
-		targetAction = "Cancel order (Q)"
+	cap := overlayRow{kind: rowCallout, height: 60, icon: coinIcon, text: "Food budget per departure", subtext: firstName(h.Name) + " will keep your crew’s pay aside."}
+	for i, n := range provisionLimits {
+		cap.buttons = append(cap.buttons, orderButton([...]string{"No limit", "4g limit", "8g limit"}[i], n == u.Limit, func() { u.Limit = n }))
 	}
-	limit := "No spending cap."
-	if u.Limit > 0 {
-		limit = fmt.Sprintf("Limit %dg.", u.Limit)
-	}
-	return overlayRow{kind: rowCallout, height: 64, icon: breadIcon, text: fmt.Sprintf("Provisioning · %s · %s", mode, limit), subtext: detail, buttons: []overlayAction{
-		{label: targetAction, style: btnInfo, do: gs.cycleProvisions, disabled: gs.company.holder(quartermaster) == nil && u.Provision == 0, disabledReason: "Needs a Quartermaster"},
-		{label: "Change limit (L)", style: btnGhost, do: gs.cycleLimit},
-	}}
+	return []overlayRow{r, cap}
 }
 
 // A captain can buy for one crossing without appointing an officer or

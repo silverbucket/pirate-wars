@@ -45,12 +45,7 @@ func tollText(offer economy.Manifest) string {
 	return strings.Join(items, ", ")
 }
 func tollKeys() KeyMap {
-	return KeyMap{
-		{key: []string{"G"}, label: "Give cargo", exec: func(gs *GameState) { gs.answerPirate("G") }},
-		{key: []string{"R"}, label: "Run", exec: func(gs *GameState) { gs.answerPirate("R") }},
-		{key: []string{"F"}, label: "Fight", exec: func(gs *GameState) { gs.answerPirate("F") }},
-		quitItem(),
-	}
+	return KeyMap{quitItem()}
 }
 func (gs *GameState) answerPirate(key string) {
 	p := gs.pirate
@@ -79,20 +74,21 @@ func (gs *GameState) answerPirate(key string) {
 func (gs *GameState) tollScreen() overlayScreen {
 	p := gs.pirate
 	offer := gs.toll()
-	detail := fmt.Sprintf("%d aboard now · %d left after payment", gs.hold.Cargo.Total(), gs.hold.Cargo.Total()-offer.Total())
+	detail := fmt.Sprintf("You carry %d units of cargo. You’ll have %d left.", gs.hold.Cargo.Total(), gs.hold.Cargo.Total()-offer.Total())
 	if gs.job.due != 0 {
 		g, _ := gs.contractTerms()
 		if gs.hold.Cargo.Amount(g) >= contractLot && gs.hold.Cargo.Amount(g)-offer[g] < contractLot {
-			detail += " · Short on " + g.String() + " for your contract"
+			detail += " You’ll be short of " + g.String() + " for your contract."
 		}
 	}
 	line := "“Half your hold. Keep the other half afloat.”"
 	if p.Way == prefersWeak {
 		line = "“A third. You don’t look fit to argue.”"
 	}
-	rows := []overlayRow{{kind: rowCallout, icon: skullIcon, text: line, subtext: "Hook pennant · Pirate sloop · " + gs.pirateLoad() + " · Ten hands"},
-		{kind: rowCallout, text: "Give " + tollText(offer), subtext: detail, buttons: []overlayAction{{label: "Pay (G)", style: btnPrimary, do: func() { gs.answerPirate("G") }}}},
-		{kind: rowCallout, text: "Run under sail", subtext: "Two seconds to make way. If caught, fight.", buttons: []overlayAction{{label: "Run (R)", style: btnInfo, do: func() { gs.answerPirate("R") }}}},
-		{kind: rowCallout, text: "Stand and fight", subtext: "Defend your cargo without gaining infamy.", buttons: []overlayAction{{label: "Fight (F)", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}
+	hands, _ := p.crew()
+	rows := []overlayRow{{kind: rowCallout, icon: skullIcon, text: line, subtext: fmt.Sprintf("%s has brought a pirate sloop alongside with %d hands. You have %d ready.", p.Ship.GetName(), hands, gs.company.readyHands())},
+		{kind: rowCallout, text: "Give " + tollText(offer), subtext: detail, buttons: []overlayAction{{label: "Give up the cargo", style: btnPrimary, do: func() { gs.answerPirate("G") }}}},
+		{kind: rowCallout, text: "Run under sail", subtext: "You have two seconds to get moving. If they catch you, you’ll have to fight.", buttons: []overlayAction{{label: "Try to escape", style: btnInfo, do: func() { gs.answerPirate("R") }}}},
+		{kind: rowCallout, text: "Stand and fight", subtext: "Defend your cargo without gaining infamy.", buttons: []overlayAction{{label: "Fight", style: btnWarn, do: func() { gs.answerPirate("F") }}}}}
 	return overlayScreen{title: p.Ship.GetName(), subtitle: "Pirate alongside", rows: rows}
 }

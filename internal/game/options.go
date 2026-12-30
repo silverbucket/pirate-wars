@@ -25,9 +25,6 @@ func (gs *GameState) closeOptions() { ViewType = gs.optionsReturnView }
 
 func optionsKeys() KeyMap {
 	return KeyMap{
-		{key: []string{"M"}, label: "Motion", exec: (*GameState).toggleMotion},
-		{key: []string{"U"}, label: "Music", exec: (*GameState).turnMusic},
-		{key: []string{"E"}, label: "Effects", exec: (*GameState).turnEffects},
 		{key: []string{"Escape", "F2"}, label: "Back", exec: (*GameState).closeOptions},
 		quitItem(),
 	}
@@ -73,9 +70,9 @@ func (gs *GameState) optionsButtons() []button {
 		buttons = append(buttons, button{rect: image.Rect(720, 299, 952, 347), label: mode + " (Alt+Enter)", enabled: true, action: toggleFullscreen})
 	}
 	return append(buttons,
-		button{rect: image.Rect(720, 365, 952, 413), label: motion + " (M)", enabled: true, action: gs.toggleMotion},
-		button{rect: image.Rect(720, 431, 952, 479), label: volume(gs.settings.Music).name + " (U)", enabled: true, action: gs.turnMusic},
-		button{rect: image.Rect(720, 497, 952, 545), label: volume(gs.settings.Effects).name + " (E)", enabled: true, action: gs.turnEffects},
+		button{rect: image.Rect(720, 365, 952, 413), label: motion, enabled: true, action: gs.toggleMotion},
+		button{rect: image.Rect(720, 431, 952, 479), label: volume(gs.settings.Music).name, enabled: true, action: gs.turnMusic},
+		button{rect: image.Rect(720, 497, 952, 545), label: volume(gs.settings.Effects).name, enabled: true, action: gs.turnEffects},
 		button{rect: image.Rect(534, 573, 746, 621), label: "Back (Esc)", enabled: true, style: btnPrimary, action: gs.closeOptions},
 	)
 }

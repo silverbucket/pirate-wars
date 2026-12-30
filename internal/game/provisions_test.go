@@ -30,11 +30,9 @@ func TestProvisionOrderOnDepartureAndReload(t *testing.T) {
 	gs := provisionVoyage(t)
 	gold, food := gs.hold.Gold, gs.stores.Food
 	gs.handleKeyPress("R")
-	for _, want := range []int{1, 4, 6, 8, 0, 1, 4, 6} {
-		gs.handleKeyPress("Q")
-		if gs.stores.Provision != want {
-			t.Fatalf("order %d, want %d", gs.stores.Provision, want)
-		}
+	touch(t, gs, "6 rations")
+	if gs.stores.Provision != 6 {
+		t.Fatal("could not select six rations directly")
 	}
 	gs.handleKeyPress("Escape")
 	if !gs.stores.Reserve || gs.rations() != food || gs.hold.Gold != gold {
@@ -70,8 +68,7 @@ func TestProvisioningProtectsWagesAndArrears(t *testing.T) {
 	gs.stores.Food = 0
 	gs.stores.Arrears = wages
 	gs.hold.Gold = 2*wages + gs.dockTown.Market().BuyPrice(economy.GoodProvisions) + 1
-	gs.handleKeyPress("Q")
-	gs.handleKeyPress("Q")
+	touch(t, gs, "4 rations")
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
 	if gs.stores.Reserve || gs.rations() != 1 || gs.stores.Arrears != wages || gs.hold.Gold != 2*wages+1 {
@@ -118,7 +115,7 @@ func TestProvisionForMarkedPassage(t *testing.T) {
 	if !estimate.Valid || estimate.Meals == 0 {
 		t.Fatal("expected a passage crossing a month")
 	}
-	gs.handleKeyPress("Q")
+	touch(t, gs, "Trip +")
 	gs.handleKeyPress("Escape")
 	gs.handleKeyPress("Escape")
 	want := min(maxFood, estimate.Meals+2)
@@ -131,12 +128,12 @@ func TestProvisionBudgetAndMissingRoute(t *testing.T) {
 	gs := provisionVoyage(t)
 	gs.stores.Food = 0
 	gold := gs.hold.Gold
-	gs.handleKeyPress("Q")
-	gs.handleKeyPress("L")
+	touch(t, gs, "Trip +")
+	touch(t, gs, "4g limit")
 	if q := gs.provisionQuote(); q.buy != 0 || q.issue == "" {
 		t.Fatal("missing budget warning", q)
 	}
-	gs.handleKeyPress("L")
+	touch(t, gs, "8g limit")
 	if q := gs.provisionQuote(); q.buy != 1 || q.cost != 6 || q.issue == "" {
 		t.Fatal("wrong 8g cap", q)
 	}

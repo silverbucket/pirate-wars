@@ -30,7 +30,7 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "F", "K", "Escape", "Escape", "K", "P", "4", "K")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "F", "K", "Escape", "Escape", "K", "P", "4", "K")
 	c := &gs.company
 	if len(c.Officers) != 2 || c.Officers[1].trust(0) != 2 || c.Officers[0].trust(0) != 0 {
 		t.Fatal("only the officer you helped should trust you more")

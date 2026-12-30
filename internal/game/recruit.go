@@ -56,11 +56,9 @@ func (gs *GameState) hireReason(cost int) string {
 func recruitWork(h *officer) overlayRow {
 	return overlayRow{kind: rowKPI, kpis: []kpiCell{
 		{label: "AS NAVIGATOR", value: fmt.Sprintf("+%d%% close to the wind", h.CloseBonus)},
-		{label: "AS QUARTERMASTER", value: fmt.Sprintf("Keeps %dg a letter", h.Share)},
+		{label: "AS QUARTERMASTER", value: fmt.Sprintf("Takes %dg for finding a third letter", h.Share)},
 	}}
 }
-
-func (gs *GameState) hireHero() { gs.signHero(false) }
 
 func (gs *GameState) signHero(sponsor bool) {
 	hero := gs.localRecruit()
@@ -80,13 +78,11 @@ func (gs *GameState) signHero(sponsor bool) {
 		return
 	}
 	gs.hold.Gold -= cost
-	if gs.dockPage == dockPageInterview {
-		gs.dockPage = dockPageRecruit
-	}
 	gs.company.Officers = append(gs.company.Officers, hero)
 	gs.heroIndex = len(gs.company.Officers) - 1
 	gs.meetFace(hero.Home + 1)
 	gs.record(logEntry{Event: logEvent(event), Gold: -cost})
+	gs.setNotice(fmt.Sprintf("%s joined you for %dg. Choose a post when you’re ready.", hero.Name, cost))
 }
 
 func (gs *GameState) handHireReason() string { return gs.hireHandsReason(1) }
@@ -187,20 +183,6 @@ func (o officer) introduction() string {
 	}
 }
 
-// helpHero hands over the favor from the officer's own page, at sea or in port.
-func (gs *GameState) helpHero() {
-	hero := gs.sheetOfficer()
-	if hero == nil || gs.companyPage != personPage || hero.FavorDone {
-		return
-	}
-	_, good := hero.favor()
-	if gs.hold.Cargo.Remove(good, 1) != 1 {
-		gs.setNotice(gs.favorHint(good))
-		return
-	}
-	gs.finishFavor(hero, good)
-}
-
 // grantFavor hands over goods already in the hold.
 func (gs *GameState) grantFavor(hero *officer) {
 	_, good := hero.favor()
@@ -218,36 +200,41 @@ func (gs *GameState) finishFavor(hero *officer, good economy.Good) {
 	gs.setNotice(msg + " · You both gain 1 XP")
 }
 
-func (gs *GameState) favorHint(good economy.Good) string {
-	if gs.dockTown == nil {
-		return "No " + good.String() + " aboard. Buy some in port."
-	}
-	market := gs.dockTown.Market()
-	if market.Stock(good) == 0 {
-		return "No " + good.String() + " for sale here. Try another port."
-	}
-	return fmt.Sprintf("Buy 1 %s for %dg at the Merchant (K, M).", good, market.BuyPrice(good))
-}
-
 func (gs *GameState) favorRow(h *officer) overlayRow {
 	line, good := h.favor()
-	amount := gs.hold.Cargo.Amount(good)
-	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP, and they trust you more.", amount, good)
-	if amount == 0 {
-		detail = gs.favorHint(good)
-	} else if gs.losesBuyer(good, 1) {
-		detail = "Giving this away ends the tavern offer, even if you buy it back."
+	give := overlayAction{label: "Give 1 " + good.String(), style: btnSuccess, do: func() { gs.grantFavor(h) }}
+	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP and earn each other’s trust.", gs.hold.Cargo.Amount(good), good)
+	switch {
+	case gs.hold.Cargo.Amount(good) > 0:
+		if gs.losesBuyer(good, 1) {
+			detail = "Giving this away ends the tavern offer, even if you buy it back."
+		}
+	case gs.dockTown == nil:
+		detail = "No " + good.String() + " aboard. Buy some in port."
+		give.disabled, give.disabledReason = true, detail
+	default:
+		market := gs.dockTown.Market()
+		_, _, why := gs.previewBuyTrade(market, good)
+		price := market.BuyPrice(good)
+		give.label = fmt.Sprintf("Buy and give · %dg", price)
+		detail = fmt.Sprintf("Buy 1 %s here. You both gain 1 XP and %s trusts you more.", good, firstName(h.Name))
+		if why != "" {
+			detail = why
+			give.disabled, give.disabledReason = true, why
+		}
+		give.do = func() {
+			qty := gs.merchantQty
+			gs.merchantQty = 1
+			gs.buyGoodAtDock(good)
+			gs.merchantQty = qty
+			gs.grantFavor(h)
+		}
 	}
-	return overlayRow{kind: rowCallout, height: 58, icon: rumIcon + menuIcon(good), text: "“" + line + "”", subtext: detail,
-		buttons: []overlayAction{{label: "Give 1 " + good.String() + " (F)", style: btnSuccess, do: gs.helpHero, disabled: amount == 0, disabledReason: detail}}}
+	return overlayRow{kind: rowCallout, height: 58, icon: rumIcon + menuIcon(good), text: "“" + line + "”", subtext: detail, buttons: []overlayAction{give}}
 }
 
 func (gs *GameState) recruitKey(key string) bool {
 	switch key {
-	case "Space":
-		gs.meetRecruit()
-	case "R":
-		gs.hireHero()
 	case "B":
 		gs.hireHand()
 	case "A":
@@ -285,22 +272,49 @@ func (gs *GameState) recruitScreen() overlayScreen {
 	case gs.canHire(hero):
 		compare = true
 		heading = "Hire an officer"
-		reason := gs.hireReason(heroPrice)
-		card.detail = reason
-		if reason == "" {
-			card.detail = gs.pastOf(gs.face(hero.Home + 1))
+		sign := func(price int, train bool) overlayAction {
+			label := fmt.Sprintf("Hire for %dg", price)
+			if train {
+				label = fmt.Sprintf("Hire and train for %dg", price)
+			}
+			reason := gs.hireReason(price)
+			return overlayAction{label: label, style: btnSuccess, do: func() { gs.signHero(train) }, disabled: reason != "", disabledReason: reason}
 		}
-		card.buttons = []overlayAction{{label: fmt.Sprintf("Hire · %dg (R)", heroPrice), do: gs.hireHero, disabled: reason != "", disabledReason: reason}, {label: "Meet (Space)", do: gs.meetRecruit}}
+		card.buttons = []overlayAction{sign(heroPrice, false), sign(heroPrice+sponsorshipCost, true)}
+		card.detail = "I start at 0 XP. With a lesson I can plot routes as Navigator right away."
+		if why := card.buttons[1].disabledReason; why != "" {
+			card.detail = "For the lesson too: " + why
+			if card.buttons[0].disabled {
+				card.detail = card.buttons[0].disabledReason
+			}
+		}
 	default:
 		compare = true
 		heading = "Already in your crew"
-		card.badge, card.subtext = "ABOARD", "“I’m with you, Captain. Just say the word.”"
+		for i, h := range c.Officers {
+			if h.Home != hero.Home {
+				continue
+			}
+			card.subtext = "“I’m aboard, Captain. Where do you want me?”"
+			if h.Post != "" {
+				card.subtext = "I serve as your " + string(h.Post) + "."
+			}
+			card.detail = fmt.Sprintf("%d XP aboard %s", h.XP, gs.flagshipLabel())
+			card.buttons = []overlayAction{{label: "Choose a post", style: btnPrimary, do: func() {
+				gs.openCrew()
+				gs.openPerson(i)
+				gs.changePost()
+			}}}
+		}
 	}
 	rows := []overlayRow{{kind: rowSection, text: heading}, card}
 	if compare {
 		rows = append(rows, recruitWork(&hero))
+		if gs.canHire(hero) {
+			rows = append(rows, overlayRow{text: "Officers on duty gain 1 XP when you deliver a letter. A lesson gives 1 XP now.", height: 21}, overlayRow{text: "“" + recruitStories[hero.goal()].request + "”", height: 23})
+		}
 	}
 	rows = append(rows, gs.deckhandRows()...)
 	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}})
-	return overlayScreen{title: gs.dockTown.GetName(), subtitle: "Recruit", rows: rows}
+	return overlayScreen{title: "Hiring Pier", subtitle: gs.dockTown.GetName(), rows: rows}
 }

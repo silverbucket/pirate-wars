@@ -46,7 +46,7 @@ func TestExpeditionBudgetsAndReturn(t *testing.T) {
 		ViewType = world.ViewTypeMainMap
 		keys("Space")
 	}
-	keys("Enter", "T", "W", "Escape", "Escape")
+	keys("Enter", "T", "Right", "Enter", "Escape", "Escape")
 	sail()
 	keys("Enter", "M", "L")
 	sail()

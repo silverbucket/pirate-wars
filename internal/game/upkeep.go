@@ -184,15 +184,18 @@ func (gs *GameState) storesScreen() overlayScreen {
 		pay.subtext = fmt.Sprintf("%dg every two months, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}
 	}
-	return overlayScreen{title: "Pay & orders", subtitle: gs.dockTown.GetName(), rows: []overlayRow{
+	rows := []overlayRow{
 		{kind: rowCallout, icon: breadIcon, text: endurance, subtext: portions, accentColor: colorBrass, buttons: []overlayAction{{label: "Visit merchant (B)", style: btnPrimary, do: gs.openProvisions}}},
 		gs.stockUpRow(),
-		pay, gs.reserveRow(), gs.provisionRow(),
+		pay, gs.reserveRow(),
+	}
+	rows = append(rows, gs.provisionRows()...)
+	return overlayScreen{title: "Pay & orders", subtitle: gs.dockTown.GetName(), rows: append(rows, []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("Morale   %d / 100", u.Morale)},
 		{kind: rowMorale, height: 12},
 		{text: fmt.Sprintf("Each hungry month or missed payday costs %d morale. Paying restores %d.", gs.company.hardship(), gs.company.paydayMorale())},
 		{text: "Below 40 morale, speed drops 25%. At 20 the crew demands a share."},
 		{kind: rowSpacer},
 		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.openDockPage(dockPageMenu) }}}},
-	}}
+	}...)}
 }

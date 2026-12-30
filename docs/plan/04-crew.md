@@ -30,6 +30,8 @@ Crew is also where trade and raiding meet. Gold becomes hands, hands become vict
 
 ## 2. What exists today
 
+**30 December 2026 · [Crew and menu review](evidence/menu/README.md) is playable.** Hire and train at the pier, assign a post there, and buy a requested item from a companion’s page. The crew’s speaker faces you at a warning or a hearing. Watch, repair and provisioning orders show the available choices together.
+
 **30 December 2026 · [Crew and ship command](evidence/career-crew.md) is playable.** Choose the opening battle order in Muster. Recruit shows how many deckhands you can hire, what they cost and which jobs they can fill. Your ships shows each hull’s capacity and lets you appoint an officer to command a captured ship. The helm shows days of food. The merchant and galley count the hands aboard every prize, including those sent to port.
 
 All **read** in the code at `cdf1eaf` unless marked. CR-2 has since replaced the rows marked *done*. The code now lives in `posts.go`, `crew_screen.go`, `crew_sheet.go`, `ashore.go` and `crew_migrate.go`.

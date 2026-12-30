@@ -125,20 +125,16 @@ func TestTavernByPointer(t *testing.T) {
 
 func TestTavernByKeys(t *testing.T) {
 	gs := tavernVisit(t)
-	for _, step := range []struct {
-		key  string
-		seat tavernSeat
-	}{{"Right", sailorSeat}, {"Right", traderSeat}, {"Right", fisherSeat}, {"Right", barkeepSeat}, {"Left", fisherSeat}, {"2", sailorSeat}, {"I", fisherSeat}, {"W", sailorSeat}, {"P", barkeepSeat}} {
-		gs.handleKeyPress(step.key)
-		if got := gs.tavernTalk().seat; got != step.seat {
-			t.Fatalf("%s turned to seat %d, want %d", step.key, got, step.seat)
-		}
+	press(gs, "1", "2", "I", "W", "P")
+	if gs.tavernTalk().seat != barkeepSeat || gs.company.hasGlass() || gs.localWreck().known || gs.markedLead.TownID != "" {
+		t.Fatal("a stray key accepted an unseen offer")
 	}
+	press(gs, "Left", "Enter", "Right", "Right", "Enter", "Left", "Enter")
 	if !gs.company.hasGlass() || !gs.localWreck().known || gs.markedLead != gs.tavernRumor {
-		t.Fatal("a shortcut turned to somebody without taking their offer")
+		t.Fatal("Enter should take the current offer")
 	}
 	gs.notice = notice{}
-	gs.handleKeyPress("P")
+	gs.handleKeyPress("Enter")
 	if gs.activeNotice() != "Already marked on your chart." {
 		t.Fatalf("said %q", gs.activeNotice())
 	}
@@ -172,7 +168,10 @@ func TestTavernQuietAndCrowded(t *testing.T) {
 	gs.hold.Cargo.Add(good, contrabandLot)
 	gs.contrabandOpen = true
 	checkTavern(t, gs)
-	gs.handleKeyPress("2")
+	gs.handleKeyPress("R")
+	if !gs.contrabandOpen {
+		t.Fatal("sold unseen cargo")
+	}
 	tryLuck(t, gs, true)
 	if gs.contrabandOpen || gs.hold.Cargo.Amount(good) != 0 || gs.notoriety != 0 {
 		t.Fatal("the stranger did not take the crates")

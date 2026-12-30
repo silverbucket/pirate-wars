@@ -36,19 +36,20 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	before := gs.snapshot()
 	gs.travelRate = 8
 	sailTick(gs)
-	keys("G", "Escape", "V")
+	keys("G", "Escape", "V", "P", "R")
 	sailTick(gs)
 	if ViewType != world.ViewTypeMutiny || gs.clock.CurrentTick() != 240 || gs.travelRate != 1 || gs.stores.Morale != 12 {
 		t.Fatalf("meeting should pause travel and reject neutral officer: view %d, tick %d, rate %d, stores %+v", ViewType, gs.clock.CurrentTick(), gs.travelRate, gs.stores)
 	}
-	keys("P")
+	keys("Down", "Enter")
 	if ViewType != world.ViewTypeMainMap || gs.hold.Gold != 44 || gs.stores.Morale != 40 || gs.stores.Heard {
 		t.Fatalf("payment: %dg, %+v", gs.hold.Gold, gs.stores)
 	}
 
 	reload(before)
 	sailTick(gs)
-	keys("R")
+	gs.refreshActionBar()
+	touch(t, gs, "Refuse")
 	reload(gs.snapshot())
 	for range 240 {
 		sailTick(gs)
@@ -61,7 +62,8 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	gs.company.Officers[0].PayTrust = 3
 	gs.hold.Gold = 0
 	sailTick(gs)
-	keys("P", "V")
+	gs.refreshActionBar()
+	keys("Down", "Enter")
 	reload(gs.snapshot())
 	if !gs.company.Officers[0].Vouched || !gs.stores.Heard || gs.stores.Morale != 32 || gs.hold.Gold != 0 {
 		t.Fatalf("officer guarantee: %+v", gs.stores)
@@ -74,7 +76,8 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	if ViewType != world.ViewTypeMutiny || gs.stores.Morale != 20 {
 		t.Fatal("recovery should allow another hearing but no second guarantee")
 	}
-	keys("R")
+	gs.refreshActionBar()
+	touch(t, gs, "Refuse")
 	gs.flagship.H = 0
 	gs.stores.Heard = false
 	sailTick(gs)
@@ -95,12 +98,14 @@ func TestMutinyOnPayday(t *testing.T) {
 	gs.stores.Food = 0
 	gs.hold.Gold = 11
 	gs.processTick()
-	gs.handleKeyPress("P")
+	gs.refreshActionBar()
+	touch(t, gs, "Pay ")
 	if ViewType != world.ViewTypeMutiny || gs.stores.Morale != 0 || gs.stores.Arrears != 6 || gs.hold.Gold != 11 {
 		t.Fatalf("must cover bonus and wages: %+v, %dg", gs.stores, gs.hold.Gold)
 	}
 	gs.hold.Gold = 12
-	gs.handleKeyPress("P")
+	gs.refreshActionBar()
+	touch(t, gs, "Pay ")
 	if gs.stores.Morale != 40 || gs.stores.Arrears != 0 || gs.hold.Gold != 0 || ViewType != world.ViewTypeMainMap {
 		t.Fatalf("settlement: %+v, %dg", gs.stores, gs.hold.Gold)
 	}
@@ -127,7 +132,8 @@ func TestPaydayPromise(t *testing.T) {
 	gs.company.Officers[0].PayTrust = 3
 	gs.stores.Morale, gs.stores.Food, gs.hold.Gold = 32, 0, 8
 	sailTick(gs)
-	gs.handleKeyPress("V")
+	gs.refreshActionBar()
+	touch(t, gs, "Ask for help")
 	gs.stores.Food++ // Stage a meal and the money already spent on it.
 	gs.hold.Gold -= 2
 	first := gs.snapshot()

@@ -67,13 +67,13 @@ func (gs *GameState) capstanRow() overlayRow {
 	if gs.company.Capstan {
 		row.text = "Geared capstan fitted"
 		row.subtext = fmt.Sprintf("%d fit hands give full speed. Removing it needs %d, but makes room for %d. No refund.", hullWatch(hull, true), hullWatch(hull, false), hullBerths(hull, false))
-		row.buttons = []overlayAction{{label: "Remove (Y)", do: func() { gs.refitCapstan(false) }}}
+		row.buttons = []overlayAction{{label: "Remove", do: func() { gs.refitCapstan(false) }}}
 	} else {
 		reason := gs.capstanReason()
 		if reason != "" {
 			row.subtext = reason
 		}
-		row.buttons = []overlayAction{{label: fmt.Sprintf("Fit %dg (W)", capstanPrice), style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.refitCapstan(true) }}}
+		row.buttons = []overlayAction{{label: fmt.Sprintf("Fit %dg", capstanPrice), style: btnInfo, disabled: reason != "", disabledReason: reason, do: func() { gs.refitCapstan(true) }}}
 	}
 	return row
 }

@@ -1,7 +1,5 @@
 package game
 
-import "fmt"
-
 const sponsorshipCost = 5
 
 var recruitStories = [...]struct{ request, memory string }{
@@ -11,29 +9,4 @@ var recruitStories = [...]struct{ request, memory string }{
 	supplyInn:  {"I can outrun a tide. I want a lesson in bargaining for the inn.", "I learned to bargain on the quay before I stepped aboard."},
 	supplyLoft: {"I can mend a sail. I’d like one last lesson from the master cutter.", "The master showed me how to cut a storm sail."},
 	findWreck:  {"I know where to dive. Can we hire a diver to teach me the currents?", "An old diver showed me where the current turns over the wreck."},
-}
-
-func (gs *GameState) meetRecruit() {
-	if gs.dockPage == dockPageRecruit && gs.canHire(gs.localRecruit()) {
-		gs.dockPage = dockPageInterview
-	}
-}
-
-func (gs *GameState) interviewScreen() overlayScreen {
-	h := gs.localRecruit()
-	price := heroPrice
-	standard, sponsor := gs.hireReason(price), gs.hireReason(price+sponsorshipCost)
-	rows := []overlayRow{
-		{kind: rowSection, text: "On the quay   ·   " + gs.dockTown.GetName()},
-		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(h.Home+1)), text: h.Ambition, subtext: personalStories[h.goal()]},
-	}
-	rows = append(rows, recruitWork(&h))
-	rows = append(rows, []overlayRow{
-		{kind: rowCallout, icon: lanternIcon, text: "Before we sail", subtext: recruitStories[h.goal()].request},
-		{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Sign on · %dg", price), subtext: "This sailor starts with no experience. Their first delivery in a post earns 1 XP.", buttons: []overlayAction{{label: "Hire (1)", style: btnInfo, do: gs.hireHero, disabled: standard != "", disabledReason: standard}}},
-		{kind: rowCallout, icon: purseIcon, text: fmt.Sprintf("Include a lesson · %dg total", price+sponsorshipCost), subtext: "Starts with 1 XP. As Navigator they can plot routes right away.", buttons: []overlayAction{{label: "Hire and train (2)", style: btnInfo, do: func() { gs.signHero(true) }, disabled: sponsor != "", disabledReason: sponsor}}},
-		{text: sponsor},
-		{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: func() { gs.dockPage = dockPageRecruit }}}},
-	}...)
-	return overlayScreen{title: h.Name, subtitle: h.Background, rows: rows}
 }

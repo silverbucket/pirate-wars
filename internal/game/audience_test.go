@@ -16,7 +16,7 @@ func TestAudienceReplies(t *testing.T) {
 		t.Fatal("Missing the ship, relief port or deadline", s, gs.audienceDate())
 	}
 	checkAudienceFit(t, gs)
-	touch(t, gs, "Standing and terms")
+	touch(t, gs, "Port ledger")
 	if gs.audience != audienceLedger || len(gs.buttons) != 1 {
 		t.Fatal("ledger exposes unrelated buttons")
 	}

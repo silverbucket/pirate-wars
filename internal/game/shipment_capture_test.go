@@ -37,7 +37,7 @@ func shipmentShots(dir string) []shotSpec {
 			if err := gs.openTrial("../../docs/plan/evidence/cf-6-convoy.sav"); err != nil {
 				panic(err)
 			}
-			press(gs, "H", "D", "C")
+			press(gs, "H", "Down", "Enter", "Down", "Enter")
 			readScene(gs)
 			clickOn(gs, gs.sceneButtons()[7].rect)
 			press(gs, "Right", "E", "3", "Right", "2", "Right")

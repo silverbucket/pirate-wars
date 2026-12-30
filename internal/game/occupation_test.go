@@ -186,8 +186,11 @@ func TestPilotLanding(t *testing.T) {
 	good := gs.dockTown.Industry().Demand
 	stock, gold := market.Stock(good), gs.hold.Gold
 	legal := gs.lotValue(*market, good)
-	clickOn(gs, tavernOffer)
 	press(gs, "R")
+	if gs.hold.Gold != gold || !gs.contrabandOpen {
+		t.Fatal("the retired tavern shortcut sold Kit the cargo")
+	}
+	clickOn(gs, tavernOffer)
 	t.Logf("%s paid %dg instead of %dg. Purse %dg to %dg.", gs.dockTown.GetName(), gs.hold.Gold-gold, legal, gold, gs.hold.Gold)
 	if market.Stock(good) != stock+3 || gs.hold.Gold != gold+legal+contrabandPremium || gs.hold.Cargo.Amount(good) != 0 || gs.pilots.UsedAt != gs.dockTown.GetID() || gs.progress.Smuggled != 3 || gs.notoriety != 0 || gs.pastCustoms {
 		t.Fatal("wrong sale")

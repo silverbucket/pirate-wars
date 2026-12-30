@@ -53,7 +53,7 @@ func TestShipmentCrossing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	press(gs, "H", "D", "C")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	if gs.scene.Kind != tollScene {
 		t.Fatalf("missing toll %v %+v", ViewType, gs.hailedTrader())
 	}
@@ -119,7 +119,7 @@ func TestShipmentBoardingOrPrize(t *testing.T) {
 	for _, whole := range []bool{false, true} {
 		gs := mixedCrossing(t, economy.GoldBars, true)
 		gs.hold.Cargo.Remove(economy.GoodRum, 17)
-		press(gs, "H", "D", "F")
+		press(gs, "H", "Down", "Enter", "Down", "Enter")
 		if !gs.fighting() {
 			t.Fatal("expected a refusal")
 		}
@@ -176,7 +176,7 @@ func TestShipmentBoardingOrPrize(t *testing.T) {
 
 func TestShipmentKeepLoadedPrize(t *testing.T) {
 	gs := mixedCrossing(t, economy.GoldBars, true)
-	press(gs, "H", "D", "F")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	// A toll requires space at the hail. Stage a full hold at surrender.
 	gs.hold.Cargo.Load(economy.GoodRum, 3, 0)
 	endBattle(gs, func(_, them *rules.After) { them.Outcome = rules.Struck })
@@ -196,7 +196,7 @@ func TestShipmentKeepLoadedPrize(t *testing.T) {
 
 func TestShipmentReleaseAndCustoms(t *testing.T) {
 	gs := mixedCrossing(t, economy.Wine, false)
-	press(gs, "H", "D", "C")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	readScene(gs)
 	press(gs, "3", "Right", "Left", "Enter")
 	if gs.hailedTrader().Response() != npc.SafePassage || gs.hailedTrader().LoadSize() != 9 || gs.hold.Cargo.Parcel.Space() != 0 {
@@ -222,7 +222,7 @@ func TestShipmentReleaseAndCustoms(t *testing.T) {
 func TestShipmentWreck(t *testing.T) {
 	for _, kind := range []string{economy.Wine, economy.GoldBars} {
 		gs := mixedCrossing(t, kind, true)
-		press(gs, "H", "D", "F")
+		press(gs, "H", "Down", "Enter", "Down", "Enter")
 		sinkAt(t, gs, true)
 		gs = reloaded(t, gs)
 		if len(gs.sunk) != 1 || gs.sunk[0].crates() > 3 || (gs.sunk[0].Parcel.Kind == economy.Wine) != (kind == economy.Wine) {

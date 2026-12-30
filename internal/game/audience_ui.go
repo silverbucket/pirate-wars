@@ -32,7 +32,6 @@ func (gs *GameState) drawAudience(dst *ebiten.Image) {
 
 func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	o := audienceOrigin()
-	cx := o.X + 237
 	flag := gs.dockTown.GetFlag()
 	official := collectors[factionIndex(flag)]
 	role := flag + " customs collector"
@@ -40,16 +39,23 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 		official.name, official.sheet = "Crispin Gull", "customs.jpg"
 		role = "Harbour master of the pirate league"
 	}
-	drawBoard(dst, image.Rect(30, 102, 444, 684).Add(o))
-	face := image.Rect(48, 120, 426, 498).Add(o)
+	// Place the official beside the speech and the captain beside the replies.
+	drawBoard(dst, image.Rect(26, 32, 1252, 758).Add(o))
+	face := image.Rect(70, 64, 270, 264).Add(o)
 	drawTile(dst, official.sheet, len(common.Flags), official.tile, face)
-	strokeRect(dst, face.Inset(-1), colorBrass)
-	ornament(dst, cx, o.Y+499, 164)
-	drawTextCentered(dst, official.name, cx, o.Y+511, menuHeading, menuGold)
-	drawTextCentered(dst, role, cx, o.Y+560, gfx.FaceTitle(), colorText)
-	ornament(dst, cx, o.Y+602, 145)
-	drawTextCentered(dst, gs.dockTown.GetName()+"  ·  "+gs.clock.Date().Full(), cx, o.Y+620, gfx.FaceHeading(), colorText)
-	drawTextCentered(dst, gs.portStatus(gs.dockTown), cx, o.Y+646, gfx.FaceHeading(), menuGold)
+	strokeRect(dst, face.Inset(-2), colorBrass)
+	x := o.X + 284
+	drawTextFace(dst, official.name, x, o.Y+65, menuLabel, menuGold)
+	for i, line := range wrapTextPixels(role, 196, gfx.FaceHeading()) {
+		drawTextFace(dst, line, x, o.Y+98+i*20, gfx.FaceHeading(), colorText)
+	}
+	drawDivider(dst, x, o.X+463, o.Y+145, colorBrassDim)
+	drawTextFace(dst, gs.dockTown.GetName(), x, o.Y+164, gfx.FaceTitle(), menuGold)
+	drawTextFace(dst, gs.portStatus(gs.dockTown), x, o.Y+196, gfx.FaceHeading(), colorText)
+	drawTextFace(dst, gs.clock.Date().Full(), x, o.Y+222, gfx.FaceHeading(), colorText)
+	ornament(dst, o.X+267, o.Y+292, 187)
+	gs.drawPlayerCaptain(dst, o.X+267, o.Y+723, 366)
+	drawTextCentered(dst, "Your decision", o.X+267, o.Y+316, menuLabel, menuGold)
 }
 
 func (gs *GameState) audienceDate() string {
@@ -67,7 +73,7 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	o := audienceOrigin()
 	x, y := o.X+505, o.Y
 	s := gs.audienceSpeech()
-	drawBoard(dst, image.Rect(465, 32, 1252, 758).Add(o))
+
 	s.icon.draw(dst, x, y+55, 52)
 	drawTextFace(dst, s.title, x+65, y+57, menuHeading, menuGold)
 	date := gs.audienceDate()
@@ -107,7 +113,7 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		flag := gs.dockTown.GetFlag()
 		status := "No navy guards this harbour. Sail under your own protection."
 		if state := gs.WarState(flag); state.Partner != "" {
-			status = "Our patrols guard " + flag + " and " + state.Partner + " ships."
+			status = "Local patrols guard " + flag + " and " + state.Partner + " ships."
 			if gs.portProtects(gs.dockTown, gs.player.GetID()) {
 				status += fmt.Sprintf(" They will defend you from pirates within %d tiles of this port.", stationLimit)
 			} else {
@@ -152,11 +158,30 @@ func (gs *GameState) drawAudienceLedger(dst *ebiten.Image) {
 	x, y := o.X+121, o.Y+62
 	bookIcon.draw(dst, x, y, 50)
 	drawTextFace(dst, "Port ledger", x+65, y, menuHeading, menuGold)
-	drawTextFace(dst, gs.dockTown.GetName()+"  ·  "+gs.dateLine(), x+370, y+14, gfx.FaceTitle(), colorText)
-	y += 62
-	for _, r := range gs.flagsScreen().rows {
+	drawTextFace(dst, "Captain "+gs.company.Captain+"  ·  "+gs.clock.Date().Full(), x+370, y+14, gfx.FaceTitle(), colorText)
+	y += 52
+	rows := gs.flagsScreen().rows
+	// Use the room left by shorter ledgers to separate each offer.
+	gap := max(4, min(22, 16-(len(rows)-12)*4))
+	body := gfx.FaceStory()
+	if gs.localMail() != "" {
+		gap = 4
+	}
+	for _, r := range rows {
+		if gfx.TextWidthFace(r.text, body) > 965 || gfx.TextWidthFace(r.subtext, body) > 965 {
+			body = gfx.FaceTitle()
+			break
+		}
+	}
+	// Keep the town's own record distinct from national standing. News travels by ship.
+	for i, r := range rows {
+		if r.heading || r.kind == rowTableRow {
+			fillRoundedRect(dst, image.Rect(x, y-2, x+1038, y+22), 3, nrgba(4, 32, 36, 185))
+		}
 		switch r.kind {
 		case rowKPI:
+			drawDivider(dst, x, x+1038, y+5, colorBrassDim)
+			y += 16
 			for i, k := range r.kpis {
 				drawTextFace(dst, k.label, x+345*i, y, gfx.FaceHeading(), colorTextMuted)
 				drawTextFace(dst, k.value, x+345*i, y+21, gfx.FaceTitle(), k.color)
@@ -168,27 +193,51 @@ func (gs *GameState) drawAudienceLedger(dst *ebiten.Image) {
 				if c.color != nil {
 					ink = c.color
 				}
-				drawTextFace(dst, c.text, x+515*i, y, gfx.FaceBody(), ink)
+				at := x + 515*i
+				drawPortFlag(dst, dst.Bounds(), image.Pt(at+12, y+20), c.flag)
+				drawTextFace(dst, c.text, at+43, y, gfx.FaceBody(), ink)
 			}
 			y += 23
 		case rowSection:
 			drawDivider(dst, x, x+1038, y+7, colorBrassDim)
 			drawTextFace(dst, r.text, x, y+17, gfx.FaceHeading(), menuGold)
 			y += 43
+			if i > 0 && i == len(rows)-1 {
+				drawShip(dst, "quay-flagship.png", float64(x+36), float64(y+14), 226)
+				drawTextFace(dst, "Trading under your own flag", x+304, y+38, menuLabel, menuGold)
+				for j, line := range wrapTextPixels("No navy guards this harbour. You can trade prizes here. To earn a letter of marque, deliver letters to a nation at war until you reach +20 standing there.", 690, gfx.FaceStory()) {
+					drawTextFace(dst, line, x+304, y+84+27*j, gfx.FaceStory(), colorText)
+				}
+				y += 218
+			}
 		case rowCallout:
+			if r.heading {
+				drawPortFlag(dst, dst.Bounds(), image.Pt(x+12, y+20), gs.dockTown.GetFlag())
+				drawTextFace(dst, r.text, x+43, y, gfx.FaceHeading(), menuGold)
+				y += 25
+				if r.subtext != "" {
+					drawTextFace(dst, r.subtext, x+43, y, gfx.FaceBody(), colorText)
+					y += 23
+				}
+				continue
+			}
 			if r.icon != 0 {
 				r.icon.draw(dst, x, y+3, 45)
 			}
-			drawTextFace(dst, r.text, x+59, y, gfx.FaceTitle(), menuGold)
-			y += 24
+			drawTextFace(dst, r.text, x+59, y, menuLabel, menuGold)
+			y += 29
 			if r.subtext != "" {
-				drawTextFace(dst, r.subtext, x+59, y, gfx.FaceBody(), colorText)
-				y += 20
+				drawTextFace(dst, r.subtext, x+59, y, body, colorText)
+				y += 24
 			}
-			y += 10
+			y += gap
 		default:
 			if r.text != "" {
-				drawTextFace(dst, r.text, x+59, y, gfx.FaceBody(), colorText)
+				left := x + 59
+				if i > 0 && rows[i-1].kind == rowTableRow {
+					left = x
+				}
+				drawTextFace(dst, r.text, left, y, body, colorText)
 				y += 24
 			}
 		}

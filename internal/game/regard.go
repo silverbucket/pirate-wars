@@ -167,8 +167,9 @@ func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 	if story != "" {
 		cause = story
 	}
+	line := fmt.Sprintf("%s %+d · %s says, “%s”", bond, r.Score, firstName(ship.GetName()), cause)
 	if r.Helped == gs.clock.CurrentTick()+1 && r.Score >= 20 {
-		cause += " · Food +1"
+		line += " · Food +1"
 	}
-	return fmt.Sprintf("%s %+d · %s", bond, r.Score, cause)
+	return line
 }

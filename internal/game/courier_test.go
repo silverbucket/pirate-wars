@@ -106,7 +106,7 @@ func TestSignedLetterAfterBrokerLeavesRoster(t *testing.T) {
 		t.Run(fate, func(t *testing.T) {
 			ViewType = world.ViewTypeMainMap
 			gs := newVoyage(zap.NewNop().Sugar(), 42)
-			for _, key := range []string{"Enter", "H", "R", "Escape", "Escape", "K", "P", "5", "K", "Enter", "O", "O", "J", "Escape", "K", "Right", "Right", "Right", "Right", "P", "6", "K"} {
+			for _, key := range []string{"Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P", "5", "K", "Enter", "O", "O", "J", "Escape", "K", "Right", "Right", "Right", "Right", "P", "6", "K"} {
 				gs.handleKeyPress(key)
 			}
 			letter := gs.job

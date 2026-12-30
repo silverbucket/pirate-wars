@@ -63,7 +63,15 @@ const play = {
 	async sail() {
 		await open("/");
 		await keys("F1", "KeyM", "Escape", "Enter", "Enter"); // A first career, then its captain.
-		await wait(3000);
+		await until("the first career save", () => Object.keys(localStorage).some(k => k.endsWith("-current.sav")));
+		// Ebitengine limits catch-up on slow frames. Count at most 50 ms
+		// per frame so software rendering can't use up the sailing time.
+		let last = await new Promise(requestAnimationFrame);
+		for (let remaining = 3000; remaining > 0;) {
+			const now = await new Promise(requestAnimationFrame);
+			remaining -= Math.min(now - last, 50);
+			last = now;
+		}
 		// Leave without saving. The page's own farewell has to do it.
 		await reload();
 		const first = careers();
@@ -200,7 +208,7 @@ func TestSaveSurvivesReloadAndRestart(t *testing.T) {
 
 	sailed := run("sail")
 	if got := tick(t, sailed.First); got < 8 {
-		t.Fatalf("three seconds at sea were saved as tick %d", got)
+		t.Fatalf("expected at least 8 ticks at sea before reload, saved tick %d", got)
 	}
 	if !maps.Equal(sailed.First, sailed.Again) {
 		t.Fatalf("page reload changed the voyage from tick %d to %d", tick(t, sailed.First), tick(t, sailed.Again))

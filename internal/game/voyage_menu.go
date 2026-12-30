@@ -8,7 +8,7 @@ import (
 func voyageKeyMap() KeyMap {
 	return KeyMap{
 		{key: []string{"S"}, label: "Save", cat: KeyCatAction, exec: (*GameState).saveNow},
-		{key: []string{"R"}, label: "Last harbour", cat: KeyCatAction, exec: func(gs *GameState) { gs.returnToHarbour("R") }},
+		{key: []string{"R"}, label: "Reload port save", cat: KeyCatAction, exec: func(gs *GameState) { gs.returnToHarbour() }},
 		{key: []string{"W"}, label: "Watch orders", cat: KeyCatAction, exec: func(gs *GameState) { gs.watchOpen = true }},
 		{key: []string{"Escape", "V"}, label: "Back", cat: KeyCatAction, exec: func(gs *GameState) {
 			gs.armed = ""
@@ -78,13 +78,13 @@ func (gs *GameState) harbourDate() string {
 	return ""
 }
 
-func (gs *GameState) returnToHarbour(key string) {
+func (gs *GameState) returnToHarbour() {
 	date := gs.harbourDate()
 	if date == "" {
 		gs.setNotice("You have not left a port yet.")
 		return
 	}
-	if gs.confirm("harbour", "Go back to "+date+"? Later progress is lost. Press "+key+" again.") {
+	if gs.confirm("harbour", "Go back to "+date+"? Later progress is lost. Choose this again to confirm.") {
 		gs.load(gs.saves.id, harbourSave)
 	}
 }

@@ -2,7 +2,7 @@
 
 **Round 8 reached consensus.** All three reviewers independently scored the return to Coral Gate at least 9/10 in the same round. The report follows Kit from the original quay to the final encounter at the next harbour.
 
-[See the final decisions](#round-8) · [Play the trial](#play-the-return-visit) · [Check the evidence](#verification-and-handoff)
+[See the final decisions](#round-8) · [See the updated harbours](#returning-to-the-new-harbours) · [Play the trial](#play-the-return-visit) · [Check the evidence](#verification-and-handoff)
 
 | Round | Astra · incentives | Opus · story | Opus · interaction | Result |
 | --- | --- | --- | --- | --- |
@@ -455,15 +455,38 @@ Pressing **J** at the yard brought up Pym’s warning before the captain signed 
 
 ![Pym warns the captain that sailing will cost Kit his freedom. The order still shows Heron Bay and 16g.](coral-gate/yard-warning.webp)
 
+## Returning to the new harbours
+
+We replayed both outcomes after the harbour update. Keeping the last three crates brought us back to an English dockyard. Selling them to the defenders brought us back to a French customs house. On both quays the collector was already selected, and **W** opened the conversation.
+
+| The English took Coral Gate. | The French held Coral Gate. |
+| --- | --- |
+| ![The English flag flies over the dockyard. Pym asks about the powder ship.](coral-gate/harbour-quay.webp) | ![The French flag flies over the customs house. The defenders remember the powder.](coral-gate/harbour-defence.webp) |
+| ![Pym wants Gaylord’s name. Kit asks for a sail.](coral-gate/harbour-english.webp) | ![De Brissac needs Kit to guide the wounded. Kit wants to see his son off.](coral-gate/harbour-french.webp) |
+
+We bought Kit a sail for 8g. The market selected three bales for Heron Bay and warned that the letter would pay 3g less. After we spent 27g on cloth, Gladwin told us we had enough and **Back to town** lit up.
+
+| Before buying the cloth | With three bales aboard |
+| --- | --- |
+| ![The market shows the 27g purchase and the lower letter fee.](coral-gate/harbour-market.webp) | ![Gladwin confirms the load. The captain has 15g left.](coral-gate/harbour-loaded.webp) |
+
+At Heron Bay the letter paid 1g. The tavern opened on Kit. Pressing **Enter** took his offer and brought the purse from 16g to 55g. Back on the quay, Kit said goodbye and the receipt confirmed that we had used the favour.
+
+| Kit’s offer | After the sale |
+| --- | --- |
+| ![Kit offers 39g for the cloth. The merchant would pay 24g.](coral-gate/harbour-landing.webp) | ![Kit casts off. The captain has 55g and three crates of powder.](coral-gate/harbour-sale.webp) |
+
 ## Play the return visit
 
 1. Run `make play-siege`. Press **Space** and let Crane take half the powder. When the raid ends, press **N** to follow the course. Press **Enter** alongside Coral Gate.
 2. Keep the powder to see Pym. To see de Brissac, open the market with **M**, then press **Down**, **3**, **V** and **Esc** to sell the remaining three crates. For a rescue, follow [the blockade trial](cf-1-coral-gate.md).
 3. Leave with **Esc**. Resume with **Space** if paused. Stay alongside until the bell on 21 March. Dock with **Enter** and press **W**. Use **Tab** or the arrow keys, then **Enter**, or click a reply. **Esc** backs out. To see the cost of refusing both offers, sail from the quay without choosing.
 4. For Kit’s landing, buy him a sail and press **M**. Check the prepared load for Heron Bay. Press **B** to buy, then **Esc**. On a second run, try **O** on the quay before buying to compare the letter and cargo for Port Marigold.
-5. On the short route, take the letter with **J**, leave with **Esc** and sail with **N**. Resume if paused. Dock at Heron Bay with **Enter**. Look for the letter or press **T** to find Kit with the cargo. Press **R** to sell once. Return to the quay and press **G** to reread the log.
+5. On the short route, take the letter with **J**, leave with **Esc** and sail with **N**. Resume if paused. Dock at Heron Bay with **Enter**. Look for the letter or press **T** to find Kit with the cargo. With Kit selected, press **Enter** or click his offer to sell once. Return to the quay and press **G** to reread the log.
 
 ## Verification and handoff
+
+After integrating the harbour update, the targeted checks, `make` and `make test` passed. The full suite recorded 978 top-level passes and 12 skips. The desktop replay captured 30 frames. We inspected both collectors, the market before and after purchase, Kit’s offer and his farewell. The landing test checks that the retired **R** shortcut leaves the cargo aboard and clicking the offer completes the sale.
 
 After integrating the shipyard, the targeted checks, `make` and `make test` passed. The suite recorded 978 top-level passes and 12 skips. We also replayed the shipyard purchase, departure warning, cancellation and confirmed departure on desktop.
 

@@ -50,7 +50,7 @@ func TestHeroBondsAcrossSuccession(t *testing.T) {
 		}
 		keys("Escape", "Escape")
 	}
-	keys("Enter", "M", "B", "Escape", "H", "R", "K", "Enter", "F", "K", "Escape", "Escape")
+	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape")
 	for range 240 {
 		gs.processTick()
 	}

@@ -9,7 +9,6 @@ import (
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/sailing"
-	"pirate-wars/internal/ship"
 	"pirate-wars/internal/tavern"
 	"pirate-wars/internal/user_action"
 	"pirate-wars/internal/window"
@@ -173,10 +172,12 @@ func (m *GameState) actionFocusPage() bool {
 	case world.ViewTypeDock:
 		switch m.dockPage {
 		case dockPageTavern, dockPageBrig, dockPageShipwright, dockPageRecruit, dockPageStores,
-			dockPageFlags, dockPageInterview, dockPageHome, dockPageFleet, dockPageLessons, dockPagePirates:
+			dockPageFlags, dockPageHome, dockPageFleet, dockPageLessons, dockPagePirates:
 			return true
 		}
-	case world.ViewTypeVoyage, world.ViewTypeOptions:
+	case world.ViewTypeTitle:
+		return m.yearPreview == nil
+	case world.ViewTypeVoyage, world.ViewTypeOptions, world.ViewTypeMutiny, world.ViewTypeToll, world.ViewTypePetition, world.ViewTypeHail:
 		return true
 	}
 	return false
@@ -197,6 +198,9 @@ func (m *GameState) focusAction(key string) bool {
 	if ViewType == world.ViewTypeBeach && (m.beach == nil || len(m.beach.choices()) == 0) {
 		return false
 	}
+	if ViewType == world.ViewTypeTitle && (m.yearPreview != nil || key == "Enter" && m.menuFocus.Empty()) {
+		return false
+	}
 	if ViewType == world.ViewTypeBeach || ViewType == world.ViewTypeCreator && !m.creator.editingName {
 		if key != "Tab" && key != "Shift+Tab" && (key != "Enter" || m.menuFocus.Empty()) {
 			return false
@@ -211,7 +215,7 @@ func (m *GameState) focusAction(key string) bool {
 		return false // Arrows choose the port and cargo.
 	}
 	if key == "Left" || key == "Right" {
-		if ViewType == world.ViewTypeCrew && m.companyPage == memorialPage || m.atTavern() {
+		if ViewType == world.ViewTypeCrew && m.companyPage == memorialPage || m.atTavern() || ViewType == world.ViewTypeHail {
 			return false
 		}
 	} else if key != "Up" && key != "Down" && key != "Tab" && key != "Shift+Tab" && key != "Enter" {
@@ -225,7 +229,7 @@ func (m *GameState) focusAction(key string) bool {
 			if b.rect != beachChoice(0) && b.rect != beachChoice(1) {
 				continue
 			}
-		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || (b.rect.Overlaps(actionBarRect) && !m.atTownPage(dockPageBrig)) || shortcut == "←" || shortcut == "→" {
+		} else if (!b.enabled && b.rect != m.menuFocus) || b.action == nil || (ViewType != world.ViewTypeTitle && b.rect.Overlaps(actionBarRect) && !m.atTownPage(dockPageBrig)) || shortcut == "←" || shortcut == "→" {
 			continue
 		}
 		if b.rect == m.menuFocus {
@@ -265,7 +269,23 @@ func (m *GameState) focusAction(key string) bool {
 		return true
 	}
 	next := (current + 1) % len(choices)
-	if key == "Up" || key == "Left" || key == "Shift+Tab" {
+	if ViewType == world.ViewTypeVoyage && m.watchOpen && (key == "Down" || key == "Up") {
+		// Move between events without changing the response column.
+		columns := int(watchIgnore) + 1
+		last := len(choices) - 1
+		switch {
+		case current < 0:
+			next = 0
+		case current == last && key == "Up":
+			next = last - columns
+		case key == "Down" && current < last:
+			next = min(last, current+columns)
+		case key == "Up" && current < columns:
+			next = last
+		case key == "Up":
+			next = current - columns
+		}
+	} else if key == "Up" || key == "Left" || key == "Shift+Tab" {
 		next = (max(0, current) + len(choices) - 1) % len(choices)
 	}
 	m.menuFocus = choices[next].rect
@@ -283,6 +303,16 @@ func (m *GameState) handleKeyPress(name string) {
 		m.notice.text = ""
 	}
 	if ViewType == world.ViewTypeScene && m.sceneKey(name) {
+		m.refreshActionBar()
+		return
+	}
+	if m.atTavern() && name == "Enter" && m.menuFocus.Empty() {
+		offer := m.tavernTalk().offer
+		if offer.disabled {
+			m.setNotice(offer.disabledReason)
+		} else {
+			offer.do()
+		}
 		m.refreshActionBar()
 		return
 	}
@@ -336,45 +366,19 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		if m.tavernKey(name) {
 			return true
 		}
-		if name == "E" {
-			m.askTavern()
-			return true
-		}
 	case dockPageLessons, dockPagePirates:
 		if name == "Escape" {
 			m.openDockPage(dockPageTavern)
 			return true
 		}
-		if m.dockPage == dockPageLessons && len(name) == 1 && name[0] >= '1' && name[0] <= '9' {
-			m.giveLesson(int(name[0] - '1'))
-			return true
-		}
 	case dockPageMenu:
 		return m.townKey(name)
-	case dockPageInterview:
-		switch name {
-		case "Escape":
-			m.dockPage = dockPageRecruit
-		case "1":
-			m.hireHero()
-		case "2":
-			m.signHero(true)
-		default:
-			return false
-		}
-		return true
 	case dockPageRecruit:
 		return m.recruitKey(name)
 	case dockPageStores:
 		switch name {
 		case "4":
 			m.reviewProvisions()
-			return true
-		case "Q":
-			m.cycleProvisions()
-			return true
-		case "L":
-			m.cycleLimit()
 			return true
 		case "R":
 			m.toggleReserve()
@@ -465,20 +469,6 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			m.openDockPage(dockPageHome)
 			return true
 		}
-		if name == "W" || name == "Y" {
-			m.refitCapstan(name == "W")
-			return true
-		}
-		if name == "X" {
-			if f := m.localSpecial().Fitting; f != ship.NoFitting {
-				m.refitSpecial(f)
-			}
-			return true
-		}
-		if name == "Z" {
-			m.refitSpecial(ship.NoFitting)
-			return true
-		}
 		if name == "L" {
 			m.openFleet()
 			return true
@@ -489,10 +479,6 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 		}
 		if name == "R" {
 			m.repairHull()
-			return true
-		}
-		if name == "B" {
-			m.buyFineSails()
 			return true
 		}
 	}
@@ -978,14 +964,8 @@ func hailKeyMap() KeyMap {
 	}
 	return KeyMap{
 		cycle("Left", "Previous ship", -1), cycle("Right", "Next ship", 1),
-		{key: []string{"V"}, label: "Demand ship", cat: KeyCatAction, barEnabled: (*GameState).canDemandShip, exec: (*GameState).demandShip},
-		{key: []string{"D"}, label: "Demand", cat: KeyCatAction, barEnabled: (*GameState).canDemand, disabledReason: "No demand available for this shipment.", exec: (*GameState).demandCargo},
-		{key: []string{"F"}, label: "Battle", cat: KeyCatAction, barEnabled: (*GameState).canBattle, disabledReason: "Needs a refusal, room for a prize and clear water between you.", exec: (*GameState).startBattle},
-		{key: []string{"G"}, label: "Safe passage", cat: KeyCatAction, barEnabled: (*GameState).canGrantPassage, exec: (*GameState).grantPassage},
-		{key: []string{"C"}, label: "Take cargo", cat: KeyCatAction, barEnabled: (*GameState).canClaim, disabledReason: "No cargo to claim from this ship.", exec: (*GameState).claimCargo},
-		{key: []string{"S"}, label: "Share", cat: KeyCatAction, barEnabled: (*GameState).canSharePrize, disabledReason: "Needs two prize goods and morale below 100.", exec: (*GameState).sharePrize},
 		{
-			key:   []string{"Enter", "Escape", "X"},
+			key:   []string{"Escape"},
 			label: "Dismiss",
 			cat:   KeyCatAction,
 			exec: func(m *GameState) {
@@ -1041,15 +1021,6 @@ func dockKeyMap() KeyMap {
 			barEnabled:     func(m *GameState) bool { return m.dockTown != nil && m.dockPage != dockPageShipwright },
 			disabledReason: "Already at the shipwright yard.",
 			exec:           func(m *GameState) { m.openDockPage(dockPageShipwright) },
-		},
-		{
-			key:   []string{"P"},
-			cat:   KeyCatAction,
-			label: "Mark on chart",
-			barEnabled: func(m *GameState) bool {
-				return m.dockPage == dockPageTavern && m.tavernRumor.TownID != "" && m.tavernRumor != m.markedLead
-			},
-			exec: (*GameState).markRumor,
 		},
 		{
 			key:   []string{"J"},

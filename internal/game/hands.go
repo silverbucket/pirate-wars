@@ -1,7 +1,6 @@
 package game
 
 import (
-	"fmt"
 	"math"
 
 	"pirate-wars/internal/world"
@@ -91,13 +90,4 @@ func (gs *GameState) openMuster() {
 	if ViewType == world.ViewTypeCrew && gs.companyPage == crewPage {
 		gs.companyPage = musterPage
 	}
-}
-
-// recruitLesson shows the price of green hands before anybody pays it.
-func (gs *GameState) recruitLesson() string {
-	c := &gs.company
-	if c.aboardHands() >= c.berths() {
-		return fmt.Sprintf("Your hands are %s, with %.0f experience.", grade(c.Experience), math.Floor(c.Experience))
-	}
-	return fmt.Sprintf("Your hands are %s. One new hand takes their experience from %.1f to %.1f.", grade(c.Experience), c.Experience, c.withRecruits(1, recruitExperience))
 }

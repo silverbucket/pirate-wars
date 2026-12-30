@@ -26,11 +26,11 @@ func TestPrizeProofOutlivesShip(t *testing.T) {
 	press(gs, "Enter", "F")
 	touch(t, gs, "Take bounty")
 	touch(t, gs, "Accept")
-	press(gs, "Escape", "Escape", "H", "D")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter")
 	if gs.commission != "" || gs.papers.Serial != 1 || gs.standing("French").Score != -40 || len(gs.papers.Receipts) != 1 || gs.papers.Receipts[0].Taken {
 		t.Fatal(gs.papers)
 	}
-	press(gs, "C", "Escape")
+	press(gs, "Down", "Enter", "Escape")
 	if !gs.bounty.Won || !gs.papers.Receipts[0].Taken {
 		t.Fatal("no prize")
 	}
@@ -65,7 +65,7 @@ func TestReturnAndReleasePapers(t *testing.T) {
 	if _, err := s.restore(gs.logger); err == nil {
 		t.Fatal("wrong front")
 	}
-	press(gs, "Escape", "Escape", "H", "D", "G", "Escape", "Enter")
+	press(gs, "Escape", "Escape", "H", "Down", "Enter", "Up", "Up", "Enter", "Escape", "Enter")
 	if len(gs.papers.Receipts) != 0 || gs.standing("English").Score != 24 {
 		t.Fatal("credited a release")
 	}
@@ -74,9 +74,9 @@ func TestReturnAndReleasePapers(t *testing.T) {
 func TestIssuerAttackedAfterRefusal(t *testing.T) {
 	gs := letterCrossing(t)
 	gs.company.Hands = 8
-	press(gs, "H", "D", "Escape")
+	press(gs, "H", "Down", "Enter", "Escape")
 	gs.issueLetter("French")
-	press(gs, "H", "F")
+	press(gs, "H", "Down", "Enter")
 	if !gs.fighting() || gs.commission != "" || len(gs.papers.Receipts) != 0 {
 		t.Fatal("attack retained issuer protection")
 	}

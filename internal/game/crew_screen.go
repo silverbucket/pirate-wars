@@ -417,7 +417,12 @@ func (gs *GameState) drawPost(dst *ebiten.Image, card crewCard) {
 	if h == nil {
 		fillRect(dst, frame, nrgba(8, 4, 2, 90))
 		strokeRect(dst, frame, colorBrassDim)
-		drawTextCentered(dst, "Empty", x, y+size/2-10, gfx.FaceHeading(), colorTextMuted)
+		postIcon(card.post).draw(dst, x-size/4, y+4, size/2)
+		action := "Assign"
+		if gs.company.postsHeld() >= gs.company.postLimit() {
+			action = "Move here"
+		}
+		drawTextCentered(dst, action, x, y+size*2/3, gfx.FaceHeading(), menuGold)
 		wrap(vacancy(card.post)+".", frame.Max.Y+12, 3, colorWarn)
 		return
 	}
@@ -461,16 +466,20 @@ func (gs *GameState) drawSpare(dst *ebiten.Image, card crewCard) {
 
 func (gs *GameState) crewBoardScreen() overlayScreen {
 	card := gs.selectedCard()
-	open := "Open (Enter)"
+	open := "Officer details (Enter)"
 	if card.post != "" && card.hero == nil {
 		open = "Fill the post (Enter)"
 	} else if card.ashore {
 		open = "Bring aboard (Enter)"
+	} else if card.at == captainCard {
+		open = "Your record (Enter)"
+	} else if card.index < 0 {
+		open = "View ship (Enter)"
 	}
 	// The same two buttons hold still while the selection moves.
 	actions := []overlayAction{
-		{label: open, style: btnPrimary, do: card.open, minWidth: widestLabel("Open (Enter)", "Fill the post (Enter)", "Bring aboard (Enter)")},
-		{label: "Change post (P)", style: btnInfo, do: gs.changePost, disabled: card.index < 0 && card.post == "", disabledReason: "Choose an officer aboard or an empty post."},
+		{label: open, style: btnPrimary, do: card.open, minWidth: widestLabel("Officer details (Enter)", "Your record (Enter)", "View ship (Enter)", "Fill the post (Enter)", "Bring aboard (Enter)")},
+		{label: "Change post (P)", style: btnInfo, do: gs.changePost, disabled: card.index < 0, disabledReason: "Select an officer aboard to change their post."},
 	}
 	if p, _, _ := gs.nextPatient(); p.TreatBy != 0 {
 		actions = append(actions, overlayAction{label: "Wounded (X)", style: btnWarn, do: gs.openPatient})
@@ -479,10 +488,12 @@ func (gs *GameState) crewBoardScreen() overlayScreen {
 		reason := gs.promoteReason()
 		actions = append(actions, overlayAction{label: "Promote (H)", style: btnSuccess, disabled: reason != "", disabledReason: reason, do: gs.promoteHand})
 	}
-	pages := []overlayAction{{label: "Muster (N)", do: gs.openMuster}, {label: "You (C)", do: gs.openCaptain}, {label: "Remembered (M)", do: gs.openMemorial}, {label: "Log (G)", do: gs.openLog}, {label: gs.crewExit() + " (K)", style: btnGhost, do: gs.leaveCrew}}
-	subtitle := fmt.Sprintf("Room to fill %d of %d posts", gs.company.postLimit(), len(posts))
+	pages := []overlayAction{{label: "Deckhands (N)", do: gs.openMuster}, {label: "Your record (C)", do: gs.openCaptain}, {label: "Fallen crew (M)", do: gs.openMemorial}, {label: "Log (G)", do: gs.openLog}, {label: gs.crewExit() + " (K)", style: btnGhost, do: gs.leaveCrew}}
+	subtitle := fmt.Sprintf("%d of %d posts filled. ", gs.company.postsHeld(), gs.company.postLimit())
 	if gs.dockTown == nil {
-		subtitle = fmt.Sprintf("Fill up to %d posts. Hire people in port.", gs.company.postLimit())
+		subtitle += "Hire people in port."
+	} else {
+		subtitle += "Choose an officer or a vacant post."
 	}
 	return overlayScreen{icon: flagIcon, title: "Your crew", subtitle: subtitle, rows: []overlayRow{
 		{kind: rowCrewBoard, height: gs.crewBoardHeight()},
@@ -567,12 +578,9 @@ func crewKeyMap() KeyMap {
 		{key: []string{"N"}, label: "Muster", exec: (*GameState).openMuster},
 		{key: []string{"M"}, label: "Remembered", exec: (*GameState).openMemorial},
 		{key: []string{"H"}, label: "Promote a hand", exec: (*GameState).promoteHand},
-		{key: []string{"F"}, label: "Give a favor", exec: (*GameState).helpHero},
 		{key: []string{"W"}, label: "Wait ashore", exec: (*GameState).leaveAshore},
 		{key: []string{"L"}, label: "Part ways", exec: (*GameState).askPartWays},
-		{key: []string{"Y"}, label: "Confirm parting", exec: (*GameState).partWays},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
-		{key: []string{"O"}, label: "Repair orders", exec: (*GameState).cycleRepairOrder},
 		{key: []string{"Space"}, label: "Spend time together", exec: (*GameState).openConversation},
 		log, quitItem(),
 	}
@@ -619,10 +627,6 @@ func (gs *GameState) crewChoice(i int) {
 		}
 	case postPage:
 		gs.choosePost(i)
-	case personPage, captainPage:
-		if i < 2 {
-			gs.chooseHelmPerk([...]helmPerk{fullSailPerk, halfSailPerk}[i])
-		}
 	}
 }
 

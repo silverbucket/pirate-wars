@@ -274,13 +274,15 @@ func TestVolumesPersist(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	dir := t.TempDir()
 	gs.settings = readSettings(dir)
-	for _, key := range []string{"F2", "U", "U", "U", "E"} {
-		gs.handleKeyPress(key)
+	gs.handleKeyPress("F2")
+	for range 3 {
+		gs.tap(820, 455)
 	}
+	gs.tap(820, 521)
 	if s := readSettings(dir); volume(s.Music).name != "Off" || volume(s.Effects).name != "Medium" {
 		t.Errorf("saved %+v", s)
 	}
-	gs.handleKeyPress("U")
+	gs.tap(820, 455)
 	if volume(gs.settings.Music).name != "Full" || volume(-1).name == "" {
 		t.Error("volume should come round to full")
 	}

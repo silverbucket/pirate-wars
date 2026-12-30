@@ -57,7 +57,7 @@ func TestShipmentConvoy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	press(gs, "H", "D", "C")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	if gs.scene.Kind != tollScene {
 		t.Fatalf("full flagship blocked a toll: %+v", gs.hailedTrader())
 	}
@@ -130,7 +130,7 @@ func TestShipmentFleetCargo(t *testing.T) {
 
 func TestShipmentConvoyBoards(t *testing.T) {
 	gs := cargoConvoy(t, true)
-	press(gs, "H", "D", "F")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	if !gs.fighting() {
 		t.Fatal("expected refusal")
 	}
@@ -182,7 +182,7 @@ func TestShipmentSingleLotInCompany(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs.saves.dir = t.TempDir()
-	press(gs, "H", "D", "C")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	readScene(gs)
 	press(gs, "F", "2", "Right", "F", "3", "Right", "Enter")
 	if gs.prizes[0].Cargo[2] != 8 || gs.prizes[1].Cargo[2] != 1 || gs.hailedTrader().LoadSize() != 4 {
@@ -203,7 +203,7 @@ func TestShipmentWeightedTransfer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	press(gs, "H", "D", "C")
+	press(gs, "H", "Down", "Enter", "Down", "Enter")
 	readScene(gs)
 	clickFleet(gs, "Take Timber")
 	// Another timber is too bulky. A case of medicine fits alongside.

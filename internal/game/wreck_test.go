@@ -31,7 +31,7 @@ func TestTavernWreckPaysOnceAfterFurling(t *testing.T) {
 		keys("Space")
 	}
 	gold := gs.hold.Gold
-	keys("Enter", "T", "W")
+	keys("Enter", "T", "Right", "Enter")
 	w := gs.localWreck()
 	if w == nil || !w.known || len(gs.course.Points) == 0 {
 		t.Fatal("missing wreck clue or waypoints")

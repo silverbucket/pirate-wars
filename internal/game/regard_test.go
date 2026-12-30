@@ -74,7 +74,7 @@ func TestRegardRescueWhileHostile(t *testing.T) {
 func TestRegardRemembersSeizureAfterAmnesty(t *testing.T) {
 	gs := postCrossing(t)
 	gs.company.Hands = 16
-	press(gs, "H", "D", "C", "Escape")
+	press(gs, "H", "Down", "Enter", "Down", "Enter", "Escape")
 	s := gs.snapshot()
 	n := &s.Traders[0]
 	if n.Response != npc.Claimed {
@@ -96,7 +96,7 @@ func TestRegardRemembersSeizureAfterAmnesty(t *testing.T) {
 		t.Fatal("lost grudge after amnesty")
 	}
 	checkChoiceLayout(t, next, next.hailOverlayScreen())
-	press(next, "D")
+	touch(t, next, "Demand")
 	if ship.Response() != npc.Refused {
 		t.Fatal("enemy yielded because we outnumbered them")
 	}
@@ -104,7 +104,7 @@ func TestRegardRemembersSeizureAfterAmnesty(t *testing.T) {
 
 func TestRegardAnnualRelease(t *testing.T) {
 	gs := postCrossing(t)
-	press(gs, "H", "D", "G")
+	press(gs, "H", "Down", "Enter", "Up", "Up", "Enter")
 	ship := gs.hailedTrader()
 	gs.rememberRelease(ship)
 	if r := gs.relationWith(ship); r.Score != 10 {
