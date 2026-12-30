@@ -1,6 +1,6 @@
 # Changing flags · Coral Gate and Sable Cove
 
-**[Follow the Sable Cove council](#sable-cove-council)** · [Play the two saves](#play-the-crossing)
+**[Follow the Sable Cove council](#sable-cove-council)** · [See the new market](#settlement-round-4) · [Play the two saves](#play-the-crossing)
 
 ## Coral Gate · The pilot’s boat
 
@@ -559,7 +559,7 @@ An outstanding bounty at the port or a prisoner list bound there protects the is
 
 ### Career evidence
 
-Seven scripted voyages each ran 25 years with the captain ashore. No test assigned a victor or launched a patrol by hand. The voyages produced 17 changes of government, including three military restorations. Seed 3 held its one conquest. Seed 9 saw Spain take Copper Key in 1695, the Dutch reclaim it in 1706 and Spain take Driftwood in 1713. This sample establishes that both outcomes occur. It does not establish a target frequency.
+Before #299 changed harbour trade, seven scripted voyages each ran 25 years with the captain ashore. No test assigned a victor or launched a patrol by hand. The voyages produced 17 changes of government, including three military restorations. Seed 3 held its one conquest. Seed 9 saw Spain take Copper Key in 1695, the Dutch reclaim it in 1706 and Spain take Driftwood in 1713. This sample establishes that both outcomes occur. It does not establish a target frequency.
 
 | Voyage seed | Foreign takeovers | Military restorations |
 | --- | ---: | ---: |
@@ -571,7 +571,7 @@ Seven scripted voyages each ran 25 years with the captain ashore. No test assign
 | 7 | 2 | 0 |
 | 9 | 2 | 1 |
 
-The retained [quarter-century regression](../../../internal/game/settlement_test.go) uses seed 9. It checks every transfer for an open refuge under each flag, the foreign holding limit and a reloadable world. At year 25 it checks reachability and every restored flag. The other seeds were exploratory runs. Both playable saves use seed 2 and the actual patrol and treaty schedule. We staged the captain alongside, with cargo, gold and enough trust to try the bargains. The [desktop replay](../../../internal/game/settlement_capture_test.go) used the game controls. A separate pointer test accepted the inspection agreement. No human playtest is recorded.
+The [quarter-century regression](../../../internal/game/settlement_test.go) originally used seed 9. [Round 4](#settlement-round-4) repeats the experiment with the new economy. It checks every transfer for an open refuge under each flag, the foreign holding limit and a reloadable world. At year 25 it checks reachability and every restored flag. The other seeds were exploratory runs. Both playable saves use seed 2 and the actual patrol and treaty schedule. We staged the captain alongside, with cargo, gold and enough trust to try the bargains. The [desktop replay](../../../internal/game/settlement_capture_test.go) used the game controls. A separate pointer test accepted the inspection agreement. No human playtest is recorded.
 
 Run `timeout 300 go test -count=1 -run 'Settlement|Line|Pilot|Siege|Audience|Envoy|Customs' ./internal/game` for focused checks. To repeat the captures, use `CAPTURE_DIR="$(mktemp -d)" CAPTURE_ONLY=cf-8 timeout 300 go test -tags capture -count=1 ./internal/game`.
 
@@ -581,13 +581,14 @@ Run `timeout 300 go test -count=1 -run 'Settlement|Line|Pilot|Siege|Audience|Env
 
 ## Sable Cove council
 
-**Round 3 reached consensus.** The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
+**Round 3 reached consensus.** [Round 4](#settlement-round-4) checks the merged harbour market and the last fixes. The three reviewers score the same build independently. A round passes when all three scores reach 9/10. The earlier Coral Gate votes cover a separate feature.
 
 | Round | Astra · incentives | Opus · story | Opus · interaction | Result |
 | --- | --- | --- | --- | --- |
 | [1 · The original settlement](#settlement-round-1) | 8 | 7.5 | 7 | Revise |
 | [2 · The captain’s part](#settlement-round-2) | 9 | 8 | 8 | Revise |
 | [3 · After the count](#settlement-round-3) | 9 | 9 | 9 | Approved |
+| [4 · The new harbour market](#settlement-round-4) | Pending | Pending | Pending | In review |
 
 ### Settlement round 1
 
@@ -696,3 +697,56 @@ The panel found no redundant test to remove. The runner regression can cover the
 - **Opus interaction · 9/10.** Sell and buy back ammunition after the count. Explain when the brig can return and start a fresh count. A clearer difference between the two flags at sea could help in future.
 
 No reviewer recommended removing a test. They distinguished the supplied scripted evidence from a human playtest.
+
+### Settlement round 4
+
+Build `cb8a25de` brings the crossing into the harbour economy from #299. The warehouse wanted five crates while the fort needed three. During a demand, the merchant now offers to buy exactly what the fort lacks. Harbour works remain available.
+
+| Dock on 21 November | Ask Pym who wants the keys |
+| --- | --- |
+| ![The quay at Sable Cove shows the French demand.](sable-cove/r4-quay.webp) | ![Pym offers a choice between supplying the guns and sharing inspections.](sable-cove/r4-terms.webp) |
+
+**Take the 30g.** The sale leaves 108 rounds ashore and none aboard. The buyer offers the same three crates back for 36g. Buy them now and the fort will be short again. Leave them until 25 November and Pym keeps the keys.
+
+| Sell the three missing crates | Consider buying them back |
+| --- | --- |
+| ![The fort needs three crates. The gunner warns what the sale will cost.](sable-cove/r4-market.webp) | ![The fort has enough ammunition. Gladwin reports that the ship’s guns are empty.](sable-cove/r4-stock.webp) |
+
+| The first count | Back at the Port Office |
+| --- | --- |
+| ![News of the successful defence pauses the voyage.](sable-cove/r4-held.webp) | ![Pym remembers the shipment that kept him in office.](sable-cove/r4-revisit.webp) |
+
+**Keep the cargo.** A customs warning or a tavern offer can no longer hide the cost of selling the last ammunition. If you wait out both counts instead, the ship keeps its rounds and the French take Sable Cove.
+
+| One stolen crate aboard | No delivery by 29 November |
+| --- | --- |
+| ![Gladwin warns about empty guns even with stolen cargo and a tavern offer.](sable-cove/r4-warning.webp) | ![The French take the port and the captain keeps the ammunition.](sable-cove/r4-loss.webp) |
+
+**Break the blockade.** Drawing the brig away stops the count. If time allows, it can return and demand the keys again. A runner who already brought three qualifying crates through the line now earns the same 12 standing and one service credit on early withdrawal as at the scheduled count.
+
+| Draw the brig off before delivery | Draw it off after a qualifying delivery |
+| --- | --- |
+| ![The crew warns that a returning brig can restart the count.](sable-cove/r4-lure.webp) | ![The runner earns service credit when the count ends early.](sable-cove/r4-early.webp) |
+
+**What the replay staged.** The desktop script produced 21 frames. It used the playable saves and game controls for the ordinary sale, return visit, inspections, surrender and restoration. For the edge cases it marked a successful crossing, advanced a prisoner offer, marked a crate stolen with a tavern offer open, or placed the brig just outside its station and advanced one tick. The two withdrawal frames show the consequences of a chase. The script did not sail the chase. No human playtest is recorded.
+
+**Career replay after #299.** Twelve hands-off voyages each ran 25 years. They produced 16 takeovers and three military restorations. On seed 9, shortages occurred but no demand began. On seed 12, three demands passed without a takeover. These runs show what can happen with the new trade routes. They cannot establish the usual rate in human play.
+
+| Seed | Demands | Foreign takeovers | Military restorations |
+| --- | ---: | ---: | ---: |
+| 1 | 2 | 2 | 0 |
+| 2 | 2 | 2 | 0 |
+| 3 | 3 | 1 | 1 |
+| 4 | 4 | 1 | 1 |
+| 5 | 2 | 2 | 0 |
+| 6 | 2 | 2 | 0 |
+| 7 | 2 | 1 | 0 |
+| 8 | 3 | 2 | 1 |
+| 9 | 0 | 0 | 0 |
+| 10 | 4 | 2 | 0 |
+| 11 | 1 | 1 | 0 |
+| 12 | 3 | 0 | 0 |
+
+We switched the regression to seed 8 to keep exercising both outcomes. The English took Needle Rock on 17 May 1691, the French reclaimed it on 19 November 1698 and the French took Port Cinder on 28 November 1702. The checks for a reachable refuge, the limit of one foreign holding, reloads and final flags remain in place. We left the conquest rules unchanged.
+
+**Verification.** `make`, the focused checks and `make test` passed with 1,048 top-level passes and 13 skips in the full suite. Separate scripted checks covered a seizure and reload without a second award, the ledger, priority for a prisoner list and Pym’s memory after the patrol left. With two crates already ashore, buying two and selling three in either order left one net crate delivered. That saved the fort without earning a runner’s award, including after reloading between trades.
