@@ -118,9 +118,12 @@ func (gs *GameState) portOffice() townStop {
 		s.detail = "Without a letter from the Port Office, a demand can cost us our good name."
 		if gs.commission == flag {
 			s.detail = "Our letter covers one demand. Return here with the prize to file proof."
-			if n := gs.hailTarget(); gs.paused && n != nil && n.GetFlag() == war.Rival && n.TraderAmount() >= 2 && (flag != "English" || n.TraderGood() == economy.GoodPowder) && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
+			if n := gs.commissionTarget(flag); gs.paused && n != nil && (gs.bounty.Ship == "" || gs.bountyTarget(n.GetID())) {
 				s.story = n.GetName() + " is already alongside. Set sail and stay paused. Hail (H), demand cargo (D) and take it (C) if the crew yields."
 				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
+			}
+			if flag == "English" {
+				s.detail = "Look for gunpowder in the ammunition crates. Take one and dock here again before the governors meet."
 			}
 		}
 	case f.Broken:
@@ -138,7 +141,7 @@ func (gs *GameState) portOffice() townStop {
 		if n := gs.bountyOffer(); n != nil && gs.bounty.Ship == "" {
 			s.title = n.GetName() + " is bound for " + gs.dockTown.GetName()
 			s.story = who + " has put a price on " + n.GetName() + "’s cargo. The " + flag + " and " + war.Rival + " are at war. Visit the Port Office to hear the offer."
-			if n.TraderGood() == economy.GoodPowder && flag == "English" {
+			if n.Manifest()[economy.GoodPowder] > 0 && flag == "English" {
 				s.story = "The French are bringing in gunpowder. " + who + " wants it seized before it reaches the quay. He’s waiting for you at the Port Office."
 			}
 		}

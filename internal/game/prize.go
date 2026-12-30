@@ -161,6 +161,8 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 	if gs.takeReason() != "" || foe == nil || gs.npcs.GetByID(foe.GetID()) != foe || foe.Response() != npc.Yielded {
 		return nil
 	}
+	// Taking the hull also takes everything left aboard after the split.
+	tookPowder := foe.Manifest()[economy.GoodPowder] > 0
 	if gs.scene.TakeHull && !gs.moveCargo(foe) {
 		return nil
 	}
@@ -172,7 +174,7 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 			p.Parcel.Stolen = true
 		}
 	}
-	gs.confirmPrize(foe)
+	gs.confirmPrize(foe, tookPowder)
 	gs.rememberSeizure(foe)
 	if gs.bountyTarget(p.ID) {
 		gs.bounty.Won = true

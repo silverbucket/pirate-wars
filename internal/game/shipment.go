@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"strings"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
@@ -106,8 +107,20 @@ func (gs *GameState) lootReceipt(n *npc.Npc) scenePage {
 		line = n.GetName() + " sails on with an empty hold."
 	}
 	lines := []string{"Your hold now carries " + gs.holdList() + ".", line}
+	order := gs.scene.totalOrder()
+	if !order.Seal && len(gs.scene.Orders) == 0 {
+		var goods []string
+		for g, units := range order.Goods {
+			if units > 0 {
+				goods = append(goods, fmt.Sprintf("%s of %s", crates(units), economy.Good(g)))
+			}
+		}
+		if len(goods) == 1 || len(goods) == 2 {
+			lines[0] = "Your crew brings back " + strings.Join(goods, " and ") + "."
+		}
+	}
 	if len(gs.scene.Orders) > 0 {
-		lines[0] = fmt.Sprintf("Your fleet took %s.", crates(gs.scene.totalOrder().Size()))
+		lines[0] = fmt.Sprintf("Your fleet took %s.", crates(order.Size()))
 		for _, p := range gs.prizes {
 			if order := gs.scene.Orders[p.ID]; order.Seal {
 				lines = append(lines, p.Name+" carries the "+p.Parcel.Kind+". "+gs.parcelTerms(p.Parcel))
@@ -116,6 +129,19 @@ func (gs *GameState) lootReceipt(n *npc.Npc) scenePage {
 	}
 	if gs.scene.Order.Seal {
 		lines = append(lines, gs.parcelTerms(gs.hold.Cargo.Parcel))
+	}
+	if r := gs.receiptFor(n); r != nil && r.Taken {
+		line := r.returnOrder()
+		f := gs.diplomacy.Channel
+		if gs.needsPowder(r) {
+			line += " Arrive before " + monthStart(f.Next).Full() + " and England’s navy will protect you during the truce."
+		} else if r.Issuer == "English" && !f.Truce && !f.backed("English") && n.Manifest()[economy.GoodPowder] > 0 && order.Goods[economy.GoodPowder] == 0 {
+			line += " You left the powder with " + n.GetName() + ". Your letter is spent."
+			if !f.Relief && f.Next-f.Since == firstTalks {
+				line += " Without another deal, the war will go on."
+			}
+		}
+		lines = append(lines, line)
 	}
 	return scenePage{art: wheelAndSail, kicker: gs.sceneMoment("aboard"), title: "The last boat comes back", lines: lines}
 }
@@ -147,6 +173,12 @@ func (gs *GameState) manifestPage(n *npc.Npc) scenePage {
 		other := all.Goods[g] - o.Goods[g]
 		r := lootRow{name: economy.Good(g).Label(), icon: cargoIcon(economy.Good(g)), total: units - other, taken: o.Goods[g],
 			limit: min(units-other, o.Goods[g]+min(room, h.fits(economy.Good(g)))), set: func(q int) { o.Goods[g] = q; s.setOrder(o) }}
+		if economy.Good(g) == economy.GoodPowder && gs.needsPowder(gs.receiptFor(n)) {
+			r.detail = "One crate proves Pym’s case."
+			if all.Goods[g] > 0 || s.TakeHull {
+				r.detail = "This will prove Pym’s case."
+			}
+		}
 		if other > 0 {
 			r.detail = fmt.Sprintf("Other ships will take %s.", crates(other))
 			for _, ship := range f {
@@ -207,7 +239,7 @@ func (gs *GameState) manifestPage(n *npc.Npc) scenePage {
 func (gs *GameState) collectManifest() {
 	n := gs.hailedTrader()
 	if gs.moveCargo(n) {
-		gs.finishClaim(n)
+		gs.finishClaim(n, gs.scene.totalOrder().Goods[economy.GoodPowder] > 0)
 	}
 }
 

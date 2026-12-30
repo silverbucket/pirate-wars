@@ -107,7 +107,7 @@ func (gs *GameState) takePrize(share bool) {
 	if g := ship.TraderGood(); !lawful {
 		gs.hold.Cargo.SetStolen(g, gs.hold.Cargo.Stolen(g)+taken)
 	}
-	gs.finishClaim(ship)
+	gs.finishClaim(ship, ship.TraderGood() == economy.GoodPowder)
 	gs.record(logEntry{Event: claimedPrize, Quantity: taken, Good: ship.TraderGood()})
 	if share {
 		// The crew's crate comes out of what you just took.
@@ -121,15 +121,19 @@ func (gs *GameState) takePrize(share bool) {
 	}
 }
 
-func (gs *GameState) finishClaim(ship *npc.Npc) {
-	gs.confirmPrize(ship)
+func (gs *GameState) finishClaim(ship *npc.Npc, tookPowder bool) {
+	leftPowder := !gs.inScene() && !tookPowder && gs.needsPowder(gs.receiptFor(ship))
+	gs.confirmPrize(ship, tookPowder)
 	gs.rememberSeizure(ship)
 	if !gs.inScene() {
 		gs.hailData = hail.PayloadFromNPC(ship)
 	}
 	if gs.bountyTarget(ship.GetID()) {
 		gs.bounty.Won = true
-		gs.setNotice(fmt.Sprintf("Bounty earned · Dock at %s for %dg", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+		gs.setNotice(fmt.Sprintf("Dock at %s for your %dg bounty.", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+	}
+	if leftPowder {
+		gs.setNotice("Your letter is spent. " + ship.GetName() + " kept the powder. " + gs.activeNotice())
 	}
 }
 

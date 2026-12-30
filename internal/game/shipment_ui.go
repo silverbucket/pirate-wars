@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/world"
@@ -316,8 +317,16 @@ func (gs *GameState) drawTransfer(dst *ebiten.Image, p scenePage) {
 			}
 		}
 		drawTextFace(dst, msg, 120, 694, gfx.FaceHeading(), colorText)
-		if !gs.lawfulPrize(n) {
+		if r := gs.receiptFor(n); r == nil {
 			drawTextFace(dst, stolenWarning, 120, 721, gfx.FaceMedium(), colorWarn)
+		} else if gs.needsPowder(r) {
+			hint := "Leave the powder and Pym can’t promise you naval protection."
+			ink := colorWarn
+			if s.TakeHull || s.totalOrder().Goods[economy.GoodPowder] > 0 {
+				hint = "Dock under English colours before " + monthStart(gs.diplomacy.Channel.Next).Full() + " to win naval protection."
+				ink = colorGood
+			}
+			drawTextFace(dst, hint, 120, 721, gfx.FaceHeading(), ink)
 		}
 	} else if _, _, spare := spareMove(left, right); spare == 0 {
 		msg := "Confirm to move crew and cargo."

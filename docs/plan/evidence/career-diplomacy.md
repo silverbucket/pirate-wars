@@ -80,6 +80,33 @@ Restart the trial and take the list again. Leave the office and the quay with **
 * On macOS, `make` and `make test` passed with 904 passing top-level tests and eight skips. Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run 'Test(Envoy|Audience|Town|Campaign|FortyYears|Truce|Commission|Bounty|Pilot|Naval|Navy)'`. The tests cover the crossing, a real patrol, broken promises, late and returned lists, retained mail, manual navigation, both wars, invalid saves and reloads. Add `ENVOY_SAVE="$PWD/docs/plan/evidence/cf-3-envoy.sav"` before that command to regenerate the trial.
 * For an unprompted playtest, ask what happened to the prisoners, who can help in a pirate chase now and when the war can end. The next operation that counts actual blockade crossings still needs the ordinary-career patrol and shipment records described below.
 
+## Powder among the cloth
+
+[See the council votes and compare the screenshots.](powder-council.md)
+
+**Playable, 30 December 2026.** Ada Reed has six crates of cloth and two of ammunition. Pym suspects the French are hiding gunpowder on relief ships. The governors meet tomorrow. Reed will surrender up to four crates. Will you include the powder and give Pym grounds to search French ships?
+
+Run `go run . -trial docs/plan/evidence/cf-3-mixed.sav` with the [mixed shipment](cf-3-mixed.sav). Stay paused. Dock with **Enter**, click the Port Office and sign the English letter. Leave with **Esc** twice. Hail Reed with **H**, demand cargo with **D** and choose your share with **C**.
+
+* Click the right arrow beside **Cloth**. Reed will keep seven crates. The crew warns that leaving the powder behind costs you Pym’s promise of naval protection. Confirm to take the cloth alone.
+* Restart the trial. This time take one crate of **Ammunition**. That is all Pym needs. You can take three crates of cloth as well. The order changes to show the deadline. You can also use **Up** or **Down** to select cargo and **Right** or **Left** to change the amount. **Enter** confirms.
+* Continue, dock again, then visit the Port Office. Any lawful prize raises English standing from +24 to +34, even if you return late. Only the powder convinces Pym. Leave town and press **Space** to let March begin. With powder, England wins inspections and its patrols will protect you during the truce. With cloth alone, the war continues for at least six more months.
+* Try the crew’s offer on a fresh run. After Reed yields, **Share** gives the crew one crate of cloth and keeps three for you. This settles the entire claim. Reed keeps both crates of ammunition.
+
+![The crew explains why sharing cloth will leave Pym without proof](cf-3-mixed-share.webp)
+
+![The crew warns what leaving the powder behind costs the captain](cf-3-mixed-cloth.webp)
+
+![The filing deadline appears when the captain switches to ammunition](cf-3-mixed-powder.webp)
+
+![The crew reports that Reed still has the powder](cf-3-mixed-return.webp)
+
+I played the desktop trial with the playthrough driver. On my first run Pym called it powder but the cargo row said ammunition. I changed the orders to use both names. I replayed with the keyboard, then used the mouse to put the cloth back, take ammunition and confirm. Pym explained the difference between standing and protection. One crate of ammunition was enough to change the warning to a deadline before I committed. On returning with powder I saw Pym promise protection. On the cloth run the crew told me why he still needed evidence. There is no extra confirmation or dialogue shortcut.
+
+Before the fix, the same voyage gave England credit for cloth when powder was listed first and missed powder when cloth was listed first. The letter now records the war at surrender. The confirmed fleet order determines what counts. A sloop or crew share takes only the first lot. Taking a whole ship includes what stays aboard. Unstamped receipts in older saves still pay standing without creating evidence for a later war. No save format change.
+
+Run `GOMAXPROCS=2 GOFLAGS=-p=2 timeout 180 go test ./internal/game -count=1 -run '^TestCampaignMixedToll$'`. Add `MIXED_POWDER_SAVE="$PWD/docs/plan/evidence/cf-3-mixed.sav"` before the command to regenerate the trial. The test reloads the selection, the receipt and the voyage before talks. It also checks a consort and a crew share. Separate temporary checks covered sloop raids, taking the hull and an unstamped receipt. On macOS, the targeted game tests, `make` and `make test` passed with 965 top-level passes and eight skips in the full suite. I did not test the browser build. The trial stages a single merchant. It does not simulate a blockade inspection.
+
 ## Integration and next voyage
 
 * The waterfront and Port Office use the existing dock actions. The paintings have hand-placed signs and the crew commentary follows the current offer or order. The player selects a destination directly. There is no walking simulation. Merchant, hiring, provisions and shipyard transactions still use their existing panels. The next town playtest should start at Needle Rock with no key sequence provided. Ask the captain to explain what Pym wants, act on the offer of their choice, then find food, compare two deliveries and put to sea. Watch where they look for the next order after each visit.
