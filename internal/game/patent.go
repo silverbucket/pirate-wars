@@ -1,10 +1,13 @@
 package game
 
+import "pirate-wars/internal/economy"
+
 // The flag's slot records the issuer. Granted is one-based so the first
 // tick of a career can be distinguished from a title never awarded.
 type patent struct {
-	Service int
-	Granted int
+	Service     int
+	Granted     int
+	PassageYear int `json:",omitempty"`
 }
 
 const (
@@ -12,8 +15,7 @@ const (
 	protectorStanding = 60
 )
 
-// Only the settlement of a rescue or the redemption of a prize calls
-// honour. Neither replaying the log nor hearing another report counts.
+// Call honour when a rescue, relief lot or prize is settled. Neither replaying the log nor hearing another report counts.
 func (gs *GameState) honour(flag string) {
 	i := factionIndex(flag)
 	if i < 0 {
@@ -49,6 +51,9 @@ func (gs *GameState) patentLabel(flag string) string {
 
 func (gs *GameState) validPatents() bool {
 	for i, p := range gs.patents {
+		if p.PassageYear < 0 || p.PassageYear > gs.month()/economy.MonthsPerYear+1 || p.PassageYear > 0 && p.Granted == 0 {
+			return false
+		}
 		if p.Service < 0 || p.Service > protectorService || p.Granted < 0 || p.Granted > gs.clock.CurrentTick()+1 {
 			return false
 		}

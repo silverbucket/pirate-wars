@@ -1,0 +1,73 @@
+//go:build capture
+
+package game
+
+func lineShots(dir string) []shotSpec {
+	// Orders use the live helm both at a pause and under way. Leave
+	// the last frame open for the shot before sailing on.
+	shot := func(trial string, ticks int, orders map[int][]string) func(*GameState) {
+		return func(gs *GameState) {
+			gs.saves.dir = dir
+			if err := gs.openTrial("../../docs/plan/evidence/wp-8-" + trial + ".sav"); err != nil {
+				panic(err)
+			}
+			for i := 0; i <= ticks; i++ {
+				press(gs, orders[i]...)
+				if i < ticks {
+					if gs.paused {
+						press(gs, "Space")
+					}
+					gs.processTick()
+				}
+			}
+		}
+	}
+	runner := func(ticks int, order ...string) func(*GameState) {
+		return shot("runner", ticks, map[int][]string{2: order})
+	}
+	patrol := func(ticks int, order ...string) func(*GameState) {
+		return shot("patrol", ticks, map[int][]string{4: order})
+	}
+	wide := []string{"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}
+	swing := map[int][]string{2: {"A"}, 4: {"A", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left", "Left"}}
+	return []shotSpec{
+		{name: "wp-8-before-swing", setup: runner(4, "A")},
+		{name: "wp-8-swing", setup: shot("runner", 4, swing)},
+		{name: "wp-8-swing-landed", setup: shot("runner", 12, swing)},
+		{name: "wp-8-opening", setup: runner(8, wide...)},
+		{name: "wp-8-diverted", setup: shot("runner", 43, map[int][]string{2: {"A"}, 9: {"1"}, 13: {"3"}})},
+		{name: "wp-8-second", setup: shot("runner", 45, map[int][]string{2: {"A"}, 9: {"3"}, 13: {"3"}})},
+		{name: "wp-8-back", setup: shot("runner", 42, map[int][]string{2: {"A"}, 9: {"1"}, 13: {"3"}})},
+		{name: "wp-8-withdrawn", setup: shot("runner", 42, map[int][]string{2: {"A"}, 9: {"3"}, 13: {"3"}})},
+		{name: "wp-8-runner", setup: runner(0)},
+		{name: "wp-8-bearings", setup: shot("runner", 0, map[int][]string{0: {"M"}})},
+		{name: "wp-8-turn", setup: runner(2)},
+		{name: "wp-8-preview", setup: runner(2, "A")},
+		{name: "wp-8-shallow", setup: runner(2, "Left", "Left")},
+		{name: "wp-8-pursuit", setup: runner(5, "A")},
+		{name: "wp-8-reversal", setup: runner(5)},
+		{name: "wp-8-straight", setup: runner(6)},
+		{name: "wp-8-taken", setup: shot("runner", 6, map[int][]string{0: {"3"}})},
+		{name: "wp-8-gap", setup: runner(8, "A")},
+		{name: "wp-8-hooks", setup: runner(9, "A")},
+		{name: "wp-8-cut", setup: shot("runner", 9, map[int][]string{2: {"A"}, 9: {"1"}})},
+		{name: "wp-8-landed", setup: shot("runner", 13, map[int][]string{2: {"A"}, 9: {"1"}})},
+		{name: "wp-8-spared", setup: shot("runner", 13, map[int][]string{2: {"A"}, 9: {"3"}})},
+		{name: "wp-8-wide", setup: runner(2, wide...)},
+		{name: "wp-8-give", setup: shot("runner", 9, map[int][]string{2: {"A"}, 9: {"3"}})},
+		{name: "wp-8-clear", setup: runner(12, wide...)},
+		{name: "wp-8-offer", setup: runner(2, "3")},
+		{name: "wp-8-sacrifice", setup: runner(11, "3")},
+		{name: "wp-8-approach", setup: patrol(0)},
+		{name: "wp-8-chart", setup: shot("patrol", 0, map[int][]string{0: {"M"}})},
+		{name: "wp-8-warning", setup: patrol(2)},
+		{name: "wp-8-search", setup: patrol(4)},
+		{name: "wp-8-escape", setup: patrol(4, "A")},
+		{name: "wp-8-confirm", setup: shot("patrol", 5, map[int][]string{5: {"3"}})},
+		{name: "wp-8-yield", setup: patrol(5, "3")},
+		{name: "wp-8-expired", setup: patrol(10)},
+		{name: "wp-8-quay", setup: patrol(8, "A")},
+		{name: "wp-8-safe", setup: patrol(9, "A", "2")},
+		{name: "wp-8-sale", setup: shot("patrol", 8, map[int][]string{4: {"A"}, 8: {"Enter", "M", "Down", "A", "V"}})},
+	}
+}

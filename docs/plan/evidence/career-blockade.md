@@ -40,6 +40,6 @@ make
 make test
 ```
 
-## Next naval trial
+## From Coral Gate to ordinary careers
 
-[WP-8](../06-world-people.md) can reuse the existing naval patrol. Put it on one live trade route. Let the player draw it off station, watch a merchant take the gap and check the actual stock at the destination. The current trial uses a fixed channel and wind. The fort fires ranging shots that force Thorne to turn out without damaging his hull. Ordinary careers still have no blockade patrol.
+[WP-8’s first patrol](wp-8-patrol.md) now puts the navy on live trade routes. Run `make play-runner` to draw the Dutch brig away from Cordelia at Port Indigo. Run `make play-patrol` to carry your own powder through to Santa Luz. The ships carry matching names and symbols on the water and chart. Both trials slow down near the brig, pause for a helm order and hold the result on screen. The next trial will give the merchant a choice of approaches. Coral Gate keeps its fixed channel, wind and fort for tactical combat.

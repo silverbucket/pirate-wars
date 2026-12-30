@@ -217,6 +217,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	industry, freight := t.Industry(), t.Freight()
 	quay := overlayRow{kind: rowSection, text: fmt.Sprintf("This port produces %s and %s. It needs %s and %s.", industry.Product, freight.Product, industry.Demand, freight.Demand)}
 	row, contract := gs.contractRow()
+	if receipt := gs.lineReceipt(); receipt != "" && good == gs.navy.Line.Good {
+		quay.text = receipt
+	}
 	if contract {
 		quay.text = row.text + " · " + row.subtext
 	}

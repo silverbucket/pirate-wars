@@ -172,3 +172,40 @@ func profitableLot(port, destination *town.Town, bound economy.Manifest, steps i
 	}
 	return best
 }
+
+// Divert keeps the same shipment and origin. Take the nearest reachable
+// buyer by sailing cost, breaking ties independently of town order.
+func (n *Npc) Divert(towns *town.Towns, cfg economy.Config, water func(common.Coordinates) bool) bool {
+	from, ok := n.OriginTown()
+	if !ok || n.traderAmount == 0 {
+		return false
+	}
+	to, _ := n.DestinationTown()
+	best := town.MaxMovementCost
+	var buyer *town.Town
+	list := towns.GetTowns()
+	for i := range list {
+		p := &list[i]
+		c := p.HeatMap.GetCost(n.GetPos())
+		if c <= 0 || c >= town.MaxMovementCost || c > best || c == best && p.GetID() >= buyer.GetID() ||
+			p.GetID() == to.GetID() || p.Market().SellPrice(n.traderGood, cfg) <= 0 || !separatePorts(from, *p, water) {
+			continue
+		}
+		buyer, best = p, c
+	}
+	if buyer == nil {
+		return false
+	}
+	n.agenda.tradeRoute[n.agenda.tradeTarget] = *buyer
+	return true
+}
+
+// Confiscate moves cargo off a ship without settling its voyage.
+func (n *Npc) Confiscate(room int) int {
+	taken := min(n.traderAmount, max(0, room))
+	n.traderAmount -= taken
+	if n.traderAmount == 0 && n.response == Robbed {
+		n.response = SafePassage
+	}
+	return taken
+}

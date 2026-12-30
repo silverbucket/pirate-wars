@@ -1,0 +1,530 @@
+package game
+
+import (
+	"fmt"
+
+	"pirate-wars/internal/common"
+	"pirate-wars/internal/dock"
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/npc"
+	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/ship"
+	"pirate-wars/internal/town"
+)
+
+const (
+	lineRadius      = 4
+	inspectionTicks = 6
+	reliefLot       = 3
+	hookDamage      = 40
+)
+
+// The patrol stays in the ordinary navy slot from departure to landfall.
+// A captured load ends its watch. Even after the month turns the load
+// remains aboard until the brig reaches its own quay.
+type lineOrders struct {
+	Port          string
+	Month         int
+	Good          economy.Good
+	Seized        int
+	Runner        string
+	Leg           int
+	Inbound       bool
+	Inspection    int
+	Cleared       bool
+	Carried, Sold int
+	Rewarded      bool
+	DrewOff       bool   `json:",omitempty"`
+	Yielded       bool   `json:",omitempty"`
+	TurnedBack    bool   `json:",omitempty"`
+	HookOrder     bool   `json:",omitempty"`
+	Hooked        bool   `json:",omitempty"`
+	Torn          int    `json:",omitempty"`
+	Follow        string `json:",omitempty"`
+}
+
+func (gs *GameState) landImports(port string, units int) {
+	if units <= 0 {
+		return
+	}
+	if gs.imports == nil {
+		gs.imports = make(map[string]int)
+	}
+	gs.imports[port] += units
+}
+
+func lineFlag(month int) string {
+	var flag string
+	switch month % 6 {
+	case 1:
+		flag = "Dutch"
+	case 2:
+		flag = "English"
+	default:
+		return ""
+	}
+	if month/6%2 != 0 {
+		return rivalFlag(flag)
+	}
+	return flag
+}
+
+func (gs *GameState) lineTarget(flag string) *town.Town {
+	first := dock.NearbyPorts(gs.startingBerth, gs.world, gs.towns, "")
+	list := gs.towns.GetTowns()
+	open := 0
+	var target *town.Town
+	for i := range list {
+		p := &list[i]
+		if p.GetFlag() != rivalFlag(flag) {
+			continue
+		}
+		open++
+		if p == first[0].Port || p == first[1].Port {
+			continue
+		}
+		if target == nil {
+			target = p
+			continue
+		}
+		count, best := gs.imports[p.GetID()], gs.imports[target.GetID()]
+		if count > best || count == best && p.GetID() < target.GetID() {
+			target = p
+		}
+	}
+	if open < 2 {
+		return nil
+	}
+	return target
+}
+
+// Keep the smaller legacy chart and the Coral Gate trials on their
+// original routes. Only ordinary wide-sea careers issue these orders.
+func (gs *GameState) postLine() {
+	flag := lineFlag(gs.month())
+	if flag == "" || !gs.WarState(flag).AtWar || gs.navy != nil || gs.towns == nil || gs.player == nil || gs.world.Sea().Chart < common.WideSea.Chart {
+		return
+	}
+	target := gs.lineTarget(flag)
+	if target == nil || gs.imports[target.GetID()] == 0 {
+		return
+	}
+	occupied := gs.buildOccupancy()
+	best := town.MaxMovementCost
+	var home *town.Town
+	var start common.Coordinates
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		p := &ports[i]
+		if p.GetFlag() != flag {
+			continue
+		}
+		for _, tile := range p.GetPositions() {
+			for _, d := range common.Directions {
+				at := common.AddDirection(tile, d)
+				if !gs.world.InOcean(at) || occupied.IsOccupied(at, navyID) || at == gs.player.GetPos() {
+					continue
+				}
+				if c := target.HeatMap.GetCost(at); c > 0 && c < best {
+					best, home, start = c, p, at
+				}
+			}
+		}
+	}
+	// Do not tie up the only escort on a crossing longer than a month's
+	// sailing even with a fresh following wind. The weather may still turn.
+	const openWaterCost = 6
+	if home == nil || float64(best) > openWaterCost*gs.sailingCfg.HullSpeed*economy.TicksPerMonth {
+		return
+	}
+	gs.navy = newNavalPatrol(home, start)
+	gs.navy.Line = lineOrders{Port: target.GetID(), Good: target.Industry().Demand, Month: gs.month()}
+	// Only interrupt a relevant passage. The chart carries the public
+	// warning for captains elsewhere, including before they set out.
+	if gs.months.remaining > 0 || (gs.markedPort() != target && gs.course.PortID != target.GetID() && tilesApart(gs.player.GetPos(), target.GetPos()) > sailRange) {
+		return
+	}
+	msg := fmt.Sprintf("The %s have sent a brig to stop %s bound for %s.", flag, gs.navy.Line.Good, target.GetName())
+	gs.record(logEntry{Event: logEvent(msg)})
+	gs.interrupt(Stop{Reason: stopNews, Text: msg, logged: true})
+}
+
+func (gs *GameState) validLine(s *navySave, home *town.Town) bool {
+	l := s.Line
+	if l == (lineOrders{}) {
+		return tilesApart(home.GetPos(), s.Nav.Position) <= stationLimit
+	}
+	p := gs.towns.GetByID(l.Port)
+	return p != nil && p.GetFlag() == rivalFlag(home.GetFlag()) && s.Escort == "" && s.Drove == "" &&
+		l.Month > 0 && l.Month <= gs.month() && lineFlag(l.Month) == home.GetFlag() && l.Good == p.Industry().Demand &&
+		(!l.HookOrder || l.Hooked) && l.Torn >= 0 && l.Torn <= hookDamage && (!l.Hooked || l.DrewOff && l.Runner != "" && l.Seized == 0 && l.Torn == 0 && l.Inspection == 0) &&
+		(l.Follow == "" || l.Runner != "" && gs.knownShip(l.Follow)) &&
+		(!l.Yielded || l.Runner != "" && l.Seized > 0) && l.Seized >= 0 && l.Seized <= ship.Brig.Specs().Hold && l.Inspection >= 0 && l.Inspection <= inspectionTicks &&
+		l.Carried >= 0 && l.Sold >= 0 && l.Sold <= reliefLot && l.Rewarded == (l.Sold == reliefLot) &&
+		(l.Runner == "" && l.Leg == 0 || gs.knownShip(l.Runner) && l.Leg >= 0)
+}
+
+func (gs *GameState) linePort() *town.Town {
+	n := gs.navy
+	if n == nil || n.Line.Port == "" || n.Line.Seized > 0 || n.Line.Month != gs.month() || !gs.WarState(n.flag).AtWar {
+		return nil
+	}
+	return gs.towns.GetByID(n.Line.Port)
+}
+
+func (gs *GameState) onStation(p *town.Town) bool {
+	return p != nil && gs.linePort() == p && tilesApart(gs.navy.GetPos(), p.GetPos()) <= lineRadius
+}
+
+// The first loaded captain to risk this approach runs the line. Pin that
+// decision to the shipment so a second leg gets no special treatment.
+func (gs *GameState) divertCarriers() {
+	p := gs.linePort()
+	if !gs.onStation(p) {
+		return
+	}
+	l := &gs.navy.Line
+	ships := gs.npcs.GetList()
+	for i := range ships {
+		n := &ships[i]
+		if n.TraderAmount() == 0 || n.TraderGood() != l.Good || tilesApart(n.GetPos(), p.GetPos()) > stationLimit || p.Alongside(n.GetPos()) || n.GetID() == gs.pursuit.ID {
+			continue
+		}
+		dest, ok := n.DestinationTown()
+		if !ok || dest.GetID() != l.Port {
+			continue
+		}
+		if l.Runner == "" {
+			l.Runner, l.Leg = n.GetID(), n.Shipment()
+		}
+		if (l.Runner != n.GetID() || l.Leg != n.Shipment()) && n.Divert(gs.towns, gs.economyCfg, gs.world.InOcean) {
+			to, _ := n.DestinationTown()
+			gs.nextCarrier(n.GetID(), n.TraderAmount(), to.GetName())
+		}
+	}
+}
+
+func (gs *GameState) lineRunner() *npc.Npc {
+	if gs.navy == nil || gs.navy.Line.Runner == "" || (gs.linePort() == nil && !gs.navy.Line.Yielded) {
+		return nil
+	}
+	l := gs.navy.Line
+	r := gs.npcs.GetByID(l.Runner)
+	if r == nil || r.Shipment() != l.Leg || r.TraderGood() != l.Good || r.TraderAmount() == 0 {
+		return nil
+	}
+	return r
+}
+
+// The runner heaves to at the buoys while a decoy draws the guard
+// away. No cargo moves until the ordinary trader reaches its berth.
+func (gs *GameState) waitForGap() {
+	if p := gs.linePort(); p != nil && (gs.navy.Line.Hooked || gs.onStation(p) && gs.navy.Line.Inbound && !gs.navy.Line.Cleared) {
+		if r := gs.lineRunner(); r != nil && r.GetID() != gs.pursuit.ID && tilesApart(r.GetPos(), p.GetPos()) <= lineRadius && (!p.Alongside(r.GetPos()) || gs.navy.Line.Hooked) {
+			r.Signal()
+		}
+	}
+}
+
+// Report one later shipment near the captain. Its destination changes
+// at diversion, but only an actual exchange counts as a delivery.
+func (gs *GameState) nextCarrier(id string, crates int, divertedTo string) {
+	l := &gs.navy.Line
+	first, next := gs.npcs.GetByID(l.Runner), gs.npcs.GetByID(id)
+	if l.Follow != "" || first == nil || next == nil || first.Shipment() != l.Leg+1 || id == l.Runner ||
+		gs.month() != l.Month || gs.months.remaining > 0 || gs.rangeTo(next) > hullRange || !gs.openWater(gs.player.GetPos(), next.GetPos()) {
+		return
+	}
+	l.Follow = id
+	port := gs.towns.GetByID(l.Port).GetName()
+	msg := fmt.Sprintf("You sent the brig home. %s just unloaded %d more crates of %s at %s.", firstName(next.GetName()), crates, l.Good, port)
+	if divertedTo != "" {
+		msg = fmt.Sprintf("The brig is back on watch. %s turned away from %s with %d crates of %s and is bound for %s.", firstName(next.GetName()), port, crates, l.Good, divertedTo)
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+	gs.interrupt(Stop{line: nextCarrierReport, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+}
+
+func (gs *GameState) recordPortCall(call npc.PortCall) {
+	gs.landImports(call.Port, call.Unloaded)
+	p := gs.linePort()
+	if gs.navy != nil && gs.navy.Line.Yielded {
+		p = gs.towns.GetByID(gs.navy.Line.Port)
+		if call.Port == gs.navy.Line.Port && call.Good == gs.navy.Line.Good && call.Unloaded > 0 {
+			gs.nextCarrier(call.Ship, call.Unloaded, "")
+		}
+	}
+	if p == nil || call.Unloaded == 0 || call.Port != p.GetID() || call.Ship != gs.navy.Line.Runner || gs.months.remaining > 0 || tilesApart(gs.player.GetPos(), p.GetPos()) > sailRange {
+		return
+	}
+	r := gs.npcs.GetByID(call.Ship)
+	if r == nil || r.Shipment() != gs.navy.Line.Leg+1 {
+		return
+	}
+	msg := fmt.Sprintf("%s got through. %s received %d crates of %s.", firstName(r.GetName()), p.GetName(), call.Unloaded, gs.navy.Line.Good)
+	if gs.navy.Line.Yielded {
+		msg = fmt.Sprintf("You gave up %d crates. The brig is heading home, leaving the channel open. %s delivered %d crates of %s to %s.", gs.navy.Line.Seized, firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
+	} else if gs.navy.Line.Torn > 0 {
+		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %d crates to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
+	} else if gs.navy.Line.DrewOff {
+		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s. The gap is temporary. The brig can resume its patrol.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+	gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+}
+
+func (gs *GameState) sailToStation(p *town.Town) {
+	n := gs.navy
+	from := n.GetPos()
+	next, ok := gs.npcs.PortStep(from, p, gs.buildOccupancy(), gs.world.InOcean)
+	if !ok {
+		return
+	}
+	heading, _ := common.FacingFromDelta(next.X-from.X, next.Y-from.Y)
+	n.SetHeading(heading)
+	speed := gs.sailingCfg.EffectiveSpeed(heading, sailing.SailFull, gs.wind)
+	n.SetLastSpeed(speed)
+	if n.AccumulateSpeed(speed) {
+		n.SetPos(next)
+	}
+}
+
+func (gs *GameState) lineTick() {
+	n := gs.navy
+	n.ClearMovedFlag()
+	n.SetLastSpeed(0)
+	l := &n.Line
+	p := gs.linePort()
+	if p == nil {
+		home := gs.towns.GetByID(n.Station)
+		if !home.Alongside(n.GetPos()) {
+			gs.sailToStation(home)
+			return
+		}
+		if l.Seized > 0 {
+			home.Market().AddStock(l.Good, l.Seized)
+			home.Market().RecalcBuyPrices(gs.economyCfg)
+			gs.landImports(n.Station, l.Seized)
+		}
+		gs.exchangeMail([]npc.PortCall{{Ship: navyID, Port: n.Station}})
+		gs.loseMail(navyID)
+		gs.navy = nil
+		return
+	}
+	// Keep chasing outside the buoys while the runner makes the crossing.
+	// The guard still has to turn back at the edge of its patrol.
+	d := tilesApart(gs.player.GetPos(), p.GetPos())
+	if l.Hooked {
+		l.Hooked, l.HookOrder = false, false
+		if gs.player.GetSail() == sailing.SailFurled {
+			gs.takeLineCargo(gs.hold.Cargo.Amount(l.Good))
+		} else {
+			l.Torn = min(hookDamage, gs.flagship.S)
+			gs.flagship.S -= l.Torn
+			gs.record(logEntry{Event: logEvent(fmt.Sprintf("You cut free of the brig. Your sails are at %d%%.", gs.flagship.S))})
+		}
+		return
+	}
+	if l.DrewOff && d > lineRadius && d < stationLimit && gs.lineRunner() != nil && gs.navyRange() <= flagRange {
+		if l.Torn > 0 {
+			return
+		}
+		if gs.navyRange() > 1 {
+			gs.sailGuard(p, gs.player.GetPos(), false)
+		}
+		if gs.navyRange() == 1 && gs.hold.Cargo.Amount(l.Good) > 0 && gs.flagship.S > 0 && !gs.resting() && gs.months.remaining == 0 {
+			l.Hooked = true
+			gs.player.SetSail(sailing.SailFurled)
+			gs.interrupt(Stop{line: brigHooks, Reason: stopHostile, Level: stopPause, Text: "The brig caught your rigging. Raise sail to cut loose or stay furled to yield."})
+		}
+		return
+	}
+	if gs.onStation(p) {
+		l.DrewOff = false
+	}
+	if gs.playerApproach(p) {
+		return
+	}
+	if !gs.onStation(p) {
+		gs.sailToStation(p)
+		return
+	}
+	if r := gs.runnerInReach(p); r != nil {
+		if tilesApart(n.GetPos(), r.GetPos()) > 1 {
+			gs.sailGuard(p, r.GetPos(), false)
+		} else {
+			l.Seized = r.Confiscate(ship.Brig.Specs().Hold)
+			if gs.navyRange() <= flagRange {
+				cause := "The brig held the channel."
+				if l.TurnedBack {
+					cause = "You stayed inside the buoys. The brig turned back."
+				} else if gs.player.GetSail() == sailing.SailFurled {
+					cause = "You held back. The brig kept its station."
+				}
+				msg := fmt.Sprintf("%s The %s took %d crates from %s. %s received none.", cause, n.flag, l.Seized, firstName(r.GetName()), p.GetName())
+				gs.record(logEntry{Event: logEvent(msg)})
+				gs.interrupt(Stop{line: runnerCaught, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+			}
+		}
+		return
+	}
+	if tilesApart(n.GetPos(), p.GetPos()) > 2 {
+		gs.sailToStation(p)
+	}
+}
+
+func (gs *GameState) runnerInReach(p *town.Town) *npc.Npc {
+	r := gs.lineRunner()
+	if r == nil || r.GetID() == gs.pursuit.ID || tilesApart(r.GetPos(), p.GetPos()) > lineRadius || !gs.openWater(gs.navy.GetPos(), r.GetPos()) {
+		return nil
+	}
+	return r
+}
+
+func (gs *GameState) underInspection(p *town.Town) bool {
+	return gs.onStation(p) && gs.navy.Line.Inspection > 0 && gs.navyRange() <= 1
+}
+
+// The warning gives the helm time to move. The ship has to stay alongside
+// for the entire search. A captain can also strike sail to yield at once.
+func (gs *GameState) playerApproach(p *town.Town) bool {
+	n := gs.navy
+	l := &n.Line
+	at := gs.player.GetPos()
+	d := tilesApart(at, p.GetPos())
+	cargo := gs.hold.Cargo.Amount(l.Good)
+	if gs.months.remaining > 0 || gs.resting() || cargo == 0 || d > stationLimit-1 {
+		l.Inbound, l.Cleared, l.Inspection, l.Carried = false, false, 0, 0
+		return false
+	}
+	if d > lineRadius {
+		l.Inspection, l.Carried, l.Cleared = 0, 0, false
+		if !l.Inbound || !gs.onStation(p) || gs.navyRange() > flagRange {
+			l.Inbound = false
+			return false
+		}
+		gs.sailGuard(p, at, false)
+		if !gs.onStation(p) {
+			l.Inbound = false
+			l.DrewOff = true
+		}
+		return true
+	}
+	if !gs.onStation(p) {
+		l.Inspection = 0
+		return false
+	}
+	if gs.player.MovedThisTick() && tilesApart(gs.player.GetPreviousPos(), p.GetPos()) > lineRadius {
+		l.Inbound = true
+		l.TurnedBack = false
+		l.Carried = cargo
+		if gs.navyRange() <= flagRange && gs.navyRange() > 1 {
+			gs.interrupt(Stop{line: brigTurns, Reason: stopHostile, Level: stopPause, Text: "The brig has turned toward you."})
+		}
+	}
+	if !l.Inbound {
+		return false
+	}
+	l.Carried = min(l.Carried, cargo)
+	if p.Alongside(at) && (gs.navyRange() > 1 || l.Cleared) {
+		l.Inbound, l.Inspection = false, 0
+		msg := "You got through. Press Enter to dock."
+		if gs.portClosed(p) {
+			msg = "You passed the brig, but the port still bars your ship."
+		} else if !l.Rewarded && l.Carried >= reliefLot-l.Sold {
+			msg = fmt.Sprintf("You got through. Press Enter to dock and sell %d crates of %s for relief.", reliefLot-l.Sold, l.Good)
+		}
+		if gs.player.MovedThisTick() && gs.shoalAt(at) && gs.player.GetSail() == sailing.SailFull {
+			msg += " The shoals damaged your hull by 1%."
+		}
+		gs.interrupt(Stop{line: lineArrival, Reason: stopDanger, Level: stopPause, Text: msg})
+		return false
+	}
+	if l.Cleared {
+		return false
+	}
+	// A moving decoy that stays inside the line loses the guard's
+	// attention when a bigger shipment enters. A ship yielding its
+	// cargo is an immediate prize and a search already begun must finish.
+	if r := gs.runnerInReach(p); r != nil && r.TraderAmount() > cargo && l.Inspection == 0 && gs.player.GetSail() != sailing.SailFurled {
+		l.Inbound = false
+		l.TurnedBack = true
+		return false
+	}
+	if gs.navyRange() > 1 {
+		l.Inspection = 0
+		if gs.navyRange() <= flagRange {
+			gs.sailGuard(p, at, false)
+			return true
+		}
+		return false
+	}
+	return gs.inspectCargo(cargo)
+}
+
+func (gs *GameState) inspectCargo(cargo int) bool {
+	n := gs.navy
+	l := &n.Line
+	if l.Inspection == 0 {
+		patent := &gs.patents[factionIndex(n.flag)]
+		year := gs.month()/economy.MonthsPerYear + 1
+		if patent.Granted > 0 && gs.standing(n.flag).Score >= protectorStanding && patent.PassageYear != year {
+			patent.PassageYear, l.Cleared = year, true
+			return false
+		}
+		l.Inspection = inspectionTicks
+		gs.interrupt(Stop{line: lineSearch, Reason: stopHostile, Level: stopPause, Text: fmt.Sprintf("The %s demand your %s.", n.flag, l.Good)})
+		return true
+	}
+	l.Inspection--
+	if l.Inspection == 0 || gs.player.GetSail() == sailing.SailFurled {
+		gs.takeLineCargo(cargo)
+	}
+	return true
+}
+
+func (gs *GameState) takeLineCargo(cargo int) {
+	n := gs.navy
+	l := &n.Line
+	l.Yielded = gs.lineRunner() != nil
+	l.Inbound = false
+	l.Seized = gs.hold.Cargo.Remove(l.Good, min(cargo, ship.Brig.Specs().Hold))
+	l.Inspection, l.Carried = 0, 0
+	cause := "You stayed within reach."
+	if gs.player.GetSail() == sailing.SailFurled {
+		cause = "You struck sail."
+	}
+	msg := fmt.Sprintf("%s The %s took %d crates of %s. The channel is open.", cause, n.flag, l.Seized, l.Good)
+	if l.Yielded {
+		msg = fmt.Sprintf("%s The %s took your %d crates. %s can now run for the quay.", cause, n.flag, l.Seized, firstName(gs.lineRunner().GetName()))
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+	gs.interrupt(Stop{line: lineLoss, Reason: stopHostile, Level: stopPause, Text: msg, logged: true})
+}
+
+func (gs *GameState) lineSale(good economy.Good, units int) {
+	p := gs.linePort()
+	if p == nil || p != gs.dockTown || good != gs.navy.Line.Good {
+		return
+	}
+	l := &gs.navy.Line
+	if l.Rewarded {
+		return
+	}
+	landed := min(units, l.Carried, reliefLot-l.Sold)
+	l.Sold += landed
+	l.Carried -= landed
+	if l.Sold != reliefLot {
+		return
+	}
+	l.Rewarded = true
+	flag := p.GetFlag()
+	before := gs.standing(flag).Score
+	gs.changeStanding(flag, 12)
+	gs.honour(flag)
+	msg := fmt.Sprintf("You relieved %s. Your %s standing rose by %d.", p.GetName(), flag, gs.standing(flag).Score-before)
+	if before == 100 {
+		msg = fmt.Sprintf("You relieved %s. Your %s standing is already at its highest.", p.GetName(), flag)
+	}
+	gs.record(logEntry{Event: logEvent(msg)})
+}

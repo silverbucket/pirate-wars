@@ -228,6 +228,8 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		drawTextCentered(dst, truncateText(l.name, sidePanelRect.Min.X-chart.Max.X-8, gfx.FaceMedium()), cx, 594, gfx.FaceMedium(), colorBrassBright)
 		drawTextCentered(dst, tileBearing(gs.player.GetPos(), l.pos), cx, 618, gfx.FaceSmall(), colorText)
 		drawTextCentered(dst, "L plots a course", cx, 642, gfx.FaceSmall(), colorText)
+	} else if gs.lineClose() {
+		gs.drawLineKey(dst, cx)
 	}
 	if gs.chartCursor != nil {
 		at := *gs.chartCursor

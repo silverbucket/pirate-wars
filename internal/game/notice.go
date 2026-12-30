@@ -110,7 +110,7 @@ func (gs *GameState) arrivalDockPort() string {
 	if gs.fighting() || ViewType != world.ViewTypeMainMap || gs.paused || gs.player == nil || gs.player.GetSail() == sailing.SailFurled {
 		return ""
 	}
-	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() && !gs.portClosed(port) {
+	if port := gs.markedPort(); port != nil && port == gs.adjacentDockTown() && !gs.portClosed(port) && !gs.underInspection(port) {
 		return port.GetName()
 	}
 	return ""
@@ -148,6 +148,10 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		box := defencePanel()
 		gs.defenceReport().draw(screen, box)
 		gs.drawMenuButton(screen, button{rect: gateContinue(box), label: "Resume sailing (Space)", enabled: true, style: btnPrimary})
+		return
+	}
+	if gs.linePanelVisible() {
+		gs.drawLinePanel(screen)
 		return
 	}
 	msg := gs.activeNotice()
@@ -339,6 +343,9 @@ func (gs *GameState) bannerAuxTargets() []auxHitTarget {
 				out = append(out, auxHitTarget{rect: noticeRect(msg), action: gs.offerPetition})
 			}
 		}
+	}
+	if gs.linePanelVisible() {
+		return append(out, gs.lineTargets()...)
 	}
 	if gs.siegeDispatch() {
 		return append(out, auxHitTarget{rect: defencePanel(), action: gs.togglePause})

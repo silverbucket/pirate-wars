@@ -506,6 +506,7 @@ func (gs *GameState) fleetTick() {
 		return
 	}
 	gross := sloopSale(dest.Market(), gs.economyCfg, f.Good, f.Units)
+	gs.landImports(f.Destination, f.Units)
 	paid := gs.creditSale(gross)
 	f.Proceeds = paid
 	gs.company.Away.XP++

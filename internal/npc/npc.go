@@ -53,6 +53,8 @@ type Npc struct {
 // including ships leaving empty.
 type PortCall struct {
 	Ship, Port string
+	Unloaded   int
+	Good       economy.Good
 }
 
 type Npcs struct {
@@ -269,6 +271,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 			preferred, limit := freightTerms(econCfg, ns.rng)
 			if port := towns.GetByID(targetTown.GetID()); port != nil {
 				npc.tellNews(news, port.GetID())
+				unloaded, good := npc.traderAmount, npc.traderGood
 				next := ns.roam(npc, port, towns, news[port.GetID()], econCfg, preferred, limit, world.IsPassableByBoat)
 				if next != nil {
 					npc.agenda = Agenda{tradeRoute: []town.Town{*next, *port}}
@@ -276,7 +279,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 					npc.agenda.tradeTarget ^= 1
 				}
 				npc.hearNews(news, port, tick)
-				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID()})
+				ns.calls = append(ns.calls, PortCall{Ship: npc.GetID(), Port: port.GetID(), Unloaded: unloaded, Good: good})
 			}
 			targetTown = &npc.agenda.tradeRoute[npc.agenda.tradeTarget]
 			ns.logger.Infof("[%v] trader bound for %v", npc.GetID(), targetTown.GetID())
@@ -293,7 +296,7 @@ func (ns *Npcs) ResolveMovements(cfg sailing.Config, econCfg economy.Config, win
 		case Close, Flee:
 			target, ok = battle.next(npc, sailingCfg, wind, occupancy, world.IsPassableByBoat)
 		default:
-			target, ok = ns.traderStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
+			target, ok = ns.PortStep(npcpos, targetTown, occupancy, world.IsPassableByBoat)
 		}
 		if !ok && npc.intent.Goal == Deliver {
 			npc.waiting = true
@@ -405,10 +408,10 @@ func downhill(start common.Coordinates, port *town.Town, water func(common.Coord
 	return next, best
 }
 
-// Follow the port's shared cost field offshore. If traffic blocks the
+// PortStep follows the port's shared cost field offshore. If traffic blocks the
 // preferred step, look past the queue for a way back onto the route.
 // Near port search for any free berth, even across a cost ridge.
-func (ns *Npcs) traderStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
+func (ns *Npcs) PortStep(start common.Coordinates, port *town.Town, occupied sailing.Occupancy, water func(common.Coordinates) bool) (common.Coordinates, bool) {
 	cost := port.HeatMap.GetCost(start)
 	next, best := downhill(start, port, water)
 	if best < cost && ns.channelBlocked(next, port, occupied, water) {

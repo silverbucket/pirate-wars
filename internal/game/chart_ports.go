@@ -44,6 +44,14 @@ func (gs *GameState) drawPortRims(dst *ebiten.Image, chart image.Rectangle) {
 		c, r := ports[i].GetPos(), gs.warshipReach(&ports[i])
 		closed := gs.portClosed(&ports[i])
 		mid := gs.chartPoint(chart, c)
+		if gs.linePort() == &ports[i] && gs.survey.charted(c) {
+			ink := colorGood
+			if gs.onStation(&ports[i]) {
+				ink = colorDanger
+			}
+			r := float32((lineRadius + .5) * tile)
+			vector.StrokeRect(dst, float32(mid.X)-r, float32(mid.Y)-r, 2*r, 2*r, 2, ink, true)
+		}
 		n := int(2 * math.Pi * r * tile / 4.5) // One dot or tooth every 4.5 pixels.
 		spot := func(turn, r float64) (x, y float32) {
 			sin, cos := math.Sincos(2 * math.Pi * turn / float64(n))
@@ -196,6 +204,8 @@ func (gs *GameState) portWaters(p *town.Town) string {
 		return "Closed to you. They won’t send another warship after you."
 	case gs.portClosed(p):
 		return "Closed to you. Stay outside the red edge or a warship chases you."
+	case p == gs.linePort():
+		return gs.lineWarning(p)
 	case rivalFlag(flag) == "":
 		return "No warship comes from this port if pirates attack you."
 	case gs.portProtects(p, gs.player.GetID()):
@@ -224,7 +234,7 @@ func (gs *GameState) drawWaters(dst *ebiten.Image, cx int) {
 	drawTextCentered(dst, zoneNames[zone], cx, 36, gfx.FaceHeading(), colorText)
 	drawTextCentered(dst, gs.watersNote(at), cx, 60, gfx.FaceMedium(), colorText)
 	// Warships have no pirates to chase near a sheltered port.
-	if port != nil && (gs.portClosed(port) || !gs.sheltered(at)) {
+	if port != nil && (gs.portClosed(port) || port == gs.linePort() || !gs.sheltered(at)) {
 		for i, line := range wrapTextPixels(gs.portWaters(port), 172, gfx.FaceMedium()) {
 			drawTextCentered(dst, line, cx, 84+i*18, gfx.FaceMedium(), colorText)
 		}

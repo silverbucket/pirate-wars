@@ -204,7 +204,14 @@ func (gs *GameState) drawPortList(dst *ebiten.Image, chart image.Rectangle) {
 		if gs.portClosed(port) {
 			ink = colorDanger
 		}
-		drawTextCentered(dst, gs.portStatus(port), cx, r.Min.Y+44, gfx.FaceSmall(), ink)
+		status := gs.portStatus(port)
+		if port == gs.linePort() && !gs.portClosed(port) {
+			status, ink = "Channel open", colorGood
+			if gs.onStation(port) {
+				status, ink = gs.navy.Line.Good.Label()+" blockade", colorDanger
+			}
+		}
+		drawTextCentered(dst, status, cx, r.Min.Y+44, gfx.FaceSmall(), ink)
 	}
 	action, effect := "Click a port or", "press P to cycle."
 	if len(gs.course.Points) > 0 {

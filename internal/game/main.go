@@ -177,6 +177,8 @@ type GameState struct {
 	patents        [5]patent
 	bounty         bounty
 	navy           *navalPatrol
+	imports        map[string]int
+	lineReport     lineEvent
 	cutter         *patrolShip
 	heldNotice     string // Why the game paused itself. Stays up until you resume.
 
@@ -528,6 +530,10 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	}
 	motion.ShiftAge = gs.shiftAge()
 	motion.Helm = gs.helmMotion()
+	if n := gs.navy; n != nil && n.Line.Runner != "" && n.Line.Month == gs.month() && ViewType == world.ViewTypeMainMap {
+		port := gs.towns.GetByID(n.Line.Port).GetPos()
+		motion.Watch = &port
+	}
 	if gs.wind.Strength > 0 {
 		motion.Breeze = min(1, float64(gs.wind.Strength)/3)
 		motion.WindX, motion.WindY = facingVector(gs.wind.Facing)
@@ -537,6 +543,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		focus = ship
 	}
 	gs.world.Draw(viewport, gs.ownAvatar(), gs.visibleNPCs(), focus, motion)
+	gs.drawLine(viewport)
 	gs.drawLighthouses(viewport)
 	gs.drawWreckSites(viewport)
 	gs.drawChests(viewport, image.Rectangle{})
@@ -557,11 +564,17 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 		gs.drawViewportPortLabels(screen, harbourPort)
 		gs.drawCutterSight(viewport)
 		gs.drawNavySight(viewport)
-		gs.eachPirate(func(*pirateState) { gs.drawPirateSight(viewport) })
+		var pirateBoards []image.Rectangle
+		gs.eachPirate(func(*pirateState) {
+			if r := gs.drawPirateSight(viewport); !r.Empty() {
+				pirateBoards = append(pirateBoards, r)
+			}
+		})
 		if ViewType == world.ViewTypeMainMap {
 			gs.drawBearing(viewport)
 			gs.drawShipsChip(screen)
 			gs.drawSightings(viewport)
+			gs.drawLineShips(viewport, pirateBoards)
 		}
 	}
 

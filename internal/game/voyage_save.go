@@ -30,6 +30,7 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	Imports       map[string]int `json:",omitempty"`
 	Diplomacy     diplomacy
 	Pilots        pilotRecord `json:",omitzero"`
 	Blockade      blockade    `json:",omitzero"`
@@ -146,7 +147,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Blockade:  gs.blockade,
 		Pilots:    gs.pilots,
 		Offices:   gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
-		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(),
+		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(), Imports: maps.Clone(gs.imports),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
 		Version: gs.world.Sea().Chart, Seed: gs.seed, ChartSeed: gs.chartSeed, StartingBerth: gs.startingBerth, Purse: gs.purse,
@@ -477,6 +478,12 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 			return nil, errInvalidVoyage
 		}
 	}
+	for id, count := range s.Imports {
+		if gs.towns.GetByID(id) == nil || count <= 0 {
+			return nil, errInvalidVoyage
+		}
+	}
+	gs.imports = maps.Clone(s.Imports)
 	if !gs.restoreNavy(s.Navy) {
 		return nil, errInvalidVoyage
 	}

@@ -22,6 +22,7 @@ type navalPatrol struct {
 	flag, Station, Escort string
 	Drove                 string // The pirate this patrol last turned away.
 	Until                 int
+	Line                  lineOrders
 }
 
 func newNavalPatrol(port *town.Town, at common.Coordinates) *navalPatrol {
@@ -31,7 +32,7 @@ func newNavalPatrol(port *town.Town, at common.Coordinates) *navalPatrol {
 }
 
 func (gs *GameState) navyProtects(flag, id string) bool {
-	if n := gs.navy; n != nil && n.flag == flag {
+	if n := gs.navy; n != nil && n.Line.Port == "" && n.flag == flag {
 		return gs.portProtects(gs.towns.GetByID(n.Station), id)
 	}
 	return false
@@ -106,6 +107,10 @@ func (gs *GameState) sendGuard(id string, at, hook common.Coordinates) {
 }
 
 func (gs *GameState) navyTick() {
+	if gs.navy != nil && gs.navy.Line.Port != "" {
+		gs.lineTick()
+		return
+	}
 	gs.facePirate()
 	defer gs.facePirate()
 	// Answer the attack nearest the station, or the first one a port can see.
