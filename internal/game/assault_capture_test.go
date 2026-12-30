@@ -57,6 +57,9 @@ func shoreShots(dir string) []shotSpec {
 			}
 			sailDays(gs, 3)
 		}},
+		{name: "shore-neutral", setup: run(lastLanding, nil)},
+		{name: "shore-late", setup: func(gs *GameState) { run(firstLanding-6, map[int]string{0: "N"})(gs); press(gs, "E") }},
+		{name: "shore-defence", setup: run(firstLanding, map[int]string{31: "Q", 40: "Q"})},
 		{name: "shore-breach", setup: run(65, nil)},
 		{name: "shore-escape", setup: run(56, map[int]string{31: "Q", 40: "Q"})},
 		{name: "shore-intercept", setup: run(89, map[int]string{firstLanding: "east"})},

@@ -1,16 +1,17 @@
 # Coral Gate siege council
 
-**Round 3 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Round 4 is ready for review.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
 | [1](#round-1) | 7.5 | 6.5 | Revise the tactics and the payoff. |
 | [2](#round-2) | 8 | 7.5 | Make both landings count. |
-| [3](#round-3) | Pending | Pending | Check both awards, the move east and arms sales. |
+| [3](#round-3) | 8.5 | 8 | Show who came ashore and when a reward is possible. |
+| [4](#round-4) | Pending | Pending | Compare a late shot, a rescue and a protected landing. |
 
 ## Round 1
 
-The prototype on `0dfb94a` staged two English landings six days and at least fourteen days into the voyage. The wall, smoke and incoming boats made the attack visible. The captain could win without leaving the anchorage.
+The first prototype staged two English landings six days and at least fourteen days into the voyage. The wall, smoke and incoming boats made the attack visible. The captain could win without leaving the anchorage.
 
 **Astra · 7.5/10.** Waiting for a breach and firing twice still saved the town. Move the second approach, make English credit depend on a decisive contribution, show the cost before firing, and keep the flag visible. Test the attack against a stocked battery.
 
@@ -90,6 +91,12 @@ One early shot earns no English credit. Silence both guns during the final wave 
 
 ## Round 3
 
+**Astra · 8.5/10.** The captain now has to move and the political costs work. The English still land unopposed when the player stands aside. Let the relief shipment pay for a French volley that destroys one boat unless the captain silences the guns. Warn the captain when there is too little time for credit. Explain why filling the magazine buys four days.
+
+**Opus · 8/10.** A single late shot can cost six standing while earning none of the advertised three. Put the condition beside the order. The first boats disappear as soon as the next wave starts, and the final dispatch leaves an empty shore. Keep the boats or wrecks visible. Explain the three-crate threshold even after a partial sale. Consider a higher second supply requirement in later balance tests.
+
+**Replay evidence.** The 17 captures below show the west and east approaches, confirmed arms sales and the difference between one and two successful landings. The full suite passed with 969 top-level passes and eight skips.
+
 **What changed.** The captain can earn three standing for each landing. First-wave credit survives a later defeat. The second battery lies east of the pier, beyond the range of the western berth. The first sale of ammunition requires the same political commitment as firing on the English.
 
 ### The west wall
@@ -137,3 +144,66 @@ The quartermaster names the buyer and shows the loss of English standing before 
 ![Stopping both landings earned six French standing.](siege-council/3-both.webp)
 
 ![Silencing both batteries earned six English standing.](siege-council/3-fall.webp)
+
+## Round 4
+
+**What changed.** The crew checks the time left, ammunition aboard, shots already fired and stores ashore before offering a reward. The merchant explains what a partial sale buys. Each pause shows the boats that landed, turned back or broke apart.
+
+### When one shot matters
+
+![Early enough to stop the landing, the order names the condition for credit.](siege-council/4-attack.webp)
+
+![With six ticks left and the fort empty, there is no time for two volleys.](siege-council/4-late.webp)
+
+![After a successful first defence and a delivery, one last hit can hold the fort.](siege-council/4-lookout.webp)
+
+### Three crates or two
+
+A short delivery buys a day per crate. With both boats afloat, three crates hold the wall, buy four days and earn up to three standing.
+
+![The captain can see the full threshold before selling.](siege-council/4-magazine.webp)
+
+![The political cost stays visible during confirmation.](siege-council/4-oath.webp)
+
+![After one sale the crew explains why two more crates matter.](siege-council/4-partial.webp)
+
+![The full magazine holds enough for the first defence.](siege-council/4-full.webp)
+
+### A pause on the west shore
+
+![Defending the wall leaves two wrecks beneath the west battery.](siege-council/4-defence.webp)
+
+![Shielding the English leaves two boats ashore as the next wave approaches.](siege-council/4-shift.webp)
+
+### Who made it ashore
+
+With no intervention, the relief ship’s two crates let the French sink one boat. The survivors take the town. Cover both landings and all four boats reach shore. The captain earns credit for protecting them.
+
+![French fire destroys one unprotected boat. The other reaches the wall.](siege-council/4-neutral.webp)
+
+![Both boats reach shore under cover from the captain.](siege-council/4-fall.webp)
+
+![A French rescue after the breach earns only the second award.](siege-council/4-win.webp)
+
+![A defence of both shores earns the full six.](siege-council/4-both.webp)
+
+<details>
+<summary>More views from the helm</summary>
+
+![The sloop starts beyond the battery’s range.](siege-council/4-opening.webp)
+
+![A confirmation shows the cost before firing.](siege-council/4-confirm.webp)
+
+![The captain hits the first boat.](siege-council/4-hit.webp)
+
+![The wall holds.](siege-council/4-escape.webp)
+
+![The wall falls.](siege-council/4-breach.webp)
+
+![The captain reaches the east shore.](siege-council/4-intercept.webp)
+
+![The English need cover against the last gun.](siege-council/4-english.webp)
+
+</details>
+
+**Balance to revisit.** The second defence still needs three crates with an intact wall. That leaves a single crate or one well-timed shot for the captain when the merchant arrives. Try five crates if supply runs consistently crowd out combat in human playtests.

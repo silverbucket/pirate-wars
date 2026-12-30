@@ -62,6 +62,9 @@ func (gs *GameState) drawAssault(dst *ebiten.Image, t float64) {
 		stoneBattery(dst, offset(westBatteryX, westBatteryY), p.GetFlag(), broken, 0)
 	}
 	stoneBattery(dst, fort, p.GetFlag(), !live && !gs.siege.held(), guns)
+	if now == firstLanding || now == gs.siege.Deadline {
+		gs.drawLanding(dst, now == firstLanding)
+	}
 	if !live {
 		return
 	}
@@ -194,6 +197,51 @@ func fieldBattery(dst *ebiten.Image, p image.Point) {
 	drawPortFlag(dst, dst.Bounds(), p.Add(image.Pt(4, -11)), "English")
 }
 
+// Leave the boats on the beach during the landing pause. The launch
+// nearest the guns is the first target of the battery or the captain.
+func (gs *GameState) drawLanding(dst *ebiten.Image, first bool) {
+	s := gs.siege
+	wave, held, at := 1, s.held(), gs.shorePoint(3.35, .25)
+	if first {
+		wave, held, at = 0, s.Assault.Repelled, gs.shorePoint(-2.95, .36)
+	}
+	lost := 0
+	if s.Assault.Side == "French" {
+		lost = s.Assault.Shots[wave]
+	}
+	if s.batteryVolley(wave) {
+		lost++
+	}
+	for i := range 2 {
+		pos := at.Add(image.Pt(50*i-25, 10*i))
+		if i < lost {
+			x, y := float32(pos.X), float32(pos.Y+16)
+			for k := range 5 {
+				u := x + float32(k*8-16)
+				v := y + float32((k*7)%17)
+				tilt := float32(3 - k%3*3)
+				vector.StrokeLine(dst, u-6, v+tilt, u+5, v-tilt, 5, colorBgDeep, true)
+				vector.StrokeLine(dst, u-6, v+tilt, u+5, v-tilt, 3, colorBrass, true)
+				vector.StrokeLine(dst, u-7, v+8, u+4, v+8, 1, colorText, true)
+			}
+		} else if held {
+			launch(dst, pos.Add(image.Pt(0, 30)), 0, 1-wave)
+		} else {
+			launch(dst, pos, 0, wave)
+		}
+	}
+	label := "Both boats landed"
+	switch {
+	case lost == 2:
+		label = "Both boats sunk"
+	case held:
+		label = "Landing repelled"
+	case lost == 1:
+		label = "One boat landed"
+	}
+	assaultLabel(dst, at.Add(image.Pt(0, 62)), label, colorBrassBright)
+}
+
 func launch(dst *ebiten.Image, p image.Point, t float64, wave int) {
 	sign := 1.
 	if wave == 1 {
@@ -313,10 +361,8 @@ func (gs *GameState) drawAssaultOrders(dst *ebiten.Image) {
 		ink := color.Color(colorGood)
 		if !enabled {
 			ink = colorTextMuted
-		} else if boats {
-			why = "Defend France · +3"
 		} else {
-			why = "Aid England · +3"
+			why = gs.shoreOrder(boats, due)
 		}
 		drawCard(dst, b, 5, colorBgDeep, ink)
 		drawKeycap(dst, key, b.Min.X+8, b.Min.Y+10, enabled)

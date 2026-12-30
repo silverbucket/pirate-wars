@@ -12,8 +12,8 @@ import (
 const assaultFile = "../../docs/plan/evidence/coral-campaign.sav"
 
 func TestShoreTrial(t *testing.T) {
-	keepView(t)
 	if os.Getenv("WRITE_SHORE_TRIAL") == "1" {
+		keepView(t)
 		gs := lastPowder(t)
 		gs.setPirates()
 		gs.player.SetPos(at(68, 22))
@@ -35,7 +35,7 @@ func TestShoreTrial(t *testing.T) {
 	}
 	gs := shoreTrial(t)
 	untilLanding(t, gs, lastLanding)
-	if gs.siege.Award != 0 || gs.markedPort().GetFlag() != "English" {
+	if gs.siege.Award != 0 || gs.markedPort().GetFlag() != "English" || !gs.siege.batteryVolley(1) || gs.markedPort().Market().Stock(economy.GoodPowder) != 0 {
 		t.Fatal(gs.siege, gs.siegeResult())
 	}
 }

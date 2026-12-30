@@ -142,8 +142,16 @@ func (gs *GameState) settleSiege() {
 	}
 	p := gs.towns.GetByID(s.Port)
 	s.Assessed = p.Market().Stock(economy.GoodPowder)
-	if s.Assault.Active && s.held() {
-		p.Market().SetStock(economy.GoodPowder, s.Assessed-s.Assault.needed(1), gs.economyCfg)
+	if s.Assault.Active {
+		spent := 0
+		if s.held() {
+			spent = s.Assault.needed(1)
+		} else if s.batteryVolley(1) {
+			spent = 2
+		}
+		if spent > 0 {
+			p.Market().SetStock(economy.GoodPowder, s.Assessed-spent, gs.economyCfg)
+		}
 	}
 	s.Escort = ""
 	if s.Assault.Active {

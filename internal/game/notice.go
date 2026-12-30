@@ -95,7 +95,7 @@ func (gs *GameState) activeNotice() string {
 				if gs.siege.Assault.Side == "English" && gs.assaultRange(false) > 3 {
 					return "The French guns are east of the pier. Sail around the pier to bring them into range."
 				}
-				if gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3 && gs.adjacentDockTown() == nil {
+				if gs.siege.Assault.Side != "English" && gs.assaultRange(true) > 3 && gs.player.GetPos().X <= gs.towns.GetByID(gs.siege.Port).GetPos().X {
 					return "Sail east of the pier to intercept the boats, or dock at Coral Gate to supply the French."
 				}
 			}
