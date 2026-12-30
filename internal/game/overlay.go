@@ -625,8 +625,7 @@ func (gs *GameState) drawOverlay(screen *ebiten.Image) {
 			defaultEnter := creator
 			if key != "←" && key != "→" && key != "↑" && key != "↓" && !strings.HasPrefix(key, "Esc") && !(defaultEnter && key == "Enter" && gs.menuFocus.Empty()) {
 				guide = true
-				recruiting := ViewType == world.ViewTypeDock && gs.dockPage == dockPageRecruit
-				if !focused && ViewType != world.ViewTypeCrew && !recruiting && (!b.hovered || key == "Enter") {
+				if !focused && ViewType != world.ViewTypeCrew && (!b.hovered || key == "Enter") {
 					b.label = name
 				}
 			}

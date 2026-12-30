@@ -66,7 +66,7 @@ func (gs *GameState) provisionQuote() provisionQuote {
 		return provisionQuote{}
 	}
 	if gs.company.holder(quartermaster) == nil {
-		return provisionQuote{issue: "Paused. Choose a Quartermaster (K)."}
+		return provisionQuote{issue: "Choose a Quartermaster in Crew to resume buying food."}
 	}
 	if u.Provision == provisionPassage {
 		if gs.markedPort() == nil || gs.markedPort() == gs.dockTown {
@@ -152,7 +152,7 @@ func (gs *GameState) provisionRow() overlayRow {
 		}
 	}
 	if gs.company.holder(quartermaster) == nil && u.Provision == 0 {
-		detail = "Needs a Quartermaster. Choose one in Crew (K)."
+		detail = "Choose a Quartermaster in Crew to buy food automatically."
 	}
 	targetAction := "Change target (Q)"
 	if gs.company.holder(quartermaster) == nil && u.Provision != 0 {

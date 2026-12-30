@@ -382,8 +382,16 @@ func (gs *GameState) drawMenuButton(dst *ebiten.Image, b button) {
 	fillRect(dst, r, bg)
 	strokeRect(dst, r, edge)
 	name, key, ok := splitButtonLabel(b.label)
-	if !ok {
-		drawTextCentered(dst, b.label, r.Min.X+r.Dx()/2, r.Min.Y+(r.Dy()-gfx.TextHeightFace(gfx.FaceMedium()))/2, gfx.FaceMedium(), fg)
+	// Keep the order legible at rest. Only the button under the pointer
+	// or keyboard focus needs to advertise its shortcut.
+	crewOrder := ViewType == world.ViewTypeShips || ViewType == world.ViewTypeCrew ||
+		ViewType == world.ViewTypeDock && (gs.dockPage == dockPageRecruit || gs.dockPage == dockPageStores)
+	if !ok || crewOrder && !b.hovered && r != gs.menuFocus && b.icon == 0 {
+		f := gfx.FaceMedium()
+		if ok && gfx.TextWidthFace(name, f)+12 > r.Dx() {
+			f = gfx.FaceButton()
+		}
+		drawTextCentered(dst, name, r.Min.X+r.Dx()/2, r.Min.Y+(r.Dy()-gfx.TextHeightFace(f))/2, f, fg)
 		return
 	}
 	f := gfx.FaceMedium()

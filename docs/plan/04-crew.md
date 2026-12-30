@@ -8,6 +8,7 @@ The short version:
 - **Officers are your people.** Up to five named posts replace today's eleven. Each officer has five levels, one choice per level, one want and one temper.
 - **You learn from everything you do**, including losing.
 - **Scenes come to you on deck.** They cost things gold can't buy back.
+- **Name the order on the button.** Let the captain click **Appoint Hailey** beside her ship or **Hire 2 · 8g** beside the offer. Keep every choice reachable by keyboard. Reserve dedicated shortcuts for frequent actions. Show a shortcut only when the player points at or focuses that order.
 
 ## 1. What this is for
 

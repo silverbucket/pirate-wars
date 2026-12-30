@@ -15,7 +15,9 @@ func careerCrewShots() []shotSpec {
 	}
 	steps := []shotSpec{
 		{name: "career-crew-board", setup: func(gs *GameState) { keys(gs, "K") }},
-		{name: "career-crew-sails", setup: func(gs *GameState) { keys(gs, "N") }},
+		{name: "career-crew-post", setup: func(gs *GameState) { keys(gs, "P") }},
+		{name: "career-crew-sails", setup: func(gs *GameState) { keys(gs, "Escape", "N") }},
+		{name: "career-crew-focus", setup: func(gs *GameState) { gs.refreshActionBar(); keys(gs, "Tab") }},
 		{name: "career-crew-guns", setup: func(gs *GameState) { keys(gs, "8") }},
 		{name: "career-crew-hire", setup: func(gs *GameState) { keys(gs, "7", "K", "Enter", "H") }},
 		{name: "career-crew-stores", setup: func(gs *GameState) { keys(gs, "A", "U") }},
@@ -27,6 +29,7 @@ func careerCrewShots() []shotSpec {
 			}
 			keys(gs, "Y")
 		}},
+		{name: "career-crew-hover", hover: "Appoint Hailey", setup: func(*GameState) {}},
 		{name: "career-crew-captain", setup: func(gs *GameState) { keys(gs, "O") }},
 		{name: "career-crew-roster", setup: func(gs *GameState) { keys(gs, "F"); readScene(gs) }},
 		{name: "career-crew-posts", setup: func(gs *GameState) { keys(gs, "Escape", "K") }},
@@ -65,7 +68,7 @@ func careerCrewShots() []shotSpec {
 	frames := make([]shotSpec, len(steps))
 	next := 0
 	for i, step := range steps {
-		frames[i] = shotSpec{name: step.name, setup: func(gs *GameState) {
+		frames[i] = shotSpec{name: step.name, hover: step.hover, setup: func(gs *GameState) {
 			for next <= i {
 				steps[next].setup(gs)
 				next++
