@@ -82,7 +82,8 @@ func (gs *GameState) coastingOffer() freightChoice {
 	lots := make([][][]coastalLot, len(near))
 	avoid := gs.course.Order == "Avoid"
 	for i, b := range near {
-		if !gs.quoted(b) || gs.portClosed(gs.towns.GetByID(b.id)) {
+		port := gs.towns.GetByID(b.id)
+		if !gs.quoted(b) || gs.portClosed(port) || !canBerth(gs.flagship.Hull, port) {
 			continue
 		}
 		lots[i] = gs.coastalLots(b)
@@ -155,7 +156,7 @@ func (r coastingRun) next() coastalLot {
 	return r.First
 }
 
-func (gs *GameState) validRun(r coastingRun) bool {
+func (gs *GameState) validCoastingRun(r coastingRun) bool {
 	if r == (coastingRun{}) {
 		return true
 	}
@@ -213,6 +214,8 @@ func (gs *GameState) coastalPassage(l coastalLot) bool {
 		gs.setNotice("Post a trained navigator before we sail.")
 	case gs.portClosed(p):
 		gs.setNotice(gs.portRefusal(p))
+	case !canBerth(gs.flagship.Hull, p):
+		gs.setNotice("We need a smaller ship to dock at " + p.GetName() + ".")
 	case len(gs.portRoute(l.Port, gs.course.Order == "Avoid")) == 0:
 		gs.setNotice("The way to " + p.GetName() + " is blocked. Try again when traffic clears.")
 	default:
@@ -261,8 +264,7 @@ func (gs *GameState) loadCoastwise(seen freightChoice, both bool) {
 		if l.Units == 0 {
 			continue
 		}
-		gs.merchantQty = l.Units
-		gs.buyGoodAtDock(l.Good)
+		gs.buyLot(l.Good, l.Units)
 	}
 	gs.coasting = seen.coastingRun
 	gs.sailWithCargo()
@@ -292,10 +294,7 @@ func (gs *GameState) landCargo(l coastalLot, seen int) {
 	if !gs.atTownPage(dockPageMenu) || l.Units <= 0 || l != r.next() || (l.Port != gs.dockTown.GetID() && r.Received == 0) || !gs.stillAboard() || gs.lotPayment(l) != seen {
 		return
 	}
-	qty := gs.merchantQty
-	gs.merchantQty = l.Units
-	gs.sellGoodAtDock(l.Good)
-	gs.merchantQty = qty
+	gs.sellLot(l.Good, l.Units)
 }
 
 // A sale through the ordinary market counts exactly like the quay order.

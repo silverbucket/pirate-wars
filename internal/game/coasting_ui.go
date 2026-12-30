@@ -89,7 +89,8 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 	}
 	s.loads = r
 	if l.Port != gs.dockTown.GetID() {
-		port := gs.towns.GetByID(l.Port).GetName()
+		dest := gs.towns.GetByID(l.Port)
+		port := dest.GetName()
 		s.title = "Bound for " + port
 		bid, age := l.Bid, "At last word"
 		for _, report := range gs.buyers {
@@ -106,7 +107,7 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		local := gs.lotPayment(l)
 		s.story = fmt.Sprintf("%s, %s offered %dg for our %s. We can take %dg here today.", age, port, expected, l.Good, local)
 		p := gs.estimatePassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
-		blocked := !p.Valid || gs.portClosed(gs.towns.GetByID(l.Port))
+		blocked := !p.Valid || gs.portClosed(dest) || !canBerth(gs.flagship.Hull, dest)
 		gain := expected - local - gs.crossingCost(p)
 		if blocked {
 			s.detail = "We can’t sail there now. Sell here or wait for a clear passage."

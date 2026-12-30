@@ -529,7 +529,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {
 		return nil, errInvalidVoyage
 	}
-	if !gs.validRun(s.Coasting) {
+	if !gs.validCoastingRun(s.Coasting) {
 		return nil, errInvalidVoyage
 	}
 	gs.coasting = s.Coasting
