@@ -1,11 +1,11 @@
 # Coral Gate siege council
 
-**Round 2 is ready for a vote.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
+**Round 2 finished below the target.** Both designers must independently give the same playable build at least 9/10. Each round below preserves the view from the helm. These frames come from scripted play through the game's renderer. The separate blockade encounter is outside this review.
 
 | Round | Astra | Opus | Decision |
 | --- | --- | --- | --- |
 | [1](#round-1) | 7.5 | 6.5 | Revise the tactics and the payoff. |
-| [2](#round-2) | Pending | Pending | Replay the new approaches and check both outcomes. |
+| [2](#round-2) | 8 | 7.5 | Make both landings count. |
 
 ## Round 1
 
@@ -40,6 +40,12 @@ Both dispatches hide the battery and the flag that tell you who controls the por
 ![English victory with the fort obscured.](siege-council/1-fall.webp)
 
 ## Round 2
+
+**Astra · 8/10.** From the west berth, the captain can silence both waves of French guns without moving. When the wall holds, the last boats enter range of that berth just three ticks before landing. At normal speed that gives the player 0.75 seconds. Move the second battery, give the lookout time to warn the player and count actual space in the magazine. Test the reload with the same gun order twice.
+
+**Opus · 7.5/10.** The second landing alone pays the full award on every route. The captain can wait for a breach, sell six crates and gain as much standing as a captain who fought through both attacks, without losing English favour. Recognise deeds in both waves, make the political cost of supplying the garrison clear, and describe how the English benefited even when they would have won unaided. Distinguish the interception route from the supply route. Show the incoming shipment and use neutral colours until the captain takes a side.
+
+**Verification.** Replayed the attack from one berth. The first shot alone no longer earns English credit. The award still pays six for silencing the last battery alone. The magazine checks actual stock for the sale but its spoken advice always says three. The full suite passed with 969 top-level tests and eight skips.
 
 **What changed.** The sloop starts southwest of the fort. Let the wall fall and the second wave heads for a more distant beach. The captain can intercept it by sailing northeast to the east end of the pier. A merchant can still make a difference. The first three crates hold the wall, and the relief ship brings two of the three needed for the next attack.
 
