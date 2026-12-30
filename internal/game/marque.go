@@ -59,6 +59,11 @@ func (gs *GameState) receiptFor(n *npc.Npc) *prizeReceipt {
 	return nil
 }
 
+func (gs *GameState) needsPowder(r *prizeReceipt) bool {
+	f := &gs.diplomacy.Channel
+	return r != nil && r.Issuer == "English" && !f.Mediated && f.acceptsEvidence(*r)
+}
+
 func (gs *GameState) confirmPrize(n *npc.Npc, tookPowder bool) {
 	if r := gs.receiptFor(n); r != nil && !r.Taken {
 		r.Taken = true

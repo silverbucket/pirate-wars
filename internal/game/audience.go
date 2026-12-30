@@ -78,10 +78,11 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 		if n := gs.commissionTarget(flag); n != nil {
 			target = n.GetName() + ", alongside you"
 		}
-		words := fmt.Sprintf("My seal is on letter #%d. Hail %s. One demand spends the letter, even if the captain refuses. Start a battle and you still risk infamy.", gs.papers.Serial, target)
 		if flag == "English" {
-			return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice), hail (H) and demand cargo (D). Take one crate of ammunition (C) as proof. Dock at an English port before talks for +10 standing.", letterIcon}
+			words := "Hail " + target + ". One demand spends my letter, even if refused. A fight risks infamy. Bring me powder before talks and our navy will guard you during the truce."
+			return audienceSpeech{"Your orders at sea", words, "At sea, hail (H) and demand cargo (D). Take ammunition (C) as proof. Any lawful prize earns +10 standing at an English port, even after talks.", letterIcon}
 		}
+		words := fmt.Sprintf("My seal is on letter #%d. Hail %s. One demand spends the letter, even if the captain refuses. Start a battle and you still risk infamy.", gs.papers.Serial, target)
 		return audienceSpeech{"Your orders at sea", words, "Leave town (Esc twice). Sail alongside, hail (H) and demand cargo (D). If they yield, take cargo (C). Dock under the " + flag + " flag to file proof for +10 standing.", letterIcon}
 	}
 	if gs.bounty.Ship != "" && !gs.bounty.Won && gs.bounty.Port == gs.dockTown.GetID() {

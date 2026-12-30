@@ -122,6 +122,7 @@ func (gs *GameState) takePrize(share bool) {
 }
 
 func (gs *GameState) finishClaim(ship *npc.Npc, tookPowder bool) {
+	leftPowder := !gs.inScene() && !tookPowder && gs.needsPowder(gs.receiptFor(ship))
 	gs.confirmPrize(ship, tookPowder)
 	gs.rememberSeizure(ship)
 	if !gs.inScene() {
@@ -129,7 +130,10 @@ func (gs *GameState) finishClaim(ship *npc.Npc, tookPowder bool) {
 	}
 	if gs.bountyTarget(ship.GetID()) {
 		gs.bounty.Won = true
-		gs.setNotice(fmt.Sprintf("Bounty earned · Dock at %s for %dg", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+		gs.setNotice(fmt.Sprintf("Dock at %s for your %dg bounty.", gs.towns.GetByID(gs.bounty.Port).GetName(), bountyPay))
+	}
+	if leftPowder {
+		gs.setNotice("Your letter is spent. " + ship.GetName() + " kept the powder. " + gs.activeNotice())
 	}
 }
 

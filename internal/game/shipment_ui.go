@@ -319,12 +319,14 @@ func (gs *GameState) drawTransfer(dst *ebiten.Image, p scenePage) {
 		drawTextFace(dst, msg, 120, 694, gfx.FaceHeading(), colorText)
 		if r := gs.receiptFor(n); r == nil {
 			drawTextFace(dst, stolenWarning, 120, 721, gfx.FaceMedium(), colorWarn)
-		} else if f := gs.diplomacy.Channel; r.Issuer == "English" && f.acceptsEvidence(*r) {
-			hint := "Take a crate of ammunition. England needs the powder as proof."
+		} else if gs.needsPowder(r) {
+			hint := "Leave the powder and Pym can’t promise you naval protection."
+			ink := colorWarn
 			if s.TakeHull || s.totalOrder().Goods[economy.GoodPowder] > 0 {
-				hint = "Dock at an English port before " + monthStart(f.Next).Full() + " to show them the powder."
+				hint = "Dock under English colours before " + monthStart(gs.diplomacy.Channel.Next).Full() + " to win naval protection."
+				ink = colorGood
 			}
-			drawTextFace(dst, hint, 120, 721, gfx.FaceMedium(), menuGold)
+			drawTextFace(dst, hint, 120, 721, gfx.FaceHeading(), ink)
 		}
 	} else if _, _, spare := spareMove(left, right); spare == 0 {
 		msg := "Confirm to move crew and cargo."

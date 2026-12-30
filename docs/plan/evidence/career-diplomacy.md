@@ -82,21 +82,26 @@ Restart the trial and take the list again. Leave the office and the quay with **
 
 ## Powder among the cloth
 
-**Playable, 30 December 2026.** Ada Reed has six crates of cloth and two of ammunition. Pym suspects the French are hiding gunpowder on relief ships. The governors meet tomorrow. Will you take the cloth or give him evidence for his inspections?
+[See the council votes and compare the screenshots.](powder-council.md)
+
+**Playable, 30 December 2026.** Ada Reed has six crates of cloth and two of ammunition. Pym suspects the French are hiding gunpowder on relief ships. The governors meet tomorrow. Reed will surrender up to four crates. Will you include the powder and give Pym grounds to search French ships?
 
 Run `go run . -trial docs/plan/evidence/cf-3-mixed.sav` with the [mixed shipment](cf-3-mixed.sav). Stay paused. Dock with **Enter**, click the Port Office and sign the English letter. Leave with **Esc** twice. Hail Reed with **H**, demand cargo with **D** and choose your share with **C**.
 
-* Click the right arrow beside **Cloth**. Reed will keep seven crates. The crew points out that the powder is in the ammunition. Confirm to take the cloth alone.
-* Restart the trial. This time take one crate of **Ammunition** instead. The order changes to show the deadline. You can also use **Up** or **Down** to select cargo and **Right** or **Left** to change the amount. **Enter** confirms.
-* Continue, dock again, then visit the Port Office. Both prizes raise English standing from +24 to +34. Only the powder convinces Pym. Leave town and press **Space** to let March begin. With powder, England wins inspections and its patrols will protect you during the truce. With cloth alone, the war continues for at least six more months.
+* Click the right arrow beside **Cloth**. Reed will keep seven crates. The crew warns that leaving the powder behind costs you Pym’s promise of naval protection. Confirm to take the cloth alone.
+* Restart the trial. This time take one crate of **Ammunition**. That is all Pym needs. You can take three crates of cloth as well. The order changes to show the deadline. You can also use **Up** or **Down** to select cargo and **Right** or **Left** to change the amount. **Enter** confirms.
+* Continue, dock again, then visit the Port Office. Any lawful prize raises English standing from +24 to +34, even if you return late. Only the powder convinces Pym. Leave town and press **Space** to let March begin. With powder, England wins inspections and its patrols will protect you during the truce. With cloth alone, the war continues for at least six more months.
+* Try the crew’s offer on a fresh run. After Reed yields, **Share** gives the crew one crate of cloth and keeps three for you. This settles the entire claim. Reed keeps both crates of ammunition.
 
-![The crew asks for ammunition while the captain selects cloth](cf-3-mixed-cloth.webp)
+![The crew explains why sharing cloth will leave Pym without proof](cf-3-mixed-share.webp)
+
+![The crew warns what leaving the powder behind costs the captain](cf-3-mixed-cloth.webp)
 
 ![The filing deadline appears when the captain switches to ammunition](cf-3-mixed-powder.webp)
 
 ![The crew reports that Reed still has the powder](cf-3-mixed-return.webp)
 
-I played the desktop trial with the playthrough driver. On my first run Pym called it powder but the cargo row said ammunition. I changed the orders to use both names. I replayed with the keyboard, then used the mouse to put the cloth back, take ammunition and confirm. The deadline appeared before I committed. On returning with powder I saw Pym promise protection. On the cloth run the crew told me why he still needed evidence. There is no extra confirmation or dialogue shortcut.
+I played the desktop trial with the playthrough driver. On my first run Pym called it powder but the cargo row said ammunition. I changed the orders to use both names. I replayed with the keyboard, then used the mouse to put the cloth back, take ammunition and confirm. Pym explained the difference between standing and protection. One crate of ammunition was enough to change the warning to a deadline before I committed. On returning with powder I saw Pym promise protection. On the cloth run the crew told me why he still needed evidence. There is no extra confirmation or dialogue shortcut.
 
 Before the fix, the same voyage gave England credit for cloth when powder was listed first and missed powder when cloth was listed first. The letter now records the war at surrender. The confirmed fleet order determines what counts. A sloop or crew share takes only the first lot. Taking a whole ship includes what stays aboard. Unstamped receipts in older saves still pay standing without creating evidence for a later war. No save format change.
 
