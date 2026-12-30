@@ -111,15 +111,17 @@ func TestCoastingVoyage(t *testing.T) {
 func TestCoastingByPointer(t *testing.T) {
 	for _, both := range []bool{false, true} {
 		gs := freightQuay(t)
-		b := touch(t, gs, "Compare loads")
-		gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
-		if !gs.compareLoads || gs.hold.Gold != 197 {
-			t.Fatal("double click bought cargo")
-		}
-		b = touch(t, gs, "Reconsider")
-		gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
-		if gs.dockTown == nil || gs.compareLoads {
-			t.Fatal("double click left port")
+		if both {
+			b := touch(t, gs, "Compare loads")
+			gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
+			if !gs.compareLoads || gs.hold.Gold != 197 {
+				t.Fatal("double click bought cargo")
+			}
+			b = touch(t, gs, "Reconsider")
+			gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
+			if gs.dockTown == nil || gs.compareLoads {
+				t.Fatal("double click left port")
+			}
 		}
 		press(gs, "R")
 		gs.order.age += quayGuard
@@ -131,7 +133,7 @@ func TestCoastingByPointer(t *testing.T) {
 		}
 		freightArrival(t, gs)
 		gs.order.age += quayGuard
-		b = touch(t, gs, "Sell for")
+		b := touch(t, gs, "Sell for")
 		if both {
 			gs.tap(b.rect.Min.X+10, b.rect.Min.Y+10)
 			if gs.dockTown == nil {
@@ -341,6 +343,9 @@ func TestCoastingNewCharts(t *testing.T) {
 			large++
 		}
 		t.Logf("Chart %d at %s: %d spaces, direct %dg in %dd, both %dg in %dd", seed, gs.dockTown.GetName(), hold.Used(), r.shortNet, r.short.Days, r.longNet, r.long.Days)
+	}
+	if large == 0 {
+		t.Fatal("none of the new brigs could use the extra room for two buyers")
 	}
 	t.Logf("On buying a brig, %d of 12 had two buyers, %d needed the extra room.", offers, large)
 }

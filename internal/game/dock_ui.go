@@ -230,7 +230,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
 	defer gs.recognizeAmbition(gs.careerProgress())
 	relief := gs.siege.Run.Ship != "" && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port && good == economy.GoodPowder
-	if gs.atCustoms() || relief {
+	if gs.atCustoms() || relief || freight > 0 {
 		gs.ownFirst(good, sell)
 	} else {
 		sell()

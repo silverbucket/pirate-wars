@@ -100,6 +100,7 @@ type voyageSave struct {
 	Cargo                    economy.Manifest
 	Stolen                   economy.Manifest `json:",omitzero"`
 	Coasting                 coastingRun      `json:",omitzero"`
+	FreightNotice            string           `json:",omitempty"`
 	Mark                     tavern.Rumor
 	Course                   shipCourse
 	WaitPort                 string `json:",omitempty"`
@@ -164,6 +165,9 @@ func (gs *GameState) snapshot() voyageSave {
 		Harbours: make(map[string]town.Harbour),
 		Coasting: gs.coasting, Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
+	}
+	if gs.dockTown == nil {
+		s.FreightNotice = gs.freightReceipt
 	}
 	if gs.validPortWait(gs.waitPort, gs.retryDue) {
 		s.WaitPort, s.RetryDue = gs.waitPort, gs.retryDue
@@ -529,12 +533,12 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if (gs.pursuit.ID != "" && gs.quarry() == nil) || gs.pursuit.Trend < -1 || gs.pursuit.Trend > 1 {
 		return nil, errInvalidVoyage
 	}
-	if !gs.validCoastingRun(s.Coasting) {
+	if !gs.validCoastingRun(s.Coasting) || len(s.FreightNotice) > 256 || s.FreightNotice != "" && s.Coasting.First.Units != 0 {
 		return nil, errInvalidVoyage
 	}
 	gs.coasting = s.Coasting
 	gs.markedLead = s.Mark
-	gs.checkCargoPlan()
+	gs.freightReceipt = s.FreightNotice
 	if !gs.restorePost(&s) {
 		return nil, errInvalidVoyage
 	}
@@ -577,6 +581,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.course = s.Course.clone()
 	gs.history = slices.Clone(s.History[max(0, len(s.History)-maxLogEntries):])
+	gs.checkCargoPlan()
 	if !gs.restoreBattle() {
 		return nil, errInvalidVoyage
 	}

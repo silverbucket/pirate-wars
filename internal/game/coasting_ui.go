@@ -100,14 +100,15 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		word := npc.Report{Tick: l.Seen}
 		age := gs.newsSpan(word)
 		stale := gs.newsAge(word) >= npc.StaleNews
+		rival := ""
 		for _, report := range gs.buyers {
 			if report.id == l.Port && report.incoming[l.Good].amount > 0 {
-				age = "A rival is bound there too. " + age
+				rival = " A rival is heading there too."
 			}
 		}
 		expected, _ := gs.debt.split(l.Bid)
 		local := gs.lotPayment(l)
-		s.story = fmt.Sprintf("%s, %s offered %dg for our %s. We can take %dg here today.", age, port, expected, l.Good, local)
+		s.story = fmt.Sprintf("%s, %s offered %dg for our %s. We can take %dg here today.", age, port, expected, l.Good, local) + rival
 		p := gs.estimatePassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
 		blocked := !p.Valid || gs.portClosed(dest) || !canBerth(gs.flagship.Hull, dest)
 		gain := expected - local - gs.crossingCost(p)
@@ -133,26 +134,41 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 				gs.sailWithCargo()
 			}
 		}}}
-		if r.Received > 0 && !gs.losesBuyer(l.Good, l.Units) {
-			s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() { gs.landCargo(l, local) }})
-			switch {
-			case stale || blocked || gain < 0 || gs.mealsLeft() < p.Meals:
-				s.orders[1].style = btnSuccess
-			case 5*gain <= local:
-				s.orders[0].style = btnGhost
-				if gain > 0 {
-					s.title = fmt.Sprintf("Is %dg worth another %s?", gain, economy.CountDays(p.Days))
-					s.detail = fmt.Sprintf("Allow %dg for wages and %dg for food. A small drop in price could wipe out our gain.", p.Wages, gs.crossingCost(p)-p.Wages)
-				}
-			default:
-				next := gs.afterLocalSale(l)
-				if next.shortNet*p.Days > gain*next.short.Days {
-					s.orders[1].style = btnSuccess
-					s.story += fmt.Sprintf(" Selling here to carry %s looks better per day.", next.direct.Good)
-				} else {
-					s.story += " No other cargo here looks better per day."
-				}
+		if r.Received == 0 {
+			return
+		}
+		s.orders = append(s.orders, overlayAction{label: fmt.Sprintf("Sell here · %dg (C)", local), do: func() { gs.landCargo(l, local) }})
+		if gs.losesBuyer(l.Good, l.Units) {
+			s.orders[0].style = btnGhost
+			s.story += " " + gs.tavernWarning(l.Good) + " Check the risk (T)."
+			return
+		}
+		if stale || blocked || gain < 0 || gs.mealsLeft() < p.Meals {
+			s.orders[1].style = btnSuccess
+			return
+		}
+		// Even a small gain can cost us a much better run from this quay.
+		next := gs.afterLocalSale(l)
+		here, onward := next.shortNet*p.Days, gain*next.short.Days
+		switch {
+		case 5*here > 6*onward:
+			s.orders[1].style = btnSuccess
+			s.title = fmt.Sprintf("%s could earn %dg in %s", next.direct.Good.Label(), next.shortNet, economy.CountDays(next.short.Days))
+			s.story += fmt.Sprintf(" Sell here and we can buy %s for %dg at the market (M) and sail to %s.", counted(next.direct.Units, tradeUnit(next.direct.Good)), next.direct.Cost, gs.towns.GetByID(next.direct.Port).GetName())
+			s.detail = fmt.Sprintf("Sailing on to %s takes about %s. After %dg in wages and %dg for food, we’d gain %dg.", port, economy.CountDays(p.Days), p.Wages, gs.crossingCost(p)-p.Wages, gain)
+		case 5*gain <= local || next.direct.Units > 0 && 5*onward <= 6*here:
+			s.orders[0].style = btnGhost
+			if gain > 0 {
+				s.title = fmt.Sprintf("Is %dg worth another %s?", gain, economy.CountDays(p.Days))
+				s.detail = fmt.Sprintf("Allow %dg for wages and %dg for food. A small drop in price could wipe out our gain.", p.Wages, gs.crossingCost(p)-p.Wages)
 			}
+			if next.direct.Units > 0 {
+				s.story += fmt.Sprintf(" Carrying %s could earn %dg in %s.", next.direct.Good, next.shortNet, economy.CountDays(next.short.Days))
+			} else {
+				s.story += " We see no better cargo here."
+			}
+		default:
+			s.story += " No other cargo here looks better per day."
 		}
 		return
 	}
@@ -169,10 +185,14 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 		s.detail = "That’s what we keep after the harbour takes its share for our rescue."
 	}
 	if gs.losesBuyer(l.Good, l.Units) {
-		tavern, _ := gs.debt.split(gs.lotValue(*gs.dockTown.Market(), l.Good) + contrabandPremium)
-		s.detail = fmt.Sprintf("Selling here ends the tavern’s %dg offer for %s. Check the risk at the tavern (T).", tavern, counted(contrabandLot, tradeUnit(l.Good)))
+		s.detail = gs.tavernWarning(l.Good) + " Check the risk at the tavern (T)."
 	}
 	s.orders = []overlayAction{{label: fmt.Sprintf("Sell for %dg (R)", paid), do: func() { gs.landCargo(l, paid) }}}
+}
+
+func (gs *GameState) tavernWarning(g economy.Good) string {
+	tavern, _ := gs.debt.split(gs.lotValue(*gs.dockTown.Market(), g) + contrabandPremium)
+	return fmt.Sprintf("Selling here ends the tavern’s %dg offer for %s.", tavern, counted(contrabandLot, tradeUnit(g)))
 }
 
 // Keep the two lots in sight as they leave the hold. The bids in the story

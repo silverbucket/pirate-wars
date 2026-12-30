@@ -177,12 +177,13 @@ func (gs *GameState) validCoastingRun(r coastingRun) bool {
 
 // Losses, sales and transfers can interrupt a run. Never offer to sell a
 // replacement stolen lot, or silently change the quantity on the order.
+func (gs *GameState) aboard(l coastalLot) bool {
+	return gs.hold.Cargo.Amount(l.Good)-gs.hold.Cargo.Stolen(l.Good) >= l.Units
+}
+
 func (gs *GameState) stillAboard() bool {
-	aboard := func(l coastalLot) bool {
-		return l.Units == 0 || (gs.hold.Cargo.Amount(l.Good) >= l.Units && gs.hold.Cargo.Stolen(l.Good) == 0)
-	}
 	r := gs.coasting
-	return (r.Received > 0 || aboard(r.First)) && aboard(r.Last)
+	return (r.Received > 0 || gs.aboard(r.First)) && gs.aboard(r.Last)
 }
 
 func (gs *GameState) checkCargoPlan() bool {
@@ -192,8 +193,16 @@ func (gs *GameState) checkCargoPlan() bool {
 	if gs.markedLead == gs.coasting.next().mark() {
 		gs.markedLead = tavern.Rumor{}
 	}
+	short, other := gs.coasting.next(), gs.coasting.Last
+	if gs.aboard(short) {
+		short, other = other, short
+	}
+	gs.freightReceipt = fmt.Sprintf("We’re short of %s, so we’ve cancelled the run.", short.Good)
+	if gs.coasting.Received == 0 && other.Units > 0 && gs.aboard(other) {
+		gs.freightReceipt += " We still have " + other.cargo() + "."
+	}
 	gs.coasting = coastingRun{}
-	gs.freightReceipt = "We no longer have the cargo we planned to deliver. We’ve cancelled the run."
+	gs.record(logEntry{Event: logEvent(gs.freightReceipt)})
 	gs.checkMerchantPassage()
 	return true
 }
@@ -314,7 +323,7 @@ func (gs *GameState) landCargo(l coastalLot, seen int) {
 
 func (gs *GameState) deliversLot(g economy.Good, n int) bool {
 	l := gs.coasting.next()
-	return l.Units > 0 && g == l.Good && n >= l.Units && (gs.coasting.Received > 0 || l.Port == gs.dockTown.GetID())
+	return l.Units > 0 && g == l.Good && n >= l.Units && gs.aboard(l) && (gs.coasting.Received > 0 || l.Port == gs.dockTown.GetID())
 }
 
 func (gs *GameState) breaksDelivery(g economy.Good, n int) bool {
@@ -323,6 +332,9 @@ func (gs *GameState) breaksDelivery(g economy.Good, n int) bool {
 	}
 	r := gs.coasting
 	left := gs.hold.Cargo.Amount(g) - n
+	if gs.atCustoms() {
+		left -= gs.hold.Cargo.Stolen(g)
+	}
 	return r.Received == 0 && g == r.First.Good && left < r.First.Units || g == r.Last.Good && left < r.Last.Units
 }
 
