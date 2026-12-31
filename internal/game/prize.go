@@ -265,6 +265,10 @@ func (gs *GameState) alongside(p *prizeShip) bool {
 	return p.Order == withYou || p.Position == at || common.IsPositionAdjacent(p.Position, at)
 }
 
+func (gs *GameState) waitingForPrize(p *prizeShip) bool {
+	return p.Order == toPort && len(p.Route) > 0 && !gs.boatAway() && gs.adjacentDockTown() == gs.towns.GetByID(p.Port)
+}
+
 func (gs *GameState) alongsideReason(p *prizeShip) string {
 	switch {
 	case gs.alongside(p):
@@ -274,8 +278,13 @@ func (gs *GameState) alongsideReason(p *prizeShip) string {
 			return "She is on her way back."
 		}
 		return "She is trading at " + gs.towns.GetByID(p.Port).GetName() + "."
+	case p.Order != withYou && !canBerth(gs.flagship.Hull, gs.towns.GetByID(p.Port)):
+		return "We can’t reach the quay at " + gs.towns.GetByID(p.Port).GetName() + " in this ship."
 	case p.Order == berthed:
 		return "She lies at " + gs.towns.GetByID(p.Port).GetName() + ". Meet her there."
+	}
+	if gs.waitingForPrize(p) {
+		return "She’s still at sea. Wait until she docks to send anyone across."
 	}
 	return "She is sailing for " + gs.towns.GetByID(p.Port).GetName() + ". Meet her there."
 }
@@ -376,6 +385,8 @@ func (gs *GameState) sendToPort(p *prizeShip) {
 	}
 }
 
+const alreadyDispatched = "She is already sailing there."
+
 func (gs *GameState) prizeDispatchReason(p *prizeShip) string {
 	if reason := gs.followReason(p); reason != "" {
 		return reason
@@ -391,9 +402,22 @@ func (gs *GameState) prizeDispatchReason(p *prizeShip) string {
 	case port == gs.adjacentDockTown():
 		return "You are already there. Press P to leave her here."
 	case p.Order == toPort && p.Port == port.GetID():
-		return "She is already sailing there."
+		return alreadyDispatched
 	}
 	return ""
+}
+
+// Plan from the same patch of free water for the preview and the order.
+func (gs *GameState) dispatchPlan(p *prizeShip) prizeShip {
+	plan := *p
+	if p.Order == berthed {
+		// A moored ship's last position can be well back along the line.
+		plan.Position = gs.waterNear(gs.player.GetPos(), p.ID)
+	}
+	plan.Port = gs.markedPort().GetID()
+	plan.Route = gs.prizeRoute(p.Vessel.Hull, plan.Position, plan.Port)
+	plan.Order, plan.Progress, plan.Waited = toPort, 0, 0
+	return plan
 }
 
 // Keep the chart mark independent of the order. The captain can sail
@@ -402,18 +426,13 @@ func (gs *GameState) dispatchPrize(p *prizeShip) {
 	if gs.ships.said = gs.prizeDispatchReason(p); gs.ships.said != "" {
 		return
 	}
-	port, start := gs.markedPort(), p.Position
-	if p.Order == berthed {
-		// A moored ship's last position can be well back along the line.
-		start = gs.waterNear(gs.player.GetPos(), p.ID)
-	}
-	route := gs.prizeRoute(p.Vessel.Hull, start, port.GetID())
-	if route == nil {
-		gs.ships.said = "She cannot reach " + port.GetName() + " from here."
+	plan := gs.dispatchPlan(p)
+	if plan.Route == nil {
+		gs.ships.said = "She cannot reach " + gs.markedPort().GetName() + " from here."
 		return
 	}
-	p.Position, p.Order, p.Port, p.Route, p.Progress, p.Waited = start, toPort, port.GetID(), route, 0, 0
-	gs.record(logEntry{Event: logEvent("Sent " + p.Name + " to " + port.GetName()), Destination: p.Port})
+	*p = plan
+	gs.record(logEntry{Event: logEvent("Sent " + p.Name + " to " + gs.markedPort().GetName()), Destination: p.Port})
 }
 
 func (gs *GameState) followReason(p *prizeShip) string {
@@ -678,10 +697,23 @@ func (gs *GameState) prizeSailing(p *prizeShip) sailing.Config {
 	return cfg
 }
 
-// passageDays is about how long she needs. The wind will turn on the way, so
-// it reckons with all of them alike.
+// Like the flagship's passage estimate, hold today's wind steady. Carry
+// each step's surplus forward exactly as sailPrize does, without traffic.
 func (gs *GameState) passageDays(p *prizeShip) int {
-	return max(1, economy.Days(int(math.Ceil(gs.prizePassageTicks(p, p.Route)))))
+	cfg := gs.prizeSailing(p)
+	from, progress, ticks := p.Position, p.Progress, 0
+	for _, next := range p.Route {
+		heading, _ := common.FacingFromDelta(next.X-from.X, next.Y-from.Y)
+		speed := cfg.EffectiveSpeed(heading, gs.prizeSail(p, next), gs.wind)
+		if speed <= 0 {
+			return 0
+		}
+		n := max(1, int(math.Ceil((1-progress)/speed)))
+		progress += float64(n)*speed - 1
+		ticks += n
+		from = next
+	}
+	return max(1, economy.Days(ticks))
 }
 
 func (gs *GameState) prizePassageTicks(p *prizeShip, route []common.Coordinates) float64 {
@@ -811,7 +843,14 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 		msg += fmt.Sprintf(" The shipwright has finished the repairs. You owe the yard %dg.", cost)
 	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: p.Port})
-	gs.interrupt(Stop{Reason: stopArrival, Text: msg + " Meet her there."})
+	if gs.alongside(p) {
+		msg += " Press Y for your ships."
+	} else if !canBerth(gs.flagship.Hull, port) {
+		msg += " We can’t reach her quay in this ship."
+	} else {
+		msg += " Meet her there."
+	}
+	gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 }
 
 // passConsort trades places with a ship in your own line.

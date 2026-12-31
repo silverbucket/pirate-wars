@@ -177,15 +177,26 @@ func TestSendPrizeToChartMark(t *testing.T) {
 	gs, p := brigAtQuay(t)
 	dest, home := gs.markedPort(), gs.adjacentDockTown()
 	before, goods, hot := gs.hold.Gold, p.Cargo, p.Stolen
-	press(gs, "Y", "T")
+	press(gs, "Y")
+	quote := gs.ships.herPassage
+	fourHands := gs.dispatchPlan(p)
+	if !strings.Contains(quote, dest.GetName()) || p.Bill != 8 || gs.hold.Gold != before {
+		t.Fatalf("missing or binding quote before payment: %q", quote)
+	}
+	press(gs, "T")
 	if p.Order != berthed || p.Port != home.GetID() || gs.ships.said == "" {
 		t.Fatal("left without paying")
 	}
 	press(gs, "R", "Left", "Left", "Left", "Left", "T")
-	if p.Hands != 0 || p.Order != berthed || gs.ships.said == "" {
+	if p.Hands != 0 || p.Order != berthed || gs.ships.said == "" || gs.ships.herPassage != "" {
 		t.Fatal("sailed without a crew")
 	}
 	press(gs, "Right")
+	one := gs.ships.herPassage
+	oneHand := gs.dispatchPlan(p)
+	if one == "" || gs.passageDays(&oneHand) <= gs.passageDays(&fourHands) {
+		t.Fatalf("crew change left the estimate at %q", one)
+	}
 	for _, b := range gs.buttons {
 		if strings.HasPrefix(b.label, "Send to "+dest.GetName()) {
 			gs.tap(b.rect.Min.X+15, b.rect.Min.Y+12)
@@ -195,12 +206,16 @@ func TestSendPrizeToChartMark(t *testing.T) {
 	if p.Order != toPort || p.Port != dest.GetID() || len(p.Route) == 0 || gs.hold.Gold != before-8 || p.Hands != 1 {
 		t.Fatalf("missed order: %+v, %q", p, gs.ships.said)
 	}
-	t.Log(gs.shipsLine(p))
+	days := gs.passageDays(p)
+	if !strings.Contains(one, economy.CountDays(days)) || gs.ships.herPassage != "" {
+		t.Fatalf("order differs from forecast %q: %s", one, gs.shipsLine(p))
+	}
 	press(gs, "Enter")
 	gs.pinPort(home)
-	for i := 0; i < 20000 && p.Order == toPort; i++ {
+	ticks := 0
+	for ; ticks < 20000 && p.Order == toPort; ticks++ {
 		gs.prizeTick()
-		if i == 30 {
+		if ticks == 30 {
 			next, err := gs.snapshot().restore(gs.logger)
 			if err != nil || !reflect.DeepEqual(next.prizes, gs.prizes) {
 				t.Fatalf("passage changed on reload: %v", err)
@@ -210,6 +225,9 @@ func TestSendPrizeToChartMark(t *testing.T) {
 				t.Fatal("gave orders across the sea")
 			}
 		}
+	}
+	if economy.Days(ticks) != days {
+		t.Fatalf("in steady wind the crossing took %d ticks, quoted %d days", ticks, days)
 	}
 	if p.Order != berthed || p.Port != dest.GetID() || !gs.towns.GetByID(p.Port).Alongside(p.Position) || p.Cargo != goods || p.Stolen != hot || p.Bill != 0 || gs.hold.Gold != before-8 {
 		t.Fatalf("wrong landing: %+v", p)
