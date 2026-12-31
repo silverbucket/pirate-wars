@@ -32,7 +32,9 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 	}
 	f := gs.nearbyHolds()
 	targets, most := cargoFleet{f[0]}, 1
-	if gs.hasGuardEscort(nil) {
+	if m.letter.accepted && m.letter.guard < 2 {
+		most = m.letter.guard // This letter no longer pays for an escort.
+	} else if gs.hasGuardEscort(nil) {
 		most = 2
 	} else {
 		var escort *fleetHold
@@ -46,9 +48,6 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 		}
 	}
 	targets = slices.DeleteFunc(targets, func(h *fleetHold) bool { return h.fit >= h.watch })
-	if m.letter.accepted {
-		most = min(most, m.letter.guard)
-	}
 	plan.lost = (most - gs.mailGuard()) * guardFee(m.letter)
 	if len(targets) == 0 || plan.lost <= 0 {
 		return
