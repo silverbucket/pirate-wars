@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**31 December 2026 · [Meet Unicorn at Needle Rock](fleet-rendezvous.md) is playable.** Run `make play-fleet-rendezvous`. Press **Enter**, **Y**, then **E** to sail with the 8g letter or **U** to go without it. Both paid direct routes finished with 169g. The third letter via Heron Bay gave the fleet a 2g advantage. Gladwin waits until you meet.
+
 **31 December 2026 · [Two cargoes and a letter](fleet-payday.md) is playable.** Run `make play-fleet-payday`. Press **Y**, **J**, then **V** to compare cargoes. Press **J** to send one and **L** to take the other back. Sending indigo left 160g after payroll. Carrying it ourselves via Windward earned 163g but occupied the sloop nearly 56 days longer. Selling the brig first added 78g once. No save changes.
 
 **31 December 2026 · [Gladwin’s first sale](prize-sale.md) is playable.** Run `make play-fleet-season`. Press **Y**, **R**, **H**, **O**, then **J** to hear the bid. Press **J** again to send Unicorn, then **Enter**, **Space**, **8**. Gladwin sold the rum for 48g and sent 44g home. We gave up 4g and our navigator to leave the sloop free. The optional `Sale` field travels with the prize. Older saves have no pending trade.
@@ -128,8 +130,8 @@ GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-flee
 
 ## Next crossing
 
-Earn more than 3g net on a second sloop job and measure the cost of meeting Gladwin before adding repeat trade. Repeated capture income remains unmeasured.
-Repeat trading, losing cargo to pirates and prize food costs remain open.
+Compare one explicit return order after the sale with meeting Gladwin at the buyer. Price the extra time and supplies against the direct and Heron Bay runs before considering repeat trade.
+Repeated capture income, losing cargo to pirates and separate prize food costs remain open.
 The separate 12g trading sloop keeps its own orders.
 
 * **Hold** should keep the mixed-manifest previews and transfers on the same capacity rules for **G** and **H**, including partial stores and bullion. Keep the existing prize route and
