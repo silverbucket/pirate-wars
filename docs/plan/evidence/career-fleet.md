@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**31 December 2026 · [Bring Unicorn back to Red Bluff](prize-return.md) is playable.** Run `make play-fleet-payday`. Press **Y**, **J**, then **Q** to sell and return once or **J** to sell and wait. After Windward the fleet reunited at home nearly nine days sooner for 9g less. Both options use the common galley and payroll. Old orders without `Sale.ReturnTo` still wait at the buyer.
+
 **31 December 2026 · [Meet Unicorn at Needle Rock](fleet-rendezvous.md) is playable.** Run `make play-fleet-rendezvous`. Press **Enter**, **Y**, then **E** to sail with the 8g letter or **U** to go without it. Both paid direct routes finished with 169g. The third letter via Heron Bay gave the fleet a 2g advantage. Gladwin waits until you meet.
 
 **31 December 2026 · [Two cargoes and a letter](fleet-payday.md) is playable.** Run `make play-fleet-payday`. Press **Y**, **J**, then **V** to compare cargoes. Press **J** to send one and **L** to take the other back. Sending indigo left 160g after payroll. Carrying it ourselves via Windward earned 163g but occupied the sloop nearly 56 days longer. Selling the brig first added 78g once. No save changes.
@@ -130,7 +132,7 @@ GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-flee
 
 ## Next crossing
 
-Compare one explicit return order after the sale with meeting Gladwin at the buyer. Price the extra time and supplies against the direct and Heron Bay runs before considering repeat trade.
+Try a second job in the days saved by returning to Red Bluff. Compare the income and ending berth with the direct and Heron Bay runs before considering repeat trade.
 Repeated capture income, losing cargo to pirates and separate prize food costs remain open.
 The separate 12g trading sloop keeps its own orders.
 

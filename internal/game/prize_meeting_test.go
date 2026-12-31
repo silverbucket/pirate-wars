@@ -28,7 +28,7 @@ func TestMeetPrizeWithLetter(t *testing.T) {
 	}
 	press(gs, "Y")
 	clickWatch(t, gs, "Sail with the 8g letter")
-	if !gs.job.accepted || gs.job.destination != p.Port || gs.course.PortID != p.Port || !gs.course.Active || gs.paused || ViewType != world.ViewTypeMainMap || p.Sale != (prizeSale{economy.GoodIndigo, 2}) {
+	if !gs.job.accepted || gs.job.destination != p.Port || gs.course.PortID != p.Port || !gs.course.Active || gs.paused || ViewType != world.ViewTypeMainMap || p.Sale != (prizeSale{Good: economy.GoodIndigo, Units: 2}) {
 		t.Fatal("orders", gs.job, gs.course.PortID, p.Sale)
 	}
 	restored, err := gs.snapshot().restore(gs.logger)

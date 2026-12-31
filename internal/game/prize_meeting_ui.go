@@ -45,13 +45,13 @@ func (gs *GameState) meetingButtons(p *prizeShip) []button {
 // same scale on both axes and leave room for the port at the edges.
 func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMeeting) {
 	box := image.Rect(168, 84, 504, 420)
-	dest := gs.towns.GetByID(p.Port)
+	dest := gs.towns.GetByID(p.meetAt())
 	a, b := gs.player.GetPos(), dest.GetPos()
 	if p.Order == toPort {
 		b = p.Position
 	}
 	bounds := image.Rectangle{}
-	for _, path := range [][]common.Coordinates{{a, b, dest.GetPos()}, p.Route, m.route} {
+	for _, path := range [][]common.Coordinates{{a, b, dest.GetPos()}, p.Route, m.route, m.homeward} {
 		for _, at := range path {
 			bounds = bounds.Union(image.Rect(at.X, at.Y, at.X+1, at.Y+1))
 		}
@@ -88,6 +88,16 @@ func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMe
 		vector.DrawFilledCircle(sea, x, y, 8, colorBgDeep, true)
 		vector.DrawFilledCircle(sea, x, y, 5, ink, true)
 	}
+	if len(m.homeward) > 0 {
+		// Dots distinguish the planned return from the current sailing orders.
+		for i, at := range m.homeward {
+			if i%2 == 0 {
+				pt := gs.chartPoint(chart, at)
+				vector.DrawFilledCircle(sea, float32(pt.X), float32(pt.Y), 2.5, menuGold, true)
+			}
+		}
+		drawPortFlag(sea, box, gs.chartPoint(chart, gs.towns.GetByID(p.Port).GetPos()), gs.towns.GetByID(p.Port).GetFlag())
+	}
 	route(a, m.route, colorGood)
 	route(b, p.Route, menuGold)
 	pt := gs.chartPoint(chart, dest.GetPos())
@@ -99,7 +109,7 @@ func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMe
 func (gs *GameState) drawMeeting(dst *ebiten.Image, p *prizeShip, look world.DuelLook) {
 	v := &gs.ships
 	m := v.meeting
-	port := gs.towns.GetByID(p.Port).GetName()
+	port := gs.towns.GetByID(p.meetAt()).GetName()
 	bg := nrgba(5, 23, 30, 236)
 	gs.drawCutout(dst, gs.face(gs.company.Command.ID), 5, 158, 160, 1, 1)
 	name := wrapTextPixels(gs.company.Captain, 138, gfx.FaceMedium())

@@ -25,14 +25,14 @@ func TestPrizeSaleTrial(t *testing.T) {
 	const rum = economy.GoodRum
 	offer, reason := gs.saleOffer(p)
 	lot, word := offer.lot, offer.terms
-	if lot != (prizeSale{rum, 8}) || reason != "" || !strings.Contains(word, "43g") || !strings.Contains(word, "45g") || !strings.Contains(word, "41g") {
+	if lot != (prizeSale{Good: rum, Units: 8}) || reason != "" || !strings.Contains(word, "43g") || !strings.Contains(word, "45g") || !strings.Contains(word, "41g") {
 		t.Fatal(lot, word, reason)
 	}
 	clickWatch(t, gs, "Trade (J)")
 	if p.Order != berthed || gs.hold.Gold != 42 || p.Sale.Units != 0 {
 		t.Fatal("preview changed the ship")
 	}
-	clickWatch(t, gs, "Sell load (J)")
+	clickWatch(t, gs, "Sell and wait at Needle Rock (J)")
 	press(gs, "Enter", "Space", "8")
 	if p.Sale != lot || gs.travelRate != 8 {
 		t.Fatalf("order did not sail: %+v, %d", p.Sale, gs.travelRate)
@@ -110,4 +110,64 @@ func TestPrizeSaleBuyerTurnsHostile(t *testing.T) {
 		t.Fatal("diverted captain sold elsewhere", p.Port, p.Sale, gs.hold.Gold)
 	}
 	reload(t, gs)
+}
+
+// A sale survives a reload outbound. Only the voyage home survives the sale.
+func TestPrizeSaleAndReturn(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial(paydayTrial); err != nil {
+		t.Fatal(err)
+	}
+	buyer, home := gs.markedPort().GetID(), gs.adjacentDockTown().GetID()
+	press(gs, "Y", "J")
+	clickWatch(t, gs, "Sell and return")
+	press(gs, "L", "Enter", "Enter", "M", "A", "V", "Escape", "O", "J", "Escape", "M", "N")
+	sail := func(done func() bool) {
+		t.Helper()
+		for range 500 {
+			if done() {
+				return
+			}
+			if gs.paused {
+				press(gs, "Space")
+			}
+			sailTick(gs)
+		}
+		t.Fatal("missed passage", gs.clock.CurrentTick(), gs.notice.text)
+	}
+	sail(func() bool { return !gs.course.Active })
+	press(gs, "Enter", "Y")
+	p := gs.shownShip()
+	if p.Port != buyer || p.Sale.ReturnTo != home || gs.ships.meeting.letter.destination != "" || gs.hold.Gold != 130 {
+		t.Fatal("expected a separate buyer and meeting port", p.Sale, gs.hold)
+	}
+	press(gs, "U")
+	if gs.course.PortID != home || gs.paused {
+		t.Fatal("flagship followed the wrong ship")
+	}
+	restore := func() {
+		t.Helper()
+		state, err := gs.snapshot().restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gs.replaceVoyage(state)
+		p = gs.shownShip()
+	}
+	restore()
+	sail(func() bool { return p.Sale.Units == 0 })
+	receipt := gs.history[len(gs.history)-1]
+	if receipt.PortID != buyer || receipt.Gold != 36 || p.Sale != (prizeSale{}) || p.goods() != 0 || p.Port != home || p.Order != toPort || len(p.Route) == 0 {
+		t.Fatal("sale or return passage", receipt, p)
+	}
+	restore()
+	sail(func() bool { return !p.atSea() })
+	if p.Order != berthed || p.Port != home || !gs.alongside(p) || gs.hold.Gold != 160 {
+		t.Fatal("missed the reunion or paid twice", p.Order, p.Port, gs.hold.Gold)
+	}
+	press(gs, "Y", "W")
+	if p.Order != withYou {
+		t.Fatal("could not rejoin")
+	}
 }
