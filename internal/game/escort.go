@@ -29,7 +29,7 @@ type escortEncounter struct {
 	statement, prize               bool
 	berth                          common.Coordinates
 	pierAngle                      float64
-	goods                          string
+	good                           economy.Good
 	approach                       int
 	view                           escortView
 	quay                           *ebiten.Image
@@ -60,7 +60,7 @@ func (gs *GameState) escortApproach(approach int) error {
 	if err != nil {
 		return err
 	}
-	trial := &escortEncounter{portFlag: p.GetFlag(), approach: setup.Blockade.Approach, merchant: firstName(r.GetName()), port: p.GetName(), flag: gs.navy.flag, crates: r.TraderAmount()}
+	trial := &escortEncounter{portFlag: p.GetFlag(), approach: setup.Blockade.Approach, merchant: common.ShortCaptainName(r.GetName()), port: p.GetName(), flag: gs.navy.flag, crates: r.TraderAmount(), good: gs.navy.Line.Good}
 	gs.duel = newDuel(&duel{fight: fight, escort: trial, slow: true, foe: rival{name: foe.GetName(), ship: gs.navy.flag + " brig", deck: mutiny.WarBrig}})
 	gs.notice = notice{}
 	ViewType = world.ViewTypeBattle
@@ -183,7 +183,7 @@ func (d *duel) escortReport() gateReport {
 		title := map[rules.Outcome]string{rules.Sunk: "Your " + string(d.now.You.Hull) + " sank", rules.Struck: "You surrendered", rules.Captured: "The brig took your " + string(d.now.You.Hull)}[you]
 		detail := e.merchant + " lost her escort before reaching the quay."
 		if e.unloaded > 0 {
-			detail = fmt.Sprintf("%s still delivered %s to %s.", e.merchant, counted(e.unloaded, "crate"), e.port)
+			detail = fmt.Sprintf("%s still delivered %s to %s.", e.merchant, cargoUnits(e.good, e.unloaded), e.port)
 		} else if c.Search >= 1 {
 			detail = "The shipment never reached " + e.port + "."
 		} else if c.Landed {
@@ -212,14 +212,14 @@ func (d *duel) escortReport() gateReport {
 	}
 	switch {
 	case e.unloaded > 0:
-		return gateReport{true, title, fmt.Sprintf("%s delivered %s to %s.", e.merchant, counted(e.unloaded, "crate"), e.port), cost, shipIcon}
+		return gateReport{true, title, fmt.Sprintf("%s delivered %s to %s.", e.merchant, cargoUnits(e.good, e.unloaded), e.port), cost, shipIcon}
 	case c.Search >= 1:
-		detail := fmt.Sprintf("The brig took %s. %s received none.", counted(e.crates, "crate"), e.port)
+		detail := fmt.Sprintf("The brig took %s. %s received none.", cargoUnits(e.good, e.crates), e.port)
 		switch {
 		case d.voyage && (brig == rules.Captured || brig == rules.Struck) && e.prize:
-			return gateReport{true, title, fmt.Sprintf("Your prize holds %s. %s received none.", counted(e.crates, "crate"), e.port), cost, shipIcon}
+			return gateReport{true, title, fmt.Sprintf("Your prize holds %s. %s received none.", cargoUnits(e.good, e.crates), e.port), cost, shipIcon}
 		case e.recovered > 0:
-			detail = fmt.Sprintf("You recovered %s. %s received none.", counted(e.recovered, "crate"), e.port)
+			detail = fmt.Sprintf("You recovered %s. %s received none.", cargoUnits(e.good, e.recovered), e.port)
 		case brig == rules.Sunk:
 			detail = "The shipment went down with the brig."
 		case brig != rules.Afloat:

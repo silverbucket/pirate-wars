@@ -56,7 +56,7 @@ func (gs *GameState) escortButtons(box image.Rectangle) []button {
 	order, key := "Hold back", "3"
 	resume, style := "Sail ahead", btnPrimary
 	if l.Inbound {
-		order = "Offer " + counted(min(gs.hold.Cargo.Amount(l.Good), ship.Brig.Specs().Hold), "crate")
+		order = "Offer " + cargoUnits(l.Good, min(gs.hold.Cargo.Amount(l.Good), ship.Brig.Specs().Hold))
 		resume = "Sail this course"
 	} else if !gs.aimedAtPatrol() {
 		resume = "Sail this course"

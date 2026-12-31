@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+**[Crown Reef and Bitter Bay](#crown-reef-and-bitter-bay)** · See a merchantman draw fire in a headwind, then follow a different shipment into the Port Office.
+
 **[Career settlement council](#career-settlement-council)** · Astra and Opus both scored [round 3](#settlement-round-3) 9/10. Follow the cargo through boarding, prize orders and the merchant’s statement.
 
 **[Voyage escort council](#voyage-escort-council)** · Start on the voyage map, choose **Engage the brig** and fight off the actual coast of Port Indigo.
@@ -1257,4 +1259,38 @@ The [new replay](../../../internal/game/voyage_escort_test.go) starts two ticks 
 
 **Integration replay.** After [the landing battles](https://github.com/silverbucket/pirate-wars/pull/319) merged, I replayed 18 escort frames and four landing frames. The watch at Sable Cove offered both **Defend fort (Q)** and **Cover boats (E)**. At Port Indigo, **Engage the brig (C)** returned as soon as the pirate let Cordelia go. All 118 focused tests passed.
 
-**Next playtest.** Try a naturally dispatched patrol at another port with a slower flagship and an adverse wind. Check whether there is enough sea room to intervene and follow the merchant’s statement into the Port Office. The current replays cover a sloop at Port Indigo. The two-day recovery message still describes repairs even after an untouched fight.
+## Crown Reef and Bitter Bay
+
+After [the voyage escort merged](https://github.com/silverbucket/pirate-wars/pull/320), I replayed two English patrols at French ports. The wide sea simulation sent out the patrols and chose the merchants, cargo, wind and quays. I placed Ada North one tile west of each brig and set her ship, crew, supplies and heading. Both trials open paused in disposable copies. These are follow-up playtests. The council scores above apply to the earlier build.
+
+### Can a merchantman intervene?
+
+Run `make play-crown-reef` for seed 51, tick 687. The wind blows southwest. In the first attempts I started into the wind facing northeast. Turning after the fight began left me too late to cover Ironia. The trial starts on a southeast heading so the port guns can bear as the brig crosses our bow.
+
+| Before the first shot | The English brig turns on us |
+| --- | --- |
+| ![Ironia has five barrels aboard and the English brig is heading for her](blockade/headwind/opening.webp) | ![The brig has turned towards our merchantman as four shots cross the water](blockade/headwind/shot.webp) |
+
+Press **C** to engage, then **Space** to sail. Hold the course. I compared keeping the guns silent with firing one port broadside using **Space** when the brig came into the firing arc, about 6.5 seconds in at the opening speed. The brig hit us twice in each run. Only the broadside freed Ironia to unload all five barrels at Crown Reef. Both fights left our hull at 93%.
+
+| Hold fire | Fire once |
+| --- | --- |
+| ![The brig escaped with five barrels and the town received none](blockade/headwind/lost.webp) | ![Ironia delivered five barrels and offered a statement](blockade/headwind/landed.webp) |
+
+The timing depends on the ships’ bearings. One successful heading does not establish that every approach gives a slow ship enough time. I kept the existing wind, steering and pursuit rules. The recovery message now gives the two days needed to get under way without assuming the ship needs repairs.
+
+### Who delivered the rum?
+
+Run `make play-bitter-bay` for seed 87, tick 593. Ada commands a brig. Press **C**, **Space** to sail and **Space** again to fire immediately. This time six rounds bought a passage for seven barrels of rum. The English hit us twice and left our hull at 89%. Holding fire on the same heading cost the merchant all seven barrels.
+
+The lookout used to call the captain “The” and count rum in crates. The chart, fight and Port Office now agree on the short name and the cargo unit. The original name stays on the signed statement and in the save.
+
+| Before | After |
+| --- | --- |
+| ![The chart says Watching The and counts crates of rum](blockade/headwind/before-map.webp) | ![The chart names The Snake and identifies seven barrels](blockade/headwind/map.webp) |
+| ![The delivery report says The delivered seven crates](blockade/headwind/before-delivery.webp) | ![The Snake delivered seven barrels to Bitter Bay](blockade/headwind/delivery.webp) |
+| ![The reply offers to send The’s statement](blockade/headwind/before-office.webp) | ![The reply names The Snake and the statement retains the full name](blockade/headwind/office.webp) |
+
+After the fight I pressed **Enter**, let two days pass and sailed southwest across the shoals to the quay. I furled the sails with **3**, docked with **Enter** and opened the Port Office with **F**. I sent the statement, left port and reloaded. The French had the signed account from The Snake Of East Greently for all seven barrels. I could no longer send it a second time. The [replay test](../../../internal/game/voyage_escort_test.go) checks that sequence.
+
+**Checks.** After rebasing on [the prize and earnings update](https://github.com/silverbucket/pirate-wars/pull/321), all 129 focused tests passed. `make` passed and `make test` recorded 1,107 passes and 15 skips. All seven frames matched the previous run exactly. I also replayed the boarding at Port Indigo and confirmed the captured brig appeared in Ships with its crew, cargo and orders. I checked seven desktop frames before and after the label changes and sampled 50,000 generated names. To replay the seven frames, run `CAPTURE_ONLY=wp-8-wind CAPTURE_DIR="$PWD/captures" timeout 155 go test -tags capture ./internal/game -count=1`.

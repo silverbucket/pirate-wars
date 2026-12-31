@@ -5,6 +5,7 @@ import (
 	"image"
 	"strings"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/town"
 )
 
@@ -33,7 +34,7 @@ func (gs *GameState) truceWords(f *front, flag string) string {
 	port := gs.towns.GetByID(a.Port).GetName()
 	switch {
 	case a.Master != "":
-		return fmt.Sprintf("You’ve done your part, Captain. The governors read %s’s statement and lifted the blockade of %s.", firstName(a.Master), port)
+		return fmt.Sprintf("You’ve done your part, Captain. The governors read %s’s statement and lifted the blockade of %s.", common.ShortCaptainName(a.Master), port)
 	case f.Proof && f.Relief:
 		return "Thanks to you, the governors heard both sides of the dispute at " + port + ". They’ve agreed to a truce."
 	case a.Seized:

@@ -319,3 +319,45 @@ func TestVoyageEscortPirateDemand(t *testing.T) {
 		t.Fatal("the brig should have the entire shipment")
 	}
 }
+
+// Sail southwest over the shoals to the quay after the two repair days.
+func visitBitterBay(g *GameState) {
+	press(g, "Enter")
+	g.spendRest()
+	for range 16 {
+		press(g, "Right")
+	}
+	press(g, "1", "Space")
+	for i := 0; i < 12 && g.adjacentDockTown() == nil; i++ {
+		g.processTick()
+	}
+	press(g, "3", "Enter", "F")
+}
+
+func TestVoyageEscortStatementAtOffice(t *testing.T) {
+	keepView(t)
+	g := atTitle(t, t.TempDir(), 8)
+	if err := g.openTrial("../../docs/plan/evidence/wp-8-bitter-bay.sav"); err != nil {
+		t.Fatal(err)
+	}
+	master := g.lineRunner().GetName()
+	if brief := g.lineBrief(); !strings.Contains(brief.body, "The Snake") || !strings.Contains(brief.body, "7 barrels of rum") {
+		t.Fatal(brief.body)
+	}
+	press(g, "C", "Space", "Space")
+	sailEscort(g, 500)
+	if report := g.duel.escortReport(); !report.success || !strings.Contains(report.detail, "The Snake delivered 7 barrels") {
+		t.Fatal(report.detail)
+	}
+	visitBitterBay(g)
+	f := &g.diplomacy.Channel
+	if !f.canTestify() || f.Witness.Master != master || f.Witness.Crates != 7 || !strings.Contains(g.audienceSpeech().words, master) {
+		t.Fatal("wrong testimony", f.Witness)
+	}
+	touch(t, g, fileStatement)
+	press(g, "Escape", "Escape")
+	reloadBlockade(t, g)
+	if f.canTestify() || f.Exhibit.Master != master || f.Exhibit.Crates != 7 || !f.backed("French") {
+		t.Fatal("the French governors did not receive the statement", f)
+	}
+}

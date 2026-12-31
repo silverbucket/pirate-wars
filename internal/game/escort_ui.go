@@ -148,7 +148,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		case d.fight.Done():
 			role = ""
 		case c.Search >= 1:
-			role = counted(e.crates, "crate")
+			role = cargoUnits(e.good, e.crates)
 		case c.Withdrawing:
 			role = "Withdrawing"
 		case c.Chasing:
@@ -209,10 +209,10 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	drawCard(dst, box, 7, colorNoticeBg, colorBrass)
 	x, y := box.Min.X+15, box.Min.Y+11
 	title := "Break the " + e.flag + " blockade"
-	detail := fmt.Sprintf("%s must land %s of ammunition.", e.merchant, counted(e.crates, "crate"))
+	detail := fmt.Sprintf("%s must land %s.", e.merchant, storesOf(e.good, e.crates))
 	foot := "The brig is moving to cut her off."
 	if d.voyage {
-		detail = fmt.Sprintf("%s carries %s of %s.", e.merchant, counted(e.crates, "crate"), e.goods)
+		detail = fmt.Sprintf("%s carries %s.", e.merchant, storesOf(e.good, e.crates))
 		foot = "She’s bound for " + e.port + "."
 	} else if d.now.Step == 0 {
 		foot = [...]string{"We’re abreast of " + e.merchant + ".", "The shoal will slow us down.", "We’re astern of " + e.merchant + " in a strong wind."}[e.approach]
@@ -222,14 +222,14 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	switch {
 	case c.Search >= 1:
 		title, ink = "The brig took the cargo", colorDanger
-		detail = fmt.Sprintf("She’s escaping with %s.", counted(e.crates, "crate"))
+		detail = fmt.Sprintf("She’s escaping with %s.", cargoUnits(e.good, e.crates))
 		foot = "The cargo goes down if she sinks."
 		if d.now.Foe.Trim == rules.Furled {
-			detail = "She can’t sail until the crates are stowed."
+			detail = "She can’t sail until the cargo is stowed."
 		}
 	case c.Landed:
 		title, ink = e.merchant+" is safe", colorGood
-		detail = fmt.Sprintf("%s received %s.", e.port, counted(e.unloaded, "crate"))
+		detail = fmt.Sprintf("%s received %s.", e.port, cargoUnits(e.good, e.unloaded))
 		if d.voyage {
 			detail = e.merchant + " reached the quay at " + e.port + "."
 		} else if e.unloaded == 0 {

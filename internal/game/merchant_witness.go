@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/npc"
 )
 
@@ -26,7 +27,7 @@ func (gs *GameState) signStatement(call npc.PortCall, master, flag string) bool 
 		return false
 	}
 	f.Witness = blockadeAccount{Port: call.Port, Tick: gs.clock.CurrentTick(), Crates: call.Unloaded, Good: call.Good, Master: master}
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Send %s’s statement from the Port Office before %s for %s protection.", firstName(master), monthStart(f.Next).Full(), side))})
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Send %s’s statement from the Port Office before %s for %s protection.", common.ShortCaptainName(master), monthStart(f.Next).Full(), side))})
 	return true
 }
 
@@ -56,7 +57,7 @@ func (gs *GameState) witnessSpeech(f *front) audienceSpeech {
 
 func (gs *GameState) witnessReplies(f *front) []button {
 	a := f.Witness
-	replies := []button{{label: fileStatement, displayLabel: "Send " + firstName(a.Master) + "’s statement. Let the supply ships through.",
+	replies := []button{{label: fileStatement, displayLabel: "Send " + common.ShortCaptainName(a.Master) + "’s statement. Let the supply ships through.",
 		hint: "The " + a.side() + " navy will protect you from pirates near its ports during the truce.", icon: shipIcon, enabled: true,
 		action: func() {
 			if gs.atTownPage(dockPageFlags) && gs.diplomacy.front(gs.dockTown.GetFlag()) == f && gs.witnessOffer(f) && f.Witness == a {

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/ship"
 )
@@ -98,7 +99,7 @@ func (gs *GameState) presentAccount(a blockadeAccount) {
 	}
 	f.Exhibit = a
 	if a.Master != "" {
-		gs.record(logEntry{Event: logEvent(fmt.Sprintf("You sent %s’s statement to the governors for the talks on %s.", firstName(a.Master), monthStart(f.Next).Full()))})
+		gs.record(logEntry{Event: logEvent(fmt.Sprintf("You sent %s’s statement to the governors for the talks on %s.", common.ShortCaptainName(a.Master), monthStart(f.Next).Full()))})
 		return
 	}
 	what := "delivery to "
@@ -123,7 +124,7 @@ func (gs *GameState) missedRelief() string {
 	if l.Port == "" || l.Month+1 != gs.month() || l.Sold <= 0 || l.Deadline > 0 || l.Rewarded {
 		return ""
 	}
-	return fmt.Sprintf("Only %d of %d crates arrived before %s. Late sales earn gold but no patrol protection.", l.Sold, reliefLot, monthStart(l.Month+1).DayMonth())
+	return fmt.Sprintf("Only %d of %s arrived before %s. Late sales earn gold but no patrol protection.", l.Sold, cargoUnits(l.Good, reliefLot), monthStart(l.Month+1).DayMonth())
 }
 
 func (gs *GameState) accountSpeech(f *front) audienceSpeech {

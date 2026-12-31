@@ -87,7 +87,7 @@ func (gs *GameState) lineReceipt() string {
 		}
 		f := gs.diplomacy.front(p.GetFlag())
 		if f.Exhibit.Port == l.Port && !f.Exhibit.Seized && f.Exhibit.Tick/economy.TicksPerMonth == l.Month {
-			return fmt.Sprintf("All three crates reached the harbour. The %s will defend us from pirates when the truce begins on %s.", p.GetFlag(), monthStart(f.Next).DayMonth())
+			return fmt.Sprintf("All three %ss reached the harbour. The %s will defend us from pirates when the truce begins on %s.", tradeUnit(l.Good), p.GetFlag(), monthStart(f.Next).DayMonth())
 		}
 		return fmt.Sprintf("You relieved %s. Your %s standing is now %+d.", p.GetName(), p.GetFlag(), gs.standing(p.GetFlag()).Score)
 	}

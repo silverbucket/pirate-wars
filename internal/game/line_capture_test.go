@@ -249,7 +249,42 @@ func lineShots(dir string) []shotSpec {
 			}
 		}
 	}
+	headwind := func(port, moment string) func(*GameState) {
+		return func(gs *GameState) {
+			shot(port, 0, nil)(gs)
+			if moment == "map" {
+				return
+			}
+			press(gs, "C")
+			gs.duel.land.Paint(time.Second)
+			if moment == "opening" {
+				return
+			}
+			press(gs, "Space")
+			if moment != "lost" {
+				if port == "crown-reef" {
+					sailEscort(gs, 26)
+				}
+				press(gs, "Space")
+			}
+			if moment == "shot" {
+				sailEscort(gs, 29)
+				return
+			}
+			sailEscort(gs, 500)
+			if moment == "office" {
+				visitBitterBay(gs)
+			}
+		}
+	}
 	return []shotSpec{
+		{name: "wp-8-wind-map", setup: headwind("bitter-bay", "map")},
+		{name: "wp-8-wind-delivery", setup: headwind("bitter-bay", "delivery")},
+		{name: "wp-8-wind-office", setup: headwind("bitter-bay", "office")},
+		{name: "wp-8-wind-opening", setup: headwind("crown-reef", "opening")},
+		{name: "wp-8-wind-shot", setup: headwind("crown-reef", "shot")},
+		{name: "wp-8-wind-lost", setup: headwind("crown-reef", "lost")},
+		{name: "wp-8-wind-landed", setup: headwind("crown-reef", "landed")},
 		{name: "wp-8-career-demand", setup: demand("demand")},
 		{name: "wp-8-career-released", setup: demand("released")},
 		{name: "wp-8-career-seized", setup: demand("seized")},

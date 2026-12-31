@@ -79,6 +79,33 @@ func CrewNameStyle(name string) NameStyle {
 	return AnyName
 }
 
+var captainTitles = []string{"Captain", "Admiral", "Apprentice", "Pirate", "Skipper", "Commander", "Boatswain", "Officer",
+	"Traitor", "Ghostly", "Commodore", "Agent", "Seaman", "Rebel", "Privateer", "First Mate", "Buccaneer", "Sir"}
+
+// ShortCaptainName keeps the identifying part of a generated name on
+// ship labels, including a byname when the captain has no given name.
+func ShortCaptainName(name string) string {
+	for _, title := range captainTitles {
+		if rest, ok := strings.CutPrefix(name, title+" "); ok {
+			name = rest
+			break
+		}
+	}
+	name = strings.TrimPrefix(name, "Von ")
+	if strings.HasPrefix(name, "The ") {
+		name, _, _ = strings.Cut(name, " Of ")
+		name, _, _ = strings.Cut(name, " Yon ")
+		return name
+	}
+	if quoted, ok := strings.CutPrefix(name, `"`); ok {
+		if byname, _, ok := strings.Cut(quoted, `"`); ok {
+			return byname
+		}
+	}
+	first, _, _ := strings.Cut(name, " ")
+	return first
+}
+
 func GenerateCaptainName(rng *rand.Rand) string {
 	return generateName(rng, AnyName, false)
 }
@@ -96,8 +123,6 @@ func generateName(rng *rand.Rand, style NameStyle, compact bool) string {
 		return s[rng.IntN(len(s))]
 	}
 
-	var title = []string{"Captain", "Admiral", "Apprentice", "Pirate", "Skipper", "Commander", "Boatswain", "Officer",
-		"Traitor", "Ghostly", "Commodore", "Agent", "Seaman", "Rebel", "Privateer", "First Mate", "Buccaneer", "Sir"}
 	pickName := func(style NameStyle) string {
 		for {
 			n := pirateNames[rng.IntN(len(pirateNames))]
@@ -133,7 +158,7 @@ func generateName(rng *rand.Rand, style NameStyle, compact bool) string {
 	fullName := []string{}
 	last := "none"
 	if roll() {
-		fullName = append(fullName, grab(title))
+		fullName = append(fullName, grab(captainTitles))
 		last = "title"
 	}
 	if roll() {
