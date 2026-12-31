@@ -27,7 +27,8 @@ func (gs *GameState) apart(p *prizeShip) bool {
 func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	port := gs.towns.GetByID(p.meetAt())
 	var m fleetMeeting
-	if p.Sale.ReturnTo != "" && len(p.Route) > 0 {
+	buyer := gs.towns.GetByID(p.Port)
+	if p.Sale.ReturnTo != "" && len(p.Route) > 0 && !gs.portClosed(buyer) {
 		if back, why := gs.previewHome(*p, p.Sale, p.Sale.ReturnTo); why == "" {
 			m.homeward = back.Route
 			if a, b := gs.prizeTravelTicks(p), gs.prizeTravelTicks(&back); a > 0 && b > 0 {
@@ -40,8 +41,8 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 		m.reason = "The brig has hooked us. Close this chart and choose Cut loose or Yield cargo before sailing."
 	case gs.navy != nil && gs.navy.Line.Hooked && gs.linePort() != nil:
 		m.reason = "We’re still hooked. Close this chart and finish the encounter first."
-	case p.Sale.ReturnTo != "" && gs.portClosed(gs.towns.GetByID(p.Port)):
-		m.reason = "The buyer’s port has closed. Wait for news before sailing to meet her."
+	case p.Sale.ReturnTo != "" && gs.portClosed(buyer):
+		m.reason = buyer.GetName() + " is closed. Wait for word of her next berth before setting sail."
 	case gs.portClosed(port):
 		m.reason = port.GetName() + " is closed to us. We can’t meet at the quay until they let us in."
 	case p.Sale.ReturnTo != "" && len(m.homeward) == 0:
@@ -152,7 +153,10 @@ func (gs *GameState) meetingStory(p *prizeShip) string {
 		return p.Name + " is still at sea and has no clear passage to the quay."
 	}
 	if gs.portClosed(dest) {
-		return p.Name + " is still sailing there. If the port stays closed, she’ll keep her cargo and seek another quay."
+		return p.Name + " is sailing to " + port + ". If it stays closed, she’ll keep her cargo and seek another quay."
+	}
+	if home := p.Sale.ReturnTo; home != "" && len(gs.ships.meeting.homeward) == 0 {
+		return p.Name + " is bound for " + port + ". If she still can’t return to " + gs.towns.GetByID(home).GetName() + " after the sale, she’ll wait at " + port + "."
 	}
 	story := p.Name + " will wait for us at " + port + "."
 	if p.Sale.Units > 0 {

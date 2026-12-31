@@ -51,7 +51,8 @@ func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMe
 		b = p.Position
 	}
 	bounds := image.Rectangle{}
-	for _, path := range [][]common.Coordinates{{a, b, dest.GetPos()}, p.Route, m.route, m.homeward} {
+	paths := [][]common.Coordinates{{a, b, dest.GetPos()}, p.Route, m.route, m.homeward}
+	for _, path := range paths {
 		for _, at := range path {
 			bounds = bounds.Union(image.Rect(at.X, at.Y, at.X+1, at.Y+1))
 		}
@@ -96,13 +97,46 @@ func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMe
 				vector.DrawFilledCircle(sea, float32(pt.X), float32(pt.Y), 2.5, menuGold, true)
 			}
 		}
-		drawPortFlag(sea, box, gs.chartPoint(chart, gs.towns.GetByID(p.Port).GetPos()), gs.towns.GetByID(p.Port).GetFlag())
 	}
 	route(a, m.route, colorGood)
 	route(b, p.Route, menuGold)
 	pt := gs.chartPoint(chart, dest.GetPos())
+	if p.Sale.ReturnTo != "" {
+		buyer := gs.towns.GetByID(p.Port)
+		at := gs.chartPoint(chart, buyer.GetPos())
+		drawPortFlag(sea, box, at, buyer.GetFlag())
+		// Leave the routes, both flags and the ships clear.
+		var used image.Rectangle
+		label := func(where image.Point, name string) {
+			face := gfx.FaceMedium()
+			w := gfx.TextWidthFace(name, face) + 12
+			x := max(box.Min.X+2, min(where.X-w/2, box.Max.X-w-2))
+		candidates:
+			for _, offset := range []image.Point{{x, where.Y - 50}, {x, where.Y + 16}, {where.X - w - 20, where.Y - 14}, {where.X + 24, where.Y - 14}, {x, where.Y + 50}} {
+				r := image.Rect(0, 0, w, 22).Add(offset)
+				if !r.In(box) || r.Overlaps(used) || r.Overlaps(portFlagRect(box, at)) || r.Overlaps(portFlagRect(box, pt)) {
+					continue
+				}
+				for _, path := range paths {
+					for _, step := range path {
+						if gs.chartPoint(chart, step).In(r.Inset(-8)) {
+							continue candidates
+						}
+					}
+				}
+				fillRect(sea, r, nrgba(5, 23, 30, 230))
+				drawTextCentered(sea, name, r.Min.X+w/2, r.Min.Y+2, face, colorText)
+				used = r
+				return
+			}
+		}
+		label(at, buyer.GetName())
+		label(pt, dest.GetName())
+	}
 	drawPortFlag(sea, box, pt, dest.GetFlag())
-	vector.StrokeCircle(sea, float32(pt.X), float32(pt.Y), 12, 2, colorText, true)
+	if p.Sale.ReturnTo == "" || len(m.homeward) > 0 {
+		vector.StrokeCircle(sea, float32(pt.X), float32(pt.Y), 12, 2, colorText, true)
+	}
 	strokeRect(dst, box, colorBrassDim)
 }
 
@@ -127,7 +161,11 @@ func (gs *GameState) drawMeeting(dst *ebiten.Image, p *prizeShip, look world.Due
 	} else {
 		v.scene.Hull(dst, world.DuelHull{Class: strings.ToLower(p.Vessel.Specs().Name), Flag: 0x13798b, X: 579, Y: 145, Scale: 1.65}, look)
 	}
-	drawTextFace(dst, "Meet "+p.Name+" at "+port, 638, 94, gfx.FaceTitle(), menuGold)
+	title := "Meet " + p.Name + " at " + port
+	if p.Sale.ReturnTo != "" && len(m.homeward) == 0 {
+		title = p.Name + " may have to change plans"
+	}
+	drawTextFace(dst, title, 638, 94, gfx.FaceTitle(), menuGold)
 	paragraph := func(text string, x, y, width int, ink color.Color) {
 		for i, l := range wrapTextPixels(text, width, gfx.FaceBody()) {
 			drawTextFace(dst, l, x, y+i*21, gfx.FaceBody(), ink)

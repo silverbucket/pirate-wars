@@ -44,9 +44,9 @@ func (gs *GameState) planReturn(p *prizeShip, lot prizeSale) returnPassage {
 		return returnPassage{reason: "We can’t time the return in this wind."}
 	}
 	meals, wages := gs.passageUpkeep(there + again)
-	terms := fmt.Sprintf("I can wait there or sail back to %s. In this wind the round trip takes %s.", here.GetName(), economy.CountDays(economy.Days(there+again)))
+	terms := fmt.Sprintf("In this wind I can reach %s in %s, or be back at %s in %s.", gs.markedPort().GetName(), economy.CountDays(economy.Days(there)), here.GetName(), economy.CountDays(economy.Days(there+again)))
 	if meals > 0 || wages > 0 {
-		terms += fmt.Sprintf(" Our fleet will need %s and %dg in pay.", countRations(gs.rationsFor(meals)), wages)
+		terms += fmt.Sprintf(" Either way, the fleet needs %s and %dg in wages over that time.", countRations(gs.rationsFor(meals)), wages)
 	}
 	return returnPassage{terms: terms}
 }

@@ -1,6 +1,6 @@
 # Bring Unicorn back to Red Bluff
 
-**31 December 2026 · Round 1 · Playable.** Gladwin can sell two bales of indigo at Needle Rock while you carry the mail. Should he wait for you there or bring the brig back to Red Bluff? On the direct crossing, meeting him at home gets the ships together nearly nine days sooner. Meeting him at the buyer earns another 9g.
+**31 December 2026 · Round 2 · Playable.** Gladwin can sell two bales of indigo at Needle Rock while you carry the mail. Should he wait for you there or bring the brig back to Red Bluff? On the direct crossing, meeting him at home gets the ships together nearly nine days sooner. Meeting him at the buyer earns another 9g.
 
 Run `make play-fleet-payday`. This is the [same opening save](fleet-payday.sav) as [Two cargoes and a letter](fleet-payday.md). Start paused. Press **Y**, **J** to hear the offer. **Q** orders one return after the sale. **J** asks him to wait with the brig at Needle Rock. **T** sends her there without selling anything.
 
@@ -8,10 +8,46 @@ Run `make play-fleet-payday`. This is the [same opening save](fleet-payday.sav) 
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| Astra | Pending |
-| Opus | Pending |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 8/10 | Pending |
+| Opus | 7/10 | Pending |
+
+At `1e88d921` both reviewers chose to wait at Needle Rock for the extra pay. Astra favoured the Heron Bay route for the courier title. Both found a second tap could undo a sale or move hands. Astra also spotted a projected passage to a closed buyer. Opus wanted to know whether the wages were an extra charge for coming home.
+
+## Round 2 · Keep the captain’s order
+
+Press **Y** to see both ships. Click **Trade**, or press **J**. Compare the offer with the [first version](#round-1--give-gladwin-his-orders) and [the old deck](#before--he-always-waited-at-the-buyer).
+
+![The ordinary controls are below the ship descriptions.](prize-return/round2-open.webp)
+
+Gladwin now quotes both sailing times together. In the opening wind he estimates 65 days to the buyer and 95 days for the whole trip. Whichever order you choose, the fleet draws three rations and 6g in wages over those 95 days. Astra held the wind steady and measured 756 ticks, or 94½ days. With the changing wind in the trial, Unicorn was home almost 28 days sooner than forecast.
+
+![Gladwin explains the shared expenses before we choose a quay.](prize-return/round2-offer.webp)
+
+**Try two quick taps.** Double-click **Sell and return to Red Bluff**. The crew stays at eight hands on the sloop and four on the brig. Restart and try the other two orders. Each second tap now lands on a description or open water. The crew and flagship orders have their own space.
+
+![Return formerly moved seven hands on a second click. The sloop now keeps all eight.](prize-return/round2-sent.webp)
+
+![Wait formerly changed the flagship on a second click. Gladwin now keeps his sale.](prize-return/round2-wait.webp)
+
+![Carry only formerly left one hand aboard Unicorn. She now keeps all four.](prize-return/round2-carry.webp)
+
+Follow [steps 3 through 7](#round-1--give-gladwin-his-orders) after choosing **Q**. The flags now name both ports. The gold dots show the proposed return. Gladwin plots the actual course after the sale.
+
+![The Windward chart names both Red Bluff and Needle Rock.](prize-return/round2-windward.webp)
+
+![The view from Heron Bay just before the sale.](prize-return/round2-heron.webp)
+
+**Two staged closures.** In separate checks at Windward I closed Needle Rock and then Red Bluff. Neither closure is part of the ordinary trial. The chart withdraws the dotted course and the meeting circle. If Needle Rock stays closed, Unicorn seeks another berth with the cargo. If only Red Bluff stays closed, Gladwin can sell and wait at Needle Rock.
+
+![Needle Rock has closed to Gladwin before he can sell.](prize-return/round2-buyer.webp)
+
+![Red Bluff has closed and Gladwin explains where to find him after the sale.](prize-return/round2-home-port.webp)
+
+![On the ordinary run both ships meet at Red Bluff on 10 May.](prize-return/round2-home.webp)
+
+`TestPrizeSaleDoubleClick` reproduced all three mistakes before the fix. It now taps each choice twice and checks the whole former button for overlapping actions. The existing button test covers the ordinary deck and distant chart. I repeated all five voyages, both fast-travel returns, the twelve separate order checks and the seven earlier payday runs. The cash and arrival dates below were unchanged.
 
 ## Before · He always waited at the buyer
 

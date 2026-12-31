@@ -171,3 +171,33 @@ func TestPrizeSaleAndReturn(t *testing.T) {
 		t.Fatal("could not rejoin")
 	}
 }
+
+// A second tap anywhere inside the order must not move hands, change
+// flagships or send the sloop after a prize that is already out of reach.
+func TestPrizeSaleDoubleClick(t *testing.T) {
+	for _, label := range []string{"Carry only (T)", "Sell and return to Red Bluff (Q)", "Sell and wait at Needle Rock (J)"} {
+		t.Run(label, func(t *testing.T) {
+			gs, p := readyToTrade(t)
+			clickWatch(t, gs, "Trade (J)")
+			r, ok := buttonRect(gs, label)
+			if !ok {
+				t.Fatal("order missing")
+			}
+			at := r.Min.Add(r.Size().Div(2))
+			gs.tap(at.X, at.Y)
+			if p.Order != toPort {
+				t.Fatal("first tap did not send her")
+			}
+			for _, b := range gs.buttons {
+				if b.enabled && b.rect.Overlaps(r) {
+					t.Errorf("a second tap could hit %q", b.label)
+				}
+			}
+			id, hands, sale := p.ID, p.Hands, p.Sale
+			gs.tap(at.X, at.Y)
+			if p.ID != id || p.Hands != hands || p.Sale != sale {
+				t.Errorf("second tap changed the ship, crew or cargo order: %s, %d hands, %+v", p.ID, p.Hands, p.Sale)
+			}
+		})
+	}
+}
