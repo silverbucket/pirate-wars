@@ -70,7 +70,7 @@ func (gs *GameState) quayRow(p *town.Town) overlayRow {
 	}
 	if gs.termsAt(p) {
 		r := overlayRow{kind: rowSection, text: "Supplies for the fort", subtext: gs.countTerms(p)}
-		missing := reliefLot - p.Market().Stock(gs.navy.Line.Good)
+		missing := gs.navy.Line.fortNeed() - p.Market().Stock(gs.navy.Line.Good)
 		if missing <= 0 {
 			r.detail = "You can sail now. We’ll send word after the count."
 		} else if a := gs.shipment(p, false, missing); a.disabled {

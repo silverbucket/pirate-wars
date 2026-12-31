@@ -15,14 +15,16 @@ import (
 // checkpoint. No rounds, allegiance, or damage settle until we come back.
 type harbourFight struct {
 	*rules.Landing
-	sea                 world.DuelScene
-	land                world.DuelChart
-	trail               []world.WakePoint
-	briefing            bool
-	paused, withdrawing bool
-	ending              int
-	sounds              []brawlSound
-	opened              bool
+	port, defender, attacker string
+	career                   bool
+	sea                      world.DuelScene
+	land                     world.DuelChart
+	trail                    []world.WakePoint
+	briefing                 bool
+	paused, withdrawing      bool
+	ending                   int
+	sounds                   []brawlSound
+	opened                   bool
 }
 
 func (gs *GameState) atLanding() bool {
@@ -32,7 +34,8 @@ func (gs *GameState) atLanding() bool {
 func (gs *GameState) previewLanding(defend bool) {
 	a := gs.siege.Assault
 	w := a.wave(gs.clock.CurrentTick())
-	h := &harbourFight{Landing: rules.NewLanding(w == 1, defend, !a.Repelled, broadsideGuns(gs.flagship), gs.roundsAboard(), gs.flagship.H)}
+	gs.openLanding(defend, w == 1, !a.Repelled, "Coral Gate", "French", "English")
+	h := gs.harbourFight
 	if w == 1 {
 		// The escort keeps patrolling while the captain rounds the pier.
 		h.GuardPhase = float64(gs.clock.CurrentTick()-96) * .25
@@ -40,6 +43,10 @@ func (gs *GameState) previewLanding(defend bool) {
 	if a.Shots[w] == 1 {
 		h.Hits[0] = 2
 	}
+}
+
+func (gs *GameState) openLanding(defend, east, breach bool, port, defender, attacker string) {
+	h := &harbourFight{port: port, defender: defender, attacker: attacker, Landing: rules.NewLanding(east, defend, breach, broadsideGuns(gs.flagship), gs.roundsAboard(), gs.flagship.H)}
 	h.land = world.DuelChart{Wide: 24, High: 6}
 	for y := range h.land.High {
 		for x := range h.land.Wide {
@@ -190,6 +197,20 @@ func (gs *GameState) stepLanding(o rules.LandingOrder) {
 
 func (gs *GameState) endLanding() {
 	h := gs.harbourFight
+	spent := gs.roundsAboard() - h.Rounds
+	gs.spendRounds(spent)
+	gs.flagship.H = h.Hull
+	gs.harbourFight = nil
+	if h.career {
+		gs.finishCareerLanding(h, spent)
+	} else {
+		gs.finishCoralLanding(h, spent)
+	}
+	gs.refreshActionBar()
+	gs.autosave()
+}
+
+func (gs *GameState) finishCoralLanding(h *harbourFight, spent int) {
 	a := &gs.siege.Assault
 	w := a.wave(gs.clock.CurrentTick())
 	if a.Side == "" {
@@ -200,10 +221,6 @@ func (gs *GameState) endLanding() {
 		gs.changeStanding(rivalFlag(a.Side), -reliefStanding)
 	}
 	a.Shots[w], a.Fought[w] = h.Stopped(), true
-	spent := gs.roundsAboard() - h.Rounds
-	gs.spendRounds(spent)
-	gs.flagship.H = h.Hull
-	gs.harbourFight = nil
 	what := [...]string{"Neither boat has cover.", "One boat has cover. The other faces French fire.", "Both boats can land safely."}[h.Stopped()]
 	if h.Defend {
 		what = [...]string{"Both boats escaped our guns.", "We sank one boat.", "We sank both boats."}[h.Stopped()]
@@ -232,6 +249,4 @@ func (gs *GameState) endLanding() {
 	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: gs.siege.Port})
 	gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg, logged: true})
-	gs.refreshActionBar()
-	gs.autosave()
 }

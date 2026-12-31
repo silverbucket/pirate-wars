@@ -8,6 +8,7 @@ import (
 	"time"
 
 	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/world"
 
@@ -54,7 +55,7 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 		if !h.Defend {
 			guns -= h.Hits[i]
 		}
-		stoneBattery(water, pos, "French", destroyed, guns)
+		stoneBattery(water, pos, h.defender, destroyed, guns)
 		if destroyed {
 			burningRoof(water, pos, t)
 		}
@@ -65,10 +66,12 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 	h.sea.Wake(water, h.trail, 22)
 	if h.East {
 		p := h.Guard()
-		flag, nation := uint32(0xc33528), "English"
+		nation := h.attacker
 		if !h.Defend {
-			flag, nation = 0x2353ae, "French"
+			nation = h.defender
 		}
+		r, g, b, _ := common.Flags[factionIndex(nation)].Color.RGBA()
+		flag := (r>>8)<<16 | (g>>8)<<8 | b>>8
 		patrol := h.Time + h.GuardPhase
 		h.sea.Hull(water, world.DuelHull{Class: "sloop", X: p.X, Y: p.Y, Heading: rules.Bearing(p, rules.Vec{X: p.X + 78*math.Cos(.23*patrol), Y: p.Y - 30*math.Sin(.46*patrol)}) * math.Pi / 180, Flag: flag, Hostile: h.Defend, Canvas: .7, Scale: 1.35}, look)
 		if h.GuardDown {
@@ -81,7 +84,7 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 	for i := range 2 {
 		p := bayPoint(h.Boat[i])
 		if !h.Defend || h.Hits[i] < 2 {
-			rowLaunch(water, p, t, -math.Pi/2, "English")
+			rowLaunch(water, p, t, -math.Pi/2, h.attacker)
 			if h.Defend && h.Hits[i] == 1 {
 				burningRoof(water, p, t)
 			}
@@ -158,7 +161,7 @@ func (gs *GameState) drawHarbourFight(dst *ebiten.Image) {
 	}
 	h.drawOrders(dst, gs.roundsAboard()-h.Rounds)
 	if h.paused && !h.Done() {
-		b := helmBrief{"Silence the French batteries", h.aimAdvice(), shipIcon, menuGold}
+		b := helmBrief{"Silence the " + h.defender + " batteries", h.aimAdvice(), shipIcon, menuGold}
 		if h.Defend {
 			b.title = "Sink the boats before they land"
 		}
@@ -195,13 +198,22 @@ func (h *harbourFight) aimAdvice() string {
 // opening frame. These orders disappear before the first sailing update.
 func (gs *GameState) drawLandingPlan(dst *ebiten.Image) {
 	h := gs.harbourFight
-	title, enemy := "Cover the English landing", "French"
-	goal := "Hit each French battery twice before the boat on that side reaches shore. Both crews need cover."
+	title, enemy := "Cover the "+h.attacker+" landing", h.defender
+	goal := "Hit each " + h.defender + " battery twice before the boat on that side reaches shore. Both crews need cover."
 	keys := "For Q or E, line up the dots with the gun."
 	if h.Defend {
-		title, enemy = "Defend Coral Gate", "English"
-		goal = "Sink both English boats before they reach the beach. The first hit slows a boat. The second sinks her."
+		title, enemy = "Defend "+h.port, h.attacker
+		goal = "Sink both " + h.attacker + " boats before they reach the beach. The first hit slows a boat. The second sinks her."
 		keys = "For Q or E, line up the dots with the white mark."
+	}
+	if h.career {
+		goal = "Hit each battery twice before its boat lands. Each battery you silence forces the fort to find one extra crate."
+		if h.Defend {
+			goal = "Hit each boat twice before it lands. Each sinking saves the fort a crate of ammunition."
+			if h.East {
+				goal = "Hit each boat twice before it lands. Sink both and the fort holds even without ammunition."
+			}
+		}
 	}
 	course := "Sail left and turn to bring the first target alongside. Turn again to use the other guns while we reload."
 	if h.East {
@@ -217,7 +229,7 @@ func (gs *GameState) drawLandingPlan(dst *ebiten.Image) {
 	drawBoard(dst, image.Rect(640, 651, 1280, 800))
 	drawTextFace(dst, "Paused", 665, 671, gfx.FaceHeading(), colorGood)
 	terms := fmt.Sprintf("We have %d%% hull and %s left.", h.Hull, counted(h.Rounds, "round"))
-	if gs.siege.Assault.Side == "" {
+	if h.career && !gs.navy.Line.Landings.Fought[0] || !h.career && gs.siege.Assault.Side == "" {
 		loss := min(reliefStanding, gs.standing(enemy).Score+100)
 		terms = fmt.Sprintf("Joining the fight costs %d standing with the %s.", loss, enemy)
 	}
@@ -294,10 +306,10 @@ func drawBayShot(dst *ebiten.Image, s *rules.LandingShot, enemy bool) {
 }
 
 func (h *harbourFight) drawOrders(dst *ebiten.Image, fired int) {
-	title := "Cover the English landing"
-	line := "Hit each French battery twice before its boat reaches the beach."
+	title := "Cover the " + h.attacker + " landing"
+	line := "Hit each " + h.defender + " battery twice before its boat reaches the beach."
 	if h.Defend {
-		title = "Defend Coral Gate"
+		title = "Defend " + h.port
 		line = "Hit each boat twice. Aim at the white mark ahead of her."
 	}
 	if h.East {
@@ -335,9 +347,9 @@ func (h *harbourFight) drawOrders(dst *ebiten.Image, fired int) {
 		if h.Hull <= 15 {
 			line = "We’re taking on water. We have to break off!"
 		} else if h.Stopped() == 2 {
-			line = "Both batteries are silent. The English can land!"
+			line = "Both batteries are silent. The " + h.attacker + " can land!"
 			if h.Defend {
-				line = "Both boats are down. The French hold this beach!"
+				line = "Both boats are down. The " + h.defender + " hold this beach!"
 			}
 		}
 	}

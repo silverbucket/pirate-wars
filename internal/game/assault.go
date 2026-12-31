@@ -9,8 +9,7 @@ import (
 	"pirate-wars/internal/world"
 )
 
-// Only the staged campaign has shore batteries and landing boats. The first
-// landing can open a breach, but only the second can decide the port.
+// Coral Gate uses fixed calendar dates. Career landings use the brig’s two counts.
 type shoreAssault struct {
 	Active      bool
 	Side        string  `json:",omitempty"`

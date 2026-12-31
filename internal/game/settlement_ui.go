@@ -19,23 +19,22 @@ func storesOf(g economy.Good, n int) string {
 }
 
 func (gs *GameState) nextCount() string {
-	deadline := gs.navy.Line.Deadline
-	if gs.clock.CurrentTick() < deadline-reliefWatch {
-		deadline -= reliefWatch
-	}
-	return dueDate(deadline)
+	return dueDate(gs.navy.Line.countAt(gs.clock.CurrentTick()))
 }
 
 func (gs *GameState) countTerms(p *town.Town) string {
 	l := gs.navy.Line
-	if p.Market().Stock(l.Good) >= reliefLot {
+	if l.fortNeed() == 0 {
+		return "The last boats are gone. The brig leaves on " + gs.nextCount() + "."
+	}
+	if p.Market().Stock(l.Good) >= l.fortNeed() {
 		return "The fort has enough. Leave it here until " + gs.nextCount() + " and the brig will go home."
 	}
 	when := dueDate(l.Deadline)
 	if gs.clock.CurrentTick() < l.Deadline-reliefWatch {
 		when = gs.nextCount() + " or " + when
 	}
-	return fmt.Sprintf("The brig leaves if we count %s on %s.", storesOf(l.Good, reliefLot), when)
+	return fmt.Sprintf("The brig leaves if we count %s on %s.", storesOf(l.Good, l.fortNeed()), when)
 }
 
 func (gs *GameState) restorationTalks(p *town.Town) bool {
@@ -105,7 +104,10 @@ func (gs *GameState) settlementSpeech() audienceSpeech {
 		return audienceSpeech{"The keys to the fort", "My men have been here since " + careerDate(since).MonthYear() + ". Pay their passage and I’ll hand the keys back to the " + p.FoundingFlag() + " today.",
 			fmt.Sprintf("Your %s standing of %+d will determine whether you can dock here. The agreement prevents another blockade for two years.", p.FoundingFlag(), gs.standing(p.FoundingFlag()).Score), shipIcon}
 	}
-	if p.Market().Stock(gs.navy.Line.Good) >= reliefLot {
+	if gs.navy.Line.fortNeed() == 0 {
+		return audienceSpeech{"You saved the town", gs.countTerms(p), "We have no further need of ammunition, Captain.", bellIcon}
+	}
+	if p.Market().Stock(gs.navy.Line.Good) >= gs.navy.Line.fortNeed() {
 		words := "The stores are full, Captain."
 		if gs.suppliedFort() {
 			words = "Thank you, Captain. Your shipment is ashore."
@@ -140,7 +142,7 @@ func (gs *GameState) termsRefusal(kind string) string {
 	if score := gs.standing(gs.navy.flag).Score; score <= hostileScore {
 		return fmt.Sprintf("The %s bar you at %+d. Raise your standing above %d.", gs.navy.flag, score, hostileScore)
 	}
-	if p.Market().Stock(gs.navy.Line.Good) >= reliefLot {
+	if p.Market().Stock(gs.navy.Line.Good) >= gs.navy.Line.fortNeed() {
 		return "The stores are full enough. Keep them here until the count."
 	}
 	return gs.purchaseReason(inspectionBond)
@@ -162,9 +164,9 @@ func (gs *GameState) signTerms(kind string) {
 func (gs *GameState) settlementReplies() []button {
 	p := gs.dockTown
 	var replies []button
-	if gs.termsAt(p) && p.Market().Stock(gs.navy.Line.Good) < reliefLot {
+	if gs.termsAt(p) && p.Market().Stock(gs.navy.Line.Good) < gs.navy.Line.fortNeed() {
 		g := gs.navy.Line.Good
-		missing := reliefLot - p.Market().Stock(g)
+		missing := gs.navy.Line.fortNeed() - p.Market().Stock(g)
 		replies = append(replies, button{label: "Market", displayLabel: "Take me to the market.", icon: cargoIcon(g), enabled: true,
 			hint: fmt.Sprintf("We have %s aboard. The fort is short by %d.", storesOf(g, gs.hold.Cargo.Amount(g)), missing),
 			action: func() {
