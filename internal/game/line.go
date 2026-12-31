@@ -23,8 +23,9 @@ const (
 // A captured load ends its watch. Even after the month turns the load
 // remains aboard until the brig reaches its own quay.
 type lineOrders struct {
-	Deadline int  `json:",omitempty"` // Final count of the stores after two failed watches.
-	Recalled bool `json:",omitempty"`
+	Landings careerLandings `json:",omitzero"`
+	Deadline int            `json:",omitempty"` // Final count of the stores after two failed watches.
+	Recalled bool           `json:",omitempty"`
 
 	Port          string
 	Month         int

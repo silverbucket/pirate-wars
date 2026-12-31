@@ -386,6 +386,11 @@ func (gs *GameState) worldTick() {
 	from, own := gs.player.GetPos(), gs.nearWreckage()
 	near := gs.nearbyWreck()
 	gs.resolveSailingTick()
+	// A ship with only loose rounds can reach the quay without triggering
+	// a cargo search. Give that captain the same pause to choose a side.
+	if gs.player.MovedThisTick() && gs.atBattlements() && !gs.linePort().Alongside(from) && gs.battleUnavailable() == "" {
+		gs.interrupt(Stop{line: fortDemand, Reason: stopArrival, Level: stopPause, Text: "The landing boats are in reach."})
+	}
 	if gs.retryDue != 0 {
 		gs.retryPassage()
 	}

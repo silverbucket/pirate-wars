@@ -150,8 +150,10 @@ func (gs *GameState) settleQuay(p *town.Town, kind string, cost int) {
 			msg = fmt.Sprintf("%s %s the %s. They bar your ship. Petition at the buoy.", p.GetName(), verb, p.GetFlag())
 		}
 		if kind == surrender && gs.months.remaining == 0 && p.Alongside(gs.player.GetPos()) {
-			g := gs.navy.Line.Good
-			if gs.hold.Cargo.Amount(g) >= reliefLot-p.Market().Stock(g) {
+			l := gs.navy.Line
+			if l.Landings.Attack && l.Landings.Stopped != [2]int{} {
+				msg += " Your guns helped the landing party ashore."
+			} else if gs.hold.Cargo.Amount(l.Good) >= l.fortNeed()-p.Market().Stock(l.Good) {
 				msg += " You kept the supplies aboard."
 			}
 		}
@@ -179,6 +181,7 @@ func (l *lineOrders) endCount() {
 		l.Sold = 0
 	}
 	l.Deadline = 0
+	l.Landings = careerLandings{}
 }
 
 func (gs *GameState) withdrawLine() {
@@ -224,12 +227,12 @@ func (gs *GameState) settlementTick() {
 	if now != l.Deadline-reliefWatch && now != l.Deadline {
 		return
 	}
-	if stock >= reliefLot || gs.papersAtRisk(l.Port) || !gs.transferable(p, now, false) {
+	if stock >= l.fortNeed() || gs.papersAtRisk(l.Port) || !gs.transferable(p, now, false) {
 		gs.holdQuay(p, true)
 		gs.withdrawLine()
 	} else if now == l.Deadline {
-		gs.withdrawLine()
 		gs.settleQuay(p, surrender, 0)
+		gs.withdrawLine()
 	} else if gs.landingWatch(p) {
 		gs.announceTerms(p, gs.landingWarning(p), false, fortDemand)
 	} else {
@@ -252,7 +255,12 @@ func (gs *GameState) holdQuay(p *town.Town, homeward bool) {
 			msg += " If the brig returns, it can start a new count."
 		}
 	}
-	if p.Market().Stock(l.Good) >= reliefLot {
+	if homeward && l.fortNeed() == 0 {
+		msg = "You sank the last boats, Captain. " + p.GetName() + " holds and the " + gs.navy.flag + " brig is sailing home."
+	} else if homeward && !l.Landings.Attack && l.Landings.Stopped != [2]int{} && p.Market().Stock(l.Good) >= l.fortNeed() {
+		msg = "Your guns helped the garrison hold " + p.GetName() + ". The " + gs.navy.flag + " brig is sailing home."
+	}
+	if p.Market().Stock(l.Good) >= max(1, l.fortNeed()) {
 		supplied = gs.suppliedFort()
 		if result := gs.creditRunner(p); result != "" {
 			msg = result
@@ -262,7 +270,7 @@ func (gs *GameState) holdQuay(p *town.Town, homeward bool) {
 					msg = "The count is off. Leave supplies ashore. " + result
 				}
 			}
-		} else if supplied && homeward {
+		} else if supplied && homeward && l.fortNeed() > 0 {
 			msg = "Your supplies helped " + p.GetName() + " hold. The " + gs.navy.flag + " brig is sailing home."
 		}
 	}
@@ -308,6 +316,9 @@ func (gs *GameState) announceTerms(p *town.Town, msg string, supplied bool, even
 }
 
 func (gs *GameState) validTerms(l lineOrders, p *town.Town, flag string) bool {
+	if !l.validLandings(gs.clock.CurrentTick()) {
+		return false
+	}
 	if l.Recalled {
 		if l.Deadline != 0 || l.Inspection != 0 || l.Hooked || l.Seized != 0 {
 			return false

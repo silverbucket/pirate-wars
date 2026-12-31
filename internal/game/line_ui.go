@@ -78,6 +78,9 @@ func (gs *GameState) lineReceipt() string {
 		return ""
 	}
 	l := gs.navy.Line
+	if gs.termsAt(p) && l.fortNeed() != reliefLot {
+		return "" // The battle changed the shortfall. Keep the captain’s actual target in view.
+	}
 	if l.Rewarded {
 		if gs.termsAt(p) && p.Market().Stock(l.Good) < reliefLot {
 			return "" // Show the current shortage instead of the earlier award.

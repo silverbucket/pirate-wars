@@ -67,6 +67,7 @@ const (
 	fortSaved
 	fortLost
 	fortReprieve
+	fortBattle
 )
 
 // A returning guard can reach the buoys just as the runner docks.
@@ -312,7 +313,7 @@ func (gs *GameState) lineBrief() helmBrief {
 		}
 		body := "Stay out of the moving red square or the brig will search us."
 		if gs.termsAt(p) {
-			if need := reliefLot - p.Market().Stock(l.Good); need > 0 {
+			if need := l.fortNeed() - p.Market().Stock(l.Good); need > 0 {
 				body += " The fort still needs " + storesOf(l.Good, need) + "."
 			}
 		} else {
@@ -433,7 +434,7 @@ func (gs *GameState) linePanel() image.Rectangle {
 	w := min(391, v.Dx()-10)
 	x := v.Min.X
 	height := 220 + gs.lineBrief().extraHeight(w)
-	if gs.navy.Line.Hooked || gs.escortOrders() && gs.escortTurnButtons() {
+	if gs.navy.Line.Hooked || gs.escortOrders() && gs.escortTurnButtons() || gs.landingOrders() {
 		height += 44
 	}
 	return image.Rect(x, v.Max.Y-height, x+w, v.Max.Y)
@@ -461,6 +462,17 @@ func (gs *GameState) lineButtons() []button {
 	if gs.fortPanelVisible() {
 		if p := gs.adjacentDockTown(); p != nil && !gs.portClosed(p) && !gs.underInspection(p) {
 			add("Dock", "Enter", left+126, btnInfo)
+		}
+		if gs.landingOrders() {
+			left, y = box.Min.X+17, y-44
+			b := gs.navy.Line.Landings
+			if !b.Fought[0] || !b.Attack {
+				add("Defend fort", "Q", left+170, btnInfo)
+			}
+			if !b.Fought[0] || b.Attack {
+				add("Cover boats", "E", box.Max.X-17, btnDanger)
+			}
+			y += 44
 		}
 	} else if gs.navy.Line.Hooked {
 		y -= 44

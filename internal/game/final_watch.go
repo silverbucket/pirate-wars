@@ -15,10 +15,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// The boats show the existing ultimatum. They never own a clock, change
-// the flag, remove stores or award relief a second time.
+// The final wave shares the deadline of the original ultimatum.
 func (gs *GameState) landingWatch(p *town.Town) bool {
-	if !gs.termsAt(p) || gs.navy.Line.Good != economy.GoodAmmunition {
+	if !gs.harbourUnderAttack(p) {
 		return false
 	}
 	left := gs.navy.Line.Deadline - gs.clock.CurrentTick()
@@ -26,7 +25,7 @@ func (gs *GameState) landingWatch(p *town.Town) bool {
 }
 
 func (gs *GameState) landingWarning(p *town.Town) string {
-	need := reliefLot - p.Market().Stock(economy.GoodAmmunition)
+	need := gs.navy.Line.fortNeed() - p.Market().Stock(economy.GoodAmmunition)
 	return fmt.Sprintf("The %s are rowing for %s. We have %s to get %s of ammunition ashore or the town will surrender.", gs.navy.flag, p.GetName(), gs.daysLeft(gs.navy.Line.Deadline), crates(need))
 }
 
@@ -45,13 +44,18 @@ func (gs *GameState) fortPanelVisible() bool {
 		return false
 	}
 	if gs.paused && gs.heldNotice != "" {
-		return gs.lineReport == fortDemand || gs.lineReport == fortSaved || gs.lineReport == fortLost || gs.lineReport == fortReprieve
+		switch gs.lineReport {
+		case fortBattle, fortDemand, fortSaved, fortLost, fortReprieve:
+			return true
+		case lineArrival:
+			return gs.atBattlements()
+		}
+		return false
 	}
 	if gs.inspectionsSigned() {
 		return true
 	}
-	p := gs.linePort()
-	return gs.landingWatch(p) && gs.activeNotice() == "" && gs.adjacentDockTown() == p && !gs.underInspection(p)
+	return gs.atBattlements() && (gs.activeNotice() == "" || gs.notice.watchSpecific)
 }
 
 func (gs *GameState) fortBrief() helmBrief {
@@ -62,6 +66,8 @@ func (gs *GameState) fortBrief() helmBrief {
 	}
 	msg := strings.TrimSuffix(gs.heldNotice, " · Space to resume")
 	switch gs.lineReport {
+	case fortBattle:
+		return helmBrief{"Back from the fight", msg, shipIcon, menuGold}
 	case fortLost:
 		return helmBrief{"The town surrendered", msg, anchorIcon, colorDanger}
 	case fortSaved:
@@ -70,11 +76,18 @@ func (gs *GameState) fortBrief() helmBrief {
 		return helmBrief{"The brig broke away", msg, shipIcon, menuGold}
 	}
 	p := gs.linePort()
-	if !gs.landingWatch(p) {
+	if gs.harbourUnderAttack(p) && gs.navy.Line.fortNeed() == 0 {
+		return helmBrief{"The landing is over", gs.countTerms(p), bellIcon, colorGood}
+	}
+	if gs.atBattlements() {
+		if p.Market().Stock(economy.GoodAmmunition) < gs.navy.Line.fortNeed() {
+			return gs.careerOrders(p)
+		}
+	} else if !gs.landingWatch(p) {
 		return helmBrief{"A demand for surrender", msg, scrollIcon, colorWarn}
 	}
-	if p.Market().Stock(economy.GoodAmmunition) >= reliefLot {
-		return helmBrief{"The guns are ready", "The boats are keeping their distance. Leave the ammunition ashore for " + gs.daysLeft(gs.navy.Line.Deadline) + " and the brig will withdraw.", powderIcon, colorGood}
+	if p.Market().Stock(economy.GoodAmmunition) >= gs.navy.Line.fortNeed() {
+		return helmBrief{"The guns are ready", "The boats are keeping their distance. Leave the ammunition ashore until " + gs.nextCount() + " and the brig will withdraw.", powderIcon, colorGood}
 	}
 	body := gs.landingWarning(p)
 	if gs.adjacentDockTown() == p && !gs.portClosed(p) && !gs.underInspection(p) {
@@ -119,7 +132,7 @@ func (gs *GameState) drawFinalWatch(dst *ebiten.Image, t float64) {
 		return
 	}
 	p := gs.towns.GetByID(gs.navy.Line.Port)
-	live := gs.landingWatch(p)
+	live := gs.harbourUnderAttack(p)
 	result := gs.lineReport == fortSaved || gs.lineReport == fortLost || gs.lineReport == fortReprieve || gs.inspectionsSigned()
 	if p == nil || (!live && !result) || tilesApart(gs.player.GetPos(), p.GetPos()) > sailRange {
 		return
@@ -138,12 +151,19 @@ func (gs *GameState) drawFinalWatch(dst *ebiten.Image, t float64) {
 		stoneBattery(dst, fort, p.GetFlag(), gs.lineReport == fortLost, 0)
 		return
 	}
-	armed := p.Market().Stock(economy.GoodAmmunition) >= reliefLot
+	armed := p.Market().Stock(economy.GoodAmmunition) >= gs.navy.Line.fortNeed()
 	if gs.settings.ReducedMotion {
 		t = 0
 	}
-	stoneBattery(dst, fort, p.GetFlag(), false, 2)
-	left := float64(gs.navy.Line.Deadline-gs.clock.CurrentTick()) / reliefWatch
+	l := gs.navy.Line
+	wave := l.waveAt(gs.clock.CurrentTick())
+	stopped := l.Landings.Stopped[wave]
+	guns := 2
+	if l.Landings.Attack {
+		guns -= stopped
+	}
+	stoneBattery(dst, fort, p.GetFlag(), guns == 0, guns)
+	left := float64(l.countAt(gs.clock.CurrentTick())-gs.clock.CurrentTick()) / reliefWatch
 	direction := math.Atan2(float64(-d.Y), float64(-d.X))
 	if armed {
 		direction += math.Pi
@@ -158,8 +178,12 @@ func (gs *GameState) drawFinalWatch(dst *ebiten.Image, t float64) {
 		if boat.In(image.Rect(-31, -31, 32, 32).Add(gs.world.LastShipCenter(gs.player))) || boat.In(image.Rect(-31, -31, 32, 32).Add(gs.world.LastShipCenter(gs.navy))) {
 			continue
 		}
+		if !l.Landings.Attack && i < stopped {
+			launchWreck(dst, boat)
+			continue
+		}
 		rowLaunch(dst, boat, t+float64(i), direction, gs.navy.flag)
-		if armed && i == 0 && !gs.settings.ReducedMotion {
+		if armed && guns > 0 && i == 0 && !gs.settings.ReducedMotion {
 			mortar(dst, fort, boat, t, 3.2)
 		}
 	}
@@ -213,7 +237,7 @@ func (gs *GameState) approachingFort(p *town.Town) bool {
 func (gs *GameState) approachBrief(p *town.Town) helmBrief {
 	l := gs.navy.Line
 	title := p.GetName() + " · " + tileBearing(gs.player.GetPos(), p.GetPos())
-	need := reliefLot - p.Market().Stock(l.Good)
+	need := gs.navy.Line.fortNeed() - p.Market().Stock(l.Good)
 	aboard := gs.hold.Cargo.Amount(l.Good)
 	if need <= 0 {
 		body := "The fort has enough supplies for the count on " + gs.nextCount() + "."

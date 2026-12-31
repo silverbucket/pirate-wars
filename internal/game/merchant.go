@@ -41,13 +41,16 @@ func (gs *GameState) adjustTrade(delta int) {
 // ports the captain may enter, and quote the first unit just as the board does.
 func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) string {
 	if gs.termsAt(t) && g == gs.navy.Line.Good {
-		if t.Market().Stock(g) >= reliefLot {
+		if gs.navy.Line.fortNeed() == 0 {
+			return gs.countTerms(t)
+		}
+		if t.Market().Stock(g) >= gs.navy.Line.fortNeed() {
 			if g == economy.GoodAmmunition && gs.roundsAboard() == 0 {
 				return gs.ammunitionWord(0)
 			}
 			return "We have enough. Leave it here until " + gs.nextCount() + "."
 		}
-		return fmt.Sprintf("The fort is short by %d for the count on %s.", reliefLot-t.Market().Stock(g), gs.nextCount())
+		return fmt.Sprintf("The fort is short by %d for the count on %s.", gs.navy.Line.fortNeed()-t.Market().Stock(g), gs.nextCount())
 	}
 	if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" {
 		if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == g {
@@ -213,9 +216,9 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			}
 		}
 	}
-	if gs.termsAt(t) && good == gs.navy.Line.Good && m.Stock(good) >= reliefLot {
+	if gs.termsAt(t) && good == gs.navy.Line.Good && m.Stock(good) >= gs.navy.Line.fortNeed() {
 		buyStyle, backStyle = btnGhost, btnPrimary
-		if buy > 0 && m.Stock(good)-buy < reliefLot {
+		if buy > 0 && m.Stock(good)-buy < gs.navy.Line.fortNeed() {
 			detail = "Buying this load would leave the fort short again."
 		}
 	}
@@ -266,7 +269,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	}
 	if sell > 0 && good == economy.GoodAmmunition && gs.termsAt(t) && good == gs.navy.Line.Good &&
 		gs.flagship.OpenRounds == 0 && sell == gs.hold.Cargo.Amount(good) {
-		if m.Stock(good) >= reliefLot || gs.stolenNote(good, sell) != "" || gs.losesBuyer(good, sell) || gross > net {
+		if m.Stock(good) >= gs.navy.Line.fortNeed() || gs.stolenNote(good, sell) != "" || gs.losesBuyer(good, sell) || gross > net {
 			comment = "Selling leaves our guns empty. The count is on " + gs.nextCount() + "."
 		} else {
 			detail = gs.ammunitionWord(sell)

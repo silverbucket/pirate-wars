@@ -32,6 +32,18 @@ func settlementShots(dir string) []shotSpec {
 		sail(gs, reliefWatch)
 	}
 	return []shotSpec{
+		{name: "cf-8-landing-orders", setup: visit("sable-cove")},
+		{name: "cf-8-landing-plan", setup: visit("sable-cove", "Q")},
+		{name: "cf-8-landing-return", setup: func(gs *GameState) {
+			visit("sable-cove", "Q", "Enter")(gs)
+			sailLanding(gs, 2000, 2, false)
+			gs.endLanding()
+		}},
+		{name: "cf-8-landing-pier", setup: func(gs *GameState) {
+			lastWatch(gs)
+			press(gs, "E", "Enter")
+			sailLanding(gs, 180, 2, false)
+		}},
 		{name: "cf-8-look-far", setup: approachFrame(dir, 14, 3)},
 		{name: "cf-8-look-partial", setup: approachFrame(dir, 14, 1)},
 		{name: "cf-8-look-turn", setup: func(g *GameState) {

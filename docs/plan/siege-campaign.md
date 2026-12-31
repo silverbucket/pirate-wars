@@ -54,9 +54,23 @@ The two landings follow staged approaches. The close fight uses arcade steering 
 
 **Approach trial.** Run `make play-approach` to start 18 tiles east of Sable Cove. Press Space and R. The crew warns you when your course takes you toward the buoys within 14 tiles of a port facing surrender. You can steer away or furl sails without accepting an order. At nine tiles a fast ship carrying the embargoed cargo gets more time to turn. Four tiles still marks the crossing. [Compare the two routes through the islands](evidence/siege-council.md#the-approach-to-a-besieged-port).
 
-**Playable in wide-sea careers.** Run `make play-settlement` and let the first count pass without unloading. The French launch their boats on 25 November. The English have four days to get three crates of ammunition ashore. Dock and visit the Port Office (**Enter**, **F**) to sell ammunition or negotiate joint inspections. You can also lure the brig away or stand by and watch the flag change.
+**Playable in wide-sea careers, 31 December 2026.** When a brig demands surrender over ammunition, sail through the patrol to the town. A search or pursuit must end before you can fight. Alongside the quay, **Q** previews the defence and **E** previews covering the invaders. Study the paused plan, then press **Enter** to join or **Esc** to back out. Docking, negotiating joint inspections and drawing the brig away remain options. Other blockades still turn on trade and diplomacy.
 
-The boats advance during the final watch of an ammunition blockade. They turn back when the fort has the required stores. Buying the ammunition back can put the town in danger again. The blockade still owns the deadline, market, witnesses, standing and flag. The career boats show the current threat. Only Coral Gate has direct fire orders and two waves. [Compare the two trials](evidence/siege-council.md#follow-up-orders-at-the-helm).
+The garrison counts its stores after four days and again after eight. If the fort has enough at the first count, the brig withdraws. Otherwise the second wave attacks around the pier with an escort. Destroy both targets in the first fight and the fast boat loses its head start in the second. If the fort still falls short at the final count, the existing surrender rules decide who governs the port.
+
+- **Defend the town.** Each boat sunk cuts the initial three-crate requirement by one, down to one crate. Sink both boats in the final wave and the fort can hold even with empty stores.
+- **Cover the invasion.** Each battery silenced adds one crate to what the garrison needs. A trader can still bring enough to save the town. Both sides see the updated shortage at the market and the Port Office.
+- **Choose once per siege.** Starting combat costs up to six standing with the enemy. Each wave earns one standing for one target or three for both. Withdrawal uses that attempt. Damage, ammunition used, allegiance and completed attacks survive a save. Combat never creates cargo or awards credit for a delivery.
+
+**Sable Cove example.** `make play-settlement` opens the career on 21 November with the French attacking an English town. Sink both boats, then sell one sealed crate before 25 November to drive off the brig. Keep the crate and the second attack comes on 25 November. The final count is on 29 November.
+
+| At the quay | Paused before combat |
+| --- | --- |
+| ![The English need three crates within four days.](evidence/siege-council/career-orders.webp) | ![The captain can review the firing arcs and the cost in French standing.](evidence/siege-council/career-plan.webp) |
+| **Back from the first fight** | **Covering the invasion in a separate run** |
+| ![The wrecks mark two boats sunk. The fort needs one more crate.](evidence/siege-council/career-return.webp) | ![The English escort, pier and incoming shell split the approach.](evidence/siege-council/career-pier.webp) |
+
+These frames come from the [automated renderer](../../internal/game/settlement_capture_test.go). The [career checks](../../internal/game/career_landing_test.go) cover both flags, ammunition, partial relief, standing and reloading between landings.
 
 **Stop rule.** Stop if a captain sees two deadlines, earns twice for the same delivery, or sees an assault continue after the blockade lifts.
 
