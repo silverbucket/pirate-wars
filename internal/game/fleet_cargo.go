@@ -151,6 +151,7 @@ func (f cargoFleet) commit(gs *GameState) {
 		p := h.prize
 		if p == nil {
 			gs.hold.Cargo = h.hold
+			gs.trackLetterCargo()
 			continue
 		}
 		p.Hands = h.fit

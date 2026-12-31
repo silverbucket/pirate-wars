@@ -23,7 +23,8 @@ func TestPrizeSaleTrial(t *testing.T) {
 	gs, p := readyToTrade(t)
 	buyer := gs.markedPort()
 	const rum = economy.GoodRum
-	lot, word, reason := gs.saleOffer(p)
+	offer, reason := gs.saleOffer(p)
+	lot, word := offer.lot, offer.terms
 	if lot != (prizeSale{rum, 8}) || reason != "" || !strings.Contains(word, "43g") || !strings.Contains(word, "45g") || !strings.Contains(word, "41g") {
 		t.Fatal(lot, word, reason)
 	}

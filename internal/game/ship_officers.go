@@ -71,20 +71,38 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 		line = "“If you take this ship, I’ll captain your old one.”"
 		if gs.armed == "trade "+p.ID {
 			line = "“Give the word and I’ll sail.”"
-			lot := gs.ships.offeredLot
+			if next := gs.ships.offer.next; next.Units > 0 {
+				line = "“Or shall I sell the " + next.Good.String() + " instead? Press V to compare.”"
+			}
+			lot := gs.ships.offer.lot
 			if dest := gs.markedPort(); dest != nil && dest == gs.linePort() && gs.navy.Line.Good == lot.Good {
-				line = "“The channel is open. If the patrol returns I’ll keep the " + lot.Good.String() + ".”"
+				line = "“If the patrol is there when I arrive, I’ll keep the " + lot.Good.String() + "."
 				if gs.onStation(dest) {
-					line = "“They’re blocking " + lot.Good.String() + ". I’ll sell only if the patrol leaves.”"
+					line = "“The patrol blocks " + lot.Good.String() + " today. If it stays, I’ll keep the load."
 				}
+				if gs.ships.offer.next.Units > 0 {
+					line += " Press V to compare."
+				}
+				line += "”"
+			} else if next := gs.ships.offer.next; next.Units > 0 && gs.onStation(dest) && gs.navy.Line.Good == next.Good {
+				line = "“The patrol blocks " + next.Good.String() + " today. Press V to compare.”"
 			}
 		} else if p.Sale.Units > 0 {
 			line = "“I’ll send you the proceeds when we dock.”"
+			if other := gs.otherLoad(p); other.Units > 0 {
+				line = "“Press L to take the " + other.Good.String() + " back before we part.”"
+				if gs.job.accepted {
+					after := gs.letterPayAtLoad(gs.job, gs.hold.Cargo.Total()+other.Units)
+					if before := gs.letterPayout(gs.job); after < before {
+						line = fmt.Sprintf("“Take the %s back with L and the letter pays %dg instead of %dg.”", other.Good, after, before)
+					}
+				}
+			}
 		} else if p.Order == toPort && gs.alongside(p) {
 			line = "“I’ll wait for you with the cargo. I won’t sell anything.”"
 		} else if !gs.alongside(p) {
 			line = "“Meet me in port to bring me back aboard.”"
-		} else if lot := gs.ships.offeredLot; lot.Units > 0 {
+		} else if lot := gs.ships.offer.lot; lot.Units > 0 {
 			line = "“I can sell the " + lot.Good.String() + " at " + gs.markedPort().GetName() + " while you sail on.”"
 		}
 	} else if h := gs.prizeCandidate(); h != nil {

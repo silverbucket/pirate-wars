@@ -618,6 +618,7 @@ func (gs *GameState) takeGoods(p *prizeShip) {
 		p.Cargo[g] -= n
 		p.Stolen[g] -= hot
 	}
+	gs.trackLetterCargo()
 	gs.checkSaleLoad(p)
 }
 
