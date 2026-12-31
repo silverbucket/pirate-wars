@@ -2,6 +2,7 @@ package game
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -382,5 +383,60 @@ func TestPrizeSaleSharedBuyer(t *testing.T) {
 		p.Order != berthed || p.Sale.Units != 0 || p.goods() != 5 || gs.hold.Gold != 165 || gs.hold.Cargo.Amount(timber) != 18 ||
 		home.Market().Stock(timber) != stock || buyer.Market().Stock(timber) != demand {
 		t.Fatal("expected the brig to leave with the letter and no extra purchase", gs.hold, gs.job, p.Order)
+	}
+}
+
+// The navigator finds the missing hands, and the fee on his order is
+// the fee we sign for. A second tap neither sails nor moves anyone else.
+func TestPrizeSaleFillWatchForLetter(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/tern-trade.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "Y", "J", "I", "B", "Enter")
+	tern := gs.shownShip()
+	escort := gs.prizes[slices.IndexFunc(gs.prizes, func(p *prizeShip) bool { return p.Order == withYou })]
+	hands := func(flagship, following, berth int) {
+		t.Helper()
+		if c := &gs.company; c.readyHands() != flagship || escort.Hands != following || tern.Hands != berth || c.Hands != flagship+following+berth {
+			t.Fatal("wrong watches", c.readyHands(), escort.Hands, tern.Hands, c.Hands)
+		}
+	}
+	hands(13, 6, 6)
+	if !strings.Contains(gs.ships.departure, "Good Intent needs 3 more hands and Constant Anne needs 2") {
+		t.Fatal("expected both short ships by name", gs.ships.departure)
+	}
+	// With too few hands for both, fill the flagship. Never strip the escort.
+	gs.company.Hands -= 3
+	tern.Hands -= 3
+	gs.countPrizeHands()
+	gs.refreshActionBar()
+	clickWatch(t, gs, "Fill the watch for 7g")
+	hands(16, 6, 0)
+	if !strings.Contains(gs.ships.departure, "No ship here can spare enough hands") {
+		t.Fatal("expected no hands to spare", gs.ships.departure)
+	}
+	press(gs, "3")
+	hands(16, 6, 0)
+
+	gs.company.Hands += 3
+	tern.Hands += 3
+	gs.countPrizeHands()
+	press(gs, "2") // Send her a full watch too, leaving both sailing ships short.
+	hands(11, 6, 8)
+	r, ok := buttonRect(gs, "Fill both watches for 13g (3)")
+	if !ok {
+		t.Fatal("missing the order for both watches", gs.ships.departure)
+	}
+	clickOn(gs, r)
+	clickOn(gs, r)
+	hands(16, 8, 1)
+	if gs.job.accepted || gs.course.Active {
+		t.Fatal("filling the watch must not sail")
+	}
+	clickWatch(t, gs, "Sail with the 13g letter")
+	if !gs.course.Active || gs.letterPayout(gs.job) != 13 || gs.job.guard != 2 {
+		t.Fatal("signed for a different fee", gs.job)
 	}
 }

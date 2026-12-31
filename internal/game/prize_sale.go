@@ -411,7 +411,7 @@ func (gs *GameState) buyOnFlagship() {
 	if prev := gs.ships.loaded; prev.Units > 0 && prev.Good != l.Good {
 		cargo += " beside the " + prev.Good.String()
 	}
-	gs.ships.loaded = l
+	gs.ships.loaded, gs.ships.moved = l, ""
 	gs.ships.receipt = fmt.Sprintf("You paid %dg to load %s aboard %s. You have %dg left.", l.Cost, cargo, gs.flagshipLabel(), gs.hold.Gold)
 }
 

@@ -30,6 +30,8 @@ type shipsView struct {
 	receipt   string
 	loaded    coastalLot // Last flagship purchase, including while considering another.
 	departure string     // Navigator's offer for that load.
+	moved     string     // Which watches the captain just filled.
+	hungry    string     // When we run short on that crossing.
 	boarding  string     // Taken in the fight on screen, to show once it closes.
 	back      int
 	scene     world.DuelScene
@@ -79,7 +81,7 @@ func (gs *GameState) openFirstShip() {
 }
 
 func (v *shipsView) clearReceipt() {
-	v.receipt, v.loaded, v.departure = "", coastalLot{}, ""
+	v.receipt, v.loaded, v.departure, v.moved = "", coastalLot{}, "", ""
 }
 
 func (gs *GameState) openShips(p *prizeShip) {
@@ -95,7 +97,7 @@ func (gs *GameState) showShips(p *prizeShip) {
 		}
 	}
 	gs.ships.candidate = 0
-	gs.ships.id, gs.ships.said, gs.ships.boats, gs.armed = p.ID, "", nil, ""
+	gs.ships.id, gs.ships.said, gs.ships.moved, gs.ships.boats, gs.armed = p.ID, "", "", nil, ""
 	gs.slowDown()
 	ViewType = world.ViewTypeShips
 }
@@ -175,6 +177,7 @@ func rowHands(n int) func(*GameState) {
 			gs.ships.said = gs.moveHandsReason(p, n)
 			return
 		}
+		gs.ships.moved = ""
 		if gs.settings.ReducedMotion {
 			return
 		}
@@ -220,7 +223,7 @@ func splitOrder(fight bool) func(*GameState) {
 		gs.ships.said = reason
 		if reason == "" {
 			gs.moveHands(p, n)
-			gs.ships.boats = nil
+			gs.ships.moved, gs.ships.boats = "", nil
 		}
 	}
 }
@@ -247,6 +250,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"V"}, label: "Next officer", exec: (*GameState).nextOfficerOrLoad},
 		{key: []string{"1"}, label: "Arm flagship", exec: splitOrder(true)},
 		{key: []string{"2"}, label: "Speed prize", exec: splitOrder(false)},
+		{key: []string{"3"}, label: "Fill watches", exec: (*GameState).fillMailWatch},
 		{key: []string{"Right", "D"}, label: "Send one over", exec: rowHands(1)},
 		{key: []string{"Left", "A"}, label: "Bring one back", exec: rowHands(-1)},
 		{key: []string{"P"}, label: "Nearest port", exec: (*GameState).orderPort},
@@ -276,7 +280,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 			switch item.label {
 			case "Send to mark":
 				return gs.ships.offer.purchase.Units > 0
-			case "Arm flagship", "Speed prize", "Take command", "Send spare", "Balance crew":
+			case "Arm flagship", "Speed prize", "Fill watches", "Take command", "Send spare", "Balance crew":
 				return true
 			}
 			return false
@@ -473,7 +477,7 @@ func (gs *GameState) shipsButtons() []button {
 		}
 		faces["Next officer"] = face{compare, label + " (V)", "", btnInfo}
 	}
-	gs.ships.departure = ""
+	gs.ships.departure, gs.ships.hungry = "", ""
 	if other := gs.otherLoad(p); other.Units > 0 {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
 	} else if canSail {
@@ -488,13 +492,21 @@ func (gs *GameState) shipsButtons() []button {
 			terms := fmt.Sprintf("“We’ve loaded the %s. If the wind holds, we can reach %s in %s.", load.Good, dest, economy.CountDays(m.passage.Days))
 			if guard := gs.guardPay(m.letter); guard > 0 {
 				terms += fmt.Sprintf(" We must keep watch to earn %dg of the %dg mail fee.", guard, m.fee)
-			} else if !m.letter.legacy && guardShip(gs.flagship) && gs.company.readyHands() < gs.company.fullWatch() {
-				terms += fmt.Sprintf(" We’re short %s, so there’s no guard pay.", countHands(gs.company.fullWatch()-gs.company.readyHands()))
 			}
+			food := ""
 			if meals := gs.mealsLeft(); meals <= m.passage.Meals {
-				terms += " Buy food when we dock or we’ll run short on " + dueDate(gs.shortfallTick(meals)) + "."
+				food = "Buy food when we dock or we’ll run short on " + dueDate(gs.shortfallTick(meals)) + "."
+				terms += " " + food
 			}
 			gs.ships.departure = terms + "”"
+			// The missing hands come first. Food moves below the ships and
+			// leaves room for the order under the navigator's words.
+			if w := gs.planMailWatch(p, m); len(w.short) > 0 {
+				gs.ships.departure, gs.ships.hungry = w.advice(m.fee, m.passage.Days, dest), food
+				if w.crew != nil {
+					faces["Fill watches"] = face{image.Rect(436, 206, 844, 233), w.order(), "", btnInfo}
+				}
+			}
 			label := fmt.Sprintf("Sail with the %dg letter (E)", m.fee)
 			// Keep both actions below the purchase row. A second tap on a
 			// purchase or an inquiry must never sail or buy another load.
@@ -862,6 +874,9 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 	if v.receipt != "" {
 		line, ink = v.receipt, colorGood
 	}
+	if v.moved != "" {
+		line, ink = v.moved, colorGood
+	}
 	if gs.armed == "trade "+p.ID {
 		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.saleDestination().GetName() + "?"
 		if l := v.offer.purchase; l.Units > 0 {
@@ -917,6 +932,8 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 			hint += fmt.Sprintf(" Without another escort we lose %dg in guard pay.", guardFee(gs.job))
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+	} else if v.hungry != "" && v.departure != "" {
+		drawTextCentered(dst, v.hungry, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if why, gold := gs.guardRisk(); gold > 0 {
 		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold) + replacement
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
@@ -1039,9 +1056,10 @@ func (gs *GameState) shipwrightOffer(p *prizeShip) string {
 	return keep + offer + fmt.Sprintf(" That gives you %dg to trade.”", trade)
 }
 
+const fleetOfferWidth = 372
+
 func (gs *GameState) drawFleetOffer(dst *ebiten.Image, speaker, text string) {
-	const width = 372
-	lines := wrapTextPixels(text, width, gfx.FaceBody())
+	lines := wrapTextPixels(text, fleetOfferWidth, gfx.FaceBody())
 	drawCard(dst, image.Rect(436, 76, 844, 123+len(lines)*20), 8, nrgba(5, 23, 30, 238), colorBrassDim)
 	drawTextFace(dst, speaker, 454, 85, gfx.FaceTitle(), menuGold)
 	for i, line := range lines {
