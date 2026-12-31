@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 
 	"pirate-wars/internal/common"
@@ -434,6 +435,9 @@ func (gs *GameState) linePanel() image.Rectangle {
 	w := min(391, v.Dx()-10)
 	x := v.Min.X
 	height := 220 + gs.lineBrief().extraHeight(w)
+	if gs.canEngageBrig() {
+		height += 44
+	}
 	if gs.navy.Line.Hooked || gs.escortOrders() && gs.escortTurnButtons() || gs.landingOrders() {
 		height += 44
 	}
@@ -442,6 +446,19 @@ func (gs *GameState) linePanel() image.Rectangle {
 
 func (gs *GameState) lineButtons() []button {
 	box := gs.linePanel()
+	if gs.canEngageBrig() {
+		buttons := gs.lineHelmButtons(box)
+		row := box.Max.Y - 97
+		if gs.escortOrders() && gs.escortTurnButtons() {
+			row -= 44
+		}
+		rect := image.Rect(box.Min.X+17, row, box.Max.X-17, row+36)
+		return slices.Insert(buttons, len(buttons)-1, button{rect: rect, enabled: true, label: "Engage the brig (G)", style: btnDanger, hovered: image.Pt(ebiten.CursorPosition()).In(rect), action: func() { gs.handleKeyPress("G") }})
+	}
+	return gs.lineHelmButtons(box)
+}
+
+func (gs *GameState) lineHelmButtons(box image.Rectangle) []button {
 	if gs.escortOrders() {
 		return gs.escortButtons(box)
 	}

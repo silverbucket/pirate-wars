@@ -25,6 +25,10 @@ const (
 // A tactical replay of the visible WP-8 crossing. It can only be opened
 // against a disposable trial and never replaces an active career fight.
 type escortTrial struct {
+	charted                        bool
+	berth                          common.Coordinates
+	pierAngle                      float64
+	goods                          string
 	approach                       int
 	view                           escortView
 	quay                           *ebiten.Image
@@ -79,6 +83,12 @@ func (gs *GameState) toggleEscortView() {
 }
 
 func (gs *GameState) retryEscort() {
+	if gs.duel.escort.charted {
+		if err := gs.openTrial(gs.lineTrial); err != nil {
+			gs.setNotice("Could not reopen the escort trial.")
+		}
+		return
+	}
 	gs.restartEscort(gs.duel.escort.approach)
 }
 
@@ -134,6 +144,9 @@ func (gs *GameState) settleCrossing(v rules.ChannelView) {
 		return
 	}
 	at, ok := gs.channelBerth(p.GetID(), r.GetID())
+	if e := gs.duel.escort; e.charted {
+		at, ok = e.berth, true
+	}
 	if !ok {
 		return
 	}
@@ -204,7 +217,7 @@ func (d *duel) escortReport() gateReport {
 	case brig != rules.Afloat:
 		return gateReport{true, title, e.merchant + " has a clear passage. Her cargo is still aboard.", cost, shipIcon}
 	default:
-		return gateReport{false, "You left the crossing", e.merchant + " is still at sea. The brig holds the passage.", cost, anchorIcon}
+		return gateReport{false, "You left the crossing", e.merchant + " was still at sea when you left.", cost, anchorIcon}
 	}
 }
 

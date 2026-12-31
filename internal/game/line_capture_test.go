@@ -139,7 +139,33 @@ func lineShots(dir string) []shotSpec {
 			}
 		}
 	}
+	crossing := func(name string, step int, engage bool) func(*GameState) {
+		return func(gs *GameState) {
+			shot(name, 0, nil)(gs)
+			press(gs, "G")
+			gs.duel.land.Paint(time.Second)
+			if step > 0 {
+				press(gs, "Space")
+				if engage {
+					sailEscort(gs, 162)
+					press(gs, "Space")
+					if step > 200 {
+						sailEscort(gs, 200)
+						press(gs, "D", "D")
+					}
+				}
+				sailEscort(gs, step)
+			}
+		}
+	}
 	return []shotSpec{
+		{name: "wp-8-chart-shot", setup: crossing("flank", 165, true)},
+		{name: "wp-8-chart-delivered", setup: crossing("flank", 720, true)},
+		{name: "wp-8-chart-map", setup: shot("flank", 0, nil)},
+		{name: "wp-8-chart-south", setup: crossing("flank", 0, false)},
+		{name: "wp-8-chart-north", setup: crossing("north", 0, false)},
+		{name: "wp-8-chart-search", setup: crossing("flank", 172, false)},
+		{name: "wp-8-chart-seized", setup: crossing("flank", 210, false)},
 		{name: "wp-8-escort", setup: escort(0, "")},
 		{name: "wp-8-escort-shoal", setup: escort(0, "shoal")},
 		{name: "wp-8-escort-shoal-wide", setup: escort(1, "shoal-wide")},

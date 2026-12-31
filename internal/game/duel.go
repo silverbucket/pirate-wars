@@ -234,7 +234,7 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		}
 	}
 	if d != nil && d.escort != nil {
-		if d.fight.Done() || d.paused && d.now.Step == 0 {
+		if !d.escort.charted && (d.fight.Done() || d.paused && d.now.Step == 0) {
 			keys = append(keys, keyItem{key: []string{"N"}, label: "Next approach", exec: func(gs *GameState) { gs.restartEscort(d.escort.approach + 1) }})
 		}
 		keys = append(keys, keyItem{key: []string{"V"}, label: "Overview", exec: (*GameState).toggleEscortView})
@@ -1044,6 +1044,10 @@ func (d *duel) frame(ease float64, still bool) {
 			}
 		}
 		if e.view != escortBattle {
+			if e.charted {
+				d.harbourView(ease, still)
+				return
+			}
 			mid, zoom := rules.Vec{X: -1}, 46.
 			if e.view == escortOverview && !e.resolved {
 				// Both retreat lines fit between the controls and the gun crews.

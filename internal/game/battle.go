@@ -267,7 +267,7 @@ func (gs *GameState) battleSea(foe common.Coordinates) rules.Sea {
 			switch {
 			case !common.Inbounds(p) || !gs.world.IsPassableByBoat(p):
 				cell = rules.Land
-				if p == (common.Coordinates{X: at.X, Y: foe.Y}) || p == (common.Coordinates{X: foe.X, Y: at.Y}) {
+				if common.IsPositionAdjacent(at, foe) && (p == (common.Coordinates{X: at.X, Y: foe.Y}) || p == (common.Coordinates{X: foe.X, Y: at.Y})) {
 					cell = rules.Shallow
 				}
 			case gs.world.GetPositionType(p) == common.TerrainTypeShallowWater:

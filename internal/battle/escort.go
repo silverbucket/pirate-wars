@@ -2,6 +2,36 @@ package battle
 
 import "math"
 
+// EscortRoute keeps the voyage chart, headings and wind in the naval replay.
+type EscortRoute struct {
+	Start, Berth Vec
+	Heading      float64
+	Hull         Hull
+}
+
+// Round the headland before heading for the berth. If the mark lies
+// upwind, hold a tack until the other side gains ground or land intervenes.
+func (f *Fight) channelCourse(s *ship, mark Vec) float64 {
+	sea, wind := f.setup.Sea, f.setup.Wind
+	to := sea.towards(s.pos, mark, s.hull)
+	want := Bearing(s.pos, to)
+	if wind.OffWind(want) >= closeWind {
+		return want
+	}
+	from := wind.Downwind + 180
+	tack := math.Copysign(closeWind, Turn(from, want))
+	if math.Abs(Turn(from, want)) < 18 {
+		tack = math.Copysign(closeWind, Turn(from, s.heading))
+	}
+	ahead := func(turn float64) bool {
+		return !sea.crosses(s.pos, s.pos.Add(Forward(from+turn).Scale(1.5)), hullRadius)
+	}
+	if !ahead(tack) && ahead(-tack) {
+		tack = -tack
+	}
+	return Compass(from + tack)
+}
+
 // An escort can win the passage without defeating the brig. The merchant
 // sails independently while both armed ships use their ordinary batteries.
 const (
@@ -79,6 +109,17 @@ func (f *Fight) stopMerchant(gap float64) {
 	// Leave room for the merchant to pass the fight, even when one
 	// combatant is lying still across her course.
 	m := &c.merchant
+	if f.setup.Blockade.Route != nil {
+		for _, side := range []Side{B, A} {
+			off := f.ships[side].pos.Sub(m.pos)
+			if off.Length() < 2.6 && math.Abs(Turn(m.ordered, Bearing(m.pos, f.ships[side].pos))) < 40 {
+				turn := math.Copysign(48, Turn(Bearing(m.pos, f.ships[side].pos), m.ordered))
+				m.ordered = f.channelCourse(m, m.pos.Add(Forward(m.ordered+turn).Scale(2)))
+				break
+			}
+		}
+		return
+	}
 	for _, side := range []Side{B, A} {
 		off := f.ships[side].pos.Sub(m.pos)
 		if m.pos.X < 3 && off.X > 0 && off.X < 2.6 && math.Abs(off.Y) < 1.25 {
@@ -138,7 +179,11 @@ func (f *Fight) judgeEscort() {
 	at := f.ships[A].pos
 	if !c.view.Resolved() {
 		// Drawing the brig over the line still covers the merchant.
-		if !c.view.Chasing && len(f.shots) == 0 && (at.X <= EscortWest || math.Abs(at.Y) >= EscortFlank) {
+		left := at.X <= EscortWest || math.Abs(at.Y) >= EscortFlank
+		if c.view.Retreat > 0 {
+			left = at.Distance(c.view.Quay) >= c.view.Retreat
+		}
+		if !c.view.Chasing && len(f.shots) == 0 && left {
 			f.finish(Escaped)
 		}
 		return

@@ -1,5 +1,7 @@
 # Who gets through the blockade?
 
+**[Voyage escort council](#voyage-escort-council)** · Start on the voyage map, choose **Engage the brig** and fight off the actual coast of Port Indigo.
+
 **[Taking the brig on defence](#taking-the-brig-on-defence)** · When their captain falls on your deck, you can take the brig or cast off.
 
 **[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-5).
@@ -1095,3 +1097,30 @@ The owner beat the brig’s boarding party and its captain, then found both ship
 The [escort replay](../../../internal/game/escort_test.go) checks the mouse and keyboard orders, a single delivery and the capture on replay. The [voyage test](../../../internal/game/raid_test.go) also verifies that a captured pirate ship gets a prize crew. The escort trial still resets on retry and adds nothing to a saved fleet.
 
 **Verification.** All 42 focused tests passed. `make` and `make test` passed with 1,092 tests passing and 15 skipped. The screenshots use the same scripted approach and deck fight before and after the change.
+
+## Voyage escort council
+
+The first pair of changes brings the encounter onto the voyage map and builds the battle around the ships already there. The second pair will settle the fight in the career and check what the merchant can testify to after landing.
+
+### Voyage round 1
+
+Run `make play-crossing` and click **Engage the brig** or press **G**. **Space** sets sail, **V** changes the view and **P** pauses the action. Choose **Sail ahead** on the map to keep sailing without starting a battle. This round uses disposable voyage saves. The separate `make play-escort` trial still has its original three staged crossings.
+
+![The Dutch brig, Cordelia and the captain on the voyage map with the new order above the ordinary sailing controls](blockade/voyage-1/map.webp)
+
+**The same port from two directions.** The first picture uses the southern save above. The second uses `make play-runner` and **G**. The ships keep their positions and headings. Each tile spans four ship lengths. The shore, shallows and wind come from the voyage. The pier points out from town into a free berth chosen for the incoming merchant. The overview fits all three ships and the berth.
+
+| Cordelia comes from the south | Cordelia comes from the north |
+| --- | --- |
+| ![Southern approach with the merchant and escort seaward of the brig](blockade/voyage-1/south.webp) | ![Northern approach with the brig between the two ships and the pier to the west](blockade/voyage-1/north.webp) |
+
+**Two outcomes from the southern save.** I replayed the same opening through the normal helm and gun controls. As the Dutch came alongside, the starboard guns bore on the brig. Firing at that moment drew the brig off. I turned two points to starboard shortly afterwards. Cordelia sailed on and harbour boats took her the final tile against the wind. She remained vulnerable until she reached the berth.
+
+| Sail straight on | Fire during the search |
+| --- | --- |
+| ![The brig begins the search while the starboard guns bear](blockade/voyage-1/search.webp) | ![The broadside is in flight and the Dutch turn to fight the captain](blockade/voyage-1/shot.webp) |
+| ![The brig holds all 13 crates and the merchant is empty](blockade/voyage-1/seized.webp) | ![The merchant delivers 13 crates at the pier and the escort has 68 percent hull left](blockade/voyage-1/delivered.webp) |
+
+The replay checks the market directly. Without intervention the brig seized 13 crates and the market received none. With cover, the stock rose by 13 at the berth. During development, a headwind stranded the merchant short of the pier and the new order displaced the usual resume action in the helm test. Both cases passed on replay after the fixes.
+
+**Checks.** 70 focused tests passed. `make` passed and `make test` recorded 1,094 passes and 15 skips. The desktop capture harness replayed seven frames from map entry to the result. The northern save checks the opening geometry. The two cargo outcomes above were verified on the southern approach.

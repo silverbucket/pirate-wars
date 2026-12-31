@@ -2,6 +2,12 @@
 
 **The Port Indigo escort and Santa Luz crossing are playable on desktop.** The [second human playtest](blockade-council.md#second-human-playtest) led to a wider approach, a brig that weighs both shipments and a pause when it turns back. The trials open isolated copies of paused careers. The escort runs at half speed, including the race back to the quay. A boarding search still gives you 7.5 seconds of unpaused play.
 
+## Take the fight off the voyage map
+
+Run `make play-crossing` and choose **Engage the brig** or press **G**. The [voyage replay](blockade-council.md#voyage-escort-council) keeps the ships on their actual bearings and uses the wind, shoals and shore around the port. Press **Space** to sail and **V** to check the whole approach. The brig can seize the cargo even on the final approach to the pier.
+
+For the northern route try `make play-runner` and **G**. For a more distant start try `make play-flank` and **G**. The original map orders still work if you prefer to sail past. This first pass limits the new order to disposable voyage saves while the career settlement and merchant’s statement are being connected.
+
 ## Fight for Cordelia’s passage
 
 Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tactical-playtest). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages three approaches to Port Indigo with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
