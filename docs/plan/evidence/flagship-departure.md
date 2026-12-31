@@ -1,17 +1,19 @@
 # Sail while the rum is aboard
 
-**31 December 2026 · [Round 2](#round-2--hear-the-price-and-walk-away) ready for review.** Run `make play-tern-trade` with the [Tern Haven trial](tern-trade.sav). This continues [Crowther’s trading offer](tern-trade.md) with the same ships, cargo, wind and postmaster.
+**31 December 2026 · [Round 3](#round-3--one-purchase-even-if-you-tap-twice) ready for review.** Run `make play-tern-trade` with the [Tern Haven trial](tern-trade.sav). This continues [Crowther’s trading offer](tern-trade.md) with the same ships, cargo, wind and postmaster.
 
 Press **Enter**, **Y**, **J**, **I** to dock, meet Crowther and buy 15 barrels of rum for the brig. Press **E** to sail for Cape Finch with the 13g letter. Press **J** instead to hear what else Crowther can find. Asking costs nothing. You can still press **E** to sail without buying the extra load.
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| Astra | 9/10 |
-| Opus | 8/10 |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 9/10 | 8/10 |
+| Opus | 8/10 | 9/10 |
 
 At `61092bcd` both reviewers would carry both loads on the brig and leave Tern in port. Both found that asking about another load took away the option to sail. Opus also wanted the food warning to explain when stores would run out and the second receipt to confirm that the rum was still aboard. Both recommended keeping the click test.
+
+At `9f2a7791` both confirmed that you could now leave after hearing the next offer. Astra would give Tern a second load of timber. Opus would keep the 14g in reserve. Astra found that a double-click could buy cargo or set sail unintentionally. Opus found that refused orders and moving a sailor dismissed the departure choice. Both wanted the controls to stay predictable.
 
 ## Before · b9df90e7
 
@@ -157,3 +159,43 @@ Try **Enter**, **Y**, **J**, **I**, **J**, **Escape**. You’re back on the quay
 We saved all four voyages just outside Cape Finch. With the same cargo, the saved game state matched whether we sailed straight away or listened to the next offer first. Only the save time and sorting time in the header changed. The earlier route through the shipwright also produced the same game state. The click test now asks about a third load and leaves without buying it.
 
 The focused fleet, trade and mail tests, `make` and `make test` passed on the revised controls.
+
+## Round 3 · One purchase even if you tap twice
+
+In round two, double-clicking the rum purchase signed for the letter and set sail. Double-clicking an inquiry bought timber for 14g and sent Tern to wait at Cape Finch. We reproduced both errors and the same unintended purchase on the second timber offer.
+
+Run `make play-tern-trade`. Press **Enter**, **Y**, **J**. Double-click **Buy for 48g and carry it**. You should still be at Tern Haven with 48g, the rum and no signed letter. The second tap lands on the brig’s name and cargo details. The sailing order sits below them.
+
+![The navigator’s order and Crowther’s offer sit beneath the two ships’ names.](flagship-departure/r3-rum.webp)
+
+Double-click **Hear the offer for 7 bundles of timber**. Crowther quotes a price. The second tap lands below the purchase buttons. You still have 48g. Pressing **E** here would sail with the rum alone.
+
+![The quote leaves the purse untouched.](flagship-departure/r3-timber.webp)
+
+Double-click **Buy for 14g and carry it**. You have 34g left. Tern still has her ammunition and no sailing orders.
+
+![The receipt confirms the timber beside the rum.](flagship-departure/r3-both.webp)
+
+Double-click **Ask about another load of timber**. The extra seven bundles are still ashore. Crowther says you can leave without him. Click the letter to sail with both purchases and all 34g.
+
+![Hearing the second offer also leaves the purse untouched.](flagship-departure/r3-later.webp)
+
+The regression test repeats all four clicks at their centres. A separate check compared the full rectangle of each action against every enabled button on the following screen. None overlapped. No timing delay applies to mouse, touch or keyboard orders.
+
+### Does the watch still qualify?
+
+Restart. Press **Enter**, **Y**, **J**, **I**, then **R**. Tern needs no repairs. The refusal tells you why and you can still take the letter. **V** and **T** also left the shortcut available when those orders were refused.
+
+![A declined repair leaves the sailing order available.](flagship-departure/r3-refused.webp)
+
+Press **→** to move one sailor to Tern. Good Intent has 15 hands and needs 16 on watch. Falk now expects 20 days. The postmaster will pay just 1g because the crew can’t earn guard pay.
+
+![A sailor crosses to Tern and the brig loses the 12g guard fee.](flagship-departure/r3-watch.webp)
+
+Press **←** to bring the hand back. Falk now expects 19 days and the letter pays 13g again. In separate runs we pressed **E** with each crew and checked that the signed fee matched the button.
+
+![A full watch restores the 13g letter.](flagship-departure/r3-restored.webp)
+
+The lower crew and command buttons still move down slightly to make room for the departure choices. Opening the cargo board or switching ships ends this purchase conversation. You can still leave through the quay.
+
+The focused fleet, trade and mail tests, `make` and `make test` passed again after the layout and watch changes.

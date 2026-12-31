@@ -313,13 +313,22 @@ func TestPrizeSaleSailAfterLoadingFlagship(t *testing.T) {
 	press(gs, "Enter", "Y", "J")
 	p := gs.shownShip()
 	home, stores, buyer := p.Port, p.Cargo, gs.job.destination
-	clickWatch(t, gs, "Buy for 48g and carry it")
-	clickWatch(t, gs, "Hear the offer for 7 bundles")
+	doubleClick := func(label string) {
+		t.Helper()
+		r, ok := buttonRect(gs, label)
+		if !ok {
+			t.Fatalf("missing order %q", label)
+		}
+		clickOn(gs, r)
+		clickOn(gs, r)
+	}
+	doubleClick("Buy for 48g and carry it (I)")
+	doubleClick("Hear the offer for 7 bundles of timber (J)")
 	if gs.job.accepted || gs.hold.Gold != 48 || gs.hold.Cargo.Amount(economy.GoodRum) != 15 {
 		t.Fatal("asking about timber should leave only the rum purchase committed", gs.hold, gs.job)
 	}
-	clickWatch(t, gs, "Buy for 14g and carry it")
-	clickWatch(t, gs, "Ask about another load of timber")
+	doubleClick("Buy for 14g and carry it (I)")
+	doubleClick("Ask about another load of timber (J)")
 	clickWatch(t, gs, "Sail with the 13g letter instead")
 	if !gs.course.Active || gs.course.PortID != buyer || !gs.job.accepted || gs.letterPayout(gs.job) != 13 ||
 		gs.hold.Gold != 34 || gs.hold.Cargo.Amount(economy.GoodTimber) != 7 || gs.hold.Cargo.Amount(economy.GoodRum) != 15 ||
