@@ -1,15 +1,17 @@
 # Can Tern earn her keep?
 
-**31 December 2026 · Round 2 is in play.** [Start at Tern Haven](tern-trade.sav). Run `make play-tern-trade`. Press **Enter** to dock, **Y** to meet Crowther and **J** to hear his proposal. Press **I** to buy the rum on your brig, **J** to hear about timber, then **Q**, **E** to send Tern home after the sale and sail with the letter. **Escape** declines the current offer. Purchases already made stay aboard.
+**31 December 2026 · Astra and Opus approved round 2.** [Start at Tern Haven](tern-trade.sav). Run `make play-tern-trade`. Press **Enter** to dock, **Y** to meet Crowther and **J** to hear his proposal. Press **I** to buy the rum on your brig, **J** to hear about timber, then **Q**, **E** to send Tern home after the sale and sail with the letter. **Escape** declines the current offer. Purchases already made stay aboard.
 
 ## Council review
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
-| Astra | 9/10 | Pending |
-| Opus | 8/10 | Pending |
+| Astra | 9/10 | 9/10 |
+| Opus | 8/10 | 9/10 |
 
 At `5454c61b`, Astra chose to send Tern home with **Q** and take the mail. Opus would keep the rum and let Crowther take timber. Both wanted to compare the same two loads on the brig. Opus pointed out that Crowther was selling a 1g saving on the letter at a cost of 9g in commission. Astra asked who owes the upkeep and why an offer can fail. Both would keep the journey test.
+
+At `b89d4078`, both reviewers chose to buy rum and timber for the brig and send Tern home with the extra timber after selling. Astra recommended keeping the current commission. Opus asked for a second trading opportunity on the brig in the comparison, plus a future shortcut to sail after loading the flagship. Both identified the price paid to the second ship as the next uncertainty. The additional runs below use the reviewed code.
 
 [Jump to the new choice and the matched voyages](#round-2--who-should-carry-the-rum).
 
@@ -142,9 +144,43 @@ For comparison we bought four more bundles for the brig at the market instead of
 
 The extra space earned **6g** over filling the brig with the same rum and as much timber as she could take. Both runs already paid Crowther’s 12g hire. That first advantage alone would cover only half his fee. Sending him with another timber load after delivery six brought the balance to 215g, with an additional 14g invested on that crossing. These runs compare specific orders and make no claim about the best possible cargo mix.
 
+### What if both ships trade twice?
+
+The 215g run left the brig idle on the seventh delivery. To test that decision, repeat the first crossing with 15 barrels of rum and seven bundles of timber on the brig, plus seven more bundles on Tern. After delivery six, press **Y**, **J**, **I**, **J**, **Q**, **E** at Tern Haven. Each captain now has seven bundles to sell at Cape Finch. At the market, select timber and press **A**, **V** to sell your own seven. Continue the post as before.
+
+![Both ships have timber for delivery seven.](tern-trade/matched-load.webp)
+
+![Crowther’s second receipt arrived after we sold our timber.](tern-trade/matched-receipt.webp)
+
+![Working both holds on both crossings left 236g.](tern-trade/matched-paired.webp)
+
+For comparison, filling the brig on the first crossing and selling seven bundles ourselves on the seventh delivery left 212g with Crowther idle, or 224g without hiring him.
+
+![The hired captain stayed home. We finished with 212g.](tern-trade/matched-hired.webp)
+
+![Without the hire the same trading orders left 224g.](tern-trade/matched-nohire.webp)
+
+### Fill the brig on both passages
+
+The brig can carry more than seven bundles. For the first departure use **Enter**, **Y**, **J**, **I**, **J**, **I**, **Escape**. At the market select timber, press **A**, **B** to add the last four bundles, then **Escape**, **Y**, **J**. Only 13g is free after reserving wages. Crowther can afford six bundles for 12g. Press **Q**, **E**. Sell both lots on the brig as before.
+
+After the sixth delivery at Tern Haven, use **M**, select timber and press **A**, **B**. Four provisions and 18 bundles fill the brig. Press **Escape**, **Y**, **J**. Crowther offers seven more for 21g. Press **Q**, **E** to send him. At Cape Finch sell your timber first. Check **G** when his receipt arrives.
+
+![The brig is full. Crowther expects 35g for seven more bundles.](tern-trade/matched-tight.webp)
+
+![After the brig landed 18 bundles, Crowther received 28g and sent home 26g.](tern-trade/matched-lower.webp)
+
+Crowther predicted an 11g gain and earned 5g on this sale. Both captains were quoting the same buyer. Our first sale reduced what the merchant would pay for the next bundle.
+
+![Without hiring Crowther, two full brig loads left 253g.](tern-trade/matched-full.webp)
+
+![With the same full brig and Tern trading alongside, we finished with 261g.](tern-trade/matched-loaded.webp)
+
+**Tern earned 8g after hiring Crowther** in this comparison. She earned 15g on the first passage and 5g on the second. Subtract the 12g hire. The brig alone carried identical loads both times. All three hulls remained ours in both runs.
+
 ### What did the third ship earn?
 
-Each run followed the same nine letters and finished with four provisions. The first eleven rows start with Crowther already hired. The remaining rows start from the [previous trial](fleet-season-two.md) before choosing an officer or filling the watch. These are cash balances. Tern’s resale value is separate.
+Each run followed the same nine letters and finished with four provisions. The first fourteen rows start with Crowther already hired. The remaining rows start from the [previous trial](fleet-season-two.md) before choosing an officer or filling the watch. These are cash balances. Tern’s resale value is separate.
 
 | Orders | Cash after nine letters | Hulls |
 | --- | ---: | ---: |
@@ -159,9 +195,14 @@ Each run followed the same nine letters and finished with four provisions. The f
 | Fill the brig with 15 rum and eleven timber on the first crossing | 191g | 3 |
 | Carry 15 rum and seven timber, send seven more timber with Tern | 197g | 3 |
 | Repeat the previous start and send Tern with timber after delivery six | 215g | 3 |
+| Fill the brig first and take seven timber after delivery six, Crowther idle | 212g | 3 |
+| Send Tern twice, carry rum and seven timber first and seven timber again after delivery six | 236g | 3 |
+| Fill the brig both times and send Tern with six timber, then seven | 261g | 3 |
 | Move Tern’s sailor to the escort and carry only mail | 144g | 3 |
 | Hire for the escort, skip hiring Crowther and carry the rum yourself | 170g | 3 |
 | Skip hiring Crowther and carry both loads on separate crossings | 191g | 3 |
+| Skip hiring Crowther, fill the brig first and take seven timber after delivery six | 224g | 3 |
+| Skip hiring Crowther and fill the brig on both trading passages | 253g | 3 |
 | Sell Tern, move her sailor to the escort and carry mail | 191g | 2 |
 
 The return order gave us another 18g because the next two visits to Cape Finch offered no profitable freight for Silver Sound. Crowther’s two sales earned 51g over leaving him idle. When the brig had space for the same two loads, doing the selling ourselves saved 12g in commission and cost 1g in mail pay. His advantage is freeing the brig’s hold and leaving us free to sail elsewhere. Prices and timing can change.
