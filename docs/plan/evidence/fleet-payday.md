@@ -1,6 +1,10 @@
 # Two cargoes and a letter
 
-**31 December 2026 · Round 4 · Playable.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
+**31 December 2026 · Both reviewers approved in round 4.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
+
+**Play it.** Run `make play-fleet-payday`. Leave time paused and press **Y**, **J**, then **V** to compare the offers. Which load would you send? [Sail both routes](#round-2--two-ships-two-destinations) or [see the original offer](#before--only-the-bigger-bid).
+
+**What would help us improve it.** Tell us what you expected Gladwin to send home after his share, where you expected him to wait, and whether you found the order to take the other cargo before he sailed. After delivering the letter, what did you want to do with your free sloop? A screenshot of the first order that surprised you would help.
 
 **Trial design.** Start from the same morning and settle both cargoes within 90 days. Count the money actually received after commission and wages, each ship’s final berth, food and unpaid bills. Compare selling both here, sending each cargo separately while the sloop takes the same letter and sailing to Needle Rock ourselves. Keep the yard’s one-time payment separate from trading income.
 
@@ -10,8 +14,8 @@
 
 | Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
 | --- | ---: | ---: | ---: | ---: |
-| Astra | 9.1/10 | 9/10 | 9.5/10 | Pending |
-| Opus | 8/10 | 8.7/10 | 8.8/10 | Pending |
+| Astra | 9.1/10 | 9/10 | 9.5/10 | 9/10 |
+| Opus | 8/10 | 8.7/10 | 8.8/10 | 9.3/10 |
 
 Both reviewers chose indigo and independently replayed the first five runs at `5073b6af`. Astra found a forecast for the wrong port. Opus found a better solo route and pointed out that Gladwin never said we could keep the rum until we agreed to send him. Both recommended retaining the mixed-load test and opt-in replay.
 
@@ -19,9 +23,31 @@ Both reviewers replayed all seven runs at `f171b423`. They found the same broken
 
 At `a20d6d02` both reviewers verified the convoy fix. Astra spotted a guard-pay warning that could hide the cost of a diversion. Opus ran the whole world through the staged patrol and found the patrol’s orders expired before Gladwin arrived. Both independently reproduced the seven balances.
 
+Both reviewers replayed all seven runs at `ad771cb7` and chose to send the indigo. Astra found a letter whose pay could change on reload. Opus verified that the ordinary sale pays once across reloads and spotted an impossible patrol order in the capture setup. The following checks cover the fixes made after their votes.
+
+## Final checks · Sign before or after selling?
+
+Try **Y**, **J**, **J**, **Enter** to send the indigo. Dock with **Enter**, then press **O**, **J**, **Escape** to accept the Windward letter before taking the rum back. Press **Y**. Gladwin warns that taking eight barrels now will cut the letter’s pay from 10g to 3g. The postmaster counts the heaviest load carried since signing. The first visit still earns 2g on top of the minimum 1g fee.
+
+![Gladwin tells us how much the letter will pay before we take the rum.](fleet-payday/final-post.webp)
+
+Press **L**, **Enter**. Sell the rum with **Enter**, **M**, **A**, **V**. Press **Escape**, **Escape**, **M**, **N**, **Space**, **8** and dock at Windward with **Enter**. I collected 3g and had 123g in the purse. I repeated the delivery with a save and reload between taking and selling the rum. The result was identical. Before the fix the uninterrupted run paid 10g. I also checked the peak after taking everything with **G** and after moving just the two bales through **M**.
+
+When asking Gladwin about a new buyer, both the threatened guard fee and the sale we would cancel stay visible.
+
+![Choosing a new order for Windward cancels the previous sale at Needle Rock.](fleet-payday/final-replace.webp)
+
+**Patrol correction.** Needle Rock demands rum. A patrol there would stop rum, so the indigo patrol in earlier screenshots was artificial. The current capture stages a rum patrol in the opening month to check the warning. Patrols cannot start that early in a career. This setup is for rendering only and cannot be reloaded. The playable trial and all seven comparison runs use the ordinary world.
+
+![Gladwin explains the risk of sending rum while the patrol is on station.](fleet-payday/final-rum-bid.webp)
+
+In the staged replay I chose rum with **V** and sent it with **J**. The patrol expired after 224 ticks. At tick 410 Gladwin sold the rum for 48g, kept 4g and sent back 44g. We had 121g and both bales aboard the sloop.
+
+![The 24 April receipt shows the actual payment and the remaining cargo.](fleet-payday/final-landing.webp)
+
 ## Round 4 · Will the patrol still be there?
 
-**Start here.** For the ordinary trial, run `make play-fleet-payday` and follow [the two-ship walkthrough](#round-2--two-ships-two-destinations). The patrol below is a separate scenario in the desktop capture replay. It starts with exactly the same two loads and 77g.
+The original round 4 replay at `ad771cb7` used a synthetic indigo patrol. It starts with the same two loads and 77g. See [the corrected replay](#final-checks--sign-before-or-after-selling) for the rum patrol.
 
 **Correction to round 3.** I advanced only the prize ship when checking what happens at a blockaded quay. That held the calendar and patrol still. I wrongly treated this as evidence for recommending rum on a voyage lasting more than a month. With the full calendar running, the patrol’s orders expire well before the brig arrives.
 
@@ -181,7 +207,7 @@ Each run starts with 77g, pays 6g on 1 May and finishes with twelve hands, one r
 
 On macOS, `make`, `make test`, the seven opt-in crossings and a separate fast-travel replay through payday passed. I checked the orders with keyboard and pointer input in the game harness and inspected the rendered desktop sequence. The separate web reload suite and an owner playtest remain open. The preview is temporary. Existing voyages save only the confirmed cargo and quantity, as before.
 
-From the repository root, reproduce the runs and render their checkpoints with the following commands.
+From the repository root, reproduce the seven runs and render their checkpoints with the following commands. The convoy, guard-pay and diversion images came from separate one-off replays. Earlier rounds show the builds reviewed at the time.
 
 ```sh
 export FLEET_PAYDAY_FRAMES="$PWD/dist/fleet-payday/replay"

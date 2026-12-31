@@ -191,10 +191,17 @@ func TestPrizeSaleMixedLoads(t *testing.T) {
 		t.Fatal("took stolen cargo")
 	}
 	p.Stolen[indigo] = 0
+	// Sign before the transfer. The postmaster counts the heaviest
+	// load even if we sell it before leaving Red Bluff.
+	press(gs, "Enter", "Enter", "O", "J", "Escape", "Y")
 	clickWatch(t, gs, "Bring back 2 bales")
 	press(gs, "L")
 	if p.Cargo[indigo] != 0 || gs.hold.Cargo.Amount(indigo) != 2 || p.Cargo[rum] != 8 || !p.atSea() || p.Sale.Units != 8 {
 		t.Fatal("lost the order or the other cargo", p, gs.hold)
 	}
 	reload(t, gs)
+	press(gs, "Enter", "Enter", "M", "Up", "A", "V")
+	if gs.hold.Cargo.Total() != 0 || gs.letterPayout(gs.job) != 8 {
+		t.Fatal("selling the returned cargo changed the letter's pay", gs.post, gs.hold)
+	}
 }

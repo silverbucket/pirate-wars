@@ -636,6 +636,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			line, ink = b.hint, colorText
 		}
 	}
+	replacement := ""
+	if gs.armed == "trade "+p.ID && p.Sale.Units > 0 {
+		replacement = " Sell load or Carry only cancels the sale at " + gs.towns.GetByID(p.Port).GetName() + "."
+	}
 	if gs.armed == "part "+p.ID && gs.adjacentDockTown() != nil {
 		hint := "Press X again to sell her or Escape to walk away."
 		if gs.job.guard == 2 && gs.mailGuard() == 2 && !gs.hasGuardEscort(p) {
@@ -643,10 +647,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if why, gold := gs.guardRisk(); gold > 0 {
-		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold)
+		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold) + replacement
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if gs.job.guard == 2 && !gs.hasGuardEscort(p) {
-		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
+		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job)) + replacement
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if gs.armed == "trade "+p.ID {
 		hint := "Choose Sell load to trade or Carry only to have her wait with the cargo. Escape closes this view without changing her orders."

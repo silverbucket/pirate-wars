@@ -162,6 +162,7 @@ func (gs *GameState) bringOtherLoad() {
 	}
 	if lot := gs.otherLoad(p); lot.Units > 0 {
 		p.Cargo[lot.Good] -= gs.hold.Cargo.Add(lot.Good, lot.Units)
+		gs.trackLetterCargo()
 		gs.ships.said = ""
 		gs.ships.receipt = "You took " + lot.load() + " aboard. " + gs.saleOrderText(p)
 	}
