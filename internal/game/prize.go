@@ -278,6 +278,8 @@ func (gs *GameState) alongsideReason(p *prizeShip) string {
 			return "She is on her way back."
 		}
 		return "She is trading at " + gs.towns.GetByID(p.Port).GetName() + "."
+	case p.Order != withYou && !canBerth(gs.flagship.Hull, gs.towns.GetByID(p.Port)):
+		return "We can’t reach the quay at " + gs.towns.GetByID(p.Port).GetName() + " in this ship."
 	case p.Order == berthed:
 		return "She lies at " + gs.towns.GetByID(p.Port).GetName() + ". Meet her there."
 	}
@@ -843,6 +845,8 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 	gs.record(logEntry{Event: logEvent(msg), PortID: p.Port})
 	if gs.alongside(p) {
 		msg += " Press Y for your ships."
+	} else if !canBerth(gs.flagship.Hull, port) {
+		msg += " We can’t reach her quay in this ship."
 	} else {
 		msg += " Meet her there."
 	}

@@ -370,24 +370,39 @@ func (gs *GameState) tickShips() {
 
 // Only plot when orders change. The sea stands still in the fleet view.
 func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
-	// Show the crossing before the captain commits to the repair bill.
-	ready := *p
-	ready.Bill = 0
-	if gs.prizeDispatchReason(&ready) != "" {
+	port := gs.markedPort()
+	if port == nil {
 		return "", ""
 	}
-	plan := gs.dispatchPlan(p)
-	if plan.Route == nil {
-		return "", "She can’t reach the marked port from here."
+	// Quote the passage before payment. Calling the last hand back
+	// to the flagship still leaves the captain a course to time.
+	ready := *p
+	ready.Bill = 0
+	empty := p.Order == berthed && p.Hands == 0 && gs.alongside(p) && !gs.portClosed(port)
+	if !empty && gs.prizeDispatchReason(&ready) != "" {
+		return "", ""
 	}
-	days := gs.passageDays(&plan)
-	if days == 0 {
-		return "", "She needs a change of wind to sail."
+	dest := port.GetName()
+	days := 0
+	if !empty {
+		plan := gs.dispatchPlan(p)
+		if plan.Route == nil {
+			return "", "She can’t reach the marked port from here."
+		}
+		days = gs.passageDays(&plan)
+		if days == 0 {
+			return "", "She needs a change of wind to sail."
+		}
+		hers = fmt.Sprintf("With this wind she’d reach %s in %s.", dest, economy.CountDays(days))
+		if p.Order == withYou {
+			hers = fmt.Sprintf("Sent ahead in this wind, she’d reach %s in %s.", dest, economy.CountDays(days))
+		}
 	}
-	dest := gs.markedPort().GetName()
-	hers = fmt.Sprintf("With this wind she’d reach %s in %s.", dest, economy.CountDays(days))
-	if p.Order == withYou {
-		hers = fmt.Sprintf("Sent ahead in this wind, she’d reach %s in %s.", dest, economy.CountDays(days))
+	if !canBerth(gs.flagship.Hull, port) {
+		if empty {
+			return "We must anchor offshore at " + dest + ".", ""
+		}
+		return "We must anchor offshore. We can’t meet her at the quay.", hers
 	}
 	if !gs.canPlotPort() || gs.company.helmsman() == nil || len(gs.course.Points) > 0 {
 		return "", hers
@@ -397,11 +412,14 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 	if p.Order == withYou {
 		after.prizes = slices.DeleteFunc(slices.Clone(gs.prizes), func(q *prizeShip) bool { return q == p })
 	}
-	e := after.estimatePassage(after.plannedRoute(plan.Port))
+	e := after.estimatePassage(after.plannedRoute(port.GetID()))
 	if !e.Valid {
 		return "", hers
 	}
 	ours = fmt.Sprintf("If the wind holds, we’ll reach %s in %s.", dest, economy.CountDays(e.Days))
+	if empty {
+		return ours, ""
+	}
 	if p.Order == withYou {
 		ours = fmt.Sprintf("If we split up in this wind, we’d reach %s in %s.", dest, economy.CountDays(e.Days))
 	}
@@ -521,7 +539,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			}
 		}
 	}
-	if v.said != "" {
+	if v.said != "" && v.said != alreadyDispatched {
 		line, ink = p.Name+" · "+v.said, colorWarn
 	}
 	for _, b := range gs.buttons {
@@ -559,7 +577,11 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		net, _ := gs.debt.split(repaired.salePrice())
 		drawTextCentered(dst, fmt.Sprintf("After repairs and debt, selling %s would bring you %dg. Her cargo stays aboard until you meet her.", p.Name, net), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if near {
-		drawTextCentered(dst, "Mark a port on the chart to send her there with her cargo.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+		hint := "Mark a port on the chart to send her there with her cargo."
+		if port := gs.markedPort(); port != nil && !canBerth(gs.flagship.Hull, port) {
+			hint = "Choose a working deepwater quay on the chart if you want to meet her there."
+		}
+		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	}
 	drawTextCentered(dst, line, window.Page.Width/2, 673, gfx.FaceHeading(), ink)
 	for _, b := range gs.buttons {
@@ -737,6 +759,8 @@ func (gs *GameState) shipsLine(p *prizeShip) string {
 		line := fmt.Sprintf("If the wind holds, %s should reach %s in %s.", p.Name, gs.towns.GetByID(p.Port).GetName(), economy.CountDays(days))
 		if cost := p.yardCost(); cost > 0 {
 			line += fmt.Sprintf(" The yard will charge you %d gold for repairs.", cost)
+		} else if !canBerth(gs.flagship.Hull, gs.towns.GetByID(p.Port)) {
+			line += " We can’t reach her quay."
 		} else if !gs.waitingForPrize(p) {
 			line += " Meet her there."
 		}

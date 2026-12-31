@@ -5,6 +5,8 @@ package game
 import (
 	"os"
 	"path/filepath"
+
+	"pirate-wars/internal/ship"
 )
 
 func seasonShots(dir string) []shotSpec {
@@ -17,6 +19,13 @@ func seasonShots(dir string) []shotSpec {
 			}
 			press(gs, "Y")
 			press(gs, keys...)
+			if name == "offshore" {
+				// Stage a deep-draught flagship off Red Bluff after the brig joins us.
+				gs.flagship = ship.New(ship.Frigate)
+				gs.company.Hands = 64
+				gs.stowHold()
+				gs.player.SetPos(gs.waterNear(gs.player.GetPos(), gs.player.GetID()))
+			}
 			if name == "hover" {
 				gs.tap(800, 350)
 			}
@@ -32,6 +41,8 @@ func seasonShots(dir string) []shotSpec {
 	add("eight", "R", "H", "Right", "Right", "Right", "Right")
 	add("alone", "R", "H", "O")
 	add("sent", "R", "H", "T")
+	add("repeat", "R", "H", "T", "T")
+	add("offshore", "R", "H", "W")
 	add("company", "R", "H", "W")
 	add("hover", "R", "H")
 	shots[len(shots)-1].hover = "Send to Needle Rock"

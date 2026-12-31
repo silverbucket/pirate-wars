@@ -8,10 +8,12 @@ Run `make play-fleet-season` and press **Y**. Each launch opens a temporary copy
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| Astra | 8.5/10 |
-| Opus | 8/10 |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 8.5/10 | 9/10 |
+| Opus | 8/10 | 9/10 |
+
+**Consensus in round 2 at `15ff397d`.** Opus independently replayed all seven seasons and matched every figure. Astra caught a shallow harbour where the flagship could only anchor offshore. Opus spotted two ways to lose the estimate and an unnecessary wait in the manual instructions. [The final checks](#final-checks) show the follow-up fixes.
 
 Both reviewers checked the first 17 frames at `15df0fb3`. Astra replayed all five orders and caught a 51-second wait, an arrival message that sent us back to our own port and a forecast hidden under the pointer. Opus tried selling the old sloop, found that sailing in company hid the forecast and asked how the estimates compared with actual arrivals. [Round 2](#round-2--what-would-you-sell) adds both ways to put all twelve hands on the brig and follows the wait through to docking.
 
@@ -85,7 +87,7 @@ Restart for each order. Press **Y** and choose one.
 2. If you sent Unicorn, press **Y** at Needle Rock. If she’s still sailing, close the fleet view with **Enter**. Stay outside with sails furled (**3**) and the clock running. Press **8** to speed up the wait. Once she docks, press **Y**, **G**, **Enter** to take her cargo. Leave her there.
 3. Press **Enter**, **M** to visit the merchant. Select rum and press **A**, **V** to sell all eight barrels for 48g. Keep the cloth. Select timber, press **1** and then **→** three times. Buy four bundles with **B** for 8g.
 4. Press **Esc** twice, then **M**. Click Red Bluff on the chart and press **N**. Once home, press **Enter**, **M**. Select timber and press **A**, **V**. Repeat for cloth. The merchant pays 12g and 96g respectively.
-5. Press **Esc** twice. Stay offshore with sails furled until 3 June. Press **G** at sea for the log. Note the date of the last sale as well as your purse. The scripted comparison stops at exactly 720 ticks, eight per day.
+5. **Stop after the last sale.** Press **Esc** twice, pause with **Space** if still sailing, and press **G** for the log. Note the sale date and your purse. If you got home before 1 May, set aside 6g for payday when comparing your result with the table. Only the automated replay waits until 3 June, exactly 720 ticks at eight per day.
 
 ### Arriving first
 
@@ -135,6 +137,8 @@ One round trip from the same morning on 3 March, with identical cargo and no sec
 
 ![Selling the sloop left 237g after payday and a forty-space hold.](fleet-season/end-sell-sloop.webp)
 
+**Every choice left 315g in cash plus nominal hull value.** The sloop is worth 52g and Unicorn 78g in this trial. A second hull gives you options but ties up money, and where you leave her matters. The sale values assume the same condition and no outstanding bills or debt.
+
 **The shorter wait saved one tick overall.** Seven hands cut the wait by 203 ticks, but the sloop took 162 more ticks outward and another 40 on the way back. Eight hands eliminated the wait and got us home last. The wind changed while the ships were sailing.
 
 **All seven purses grew by 143g after the yard.** Selling the opening rum and cloth brought in 144g. Buying timber for 8g and selling it for 12g earned 4g. News paid 1g. The twelve hands drew a total of 6g on 1 May. The common galley used three of four existing rations. We bought no food. The 143g includes liquidating opening stock, so it cannot repeat on an empty ship.
@@ -149,11 +153,25 @@ One round trip from the same morning on 3 March, with identical cargo and no sec
 
 ![The sloop made it home with four hands aboard in the final run.](fleet-season/end-eight.webp)
 
+## Final checks
+
+On a fresh run press **Y**, **C**, **G**, then **←** four times. The forecast for Unicorn stays on screen as the last hand comes aboard. We gain six days on the estimate for the outward leg.
+
+![The navigator predicts 36 days with all twelve hands aboard. The berthed sloop has no sailing time.](fleet-season/final-twelve.webp)
+
+Restart and press **Y**, **R**, **H**, **T**, **T**. The second keypress leaves the existing order and its estimate in place.
+
+![Unicorn still has one order to Needle Rock with a 73-day estimate.](fleet-season/repeat.webp)
+
+The desktop tool also stages a frigate with 64 hands in the fleet after **Y**, **R**, **H**, **W**. This separate check uses the same shallow destination. We can still send the brig, but our frigate must anchor offshore and cannot collect her cargo at the quay. To meet her, mark a working deepwater quay before dispatch.
+
+![The frigate’s crew warns that the quay is out of reach. Unicorn can still sail there in an estimated 73 days.](fleet-season/offshore.webp)
+
 ## Reproduce the comparison
 
 The [original Red Bluff trial](career-fleet.sav) has a novice navigator. This separate trial gives Gladwin one experience point to plot ports. Its four legacy rations sit outside the hold. The captured trader, light traffic, existing goods and known prices make this a controlled example. There is no evidence here about repeated capture income, pirate losses or the best trade in a busy career. [The larger load](brig-freight.md) tests the brig’s extra space.
 
-The build, full test suite, seven opt-in replays and 21 desktop captures passed in round 2 on top of `fc218f8f`. The regular suite keeps the steady-wind forecast, dispatch and reload checks. Set the frame directory to run the longer comparison.
+The build, full test suite, seven opt-in replays and 21 desktop captures passed in round 2 on top of `fc218f8f`. After the final fixes, the build, full suite, seven replays and 23 desktop captures passed again. The regular suite keeps the steady-wind forecast, dispatch and reload checks. Set the frame directory to run the longer comparison.
 
 Run these from the repository root on a desktop. The first command group replays live orders, market purchases and world ticks. The last command opens the desktop capture tool and renders the decisions and saved arrivals.
 
