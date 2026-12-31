@@ -55,7 +55,7 @@ This brig has twice your guns. Sit still and trade broadsides and you'll probabl
 
 ## Set sail
 
-You'll need [Go](https://go.dev/dl/) 1.25 or newer, Git and Make.
+You'll need [Go](https://go.dev/dl/) 1.26 or newer, Git and Make.
 
 ```sh
 git clone https://github.com/silverbucket/pirate-wars.git
