@@ -280,7 +280,8 @@ func (gs *GameState) shipsButtons() []button {
 		return gs.meetingButtons(p)
 	}
 	gs.ships.ourPassage, gs.ships.herPassage = gs.dispatchForecast(p)
-	inPort := gs.adjacentDockTown() != nil
+	here := gs.adjacentDockTown()
+	inPort := here != nil
 	small := func(i int) image.Rectangle { return image.Rect(24+i*177, 726, 193+i*177, 760) }
 	type face struct {
 		rect   image.Rectangle
@@ -295,7 +296,7 @@ func (gs *GameState) shipsButtons() []button {
 		return btnDefault
 	}
 	port, portStyle := "Nearest port (P)", on(toPort)
-	if inPort {
+	if inPort && canBerth(p.Vessel.Hull, here) {
 		port, portStyle = "Stay here (P)", on(berthed)
 	}
 	mend := "Repair (R)"
@@ -401,7 +402,7 @@ func (gs *GameState) shipsButtons() []button {
 	// The trade choices replace descriptions, never live buttons. Keep the
 	// ordinary dispatch button left of the chart's sailing orders as well.
 	if l := gs.ships.offer.purchase; gs.armed == "trade "+p.ID && l.Units > 0 {
-		gs.ships.ourPassage, gs.ships.herPassage = "", ""
+		gs.ships.ourPassage, gs.ships.herPassage = gs.ships.offer.ourPassage, ""
 		buy := fmt.Sprintf("Buy for %dg, sell and ", l.Cost)
 		faces["Sell and return"] = face{image.Rect(24, 323, 630, 373), buy + "return to " + gs.dockTown.GetName() + " (Q)", gs.ships.offer.returnPlan.reason, btnInfo}
 		faces["Trade cargo"] = face{image.Rect(650, 323, 1256, 373), buy + "wait at " + gs.saleDestination().GetName() + " (J)", "", btnPrimary}
@@ -428,7 +429,7 @@ func (gs *GameState) shipsButtons() []button {
 			gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll head home after the sale.”"
 		}
 		label := fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, gs.towns.GetByID(p.Port).GetName())
-		faces["Take letter and sail"] = face{image.Rect(436, 202, 844, 233), label, "", btnPrimary}
+		faces["Take letter and sail"] = face{image.Rect(436, 206, 844, 233), label, "", btnPrimary}
 	}
 	var out []button
 	for _, item := range gs.shipsKeyMap() {
@@ -806,7 +807,11 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 		}
 		offer += fmt.Sprintf(" You keep %dg.", net)
 		if p.goods() == 0 && gs.dockTown != nil && gs.hold.Cargo.Total() == 0 && v.said == "" {
-			offer += " Choose Stay here to berth her and ask about work."
+			if canBerth(p.Vessel.Hull, gs.dockTown) {
+				offer += " Choose Stay here to berth her and ask about work."
+			} else {
+				offer += " She needs a working deepwater quay to take on a fresh load."
+			}
 		}
 		drawTextCentered(dst, offer, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if p.Order == toPort {

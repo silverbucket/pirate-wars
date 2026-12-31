@@ -1,6 +1,6 @@
 # A second cargo for Unicorn
 
-**31 December 2026 · Round 2.** [Gladwin came home](prize-return.md) on 10 May with an empty brig. The yard will buy her for 78g. Gladwin knows a merchant who will sell him eleven barrels of rum for 32g. If you give him the cargo, you can race ahead with the post.
+**31 December 2026 · Both reviewers approved in round 2.** [Gladwin came home](prize-return.md) on 10 May with an empty brig. The yard will buy her for 78g. Gladwin knows a merchant who will sell him eleven barrels of rum for 32g. If you give him the cargo, you can race ahead with the post.
 
 [Start at Red Bluff](fleet-next-job.sav) with `make play-fleet-next-job`. This save comes from the direct Windward crossing with an order to return after selling the indigo. No one has moved a hand, changed the prices or topped up the purse since the reunion.
 
@@ -8,12 +8,30 @@
 
 | Reviewer | Round 1 | Round 2 |
 | --- | --- | --- |
-| Astra | 8/10 | Pending |
-| Opus | 8/10 | Pending |
+| Astra | 8/10 | 9/10 |
+| Opus | 8/10 | 9/10 |
 
 At `5c14e442`, both reviewers chose to keep Unicorn, send Gladwin to sell and wait, and carry the letter themselves. Both would reconsider if they needed the cash on 22 May. Both would keep the journey test.
 
 Astra traced a lost 9g when signing for mail first, spotted a captain promising to wait with cargo on the empty return and asked for a clearer explanation when wages tied up the purse. Opus found no lead to a job when sailing together, a missing mail comparison after signing and a longer path to sail after ordering Gladwin home. Opus also flagged mismatched cargo units and asked what the sloop might do while waiting at Heron Bay.
+
+At `74e0605d` both reviewers verified the fixes and again chose the letter and a rendezvous at Heron Bay. Both recommended keeping the two tests. Astra wanted to compare the sloop’s arrival with Gladwin’s before paying. Opus spotted a berth hint that could send a deep ship away and a tight fit for the letter button under a long order. The final checks below follow those votes.
+
+## Final checks · Compare the passages before paying
+
+Run `make play-fleet-next-job`, then press **Enter**, **Y**, **J**. The sloop’s estimate now appears beneath her guns. In this wind she could reach Heron Bay in 15 days. Gladwin expects 28 days to reach the buyer or 75 days for the round trip. Those are forecasts. In the replay the sloop arrived on 22 May and the brig on 3 June.
+
+![The sloop’s estimate beside the price and the two orders](fleet-next-job/final-offer.webp)
+![The order leaves 128g and offers the letter between the ships](fleet-next-job/final-wait.webp)
+
+I staged a merchantman at Palmwater to check a hull that cannot berth there. Before the fix the game told me to press **P** to stay, even though the order looks for another port. Now **P** says **Nearest port** and the captain explains that a fresh load needs a working deepwater quay. In this case no suitable port was reachable. The brig can still berth at Red Bluff.
+
+![Before the fix a merchantman at Palmwater was told to berth here](fleet-next-job/review-shallow.webp)
+![After the fix the order requires a working deepwater quay](fleet-next-job/final-shallow.webp)
+
+I also staged longer captain and ship names with Needle Rock marked. The letter button sits below the order card with room for a fourth line. Clicking it set the sloop’s course for Heron Bay. The brig kept her order to return to Red Bluff.
+
+![Longer names with a separate chart mark and a matching Heron Bay letter](fleet-next-job/final-long.webp)
 
 ## Round 2 · Take the letter first
 

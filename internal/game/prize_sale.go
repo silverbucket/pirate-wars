@@ -34,6 +34,7 @@ func (b saleBid) gain() int { return b.net - b.here }
 type saleQuote struct {
 	lot, next, back prizeSale
 	purchase        coastalLot
+	ourPassage      string
 	letterTerms     string
 	terms           string
 	outOfReach      bool
@@ -96,7 +97,11 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 	offer.returnPlan = preview.planReturn(&out, offer.lot)
 	if gs.armed == "trade "+p.ID {
 		preview.hold.Gold -= l.Cost
-		if m, ok := preview.buyerLetter(out); ok {
+		m, ok := preview.buyerLetter(out)
+		if m.passage.Valid {
+			offer.ourPassage = fmt.Sprintf("In this wind we’d reach %s in %s.", dest.GetName(), economy.CountDays(m.passage.Days))
+		}
+		if ok {
 			offer.letterTerms = fmt.Sprintf("“You can carry the %dg letter to %s while I handle the sale.”", m.fee, dest.GetName())
 			if laden := gs.letterPayAtLoad(m.letter, l.Units); laden < m.fee {
 				offer.letterTerms = fmt.Sprintf("“Let me carry the %s. Your letter to %s will pay %dg instead of %dg.”", l.Good, dest.GetName(), m.fee, laden)
@@ -127,6 +132,9 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 		return gs.freshLoad(p)
 	}
 	if p.Order == withYou && p.goods() == 0 && gs.dockTown != nil && gs.hold.Cargo.Total() == 0 {
+		if !canBerth(p.Vessel.Hull, gs.dockTown) {
+			return offer, "She needs a working deepwater quay to take on a fresh load."
+		}
 		return offer, "Press P to berth her here, then J to ask about a fresh load."
 	}
 	// A delivery can still become a sale while the ships are alongside.
