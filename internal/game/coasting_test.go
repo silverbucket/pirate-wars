@@ -79,6 +79,11 @@ func TestCoastingVoyage(t *testing.T) {
 	if err != nil || next.coasting != r {
 		t.Fatalf("lost the cargo plan at sea: %v", err)
 	}
+	saved.Coasting.Account.Wages = -1
+	if _, err := saved.restore(gs.logger); err == nil {
+		t.Fatal("accepted negative wages")
+	}
+	saved.Coasting.Account = r.Account
 	saved.Coasting.First.Good = economy.Good(economy.GoodCount)
 	if _, err := saved.restore(gs.logger); err == nil {
 		t.Fatal("accepted invalid cargo")
@@ -105,7 +110,14 @@ func TestCoastingVoyage(t *testing.T) {
 	if gs.coasting != (coastingRun{}) || gs.hold.Gold != 264 || gs.rations() != 2 || !strings.Contains(gs.freightReceipt, "73g") || gs.hold.Cargo.Amount(r.Last.Good) != 0 {
 		t.Fatalf("wrong receipt: %q, %dg", gs.freightReceipt, gs.hold.Gold)
 	}
-	t.Log(gs.clock.CurrentTick(), gs.freightReceipt, gs.hold.Gold, gs.rations())
+	checkWaterfront(t, gs)
+	if f := gs.freightResult; f.Forecast != 55 || f.net != 55 || f.Rations != 2 || f.Food != 10 || f.Wages != 8 || f.News != 2 {
+		t.Fatalf("expected 55g freight, 67g cash across reload: %+v", f)
+	}
+	restored, err := gs.snapshot().restore(gs.logger)
+	if err != nil || !strings.Contains(string(restored.history[len(restored.history)-1].Event), "55g after 8g in wages and 10g in food") {
+		t.Fatal("missing settlement in log", err)
+	}
 }
 
 func TestCoastingByPointer(t *testing.T) {
@@ -151,7 +163,13 @@ func TestCoastingByPointer(t *testing.T) {
 		if gs.coasting != (coastingRun{}) || gs.freightReceipt == "" || gs.hold.Cargo.Used() != 4 {
 			t.Fatalf("cargo left behind: %+v", gs.coasting)
 		}
-		t.Log(gs.freightReceipt)
+		checkWaterfront(t, gs)
+		if both != strings.Contains(gs.freightResult.plan, "both stops") {
+			t.Fatal("the original plan must explain the comparison", gs.freightResult.plan)
+		}
+		if f := gs.freightResult; f.net != gs.hold.Gold-197-1 || f.Rations != 0 || f.Wages != 0 || f.News != 1 {
+			t.Fatalf("mismatched short trip: %+v", f)
+		}
 	}
 }
 
@@ -261,7 +279,7 @@ func TestCoastingCapacity(t *testing.T) {
 	gold, last := gs.hold.Gold, gs.coasting.Last
 	press(gs, "R")
 	next, err := gs.snapshot().restore(gs.logger)
-	if err != nil || next.coasting.next() != last || next.debt.Owed != 0 || next.hold.Gold != gold {
+	if err != nil || next.coasting.next() != last || next.debt.Owed != 0 || next.hold.Gold != gold || next.coasting.Account.Withheld != 1 {
 		t.Fatal("the 1g sale should clear the rescue debt and leave the second delivery active", err)
 	}
 }
@@ -388,4 +406,116 @@ func TestCoastingNewCharts(t *testing.T) {
 		t.Fatal("none of the new brigs could use the extra room for two buyers")
 	}
 	t.Logf("On buying a brig, %d of 12 had two buyers, %d needed the extra room.", offers, large)
+}
+
+func TestCoastingReceipt(t *testing.T) {
+	for _, trial := range []string{"orla", "rival"} {
+		t.Run(trial, func(t *testing.T) {
+			keepView(t)
+			gs := atTitle(t, t.TempDir(), 42)
+			if err := gs.openTrial("../../docs/plan/evidence/brig-" + trial + ".sav"); err != nil {
+				t.Fatal(err)
+			}
+			if trial == "rival" {
+				// Stage a rescue balance before selling the sugar.
+				gs.debt = rescueDebt{Owed: 60}
+			}
+			press(gs, "Enter")
+			checkWaterfront(t, gs)
+			press(gs, "C")
+			checkWaterfront(t, gs)
+			if gs.freightResult.Forecast != 0 || !strings.Contains(gs.freightReceipt, "before wages and food") {
+				t.Fatal("invented upkeep for an older save", gs.freightReceipt)
+			}
+			if trial == "rival" {
+				offer := gs.coastingOffer()
+				_, gain, contested := gs.replacementWord(offer)
+				if !contested || gain != "earn 32g or 3g" {
+					t.Fatal("expected rival estimates after debt", gain)
+				}
+			}
+			press(gs, "B")
+			if trial == "rival" {
+				l := gs.coasting.First
+				if l.Units != 16 || l.Cost != 37 || l.Bid != 95 || gs.debt.Owed != 57 {
+					t.Fatalf("expected the cheapest load earning 32g after upkeep and debt: %+v", gs.coasting)
+				}
+			}
+			freightArrival(t, gs)
+			press(gs, "R")
+			checkWaterfront(t, gs)
+			f := gs.freightResult
+			if trial == "rival" {
+				if f.net != -4 || f.Forecast != 32 || f.Withheld != 12 || f.Food != 3 || f.News != 2 || gs.hold.Gold != 777 || gs.debt.Owed != 45 {
+					t.Fatalf("wrong rescue share: %+v %s", f, gs.freightReceipt)
+				}
+			} else if f.net != -6 || f.Forecast != 7 || f.Rations != 3 || f.Food != 15 || f.Wages != 8 || f.News != 2 || gs.hold.Gold != 133 {
+				t.Fatalf("missed the late payday: %+v %s", f, gs.freightReceipt)
+			}
+		})
+	}
+}
+
+func TestCoastingRivalUnpriced(t *testing.T) {
+	gs := freightQuay(t)
+	l := gs.coastingOffer().direct
+	for i := range gs.buyers {
+		if gs.buyers[i].id == l.Port {
+			gs.buyers[i].incoming[l.Good].amount = 10
+			gs.buyers[i].word.Tick--
+		}
+	}
+	word, loss, race := gs.freightRisk(l, rescueDebt{Owed: 40})
+	if loss != 0 || !race || strings.Contains(word, " or ") || !strings.Contains(word, "Rivals") {
+		t.Fatal("older news cannot predict a price drop", word, loss)
+	}
+}
+
+func TestCoastingDebtAndUpkeep(t *testing.T) {
+	gs := freightQuay(t)
+	gs.debt = rescueDebt{Owed: 18, Quarters: 3}
+	gs.refreshActionBar()
+	press(gs, "R")
+	checkWaterfront(t, gs)
+	q := gs.coastingOffer()
+	if q.First.Units == 0 || q.longNet != 37 {
+		t.Fatalf("missing two-stop forecast under rescue debt: %+v", q)
+	}
+	press(gs, "B")
+	freightArrival(t, gs)
+	press(gs, "R")
+	first := gs.coasting.Account.Withheld
+	if first == 0 {
+		t.Fatal("first debt payment missing")
+	}
+	// Keep other transactions out of cargo earnings, and allow for
+	// wages still owed at the time of sale.
+	gs.creditGold(13)
+	gs.stores.Arrears = 8
+	gs.refreshActionBar()
+	press(gs, "C")
+	checkWaterfront(t, gs)
+	f := gs.freightResult
+	if f.Withheld <= first || f.Withheld != 18-gs.debt.Owed || f.net != gs.hold.Gold-197-13-f.News-8-f.Food || !strings.Contains(gs.freightReceipt, "still owe") || !strings.Contains(gs.freightReceipt, "13g") {
+		t.Fatalf("wrong net: %+v %s", f, gs.freightReceipt)
+	}
+}
+
+func TestCoastingOpeningArrears(t *testing.T) {
+	gs := freightQuay(t)
+	gs.stores.Arrears = 8
+	gs.refreshActionBar()
+	press(gs, "R", "B")
+	freightArrival(t, gs)
+	press(gs, "R")
+	gs.merchantQty = 4
+	gs.buyGoodAtDock(economy.GoodProvisions)
+	press(gs, "N")
+	freightArrival(t, gs)
+	press(gs, "R")
+	checkWaterfront(t, gs)
+	f := gs.freightResult
+	if f.Forecast != 55 || f.net != 55 || gs.hold.Gold != 236 || !strings.Contains(gs.freightReceipt, "20g") {
+		t.Fatalf("old pay and new stores affect cash only: %+v %s, purse %d", f, gs.freightReceipt, gs.hold.Gold)
+	}
 }

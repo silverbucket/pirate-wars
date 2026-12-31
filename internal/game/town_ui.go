@@ -330,6 +330,8 @@ func (gs *GameState) drawTownStory(dst *ebiten.Image) {
 		if gs.coasting.First.Units == 0 {
 			s.name = "Both loads"
 		}
+	} else if s.page == dockPageMerchant && gs.freightReceipt != "" && gs.freightResult.Forecast > 0 {
+		gs.freightResult.draw(dst)
 	}
 	if s.kit {
 		cell := gs.kitFace()

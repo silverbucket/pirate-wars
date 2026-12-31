@@ -489,11 +489,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if atYard {
-		hint := "Each ship keeps her cargo when you switch flagships."
-		if p.goods() > 0 {
-			hint += " " + gs.leavePrizeReason(p)
-		}
-		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+		drawTextCentered(dst, gs.yardTrade(p), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if gs.adjacentDockTown() != nil && near {
 		net, _ := gs.debt.split(p.salePrice())
 		offer := fmt.Sprintf("The yard offers %dg for %s.", p.offer(), p.Name)
@@ -516,24 +512,61 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	}
 }
 
+// Compare the two orders without moving cargo or paying the yard. The
+// prize crew returns to the flagship on sale, so payroll stays the same.
+func (gs *GameState) yardTrade(p *prizeShip) string {
+	load := gs.takeLoad(p)
+	if load.count() < p.goods() {
+		return gs.leavePrizeReason(p)
+	}
+	if gs.company.aboardHands()+p.Hands > gs.company.berths() {
+		return fmt.Sprintf("Her crew would bring us to %d hands. Our ship has only %d berths.", gs.company.aboardHands()+p.Hands, gs.company.berths())
+	}
+	// Weight and bulk can balance when the two loads share a hold.
+	hold := gs.hold.Cargo
+	for g, n := range load.goods {
+		hold.Add(economy.Good(g), n)
+	}
+	free := hold.FreeSpace() - load.parcel.Space()
+	sale := "We’ll have " + counted(free, "space") + " left on the flagship."
+	if free == 0 {
+		sale = "Our flagship will be full."
+	}
+	if p.goods() > 0 {
+		return "Each ship keeps her cargo if we switch. To sell her, choose Take " + counted(load.count(), "crate") + " (G) first. " + sale
+	}
+	return sale + " Selling her won’t change our payroll."
+}
+
 // The yard has already done the work. Its bill is either paid before cast-off
 // or deducted from the sale, never both.
 func (gs *GameState) shipwrightOffer(p *prizeShip) string {
 	net, _ := gs.debt.split(p.salePrice())
 	cut := p.salePrice() - net
-	if p.Bill == 0 {
-		offer := fmt.Sprintf("“I’ll give you %dg for %s, Captain.", p.offer(), p.Name)
-		if cut > 0 {
-			return offer + fmt.Sprintf(" The harbour takes %dg for your rescue, leaving you %dg.”", cut, net)
+	free := p.cargoView().hold.FreeSpace()
+	keep := fmt.Sprintf("“Keep %s and you have %dg to trade and %s free aboard her.", p.Name, gs.spendableGold(), counted(free, "space"))
+	if p.Bill > 0 {
+		keep = fmt.Sprintf("“%s is ready. Pay %dg for the repairs and you’ll have %dg to trade and %s free aboard her.", p.Name, p.Bill, gs.spendableGold()-p.Bill, counted(free, "space"))
+		if short := p.Bill - gs.spendableGold(); short > 0 {
+			keep = fmt.Sprintf("“%s needs %dg for the repairs. You’re %dg short.", p.Name, p.Bill, short)
+			if gs.stores.Reserve {
+				// Even an empty purse must cover the full protected payroll.
+				pay := gs.payDue()
+				keep = fmt.Sprintf("“You need %dg for wages and %dg for the repairs. You’re %dg short.", pay, p.Bill, pay+p.Bill-gs.hold.Gold)
+			}
 		}
-		return offer + " Or keep her here at the quay until you need her.”"
 	}
-	bill := fmt.Sprintf("“%s is seaworthy again, Captain. Pay us %dg for the repairs and you can sail her out today.", p.Name, p.Bill)
-	offer := fmt.Sprintf("If you’d rather sell, I’ll buy her for %dg.", p.offer())
-	if cut > 0 {
-		return bill + "\n" + offer + fmt.Sprintf(" After the repairs and %dg toward your rescue debt, you’ll pocket %dg.”", cut, net)
+	offer := fmt.Sprintf("\nI’ll buy her for %dg.", p.offer())
+	switch {
+	case cut > 0 && p.Bill > 0:
+		offer += fmt.Sprintf(" After repairs and %dg toward your rescue debt, you keep %dg.", cut, net)
+	case cut > 0:
+		offer += fmt.Sprintf(" The harbour takes %dg for your rescue, leaving you %dg.", cut, net)
+	case p.Bill > 0:
+		offer += fmt.Sprintf(" You keep %dg after repairs.", net)
 	}
-	return bill + "\n" + offer + fmt.Sprintf(" I’ll take the repair bill out of that and hand you %dg.”", net)
+	trade := gs.spendableFrom(gs.hold.Gold + min(net, gs.goldRoom()))
+	return keep + offer + fmt.Sprintf(" That gives you %dg to trade.”", trade)
 }
 
 func (gs *GameState) drawShipwrightOffer(dst *ebiten.Image, p *prizeShip) {

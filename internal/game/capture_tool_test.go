@@ -945,6 +945,14 @@ func TestMain(m *testing.M) {
 		}
 		runner.shots = []shotSpec{
 			{name: "career-fleet-quay", setup: trial()},
+			{name: "career-fleet-mixed", setup: func(gs *GameState) {
+				trial()(gs)
+				gs.hold.Cargo.Set(economy.GoodRum, 0)
+				gs.hold.Cargo.Set(economy.GoodTimber, 5)
+				p := gs.shownShip()
+				p.Cargo, p.Stolen = economy.Manifest{economy.GoodMedicine: 5}, economy.Manifest{}
+				gs.refreshActionBar()
+			}},
 			{name: "career-fleet-sale", setup: trial("G", "X")},
 			{name: "career-fleet-flag", setup: trial("C", "G")},
 			{name: "career-fleet-order", setup: trial("R", "H", "T")},
@@ -962,14 +970,23 @@ func TestMain(m *testing.M) {
 		}
 		switch {
 		case strings.HasPrefix(only, "freight-"):
-			voyage := func(keys ...string) func(*GameState) {
+			trial := func(save string, keys ...string) func(*GameState) {
 				return func(gs *GameState) {
 					gs.saves.dir = filepath.Join(dir, "trial-saves")
-					if err := gs.openTrial("../../docs/plan/evidence/brig-freight.sav"); err != nil {
+					if err := gs.openTrial("../../docs/plan/evidence/brig-" + save + ".sav"); err != nil {
 						panic(err)
 					}
+					if save == "rival" {
+						// Match TestCoastingReceipt's staged rescue balance.
+						gs.debt = rescueDebt{Owed: 60}
+					}
 					for _, k := range keys {
-						if k == "Cross" {
+						if k == "Restock" {
+							press(gs, "M")
+							gs.chooseGoods(slices.Index(economy.AllGoods, economy.GoodProvisions))
+							gs.merchantQty = 4
+							press(gs, "B", "Escape")
+						} else if k == "Cross" {
 							for i := 0; i < 800 && gs.course.Active; i++ {
 								gs.processTick()
 							}
@@ -979,7 +996,13 @@ func TestMain(m *testing.M) {
 					}
 				}
 			}
+			voyage := func(keys ...string) func(*GameState) { return trial("freight", keys...) }
 			runner.shots = []shotSpec{
+				{name: "freight-restock", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R", "Restock", "N", "Cross", "Enter", "R")},
+				{name: "freight-log", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R", "N", "Cross", "Enter", "R", "G")},
+				{name: "freight-debt", setup: trial("rival", "Enter", "C")},
+				{name: "freight-debt-paid", setup: trial("rival", "Enter", "C", "B", "Cross", "Enter", "R")},
+				{name: "freight-late", setup: trial("orla", "Enter", "C", "B", "Cross", "Enter", "R")},
 				{name: "freight-1-quay", setup: voyage("Enter")},
 				{name: "freight-2-choice", setup: voyage("Enter", "R")},
 				{name: "freight-3-loaded", setup: voyage("Enter", "R", "B")},

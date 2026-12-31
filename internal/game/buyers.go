@@ -111,6 +111,9 @@ func (gs *GameState) bringNews() {
 		if gs.news.Tell(here, r) && gs.newsPaid < newsLimit && (!known || r.Tick-old.Tick >= economy.TicksPerMonth) {
 			paid := gs.creditGold(newsPay)
 			gs.newsPaid += paid
+			if gs.coasting.Account.Forecast > 0 {
+				gs.coasting.Account.News += paid
+			}
 			gs.record(logEntry{Event: newsSold(port.GetName()), Gold: paid})
 		}
 	}

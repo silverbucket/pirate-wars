@@ -226,10 +226,11 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 	stolen := gs.hold.Cargo.Stolen(good)
 	// A market batch can include extra goods. Credit the run only for
 	// its own units, priced first on the same curve as the whole sale.
-	freight := 0
+	freight, gross := 0, 0
 	delivering := gs.deliversLot(good, n)
 	if delivering {
-		freight = gs.lotPayment(gs.coasting.next())
+		gross = gs.saleValue(*market, gs.hold.Cargo, good, gs.coasting.next().Units)
+		freight, _ = gs.debt.split(gross)
 	}
 	proceeds, sold := 0, 0
 	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
@@ -252,7 +253,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		paid := gs.completeSale(gs.dockTown.GetID(), good, sold, proceeds)
 		gs.tradeReceipt = fmt.Sprintf("You sold %s for %d gold.", storesOf(good, sold), paid)
 		if delivering {
-			gs.coastalSale(freight)
+			gs.coastalSale(freight, gross-freight)
 		}
 		gs.checkContrabandLot()
 	}
@@ -593,6 +594,7 @@ func (gs *GameState) closeDock() {
 	gs.provisionOnDeparture()
 	gs.rememberPort()
 	gs.freightReceipt = ""
+	gs.freightResult = freightResult{}
 	gs.freightLead = coastalLot{}
 	gs.dockTown = nil
 	gs.buyers = nil

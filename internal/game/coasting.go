@@ -22,6 +22,7 @@ type coastalLot struct {
 
 type coastingRun struct {
 	First, Last coastalLot
+	Account     freightAccount `json:",omitzero"`
 	Received    int
 	FirstSold   bool `json:",omitempty"` // The harbour can take the entire first payment.
 	Purse       int  `json:",omitempty"`
@@ -31,6 +32,22 @@ func (r coastingRun) cost() int { return r.First.Cost + r.Last.Cost }
 func (r coastingRun) margin(debt rescueDebt) int {
 	net, _ := debt.split(r.First.Bid + r.Last.Bid)
 	return net - r.cost()
+}
+
+// Each extra unit raises the gross margin, but the harbour's share can
+// wipe out that gain. On a tie keep our cash and hold space free.
+func bestCoastalLot(prices []coastalLot, debt rescueDebt) coastalLot {
+	if debt.Owed == 0 {
+		return prices[len(prices)-1]
+	}
+	best, gain := prices[1], math.MinInt
+	for _, l := range prices[1:] {
+		paid, _ := debt.split(l.Bid)
+		if net := paid - l.Cost; net > gain {
+			best, gain = l, net
+		}
+	}
+	return best
 }
 
 // Walk the price curves just once per good. Stop when the next piece would
@@ -67,6 +84,14 @@ type freightChoice struct {
 }
 
 func (q freightChoice) preferBoth() bool { return q.longNet*q.short.Days > q.shortNet*q.long.Days }
+
+// Earlier arrears still need cash on hand, but the previous voyage
+// already counted them. Only charge paydays crossed by this route.
+func (gs *GameState) freightPassage(route []common.Coordinates) passageEstimate {
+	p := gs.estimatePassage(route)
+	p.Wages = max(0, p.Wages-gs.stores.Arrears)
+	return p
+}
 
 func (gs *GameState) crossingCost(p passageEstimate) int {
 	return p.Wages + gs.rationCost(gs.rationsFor(p.Meals))
@@ -108,12 +133,12 @@ func (gs *GameState) coastingOffer() freightChoice {
 			continue
 		}
 		route := gs.portRoute(b.id, avoid)
-		p := gs.estimatePassage(route)
+		p := gs.freightPassage(route)
 		if !p.Valid {
 			continue
 		}
 		for _, prices := range lots[i] {
-			l := prices[len(prices)-1]
+			l := bestCoastalLot(prices, gs.debt)
 			paid, _ := gs.debt.split(l.Bid)
 			net := paid - l.Cost - gs.crossingCost(p)
 			if net*max(1, best.short.Days) > best.shortNet*p.Days {
@@ -135,7 +160,7 @@ func (gs *GameState) coastingOffer() freightChoice {
 		if len(leg) == 0 {
 			continue
 		}
-		p := gs.estimatePassage(append(path, leg...))
+		p := gs.freightPassage(append(path, leg...))
 		if !p.Valid {
 			continue
 		}
@@ -155,7 +180,8 @@ func (gs *GameState) coastingOffer() freightChoice {
 				if n == 0 {
 					break
 				}
-				r := coastingRun{First: a, Last: last[n]}
+				_, remaining := gs.debt.split(a.Bid)
+				r := coastingRun{First: a, Last: bestCoastalLot(last[:n+1], remaining)}
 				net := r.margin(gs.debt) - upkeep
 				if net > best.shortNet && (net-best.shortNet)*max(1, best.long.Days-best.short.Days) > (best.longNet-best.shortNet)*max(1, p.Days-best.short.Days) {
 					best.coastingRun, best.long, best.longNet = r, p, net
@@ -183,7 +209,7 @@ func (gs *GameState) validCoastingRun(r coastingRun) bool {
 			l.Units > 0 && l.Units <= ship.Merchantman.Specs().Hold && l.Cost > 0 && l.Cost <= math.MaxInt/4 &&
 			l.Bid > 0 && l.Bid <= math.MaxInt/4 && l.Seen >= -4*economy.TicksPerDay && l.Seen <= gs.clock.CurrentTick()
 	}
-	if r.Purse < 0 || !valid(r.First) {
+	if r.Purse < 0 || !valid(r.First) || !r.Account.valid(gs.stores.Arrears) {
 		return false
 	}
 	if r.Last == (coastalLot{}) {
@@ -316,6 +342,10 @@ func (gs *GameState) loadCoastwise(seen freightChoice, both bool) {
 		return
 	}
 	seen.Purse = gs.hold.Gold
+	seen.Account = freightAccount{Forecast: seen.shortNet, OpeningArrears: gs.stores.Arrears, FoodStock: gs.dockTown.Market().Stock(economy.GoodProvisions)}
+	if both {
+		seen.Account.Forecast = seen.longNet
+	}
 	// Repricing both lots above proves the whole purchase fits before either
 	// transaction touches the market. Dock time stands still through departure.
 	for _, l := range []coastalLot{seen.First, seen.Last} {
@@ -374,7 +404,10 @@ func (gs *GameState) breaksDelivery(g economy.Good, n int) bool {
 
 // A sale through the ordinary market counts exactly like the quay order.
 // A broken lot ends the plan before a replacement purchase can revive it.
-func (gs *GameState) coastalSale(paid int) {
+func (gs *GameState) coastalSale(paid, withheld int) {
+	if gs.coasting.Account.Forecast > 0 {
+		gs.coasting.Account.Withheld += withheld
+	}
 	r := gs.coasting
 	l := r.next()
 	defer gs.checkMerchantPassage()
@@ -388,6 +421,11 @@ func (gs *GameState) coastalSale(paid int) {
 	}
 	gs.coasting = coastingRun{}
 	paid += r.Received
+	if r.Account.Forecast > 0 {
+		gs.settleFreight(r, paid)
+		return
+	}
+	// Voyages already under way in old saves have no upkeep records.
 	gs.freightReceipt = fmt.Sprintf("We paid %dg and took %dg.", r.cost(), paid)
 	if paid >= r.cost() {
 		gs.freightReceipt += fmt.Sprintf(" We made %dg before wages and food.", paid-r.cost())

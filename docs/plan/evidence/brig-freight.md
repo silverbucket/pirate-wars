@@ -30,19 +30,19 @@ From the repository root, run `make play-brig-freight`. Each launch opens a temp
 
 ![Cape Finch buys the fourteen barrels at its current price.](freight-council/r3-freight-6-last.webp)
 
-7. The crew reports the outcome and the log retains it. The two sales brought in 139g on a 66g purchase. The purse rose from 197g to 264g after 8g in wages and 2g in news payments. Allow another 4g to replace two rations at the trial's accounting rate. That leaves **63g**. The header shows 256g free because the next 8g payday is protected. Press **B** to hear about the next cargo if another pair of buyers is available.
+7. The crew reports the outcome and the log retains it. The two sales brought in 139g on a 66g purchase. The purse rose from 197g to 264g after 8g in wages and 2g in news payments. The two rations we opened were worth 10g at departure. Freight earned **55g** after upkeep, matching the estimate. Press **G** to see the [full settlement](voyage-receipts.md). The header shows 256g free because the next 8g payday is protected. Press **B** to hear about the next cargo if another pair of buyers is available.
 
-![The crew accounts for the sales and how much is left to spend.](freight-council/r11-freight-7-paid.webp)
+![The crew accounts for the sales and how much is left to spend.](voyage-receipts/freight-7-paid.webp)
 
 ### Try the two shorter voyages
 
 * Relaunch and press **Enter**, **R**, **A**. When the brig stops, press **Enter**, **R**. The timber alone made **53g** before upkeep. Check that the purse reads 251g with 243g free.
 
-![Timber alone sold for 89g on an outlay of 36g.](freight-council/r11-freight-8-short.webp)
+![Timber alone sold for 89g on an outlay of 36g.](voyage-receipts/freight-8-short.webp)
 
 * Relaunch and press **Enter**, **R**, **B**. When the brig stops, press **Enter**, **R**, **C**. Both sales at Silver Sound made **36g** before upkeep. You saved the 326 ticks, about 41 days, to Cape Finch. Selling locally clears that destination.
 
-![The local buyer pays for both loads.](freight-council/r11-freight-9-local.webp)
+![The local buyer pays for both loads.](voyage-receipts/freight-9-local.webp)
 
 ### Follow a replacement cargo
 
@@ -76,7 +76,7 @@ Relaunch the rum trial. Press **Enter**, **C**, **M**. Gladwin should quote Palm
 
 ## What the scripts measured
 
-The same captain and brig sailed the same route in 434 ticks. With the hold limited to 20 spaces the script could take one bundle of timber, 14 rum and four provisions. The 40-space brig carried ten additional bundles. Both paid the same wages and used the same food. The extra room raised net income from **33g to 63g** on that crossing.
+The same captain and brig sailed the same route in 434 ticks. With the hold limited to 20 spaces the script could take one bundle of timber, 14 rum and four provisions. The 40-space brig carried ten additional bundles. Both paid the same wages and used the same food. The extra room raised net income from **33g to 63g** on that crossing under the script’s fixed 2g food valuation including news. The [playable receipt](voyage-receipts.md) values food at the departure market and reports news separately.
 
 The longer comparison starts at the same chart 3 checkpoint. It keeps 16 hands, buys toward five rations and finishes the run crossing month 24. It counts food at 2g each so the scripts share a common measure. The crew in play instead quotes replacement at the local market price. The totals include news and encounters and deduct arrears.
 
