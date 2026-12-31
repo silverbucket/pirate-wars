@@ -87,7 +87,9 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 		}
 	}
 	limit := gs.buttons[0].rect.Min.Y
-	if gs.watchVisit() {
+	if gs.peaceLetterVisit() {
+		limit = audienceOrigin().Y + 278
+	} else if gs.watchVisit() {
 		limit = audienceOrigin().Y + 272
 	} else if gs.sailmakersVisit() || gs.audience&giftShown != 0 {
 		limit = audienceOrigin().Y + 278
@@ -199,5 +201,48 @@ func TestAudienceHailWithoutSailingOrders(t *testing.T) {
 	touch(t, gs, interceptReply)
 	if gs.dockTown != nil || gs.hailData.NpcID != gs.bounty.Ship || !gs.licensed("French") {
 		t.Fatal("hail should open without spending the letter")
+	}
+}
+
+func TestPeaceLetterChoice(t *testing.T) {
+	gs := powderCrossing(t)
+	gs.changeStanding("Spanish", 24)
+	gs.diplomacy.Channel.Proof = true
+	press(gs, "Enter", "F")
+	touch(t, gs, signReply)
+	press(gs, "Escape", "Escape")
+	gs.paused = false
+	gs.processTick()
+	reloadBlockade(t, gs)
+	press(gs, "Enter", "F")
+	checkAudienceFit(t, gs)
+	serial, french := gs.papers.Serial, gs.standing("French").Score
+	if !strings.Contains(gs.buttons[1].hint, "Sable Cove") || gs.licensed("French") {
+		t.Fatal("missing offer during the truce", gs.buttons[1].hint)
+	}
+	press(gs, "Tab", "Enter", "L", "Escape")
+	checkAudienceFit(t, gs)
+	if gs.commission != "English" || gs.audience != keptLetter || gs.papers.Serial != serial {
+		t.Fatal("first reply should keep the original letter")
+	}
+	press(gs, "Escape", "F")
+	gs.pinPort(gs.dockTown)
+	give := touch(t, gs, returnReply)
+	checkAudienceFit(t, gs)
+	if gs.commission != "" || gs.standing("French").Score != french || !gs.truceCover("English") || gs.buttons[0].rect.Overlaps(give.rect) || gs.markedPort() != gs.dockTown {
+		t.Fatal("return should preserve standing, cover and chart, even on a double click")
+	}
+	touch(t, gs, markOffice)
+	press(gs, "Escape", "Escape")
+	reloadBlockade(t, gs)
+	next := gs.markedPort()
+	if next == nil || next.GetName() != "Sable Cove" || gs.commission != "" || gs.course.Active {
+		t.Fatal("only the chart mark should carry over", gs.markedLead, gs.commission)
+	}
+	layAlongside(gs, next)
+	press(gs, "Enter", "F")
+	touch(t, gs, signReply)
+	if gs.commission != "Spanish" || gs.papers.Serial != serial+1 || !gs.licensed("Dutch") {
+		t.Fatal("could not sign at the recommended office")
 	}
 }

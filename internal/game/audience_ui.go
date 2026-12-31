@@ -56,7 +56,7 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	drawTextFace(dst, gs.clock.Date().Full(), x, o.Y+222, gfx.FaceHeading(), colorText)
 	ornament(dst, o.X+267, o.Y+292, 187)
 	gs.drawPlayerCaptain(dst, o.X+267, o.Y+723, 366)
-	if !gs.treatyVisit() && gs.audience&giftShown == 0 && !(gs.navy != nil && gs.watchVisit()) && len(gs.buttons) > 2 {
+	if gs.audience&(keptLetter|returnedLetter) == 0 && !gs.treatyVisit() && gs.audience&giftShown == 0 && !(gs.navy != nil && gs.watchVisit()) && len(gs.buttons) > 2 {
 		drawTextCentered(dst, "Your decision", o.X+267, o.Y+316, menuLabel, menuGold)
 	}
 }
@@ -109,7 +109,7 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		drawTextFace(dst, line, x, at, gfx.FaceStory(), colorText)
 		at += 26
 	}
-	if gs.treatyVisit() && gs.audience&showHarbours == 0 {
+	if !gs.peaceLetterVisit() && gs.treatyVisit() && gs.audience&showHarbours == 0 {
 		gs.drawTreatyReward(dst, s.advice)
 		return
 	}
@@ -118,14 +118,20 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		drawTextFace(dst, line, x, at, gfx.FaceTitle(), menuGold)
 		at += 23
 	}
-	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
+	if gs.peaceLetterVisit() {
+		gs.drawPeaceLetter(dst)
+	} else if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
 		gs.drawSailmakers(dst)
 	} else if gs.watchVisit() {
 		gs.drawWatch(dst)
 	} else if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())
-		if orders, ok := gs.bountyOrders(); ok && top-at >= 90 && gs.canDiscussIntercept() {
+		if n == 1 && gs.buttons[0].label == returnReply && gs.commission == gs.dockTown.GetFlag() && top-at >= 232 {
+			title := fmt.Sprintf("%s letter of marque #%d", gs.commission, gs.papers.Serial)
+			gs.drawLetterHarbour(dst, image.Rect(x, top-222, x+707, top-40), gs.dockTown, title,
+				"Your letter is aboard. Go back to town to keep it. You can hand it back later if you change your mind.")
+		} else if orders, ok := gs.bountyOrders(); ok && top-at >= 90 && gs.canDiscussIntercept() {
 			drawSailingOrders(dst, x, top-90, orders)
 		} else if patrolFlag(gs.buttons[0]) != "" {
 			prompt := "Would you like me to mark a harbour?"
