@@ -383,6 +383,8 @@ func (gs *GameState) sendToPort(p *prizeShip) {
 	}
 }
 
+const alreadyDispatched = "She is already sailing there."
+
 func (gs *GameState) prizeDispatchReason(p *prizeShip) string {
 	if reason := gs.followReason(p); reason != "" {
 		return reason
@@ -398,7 +400,7 @@ func (gs *GameState) prizeDispatchReason(p *prizeShip) string {
 	case port == gs.adjacentDockTown():
 		return "You are already there. Press P to leave her here."
 	case p.Order == toPort && p.Port == port.GetID():
-		return "She is already sailing there."
+		return alreadyDispatched
 	}
 	return ""
 }
@@ -839,7 +841,12 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 		msg += fmt.Sprintf(" The shipwright has finished the repairs. You owe the yard %dg.", cost)
 	}
 	gs.record(logEntry{Event: logEvent(msg), PortID: p.Port})
-	gs.interrupt(Stop{Reason: stopArrival, Text: msg + " Meet her there."})
+	if gs.alongside(p) {
+		msg += " Press Y for your ships."
+	} else {
+		msg += " Meet her there."
+	}
+	gs.interrupt(Stop{Reason: stopArrival, Text: msg})
 }
 
 // passConsort trades places with a ship in your own line.

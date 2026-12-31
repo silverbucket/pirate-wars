@@ -1,6 +1,6 @@
 # A brig at the quay
 
-**31 December 2026 · [A season with Unicorn](fleet-season.md) is playable.** Run `make play-fleet-season` and press **Y**. Before paying the shipwright, send three hands across with **→** and compare both passages. In five runs of this short trade, selling left 263g. Keeping left 185g and both ships. A closer rendezvous barely changed the return date. Next, give Unicorn a sale she can complete without waiting for the flagship.
+**31 December 2026 · [A season with Unicorn](fleet-season.md) is playable.** Run `make play-fleet-season` and press **Y**. Before paying the shipwright, send three hands across with **→** and compare both passages. After one round trip and payday, selling Unicorn left 263g and the sloop. Selling the sloop left 237g and the brig. Keeping both left 185g. At Needle Rock, press **8** with sails furled to speed up the wait. A closer rendezvous barely changed the return date. Next, give Unicorn a sale she can complete without waiting for the flagship.
 
 **31 December 2026 · [Voyage receipts and trading funds](voyage-receipts.md) are playable.** At Red Bluff, press **Y** to compare 42g and 28 free spaces on Unicorn with 120g and a full sloop after selling. At Cape Finch the receipt compares 55g of freight earnings with the 55g forecast and explains the 67g rise in cash. New voyages save an optional `Coasting.Account`. Older runs finish with the original receipt. [The season trial](fleet-season.md) follows both choices through payday.
 

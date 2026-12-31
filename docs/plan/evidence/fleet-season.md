@@ -8,7 +8,12 @@ Run `make play-fleet-season` and press **Y**. Each launch opens a temporary copy
 
 ## Council review
 
-Round 1 is ready for Astra and Opus. The build, full test suite and focused checks passed on top of `fc218f8f`. I replayed the five orders through the game controls and inspected the desktop captures. The shipping threshold is 9/10 from each reviewer in the same round.
+| Reviewer | Round 1 |
+| --- | ---: |
+| Astra | 8.5/10 |
+| Opus | 8/10 |
+
+Both reviewers checked the first 17 frames at `15df0fb3`. Astra replayed all five orders and caught a 51-second wait, an arrival message that sent us back to our own port and a forecast hidden under the pointer. Opus tried selling the old sloop, found that sailing in company hid the forecast and asked how the estimates compared with actual arrivals. [Round 2](#round-2--what-would-you-sell) adds both ways to put all twelve hands on the brig and follows the wait through to docking.
 
 ## Before the trial
 
@@ -36,16 +41,38 @@ Move one more hand. Unicorn could now beat us by two days. Our sloop is at half 
 
 ![The eighth hand puts Unicorn ahead of the sloop.](fleet-season/eight.webp)
 
-On a fresh run, try **Y**, **R**, **H**, **O**. Gladwin speeds up the brig, but nobody on the sloop can plot this crossing for us. We only see Unicorn’s estimate. Press **O** again to recall him. The five timed runs all kept Gladwin on the flagship.
+On a fresh run, try **Y**, **R**, **H**, **O**. Gladwin speeds up the brig, but nobody on the sloop can plot this crossing for us. We only see Unicorn’s estimate. Press **O** again to recall him. The seven timed runs all kept Gladwin on the flagship.
 
 ![Gladwin takes command and the flagship loses her forecast.](fleet-season/alone.webp)
+
+## Round 2 · What would you sell?
+
+**Try the brig with all twelve hands.** From **Y**, press **C**, **G**. The brig now holds both cargoes. The old sloop is empty. Press **X** once to see the 52g offer. Press **X** again to accept it. You’ll sail with 94g for trade, all twelve hands and room for twenty more crates.
+
+![The shipwright offers 52g for the old sloop after the captain takes command of Unicorn.](fleet-season/sell-sloop.webp)
+
+Try the same **C**, **G** from a fresh start. Instead of selling, press **←** four times and **Enter**. You sail just as fast but leave a second hull at home. If asked about her, choose **Keep her**.
+
+![Twelve hands on the brig leave the sloop safely berthed.](fleet-season/twelve.webp)
+
+**Try sending her from your line.** Press **Y**, **R**, **H**, **W**. The first build lost both estimates here. The current build predicts what happens if the ships split up. The flagship can sail at its own pace once Unicorn leaves.
+
+![In round one the time disappeared when she joined the line.](fleet-season/r1-company.webp)
+
+![With the ships still together, the crew forecasts the result of separating them.](fleet-season/company.webp)
+
+**Try the pointer.** Click **Send to Needle Rock** and leave the pointer where it is. The original warning covered the result. Now the same 73-day estimate stays visible.
+
+![The first round reported that she was already sailing there.](fleet-season/r1-hover.webp)
+
+![The confirmation remains visible after a click.](fleet-season/hover.webp)
 
 ## Sail the same season
 
 Restart for each order. Press **Y** and choose one.
 
 * **Sell.** Press **G** to fill the sloop. Press **X** twice. The yard takes 8g out of its 78g bid. All twelve hands and 120g sail with you.
-* **Command.** Press **C**, **G**, **Enter**. You’ve paid the yard, taken command and moved the rum over. Leave the sloop at Red Bluff. If asked what to do with her, choose **Keep her**.
+* **Command.** Press **C**, **G**. Press **Enter** to leave four hands at home. For twelve hands on the brig, press **←** four times then **Enter** to keep the sloop, or **X** twice immediately after **G** to sell her. If asked what to do with her, choose **Keep her**.
 * **Send Unicorn.** Press **R**, **H**. Leave four hands aboard her, or tap **→** three times for seven hands or four times for eight. Press **T**, then **Enter**. The brig sails for Needle Rock carrying both goods. Her crew will wait there for you to sell them.
 
 ![The sale leaves 120g and no room for another crate.](fleet-season/sale.webp)
@@ -55,7 +82,7 @@ Restart for each order. Press **Y** and choose one.
 ![With four hands the order still quotes 73 days at departure.](fleet-season/sent.webp)
 
 1. From the sea, press **Enter** to visit Red Bluff, then **Esc**. Press **M**, **N** to sail to the marked Needle Rock. Press **Space** whenever paused at sea. **R** speeds up a plotted passage.
-2. If you sent Unicorn, press **Y** at Needle Rock. If she’s still sailing, close the fleet view with **Enter**. Stay outside with sails furled (**3**) and the clock running. Once she docks, press **Y**, **G**, **Enter** to take her cargo. Leave her there.
+2. If you sent Unicorn, press **Y** at Needle Rock. If she’s still sailing, close the fleet view with **Enter**. Stay outside with sails furled (**3**) and the clock running. Press **8** to speed up the wait. Once she docks, press **Y**, **G**, **Enter** to take her cargo. Leave her there.
 3. Press **Enter**, **M** to visit the merchant. Select rum and press **A**, **V** to sell all eight barrels for 48g. Keep the cloth. Select timber, press **1** and then **→** three times. Buy four bundles with **B** for 8g.
 4. Press **Esc** twice, then **M**. Click Red Bluff on the chart and press **N**. Once home, press **Enter**, **M**. Select timber and press **A**, **V**. Repeat for cloth. The merchant pays 12g and 96g respectively.
 5. Press **Esc** twice. Stay offshore with sails furled until 3 June. Press **G** at sea for the log. Note the date of the last sale as well as your purse. The scripted comparison stops at exactly 720 ticks, eight per day.
@@ -66,25 +93,51 @@ The first build of the forecast told us to meet Unicorn at Needle Rock while we 
 
 ![The first build repeated the destination even after we reached it.](fleet-season/before-wait.webp)
 
-![The crew now explains where to wait. The remaining estimate changes with the wind.](fleet-season/end-arrival.webp)
+![In round one the crew explained where to wait. The remaining estimate changes with the wind.](fleet-season/end-arrival.webp)
+
+In the second round we waited at eight times normal speed. The same 205 ticks took about 6.4 seconds of uninterrupted play. The crew still eats and draws wages while you wait. Nearby fighting and pursuit can prevent fast travel. Unicorn’s arrival returns you to normal speed.
+
+![The crew explains how to speed up the wait outside the port.](fleet-season/r2-arrival.webp)
+
+![The sloop sits still with sails furled at eight times normal speed.](fleet-season/fast.webp)
+
+![The arrival banner directs us to our ships and time returns to normal.](fleet-season/docked.webp)
+
+### Did the forecast hold?
+
+The first two columns of times show the sloop followed by Unicorn. Each ship’s crossing rounds up to the next whole day. The last column uses exact ticks so you can see the two-tick wait even though both passages round to 51 days.
+
+| Hands sent | Forecast days | Actual days | Forecast gap | Actual gap |
+| ---: | --- | --- | --- | --- |
+| 4 | 32 / 73 | 30 / 56 | We wait 41 days | We waited 25.625 days |
+| 7 | 51 / 64 | 51 / 51 | We wait 13 days | We waited 0.25 day |
+| 8 | 63 / 61 | 56 / 49 | She leads by 2 days | She led by 6.375 days |
+
+Changing wind shortened the brig’s crossing in all three runs. The departure forecast put the ships in the right order but overstated our waits by about 15 and 13 days. The ships reached Needle Rock at ticks 239 and 444, 401 and 403, and 442 and 391, measured from departure.
 
 ## What we actually earned
 
-One round trip from the same morning on 3 March, with identical cargo and no second run. After the last sale each captain waited outside Red Bluff through the same three monthly food draws and one payday. Timings are elapsed ticks so the shortest wait stays visible.
+One round trip from the same morning on 3 March, with identical cargo and no second run. After the last sale each captain waited outside Red Bluff until 3 June. Across the whole season each crew drew food three times and got paid once. Timings are elapsed ticks so the shortest wait stays visible.
 
 | Order | Flagship reached Needle Rock | Flagship waited | Back at Red Bluff | Free gold on 3 June | Other ship on 3 June |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Sell Unicorn | 239 | 0 | 385 | 263g | None |
-| Command Unicorn | 301 | 0 | 445 | 185g | Sloop at Red Bluff |
+| Command with eight hands | 301 | 0 | 445 | 185g | Sloop at Red Bluff |
+| Command with twelve hands | 267 | 0 | 415 | 185g | Sloop at Red Bluff |
+| Command and sell the sloop | 267 | 0 | 415 | 237g | None |
 | Send four hands | 239 | 205 | 525 | 185g | Unicorn at Needle Rock |
 | Send seven hands | 401 | 2 | 524 | 185g | Unicorn at Needle Rock |
 | Send eight hands | 442 | 0 | 607 | 185g | Unicorn at Needle Rock |
 
-**Selling finished first.** This load fits the sloop. The brig’s twenty extra spaces earned nothing here. The 78g difference equals Unicorn’s yard value after repairs. A captain keeping her still owns that hull. Selling it later requires meeting her, unloading her and finding a buyer.
+**The sloop finished first after we sold Unicorn.** This load fits the sloop. The brig’s twenty extra spaces earned nothing here. For 26g less cash at season’s end, you can command the brig and sell the sloop instead. Your empty sloop is also worth 52g if you leave her at Red Bluff and sell her on your return. If you sent Unicorn ahead, her 78g yard value stays tied up at Needle Rock until you meet her there.
+
+**Bringing the last four hands aboard saved 30 ticks on the round trip.** Once you take command, the navigator estimates 42 days outward with eight hands and 36 with twelve. These are flagship estimates after switching. The paired forecasts before payment describe sending Unicorn independently.
+
+![Selling the sloop left 237g after payday and a forty-space hold.](fleet-season/end-sell-sloop.webp)
 
 **The shorter wait saved one tick overall.** Seven hands cut the wait by 203 ticks, but the sloop took 162 more ticks outward and another 40 on the way back. Eight hands eliminated the wait and got us home last. The wind changed while the ships were sailing.
 
-**All five purses grew by 143g after the yard.** Selling the opening rum and cloth brought in 144g. Buying timber for 8g and selling it for 12g earned 4g. News paid 1g. All twelve hands drew 6g on 1 May. The common galley used three of four existing rations. We bought no food. The 143g includes liquidating opening stock, so it cannot repeat on an empty ship.
+**All seven purses grew by 143g after the yard.** Selling the opening rum and cloth brought in 144g. Buying timber for 8g and selling it for 12g earned 4g. News paid 1g. The twelve hands drew a total of 6g on 1 May. The common galley used three of four existing rations. We bought no food. The 143g includes liquidating opening stock, so it cannot repeat on an empty ship.
 
 ![Selling put 263g in the purse after payday.](fleet-season/end-sell.webp)
 
@@ -99,6 +152,8 @@ One round trip from the same morning on 3 March, with identical cargo and no sec
 ## Reproduce the comparison
 
 The [original Red Bluff trial](career-fleet.sav) has a novice navigator. This separate trial gives Gladwin one experience point to plot ports. Its four legacy rations sit outside the hold. The captured trader, light traffic, existing goods and known prices make this a controlled example. There is no evidence here about repeated capture income, pirate losses or the best trade in a busy career. [The larger load](brig-freight.md) tests the brig’s extra space.
+
+The build, full test suite, seven opt-in replays and 21 desktop captures passed in round 2 on top of `fc218f8f`. The regular suite keeps the steady-wind forecast, dispatch and reload checks. Set the frame directory to run the longer comparison.
 
 Run these from the repository root on a desktop. The first command group replays live orders, market purchases and world ticks. The last command opens the desktop capture tool and renders the decisions and saved arrivals.
 

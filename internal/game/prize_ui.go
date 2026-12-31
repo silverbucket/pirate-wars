@@ -373,7 +373,7 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 	// Show the crossing before the captain commits to the repair bill.
 	ready := *p
 	ready.Bill = 0
-	if p.Order != berthed || gs.prizeDispatchReason(&ready) != "" {
+	if gs.prizeDispatchReason(&ready) != "" {
 		return "", ""
 	}
 	plan := gs.dispatchPlan(p)
@@ -386,14 +386,25 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 	}
 	dest := gs.markedPort().GetName()
 	hers = fmt.Sprintf("With this wind she’d reach %s in %s.", dest, economy.CountDays(days))
+	if p.Order == withYou {
+		hers = fmt.Sprintf("Sent ahead in this wind, she’d reach %s in %s.", dest, economy.CountDays(days))
+	}
 	if !gs.canPlotPort() || gs.company.helmsman() == nil || len(gs.course.Points) > 0 {
 		return "", hers
 	}
-	e := gs.estimatePassage(gs.plannedRoute(plan.Port))
+	// Once sent away, she no longer sets the pace of the flagship.
+	after := *gs
+	if p.Order == withYou {
+		after.prizes = slices.DeleteFunc(slices.Clone(gs.prizes), func(q *prizeShip) bool { return q == p })
+	}
+	e := after.estimatePassage(after.plannedRoute(plan.Port))
 	if !e.Valid {
 		return "", hers
 	}
 	ours = fmt.Sprintf("If the wind holds, we’ll reach %s in %s.", dest, economy.CountDays(e.Days))
+	if p.Order == withYou {
+		ours = fmt.Sprintf("If we split up in this wind, we’d reach %s in %s.", dest, economy.CountDays(e.Days))
+	}
 	hers = fmt.Sprintf("She’ll need %s. ", economy.CountDays(days))
 	if p.Bill > 0 {
 		hers = fmt.Sprintf("After payment she’ll need %s. ", economy.CountDays(days))
@@ -465,7 +476,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	} else {
 		reason := gs.alongsideReason(p)
 		if gs.waitingForPrize(p) {
-			reason = "We got here first. Time stops in port. Wait offshore with sails furled."
+			reason = "Time stops in port. Wait offshore with sails furled. Press 8 at sea to speed up."
 		}
 		for i, line := range wrapTextPixels(reason, 310, gfx.FaceTitle()) {
 			drawTextCentered(water, line, 640, 119+25*i, gfx.FaceTitle(), colorText)
@@ -514,7 +525,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		line, ink = p.Name+" · "+v.said, colorWarn
 	}
 	for _, b := range gs.buttons {
-		if b.hovered && b.disabledReason != "" {
+		if b.hovered && b.disabledReason != "" && b.disabledReason != alreadyDispatched {
 			line, ink = p.Name+" · "+b.disabledReason, colorWarn
 		} else if b.hovered && b.hint != "" {
 			line, ink = b.hint, colorText
@@ -726,9 +737,7 @@ func (gs *GameState) shipsLine(p *prizeShip) string {
 		line := fmt.Sprintf("If the wind holds, %s should reach %s in %s.", p.Name, gs.towns.GetByID(p.Port).GetName(), economy.CountDays(days))
 		if cost := p.yardCost(); cost > 0 {
 			line += fmt.Sprintf(" The yard will charge you %d gold for repairs.", cost)
-		} else if gs.waitingForPrize(p) {
-			line += " Watch for her signal."
-		} else {
+		} else if !gs.waitingForPrize(p) {
 			line += " Meet her there."
 		}
 		return line

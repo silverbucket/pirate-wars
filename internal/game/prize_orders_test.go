@@ -179,6 +179,7 @@ func TestSendPrizeToChartMark(t *testing.T) {
 	before, goods, hot := gs.hold.Gold, p.Cargo, p.Stolen
 	press(gs, "Y")
 	quote := gs.ships.herPassage
+	fourHands := gs.dispatchPlan(p)
 	if !strings.Contains(quote, dest.GetName()) || p.Bill != 8 || gs.hold.Gold != before {
 		t.Fatalf("missing or binding quote before payment: %q", quote)
 	}
@@ -192,7 +193,8 @@ func TestSendPrizeToChartMark(t *testing.T) {
 	}
 	press(gs, "Right")
 	one := gs.ships.herPassage
-	if one == "" || one == quote {
+	oneHand := gs.dispatchPlan(p)
+	if one == "" || gs.passageDays(&oneHand) <= gs.passageDays(&fourHands) {
 		t.Fatalf("crew change left the estimate at %q", one)
 	}
 	for _, b := range gs.buttons {

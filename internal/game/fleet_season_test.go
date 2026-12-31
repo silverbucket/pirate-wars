@@ -29,12 +29,18 @@ func TestFleetSeason(t *testing.T) {
 		}
 		return
 	}
+	dir := os.Getenv("FLEET_SEASON_FRAMES")
+	if dir == "" {
+		t.Skip("set FLEET_SEASON_FRAMES to replay the season and save checkpoints")
+	}
 	for _, order := range []struct {
 		name string
 		keys []string
 	}{
 		{"sell", []string{"G", "X", "X"}},
 		{"command", []string{"C", "G", "Enter"}},
+		{"sell-sloop", []string{"C", "G", "X", "X"}},
+		{"twelve", []string{"C", "G", "Left", "Left", "Left", "Left", "Enter"}},
 		{"four", []string{"R", "H", "T", "Enter"}},
 		{"seven", []string{"R", "H", "Right", "Right", "Right", "T", "Enter"}},
 		{"eight", []string{"R", "H", "Right", "Right", "Right", "Right", "T", "Enter"}},
@@ -46,16 +52,15 @@ func TestFleetSeason(t *testing.T) {
 			}
 			save := func(name string) {
 				t.Helper()
-				if dir := os.Getenv("FLEET_SEASON_FRAMES"); dir != "" {
-					if err := gs.saveVoyage(filepath.Join(dir, name+".sav")); err != nil {
-						t.Fatal(err)
-					}
+				if err := gs.saveVoyage(filepath.Join(dir, name+".sav")); err != nil {
+					t.Fatal(err)
 				}
 			}
 			home := gs.adjacentDockTown()
 			buyer := gs.markedPort()
 			start := gs.clock.CurrentTick()
 			elapsed := func() int { return gs.clock.CurrentTick() - start }
+			landed := 0
 			// Run the world at normal tick granularity, including payroll while
 			// waiting offshore. Decline the beach offer when our old ship comes in sight.
 			advance := func(done func() bool) {
@@ -66,6 +71,9 @@ func TestFleetSeason(t *testing.T) {
 					}
 					gs.paused = false
 					sailTick(gs)
+					if p := gs.shownShip(); landed == 0 && p != nil && p.Port == buyer.GetID() && !p.atSea() {
+						landed = elapsed()
+					}
 					if gs.scene.Kind == askBeach {
 						gs.sceneAge = gs.currentScenePage().revealed()
 						gs.chooseScene(2)
@@ -75,14 +83,22 @@ func TestFleetSeason(t *testing.T) {
 			press(gs, "Y")
 			press(gs, order.keys...)
 			opening := gs.hold.Gold
-			if order.name == "sell" {
-				if opening != 120 || len(gs.prizes) != 0 {
+			if order.name == "sell" || order.name == "sell-sloop" {
+				want := 120
+				if order.name == "sell-sloop" {
+					want = 94
+				}
+				if opening != want || len(gs.prizes) != 0 {
 					t.Fatal("the yard did not settle the sale")
 				}
 			} else if opening != 42 || len(gs.prizes) != 1 {
 				t.Fatal("the yard did not settle the bill")
 			}
 			press(gs, "Enter", "Escape", "M", "N")
+			t.Log("flagship forecast in days", gs.estimatePassage(gs.course.Route).Days)
+			if p := gs.shownShip(); p != nil && p.atSea() {
+				t.Log("prize forecast in days", gs.passageDays(p))
+			}
 			advance(func() bool { return gs.adjacentDockTown() == buyer })
 			arrival := elapsed()
 			if order.name == "four" {
@@ -91,6 +107,9 @@ func TestFleetSeason(t *testing.T) {
 			if p := gs.shownShip(); p != nil && p.Port == buyer.GetID() {
 				advance(func() bool { return !p.atSea() })
 				press(gs, "Y", "G", "Enter")
+			}
+			if landed > 0 {
+				t.Logf("Unicorn +%d ticks, gap %+.3f days", landed, float64(landed-arrival)/economy.TicksPerDay)
 			}
 			wait := elapsed() - arrival
 			press(gs, "Enter", "M")

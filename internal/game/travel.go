@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"slices"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/sailing"
@@ -52,10 +53,13 @@ func (gs *GameState) slowReason() string {
 	if gs.pursuit.Mode != 0 {
 		return "Normal speed while following a ship."
 	}
-	if gs.course.Active || (gs.waitPort != "" || gs.trip.Due != 0) && gs.player.GetSail() == sailing.SailFurled {
+	if gs.course.Active {
 		return ""
 	}
 	if gs.player.GetSail() == sailing.SailFurled {
+		if gs.waitPort != "" || gs.trip.Due != 0 || slices.ContainsFunc(gs.prizes, gs.waitingForPrize) {
+			return ""
+		}
 		return "Set sail before speeding up."
 	}
 	pos := gs.player.GetPos()
