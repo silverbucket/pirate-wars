@@ -1,17 +1,21 @@
 # Two ships, one buyer
 
-**31 December 2026 · [Round 2](#round-2--what-happens-after-the-sale) ready for review.** [Trial save](shared-buyer.sav). Good Intent is full. Crowther wants to send Tern with seven more bundles to the same timber merchant. If we get there first, will the buyer still want his cargo?
+**31 December 2026 · Astra and Opus approved [round 2](#round-2--what-happens-after-the-sale).** [Trial save](shared-buyer.sav). Good Intent is full. Crowther wants to send Tern with seven more bundles to the same timber merchant. If we get there first, will the buyer still want his cargo?
 
 Run `make play-shared-buyer` and press **Enter**, **Y**, **J**. **E** takes the letter without buying. **Q** or **J** spends 21g on Tern’s timber, then **E** sails with the letter.
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| Astra | 9/10 |
-| Opus | 8/10 |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 9/10 | 9/10 |
+| Opus | 8/10 | 9/10 |
 
-Both reviewers chose **Q**, **E** at `f5373bf9`. Both would sell the brig’s cargo immediately. They agreed the position of the buttons could make **Q** look like a way to sell first and **J** a way to sell second. Astra also wanted the brig’s crossing time back when it could carry the extra load. Opus wanted to see what sending cargo already aboard Tern would earn over selling it here. Both recommended keeping the regression test.
+Both reviewers chose **Q**, **E** at `f5373bf9` (rebased as `724c274f`). Both would sell the brig’s cargo immediately. They agreed the position of the buttons could make **Q** look like a way to sell first and **J** a way to sell second. Astra also wanted the brig’s crossing time back when it could carry the extra load. Opus wanted to see what sending cargo already aboard Tern would earn over selling it here. Both recommended keeping the regression test.
+
+At `27f09046` both reviewers approved the revised offer and would still send Tern home after the sale. They suggested explaining when Crowther sells on the separate screen for cargo already aboard. That screen also lets him carry the cargo without selling. Opus pointed out that “after shares” includes rescue repayments without naming them. We kept the reviewed wording for this release.
+
+After rebasing onto `5eef1175`, the three round-two screenshots matched byte for byte, all three voyages produced the same receipts, and the focused tests, `make` and `make test` passed.
 
 ## Before · 274e3cb8
 
