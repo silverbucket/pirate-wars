@@ -1,6 +1,15 @@
 # Who keeps watch on the way to Cape Finch?
 
-**31 December 2026 · Round 1 is ready for review.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. You have 48g left. The postmaster offers 13g if you and your escort can keep watch. Tern has one sailor. Is it worth giving her five more?
+**31 December 2026 · [Round 2](#round-2) is ready for review.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. You have 48g left. The postmaster offers 13g if you and your escort can keep watch. Tern has one sailor. Is it worth giving her five more?
+
+## Council review
+
+| Reviewer | Round 1 |
+| --- | ---: |
+| Astra | 9/10 |
+| Opus | 9.2/10 |
+
+Both reviewers chose to keep the two full watches, carry timber on Good Intent and sail with the 13g letter. They agreed the departure was easier to spot and wanted to keep the regression test. Both spotted that moving a barrel out and back lost the letter. Opus also found that inspecting Constant Anne ended the conversation and that Stay here had lost its green highlight. Astra found it hard to explain the 7g fee from the brig’s deck because the escort’s watch was out of sight.
 
 ## Before · ed0bd0c2
 
@@ -77,3 +86,41 @@ On a fresh run choose **Q** at the timber offer. Crowther will sell the timber a
 The targeted tests, `make` and `make test` passed. The capture runner replayed both versions with the [same save](tern-trade.sav). A separate check played 16 input sequences and checked the sailing order, the signed fee, the rum and the command button position. The regression test clicks the revised letter after cancelling a cargo move and confirming a watch split. No save format or pay rules changed.
 
 During a replay, tell us which order you noticed first after loading, what fee you expected after balancing the watches, and whether you could explain the difference between 7g and 13g. Include the keys or buttons you used and a screenshot if any order moved unexpectedly.
+
+## Round 2
+
+At `3798d67d`, the crew board brings you back to Crowther even after you visit another deck. Falk checks what’s aboard when you finish. The green Stay here button shows Tern’s current order again.
+
+![The green order shows that Tern is already berthed.](fleet-controls/r2-yard.webp)
+
+![After buying the rum, the orange order takes the letter and Tern still stays here.](fleet-controls/r2-rum.webp)
+
+### Check on Constant Anne
+
+Press **B**, **3** after loading the rum. Look at the two numbers on the crew row. Good Intent would lose three hands and Constant Anne would lose two.
+
+![The escort would have six fit hands left.](fleet-controls/r2-escort.webp)
+
+Press **Escape**. Crowther is back beside your brig. Nobody has moved and **E** still signs for 13g. The same goes for **M**, **E**, **Escape**. On the cargo board, **E** changes which ship you inspect.
+
+![Tern is beside the brig again, and both watches are full.](fleet-controls/r2-look.webp)
+
+Confirm the proposed split with **B**, **Enter**. Falk still has to offer the unguarded rate. To check the escort’s watch without proposing another split, press **F**. **Escape** returns you to the letter.
+
+![The new watch earns 1g. The green berth order remains visible.](fleet-controls/r2-confirm.webp)
+
+### Put the barrel back
+
+Restart and buy the rum. Press **M**, **→**, **←**, **Enter**. You put a barrel on Tern and returned it before confirming. All 15 barrels are still on Good Intent, so Falk keeps the 13g offer open.
+
+![The captain can still take the original letter.](fleet-controls/r2-return.webp)
+
+Try **M**, **→**, **←**, **C**, **→**, **Enter**. Only a sailor moves. The 15 barrels stay on the brig and the letter now pays 1g.
+
+![The receipt stays while the sailing time and fee change.](fleet-controls/r2-combined.webp)
+
+For comparison, press **M**, **→**, **Enter** after a fresh purchase. The brig now has 14 barrels. The old receipt and shortcut close. Choosing **Next ship** directly also ends the conversation.
+
+![The holds have changed and the previous receipt is gone.](fleet-controls/r2-transfer.webp)
+
+The four sequences that lost the letter in round 1 now pass. We checked 20 sequences, including dispatching Tern, taking the second load ourselves, inspecting the escort and actually transferring cargo. The regression test now visits Constant Anne and puts a barrel back before confirming the new watch. The focused tests, `make` and `make test` passed again. The separate browser suite was not run.
