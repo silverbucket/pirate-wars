@@ -83,6 +83,11 @@ func (v *shipsView) clearReceipt() {
 }
 
 func (gs *GameState) openShips(p *prizeShip) {
+	gs.ships.clearReceipt()
+	gs.showShips(p)
+}
+
+func (gs *GameState) showShips(p *prizeShip) {
 	if ViewType != world.ViewTypeShips {
 		gs.ships.back = world.ViewTypeMainMap
 		if gs.dockTown != nil {
@@ -90,7 +95,6 @@ func (gs *GameState) openShips(p *prizeShip) {
 		}
 	}
 	gs.ships.candidate = 0
-	gs.ships.clearReceipt()
 	gs.ships.id, gs.ships.said, gs.ships.boats, gs.armed = p.ID, "", nil, ""
 	gs.slowDown()
 	ViewType = world.ViewTypeShips
@@ -221,6 +225,16 @@ func splitOrder(fight bool) func(*GameState) {
 	}
 }
 
+func (gs *GameState) orderPort() {
+	// A flagship purchase leaves the other ship berthed here. Repeating
+	// Stay here can dismiss the next offer without losing the letter.
+	if gs.ships.loaded.Units > 0 {
+		gs.armed, gs.ships.said = "", ""
+		return
+	}
+	shipOrder((*GameState).sendReason, (*GameState).sendToPort)(gs)
+}
+
 func (gs *GameState) shipsKeyMap() KeyMap {
 	keys := KeyMap{
 		{key: []string{"E"}, label: "Take letter and sail", exec: func(gs *GameState) { gs.sailToMeet(true) }},
@@ -235,7 +249,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"2"}, label: "Speed prize", exec: splitOrder(false)},
 		{key: []string{"Right", "D"}, label: "Send one over", exec: rowHands(1)},
 		{key: []string{"Left", "A"}, label: "Bring one back", exec: rowHands(-1)},
-		{key: []string{"P"}, label: "Nearest port", exec: shipOrder((*GameState).sendReason, (*GameState).sendToPort)},
+		{key: []string{"P"}, label: "Nearest port", exec: (*GameState).orderPort},
 		{key: []string{"L"}, label: "Bring other load", exec: (*GameState).bringOtherLoad},
 		{key: []string{"J"}, label: "Trade cargo", exec: func(gs *GameState) { gs.orderSale(false) }},
 		{key: []string{"I"}, label: "Buy on flagship", exec: (*GameState).buyOnFlagship},
@@ -246,7 +260,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"S"}, label: "Send spare", exec: (*GameState).previewSpare},
 		{key: []string{"B"}, label: "Balance crew", exec: (*GameState).previewBalance},
 		{key: []string{"F"}, label: "All ships", exec: (*GameState).openAllShips},
-		{key: []string{"M"}, label: "Crew & cargo", exec: shipOrder((*GameState).alongsideReason, (*GameState).openCargo)},
+		{key: []string{"M"}, label: "Crew & cargo", exec: func(gs *GameState) { gs.openCargo(gs.shownShip()) }},
 		{key: []string{"G"}, label: "Take goods", exec: shipOrder((*GameState).takeGoodsReason, (*GameState).takeGoods)},
 		{key: []string{"H"}, label: "Give goods", exec: shipOrder((*GameState).giveGoodsReason, (*GameState).giveGoods)},
 		{key: []string{"C"}, label: "Take command", exec: shipOrder((*GameState).commandReason, (*GameState).takeCommand)},
@@ -399,12 +413,9 @@ func (gs *GameState) shipsButtons() []button {
 		return fmt.Sprintf("%s · %d on flagship, %d on prize (%d)", goal, gs.company.aboardHands()-n, p.Hands+n, key)
 	}
 	m, canSail := gs.quayLetter(p)
-	// Leave room for a sailing order under the flagship after loading.
+	// Keep the orders in place even before the navigator offers a crossing.
 	orderRect := func(left, right int) image.Rectangle {
-		if canSail && gs.armed == "" && gs.ships.loaded.Units > 0 {
-			return image.Rect(left, 442, right, 476)
-		}
-		return image.Rect(left, 423, right, 463)
+		return image.Rect(left, 442, right, 476)
 	}
 	faces := map[string]face{
 		"Send spare":     {image.Rect(510, 235, 770, 275), addCrew, reason, btnInfo},
@@ -468,7 +479,7 @@ func (gs *GameState) shipsButtons() []button {
 	} else if canSail {
 		if gs.armed == "trade "+p.ID {
 			label := fmt.Sprintf("Sail with the %dg letter instead (E)", m.fee)
-			faces["Take letter and sail"] = face{image.Rect(406, 276, 874, 314), label, "", btnInfo}
+			faces["Take letter and sail"] = face{image.Rect(406, 276, 874, 314), label, "", btnPrimary}
 			if !gs.ships.offer.canBuyOurselves {
 				gs.ships.offer.letterTerms = fmt.Sprintf("“Sail without me and keep the %dg. You could arrive in %s.”", gs.ships.offer.purchase.Cost, economy.CountDays(m.passage.Days))
 			}
@@ -510,6 +521,13 @@ func (gs *GameState) shipsButtons() []button {
 		f, ok := faces[item.label]
 		if !ok {
 			continue
+		}
+		// Give the letter the only gold button, even while weighing another offer.
+		if canSail && f.style == btnPrimary && item.label != "Take letter and sail" {
+			f.style = btnDefault
+			if item.label == "Trade cargo" {
+				f.style = btnInfo
+			}
 		}
 		// A held-back order still answers a click with the reason.
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
