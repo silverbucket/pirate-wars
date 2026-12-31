@@ -47,6 +47,8 @@ make test
 
 ### Career escort update, 31 December 2026
 
+Both reviewers scored the voyage and settlement stages 9/10 in their final rounds. [The final replay](blockade-council.md#settlement-round-3) shows how the captain can engage the brig once the pirate’s demand ends. The build passed 105 focused tests and `make`. The full suite recorded 1,098 passes and 15 skips.
+
 Choose **Engage the brig** on the voyage map or use **C** when the patrol is within three tiles and a loaded merchant is visible. Try `make play-crossing` for the south or `make play-runner` for the north. [The illustrated report](blockade-council.md#career-settlement-council) follows a delivery, a seizure and two boardings. The original Coral Gate and open harbour remain separate comparisons.
 
 [Voyage escort](../../../internal/game/voyage_escort.go) supplies the actual patrol to battle settlement. The existing ammunition, prize, port and diplomacy systems own the resulting transactions. Only a matching port call can produce the merchant’s statement. For checks run `timeout 180 go test ./internal/game -count=1 -run '^Test(VoyageEscort|Escort|Blockade|MerchantWitness)'`. The desktop capture filter is `CAPTURE_ONLY=wp-8-career`. Next, compare another port and a slower ship in a naturally dispatched blockade.

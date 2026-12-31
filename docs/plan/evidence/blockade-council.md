@@ -1,6 +1,6 @@
 # Who gets through the blockade?
 
-**[Career settlement council](#career-settlement-council)** · Follow the cargo through boarding, prize orders and the merchant’s statement.
+**[Career settlement council](#career-settlement-council)** · Astra and Opus both scored [round 3](#settlement-round-3) 9/10. Follow the cargo through boarding, prize orders and the merchant’s statement.
 
 **[Voyage escort council](#voyage-escort-council)** · Start on the voyage map, choose **Engage the brig** and fight off the actual coast of Port Indigo.
 
@@ -1102,7 +1102,7 @@ The [escort replay](../../../internal/game/escort_test.go) checks the mouse and 
 
 ## Voyage escort council
 
-The first pair of changes brings the encounter onto the voyage map and builds the battle around the ships already there. The second pair will settle the fight in the career and check what the merchant can testify to after landing.
+The first pair of changes brings the encounter onto the voyage map and builds the battle around the ships already there. The [second pair](#career-settlement-council) settles the fight in the career and checks what the merchant can testify to after landing.
 
 **Current controls.** Use **C** to engage and **G** to read the log. See [round 2](#voyage-round-2) for the approach from further out.
 
@@ -1173,8 +1173,8 @@ The brig was 12.3 lengths away at seizure. Instead of ending immediately, the fi
 
 | Council member | Settlement round 1 | Settlement round 2 | Settlement round 3 |
 | --- | --- | --- | --- |
-| Astra | 8/10 | 8/10 | Pending |
-| Opus | 8/10 | 9/10 | Pending |
+| Astra | 8/10 | 8/10 | **9/10** |
+| Opus | 8/10 | 9/10 | **9/10** |
 
 ### Settlement round 1
 
@@ -1252,3 +1252,9 @@ The [new replay](../../../internal/game/voyage_escort_test.go) starts two ticks 
 ![The crew report that Cordelia delivered 13 crates and name her statement at the Port Office](blockade/settlement-3/recovery.webp)
 
 **Checks.** All 105 focused tests passed, including pirate encounters and the immediate reload after seizure. The desktop replay captured 18 frames. `make` passed and `make test` recorded 1,098 passes and 15 skips. All 37 screenshots in the two career reviews are present.
+
+**Final votes.** Astra and Opus both scored the final settlement build 9/10. Astra confirmed that the keyboard and pointer orders respect the same demand and that the seizure reloads. Opus clicked the disabled order and verified that removing the guard made the regression test fail. In a separate replay a pirate took six crates first. The brig could take only the remaining seven. Opus reloaded during the fight, at the result and on each of the next twelve ticks.
+
+**Integration replay.** After [the landing battles](https://github.com/silverbucket/pirate-wars/pull/319) merged, I replayed 18 escort frames and four landing frames. The watch at Sable Cove offered both **Defend fort (Q)** and **Cover boats (E)**. At Port Indigo, **Engage the brig (C)** returned as soon as the pirate let Cordelia go. All 118 focused tests passed.
+
+**Next playtest.** Try a naturally dispatched patrol at another port with a slower flagship and an adverse wind. Check whether there is enough sea room to intervene and follow the merchant’s statement into the Port Office. The current replays cover a sloop at Port Indigo. The two-day recovery message still describes repairs even after an untouched fight.
