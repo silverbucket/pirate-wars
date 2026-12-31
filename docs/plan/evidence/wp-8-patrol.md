@@ -2,6 +2,16 @@
 
 **The Port Indigo escort and Santa Luz crossing are playable on desktop.** The [second human playtest](blockade-council.md#second-human-playtest) led to a wider approach, a brig that weighs both shipments and a pause when it turns back. The trials open isolated copies of paused careers. The escort runs at half speed, including the race back to the quay. A boarding search still gives you 7.5 seconds of unpaused play.
 
+## Take the fight off the voyage map
+
+Run `make play-crossing` and choose **Engage the brig** or press **C**. The [voyage replay](blockade-council.md#voyage-escort-council) keeps the ships on their actual bearings and uses the wind, shoals and shore around the port. Press **Space** to sail and **V** to check the whole approach. The brig can seize the cargo even on the final approach to the pier.
+
+For the northern route try `make play-runner` and **C**. For a more distant start try `make play-flank`. Choose **Sail ahead** and press **C** when the brig turns towards you. The order becomes available within three tiles. **G** opens the log. The original map orders still work if you prefer to sail past. This order is also available in ordinary careers. The [settlement replay](blockade-council.md#career-settlement-council) follows the actual ships, crew, ammunition, cargo and merchant’s statement through the return to the voyage.
+
+After combat, **Enter** returns to the helm, opens prize orders or shows the fate of the crew. A surviving brig keeps her remaining crew, damage and ammunition. The fight costs two days. A save taken during the fight restarts that encounter, including the original cargo. A save after the fight keeps the result. The trial commands use disposable copies.
+
+If you have a letter of marque or an apology for the brig’s flag, the order warns you before you attack. Engaging voids those papers. A delivery during repairs pauses the voyage and reports what reached the port. When you have a statement, you can send it from the Port Office. The [second settlement replay](blockade-council.md#settlement-round-2) shows both decisions.
+
 ## Fight for Cordelia’s passage
 
 Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tactical-playtest). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages three approaches to Port Indigo with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
@@ -20,7 +30,7 @@ Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tact
 
 **Replay evidence.** The sloop starts abreast of Cordelia. The wind now carries the captain towards the brig. The Dutch need eight uninterrupted seconds to seize the cargo. A sloop bearing down on them inside two ship lengths distracts them for six seconds after the threat passes. They defend themselves for twelve seconds after a broadside or a hit while in reach. The [keyboard and pointer replays](../../../internal/game/escort_test.go) cover no intervention, firing at the first opportunity, interrupting a seizure and closing under sail without firing. A shot clears the seizure immediately. Only unloading adds 13 crates to the market. [See the first tactical playtest](blockade-council.md#first-tactical-playtest).
 
-**Scope.** The [tactical encounter](../../../internal/battle/escort.go) runs only with the desktop escort trial. At the quay the [original merchant](../../../internal/game/escort.go) exchanges her actual shipment through the [normal port transaction](../../../internal/npc/npc.go). A seizure removes the load from her hold. Retry discards the trial’s changes. No damage, stock, standing, prizes or battle state passes into a regular career. Save data and the Coral Gate battery are unchanged.
+**Practice mode.** `make play-escort` stages the [tactical encounter](../../../internal/battle/escort.go) on a separate chart. At the quay the [original merchant](../../../internal/game/escort.go) exchanges her actual shipment through the [normal port transaction](../../../internal/npc/npc.go). A seizure removes the load from her hold. Retry discards the trial’s changes. No damage, stock, standing, prizes or battle state passes into a regular career. Save data and the Coral Gate battery are unchanged.
 
 ## Watch Cordelia choose a berth
 
@@ -75,6 +85,6 @@ The local orders and markings live in [line_helm.go](../../../internal/game/line
 
 ## Next playable step
 
-The [owner got Cordelia through](blockade-council.md#second-tactical-playtest) in the revised trial. The next step is to let the captain engage the inspecting brig during a voyage. The [patrol fight](../../../internal/game/patrol.go) currently binds its opponent and settlement to the customs cutter. Carry the actual navy brig through battle, recovery and return without creating a second ship or charging twice. Coordinate ammunition use with the battle lane and verify that the merchant earns a statement only after unloading.
+The [career crossing](../../../internal/game/voyage_escort.go) uses the ordinary [battle settlement](../../../internal/game/battle.go) and [port call](../../../internal/game/line.go). Optional fields preserve the brig and, after an early victory, the protected shipment until unloading in the same month. The [replays](../../../internal/game/voyage_escort_test.go) cover defence, prize orders, delivery, seizure, surrender, reloads and the two days of recovery. Next, play a fresh blockade away from Port Indigo and follow the signed statement into the Port Office. Watch whether the engagement range gives a slower flagship enough room in a headwind.
 
 Longer-term changes of calling and a privateer with a specific letter remain with the nations and people lane. Company sloop sales count as imports, while inspection and the patent passage currently apply to the flagship. The [Coral Gate trial](career-blockade.md) remains available for tactical gunnery.

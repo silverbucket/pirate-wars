@@ -344,6 +344,10 @@ func (m *GameState) handleKeyPress(name string) {
 func (m *GameState) handleSubpageKey(name string) bool {
 	switch ViewType {
 	case world.ViewTypeMainMap:
+		if name == "C" && m.linePanelVisible() && m.canEngageBrig() {
+			m.engageBrig()
+			return true
+		}
 		if (name == "Q" || name == "E") && m.landingOrders() {
 			m.joinCareerLanding(name == "Q")
 			return true

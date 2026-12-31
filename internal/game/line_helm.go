@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 
 	"pirate-wars/internal/common"
@@ -123,6 +124,10 @@ func (gs *GameState) needsHookOrder() bool {
 }
 
 func (gs *GameState) linePanelVisible() bool {
+	// The merchant can arrive after the captain has taken the brig.
+	if gs.lineReport == runnerLanded && gs.paused && gs.heldNotice != "" {
+		return ViewType == world.ViewTypeMainMap
+	}
 	if gs.fortPanelVisible() {
 		return true
 	}
@@ -146,12 +151,26 @@ type helmBrief struct {
 }
 
 func (gs *GameState) lineBrief() helmBrief {
+	b := gs.lineSituation()
+	if gs.canEngageBrig() {
+		flag := gs.navy.flag
+		switch {
+		case gs.commission == flag && gs.petition.Flag == flag:
+			b.body += " Attacking voids your " + flag + " letter and apology."
+		case gs.commission == flag:
+			b.body += " Attacking voids your " + flag + " letter of marque."
+		case gs.petition.Flag == flag:
+			b.body += " Attacking cancels your apology to the " + flag + "."
+		}
+	}
+	return b
+}
+
+func (gs *GameState) lineSituation() helmBrief {
 	if gs.fortPanelVisible() {
 		return gs.fortBrief()
 	}
 	n := gs.navy
-	l := n.Line
-	p := gs.towns.GetByID(l.Port)
 	if gs.paused && gs.heldNotice != "" {
 		report := strings.TrimSuffix(gs.heldNotice, " · Space to resume")
 		switch gs.lineReport {
@@ -163,14 +182,14 @@ func (gs *GameState) lineBrief() helmBrief {
 		case runnerLanded:
 			return helmBrief{"Delivery succeeded", report, shipIcon, colorGood}
 		case nextCarrierReport:
-			if l.Yielded {
+			if n.Line.Yielded {
 				return helmBrief{"Another ship got through", report, shipIcon, colorGood}
 			}
 			return helmBrief{"A merchant turned away", report, shipIcon, colorWarn}
 		case runnerCaught:
 			return helmBrief{"Delivery failed", report, anchorIcon, colorDanger}
 		case lineLoss:
-			if l.Yielded {
+			if n.Line.Yielded {
 				return helmBrief{"The way is open", report, shipIcon, menuGold}
 			}
 			return helmBrief{"Your cargo was seized", report, anchorIcon, colorDanger}
@@ -178,6 +197,8 @@ func (gs *GameState) lineBrief() helmBrief {
 			return helmBrief{"You ran the blockade", report, shipIcon, colorGood}
 		}
 	}
+	l := n.Line
+	p := gs.towns.GetByID(l.Port)
 	cargo := gs.hold.Cargo.Amount(l.Good)
 	furled := gs.player.GetSail() == sailing.SailFurled
 	loss := min(cargo, ship.Brig.Specs().Hold)
@@ -434,7 +455,10 @@ func (gs *GameState) linePanel() image.Rectangle {
 	w := min(391, v.Dx()-10)
 	x := v.Min.X
 	height := 220 + gs.lineBrief().extraHeight(w)
-	if gs.navy.Line.Hooked || gs.escortOrders() && gs.escortTurnButtons() || gs.landingOrders() {
+	if gs.sightedCrossing() {
+		height += 44
+	}
+	if gs.navy != nil && (gs.navy.Line.Hooked || gs.escortOrders() && gs.escortTurnButtons() || gs.landingOrders()) {
 		height += 44
 	}
 	return image.Rect(x, v.Max.Y-height, x+w, v.Max.Y)
@@ -442,7 +466,27 @@ func (gs *GameState) linePanel() image.Rectangle {
 
 func (gs *GameState) lineButtons() []button {
 	box := gs.linePanel()
-	if gs.escortOrders() {
+	if gs.sightedCrossing() {
+		buttons := gs.lineHelmButtons(box)
+		row := box.Max.Y - 97
+		if gs.escortOrders() && gs.escortTurnButtons() {
+			row -= 44
+		}
+		rect := image.Rect(box.Min.X+17, row, box.Max.X-17, row+36)
+		engage := button{rect: rect, enabled: gs.canEngageBrig(), label: "Engage the brig (C)", style: btnDanger,
+			hovered: image.Pt(ebiten.CursorPosition()).In(rect), action: func() { gs.handleKeyPress("C") }}
+		if gs.signalling(gs.navy.Line.Runner) {
+			engage.label = "Pirates have stopped " + firstName(gs.lineRunner().GetName()) + "."
+		} else if !engage.enabled {
+			engage.label = "The brig is too far to engage."
+		}
+		return slices.Insert(buttons, len(buttons)-1, engage)
+	}
+	return gs.lineHelmButtons(box)
+}
+
+func (gs *GameState) lineHelmButtons(box image.Rectangle) []button {
+	if gs.navy != nil && gs.escortOrders() {
 		return gs.escortButtons(box)
 	}
 	left := box.Min.X + 17
@@ -474,7 +518,7 @@ func (gs *GameState) lineButtons() []button {
 			}
 			y += 44
 		}
-	} else if gs.navy.Line.Hooked {
+	} else if gs.navy != nil && gs.navy.Line.Hooked {
 		y -= 44
 		cut, yield := btnGhost, btnGhost
 		if gs.navy.Line.HookOrder {
@@ -545,7 +589,7 @@ func (gs *GameState) drawLinePanel(dst *ebiten.Image) {
 	box := gs.linePanel()
 	drawHelmBrief(dst, box, b)
 	x := box.Min.X
-	if gs.navy.Line.Inspection > 0 {
+	if gs.navy != nil && gs.navy.Line.Inspection > 0 {
 		bar := image.Rect(x+19, box.Max.Y-63, box.Max.X-19, box.Max.Y-59)
 		fillRect(dst, bar, colorBrassDim)
 		bar.Max.X = bar.Min.X + int(float64(bar.Dx())*gs.searchSeconds()/(inspectionTicks*lineSlowdown*gs.sailingCfg.TickDuration().Seconds()))

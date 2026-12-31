@@ -158,6 +158,17 @@ func (s Setup) Validate() error {
 	if err := s.Sea.validate(); err != nil {
 		return err
 	}
+	if b := s.Blockade; b != nil && b.Route != nil {
+		r := b.Route
+		if !b.Escort || b.ReliefHands < 1 || r.Hull.spec().guns == 0 || !finite(r.Heading) {
+			return errors.New("battle: invalid escort runner")
+		}
+		for _, at := range []Vec{r.Start, r.Berth} {
+			if _, land := s.Sea.ashore(at); land || !finite(at.X) || !finite(at.Y) {
+				return errors.New("battle: invalid escort passage")
+			}
+		}
+	}
 	for _, ship := range s.Ships {
 		_, ashore := s.Sea.ashore(ship.Position)
 		switch {

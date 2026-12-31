@@ -5,10 +5,11 @@ import "math"
 // Blockade stages one coastwise approach. Only the two armed ships fight.
 // The relief sloop uses the same helm, wind and shoreline as the combatants.
 type Blockade struct {
-	Approach    int  `json:",omitempty"`
-	Escort      bool `json:",omitempty"`
-	Loaded      bool // the flagship carries powder
-	ReliefHands int  // zero when the trader has already passed
+	Route       *EscortRoute `json:",omitempty"`
+	Approach    int          `json:",omitempty"`
+	Escort      bool         `json:",omitempty"`
+	Loaded      bool         // the flagship carries powder
+	ReliefHands int          // zero when the trader has already passed
 }
 
 const (
@@ -41,6 +42,8 @@ type channel struct {
 
 // ChannelView also records which carrier, if either, reached the quay.
 type ChannelView struct {
+	Retreat                          float64 // Distance from the voyage berth. Staged crossings use marked lines.
+	Runner                           Hull
 	Search                           float64
 	Merchant, Previous, Quay         Vec
 	Heading, Speed                   float64
@@ -68,12 +71,17 @@ func (f *Fight) openChannel(b *Blockade) {
 	if n := b.ReliefHands; n > 0 {
 		p := Vec{-4.8, 2}
 		quay := Quay
-		if b.Escort {
+		if b.Escort && b.Route == nil {
 			a := approaches[b.Approach]
 			p, quay = a.merchant, a.quay
 		}
-		c.merchant = ship{hull: Sloop, pos: p, heading: 90, h: 100, s: 100, trim: Full, at: Sloop.Stations(SailFirst, n)}
-		c.view = ChannelView{Relief: true, Quay: quay, Merchant: p, Previous: p, Heading: 90}
+		hull, heading := Sloop, 90.
+		if r := b.Route; r != nil {
+			p, quay, hull, heading = r.Start, r.Berth, r.Hull, r.Heading
+			c.view.Retreat = max(a.pos.Distance(quay), p.Distance(quay)) + 2*CellSize
+		}
+		c.merchant = ship{hull: hull, pos: p, heading: heading, h: 100, s: 100, trim: Full, at: hull.Stations(SailFirst, n)}
+		c.view = ChannelView{Relief: true, Quay: quay, Merchant: p, Previous: p, Heading: heading, Runner: hull, Retreat: c.view.Retreat}
 	}
 	f.pickCarrier()
 }
@@ -123,6 +131,17 @@ func (f *Fight) guardOrders() Orders {
 		o.Trim = Half
 	}
 	aim := target.Add(Forward(heading).Scale(speed * lead))
+	if f.setup.Blockade.Route != nil {
+		o.Trim = Full
+		if v.You.Position.Distance(target) < 2.5 {
+			aim = target
+		}
+		o.Heading = f.channelCourse(&f.ships[B], aim)
+		if state.Waiting {
+			o.Trim = Furled
+		}
+		return o
+	}
 	// The fort ranges the approaches. Turn out under its guns instead
 	// of chasing a ship up the quay or following her over the headland.
 	if !f.setup.Blockade.Escort && (v.You.Position.X > 2.65 || state.BatteryStep > 0 && v.Step-state.BatteryStep < stepsPerSecond*6) {
@@ -160,7 +179,11 @@ func (f *Fight) sailChannel() {
 	gap := brig.pos.Distance(m.pos)
 	m.ordered, m.trim = Bearing(m.pos, v.Quay), Full
 	if f.setup.Blockade.Escort {
-		m.ordered = Bearing(m.pos, f.setup.Sea.towards(m.pos, v.Quay, Sloop))
+		if f.setup.Blockade.Route != nil {
+			m.ordered = f.channelCourse(m, v.Quay)
+		} else {
+			m.ordered = Bearing(m.pos, f.setup.Sea.towards(m.pos, v.Quay, Sloop))
+		}
 		if v.Search < 1 {
 			f.stopMerchant(gap)
 		}
@@ -170,7 +193,17 @@ func (f *Fight) sailChannel() {
 			m.ordered, m.trim = 180, Half
 		}
 	}
-	to, _ := m.glide(f.setup.Wind, f.setup.Sea)
+	var to Vec
+	if f.setup.Blockade.Route != nil && !v.Waiting && m.pos.Distance(v.Quay) <= CellSize && !f.setup.Sea.crosses(m.pos, v.Quay, hullRadius) {
+		// The harbour boats warp the merchant the last tile to her pier.
+		// She still crosses the water and can be intercepted all the way in.
+		m.ordered = Bearing(m.pos, v.Quay)
+		m.heading = Compass(m.heading + max(-3, min(3, Turn(m.heading, m.ordered))))
+		m.speed = max(.12, m.speed*.96)
+		to = m.pos.Add(Forward(m.ordered).Scale(m.speed * StepSeconds))
+	} else {
+		to, _ = m.glide(f.setup.Wind, f.setup.Sea)
+	}
 	if f.setup.Blockade.Escort {
 		to = f.fendMerchant(to)
 	}

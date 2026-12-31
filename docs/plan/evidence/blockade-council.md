@@ -1,5 +1,9 @@
 # Who gets through the blockade?
 
+**[Career settlement council](#career-settlement-council)** · Astra and Opus both scored [round 3](#settlement-round-3) 9/10. Follow the cargo through boarding, prize orders and the merchant’s statement.
+
+**[Voyage escort council](#voyage-escort-council)** · Start on the voyage map, choose **Engage the brig** and fight off the actual coast of Port Indigo.
+
 **[Taking the brig on defence](#taking-the-brig-on-defence)** · When their captain falls on your deck, you can take the brig or cast off.
 
 **[Escort variation council](#escort-variation-council)** · Press **N** before sailing to compare three [approaches to Port Indigo](#variation-round-5).
@@ -1095,3 +1099,162 @@ The owner beat the brig’s boarding party and its captain, then found both ship
 The [escort replay](../../../internal/game/escort_test.go) checks the mouse and keyboard orders, a single delivery and the capture on replay. The [voyage test](../../../internal/game/raid_test.go) also verifies that a captured pirate ship gets a prize crew. The escort trial still resets on retry and adds nothing to a saved fleet.
 
 **Verification.** All 42 focused tests passed. `make` and `make test` passed with 1,092 tests passing and 15 skipped. The screenshots use the same scripted approach and deck fight before and after the change.
+
+## Voyage escort council
+
+The first pair of changes brings the encounter onto the voyage map and builds the battle around the ships already there. The [second pair](#career-settlement-council) settles the fight in the career and checks what the merchant can testify to after landing.
+
+**Current controls.** Use **C** to engage and **G** to read the log. See [round 2](#voyage-round-2) for the approach from further out.
+
+| Council member | Voyage round 1 | Voyage round 2 |
+| --- | --- | --- |
+| Astra | 8/10 | 9/10 |
+| Opus | 7/10 | 9/10 |
+
+### Voyage round 1
+
+The first build used **G** for **Engage the brig** in `make play-crossing`. **Space** sets sail, **V** changes the view and **P** pauses the action. Choose **Sail ahead** on the map to keep sailing without starting a battle. This round uses disposable voyage saves. The separate `make play-escort` trial still has its original three staged crossings.
+
+![The Dutch brig, Cordelia and the captain on the voyage map with the new order above the ordinary sailing controls](blockade/voyage-1/map.webp)
+
+**The same port from two directions.** The first picture uses the southern save above. The second uses `make play-runner`. The ships keep their positions and headings. Each tile spans four ship lengths. The shore, shallows and wind come from the voyage. The pier points out from town into a free berth chosen for the incoming merchant. The overview fits all three ships and the berth.
+
+| Cordelia comes from the south | Cordelia comes from the north |
+| --- | --- |
+| ![Southern approach with the merchant and escort seaward of the brig](blockade/voyage-1/south.webp) | ![Northern approach with the brig between the two ships and the pier to the west](blockade/voyage-1/north.webp) |
+
+**Two outcomes from the southern save.** I replayed the same opening through the normal helm and gun controls. As the Dutch came alongside, the starboard guns bore on the brig. Firing at that moment drew the brig off. I turned two points to starboard shortly afterwards. Cordelia sailed on and harbour boats took her the final tile against the wind. She remained vulnerable until she reached the berth.
+
+| Sail straight on | Fire during the search |
+| --- | --- |
+| ![The brig begins the search while the starboard guns bear](blockade/voyage-1/search.webp) | ![The broadside is in flight and the Dutch turn to fight the captain](blockade/voyage-1/shot.webp) |
+| ![The brig holds all 13 crates and the merchant is empty](blockade/voyage-1/seized.webp) | ![The merchant delivers 13 crates at the pier and the escort has 68 percent hull left](blockade/voyage-1/delivered.webp) |
+
+The replay checks the market directly. Without intervention the brig seized 13 crates and the market received none. With cover, the stock rose by 13 at the berth. During development, a headwind stranded the merchant short of the pier and the new order displaced the usual resume action in the helm test. Both cases passed on replay after the fixes.
+
+**Checks.** 70 focused tests passed. `make` passed and `make test` recorded 1,094 passes and 15 skips. The desktop capture harness replayed seven frames from map entry to the result. The northern save checks the opening geometry. The two cargo outcomes above were verified on the southern approach.
+
+**Votes.** Astra gave 8/10 and Opus gave 7/10. Both flagged the conflict with the log and the distant approach. Opus also wanted time to give chase after a seizure and a retreat marker that stays clear of the orders. Both recommended keeping the two original replay tests.
+
+### Voyage round 2
+
+**Approach from the east.** In the first build, `make play-flank` offered battle at 23.3 lengths. I replayed the opening at full sail. Even heading straight west, I was still 7 lengths away when the brig took the cargo. Round shot reaches 6 and the loaded chain reaches 4.
+
+Now choose **Sail ahead**. The brig closes on our larger load. At the first pause, choose **Engage the brig** or press **C**. The ships have closed to 8.9 lengths. **G** still opens the log. The game uses a three-tile engagement range on the map. It does not predict a win or move either ship into position.
+
+| Out of reach | The brig turns towards us |
+| --- | --- |
+| ![The order is disabled while the brig is five tiles away](blockade/voyage-2/distant.webp) | ![Combat and log have separate keys at the first pause](blockade/voyage-2/closer.webp) |
+
+**Keep the pursuit across the change of view.** Comparing the two screens revealed a second problem. The lookout reported that the Dutch had turned towards us. In battle the brig immediately switched targets. The patrol now continues that approach for six seconds before weighing the threat again. Leave it alone and it returns to its assignment.
+
+![The opening view keeps the brig heading for the player. Cordelia is free to run towards the pier.](blockade/voyage-2/convoy.webp)
+
+**Same course, different result.** Ten seconds into the fight I turned north, bringing the brig onto my port beam. I tried holding fire and then replayed the turn with one broadside while she was in range. Both times I took three hits. The cargo changed hands only on the silent run.
+
+| Hold fire | Fire the port battery |
+| --- | --- |
+| ![The brig is stowing 13 crates while the captain can still give chase](blockade/voyage-2/convoy-chase.webp) | ![The port broadside draws the brig away from Cordelia](blockade/voyage-2/convoy-shot.webp) |
+| ![The Dutch escaped with the shipment and the town received nothing](blockade/voyage-2/convoy-lost.webp) | ![Cordelia delivered 13 crates and the sloop has 85 percent hull left](blockade/voyage-2/convoy-landed.webp) |
+
+The brig was 12.3 lengths away at seizure. Instead of ending immediately, the fight continued for nearly 18 seconds. The Dutch spent the first 12 seconds stowing the crates before the usual separation countdown. A closer escort can still fight for the cargo. In a separate simulation, a close pass after a single starboard turn drew the guard away without firing.
+
+**Compare the openings.** The retreat boundary now appears only within one tile of the edge, with a clear spot for its label. The port bearing no longer covers a visible pier.
+
+| Southern approach | Northern approach |
+| --- | --- |
+| ![The southern view leaves the course and order card clear](blockade/voyage-2/south.webp) | ![The northern view shows the coast without a gold ring crossing the land](blockade/voyage-2/north.webp) |
+
+**Checks.** The desktop replay captured both cargo outcomes, the change of target and the two other approaches. I also opened and closed the log with **G** at the first pause before engaging with **C**. All 71 focused tests passed. `make` passed and `make test` recorded 1,095 passes and 15 skips. These replays still run on disposable saves until career settlement is in place.
+
+**Votes.** Both reviewers approved the first pair at 9/10. Astra asked for a successful northern replay. Opus confirmed both cargo outcomes and pointed out that steering towards the brig alone would not hold its attention. The next build names firing and closing in as ways to keep her occupied.
+
+## Career settlement council
+
+| Council member | Settlement round 1 | Settlement round 2 | Settlement round 3 |
+| --- | --- | --- | --- |
+| Astra | 8/10 | 8/10 | **9/10** |
+| Opus | 8/10 | 9/10 | **9/10** |
+
+### Settlement round 1
+
+Choose **Engage the brig** on a voyage when the merchant and patrol are in sight within engagement range. Disposable saves still work for comparisons. In both cases **Enter** after battle now leads back to the voyage or to the ships and crew affected by the fight. The staged practice fight in `make play-escort` still offers retries.
+
+**From the north.** In `make play-runner`, choose **C** and then **Space**. Starting at 17 lengths, I held course for 20 seconds, turned three times to starboard and fired two broadsides. The Dutch hit us six times. The first frame below shows the second exchange and the next shows Cordelia making the quay. The fight was still live. A save at that point reopened the same encounter with all 13 crates still aboard and neither magazine charged.
+
+| Under fire beside the pier | The merchant reaches safety |
+| --- | --- |
+| ![The brig responds to the second broadside while Cordelia approaches from the north](blockade/settlement-1/guns.webp) | ![Cordelia alongside while the two captains have yet to lose contact](blockade/settlement-1/quay.webp) |
+| ![Delivery succeeded, the sloop has 68 percent hull and the statement is ready](blockade/settlement-1/north.webp) | ![The log names the delivery, port, statement and deadline for Spanish protection](blockade/settlement-1/log.webp) |
+
+The voyage settles both ships together. The sloop spent six rounds. The surviving brig retained her identity, ammunition, 95 percent hull and 63 percent sails. The town received 13 crates once. **G** opens the log after **Enter** returns to sea. Sending the statement remains the captain’s choice at the Port Office.
+
+**From the south.** In `make play-crossing`, I let the search finish. In one run I sailed on. In the next I furled my sails as the ships came alongside, ordered **B** for boarding and took the brig on deck. Neither run supplied Port Indigo.
+
+| Let the shipment go | Take her back |
+| --- | --- |
+| ![The brig escaped with 13 crates, leaving nothing for the port](blockade/settlement-1/loss.webp) | ![The crew cross the planks to take the Dutch colours](blockade/settlement-1/deck.webp) |
+| ![The capture report says exactly where the cargo went](blockade/settlement-1/prize.webp) | ![Orders for the captured Unicorn, with the ammunition crates aboard the prize](blockade/settlement-1/orders.webp) |
+
+The captured brig became the **Unicorn**. Her 498 rounds comprise 13 sealed crates of 36 rounds and 30 left in her magazine. The flagship retained 108 rounds. **Enter** opened prize orders, including **Make flagship**. I verified the cargo and both magazines after a reload.
+
+**Taking her on defence.** In `make play-flank`, sail ahead to the first pause and engage. I turned once to starboard after 15 seconds. The Dutch hooked first. Winning on deck let me take their ship before Cordelia reached port.
+
+| The Dutch close on our sloop | Their captain falls on our deck |
+| --- | --- |
+| ![The lookout describes how to hold the brig’s attention](blockade/settlement-1/start.webp) | ![Defenders choose between taking the brig and casting off](blockade/settlement-1/choice.webp) |
+| ![The brig has fallen, but Cordelia still has the cargo](blockade/settlement-1/clear.webp) | ![The log opened on 21 April records the capture, unloading and statement on 19 April](blockade/settlement-1/later.webp) |
+
+At capture the statement was absent. A reload kept the protected shipment. The merchant completed her voyage while the crew patched up the ship. Her statement appeared when the port recorded that shipment. The protection applies only to that merchant, destination, cargo and leg during the blockade month.
+
+**Checks.** All 73 focused tests passed. `make` passed and `make test` recorded 1,097 passes and 15 skips. The desktop capture harness produced the 12 frames above. Tests also replayed surrender, duplicate settlement, both days of recovery and loading older saves without the optional brig and shipment fields. All three approaches use Port Indigo. These checks do not establish balance for every port or flagship.
+
+**Votes.** Astra and Opus each scored this round 8/10. Astra found that an open bounty on the merchant could prevent an immediate reload. Opus took a Dutch brig under a Dutch letter of marque and kept the letter. Both agreed that the statement appeared only after the merchant unloaded.
+
+### Settlement round 2
+
+**Before you fire.** I gave the captain a Dutch letter of marque in the southern replay. The orders card now warns that engaging the Dutch voids it. I chose **C**, let the brig seize the shipment, boarded and took her. The log records the loss of the letter, Cordelia’s loss of 13 crates and our capture of the brig.
+
+| The cost of engaging | The captain’s log after taking the prize |
+| --- | --- |
+| ![The order warns that attacking the brig voids the Dutch letter of marque](blockade/settlement-2/letter.webp) | ![Read from the bottom up to see the letter voided, the seizure and the capture](blockade/settlement-2/void.webp) |
+
+I replayed the capture with a letter and a sealed apology, then reloaded. The Dutch papers were both gone. In a second run the Spanish papers survived the same attack. Dutch standing and infamy stayed at zero in both runs. A captain helping the merchant can still lose the authority of the navy they attack.
+
+**When the merchant arrives later.** In the eastern approach the brig was already ours when Cordelia delivered. On 19 April she landed 13 crates at Port Indigo and signed a statement. After two days of repairs, the captain saw the report on 21 April. The first pass left that news in a thin banner. The final version uses the same delivery card as a crossing watched from the helm. Read it at your own pace, then press **Space** to sail on.
+
+| First pass during this round | After the same recovery |
+| --- | --- |
+| ![The top banner squeezes the delivery and next order into one line](blockade/settlement-2/banner.webp) | ![Delivery succeeded stays beside the ships, with the cargo, port and next order](blockade/settlement-2/recovery.webp) |
+
+**Save check.** I put a valid open bounty on the runner’s shipment. Before the fix, both unloading and seizure produced a “damaged voyage” error on immediate reload. The [settlement replay](../../../internal/game/voyage_escort_test.go) now loads both results before any time passes. The old posting expires when the leg ends or fewer than two crates remain. A bounty already won stays payable. The seizure replay also checks that the port’s stock stays unchanged.
+
+**Checks.** All 78 focused tests passed. The desktop replay captured 15 frames, including the order, log and delayed delivery. The recovery test resumed the voyage with **Space** after a reload. `make` passed and `make test` recorded 1,097 passes and 15 skips.
+
+**Votes.** Opus scored 9/10 and verified that defeating the brig left the route open for the rest of the month. Astra scored 8/10 and found a second way to break a save. An active pirate demand could still refer to a merchant who had sailed off or lost all her cargo. The papers and bounty fixes passed both reviews.
+
+### Settlement round 3
+
+**Two captains want the same cargo.** I placed Silas Crane alongside Cordelia in the southern approach and saved during his demand. On the previous build, **C** started the fight with the Dutch anyway. The brig took 13 crates while Crane still had a claim on a loaded ship. The result failed to reload.
+
+| Before | While Crane demands cargo |
+| --- | --- |
+| ![Silas Crane is demanding cargo but the order to engage the brig is available](blockade/settlement-3/overlap.webp) | ![The order now says that pirates have stopped Cordelia](blockade/settlement-3/demand.webp) |
+
+The [new replay](../../../internal/game/voyage_escort_test.go) starts two ticks before the crews part. I reloaded, pressed **C** and confirmed the demand stayed active. I sailed ahead with **Space**. Cordelia held off Crane and the brig turned towards us. I could now press **C** and let the seizure play out. The result loaded immediately, with all 13 crates on the brig and none on Cordelia.
+
+| The merchant is free to sail | The brig gets away with the shipment |
+| --- | --- |
+| ![The engagement order returns with the brig chasing our sloop](blockade/settlement-3/released.webp) | ![The captain let the brig escape and Port Indigo received nothing](blockade/settlement-3/seized.webp) |
+
+**After a successful voyage.** The delivery card now names the captain whose statement you can send. Reloading from this pause keeps the statement and log entries. The card itself closes on reload.
+
+![The crew report that Cordelia delivered 13 crates and name her statement at the Port Office](blockade/settlement-3/recovery.webp)
+
+**Checks.** All 105 focused tests passed, including pirate encounters and the immediate reload after seizure. The desktop replay captured 18 frames. `make` passed and `make test` recorded 1,098 passes and 15 skips. All 37 screenshots in the two career reviews are present.
+
+**Final votes.** Astra and Opus both scored the final settlement build 9/10. Astra confirmed that the keyboard and pointer orders respect the same demand and that the seizure reloads. Opus clicked the disabled order and verified that removing the guard made the regression test fail. In a separate replay a pirate took six crates first. The brig could take only the remaining seven. Opus reloaded during the fight, at the result and on each of the next twelve ticks.
+
+**Integration replay.** After [the landing battles](https://github.com/silverbucket/pirate-wars/pull/319) merged, I replayed 18 escort frames and four landing frames. The watch at Sable Cove offered both **Defend fort (Q)** and **Cover boats (E)**. At Port Indigo, **Engage the brig (C)** returned as soon as the pirate let Cordelia go. All 118 focused tests passed.
+
+**Next playtest.** Try a naturally dispatched patrol at another port with a slower flagship and an adverse wind. Check whether there is enough sea room to intervene and follow the merchant’s statement into the Port Office. The current replays cover a sloop at Port Indigo. The two-day recovery message still describes repairs even after an untouched fight.

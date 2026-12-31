@@ -24,6 +24,7 @@ type navalPatrol struct {
 	Drove                 string // The pirate this patrol last turned away.
 	Until                 int
 	Line                  lineOrders
+	Combat                brigWatch
 }
 
 func newNavalPatrol(port *town.Town, at common.Coordinates) *navalPatrol {

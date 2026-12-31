@@ -139,7 +139,149 @@ func lineShots(dir string) []shotSpec {
 			}
 		}
 	}
+	crossing := func(name string, step int, engage bool) func(*GameState) {
+		return func(gs *GameState) {
+			ticks := 0
+			if name == "convoy" {
+				ticks = 5
+			}
+			shot(name, ticks, nil)(gs)
+			press(gs, "C")
+			gs.duel.land.Paint(time.Second)
+			if step > 0 && name == "convoy" {
+				sailConvoy(gs, step, engage)
+			} else if step > 0 {
+				press(gs, "Space")
+				if engage {
+					sailEscort(gs, 162)
+					press(gs, "Space")
+					if step > 200 {
+						sailEscort(gs, 200)
+						press(gs, "D", "D")
+					}
+				}
+				sailEscort(gs, step)
+			}
+		}
+	}
+	career := func(name, moment string) func(*GameState) {
+		return func(gs *GameState) {
+			if moment == "letter" || moment == "void" {
+				shot(name, 0, nil)(gs)
+				gs.issueLetter(gs.navy.flag)
+				if moment == "letter" {
+					return
+				}
+				press(gs, "C")
+			} else {
+				crossing(name, 0, false)(gs)
+			}
+			if moment == "start" {
+				return
+			}
+			press(gs, "Space", "F")
+			switch name {
+			case "north":
+				end := 1100
+				if moment == "quay" {
+					end = 820
+				}
+				if moment == "guns" {
+					end = 410
+				}
+				sailNorthernEscort(gs, end)
+				if moment == "log" {
+					press(gs, "Enter", "G")
+				}
+			case "flank":
+				if moment == "lost" {
+					sailEscort(gs, 800)
+					return
+				}
+				boardSeizedCargo(gs)
+				if moment == "deck" {
+					press(gs, "Enter")
+					return
+				}
+				fightEscortDeck(gs, 61)
+				press(gs, "Enter")
+				if moment == "orders" {
+					press(gs, "Enter")
+				} else if moment == "void" {
+					press(gs, "Enter")
+					gs.closeShips()
+					press(gs, "G")
+				}
+			case "convoy":
+				sailEscort(gs, 60)
+				press(gs, "D")
+				sailEscort(gs, 400)
+				fightEscortDeck(gs, 61)
+				if moment == "choice" {
+					return
+				}
+				press(gs, "Enter")
+				if moment == "log" || moment == "recovery" {
+					press(gs, "Enter")
+					gs.closeShips()
+					gs.spendRest()
+					if moment == "log" {
+						press(gs, "G")
+					}
+				}
+			}
+		}
+	}
+	demand := func(moment string) func(*GameState) {
+		return func(gs *GameState) {
+			shot("flank", 0, nil)(gs)
+			stopRunner(gs)
+			press(gs, "C")
+			if moment == "demand" {
+				return
+			}
+			press(gs, "Space")
+			gs.processTick()
+			gs.processTick()
+			if moment == "seized" {
+				press(gs, "C", "Space")
+				sailEscort(gs, 800)
+			}
+		}
+	}
 	return []shotSpec{
+		{name: "wp-8-career-demand", setup: demand("demand")},
+		{name: "wp-8-career-released", setup: demand("released")},
+		{name: "wp-8-career-seized", setup: demand("seized")},
+		{name: "wp-8-career-letter", setup: career("flank", "letter")},
+		{name: "wp-8-career-void", setup: career("flank", "void")},
+		{name: "wp-8-career-recovery", setup: career("convoy", "recovery")},
+		{name: "wp-8-career-start", setup: career("convoy", "start")},
+		{name: "wp-8-career-guns", setup: career("north", "guns")},
+		{name: "wp-8-career-quay", setup: career("north", "quay")},
+		{name: "wp-8-career-north", setup: career("north", "result")},
+		{name: "wp-8-career-log", setup: career("north", "log")},
+		{name: "wp-8-career-deck", setup: career("flank", "deck")},
+		{name: "wp-8-career-prize", setup: career("flank", "result")},
+		{name: "wp-8-career-orders", setup: career("flank", "orders")},
+		{name: "wp-8-career-loss", setup: career("flank", "lost")},
+		{name: "wp-8-career-choice", setup: career("convoy", "choice")},
+		{name: "wp-8-career-clear", setup: career("convoy", "clear")},
+		{name: "wp-8-career-later", setup: career("convoy", "log")},
+		{name: "wp-8-chart-distant", setup: shot("convoy", 0, nil)},
+		{name: "wp-8-chart-closer", setup: shot("convoy", 5, nil)},
+		{name: "wp-8-chart-convoy", setup: crossing("convoy", 0, false)},
+		{name: "wp-8-chart-convoy-shot", setup: crossing("convoy", 114, true)},
+		{name: "wp-8-chart-convoy-chase", setup: crossing("convoy", 268, false)},
+		{name: "wp-8-chart-convoy-lost", setup: crossing("convoy", 360, false)},
+		{name: "wp-8-chart-convoy-landed", setup: crossing("convoy", 600, true)},
+		{name: "wp-8-chart-shot", setup: crossing("flank", 165, true)},
+		{name: "wp-8-chart-delivered", setup: crossing("flank", 720, true)},
+		{name: "wp-8-chart-map", setup: shot("flank", 0, nil)},
+		{name: "wp-8-chart-south", setup: crossing("flank", 0, false)},
+		{name: "wp-8-chart-north", setup: crossing("north", 0, false)},
+		{name: "wp-8-chart-search", setup: crossing("flank", 172, false)},
+		{name: "wp-8-chart-seized", setup: crossing("flank", 210, false)},
 		{name: "wp-8-escort", setup: escort(0, "")},
 		{name: "wp-8-escort-shoal", setup: escort(0, "shoal")},
 		{name: "wp-8-escort-shoal-wide", setup: escort(1, "shoal-wide")},
