@@ -435,12 +435,20 @@ func (gs *GameState) shipsButtons() []button {
 	if other := gs.otherLoad(p); other.Units > 0 {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
 	} else if m, ok := gs.quayLetter(p); ok {
-		gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll wait at the quay.”"
-		if p.Sale.ReturnTo != "" {
-			gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll head home after the sale.”"
+		if gs.armed == "trade "+p.ID {
+			label := fmt.Sprintf("Sail with the %dg letter instead (E)", m.fee)
+			faces["Take letter and sail"] = face{image.Rect(406, 276, 874, 314), label, "", btnInfo}
+			if !gs.ships.offer.canBuyOurselves {
+				gs.ships.offer.letterTerms = fmt.Sprintf("“You could reach %s in %s. Sail without me and keep the %dg.”", gs.towns.GetByID(m.letter.destination).GetName(), economy.CountDays(m.passage.Days), gs.ships.offer.purchase.Cost)
+			}
+		} else {
+			gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll wait at the quay.”"
+			if p.Sale.ReturnTo != "" {
+				gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll head home after the sale.”"
+			}
+			label := fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, gs.towns.GetByID(p.Port).GetName())
+			faces["Take letter and sail"] = face{image.Rect(436, 206, 844, 233), label, "", btnPrimary}
 		}
-		label := fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, gs.towns.GetByID(p.Port).GetName())
-		faces["Take letter and sail"] = face{image.Rect(436, 206, 844, 233), label, "", btnPrimary}
 	}
 	var out []button
 	for _, item := range gs.shipsKeyMap() {
@@ -451,6 +459,10 @@ func (gs *GameState) shipsButtons() []button {
 		// A held-back order still answers a click with the reason.
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
 		switch item.label {
+		case "Take letter and sail":
+			if gs.armed == "trade "+p.ID {
+				b.icon = letterIcon
+			}
 		case "Buy on flagship":
 			b.icon = cargoIcon(gs.ships.offer.purchase.Good)
 		case "Sell and return":
@@ -655,6 +667,21 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	}
 }
 
+func (gs *GameState) sharedGain(o saleQuote, ours, hers int) string {
+	if o.purchase.Units == 0 {
+		net, _ := gs.debt.split(ours + hers - hers/10)
+		return fmt.Sprintf("Together we’d keep %dg, %s.", net, saleDifference(net-o.shared.splitPorts, "selling her load here"))
+	}
+	gain := o.shared.extra(gs.debt, ours, hers, o.purchase.Cost)
+	if gain == 0 {
+		return "We’d break even on the extra load."
+	}
+	if gain < 0 {
+		return fmt.Sprintf("We’d lose %dg on the extra load after shares.", -gain)
+	}
+	return fmt.Sprintf("We’d gain %dg on the extra load after shares.", gain)
+}
+
 func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world.DuelLook) {
 	v, c := &gs.ships, &gs.company
 	near := gs.alongside(p)
@@ -674,11 +701,19 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 		prizeDuty = fmt.Sprintf("She needs %d more hands to work all sails.", short)
 	}
 	top := 330
+	ours, hers := v.ourPassage, v.herPassage
 	if gs.armed == "trade "+p.ID {
 		top = 382
+		if q := v.offer.shared; q.ours > 0 {
+			name := firstName(c.prizeCommand(p.ID).Officer.Name)
+			duties = fmt.Sprintf("If we sell first, we get %dg. %s gets %dg and keeps %dg.", q.ourFirst, name, q.herSecond, q.herSecond/10)
+			prizeDuty = fmt.Sprintf("If %s sells first for %dg and keeps %dg, we get %dg.", name, q.herFirst, q.herFirst/10, q.ourSecond)
+			ours = gs.sharedGain(v.offer, q.ourFirst, q.herSecond)
+			hers = gs.sharedGain(v.offer, q.ourSecond, q.herFirst)
+		}
 	}
-	drawMooring(water, top, yourCard, yours, gs.flagship, gs.roundsAboard(), duties, v.ourPassage, colorGood)
-	drawMooring(water, top, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, v.herPassage, menuGold)
+	drawMooring(water, top, yourCard, yours, gs.flagship, gs.roundsAboard(), duties, ours, colorGood)
+	drawMooring(water, top, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, hers, menuGold)
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
 		if gs.armed == "trade "+p.ID {

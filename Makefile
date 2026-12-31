@@ -99,8 +99,9 @@ play-campaign:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
-BRIG_PLAY_TARGETS = play-tern-trade play-fleet-season-two play-fleet-next-job play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+BRIG_PLAY_TARGETS = play-shared-buyer play-tern-trade play-fleet-season-two play-fleet-next-job play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
+play-shared-buyer: hint = Press Enter to dock, then Y and J to compare both timber sales. Press E to skip the purchase and sail with the letter, or Q to spend 21g and order Tern home after selling, then E to sail. At Cape Finch, sell your timber first or wait offshore for Crowther.
 play-tern-trade: hint = Press Enter to dock at Tern Haven, then Y and J to hear Crowther’s offer. Press I to buy the rum for your brig, then J to ask about timber. Q buys the offered load for Tern and orders her home after selling. J buys it and orders her to wait. E sails with the letter. Escape declines an offer.
 play-fleet-season-two: hint = Press Enter to deliver the letter, then V to see both sloops. Tap Tern (F) to send a hand or Constant Anne (E) to hire. Enter confirms. Escape reconsiders. J takes the Cape Finch letter and sails.
 play-fleet-next-job: hint = Press Enter to dock at Red Bluff, then Y and J to hear Gladwin’s offer. Spend 32g on the rum and have him wait at Heron Bay (J) or come home (Q). Escape declines the offer. After either order, E sails with the letter.
