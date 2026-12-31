@@ -99,8 +99,9 @@ play-campaign:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
-BRIG_PLAY_TARGETS = play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+BRIG_PLAY_TARGETS = play-fleet-next-job play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
+play-fleet-next-job: hint = Press Enter to dock at Red Bluff, then Y and J to hear Gladwin’s offer. Spend 32g on the rum and have him wait at Heron Bay (J) or come home (Q). Escape costs nothing.
 play-fleet-rendezvous: hint = Press Enter to deliver the Windward letter. Press Y to find Unicorn, then E to take the next letter and sail or U to sail without it.
 play-fleet-payday: hint = Press Y then J to hear Gladwin’s prices. Compare loads with V. After the sale, should he return to Red Bluff (Q) or wait at Needle Rock (J)? Take back the other load with L.
 play-fleet-season: hint = Press Y to meet the shipwright. Press R to pay 8g for repairs, then H to load the rum. Use T for delivery only, or O to appoint Gladwin and J to hear his offer. Press J again to send him to sell the rum.

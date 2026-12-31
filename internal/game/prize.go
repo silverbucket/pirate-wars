@@ -447,8 +447,12 @@ func (gs *GameState) sendMarked(p *prizeShip, lot prizeSale) {
 		gs.ships.said = reason
 		return
 	}
+	gs.recordDispatch(p, lot)
+}
+
+func (gs *GameState) recordDispatch(p *prizeShip, lot prizeSale) {
 	p.Sale = lot
-	msg := "Sent " + p.Name + " to " + gs.markedPort().GetName()
+	msg := "Sent " + p.Name + " to " + gs.towns.GetByID(p.Port).GetName()
 	if lot.Units > 0 {
 		msg = gs.saleOrderText(p)
 	}

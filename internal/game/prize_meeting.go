@@ -109,12 +109,33 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	return m
 }
 
-func (gs *GameState) sailToMeet(mail bool) {
-	p := gs.shownShip()
-	if !gs.apart(p) {
-		return
+// Offer a shortcut only when we can sail without a provisioning bill
+// or a warning about running short. The full chart explains those cases.
+func (gs *GameState) readyLetter(m fleetMeeting) bool {
+	return m.noMail == "" && m.supplies.cost == 0 && m.passage.Wages <= gs.hold.Gold &&
+		gs.rationsFor(m.passage.Meals) <= gs.rations()
+}
+
+func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
+	if p == nil || gs.armed != "" || gs.dockTown == nil || gs.boatAway() ||
+		p.Sale.Units == 0 || p.Sale.ReturnTo != "" || !gs.alongside(p) || gs.otherLoad(p).Units > 0 {
+		return fleetMeeting{}, false
 	}
 	m := gs.planMeeting(p)
+	return m, gs.readyLetter(m)
+}
+
+func (gs *GameState) sailToMeet(mail bool) {
+	p := gs.shownShip()
+	var m fleetMeeting
+	if gs.apart(p) {
+		m = gs.planMeeting(p)
+	} else {
+		var ok bool
+		if m, ok = gs.quayLetter(p); !mail || !ok {
+			return
+		}
+	}
 	gs.ships.said = m.reason
 	if mail {
 		gs.ships.said = m.noMail

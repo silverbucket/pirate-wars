@@ -237,6 +237,8 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 	if p := gs.shownShip(); p != nil && gs.armed == "trade "+p.ID {
 		keys = slices.DeleteFunc(keys, func(item keyItem) bool {
 			switch item.label {
+			case "Send to mark":
+				return gs.ships.offer.purchase.Units > 0
 			case "Arm flagship", "Speed prize", "Take command", "Send spare", "Balance crew":
 				return true
 			}
@@ -322,6 +324,9 @@ func (gs *GameState) shipsButtons() []button {
 	var whyTrade string
 	gs.ships.offer, whyTrade = gs.saleOffer(p)
 	trade, tradeStyle, commandStyle := "Trade (J)", btnInfo, btnPrimary
+	if gs.ships.offer.purchase.Units > 0 {
+		trade, tradeStyle = "Find work (J)", btnPrimary
+	}
 	if gs.armed == "trade "+p.ID {
 		dispatch, trade = "Carry only (T)", "Sell load (J)"
 		tradeStyle, commandStyle = btnPrimary, btnDefault
@@ -391,7 +396,12 @@ func (gs *GameState) shipsButtons() []button {
 	}
 	// The trade choices replace descriptions, never live buttons. Keep the
 	// ordinary dispatch button left of the chart's sailing orders as well.
-	if gs.armed == "trade "+p.ID && whyTrade == "" {
+	if l := gs.ships.offer.purchase; gs.armed == "trade "+p.ID && l.Units > 0 {
+		gs.ships.ourPassage, gs.ships.herPassage = "", ""
+		buy := fmt.Sprintf("Buy for %dg, sell and ", l.Cost)
+		faces["Sell and return"] = face{image.Rect(24, 323, 630, 373), buy + "return to " + gs.dockTown.GetName() + " (Q)", gs.ships.offer.returnPlan.reason, btnInfo}
+		faces["Trade cargo"] = face{image.Rect(650, 323, 1256, 373), buy + "wait at " + gs.saleDestination().GetName() + " (J)", "", btnPrimary}
+	} else if gs.armed == "trade "+p.ID && whyTrade == "" {
 		offer := &gs.ships.offer
 		offer.returnPlan = gs.planReturn(p, offer.lot)
 		faces["Send to mark"] = face{image.Rect(24, 323, 316, 373), dispatch, gs.prizeDispatchReason(p), btnDefault}
@@ -408,6 +418,10 @@ func (gs *GameState) shipsButtons() []button {
 	}
 	if other := gs.otherLoad(p); other.Units > 0 {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
+	} else if m, ok := gs.quayLetter(p); ok {
+		gs.ships.offer.letterTerms = "“Press E to take the letter. I’ll meet you at the quay.”"
+		label := fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, gs.towns.GetByID(p.Port).GetName())
+		faces["Take letter and sail"] = face{image.Rect(436, 202, 844, 233), label, "", btnPrimary}
 	}
 	var out []button
 	for _, item := range gs.shipsKeyMap() {
@@ -427,6 +441,8 @@ func (gs *GameState) shipsButtons() []button {
 		case "Trade cargo":
 			if gs.armed == "trade "+p.ID {
 				b.icon = anchorIcon
+			} else if l := gs.ships.offer.purchase; l.Units > 0 {
+				b.hint = fmt.Sprintf("Ask about buying %s for %dg. You can hear the terms for free.", l.cargo(), l.Cost)
 			} else if gs.armed == "" {
 				b.hint = "Ask her captain what the cargo could fetch before you send her."
 			}
@@ -698,8 +714,10 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 		line, ink = v.receipt, colorGood
 	}
 	if gs.armed == "trade "+p.ID {
-		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.markedPort().GetName() + "?"
-		if v.offer.outOfReach {
+		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.saleDestination().GetName() + "?"
+		if l := v.offer.purchase; l.Units > 0 {
+			line = fmt.Sprintf("Pay %dg now to load %s onto %s? You’ll have %dg left.", l.Cost, l.cargo(), p.Name, gs.hold.Gold-l.Cost)
+		} else if v.offer.outOfReach {
 			line += " Take the " + v.offer.back.Good.String() + " now with M. She’ll be out of reach once sent."
 		} else if other := v.offer.back; other.Units > 0 {
 			line += " You can take the " + other.Good.String() + " back before she leaves."
@@ -752,7 +770,9 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if gs.armed == "trade "+p.ID {
 		hint := "If the sale falls through, she’ll wait there with the cargo. Choose Carry only to skip the sale. Escape keeps her orders."
-		if p.Order == toPort {
+		if v.offer.purchase.Units > 0 {
+			hint = "If the sale falls through, she’ll wait there with the cargo. Press Escape to leave without spending anything."
+		} else if p.Order == toPort {
 			hint = "Choose a new order to change course. Escape closes this view and keeps her bound for " + gs.towns.GetByID(p.Port).GetName() + "."
 			if p.Sale.Units > 0 {
 				hint = "A new order cancels the sale at " + gs.towns.GetByID(p.Port).GetName() + ". Escape closes this view and keeps the old sale."

@@ -201,3 +201,44 @@ func TestPrizeSaleDoubleClick(t *testing.T) {
 		})
 	}
 }
+
+const nextJobTrial = "../../docs/plan/evidence/fleet-next-job.sav"
+
+func TestPrizeSaleFreshLoad(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial(nextJobTrial); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "Y")
+	p := gs.shownShip()
+	home, mark := gs.dockTown, gs.markedLead
+	const rum = economy.GoodRum
+	stock := home.Market().Stock(rum)
+	clickWatch(t, gs, "Find work")
+	press(gs, "T", "Escape")
+	if gs.hold.Gold != 160 || home.Market().Stock(rum) != stock || p.Order != berthed || p.goods() != 0 || gs.markedLead != mark {
+		t.Fatal("asking about a load changed the market or orders")
+	}
+	press(gs, "Y", "J")
+	clickWatch(t, gs, "Buy for 32g, sell and wait")
+	if gs.hold.Gold != 128 || home.Market().Stock(rum) != stock-11 || gs.hold.Cargo.Total() != 0 || p.Cargo[rum] != 11 || p.Sale != (prizeSale{Good: rum, Units: 11}) || gs.markedLead != mark || gs.towns.GetByID(p.Port).GetName() != "Heron Bay" {
+		t.Fatal("wrong purchase or destination", gs.hold.Gold, p.Cargo, p.Sale, p.Port, gs.ships.said)
+	}
+	clickWatch(t, gs, "Sail with the 12g letter")
+	if !gs.job.accepted || gs.job.destination != p.Port || !gs.course.Active || gs.course.PortID != p.Port || gs.hold.Gold != 128 || gs.paused {
+		t.Fatal("failed to sail independently with mail", gs.job, gs.course.PortID, gs.ships.said)
+	}
+	for range 240 {
+		sailTick(gs)
+		if !gs.course.Active && gs.job.accepted && gs.adjacentDockTown() != nil {
+			press(gs, "Enter", "Escape")
+		}
+		if p.Order == berthed {
+			break
+		}
+	}
+	if p.Order != berthed || p.goods() != 0 || gs.job.accepted || gs.hold.Gold != 201 {
+		t.Fatal("expected 128g plus 13g for mail and news and 60g from the brig", gs.hold.Gold, gs.notice.text, p.Order)
+	}
+}
