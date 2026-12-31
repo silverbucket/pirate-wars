@@ -14,19 +14,19 @@ import (
 // Only new runs carry a positive forecast. FoodStock follows a copy of
 // the departure market as we open rations, never a second purchase.
 type freightAccount struct {
-	Forecast, FoodStock, Rations, Food, Wages, Withheld, News int
+	Forecast, FoodStock, Rations, Food, Wages, Withheld, News, OpeningArrears int
 }
 
-func (a freightAccount) valid() bool {
-	return a == (freightAccount{}) || a.Forecast > 0 &&
-		min(a.FoodStock, a.Rations, a.Food, a.Wages, a.Withheld, a.News) >= 0 &&
-		max(a.Forecast, a.FoodStock, a.Rations, a.Food, a.Wages, a.Withheld, a.News) <= math.MaxInt/8
+func (a freightAccount) valid(owed int) bool {
+	return a == (freightAccount{}) || a.Forecast > 0 && a.OpeningArrears-a.Wages <= owed &&
+		min(a.FoodStock, a.Rations, a.Food, a.Wages, a.Withheld, a.News, a.OpeningArrears) >= 0 &&
+		max(a.Forecast, a.FoodStock, a.Rations, a.Food, a.Wages, a.Withheld, a.News, a.OpeningArrears) <= math.MaxInt/8
 }
 
 type freightResult struct {
 	freightAccount
-	net  int
-	plan string
+	net        int
+	plan, cash string
 }
 
 func freightGain(amount int) string {
@@ -42,35 +42,51 @@ func freightGain(amount int) string {
 func (gs *GameState) settleFreight(r coastingRun, paid int) {
 	a := r.Account
 	margin := paid - r.cost()
-	// Like the forecast, count all wages due, even if the purse ran dry.
 	owed := gs.stores.Arrears
+	wages := a.Wages + owed - a.OpeningArrears
 	plan := fmt.Sprintf("We set out expecting %dg.", a.Forecast)
 	if r.FirstSold && r.Last.Port != gs.dockTown.GetID() {
 		plan = fmt.Sprintf("We expected %dg for both stops.", a.Forecast)
 	}
-	gs.freightResult = freightResult{a, margin - a.Wages - owed - a.Food, plan}
+	cash := fmt.Sprintf("Our purse went from %dg to %dg.", r.Purse, gs.hold.Gold)
+	gs.freightResult = freightResult{a, margin - wages - a.Food, plan, cash}
 	sale := fmt.Sprintf("Our %dg cargo fetched %dg.", r.cost(), paid+a.Withheld)
 	if a.Withheld > 0 {
-		sale += fmt.Sprintf(" The harbour took %dg for our rescue.", a.Withheld)
+		sale += fmt.Sprintf(" We repaid %dg of rescue debt.", a.Withheld)
+		if gs.debt.Owed == 0 {
+			sale += " That clears it."
+		} else {
+			sale += fmt.Sprintf(" We owe %dg more.", gs.debt.Owed)
+		}
 	}
 	upkeep := ""
-	if a.Wages+owed+a.Food > 0 {
+	if a.Withheld == 0 && wages+a.Food > 0 {
 		upkeep = " " + freightGain(margin) + " before upkeep."
 	}
-	if a.Wages > 0 {
+	if a.Wages > 0 && a.OpeningArrears > 0 {
+		upkeep += fmt.Sprintf(" We paid %dg in wages, including %dg in back pay.", a.Wages, a.OpeningArrears)
+	} else if a.Wages > 0 {
 		upkeep += fmt.Sprintf(" We paid the crew %dg.", a.Wages)
 	}
 	if owed > 0 {
 		upkeep += fmt.Sprintf(" We still owe the crew %dg.", owed)
 	}
-	cash := fmt.Sprintf("Our purse went from %dg to %dg.", r.Purse, gs.hold.Gold)
+	// Rations opened are valued at departure. Purchases and other cash
+	// movements affect the purse independently of the cargo result.
+	other := gs.hold.Gold - r.Purse - (margin - a.Wages + a.News)
+	extra := ""
 	if a.News > 0 {
-		cash = fmt.Sprintf("News brought in %dg. ", a.News) + cash
+		extra = fmt.Sprintf(" News earned %dg.", a.News)
 	}
-	gs.freightReceipt = sale + upkeep + " " + cash
+	if other < 0 {
+		extra += fmt.Sprintf(" Other business cost %dg.", -other)
+	} else if other > 0 {
+		extra += fmt.Sprintf(" Other business earned %dg.", other)
+	}
+	gs.freightReceipt = sale + upkeep + extra
 	gs.record(logEntry{Event: logEvent(sale)})
-	gs.record(logEntry{Event: logEvent(cash)})
-	result := fmt.Sprintf("%s after %dg in wages and %dg in food.", freightGain(gs.freightResult.net), a.Wages+owed, a.Food)
+	gs.record(logEntry{Event: logEvent(cash + extra)})
+	result := fmt.Sprintf("%s after %dg in wages and %dg in food.", freightGain(gs.freightResult.net), wages, a.Food)
 	gs.record(logEntry{Event: logEvent(result + " " + plan)})
 }
 
@@ -92,6 +108,6 @@ func (r freightResult) draw(dst *ebiten.Image) {
 	if r.Rations == 0 {
 		card(636, breadIcon, "We opened no rations.", "Food added nothing to our costs.", menuGold)
 	} else {
-		card(636, breadIcon, "We opened "+counted(r.Rations, "ration")+".", fmt.Sprintf("That food was worth %dg at departure.", r.Food), menuGold)
+		card(636, breadIcon, "We opened "+counted(r.Rations, "ration")+".", fmt.Sprintf("We counted %dg at departure prices.", r.Food), menuGold)
 	}
 }

@@ -520,9 +520,14 @@ func (gs *GameState) yardTrade(p *prizeShip) string {
 		return gs.leavePrizeReason(p)
 	}
 	if gs.company.aboardHands()+p.Hands > gs.company.berths() {
-		return "We need more berths for her crew before we can sell her."
+		return fmt.Sprintf("Her crew would bring us to %d hands. Our ship has only %d berths.", gs.company.aboardHands()+p.Hands, gs.company.berths())
 	}
-	free := gs.hold.Cargo.FreeSpace() - load.goods.Used() - load.parcel.Space()
+	// Weight and bulk can balance when the two loads share a hold.
+	hold := gs.hold.Cargo
+	for g, n := range load.goods {
+		hold.Add(economy.Good(g), n)
+	}
+	free := hold.FreeSpace() - load.parcel.Space()
 	sale := "We’ll have " + counted(free, "space") + " left on the flagship."
 	if free == 0 {
 		sale = "Our flagship will be full."
@@ -530,7 +535,7 @@ func (gs *GameState) yardTrade(p *prizeShip) string {
 	if p.goods() > 0 {
 		return "Each ship keeps her cargo if we switch. To sell her, take her cargo first (G). " + sale
 	}
-	return sale + " Selling brings her crew back aboard. We still owe the same wages."
+	return sale + " Selling her won’t change our payroll."
 }
 
 // The yard has already done the work. Its bill is either paid before cast-off
@@ -543,7 +548,10 @@ func (gs *GameState) shipwrightOffer(p *prizeShip) string {
 	if p.Bill > 0 {
 		keep = fmt.Sprintf("“%s is ready. Pay %dg for the repairs and you’ll have %dg to trade and %s free aboard her.", p.Name, p.Bill, gs.spendableGold()-p.Bill, counted(free, "space"))
 		if short := p.Bill - gs.spendableGold(); short > 0 {
-			keep = fmt.Sprintf("“%s is ready, Captain. You’re %dg short of the %dg for the repairs.", p.Name, short, p.Bill)
+			keep = fmt.Sprintf("“%s needs %dg for the repairs. You’re %dg short.", p.Name, p.Bill, short)
+			if held := gs.hold.Gold - gs.spendableGold(); held > 0 {
+				keep = fmt.Sprintf("“With %dg set aside for wages, you’re %dg short of the %dg for the repairs.", held, short, p.Bill)
+			}
 		}
 	}
 	offer := fmt.Sprintf("\nI’ll buy her for %dg.", p.offer())

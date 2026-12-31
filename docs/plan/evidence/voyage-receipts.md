@@ -1,5 +1,36 @@
 # What did the voyage earn?
 
+## Council review
+
+| Reviewer | Round 1 | Round 2 |
+| --- | --- | --- |
+| Astra | 8.5/10 | Pending |
+| Opus | 8/10 | Pending |
+
+### Round 1 · From cargo to cash
+
+Both reviewers verified the nine captures at `bc1481fb`. Astra found that the shipwright counted mixed cargo twice where its weight and bulk balanced, and that a second voyage could be charged for the first voyage’s overdue wages. Opus bought food at Silver Sound and found the missing 20g in the purse comparison. Opus also wanted to see how much rescue debt remained at Palmwater.
+
+![The first receipt balanced when we made no extra purchases.](voyage-receipts/r1-freight-7-paid.webp)
+
+![Buying four rations mid-voyage reduced the purse by 20g without an explanation.](voyage-receipts/r1-freight-restock.webp)
+
+![The original quote incorrectly predicted a full sloop after transferring the medicine.](voyage-receipts/r1-career-fleet-mixed.webp)
+
+### Round 2 · Settle the bill once
+
+Repeat the [Cape Finch voyage](#sail-to-cape-finch). After selling the timber at Silver Sound, press **M**, select provisions and set the quantity to four. Press **B** to buy them for 20g, then **Esc**, **N**. At Cape Finch press **Enter**, **R**. The cargo still earned 55g. You arrive with **244g** and six rations. The receipt and log group unrelated cash changes under “Other business”. Press **G** to see the individual purchases.
+
+![The new receipt shows where the extra 20g went.](voyage-receipts/freight-restock.webp)
+
+In a second replay we started with 8g in arrears. The crew received 16g, including 8g for the last run. That left 236g in cash. Only the new payday counted against this voyage. The forecast and result both stayed at 55g. The reserve still protects the full wages owed.
+
+At Red Bluff we staged five timber aboard the sloop and five medicine aboard the brig. Each takes ten spaces on its own ship. After **G**, the medicine’s weight balances the timber’s bulk and together they take fifteen spaces. The shipwright now predicts **five spaces free**. The ordinary trial below still fills the sloop. The [Palmwater sale](#race-for-palmwater-with-a-rescue-debt) also shows the remaining 45g owed.
+
+![The corrected quote predicts five free spaces before taking the medicine.](voyage-receipts/career-fleet-mixed.webp)
+
+## Play the current build
+
 **Playable on 31 December 2026.** The crew now compares a cargo’s earnings with the estimate they gave before setting sail. The shipwright also tells you how much you can spend on your next load if you keep the prize or sell her. Try the two choices below in temporary copies of the same careers.
 
 ## Sail to Cape Finch
@@ -78,6 +109,6 @@ CAPTURE_DIR="$PWD/dist/receipts" CAPTURE_ONLY=freight- timeout 210 go test -tags
 CAPTURE_DIR="$PWD/dist/receipts" CAPTURE_ONLY=career-fleet timeout 210 go test -tags capture -count=1 -v ./internal/game
 ```
 
-New orders carry an optional `Coasting.Account` with the accepted estimate, departure food stock remaining on the pricing curve, rations opened, their value, wages paid, withheld proceeds and news income. The existing log keeps completed results. Old saves need no conversion. The market, pay schedule and cargo rules are unchanged. These are desktop checks. Browser play and human feedback remain open.
+New orders carry an optional `Coasting.Account` with the accepted estimate, departure food stock remaining on the pricing curve, rations opened, their value, opening arrears, wages paid, withheld proceeds and news income. The existing log keeps completed results. Old saves need no conversion. The market, pay schedule and cargo rules are unchanged. These are desktop checks. Browser play and human feedback remain open.
 
 **Next playable step.** Follow the same captain for a season after the sale and after sending Unicorn ahead. Measure time waiting, crew costs, deliveries and cash available for the next load before adding an independent trade order. Keep the existing destination order and separate trading sloop. Coordinate provisions with Crew, cargo transfers with Hold and encounter risk with Blockade.

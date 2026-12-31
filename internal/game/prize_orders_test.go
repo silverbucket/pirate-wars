@@ -99,6 +99,19 @@ func TestShipwrightTradingFunds(t *testing.T) {
 	}
 }
 
+func TestShipwrightMixedLoad(t *testing.T) {
+	gs, p := brigAtQuay(t)
+	gs.hold.Cargo.Set(economy.GoodRum, 0)
+	gs.hold.Cargo.Set(economy.GoodTimber, 5)
+	p.Cargo, p.Stolen = economy.Manifest{economy.GoodMedicine: 5}, economy.Manifest{}
+	press(gs, "Y")
+	quote := gs.yardTrade(p)
+	press(gs, "G")
+	if !strings.Contains(quote, "5 spaces") || gs.hold.Cargo.FreeSpace() != 5 {
+		t.Fatalf("quote %q, after loading %d free", quote, gs.hold.Cargo.FreeSpace())
+	}
+}
+
 func TestPrizeAtQuay(t *testing.T) {
 	gs, p := brigAtQuay(t)
 	t.Logf("%s at %s, %dg, marked %s, hands %d/%d, cargo %v", p.Name, gs.adjacentDockTown().GetName(), gs.hold.Gold, gs.markedPort().GetName(), gs.company.readyHands(), p.Hands, p.Cargo)

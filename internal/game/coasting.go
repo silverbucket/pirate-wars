@@ -85,6 +85,14 @@ type freightChoice struct {
 
 func (q freightChoice) preferBoth() bool { return q.longNet*q.short.Days > q.shortNet*q.long.Days }
 
+// Earlier arrears still need cash on hand, but the previous voyage
+// already counted them. Only charge paydays crossed by this route.
+func (gs *GameState) freightPassage(route []common.Coordinates) passageEstimate {
+	p := gs.estimatePassage(route)
+	p.Wages = max(0, p.Wages-gs.stores.Arrears)
+	return p
+}
+
 func (gs *GameState) crossingCost(p passageEstimate) int {
 	return p.Wages + gs.rationCost(gs.rationsFor(p.Meals))
 }
@@ -125,7 +133,7 @@ func (gs *GameState) coastingOffer() freightChoice {
 			continue
 		}
 		route := gs.portRoute(b.id, avoid)
-		p := gs.estimatePassage(route)
+		p := gs.freightPassage(route)
 		if !p.Valid {
 			continue
 		}
@@ -152,7 +160,7 @@ func (gs *GameState) coastingOffer() freightChoice {
 		if len(leg) == 0 {
 			continue
 		}
-		p := gs.estimatePassage(append(path, leg...))
+		p := gs.freightPassage(append(path, leg...))
 		if !p.Valid {
 			continue
 		}
@@ -201,7 +209,7 @@ func (gs *GameState) validCoastingRun(r coastingRun) bool {
 			l.Units > 0 && l.Units <= ship.Merchantman.Specs().Hold && l.Cost > 0 && l.Cost <= math.MaxInt/4 &&
 			l.Bid > 0 && l.Bid <= math.MaxInt/4 && l.Seen >= -4*economy.TicksPerDay && l.Seen <= gs.clock.CurrentTick()
 	}
-	if r.Purse < 0 || !valid(r.First) || !r.Account.valid() {
+	if r.Purse < 0 || !valid(r.First) || !r.Account.valid(gs.stores.Arrears) {
 		return false
 	}
 	if r.Last == (coastalLot{}) {
@@ -334,7 +342,7 @@ func (gs *GameState) loadCoastwise(seen freightChoice, both bool) {
 		return
 	}
 	seen.Purse = gs.hold.Gold
-	seen.Account = freightAccount{Forecast: seen.shortNet, FoodStock: gs.dockTown.Market().Stock(economy.GoodProvisions)}
+	seen.Account = freightAccount{Forecast: seen.shortNet, OpeningArrears: gs.stores.Arrears, FoodStock: gs.dockTown.Market().Stock(economy.GoodProvisions)}
 	if both {
 		seen.Account.Forecast = seen.longNet
 	}

@@ -478,7 +478,7 @@ func TestCoastingDebtAndUpkeep(t *testing.T) {
 	press(gs, "R")
 	checkWaterfront(t, gs)
 	q := gs.coastingOffer()
-	if q.First.Units == 0 || q.longNet != q.margin(gs.debt)-gs.crossingCost(q.long) {
+	if q.First.Units == 0 || q.longNet != 37 {
 		t.Fatalf("missing two-stop forecast under rescue debt: %+v", q)
 	}
 	press(gs, "B")
@@ -496,7 +496,26 @@ func TestCoastingDebtAndUpkeep(t *testing.T) {
 	press(gs, "C")
 	checkWaterfront(t, gs)
 	f := gs.freightResult
-	if f.Withheld <= first || f.Withheld != 18-gs.debt.Owed || f.net != gs.hold.Gold-197-13-f.News-8-f.Food || !strings.Contains(gs.freightReceipt, "still owe") {
+	if f.Withheld <= first || f.Withheld != 18-gs.debt.Owed || f.net != gs.hold.Gold-197-13-f.News-8-f.Food || !strings.Contains(gs.freightReceipt, "still owe") || !strings.Contains(gs.freightReceipt, "13g") {
 		t.Fatalf("wrong net: %+v %s", f, gs.freightReceipt)
+	}
+}
+
+func TestCoastingOpeningArrears(t *testing.T) {
+	gs := freightQuay(t)
+	gs.stores.Arrears = 8
+	gs.refreshActionBar()
+	press(gs, "R", "B")
+	freightArrival(t, gs)
+	press(gs, "R")
+	gs.merchantQty = 4
+	gs.buyGoodAtDock(economy.GoodProvisions)
+	press(gs, "N")
+	freightArrival(t, gs)
+	press(gs, "R")
+	checkWaterfront(t, gs)
+	f := gs.freightResult
+	if f.Forecast != 55 || f.net != 55 || gs.hold.Gold != 236 || !strings.Contains(gs.freightReceipt, "20g") {
+		t.Fatalf("old pay and new stores affect cash only: %+v %s, purse %d", f, gs.freightReceipt, gs.hold.Gold)
 	}
 }

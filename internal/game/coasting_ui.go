@@ -68,7 +68,9 @@ func (gs *GameState) replacementWord(q freightChoice) (string, string, bool) {
 }
 
 func (gs *GameState) paydayRisk(q freightChoice) string {
-	if day, pay := gs.payday(); q.short.Wages == 0 && pay >= q.shortNet {
+	day, pay := gs.payday()
+	pay -= gs.stores.Arrears
+	if q.short.Wages == 0 && pay >= q.shortNet {
 		return fmt.Sprintf("a delay to %s adds %dg in wages.", careerDate(day).Short(), pay)
 	}
 	return ""
@@ -81,7 +83,7 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	if gs.freightReceipt != "" {
 		s.title, s.story = "The voyage so far", gs.freightReceipt
 		if gs.freightResult.Forecast > 0 {
-			s.title = "What the cargo brought us"
+			s.title = gs.freightResult.cash
 		}
 		if held := gs.hold.Gold - gs.spendableGold(); held > 0 {
 			s.detail = fmt.Sprintf("We’ve set aside %dg for wages. That leaves %dg to spend.", held, gs.spendableGold())
@@ -98,7 +100,7 @@ func (gs *GameState) coastalTrade(s *townStop) {
 			if gs.freightResult.Forecast > 0 {
 				// The full settlement is also in the log. Keep the new buyer
 				// and the sailing order together below the result cards.
-				s.story = "The last sale is in the log (G)."
+				s.story = gs.freightResult.cash + " See the log (G)."
 			}
 			s.story += word
 			s.detail = "We could " + earn + " after upkeep."
@@ -251,7 +253,7 @@ func (gs *GameState) buyerOnQuay(s *townStop, r coastingRun) {
 				s.story += fmt.Sprintf(" A rival has %s too.", l.Good)
 			}
 		}
-		p := gs.estimatePassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
+		p := gs.freightPassage(gs.portRoute(l.Port, gs.course.Order == "Avoid"))
 		obstacle := gs.coastalObstacle(l, p.Valid)
 		cost := gs.crossingCost(p)
 		gain := expected - local - cost
