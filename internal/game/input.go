@@ -344,7 +344,7 @@ func (m *GameState) handleKeyPress(name string) {
 func (m *GameState) handleSubpageKey(name string) bool {
 	switch ViewType {
 	case world.ViewTypeMainMap:
-		if name == "G" && m.linePanelVisible() && m.canEngageBrig() {
+		if name == "C" && m.linePanelVisible() && m.canEngageBrig() {
 			m.engageBrig()
 			return true
 		}

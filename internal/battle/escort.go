@@ -7,6 +7,7 @@ type EscortRoute struct {
 	Start, Berth Vec
 	Heading      float64
 	Hull         Hull
+	Pursuing     bool // The patrol is already chasing the flagship on the map.
 }
 
 // Round the headland before heading for the berth. If the mark lies
@@ -40,6 +41,7 @@ const (
 	EscortWest        = -11.
 	EscortFlank       = 8.5
 	searchSteps       = 8 * stepsPerSecond
+	stowSteps         = 12 * stepsPerSecond
 )
 
 // Each trial fixes the wind and coast so a captain can retry the same passage.
@@ -91,7 +93,11 @@ func (f *Fight) escortTarget() {
 	if gap < 2 && closing && you.speed > .05 {
 		c.defendUntil = max(c.defendUntil, f.step+6*stepsPerSecond)
 	}
-	v.Chasing = f.grapple.on || f.step < c.defendUntil && gap <= Round.Reach() && f.setup.Sea.Clear(f.ships[A].pos, f.ships[B].pos)
+	// A patrol already under way completes its approach before
+	// reconsidering its target, even outside gun range.
+	route := f.setup.Blockade.Route
+	approaching := route != nil && route.Pursuing && f.step < 6*stepsPerSecond
+	v.Chasing = approaching || f.grapple.on || f.step < c.defendUntil && gap <= Round.Reach() && f.setup.Sea.Clear(f.ships[A].pos, f.ships[B].pos)
 }
 
 // An inspection takes uninterrupted time alongside. The merchant resumes
@@ -166,7 +172,7 @@ func (f *Fight) escortOrders(v View) Orders {
 	}
 	elapsed := f.step - f.channel.resolvedAt
 	switch {
-	case elapsed < 12*stepsPerSecond:
+	case elapsed < stowSteps:
 		o.Sail, o.Trim, o.Crew, o.Helm = true, Furled, SailFirst, false
 	case elapsed < 36*stepsPerSecond:
 		o.Sail, o.Trim, o.Crew = true, Half, SailFirst
@@ -186,6 +192,11 @@ func (f *Fight) judgeEscort() {
 		if !c.view.Chasing && len(f.shots) == 0 && left {
 			f.finish(Escaped)
 		}
+		return
+	}
+	// While the boarding party stows a seized cargo on the voyage,
+	// give the escort the full stop to close before counting separation.
+	if c.view.Retreat > 0 && c.view.Search >= 1 && f.step-c.resolvedAt < stowSteps {
 		return
 	}
 	// A captain already clear needn't sail another leg. Otherwise the

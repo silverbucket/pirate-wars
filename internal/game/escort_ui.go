@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/gfx"
@@ -59,20 +60,8 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 		}
 		drawCourseArrow(dst, d.escortPoint(mix(d.last.Foe.Position, d.now.Foe.Position, t)), target, true, colorDanger, d.escortRadius()+10)
 	}
-	if c.Chasing {
-		return // There is no retreat until the brig breaks off.
-	}
-	if c.Retreat > 0 {
-		you := d.escortPoint(d.now.You.Position)
-		radius := c.Retreat * d.zoom
-		if radius-math.Hypot(float64(you.X-q.X), float64(you.Y-q.Y)) < 380 {
-			vector.StrokeCircle(dst, float32(q.X), float32(q.Y), float32(radius), 2, colorBrassBright, true)
-			edge := d.escortPoint(c.Quay.Add(rules.Forward(rules.Bearing(c.Quay, d.now.You.Position)).Scale(c.Retreat)))
-			if edge.In(duelWater.Inset(42)) {
-				channelLabel(dst, edge.X, edge.Y-12, "Retreat", menuGold)
-			}
-		}
-		return
+	if c.Chasing || c.Retreat > 0 {
+		return // Charted retreat arcs are marked alongside the ship labels.
 	}
 	for _, flank := range []float64{-rules.EscortFlank, rules.EscortFlank} {
 		y := d.escortPoint(rules.Vec{Y: flank}).Y
@@ -171,6 +160,23 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		}
 		label(brig, d.foe.ship+role, anchorIcon, colorDanger, 1)
 	}
+	free := func(r image.Rectangle) bool {
+		return r.In(duelWater.Inset(5)) && !slices.ContainsFunc(taken, r.Inset(-5).Overlaps)
+	}
+	if !c.Chasing && !c.Resolved() && !d.fight.Done() && c.Retreat > 0 && c.Retreat-d.now.You.Position.Distance(c.Quay) <= rules.CellSize {
+		bearing := rules.Bearing(c.Quay, d.now.You.Position)
+		for _, offset := range []float64{0, 8, -8, 16, -16, 24, -24} {
+			edge := d.escortPoint(c.Quay.Add(rules.Forward(bearing + offset).Scale(c.Retreat)))
+			rect := image.Rect(-48, -16, 48, 16).Add(edge)
+			if !free(rect) {
+				continue
+			}
+			vector.StrokeCircle(dst, float32(q.X), float32(q.Y), float32(c.Retreat*d.zoom), 2, colorBrassBright, true)
+			channelLabel(dst, edge.X, edge.Y-12, "Retreat", menuGold)
+			taken = append(taken, rect)
+			break
+		}
+	}
 	half := gfx.TextWidthFace(e.port, gfx.FaceHeading())/2 + 9
 	portX := min(q.X+int(d.zoom*2.5)+105, duelWater.Max.X-half-5)
 	portLabel := image.Rect(portX-half, q.Y-12, portX+half, q.Y+12)
@@ -180,24 +186,18 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		portX = max(half+6, min(duelWater.Max.X-half-6, q.X+int(3*d.zoom*math.Cos(e.pierAngle))))
 		y := max(21, min(duelWater.Max.Y-18, q.Y+int(3*d.zoom*math.Sin(e.pierAngle))))
 		portLabel = image.Rectangle{}
-	candidates:
-		for _, shift := range []image.Point{{}, {X: -half - 18}, {X: half + 18}, {Y: -36}, {Y: 36}} {
+		for _, shift := range []image.Point{{}, {X: -half - 18}, {X: half + 18}, {Y: -36}, {Y: 36}, {X: -half - 24, Y: q.Y - y}, {X: half + 24, Y: q.Y - y}} {
 			rect := image.Rect(portX-half, y-12, portX+half, y+12).Add(shift)
-			if !rect.In(duelWater.Inset(5)) {
+			if !free(rect) {
 				continue
-			}
-			for _, r := range taken {
-				if rect.Inset(-5).Overlaps(r) {
-					continue candidates
-				}
 			}
 			portLabel, portX = rect, portX+shift.X
 			break
 		}
 	}
-	if !q.In(duelWater.Inset(24)) || portLabel.Empty() || portLabel.Overlaps(box) {
+	if !q.In(duelWater.Inset(24)) || !e.charted && portLabel.Overlaps(box) {
 		d.escortBearing(dst, taken, you, q, e.port, colorText)
-	} else {
+	} else if !portLabel.Empty() {
 		channelLabel(dst, portX, portLabel.Min.Y, e.port, menuGold)
 	}
 	if d.fight.Done() || d.asking || d.now.Grapple.On {

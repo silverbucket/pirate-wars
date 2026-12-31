@@ -1102,13 +1102,20 @@ The [escort replay](../../../internal/game/escort_test.go) checks the mouse and 
 
 The first pair of changes brings the encounter onto the voyage map and builds the battle around the ships already there. The second pair will settle the fight in the career and check what the merchant can testify to after landing.
 
+**Current controls.** Use **C** to engage and **G** to read the log. See [round 2](#voyage-round-2) for the approach from further out.
+
+| Council member | Voyage round 1 |
+| --- | --- |
+| Astra | 8/10 |
+| Opus | 7/10 |
+
 ### Voyage round 1
 
-Run `make play-crossing` and click **Engage the brig** or press **G**. **Space** sets sail, **V** changes the view and **P** pauses the action. Choose **Sail ahead** on the map to keep sailing without starting a battle. This round uses disposable voyage saves. The separate `make play-escort` trial still has its original three staged crossings.
+The first build used **G** for **Engage the brig** in `make play-crossing`. **Space** sets sail, **V** changes the view and **P** pauses the action. Choose **Sail ahead** on the map to keep sailing without starting a battle. This round uses disposable voyage saves. The separate `make play-escort` trial still has its original three staged crossings.
 
 ![The Dutch brig, Cordelia and the captain on the voyage map with the new order above the ordinary sailing controls](blockade/voyage-1/map.webp)
 
-**The same port from two directions.** The first picture uses the southern save above. The second uses `make play-runner` and **G**. The ships keep their positions and headings. Each tile spans four ship lengths. The shore, shallows and wind come from the voyage. The pier points out from town into a free berth chosen for the incoming merchant. The overview fits all three ships and the berth.
+**The same port from two directions.** The first picture uses the southern save above. The second uses `make play-runner`. The ships keep their positions and headings. Each tile spans four ship lengths. The shore, shallows and wind come from the voyage. The pier points out from town into a free berth chosen for the incoming merchant. The overview fits all three ships and the berth.
 
 | Cordelia comes from the south | Cordelia comes from the north |
 | --- | --- |
@@ -1124,3 +1131,36 @@ Run `make play-crossing` and click **Engage the brig** or press **G**. **Space**
 The replay checks the market directly. Without intervention the brig seized 13 crates and the market received none. With cover, the stock rose by 13 at the berth. During development, a headwind stranded the merchant short of the pier and the new order displaced the usual resume action in the helm test. Both cases passed on replay after the fixes.
 
 **Checks.** 70 focused tests passed. `make` passed and `make test` recorded 1,094 passes and 15 skips. The desktop capture harness replayed seven frames from map entry to the result. The northern save checks the opening geometry. The two cargo outcomes above were verified on the southern approach.
+
+**Votes.** Astra gave 8/10 and Opus gave 7/10. Both flagged the conflict with the log and the distant approach. Opus also wanted time to give chase after a seizure and a retreat marker that stays clear of the orders. Both recommended keeping the two original replay tests.
+
+### Voyage round 2
+
+**Approach from the east.** In the first build, `make play-flank` offered battle at 23.3 lengths. I replayed the opening at full sail. Even heading straight west, I was still 7 lengths away when the brig took the cargo. Round shot reaches 6 and the loaded chain reaches 4.
+
+Now choose **Sail ahead**. The brig closes on our larger load. At the first pause, choose **Engage the brig** or press **C**. The ships have closed to 8.9 lengths. **G** still opens the log. The game uses a three-tile engagement range on the map. It does not predict a win or move either ship into position.
+
+| Out of reach | The brig turns towards us |
+| --- | --- |
+| ![The order is disabled while the brig is five tiles away](blockade/voyage-2/distant.webp) | ![Combat and log have separate keys at the first pause](blockade/voyage-2/closer.webp) |
+
+**Keep the pursuit across the change of view.** Comparing the two screens revealed a second problem. The lookout reported that the Dutch had turned towards us. In battle the brig immediately switched targets. The patrol now continues that approach for six seconds before weighing the threat again. Leave it alone and it returns to its assignment.
+
+![The opening view keeps the brig heading for the player. Cordelia is free to run towards the pier.](blockade/voyage-2/convoy.webp)
+
+**Same course, different result.** Ten seconds into the fight I turned north, bringing the brig onto my port beam. I tried holding fire and then replayed the turn with one broadside while she was in range. Both times I took three hits. The cargo changed hands only on the silent run.
+
+| Hold fire | Fire the port battery |
+| --- | --- |
+| ![The brig is stowing 13 crates while the captain can still give chase](blockade/voyage-2/convoy-chase.webp) | ![The port broadside draws the brig away from Cordelia](blockade/voyage-2/convoy-shot.webp) |
+| ![The Dutch escaped with the shipment and the town received nothing](blockade/voyage-2/convoy-lost.webp) | ![Cordelia delivered 13 crates and the sloop has 85 percent hull left](blockade/voyage-2/convoy-landed.webp) |
+
+The brig was 12.3 lengths away at seizure. Instead of ending immediately, the fight continued for nearly 18 seconds. The Dutch spent the first 12 seconds stowing the crates before the usual separation countdown. A closer escort can still fight for the cargo. In a separate simulation, a close pass after a single starboard turn drew the guard away without firing.
+
+**Compare the openings.** The retreat boundary now appears only within one tile of the edge, with a clear spot for its label. The port bearing no longer covers a visible pier.
+
+| Southern approach | Northern approach |
+| --- | --- |
+| ![The southern view leaves the course and order card clear](blockade/voyage-2/south.webp) | ![The northern view shows the coast without a gold ring crossing the land](blockade/voyage-2/north.webp) |
+
+**Checks.** The desktop replay captured both cargo outcomes, the change of target and the two other approaches. I also opened and closed the log with **G** at the first pause before engaging with **C**. All 71 focused tests passed. `make` passed and `make test` recorded 1,095 passes and 15 skips. These replays still run on disposable saves until career settlement is in place.

@@ -4,9 +4,9 @@
 
 ## Take the fight off the voyage map
 
-Run `make play-crossing` and choose **Engage the brig** or press **G**. The [voyage replay](blockade-council.md#voyage-escort-council) keeps the ships on their actual bearings and uses the wind, shoals and shore around the port. Press **Space** to sail and **V** to check the whole approach. The brig can seize the cargo even on the final approach to the pier.
+Run `make play-crossing` and choose **Engage the brig** or press **C**. The [voyage replay](blockade-council.md#voyage-escort-council) keeps the ships on their actual bearings and uses the wind, shoals and shore around the port. Press **Space** to sail and **V** to check the whole approach. The brig can seize the cargo even on the final approach to the pier.
 
-For the northern route try `make play-runner` and **G**. For a more distant start try `make play-flank` and **G**. The original map orders still work if you prefer to sail past. This first pass limits the new order to disposable voyage saves while the career settlement and merchant’s statement are being connected.
+For the northern route try `make play-runner` and **C**. For a more distant start try `make play-flank`. Choose **Sail ahead** and press **C** when the brig turns towards you. The order becomes available within three tiles. **G** opens the log. The original map orders still work if you prefer to sail past. This first pass limits the new order to disposable voyage saves while the career settlement and merchant’s statement are being connected.
 
 ## Fight for Cordelia’s passage
 

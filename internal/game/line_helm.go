@@ -435,7 +435,7 @@ func (gs *GameState) linePanel() image.Rectangle {
 	w := min(391, v.Dx()-10)
 	x := v.Min.X
 	height := 220 + gs.lineBrief().extraHeight(w)
-	if gs.canEngageBrig() {
+	if gs.sightedCrossing() {
 		height += 44
 	}
 	if gs.navy.Line.Hooked || gs.escortOrders() && gs.escortTurnButtons() || gs.landingOrders() {
@@ -446,14 +446,19 @@ func (gs *GameState) linePanel() image.Rectangle {
 
 func (gs *GameState) lineButtons() []button {
 	box := gs.linePanel()
-	if gs.canEngageBrig() {
+	if gs.sightedCrossing() {
 		buttons := gs.lineHelmButtons(box)
 		row := box.Max.Y - 97
 		if gs.escortOrders() && gs.escortTurnButtons() {
 			row -= 44
 		}
 		rect := image.Rect(box.Min.X+17, row, box.Max.X-17, row+36)
-		return slices.Insert(buttons, len(buttons)-1, button{rect: rect, enabled: true, label: "Engage the brig (G)", style: btnDanger, hovered: image.Pt(ebiten.CursorPosition()).In(rect), action: func() { gs.handleKeyPress("G") }})
+		engage := button{rect: rect, enabled: gs.canEngageBrig(), label: "Engage the brig (C)", style: btnDanger,
+			hovered: image.Pt(ebiten.CursorPosition()).In(rect), action: func() { gs.handleKeyPress("C") }}
+		if !engage.enabled {
+			engage.label = "The brig is too far to engage."
+		}
+		return slices.Insert(buttons, len(buttons)-1, engage)
 	}
 	return gs.lineHelmButtons(box)
 }

@@ -40,7 +40,7 @@ func (gs *GameState) escortBerth(r *npc.Npc) (berth, shore common.Coordinates, o
 
 // The runner, guard and berth must still be present when the order
 // reaches the helm. An inspection already alongside takes precedence.
-func (gs *GameState) canEngageBrig() bool {
+func (gs *GameState) sightedCrossing() bool {
 	p := gs.linePort()
 	if gs.lineTrial == "" || !gs.onStation(p) || gs.cutter != nil || gs.fighting() || gs.resting() || gs.inScene() || gs.wind.Strength == 0 || gs.company.readyHands() < 2 || gs.fortPanelVisible() {
 		return false
@@ -57,6 +57,12 @@ func (gs *GameState) canEngageBrig() bool {
 	return ok && dest.GetID() == l.Port
 }
 
+// Close on the voyage map first. Beyond three tiles even a fresh
+// sloop can be outside round shot range when the search ends.
+func (gs *GameState) canEngageBrig() bool {
+	return gs.sightedCrossing() && gs.navyRange() <= 3
+}
+
 func (gs *GameState) engageBrig() {
 	if !gs.canEngageBrig() {
 		return
@@ -71,7 +77,8 @@ func (gs *GameState) engageBrig() {
 	foe := npc.NewPatrol(navyID, patrolCaptains[i].name, common.Flags[i], n.GetPos(), n.GetFacing(), n.GetLastSpeed(), ship.Armed(ship.Brig), 24)
 	setup := gs.battleSetup(foe)
 	setup.Blockade = &rules.Blockade{Escort: true, ReliefHands: r.TraderHands(), Route: &rules.EscortRoute{
-		Start: battlePoint(r.GetPos()), Heading: 45 * float64(r.GetFacing()), Hull: battleHulls[r.Condition().Hull], Berth: battlePoint(at),
+		Pursuing: n.Line.Inbound || gs.brigPursuing(),
+		Start:    battlePoint(r.GetPos()), Heading: 45 * float64(r.GetFacing()), Hull: battleHulls[r.Condition().Hull], Berth: battlePoint(at),
 	}}
 	fight, err := rules.New(setup)
 	if err != nil {

@@ -141,10 +141,16 @@ func lineShots(dir string) []shotSpec {
 	}
 	crossing := func(name string, step int, engage bool) func(*GameState) {
 		return func(gs *GameState) {
-			shot(name, 0, nil)(gs)
-			press(gs, "G")
+			ticks := 0
+			if name == "convoy" {
+				ticks = 5
+			}
+			shot(name, ticks, nil)(gs)
+			press(gs, "C")
 			gs.duel.land.Paint(time.Second)
-			if step > 0 {
+			if step > 0 && name == "convoy" {
+				sailConvoy(gs, step, engage)
+			} else if step > 0 {
 				press(gs, "Space")
 				if engage {
 					sailEscort(gs, 162)
@@ -159,6 +165,13 @@ func lineShots(dir string) []shotSpec {
 		}
 	}
 	return []shotSpec{
+		{name: "wp-8-chart-distant", setup: shot("convoy", 0, nil)},
+		{name: "wp-8-chart-closer", setup: shot("convoy", 5, nil)},
+		{name: "wp-8-chart-convoy", setup: crossing("convoy", 0, false)},
+		{name: "wp-8-chart-convoy-shot", setup: crossing("convoy", 114, true)},
+		{name: "wp-8-chart-convoy-chase", setup: crossing("convoy", 268, false)},
+		{name: "wp-8-chart-convoy-lost", setup: crossing("convoy", 360, false)},
+		{name: "wp-8-chart-convoy-landed", setup: crossing("convoy", 600, true)},
 		{name: "wp-8-chart-shot", setup: crossing("flank", 165, true)},
 		{name: "wp-8-chart-delivered", setup: crossing("flank", 720, true)},
 		{name: "wp-8-chart-map", setup: shot("flank", 0, nil)},

@@ -16,7 +16,7 @@ func TestVoyageEscortApproach(t *testing.T) {
 				t.Fatal(err)
 			}
 			gs.wind.Facing = common.FacingS
-			press(gs, "G")
+			press(gs, "C")
 		} else {
 			for _, b := range gs.lineButtons() {
 				if strings.HasPrefix(b.label, "Engage the brig") {
@@ -52,7 +52,7 @@ func TestVoyageEscortInterception(t *testing.T) {
 		gs := atFlank(t)
 		p, g := gs.linePort(), gs.navy.Line.Good
 		before := p.Market().Stock(g)
-		press(gs, "G", "Space", "F")
+		press(gs, "C", "Space", "F")
 		d := gs.duel
 		sailEscort(gs, 162)
 		c, _ := d.fight.Channel()
@@ -76,4 +76,46 @@ func TestVoyageEscortInterception(t *testing.T) {
 			t.Fatal("unopposed brig missed the merchant", d.escortReport())
 		}
 	}
+}
+
+// The distant approach needs sea room on the map before the guns can help.
+// Take the same save through the lookout's first pause and fight from there.
+func TestVoyageEscortCloseFirst(t *testing.T) {
+	gs := atFlank(t)
+	if err := gs.openTrial("../../docs/plan/evidence/wp-8-convoy.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "C")
+	if gs.duel != nil || !gs.sightedCrossing() {
+		t.Fatal("the brig is visible but too distant for combat")
+	}
+	press(gs, "Space")
+	for i := 0; i < 10 && !gs.paused; i++ {
+		gs.processTick()
+	}
+	if !gs.paused || gs.lineReport != brigTurns || !gs.canEngageBrig() {
+		t.Fatal("the brig should be in reach when she turns")
+	}
+	press(gs, "C")
+	d := gs.duel
+	if c, _ := d.fight.Channel(); !c.Chasing {
+		t.Fatal("the brig forgot its pursuit when the view changed")
+	}
+	sailConvoy(gs, 600, true)
+	if !d.fight.Done() || d.escort.unloaded != 13 || d.fight.Result().Ships[rules.A].RoundsUsed == 0 {
+		t.Fatal("the broadside did not save the shipment", d.escortReport())
+	}
+}
+
+// Turn north and put the brig on the beam. The capture replay also
+// sails this course with the guns silent to show the cost of holding fire.
+func sailConvoy(gs *GameState, step int, fire bool) {
+	press(gs, "Space")
+	sailEscort(gs, 40)
+	press(gs, "D", "D", "D", "D")
+	if fire {
+		sailEscort(gs, 111)
+		press(gs, "Space")
+	}
+	sailEscort(gs, step)
 }
