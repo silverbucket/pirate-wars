@@ -206,7 +206,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	net, _ := gs.debt.split(gross)
 	buyLabel, sellLabel := "Cannot buy", "None aboard"
 	buyStyle, backStyle := btnPrimary, btnGhost
-	detail := whyBuy
+	detail, foodCost := whyBuy, ""
 	if buy > 0 {
 		buyLabel = fmt.Sprintf("Buy %d · %dg (B)", buy, cost)
 		detail = purchaseSpace(gs.hold.Cargo, good, buy)
@@ -220,7 +220,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 			after := gs.letterPayAtLoad(gs.job, gs.hold.Cargo.Total()+buy)
 			if before := gs.letterPayout(gs.job); after < before {
 				if good == economy.GoodProvisions {
-					detail = fmt.Sprintf("You’ll pay %dg for the food. The extra cargo cuts the letter’s pay from %dg to %dg. %s", cost, before, after, detail)
+					foodCost = fmt.Sprintf("You’ll pay %dg for the food. The extra cargo cuts the letter’s pay from %dg to %dg. ", cost, before, after)
 				} else {
 					detail += fmt.Sprintf(" This load cuts the letter’s pay from %dg to %dg.", before, after)
 				}
@@ -332,7 +332,7 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 		{label: "Max (A)", minWidth: 86, do: func() { gs.merchantQty = -1 }},
 	}}
 	s.place(order, image.Rect(832, 522, 929, 567), image.Rect(937, 522, 1019, 567), image.Rect(1027, 522, 1109, 567), image.Rect(1117, 522, 1229, 567))
-	s.place(overlayRow{text: detail})
+	s.place(overlayRow{text: foodCost + detail})
 	if gs.hold.Cargo.Parcel.Space() > 0 {
 		parcel := gs.parcelRow()
 		parcel.kind = rowSection

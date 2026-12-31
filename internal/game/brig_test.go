@@ -149,7 +149,7 @@ func TestBrigRelieveEscort(t *testing.T) {
 		t.Fatal("a preview moved a sailor or spent gold")
 	}
 	press(gs, "F")
-	touch(t, gs, "Send them across")
+	touch(t, gs, "Send 1 hand across")
 	if tern.Hands != 0 || tern.Order != berthed || tern.Cargo != cargo || tern.Stolen != stolen ||
 		anne.Hands != 8 || gs.company.readyHands() != 16 || gs.hold.Gold != gold || gs.payDue() != wages {
 		t.Fatal("the sailor alone should move between the two prizes")

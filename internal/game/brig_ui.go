@@ -6,7 +6,6 @@ import (
 	"image/color"
 	"math"
 
-	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/ship"
 
@@ -45,8 +44,7 @@ func (gs *GameState) yardKey(key string) bool {
 		if y.source == nil || gs.mealsLeft() > 0 {
 			return false
 		}
-		gs.openDockPage(dockPageMerchant)
-		gs.chooseGoods(int(economy.GoodProvisions))
+		gs.openProvisions()
 		gs.merchantQty = min(gs.orderLimit(), gs.rationsFor(1)-gs.rations())
 	case "J":
 		gs.sailFromYard()
@@ -127,11 +125,12 @@ func (gs *GameState) yardButtons() []button {
 			label = "Give the order"
 		}
 		if q.from != nil {
-			label = "Send them across"
+			label = "Send " + countHands(q.escortHands) + " across"
 		}
 		add(image.Rect(490, 595, 790, 647), label, "Enter", q.reason, btnSuccess)
 	} else if gs.yardLetter() {
-		label := fmt.Sprintf("Sail to %s for %dg", gs.towns.GetByID(gs.job.destination).GetName(), gs.letterPayout(gs.job))
+		pay, _ := gs.yardDeparture()
+		label := fmt.Sprintf("Sail to %s for %dg", gs.towns.GetByID(gs.job.destination).GetName(), pay)
 		add(image.Rect(685, 716, 1046, 772), label, "J", "", btnSuccess)
 	}
 	add(image.Rect(1060, 716, 1250, 772), back, "Escape", "", btnGhost)
@@ -340,14 +339,22 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 	fillRect(dst, image.Rect(0, 660, 1280, 800), nrgba(18, 12, 8, 251))
 	drawDivider(dst, 0, 1280, 660, colorBrass)
 	line := fmt.Sprintf("A full watch earns up to %dg extra per ship on the next letter.", guardRate)
+	var supplies provisionQuote
 	if gs.job.destination != "" {
 		port := gs.towns.GetByID(gs.job.destination).GetName()
-		pay := gs.letterPayout(gs.job)
+		var pay int
+		pay, supplies = gs.yardDeparture()
 		line = fmt.Sprintf("The postmaster offers %dg for a letter to %s.", pay, port)
-		if gs.job.accepted {
-			line = fmt.Sprintf("Your signed letter to %s pays %dg. A full escort can guard the next letter.", port, pay)
-			if why, gold := gs.guardRisk(); gold > 0 {
-				line = fmt.Sprintf("%s Sail now and we lose %dg in guard pay.", why, gold)
+		if why, gold := gs.guardRisk(); gs.job.accepted && gold > 0 {
+			line = fmt.Sprintf("%s Sail now and we lose %dg in guard pay.", why, gold)
+		} else if supplies.buy > 0 {
+			line = fmt.Sprintf("We’ll buy %s for %dg as we leave. The letter to %s will pay %dg.", countRations(supplies.buy), supplies.cost, port, pay)
+		} else if gs.job.accepted {
+			line = fmt.Sprintf("Your signed letter to %s pays %dg.", port, pay)
+			if gs.job.guard < 2 {
+				line += " A full escort can guard the next letter."
+			} else {
+				line += " Both watches are guarding it."
 			}
 		} else if buy {
 			fee := guardFee(gs.job)
@@ -384,7 +391,7 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 			}
 		}
 	} else if done || !buy {
-		note = fmt.Sprintf("Food lasts %s. You owe %dg on payday.", foodDays(gs.mealsLeft()), gs.payDue())
+		note = fmt.Sprintf("Food lasts %s. You owe %dg on payday.", foodDays(gs.mealsFrom(gs.galleyHands(), gs.rations()+supplies.buy)), gs.payDue())
 	}
 	ink := color.Color(colorText)
 	if from != nil {
@@ -395,7 +402,7 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		if done {
 			quote = yardQuote{wages: gs.payDue()}
 		}
-		meals := gs.mealsFor(gs.galleyHands() + quote.hires)
+		meals := gs.mealsFrom(gs.galleyHands()+quote.hires, gs.rations()+supplies.buy)
 		payday, _ := gs.payday()
 		note = fmt.Sprintf("You owe %dg on %s. Food runs short on %s.", quote.wages, dueDate(payday), dueDate(gs.shortfallTick(meals)))
 		if meals == 0 {

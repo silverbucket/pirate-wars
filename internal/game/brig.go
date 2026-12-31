@@ -169,6 +169,19 @@ func (gs *GameState) yardLetter() bool {
 	return gs.job.destination != "" && gs.company.helmsman() != nil && gs.yard.choice == ""
 }
 
+// Signing sets the mark before the quartermaster fills standing orders.
+// Use the passage already estimated at the quay, without changing the chart.
+func (gs *GameState) yardDeparture() (int, provisionQuote) {
+	if gs.stores.Provision == 0 || !gs.yardLetter() {
+		return gs.letterPayout(gs.job), provisionQuote{}
+	}
+	preview := *gs
+	preview.markedLead.TownID = gs.job.destination
+	preview.storePassage = gs.letterPassage
+	q := preview.provisionQuote()
+	return gs.letterPayAtLoad(gs.job, gs.hold.Cargo.Total()+q.buy), q
+}
+
 func (gs *GameState) sailFromYard() {
 	if !gs.atTownPage(dockPageBrig) || !gs.yardLetter() {
 		return
