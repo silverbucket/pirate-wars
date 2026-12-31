@@ -337,6 +337,26 @@ func TestPrizeSaleSailAfterLoadingFlagship(t *testing.T) {
 	}
 }
 
+func TestPrizeSaleSailAfterCrewReview(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/tern-trade.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "Y", "J", "I")
+	buyer := gs.job.destination
+	press(gs, "B", "Escape", "P", "M", "Right", "Escape")
+	if _, ok := buttonRect(gs, "Sail with the 13g letter (E)"); !ok {
+		t.Fatal("reviewing the watch and cancelling a cargo move should keep the original letter")
+	}
+	press(gs, "B", "Enter")
+	clickWatch(t, gs, "Sail with the 1g letter")
+	if !gs.course.Active || gs.course.PortID != buyer || !gs.job.accepted || gs.letterPayout(gs.job) != 1 ||
+		gs.hold.Gold != 48 || gs.hold.Cargo.Amount(economy.GoodRum) != 15 {
+		t.Fatal("expected the brig to leave with the rum and no guard pay", gs.hold, gs.job)
+	}
+}
+
 func TestPrizeSaleSharedBuyer(t *testing.T) {
 	keepView(t)
 	gs := atTitle(t, t.TempDir(), 42)

@@ -210,8 +210,15 @@ func (gs *GameState) switchHold(left bool, step int) {
 
 const cargoScene sceneKind = "fleetCargo"
 
+// Looking over the crew and cargo gives no order until the captain confirms.
 func (gs *GameState) openCargo(p *prizeShip) {
 	gs.armed = ""
+	if p == nil {
+		return
+	}
+	if gs.ships.said = gs.alongsideReason(p); gs.ships.said != "" {
+		return
+	}
 	gs.startScene(scene{Kind: cargoScene, cargoPlan: cargoPlan{Sorting: true, Target: p.ID}})
 	gs.sceneAge = sceneGuard // This menu opens by explicit command.
 }
@@ -240,7 +247,12 @@ func (gs *GameState) closeCargo() {
 		p = gs.shownShip()
 	}
 	gs.scene = scene{}
-	gs.openShips(p)
+	// Returning to the same decks after a watch change keeps the purchase.
+	// The navigator quotes the passage again with the hands now aboard.
+	if p.ID != gs.ships.id || gs.ships.loaded.Units == 0 {
+		gs.ships.clearReceipt()
+	}
+	gs.showShips(p)
 }
 
 func (gs *GameState) validCargoScene() bool {
@@ -332,8 +344,11 @@ func (gs *GameState) cargoPage() scenePage {
 	if s.Kind == cargoScene {
 		done.label = "Confirm"
 		done.do = func() {
-			// Opening the ships clears old receipts. Commit afterwards so
-			// a cancelled sale is visible on the deck we return to.
+			// A cargo move can take the purchase off the flagship. Commit
+			// afterwards so any cancelled sale is visible on return.
+			if len(s.Moves) > 0 {
+				gs.ships.clearReceipt()
+			}
 			gs.closeCargo()
 			f.commit(gs)
 		}
