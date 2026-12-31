@@ -38,6 +38,11 @@ func (gs *GameState) validPrizeCaptains() bool {
 		}
 		seen[a.ShipID] = true
 	}
+	for _, p := range gs.prizes {
+		if p.Sale.Units > 0 && !seen[p.ID] {
+			return false
+		}
+	}
 	return true
 }
 
@@ -124,6 +129,10 @@ func (gs *GameState) recallPrizeCaptain(p *prizeShip) {
 	a := c.prizeCommand(p.ID)
 	if a == nil {
 		return
+	}
+	if p.Sale.Units > 0 {
+		p.Sale = prizeSale{}
+		gs.ships.receipt = "The sale is off. " + p.Name + " will carry the cargo and wait."
 	}
 	steered := c.helmsman() != nil
 	h := c.join(a.Officer)

@@ -1,6 +1,8 @@
 # A brig at the quay
 
-**31 December 2026 · [A season with Unicorn](fleet-season.md) is playable.** Run `make play-fleet-season` and press **Y**. Before paying the shipwright, send three hands across with **→** and compare both passages. After one round trip and payday, selling Unicorn left 263g and the sloop. Selling the sloop left 237g and the brig. Keeping both left 185g. At Needle Rock, press **8** with sails furled to speed up the wait. A closer rendezvous barely changed the return date. Next, give Unicorn a sale she can complete without waiting for the flagship.
+**31 December 2026 · [Gladwin’s first sale](prize-sale.md) is playable.** Run `make play-fleet-season`. Press **Y**, **R**, **H**, **O**, then **J** to hear the bid. Press **J** again to send Unicorn, then **Enter**, **Space**, **8**. Gladwin sold the rum for 48g and sent 44g home. We gave up 4g and our navigator to leave the sloop free. The optional `Sale` field travels with the prize. Older saves have no pending trade.
+
+**31 December 2026 · [A season with Unicorn](fleet-season.md) is playable.** Run `make play-fleet-season` and press **Y**. Before paying the shipwright, send three hands across with **→** and compare both passages. After one round trip and payday, selling Unicorn left 263g and the sloop. Selling the sloop left 237g and the brig. Keeping both left 185g. At Needle Rock, press **8** with sails furled to speed up the wait. A closer rendezvous barely changed the return date.
 
 **31 December 2026 · [Voyage receipts and trading funds](voyage-receipts.md) are playable.** At Red Bluff, press **Y** to compare 42g and 28 free spaces on Unicorn with 120g and a full sloop after selling. At Cape Finch the receipt compares 55g of freight earnings with the 55g forecast and explains the 67g rise in cash. New voyages save an optional `Coasting.Account`. Older runs finish with the original receipt. [The season trial](fleet-season.md) follows both choices through payday.
 
@@ -124,12 +126,12 @@ GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-flee
 
 ## Next crossing
 
-Try one independent sale at a marked buyer and compare it with meeting the prize there. Repeated capture income remains unmeasured.
-Autonomous trading, losing cargo to pirates and prize food costs remain open.
+Compare independent and manual earnings through payday while the sloop takes other work. Repeated capture income remains unmeasured.
+Repeat trading, losing cargo to pirates and prize food costs remain open.
 The separate 12g trading sloop keeps its own orders.
 
 * **Hold** should keep the mixed-manifest previews and transfers on the same capacity rules for **G** and **H**, including partial stores and bullion. Keep the existing prize route and
-  preserve cargo ownership on **C**. No save fields changed in this slice.
+  preserve cargo ownership on **C**. Notify Fleet if another transfer can remove a promised load.
 * **Crew** owns the galley draw and watch projections. The common galley feeds prize hands even when they sail ahead. They stay on the payroll.
   Recheck the reload preview against the new stations.
 * **Fleet** can then replay the crew split on **T**
