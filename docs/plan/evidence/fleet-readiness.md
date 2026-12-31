@@ -4,6 +4,16 @@
 
 Falk Johnson is the navigator in this save. Whoever holds the post in your career says the same words.
 
+## Council review
+
+Opus is the only reviewer for this feature, at the owner’s request.
+
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Opus | 8/10 | pending |
+
+In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2).
+
 ## Before · a580b995
 
 Falk said “we’re short 3 hands”. He didn’t mention that Constant Anne was short too, or that Tern had five hands to lend.
@@ -46,10 +56,18 @@ From the rum purchase, press **2** to send seven hands to Tern. The same order b
 
 ![Good Intent needs seven hands and Tern can lend them.](fleet-readiness/r1-speed.webp)
 
+## Round 2
+
+After pressing **3**, press **K**, **H** to promote a sailor, then **Escape** twice. Good Intent is one hand short again. The old message about full watches is gone and Falk offers the last hand from Tern.
+
+![The message about full watches is gone. Falk offers one hand from Tern for the 13g letter.](fleet-readiness/r2-promoted.webp)
+
+A second ship tied up at the quay now lends all her hands too. In a probe with four hands on her and none on Tern, the order filled Good Intent’s watch and quoted 13g.
+
 ## How the order works
 
 * The flagship’s watch comes first because she earns the first guard fee. Next comes the escort who needs the fewest hands.
-* The ship staying at the quay lends hands first. Any ship that sails with you only lends hands beyond her own full watch.
+* Ships staying at the quay lend hands first, starting with the one on screen. Any ship that sails with you only lends hands beyond her own full watch.
 * If there are enough hands for the flagship but not the escort, the order fills the flagship and quotes that fee. If nobody can lend enough, Falk says how much guard pay we lose and there is no order.
 * The quote prices the letter with the new crew using the same rules as the signature. Pay rules and saves did not change.
 * It appears once the flagship has loaded cargo for the letter’s port, where Falk already offers to sail.

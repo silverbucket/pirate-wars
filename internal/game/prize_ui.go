@@ -243,7 +243,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"E"}, label: "Take letter and sail", exec: func(gs *GameState) { gs.sailToMeet(true) }},
 		{key: []string{"U"}, label: "Meet ship", exec: func(gs *GameState) { gs.sailToMeet(false) }},
 		{key: []string{"K"}, label: "Manage crew", exec: func(gs *GameState) {
-			gs.armed, gs.ships.said = "", ""
+			gs.armed, gs.ships.said, gs.ships.moved = "", "", ""
 			gs.openCrew()
 		}},
 		{key: []string{"O"}, label: "Prize captain", exec: shipOrder((*GameState).appointReason, (*GameState).changePrizeCaptain)},

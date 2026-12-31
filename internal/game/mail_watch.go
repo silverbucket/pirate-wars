@@ -23,8 +23,8 @@ type watchPlan struct {
 }
 
 // Fill the flagship first because her watch earns the first fee, then the
-// escort who needs the fewest hands. The ship staying at the quay lends
-// hands before anyone who sails. Price the result with the usual letter
+// escort who needs the fewest hands. Ships staying at the quay lend hands
+// before anyone who sails. Price the result with the usual letter
 // rules on a copy, so the offer and the signature always agree.
 func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan) {
 	if m.letter.legacy || !guardShip(gs.flagship) {
@@ -66,17 +66,25 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 		plan.short = append(plan.short, name(h)+" needs "+need)
 	}
 
-	donors := slices.Clone(f)
-	if i := slices.Index(donors, f.get(p.ID)); i > 0 {
-		donors[0], donors[i] = donors[i], donors[0]
+	// Ships at the quay can lend everyone. The one on screen goes first.
+	lends := func(h *fleetHold) int {
+		switch {
+		case h.prize == p:
+			return 0
+		case h.prize != nil && h.prize.Order == berthed:
+			return 1
+		}
+		return 2
 	}
+	donors := slices.Clone(f)
+	slices.SortStableFunc(donors, func(a, b *fleetHold) int { return lends(a) - lends(b) })
 	lent := map[string]int{}
 	for _, to := range targets {
 		need, start := to.watch-to.fit, make([]int, len(donors))
 		for i, h := range donors {
 			start[i] = h.fit
 			spare := h.spare()
-			if h.prize == p {
+			if lends(h) < 2 {
 				spare = h.fit - h.keep
 			}
 			n := min(need, spare)
