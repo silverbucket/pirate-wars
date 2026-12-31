@@ -1,15 +1,17 @@
 # Who keeps watch on the way to Cape Finch?
 
-**31 December 2026 · [Round 2](#round-2) is ready for review.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. You have 48g left. The postmaster offers 13g if you and your escort can keep watch. Tern has one sailor. Is it worth giving her five more?
+**31 December 2026 · Astra and Opus approved [round 2](#round-2).** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. You have 48g left. The postmaster offers 13g if you and your escort can keep watch. Tern has one sailor. Is it worth giving her five more?
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| Astra | 9/10 |
-| Opus | 9.2/10 |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 9/10 | 9.5/10 |
+| Opus | 9.2/10 | 9.4/10 |
 
 Both reviewers chose to keep the two full watches, carry timber on Good Intent and sail with the 13g letter. They agreed the departure was easier to spot and wanted to keep the regression test. Both spotted that moving a barrel out and back lost the letter. Opus also found that inspecting Constant Anne ended the conversation and that Stay here had lost its green highlight. Astra found it hard to explain the 7g fee from the brig’s deck because the escort’s watch was out of sight.
+
+At `e1aff5b6` both reviewers confirmed all three fixes. Opus replayed 28 sequences and confirmed that the signed fees matched the quotes. Both captains still wanted to carry the timber themselves. Both would like Falk to explain when an escort is short of hands. Press **F** to see Constant Anne’s watch if the letter pays only 7g.
 
 ## Before · ed0bd0c2
 
@@ -122,5 +124,11 @@ Try **M**, **→**, **←**, **C**, **→**, **Enter**. Only a sailor moves. The
 For comparison, press **M**, **→**, **Enter** after a fresh purchase. The brig now has 14 barrels. The old receipt and shortcut close. Choosing **Next ship** directly also ends the conversation.
 
 ![The holds have changed and the previous receipt is gone.](fleet-controls/r2-transfer.webp)
+
+### Leave Tern in port
+
+After buying the rum, press **J** to hear the timber offer. **P** dismisses it and leaves Tern berthed. As Astra noticed, the earlier rum receipt stays hidden. You still have 48g, the rum and the option to sign for 13g with **E**.
+
+![The letter stays orange while the green Stay here order shows that Tern is berthed.](fleet-controls/r2-timber.webp)
 
 The four sequences that lost the letter in round 1 now pass. We checked 20 sequences, including dispatching Tern, taking the second load ourselves, inspecting the escort and actually transferring cargo. The regression test now visits Constant Anne and puts a barrel back before confirming the new watch. The focused tests, `make` and `make test` passed again. The separate browser suite was not run.
