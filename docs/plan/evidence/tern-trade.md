@@ -1,6 +1,17 @@
 # Can Tern earn her keep?
 
-**31 December 2026 · Round 1 is ready for review.** [Start at Tern Haven](tern-trade.sav). Run `make play-tern-trade`. Press **Enter** to dock, **Y** to meet Crowther and **J** to hear his proposal. Escape leaves the merchant unpaid.
+**31 December 2026 · Round 2 is in play.** [Start at Tern Haven](tern-trade.sav). Run `make play-tern-trade`. Press **Enter** to dock, **Y** to meet Crowther and **J** to hear his proposal. Press **I** to buy the rum on your brig, **J** to hear about timber, then **Q**, **E** to send Tern home after the sale and sail with the letter. **Escape** declines the current offer. Purchases already made stay aboard.
+
+## Council review
+
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 9/10 | Pending |
+| Opus | 8/10 | Pending |
+
+At `5454c61b`, Astra chose to send Tern home with **Q** and take the mail. Opus would keep the rum and let Crowther take timber. Both wanted to compare the same two loads on the brig. Opus pointed out that Crowther was selling a 1g saving on the letter at a cost of 9g in commission. Astra asked who owes the upkeep and why an offer can fail. Both would keep the journey test.
+
+[Jump to the new choice and the matched voyages](#round-2--who-should-carry-the-rum).
 
 ## Before · 88f305db
 
@@ -45,7 +56,7 @@ Press **8** to speed up. At Cape Finch, press **Enter** once you arrive. The bri
 
 ![The postmaster paid 12g for the guard as part of the 14g.](tern-trade/r1-finch.webp)
 
-For the recorded route, buy up to four provisions at every stop. Press **M**, **↓** three times to select provisions, then **B** once per barrel needed and **Escape**. Skip the market if you already have four. Press **V**, **J** to take the next letter and sail. Repeat Cape Finch, Silver Sound and Tern Haven three times. For the same timing, continue immediately at each arrival and stay afloat if asked about landing.
+For the recorded route, buy up to four provisions at every stop. Press **M**, **P**, **1** to select single barrels of provisions, then **B** once per barrel needed and **Escape**. Skip the market if you already have four. Press **V**, **J** to take the next letter and sail. Repeat Cape Finch, Silver Sound and Tern Haven three times. For the same timing, continue immediately at each arrival and stay afloat if asked about landing.
 
 On 27 March press **G** at sea. We were already on the way to Silver Sound when Crowther sold the rum. He sent us 81g. The 120g balance includes the four provisions we bought for 12g at Cape Finch.
 
@@ -69,9 +80,71 @@ After the ninth letter we had 182g before restocking. Two more provisions cost 1
 
 ![The next load needs a new decision. The captain has spent nothing.](tern-trade/r1-another.webp)
 
+## Round 2 · Who should carry the rum?
+
+The letter pays 14g with the rum on Tern and 13g with the rum on the brig. At the reported price Crowther would earn us 33g after his share. Selling ourselves would earn 42g less the 1g cut in mail pay, or 41g. The food and wages cover the whole fleet over the full return passage. Crowther now says when prices are missing or too old to use.
+
+![Choose to carry the rum yourself or send Tern to sell and return or wait.](tern-trade/r2-offer.webp)
+
+Press **I** once. This spends 48g, leaves Tern at the quay and puts 15 barrels of rum beside the brig’s three provisions. You have 48g left. You still have to sign for the letter.
+
+![The brig has filled eighteen spaces. Tern still has the five ammunition crates.](tern-trade/r2-aboard.webp)
+
+Press **J**. Crowther has priced another cargo using what the merchant still has. You can now spend 14g for seven bundles of timber. The mail already pays its minimum base fee. Adding timber to the brig would leave the fee unchanged.
+
+![Crowther would earn us 18g on the timber. Selling it ourselves would earn 21g.](tern-trade/r2-second.webp)
+
+Press **Q**. Tern now has 19 of 20 spaces occupied. The brig still uses 18 of 40. Both trades together cost 62g. The remaining 34g includes the next 13g payroll.
+
+![The timber is bound for Cape Finch. The sailor and the captured ammunition go with it.](tern-trade/r2-split.webp)
+
+Press **E** to sail with the 13g letter. The brig needs to sell her own rum. Crowther handles only the timber.
+
+![Both ships have cargo as they set out.](tern-trade/r2-sail.webp)
+
+At Cape Finch press **Enter**, **M**, **A**, **V** to sell all the rum. The merchant paid 90g. Use **P**, **1** and buy four provisions before sailing on. The quantity returns to one when you change goods.
+
+![The brig has landed her rum at Cape Finch.](tern-trade/r2-rum.webp)
+
+![The log shows the timber sale and the 32g Crowther sent back after taking 3g.](tern-trade/r2-sale.webp)
+
+Together the two sales earned 59g over leaving both holds alone, including the lower mail fee. Follow the same nine letters and decline any further freight.
+
+![The split crossing left 176g after nine letters and restocking.](tern-trade/r2-finish.webp)
+
+### Carry both on the brig
+
+Restart. Press **Enter**, **Y**, **J**, **I**, **J**, **I**. Now the brig has 32 of 40 spaces occupied. Press **Escape**, **V**, **J** to take the letter and sail. After selling the rum use **↓** four times to select timber, then **A**, **V**. This saved the 3g timber commission.
+
+![The brig carries both loads and Tern stays at the quay.](tern-trade/r2-both.webp)
+
+For a direct comparison with Crowther’s two trips, take the rum alone on the first crossing and buy the seven bundles of timber for the seventh delivery at the market after delivery six. Sell each lot yourself at Cape Finch. Skipping Crowther’s hire saves another 12g.
+
+![The brig traded both lots on separate passages and kept 179g with Crowther hired.](tern-trade/r2-solo.webp)
+
+![Without the 12g hire the same trades left 191g and we still owned Tern.](tern-trade/r2-alone.webp)
+
+### When the brig runs out of room
+
+Try **Enter**, **Y**, **J**, **I**, **J**, **I**, **J**, **Q**, **E**. We bought 15 barrels of rum and seven bundles of timber on the brig, then sent Tern with seven more bundles. Those purchases left 20g. Together with the provisions, this freight would take 46 spaces on the brig. She has only 40.
+
+![The brig has 32 spaces filled and Tern uses 19 including her five crates.](tern-trade/r2-overflow.webp)
+
+Sell the rum and timber yourself on arrival as above. Restock with **P**, **1** and four presses of **B** at the market. Tern’s timber also fetched 35g in this run. If both ships bring the same goods, the first sale can lower the price for the second. The captain quotes the last reported price.
+
+![Crowther’s extra timber brought home 32g after his share.](tern-trade/r2-gain.webp)
+
+For comparison we bought four more bundles for the brig at the market instead of sending Tern. That filled the brig with 15 barrels, eleven bundles and three provisions. We stopped trading after the first crossing in both cases.
+
+![The brig filled to capacity on departure finished the circuit with 191g.](tern-trade/r2-max.webp)
+
+![Sending Tern as well let us land three more bundles. We finished with 197g.](tern-trade/r2-extra.webp)
+
+The extra space earned **6g** over filling the brig with the same rum and as much timber as she could take. Both runs already paid Crowther’s 12g hire. That first advantage alone would cover only half his fee. Sending him with another timber load after delivery six brought the balance to 215g, with an additional 14g invested on that crossing. These runs compare specific orders and make no claim about the best possible cargo mix.
+
 ### What did the third ship earn?
 
-Each run followed the same nine letters and finished with four provisions. The first five rows start with Crowther already hired. The remaining rows start from the [previous trial](fleet-season-two.md) before choosing an officer or filling the watch. These are cash balances. Tern’s resale value is separate.
+Each run followed the same nine letters and finished with four provisions. The first eleven rows start with Crowther already hired. The remaining rows start from the [previous trial](fleet-season-two.md) before choosing an officer or filling the watch. These are cash balances. Tern’s resale value is separate.
 
 | Orders | Cash after nine letters | Hulls |
 | --- | ---: | ---: |
@@ -80,11 +153,18 @@ Each run followed the same nine letters and finished with four provisions. The f
 | Sell the rum and return, then turn down the timber | 150g | 3 |
 | Carry the 15 barrels yourself while Crowther waits at home | 158g | 3 |
 | Have Crowther sell both loads and return each time | 168g | 3 |
+| Carry the rum and send Tern with timber on the first crossing | 176g | 3 |
+| Carry both loads yourself on the first crossing | 179g | 3 |
+| Carry both loads yourself on the same two crossings as Crowther | 179g | 3 |
+| Fill the brig with 15 rum and eleven timber on the first crossing | 191g | 3 |
+| Carry 15 rum and seven timber, send seven more timber with Tern | 197g | 3 |
+| Repeat the previous start and send Tern with timber after delivery six | 215g | 3 |
 | Move Tern’s sailor to the escort and carry only mail | 144g | 3 |
 | Hire for the escort, skip hiring Crowther and carry the rum yourself | 170g | 3 |
+| Skip hiring Crowther and carry both loads on separate crossings | 191g | 3 |
 | Sell Tern, move her sailor to the escort and carry mail | 191g | 2 |
 
-The return order gave us another 18g because the next two visits to Cape Finch offered no profitable freight for Silver Sound. Crowther’s two sales earned 51g over leaving him idle. We could keep his share by carrying cargo ourselves. His advantage is freeing the brig’s hold and leaving us free to sail elsewhere. Prices and timing can change.
+The return order gave us another 18g because the next two visits to Cape Finch offered no profitable freight for Silver Sound. Crowther’s two sales earned 51g over leaving him idle. When the brig had space for the same two loads, doing the selling ourselves saved 12g in commission and cost 1g in mail pay. His advantage is freeing the brig’s hold and leaving us free to sail elsewhere. Prices and timing can change.
 
 ## Reproduce the starting point
 
@@ -92,8 +172,10 @@ Run `make play-fleet-season-two`. Press **Enter**, **V**, **E**, **Enter** to hi
 
 ## Evidence and limits
 
-The focused brig, guard, prize, fleet, merchant, coasting, letter and post tests passed with a 210-second limit. `make` and `make test` passed on macOS. The suite skips opt-in tests including the separate web restart check. The new regression plays the buttons, checks the stock and both manifests, round-trips a snapshot and follows the sale past payday. Temporary Go overlays replayed the circuits, including keyboard restocking for both orders. Frames came from the game’s capture harness. No save fields changed.
+The focused brig, guard, prize, fleet, merchant, coasting, letter and post tests passed with a 210-second limit. `make` and `make test` passed on macOS. The suite skips opt-in tests including the separate web restart check. The new regression uses the buttons, checks the stock, both manifests and snapshot equivalence, then follows the sale past payday. Temporary Go overlays replayed the circuits, including keyboard restocking for both orders. Frames came from the game’s capture harness. No save fields changed.
 
 Both empty holds retain the [direct offer](fleet-next-job.md). With stores aboard, the captain considers the current letter’s destination using the local price report, the actual receiving hold, spendable gold and both shares. Trade cargo and sealed parcels keep their existing orders. The player still confirms every purchase. Crew owns detached consumption, Hold owns loading and spoilage, and Blockade owns encounters. Until those handoffs the fleet shares food and wages and no enemy intercepts a detached ship.
 
-Next, try a second cargo on Good Intent during the same crossing and compare it with using the brig alone. Useful feedback includes which order you chose, how much you expected to spend and receive, whether you noticed the slower passage, and when you first looked for Tern again. For a different payout, include the port, date, purse, letter fee and the sale entry from **G**.
+Round 2 also passed the focused checks, `make` and `make test`. Temporary tests exercised a reduced budget, missing news, no room on the brig, double taps, a previously signed Cape Finch letter and a purchase key outside the offer. Choosing the Rum Harbour letter required more food than the three barrels aboard. The shortcut stayed hidden for that crossing.
+
+Next, show the captain when a shared buyer might pay the second ship less. Test the same goods arriving in both orders before adjusting any commission. Useful feedback includes which order you chose, how much you expected to spend and receive, whether you noticed the slower passage, and when you first looked for Tern again. For a different payout, include the port, date, purse, letter fee and the sale entry from **G**.

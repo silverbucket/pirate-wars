@@ -35,6 +35,7 @@ type saleQuote struct {
 	lot, next, back prizeSale
 	purchase        coastalLot
 	loadedSpace     int
+	canBuyOurselves bool
 	ourPassage      string
 	letterTerms     string
 	terms           string
@@ -48,9 +49,9 @@ func (p *prizeShip) onlyStores() bool {
 	return p.goods() == p.Cargo[economy.GoodAmmunition]+p.Cargo[economy.GoodProvisions]
 }
 
-// The flagship is already making the mail crossing. Choose the best
+// For a proposed mail crossing, the flagship covers the passage. Choose the best
 // extra return after both shares, using the receiving ship's free space.
-func (gs *GameState) mailLoad() coastalLot {
+func (gs *GameState) mailLoad() (coastalLot, string) {
 	var best coastalLot
 	gain := 0
 	for _, b := range gs.buyers {
@@ -70,9 +71,12 @@ func (gs *GameState) mailLoad() coastalLot {
 				}
 			}
 		}
-		break
+		if best.Units == 0 {
+			return best, "Nothing profitable fits for the mail run. Give her a cargo of your own or try another port."
+		}
+		return best, ""
 	}
-	return best
+	return best, "We have no recent prices from " + gs.towns.GetByID(gs.job.destination).GetName() + ". Ask again at the next port."
 }
 
 func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
@@ -107,9 +111,9 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 		if gs.job.destination == "" {
 			return offer, "Ask the postmaster where the mail is going or give her a cargo of your own."
 		}
-		l = trader.mailLoad()
-		if l.Units == 0 {
-			return offer, "Nothing profitable fits for the mail run. Give her a cargo of your own or try another port."
+		var why string
+		if l, why = trader.mailLoad(); why != "" {
+			return offer, why
 		}
 	}
 	if trader.hold.Cargo.Fits(l.Good) < l.Units {
@@ -147,8 +151,19 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 		}
 		if ok {
 			offer.letterTerms = fmt.Sprintf("“You can carry the %dg letter to %s while I handle the sale.”", m.fee, dest.GetName())
-			if laden := gs.letterPayAtLoad(m.letter, gs.hold.Cargo.Total()+l.Units); laden < m.fee && gs.hold.Cargo.Fits(l.Good) >= l.Units {
-				offer.letterTerms = fmt.Sprintf("“Let me carry the %s. Your letter to %s will pay %dg instead of %dg.”", l.Good, dest.GetName(), m.fee, laden)
+			if l.Port == gs.job.destination && gs.hold.Cargo.Fits(l.Good) >= l.Units {
+				offer.canBuyOurselves = true
+				paid, _ := gs.debt.split(l.Bid)
+				laden := gs.letterPayAtLoad(m.letter, gs.hold.Cargo.Total()+l.Units)
+				loss := m.fee - laden
+				offer.ourPassage = fmt.Sprintf("We’d arrive in %s. The letter pays %dg if we carry this load.", economy.CountDays(m.passage.Days), laden)
+				offer.letterTerms = fmt.Sprintf("“Sell it yourself and you’d clear %dg. The letter pays the same.”", paid-l.Cost)
+				if loss > 0 {
+					offer.letterTerms = fmt.Sprintf("“You’d clear %dg yourself after mail drops from %dg to %dg. I can look for another load.”", paid-l.Cost-loss, m.fee, laden)
+					if loss > paid-l.Cost {
+						offer.letterTerms = fmt.Sprintf("“You’d lose %dg overall if you carried it. The letter would pay %dg less.”", loss-paid+l.Cost, loss)
+					}
+				}
 			}
 		}
 	}
@@ -308,6 +323,24 @@ func (gs *GameState) bringOtherLoad() {
 		gs.ships.said = ""
 		gs.ships.receipt = "You took " + lot.load() + " aboard. " + gs.saleOrderText(p)
 	}
+}
+
+// Buy the quoted lot on the flagship without sending the prize or
+// accepting the mail. A second purchase always needs a new offer.
+func (gs *GameState) buyOnFlagship() {
+	p := gs.shownShip()
+	if p == nil || gs.armed != "trade "+p.ID || !gs.ships.offer.canBuyOurselves {
+		return
+	}
+	offer, _ := gs.saleOffer(p)
+	gs.armed = ""
+	l := offer.purchase
+	if !offer.canBuyOurselves || l != gs.ships.offer.purchase {
+		gs.ships.said = "The offer has changed. Ask again before buying."
+		return
+	}
+	gs.buyLot(l.Good, l.Units)
+	gs.ships.receipt = fmt.Sprintf("You paid %dg for %s aboard %s. Press J to ask about work for %s.", l.Cost, l.cargo(), gs.flagshipLabel(), p.Name)
 }
 
 func (gs *GameState) orderSale(returning bool) {

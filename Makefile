@@ -101,7 +101,7 @@ play-blockade:
 
 BRIG_PLAY_TARGETS = play-tern-trade play-fleet-season-two play-fleet-next-job play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
-play-tern-trade: hint = Press Enter to dock at Tern Haven, then Y and J to hear Crowther’s offer. J buys the rum and orders Tern to wait after selling. Q buys it and orders her home. Escape declines. After either order, E sails with the letter.
+play-tern-trade: hint = Press Enter to dock at Tern Haven, then Y and J to hear Crowther’s offer. Press I to buy the rum for your brig, then J to ask about timber. Q buys the offered load for Tern and orders her home after selling. J buys it and orders her to wait. E sails with the letter. Escape declines an offer.
 play-fleet-season-two: hint = Press Enter to deliver the letter, then V to see both sloops. Tap Tern (F) to send a hand or Constant Anne (E) to hire. Enter confirms. Escape reconsiders. J takes the Cape Finch letter and sails.
 play-fleet-next-job: hint = Press Enter to dock at Red Bluff, then Y and J to hear Gladwin’s offer. Spend 32g on the rum and have him wait at Heron Bay (J) or come home (Q). Escape declines the offer. After either order, E sails with the letter.
 play-fleet-rendezvous: hint = Press Enter to deliver the Windward letter. Press Y to find Unicorn, then E to take the next letter and sail or U to sail without it.
