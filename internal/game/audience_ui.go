@@ -103,7 +103,9 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())
-		if patrolFlag(gs.buttons[0]) != "" {
+		if orders, ok := gs.interceptOrders(); ok && top-at >= 90 {
+			drawSailingOrders(dst, x, top-90, orders)
+		} else if patrolFlag(gs.buttons[0]) != "" {
 			prompt := "Would you like me to mark a harbour?"
 			for _, b := range gs.buttons[:n] {
 				if !b.enabled {
@@ -144,6 +146,23 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		ornament(dst, x+354, y+575, 324)
 	}
 	drawDivider(dst, x, x+707, y+649, colorBrassDim)
+}
+
+func drawSailingOrders(dst *ebiten.Image, x, y int, orders sailingOrders) {
+	r := image.Rect(x, y, x+707, y+78)
+	fillRect(dst, r, nrgba(5, 31, 38, 214))
+	strokeRect(dst, r, colorBrassDim)
+	drawOfficeFlag(dst, "French", image.Pt(x+286, y+8), 56)
+	drawTextFace(dst, "From "+orders.from, x+20, y+9, menuLabel, menuGold)
+	departure := "The sailing date is unknown."
+	if orders.date != "" {
+		departure = "The ship left on " + orders.date + "."
+	}
+	drawTextFace(dst, departure, x+20, y+45, gfx.FaceBody(), colorText)
+	drawCourseArrow(dst, image.Pt(x+344, y+57), image.Pt(x+444, y+57), false, colorBrass, 0)
+	drawShip(dst, "quay-sloop.png", float64(x+349), float64(y+3), 56)
+	drawTextFace(dst, "To "+orders.to, x+460, y+9, menuLabel, menuGold)
+	drawTextFace(dst, "The crew plans to unload here.", x+460, y+45, gfx.FaceBody(), colorText)
 }
 
 // Use the waterfront outside this office. The reward is already in force,

@@ -6,6 +6,7 @@ import (
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/sailing"
 )
 
 // The official speaks for the port. The captain's replies use the very same
@@ -120,6 +121,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		words := "The governors have seen your evidence, Captain. They’ll sign a truce on " + when + ". " + f.settlement(flag)
 		return audienceSpeech{"A case for peace", words, gs.patrolAdvice(flag) + " " + resume, scrollIcon}
 	}
+	if orders, ok := gs.bountyOrders(); ok {
+		return gs.interceptSpeech(orders)
+	}
 	if gs.commission == flag {
 		target := "a " + war.Rival + " merchant ship"
 		if flag == "English" {
@@ -157,6 +161,76 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return audienceSpeech{"A case for the Crown", "The Dutch say we have no right to seize their cargo. Bring me a case our judges can hear, Captain. I’ll see that our navy looks after you during the truce.", "A Spanish letter of marque lets you demand cargo from one Dutch ship. If the captain surrenders it, take the cargo and dock at a Spanish port before " + when + ".", scrollIcon}
 	default:
 		return audienceSpeech{"Passage for our merchants", "Spain wants our cargo hauled before a judge. I have a more immediate concern. Pirates are taking our ships before they ever reach court.", "If you rescue a Dutch merchant from pirates before " + when + ", the governors will grant Dutch convoys safe passage. Dutch patrols will protect you during the truce.", shipIcon}
+	}
+}
+
+// Keep the statement and local settlement choices in front of a pursuit.
+// The written orders remain available in the ledger and captain’s log.
+func (gs *GameState) interceptOrders() (sailingOrders, bool) {
+	orders, ok := gs.bountyOrders()
+	f := &gs.diplomacy.Channel
+	return orders, ok && !gs.localTerms() && !f.canEndorse() && !gs.witnessOffer(f)
+}
+
+func (gs *GameState) interceptSpeech(o sailingOrders) audienceSpeech {
+	n := gs.npcs.GetByID(gs.bounty.Ship)
+	words := fmt.Sprintf("Keep watch outside %s. I’ll pay you %d gold here if you take %s’s cargo before the ship unloads or the war ends.", o.to, bountyPay, o.captain)
+	alongside := gs.hailTarget() == n
+	if alongside {
+		words = fmt.Sprintf("%s is alongside you now. Take the cargo before the ship unloads or the war ends. Come back here for your %d gold.", o.captain, bountyPay)
+	}
+	terms := "The bounty gives you no right to seize cargo. Without an English letter of marque, demanding it risks infamy."
+	if gs.licensed(n.GetFlag()) {
+		terms = "Your letter covers one demand, even if the captain refuses. Starting a fight still risks infamy."
+		if alongside && n.Manifest()[economy.GoodPowder] > 0 {
+			terms = "Use your letter to demand the cargo. If the captain agrees, take ammunition as proof for the peace talks."
+		}
+	}
+	switch n.Response() {
+	case npc.Yielded:
+		terms = "The captain has agreed to hand over cargo. Take it to earn the bounty."
+	case npc.Refused, npc.ShipRefused:
+		terms = "The captain has already refused. Fighting risks infamy even with a letter."
+	}
+	return audienceSpeech{"The sailing orders", words, terms, shipIcon}
+}
+
+const interceptReply = "Pursue bounty"
+
+func (gs *GameState) interceptReply(o sailingOrders) button {
+	b := button{label: interceptReply, icon: shipIcon, enabled: true, style: btnPrimary,
+		displayLabel: "I’ll wait for " + o.captain + " outside the harbour.",
+		hint:         "Your crew will furl the sails here. Time will pause when your lookout spots the French ship.",
+		action:       gs.waitForBounty}
+	if n := gs.hailTarget(); n != nil && n.GetID() == gs.bounty.Ship {
+		b.displayLabel = "I’ll cast off and hail " + o.captain + "."
+		b.hint = "You’ll speak to the French captain before deciding whether to take the cargo."
+		b.action = gs.hailBounty
+	} else if n := gs.bountyInSight(); n != nil {
+		b.displayLabel = "I’ll sail out to meet " + o.captain + "."
+		b.hint = "The French ship is " + bearingWords(gs.player.GetPos(), n.GetPos()) + " of you. Sail alongside and hail the captain before the ship unloads."
+		b.action = gs.closeDock
+	} else if gs.paused {
+		b.hint = "Your crew will furl the sails here. Press Space at sea to let time pass until your lookout spots the French ship."
+	}
+	return b
+}
+
+func (gs *GameState) waitForBounty() {
+	if gs.askBeforeLeavingKit(gs.waitForBounty) {
+		return
+	}
+	gs.closeDock()
+	setPlayerSail(gs, sailing.SailFurled)
+}
+
+func (gs *GameState) hailBounty() {
+	if gs.askBeforeLeavingKit(gs.hailBounty) {
+		return
+	}
+	gs.closeDock()
+	if n := gs.hailTarget(); n != nil && gs.bountyTarget(n.GetID()) {
+		gs.hailShip(n)
 	}
 }
 
@@ -214,6 +288,7 @@ func (gs *GameState) audienceButtons() []button {
 		return gs.treatyButtons()
 	}
 	flag := gs.dockTown.GetFlag()
+	orders, intercept := gs.interceptOrders()
 	var replies []button
 	for _, row := range gs.flagsScreen().rows {
 		for _, order := range row.buttons {
@@ -247,6 +322,9 @@ func (gs *GameState) audienceButtons() []button {
 				b.displayLabel = "Find another captain to carry the list."
 				b.hint = "You’ll give up the voyage and be free to take sides again."
 			case mediateReply:
+				if intercept && !b.enabled {
+					continue // Giving up the bounty is already a reply below.
+				}
 				b.displayLabel = "I’ll promise safe passage to both sides’ traders."
 				if b.enabled {
 					b.hint = "If you let the merchants pass without attacking or demanding cargo until the talks, both navies will protect you during the truce."
@@ -270,6 +348,9 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = "The letter lets you demand cargo once without gaining infamy. Signing lowers your " + rivalFlag(flag) + " standing by 10."
 				}
 			case returnReply:
+				if intercept {
+					replies = append(replies, gs.interceptReply(orders))
+				}
 				b.displayLabel = "Return my " + gs.commission + " letter."
 				b.hint = "You give up permission to demand cargo. Returning the letter won’t restore the standing you lost when you signed."
 				if !gs.WarState(gs.commission).AtWar {
@@ -291,6 +372,11 @@ func (gs *GameState) audienceButtons() []button {
 				if gs.bounty.Ship != "" {
 					b.displayLabel = "Abandon the bounty on " + gs.postedCaptain(gs.bounty) + "."
 					b.hint = "You’ll give up the reward at " + gs.towns.GetByID(gs.bounty.Port).GetName() + "."
+				} else if gs.sharesOrders(gs.dockTown) {
+					b.hint = "As an ally, you’ll get the ship’s route in your log. Take its cargo before it unloads or the war ends."
+					if !gs.licensed("French") {
+						b.hint += " You still need a letter to demand it legally."
+					}
 				} else if gs.commission == flag {
 					b.hint = "Take the cargo before the ship unloads or the war ends. Return to this port to collect your reward."
 					if flag == "Spanish" {
@@ -301,6 +387,9 @@ func (gs *GameState) audienceButtons() []button {
 				continue
 			}
 			replies = append(replies, b)
+			if intercept && order.label == signReply {
+				replies = append(replies, gs.interceptReply(orders))
+			}
 		}
 	}
 	if gs.localTerms() {
@@ -313,7 +402,9 @@ func (gs *GameState) audienceButtons() []button {
 		step = 84
 	}
 	top := 332 + max(0, 3-len(replies))*36
-	if len(replies) == 4 {
+	if intercept && len(replies) == 3 {
+		top, step = 363, 94
+	} else if len(replies) == 4 {
 		top = 301
 	}
 	for i := range replies {
