@@ -1139,7 +1139,11 @@ func drawLongboat(dst *ebiten.Image, b longboat) {
 	const clear = 62 // Leave from the ship's side, not her deck.
 	x := float32(from.X) + way*clear + (float32(to.X-from.X)-2*way*clear)*float32(b.at)
 	y := float32(from.Y) + 26 + 3*float32(math.Sin(b.at*18))
-	stroke := float32(math.Sin(b.at*40)) * 5
+	drawRowboat(dst, x, y, way, b.at)
+}
+
+func drawRowboat(dst *ebiten.Image, x, y, way float32, at float64) {
+	stroke := float32(math.Sin(at*40)) * 5
 	vector.StrokeLine(dst, x-way*34, y, x-way*14, y, 5, nrgba(220, 245, 250, 90), true)
 	for _, side := range []float32{-1, 1} {
 		vector.StrokeLine(dst, x, y+side*4, x+stroke*way, y+side*17, 2, nrgba(222, 190, 140, 255), true)

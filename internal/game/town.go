@@ -248,6 +248,9 @@ func (gs *GameState) postStop() townStop {
 	s.detail = budget
 	if fee := gs.guardPay(gs.job); fee > 0 {
 		s.story = fmt.Sprintf("The postmaster offers %dg for %s, including %dg for guarding the mail. %s", pay, port, fee, terms)
+		if q := gs.quoteWatch(false); !gs.job.accepted && q.from != nil {
+			s.story = fmt.Sprintf("The letter pays %dg. Ask the shipwright (V) for %s from %s before signing and we’ll earn %dg.", pay, countHands(q.transfer), q.from.Name, pay+guardFee(gs.job))
+		}
 	}
 	if !gs.letterPassage.Valid && !gs.job.accepted && len(gs.otherLetters()) > 0 && !gs.shortQuay() {
 		s.detail = "We can’t plot a clear route today. Press O to read the other letter."
