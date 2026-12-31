@@ -32,6 +32,7 @@ func (b saleBid) gain() int { return b.net - b.here }
 type saleQuote struct {
 	lot, next, back prizeSale
 	terms           string
+	outOfReach      bool
 }
 
 // Lead with the load that gains most over selling here. A large distant
@@ -80,7 +81,17 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	if len(bids) == 0 {
 		return offer, "Give her lawful goods the buyer has priced. She keeps food, powder and stolen cargo aboard."
 	}
+	// Keep a patrolled load available for a gamble, behind the open trades.
+	patrol := gs.onStation(dest)
 	slices.SortStableFunc(bids, func(a, b saleBid) int {
+		if patrol && a.lot.Good != b.lot.Good {
+			if a.lot.Good == gs.navy.Line.Good {
+				return 1
+			}
+			if b.lot.Good == gs.navy.Line.Good {
+				return -1
+			}
+		}
 		return cmp.Or(cmp.Compare(b.gain(), a.gain()), cmp.Compare(b.net, a.net))
 	})
 	i := 0

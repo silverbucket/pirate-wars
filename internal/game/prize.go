@@ -430,7 +430,11 @@ func (gs *GameState) dispatchPlan(p *prizeShip) prizeShip {
 // Keep the chart mark independent of the order. The captain can sail
 // elsewhere as soon as the prize has her own copy of the passage.
 func (gs *GameState) dispatchPrize(p *prizeShip) {
+	old := p.Sale
 	gs.sendMarked(p, prizeSale{})
+	if old.Units > 0 && p.Sale.Units == 0 {
+		gs.ships.receipt = "The sale is off. " + p.Name + " will carry the " + old.Good.String() + " to " + gs.towns.GetByID(p.Port).GetName() + " and wait there."
+	}
 }
 
 func (gs *GameState) sendMarked(p *prizeShip, lot prizeSale) {

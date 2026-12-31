@@ -76,14 +76,13 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 			}
 			lot := gs.ships.offer.lot
 			if dest := gs.markedPort(); dest != nil && dest == gs.linePort() && gs.navy.Line.Good == lot.Good {
-				line = "“If the patrol returns I’ll keep the " + lot.Good.String() + "."
-				if gs.onStation(dest) {
-					line = "“I can’t sell " + lot.Good.String() + " until the patrol leaves."
-				}
+				line = "“If the patrol is there when I arrive, I’ll keep the " + lot.Good.String() + "."
 				if gs.ships.offer.next.Units > 0 {
 					line += " Press V to compare."
 				}
 				line += "”"
+			} else if next := gs.ships.offer.next; next.Units > 0 && gs.onStation(dest) && gs.navy.Line.Good == next.Good {
+				line = "“The patrol blocks " + next.Good.String() + ". Press V to compare it anyway.”"
 			}
 		} else if p.Sale.Units > 0 {
 			line = "“I’ll send you the proceeds when we dock.”"

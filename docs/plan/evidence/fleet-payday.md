@@ -1,6 +1,6 @@
 # Two cargoes and a letter
 
-**31 December 2026 · Round 2 · Playable.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
+**31 December 2026 · Round 3 · Playable.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
 
 **Trial design.** Start from the same morning and settle both cargoes within 90 days. Count the money actually received after commission and wages, each ship’s final berth, food and unpaid bills. Compare selling both here, sending each cargo separately while the sloop takes the same letter and sailing to Needle Rock ourselves. Keep the yard’s one-time payment separate from trading income.
 
@@ -8,12 +8,42 @@
 
 ## Council review
 
-| Reviewer | Round 1 | Round 2 |
-| --- | ---: | ---: |
-| Astra | 9.1/10 | Pending |
-| Opus | 8/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | ---: | ---: | ---: |
+| Astra | 9.1/10 | 9/10 | Pending |
+| Opus | 8/10 | 8.7/10 | Pending |
 
 Both reviewers chose indigo and independently replayed the first five runs at `5073b6af`. Astra found a forecast for the wrong port. Opus found a better solo route and pointed out that Gladwin never said we could keep the rum until we agreed to send him. Both recommended retaining the mixed-load test and opt-in replay.
+
+Both reviewers replayed all seven runs at `f171b423`. They found the same broken promise when Unicorn followed another prize. Opus also spotted a diversion that quietly cancelled the sale. Astra caught a patrol warning that suggested Gladwin would try again later.
+
+## Round 3 · The last chance to move cargo
+
+**Try a change of orders.** Start `make play-fleet-payday`. Press **Y**, **J**, **J**, **L** to send the indigo and keep the rum. Press **Enter**, **Enter**, **M**, **A**, **V** to sell the rum. Press **Escape**, **O**, **J** for Windward’s letter, then **Escape**, **M**, **N**, **Y**. Keep time paused. Unicorn is still close enough to hear us.
+
+![Sending Unicorn to Windward with T will cancel her sale at Needle Rock.](fleet-payday/round3-course.webp)
+
+Close with **Enter** to keep Gladwin’s orders and follow [the Windward run](#round-2--two-ships-two-destinations). Or press **T** and read the new receipt. He will carry the indigo to Windward and wait there without selling it.
+
+![After diverting Unicorn, we see where she is taking the indigo.](fleet-payday/round3-redirect.webp)
+
+**What changes with a third ship.** In a separate replay I added a sloop between the flagship and Unicorn and sailed the line to Windward, then repeated from the start to Needle Rock. At each port I marked Red Bluff and asked Gladwin for a price. He was two tiles away. We could pass cargo along the line only while he was still following us.
+
+![The earlier build promised we could bring the indigo back after sending him.](fleet-payday/issue-convoy.webp)
+
+![Now the crew warns us to move cargo before Unicorn leaves the line.](fleet-payday/round3-convoy.webp)
+
+I tried both orders at both ports. Pressing **J** to send immediately left all ten units on Unicorn and **L** moved nothing. In a fresh replay, **M**, **↓** three times, **←** twice and **Enter** brought the two bales back. **J**, **J** then sent just the rum. The regular trial still offers **L** while the ships are within rowing distance.
+
+![Sending without transferring leaves both loads on Unicorn, beyond rowing range.](fleet-payday/round3-convoy-sent.webp)
+
+**When a patrol blocks indigo.** I staged a patrol at Needle Rock. Gladwin offers the unblocked rum first even though the older bid leaves us 2g worse off. The local merchant is still an option.
+
+![The patrol is holding up the indigo. We can still compare it with V.](fleet-payday/round3-patrol.webp)
+
+![Gladwin will keep both bales if the patrol is still there on arrival.](fleet-payday/round3-blocked.webp)
+
+I pressed **V**, **J**, **L** and kept the patrol in place through arrival. The purse stayed at 77g, both bales remained aboard and the order cleared. Moving the patrol away afterward did not trigger a second attempt. The patrol and three-ship setups are additional checks outside the seven ordinary runs below.
 
 ## Round 2 · Two ships, two destinations
 
