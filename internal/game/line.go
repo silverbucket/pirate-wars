@@ -271,9 +271,9 @@ func (gs *GameState) nextCarrier(id string, crates int, divertedTo string) {
 	}
 	l.Follow = id
 	port := gs.towns.GetByID(l.Port).GetName()
-	msg := fmt.Sprintf("You sent the brig home. %s just unloaded %d more crates of %s at %s.", firstName(next.GetName()), crates, l.Good, port)
+	msg := fmt.Sprintf("You sent the brig home. %s just unloaded %s at %s.", common.ShortCaptainName(next.GetName()), storesOf(l.Good, crates), port)
 	if divertedTo != "" {
-		msg = fmt.Sprintf("The brig is back on watch. %s turned away from %s with %d crates of %s and is bound for %s.", firstName(next.GetName()), port, crates, l.Good, divertedTo)
+		msg = fmt.Sprintf("The brig is back on watch. %s turned away from %s with %s and is bound for %s.", common.ShortCaptainName(next.GetName()), port, storesOf(l.Good, crates), divertedTo)
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{line: nextCarrierReport, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
@@ -285,10 +285,10 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		gs.covered = escortLeg{}
 		r := gs.npcs.GetByID(call.Ship)
 		if r != nil && r.Shipment() == l.Leg+1 && call.Port == l.Port && call.Unloaded > 0 && call.Good == l.Good && l.Month == gs.month() {
-			msg := fmt.Sprintf("%s landed %s at %s.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded), gs.towns.GetByID(l.Port).GetName())
+			msg := fmt.Sprintf("%s landed %s at %s.", common.ShortCaptainName(r.GetName()), storesOf(call.Good, call.Unloaded), gs.towns.GetByID(l.Port).GetName())
 			gs.record(logEntry{PortID: l.Port, Event: logEvent(msg)})
 			if gs.signStatement(call, r.GetName(), lineFlag(l.Month)) {
-				msg += " Send " + firstName(r.GetName()) + "’s statement from the Port Office."
+				msg += " Send " + common.ShortCaptainName(r.GetName()) + "’s statement from the Port Office."
 			}
 			if gs.months.remaining == 0 {
 				gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
@@ -310,18 +310,20 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 	if r == nil || r.Shipment() != gs.navy.Line.Leg+1 {
 		return
 	}
-	msg := fmt.Sprintf("%s got through. %s received %d crates of %s.", firstName(r.GetName()), p.GetName(), call.Unloaded, gs.navy.Line.Good)
+	name := common.ShortCaptainName(r.GetName())
+	cargo := storesOf(call.Good, call.Unloaded)
+	msg := fmt.Sprintf("%s got through. %s received %s.", name, p.GetName(), cargo)
 	escort := gs.duel != nil && gs.duel.escort != nil
 	if escort {
-		msg = fmt.Sprintf("%s landed %s at %s during the battle.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded), p.GetName())
+		msg = fmt.Sprintf("%s landed %s at %s during the battle.", name, cargo, p.GetName())
 	} else if gs.navy.Line.Yielded {
-		msg = fmt.Sprintf("You gave up %s. %s landed %s of %s at %s. The port is open.", crates(gs.navy.Line.Seized), firstName(r.GetName()), crates(call.Unloaded), call.Good, p.GetName())
+		msg = fmt.Sprintf("You gave up %s. %s landed %s at %s. The port is open.", cargoUnits(gs.navy.Line.Good, gs.navy.Line.Seized), name, cargo, p.GetName())
 	} else if gs.navy.Line.Torn > 0 {
-		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %d crates to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
+		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %s to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), name, cargoUnits(call.Good, call.Unloaded), p.GetName())
 	} else if gs.onStation(p) && (gs.navy.Line.CoveredRunner || gs.navy.Line.DrewOff) {
-		msg = fmt.Sprintf("You drew the brig away long enough for %s to land %d crates of %s at %s. The brig is back on watch.", firstName(r.GetName()), call.Unloaded, call.Good, p.GetName())
+		msg = fmt.Sprintf("You drew the brig away long enough for %s to land %s at %s. The brig is back on watch.", name, cargo, p.GetName())
 	} else if gs.navy.Line.DrewOff {
-		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s. The brig can return.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
+		msg = fmt.Sprintf("You drew the brig away. %s delivered %s to %s. The brig can return.", name, cargo, p.GetName())
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	witness := gs.takeStatement(call, r.GetName())
@@ -394,7 +396,7 @@ func (gs *GameState) lineTick() {
 				if !beyondPatrol {
 					reason = "The brig can still catch her."
 				}
-				msg := fmt.Sprintf("%s still carries %s. %s", firstName(r.GetName()), counted(r.TraderAmount(), "crate"), reason)
+				msg := fmt.Sprintf("%s still carries %s. %s", common.ShortCaptainName(r.GetName()), cargoUnits(l.Good, r.TraderAmount()), reason)
 				gs.interrupt(Stop{line: brigReturns, Reason: stopArrival, Level: stopPause, Text: msg})
 			}
 		}
@@ -442,7 +444,7 @@ func (gs *GameState) lineTick() {
 				} else if gs.player.GetSail() == sailing.SailFurled {
 					cause = "You held back."
 				}
-				msg := fmt.Sprintf("The %s took %s from %s. %s received none. %s", n.flag, counted(l.Seized, "crate"), firstName(r.GetName()), p.GetName(), cause)
+				msg := fmt.Sprintf("The %s took %s from %s. %s received none. %s", n.flag, cargoUnits(l.Good, l.Seized), common.ShortCaptainName(r.GetName()), p.GetName(), cause)
 				gs.record(logEntry{Event: logEvent(msg)})
 				gs.interrupt(Stop{line: runnerCaught, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 			}
@@ -545,7 +547,7 @@ func (gs *GameState) playerApproach(p *town.Town) bool {
 		if gs.portClosed(p) {
 			msg = "You passed the brig, but the port still bars your ship."
 		} else if l.Sold < reliefLot && l.Carried >= reliefLot-l.Sold {
-			msg = fmt.Sprintf("You got through. Press Enter to dock and sell %d crates of %s for relief.", reliefLot-l.Sold, l.Good)
+			msg = fmt.Sprintf("You got through. Press Enter to dock and sell %s for relief.", storesOf(l.Good, reliefLot-l.Sold))
 		}
 		if gs.player.MovedThisTick() && gs.shoalAt(at) && gs.player.GetSail() == sailing.SailFull {
 			msg += " The shoals damaged your hull by 1%."
@@ -600,10 +602,10 @@ func (gs *GameState) takeLineCargo(cargo int, inspected bool) {
 	if gs.player.GetSail() == sailing.SailFurled {
 		cause = "You struck sail."
 	}
-	msg := fmt.Sprintf("%s The %s took %s of %s. The channel is open.", cause, n.flag, crates(l.Seized), l.Good)
+	msg := fmt.Sprintf("%s The %s took %s of %s. The channel is open.", cause, n.flag, cargoUnits(l.Good, l.Seized), l.Good)
 	if l.Yielded {
 		r := gs.lineRunner()
-		msg = fmt.Sprintf("The %s took your %s. %s still has %s aboard.", n.flag, crates(l.Seized), firstName(r.GetName()), crates(r.TraderAmount()))
+		msg = fmt.Sprintf("The %s took your %s. %s still has %s aboard.", n.flag, cargoUnits(l.Good, l.Seized), common.ShortCaptainName(r.GetName()), cargoUnits(l.Good, r.TraderAmount()))
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
 	if inspected {

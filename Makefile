@@ -68,6 +68,10 @@ play-escort:
 play-crossing:
 	go run . -trial docs/plan/evidence/wp-8-flank.sav
 
+.PHONY: play-crown-reef play-bitter-bay
+play-crown-reef play-bitter-bay:
+	go run . -trial docs/plan/evidence/wp-8-$(@:play-%=%).sav
+
 .PHONY: play-flank
 play-flank:
 	go run . -trial docs/plan/evidence/wp-8-convoy.sav

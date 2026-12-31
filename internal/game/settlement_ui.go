@@ -10,12 +10,12 @@ import (
 
 const ordinaryBusiness = 2
 
+func cargoUnits(g economy.Good, n int) string {
+	return counted(n, tradeUnit(g))
+}
+
 func storesOf(g economy.Good, n int) string {
-	unit := tradeUnit(g)
-	if n != 1 {
-		unit += "s"
-	}
-	return fmt.Sprintf("%d %s of %s", n, unit, g)
+	return cargoUnits(g, n) + " of " + g.String()
 }
 
 func (gs *GameState) nextCount() string {

@@ -136,7 +136,7 @@ func (gs *GameState) voyageEscort(foe *npc.Npc) *duel {
 		return nil
 	}
 	delta := battlePoint(shore).Sub(battlePoint(at))
-	e := &escortEncounter{portFlag: p.GetFlag(), berth: at, pierAngle: math.Atan2(delta.Y, delta.X), merchant: firstName(r.GetName()), port: p.GetName(), flag: n.flag, crates: r.TraderAmount(), goods: n.Line.Good.String()}
+	e := &escortEncounter{portFlag: p.GetFlag(), berth: at, pierAngle: math.Atan2(delta.Y, delta.X), merchant: common.ShortCaptainName(r.GetName()), port: p.GetName(), flag: n.flag, crates: r.TraderAmount(), good: n.Line.Good}
 	return newDuel(&duel{voyage: true, leader: gs.battleLeader(setup), fight: fight, escort: e, slow: true, foe: rival{name: foe.GetName(), ship: n.flag + " brig", deck: mutiny.WarBrig}})
 }
 
@@ -165,7 +165,7 @@ func (gs *GameState) partEscort(foe *npc.Npc, you, them rules.After) (loot econo
 		gs.expireReceipts()
 	}
 	if n.Line.Seized > 0 {
-		gs.record(logEntry{Event: logEvent("The " + e.flag + " brig took " + counted(n.Line.Seized, "crate") + " from " + e.merchant + ".")})
+		gs.record(logEntry{Event: logEvent("The " + e.flag + " brig took " + cargoUnits(e.good, n.Line.Seized) + " from " + e.merchant + ".")})
 	}
 	gs.partShips(foe, you, them)
 	gs.player.SetSail(sailing.SailFurled)
@@ -231,6 +231,6 @@ func (gs *GameState) escortAftermath() string {
 	case gs.navy == nil && gs.duel.fight.Result().Ships[rules.B].Outcome != rules.Sunk && gs.takeReason() != "":
 		return "You have too few fit hands to keep the brig."
 	default:
-		return "Your crew will spend two days patching up after the fight."
+		return "Your crew will need two days to get back under way."
 	}
 }

@@ -6,6 +6,8 @@
 
 Run `make play-crossing` and choose **Engage the brig** or press **C**. The [voyage replay](blockade-council.md#voyage-escort-council) keeps the ships on their actual bearings and uses the wind, shoals and shore around the port. Press **Space** to sail and **V** to check the whole approach. The brig can seize the cargo even on the final approach to the pier.
 
+For a slower merchantman try `make play-crown-reef`. For a brig within range of the patrol try `make play-bitter-bay`. The [two playtests](blockade-council.md#crown-reef-and-bitter-bay) compare a broadside with holding fire and follow a delivery through the Port Office and a reload.
+
 For the northern route try `make play-runner` and **C**. For a more distant start try `make play-flank`. Choose **Sail ahead** and press **C** when the brig turns towards you. The order becomes available within three tiles. **G** opens the log. The original map orders still work if you prefer to sail past. This order is also available in ordinary careers. The [settlement replay](blockade-council.md#career-settlement-council) follows the actual ships, crew, ammunition, cargo and merchant’s statement through the return to the voyage.
 
 After combat, **Enter** returns to the helm, opens prize orders or shows the fate of the crew. A surviving brig keeps her remaining crew, damage and ammunition. The fight costs two days. A save taken during the fight restarts that encounter, including the original cargo. A save after the fight keeps the result. The trial commands use disposable copies.
