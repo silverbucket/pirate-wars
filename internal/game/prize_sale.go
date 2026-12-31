@@ -69,7 +69,11 @@ func (gs *GameState) saleOffer(p *prizeShip) (prizeSale, string, string) {
 	if debt := gross - cut - net; debt > 0 {
 		terms += fmt.Sprintf(", with %dg for your rescue", debt)
 	}
-	return lot, terms + fmt.Sprintf(". You’d get %dg. I’ll sell at the price we find.”", net), ""
+	estimate := fmt.Sprintf("%dg", net)
+	if gs.newsAge(r) >= npc.FreshNews {
+		estimate = "about " + estimate
+	}
+	return lot, terms + fmt.Sprintf(". You’d get %s. I’ll sell at the price we find.”", estimate), ""
 }
 
 func (gs *GameState) orderSale() {

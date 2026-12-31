@@ -7,7 +7,7 @@ import "pirate-wars/internal/economy"
 // Replay the Red Bluff morning through the fleet view and the voyage clock.
 func prizeSaleShots(dir string) []shotSpec {
 	var shots []shotSpec
-	for _, frame := range []string{"revised", "seven", "replace", "local", "blocked", "open", "patrol", "cancel", "closed", "load", "captain", "offer", "carry", "sent", "waiting", "arrival", "receipt", "moored"} {
+	for _, frame := range []string{"older", "revised", "seven", "replace", "local", "blocked", "open", "patrol", "cancel", "closed", "load", "captain", "offer", "carry", "sent", "waiting", "arrival", "receipt", "moored"} {
 		shots = append(shots, shotSpec{name: "prize-sale-" + frame, setup: func(gs *GameState) {
 			gs.saves.dir = dir
 			if err := gs.openTrial(seasonTrial); err != nil {
@@ -34,6 +34,12 @@ func prizeSaleShots(dir string) []shotSpec {
 				if frame == "cancel" {
 					return
 				}
+			case "older":
+				board := gs.news[gs.adjacentDockTown().GetID()]
+				id := gs.markedPort().GetID()
+				r := board[id]
+				r.Tick -= 2 * economy.TicksPerMonth
+				board[id] = r
 			case "closed":
 				here := gs.adjacentDockTown()
 				gs.decideStanding(here.GetFlag(), -100, here.GetID())
@@ -80,7 +86,7 @@ func prizeSaleShots(dir string) []shotSpec {
 				return
 			}
 			press(gs, "J")
-			if frame == "offer" || frame == "revised" {
+			if frame == "older" || frame == "offer" || frame == "revised" {
 				return
 			}
 			if frame == "carry" {

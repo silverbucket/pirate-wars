@@ -2,6 +2,10 @@
 
 At Red Bluff, Unicorn carries stolen cloth. We can put our rum aboard her and send Gladwin to sell it at Needle Rock while we keep the sloop. Will we trust the last price that reached Red Bluff, or sail there ourselves?
 
+**Play in under a minute.** Run `make play-fleet-season`. Press **Y**, **R**, **H**, **O**, **J** to compare Red Bluff with Needle Rock. Press **J** again to send Gladwin, then **Enter**, **Space**, **8** to wait off Red Bluff. Press **G** for the receipt.
+
+![Gladwin compares selling now with sending the rum to Needle Rock.](prize-sale/final-offer.webp)
+
 **Stop rule.** Try one load and one crossing from [the season trial](fleet-season.sav). Stop if the quote reveals a distant price, the captain sells anything else, a diversion lets another port buy the rum, or a reload pays twice. Compare with carrying the same rum to the quay before considering a repeat order.
 
 ![Before the order, Gladwin could only carry the rum to Needle Rock and wait for us.](fleet-season/alone.webp)
@@ -10,10 +14,28 @@ At Red Bluff, Unicorn carries stolen cloth. We can put our rum aboard her and se
 
 | Reviewer | Round 1 | Round 2 | Round 3 |
 | --- | ---: | ---: | ---: |
-| Astra | 8.5/10 | 9.2/10 | Pending |
-| Opus | 8.1/10 | 8.8/10 | Pending |
+| Astra | 8.5/10 | 9.2/10 | 9.5/10 |
+| Opus | 8.1/10 | 8.8/10 | 9.2/10 |
 
 Both reviewers replayed the focused checks at `3f8dff34`. Astra found access to reports at closed quays and an invisible cancellation after a partial transfer. Opus caught the missing local price, an open channel treated as blocked and a repair bill that sounded paid. Both recommended keeping the three gameplay tests. The eight frames in round two show the revisions.
+
+**Consensus in round three at `b2e785ce`.** Astra and Opus both approved the playable sale. The three reviewed commits replayed unchanged on `55a534e7`. The final wording pass below followed their nonblocking suggestions.
+
+### Final changes after the vote
+
+Astra suggested marking less reliable forecasts. For news between two and six months old Gladwin now calls the take approximate. At six months the report is too old for a sale order. The historical bid stays dated. Like the hired sloop’s sales, delegated sales bring in gold but do not count toward Merchant prince. To earn that distinction, use the merchant exchange yourself at three ports.
+
+![With two-month-old news Gladwin says we would get about 41g.](prize-sale/final-older.webp)
+
+Opus asked for clearer ways to change our minds. After you send Unicorn, **Sail with me** cancels the passage and the sale while she is still alongside. Taking back part of the load cancels the sale alone. **Trade** then quotes the new load.
+
+![Gladwin has his orders and the fleet view explains how to cancel them.](prize-sale/final-sent.webp)
+
+![After one barrel comes back the crew points to Trade for another offer.](prize-sale/final-cancel.webp)
+
+When changing buyers, the preview names the sale we would lose. In the staged patrol example below, **Escape** keeps the original sale at Heron Bay.
+
+![The new buyer is blockaded and either new order cancels our sale at Heron Bay.](prize-sale/final-replace.webp)
 
 ## Round 3 · One barrel back
 
@@ -136,3 +158,5 @@ CAPTURE_DIR="$PWD/dist/prize-sale/screens" CAPTURE_ONLY=prize-sale timeout 240 g
 **Verification.** `make`, `make test`, the focused fleet tests, the four-hand comparison and the nine original desktop captures passed on macOS. After the first review I reran the build, full suite, fleet, transfer and blockade checks and captured fifteen frames, including the eight shown in round two. The full suite skips the separately invoked web reload test. The opening save predates this order.
 
 **Round three verification.** The build, full suite, focused checks and eighteen desktop frames passed. I also tried editing a delivery after **Carry only**, recalling and reappointing Gladwin, reducing the shipment and changing buyers. Each preview left the previous order untouched on Escape. Adding a sale to the same delivery preserved the route and fractional sailing progress. A repeated **J** after confirmation explained the active order and created no second sale.
+
+**After rebasing.** The final build, full suite, fleet, cargo and blockade checks, four-hand comparison and all nineteen desktop frames passed on macOS. The extra frame ages the report by two months to check the wording.

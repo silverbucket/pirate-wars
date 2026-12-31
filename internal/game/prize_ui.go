@@ -597,7 +597,9 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		hint := "Choose Sell load to trade or Carry only to have her wait with the cargo. Escape closes this view without changing her orders."
 		if p.Order == toPort {
 			hint = "Choose Sell load or Carry only to change course. Escape closes this view and keeps her bound for " + gs.towns.GetByID(p.Port).GetName() + "."
-			if p.Port == gs.markedPort().GetID() {
+			if p.Sale.Units > 0 {
+				hint = "Choosing Sell load or Carry only cancels the sale at " + gs.towns.GetByID(p.Port).GetName() + ". Escape closes this view and keeps the old sale."
+			} else if p.Port == gs.markedPort().GetID() {
 				hint = "Choose Sell load to add a sale to her passage. Escape closes this view and keeps the delivery order."
 			}
 		}
@@ -605,9 +607,11 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	} else if p.Sale.Units > 0 {
 		hint := gs.saleOrderText(p)
 		if near {
-			hint = "Recalling her captain or taking the load back now cancels the sale."
+			hint = "Choose Sail with me to cancel the sale. Recalling her captain or taking back the load also cancels it."
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+	} else if p.Order == toPort && v.offeredLot.Units > 0 {
+		drawTextCentered(dst, "Choose Trade to ask for a new offer on the cargo still aboard.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if atYard {
 		drawTextCentered(dst, gs.yardTrade(p), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if gs.adjacentDockTown() != nil && near && p.Order != toPort {
