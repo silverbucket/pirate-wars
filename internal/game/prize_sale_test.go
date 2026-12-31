@@ -303,3 +303,31 @@ func TestPrizeSaleBesideCapturedStores(t *testing.T) {
 		t.Fatal("expected 51g after mail and payday, plus 81g from the rum", gs.hold.Gold, p.Port, p.Cargo, gs.notice.text)
 	}
 }
+
+func TestPrizeSaleSharedBuyer(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/shared-buyer.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "Y")
+	p := gs.shownShip()
+	home, buyer := gs.dockTown, gs.towns.GetByID(gs.job.destination)
+	const timber = economy.GoodTimber
+	stock, demand := home.Market().Stock(timber), buyer.Market().Stock(timber)
+	clickWatch(t, gs, "Find work")
+	o := gs.ships.offer
+	q := o.shared
+	if q.ours != 18 || o.purchase.Units != 7 || q.ourFirst != 89 || q.ourSecond != 82 || q.herFirst != 35 || q.herSecond != 28 {
+		t.Fatal("expected each second sale to fetch 7g less", q, o.purchase)
+	}
+	if q.extra(gs.debt, q.ourFirst, q.herSecond, o.purchase.Cost) != 5 || q.extra(gs.debt, q.ourSecond, q.herFirst, o.purchase.Cost) != 4 {
+		t.Fatal("the captain's share depends on who sells first")
+	}
+	clickWatch(t, gs, "Sail with the 9g letter instead")
+	if !gs.course.Active || gs.course.PortID != buyer.GetID() || !gs.job.accepted || gs.letterPayout(gs.job) != 9 ||
+		p.Order != berthed || p.Sale.Units != 0 || p.goods() != 5 || gs.hold.Gold != 165 || gs.hold.Cargo.Amount(timber) != 18 ||
+		home.Market().Stock(timber) != stock || buyer.Market().Stock(timber) != demand {
+		t.Fatal("expected the brig to leave with the letter and no extra purchase", gs.hold, gs.job, p.Order)
+	}
+}

@@ -31,7 +31,42 @@ type saleBid struct {
 
 func (b saleBid) gain() int { return b.net - b.here }
 
+// Both ships may sell the same goods. Keep both possible prices on
+// the offer, never on the order. The port sets the price at landing.
+type sharedBuyer struct {
+	ours                                     int
+	ourFirst, ourSecond, herFirst, herSecond int
+}
+
+func (gs *GameState) sharedPrices(word npc.Report, lot prizeSale) sharedBuyer {
+	g := lot.Good
+	n := gs.hold.Cargo.Amount(g) - gs.hold.Cargo.Stolen(g)
+	if n <= 0 {
+		return sharedBuyer{}
+	}
+	a := word.Market(gs.economyCfg)
+	b := a
+	q := sharedBuyer{ours: n}
+	q.ourFirst = sloopSale(&a, gs.economyCfg, g, n)
+	q.herSecond = sloopSale(&a, gs.economyCfg, g, lot.Units)
+	q.herFirst = sloopSale(&b, gs.economyCfg, g, lot.Units)
+	q.ourSecond = sloopSale(&b, gs.economyCfg, g, n)
+	if q.herFirst == q.herSecond {
+		return sharedBuyer{}
+	}
+	return q
+}
+
+// The rescue account carries fractional shares between sales. Apply
+// it to the combined proceeds, after the prize captain takes a tenth.
+func (q sharedBuyer) extra(debt rescueDebt, ours, hers, cost int) int {
+	alone, _ := debt.split(q.ourFirst)
+	both, _ := debt.split(ours + hers - hers/10)
+	return both - alone - cost
+}
+
 type saleQuote struct {
+	shared          sharedBuyer
 	lot, next, back prizeSale
 	purchase        coastalLot
 	loadedSpace     int
@@ -143,7 +178,9 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 	offer.loadedSpace = loaded.cargoView().hold.Used()
 	offer.lot = prizeSale{Good: l.Good, Units: l.Units}
 	offer.returnPlan = preview.planReturn(&out, offer.lot)
+	word := gs.news[here.GetID()][l.Port]
 	if gs.armed == "trade "+p.ID {
+		offer.shared = gs.sharedPrices(word, offer.lot)
 		preview.hold.Gold -= l.Cost
 		m, ok := preview.buyerLetter(out)
 		if m.passage.Valid {
@@ -153,21 +190,29 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 			offer.letterTerms = fmt.Sprintf("“You can carry the %dg letter to %s while I handle the sale.”", m.fee, dest.GetName())
 			if l.Port == gs.job.destination && gs.hold.Cargo.Fits(l.Good) >= l.Units {
 				offer.canBuyOurselves = true
+				// On our ship the extra lot sells after the goods already aboard.
 				paid, _ := gs.debt.split(l.Bid)
+				if q := offer.shared; q.ours > 0 {
+					_, remaining := gs.debt.split(q.ourFirst)
+					paid, _ = remaining.split(q.herSecond)
+				}
 				laden := gs.letterPayAtLoad(m.letter, gs.hold.Cargo.Total()+l.Units)
 				loss := m.fee - laden
 				offer.ourPassage = fmt.Sprintf("We’d arrive in %s. The letter pays %dg if we carry this load.", economy.CountDays(m.passage.Days), laden)
 				offer.letterTerms = fmt.Sprintf("“Sell it yourself and you’d clear %dg. The letter pays the same.”", paid-l.Cost)
-				if loss > 0 {
-					offer.letterTerms = fmt.Sprintf("“You’d clear %dg yourself after mail drops from %dg to %dg. I can look for another load.”", paid-l.Cost-loss, m.fee, laden)
-					if loss > paid-l.Cost {
-						offer.letterTerms = fmt.Sprintf("“You’d lose %dg overall if you carried it. The letter would pay %dg less.”", loss-paid+l.Cost, loss)
-					}
+				switch gain := paid - l.Cost - loss; {
+				case gain < 0:
+					offer.letterTerms = fmt.Sprintf("“You’d lose %dg on the extra load yourself, counting the %dg letter.”", -gain, laden)
+				case loss > 0:
+					offer.letterTerms = fmt.Sprintf("“You’d clear %dg yourself after mail drops from %dg to %dg. I can look for another load.”", gain, m.fee, laden)
 				}
 			}
 		}
 	}
-	word := gs.news[here.GetID()][l.Port]
+	if q := offer.shared; q.ours > 0 {
+		offer.terms = fmt.Sprintf("“I can buy %s for %dg. %s, %s offered %dg. Sell your %s first and I might get only %dg.”", l.cargo(), l.Cost, gs.newsSpan(word), dest.GetName(), l.Bid, cargoUnits(l.Good, q.ours), q.herSecond)
+		return offer, ""
+	}
 	terms := fmt.Sprintf("“I can buy %s for %dg. %s, %s offered %dg. I’d keep %dg.", l.cargo(), l.Cost, gs.newsSpan(word), dest.GetName(), l.Bid, cut)
 	if debt := l.Bid - cut - net; debt > 0 {
 		terms += fmt.Sprintf(" Your rescue takes %dg.", debt)
@@ -249,8 +294,15 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	}
 	b := bids[i]
 	offer.lot = b.lot
+	if gs.armed == "trade "+p.ID {
+		offer.shared = gs.sharedPrices(r, b.lot)
+	}
 	if len(bids) > 1 {
 		offer.next = bids[(i+1)%len(bids)].lot
+	}
+	if q := offer.shared; q.ours > 0 {
+		offer.terms = fmt.Sprintf("“%s pays you %dg for %s. %s, %s offered %dg. If you sell your %s there first, I might get only %dg.”", here.GetName(), b.here, b.lot.load(), gs.newsSpan(r), dest.GetName(), b.gross, cargoUnits(b.lot.Good, q.ours), q.herSecond)
+		return offer, ""
 	}
 	cut := b.gross / 10
 	terms := fmt.Sprintf("“%s pays you %dg for %s. %s, %s offered %dg. ", here.GetName(), b.here, b.lot.load(), gs.newsSpan(r), dest.GetName(), b.gross)

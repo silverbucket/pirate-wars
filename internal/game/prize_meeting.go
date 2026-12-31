@@ -122,8 +122,18 @@ func (gs *GameState) buyerLetter(out prizeShip) (fleetMeeting, bool) {
 }
 
 func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
-	if p == nil || gs.armed != "" || gs.dockTown == nil || gs.boatAway() ||
-		p.Sale.Units == 0 || !gs.alongside(p) || gs.otherLoad(p).Units > 0 {
+	if p == nil || gs.dockTown == nil || gs.boatAway() || !gs.alongside(p) {
+		return fleetMeeting{}, false
+	}
+	// Decline a competing load and take the mail with what we already
+	// carry. Quote the voyage before spending anything or moving the prize.
+	if o := gs.ships.offer; gs.armed == "trade "+p.ID && p.Order == berthed &&
+		o.shared.ours > 0 && o.purchase.Units > 0 && o.purchase.Port == gs.job.destination {
+		out := *p
+		out.Port = o.purchase.Port
+		return gs.buyerLetter(out)
+	}
+	if gs.armed != "" || p.Sale.Units == 0 || gs.otherLoad(p).Units > 0 {
 		return fleetMeeting{}, false
 	}
 	return gs.buyerLetter(*p)
