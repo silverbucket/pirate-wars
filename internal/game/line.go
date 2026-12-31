@@ -288,7 +288,7 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 			msg := fmt.Sprintf("%s landed %s at %s.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded), gs.towns.GetByID(l.Port).GetName())
 			gs.record(logEntry{PortID: l.Port, Event: logEvent(msg)})
 			if gs.signStatement(call, r.GetName(), lineFlag(l.Month)) {
-				msg += " Send the statement from the Port Office."
+				msg += " Send " + firstName(r.GetName()) + "’s statement from the Port Office."
 			}
 			if gs.months.remaining == 0 {
 				gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})

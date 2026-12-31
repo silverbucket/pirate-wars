@@ -475,7 +475,9 @@ func (gs *GameState) lineButtons() []button {
 		rect := image.Rect(box.Min.X+17, row, box.Max.X-17, row+36)
 		engage := button{rect: rect, enabled: gs.canEngageBrig(), label: "Engage the brig (C)", style: btnDanger,
 			hovered: image.Pt(ebiten.CursorPosition()).In(rect), action: func() { gs.handleKeyPress("C") }}
-		if !engage.enabled {
+		if gs.signalling(gs.navy.Line.Runner) {
+			engage.label = "Pirates have stopped " + firstName(gs.lineRunner().GetName()) + "."
+		} else if !engage.enabled {
 			engage.label = "The brig is too far to engage."
 		}
 		return slices.Insert(buttons, len(buttons)-1, engage)

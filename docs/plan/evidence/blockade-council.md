@@ -1171,6 +1171,11 @@ The brig was 12.3 lengths away at seizure. Instead of ending immediately, the fi
 
 ## Career settlement council
 
+| Council member | Settlement round 1 | Settlement round 2 | Settlement round 3 |
+| --- | --- | --- | --- |
+| Astra | 8/10 | 8/10 | Pending |
+| Opus | 8/10 | 9/10 | Pending |
+
 ### Settlement round 1
 
 Choose **Engage the brig** on a voyage when the merchant and patrol are in sight within engagement range. Disposable saves still work for comparisons. In both cases **Enter** after battle now leads back to the voyage or to the ships and crew affected by the fight. The staged practice fight in `make play-escort` still offers retries.
@@ -1225,3 +1230,25 @@ I replayed the capture with a letter and a sealed apology, then reloaded. The Du
 **Save check.** I put a valid open bounty on the runner’s shipment. Before the fix, both unloading and seizure produced a “damaged voyage” error on immediate reload. The [settlement replay](../../../internal/game/voyage_escort_test.go) now loads both results before any time passes. The old posting expires when the leg ends or fewer than two crates remain. A bounty already won stays payable. The seizure replay also checks that the port’s stock stays unchanged.
 
 **Checks.** All 78 focused tests passed. The desktop replay captured 15 frames, including the order, log and delayed delivery. The recovery test resumed the voyage with **Space** after a reload. `make` passed and `make test` recorded 1,097 passes and 15 skips.
+
+**Votes.** Opus scored 9/10 and verified that defeating the brig left the route open for the rest of the month. Astra scored 8/10 and found a second way to break a save. An active pirate demand could still refer to a merchant who had sailed off or lost all her cargo. The papers and bounty fixes passed both reviews.
+
+### Settlement round 3
+
+**Two captains want the same cargo.** I placed Silas Crane alongside Cordelia in the southern approach and saved during his demand. On the previous build, **C** started the fight with the Dutch anyway. The brig took 13 crates while Crane still had a claim on a loaded ship. The result failed to reload.
+
+| Before | While Crane demands cargo |
+| --- | --- |
+| ![Silas Crane is demanding cargo but the order to engage the brig is available](blockade/settlement-3/overlap.webp) | ![The order now says that pirates have stopped Cordelia](blockade/settlement-3/demand.webp) |
+
+The [new replay](../../../internal/game/voyage_escort_test.go) starts two ticks before the crews part. I reloaded, pressed **C** and confirmed the demand stayed active. I sailed ahead with **Space**. Cordelia held off Crane and the brig turned towards us. I could now press **C** and let the seizure play out. The result loaded immediately, with all 13 crates on the brig and none on Cordelia.
+
+| The merchant is free to sail | The brig gets away with the shipment |
+| --- | --- |
+| ![The engagement order returns with the brig chasing our sloop](blockade/settlement-3/released.webp) | ![The captain let the brig escape and Port Indigo received nothing](blockade/settlement-3/seized.webp) |
+
+**After a successful voyage.** The delivery card now names the captain whose statement you can send. Reloading from this pause keeps the statement and log entries. The card itself closes on reload.
+
+![The crew report that Cordelia delivered 13 crates and name her statement at the Port Office](blockade/settlement-3/recovery.webp)
+
+**Checks.** All 105 focused tests passed, including pirate encounters and the immediate reload after seizure. The desktop replay captured 18 frames. `make` passed and `make test` recorded 1,098 passes and 15 skips. All 37 screenshots in the two career reviews are present.

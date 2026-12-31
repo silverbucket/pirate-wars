@@ -232,7 +232,27 @@ func lineShots(dir string) []shotSpec {
 			}
 		}
 	}
+	demand := func(moment string) func(*GameState) {
+		return func(gs *GameState) {
+			shot("flank", 0, nil)(gs)
+			stopRunner(gs)
+			press(gs, "C")
+			if moment == "demand" {
+				return
+			}
+			press(gs, "Space")
+			gs.processTick()
+			gs.processTick()
+			if moment == "seized" {
+				press(gs, "C", "Space")
+				sailEscort(gs, 800)
+			}
+		}
+	}
 	return []shotSpec{
+		{name: "wp-8-career-demand", setup: demand("demand")},
+		{name: "wp-8-career-released", setup: demand("released")},
+		{name: "wp-8-career-seized", setup: demand("seized")},
 		{name: "wp-8-career-letter", setup: career("flank", "letter")},
 		{name: "wp-8-career-void", setup: career("flank", "void")},
 		{name: "wp-8-career-recovery", setup: career("convoy", "recovery")},

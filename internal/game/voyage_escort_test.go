@@ -284,3 +284,38 @@ func TestVoyageEscortCounterCapture(t *testing.T) {
 		t.Fatal("cannot sail on after delivery")
 	}
 }
+
+// Stage the last two ticks of a pirate demand alongside Cordelia.
+func stopRunner(g *GameState) {
+	p := g.pirate
+	p.Ship.SetPos(at(329, 258))
+	p.Mode, p.Target = "close", g.lineRunner().GetID()
+	g.traderContact()
+	p.ResolveTick = g.clock.CurrentTick() + 2
+}
+
+func TestVoyageEscortPirateDemand(t *testing.T) {
+	g := atFlank(t)
+	stopRunner(g)
+	id := g.navy.Line.Runner
+	reloadBlockade(t, g)
+	if !g.signalling(id) || !g.sightedCrossing() {
+		t.Fatal("missing pirate demand or crossing", g.pirate.Mode, g.pirate.Ship.GetPos())
+	}
+	press(g, "C")
+	if g.fighting() || !g.signalling(id) {
+		t.Fatal("brig interrupted a pirate demand")
+	}
+	press(g, "Space")
+	g.processTick()
+	g.processTick()
+	if g.signalling(id) || !g.canEngageBrig() {
+		t.Fatal("the merchant held off the pirate but cannot be escorted")
+	}
+	press(g, "C", "Space")
+	sailEscort(g, 800)
+	reloadBlockade(t, g)
+	if g.navy.Line.Seized != 13 || g.npcs.GetByID(id).TraderAmount() != 0 {
+		t.Fatal("the brig should have the entire shipment")
+	}
+}

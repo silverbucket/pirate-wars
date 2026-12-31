@@ -61,8 +61,9 @@ func (gs *GameState) sightedCrossing() bool {
 
 // Close on the voyage map first. Beyond three tiles even a fresh
 // sloop can be outside round shot range when the search ends.
+// A demand alongside reserves the merchant until the crews part.
 func (gs *GameState) canEngageBrig() bool {
-	return gs.sightedCrossing() && gs.navyRange() <= 3
+	return gs.sightedCrossing() && gs.navyRange() <= 3 && !gs.signalling(gs.navy.Line.Runner)
 }
 
 func (gs *GameState) engageBrig() {
