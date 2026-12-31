@@ -34,6 +34,9 @@ func (gs *GameState) saleOffer(p *prizeShip) (prizeSale, string, string) {
 	if here == nil {
 		return lot, "", "Give the order in port where we can ask about prices."
 	}
+	if gs.portClosed(here) || gs.underInspection(here) {
+		return lot, "", "We can’t reach the merchants at " + here.GetName() + ". Ask at an open quay."
+	}
 	r, ok := gs.news[here.GetID()][dest.GetID()]
 	if !ok || gs.newsAge(r) >= npc.StaleNews {
 		return lot, "", "We have no recent prices from " + dest.GetName() + ". Mark another port or send her with the cargo."
@@ -54,11 +57,13 @@ func (gs *GameState) saleOffer(p *prizeShip) (prizeSale, string, string) {
 	}
 	cut := gross / 10
 	net, _ := gs.debt.split(gross - cut)
-	terms := fmt.Sprintf("“%s, %s offered %dg for %s. I’ll take what they pay when we dock. At that price my tenth comes to %dg", gs.newsSpan(r), dest.GetName(), gross, lot.load(), cut)
+	local := *here.Market()
+	keep, _ := gs.debt.split(sloopSale(&local, gs.economyCfg, lot.Good, lot.Units))
+	terms := fmt.Sprintf("“Sell %s here at %s and you keep %dg. %s, %s offered %dg. My tenth would be %dg", lot.load(), here.GetName(), keep, gs.newsSpan(r), dest.GetName(), gross, cut)
 	if debt := gross - cut - net; debt > 0 {
 		terms += fmt.Sprintf(", with %dg for your rescue", debt)
 	}
-	return lot, terms + fmt.Sprintf(". You’d get %dg.”", net), ""
+	return lot, terms + fmt.Sprintf(". You’d get %dg. I’ll sell at the price we find.”", net), ""
 }
 
 func (gs *GameState) orderSale() {
@@ -108,7 +113,8 @@ func (gs *GameState) settlePrizeSale(p *prizeShip) (string, int) {
 	if !covered {
 		return unsold + "The load had changed.", 0
 	}
-	if gs.linePort() == port {
+	unsold = p.Name + " kept the " + lot.Good.String() + " aboard at " + port.GetName() + ". "
+	if gs.onStation(port) && gs.navy.Line.Good == lot.Good {
 		return unsold + "The blockade stopped the trade.", 0
 	}
 	m := *port.Market()

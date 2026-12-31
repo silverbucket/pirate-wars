@@ -331,8 +331,10 @@ func (gs *GameState) cargoPage() scenePage {
 	if s.Kind == cargoScene {
 		done.label = "Confirm"
 		done.do = func() {
-			f.commit(gs)
+			// Opening the ships clears old receipts. Commit afterwards so
+			// a cancelled sale is visible on the deck we return to.
 			gs.closeCargo()
+			f.commit(gs)
 		}
 	}
 	return scenePage{transfer: rows, choices: []sceneChoice{done}, holds: f}

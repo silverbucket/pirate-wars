@@ -843,7 +843,7 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 		id, route := gs.nearestYard(p.Vessel.Hull, p.Position)
 		if id == "" {
 			if selling {
-				msg := port.GetName() + " turned " + p.Name + " away. The sale is off. She will wait at sea."
+				msg := port.GetName() + " turned " + p.Name + " away. She will wait at sea with her cargo. The sale is off."
 				gs.record(logEntry{Event: logEvent(msg), PortID: p.Port})
 				gs.interrupt(Stop{Reason: stopArrival, Text: msg, logged: true})
 			}
@@ -873,21 +873,22 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 	if selling {
 		msg, paid = gs.settlePrizeSale(p)
 	}
+	repairs := ""
 	if cost > 0 {
-		if selling {
-			msg += fmt.Sprintf(" Repairs cost %dg.", cost)
-		} else {
-			msg += fmt.Sprintf(" The shipwright has finished the repairs. You owe the yard %dg.", cost)
+		repairs = fmt.Sprintf(" You still owe the yard %dg for repairs.", cost)
+		if !selling {
+			repairs = fmt.Sprintf(" The shipwright has finished the repairs. You owe the yard %dg.", cost)
 		}
 	}
-	gs.record(logEntry{Event: logEvent(msg), PortID: p.Port, Gold: paid})
+	gs.record(logEntry{Event: logEvent(msg + repairs), PortID: p.Port, Gold: paid})
 	if selling {
 		if paid > 0 {
 			msg = "At " + port.GetName() + ", " + msg + fmt.Sprintf(" You received %dg.", paid)
 		}
-		gs.interrupt(Stop{Reason: stopArrival, Text: msg, logged: true})
+		gs.interrupt(Stop{Reason: stopArrival, Text: msg + repairs, logged: true})
 		return
 	}
+	msg += repairs
 	if gs.alongside(p) {
 		msg += " Press Y for your ships."
 	} else if !canBerth(gs.flagship.Hull, port) {

@@ -36,6 +36,8 @@ type shipsView struct {
 	said      string // Why the last key did nothing.
 
 	ourPassage, herPassage string
+	offeredLot             prizeSale
+	offerTerms             string
 }
 
 // longboat carries one hand across. The hand already counts where they're going.
@@ -284,8 +286,12 @@ func (gs *GameState) shipsButtons() []button {
 	if dest := gs.markedPort(); dest != nil {
 		dispatch = "Send to " + dest.GetName() + " (T)"
 	}
+	var whyTrade string
+	gs.ships.offeredLot, gs.ships.offerTerms, whyTrade = gs.saleOffer(p)
+	trade, tradeStyle, commandStyle := "Trade (J)", btnInfo, btnPrimary
 	if gs.armed == "trade "+p.ID {
-		dispatch = "Carry only (T)"
+		dispatch, trade = "Carry only (T)", "Sell load (J)"
+		tradeStyle, commandStyle = btnPrimary, btnDefault
 	}
 	transfer := func(verb string, count int, key string) string {
 		if !gs.alongside(p) || count <= 0 {
@@ -327,26 +333,18 @@ func (gs *GameState) shipsButtons() []button {
 		"Send one over":  {image.Rect(yourCard.Max.X-184, yourCard.Min.Y+8, yourCard.Max.X-12, yourCard.Min.Y+38), "Send 1 over (→)", gs.moveHandsReason(p, 1), btnDefault},
 		"Bring one back": {image.Rect(herCard.Max.X-184, herCard.Min.Y+8, herCard.Max.X-12, herCard.Min.Y+38), "Bring 1 back (←)", gs.moveHandsReason(p, -1), btnDefault},
 		"Nearest port":   {small(0), port, gs.sendReason(p), portStyle},
-		"Send to mark":   {image.Rect(652, 333, 948, 373), dispatch, gs.prizeDispatchReason(p), btnInfo},
+		"Send to mark":   {image.Rect(652, 333, 842, 373), dispatch, gs.prizeDispatchReason(p), btnInfo},
+		"Trade cargo":    {image.Rect(850, 333, 952, 373), trade, whyTrade, tradeStyle},
 		"Sail with me":   {small(1), "Sail with me (W)", gs.followReason(p), on(withYou)},
 		"Repair":         {small(2), mend, gs.mendReason(p), btnDefault},
 		"All ships":      {image.Rect(640, 12, 810, 50), "All ships", "", btnInfo},
 		"Crew & cargo":   {image.Rect(827, 12, 1035, 50), "Crew & cargo", gs.alongsideReason(p), btnInfo},
 		"Take goods":     {small(3), transfer("Take", take.count(), "G"), gs.takeGoodsReason(p), btnDefault},
 		"Give goods":     {small(4), transfer("Give", give.count(), "H"), gs.giveGoodsReason(p), btnDefault},
-		"Take command":   {image.Rect(960, 333, 1256, 373), command, gs.commandReason(p), btnPrimary},
+		"Take command":   {image.Rect(960, 333, 1256, 373), command, gs.commandReason(p), commandStyle},
 		"Part":           {small(5), part, gs.leavePrizeReason(p), partStyle},
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
 		"Cast off":       {image.Rect(1054, 12, 1256, 50), done, "", btnPrimary},
-	}
-	if gs.company.prizeCommand(p.ID) != nil {
-		delete(faces, "Next officer")
-		_, _, why := gs.saleOffer(p)
-		label, style := "Trade (J)", btnInfo
-		if gs.armed == "trade "+p.ID {
-			label, style = "Sell (J)", btnPrimary
-		}
-		faces["Trade cargo"] = face{image.Rect(1164, 195, 1244, 229), label, why, style}
 	}
 	var out []button
 	for _, item := range shipsKeyMap() {
@@ -496,9 +494,8 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
 		if gs.armed == "trade "+p.ID {
-			lot, text, _ := gs.saleOffer(p)
-			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, text)
-			cargoIcon(lot.Good).draw(water, 799, 77, 34)
+			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, v.offerTerms)
+			cargoIcon(v.offeredLot.Good).draw(water, 799, 77, 34)
 		} else if p.Sale.Units > 0 {
 			gs.drawFleetOffer(water, p.Name+" is under way", gs.saleOrderText(p)+" You can sail elsewhere.")
 			cargoIcon(p.Sale.Good).draw(water, 799, 77, 34)
@@ -550,8 +547,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		line, ink = v.receipt, colorGood
 	}
 	if gs.armed == "trade "+p.ID {
-		lot, _, _ := gs.saleOffer(p)
-		line = "Send " + p.Name + " to sell " + lot.load() + " at " + gs.markedPort().GetName() + "? Everything else stays aboard."
+		line = "Send " + p.Name + " to sell " + v.offeredLot.load() + " at " + gs.markedPort().GetName() + "? Everything else stays aboard."
+		if cost := p.yardCost(); cost > 0 {
+			line += fmt.Sprintf(" You’ll owe the yard %dg for repairs.", cost)
+		}
 	}
 	if gs.armed == "part "+p.ID {
 		returning := "her crew"
@@ -590,7 +589,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if gs.armed == "trade "+p.ID {
-		drawTextCentered(dst, "Choose Sell to give the order or Carry only to have her wait with the cargo. Escape cancels the offer.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+		drawTextCentered(dst, "Choose Sell load to trade or Carry only to have her wait with the cargo. Escape closes this view without sending her.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if p.Sale.Units > 0 {
 		hint := gs.saleOrderText(p)
 		if near {

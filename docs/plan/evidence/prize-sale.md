@@ -6,6 +6,55 @@ At Red Bluff, Unicorn carries stolen cloth. We can put our rum aboard her and se
 
 ![Before the order, Gladwin could only carry the rum to Needle Rock and wait for us.](fleet-season/alone.webp)
 
+## Council review
+
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 8.5/10 | Pending |
+| Opus | 8.1/10 | Pending |
+
+Both reviewers replayed the focused checks at `3f8dff34`. Astra found access to reports at closed quays and an invisible cancellation after a partial transfer. Opus caught the missing local price, an open channel treated as blocked and a repair bill that sounded paid. Both recommended keeping the three gameplay tests. The next eight frames show the revisions.
+
+## Round 2 · Would you sell at home?
+
+**The merchant in Red Bluff offers 43g immediately.** That is 2g more than Gladwin expects to send home and just 1g less than he actually sent in this replay. He would also stay aboard the sloop as your navigator if you sold the rum here. I kept the close decision because a captain who needs cash today should have a reason to decline.
+
+For the local price, restart `make play-fleet-season`. Press **Y**, **R**, **Enter**, **Enter**, **M**, **A**. The merchant’s first barrel is worth 6g. The price drops as he buys, so **V** sells all eight for 43g. Our 42g purse would reach 85g.
+
+![The merchant offers 43g for all eight barrels on the morning of departure.](prize-sale/r2-local.webp)
+
+For Gladwin’s price, restart and press **Y**, **R**, **H**, **O**. **Trade** now stays beside **Send to Needle Rock**. Before you appoint a captain it explains why you need one. **Next** still cycles through candidates in the officer’s panel.
+
+![Gladwin offers to sell the rum. Trade sits between the two orders for Unicorn.](prize-sale/r2-captain.webp)
+
+Press **J**. Gladwin quotes both choices after any rescue deductions. **Sell load** sends the rum to market. **Carry only** tells him to wait with the cargo. **Escape** closes the view without sending him. Try **J**, **Enter**, **Space**, **8** to replay the full crossing described below.
+
+![Gladwin compares 43g here with 41g at the last reported bid.](prize-sale/r2-offer.webp)
+
+### What if we change the order?
+
+From the preview press **J**, then **M**, **←**, **Enter** before resuming time. One barrel comes back to the sloop. Gladwin sails to Needle Rock with the remaining seven but has no permission to sell them. The receipt survives the return from the cargo view.
+
+![The crew explains that taking part of the promised load back cancelled the sale.](prize-sale/r2-cancel.webp)
+
+### What if a port closes?
+
+These four frames use staged conditions. The ordinary season trial starts with open quays. A closed home port or an inspection prevents access to the local price reports. The player can still give the ordinary delivery order to an open destination.
+
+![Red Bluff refuses access to the merchants. No prices appear.](prize-sale/r2-closed.webp)
+
+I gave Unicorn 30 points of hull damage after settling her old bill and put a patrol outside Needle Rock. The officer explains that the navy is stopping rum. The yard will charge 3g for the new damage.
+
+![The offer warns of the patrol and the separate repair charge.](prize-sale/r2-patrol.webp)
+
+I advanced only the prize to keep the buyer’s stock, clock and patrol fixed. When the patrol stayed on station, Unicorn kept all eight barrels and the purse stayed at 42g. The yard still repaired her.
+
+![The blockade prevented the sale. The rum is still aboard.](prize-sale/r2-blocked.webp)
+
+When the brig left its station, the channel opened. At the unchanged price of 45g, Gladwin sent back 41g. The purse reached 83g and the yard is still owed 3g. A separate check confirmed that a patrol stopping cloth also let the rum through.
+
+![The payment reaches the purse before the captain settles the bill.](prize-sale/r2-open.webp)
+
 ## Round 1 · The rum or the rendezvous?
 
 Run `make play-fleet-season`. Each launch opens a temporary copy of 3 March 1690. The game starts paused, with Needle Rock marked. These keys are also buttons on the ships.
@@ -14,7 +63,7 @@ Run `make play-fleet-season`. Each launch opens a temporary copy of 3 March 1690
 
 ![Gladwin offers to sell cargo and warns that we will lose our navigator.](prize-sale/load.webp)
 
-2. Press **O** to put Gladwin in command. He leaves the navigator’s post on your sloop. In this wind he can cut Unicorn’s estimate from 73 days to 65. **Trade** appears next to his portrait.
+2. Press **O** to put Gladwin in command. He leaves the navigator’s post on your sloop. In this wind he can cut Unicorn’s estimate from 73 days to 65. In round one, **Trade** appeared next to his portrait. It now sits beside the delivery order.
 
 ![Gladwin names the rum and its buyer.](prize-sale/captain.webp)
 
@@ -52,7 +101,7 @@ This compares the rum receipts alone. Both crews still eat and draw pay. The man
 
 The officer proposes the lawful lot with the highest total reported bid among goods the port has priced within six months. Move goods between ships before confirming if you want a different lot. Food, ammunition, sealed consignments and stolen units stay aboard. Rescue debt applies to the remainder after commission. The optional `Sale` on a prize saves only the good and quantity. The existing passage owns the destination. Earlier saves have no sale pending.
 
-Recalling the officer, taking back the load, changing flagship, replacing the passage or being turned away cancels the sale. A blockade at landfall or a full purse leaves the goods aboard. The hired trading sloop and offshore boat keep their own orders. Pirates still do not attack a prize sailing independently.
+Recalling the officer, taking back the load, changing flagship, replacing the passage or being turned away cancels the sale. A patrol stopping this good at landfall or a full purse leaves the goods aboard. The hired trading sloop and offshore boat keep their own orders. Pirates still do not attack a prize sailing independently.
 
 The [trial](../../../internal/game/prize_sale_test.go) uses the buttons, saves during the crossing, resumes, checks the receipt and reloads again. Separate checks replace orders and turn the buyer hostile. A temporary replay also tried stale news, mixed ownership, missing officers, bad quantities, rescue debt, a full purse and a price collapse after dispatch.
 
@@ -64,4 +113,4 @@ FLEET_SEASON_FRAMES="$PWD/dist/prize-sale/replay" timeout 240 go test -count=1 -
 CAPTURE_DIR="$PWD/dist/prize-sale/screens" CAPTURE_ONLY=prize-sale timeout 240 go test -tags capture -count=1 -v ./internal/game
 ```
 
-**Verification.** `make`, `make test`, the focused fleet tests, the four-hand comparison and all nine desktop captures passed on macOS. The full suite skips the separately invoked web reload test. The opening save predates this order.
+**Verification.** `make`, `make test`, the focused fleet tests, the four-hand comparison and the nine original desktop captures passed on macOS. After the first review I reran the build, full suite, fleet, transfer and blockade checks and captured fifteen frames, including the eight shown in round two. The full suite skips the separately invoked web reload test. The opening save predates this order.

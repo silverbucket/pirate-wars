@@ -24,14 +24,14 @@ func TestPrizeSaleTrial(t *testing.T) {
 	buyer := gs.markedPort()
 	const rum = economy.GoodRum
 	lot, word, reason := gs.saleOffer(p)
-	if lot != (prizeSale{rum, 8}) || reason != "" || !strings.Contains(word, "45g") || !strings.Contains(word, "41g") {
+	if lot != (prizeSale{rum, 8}) || reason != "" || !strings.Contains(word, "43g") || !strings.Contains(word, "45g") || !strings.Contains(word, "41g") {
 		t.Fatal(lot, word, reason)
 	}
 	clickWatch(t, gs, "Trade (J)")
 	if p.Order != berthed || gs.hold.Gold != 42 || p.Sale.Units != 0 {
 		t.Fatal("preview changed the ship")
 	}
-	clickWatch(t, gs, "Sell (J)")
+	clickWatch(t, gs, "Sell load (J)")
 	press(gs, "Enter", "Space", "8")
 	if p.Sale != lot || gs.travelRate != 8 {
 		t.Fatalf("order did not sail: %+v, %d", p.Sale, gs.travelRate)
@@ -67,7 +67,6 @@ func TestPrizeSaleTrial(t *testing.T) {
 	if receipt.Gold != 44 || receipt.PortID != p.Port || !strings.Contains(string(receipt.Event), "48g and kept 4g") {
 		t.Fatal(receipt)
 	}
-	t.Log(word, gs.notice.text, gs.clock.CurrentTick())
 	next, err := gs.snapshot().restore(gs.logger)
 	if err != nil {
 		t.Fatal(err)
