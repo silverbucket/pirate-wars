@@ -304,6 +304,29 @@ func TestPrizeSaleBesideCapturedStores(t *testing.T) {
 	}
 }
 
+func TestPrizeSaleSailAfterLoadingFlagship(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/tern-trade.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "Y", "J")
+	p := gs.shownShip()
+	home, stores, buyer := p.Port, p.Cargo, gs.job.destination
+	clickWatch(t, gs, "Buy for 48g and carry it")
+	clickWatch(t, gs, "Hear the offer for 7 bundles")
+	if gs.job.accepted || gs.hold.Gold != 48 || gs.hold.Cargo.Amount(economy.GoodRum) != 15 {
+		t.Fatal("asking about timber should leave only the rum purchase committed", gs.hold, gs.job)
+	}
+	clickWatch(t, gs, "Buy for 14g and carry it")
+	clickWatch(t, gs, "Sail with the 13g letter")
+	if !gs.course.Active || gs.course.PortID != buyer || !gs.job.accepted || gs.letterPayout(gs.job) != 13 ||
+		gs.hold.Gold != 34 || gs.hold.Cargo.Amount(economy.GoodTimber) != 7 || gs.hold.Cargo.Amount(economy.GoodRum) != 15 ||
+		p.Order != berthed || p.Port != home || p.Cargo != stores || p.Sale.Units != 0 {
+		t.Fatal("expected the brig to carry both loads and the letter while Tern stays put", gs.hold, gs.job, p.Order)
+	}
+}
+
 func TestPrizeSaleSharedBuyer(t *testing.T) {
 	keepView(t)
 	gs := atTitle(t, t.TempDir(), 42)

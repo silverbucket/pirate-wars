@@ -407,7 +407,8 @@ func (gs *GameState) buyOnFlagship() {
 		return
 	}
 	gs.buyLot(l.Good, l.Units)
-	gs.ships.receipt = fmt.Sprintf("You paid %dg for %s aboard %s. Press J to ask about work for %s.", l.Cost, l.cargo(), gs.flagshipLabel(), p.Name)
+	gs.ships.loaded = l
+	gs.ships.receipt = fmt.Sprintf("You paid %dg for %s aboard %s. You have %dg left.", l.Cost, l.cargo(), gs.flagshipLabel(), gs.hold.Gold)
 }
 
 func (gs *GameState) orderSale(returning bool) {
@@ -439,7 +440,7 @@ func (gs *GameState) orderSale(returning bool) {
 	if reason != "" {
 		return
 	}
-	gs.ships.receipt = ""
+	gs.ships.clearReceipt()
 	if !confirm {
 		gs.ships.saleIndex = 0
 		gs.armed = "trade " + p.ID
