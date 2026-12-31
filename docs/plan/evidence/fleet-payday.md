@@ -1,6 +1,6 @@
 # Two cargoes and a letter
 
-**31 December 2026 · Round 3 · Playable.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
+**31 December 2026 · Round 4 · Playable.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
 
 **Trial design.** Start from the same morning and settle both cargoes within 90 days. Count the money actually received after commission and wages, each ship’s final berth, food and unpaid bills. Compare selling both here, sending each cargo separately while the sloop takes the same letter and sailing to Needle Rock ourselves. Keep the yard’s one-time payment separate from trading income.
 
@@ -8,14 +8,42 @@
 
 ## Council review
 
-| Reviewer | Round 1 | Round 2 | Round 3 |
-| --- | ---: | ---: | ---: |
-| Astra | 9.1/10 | 9/10 | Pending |
-| Opus | 8/10 | 8.7/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Astra | 9.1/10 | 9/10 | 9.5/10 | Pending |
+| Opus | 8/10 | 8.7/10 | 8.8/10 | Pending |
 
 Both reviewers chose indigo and independently replayed the first five runs at `5073b6af`. Astra found a forecast for the wrong port. Opus found a better solo route and pointed out that Gladwin never said we could keep the rum until we agreed to send him. Both recommended retaining the mixed-load test and opt-in replay.
 
 Both reviewers replayed all seven runs at `f171b423`. They found the same broken promise when Unicorn followed another prize. Opus also spotted a diversion that quietly cancelled the sale. Astra caught a patrol warning that suggested Gladwin would try again later.
+
+At `a20d6d02` both reviewers verified the convoy fix. Astra spotted a guard-pay warning that could hide the cost of a diversion. Opus ran the whole world through the staged patrol and found the patrol’s orders expired before Gladwin arrived. Both independently reproduced the seven balances.
+
+## Round 4 · Will the patrol still be there?
+
+**Start here.** For the ordinary trial, run `make play-fleet-payday` and follow [the two-ship walkthrough](#round-2--two-ships-two-destinations). The patrol below is a separate scenario in the desktop capture replay. It starts with exactly the same two loads and 77g.
+
+**Correction to round 3.** I advanced only the prize ship when checking what happens at a blockaded quay. That held the calendar and patrol still. I wrongly treated this as evidence for recommending rum on a voyage lasting more than a month. With the full calendar running, the patrol’s orders expire well before the brig arrives.
+
+![Gladwin leads with indigo again and warns what happens if the patrol is there on arrival.](fleet-payday/round4-patrol.webp)
+
+Gladwin compares both bids after his share, leaving the choice of risk to us. In this replay I pressed **Y**, **J**, **J**, **L**, **Enter**, **Space**, **8** and waited off Red Bluff without selling the rum. March’s patrol order expired after 224 ticks. Unicorn arrived after 410 ticks on 24 April. The merchant paid 40g. Gladwin kept 4g and sent us 36g, bringing the purse to 113g. The rum was still aboard the sloop. This is a check of the crossing alone, outside the seven 90-day runs.
+
+![The receipt and the eight units on the sloop account for the two loads.](fleet-payday/round4-landing.webp)
+
+**Orders that cancel a sale.** Try **Y**, **J**, **J** without taking anything back. Press **P** to keep Unicorn at Red Bluff or **W** to have her follow you. Both cancel the sale and keep all ten units aboard her.
+
+![Unicorn stays in Red Bluff with the rum and indigo.](fleet-payday/round4-stay.webp)
+
+![The new receipt confirms that Unicorn will follow with both loads.](fleet-payday/round4-follow.webp)
+
+The warning for **T** now sits on Gladwin’s order. In the staged guard-pay check below, the crew can warn about losing 6g on the letter at the same time.
+
+![The guard warning and the consequences of changing the brig’s destination are both visible.](fleet-payday/round4-guard.webp)
+
+![The new order names Windward and confirms the cargo stays on Unicorn.](fleet-payday/round4-redirect.webp)
+
+![The third ship in line now tells us which load we must take before dispatch.](fleet-payday/round4-convoy.webp)
 
 ## Round 3 · The last chance to move cargo
 
@@ -37,13 +65,13 @@ I tried both orders at both ports. Pressing **J** to send immediately left all t
 
 ![Sending without transferring leaves both loads on Unicorn, beyond rowing range.](fleet-payday/round3-convoy-sent.webp)
 
-**When a patrol blocks indigo.** I staged a patrol at Needle Rock. Gladwin offers the unblocked rum first even though the older bid leaves us 2g worse off. The local merchant is still an option.
+**Earlier recommendation, replaced in round 4.** A patrol at Needle Rock put the rum first in this build even though the older bid left us 2g worse off. This ignored the time it takes to sail there.
 
 ![The patrol is holding up the indigo. We can still compare it with V.](fleet-payday/round3-patrol.webp)
 
 ![Gladwin will keep both bales if the patrol is still there on arrival.](fleet-payday/round3-blocked.webp)
 
-I pressed **V**, **J**, **L** and kept the patrol in place through arrival. The purse stayed at 77g, both bales remained aboard and the order cleared. Moving the patrol away afterward did not trigger a second attempt. The patrol and three-ship setups are additional checks outside the seven ordinary runs below.
+In a separate check with the calendar frozen, only Unicorn advanced. This isolated the rule for a patrol still on station at the instant of sale. The purse stayed at 77g, both bales remained aboard and the order cleared. Moving the patrol away afterward did not trigger a second attempt. See [round 4](#round-4--will-the-patrol-still-be-there) for the actual voyage.
 
 ## Round 2 · Two ships, two destinations
 

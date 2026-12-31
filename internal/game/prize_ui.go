@@ -129,7 +129,20 @@ func shipOrder(reason func(*GameState, *prizeShip) string, do func(*GameState, *
 		if gs.ships.said = reason(gs, p); gs.ships.said != "" {
 			return
 		}
+		wasSelling := p.Sale.Units > 0
+		id := p.ID
 		do(gs, p)
+		// A new sailing order can cancel a sale while keeping the whole load.
+		if wasSelling && p.ID == id && p.Sale.Units == 0 && gs.ships.receipt == "" {
+			where := "will follow us"
+			if p.Order == berthed {
+				where = "will wait at " + gs.towns.GetByID(p.Port).GetName()
+			}
+			if p.Order == toPort {
+				where = "will sail to " + gs.towns.GetByID(p.Port).GetName()
+			}
+			gs.ships.receipt = "The sale is off. " + p.Name + " " + where + " with all her cargo."
+		}
 	}
 }
 
@@ -300,11 +313,8 @@ func (gs *GameState) shipsButtons() []button {
 			if p.Order != toPort {
 				plan = gs.dispatchPlan(p)
 			}
-			if gs.alongside(&plan) {
-				gs.ships.offer.back = other
-			} else {
-				gs.ships.offer.outOfReach = true
-			}
+			gs.ships.offer.back = other
+			gs.ships.offer.outOfReach = !gs.alongside(&plan)
 		}
 	}
 	transfer := func(verb string, count int, key string) string {
@@ -536,7 +546,11 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, v.offer.terms)
 			cargoIcon(v.offer.lot.Good).draw(water, 799, 77, 34)
 		} else if p.Sale.Units > 0 {
-			gs.drawFleetOffer(water, p.Name+" is under way", gs.saleOrderText(p)+" You can sail elsewhere.")
+			note := " You can sail elsewhere."
+			if dest := gs.markedPort(); dest != nil && p.Port != dest.GetID() && gs.prizeDispatchReason(p) == "" {
+				note = " Sending her to " + dest.GetName() + " with T cancels this sale."
+			}
+			gs.drawFleetOffer(water, p.Name+" is under way", gs.saleOrderText(p)+note)
 			cargoIcon(p.Sale.Good).draw(water, 799, 77, 34)
 		} else if atYard {
 			gs.drawFleetOffer(water, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), gs.shipwrightOffer(p))
@@ -587,10 +601,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	}
 	if gs.armed == "trade "+p.ID {
 		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.markedPort().GetName() + " and wait there?"
-		if other := v.offer.back; other.Units > 0 {
+		if v.offer.outOfReach {
+			line += " Take the " + v.offer.back.Good.String() + " now with M. She’ll be out of reach once sent."
+		} else if other := v.offer.back; other.Units > 0 {
 			line += " You can take the " + other.Good.String() + " back before she leaves."
-		} else if v.offer.outOfReach {
-			line += " Move cargo now with M. She’ll be out of reach once sent."
 		} else if p.goods() > v.offer.lot.Units {
 			line += " She’ll keep the rest aboard."
 		}
@@ -648,10 +662,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	} else if p.Sale.Units > 0 {
 		hint := gs.saleOrderText(p)
 		if near {
-			hint = "Choose Sail with me to cancel the sale. Recalling her captain or taking back the promised goods also cancels it."
-			if dest := gs.markedPort(); dest != nil && p.Port != dest.GetID() && gs.prizeDispatchReason(p) == "" {
-				hint = "Sending her to " + dest.GetName() + " with T cancels the sale at " + gs.towns.GetByID(p.Port).GetName() + ". Close this view to keep her orders."
-			}
+			hint = "Sail with me (W) or a port order (P) cancels the sale. So does recalling her captain or taking back the promised goods."
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if p.Order == toPort && v.offer.lot.Units > 0 {

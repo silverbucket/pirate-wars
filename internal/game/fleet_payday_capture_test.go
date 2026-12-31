@@ -24,7 +24,7 @@ func paydayShots(dir string) []shotSpec {
 	add("offer", paydayTrial, "Y", "J")
 	add("compare", paydayTrial, "Y", "J", "V")
 	// Exercise the comparison prompt when a patrol has the floor.
-	for _, name := range []string{"patrol", "blocked"} {
+	for _, name := range []string{"patrol", "rum-bid", "landing"} {
 		shots = append(shots, shotSpec{name: "fleet-payday-" + name, setup: func(gs *GameState) {
 			gs.saves.dir = dir
 			if err := gs.openTrial(paydayTrial); err != nil {
@@ -35,12 +35,24 @@ func paydayShots(dir string) []shotSpec {
 			gs.navy.flag = "English"
 			gs.navy.Line = lineOrders{Port: dest.GetID(), Month: gs.month(), Good: economy.GoodIndigo}
 			press(gs, "Y", "J")
-			if name == "blocked" {
+			if name == "rum-bid" {
 				press(gs, "V")
+			}
+			if name == "landing" {
+				press(gs, "J", "L", "Enter", "Space", "8")
+				for i := 0; i < 3000 && gs.shownShip().atSea(); i++ {
+					gs.advanceTravel(60)
+				}
+				if gs.shownShip().atSea() || gs.hold.Gold != 113 || gs.onStation(dest) {
+					panic("unexpected patrol settlement")
+				}
+				press(gs, "G")
 			}
 		}})
 	}
 	add("sent", paydayTrial, "Y", "J", "J")
+	add("stay", paydayTrial, "Y", "J", "J", "P")
+	add("follow", paydayTrial, "Y", "J", "J", "W")
 	add("back", paydayTrial, "Y", "J", "J", "L")
 	add("home", paydayTrial, "Y", "J", "J", "L", "Enter", "Enter", "M", "A", "V")
 	add("letter", paydayTrial, "Y", "J", "J", "L", "Enter", "Enter", "M", "A", "V", "Escape", "O")

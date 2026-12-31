@@ -81,17 +81,9 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	if len(bids) == 0 {
 		return offer, "Give her lawful goods the buyer has priced. She keeps food, powder and stolen cargo aboard."
 	}
-	// Keep a patrolled load available for a gamble, behind the open trades.
-	patrol := gs.onStation(dest)
+	// A patrol on station today may be gone by arrival. Warn in the
+	// offer, but compare the same reported prices either way.
 	slices.SortStableFunc(bids, func(a, b saleBid) int {
-		if patrol && a.lot.Good != b.lot.Good {
-			if a.lot.Good == gs.navy.Line.Good {
-				return 1
-			}
-			if b.lot.Good == gs.navy.Line.Good {
-				return -1
-			}
-		}
 		return cmp.Or(cmp.Compare(b.gain(), a.gain()), cmp.Compare(b.net, a.net))
 	})
 	i := 0
