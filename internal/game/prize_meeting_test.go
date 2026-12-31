@@ -17,6 +17,7 @@ func TestMeetPrizeWithLetter(t *testing.T) {
 	}
 	p := gs.shownShip()
 	press(gs, "Enter", "Y")
+	offers := gs.shipsButtons()
 	first := gs.job
 	if first.destination == p.Port || gs.courierPaid != 10 || first.accepted {
 		t.Fatal("expected another offer", first)
@@ -30,7 +31,23 @@ func TestMeetPrizeWithLetter(t *testing.T) {
 	if !gs.job.accepted || gs.job.destination != p.Port || gs.course.PortID != p.Port || !gs.course.Active || gs.paused || ViewType != world.ViewTypeMainMap || p.Sale != (prizeSale{economy.GoodIndigo, 2}) {
 		t.Fatal("orders", gs.job, gs.course.PortID, p.Sale)
 	}
-	reload(t, gs)
+	restored, err := gs.snapshot().restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gs.replaceVoyage(restored)
+	p = gs.shownShip()
+	press(gs, "Y")
+	underway := gs.shipsButtons()
+	if len(offers) != len(underway) {
+		t.Fatal("departure changed the chart controls")
+	}
+	for i, b := range underway {
+		if b.rect != offers[i].rect || !b.enabled && b.disabledReason == "" {
+			t.Fatal("moved or unexplained order", b.label)
+		}
+	}
+	press(gs, "Escape", "Space")
 	for range 560 {
 		if gs.adjacentDockTown() == gs.markedPort() {
 			break

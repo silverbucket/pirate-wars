@@ -149,6 +149,10 @@ func (gs *GameState) drawNotice(screen *ebiten.Image) {
 		strokeRoundedRect(screen, r, 6, 1.2, colorDanger)
 		drawTextFace(screen, text, r.Min.X+10, r.Min.Y+(r.Dy()-gfx.TextHeightFace(f))/2, f, colorDanger)
 	}
+	// The fleet chart shows the watch and its orders in the panel itself.
+	if ViewType == world.ViewTypeShips && (gs.notice.watchSpecific || gs.needsHookOrder()) {
+		return
+	}
 	if gs.drawMerchantSight(screen) {
 		return
 	}

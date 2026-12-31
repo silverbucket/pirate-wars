@@ -29,23 +29,22 @@ func (gs *GameState) meetingButtons(p *prizeShip) []button {
 	if len(gs.prizes) > 1 {
 		add(image.Rect(1086, 726, 1255, 760), "Next ship (N)", btnGhost, gs.nextShip)
 	}
-	if m.reason == "" {
-		style, label := btnPrimary, "Set sail (U)"
-		if m.letter.destination != "" {
-			style, label = btnInfo, "Sail without it (U)"
-			add(image.Rect(521, 402, 945, 458), fmt.Sprintf("Sail with the %dg letter (E)", m.fee), btnPrimary, func() { gs.sailToMeet(true) })
-			buttons[len(buttons)-1].icon = letterIcon
-		}
-		add(image.Rect(958, 402, 1256, 458), label, style, func() { gs.sailToMeet(false) })
-		buttons[len(buttons)-1].icon = wheelIcon
+	paid, direct, style := "Sail with a letter (E)", "Set sail (U)", btnPrimary
+	if m.letter.destination != "" {
+		paid = fmt.Sprintf("Sail with the %dg letter (E)", m.fee)
+		direct, style = "Sail without it (U)", btnInfo
 	}
+	buttons = append(buttons,
+		button{rect: image.Rect(521, 402, 945, 458), label: paid, icon: letterIcon, style: btnPrimary, enabled: m.noMail == "", disabledReason: m.noMail, action: func() { gs.sailToMeet(true) }},
+		button{rect: image.Rect(958, 402, 1256, 458), label: direct, icon: wheelIcon, style: style, enabled: m.reason == "", disabledReason: m.reason, action: func() { gs.sailToMeet(false) }},
+	)
 	return buttons
 }
 
 // Fit the two real passages on the captain's surveyed chart. Keep the
 // same scale on both axes and leave room for the port at the edges.
 func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMeeting) {
-	box := image.Rect(65, 74, 417, 426)
+	box := image.Rect(168, 84, 504, 420)
 	dest := gs.towns.GetByID(p.Port)
 	a, b := gs.player.GetPos(), dest.GetPos()
 	if p.Order == toPort {
@@ -101,12 +100,23 @@ func (gs *GameState) drawMeeting(dst *ebiten.Image, p *prizeShip, look world.Due
 	v := &gs.ships
 	m := v.meeting
 	port := gs.towns.GetByID(p.Port).GetName()
-	gs.drawMeetingChart(dst, p, m)
-	drawTextFace(dst, "●  "+gs.flagshipLabel(), 65, 436, gfx.FaceHeading(), colorGood)
-	drawTextRight(dst, "●  "+p.Name, 417, 436, gfx.FaceHeading(), menuGold)
 	bg := nrgba(5, 23, 30, 236)
+	gs.drawCutout(dst, gs.face(gs.company.Command.ID), 5, 158, 160, 1, 1)
+	name := wrapTextPixels(gs.company.Captain, 138, gfx.FaceMedium())
+	drawCard(dst, image.Rect(10, 306, 161, 347+17*min(len(name), 2)), 8, bg, colorBrassDim)
+	drawTextCentered(dst, "Captain (you)", 85, 314, gfx.FaceHeading(), menuGold)
+	for i, part := range name[:min(len(name), 2)] {
+		drawTextCentered(dst, part, 85, 337+17*i, gfx.FaceMedium(), colorText)
+	}
+	gs.drawMeetingChart(dst, p, m)
+	drawTextFace(dst, "●  "+gs.flagshipLabel(), 168, 436, gfx.FaceHeading(), colorGood)
+	drawTextRight(dst, "●  "+p.Name, 504, 436, gfx.FaceHeading(), menuGold)
 	drawCard(dst, image.Rect(521, 80, 1256, 213), 8, bg, colorBrassDim)
-	v.scene.Hull(dst, world.DuelHull{Class: strings.ToLower(p.Vessel.Specs().Name), Flag: 0x13798b, X: 579, Y: 145, Scale: 1.65}, look)
+	if a := gs.company.prizeCommand(p.ID); a != nil {
+		gs.drawPortrait(dst, gs.face(a.Officer.Home+1), 541, 104, 84)
+	} else {
+		v.scene.Hull(dst, world.DuelHull{Class: strings.ToLower(p.Vessel.Specs().Name), Flag: 0x13798b, X: 579, Y: 145, Scale: 1.65}, look)
+	}
 	drawTextFace(dst, "Meet "+p.Name+" at "+port, 638, 94, gfx.FaceTitle(), menuGold)
 	paragraph := func(text string, x, y, width int, ink color.Color) {
 		for i, l := range wrapTextPixels(text, width, gfx.FaceBody()) {
@@ -129,13 +139,18 @@ func (gs *GameState) drawMeeting(dst *ebiten.Image, p *prizeShip, look world.Due
 		e := m.passage
 		n := gs.rationsFor(e.Meals)
 		msg := fmt.Sprintf("If the wind holds, we’ll get there in %s.", economy.CountDays(e.Days))
-		if n > 0 || e.Wages > 0 {
+		switch {
+		case n > 0 && e.Wages > 0:
 			msg += fmt.Sprintf(" Allow %s and %dg for wages.", countRations(n), e.Wages)
+		case n > 0:
+			msg += " We’ll use " + countRations(n) + "."
+		case e.Wages > 0:
+			msg += fmt.Sprintf(" Allow %dg for wages.", e.Wages)
 		}
 		if m.letter.destination != "" {
-			msg += fmt.Sprintf(" The postmaster offers %dg for a letter to the same quay.", m.fee)
+			msg += fmt.Sprintf(" If we’re going anyway, the letter adds %dg.", m.fee)
 		} else if gs.job.accepted {
-			msg += fmt.Sprintf(" We already have a letter for %s worth %dg.", port, m.fee)
+			msg += fmt.Sprintf(" With this crew and cargo, our letter for %s pays %dg.", port, m.fee)
 		}
 		paragraph("“"+msg+"”", x, 274, 1236-x, colorText)
 		note := fmt.Sprintf("We have %s and %dg aboard.", countRations(gs.rations()), gs.hold.Gold)

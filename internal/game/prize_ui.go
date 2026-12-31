@@ -554,14 +554,26 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	if !remote {
 		gs.drawShipOrders(dst, p)
 	} else {
-		advice := p.Name + " keeps her orders until you meet."
-		if gs.dockTown == nil && gs.adjacentDockTown() != nil && !gs.job.accepted && v.meeting.reason == "" {
-			advice = "Dock before you sail to check for a letter bound for " + gs.towns.GetByID(p.Port).GetName() + "."
-		} else if v.meeting.letter.destination != "" {
+		advice, ink := p.Name+" keeps her orders until you meet.", color.Color(menuGold)
+		if v.meeting.noMail == "" {
 			advice = "Dock at " + gs.towns.GetByID(p.Port).GetName() + " with Enter to collect the fee. Extra cargo can cut the pay."
+		} else if v.meeting.reason == "" {
+			advice = v.meeting.noMail
 		}
-		drawTextCentered(dst, advice, 640, 678, gfx.FaceHeading(), menuGold)
-		drawTextCentered(dst, "Meet at the same quay to move crew and cargo or take command.", 640, 710, gfx.FaceMedium(), colorText)
+		if v.said != "" {
+			advice, ink = v.said, colorWarn
+		}
+		for _, b := range gs.buttons {
+			if b.hovered && b.disabledReason != "" {
+				advice, ink = b.disabledReason, colorWarn
+			}
+		}
+		drawTextCentered(dst, advice, 640, 678, gfx.FaceHeading(), ink)
+		if why, gold := gs.guardRisk(); gold > 0 {
+			drawTextCentered(dst, fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold), 640, 710, gfx.FaceMedium(), colorWarn)
+		} else {
+			drawTextCentered(dst, "Meet at the same quay to move crew and cargo or take command.", 640, 710, gfx.FaceMedium(), colorText)
+		}
 	}
 	for _, b := range gs.buttons {
 		gs.drawMenuButton(dst, b)

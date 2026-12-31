@@ -1,6 +1,6 @@
 # Meet Unicorn at Needle Rock
 
-**31 December 2026 · Round 1 · Playable.** Gladwin took our indigo to Needle Rock. As we collect our pay at Windward, the postmaster hands us a letter for Heron Bay. Ripley knows there’s another letter for the very quay where Gladwin will wait. Do we go straight there, or try to earn a little more along the way?
+**31 December 2026 · Round 2 · Playable.** Gladwin took our indigo to Needle Rock. As we collect our pay at Windward, the postmaster offers a letter for Heron Bay. Our navigator knows there’s another letter for the very quay where Gladwin will wait. Do we go straight there, or try to earn a little more along the way?
 
 **Try it now.** Run `make play-fleet-rendezvous`. The [temporary trial](fleet-rendezvous.sav) starts paused off Windward on 23 March. Press **Enter**, **Y**. You can leave with the 8g letter using **E**, sail straight there without signing using **U**, or close with **Escape** and take the Heron Bay letter instead.
 
@@ -8,10 +8,46 @@
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | ---: |
-| Astra | Pending |
-| Opus | Pending |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 8.5/10 | Pending |
+| Opus | 8/10 | Pending |
+
+At `77c2306c`, Astra would have signed for Needle Rock. Opus would have tried Heron Bay. Both found the cash comparison fair. Astra found a way to sail without resolving a grapple and a missing guard-pay warning. Opus missed the two captains, the unavailable orders and the answers to keyboard orders.
+
+## Round 2 · The captain gives the order
+
+Start with **Enter**, **Y**. You’re Captain Salvodor Ripley. Gladwin commands Unicorn and Ripley Yorben is your navigator. The green track is the route your sloop would take. The gold track shows where the brig is already headed.
+
+![The two captains and the navigator are visible together. Both routes end at Needle Rock.](fleet-rendezvous/round2-offer.webp)
+
+The postmaster quotes about four weeks to Heron Bay. Ripley estimates 86 days directly to Needle Rock in the present wind. The Post House values three rations at 27g and expects 6g of wages. That puts the 8g letter 25g short of funding the passage. If we’re sailing there anyway, the letter adds 8g to what we bring home. The direct run used two of the four rations before arrival as the wind changed.
+
+Try **T**. The crew now answers when an order needs the ships alongside. Press **E** to sail instead. Reopen **Y** immediately. The navigator confirms the destination and the departure notice no longer covers the purse.
+
+![The crew answers an attempt to send Unicorn elsewhere.](fleet-rendezvous/round2-old-key.webp)
+
+![Both routes remain visible at sea. The orders stay in place while the helm is busy.](fleet-rendezvous/round2-underway.webp)
+
+Restart and press **Enter**, **J**, **Y**. Both sailing orders are unavailable while you owe Heron Bay a delivery. Follow [the Heron Bay route](#try-the-longer-route). Once the first promise is kept, **E** offers a fresh 7g letter to Needle Rock.
+
+![The navigator explains why we cannot leave for Needle Rock yet.](fleet-rendezvous/round2-signed.webp)
+
+![At Heron Bay we can sail the last leg with or without the letter.](fleet-rendezvous/round2-third.webp)
+
+**Separate checks.** The following four screenshots use staged conditions outside the ordinary Windward trial. I removed the matching letter, put 6g of guard pay at risk and closed Needle Rock in separate replays. The letter and sailing controls keep their positions in all three cases.
+
+![Without a matching letter we can still set sail.](fleet-rendezvous/round2-no-mail.webp)
+
+![Our crew explains what it takes to keep the extra guard fee.](fleet-rendezvous/round2-guard.webp)
+
+![Needle Rock has shut us out. Gladwin will seek another berth if it stays closed.](fleet-rendezvous/round2-hostile.webp)
+
+For the fourth check I played [the north blockade trial](wp-8-north.sav) to the moment the brig hooked the flagship, then supplied a trained navigator and a distant prize. In round 1, pressing **Y**, **U** resumed time and dropped sail condition from 100 to 60. I repeated the encounter and tried both **E** and **U**. The game stayed paused at 100. Choosing to yield and reopening the fleet chart also kept the decision intact until I resumed at the helm.
+
+![Only the captain can decide whether to cut loose or yield the cargo.](fleet-rendezvous/round2-hook.webp)
+
+The pointer test now sails the restored state through payment and reunion. I repeated the three fast-travel runs and checked the reply to sixteen unavailable shortcuts. The direct, unpaid and Heron Bay balances stayed at 169g, 161g and 175g.
 
 ## Before · Two captains in different ports
 

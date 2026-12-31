@@ -14,6 +14,7 @@ type fleetMeeting struct {
 	passage  passageEstimate
 	letter   courierJob
 	reason   string
+	noMail   string
 	supplies provisionQuote
 	fee      int
 }
@@ -26,9 +27,15 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	port := gs.towns.GetByID(p.Port)
 	var m fleetMeeting
 	switch {
+	case gs.needsHookOrder():
+		m.reason = "The brig has hooked us. Close this chart and choose Cut loose or Yield cargo before sailing."
+	case gs.navy != nil && gs.navy.Line.Hooked && gs.linePort() != nil:
+		m.reason = "We’re still hooked. Close this chart and finish the encounter first."
+	case gs.portClosed(port):
+		m.reason = port.GetName() + " is closed to us. We can’t meet at the quay until they let us in."
 	case gs.waitingForPrize(p):
 		m.reason = "We’re here first. Wait offshore with sails furled. Press 8 to speed up."
-	case gs.portClosed(port) || p.Order == toPort && len(p.Route) == 0:
+	case p.Order == toPort && len(p.Route) == 0:
 		m.reason = "Her destination is uncertain. Wait for word of an open quay."
 	case !canBerth(gs.flagship.Hull, port):
 		m.reason = gs.alongsideReason(p)
@@ -48,30 +55,38 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 			m.reason = "We can’t plot a clear passage in this wind. Try the chart."
 		}
 	}
-	if gs.dockTown != nil && !gs.job.accepted && m.reason == "" {
+	switch {
+	case m.reason != "":
+		m.noMail = m.reason
+		return m
+	case gs.job.accepted:
+		m.noMail = "We’ve already signed for this letter. Set sail to deliver it."
+	case gs.dockTown == nil:
+		m.noMail = "Dock first to ask the postmaster about a letter for " + port.GetName() + "."
+	default:
+		m.noMail = "The postmaster has no letter for " + port.GetName() + " today."
 		for _, j := range append([]courierJob{gs.job}, gs.otherLetters()...) {
 			if j.destination == p.Port && j.reward > 0 && j.reward <= gs.grossLetter(j.steps) {
 				m.letter = j
+				m.noMail = ""
 				break
 			}
 		}
 	}
 	// Departure can load supplies after signing. Use the existing
 	// provisioning order without changing the player's actual mark.
-	if m.reason == "" {
-		if gs.dockTown != nil && gs.stores.Provision != 0 {
-			preview := *gs
-			preview.markedLead.TownID = p.Port
-			preview.storePassage = m.passage
-			m.supplies = preview.provisionQuote()
-		}
-		job := m.letter
-		if gs.job.accepted {
-			job = gs.job
-		}
-		if job.destination != "" {
-			m.fee = gs.letterPayAtLoad(job, gs.hold.Cargo.Total()+m.supplies.buy)
-		}
+	if gs.dockTown != nil && gs.stores.Provision != 0 {
+		preview := *gs
+		preview.markedLead.TownID = p.Port
+		preview.storePassage = m.passage
+		m.supplies = preview.provisionQuote()
+	}
+	job := m.letter
+	if gs.job.accepted {
+		job = gs.job
+	}
+	if job.destination != "" {
+		m.fee = gs.letterPayAtLoad(job, gs.hold.Cargo.Total()+m.supplies.buy)
 	}
 	return m
 }
@@ -82,7 +97,11 @@ func (gs *GameState) sailToMeet(mail bool) {
 		return
 	}
 	m := gs.planMeeting(p)
-	if m.reason != "" || mail && m.letter.destination == "" {
+	gs.ships.said = m.reason
+	if mail {
+		gs.ships.said = m.noMail
+	}
+	if gs.ships.said != "" {
 		return
 	}
 	if gs.askBeforeLeavingKit(func() { gs.sailToMeet(mail) }) {
@@ -105,7 +124,8 @@ func (gs *GameState) sailToMeet(mail bool) {
 }
 
 func (gs *GameState) meetingStory(p *prizeShip) string {
-	port := gs.towns.GetByID(p.Port).GetName()
+	dest := gs.towns.GetByID(p.Port)
+	port := dest.GetName()
 	if p.Order == berthed {
 		story := p.Name + " is waiting at " + port + "."
 		if p.Bill > 0 {
@@ -117,6 +137,9 @@ func (gs *GameState) meetingStory(p *prizeShip) string {
 	}
 	if len(p.Route) == 0 {
 		return p.Name + " is still at sea and has no clear passage to the quay."
+	}
+	if gs.portClosed(dest) {
+		return p.Name + " is still sailing there. If the port stays closed, she’ll keep her cargo and seek another quay."
 	}
 	story := p.Name + " will wait for us at " + port + "."
 	if p.Sale.Units > 0 {
