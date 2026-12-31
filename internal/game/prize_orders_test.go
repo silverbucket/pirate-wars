@@ -43,11 +43,14 @@ func TestShipwrightExplainsTheBill(t *testing.T) {
 				t.Fatalf("missing %q in %q", part, words)
 			}
 		}
-		if len(wrapTextPixels(words, 428, gfx.FaceBody())) > 5 {
+		if len(wrapTextPixels(words, 372, gfx.FaceBody())) > 5 {
 			t.Fatalf("the offer reaches into the path of the boats: %s", words)
 		}
 	}
-	check(p.Name, "8g for the repairs", "78g", "70g")
+	check(p.Name, "8g for the repairs", "78g", "70g", "42g to trade", "28 spaces", "120g to trade")
+	if !strings.Contains(gs.yardTrade(p), "flagship will be full") {
+		t.Fatal("the transfer would fill the sloop")
+	}
 	for _, b := range gs.buttons {
 		if strings.HasSuffix(b.label, "(C)") || strings.HasSuffix(b.label, "(R)") {
 			if !strings.Contains(b.label, "8g for repairs") {
@@ -69,6 +72,30 @@ func TestShipwrightExplainsTheBill(t *testing.T) {
 	check("78g", "20g for your rescue", "58g")
 	if strings.Contains(gs.shipwrightOffer(p), "repairs") || gs.hold.Gold != 42 || p.Bill != 0 {
 		t.Fatal("the shipwright did not clear the paid bill")
+	}
+}
+
+func TestShipwrightTradingFunds(t *testing.T) {
+	for _, sell := range []bool{false, true} {
+		gs, p := brigAtQuay(t)
+		gs.debt = rescueDebt{Owed: 40, Quarters: 2}
+		gs.stores.Reserve = true
+		press(gs, "Y")
+		words := gs.shipwrightOffer(p)
+		if !strings.Contains(words, "36g to trade") || !strings.Contains(words, "96g to trade") {
+			t.Fatal("trade funds must exclude reserved wages and rescue debt", words)
+		}
+		if sell {
+			press(gs, "G", "X", "X")
+			if gs.spendableGold() != 96 || gs.hold.Cargo.FreeSpace() != 0 || gs.payDue() != 6 {
+				t.Fatal("sale forecast changed")
+			}
+		} else {
+			press(gs, "C")
+			if gs.spendableGold() != 36 || gs.hold.Cargo.FreeSpace() != 28 || gs.payDue() != 6 {
+				t.Fatal("repair forecast changed")
+			}
+		}
 	}
 }
 

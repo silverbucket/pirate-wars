@@ -23,7 +23,7 @@ func (gs *GameState) rivalBid(l coastalLot) (int, bool) {
 		if report.id == l.Port && report.incoming[l.Good].amount > 0 {
 			// Aboard we may have a newer price than this quay can explain.
 			if !report.known || report.word.Tick != l.Seen {
-				return 0, true
+				return l.Bid, true
 			}
 			return gs.bidAfterRivals(report, l.Good, l.Units), true
 		}
@@ -38,14 +38,17 @@ func (gs *GameState) freightRisk(l coastalLot, debt rescueDebt) (word string, lo
 	keep, _ := debt.split(bid)
 	if paid < l.Bid {
 		word = fmt.Sprintf(" After debt we’d keep %dg", paid)
-		if race {
+		if race && keep < paid {
 			word += fmt.Sprintf(" or %dg if rivals land first", keep)
 		}
 		word += "."
-	} else if race {
+	} else if race && keep < paid {
 		word = fmt.Sprintf(" If rivals land first, the bid may be %dg.", bid)
 	}
-	return word, paid - keep, race
+	if race && keep >= paid {
+		word += " Rivals have this cargo too."
+	}
+	return word, max(0, paid-keep), race
 }
 
 func (gs *GameState) replacementWord(q freightChoice) (string, string, bool) {
@@ -77,6 +80,9 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	}
 	if gs.freightReceipt != "" {
 		s.title, s.story = "The voyage so far", gs.freightReceipt
+		if gs.freightResult.Forecast > 0 {
+			s.title = "What the cargo brought us"
+		}
 		if held := gs.hold.Gold - gs.spendableGold(); held > 0 {
 			s.detail = fmt.Sprintf("We’ve set aside %dg for wages. That leaves %dg to spend.", held, gs.spendableGold())
 		}
@@ -89,6 +95,11 @@ func (gs *GameState) coastalTrade(s *townStop) {
 			hold.Add(l.Good, l.Units)
 			s.title = fmt.Sprintf("%s in about %s", gs.towns.GetByID(l.Port).GetName(), economy.CountDays(offer.short.Days))
 			word, earn, race := gs.replacementWord(offer)
+			if gs.freightResult.Forecast > 0 {
+				// The full settlement is also in the log. Keep the new buyer
+				// and the sailing order together below the result cards.
+				s.story = "The last sale is in the log (G)."
+			}
 			s.story += word
 			s.detail = "We could " + earn + " after upkeep."
 			s.orders = []overlayAction{{label: fmt.Sprintf("Buy and sail · %dg (B)", l.Cost), do: func() { gs.loadCoastwise(offer, false) }}}
@@ -143,7 +154,11 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	hold.Add(a.Good, a.Units)
 	hold.Add(b.Good, b.Units)
 	s.title = "The short run looks better per day"
-	s.story = fmt.Sprintf("After wages and food, %s could earn %dg in about %s. Both loads could earn %dg in about %s.", offer.direct.cargo(), offer.shortNet, economy.CountDays(offer.short.Days), offer.longNet, economy.CountDays(offer.long.Days))
+	costs := "wages and food"
+	if gs.debt.Owed > 0 {
+		costs = "wages, food and rescue debt"
+	}
+	s.story = fmt.Sprintf("After %s, %s could earn %dg in about %s. Both loads could earn %dg in about %s.", costs, offer.direct.cargo(), offer.shortNet, economy.CountDays(offer.short.Days), offer.longNet, economy.CountDays(offer.long.Days))
 	s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Headwinds can add days. Prices can change. Either order sets sail.", hold.Used(), hold.Capacity())
 	checkFood := gs.checkFoodBeforeSailing(hold, offer.long)
 	if checkFood {
@@ -167,13 +182,21 @@ func (gs *GameState) coastalTrade(s *townStop) {
 	direct, race := gs.rivalBid(offer.direct)
 	lastBid, otherRace := gs.rivalBid(b)
 	if race || otherRace {
-		if !race {
-			s.title = fmt.Sprintf("A rival is carrying %s", b.Good)
-			s.story += fmt.Sprintf(" If they land first, the %s may fetch %dg instead of %dg.", b.Good, lastBid, b.Bid)
-		} else {
-			firstBid, _ := gs.rivalBid(a)
-			s.title = "Rivals are already under way"
-			s.story += fmt.Sprintf(" If they land first, bids could drop %dg for %s alone or %dg for both.", offer.direct.Bid-direct, a.Good, a.Bid+b.Bid-firstBid-lastBid)
+		firstBid, _ := gs.rivalBid(a)
+		short, _ := gs.debt.split(direct)
+		long, _ := gs.debt.split(firstBid + lastBid)
+		alone, _ := gs.debt.split(offer.direct.Bid)
+		both, _ := gs.debt.split(a.Bid + b.Bid)
+		s.title = "Rivals are already under way"
+		switch {
+		case short < alone && long < both:
+			s.story += fmt.Sprintf(" If rivals land first, we could lose %dg of that on %s alone or %dg on both.", alone-short, a.Good, both-long)
+		case long < both:
+			s.story += fmt.Sprintf(" If rivals land first, we could earn %dg less on both loads.", both-long)
+		case short < alone:
+			s.story += fmt.Sprintf(" If rivals land first, we could earn %dg less on %s alone.", alone-short, a.Good)
+		default:
+			s.story += " Their cargo may leave our earnings unchanged."
 		}
 		if !checkFood {
 			s.detail = fmt.Sprintf("Both loads fill %d of %d spaces. Either order sets sail.", hold.Used(), hold.Capacity()) + gs.departureWarning()

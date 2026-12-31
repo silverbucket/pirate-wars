@@ -143,6 +143,7 @@ type GameState struct {
 	coasting       coastingRun
 	compareLoads   bool
 	freightReceipt string
+	freightResult  freightResult
 	freightLead    coastalLot
 	buyerSel       int
 	news           npc.News              // What each port knows of the others.

@@ -12,10 +12,14 @@ var provisionOrders = [...]int{0, provisionPassage, 4, 6, maxFood}
 var provisionLimits = [...]int{0, 4, 8}
 
 func (gs *GameState) spendableGold() int {
+	return gs.spendableFrom(gs.hold.Gold)
+}
+
+func (gs *GameState) spendableFrom(purse int) int {
 	if !gs.stores.Reserve {
-		return gs.hold.Gold
+		return purse
 	}
-	return max(0, gs.hold.Gold-gs.payDue())
+	return max(0, purse-gs.payDue())
 }
 
 func (gs *GameState) toggleReserve() { gs.stores.Reserve = !gs.stores.Reserve }

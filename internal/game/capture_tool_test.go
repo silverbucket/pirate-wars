@@ -962,11 +962,15 @@ func TestMain(m *testing.M) {
 		}
 		switch {
 		case strings.HasPrefix(only, "freight-"):
-			voyage := func(keys ...string) func(*GameState) {
+			trial := func(save string, keys ...string) func(*GameState) {
 				return func(gs *GameState) {
 					gs.saves.dir = filepath.Join(dir, "trial-saves")
-					if err := gs.openTrial("../../docs/plan/evidence/brig-freight.sav"); err != nil {
+					if err := gs.openTrial("../../docs/plan/evidence/brig-" + save + ".sav"); err != nil {
 						panic(err)
+					}
+					if save == "rival" {
+						// Match TestCoastingReceipt's staged rescue balance.
+						gs.debt = rescueDebt{Owed: 60}
 					}
 					for _, k := range keys {
 						if k == "Cross" {
@@ -979,7 +983,12 @@ func TestMain(m *testing.M) {
 					}
 				}
 			}
+			voyage := func(keys ...string) func(*GameState) { return trial("freight", keys...) }
 			runner.shots = []shotSpec{
+				{name: "freight-log", setup: voyage("Enter", "R", "B", "Cross", "Enter", "R", "N", "Cross", "Enter", "R", "G")},
+				{name: "freight-debt", setup: trial("rival", "Enter", "C")},
+				{name: "freight-debt-paid", setup: trial("rival", "Enter", "C", "B", "Cross", "Enter", "R")},
+				{name: "freight-late", setup: trial("orla", "Enter", "C", "B", "Cross", "Enter", "R")},
 				{name: "freight-1-quay", setup: voyage("Enter")},
 				{name: "freight-2-choice", setup: voyage("Enter", "R")},
 				{name: "freight-3-loaded", setup: voyage("Enter", "R", "B")},

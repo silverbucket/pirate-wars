@@ -47,7 +47,13 @@ func (gs *GameState) rationCost(n int) int {
 	if gs.dockTown == nil {
 		return gs.economyCfg.Price(g) * n
 	}
-	m := *gs.dockTown.Market()
+	return gs.rationCostFrom(gs.dockTown.Market().Stock(g), n)
+}
+
+func (gs *GameState) rationCostFrom(stock, n int) int {
+	const g = economy.GoodProvisions
+	var m economy.TownMarket
+	m.SetStock(g, stock, gs.economyCfg)
 	cost := 0
 	for range n {
 		cost += m.BuyPrice(g)

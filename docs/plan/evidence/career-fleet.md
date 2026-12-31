@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**31 December 2026 · [Voyage receipts and trading funds](voyage-receipts.md) are playable.** At Red Bluff, press **Y** to compare 42g and 28 free spaces on Unicorn with 120g and a full sloop after selling. At Cape Finch the receipt compares 55g of freight earnings with the 55g forecast and explains the 67g rise in cash. New voyages save an optional `Coasting.Account`. Older runs finish with the original receipt. The next test is a season of trading after keeping the prize versus selling her.
+
 **OS-1c · Any port is playable.** 29 December 2026, verified at [525f79c](https://github.com/silverbucket/pirate-wars/commit/525f79cd026bca3018d6c618e47c6e29fc3f9906).
 The [trial save](career-fleet.sav) starts at Red Bluff with a repaired prize.
 The flagship is a sloop with eight rum and eight ready hands. Unicorn is a
@@ -25,7 +27,7 @@ Run `go run . -trial docs/plan/evidence/brig-rival.sav` and press **Enter**. Bef
 From the repository root, run `go run . -trial docs/plan/evidence/career-fleet.sav`.
 Press **Y**. Restart the trial for each choice. Saves are temporary.
 
-![The shipwright explains the repairs to Unicorn and offers to take the bill out of the sale price.](career-fleet-quay.webp)
+![The shipwright explains the repairs to Unicorn and offers to take the bill out of the sale price.](voyage-receipts/career-fleet-quay.webp)
 
 * **Sell the brig.** Press **G** to take the twelve cloth. You now have a
   full sloop. Press **X** twice. The yard deducts 8g from its 78g offer.

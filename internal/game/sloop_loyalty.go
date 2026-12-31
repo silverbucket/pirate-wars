@@ -24,6 +24,9 @@ func (gs *GameState) sloopClaimed() bool {
 }
 
 func (gs *GameState) clearArrears() {
+	if gs.coasting.Account.Forecast > 0 {
+		gs.coasting.Account.Wages += gs.stores.Arrears
+	}
 	gs.stores.Arrears = 0
 	if !gs.sloopClaimed() {
 		gs.fleet.MissedPay = 0

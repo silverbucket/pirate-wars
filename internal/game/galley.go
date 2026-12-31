@@ -72,6 +72,11 @@ func (gs *GameState) serveMeal() bool {
 	if !gs.changeRations(-opened) {
 		return false
 	}
+	if a := &gs.coasting.Account; a.Forecast > 0 && opened > 0 {
+		a.Food += gs.rationCostFrom(a.FoodStock, opened)
+		a.FoodStock = max(0, a.FoodStock-opened)
+		a.Rations += opened
+	}
 	need := gs.galleyHands()
 	hero := gs.company.holder(quartermaster)
 	g := hero.cooking()
