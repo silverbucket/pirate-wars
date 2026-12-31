@@ -102,9 +102,15 @@ func patrolFlag(b button) string {
 	return flag
 }
 
+func (gs *GameState) nearestWatch(flag string) *town.Town {
+	return gs.nearestOffice(func(p *town.Town) bool {
+		return p.GetFlag() == flag && gs.portProtects(p, gs.player.GetID())
+	})
+}
+
 // The harbourmaster has already measured every reachable passage this visit.
 // Use sailing distance, independent of how the merchant ranked the buyers.
-func (gs *GameState) nearestWatch(flag string) *town.Town {
+func (gs *GameState) nearestOffice(eligible func(*town.Town) bool) *town.Town {
 	var best *town.Town
 	var steps int
 	for _, route := range gs.buyers {
@@ -112,7 +118,7 @@ func (gs *GameState) nearestWatch(flag string) *town.Town {
 			continue
 		}
 		p := gs.towns.GetByID(route.id)
-		if p.GetFlag() != flag || !canBerth(gs.flagship.Hull, p) || !gs.portProtects(p, gs.player.GetID()) ||
+		if !eligible(p) || !canBerth(gs.flagship.Hull, p) ||
 			gs.termsAt(p) || gs.siegePending() && gs.siege.Port == route.id {
 			continue
 		}

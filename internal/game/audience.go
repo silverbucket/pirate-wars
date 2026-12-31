@@ -30,6 +30,9 @@ func (gs *GameState) commissionTarget(flag string) *npc.Npc {
 }
 
 func (gs *GameState) audienceSpeech() audienceSpeech {
+	if gs.peaceLetterVisit() {
+		return gs.peaceLetterSpeech()
+	}
 	if gs.treatyVisit() {
 		return gs.treatySpeech()
 	}
@@ -328,6 +331,9 @@ func (gs *GameState) audienceButtons() []button {
 	if gs.audience&audienceLedger != 0 {
 		return []button{{label: "Return to the conversation (Esc)", enabled: true, style: btnInfo, rect: image.Rect(435, 665, 845, 714).Add(o), action: func() { gs.audienceKey("Escape") }}}
 	}
+	if gs.peaceLetterVisit() {
+		return gs.peaceLetterButtons()
+	}
 	if gs.treatyVisit() {
 		return gs.treatyButtons()
 	}
@@ -413,7 +419,7 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = "You keep the bounty, but demanding cargo will risk infamy again. Your French standing stays the same."
 				}
 				if !gs.WarState(gs.commission).AtWar {
-					b.hint = "The letter is suspended. Keep it to use again when the war resumes."
+					b.hint = "You give up this letter for good. Replacing it later would cost you another 10 points of " + gs.papers.Enemy + " standing."
 				}
 			case sailBounty:
 				b.icon = shipIcon
@@ -468,6 +474,10 @@ func (gs *GameState) audienceButtons() []button {
 		top, step = 363, 94
 	} else if len(replies) == 4 {
 		top = 301
+	} else if len(replies) == 1 && replies[0].label == returnReply {
+		// Keep surrender below both the single signing order and the
+		// one beneath the prisoner list. A repeat click must keep the seal.
+		top, step = 570, 84
 	}
 	for i := range replies {
 		y := top + step*i
@@ -481,7 +491,12 @@ func (gs *GameState) audienceButtons() []button {
 	if f := gs.diplomacy.front(flag); f != nil && !gs.localTerms() && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
 		leave = "Leave without signing (Esc)"
 	}
-	return append(replies,
-		button{label: "Port ledger (L)", enabled: true, style: btnGhost, rect: image.Rect(505, 665, 846, 714).Add(o), action: func() { gs.audienceKey("L") }},
-		button{label: leave, enabled: true, style: btnInfo, rect: image.Rect(858, 665, 1212, 714).Add(o), action: func() { gs.openDockPage(dockPageMenu) }})
+	return append(replies, gs.audienceFooter(leave)...)
+}
+
+func (gs *GameState) audienceFooter(leave string) []button {
+	o := audienceOrigin()
+	return []button{
+		{label: "Port ledger (L)", enabled: true, style: btnGhost, rect: image.Rect(505, 665, 846, 714).Add(o), action: func() { gs.audienceKey("L") }},
+		{label: leave, enabled: true, style: btnInfo, rect: image.Rect(858, 665, 1212, 714).Add(o), action: func() { gs.openDockPage(dockPageMenu) }}}
 }

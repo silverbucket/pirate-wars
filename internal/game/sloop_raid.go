@@ -24,10 +24,17 @@ func (gs *GameState) spendCommission() {
 	}
 }
 
+// A recalled or completed raid still has its original papers on file.
+func (gs *GameState) raidAwaitingTarget() bool {
+	f := &gs.fleet
+	return f.Mission == raidMission && !f.Delivered && f.RaidShip == "" && f.ReturnPort == "" &&
+		f.RaidIssuer != "" && f.RaidSerial == gs.papers.Serial && f.RaidIssuer == gs.commission
+}
+
 func (gs *GameState) raidMerchant() {
 	f := &gs.fleet
 	flag := gs.papers.Enemy
-	if f.Mission != raidMission || f.Delivered || f.RaidShip != "" || f.ReturnPort != "" || f.RaidIssuer == "" || f.RaidSerial != gs.papers.Serial || f.RaidIssuer != gs.commission || !gs.licensed(flag) {
+	if !gs.raidAwaitingTarget() || !gs.licensed(flag) {
 		return
 	}
 	ships := gs.npcs.GetList()

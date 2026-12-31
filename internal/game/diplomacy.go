@@ -252,7 +252,7 @@ func (gs *GameState) treatyTick() {
 				endChase = true
 			}
 			msg = "The truce suspends your " + flag + " letter."
-			if gs.fleet.RaidIssuer == flag && gs.fleet.RaidShip == "" {
+			if gs.raidAwaitingTarget() {
 				msg += " Your sloop will pass traders by."
 			}
 		} else {

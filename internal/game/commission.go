@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/town"
 )
 
 // A letter of marque covers one demand, including a refusal. It never
@@ -12,12 +13,16 @@ func (gs *GameState) licensed(flag string) bool {
 	return gs.WarState(gs.commission).AtWar && gs.papers.Enemy == flag
 }
 
+func (gs *GameState) canIssueLetter(p *town.Town) bool {
+	return gs.WarState(p.GetFlag()).AtWar && !gs.pledged(p.GetFlag()) && gs.portScore(p) >= 20
+}
+
 func (gs *GameState) takeCommission() {
 	if gs.dockTown == nil || gs.dockPage != dockPageFlags || gs.commission != "" {
 		return
 	}
 	flag := gs.dockTown.GetFlag()
-	if !gs.WarState(flag).AtWar || gs.pledged(flag) || gs.portScore(gs.dockTown) < 20 {
+	if !gs.canIssueLetter(gs.dockTown) {
 		return
 	}
 

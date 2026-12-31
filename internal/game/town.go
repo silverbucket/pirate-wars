@@ -126,6 +126,13 @@ func (gs *GameState) portOffice() townStop {
 				s.detail = "We’ll have to catch up if we want her protection."
 			}
 		}
+	case gs.peaceLetterVisit():
+		s.title = "Our letter of marque"
+		s.story = "The " + flag + " and " + war.Rival + " have called a truce. Our letter no longer lets us take cargo from " + war.Rival + " ships."
+		s.detail = "We can keep it for the next war or hand it back."
+		if war.Declaration != 0 {
+			s.detail = "If we keep our letter, we can use it again on " + monthStart(war.Declaration).Full() + "."
+		}
 	case f.Truce:
 		s.title = "The guns are quiet"
 		s.story = "The " + flag + " and " + war.Rival + " have called a truce. The Port Office can tell us whose patrols will come to our aid."
