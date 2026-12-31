@@ -105,7 +105,10 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 				}
 			}
 		} else if p.Order == toPort && gs.alongside(p) {
-			line = "“I’ll wait for you with the cargo. I won’t sell anything.”"
+			line = "“I’m bound for " + gs.towns.GetByID(p.Port).GetName() + ". I’ll wait for you there.”"
+			if p.goods() > 0 {
+				line = "“I’ll wait for you with the cargo. I won’t sell anything.”"
+			}
 		} else if !gs.alongside(p) {
 			line = "“Meet me in port to bring me back aboard.”"
 		} else if l := gs.ships.offer.purchase; l.Units > 0 {

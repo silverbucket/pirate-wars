@@ -242,3 +242,24 @@ func TestPrizeSaleFreshLoad(t *testing.T) {
 		t.Fatal("expected 128g plus 13g for mail and news and 60g from the brig", gs.hold.Gold, gs.notice.text, p.Order)
 	}
 }
+
+// A purchase by the prize captain must never count as cargo aboard
+// the mail ship, even briefly. The letter goes to the buyer, not home.
+func TestPrizeSaleSignedBeforePurchase(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial(nextJobTrial); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "O", "J")
+	home, post := gs.dockTown.GetID(), gs.post
+	if !gs.job.accepted || gs.letterPayout(gs.job) != 12 {
+		t.Fatal("expected the signed Heron Bay letter")
+	}
+	press(gs, "Y", "J", "Q", "E")
+	p := gs.shownShip()
+	if gs.post != post || gs.letterPayout(gs.job) != 12 || p.Sale.ReturnTo != home ||
+		!gs.course.Active || gs.course.PortID != p.Port || gs.job.destination != p.Port {
+		t.Fatal("the brig's cargo or return changed the letter", gs.post, gs.job, p.Sale, gs.course.PortID)
+	}
+}

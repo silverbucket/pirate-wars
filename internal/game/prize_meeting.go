@@ -109,20 +109,24 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	return m
 }
 
-// Offer a shortcut only when we can sail without a provisioning bill
-// or a warning about running short. The full chart explains those cases.
-func (gs *GameState) readyLetter(m fleetMeeting) bool {
-	return m.noMail == "" && m.supplies.cost == 0 && m.passage.Wages <= gs.hold.Gold &&
+// The sloop can carry mail to the buyer even if the prize will come home.
+// Plan just that leg on a copy. Keep bills and shortages on the full chart.
+func (gs *GameState) buyerLetter(out prizeShip) (fleetMeeting, bool) {
+	out.Sale.ReturnTo = ""
+	m := gs.planMeeting(&out)
+	if m.reason == "" && gs.job.accepted && gs.job.destination == out.Port {
+		m.letter, m.noMail = gs.job, ""
+	}
+	return m, m.noMail == "" && m.supplies.cost == 0 && m.passage.Wages <= gs.hold.Gold &&
 		gs.rationsFor(m.passage.Meals) <= gs.rations()
 }
 
 func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
 	if p == nil || gs.armed != "" || gs.dockTown == nil || gs.boatAway() ||
-		p.Sale.Units == 0 || p.Sale.ReturnTo != "" || !gs.alongside(p) || gs.otherLoad(p).Units > 0 {
+		p.Sale.Units == 0 || !gs.alongside(p) || gs.otherLoad(p).Units > 0 {
 		return fleetMeeting{}, false
 	}
-	m := gs.planMeeting(p)
-	return m, gs.readyLetter(m)
+	return gs.buyerLetter(*p)
 }
 
 func (gs *GameState) sailToMeet(mail bool) {
@@ -146,17 +150,21 @@ func (gs *GameState) sailToMeet(mail bool) {
 	if gs.askBeforeLeavingKit(func() { gs.sailToMeet(mail) }) {
 		return
 	}
+	dest := p.meetAt()
 	if mail {
-		gs.job = m.letter
-		gs.takeLetter()
+		dest = m.letter.destination
+		if !gs.job.accepted {
+			gs.job = m.letter
+			gs.takeLetter()
+		}
 	}
 	gs.clearCourse()
-	gs.pinPort(gs.towns.GetByID(p.meetAt()))
+	gs.pinPort(gs.towns.GetByID(dest))
 	gs.closeShips()
 	if gs.dockTown != nil {
 		gs.closeDock()
 	}
-	gs.sailTo(p.meetAt())
+	gs.sailTo(dest)
 	if gs.course.Active && gs.paused {
 		gs.togglePause()
 	}

@@ -40,8 +40,8 @@ type saleQuote struct {
 	returnPlan      returnPassage
 }
 
-// Ask the dock merchant for the same direct load the flagship could buy.
-// It crosses the flagship's deck, so it must fit both holds in full.
+// The dock merchant suggests the same direct load the flagship could buy.
+// Check that the prize can carry the whole lot herself.
 func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 	var offer saleQuote
 	here := gs.dockTown
@@ -56,6 +56,10 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 		return offer, "Give her cargo from your hold or empty it before buying a new load."
 	case gs.coasting.First.Units > 0:
 		return offer, "Finish the freight run before buying another load."
+	case gs.hold.Gold == 0:
+		return offer, "We have no gold to buy cargo. Ask the postmaster for a letter."
+	case gs.spendableGold() == 0:
+		return offer, "All our gold is set aside for wages. We need trading money to buy cargo."
 	}
 	if reason := gs.followReason(p); reason != "" {
 		return offer, reason
@@ -92,8 +96,8 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 	offer.returnPlan = preview.planReturn(&out, offer.lot)
 	if gs.armed == "trade "+p.ID {
 		preview.hold.Gold -= l.Cost
-		if m := preview.planMeeting(&out); preview.readyLetter(m) {
-			offer.letterTerms = fmt.Sprintf("“Ask me to wait and bring the %dg letter to %s.”", m.fee, dest.GetName())
+		if m, ok := preview.buyerLetter(out); ok {
+			offer.letterTerms = fmt.Sprintf("“You can carry the %dg letter to %s while I handle the sale.”", m.fee, dest.GetName())
 			if laden := gs.letterPayAtLoad(m.letter, l.Units); laden < m.fee {
 				offer.letterTerms = fmt.Sprintf("“Let me carry the %s. Your letter to %s will pay %dg instead of %dg.”", l.Good, dest.GetName(), m.fee, laden)
 			}
@@ -121,6 +125,9 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	var offer saleQuote
 	if p.Order == berthed && p.goods() == 0 && gs.alongside(p) {
 		return gs.freshLoad(p)
+	}
+	if p.Order == withYou && p.goods() == 0 && gs.dockTown != nil && gs.hold.Cargo.Total() == 0 {
+		return offer, "Press P to berth her here, then J to ask about a fresh load."
 	}
 	// A delivery can still become a sale while the ships are alongside.
 	if reason := gs.prizeDispatchReason(p); reason != "" {
@@ -289,8 +296,10 @@ func (gs *GameState) orderSale(returning bool) {
 	if l := offer.purchase; l.Units > 0 {
 		// Both holds, the exact price and the outbound route were rechecked
 		// above. Only the prize gets sailing orders. Leave our chart alone.
-		gs.buyLot(l.Good, l.Units)
-		gs.giveGoods(p)
+		hold := p.cargoView().hold
+		gs.confirmDelivery = 0
+		gs.loadPurchase(&hold, l.Good, l.Units)
+		p.Cargo = hold.Manifest()
 		preview := *gs
 		preview.markedLead = l.mark()
 		*p = preview.dispatchPlan(p)

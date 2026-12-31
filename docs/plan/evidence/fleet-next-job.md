@@ -1,15 +1,53 @@
 # A second cargo for Unicorn
 
-**31 December 2026 · First playable round.** [Gladwin came home](prize-return.md) on 10 May with an empty brig. The yard will buy her for 78g. Gladwin knows a merchant who will sell him eleven barrels of rum for 32g. If you give him the cargo, you can race ahead with the post.
+**31 December 2026 · Round 2.** [Gladwin came home](prize-return.md) on 10 May with an empty brig. The yard will buy her for 78g. Gladwin knows a merchant who will sell him eleven barrels of rum for 32g. If you give him the cargo, you can race ahead with the post.
 
 [Start at Red Bluff](fleet-next-job.sav) with `make play-fleet-next-job`. This save comes from the direct Windward crossing with an order to return after selling the indigo. No one has moved a hand, changed the prices or topped up the purse since the reunion.
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | --- |
-| Astra | Pending |
-| Opus | Pending |
+| Reviewer | Round 1 | Round 2 |
+| --- | --- | --- |
+| Astra | 8/10 | Pending |
+| Opus | 8/10 | Pending |
+
+At `5c14e442`, both reviewers chose to keep Unicorn, send Gladwin to sell and wait, and carry the letter themselves. Both would reconsider if they needed the cash on 22 May. Both would keep the journey test.
+
+Astra traced a lost 9g when signing for mail first, spotted a captain promising to wait with cargo on the empty return and asked for a clearer explanation when wages tied up the purse. Opus found no lead to a job when sailing together, a missing mail comparison after signing and a longer path to sail after ordering Gladwin home. Opus also flagged mismatched cargo units and asked what the sloop might do while waiting at Heron Bay.
+
+## Round 2 · Take the letter first
+
+Run `make play-fleet-next-job`. Press **Enter**, **O**, **J** to sign for Heron Bay. Press **Y**, **J** to hear Gladwin’s offer. He should explain why letting him take the rum keeps your letter at 12g. Choose **J** to have him wait or **Q** to send him home after selling. Press **E** in either case. The sloop sails for Heron Bay with the letter already signed. Dock on arrival and check **G** after the sale on 3 June.
+
+### Before the fix
+
+The purchase briefly put all eleven barrels aboard the sloop. The postmaster remembered its heaviest load, even after the transfer. The letter paid just 3g, leaving 192g on 3 June. There was no shortcut to sail.
+
+![The offer lost its mail comparison after signing](fleet-next-job/issues-signed.webp)
+![The sloop was empty but had no letter button](fleet-next-job/issues-dispatch.webp)
+![Signing first cost 9g, leaving 192g after the sale](fleet-next-job/issues-receipt.webp)
+
+### After the fix
+
+The same merchant now loads Unicorn directly. The sloop’s cargo record stays intact. I tried all four combinations of signing before or after buying and choosing wait or return. Each paid 12g plus 1g for news on 22 May, then 60g from Gladwin on 3 June. Signing a Windward letter instead kept its 8g fee and offered no shortcut to the wrong port. I also staged an earlier load of four units. The already reduced 8g fee stayed at 8g.
+
+![Gladwin explains why eleven barrels would cut the signed letter to 3g](fleet-next-job/round2-signed.webp)
+![The existing letter is ready to sail while Gladwin waits at the buyer](fleet-next-job/round2-dispatch.webp)
+![Ordering a return still lets the sloop carry the letter to Heron Bay](fleet-next-job/round2-return.webp)
+![The log now shows 12g for mail even though the letter was accepted before the purchase](fleet-next-job/round2-receipt.webp)
+![The empty brig names Red Bluff as her destination after selling](fleet-next-job/round2-back.webp)
+![An unrelated Windward letter stays on the sloop without an invitation to sail elsewhere](fleet-next-job/round2-other.webp)
+
+### Finding work and paying the crew
+
+Restart, then press **Enter**, **Y**, **W**. The ships are sailing together. Look for **Stay here** at the bottom left. Try **J** before berthing, then **P**, **J**. Gladwin can now price the load. I staged a second check with only 6g in the purse, all set aside for wages. The order explains why that money is unavailable.
+
+![Previously the blocked order only mentioned the chart destination](fleet-next-job/issues-company.webp)
+![The yard now points to Stay here before the player tries Trade](fleet-next-job/round2-alongside.webp)
+![The blocked order explains how to berth and ask for work](fleet-next-job/round2-company.webp)
+![Previously the merchant blamed a lack of work](fleet-next-job/issues-reserve.webp)
+![The crew’s reserved pay explains the empty trading budget](fleet-next-job/round2-reserve.webp)
+![Dispatching before signing also gives the sloop a letter button and a consistent barrel count](fleet-next-job/round2-wait.webp)
 
 ## Before · The shipwright had the floor
 
@@ -39,7 +77,7 @@ Run `make play-fleet-next-job` once for each route. The game opens paused just o
 
 ### Send her home instead
 
-Repeat **Enter**, **Y**, **J** and choose **Q**. The shipwright’s offer stays ashore. The rum goes to Heron Bay, then Gladwin sets course for Red Bluff if the sale succeeds. A failed sale leaves him waiting at the buyer with the cargo. The sloop has independent orders. For the same mail run, press **Enter** to return to the dock, **O** to choose Heron Bay, **J** to sign, then **Escape**, **M**, **N** to sail. Unpause if needed. After delivering the letter, wait offshore again.
+Repeat **Enter**, **Y**, **J** and choose **Q**. The rum goes to Heron Bay, then Gladwin sets course for Red Bluff if the sale succeeds. A failed sale leaves him waiting at the buyer with the cargo. In round 1 the same mail run took **Enter**, **O**, **J**, **Escape**, **M**, **N**. In round 2, press **E**. After delivering the letter, wait offshore again.
 
 ![The paid cargo and the order to come home](fleet-next-job/round1-home.webp)
 ![The sloop at Heron Bay as the empty brig heads for Red Bluff](fleet-next-job/round1-back.webp)
@@ -76,8 +114,8 @@ Before pressing **J** a second time, what did you expect to spend, earn and risk
 
 ### Scope and handoff
 
-**Verification.** I ran `make`, `make test` and the focused prize, meeting and button tests. The separate browser restart test was skipped. I played the trial through the game’s keyboard and pointer handlers, captured the rendered game and replayed both sailing orders through a save and reload. I checked the return button twice in succession, a changed budget before confirmation, no mark, no funds and walking away. The budget checks used staged changes. The receipts above come from the unmodified career. The permanent test is `TestPrizeSaleFreshLoad`. I did not test physical touch controls.
+**Verification.** I ran `make`, `make test` and the focused prize, meeting and button tests. The separate browser restart test was skipped. I played the trial through the game’s keyboard and pointer handlers, captured the rendered game and replayed both sailing orders through a save and reload. I checked the return button twice in succession, a changed budget before confirmation, no mark, no funds and walking away. The budget checks used staged changes. The receipts above come from the unmodified career. The permanent tests are `TestPrizeSaleFreshLoad` and `TestPrizeSaleSignedBeforePurchase`. I did not test physical touch controls.
 
-The merchant offers the existing direct freight suggestion when both holds are empty, a captain and hands are aboard the berthed ship and the whole load fits both decks. A different route might be better for that hull. The shortcut uses the usual market price, cargo transfer, sale, meeting and payroll. The sloop keeps its chart mark until you choose to sail. There are no new save fields, automatic purchases or repeat orders. The mail shortcut appears only for a matching letter on an eligible outward passage without another transfer, a provisioning bill or a shortage.
+The merchant offers the existing direct freight suggestion when both holds are empty, a captain and hands are aboard the berthed ship and the whole load fits both decks. A different route might be better for that hull. The shortcut uses the usual market purchase, sale, meeting and payroll. The sloop keeps its chart mark until you choose to sail. There are no new save fields, automatic purchases or repeat orders. The mail shortcut appears only for a matching letter on an eligible outward passage without another transfer, a provisioning bill or a shortage.
 
 Crew and Hold still need to agree how food travels separately before a distant brig can run out on her own. Blockade owns encounters away from the flagship. The next independent test is to repeat this progression from a starting sloop through multiple captures and paydays, including a market where selling the brig wins.

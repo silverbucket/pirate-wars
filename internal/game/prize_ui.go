@@ -341,14 +341,18 @@ func (gs *GameState) shipsButtons() []button {
 			gs.ships.offer.outOfReach = !gs.alongside(&plan)
 		}
 	}
-	transfer := func(verb string, count int, key string) string {
+	transfer := func(verb string, load bulkLoad, key string) string {
+		count := load.count()
 		if !gs.alongside(p) || count <= 0 {
 			return verb + " goods (" + key + ")"
 		}
-		if count == 1 {
-			return verb + " 1 crate (" + key + ")"
+		unit := "item"
+		for g, n := range load.goods {
+			if n == count {
+				unit = tradeUnit(economy.Good(g))
+			}
 		}
-		return fmt.Sprintf("%s %d crates (%s)", verb, count, key)
+		return verb + " " + counted(count, unit) + " (" + key + ")"
 	}
 	done := "Cast off (Enter)"
 	if inPort || !gs.alongside(p) {
@@ -387,8 +391,8 @@ func (gs *GameState) shipsButtons() []button {
 		"Repair":         {small(2), mend, gs.mendReason(p), btnDefault},
 		"All ships":      {image.Rect(640, 12, 810, 50), "All ships", "", btnInfo},
 		"Crew & cargo":   {image.Rect(827, 12, 1035, 50), "Crew & cargo", gs.alongsideReason(p), btnInfo},
-		"Take goods":     {small(3), transfer("Take", take.count(), "G"), gs.takeGoodsReason(p), btnDefault},
-		"Give goods":     {small(4), transfer("Give", give.count(), "H"), gs.giveGoodsReason(p), btnDefault},
+		"Take goods":     {small(3), transfer("Take", take, "G"), gs.takeGoodsReason(p), btnDefault},
+		"Give goods":     {small(4), transfer("Give", give, "H"), gs.giveGoodsReason(p), btnDefault},
 		"Take command":   {image.Rect(960, 423, 1256, 463), command, gs.commandReason(p), commandStyle},
 		"Part":           {small(5), part, gs.leavePrizeReason(p), partStyle},
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
@@ -419,7 +423,10 @@ func (gs *GameState) shipsButtons() []button {
 	if other := gs.otherLoad(p); other.Units > 0 {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
 	} else if m, ok := gs.quayLetter(p); ok {
-		gs.ships.offer.letterTerms = "“Press E to take the letter. I’ll meet you at the quay.”"
+		gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll wait at the quay.”"
+		if p.Sale.ReturnTo != "" {
+			gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll head home after the sale.”"
+		}
 		label := fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, gs.towns.GetByID(p.Port).GetName())
 		faces["Take letter and sail"] = face{image.Rect(436, 202, 844, 233), label, "", btnPrimary}
 	}
@@ -674,7 +681,7 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 			if dest := gs.markedPort(); dest != nil && p.Port != dest.GetID() && gs.prizeDispatchReason(p) == "" {
 				note = " Sending her to " + dest.GetName() + " with T cancels this sale."
 			}
-			gs.drawFleetOffer(water, p.Name+" is under way", gs.saleOrderText(p)+note)
+			gs.drawFleetOffer(water, p.Name+" has orders", gs.saleOrderText(p)+note)
 			cargoIcon(p.Sale.Good).draw(water, 799, 77, 34)
 		} else if atYard {
 			gs.drawFleetOffer(water, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), gs.shipwrightOffer(p))
@@ -798,12 +805,19 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 			offer += fmt.Sprintf(" You repay %dg of debt.", cut)
 		}
 		offer += fmt.Sprintf(" You keep %dg.", net)
+		if p.goods() == 0 && gs.dockTown != nil && gs.hold.Cargo.Total() == 0 && v.said == "" {
+			offer += " Choose Stay here to berth her and ask about work."
+		}
 		drawTextCentered(dst, offer, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if p.Order == toPort {
 		repaired := *p
 		repaired.Bill, repaired.Vessel.H = p.yardCost(), 100
 		net, _ := gs.debt.split(repaired.salePrice())
-		drawTextCentered(dst, fmt.Sprintf("After repairs and debt, selling %s would bring you %dg. Her cargo stays aboard until you meet her.", p.Name, net), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+		hint := fmt.Sprintf("After repairs and debt, selling %s would bring you %dg.", p.Name, net)
+		if p.goods() > 0 {
+			hint += " Her cargo stays aboard until you meet her."
+		}
+		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if near {
 		hint := "Mark a port on the chart to send her there with her cargo."
 		if port := gs.markedPort(); port != nil && !canBerth(gs.flagship.Hull, port) {
