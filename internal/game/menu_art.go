@@ -14,6 +14,7 @@ import (
 	"pirate-wars/assets"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/town"
 	"pirate-wars/internal/world"
 )
 
@@ -123,6 +124,30 @@ func (gs *GameState) scenicPage() bool {
 	return ViewType == world.ViewTypeVoyage && !gs.watchOpen || ViewType == world.ViewTypeDock && gs.dockPage == dockPageMenu && gs.dockTown != nil
 }
 
+// Use the same waterfront when the collector describes a distant port.
+func (gs *GameState) harbourTile(port *town.Town) int {
+	harbor := 0
+	for i, t := range gs.towns.GetTowns() {
+		if t.GetID() == port.GetID() {
+			harbor = int((gs.seed + uint64(i)) % 8)
+			break
+		}
+	}
+	// Choose the waterfront before its interiors. Only pirate ports
+	// fly the skull on the quay or in the smugglers’ cave.
+	flag := port.GetFlag()
+	if flag == "Pirate" {
+		harbor = [...]int{6, 1, 4, 7}[harbor%4]
+	} else if harbor == 1 || harbor == 4 || harbor == 6 || harbor == 7 {
+		harbor = map[string]int{"Dutch": 8, "Spanish": 9, "French": 10, "English": 11}[flag]
+	}
+	return harbor
+}
+
+func harbourScene(harbor int) (string, int) {
+	return [...]string{"harbor", "island", "ports"}[harbor/4], harbor % 4
+}
+
 // A port keeps the same scenery and matching shops on every visit.
 func (gs *GameState) backdrop() (string, int) {
 	switch ViewType {
@@ -130,21 +155,8 @@ func (gs *GameState) backdrop() (string, int) {
 		if gs.towns == nil || gs.dockTown == nil {
 			break
 		}
-		harbor := 0
-		for i, t := range gs.towns.GetTowns() {
-			if t.GetID() == gs.dockTown.GetID() {
-				harbor = int((gs.seed + uint64(i)) % 8)
-				break
-			}
-		}
-		// Choose the waterfront before its interiors. Only pirate ports
-		// fly the skull on the quay or in the smugglers’ cave.
+		harbor := gs.harbourTile(gs.dockTown)
 		flag := gs.dockTown.GetFlag()
-		if flag == "Pirate" {
-			harbor = [...]int{6, 1, 4, 7}[harbor%4]
-		} else if harbor == 1 || harbor == 4 || harbor == 6 || harbor == 7 {
-			harbor = map[string]int{"Dutch": 8, "Spanish": 9, "French": 10, "English": 11}[flag]
-		}
 		// The shop paintings show a sunny fort, waterfalls, sunset or a rocky coast.
 		theme := [...]int{0, 1, 2, 3, 2, 1, 3, 1, 0, 2, 0, 3}[harbor]
 		switch gs.dockPage {
@@ -163,7 +175,7 @@ func (gs *GameState) backdrop() (string, int) {
 		case dockPageStores:
 			return "stores", theme
 		}
-		return [...]string{"harbor", "island", "ports"}[harbor/4], harbor % 4
+		return harbourScene(harbor)
 	case world.ViewTypeHail:
 		return "ship", 3
 	case world.ViewTypeMutiny:

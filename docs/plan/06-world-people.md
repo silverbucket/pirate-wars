@@ -88,7 +88,7 @@ Keep flag order. On chart creation give each flag at least two accessible ports.
 | Flag and pattern | Interest | Service at ally standing |
 | --- | --- | --- |
 | Pirate · saltire | A market for captured goods | Receive the last reported hunter position and heading at every league berth |
-| French · diamond | Provisioning relief ports | See the current shortage and incoming loads at one French destination |
+| French · diamond | Provisioning relief ports | [Playable at Port Indigo](evidence/french-relief.md). Check the last stock report and known shipments, buy the missing cloth and decide whether to give it to the sailmakers. |
 | English · cross | Intercepting rival freight | [Playable at Needle Rock](evidence/career-diplomacy.md#the-sailing-orders-at-needle-rock). The collector shares the departure and destination of a bounty ship. Wait at the posting with sails furled and the lookout pauses play on sighting it. |
 | Dutch · bars | Keeping passages open | Request an existing patrol's next circuit past a named home port |
 | Spanish · disc | Bringing prizes before a court | [Playable at Old Lantern](evidence/career-diplomacy.md#the-warrant-from-rose-cay). Any Spanish port that knows you as an ally pays an earned Spanish bounty. Filing proof on arrival counts. |

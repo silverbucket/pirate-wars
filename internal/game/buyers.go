@@ -61,6 +61,8 @@ func (gs *GameState) postBuyers() {
 				load := &r.incoming[s.TraderGood()]
 				if load.amount == 0 {
 					load.name = s.GetName()
+				} else {
+					load.name = "" // A combined report has no single captain.
 				}
 				load.amount += s.TraderAmount()
 			}
