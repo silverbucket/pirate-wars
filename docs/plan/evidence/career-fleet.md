@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**31 December 2026 · [A second cargo for Unicorn](fleet-next-job.md) is playable.** Run `make play-fleet-next-job` and press **Enter**, **Y**, **J**. Spend 32g to send Gladwin with the rum and have him wait (**J**) or return (**Q**). After either order, press **E** to carry the letter. Splitting the work left 195g and both ships at Heron Bay after payday. Doing both jobs yourself left 192g with Unicorn still at Red Bluff.
+
 **31 December 2026 · [Bring Unicorn back to Red Bluff](prize-return.md) is playable.** Run `make play-fleet-payday`. Press **Y**, **J**, then **Q** to sell and return once or **J** to sell and wait. After Windward the fleet reunited at home nearly nine days sooner for 9g less. Both options use the common galley and payroll. Old orders without `Sale.ReturnTo` still wait at the buyer.
 
 **31 December 2026 · [Meet Unicorn at Needle Rock](fleet-rendezvous.md) is playable.** Run `make play-fleet-rendezvous`. Press **Enter**, **Y**, then **E** to sail with the 8g letter or **U** to go without it. Both paid direct routes finished with 169g. The third letter via Heron Bay gave the fleet a 2g advantage. Gladwin waits until you meet.

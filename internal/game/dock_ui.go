@@ -189,8 +189,14 @@ func (gs *GameState) buyLot(good economy.Good, qty int) {
 		}
 		return
 	}
+	gs.loadPurchase(&gs.hold.Cargo, good, n)
+}
+
+// Load a quoted purchase straight onto the receiving ship. The log tracks
+// the flagship's heaviest load since signing for the mail.
+func (gs *GameState) loadPurchase(hold *economy.CargoHold, good economy.Good, n int) {
 	before := gs.hold.Gold
-	if bought := economy.BuyFromTown(market, &gs.hold.Cargo, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
+	if bought := economy.BuyFromTown(gs.dockTown.Market(), hold, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
 		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
 		gs.lineSale(good, -bought)
 		gs.tradeReceipt = fmt.Sprintf("You bought %s for %d gold.", storesOf(good, bought), before-gs.hold.Gold)
