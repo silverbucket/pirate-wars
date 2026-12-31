@@ -166,7 +166,16 @@ func lineShots(dir string) []shotSpec {
 	}
 	career := func(name, moment string) func(*GameState) {
 		return func(gs *GameState) {
-			crossing(name, 0, false)(gs)
+			if moment == "letter" || moment == "void" {
+				shot(name, 0, nil)(gs)
+				gs.issueLetter(gs.navy.flag)
+				if moment == "letter" {
+					return
+				}
+				press(gs, "C")
+			} else {
+				crossing(name, 0, false)(gs)
+			}
 			if moment == "start" {
 				return
 			}
@@ -198,6 +207,10 @@ func lineShots(dir string) []shotSpec {
 				press(gs, "Enter")
 				if moment == "orders" {
 					press(gs, "Enter")
+				} else if moment == "void" {
+					press(gs, "Enter")
+					gs.closeShips()
+					press(gs, "G")
 				}
 			case "convoy":
 				sailEscort(gs, 60)
@@ -208,16 +221,21 @@ func lineShots(dir string) []shotSpec {
 					return
 				}
 				press(gs, "Enter")
-				if moment == "log" {
+				if moment == "log" || moment == "recovery" {
 					press(gs, "Enter")
 					gs.closeShips()
 					gs.spendRest()
-					press(gs, "G")
+					if moment == "log" {
+						press(gs, "G")
+					}
 				}
 			}
 		}
 	}
 	return []shotSpec{
+		{name: "wp-8-career-letter", setup: career("flank", "letter")},
+		{name: "wp-8-career-void", setup: career("flank", "void")},
+		{name: "wp-8-career-recovery", setup: career("convoy", "recovery")},
 		{name: "wp-8-career-start", setup: career("convoy", "start")},
 		{name: "wp-8-career-guns", setup: career("north", "guns")},
 		{name: "wp-8-career-quay", setup: career("north", "quay")},

@@ -285,8 +285,14 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		gs.covered = escortLeg{}
 		r := gs.npcs.GetByID(call.Ship)
 		if r != nil && r.Shipment() == l.Leg+1 && call.Port == l.Port && call.Unloaded > 0 && call.Good == l.Good && l.Month == gs.month() {
-			gs.record(logEntry{PortID: l.Port, Event: logEvent(fmt.Sprintf("%s landed %s after you broke the blockade.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded)))})
-			gs.signStatement(call, r.GetName(), lineFlag(l.Month))
+			msg := fmt.Sprintf("%s landed %s at %s.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded), gs.towns.GetByID(l.Port).GetName())
+			gs.record(logEntry{PortID: l.Port, Event: logEvent(msg)})
+			if gs.signStatement(call, r.GetName(), lineFlag(l.Month)) {
+				msg += " Send the statement from the Port Office."
+			}
+			if gs.months.remaining == 0 {
+				gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
+			}
 			return
 		}
 	}

@@ -164,6 +164,7 @@ func (gs *GameState) settleCrossing(v rules.ChannelView) {
 		gs.duel.escort.unloaded = call.Unloaded
 		if gs.duel.voyage {
 			gs.recordPortCall(call)
+			gs.exchangeMail([]npc.PortCall{call})
 		} else {
 			gs.landImports(call.Port, call.Unloaded)
 		}

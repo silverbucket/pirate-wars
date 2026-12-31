@@ -159,6 +159,13 @@ func (gs *GameState) partEscort(foe *npc.Npc, you, them rules.After) (loot econo
 	c, _ := gs.duel.fight.Channel()
 	n.Line.CoveredRunner = n.Line.CoveredRunner || e.engaged
 	gs.settleCrossing(c)
+	if c.Resolved() {
+		gs.checkBounty(true)
+		gs.expireReceipts()
+	}
+	if n.Line.Seized > 0 {
+		gs.record(logEntry{Event: logEvent("The " + e.flag + " brig took " + counted(n.Line.Seized, "crate") + " from " + e.merchant + ".")})
+	}
 	gs.partShips(foe, you, them)
 	gs.player.SetSail(sailing.SailFurled)
 	n.Line.Inbound, n.Line.DrewOff = false, false
@@ -171,9 +178,6 @@ func (gs *GameState) partEscort(foe *npc.Npc, you, them rules.After) (loot econo
 		n.SetHeading(foe.GetFacing())
 		n.SetLastSpeed(0)
 		n.Combat.Vessel, n.Combat.Hands = foe.Condition(), max(1, them.Ready)
-		if n.Line.Seized > 0 {
-			gs.record(logEntry{Event: logEvent("The " + e.flag + " brig took " + counted(n.Line.Seized, "crate") + " from " + e.merchant + ".")})
-		}
 		return
 	}
 	if !c.Resolved() && n.Line.Deadline == 0 && you.Outcome == rules.Afloat {

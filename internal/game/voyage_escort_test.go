@@ -51,33 +51,22 @@ func TestVoyageEscortApproach(t *testing.T) {
 }
 
 func TestVoyageEscortInterception(t *testing.T) {
-	for _, fight := range []bool{true, false} {
-		gs := atFlank(t)
-		p, g := gs.linePort(), gs.navy.Line.Good
-		before := p.Market().Stock(g)
-		press(gs, "C", "Space", "F")
-		d := gs.duel
-		sailEscort(gs, 162)
-		c, _ := d.fight.Channel()
-		if !c.Waiting || !d.now.Aim(rules.Starboard).Ready() {
-			t.Fatal("no broadside during inspection")
-		}
-		if fight {
-			press(gs, "Space")
-			sailEscort(gs, 200)
-			press(gs, "D", "D")
-		}
-		sailEscort(gs, 800)
-		if !d.fight.Done() {
-			t.Fatal("passage did not end", d.now.Step)
-		}
-		if fight {
-			if !d.escort.engaged || d.escort.unloaded != 13 || p.Market().Stock(g) != before+13 {
-				t.Fatal("the merchant failed to unload", d.escortReport())
-			}
-		} else if gs.navy.Line.Seized != 13 || p.Market().Stock(g) != before {
-			t.Fatal("unopposed brig missed the merchant", d.escortReport())
-		}
+	gs := atFlank(t)
+	p, g := gs.linePort(), gs.navy.Line.Good
+	before := p.Market().Stock(g)
+	press(gs, "C", "Space", "F")
+	d := gs.duel
+	sailEscort(gs, 162)
+	c, _ := d.fight.Channel()
+	if !c.Waiting || !d.now.Aim(rules.Starboard).Ready() {
+		t.Fatal("no broadside during inspection")
+	}
+	press(gs, "Space")
+	sailEscort(gs, 200)
+	press(gs, "D", "D")
+	sailEscort(gs, 800)
+	if !d.fight.Done() || !d.escort.engaged || d.escort.unloaded != 13 || p.Market().Stock(g) != before+13 {
+		t.Fatal("the merchant failed to unload", d.escortReport())
 	}
 }
 
@@ -132,11 +121,27 @@ func TestVoyageEscortSettlement(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			if outcome == "delivery" || outcome == "seizure" {
+				// Start with a valid posting on this leg. The result save
+				// must load before recovery advances the voyage clock.
+				s, l := g.snapshot(), g.navy.Line
+				for i := range s.Traders {
+					if s.Traders[i].Ship.ID == l.Runner {
+						s.Traders[i].Flag = g.navy.flag
+					}
+				}
+				s.Bounty = bounty{Ship: l.Runner, Port: l.Port, Shipment: l.Leg, Captain: g.lineRunner().GetName()}
+				next, err := s.restore(g.logger)
+				if err != nil || next.bounty != s.Bounty {
+					t.Fatal("invalid starting bounty", err)
+				}
+				g.replaceVoyage(next)
+			}
 			g.lineTrial = ""
 			start, ammo := g.clock.CurrentTick(), g.roundsAboard()
 			p, runner := g.linePort(), g.lineRunner()
 			good := g.navy.Line.Good
-			base := g.imports[p.GetID()]
+			base, stock := g.imports[p.GetID()], p.Market().Stock(good)
 			press(g, "C", "Space")
 			d := g.duel
 			id := g.pursuit.ID
@@ -176,6 +181,9 @@ func TestVoyageEscortSettlement(t *testing.T) {
 			if err != nil {
 				t.Fatal("cannot reload result", err)
 			}
+			if again.bounty != (bounty{}) {
+				t.Fatal("posting survived settlement", again.bounty)
+			}
 			if outcome == "delivery" {
 				f := again.diplomacy.Passage
 				if !f.canTestify() || f.Witness.Master != runner.GetName() || f.Witness.Crates != 13 || f.Witness.Port != p.GetID() || again.imports[p.GetID()] != base+13 || !d.escort.statement {
@@ -198,7 +206,7 @@ func TestVoyageEscortSettlement(t *testing.T) {
 			if again.navy.Combat.ID != id || again.navy.Combat.Vessel.OpenRounds != ship.RoundsPerCrate-r.Ships[rules.B].RoundsUsed || again.navy.Combat.Vessel.S != int(math.Ceil(r.Ships[rules.B].S)) {
 				t.Fatal("brig changed", again.navy.Combat, r.Ships[rules.B])
 			}
-			if outcome == "seizure" && (again.navy.Line.Seized != 13 || again.npcs.GetByID(runner.GetID()).TraderAmount() != 0) {
+			if outcome == "seizure" && (p.Market().Stock(good) != stock || again.navy.Line.Seized != 13 || again.npcs.GetByID(runner.GetID()).TraderAmount() != 0) {
 				t.Fatal("lost shipment")
 			}
 			g.settleBattle(r)
@@ -267,5 +275,12 @@ func TestVoyageEscortCounterCapture(t *testing.T) {
 	g.spendRest()
 	if f := g.diplomacy.Passage; !f.canTestify() || f.Witness.Crates != 13 || g.covered.Runner != "" {
 		t.Fatal("missing statement on arrival", g.covered, f.Witness)
+	}
+	if !g.linePanelVisible() || !strings.Contains(g.lineBrief().body, "Port Office") {
+		t.Fatal("missing delivery report after repairs", g.activeNotice())
+	}
+	press(g, "Space")
+	if g.paused || g.linePanelVisible() {
+		t.Fatal("cannot sail on after delivery")
 	}
 }

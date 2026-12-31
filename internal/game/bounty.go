@@ -118,7 +118,8 @@ func (gs *GameState) checkBounty(wasVisible bool) {
 		gs.bounty = bounty{}
 		return
 	}
-	if n.Response() == npc.Robbed || n.Response() == npc.Claimed || n.Response() == npc.SafePassage {
+	if n.Response() == npc.Robbed || n.Response() == npc.Claimed || n.Response() == npc.SafePassage ||
+		n.Shipment() == gs.bounty.Shipment && n.TraderAmount() < 2 {
 		gs.record(logEntry{Event: logEvent("Bounty expired · " + n.GetName() + " · Shipment no longer eligible")})
 		gs.bounty = bounty{}
 		return

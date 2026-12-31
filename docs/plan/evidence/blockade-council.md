@@ -1198,8 +1198,30 @@ The captured brig became the **Unicorn**. Her 498 rounds comprise 13 sealed crat
 | The Dutch close on our sloop | Their captain falls on our deck |
 | --- | --- |
 | ![The lookout describes how to hold the brig’s attention](blockade/settlement-1/start.webp) | ![Defenders choose between taking the brig and casting off](blockade/settlement-1/choice.webp) |
-| ![The brig has fallen, but Cordelia still has the cargo](blockade/settlement-1/clear.webp) | ![The log records the capture on 19 April, then the unloading and statement on 21 April](blockade/settlement-1/later.webp) |
+| ![The brig has fallen, but Cordelia still has the cargo](blockade/settlement-1/clear.webp) | ![The log opened on 21 April records the capture, unloading and statement on 19 April](blockade/settlement-1/later.webp) |
 
 At capture the statement was absent. A reload kept the protected shipment. The merchant completed her voyage while the crew patched up the ship. Her statement appeared when the port recorded that shipment. The protection applies only to that merchant, destination, cargo and leg during the blockade month.
 
 **Checks.** All 73 focused tests passed. `make` passed and `make test` recorded 1,097 passes and 15 skips. The desktop capture harness produced the 12 frames above. Tests also replayed surrender, duplicate settlement, both days of recovery and loading older saves without the optional brig and shipment fields. All three approaches use Port Indigo. These checks do not establish balance for every port or flagship.
+
+**Votes.** Astra and Opus each scored this round 8/10. Astra found that an open bounty on the merchant could prevent an immediate reload. Opus took a Dutch brig under a Dutch letter of marque and kept the letter. Both agreed that the statement appeared only after the merchant unloaded.
+
+### Settlement round 2
+
+**Before you fire.** I gave the captain a Dutch letter of marque in the southern replay. The orders card now warns that engaging the Dutch voids it. I chose **C**, let the brig seize the shipment, boarded and took her. The log records the loss of the letter, Cordelia’s loss of 13 crates and our capture of the brig.
+
+| The cost of engaging | The captain’s log after taking the prize |
+| --- | --- |
+| ![The order warns that attacking the brig voids the Dutch letter of marque](blockade/settlement-2/letter.webp) | ![Read from the bottom up to see the letter voided, the seizure and the capture](blockade/settlement-2/void.webp) |
+
+I replayed the capture with a letter and a sealed apology, then reloaded. The Dutch papers were both gone. In a second run the Spanish papers survived the same attack. Dutch standing and infamy stayed at zero in both runs. A captain helping the merchant can still lose the authority of the navy they attack.
+
+**When the merchant arrives later.** In the eastern approach the brig was already ours when Cordelia delivered. On 19 April she landed 13 crates at Port Indigo and signed a statement. After two days of repairs, the captain saw the report on 21 April. The first pass left that news in a thin banner. The final version uses the same delivery card as a crossing watched from the helm. Read it at your own pace, then press **Space** to sail on.
+
+| First pass during this round | After the same recovery |
+| --- | --- |
+| ![The top banner squeezes the delivery and next order into one line](blockade/settlement-2/banner.webp) | ![Delivery succeeded stays beside the ships, with the cargo, port and next order](blockade/settlement-2/recovery.webp) |
+
+**Save check.** I put a valid open bounty on the runner’s shipment. Before the fix, both unloading and seizure produced a “damaged voyage” error on immediate reload. The [settlement replay](../../../internal/game/voyage_escort_test.go) now loads both results before any time passes. The old posting expires when the leg ends or fewer than two crates remain. A bounty already won stays payable. The seizure replay also checks that the port’s stock stays unchanged.
+
+**Checks.** All 78 focused tests passed. The desktop replay captured 15 frames, including the order, log and delayed delivery. The recovery test resumed the voyage with **Space** after a reload. `make` passed and `make test` recorded 1,097 passes and 15 skips.

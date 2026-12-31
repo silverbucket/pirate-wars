@@ -113,16 +113,18 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 		gs.trip = expedition{}
 		gs.record(logEntry{Event: "Shore party recalled"})
 	}
-	if d.escort != nil {
-		gs.record(logEntry{Event: logEvent("Engaged the " + d.foe.ship + " to protect " + d.escort.merchant + ".")})
-	} else if foe.GetType() == "Pirate" {
-		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
-	} else if foe.GetType() == "Patrol" {
+	if foe.GetType() == "Patrol" {
 		if foe.GetFlag() == gs.commission {
 			gs.spendCommission()
 			gs.record(logEntry{Event: "Letter void · Attacked the issuer"})
 		}
 		gs.cancelPetition(foe.GetFlag())
+	}
+	if d.escort != nil {
+		gs.record(logEntry{Event: logEvent("Engaged the " + d.foe.ship + " to protect " + d.escort.merchant + ".")})
+	} else if foe.GetType() == "Pirate" {
+		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
+	} else if foe.GetType() == "Patrol" {
 		gs.record(logEntry{Event: logEvent(fmt.Sprintf("Fought %s instead of surrendering · +%d infamy", foe.GetName(), resistInfamy))})
 	} else if foe.Response() == npc.ShipRefused {
 		foe.Engage()

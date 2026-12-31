@@ -10,6 +10,8 @@ For the northern route try `make play-runner` and **C**. For a more distant star
 
 After combat, **Enter** returns to the helm, opens prize orders or shows the fate of the crew. A surviving brig keeps her remaining crew, damage and ammunition. The fight costs two days. A save taken during the fight restarts that encounter, including the original cargo. A save after the fight keeps the result. The trial commands use disposable copies.
 
+If you have a letter of marque or an apology for the brig’s flag, the order warns you before you attack. Engaging voids those papers. A delivery during repairs pauses the voyage and reports what reached the port. When you have a statement, you can send it from the Port Office. The [second settlement replay](blockade-council.md#settlement-round-2) shows both decisions.
+
 ## Fight for Cordelia’s passage
 
 Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tactical-playtest). The original three-crate [southern save](wp-8-flank.sav) supplies the captain, ship, ammunition, trader, cargo, patrol flag and port. The trial stages three approaches to Port Indigo with a Dutch brig and 24 hands. Its captain can cut off the merchant or defend against your attack. Cordelia chooses her own course. You can win without sinking the brig. The voyage map versions below remain available.
@@ -28,7 +30,7 @@ Run `make play-escort` for the [three-ship trial](blockade-council.md#first-tact
 
 **Replay evidence.** The sloop starts abreast of Cordelia. The wind now carries the captain towards the brig. The Dutch need eight uninterrupted seconds to seize the cargo. A sloop bearing down on them inside two ship lengths distracts them for six seconds after the threat passes. They defend themselves for twelve seconds after a broadside or a hit while in reach. The [keyboard and pointer replays](../../../internal/game/escort_test.go) cover no intervention, firing at the first opportunity, interrupting a seizure and closing under sail without firing. A shot clears the seizure immediately. Only unloading adds 13 crates to the market. [See the first tactical playtest](blockade-council.md#first-tactical-playtest).
 
-**Scope.** The [tactical encounter](../../../internal/battle/escort.go) runs only with the desktop escort trial. At the quay the [original merchant](../../../internal/game/escort.go) exchanges her actual shipment through the [normal port transaction](../../../internal/npc/npc.go). A seizure removes the load from her hold. Retry discards the trial’s changes. No damage, stock, standing, prizes or battle state passes into a regular career. Save data and the Coral Gate battery are unchanged.
+**Practice mode.** `make play-escort` stages the [tactical encounter](../../../internal/battle/escort.go) on a separate chart. At the quay the [original merchant](../../../internal/game/escort.go) exchanges her actual shipment through the [normal port transaction](../../../internal/npc/npc.go). A seizure removes the load from her hold. Retry discards the trial’s changes. No damage, stock, standing, prizes or battle state passes into a regular career. Save data and the Coral Gate battery are unchanged.
 
 ## Watch Cordelia choose a berth
 
