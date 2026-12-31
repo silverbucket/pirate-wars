@@ -99,8 +99,9 @@ play-campaign:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
-BRIG_PLAY_TARGETS = play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+BRIG_PLAY_TARGETS = play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
+play-fleet-season: hint = Press Y to meet the shipwright. Press R to pay 8g for repairs, then H to load the rum. Move hands with the arrow keys before sending Unicorn with T.
 play-brig-freight: hint = Press Enter to dock. Compare loads with R and press B to buy both and sail. Dock with Enter and sell with R. Press N to sail on.
 play-brig-challenge: hint = The game opens paused. Press H to hail Anne March. Choose Demand ship, then Battle to fight.
 play-brig-surrender: hint = Press Enter until the choices appear, then 4 to take the brig and C to command her.

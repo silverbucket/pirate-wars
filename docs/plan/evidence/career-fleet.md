@@ -1,6 +1,8 @@
 # A brig at the quay
 
-**31 December 2026 · [Voyage receipts and trading funds](voyage-receipts.md) are playable.** At Red Bluff, press **Y** to compare 42g and 28 free spaces on Unicorn with 120g and a full sloop after selling. At Cape Finch the receipt compares 55g of freight earnings with the 55g forecast and explains the 67g rise in cash. New voyages save an optional `Coasting.Account`. Older runs finish with the original receipt. The next test is a season of trading after keeping the prize versus selling her.
+**31 December 2026 · [A season with Unicorn](fleet-season.md) is playable.** Run `make play-fleet-season` and press **Y**. Before paying the shipwright, send three hands across with **→** and compare both passages. In five runs of this short trade, selling left 263g. Keeping left 185g and both ships. A closer rendezvous barely changed the return date. Next, give Unicorn a sale she can complete without waiting for the flagship.
+
+**31 December 2026 · [Voyage receipts and trading funds](voyage-receipts.md) are playable.** At Red Bluff, press **Y** to compare 42g and 28 free spaces on Unicorn with 120g and a full sloop after selling. At Cape Finch the receipt compares 55g of freight earnings with the 55g forecast and explains the 67g rise in cash. New voyages save an optional `Coasting.Account`. Older runs finish with the original receipt. [The season trial](fleet-season.md) follows both choices through payday.
 
 **OS-1c · Any port is playable.** 29 December 2026, verified at [525f79c](https://github.com/silverbucket/pirate-wars/commit/525f79cd026bca3018d6c618e47c6e29fc3f9906).
 The [trial save](career-fleet.sav) starts at Red Bluff with a repaired prize.
@@ -122,17 +124,13 @@ GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-flee
 
 ## Next crossing
 
-Ask the owner which ship they would take into a second fight and whether
-they would give up the 70g. Repeated capture income remains unmeasured.
+Try one independent sale at a marked buyer and compare it with meeting the prize there. Repeated capture income remains unmeasured.
 Autonomous trading, losing cargo to pirates and prize food costs remain open.
 The separate 12g trading sloop keeps its own orders.
 
-* **Hold** should replace the unit-count previews for **G** and **H**
-  with the same fitting calculation used to transfer a mixed manifest,
-  including partial stores and bullion. Keep the existing prize route and
+* **Hold** should keep the mixed-manifest previews and transfers on the same capacity rules for **G** and **H**, including partial stores and bullion. Keep the existing prize route and
   preserve cargo ownership on **C**. No save fields changed in this slice.
-* **Crew** should supply the galley draw and watch projection for both
-  companies. Prize hands still draw wages and receive no separate meals.
+* **Crew** owns the galley draw and watch projections. The common galley feeds prize hands even when they sail ahead. They stay on the payroll.
   Recheck the reload preview against the new stations.
 * **Fleet** can then replay the crew split on **T**
   with the two food forecasts and the emergency yard charge shown before

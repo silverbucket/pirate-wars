@@ -34,6 +34,8 @@ type shipsView struct {
 	clock     float64
 	boats     []longboat
 	said      string // Why the last key did nothing.
+
+	ourPassage, herPassage string
 }
 
 // longboat carries one hand across. The hand already counts where they're going.
@@ -239,6 +241,7 @@ func (gs *GameState) shipsButtons() []button {
 	if p == nil {
 		return nil
 	}
+	gs.ships.ourPassage, gs.ships.herPassage = gs.dispatchForecast(p)
 	inPort := gs.adjacentDockTown() != nil
 	small := func(i int) image.Rectangle { return image.Rect(24+i*177, 726, 193+i*177, 760) }
 	type face struct {
@@ -365,8 +368,45 @@ func (gs *GameState) tickShips() {
 	v.boats = slices.DeleteFunc(v.boats, func(b longboat) bool { return b.at >= 1 })
 }
 
-func (gs *GameState) passageSpan(p *prizeShip) string {
-	return "about " + strings.TrimPrefix(economy.Span(gs.passageDays(p)*economy.TicksPerDay), "about ")
+// Only plot when orders change. The sea stands still in the fleet view.
+func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
+	// Show the crossing before the captain commits to the repair bill.
+	ready := *p
+	ready.Bill = 0
+	if p.Order != berthed || gs.prizeDispatchReason(&ready) != "" {
+		return "", ""
+	}
+	plan := gs.dispatchPlan(p)
+	if plan.Route == nil {
+		return "", "She can’t reach the marked port from here."
+	}
+	days := gs.passageDays(&plan)
+	if days == 0 {
+		return "", "She needs a change of wind to sail."
+	}
+	dest := gs.markedPort().GetName()
+	hers = fmt.Sprintf("With this wind she’d reach %s in %s.", dest, economy.CountDays(days))
+	if !gs.canPlotPort() || gs.company.helmsman() == nil || len(gs.course.Points) > 0 {
+		return "", hers
+	}
+	e := gs.estimatePassage(gs.plannedRoute(plan.Port))
+	if !e.Valid {
+		return "", hers
+	}
+	ours = fmt.Sprintf("If the wind holds, we’ll reach %s in %s.", dest, economy.CountDays(e.Days))
+	hers = fmt.Sprintf("She’ll need %s. ", economy.CountDays(days))
+	if p.Bill > 0 {
+		hers = fmt.Sprintf("After payment she’ll need %s. ", economy.CountDays(days))
+	}
+	switch {
+	case days > e.Days:
+		hers += "We could wait " + economy.CountDays(days-e.Days) + " for her."
+	case days < e.Days:
+		hers += "She could beat us there by " + economy.CountDays(e.Days-days) + "."
+	default:
+		hers += "We could arrive together."
+	}
+	return ours, hers
 }
 
 func (gs *GameState) fleetCrew(p *prizeShip) string {
@@ -405,8 +445,8 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	if short := p.watch() - p.Hands; short > 0 {
 		prizeDuty = fmt.Sprintf("She needs %d more hands to work all sails.", short)
 	}
-	drawMooring(water, yourCard, yours, gs.flagship, gs.roundsAboard(), duties, colorGood)
-	drawMooring(water, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, menuGold)
+	drawMooring(water, yourCard, yours, gs.flagship, gs.roundsAboard(), duties, v.ourPassage, colorGood)
+	drawMooring(water, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, v.herPassage, menuGold)
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
 		if atYard {
@@ -423,7 +463,11 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 			drawLongboat(water, b)
 		}
 	} else {
-		for i, line := range wrapTextPixels(gs.alongsideReason(p), 310, gfx.FaceTitle()) {
+		reason := gs.alongsideReason(p)
+		if gs.waitingForPrize(p) {
+			reason = "We got here first. Time stops in port. Wait offshore with sails furled."
+		}
+		for i, line := range wrapTextPixels(reason, 310, gfx.FaceTitle()) {
 			drawTextCentered(water, line, 640, 119+25*i, gfx.FaceTitle(), colorText)
 		}
 	}
@@ -620,7 +664,7 @@ func (gs *GameState) commandWatch(p *prizeShip) (string, color.Color) {
 }
 
 // The two moorings line up with their cards even when both hulls look alike.
-func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel ship.Ship, rounds int, role string, ink color.Color) {
+func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel ship.Ship, rounds int, role, forecast string, ink color.Color) {
 	specs := vessel.Specs()
 	name = fmt.Sprintf("%s  ·  %s  ·  %d guns  ·  %s", name, specs.Name, specs.Guns, counted(rounds, "round"))
 	face := gfx.FaceTitle()
@@ -630,9 +674,16 @@ func drawMooring(dst *ebiten.Image, card image.Rectangle, name string, vessel sh
 	w := max(gfx.TextWidthFace(name, face), gfx.TextWidthFace(role, gfx.FaceMedium()))/2 + 20
 	x := card.Min.X + card.Dx()/2
 	r := image.Rect(x-w, 389, x+w, 454)
+	if forecast != "" {
+		w = max(w, gfx.TextWidthFace(forecast, gfx.FaceMedium())/2+20)
+		r = image.Rect(x-w, 380, x+w, 463)
+	}
 	drawCard(dst, r, 8, nrgba(5, 23, 30, 230), colorBrassDim)
 	drawTextCentered(dst, name, x, r.Min.Y+6, face, ink)
 	drawTextCentered(dst, role, x, r.Min.Y+37, gfx.FaceMedium(), colorText)
+	if forecast != "" {
+		drawTextCentered(dst, forecast, x, r.Min.Y+58, gfx.FaceMedium(), ink)
+	}
 }
 
 // ownPace is your share of a whole and fully crewed ship's speed.
@@ -668,9 +719,15 @@ func (gs *GameState) shipsLine(p *prizeShip) string {
 		if len(p.Route) == 0 && gs.portClosed(gs.towns.GetByID(p.Port)) {
 			return p.Name + " is waiting outside " + gs.towns.GetByID(p.Port).GetName() + ". No open port is in reach."
 		}
-		line := fmt.Sprintf("%s should reach %s in %s.", p.Name, gs.towns.GetByID(p.Port).GetName(), gs.passageSpan(p))
+		days := gs.passageDays(p)
+		if days == 0 {
+			return p.Name + " is waiting for the wind to change."
+		}
+		line := fmt.Sprintf("If the wind holds, %s should reach %s in %s.", p.Name, gs.towns.GetByID(p.Port).GetName(), economy.CountDays(days))
 		if cost := p.yardCost(); cost > 0 {
 			line += fmt.Sprintf(" The yard will charge you %d gold for repairs.", cost)
+		} else if gs.waitingForPrize(p) {
+			line += " Watch for her signal."
 		} else {
 			line += " Meet her there."
 		}
@@ -854,7 +911,9 @@ func (gs *GameState) drawPrizeMarks(screen *ebiten.Image, project func(common.Co
 			goal := project(gs.towns.GetByID(p.Port).GetPos())
 			pt := project(at)
 			vector.StrokeLine(screen, float32(pt.X), float32(pt.Y), float32(goal.X), float32(goal.Y), 1.5, nrgba(255, 215, 132, 130), true)
-			label += " · " + gs.passageSpan(p)
+			if days := gs.passageDays(p); days > 0 {
+				label += " · about " + economy.CountDays(days)
+			}
 		}
 		pt := project(at)
 		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 6, colorBgDeep, true)
