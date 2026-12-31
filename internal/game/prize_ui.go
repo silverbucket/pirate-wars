@@ -196,6 +196,7 @@ func shipsKeyMap() KeyMap {
 		{key: []string{"Right", "D"}, label: "Send one over", exec: rowHands(1)},
 		{key: []string{"Left", "A"}, label: "Bring one back", exec: rowHands(-1)},
 		{key: []string{"P"}, label: "Nearest port", exec: shipOrder((*GameState).sendReason, (*GameState).sendToPort)},
+		{key: []string{"J"}, label: "Trade cargo", exec: (*GameState).orderSale},
 		{key: []string{"T"}, label: "Send to mark", exec: shipOrder((*GameState).prizeDispatchReason, (*GameState).dispatchPrize)},
 		{key: []string{"W"}, label: "Sail with me", exec: shipOrder((*GameState).followReason, (*GameState).keepCompany)},
 		{key: []string{"R"}, label: "Repair", exec: shipOrder((*GameState).mendReason, (*GameState).mendPrize)},
@@ -283,6 +284,9 @@ func (gs *GameState) shipsButtons() []button {
 	if dest := gs.markedPort(); dest != nil {
 		dispatch = "Send to " + dest.GetName() + " (T)"
 	}
+	if gs.armed == "trade "+p.ID {
+		dispatch = "Carry only (T)"
+	}
 	transfer := func(verb string, count int, key string) string {
 		if !gs.alongside(p) || count <= 0 {
 			return verb + " goods (" + key + ")"
@@ -335,6 +339,15 @@ func (gs *GameState) shipsButtons() []button {
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
 		"Cast off":       {image.Rect(1054, 12, 1256, 50), done, "", btnPrimary},
 	}
+	if gs.company.prizeCommand(p.ID) != nil {
+		delete(faces, "Next officer")
+		_, _, why := gs.saleOffer(p)
+		label, style := "Trade (J)", btnInfo
+		if gs.armed == "trade "+p.ID {
+			label, style = "Sell (J)", btnPrimary
+		}
+		faces["Trade cargo"] = face{image.Rect(1164, 195, 1244, 229), label, why, style}
+	}
 	var out []button
 	for _, item := range shipsKeyMap() {
 		f, ok := faces[item.label]
@@ -344,6 +357,10 @@ func (gs *GameState) shipsButtons() []button {
 		// A held-back order still answers a click with the reason.
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
 		switch item.label {
+		case "Trade cargo":
+			if gs.armed == "" {
+				b.hint = "Ask her captain what the cargo could fetch before you send her."
+			}
 		case "Take goods":
 			b.hint = "You can take " + take.text() + "."
 		case "Give goods":
@@ -478,8 +495,15 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	drawMooring(water, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, v.herPassage, menuGold)
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
-		if atYard {
-			gs.drawShipwrightOffer(water, p)
+		if gs.armed == "trade "+p.ID {
+			lot, text, _ := gs.saleOffer(p)
+			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, text)
+			cargoIcon(lot.Good).draw(water, 799, 77, 34)
+		} else if p.Sale.Units > 0 {
+			gs.drawFleetOffer(water, p.Name+" is under way", gs.saleOrderText(p)+" You can sail elsewhere.")
+			cargoIcon(p.Sale.Good).draw(water, 799, 77, 34)
+		} else if atYard {
+			gs.drawFleetOffer(water, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), gs.shipwrightOffer(p))
 		} else {
 			gs.drawCommandPreview(water, p)
 		}
@@ -493,7 +517,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		}
 	} else {
 		reason := gs.alongsideReason(p)
-		if gs.waitingForPrize(p) {
+		if p.Sale.Units == 0 && gs.waitingForPrize(p) {
 			reason = "Time stops in port. Wait offshore with sails furled. Press 8 at sea to speed up."
 		}
 		for i, line := range wrapTextPixels(reason, 310, gfx.FaceTitle()) {
@@ -524,6 +548,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	}
 	if v.receipt != "" {
 		line, ink = v.receipt, colorGood
+	}
+	if gs.armed == "trade "+p.ID {
+		lot, _, _ := gs.saleOffer(p)
+		line = "Send " + p.Name + " to sell " + lot.load() + " at " + gs.markedPort().GetName() + "? Everything else stays aboard."
 	}
 	if gs.armed == "part "+p.ID {
 		returning := "her crew"
@@ -561,9 +589,17 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	} else if gs.job.guard == 2 && !gs.hasGuardEscort(p) {
 		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
+	} else if gs.armed == "trade "+p.ID {
+		drawTextCentered(dst, "Choose Sell to give the order or Carry only to have her wait with the cargo. Escape cancels the offer.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+	} else if p.Sale.Units > 0 {
+		hint := gs.saleOrderText(p)
+		if near {
+			hint = "Recalling her captain or taking the load back now cancels the sale."
+		}
+		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if atYard {
 		drawTextCentered(dst, gs.yardTrade(p), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
-	} else if gs.adjacentDockTown() != nil && near {
+	} else if gs.adjacentDockTown() != nil && near && p.Order != toPort {
 		net, _ := gs.debt.split(p.salePrice())
 		offer := fmt.Sprintf("The yard offers %dg for %s.", p.offer(), p.Name)
 		if cut := p.salePrice() - net; cut > 0 {
@@ -646,11 +682,11 @@ func (gs *GameState) shipwrightOffer(p *prizeShip) string {
 	return keep + offer + fmt.Sprintf(" That gives you %dg to trade.”", trade)
 }
 
-func (gs *GameState) drawShipwrightOffer(dst *ebiten.Image, p *prizeShip) {
+func (gs *GameState) drawFleetOffer(dst *ebiten.Image, speaker, text string) {
 	const width = 372
-	lines := wrapTextPixels(gs.shipwrightOffer(p), width, gfx.FaceBody())
+	lines := wrapTextPixels(text, width, gfx.FaceBody())
 	drawCard(dst, image.Rect(436, 76, 844, 123+len(lines)*20), 8, nrgba(5, 23, 30, 238), colorBrassDim)
-	drawTextFace(dst, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), 454, 85, gfx.FaceTitle(), menuGold)
+	drawTextFace(dst, speaker, 454, 85, gfx.FaceTitle(), menuGold)
 	for i, line := range lines {
 		drawTextFace(dst, line, 454, 112+i*20, gfx.FaceBody(), colorText)
 	}
@@ -761,6 +797,8 @@ func (gs *GameState) shipsLine(p *prizeShip) string {
 			line += fmt.Sprintf(" The yard will charge you %d gold for repairs.", cost)
 		} else if !canBerth(gs.flagship.Hull, gs.towns.GetByID(p.Port)) {
 			line += " We can’t reach her quay."
+		} else if p.Sale.Units > 0 {
+			line += " Sail on or wait at sea with sails furled at 8× speed."
 		} else if !gs.waitingForPrize(p) {
 			line += " Meet her there."
 		}

@@ -57,7 +57,9 @@ func (gs *GameState) slowReason() string {
 		return ""
 	}
 	if gs.player.GetSail() == sailing.SailFurled {
-		if gs.waitPort != "" || gs.trip.Due != 0 || slices.ContainsFunc(gs.prizes, gs.waitingForPrize) {
+		if gs.waitPort != "" || gs.trip.Due != 0 || slices.ContainsFunc(gs.prizes, func(p *prizeShip) bool {
+			return gs.waitingForPrize(p) || p.Sale.Units > 0 && len(p.Route) > 0
+		}) {
 			return ""
 		}
 		return "Set sail before speeding up."

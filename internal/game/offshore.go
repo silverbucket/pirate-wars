@@ -57,7 +57,7 @@ func (gs *GameState) validRun() bool {
 		return true
 	}
 	p := gs.prizeByID(r.Boat)
-	if !gs.needsChannel() || p == nil || p.Order != toPort || deepDraught(p.Vessel.Hull) ||
+	if !gs.needsChannel() || p == nil || p.Order != toPort || p.Sale.Units > 0 || deepDraught(p.Vessel.Hull) ||
 		gs.anchorages()[gs.player.GetPos()] != gs.towns.GetByID(p.Port) {
 		return false
 	}

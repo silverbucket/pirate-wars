@@ -158,6 +158,7 @@ func (f cargoFleet) commit(gs *GameState) {
 		for _, g := range economy.AllGoods {
 			p.Cargo[g], p.Stolen[g] = h.hold.Amount(g), h.hold.Stolen(g)
 		}
+		gs.checkSaleLoad(p)
 	}
 	gs.countPrizeHands()
 	gs.checkContrabandLot()

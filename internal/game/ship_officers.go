@@ -69,8 +69,16 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 		title = "Aboard " + p.Name
 		gs.drawShipOfficer(dst, right, 104, h.Home+1, h.Name, fmt.Sprintf("Captain · +%d%% speed", c.helmBonus(h)))
 		line = "“If you take this ship, I’ll captain your old one.”"
-		if !gs.alongside(p) {
+		if p.Sale.Units > 0 {
+			line = "“I’ll send you the proceeds when we dock.”"
+		} else if gs.armed == "trade "+p.ID {
+			line = "“Give the word and I’ll sail.”"
+		} else if p.Order == toPort && gs.alongside(p) {
+			line = "“I’ll wait for you with the cargo. I won’t sell anything.”"
+		} else if !gs.alongside(p) {
 			line = "“Meet me in port to bring me back aboard.”"
+		} else if lot, _, why := gs.saleOffer(p); why == "" {
+			line = "“I can sell the " + lot.Good.String() + " at " + gs.markedPort().GetName() + " while you sail on.”"
 		}
 	} else if h := gs.prizeCandidate(); h != nil {
 		role := "Candidate · No post"
@@ -131,5 +139,5 @@ func (gs *GameState) commandOffer(h *officer) string {
 		quartermaster: "Your wounded will heal slower.",
 		"":            "I have no post to leave.",
 	}[h.Post]
-	return fmt.Sprintf("“I can sail her %d%% faster. %s”", gs.company.helmBonus(h), cost)
+	return fmt.Sprintf("“I can sail her %d%% faster and sell cargo. %s”", gs.company.helmBonus(h), cost)
 }
