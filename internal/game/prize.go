@@ -434,15 +434,19 @@ func (gs *GameState) dispatchPrize(p *prizeShip) {
 }
 
 func (gs *GameState) sendMarked(p *prizeShip, lot prizeSale) {
-	if gs.ships.said = gs.prizeDispatchReason(p); gs.ships.said != "" {
+	// Adding a sale to a delivery leaves the passage and sailing progress intact.
+	reason := gs.prizeDispatchReason(p)
+	if reason == "" {
+		plan := gs.dispatchPlan(p)
+		if plan.Route == nil {
+			gs.ships.said = "She cannot reach " + gs.markedPort().GetName() + " from here."
+			return
+		}
+		*p = plan
+	} else if reason != alreadyDispatched || lot.Units == 0 || p.Sale.Units > 0 {
+		gs.ships.said = reason
 		return
 	}
-	plan := gs.dispatchPlan(p)
-	if plan.Route == nil {
-		gs.ships.said = "She cannot reach " + gs.markedPort().GetName() + " from here."
-		return
-	}
-	*p = plan
 	p.Sale = lot
 	msg := "Sent " + p.Name + " to " + gs.markedPort().GetName()
 	if lot.Units > 0 {

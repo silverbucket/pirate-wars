@@ -24,8 +24,14 @@ func (s prizeSale) load() string { return storesOf(s.Good, s.Units) }
 // volunteers stores, powder, a sealed consignment or an unreported price.
 func (gs *GameState) saleOffer(p *prizeShip) (prizeSale, string, string) {
 	var lot prizeSale
+	// A delivery can still become a sale while the ships are alongside.
 	if reason := gs.prizeDispatchReason(p); reason != "" {
-		return lot, "", reason
+		if reason != alreadyDispatched {
+			return lot, "", reason
+		}
+		if p.Sale.Units > 0 {
+			return lot, "", "She already has orders to sell " + p.Sale.load() + ". Choose Sail with me to cancel them."
+		}
 	}
 	if gs.company.prizeCommand(p.ID) == nil {
 		return lot, "", "Appoint a captain first. Only an officer can sell cargo for you."
@@ -73,10 +79,11 @@ func (gs *GameState) orderSale() {
 	}
 	lot, _, reason := gs.saleOffer(p)
 	confirm := gs.armed == "trade "+p.ID
-	gs.armed, gs.ships.said, gs.ships.receipt = "", reason, ""
+	gs.armed, gs.ships.said = "", reason
 	if reason != "" {
 		return
 	}
+	gs.ships.receipt = ""
 	if !confirm {
 		gs.armed = "trade " + p.ID
 		return

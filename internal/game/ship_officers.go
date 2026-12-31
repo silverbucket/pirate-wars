@@ -69,9 +69,7 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 		title = "Aboard " + p.Name
 		gs.drawShipOfficer(dst, right, 104, h.Home+1, h.Name, fmt.Sprintf("Captain · +%d%% speed", c.helmBonus(h)))
 		line = "“If you take this ship, I’ll captain your old one.”"
-		if p.Sale.Units > 0 {
-			line = "“I’ll send you the proceeds when we dock.”"
-		} else if gs.armed == "trade "+p.ID {
+		if gs.armed == "trade "+p.ID {
 			line = "“Give the word and I’ll sail.”"
 			lot := gs.ships.offeredLot
 			if dest := gs.markedPort(); dest != nil && dest == gs.linePort() && gs.navy.Line.Good == lot.Good {
@@ -80,6 +78,8 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 					line = "“They’re blocking " + lot.Good.String() + ". I’ll sell only if the patrol leaves.”"
 				}
 			}
+		} else if p.Sale.Units > 0 {
+			line = "“I’ll send you the proceeds when we dock.”"
 		} else if p.Order == toPort && gs.alongside(p) {
 			line = "“I’ll wait for you with the cargo. I won’t sell anything.”"
 		} else if !gs.alongside(p) {

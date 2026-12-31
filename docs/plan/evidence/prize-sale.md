@@ -8,12 +8,32 @@ At Red Bluff, Unicorn carries stolen cloth. We can put our rum aboard her and se
 
 ## Council review
 
-| Reviewer | Round 1 | Round 2 |
-| --- | ---: | ---: |
-| Astra | 8.5/10 | Pending |
-| Opus | 8.1/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | ---: | ---: | ---: |
+| Astra | 8.5/10 | 9.2/10 | Pending |
+| Opus | 8.1/10 | 8.8/10 | Pending |
 
-Both reviewers replayed the focused checks at `3f8dff34`. Astra found access to reports at closed quays and an invisible cancellation after a partial transfer. Opus caught the missing local price, an open channel treated as blocked and a repair bill that sounded paid. Both recommended keeping the three gameplay tests. The next eight frames show the revisions.
+Both reviewers replayed the focused checks at `3f8dff34`. Astra found access to reports at closed quays and an invisible cancellation after a partial transfer. Opus caught the missing local price, an open channel treated as blocked and a repair bill that sounded paid. Both recommended keeping the three gameplay tests. The eight frames in round two show the revisions.
+
+## Round 3 · One barrel back
+
+Astra scored `b0092f05` **9.2/10** and spotted a patrol warning hidden by the old sale when changing buyers. Opus scored it **8.8/10** after finding that the captain could no longer ask for a new quote after taking back one barrel. Both reviewers repeated the focused tests and endorsed the three gameplay checks.
+
+**Try the revised order.** Start `make play-fleet-season`. Press **Y**, **R**, **H**, **O**, **J**, **J**. Before resuming time, press **M**, **←**, **Enter**. You’ve taken a barrel back. The original sale is off, but Unicorn still has orders to carry the other seven to Needle Rock.
+
+Press **J**. Gladwin now quotes the seven barrels on his deck. His share would leave us 36g at the last reported price. **Escape** leaves him with instructions to carry the rum and wait. **J** authorizes the revised sale without restarting the passage.
+
+![Gladwin compares 38g at home with 36g for the smaller load.](prize-sale/r3-revised.webp)
+
+Press **J**, **Enter**, **Space**, **8** from that offer, then **G** on arrival. Gladwin sold seven barrels for 42g. We received 38g, bringing the purse to 80g. The log shows the old order, its cancellation, the new order and just one payment. The sloop still has one barrel.
+
+![The log accounts for all eight barrels and a single payment.](prize-sale/r3-seven.webp)
+
+**Change the buyer.** While still alongside, the captain can mark another port and request new terms. In this staged patrol check, Unicorn already had an order for Heron Bay when we marked Needle Rock. Gladwin warns about the patrol at the proposed destination. **Escape** keeps him bound for Heron Bay.
+
+![Gladwin explains the rum blockade at Needle Rock before we replace the Heron Bay order.](prize-sale/r3-replace.webp)
+
+**What this trial tells us.** Sending the rum is a gamble. The full load earns 43g at home immediately. Even the best reported bid leaves only 41g after commission. We did one gold better than home because the price rose before Unicorn arrived. The next payday trial should include a buyer whose reported bid already beats the local return after commission, and measure what the sloop can earn while Gladwin is away.
 
 ## Round 2 · Would you sell at home?
 
@@ -114,3 +134,5 @@ CAPTURE_DIR="$PWD/dist/prize-sale/screens" CAPTURE_ONLY=prize-sale timeout 240 g
 ```
 
 **Verification.** `make`, `make test`, the focused fleet tests, the four-hand comparison and the nine original desktop captures passed on macOS. After the first review I reran the build, full suite, fleet, transfer and blockade checks and captured fifteen frames, including the eight shown in round two. The full suite skips the separately invoked web reload test. The opening save predates this order.
+
+**Round three verification.** The build, full suite, focused checks and eighteen desktop frames passed. I also tried editing a delivery after **Carry only**, recalling and reappointing Gladwin, reducing the shipment and changing buyers. Each preview left the previous order untouched on Escape. Adding a sale to the same delivery preserved the route and fractional sailing progress. A repeated **J** after confirmation explained the active order and created no second sale.

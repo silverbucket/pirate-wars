@@ -394,6 +394,11 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 	ready := *p
 	ready.Bill = 0
 	empty := p.Order == berthed && p.Hands == 0 && gs.alongside(p) && !gs.portClosed(port)
+	if gs.armed == "trade "+p.ID && p.Order == toPort && p.Port == port.GetID() {
+		if days := gs.passageDays(p); days > 0 {
+			return "", fmt.Sprintf("With this wind she’d reach %s in %s.", port.GetName(), economy.CountDays(days))
+		}
+	}
 	if !empty && gs.prizeDispatchReason(&ready) != "" {
 		return "", ""
 	}
@@ -589,7 +594,14 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		warning := fmt.Sprintf("Send %s away and we lose %dg on this letter. Her crew still needs food and wages.", p.Name, guardFee(gs.job))
 		drawTextCentered(dst, warning, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if gs.armed == "trade "+p.ID {
-		drawTextCentered(dst, "Choose Sell load to trade or Carry only to have her wait with the cargo. Escape closes this view without sending her.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
+		hint := "Choose Sell load to trade or Carry only to have her wait with the cargo. Escape closes this view without changing her orders."
+		if p.Order == toPort {
+			hint = "Choose Sell load or Carry only to change course. Escape closes this view and keeps her bound for " + gs.towns.GetByID(p.Port).GetName() + "."
+			if p.Port == gs.markedPort().GetID() {
+				hint = "Choose Sell load to add a sale to her passage. Escape closes this view and keeps the delivery order."
+			}
+		}
+		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if p.Sale.Units > 0 {
 		hint := gs.saleOrderText(p)
 		if near {
