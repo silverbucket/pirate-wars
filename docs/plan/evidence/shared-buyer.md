@@ -1,6 +1,17 @@
 # Two ships, one buyer
 
-**31 December 2026 · Round 1 ready for review.** [Trial save](shared-buyer.sav). Good Intent is full. Crowther wants to send Tern with seven more bundles to the same timber merchant. If we get there first, will the buyer still want his cargo?
+**31 December 2026 · [Round 2](#round-2--what-happens-after-the-sale) ready for review.** [Trial save](shared-buyer.sav). Good Intent is full. Crowther wants to send Tern with seven more bundles to the same timber merchant. If we get there first, will the buyer still want his cargo?
+
+Run `make play-shared-buyer` and press **Enter**, **Y**, **J**. **E** takes the letter without buying. **Q** or **J** spends 21g on Tern’s timber, then **E** sails with the letter.
+
+## Council review
+
+| Reviewer | Round 1 |
+| --- | ---: |
+| Astra | 9/10 |
+| Opus | 8/10 |
+
+Both reviewers chose **Q**, **E** at `f5373bf9`. Both would sell the brig’s cargo immediately. They agreed the position of the buttons could make **Q** look like a way to sell first and **J** a way to sell second. Astra also wanted the brig’s crossing time back when it could carry the extra load. Opus wanted to see what sending cargo already aboard Tern would earn over selling it here. Both recommended keeping the regression test.
 
 ## Before · 274e3cb8
 
@@ -103,3 +114,29 @@ Separate checks covered existing cargo bound for a marked port, stolen timber, a
 Both prices use copies of the last report. Other traders and changes at the port can still alter the actual sale. The comparison assumes both captains sell their lawful cargo in full. It doesn’t change the merchant’s stock, the captain’s tenth, the saved orders or the fleet’s shared costs.
 
 **Next playtest.** Buy on the brig with **I** and try to leave with the letter. Count how many steps it takes to choose between sailing now and asking Crowther for another load.
+
+## Round 2 · What happens after the sale?
+
+Crowther now tells you he’ll sell as soon as he docks. Both forecasts start with “If” because either ship can sell first under either order. **Q** tells him to come home afterward. **J** tells him to wait there.
+
+![Crowther explains when the sale happens. The two hulls show what each captain might get.](shared-buyer/r2-offer.webp)
+
+Try **Q**, **E** twice. Sell on arrival the first time. On the second run, stay outside the harbour until Crowther sells. The [two receipts](#what-changed-by-22-july) show why waiting costs a gold piece even though his cargo earns more.
+
+### What if the brig has room?
+
+The next two frames use temporary changes to cargo in memory to check less common offers. The playable save still starts with 18 bundles aboard the brig.
+
+With 11 bundles aboard instead, the brig has space for seven more. Crowther estimates six days to Cape Finch. You could clear 13g by carrying the extra load yourself or 10g by sending Tern. The 9g letter pays the same either way.
+
+![The offer beside Crowther shows the brig’s crossing time, gain and mail pay.](shared-buyer/r2-room.webp)
+
+### What if Tern already has timber?
+
+With seven bundles already on Tern and Cape Finch marked, her cargo would fetch 11g here. Selling hers here and ours at Cape Finch would leave 100g from timber. Sending her to join us instead would bring in 115g if we sell first or 114g if she does. Both ships now show the difference after shares.
+
+![Both forecasts compare the proceeds with selling Tern’s timber here.](shared-buyer/r2-marked.webp)
+
+The comparison prices the offered lot. Crowther still chooses what to offer from the reported prices before considering the brig’s cargo. On other routes a different cargo might do better if both ships sell to the same merchant.
+
+The focused tests, `make` and `make test` passed again. We replayed all three journeys and checked the extra room and local sale figures separately.

@@ -670,7 +670,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 func (gs *GameState) sharedGain(o saleQuote, ours, hers int) string {
 	if o.purchase.Units == 0 {
 		net, _ := gs.debt.split(ours + hers - hers/10)
-		return fmt.Sprintf("Together we’d keep %dg after shares.", net)
+		return fmt.Sprintf("Together we’d keep %dg, %s.", net, saleDifference(net-o.shared.splitPorts, "selling her load here"))
 	}
 	gain := o.shared.extra(gs.debt, ours, hers, o.purchase.Cost)
 	if gain == 0 {
@@ -706,8 +706,8 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 		top = 382
 		if q := v.offer.shared; q.ours > 0 {
 			name := firstName(c.prizeCommand(p.ID).Officer.Name)
-			duties = fmt.Sprintf("We sell first for %dg. %s gets %dg and keeps %dg.", q.ourFirst, name, q.herSecond, q.herSecond/10)
-			prizeDuty = fmt.Sprintf("%s sells first for %dg and keeps %dg. We get %dg.", name, q.herFirst, q.herFirst/10, q.ourSecond)
+			duties = fmt.Sprintf("If we sell first, we get %dg. %s gets %dg and keeps %dg.", q.ourFirst, name, q.herSecond, q.herSecond/10)
+			prizeDuty = fmt.Sprintf("If %s sells first for %dg and keeps %dg, we get %dg.", name, q.herFirst, q.herFirst/10, q.ourSecond)
 			ours = gs.sharedGain(v.offer, q.ourFirst, q.herSecond)
 			hers = gs.sharedGain(v.offer, q.ourSecond, q.herFirst)
 		}

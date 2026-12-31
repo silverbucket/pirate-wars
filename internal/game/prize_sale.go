@@ -25,8 +25,8 @@ func (s prizeSale) valid() bool {
 func (s prizeSale) load() string { return storesOf(s.Good, s.Units) }
 
 type saleBid struct {
-	lot              prizeSale
-	gross, net, here int
+	lot                          prizeSale
+	gross, net, here, localGross int
 }
 
 func (b saleBid) gain() int { return b.net - b.here }
@@ -36,6 +36,7 @@ func (b saleBid) gain() int { return b.net - b.here }
 type sharedBuyer struct {
 	ours                                     int
 	ourFirst, ourSecond, herFirst, herSecond int
+	splitPorts                               int
 }
 
 func (gs *GameState) sharedPrices(word npc.Report, lot prizeSale) sharedBuyer {
@@ -199,18 +200,25 @@ func (gs *GameState) freshLoad(p *prizeShip) (saleQuote, string) {
 				laden := gs.letterPayAtLoad(m.letter, gs.hold.Cargo.Total()+l.Units)
 				loss := m.fee - laden
 				offer.ourPassage = fmt.Sprintf("We’d arrive in %s. The letter pays %dg if we carry this load.", economy.CountDays(m.passage.Days), laden)
-				offer.letterTerms = fmt.Sprintf("“Sell it yourself and you’d clear %dg. The letter pays the same.”", paid-l.Cost)
 				switch gain := paid - l.Cost - loss; {
+				case offer.shared.ours > 0:
+					outcome := fmt.Sprintf("clear %dg", gain)
+					if gain < 0 {
+						outcome = fmt.Sprintf("lose %dg", -gain)
+					}
+					offer.letterTerms = fmt.Sprintf("“Carry it yourself and you’d %s in %s. Mail pays %dg.”", outcome, economy.CountDays(m.passage.Days), laden)
 				case gain < 0:
 					offer.letterTerms = fmt.Sprintf("“You’d lose %dg on the extra load yourself, counting the %dg letter.”", -gain, laden)
 				case loss > 0:
 					offer.letterTerms = fmt.Sprintf("“You’d clear %dg yourself after mail drops from %dg to %dg. I can look for another load.”", gain, m.fee, laden)
+				default:
+					offer.letterTerms = fmt.Sprintf("“Sell it yourself and you’d clear %dg. The letter pays the same.”", gain)
 				}
 			}
 		}
 	}
 	if q := offer.shared; q.ours > 0 {
-		offer.terms = fmt.Sprintf("“I can buy %s for %dg. %s, %s offered %dg. Sell your %s first and I might get only %dg.”", l.cargo(), l.Cost, gs.newsSpan(word), dest.GetName(), l.Bid, cargoUnits(l.Good, q.ours), q.herSecond)
+		offer.terms = fmt.Sprintf("“I can buy %s for %dg. %s, %s offered %dg. Sell your %s first and I might get only %dg. I’ll sell as soon as I dock, whether I wait there or sail home.”", l.cargo(), l.Cost, gs.newsSpan(word), dest.GetName(), l.Bid, cargoUnits(l.Good, q.ours), q.herSecond)
 		return offer, ""
 	}
 	terms := fmt.Sprintf("“I can buy %s for %dg. %s, %s offered %dg. I’d keep %dg.", l.cargo(), l.Cost, gs.newsSpan(word), dest.GetName(), l.Bid, cut)
@@ -277,8 +285,9 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 		}
 		net, _ := gs.debt.split(gross - gross/10)
 		local := *here.Market()
-		keep, _ := gs.debt.split(sloopSale(&local, gs.economyCfg, g, lot.Units))
-		bids = append(bids, saleBid{lot, gross, net, keep})
+		localGross := sloopSale(&local, gs.economyCfg, g, lot.Units)
+		keep, _ := gs.debt.split(localGross)
+		bids = append(bids, saleBid{lot, gross, net, keep, localGross})
 	}
 	if len(bids) == 0 {
 		return offer, "Give her lawful goods the buyer has priced. She keeps food, powder and stolen cargo aboard."
@@ -301,6 +310,8 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 		offer.next = bids[(i+1)%len(bids)].lot
 	}
 	if q := offer.shared; q.ours > 0 {
+		// Sell her cargo here and ours at the destination instead.
+		offer.shared.splitPorts, _ = gs.debt.split(b.localGross + q.ourFirst)
 		offer.terms = fmt.Sprintf("“%s pays you %dg for %s. %s, %s offered %dg. If you sell your %s there first, I might get only %dg.”", here.GetName(), b.here, b.lot.load(), gs.newsSpan(r), dest.GetName(), b.gross, cargoUnits(b.lot.Good, q.ours), q.herSecond)
 		return offer, ""
 	}
@@ -318,14 +329,18 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	if gs.newsAge(r) >= npc.FreshNews {
 		about = "about "
 	}
-	difference := "the same as here"
-	if gain := b.gain(); gain > 0 {
-		difference = fmt.Sprintf("%dg more than here", gain)
-	} else if gain < 0 {
-		difference = fmt.Sprintf("%dg less than here", -gain)
-	}
-	offer.terms = terms + fmt.Sprintf("You’d get %s%dg, %s. Prices can change.”", about, b.net, difference)
+	offer.terms = terms + fmt.Sprintf("You’d get %s%dg, %s. Prices can change.”", about, b.net, saleDifference(b.gain(), "here"))
 	return offer, ""
+}
+
+func saleDifference(gain int, alternative string) string {
+	if gain > 0 {
+		return fmt.Sprintf("%dg more than %s", gain, alternative)
+	}
+	if gain < 0 {
+		return fmt.Sprintf("%dg less than %s", -gain, alternative)
+	}
+	return "the same as " + alternative
 }
 
 // The officer selector is free when a captain is already aboard.
