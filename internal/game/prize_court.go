@@ -50,7 +50,7 @@ func (gs *GameState) courtSpeech() audienceSpeech {
 	default:
 		words += fmt.Sprintf("Only allies can collect here. You need +%d standing. The office at %s will always pay.", protectorStanding, home)
 	}
-	advice := "Take the cargo before the ship unloads or the war ends. If you demand it without a letter of marque, you risk gaining infamy."
+	advice := "Intercept the ship while the cargo is still aboard. Demanding a share without a letter of marque risks infamy."
 	if gs.commission == "Spanish" {
 		advice = "Press H to hail " + name + " and demand cargo. If the captain agrees, take the cargo and dock at a Spanish port to raise your Spanish standing by 10."
 	}

@@ -80,7 +80,7 @@ func TestPlainEncounterWordingFits(t *testing.T) {
 	hail(gs, ship, "uses your letter")
 	hail(gs, ship, "no infamy")
 	gs.changeStanding("French", -40)
-	hail(gs, ship, "−12 French standing")
+	hail(gs, ship, "12 French standing")
 
 	gs, ship = visit()
 	ship.AnswerDemand(99)

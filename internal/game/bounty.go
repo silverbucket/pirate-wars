@@ -4,9 +4,57 @@ import (
 	"fmt"
 
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/town"
 )
 
 const bountyPay = 10
+
+// English offices share sailing orders, never a trader's live position.
+type sailingOrders struct {
+	captain, from, to, date string
+}
+
+func (o sailingOrders) passage() string {
+	when := ""
+	if o.date != "" {
+		when = " on " + o.date
+	}
+	return o.captain + " sailed from " + o.from + " for " + o.to + when + "."
+}
+
+func (gs *GameState) sharesOrders(port *town.Town) bool {
+	return port.GetFlag() == "English" && gs.portScore(port) >= protectorStanding
+}
+
+func (gs *GameState) englishBountyShip() *npc.Npc {
+	b, port := gs.bounty, gs.dockTown
+	if b.Ship == "" || b.Won || port == nil || b.Port != port.GetID() || port.GetFlag() != "English" {
+		return nil
+	}
+	if !gs.WarState("English").AtWar || !gs.validBounty(b) {
+		return nil
+	}
+	return gs.npcs.GetByID(b.Ship)
+}
+
+func (gs *GameState) bountyOrders() (sailingOrders, bool) {
+	n := gs.englishBountyShip()
+	if n == nil || !gs.sharesOrders(gs.dockTown) {
+		return sailingOrders{}, false
+	}
+	from, ok := n.OriginTown()
+	if !ok {
+		return sailingOrders{}, false
+	}
+	o := sailingOrders{captain: gs.postedCaptain(gs.bounty), from: from.GetName(), to: gs.dockTown.GetName()}
+	// The first report is the one made at departure. Later reports are
+	// hearsay. Older voyages may have no report at all.
+	if news := n.News(); len(news) > 0 && news[0].Port == from.GetID() && news[0].Tick >= 0 && news[0].Tick <= gs.clock.CurrentTick() {
+		o.date = careerDate(news[0].Tick).Full()
+	}
+	return o, true
+}
 
 type bounty struct {
 	Ship, Port, Captain string
@@ -67,20 +115,23 @@ func (gs *GameState) bountyRow() overlayRow {
 		if n == nil {
 			return row
 		}
-		row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, n.GetName())
-		row.subtext = "Take the cargo before they unload or peace comes. Even with a letter, battle risks infamy."
+		row.text = fmt.Sprintf("%d gold bounty on %s’s cargo", bountyPay, n.GetName())
+		row.subtext = "Seize a share at sea to earn the bounty. A truce cancels any bounty you haven’t earned."
 		row.buttons = []overlayAction{{label: bountyReply, style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
 	home := gs.towns.GetByID(b.Port).GetName()
-	row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, gs.postedCaptain(b))
+	row.text = fmt.Sprintf("%d gold bounty on %s’s cargo", bountyPay, gs.postedCaptain(b))
 	if b.Won {
 		row.subtext = gs.bountyDirections()
 		if gs.visitingSpanishCourt() && gs.diplomacy.Passage.Roll == "" {
 			row.buttons = gs.courtRoute()
 		}
 	} else {
-		row.subtext = "Act before arrival at " + home + " or a truce. Without a letter you risk infamy."
+		row.subtext = "Intercept the ship on its way to " + home + ". Without a letter, demanding cargo risks infamy."
+		if orders, ok := gs.bountyOrders(); ok {
+			row.subtext = orders.passage()
+		}
 		row.buttons = []overlayAction{{label: abandonReply, style: btnGhost, do: gs.bountyAction}}
 	}
 	return row
@@ -97,7 +148,11 @@ func (gs *GameState) bountyAction() {
 	}
 	if n := gs.bountyOffer(); n != nil {
 		gs.bounty = bounty{Ship: n.GetID(), Port: gs.dockTown.GetID(), Captain: n.GetName(), Shipment: n.Shipment()}
-		gs.record(logEntry{Event: logEvent("Bounty · " + n.GetName() + " to " + gs.dockTown.GetName())})
+		event := "Bounty · " + n.GetName() + " to " + gs.dockTown.GetName()
+		if orders, ok := gs.bountyOrders(); ok {
+			event = "Bounty · " + orders.passage()
+		}
+		gs.record(logEntry{Event: logEvent(event)})
 	}
 }
 
@@ -130,6 +185,12 @@ func (gs *GameState) checkBounty(wasVisible bool) {
 		gs.record(logEntry{Event: logEvent(msg)})
 		gs.setNotice(msg)
 	} else if !wasVisible && gs.bountyInSight() != nil {
+		// An ally lying in wait at the posting can act on the lookout’s
+		// first sighting. Passing ships keep the ordinary slowdown.
+		if p := gs.towns.GetByID(gs.bounty.Port); gs.sharesOrders(p) && p.Alongside(gs.player.GetPos()) && gs.player.GetSail() == sailing.SailFurled {
+			gs.interrupt(Stop{Level: stopPause, Reason: stopNews, Text: n.GetName() + " is " + bearingWords(gs.player.GetPos(), n.GetPos()) + " of you. Press X to examine the ship."})
+			return
+		}
 		gs.interrupt(Stop{Reason: stopNews, Text: "Bounty in sight · " + n.GetName() + " · X to examine"})
 	}
 }

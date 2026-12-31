@@ -1,6 +1,6 @@
 # CF-3 · The powder papers
 
-Start with [the May visit](#after-the-governors-sign) to see what the truce changed. Play [Cordelia’s statement](#cordelias-statement) to decide whose account of a blockade crossing goes to the governors. Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
+See [why Pym wants the powder](#why-pym-wants-the-powder) for the revised visit and before-and-after screenshots. Try [the sailing orders at Needle Rock](#the-sailing-orders-at-needle-rock) to hunt a French ship as England’s ally. Start with [the May visit](#after-the-governors-sign) to see what the truce changed. Play [Cordelia’s statement](#cordelias-statement) to decide whose account of a blockade crossing goes to the governors. Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
 
 **Stop rule written before the trial.** At an English quay on the eve of talks, try returning proof of a French powder seizure, offering a compromise with both flags’ trust, and sailing past. Stop if the captain cannot see the dispute and the next decision, if all three produce the same protection, if talks always mean peace, or if reloading changes an order or pays proof twice. Check both fronts across forty years before proposing another operation.
 
@@ -10,17 +10,17 @@ Start with [the May visit](#after-the-governors-sign) to see what the truce chan
 
 From the repository root run `go run . -trial docs/plan/evidence/cf-3-powder.sav`. This opens a temporary career. Restart the command for each choice. Stay paused and press **Enter** to dock at Needle Rock. Your crew tells you why Ada Reed’s cargo matters. Peace talks begin tomorrow.
 
-![Hailey points out the Port Office and explains why Pym wants Reed stopped](cf-3-town.webp)
+![Hailey points out the Port Office and explains why Pym wants Reed stopped](cf-3-pym-standard-town.webp)
 
 Click **Port Office** or press **F**. Sir Horatio Pym suspects the French relief ships carry gunpowder. He wants a reason to search them. Reed is alongside with six crates of powder. You can help Pym, promise both sides safe passage or leave without signing. Click your reply or select it with **Tab** and confirm with **Enter**. Open the **Port ledger** with **L** for the numbers. **Esc** returns from the ledger to the conversation.
 
-![Pym explains his suspicions and waits for your reply](cf-3-offer.webp)
+![Pym explains his suspicions and waits for your reply](cf-3-pym-standard-offer.webp)
 
-* **Intercept Reed.** Choose **I’ll take a letter to demand cargo from the French** and then **I’ll take the 10g bounty on Ada Reed**. Press **Esc** twice. Hail with **H**. Choose **Demand cargo** and then **Take cargo**. Click each order or select it with the arrow keys and press **Enter**. Press **Esc**, **Enter**, **F**. Docking files the proof. I saw three crates aboard, 60g, English +34 and French +10. For the suspension test choose the same signing reply again.
-* **Mediate.** Choose **I’ll broker peace by promising safe passage**. You need +20 on both sides and no outstanding letter or unearned bounty on this front. Both governments agree to protect you if you spare their traders until talks. Try breaking the pledge by demanding cargo. The governors refuse a second pledge in this war.
+* **Intercept Reed.** Choose **I’ll sign the letter of marque** and then **I’ll take the 10 gold bounty on Ada Reed’s cargo**. Choose **I’ll cast off and hail Ada Reed**. Choose **Demand cargo** and then **Take cargo**. Click each order or select it with the arrow keys and press **Enter**. Press **Esc**, **Enter**, **F**. Docking files the proof. I saw three crates aboard, 60g, English +34 and French +10. For the suspension test choose the same signing reply again.
+* **Mediate.** Choose **I’ll offer safe passage to help end the fighting**. You need +20 on both sides and no outstanding letter or unearned bounty on this front. Both governments agree to protect you if you spare their traders until talks. Try breaking the pledge by demanding cargo. The governors refuse a second pledge in this war.
 * **Wait.** Sign the letter and leave Reed alone. The 10g bounty is optional. It grants no immunity by itself.
 
-![Your officer gives the next orders after signing for the seizure](cf-3-orders.webp)
+![The captain can leave the office and hail Reed directly.](cf-3-pym-standard-signed.webp)
 
 From the Port Office, press **Esc** twice and **Space**. As soon as March begins, dock again with **Enter**, **F**. Open the log at sea with **G** for both governments’ decisions.
 
@@ -399,6 +399,87 @@ I checked all five officials on the macOS desktop at 1280 × 800. The first fold
 The [new flags](../../../internal/game/office_flag.go) reuse the chart colours and emblems. Each flag is drawn once and reused at three sizes. The small flags on the chart and in the ledger keep their existing shape. No controls, treaty rules or save fields changed.
 
 I also checked the portrait and both harbour choices at 1440 × 850. `make`, 126 targeted checks and `make test` passed. The full suite recorded 1,078 top-level passes and 15 skips. The browser build remains untested.
+
+## The sailing orders at Needle Rock
+
+**Stop rule.** At +60 English standing, take a bounty at Needle Rock. Can you name the captain, the departure port and the harbour to watch? Can you tell whether you have permission to demand cargo? Revise the scene if a captain needs to guess, if it reveals the trader’s unseen position, or if the route changes on reload. At +59 the same job must still pay without giving away the sailing orders.
+
+**Playable, 31 December 2026.** Sir Horatio Pym wants to catch Ada Reed before her crew can land a shipment at Needle Rock. He’ll pay 10 gold for taking cargo. An English letter of marque gives you permission to demand it once. Seizing ammunition under that letter also gives Pym evidence for the peace talks. You can take the bounty without signing, but a reported demand then costs you infamy.
+
+### A ship already alongside
+
+Run `go run . -trial docs/plan/evidence/cf-3-orders.sav` for the [short visit](cf-3-orders.sav). Stay paused. Press **Enter** to dock, visit the **Port Office** and take the bounty on Ada Reed. Before you sign, see if you can explain why you might still want the letter.
+
+| Before, on master at `6b5ce42c` | After accepting the same bounty |
+| --- | --- |
+| ![Pym offers a reward and lists the rules. The captain has no way to act on Reed’s position.](cf-3-orders-before.webp) | ![Pym tells you Reed is alongside. A French flag and ship trace her voyage from Silver Sound to Needle Rock.](cf-3-orders-accepted.webp) |
+
+**First playthrough.** The first version showed the passage but left only two prominent replies after signing. Both gave something up. The new first reply casts off and opens the ordinary hail. It spends neither the letter nor the captain’s chance to walk away.
+
+| After signing | At sea |
+| --- | --- |
+| ![The captain can hail Reed, return the letter or abandon the bounty.](cf-3-orders-signed.webp) | ![The captain’s log records Reed’s departure on 21 January and the port she intended to reach.](cf-3-orders-log.webp) |
+
+### Lying in wait
+
+Run `go run . -trial docs/plan/evidence/cf-3-offshore.sav` for [the approach](cf-3-offshore.sav). On 25 February, dock at Needle Rock and visit Pym. Sign the letter, accept the bounty and choose to wait for Reed. Press **Space** once at sea. Leave the sails furled.
+
+**Second playthrough.** At first the lookout only slowed time. Reed sailed past and unloaded. Now time pauses when an allied captain waiting at the posting first sees the ship. On the desktop the lookout called Reed three tiles to the north-west on 29 February. No one in the office knew her live bearing.
+
+| Pym shares the intended voyage | The lookout spots the ship |
+| --- | --- |
+| ![The French merchant sailed from Silver Sound for Needle Rock. The captain can wait at the harbour.](cf-3-orders-offshore.webp) | ![Time pauses when Ada Reed appears north-west of the ship.](cf-3-orders-sighted.webp) |
+
+Press **X** to examine the French ship, choose **Intercept** and press **Space** to resume. The navigator drew alongside on 30 February. Press **H** to hail Reed. The trial uses the career calendar, which gives every month 30 days.
+
+| Identify the ship | Close the gap |
+| --- | --- |
+| ![The spyglass identifies Reed as a French merchant bound for Needle Rock.](cf-3-orders-examined.webp) | ![The navigator has brought you alongside. You can hail Reed or let her pass.](cf-3-orders-met.webp) |
+
+Demand cargo, take the ammunition and dismiss the hail. Dock again and visit Pym. He paid 10 gold and filed the proof. English standing rose from +60 to +70. The governors will sign on 1 March.
+
+| The choice belongs to the captain | Back in the office |
+| --- | --- |
+| ![Reed offers three crates. The English letter covers the demand.](cf-3-orders-catch.webp) | ![The bounty pays and Pym explains what England has won at the talks.](cf-3-orders-reward.webp) |
+
+**What the trial establishes.** Both saves stage one trader and remove pirates. The service works in ordinary careers. An English office uses its local standing with you. The captain’s own report on departure supplies the date. On older passages with no such report the office names both ports and leaves the date unknown. The log retains the historical passage. The office retires the orders when you abandon the bounty, the ship unloads, peace cancels an unearned bounty or you take the cargo. An earned reward still pays after peace. The lookout needs a clear view within normal sighting range. The pause applies to any allied captain waiting with sails furled alongside the posting, even after reloading. No save fields, prices, routes or port ownership changed.
+
+**Verification.** The [automated trials](../../../internal/game/bounty_orders_test.go) cover the +59 local and +60 national split, a paid ordinary bounty, an older save, reload, abandonment, peace, the offshore sighting and the named hail through payment. The desktop playthroughs used a local build based on `6b5ce42c` at 1280 × 800. I also checked the signed orders at 1440 × 850. The build, 135 targeted tests and `make test` passed. The full suite recorded 1,096 top-level passes and 15 skips. Browser play and owner feedback on this visit remain open.
+
+**Next playable step.** Try the offshore save without the instructions. Can the player identify when they should wait, when to intercept and what the letter buys? The next independent service is a French relief briefing. Use the merchant lane’s dated stock reports and known incoming shipments for one destination. Leave price setting, deliveries and blockade control with their owners.
+
+## Why Pym wants the powder
+
+**Owner feedback and stop rule.** The captain saw the signed orders and asked what peace talks Pym meant and whether an earlier conversation was missing. Open the office halfway through the job. Revise the visit if the captain cannot say who is negotiating, why Pym wants this particular cargo or what to do next. A date for negotiations must never promise that the war will end.
+
+**Playable, 31 December 2026.** The office replaces Pym’s opening speech as soon as you accept the job. The old follow-up assumed you knew what the governors were arguing about. Each visit now names England and France, says when their governors will discuss a truce and explains why Pym wants gunpowder. France wants the searches to stop. Pym wants evidence that the ships carry ammunition.
+
+| Before this round | After this round |
+| --- | --- |
+| ![The earlier opening at Needle Rock.](cf-3-pym-before.webp) | ![Pym points out Reed’s ship and asks for a crate to show the governor.](cf-3-pym-offer.webp) |
+| ![The previous orders assumed the captain understood the talks.](cf-3-orders-signed.webp) | ![Pym explains what he can prove with the powder. The captain can hail Reed immediately.](cf-3-pym-signed.webp) |
+
+**Play the visit.** Run `go run . -trial docs/plan/evidence/cf-3-orders.sav`. Stay paused, press **Enter** to dock and **F** to visit Pym. Take the bounty first. Pym offers 10 gold for a share of Reed’s cargo. His letter lets you demand cargo from one French ship without gaining infamy. A refusal uses the letter. Hailing alone leaves it intact.
+
+| On the quay | After taking the bounty |
+| --- | --- |
+| ![The crew points out the Port Office.](cf-3-pym-town.webp) | ![Pym explains why he wants powder. The captain can sign, hail or withdraw.](cf-3-pym-accepted.webp) |
+
+Sign the letter, choose **I’ll cast off and hail Ada Reed**, then **Demand cargo** and **Take cargo**. Press **Esc**, **Enter** and **F** to return to Pym. Reed surrendered three crates. Docking paid 10 gold and raised English standing by 10. Pym said the governors would sign on 1 March and England would keep searching French ships. Without a settlement, the governors can leave the meeting still at war.
+
+| At sea | Back in the office |
+| --- | --- |
+| ![Reed offers a share. The order names three crates of ammunition and explains the cost.](cf-3-pym-hail.webp) | ![The bounty is paid and Pym explains what changed.](cf-3-pym-paid.webp) |
+
+**Check the other approaches.** In [the +24 trial](cf-3-powder.sav), sign first, then accept the bounty. I could hail Reed directly and collect the same payment. Only allies get advance sailing orders. In [the offshore trial](cf-3-offshore.sav), Reed is still at sea. Pym gives her destination and asks for powder if you find any.
+
+| Alongside at +24 | Offshore at +60 |
+| --- | --- |
+| ![A friendly captain can hail Reed without seeing the route.](cf-3-pym-standard-signed.webp) | ![Pym shares Reed’s route and offers to let the captain wait outside the harbour.](cf-3-pym-offshore.webp) |
+
+**Verification.** I checked the opening and signed orders at 1280 × 800 and 1440 × 850. After rebasing onto `292d4b7d`, I replayed both visits and the offshore interception on macOS. The lookout paused play with Reed three tiles to the north-west. All three trips ended with the 10 gold payment and Pym’s account of the truce. The build, 149 targeted tests and `make test` passed with 1,114 top-level passes and 16 skips in the full suite. Tests cover returning after reload, the ordinary hail, the ally route, a ship carrying cloth and the space available for dates. The separate `make test-web` run confirmed that a voyage survived a Chrome reload and restart. The office playthroughs used the desktop game. An unaided player trial remains open. No save fields or treaty rules changed.
+
+**Next playable check.** Reopen Pym’s office with both papers in hand. Can a captain explain what earns the gold, what uses the letter and why Pym needs the powder before the governors meet? Then try the French side at Port Indigo and check whether the request for cloth makes sense without hearing Pym’s version first.
 
 ## Integration and next voyage
 
