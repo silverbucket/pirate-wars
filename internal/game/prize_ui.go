@@ -36,6 +36,7 @@ type shipsView struct {
 	said      string // Why the last key did nothing.
 
 	ourPassage, herPassage string
+	meeting                fleetMeeting
 	offer                  saleQuote
 	saleIndex              int
 }
@@ -200,6 +201,8 @@ func splitOrder(fight bool) func(*GameState) {
 
 func shipsKeyMap() KeyMap {
 	return KeyMap{
+		{key: []string{"E"}, label: "Take letter and sail", exec: func(gs *GameState) { gs.sailToMeet(true) }},
+		{key: []string{"U"}, label: "Meet ship", exec: func(gs *GameState) { gs.sailToMeet(false) }},
 		{key: []string{"K"}, label: "Manage crew", exec: func(gs *GameState) {
 			gs.armed, gs.ships.said = "", ""
 			gs.openCrew()
@@ -257,6 +260,9 @@ func (gs *GameState) shipsButtons() []button {
 	p := gs.shownShip()
 	if p == nil {
 		return nil
+	}
+	if gs.apart(p) {
+		return gs.meetingButtons(p)
 	}
 	gs.ships.ourPassage, gs.ships.herPassage = gs.dispatchForecast(p)
 	inPort := gs.adjacentDockTown() != nil
@@ -522,6 +528,48 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	water := dst.SubImage(image.Rect(0, 0, window.Page.Width, shipsWater)).(*ebiten.Image)
 	v.scene.Sea(water, v.clock*3, 0, look, nil, 0, 0, 1)
 
+	remote := gs.apart(p)
+	c := &gs.company
+	if remote {
+		gs.drawMeeting(dst, p, look)
+	} else {
+		gs.drawAlongside(water, p, look)
+	}
+	fillRect(dst, image.Rect(0, 0, window.Page.Width, 62), nrgba(5, 19, 21, 190))
+	drawTextFace(dst, "Your ships", 24, 18, gfx.FaceTitle(), menuGold)
+	drawTextFace(dst, fmt.Sprintf("%s   ·   %d gold", gs.fleetCrew(p), gs.hold.Gold), 170, 9, gfx.FaceMedium(), colorText)
+
+	payday, pay := gs.payday()
+	food := fmt.Sprintf("Stores feed %s for %s. Pay %dg on %s.", countHands(gs.galleyHands()), foodDays(gs.mealsLeft()), pay, careerDate(payday).Short())
+	drawTextFace(dst, food, 170, 33, gfx.FaceMedium(), menuGold)
+	gs.drawShipCard(dst, yourCard, shipCard{vessel: gs.flagship, hands: c.aboardHands(), fit: c.readyHands(),
+		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.commandGuns(gs.flagship, gs.roundsAboard())})
+	bill := ""
+	if p.Bill > 0 {
+		bill = fmt.Sprintf("Repairs cost %d gold.", p.Bill)
+	}
+	gs.drawShipCard(dst, herCard, shipCard{vessel: p.Vessel, hands: p.Hands, fit: p.Hands,
+		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space() + p.Vessel.AmmoSpace(), hold: p.hold(), speed: gs.prizePace(p), guns: bill})
+
+	if !remote {
+		gs.drawShipOrders(dst, p)
+	} else {
+		advice := p.Name + " keeps her orders until you meet."
+		if gs.dockTown == nil && gs.adjacentDockTown() != nil && !gs.job.accepted && v.meeting.reason == "" {
+			advice = "Dock before you sail to check for a letter bound for " + gs.towns.GetByID(p.Port).GetName() + "."
+		} else if v.meeting.letter.destination != "" {
+			advice = "Dock at " + gs.towns.GetByID(p.Port).GetName() + " with Enter to collect the fee. Extra cargo can cut the pay."
+		}
+		drawTextCentered(dst, advice, 640, 678, gfx.FaceHeading(), menuGold)
+		drawTextCentered(dst, "Meet at the same quay to move crew and cargo or take command.", 640, 710, gfx.FaceMedium(), colorText)
+	}
+	for _, b := range gs.buttons {
+		gs.drawMenuButton(dst, b)
+	}
+}
+
+func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world.DuelLook) {
+	v, c := &gs.ships, &gs.company
 	near := gs.alongside(p)
 	atYard := near && p.Order == berthed
 	class := func(s ship.Ship) string { return strings.ToLower(s.Specs().Name) }
@@ -529,7 +577,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	if gs.flagName != "" {
 		yours += " · " + gs.flagName
 	}
-	c := &gs.company
+
 	duties := "In battle, " + gs.battleSplit(c.readyHands()) + "."
 	if hurt := c.aboardHands() - c.readyHands(); hurt > 0 {
 		duties += fmt.Sprintf(" %d hurt.", hurt)
@@ -575,22 +623,12 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		}
 	}
 	gs.drawShipOfficers(water, p)
-	fillRect(dst, image.Rect(0, 0, window.Page.Width, 62), nrgba(5, 19, 21, 190))
-	drawTextFace(dst, "Your ships", 24, 18, gfx.FaceTitle(), menuGold)
-	drawTextFace(dst, fmt.Sprintf("%s   ·   %d gold", gs.fleetCrew(p), gs.hold.Gold), 170, 9, gfx.FaceMedium(), colorText)
+}
 
-	payday, pay := gs.payday()
-	food := fmt.Sprintf("Stores feed %s for %s. Pay %dg on %s.", countHands(gs.galleyHands()), foodDays(gs.mealsLeft()), pay, careerDate(payday).Short())
-	drawTextFace(dst, food, 170, 33, gfx.FaceMedium(), menuGold)
-	gs.drawShipCard(dst, yourCard, shipCard{vessel: gs.flagship, hands: c.aboardHands(), fit: c.readyHands(),
-		watch: c.fullWatch(), berths: c.berths(), goods: gs.hold.Cargo.Used(), hold: gs.hold.Cargo.Capacity(), speed: gs.ownPace(), guns: gs.commandGuns(gs.flagship, gs.roundsAboard())})
-	bill := ""
-	if p.Bill > 0 {
-		bill = fmt.Sprintf("Repairs cost %d gold.", p.Bill)
-	}
-	gs.drawShipCard(dst, herCard, shipCard{vessel: p.Vessel, hands: p.Hands, fit: p.Hands,
-		watch: p.watch(), berths: p.berths(), goods: p.Cargo.Used() + p.Parcel.Space() + p.Vessel.AmmoSpace(), hold: p.hold(), speed: gs.prizePace(p), guns: bill})
-
+func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
+	near := gs.alongside(p)
+	atYard := near && p.Order == berthed
+	v, c := &gs.ships, &gs.company
 	line, ink := gs.shipsLine(p), color.Color(menuGold)
 	if atYard {
 		watch, _ := gs.commandWatch(p)
@@ -694,9 +732,6 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	}
 	drawTextCentered(dst, line, window.Page.Width/2, 673, gfx.FaceHeading(), ink)
-	for _, b := range gs.buttons {
-		gs.drawMenuButton(dst, b)
-	}
 }
 
 // Compare the two orders without moving cargo or paying the yard. The

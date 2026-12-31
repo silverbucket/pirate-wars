@@ -239,15 +239,18 @@ func TestTakingAPirateBringsItsLoot(t *testing.T) {
 	}
 }
 
-// Buttons keep their places whatever she is doing, and no label spills out.
+// The fleet chart and the alongside deck each keep their controls in place.
 func TestShipsButtonsHoldStill(t *testing.T) {
 	gs, p := take(t, ship.Brig)
-	var places []button
+	layouts := make(map[bool][]button)
 	check := func(when string) {
 		t.Helper()
 		now := gs.shipsButtons()
+		remote := gs.apart(p)
+		places := layouts[remote]
 		if places == nil {
 			places = now
+			layouts[remote] = now
 		}
 		if len(now) != len(places) {
 			t.Fatalf("%s: %d buttons, not %d", when, len(now), len(places))
