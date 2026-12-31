@@ -123,6 +123,44 @@ func TestBrigKeyboardConfirmation(t *testing.T) {
 	}
 }
 
+// The second capture leaves Constant Anne one hand short. Tern brought
+// her cargo home alone and is still on the same payroll.
+func TestBrigRelieveEscort(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/fleet-season-two.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "V")
+	tern, anne := gs.prizes[0], gs.prizes[1]
+	gold, wages, pay := gs.hold.Gold, gs.payDue(), gs.letterPayout(gs.job)
+	cargo, stolen := tern.Cargo, tern.Stolen
+	gs.tap(990, 320)
+	if gs.yard.quote.cost != handPrice || gs.yard.quote.wages != wages+1 {
+		t.Fatal("the paid offer should keep Tern crewed")
+	}
+	gs.tap(230, 320)
+	checkYard(t, gs)
+	if gs.yard.quote.from != tern || gs.yard.quote.cost != 0 {
+		t.Fatal("tapping Tern should offer her sailor")
+	}
+	press(gs, "Escape")
+	if tern.Hands != 1 || anne.Hands != 7 || gs.mailGuard() != 1 || gs.hold.Gold != gold {
+		t.Fatal("a preview moved a sailor or spent gold")
+	}
+	press(gs, "F")
+	touch(t, gs, "Send them across")
+	if tern.Hands != 0 || tern.Order != berthed || tern.Cargo != cargo || tern.Stolen != stolen ||
+		anne.Hands != 8 || gs.company.readyHands() != 16 || gs.hold.Gold != gold || gs.payDue() != wages {
+		t.Fatal("the sailor alone should move between the two prizes")
+	}
+	press(gs, "J")
+	if !gs.job.accepted || !gs.course.Active || gs.job.guard != 2 || gs.letterPayout(gs.job) != pay+guardFee(gs.job) {
+		t.Fatal("the second watch did not earn its fee")
+	}
+	reload(t, gs)
+}
+
 func TestBrigSpareHands(t *testing.T) {
 	gs := yardCaptain(t, 148)
 	gs.company.Hands = 20

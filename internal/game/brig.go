@@ -11,7 +11,8 @@ import (
 // The sloop stays in the captain's fleet, with her own fittings and damage.
 type yardQuote struct {
 	buy                             bool
-	escort                          *prizeShip
+	escort, from                    *prizeShip
+	transfer                        int
 	hires, escortHands, cost, wages int
 	reason                          string
 }
@@ -24,6 +25,26 @@ func (gs *GameState) brigName() string {
 }
 
 func (gs *GameState) quoteWatch(pair bool) yardQuote {
+	if !pair && len(gs.prizes) > 1 && gs.mailGuard() == 1 {
+		// The flagship needs no recruits. Offer the same escort as the
+		// paid order, using hands from a single ship tied up here.
+		q := gs.watchCost(true)
+		if q.escort != nil && q.hires > 0 {
+			for _, p := range gs.prizes {
+				if p != q.escort && p.Order == berthed && p.Hands >= q.hires && gs.alongside(p) &&
+					(q.from == nil || p.Hands > q.from.Hands) {
+					q.from = p
+				}
+			}
+			if q.from != nil {
+				return yardQuote{from: q.from, transfer: q.hires, escort: q.escort, escortHands: q.escortHands, wages: gs.payDue()}
+			}
+		}
+	}
+	return gs.watchCost(pair)
+}
+
+func (gs *GameState) watchCost(pair bool) yardQuote {
 	c := &gs.company
 	q := yardQuote{buy: gs.flagship.Hull == ship.Sloop}
 	watch, berths := c.fullWatch(), c.berths()
@@ -70,9 +91,10 @@ func (gs *GameState) signWatch(pair bool) {
 		return
 	}
 	q := gs.quoteWatch(pair)
-	if q.reason != "" {
+	if q.reason != "" || q != gs.yard.quote {
 		return
 	}
+	source := gs.quoteWatch(false).from
 	c := &gs.company
 	companion := q.escort
 	if q.buy {
@@ -93,9 +115,14 @@ func (gs *GameState) signWatch(pair bool) {
 		gs.leftOldShip(companion)
 	}
 	n := q.hires
-	c.Experience = c.withRecruits(n, recruitExperience)
-	c.Hands += n
-	if pair {
+	if n > 0 {
+		c.Experience = c.withRecruits(n, recruitExperience)
+		c.Hands += n
+	}
+	if q.from != nil {
+		q.from.Hands -= q.transfer
+	}
+	if pair || q.from != nil {
 		companion.Hands += q.escortHands
 		gs.countPrizeHands()
 		gs.keepCompany(companion)
@@ -111,11 +138,16 @@ func (gs *GameState) signWatch(pair bool) {
 			event = "You bought " + gs.flagName
 		}
 	}
-	if pair {
+	if q.from != nil {
+		event = fmt.Sprintf("You sent %s from %s to %s", countHands(q.transfer), q.from.Name, companion.Name)
+	} else if pair {
 		event += ". " + companion.Name + " will escort you"
 	}
 	gs.record(logEntry{Event: logEvent(event), Gold: -q.cost})
-	gs.yard = yardVisit{receipt: event + ".", raised: gs.order.age}
+	gs.yard = yardVisit{receipt: event + ".", raised: gs.order.age, quote: q, source: source}
+	if q.from != nil {
+		gs.yard.receipt += " Both watches are full. Keep the guns above 40% to earn guard pay."
+	}
 	if q.cost > 0 {
 		gs.yard.receipt += fmt.Sprintf(" You paid %dg and have %dg left.", q.cost, gs.hold.Gold)
 	}

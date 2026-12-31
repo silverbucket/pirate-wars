@@ -99,8 +99,9 @@ play-campaign:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
-BRIG_PLAY_TARGETS = play-fleet-next-job play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+BRIG_PLAY_TARGETS = play-fleet-season-two play-fleet-next-job play-fleet-rendezvous play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
+play-fleet-season-two: hint = Press Enter to deliver the letter, then V to see both sloops. Tap Tern (F) to send a hand or Constant Anne (E) to hire. Enter confirms. Escape reconsiders. J takes the Cape Finch letter and sails.
 play-fleet-next-job: hint = Press Enter to dock at Red Bluff, then Y and J to hear Gladwin’s offer. Spend 32g on the rum and have him wait at Heron Bay (J) or come home (Q). Escape declines the offer. After either order, E sails with the letter.
 play-fleet-rendezvous: hint = Press Enter to deliver the Windward letter. Press Y to find Unicorn, then E to take the next letter and sail or U to sail without it.
 play-fleet-payday: hint = Press Y then J to hear Gladwin’s prices. Compare loads with V. After the sale, should he return to Red Bluff (Q) or wait at Needle Rock (J)? Take back the other load with L.
