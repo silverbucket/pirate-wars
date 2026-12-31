@@ -23,6 +23,7 @@ type navalPatrol struct {
 	flag, Station, Escort string
 	Drove                 string // The pirate this patrol last turned away.
 	Until                 int
+	Sweep                 *common.Coordinates
 	Line                  lineOrders
 	Combat                brigWatch
 }
@@ -160,6 +161,7 @@ func (gs *GameState) navyTick() {
 	now := gs.clock.CurrentTick()
 	if p != nil && gs.openWater(n.GetPos(), hook) && gs.openWater(n.GetPos(), ward) {
 		gs.pirate = p
+		n.Sweep = nil
 		n.Escort, n.Until = "", 0
 		if !gs.underGuard(p.Target, ward) && tilesApart(n.GetPos(), hook) > coverRange {
 			gs.sailGuard(post, hook, false, limit)
@@ -193,16 +195,16 @@ func (gs *GameState) navyTick() {
 		at, ok := gs.wardPosition(n.Escort)
 		limit := gs.watchLimit(n.flag, n.Escort)
 		if ok && now < n.Until && tilesApart(post.GetPos(), at) <= limit && gs.navyProtects(n.flag, n.Escort) {
-			// Let the ward get clear after the patrol turns back.
-			for _, o := range gs.pirates {
-				o.spare(n.Escort, now+60)
-			}
+			gs.giveHeadStart(n.Escort)
 			if tilesApart(n.GetPos(), at) > 2 {
 				gs.sailGuard(post, at, false, limit)
 			}
 			return
 		}
 		n.Escort, n.Until = "", 0
+	}
+	if gs.outwardWatch(post) {
+		return
 	}
 	if post.Alongside(n.GetPos()) {
 		gs.exchangeMail([]npc.PortCall{{Ship: navyID, Port: n.Station}})
@@ -217,6 +219,16 @@ func (gs *GameState) navyTick() {
 		homeLimit = treatyLimit
 	}
 	gs.sailGuard(post, post.GetPos(), true, homeLimit)
+}
+
+// A ship that leaves under the watch's protection gets time to clear
+// the harbour before pirates can pick it as a new target.
+func (gs *GameState) giveHeadStart(id string) int {
+	until := gs.clock.CurrentTick() + 60
+	for _, p := range gs.pirates {
+		p.spare(id, until)
+	}
+	return until
 }
 
 // Search only the station's waters. Navigate round headlands and other

@@ -48,10 +48,13 @@ func (gs *GameState) navyReport(d int) (string, string) {
 		return p.flag + " brig · " + p.Line.Good.Label() + " blockade", ""
 	}
 	if gs.navyProtects(p.flag, gs.player.GetID()) && tilesApart(gs.player.GetPos(), gs.towns.GetByID(p.Station).GetPos()) <= gs.watchLimit(p.flag, gs.player.GetID()) {
+		if d > coverRange {
+			return title, fmt.Sprintf("Get within %d tiles for cover.", coverRange)
+		}
 		if p.Escort == gs.player.GetID() {
 			return title, "Escorting you"
 		}
-		return title, fmt.Sprintf("Close to %d tiles", coverRange)
+		return title, fmt.Sprintf("Stay within %d tiles for cover.", coverRange)
 	}
 	return title, ""
 }
@@ -90,11 +93,21 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 		ink = colorDanger
 	}
 	if hint != "" {
-		ink = colorGood
-		if n.Escort == gs.player.GetID() {
-			title += " · Escort"
+		if n.Sweep != nil {
+			title += " · " + compass(gs.towns.GetByID(n.Station).GetPos(), *n.Sweep)
+		}
+		if !gs.underGuard(gs.player.GetID(), gs.player.GetPos()) {
+			title += fmt.Sprintf(" · Get within %d tiles", coverRange)
 		} else {
-			title += " · Cover"
+			ink = colorGood
+			switch {
+			case n.Sweep != nil:
+				title += fmt.Sprintf(" · Stay within %d tiles", coverRange)
+			case n.Escort == gs.player.GetID():
+				title += " · Escort"
+			default:
+				title += " · Cover"
+			}
 		}
 	}
 	at := gs.world.LastShipCenter(n)
@@ -109,9 +122,26 @@ func (gs *GameState) drawNavySight(dst *ebiten.Image) {
 		top = at.Y + 34
 	}
 	r := image.Rect(left, top, left+width, top+30)
+	// Leave the anchorage banner and the home port's name visible as
+	// the watch clears the quay or the captain pulls ahead of her.
+	if n.Sweep != nil {
+		player := gs.world.LastShipCenter(gs.player)
+		if at.Y > player.Y || r.Min.Y < 130 && gs.adjacentDockTown() != nil {
+			x := at.X + 36
+			if at.X < player.X {
+				x = at.X - 36 - width
+			}
+			if beside := image.Rect(x, at.Y-15, x+width, at.Y+15); beside.In(area) {
+				r = beside
+			}
+		}
+	}
 	for _, o := range gs.pirates {
 		if gs.rangeToPirate(o) <= hullRange {
 			p := gs.world.LastShipCenter(o.Ship)
+			if !p.In(area.Inset(24)) {
+				p, _ = gs.edgePoint(o.Ship.GetPos(), image.Pt(118, 84))
+			}
 			taken = append(taken, image.Rect(p.X-110, p.Y-86, p.X+110, p.Y+86))
 		}
 	}
@@ -129,7 +159,11 @@ func (gs *GameState) navyHint() string {
 	d := gs.navyRange()
 	title, hint := gs.navyReport(d)
 	if hint != "" {
-		return fmt.Sprintf("%s · %s %d\n%s", title, compass(gs.player.GetPos(), gs.navy.GetPos()), d, hint)
+		unit := "tiles"
+		if d == 1 {
+			unit = "tile"
+		}
+		return fmt.Sprintf("%s · %d %s %s\n%s", title, d, unit, compass(gs.player.GetPos(), gs.navy.GetPos()), hint)
 	}
 	// The watch knows the local stations even before a patrol has sailed.
 	from := gs.player.GetPos()

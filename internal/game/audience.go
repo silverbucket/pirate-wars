@@ -39,6 +39,9 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
 		return gs.sailmakersSpeech()
 	}
+	if gs.watchVisit() {
+		return gs.watchSpeech()
+	}
 	s := gs.campaignSpeech()
 	p := gs.dockTown
 	if gs.officeOrders() || gs.termsAt(p) {
@@ -156,7 +159,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 
 	switch flag {
 	case "French":
-		if gs.audience&skipSails != 0 {
+		if gs.audience&skipOffer != 0 {
 			return audienceSpeech{"Other business", "Some captains want the English to know what it’s like to have their ships stopped. Others would rather see the merchants on both sides get home safely.", "A letter of marque lets you demand cargo from one English ship. If you offer safe passage instead, leave both sides’ merchants alone until the talks.", letterIcon}
 		}
 		return audienceSpeech{"A torn sail", "An English patrol held our supply ship in a gale to search her for powder. The crew had to patch their sail with shirts. Will you help us replace it?", "Give three bales of cloth to the Port Office at " + gs.reliefQuay() + " in the six months before the governors meet on " + when + ". French patrols will protect you during the truce.", clothIcon}
@@ -331,6 +334,9 @@ func (gs *GameState) audienceButtons() []button {
 	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
 		return gs.sailmakersButtons()
 	}
+	if gs.watchVisit() {
+		return gs.watchButtons()
+	}
 	flag := gs.dockTown.GetFlag()
 	intercept := gs.canDiscussIntercept()
 	var replies []button
@@ -467,9 +473,9 @@ func (gs *GameState) audienceButtons() []button {
 		y := top + step*i
 		replies[i].rect = image.Rect(505, y, 1212, y+step-10).Add(o)
 	}
-	if gs.audience&skipSails != 0 {
+	if gs.audience&skipOffer != 0 {
 		// Keep the ledger and exit in place, even on a second click.
-		return append(replies, gs.sailmakersFooter(o)[1:]...)
+		return append(replies, gs.officeFooter(o)[1:]...)
 	}
 	leave := "Back to town (Esc)"
 	if f := gs.diplomacy.front(flag); f != nil && !gs.localTerms() && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {
