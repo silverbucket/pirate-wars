@@ -87,11 +87,22 @@ Keep flag order. On chart creation give each flag at least two accessible ports.
 
 | Flag and pattern | Interest | Service at ally standing |
 | --- | --- | --- |
-| Pirate · saltire | A market for captured goods | Receive the last reported hunter position and heading at every league berth |
+| Pirate · saltire | A market for captured goods | [Planned as WP-7b](#hunter-news-at-the-league). Receive the last reported hunter position and heading at every league berth |
 | French · diamond | Provisioning relief ports | [Playable at Port Indigo](evidence/french-relief.md). Check the last stock report and known shipments, buy the missing cloth and decide whether to give it to the sailmakers. |
 | English · cross | Intercepting rival freight | [Playable at Needle Rock](evidence/career-diplomacy.md#the-sailing-orders-at-needle-rock). The collector shares the departure and destination of a bounty ship. Wait at the posting with sails furled and the lookout pauses play on sighting it. |
 | Dutch · bars | Keeping passages open | [Playable at Rum Harbour](evidence/dutch-watch.md). Choose which approach the free patrol will guard on its next trip out and back. |
 | Spanish · disc | Bringing prizes before a court | [Playable at Old Lantern](evidence/career-diplomacy.md#the-warrant-from-rose-cay). Any Spanish port that knows you as an ally pays an earned Spanish bounty. Filing proof on arrival counts. |
+
+#### Hunter news at the league
+
+**Planned as WP-7b. Blocked until WP-7 puts hunters to sea and records who sighted them.**
+
+A captain with +60 league standing docks at a pirate port. Someone there tells them which ship is hunting them, where she was last seen, which way she was heading and when. “The brig Resolute was off Sable Cove nine days ago, Captain, heading north. That's the last we heard.” The captain can mark that spot on the chart, then choose another route or go looking for her.
+
+- **Only what this port has heard.** Use the newest sighting that has reached this berth by ship. Another league port may have older or newer news.
+- **Never her live position.** Always give the date, and never move the chart mark to follow her. An old sighting can be wrong by now, and the captain should be able to tell.
+- **Say when there is no news.** If no sighting has arrived, say so. Don't guess, and don't pass off an ordinary naval patrol as a hunter.
+- **What it needs from WP-7.** A read-only record of each sighting with the ship, position, heading, date and the ports that have heard it. This step doesn't create hunters or change their orders.
 
 **D24 · Terms of war and peace.** A war lasts at least a year and can run for several years. A truce lasts at least six months. The [calendar](../../internal/game/diplomacy.go) holds first talks after twelve months and tries again every six months. A signed English–French truce changes defensive partners. Each front stays quiet for at least six months before a two-month mobilisation.
 
@@ -260,6 +271,7 @@ Each row is one or two PRs. Each adds a deterministic Go test for its check. Run
 | WP-5 · WP-4 | Make taking sides explicit. Fronts, letter, proof and title. `diplomacy.go`, `commission.go`, `bounty.go`, `sloop_raid.go` | Truce on next tick. One serial spent, won prize paid once after ship disappears. | Can distinguish a bounty from permission. | No privateer AI until costs can be predicted. |
 | WP-6 · WP-5 | Turn patrol into navy. Add one defensive alliance swap and protection. `patrol.go`, `battle_fort.go`, `internal/npc/engagement.go` | Change partner at season boundary. Same pirate now breaks off. | Can deliberately sail for help. | Stop if an ally attacks its protected victim. |
 | WP-7 · WP-4, 03 hull availability | Launch hunters from evidence. Customs already work in port only. `customs.go`, `contraband.go`, `voyage_save.go` | Test 19/20/40/70, stale lead, one pursuit and one fine. | Can deceive a hunter by changing destination. | No higher tier until a sloop can lose the first one. |
+| WP-7b · WP-7 | Let league allies hear about the hunter after them. See [hunter news at the league](#hunter-news-at-the-league). Reads WP-7's sightings. New file for the scene, `chart_mark.go` | Test 59/60 standing. Two berths with different news. No sighting. Move the hunter after the report and check the mark stays put. Reload changes nothing. | Can use an old sighting to choose a safer route. | Stop if players take the mark for her current position. |
 | WP-8 · WP-6 | One blockade, smuggler and privateer on existing routes. `diplomacy.go`, `internal/npc/trade.go`, `chart_mark.go` | Lure guard away, deliver relief, end war. Verify actual stock and calling changes. | A gap creates a trade opportunity. | Cut blockade before adding special prices or fleets. |
 | WP-9 · WP-5, 04 hero identity | Bell, Bobbin and a former officer. Promise, memory and recognition. `former.go`, `commission.go`, `mercy.go` | Replay worked crossing both ways. Transfer hero without cloning. | A familiar name changes a profitable decision. | Hold remaining cast until someone recalls the promise unaided. |
 | WP-10 · WP-7 through WP-9, 05 ageing | Add the remaining governors, patrol captain, smuggler and hunter. Add retirement and succession. `former.go`, `career.go`, `people.go` | Skip a year across a death. Cancel promise once. Clerk still pays. | An old favour survives a change of job. | Keep only characters with distinct decisions. |
