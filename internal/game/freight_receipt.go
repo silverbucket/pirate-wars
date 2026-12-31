@@ -52,7 +52,7 @@ func (gs *GameState) settleFreight(r coastingRun, paid int) {
 	gs.freightResult = freightResult{a, margin - wages - a.Food, plan, cash}
 	sale := fmt.Sprintf("Our %dg cargo fetched %dg.", r.cost(), paid+a.Withheld)
 	if a.Withheld > 0 {
-		sale += fmt.Sprintf(" We repaid %dg of rescue debt.", a.Withheld)
+		sale += fmt.Sprintf(" We kept %dg after repaying %dg of rescue debt.", paid, a.Withheld)
 		if gs.debt.Owed == 0 {
 			sale += " That clears it."
 		} else {
@@ -79,9 +79,9 @@ func (gs *GameState) settleFreight(r coastingRun, paid int) {
 		extra = fmt.Sprintf(" News earned %dg.", a.News)
 	}
 	if other < 0 {
-		extra += fmt.Sprintf(" Other business cost %dg.", -other)
+		extra += fmt.Sprintf(" Other business took %dg from the purse.", -other)
 	} else if other > 0 {
-		extra += fmt.Sprintf(" Other business earned %dg.", other)
+		extra += fmt.Sprintf(" Other business added %dg to the purse.", other)
 	}
 	gs.freightReceipt = sale + upkeep + extra
 	gs.record(logEntry{Event: logEvent(sale)})

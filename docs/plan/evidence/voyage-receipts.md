@@ -2,10 +2,10 @@
 
 ## Council review
 
-| Reviewer | Round 1 | Round 2 |
-| --- | --- | --- |
-| Astra | 8.5/10 | Pending |
-| Opus | 8/10 | Pending |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- |
+| Astra | 8.5/10 | 8.8/10 | Pending |
+| Opus | 8/10 | 9.2/10 | Pending |
 
 ### Round 1 · From cargo to cash
 
@@ -28,6 +28,28 @@ In a second replay we started with 8g in arrears. The crew received 16g, includi
 At Red Bluff we staged five timber aboard the sloop and five medicine aboard the brig. Each takes ten spaces on its own ship. After **G**, the medicine’s weight balances the timber’s bulk and together they take fifteen spaces. The shipwright now predicts **five spaces free**. The ordinary trial below still fills the sloop. The [Palmwater sale](#race-for-palmwater-with-a-rescue-debt) also shows the remaining 45g owed.
 
 ![The corrected quote predicts five free spaces before taking the medicine.](voyage-receipts/career-fleet-mixed.webp)
+
+Opus replayed the freight routes with earlier debts, new purchases and missed paydays. Both reviewers confirmed all four fixes at `cd56d182`. Astra then tried to repair Unicorn with only 2g aboard and 6g in protected wages. The shipwright said another 8g would suffice. Even after earning that, the captain would be 4g short.
+
+![The old quote counted only the two gold already in the purse toward wages.](voyage-receipts/r2-career-fleet-short.webp)
+
+### Round 3 · How much do we need to sail?
+
+These Red Bluff captures stage a low purse and enable the wage reserve. The crew needs 6g and the yard wants 8g. With **2g** aboard, the shipwright now says we need **12g more**. The crew’s hint also names the **Take 12 crates** button.
+
+![The shipwright names the wages, repair bill and full shortfall.](voyage-receipts/career-fleet-short.webp)
+
+At **13g** the yard still refuses the order. At **14g** either repair order becomes available. Choose **Pay 8g for repairs** or press **R**.
+
+![The shipwright can accept the order at exactly 14g.](voyage-receipts/career-fleet-exact.webp)
+
+![The bill is paid and all six gold for wages remain.](voyage-receipts/career-fleet-settled.webp)
+
+A temporary check compared the quote with the repair order for 58 combinations of purse, wage reserve and back pay. Eighteen failed before this change. All 58 passed afterwards. The original Red Bluff trial still starts with 50g.
+
+The receipt now treats other money entering or leaving the purse as cash movement. This also covers strongbox transfers. The [Palmwater receipt](#race-for-palmwater-with-a-rescue-debt) now names the 36g kept from the sale.
+
+![At Cape Finch the 20g change in cash stays separate from the return on the cargo.](voyage-receipts/r3-freight-restock.webp)
 
 ## Play the current build
 

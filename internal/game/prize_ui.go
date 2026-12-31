@@ -533,7 +533,7 @@ func (gs *GameState) yardTrade(p *prizeShip) string {
 		sale = "Our flagship will be full."
 	}
 	if p.goods() > 0 {
-		return "Each ship keeps her cargo if we switch. To sell her, take her cargo first (G). " + sale
+		return "Each ship keeps her cargo if we switch. To sell her, choose Take " + counted(load.count(), "crate") + " (G) first. " + sale
 	}
 	return sale + " Selling her won’t change our payroll."
 }
@@ -549,8 +549,10 @@ func (gs *GameState) shipwrightOffer(p *prizeShip) string {
 		keep = fmt.Sprintf("“%s is ready. Pay %dg for the repairs and you’ll have %dg to trade and %s free aboard her.", p.Name, p.Bill, gs.spendableGold()-p.Bill, counted(free, "space"))
 		if short := p.Bill - gs.spendableGold(); short > 0 {
 			keep = fmt.Sprintf("“%s needs %dg for the repairs. You’re %dg short.", p.Name, p.Bill, short)
-			if held := gs.hold.Gold - gs.spendableGold(); held > 0 {
-				keep = fmt.Sprintf("“With %dg set aside for wages, you’re %dg short of the %dg for the repairs.", held, short, p.Bill)
+			if gs.stores.Reserve {
+				// Even an empty purse must cover the full protected payroll.
+				pay := gs.payDue()
+				keep = fmt.Sprintf("“You need %dg for wages and %dg for the repairs. You’re %dg short.", pay, p.Bill, pay+p.Bill-gs.hold.Gold)
 			}
 		}
 	}
