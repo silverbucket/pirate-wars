@@ -118,8 +118,8 @@ func (gs *GameState) sailToMeet(mail bool) {
 		gs.closeDock()
 	}
 	gs.sailTo(p.Port)
-	if gs.course.Active {
-		gs.paused = false
+	if gs.course.Active && gs.paused {
+		gs.togglePause()
 	}
 }
 
@@ -147,6 +147,9 @@ func (gs *GameState) meetingStory(p *prizeShip) string {
 	}
 	if d := gs.passageDays(p); d > 0 {
 		story += " In this wind she’s " + economy.CountDays(d) + " away."
+	}
+	if cost := p.yardCost(); cost > 0 {
+		story += fmt.Sprintf(" The yard will charge us %dg for repairs.", cost)
 	}
 	return story
 }

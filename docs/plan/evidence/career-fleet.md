@@ -130,8 +130,8 @@ GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-flee
 
 ## Next crossing
 
-Earn more than 3g net on a second sloop job and measure the cost of meeting Gladwin before adding repeat trade. Repeated capture income remains unmeasured.
-Repeat trading, losing cargo to pirates and prize food costs remain open.
+Compare one explicit return order after the sale with meeting Gladwin at the buyer. Price the extra time and supplies against the direct and Heron Bay runs before considering repeat trade.
+Repeated capture income, losing cargo to pirates and separate prize food costs remain open.
 The separate 12g trading sloop keeps its own orders.
 
 * **Hold** should keep the mixed-manifest previews and transfers on the same capacity rules for **G** and **H**, including partial stores and bullion. Keep the existing prize route and

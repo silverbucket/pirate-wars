@@ -4,16 +4,18 @@
 
 **Try it now.** Run `make play-fleet-rendezvous`. The [temporary trial](fleet-rendezvous.sav) starts paused off Windward on 23 March. Press **Enter**, **Y**. You can leave with the 8g letter using **E**, sail straight there without signing using **U**, or close with **Escape** and take the Heron Bay letter instead.
 
-**Tell us what you saw.** Before leaving, which ship did you think would change course? What did you think the crossing would cost and which route did you choose? When you reached Needle Rock, was it clear how to take command of the brig or have her follow? A screenshot of a confusing choice and the date and balance in your log would help.
+**Tell us what you saw.** Before leaving, which ship did you think would change course? What did you think the crossing would cost and which route did you choose? Did the 86-day forecast affect your decision, and when did you actually arrive? At Needle Rock, was it clear how to take command of the brig or have her follow? A screenshot of a confusing choice and the date and balance in your log would help.
 
 ## Council review
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
-| Astra | 8.5/10 | Pending |
-| Opus | 8/10 | Pending |
+| Astra | 8.5/10 | 9.5/10 |
+| Opus | 8/10 | 9/10 |
 
 At `77c2306c`, Astra would have signed for Needle Rock. Opus would have tried Heron Bay. Both found the cash comparison fair. Astra found a way to sail without resolving a grapple and a missing guard-pay warning. Opus missed the two captains, the unavailable orders and the answers to keyboard orders.
+
+At `69c9fc01`, both reviewers cleared 9/10 and kept their route choices. Astra wanted the repair estimate back. Opus found that setting sail after a blockade report could leave the patrol arrows hidden. Both fixes are shown or tested below. Heron Bay remains an alternative offered by the postmaster at the dock. The fleet chart only offers letters addressed to the ship’s destination.
 
 ## Round 2 · The captain gives the order
 
@@ -46,6 +48,10 @@ Restart and press **Enter**, **J**, **Y**. Both sailing orders are unavailable w
 For the fourth check I played [the north blockade trial](wp-8-north.sav) to the moment the brig hooked the flagship, then supplied a trained navigator and a distant prize. In round 1, pressing **Y**, **U** resumed time and dropped sail condition from 100 to 60. I repeated the encounter and tried both **E** and **U**. The game stayed paused at 100. Choosing to yield and reopening the fleet chart also kept the decision intact until I resumed at the helm.
 
 ![Only the captain can decide whether to cut loose or yield the cargo.](fleet-rendezvous/round2-hook.webp)
+
+**After the vote.** Once the Dutch took the cargo and released us, **Y**, **U** used to leave the blockade report active for at least 40 travel steps. I replayed the encounter with the fix. Both **Space** and **Y**, **U** cleared the report and restored steering guidance. I also staged a damaged Unicorn at 64% hull. Gladwin now warns us of the 4g yard charge beside his arrival estimate.
+
+![Gladwin expects to arrive in 34 days and tells us the yard will charge 4g.](fleet-rendezvous/round2-repair.webp)
 
 The pointer test now sails the restored state through payment and reunion. I repeated the three fast-travel runs and checked the reply to sixteen unavailable shortcuts. The direct, unpaid and Heron Bay balances stayed at 169g, 161g and 175g.
 
@@ -127,7 +133,7 @@ All seven replays started on 3 March at Red Bluff in [the original trial](fleet-
 
 ![Selling Unicorn first adds 78g once and leaves just the sloop.](fleet-rendezvous/round1-sold.webp)
 
-**The choice.** Both direct paid runs reach Needle Rock on tick 608. With Gladwin we have the brig there too. On the personal run an unsold brig is still at Red Bluff. The Heron Bay route takes 30 more ticks, just under four days. Each letter pays 2g more with the sloop empty, so on the third one we finally clear Gladwin’s 4g share by 2g. We have not priced what else the captain might do with those four days. This opening alone does not establish a steady profit from a fleet.
+**The choice.** Both direct paid runs take 608 ticks from Red Bluff to Needle Rock, starting at tick 16 and arriving at 624. With Gladwin we have the brig there too. On the personal run an unsold brig is still at Red Bluff. The Heron Bay route takes 30 more ticks, just under four days. Each letter pays 2g more with the sloop empty, so on the third one we finally clear Gladwin’s 4g share by 2g. We have not priced what else the captain might do with those four days. This opening alone does not establish a steady profit from a fleet.
 
 ## Proof and next decision
 

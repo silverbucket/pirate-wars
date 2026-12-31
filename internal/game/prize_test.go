@@ -271,6 +271,9 @@ func TestShipsButtonsHoldStill(t *testing.T) {
 				t.Errorf("%s: %s gives no reason", when, b.label)
 			}
 		}
+		if remote {
+			return // The chart wraps the captain’s account instead of drawing shipsLine.
+		}
 		if w := gfx.TextWidthFace(gs.shipsLine(p), gfx.FaceHeading()); w > 1240 {
 			t.Errorf("%s: the line is %d wide", when, w)
 		}
