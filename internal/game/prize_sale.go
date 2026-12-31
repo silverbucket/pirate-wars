@@ -12,8 +12,9 @@ import (
 // An order covers one named lot on the existing passage. The price belongs
 // to the receiving market, never to the save or the dispatch forecast.
 type prizeSale struct {
-	Good  economy.Good
-	Units int
+	Good     economy.Good
+	Units    int
+	ReturnTo string `json:",omitempty"`
 }
 
 func (s prizeSale) valid() bool {
@@ -33,6 +34,7 @@ type saleQuote struct {
 	lot, next, back prizeSale
 	terms           string
 	outOfReach      bool
+	returnPlan      returnPassage
 }
 
 // Lead with the load that gains most over selling here. A large distant
@@ -64,7 +66,7 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	}
 	var bids []saleBid
 	for _, g := range r.Goods() {
-		lot := prizeSale{g, p.Cargo[g] - p.Stolen[g]}
+		lot := prizeSale{Good: g, Units: p.Cargo[g] - p.Stolen[g]}
 		if !lot.valid() || lot.Units > p.hold() {
 			continue
 		}
@@ -143,7 +145,7 @@ func (gs *GameState) otherLoad(p *prizeShip) prizeSale {
 func (gs *GameState) returnableLoad(p *prizeShip, sale prizeSale) prizeSale {
 	var other prizeSale
 	for g, n := range p.Cargo {
-		lot := prizeSale{economy.Good(g), n}
+		lot := prizeSale{Good: economy.Good(g), Units: n}
 		if !lot.valid() || lot.Good == sale.Good || p.Stolen[g] > 0 {
 			continue
 		}
@@ -168,13 +170,25 @@ func (gs *GameState) bringOtherLoad() {
 	}
 }
 
-func (gs *GameState) orderSale() {
+func (gs *GameState) orderSale(returning bool) {
 	p := gs.shownShip()
 	if p == nil {
 		return
 	}
 	offer, reason := gs.saleOffer(p)
 	confirm := gs.armed == "trade "+p.ID
+	if returning && reason == "" {
+		if !confirm {
+			gs.ships.said = "Ask for a trade offer with J before ordering a return."
+			return
+		}
+		plan := gs.planReturn(p, offer.lot)
+		if plan.reason != "" {
+			gs.ships.said = plan.reason
+			return
+		}
+		offer.lot.ReturnTo = gs.adjacentDockTown().GetID()
+	}
 	gs.armed, gs.ships.said = "", reason
 	if reason != "" {
 		return
@@ -203,33 +217,37 @@ func (gs *GameState) checkSaleLoad(p *prizeShip) {
 
 func (gs *GameState) saleOrderText(p *prizeShip) string {
 	name := firstName(gs.company.prizeCommand(p.ID).Officer.Name)
-	return fmt.Sprintf("%s will sell %s at %s and wait there with %s.", name, p.Sale.load(), gs.towns.GetByID(p.Port).GetName(), p.Name)
+	order := fmt.Sprintf("%s will sell %s at %s", name, p.Sale.load(), gs.towns.GetByID(p.Port).GetName())
+	if home := p.Sale.ReturnTo; home != "" {
+		return order + " and bring " + p.Name + " back to " + gs.towns.GetByID(home).GetName() + "."
+	}
+	return order + " and wait there with " + p.Name + "."
 }
 
 // Only land the confirmed lot. Price it on a copy so even a full purse
 // cannot lose the cargo or change stock without paying for it.
-func (gs *GameState) settlePrizeSale(p *prizeShip) (string, int) {
+func (gs *GameState) settlePrizeSale(p *prizeShip) (string, int, bool) {
 	lot := p.Sale
 	covered := p.coversSale()
 	p.Sale = prizeSale{}
 	port := gs.towns.GetByID(p.Port)
 	unsold := p.Name + " reached " + port.GetName() + " without a sale. "
 	if !covered {
-		return unsold + "The load had changed.", 0
+		return unsold + "The load had changed.", 0, false
 	}
 	unsold = p.Name + " kept the " + lot.Good.String() + " aboard at " + port.GetName() + ". "
 	if gs.onStation(port) && gs.navy.Line.Good == lot.Good {
-		return unsold + "The blockade stopped the trade.", 0
+		return unsold + "The blockade stopped the trade.", 0, false
 	}
 	m := *port.Market()
 	gross := sloopSale(&m, gs.economyCfg, lot.Good, lot.Units)
 	cut := gross / 10
 	net, _ := gs.debt.split(gross - cut)
 	if gross == 0 {
-		return unsold + "Nobody would pay for the cargo.", 0
+		return unsold + "Nobody would pay for the cargo.", 0, false
 	}
 	if net > gs.goldRoom() {
-		return unsold + "There was no room for the payment.", 0
+		return unsold + "There was no room for the payment.", 0, false
 	}
 	*port.Market() = m
 	p.Cargo[lot.Good] -= lot.Units
@@ -243,5 +261,5 @@ func (gs *GameState) settlePrizeSale(p *prizeShip) (string, int) {
 	if debt := gross - cut - paid; debt > 0 {
 		msg += fmt.Sprintf(" You repaid %dg of debt.", debt)
 	}
-	return msg, paid
+	return msg, paid, true
 }

@@ -174,15 +174,15 @@ func TestPrizeSaleMixedLoads(t *testing.T) {
 	const rum, indigo = economy.GoodRum, economy.GoodIndigo
 	press(gs, "Y")
 	clickWatch(t, gs, "Trade (J)")
-	if gs.ships.offer.lot != (prizeSale{indigo, 2}) {
+	if gs.ships.offer.lot != (prizeSale{Good: indigo, Units: 2}) {
 		t.Fatal(gs.ships.offer)
 	}
 	clickWatch(t, gs, "Rum (V)")
-	if gs.ships.offer.lot != (prizeSale{rum, 8}) || p.atSea() || p.goods() != 10 {
+	if gs.ships.offer.lot != (prizeSale{Good: rum, Units: 8}) || p.atSea() || p.goods() != 10 {
 		t.Fatal(gs.ships.offer, p)
 	}
-	clickWatch(t, gs, "Sell load (J)")
-	if p.Sale != (prizeSale{rum, 8}) {
+	clickWatch(t, gs, "Sell and wait at Needle Rock (J)")
+	if p.Sale != (prizeSale{Good: rum, Units: 8}) {
 		t.Fatal("ordered the wrong lot", p.Sale)
 	}
 	p.Stolen[indigo] = 1

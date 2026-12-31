@@ -10,13 +10,15 @@ import (
 // A meeting is a course for the flagship. The other captain keeps the
 // original orders, even when we carry a letter to the same port.
 type fleetMeeting struct {
-	route    []common.Coordinates
-	passage  passageEstimate
-	letter   courierJob
-	reason   string
-	noMail   string
-	supplies provisionQuote
-	fee      int
+	route, homeward []common.Coordinates
+	returnDays      int
+	uncertain       bool
+	passage         passageEstimate
+	letter          courierJob
+	reason          string
+	noMail          string
+	supplies        provisionQuote
+	fee             int
 }
 
 func (gs *GameState) apart(p *prizeShip) bool {
@@ -24,24 +26,40 @@ func (gs *GameState) apart(p *prizeShip) bool {
 }
 
 func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
-	port := gs.towns.GetByID(p.Port)
+	port := gs.towns.GetByID(p.meetAt())
 	var m fleetMeeting
+	buyer := gs.towns.GetByID(p.Port)
+	if p.Sale.ReturnTo != "" && len(p.Route) > 0 && !gs.portClosed(buyer) {
+		if back, why := gs.previewHome(*p, p.Sale, p.Sale.ReturnTo); why == "" {
+			m.homeward = back.Route
+			if a, b := gs.prizeTravelTicks(p), gs.prizeTravelTicks(&back); a > 0 && b > 0 {
+				m.returnDays = economy.Days(a + b)
+			}
+		}
+	}
+	// Once the sale clears, the return is a normal passage. A closure
+	// can still send her to a different quay on that leg.
+	m.uncertain = p.Order == toPort && (len(p.Route) == 0 || gs.portClosed(port) || p.Sale.ReturnTo != "" && len(m.homeward) == 0)
 	switch {
 	case gs.needsHookOrder():
 		m.reason = "The brig has hooked us. Close this chart and choose Cut loose or Yield cargo before sailing."
 	case gs.navy != nil && gs.navy.Line.Hooked && gs.linePort() != nil:
 		m.reason = "We’re still hooked. Close this chart and finish the encounter first."
+	case p.Sale.ReturnTo != "" && gs.portClosed(buyer):
+		m.reason = buyer.GetName() + " is closed. Wait for word of her next berth before setting sail."
 	case gs.portClosed(port):
 		m.reason = port.GetName() + " is closed to us. We can’t meet at the quay until they let us in."
+	case p.Sale.ReturnTo != "" && len(m.homeward) == 0:
+		m.reason = "There’s no clear passage back. Wait for news of where she’ll berth."
 	case gs.waitingForPrize(p):
 		m.reason = "We’re here first. Wait offshore with sails furled. Press 8 to speed up."
 	case p.Order == toPort && len(p.Route) == 0:
 		m.reason = "Her destination is uncertain. Wait for word of an open quay."
 	case !canBerth(gs.flagship.Hull, port):
-		m.reason = gs.alongsideReason(p)
-	case gs.job.accepted && gs.job.destination != p.Port:
+		m.reason = "We can’t reach the quay at " + port.GetName() + " in this ship."
+	case gs.job.accepted && gs.job.destination != p.meetAt():
 		m.reason = "We’ve promised a letter to " + gs.towns.GetByID(gs.job.destination).GetName() + ". Deliver it first, or plot a detour on the chart."
-	case gs.course.Active && gs.course.PortID == p.Port:
+	case gs.course.Active && gs.course.PortID == p.meetAt():
 		m.route = gs.course.Route
 		m.reason = "We’re already steering for " + port.GetName() + ". Dock with Enter when we arrive."
 	case gs.course.Active || len(gs.course.Points) > 0 || gs.pursuit.Mode != 0 || gs.retryDue != 0:
@@ -49,7 +67,7 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	case gs.company.helmsman() == nil || !gs.canPlotPort():
 		m.reason = "Post a trained navigator in Crew to sail there, or plot the passage on the chart."
 	default:
-		m.route = gs.portRoute(p.Port, gs.course.Order == "Avoid")
+		m.route = gs.portRoute(p.meetAt(), gs.course.Order == "Avoid")
 		m.passage = gs.estimatePassage(m.route)
 		if !m.passage.Valid {
 			m.reason = "We can’t plot a clear passage in this wind. Try the chart."
@@ -66,7 +84,7 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	default:
 		m.noMail = "The postmaster has no letter for " + port.GetName() + " today."
 		for _, j := range append([]courierJob{gs.job}, gs.otherLetters()...) {
-			if j.destination == p.Port && j.reward > 0 && j.reward <= gs.grossLetter(j.steps) {
+			if j.destination == p.meetAt() && j.reward > 0 && j.reward <= gs.grossLetter(j.steps) {
 				m.letter = j
 				m.noMail = ""
 				break
@@ -77,7 +95,7 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 	// provisioning order without changing the player's actual mark.
 	if gs.dockTown != nil && gs.stores.Provision != 0 {
 		preview := *gs
-		preview.markedLead.TownID = p.Port
+		preview.markedLead.TownID = p.meetAt()
 		preview.storePassage = m.passage
 		m.supplies = preview.provisionQuote()
 	}
@@ -112,12 +130,12 @@ func (gs *GameState) sailToMeet(mail bool) {
 		gs.takeLetter()
 	}
 	gs.clearCourse()
-	gs.pinPort(gs.towns.GetByID(p.Port))
+	gs.pinPort(gs.towns.GetByID(p.meetAt()))
 	gs.closeShips()
 	if gs.dockTown != nil {
 		gs.closeDock()
 	}
-	gs.sailTo(p.Port)
+	gs.sailTo(p.meetAt())
 	if gs.course.Active && gs.paused {
 		gs.togglePause()
 	}
@@ -139,11 +157,23 @@ func (gs *GameState) meetingStory(p *prizeShip) string {
 		return p.Name + " is still at sea and has no clear passage to the quay."
 	}
 	if gs.portClosed(dest) {
-		return p.Name + " is still sailing there. If the port stays closed, she’ll keep her cargo and seek another quay."
+		if p.goods() == 0 {
+			return p.Name + " is sailing to " + port + ". If it stays closed, she’ll seek another quay."
+		}
+		return p.Name + " is sailing to " + port + ". If it stays closed, she’ll keep her cargo and seek another quay."
+	}
+	if home := p.Sale.ReturnTo; home != "" && len(gs.ships.meeting.homeward) == 0 {
+		return p.Name + " is bound for " + port + ". If she still can’t return to " + gs.towns.GetByID(home).GetName() + " after the sale, she’ll wait at " + port + "."
 	}
 	story := p.Name + " will wait for us at " + port + "."
 	if p.Sale.Units > 0 {
 		story = gs.saleOrderText(p)
+	}
+	if p.Sale.ReturnTo != "" {
+		if d := gs.ships.meeting.returnDays; d > 0 {
+			story += " Allow " + economy.CountDays(d) + " in this wind."
+		}
+		return story + " If the sale fails, she’ll wait at the buyer’s quay."
 	}
 	if d := gs.passageDays(p); d > 0 {
 		story += " In this wind she’s " + economy.CountDays(d) + " away."

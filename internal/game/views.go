@@ -38,7 +38,7 @@ func init() {
 		world.ViewTypeBattle:      {title: "Battle", keys: (*GameState).duelKeyMap, draw: (*GameState).drawDuel, buttons: (*GameState).duelButtons},
 		world.ViewTypeBrawl:       {title: "Mutiny on deck", keys: (*GameState).brawlKeys, draw: (*GameState).drawBrawl, buttons: (*GameState).brawlButtons},
 		world.ViewTypeBeach:       {title: "Your beach", keys: (*GameState).beachKeys, draw: (*GameState).drawBeach, buttons: (*GameState).beachButtons},
-		world.ViewTypeShips:       {title: "Your ships", keys: fixedKeys(shipsKeyMap), draw: (*GameState).drawShips, buttons: (*GameState).shipsButtons},
+		world.ViewTypeShips:       {title: "Your ships", keys: (*GameState).shipsKeyMap, draw: (*GameState).drawShips, buttons: (*GameState).shipsButtons},
 		world.ViewTypeScene:       {title: "Scene", keys: fixedKeys(sceneKeyMap), draw: (*GameState).drawScene, buttons: (*GameState).sceneButtons},
 		world.ViewTypeOffshore:    menuView("Offshore trade", offshoreKeys, (*GameState).offshoreScreen),
 		world.ViewTypeDiversion:   menuView("Change course", diversionKeys, (*GameState).diversionScreen),

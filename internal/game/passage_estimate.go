@@ -38,14 +38,14 @@ func (gs *GameState) estimatePassage(path []common.Coordinates) passageEstimate 
 		return passageEstimate{}
 	}
 
+	meals, wages := gs.passageUpkeep(ticks)
+	return passageEstimate{Days: economy.Days(ticks), Meals: meals, Wages: wages, Steps: len(path), Shoals: shoals, Valid: true}
+}
+
+func (gs *GameState) passageUpkeep(ticks int) (meals, wages int) {
 	// Count months turning through the arrival tick before rounding the
 	// duration. Every second one is payday. Include outstanding pay only once.
 	now, month := gs.clock.CurrentTick(), economy.TicksPerMonth
 	start, end := now/month, (now+ticks)/month
-	return passageEstimate{
-		Days:  economy.Days(ticks),
-		Meals: end - start,
-		Wages: gs.stores.Arrears + (end/2-start/2)*crewPay(gs.company.Hands),
-		Steps: len(path), Shoals: shoals, Valid: true,
-	}
+	return end - start, gs.stores.Arrears + (end/2-start/2)*crewPay(gs.company.Hands)
 }

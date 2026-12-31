@@ -267,7 +267,7 @@ func (gs *GameState) alongside(p *prizeShip) bool {
 }
 
 func (gs *GameState) waitingForPrize(p *prizeShip) bool {
-	return p.Order == toPort && len(p.Route) > 0 && !gs.boatAway() && gs.adjacentDockTown() == gs.towns.GetByID(p.Port)
+	return p.Order == toPort && len(p.Route) > 0 && !gs.boatAway() && gs.adjacentDockTown() == gs.towns.GetByID(p.meetAt())
 }
 
 func (gs *GameState) alongsideReason(p *prizeShip) string {
@@ -721,9 +721,16 @@ func (gs *GameState) prizeSailing(p *prizeShip) sailing.Config {
 	return cfg
 }
 
+func (gs *GameState) passageDays(p *prizeShip) int {
+	if ticks := gs.prizeTravelTicks(p); ticks > 0 {
+		return economy.Days(ticks)
+	}
+	return 0
+}
+
 // Like the flagship's passage estimate, hold today's wind steady. Carry
 // each step's surplus forward exactly as sailPrize does, without traffic.
-func (gs *GameState) passageDays(p *prizeShip) int {
+func (gs *GameState) prizeTravelTicks(p *prizeShip) int {
 	cfg := gs.prizeSailing(p)
 	from, progress, ticks := p.Position, p.Progress, 0
 	for _, next := range p.Route {
@@ -737,7 +744,7 @@ func (gs *GameState) passageDays(p *prizeShip) int {
 		ticks += n
 		from = next
 	}
-	return max(1, economy.Days(ticks))
+	return max(1, ticks)
 }
 
 func (gs *GameState) prizePassageTicks(p *prizeShip, route []common.Coordinates) float64 {
@@ -874,9 +881,18 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 	p.Bill, p.Vessel.H, p.Vessel.S, p.Vessel.G = cost, 100, 100, 100
 	msg := p.Name + " is safe at " + port.GetName() + "."
 	selling := p.Sale.Units > 0
+	home := p.Sale.ReturnTo
 	paid := 0
 	if selling {
-		msg, paid = gs.settlePrizeSale(p)
+		var sold bool
+		msg, paid, sold = gs.settlePrizeSale(p)
+		if home != "" {
+			if !sold {
+				msg += " She’ll wait here with the cargo."
+			} else {
+				msg += " " + gs.returnAfterSale(p, home)
+			}
+		}
 	}
 	repairs := ""
 	if cost > 0 {
@@ -885,7 +901,7 @@ func (gs *GameState) berthPrize(p *prizeShip) {
 			repairs = fmt.Sprintf(" The shipwright has finished the repairs. You owe the yard %dg.", cost)
 		}
 	}
-	gs.record(logEntry{Event: logEvent(msg + repairs), PortID: p.Port, Gold: paid})
+	gs.record(logEntry{Event: logEvent(msg + repairs), PortID: port.GetID(), Gold: paid})
 	if selling {
 		if paid > 0 {
 			msg = "At " + port.GetName() + ", " + msg + fmt.Sprintf(" You received %dg.", paid)
@@ -955,6 +971,9 @@ func (gs *GameState) validPrize(p *prizeShip) bool {
 		!p.Vessel.Valid() || p.Vessel.H == 0 || p.Order > lastOrder || p.Hands < 0 || p.Hands > p.berths() || p.Hands == 0 && p.atSea() ||
 		p.Bill < 0 || p.Waited < 0 || p.Waited > prizeWait || !(p.Progress >= 0 && p.Progress <= 2) || slices.Min(p.Cargo[:]) < 0 || !validStolen(p.Stolen, p.Cargo) ||
 		p.Heading < common.FacingN || p.Heading > common.FacingNW {
+		return false
+	}
+	if home := p.Sale.ReturnTo; home != "" && (home == p.Port || gs.towns.GetByID(home) == nil) {
 		return false
 	}
 	if p.Sale != (prizeSale{}) && (p.Order != toPort || !p.Sale.valid() || p.Sale.Units > p.hold() || !p.coversSale()) {
