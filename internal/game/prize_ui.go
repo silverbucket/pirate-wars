@@ -216,6 +216,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"P"}, label: "Nearest port", exec: shipOrder((*GameState).sendReason, (*GameState).sendToPort)},
 		{key: []string{"L"}, label: "Bring other load", exec: (*GameState).bringOtherLoad},
 		{key: []string{"J"}, label: "Trade cargo", exec: func(gs *GameState) { gs.orderSale(false) }},
+		{key: []string{"I"}, label: "Buy on flagship", exec: (*GameState).buyOnFlagship},
 		{key: []string{"Q"}, label: "Sell and return", exec: func(gs *GameState) { gs.orderSale(true) }},
 		{key: []string{"T"}, label: "Send to mark", exec: shipOrder((*GameState).prizeDispatchReason, (*GameState).dispatchPrize)},
 		{key: []string{"W"}, label: "Sail with me", exec: shipOrder((*GameState).followReason, (*GameState).keepCompany)},
@@ -404,8 +405,18 @@ func (gs *GameState) shipsButtons() []button {
 	if l := gs.ships.offer.purchase; gs.armed == "trade "+p.ID && l.Units > 0 {
 		gs.ships.ourPassage, gs.ships.herPassage = gs.ships.offer.ourPassage, ""
 		buy := fmt.Sprintf("Buy for %dg, sell and ", l.Cost)
-		faces["Sell and return"] = face{image.Rect(24, 323, 630, 373), buy + "return to " + gs.dockTown.GetName() + " (Q)", gs.ships.offer.returnPlan.reason, btnInfo}
-		faces["Trade cargo"] = face{image.Rect(650, 323, 1256, 373), buy + "wait at " + gs.saleDestination().GetName() + " (J)", "", btnPrimary}
+		back, wait := "return", "wait"
+		q, j := image.Rect(24, 323, 630, 373), image.Rect(650, 323, 1256, 373)
+		if gs.ships.offer.canBuyOurselves {
+			label := fmt.Sprintf("Buy for %dg and carry it (I)", l.Cost)
+			faces["Buy on flagship"] = face{image.Rect(24, 323, 420, 373), label, "", btnInfo}
+			q, j = image.Rect(432, 323, 844, 373), image.Rect(856, 323, 1256, 373)
+		} else {
+			back += " to " + gs.dockTown.GetName()
+			wait += " at " + gs.saleDestination().GetName()
+		}
+		faces["Sell and return"] = face{q, buy + back + " (Q)", gs.ships.offer.returnPlan.reason, btnInfo}
+		faces["Trade cargo"] = face{j, buy + wait + " (J)", "", btnPrimary}
 	} else if gs.armed == "trade "+p.ID && whyTrade == "" {
 		offer := &gs.ships.offer
 		offer.returnPlan = gs.planReturn(p, offer.lot)
@@ -440,6 +451,8 @@ func (gs *GameState) shipsButtons() []button {
 		// A held-back order still answers a click with the reason.
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
 		switch item.label {
+		case "Buy on flagship":
+			b.icon = cargoIcon(gs.ships.offer.purchase.Good)
 		case "Sell and return":
 			b.icon = wheelIcon
 		case "Send to mark":
@@ -725,6 +738,12 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.saleDestination().GetName() + "?"
 		if l := v.offer.purchase; l.Units > 0 {
 			line = fmt.Sprintf("Pay %dg now to load %s onto %s? You’ll have %dg left.", l.Cost, l.cargo(), p.Name, gs.hold.Gold-l.Cost)
+			if v.offer.canBuyOurselves {
+				line = fmt.Sprintf("Pay %dg for %s? You’ll have %dg left. Carry it yourself or send %s to sell it.", l.Cost, l.cargo(), gs.hold.Gold-l.Cost, p.Name)
+			}
+			if p.goods() > 0 {
+				line += " Her stores stay aboard."
+			}
 		} else if v.offer.outOfReach {
 			line += " Take the " + v.offer.back.Good.String() + " now with M. She’ll be out of reach once sent."
 		} else if other := v.offer.back; other.Units > 0 {
@@ -806,7 +825,7 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 			offer += fmt.Sprintf(" You repay %dg of debt.", cut)
 		}
 		offer += fmt.Sprintf(" You keep %dg.", net)
-		if p.goods() == 0 && gs.dockTown != nil && gs.hold.Cargo.Total() == 0 && v.said == "" {
+		if p.onlyStores() && gs.dockTown != nil && v.said == "" {
 			if canBerth(p.Vessel.Hull, gs.dockTown) {
 				offer += " Choose Stay here to berth her and ask about work."
 			} else {
@@ -1077,8 +1096,17 @@ func (gs *GameState) drawShipCard(dst *ebiten.Image, r image.Rectangle, c shipCa
 		}
 		drawProgressBar(dst, image.Rect(mx+42, y+40, mx+116, y+50), float64(m.left)/100, ink)
 	}
-	drawTextFace(dst, fmt.Sprintf("Cargo fills %d of %d spaces.", c.goods, c.hold), x+400, y+34, gfx.FaceSmall(), colorText)
-	drawProgressBar(dst, image.Rect(x+400, y+51, r.Max.X-14, y+56), float64(c.goods)/float64(max(1, c.hold)), menuGold)
+	bar := image.Rect(x+400, y+51, r.Max.X-14, y+56)
+	label := fmt.Sprintf("Cargo fills %d of %d spaces.", c.goods, c.hold)
+	drawProgressBar(dst, bar, float64(c.goods)/float64(max(1, c.hold)), menuGold)
+	if l := gs.ships.offer.purchase; r == herCard && l.Units > 0 && gs.armed == "trade "+gs.shownShip().ID {
+		used := gs.ships.offer.loadedSpace
+		label = fmt.Sprintf("With %s, %d of %d spaces.", l.Good, used, c.hold)
+		left := bar.Min.X + 1 + (bar.Dx()-2)*c.goods/c.hold
+		right := bar.Min.X + 1 + (bar.Dx()-2)*used/c.hold
+		fillRect(dst, image.Rect(left, bar.Min.Y+1, right, bar.Max.Y-1), colorGood)
+	}
+	drawTextFace(dst, label, x+400, y+34, gfx.FaceSmall(), colorText)
 
 	// Only berths get outlines. A hand in a longboat already counts at
 	// the destination, just as in the order and speed previews.

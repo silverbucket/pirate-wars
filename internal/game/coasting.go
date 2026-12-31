@@ -97,10 +97,7 @@ func (gs *GameState) crossingCost(p passageEstimate) int {
 	return p.Wages + gs.rationCost(gs.rationsFor(p.Meals))
 }
 
-// First find the strongest direct cargo by earnings per day. Keep that
-// full load on offer. Only divert if another buyer improves the total
-// after upkeep, ranking detours by the return on each extra day.
-func (gs *GameState) coastingOffer() freightChoice {
+func (gs *GameState) soldHere() [economy.GoodCount]bool {
 	// The dock clock stands still. Include sales at this stop even after
 	// the captain has finished the run or reloaded beside the same quay.
 	var sold [economy.GoodCount]bool
@@ -115,6 +112,14 @@ func (gs *GameState) coastingOffer() freightChoice {
 	if gs.coasting.FirstSold {
 		sold[gs.coasting.Last.Good] = true // Preview of the local cash sale.
 	}
+	return sold
+}
+
+// First find the strongest direct cargo by earnings per day. Keep that
+// full load on offer. Only divert if another buyer improves the total
+// after upkeep, ranking detours by the return on each extra day.
+func (gs *GameState) coastingOffer() freightChoice {
+	sold := gs.soldHere()
 	best := freightChoice{debt: gs.debt}
 	var path []common.Coordinates
 	var first []coastalLot
