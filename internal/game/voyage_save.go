@@ -37,6 +37,7 @@ type voyageSave struct {
 	Pilots        pilotRecord `json:",omitzero"`
 	Blockade      blockade    `json:",omitzero"`
 	Siege         portSiege   `json:",omitzero"`
+	Covered       escortLeg   `json:",omitzero"`
 	Navy          *navySave   `json:",omitempty"`
 	Offices       offices
 	Petition      petition
@@ -165,6 +166,9 @@ func (gs *GameState) snapshot() voyageSave {
 		Harbours: make(map[string]town.Harbour),
 		Coasting: gs.coasting, Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
+	}
+	if gs.covered.active(gs) {
+		s.Covered = gs.covered
 	}
 	if gs.dockTown == nil {
 		s.FreightNotice = gs.freightReceipt
@@ -514,6 +518,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		}
 	}
 	gs.imports = maps.Clone(s.Imports)
+	if s.Covered != (escortLeg{}) && !s.Covered.active(gs) {
+		return nil, errInvalidVoyage
+	}
+	gs.covered = s.Covered
 	if !gs.restoreNavy(s.Navy) {
 		return nil, errInvalidVoyage
 	}
@@ -524,7 +532,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Pursuit.Mode > shadow || s.Pursuit.Mode != 0 && (s.Pursuit.ID == "" || s.Course.Active || gs.company.helmsman() == nil) {
 		return nil, errInvalidVoyage
 	}
-	if !gs.restoreBlockade(s.Blockade) {
+	if !gs.restoreBlockade(s.Blockade) || !gs.restoreEscort(s.Scene) {
 		return nil, errInvalidVoyage
 	}
 	if ship := gs.npcs.GetByID(gs.pursuit.ID); ship != nil && !gs.pursuit.Fighting && !gs.canExamine(ship.GetPos()) {

@@ -113,7 +113,9 @@ func (gs *GameState) enterBattle(foe *npc.Npc, d *duel) {
 		gs.trip = expedition{}
 		gs.record(logEntry{Event: "Shore party recalled"})
 	}
-	if foe.GetType() == "Pirate" {
+	if d.escort != nil {
+		gs.record(logEntry{Event: logEvent("Engaged the " + d.foe.ship + " to protect " + d.escort.merchant + ".")})
+	} else if foe.GetType() == "Pirate" {
 		gs.record(logEntry{Event: logEvent("Defended against " + foe.GetName())})
 	} else if foe.GetType() == "Patrol" {
 		if foe.GetFlag() == gs.commission {
@@ -157,11 +159,15 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 	if setup.Blockade != nil {
 		captain.ship, captain.deck = "English brig", mutiny.WarBrig
 	}
+	return newDuel(&duel{fight: fight, voyage: true, foe: captain, leader: gs.battleLeader(setup)})
+}
+
+func (gs *GameState) battleLeader(setup rules.Setup) string {
 	leader := gs.company.Captain
 	if id := setup.Ships[rules.A].Leader; id != "" && id != captainID {
 		leader = gs.company.holder(firstMate).Name
 	}
-	return newDuel(&duel{fight: fight, voyage: true, foe: captain, leader: leader})
+	return leader
 }
 
 // merchantSkill is how well a trader's captain fights. The same captain is
@@ -315,7 +321,11 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	}
 	foe.SetCondition(condition(them.H, them.Outcome), int(math.Ceil(them.S)), int(math.Ceil(them.G)))
 	channel := gs.blockade.ID == foe.GetID()
-	if channel {
+	escort := gs.duel != nil && gs.duel.escort != nil
+	var loot economy.Manifest
+	if escort {
+		loot = gs.partEscort(foe, you, them)
+	} else if channel {
 		gs.partBlockade(foe, them, r.Cause)
 	} else {
 		gs.partShips(foe, you, them)
@@ -324,7 +334,6 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	gs.rest = rest{Ticks: battleTicks, Ship: foe.GetID()}
 	gs.notice = notice{}
 
-	var loot economy.Manifest
 	sink := func(goods economy.Manifest, stolen bool) string {
 		left := gs.leavePlunder(foe, goods, stolen)
 		gs.rest.Wreck = left != nil
@@ -338,7 +347,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 		gs.finishRescueDuel(gs.finishRelief(you, them))
 		gs.settlePirate(them.Outcome)
 	}
-	if channel {
+	if channel || escort {
 		gs.rest.Ship = ""
 	} else if report.Law {
 		gs.settlePatrol(foe, them.Outcome != rules.Afloat, you.Outcome != rules.Afloat)
@@ -391,13 +400,16 @@ func (gs *GameState) settleBattle(r rules.Result) {
 				event = "Sank " + name + " and the " + vessel + " · " + sink(loot, false)
 			case rules.Captured:
 				event = "Boarded and took " + name + "’s sloop"
-				if channel {
+				if channel || escort {
 					event = "Boarded and took " + name + "’s brig"
 				}
 			}
 			gs.record(logEntry{Event: logEvent(event)})
 			if them.Outcome != rules.Sunk {
 				gs.takePirate(foe, loot)
+				if escort {
+					gs.duel.escort.prize = gs.prizeByID(foe.GetID()) != nil
+				}
 			}
 			return
 		}
@@ -496,7 +508,17 @@ func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
 	}
 	gs.player.SetHeading(facing(you.Heading))
 	gs.helm, gs.alongsideNpcID, gs.lastHailedNpcID = manualHelm{}, "", ""
-	foe.SetPos(place(foe.GetID(), foe.GetPos(), them.Position))
+	id := foe.GetID()
+	if gs.navy != nil && id == gs.navy.Combat.ID {
+		id = navyID
+		if c, ok := gs.duel.fight.Channel(); ok && !c.Landed {
+			if runner := gs.npcs.GetByID(gs.navy.Line.Runner); runner != nil {
+				runner.SetPos(place(runner.GetID(), runner.GetPos(), c.Merchant))
+				runner.SetHeading(facing(c.Heading))
+			}
+		}
+	}
+	foe.SetPos(place(id, foe.GetPos(), them.Position))
 	foe.SetHeading(facing(them.Heading))
 }
 
@@ -627,6 +649,13 @@ func (gs *GameState) restoreBattle() bool {
 			return false
 		}
 		gs.duel = gs.newBattle(gs.npcs.GetByID(p.ID))
+		return gs.duel != nil
+	}
+	if p.Fighting && p.ID != "" && gs.navy != nil && p.ID == gs.navy.Combat.ID {
+		if gs.course.Active || p.Mode != 0 || p.Waiting != 0 || !gs.canEngageBrig() {
+			return false
+		}
+		gs.duel = gs.voyageEscort(gs.npcs.GetByID(p.ID))
 		return gs.duel != nil
 	}
 	if p.Fighting && p.ID != "" && p.ID == gs.blockade.ID {

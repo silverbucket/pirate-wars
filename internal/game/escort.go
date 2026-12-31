@@ -6,6 +6,7 @@ import (
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
 	"pirate-wars/internal/mutiny"
 	"pirate-wars/internal/npc"
 	"pirate-wars/internal/ship"
@@ -22,10 +23,10 @@ const (
 	escortOverview // stay wide until the captain switches back
 )
 
-// A tactical replay of the visible WP-8 crossing. It can only be opened
-// against a disposable trial and never replaces an active career fight.
-type escortTrial struct {
-	charted                        bool
+// The crossing visible from the helm, either staged or on the voyage chart.
+type escortEncounter struct {
+	portFlag                       string
+	statement, prize               bool
 	berth                          common.Coordinates
 	pierAngle                      float64
 	goods                          string
@@ -59,7 +60,7 @@ func (gs *GameState) escortApproach(approach int) error {
 	if err != nil {
 		return err
 	}
-	trial := &escortTrial{approach: setup.Blockade.Approach, merchant: firstName(r.GetName()), port: p.GetName(), flag: gs.navy.flag, crates: r.TraderAmount()}
+	trial := &escortEncounter{portFlag: p.GetFlag(), approach: setup.Blockade.Approach, merchant: firstName(r.GetName()), port: p.GetName(), flag: gs.navy.flag, crates: r.TraderAmount()}
 	gs.duel = newDuel(&duel{fight: fight, escort: trial, slow: true, foe: rival{name: foe.GetName(), ship: gs.navy.flag + " brig", deck: mutiny.WarBrig}})
 	gs.notice = notice{}
 	ViewType = world.ViewTypeBattle
@@ -83,12 +84,6 @@ func (gs *GameState) toggleEscortView() {
 }
 
 func (gs *GameState) retryEscort() {
-	if gs.duel.escort.charted {
-		if err := gs.openTrial(gs.lineTrial); err != nil {
-			gs.setNotice("Could not reopen the escort trial.")
-		}
-		return
-	}
 	gs.restartEscort(gs.duel.escort.approach)
 }
 
@@ -102,9 +97,8 @@ func (gs *GameState) restartEscort(approach int) {
 	}
 }
 
-// The merchant exchanges cargo once, even if a boarding action or a
-// broadside is still underway. Keep the same duel and settle its magazine
-// only after the last shot, before making room for any recovered crates.
+// Slow to show the crossing while the fight continues. A staged trial
+// can exchange now because it never writes an active voyage.
 func (gs *GameState) advanceEscort() {
 	d := gs.duel
 	e := d.escort
@@ -112,9 +106,13 @@ func (gs *GameState) advanceEscort() {
 	if v.Resolved() && !e.resolved {
 		e.resolved = true
 		d.slow = true
-		gs.settleCrossing(v)
+		// A voyage save reopens the start of the fight. Commit the
+		// shipment and both magazines together in settleBattle.
+		if !d.voyage {
+			gs.settleCrossing(v)
+		}
 	}
-	if !d.fight.Done() {
+	if d.voyage || !d.fight.Done() {
 		return
 	}
 	r := d.fight.Result()
@@ -140,21 +138,35 @@ func (gs *GameState) settleCrossing(v rules.ChannelView) {
 		return
 	}
 	if v.Search >= 1 {
-		gs.navy.Line.Seized = r.Confiscate(ship.Brig.Specs().Hold)
+		room := ship.Brig.Specs().Hold
+		if gs.duel.voyage {
+			vessel := gs.navy.Combat.Vessel
+			room = (economy.Manifest{}).Fits(gs.navy.Line.Good, room-vessel.AmmoSpace())
+		}
+		gs.navy.Line.Seized = r.Confiscate(room)
+		gs.duel.escort.crates = gs.navy.Line.Seized
 		return
 	}
-	at, ok := gs.channelBerth(p.GetID(), r.GetID())
-	if e := gs.duel.escort; e.charted {
-		at, ok = e.berth, true
-	}
-	if !ok {
+	if !v.Landed {
 		return
+	}
+	at := gs.duel.escort.berth
+	if !gs.duel.voyage {
+		var ok bool
+		at, ok = gs.channelBerth(p.GetID(), r.GetID())
+		if !ok {
+			return
+		}
 	}
 	r.SetPos(at)
 	call := gs.npcs.ExchangeAtQuay(r, gs.economyCfg, gs.world, gs.towns, gs.news, gs.clock.CurrentTick())
 	if call.Port == p.GetID() {
-		gs.landImports(call.Port, call.Unloaded)
 		gs.duel.escort.unloaded = call.Unloaded
+		if gs.duel.voyage {
+			gs.recordPortCall(call)
+		} else {
+			gs.landImports(call.Port, call.Unloaded)
+		}
 	}
 }
 
@@ -163,10 +175,11 @@ func (d *duel) escortReport() gateReport {
 	result := d.fight.Result()
 	cost := fmt.Sprintf("The brig landed %s. You fired %s. Your hull is at %.0f%% and your sails are at %.0f%%.",
 		counted(e.hitsTaken, "hit"), counted(result.Ships[rules.A].RoundsUsed, "round"), math.Ceil(d.now.You.H), math.Ceil(d.now.You.S))
-	you, brig := result.Ships[rules.A].Outcome, result.Ships[rules.B].Outcome
+	ours, theirs := settled(result)
+	you, brig := ours.Outcome, theirs.Outcome
 	c, _ := d.fight.Channel()
 	if you != rules.Afloat {
-		title := map[rules.Outcome]string{rules.Sunk: "Your sloop sank", rules.Struck: "You surrendered", rules.Captured: "The brig took your sloop"}[you]
+		title := map[rules.Outcome]string{rules.Sunk: "Your " + string(d.now.You.Hull) + " sank", rules.Struck: "You surrendered", rules.Captured: "The brig took your " + string(d.now.You.Hull)}[you]
 		detail := e.merchant + " lost her escort before reaching the quay."
 		if e.unloaded > 0 {
 			detail = fmt.Sprintf("%s still delivered %s to %s.", e.merchant, counted(e.unloaded, "crate"), e.port)
@@ -190,7 +203,7 @@ func (d *duel) escortReport() gateReport {
 			title = "The fight ended in stalemate"
 		} else if c.Search >= 1 {
 			title = "The brig escaped"
-		} else if result.Cause == rules.Delivered && e.unloaded > 0 {
+		} else if (d.voyage || result.Cause == rules.Delivered) && e.unloaded > 0 {
 			title = "Delivery succeeded"
 		} else if c.Withdrawing {
 			title = "The brig withdrew"
@@ -202,12 +215,14 @@ func (d *duel) escortReport() gateReport {
 	case c.Search >= 1:
 		detail := fmt.Sprintf("The brig took %s. %s received none.", counted(e.crates, "crate"), e.port)
 		switch {
+		case d.voyage && (brig == rules.Captured || brig == rules.Struck) && e.prize:
+			return gateReport{true, title, fmt.Sprintf("Your prize holds %s. %s received none.", counted(e.crates, "crate"), e.port), cost, shipIcon}
 		case e.recovered > 0:
 			detail = fmt.Sprintf("You recovered %s. %s received none.", counted(e.recovered, "crate"), e.port)
 		case brig == rules.Sunk:
 			detail = "The shipment went down with the brig."
 		case brig != rules.Afloat:
-			detail = "Your hold was full. The cargo stayed on the brig."
+			detail = "The cargo stayed on the brig. " + e.port + " received none."
 		case result.Cause == rules.Stalemate:
 			detail = "The brig still holds the cargo."
 		}
@@ -222,11 +237,11 @@ func (d *duel) escortReport() gateReport {
 }
 
 // Remember what drew the brig away for this engagement only.
-func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
+func (e *escortEncounter) observe(d *duel, seen []rules.Moment) {
 	c, _ := d.fight.Channel()
 	turned := c.Chasing && !e.chasing
 	e.chasing = c.Chasing
-	e.engaged = e.engaged || c.Chasing
+	e.engaged = e.engaged || c.Chasing && !c.Resolved()
 	if !c.Chasing {
 		e.drewWithGuns = false
 	}
@@ -266,7 +281,7 @@ func (e *escortTrial) observe(d *duel, seen []rules.Moment) {
 
 // The brig can fire in passing while pursuing Cordelia. Keep its volley
 // separate from ours, even if both broadsides land on the same step.
-func (e *escortTrial) brigVolley(d *duel, m rules.Moment) {
+func (e *escortEncounter) brigVolley(d *duel, m rules.Moment) {
 	e.incomingUntil = d.clock + 5 // seconds of unpaused play, even at ×4
 	e.damage = ""
 	switch m.Kind {

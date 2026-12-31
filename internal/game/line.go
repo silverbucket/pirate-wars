@@ -281,6 +281,15 @@ func (gs *GameState) nextCarrier(id string, crates int, divertedTo string) {
 
 func (gs *GameState) recordPortCall(call npc.PortCall) {
 	gs.landImports(call.Port, call.Unloaded)
+	if l := gs.covered; l.Runner != "" && call.Ship == l.Runner {
+		gs.covered = escortLeg{}
+		r := gs.npcs.GetByID(call.Ship)
+		if r != nil && r.Shipment() == l.Leg+1 && call.Port == l.Port && call.Unloaded > 0 && call.Good == l.Good && l.Month == gs.month() {
+			gs.record(logEntry{PortID: l.Port, Event: logEvent(fmt.Sprintf("%s landed %s after you broke the blockade.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded)))})
+			gs.signStatement(call, r.GetName(), lineFlag(l.Month))
+			return
+		}
+	}
 	p := gs.linePort()
 	if gs.navy != nil && gs.navy.Line.Yielded {
 		p = gs.towns.GetByID(gs.navy.Line.Port)
@@ -296,7 +305,10 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		return
 	}
 	msg := fmt.Sprintf("%s got through. %s received %d crates of %s.", firstName(r.GetName()), p.GetName(), call.Unloaded, gs.navy.Line.Good)
-	if gs.navy.Line.Yielded {
+	escort := gs.duel != nil && gs.duel.escort != nil
+	if escort {
+		msg = fmt.Sprintf("%s landed %s at %s during the battle.", firstName(r.GetName()), storesOf(call.Good, call.Unloaded), p.GetName())
+	} else if gs.navy.Line.Yielded {
 		msg = fmt.Sprintf("You gave up %s. %s landed %s of %s at %s. The port is open.", crates(gs.navy.Line.Seized), firstName(r.GetName()), crates(call.Unloaded), call.Good, p.GetName())
 	} else if gs.navy.Line.Torn > 0 {
 		msg = fmt.Sprintf("You cut loose. Sails are at %d%% and you are %d%% slower. %s delivered %d crates to %s. The brig can resume its patrol.", gs.flagship.S, gs.flagship.Slowed(), firstName(r.GetName()), call.Unloaded, p.GetName())
@@ -306,7 +318,11 @@ func (gs *GameState) recordPortCall(call npc.PortCall) {
 		msg = fmt.Sprintf("You drew the brig away. %s delivered %d crates of %s to %s. The brig can return.", firstName(r.GetName()), call.Unloaded, gs.navy.Line.Good, p.GetName())
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.takeStatement(call, r.GetName())
+	witness := gs.takeStatement(call, r.GetName())
+	if escort {
+		gs.duel.escort.statement = witness
+		return
+	}
 	gs.interrupt(Stop{line: runnerLanded, Reason: stopArrival, Level: stopPause, Text: msg, logged: true})
 }
 

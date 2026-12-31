@@ -34,7 +34,7 @@ var (
 // voyage. The rules live in internal/battle. This half carries the player's orders
 // in and draws what a captain could see. The voyage behind it never moves.
 type duel struct {
-	escort       *escortTrial
+	escort       *escortEncounter
 	escortThanks string
 	relief       *reliefRun
 	passage      string // After a blockade run, how long to return or what to sell.
@@ -234,10 +234,12 @@ func (gs *GameState) duelKeyMap() KeyMap {
 		}
 	}
 	if d != nil && d.escort != nil {
-		if !d.escort.charted && (d.fight.Done() || d.paused && d.now.Step == 0) {
+		keys = append(keys, keyItem{key: []string{"V"}, label: "Overview", exec: (*GameState).toggleEscortView})
+	}
+	if d != nil && d.escort != nil && !d.voyage {
+		if d.fight.Done() || d.paused && d.now.Step == 0 {
 			keys = append(keys, keyItem{key: []string{"N"}, label: "Next approach", exec: func(gs *GameState) { gs.restartEscort(d.escort.approach + 1) }})
 		}
-		keys = append(keys, keyItem{key: []string{"V"}, label: "Overview", exec: (*GameState).toggleEscortView})
 		return append(keys, keyItem{key: []string{"R"}, label: "Retry escort", exec: (*GameState).retryEscort}, keyItem{key: []string{"Enter"}, label: "Carry on", exec: func(gs *GameState) {
 			if d.fight.Done() {
 				gs.retryEscort()
@@ -1044,7 +1046,7 @@ func (d *duel) frame(ease float64, still bool) {
 			}
 		}
 		if e.view != escortBattle {
-			if e.charted {
+			if d.voyage {
 				d.harbourView(ease, still)
 				return
 			}

@@ -185,6 +185,7 @@ type GameState struct {
 	patents        [5]patent
 	bounty         bounty
 	navy           *navalPatrol
+	covered        escortLeg
 	imports        map[string]int
 	accords        []portAccord
 	lineReport     lineEvent

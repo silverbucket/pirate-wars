@@ -10,6 +10,7 @@ type navySave struct {
 	Drove           string `json:",omitempty"`
 	Until           int
 	Nav             entities.Navigation
+	Combat          brigWatch  `json:",omitzero"`
 	Line            lineOrders `json:",omitzero"`
 }
 
@@ -18,7 +19,7 @@ func (gs *GameState) saveNavy() *navySave {
 	if n == nil {
 		return nil
 	}
-	return &navySave{Station: n.Station, Escort: n.Escort, Drove: n.Drove, Until: n.Until, Nav: n.Navigation(), Line: n.Line}
+	return &navySave{Station: n.Station, Escort: n.Escort, Drove: n.Drove, Until: n.Until, Nav: n.Navigation(), Line: n.Line, Combat: n.Combat}
 }
 
 func (gs *GameState) restoreNavy(s *navySave) bool {
@@ -42,7 +43,7 @@ func (gs *GameState) restoreNavy(s *navySave) bool {
 		return false
 	}
 	n.Escort, n.Until, n.Drove = s.Escort, s.Until, s.Drove
-	n.Line = s.Line
+	n.Line, n.Combat = s.Line, s.Combat
 	gs.navy = n
 	return true
 }

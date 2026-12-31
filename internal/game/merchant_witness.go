@@ -8,21 +8,26 @@ import (
 
 // recordPortCall has matched the ship, berth and completed leg. Keep the
 // master's name as signed, even after the merchant leaves or is lost.
-func (gs *GameState) takeStatement(call npc.PortCall, master string) {
+func (gs *GameState) takeStatement(call npc.PortCall, master string) bool {
 	l := gs.navy.Line
 	helped := l.DrewOff || l.CoveredRunner || l.Yielded
 	if !helped || l.Deadline != 0 || l.Recalled ||
 		l.Month != gs.month() || call.Good != l.Good || call.Unloaded <= 0 {
-		return
+		return false
 	}
-	p := gs.towns.GetByID(l.Port)
+	return gs.signStatement(call, master, gs.navy.flag)
+}
+
+func (gs *GameState) signStatement(call npc.PortCall, master, flag string) bool {
+	p := gs.towns.GetByID(call.Port)
 	side := p.GetFlag()
 	f := gs.diplomacy.front(side)
-	if f == nil || f.Truce || f.Roll != "" || f.backed(side) || rivalFlag(gs.navy.flag) != side {
-		return
+	if f == nil || f.Truce || f.Roll != "" || f.backed(side) || rivalFlag(flag) != side {
+		return false
 	}
-	f.Witness = blockadeAccount{Port: l.Port, Tick: gs.clock.CurrentTick(), Crates: call.Unloaded, Good: call.Good, Master: master}
+	f.Witness = blockadeAccount{Port: call.Port, Tick: gs.clock.CurrentTick(), Crates: call.Unloaded, Good: call.Good, Master: master}
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Send %s’s statement from the Port Office before %s for %s protection.", firstName(master), monthStart(f.Next).Full(), side))})
+	return true
 }
 
 func (f *front) canTestify() bool {

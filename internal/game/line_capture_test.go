@@ -164,7 +164,72 @@ func lineShots(dir string) []shotSpec {
 			}
 		}
 	}
+	career := func(name, moment string) func(*GameState) {
+		return func(gs *GameState) {
+			crossing(name, 0, false)(gs)
+			if moment == "start" {
+				return
+			}
+			press(gs, "Space", "F")
+			switch name {
+			case "north":
+				end := 1100
+				if moment == "quay" {
+					end = 820
+				}
+				if moment == "guns" {
+					end = 410
+				}
+				sailNorthernEscort(gs, end)
+				if moment == "log" {
+					press(gs, "Enter", "G")
+				}
+			case "flank":
+				if moment == "lost" {
+					sailEscort(gs, 800)
+					return
+				}
+				boardSeizedCargo(gs)
+				if moment == "deck" {
+					press(gs, "Enter")
+					return
+				}
+				fightEscortDeck(gs, 61)
+				press(gs, "Enter")
+				if moment == "orders" {
+					press(gs, "Enter")
+				}
+			case "convoy":
+				sailEscort(gs, 60)
+				press(gs, "D")
+				sailEscort(gs, 400)
+				fightEscortDeck(gs, 61)
+				if moment == "choice" {
+					return
+				}
+				press(gs, "Enter")
+				if moment == "log" {
+					press(gs, "Enter")
+					gs.closeShips()
+					gs.spendRest()
+					press(gs, "G")
+				}
+			}
+		}
+	}
 	return []shotSpec{
+		{name: "wp-8-career-start", setup: career("convoy", "start")},
+		{name: "wp-8-career-guns", setup: career("north", "guns")},
+		{name: "wp-8-career-quay", setup: career("north", "quay")},
+		{name: "wp-8-career-north", setup: career("north", "result")},
+		{name: "wp-8-career-log", setup: career("north", "log")},
+		{name: "wp-8-career-deck", setup: career("flank", "deck")},
+		{name: "wp-8-career-prize", setup: career("flank", "result")},
+		{name: "wp-8-career-orders", setup: career("flank", "orders")},
+		{name: "wp-8-career-loss", setup: career("flank", "lost")},
+		{name: "wp-8-career-choice", setup: career("convoy", "choice")},
+		{name: "wp-8-career-clear", setup: career("convoy", "clear")},
+		{name: "wp-8-career-later", setup: career("convoy", "log")},
 		{name: "wp-8-chart-distant", setup: shot("convoy", 0, nil)},
 		{name: "wp-8-chart-closer", setup: shot("convoy", 5, nil)},
 		{name: "wp-8-chart-convoy", setup: crossing("convoy", 0, false)},

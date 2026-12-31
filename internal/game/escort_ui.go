@@ -25,9 +25,8 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 	q := d.escortPoint(c.Quay)
 	// Keep the end of the pier at the berth as the coast grows closer.
 	if d.escort.quay == nil {
-		port := gs.towns.GetByID(gs.navy.Line.Port)
 		d.escort.quay = ebiten.NewImage(164, 120)
-		drawQuayWorks(d.escort.quay, 115, 60, port.GetFlag(), false)
+		drawQuayWorks(d.escort.quay, 115, 60, d.escort.portFlag, false)
 	}
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
 	op.GeoM.Translate(0, -60)
@@ -37,7 +36,7 @@ func (gs *GameState) drawEscort(dst *ebiten.Image, c rules.ChannelView, t float6
 	dst.DrawImage(d.escort.quay, op)
 	m := mix(c.Previous, c.Merchant, t)
 	at := d.escortPoint(m)
-	if !c.Resolved() && (!d.escort.charted || d.now.Sea.Clear(m, c.Quay)) {
+	if !c.Resolved() && (!d.voyage || d.now.Sea.Clear(m, c.Quay)) {
 		for i := 1; i < 22; i++ {
 			dot := d.escortPoint(mix(m, c.Quay, float64(i)/22))
 			if math.Hypot(float64(dot.X-at.X), float64(dot.Y-at.Y)) > d.escortRadius()+6 {
@@ -113,12 +112,14 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		taken = drawShipLabel(dst, duelWater, taken, p, text, icon, ink, side, d.escortRadius())
 	}
 	name := e.merchant
-	if e.unloaded > 0 {
+	if c.Landed && d.voyage && !d.fight.Done() {
+		name += " · At the quay"
+	} else if e.unloaded > 0 {
 		name += " · Delivered"
 	} else if c.Search >= 1 {
 		name += " · Empty"
 	}
-	if e.unloaded > 0 {
+	if e.unloaded > 0 || c.Landed && !d.fight.Done() {
 		label(m, name, shipIcon, colorGood, 2)
 	} else {
 		label(m, name, shipIcon, menuGold, 2)
@@ -159,6 +160,8 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 			role = " · " + role
 		}
 		label(brig, d.foe.ship+role, anchorIcon, colorDanger, 1)
+	} else if brig.In(duelWater) {
+		label(brig, fmt.Sprintf("Brig last seen %.0f s ago", d.now.Hidden), anchorIcon, colorDanger, 1)
 	}
 	free := func(r image.Rectangle) bool {
 		return r.In(duelWater.Inset(5)) && !slices.ContainsFunc(taken, r.Inset(-5).Overlaps)
@@ -180,7 +183,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	half := gfx.TextWidthFace(e.port, gfx.FaceHeading())/2 + 9
 	portX := min(q.X+int(d.zoom*2.5)+105, duelWater.Max.X-half-5)
 	portLabel := image.Rect(portX-half, q.Y-12, portX+half, q.Y+12)
-	if e.charted {
+	if d.voyage {
 		// Keep the town on the landward end of the pier. The patrol
 		// may be stationed directly beside the seaward end.
 		portX = max(half+6, min(duelWater.Max.X-half-6, q.X+int(3*d.zoom*math.Cos(e.pierAngle))))
@@ -195,7 +198,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 			break
 		}
 	}
-	if !q.In(duelWater.Inset(24)) || !e.charted && portLabel.Overlaps(box) {
+	if !q.In(duelWater.Inset(24)) || !d.voyage && portLabel.Overlaps(box) {
 		d.escortBearing(dst, taken, you, q, e.port, colorText)
 	} else if !portLabel.Empty() {
 		channelLabel(dst, portX, portLabel.Min.Y, e.port, menuGold)
@@ -208,7 +211,7 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 	title := "Break the " + e.flag + " blockade"
 	detail := fmt.Sprintf("%s must land %s of ammunition.", e.merchant, counted(e.crates, "crate"))
 	foot := "The brig is moving to cut her off."
-	if e.charted {
+	if d.voyage {
 		detail = fmt.Sprintf("%s carries %s of %s.", e.merchant, counted(e.crates, "crate"), e.goods)
 		foot = "She’s bound for " + e.port + "."
 	} else if d.now.Step == 0 {
@@ -222,12 +225,14 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		detail = fmt.Sprintf("She’s escaping with %s.", counted(e.crates, "crate"))
 		foot = "The cargo goes down if she sinks."
 		if d.now.Foe.Trim == rules.Furled {
-			detail = "Her crew is stowing the crates."
+			detail = "She can’t sail until the crates are stowed."
 		}
 	case c.Landed:
 		title, ink = e.merchant+" is safe", colorGood
 		detail = fmt.Sprintf("%s received %s.", e.port, counted(e.unloaded, "crate"))
-		if e.unloaded == 0 {
+		if d.voyage {
+			detail = e.merchant + " reached the quay at " + e.port + "."
+		} else if e.unloaded == 0 {
 			title, ink = "The quay is full", colorWarn
 			detail = e.merchant + " could not unload."
 		}
@@ -246,6 +251,9 @@ func (d *duel) drawEscortNames(dst *ebiten.Image, c rules.ChannelView, t float64
 		}
 		detail = e.merchant + " has room to run."
 		foot = "They’ll turn back if we ease off."
+		if d.voyage && !e.drewWithGuns {
+			foot = "Fire or close in to keep them off her."
+		}
 		if e.lastShot != "" && float64(d.now.Step-e.lastShotStep)*rules.StepSeconds < 6 {
 			foot = e.lastShot
 		}

@@ -142,8 +142,11 @@ func (gs *GameState) duelButtons() []button {
 				if gs.inScene() || gs.ships.boarding != "" {
 					shown = "See the aftermath (Enter)"
 				}
+				if d.escort != nil && d.escort.prize {
+					shown = "Give prize orders (Enter)"
+				}
 				r = gateContinue(crossingPanel)
-				if d.escort != nil {
+				if d.escort != nil && !d.voyage {
 					r = r.Add(image.Pt(-135, 0))
 					shown = "Try again (Enter)"
 				}
@@ -274,7 +277,14 @@ func (gs *GameState) drawDuel(dst *ebiten.Image) {
 		fillRect(dst, duelPanel, colorBgDeep)
 		drawCondition(dst, 20, "Your "+string(d.now.You.Hull), d.now.You, false)
 		drawCondition(dst, 1050, d.foe.ship, d.now.Foe, false)
-		gs.crossingReport(channel).draw(dst, crossingPanel)
+		box := crossingPanel
+		if d.voyage && d.escort != nil {
+			box.Min.Y -= 32
+		}
+		gs.crossingReport(channel).draw(dst, box)
+		if d.voyage && d.escort != nil {
+			drawTextCentered(dst, gs.escortAftermath(), 640, box.Min.Y+158, gfx.FaceHeading(), colorText)
+		}
 		for _, b := range gs.buttons {
 			gs.drawMenuButton(dst, b)
 		}
@@ -361,6 +371,9 @@ func (d *duel) drawLastSeen(dst *ebiten.Image) {
 	x, y := d.screen(d.now.Foe.Position)
 	vector.StrokeCircle(dst, float32(x), float32(y), float32(.5*d.zoom), 2.5, colorDanger, true)
 	drawTextCentered(dst, "?", int(x), int(y)-16, menuHeading, colorDanger)
+	if d.escort != nil {
+		return
+	} // Place this label with the ships and pier.
 	text, f := fmt.Sprintf("Last seen %.0f s ago", d.now.Hidden), gfx.FaceHeading()
 	w := gfx.TextWidthFace(text, f)
 	// Keep the space between the ships free for the broadside.

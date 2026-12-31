@@ -6,7 +6,9 @@
 
 Run `make play-crossing` and choose **Engage the brig** or press **C**. The [voyage replay](blockade-council.md#voyage-escort-council) keeps the ships on their actual bearings and uses the wind, shoals and shore around the port. Press **Space** to sail and **V** to check the whole approach. The brig can seize the cargo even on the final approach to the pier.
 
-For the northern route try `make play-runner` and **C**. For a more distant start try `make play-flank`. Choose **Sail ahead** and press **C** when the brig turns towards you. The order becomes available within three tiles. **G** opens the log. The original map orders still work if you prefer to sail past. This first pass limits the new order to disposable voyage saves while the career settlement and merchant’s statement are being connected.
+For the northern route try `make play-runner` and **C**. For a more distant start try `make play-flank`. Choose **Sail ahead** and press **C** when the brig turns towards you. The order becomes available within three tiles. **G** opens the log. The original map orders still work if you prefer to sail past. This order is also available in ordinary careers. The [settlement replay](blockade-council.md#career-settlement-council) follows the actual ships, crew, ammunition, cargo and merchant’s statement through the return to the voyage.
+
+After combat, **Enter** returns to the helm, opens prize orders or shows the fate of the crew. A surviving brig keeps her remaining crew, damage and ammunition. The fight costs two days. A save taken during the fight restarts that encounter, including the original cargo. A save after the fight keeps the result. The trial commands use disposable copies.
 
 ## Fight for Cordelia’s passage
 
@@ -81,6 +83,6 @@ The local orders and markings live in [line_helm.go](../../../internal/game/line
 
 ## Next playable step
 
-The [owner got Cordelia through](blockade-council.md#second-tactical-playtest) in the revised trial. The next step is to let the captain engage the inspecting brig during a voyage. The [patrol fight](../../../internal/game/patrol.go) currently binds its opponent and settlement to the customs cutter. Carry the actual navy brig through battle, recovery and return without creating a second ship or charging twice. Coordinate ammunition use with the battle lane and verify that the merchant earns a statement only after unloading.
+The [career crossing](../../../internal/game/voyage_escort.go) uses the ordinary [battle settlement](../../../internal/game/battle.go) and [port call](../../../internal/game/line.go). Optional fields preserve the brig and, after an early victory, the protected shipment until unloading in the same month. The [replays](../../../internal/game/voyage_escort_test.go) cover defence, prize orders, delivery, seizure, surrender, reloads and the two days of recovery. Next, play a fresh blockade away from Port Indigo and follow the signed statement into the Port Office. Watch whether the engagement range gives a slower flagship enough room in a headwind.
 
 Longer-term changes of calling and a privateer with a specific letter remain with the nations and people lane. Company sloop sales count as imports, while inspection and the patent passage currently apply to the flagship. The [Coral Gate trial](career-blockade.md) remains available for tactical gunnery.
