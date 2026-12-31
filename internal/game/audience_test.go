@@ -12,8 +12,8 @@ func TestAudienceReplies(t *testing.T) {
 	gs := powderCrossing(t)
 	press(gs, "Enter", "F")
 	s := gs.audienceSpeech()
-	if !strings.Contains(s.words, "Ada Reed") || !strings.Contains(s.words, gs.reliefPort().GetName()) || gs.audienceDate() != "Peace talks tomorrow" {
-		t.Fatal("Missing the ship, relief port or deadline", s, gs.audienceDate())
+	if !strings.Contains(s.words, "Ada Reed") || !strings.Contains(s.words, "gunpowder") || !strings.Contains(gs.englishTalks(), "truce tomorrow") {
+		t.Fatal("Missing the ship, cargo or purpose of the meeting", s, gs.englishTalks())
 	}
 	checkAudienceFit(t, gs)
 	touch(t, gs, "Port ledger")
@@ -29,7 +29,7 @@ func TestAudienceReplies(t *testing.T) {
 	touch(t, gs, "Accept")
 	touch(t, gs, "Take bounty")
 	s = gs.audienceSpeech()
-	if gs.commission != "English" || gs.bounty.Captain != "Ada Reed" || !strings.Contains(s.advice, "press H to hail") || !strings.Contains(s.advice, "proof") {
+	if gs.commission != "English" || gs.bounty.Captain != "Ada Reed" || !strings.Contains(s.advice, "Hail") || !strings.Contains(s.advice, "ammunition") || gs.buttons[0].label != interceptReply {
 		t.Fatal("missing instructions after signing", s)
 	}
 	checkAudienceFit(t, gs)
@@ -81,6 +81,11 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 	t.Helper()
 	s := gs.audienceSpeech()
 	end := audienceOrigin().Y + 129 + 26*len(wrapTextPixels("“"+s.words+"”", 707, gfx.FaceStory())) + 12 + 23*len(wrapTextPixels(s.advice, 707, gfx.FaceTitle()))
+	if meeting := gs.englishTalks(); meeting != "" {
+		if w := gfx.TextWidthFace(meeting, gfx.FaceHeading()) + gfx.TextWidthFace(s.title, menuHeading) + 65; w > 699 {
+			t.Errorf("meeting overlaps title (%d pixels): %s / %s", w, s.title, meeting)
+		}
+	}
 	limit := gs.buttons[0].rect.Min.Y
 	if gs.treatyVisit() && gs.audience&showHarbours == 0 {
 		end = audienceOrigin().Y + 129 + 26*len(wrapTextPixels("“"+s.words+"”", 707, gfx.FaceStory()))
@@ -134,5 +139,61 @@ func TestAudienceRequiresDeliberateReply(t *testing.T) {
 	press(gs, "Escape", "M", "Right")
 	if gs.dockPage != dockPageMerchant || gs.tradeBatchSize() != 2 {
 		t.Fatal("lost town or trade shortcuts")
+	}
+}
+
+func TestAudienceExplainsEnglishBounty(t *testing.T) {
+	gs := englishOffice(t)
+	press(gs, "Enter", "F")
+	opening := gs.audienceSpeech()
+	if !strings.Contains(opening.advice, "written permission") || !strings.Contains(opening.advice, "hand over cargo") || strings.Contains(opening.words, gs.reliefQuay()) {
+		t.Fatal("explain the letter without sending Reed to the relief port", opening)
+	}
+	touch(t, gs, bountyReply)
+	unsigned := gs.audienceSpeech()
+	if gs.licensed("French") || !strings.Contains(unsigned.advice, "risks infamy") {
+		t.Fatal("bounty implied permission", unsigned)
+	}
+	touch(t, gs, signReply)
+	press(gs, "Escape", "Escape")
+	reloadBlockade(t, gs)
+	press(gs, "Enter", "F")
+	signed := gs.audienceSpeech()
+	checkAudienceFit(t, gs)
+	if !strings.Contains(gs.englishTalks(), "truce tomorrow") || !strings.Contains(signed.words, "Ada Reed") || !strings.Contains(signed.words, "search") || !strings.Contains(signed.advice, "take ammunition") || !strings.Contains(signed.advice, "dock here") {
+		t.Fatal("return visit lost the motive or next action", signed)
+	}
+	touch(t, gs, interceptReply)
+	row := gs.demandRow(gs.hailedTrader())
+	if !strings.Contains(row.subtext, "3 crates of ammunition") || !strings.Contains(row.subtext, "uses your letter") {
+		t.Fatal("wrong cargo or cost", row.subtext)
+	}
+}
+
+func TestAudienceEnglishClothBounty(t *testing.T) {
+	gs := englishOffice(t)
+	stageTrader(t, gs, 6).AppointCaptain("Rose Vale")
+	gs.diplomacy.Channel.Next = 18
+	press(gs, "Enter", "F")
+	touch(t, gs, signReply)
+	touch(t, gs, bountyReply)
+	checkAudienceFit(t, gs)
+	s := gs.audienceSpeech()
+	if !strings.Contains(gs.englishTalks(), "September 1691") || !strings.Contains(s.words, "Rose Vale") || strings.Contains(s.words, "gunpowder") || strings.Contains(s.advice, "ammunition") {
+		t.Fatal("wrong meeting or invented powder", gs.englishTalks(), s)
+	}
+}
+
+func TestAudienceHailWithoutSailingOrders(t *testing.T) {
+	gs := powderCrossing(t)
+	press(gs, "Enter", "F")
+	touch(t, gs, bountyReply)
+	touch(t, gs, signReply)
+	if _, ok := gs.bountyOrders(); ok {
+		t.Fatal("ordinary posting revealed the route")
+	}
+	touch(t, gs, interceptReply)
+	if gs.dockTown != nil || gs.hailData.NpcID != gs.bounty.Ship || !gs.licensed("French") {
+		t.Fatal("hail should open without spending the letter")
 	}
 }

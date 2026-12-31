@@ -27,20 +27,27 @@ func (gs *GameState) sharesOrders(port *town.Town) bool {
 	return port.GetFlag() == "English" && gs.portScore(port) >= protectorStanding
 }
 
-func (gs *GameState) bountyOrders() (sailingOrders, bool) {
-	b := gs.bounty
-	if b.Ship == "" || b.Won || gs.dockTown == nil || b.Port != gs.dockTown.GetID() || !gs.sharesOrders(gs.dockTown) {
-		return sailingOrders{}, false
+func (gs *GameState) englishBountyShip() *npc.Npc {
+	b, port := gs.bounty, gs.dockTown
+	if b.Ship == "" || b.Won || port == nil || b.Port != port.GetID() || port.GetFlag() != "English" {
+		return nil
 	}
 	if !gs.WarState("English").AtWar || !gs.validBounty(b) {
+		return nil
+	}
+	return gs.npcs.GetByID(b.Ship)
+}
+
+func (gs *GameState) bountyOrders() (sailingOrders, bool) {
+	n := gs.englishBountyShip()
+	if n == nil || !gs.sharesOrders(gs.dockTown) {
 		return sailingOrders{}, false
 	}
-	n := gs.npcs.GetByID(b.Ship)
 	from, ok := n.OriginTown()
 	if !ok {
 		return sailingOrders{}, false
 	}
-	o := sailingOrders{captain: gs.postedCaptain(b), from: from.GetName(), to: gs.dockTown.GetName()}
+	o := sailingOrders{captain: gs.postedCaptain(gs.bounty), from: from.GetName(), to: gs.dockTown.GetName()}
 	// The first report is the one made at departure. Later reports are
 	// hearsay. Older voyages may have no report at all.
 	if news := n.News(); len(news) > 0 && news[0].Port == from.GetID() && news[0].Tick >= 0 && news[0].Tick <= gs.clock.CurrentTick() {
@@ -108,20 +115,20 @@ func (gs *GameState) bountyRow() overlayRow {
 		if n == nil {
 			return row
 		}
-		row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, n.GetName())
-		row.subtext = "Take the cargo before they unload or peace comes. Even with a letter, battle risks infamy."
+		row.text = fmt.Sprintf("%d gold bounty on %s’s cargo", bountyPay, n.GetName())
+		row.subtext = "Seize a share at sea to earn the bounty. A truce cancels any bounty you haven’t earned."
 		row.buttons = []overlayAction{{label: bountyReply, style: btnPrimary, do: gs.bountyAction}}
 		return row
 	}
 	home := gs.towns.GetByID(b.Port).GetName()
-	row.text = fmt.Sprintf("%dg bounty on %s", bountyPay, gs.postedCaptain(b))
+	row.text = fmt.Sprintf("%d gold bounty on %s’s cargo", bountyPay, gs.postedCaptain(b))
 	if b.Won {
 		row.subtext = gs.bountyDirections()
 		if gs.visitingSpanishCourt() && gs.diplomacy.Passage.Roll == "" {
 			row.buttons = gs.courtRoute()
 		}
 	} else {
-		row.subtext = "Act before arrival at " + home + " or a truce. Without a letter you risk infamy."
+		row.subtext = "Intercept the ship on its way to " + home + ". Without a letter, demanding cargo risks infamy."
 		if orders, ok := gs.bountyOrders(); ok {
 			row.subtext = orders.passage()
 		}

@@ -155,7 +155,7 @@ func (gs *GameState) portOffice() townStop {
 			s.detail = "After we set sail, press Space to let time pass. The captain’s log will record the outcome."
 		}
 	case gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID():
-		s.title = "Before the ship unloads"
+		s.title = "The hunt is on"
 		target := "one of the " + war.Rival + " traders"
 		if flag == "English" {
 			target = "a French trader carrying powder"
@@ -172,7 +172,7 @@ func (gs *GameState) portOffice() townStop {
 				s.detail = "Close the hail (Esc) and dock here again (Enter) to file proof before the talks."
 			}
 			if flag == "English" {
-				s.detail = "An ammunition crate will prove the French carry powder. We must bring it here before the talks."
+				s.detail = "Pym wants to keep searching French ships. Bring him ammunition before the governors meet on " + monthStart(war.Talks).DayMonth() + "."
 			}
 		}
 	case f.Broken:
@@ -190,8 +190,11 @@ func (gs *GameState) portOffice() townStop {
 		if n := gs.bountyOffer(); n != nil && gs.bounty.Ship == "" {
 			s.title = n.GetName() + " is bound for " + gs.dockTown.GetName()
 			s.story = who + " has put a price on " + n.GetName() + "’s cargo. The " + flag + " and " + war.Rival + " are at war. Visit the Port Office to hear the offer."
-			if n.Manifest()[economy.GoodPowder] > 0 && flag == "English" {
-				s.story = "The French are bringing in gunpowder. " + who + " wants it seized before it reaches the quay. He’s waiting for you at the Port Office."
+			if flag == "English" {
+				s.story = fmt.Sprintf("England and France are at war. %s is offering %d gold for a share of the French cargo. He’s at the Port Office.", who, bountyPay)
+				if n == gs.commissionTarget(flag) {
+					s.story = fmt.Sprintf("The French ship alongside us is carrying gunpowder. %s is offering %d gold for a share of the cargo.", who, bountyPay)
+				}
 			}
 		}
 		s.detail = "The next peace talks begin on " + monthStart(war.Talks).Full() + ". You can also stay out of the war."
@@ -202,6 +205,9 @@ func (gs *GameState) portOffice() townStop {
 		}
 		if war.Talks*economy.TicksPerMonth-gs.clock.CurrentTick() <= economy.TicksPerDay {
 			s.detail = "Peace talks begin tomorrow. Hear the terms or stay out of the war."
+			if flag == "English" {
+				s.detail = "England and France meet tomorrow to discuss a truce. Visit Pym at the Port Office to hear his offer."
+			}
 		}
 	}
 	return s

@@ -61,6 +61,18 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	}
 }
 
+func (gs *GameState) englishTalks() string {
+	f := &gs.diplomacy.Channel
+	if gs.dockTown.GetFlag() != "English" || f.Truce || f.Proof || f.Relief || f.Mediated || f.Roll != "" || gs.localTerms() || f.canEndorse() || gs.witnessOffer(f) {
+		return ""
+	}
+	when := "on " + monthStart(f.Next).Full()
+	if f.Next*economy.TicksPerMonth-gs.clock.CurrentTick() <= economy.TicksPerDay {
+		when = "tomorrow"
+	}
+	return "The governors will discuss a truce " + when + "."
+}
+
 func (gs *GameState) audienceDate() string {
 	if gs.localTerms() && gs.termsAt(gs.dockTown) {
 		return "Count on " + gs.nextCount()
@@ -82,8 +94,14 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 
 	s.icon.draw(dst, x, y+55, 52)
 	drawTextFace(dst, s.title, x+65, y+57, menuHeading, menuGold)
-	date := gs.audienceDate()
-	drawTextFace(dst, date, x+707-gfx.TextWidthFace(date, gfx.FaceHeading()), y+75, gfx.FaceHeading(), colorText)
+	if meeting := gs.englishTalks(); meeting != "" {
+		for i, line := range []string{"England and France are at war.", meeting} {
+			drawTextFace(dst, line, x+707-gfx.TextWidthFace(line, gfx.FaceHeading()), y+62+22*i, gfx.FaceHeading(), colorText)
+		}
+	} else {
+		date := gs.audienceDate()
+		drawTextFace(dst, date, x+707-gfx.TextWidthFace(date, gfx.FaceHeading()), y+75, gfx.FaceHeading(), colorText)
+	}
 	drawDivider(dst, x, x+707, y+113, colorBrass)
 	n := len(gs.buttons) - 2
 	at := y + 129
@@ -103,7 +121,7 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())
-		if orders, ok := gs.interceptOrders(); ok && top-at >= 90 {
+		if orders, ok := gs.bountyOrders(); ok && top-at >= 90 && gs.canDiscussIntercept() {
 			drawSailingOrders(dst, x, top-90, orders)
 		} else if patrolFlag(gs.buttons[0]) != "" {
 			prompt := "Would you like me to mark a harbour?"

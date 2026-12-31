@@ -208,6 +208,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.subtext = "Make space before asking for a share."
 	case ship.Response() == npc.Yielded:
 		row.text = fmt.Sprintf("%s gives in. Take %d %s", ship.GetName(), qty, strings.ToLower(ship.TraderGood().Label()))
+		if ship.TraderGood() == economy.GoodPowder {
+			row.text = ship.GetName() + " offers you " + crates(qty) + " of ammunition."
+		}
 		row.subtext = fmt.Sprintf("You can only do this once. They keep %d to deliver.", ship.TraderAmount()-qty)
 		if row.detail = "Your letter makes this lawful, so customs won’t mind."; !gs.lawfulPrize(ship) {
 			row.detail = stolenWarning
@@ -248,6 +251,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 			cost = "+10 infamy (truce)"
 		}
 		request := fmt.Sprintf("Demand %d %s", qty, strings.ToLower(ship.TraderGood().Label()))
+		if ship.TraderGood() == economy.GoodPowder {
+			request = "Demand " + crates(qty) + " of ammunition"
+		}
 		if gs.splitLoot(ship) {
 			request = fmt.Sprintf("Demand up to %d crates", qty)
 		}
@@ -264,12 +270,12 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 				if gs.diplomacy.front(gs.commission).Proof {
 					row.subtext += " You’ve already filed proof."
 				} else if gs.commission == "English" {
-					row.subtext += " Take ammunition as proof."
+					row.subtext += " Pym needs ammunition to justify the searches."
 				} else {
 					row.subtext += " This prize helps at the talks."
 				}
 			} else if gs.commission == "English" {
-				row.subtext += " No credit at the talks."
+				row.subtext += " There’s no ammunition here for Pym."
 			}
 		} else if gs.commission != "" && gs.commission == flag {
 			row.subtext += " You lose your letter."
@@ -277,6 +283,9 @@ func (gs *GameState) demandRow(ship *npc.Npc) overlayRow {
 		row.detail = fmt.Sprintf("If word gets out, %s and %s.", cost, effect)
 		if gs.licensed(flag) && !refuses {
 			row.detail = "File proof for +10 " + gs.commission + " standing. If reported, " + effect + " but no infamy."
+			if gs.commission == "English" {
+				row.detail = "Dock in an English port for 10 standing. If France hears, you lose 12 French standing but gain no infamy."
+			}
 		}
 		if gs.pledged(flag) {
 			pledge := "A demand breaks your peace pledge."

@@ -197,9 +197,10 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 				port = p.GetName()
 			}
 			r.icon = powderIcon
-			r.text = "England wants to search ships. France wants relief for " + port + "."
-			r.subtext = "Use a letter of marque to seize French ammunition. File proof before talks for naval protection."
+			r.text = "France wants England to stop searching French ships for gunpowder."
+			r.subtext = "Bring back ammunition under Pym’s letter to earn English naval protection during the truce."
 			if flag == "French" {
+				r.text = "England wants to search ships. France wants relief for " + port + "."
 				r.icon = clothIcon
 				r.subtext = "Give three crates of legal cloth at " + port + " in the six months before talks."
 				if gs.dockTown == gs.reliefPort() && !f.Relief && !f.Mediated && f.Next-gs.month() <= season {
