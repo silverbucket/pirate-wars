@@ -12,6 +12,7 @@ import (
 type fleetMeeting struct {
 	route, homeward []common.Coordinates
 	returnDays      int
+	uncertain       bool
 	passage         passageEstimate
 	letter          courierJob
 	reason          string
@@ -36,6 +37,9 @@ func (gs *GameState) planMeeting(p *prizeShip) fleetMeeting {
 			}
 		}
 	}
+	// Once the sale clears, the return is a normal passage. A closure
+	// can still send her to a different quay on that leg.
+	m.uncertain = p.Order == toPort && (len(p.Route) == 0 || gs.portClosed(port) || p.Sale.ReturnTo != "" && len(m.homeward) == 0)
 	switch {
 	case gs.needsHookOrder():
 		m.reason = "The brig has hooked us. Close this chart and choose Cut loose or Yield cargo before sailing."
@@ -153,6 +157,9 @@ func (gs *GameState) meetingStory(p *prizeShip) string {
 		return p.Name + " is still at sea and has no clear passage to the quay."
 	}
 	if gs.portClosed(dest) {
+		if p.goods() == 0 {
+			return p.Name + " is sailing to " + port + ". If it stays closed, she’ll seek another quay."
+		}
 		return p.Name + " is sailing to " + port + ". If it stays closed, she’ll keep her cargo and seek another quay."
 	}
 	if home := p.Sale.ReturnTo; home != "" && len(gs.ships.meeting.homeward) == 0 {

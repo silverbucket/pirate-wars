@@ -199,8 +199,8 @@ func splitOrder(fight bool) func(*GameState) {
 	}
 }
 
-func shipsKeyMap() KeyMap {
-	return KeyMap{
+func (gs *GameState) shipsKeyMap() KeyMap {
+	keys := KeyMap{
 		{key: []string{"E"}, label: "Take letter and sail", exec: func(gs *GameState) { gs.sailToMeet(true) }},
 		{key: []string{"U"}, label: "Meet ship", exec: func(gs *GameState) { gs.sailToMeet(false) }},
 		{key: []string{"K"}, label: "Manage crew", exec: func(gs *GameState) {
@@ -232,6 +232,18 @@ func shipsKeyMap() KeyMap {
 		{key: []string{"Enter", "Escape"}, label: "Cast off", exec: (*GameState).closeShips},
 		quitItem(),
 	}
+	// The offer takes the place of the crew and command controls. Remove
+	// their bindings too, so a stray key cannot change the agreed watch.
+	if p := gs.shownShip(); p != nil && gs.armed == "trade "+p.ID {
+		keys = slices.DeleteFunc(keys, func(item keyItem) bool {
+			switch item.label {
+			case "Arm flagship", "Speed prize", "Take command", "Send spare", "Balance crew":
+				return true
+			}
+			return false
+		})
+	}
+	return keys
 }
 
 func (gs *GameState) confirmPart() {
@@ -382,9 +394,6 @@ func (gs *GameState) shipsButtons() []button {
 	if gs.armed == "trade "+p.ID && whyTrade == "" {
 		offer := &gs.ships.offer
 		offer.returnPlan = gs.planReturn(p, offer.lot)
-		for _, key := range []string{"Arm flagship", "Speed prize", "Take command", "Send spare", "Balance crew"} {
-			delete(faces, key)
-		}
 		faces["Send to mark"] = face{image.Rect(24, 323, 316, 373), dispatch, gs.prizeDispatchReason(p), btnDefault}
 		faces["Trade cargo"] = face{image.Rect(786, 323, 1256, 373), "Sell and wait at " + gs.markedPort().GetName() + " (J)", "", btnPrimary}
 		faces["Sell and return"] = face{image.Rect(328, 323, 774, 373), "Sell and return to " + gs.adjacentDockTown().GetName() + " (Q)", offer.returnPlan.reason, btnInfo}
@@ -401,7 +410,7 @@ func (gs *GameState) shipsButtons() []button {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
 	}
 	var out []button
-	for _, item := range shipsKeyMap() {
+	for _, item := range gs.shipsKeyMap() {
 		f, ok := faces[item.label]
 		if !ok {
 			continue
@@ -582,7 +591,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		gs.drawShipOrders(dst, p)
 	} else {
 		advice, ink := p.Name+" keeps her orders until you meet.", color.Color(menuGold)
-		if p.Sale.ReturnTo != "" && len(v.meeting.homeward) == 0 {
+		if v.meeting.uncertain {
 			advice = "Watch for word from " + p.Name + " before choosing a meeting place."
 		} else if v.meeting.noMail == "" {
 			advice = "Dock at " + gs.towns.GetByID(p.meetAt()).GetName() + " with Enter to collect the fee. Extra cargo can cut the pay."

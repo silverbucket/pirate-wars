@@ -1,6 +1,6 @@
 # Bring Unicorn back to Red Bluff
 
-**31 December 2026 · Round 2 · Playable.** Gladwin can sell two bales of indigo at Needle Rock while you carry the mail. Should he wait for you there or bring the brig back to Red Bluff? On the direct crossing, meeting him at home gets the ships together nearly nine days sooner. Meeting him at the buyer earns another 9g.
+**31 December 2026 · Both reviewers approved in round 2.** Gladwin can sell two bales of indigo at Needle Rock while you carry the mail. Should he wait for you there or bring the brig back to Red Bluff? On the direct crossing, meeting him at home gets the ships together nearly nine days sooner. Meeting him at the buyer earns another 9g.
 
 Run `make play-fleet-payday`. This is the [same opening save](fleet-payday.sav) as [Two cargoes and a letter](fleet-payday.md). Start paused. Press **Y**, **J** to hear the offer. **Q** orders one return after the sale. **J** asks him to wait with the brig at Needle Rock. **T** sends her there without selling anything.
 
@@ -10,10 +10,26 @@ Run `make play-fleet-payday`. This is the [same opening save](fleet-payday.sav) 
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
-| Astra | 8/10 | Pending |
-| Opus | 7/10 | Pending |
+| Astra | 8/10 | 9/10 |
+| Opus | 7/10 | 9/10 |
 
 At `1e88d921` both reviewers chose to wait at Needle Rock for the extra pay. Astra favoured the Heron Bay route for the courier title. Both found a second tap could undo a sale or move hands. Astra also spotted a projected passage to a closed buyer. Opus wanted to know whether the wages were an extra charge for coming home.
+
+At `8010f025` both reviewers independently reproduced the five balances and preferred to meet at Needle Rock via Heron Bay. Both would consider returning for another job at Red Bluff. They approved the pointer and save tests. I addressed two remaining issues after the vote.
+
+## Final checks · A stray key and a late closure
+
+Press **Y**, **J**, **1**. Previously that last key moved all four hands off the brig and dismissed Gladwin’s offer. The offer temporarily replaces five crew and command controls with the three cargo orders. The hidden controls now lose their shortcuts too. I checked **1**, **2**, **S**, **B** and **C** separately. All five kept the same offer, ships and hands. **Q** then sent Gladwin home after the sale. Close the offer with **Escape** and reopen **Y** to use the ordinary controls.
+
+![Before the fix, a stray 1 emptied the brig.](prize-return/post-before-key.webp)
+
+![After the fix, four hands remain aboard Unicorn. Gladwin explains that we have to sail to the buyer if he waits.](prize-return/post-after-key.webp)
+
+I also staged a closure at Red Bluff just after Gladwin sent the 36g. The old chart still circled Red Bluff. The new chart keeps the solid course he is actually sailing and withdraws the promise to meet there. I advanced the brig until she diverted to Needle Rock. The purse stayed at 166g and the sold indigo stayed off the ship.
+
+![Before the fix, the heading promised a meeting that the navigator said was impossible.](prize-return/post-before-later.webp)
+
+![After the fix, the navigator asks us to wait for word of Unicorn’s next berth.](prize-return/post-after-later.webp)
 
 ## Round 2 · Keep the captain’s order
 

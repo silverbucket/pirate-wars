@@ -134,7 +134,7 @@ func (gs *GameState) drawMeetingChart(dst *ebiten.Image, p *prizeShip, m fleetMe
 		label(pt, dest.GetName())
 	}
 	drawPortFlag(sea, box, pt, dest.GetFlag())
-	if p.Sale.ReturnTo == "" || len(m.homeward) > 0 {
+	if !m.uncertain {
 		vector.StrokeCircle(sea, float32(pt.X), float32(pt.Y), 12, 2, colorText, true)
 	}
 	strokeRect(dst, box, colorBrassDim)
@@ -162,7 +162,7 @@ func (gs *GameState) drawMeeting(dst *ebiten.Image, p *prizeShip, look world.Due
 		v.scene.Hull(dst, world.DuelHull{Class: strings.ToLower(p.Vessel.Specs().Name), Flag: 0x13798b, X: 579, Y: 145, Scale: 1.65}, look)
 	}
 	title := "Meet " + p.Name + " at " + port
-	if p.Sale.ReturnTo != "" && len(m.homeward) == 0 {
+	if m.uncertain {
 		title = p.Name + " may have to change plans"
 	}
 	drawTextFace(dst, title, 638, 94, gfx.FaceTitle(), menuGold)
