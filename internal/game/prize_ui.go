@@ -225,6 +225,16 @@ func splitOrder(fight bool) func(*GameState) {
 	}
 }
 
+func (gs *GameState) orderPort() {
+	// A flagship purchase leaves the other ship berthed here. Repeating
+	// Stay here can dismiss the next offer without losing the letter.
+	if gs.ships.loaded.Units > 0 {
+		gs.armed, gs.ships.said = "", ""
+		return
+	}
+	shipOrder((*GameState).sendReason, (*GameState).sendToPort)(gs)
+}
+
 func (gs *GameState) shipsKeyMap() KeyMap {
 	keys := KeyMap{
 		{key: []string{"E"}, label: "Take letter and sail", exec: func(gs *GameState) { gs.sailToMeet(true) }},
@@ -239,7 +249,7 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"2"}, label: "Speed prize", exec: splitOrder(false)},
 		{key: []string{"Right", "D"}, label: "Send one over", exec: rowHands(1)},
 		{key: []string{"Left", "A"}, label: "Bring one back", exec: rowHands(-1)},
-		{key: []string{"P"}, label: "Nearest port", exec: shipOrder((*GameState).sendReason, (*GameState).sendToPort)},
+		{key: []string{"P"}, label: "Nearest port", exec: (*GameState).orderPort},
 		{key: []string{"L"}, label: "Bring other load", exec: (*GameState).bringOtherLoad},
 		{key: []string{"J"}, label: "Trade cargo", exec: func(gs *GameState) { gs.orderSale(false) }},
 		{key: []string{"I"}, label: "Buy on flagship", exec: (*GameState).buyOnFlagship},

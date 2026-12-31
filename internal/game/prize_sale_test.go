@@ -345,9 +345,9 @@ func TestPrizeSaleSailAfterCrewReview(t *testing.T) {
 	}
 	press(gs, "Enter", "Y", "J", "I")
 	buyer := gs.job.destination
-	press(gs, "B", "Escape", "P", "M", "Right", "Escape")
+	press(gs, "B", "3", "Escape", "P", "M", "Right", "Left", "Enter")
 	if _, ok := buttonRect(gs, "Sail with the 13g letter (E)"); !ok {
-		t.Fatal("reviewing the watch and cancelling a cargo move should keep the original letter")
+		t.Fatal("inspecting the escort and returning a barrel should keep the original letter")
 	}
 	press(gs, "B", "Enter")
 	clickWatch(t, gs, "Sail with the 1g letter")

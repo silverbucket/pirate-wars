@@ -360,9 +360,6 @@ func (gs *GameState) sendReason(p *prizeShip) string {
 		if gs.portClosed(here) {
 			return here.GetName() + " is closed to you."
 		}
-		if p.Order == berthed && p.Port == here.GetID() && p.Sale.Units == 0 {
-			return "She’s already staying at " + here.GetName() + "."
-		}
 		return ""
 	}
 	if p.Order != toPort {

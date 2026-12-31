@@ -239,6 +239,13 @@ func (gs *GameState) openAllShips() {
 }
 
 func (gs *GameState) closeCargo() {
+	// Inspecting another watch is a detour. Return to the captain who
+	// offered the cargo and let the navigator price the new watch.
+	if gs.ships.loaded.Units > 0 {
+		gs.scene = scene{}
+		gs.showShips(gs.shownShip())
+		return
+	}
 	p := gs.prizeByID(gs.scene.Target)
 	if p == nil {
 		p = gs.prizeByID(gs.scene.Source)
@@ -247,12 +254,7 @@ func (gs *GameState) closeCargo() {
 		p = gs.shownShip()
 	}
 	gs.scene = scene{}
-	// Returning to the same decks after a watch change keeps the purchase.
-	// The navigator quotes the passage again with the hands now aboard.
-	if p.ID != gs.ships.id || gs.ships.loaded.Units == 0 {
-		gs.ships.clearReceipt()
-	}
-	gs.showShips(p)
+	gs.openShips(p)
 }
 
 func (gs *GameState) validCargoScene() bool {
@@ -344,9 +346,9 @@ func (gs *GameState) cargoPage() scenePage {
 	if s.Kind == cargoScene {
 		done.label = "Confirm"
 		done.do = func() {
-			// A cargo move can take the purchase off the flagship. Commit
-			// afterwards so any cancelled sale is visible on return.
-			if len(s.Moves) > 0 {
+			// A barrel can move out and back. Only the final hold matters.
+			// Commit after returning so a cancelled sale stays visible.
+			if f[0].hold != gs.hold.Cargo {
 				gs.ships.clearReceipt()
 			}
 			gs.closeCargo()
