@@ -4,12 +4,16 @@
 
 | Reviewer | Round 1 | Round 2 | Round 3 |
 | --- | --- | --- | --- |
-| Astra | 8.5/10 | 8.8/10 | Pending |
-| Opus | 8/10 | 9.2/10 | Pending |
+| Astra | 8.5/10 | 8.8/10 | 9.4/10 |
+| Opus | 8/10 | 9.2/10 | 9.4/10 |
+
+**Consensus in round 3.** Both reviewers recommended shipping `3c25f6bd` after the rebase onto `6b5fb200`. Astra checked the 22 desktop frames. Opus independently tested 112 combinations of purse, protected pay, arrears and rescue debt. Every shortfall matched the yard’s decision, and every accepted repair cost exactly 8g.
+
+[See the final repair comparison](#round-3--how-much-do-we-need-to-sail) or [try the voyage](#sail-to-cape-finch).
 
 ### Round 1 · From cargo to cash
 
-Both reviewers verified the nine captures at `bc1481fb`. Astra found that the shipwright counted mixed cargo twice where its weight and bulk balanced, and that a second voyage could be charged for the first voyage’s overdue wages. Opus bought food at Silver Sound and found the missing 20g in the purse comparison. Opus also wanted to see how much rescue debt remained at Palmwater.
+Both reviewers verified the nine captures in the first build. Astra found that the shipwright counted mixed cargo twice where its weight and bulk balanced, and that a second voyage could be charged for the first voyage’s overdue wages. Opus bought food at Silver Sound and found the missing 20g in the purse comparison. Opus also wanted to see how much rescue debt remained at Palmwater.
 
 ![The first receipt balanced when we made no extra purchases.](voyage-receipts/r1-freight-7-paid.webp)
 
@@ -29,13 +33,13 @@ At Red Bluff we staged five timber aboard the sloop and five medicine aboard the
 
 ![The corrected quote predicts five free spaces before taking the medicine.](voyage-receipts/career-fleet-mixed.webp)
 
-Opus replayed the freight routes with earlier debts, new purchases and missed paydays. Both reviewers confirmed all four fixes at `cd56d182`. Astra then tried to repair Unicorn with only 2g aboard and 6g in protected wages. The shipwright said another 8g would suffice. Even after earning that, the captain would be 4g short.
+Opus replayed the freight routes with earlier debts, new purchases and missed paydays. Both reviewers confirmed all four fixes in the second build. Astra then tried to repair Unicorn with only 2g aboard and 6g in protected wages. The shipwright said another 8g would suffice. Even after earning that, the captain would be 4g short.
 
 ![The old quote counted only the two gold already in the purse toward wages.](voyage-receipts/r2-career-fleet-short.webp)
 
 ### Round 3 · How much do we need to sail?
 
-These Red Bluff captures stage a low purse and enable the wage reserve. The crew needs 6g and the yard wants 8g. With **2g** aboard, the shipwright now says we need **12g more**. The crew’s hint also names the **Take 12 crates** button.
+These three Red Bluff captures used a temporary test overlay to set a low purse and enable the wage reserve. The regular capture command uses the original 50g checkpoint. The crew needs 6g and the yard wants 8g. With **2g** aboard, the shipwright now says we need **12g more**. The crew’s hint also names the **Take 12 crates** button.
 
 ![The shipwright names the wages, repair bill and full shortfall.](voyage-receipts/career-fleet-short.webp)
 
