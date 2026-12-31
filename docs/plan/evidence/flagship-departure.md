@@ -1,19 +1,21 @@
 # Sail while the rum is aboard
 
-**31 December 2026 · [Round 3](#round-3--one-purchase-even-if-you-tap-twice) ready for review.** Run `make play-tern-trade` with the [Tern Haven trial](tern-trade.sav). This continues [Crowther’s trading offer](tern-trade.md) with the same ships, cargo, wind and postmaster.
+**31 December 2026 · Astra and Opus approved [round 3](#round-3--one-purchase-even-if-you-tap-twice).** Run `make play-tern-trade` with the [Tern Haven trial](tern-trade.sav). This continues [Crowther’s trading offer](tern-trade.md) with the same ships, cargo, wind and postmaster.
 
 Press **Enter**, **Y**, **J**, **I** to dock, meet Crowther and buy 15 barrels of rum for the brig. Press **E** to sail for Cape Finch with the 13g letter. Press **J** instead to hear what else Crowther can find. Asking costs nothing. You can still press **E** to sail without buying the extra load.
 
 ## Council review
 
-| Reviewer | Round 1 | Round 2 |
-| --- | ---: | ---: |
-| Astra | 9/10 | 8/10 |
-| Opus | 8/10 | 9/10 |
+| Reviewer | Round 1 | Round 2 | Round 3 |
+| --- | ---: | ---: | ---: |
+| Astra | 9/10 | 8/10 | 9.5/10 |
+| Opus | 8/10 | 9/10 | 9/10 |
 
 At `61092bcd` both reviewers would carry both loads on the brig and leave Tern in port. Both found that asking about another load took away the option to sail. Opus also wanted the food warning to explain when stores would run out and the second receipt to confirm that the rum was still aboard. Both recommended keeping the click test.
 
 At `9f2a7791` both confirmed that you could now leave after hearing the next offer. Astra would give Tern a second load of timber. Opus would keep the 14g in reserve. Astra found that a double-click could buy cargo or set sail unintentionally. Opus found that refused orders and moving a sailor dismissed the departure choice. Both wanted the controls to stay predictable.
+
+At `c2198fae` both reviewers chose to carry the rum and timber on Good Intent and leave Tern in port. Both confirmed that a second tap was safe and that Falk kept the letter available when the watch changed. Opus also tried both dispatch orders on all three offers. Each double-click bought just one load. Both reviewers recommended keeping the regression test.
 
 ## Before · b9df90e7
 
@@ -196,6 +198,8 @@ Press **←** to bring the hand back. Falk now expects 19 days and the letter pa
 
 ![A full watch restores the 13g letter.](flagship-departure/r3-restored.webp)
 
-The lower crew and command buttons still move down slightly to make room for the departure choices. Opening the cargo board or switching ships ends this purchase conversation. You can still leave through the quay.
+On the keyboard, press **J** just once to hear the next offer. A second **J** accepts it and sends the other ship. The protection against a second tap applies to the pointer.
+
+The lower crew and command buttons move down 19 pixels to fit the receipt. **Make flagship** also draws the eye in orange. Switching ships, pressing **P** when Tern is already in port or opening the crew board with **B** ends the purchase conversation. Even cancelling the board leaves the shortcut closed. From the fleet view, press **Escape**, **V**, **J** to take the letter through the quay.
 
 The focused fleet, trade and mail tests, `make` and `make test` passed again after the layout and watch changes.
