@@ -407,7 +407,12 @@ func (gs *GameState) buyOnFlagship() {
 		return
 	}
 	gs.buyLot(l.Good, l.Units)
-	gs.ships.receipt = fmt.Sprintf("You paid %dg for %s aboard %s. Press J to ask about work for %s.", l.Cost, l.cargo(), gs.flagshipLabel(), p.Name)
+	cargo := l.cargo()
+	if prev := gs.ships.loaded; prev.Units > 0 && prev.Good != l.Good {
+		cargo += " beside the " + prev.Good.String()
+	}
+	gs.ships.loaded = l
+	gs.ships.receipt = fmt.Sprintf("You paid %dg to load %s aboard %s. You have %dg left.", l.Cost, cargo, gs.flagshipLabel(), gs.hold.Gold)
 }
 
 func (gs *GameState) orderSale(returning bool) {
@@ -439,12 +444,14 @@ func (gs *GameState) orderSale(returning bool) {
 	if reason != "" {
 		return
 	}
-	gs.ships.receipt = ""
 	if !confirm {
+		// Hide the receipt but keep the option to sail with what we bought.
+		gs.ships.receipt = ""
 		gs.ships.saleIndex = 0
 		gs.armed = "trade " + p.ID
 		return
 	}
+	gs.ships.clearReceipt()
 	if l := offer.purchase; l.Units > 0 {
 		// Both holds, the exact price and the outbound route were rechecked
 		// above. Only the prize gets sailing orders. Leave our chart alone.
