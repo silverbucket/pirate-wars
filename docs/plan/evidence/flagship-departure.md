@@ -1,8 +1,17 @@
 # Sail while the rum is aboard
 
-**31 December 2026 · Round 1 ready for review.** Run `make play-tern-trade` with the [Tern Haven trial](tern-trade.sav). This continues [Crowther’s trading offer](tern-trade.md) with the same ships, cargo, wind and postmaster.
+**31 December 2026 · [Round 2](#round-2--hear-the-price-and-walk-away) ready for review.** Run `make play-tern-trade` with the [Tern Haven trial](tern-trade.sav). This continues [Crowther’s trading offer](tern-trade.md) with the same ships, cargo, wind and postmaster.
 
-Press **Enter**, **Y**, **J**, **I** to dock, meet Crowther and buy 15 barrels of rum for the brig. Press **E** to sail for Cape Finch with the 13g letter. Press **J** instead to hear what else Crowther can find. Asking costs nothing.
+Press **Enter**, **Y**, **J**, **I** to dock, meet Crowther and buy 15 barrels of rum for the brig. Press **E** to sail for Cape Finch with the 13g letter. Press **J** instead to hear what else Crowther can find. Asking costs nothing. You can still press **E** to sail without buying the extra load.
+
+## Council review
+
+| Reviewer | Round 1 |
+| --- | ---: |
+| Astra | 9/10 |
+| Opus | 8/10 |
+
+At `61092bcd` both reviewers would carry both loads on the brig and leave Tern in port. Both found that asking about another load took away the option to sail. Opus also wanted the food warning to explain when stores would run out and the second receipt to confirm that the rum was still aboard. Both recommended keeping the click test.
 
 ## Before · b9df90e7
 
@@ -91,8 +100,60 @@ Sell the rum as above. The purse holds 126g with Tern’s sale still outstanding
 
 Each pair left on tick 2801 and arrived on tick 2942. The same starting save, controls and sailing ticks produced the same payday, cargo and sales on both routes. The speedup is two fewer actions at the quay. Passage time and the economy are unchanged.
 
-The new regression test clicks through two purchases and departure, checking the cargo, letter, purse and Tern’s orders. Separate replays checked an already signed letter, a missing navigator, insufficient provisions for the next draw, a changed destination, switching ships, cancelling and an extra load that would not fit. The shortcut uses the existing departure checks. The receipt is temporary. After leaving the view, the quay and watch screen still work.
+The new regression test clicks through two purchases and departure, checking the cargo, letter, purse and Tern’s orders. Separate replays checked an already signed letter, a missing navigator, insufficient provisions for the next draw, a changed destination, switching ships, pressing **Escape** at the receipt and an extra load that would not fit. The shortcut uses the existing departure checks. The receipt is temporary. After leaving the view, the quay and watch screen still work.
 
 The focused fleet, trade and mail tests, `make` and `make test` passed. The three crossings use the existing trial and require no save conversion.
 
 **What to watch for.** After the rum purchase, try to predict what **E** and **J** will do and whether Tern will come along. After the timber purchase, check whether the next offer looks like a new load. At Cape Finch, compare the guard payment and remaining food with what Falk led you to expect.
+
+## Round 2 · Hear the price and walk away
+
+In round one **E** stopped working as soon as Crowther showed you another offer. We reproduced this after buying the rum and again after buying the timber. Now you can hear his terms, decline and sail with everything you already paid for.
+
+### Decline the first timber offer
+
+Press **Enter**, **Y**, **J**, **I**. Falk expects to arrive in March. The crew can draw their March rations, but they’ll run short on 1 April unless you buy food.
+
+![Falk identifies the next shortfall and the part of the fee that depends on the watch.](flagship-departure/r2-rum.webp)
+
+Press **J**. Crowther wants 14g for seven bundles. You have 48g. Look for the sealed letter between the ships above the three ways to buy.
+
+![The letter is still available while considering the timber.](flagship-departure/r2-timber.webp)
+
+Press **E**. You leave with all 48g, the rum and the letter. Tern stays at the quay.
+
+![Falk sails without spending 14g on timber.](flagship-departure/r2-decline.webp)
+
+Deliver and sell as in the first run. The purse again holds 140g.
+
+![Only the 15 barrels appear in the sale log.](flagship-departure/r2-decline-log.webp)
+
+### Decline the second timber offer
+
+Restart. Press **Enter**, **Y**, **J**, **I**, **J**, **I**. The receipt confirms that the seven bundles are stowed beside the rum. You have 34g left.
+
+![The brig has room for only four more bundles.](flagship-departure/r2-both.webp)
+
+Press **J**. There’s a second lot of seven bundles, enough to put Tern to work. If you’d rather keep the 14g, choose the letter.
+
+![Crowther can stay in Tern Haven while Falk takes the mail.](flagship-departure/r2-later.webp)
+
+Press **E**. The brig leaves with 32 spaces occupied, 34g and both loads. Crowther has no sailing orders.
+
+![The second offer left both purchases aboard.](flagship-departure/r2-late.webp)
+
+Sell both loads. The result is still 161g.
+
+![The two sales, letter and payday match the immediate departure.](flagship-departure/r2-late-log.webp)
+
+### Stay in port
+
+Try **Enter**, **Y**, **J**, **I**, **J**, **Escape**. You’re back on the quay with the rum, 48g and no signed letter. Reopening the fleet view starts a fresh conversation. The shortcut belongs to the current purchase.
+
+![The quay after declining to sail or buy more cargo.](flagship-departure/r2-cancel.webp)
+
+### What we verified
+
+We saved all four voyages just outside Cape Finch. With the same cargo, the saved game state matched whether we sailed straight away or listened to the next offer first. Only the save time and sorting time in the header changed. The earlier route through the shipwright also produced the same game state. The click test now asks about a third load and leaves without buying it.
+
+The focused fleet, trade and mail tests, `make` and `make test` passed on the revised controls.

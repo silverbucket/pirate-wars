@@ -28,7 +28,7 @@ type shipsView struct {
 	id        string // The ship shown beside yours.
 	candidate int
 	receipt   string
-	loaded    coastalLot // The last purchase on our flagship, while its receipt is open.
+	loaded    coastalLot // Last flagship purchase, including while considering another.
 	departure string     // Navigator's offer for that load.
 	boarding  string     // Taken in the fight on screen, to show once it closes.
 	back      int
@@ -386,7 +386,7 @@ func (gs *GameState) shipsButtons() []button {
 	m, canSail := gs.quayLetter(p)
 	// Leave room for a sailing order under the flagship after loading.
 	orderRect := func(left, right int) image.Rectangle {
-		if canSail && gs.ships.loaded.Units > 0 {
+		if canSail && gs.armed == "" && gs.ships.loaded.Units > 0 {
 			return image.Rect(left, 442, right, 476)
 		}
 		return image.Rect(left, 423, right, 463)
@@ -463,8 +463,8 @@ func (gs *GameState) shipsButtons() []button {
 			if guard := gs.guardPay(m.letter); guard > 0 {
 				terms += fmt.Sprintf(" We must keep watch to earn %dg of the %dg mail fee.", guard, m.fee)
 			}
-			if gs.mealsLeft() <= m.passage.Meals {
-				terms += " We’ll need provisions when we dock."
+			if meals := gs.mealsLeft(); meals <= m.passage.Meals {
+				terms += " Buy food when we dock or we’ll run short on " + dueDate(gs.shortfallTick(meals)) + "."
 			}
 			gs.ships.departure = terms + "”"
 			label := fmt.Sprintf("Sail with the %dg letter (E)", m.fee)

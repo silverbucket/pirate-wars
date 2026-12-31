@@ -319,7 +319,8 @@ func TestPrizeSaleSailAfterLoadingFlagship(t *testing.T) {
 		t.Fatal("asking about timber should leave only the rum purchase committed", gs.hold, gs.job)
 	}
 	clickWatch(t, gs, "Buy for 14g and carry it")
-	clickWatch(t, gs, "Sail with the 13g letter")
+	clickWatch(t, gs, "Ask about another load of timber")
+	clickWatch(t, gs, "Sail with the 13g letter instead")
 	if !gs.course.Active || gs.course.PortID != buyer || !gs.job.accepted || gs.letterPayout(gs.job) != 13 ||
 		gs.hold.Gold != 34 || gs.hold.Cargo.Amount(economy.GoodTimber) != 7 || gs.hold.Cargo.Amount(economy.GoodRum) != 15 ||
 		p.Order != berthed || p.Port != home || p.Cargo != stores || p.Sale.Units != 0 {

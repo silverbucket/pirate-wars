@@ -125,13 +125,13 @@ func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
 	if p == nil || gs.dockTown == nil || gs.boatAway() || !gs.alongside(p) {
 		return fleetMeeting{}, false
 	}
-	// We can carry the mail after buying our own load or declining a
-	// competing one. Recheck the actual hold and leave the prize in port.
+	// Hearing another offer for the same buyer doesn't commit us to it.
+	// Recheck the actual hold and leave the prize in port.
 	if p.Order == berthed && gs.job.destination != "" {
 		o := gs.ships.offer
-		decline := gs.armed == "trade "+p.ID && o.shared.ours > 0 && o.purchase.Port == gs.job.destination
-		loaded := gs.armed == "" && gs.ships.loaded.Port == gs.job.destination
-		if decline || loaded {
+		loaded := gs.ships.loaded.Port == gs.job.destination
+		decline := gs.armed == "trade "+p.ID && o.purchase.Port == gs.job.destination && (loaded || o.shared.ours > 0)
+		if decline || (gs.armed == "" && loaded) {
 			out := *p
 			out.Port = gs.job.destination
 			return gs.buyerLetter(out)
