@@ -30,8 +30,8 @@ type saleBid struct {
 func (b saleBid) gain() int { return b.net - b.here }
 
 type saleQuote struct {
-	lot, next prizeSale
-	terms     string
+	lot, next, back prizeSale
+	terms           string
 }
 
 // Lead with the load that gains most over selling here. A large distant
@@ -93,9 +93,14 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 		offer.next = bids[(i+1)%len(bids)].lot
 	}
 	cut := b.gross / 10
-	terms := fmt.Sprintf("“%s pays you %dg for %s. %s, %s offered %dg. After my %dg share", here.GetName(), b.here, b.lot.load(), gs.newsSpan(r), dest.GetName(), b.gross, cut)
+	terms := fmt.Sprintf("“%s pays you %dg for %s. %s, %s offered %dg. ", here.GetName(), b.here, b.lot.load(), gs.newsSpan(r), dest.GetName(), b.gross)
+	if cut == 0 {
+		terms += "I’d take no share. "
+	} else {
+		terms += fmt.Sprintf("I’d keep %dg. ", cut)
+	}
 	if debt := b.gross - cut - b.net; debt > 0 {
-		terms += fmt.Sprintf(" and %dg for your rescue", debt)
+		terms += fmt.Sprintf("Your rescue takes %dg. ", debt)
 	}
 	about := ""
 	if gs.newsAge(r) >= npc.FreshNews {
@@ -107,7 +112,7 @@ func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
 	} else if gain < 0 {
 		difference = fmt.Sprintf("%dg less than here", -gain)
 	}
-	offer.terms = terms + fmt.Sprintf(" you’d get %s%dg, %s. Prices can change.”", about, b.net, difference)
+	offer.terms = terms + fmt.Sprintf("You’d get %s%dg, %s. Prices can change.”", about, b.net, difference)
 	return offer, ""
 }
 
@@ -125,13 +130,18 @@ func (gs *GameState) nextOfficerOrLoad() {
 // Offer a single crossing for the other whole lot while still alongside.
 // Leave partial loads, stolen cargo, stores and sealed parcels to Crew & cargo.
 func (gs *GameState) otherLoad(p *prizeShip) prizeSale {
-	var other prizeSale
 	if gs.armed != "" || p.Sale.Units == 0 || !gs.alongside(p) {
-		return other
+		return prizeSale{}
 	}
+	return gs.returnableLoad(p, p.Sale)
+}
+
+// Use the same capacity and ownership checks before and after dispatch.
+func (gs *GameState) returnableLoad(p *prizeShip, sale prizeSale) prizeSale {
+	var other prizeSale
 	for g, n := range p.Cargo {
 		lot := prizeSale{economy.Good(g), n}
-		if !lot.valid() || lot.Good == p.Sale.Good || p.Stolen[g] > 0 {
+		if !lot.valid() || lot.Good == sale.Good || p.Stolen[g] > 0 {
 			continue
 		}
 		if other.Units > 0 || gs.hold.Cargo.Fits(lot.Good) < n {

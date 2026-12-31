@@ -41,7 +41,11 @@ func TestFleetPayday(t *testing.T) {
 	if dir == "" {
 		t.Skip("set FLEET_PAYDAY_FRAMES to replay the crossings")
 	}
-	for _, run := range []string{"indigo", "rum", "local", "solo", "sell"} {
+	for _, plan := range []struct {
+		name string
+		cash int
+	}{{"indigo", 160}, {"rum", 151}, {"local", 150}, {"solo", 160}, {"sell", 238}, {"via", 163}, {"sell-via", 241}} {
+		run := plan.name
 		t.Run(run, func(t *testing.T) {
 			gs := atTitle(t, t.TempDir(), 42)
 			if err := gs.openTrial(paydayTrial); err != nil {
@@ -55,13 +59,17 @@ func TestFleetPayday(t *testing.T) {
 			}
 			start := gs.clock.CurrentTick()
 			buyer := gs.markedPort()
+			home := gs.adjacentDockTown()
+			detour := run == "via" || run == "sell-via"
+			sold := run == "sell" || run == "sell-via"
+			delegated := run == "indigo" || run == "rum"
 			press(gs, "Y")
 			switch run {
 			case "indigo":
 				press(gs, "J", "J", "L", "Enter")
 			case "rum":
 				press(gs, "J", "V", "J", "L", "Enter")
-			case "sell":
+			case "sell", "sell-via":
 				press(gs, "G", "X", "X")
 			default:
 				press(gs, "G", "Enter")
@@ -70,17 +78,21 @@ func TestFleetPayday(t *testing.T) {
 			if run != "rum" {
 				press(gs, "A", "V")
 			}
-			manual := run == "solo" || run == "sell"
+			direct := run == "solo" || run == "sell"
 			if run == "rum" || run == "local" {
 				press(gs, "Up", "A", "V")
 			}
 			press(gs, "Escape")
-			if !manual {
+			if !direct {
 				press(gs, "O")
 			}
 			press(gs, "J", "Escape", "M", "N")
 			if !gs.job.accepted || !gs.course.Active {
 				t.Fatal("no letter or course", gs.job, gs.course)
+			}
+			letter := gs.markedPort()
+			if direct && letter != buyer || !direct && letter.GetName() != "Windward" {
+				t.Fatal("wrong letter", gs.job)
 			}
 			if run == "indigo" {
 				save("course")
@@ -100,13 +112,22 @@ func TestFleetPayday(t *testing.T) {
 					arrival = elapsed
 					press(gs, "Enter")
 					t.Log("delivered", gs.dockTown.GetName(), arrival, gs.courierPaid)
-					if manual {
+					if direct {
 						press(gs, "M", "Up", "A", "V", "Escape")
 					}
 					press(gs, "Escape")
 					if run == "indigo" {
 						save("mail")
 					}
+					if detour {
+						press(gs, "M")
+						point := gs.chartPoint(gs.chartWaterBounds(), buyer.GetPos())
+						gs.tap(point.X, point.Y)
+						press(gs, "N")
+					}
+				} else if detour && gs.hold.Cargo.Total() > 0 && gs.adjacentDockTown() == buyer {
+					press(gs, "Enter", "M", "Up", "A", "V", "Escape", "Escape")
+					t.Log("sold after Windward", elapsed, gs.hold.Gold)
 				}
 				if p := gs.shownShip(); p != nil && p.Port == buyer.GetID() && !p.atSea() && landed == 0 {
 					landed = elapsed
@@ -118,11 +139,21 @@ func TestFleetPayday(t *testing.T) {
 			if arrival == 0 || gs.hold.Cargo.Total() != 0 || gs.clock.CurrentTick() != start+3*economy.TicksPerMonth || gs.stores.Arrears != 0 || gs.rations() != 1 || gs.company.Hands != 12 {
 				t.Fatal("unsettled voyage", gs.hold, gs.stores, arrival, gs.clock.CurrentTick())
 			}
-			if p := gs.shownShip(); p != nil && (p.atSea() || p.goods() != 0) {
-				t.Fatal("cargo outstanding", p)
+			end := letter
+			if detour {
+				end = buyer
 			}
-			want := map[string]int{"local": 150, "rum": 151, "indigo": 160, "solo": 160, "sell": 238}[run]
-			if gs.hold.Gold != want || ((run == "indigo" || run == "rum") != (landed > 0)) {
+			berth := home
+			if delegated {
+				berth = buyer
+			}
+			if gs.adjacentDockTown() != end || sold != (len(gs.prizes) == 0) {
+				t.Fatal("wrong destination or fleet", gs.player.GetPos(), len(gs.prizes))
+			}
+			if p := gs.shownShip(); p != nil && (p.Order != berthed || p.Port != berth.GetID() || p.goods() != 0 || p.Bill != 0) {
+				t.Fatal("unsettled prize", p)
+			}
+			if gs.hold.Gold != plan.cash || delegated != (landed > 0) {
 				t.Fatal("unexpected settlement", landed, gs.hold.Gold, gs.history)
 			}
 			t.Log("brig landing", landed, "cash", gs.hold.Gold)
@@ -146,7 +177,7 @@ func TestPrizeSaleMixedLoads(t *testing.T) {
 	if gs.ships.offer.lot != (prizeSale{indigo, 2}) {
 		t.Fatal(gs.ships.offer)
 	}
-	clickWatch(t, gs, "Other (V)")
+	clickWatch(t, gs, "Rum (V)")
 	if gs.ships.offer.lot != (prizeSale{rum, 8}) || p.atSea() || p.goods() != 10 {
 		t.Fatal(gs.ships.offer, p)
 	}

@@ -5,6 +5,8 @@ package game
 import (
 	"os"
 	"path/filepath"
+
+	"pirate-wars/internal/economy"
 )
 
 func paydayShots(dir string) []shotSpec {
@@ -21,12 +23,24 @@ func paydayShots(dir string) []shotSpec {
 	add("crew", paydayTrial, "Y")
 	add("offer", paydayTrial, "Y", "J")
 	add("compare", paydayTrial, "Y", "J", "V")
+	// Exercise the comparison prompt when a patrol has the floor.
+	shots = append(shots, shotSpec{name: "fleet-payday-patrol", setup: func(gs *GameState) {
+		gs.saves.dir = dir
+		if err := gs.openTrial(paydayTrial); err != nil {
+			panic(err)
+		}
+		dest := gs.markedPort()
+		gs.navy = newNavalPatrol(dest, gs.waterNear(dest.GetPos(), navyID))
+		gs.navy.flag = "English"
+		gs.navy.Line = lineOrders{Port: dest.GetID(), Month: gs.month(), Good: economy.GoodIndigo}
+		press(gs, "Y", "J")
+	}})
 	add("sent", paydayTrial, "Y", "J", "J")
 	add("back", paydayTrial, "Y", "J", "J", "L")
 	add("home", paydayTrial, "Y", "J", "J", "L", "Enter", "Enter", "M", "A", "V")
 	add("letter", paydayTrial, "Y", "J", "J", "L", "Enter", "Enter", "M", "A", "V", "Escape", "O")
 	if frames := os.Getenv("FLEET_PAYDAY_FRAMES"); frames != "" {
-		for _, name := range []string{"course", "mail", "paid", "indigo", "rum", "local", "solo", "sell"} {
+		for _, name := range []string{"course", "mail", "paid", "indigo", "rum", "local", "solo", "sell", "via", "sell-via"} {
 			key := "G"
 			if name == "course" || name == "mail" {
 				key = "Y"

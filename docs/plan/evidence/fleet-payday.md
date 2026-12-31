@@ -1,17 +1,51 @@
 # Two cargoes and a letter
 
-**31 December 2026 · Trial in progress.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
+**31 December 2026 · Round 2 · Playable.** At Red Bluff, Gladwin has eight barrels of rum and two bales of indigo aboard Unicorn. Ripley can steer the sloop to Windward with a letter. Is the bigger offer at Needle Rock worth more to us than selling at home?
 
-**Before the first vote.** Start from the same morning and settle both cargoes within 90 days. Count the money actually received after commission and wages, each ship’s final berth, food and unpaid bills. Compare selling both here, sending each cargo separately while the sloop takes the same letter and sailing to Needle Rock ourselves. Keep the yard’s one-time payment separate from trading income.
+**Trial design.** Start from the same morning and settle both cargoes within 90 days. Count the money actually received after commission and wages, each ship’s final berth, food and unpaid bills. Compare selling both here, sending each cargo separately while the sloop takes the same letter and sailing to Needle Rock ourselves. Keep the yard’s one-time payment separate from trading income.
 
 **Stop rule.** Stop if a price comes from anywhere except the local market or carried news, the officer sells the wrong goods, a payment repeats, or the captain cannot see the choice before the brig sails. Do not add repeat orders if keeping the brig wins every time on these terms.
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | --- |
-| Astra | Pending |
-| Opus | Pending |
+| Reviewer | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Astra | 9.1/10 | Pending |
+| Opus | 8/10 | Pending |
+
+Both reviewers chose indigo and independently replayed the first five runs at `5073b6af`. Astra found a forecast for the wrong port. Opus found a better solo route and pointed out that Gladwin never said we could keep the rum until we agreed to send him. Both recommended retaining the mixed-load test and opt-in replay.
+
+## Round 2 · Two ships, two destinations
+
+**Try it now.** Run `make play-fleet-payday`. Press **Y**, **J**. Read Gladwin’s proposal before committing. He will sell the indigo and wait at Needle Rock. We can still take the rum back. The shortcut depends on a whole load fitting and the ships being close enough to row across.
+
+![The offer names the meeting place and tells us we can still take the rum home.](fleet-payday/round2-offer.webp)
+
+Choose **Rum** or press **V**. Check the 2g disadvantage. Choose **Indigo** or press **V** again. Nothing has moved yet.
+
+![The comparison button names the next load.](fleet-payday/round2-compare.webp)
+
+![In a staged blockade, Gladwin warns us and still offers to compare the rum.](fleet-payday/round2-patrol.webp)
+
+Press **J**, then **L**. Gladwin keeps the indigo and sends the rum back to the sloop. **Enter**, **Enter**, **M**, **A**, **V** sells all eight barrels in Red Bluff. **Escape**, **O** brings up the other letter.
+
+![Gladwin now gives the keyboard order for the transfer.](fleet-payday/round2-sent.webp)
+
+![The Windward offer includes the first visit bonus in the 10g.](fleet-payday/round2-letter.webp)
+
+Press **J**, **Escape**, **M**, **N**, then **Y** before resuming time. In the first build, marking Windward put a hypothetical 37-day passage on Unicorn despite her orders for Needle Rock. Now each ship names its own destination. Only a new sale proposal previews a diversion.
+
+![Round one showed two different times for Unicorn.](fleet-payday/round1-course.webp)
+
+![Ripley plots 21 days to Windward. Gladwin expects 65 days to Needle Rock in the current wind.](fleet-payday/round2-course.webp)
+
+Press **Enter**, **Space**, **8**. Dock at Windward with **Enter**, leave with **Escape** and wait offshore with **8**. Press **G** after 1 May for the receipts. The [first walkthrough](#round-1--what-would-you-send) shows every step through payday.
+
+**Try Opus’s longer solo route.** Restart. Press **Y**, **G**, **Enter** to take both loads and leave Unicorn at Red Bluff. To sell her instead, use **Y**, **G**, **X**, **X**. Dock with **Enter**, then **M**, **A**, **V** to sell the rum. Press **Escape**, **O**, **J** for the Windward letter. With the indigo aboard the letter pays 8g. Press **Escape**, **M**, **N**, **Space**, **8**. At Windward, dock with **Enter**, leave with **Escape**, press **M**, click Needle Rock and press **N**. At Needle Rock press **Enter**, **M**, **↑**, **A**, **V** to sell both bales. Open the log after leaving the market.
+
+![The 1g news payment at Needle Rock makes this 163g after payroll.](fleet-payday/round2-via.webp)
+
+![Selling Unicorn first raises the longer route’s cash to 241g. The sloop is now alone.](fleet-payday/round2-sell-via.webp)
 
 ## Before · Only the bigger bid
 
@@ -29,7 +63,7 @@ Run `make play-fleet-payday`. Each launch uses a temporary copy of [3 March at R
 
 ![Gladwin puts the smaller overseas offer first because it beats selling here by more.](fleet-payday/round1-offer.webp)
 
-2. Press **V** or click **Other**. The rum would bring back 41g. We could take 43g here. Press **V** again to return to indigo. You can still press **Escape** without sending either load.
+2. Press **V** or click **Rum** (called **Other** in this first build). The rum would bring back 41g. We could take 43g here. Press **V** again to return to indigo. You can still press **Escape** without sending either load.
 
 ![Gladwin would have to beat the old offer to justify sending rum.](fleet-payday/round1-compare.webp)
 
@@ -55,9 +89,9 @@ Run `make play-fleet-payday`. Each launch uses a temporary copy of [3 March at R
 
 **Feedback that would change the next build.** Tell us which load you chose before reading the results, what you expected to keep, whether you found the way to bring the other cargo back and what you wanted Gladwin to do after the sale. If the handoff was confusing, a screenshot of the moment you hesitated will help.
 
-## Five runs to 3 June
+## Seven runs to 3 June
 
-Each run starts with 77g, pays 6g on 1 May and finishes with twelve hands, one ration, no arrears and empty holds. The last column includes the 77g. The two sale columns show the money that reached us, after any commission. The sloop stays off the letter’s destination after the first job. No one spends the remaining days on extra runs.
+Each run starts with 77g, pays 6g on 1 May and finishes with twelve hands, one ration, no arrears and empty holds. The last column includes the 77g. The two sale columns show the money that reached us, after any commission. Each sloop delivers one letter and stops off its last port once the cargo is sold. The replay checks both destinations, cargo, payroll, repairs and ownership.
 
 | Decision | At Red Bluff | At Needle Rock | Letter | Hull sold | Cash after 90 days |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -66,8 +100,12 @@ Each run starts with 77g, pays 6g on 1 May and finishes with twelve hands, one r
 | Send indigo | 43g | 36g | Windward 10g | — | 160g |
 | Carry indigo ourselves | 43g | 40g | Needle Rock 6g | — | 160g |
 | Sell Unicorn and carry indigo | 43g | 40g | Needle Rock 6g | 78g | 238g |
+| Carry indigo via Windward | 43g | 40g + 1g news | Windward 8g | — | 163g |
+| Sell Unicorn and go via Windward | 43g | 40g + 1g news | Windward 8g | 78g | 241g |
 
-**The two 160g finishes leave different opportunities.** Our empty sloop delivers the Windward letter after 161 ticks. Carrying indigo to Needle Rock takes 248 ticks and cuts the short letter from 8g to 6g. The extra mail pay covers Gladwin’s 4g share exactly. With two ships working we are free to take another job nearly eleven days sooner, but the indigo money arrives later, after 410 ticks. Gladwin waits at Needle Rock after either sale. If we do the trading ourselves or sell both loads at home, Unicorn stays at Red Bluff unless sold.
+**Selling Unicorn and sailing via Windward leaves the most cash of the seven runs.** The 78g is a one-time sale of the hull. Keep her and the same voyage still beats sending Gladwin by 3g. In the first five runs the direct personal delivery tied Gladwin at 160g. That comparison missed the chance to earn more on the longer route.
+
+**What the 3g buys.** In both Windward runs the letter arrives after 161 ticks. Our empty sloop is then free for other work, while Gladwin lands the indigo after 410 ticks. Carrying the indigo ourselves ties up the sloop until tick 608, when Needle Rock pays 40g and another 1g for news. That gives us 447 ticks, nearly 56 days, to earn more than 3g net on a second job. We finish in different places. Gladwin waits at Needle Rock after a sale and our sloop stays at Windward. On the longer personal route we finish at Needle Rock and the unsold brig stays at Red Bluff.
 
 ![The local merchant buys both lots. We keep Unicorn at Red Bluff.](fleet-payday/round1-local.webp)
 
@@ -79,11 +117,11 @@ Each run starts with 77g, pays 6g on 1 May and finishes with twelve hands, one r
 
 **Where the trial came from.** We started with [the earlier season](fleet-season.md). Its older reports covered only rum, ammunition and cloth. We staged Red Bluff’s opening board with the same full reports a new career gets, before trading. No distant price was fixed. From 50g we spent 17g to hire and train Ripley Yorben, sold twelve captured bales of cloth for 78g, bought two bales of indigo for 26g and paid 8g for repairs. Gladwin left the navigator’s post to command Unicorn. Ripley took the helm. The log’s departure purse predates those transactions.
 
-**Limits and next test.** This is one opening, with a trained relief officer and enough food already aboard. It does not price a new hire on each trip, the time to collect Gladwin or attacks on a lone brig. The comparison supports trying one return voyage and a second paid job for the sloop before offering standing orders. The captain should see where the ships will meet and what the return costs before agreeing.
+**Limits and next test.** This is one opening, with a trained relief officer and enough food already aboard. It does not price a new hire on each trip, the time to collect Gladwin or attacks on a lone brig. Try a second paid sloop job and measure what it costs to meet Gladwin before considering standing orders. The captain should see where the ships will meet and what the return costs before agreeing.
 
 ## Replay evidence
 
-On macOS, `make`, `make test`, the five opt-in crossings and a separate fast-travel replay through payday passed. I checked the orders with keyboard and pointer input in the game harness and inspected the rendered desktop sequence. The separate web reload suite and an owner playtest remain open. The preview is temporary. Existing voyages save only the confirmed cargo and quantity, as before.
+On macOS, `make`, `make test`, the seven opt-in crossings and a separate fast-travel replay through payday passed. I checked the orders with keyboard and pointer input in the game harness and inspected the rendered desktop sequence. The separate web reload suite and an owner playtest remain open. The preview is temporary. Existing voyages save only the confirmed cargo and quantity, as before.
 
 From the repository root, reproduce the runs and render their checkpoints with the following commands.
 
@@ -92,4 +130,10 @@ export FLEET_PAYDAY_FRAMES="$PWD/dist/fleet-payday/replay"
 mkdir -p "$FLEET_PAYDAY_FRAMES"
 timeout 180 go test -count=1 -v ./internal/game -run '^Test(FleetPayday|PrizeSale.*|ShipsButtons.*)$'
 CAPTURE_DIR="$PWD/dist/fleet-payday/shots" CAPTURE_ONLY=fleet-payday timeout 240 go test -tags capture -count=1 -v ./internal/game
+```
+
+To rebuild the starting trial in a separate file, run the following after creating the replay directory above. The regenerated voyage matched the original payload byte for byte. Saving it again changed the timestamp, sort order and checksum.
+
+```sh
+FLEET_PAYDAY_SAVE="$FLEET_PAYDAY_FRAMES/rebuilt.sav" timeout 120 go test -count=1 ./internal/game -run '^TestFleetPayday$'
 ```

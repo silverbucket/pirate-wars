@@ -293,6 +293,16 @@ func (gs *GameState) shipsButtons() []button {
 	if gs.armed == "trade "+p.ID {
 		dispatch, trade = "Carry only (T)", "Sell load (J)"
 		tradeStyle, commandStyle = btnPrimary, btnDefault
+		// A crowded quay can put her first sailing position out of rowing range.
+		if other := gs.returnableLoad(p, gs.ships.offer.lot); other.Units > 0 {
+			plan := *p
+			if p.Order == berthed {
+				plan = gs.dispatchPlan(p)
+			}
+			if gs.alongside(&plan) {
+				gs.ships.offer.back = other
+			}
+		}
 	}
 	transfer := func(verb string, count int, key string) string {
 		if !gs.alongside(p) || count <= 0 {
@@ -348,7 +358,12 @@ func (gs *GameState) shipsButtons() []button {
 		"Cast off":       {image.Rect(1054, 12, 1256, 50), done, "", btnPrimary},
 	}
 	if next := gs.ships.offer.next; gs.armed == "trade "+p.ID && next.Units > 0 {
-		faces["Next officer"] = face{image.Rect(1164, 195, 1244, 229), "Other (V)", "", btnInfo}
+		compare := faces["Next officer"].rect
+		label := next.Good.Label()
+		if gfx.TextWidthFace(label, gfx.FaceButton())+gfx.TextWidthFace("V", gfx.FaceHeading())+24 > compare.Dx() {
+			label = "Other"
+		}
+		faces["Next officer"] = face{compare, label + " (V)", "", btnInfo}
 	}
 	if other := gs.otherLoad(p); other.Units > 0 {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
@@ -411,7 +426,14 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 	}
 	dest := port.GetName()
 	days := 0
-	if !empty {
+	// A chart mark for the flagship does not redirect a prize already at sea.
+	if p.Order == toPort && gs.armed != "trade "+p.ID {
+		if len(p.Route) > 0 {
+			if d := gs.passageDays(p); d > 0 {
+				hers = fmt.Sprintf("She’s bound for %s, about %s away.", gs.towns.GetByID(p.Port).GetName(), economy.CountDays(d))
+			}
+		}
+	} else if !empty {
 		plan := gs.dispatchPlan(p)
 		if plan.Route == nil {
 			return "", "She can’t reach the marked port from here."
@@ -421,13 +443,15 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 			return "", "She needs a change of wind to sail."
 		}
 		hers = fmt.Sprintf("With this wind she’d reach %s in %s.", dest, economy.CountDays(days))
-		if p.Order == withYou {
+		if p.Order == toPort {
+			hers = fmt.Sprintf("If diverted to %s, she’d need %s.", dest, economy.CountDays(days))
+		} else if p.Order == withYou {
 			hers = fmt.Sprintf("Sent ahead in this wind, she’d reach %s in %s.", dest, economy.CountDays(days))
 		}
 	}
 	if !canBerth(gs.flagship.Hull, port) {
-		if empty {
-			return "We must anchor offshore at " + dest + ".", ""
+		if empty || p.Order == toPort {
+			return "We must anchor offshore at " + dest + ".", hers
 		}
 		return "We must anchor offshore. We can’t meet her at the quay.", hers
 	}
@@ -444,8 +468,8 @@ func (gs *GameState) dispatchForecast(p *prizeShip) (ours, hers string) {
 		return "", hers
 	}
 	ours = fmt.Sprintf("If the wind holds, we’ll reach %s in %s.", dest, economy.CountDays(e.Days))
-	if empty {
-		return ours, ""
+	if empty || p.Order == toPort {
+		return ours, hers
 	}
 	if p.Order == withYou {
 		ours = fmt.Sprintf("If we split up in this wind, we’d reach %s in %s.", dest, economy.CountDays(e.Days))
@@ -559,7 +583,12 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		line, ink = v.receipt, colorGood
 	}
 	if gs.armed == "trade "+p.ID {
-		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.markedPort().GetName() + "? Everything else stays aboard."
+		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.markedPort().GetName() + " and wait there?"
+		if other := v.offer.back; other.Units > 0 {
+			line += " You can take the " + other.Good.String() + " back before she leaves."
+		} else if p.goods() > v.offer.lot.Units {
+			line += " She’ll keep the rest aboard."
+		}
 		if cost := p.yardCost(); cost > 0 {
 			line += fmt.Sprintf(" You’ll owe the yard %dg for repairs.", cost)
 		}

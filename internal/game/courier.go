@@ -264,7 +264,7 @@ func (gs *GameState) letterBudget() (string, string) {
 	p := gs.letterPassage
 	terms := "Each crate you carry cuts the pay by 1g, down to 1g."
 	if gs.job.bonus > 0 {
-		terms = fmt.Sprintf("A first visit adds %dg. Each crate you carry cuts the pay by 1g.", gs.job.bonus)
+		terms = fmt.Sprintf("That includes %dg for a first visit. Each crate cuts pay by 1g.", gs.job.bonus)
 	}
 	if h := gs.letterBroker(); h != nil && !gs.job.accepted {
 		terms = fmt.Sprintf("After %s’s %dg share. Each crate cuts the pay by 1g.", firstName(h.Name), h.Share)
@@ -272,7 +272,7 @@ func (gs *GameState) letterBudget() (string, string) {
 	if gs.guardPay(gs.job) > 0 {
 		terms = "Each crate cuts the letter fee by 1g."
 		if gs.job.bonus > 0 {
-			terms = fmt.Sprintf("A first visit adds %dg. Cargo cuts only the letter fee.", gs.job.bonus)
+			terms = fmt.Sprintf("That includes %dg for a first visit. Cargo cuts only the letter fee.", gs.job.bonus)
 		}
 		if h := gs.letterBroker(); h != nil && !gs.job.accepted {
 			terms = fmt.Sprintf("That’s after %s’s %dg share. Cargo cuts only the letter fee.", firstName(h.Name), h.Share)
