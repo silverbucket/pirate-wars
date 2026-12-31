@@ -1,7 +1,9 @@
 package game
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
@@ -20,60 +22,136 @@ func (s prizeSale) valid() bool {
 
 func (s prizeSale) load() string { return storesOf(s.Good, s.Units) }
 
-// Offer the highest reported return among lawful lots. A captain never
-// volunteers stores, powder, a sealed consignment or an unreported price.
-func (gs *GameState) saleOffer(p *prizeShip) (prizeSale, string, string) {
-	var lot prizeSale
+type saleBid struct {
+	lot              prizeSale
+	gross, net, here int
+}
+
+func (b saleBid) gain() int { return b.net - b.here }
+
+type saleQuote struct {
+	lot, next prizeSale
+	terms     string
+}
+
+// Lead with the load that gains most over selling here. A large distant
+// bid can still be worse than the local merchant after the captain's cut.
+func (gs *GameState) saleOffer(p *prizeShip) (saleQuote, string) {
+	var offer saleQuote
 	// A delivery can still become a sale while the ships are alongside.
 	if reason := gs.prizeDispatchReason(p); reason != "" {
 		if reason != alreadyDispatched {
-			return lot, "", reason
+			return offer, reason
 		}
 		if p.Sale.Units > 0 {
-			return lot, "", "She already has orders to sell " + p.Sale.load() + ". Choose Sail with me to cancel them."
+			return offer, "She already has orders to sell " + p.Sale.load() + ". Choose Sail with me to cancel them."
 		}
 	}
 	if gs.company.prizeCommand(p.ID) == nil {
-		return lot, "", "Appoint a captain first. Only an officer can sell cargo for you."
+		return offer, "Appoint a captain first. Only an officer can sell cargo for you."
 	}
 	here, dest := gs.adjacentDockTown(), gs.markedPort()
 	if here == nil {
-		return lot, "", "Give the order in port where we can ask about prices."
+		return offer, "Give the order in port where we can ask about prices."
 	}
 	if gs.portClosed(here) || gs.underInspection(here) {
-		return lot, "", "We can’t reach the merchants at " + here.GetName() + ". Ask at an open quay."
+		return offer, "We can’t reach the merchants at " + here.GetName() + ". Ask at an open quay."
 	}
 	r, ok := gs.news[here.GetID()][dest.GetID()]
 	if !ok || gs.newsAge(r) >= npc.StaleNews {
-		return lot, "", "We have no recent prices from " + dest.GetName() + ". Mark another port or send her with the cargo."
+		return offer, "We have no recent prices from " + dest.GetName() + ". Mark another port or send her with the cargo."
 	}
-	gross := 0
+	var bids []saleBid
 	for _, g := range r.Goods() {
-		candidate := prizeSale{g, p.Cargo[g] - p.Stolen[g]}
-		if !candidate.valid() || candidate.Units > p.hold() {
+		lot := prizeSale{g, p.Cargo[g] - p.Stolen[g]}
+		if !lot.valid() || lot.Units > p.hold() {
 			continue
 		}
 		m := r.Market(gs.economyCfg)
-		if bid := sloopSale(&m, gs.economyCfg, g, candidate.Units); bid > gross {
-			lot, gross = candidate, bid
+		gross := sloopSale(&m, gs.economyCfg, g, lot.Units)
+		if gross == 0 {
+			continue
 		}
+		net, _ := gs.debt.split(gross - gross/10)
+		local := *here.Market()
+		keep, _ := gs.debt.split(sloopSale(&local, gs.economyCfg, g, lot.Units))
+		bids = append(bids, saleBid{lot, gross, net, keep})
 	}
-	if gross == 0 {
-		return lot, "", "Give her lawful goods the buyer has priced. She keeps food, powder and stolen cargo aboard."
+	if len(bids) == 0 {
+		return offer, "Give her lawful goods the buyer has priced. She keeps food, powder and stolen cargo aboard."
 	}
-	cut := gross / 10
-	net, _ := gs.debt.split(gross - cut)
-	local := *here.Market()
-	keep, _ := gs.debt.split(sloopSale(&local, gs.economyCfg, lot.Good, lot.Units))
-	terms := fmt.Sprintf("“Sell %s here at %s and you keep %dg. %s, %s offered %dg. My tenth would be %dg", lot.load(), here.GetName(), keep, gs.newsSpan(r), dest.GetName(), gross, cut)
-	if debt := gross - cut - net; debt > 0 {
-		terms += fmt.Sprintf(", with %dg for your rescue", debt)
+	slices.SortStableFunc(bids, func(a, b saleBid) int {
+		return cmp.Or(cmp.Compare(b.gain(), a.gain()), cmp.Compare(b.net, a.net))
+	})
+	i := 0
+	if gs.armed == "trade "+p.ID {
+		i = gs.ships.saleIndex % len(bids)
 	}
-	estimate := fmt.Sprintf("%dg", net)
+	b := bids[i]
+	offer.lot = b.lot
+	if len(bids) > 1 {
+		offer.next = bids[(i+1)%len(bids)].lot
+	}
+	cut := b.gross / 10
+	terms := fmt.Sprintf("“%s pays you %dg for %s. %s, %s offered %dg. After my %dg share", here.GetName(), b.here, b.lot.load(), gs.newsSpan(r), dest.GetName(), b.gross, cut)
+	if debt := b.gross - cut - b.net; debt > 0 {
+		terms += fmt.Sprintf(" and %dg for your rescue", debt)
+	}
+	about := ""
 	if gs.newsAge(r) >= npc.FreshNews {
-		estimate = "about " + estimate
+		about = "about "
 	}
-	return lot, terms + fmt.Sprintf(". You’d get %s. I’ll sell at the price we find.”", estimate), ""
+	difference := "the same as here"
+	if gain := b.gain(); gain > 0 {
+		difference = fmt.Sprintf("%dg more than here", gain)
+	} else if gain < 0 {
+		difference = fmt.Sprintf("%dg less than here", -gain)
+	}
+	offer.terms = terms + fmt.Sprintf(" you’d get %s%dg, %s. Prices can change.”", about, b.net, difference)
+	return offer, ""
+}
+
+// The officer selector is free when a captain is already aboard.
+func (gs *GameState) nextOfficerOrLoad() {
+	if p := gs.shownShip(); p != nil && gs.armed == "trade "+p.ID {
+		if offer, _ := gs.saleOffer(p); offer.next.Units > 0 {
+			gs.ships.saleIndex++
+		}
+		return
+	}
+	shipOrder((*GameState).nextCandidateReason, (*GameState).nextCandidate)(gs)
+}
+
+// Offer a single crossing for the other whole lot while still alongside.
+// Leave partial loads, stolen cargo, stores and sealed parcels to Crew & cargo.
+func (gs *GameState) otherLoad(p *prizeShip) prizeSale {
+	var other prizeSale
+	if gs.armed != "" || p.Sale.Units == 0 || !gs.alongside(p) {
+		return other
+	}
+	for g, n := range p.Cargo {
+		lot := prizeSale{economy.Good(g), n}
+		if !lot.valid() || lot.Good == p.Sale.Good || p.Stolen[g] > 0 {
+			continue
+		}
+		if other.Units > 0 || gs.hold.Cargo.Fits(lot.Good) < n {
+			return prizeSale{}
+		}
+		other = lot
+	}
+	return other
+}
+
+func (gs *GameState) bringOtherLoad() {
+	p := gs.shownShip()
+	if p == nil {
+		return
+	}
+	if lot := gs.otherLoad(p); lot.Units > 0 {
+		p.Cargo[lot.Good] -= gs.hold.Cargo.Add(lot.Good, lot.Units)
+		gs.ships.said = ""
+		gs.ships.receipt = "You took " + lot.load() + " aboard. " + gs.saleOrderText(p)
+	}
 }
 
 func (gs *GameState) orderSale() {
@@ -81,7 +159,7 @@ func (gs *GameState) orderSale() {
 	if p == nil {
 		return
 	}
-	lot, _, reason := gs.saleOffer(p)
+	offer, reason := gs.saleOffer(p)
 	confirm := gs.armed == "trade "+p.ID
 	gs.armed, gs.ships.said = "", reason
 	if reason != "" {
@@ -89,10 +167,11 @@ func (gs *GameState) orderSale() {
 	}
 	gs.ships.receipt = ""
 	if !confirm {
+		gs.ships.saleIndex = 0
 		gs.armed = "trade " + p.ID
 		return
 	}
-	gs.sendMarked(p, lot)
+	gs.sendMarked(p, offer.lot)
 }
 
 func (p *prizeShip) coversSale() bool {

@@ -36,8 +36,8 @@ type shipsView struct {
 	said      string // Why the last key did nothing.
 
 	ourPassage, herPassage string
-	offeredLot             prizeSale
-	offerTerms             string
+	offer                  saleQuote
+	saleIndex              int
 }
 
 // longboat carries one hand across. The hand already counts where they're going.
@@ -192,12 +192,13 @@ func shipsKeyMap() KeyMap {
 			gs.openCrew()
 		}},
 		{key: []string{"O"}, label: "Prize captain", exec: shipOrder((*GameState).appointReason, (*GameState).changePrizeCaptain)},
-		{key: []string{"V"}, label: "Next officer", exec: shipOrder((*GameState).nextCandidateReason, (*GameState).nextCandidate)},
+		{key: []string{"V"}, label: "Next officer", exec: (*GameState).nextOfficerOrLoad},
 		{key: []string{"1"}, label: "Arm flagship", exec: splitOrder(true)},
 		{key: []string{"2"}, label: "Speed prize", exec: splitOrder(false)},
 		{key: []string{"Right", "D"}, label: "Send one over", exec: rowHands(1)},
 		{key: []string{"Left", "A"}, label: "Bring one back", exec: rowHands(-1)},
 		{key: []string{"P"}, label: "Nearest port", exec: shipOrder((*GameState).sendReason, (*GameState).sendToPort)},
+		{key: []string{"L"}, label: "Bring other load", exec: (*GameState).bringOtherLoad},
 		{key: []string{"J"}, label: "Trade cargo", exec: (*GameState).orderSale},
 		{key: []string{"T"}, label: "Send to mark", exec: shipOrder((*GameState).prizeDispatchReason, (*GameState).dispatchPrize)},
 		{key: []string{"W"}, label: "Sail with me", exec: shipOrder((*GameState).followReason, (*GameState).keepCompany)},
@@ -287,7 +288,7 @@ func (gs *GameState) shipsButtons() []button {
 		dispatch = "Send to " + dest.GetName() + " (T)"
 	}
 	var whyTrade string
-	gs.ships.offeredLot, gs.ships.offerTerms, whyTrade = gs.saleOffer(p)
+	gs.ships.offer, whyTrade = gs.saleOffer(p)
 	trade, tradeStyle, commandStyle := "Trade (J)", btnInfo, btnPrimary
 	if gs.armed == "trade "+p.ID {
 		dispatch, trade = "Carry only (T)", "Sell load (J)"
@@ -345,6 +346,12 @@ func (gs *GameState) shipsButtons() []button {
 		"Part":           {small(5), part, gs.leavePrizeReason(p), partStyle},
 		"Next ship":      {small(6), "Next ship (N)", next, btnGhost},
 		"Cast off":       {image.Rect(1054, 12, 1256, 50), done, "", btnPrimary},
+	}
+	if next := gs.ships.offer.next; gs.armed == "trade "+p.ID && next.Units > 0 {
+		faces["Next officer"] = face{image.Rect(1164, 195, 1244, 229), "Other (V)", "", btnInfo}
+	}
+	if other := gs.otherLoad(p); other.Units > 0 {
+		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
 	}
 	var out []button
 	for _, item := range shipsKeyMap() {
@@ -499,8 +506,8 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
 		if gs.armed == "trade "+p.ID {
-			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, v.offerTerms)
-			cargoIcon(v.offeredLot.Good).draw(water, 799, 77, 34)
+			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, v.offer.terms)
+			cargoIcon(v.offer.lot.Good).draw(water, 799, 77, 34)
 		} else if p.Sale.Units > 0 {
 			gs.drawFleetOffer(water, p.Name+" is under way", gs.saleOrderText(p)+" You can sail elsewhere.")
 			cargoIcon(p.Sale.Good).draw(water, 799, 77, 34)
@@ -552,7 +559,7 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 		line, ink = v.receipt, colorGood
 	}
 	if gs.armed == "trade "+p.ID {
-		line = "Send " + p.Name + " to sell " + v.offeredLot.load() + " at " + gs.markedPort().GetName() + "? Everything else stays aboard."
+		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.markedPort().GetName() + "? Everything else stays aboard."
 		if cost := p.yardCost(); cost > 0 {
 			line += fmt.Sprintf(" You’ll owe the yard %dg for repairs.", cost)
 		}
@@ -607,10 +614,10 @@ func (gs *GameState) drawShips(dst *ebiten.Image) {
 	} else if p.Sale.Units > 0 {
 		hint := gs.saleOrderText(p)
 		if near {
-			hint = "Choose Sail with me to cancel the sale. Recalling her captain or taking back the load also cancels it."
+			hint = "Choose Sail with me to cancel the sale. Recalling her captain or taking back the promised goods also cancels it."
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
-	} else if p.Order == toPort && v.offeredLot.Units > 0 {
+	} else if p.Order == toPort && v.offer.lot.Units > 0 {
 		drawTextCentered(dst, "Choose Trade to ask for a new offer on the cargo still aboard.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if atYard {
 		drawTextCentered(dst, gs.yardTrade(p), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)

@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**31 December 2026 · [Two cargoes and a letter](fleet-payday.md) is playable.** Run `make play-fleet-payday`. Press **Y**, **J**, then **V** to compare cargoes. Press **J** to send one and **L** to take the other back. Sending indigo while carrying the Windward letter tied a personal sale at 160g after payroll. The sloop finished her job nearly eleven days earlier. No save changes.
+
 **31 December 2026 · [Gladwin’s first sale](prize-sale.md) is playable.** Run `make play-fleet-season`. Press **Y**, **R**, **H**, **O**, then **J** to hear the bid. Press **J** again to send Unicorn, then **Enter**, **Space**, **8**. Gladwin sold the rum for 48g and sent 44g home. We gave up 4g and our navigator to leave the sloop free. The optional `Sale` field travels with the prize. Older saves have no pending trade.
 
 **31 December 2026 · [A season with Unicorn](fleet-season.md) is playable.** Run `make play-fleet-season` and press **Y**. Before paying the shipwright, send three hands across with **→** and compare both passages. After one round trip and payday, selling Unicorn left 263g and the sloop. Selling the sloop left 237g and the brig. Keeping both left 185g. At Needle Rock, press **8** with sails furled to speed up the wait. A closer rendezvous barely changed the return date.
@@ -126,7 +128,7 @@ GOMAXPROCS=2 GOFLAGS=-p=2 CAPTURE_DIR="$PWD/dist/fleet" CAPTURE_ONLY=career-flee
 
 ## Next crossing
 
-Compare independent and manual earnings through payday while the sloop takes other work. Repeated capture income remains unmeasured.
+Try one return passage and put the days saved on the sloop to work before adding repeat trade. Repeated capture income remains unmeasured.
 Repeat trading, losing cargo to pirates and prize food costs remain open.
 The separate 12g trading sloop keeps its own orders.
 

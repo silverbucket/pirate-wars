@@ -99,8 +99,9 @@ play-campaign:
 play-blockade:
 	go run . -trial docs/plan/evidence/cf-1c-blockade.sav
 
-BRIG_PLAY_TARGETS = play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
+BRIG_PLAY_TARGETS = play-fleet-payday play-fleet-season play-brig-freight play-brig-start play-brig-earned play-brig-challenge play-brig-surrender
 .PHONY: $(BRIG_PLAY_TARGETS)
+play-fleet-payday: hint = Press Y then J to hear Gladwin’s prices. Press V to compare the other cargo, then J to send him. Press L to bring the other goods back.
 play-fleet-season: hint = Press Y to meet the shipwright. Press R to pay 8g for repairs, then H to load the rum. Use T for delivery only, or O to appoint Gladwin and J to hear his offer. Press J again to send him to sell the rum.
 play-brig-freight: hint = Press Enter to dock. Compare loads with R and press B to buy both and sail. Dock with Enter and sell with R. Press N to sail on.
 play-brig-challenge: hint = The game opens paused. Press H to hail Anne March. Choose Demand ship, then Battle to fight.

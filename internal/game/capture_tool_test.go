@@ -965,6 +965,9 @@ func TestMain(m *testing.M) {
 		runner.shots = careerCrewShots()
 	}
 	if only := os.Getenv("CAPTURE_ONLY"); only != "" {
+		if strings.HasPrefix(only, "fleet-payday") {
+			runner.shots = paydayShots(filepath.Join(dir, "trial-saves"))
+		}
 		if strings.HasPrefix(only, "prize-sale") {
 			runner.shots = prizeSaleShots(filepath.Join(dir, "trial-saves"))
 		}
