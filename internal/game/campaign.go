@@ -114,7 +114,7 @@ func (gs *GameState) sendRelief() {
 	gs.ownFirst(economy.GoodCloth, func() { gs.hold.Cargo.Remove(economy.GoodCloth, reliefCloth) })
 	gs.checkContrabandLot()
 	gs.diplomacy.Channel.Relief = true
-	gs.record(logEntry{Event: "France will present your three crates of relief cloth at the talks."})
+	gs.record(logEntry{Event: logEvent("You gave three bales of cloth to the sailmakers at " + gs.dockTown.GetName() + ". French patrols will protect you during the truce.")})
 }
 
 func (gs *GameState) canMediate() bool {
@@ -202,11 +202,11 @@ func (gs *GameState) campaignRows(flag string) []overlayRow {
 			if flag == "French" {
 				r.text = "England wants to search ships. France wants relief for " + port + "."
 				r.icon = clothIcon
-				r.subtext = "Give three crates of legal cloth at " + port + " in the six months before talks."
+				r.subtext = "Give three bales of cloth you own at " + port + " in the six months before talks."
 				if gs.dockTown == gs.reliefPort() && !f.Relief && !f.Mediated && f.Next-gs.month() <= season {
 					r.text = "France needs cloth to keep relief ships sailing."
-					r.subtext = "Give three crates of legal cloth to win French patrol cover at peace."
-					r.buttons = []overlayAction{{label: reliefReply, style: btnSuccess, do: gs.sendRelief, disabled: !gs.canSendRelief(), disabledReason: "Bring three crates of lawful cloth."}}
+					r.subtext = "Give three bales of cloth you own to win French patrol cover at peace."
+					r.buttons = []overlayAction{{label: reliefReply, style: btnSuccess, do: gs.sendRelief, disabled: !gs.canSendRelief(), disabledReason: "Bring three bales of cloth you own."}}
 				}
 			}
 		case "Dutch", "Spanish":

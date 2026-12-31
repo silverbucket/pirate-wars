@@ -56,14 +56,14 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	drawTextFace(dst, gs.clock.Date().Full(), x, o.Y+222, gfx.FaceHeading(), colorText)
 	ornament(dst, o.X+267, o.Y+292, 187)
 	gs.drawPlayerCaptain(dst, o.X+267, o.Y+723, 366)
-	if !gs.treatyVisit() && len(gs.buttons) > 2 {
+	if !gs.treatyVisit() && gs.audience&giftShown == 0 && len(gs.buttons) > 2 {
 		drawTextCentered(dst, "Your decision", o.X+267, o.Y+316, menuLabel, menuGold)
 	}
 }
 
 func (gs *GameState) englishTalks() string {
 	f := &gs.diplomacy.Channel
-	if gs.dockTown.GetFlag() != "English" || f.Truce || f.Proof || f.Relief || f.Mediated || f.Roll != "" || gs.localTerms() || f.canEndorse() || gs.witnessOffer(f) {
+	if (gs.dockTown.GetFlag() != "English" && gs.dockTown.GetFlag() != "French") || f.Truce || f.Proof || f.Relief || f.Mediated || f.Roll != "" || gs.localTerms() || f.canEndorse() || gs.witnessOffer(f) {
 		return ""
 	}
 	when := "on " + monthStart(f.Next).Full()
@@ -118,7 +118,9 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		drawTextFace(dst, line, x, at, gfx.FaceTitle(), menuGold)
 		at += 23
 	}
-	if n > 0 {
+	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
+		gs.drawSailmakers(dst)
+	} else if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())
 		if orders, ok := gs.bountyOrders(); ok && top-at >= 90 && gs.canDiscussIntercept() {
@@ -187,18 +189,7 @@ func drawSailingOrders(dst *ebiten.Image, x, y int, orders sailingOrders) {
 // so it has no button or hover state.
 func (gs *GameState) drawTreatyReward(dst *ebiten.Image, advice string) {
 	r := image.Rect(505, 242, 1212, 516).Add(audienceOrigin())
-	name, tile := gs.backdrop()
-	sheet := menuImage("scene-" + name + ".jpg")
-	w, h := sheet.Bounds().Dx()/2, sheet.Bounds().Dy()/2
-	cell := image.Rect(0, 0, w, h).Add(image.Pt(tile%2*w, tile/2*h)).Inset(4)
-	inset := (cell.Dy() - cell.Dx()*r.Dy()/r.Dx()) / 2
-	cell.Min.Y += inset
-	cell.Max.Y -= inset
-	drawPainting(dst, sheet.SubImage(cell).(*ebiten.Image), r)
-	for i := 0; i < r.Dx(); i += 8 {
-		alpha := max(0, 234-max(i-325, 0))
-		fillRect(dst, image.Rect(i, 0, min(i+8, r.Dx()), r.Dy()).Add(r.Min), nrgba(2, 20, 25, uint8(alpha)))
-	}
+	drawOfficeHarbour(dst, r, gs.harbourTile(gs.dockTown))
 	drawShip(dst, "quay-flagship.png", float64(r.Max.X-297), float64(r.Min.Y+22), 220)
 	strokeRect(dst, r, colorBrass)
 	x, y := r.Min.X+26, r.Min.Y+30
@@ -210,6 +201,21 @@ func (gs *GameState) drawTreatyReward(dst *ebiten.Image, advice string) {
 	drawDivider(dst, x, x+367, y+49, colorBrassDim)
 	for i, line := range wrapTextPixels(advice, 379, gfx.FaceStory()) {
 		drawTextFace(dst, line, x, y+69+i*27, gfx.FaceStory(), colorText)
+	}
+}
+
+func drawOfficeHarbour(dst *ebiten.Image, r image.Rectangle, harbour int) {
+	name, tile := harbourScene(harbour)
+	sheet := menuImage("scene-" + name + ".jpg")
+	w, h := sheet.Bounds().Dx()/2, sheet.Bounds().Dy()/2
+	cell := image.Rect(0, 0, w, h).Add(image.Pt(tile%2*w, tile/2*h)).Inset(4)
+	inset := (cell.Dy() - cell.Dx()*r.Dy()/r.Dx()) / 2
+	cell.Min.Y += inset
+	cell.Max.Y -= inset
+	drawPainting(dst, sheet.SubImage(cell).(*ebiten.Image), r)
+	for i := 0; i < r.Dx(); i += 8 {
+		alpha := max(0, 234-max(i-325, 0))
+		fillRect(dst, image.Rect(i, 0, min(i+8, r.Dx()), r.Dy()).Add(r.Min), nrgba(2, 20, 25, uint8(alpha)))
 	}
 }
 

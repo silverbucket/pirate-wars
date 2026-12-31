@@ -36,6 +36,9 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	if gs.localTerms() {
 		return gs.settlementSpeech()
 	}
+	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
+		return gs.sailmakersSpeech()
+	}
 	s := gs.campaignSpeech()
 	p := gs.dockTown
 	if gs.officeOrders() || gs.termsAt(p) {
@@ -119,6 +122,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	}
 	if f.Proof || f.Relief {
 		words := "The governors have seen your evidence, Captain. They’ll sign a truce on " + when + ". " + f.settlement(flag)
+		if flag == "French" && f.Relief && !f.Proof && f.Exhibit.Port == "" {
+			return audienceSpeech{"A new sail", "Our supply ship is sailing again thanks to your cloth, Captain. The governors will sign a truce on " + when + ". French relief ships will pass without a search.", "Your gift earned you French protection. During the truce, steer for an open French port if pirates give chase. " + resume, shipIcon}
+		}
 		if flag == "English" && f.Proof && !f.Relief && f.Exhibit.Port == "" {
 			words = "That gunpowder settled the argument, Captain. England and France will sign a truce on " + when + ". Our navy will keep the right to search French ships."
 		}
@@ -150,7 +156,10 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 
 	switch flag {
 	case "French":
-		return audienceSpeech{"A sail for " + gs.reliefQuay(), "England stops our ships to search for powder. Meanwhile my sailmakers at " + gs.reliefQuay() + " are cutting up their shirts to patch the relief fleet.", "In the six months before the talks, give the Port Office at " + gs.reliefQuay() + " three crates of cloth you own. French patrols will defend you from pirates during the truce.", clothIcon}
+		if gs.audience&skipSails != 0 {
+			return audienceSpeech{"Other business", "Some captains want the English to know what it’s like to have their ships stopped. Others would rather see the merchants on both sides get home safely.", "A letter of marque lets you demand cargo from one English ship. If you offer safe passage instead, leave both sides’ merchants alone until the talks.", letterIcon}
+		}
+		return audienceSpeech{"A torn sail", "An English patrol held our supply ship in a gale to search her for powder. The crew had to patch their sail with shirts. Will you help us replace it?", "Give three bales of cloth to the Port Office at " + gs.reliefQuay() + " in the six months before the governors meet on " + when + ". French patrols will protect you during the truce.", clothIcon}
 	case "Spanish":
 		return audienceSpeech{"A case for the Crown", "The Dutch say we have no right to seize their cargo. Bring me a case our judges can hear, Captain. I’ll see that our navy looks after you during the truce.", "A Spanish letter of marque lets you demand cargo from one Dutch ship. If the captain surrenders it, take the cargo and dock at a Spanish port before " + when + ".", scrollIcon}
 	default:
@@ -319,6 +328,9 @@ func (gs *GameState) audienceButtons() []button {
 	if gs.treatyVisit() {
 		return gs.treatyButtons()
 	}
+	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
+		return gs.sailmakersButtons()
+	}
 	flag := gs.dockTown.GetFlag()
 	intercept := gs.canDiscussIntercept()
 	var replies []button
@@ -367,10 +379,10 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = gs.mediationRefusal(flag)
 				}
 			case reliefReply:
-				b.displayLabel = "Give the sailmakers three crates of cloth."
+				b.displayLabel = "Give the sailmakers three bales of cloth."
 				b.hint = "The cloth goes to the relief fleet. You earn French protection during the truce."
 				if !b.enabled {
-					b.hint = "Buy three crates of cloth at the market. Stolen cloth won’t do."
+					b.hint = "Buy " + cargoUnits(economy.GoodCloth, gs.missingCloth()) + " of cloth at the market. Stolen cloth won’t do."
 				}
 			case signReply:
 				b.displayLabel = "I’ll take a letter of marque against the " + rivalFlag(flag) + "."
@@ -454,6 +466,10 @@ func (gs *GameState) audienceButtons() []button {
 	for i := range replies {
 		y := top + step*i
 		replies[i].rect = image.Rect(505, y, 1212, y+step-10).Add(o)
+	}
+	if gs.audience&skipSails != 0 {
+		// Keep the ledger and exit in place, even on a second click.
+		return append(replies, gs.sailmakersFooter(o)[1:]...)
 	}
 	leave := "Back to town (Esc)"
 	if f := gs.diplomacy.front(flag); f != nil && !gs.localTerms() && !f.Truce && !gs.pledged(flag) && !f.Proof && !f.Relief && gs.commission == "" && gs.bounty.Ship == "" {

@@ -65,7 +65,7 @@ func (gs *GameState) arrivalFocus() dockPage {
 	if gs.pledged(flag) || f.Envoy || f.Broken || f.Proof || f.Relief || gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID() || gs.visitingSpanishCourt() {
 		return dockPageFlags
 	}
-	if gs.portScore(gs.dockTown) >= 20 && gs.bountyOffer() != nil {
+	if gs.sailmakersVisit() || gs.portScore(gs.dockTown) >= 20 && gs.bountyOffer() != nil {
 		return dockPageFlags
 	}
 	return dockPageMenu
@@ -175,6 +175,10 @@ func (gs *GameState) portOffice() townStop {
 				s.detail = "Pym wants to keep searching French ships. Bring him ammunition before the governors meet on " + monthStart(war.Talks).DayMonth() + "."
 			}
 		}
+	case gs.sailmakersVisit():
+		s.title = "A sail sewn from shirts"
+		s.story = "An English patrol held a French supply ship in a gale. Her crew patched the torn sail with their own shirts and limped into " + gs.reliefQuay() + "."
+		s.detail = "The Port Office is asking for three bales of cloth before " + monthStart(f.Next).DayMonth() + "."
 	case f.Broken:
 		s.title = "The governors withdrew their trust"
 		s.story = "We broke our promise to the merchants. Neither side will accept us as a peace broker again in this war."
