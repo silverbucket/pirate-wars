@@ -65,7 +65,7 @@ func (gs *GameState) arrivalFocus() dockPage {
 	if gs.pledged(flag) || f.Envoy || f.Broken || f.Proof || f.Relief || gs.commission == flag || gs.bounty.Port == gs.dockTown.GetID() || gs.visitingSpanishCourt() {
 		return dockPageFlags
 	}
-	if gs.sailmakersVisit() || gs.portScore(gs.dockTown) >= 20 && gs.bountyOffer() != nil {
+	if gs.watchVisit() || gs.sailmakersVisit() || gs.portScore(gs.dockTown) >= 20 && gs.bountyOffer() != nil {
 		return dockPageFlags
 	}
 	return dockPageMenu
@@ -111,6 +111,20 @@ func (gs *GameState) portOffice() townStop {
 		s.detail = "Ask at the Port Office about the crossing."
 		if gs.portClosed(gs.towns.GetByID(gs.bounty.Port)) {
 			s.detail = "The port is closed to us. Our money will wait."
+		}
+	case gs.watchVisit():
+		s.title = "A warship for our departure"
+		s.story = "The harbour watch has a ship ready. We’ve earned the right to ask her captain to see us safely out of the harbour."
+		s.detail = "The collector will show us where she can patrol."
+		if gs.navy != nil {
+			s.title = "The watch has our orders"
+			s.story = "The Dutch patrol will sail " + bearingWords(gs.dockTown.GetPos(), *gs.navy.Sweep) + " from " + gs.dockTown.GetName() + " and back."
+			s.detail = "Leave the dock to sail with her."
+			if !gs.dockTown.Alongside(gs.navy.GetPos()) {
+				s.title = "The watch has sailed"
+				s.story = "Our patrol is already " + bearingWords(gs.dockTown.GetPos(), *gs.navy.Sweep) + " of the quay. The collector can tell us how far she’s gone."
+				s.detail = "We’ll have to catch up if we want her protection."
+			}
 		}
 	case f.Truce:
 		s.title = "The guns are quiet"

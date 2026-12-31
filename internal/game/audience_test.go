@@ -87,7 +87,9 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 		}
 	}
 	limit := gs.buttons[0].rect.Min.Y
-	if gs.sailmakersVisit() || gs.audience&giftShown != 0 {
+	if gs.watchVisit() {
+		limit = audienceOrigin().Y + 272
+	} else if gs.sailmakersVisit() || gs.audience&giftShown != 0 {
 		limit = audienceOrigin().Y + 278
 	} else if gs.treatyVisit() && gs.audience&showHarbours == 0 {
 		end = audienceOrigin().Y + 129 + 26*len(wrapTextPixels("“"+s.words+"”", 707, gfx.FaceStory()))

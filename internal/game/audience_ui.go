@@ -56,7 +56,7 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 	drawTextFace(dst, gs.clock.Date().Full(), x, o.Y+222, gfx.FaceHeading(), colorText)
 	ornament(dst, o.X+267, o.Y+292, 187)
 	gs.drawPlayerCaptain(dst, o.X+267, o.Y+723, 366)
-	if !gs.treatyVisit() && gs.audience&giftShown == 0 && len(gs.buttons) > 2 {
+	if !gs.treatyVisit() && gs.audience&giftShown == 0 && !(gs.navy != nil && gs.watchVisit()) && len(gs.buttons) > 2 {
 		drawTextCentered(dst, "Your decision", o.X+267, o.Y+316, menuLabel, menuGold)
 	}
 }
@@ -120,6 +120,8 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	}
 	if gs.audience&giftShown != 0 || gs.sailmakersVisit() {
 		gs.drawSailmakers(dst)
+	} else if gs.watchVisit() {
+		gs.drawWatch(dst)
 	} else if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())

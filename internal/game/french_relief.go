@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	skipSails = 16 // This audience only. Keep the ledger available over both views.
+	skipOffer = 16 // This audience only. Keep the ledger available over both views.
 	giftShown = 32
 	buySails  = "Buy sailcloth"
 	markSails = "Mark the sail loft"
@@ -25,7 +25,7 @@ func (gs *GameState) sailmakersVisit() bool {
 	p := gs.dockTown
 	f := &gs.diplomacy.Channel
 	return p != nil && p.GetFlag() == "French" && !f.Truce && f.Next-gs.month() <= season &&
-		gs.portScore(p) >= protectorStanding && gs.audience&skipSails == 0 &&
+		gs.portScore(p) >= protectorStanding && gs.audience&skipOffer == 0 &&
 		gs.commission == "" && gs.bounty.Ship == "" && !gs.officeOrders() &&
 		!gs.portClosed(gs.reliefPort()) && !gs.localTerms() && !gs.termsAt(p) && !gs.protectedQuay(p.GetID()) && !gs.siegePending()
 }
@@ -109,7 +109,7 @@ func (gs *GameState) sailmakersButtons() []button {
 		replies = append(replies, b)
 	}
 	if gs.audience&giftShown != 0 {
-		return gs.sailmakersFooter(o)
+		return gs.officeFooter(o)
 	}
 	if n := gs.missingCloth(); n > 0 {
 		g := economy.GoodCloth
@@ -159,12 +159,12 @@ func (gs *GameState) sailmakersButtons() []button {
 			gs.markedLead = tavern.Rumor{TownID: p.GetID(), Text: "Visit the French Port Office about sailcloth."}
 		}})
 	}
-	return append(replies, gs.sailmakersFooter(o)...)
+	return append(replies, gs.officeFooter(o)...)
 }
 
-func (gs *GameState) sailmakersFooter(o image.Point) []button {
+func (gs *GameState) officeFooter(o image.Point) []button {
 	return []button{
-		{label: "Other business", displayLabel: "What else can I do?", hint: "Hear the governor’s other offers.", icon: scrollIcon, enabled: true, style: btnGhost, rect: image.Rect(505, 655, 852, 715).Add(o), action: func() { gs.audience = skipSails }},
+		{label: "Other business", displayLabel: "What else can I do?", hint: "Hear the governor’s other offers.", icon: scrollIcon, enabled: true, style: btnGhost, rect: image.Rect(505, 655, 852, 715).Add(o), action: func() { gs.audience = skipOffer }},
 		{label: "Port ledger (L)", enabled: true, style: btnGhost, rect: image.Rect(864, 665, 1024, 714).Add(o), action: func() { gs.audienceKey("L") }},
 		{label: "Back to town (Esc)", enabled: true, style: btnInfo, rect: image.Rect(1036, 665, 1212, 714).Add(o), action: func() { gs.openDockPage(dockPageMenu) }}}
 }
