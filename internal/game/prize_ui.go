@@ -725,6 +725,9 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 		line = "Send " + p.Name + " to sell " + v.offer.lot.load() + " at " + gs.saleDestination().GetName() + "?"
 		if l := v.offer.purchase; l.Units > 0 {
 			line = fmt.Sprintf("Pay %dg now to load %s onto %s? You’ll have %dg left.", l.Cost, l.cargo(), p.Name, gs.hold.Gold-l.Cost)
+			if p.goods() > 0 {
+				line += " Her stores stay aboard."
+			}
 		} else if v.offer.outOfReach {
 			line += " Take the " + v.offer.back.Good.String() + " now with M. She’ll be out of reach once sent."
 		} else if other := v.offer.back; other.Units > 0 {
@@ -806,7 +809,7 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 			offer += fmt.Sprintf(" You repay %dg of debt.", cut)
 		}
 		offer += fmt.Sprintf(" You keep %dg.", net)
-		if p.goods() == 0 && gs.dockTown != nil && gs.hold.Cargo.Total() == 0 && v.said == "" {
+		if p.onlyStores() && gs.dockTown != nil && v.said == "" {
 			if canBerth(p.Vessel.Hull, gs.dockTown) {
 				offer += " Choose Stay here to berth her and ask about work."
 			} else {
@@ -1077,8 +1080,17 @@ func (gs *GameState) drawShipCard(dst *ebiten.Image, r image.Rectangle, c shipCa
 		}
 		drawProgressBar(dst, image.Rect(mx+42, y+40, mx+116, y+50), float64(m.left)/100, ink)
 	}
-	drawTextFace(dst, fmt.Sprintf("Cargo fills %d of %d spaces.", c.goods, c.hold), x+400, y+34, gfx.FaceSmall(), colorText)
-	drawProgressBar(dst, image.Rect(x+400, y+51, r.Max.X-14, y+56), float64(c.goods)/float64(max(1, c.hold)), menuGold)
+	bar := image.Rect(x+400, y+51, r.Max.X-14, y+56)
+	label := fmt.Sprintf("Cargo fills %d of %d spaces.", c.goods, c.hold)
+	drawProgressBar(dst, bar, float64(c.goods)/float64(max(1, c.hold)), menuGold)
+	if l := gs.ships.offer.purchase; r == herCard && l.Units > 0 && gs.armed == "trade "+gs.shownShip().ID {
+		used := gs.ships.offer.loadedSpace
+		label = fmt.Sprintf("With %s, %d of %d spaces.", l.Good, used, c.hold)
+		left := bar.Min.X + 1 + (bar.Dx()-2)*c.goods/c.hold
+		right := bar.Min.X + 1 + (bar.Dx()-2)*used/c.hold
+		fillRect(dst, image.Rect(left, bar.Min.Y+1, right, bar.Max.Y-1), colorGood)
+	}
+	drawTextFace(dst, label, x+400, y+34, gfx.FaceSmall(), colorText)
 
 	// Only berths get outlines. A hand in a longboat already counts at
 	// the destination, just as in the order and speed previews.

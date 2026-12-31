@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**31 December 2026 · [Can Tern earn her keep?](tern-trade.md) is playable.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**. Crowther can fit 15 barrels of rum beside Tern’s captured ammunition. Press **Q** to buy the rum for 48g and have him return after the sale or **J** to buy it and have him wait. **E** sails with the 14g letter. Over nine letters, two sales left 168g and three hulls. Selling Tern up front left 191g and two hulls. Next, try earning money with the brig’s spare room on the same crossing.
+
 **31 December 2026 · [A sailor for Constant Anne](fleet-season-two.md) is playable.** Run `make play-fleet-season-two`. Press **Enter**, **V** and tap Tern (**F**) to call her last hand across, or Constant Anne (**E**) to hire. **Enter** confirms. **P** opens provisions after hiring if the next meal is short. **J** signs and sails. On the nine-letter circuit, moving the hand left 144g and three hulls after three paydays. Selling Tern left 191g and two hulls. Next, test whether a working third ship can earn her keep while the other two carry mail.
 
 **31 December 2026 · [A second cargo for Unicorn](fleet-next-job.md) is playable.** Run `make play-fleet-next-job` and press **Enter**, **Y**, **J**. Spend 32g to send Gladwin with the rum and have him wait (**J**) or return (**Q**). After either order, press **E** to carry the letter. Splitting the work left 195g and both ships at Heron Bay after payday. Doing both jobs yourself left 192g with Unicorn still at Red Bluff.

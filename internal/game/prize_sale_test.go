@@ -263,3 +263,43 @@ func TestPrizeSaleSignedBeforePurchase(t *testing.T) {
 		t.Fatal("the brig's cargo or return changed the letter", gs.post, gs.job, p.Sale, gs.course.PortID)
 	}
 }
+
+func TestPrizeSaleBesideCapturedStores(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 42)
+	if err := gs.openTrial("../../docs/plan/evidence/tern-trade.sav"); err != nil {
+		t.Fatal(err)
+	}
+	press(gs, "Enter", "Y")
+	p := gs.shownShip()
+	home, food, stores, stolen := gs.dockTown, gs.hold.Cargo, p.Cargo, p.Stolen
+	const rum = economy.GoodRum
+	stock := home.Market().Stock(rum)
+	clickWatch(t, gs, "Find work")
+	if gs.ships.offer.loadedSpace != p.hold() || gs.hold.Gold != 96 || p.Cargo != stores {
+		t.Fatal("expected a full hold only in the preview", gs.ships.offer, p.Cargo)
+	}
+	clickWatch(t, gs, "Buy for 48g, sell and return")
+	if gs.hold.Gold != 48 || home.Market().Stock(rum) != stock-15 || gs.hold.Cargo != food ||
+		p.Cargo[rum] != 15 || p.Cargo[economy.GoodAmmunition] != 5 || p.Stolen != stolen ||
+		p.Sale != (prizeSale{Good: rum, Units: 15, ReturnTo: home.GetID()}) {
+		t.Fatal("wrong purchase or manifest", gs.hold, p.Cargo, p.Stolen, p.Sale)
+	}
+	clickWatch(t, gs, "Sail with the 14g letter")
+	if !gs.course.Active || !gs.job.accepted || gs.job.destination != p.Port || gs.letterPayout(gs.job) != 14 || gs.mailGuard() != 2 {
+		t.Fatal("Tern's load changed our mail crossing", gs.job, gs.course.PortID)
+	}
+	reload(t, gs)
+	for range 500 {
+		sailTick(gs)
+		if !gs.course.Active && gs.job.accepted && gs.adjacentDockTown() != nil {
+			press(gs, "Enter", "V", "J")
+		}
+		if p.Sale.Units == 0 {
+			break
+		}
+	}
+	if p.Cargo != stores || p.Stolen != stolen || p.Port != home.GetID() || p.Order != toPort || gs.hold.Gold != 132 {
+		t.Fatal("expected 51g after mail and payday, plus 81g from the rum", gs.hold.Gold, p.Port, p.Cargo, gs.notice.text)
+	}
+}

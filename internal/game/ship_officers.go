@@ -112,7 +112,7 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 		} else if !gs.alongside(p) {
 			line = "“Meet me in port to bring me back aboard.”"
 		} else if l := gs.ships.offer.purchase; l.Units > 0 {
-			line = fmt.Sprintf("“I’ve found %s for %dg. Press J to hear my offer.”", l.Good, l.Cost)
+			line = fmt.Sprintf("“I can buy %s for %dg and sell it at %s. Press J for terms.”", l.Good, l.Cost, gs.saleDestination().GetName())
 		} else if lot := gs.ships.offer.lot; lot.Units > 0 {
 			line = "“I can sell the " + lot.Good.String() + " at " + gs.markedPort().GetName() + " while you sail on.”"
 		}
