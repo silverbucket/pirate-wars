@@ -143,7 +143,12 @@ func (gs *GameState) yardSpeech() string {
 	if y.receipt != "" {
 		return y.receipt
 	}
-	if q := gs.quoteWatch(false); q.from != nil && y.choice != "E" {
+	crew := ""
+	if n := y.quote.fromFlagship(); n > 0 && !y.quote.buy {
+		crew = fmt.Sprintf(" %s will send %s and keep %d fit aboard.", gs.flagshipLabel(), countHands(n), gs.company.readyHands()-n)
+	}
+	relief := gs.quoteWatch(false)
+	if q := relief; q.from != nil && y.choice != "E" {
 		if y.choice == "" {
 			if q.escortHands == 1 {
 				return fmt.Sprintf("%s is ready, Captain. %s needs one more sailor to guard the mail. Shall I call one over from %s or hire here?", gs.flagshipLabel(), q.escort.Name, q.from.Name)
@@ -151,10 +156,7 @@ func (gs *GameState) yardSpeech() string {
 			return fmt.Sprintf("%s needs %s to fill her watch. I can call %s over from %s or hire here at the quay.", q.escort.Name, countHands(q.escortHands), countHands(q.transfer), q.from.Name)
 		}
 		msg := fmt.Sprintf("Shall I send %s from %s to %s?", countHands(q.transfer), q.from.Name, q.escort.Name)
-		if q.escortHands > q.transfer {
-			msg += fmt.Sprintf(" %s will join them from %s.", countHands(q.escortHands-q.transfer), gs.flagshipLabel())
-		}
-		return fmt.Sprintf("%s %s stays here. Your wage bill stays at %dg.", msg, q.from.Name, q.wages)
+		return fmt.Sprintf("%s%s %s stays here. Your wage bill stays at %dg.", msg, crew, q.from.Name, q.wages)
 	}
 	if y.choice != "" {
 		q := gs.quoteWatch(y.choice == "E")
@@ -168,7 +170,7 @@ func (gs *GameState) yardSpeech() string {
 				msg += " Your sloop stays here."
 			}
 		}
-		if relief := gs.quoteWatch(false); relief.from != nil {
+		if relief.from != nil {
 			msg = fmt.Sprintf("For %dg I’ll sign on %s for %s. %s keeps her crew.", q.cost, countHands(q.hires), q.escort.Name, relief.from.Name)
 		} else {
 			if y.choice == "E" {
@@ -176,6 +178,7 @@ func (gs *GameState) yardSpeech() string {
 			}
 			msg += " Keep watches full and guns above 40% for guard pay."
 		}
+		msg += crew
 		left := gs.hold.Gold - q.cost
 		if left < q.wages {
 			return fmt.Sprintf("%s You’ll be %dg short on payday. Shall we risk it?", msg, q.wages-left)
@@ -342,7 +345,7 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		pay := gs.letterPayout(gs.job)
 		line = fmt.Sprintf("The postmaster offers %dg for a letter to %s.", pay, port)
 		if gs.job.accepted {
-			line = fmt.Sprintf("You’ve signed for %s. New hands can guard the next letter.", port)
+			line = fmt.Sprintf("Your signed letter to %s pays %dg. A full escort can guard the next letter.", port, pay)
 			if why, gold := gs.guardRisk(); gold > 0 {
 				line = fmt.Sprintf("%s Sail now and we lose %dg in guard pay.", why, gold)
 			}
@@ -397,7 +400,10 @@ func (gs *GameState) drawYard(dst *ebiten.Image) {
 		note = fmt.Sprintf("You owe %dg on %s. Food runs short on %s.", quote.wages, dueDate(payday), dueDate(gs.shortfallTick(meals)))
 		if meals == 0 {
 			ink = menuGold
-			note = fmt.Sprintf("We’ll go hungry on %s unless we find more food.", gs.nextStores())
+			note = fmt.Sprintf("You owe %dg on %s. We’ll go hungry on %s.", quote.wages, dueDate(payday), gs.nextStores())
+			if dueDate(payday) == gs.nextStores() {
+				note = fmt.Sprintf("On %s we’ll owe %dg and run short of food.", gs.nextStores(), quote.wages)
+			}
 		}
 	}
 	drawTextFace(dst, note, 31, 734, gfx.FaceHeading(), ink)
@@ -432,6 +438,9 @@ func (gs *GameState) drawWatchCrew(dst *ebiten.Image, p *prizeShip, x int, sourc
 			if q.transfer == 1 {
 				msg = "Move her last hand and she can’t sail until you crew her again."
 			}
+		}
+		if gs.yard.choice == "E" {
+			msg = fmt.Sprintf("She keeps %s aboard.", countHands(p.Hands))
 		}
 	}
 	if gs.yard.receipt != "" {

@@ -1,15 +1,17 @@
 # A sailor for Constant Anne
 
-**31 December 2026 · Round 1 is ready for review.** [Start at Tern Haven](fleet-season-two.sav). The brig Good Intent is bringing the post home. Your first prize, Tern, waits here with five crates of ammunition and one hand aboard. Your second prize, Constant Anne, has seven hands. The postmaster will pay another 6g on the next letter if you can find her an eighth.
+**31 December 2026 · Round 2 is ready for review.** [Start at Tern Haven](fleet-season-two.sav). The brig Good Intent is bringing the post home. Your first prize, Tern, waits here with five crates of ammunition and one hand aboard. Your second prize, Constant Anne, has seven hands. The postmaster will pay another 6g on the next letter if you can find her an eighth.
 
 Run `make play-fleet-season-two`. Press **Enter** to dock and **V** to meet the shipwright. Tap either sloop. **Escape** cancels the preview. **Enter** confirms it. Press **J** to take the letter and sail when ready. Each restart opens the same paused crossing.
 
 ## Council review
 
-| Reviewer | Round 1 |
-| --- | --- |
-| Astra | Pending |
-| Opus | Pending |
+| Reviewer | Round 1 | Round 2 |
+| --- | --- | --- |
+| Astra | 8.5/10 | Pending |
+| Opus | 9.3/10 | Pending |
+
+Both chose to send Tern’s sailor across at `7a2dee7d`. Astra found that buying food quietly cut the letter fee and that an extra hand could leave the flagship without warning when hiring. Astra also wanted a lead from the Post House. Opus asked to keep wages visible during food shortages, describe what Tern keeps when hiring and clarify the limit on a letter already signed. Both would keep the journey test. The branch was then rebased onto `d540c21f`.
 
 ## Before the change
 
@@ -77,6 +79,40 @@ Press **Escape**, **V**, **E**, **Enter**. The sailor is already on your brig, s
 
 For the shortest path, restart and press **Enter**, **V**, **J**. Keep the 24 hands where they are. You get the brig’s fee alone.
 
+## Round 2 · Before you sign
+
+Dock with **Enter**. The Post House now points out the sailor and the higher offer while the letter is still unsigned. The estimated loss beneath it uses the current 9g offer and the cost of replacing the food consumed. The 15g alternative needs the escort.
+
+![Before the tip, the Post House gave no lead to the sailor on Tern.](fleet-season-two/round1-port.webp)
+
+![Now the Post House points to the shipwright and compares 9g with 15g.](fleet-season-two/round2-port.webp)
+
+Press **V**, **E**. Tern’s card now says she keeps her sailor. After **Enter**, both the 13g wage bill and the food shortage remain visible.
+
+![Tern keeps her sailor if we hire.](fleet-season-two/round2-offer.webp)
+
+![The receipt puts wages and the food shortage on 1 March.](fleet-season-two/round2-signed.webp)
+
+Press **P**. Falk explains what buying one barrel does for the crew. The merchant quotes 7g and shows the drop from 15g to 14g before you buy. Check a different quantity with **→**. Press **1**, **B** to buy one barrel, then **Escape**, **V** to check the offer. Leaving the market still goes back to town. We kept the usual market controls so a captain can visit another building before sailing.
+
+![One barrel feeds the crew on 1 March and costs 1g of the fee in addition to its 7g price.](fleet-season-two/round2-market.webp)
+
+![A larger order changes both the price and the mail offer.](fleet-season-two/round2-partial.webp)
+
+Restart and press **Enter**, **Y**, **N**, **←**, **Escape**. This brings one sailor back from Constant Anne. She now needs two. Press **V** and switch between **F** and **E**. Both choices send one sailor from Good Intent. Only the second sailor’s source changes.
+
+![The free order uses one hand from each of the other ships.](fleet-season-two/round2-split.webp)
+
+![The paid order uses one recruit and one hand from Good Intent.](fleet-season-two/round2-mixed.webp)
+
+![The shipwright confirms sixteen fit hands remain on Good Intent.](fleet-season-two/round2-hired.webp)
+
+On one last restart, press **Enter**, **J**, **V**, **F**, **Enter**. You signed for one watch. Adding the second now keeps this letter at 9g. Both watches can earn their fees on the next one.
+
+![The signed letter stays at 9g even with both watches full.](fleet-season-two/round2-committed.webp)
+
+The replay checked both mixed crews after loading and the signed fee. All five nine-letter runs matched the first round at every stop, including gold, food, crew, morale and arrival time.
+
 ## Nine deliveries from the same save
 
 All five runs left Tern Haven on 21 February. Each ran three circuits of Cape Finch, Silver Sound and Tern Haven. After every delivery, buy provisions up to four barrels when available, then use **V**, **J** for the next letter. Acknowledge crew warnings and continue on course. Stop after restocking on the ninth delivery. The short watch came home on 4 August and the other runs on 6 August. All paid wages on 1 March, 1 May and 1 July without arrears.
@@ -91,7 +127,7 @@ All five runs left Tern Haven on 21 February. Each ran three circuits of Cape Fi
 
 ![The free transfer left 144g on the ninth delivery with both watches still full.](fleet-season-two/round1-row-port9.webp)
 
-Selling put 47g more in the purse than keeping Tern idle. Her original offer was 52g. The captain who kept her still owns the hull and its hold. No run sold the ammunition or traded on the side. The longer route, freight rates and wind can change that decision elsewhere. The manual crew transfer matched the new order down to the return tick and the last gold piece.
+Selling put 47g more in the purse than keeping Tern idle. Her original offer was 52g. The captain who kept her still owns the hull and its hold. No run sold the ammunition or traded on the side. Passage times, freight rates and wind can change that decision elsewhere. The manual crew transfer matched the new order down to the return tick and the last gold piece.
 
 ## How the trial was earned
 
@@ -110,3 +146,5 @@ Useful feedback includes which ship you tapped first, what you expected the 4g t
 ## Verification
 
 On macOS the focused brig, guard, prize and fleet tests passed with a 210-second limit. `make` and `make test` passed. The normal suite skips opt-in simulations and the separate web restart test. The new journey test exercises both ship portraits, cancellation, confirmation, cargo ownership, payroll, the guard fee, departure and reloading. A temporary Go test overlay played the longer circuits through the game’s own input, sailing and market routines. The screenshots come from the game’s capture harness. The boat frame is 35 updates into the crossing.
+
+After rebasing on `d540c21f`, the second round passed the focused ship, merchant, town, letter, post and crew checks as well as `make` and `make test`. The same five crossings were played out over nine deliveries each. The mixed-crew and signed-letter checks ran through a temporary test overlay.

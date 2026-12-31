@@ -62,12 +62,16 @@ func (gs *GameState) marketWord(t *town.Town, g economy.Good, buy, sell int) str
 	}
 	if g == economy.GoodProvisions {
 		now := gs.mealsLeft()
+		if now == 0 {
+			need := gs.rationsFor(1) - gs.rations()
+			if buy >= need {
+				return fmt.Sprintf("Buying %s will feed everyone on %s.", cargoUnits(g, buy), gs.nextStores())
+			}
+			return fmt.Sprintf("We need %s more by %s.", countRations(need), gs.nextStores())
+		}
 		after := gs.mealsFrom(gs.galleyHands(), gs.rations()-sell)
 		if sell > 0 && after == 0 {
 			return fmt.Sprintf("Sell that and we’ll be short of food on %s.", gs.nextStores())
-		}
-		if now == 0 {
-			return fmt.Sprintf("We need %s more by %s.", countRations(gs.rationsFor(1)-gs.rations()), gs.nextStores())
 		}
 		if sell > 0 && after != now {
 			return fmt.Sprintf("If we sell, we’ll have food for %s.", economy.CountMonths(after))
@@ -206,13 +210,20 @@ func (gs *GameState) dockMerchantScreen(t *town.Town) overlayScreen {
 	if buy > 0 {
 		buyLabel = fmt.Sprintf("Buy %d · %dg (B)", buy, cost)
 		detail = purchaseSpace(gs.hold.Cargo, good, buy)
-		if t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" && gs.job.destination != "" {
+		pilotRun := t.GetID() == coralGate && gs.pilots.Choice == hidePilots && gs.pilots.UsedAt == "" && gs.job.destination != ""
+		if pilotRun {
 			if dest := gs.towns.GetByID(gs.job.destination); dest != nil && dest.Industry().Demand == good && gs.hold.Cargo.Amount(good) >= contrabandLot {
 				buyStyle, backStyle = btnGhost, btnPrimary
 			}
+		}
+		if pilotRun || good == economy.GoodProvisions && gs.job.destination != "" {
 			after := gs.letterPayAtLoad(gs.job, gs.hold.Cargo.Total()+buy)
 			if before := gs.letterPayout(gs.job); after < before {
-				detail += fmt.Sprintf(" This load cuts the letter’s pay from %dg to %dg.", before, after)
+				if good == economy.GoodProvisions {
+					detail = fmt.Sprintf("You’ll pay %dg for the food. The extra cargo cuts the letter’s pay from %dg to %dg. %s", cost, before, after, detail)
+				} else {
+					detail += fmt.Sprintf(" This load cuts the letter’s pay from %dg to %dg.", before, after)
+				}
 			}
 		}
 	}

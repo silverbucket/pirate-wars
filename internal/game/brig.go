@@ -17,6 +17,11 @@ type yardQuote struct {
 	reason                          string
 }
 
+// Any remaining places in the escort watch come from the flagship.
+func (q yardQuote) fromFlagship() int {
+	return max(0, q.escortHands-q.hires-q.transfer)
+}
+
 func (gs *GameState) brigName() string {
 	if gs.brigInPort() && gs.flagName != "Constance" && !slices.ContainsFunc(gs.prizes, func(p *prizeShip) bool { return p.Name == "Constance" }) {
 		return "Constance"
@@ -150,6 +155,9 @@ func (gs *GameState) signWatch(pair bool) {
 	}
 	if q.cost > 0 {
 		gs.yard.receipt += fmt.Sprintf(" You paid %dg and have %dg left.", q.cost, gs.hold.Gold)
+	}
+	if n := q.fromFlagship(); n > 0 && !q.buy {
+		gs.yard.receipt += fmt.Sprintf(" You sent %s from %s, leaving %d fit aboard.", countHands(n), gs.flagshipLabel(), c.readyHands())
 	}
 	if companion != nil {
 		gs.yard.other = companion.ID
