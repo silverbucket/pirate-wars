@@ -166,6 +166,7 @@ func (gs *GameState) salvage(w *wreck) {
 	w.recovered = true
 	paid := gs.creditGold(wreckGold)
 	gs.record(logEntry{Event: logEvent("Wreck off " + gs.towns.GetByID(w.port).GetName()), Gold: paid})
+	defer gs.checkAim()
 	defer gs.oneEvent("wreck")()
 	gs.raised(w)
 	gs.achieve(findWreck)

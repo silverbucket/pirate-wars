@@ -15,13 +15,13 @@ type firstGoal struct {
 func goalFor(background string) firstGoal {
 	switch background {
 	case "Merchant":
-		return firstGoal{"Sell goods at 3 different ports.", "Use the merchant exchange at three ports. Each port counts once.", "traded in three ports", 3}
+		return firstGoal{"Sell goods at 3 different ports.", "Use the merchant exchange. Each port counts once.", "traded in three ports", 3}
 	case "Smuggler":
-		return firstGoal{"Sell 2 contraband lots.", "Bring the goods named in the tavern with a letter. Find the buyer on arrival.", "landed two loads of contraband", 2}
+		return firstGoal{"Sell 2 contraband lots.", "Tavern letters name the goods wanted. Find the buyer on arrival.", "landed two loads of contraband", 2}
 	case "Explorer":
-		return firstGoal{"Survey 2 lighthouse coasts.", "Salvage wrecks for bearings, then sail alongside each lighthouse.", "charted two lighthouse coasts", 2}
+		return firstGoal{"Survey 2 lighthouse coasts.", "Wrecks hold the bearings. Sail up to each lighthouse.", "charted two lighthouse coasts", 2}
 	case "Shipwreck survivor":
-		return firstGoal{"Recover 2 wreck strongboxes.", "Ask at different taverns. Furl beside a wreck and press Enter.", "raised two strongboxes from the deep", 2}
+		return firstGoal{"Recover 2 wreck strongboxes.", "Ask in taverns. Furl beside a wreck and press Enter.", "raised two strongboxes from the deep", 2}
 	default:
 		return firstGoal{"Deliver 3 sealed letters.", "Accept a letter in port and dock at its destination.", "carried three sealed letters safely", 3}
 	}

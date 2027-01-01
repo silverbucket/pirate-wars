@@ -66,6 +66,8 @@ Your trading boat's load still doesn't earn a run through pirate waters, because
 
 Grok 4.7 reviewed `88f10329`. Selling plunder could use up what you had paid for the same goods in your warehouse, so your honest sale later earned nothing. The hold now counts the crates you bought, as it already did stolen ones, so plunder can't use up their cost or pass for them, however goods leave: sold, stored, given away or seized. Two earlier fixes, at `6f94cefb` and `1d9b58ce`, each left a way for plunder to take that cost, and Grok found both. At `e4385f61` it found one miscount left, when the cargo screen moves a stolen crate to another ship. A sale that mixes bought and plundered goods earns the same however you split it. A letter prize two sizes smaller than your ship now earns nothing, as the rules say.
 
+CodeRabbit's fourth full review, of `6910c7e3`, raised five minor points, all fixed with tests. Two officers who share a goal now count as one story. A bounty no longer hides a later robbery of the same captain in an older save. The first task fits its line on the deeds page. Hardship unlocks with the deed that makes you a Captain, and a survivor's second strongbox finishes their task at once.
+
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 
 ![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)

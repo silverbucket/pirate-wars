@@ -193,10 +193,18 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 		id, name string
 		bounty   bool // Told when you collected the bounty, so it isn't a prize as well.
 	}
-	var bounties []string
+	type bounty struct {
+		tick int
+		name string
+	}
+	var bounties []bounty
+	// A bounty is paid after the robbery it covers. An earlier one is another story.
+	covered := func(name string, taken int) bool {
+		return slices.ContainsFunc(bounties, func(b bounty) bool { return b.name == name && b.tick >= taken })
+	}
 	for _, e := range gs.history {
 		if name, ok := bountyName(string(e.Event)); ok {
-			bounties = append(bounties, name)
+			bounties = append(bounties, bounty{e.Tick, name})
 		}
 	}
 	var taken []seizure
@@ -206,7 +214,7 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 			dated(m.rescued-1, claim{savedCaptain, who, m.name})
 		}
 		if m.seized > 0 && !slices.ContainsFunc(gs.papers.Receipts, func(p prizeReceipt) bool { return p.Ship == m.ship }) {
-			taken = append(taken, seizure{m.seized - 1, who, m.name, slices.Contains(bounties, m.name)})
+			taken = append(taken, seizure{m.seized - 1, who, m.name, covered(m.name, m.seized-1)})
 		}
 	}
 	slices.SortFunc(taken, func(a, b seizure) int { return cmp.Or(cmp.Compare(a.tick, b.tick), cmp.Compare(a.id, b.id)) })
@@ -220,9 +228,9 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 		}
 		sale = portSale{}
 	}
-	letter := 0                 // The last one signed, if the log goes back that far.
-	demands := map[int]string{} // Whose cargo each letter was used on.
-	var unnumbered []string     // Made under a letter signed before the log begins.
+	letter := 0                   // The last one signed, if the log goes back that far.
+	demands := map[int]logEntry{} // Whose cargo each letter was used on.
+	var unnumbered []string       // Made under a letter signed before the log begins.
 	withheld := 0
 	for _, e := range gs.history {
 		line := string(e.Event)
@@ -234,7 +242,7 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 		if _, rest, ok := strings.Cut(line, " letter #"); ok && strings.Contains(rest, " · One demand · ") {
 			fmt.Sscan(rest, &letter)
 		} else if name := letterDemand(e); name != "" && letter > 0 {
-			demands[letter] = name
+			demands[letter] = e
 		} else if name != "" {
 			unnumbered = append(unnumbered, name)
 		}
@@ -269,8 +277,8 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 			}
 			at, number := -1, 0
 			fmt.Sscan(rest, &number)
-			if name := demands[number]; name != "" {
-				who, bounty = name, slices.Contains(bounties, name) // In case the save forgot them.
+			if name := letterDemand(demands[number]); name != "" {
+				who, bounty = name, covered(name, demands[number].Tick) // In case the save forgot them.
 				at = find(name)
 			} else if len(unnumbered) > 0 {
 				for i, name := range unnumbered {

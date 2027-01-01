@@ -384,6 +384,9 @@ func (gs *GameState) readRenown() {
 		events = slices.Delete(events, next, next+1)
 	}
 	gs.spreadWord(before, told)
+	if gs.earnedHardship() {
+		gs.unlockHardship()
+	}
 }
 
 func (gs *GameState) credit(c claim, tick int, old bool) (feat, bool) {
@@ -407,9 +410,6 @@ func (gs *GameState) inheritFame() {
 		gs.closeSale()
 	}
 	gs.readRenown()
-	if gs.earnedHardship() {
-		gs.unlockHardship() // Those last deeds can make the title.
-	}
 	gs.deedNews = deedNews{}
 	f.Start = min(inheritedRenown, gs.renown()/4)
 	f.Told, f.Lost = titleTier(f.Start), false

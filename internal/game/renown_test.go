@@ -8,8 +8,11 @@ import (
 	"testing"
 
 	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/gfx"
 	"pirate-wars/internal/people"
+	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/world"
 
 	"go.uber.org/zap"
@@ -1056,6 +1059,86 @@ func TestLetterPrizeTwoSizesSmallerIsNoDeed(t *testing.T) {
 		gs.registerPrize(&n, "English", raid)
 		if told := gs.papers.Receipts[0].Told; told == raid {
 			t.Fatalf("sloop's raid %v, told %v", raid, told)
+		}
+	}
+}
+
+func TestOneLighthouseIsOneStory(t *testing.T) {
+	gs := renownVoyage()
+	c := &gs.company
+	c.Officers = append([]officer{}, c.Officers[0], c.Officers[0])
+	for i := range c.Officers {
+		h := &c.Officers[i]
+		h.Home, h.Background, h.FavorDone, h.AmbitionDone = i, "Reef pilot", true, false
+		if h.goal() != chartLight {
+			t.Fatal("wants something else", h.goal())
+		}
+	}
+	at := gs.wrecks[0].light.pos
+	gs.player.SetPos(common.Coordinates{X: at.X + 1, Y: at.Y})
+	gs.sightLights()
+	if countFeats(gs, chartedCoast) != 1 || countFeats(gs, friendsStory) != 1 {
+		t.Fatal(gs.feats())
+	}
+}
+
+func TestSecondStrongboxFinishesTheSurvivorsTask(t *testing.T) {
+	gs := renownVoyage()
+	gs.company.Profile.Background = "Shipwreck survivor"
+	gs.progress.Fame.Start = titleAt[captain] - 40
+	gs.player.SetSail(sailing.SailFurled)
+	gs.wrecks[0].recovered = true
+	gs.salvage(&gs.wrecks[1])
+	if !gs.wrecks[1].recovered {
+		gs.salvage(&gs.wrecks[1]) // They asked about a companion's box first.
+	}
+	if countFeats(gs, firstAim) != 1 || !gs.unlocks.hardship {
+		t.Fatal("the task waited for another day at sea", gs.feats())
+	}
+}
+
+func TestDeedThatMakesACaptainUnlocksHardship(t *testing.T) {
+	gs := renownVoyage()
+	gs.progress.Fame.Start = titleAt[captain] - 1
+	earn(gs, chartedCoast, "a")
+	if !gs.unlocks.hardship {
+		t.Fatal("a Captain without Hardship")
+	}
+}
+
+// A bounty covers the robbery before it. A later robbery is its own story.
+func TestOlderBountyDoesNotHideALaterPrize(t *testing.T) {
+	gs := renownVoyage()
+	n := &gs.npcs.GetList()[0]
+	gs.clock.Tick()
+	gs.record(logEntry{Event: logEvent("Bounty paid · " + n.GetName())})
+	gs.clock.Tick()
+	gs.rememberSeizure(n)
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	old, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if countFeats(old, paidCommission) != 1 || countFeats(old, prize) != 1 {
+		t.Fatal(old.feats())
+	}
+}
+
+// The deeds page gives this line 750 pixels beside your portrait.
+func TestNextAimFitsItsLine(t *testing.T) {
+	gs := renownVoyage()
+	aims := []string{}
+	for _, b := range backgrounds {
+		gs.company.Profile.Background = b
+		aims = append(aims, gs.nextAim())
+	}
+	for _, r := range featRules {
+		aims = append(aims, r.aim)
+	}
+	for _, a := range aims {
+		if w := gfx.TextWidthFace(a, gfx.FaceHeading()); w > 740 {
+			t.Errorf("%d pixels: %s", w, a)
 		}
 	}
 }

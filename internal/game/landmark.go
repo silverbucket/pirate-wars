@@ -82,8 +82,10 @@ func (gs *GameState) sightLights() {
 			continue
 		}
 		l.visited = true
+		told := gs.oneEvent("light " + w.port)
 		gs.chartedLight(&w)
 		gs.achieve(chartLight)
+		told()
 		gs.surveyRadius(l.pos, 12)
 		gs.record(logEntry{Event: logEvent(l.name + " · Coast surveyed")})
 		msg := l.name + " · Coast surveyed · M for chart"
