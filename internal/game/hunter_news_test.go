@@ -283,6 +283,9 @@ func TestOlderHunterNeverReplacesTheMark(t *testing.T) {
 	if b := gs.buttons[0]; b.enabled || !strings.Contains(b.hint, "where Constable was") {
 		t.Fatal(b)
 	}
+	if s := gs.portOffice(); !strings.Contains(s.detail, "already, or a newer one") {
+		t.Fatal("the quay offers a mark the office refuses", s.detail)
+	}
 	gs.markHunter()
 	if m := gs.hunterMark; m.Name != "Constable" {
 		t.Fatal("an older hunter replaced the mark", m)
