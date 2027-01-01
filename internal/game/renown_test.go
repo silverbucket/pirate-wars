@@ -648,6 +648,64 @@ func TestOlderLetterFitsTheBountyBeforeALaterPrize(t *testing.T) {
 	}
 }
 
+// Each letter covers one demand, and the ledger says who it was made to.
+func TestOlderLetterFindsTheShipItCovered(t *testing.T) {
+	for _, line := range []logEntry{
+		{Event: "Trader yields · English commission used · French −12 on receipt"},
+		{Event: "Sloop · 4 rum · Letter spent · French −12 if reported · "},
+	} {
+		for _, gone := range []bool{false, true} {
+			gs := renownVoyage()
+			lawful, robbed := &gs.npcs.GetList()[0], &gs.npcs.GetList()[1]
+			if strings.HasPrefix(string(line.Event), "Sloop") {
+				line.Event = logEvent("Sloop · 4 rum · Letter spent · French −12 if reported · " + lawful.GetName())
+			} else {
+				line.Witness = lawful.GetName()
+			}
+			gs.record(line)
+			if !gone {
+				gs.rememberSeizure(lawful)
+			}
+			gs.clock.Tick()
+			gs.rememberSeizure(robbed)
+			gs.clock.Tick()
+			gs.record(logEntry{Event: "English prize confirmed · Letter #1 · Standing +10"})
+			s := gs.snapshot()
+			s.Progress.Fame = fame{}
+			old, err := s.restore(gs.logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if old.worth(claim{letterPrize, captainKey(lawful), ""}) != 0 || old.worth(claim{prize, captainKey(robbed), ""}) != 0 ||
+				countFeats(old, letterPrize) != 1 || countFeats(old, prize) != 1 {
+				t.Fatal(line.Event, gone, old.feats())
+			}
+		}
+	}
+}
+
+func TestOlderCargoKeepsItsCost(t *testing.T) {
+	gs := renownVoyage()
+	hold := gs.plainHold()
+	gs.hold.Cargo.Add(economy.GoodRum, hold)
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold + 5, Gold: -5 * (hold + 5)}) // Five went overboard.
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	old, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := old.progress.Fame.Costs[economy.GoodRum]; c != (goodCost{hold, 5 * hold}) {
+		t.Fatal("rum aboard cost", c)
+	}
+	old.hold.Cargo.Remove(economy.GoodRum, hold)
+	old.record(logEntry{Event: soldCargo, PortID: old.towns.GetTowns()[0].GetID(), Good: economy.GoodRum, Quantity: hold, Gold: 6 * hold})
+	old.closeSale()
+	if countFeats(old, fullHold) != 1 {
+		t.Fatal("a load bought before renown earned nothing")
+	}
+}
+
 func TestNewsAddsUp(t *testing.T) {
 	gs := renownVoyage()
 	earn(gs, prize, "a")
