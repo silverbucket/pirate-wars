@@ -25,9 +25,13 @@ func (gs *GameState) navyRange() int {
 // Read the pennant first. Only show the colours and offer a course to
 // safety once the lookout can identify the flag.
 func (gs *GameState) navyReport(d int) (string, string) {
-	switch {
-	case d > sailRange:
+	if d > sailRange {
 		return "", ""
+	}
+	if gs.navy.Line.Port == "" { // A blockade gives its own warnings, whatever your eyes are like.
+		d = gs.madeOut(d)
+	}
+	switch {
 	case d > hullRange:
 		return "A sail", ""
 	case d > flagRange:

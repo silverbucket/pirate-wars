@@ -181,7 +181,7 @@ func (gs *GameState) backdrop() (string, int) {
 	case world.ViewTypeMutiny:
 		return "ship", 2
 	case world.ViewTypeCrew:
-		if gs.companyPage == captainPage {
+		if gs.companyPage == captainPage || gs.companyPage == yearsPage {
 			return "ship", 0
 		}
 		return "ship", 2

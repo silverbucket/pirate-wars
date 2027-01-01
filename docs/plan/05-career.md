@@ -108,6 +108,8 @@ Rules for fairness:
 
 A captain without the right officer still sails. They just can't do that one thing. Do not add hidden attribute decay.
 
+**What CA-8 changed from these tables.** In the built game the Navigator covers dim eyes and the Quartermaster covers an old fever, because nobody else aboard holds those jobs. *Stiff hands* is left out: a captain has no gunnery skill until CR-6, so the mark would change nothing. CR-6 can add it. *Teacher* also speeds up the hands by 25%, because an officer's experience stops counting at 3 and the gift would soon be worthless. The page for each choice says what it does today and who aboard makes up for it.
+
 The last limit is the 65th birthday. From 64 the career page says so. At 65 the captain comes ashore at the next port, with a full ending. Few careers should get there.
 
 **Faces.** Use the existing five portraits, but move the switches to 28, 36, 44 and 52, so a normal career sees four of them. Officers' portraits are cast from their generated age (`castPortraits`), so store the chosen face, or it will change when their age does. Start captains at 20 and officers at 18 to 45. Officers also age, using the same calendar, and never die of it.

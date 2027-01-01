@@ -76,7 +76,7 @@ func (gs *GameState) filePatrol() {
 	paid := gs.creditGold(f.Proceeds)
 	msg := fmt.Sprintf("Patrol · Ships logged %d · +%dg", n, paid)
 	if n >= 3 {
-		gs.company.Away.XP++
+		gs.teach(&gs.company.Away)
 		msg += " · +1 XP"
 	}
 	gs.record(logEntry{Event: logEvent(msg), Gold: paid, PortID: f.Destination})

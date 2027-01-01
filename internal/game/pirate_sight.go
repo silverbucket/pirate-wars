@@ -39,7 +39,7 @@ func (gs *GameState) pirateReport(d int) (title, detail string) {
 	if d > sailRange {
 		return "", ""
 	}
-	if d > hullRange {
+	if d = gs.madeOut(d); d > hullRange {
 		return "A sail", tileBearing(gs.player.GetPos(), gs.pirate.Ship.GetPos())
 	}
 	p := gs.pirate

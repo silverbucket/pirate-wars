@@ -65,7 +65,7 @@ func (gs *GameState) learn(points float64) {
 // monthAtSea runs once at the turn of each month.
 func (gs *GameState) monthAtSea() {
 	if e := gs.company.Experience; e < sailingExperience {
-		gs.learn(min(1, sailingExperience-e))
+		gs.learn(min(gs.company.teaching(), sailingExperience-e))
 	}
 }
 
@@ -73,7 +73,7 @@ func (gs *GameState) learnFrom(lesson float64) {
 	if gs.company.holder(firstMate) != nil {
 		lesson++
 	}
-	gs.learn(lesson)
+	gs.learn(lesson * gs.company.teaching())
 }
 
 // surviveFight teaches a crew that traded shots and got away or went down.

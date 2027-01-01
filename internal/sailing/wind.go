@@ -54,6 +54,15 @@ func (w *Wind) Tick() {
 	}
 }
 
+// Shifted is the wind after its next change, drawn from rng. The wind itself
+// stays as it is.
+func (w *Wind) Shifted(rng *rand.Rand) Wind {
+	next := *w
+	next.rng = rng
+	next.drift()
+	return next
+}
+
 func (w *Wind) drift() {
 	// Slowly rotate facing by ±1 step around the compass.
 	delta := 1

@@ -501,7 +501,7 @@ func (gs *GameState) fleetTick() {
 	if f.Mission == surveyMission {
 		reward := ""
 		if f.Mapped > 0 {
-			gs.company.Away.XP++
+			gs.teach(&gs.company.Away)
 			reward = " · +1 XP"
 		}
 		msg := fmt.Sprintf("%s · %d new squares at %s%s", gs.company.Away.Name, f.Mapped, dest.GetName(), reward)
@@ -519,7 +519,7 @@ func (gs *GameState) fleetTick() {
 	gs.landImports(f.Destination, f.Units)
 	paid := gs.creditSale(gross)
 	f.Proceeds = paid
-	gs.company.Away.XP++
+	gs.teach(&gs.company.Away)
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Sloop · %d %s sold · %dg expenses", f.Units, f.Good, gs.company.sloopCostPerLeg())), PortID: f.Destination, Gold: paid})
 	gs.interrupt(Stop{Reason: stopArrival, Text: fmt.Sprintf("Sloop +%dg · Collect %s at %s", paid, gs.company.Away.Name, dest.GetName())})
 }

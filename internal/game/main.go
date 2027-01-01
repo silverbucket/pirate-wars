@@ -56,6 +56,7 @@ type GameState struct {
 	startingBerth            common.Coordinates
 	chartSeed                uint64
 	months                   monthPassage
+	season                   seasonAshore
 	yearPreview              *yearAshore
 	deeds                    []Deed
 	readingDeeds             bool
@@ -363,6 +364,7 @@ func (gs *GameState) processTick() {
 	gs.checkLastVoyage()
 	gs.askOldShip()
 	gs.hearTitle()
+	gs.askDecade()
 }
 
 // Calendar and markets precede wind, orders, movement and contacts.
@@ -461,11 +463,11 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 		visible = append(visible, ship)
 	}
 	if d := gs.navyRange(); d <= sailRange {
-		add(gs.navy, d <= hullRange)
+		add(gs.navy, gs.madeOut(d) <= hullRange)
 	}
 	for _, p := range gs.pirates {
 		if d := gs.rangeToPirate(p); d <= sailRange {
-			add(p.Ship, d <= hullRange)
+			add(p.Ship, gs.madeOut(d) <= hullRange)
 		}
 	}
 	for i := range list {

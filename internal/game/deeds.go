@@ -65,7 +65,7 @@ func (gs *GameState) finishDeeds() {
 			gs.company.Deliveries++
 			for i := range gs.company.Officers {
 				if h := gs.company.hero(i); h.Post != "" {
-					h.XP++
+					gs.teach(h)
 				}
 			}
 		}

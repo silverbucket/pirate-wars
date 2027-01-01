@@ -199,6 +199,9 @@ func (gs *GameState) drawCourseGuide(dst *ebiten.Image, chart image.Rectangle) {
 		if note := gs.portNote(port, ". "); note != "" {
 			hint = note + ". Estimate (V) or set course (N)."
 		}
+		if gs.company.Profile.hasGift(longMemory) {
+			hint = "Usually short of " + lowerFirst(port.Industry().Demand.Label()) + ". " + hint
+		}
 	}
 	drawTextCentered(dst, title, cx, 310, menuLabel, menuGold)
 	for i, line := range wrapTextPixels(hint, 166, gfx.FaceMedium()) {

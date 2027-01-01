@@ -407,7 +407,7 @@ func (gs *GameState) captainRow() overlayRow {
 	return overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(c.Command.ID)), text: c.Captain, subtext: fmt.Sprintf("Captain (you)   ·   %s   ·   %d hands", officerCount(len(c.Officers)), c.aboardHands())}
 }
 
-func (gs *GameState) captainScreen() overlayScreen {
+func (gs *GameState) captainCard() overlayRow {
 	c := &gs.company
 	p := &c.Profile
 	card := gs.personRow(gs.face(c.Command.ID), c.Captain, fmt.Sprintf("Captain (you)   ·   %s   ·   Age %d   ·   %d XP", p.Background, gs.age(p), c.captainXP()), p)
@@ -416,13 +416,20 @@ func (gs *GameState) captainScreen() overlayScreen {
 	} else if p.TreatBy != 0 {
 		card.quoteLines[0] = "Treat it within " + gs.daysLeft(p.TreatBy) + "."
 	}
+	return card
+}
+
+func (gs *GameState) captainScreen() overlayScreen {
+	c := &gs.company
+	p := &c.Profile
+	card := gs.captainCard()
 	plot := "Deliver a letter or help an officer to learn to plot port routes."
 	if c.captainCanPlot() {
 		plot = "You can plot port routes yourself. T on the chart."
 	}
 	glass := "No spyglass yet. Ask in a harbour tavern."
 	if c.hasGlass() {
-		glass = "Your spyglass examines ships up to 10 tiles away. It shows cargo and hands."
+		glass = fmt.Sprintf("Your spyglass examines ships up to %d tiles away. It shows cargo and hands.", c.examineRange())
 	}
 	rows := []overlayRow{card, {kind: rowSection, text: "Your name"},
 		{kind: rowCallout, height: 58, icon: hatIcon, text: gs.fameStatus(), subtext: gs.nextAim()}}
@@ -449,7 +456,7 @@ func (gs *GameState) captainScreen() overlayScreen {
 	if gs.fleet.Port == "" {
 		rows = append(rows, gs.homeRows()...)
 	}
-	rows = append(rows, overlayRow{buttons: []overlayAction{{label: "Back (Esc)", style: btnGhost, do: gs.backFromCrew}}})
+	rows = append(rows, gs.captainFoot())
 	return overlayScreen{icon: hatIcon, title: "Your record", subtitle: "Captain " + c.Captain, rows: rows}
 }
 

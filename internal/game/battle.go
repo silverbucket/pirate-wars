@@ -171,7 +171,7 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 func (gs *GameState) battleLeader(setup rules.Setup) string {
 	leader := gs.company.Captain
 	if id := setup.Ships[rules.A].Leader; id != "" && id != captainID {
-		leader = gs.company.holder(firstMate).Name
+		leader = gs.company.officerAt(id).Name
 	}
 	return leader
 }
@@ -241,6 +241,12 @@ func (gs *GameState) battleSetup(foe *npc.Npc) rules.Setup {
 func (c *shipCompany) boardingLeader() string {
 	if h := c.holder(firstMate); h != nil && h.Profile.fitToLead() {
 		return strconv.Itoa(h.Home)
+	}
+	if c.Profile.hasMark(badKnee) {
+		if h := c.stepsIn(badKnee); h != nil {
+			return strconv.Itoa(h.Home)
+		}
+		return ""
 	}
 	if c.Profile.fitToLead() {
 		return captainID
@@ -396,10 +402,10 @@ func (gs *GameState) settleBattle(r rules.Result) {
 		gs.record(logEntry{Event: logEvent(event)})
 	default:
 		if hero := gs.company.holder(gunner); hero != nil {
-			hero.XP++
+			gs.teach(hero)
 		}
 		if hero := gs.company.holder(firstMate); hero != nil && them.Outcome == rules.Captured {
-			hero.XP++
+			gs.teach(hero)
 		}
 		gs.learnFrom(victoryLesson)
 		if report.Pirate || report.Law {

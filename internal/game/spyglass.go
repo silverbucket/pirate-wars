@@ -14,10 +14,14 @@ const (
 )
 
 func (c *shipCompany) examineRange() int {
+	reach := nakedEye
 	if c.hasGlass() {
-		return nakedEye + glassReach
+		reach += glassReach
 	}
-	return nakedEye
+	if c.suffers(dimEyes) {
+		reach -= dimTiles
+	}
+	return reach
 }
 
 func (gs *GameState) canExamine(at common.Coordinates) bool {

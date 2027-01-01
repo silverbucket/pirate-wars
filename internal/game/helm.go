@@ -247,6 +247,9 @@ func (gs *GameState) drawSidePanel(dst *ebiten.Image, focus entities.ViewableEnt
 		}
 		if msg == "" {
 			msg, ink = "← / → Fine steering · Hold to turn", colorText
+			if next, ok := gs.nextWind(); ok && gs.windShiftDays() <= weatherNotice {
+				msg, ink = fmt.Sprintf("Wind turns %s in %s", next.Label(), economy.CountDays(gs.windShiftDays())), colorWindNeedle
+			}
 			if penalty := gs.company.watchPenalty(gs.company.readyHands()); penalty > 0 {
 				msg, ink = fmt.Sprintf("%d ready · −%d%% speed", gs.company.readyHands(), penalty), colorWarn
 			} else if penalty := gs.flagship.Slowed(); penalty > 0 {
