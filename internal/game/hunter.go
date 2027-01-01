@@ -138,7 +138,9 @@ func (gs *GameState) hunterTick(atSea bool) {
 		return
 	}
 	if h.Mode == hunterChase {
-		gs.hunterCloses(atSea)
+		if atSea { // Like a patrol, she waits while you patch up after a fight.
+			gs.hunterCloses()
+		}
 		return
 	}
 	if atSea && h.Chased < hunterPatience && gs.canBeHunted() && gs.hunterRange() <= hullRange {
@@ -232,17 +234,19 @@ func (h *navyHunter) described() string {
 	return article + h.flag + " navy " + h.vessel()
 }
 
-func (gs *GameState) hunterCloses(atSea bool) {
+func (gs *GameState) hunterCloses() {
 	h := gs.hunter
 	player := gs.player.GetPos()
 	h.ticks++
 	h.Chased++
-	if gs.hunterRange() <= sailRange && atSea {
+	if gs.hunterRange() <= sailRange {
 		h.Seen, h.Heading, h.Blind = player, gs.player.GetFacing(), 0
 	} else {
 		h.Blind++
 	}
-	if atSea && common.IsPositionAdjacent(h.GetPos(), player) {
+	// The blockade gets you first. A catch now would let you slip past it.
+	caught := func() bool { return common.IsPositionAdjacent(h.GetPos(), player) && !gs.crossesBlockade() }
+	if caught() {
 		gs.caughtByHunter()
 		return
 	}
@@ -252,7 +256,7 @@ func (gs *GameState) hunterCloses(atSea bool) {
 	}
 	gs.hunterSteer(goal)
 	switch {
-	case atSea && common.IsPositionAdjacent(h.GetPos(), player):
+	case caught():
 		gs.caughtByHunter()
 	case h.Blind >= hunterBlind:
 		h.Mode, h.Goal, h.Blind, h.Lead = hunterSail, gs.projected(), 0, gs.clock.CurrentTick()

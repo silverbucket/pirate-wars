@@ -8,7 +8,7 @@ Run `make play-hunter`, or drop [the staged career](wp-7-hunter.sav) on the titl
 
 1. **Get away.** Press **Space**, then **1** for full sail. The *Resolute* sees you within a day and the game stops to say so. Resume and steer **N**, as the helm card says. After about 12 days she loses sight of you. Change course and she searches the wrong water.
 2. **Get caught.** Load it again, press **Space** and leave the sails furled. Surrender, and the English court takes your ship and a year of your life, then closes its cases.
-3. **Fight.** Load it again, get caught and choose **Fight**. She has 12 guns and 30 hands against your 6 and 12.
+3. **Fight.** Load it again, get caught the same way and choose **Fight**. She has 12 guns and 30 hands against your 6 and 12.
 
 ## Before and after
 

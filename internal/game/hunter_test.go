@@ -943,12 +943,12 @@ func TestBlockadeStopsAChasedCaptain(t *testing.T) {
 			}
 		}
 	}
-	far, _ := gs.nearestWater(ship.Brig, common.Coordinates{X: out.X + 6, Y: out.Y + 6})
-	h := hunterAt(gs, far, ship.Brig)
-	h.Mode = hunterChase
 	gs.player.SetPos(out)
 	gs.player.SetPos(in)
+	h := hunterAt(gs, gs.waterNear(in, hunterID), ship.Brig) // Close enough to catch you.
+	h.Mode = hunterChase
 	gs.paused = false
+	gs.hunterTick(true)
 	gs.checkBlockade()
 	if !gs.fighting() || ViewType != world.ViewTypeBattle {
 		t.Fatalf("slipped through the blockade: moved %v", gs.player.MovedThisTick())
@@ -956,5 +956,14 @@ func TestBlockadeStopsAChasedCaptain(t *testing.T) {
 	reloadBlockade(t, gs)
 	if !gs.fighting() || gs.hunter == nil || gs.hunter.Mode != hunterChase {
 		t.Fatal("the blockade or the chase was lost on reload")
+	}
+	drawThorneOff(gs, 400)
+	press(gs, "Enter")
+	if gs.fighting() || !gs.resting() || gs.hunter.Mode != hunterChase {
+		t.Fatal("the blockade fight isn't over, or it ended the chase")
+	}
+	gs.spendRest()
+	if gs.hunter == nil || gs.hunter.Mode != hunterChase {
+		t.Fatal("she lost you while you patched up beside her")
 	}
 }
