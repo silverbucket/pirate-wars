@@ -27,6 +27,10 @@ In the first run I marked the spot and put to sea. Two days later the Resolute c
 ![The hunter arrives](hunter-news/hunter-found.webp)
 ![The mark has not moved](hunter-news/chart-later.webp)
 
+After WP-7 merged I replayed every case on `master`, and one more: she gave up and I saw her five tiles off, sailing home. The mark lifted and the port stopped warning me. When she gave up behind the island, out of sight, the mark stayed. I placed her by hand in both runs.
+
+![Seeing her sail home](hunter-news/sailing-home.webp)
+
 ## Rules worth knowing
 
 - Each port uses the newest sighting that ships have brought to it. An older report never replaces a newer mark on your chart.

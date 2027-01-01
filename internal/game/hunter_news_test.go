@@ -266,3 +266,20 @@ func TestSecondHunterReplacesTheMark(t *testing.T) {
 		t.Fatal(m)
 	}
 }
+
+// make play-hunter-news opens this voyage, so it must keep loading.
+func TestHunterNewsVoyageOpensOnTheWarning(t *testing.T) {
+	keepView(t)
+	gs := atTitle(t, t.TempDir(), 9)
+	if err := gs.openTrial("../../docs/plan/evidence/wp-7b-hunter-news.sav"); err != nil {
+		t.Fatal(err)
+	}
+	gs.refreshActionBar()
+	press(gs, "Enter")
+	if gs.dockTown == nil || !gs.leagueAlly() {
+		t.Fatal("expected to dock at a league port as an ally")
+	}
+	if _, heard := gs.hunterNews(); !heard {
+		t.Fatal("the harbour master had no word of the hunter")
+	}
+}
