@@ -41,6 +41,8 @@ type lifeStory struct {
 	Enemy    string
 	Robbed   bool // You took the enemy's cargo.
 
+	Offer offer // The place ashore that comes with stopping here.
+
 	Last     lastVoyage
 	LastGone bool
 	Dead     string
@@ -147,6 +149,8 @@ func (s lifeStory) work() string {
 
 func (s lifeStory) house() string {
 	switch {
+	case s.Offer.Kind == rivalOffer:
+		return "You took the cottage next door to " + s.Offer.From + "."
 	case s.Wealth < 0:
 		return "You came home owing money, and you’re working it off on the quay."
 	case s.Wealth < 100:
@@ -175,8 +179,18 @@ func (s lifeStory) table() string {
 	return "You had no officers left to see you off, so you carried your own sea chest."
 }
 
-// company is a friend and an enemy from outside the crew, when there are any.
+// company is who you know from outside the crew. Whoever made you an offer
+// stands alone, because a rival who did is also your enemy. Otherwise it's a
+// friend and an enemy, when there are any.
 func (s lifeStory) company() string {
+	switch {
+	case s.Offer.Kind == postOffer:
+		return fmt.Sprintf("The %s gave you the harbourmaster’s desk at %s. Young captains come in for their papers, and you tell them to get upwind.", s.Offer.From, s.Port)
+	case s.Offer.Kind == yardOffer:
+		return fmt.Sprintf("You and %s run the yard at %s together. You argue about keels, and the ships come out well.", s.Offer.From, s.Port)
+	case s.Offer.Kind == rivalOffer:
+		return s.Offer.From + " has never apologised and neither have you. You eat together most nights."
+	}
 	return strings.TrimSpace(s.friend() + " " + s.enemy())
 }
 
@@ -261,7 +275,7 @@ func (gs *GameState) lifeStory() lifeStory {
 		}
 	}
 	if port := gs.adjacentDockTown(); port != nil {
-		s.Port = port.GetName()
+		s.Port, s.Offer = port.GetName(), gs.offerHere()
 	}
 	gs.tellOfMate(&s)
 	gs.tellOfStrangers(&s)

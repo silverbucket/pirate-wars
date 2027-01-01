@@ -141,6 +141,9 @@ func (gs *GameState) drawPassages(dst *ebiten.Image, cx int) {
 	period := max(1, gs.sailingCfg.WindDriftTicks)
 	ticks := period - gs.clock.CurrentTick()%period
 	shift := "Wind shifts in " + economy.CountDays(economy.Days(ticks))
+	if next, ok := gs.nextWind(); ok {
+		shift = "Wind turns " + next.Label() + " in " + economy.CountDays(economy.Days(ticks))
+	}
 	comparison := "Current wind"
 	if len(p.choices) == 2 {
 		a, b := p.choices[0].estimate, p.choices[1].estimate

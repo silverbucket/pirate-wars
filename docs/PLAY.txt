@@ -94,3 +94,12 @@ career and Y to think about coming ashore. You see how you would be
 remembered. Name one last voyage, stop for good, or go back aboard.
 A last voyage has no deadline. When you stop you read your ending.
 Your last save stays as it was.
+
+Grow older
+You turn a year older each 1 March. At 30, 40 and 50 you choose what
+the years gave you, and from 40 what they took. An officer in the right
+post makes up for what they took. Press K, C, Y to see it all. The
+shipyard (S) lays your ship up for three months: everything is mended
+and everybody heals. From 40 people you have earned may offer you a
+place ashore. At 64 you are told it is your last year. After you turn
+65, the next open port is where you stop.

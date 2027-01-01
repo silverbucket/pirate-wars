@@ -153,6 +153,9 @@ func (gs *GameState) wreckAskPage() scenePage {
 func (gs *GameState) leaveScene() {
 	gs.scene, gs.menuFocus = scene{}, image.Rectangle{}
 	ViewType = world.ViewTypeMainMap
+	if gs.dockTown != nil {
+		ViewType = world.ViewTypeDock
+	}
 }
 
 func (gs *GameState) wreckOpenedPage() scenePage {

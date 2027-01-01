@@ -20,6 +20,10 @@ type character struct {
 	Scars      int
 	HelmTiles  int
 	HelmPerk   helmPerk
+	Decades    [decades]milestone `json:",omitzero"`
+	Wrote      int                `json:",omitempty"` // One-based tick of the last letter to an old friend.
+	Offer      offer              `json:",omitzero"`
+	LastYear   int                `json:",omitempty"` // One-based tick when you heard the limit is near.
 }
 
 // A background brings its own ambition.
@@ -56,6 +60,9 @@ func generatedCharacter(seed uint64, id int) character {
 }
 
 func (p character) valid() bool {
+	if !p.validDecades() || p.Wrote < 0 || p.LastYear < 0 || !p.Offer.valid() {
+		return false
+	}
 	if p.Mortal && (p.TreatBy == 0 || p.Scars == 0) {
 		return false
 	}

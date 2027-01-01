@@ -20,7 +20,7 @@ func (gs *GameState) captainScene() bool {
 	case world.ViewTypeDock:
 		return gs.dockTown != nil && !gs.atTownPage(dockPageMenu) && !gs.atQuay() && !gs.atTavern() && !gs.atTownPage(dockPageFlags)
 	case world.ViewTypeCrew:
-		return gs.companyPage != crewPage && gs.companyPage != captainPage
+		return gs.companyPage != crewPage && gs.companyPage != captainPage && gs.companyPage != yearsPage
 	case world.ViewTypeCreator, world.ViewTypeMutiny, world.ViewTypeToll, world.ViewTypePetition:
 		return true
 	case world.ViewTypeHail:

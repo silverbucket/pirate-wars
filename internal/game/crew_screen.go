@@ -27,6 +27,7 @@ const (
 	homecomingPage
 	partPage
 	musterPage
+	yearsPage
 )
 
 const (
@@ -524,6 +525,8 @@ func (gs *GameState) backFromCrew() {
 	case personPage:
 		gs.selectOfficer(gs.heroIndex)
 		gs.companyPage = crewPage
+	case yearsPage:
+		gs.companyPage = captainPage
 	default:
 		gs.companyPage = crewPage
 	}
@@ -578,7 +581,14 @@ func crewKeyMap() KeyMap {
 		{key: []string{"N"}, label: "Muster", exec: (*GameState).openMuster},
 		{key: []string{"M"}, label: "Remembered", exec: (*GameState).openMemorial},
 		{key: []string{"H"}, label: "Promote a hand", exec: (*GameState).promoteHand},
-		{key: []string{"W"}, label: "Wait ashore", exec: (*GameState).leaveAshore},
+		{key: []string{"W"}, label: "Wait ashore", exec: func(gs *GameState) {
+			if gs.companyPage == yearsPage {
+				gs.writeFriend()
+				return
+			}
+			gs.leaveAshore()
+		}},
+		{key: []string{"Y"}, label: "Your years", exec: (*GameState).turnYears},
 		{key: []string{"L"}, label: "Part ways", exec: (*GameState).askPartWays},
 		{key: []string{"X"}, label: "Treat", exec: (*GameState).treatWound},
 		{key: []string{"Space"}, label: "Spend time together", exec: (*GameState).openConversation},
@@ -638,6 +648,8 @@ func (gs *GameState) crewScreen() overlayScreen {
 		return gs.postScreen()
 	case captainPage:
 		return gs.captainScreen()
+	case yearsPage:
+		return gs.yearsScreen()
 	case sloopPage:
 		return gs.sloopScreen()
 	case memorialPage:

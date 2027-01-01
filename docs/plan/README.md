@@ -101,7 +101,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 41b | MU-1 | The crew warns you before pay or food runs out | – | [playable](09-mutiny-fight.md#warnings) |
 | 42 | CA-7 | Retirement and endings | CA-6 | [playable](evidence/ca-7-ashore.md) |
 | 43 | CR-6 | A captain who learns from everything | CR-3 | planned |
-| 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | planned |
+| 44 | CA-8 | Growing old | CA-1, CA-7, CR-2 | [playable](evidence/ca-8-growing-old.md) |
 | | **Gate 5: the owner plays a later-life save to retirement** | | | |
 | | **Stage F · Nations and names** | | | |
 | 45 | WP-2 | Pirates rob traders, and markets feel it | WP-1 | [playable](evidence/wp-2-crossing.md) |

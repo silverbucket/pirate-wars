@@ -507,6 +507,10 @@ func (m *GameState) handleDockSubpageKey(name string) bool {
 			m.openFleet()
 			return true
 		}
+		if name == "D" {
+			m.layUp()
+			return true
+		}
 		if name == "C" {
 			m.buyKit()
 			return true
@@ -1137,7 +1141,7 @@ func (m *GameState) openExamine() {
 	area := window.Around(m.player.GetPos(), m.company.examineRange())
 	npcs := m.npcs.GetVisible(area)
 	towns := m.towns.GetVisible(area)
-	distance := m.pirateRange()
+	distance := m.madeOut(m.pirateRange())
 	if len(npcs.GetList()) == 0 && len(towns) == 0 && distance > hullRange {
 		m.setNotice(fmt.Sprintf("Nothing within %d tiles to examine.", m.company.examineRange()))
 		return
@@ -1147,7 +1151,7 @@ func (m *GameState) openExamine() {
 	ExamineData = user_action.Examine()
 	ViewType = world.ViewTypeExamine
 	for _, p := range m.pirates {
-		if d := m.rangeToPirate(p); d <= hullRange {
+		if d := m.madeOut(m.rangeToPirate(p)); d <= hullRange {
 			// The examine caption uses the ship name even before we can read it.
 			contact := *p.Ship
 			if d > flagRange {

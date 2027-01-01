@@ -66,7 +66,11 @@ func (c *shipCompany) mealHealing(p *character) int {
 			affection = max(affection, h.affection(c.Command.ID))
 		}
 	}
-	return 10*c.recoveryRate() + 5*affection
+	heals := 10*c.recoveryRate() + 5*affection
+	if p == &c.Profile && c.suffers(oldFever) {
+		heals /= 2
+	}
+	return heals
 }
 
 func (h *officer) supperMemory(c *shipCompany) (string, string) {

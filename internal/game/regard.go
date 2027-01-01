@@ -15,7 +15,11 @@ func (gs *GameState) relationWith(ship *npc.Npc) people.Person {
 	if p := gs.company.book.Aboard(ship.GetID(), ship.GetName()); p != nil {
 		return *p
 	}
-	return people.Person{Name: ship.GetName(), Flag: ship.GetFlag(), Calling: people.Captain, Ship: ship.GetID()}
+	p := people.Person{Name: ship.GetName(), Flag: ship.GetFlag(), Calling: people.Captain, Ship: ship.GetID()}
+	if gs.company.Profile.hasGift(knownFace) && gs.pirateNamed(ship.GetID()) == nil && (gs.navy == nil || gs.navy.GetID() != ship.GetID()) { // Merchants only.
+		p.Regard = knownRegard
+	}
+	return p
 }
 
 // skipper is the record to change when a captain has something to remember.
@@ -152,7 +156,10 @@ func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 	} else if r.Enemy() {
 		bond = "Enemy"
 	}
-	cause := "We once sailed together."
+	cause := "I’ve heard of you, Captain."
+	if r.Calling == people.Officer {
+		cause = "We once sailed together."
+	}
 	switch last.What {
 	case people.Released:
 		cause = "You let us keep the cargo."

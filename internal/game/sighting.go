@@ -110,7 +110,7 @@ func (gs *GameState) acquaintance(ship *npc.Npc) bool {
 
 // sailTitle climbs the ladder. Each rung replaces the last.
 func (gs *GameState) sailTitle(ship *npc.Npc, named int) string {
-	switch d := tilesApart(gs.player.GetPos(), ship.GetPos()); {
+	switch d := gs.madeOut(tilesApart(gs.player.GetPos(), ship.GetPos())); {
 	case d <= hullRange && gs.acquaintance(ship), d <= flagRange && named >= nameDelay:
 		return ship.GetName()
 	case d <= flagRange:
@@ -212,7 +212,7 @@ var (
 func (gs *GameState) announce(ship *npc.Npc) {
 	w := &gs.sighted
 	var lines []string
-	near := tilesApart(gs.player.GetPos(), ship.GetPos()) <= hullRange
+	near := gs.madeOut(tilesApart(gs.player.GetPos(), ship.GetPos())) <= hullRange
 	switch {
 	case gs.acquaintance(ship) && !near:
 		return // Wait until the lookout can put a name to it.

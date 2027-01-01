@@ -100,6 +100,15 @@ play-renown:
 	@echo "Press Enter to raise the strongbox, then Space to sail. Press Enter until the navigator has finished. V then C opens your career, and D lists your deeds."
 	go run . -trial docs/plan/evidence/ca-6-renown.sav
 
+.PHONY: play-forty play-last-year
+play-forty:
+	@echo "Press Space and wait two days for your 40th birthday. Then Enter to dock, and S for the shipyard. K, C, Y shows your years."
+	go run . -trial docs/plan/evidence/ca-8-forty.sav
+
+play-last-year:
+	@echo "Press V, C to read how long you have. Then Space, wait two days, and Enter to dock."
+	go run . -trial docs/plan/evidence/ca-8-last-year.sav
+
 .PHONY: play-ashore
 play-ashore:
 	@echo "Press V, C, then Y to think about coming ashore. Name a last voyage, or stop and read your ending."

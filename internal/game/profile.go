@@ -17,10 +17,14 @@ func (c *shipCompany) paydayMorale() int {
 }
 
 func (c *shipCompany) hardship() int {
+	loss := 20
 	if c.holder(quartermaster) != nil {
-		return 16
+		loss = 16
 	}
-	return 20
+	if c.Profile.hasGift(steadyVoice) {
+		loss = (2*loss + 1) / 3 // A third less, to the nearest point.
+	}
+	return loss
 }
 
 func (gs *GameState) restoreProfiles() bool {

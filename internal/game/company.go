@@ -30,6 +30,7 @@ type officer struct {
 	CaredBy                    [len(portraitStyles)]bool // Indexed by command ID, including the original captain at zero.
 	Home                       int                       // Stable ID. Zero is the starting officer, then towns, then deck promotions.
 	Mentor                     string
+	Lent                       int `json:",omitempty"` // Lessons towards the extra one a captain who teaches gives.
 }
 
 const maxOfficerShare = 7
@@ -199,7 +200,7 @@ func (c *shipCompany) valid() bool {
 		if o.Sponsored && (o.Home <= 0 || o.Home > c.ports || o.XP < 1) {
 			return false
 		}
-		if o.Home < 0 || o.Home > c.lastHero() || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share > maxOfficerShare || o.CloseBonus <= 0 || o.CloseBonus > 100 {
+		if o.Home < 0 || o.Home > c.lastHero() || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Lent < 0 || o.Lent >= lessonsExtra || o.Share <= 0 || o.Share > maxOfficerShare || o.CloseBonus <= 0 || o.CloseBonus > 100 {
 			return false
 		}
 		if o.CaredBy[o.Home+1] {

@@ -27,7 +27,7 @@ All **[code]** unless marked.
 | Clock | `internal/economy/calendar.go` `DateAt`, `clock.go` `Clock` | 240 ticks per month, shown as `March 1690`. Log entries and deadlines add the day. A test rejects clock times in any game text. | **Done** (CA-1) |
 | World step | `main.go` `processTick`, `months.go` `passMonths` | Reading a screen is free. Time ashore runs ordinary world ticks without feeding or paying the absent crew. | [Year checked](evidence/year-ashore.md) |
 | Strongbox | `strongbox.go`, `home_port.go` | Friendly home-waters ports bank spare gold above 40g or a larger wage reserve. Any open port in home waters can return it. | [Playable](evidence/strongbox.md) (CA-4) |
-| Age | `birthday.go` `age`, `birthdayTick`, `character.go` `generatedCharacter` | Captains start at 20 and officers at 18 to 45. Everyone turns a year older each 1 March. The captain’s birthday is one line in the log. | **Done** (CA-1). Decade scenes follow in CA-8. |
+| Age | `birthday.go` `age`, `birthdayTick`, `character.go` `generatedCharacter` | Captains start at 20 and officers at 18 to 45. Everyone turns a year older each 1 March. The captain’s birthday is one line in the log. | **Done** (CA-1). Each decade birthday is a scene, with a gift and then a mark. The sea ends at 65 after a year’s warning. Decades in [CA-8](evidence/ca-8-growing-old.md). |
 | Faces | `portrait.go` `captainPortrait`, `castPortraits` | Eight sheets show 40 captains at five ages, switching at 28, 36, 44 and 52. Officers have one portrait each and keep it. A mate who takes command keeps that single portrait. `cast.go` deals a contrasting cast and a past for each face. [The cast](../CAST.md) describes the people. | **Done** (CA-1) |
 | Goals | `renown.go`, `career.go` `goalFor` | Renown, four titles and a list of deeds. The five old tasks are the founding captain's first deed | Done in CA-6 |
 | Loss | `loss.go`, `rescue_berth.go`, `wreckage.go`, `debt.go` | A living captain can take a worn sloop or buy a replacement after time ashore. The latest wreck can be salvaged. | [Playable](evidence/rescue.md) (CA-4) |
@@ -107,6 +107,10 @@ Rules for fairness:
 | Old fever | Your wounds take twice as long to heal | A surgeon |
 
 A captain without the right officer still sails. They just can't do that one thing. Do not add hidden attribute decay.
+
+**What CA-8 changed from these tables.** In the built game the Navigator covers dim eyes and the Quartermaster covers an old fever, because nobody else aboard holds those jobs. *Stiff hands* is left out: a captain has no gunnery skill until CR-6, so the mark would change nothing. CR-6 can add it. *Teacher* also speeds up the hands by 25%, because an officer's experience stops counting at 3 and the gift would soon be worthless. The page for each choice says what it does today and who aboard makes up for it. At sixty the scene has a second page where friends ask you to stop: come ashore at the port beside you, or have the nearest open one marked on your chart.
+
+The limit needs a whole year's warning, so a career saved past 64, or a mate who takes over at that age, gets a year from the day they're told.
 
 The last limit is the 65th birthday. From 64 the career page says so. At 65 the captain comes ashore at the next port, with a full ending. Few careers should get there.
 
@@ -249,7 +253,7 @@ The retirement page shows the ending's title, what you'd leave unfinished, and t
 | Your house | Banked gold: under 100, 100–499, 500–1,499, 1,500+ |
 | Last line | Your last voyage, your offer, or your greatest loss |
 
-**Built in CA-7.** The question comes first. It shows the title you'd be remembered by and what you'd leave unfinished, and turning back is the default. You can name one last voyage at a time: an officer's unfinished story, your own lost ship, a pirate you have sighted, or a nation's patent. It pays 40 renown once in a career. If its target is lost, the game says so and you can name another. The house is graded on purse and bank together, less wages and debts, so a captain who never banked isn't called poor. Offers wait for CA-8, endings by death for CA-9, and the chronicle for CA-10.
+**Built in CA-7.** The question comes first. It shows the title you'd be remembered by and what you'd leave unfinished, and turning back is the default. You can name one last voyage at a time: an officer's unfinished story, your own lost ship, a pirate you have sighted, or a nation's patent. It pays 40 renown once in a career. If its target is lost, the game says so and you can name another. The house is graded on purse and bank together, less wages and debts, so a captain who never banked isn't called poor. **Offers, built in CA-8,** come when you dock, from a nation at +60 standing, a captain at +40 regard or a rival at −20. Each is for that port alone. Coming ashore there while it stands takes it, and the offer replaces the friend or enemy in the ending, so a finished last voyage still gets the last line. Endings by death wait for CA-9, and the chronicle for CA-10.
 
 First build: 4 openings × 2 reputations, 5 track lines, 4 house lines, 6 people lines. About 25 short pieces. Every line must point to something that happened.
 

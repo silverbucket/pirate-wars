@@ -40,7 +40,7 @@ func (gs *GameState) retirementReason() string {
 		return "Sail to an open port to retire."
 	case gs.portClosed(port):
 		return "This port is closed. Find another harbour."
-	case gs.chaser() != nil:
+	case gs.chaser() != nil && !(gs.dockTown != nil && gs.mustStop()): // At the last port, the patrol stays outside.
 		return "Lose the patrol before retiring."
 	}
 	return ""
@@ -185,6 +185,14 @@ func (gs *GameState) careerScreen() overlayScreen {
 		detail := reason
 		if reason == "" {
 			detail = "You could come ashore for good at " + gs.adjacentDockTown().GetName() + ". See how you’d be remembered before you decide."
+		}
+		if o := gs.standingOffer(); gs.lastDay() != 0 {
+			detail = gs.lastYearLine()
+			if o.Kind != noOffer {
+				rows = append(rows, overlayRow{text: gs.offerLine(o)})
+			}
+		} else if o.Kind != noOffer {
+			detail = gs.offerLine(o)
 		}
 		rows = append(rows, overlayRow{text: detail})
 		actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeVoyage }}, overlayAction{label: "Come ashore (Y)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: gs.considerAshore})

@@ -411,7 +411,7 @@ func (gs *GameState) dockShipwrightScreen() overlayScreen {
 	if row, ok := gs.specialRow(); ok {
 		rows = append(rows, row)
 	}
-	rows = append(rows, gs.capstanRow())
+	rows = append(rows, gs.capstanRow(), gs.seasonRow())
 	offer := "Guard mail (V)"
 	if gs.flagship.Hull == ship.Sloop {
 		offer = "Buy a brig (V)"
@@ -569,6 +569,7 @@ func (gs *GameState) tryOpenDock() bool {
 		return false
 	}
 	gs.openDock(t)
+	gs.hearAshore()
 	return true
 }
 

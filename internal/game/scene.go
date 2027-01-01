@@ -31,6 +31,7 @@ type scene struct {
 	TakeHull bool           `json:",omitempty"`
 	Order    npc.CargoOrder `json:",omitzero"`
 	Page     int
+	Decade   int            `json:",omitempty"` // Which birthday, counted from 30.
 	Answers  []string       // The id of each choice made so far, in order.
 	Picks    map[string]int // Which wording each slot uses.
 	Battle   battleReport   // Facts for the battle scenes.
@@ -120,6 +121,12 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{1, (*GameState).ashorePage, neverSaved}, true
 	case endingScene:
 		return sceneScript{1, (*GameState).endingPage, neverSaved}, true
+	case decadeScene:
+		return sceneScript{decadePages(gs.scene.Decade), (*GameState).decadePage, (*GameState).validDecade}, true
+	case offerScene:
+		return sceneScript{1, (*GameState).offerPage, neverSaved}, true
+	case seasonScene:
+		return sceneScript{1, (*GameState).seasonPage, neverSaved}, true
 	case wreckAsk:
 		return sceneScript{1, (*GameState).wreckAskPage, (*GameState).validWreckScene}, true
 	case askBeach:
@@ -268,7 +275,7 @@ func (gs *GameState) sceneKey(name string) bool {
 		}
 		return true
 	}
-	if gs.scene.Kind == ashoreScene && name == "Escape" {
+	if gs.scene.Kind == ashoreScene && name == "Escape" && !gs.mustStop() {
 		gs.leaveScene()
 		return true
 	}

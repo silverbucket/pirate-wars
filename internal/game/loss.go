@@ -98,15 +98,9 @@ func (gs *GameState) acceptRescue(buy bool) {
 	}
 	gs.clearCourse()
 	// Nobody can choose treatment during a skip. The rescuers tend open wounds.
-	tend := func(p *character) {
-		if p.TreatBy != 0 {
-			p.TreatBy, p.Mortal = 0, false
-			p.Health = min(p.maxHealth(), p.Health+boardingInjury)
-		}
-	}
-	tend(&gs.company.Profile)
+	gs.company.Profile.tend()
 	for i := range gs.company.Officers {
-		tend(&gs.company.Officers[i].Profile)
+		gs.company.Officers[i].Profile.tend()
 	}
 	gs.passMonths(l.months, l.cause)
 }
