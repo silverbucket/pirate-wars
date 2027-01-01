@@ -55,6 +55,7 @@ func (gs *GameState) calendarAndMarkets() {
 			ports[i].SettleMonth(gs.economyCfg, gs.campaignOrder(&ports[i]))
 		}
 		gs.treatyTick()
+		gs.forgiveCharges()
 		gs.postLine()
 		gs.imports = nil
 	}

@@ -136,6 +136,9 @@ func (gs *GameState) findPassage(start, goal common.Coordinates, radius int, tar
 		if gs.cutter != nil {
 			reserve(gs.cutter.GetPos())
 		}
+		if gs.hunter != nil {
+			reserve(gs.hunter.GetPos())
+		}
 		if gs.navy != nil {
 			reserve(gs.navy.GetPos())
 		}

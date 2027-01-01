@@ -375,9 +375,13 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 			}
 		}
 	} else if gs.chaser() != nil && ViewType == world.ViewTypeMainMap {
-		title, detail, icon = gs.cutter.name(), tileBearing(gs.player.GetPos(), gs.cutter.GetPos()), spyglassIcon
+		title, detail, icon = gs.chaser().name(), tileBearing(gs.player.GetPos(), gs.chaser().GetPos()), spyglassIcon
 		beam := func(offset int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, offset)) }
-		note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %s", beam(2), beam(-2), escapeRange, economy.CountDays(economy.Days(chaseLimit-gs.cutter.ticks)))
+		if c := gs.chaser(); c == gs.cutter {
+			note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %s", beam(2), beam(-2), escapeRange, economy.CountDays(economy.Days(chaseLimit-c.ticks)))
+		} else {
+			note = gs.hunterAdvice(beam(3), beam(-3))
+		}
 	} else if gs.pursuit.Waiting > 0 {
 		title, detail, icon = "Colours struck", "Waiting "+economy.CountDays(economy.Days(gs.pursuit.Waiting)), flagIcon
 		note = "Come alongside and hail to claim the prize."

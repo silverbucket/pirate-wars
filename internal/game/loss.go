@@ -13,6 +13,7 @@ import (
 type lossPlan struct {
 	cause                         string
 	months, cost                  int
+	flag                          string // Whose court tried you.
 	court, wreck, pending, bought bool
 }
 
@@ -23,7 +24,7 @@ func (gs *GameState) battleLoss(r battleReport) lossPlan {
 	case r.Pirate:
 		return lossPlan{cause: "Marooned by " + r.Captain, months: 6}
 	case r.Law, gs.standing(r.Flag).Score <= hostileScore:
-		return lossPlan{cause: "Taken by the " + r.Flag + " court", months: 12, court: true}
+		return lossPlan{cause: "Taken by the " + r.Flag + " court", months: 12, court: true, flag: r.Flag}
 	case gs.banked < 25:
 		return lossPlan{cause: "Held by " + r.Captain + " · No ransom", months: 6}
 	default:
@@ -90,6 +91,10 @@ func (gs *GameState) acceptRescue(buy bool) {
 	gs.job, gs.post.Peak, gs.markedLead = courierJob{}, 0, tavern.Rumor{}
 	gs.trip, gs.rest = expedition{}, rest{}
 	gs.dropCutter()
+	gs.leaveHunter()
+	if l.court {
+		gs.serveSentence(l.flag)
+	}
 	gs.clearCourse()
 	// Nobody can choose treatment during a skip. The rescuers tend open wounds.
 	tend := func(p *character) {

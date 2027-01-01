@@ -1,0 +1,678 @@
+package game
+
+import (
+	"math"
+	"math/rand/v2"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/npc"
+	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/ship"
+	"pirate-wars/internal/town"
+	"pirate-wars/internal/world"
+
+	"go.uber.org/zap"
+)
+
+func voyageAtSea(t testing.TB, seed uint64) *GameState {
+	t.Helper()
+	old := ViewType
+	t.Cleanup(func() { ViewType = old })
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), seed)
+	gs.paused = false
+	return gs
+}
+
+// clearOfLand finds open sea with room for a chase, away from other ships.
+func clearOfLand(gs *GameState, rng *rand.Rand, room int) common.Coordinates {
+	side := gs.world.Sea().Side
+search:
+	for {
+		at := common.Coordinates{X: rng.IntN(side), Y: rng.IntN(side)}
+		for x := -room; x <= room; x += 2 {
+			for y := -room; y <= room; y += 2 {
+				if !gs.world.InOcean(common.Coordinates{X: at.X + x, Y: at.Y + y}) {
+					continue search
+				}
+			}
+		}
+		return at
+	}
+}
+
+// outlaw has a nation shut its ports and know this much against you.
+func outlaw(gs *GameState, flag string, points int) {
+	gs.changeStanding(flag, -60-gs.standing(flag).Score)
+	gs.addInfamy(flag, points)
+	for _, p := range gs.towns.GetTowns() {
+		if p.GetFlag() == flag {
+			gs.knownCharge(p.GetID(), flag, points)
+		}
+	}
+}
+
+func portOf(gs *GameState, flag string) *town.Town {
+	ports := gs.towns.GetTowns()
+	for i := range ports {
+		if ports[i].GetFlag() == flag {
+			return &ports[i]
+		}
+	}
+	return nil
+}
+
+func hunterAt(gs *GameState, at common.Coordinates, hull ship.HullID) *navyHunter {
+	gs.hunt.Sent++
+	gs.hunter = newHunter(at, common.Flags[2], "Resolute", hunterOrders{Hull: hull, Post: portOf(gs, "English").GetID(), Mode: hunterSail, Goal: gs.player.GetPos()})
+	return gs.hunter
+}
+
+// steerFor turns the real helm toward a heading.
+func steerFor(gs *GameState, f common.Facing) {
+	off := math.Remainder(float64(f)*math.Pi/4-gs.bearing(), 2*math.Pi)
+	if off > .1 {
+		gs.handleKeyPress("D")
+	} else if off < -.1 {
+		gs.handleKeyPress("A")
+	}
+}
+
+func bestHeading(gs *GameState, score func(common.Facing) float64) common.Facing {
+	best, pick := math.Inf(-1), gs.player.GetFacing()
+	for f := common.FacingN; f <= common.FacingNW; f++ {
+		at, clear := gs.player.GetPos(), true
+		for range 5 {
+			at = common.AddDirection(at, common.FacingToDelta(f))
+			clear = clear && gs.world.InOcean(at)
+		}
+		if s := score(f); clear && s > best {
+			best, pick = s, f
+		}
+	}
+	return pick
+}
+
+func awayFrom(gs *GameState, f common.Facing) float64 {
+	d, h, at := common.FacingToDelta(f), gs.hunter.GetPos(), gs.player.GetPos()
+	return (float64(d.X*(at.X-h.X)) + float64(d.Y*(at.Y-h.Y))) / math.Hypot(float64(d.X), float64(d.Y)) / max(1, cutterRange(at, h))
+}
+
+// The stop rule for the 70 tier. A sloop has to be able to lose the first hunter by sailing well, and only by
+// sailing well. Both start in open water with nowhere to hide.
+func TestSloopCanLoseTheBrig(t *testing.T) {
+	hold := func(gs *GameState) common.Facing { return gs.player.GetFacing() }
+	run := func(gs *GameState) common.Facing {
+		return bestHeading(gs, func(f common.Facing) float64 { return awayFrom(gs, f) })
+	}
+	// With her to windward, a captain reaches across her bow before beating up.
+	judge := func(gs *GameState) common.Facing {
+		return bestHeading(gs, func(f common.Facing) float64 {
+			you, her := gs.player.GetPos(), gs.hunter.GetPos()
+			yx, yy, hx, hy := float64(you.X), float64(you.Y), float64(her.X), float64(her.Y)
+			d, v := common.FacingToDelta(f), gs.sailingCfg.EffectiveSpeed(f, sailing.SailFull, gs.wind)
+			cfg := gs.hunterSailing()
+			near := math.Inf(1)
+			for range 50 {
+				yx, yy = yx+float64(d.X)*v, yy+float64(d.Y)*v
+				best, bx, by := math.Inf(1), hx, hy
+				for g := common.FacingN; g <= common.FacingNW; g++ {
+					e, w := common.FacingToDelta(g), cfg.EffectiveSpeed(g, sailing.SailFull, gs.wind)
+					if r := math.Hypot(hx+float64(e.X)*w-yx, hy+float64(e.Y)*w-yy); r < best {
+						best, bx, by = r, hx+float64(e.X)*w, hy+float64(e.Y)*w
+					}
+				}
+				hx, hy, near = bx, by, min(near, best)
+			}
+			return 10*near + math.Hypot(hx-yx, hy-yy)
+		})
+	}
+	const n = 60
+	escaped := map[string]int{}
+	start := voyageAtSea(t, 42)
+	start.setPirates()
+	start.pirates, start.pirate = nil, nil
+	saved := start.snapshot()
+	for name, helm := range map[string]func(*GameState) common.Facing{"hold": hold, "run": run, "judge": judge} {
+		rng := rand.New(rand.NewPCG(7, 7))
+		for range n {
+			ViewType = world.ViewTypeMainMap
+			gs, err := saved.restore(start.logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gs.paused = false
+			gs.player.SetPos(clearOfLand(gs, rng, 36))
+			gs.player.SetHeading(common.Facing(rng.IntN(8)))
+			gs.helm = manualHelm{}
+			gs.player.SetSail(sailing.SailFull)
+			gs.wind = sailing.NewFixedWind(gs.sailingCfg, common.Facing(rng.IntN(8)), 1+rng.IntN(3))
+			d := common.Directions[rng.IntN(8)]
+			at := gs.player.GetPos()
+			h := hunterAt(gs, common.Coordinates{X: at.X + 11*d.X, Y: at.Y + 11*d.Y}, ship.Brig)
+			for range 600 {
+				if gs.paused {
+					gs.handleKeyPress("Space")
+				}
+				if gs.chaser() != nil {
+					steerFor(gs, helm(gs))
+				}
+				gs.processTick()
+				if gs.scene.Kind == hunterScene || h.Mode == hunterHome {
+					break
+				}
+			}
+			switch {
+			case h.Mode == hunterHome:
+				escaped[name]++
+			case gs.scene.Kind != hunterScene:
+				t.Fatalf("%s: unresolved after %d ticks, %+v", name, h.Out, h.hunterOrders)
+			}
+		}
+	}
+	t.Logf("of %d, escaped: %v", n, escaped)
+	if escaped["judge"] < n*13/20 || max(escaped["run"], escaped["hold"]) > n/2 {
+		t.Errorf("sailing well should decide it, got %v", escaped)
+	}
+}
+
+// wantedAtSea is a captain the English have shut out, at a place a French
+// merchant's crew reported to their nearest port.
+func wantedAtSea(t *testing.T, points int) (*GameState, *town.Town) {
+	gs := voyageAtSea(t, 42)
+	gs.setPirates()
+	gs.pirates, gs.pirate = nil, nil
+	outlaw(gs, "English", points)
+	gs.player.SetPos(clearOfLand(gs, rand.New(rand.NewPCG(3, 3)), 20))
+	gs.player.SetSail(sailing.SailFurled)
+	return gs, portOf(gs, "English")
+}
+
+func toldOf(gs *GameState, p *town.Town, ago int) {
+	s := gs.sightingOfYou()
+	s.Tick -= ago
+	s.Heard = gs.postBit(p.GetID())
+	gs.addSighting(s)
+}
+
+func TestWhoSendsAHunter(t *testing.T) {
+	var flag string // Any nation with a deep quay.
+	for _, c := range []struct {
+		name   string
+		points int
+		change func(*GameState, *town.Town)
+		hull   ship.HullID
+		sent   bool
+	}{
+		{"19 infamy", 19, nil, 0, false},
+		{"20 infamy sends no customs chase", 20, nil, 0, false},
+		{"39 infamy", 39, nil, 0, false},
+		{"40 infamy", 40, nil, ship.Brig, true},
+		{"69 infamy", 69, nil, ship.Brig, true},
+		{"70 infamy", 70, nil, ship.Frigate, true},
+		{"70 infamy, no deep quay", 70, func(_ *GameState, p *town.Town) { p.Harbour.DeepQuay = 0 }, ship.Brig, true},
+		{"ports still open", 70, func(gs *GameState, _ *town.Town) { gs.changeStanding(flag, 20) }, 0, false},
+		{"this port hasn't heard", 70, func(gs *GameState, p *town.Town) { gs.offices.Charges[p.GetID()] = [5]int{} }, 0, false},
+		{"stale lead", 70, func(gs *GameState, p *town.Town) {
+			gs.hunt.Sightings[0].Tick -= leadLifetime
+		}, 0, false},
+		{"no lead", 70, func(gs *GameState, _ *town.Town) { gs.hunt.Sightings = nil }, 0, false},
+		{"carrying an apology", 70, func(gs *GameState, _ *town.Town) { gs.petition.Flag = flag }, 0, false},
+		{"one was sent this month", 70, func(gs *GameState, _ *town.Town) { gs.hunt.Next = gs.clock.CurrentTick() + 1 }, 0, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			gs, _ := wantedAtSea(t, 0)
+			gs.settleAmnesty("English")
+			var p *town.Town
+			for i, ports := 0, gs.towns.GetTowns(); p == nil; i++ {
+				if rivalFlag(ports[i].GetFlag()) != "" && hasDeepQuay(&ports[i]) {
+					p = &ports[i]
+				}
+			}
+			flag = p.GetFlag()
+			outlaw(gs, flag, c.points)
+			toldOf(gs, p, 0)
+			if c.change != nil {
+				c.change(gs, p)
+			}
+			gs.sendHunter(true)
+			if (gs.hunter != nil) != c.sent {
+				t.Fatalf("sent %v, want %v", gs.hunter != nil, c.sent)
+			}
+			if !c.sent {
+				return
+			}
+			h := gs.hunter
+			if h.Hull != c.hull || h.Post != p.GetID() || !p.Alongside(h.GetPos()) || tilesApart(h.Goal, gs.player.GetPos()) > 1 {
+				t.Fatalf("wrong orders %+v", h.hunterOrders)
+			}
+			if gs.chaser() != nil {
+				t.Fatal("she can't see you from there")
+			}
+			gs.hunt.Next = 0
+			gs.sendHunter(true)
+			if gs.hunter != h || gs.hunt.Sent != 1 {
+				t.Fatal("two hunters at sea")
+			}
+			reloadScene(t, gs)
+		})
+	}
+}
+
+// The free ports are nobody's navy.
+func TestPiratesSendNoHunter(t *testing.T) {
+	gs, _ := wantedAtSea(t, 0)
+	outlaw(gs, "Pirate", 100)
+	toldOf(gs, portOf(gs, "Pirate"), 0)
+	gs.sendHunter(true)
+	if gs.hunter != nil || gs.wanted() {
+		t.Fatal("the league sent a hunter")
+	}
+}
+
+func sameVoyage(t *testing.T, a, b *GameState) {
+	t.Helper()
+	if x, y := a.snapshot(), b.snapshot(); !reflect.DeepEqual(x, y) {
+		t.Fatalf("changed on reload\n%+v\n%+v", x.Hunt, y.Hunt)
+	}
+}
+
+// She sails to where you were reported. Be somewhere else and she finds
+// empty water, then goes home.
+func TestHunterFollowsAnOldReport(t *testing.T) {
+	gs, p := wantedAtSea(t, 40)
+	rng := rand.New(rand.NewPCG(5, 5))
+	old := gs.player.GetPos()
+	for tilesApart(old, gs.player.GetPos()) < 60 {
+		gs.player.SetPos(clearOfLand(gs, rng, 12))
+	}
+	s := gs.sightingOfYou()
+	s.At, s.Heard = old, gs.postBit(p.GetID())
+	gs.addSighting(s)
+	gs.stores.Food = 99
+	gs.sendHunter(true)
+	if gs.hunter == nil || tilesApart(gs.hunter.Goal, old) > 1 {
+		t.Fatal("she should make for the report")
+	}
+	near, searched := 999, 0
+	for i := 0; gs.hunter != nil && i < 3*hunterCruise; i++ {
+		// Crews near her would report her. One near you would give her a fresh lead.
+		gs.stores.Food = 99
+		if gs.paused {
+			gs.handleKeyPress("Space")
+		}
+		gs.processTick()
+		if h := gs.hunter; h != nil {
+			near = min(near, tilesApart(h.GetPos(), old))
+			if h.Mode == hunterSeek {
+				searched++
+				if tilesApart(h.GetPos(), h.Goal) > hunterReach+2 {
+					t.Fatalf("searched %d tiles from the report", tilesApart(h.GetPos(), h.Goal))
+				}
+			}
+			if h.Goal != old && tilesApart(h.Goal, old) > 1 {
+				t.Fatal("she knew where you'd gone")
+			}
+			if i%97 == 0 {
+				sameVoyage(t, gs, reloadScene(t, gs))
+			}
+		}
+		if gs.inScene() {
+			t.Fatal("caught from across the map")
+		}
+	}
+	if gs.hunter != nil || near > 1 || searched < hunterSearch-5 {
+		t.Fatalf("hunter %v, came within %d and searched %d", gs.hunter, near, searched)
+	}
+	if now := gs.clock.CurrentTick(); gs.hunt.Next <= now {
+		t.Fatal("another can leave at once")
+	}
+}
+
+// Breaking sight sends her along your last heading, not after you.
+func TestLosingTheHunter(t *testing.T) {
+	gs, _ := wantedAtSea(t, 40)
+	at := gs.player.GetPos()
+	h := hunterAt(gs, common.Coordinates{X: at.X - 8, Y: at.Y}, ship.Brig)
+	gs.player.SetHeading(common.FacingE)
+	gs.processTick()
+	if gs.chaser() == nil || !gs.paused || !strings.Contains(gs.activeNotice(), "The Resolute, an English navy brig, is hunting you") {
+		t.Fatalf("no warning: %q", gs.activeNotice())
+	}
+	if gs.slowReason() != "Resolute in pursuit · Normal speed only" || gs.hunterRange() > hullRange {
+		t.Fatal(gs.slowReason())
+	}
+	gs = reloadScene(t, gs)
+	h = gs.hunter
+	gs.handleKeyPress("Space")
+	gs.processTick()
+	seen := h.Seen
+	gs.player.SetPos(common.Coordinates{X: at.X, Y: at.Y + 16}) // Gone behind something.
+	for range hunterBlind {
+		if h.Mode != hunterChase || h.Seen != seen {
+			t.Fatalf("mode %s, looking at %v", h.Mode, h.Seen)
+		}
+		gs.processTick()
+	}
+	want := common.Coordinates{X: seen.X + 2, Y: seen.Y}
+	if h.Mode != hunterSail || h.Goal != want || gs.chaser() != nil {
+		t.Fatalf("%s to %v, want %v", h.Mode, h.Goal, want)
+	}
+	if !strings.Contains(gs.activeNotice(), "has lost sight of you") {
+		t.Fatalf("said %q", gs.activeNotice())
+	}
+	sameVoyage(t, gs, reloadScene(t, gs))
+	h.Mode, h.Chased = hunterChase, hunterPatience-1
+	gs.player.SetPos(common.Coordinates{X: h.GetPos().X + 9, Y: h.GetPos().Y})
+	gs.processTick()
+	if h.Mode != hunterHome || gs.chaser() != nil || !strings.Contains(gs.activeNotice(), "has given up the chase") {
+		t.Fatalf("%s, said %q", h.Mode, gs.activeNotice())
+	}
+	gs.processTick()
+	if h.Mode != hunterHome {
+		t.Fatal("she came back for more")
+	}
+}
+
+func heldByHunter(t *testing.T, hull ship.HullID) *GameState {
+	t.Helper()
+	gs, _ := wantedAtSea(t, 75)
+	at := gs.player.GetPos()
+	hunterAt(gs, common.Coordinates{X: at.X + 2, Y: at.Y}, hull)
+	gs.processTick()
+	gs.handleKeyPress("Space")
+	for range 40 {
+		if gs.inScene() {
+			break
+		}
+		gs.processTick()
+	}
+	if gs.scene.Kind != hunterScene || ViewType != world.ViewTypeScene {
+		t.Fatalf("not caught, %+v", gs.hunter.hunterOrders)
+	}
+	readScene(gs)
+	return gs
+}
+
+// One pursuit, one sentence. The report that convicted you can still reach
+// another port, and nobody charges you for it twice.
+func TestSurrenderToHunterClosesTheCase(t *testing.T) {
+	for _, savings := range []int{0, 200} {
+		gs := heldByHunter(t, ship.Brig)
+		gs.banked = savings
+		gs.addInfamy("French", 20)
+		gs.progress.LastDeed++
+		ports := gs.towns.GetTowns()
+		first := portOf(gs, "English")
+		gs.mail = shipMail{Filed: 1, Reports: []demandReport{{ID: 1, Actor: gs.player.GetID(), Victim: gs.npcs.GetList()[0].GetID(), Flag: "English", Force: true, Decided: true, At: gs.player.GetPos(),
+			Carriers: map[string]string{}, Received: gs.postBit(first.GetID()), Receipts: []mailReceipt{{Port: first.GetID(), Witness: "A", Courier: "A"}}}}}
+		gs = reloadScene(t, gs)
+		page := pageText(gs.currentScenePage())
+		for _, want := range []string{"The Resolute has caught you", "The court takes your ship and everything aboard her", "you serve a year"} {
+			if savings > 0 && strings.HasPrefix(want, "you serve") {
+				want = "pay 50g from your savings and serve three months"
+			}
+			if !strings.Contains(page, want) {
+				t.Fatalf("missing %q in\n%s", want, page)
+			}
+		}
+		readScene(gs)
+		touch(t, gs, "Surrender the ship")
+		gs = reloadScene(t, gs)
+		if gs.scene.Kind != defeatScene || gs.chaser() != nil || gs.flagship.H == 0 {
+			t.Fatalf("no court: %q", gs.scene.Kind)
+		}
+		readScene(gs)
+		touch(t, gs, "Keep this captain")
+		if !gs.loss.court || gs.loss.flag != "English" || gs.loss.months != 12 {
+			t.Fatalf("sentence %+v", gs.loss)
+		}
+		if savings > 0 {
+			press(gs, "F")
+			if gs.loss.cost != 50 || gs.loss.months != 3 {
+				t.Fatalf("fine %+v", gs.loss)
+			}
+		}
+		months, before := gs.loss.months, gs.banked
+		press(gs, "Enter")
+		if paid := before - gs.banked; paid != 0 && savings == 0 || savings > 0 && paid != 50 {
+			t.Fatalf("paid %dg", paid)
+		}
+		if gs.hunter != nil || gs.standing("English").Infamy != 0 || gs.standing("French").Infamy != 20 || gs.notoriety != 20 || gs.standing("English").Score > hostileScore {
+			t.Fatalf("hunter %v, relations %+v", gs.hunter, gs.relations)
+		}
+		var other *town.Town
+		for i := range ports {
+			if ports[i].GetFlag() == "English" && ports[i].GetID() != first.GetID() {
+				other = &ports[i]
+			}
+		}
+		gs.fileCharge(&gs.mail.Reports[0], other.GetID())
+		if gs.offices.Charges[other.GetID()][factionIndex("English")] != 0 {
+			t.Fatal("charged twice")
+		}
+		finishPassage(t, gs, months)
+		if gs.hunter != nil {
+			t.Fatal("hunted after serving the sentence")
+		}
+		reloadScene(t, gs)
+	}
+}
+
+func TestFightingAHunter(t *testing.T) {
+	for _, hull := range []ship.HullID{ship.Brig, ship.Frigate} {
+		start := func(t *testing.T) *GameState {
+			gs := heldByHunter(t, hull)
+			touch(t, gs, "Fight")
+			if !gs.fighting() || gs.standing("English").Infamy != 95 {
+				t.Fatal("no fight")
+			}
+			foe := gs.battleSetup(gs.quarry()).Ships[rules.B]
+			if foe.Hull != battleHulls[hull] || foe.Hands != gs.hunter.hands() || gs.duel.foe.ship != "English "+strings.ToLower(hull.Specs().Name) {
+				t.Fatalf("wrong opponent %+v", foe)
+			}
+			again := reloadScene(t, gs)
+			if !again.fighting() || again.duel == nil {
+				t.Fatal("the fight was lost on reload")
+			}
+			return again
+		}
+		t.Run(hull.Specs().Name+" draw", func(t *testing.T) {
+			gs := start(t)
+			post := gs.hunter.Post
+			charged := gs.offices.Charges[post][2]
+			endBattle(gs, nil)
+			if gs.fighting() || gs.chaser() != nil || gs.hunter == nil || gs.hunter.Mode != hunterHome || gs.offices.Charges[post][2] != charged+resistInfamy {
+				t.Fatal("she should sail home and report it")
+			}
+			reloadScene(t, gs)
+		})
+		for _, outcome := range []rules.Outcome{rules.Captured, rules.Sunk} {
+			t.Run(hull.Specs().Name+" "+string(outcome), func(t *testing.T) {
+				gs := start(t)
+				id := gs.quarry().GetID()
+				endBattle(gs, func(_, them *rules.After) { them.H, them.Outcome = 60, outcome })
+				prize := gs.prizeByID(id)
+				if gs.hunter != nil || gs.npcs.GetByID(id) != nil || (prize != nil) != (outcome == rules.Captured) || prize != nil && prize.Vessel.Hull != hull {
+					t.Fatalf("hunter %v, prize %+v", gs.hunter, prize)
+				}
+				reloadScene(t, gs)
+			})
+		}
+		t.Run(hull.Specs().Name+" lost", func(t *testing.T) {
+			gs := start(t)
+			endBattle(gs, func(you, _ *rules.After) { you.Outcome = rules.Struck })
+			gs = reloadScene(t, gs)
+			readScene(gs)
+			touch(t, gs, "Keep this captain")
+			press(gs, "Enter")
+			finishPassage(t, gs, 12)
+			if gs.hunter != nil || gs.standing("English").Infamy != 0 {
+				t.Fatal("the court should be done with you")
+			}
+			reloadScene(t, gs)
+		})
+	}
+}
+
+func TestPeaceRecallsTheHunter(t *testing.T) {
+	for name, peace := range map[string]func(*GameState){
+		"amnesty": func(gs *GameState) { gs.settleAmnesty("English") },
+		"apology": func(gs *GameState) {
+			gs.player.SetPos(portOf(gs, "English").GetPos())
+			ViewType = world.ViewTypePetition
+			gs.answerPetition("A")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			gs, _ := wantedAtSea(t, 40)
+			at := gs.player.GetPos()
+			hunterAt(gs, common.Coordinates{X: at.X - 8, Y: at.Y}, ship.Brig)
+			gs.processTick()
+			if gs.chaser() == nil {
+				t.Fatal("no chase")
+			}
+			peace(gs)
+			if gs.chaser() != nil || gs.hunter.Mode != hunterHome {
+				t.Fatal("still hunted")
+			}
+			if n := len(slices.DeleteFunc(slices.Clone(gs.history), func(e logEntry) bool { return e.Event != "The Resolute gave up the chase" })); n != 1 {
+				t.Fatalf("logged it %d times", n)
+			}
+		})
+	}
+}
+
+// Ships carry word of a hunter, and ports know only what has reached them.
+func TestHunterNewsTravelsByShip(t *testing.T) {
+	gs, _ := wantedAtSea(t, 40)
+	a, b := gs.towns.GetTowns()[0].GetID(), gs.towns.GetTowns()[1].GetID()
+	first, second := &gs.npcs.GetList()[0], &gs.npcs.GetList()[1]
+	rng := rand.New(rand.NewPCG(9, 9))
+	spot := clearOfLand(gs, rng, 16)
+	h := hunterAt(gs, spot, ship.Brig)
+	var berths []common.Coordinates
+	for i := range gs.npcs.GetList() {
+		berths = append(berths, gs.npcs.GetList()[i].GetPos())
+		gs.npcs.GetList()[i].SetPos(gs.towns.GetTowns()[2].GetPos())
+	}
+	h.SetHeading(common.FacingN)
+	first.SetPos(common.Coordinates{X: spot.X + 3, Y: spot.Y})
+	gs.keepWatch(false)
+	if _, ok := gs.hunterNewsAt(a); ok {
+		t.Fatal("news before the ship docked")
+	}
+	then := gs.clock.CurrentTick()
+	gs.clock = economy.ClockAt(then + 50)
+	first.SetPos(gs.towns.GetTowns()[2].GetPos())
+	h.SetPos(common.Coordinates{X: spot.X, Y: spot.Y - 10})
+	second.SetPos(common.Coordinates{X: spot.X + 3, Y: spot.Y - 10})
+	gs.keepWatch(false)
+	gs.exchangeSightings([]npc.PortCall{{Ship: first.GetID(), Port: a}})
+	old, ok := gs.hunterNewsAt(a)
+	if !ok || old.At != spot || old.Tick != then || old.Heading != common.FacingN || old.Name != "Resolute" || old.Flag != "English" || old.Hull != ship.Brig || old.Hunt != 1 || !slices.Equal(old.Ports, []string{a}) {
+		t.Fatalf("first port heard %+v", old)
+	}
+	if _, ok := gs.hunterNewsAt(b); ok {
+		t.Fatal("second port heard nothing yet")
+	}
+	gs.exchangeSightings([]npc.PortCall{{Ship: second.GetID(), Port: b}})
+	late, _ := gs.hunterNewsAt(b)
+	h.SetPos(common.Coordinates{X: spot.X + 9, Y: spot.Y})
+	if again, _ := gs.hunterNewsAt(b); late.Tick != then+50 || !reflect.DeepEqual(again, late) {
+		t.Fatalf("second port heard %+v then %+v", late, again)
+	}
+	// An older account arriving later doesn't replace a newer one.
+	gs.exchangeSightings([]npc.PortCall{{Ship: first.GetID(), Port: b}})
+	if got, _ := gs.hunterNewsAt(b); got.ID != late.ID {
+		t.Fatalf("older news won: %+v", got)
+	}
+	for i := range gs.npcs.GetList() {
+		gs.npcs.GetList()[i].SetPos(berths[i])
+	}
+	loaded := reloadScene(t, gs)
+	got, _ := loaded.hunterNewsAt(a)
+	want, _ := gs.hunterNewsAt(a)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatal("news changed on reload")
+	}
+	gs.recallHunter()
+	if _, ok := gs.hunterNewsAt(a); ok {
+		t.Fatal("news of a hunt you know is over")
+	}
+}
+
+func TestQuietYearsClearCharges(t *testing.T) {
+	gs, p := wantedAtSea(t, 45)
+	year := economy.MonthsPerYear * economy.TicksPerMonth
+	at := func(tick int) (int, int) {
+		gs.clock = economy.ClockAt(tick)
+		gs.forgiveCharges()
+		return gs.standing("English").Infamy, gs.offices.Charges[p.GetID()][2]
+	}
+	for _, c := range []struct{ tick, left int }{{year - 1, 45}, {year + 1, 35}, {2 * year, 35}, {2*year + 1, 25}} {
+		if a, b := at(c.tick); a != c.left || b != c.left || gs.notoriety != c.left {
+			t.Fatalf("tick %d: %d and %d, want %d", c.tick, a, b, c.left)
+		}
+	}
+	// A career from before hunters has no dates, so it starts counting now.
+	gs.hunt.Quiet = nil
+	if a, _ := at(9 * year); a != 25 {
+		t.Fatal("an old career forgave itself at once")
+	}
+	if a, _ := at(10 * year); a != 15 {
+		t.Fatalf("%d left", a)
+	}
+}
+
+func TestOldSaveHasNoHunter(t *testing.T) {
+	gs := voyageAtSea(t, 42)
+	s := gs.snapshot()
+	if s.Hunt != nil {
+		t.Fatal("an ordinary career records a hunt")
+	}
+	outlaw(gs, "English", 80)
+	s = gs.snapshot()
+	s.Hunt = nil
+	if old, err := s.restore(gs.logger); err != nil || !old.wanted() {
+		t.Fatal(err)
+	}
+	hunterAt(gs, clearOfLand(gs, rand.New(rand.NewPCG(1, 1)), 10), ship.Brig)
+	for name, spoil := range map[string]func(*savedHunter){
+		"mode": func(h *savedHunter) { h.Mode = "" }, "hull": func(h *savedHunter) { h.Hull = ship.Sloop }, "port": func(h *savedHunter) { h.Post = "x" },
+		"place": func(h *savedHunter) { h.Nav.Position = gs.player.GetPos() }, "patience": func(h *savedHunter) { h.Chased = 999 }, "foe": func(h *savedHunter) { h.Foe = "7" },
+	} {
+		s := gs.snapshot()
+		spoil(s.Hunt.Ship)
+		if _, err := s.restore(gs.logger); err == nil {
+			t.Errorf("accepted a bad %s", name)
+		}
+	}
+}
+
+func TestWarrantsFitThePage(t *testing.T) {
+	gs := heldByHunter(t, ship.Frigate)
+	gs.banked = 4000
+	for i, f := range common.Flags {
+		if rivalFlag(f.Name) == "" {
+			continue
+		}
+		for _, name := range hunterNames[i] {
+			gs.hunter.flag, gs.hunter.label = f.Name, name
+			gs.scene.Battle.Flag = f.Name
+			fitsSpeaker(t, gs)
+		}
+	}
+	for _, msg := range []string{"The Belle Justice, a French navy frigate, is hunting you · Sail close to the wind to lose her · Space to resume", "The Perseverancia has lost sight of you · She’ll search along your last heading, so change course"} {
+		if w := gfx.TextWidthFace(msg, gfx.FaceHeading()); w > overlayRegion().Dx() {
+			t.Errorf("%d wide: %s", w, msg)
+		}
+	}
+}

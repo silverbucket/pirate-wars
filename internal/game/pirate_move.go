@@ -35,7 +35,7 @@ func (gs *GameState) movePirate(occupied sailing.Occupancy) {
 			dest = gs.towns.GetByID(p.Home)
 		}
 		if dest.Alongside(from) {
-			if len(gs.mail.Reports) > 0 {
+			if len(gs.mail.Reports) > 0 || len(gs.hunt.Sightings) > 0 {
 				gs.npcs.PirateCall(n.GetID(), dest.GetID())
 			}
 			if p.Mode == "return" {
@@ -124,22 +124,30 @@ func (gs *GameState) portStep(id string, from common.Coordinates, port *town.Tow
 			gs.pirateRoutes = make(map[string]*pirateRoute)
 		}
 		gs.pirateRoutes[port.GetID()] = r
-		frontier := slices.Clone(port.GetPositions())
-		var next []common.Coordinates
-		for dist := int32(1); len(frontier) > 0; dist++ {
-			for _, at := range frontier {
-				for _, d := range common.Directions {
-					n := common.AddDirection(at, d)
-					if !gs.world.InOcean(n) || r.distance[common.CoordToKey(n)] != 0 {
-						continue
-					}
-					r.distance[common.CoordToKey(n)] = dist
-					next = append(next, n)
-				}
-			}
-			frontier, next = next, frontier[:0]
-		}
+		r.flood(slices.Clone(port.GetPositions()), gs.world.InOcean)
 	}
+	return gs.downhill(id, from, r, occupied, cfg)
+}
+
+// flood measures the steps to the frontier from every tile a ship can cross.
+func (r *pirateRoute) flood(frontier []common.Coordinates, open func(common.Coordinates) bool) {
+	var next []common.Coordinates
+	for dist := int32(1); len(frontier) > 0; dist++ {
+		for _, at := range frontier {
+			for _, d := range common.Directions {
+				n := common.AddDirection(at, d)
+				if !open(n) || r.distance[common.CoordToKey(n)] != 0 {
+					continue
+				}
+				r.distance[common.CoordToKey(n)] = dist
+				next = append(next, n)
+			}
+		}
+		frontier, next = next, frontier[:0]
+	}
+}
+
+func (gs *GameState) downhill(id string, from common.Coordinates, r *pirateRoute, occupied sailing.Occupancy, cfg sailing.Config) (common.Coordinates, bool) {
 	// Prefer the fastest point of sail among equally short approaches.
 	best := r.distance[common.CoordToKey(from)]
 	speed := -1.0

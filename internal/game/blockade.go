@@ -83,7 +83,7 @@ func (gs *GameState) runBlockade() bool {
 // On the return passage a ship can approach from any bearing. An empty
 // ship can pass unless she is escorting the waiting powder carrier.
 func (gs *GameState) checkBlockade() {
-	if gs.blockade.ID == "" || !gs.siegePending() || ViewType != world.ViewTypeMainMap || gs.resting() || gs.cutter != nil || gs.inScene() || !gs.player.MovedThisTick() {
+	if gs.blockade.ID == "" || !gs.siegePending() || ViewType != world.ViewTypeMainMap || gs.resting() || gs.cutter != nil || gs.chaser() != nil || gs.inScene() || !gs.player.MovedThisTick() {
 		return
 	}
 	p := gs.towns.GetByID(gs.siege.Port)

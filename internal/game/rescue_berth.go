@@ -30,6 +30,9 @@ func (gs *GameState) rescueBerth() (*town.Town, common.Coordinates) {
 	if gs.cutter != nil {
 		occupied[gs.cutter.GetPos()] = true
 	}
+	if gs.hunter != nil {
+		occupied[gs.hunter.GetPos()] = true
+	}
 
 	var best *town.Town
 	var berth common.Coordinates

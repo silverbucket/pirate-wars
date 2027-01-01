@@ -149,6 +149,9 @@ func (gs *GameState) answerPetition(key string) {
 		if c := gs.chaser(); c != nil && c.flag == flag {
 			gs.callOffChase()
 		}
+		if h := gs.hunter; h != nil && h.flag == flag {
+			gs.recallHunter()
+		}
 		gs.pinPort(dest)
 		msg := "Sealed apology · " + dest.GetName() + " marked · Press P within seven tiles"
 		gs.record(logEntry{Event: logEvent(msg)})

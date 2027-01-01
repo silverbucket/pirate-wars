@@ -117,6 +117,9 @@ func (gs *GameState) standingRows() []overlayRow {
 		here.text += " · " + title
 	}
 	rows = append(rows, here)
+	if row, ok := gs.wantedRow(); ok {
+		rows = append(rows, row)
+	}
 	var pair []tableCol
 	for _, f := range common.Flags {
 		if f.Name == local {

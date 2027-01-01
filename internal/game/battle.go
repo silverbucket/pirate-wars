@@ -5,6 +5,7 @@ import (
 	"hash/fnv"
 	"math"
 	"strconv"
+	"strings"
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/common"
@@ -155,6 +156,9 @@ func (gs *GameState) newBattle(foe *npc.Npc) *duel {
 		captain.ship, captain.boards, captain.deck = "Pirate", p.Way == boardsOnHail, mutiny.Pirate
 	case foe.GetType() == "Patrol":
 		captain.ship, captain.deck = foe.GetFlag()+" patrol", mutiny.Privateer
+		if gs.hunterFoe(foe.GetID()) {
+			captain.ship, captain.deck = foe.GetFlag()+" "+strings.ToLower(foe.Condition().Specs().Name), mutiny.WarBrig
+		}
 	case them.Hull == rules.Brig && them.Skill == 3:
 		captain.deck = mutiny.WarBrig // an able captain posts guards at both ladders
 	}
@@ -401,10 +405,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 			case rules.Sunk:
 				event = "Sank " + name + " and the " + vessel + " · " + sink(loot, false)
 			case rules.Captured:
-				event = "Boarded and took " + name + "’s sloop"
-				if channel || escort {
-					event = "Boarded and took " + name + "’s brig"
-				}
+				event = "Boarded and took " + name + "’s " + strings.ToLower(foe.Condition().Specs().Name)
 			}
 			gs.record(logEntry{Event: logEvent(event)})
 			if them.Outcome != rules.Sunk {
@@ -652,8 +653,8 @@ func (gs *GameState) restoreBattle() bool {
 		gs.beginRelief()
 		return gs.duel != nil
 	}
-	if c := gs.cutter; c != nil && c.foe != "" && p.Fighting && p.ID == c.foe {
-		if gs.chaser() == nil || gs.course.Active || p.Mode != 0 || p.Waiting != 0 || gs.resting() || !common.IsPositionAdjacent(gs.player.GetPos(), c.GetPos()) {
+	if c := gs.chaser(); c != nil && c.foe != "" && p.Fighting && p.ID == c.foe {
+		if gs.course.Active || p.Mode != 0 || p.Waiting != 0 || gs.resting() || !common.IsPositionAdjacent(gs.player.GetPos(), c.GetPos()) {
 			return false
 		}
 		gs.duel = gs.newBattle(gs.npcs.GetByID(p.ID))

@@ -306,6 +306,7 @@ func (gs *GameState) knownCharge(port, flag string, points int) {
 	i := factionIndex(flag)
 	a[i] = min(100, a[i]+points)
 	o.Charges[port] = a
+	gs.hunt.filed(port, i, gs.clock.CurrentTick())
 }
 
 // sceneSpeaker is somebody facing you in a scene.

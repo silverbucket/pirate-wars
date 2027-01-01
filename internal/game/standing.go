@@ -95,6 +95,9 @@ func (gs *GameState) decideStanding(flag string, delta int, office string) {
 		if c := gs.chaser(); c != nil && c.flag == flag {
 			gs.callOffChase()
 		}
+		if h := gs.hunter; h != nil && h.flag == flag {
+			gs.recallHunter()
+		}
 	}
 }
 

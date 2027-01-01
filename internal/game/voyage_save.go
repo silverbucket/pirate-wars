@@ -122,6 +122,7 @@ type voyageSave struct {
 	PatrolFlag               string
 	ChaseHome                string       `json:",omitempty"`
 	ChaseFoe                 string       `json:",omitempty"`
+	Hunt                     *huntSave    `json:",omitempty"`
 	Post                     *postAccount `json:",omitempty"`
 	LegacyLetter             bool         `json:",omitempty"`
 	Letter                   string
@@ -241,6 +242,7 @@ func (gs *GameState) snapshot() voyageSave {
 		s.PatrolFlag = gs.cutter.flag
 		s.ChaseHome, s.ChaseFoe = gs.cutter.home, gs.cutter.foe
 	}
+	s.Hunt = gs.saveHunt()
 	return s
 }
 
@@ -524,6 +526,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.covered = s.Covered
+	if !gs.restoreHunt(s.Hunt) {
+		return nil, errInvalidVoyage
+	}
 	if !gs.restoreNavy(s.Navy) {
 		return nil, errInvalidVoyage
 	}

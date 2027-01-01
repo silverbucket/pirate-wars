@@ -37,6 +37,9 @@ func (gs *GameState) addInfamy(flag string, points int) {
 	}
 	r := &gs.relations[i]
 	r.Infamy = min(100, r.Infamy+points)
+	if points > 0 {
+		gs.hunt.filed("", i, gs.clock.CurrentTick())
+	}
 	gs.totalInfamy()
 }
 

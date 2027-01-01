@@ -44,6 +44,7 @@ type battleReport struct {
 	Hull    int    // What the guns cost you.
 	Hurt    int    // Hands wounded.
 	Loss    string `json:",omitempty"` // How you lost a ship that still floats.
+	Yielded bool   `json:",omitempty"` // You gave up before a shot was fired.
 }
 
 // One painting for each mood. Crops leave out the skull flags on the deck and
@@ -219,6 +220,10 @@ func (gs *GameState) defeatPage() scenePage {
 	if !gs.saves.owns {
 		noSave = "No saved voyage"
 	}
+	lastSave := "As this battle began"
+	if r.Yielded {
+		lastSave = "As the hunter came alongside"
+	}
 	return scenePage{
 		art: emptyBunks, kicker: "AFTERWARDS", title: "What it cost you", face: gs.captainFace(),
 		lines: []string{gs.rollCall(reckoningLines[s.Picks["reckoning"]])},
@@ -229,7 +234,7 @@ func (gs *GameState) defeatPage() scenePage {
 			{label: "THE VOYAGE", value: economy.Span(max(1, gs.clock.CurrentTick()))},
 		},
 		choices: []sceneChoice{
-			{id: "load", label: "Go back to your last save", note: "As this battle began", disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
+			{id: "load", label: "Go back to your last save", note: lastSave, disabled: noSave, stay: true, do: func() { item[1].exec(gs) }},
 			{id: "harbour", label: "Go back to your last harbour", note: "As you left port", disabled: noSave, stay: true, do: func() { gs.returnToHarbour() }},
 			{id: "rescue", label: "Keep this captain", note: "See the terms for a new ship", stay: true, do: func() { gs.loss = gs.battleLoss(r); gs.scene = scene{}; ViewType = world.ViewTypeLoss }},
 			{id: "career", label: "Look back on this career", note: "What you made of it", stay: true, do: func() { item[4].exec(gs) }},

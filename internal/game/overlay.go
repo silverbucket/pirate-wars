@@ -774,7 +774,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		}
 		risk := fmt.Sprintf("At −50 %s standing, their navy hunts you", ship.GetFlag())
 		if gs.chaser() != nil {
-			risk = "The " + gs.cutter.name() + " is after you"
+			risk = "The " + gs.chaser().name() + " is after you"
 		}
 		rows = append(rows, overlayRow{kind: rowSection, text: fmt.Sprintf("%s    ·    Infamy %d    ·    %s", detail, gs.notoriety, risk)}, gs.demandRow(ship))
 		if ship.Response() == npc.NoDemand {

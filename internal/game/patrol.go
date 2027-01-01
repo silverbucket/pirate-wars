@@ -41,7 +41,8 @@ const (
 // patrolShip is a nation's warship, sent after you once its ports are closed.
 type patrolShip struct {
 	entities.Avatar
-	ticks int // Since the chase began, or since it ended.
+	label string // A hunter's own name. Patrols go by their flag.
+	ticks int    // Since the chase began, or since it ended.
 	flag  string
 	home  string // The port it returns to. Set once the chase is over.
 	foe   string // Its ship's number once you fight, since you might take it.
@@ -107,17 +108,25 @@ func newPatrol(pos common.Coordinates, flag common.Flag) *patrolShip {
 	return &patrolShip{Avatar: entities.CreateAvatarWithID(cutterID, pos, flag.Ship, flag.Color), flag: flag.Name}
 }
 
-func (c *patrolShip) name() string { return c.flag + " patrol" }
+func (c *patrolShip) name() string {
+	if c.label != "" {
+		return c.label
+	}
+	return c.flag + " patrol"
+}
 
 func (c *patrolShip) title() string { return "the " + c.name() }
 
-// chaser is the patrol after you. One on its way home is still at sea, but no
-// longer in anyone's way.
+// chaser is the warship after you, whether a port's patrol or a hunter. One on
+// its way home is still at sea, but no longer in anyone's way.
 func (gs *GameState) chaser() *patrolShip {
-	if gs.cutter == nil || gs.cutter.home != "" {
-		return nil
+	if gs.cutter != nil && gs.cutter.home == "" {
+		return gs.cutter
 	}
-	return gs.cutter
+	if h := gs.hunter; h != nil && h.Mode == hunterChase {
+		return &h.patrolShip
+	}
+	return nil
 }
 
 func (gs *GameState) chaseTick(occupied sailing.Occupancy) {
@@ -171,6 +180,10 @@ func (gs *GameState) sendHome() {
 // has its own message, so this one waits for a quiet moment at sea.
 func (gs *GameState) callOffChase() {
 	c := gs.chaser()
+	if c != gs.cutter {
+		gs.recallHunter()
+		return
+	}
 	gs.sendHome()
 	c.tell = true
 	gs.record(logEntry{Event: logEvent(c.calledOff())})
@@ -379,11 +392,11 @@ func (gs *GameState) validCaught() bool {
 }
 
 // resistReason is what stops you fighting your way out.
-func (gs *GameState) resistReason() string {
+func (gs *GameState) resistReason(foe *npc.Npc) string {
 	if gs.company.readyHands() < 2 {
 		return "Too few of your hands are fit to fight."
 	}
-	if _, err := rules.New(gs.battleSetup(gs.asCaptain(cutterID))); err != nil {
+	if _, err := rules.New(gs.battleSetup(foe)); err != nil {
 		return "There’s no clear water here to fight in."
 	}
 	return ""
@@ -441,7 +454,7 @@ func (gs *GameState) patrolPage() scenePage {
 	} else if gs.roundsAboard() > 0 && gs.flagship.G > 0 && gs.canSendBoarders() {
 		note += " Try to sink or take their ship."
 	}
-	p.choices = []sceneChoice{yield, {id: "fight", label: "Fight", note: note, disabled: gs.resistReason(), stay: true, do: gs.fightPatrol}}
+	p.choices = []sceneChoice{yield, {id: "fight", label: "Fight", note: note, disabled: gs.resistReason(gs.asCaptain(cutterID)), stay: true, do: gs.fightPatrol}}
 	return p
 }
 
@@ -489,6 +502,10 @@ func (gs *GameState) fightPatrol() {
 // port what you did.
 func (gs *GameState) settlePatrol(foe *npc.Npc, beaten, lost bool) {
 	gs.rest.Ship = ""
+	if gs.hunterFoe(foe.GetID()) {
+		gs.settleHunter(foe, beaten, lost)
+		return
+	}
 	if beaten {
 		if gs.company.LastFought == foe.GetID() {
 			gs.company.LastFought = ""

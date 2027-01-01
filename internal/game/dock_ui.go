@@ -528,6 +528,7 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.clearCourse()
 	gs.notice = notice{}
 	gs.dockTown = t
+	gs.seenInPort(t)
 	gs.bringNews()
 	gs.postBuyers()
 	gs.hearSpecials()
