@@ -156,6 +156,7 @@ func (gs *GameState) snapshot() voyageSave {
 	progress.SalePorts = slices.Clone(progress.SalePorts)
 	progress.Fame = progress.Fame.clone()
 	progress.Fame.Kept = true
+	progress.Fame.dropLost(&gs.hold.Cargo)
 	s := voyageSave{
 		Diplomacy: gs.diplomacy,
 		Siege:     gs.siege,

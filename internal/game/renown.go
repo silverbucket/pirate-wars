@@ -156,7 +156,7 @@ type fame struct {
 
 	Sale   portSale                    `json:",omitzero"`
 	Costs  [economy.GoodCount]goodCost `json:",omitzero"`
-	Bought economy.Manifest            `json:",omitzero"` // The part of Costs aboard your own ship.
+	Bought economy.Manifest            `json:",omitzero"` // The part of Costs aboard your own ship. See dropLost.
 	Ran    economy.Manifest            `json:",omitzero"` // What is left of a full load you took through pirate waters.
 
 	Before []claim `json:",omitempty"` // True before this captain took command.

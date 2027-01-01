@@ -258,12 +258,13 @@ func (gs *GameState) dispatch() {
 	task := "Survey to " + dest.GetName()
 	if f.Mission == tradeMission || f.Mission == followMission {
 		f.Good, f.Units = gs.order.good, units
+		gs.dropLost()
 		if gs.orderMeetsCustoms() {
 			gs.ownFirst(f.Good, func() { gs.hold.Cargo.Remove(f.Good, f.Units) })
 		} else {
 			_, f.Stolen = gs.hold.Cargo.Unload(f.Good, f.Units)
 		}
-		gs.trimLoad()
+		gs.movedOut()
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
 	}
@@ -359,7 +360,7 @@ func (gs *GameState) collectSloop() {
 	}
 	f := gs.fleet
 	if !f.Delivered && f.Units > 0 {
-		gs.trimLoad()
+		gs.dropLost()
 		gs.hold.Cargo.Load(f.Good, f.Units, f.Stolen)
 		gs.fleet.Units = 0
 		gs.tookAboard()

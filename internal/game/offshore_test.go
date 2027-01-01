@@ -284,7 +284,7 @@ func TestAnchorageFreight(t *testing.T) {
 				}
 			}
 		}
-		if !reloaded || g.boatAway() || g.hold.Cargo != after || g.hold.Gold != gold {
+		if !reloaded || g.boatAway() || !g.hold.Cargo.SameGoods(after) || g.hold.Cargo.Bought()[good] != 8 || g.hold.Gold != gold {
 			t.Fatal("order did not arrive as quoted", g.hold, after, gold)
 		}
 		g.hold.Cargo.Remove(other, 21)

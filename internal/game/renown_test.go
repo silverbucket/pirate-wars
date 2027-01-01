@@ -149,8 +149,13 @@ func TestRenownStopsAtTheTop(t *testing.T) {
 func TestTradeDeedNeedsBoughtGoods(t *testing.T) {
 	gs := renownVoyage()
 	port := gs.towns.GetTowns()[0].GetID()
+	buy := func(units, gold int) {
+		gs.hold.Cargo.Add(economy.GoodRum, units)
+		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: units, Gold: -gold})
+	}
 	sell := func(units, gold int) int {
 		before := gs.renown()
+		gs.hold.Cargo.Remove(economy.GoodRum, units)
 		gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodRum, Quantity: units, Gold: gold})
 		gs.closeSale()
 		return gs.renown() - before
@@ -159,15 +164,15 @@ func TestTradeDeedNeedsBoughtGoods(t *testing.T) {
 		t.Fatal("plunder made a trader's name")
 	}
 	hold := gs.plainHold()
-	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+	buy(hold, 100)
 	if sell(hold/2, 60) != 0 {
 		t.Fatal("half a hold counted as full")
 	}
-	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold - hold/2, Gold: -50})
+	buy(hold-hold/2, 50)
 	if got := sell(hold, 120); got != 10 {
 		t.Fatalf("a full hold at 20%% paid %d", got)
 	}
-	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+	buy(hold, 100)
 	if got := sell(hold, 260); got != 35 {
 		t.Fatalf("one sale should score its best deed alone, got %d", got)
 	}
@@ -504,7 +509,9 @@ func TestFullHoldCountsSpace(t *testing.T) {
 	gs := renownVoyage()
 	port := gs.towns.GetTowns()[0].GetID()
 	n := gs.plainHold() / 2 // Timber takes two spaces.
+	gs.hold.Cargo.Add(economy.GoodTimber, n)
 	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodTimber, Quantity: n, Gold: -100})
+	gs.hold.Cargo.Remove(economy.GoodTimber, n)
 	gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodTimber, Quantity: n, Gold: 120})
 	gs.closeSale()
 	if countFeats(gs, fullHold) != 1 {
@@ -839,7 +846,8 @@ func TestPlunderLeavesStoredGoodsTheirDeed(t *testing.T) {
 		}
 		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
 		gs.home.Goods[economy.GoodRum] = hold // Put by at home.
-		gs.record(logEntry{Event: storedCargo, Good: economy.GoodRum, Quantity: hold})
+		gs.hold.Cargo.Set(economy.GoodRum, 0)
+		gs.movedOut()
 		gs.hold.Cargo.Set(economy.GoodRum, hold)
 		sell(110) // Plunder.
 		if !sameCall {
@@ -850,7 +858,7 @@ func TestPlunderLeavesStoredGoodsTheirDeed(t *testing.T) {
 		}
 		gs.home.Goods[economy.GoodRum] = 0
 		gs.hold.Cargo.Set(economy.GoodRum, hold)
-		gs.record(logEntry{Event: loadedCargo, Good: economy.GoodRum, Quantity: hold})
+		gs.tookAboard()
 		sell(150)
 		gs.closeSale()
 		if countFeats(gs, fullHold) != 1 {
@@ -894,7 +902,7 @@ func TestPlunderNeverPassesForAPurchase(t *testing.T) {
 		if tc.in > 0 {
 			gs.home.Goods[rum] -= tc.in
 			gs.hold.Cargo.Set(rum, gs.hold.Cargo.Amount(rum)+tc.in)
-			gs.record(logEntry{Event: loadedCargo, Good: rum, Quantity: tc.in})
+			gs.tookAboard()
 		}
 		left := gs.hold.Cargo.Amount(rum)
 		loaded, err := gs.snapshot().restore(gs.logger)
@@ -909,6 +917,49 @@ func TestPlunderNeverPassesForAPurchase(t *testing.T) {
 	}
 }
 
+// Bought crates leave in many ways. None may leave their cost to plunder.
+func TestGoodsGivenAwayTakeTheirCost(t *testing.T) {
+	const rum = economy.GoodRum
+	for _, reload := range []bool{false, true} {
+		gs, _ := captainTrial(t)
+		gs.dockTown = gs.adjacentDockTown()
+		c := &gs.hold.Cargo
+		c.Set(rum, 15)
+		gs.record(logEntry{Event: boughtCargo, Good: rum, Quantity: 15, Gold: -15})
+		gs.ownFirst(rum, func() { c.Remove(rum, 3) }) // A gift, a contract or a toll.
+		if reload {
+			s := gs.snapshot()
+			next, err := s.restore(gs.logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gs, c = next, &next.hold.Cargo
+			gs.dockTown = gs.adjacentDockTown()
+		}
+		c.Add(rum, 5) // Plunder.
+		n := c.Amount(rum)
+		gs.sellLot(rum, n)
+		f := gs.progress.Fame
+		if f.Sale.Sold[rum] != n || f.Sale.Goods[rum] != 12 || f.Costs[rum] != (goodCost{}) {
+			t.Fatalf("reload %v: sold %d, counted %d as bought, cost left %+v", reload, f.Sale.Sold[rum], f.Sale.Goods[rum], f.Costs[rum])
+		}
+	}
+}
+
+// Stolen crates go first unless customs are looking. The hold knows which.
+func TestStolenCratesAreNeverBought(t *testing.T) {
+	c := economy.NewCargoHold(20)
+	c.Set(economy.GoodRum, 20)
+	c.SetStolen(economy.GoodRum, 5)
+	c.SetBought(economy.GoodRum, 20)
+	for _, want := range []int{15, 11} {
+		if got := c.Bought()[economy.GoodRum]; got != want {
+			t.Fatalf("%d bought, want %d", got, want)
+		}
+		c.Remove(economy.GoodRum, 9) // Five stolen, then four bought.
+	}
+}
+
 func TestTradingBoatSellsWhatSheCarried(t *testing.T) {
 	const rum = economy.GoodRum
 	for _, plunder := range []bool{false, true} {
@@ -920,7 +971,7 @@ func TestTradingBoatSellsWhatSheCarried(t *testing.T) {
 		p.Cargo = economy.Manifest{rum: 10}
 		if !plunder {
 			gs.hold.Cargo.Set(rum, 0) // All of it went into the boat.
-			gs.trimLoad()
+			gs.movedOut()
 		}
 		gs.crossing = &shoreRun{Boat: p.ID}
 		gs.record(logEntry{Event: soldCargo, PortID: port, Good: rum, Quantity: 10, Gold: 80})
@@ -1017,7 +1068,7 @@ func TestStoredGoodsKeepTheirCost(t *testing.T) {
 	gs.hold.Cargo.Remove(economy.GoodRum, 3*n)
 	gs.home.Goods[economy.GoodRum] = 2 * n
 	gs.fleet.Good, gs.fleet.Units = economy.GoodRum, n
-	gs.trimLoad()
+	gs.movedOut()
 	gs.watchRenown()
 	if c := gs.progress.Fame.Costs[economy.GoodRum]; c != (goodCost{3 * n, 150}) {
 		t.Fatal("ashore and on the sloop", c)

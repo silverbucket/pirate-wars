@@ -196,15 +196,12 @@ func (gs *GameState) buyLot(good economy.Good, qty int) {
 // the flagship's heaviest load since signing for the mail.
 func (gs *GameState) loadPurchase(hold *economy.CargoHold, good economy.Good, n int) {
 	before := gs.hold.Gold
-	gs.trimLoad()
+	gs.dropLost()
 	if bought := economy.BuyFromTown(gs.dockTown.Market(), hold, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
 		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
 		gs.lineSale(good, -bought)
 		gs.tradeReceipt = fmt.Sprintf("You bought %s for %d gold.", storesOf(good, bought), before-gs.hold.Gold)
-		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
-		if hold != &gs.hold.Cargo {
-			gs.progress.Fame.Bought[good] -= bought // It went to another ship.
-		}
+		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before, afar: hold != &gs.hold.Cargo})
 	}
 }
 
@@ -234,6 +231,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 		return
 	}
 	defer gs.checkAim()
+	gs.dropLost()
 	stolen := gs.hold.Cargo.Stolen(good)
 	// A market batch can include extra goods. Credit the run only for
 	// its own units, priced first on the same curve as the whole sale.

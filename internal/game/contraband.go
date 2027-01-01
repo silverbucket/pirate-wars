@@ -64,6 +64,7 @@ func (gs *GameState) smuggle() {
 		gs.pastCustoms = true
 	}
 	defer gs.checkAim()
+	gs.dropLost()
 	gross := contrabandPremium
 	economy.SellToTown(gs.dockTown.Market(), &gs.hold.Cargo, &gross, gs.economyCfg, good, contrabandLot)
 	gs.checkContrabandLot()

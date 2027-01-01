@@ -289,10 +289,11 @@ func (gs *GameState) launchBoat() {
 	}
 	slices.Reverse(back)
 	if !o.Buy {
+		gs.dropLost()
 		for i, n := range o.load() {
 			p.Cargo[i] = gs.hold.Cargo.Remove(economy.Good(i), n)
 		}
-		gs.trimLoad()
+		gs.movedOut()
 		gs.checkCargoPlan()
 	}
 	p.Order, p.Port, p.Route, p.Waited, p.Progress = toPort, port.GetID(), route, 0, 0

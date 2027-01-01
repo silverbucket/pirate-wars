@@ -385,7 +385,7 @@ func (gs *GameState) bringOtherLoad() {
 		return
 	}
 	if lot := gs.otherLoad(p); lot.Units > 0 {
-		gs.trimLoad()
+		gs.dropLost()
 		p.Cargo[lot.Good] -= gs.hold.Cargo.Add(lot.Good, lot.Units)
 		gs.tookAboard()
 		gs.trackLetterCargo()

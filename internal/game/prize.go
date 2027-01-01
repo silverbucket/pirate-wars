@@ -617,7 +617,7 @@ func (gs *GameState) takeGoods(p *prizeShip) {
 	if gs.takeGoodsReason(p) != "" {
 		return
 	}
-	gs.trimLoad()
+	gs.dropLost()
 	p.Parcel.MoveTo(&gs.hold.Cargo.Parcel, gs.hold.Cargo.FreeSpace())
 	for _, g := range economy.AllGoods {
 		n, hot := gs.hold.Cargo.Load(g, p.Cargo[g], p.Stolen[g])
@@ -647,6 +647,7 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 	if gs.giveGoodsReason(p) != "" {
 		return
 	}
+	gs.dropLost()
 	gs.hold.Cargo.Parcel.MoveTo(&p.Parcel, p.hold()-p.Vessel.AmmoSpace()-p.Cargo.Used())
 	for _, g := range economy.AllGoods {
 		n, hot := gs.hold.Cargo.Unload(g, p.Cargo.Fits(g, p.hold()-p.Vessel.AmmoSpace()-p.Parcel.Space()))
@@ -654,7 +655,7 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 		p.Stolen[g] += hot
 	}
 	gs.checkContrabandLot()
-	gs.trimLoad()
+	gs.movedOut()
 }
 
 func (gs *GameState) commandReason(p *prizeShip) string {
@@ -707,13 +708,14 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 		p.Name = gs.flagName
 	}
 	p.Vessel, p.Capstan = gs.flagship, c.Capstan
-	gs.changeHolds(was.Cargo)
+	gs.dropLost()
 	p.Parcel, gs.hold.Cargo.Parcel = gs.hold.Cargo.Parcel, was.Parcel
 	for _, g := range economy.AllGoods {
 		p.Cargo[g], p.Stolen[g] = gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g)
 		gs.hold.Cargo.Set(g, was.Cargo[g])
 		gs.hold.Cargo.SetStolen(g, was.Stolen[g])
 	}
+	gs.changedHolds(p.Cargo)
 	gs.flagName, gs.flagship, c.Capstan = was.Name, was.Vessel, was.Capstan
 	gs.stowHold()
 	gs.checkContrabandLot()

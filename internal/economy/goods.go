@@ -7,6 +7,7 @@ type CargoHold struct {
 	Parcel    Parcel
 	items     Manifest
 	stolen    Manifest // How many of those you robbed somebody of.
+	bought    Manifest // How many of the rest you paid for.
 }
 
 func NewCargoHold(capacity int) CargoHold {
@@ -64,6 +65,23 @@ func (c *CargoHold) Stolen(g Good) int {
 func (c *CargoHold) SetStolen(g Good, n int) {
 	if int(g) >= 0 && int(g) < len(c.stolen) {
 		c.stolen[g] = max(0, min(n, c.items[g]))
+		c.SetBought(g, c.bought[g])
+	}
+}
+
+// SameGoods compares two holds without asking who paid for what.
+func (c CargoHold) SameGoods(other CargoHold) bool {
+	other.bought = c.bought
+	return c == other
+}
+
+func (c *CargoHold) Bought() Manifest { return c.bought }
+
+// SetBought says how many of the units aboard you paid for. None of those are
+// stolen.
+func (c *CargoHold) SetBought(g Good, n int) {
+	if int(g) >= 0 && int(g) < len(c.bought) {
+		c.bought[g] = max(0, min(n, c.items[g]-c.stolen[g]))
 	}
 }
 
@@ -108,7 +126,8 @@ func (c *CargoHold) Add(g Good, amount int) int {
 	return added
 }
 
-// Remove returns how many units were actually removed. Stolen ones go first.
+// Remove returns how many units were actually removed. Stolen ones go first,
+// then those you paid for.
 func (c *CargoHold) Remove(g Good, amount int) int {
 	if amount <= 0 {
 		return 0
@@ -122,6 +141,7 @@ func (c *CargoHold) Remove(g Good, amount int) int {
 		removed = have
 	}
 	c.items[g] -= removed
+	c.bought[g] -= max(0, removed-c.stolen[g])
 	c.SetStolen(g, c.stolen[g]-removed)
 	return removed
 }

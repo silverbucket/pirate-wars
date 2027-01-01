@@ -154,7 +154,7 @@ func (gs *GameState) answerPilots(choice pilotChoice) {
 			if economy.BuyFromTown(gs.decidedGate().Market(), &boat, &gs.hold.Gold, gs.economyCfg, g, 1) != 1 {
 				return
 			}
-			gs.record(logEntry{Event: boughtCargo, Good: g, Quantity: 1, Gold: gs.hold.Gold - before})
+			gs.record(logEntry{Event: boughtCargo, Good: g, Quantity: 1, Gold: gs.hold.Gold - before, afar: true})
 		}
 	}
 	var event logEvent

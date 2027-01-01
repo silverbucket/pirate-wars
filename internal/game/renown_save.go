@@ -20,7 +20,10 @@ func (gs *GameState) restoreFame(met []metCaptain) bool {
 		if f.Sale.Port != "" && gs.towns.GetByID(f.Sale.Port) == nil {
 			return false
 		}
-		return f.valid(&gs.company, gs.clock.CurrentTick())
+		for i, n := range f.Bought {
+			gs.hold.Cargo.SetBought(economy.Good(i), n)
+		}
+		return gs.hold.Cargo.Bought() == f.Bought && f.valid(&gs.company, gs.clock.CurrentTick())
 	}
 	*f = fame{Kept: true}
 	gs.creditPast(met)
@@ -304,9 +307,9 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	settle()
 	gs.progress.Fame.Costs = costs // For what is still aboard.
 	for i, c := range costs {
-		gs.progress.Fame.Bought[i] = c.Units
+		gs.hold.Cargo.SetBought(economy.Good(i), c.Units)
 	}
-	gs.trimLoad() // The rest may be ashore.
+	gs.movedOut() // The rest may be ashore.
 	gs.forgetLostGoods()
 	for _, s := range taken {
 		if !s.bounty {

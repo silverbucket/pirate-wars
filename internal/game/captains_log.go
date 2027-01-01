@@ -37,7 +37,8 @@ type logEntry struct {
 	Quantity    int
 	Gold        int
 	Balance     int
-	gross       int // A sale before the harbour took its share of a rescue debt. Never saved.
+	gross       int  // A sale before the harbour took its share of a rescue debt. Never saved.
+	afar        bool // Bought straight onto another ship. Never saved.
 }
 
 func (gs *GameState) record(entry logEntry) {
@@ -52,7 +53,7 @@ func (gs *GameState) record(entry logEntry) {
 	entry.Balance = gs.hold.Gold
 	gs.progress.trade(entry)
 	gs.followTrade(entry)
-	entry.gross = 0
+	entry.gross, entry.afar = 0, false
 	// The dock clock is stopped. Show consecutive clicks on one commodity
 	// as a single shipment, even when the quote changed between units.
 	if n := len(gs.history); n > 0 && entry.Quantity > 0 && entry.Event != claimedPrize {

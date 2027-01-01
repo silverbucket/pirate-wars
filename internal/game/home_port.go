@@ -86,8 +86,10 @@ func (gs *GameState) homeKey(key string) bool {
 			if h.total() >= sloopCapacity {
 				return true
 			}
+			gs.dropLost()
 			if n, hot := gs.hold.Cargo.Unload(g, 1); n == 1 {
 				h.Goods[g]++
+				gs.movedOut()
 				h.Stolen[g] += hot
 				gs.checkContrabandLot()
 				gs.record(logEntry{Event: storedCargo, Good: g, Quantity: 1})
@@ -96,10 +98,11 @@ func (gs *GameState) homeKey(key string) bool {
 			if h.Goods[g] == 0 {
 				return true
 			}
-			gs.trimLoad()
+			gs.dropLost()
 			// Your own goods come back first.
 			if n, hot := gs.hold.Cargo.Load(g, 1, h.Stolen[g]+1-h.Goods[g]); n == 1 {
 				h.Goods[g]--
+				gs.tookAboard()
 				h.Stolen[g] -= hot
 				gs.record(logEntry{Event: loadedCargo, Good: g, Quantity: 1})
 			}
