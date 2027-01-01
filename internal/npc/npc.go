@@ -31,6 +31,7 @@ type Npc struct {
 	intent       Intent
 	vessel       ship.Ship
 	name         string
+	byname       string // What a known captain goes by. Routes still follow name.
 	eType        string
 	flag         string
 	ship         common.ShipType
@@ -157,9 +158,17 @@ func (n *Npc) DestinationTown() (town.Town, bool) {
 }
 
 // AppointCaptain keeps the same vessel, passage and cargo under new command.
-func (n *Npc) AppointCaptain(name string) { n.name = name; n.sparedBy = 0 }
+func (n *Npc) AppointCaptain(name string) { n.name, n.byname = name, ""; n.sparedBy = 0 }
+
+// KnownAs puts a familiar captain aboard. Each captain's choice of port comes
+// from their name, so the ship keeps her old one for that and nobody's route
+// changes.
+func (n *Npc) KnownAs(byname string) { n.byname, n.sparedBy = byname, 0 }
 
 func (n *Npc) GetName() string {
+	if n.byname != "" {
+		return n.byname
+	}
 	return n.name
 }
 func (n *Npc) GetType() string {

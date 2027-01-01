@@ -66,6 +66,7 @@ func (gs *GameState) castPortraits() {
 		used[cell] = true
 		dealt = append(dealt, officerCast[cell])
 	}
+	gs.castFriends(used)
 }
 
 func choosePortrait(seed uint64, style common.NameStyle, age int, used map[int]bool, near []sitter) int {

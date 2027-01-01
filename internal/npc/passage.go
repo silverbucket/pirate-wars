@@ -21,6 +21,7 @@ type Passage struct {
 	Ship                entities.Navigation
 	Vessel              ship.Ship
 	Name, Flag          string
+	Byname              string `json:",omitempty"`
 	Target, Shipment    int
 	Origin, Destination string
 	Good                economy.Good
@@ -36,7 +37,7 @@ type Passage struct {
 func (n *Npc) Passage() Passage {
 	dest, _ := n.DestinationTown()
 	p := Passage{
-		Ship: n.avatar.Navigation(), Vessel: n.vessel, Name: n.name, Flag: n.flag,
+		Ship: n.avatar.Navigation(), Vessel: n.vessel, Name: n.name, Byname: n.byname, Flag: n.flag,
 		Target: n.agenda.tradeTarget, Shipment: n.shipment, Destination: dest.GetID(),
 		Good: n.traderGood, Amount: n.traderAmount, Extra: n.extra, Parcel: n.parcel, Response: n.response,
 		SparedBy: n.sparedBy, Waiting: n.waiting, News: slices.Clone(n.news),
@@ -52,7 +53,7 @@ func (n *Npc) Passage() Passage {
 func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, rng *rand.Rand, water func(common.Coordinates) bool) (*Npcs, bool) {
 	ns := &Npcs{rng: rng, logger: logger, list: make([]Npc, 0, len(passages))}
 	for _, p := range passages {
-		if !p.Vessel.Valid() || p.Vessel.H == 0 || strings.TrimSpace(p.Name) == "" || strings.IndexFunc(p.Name, unicode.IsControl) >= 0 {
+		if !p.Vessel.Valid() || p.Vessel.H == 0 || strings.TrimSpace(p.Name) == "" || strings.IndexFunc(p.Name+p.Byname, unicode.IsControl) >= 0 {
 			return nil, false
 		}
 		i := slices.IndexFunc(common.Flags, func(f common.Flag) bool { return f.Name == p.Flag })
@@ -80,7 +81,7 @@ func Restore(passages []Passage, towns *town.Towns, logger *zap.SugaredLogger, r
 			return nil, false
 		}
 		ns.list = append(ns.list, Npc{
-			eType: "NPC", vessel: p.Vessel, name: p.Name, flag: p.Flag, ship: flag.Ship, logger: logger, avatar: avatar,
+			eType: "NPC", vessel: p.Vessel, name: p.Name, byname: p.Byname, flag: p.Flag, ship: flag.Ship, logger: logger, avatar: avatar,
 			agenda:   Agenda{tradeTarget: p.Target, tradeRoute: route},
 			shipment: p.Shipment, traderGood: p.Good, traderAmount: p.Amount, extra: p.Extra, parcel: p.Parcel, response: p.Response, sparedBy: p.SparedBy, waiting: p.Waiting, news: slices.Clone(p.News),
 		})

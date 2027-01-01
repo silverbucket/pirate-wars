@@ -141,5 +141,5 @@ func (n *Npc) tellNews(news News, port string) {
 // hearNews loads the port's freshest reports, and the captain's own word of it
 // as they leave.
 func (n *Npc) hearNews(news News, port *town.Town, tick int) {
-	n.news = append([]Report{Sighting(port, n.name, tick)}, news.Freshest(port.GetID(), carriedNews)...)
+	n.news = append([]Report{Sighting(port, n.GetName(), tick)}, news.Freshest(port.GetID(), carriedNews)...)
 }

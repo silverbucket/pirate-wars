@@ -16,6 +16,8 @@ type formerCaptain struct {
 	Ship    string
 	Met     bool
 	Sighted bool
+	Bound   string `json:",omitempty"` // Where they sailed first. We hear nothing after that.
+	Took    int    `json:",omitempty"` // When they took command.
 }
 
 func (gs *GameState) partReason(h *officer) string {
@@ -112,7 +114,12 @@ func (gs *GameState) formerTick() {
 	p := gs.company.who(&f.Hero)
 	p.Calling, p.Flag = people.Captain, best.GetFlag()
 	gs.company.book.Command(p, best.GetID())
-	msg := "Captain " + f.Hero.Name + " · " + tileBearing(gs.player.GetPos(), best.GetPos()) + " · Watch for sails"
+	msg := f.Hero.Name + " has command of " + aFlag(best.GetFlag()) + " merchant"
+	if dest, ok := best.DestinationTown(); ok {
+		f.Bound, f.Took = dest.GetID(), gs.clock.CurrentTick()
+		msg += ", bound for " + dest.GetName()
+	}
+	msg += "."
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{Reason: stopNews, Text: msg})
 }
@@ -122,9 +129,9 @@ func (gs *GameState) formerCard() overlayRow {
 	row := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(f.Hero.Home+1)), text: f.Hero.Name + " · Seeking command", subtext: "News due in " + gs.timeLeft(f.Due)}
 	if n := gs.npcs.GetByID(f.Ship); n != nil {
 		row.text = "Captain " + f.Hero.Name + " · " + n.GetFlag()
-		row.subtext = fmt.Sprintf("%s · %s · Hail alongside", gs.company.trustLabel(&f.Hero), tileBearing(gs.player.GetPos(), n.GetPos()))
-		if d, ok := n.DestinationTown(); ok {
-			row.subtext = tileBearing(gs.player.GetPos(), n.GetPos()) + " · Bound for " + d.GetName() + " · X when in sight"
+		row.subtext = "They’re at sea. Hail them if you meet."
+		if p := gs.towns.GetByID(f.Bound); p != nil {
+			row.subtext = fmt.Sprintf("They sailed for %s on %s. We’ve had no word since.", p.GetName(), careerDate(f.Took).Full())
 		}
 	}
 	return row
@@ -203,6 +210,9 @@ func (gs *GameState) validFormer() bool {
 	roster := *c
 	roster.Officers = append(slices.Clone(c.Officers), h)
 	if !roster.valid() {
+		return false
+	}
+	if f.Took < 0 || f.Took > gs.clock.CurrentTick() || f.Bound != "" && gs.towns.GetByID(f.Bound) == nil {
 		return false
 	}
 	if f.Ship != "" {
