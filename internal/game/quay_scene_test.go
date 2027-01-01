@@ -23,7 +23,8 @@ func quayside(t *testing.T, pasts ...string) (*GameState, func(...string)) {
 	c.Officers = append(c.Officers[:1:1], gs.recruits[0], gs.recruits[1])
 	for i := range c.Officers {
 		h := c.hero(i)
-		h.Post, h.PayTrust = posts[i], 3-3*(i/2)
+		h.Post = posts[i]
+		setTrust(&gs.company, h, 3-3*(i/2))
 		if i < len(pasts) {
 			h.Background = pasts[i]
 		}
@@ -257,7 +258,7 @@ func TestQuayHoldsStill(t *testing.T) {
 			check("called back " + job)
 		}
 	}
-	gs.fleet.MissedPay = sloopPatience(gs.company.Away.trust(gs.fleet.OrderedBy))
+	gs.fleet.MissedPay = sloopPatience(gs.company.regardFor(&gs.company.Away, gs.fleet.OrderedBy))
 	check("claimed")
 }
 

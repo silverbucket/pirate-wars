@@ -87,11 +87,11 @@ func (gs *GameState) bondEntries(h *officer) []overlayRow {
 		}
 		detail := "I’ll remember that kindness."
 		if id == c.Command.ID {
-			detail = "I trust my captain more for it. Care counts once (+1)."
+			detail = "I think more of my captain for it. Care counts once (+10)."
 		} else if c.Former.Hero.Name != "" && id == c.Former.Hero.Home+1 {
 			detail = "We sail apart now, but I remember who stood by me."
 		} else if !c.fallen(id - 1) {
-			detail = "If they take command, they have my trust (+1)."
+			detail = "If they take command, they start with my regard (+10)."
 		}
 		add(portrait(id), "Treated my wounds · "+c.bondName(id), detail)
 	}

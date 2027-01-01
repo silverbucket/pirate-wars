@@ -299,7 +299,7 @@ func (gs *GameState) pilotPage() scenePage {
 	if gs.cleanCargo(economy.GoodCloth) > 0 {
 		label, charter = "Give Kit a bolt of cloth", "Broker a pilot charter with one bolt"
 	}
-	regard := min(100, gs.relationWith(gs.powderSkipper()).Score+20)
+	regard := min(100, gs.relationWith(gs.powderSkipper()).Regard+20)
 	gain := fmt.Sprintf("Gaylord’s regard rises to %+d.", regard)
 	landing := home + "\nYou get one safe sale. " + gain
 	if friend {
@@ -325,7 +325,7 @@ func (gs *GameState) pilotPage() scenePage {
 }
 
 func (gs *GameState) betrayalTerms() string {
-	score := max(-100, gs.relationWith(gs.powderSkipper()).Score-40)
+	score := max(-100, gs.relationWith(gs.powderSkipper()).Regard-40)
 	if len(gs.scene.Answers) == 0 {
 		return fmt.Sprintf("Pym takes Kit. Collect 12g next port. Gaylord’s regard falls to %+d.", score)
 	}

@@ -6,6 +6,7 @@ import (
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/people"
 )
 
 // A departing recruit keeps their history but no longer receives the player's pay.
@@ -108,6 +109,9 @@ func (gs *GameState) formerTick() {
 	}
 	f.Ship, f.Due = best.GetID(), 0
 	best.AppointCaptain(f.Hero.Name)
+	p := gs.company.who(&f.Hero)
+	p.Calling, p.Flag = people.Captain, best.GetFlag()
+	gs.company.book.Command(p, best.GetID())
 	msg := "Captain " + f.Hero.Name + " · " + tileBearing(gs.player.GetPos(), best.GetPos()) + " · Watch for sails"
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{Reason: stopNews, Text: msg})
@@ -118,7 +122,7 @@ func (gs *GameState) formerCard() overlayRow {
 	row := overlayRow{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(f.Hero.Home+1)), text: f.Hero.Name + " · Seeking command", subtext: "News due in " + gs.timeLeft(f.Due)}
 	if n := gs.npcs.GetByID(f.Ship); n != nil {
 		row.text = "Captain " + f.Hero.Name + " · " + n.GetFlag()
-		row.subtext = fmt.Sprintf("%s · %s · Hail alongside", f.Hero.trustLabel(gs.company.Command.ID), tileBearing(gs.player.GetPos(), n.GetPos()))
+		row.subtext = fmt.Sprintf("%s · %s · Hail alongside", gs.company.trustLabel(&f.Hero), tileBearing(gs.player.GetPos(), n.GetPos()))
 		if d, ok := n.DestinationTown(); ok {
 			row.subtext = tileBearing(gs.player.GetPos(), n.GetPos()) + " · Bound for " + d.GetName() + " · X when in sight"
 		}
@@ -141,11 +145,11 @@ func (gs *GameState) meetFormer(id string) {
 		return
 	}
 	f.Met = true
-	gs.moraleEvent(logEvent("Reunion · "+f.Hero.Name), f.reunionMorale(gs.company.Command.ID), 0)
+	gs.moraleEvent(logEvent("Reunion · "+f.Hero.Name), gs.company.reunionMorale(), 0)
 }
 
-func (f formerCaptain) reunionMorale(id int) int {
-	if !f.Hero.Promise.betrayed(id) && f.Hero.trust(id) > 0 {
+func (c *shipCompany) reunionMorale() int {
+	if c.regard(&c.Former.Hero) > 0 {
 		return 10
 	}
 	return 0
@@ -156,24 +160,29 @@ func (gs *GameState) demandStrength(ship *npc.Npc) int {
 		return 0
 	}
 	f := gs.company.Former
-	if f.Ship != "" && f.Ship == ship.GetID() && (f.Hero.Promise.betrayed(gs.company.Command.ID) || f.Hero.trust(gs.company.Command.ID) < 0) {
+	if f.Ship != "" && f.Ship == ship.GetID() && gs.company.regard(&f.Hero) < 0 {
 		return 0
 	}
 	return gs.company.readyHands()
 }
 
-func (f formerCaptain) greeting(id int) overlayRow {
+func (c *shipCompany) formerGreeting() overlayRow {
+	h := &c.Former.Hero
+	regard := c.regard(h)
 	line := "We sail under different flags now. Fair winds."
-	if f.Hero.trust(id) > 0 {
+	if regard > 0 {
 		line = "You looked after me. My crew raises a toast to yours."
 	}
-	if f.Hero.trust(id) < 0 {
+	if regard < 0 {
 		line = "I remember the missed wages. I’ll refuse every demand."
+		if p := c.who(h); p != nil && p.Injury.What == people.Seized {
+			line = "I remember the goods you took. I’ll refuse every demand."
+		}
 	}
-	if f.Hero.Promise.betrayed(id) {
+	if h.Promise.betrayed(c.Command.ID) {
 		line = "I gave them my word. You left them unpaid. I owe you nothing."
 	}
-	return overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Captain %s · %s · First hail %+d morale", f.Hero.Name, f.Hero.trustLabel(id), f.reunionMorale(id)), subtext: line}
+	return overlayRow{kind: rowCallout, icon: hatIcon, text: fmt.Sprintf("Captain %s · %s · First hail %+d morale", h.Name, c.trustLabel(h), c.reunionMorale()), subtext: line}
 }
 
 func (gs *GameState) validFormer() bool {

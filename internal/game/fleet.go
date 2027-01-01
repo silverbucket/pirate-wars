@@ -40,6 +40,7 @@ type tradeSloop struct {
 	Port, Destination    string
 	Captain              int `json:",omitempty"` // Home + 1 of the officer you gave her to. Zero in older saves.
 	MissedPay            int
+	Patience             int    `json:",omitempty"` // Missed paydays they will stand, settled when they sailed.
 	OrderedBy            int    // The officer accepted this captain’s orders before any succession.
 	ReturnPort           string // A recall leaves the original sale and its receipt intact.
 	Good                 economy.Good
@@ -139,7 +140,7 @@ func (c *shipCompany) commandBlock(h *officer) string {
 		return "Choose who will captain her."
 	case h.Profile.TreatBy != 0:
 		return "Treat their wound first."
-	case h.trust(c.Command.ID) < 3:
+	case c.regard(h) < loyalAt:
 		return "They don’t trust you enough yet. Do the favor they asked for and pay on time."
 	}
 	return ""
@@ -251,6 +252,7 @@ func (gs *GameState) dispatch() {
 	gs.watchChanged(steered)
 	f := &gs.fleet
 	f.OrderedBy, f.Captain = c.Command.ID, c.Away.Home+1
+	f.Patience = sloopPatience(c.regard(&c.Away))
 	f.Mission = gs.order.mission
 	f.Position, f.Route, f.Destination = gs.player.GetPos(), route, dest.GetID()
 	task := "Survey to " + dest.GetName()
@@ -543,7 +545,7 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	if f.Destination == "" {
-		return f.MissedPay == 0 && f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Stolen == 0 && f.Proceeds == 0 && f.Good == 0
+		return f.MissedPay == 0 && f.Patience == 0 && f.Mission == tradeMission && f.Mapped == 0 && f.OrderedBy == 0 && f.ReturnPort == "" && h == (officer{}) && len(f.Route) == 0 && f.Position == (common.Coordinates{}) && f.Progress == 0 && !f.Delivered && f.Units == 0 && f.Stolen == 0 && f.Proceeds == 0 && f.Good == 0
 	}
 	if !gs.company.knownCaptain(f.OrderedBy) {
 		return false
@@ -559,7 +561,7 @@ func (gs *GameState) validFleet() bool {
 		return false
 	}
 	dest := gs.towns.GetByID(f.Destination)
-	if f.Port == "" || dest == nil || (f.Destination == f.Port) != f.Mission.convoy() || h.Name == "" || h.trust(f.OrderedBy) < 3 || h.Profile.TreatBy != 0 || !h.Profile.valid() {
+	if f.Port == "" || dest == nil || (f.Destination == f.Port) != f.Mission.convoy() || h.Name == "" || h.Profile.TreatBy != 0 || !h.Profile.valid() {
 		return false
 	}
 	switch f.Mission {

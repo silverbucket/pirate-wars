@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/people"
 )
 
 const (
@@ -123,7 +124,10 @@ func (gs *GameState) treatWound() {
 		h := gs.sheetOfficer()
 		if !h.CaredBy[id] {
 			h.CaredBy[id] = true
-			msg += " · Trust +1 in " + healer
+			if id == gs.company.Command.ID {
+				gs.kindness(h, people.Tended, careRegard)
+			}
+			msg += fmt.Sprintf(" · Regard for %s +%d", healer, careRegard)
 		}
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
@@ -137,7 +141,7 @@ func (gs *GameState) treatmentRow(p *character) overlayRow {
 		detail = healer + " · +30 health free"
 	}
 	if p != &gs.company.Profile && !gs.sheetOfficer().CaredBy[id] {
-		detail += " · +1 trust in healer"
+		detail += fmt.Sprintf(" · +%d regard for the healer", careRegard)
 	}
 	warning := "Treat within " + gs.daysLeft(p.TreatBy) + " or lose 10 max health"
 	if p != &gs.company.Profile {

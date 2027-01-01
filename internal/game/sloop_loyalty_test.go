@@ -35,7 +35,7 @@ func TestSloopLoyalty(t *testing.T) {
 	gs.company.Hands = 8
 	gs.stores.Food = 8
 	keys("Enter", "H", "Down", "Enter")
-	gs.company.Officers[1].PayTrust = 3
+	setTrust(&gs.company, &gs.company.Officers[1], 3)
 	keys("Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter", "S", "L", "N", "N", "B", "O")
 	keys("Left") // Longest passage from the home port.
 	keys("Space", "Space", "D", "Escape", "Escape")
@@ -95,7 +95,7 @@ func TestSloopLoyalty(t *testing.T) {
 	gs.hold.Gold = 28
 	keys("B", "B")
 	reload(gs.snapshot())
-	if gs.hold.Gold != 22 || gs.hold.Cargo.Total() != 5 || gs.company.readyHands() != 8 || gs.company.Away.Name != "" || gs.company.Officers[1].PayTrust != 1 || gs.fleet.Destination != "" {
+	if gs.hold.Gold != 22 || gs.hold.Cargo.Total() != 5 || gs.company.readyHands() != 8 || gs.company.Away.Name != "" || gs.company.regard(&gs.company.Officers[1]) != 10 || gs.fleet.Destination != "" {
 		t.Fatal("buyback must restore crew and cargo once")
 	}
 	for _, misses := range []int{-1, 2, 3} {
@@ -106,7 +106,7 @@ func TestSloopLoyalty(t *testing.T) {
 		}
 	}
 	reload(warn)
-	gs.company.Away.FavorDone = true
+	gs.fleet.Patience = sloopPatience(patientAt)
 	for range 480 {
 		sailTick(gs)
 	}

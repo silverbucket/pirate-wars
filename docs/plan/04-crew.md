@@ -45,7 +45,7 @@ All **read** in the code at `cdf1eaf` unless marked. CR-2 has since replaced the
 | `profile.go` · `captainXP` | Captain XP is deliveries plus favours. Battles, trade and discovery give none. | Replace with section 3.5. |
 | `watch.go`, `capstan.go` · `fullWatch`, `watchPenalty` | Eight ready hands for full speed, −8% per hand short, eighteen berths. More hands also strengthen demands and reduce boarding wounds. No hand has any experience. | Replace fixed limits with 03's hulls and 01's stations. |
 | `upkeep.go`, `galley.go`, `sickbay.go` | Nightly food, pay of 1g per two hands every second day, morale 0–100, recovery after meals. | Keep. Change what refills morale. |
-| `trust.go`, `pledge.go` · `payPromise` | Trust runs from pay (−5 to +3), a favour, an ambition and care. Kept and broken promises follow the officer. | Keep promises. Replace the small sum with regard on 06's −100 to 100 scale. |
+| `trust.go`, `pledge.go` · `payPromise` | Trust runs from pay (−5 to +3), a favour, an ambition and care. Kept and broken promises follow the officer. | Keep promises. Replace the small sum with regard on 06's −100 to 100 scale. *Done in TP-10.* The pay numbers below are still to come. |
 | `ambition.go`, `recruit.go` · `helpHero` | Give one crate, then finish one of six goals. | Keep the six goals. Replace the fetch step with a scene. |
 | `supper.go`, `after_watch.go`, `homecoming.go` | Three finished stories, reached through several menus. | Keep the text. Bring them on deck. |
 | `helm_trial.go`, `confidence.go` | A steering contest between two officers. Fear of boarding after a scar. | Remove both as systems. *Done.* Their stories become scenes in CR-5. |

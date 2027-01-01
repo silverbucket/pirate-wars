@@ -267,7 +267,7 @@ func TestMain(m *testing.M) {
 				}
 			}},
 			{name: "choices-patrol", setup: func(gs *GameState) {
-				gs.company.Officers[1].PayTrust = 3
+				setTrust(&gs.company, &gs.company.Officers[1], 3)
 				for _, key := range []string{"B", "P"} {
 					gs.handleKeyPress(key)
 				}
@@ -282,7 +282,7 @@ func TestMain(m *testing.M) {
 			}},
 			{name: "choices-mutiny", setup: func(gs *GameState) {
 				gs.stores.Morale = 12
-				gs.company.Officers[0].PayTrust = 1
+				setTrust(&gs.company, &gs.company.Officers[0], 1)
 				ViewType = world.ViewTypeMutiny
 			}},
 			{name: "crew-warning-pay", setup: func(gs *GameState) {
@@ -379,7 +379,8 @@ func TestMain(m *testing.M) {
 			{name: "crew-port-letters", setup: func(gs *GameState) { gs.handleKeyPress("K"); gs.handleKeyPress("Escape"); gs.handleKeyPress("O") }},
 			{name: "crew-port-fleet", setup: func(gs *GameState) {
 				gs.fleet.Port = gs.dockTown.GetID()
-				gs.company.Officers[1].PayTrust, gs.company.Officers[1].FavorDone = 3, true
+				gs.company.Officers[1].FavorDone = true
+				setTrust(&gs.company, &gs.company.Officers[1], 3)
 				gs.handleKeyPress("S")
 				gs.handleKeyPress("L")
 			}},
@@ -968,6 +969,9 @@ func TestMain(m *testing.M) {
 		if strings.HasPrefix(only, "fleet-payday") {
 			runner.shots = paydayShots(filepath.Join(dir, "trial-saves"))
 		}
+		if strings.HasPrefix(only, "people-") {
+			runner.shots = peopleShots()
+		}
 		if strings.HasPrefix(only, "prize-sale") {
 			runner.shots = prizeSaleShots(filepath.Join(dir, "trial-saves"))
 		}
@@ -1108,10 +1112,12 @@ func quayCrew(gs, fresh *GameState, keys ...string) {
 	c.Officers = c.Officers[:1]
 	for i, past := range []string{"Former smuggler", "Sailmaker"} {
 		h := gs.recruits[slices.IndexFunc(gs.recruits[:], func(o officer) bool { return o.Background == past })]
-		h.Post, h.XP, h.PayTrust = []assignment{gunner, bosun}[i], 2, 3-3*i
+		h.Post, h.XP = []assignment{gunner, bosun}[i], 2
+		setTrust(&gs.company, &h, 3-3*i)
 		c.Officers = append(c.Officers, h)
 	}
-	c.Officers[0].XP, c.Officers[0].PayTrust, c.Officers[0].FavorDone = 2, 3, true
+	c.Officers[0].XP, c.Officers[0].FavorDone = 2, true
+	setTrust(c, &c.Officers[0], 3)
 	gs.hold.Gold = 27
 	gs.hold.Cargo.Add(economy.GoodRum, 8)
 	ViewType = world.ViewTypeMainMap
@@ -1135,7 +1141,8 @@ func crewScene(gs, fresh *GameState) {
 	c := &gs.company
 	for i, h := range gs.recruits[1:4] {
 		h.Post = []assignment{bosun, firstMate, ""}[i]
-		h.XP, h.PayTrust = 2+i, 2-2*i
+		h.XP = 2 + i
+		setTrust(&gs.company, &h, 2-2*i)
 		c.Officers = append(c.Officers, h)
 	}
 	c.Officers[0].XP, c.Officers[0].FavorDone = 4, true
@@ -1239,7 +1246,8 @@ func brawlShots() []shotSpec {
 	rise := func(gs *GameState) {
 		*gs = *newVoyage(gs.logger, 42)
 		ViewType = world.ViewTypeMainMap
-		gs.company.Officers[0].PayTrust, gs.company.Officers[0].FavorDone = 3, true
+		gs.company.Officers[0].FavorDone = true
+		setTrust(&gs.company, &gs.company.Officers[0], 3)
 		gs.stores.Arrears, gs.stores.Morale = 30, 0
 		gs.checkLoss()
 	}
@@ -1249,7 +1257,7 @@ func brawlShots() []shotSpec {
 		{name: "brawl-01-officer", setup: func(gs *GameState) {
 			rise(gs)
 			h := gs.recruits[2]
-			h.PayTrust = -3
+			setTrust(&gs.company, &h, -3)
 			gs.company.Officers = append(gs.company.Officers, h)
 			gs.beginBrawl()
 		}},

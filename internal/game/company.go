@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"pirate-wars/internal/common"
+	"pirate-wars/internal/people"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
 )
@@ -25,8 +26,7 @@ type officer struct {
 	AmbitionDone               bool
 	Homecoming                 homecomingChoice
 	Taught                     int
-	Lessons                    uint32 `json:",omitempty"` // One bit for each port whose old hand taught them.
-	PayTrust                   int
+	Lessons                    uint32                    `json:",omitempty"` // One bit for each port whose old hand taught them.
 	CaredBy                    [len(portraitStyles)]bool // Indexed by command ID, including the original captain at zero.
 	Home                       int                       // Stable ID. Zero is the starting officer, then towns, then deck promotions.
 	Mentor                     string
@@ -63,8 +63,9 @@ type shipCompany struct {
 
 	PrizeCaptains []prizeCaptain `json:",omitempty"`
 
-	ports   int        // On this career's chart. Officers trained aboard are numbered after them.
-	oldDuty assignment // Set while loading a voyage saved before the five posts.
+	book    *people.Book // Everyone who remembers you. Saved with the voyage.
+	ports   int          // On this career's chart. Officers trained aboard are numbered after them.
+	oldDuty assignment   // Set while loading a voyage saved before the five posts.
 }
 
 // Keep the original name distribution for reproducible seeded voyages.
@@ -98,9 +99,10 @@ func generateCompany(seed uint64, faces []int, ports int) (shipCompany, []office
 		profile.Background, profile.Ambition = backgrounds[i], ambitions[i]
 		return officer{Profile: profile, Name: name(home + 1), Home: home, Background: backgrounds[i], Ambition: ambitions[i], CloseBonus: 15 + rng.IntN(21), Share: 1 + rng.IntN(4)}
 	}
-	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Hands: 12, Experience: startExperience, ports: ports}
+	c := shipCompany{Profile: generatedCharacter(seed, 0), Captain: name(0), Hands: 12, Experience: startExperience, ports: ports, book: &people.Book{}}
 	first := mate(0)
 	first.Post = navigator
+	c.enlist(&first)
 	c.Officers = []officer{first}
 	recruits := make([]officer, ports)
 	for i := range recruits {
@@ -195,9 +197,6 @@ func (c *shipCompany) valid() bool {
 			hasPartner = true
 		}
 		if o.Sponsored && (o.Home <= 0 || o.Home > c.ports || o.XP < 1) {
-			return false
-		}
-		if o.PayTrust < -5 || o.PayTrust > 3 {
 			return false
 		}
 		if o.Home < 0 || o.Home > c.lastHero() || seen[o.Home] || o.Name == "" || names[o.Name] || o.XP < 0 || o.Share <= 0 || o.Share > maxOfficerShare || o.CloseBonus <= 0 || o.CloseBonus > 100 {

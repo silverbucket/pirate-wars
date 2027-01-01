@@ -207,7 +207,8 @@ func TestFleetButtonsHoldStill(t *testing.T) {
 	gs.enterDock(gs.adjacentDockTown())
 	gs.fleet.Port = gs.dockTown.GetID()
 	for i := range gs.company.Officers {
-		gs.company.Officers[i].PayTrust, gs.company.Officers[i].FavorDone = 3, true
+		gs.company.Officers[i].FavorDone = true
+		setTrust(&gs.company, &gs.company.Officers[i], 3)
 	}
 	gs.openFleet()
 	gs.planTrip()

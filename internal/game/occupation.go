@@ -85,7 +85,7 @@ func (gs *GameState) validPilots() bool {
 
 func (gs *GameState) pilotFriend() bool {
 	r := gs.relationWith(gs.powderSkipper())
-	return r.Rescued > 0 && r.Rescued <= gs.siege.Deadline && r.Score >= 20
+	return r.Rescued > 0 && r.Rescued <= gs.siege.Deadline && r.Friend()
 }
 
 // A purchase here goes straight from the market to the boat. The captain
@@ -143,7 +143,6 @@ func (gs *GameState) answerPilots(choice pilotChoice) {
 		return
 	}
 	n := gs.powderSkipper()
-	r := gs.relationWith(n)
 	g, supply := gs.pilotSupply(choice)
 	if supply {
 		if gs.cleanCargo(g) > 0 {
@@ -161,18 +160,18 @@ func (gs *GameState) answerPilots(choice pilotChoice) {
 	var event logEvent
 	switch choice {
 	case inform:
-		gs.remember(n.GetID(), r, -40)
+		gs.skipper(n).Feel(-40)
 		event = "You gave Pym Captain Gaylord’s name."
 	case armConvoy:
 		event = "You gave the French convoy one crate of powder."
 	case hidePilots:
 		event = "The pilots remembered your rescue and offered a landing."
 		if supply {
-			gs.remember(n.GetID(), r, 20)
+			gs.skipper(n).Feel(20)
 			event = "You gave the pilots one bolt of cloth for their sail."
 		}
 	case pilotCharter:
-		gs.remember(n.GetID(), r, 20)
+		gs.skipper(n).Feel(20)
 		event = "You supplied a sail and secured a charter for both flags."
 	case declinePilots:
 		event = "You sailed without Kit. The wounded had to wait for another escort."

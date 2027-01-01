@@ -8,7 +8,7 @@ func (c *shipCompany) captainXP() int {
 func (c *shipCompany) paydayMorale() int {
 	gain := 5 + c.leadership()
 	if h := c.spokesman(); h != nil {
-		gain += h.trustMorale(c.Command.ID) + h.Promise.morale(c.Command.ID)
+		gain += c.trustMorale(h) + h.Promise.morale(c.Command.ID)
 	}
 	if c.holder(firstMate) != nil {
 		gain += 3

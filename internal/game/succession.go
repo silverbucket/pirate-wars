@@ -60,6 +60,7 @@ func (gs *GameState) loseCaptain() {
 	next := *h
 	i := slices.Index(c.Officers, next)
 	c.Officers = slices.Delete(c.Officers, i, i+1)
+	c.newCaptain(&next)
 	c.Captain, c.Profile = next.Name, next.Profile
 	c.Command = commandRecord{ID: next.Home + 1, Share: next.Share, StartingXP: next.XP, FavorDone: next.FavorDone}
 	c.Command.PriorService = c.Deliveries + c.favors()

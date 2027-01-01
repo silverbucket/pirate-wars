@@ -124,7 +124,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 	if h := c.spokesman(); h != nil {
 		crew.icon = portraitIcon + menuIcon(gs.face(h.Home+1))
 		crew.text = fmt.Sprintf("Your crew · %s · %d hands", officerCount(len(c.Officers)), c.Hands)
-		crew.subtext = fmt.Sprintf("%s, %s · %s", h.Name, h.yourPost(), h.trustLabel(c.Command.ID))
+		crew.subtext = fmt.Sprintf("%s, %s · %s", h.Name, h.yourPost(), c.trustLabel(h))
 	}
 	if len(c.PrizeCaptains) > 0 && len(c.Officers) == 0 {
 		crew.text = "Your officers command other ships"
@@ -142,7 +142,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 		if c.Former.Met {
 			story = "Met again at sea"
 		}
-		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · %s · %s", h.Name, story, h.trustLabel(c.Command.ID))})
+		rows = append(rows, overlayRow{text: fmt.Sprintf("%s · %s · %s", h.Name, story, c.trustLabel(&h))})
 	}
 	if gs.sloopClaimed() {
 		rows = append(rows, overlayRow{text: c.Away.Name + " claimed the sloop over unpaid wages"})

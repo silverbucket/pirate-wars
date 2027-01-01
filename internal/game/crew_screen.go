@@ -239,8 +239,8 @@ func (gs *GameState) moveCrew(key string) {
 	gs.notice.text = ""
 }
 
-func (h *officer) trustColor(id int) color.Color {
-	switch h.trustLabel(id) {
+func (c *shipCompany) trustColor(h *officer) color.Color {
+	switch c.trustLabel(h) {
 	case "Loyal", "Friendly":
 		return colorGood
 	case "Wary":
@@ -429,7 +429,7 @@ func (gs *GameState) drawPost(dst *ebiten.Image, card crewCard) {
 	gs.drawPortrait(dst, card.face, frame.Min.X, frame.Min.Y, size)
 	y = frame.Max.Y + 6
 	drawTextCentered(dst, truncateText(h.Name, r.Dx()-10, gfx.FaceHeading()), x, y, gfx.FaceHeading(), colorText)
-	word, ink := h.trustLabel(gs.company.Command.ID), h.trustColor(gs.company.Command.ID)
+	word, ink := gs.company.trustLabel(h), gs.company.trustColor(h)
 	if health, hue := h.Profile.healthWord(); health != "Fit" {
 		word, ink = health, hue
 	}
@@ -452,7 +452,7 @@ func (gs *GameState) drawSpare(dst *ebiten.Image, card crewCard) {
 	}
 	if h := card.hero; h != nil {
 		name = h.Name
-		word, ink = h.trustLabel(gs.company.Command.ID), h.trustColor(gs.company.Command.ID)
+		word, ink = gs.company.trustLabel(h), gs.company.trustColor(h)
 		if health, hue := h.Profile.healthWord(); health != "Fit" {
 			word, ink = health, hue
 		}

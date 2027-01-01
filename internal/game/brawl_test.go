@@ -97,8 +97,9 @@ func TestWinningAMutinyKeepsTheShip(t *testing.T) {
 		c.Officers = append(c.Officers, h)
 	}
 	loyal, turned := c.Officers[1].Name, c.Officers[2].Name
-	c.Officers[1].XP, c.Officers[1].PayTrust, c.Officers[1].FavorDone = 6, 3, true
-	c.Officers[2].PayTrust = -3
+	c.Officers[1].XP, c.Officers[1].FavorDone = 6, true
+	setTrust(c, &c.Officers[1], 3)
+	setTrust(c, &c.Officers[2], -3)
 	hands, gold := c.Hands, gs.hold.Gold
 	gs.stores.Morale, gs.stores.Arrears = 0, 9
 	gs.checkLoss()
@@ -178,7 +179,8 @@ func TestTheMeetingCountsEveryHand(t *testing.T) {
 	c.Hands = 45
 	c.Officers = append(c.Officers, gs.recruits[1:5]...)
 	for i := range c.Officers {
-		c.Officers[i].XP, c.Officers[i].PayTrust, c.Officers[i].FavorDone = 6, 3, true
+		c.Officers[i].XP, c.Officers[i].FavorDone = 6, true
+		setTrust(c, &c.Officers[i], 3)
 	}
 	ViewType = world.ViewTypeMutiny
 	s := gs.mutinyScreen()

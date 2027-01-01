@@ -1092,7 +1092,7 @@ func (gs *GameState) brawlTerms() []string {
 	var lines []string
 	switch {
 	case b.leader != nil:
-		lines = append(lines, b.leader.Name+" leads the crew against you. "+b.leader.trustReason(gs.company.Command.ID))
+		lines = append(lines, b.leader.Name+" leads the crew against you. "+gs.company.trustReason(b.leader))
 	case !b.practice:
 		lines = append(lines, "The crew has turned on you, and one of the hands leads them.")
 	}

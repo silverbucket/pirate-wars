@@ -45,7 +45,7 @@ func (c *shipCompany) partner() *officer {
 func (c *shipCompany) wantsToTalk(h *officer) bool {
 	return h.Supper.Reply == undecided && h.affection(c.Command.ID) == 2 &&
 		h.Profile.Age >= 18 && c.Profile.Age >= 18 && h.Profile.TreatBy == 0 && c.Profile.TreatBy == 0 &&
-		h.trust(c.Command.ID) >= 3 && c.partner() == nil
+		c.regard(h) >= loyalAt && c.partner() == nil
 }
 
 func (gs *GameState) openConversation() {

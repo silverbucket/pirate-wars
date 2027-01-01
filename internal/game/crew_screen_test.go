@@ -28,7 +28,7 @@ func fullCrewVoyage(t *testing.T) *GameState {
 	c.Memorial = []memorialEntry{{Home: lost.Home, Share: lost.Share, Tick: 200, XP: 2, Age: 40, Name: lost.Name, Background: lost.Background, Post: "Gunner"}}
 	c.Away = gs.recruits[6]
 	c.Away.Post = gunner
-	c.Away.PayTrust = 3
+	setTrust(c, &c.Away, 3)
 	port := gs.adjacentDockTown()
 	gs.fleet = tradeSloop{Port: port.GetID(), Destination: port.GetID(), Units: 0, Good: economy.GoodRum}
 	gs.job = courierJob{}

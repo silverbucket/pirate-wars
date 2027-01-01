@@ -52,7 +52,8 @@ func careerCrewShots() []shotSpec {
 			// dispatch a trading sloop using the usual shipwright orders.
 			c := &gs.company
 			c.Officers = append(c.Officers, gs.recruits[:2]...)
-			c.Officers[0].PayTrust, c.Officers[1].Post = 3, gunner
+			c.Officers[1].Post = gunner
+			setTrust(c, &c.Officers[0], 3)
 			gs.hold.Cargo.Add(economy.GoodRum, 5)
 			keys(gs, "Enter", "S", "L", "N", "B")
 			gs.openFirstShip()

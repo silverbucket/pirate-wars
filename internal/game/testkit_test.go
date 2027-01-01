@@ -157,3 +157,13 @@ func sailTick(gs *GameState) {
 		gs.chooseScene(1)
 	}
 }
+
+// setTrust gives an officer a history of paydays on top of what you did for
+// them. One kept payday is worth ten.
+func setTrust(c *shipCompany, h *officer, paydays int) {
+	p := c.who(h)
+	if p == nil {
+		p = c.enlist(h)
+	}
+	p.Regard = 10*paydays + h.kindRegard(c.Command.ID)
+}

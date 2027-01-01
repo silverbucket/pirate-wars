@@ -428,8 +428,8 @@ func (gs *GameState) patrolPage() scenePage {
 		want = fmt.Sprintf("They want half your gold (%dg).", r.Share)
 	}
 	p.lines = []string{
-		"You’ve made an enemy of the " + people(r.Flag) + ", and their ports are closed to you. " + want,
-		fmt.Sprintf("If you fight, they have %d trained hands and you have %d. You’ll gain %d infamy and lose %d standing with the %s, even if you win. If you lose, they take your ship.", patrolHands, gs.company.readyHands(), resistInfamy, resistStanding, people(r.Flag)),
+		"You’ve made an enemy of the " + nationals(r.Flag) + ", and their ports are closed to you. " + want,
+		fmt.Sprintf("If you fight, they have %d trained hands and you have %d. You’ll gain %d infamy and lose %d standing with the %s, even if you win. If you lose, they take your ship.", patrolHands, gs.company.readyHands(), resistInfamy, resistStanding, nationals(r.Flag)),
 	}
 	yield := sceneChoice{id: "yield", label: "Give up " + booty(cargo, r.Share), note: "They let you go", do: gs.yieldToPatrol}
 	if booty(cargo, r.Share) == "" {
@@ -445,7 +445,7 @@ func (gs *GameState) patrolPage() scenePage {
 	return p
 }
 
-func people(flag string) string {
+func nationals(flag string) string {
 	if flag == "Pirate" {
 		return "pirates"
 	}

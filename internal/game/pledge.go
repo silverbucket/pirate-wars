@@ -1,6 +1,10 @@
 package game
 
-import "fmt"
+import (
+	"fmt"
+
+	"pirate-wars/internal/people"
+)
 
 // Vouched remains the once-per-officer limit. Voyages saved before
 // promises can have a spent guarantee with no outstanding obligation.
@@ -67,6 +71,9 @@ func (gs *GameState) resolvePromises(outcome promiseState) bool {
 		case respected:
 			msg = h.Name + " respects you · Payday promise kept"
 		case resented:
+			if p := c.who(h); p != nil {
+				p.Hurt(gs.memory(people.BrokePay), min(0, brokenRegard-p.Regard))
+			}
 			msg = h.Name + " resents you · Payday promise broken"
 		default:
 			h.Promise = payPromise{}

@@ -169,7 +169,7 @@ func TestPilotLanding(t *testing.T) {
 	if gs.pilots.Choice != hidePilots || gs.hold.Cargo.Amount(economy.GoodCloth) != 3 || !strings.Contains(gs.waterfront.stops[gs.waterfront.selected].detail, "Heron Bay") || gs.pilotLanding() {
 		t.Fatal("sailcloth or next destination missing")
 	}
-	if gs.relationWith(gs.powderSkipper()).Score != 20 {
+	if gs.relationWith(gs.powderSkipper()).Regard != 20 {
 		t.Fatal("no friendship")
 	}
 	gs = reloadScene(t, gs)
@@ -210,7 +210,7 @@ func TestPilotCharterAndRefusal(t *testing.T) {
 	readScene(gs)
 	fitsSpeaker(t, gs)
 	touch(t, gs, "Broker a pilot")
-	if gs.pilots.Choice != pilotCharter || gs.relationWith(gs.powderSkipper()).Score != 20 {
+	if gs.pilots.Choice != pilotCharter || gs.relationWith(gs.powderSkipper()).Regard != 20 {
 		t.Fatal("charter refused")
 	}
 	pilotSail(gs)
@@ -268,7 +268,7 @@ func TestPilotRescue(t *testing.T) {
 	gs := atTitle(t, t.TempDir(), 2)
 	returnAfterRescue(gs)
 	if gs.scene.Kind != pilotScene || !gs.pilotFriend() {
-		t.Fatalf("missing rescue at tick %d view %d: %+v", gs.clock.CurrentTick(), ViewType, gs.regard)
+		t.Fatalf("missing rescue at tick %d view %d: %+v", gs.clock.CurrentTick(), ViewType, gs.defending)
 	}
 	readScene(gs)
 	fitsSpeaker(t, gs)
@@ -276,7 +276,7 @@ func TestPilotRescue(t *testing.T) {
 		t.Fatal("rescue not mentioned")
 	}
 	touch(t, gs, "Call in the rescue")
-	if gs.pilots.Choice != hidePilots || gs.relationWith(gs.powderSkipper()).Score != 20 || gs.hold.Cargo.Amount(economy.GoodPowder) != 3 {
+	if gs.pilots.Choice != hidePilots || gs.relationWith(gs.powderSkipper()).Regard != 20 || gs.hold.Cargo.Amount(economy.GoodPowder) != 3 {
 		t.Fatal("lost the rescue favour")
 	}
 }

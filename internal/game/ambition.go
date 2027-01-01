@@ -1,6 +1,10 @@
 package game
 
-import "fmt"
+import (
+	"fmt"
+
+	"pirate-wars/internal/people"
+)
 
 // A favor opens the hero's own objective. Credit belongs to the hero
 // who performed the work, even if another hero later takes the post.
@@ -48,7 +52,7 @@ func (o officer) ambitionText() string {
 		return o.Ambition + " First, do them the favor they asked for."
 	}
 	if o.AmbitionDone {
-		return ambitionResults[o.goal()] + " · +1 XP and trust"
+		return ambitionResults[o.goal()] + " · +1 XP · Regard +10"
 	}
 	switch o.goal() {
 	case earnShare:
@@ -71,8 +75,9 @@ func (gs *GameState) fulfill(o *officer, goal ambitionGoal) bool {
 		return false
 	}
 	o.AmbitionDone = true
+	gs.kindness(o, people.Ambition, ambitionRegard)
 	o.XP++
-	gs.record(logEntry{Event: logEvent(o.Name + " · " + ambitionResults[goal] + " · +1 XP and trust")})
+	gs.record(logEntry{Event: logEvent(o.Name + " · " + ambitionResults[goal] + " · +1 XP · Regard +10")})
 	return true
 }
 
@@ -90,7 +95,7 @@ func (gs *GameState) mentorWatch() {
 	}
 	h.Taught++
 	if h.Taught == teachingDistance && gs.fulfill(h, teachWatch) {
-		gs.setNotice(h.Name + " trained the watch · +1 XP and trust")
+		gs.setNotice(h.Name + " trained the watch · +1 XP · Regard +10")
 	}
 }
 

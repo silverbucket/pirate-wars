@@ -48,7 +48,7 @@ About 130 root files share one `GameState` in `main.go`. Packages under `interna
 
 ### Saves
 
-A save is the seed plus changes. Format 4 restores the saved roster. TP-8 writes format 5 to separate files so format 4 builds keep their own checkpoint. NC-7 writes format 6 the same way, because a format 5 build would skip a battle in progress and the days it owes. WP-2 writes format 7 so format 6 builds retain their checkpoints when a pirate signals a trader or takes cargo. WP-4 writes format 8 separately for local verdicts, petitions and personal regard. Earlier scores of −2 and −1 become −50 and −12. Positive scores scale by 20. Older mail has already incurred its penalties. WP-5 writes format 9 separately to preserve shipment numbers, signed targets, proof and patent dates. Older state letters receive a serial without charging the target again. Unspent league letters lapse. Earned bounties remain payable. Format 10 stores the naval station, navigation, escort target, expiry and naval testimony separately from format 9 careers. Earlier saves start with the patrol in harbour. Format 5 requires `Progress` for the last deed number, deliveries, distinct ports sold at and contraband units. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
+A save is the seed plus changes. Format 4 restores the saved roster. TP-8 writes format 5 to separate files so format 4 builds keep their own checkpoint. NC-7 writes format 6 the same way, because a format 5 build would skip a battle in progress and the days it owes. WP-2 writes format 7 so format 6 builds retain their checkpoints when a pirate signals a trader or takes cargo. WP-4 writes format 8 separately for local verdicts, petitions and personal regard. Earlier scores of −2 and −1 become −50 and −12. Positive scores scale by 20. Older mail has already incurred its penalties. WP-5 writes format 9 separately to preserve shipment numbers, signed targets, proof and patent dates. Older state letters receive a serial without charging the target again. Unspent league letters lapse. Earned bounties remain payable. Format 10 stores the naval station, navigation, escort target, expiry and naval testimony separately from format 9 careers. Earlier saves start with the patrol in harbour. TP-10 writes format 12, because an older build would load the new book and quietly lose every officer’s regard. Format 5 requires `Progress` for the last deed number, deliveries, distinct ports sold at and contraband units. Until TP-3, `restore` also rejected a save if any value in `economy.cfg` or `sailing.cfg` changed, or if a tunable was added [evidence].
 
 ### What I measured
 
@@ -179,9 +179,14 @@ type Intent struct {
 
 ### 3.5 People and memory
 
-One table of `Person{ID, Name, Born, Flag, Calling, Home, Regard, Memories, Alive}` for the eight principals, officers, former officers and whoever beat you. An ordinary trader gets a person only when something happens worth remembering. Ordinary hands never do.
+*Built in TP-10.* One book of `Person{ID, Name, Born, Flag, Calling, Home, Ship, Dead, Regard, Injury, Kindness, Meeting}` for the eight principals, officers and former officers. An ordinary trader gets a person only when something happens worth remembering. A hail isn't enough. Ordinary hands never do. Whoever beat you still needs a record.
 
-**Regard has one home.** 04 and 06 both use it. Officers keep skills and wounds in the crew record and point to a person by ID. Convert the old `PayTrust` once, then delete it. Keep at most three memories each, as 06 sets out.
+**Regard has one home.** 04 and 06 both use it. Officers keep skills and wounds in the crew record, and `officer-<home number>` finds their person in any post or ship. Keep at most three memories each: the worst injury, the last kindness and the last meeting.
+
+- The book is saved with the voyage and reached through `gs.company.book`. Read a ship's captain with `relationWith`, and change them through `skipper`.
+- It holds at most 60 people. Past that, the stranger with the weakest feelings forgets you first. A stranger who loses their ship leaves the book.
+- Regard is for the captain in command. Officers carry theirs to a successor, except for a promise the late captain broke. Everyone else starts again.
+- Old `PayTrust` and the old score under each ship convert once, in `people_migrate.go`. [What changed and what didn't](evidence/tp-10-people.md).
 
 ### 3.6 Time and the career calendar
 

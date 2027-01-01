@@ -32,7 +32,7 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 	}
 	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "F", "K", "Escape", "Escape", "K", "P", "4", "K")
 	c := &gs.company
-	if len(c.Officers) != 2 || c.Officers[1].trust(0) != 2 || c.Officers[0].trust(0) != 0 {
+	if len(c.Officers) != 2 || c.regard(&c.Officers[1]) != 20 || c.regard(&c.Officers[0]) != 0 {
 		t.Fatal("only the officer you helped should trust you more")
 	}
 	before := gs.snapshot()
@@ -40,7 +40,7 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 	for range 480 {
 		sailTick(gs)
 	}
-	if c.Officers[1].trust(0) != 3 || c.Officers[0].trust(0) != 1 || gs.stores.Morale != 75+base+2 {
+	if c.regard(&c.Officers[1]) != 30 || c.regard(&c.Officers[0]) != 10 || gs.stores.Morale != 75+base+2 {
 		t.Fatal("loyal First mate did not improve payday morale")
 	}
 	reload(before)
@@ -48,23 +48,23 @@ func TestHeroesRememberFavorsAndPayAcrossAssignments(t *testing.T) {
 	for range 480 {
 		sailTick(gs)
 	}
-	if gs.stores.Arrears == 0 || gs.company.Officers[1].trust(0) != 0 || gs.company.Officers[0].trust(0) != -2 {
+	if gs.stores.Arrears == 0 || gs.company.regard(&gs.company.Officers[1]) != 0 || gs.company.regard(&gs.company.Officers[0]) != -20 {
 		t.Fatal("missed payroll should cost each hero two trust")
 	}
 	keys("Enter", "M", "3", "V", "Escape", "U", "O", "Escape", "Escape")
 	givePost(gs, 1, navigator)
 	reload(gs.snapshot())
-	if gs.stores.Arrears != 0 || gs.company.Officers[0].trust(0) != -2 || gs.company.Officers[1].trust(0) != 0 {
+	if gs.stores.Arrears != 0 || gs.company.regard(&gs.company.Officers[0]) != -20 || gs.company.regard(&gs.company.Officers[1]) != 0 {
 		t.Fatal("late settlement or reassignment erased pay history")
 	}
-	gs.company.rememberPay(-2)
-	if gs.company.Officers[0].trustMorale(0) != -2 {
+	gs.rememberPay(false)
+	if gs.company.trustMorale(&gs.company.Officers[0]) != -2 {
 		t.Fatal("resentment should reduce morale")
 	}
 	broken := gs.snapshot()
-	broken.Company.Officers[0].PayTrust = 4
+	broken.People.People[0].Regard = 101
 	if _, err := broken.restore(gs.logger); err == nil {
-		t.Fatal("accepted impossible pay history")
+		t.Fatal("accepted impossible regard")
 	}
 }
 
@@ -79,7 +79,7 @@ func TestTrustInHealer(t *testing.T) {
 	c := &gs.company
 	c.Officers = []officer{c.Officers[0], gs.recruits[0]}
 	h := &c.Officers[0]
-	h.PayTrust = 2
+	setTrust(&gs.company, h, 2)
 	gs.companyPage = personPage
 	wound := func() {
 		h.Profile.Health = 20
@@ -88,14 +88,14 @@ func TestTrustInHealer(t *testing.T) {
 	}
 	gs.stores.Food = 0
 	wound()
-	if h.trust(0) != 2 {
+	if c.regard(h) != 20 {
 		t.Fatal("unpaid treatment granted trust")
 	}
 	doctor := &c.Officers[1]
 	doctor.Post = quartermaster
 	wound()
 	wound()
-	if h.trust(0) != 2 || h.trust(doctor.Home+1) != 3 || doctor.trust(h.Home+1) != 0 || gs.guaranteeReason() == "" {
+	if c.regard(h) != 20 || c.regardFor(h, doctor.Home+1) != 30 || c.regardFor(doctor, h.Home+1) != 0 || gs.guaranteeReason() == "" {
 		t.Fatal("care must earn one point only toward the healer")
 	}
 	doctor.Post = firstMate

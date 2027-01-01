@@ -109,13 +109,13 @@ func (gs *GameState) quayCommand() (overlayAction, string) {
 		if reason != "" {
 			return act("Send her out (D)", reason, gs.dispatch), reason
 		}
-		note := fmt.Sprintf("Miss %d paydays in a row and %s keeps the sloop.", sloopPatience(h.trust(gs.company.Command.ID)), firstName(h.Name))
+		note := fmt.Sprintf("Miss %d paydays in a row and %s keeps the sloop.", sloopPatience(gs.company.regard(h)), firstName(h.Name))
 		return act(fmt.Sprintf("Send %s for %dg (D)", firstName(h.Name), gs.orderCost()), "", gs.dispatch), note
 	case gs.sloopClaimed():
 		reason := gs.buybackReason()
 		note := reason
 		if note == "" {
-			note = name + " comes back too, but trusts you 2 less."
+			note = name + " comes back too, but their regard falls by 20."
 		}
 		return act(fmt.Sprintf("Buy her back for %dg (B)", buybackCost), reason, gs.buyBackSloop), note
 	case f.Destination != "" && gs.sloopHere():
@@ -278,7 +278,7 @@ func (gs *GameState) quayNotes() (own, sloop quayNote) {
 	if block := c.commandBlock(h); block != "" {
 		sloop.lines = append(sloop.lines, noteLine{block, badTone})
 	} else {
-		sloop.lines = append(sloop.lines, noteLine{fmt.Sprintf("Miss %d paydays in a row and they keep her.", sloopPatience(h.trust(c.Command.ID))), badTone})
+		sloop.lines = append(sloop.lines, noteLine{fmt.Sprintf("Miss %d paydays in a row and they keep her.", sloopPatience(c.regard(h))), badTone})
 	}
 	return own, sloop
 }

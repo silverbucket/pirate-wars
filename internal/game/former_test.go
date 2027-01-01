@@ -2,6 +2,7 @@ package game
 
 import (
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/people"
 	"pirate-wars/internal/world"
 	"testing"
 
@@ -102,12 +103,14 @@ func TestFormerCaptainRemembersService(t *testing.T) {
 	betrayal.Company = &company
 	betrayal.Company.Former.Hero.Vouched = true
 	betrayal.Company.Former.Hero.Promise = payPromise{State: resented}
+	betrayal.People = before.People.Clone()
+	betrayal.People.ByID(people.OfficerID(h.Home)).Regard = brokenRegard
 	reload(betrayal)
 	keys("H", "Down", "Enter")
 	if gs.stores.Morale != morale || gs.hailedTrader().Response() != npc.Refused {
 		t.Fatal("a broken pledge should outweigh the favor on reunion")
 	}
-	before.Company.Former.Hero.PayTrust = -4
+	setTrust(before.Company, &before.Company.Former.Hero, -4)
 	reload(before)
 	keys("H", "Down", "Enter")
 	if gs.stores.Morale != morale || gs.hailedTrader().Response() != npc.Refused || gs.hailedTrader().TraderHands() >= gs.company.readyHands() {
