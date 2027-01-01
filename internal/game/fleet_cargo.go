@@ -151,10 +151,12 @@ func (f cargoFleet) commit(gs *GameState) {
 	for _, h := range f {
 		p := h.prize
 		if p == nil {
-			// A crate moved away and back never left.
-			for g, n := range gs.hold.Cargo.Bought() {
+			// A crate moved away and back never left. Stolen ones aren't yours to count.
+			was := gs.hold.Cargo
+			for g, n := range was.Bought() {
 				good := economy.Good(g)
-				h.hold.SetBought(good, n-max(0, gs.hold.Cargo.Amount(good)-h.hold.Amount(good)))
+				left := was.Amount(good) - was.Stolen(good) - h.hold.Amount(good) + h.hold.Stolen(good)
+				h.hold.SetBought(good, n-max(0, left))
 			}
 			gs.hold.Cargo = h.hold
 			gs.trackLetterCargo()

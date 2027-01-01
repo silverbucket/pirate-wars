@@ -946,6 +946,37 @@ func TestGoodsGivenAwayTakeTheirCost(t *testing.T) {
 	}
 }
 
+func TestCargoPlanKeepsTheBoughtCount(t *testing.T) {
+	const rum = economy.GoodRum
+	for _, tc := range []struct{ out, back, aboard, cost int }{
+		{1, 0, 8, 8}, // The stolen crate goes first.
+		{4, 0, 6, 8},
+		{4, 4, 8, 8},
+	} {
+		gs, p := captainTrial(t)
+		p.Cargo, p.Stolen = economy.Manifest{}, economy.Manifest{}
+		c := &gs.hold.Cargo
+		c.Set(rum, 8)
+		gs.record(logEntry{Event: boughtCargo, Good: rum, Quantity: 8, Gold: -56})
+		c.Add(rum, 2)
+		c.SetStolen(rum, 2)
+		f := gs.nearbyHolds()
+		if len(f) != 2 {
+			t.Fatal("no ship alongside")
+		}
+		move := func(a, b *fleetHold, n int) {
+			_, hot := a.hold.Unload(rum, n)
+			b.hold.Load(rum, n, hot)
+		}
+		move(f[0], f[1], tc.out)
+		move(f[1], f[0], tc.back)
+		f.commit(gs)
+		if fame := gs.progress.Fame; fame.Bought[rum] != tc.aboard || c.Bought() != fame.Bought || fame.Costs[rum].Units != tc.cost {
+			t.Errorf("%+v: %d bought aboard, hold says %d, cost for %d", tc, fame.Bought[rum], c.Bought()[rum], fame.Costs[rum].Units)
+		}
+	}
+}
+
 // Stolen crates go first unless customs are looking. The hold knows which.
 func TestStolenCratesAreNeverBought(t *testing.T) {
 	c := economy.NewCargoHold(20)
