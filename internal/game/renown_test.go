@@ -516,29 +516,48 @@ func TestPirateRunBelongsToTheLoadThatMadeIt(t *testing.T) {
 	gs := renownVoyage()
 	port := gs.towns.GetTowns()[0].GetID()
 	hold := gs.plainHold()
-	buy := func() {
-		gs.hold.Cargo.Add(economy.GoodRum, hold)
-		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+	buy := func(units int) {
+		gs.hold.Cargo.Add(economy.GoodRum, units)
+		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: units, Gold: -5 * units})
 	}
 	sell := func(units int) {
 		gs.hold.Cargo.Remove(economy.GoodRum, units)
-		gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodRum, Quantity: units, Gold: units * 101 / hold * 2})
+		gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodRum, Quantity: units, Gold: 5*units + 1})
 	}
-	buy()
-	gs.progress.Fame.Run = true // Through pirate waters.
+	for _, tc := range []struct {
+		name string
+		call func()
+		want int
+	}{
+		{"sold in two lots", func() { sell(hold / 2); sell(hold - hold/2); buy(hold) }, 1},
+		{"its replacement", func() { sell(hold) }, 0},
+	} {
+		gs.progress.Fame.Feats = nil
+		if tc.name != "its replacement" {
+			buy(hold - gs.hold.Cargo.Total())
+			gs.progress.Fame.Ran = gs.hold.Cargo.Manifest() // Through pirate waters.
+		}
+		tc.call()
+		gs.closeSale()
+		if n := countFeats(gs, pirateRun); n != tc.want {
+			t.Errorf("%s counted %d, want %d", tc.name, n, tc.want)
+		}
+		gs.clock.Tick()
+		gs.watchRenown()
+	}
+
+	// Half the load is rum from the passage. The cloth came aboard in port.
+	gs = renownVoyage()
+	buy(hold)
+	gs.progress.Fame.Ran = gs.hold.Cargo.Manifest()
 	sell(hold / 2)
-	sell(hold - hold/2)
-	buy()
+	gs.hold.Cargo.Add(economy.GoodCloth, hold/2)
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodCloth, Quantity: hold / 2, Gold: -50})
+	gs.hold.Cargo.Remove(economy.GoodCloth, hold/2)
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodCloth, Quantity: hold / 2, Gold: 60})
 	gs.closeSale()
-	if countFeats(gs, pirateRun) != 1 {
-		t.Fatal("the load that made the passage", gs.feats())
-	}
-	gs.clock.Tick()
-	gs.watchRenown()
-	sell(hold)
-	gs.closeSale()
-	if countFeats(gs, pirateRun) != 1 {
-		t.Fatal("new cargo was paid for the old load's passage")
+	if countFeats(gs, pirateRun) != 0 {
+		t.Error("cargo bought in port was paid for the passage")
 	}
 }
 
@@ -578,6 +597,8 @@ func TestProofKnowsTheCaptainAfterTheShipIsGone(t *testing.T) {
 	gs.provedPrizes(r)
 	gs.npcs.Remove(n.GetID())
 	gs.provedPrizes(r)
+	r[0].Captain = "" // An older receipt.
+	gs.provedPrizes(r)
 	if countFeats(gs, letterPrize) != 1 {
 		t.Fatal("one captain counted twice", gs.feats())
 	}
@@ -604,6 +625,26 @@ func TestOlderBountyUnderLetterIsOneStory(t *testing.T) {
 		if countFeats(old, paidCommission) != 1 || countFeats(old, letterPrize) != 0 || countFeats(old, prize) != 0 {
 			t.Fatal(old.feats())
 		}
+	}
+}
+
+func TestOlderLetterFitsTheBountyBeforeALaterPrize(t *testing.T) {
+	gs := renownVoyage()
+	wanted, other := &gs.npcs.GetList()[0], &gs.npcs.GetList()[1]
+	gs.rememberSeizure(wanted)
+	gs.clock.Tick()
+	gs.rememberSeizure(other)
+	gs.clock.Tick()
+	gs.record(logEntry{Event: "English prize confirmed · Letter #1 · Standing +10"})
+	gs.record(logEntry{Event: logEvent("Bounty paid · " + wanted.GetName())})
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	old, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if countFeats(old, paidCommission) != 1 || countFeats(old, letterPrize) != 0 || countFeats(old, prize) != 1 {
+		t.Fatal(old.feats())
 	}
 }
 

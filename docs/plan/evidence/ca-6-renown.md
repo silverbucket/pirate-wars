@@ -50,6 +50,10 @@ The branch then moved onto TP-10 and save format 12. Saves from before format 12
 
 CodeRabbit reviewed `6540f762` and raised 13 minor points. All are fixed. The scoring ones each have a test: timber and medicine fill a hold by space, a pirate-waters run belongs to the cargo that made it, lost cargo leaves no cost behind, a prize proof remembers its captain, an older bounty under a letter counts once, and a captain's last deeds stay with them.
 
+I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
+
+![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)
+
 ## Not checked
 
 - Whether testers name a deed or a number, and whether they grind. That is this step's stop rule.

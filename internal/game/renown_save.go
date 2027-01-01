@@ -229,12 +229,16 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 		} else if flag, rest, ok := strings.Cut(line, " prize confirmed · Letter #"); ok {
 			// Its seizure was lawful, so it isn't a pirate's prize as well.
 			who, bounty := rest, false
-			for i := len(taken) - 1; i >= 0; i-- {
-				if taken[i].tick <= e.Tick {
-					who, bounty = taken[i].id, taken[i].bounty
-					taken = slices.Delete(taken, i, i+1)
-					break
+			// The line doesn't say whose ship it was. A bounty is the likeliest.
+			at := -1
+			for i, s := range taken {
+				if s.tick <= e.Tick && (at < 0 || s.bounty || !taken[at].bounty) {
+					at = i
 				}
+			}
+			if at >= 0 {
+				who, bounty = taken[at].id, taken[at].bounty
+				taken = slices.Delete(taken, at, at+1)
 			}
 			if !bounty {
 				dated(e.Tick, claim{letterPrize, who, flag})

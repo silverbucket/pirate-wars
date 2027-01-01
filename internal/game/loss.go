@@ -83,7 +83,7 @@ func (gs *GameState) acceptRescue(buy bool) {
 		gs.banked -= 40
 	}
 	gs.hold.Cargo = economy.NewCargoHold(gs.economyCfg.CargoCapacity)
-	gs.forgetLostCosts()
+	gs.forgetLostGoods()
 	lost := gs.hold.Gold
 	gs.hold.Gold = 0
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Ship lost · %dg paid ashore", l.cost)), Gold: -lost})

@@ -156,7 +156,7 @@ type fame struct {
 
 	Sale  portSale                    `json:",omitzero"`
 	Costs [economy.GoodCount]goodCost `json:",omitzero"`
-	Run   bool                        `json:",omitempty"` // This load has been through pirate waters.
+	Ran   economy.Manifest            `json:",omitzero"` // What is left of a full load you took through pirate waters.
 
 	Before []claim `json:",omitempty"` // True before this captain took command.
 
@@ -167,6 +167,8 @@ func (f fame) clone() fame {
 	f.Feats, f.Before, f.counted = slices.Clone(f.Feats), slices.Clone(f.Before), [2]int{}
 	return f
 }
+
+func negative(n int) bool { return n < 0 }
 
 func (f fame) valid(c *shipCompany, tick int) bool {
 	for _, b := range f.Before {
@@ -185,7 +187,7 @@ func (f fame) valid(c *shipCompany, tick int) bool {
 		}
 	}
 	return f.Start >= 0 && f.Start <= inheritedRenown && total <= maxRenown && f.Told >= 0 && f.Told < len(titleAt) &&
-		f.Sale.valid(tick) && !slices.ContainsFunc(f.Costs[:], func(g goodCost) bool { return g.Units < 0 || g.Gold < 0 })
+		f.Sale.valid(tick) && !slices.ContainsFunc(f.Ran[:], negative) && !slices.ContainsFunc(f.Costs[:], func(g goodCost) bool { return g.Units < 0 || g.Gold < 0 })
 }
 
 const (
