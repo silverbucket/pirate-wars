@@ -617,6 +617,7 @@ func (gs *GameState) takeGoods(p *prizeShip) {
 	if gs.takeGoodsReason(p) != "" {
 		return
 	}
+	gs.trimRan()
 	p.Parcel.MoveTo(&gs.hold.Cargo.Parcel, gs.hold.Cargo.FreeSpace())
 	for _, g := range economy.AllGoods {
 		n, hot := gs.hold.Cargo.Load(g, p.Cargo[g], p.Stolen[g])

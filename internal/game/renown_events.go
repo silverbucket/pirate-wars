@@ -269,7 +269,7 @@ func (gs *GameState) followTrade(e logEntry) {
 		if r := gs.crossing; r != nil && gs.dockTown == nil {
 			hold, ran = gs.prizeByID(r.Boat).hold(), &economy.Manifest{} // Her load isn't the one you carried.
 		}
-		gs.noteSale(e.PortID, e.Good, e.Quantity, e.Gold, hold, e.Tick, ran)
+		gs.noteSale(e.PortID, e.Good, e.Quantity, max(e.Gold, e.gross), hold, e.Tick, ran)
 	}
 }
 
@@ -371,8 +371,8 @@ func (gs *GameState) wellLaden() bool {
 	return 4*gs.hold.Cargo.Used() >= 3*(gs.plainHold()+gs.flagship.Fittings.Special.Space())
 }
 
-// trimRan runs when goods go ashore or to another ship, before others can take
-// their place. The same good bought in port hasn't made the passage. Never call
+// trimRan runs when goods go ashore or to another ship, and before others can
+// take their place. The same good bought in port hasn't made the passage. Never call
 // it between a sale and its ledger line.
 func (gs *GameState) trimRan() {
 	for g, n := range gs.progress.Fame.Ran {

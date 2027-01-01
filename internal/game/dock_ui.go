@@ -196,6 +196,7 @@ func (gs *GameState) buyLot(good economy.Good, qty int) {
 // the flagship's heaviest load since signing for the mail.
 func (gs *GameState) loadPurchase(hold *economy.CargoHold, good economy.Good, n int) {
 	before := gs.hold.Gold
+	gs.trimRan()
 	if bought := economy.BuyFromTown(gs.dockTown.Market(), hold, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
 		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
 		gs.lineSale(good, -bought)
@@ -269,7 +270,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 func (gs *GameState) completeSale(port string, good economy.Good, sold, proceeds int) int {
 	gs.landImports(port, sold)
 	paid := gs.creditSale(proceeds)
-	gs.record(logEntry{Event: soldCargo, PortID: port, Good: good, Quantity: sold, Gold: paid})
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: good, Quantity: sold, Gold: paid, gross: proceeds})
 	if sold >= 3 {
 		switch good {
 		case economy.GoodRum:

@@ -54,6 +54,8 @@ Its follow-up found four gaps in those fixes, also closed. Grok 4.7 then found t
 
 Grok's next look found three narrower cases, each fixed with a test. A letter used on a captain you let go could take the next letter's prize, so letters are now matched by number. Goods moved to another ship, or left behind on your old one when you changed ships, no longer lend their passage through pirate waters to other goods.
 
+Its fourth look found one that ordinary players would meet. While a captain owed rescue debt, the harbour's quarter of each sale made an honest profit look like a loss, and trade deeds didn't score. Deeds now count the sale before that share, in play and when reading older logs.
+
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 
 ![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)

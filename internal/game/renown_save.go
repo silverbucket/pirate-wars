@@ -219,8 +219,14 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	letter := 0                 // The last one signed, if the log goes back that far.
 	demands := map[int]string{} // Whose cargo each letter was used on.
 	var unnumbered []string     // Made under a letter signed before the log begins.
+	withheld := 0
 	for _, e := range gs.history {
 		line := string(e.Event)
+		// The harbour's share of a rescue debt is logged just before its sale. It
+		// pays for your ship, so it doesn't count against the cargo.
+		share := withheld
+		withheld = 0
+		fmt.Sscanf(line, "Rescue debt · %dg of ", &withheld)
 		if _, rest, ok := strings.Cut(line, " letter #"); ok && strings.Contains(rest, " · One demand · ") {
 			fmt.Sscan(rest, &letter)
 		} else if name := letterDemand(e); name != "" && letter > 0 {
@@ -243,7 +249,7 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 				settle()
 				sale = portSale{Port: e.PortID, Tick: e.Tick}
 			}
-			sale.add(e.Good, &costs[e.Good], e.Quantity, e.Gold)
+			sale.add(e.Good, &costs[e.Good], e.Quantity, e.Gold+share)
 			continue
 		}
 		if strings.HasPrefix(line, "Ship lost · ") {

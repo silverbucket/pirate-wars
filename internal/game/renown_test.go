@@ -561,6 +561,38 @@ func TestPirateRunBelongsToTheLoadThatMadeIt(t *testing.T) {
 	}
 }
 
+// The harbour keeps a quarter of each sale until the rescue is paid for. That
+// buys your ship back. It says nothing about how well you trade.
+func TestRescueDebtDoesNotHideAProfit(t *testing.T) {
+	gs := renownVoyage()
+	gs.debt.Owed = 60
+	port := gs.towns.GetTowns()[0].GetID()
+	hold := gs.plainHold()
+	gs.hold.Cargo.Add(economy.GoodRum, hold)
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -60})
+	gs.progress.Fame.Ran = gs.hold.Cargo.Manifest()
+	gs.hold.Cargo.Remove(economy.GoodRum, hold)
+	if paid := gs.completeSale(port, economy.GoodRum, hold, 72); paid != 54 || gs.history[len(gs.history)-1].Gold != 54 {
+		t.Fatal("the purse got", paid)
+	}
+	sale := gs.progress.Fame.Sale
+	if sale.Paid != 72 || len(sale.claims("")) != 2 {
+		t.Fatalf("a 20%% profit looked like %+v", sale)
+	}
+
+	// 400g for 240g of rum. The harbour's 100g would hide a rich voyage.
+	gs = renownVoyage()
+	gs.debt.Owed = 120
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -240})
+	gs.completeSale(port, economy.GoodRum, hold, 400)
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	old, err := s.restore(gs.logger)
+	if err != nil || countFeats(old, richVoyage) != 1 {
+		t.Fatal("an older sale lost the harbour's share", err, old.feats())
+	}
+}
+
 func TestPassageStaysWithItsCargo(t *testing.T) {
 	gs, p := captainTrial(t)
 	port := gs.adjacentDockTown()

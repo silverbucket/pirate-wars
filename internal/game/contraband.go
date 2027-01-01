@@ -70,7 +70,7 @@ func (gs *GameState) smuggle() {
 	gs.landImports(gs.dockTown.GetID(), contrabandLot)
 	gs.lineSale(good, contrabandLot)
 	paid := gs.creditSale(gross)
-	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid})
+	gs.record(logEntry{Event: smuggledCargo, Good: good, Quantity: contrabandLot, Gold: paid, gross: gross})
 	if pilot {
 		gs.pilotCall.sale = paid
 		gs.setNotice(fmt.Sprintf("Kit landed your cargo for %dg. The favour is spent.", paid))
