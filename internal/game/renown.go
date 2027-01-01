@@ -401,6 +401,9 @@ func (gs *GameState) inheritFame() {
 		gs.closeSale()
 	}
 	gs.readRenown()
+	if gs.earnedHardship() {
+		gs.unlockHardship() // Those last deeds can make the title.
+	}
 	gs.deedNews = deedNews{}
 	f.Start = min(inheritedRenown, gs.renown()/4)
 	f.Told, f.Lost = titleTier(f.Start), false

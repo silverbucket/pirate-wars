@@ -16,7 +16,7 @@ type prizeReceipt struct {
 	Taken                  bool
 	Campaign               int    `json:",omitempty"`
 	Captain                string `json:",omitempty"` // Who had her then. The ship can be gone before the proof is home.
-	Told                   bool   `json:",omitempty"` // Its bounty is paid, so people know the story.
+	Told                   bool   `json:",omitempty"` // It earns no renown of its own. Its bounty did, or you had let her go within the year.
 }
 type papers struct {
 	Serial   int

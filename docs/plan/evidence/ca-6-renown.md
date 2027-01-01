@@ -60,6 +60,10 @@ CodeRabbit's second full review, of `b5ae6957`, raised two minor points, both fi
 
 The branch then moved onto WP-7's navy hunters. Sinking or taking one counts as beating an enemy navy ship, and a reload doesn't count it again.
 
+CodeRabbit's third full review, of `5b2e73da`, raised six minor points. Three were real and are fixed with tests. Driving a pirate off the powder ship now counts as freeing her, even though her captain's thanks wait for the quay. A letter prize you had let go within the year earns nothing, as the rules say. A dying captain's last deed can unlock Hardship.
+
+The other three stay as they are. Each crate you bought counts toward one sale, whichever ship or warehouse it's in. A sale that mixes bought and plundered goods shares the price evenly. Your trading boat's load doesn't earn a run through pirate waters, because you didn't land it yourself.
+
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 
 ![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)

@@ -828,6 +828,37 @@ func TestFirstTaskDoneOnTheLastDayCounts(t *testing.T) {
 	}
 }
 
+func TestLastDeedCanUnlockHardship(t *testing.T) {
+	gs := renownVoyage()
+	gs.company.Officers[0].Post = firstMate
+	gs.collectStops = true
+	gs.progress.Fame.Start = titleAt[captain] - 1
+	gs.happened(Deed{Kind: "test", Claims: []claim{{chartedCoast, "a", "a"}}})
+	if gs.unlocks.hardship {
+		t.Fatal("unlocked too soon")
+	}
+	gs.loseCaptain()
+	if !gs.unlocks.hardship {
+		t.Fatal("the last deed made a Captain, but Hardship stayed locked")
+	}
+}
+
+func TestLetterPrizeYouLetGoThisYearIsNoDeed(t *testing.T) {
+	for months, want := range map[int]int{6: 0, 13: 1} {
+		gs := renownVoyage()
+		n := gs.npcs.GetList()[0]
+		gs.clock = economy.ClockAt(20 * economy.TicksPerMonth)
+		gs.skipper(&n).Released = gs.clock.CurrentTick() - months*economy.TicksPerMonth
+		gs.registerPrize(&n, "English", true)
+		gs.tookPrize(&n)
+		gs.clock = economy.ClockAt(40 * economy.TicksPerMonth) // The proof is slow to reach port.
+		gs.provedPrizes(gs.papers.Receipts)
+		if got := countFeats(gs, letterPrize); got != want {
+			t.Fatalf("released %d months before: %d deeds, want %d", months, got, want)
+		}
+	}
+}
+
 func TestStoredGoodsKeepTheirCost(t *testing.T) {
 	gs := renownVoyage()
 	const n = 10

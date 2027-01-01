@@ -167,6 +167,11 @@ func TestHunt(t *testing.T) {
 			if score, check := map[string]int{"escort": 38, "both": 8, "hull": 2}[path]; check && gs.portScore(gs.markedPort()) != score {
 				t.Fatalf("French standing after the rescue was %d, want %d", gs.portScore(gs.markedPort()), score)
 			}
+			// Her captain's thanks wait for the quay. Driving the pirate off doesn’t.
+			// Threaten her first and neither counts.
+			if n := map[string]int{"escort": 1}[path]; countFeats(gs, freedShip) != n || countFeats(gs, savedCaptain) != n {
+				t.Fatalf("want %d ships freed and captains saved, got %+v", n, gs.feats())
+			}
 			if next, err := gs.snapshot().restore(gs.logger); err != nil || next.siege != s {
 				t.Fatalf("lost verdict on reload: %v", err)
 			}

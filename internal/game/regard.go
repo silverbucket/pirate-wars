@@ -73,11 +73,13 @@ func (gs *GameState) finishRescueDuel(won bool) {
 		if gs.siege.Run.Threatened {
 			gs.duel.relief.thanks = "Her captain remembers your demand and won’t vouch for you."
 		} else {
+			gs.freedFromPirate(trader)
 			gs.siege.Escort = id
 			gs.duel.relief.thanks = "Her captain will vouch for you when the powder lands."
 		}
 		return
 	}
+	gs.freedFromPirate(trader)
 	thanks := gs.creditRescue(trader)
 	if gs.duel != nil && gs.duel.relief != nil && gs.duel.relief.trader == id {
 		gs.siege.Escort = id

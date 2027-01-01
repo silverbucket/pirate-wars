@@ -54,8 +54,12 @@ func (gs *GameState) oneEvent(id string) func() {
 func (gs *GameState) tookPrize(n *npc.Npc) {
 	hull := n.Condition().Hull
 	// A bounty is one story, told when you collect it.
-	if r := gs.relationWith(n); gs.lawfulPrize(n) || gs.bountyTarget(n.GetID()) || !gs.notable(hull) ||
-		r.Released != 0 && gs.clock.CurrentTick()+1-r.Released < economy.MonthsPerYear*economy.TicksPerMonth {
+	r := gs.relationWith(n)
+	freed := r.Released != 0 && gs.clock.CurrentTick()+1-r.Released < economy.MonthsPerYear*economy.TicksPerMonth
+	if receipt := gs.receiptFor(n); receipt != nil && freed {
+		receipt.Told = true // Decided now, since the proof can take a year to reach port.
+	}
+	if gs.lawfulPrize(n) || gs.bountyTarget(n.GetID()) || !gs.notable(hull) || freed {
 		return
 	}
 	who, name := captainKey(n), n.GetName()
@@ -98,16 +102,6 @@ func (gs *GameState) battleClaims(foe *npc.Npc, r battleReport) []claim {
 }
 
 func (gs *GameState) wonBattle(foe *npc.Npc, claims []claim, you, them rules.After) {
-	// A merchant was in a pirate's hands. Driving the pirate off is enough.
-	if foe.GetType() == "Pirate" {
-		for _, d := range gs.talk {
-			if d.Kind == shipSaved && d.Event == gs.event {
-				c := d.Claims[0]
-				gs.happened(Deed{Kind: shipFreed, Victim: d.Victim, Claims: []claim{{freedShip, c.Who, c.Name}}})
-				break
-			}
-		}
-	}
 	if len(claims) == 0 || you.Outcome != rules.Afloat || them.Outcome == rules.Afloat {
 		return
 	}
@@ -139,6 +133,12 @@ func (gs *GameState) enemyNavy(foe *npc.Npc) bool {
 	return gs.blockadedPort() != "" || gs.commission != "" && gs.papers.Enemy == flag || gs.standing(flag).Score <= hostileScore
 }
 
+// freedFromPirate is a merchant out of a pirate's hands. Driving the pirate off is
+// enough, even if the merchant won't thank you until they reach port.
+func (gs *GameState) freedFromPirate(n *npc.Npc) {
+	gs.happened(Deed{Kind: shipFreed, Victim: n.GetID(), Claims: []claim{{freedShip, captainKey(n), n.GetName()}}})
+}
+
 func (gs *GameState) cameToAid(n *npc.Npc) {
 	gs.happened(Deed{Kind: shipSaved, Victim: n.GetID(), Flag: n.GetFlag(), Claims: []claim{{savedCaptain, captainKey(n), n.GetName()}}})
 }
@@ -164,7 +164,8 @@ func (gs *GameState) allied(flag string) {
 // provedPrizes counts letter prizes once their proof is home.
 func (gs *GameState) provedPrizes(proved []prizeReceipt) {
 	for _, r := range proved {
-		// A bounty on the same cargo is told when you collect it.
+		// A bounty on the same cargo is told when you collect it. Nobody admires
+		// taking a ship you let go within the year.
 		if r.Told || r.Ship == gs.bounty.Ship && r.Shipment == gs.bounty.Shipment {
 			continue
 		}
