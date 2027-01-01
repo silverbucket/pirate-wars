@@ -44,7 +44,7 @@ Wrecks, lighthouses, chests, charted waters, allies, officers' finished stories,
 
 ## Review
 
-Grok 4.7 reviewed `506e1c47` and found four scoring bugs: a helped siege never scored, a bounty under a letter scored twice, a successor was paid again for old charts, and older saves named people differently from live play. All four are fixed, each with a test.
+Grok 4.7 reviewed `506e1c47` and found four scoring bugs: a helped siege never scored, a bounty under a letter scored twice, a successor was paid again for old charts, and older saves named people differently from live play. All four are fixed, each with a test. Its second look confirmed those fixes and found one more case: an older save could credit a successor with a deed from the day the last captain died. That is fixed and tested too.
 
 ## Not checked
 

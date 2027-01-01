@@ -37,14 +37,15 @@ type past struct {
 
 func (gs *GameState) creditPast() {
 	var deeds []past
-	took, heir := 0, gs.company.Command.ID != 0
+	took, heir := -1, gs.company.Command.ID != 0
 	for _, m := range gs.company.Memorial {
 		if m.Post == "Captain" {
 			took = max(took, m.Tick)
 		}
 	}
+	// A deed on the tick the last captain died could be theirs, so it stays theirs.
 	dated := func(tick int, c ...claim) {
-		if tick >= took && tick <= gs.clock.CurrentTick() {
+		if tick > took && tick <= gs.clock.CurrentTick() {
 			deeds = append(deeds, past{claims: c, tick: tick})
 		}
 	}

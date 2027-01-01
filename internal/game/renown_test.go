@@ -383,6 +383,33 @@ func TestSuccessorIsNotPaidForWhatWasAlreadyTrue(t *testing.T) {
 	check(next)
 }
 
+func TestOlderHeirGetsOnlyDeedsSinceTakingCommand(t *testing.T) {
+	gs := renownVoyage()
+	gs.company.Officers[0].Post = firstMate
+	gs.record(logEntry{Event: "Bounty paid · Anne March"})
+	gs.loseCaptain()
+	if gs.company.Command.ID == 0 {
+		t.Fatal("nobody took over")
+	}
+	credited := func() int {
+		s := gs.snapshot()
+		s.Progress.Fame = fame{}
+		old, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return countFeats(old, paidCommission)
+	}
+	if n := credited(); n != 0 {
+		t.Fatal("the heir was paid for the last captain's final day")
+	}
+	gs.clock.Tick()
+	gs.record(logEntry{Event: "Bounty paid · Tom Vane"})
+	if n := credited(); n != 1 {
+		t.Fatalf("credited %d of the heir's own bounties", n)
+	}
+}
+
 func TestOlderDeedsKnowTheSamePeople(t *testing.T) {
 	gs := renownVoyage()
 	n := &gs.npcs.GetList()[0]
