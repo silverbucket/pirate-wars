@@ -131,7 +131,7 @@ func (gs *GameState) drawShipOfficers(dst *ebiten.Image, p *prizeShip) {
 	for i, part := range wrapTextPixels(line, 244, gfx.FaceMedium()) {
 		drawTextFace(dst, part, right, 146+16*i, gfx.FaceMedium(), colorText)
 	}
-	if gs.fleet.Port == "" {
+	if gs.fleet.Port == "" || gs.watchedEscort() != nil {
 		return
 	}
 	drawCard(dst, image.Rect(right-12, 244, 1256, 322), 8, bg, colorBrassDim)
