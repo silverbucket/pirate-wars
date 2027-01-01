@@ -48,7 +48,7 @@ Grok 4.7 reviewed `506e1c47` and found four scoring bugs: a helped siege never s
 
 The branch then moved onto TP-10 and save format 12. Saves from before format 12 are credited from their old records of captains at sea, so nobody is lost when TP-10 converts them. A format 12 save from before this step is credited from TP-10's book, which drops a captain once you take or sink their ship, so that one seizure can't be proved.
 
-CodeRabbit reviewed `6540f762` and raised 14 minor points. All are fixed. The scoring ones each have a test: timber and medicine fill a hold by space, a pirate-waters run belongs to the cargo that made it, lost cargo leaves no cost behind, a prize proof remembers its captain, an older bounty under a letter counts once, and a captain's last deeds stay with them.
+CodeRabbit reviewed `6540f762` and raised 13 minor points. All are fixed. The scoring ones each have a test: timber and medicine fill a hold by space, a pirate-waters run belongs to the cargo that made it, lost cargo leaves no cost behind, a prize proof remembers its captain, an older bounty under a letter counts once, and a captain's last deeds stay with them.
 
 ## Not checked
 
