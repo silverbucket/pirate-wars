@@ -14,8 +14,9 @@ type prizeReceipt struct {
 	Serial, Deed, Shipment int
 	Issuer, Ship           string
 	Taken                  bool
-	Campaign               int  `json:",omitempty"`
-	Told                   bool `json:",omitempty"` // Its bounty is paid, so people know the story.
+	Campaign               int    `json:",omitempty"`
+	Captain                string `json:",omitempty"` // Who had her then. The ship can be gone before the proof is home.
+	Told                   bool   `json:",omitempty"` // Its bounty is paid, so people know the story.
 }
 type papers struct {
 	Serial   int
@@ -42,7 +43,7 @@ func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
 		powder = n.TraderGood() == economy.GoodPowder
 	}
 	gs.papers.Receipts = append(gs.papers.Receipts, prizeReceipt{
-		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder)})
+		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder), Captain: n.GetName()})
 }
 
 // lawfulPrize reports whether a letter of marque covers what you take from

@@ -22,7 +22,10 @@ func (gs *GameState) spreadWord(before int, told []feat) {
 		gs.deedNews.lines = append(gs.deedNews.lines, "You "+f.told()+".")
 	}
 	if len(told) > 0 {
-		gs.deedNews.from, gs.deedNews.to = before, now
+		if len(gs.deedNews.lines) == len(told) { // Later news joins what is waiting.
+			gs.deedNews.from = before
+		}
+		gs.deedNews.to = now
 		gs.deedNews.shownAt = time.Time{}
 	}
 }

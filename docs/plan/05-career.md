@@ -29,7 +29,7 @@ All **[code]** unless marked.
 | Strongbox | `strongbox.go`, `home_port.go` | Friendly home-waters ports bank spare gold above 40g or a larger wage reserve. Any open port in home waters can return it. | [Playable](evidence/strongbox.md) (CA-4) |
 | Age | `birthday.go` `age`, `birthdayTick`, `character.go` `generatedCharacter` | Captains start at 20 and officers at 18 to 45. Everyone turns a year older each 1 March. The captain’s birthday is one line in the log. | **Done** (CA-1). Decade scenes follow in CA-8. |
 | Faces | `portrait.go` `captainPortrait`, `castPortraits` | Eight sheets show 40 captains at five ages, switching at 28, 36, 44 and 52. Officers have one portrait each and keep it. A mate who takes command keeps that single portrait. `cast.go` deals a contrasting cast and a past for each face. [The cast](../CAST.md) describes the people. | **Done** (CA-1) |
-| Goals | `renown.go`, `career.go` `goalFor` | Renown, four titles and a list of deeds. The five old tasks are each captain's first deed | Done in CA-6 |
+| Goals | `renown.go`, `career.go` `goalFor` | Renown, four titles and a list of deeds. The five old tasks are the founding captain's first deed | Done in CA-6 |
 | Loss | `loss.go`, `rescue_berth.go`, `wreckage.go`, `debt.go` | A living captain can take a worn sloop or buy a replacement after time ashore. The latest wreck can be salvaged. | [Playable](evidence/rescue.md) (CA-4) |
 | Wounds | `boarding.go` `board`, `wounds.go` `woundTick` | One day to treat a grave wound. An untreated second one kills. | Keep the idea |
 | Succession | `succession.go` `loseCaptain`, `successor` | A fit first mate takes over the same company | Keep |

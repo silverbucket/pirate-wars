@@ -7,7 +7,7 @@
 Run `make play-renown`. `master` wrote this save before renown existed. It is seed 42, with two wrecks, two lighthouses, a chest, a beaten pirate and three letters supplied. The sloop lies beside a third wreck.
 
 1. Press **Enter**. The strongbox comes up, and the foot of the sea says what people will tell.
-2. Press **Space**. On the next sailing tick your navigator brings word that they call you Captain.
+2. Press **Space**. On the next sailing tick your navigator brings word that they call you Captain. Press **Enter** until the scene closes.
 3. Press **V**, **C**, **D**, or click Voyage, Career and Deeds.
 
 | Before | After |
@@ -47,6 +47,8 @@ Wrecks, lighthouses, chests, charted waters, allies, officers' finished stories,
 Grok 4.7 reviewed `506e1c47` and found four scoring bugs: a helped siege never scored, a bounty under a letter scored twice, a successor was paid again for old charts, and older saves named people differently from live play. All four are fixed, each with a test. Its second look confirmed those fixes and found one more case: an older save could credit a successor with a deed from the day the last captain died. That is fixed and tested too.
 
 The branch then moved onto TP-10 and save format 12. Saves from before format 12 are credited from their old records of captains at sea, so nobody is lost when TP-10 converts them. A format 12 save from before this step is credited from TP-10's book, which drops a captain once you take or sink their ship, so that one seizure can't be proved.
+
+CodeRabbit reviewed `6540f762` and raised 14 minor points. All are fixed. The scoring ones each have a test: timber and medicine fill a hold by space, a pirate-waters run belongs to the cargo that made it, lost cargo leaves no cost behind, a prize proof remembers its captain, an older bounty under a letter counts once, and a captain's last deeds stay with them.
 
 ## Not checked
 

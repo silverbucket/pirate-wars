@@ -499,3 +499,157 @@ func TestChartCountsOnceTheDeedOpens(t *testing.T) {
 		t.Fatal("a finished chart was forgotten")
 	}
 }
+
+func TestFullHoldCountsSpace(t *testing.T) {
+	gs := renownVoyage()
+	port := gs.towns.GetTowns()[0].GetID()
+	n := gs.plainHold() / 2 // Timber takes two spaces.
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodTimber, Quantity: n, Gold: -100})
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodTimber, Quantity: n, Gold: 120})
+	gs.closeSale()
+	if countFeats(gs, fullHold) != 1 {
+		t.Fatal("a hold full of timber didn't count", gs.feats())
+	}
+}
+
+func TestPirateRunBelongsToTheLoadThatMadeIt(t *testing.T) {
+	gs := renownVoyage()
+	port := gs.towns.GetTowns()[0].GetID()
+	hold := gs.plainHold()
+	buy := func() {
+		gs.hold.Cargo.Add(economy.GoodRum, hold)
+		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+	}
+	sell := func(units int) {
+		gs.hold.Cargo.Remove(economy.GoodRum, units)
+		gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodRum, Quantity: units, Gold: units * 101 / hold * 2})
+	}
+	buy()
+	gs.progress.Fame.Run = true // Through pirate waters.
+	sell(hold / 2)
+	sell(hold - hold/2)
+	buy()
+	gs.closeSale()
+	if countFeats(gs, pirateRun) != 1 {
+		t.Fatal("the load that made the passage", gs.feats())
+	}
+	gs.clock.Tick()
+	gs.watchRenown()
+	sell(hold)
+	gs.closeSale()
+	if countFeats(gs, pirateRun) != 1 {
+		t.Fatal("new cargo was paid for the old load's passage")
+	}
+}
+
+func TestLostCargoLeavesNoCost(t *testing.T) {
+	gs := renownVoyage()
+	hold := gs.plainHold()
+	gs.hold.Cargo.Add(economy.GoodRum, hold)
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+	gs.loss = lossPlan{months: 1, cause: "Shipwreck"}
+	old := ViewType
+	defer func() { ViewType = old }()
+	ViewType = world.ViewTypeLoss
+	gs.acceptRescue(false)
+	if c := gs.progress.Fame.Costs[economy.GoodRum]; c != (goodCost{}) {
+		t.Fatal("still counting lost rum", c)
+	}
+
+	// An older log tells the same story.
+	gs = renownVoyage()
+	port := gs.towns.GetTowns()[0].GetID()
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+	gs.record(logEntry{Event: "Ship lost · 0g paid ashore"})
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodRum, Quantity: hold, Gold: 400})
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	next, err := s.restore(gs.logger)
+	if err != nil || countFeats(next, richVoyage) != 0 {
+		t.Fatal("plunder passed for the lost cargo", err)
+	}
+}
+
+func TestProofKnowsTheCaptainAfterTheShipIsGone(t *testing.T) {
+	gs := renownVoyage()
+	n := gs.npcs.GetList()[0]
+	gs.registerPrize(&n, "English", true)
+	r := gs.papers.Receipts
+	gs.provedPrizes(r)
+	gs.npcs.Remove(n.GetID())
+	gs.provedPrizes(r)
+	if countFeats(gs, letterPrize) != 1 {
+		t.Fatal("one captain counted twice", gs.feats())
+	}
+}
+
+func TestOlderBountyUnderLetterIsOneStory(t *testing.T) {
+	for _, bountyFirst := range []bool{true, false} {
+		gs := renownVoyage()
+		n := &gs.npcs.GetList()[0]
+		gs.rememberSeizure(n)
+		lines := []string{"Bounty paid · " + n.GetName(), "English prize confirmed · Letter #1 · Standing +10"}
+		if !bountyFirst {
+			slices.Reverse(lines)
+		}
+		for _, l := range lines {
+			gs.record(logEntry{Event: logEvent(l)})
+		}
+		s := gs.snapshot()
+		s.Progress.Fame = fame{}
+		old, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if countFeats(old, paidCommission) != 1 || countFeats(old, letterPrize) != 0 || countFeats(old, prize) != 0 {
+			t.Fatal(old.feats())
+		}
+	}
+}
+
+func TestNewsAddsUp(t *testing.T) {
+	gs := renownVoyage()
+	earn(gs, prize, "a")
+	earn(gs, prize, "b")
+	if n := gs.deedNews; len(n.lines) != 2 || n.from != 0 || n.to != gs.renown() {
+		t.Fatalf("%+v, renown %d", n, gs.renown())
+	}
+}
+
+// Deeds of a tick are read after it, and the captain can die during it.
+func TestLastDeedsBelongToTheCaptainWhoDied(t *testing.T) {
+	gs := renownVoyage()
+	gs.company.Officers[0].Post = firstMate
+	gs.collectStops = true
+	gs.happened(Deed{Kind: "test", Claims: []claim{{brokeBlockade, "", ""}, {raisedWreck, "a", "a"}}})
+	gs.loseCaptain()
+	gs.collectStops = false
+	gs.finishDeeds()
+	all := gs.progress.Fame.Feats
+	if gs.company.Command.ID == 0 || len(all) != 1 || all[0].By != 0 || gs.renown() != all[0].Renown/4 {
+		t.Fatalf("captain %d, renown %d, %+v", gs.company.Command.ID, gs.renown(), all)
+	}
+	if len(gs.deedNews.lines) != 0 {
+		t.Fatal("the new captain is told what “you” did", gs.deedNews)
+	}
+}
+
+func TestRetiredCaptainSeesTheirPartner(t *testing.T) {
+	gs := renownVoyage()
+	gs.patents[0].Granted, gs.patents[1].Granted = 1, 1
+	c := &gs.company
+	o := c.Officers[0]
+	for i := range 4 {
+		id := "prize" + strconv.Itoa(i)
+		gs.prizes = append(gs.prizes, &prizeShip{ID: id, Name: "Ship " + id})
+		c.PrizeCaptains = append(c.PrizeCaptains, prizeCaptain{ShipID: id, Officer: o})
+	}
+	c.Officers[0].Supper.Reply = partners
+	gs.dockTown = &gs.towns.GetTowns()[0]
+	gs.ending = retiredCareer
+	s := gs.careerScreen()
+	_, rows := gs.overlayPanel(s)
+	if len(rows) != len(s.rows) || !slices.ContainsFunc(rows, func(r overlayRow) bool { return strings.HasPrefix(r.text, "Life with ") }) {
+		t.Fatalf("showed %d of %d rows", len(rows), len(s.rows))
+	}
+}

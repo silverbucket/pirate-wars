@@ -229,6 +229,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 	if gs.stolenInSale(good, n) > 0 && !gs.sneakPast() {
 		return
 	}
+	defer gs.checkAim()
 	stolen := gs.hold.Cargo.Stolen(good)
 	// A market batch can include extra goods. Credit the run only for
 	// its own units, priced first on the same curve as the whole sale.

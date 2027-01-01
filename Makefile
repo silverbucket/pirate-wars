@@ -97,7 +97,7 @@ play-restoration:
 
 .PHONY: play-renown
 play-renown:
-	@echo "Press Enter to raise the strongbox, then Space to sail. V then C opens your career, and D lists your deeds."
+	@echo "Press Enter to raise the strongbox, then Space to sail. Press Enter until the navigator has finished. V then C opens your career, and D lists your deeds."
 	go run . -trial docs/plan/evidence/ca-6-renown.sav
 
 .PHONY: play-campaign

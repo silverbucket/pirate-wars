@@ -168,8 +168,10 @@ func (gs *GameState) provedPrizes(proved []prizeReceipt) {
 			continue
 		}
 		who := r.Ship
-		if n := gs.npcs.GetByID(r.Ship); n != nil {
-			who = captainKey(n)
+		if r.Captain != "" {
+			who += "/" + r.Captain
+		} else if n := gs.npcs.GetByID(r.Ship); n != nil {
+			who = captainKey(n) // From before receipts named the captain.
 		}
 		gs.happened(Deed{Kind: prizeProved, Victim: r.Ship, Flag: r.Issuer, Claims: []claim{{letterPrize, who, r.Issuer}}})
 	}
@@ -222,24 +224,27 @@ type goodCost struct{ Units, Gold int }
 // portSale adds up one call at one port. The dock clock is stopped, so every
 // sale there has the same tick. It counts when you leave.
 type portSale struct {
-	Port              string
-	Tick, Hold, Units int
-	Cost, Paid        int
+	Port       string
+	Tick, Hold int
+	Goods      economy.Manifest `json:",omitzero"` // What you had paid for.
+	Cost, Paid int
+	Run        bool `json:",omitempty"` // The load you brought in came through pirate waters.
 }
 
 func (s portSale) valid(tick int) bool {
-	return s.Tick >= 0 && s.Tick <= tick && s.Hold >= 0 && s.Units >= 0 && s.Cost >= 0 && s.Paid >= 0 && (s.Port != "" || s == portSale{})
+	return s.Tick >= 0 && s.Tick <= tick && s.Hold >= 0 && !slices.ContainsFunc(s.Goods[:], func(n int) bool { return n < 0 }) && s.Cost >= 0 && s.Paid >= 0 && (s.Port != "" || s == portSale{})
 }
 
-func (s portSale) full() bool { return s.Hold > 0 && 4*s.Units >= 3*s.Hold }
+// Timber and medicine fill a hold with fewer pieces, so this counts space.
+func (s portSale) full() bool { return s.Hold > 0 && 4*s.Goods.Used() >= 3*s.Hold }
 
 // claims needs goods you paid for. Selling plunder is not a trader's deed.
-func (s portSale) claims(name string, run bool) []claim {
+func (s portSale) claims(name string) []claim {
 	var c []claim
 	if s.full() && 5*s.Paid >= 6*s.Cost {
 		c = append(c, claim{fullHold, "", name})
 	}
-	if s.full() && run && s.Paid > s.Cost {
+	if s.full() && s.Run && s.Paid > s.Cost {
 		c = append(c, claim{pirateRun, "", name})
 	}
 	if s.Paid-s.Cost >= 150 {
@@ -255,10 +260,13 @@ func (gs *GameState) followTrade(e logEntry) {
 		gs.noteCost(e.Good, e.Quantity, -e.Gold)
 	case soldCargo, smuggledCargo:
 		hold := gs.plainHold() + gs.flagship.Fittings.Special.Space()
+		run := gs.progress.Fame.Run
 		if r := gs.crossing; r != nil && gs.dockTown == nil {
-			hold = gs.prizeByID(r.Boat).hold()
+			hold, run = gs.prizeByID(r.Boat).hold(), false
 		}
-		gs.noteSale(e.PortID, e.Good, e.Quantity, e.Gold, hold, e.Tick)
+		gs.noteSale(e.PortID, e.Good, e.Quantity, e.Gold, hold, e.Tick, run)
+		// Whatever you load next hasn't made the passage.
+		gs.progress.Fame.Run = gs.progress.Fame.Run && gs.wellLaden()
 	}
 }
 
@@ -271,28 +279,29 @@ func (gs *GameState) noteCost(g economy.Good, units, gold int) {
 	c.Gold += max(0, gold)
 }
 
-func (gs *GameState) noteSale(port string, g economy.Good, units, paid, hold, tick int) {
+func (gs *GameState) noteSale(port string, g economy.Good, units, paid, hold, tick int, run bool) {
 	f := &gs.progress.Fame
 	if units <= 0 || !g.Valid() || port == "" {
 		return
 	}
 	if f.Sale.Port != port || f.Sale.Tick != tick {
 		gs.closeSale()
-		f.Sale = portSale{Port: port, Tick: tick}
+		f.Sale = portSale{Port: port, Tick: tick, Run: run}
 	}
 	f.Sale.Hold = max(f.Sale.Hold, hold)
-	f.Sale.add(&f.Costs[g], units, paid)
+	f.Sale.add(g, &f.Costs[g], units, paid)
 }
 
 // add counts only the units you paid for.
-func (s *portSale) add(c *goodCost, units, paid int) {
+func (s *portSale) add(g economy.Good, c *goodCost, units, paid int) {
 	own := min(units, c.Units)
 	if own == 0 {
 		return
 	}
 	cost := c.Gold * own / c.Units
 	c.Units, c.Gold = c.Units-own, c.Gold-cost
-	s.Units, s.Cost, s.Paid = s.Units+own, s.Cost+cost, s.Paid+max(0, paid)*own/units
+	s.Goods[g] += own
+	s.Cost, s.Paid = s.Cost+cost, s.Paid+max(0, paid)*own/units
 }
 
 // closeSale counts a finished call.
@@ -304,7 +313,7 @@ func (gs *GameState) closeSale() {
 	if p == nil {
 		return
 	}
-	if claims := s.claims(p.GetName(), f.Run); len(claims) > 0 {
+	if claims := s.claims(p.GetName()); len(claims) > 0 {
 		gs.happened(Deed{Kind: cargoSold, Port: s.Port, Amount: s.Paid - s.Cost, Claims: claims})
 	}
 }
@@ -334,19 +343,8 @@ func (gs *GameState) watchRenown() {
 	if gs.months.remaining > 0 {
 		return
 	}
-	// Sold goods leave their cost behind. Goods lost or landed elsewhere must
-	// not, or the next plunder would pass for a purchase.
-	laden := 4*gs.hold.Cargo.Total() >= 3*(gs.plainHold()+gs.flagship.Fittings.Special.Space())
-	f.Run = laden && (f.Run || gs.zoneAt(gs.player.GetPos()) == pirateWaters)
-	for g := range f.Costs {
-		c := &f.Costs[g]
-		if c.Units == 0 {
-			continue
-		}
-		if held := gs.goodsHeld(economy.Good(g)); held < c.Units {
-			c.Gold, c.Units = c.Gold*held/c.Units, held
-		}
-	}
+	f.Run = gs.wellLaden() && (f.Run || gs.zoneAt(gs.player.GetPos()) == pirateWaters)
+	gs.forgetLostCosts()
 	// A chart finished too early to be a great deed counts once that opens.
 	if now := [2]int{gs.survey.squares(), gs.renown()}; now != f.counted {
 		f.counted = now
@@ -356,6 +354,25 @@ func (gs *GameState) watchRenown() {
 					gs.happened(Deed{Kind: watersCharted, At: gs.player.GetPos(), Claims: []claim{c}})
 				}
 			}
+		}
+	}
+}
+
+// wellLaden reports whether three quarters of your own hold is full.
+func (gs *GameState) wellLaden() bool {
+	return 4*gs.hold.Cargo.Used() >= 3*(gs.plainHold()+gs.flagship.Fittings.Special.Space())
+}
+
+// forgetLostCosts drops what you paid for goods you no longer hold. Otherwise
+// the next plunder would pass for a purchase.
+func (gs *GameState) forgetLostCosts() {
+	for g := range gs.progress.Fame.Costs {
+		c := &gs.progress.Fame.Costs[g]
+		if c.Units == 0 {
+			continue
+		}
+		if held := gs.goodsHeld(economy.Good(g)); held < c.Units {
+			c.Gold, c.Units = c.Gold*held/c.Units, held
 		}
 	}
 }

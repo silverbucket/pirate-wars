@@ -392,6 +392,12 @@ func (gs *GameState) credit(c claim, tick int, old bool) (feat, bool) {
 // while the old captain still holds command. Their deeds stay on the list.
 func (gs *GameState) inheritFame() {
 	f := &gs.progress.Fame
+	// What the old captain finished today is still theirs.
+	if f.Sale.Port != "" {
+		gs.closeSale()
+	}
+	gs.readRenown()
+	gs.deedNews = deedNews{}
 	f.Start = min(inheritedRenown, gs.renown()/4)
 	f.Told, f.Lost = titleTier(f.Start), false
 	f.Before = gs.alreadyTrue()

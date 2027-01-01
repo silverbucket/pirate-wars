@@ -154,6 +154,16 @@ func (s *voyageSave) metCaptains(captain int) []metCaptain {
 	return met
 }
 
+// bountyName finds whose bounty a ledger line says you were paid for.
+func bountyName(line string) (string, bool) {
+	if name, ok := strings.CutPrefix(line, "Bounty paid · "); ok {
+		return name, true
+	}
+	_, rest, _ := strings.Cut(line, "Spain honoured the bounty from ")
+	_, name, ok := strings.Cut(strings.TrimSuffix(rest, "."), " on ")
+	return name, ok
+}
+
 func pirateClaim(name string) claim {
 	return claim{beatPirate, name, name}
 }
@@ -164,6 +174,13 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	type seizure struct {
 		tick     int
 		id, name string
+		bounty   bool // Told when you collected the bounty, so it isn't a prize as well.
+	}
+	var bounties []string
+	for _, e := range gs.history {
+		if name, ok := bountyName(string(e.Event)); ok {
+			bounties = append(bounties, name)
+		}
 	}
 	var taken []seizure
 	for _, m := range met {
@@ -172,7 +189,7 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 			dated(m.rescued-1, claim{savedCaptain, who, m.name})
 		}
 		if m.seized > 0 && !slices.ContainsFunc(gs.papers.Receipts, func(p prizeReceipt) bool { return p.Ship == m.ship }) {
-			taken = append(taken, seizure{m.seized - 1, who, m.name})
+			taken = append(taken, seizure{m.seized - 1, who, m.name, slices.Contains(bounties, m.name)})
 		}
 	}
 	slices.SortFunc(taken, func(a, b seizure) int { return cmp.Or(cmp.Compare(a.tick, b.tick), cmp.Compare(a.id, b.id)) })
@@ -202,26 +219,26 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 				settle()
 				sale = portSale{Port: e.PortID, Tick: e.Tick}
 			}
-			sale.add(&costs[e.Good], e.Quantity, e.Gold)
+			sale.add(e.Good, &costs[e.Good], e.Quantity, e.Gold)
 			continue
 		}
-		if name, ok := strings.CutPrefix(line, "Bounty paid · "); ok {
+		if strings.HasPrefix(line, "Ship lost · ") {
+			costs = [economy.GoodCount]goodCost{} // Her cargo went with her.
+		} else if name, ok := bountyName(line); ok {
 			dated(e.Tick, claim{paidCommission, name, name})
-		} else if _, rest, ok := strings.Cut(line, "Spain honoured the bounty from "); ok {
-			if _, name, ok := strings.Cut(strings.TrimSuffix(rest, "."), " on "); ok {
-				dated(e.Tick, claim{paidCommission, name, name})
-			}
 		} else if flag, rest, ok := strings.Cut(line, " prize confirmed · Letter #"); ok {
 			// Its seizure was lawful, so it isn't a pirate's prize as well.
-			who := rest
+			who, bounty := rest, false
 			for i := len(taken) - 1; i >= 0; i-- {
 				if taken[i].tick <= e.Tick {
-					who = taken[i].id
+					who, bounty = taken[i].id, taken[i].bounty
 					taken = slices.Delete(taken, i, i+1)
 					break
 				}
 			}
-			dated(e.Tick, claim{letterPrize, who, flag})
+			if !bounty {
+				dated(e.Tick, claim{letterPrize, who, flag})
+			}
 		} else if rest, ok := strings.CutPrefix(line, "Sank "); ok {
 			if name, _, ok := strings.Cut(rest, " and the pirate sloop"); ok {
 				dated(e.Tick, pirateClaim(name))
@@ -234,6 +251,8 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	}
 	settle()
 	for _, s := range taken {
-		dated(s.tick, claim{prize, s.id, s.name})
+		if !s.bounty {
+			dated(s.tick, claim{prize, s.id, s.name})
+		}
 	}
 }
