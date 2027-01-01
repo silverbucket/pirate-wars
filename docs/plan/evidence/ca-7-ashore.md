@@ -1,6 +1,6 @@
 # Coming ashore
 
-1 January 2027. CA-7 on top of CA-6 (`734508a5`). Go tests and scripted play in the desktop game's own window. No person has played it yet.
+1 January 2027. CA-7 on top of CA-6 (`e2c9f00a`). Go tests and scripted play in the desktop game's own window. No person has played it yet.
 
 ## Try it in five minutes
 
