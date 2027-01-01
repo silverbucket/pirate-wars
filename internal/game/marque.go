@@ -43,7 +43,8 @@ func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
 		powder = n.TraderGood() == economy.GoodPowder
 	}
 	gs.papers.Receipts = append(gs.papers.Receipts, prizeReceipt{
-		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder), Captain: n.GetName()})
+		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder), Captain: n.GetName(),
+		Told: gs.letGoThisYear(n)}) // Decided now, since the proof can take a year to reach port.
 }
 
 // lawfulPrize reports whether a letter of marque covers what you take from

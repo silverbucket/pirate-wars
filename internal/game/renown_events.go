@@ -49,17 +49,18 @@ func (gs *GameState) oneEvent(id string) func() {
 	}
 }
 
+// letGoThisYear is a ship you released too lately for taking her to be a deed.
+func (gs *GameState) letGoThisYear(n *npc.Npc) bool {
+	r := gs.relationWith(n).Released
+	return r != 0 && gs.clock.CurrentTick()+1-r < economy.MonthsPerYear*economy.TicksPerMonth
+}
+
 // tookPrize is settled when cargo or a hull changes hands. What you take under
 // a letter of marque counts when the proof reaches port instead.
 func (gs *GameState) tookPrize(n *npc.Npc) {
 	hull := n.Condition().Hull
 	// A bounty is one story, told when you collect it.
-	r := gs.relationWith(n)
-	freed := r.Released != 0 && gs.clock.CurrentTick()+1-r.Released < economy.MonthsPerYear*economy.TicksPerMonth
-	if receipt := gs.receiptFor(n); receipt != nil && freed {
-		receipt.Told = true // Decided now, since the proof can take a year to reach port.
-	}
-	if gs.lawfulPrize(n) || gs.bountyTarget(n.GetID()) || !gs.notable(hull) || freed {
+	if gs.lawfulPrize(n) || gs.bountyTarget(n.GetID()) || !gs.notable(hull) || gs.letGoThisYear(n) {
 		return
 	}
 	who, name := captainKey(n), n.GetName()

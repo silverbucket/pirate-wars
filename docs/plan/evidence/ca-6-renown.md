@@ -60,7 +60,7 @@ CodeRabbit's second full review, of `b5ae6957`, raised two minor points, both fi
 
 The branch then moved onto WP-7's navy hunters. Sinking or taking one counts as beating an enemy navy ship, and a reload doesn't count it again.
 
-CodeRabbit's third full review, of `5b2e73da`, raised six minor points. Three were real and are fixed with tests. Driving a pirate off the powder ship now counts as freeing her, even though her captain's thanks wait for the quay. A letter prize you had let go within the year earns nothing, as the rules say. A dying captain's last deed can unlock Hardship.
+CodeRabbit's third full review, of `5b2e73da`, raised six minor points. Three were real and are fixed with tests. Driving a pirate off the powder ship now counts as freeing her, even though her captain's thanks wait for the quay. A letter prize you had let go within the year earns nothing, as the rules say, whether you or your sloop takes her. A dying captain's last deed can unlock Hardship.
 
 The other three stay as they are. Each crate you bought counts toward one sale, whichever ship or warehouse it's in. A sale that mixes bought and plundered goods shares the price evenly. Your trading boat's load doesn't earn a run through pirate waters, because you didn't land it yourself.
 
