@@ -3,6 +3,7 @@
 package people
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,9 +56,9 @@ const (
 )
 
 // severity decides which injury a person holds on to.
-var severity = map[Event]int{MissedPay: 1, Seized: 2, BrokePay: 3}
+var severity = map[Event]int{MissedPay: 1, MissedEscort: 1, DroppedBounty: 1, Seized: 2, BrokePay: 3, BrokeWord: 3}
 
-var kindnesses = []Event{Favour, Ambition, Tended, Released, Rescued}
+var kindnesses = []Event{Favour, Ambition, Tended, Released, Rescued, Escorted, Proved, Repaid}
 
 // Memory dates count from one, so zero means it never happened.
 type Memory struct {
@@ -86,6 +87,9 @@ type Person struct {
 	Rescued  int `json:",omitempty"`
 	Released int `json:",omitempty"`
 	Helped   int `json:",omitempty"` // When they last helped you.
+	// Your word to them, and when a principal without a ship takes another.
+	Promise Promise `json:",omitzero"`
+	Due     int     `json:",omitempty"`
 }
 
 func (p Person) Friend() bool { return p.Regard >= FriendAt }
@@ -112,6 +116,9 @@ func (p *Person) Hurt(m Memory, delta int) {
 func (p *Person) Please(m Memory, delta int) {
 	p.Feel(delta)
 	p.Kindness = m
+	if p.Betrayed() && (m.What == Rescued || m.What == Repaid) {
+		p.Injury = Memory{}
+	}
 	switch m.What {
 	case Rescued:
 		p.Rescued = m.Tick
@@ -130,7 +137,7 @@ func (p Person) Latest() Memory {
 
 // Forget starts again with a new captain. Their own life carries on.
 func (p *Person) Forget() {
-	*p = Person{ID: p.ID, Name: p.Name, Born: p.Born, Flag: p.Flag, Calling: p.Calling, Home: p.Home, Ship: p.Ship, Dead: p.Dead}
+	*p = Person{ID: p.ID, Name: p.Name, Born: p.Born, Flag: p.Flag, Calling: p.Calling, Home: p.Home, Ship: p.Ship, Dead: p.Dead, Due: p.Due}
 }
 
 // Book holds every record in the order they were met. Pointers to a Person stay
@@ -216,12 +223,18 @@ func (b *Book) Command(p *Person, ship string) {
 			b.Leave(old)
 		}
 	}
+	if p.Promise.Ship != ship {
+		p.Promise = Promise{}
+	}
+	if ship != "" {
+		p.Due = 0
+	}
 	p.Ship = ship
 }
 
 // Leave puts a captain ashore. A stranger without a ship is never met again.
 func (b *Book) Leave(p *Person) {
-	p.Ship = ""
+	p.Ship, p.Promise = "", Promise{}
 	if p.Stranger() {
 		b.Drop(p)
 	}
@@ -265,7 +278,10 @@ func (b *Book) Valid(tick int) bool {
 		if strings.TrimSpace(p.Name) == "" || strings.ContainsFunc(p.Name, unicode.IsControl) || p.Regard < -MostRegard || p.Regard > MostRegard {
 			return false
 		}
-		if !memory(p.Injury, MissedPay, Seized, BrokePay) || !memory(p.Kindness, kindnesses...) || !memory(p.Meeting, Met) {
+		if !memory(p.Injury, slices.Collect(maps.Keys(severity))...) || !memory(p.Kindness, kindnesses...) || !memory(p.Meeting, Met) {
+			return false
+		}
+		if !p.Promise.valid(now) || p.Due < 0 || p.Due > 0 && (p.Ship != "" || p.Dead) {
 			return false
 		}
 		for _, t := range []int{p.Rescued, p.Released, p.Helped} {
