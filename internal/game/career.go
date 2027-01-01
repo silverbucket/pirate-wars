@@ -1,6 +1,9 @@
 package game
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 // A captain's past gives them something to do first. It is the first deed
 // people can talk about. The tallies were kept long before renown was.
@@ -55,17 +58,26 @@ func (gs *GameState) firstAimOpen() bool {
 
 func (gs *GameState) checkAim() {
 	goal := goalFor(gs.company.Profile.Background)
-	if gs.careerProgress() < goal.target {
-		return
-	}
-	if gs.firstAimOpen() {
+	if gs.careerProgress() >= goal.target && gs.firstAimOpen() {
 		gs.happened(Deed{Kind: metAim, Claims: []claim{{firstAim, "", goal.told}}})
 	}
-	gs.unlockHardship()
+	if gs.earnedHardship() {
+		gs.unlockHardship()
+	}
 }
 
 func (gs *GameState) earnedHardship() bool {
 	return titleTier(gs.renown()) >= captain || gs.careerProgress() >= goalFor(gs.company.Profile.Background).target
+}
+
+func (gs *GameState) allWatersTold() bool {
+	n := 0
+	for z := homeWaters; z <= pirateWaters; z++ {
+		if gs.worth(claim{Kind: chartedWaters, Who: strconv.Itoa(int(z))}) == 0 {
+			n++
+		}
+	}
+	return n == int(pirateWaters)
 }
 
 // nextAim offers one thing to try. It names a deed, never a price, so the
@@ -86,7 +98,7 @@ func (gs *GameState) nextAim() string {
 		return [3]int{own, r.base, int(r.track)}
 	}
 	for k, r := range featRules {
-		if r.aim == "" || gs.worth(claim{Kind: k}) == 0 {
+		if k == chartedWaters && gs.allWatersTold() || r.aim == "" || gs.worth(claim{Kind: k}) == 0 {
 			continue
 		}
 		if a, b := rank(k), rank(best); !found || a[0] < b[0] || a[0] == b[0] && (a[1] < b[1] || a[1] == b[1] && (a[2] < b[2] || a[2] == b[2] && k < best)) {

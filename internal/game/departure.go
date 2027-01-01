@@ -79,7 +79,7 @@ func (gs *GameState) outfit(d departure) outfit {
 
 func (gs *GameState) startBlock(d departure) string {
 	if d == hardshipStart && !gs.unlocks.hardship {
-		return "Finish what a captain first set out to do to unlock this challenge."
+		return "Earn the title of Captain, or finish a captain’s first task, to unlock this."
 	}
 	if gs.outfit(d).gold < 0 {
 		return "Not enough starting gold."

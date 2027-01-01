@@ -302,3 +302,120 @@ func TestStrangersKnowAFamousCaptain(t *testing.T) {
 		t.Fatal("their own memory should come first", got)
 	}
 }
+
+func countFeats(gs *GameState, kind featKind) int {
+	n := 0
+	for _, f := range gs.feats() {
+		if f.Kind == kind {
+			n++
+		}
+	}
+	return n
+}
+
+func TestBountyUnderLetterIsOneStory(t *testing.T) {
+	for _, bounty := range []bool{true, false} {
+		keepView(t)
+		ViewType = world.ViewTypeMainMap
+		gs := newVoyage(zap.NewNop().Sugar(), 42)
+		berthAtFlag(t, gs, "English")
+		stageTrader(t, gs, 6).AppointCaptain("Rose Vale")
+		if bounty {
+			press(gs, "Enter", "F")
+			touch(t, gs, "Take bounty")
+			press(gs, "Escape", "Escape")
+		}
+		gs.issueLetter("English")
+		press(gs, "H", "Down", "Enter", "Down", "Enter", "Escape")
+		if gs.bounty.Won != bounty || gs.renown() != 0 {
+			t.Fatal("a lawful prize counts when you bring it in", gs.feats())
+		}
+		press(gs, "Enter", "Escape")
+		want := 10
+		if bounty {
+			want = 20
+		}
+		if len(gs.feats()) != 1 || gs.renown() != want {
+			t.Fatalf("bounty %v: %+v", bounty, gs.feats())
+		}
+	}
+}
+
+func TestSuccessorIsNotPaidForWhatWasAlreadyTrue(t *testing.T) {
+	gs := renownVoyage()
+	for i := range gs.survey {
+		gs.survey[i] = 0xff
+	}
+	gs.changeStanding("French", protectorStanding)
+	gs.watchRenown()
+	if countFeats(gs, chartedWaters) != 3 || countFeats(gs, madeAlly) != 1 || gs.allWatersTold() != true {
+		t.Fatal("founder's own work", gs.feats())
+	}
+	if gs.company.Officers[0].Post != firstMate {
+		gs.company.Officers[0].Post = firstMate
+	}
+	gs.loseCaptain()
+	if gs.company.Command.ID == 0 {
+		t.Fatal("nobody took over")
+	}
+	start := gs.renown()
+	check := func(gs *GameState) {
+		t.Helper()
+		gs.changeStanding("French", 1)
+		gs.watchRenown()
+		if gs.renown() != start || len(gs.feats()) != 0 {
+			t.Fatalf("paid again: %d to %d, %+v", start, gs.renown(), gs.feats())
+		}
+	}
+	s := gs.snapshot()
+	next, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(next)
+	check(gs)
+	// An older save with the same heir proves no more than that.
+	s.Progress.Fame = fame{}
+	if next, err = s.restore(gs.logger); err != nil {
+		t.Fatal(err)
+	}
+	start = next.renown()
+	check(next)
+}
+
+func TestOlderDeedsKnowTheSamePeople(t *testing.T) {
+	gs := renownVoyage()
+	n := &gs.npcs.GetList()[0]
+	gs.rememberSeizure(n)
+	gs.record(logEntry{Event: "English prize confirmed · Letter #1 · Standing +10"})
+	gs.record(logEntry{Event: "Boarded and took Silas Crane’s sloop"})
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	old, err := s.restore(gs.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if countFeats(old, letterPrize) != 1 || countFeats(old, prize) != 0 || countFeats(old, beatPirate) != 1 {
+		t.Fatal(old.feats())
+	}
+	if old.worth(claim{letterPrize, captainKey(n), ""}) != 0 || old.worth(claim{beatPirate, "p-1/Silas Crane", ""}) != 0 || old.worth(claim{beatPirate, "p-1/Anne Crane", ""}) != 8 {
+		t.Fatal("the same person would count twice")
+	}
+}
+
+func TestChartCountsOnceTheDeedOpens(t *testing.T) {
+	gs := renownVoyage()
+	for i := range gs.survey {
+		gs.survey[i] = 0xff
+	}
+	gs.watchRenown()
+	if countFeats(gs, chartedSea) != 0 {
+		t.Fatal("paid before it opened")
+	}
+	gs.progress.Fame.Start = 450
+	gs.watchRenown()
+	gs.watchRenown()
+	if countFeats(gs, chartedSea) != 1 {
+		t.Fatal("a finished chart was forgotten")
+	}
+}

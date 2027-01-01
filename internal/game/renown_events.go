@@ -3,7 +3,6 @@ package game
 import (
 	"slices"
 	"strconv"
-	"strings"
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/common"
@@ -145,7 +144,11 @@ func (gs *GameState) cameToAid(n *npc.Npc) {
 
 // A port can be besieged again, so each month's need counts on its own.
 func (gs *GameState) relieved(p *town.Town) {
-	gs.happened(Deed{Kind: portRelieved, Port: p.GetID(), Flag: p.GetFlag(), Claims: []claim{{relievedPort, p.GetID() + "/" + strconv.Itoa(gs.month()), p.GetName()}}})
+	gs.happened(Deed{Kind: portRelieved, Port: p.GetID(), Flag: p.GetFlag(), Claims: []claim{reliefClaim(p, gs.clock.CurrentTick())}})
+}
+
+func reliefClaim(p *town.Town, tick int) claim {
+	return claim{relievedPort, p.GetID() + "/" + strconv.Itoa(tick/economy.TicksPerMonth), p.GetName()}
 }
 
 func (gs *GameState) allied(flag string) {
@@ -160,10 +163,8 @@ func (gs *GameState) allied(flag string) {
 // provedPrizes counts letter prizes once their proof is home.
 func (gs *GameState) provedPrizes(proved []prizeReceipt) {
 	for _, r := range proved {
-		paid := slices.ContainsFunc(gs.feats(), func(f feat) bool {
-			return f.Kind == paidCommission && strings.HasPrefix(f.Who, r.Ship+"/")
-		})
-		if paid || gs.bountyTarget(r.Ship) {
+		// A bounty on the same cargo is told when you collect it.
+		if r.Told || r.Ship == gs.bounty.Ship && r.Shipment == gs.bounty.Shipment {
 			continue
 		}
 		who := r.Ship
@@ -175,6 +176,11 @@ func (gs *GameState) provedPrizes(proved []prizeReceipt) {
 }
 
 func (gs *GameState) finishedCommission(name string) {
+	for i := range gs.papers.Receipts {
+		if r := &gs.papers.Receipts[i]; r.Ship == gs.bounty.Ship && r.Shipment == gs.bounty.Shipment {
+			r.Told = true
+		}
+	}
 	gs.happened(Deed{Kind: bountyPaid, Port: gs.dockTown.GetID(), Victim: gs.bounty.Ship, Claims: []claim{{paidCommission, gs.bounty.Ship + "/" + name, name}}})
 }
 
@@ -341,8 +347,9 @@ func (gs *GameState) watchRenown() {
 			c.Gold, c.Units = c.Gold*held/c.Units, held
 		}
 	}
-	if n := gs.survey.squares(); n != f.charted {
-		f.charted = n
+	// A chart finished too early to be a great deed counts once that opens.
+	if now := [2]int{gs.survey.squares(), gs.renown()}; now != f.counted {
+		f.counted = now
 		if claims := gs.chartClaims(); len(claims) > 0 {
 			for _, c := range claims {
 				if gs.worth(c) > 0 {
@@ -360,6 +367,21 @@ func (gs *GameState) goodsHeld(g economy.Good) int {
 		n += p.Cargo[g]
 	}
 	return n
+}
+
+// alreadyTrue lists the charts and alliances the company has now. They last
+// longer than a captain, so whoever takes over can't be paid for them.
+func (gs *GameState) alreadyTrue() []claim {
+	var claims []claim
+	if gs.world != nil && gs.towns != nil {
+		claims = gs.chartClaims()
+	}
+	for _, f := range common.Flags {
+		if factionIndex(f.Name) >= 0 && gs.standing(f.Name).Score >= protectorStanding {
+			claims = append(claims, allyClaim(f.Name))
+		}
+	}
+	return claims
 }
 
 const finishedChart = 95 // Percent. The last corners are nobody's idea of a story.

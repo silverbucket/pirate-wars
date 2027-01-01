@@ -34,12 +34,17 @@ Run `make play-renown`. `master` wrote this save before renown existed. It is se
 - The fifth deed of a kind pays 0. The same person never counts twice for one kind.
 - One battle that frees a merchant, beats a bigger pirate and saves their captain scores one hunting deed and one person, before and after a reload.
 - Real battles: a beaten pirate, one who got away, a merchant's prize counted only when taken, and a broken blockade.
+- Helping Coral Gate through a real siege, a bounty taken under a letter told as one story, and a successor who is never paid for charts or alliances that were there before them.
 - Plunder and half-empty holds make no trader's name.
 - An older save is credited once, and saves from before running totals load too. Impossible records are refused.
 
 ## What an older save can prove
 
-Wrecks, lighthouses, chests, charted waters, allies, officers' finished stories, rescues and prizes a skipper remembers, beaten pirates, bounties, letter prizes, and sales that cleared 150g. Bounties, letter prizes and sales come from the last 1,500 log lines. Relieved ports, full holds and sunk navy ships left no proof. After a succession, only dated deeds since the new captain took over count.
+Wrecks, lighthouses, chests, charted waters, allies, officers' finished stories, rescues and prizes a skipper remembers, beaten pirates, bounties, letter prizes, and sales that cleared 150g. Bounties, letter prizes and sales come from the last 1,500 log lines. The last siege you helped counts too. Other relieved ports, full holds and sunk navy ships left no proof. After a succession, only dated deeds since the new captain took over count.
+
+## Review
+
+Grok 4.7 reviewed `506e1c47` and found four scoring bugs: a helped siege never scored, a bounty under a letter scored twice, a successor was paid again for old charts, and older saves named people differently from live play. All four are fixed, each with a test.
 
 ## Not checked
 

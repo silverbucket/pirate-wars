@@ -14,7 +14,8 @@ type prizeReceipt struct {
 	Serial, Deed, Shipment int
 	Issuer, Ship           string
 	Taken                  bool
-	Campaign               int `json:",omitempty"`
+	Campaign               int  `json:",omitempty"`
+	Told                   bool `json:",omitempty"` // Its bounty is paid, so people know the story.
 }
 type papers struct {
 	Serial   int

@@ -21,6 +21,10 @@ func (gs *GameState) restoreFame() bool {
 	}
 	*f = fame{Kept: true}
 	gs.creditPast()
+	if gs.company.Command.ID != 0 {
+		// Nothing says which captain did these. Don't pay for them next tick.
+		f.Before = gs.alreadyTrue()
+	}
 	return true
 }
 
@@ -88,6 +92,9 @@ func (gs *GameState) creditPast() {
 		if o.AmbitionDone {
 			known(o.Name+" · "+ambitionResults[o.goal()]+" · +1 XP and trust", storyClaim(o))
 		}
+	}
+	if s := gs.siege; s.Port != "" && !gs.siegePending() && s.helped() {
+		dated(s.Deadline, reliefClaim(gs.towns.GetByID(s.Port), s.Deadline))
 	}
 	gs.pastFromLog(dated)
 	for _, q := range gs.quiet {
@@ -176,14 +183,16 @@ func (gs *GameState) pastFromLog(dated func(int, ...claim)) {
 				dated(e.Tick, claim{paidCommission, name, name})
 			}
 		} else if flag, rest, ok := strings.Cut(line, " prize confirmed · Letter #"); ok {
-			dated(e.Tick, claim{letterPrize, rest, flag})
 			// Its seizure was lawful, so it isn't a pirate's prize as well.
+			who := rest
 			for i := len(taken) - 1; i >= 0; i-- {
 				if taken[i].tick <= e.Tick {
+					who = taken[i].id
 					taken = slices.Delete(taken, i, i+1)
 					break
 				}
 			}
+			dated(e.Tick, claim{letterPrize, who, flag})
 		} else if rest, ok := strings.CutPrefix(line, "Sank "); ok {
 			if name, _, ok := strings.Cut(rest, " and the pirate sloop"); ok {
 				dated(e.Tick, pirateClaim(name))

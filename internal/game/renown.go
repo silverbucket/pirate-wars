@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/ship"
@@ -131,6 +132,12 @@ func (f feat) told() string {
 	return fmt.Sprintf(rule.told, f.Name)
 }
 
+// about reports whether this deed was done to them. Logs from before renown
+// kept a captain's name without their ship.
+func (f feat) about(who string) bool {
+	return f.Who != "" && (f.Who == who || strings.HasSuffix(who, "/"+f.Who))
+}
+
 func (f feat) track() track { return featRules[f.Kind].track }
 
 // claim is one thing an event could count as. Only the best one scores.
@@ -151,15 +158,22 @@ type fame struct {
 	Costs [economy.GoodCount]goodCost `json:",omitzero"`
 	Run   bool                        `json:",omitempty"` // This load has been through pirate waters.
 
-	charted int // Squares when the waters were last counted. Never saved.
+	Before []claim `json:",omitempty"` // True before this captain took command.
+
+	counted [2]int // Squares and renown when the waters were last counted. Never saved.
 }
 
 func (f fame) clone() fame {
-	f.Feats, f.charted = slices.Clone(f.Feats), 0
+	f.Feats, f.Before, f.counted = slices.Clone(f.Feats), slices.Clone(f.Before), [2]int{}
 	return f
 }
 
 func (f fame) valid(c *shipCompany, tick int) bool {
+	for _, b := range f.Before {
+		if _, ok := featRules[b.Kind]; !ok {
+			return false
+		}
+	}
 	total := f.Start
 	for _, d := range f.Feats {
 		rule, ok := featRules[d.Kind]
@@ -268,6 +282,9 @@ func (gs *GameState) worth(c claim) int {
 	if !ok {
 		return 0
 	}
+	if slices.ContainsFunc(gs.progress.Fame.Before, func(b claim) bool { return b.Kind == c.Kind && b.Who == c.Who }) {
+		return 0
+	}
 	renown := gs.renown()
 	if renown < rule.opens {
 		return 0
@@ -279,7 +296,7 @@ func (gs *GameState) worth(c claim) int {
 		case rule.opens > 0: // A successor can't repeat a great deed.
 			return 0
 		case f.By == gs.company.Command.ID:
-			if c.Who != "" && f.Who == c.Who {
+			if f.about(c.Who) {
 				return 0
 			}
 			done++
@@ -377,6 +394,7 @@ func (gs *GameState) inheritFame() {
 	f := &gs.progress.Fame
 	f.Start = min(inheritedRenown, gs.renown()/4)
 	f.Told, f.Lost = titleTier(f.Start), false
+	f.Before = gs.alreadyTrue()
 }
 
 // notable reports whether beating this hull is worth telling. Nobody admires
