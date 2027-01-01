@@ -1,6 +1,6 @@
 # Which ship is short of hands?
 
-**1 January 2027 · In council review.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. Press **B**, **Enter** to spread the crew across three ships. The letter to Cape Finch drops from 13g to 1g. Your navigator now names the ships that need hands and offers to fill their watches. Press **3** to agree, then **E** to sail.
+**1 January 2027 · Opus approved [round 2](#round-2).** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. Press **B**, **Enter** to spread the crew across three ships. The letter to Cape Finch drops from 13g to 1g. Your navigator now names the ships that need hands and offers to fill their watches. Press **3** to agree, then **E** to sail.
 
 Falk Johnson is the navigator in this save. Whoever holds the post in your career says the same words.
 
@@ -10,9 +10,9 @@ Opus is the only reviewer for this feature, at the owner’s request.
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
-| Opus | 8/10 | pending |
+| Opus | 8/10 | 9/10 |
 
-In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2).
+In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2), which Opus approved at `0ebf4fd9`. Its one remaining note is that Constant Anne is out of view when two of the hands go to her, so only the words say where they went.
 
 ## Before · a580b995
 
