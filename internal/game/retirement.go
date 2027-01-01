@@ -64,7 +64,7 @@ func (gs *GameState) nextCareer(same bool) {
 
 func careerKeyMap() KeyMap {
 	return KeyMap{
-		logItem(),
+		logItem(), deedsItem(),
 		{key: []string{"Y"}, label: "Retire", exec: (*GameState).retire},
 		{key: []string{"S"}, label: "Same seed", exec: func(gs *GameState) { gs.nextCareer(true) }},
 		{key: []string{"N"}, label: "New seed", exec: func(gs *GameState) { gs.nextCareer(false) }},
@@ -103,7 +103,8 @@ func (gs *GameState) careerScreen() overlayScreen {
 	}
 	rows := []overlayRow{
 		{kind: rowSection, text: fmt.Sprintf("%s   ·   SEED %d", c.Profile.Background, gs.seed)},
-		{kind: rowCallout, height: 92, icon: gs.captainFace(), text: c.Captain, subtext: fmt.Sprintf("Captain (you)   ·   Age %d   ·   %s", gs.captainAge(), gs.ambitionStatus()), detail: fmt.Sprintf("Letters %d · Favors %d · Infamy %d · %s", c.Deliveries, c.favors(), gs.notoriety, gs.surveyCoverage())},
+		{kind: rowCallout, height: 92, icon: gs.captainFace(), text: c.Captain, subtext: fmt.Sprintf("Captain (you)   ·   Age %d", gs.captainAge()), detail: fmt.Sprintf("Letters %d · Favors %d · %s", c.Deliveries, c.favors(), gs.surveyCoverage())},
+		gs.fameCard(), gs.infamyRow(),
 		{kind: rowKPI, kpis: []kpiCell{
 			{label: "PURSE", value: fmt.Sprintf("%dg", gs.hold.Gold)},
 			{label: "BANKED", value: fmt.Sprintf("%dg", gs.banked)},
@@ -160,7 +161,7 @@ func (gs *GameState) careerScreen() overlayScreen {
 	if h := c.partner(); gs.ending == retiredCareer && h != nil {
 		rows = append(rows, c.partnerEnding(h))
 	}
-	actions := []overlayAction{{label: "Log (G)", style: btnInfo, do: func() { logItem().exec(gs) }}}
+	actions := []overlayAction{{label: "Log (G)", style: btnInfo, do: func() { logItem().exec(gs) }}, {label: "Deeds (D)", style: btnInfo, do: func() { deedsItem().exec(gs) }}}
 	if gs.ending == sailingCareer {
 		reason := gs.retirementReason()
 		detail := reason

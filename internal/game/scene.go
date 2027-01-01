@@ -120,6 +120,8 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{1, (*GameState).wreckAskPage, (*GameState).validWreckScene}, true
 	case askBeach:
 		return sceneScript{1, (*GameState).askBeachPage, (*GameState).validAskBeach}, true
+	case titleScene:
+		return sceneScript{1, (*GameState).titlePage, (*GameState).validTitle}, true
 	case wreckOpened:
 		return sceneScript{1, (*GameState).wreckOpenedPage, (*GameState).validWreckScene}, true
 	}

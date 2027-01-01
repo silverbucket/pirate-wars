@@ -1,0 +1,49 @@
+# A name for yourself
+
+1 January 2027. CA-6 against `07b04510`. Go tests and automated Chromium play. No person has played it yet.
+
+## Try it in two minutes
+
+Run `make play-renown`. `master` wrote this save before renown existed. It is seed 42, with two wrecks, two lighthouses, a chest, a beaten pirate and three letters supplied. The sloop lies beside a third wreck.
+
+1. Press **Enter**. The strongbox comes up, and the foot of the sea says what people will tell.
+2. Press **Space**. On the next sailing tick your navigator brings word that they call you Captain.
+3. Press **V**, **C**, **D**, or click Voyage, Career and Deeds.
+
+| Before | After |
+| --- | --- |
+| ![Career with one finished task](ca-6-before-career.webp) | ![Career with a title, renown and infamy](ca-6-career.webp) |
+| ![A strongbox and nothing more](ca-6-before-strongbox.webp) | ![The strongbox and the word going round](ca-6-strongbox.webp) |
+| ![Quarters with a task](ca-6-before-quarters.webp) | ![Quarters with a title](ca-6-quarters.webp) |
+
+![They call you Captain now](ca-6-title.webp)
+![Your deeds](ca-6-deeds.webp)
+
+## Play notes
+
+| Cue | Choice | Outcome |
+| --- | --- | --- |
+| Wreck alongside | Enter | +12g. "You raised the strongbox from the wreck off Port Ember." Renown 98 to 103 |
+| Paused | Space | The title page on the next tick, once |
+| Quarters | Click Career, then Deeds | Eight deeds, newest first. Six dated from the log, and two marked as older than the list |
+| Save | S, then reload the page | Still 103. The title was not announced again |
+
+## What the tests check
+
+- Each track's repeatable deeds add up to 227. People, the comeback and the first aim add up to 212.
+- The fifth deed of a kind pays 0. The same person never counts twice for one kind.
+- One battle that frees a merchant, beats a bigger pirate and saves their captain scores one hunting deed and one person, before and after a reload.
+- Real battles: a beaten pirate, one who got away, a merchant's prize counted only when taken, and a broken blockade.
+- Plunder and half-empty holds make no trader's name.
+- An older save is credited once, and saves from before running totals load too. Impossible records are refused.
+
+## What an older save can prove
+
+Wrecks, lighthouses, chests, charted waters, allies, officers' finished stories, rescues and prizes a skipper remembers, beaten pirates, bounties, letter prizes, and sales that cleared 150g. Bounties, letter prizes and sales come from the last 1,500 log lines. Relieved ports, full holds and sunk navy ships left no proof. After a succession, only dated deeds since the new captain took over count.
+
+## Not checked
+
+- Whether testers name a deed or a number, and whether they grind. That is this step's stop rule.
+- How long a title takes to earn in ordinary play.
+- How often a full hold can really be sold at 20% profit.
+- Goods sold by another ship under an officer earn no renown. Your trading boat's sales do.

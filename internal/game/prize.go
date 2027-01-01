@@ -176,6 +176,7 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 			p.Parcel.Stolen = true
 		}
 	}
+	gs.tookPrize(foe)
 	gs.confirmPrize(foe, tookPowder)
 	gs.rememberSeizure(foe)
 	if gs.bountyTarget(p.ID) {

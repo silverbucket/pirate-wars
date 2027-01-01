@@ -72,6 +72,9 @@ func (gs *GameState) restoreSiege(s portSiege) bool {
 	if gs.siegePending() {
 		return s.Assessed == 0
 	}
+	if s.helped() {
+		gs.relieved(p)
+	}
 	if !s.held() {
 		p.Occupy(rivalFlag(p.GetFlag()))
 	}

@@ -95,6 +95,11 @@ play-settlement:
 play-restoration:
 	go run . -trial docs/plan/evidence/cf-8-restoration.sav
 
+.PHONY: play-renown
+play-renown:
+	@echo "Press Enter to raise the strongbox, then Space to sail. V then C opens your career, and D lists your deeds."
+	go run . -trial docs/plan/evidence/ca-6-renown.sav
+
 .PHONY: play-campaign
 play-campaign:
 	go run . -trial docs/plan/evidence/coral-campaign.sav

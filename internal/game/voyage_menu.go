@@ -50,7 +50,7 @@ func (gs *GameState) voyageScreen() overlayScreen {
 		icon:     lanternIcon,
 		title:    "Captain's Quarters",
 		subtitle: "Voyage and watch orders",
-		rows:     []overlayRow{gs.captainRow(), gs.ambitionRow(), saved, {kind: rowSpacer}, {buttons: buttons}},
+		rows:     []overlayRow{gs.captainRow(), gs.fameRow(), saved, {kind: rowSpacer}, {buttons: buttons}},
 	}
 }
 

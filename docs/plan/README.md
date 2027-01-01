@@ -95,7 +95,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | | **Stage E · A whole life** | | | |
 | 38 | CR-3 | Officer skills, levels 1–3 | CR-2, NC-6 | planned |
 | 39 | CR-4 | Morale under pressure | ES-3 | planned |
-| 40 | CA-6 | Renown and titles | CA-1, TP-8 | planned |
+| 40 | CA-6 | Renown and titles | CA-1, TP-8 | [playable](evidence/ca-6-renown.md) |
 | 41 | CR-5 | Crew scenes on deck | CR-4, BD-1, TP-8 | planned |
 | 41a | MU-3 | Fight a mutiny on your own deck | – | [playable](09-mutiny-fight.md) |
 | 41b | MU-1 | The crew warns you before pay or food runs out | – | [playable](09-mutiny-fight.md#warnings) |

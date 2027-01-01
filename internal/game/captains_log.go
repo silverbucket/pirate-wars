@@ -50,6 +50,7 @@ func (gs *GameState) record(entry logEntry) {
 	}
 	entry.Balance = gs.hold.Gold
 	gs.progress.trade(entry)
+	gs.followTrade(entry)
 	// The dock clock is stopped. Show consecutive clicks on one commodity
 	// as a single shipment, even when the quote changed between units.
 	if n := len(gs.history); n > 0 && entry.Quantity > 0 && entry.Event != claimedPrize {

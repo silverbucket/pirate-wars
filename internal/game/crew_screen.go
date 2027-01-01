@@ -383,7 +383,7 @@ func (gs *GameState) drawCaptain(dst *ebiten.Image, card crewCard) {
 	drawTextFace(dst, card.title, role, y+7, gfx.FaceTitle(), colorText)
 	word, ink := c.Profile.healthWord()
 	if word == "Fit" {
-		word, ink = gs.ambitionStatus(), colorText
+		word, ink = gs.fameStatus(), colorText
 	}
 	drawTextFace(dst, truncateText(word, r.Max.X-x-10, gfx.FaceMedium()), x, y+34, gfx.FaceMedium(), ink)
 	y += 58

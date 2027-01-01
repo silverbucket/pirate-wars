@@ -306,6 +306,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	you, them := settled(r)
 	report := gs.reportBattle(foe)
 	report.Hull = max(0, gs.flagship.H-condition(you.H, you.Outcome)) // she may have been mended
+	report.HeldFire = setup.Ships[rules.A].Ammo.Limited && you.RoundsUsed == 0
+	feats := gs.battleClaims(foe, report)
+	defer gs.oneEvent(r.EncounterID)()
 	report.Hurt = setup.Ships[rules.A].Ready - you.Ready
 	fought := report.Hull > 0 || report.Hurt > 0 || foe.Condition().H > int(math.Ceil(them.H)) || them.S < float64(foe.Condition().S)
 
@@ -358,6 +361,7 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	} else if report.Law {
 		gs.settlePatrol(foe, them.Outcome != rules.Afloat, you.Outcome != rules.Afloat)
 	}
+	gs.wonBattle(foe, feats, you, them)
 	name := foe.GetName()
 	lost := map[rules.Outcome]string{
 		rules.Sunk: "Sunk by " + name + " " + report.Place, rules.Struck: "Surrendered to " + name + " " + report.Place,

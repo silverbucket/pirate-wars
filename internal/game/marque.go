@@ -91,10 +91,13 @@ func (gs *GameState) expireReceipts() {
 
 func (gs *GameState) returnProof() {
 	flag := gs.dockTown.GetFlag()
+	var proved []prizeReceipt
+	defer func() { gs.provedPrizes(proved) }()
 	gs.papers.Receipts = slices.DeleteFunc(gs.papers.Receipts, func(r prizeReceipt) bool {
 		if !r.Taken || r.Issuer != flag {
 			return false
 		}
+		proved = append(proved, r)
 		gs.changeStanding(flag, 10)
 		gs.honour(flag)
 		gs.fileEvidence(r)

@@ -117,6 +117,7 @@ func (gs *GameState) finishRescue() {
 		gs.months.remaining = 1
 		return
 	}
+	gs.progress.Fame.Lost = true
 	l := gs.loss
 	gs.loss = lossPlan{}
 	gs.ending, gs.foundered = sailingCareer, false

@@ -68,7 +68,7 @@ func TestDemandChangesDeliveryOnceAcrossReload(t *testing.T) {
 	if gs.canDemand() || gs.canClaim() {
 		t.Fatal("claimed cargo available again after reload")
 	}
-	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.notoriety != 0 || len(gs.history) != len(start.History)+2 || gs.history[len(gs.history)-1].Quantity != 5 {
+	if gs.hold.Cargo.Amount(economy.GoodCloth) != 5 || gs.hailedTrader().TraderAmount() != 6 || gs.notoriety != 0 || len(gs.history) != len(start.History)+3 || gs.history[len(gs.history)-1].Quantity != 5 {
 		t.Fatalf("replayed demand: %+v", gs.history)
 	}
 	gs.handleKeyPress("Escape")

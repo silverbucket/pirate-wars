@@ -29,7 +29,7 @@ All **[code]** unless marked.
 | Strongbox | `strongbox.go`, `home_port.go` | Friendly home-waters ports bank spare gold above 40g or a larger wage reserve. Any open port in home waters can return it. | [Playable](evidence/strongbox.md) (CA-4) |
 | Age | `birthday.go` `age`, `birthdayTick`, `character.go` `generatedCharacter` | Captains start at 20 and officers at 18 to 45. Everyone turns a year older each 1 March. The captain’s birthday is one line in the log. | **Done** (CA-1). Decade scenes follow in CA-8. |
 | Faces | `portrait.go` `captainPortrait`, `castPortraits` | Eight sheets show 40 captains at five ages, switching at 28, 36, 44 and 52. Officers have one portrait each and keep it. A mate who takes command keeps that single portrait. `cast.go` deals a contrasting cast and a past for each face. [The cast](../CAST.md) describes the people. | **Done** (CA-1) |
-| Goals | `career.go` `goalFor`, `recognizeAmbition` | Five small titles, such as three letters or two wrecks | Replace with renown. Reuse the tasks as early deeds. |
+| Goals | `renown.go`, `career.go` `goalFor` | Renown, four titles and a list of deeds. The five old tasks are each captain's first deed | Done in CA-6 |
 | Loss | `loss.go`, `rescue_berth.go`, `wreckage.go`, `debt.go` | A living captain can take a worn sloop or buy a replacement after time ashore. The latest wreck can be salvaged. | [Playable](evidence/rescue.md) (CA-4) |
 | Wounds | `boarding.go` `board`, `wounds.go` `woundTick` | One day to treat a grave wound. An untreated second one kills. | Keep the idea |
 | Succession | `succession.go` `loseCaptain`, `successor` | A fit first mate takes over the same company | Keep |
@@ -139,7 +139,7 @@ Renown measures deeds people talk about. It never goes down. It has five ways up
 | **Exploration** | Recover a wreck | Survey a lighthouse coast | Find a landmark or lost ship | Chart half of one of the three waters |
 | **Hunting** | Beat a pirate | Free a captured ship | Beat a pirate in a bigger hull | Bring in a pirate from 06's named cast |
 
-People, for every captain: win a duel or agreed contest against a named captain (25), finish an officer's story (12), become a nation's ally (25), save someone in trouble (10). Coming back from a lost ship pays 20 once, on the next deed in any track.
+People, for every captain: win a duel or agreed contest against a named captain (25), finish an officer's story (12), become a nation's ally (25), save someone in trouble (10). Coming back from a lost ship pays 20 once, on the next deed in any track. Finishing what your past set you to do first, such as three letters or two wrecks, pays 10 once.
 
 **Great deeds** pay once each and never repeat. Each track has three, worth 60, 90 and 150. They open at 100, 300 and 450 renown.
 
@@ -160,7 +160,7 @@ Edge cases:
 - Each named person counts once per kind of deed. Renown stops at 1,000. Attacks you arranged do not count as rescues.
 - If two deeds land together, score the larger first.
 
-**Can several lives reach Legend?** By arithmetic, yes. A track's repeatable deeds total 227. Its great deeds add 300. People and the comeback add up to 202. One pure life therefore tops out at 729, and Legend needs 600, about 82% of it. Two half-lives also work. Whether the tracks take equal effort is unknown, and is this section's main tuning job.
+**Can several lives reach Legend?** By arithmetic, yes. A track's repeatable deeds total 227. Its great deeds add 300. People, the comeback and the first aim add up to 212. One pure life therefore tops out at 739, and Legend needs 600, about 81% of it. Two half-lives also work. Whether the tracks take equal effort is unknown, and is this section's main tuning job.
 
 **Titles** open doors. They never lock hulls or sell power.
 
@@ -172,6 +172,8 @@ Edge cases:
 | Legend, 600 | The best endings, songs about your real deeds, old enemies come for one last meeting |
 
 The third great deed opens at 450, so a pure life can use it to reach 600.
+
+**Built in CA-6.** The third title reads Trusted for a trader, Renowned for an explorer and Feared for everyone else. These deeds wait for the steps that bring their events, and the game never offers them as something to try: a named enemy captain, a pirate from 06's cast, a duel or contest, and every great deed except breaking a blockade and finishing the chart. What the titles open beyond the first great deed also waits for those steps. So far, strangers greet a known captain by their best deed. A successor starts with a quarter of the old captain's renown, at most 150.
 
 **Infamy** belongs to [06](06-world-people.md). It records crimes and draws hunters. Robbing a ship can raise both. Renown changes how people greet you. Infamy changes who is waiting. Show them as two separate lines and never combine them. A Legend with no crimes and a Legend wanted in every port get different endings.
 

@@ -29,22 +29,23 @@ const (
 // battleReport keeps the facts a battle scene states, as they were when the
 // guns stopped.
 type battleReport struct {
-	Rival   string // Opposing ship ID.
-	Boarded bool   `json:",omitempty"` // Took the merchant by force on deck.
-	Pirate  bool   `json:",omitempty"` // Calling, independent of the flag.
-	Law     bool   `json:",omitempty"` // A patrol, or customs.
-	Captain string
-	Flag    string
-	Place   string
-	Fort    string // The port whose fort landed the last shot, if one did.
-	Good    economy.Good
-	Share   int    // What was demanded.
-	Crates  int    `json:",omitempty"` // What a patrol took from your hold, or the stolen crates customs found.
-	Sale    bool   `json:",omitempty"` // Customs caught you at the merchant, not smuggling.
-	Hull    int    // What the guns cost you.
-	Hurt    int    // Hands wounded.
-	Loss    string `json:",omitempty"` // How you lost a ship that still floats.
-	Yielded bool   `json:",omitempty"` // You gave up before a shot was fired.
+	Rival    string // Opposing ship ID.
+	HeldFire bool   `json:",omitempty"` // You won without firing a gun.
+	Boarded  bool   `json:",omitempty"` // Took the merchant by force on deck.
+	Pirate   bool   `json:",omitempty"` // Calling, independent of the flag.
+	Law      bool   `json:",omitempty"` // A patrol, or customs.
+	Captain  string
+	Flag     string
+	Place    string
+	Fort     string // The port whose fort landed the last shot, if one did.
+	Good     economy.Good
+	Share    int    // What was demanded.
+	Crates   int    `json:",omitempty"` // What a patrol took from your hold, or the stolen crates customs found.
+	Sale     bool   `json:",omitempty"` // Customs caught you at the merchant, not smuggling.
+	Hull     int    // What the guns cost you.
+	Hurt     int    // Hands wounded.
+	Loss     string `json:",omitempty"` // How you lost a ship that still floats.
+	Yielded  bool   `json:",omitempty"` // You gave up before a shot was fired.
 }
 
 // One painting for each mood. Crops leave out the skull flags on the deck and

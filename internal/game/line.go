@@ -649,6 +649,7 @@ func (gs *GameState) creditRunner(p *town.Town) string {
 		return ""
 	}
 	l.Sold, l.Rewarded = reliefLot, true
+	gs.relieved(p)
 	if l.Month == gs.month() {
 		gs.presentAccount(blockadeAccount{Port: l.Port, Tick: gs.clock.CurrentTick(), Crates: l.Sold, Good: l.Good})
 	}

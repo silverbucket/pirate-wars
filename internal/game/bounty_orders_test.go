@@ -86,8 +86,9 @@ func TestEnglishOrdersOffshore(t *testing.T) {
 	gs := englishOffice(t)
 	n := &gs.npcs.GetList()[0]
 	// Start a few days earlier, on the normal approach from Silver Sound.
-	gs.history = gs.history[:len(gs.history)-1]
+	gs.history = gs.history[:len(gs.history)-2] // The governors' meeting and becoming an ally come later.
 	gs.clock = economy.ClockAt(gs.clock.CurrentTick() - 5*economy.TicksPerDay)
+	gs.progress.Fame = fame{}
 	from, _ := n.OriginTown()
 	to, _ := n.DestinationTown()
 	pos := from.GetPos()

@@ -89,6 +89,7 @@ func (gs *GameState) finishRescueDuel(won bool) {
 // what actually reached the market when it decides whether to hold out.
 func (gs *GameState) creditRescue(trader *npc.Npc) string {
 	gs.skipper(trader).Please(gs.memory(people.Rescued), 20)
+	gs.cameToAid(trader)
 	flag := trader.GetFlag()
 	before := gs.standing(flag).Score
 	gs.changeStanding(flag, 12)
@@ -141,7 +142,7 @@ func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 	last := r.Latest()
 	story := gs.pilotGreeting(ship, last.Tick)
 	if last.Tick == 0 && r.Regard == 0 && story == "" {
-		return ""
+		return gs.knownBy(ship)
 	}
 	bond := "Regard"
 	if r.Friend() {

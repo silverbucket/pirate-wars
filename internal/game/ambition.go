@@ -78,6 +78,7 @@ func (gs *GameState) fulfill(o *officer, goal ambitionGoal) bool {
 	gs.kindness(o, people.Ambition, ambitionRegard)
 	o.XP++
 	gs.record(logEntry{Event: logEvent(o.Name + " · " + ambitionResults[goal] + " · +1 XP · Regard +10")})
+	gs.happened(Deed{Kind: storyFinished, Claims: []claim{storyClaim(o)}})
 	return true
 }
 

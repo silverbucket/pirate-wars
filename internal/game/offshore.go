@@ -332,7 +332,6 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 			gs.siegeTrade(p.Port, economy.GoodPowder, -p.Cargo[economy.GoodPowder])
 		} else {
 			r.Traded = p.goods()
-			defer gs.recognizeAmbition(gs.careerProgress())
 			for i, n := range p.Cargo {
 				if n > 0 {
 					good := economy.Good(i)

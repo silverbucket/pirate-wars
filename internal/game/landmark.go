@@ -81,8 +81,8 @@ func (gs *GameState) sightLights() {
 		if l == nil || l.visited || !common.IsPositionAdjacent(gs.player.GetPos(), l.pos) {
 			continue
 		}
-		defer gs.recognizeAmbition(gs.careerProgress())
 		l.visited = true
+		gs.chartedLight(&w)
 		gs.achieve(chartLight)
 		gs.surveyRadius(l.pos, 12)
 		gs.record(logEntry{Event: logEvent(l.name + " · Coast surveyed")})

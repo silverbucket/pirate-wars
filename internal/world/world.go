@@ -60,6 +60,7 @@ const ViewTypeBrawl = 24
 // tavern she becomes.
 const ViewTypeBeach = 25
 const ViewTypeOffshore = 26
+const ViewTypeDeeds = 27
 
 type Props struct {
 	scale       float64

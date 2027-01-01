@@ -1,0 +1,409 @@
+package game
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	rules "pirate-wars/internal/battle"
+	"pirate-wars/internal/common"
+	"pirate-wars/internal/economy"
+	"pirate-wars/internal/npc"
+	"pirate-wars/internal/town"
+)
+
+const (
+	prizeTaken    DeedKind = "prize taken"
+	prizeProved   DeedKind = "prize proved"
+	bountyPaid    DeedKind = "bounty paid"
+	navyBeaten    DeedKind = "navy beaten"
+	pirateBeaten  DeedKind = "pirate beaten"
+	shipFreed     DeedKind = "ship freed"
+	shipSaved     DeedKind = "ship saved"
+	portRelieved  DeedKind = "port relieved"
+	cargoSold     DeedKind = "cargo sold"
+	wreckRaised   DeedKind = "wreck raised"
+	coastCharted  DeedKind = "coast charted"
+	chestRaised   DeedKind = "chest raised"
+	watersCharted DeedKind = "waters charted"
+	storyFinished DeedKind = "story finished"
+	becameAlly    DeedKind = "became ally"
+	metAim        DeedKind = "met aim"
+)
+
+// These functions turn something that just happened into the deeds it could
+// count as. Call them where the event settles, never where a screen shows it.
+
+// A captain is a person aboard a ship. A new captain in an old hull is someone
+// else, and so is a later pirate who sails under an old name.
+func captainKey(n *npc.Npc) string { return n.GetID() + "/" + n.GetName() }
+
+// oneEvent holds the deeds of one battle together, so they score as one.
+func (gs *GameState) oneEvent(id string) func() {
+	gs.event = id
+	return func() {
+		gs.event = ""
+		if !gs.collectStops {
+			gs.readRenown()
+		}
+	}
+}
+
+// tookPrize is settled when cargo or a hull changes hands. What you take under
+// a letter of marque counts when the proof reaches port instead.
+func (gs *GameState) tookPrize(n *npc.Npc) {
+	hull := n.Condition().Hull
+	// A bounty is one story, told when you collect it.
+	if r := gs.relationWith(n); gs.lawfulPrize(n) || gs.bountyTarget(n.GetID()) || !gs.notable(hull) ||
+		r.Released != 0 && gs.clock.CurrentTick()+1-r.Released < economy.MonthsPerYear*economy.TicksPerMonth {
+		return
+	}
+	who, name := captainKey(n), n.GetName()
+	claims := []claim{{prize, who, name}}
+	if gs.scene.Kind == "" || gs.scene.Kind == tollScene || gs.scene.Battle.HeldFire {
+		claims = append(claims, claim{quietPrize, who, name})
+	}
+	if hull > gs.flagship.Hull {
+		claims = append(claims, claim{biggerPrize, who, name})
+	}
+	if gs.underGuard(n.GetID(), n.GetPos()) {
+		claims = append(claims, claim{guardedPrize, who, name})
+	}
+	gs.happened(Deed{Kind: prizeTaken, Victim: n.GetID(), Flag: n.GetFlag(), At: gs.player.GetPos(), Claims: claims})
+}
+
+// battleClaims is what beating this ship would count as. Ask before the battle
+// settles, since that can end a blockade or turn a navy against you. A
+// merchant's prize counts when you take it.
+func (gs *GameState) battleClaims(foe *npc.Npc, r battleReport) []claim {
+	who, name, hull := captainKey(foe), foe.GetName(), foe.Condition().Hull
+	if !gs.notable(hull) {
+		return nil
+	}
+	switch {
+	case r.Pirate:
+		claims := []claim{{beatPirate, who, name}}
+		if hull > gs.flagship.Hull {
+			claims = append(claims, claim{biggerPirate, who, name})
+		}
+		return claims
+	case r.Law && gs.enemyNavy(foe):
+		claims := []claim{{beatNavy, who, name + " of the " + foe.GetFlag() + " navy"}}
+		if port := gs.towns.GetByID(gs.blockadedPort()); port != nil {
+			claims = append(claims, claim{brokeBlockade, port.GetID(), port.GetName()})
+		}
+		return claims
+	}
+	return nil
+}
+
+func (gs *GameState) wonBattle(foe *npc.Npc, claims []claim, you, them rules.After) {
+	// A merchant was in a pirate's hands. Driving the pirate off is enough.
+	if foe.GetType() == "Pirate" {
+		for _, d := range gs.talk {
+			if d.Kind == shipSaved && d.Event == gs.event {
+				c := d.Claims[0]
+				gs.happened(Deed{Kind: shipFreed, Victim: d.Victim, Claims: []claim{{freedShip, c.Who, c.Name}}})
+				break
+			}
+		}
+	}
+	if len(claims) == 0 || you.Outcome != rules.Afloat || them.Outcome == rules.Afloat {
+		return
+	}
+	kind := pirateBeaten
+	if foe.GetType() != "Pirate" {
+		kind = navyBeaten
+	}
+	gs.happened(Deed{Kind: kind, Victim: foe.GetID(), Flag: foe.GetFlag(), At: gs.player.GetPos(), Claims: claims})
+}
+
+// blockadedPort is the port the ship you're fighting was keeping shut.
+func (gs *GameState) blockadedPort() string {
+	if gs.duel == nil {
+		return ""
+	}
+	if gs.duel.escort != nil && gs.navy != nil {
+		return gs.navy.Line.Port
+	}
+	if _, ok := gs.duel.fight.Channel(); ok {
+		return gs.siege.Port
+	}
+	return ""
+}
+
+// A navy is your enemy when your letter names it, it has shut its ports to
+// you, or its brig is the one holding a blockade.
+func (gs *GameState) enemyNavy(foe *npc.Npc) bool {
+	flag := foe.GetFlag()
+	return gs.blockadedPort() != "" || gs.commission != "" && gs.papers.Enemy == flag || gs.standing(flag).Score <= hostileScore
+}
+
+func (gs *GameState) cameToAid(n *npc.Npc) {
+	gs.happened(Deed{Kind: shipSaved, Victim: n.GetID(), Flag: n.GetFlag(), Claims: []claim{{savedCaptain, captainKey(n), n.GetName()}}})
+}
+
+// A port can be besieged again, so each month's need counts on its own.
+func (gs *GameState) relieved(p *town.Town) {
+	gs.happened(Deed{Kind: portRelieved, Port: p.GetID(), Flag: p.GetFlag(), Claims: []claim{{relievedPort, p.GetID() + "/" + strconv.Itoa(gs.month()), p.GetName()}}})
+}
+
+func (gs *GameState) allied(flag string) {
+	if gs.readingDeeds || gs.standing(flag).Score < protectorStanding {
+		return
+	}
+	if c := allyClaim(flag); gs.worth(c) > 0 {
+		gs.happened(Deed{Kind: becameAlly, Flag: flag, Claims: []claim{c}})
+	}
+}
+
+// provedPrizes counts letter prizes once their proof is home.
+func (gs *GameState) provedPrizes(proved []prizeReceipt) {
+	for _, r := range proved {
+		paid := slices.ContainsFunc(gs.feats(), func(f feat) bool {
+			return f.Kind == paidCommission && strings.HasPrefix(f.Who, r.Ship+"/")
+		})
+		if paid || gs.bountyTarget(r.Ship) {
+			continue
+		}
+		who := r.Ship
+		if n := gs.npcs.GetByID(r.Ship); n != nil {
+			who = captainKey(n)
+		}
+		gs.happened(Deed{Kind: prizeProved, Victim: r.Ship, Flag: r.Issuer, Claims: []claim{{letterPrize, who, r.Issuer}}})
+	}
+}
+
+func (gs *GameState) finishedCommission(name string) {
+	gs.happened(Deed{Kind: bountyPaid, Port: gs.dockTown.GetID(), Victim: gs.bounty.Ship, Claims: []claim{{paidCommission, gs.bounty.Ship + "/" + name, name}}})
+}
+
+func (gs *GameState) wreckClaim(w *wreck) claim {
+	return claim{raisedWreck, w.port, gs.towns.GetByID(w.port).GetName()}
+}
+
+func (gs *GameState) raised(w *wreck) {
+	gs.happened(Deed{Kind: wreckRaised, Port: w.port, At: w.pos, Claims: []claim{gs.wreckClaim(w)}})
+}
+
+func (gs *GameState) chartedLight(w *wreck) {
+	gs.happened(Deed{Kind: coastCharted, Port: w.port, At: w.light.pos, Claims: []claim{{chartedCoast, w.port, w.light.name}}})
+}
+
+func (gs *GameState) chestClaim(w *wreck) claim { return claim{foundTreasure, w.port, w.light.name} }
+
+func (gs *GameState) dugUp(c *treasure) {
+	for i := range gs.wrecks {
+		if w := &gs.wrecks[i]; w.light != nil && w.light.cache == c {
+			gs.happened(Deed{Kind: chestRaised, At: c.pos, Claims: []claim{gs.chestClaim(w)}})
+		}
+	}
+}
+
+func allyClaim(flag string) claim {
+	name := flag
+	if flag == "Pirate" {
+		name = "pirate league"
+	}
+	return claim{madeAlly, flag, name}
+}
+
+func storyClaim(o *officer) claim { return claim{friendsStory, strconv.Itoa(o.Home), o.Name} }
+
+// goodCost is what you paid for the goods you hold, so a sale knows its profit.
+type goodCost struct{ Units, Gold int }
+
+// portSale adds up one call at one port. The dock clock is stopped, so every
+// sale there has the same tick. It counts when you leave.
+type portSale struct {
+	Port              string
+	Tick, Hold, Units int
+	Cost, Paid        int
+}
+
+func (s portSale) valid(tick int) bool {
+	return s.Tick >= 0 && s.Tick <= tick && s.Hold >= 0 && s.Units >= 0 && s.Cost >= 0 && s.Paid >= 0 && (s.Port != "" || s == portSale{})
+}
+
+func (s portSale) full() bool { return s.Hold > 0 && 4*s.Units >= 3*s.Hold }
+
+// claims needs goods you paid for. Selling plunder is not a trader's deed.
+func (s portSale) claims(name string, run bool) []claim {
+	var c []claim
+	if s.full() && 5*s.Paid >= 6*s.Cost {
+		c = append(c, claim{fullHold, "", name})
+	}
+	if s.full() && run && s.Paid > s.Cost {
+		c = append(c, claim{pirateRun, "", name})
+	}
+	if s.Paid-s.Cost >= 150 {
+		c = append(c, claim{richVoyage, "", name})
+	}
+	return c
+}
+
+// followTrade reads the ledger as each line is written.
+func (gs *GameState) followTrade(e logEntry) {
+	switch e.Event {
+	case boughtCargo:
+		gs.noteCost(e.Good, e.Quantity, -e.Gold)
+	case soldCargo, smuggledCargo:
+		hold := gs.plainHold() + gs.flagship.Fittings.Special.Space()
+		if r := gs.crossing; r != nil && gs.dockTown == nil {
+			hold = gs.prizeByID(r.Boat).hold()
+		}
+		gs.noteSale(e.PortID, e.Good, e.Quantity, e.Gold, hold, e.Tick)
+	}
+}
+
+func (gs *GameState) noteCost(g economy.Good, units, gold int) {
+	if units <= 0 || !g.Valid() {
+		return
+	}
+	c := &gs.progress.Fame.Costs[g]
+	c.Units += units
+	c.Gold += max(0, gold)
+}
+
+func (gs *GameState) noteSale(port string, g economy.Good, units, paid, hold, tick int) {
+	f := &gs.progress.Fame
+	if units <= 0 || !g.Valid() || port == "" {
+		return
+	}
+	if f.Sale.Port != port || f.Sale.Tick != tick {
+		gs.closeSale()
+		f.Sale = portSale{Port: port, Tick: tick}
+	}
+	f.Sale.Hold = max(f.Sale.Hold, hold)
+	f.Sale.add(&f.Costs[g], units, paid)
+}
+
+// add counts only the units you paid for.
+func (s *portSale) add(c *goodCost, units, paid int) {
+	own := min(units, c.Units)
+	if own == 0 {
+		return
+	}
+	cost := c.Gold * own / c.Units
+	c.Units, c.Gold = c.Units-own, c.Gold-cost
+	s.Units, s.Cost, s.Paid = s.Units+own, s.Cost+cost, s.Paid+max(0, paid)*own/units
+}
+
+// closeSale counts a finished call.
+func (gs *GameState) closeSale() {
+	f := &gs.progress.Fame
+	s := f.Sale
+	f.Sale = portSale{}
+	p := gs.towns.GetByID(s.Port)
+	if p == nil {
+		return
+	}
+	if claims := s.claims(p.GetName(), f.Run); len(claims) > 0 {
+		gs.happened(Deed{Kind: cargoSold, Port: s.Port, Amount: s.Paid - s.Cost, Claims: claims})
+	}
+}
+
+// countPortCall runs as you cast off, so the news waits at the helm.
+func (gs *GameState) countPortCall() {
+	if gs.towns == nil {
+		return
+	}
+	if gs.progress.Fame.Sale.Port != "" {
+		gs.closeSale()
+	}
+	gs.checkAim()
+}
+
+// watchRenown notices what builds up over a voyage. It runs before each tick's
+// deeds are read.
+func (gs *GameState) watchRenown() {
+	f := &gs.progress.Fame
+	if gs.world == nil || gs.player == nil || gs.towns == nil || gs.dockTown != nil {
+		return
+	}
+	gs.checkAim()
+	if f.Sale.Port != "" {
+		gs.closeSale()
+	}
+	if gs.months.remaining > 0 {
+		return
+	}
+	// Sold goods leave their cost behind. Goods lost or landed elsewhere must
+	// not, or the next plunder would pass for a purchase.
+	laden := 4*gs.hold.Cargo.Total() >= 3*(gs.plainHold()+gs.flagship.Fittings.Special.Space())
+	f.Run = laden && (f.Run || gs.zoneAt(gs.player.GetPos()) == pirateWaters)
+	for g := range f.Costs {
+		c := &f.Costs[g]
+		if c.Units == 0 {
+			continue
+		}
+		if held := gs.goodsHeld(economy.Good(g)); held < c.Units {
+			c.Gold, c.Units = c.Gold*held/c.Units, held
+		}
+	}
+	if n := gs.survey.squares(); n != f.charted {
+		f.charted = n
+		if claims := gs.chartClaims(); len(claims) > 0 {
+			for _, c := range claims {
+				if gs.worth(c) > 0 {
+					gs.happened(Deed{Kind: watersCharted, At: gs.player.GetPos(), Claims: []claim{c}})
+				}
+			}
+		}
+	}
+}
+
+// goodsHeld counts a good in every hold that sails for you.
+func (gs *GameState) goodsHeld(g economy.Good) int {
+	n := gs.hold.Cargo.Amount(g)
+	for _, p := range gs.prizes {
+		n += p.Cargo[g]
+	}
+	return n
+}
+
+const finishedChart = 95 // Percent. The last corners are nobody's idea of a story.
+
+// chartClaims lists the waters you have charted half of, and the whole sea.
+// A voyage begins with every harbour already drawn. That part isn't yours.
+func (gs *GameState) chartClaims() []claim {
+	var all, done, given [pirateWaters + 1]int
+	known := gs.givenChart()
+	for y := surveySize / 2; y < gs.world.Sea().Side; y += surveySize {
+		for x := surveySize / 2; x < gs.world.Sea().Side; x += surveySize {
+			at := common.Coordinates{X: x, Y: y}
+			z := gs.zoneAt(at)
+			all[z]++
+			if known.charted(at) {
+				given[z]++
+			}
+			if gs.survey.charted(at) {
+				done[z]++
+			}
+		}
+	}
+	var claims []claim
+	whole := true
+	for z, name := range map[seaZone]string{homeWaters: "home waters", tradeLanes: "the trade lanes", pirateWaters: "pirate waters"} {
+		if 100*done[z] < finishedChart*all[z] {
+			whole = false
+		}
+		if all[z] > given[z] && 2*(done[z]-given[z]) >= all[z]-given[z] {
+			claims = append(claims, claim{chartedWaters, strconv.Itoa(int(z)), name})
+		}
+	}
+	slices.SortFunc(claims, func(a, b claim) int { return int(a.Who[0]) - int(b.Who[0]) })
+	if whole {
+		claims = append(claims, claim{Kind: chartedSea})
+	}
+	return claims
+}
+
+// givenChart is the survey every captain on this chart starts with.
+func (gs *GameState) givenChart() *survey {
+	v := GameState{world: gs.world}
+	for _, p := range gs.towns.GetTowns() {
+		v.surveyAround(p.GetPos())
+	}
+	return &v.survey
+}
