@@ -1082,6 +1082,24 @@ func TestOneLighthouseIsOneStory(t *testing.T) {
 	}
 }
 
+func TestTwoGoalsInOneDayAreTwoStories(t *testing.T) {
+	gs := renownVoyage()
+	c := &gs.company
+	c.Officers = append([]officer{}, c.Officers[0], c.Officers[0])
+	for i, past := range []string{"Packet runner", "Sailmaker"} {
+		h := &c.Officers[i]
+		h.Home, h.Background, h.FavorDone, h.AmbitionDone = i, past, true, false
+	}
+	gs.collectStops = true // The trading boat sells rum and cloth on one tick.
+	gs.achieve(supplyInn)
+	gs.achieve(supplyLoft)
+	gs.collectStops = false
+	gs.finishDeeds()
+	if countFeats(gs, friendsStory) != 2 {
+		t.Fatal(gs.feats())
+	}
+}
+
 func TestSecondStrongboxFinishesTheSurvivorsTask(t *testing.T) {
 	gs := renownVoyage()
 	gs.company.Profile.Background = "Shipwreck survivor"
@@ -1134,7 +1152,7 @@ func TestNextAimFitsItsLine(t *testing.T) {
 		aims = append(aims, gs.nextAim())
 	}
 	for _, r := range featRules {
-		aims = append(aims, r.aim)
+		aims = append(aims, "To be better known: "+r.aim)
 	}
 	for _, a := range aims {
 		if w := gfx.TextWidthFace(a, gfx.FaceHeading()); w > 740 {

@@ -83,10 +83,10 @@ func (gs *GameState) fulfill(o *officer, goal ambitionGoal) bool {
 }
 
 // achieve credits every officer aboard who shares this goal.
-// Together they make one story.
+// Together they make one story. Another goal met that day is another.
 func (gs *GameState) achieve(goal ambitionGoal) {
 	if gs.event == "" {
-		defer gs.oneEvent("promise")()
+		defer gs.oneEvent(fmt.Sprintf("promise %d", goal))()
 	}
 	for i := range gs.company.Officers {
 		gs.fulfill(gs.company.hero(i), goal)
