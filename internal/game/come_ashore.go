@@ -34,7 +34,7 @@ func (gs *GameState) boatman() string {
 	if h == nil {
 		return "The boat is waiting at the steps. Nobody in it will meet your eye."
 	}
-	return fmt.Sprintf("%s, %s, is holding the boat at the steps. “Shall we wait for you, Captain?”", h.Name, h.yourPost())
+	return fmt.Sprintf("%s, %s, is holding the boat at the steps. “Shall we wait, Captain?”", h.Name, h.yourPost())
 }
 
 func (gs *GameState) ashorePage() scenePage {
@@ -66,6 +66,9 @@ func (gs *GameState) ashorePage() scenePage {
 				gs.nameLastVoyage(u)
 			}})
 		}
+	}
+	if len(p.choices) > 0 && v.Kind == "" {
+		p.lines = append(p.lines, fmt.Sprintf("A last voyage has no deadline. Finish it and your renown rises by %d.", gs.worth(claim{Kind: lastAim})))
 	}
 	stop := "Come ashore for good"
 	if gs.captainAge() < youngCaptain {

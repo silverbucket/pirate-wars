@@ -16,29 +16,19 @@ type ending struct {
 	lines []string
 }
 
-// A lifeTrack is a track of renown, in the order of the tables below.
-type lifeTrack int
-
-const (
-	tradeLife lifeTrack = iota
-	pirateLife
-	privateerLife
-	explorerLife
-	hunterLife
-	noTrack
-)
-
 // lifeStory holds the facts an ending may state, and nothing else.
 type lifeStory struct {
 	Port  string
 	Ship  string // Empty until you command a ship with a name.
 	Years int
+	Heir  bool // You took over the ship, so her earlier letters and sales aren't yours.
 
-	Tier     int // 0 to 3, from the renown titles.
-	Callings []lifeTrack
+	Tier     int     // 0 to 3, from the renown titles.
+	Callings []track // The best known first. Empty without a deed on any track.
 	Wanted   bool
 
-	Letters, Ports int // Letters delivered and ports sold in.
+	Deed           string // What people tell, finishing “how you ”.
+	Letters, Ports int    // Letters delivered and ports sold in.
 
 	Wealth int // Everything you own in gold, less what you owe.
 
@@ -77,11 +67,12 @@ const (
 
 const wantedInfamy = 40 // Where people ashore start to call you wanted.
 
-var endingTitles = [4][noTrack + 1]string{
-	{"The Letter Carrier", "A Small-Time Pirate", "One Letter of Marque", "The Wreck Finder", "The One Who Stood Up to Pirates", "The One Who Went to Sea"},
-	{"The Merchant Captain", "The Captain Under Black Sails", "The Licensed Captain", "The Chartmaker", "The Pirate Catcher", "A Captain Worth Knowing"},
-	{"The Name on Every Ledger", "The Sail They Feared", "The Governor’s Right Hand", "The One Who Knew the Reefs", "The Harbour’s Shield", "The Name on the Quay"},
-	{"The Great Merchant", "The Terror of the Lanes", "The Privateer in the Songs", "The Last Chart", "The End of the Hook", "The Captain in the Songs"},
+// Titles by renown, then by track in the order of the track constants.
+var endingTitles = [4][hunting + 1]string{
+	{"The One Who Went to Sea", "The Letter Carrier", "A Small-Time Pirate", "One Letter of Marque", "The Wreck Finder", "The One Who Stood Up to Pirates"},
+	{"A Captain Worth Knowing", "The Merchant Captain", "The Captain Under Black Sails", "The Licensed Captain", "The Chartmaker", "The Pirate Catcher"},
+	{"The Name on the Quay", "The Name on Every Ledger", "The Sail They Feared", "The Governor’s Right Hand", "The One Who Knew the Reefs", "The Harbour’s Shield"},
+	{"The Captain in the Songs", "The Great Merchant", "The Terror of the Lanes", "The Privateer in the Songs", "The Last Chart", "The End of the Hook"},
 }
 
 var wantedTitles = [4]string{"", "", "A Quiet Street in a Friendly Port", "Name Known in Every Port"}
@@ -98,7 +89,7 @@ var endingOpenings = [4][2]string{
 		"They were already singing about you when you came ashore at %s. In some harbours they’d arrest the fiddler."},
 }
 
-var callingNames = [...]string{"trader", "pirate", "privateer", "explorer", "pirate hunter"}
+var callingNames = [...]string{"", "trader", "pirate", "privateer", "explorer", "pirate hunter"}
 
 func (s lifeStory) title() string {
 	if s.Wanted && wantedTitles[s.Tier] != "" {
@@ -111,9 +102,9 @@ func (s lifeStory) title() string {
 		return endingTitles[s.Tier][s.Callings[0]]
 	}
 	if s.Tier == 0 && s.Letters > 0 {
-		return endingTitles[0][tradeLife]
+		return endingTitles[0][trade]
 	}
-	return endingTitles[s.Tier][noTrack]
+	return endingTitles[s.Tier][friendship]
 }
 
 func (s lifeStory) opening() string {
@@ -125,9 +116,13 @@ func (s lifeStory) opening() string {
 }
 
 func (s lifeStory) work() string {
-	years := "You were at sea for " + counted(s.Years, "year") + "."
+	span := counted(s.Years, "year")
 	if s.Years == 0 {
-		years = "You were at sea for less than a year."
+		span = "less than a year"
+	}
+	years := "You were at sea for " + span + "."
+	if s.Heir {
+		years = "You were captain for " + span + "."
 	}
 	if len(s.Callings) > 0 {
 		lived := callingNames[s.Callings[0]]
@@ -137,6 +132,8 @@ func (s lifeStory) work() string {
 		years = strings.TrimSuffix(years, ".") + ", as " + withArticle(lived) + "."
 	}
 	switch {
+	case s.Deed != "":
+		years += " People still tell how you " + s.Deed + "."
 	case s.Letters > 0 && s.Ports > 1:
 		years += fmt.Sprintf(" You delivered %s and sold cargo in %d ports.", counted(s.Letters, "letter"), s.Ports)
 	case s.Letters > 0:
@@ -238,12 +235,20 @@ func (gs *GameState) lifeStory() lifeStory {
 	c := &gs.company
 	s := lifeStory{
 		Ship: gs.flagName, Years: careerYears(gs.clock.CurrentTick()),
-		Wanted:  gs.notoriety >= wantedInfamy,
-		Letters: c.Deliveries, Ports: len(gs.progress.SalePorts),
+		Tier: titleTier(gs.renown()), Callings: gs.callings(), Wanted: gs.notoriety >= wantedInfamy,
+		Deed: gs.talkedOf(), Letters: c.Deliveries, Ports: len(gs.progress.SalePorts),
 		Wealth: gs.totalGold() - gs.stores.Arrears - gs.debt.Owed,
 		Last:   gs.ownLastVoyage(),
 	}
 	s.LastGone = gs.lastVoyageGone(s.Last)
+	if c.Command.ID != 0 {
+		s.Heir, s.Letters, s.Ports = true, 0, 0
+		for _, e := range c.Memorial {
+			if e.Post == "Captain" { // In order, so the last one is whoever you followed.
+				s.Years = careerYears(gs.clock.CurrentTick() - e.Tick)
+			}
+		}
+	}
 	if port := gs.adjacentDockTown(); port != nil {
 		s.Port = port.GetName()
 	}
@@ -255,6 +260,36 @@ func (gs *GameState) lifeStory() lifeStory {
 		s.Dead, s.DeadYear = e.Name, careerDate(e.Tick).Year
 	}
 	return s
+}
+
+// callings is the best track, and the next one too if it comes within a fifth.
+func (gs *GameState) callings() []track {
+	best := gs.calling()
+	if best == friendship {
+		return nil
+	}
+	out := []track{best}
+	next, most := friendship, 0
+	for t := trade; t <= hunting; t++ {
+		if n := gs.renownIn(t); t != best && n > most {
+			next, most = t, n
+		}
+	}
+	if most*5 >= gs.renownIn(best)*4 {
+		out = append(out, next)
+	}
+	return out
+}
+
+// talkedOf is your best deed. The last voyage has a line of its own.
+func (gs *GameState) talkedOf() string {
+	var best feat
+	for _, f := range gs.feats() {
+		if f.Kind != lastAim && f.Renown >= best.Renown {
+			best = f
+		}
+	}
+	return best.told()
 }
 
 func (gs *GameState) tellOfMate(s *lifeStory) {
@@ -318,5 +353,5 @@ func (gs *GameState) tellOfStrangers(s *lifeStory) {
 }
 
 func (gs *GameState) endingMoment(port string) string {
-	return gs.sceneMoment(fmt.Sprintf("%s   ·   Age %d", port, gs.captainAge()))
+	return gs.sceneMoment(fmt.Sprintf("%s   ·   Age %d   ·   %s", port, gs.captainAge(), gs.title()))
 }

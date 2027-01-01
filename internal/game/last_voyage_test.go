@@ -50,15 +50,19 @@ func TestLastVoyages(t *testing.T) {
 		if err := gs.loadVoyage(path); err != nil || !gs.ownLastVoyage().same(v) {
 			t.Fatalf("%s didn't survive a save: %v %+v", v.Kind, err, gs.lastVoyage)
 		}
+		before := gs.renown()
 		finish[v.Kind](gs)
 		gs.checkLastVoyage()
+		if got := gs.renown() - before; got != 40 {
+			t.Errorf("%s paid %d renown", v.Kind, got)
+		}
 		done := gs.ownLastVoyage().Done
 		if done == 0 {
 			t.Fatalf("%s never finishes", v.Kind)
 		}
 		gs.checkLastVoyage()
 		gs.nameLastVoyage(lastVoyage{Kind: lastWreck})
-		if got := gs.ownLastVoyage(); got.Done != done || !got.same(v) {
+		if got := gs.ownLastVoyage(); got.Done != done || !got.same(v) || gs.renown() != before+40 {
 			t.Fatalf("%s was finished twice or replaced", v.Kind)
 		}
 		if line := gs.lifeStory().lastLine(); !strings.Contains(line, "last voyage") {

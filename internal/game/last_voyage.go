@@ -13,6 +13,8 @@ import (
 // It has no deadline, and changing your mind costs nothing until it's done.
 type lastVoyageKind string
 
+const lastVoyageDone DeedKind = "last voyage"
+
 const (
 	lastStory  lastVoyageKind = "story"  // An officer's ambition.
 	lastWreck  lastVoyageKind = "wreck"  // The ship you lost.
@@ -25,8 +27,9 @@ type lastVoyage struct {
 	Target  string // The officer's Home, the pirate's ship ID or the flag.
 	Name    string // Who it was, kept in case they're gone by the end.
 	Goal    ambitionGoal
-	Captain int // The command it belongs to. A successor names their own.
-	Named   int // One-based ticks.
+	Captain int  // The command it belongs to. A successor names their own.
+	Named   int  // One-based ticks.
+	Won     bool `json:",omitempty"` // You beat the pirate. It counts once the battle is over.
 	Done    int
 }
 
@@ -99,7 +102,7 @@ func (gs *GameState) nameLastVoyage(v lastVoyage) {
 	if gs.ownLastVoyage().Done != 0 {
 		return
 	}
-	v.Captain, v.Named, v.Done = gs.company.Command.ID, gs.clock.CurrentTick()+1, 0
+	v.Captain, v.Named = gs.company.Command.ID, gs.clock.CurrentTick()+1
 	gs.lastVoyage = v
 	msg := "Your last voyage is to " + v.errand() + "."
 	gs.record(logEntry{Event: logEvent(msg)})
@@ -114,7 +117,7 @@ func (gs *GameState) lastVoyageGone(v lastVoyage) bool {
 	case v.Kind == lastStory:
 		return gs.lastFriend(v) == nil
 	case v.Kind == lastPirate:
-		return gs.pirateNamed(v.Target) == nil
+		return !v.Won && gs.pirateNamed(v.Target) == nil
 	}
 	return false
 }
@@ -127,8 +130,7 @@ func (gs *GameState) lastFriend(v lastVoyage) *officer {
 	return gs.company.person(home + 1)
 }
 
-// checkLastVoyage reads what the voyage already records. Beating a pirate
-// leaves nothing to read, so the battle calls finishLastVoyage itself.
+// checkLastVoyage finishes it once the voyage records show it’s done.
 func (gs *GameState) checkLastVoyage() {
 	v := gs.ownLastVoyage()
 	if v.Kind == "" || v.Done != 0 {
@@ -147,21 +149,20 @@ func (gs *GameState) checkLastVoyage() {
 		if i := factionIndex(v.Target); i < 0 || gs.patents[i].Granted == 0 {
 			return
 		}
-	default:
-		return
+	case lastPirate:
+		if !v.Won {
+			return
+		}
 	}
-	gs.finishLastVoyage()
-}
-
-func (gs *GameState) finishLastVoyage() {
 	gs.lastVoyage.Done = gs.clock.CurrentTick() + 1
-	gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: "You set out to " + gs.lastVoyage.errand() + ", and it’s done. Come ashore at any open port (V, C) when you’re ready."})
+	gs.happened(Deed{Kind: lastVoyageDone, Claims: []claim{{lastAim, "", v.errand()}}})
+	gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: "Your last voyage is done. Come ashore at any open port (V, C) when you’re ready."})
 }
 
 // beatLastPirate runs when you beat the pirate in hand.
 func (gs *GameState) beatLastPirate() {
 	if v := gs.ownLastVoyage(); v.Kind == lastPirate && v.Done == 0 && v.Target == gs.pirate.Ship.GetID() {
-		gs.finishLastVoyage()
+		gs.lastVoyage.Won = true
 	}
 }
 
@@ -170,7 +171,7 @@ func (gs *GameState) validLastVoyage() bool {
 	if v.Kind == "" {
 		return v == lastVoyage{}
 	}
-	if !gs.company.knownCaptain(v.Captain) || v.Named < 1 || v.Named > now || v.Done < 0 || v.Done > now || v.Done != 0 && v.Done < v.Named {
+	if !gs.company.knownCaptain(v.Captain) || v.Named < 1 || v.Named > now || v.Done < 0 || v.Done > now || v.Done != 0 && v.Done < v.Named || v.Won && v.Kind != lastPirate {
 		return false
 	}
 	switch v.Kind {

@@ -38,13 +38,24 @@ func TestEveryEndingIsComplete(t *testing.T) {
 			rows[paragraph], tallest[paragraph] = n, line
 		}
 	}
-	lives := [][]lifeTrack{nil, {tradeLife}, {pirateLife}, {privateerLife}, {explorerLife}, {hunterLife}, {hunterLife, explorerLife}}
-	for i := range 4 * 2 * len(lives) * 2 * 3 * 3 * 3 {
+	lives := [][]track{nil, {trade}, {piracy}, {privateering}, {exploration}, {hunting}, {hunting, exploration}}
+	deeds := []string{""}
+	for kind := range featRules {
+		f := feat{Kind: kind}
+		if strings.Contains(featRules[kind].told, "%s") {
+			f.Name = long
+		}
+		deeds = append(deeds, f.told())
+	}
+	for i := range 4 * 2 * len(lives) * 2 * 3 * 3 * 3 * 2 * len(deeds) {
 		pick := func(n int) int { k := i % n; i /= n; return k }
 		s := lifeStory{Tier: pick(4), Wanted: pick(2) == 1, Callings: lives[pick(len(lives))]}
 		s.Ship = []string{"", "Constant Anne"}[pick(2)]
 		s.Letters, s.Ports, s.Years = []int{0, 1, 128}[pick(3)], []int{0, 1, 28}[pick(3)], []int{0, 1, 31}[pick(3)]
-		check(0, s)
+		s.Heir, s.Deed = pick(2) == 1, deeds[pick(len(deeds))]
+		if s.Deed == "" || s.Letters+s.Ports == 0 { // A deed is told instead of them.
+			check(0, s)
+		}
 	}
 	for _, wealth := range []int{-5, 0, 100, 500, 1500} {
 		for mood := noMate; mood <= partnerAtSea; mood++ {
@@ -117,8 +128,14 @@ func TestEndingOnlyClaimsWhatHappened(t *testing.T) {
 		}, trader.GetName() + ", whose ship you saved"},
 		{"loyal officer", func() { gs.company.Officers[0].PayTrust = 3 }, "comes to supper"},
 		{"bitter officer", func() { gs.company.Officers[0].PayTrust = -4 }, "left without a word"},
+		{"a deed", func() { earn(gs, quietPrize, "Ann Lee") }, "as a pirate. People still tell how you took a prize from Ann Lee without firing a shot"},
+		{"a name", func() {
+			for i, k := range []featKind{pirateRun, richVoyage, relievedPort, fullHold} {
+				earn(gs, k, strings.Repeat("I", i+1))
+			}
+		}, "called you Captain"},
 		{"years", func() { gs.clock = economy.ClockAt(2 * economy.MonthsPerYear * economy.TicksPerMonth) }, "at sea for 2 years"},
-		{"wanted", func() { gs.notoriety = wantedInfamy }, "hat pulled low"},
+		{"wanted", func() { gs.notoriety = wantedInfamy }, "locked up the silver"},
 		{"no officers", func() { gs.loseOfficer(0) }, "carried your own sea chest"},
 	}
 	for _, s := range steps {
