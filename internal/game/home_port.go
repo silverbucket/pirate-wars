@@ -96,7 +96,7 @@ func (gs *GameState) homeKey(key string) bool {
 			if h.Goods[g] == 0 {
 				return true
 			}
-			gs.trimRan()
+			gs.trimLoad()
 			// Your own goods come back first.
 			if n, hot := gs.hold.Cargo.Load(g, 1, h.Stolen[g]+1-h.Goods[g]); n == 1 {
 				h.Goods[g]--

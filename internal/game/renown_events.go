@@ -283,18 +283,21 @@ func (s portSale) claims(name string) []claim {
 func (gs *GameState) followTrade(e logEntry) {
 	switch e.Event {
 	case storedCargo:
-		gs.trimRan()
+		gs.trimLoad()
+	case loadedCargo:
+		gs.tookAboard()
 	case boughtCargo:
 		gs.noteCost(e.Good, e.Quantity, -e.Gold)
-	case soldCargo, smuggledCargo:
-		hold := gs.plainHold() + gs.flagship.Fittings.Special.Space()
-		ran := &gs.progress.Fame.Ran
-		if r := gs.crossing; r != nil && gs.dockTown == nil {
-			hold, ran = gs.prizeByID(r.Boat).hold(), &economy.Manifest{} // Her load isn't the one you carried.
+		if !gs.boatTrading() && e.Good.Valid() {
+			gs.progress.Fame.Bought[e.Good] += max(0, e.Quantity)
 		}
-		gs.noteSale(e.PortID, e.Good, e.Quantity, max(e.Gold, e.gross), hold, e.Tick, ran)
+	case soldCargo, smuggledCargo:
+		gs.noteSale(e)
 	}
 }
+
+// boatTrading is your trading boat at a port's counter while you wait offshore.
+func (gs *GameState) boatTrading() bool { return gs.crossing != nil && gs.dockTown == nil }
 
 func (gs *GameState) noteCost(g economy.Good, units, gold int) {
 	if units <= 0 || !g.Valid() {
@@ -305,42 +308,53 @@ func (gs *GameState) noteCost(g economy.Good, units, gold int) {
 	c.Gold += max(0, gold)
 }
 
-func (gs *GameState) noteSale(port string, g economy.Good, units, paid, hold, tick int, ran *economy.Manifest) {
+func (gs *GameState) noteSale(e logEntry) {
 	f := &gs.progress.Fame
-	if units <= 0 || !g.Valid() || port == "" {
+	g, units := e.Good, e.Quantity
+	if units <= 0 || !g.Valid() || e.PortID == "" {
 		return
 	}
-	if f.Sale.Port != port || f.Sale.Tick != tick {
-		var leaving economy.Manifest // This lot is out of the hold already.
-		leaving[g] = units
-		gs.settleSale(leaving)
-		f.Sale = portSale{Port: port, Tick: tick}
+	if f.Sale.Port != e.PortID || f.Sale.Tick != e.Tick {
+		gs.closeSale()
+		f.Sale = portSale{Port: e.PortID, Tick: e.Tick}
+	}
+	var hold, own int
+	if gs.boatTrading() {
+		// Her load isn't the one you carried. Bought goods that fit nowhere else were hers.
+		hold = gs.prizeByID(gs.crossing.Boat).hold()
+		own = min(units, max(0, f.Costs[g].Units-f.Bought[g]-(gs.heldElsewhere(g)-units)))
+	} else {
+		hold = gs.plainHold() + gs.flagship.Fittings.Special.Space()
+		own = min(units, f.Bought[g])
+		f.Bought[g] -= own
+		ran := min(units, f.Ran[g])
+		f.Ran[g] -= ran
+		f.Sale.Ran[g] += min(ran, own)
 	}
 	f.Sale.Hold = max(f.Sale.Hold, hold)
-	n := min(units, ran[g])
-	ran[g] -= n
-	f.Sale.Ran[g] += min(n, f.Costs[g].Units)
-	f.Sale.add(g, &f.Costs[g], units, paid)
+	f.Sale.add(g, &f.Costs[g], own, units, max(e.Gold, e.gross))
 }
 
-func (s *portSale) add(g economy.Good, c *goodCost, units, paid int) {
+// add takes the units you had paid for, and everything sold with them.
+func (s *portSale) add(g economy.Good, c *goodCost, own, units, paid int) {
 	s.Sold[g] += units
 	s.Paid[g] += max(0, paid)
-	own := min(units, c.Units)
 	if own == 0 {
 		return
 	}
-	cost := c.Gold * own / c.Units
-	c.Units, c.Gold = c.Units-own, c.Gold-cost
 	s.Goods[g] += own
-	s.Cost[g] += cost
+	s.Cost[g] += c.drop(own)
+}
+
+// drop takes units off and returns what they cost.
+func (c *goodCost) drop(units int) int {
+	cost := c.Gold * units / c.Units
+	c.Units, c.Gold = c.Units-units, c.Gold-cost
+	return cost
 }
 
 // closeSale counts a finished call.
-func (gs *GameState) closeSale() { gs.settleSale(economy.Manifest{}) }
-
-// settleSale takes goods sold since that call, which you still held then.
-func (gs *GameState) settleSale(leaving economy.Manifest) {
+func (gs *GameState) closeSale() {
 	f := &gs.progress.Fame
 	s := f.Sale
 	f.Sale = portSale{}
@@ -351,15 +365,6 @@ func (gs *GameState) settleSale(leaving economy.Manifest) {
 	if claims := s.claims(p.GetName()); len(claims) > 0 {
 		paid, cost := s.earned()
 		gs.happened(Deed{Kind: cargoSold, Port: s.Port, Amount: paid - cost, Claims: claims})
-		return
-	}
-	// One crate of rum is like another. If you still have some put by, this sale
-	// may have been plunder, so what you paid waits for the rest.
-	for i, own := range s.Goods {
-		g := economy.Good(i)
-		if n := min(own, gs.goodsHeld(g)+leaving[g]-gs.progress.Fame.Costs[g].Units); n > 0 {
-			gs.noteCost(g, n, s.Cost[g]*n/own)
-		}
 	}
 }
 
@@ -410,33 +415,47 @@ func (gs *GameState) wellLaden() bool {
 	return 4*gs.hold.Cargo.Used() >= 3*(gs.plainHold()+gs.flagship.Fittings.Special.Space())
 }
 
-// trimRan runs when goods go ashore or to another ship, and before others can
-// take their place. The same good bought in port hasn't made the passage. Never call
-// it between a sale and its ledger line.
-func (gs *GameState) trimRan() {
-	for g, n := range gs.progress.Fame.Ran {
-		gs.progress.Fame.Ran[g] = min(n, gs.hold.Cargo.Amount(economy.Good(g)))
+// trimLoad runs when goods go ashore or to another ship, and before others can
+// take their place. The same good bought in port hasn't made the passage, and
+// plunder doesn't become yours by purchase. Never call it between a sale and its
+// ledger line.
+func (gs *GameState) trimLoad() {
+	f := &gs.progress.Fame
+	for i := range f.Ran {
+		aboard := gs.hold.Cargo.Amount(economy.Good(i))
+		f.Ran[i], f.Bought[i] = min(f.Ran[i], aboard), min(f.Bought[i], aboard)
 	}
 }
 
-// forgetLostGoods drops what you paid for goods you no longer hold. Otherwise
+// tookAboard runs after goods come back from a warehouse or another ship. What
+// you bought and no longer have elsewhere must be among them.
+func (gs *GameState) tookAboard() {
+	f := &gs.progress.Fame
+	for i := range f.Bought {
+		g := economy.Good(i)
+		f.Bought[i] = min(max(f.Bought[i], f.Costs[i].Units-gs.heldElsewhere(g)), gs.hold.Cargo.Amount(g))
+	}
+}
+
+// forgetLostGoods drops what you paid for goods you no longer have. Otherwise
 // the next plunder would pass for a purchase. A lost load hasn't made its run.
 func (gs *GameState) forgetLostGoods() {
-	gs.trimRan()
-	for g := range gs.progress.Fame.Costs {
-		c := &gs.progress.Fame.Costs[g]
-		if c.Units == 0 {
-			continue
-		}
-		if held := gs.goodsHeld(economy.Good(g)); held < c.Units {
-			c.Gold, c.Units = c.Gold*held/c.Units, held
+	f := &gs.progress.Fame
+	before := f.Bought
+	gs.trimLoad()
+	for i := range f.Costs {
+		lost := before[i] - f.Bought[i]
+		lost += max(0, f.Costs[i].Units-before[i]-gs.heldElsewhere(economy.Good(i)))
+		if lost > 0 {
+			f.Costs[i].drop(lost)
 		}
 	}
 }
 
-// goodsHeld counts a good in your warehouse and every hold that sails for you.
-func (gs *GameState) goodsHeld(g economy.Good) int {
-	n := gs.hold.Cargo.Amount(g) + gs.home.Goods[g]
+// heldElsewhere counts a good in your warehouse and every other hold that sails
+// for you.
+func (gs *GameState) heldElsewhere(g economy.Good) int {
+	n := gs.home.Goods[g]
 	if f := &gs.fleet; f.Good == g && !f.Delivered {
 		n += f.Units
 	}
@@ -444,6 +463,17 @@ func (gs *GameState) goodsHeld(g economy.Good) int {
 		n += p.Cargo[g]
 	}
 	return n
+}
+
+// changeHolds runs before you move to another ship. Each load stays where it is.
+func (gs *GameState) changeHolds(her economy.Manifest) {
+	gs.trimLoad()
+	f := &gs.progress.Fame
+	f.Ran = economy.Manifest{}
+	for i, n := range her {
+		others := gs.heldElsewhere(economy.Good(i)) - n
+		f.Bought[i] = min(n, max(0, f.Costs[i].Units-f.Bought[i]-others))
+	}
 }
 
 // alreadyTrue lists the charts and alliances the company has now. They last

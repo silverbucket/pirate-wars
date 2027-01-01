@@ -64,7 +64,7 @@ CodeRabbit's third full review, of `5b2e73da`, raised six minor points. Three we
 
 Your trading boat's load still doesn't earn a run through pirate waters, because you didn't land it yourself. I left the other two alone at first, and Grok disagreed.
 
-Grok 4.7 reviewed `88f10329`. Selling plunder could use up what you had paid for the same goods in your warehouse, so your honest sale later earned nothing. A sale that earns no deed now leaves that cost with the goods you still hold. A sale that mixes bought and plundered goods earns the same however you split it. A letter prize two sizes smaller than your ship now earns nothing, as the rules say.
+Grok 4.7 reviewed `88f10329`. Selling plunder could use up what you had paid for the same goods in your warehouse, so your honest sale later earned nothing. The game now knows which of the goods you bought are aboard your own ship, so plunder can't use up their cost or pass for them. My first fix handed the cost back after the sale, and Grok showed that it could land on plunder. A sale that mixes bought and plundered goods earns the same however you split it. A letter prize two sizes smaller than your ship now earns nothing, as the rules say.
 
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 

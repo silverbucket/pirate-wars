@@ -617,13 +617,14 @@ func (gs *GameState) takeGoods(p *prizeShip) {
 	if gs.takeGoodsReason(p) != "" {
 		return
 	}
-	gs.trimRan()
+	gs.trimLoad()
 	p.Parcel.MoveTo(&gs.hold.Cargo.Parcel, gs.hold.Cargo.FreeSpace())
 	for _, g := range economy.AllGoods {
 		n, hot := gs.hold.Cargo.Load(g, p.Cargo[g], p.Stolen[g])
 		p.Cargo[g] -= n
 		p.Stolen[g] -= hot
 	}
+	gs.tookAboard()
 	gs.trackLetterCargo()
 	gs.checkSaleLoad(p)
 }
@@ -653,7 +654,7 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 		p.Stolen[g] += hot
 	}
 	gs.checkContrabandLot()
-	gs.trimRan()
+	gs.trimLoad()
 }
 
 func (gs *GameState) commandReason(p *prizeShip) string {
@@ -706,13 +707,13 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 		p.Name = gs.flagName
 	}
 	p.Vessel, p.Capstan = gs.flagship, c.Capstan
+	gs.changeHolds(was.Cargo)
 	p.Parcel, gs.hold.Cargo.Parcel = gs.hold.Cargo.Parcel, was.Parcel
 	for _, g := range economy.AllGoods {
 		p.Cargo[g], p.Stolen[g] = gs.hold.Cargo.Amount(g), gs.hold.Cargo.Stolen(g)
 		gs.hold.Cargo.Set(g, was.Cargo[g])
 		gs.hold.Cargo.SetStolen(g, was.Stolen[g])
 	}
-	gs.progress.Fame.Ran = economy.Manifest{} // That load is on your old ship now.
 	gs.flagName, gs.flagship, c.Capstan = was.Name, was.Vessel, was.Capstan
 	gs.stowHold()
 	gs.checkContrabandLot()

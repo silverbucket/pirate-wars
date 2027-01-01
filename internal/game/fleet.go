@@ -263,6 +263,7 @@ func (gs *GameState) dispatch() {
 		} else {
 			_, f.Stolen = gs.hold.Cargo.Unload(f.Good, f.Units)
 		}
+		gs.trimLoad()
 		gs.checkContrabandLot()
 		task = fmt.Sprintf("%d %s to %s", f.Units, f.Good, dest.GetName())
 	}
@@ -358,7 +359,10 @@ func (gs *GameState) collectSloop() {
 	}
 	f := gs.fleet
 	if !f.Delivered && f.Units > 0 {
+		gs.trimLoad()
 		gs.hold.Cargo.Load(f.Good, f.Units, f.Stolen)
+		gs.fleet.Units = 0
+		gs.tookAboard()
 	}
 	c := &gs.company
 	c.join(c.Away)

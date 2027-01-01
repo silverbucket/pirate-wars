@@ -250,7 +250,7 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 				settle()
 				sale = portSale{Port: e.PortID, Tick: e.Tick}
 			}
-			sale.add(e.Good, &costs[e.Good], e.Quantity, e.Gold+share)
+			sale.add(e.Good, &costs[e.Good], min(e.Quantity, costs[e.Good].Units), e.Quantity, e.Gold+share)
 			continue
 		}
 		if strings.HasPrefix(line, "Ship lost · ") {
@@ -303,6 +303,10 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	}
 	settle()
 	gs.progress.Fame.Costs = costs // For what is still aboard.
+	for i, c := range costs {
+		gs.progress.Fame.Bought[i] = c.Units
+	}
+	gs.trimLoad() // The rest may be ashore.
 	gs.forgetLostGoods()
 	for _, s := range taken {
 		if !s.bounty {

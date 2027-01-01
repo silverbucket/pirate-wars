@@ -154,9 +154,10 @@ type fame struct {
 	Lost  bool   `json:",omitempty"` // Lost a ship, with no deed since.
 	Told  int    `json:",omitempty"` // The highest title anyone has told you about.
 
-	Sale  portSale                    `json:",omitzero"`
-	Costs [economy.GoodCount]goodCost `json:",omitzero"`
-	Ran   economy.Manifest            `json:",omitzero"` // What is left of a full load you took through pirate waters.
+	Sale   portSale                    `json:",omitzero"`
+	Costs  [economy.GoodCount]goodCost `json:",omitzero"`
+	Bought economy.Manifest            `json:",omitzero"` // The part of Costs aboard your own ship.
+	Ran    economy.Manifest            `json:",omitzero"` // What is left of a full load you took through pirate waters.
 
 	Before []claim `json:",omitempty"` // True before this captain took command.
 
@@ -173,6 +174,11 @@ func negative(n int) bool { return n < 0 }
 func (f fame) valid(c *shipCompany, tick int) bool {
 	for _, b := range f.Before {
 		if _, ok := featRules[b.Kind]; !ok {
+			return false
+		}
+	}
+	for i, n := range f.Bought {
+		if n < 0 || n > f.Costs[i].Units {
 			return false
 		}
 	}
