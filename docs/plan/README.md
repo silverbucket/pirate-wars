@@ -112,7 +112,7 @@ This is the order for one person working alone. Parallel threads follow [the lan
 | 50 | WP-7 | Pirate hunters | WP-4, ES-4, OS-5 | planned |
 | 50a | WP-7b | [Pirate ports tell their allies where a hunter was last seen](06-world-people.md#hunter-news-at-the-league) | WP-7 | planned, blocked by WP-7 |
 | 51 | WP-8 | A blockade, a smuggler, a privateer | WP-6 | [Career patrols](evidence/wp-8-patrol.md), [settlements](evidence/career-occupation.md#play-the-crossing), [the approach to Sable Cove](evidence/siege-council.md#the-approach-to-a-besieged-port) and [two real-time landings at ammunition blockades](siege-campaign.md#where-the-siege-meets-the-career) playable in wide-sea careers. Smuggler routes and privateer orders planned. |
-| 52 | TP-10 | One record for each person | TP-8 | planned |
+| 52 | TP-10 | One record for each person | TP-8 | [playable](evidence/tp-10-people.md) |
 | 53 | WP-9 | The first two named people, and a former officer | WP-5, TP-10 | planned |
 | 54 | CR-7 | Officers hurt, gone and back again | CR-5, WP-9 | planned |
 | 55 | CA-9 | Death, and the mate takes over | CA-4, CA-7 | planned |

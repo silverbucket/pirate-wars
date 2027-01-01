@@ -115,7 +115,7 @@ func (gs *GameState) supperReason(choice supperChoice) string {
 	case choice == privateTable && h.Promise.betrayed(gs.company.Command.ID):
 		return "I remember your broken promise."
 	case choice == privateTable && gs.company.regard(h) < talksAt:
-		return fmt.Sprintf("I need regard of +%d before we talk alone.", talksAt)
+		return fmt.Sprintf("We can talk alone when my regard for you reaches +%d.", talksAt)
 	}
 	return ""
 }

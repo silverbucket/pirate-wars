@@ -35,7 +35,7 @@ func (gs *GameState) guaranteeReason() string {
 		return "This officer has already vouched for you."
 	}
 	if gs.company.regard(h) < loyalAt {
-		return fmt.Sprintf("%s needs regard of +%d to vouch for you and has %+d.", h.Name, loyalAt, gs.company.regard(h))
+		return fmt.Sprintf("%s will vouch for you when their regard reaches +%d. It is %+d now.", h.Name, loyalAt, gs.company.regard(h))
 	}
 	return ""
 }

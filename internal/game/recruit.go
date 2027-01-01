@@ -206,7 +206,7 @@ func (gs *GameState) finishFavor(hero *officer, good economy.Good) {
 func (gs *GameState) favorRow(h *officer) overlayRow {
 	line, good := h.favor()
 	give := overlayAction{label: "Give 1 " + good.String(), style: btnSuccess, do: func() { gs.grantFavor(h) }}
-	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP. Regard +%d.", gs.hold.Cargo.Amount(good), good, favourRegard)
+	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP and %s’s regard rises by %d.", gs.hold.Cargo.Amount(good), good, firstName(h.Name), favourRegard)
 	switch {
 	case gs.hold.Cargo.Amount(good) > 0:
 		if gs.losesBuyer(good, 1) {
@@ -220,7 +220,7 @@ func (gs *GameState) favorRow(h *officer) overlayRow {
 		_, _, why := gs.previewBuyTrade(market, good)
 		price := market.BuyPrice(good)
 		give.label = fmt.Sprintf("Buy and give · %dg", price)
-		detail = fmt.Sprintf("Buy 1 %s here. You both gain 1 XP. Regard +%d.", good, favourRegard)
+		detail = fmt.Sprintf("Buy 1 %s here. You both gain 1 XP and %s’s regard rises by %d.", good, firstName(h.Name), favourRegard)
 		if why != "" {
 			detail = why
 			give.disabled, give.disabledReason = true, why

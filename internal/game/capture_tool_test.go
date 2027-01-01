@@ -969,6 +969,9 @@ func TestMain(m *testing.M) {
 		if strings.HasPrefix(only, "fleet-payday") {
 			runner.shots = paydayShots(filepath.Join(dir, "trial-saves"))
 		}
+		if strings.HasPrefix(only, "people-") {
+			runner.shots = peopleShots()
+		}
 		if strings.HasPrefix(only, "prize-sale") {
 			runner.shots = prizeSaleShots(filepath.Join(dir, "trial-saves"))
 		}
