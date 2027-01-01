@@ -48,7 +48,7 @@ func (gs *GameState) slowReason() string {
 		return "Pirate in pursuit · Normal speed only"
 	}
 	if gs.chaser() != nil {
-		return gs.cutter.name() + " in pursuit · Normal speed only"
+		return gs.chaser().name() + " in pursuit · Normal speed only"
 	}
 	if gs.pursuit.Mode != 0 {
 		return "Normal speed while following a ship."

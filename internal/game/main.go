@@ -192,6 +192,8 @@ type GameState struct {
 	lineReport     lineEvent
 	lineTrial      string // Read-only escort replay, never part of a career save.
 	cutter         *patrolShip
+	hunter         *navyHunter
+	hunt           huntRecord
 	heldNotice     string // Why the game paused itself. Stays up until you resume.
 
 	buttons           []button
@@ -477,6 +479,9 @@ func (gs *GameState) visibleNPCs() []entities.AvatarReadOnly {
 	if gs.cutter != nil {
 		visible = append(visible, gs.cutter)
 	}
+	if d := gs.hunterRange(); d <= sailRange {
+		visible = append(visible, gs.hunterView(d))
+	}
 	return visible
 }
 
@@ -620,6 +625,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	if ViewType == world.ViewTypeMainMap || ViewType == world.ViewTypeExamine {
 		gs.drawViewportPortLabels(screen, harbourPort)
 		gs.drawCutterSight(viewport)
+		gs.drawHunterSight(viewport)
 		gs.drawNavySight(viewport)
 		var pirateBoards []image.Rectangle
 		gs.eachPirate(func(*pirateState) {

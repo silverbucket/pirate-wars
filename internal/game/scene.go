@@ -108,6 +108,8 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{1, (*GameState).pilotPage, (*GameState).validPilotScene}, true
 	case customsScene:
 		return sceneScript{2, (*GameState).customsPage, (*GameState).validCustoms}, true
+	case hunterScene:
+		return sceneScript{1, (*GameState).hunterPage, (*GameState).validHunterScene}, true
 	case patrolScene:
 		return sceneScript{2, (*GameState).patrolPage, (*GameState).validCaught}, true
 	case crewWarning:
@@ -134,7 +136,7 @@ func (gs *GameState) startScene(s scene) {
 	if s.Kind == defeatScene {
 		reason = stopLoss
 	}
-	if s.Kind == patrolScene {
+	if s.Kind == patrolScene || s.Kind == hunterScene {
 		reason = stopHostile
 	}
 	gs.interrupt(Stop{Level: stopScreen, Reason: reason, Text: string(s.Kind)})

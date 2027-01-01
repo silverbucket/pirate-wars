@@ -379,6 +379,9 @@ func (gs *GameState) sloopBlocked(next common.Coordinates) bool {
 	if gs.pirateAt(next) {
 		return true
 	}
+	if gs.hunter != nil && gs.hunter.GetPos() == next {
+		return true
+	}
 	if gs.months.remaining == 0 && (gs.player.GetPos() == next || gs.cutter != nil && gs.cutter.GetPos() == next) {
 		return true
 	}

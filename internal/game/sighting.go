@@ -95,7 +95,7 @@ func (gs *GameState) beyondView() []sail {
 		add(list[i].GetID(), list[i].GetPos(), "", false)
 	}
 	if gs.chaser() != nil {
-		add(cutterID, gs.cutter.GetPos(), gs.cutter.name(), true)
+		add(gs.chaser().GetID(), gs.chaser().GetPos(), gs.chaser().name(), true)
 	}
 	slices.SortStableFunc(out, func(a, b sail) int { return tilesApart(from, a.pos) - tilesApart(from, b.pos) })
 	return out[:min(maxSails, len(out))]
@@ -172,7 +172,7 @@ func (gs *GameState) tickSightings() {
 		if n := gs.npcs.GetByID(s.id); n != nil {
 			ship = n
 		} else {
-			ship = gs.cutter
+			ship = gs.chaser()
 		}
 		at, aboard := gs.farBoard(ship)
 		s.x, s.y = float64(at.X), float64(at.Y)

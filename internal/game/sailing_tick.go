@@ -68,6 +68,7 @@ func (m *GameState) resolveSailingTick() {
 		m.recordPortCall(call)
 	}
 	m.exchangeMail(m.npcs.PortCalls())
+	m.exchangeSightings(m.npcs.PortCalls())
 	m.navyTick()
 	if m.navy != nil {
 		occupancy = m.buildOccupancy()
@@ -79,6 +80,7 @@ func (m *GameState) resolveSailingTick() {
 	if !ashore && !m.resting() {
 		m.resolveContacts(before, occupancy)
 	}
+	m.hunterTick(!ashore && !m.resting())
 }
 
 func (m *GameState) moveFlagship(occupancy sailing.Occupancy, windChanged bool) float64 {
@@ -99,7 +101,7 @@ func (m *GameState) moveFlagship(occupancy sailing.Occupancy, windChanged bool) 
 }
 
 func (m *GameState) resolveContacts(before float64, occupancy sailing.Occupancy) {
-	if m.chaser() != nil {
+	if m.cutter != nil && m.cutter.home == "" {
 		m.chaseTick(occupancy)
 	} else {
 		if m.cutter != nil {
@@ -132,6 +134,9 @@ func (m *GameState) buildOccupancy() sailing.Occupancy {
 	}
 	if m.months.remaining == 0 && m.cutter != nil {
 		ships[cutterID] = m.cutter.GetPos()
+	}
+	if m.hunter != nil {
+		ships[hunterID] = m.hunter.GetPos()
 	}
 	for _, p := range m.prizes {
 		if p.atSea() && (p.Order != withYou || m.months.remaining == 0) {
@@ -201,7 +206,7 @@ func (m *GameState) resolvePlayerMovement(occupancy sailing.Occupancy) {
 			m.setNotice("The " + p.Name + " is alongside · Your ships (Y)")
 			return
 		}
-		if occupantID == navyID || occupantID == cutterID || m.pirateNamed(occupantID) != nil {
+		if occupantID == navyID || occupantID == cutterID || occupantID == hunterID || m.pirateNamed(occupantID) != nil {
 			return
 		}
 		m.alongsideNpcID = occupantID

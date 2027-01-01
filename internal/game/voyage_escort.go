@@ -43,7 +43,7 @@ func (gs *GameState) escortBerth(r *npc.Npc) (berth, shore common.Coordinates, o
 // reaches the helm. An inspection already alongside takes precedence.
 func (gs *GameState) sightedCrossing() bool {
 	p := gs.linePort()
-	if !gs.onStation(p) || gs.cutter != nil || gs.boatAway() || gs.pursuit.Waiting != 0 || gs.siegePending() ||
+	if !gs.onStation(p) || gs.cutter != nil || gs.chaser() != nil || gs.boatAway() || gs.pursuit.Waiting != 0 || gs.siegePending() ||
 		gs.resting() || gs.inScene() || gs.wind.Strength == 0 || gs.company.readyHands() < 2 || gs.fortPanelVisible() {
 		return false
 	}

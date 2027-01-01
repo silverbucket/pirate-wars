@@ -142,5 +142,10 @@ func (gs *GameState) standingRows() []overlayRow {
 			pair = nil
 		}
 	}
-	return append(rows, overlayRow{text: "At −50 a port turns you away. At +60 with a navy or its ally, its patrols can protect you."})
+	// The full ledger has no room for another row, so a warrant takes this one.
+	rule := "At −50 a port turns you away. At +60 with a navy or its ally, its patrols can protect you."
+	if who, _ := gs.wantedBill(); who != "" {
+		rule = who + ". To end it, make peace at one of their buoys."
+	}
+	return append(rows, overlayRow{text: rule})
 }

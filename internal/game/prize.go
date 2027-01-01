@@ -835,8 +835,9 @@ func (gs *GameState) sailPrize(p *prizeShip) {
 	if p.Progress < 1 {
 		return
 	}
-	if gs.sloopBlocked(next) && p.Waited < prizeWait {
-		p.Waited++
+	// She slips past other traffic in the end, but never through a hunter.
+	if gs.sloopBlocked(next) && (p.Waited < prizeWait || gs.hunter != nil && gs.hunter.GetPos() == next) {
+		p.Waited = min(p.Waited+1, prizeWait)
 		return
 	}
 	p.Position, p.Route, p.Progress, p.Waited = next, p.Route[1:], p.Progress-1, 0

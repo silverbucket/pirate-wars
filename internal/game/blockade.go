@@ -80,16 +80,20 @@ func (gs *GameState) runBlockade() bool {
 	return true
 }
 
-// On the return passage a ship can approach from any bearing. An empty
-// ship can pass unless she is escorting the waiting powder carrier.
 func (gs *GameState) checkBlockade() {
-	if gs.blockade.ID == "" || !gs.siegePending() || ViewType != world.ViewTypeMainMap || gs.resting() || gs.cutter != nil || gs.inScene() || !gs.player.MovedThisTick() {
-		return
-	}
-	p := gs.towns.GetByID(gs.siege.Port)
-	if cutterRange(gs.player.GetPos(), p.GetPos()) <= 4 && cutterRange(gs.player.GetPreviousPos(), p.GetPos()) > 4 && (gs.reliefTrader() != nil || gs.hold.Cargo.Amount(economy.GoodPowder) > 0) {
+	if gs.crossesBlockade() && !gs.inScene() {
 		gs.runBlockade()
 	}
+}
+
+// On the return passage a ship can approach from any bearing. An empty
+// ship can pass unless she is escorting the waiting powder carrier.
+func (gs *GameState) crossesBlockade() bool {
+	if gs.blockade.ID == "" || !gs.siegePending() || ViewType != world.ViewTypeMainMap || gs.resting() || gs.cutter != nil || !gs.player.MovedThisTick() {
+		return false
+	}
+	p := gs.towns.GetByID(gs.siege.Port)
+	return cutterRange(gs.player.GetPos(), p.GetPos()) <= 4 && cutterRange(gs.player.GetPreviousPos(), p.GetPos()) > 4 && (gs.reliefTrader() != nil || gs.hold.Cargo.Amount(economy.GoodPowder) > 0)
 }
 
 func (gs *GameState) channelSetup(s *rules.Setup) {

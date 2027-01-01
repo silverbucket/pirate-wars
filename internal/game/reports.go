@@ -78,6 +78,7 @@ func (gs *GameState) loseMail(id string) {
 		delete(r.Carriers, id)
 	}
 	gs.pruneMail()
+	gs.loseSightings(id)
 }
 
 func (gs *GameState) pruneMail() {
