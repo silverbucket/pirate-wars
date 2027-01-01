@@ -105,7 +105,7 @@ func (gs *GameState) beyondView() []sail {
 // sails. One you released counts once that shipment is delivered, so the
 // lookout does not greet a ship that has only just left you.
 func (gs *GameState) acquaintance(ship *npc.Npc) bool {
-	return gs.bountyTarget(ship.GetID()) || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID)
+	return gs.bountyTarget(ship.GetID()) || gs.namedAboard(ship) != nil || ship.Response() == npc.NoDemand && ship.RemembersRelease(gs.company.Command.ID)
 }
 
 // sailTitle climbs the ladder. Each rung replaces the last.

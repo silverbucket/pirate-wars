@@ -39,10 +39,18 @@ func (gs *GameState) drawOfficial(dst *ebiten.Image) {
 		official.name, official.sheet = "Crispin Gull", "customs.jpg"
 		role = "Harbour master of the pirate league"
 	}
+	governor := gs.bellPresides()
+	if governor {
+		official.name, role = bellName, "Governor at "+gs.dockTown.GetName()
+	}
 	// Place the official beside the speech and the captain beside the replies.
 	drawBoard(dst, image.Rect(26, 32, 1252, 758).Add(o))
 	face := image.Rect(70, 64, 270, 264).Add(o)
-	drawTile(dst, official.sheet, len(common.Flags), official.tile, face)
+	if governor {
+		gs.drawPortrait(dst, bellFace, face.Min.X, face.Min.Y, face.Dx())
+	} else {
+		drawTile(dst, official.sheet, len(common.Flags), official.tile, face)
+	}
 	strokeRect(dst, face.Inset(-2), colorBrass)
 	drawOfficeFlag(dst, flag, face.Max.Sub(image.Pt(68, 64)), 64)
 	x := o.X + 284

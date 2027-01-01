@@ -101,13 +101,23 @@ func (gs *GameState) formerTick() {
 		return dx*dx + dy*dy
 	}
 	inbound := func(n *npc.Npc) bool { dest, ok := n.DestinationTown(); return ok && dest.GetID() == port.GetID() }
-	best := &ships[0]
+	var best *npc.Npc
 	for i := range ships {
 		candidate := &ships[i]
+		if gs.namedAboard(candidate) != nil {
+			continue
+		}
+		if best == nil {
+			best = candidate
+		}
 		samePriority := inbound(candidate) == inbound(best)
 		if (!samePriority && inbound(candidate)) || (samePriority && distance(candidate) < distance(best)) {
 			best = &ships[i]
 		}
+	}
+	if best == nil {
+		f.Due = gs.clock.CurrentTick() + economy.TicksPerDay
+		return
 	}
 	f.Ship, f.Due = best.GetID(), 0
 	best.AppointCaptain(f.Hero.Name)
@@ -219,5 +229,10 @@ func (gs *GameState) validFormer() bool {
 		return f.Due == 0 && gs.npcs.GetByID(f.Ship) != nil
 	}
 	now := gs.clock.CurrentTick()
-	return !f.Met && !f.Sighted && f.Due > now && f.Due <= now+economy.TicksPerMonth
+	// A captain you met already has lost a ship and waits longer for the next.
+	wait := economy.TicksPerMonth
+	if f.Met || f.Sighted {
+		wait = ashoreTime
+	}
+	return f.Due > now && f.Due <= now+wait
 }

@@ -29,7 +29,7 @@ func (gs *GameState) grantPassage() {
 		msg = ship.GetName() + " · Safe passage · Food +1"
 	}
 	if gs.bountyTarget(ship.GetID()) {
-		gs.bounty = bounty{}
+		gs.dropBounty()
 		msg += " · Bounty abandoned"
 	}
 	gs.record(logEntry{Event: logEvent(msg)})
@@ -52,6 +52,7 @@ func (gs *GameState) passageRow(ship *npc.Npc) overlayRow {
 	}
 	if gs.bountyTarget(ship.GetID()) {
 		title += fmt.Sprintf(" (lose the %dg bounty)", bountyPay)
+		detail += gs.bellMinds()
 	}
 	return overlayRow{kind: rowCallout, icon: breadIcon, text: title, subtext: detail, buttons: []overlayAction{{label: label, style: btnInfo, do: gs.grantPassage, disabled: !gs.canGrantPassage(), disabledReason: "Food locker full"}}}
 }

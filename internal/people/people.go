@@ -34,8 +34,9 @@ const maxPeople = 60
 type Calling string
 
 const (
-	Officer Calling = "officer"
-	Captain Calling = "captain"
+	Officer  Calling = "officer"
+	Captain  Calling = "captain"
+	Governor Calling = "governor"
 )
 
 // Event is what a person remembers.
@@ -66,6 +67,9 @@ type Memory struct {
 	Tick int
 	Ship string `json:",omitempty"`
 	Port string `json:",omitempty"`
+	Who  string `json:",omitempty"` // Another captain it concerns.
+	// Which of the ship's voyages it was, where that matters.
+	Shipment int `json:",omitempty"`
 }
 
 // Person holds one regard value and at most three memories: the worst injury,
@@ -116,7 +120,7 @@ func (p *Person) Hurt(m Memory, delta int) {
 func (p *Person) Please(m Memory, delta int) {
 	p.Feel(delta)
 	p.Kindness = m
-	if p.Betrayed() && (m.What == Rescued || m.What == Repaid) {
+	if m.What == Repaid || m.What == Rescued && p.Betrayed() {
 		p.Injury = Memory{}
 	}
 	switch m.What {

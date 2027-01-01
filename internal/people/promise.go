@@ -30,6 +30,7 @@ type Promise struct {
 	Port     string // Where the shipment is bound.
 	Made     int    // Counts from one, like a memory.
 	Beside   int    `json:",omitempty"` // Ticks in range without a break.
+	Warned   bool   `json:",omitempty"` // You know they are nearing port without you.
 }
 
 func (p Promise) Held() bool { return p != (Promise{}) }
@@ -38,6 +39,7 @@ func (p Promise) Held() bool { return p != (Promise{}) }
 func (p *Promise) Watch(distance int) {
 	if distance <= EscortRange {
 		p.Beside++
+		p.Warned = false
 	} else {
 		p.Beside = 0
 	}

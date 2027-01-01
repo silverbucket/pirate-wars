@@ -680,5 +680,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Hooks == nil {
 		gs.launchPirates()
 	}
+	gs.meetPrincipals()
 	return gs, nil
 }

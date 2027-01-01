@@ -52,6 +52,10 @@ coverage-report-text: coverage
 build:
 	go build
 
+.PHONY: play-bobbin
+play-bobbin:
+	go run . -trial docs/plan/evidence/wp-9-bobbin.sav
+
 .PHONY: play-siege
 play-siege:
 	go run . -trial docs/plan/evidence/cf-1-coral-gate.sav

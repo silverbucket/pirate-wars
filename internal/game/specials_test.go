@@ -8,6 +8,7 @@ import (
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/people"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/town"
@@ -286,6 +287,8 @@ func TestOldHandTeaches(t *testing.T) {
 	givePost(gs, 0, gunner)
 	h := &gs.company.Officers[0]
 	before := h.drilled()
+	// Bobbin's request for an escort would take the pirate talk's seat.
+	gs.company.book.ByID(people.Bobbin).Regard = -40
 	press(gs, "T")
 	checkTavern(t, gs)
 	if g := gs.tavernSpecials(); len(g) != 2 || !strings.Contains(g[0].means[0], "hunts between") {

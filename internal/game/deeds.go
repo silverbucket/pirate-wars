@@ -43,6 +43,7 @@ func (gs *GameState) finishDeeds() {
 		if d.Kind == demandMade || d.Kind == forceUsed {
 			gs.breakPledge(d.Flag)
 			gs.witnessDemand(d)
+			gs.breakWord(d.Victim)
 		}
 		if d.Kind == deliveredLetter {
 			gs.record(logEntry{Event: paidLetter, PortID: d.Port, Gold: d.Amount})

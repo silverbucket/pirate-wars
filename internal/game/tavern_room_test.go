@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/people"
 	"pirate-wars/internal/tavern"
 	"pirate-wars/internal/world"
 
@@ -159,6 +160,7 @@ func TestTavernQuietAndCrowded(t *testing.T) {
 	}
 	checkTavern(t, gs)
 	gs.pirates, gs.quiet = nil, nil
+	gs.company.book.ByID(people.Bobbin).Regard = people.EnemyAt // Asks you for nothing.
 	if g := gs.tavernTalk(); len(gs.tavernGuests()) != 1 || !g.offer.disabled || g.hook != "Has no news today" {
 		t.Fatal("only the barkeep should be here, with nothing to mark")
 	}

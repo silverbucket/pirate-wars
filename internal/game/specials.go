@@ -302,16 +302,24 @@ func (gs *GameState) specialRow() (overlayRow, bool) {
 func (gs *GameState) tavernSpecials() []tavernGuest {
 	s := gs.localSpecial()
 	if s.Kind == openEar {
-		return []tavernGuest{{
+		watch := tavernGuest{
 			seat: traderSeat, icon: skullIcon, name: "Harbour watch", hook: "Tracks every pirate", intro: "The harbour watch drinks here",
 			says:  "Nothing sails past without me writing it down. Ask away.",
 			means: []string{"They know where every pirate is today, how strong they are and what they carry.", "Asking is free."},
 			offer: overlayAction{label: "Ask about pirates", style: btnInfo, do: gs.askTavern},
-		}}
+		}
+		if g, ok := gs.friendNews(); ok {
+			watch.means = append(watch.means, g.means[0])
+		}
+		return []tavernGuest{watch}
 	}
 	var out []tavernGuest
 	// The room seats five. Loose talk makes way when a smuggler and a teacher are both in.
-	if g, ok := gs.pirateTalk(); ok && !(s.Kind == oldHand && gs.contrabandOpen) {
+	g, ok := gs.friendNews()
+	if !ok {
+		g, ok = gs.pirateTalk()
+	}
+	if ok && !(s.Kind == oldHand && gs.contrabandOpen) {
 		out = append(out, g)
 	}
 	if s.Kind == oldHand {

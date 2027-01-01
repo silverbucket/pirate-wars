@@ -257,6 +257,12 @@ func TestMain(m *testing.M) {
 		gs.company.Officers[0].XP = 1
 		ViewType = world.ViewTypeMainMap
 	}
+	// PLAY_TRIAL opens a staged career, as -trial does.
+	if path := os.Getenv("PLAY_TRIAL"); path != "" {
+		if err := gs.openTrial(path); err != nil {
+			panic(err)
+		}
+	}
 	// PLAY_MONTHS lets the sea trade that long before you come aboard.
 	var months int
 	fmt.Sscan(os.Getenv("PLAY_MONTHS"), &months)

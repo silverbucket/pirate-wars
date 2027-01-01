@@ -69,6 +69,7 @@ func (m *GameState) resolveSailingTick() {
 	}
 	m.exchangeMail(m.npcs.PortCalls())
 	m.exchangeSightings(m.npcs.PortCalls())
+	m.promiseTick()
 	m.navyTick()
 	if m.navy != nil {
 		occupancy = m.buildOccupancy()
