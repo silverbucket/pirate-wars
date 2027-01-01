@@ -15,9 +15,7 @@ func (gs *GameState) divertPirate() {
 	p.Seen, p.Heading = gs.player.GetPos(), gs.player.GetFacing()
 	gs.fightPirate()
 	if trader != nil && p.Mode == "fight" {
-		r := gs.relationWith(trader)
-		r.Defending = true
-		gs.remember(trader.GetID(), r, 0)
+		gs.defending = trader.GetID()
 		gs.beginRelief()
 	}
 }

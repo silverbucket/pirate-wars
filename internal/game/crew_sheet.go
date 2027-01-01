@@ -134,8 +134,8 @@ func (gs *GameState) personScreen() overlayScreen {
 	}
 	about := fmt.Sprintf("%s   ·   %s   ·   Age %d   ·   %d XP", post, h.Background, gs.age(&h.Profile), h.XP)
 	card := gs.personRow(gs.face(h.Home+1), h.Name, about, &h.Profile)
-	card.cols = append([]tableCol{{text: h.trustLabel(c.Command.ID), color: h.trustColor(c.Command.ID)}}, card.cols...)
-	card.quoteLines = append([]string{h.trustReason(c.Command.ID)}, card.quoteLines...)
+	card.cols = append([]tableCol{{text: c.trustLabel(h), color: c.trustColor(h)}}, card.cols...)
+	card.quoteLines = append([]string{c.trustReason(h) + fmt.Sprintf(" Regard %+d.", c.regard(h))}, card.quoteLines...)
 	voice := map[assignment]string{
 		navigator:     "I’ll take the helm when you set a course.",
 		gunner:        "I’ll keep the guns loaded.",

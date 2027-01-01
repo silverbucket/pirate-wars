@@ -26,27 +26,21 @@ func (gs *GameState) beginRelief() {
 	if !gs.siegePending() || gs.duel == nil || gs.pirate == nil || gs.pirate.Mode != "fight" {
 		return
 	}
-	for id, r := range gs.regard {
-		if !r.Defending {
-			continue
-		}
-		n := gs.npcs.GetByID(id)
-		if n == nil || powder(n) < 2 {
-			return
-		}
-		dest, ok := n.DestinationTown()
-		if !ok || dest.GetID() != gs.siege.Port {
-			return
-		}
-		run := &reliefRun{trader: id, port: dest.GetName(), raider: gs.pirate.surname(), crates: powder(n)}
-		if gs.onRun(n) {
-			if count, _ := gs.reportedPowder(); count >= 0 {
-				run.dispatch = fmt.Sprintf("%d aboard. The fort expects to need %d.", run.crates, max(0, fortPowder-count))
-			}
-		}
-		gs.duel.relief = run
+	n := gs.npcs.GetByID(gs.defending)
+	if n == nil || powder(n) < 2 {
 		return
 	}
+	dest, ok := n.DestinationTown()
+	if !ok || dest.GetID() != gs.siege.Port {
+		return
+	}
+	run := &reliefRun{trader: n.GetID(), port: dest.GetName(), raider: gs.pirate.surname(), crates: powder(n)}
+	if gs.onRun(n) {
+		if count, _ := gs.reportedPowder(); count >= 0 {
+			run.dispatch = fmt.Sprintf("%d aboard. The fort expects to need %d.", run.crates, max(0, fortPowder-count))
+		}
+	}
+	gs.duel.relief = run
 }
 
 func (r *reliefRun) covering(v rules.View) bool {

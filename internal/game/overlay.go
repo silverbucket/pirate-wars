@@ -767,7 +767,7 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 			rows = append(rows, overlayRow{kind: rowSection, text: terms})
 		}
 		if f := gs.company.Former; f.Ship != "" && f.Ship == ship.GetID() {
-			rows = append(rows, f.greeting(gs.company.Command.ID))
+			rows = append(rows, gs.company.formerGreeting())
 		}
 		if greeting := gs.regardGreeting(ship); greeting != "" {
 			rows = append(rows, overlayRow{kind: rowSection, text: greeting})

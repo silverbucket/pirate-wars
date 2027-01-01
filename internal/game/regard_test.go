@@ -33,17 +33,17 @@ func TestRegardRescueWhileHostile(t *testing.T) {
 		})
 		next.settleBattle(result)
 		next.settleBattle(result)
-		r := next.regard[id]
-		if r.Defending {
+		r := next.relationWith(next.npcs.GetByID(id))
+		if next.defending != "" {
 			t.Fatal("defence still pending")
 		}
 		if !win {
-			if r.Score != 0 || next.standing(flag).Score != -90 {
+			if r.Regard != 0 || next.standing(flag).Score != -90 {
 				t.Fatal("surrender earned a rescue")
 			}
 			continue
 		}
-		if r.Score != 20 || next.standing(flag).Score != -78 {
+		if r.Regard != 20 || next.standing(flag).Score != -78 {
 			t.Fatalf("incorrect rescue awards %+v, %+v", r, next.standing(flag))
 		}
 		next.closeBattle()
@@ -65,7 +65,7 @@ func TestRegardRescueWhileHostile(t *testing.T) {
 			t.Fatal("no help after a year")
 		}
 		trader.AppointCaptain("New skipper")
-		if gs.relationWith(trader).Score != 0 {
+		if gs.relationWith(trader).Regard != 0 {
 			t.Fatal("replacement inherited a friendship")
 		}
 	}
@@ -107,16 +107,16 @@ func TestRegardAnnualRelease(t *testing.T) {
 	press(gs, "H", "Down", "Enter", "Up", "Up", "Enter")
 	ship := gs.hailedTrader()
 	gs.rememberRelease(ship)
-	if r := gs.relationWith(ship); r.Score != 10 {
-		t.Fatalf("release counted %d", r.Score)
+	if r := gs.relationWith(ship); r.Regard != 10 {
+		t.Fatalf("release counted %d", r.Regard)
 	}
 	gs.clock = economy.ClockAt(12 * economy.TicksPerMonth)
 	gs.rememberRelease(ship)
-	if gs.relationWith(ship).Score != 20 {
+	if gs.relationWith(ship).Regard != 20 {
 		t.Fatal("second year release did not earn friendship")
 	}
-	gs.company.Command.ID++
-	if gs.relationWith(ship).Score != 0 {
+	gs.company.newCaptain(&gs.company.Officers[0])
+	if gs.relationWith(ship).Regard != 0 {
 		t.Fatal("successor inherited regard")
 	}
 }

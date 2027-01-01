@@ -59,7 +59,7 @@ func TestMutinyChoicesAndRecovery(t *testing.T) {
 	}
 
 	reload(before)
-	gs.company.Officers[0].PayTrust = 3
+	setTrust(&gs.company, &gs.company.Officers[0], 3)
 	gs.hold.Gold = 0
 	sailTick(gs)
 	gs.refreshActionBar()
@@ -129,7 +129,7 @@ func TestPaydayPromise(t *testing.T) {
 	for range 239 {
 		sailTick(gs)
 	}
-	gs.company.Officers[0].PayTrust = 3
+	setTrust(&gs.company, &gs.company.Officers[0], 3)
 	gs.stores.Morale, gs.stores.Food, gs.hold.Gold = 32, 0, 8
 	sailTick(gs)
 	gs.refreshActionBar()
@@ -155,7 +155,7 @@ func TestPaydayPromise(t *testing.T) {
 	}
 	reload(gs.snapshot())
 	h := &gs.company.Officers[0]
-	if !h.Promise.betrayed(0) || h.trustLabel(0) != "Betrayed" || gs.stores.Arrears != 6 {
+	if !h.Promise.betrayed(0) || gs.company.trustLabel(h) != "Betrayed" || gs.stores.Arrears != 6 {
 		t.Fatal("broken promise lost on reload")
 	}
 	gs.hold.Gold = 6

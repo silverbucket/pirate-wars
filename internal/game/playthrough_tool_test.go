@@ -145,7 +145,8 @@ func (p *playthrough) Update() error {
 	case "loyal": // Two more officers, and everybody would follow you anywhere.
 		p.company.Officers = append(p.company.Officers, p.recruits[0], p.recruits[1])
 		for i := range p.company.Officers {
-			p.company.hero(i).PayTrust, p.company.hero(i).XP = 3, 2
+			p.company.hero(i).XP = 2
+			setTrust(&p.company, p.company.hero(i), 3)
 		}
 		p.company.Officers[1].Post, p.company.Officers[2].Post = gunner, bosun
 	case "raid":

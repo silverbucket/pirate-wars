@@ -45,7 +45,7 @@ func (gs *GameState) updateCourier() {
 		if gs.job.broker != 0 && gs.job.broker == gs.company.Command.ID {
 			gs.shareResult = fmt.Sprintf("Your %dg share as Quartermaster was deducted when you signed.", gs.company.Command.Share)
 		} else if broker := gs.letterBroker(); broker != nil && gs.fulfill(broker, earnShare) {
-			gs.shareResult = "For signing the letter · " + broker.Name + " earned a share · +1 XP and trust"
+			gs.shareResult = "For signing the letter · " + broker.Name + " earned a share · +1 XP · Regard +10"
 		}
 		if gs.job.due != 0 {
 			gs.settleContract()

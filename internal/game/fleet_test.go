@@ -52,8 +52,8 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	if gs.fleet.Port != "" {
 		t.Fatal("an officer who doesn’t trust you took the sloop")
 	}
-	gs.company.helmsman().PayTrust = 2
 	gs.company.helmsman().CaredBy[0] = true
+	setTrust(&gs.company, gs.company.helmsman(), 2)
 	keys("B")
 	if gs.dockTown == nil || gs.fleet.Port != gs.dockTown.GetID() || gs.fleet.Captain != gs.company.helmsman().Home+1 {
 		t.Fatal("missing sloop")
@@ -62,12 +62,12 @@ func TestIndependentTradingVoyage(t *testing.T) {
 	destination := gs.order.ports[gs.order.index].Port.GetID()
 	gold := gs.hold.Gold
 	speed := gs.watchSailing().HullSpeed
-	gs.company.helmsman().PayTrust = 0
+	setTrust(&gs.company, gs.company.helmsman(), 0)
 	keys("D")
 	if gs.fleet.Destination != "" || gs.hold.Gold != gold {
 		t.Fatal("untrusted officer sailed")
 	}
-	gs.company.helmsman().PayTrust = 2
+	setTrust(&gs.company, gs.company.helmsman(), 2)
 	hero := *gs.company.helmsman()
 	keys("D", "D", "R")
 	if gs.fleet.Units != 5 || gs.fleet.Good != economy.GoodRum || gs.hold.Cargo.Total() != 0 || gs.hold.Gold != gold-passageCost || gs.fleet.Destination != destination {
@@ -96,7 +96,7 @@ func TestIndependentTradingVoyage(t *testing.T) {
 		t.Fatal(err)
 	}
 	next.loseCaptain()
-	if next.company.Command.ID == 0 || next.company.Away.trust(next.company.Command.ID) != 2 {
+	if next.company.Command.ID == 0 || next.company.regard(&next.company.Away) != 20 {
 		t.Fatal("the successor inherited personal trust")
 	}
 	if _, err := next.snapshot().restore(gs.logger); err != nil {
@@ -289,7 +289,7 @@ func TestSloopWatch(t *testing.T) {
 	gs.hold.Gold = 120
 	gs.stores.Food = 8
 	keys("Enter", "H", "Down", "Enter", "Escape", "M", "Right", "Right", "Right", "Right", "B", "Escape", "Escape", "K", "P", "1", "K", "Enter")
-	gs.company.helmsman().PayTrust = 3
+	setTrust(&gs.company, gs.company.helmsman(), 3)
 	keys("S", "L", "N", "N", "B", "O")
 	gold := gs.hold.Gold
 	keys("Space")
@@ -371,7 +371,7 @@ func TestSloopSurvey(t *testing.T) {
 	gs.surveyAround(gs.player.GetPos())
 	gs.hold.Gold = 120
 	keys("Enter", "H", "Down", "Enter", "Escape", "Escape", "K", "P", "1", "K", "Enter")
-	gs.company.helmsman().PayTrust = 3
+	setTrust(&gs.company, gs.company.helmsman(), 3)
 	keys("S", "L", "N", "N", "B", "O", "Left") // Longest passage from the home port.
 	keys("D")
 	if gs.fleet.Destination != "" {

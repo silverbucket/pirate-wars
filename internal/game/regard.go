@@ -2,182 +2,167 @@ package game
 
 import (
 	"fmt"
+	"slices"
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/people"
 )
 
-// Ship IDs survive new shipments. Check both captains too, so a new
-// commander inherits neither the previous captain's friends nor grudges.
-type relationship struct {
-	Name           string
-	Captain, Score int
-	// One-based ticks distinguish the first day of a career from never.
-	Released, Rescued, Seized, Helped, Met int
-	Defending, Former                      bool
-}
-
-func (gs *GameState) relationWith(ship *npc.Npc) relationship {
-	r := gs.regard[ship.GetID()]
-	f := gs.company.Former
-	former := f.Ship != "" && f.Ship == ship.GetID()
-	if r.Name != ship.GetName() || r.Captain != gs.company.Command.ID || former != r.Former {
-		r = relationship{Name: ship.GetName(), Captain: gs.company.Command.ID, Former: former}
-		if former {
-			r.Score = 10 * f.Hero.trust(r.Captain)
-			if f.Hero.Promise.betrayed(r.Captain) {
-				r.Score = -40
-			}
-		}
+// relationWith is how a ship's captain feels about you, for reading. Ship IDs
+// survive new shipments, but a new captain inherits no friends or grudges.
+func (gs *GameState) relationWith(ship *npc.Npc) people.Person {
+	if p := gs.company.book.Aboard(ship.GetID(), ship.GetName()); p != nil {
+		return *p
 	}
-	return r
+	return people.Person{Name: ship.GetName(), Flag: ship.GetFlag(), Calling: people.Captain, Ship: ship.GetID()}
 }
 
-func (gs *GameState) remember(id string, r relationship, delta int) {
-	if gs.regard == nil {
-		gs.regard = make(map[string]relationship)
+// skipper is the record to change when a captain has something to remember.
+// It opens one for a captain you never dealt with.
+func (gs *GameState) skipper(ship *npc.Npc) *people.Person {
+	if p := gs.company.book.Aboard(ship.GetID(), ship.GetName()); p != nil {
+		return p
 	}
-	r.Score = max(-100, min(100, r.Score+delta))
-	gs.regard[id] = r
+	return gs.company.book.Add(gs.relationWith(ship))
 }
 
-func (gs *GameState) personalEnemy(ship *npc.Npc) bool {
-	return gs.relationWith(ship).Score <= -20
-}
+func (gs *GameState) personalEnemy(ship *npc.Npc) bool { return gs.relationWith(ship).Enemy() }
 
 func (gs *GameState) rememberSeizure(ship *npc.Npc) {
-	r := gs.relationWith(ship)
-	r.Seized = gs.clock.CurrentTick() + 1
-	gs.remember(ship.GetID(), r, -25)
+	gs.skipper(ship).Hurt(gs.memory(people.Seized), -25)
 }
 
 func (gs *GameState) rememberRelease(ship *npc.Npc) {
-	r := gs.relationWith(ship)
-	now := gs.clock.CurrentTick() + 1
-	if r.Released != 0 && now-r.Released < economy.MonthsPerYear*economy.TicksPerMonth {
+	p, m := gs.skipper(ship), gs.memory(people.Released)
+	if p.Released != 0 && m.Tick-p.Released < economy.MonthsPerYear*economy.TicksPerMonth {
 		return
 	}
-	r.Released = now
-	gs.remember(ship.GetID(), r, 10)
+	p.Please(m, 10)
 }
 
 // A friend can help at sea even if their government has barred our ship.
 // Keep the older promise of a ration for safe passage a separate bargain.
+// A hail alone gives nobody a reason to remember you.
 func (gs *GameState) meetTrader(ship *npc.Npc) {
 	if ship == nil {
 		return
 	}
-	r := gs.relationWith(ship)
-	r.Met = gs.clock.CurrentTick() + 1
-	if r.Score >= 20 && ship.Response() == npc.NoDemand && gs.stores.Food < maxFood && (r.Helped == 0 || r.Met-r.Helped >= economy.MonthsPerYear*economy.TicksPerMonth) {
-		r.Helped = r.Met
+	p := gs.company.book.Aboard(ship.GetID(), ship.GetName())
+	if p == nil {
+		return
+	}
+	p.Meeting = gs.memory(people.Met)
+	now := p.Meeting.Tick
+	if p.Friend() && ship.Response() == npc.NoDemand && gs.stores.Food < maxFood && (p.Helped == 0 || now-p.Helped >= economy.MonthsPerYear*economy.TicksPerMonth) {
+		p.Helped = now
 		gs.stores.Food++
 		gs.record(logEntry{Event: logEvent(ship.GetName() + " sent provisions · Food +1")})
 	}
-	gs.remember(ship.GetID(), r, 0)
 }
 
 // A rescue requires a victory or a successful escort to safety.
 func (gs *GameState) finishRescueDuel(won bool) {
-	for id, r := range gs.regard {
-		if !r.Defending {
-			continue
-		}
-		r.Defending = false
-		gs.regard[id] = r
-		if !won {
-			return
-		}
-		trader := gs.npcs.GetByID(id)
-		if trader == nil || trader.GetName() != r.Name {
-			return
-		}
-		if gs.onRun(trader) && gs.duel != nil && gs.duel.relief != nil {
-			if gs.siege.Run.Threatened {
-				gs.duel.relief.thanks = "Her captain remembers your demand and won’t vouch for you."
-			} else {
-				gs.siege.Escort = id
-				gs.duel.relief.thanks = "Her captain will vouch for you when the powder lands."
-			}
-			return
-		}
-		thanks := gs.creditRescue(trader)
-		if gs.duel != nil && gs.duel.relief != nil && gs.duel.relief.trader == id {
+	id := gs.defending
+	gs.defending = ""
+	trader := gs.npcs.GetByID(id)
+	if !won || trader == nil {
+		return
+	}
+	if gs.onRun(trader) && gs.duel != nil && gs.duel.relief != nil {
+		if gs.siege.Run.Threatened {
+			gs.duel.relief.thanks = "Her captain remembers your demand and won’t vouch for you."
+		} else {
 			gs.siege.Escort = id
-			gs.duel.relief.thanks = thanks
+			gs.duel.relief.thanks = "Her captain will vouch for you when the powder lands."
 		}
 		return
+	}
+	thanks := gs.creditRescue(trader)
+	if gs.duel != nil && gs.duel.relief != nil && gs.duel.relief.trader == id {
+		gs.siege.Escort = id
+		gs.duel.relief.thanks = thanks
 	}
 }
 
 // A rescue earns the skipper's friendship now. The garrison will count
 // what actually reached the market when it decides whether to hold out.
 func (gs *GameState) creditRescue(trader *npc.Npc) string {
-	r := gs.relationWith(trader)
-	r.Rescued = gs.clock.CurrentTick() + 1
-	gs.remember(trader.GetID(), r, 20)
+	gs.skipper(trader).Please(gs.memory(people.Rescued), 20)
 	flag := trader.GetFlag()
 	before := gs.standing(flag).Score
 	gs.changeStanding(flag, 12)
 	gain := gs.standing(flag).Score - before
 	gs.honour(flag)
 	gs.convoySaved(flag)
-	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Saved %s · Regard +20 · %s +%d", r.Name, flag, gain))})
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Saved %s · Regard +20 · %s +%d", trader.GetName(), flag, gain))})
 	if gain == 0 {
 		return flag + " standing is at its limit."
 	}
 	return fmt.Sprintf("%s standing +%d", flag, gain)
 }
 
-func (gs *GameState) validRegard() bool {
-	pending := false
-	for id, r := range gs.regard {
-		if !gs.knownShip(id) || !gs.company.knownCaptain(r.Captain) || r.Name == "" || r.Score < -100 || r.Score > 100 {
-			return false
-		}
-		for _, t := range []int{r.Released, r.Rescued, r.Seized, r.Helped, r.Met} {
-			if t < 0 || t > gs.clock.CurrentTick()+1 {
-				return false
-			}
-		}
-		if r.Defending {
-			trader := gs.npcs.GetByID(id)
-			if pending || gs.pirate == nil || gs.pirate.Mode != "fight" || trader == nil || trader.GetName() != r.Name || r.Captain != gs.company.Command.ID || gs.pirate.Ignore[id] <= gs.clock.CurrentTick() {
-				return false
-			}
-			pending = true
+// restorePeople takes the saved book. A captain whose ship is no longer
+// afloat is ashore.
+func (gs *GameState) restorePeople(book *people.Book, defending string) bool {
+	c := &gs.company
+	if c.book = book.Clone(); c.book == nil {
+		c.book = &people.Book{}
+	}
+	if !c.book.Valid(gs.clock.CurrentTick()) {
+		return false
+	}
+	for _, p := range slices.Clone(c.book.People) {
+		if p.Ship != "" && gs.npcs.GetByID(p.Ship) == nil {
+			c.book.Leave(p)
 		}
 	}
-	return true
+	for _, h := range c.people() {
+		p := c.who(h)
+		if p == nil {
+			p = c.enlist(h)
+		}
+		if p.Name != h.Name || p.Dead {
+			return false
+		}
+		if commands := h == &c.Former.Hero && c.Former.Ship != ""; (p.Ship != "") != commands || commands && p.Ship != c.Former.Ship {
+			return false
+		}
+	}
+	gs.defending = defending
+	if defending == "" {
+		return true
+	}
+	return gs.pirate != nil && gs.pirate.Mode == "fight" && gs.npcs.GetByID(defending) != nil && gs.pirate.Ignore[defending] > gs.clock.CurrentTick()
 }
 
 func (gs *GameState) regardGreeting(ship *npc.Npc) string {
 	r := gs.relationWith(ship)
-	last := max(r.Rescued, r.Released, r.Seized)
-	story := gs.pilotGreeting(ship, last)
-	if last == 0 && r.Score == 0 && story == "" {
+	last := r.Latest()
+	story := gs.pilotGreeting(ship, last.Tick)
+	if last.Tick == 0 && r.Regard == 0 && story == "" {
 		return ""
 	}
 	bond := "Regard"
-	if r.Score >= 20 {
+	if r.Friend() {
 		bond = "Friend"
-	} else if r.Score <= -20 {
+	} else if r.Enemy() {
 		bond = "Enemy"
 	}
-	cause := "You let us keep the cargo."
-	switch last {
-	case 0:
-		cause = "We once sailed together."
-	case r.Seized:
+	cause := "We once sailed together."
+	switch last.What {
+	case people.Released:
+		cause = "You let us keep the cargo."
+	case people.Seized:
 		cause = "I remember the goods you took."
-	case r.Rescued:
+	case people.Rescued:
 		cause = "You risked your ship for ours."
 	}
 	if story != "" {
 		cause = story
 	}
-	line := fmt.Sprintf("%s %+d · %s says, “%s”", bond, r.Score, firstName(ship.GetName()), cause)
-	if r.Helped == gs.clock.CurrentTick()+1 && r.Score >= 20 {
+	line := fmt.Sprintf("%s %+d · %s says, “%s”", bond, r.Regard, firstName(ship.GetName()), cause)
+	if r.Helped == gs.clock.CurrentTick()+1 && r.Friend() {
 		line += " · Food +1"
 	}
 	return line

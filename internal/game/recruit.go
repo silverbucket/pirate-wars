@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/people"
 )
 
 const (
@@ -41,7 +42,7 @@ func (gs *GameState) canHire(hero officer) bool {
 	if gs.company.Command.ID == hero.Home+1 || gs.company.fallen(hero.Home) || hero.Home == 0 {
 		return false
 	}
-	return gs.company.person(hero.Home+1) == nil
+	return gs.company.person(hero.Home+1) == nil && !gs.company.drowned(&hero)
 }
 
 // hireReason puts the price first, since gold is easier to find than a berth.
@@ -78,6 +79,7 @@ func (gs *GameState) signHero(sponsor bool) {
 		return
 	}
 	gs.hold.Gold -= cost
+	gs.company.enlist(&hero)
 	gs.company.Officers = append(gs.company.Officers, hero)
 	gs.heroIndex = len(gs.company.Officers) - 1
 	gs.meetFace(hero.Home + 1)
@@ -194,6 +196,7 @@ func (gs *GameState) grantFavor(hero *officer) {
 func (gs *GameState) finishFavor(hero *officer, good economy.Good) {
 	gs.checkContrabandLot()
 	hero.FavorDone = true
+	gs.kindness(hero, people.Favour, favourRegard)
 	hero.XP++
 	msg := "Helped " + hero.Name + " · 1 " + good.String()
 	gs.record(logEntry{Event: logEvent(msg)})
@@ -203,7 +206,7 @@ func (gs *GameState) finishFavor(hero *officer, good economy.Good) {
 func (gs *GameState) favorRow(h *officer) overlayRow {
 	line, good := h.favor()
 	give := overlayAction{label: "Give 1 " + good.String(), style: btnSuccess, do: func() { gs.grantFavor(h) }}
-	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP and earn each other’s trust.", gs.hold.Cargo.Amount(good), good)
+	detail := fmt.Sprintf("You have %d %s. You both gain 1 XP. Regard +%d.", gs.hold.Cargo.Amount(good), good, favourRegard)
 	switch {
 	case gs.hold.Cargo.Amount(good) > 0:
 		if gs.losesBuyer(good, 1) {
@@ -217,7 +220,7 @@ func (gs *GameState) favorRow(h *officer) overlayRow {
 		_, _, why := gs.previewBuyTrade(market, good)
 		price := market.BuyPrice(good)
 		give.label = fmt.Sprintf("Buy and give · %dg", price)
-		detail = fmt.Sprintf("Buy 1 %s here. You both gain 1 XP and %s trusts you more.", good, firstName(h.Name))
+		detail = fmt.Sprintf("Buy 1 %s here. You both gain 1 XP. Regard +%d.", good, favourRegard)
 		if why != "" {
 			detail = why
 			give.disabled, give.disabledReason = true, why
@@ -260,6 +263,8 @@ func (gs *GameState) recruitScreen() overlayScreen {
 		card.badge, card.subtext = "CAPTAIN", "You command this company."
 	case c.fallen(hero.Home):
 		card.badge, card.subtext = "IN MEMORIAM", "Remembered in Crew (K, M)."
+	case c.drowned(&hero):
+		card.badge, card.subtext = "IN MEMORIAM", "Went down with their ship."
 	case command != nil:
 		card.badge, card.subtext = "ON COMMAND", "Commands "+command.Name+"."
 	case hero.Home != 0 && hero.Home == c.Away.Home:
@@ -281,6 +286,9 @@ func (gs *GameState) recruitScreen() overlayScreen {
 			return overlayAction{label: label, style: btnSuccess, do: func() { gs.signHero(train) }, disabled: reason != "", disabledReason: reason}
 		}
 		card.buttons = []overlayAction{sign(heroPrice, false), sign(heroPrice+sponsorshipCost, true)}
+		if c.regard(&hero) < 0 {
+			card.subtext = "“I’ve sailed with you before, and I haven’t forgotten how it ended.”"
+		}
 		card.detail = "I start at 0 XP. With a lesson I can plot routes as Navigator right away."
 		if why := card.buttons[1].disabledReason; why != "" {
 			card.detail = "For the lesson too: " + why

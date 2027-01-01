@@ -559,6 +559,9 @@ func (gs *GameState) loseTrader(foe *npc.Npc) {
 		gs.record(logEntry{Event: "Bounty lost with the ship"})
 	}
 	if f := gs.company.Former; f.Ship == id {
+		if p := gs.company.who(&f.Hero); p != nil {
+			p.Ship, p.Dead = "", true
+		}
 		gs.company.Former = formerCaptain{}
 		gs.record(logEntry{Event: logEvent(f.Hero.Name + " went down with their ship")})
 	}
@@ -571,6 +574,9 @@ func (gs *GameState) loseTrader(foe *npc.Npc) {
 	}
 	if gs.alongsideNpcID == id {
 		gs.alongsideNpcID = ""
+	}
+	if p := gs.company.book.Aboard(id, foe.GetName()); p != nil {
+		gs.company.book.Leave(p)
 	}
 	gs.loseMail(id)
 	gs.npcs.Remove(id)

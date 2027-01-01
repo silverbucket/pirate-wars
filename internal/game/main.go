@@ -179,7 +179,7 @@ type GameState struct {
 	offices        offices
 	petition       petition
 	buoyWarning    string
-	regard         map[string]relationship
+	defending      string // The trader you are fighting a pirate for.
 	diplomacy      diplomacy
 	commission     string
 	papers         papers

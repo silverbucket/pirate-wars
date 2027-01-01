@@ -109,6 +109,7 @@ func (gs *GameState) promoteHand() {
 	hero := gs.graduate(c.nextPromotion())
 	c.Hands--
 	c.Training, c.Teacher = 0, ""
+	c.enlist(&hero)
 	c.Officers = append(c.Officers, hero)
 	gs.meetFace(hero.Home + 1)
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s promoted · Trained by %s", hero.Name, hero.Mentor))})

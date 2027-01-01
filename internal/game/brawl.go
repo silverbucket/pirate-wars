@@ -79,8 +79,8 @@ func (c *shipCompany) ringleader() *officer {
 	var worst *officer
 	for i := range c.Officers {
 		h := c.hero(i)
-		turned := h.Promise.betrayed(c.Command.ID) || h.trustMorale(c.Command.ID) < 0
-		if turned && h.Profile.fitToLead() && (worst == nil || h.trust(c.Command.ID) < worst.trust(c.Command.ID)) {
+		turned := h.Promise.betrayed(c.Command.ID) || c.trustMorale(h) < 0
+		if turned && h.Profile.fitToLead() && (worst == nil || c.regard(h) < c.regard(worst)) {
 			worst = h
 		}
 	}
@@ -91,7 +91,7 @@ func (c *shipCompany) ringleader() *officer {
 func (c *shipCompany) loyal() []*officer {
 	var out []*officer
 	for i := range c.Officers {
-		if h := c.hero(i); h.trustLabel(c.Command.ID) == "Loyal" && h.Profile.fitToLead() {
+		if h := c.hero(i); c.trustLabel(h) == "Loyal" && h.Profile.fitToLead() {
 			out = append(out, h)
 		}
 	}
@@ -427,6 +427,8 @@ func (gs *GameState) dismissMutineer() {
 	h.Post = ""
 	if h.Home > 0 && h.Home <= len(gs.recruits) && c.Former.Hero.Home == 0 && len(gs.npcs.GetList()) > 0 {
 		c.Former = formerCaptain{Hero: h, Due: gs.clock.CurrentTick() + economy.TicksPerMonth}
+	} else if h.Home > len(gs.recruits) { // A hand you trained has no port to be found in.
+		c.book.Drop(c.who(&h))
 	}
 	c.Officers = slices.Delete(c.Officers, i, i+1)
 	for i, home := range homes {

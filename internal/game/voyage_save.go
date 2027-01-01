@@ -10,6 +10,7 @@ import (
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/entities"
 	"pirate-wars/internal/npc"
+	"pirate-wars/internal/people"
 	"pirate-wars/internal/sailing"
 	"pirate-wars/internal/ship"
 	"pirate-wars/internal/tavern"
@@ -41,7 +42,8 @@ type voyageSave struct {
 	Navy          *navySave   `json:",omitempty"`
 	Offices       offices
 	Petition      petition
-	Regard        map[string]relationship
+	People        *people.Book
+	Defending     string                `json:",omitempty"` // The trader you are fighting for.
 	Mail          shipMail              `json:",omitzero"`
 	News          npc.News              `json:",omitempty"`
 	Sightings     map[string]npc.Report `json:",omitempty"`
@@ -145,6 +147,7 @@ func (gs *GameState) snapshot() voyageSave {
 	company.Officers = slices.Clone(company.Officers)
 	company.Ashore = slices.Clone(company.Ashore)
 	company.PrizeCaptains = slices.Clone(company.PrizeCaptains)
+	company.book = company.book.Clone()
 	stores := gs.stores
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
@@ -154,7 +157,7 @@ func (gs *GameState) snapshot() voyageSave {
 		Accords:   slices.Clone(gs.accords),
 		Blockade:  gs.blockade,
 		Pilots:    gs.pilots,
-		Offices:   gs.offices.clone(), Petition: gs.petition, Regard: maps.Clone(gs.regard), Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
+		Offices:   gs.offices.clone(), Petition: gs.petition, People: company.book, Defending: gs.defending, Mail: gs.mail.clone(), News: gs.news.Clone(), Sightings: maps.Clone(gs.sightings), Heard: maps.Clone(gs.heard),
 		Pirate: gs.savePirate(), Hooks: gs.saveRoster(), Navy: gs.saveNavy(), Imports: maps.Clone(gs.imports),
 		Progress: &savedProgress{careerTotals: progress, Deliveries: company.Deliveries},
 		Home:     gs.home, Fleet: fleet, Crossing: gs.crossing.clone(), Prizes: clonePrizes(gs.prizes), FlagName: gs.flagName, Flagship: gs.flagship, ShipIDs: gs.shipIDs, Company: &company, Stores: &stores,
@@ -458,7 +461,6 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.relations = s.Relations
 	gs.offices = s.Offices.clone()
 	gs.petition = s.Petition
-	gs.regard = maps.Clone(s.Regard)
 	if !gs.validOffices() || !gs.validPetition() {
 		return nil, errInvalidVoyage
 	}
@@ -580,7 +582,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.progress = p.careerTotals
 		gs.progress.SalePorts = slices.Clone(p.SalePorts)
 	}
-	if !gs.restoreNews(s.News, s.Sightings) || !gs.restoreMail(s.Mail) || !gs.restoreProfiles() {
+	if !gs.restoreNews(s.News, s.Sightings) || !gs.restoreMail(s.Mail) || !gs.restoreProfiles() || !gs.restorePeople(s.People, s.Defending) {
 		return nil, errInvalidVoyage
 	}
 	gs.settleOrders(&s)
@@ -605,7 +607,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		return nil, errInvalidVoyage
 	}
 	gs.pilots = s.Pilots
-	if !gs.validPilots() || !gs.validPapers() || !gs.validPatents() || !gs.validRegard() || !gs.validScene() {
+	if !gs.validPilots() || !gs.validPapers() || !gs.validPatents() || !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch

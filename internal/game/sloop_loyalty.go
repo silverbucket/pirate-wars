@@ -8,15 +8,19 @@ import (
 
 const buybackCost = 6
 
-func sloopPatience(trust int) int {
-	if trust >= 4 {
+func sloopPatience(regard int) int {
+	if regard >= patientAt {
 		return 3
 	}
 	return 2
 }
 
 func (gs *GameState) missesLeft() int {
-	return sloopPatience(gs.company.Away.trust(gs.fleet.OrderedBy)) - gs.fleet.MissedPay
+	patience := gs.fleet.Patience
+	if patience == 0 {
+		patience = sloopPatience(gs.company.regardFor(&gs.company.Away, gs.fleet.OrderedBy))
+	}
+	return patience - gs.fleet.MissedPay
 }
 
 func (gs *GameState) sloopClaimed() bool {
@@ -81,8 +85,8 @@ func (gs *GameState) buyBackSloop() {
 	}
 	gs.hold.Gold -= buybackCost
 	gs.fleet.MissedPay = 0
-	gs.company.Away.PayTrust -= 2
-	gs.record(logEntry{Event: "Bought back sloop · −2 trust", Gold: -buybackCost})
+	gs.company.who(&gs.company.Away).Feel(-buybackRegard)
+	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Bought back sloop · Regard −%d", buybackRegard)), Gold: -buybackCost})
 	gs.collectSloop()
 }
 
@@ -100,7 +104,7 @@ func (gs *GameState) claimedReport() []overlayRow {
 	rows := []overlayRow{
 		{kind: rowCallout, icon: portraitIcon + menuIcon(gs.face(gs.company.Away.Home+1)), text: gs.company.Away.Name + " claimed the sloop", subtext: status},
 		{text: fmt.Sprintf("%d missed paydays · %d hands away · %d goods aboard", f.MissedPay, gs.company.SloopHands, units)},
-		{text: fmt.Sprintf("Buy back for %dg at the shipwright (S, L, B) · −2 trust", buybackCost)},
+		{text: fmt.Sprintf("Buy back for %dg at the shipwright (S, L, B) · Regard −%d", buybackCost, buybackRegard)},
 	}
 	if gs.stores.Arrears > 0 {
 		rows = append(rows, overlayRow{text: "Settle wages in Pay & orders (U, O) first."})

@@ -34,8 +34,8 @@ func (gs *GameState) guaranteeReason() string {
 	if h.Vouched {
 		return "This officer has already vouched for you."
 	}
-	if h.trustMorale(gs.company.Command.ID) <= 0 {
-		return fmt.Sprintf("%s needs 3 trust to vouch for you and has %d.", h.Name, h.trust(gs.company.Command.ID))
+	if gs.company.regard(h) < loyalAt {
+		return fmt.Sprintf("%s needs regard of +%d to vouch for you and has %+d.", h.Name, loyalAt, gs.company.regard(h))
 	}
 	return ""
 }

@@ -305,7 +305,7 @@ func TestWarehouseKeepsTrackOfStolenCargo(t *testing.T) {
 
 func TestSloopWontCarryStolenCargoToCustoms(t *testing.T) {
 	gs := plunderer(t, false, 5, 3)
-	gs.company.Officers[0].PayTrust = 3
+	setTrust(&gs.company, &gs.company.Officers[0], 3)
 	h := gs.company.hero(0)
 	gs.fleet.Port, gs.fleet.Captain = gs.dockTown.GetID(), h.Home+1
 	gs.hold.Gold = 100

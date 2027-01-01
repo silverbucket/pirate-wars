@@ -158,7 +158,7 @@ func TestLongCareerOfGrudgesAndReleases(t *testing.T) {
 		if year >= 20 {
 			want = -100 + 10*(year-19)
 		}
-		if got := gs.relationWith(n).Score; got != want || len(gs.regard) != 1 {
+		if got := gs.relationWith(n).Regard; got != want || len(gs.company.book.People) != 2 {
 			t.Fatalf("year %d regard %d want %d", year, got, want)
 		}
 	}

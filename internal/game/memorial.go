@@ -32,6 +32,9 @@ func (gs *GameState) loseOfficer(i int) {
 		post = "Off watch"
 	}
 	c.Memorial = append(c.Memorial, memorialEntry{Home: h.Home, Share: h.Share, Tick: gs.clock.CurrentTick(), XP: h.XP, Age: h.Profile.Age, Name: h.Name, Background: h.Background, Post: post, FavorDone: h.FavorDone})
+	if p := c.who(&h); p != nil {
+		p.Dead = true
+	}
 	c.Officers = slices.Delete(c.Officers, i, i+1)
 	gs.watchChanged(steered)
 	gs.heroIndex = 0

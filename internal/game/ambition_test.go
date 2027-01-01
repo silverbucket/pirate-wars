@@ -48,7 +48,7 @@ func TestAmbitionCreditsOnlyTheDiverYouHelped(t *testing.T) {
 	keys("Enter", "M", "B", "Escape", "H", "Down", "Enter", "K", "Enter", "Tab", "Enter", "K", "Escape", "Escape")
 	wreckRun()
 	h := *gs.company.hero(1)
-	if gs.company.hero(0).AmbitionDone || !h.AmbitionDone || h.trust(0) != 3 || h.XP != 2 || gs.fulfill(gs.company.hero(1), findWreck) {
+	if gs.company.hero(0).AmbitionDone || !h.AmbitionDone || gs.company.regard(&h) != 30 || h.XP != 2 || gs.fulfill(gs.company.hero(1), findWreck) {
 		t.Fatal("expected one reward, for the diver the captain helped")
 	}
 	keys("K", "P", "4", "K")

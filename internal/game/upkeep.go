@@ -103,7 +103,7 @@ func (gs *GameState) upkeepTick() {
 		u.Arrears += crewPay(gs.company.Hands)
 		if u.Morale > 0 && gs.hold.Gold >= u.Arrears {
 			if onTime {
-				gs.company.rememberPay(1)
+				gs.rememberPay(true)
 			}
 			if gs.resolvePromises(respected) {
 				promiseResult = "Promise kept"
@@ -112,10 +112,10 @@ func (gs *GameState) upkeepTick() {
 			gs.settlePay()
 			gs.reportPay(paid)
 		} else {
+			gs.rememberPay(false)
 			if gs.resolvePromises(resented) {
 				promiseResult = "Promise broken"
 			}
-			gs.company.rememberPay(-2)
 			gs.moraleEvent("Wages overdue", -gs.company.hardship(), 0)
 			trouble.Unpaid = true
 			sloopMsg = gs.missSloopPay()
@@ -179,7 +179,7 @@ func (gs *GameState) storesScreen() overlayScreen {
 	meals := gs.mealsLeft()
 	endurance := fmt.Sprintf("Food for %s lasts %s.", countHands(gs.galleyHands()), foodDays(meals))
 	portions := fmt.Sprintf("We have %s in the galley and %d in the hold. Food runs short on %s.", countRations(u.Food), gs.hold.Cargo.Amount(economy.GoodProvisions), careerDate(gs.shortfallTick(meals)).Full())
-	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands cost %dg every two months. Pay on time for +1 trust. Miss it and lose 2.", gs.company.Hands, crewPay(gs.company.Hands)), accentColor: colorHeadingNeedle}
+	pay := overlayRow{kind: rowCallout, icon: purseIcon, text: gs.payForecast(), subtext: fmt.Sprintf("%d hands cost %dg every two months. Pay on time and officers’ regard rises by %d. Miss it and it falls by %d.", gs.company.Hands, crewPay(gs.company.Hands), paidRegard, unpaidRegard), accentColor: colorHeadingNeedle}
 	if u.Arrears > 0 {
 		pay.subtext = fmt.Sprintf("%dg every two months, plus %dg overdue.", crewPay(gs.company.Hands), u.Arrears)
 		pay.buttons = []overlayAction{{label: "Pay overdue (O)", style: btnInfo, do: gs.payArrears, disabled: gs.hold.Gold < u.Arrears, disabledReason: "Need the full amount"}}

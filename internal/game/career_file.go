@@ -19,8 +19,9 @@ const (
 	buildVersion = "0.3 (chart 3)"
 	// Bump when a saved field changes meaning. A new field whose empty value
 	// means "as before" needs no bump.
-	// Format 11 prevents older builds from silently truncating eight-good manifests.
-	saveFormat = 11
+	// Format 12 keeps one record for each person. An older build would load it
+	// and quietly lose every officer’s regard.
+	saveFormat = 12
 
 	careerMarker = "PIRATE WARS CAREER\n"
 	maxSaveBytes = 64 << 20
@@ -124,6 +125,9 @@ func decodeCareer(data []byte) (voyageSave, error) {
 	}
 	if h.Format < 9 {
 		s.migrateLetters()
+	}
+	if h.Format < 12 && !s.readOldPeople(body) {
+		return s, errInvalidVoyage
 	}
 	return s, nil
 }

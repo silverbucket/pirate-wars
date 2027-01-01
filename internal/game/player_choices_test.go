@@ -106,7 +106,7 @@ func TestPlayerChoiceLayouts(t *testing.T) {
 	check(gs.watchScreen())
 	gs.watchOpen = false
 	ViewType = world.ViewTypeMutiny
-	gs.company.Officers[0].PayTrust = 3
+	setTrust(&gs.company, &gs.company.Officers[0], 3)
 	gs.stores.Morale = 12
 	check(gs.mutinyScreen())
 	gs.stores.Arrears = 18
