@@ -152,6 +152,7 @@ type GameState struct {
 	sightings      map[string]npc.Report // Ports as you last left them.
 	newsPaid       int
 	markedLead     tavern.Rumor
+	hunterMark     *hunterSighting
 	post           postAccount
 	job            courierJob
 	courierPaid    int
@@ -866,6 +867,7 @@ func (gs *GameState) drawMinimap(screen *ebiten.Image) {
 	gs.drawChests(screen, mapRect)
 	gs.drawBeachMark(screen, mapRect)
 	gs.eachPirate(func(*pirateState) { gs.drawPirateMark(screen, mapRect) })
+	gs.drawHunterMark(screen, mapRect)
 	if gs.fleet.Destination != "" {
 		pt := project(gs.fleet.Position)
 		vector.DrawFilledCircle(screen, float32(pt.X), float32(pt.Y), 6, colorBgDeep, true)

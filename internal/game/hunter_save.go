@@ -65,7 +65,7 @@ func (gs *GameState) restoreHunt(s *huntSave) bool {
 	}
 	all, last, id := uint32(1)<<len(gs.towns.GetTowns())-1, 0, 0
 	for _, w := range s.Sightings {
-		if w.Ship != gs.player.GetID() && (w.Ship != hunterID || w.Name == "" || w.Hunt < 1 || w.Hunt > s.Sent || factionIndex(w.Flag) < 0) || !common.Inbounds(w.At) ||
+		if w.Ship != gs.player.GetID() && (w.Ship != hunterID || w.Name == "" || w.Hunt < 1 || w.Hunt > s.Sent || rivalFlag(w.Flag) == "" || w.Hull != ship.Brig && w.Hull != ship.Frigate) || !common.Inbounds(w.At) ||
 			w.Bound != "" && gs.towns.GetByID(w.Bound) == nil || w.Heading < common.FacingN || w.Heading > common.FacingNW || w.ID <= id || w.ID > s.Seen || w.Tick < last || w.Tick > now || w.Heard&^all != 0 || w.Heard == 0 && len(w.Carriers) == 0 {
 			return false
 		}

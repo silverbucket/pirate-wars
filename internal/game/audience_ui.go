@@ -124,6 +124,8 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 		gs.drawSailmakers(dst)
 	} else if gs.watchVisit() {
 		gs.drawWatch(dst)
+	} else if gs.hunterVisit() {
+		gs.drawHunterNews(dst)
 	} else if n > 0 {
 		top := gs.buttons[0].rect.Min.Y
 		f := gs.diplomacy.front(gs.dockTown.GetFlag())

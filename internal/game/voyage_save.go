@@ -59,11 +59,12 @@ type voyageSave struct {
 	Guided        bool
 	Quay          *quayMemory `json:",omitempty"`
 	Fleet         tradeSloop
-	Crossing      *shoreRun    `json:",omitempty"`
-	Prizes        []*prizeShip `json:",omitempty"`
-	Tavern        *beachTavern `json:",omitempty"`
-	OldShip       oldShip      `json:",omitzero"`
-	FlagName      string       `json:",omitempty"`
+	Crossing      *shoreRun       `json:",omitempty"`
+	Prizes        []*prizeShip    `json:",omitempty"`
+	Tavern        *beachTavern    `json:",omitempty"`
+	OldShip       oldShip         `json:",omitzero"`
+	FlagName      string          `json:",omitempty"`
+	HunterMark    *hunterSighting `json:",omitempty"`
 	Home          homePort
 	Flagship      ship.Ship
 	ShipIDs       ship.Counter
@@ -168,7 +169,7 @@ func (gs *GameState) snapshot() voyageSave {
 		ShiftTick: gs.shiftTick, OldWind: gs.oldWind, Alongside: gs.alongsideNpcID, Hailed: gs.lastHailedNpcID,
 		MarketGoods: economy.GoodCount, Markets: make(map[string]economy.Manifest), Gold: gs.hold.Gold, Parcel: gs.hold.Cargo.Parcel, Banked: gs.banked, Debt: gs.debt, Wreckage: gs.wreckage, Sunk: slices.Clone(gs.sunk),
 		Harbours: make(map[string]town.Harbour),
-		Coasting: gs.coasting, Mark: gs.markedLead, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
+		Coasting: gs.coasting, Mark: gs.markedLead, HunterMark: gs.hunterMark, Course: gs.course.clone(), Watch: gs.watch, History: slices.Clone(gs.history),
 		Pursuit: gs.pursuit, Rest: gs.rest, Notoriety: gs.notoriety, Relations: gs.relations, Commission: gs.commission, Papers: gs.papers.clone(), Patents: gs.patents, Bounty: gs.bounty,
 	}
 	if gs.covered.active(gs) {
@@ -557,6 +558,10 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.coasting = s.Coasting
 	gs.markedLead = s.Mark
+	if s.HunterMark != nil && !gs.validMark(*s.HunterMark) {
+		return nil, errInvalidVoyage
+	}
+	gs.hunterMark = s.HunterMark
 	gs.freightReceipt = s.FreightNotice
 	if !gs.restorePost(&s) {
 		return nil, errInvalidVoyage

@@ -53,6 +53,9 @@ func (gs *GameState) arrivalFocus() dockPage {
 	if f.canEndorse() || f.canTestify() {
 		return dockPageFlags
 	}
+	if w, ok := gs.hunterNews(); ok && gs.canMarkHunter(w) {
+		return dockPageFlags
+	}
 	if gs.job.accepted || gs.courierPaid > 0 {
 		return dockPageMenu
 	}
@@ -92,6 +95,14 @@ func (gs *GameState) portOffice() townStop {
 	}
 	f := gs.diplomacy.front(flag)
 	switch {
+	case gs.hunterVisit():
+		w, _ := gs.hunterNews()
+		s.title = "Someone is hunting us"
+		s.story = fmt.Sprintf("Crispin Gull has word of the %s %s. She was %s %s, and she’s after us.", hullNoun(w.Hull), w.Name, gs.placeName(w.At), gs.seenAgo(w))
+		s.detail = "The Port Office can mark where she was seen on our chart."
+		if !gs.canMarkHunter(w) {
+			s.detail = "We have that sighting on our chart already, or a newer one."
+		}
 	case f == nil:
 		s.title = "No crown rules this quay"
 		s.story = "The pirate league keeps its own books. Ask at the Port Office which flags will still let us put in for repairs."

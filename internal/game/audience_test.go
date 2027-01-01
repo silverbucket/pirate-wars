@@ -91,6 +91,8 @@ func checkAudienceFit(t *testing.T, gs *GameState) {
 		limit = audienceOrigin().Y + 278
 	} else if gs.watchVisit() {
 		limit = audienceOrigin().Y + 272
+	} else if gs.hunterVisit() {
+		limit = audienceOrigin().Y + 290
 	} else if gs.sailmakersVisit() || gs.audience&giftShown != 0 {
 		limit = audienceOrigin().Y + 278
 	} else if gs.treatyVisit() && gs.audience&showHarbours == 0 {
