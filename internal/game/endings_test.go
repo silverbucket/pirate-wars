@@ -13,64 +13,68 @@ import (
 
 var unfilled = regexp.MustCompile(`%!|%[sdv]|\{|\}|  |\.\.|^ | $|\b0 |, ,|the \.`)
 
-// Every combination of facts makes a whole ending that fits the page.
+// Every combination of facts makes a whole ending that fits the page. Each
+// paragraph has facts of its own, so each is tried against all of them, and the
+// tallest of each share a page.
 func TestEveryEndingIsComplete(t *testing.T) {
-	lasts := []lastVoyage{{}, {Kind: lastWreck, Named: 1}}
-	for g := range storyErrands {
-		lasts = append(lasts, lastVoyage{Kind: lastStory, Name: "Bartholomew Featherstone", Goal: ambitionGoal(g), Named: 1})
+	const long = "Bartholomew Featherstone"
+	tallest := [3]string{}
+	rows := [3]int{}
+	titles := map[string]bool{}
+	check := func(paragraph int, s lifeStory) {
+		t.Helper()
+		if s.Port == "" {
+			s.Port = "Windward Anchorage"
+		}
+		e := s.ending()
+		for _, line := range append([]string{e.title}, e.lines...) {
+			if line == "" || unfilled.MatchString(line) {
+				t.Fatalf("%+v\n%q", s, line)
+			}
+		}
+		titles[e.title] = true
+		line := e.lines[paragraph]
+		if n := len((scenePage{face: 1, lines: []string{line}}).layout().lines[0]); n > rows[paragraph] {
+			rows[paragraph], tallest[paragraph] = n, line
+		}
 	}
-	lasts = append(lasts, lastVoyage{Kind: lastPirate, Name: "Ezekiel Marsh", Named: 1}, lastVoyage{Kind: lastPatent, Name: "Spanish", Named: 1})
 	lives := [][]lifeTrack{nil, {tradeLife}, {pirateLife}, {privateerLife}, {explorerLife}, {hunterLife}, {hunterLife, explorerLife}}
-	strangers := []lifeStory{{}, {Friend: "Bartholomew Featherstone"}, {Friend: "Ann Lee", FriendBy: savedShip}, {Friend: "Bartholomew Featherstone", FriendBy: sparedCargo}, {Enemy: "Ann Lee"}, {Enemy: "Bartholomew Featherstone", Robbed: true}}
-	seen := map[string]bool{}
-	n := 0
-	for tier := range 4 {
-		for _, wanted := range []bool{false, true} {
-			for _, tracks := range lives {
-				for _, wealth := range []int{-5, 0, 100, 500, 1500} {
-					for mood := noMate; mood <= partnerAtSea; mood++ {
-						for _, who := range strangers {
-							for i := range 3 * len(lasts) {
-								s := who
-								s.Port, s.Years, s.Letters, s.Ports = "Windward Anchorage", n%31, n%3, n%4
-								s.Tier, s.Wanted, s.Callings, s.Wealth = tier, wanted, tracks, wealth
-								s.MateMood, s.Mate, s.Partner = mood, "Bartholomew Featherstone", "Bartholomew Featherstone"
-								if n%2 == 0 {
-									s.Ship = "Constant Anne"
-								}
-								if n%5 == 0 {
-									s.Dead, s.DeadYear = "Ann Lee", 1701
-								}
-								s.Last = lasts[i/3]
-								if s.Last.Kind != "" {
-									s.LastGone = i%3 == 1
-									if i%3 == 2 {
-										s.Last.Done = 2
-									}
-								}
-								n++
-								e := s.ending()
-								for _, line := range append([]string{e.title}, e.lines...) {
-									if line == "" || unfilled.MatchString(line) {
-										t.Fatalf("%+v\n%q", s, line)
-									}
-									seen[line] = true
-								}
-								if n%7 != 0 {
-									continue // Measuring text is slow.
-								}
-								p := scenePage{title: e.title, lines: e.lines, face: 1, choices: make([]sceneChoice, 1)}
-								if l := p.layout(); l.top < sceneTop || len(l.title) > 1 {
-									t.Fatalf("doesn't fit, top %d: %q", l.top, e.lines)
-								}
-							}
-						}
-					}
+	for i := range 4 * 2 * len(lives) * 2 * 3 * 3 * 3 {
+		pick := func(n int) int { k := i % n; i /= n; return k }
+		s := lifeStory{Tier: pick(4), Wanted: pick(2) == 1, Callings: lives[pick(len(lives))]}
+		s.Ship = []string{"", "Constant Anne"}[pick(2)]
+		s.Letters, s.Ports, s.Years = []int{0, 1, 128}[pick(3)], []int{0, 1, 28}[pick(3)], []int{0, 1, 31}[pick(3)]
+		check(0, s)
+	}
+	for _, wealth := range []int{-5, 0, 100, 500, 1500} {
+		for mood := noMate; mood <= partnerAtSea; mood++ {
+			check(1, lifeStory{Wealth: wealth, MateMood: mood, Mate: long, Partner: long})
+		}
+	}
+	lasts := []lastVoyage{{}, {Kind: lastWreck}, {Kind: lastPirate, Name: long}, {Kind: lastPatent, Name: "Spanish"}}
+	for g := range storyErrands {
+		lasts = append(lasts, lastVoyage{Kind: lastStory, Name: long, Goal: ambitionGoal(g)})
+	}
+	strangers := []lifeStory{{}, {Friend: long}, {Friend: long, FriendBy: savedShip}, {Friend: long, FriendBy: sparedCargo}, {Enemy: long}, {Enemy: long, Robbed: true}}
+	for _, s := range strangers {
+		for _, v := range lasts {
+			for end := range 3 {
+				s.Last, s.LastGone = v, v.Kind != "" && end == 1
+				if v.Kind != "" && end == 2 {
+					s.Last.Done = 2
 				}
+				check(2, s)
+				s.Dead, s.DeadYear = long, 1701
+				check(2, s)
 			}
 		}
 	}
-	t.Logf("%d endings, %d different lines", n, len(seen))
+	for title := range titles {
+		l := (scenePage{title: title, lines: tallest[:], face: 1, choices: make([]sceneChoice, 1)}).layout()
+		if l.top < sceneTop || len(l.title) > 1 {
+			t.Errorf("%s doesn't fit, top %d: %q", title, l.top, tallest)
+		}
+	}
 }
 
 // Each claim needs the record behind it.
