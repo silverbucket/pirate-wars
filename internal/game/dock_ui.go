@@ -458,8 +458,10 @@ func (gs *GameState) openDockPage(p dockPage) {
 	gs.audience = 0
 	gs.yard = yardVisit{}
 	gs.confirmDelivery = 0
+	gs.receipt.open = false
 	if p == dockPageFlags {
 		gs.dockFocus = p
+		gs.openReceipt()
 	}
 	gs.dockPage, gs.soldFitting = p, ship.NoFitting
 	gs.tradeReceipt = ""
@@ -534,8 +536,10 @@ func (gs *GameState) enterDock(t *town.Town) {
 	gs.hearSpecials()
 	gs.updateCourier()
 	gs.meetOnArrival()
+	proof, captain := gs.proofAboard()
 	gs.returnProof()
 	gs.collectBounty()
+	gs.thankProof(proof, captain)
 	gs.readPost()
 	gs.pilotCall = pilotCall{letter: gs.receivePilotLetter()}
 	gs.contrabandOpen, gs.pastCustoms = gs.smugglerIn(), false

@@ -18,6 +18,11 @@ func (n *Npc) LoadSize() int {
 	return n.traderAmount + n.extra.Total() + n.parcel.Space()
 }
 
+// room is what her hold can carry besides shot and a sealed parcel.
+func (p Passage) room() int {
+	return p.Vessel.Specs().Hold + p.Vessel.Fittings.Special.Space() - p.Parcel.Space() - p.Vessel.AmmoSpace()
+}
+
 func (p Passage) validManifest() bool {
 	if p.Extra == (economy.Manifest{}) && p.Parcel.Space() == 0 {
 		return true // Older voyages keep their load even after a refit.
@@ -28,9 +33,9 @@ func (p Passage) validManifest() bool {
 	if c := p.Parcel; c.Space() > 0 && (!c.Valid() || c.Stolen || c.Ship != p.Ship.ID || c.Voyage != p.Shipment || c.Buyer != p.Destination) {
 		return false
 	}
-	room := p.Vessel.Specs().Hold + p.Vessel.Fittings.Special.Space() - p.Parcel.Space() - p.Vessel.AmmoSpace()
 	load := p.Extra
 	load[p.Good] = p.Amount
+	room := p.room()
 	for _, units := range load {
 		if units < 0 || units > room {
 			return false
@@ -107,5 +112,25 @@ func (n *Npc) TransferManifest(hold *economy.CargoHold, o CargoOrder, victory, s
 		}
 	}
 	n.response = Claimed
+	return true
+}
+
+// TakeOn loads goods handed across at sea. The whole lot fits or none of it.
+func (n *Npc) TakeOn(g economy.Good, units int) bool {
+	if units <= 0 || !g.Valid() {
+		return false
+	}
+	p := n.Passage()
+	load := n.Manifest()
+	load[g] += units
+	if load.Used() > p.room() {
+		return false
+	}
+	if n.traderAmount == 0 {
+		n.traderGood = g // An empty lead lot gives way.
+	}
+	n.traderAmount = load[n.traderGood]
+	load[n.traderGood] = 0
+	n.extra = load
 	return true
 }

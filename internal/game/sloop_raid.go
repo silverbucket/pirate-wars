@@ -44,7 +44,7 @@ func (gs *GameState) raidMerchant() {
 			continue
 		}
 		// Leave personal encounters and named bounties to the flagship.
-		if gs.bountyTarget(n.GetID()) || gs.company.Former.Ship == n.GetID() || n.RemembersRelease(f.OrderedBy) || gs.pursuit.ID == n.GetID() {
+		if gs.namedAboard(n) != nil || gs.bountyTarget(n.GetID()) || gs.company.Former.Ship == n.GetID() || n.RemembersRelease(f.OrderedBy) || gs.pursuit.ID == n.GetID() {
 			continue
 		}
 		f.RaidShip = n.GetID()

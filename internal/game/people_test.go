@@ -77,14 +77,14 @@ func TestOfficerReturnsAsTheSamePerson(t *testing.T) {
 	c = &gs.company
 	ship := gs.npcs.GetByID(c.Former.Ship)
 	p := c.book.ByID(id)
-	if ship == nil || gs.relationWith(ship).ID != id || p.Regard != favourRegard || p.Kindness.What != people.Favour || p.Calling != people.Captain || len(c.book.People) != 2 {
+	if ship == nil || gs.relationWith(ship).ID != id || p.Regard != favourRegard || p.Kindness.What != people.Favour || p.Calling != people.Captain || len(c.book.People) != 4 {
 		t.Fatalf("%+v is not the officer who left", p)
 	}
 
 	// What you do to the captain is what the officer remembers.
 	gs.rememberSeizure(ship)
 	gs.rememberSeizure(ship)
-	if c.regard(&c.Former.Hero) != favourRegard-50 || c.trustLabel(&c.Former.Hero) != "Resentful" || len(c.book.People) != 2 {
+	if c.regard(&c.Former.Hero) != favourRegard-50 || c.trustLabel(&c.Former.Hero) != "Resentful" || len(c.book.People) != 4 {
 		t.Fatalf("the officer has regard %d after you robbed them", c.regard(&c.Former.Hero))
 	}
 

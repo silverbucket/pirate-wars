@@ -186,6 +186,9 @@ type Intent struct {
 - The book is saved with the voyage and reached through `gs.company.book`. Read a ship's captain with `relationWith`, and change them through `skipper`.
 - It holds at most 60 people. Past that, the stranger with the weakest feelings forgets you first. A stranger who loses their ship leaves the book.
 - Regard is for the captain in command. Officers carry theirs to a successor, except for a promise the late captain broke. Everyone else starts again.
+- **Added in WP-9**, all optional, so the format number did not move. A `Person` can hold one `Promise{Ship, Shipment, Port, Made, Beside, Warned}` and a `Due` tick for when they sail again. A `Memory` can name someone else (`Who`) and a `Shipment`, so one encounter is judged once.
+- Bell and Bobbin are `bell` and `bobbin`. `meetPrincipals` seats them in a new career and in an older save when it loads. Bobbin takes over an existing French trader, or waits ashore until one is free, so no ship is added. `npc.Byname` holds a captain's name without touching the seeded one.
+- A promise follows the ship and the shipment, not the name. `promiseTick` settles it at the berth. `principalTick` gives a captain who lost a ship a year ashore.
 - Old `PayTrust` and the old score under each ship convert once, in `people_migrate.go`. [What changed and what didn't](evidence/tp-10-people.md).
 
 ### 3.6 Time and the career calendar

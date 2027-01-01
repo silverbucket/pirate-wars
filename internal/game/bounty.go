@@ -142,7 +142,7 @@ func (gs *GameState) bountyAction() {
 		return
 	}
 	if gs.bounty.Ship != "" {
-		gs.bounty = bounty{}
+		gs.dropBounty()
 		gs.setNotice("Bounty abandoned")
 		return
 	}

@@ -30,6 +30,9 @@ func (gs *GameState) commissionTarget(flag string) *npc.Npc {
 }
 
 func (gs *GameState) audienceSpeech() audienceSpeech {
+	if gs.receipt.open {
+		return gs.bellSpeech()
+	}
 	if gs.peaceLetterVisit() {
 		return gs.peaceLetterSpeech()
 	}
@@ -137,6 +140,9 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 		return audienceSpeech{"A case for peace", words, gs.patrolAdvice(flag) + " " + resume, scrollIcon}
 	}
 	if flag == "English" {
+		if gs.bellSpeaks() {
+			return gs.bellSpeech()
+		}
 		if n := gs.englishBountyShip(); n != nil {
 			return gs.interceptSpeech(n)
 		}
@@ -331,6 +337,9 @@ func (gs *GameState) audienceButtons() []button {
 	if gs.audience&audienceLedger != 0 {
 		return []button{{label: "Return to the conversation (Esc)", enabled: true, style: btnInfo, rect: image.Rect(435, 665, 845, 714).Add(o), action: func() { gs.audienceKey("Escape") }}}
 	}
+	if gs.receipt.open {
+		return gs.receiptButtons()
+	}
 	if gs.peaceLetterVisit() {
 		return gs.peaceLetterButtons()
 	}
@@ -436,7 +445,7 @@ func (gs *GameState) audienceButtons() []button {
 				b.hint = "Intercept the ship while the cargo is still aboard. Demanding a share without a letter of marque risks infamy."
 				if gs.bounty.Ship != "" {
 					b.displayLabel = "Find someone else to stop " + gs.postedCaptain(gs.bounty) + "."
-					b.hint = "You’ll give up the reward at " + gs.towns.GetByID(gs.bounty.Port).GetName() + "."
+					b.hint = "You’ll give up the reward at " + gs.towns.GetByID(gs.bounty.Port).GetName() + "." + gs.bellMinds()
 					if intercept && gs.commission == "English" {
 						b.hint += " You can still use your letter on another French ship."
 					}
@@ -449,6 +458,11 @@ func (gs *GameState) audienceButtons() []button {
 					b.hint = "Take a share of the cargo at sea, then return to this port to collect your reward."
 					if flag == "Spanish" {
 						b.hint = "Take a share of the cargo at sea. With +60 Spanish standing, you can collect at any Spanish port."
+					}
+				}
+				if n := gs.bountyOffer(); gs.bounty.Ship == "" && n != nil && !gs.bellPresides() {
+					if stake := gs.stake(n); stake != "" {
+						b.hint = stake + " " + b.hint
 					}
 				}
 			default:

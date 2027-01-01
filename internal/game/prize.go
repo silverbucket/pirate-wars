@@ -182,7 +182,10 @@ func (gs *GameState) takeTrader(foe *npc.Npc) *prizeShip {
 		gs.bounty.Won = true
 	}
 	if f := gs.company.Former; f.Ship == p.ID {
-		gs.company.Former = formerCaptain{}
+		// They wait a year for another ship. Nobody can sign them on meanwhile.
+		f.Ship, f.Bound, f.Took, f.Due = "", "", 0, gs.clock.CurrentTick()+ashoreTime
+		f.Met = true // Taking their ship was the reunion.
+		gs.company.Former = f
 		gs.record(logEntry{Event: logEvent(f.Hero.Name + " left in the longboat")})
 	}
 	name := foe.GetName()

@@ -573,6 +573,9 @@ func (gs *GameState) loseTrader(foe *npc.Npc) {
 		gs.company.LastFought = ""
 	}
 	gs.rest.Ship = ""
+	if gs.pursuit.ID == id {
+		gs.pursuit = pursuit{} // A save can't follow a ship that's gone.
+	}
 	if gs.lastHailedNpcID == id {
 		gs.lastHailedNpcID = ""
 	}

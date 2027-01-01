@@ -769,7 +769,9 @@ func (gs *GameState) hailOverlayScreen() overlayScreen {
 		if f := gs.company.Former; f.Ship != "" && f.Ship == ship.GetID() {
 			rows = append(rows, gs.company.formerGreeting())
 		}
-		if greeting := gs.regardGreeting(ship); greeting != "" {
+		if row, ok := gs.wordRow(ship); ok {
+			rows = append(rows, row)
+		} else if greeting := gs.regardGreeting(ship); greeting != "" {
 			rows = append(rows, overlayRow{kind: rowSection, text: greeting})
 		}
 		risk := fmt.Sprintf("At −50 %s standing, their navy hunts you", ship.GetFlag())

@@ -30,7 +30,9 @@ func (gs *GameState) skipper(ship *npc.Npc) *people.Person {
 func (gs *GameState) personalEnemy(ship *npc.Npc) bool { return gs.relationWith(ship).Enemy() }
 
 func (gs *GameState) rememberSeizure(ship *npc.Npc) {
-	gs.skipper(ship).Hurt(gs.memory(people.Seized), -25)
+	if p := gs.skipper(ship); !sameBetrayal(p, ship) {
+		p.Hurt(gs.memory(people.Seized), seizedRegard)
+	}
 }
 
 func (gs *GameState) rememberRelease(ship *npc.Npc) {
@@ -113,6 +115,9 @@ func (gs *GameState) restorePeople(book *people.Book, defending string) bool {
 		return false
 	}
 	for _, p := range slices.Clone(c.book.People) {
+		if p.Promise.Held() && gs.towns.GetByID(p.Promise.Port) == nil {
+			return false
+		}
 		if p.Ship != "" && gs.npcs.GetByID(p.Ship) == nil {
 			c.book.Leave(p)
 		}

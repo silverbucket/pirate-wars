@@ -200,6 +200,7 @@ type GameState struct {
 	auxTargets        []auxHitTarget
 	dockFocus         dockPage
 	audience          int
+	receipt           bellReceipt
 	envoyPort         string // Reachable rival office for this visit.
 	waterfront        waterfront
 	menuFocus         image.Rectangle
@@ -281,6 +282,7 @@ func voyageOn(logger *zap.SugaredLogger, seed uint64, sea common.Sea, chart *uin
 	gs.news = npc.OpenNews(gs.towns, 0)
 	gs.launchPirates()
 	gs.surveyAround(gs.player.GetPos())
+	gs.meetPrincipals()
 	return gs
 }
 
@@ -380,6 +382,7 @@ func (gs *GameState) worldTick() {
 		}
 		gs.prizeTick()
 		gs.formerTick()
+		gs.principalTick()
 		gs.woundTick()
 		if !gs.captainLost {
 			gs.expeditionTick()
@@ -417,6 +420,7 @@ func (gs *GameState) worldTick() {
 		gs.fleetTick()
 		gs.prizeTick()
 		gs.formerTick()
+		gs.principalTick()
 		gs.upkeepTick()
 		gs.woundTick()
 		if gs.captainLost {
