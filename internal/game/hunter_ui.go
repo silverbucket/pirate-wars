@@ -217,7 +217,7 @@ func (gs *GameState) settleHunter(foe *npc.Npc, beaten, lost bool) {
 		}
 		gs.hunter = nil
 		gs.npcs.SetPatrol(nil)
-		gs.dropHunterNews()
+		gs.dropHunterNews(h.flag)
 		return
 	}
 	h.SetPos(foe.GetPos())
@@ -235,7 +235,7 @@ func (gs *GameState) leaveHunter() {
 	if h := gs.hunter; h != nil && (h.foe != "" || h.Mode == hunterChase) {
 		gs.hunter = nil
 		gs.npcs.SetPatrol(nil)
-		gs.dropHunterNews()
+		gs.dropHunterNews(h.flag)
 		gs.hunt.Next = gs.clock.CurrentTick() + hunterRest
 	}
 }

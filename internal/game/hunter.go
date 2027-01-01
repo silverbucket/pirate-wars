@@ -291,23 +291,24 @@ func (gs *GameState) standDown(why string) {
 	if why == "" {
 		return
 	}
-	gs.dropHunterNews()
+	gs.dropHunterNews(h.flag)
 	msg := h.title() + why
 	msg = strings.ToUpper(msg[:1]) + msg[1:]
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{Reason: stopHostile, Text: msg, logged: true})
 }
 
-// recallHunter follows a pardon. What brought it about has its own message, so
-// a chase called off waits for a quiet moment, as a patrol does.
-func (gs *GameState) recallHunter() {
+// recallHunter follows a nation's pardon, even if its hunter has already gone
+// home unseen. What brought it about has its own message, so a chase called off
+// waits for a quiet moment, as a patrol does.
+func (gs *GameState) recallHunter(flag string) {
+	gs.dropHunterNews(flag)
 	h := gs.hunter
-	if h == nil || h.Mode == hunterHome {
+	if h == nil || h.flag != flag || h.Mode == hunterHome {
 		return
 	}
 	h.tell = h.Mode == hunterChase
 	gs.standDown("")
-	gs.dropHunterNews()
 	if h.tell {
 		gs.record(logEntry{Event: logEvent(h.calledOff())})
 	}
@@ -319,7 +320,7 @@ func (gs *GameState) hunterSailsHome(atSea bool) {
 		return // You lost to her. She stays until the court has you.
 	}
 	if atSea && gs.hunterRange() <= flagRange {
-		gs.dropHunterNews() // You can read her name and see her going home.
+		gs.dropHunterNews(h.flag) // You can read her name and see her going home.
 	}
 	if h.tell && time.Since(gs.notice.shownAt) > noticeDuration {
 		h.tell = false
@@ -547,8 +548,6 @@ func (gs *GameState) serveSentence(flag string) {
 		}
 	}
 	gs.totalInfamy()
-	if gs.hunter != nil && gs.hunter.flag == flag {
-		gs.recallHunter()
-	}
+	gs.recallHunter(flag)
 	gs.record(logEntry{Event: logEvent("The " + flag + " court closed its cases against you")})
 }

@@ -623,7 +623,7 @@ func TestHunterNewsTravelsByShip(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatal("news changed on reload")
 	}
-	gs.recallHunter()
+	gs.recallHunter("English")
 	if _, ok := gs.hunterNewsAt(a); ok {
 		t.Fatal("news of a hunt you know is over")
 	}

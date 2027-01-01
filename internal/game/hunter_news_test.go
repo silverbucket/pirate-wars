@@ -217,7 +217,7 @@ func TestHunterMarkLiftsWhenTheHuntEnds(t *testing.T) {
 	gs.hearOfHunter(ports[0], 9, common.Coordinates{X: 6, Y: 4})
 	visitLeague(gs, ports[0])
 	touch(t, gs, markSighting)
-	gs.recallHunter()
+	gs.recallHunter("English")
 	if gs.hunterMark != nil || gs.hunterVisit() {
 		t.Fatal("still warning of a hunt that is over", gs.hunterMark)
 	}
@@ -264,6 +264,75 @@ func TestSecondHunterReplacesTheMark(t *testing.T) {
 	touch(t, gs, markSighting)
 	if m := gs.hunterMark; m.Name != "Constable" || m.Hunt != 2 {
 		t.Fatal(m)
+	}
+}
+
+// Another port may still be telling of the first hunter, long after you marked
+// the second.
+func TestOlderHunterNeverReplacesTheMark(t *testing.T) {
+	gs, ports := leagueOffice(t, 60)
+	gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
+	spot := gs.hunter.GetPos()
+	gs.hunter = nil // The first went home unseen.
+	hunterAt(gs, spot, ship.Frigate).label = "Constable"
+	gs.hearOfHunter(ports[1], 1, common.Coordinates{X: -5, Y: 7})
+	visitLeague(gs, ports[1])
+	touch(t, gs, markSighting)
+	visitLeague(gs, ports[0])
+	checkAudienceFit(t, gs)
+	if b := gs.buttons[0]; b.enabled || !strings.Contains(b.hint, "where Constable was") {
+		t.Fatal(b)
+	}
+	gs.markHunter()
+	if m := gs.hunterMark; m.Name != "Constable" {
+		t.Fatal("an older hunter replaced the mark", m)
+	}
+}
+
+// A pardon settles it, even if she gave up long ago and nobody told you. It
+// says nothing of another nation's hunter.
+func TestPardonEndsOnlyThatNationsWarning(t *testing.T) {
+	for how, settle := range map[string]func(*GameState, string){"amnesty": (*GameState).settleAmnesty, "court": (*GameState).serveSentence} {
+		for _, flag := range []string{"English", "French"} {
+			for _, home := range []bool{false, true} {
+				gs, ports := leagueOffice(t, 60)
+				gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
+				outlaw(gs, "French", brigCharges)
+				visitLeague(gs, ports[0])
+				touch(t, gs, markSighting)
+				gs.standDown("") // She gave up unseen.
+				if home {
+					gs.hunter = nil
+				}
+				settle(gs, flag)
+				if over := flag == "English"; gs.hunterVisit() == over || (gs.hunterMark == nil) != over {
+					t.Errorf("%s %s, home %v: port warns %v, mark %v", flag, how, home, gs.hunterVisit(), gs.hunterMark)
+				}
+			}
+		}
+	}
+}
+
+func TestDamagedHunterSightingIsRefused(t *testing.T) {
+	gs, ports := leagueOffice(t, 60)
+	gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
+	for what, spoil := range map[string]func(*sighting){
+		"no hull":                  func(w *sighting) { w.Hull = 99 },
+		"a hull hunters don't use": func(w *sighting) { w.Hull = ship.Sloop },
+		"a flag without a navy":    func(w *sighting) { w.Flag = "Pirate" },
+	} {
+		s := gs.snapshot()
+		if _, err := s.restore(gs.logger); err != nil {
+			t.Fatal(err)
+		}
+		for i := range s.Hunt.Sightings {
+			if w := &s.Hunt.Sightings[i]; w.Ship == hunterID {
+				spoil(w)
+			}
+		}
+		if _, err := s.restore(gs.logger); err == nil {
+			t.Error("accepted", what)
+		}
 	}
 }
 

@@ -72,5 +72,5 @@ func (gs *GameState) markHunter() {
 // canMarkHunter keeps an older report from replacing a newer one on the chart.
 func (gs *GameState) canMarkHunter(w hunterSighting) bool {
 	m := gs.hunterMark
-	return m == nil || m.Hunt != w.Hunt || m.Tick < w.Tick
+	return m == nil || m.Tick < w.Tick
 }

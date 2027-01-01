@@ -82,10 +82,13 @@ func (gs *GameState) hunterNewsAt(port string) (hunterSighting, bool) {
 	return news, true
 }
 
-// dropHunterNews follows the end of a hunt you know about.
-func (gs *GameState) dropHunterNews() {
-	gs.hunterMark = nil
-	gs.hunt.Sightings = slices.DeleteFunc(gs.hunt.Sightings, func(s sighting) bool { return s.Ship == hunterID })
+// dropHunterNews follows the end of a nation's hunt, once you know about it.
+// You may still believe another nation's hunter is out there.
+func (gs *GameState) dropHunterNews(flag string) {
+	if m := gs.hunterMark; m != nil && m.Flag == flag {
+		gs.hunterMark = nil
+	}
+	gs.hunt.Sightings = slices.DeleteFunc(gs.hunt.Sightings, func(s sighting) bool { return s.Ship == hunterID && s.Flag == flag })
 }
 
 func (gs *GameState) newestAt(subject, port string) (sighting, bool) {

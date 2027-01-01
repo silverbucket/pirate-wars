@@ -181,7 +181,7 @@ func (gs *GameState) sendHome() {
 func (gs *GameState) callOffChase() {
 	c := gs.chaser()
 	if c != gs.cutter {
-		gs.recallHunter()
+		gs.recallHunter(c.flag)
 		return
 	}
 	gs.sendHome()

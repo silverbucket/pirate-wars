@@ -49,16 +49,16 @@ func (gs *GameState) hunterButtons() []button {
 		hint:         "The mark shows where she was on " + seen + ". It won’t follow her."}
 	if m := gs.hunterMark; m != nil {
 		switch {
+		case m.Tick > w.Tick:
+			mark.displayLabel = "My chart has a newer sighting."
+			mark.hint = "You marked where " + m.Name + " was on " + careerDate(m.Tick).DayMonth() + ". This report is older."
 		case m.Hunt != w.Hunt:
 			mark.hint += " It replaces your mark for " + m.Name + "."
 		case m.Tick < w.Tick:
 			mark.hint += " It replaces your older mark from " + careerDate(m.Tick).DayMonth() + "."
-		case m.Tick == w.Tick:
+		default:
 			mark.displayLabel = "The spot is marked on my chart."
 			mark.hint = "The mark shows where she was on " + seen + ". Open the chart (M) at sea to plan around it."
-		default:
-			mark.displayLabel = "My chart has a newer sighting."
-			mark.hint = "You marked where she was on " + careerDate(m.Tick).DayMonth() + ". This report is older."
 		}
 	}
 	footer := gs.officeFooter(o)
