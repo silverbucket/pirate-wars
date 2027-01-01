@@ -131,8 +131,8 @@ func (gs *GameState) thankProof(ship, captain string) {
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("%s has your proof · Regard %+d", bellName, provedRegard))})
 }
 
-// bellSpeaks says whether the governor comes down to the office himself. He
-// has to know you, or you have to know the captain he is after.
+// bellSpeaks says whether the governor comes down to the office in person, for
+// a bounty or a receipt.
 func (gs *GameState) bellSpeaks() bool {
 	p := gs.bell()
 	if p == nil || gs.dockTown.GetID() != p.Home || gs.dockTown.GetFlag() != p.Flag {
@@ -141,8 +141,7 @@ func (gs *GameState) bellSpeaks() bool {
 	if gs.receipt.open {
 		return true
 	}
-	n := gs.bellPosting()
-	return n != nil && (p.Regard != 0 || gs.stake(n) != "")
+	return gs.bellPosting() != nil
 }
 
 // freshProof says whether you brought the proof on this visit.

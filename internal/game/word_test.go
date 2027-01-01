@@ -2,6 +2,7 @@ package game
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -329,7 +330,7 @@ func TestCapturedFormerOfficerIsNeverCopied(t *testing.T) {
 	gs := newVoyage(zap.NewNop().Sugar(), 42)
 	h := gs.recruits[0]
 	gs.company.enlist(&h).Regard = 20
-	gs.company.Former = formerCaptain{Hero: h, Due: gs.clock.CurrentTick() + 1, Met: true, Sighted: true}
+	gs.company.Former = formerCaptain{Hero: h, Due: gs.clock.CurrentTick() + 1}
 	gs.clock.Tick()
 	gs.formerTick()
 	f := &gs.company.Former
@@ -356,5 +357,87 @@ func TestCapturedFormerOfficerIsNeverCopied(t *testing.T) {
 	}
 	if named != 1 || f.Ship == "" || f.Ship == gs.company.book.ByID(people.Bobbin).Ship {
 		t.Fatalf("%d captains called %s", named, h.Name)
+	}
+}
+
+func TestTakingAPromisedShipStillSaves(t *testing.T) {
+	gs := stageBobbin(t)
+	n := meetBobbin(t, gs)
+	gs.hailShip(n)
+	gs.refreshActionBar()
+	touch(t, gs, "Give your word")
+	if gs.pursuit.ID != n.GetID() {
+		t.Fatal("the crew isn’t following")
+	}
+	n = gs.npcs.GetByID(n.GetID())
+	gs.breakWord(n.GetID())
+	n.AnswerShip(true)
+	if gs.takeTrader(n) == nil {
+		t.Fatal("capture failed: " + gs.takeReason())
+	}
+	if gs.pursuit.ID != "" {
+		t.Fatal("still following a prize")
+	}
+	laterAtSea(t, gs) // Fails if the save won't load.
+}
+
+func TestBellMeetsAStranger(t *testing.T) {
+	gs := stageBobbin(t)
+	gs.company.book.ByID(people.Bobbin).Regard = 0
+	gs.openDock(gs.adjacentDockTown())
+	gs.openDockPage(dockPageFlags)
+	if s := gs.audienceSpeech(); !gs.bellPresides() || !strings.Contains(s.advice, "It costs 25 regard.") {
+		t.Fatalf("Bell sent nobody: %+v", s)
+	}
+}
+
+func TestTavernPassesOnTheFreshestFriend(t *testing.T) {
+	gs := stageBobbin(t)
+	gs.openDock(gs.adjacentDockTown())
+	here := gs.dockTown.GetID()
+	b := gs.company.book
+	b.Leave(b.ByID(people.Bobbin))
+	// Every ship whose last departure this port could have heard of.
+	var ships []npc.Npc
+	for _, n := range gs.npcs.GetList() {
+		from, ok := n.OriginTown()
+		to, bound := n.DestinationTown()
+		if tick, dated := gs.departed(&n); ok && bound && dated && to.GetID() != here && (from.GetID() == here || gs.news[here][from.GetID()].Tick >= tick) {
+			ships = append(ships, n)
+		}
+	}
+	slices.SortFunc(ships, func(a, c npc.Npc) int {
+		x, _ := gs.departed(&a)
+		y, _ := gs.departed(&c)
+		return x - y
+	})
+	if len(ships) < 2 {
+		t.Fatal("no two departures to compare")
+	}
+	old, fresh := ships[0], ships[len(ships)-1]
+	x, _ := gs.departed(&old)
+	if y, _ := gs.departed(&fresh); x == y {
+		t.Fatal("both sailed together")
+	}
+	h := gs.recruits[0]
+	officer := gs.company.enlist(&h)
+	bobbin := b.ByID(people.Bobbin)
+	officer.Regard, bobbin.Regard = people.FriendAt, people.FriendAt
+	for _, c := range []struct {
+		officer, bobbin npc.Npc
+		want            string
+	}{{old, fresh, bobbin.Name}, {fresh, old, officer.Name}} {
+		b.Command(officer, c.officer.GetID())
+		b.Command(bobbin, c.bobbin.GetID())
+		if g, ok := gs.friendNews(); !ok || !strings.HasSuffix(g.intro, c.want) {
+			t.Fatalf("heard %q, want word of %s", g.intro, c.want)
+		}
+	}
+	// A friend's word comes before a stranger's request, however old.
+	bobbin.Regard = 0
+	b.Command(officer, old.GetID())
+	b.Command(bobbin, fresh.GetID())
+	if g, _ := gs.friendNews(); !strings.HasSuffix(g.intro, officer.Name) {
+		t.Fatalf("heard %q before a friend", g.intro)
 	}
 }

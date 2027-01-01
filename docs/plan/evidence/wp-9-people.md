@@ -39,6 +39,7 @@ Run `make play-bobbin`. It opens a copy of a paused career beside Moon Key, whic
 * **The worked crossing, both ways.** One test signs Bell's bounty, hails Bobbin and takes three cloth: +20 to −20 with Bobbin, no infamy, and England pays on proof. The other sees Bobbin in for +40. Each is saved and reloaded on the way.
 * **A former officer is never copied.** Capture the ship of an officer who left and they wait a year for the next. There is one of them before, during and after a reload.
 * **Old careers.** All 65 evidence saves and the format 11 save with officers and former officers load, meet Bell and Bobbin, and load again with the same people and ships. Bobbin takes over a French trader already at sea. In 17 staged scenes with no more than two traders, none was free, so Bobbin waits ashore for one.
+* **Review.** Grok 4.7 read the code and found two ways a capture could write a save that would not load: taking a ship you had promised to escort, and taking a former officer's ship without hailing first. Both are fixed and tested. Bell now meets a stranger too, and the tavern passes on the freshest word from a friend.
 * **Not turning up** costs 10. A ship lost to somebody else ends the promise without blame.
 
 ## Numbers I chose

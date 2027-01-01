@@ -11,11 +11,14 @@ import (
 
 // friendNews passes on where a friend sailed last, or that Red Bobbin wants an
 // escort. Only a port that has word of the departure can know it, so it may be
-// old. Nobody asks a captain who wronged them.
+// old. A friend comes before a stranger, and then the freshest word. Nobody
+// asks a captain who wronged them.
 func (gs *GameState) friendNews() (tavernGuest, bool) {
 	if gs.company.book == nil { // A test's bare harbour.
 		return tavernGuest{}, false
 	}
+	var best tavernGuest
+	friend, latest := false, -1
 	for _, p := range gs.company.book.People {
 		if p.Stranger() || p.Ship == "" || p.Betrayed() || !p.Friend() && (p.ID != people.Bobbin || p.Regard < 0) {
 			continue
@@ -50,12 +53,15 @@ func (gs *GameState) friendNews() (tavernGuest, bool) {
 			g.says = p.Name + " wants company on the way to " + to.GetName() + ". The red hair’s hard to miss."
 			g.means[1] = fmt.Sprintf("See them into port and you earn %d regard. Look for a French ship and hail it.", escortRegard(p))
 		}
+		if latest >= 0 && (friend && !p.Friend() || friend == p.Friend() && tick <= latest) {
+			continue
+		}
 		if gs.markedLead.TownID == to.GetID() {
 			g.offer.disabled, g.offer.disabledReason = true, to.GetName()+" is already marked on your chart."
 		}
-		return g, true
+		best, friend, latest = g, p.Friend(), tick
 	}
-	return tavernGuest{}, false
+	return best, latest >= 0
 }
 
 func (gs *GameState) markFriend(n *npc.Npc) {

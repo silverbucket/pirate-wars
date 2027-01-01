@@ -215,10 +215,8 @@ func (gs *GameState) stake(n *npc.Npc) string {
 		return fmt.Sprintf("%s served under you. Taking their cargo costs %d regard.", p.Name, -seizedRegard)
 	case p.Friend():
 		return fmt.Sprintf("%s is your friend. Taking their cargo costs %d regard.", p.Name, -seizedRegard)
-	case p.Regard != 0:
-		return fmt.Sprintf("%s knows you. Taking their cargo costs %d regard.", p.Name, -seizedRegard)
 	}
-	return ""
+	return fmt.Sprintf("%s remembers who takes their cargo. It costs %d regard.", p.Name, -seizedRegard)
 }
 
 // wordRow is the captain in front of you and what stands between you.
