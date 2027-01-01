@@ -1,6 +1,6 @@
 # A brig at the quay
 
-**1 January 2027 · [Which ship is short of hands?](fleet-readiness.md) is playable.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I**, then **B**, **Enter** to spread the crew too thin. Falk names both short ships and the hands Tern can lend. **3** fills both watches and raises the letter from 1g to 13g. **E** sails.
+**1 January 2027 · [Which ship is short of hands?](fleet-readiness.md) is playable.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I**, then **B**, **Enter** to spread the crew too thin. Falk names both short ships and the hands Tern can lend. **3** fills both watches and raises the letter from 1g to 13g. **E** sails. He gives the same advice [before you buy any cargo](fleet-readiness.md#before-you-buy-any-cargo), whether you carry only the mail or send Tern ahead.
 
 **31 December 2026 · [Who keeps watch on the way to Cape Finch?](fleet-controls.md) is playable.** After loading the rum, press **B** to review the watch. **Escape** keeps the 13g letter. **Enter** moves five hands to Tern, leaving a 1g letter. **E** signs at the new rate and sails. The crew and command buttons stay above the berths.
 

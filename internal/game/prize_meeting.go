@@ -121,6 +121,13 @@ func (gs *GameState) buyerLetter(out prizeShip) (fleetMeeting, bool) {
 		gs.rationsFor(m.passage.Meals) <= gs.rations()
 }
 
+// Price the letter to one port whatever orders the ship on screen has.
+func (gs *GameState) letterTo(p *prizeShip, dest string) (fleetMeeting, bool) {
+	out := *p
+	out.Port = dest
+	return gs.buyerLetter(out)
+}
+
 func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
 	if p == nil || gs.dockTown == nil || gs.boatAway() || !gs.alongside(p) {
 		return fleetMeeting{}, false
@@ -132,15 +139,24 @@ func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
 		loaded := gs.ships.loaded.Port == gs.job.destination
 		decline := gs.armed == "trade "+p.ID && o.purchase.Port == gs.job.destination && (loaded || o.shared.ours > 0)
 		if decline || (gs.armed == "" && loaded) {
-			out := *p
-			out.Port = gs.job.destination
-			return gs.buyerLetter(out)
+			return gs.letterTo(p, gs.job.destination)
 		}
 	}
-	if gs.armed != "" || p.Sale.Units == 0 || gs.otherLoad(p).Units > 0 {
+	if gs.armed != "" || gs.otherLoad(p).Units > 0 {
 		return fleetMeeting{}, false
 	}
-	return gs.buyerLetter(*p)
+	if p.Sale.Units > 0 {
+		if m, ok := gs.buyerLetter(*p); ok {
+			return m, true
+		}
+	}
+	if gs.job.destination == "" {
+		return fleetMeeting{}, false
+	}
+	// With nothing but the mail to carry, the navigator only interrupts when
+	// our ships can fill the watch. After that the offer to sail stays put.
+	m, ok := gs.letterTo(p, gs.job.destination)
+	return m, ok && (gs.ships.mailTo == gs.job.destination || gs.planMailWatch(p, m).crew != nil)
 }
 
 func (gs *GameState) sailToMeet(mail bool) {

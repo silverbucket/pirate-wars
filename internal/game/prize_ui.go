@@ -29,9 +29,11 @@ type shipsView struct {
 	candidate int
 	receipt   string
 	loaded    coastalLot // Last flagship purchase, including while considering another.
-	departure string     // Navigator's offer for that load.
+	departure string     // Navigator's offer to sail with the letter.
+	mail      bool       // The order to sail sits below the ships.
 	moved     string     // Which watches the captain just filled.
-	hungry    string     // When we run short on that crossing.
+	mailTo    string     // Where the letter they filled them for is going.
+	hungry    string     // What else that crossing costs, such as food.
 	boarding  string     // Taken in the fight on screen, to show once it closes.
 	back      int
 	scene     world.DuelScene
@@ -81,7 +83,7 @@ func (gs *GameState) openFirstShip() {
 }
 
 func (v *shipsView) clearReceipt() {
-	v.receipt, v.loaded, v.departure, v.moved = "", coastalLot{}, "", ""
+	v.receipt, v.loaded, v.departure, v.hungry, v.moved = "", coastalLot{}, "", "", ""
 }
 
 func (gs *GameState) openShips(p *prizeShip) {
@@ -105,7 +107,7 @@ func (gs *GameState) showShips(p *prizeShip) {
 func (gs *GameState) closeShips() {
 	gs.armed = ""
 	gs.ships.clearReceipt()
-	gs.ships.id, gs.ships.boats = "", nil
+	gs.ships.id, gs.ships.mailTo, gs.ships.boats = "", "", nil
 	ViewType = gs.ships.back
 	if ViewType == world.ViewTypeMainMap {
 		ViewType = gs.seaView()
@@ -477,7 +479,7 @@ func (gs *GameState) shipsButtons() []button {
 		}
 		faces["Next officer"] = face{compare, label + " (V)", "", btnInfo}
 	}
-	gs.ships.departure, gs.ships.hungry = "", ""
+	gs.ships.departure, gs.ships.hungry, gs.ships.mail = "", "", false
 	if other := gs.otherLoad(p); other.Units > 0 {
 		faces["Bring other load"] = face{image.Rect(466, 193, 814, 227), "Bring back " + other.load() + " (L)", "", btnPrimary}
 	} else if canSail {
@@ -487,9 +489,14 @@ func (gs *GameState) shipsButtons() []button {
 			if !gs.ships.offer.canBuyOurselves {
 				gs.ships.offer.letterTerms = fmt.Sprintf("“Sail without me and keep the %dg. You could arrive in %s.”", gs.ships.offer.purchase.Cost, economy.CountDays(m.passage.Days))
 			}
-		} else if load := gs.ships.loaded; load.Units > 0 {
+		} else {
+			load := gs.ships.loaded
+			sent := p.Sale.Units > 0 && p.Port == m.letter.destination
 			dest := gs.towns.GetByID(m.letter.destination).GetName()
-			terms := fmt.Sprintf("“We’ve loaded the %s. If the wind holds, we can reach %s in %s.", load.Good, dest, economy.CountDays(m.passage.Days))
+			terms := fmt.Sprintf("“If the wind holds, we can reach %s in %s.", dest, economy.CountDays(m.passage.Days))
+			if load.Units > 0 {
+				terms = fmt.Sprintf("“We’ve loaded the %s. ", load.Good) + strings.TrimPrefix(terms, "“")
+			}
 			if guard := gs.guardPay(m.letter); guard > 0 {
 				terms += fmt.Sprintf(" We must keep watch to earn %dg of the %dg mail fee.", guard, m.fee)
 			}
@@ -498,20 +505,29 @@ func (gs *GameState) shipsButtons() []button {
 				food = "Buy food when we dock or we’ll run short on " + dueDate(gs.shortfallTick(meals)) + "."
 				terms += " " + food
 			}
-			gs.ships.departure = terms + "”"
+			gs.ships.mail = true
+			if sent { // Her captain already has the floor.
+				gs.ships.hungry = food
+			} else {
+				gs.ships.departure = terms + "”"
+			}
 			// The missing hands come first. Food moves below the ships and
 			// leaves room for the order under the navigator's words.
 			if w := gs.planMailWatch(p, m); len(w.short) > 0 {
-				gs.ships.departure, gs.ships.hungry = w.advice(m.fee, m.passage.Days, dest), food
+				words, below := w.advice(m.fee, m.passage.Days, dest)
+				gs.ships.departure, gs.ships.hungry = words, strings.TrimSpace(below+" "+food)
 				if w.crew != nil {
 					faces["Fill watches"] = face{image.Rect(436, 206, 844, 233), w.order(), "", btnInfo}
 				}
 			}
 			label := fmt.Sprintf("Sail with the %dg letter (E)", m.fee)
+			if load.Units == 0 {
+				label = fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, dest)
+			}
 			// Keep both actions below the purchase row. A second tap on a
 			// purchase or an inquiry must never sail or buy another load.
 			faces["Take letter and sail"] = face{image.Rect(24, 395, 630, 438), label, "", btnPrimary}
-			if next := gs.ships.offer.purchase; next.Units > 0 {
+			if next := gs.ships.offer.purchase; load.Units > 0 && next.Units > 0 {
 				ask := fmt.Sprintf("Hear the offer for %s (J)", next.cargo())
 				if next.Good == load.Good {
 					ask = fmt.Sprintf("Ask about another load of %s (J)", next.Good)
@@ -519,13 +535,12 @@ func (gs *GameState) shipsButtons() []button {
 				faces["Trade cargo"] = face{image.Rect(650, 395, 1256, 438), ask, "", btnInfo}
 				faces["Send to mark"] = face{orderRect(24, 328), dispatch, gs.prizeDispatchReason(p), btnInfo}
 			}
-		} else {
-			gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll wait at the quay.”"
-			if p.Sale.ReturnTo != "" {
-				gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll head home after the sale.”"
+			if sent {
+				gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll wait at the quay.”"
+				if p.Sale.ReturnTo != "" {
+					gs.ships.offer.letterTerms = "“Press E to sail with the letter. I’ll head home after the sale.”"
+				}
 			}
-			label := fmt.Sprintf("Sail with the %dg letter to %s (E)", m.fee, gs.towns.GetByID(p.Port).GetName())
-			faces["Take letter and sail"] = face{image.Rect(436, 206, 844, 233), label, "", btnPrimary}
 		}
 	}
 	var out []button
@@ -545,9 +560,7 @@ func (gs *GameState) shipsButtons() []button {
 		b := button{rect: f.rect, label: f.label, enabled: f.reason == "", disabledReason: f.reason, style: f.style, action: func() { item.exec(gs) }}
 		switch item.label {
 		case "Take letter and sail":
-			if gs.armed == "trade "+p.ID || gs.ships.departure != "" {
-				b.icon = letterIcon
-			}
+			b.icon = letterIcon
 		case "Buy on flagship":
 			b.icon = cargoIcon(gs.ships.offer.purchase.Good)
 		case "Sell and return":
@@ -561,7 +574,7 @@ func (gs *GameState) shipsButtons() []button {
 				b.icon = anchorIcon
 			} else if l := gs.ships.offer.purchase; l.Units > 0 {
 				b.hint = fmt.Sprintf("Ask about buying %s for %dg. You can hear the terms for free.", l.cargo(), l.Cost)
-				if gs.ships.departure != "" {
+				if gs.ships.departure != "" && gs.ships.loaded.Units > 0 {
 					b.icon = cargoIcon(l.Good)
 				}
 			} else if gs.armed == "" {
@@ -790,9 +803,17 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 	}
 	top := 330
 	ours, hers := v.ourPassage, v.herPassage
-	if v.departure != "" {
+	if v.mail {
+		// Leave room for the order to sail. A passage takes the second line.
 		top = 317
-		ours, hers = "", ""
+		if ours != "" {
+			duties, ours = ours, ""
+		}
+		if hers != "" {
+			prizeDuty, hers = hers, ""
+		}
+	}
+	if v.departure != "" && v.loaded.Units > 0 {
 		duties = "Sell our cargo at the market when we dock."
 		if next := v.offer.purchase; next.Units > 0 {
 			duties = "We still have room for " + next.cargo() + "."
@@ -827,6 +848,13 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 			}
 			gs.drawFleetOffer(water, gs.company.prizeCommand(p.ID).Officer.Name, terms)
 			cargoIcon(v.offer.lot.Good).draw(water, 799, 77, 34)
+		} else if v.departure != "" {
+			gs.drawFleetOffer(water, c.helmName()+" · Navigator", v.departure)
+			icon := letterIcon
+			if v.loaded.Units > 0 {
+				icon = cargoIcon(v.loaded.Good)
+			}
+			icon.draw(water, 799, 77, 34)
 		} else if p.Sale.Units > 0 {
 			note := " You can sail elsewhere."
 			if dest := gs.markedPort(); dest != nil && p.Port != dest.GetID() && gs.prizeDispatchReason(p) == "" {
@@ -834,9 +862,6 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 			}
 			gs.drawFleetOffer(water, p.Name+" has orders", gs.saleOrderText(p)+note)
 			cargoIcon(p.Sale.Good).draw(water, 799, 77, 34)
-		} else if v.departure != "" {
-			gs.drawFleetOffer(water, c.helmName()+" · Navigator", v.departure)
-			cargoIcon(v.loaded.Good).draw(water, 799, 77, 34)
 		} else if atYard {
 			gs.drawFleetOffer(water, "The shipwright at "+gs.towns.GetByID(p.Port).GetName(), gs.shipwrightOffer(p))
 		} else {
@@ -932,7 +957,7 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 			hint += fmt.Sprintf(" Without another escort we lose %dg in guard pay.", guardFee(gs.job))
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
-	} else if v.hungry != "" && v.departure != "" {
+	} else if v.hungry != "" {
 		drawTextCentered(dst, v.hungry, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if why, gold := gs.guardRisk(); gold > 0 {
 		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold) + replacement
@@ -961,7 +986,7 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if p.Order == toPort && v.offer.lot.Units > 0 {
 		drawTextCentered(dst, "Choose Trade to ask for a new offer on the cargo still aboard.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
-	} else if v.departure != "" {
+	} else if v.departure != "" && v.loaded.Units > 0 {
 		drawTextCentered(dst, "Press Escape to return to the quay. The cargo stays aboard.", window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
 	} else if atYard {
 		drawTextCentered(dst, gs.yardTrade(p), window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
