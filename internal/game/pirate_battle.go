@@ -33,5 +33,6 @@ func (gs *GameState) settlePirate(outcome rules.Outcome) {
 		gs.company.LastFought = ""
 	}
 	gs.rest.Ship = ""
+	gs.beatLastPirate()
 	gs.losePirate()
 }
