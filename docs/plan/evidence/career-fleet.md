@@ -1,5 +1,7 @@
 # A brig at the quay
 
+**1 January 2027 · [Which ship is short of hands?](fleet-readiness.md) is playable.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I**, then **B**, **Enter** to spread the crew too thin. Falk names both short ships and the hands Tern can lend. **3** fills both watches and raises the letter from 1g to 13g. **E** sails.
+
 **31 December 2026 · [Who keeps watch on the way to Cape Finch?](fleet-controls.md) is playable.** After loading the rum, press **B** to review the watch. **Escape** keeps the 13g letter. **Enter** moves five hands to Tern, leaving a 1g letter. **E** signs at the new rate and sails. The crew and command buttons stay above the berths.
 
 **31 December 2026 · [Sail while the rum is aboard](flagship-departure.md) is playable.** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I**. Falk can sail with the 13g letter immediately (**E**) or you can hear Crowther’s timber offer (**J**). Even while considering the next offer, **E** sails without spending more. The shortcut saves two actions. Both the old and new routes reached Cape Finch on 8 March with the same cargo and pay. The rum sale left 140g. Carrying timber too left 161g. The fleet needed food on arrival.
