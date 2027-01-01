@@ -239,7 +239,7 @@ func (gs *GameState) wantedRow() (overlayRow, bool) {
 	}
 	return overlayRow{kind: rowCallout, icon: flagIcon,
 		text:    "Wanted by the " + strings.Join(flags, " and ") + " navy",
-		subtext: "When their ports hear where you’ve been, they’ll send " + hull + " there to arrest you.",
+		subtext: "Once their ports hear where you are, they’ll send " + hull + " to arrest you. Harbours also note the course you set as you leave.",
 		detail:  "Make peace at the buoy of a port that has shut you out. A year without a new crime takes 10 off your infamy.",
 	}, true
 }

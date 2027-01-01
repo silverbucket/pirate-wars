@@ -21,13 +21,24 @@ type sighting struct {
 	At         common.Coordinates
 	Heading    common.Facing
 	Tick       int
+	Bound      string          `json:",omitempty"` // The port you set a course for as you left.
 	Carriers   map[string]bool `json:",omitempty"` // Ships yet to deliver it, or passing it on.
 	Heard      uint32          // Ports, by postBit.
 }
 
+// lead is where to look for you, and when somebody last knew.
 type lead struct {
 	At   common.Coordinates
 	Tick int
+}
+
+// follow reads an account of you the way a hunter would. A course you gave
+// out beats the quay you left. Change it at sea and she's deceived.
+func (gs *GameState) follow(s sighting) lead {
+	if p := gs.towns.GetByID(s.Bound); p != nil {
+		return lead{p.GetPos(), s.Tick}
+	}
+	return lead{s.At, s.Tick}
 }
 
 func (s sighting) clone() sighting {
@@ -92,7 +103,7 @@ func (gs *GameState) leadAt(p *town.Town) (lead, bool) {
 	var l lead
 	s, ok := gs.newestAt(gs.player.GetID(), p.GetID())
 	if ok {
-		l = lead{s.At, s.Tick}
+		l = gs.follow(s)
 	}
 	for i := range gs.mail.Reports {
 		r := &gs.mail.Reports[i]
@@ -124,6 +135,9 @@ func (gs *GameState) keepWatch(atSea bool) {
 		}
 	}
 	if atSea {
+		if p := gs.adjacentDockTown(); p != nil {
+			gs.seenInPort(p)
+		}
 		look(gs.sightingOfYou())
 	}
 	if h := gs.hunter; h != nil && h.Mode != hunterHome {
@@ -148,15 +162,37 @@ func (gs *GameState) sightingOfYou() sighting {
 	return sighting{Ship: gs.player.GetID(), At: gs.player.GetPos(), Heading: gs.player.GetFacing(), Tick: gs.clock.CurrentTick()}
 }
 
-// seenInPort is the harbour master's note of your arrival.
+// seenInPort is the harbour master's note of your arrival, and of the course
+// you set as you leave.
 func (gs *GameState) seenInPort(p *town.Town) {
 	if !gs.wanted() {
 		return
 	}
 	s := gs.sightingOfYou()
 	s.Heard = gs.postBit(p.GetID())
+	if to := gs.courseFor(); to != p.GetID() {
+		s.Bound = to
+	}
+	// One entry a visit. Each tick beside the quay only corrects it.
+	gs.hunt.Sightings = slices.DeleteFunc(gs.hunt.Sightings, func(o sighting) bool {
+		return o.Ship == s.Ship && o.Heard == s.Heard && len(o.Carriers) == 0 && s.Tick-o.Tick <= 1
+	})
 	gs.addSighting(s)
 	gs.pruneSightings()
+}
+
+// courseFor is the port your orders lead to, by name or by waypoint.
+func (gs *GameState) courseFor() string {
+	c := &gs.course
+	if !c.Active {
+		return ""
+	}
+	if n := len(c.Points); c.PortID == "" && n > 0 {
+		if p := gs.towns.AdjacentTown(c.Points[n-1], gs.world); p != nil {
+			return p.GetID()
+		}
+	}
+	return c.PortID
 }
 
 // addSighting replaces what its witnesses knew before.

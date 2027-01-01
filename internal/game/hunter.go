@@ -53,6 +53,7 @@ type hunterOrders struct {
 	Post    string // The port that sent her.
 	Mode    hunterMode
 	Goal    common.Coordinates
+	Lead    int                // When somebody last knew you were there.
 	Seen    common.Coordinates // Where she last saw you, and your heading.
 	Heading common.Facing
 	Blind   int `json:",omitempty"`
@@ -144,6 +145,7 @@ func (gs *GameState) hunterTick(atSea bool) {
 		gs.hunterTurns()
 		return
 	}
+	gs.hunterAsks()
 	if h.Mode == hunterSail {
 		if tilesApart(h.GetPos(), h.Goal) <= 1 || !gs.hunterCourse(h.Goal) {
 			h.Mode, h.Left = hunterSeek, hunterSearch
@@ -158,6 +160,42 @@ func (gs *GameState) hunterTick(atSea bool) {
 	d := common.Directions[(h.Left/12*3)%len(common.Directions)]
 	goal := common.Coordinates{X: h.Goal.X + d.X*hunterReach, Y: h.Goal.Y + d.Y*hunterReach}
 	gs.hunterSteer(goal)
+}
+
+// hunterAsks takes newer word of you from the ships and ports she passes.
+func (gs *GameState) hunterAsks() {
+	h := gs.hunter
+	you := gs.player.GetID()
+	best := lead{Tick: h.Lead}
+	hear := func(s sighting) {
+		if s.Tick > best.Tick {
+			best = gs.follow(s)
+		}
+	}
+	for _, n := range gs.crews() {
+		if tilesApart(n.GetPos(), h.GetPos()) > flagRange || !gs.openWater(n.GetPos(), h.GetPos()) {
+			continue
+		}
+		for _, s := range gs.hunt.Sightings {
+			if s.Ship == you && s.Carriers[n.GetID()] {
+				hear(s)
+			}
+		}
+	}
+	for _, p := range gs.towns.GetTowns() {
+		if tilesApart(p.GetPos(), h.GetPos()) <= flagRange {
+			if s, ok := gs.newestAt(you, p.GetID()); ok {
+				hear(s)
+			}
+		}
+	}
+	if best.Tick == h.Lead {
+		return
+	}
+	h.Lead = best.Tick
+	if goal, ok := gs.nearestWater(h.Hull, best.At); ok && goal != h.Goal {
+		h.Mode, h.Goal, h.Left = hunterSail, goal, 0
+	}
 }
 
 // canBeHunted keeps her from joining trouble you're already in.
@@ -217,7 +255,7 @@ func (gs *GameState) hunterCloses(atSea bool) {
 	case atSea && common.IsPositionAdjacent(h.GetPos(), player):
 		gs.caughtByHunter()
 	case h.Blind >= hunterBlind:
-		h.Mode, h.Goal, h.Blind = hunterSail, gs.projected(), 0
+		h.Mode, h.Goal, h.Blind, h.Lead = hunterSail, gs.projected(), 0, gs.clock.CurrentTick()
 		msg := h.title() + " has lost sight of you"
 		msg = strings.ToUpper(msg[:1]) + msg[1:]
 		gs.record(logEntry{Event: logEvent(msg)})
@@ -301,9 +339,10 @@ func (gs *GameState) hunterSailing() sailing.Config {
 	return cfg
 }
 
-// With time to tack she makes an ordinary passage, whatever the wind.
+// With time to tack, the wind matters less to her.
 func (gs *GameState) hunterPassage() sailing.Config {
 	cfg := gs.sailingCfg
+	cfg.HullSpeed *= 1.25
 	cfg.PointOfSailIrons = cfg.PointOfSailClose
 	return cfg
 }
@@ -401,7 +440,7 @@ func (gs *GameState) sendHunter(atSea bool) {
 		goal, reached := gs.nearestWater(hull, found.At)
 		berth, free := gs.hunterBerth(post, hull, atSea)
 		if reached && free {
-			gs.hunter = newHunter(berth, common.Flags[i], hunterNames[i][gs.hunt.Sent%len(hunterNames[i])], hunterOrders{Hull: hull, Post: post.GetID(), Mode: hunterSail, Goal: goal})
+			gs.hunter = newHunter(berth, common.Flags[i], hunterNames[i][gs.hunt.Sent%len(hunterNames[i])], hunterOrders{Hull: hull, Post: post.GetID(), Mode: hunterSail, Goal: goal, Lead: found.Tick})
 			break
 		}
 		if hull == ship.Brig {

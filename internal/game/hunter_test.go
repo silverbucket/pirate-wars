@@ -676,3 +676,57 @@ func TestWarrantsFitThePage(t *testing.T) {
 		}
 	}
 }
+
+// The harbour hears the course you set as you leave. She follows it, so a
+// captain who turns away at sea has sent her to the wrong port.
+func TestFalseCourseDeceivesTheHunter(t *testing.T) {
+	gs := voyageAtSea(t, 42)
+	outlaw(gs, "French", 40)
+	from := gs.towns.AdjacentTown(gs.player.GetPos(), gs.world)
+	var bound *town.Town
+	for i, ports := 0, gs.towns.GetTowns(); i < len(ports) && bound == nil; i++ {
+		if ports[i].GetID() != from.GetID() && ports[i].GetFlag() != "French" {
+			bound = &ports[i]
+		}
+	}
+	gs.sailTo(bound.GetID())
+	for range 40 {
+		gs.paused = false
+		gs.processTick()
+	}
+	s, ok := gs.newestAt(gs.player.GetID(), from.GetID())
+	if !ok || s.Bound != bound.GetID() {
+		t.Fatalf("the quay heard %+v", s)
+	}
+	gs.takeHelm() // Anywhere but there.
+	l, ok := gs.leadAt(from)
+	if !ok || l.At != bound.GetPos() {
+		t.Fatalf("she'd look at %v", l)
+	}
+	reloadScene(t, gs)
+}
+
+// A ship she passes may have seen you since.
+func TestHunterAsksPassingShips(t *testing.T) {
+	gs, _ := wantedAtSea(t, 40)
+	spot := clearOfLand(gs, rand.New(rand.NewPCG(8, 8)), 16)
+	h := hunterAt(gs, spot, ship.Brig)
+	n := &gs.npcs.GetList()[0]
+	s := gs.sightingOfYou()
+	s.At, s.Carriers = common.Coordinates{X: spot.X - 12, Y: spot.Y}, map[string]bool{n.GetID(): true}
+	gs.addSighting(s)
+	n.SetPos(common.Coordinates{X: spot.X + flagRange + 1, Y: spot.Y})
+	goal := h.Goal
+	h.Lead = s.Tick
+	gs.hunterAsks()
+	n.SetPos(common.Coordinates{X: spot.X + flagRange, Y: spot.Y})
+	gs.hunterAsks() // Nothing newer than she knew.
+	if h.Goal != goal {
+		t.Fatal("changed course for old news")
+	}
+	h.Lead = s.Tick - 1
+	gs.hunterAsks()
+	if h.Goal != s.At || h.Lead != s.Tick {
+		t.Fatalf("sailing to %v, want %v", h.Goal, s.At)
+	}
+}
