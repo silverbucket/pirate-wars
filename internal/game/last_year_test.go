@@ -7,6 +7,8 @@ import (
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/world"
+
+	"go.uber.org/zap"
 )
 
 func backAtSea(gs *GameState) {
@@ -276,5 +278,31 @@ func TestLongMemoryAndKnownFace(t *testing.T) {
 	other.company.Profile.Decades[0].Gift = knownFace
 	if r := other.relationWith(other.pirates[0].Ship); r.Regard != 0 {
 		t.Fatalf("a pirate starts at %d", r.Regard)
+	}
+}
+
+// The fullest question, with four errands and an offer from the longest name.
+func TestAnOfferFitsBesideEveryErrand(t *testing.T) {
+	keepView(t)
+	ViewType = world.ViewTypeMainMap
+	gs := newVoyage(zap.NewNop().Sugar(), 42)
+	gs.wreckage = lostCargo{Present: true, Pos: gs.player.GetPos()}
+	gs.relations[factionIndex("English")].Score = 30
+	gs.pirates[0].SightTick = 0
+	for _, port := range []string{gs.adjacentDockTown().GetID(), gs.nearbyPorts()[1].GetID()} {
+		for _, kind := range []offerKind{postOffer, yardOffer, rivalOffer} {
+			from := "Esmeralda The Crazy Of Shallows"
+			if kind == postOffer {
+				from = gs.towns.GetByID(port).GetFlag()
+			}
+			gs.company.Profile.Offer = offer{Kind: kind, From: from, Port: port, Made: gs.clock.CurrentTick() + 1}
+			p := gs.ashorePage()
+			if len(p.choices) != 6 || len(p.lines) != 4 {
+				t.Fatalf("%d choices under %q", len(p.choices), p.lines)
+			}
+			if l := p.layout(); l.top < sceneTop {
+				t.Errorf("offer %v doesn't fit, top %d: %q", kind, l.top, p.lines)
+			}
+		}
 	}
 }
