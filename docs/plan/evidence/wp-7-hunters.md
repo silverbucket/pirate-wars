@@ -4,10 +4,10 @@
 
 ## Try it in five minutes
 
-Run `make play-hunter`, or drop [the staged career](wp-7-hunter.sav) on the title screen. The English want you, and one of their brigs is 11 tiles downwind of your sloop.
+Run `make play-hunter`, or drop [the staged career](wp-7-hunter.sav) on the title screen, pick it from the list and choose **Continue**. The English want you, and one of their brigs is 11 tiles downwind of your sloop.
 
 1. **Get away.** Press **Space**, then **1** for full sail. The *Resolute* sees you within a day and the game stops to say so. Resume and steer **N**, as the helm card says. After about 12 days she loses sight of you. Change course and she searches the wrong water.
-2. **Get caught.** Load it again and leave the sails furled. Surrender, and the English court takes your ship and a year of your life, then closes its cases.
+2. **Get caught.** Load it again, press **Space** and leave the sails furled. Surrender, and the English court takes your ship and a year of your life, then closes its cases.
 3. **Fight.** Load it again, get caught and choose **Fight**. She has 12 guns and 30 hands against your 6 and 12.
 
 ## Before and after
@@ -38,9 +38,11 @@ Playing found four faults that the tests had missed, all fixed:
 - **Bad advice.** The card said to sail close to the wind even when that meant sailing at her. It got me caught in 29 ticks. It now says to reach past her first when she's upwind.
 - **Cut off.** The last words of that advice didn't fit the card.
 - **No name.** Her label vanished when she was close but just outside the view.
-- **Off the page.** The wanted notice ran off the port ledger. It now has its own lines there, and the port office says it first.
+- **Off the page.** The wanted notice ran off the port ledger. It now has one line there, and the port office says the rest.
 
 A code review then found two ways to write a save that wouldn't load: sinking a ship whose crew had seen you, and a frigate crossing shoals on her way home. Both are fixed, and each has a test that failed before the fix.
+
+Two more reviews found three more: a frigate left on a shoal after a fight, a prize sailing onto a hunter, and sightings of a ship you'd since lost. They're fixed and tested the same way.
 
 ## Can a sloop lose her?
 
@@ -63,7 +65,7 @@ Each row is six simulated careers of three years at 90 infamy, with the captain 
 | Between nearby ports | 30 | 13 | 5 |
 | Across the whole sea | 30 | 7 | 2 |
 
-That's a chase about every 17 months for a captain who stays local.
+That's a chase about every 17 months for a captain who stays local: 13 chases in 216 months.
 
 ## Where it differs from the design
 

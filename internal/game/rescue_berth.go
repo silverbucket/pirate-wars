@@ -2,6 +2,7 @@ package game
 
 import (
 	"image/color"
+	"slices"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/entities"
@@ -85,6 +86,8 @@ func (gs *GameState) moorAfterLoss() *town.Town {
 	id := gs.player.GetID()
 	if !oldShipID(id) {
 		id = gs.shipIDs.Next()
+		// What crews saw was your old ship. It doesn't lead to this one.
+		gs.hunt.Sightings = slices.DeleteFunc(gs.hunt.Sightings, func(s sighting) bool { return s.Ship != hunterID })
 	}
 	boat := entities.CreateAvatarWithID(id, at, common.ShipWhite, color.White)
 	gs.course, gs.preview, gs.diversion = shipCourse{}, nil, diversionOffer{}

@@ -419,7 +419,7 @@ func (gs *GameState) sendHunter(atSea bool) {
 	for i := range ports {
 		p := &ports[i]
 		f := factionIndex(p.GetFlag())
-		if rivalFlag(p.GetFlag()) == "" || !gs.portClosed(p) || gs.petition.Flag == p.GetFlag() || gs.offices.Charges[p.GetID()][f] < brigCharges {
+		if !gs.wantedBy(f) || !gs.portClosed(p) || gs.petition.Flag == p.GetFlag() || gs.offices.Charges[p.GetID()][f] < brigCharges {
 			continue
 		}
 		if l, ok := gs.leadAt(p); ok && now-l.Tick < leadLifetime && (post == nil || l.Tick > found.Tick) {

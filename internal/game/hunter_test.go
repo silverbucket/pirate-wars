@@ -699,6 +699,13 @@ func TestWarrantsFitThePage(t *testing.T) {
 		outlaw(gs, f.Name, 75)
 	}
 	gs.dockTown = portOf(gs, "Pirate")
+	warned := len(gs.standingRows())
+	relations := gs.relations
+	gs.relations = standings{}
+	if free := len(gs.standingRows()); warned != free {
+		t.Errorf("a warrant takes %d rows of a full ledger", warned-free)
+	}
+	gs.relations = relations
 	for _, r := range gs.standingRows() {
 		if w := gfx.TextWidthFace(r.text, gfx.FaceStory()); w > 975 {
 			t.Errorf("%d wide in the ledger: %s", w, r.text)
@@ -838,4 +845,111 @@ func TestFrigateKeepsToDeepWaterGoingHome(t *testing.T) {
 		t.Fatal("no frigate reached her port")
 	}
 	t.Log("reached port:", home)
+}
+
+// A new hull has a new ID, and a save can't hold sightings of a lost one.
+func TestShortSentenceWhileAnotherNationHunts(t *testing.T) {
+	gs := heldByHunter(t, ship.Brig)
+	gs.banked = 200
+	outlaw(gs, "French", 75)
+	readScene(gs)
+	touch(t, gs, "Surrender the ship")
+	readScene(gs)
+	touch(t, gs, "Keep this captain")
+	press(gs, "F")
+	press(gs, "Enter")
+	gs.seenInPort(portOf(gs, "French"))
+	old := gs.player.GetID()
+	finishPassage(t, gs, gs.loss.months)
+	if gs.player.GetID() == old || !gs.wanted() {
+		t.Fatal("she should be a new ship, still wanted by the French")
+	}
+	reloadScene(t, gs)
+}
+
+func TestPrizeWaitsForAHunter(t *testing.T) {
+	gs, _ := wantedAtSea(t, 40)
+	at := gs.player.GetPos()
+	berth := common.Coordinates{X: at.X + 5, Y: at.Y}
+	next, last := common.Coordinates{X: at.X + 6, Y: at.Y}, common.Coordinates{X: at.X + 7, Y: at.Y}
+	p := &prizeShip{ID: gs.shipIDs.Next(), Name: "Prize", Vessel: ship.New(ship.Sloop), Order: toPort, Port: portOf(gs, "French").GetID(), Position: berth, Route: []common.Coordinates{next, last}, Progress: 1, Waited: prizeWait}
+	gs.prizes = append(gs.prizes, p)
+	h := hunterAt(gs, next, ship.Brig)
+	for range 2 * prizeWait {
+		gs.sailPrize(p)
+	}
+	if p.Position != berth || p.Waited != prizeWait {
+		t.Fatalf("sailed into the hunter: %+v", p)
+	}
+	h.SetPos(common.Coordinates{X: at.X + 6, Y: at.Y + 3})
+	gs.sailPrize(p)
+	if p.Position != next {
+		t.Fatal("she should sail on once the hunter has gone")
+	}
+}
+
+func TestOnlyTheNationThatWantsYouSendsAHunter(t *testing.T) {
+	gs, p := wantedAtSea(t, 45)
+	outlaw(gs, "French", 45)
+	toldOf(gs, p, 1)
+	shut := gs.offices.Posts[p.GetID()]
+	gs.changeStanding("English", -gs.standing("English").Score)
+	gs.offices.Posts[p.GetID()] = shut // The news hasn't reached her.
+	if !gs.portClosed(p) || !gs.wanted() {
+		t.Fatal("the port should still be shut, and the French still after you")
+	}
+	gs.sendHunter(true)
+	if gs.hunter != nil && gs.hunter.flag == "English" {
+		t.Fatal("the English made peace with you")
+	}
+}
+
+func TestAvoidGivesAHunterRoom(t *testing.T) {
+	gs, _ := wantedAtSea(t, 40)
+	at := gs.player.GetPos()
+	hunterAt(gs, common.Coordinates{X: at.X + 6, Y: at.Y}, ship.Brig).Mode = hunterHome
+	beside := common.Coordinates{X: at.X + 5, Y: at.Y}
+	if gs.trafficBlocks(beside) {
+		t.Fatal("only the hunter's own tile is blocked")
+	}
+	if gs.course.Order = "Avoid"; !gs.trafficBlocks(beside) {
+		t.Fatal("she should be given room")
+	}
+}
+
+func TestBlockadeStopsAChasedCaptain(t *testing.T) {
+	gs := atBlockade(t)
+	gs.duel, gs.pursuit = nil, pursuit{}
+	gs.npcs.SetPatrol(nil)
+	ViewType = world.ViewTypeMainMap
+	p := gs.towns.GetByID(gs.siege.Port)
+	var out, in common.Coordinates
+	for x := range common.WorldCols {
+		for y := range common.WorldRows {
+			a := common.Coordinates{X: x, Y: y}
+			for _, d := range common.Directions {
+				b := common.AddDirection(a, d)
+				if cutterRange(a, p.GetPos()) > 4 && cutterRange(b, p.GetPos()) <= 4 && gs.world.InOcean(a) && gs.world.InOcean(b) && !gs.buildOccupancy().IsOccupied(b, gs.player.GetID()) {
+					out, in = a, b
+				}
+			}
+			if out != (common.Coordinates{}) {
+				break
+			}
+		}
+	}
+	far, _ := gs.nearestWater(ship.Brig, common.Coordinates{X: out.X + 6, Y: out.Y + 6})
+	h := hunterAt(gs, far, ship.Brig)
+	h.Mode = hunterChase
+	gs.player.SetPos(out)
+	gs.player.SetPos(in)
+	gs.paused = false
+	gs.checkBlockade()
+	if !gs.fighting() || ViewType != world.ViewTypeBattle {
+		t.Fatalf("slipped through the blockade: moved %v", gs.player.MovedThisTick())
+	}
+	reloadBlockade(t, gs)
+	if !gs.fighting() || gs.hunter == nil || gs.hunter.Mode != hunterChase {
+		t.Fatal("the blockade or the chase was lost on reload")
+	}
 }
