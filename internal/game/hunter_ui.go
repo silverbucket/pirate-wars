@@ -161,7 +161,7 @@ func (gs *GameState) hunterPage() scenePage {
 	}
 	p.lines = []string{
 		fmt.Sprintf("She’s %s, sent to arrest you for your crimes against %s ships. %s When you’re released, every %s case against you is closed.", h.described(), h.flag, cost, h.flag),
-		fmt.Sprintf("If you fight, she has %d guns and %d trained hands. You have %d guns and %d hands. You gain %d infamy and lose %d standing with the %s, even if you win.", h.Hull.Specs().Guns, h.hands(), rules.ShipView{Hull: battleHulls[gs.flagship.Hull], G: float64(gs.flagship.G)}.WorkingGuns()*2, gs.company.readyHands(), resistInfamy, resistStanding, people(h.flag)),
+		fmt.Sprintf("If you fight, she has %d guns and %d trained hands. You have %d guns and %d hands. You gain %d infamy and lose %d standing with the %s, even if you win.", h.Hull.Specs().Guns, h.hands(), rules.ShipView{Hull: battleHulls[gs.flagship.Hull], G: float64(gs.flagship.G)}.WorkingGuns()*2, gs.company.readyHands(), resistInfamy, resistStanding, nationals(h.flag)),
 	}
 	note := gs.gunReport()
 	if note == "" {
