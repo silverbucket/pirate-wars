@@ -29,6 +29,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [year-ashore.md](year-ashore.md) | TP-8 time ashore, delivery and reload checks | Before CA-4 |
 | [rescue.md](rescue.md) | CA-4 recovery from six losses, salvage and debt | 200 seeds per cause |
 | [ca-6-renown.md](ca-6-renown.md) | CA-6 renown, titles and credit for older careers | Current |
+| [ca-7-ashore.md](ca-7-ashore.md) | CA-7 coming ashore, the last voyage and endings | Current |
 | [strongbox.md](strongbox.md) | CA-4 deposits, withdrawals and a year ashore | Before ship loss |
 | [smaller-sea.md](smaller-sea.md) | ES-1 generation, the three zones and an opening encounter | Chart 3 |
 | [wide-sea.md](wide-sea.md) | 30 ports on a larger sea, and how older careers keep theirs | Chart 4, current |

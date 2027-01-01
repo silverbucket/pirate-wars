@@ -33,7 +33,7 @@ All **[code]** unless marked.
 | Loss | `loss.go`, `rescue_berth.go`, `wreckage.go`, `debt.go` | A living captain can take a worn sloop or buy a replacement after time ashore. The latest wreck can be salvaged. | [Playable](evidence/rescue.md) (CA-4) |
 | Wounds | `boarding.go` `board`, `wounds.go` `woundTick` | One day to treat a grave wound. An untreated second one kills. | Keep the idea |
 | Succession | `succession.go` `loseCaptain`, `successor` | A fit first mate takes over the same company | Keep |
-| Retirement | `retirement.go` `retire`, `careerScreen` | Any open port, any time. Shows a ledger. | Keep the check, rewrite the ending |
+| Retirement | `come_ashore.go`, `endings.go`, `last_voyage.go`, `retirement.go` | Any open port, any time. The game asks first, offers one last voyage, then tells your ending. The ledger follows. | [Playable](evidence/ca-7-ashore.md) (CA-7) |
 | Memorial, homecoming | `memorial.go`, `homecoming.go` | Remembers the dead. Hailey asks where to put the names. | Keep. Move both to where the player is standing. |
 | Saves | `careers.go` `autosave`, `openCareer`, `voyage_save.go` `snapshot` | CA-3 landed. Every captain saves by themselves. Continue and last harbour work. | Keep |
 | Opening | `quay.go` `quayScreen`, `meetOnArrival`, `hiddenAtSea`, `shipmate.go` | One highlighted title choice and three pasts. The first quay has four rows and at most six later. Each visit adds one page at most. More shows them all. Hailey’s choice plays from the quay to the wreck. | **Done** (CA-2). The brig can be seen but not bought until CA-5. |
@@ -160,7 +160,7 @@ Edge cases:
 - Each named person counts once per kind of deed. Renown stops at 1,000. Attacks you arranged do not count as rescues.
 - If two deeds land together, score the larger first.
 
-**Can several lives reach Legend?** By arithmetic, yes. A track's repeatable deeds total 227. Its great deeds add 300. People, the comeback and the first aim add up to 212. One pure life therefore tops out at 739, and Legend needs 600, about 81% of it. Two half-lives also work. Whether the tracks take equal effort is unknown, and is this section's main tuning job.
+**Can several lives reach Legend?** By arithmetic, yes. A track's repeatable deeds total 227. Its great deeds add 300. People, the comeback, the first aim and the last voyage add up to 252. One pure life therefore tops out at 779, and Legend needs 600, about 77% of it. Two half-lives also work. Whether the tracks take equal effort is unknown, and is this section's main tuning job.
 
 **Titles** open doors. They never lock hulls or sell power.
 
@@ -248,6 +248,8 @@ The retirement page shows the ending's title, what you'd leave unfinished, and t
 | Who's at the table | The officer and outsider with highest regard. One enemy, if any. |
 | Your house | Banked gold: under 100, 100–499, 500–1,499, 1,500+ |
 | Last line | Your last voyage, your offer, or your greatest loss |
+
+**Built in CA-7.** The question comes first. It shows the title you'd be remembered by and what you'd leave unfinished, and turning back is the default. You can name one last voyage at a time: an officer's unfinished story, your own lost ship, a pirate captain you know by name, or a nation's patent. It pays 40 renown once in a career. If its target is lost, the game says so and you can name another. The house is graded on purse and bank together, less wages and debts, so a captain who never banked isn't called poor. Offers wait for CA-8, endings by death for CA-9, and the chronicle for CA-10.
 
 First build: 4 openings × 2 reputations, 5 track lines, 4 house lines, 6 people lines. About 25 short pieces. Every line must point to something that happened.
 
