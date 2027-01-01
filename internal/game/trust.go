@@ -168,7 +168,7 @@ func (c *shipCompany) newCaptain(next *officer) {
 		if h.Promise.betrayed(c.Command.ID) {
 			p.Regard, p.Injury = h.kindRegard(next.Home+1), people.Memory{}
 		} else {
-			p.Regard = min(people.MostRegard, c.regardFor(h, next.Home+1))
+			p.Feel(c.regardFor(h, next.Home+1) - p.Regard)
 		}
 	}
 	c.book.NewCaptain(func(p *people.Person) bool { return mine[p] || p.Dead })

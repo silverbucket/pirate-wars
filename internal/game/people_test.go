@@ -169,3 +169,22 @@ func TestSuccessorInheritsTheCrewAndNobodyElse(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Losing the care they owed the late captain can't push somebody past the
+// bottom of the scale, where the save would no longer load.
+func TestSuccessionKeepsRegardOnTheScale(t *testing.T) {
+	gs := postCrossing(t)
+	c := &gs.company
+	c.Officers = append(c.Officers, gs.recruits[0])
+	c.hero(0).Post = firstMate
+	h := c.hero(1)
+	h.CaredBy[0] = true
+	c.enlist(h).Regard = -people.MostRegard
+	gs.loseCaptain()
+	if got := c.regard(c.hero(0)); got != -people.MostRegard {
+		t.Fatalf("regard %d", got)
+	}
+	if _, err := gs.snapshot().restore(gs.logger); err != nil {
+		t.Fatal(err)
+	}
+}
