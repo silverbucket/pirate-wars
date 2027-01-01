@@ -186,6 +186,11 @@ func (gs *GameState) careerScreen() overlayScreen {
 		if reason == "" {
 			detail = "You could come ashore for good at " + gs.adjacentDockTown().GetName() + ". See how you’d be remembered before you decide."
 		}
+		if o := gs.standingOffer(); gs.lastDay() != 0 {
+			detail = gs.lastYearLine()
+		} else if o.Kind != noOffer {
+			detail = gs.offerLine(o)
+		}
 		rows = append(rows, overlayRow{text: detail})
 		actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeVoyage }}, overlayAction{label: "Come ashore (Y)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: gs.considerAshore})
 	} else {

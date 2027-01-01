@@ -569,6 +569,7 @@ func (gs *GameState) tryOpenDock() bool {
 		return false
 	}
 	gs.openDock(t)
+	gs.hearAshore()
 	return true
 }
 

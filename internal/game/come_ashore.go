@@ -56,6 +56,16 @@ func (gs *GameState) ashorePage() scenePage {
 	case v.Kind != "":
 		p.lines = append(p.lines, "You meant to "+v.errand()+" first. It isn’t done yet.")
 	}
+	if offer := gs.offerChoice(); offer != "" {
+		p.lines = append(p.lines, offer)
+	}
+	if gs.mustStop() {
+		p.title = "Time to come ashore"
+		p.lines[0] = fmt.Sprintf("You’re %d, and your sea chest is already in the boat.", gs.captainAge())
+		p.lines[1] = "You’ll be remembered as " + inSentence(s.title()) + "."
+		p.choices = []sceneChoice{{id: "ashore", label: "Come ashore for good", note: "This ends your career", stay: true, do: gs.retire}}
+		return p
+	}
 	if v.Done == 0 {
 		for _, u := range gs.unfinished() {
 			if u.same(v) {

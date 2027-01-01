@@ -63,7 +63,11 @@ func TestFourDecadeScenesInALife(t *testing.T) {
 					t.Fatalf("at %d the open page did not reload: %v", age, err)
 				}
 				gs.sceneAge = 10000
-				gs.chooseScene(0)
+				pick := 0
+				if gs.scene.sendsOff() {
+					pick = len(p.choices) - 1 // Sail on.
+				}
+				gs.chooseScene(pick)
 			}
 		}
 	}

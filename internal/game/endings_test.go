@@ -67,7 +67,8 @@ func TestEveryEndingIsComplete(t *testing.T) {
 		lasts = append(lasts, lastVoyage{Kind: lastStory, Name: long, Goal: ambitionGoal(g)})
 	}
 	strangers := []lifeStory{{}, {Friend: long}, {Friend: long, FriendBy: savedShip}, {Friend: long, FriendBy: sparedCargo}, {Enemy: long}, {Enemy: long, Robbed: true},
-		{Friend: long, FriendBy: sparedCargo, Enemy: long, Robbed: true}}
+		{Friend: long, FriendBy: sparedCargo, Enemy: long, Robbed: true},
+		{Offer: offer{Kind: postOffer, From: "English"}}, {Offer: offer{Kind: yardOffer, From: long}}, {Offer: offer{Kind: rivalOffer, From: long}}}
 	for _, s := range strangers {
 		for _, v := range lasts {
 			for end := range 3 {

@@ -63,7 +63,7 @@ func (gs *GameState) writeFriend() {
 	gs.postBuyers()
 	gs.company.Profile.Wrote = now + 1
 	gs.record(logEntry{Event: logEvent(who + " wrote with prices at " + strings.Join(names, ", "))})
-	gs.setNotice(fmt.Sprintf("%s has written. The merchant has today’s prices at %d ports.", who, len(names)))
+	gs.setNotice(fmt.Sprintf("The merchant has today’s prices at %d ports.", len(names)))
 }
 
 func (gs *GameState) friendRow() (overlayRow, bool) {

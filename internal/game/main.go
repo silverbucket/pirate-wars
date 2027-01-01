@@ -365,6 +365,7 @@ func (gs *GameState) processTick() {
 	gs.askOldShip()
 	gs.hearTitle()
 	gs.askDecade()
+	gs.tellLastYear()
 }
 
 // Calendar and markets precede wind, orders, movement and contacts.

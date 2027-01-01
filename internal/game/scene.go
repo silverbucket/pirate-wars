@@ -123,6 +123,8 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{1, (*GameState).endingPage, neverSaved}, true
 	case decadeScene:
 		return sceneScript{decadePages(gs.scene.Decade), (*GameState).decadePage, (*GameState).validDecade}, true
+	case offerScene:
+		return sceneScript{1, (*GameState).offerPage, neverSaved}, true
 	case seasonScene:
 		return sceneScript{1, (*GameState).seasonPage, neverSaved}, true
 	case wreckAsk:

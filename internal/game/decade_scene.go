@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"pirate-wars/internal/economy"
-	"pirate-wars/internal/world"
 )
 
 const decadeScene sceneKind = "decade"
@@ -16,8 +15,7 @@ var decadeNames = [decades]string{"Thirty", "Forty", "Fifty", "Sixty"}
 // askDecade opens the scene for a decade birthday once the water is quiet.
 // Every other birthday stays one line in the log.
 func (gs *GameState) askDecade() {
-	if ViewType != world.ViewTypeMainMap || gs.paused || gs.inScene() || gs.fighting() || gs.resting() || gs.months.remaining > 0 ||
-		gs.chaser() != nil || gs.pirateClosing() || gs.assaultUnderway() || gs.navy != nil && (gs.navy.Line.Hooked || gs.navy.Line.Inspection > 0) {
+	if !gs.quietWater() {
 		return
 	}
 	if i := gs.dueDecade(); i >= 0 {
@@ -30,7 +28,7 @@ func (gs *GameState) askDecade() {
 }
 
 func decadePages(i int) int {
-	if i > 0 && i < decades && decadeGives(i) {
+	if i > 0 && i < decades {
 		return 2
 	}
 	return 1
@@ -39,8 +37,14 @@ func decadePages(i int) int {
 // takesNow reports whether this page asks for a mark. The gift comes first.
 func (s scene) takesNow() bool { return !decadeGives(s.Decade) || s.Page > 0 }
 
+// sendsOff reports the page at sixty that follows the mark.
+func (s scene) sendsOff() bool { return !decadeGives(s.Decade) && s.Page > 0 }
+
 func (gs *GameState) validDecade() bool {
 	s := gs.scene
+	if s.Decade >= 0 && s.Decade < decades && s.sendsOff() {
+		return gs.company.Profile.Decades[s.Decade].Mark != noMark
+	}
 	if s.Decade < 0 || s.Decade >= decades || gs.dueDecade() != s.Decade {
 		return false
 	}
@@ -53,6 +57,9 @@ func (gs *GameState) decadePage() scenePage {
 	p.speaker = &sceneSpeaker{name: "An old hand", role: "Speaks for the crew", words: birthdayToasts[i]}
 	if h := gs.company.spokesman(); h != nil {
 		p.speaker.name, p.speaker.role, p.speaker.portrait = h.Name, sentence(h.yourPost()), gs.shipmateFace(h)
+	}
+	if gs.scene.sendsOff() {
+		return gs.sendOffPage(p)
 	}
 	if !gs.scene.takesNow() {
 		p.lines = []string{"The years at sea have taught you something. What do you rely on from now on?"}
@@ -86,7 +93,7 @@ var markWords = [decades]string{
 	"",
 	"“You came up that ladder slowly today. Nobody else saw. Tell me what hurts and we’ll work around it.”",
 	"“You don’t have to do all of it yourself any more. That’s what we’re here for.”",
-	"“Sixty, Captain. We’ve talked below, and your friends ashore say the same. You could stop, you know. You’ve done enough.”",
+	"“Sixty, Captain! The hands drew lots to carry your sea chest. The loser won, if you take my meaning.”",
 }
 
 func (g gift) name() string {
