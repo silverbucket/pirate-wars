@@ -58,6 +58,8 @@ Its fourth look found one that ordinary players would meet. While a captain owed
 
 CodeRabbit's second full review, of `b5ae6957`, raised two minor points, both fixed with tests. Goods left in your warehouse or sent with the sloop forgot what they cost, and a first task finished on the day a captain died wasn't counted.
 
+The branch then moved onto WP-7's navy hunters. Sinking or taking one counts as beating an enemy navy ship, and a reload doesn't count it again.
+
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 
 ![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)
