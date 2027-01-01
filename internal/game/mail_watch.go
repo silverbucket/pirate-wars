@@ -25,8 +25,8 @@ type watchPlan struct {
 
 // Fill the flagship first because her watch earns the first fee, then the
 // escort who needs the fewest hands. Ships staying at the quay lend hands
-// before anyone who sails. The ship on screen can strip her own watch before
-// she casts off for a buyer, but only as a last resort since it slows her.
+// before anyone who sails with us. A ship bound for a buyer hasn't cast off
+// yet, so she can strip her own watch too. She comes last since it slows her.
 // Price the result with the usual letter rules on a copy, so the offer and
 // the signature always agree.
 func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan) {
@@ -77,7 +77,7 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 			return 0
 		case h.prize != nil && h.prize.Order == berthed:
 			return 1
-		case h.prize == p && p.Order == toPort:
+		case h.prize != nil && h.prize.Order == toPort:
 			return 3
 		}
 		return sailing
@@ -136,8 +136,10 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 	q := after.prizeByID(p.ID)
 	if next, ok := after.letterTo(q, m.letter.destination); ok && next.fee > m.fee {
 		plan.crew, plan.fee, plan.days = crew, next.fee, next.passage.Days
-		if was, now := gs.passageDays(p), after.passageDays(q); p.Order == toPort && was > 0 && now > was {
-			plan.delay = fmt.Sprintf(" %s’s passage would take %d days, not %d.", p.Name, now, was)
+		for i, h := range gs.prizes {
+			if was, now := gs.passageDays(h), after.passageDays(after.prizes[i]); h.Order == toPort && crew[h.ID] < h.Hands && was > 0 && now > was {
+				plan.delay += fmt.Sprintf(" %s’s passage would take %d days, not %d.", h.Name, now, was)
+			}
 		}
 	}
 	return
@@ -207,7 +209,7 @@ func (gs *GameState) fillMailWatch() {
 	leaving := p.Hands - w.crew[p.ID]
 	gs.crewShips(w.crew)
 	v := &gs.ships
-	v.said, v.boats = "", nil
+	v.said, v.boats, v.mailTo = "", nil, m.letter.destination
 	watch := "has a full watch"
 	if len(w.filled) > 1 {
 		watch = "have full watches"

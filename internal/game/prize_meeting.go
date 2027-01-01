@@ -154,9 +154,9 @@ func (gs *GameState) quayLetter(p *prizeShip) (fleetMeeting, bool) {
 		return fleetMeeting{}, false
 	}
 	// With nothing but the mail to carry, the navigator only interrupts when
-	// our ships can fill the watch. The offer to sail stays once hands cross.
+	// our ships can fill the watch. After that the offer to sail stays put.
 	m, ok := gs.letterTo(p, gs.job.destination)
-	return m, ok && (gs.ships.moved != "" || gs.planMailWatch(p, m).crew != nil)
+	return m, ok && (gs.ships.mailTo == gs.job.destination || gs.planMailWatch(p, m).crew != nil)
 }
 
 func (gs *GameState) sailToMeet(mail bool) {

@@ -32,6 +32,7 @@ type shipsView struct {
 	departure string     // Navigator's offer to sail with the letter.
 	mail      bool       // The order to sail sits below the ships.
 	moved     string     // Which watches the captain just filled.
+	mailTo    string     // Where the letter they filled them for is going.
 	hungry    string     // What else that crossing costs, such as food.
 	boarding  string     // Taken in the fight on screen, to show once it closes.
 	back      int
@@ -82,7 +83,7 @@ func (gs *GameState) openFirstShip() {
 }
 
 func (v *shipsView) clearReceipt() {
-	v.receipt, v.loaded, v.departure, v.moved = "", coastalLot{}, "", ""
+	v.receipt, v.loaded, v.departure, v.hungry, v.moved = "", coastalLot{}, "", "", ""
 }
 
 func (gs *GameState) openShips(p *prizeShip) {
@@ -106,7 +107,7 @@ func (gs *GameState) showShips(p *prizeShip) {
 func (gs *GameState) closeShips() {
 	gs.armed = ""
 	gs.ships.clearReceipt()
-	gs.ships.id, gs.ships.boats = "", nil
+	gs.ships.id, gs.ships.mailTo, gs.ships.boats = "", "", nil
 	ViewType = gs.ships.back
 	if ViewType == world.ViewTypeMainMap {
 		ViewType = gs.seaView()
@@ -505,7 +506,9 @@ func (gs *GameState) shipsButtons() []button {
 				terms += " " + food
 			}
 			gs.ships.mail = true
-			if !sent { // Her captain already has the floor.
+			if sent { // Her captain already has the floor.
+				gs.ships.hungry = food
+			} else {
 				gs.ships.departure = terms + "”"
 			}
 			// The missing hands come first. Food moves below the ships and
@@ -954,7 +957,7 @@ func (gs *GameState) drawShipOrders(dst *ebiten.Image, p *prizeShip) {
 			hint += fmt.Sprintf(" Without another escort we lose %dg in guard pay.", guardFee(gs.job))
 		}
 		drawTextCentered(dst, hint, window.Page.Width/2, 697, gfx.FaceMedium(), colorText)
-	} else if v.hungry != "" && v.departure != "" {
+	} else if v.hungry != "" {
 		drawTextCentered(dst, v.hungry, window.Page.Width/2, 697, gfx.FaceMedium(), colorWarn)
 	} else if why, gold := gs.guardRisk(); gold > 0 {
 		warning := fmt.Sprintf("%s Sail like this and we lose %dg in guard pay.", why, gold) + replacement

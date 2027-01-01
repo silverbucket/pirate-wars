@@ -6,7 +6,7 @@ Falk Johnson is the navigator in this save. Whoever holds the post in your caree
 
 ## Council review
 
-Opus is the only reviewer for this feature, at the owner’s request.
+Opus scored both rounds. The owner later asked Grok to review the departures without cargo.
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
@@ -14,7 +14,7 @@ Opus is the only reviewer for this feature, at the owner’s request.
 
 In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2), which Opus approved at `0ebf4fd9`. Its one remaining note is that Constant Anne is out of view when two of the hands go to her, so only the words say where they went.
 
-The council scored the version for a loaded flagship. The [departures without cargo](#before-you-buy-any-cargo) were added later and played through, but have not had a council round.
+The council scored the version for a loaded flagship. The [departures without cargo](#before-you-buy-any-cargo) were added later and have not had a council round. Grok 4.7 reviewed them at `688a9a72` and found [three problems](#after-groks-review), all now fixed.
 
 ## Before · a580b995
 
@@ -104,14 +104,28 @@ Press **J**, **J** to send Tern off with the rum. **J**, **Q** does the same and
 
 The order to sail used to sit under Tern’s orders, where **3** now goes. It has moved below the flagship, the same place it has after loading the rum.
 
+### After Grok’s review
+
+**The order to sail stays.** After **3**, opening the crew page, pressing **N** or moving a hand used to take **E** away and bring the shipwright back. Falk now keeps the offer open until you leave “Your ships”. If you shift hands and a watch falls short again, he says so and the fee drops with it.
+
+![Back from the crew page, the order still sails for 14g.](fleet-readiness/r4-crew.webp)
+
+**Constant Anne’s page warns you too.** After sending Tern off, pressing **N** used to hide the 2g fee. Falk now gives the same advice beside either ship, including Tern’s longer passage.
+
+![Constant Anne is on screen. Falk names Tern’s hands and her 53-day passage.](fleet-readiness/r4-sent-anne.webp)
+
+**The food warning stays.** It used to vanish once the watches were full and Tern had orders. It now stays below the ships while the order to sail is there.
+
+![Tern has her orders, the letter pays 14g and the food warning is still there.](fleet-readiness/r4-sent-filled.webp)
+
 ## How the order works
 
 * The flagship’s watch comes first because she earns the first guard fee. Next comes the escort who needs the fewest hands.
 * Ships staying at the quay lend hands first, starting with the one on screen. Any ship that sails with you only lends hands beyond her own full watch.
 * If there are enough hands for the flagship but not the escort, the order fills the flagship and quotes that fee. If nobody can lend enough, Falk says how much guard pay we lose and there is no order.
 * The quote prices the letter with the new crew using the same rules as the signature. Pay rules and saves did not change.
-* A ship about to leave for a buyer lends hands last, and only while she is on screen. She keeps at least one hand and all of her orders.
-* With cargo aboard, or after sending a ship to the letter’s port, Falk explains a low fee even when nobody can help. With only the mail to carry he speaks up when he can fix it. Otherwise the shipwright keeps the floor.
+* A ship about to leave for a buyer lends hands last, whichever ship is on screen. Falk always says how much longer her passage would take. She keeps at least one hand and all of her orders.
+* With cargo aboard, or after sending a ship to the letter’s port, Falk explains a low fee even when nobody can help. With only the mail to carry he speaks up when he can fix it. Otherwise the shipwright keeps the floor. Once you fill a watch, the order to sail stays until you leave the screen.
 * A signed letter that no longer pays for an escort ignores her. If it pays for no guard at all, there is no order.
 
 ## Verification
@@ -119,5 +133,7 @@ The order to sail used to sit under Tern’s orders, where **3** now goes. It ha
 `make` and `make test` passed. A temporary probe tried 20 arrangements, each with the letter unsigned and signed. They covered no spare hands, enough for only one ship, hands lent by the flagship, wounded hands, an escort with damaged guns and long ship names. The fee after the order matched the quote each time and no hands were gained or lost. The regression test double-clicks the order, checks every crew, then signs for the quoted fee.
 
 For the two departures without cargo, a second probe tried ten crew splits on six sets of orders. Each ran with the letter unsigned and signed for no guard, one ship and two. Every quote matched the fee after the order and the fee on leaving. No hands were lost, no buttons overlapped and every delay to Tern was announced. A regression test plays the mail alone and both of Tern’s orders, double-clicks the order, then signs for the quoted 14g. No save fields changed.
+
+After Grok’s review a third probe tried 2,592 arrangements, including both of Tern’s orders seen from Constant Anne’s page. Again every quote matched, no hands were lost, no buttons overlapped and every delay was announced. The regression test now opens the crew page, looks at the other ship and moves a hand before it sails. It fails on `688a9a72`.
 
 In a replay, tell us whether you understood why the fee was low before pressing anything, and whether you would fill the watch or sail short.

@@ -455,6 +455,11 @@ func TestPrizeSaleFillWatchWithoutCargo(t *testing.T) {
 			tern := gs.shownShip()
 			sale, order, all := tern.Sale, tern.Order, gs.company.Hands
 			said := gs.ships.departure + gs.ships.hungry
+			press(gs, "N")
+			if other := gs.ships.departure + gs.ships.hungry; gs.shownShip() == tern || other != said {
+				t.Fatal("expected the same advice beside Constant Anne", other)
+			}
+			press(gs, "N")
 			if !strings.Contains(said, "Good Intent needs 3 more hands and Constant Anne needs 2") || !strings.Contains(said, "pays 14g instead of 2g") {
 				t.Fatal("expected the short ships and both fees", said)
 			}
@@ -471,8 +476,15 @@ func TestPrizeSaleFillWatchWithoutCargo(t *testing.T) {
 			if gs.mailGuard() != 2 || tern.Hands != 1 || gs.company.Hands != all || tern.Sale != sale || tern.Order != order || gs.job.accepted || gs.course.Active {
 				t.Fatal("expected only the hands to move", tern, gs.job)
 			}
-			if again, _ := buttonRect(gs, "Sail with the 14g letter to Cape Finch (E)"); again != sail {
-				t.Fatal("the order to sail moved", sail, again)
+			// Looking around and shifting a hand must not take the order away.
+			for _, keys := range [][]string{nil, {"K", "Escape"}, {"N"}, {"N"}, {"Right", "Left"}} {
+				press(gs, keys...)
+				if again, _ := buttonRect(gs, "Sail with the 14g letter to Cape Finch (E)"); again != sail {
+					t.Fatal("the order to sail moved", keys, sail, again)
+				}
+				if !strings.Contains(gs.ships.departure+gs.ships.hungry, "Buy food when we dock") {
+					t.Fatal("expected the food warning beside the order to sail", keys)
+				}
 			}
 			clickOn(gs, sail)
 			if !gs.course.Active || gs.letterPayout(gs.job) != 14 || gs.job.guard != 2 {
