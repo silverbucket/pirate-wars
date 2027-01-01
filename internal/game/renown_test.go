@@ -810,6 +810,43 @@ func TestLastDeedsBelongToTheCaptainWhoDied(t *testing.T) {
 	}
 }
 
+func TestFirstTaskDoneOnTheLastDayCounts(t *testing.T) {
+	gs := renownVoyage()
+	gs.company.Officers[0].Post = firstMate
+	gs.company.Profile.Background = "Merchant"
+	gs.collectStops = true
+	for _, p := range gs.towns.GetTowns()[:3] {
+		gs.progress.SalePorts = append(gs.progress.SalePorts, p.GetID())
+	}
+	gs.loseCaptain()
+	gs.collectStops = false
+	gs.finishDeeds()
+	gs.watchRenown()
+	all := gs.progress.Fame.Feats
+	if gs.company.Command.ID == 0 || len(all) != 1 || all[0].Kind != firstAim || all[0].By != 0 {
+		t.Fatalf("captain %d, %+v", gs.company.Command.ID, all)
+	}
+}
+
+func TestStoredGoodsKeepTheirCost(t *testing.T) {
+	gs := renownVoyage()
+	const n = 10
+	gs.hold.Cargo.Add(economy.GoodRum, 3*n)
+	gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: 3 * n, Gold: -150})
+	gs.hold.Cargo.Remove(economy.GoodRum, 3*n)
+	gs.home.Goods[economy.GoodRum] = 2 * n
+	gs.fleet.Good, gs.fleet.Units = economy.GoodRum, n
+	gs.watchRenown()
+	if c := gs.progress.Fame.Costs[economy.GoodRum]; c != (goodCost{3 * n, 150}) {
+		t.Fatal("ashore and on the sloop", c)
+	}
+	gs.fleet.Delivered = true
+	gs.watchRenown()
+	if c := gs.progress.Fame.Costs[economy.GoodRum]; c != (goodCost{2 * n, 100}) {
+		t.Fatal("once the sloop delivered", c)
+	}
+}
+
 func TestRetiredCaptainSeesTheirPartner(t *testing.T) {
 	gs := renownVoyage()
 	gs.patents[0].Granted, gs.patents[1].Granted = 1, 1

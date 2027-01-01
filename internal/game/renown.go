@@ -395,6 +395,8 @@ func (gs *GameState) credit(c claim, tick int, old bool) (feat, bool) {
 func (gs *GameState) inheritFame() {
 	f := &gs.progress.Fame
 	// What the old captain finished today is still theirs.
+	gs.checkAim()
+	gs.watchRenown()
 	if f.Sale.Port != "" {
 		gs.closeSale()
 	}

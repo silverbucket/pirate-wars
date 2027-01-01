@@ -395,9 +395,12 @@ func (gs *GameState) forgetLostGoods() {
 	}
 }
 
-// goodsHeld counts a good in every hold that sails for you.
+// goodsHeld counts a good in your warehouse and every hold that sails for you.
 func (gs *GameState) goodsHeld(g economy.Good) int {
-	n := gs.hold.Cargo.Amount(g)
+	n := gs.hold.Cargo.Amount(g) + gs.home.Goods[g]
+	if f := &gs.fleet; f.Good == g && !f.Delivered {
+		n += f.Units
+	}
 	for _, p := range gs.prizes {
 		n += p.Cargo[g]
 	}

@@ -56,6 +56,8 @@ Grok's next look found three narrower cases, each fixed with a test. A letter us
 
 Its fourth look found one that ordinary players would meet. While a captain owed rescue debt, the harbour's quarter of each sale made an honest profit look like a loss, and trade deeds didn't score. Deeds now count the sale before that share, in play and when reading older logs.
 
+CodeRabbit's second full review, of `b5ae6957`, raised two minor points, both fixed with tests. Goods left in your warehouse or sent with the sloop forgot what they cost, and a first task finished on the day a captain died wasn't counted.
+
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 
 ![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)
