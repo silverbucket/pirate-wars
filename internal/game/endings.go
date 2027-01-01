@@ -1,10 +1,11 @@
 package game
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strings"
+
+	"pirate-wars/internal/people"
 )
 
 // An ending is a title and three short paragraphs: who you were, how you live
@@ -314,9 +315,9 @@ func (gs *GameState) tellOfMate(s *lifeStory) {
 	}
 	mood := func(h *officer) int {
 		if h.Promise.betrayed(id) {
-			return -100
+			return -people.MostRegard
 		}
-		return h.trust(id)
+		return c.regard(h)
 	}
 	var best *officer
 	for _, h := range c.people() {
@@ -327,7 +328,7 @@ func (gs *GameState) tellOfMate(s *lifeStory) {
 	switch {
 	case best == nil:
 		return
-	case mood(best) >= 3:
+	case mood(best) >= loyalAt:
 		s.MateMood = warmMate
 	case mood(best) >= 0:
 		s.MateMood = civilMate
@@ -339,21 +340,19 @@ func (gs *GameState) tellOfMate(s *lifeStory) {
 
 // tellOfStrangers picks the captains outside the crew who feel most strongly.
 func (gs *GameState) tellOfStrangers(s *lifeStory) {
-	id := gs.company.Command.ID
-	var friend, enemy relationship
-	for _, r := range gs.regard {
-		if r.Captain != id || r.Former {
+	var friend, enemy people.Person
+	for _, p := range gs.company.book.People {
+		if p.Dead || strings.HasPrefix(p.ID, "officer-") {
 			continue
 		}
-		// Maps have no order, so the name settles a tie.
-		if r.Score >= 20 && cmp.Or(cmp.Compare(r.Score, friend.Score), cmp.Compare(friend.Name, r.Name)) > 0 {
-			friend = r
+		if p.Friend() && p.Regard > friend.Regard {
+			friend = *p
 		}
-		if r.Score <= -20 && cmp.Or(cmp.Compare(enemy.Score, r.Score), cmp.Compare(enemy.Name, r.Name)) > 0 {
-			enemy = r
+		if p.Enemy() && p.Regard < enemy.Regard {
+			enemy = *p
 		}
 	}
-	s.Friend, s.Enemy, s.Robbed = friend.Name, enemy.Name, enemy.Seized != 0
+	s.Friend, s.Enemy, s.Robbed = friend.Name, enemy.Name, enemy.Injury.What == people.Seized
 	switch {
 	case friend.Rescued != 0:
 		s.FriendBy = savedShip

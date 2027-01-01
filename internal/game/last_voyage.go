@@ -73,7 +73,7 @@ func (gs *GameState) unfinished() []lastVoyage {
 	c := &gs.company
 	var friend *officer
 	for i := range c.Officers {
-		if h := c.hero(i); !h.AmbitionDone && (friend == nil || h.trust(c.Command.ID) > friend.trust(c.Command.ID)) {
+		if h := c.hero(i); !h.AmbitionDone && (friend == nil || c.regard(h) > c.regard(friend)) {
 			friend = h
 		}
 	}

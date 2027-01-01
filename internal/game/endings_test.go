@@ -122,14 +122,12 @@ func TestEndingOnlyClaimsWhatHappened(t *testing.T) {
 		{"debt", func() { gs.debt.Owed = 2000 }, "owing money"},
 		{"seizure", func() { gs.rememberSeizure(trader) }, trader.GetName() + " still tells people what you stole"},
 		{"rescue", func() {
-			r := gs.relationWith(trader)
-			r.Score = 0
-			gs.remember(trader.GetID(), r, 0)
+			gs.skipper(trader).Regard = 0
 			gs.creditRescue(trader)
 		}, trader.GetName() + ", whose ship you saved"},
 		{"an enemy beside a friend", func() { gs.rememberSeizure(&gs.npcs.GetList()[1]) }, gs.npcs.GetList()[1].GetName() + " still tells people what you stole"},
-		{"loyal officer", func() { gs.company.Officers[0].PayTrust = 3 }, "comes to supper"},
-		{"bitter officer", func() { gs.company.Officers[0].PayTrust = -4 }, "The day you came ashore, " + gs.company.Officers[0].Name + " walked away"},
+		{"loyal officer", func() { gs.company.who(gs.company.hero(0)).Regard = loyalAt }, "comes to supper"},
+		{"bitter officer", func() { gs.company.who(gs.company.hero(0)).Regard = -40 }, "The day you came ashore, " + gs.company.Officers[0].Name + " walked away"},
 		{"a deed", func() { earn(gs, quietPrize, "Ann Lee") }, "as a pirate. People still tell how you took a prize from Ann Lee without firing a shot"},
 		{"a name", func() {
 			for i, k := range []featKind{pirateRun, richVoyage, relievedPort, fullHold} {

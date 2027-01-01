@@ -29,7 +29,7 @@ func TestWriteAshoreTrial(t *testing.T) {
 	c := &gs.company
 	c.Officers = append(c.Officers, gs.recruits[3])
 	c.Officers[1].Post = firstMate
-	c.Officers[1].PayTrust = 3
+	c.enlist(c.hero(1)).Regard = loyalAt
 	deed := func(k featKind, name string) { gs.happened(Deed{Kind: "staged", Claims: []claim{{k, name, name}}}) }
 	years := func(n int) {
 		gs.months.remaining = 1
@@ -113,7 +113,7 @@ func TestAshoreTrialPlaysToTheEnd(t *testing.T) {
 	gs.sceneAge = gs.currentScenePage().revealed()
 	press(gs, "Up", "Up", "Enter")
 	e := gs.currentScenePage()
-	if gs.ending != retiredCareer || !strings.Contains(strings.Join(e.lines, " "), "went back to the ship you lost") {
+	if gs.ending != retiredCareer || !strings.Contains(strings.Join(e.lines, " "), "went back to the ship you lost") || !strings.Contains(e.lines[1], "Asema Shallows comes to supper") {
 		t.Fatalf("%q %q", e.title, e.lines)
 	}
 }
