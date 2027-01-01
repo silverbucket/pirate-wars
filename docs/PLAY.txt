@@ -90,4 +90,7 @@ clear them after a week away, so save a file of any captain you value.
 Finish a career
 Press V at sea to check your ambition. Earn a title or keep sailing
 as long as you like. Beside an open port press V, C to review your
-career and Y to retire. Your last save stays as it was.
+career and Y to think about coming ashore. You see how you would be
+remembered. Name one last voyage, stop for good, or go back aboard.
+A last voyage has no deadline. When you stop you read your ending.
+Your last save stays as it was.

@@ -354,6 +354,9 @@ func (gs *GameState) settleBattle(r rules.Result) {
 	if report.Pirate {
 		loot = gs.pirate.Cargo
 		gs.finishRescueDuel(gs.finishRelief(you, them))
+		if you.Outcome == rules.Afloat && them.Outcome != rules.Afloat {
+			gs.beatLastPirate()
+		}
 		gs.settlePirate(them.Outcome)
 	}
 	if channel || escort {

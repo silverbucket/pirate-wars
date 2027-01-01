@@ -138,6 +138,7 @@ type voyageSave struct {
 	History                  []logEntry
 	Scene                    *scene           `json:",omitempty"`
 	Told                     map[string][]int `json:",omitempty"`
+	LastVoyage               lastVoyage       `json:",omitzero"`
 }
 
 func (gs *GameState) snapshot() voyageSave {
@@ -190,11 +191,12 @@ func (gs *GameState) snapshot() voyageSave {
 		quay := gs.quay
 		s.Quay = &quay
 	}
-	if gs.inScene() && gs.scene.Kind != wordScene { // A loaded voyage starts at sea, not on the quay.
+	if gs.inScene() && gs.scene.Kind != wordScene && gs.scene.Kind != ashoreScene { // A loaded voyage starts at sea, not on the quay.
 		open := gs.scene.clone()
 		s.Scene = &open
 	}
 	s.Told = maps.Clone(gs.told)
+	s.LastVoyage = gs.lastVoyage
 	s.Wrecks = make(map[string]bool)
 	s.Trip = gs.trip
 	s.Hideout = gs.hideout
@@ -617,8 +619,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if gs.pirate != nil && gs.pirate.Mode == "hail" && (gs.inScene() || gs.fighting() || gs.resting() || gs.course.Active) {
 		return nil, errInvalidVoyage
 	}
+	gs.lastVoyage = s.LastVoyage
 	gs.pilots = s.Pilots
-	if !gs.validPilots() || !gs.validPapers() || !gs.validPatents() || !gs.validScene() {
+	if !gs.validPilots() || !gs.validPapers() || !gs.validPatents() || !gs.validLastVoyage() || !gs.validScene() {
 		return nil, errInvalidVoyage
 	}
 	gs.watch = s.Watch

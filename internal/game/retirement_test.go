@@ -42,7 +42,11 @@ func TestRetireAndStartAnotherCareer(t *testing.T) {
 		t.Fatal(err)
 	}
 	ViewType = world.ViewTypeMainMap
-	keys("V", "C", "Y", "Y", "G", "Escape", "Escape")
+	keys("V", "C", "Y")
+	gs.sceneAge = gs.currentScenePage().revealed()
+	keys("Up", "Up", "Enter")
+	gs.sceneAge = gs.currentScenePage().revealed()
+	keys("Down", "Enter", "Y", "G", "Escape", "Escape")
 	gs.processTick()
 	if gs.ending != retiredCareer || ViewType != world.ViewTypeCareer || len(gs.history) != 2 || gs.history[1].PortID == "" || gs.clock.CurrentTick() != 0 {
 		t.Fatal("retirement did not close the career once")

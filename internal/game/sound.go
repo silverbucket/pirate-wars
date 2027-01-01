@@ -134,6 +134,8 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 			return onWater("victory", 0.4), true
 		case defeatScene:
 			return onWater("lost-ship", 0.4), true
+		case endingScene:
+			return soundscape{"retirement", "harbour", 0.6, harbourNoise}, true
 		case wreckOpened:
 			return onWater("treasure", 0.3), true
 		}

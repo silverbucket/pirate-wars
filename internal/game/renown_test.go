@@ -28,7 +28,8 @@ func earn(gs *GameState, kind featKind, who string) int {
 	return gs.renown() - before
 }
 
-// The plan's tables give these sums in section 3.4, plus the first aim's 10.
+// The plan's tables give these sums in section 3.4, plus the first aim's 10
+// and the last voyage's 40.
 func TestRenownTablesAddUp(t *testing.T) {
 	for tr := trade; tr <= hunting; tr++ {
 		total := 0
@@ -58,7 +59,7 @@ func TestRenownTablesAddUp(t *testing.T) {
 			}
 		}
 	}
-	if total != 212 {
+	if total != 252 {
 		t.Errorf("people pay %d", total)
 	}
 }

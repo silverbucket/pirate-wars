@@ -56,6 +56,7 @@ const (
 	savedCaptain   featKind = "saved"
 	cameBack       featKind = "comeback"
 	firstAim       featKind = "first aim"
+	lastAim        featKind = "last voyage"
 )
 
 // featRule is one cell of the tables in docs/plan/05-career.md, section 3.4.
@@ -103,6 +104,7 @@ var featRules = map[featKind]featRule{
 	savedCaptain: {base: 10, told: "came to the aid of %s", aim: "Save a captain who is under attack."},
 	cameBack:     {base: 20, once: true, told: "lost a ship and came back to sea"},
 	firstAim:     {base: 10, once: true, told: "%s"},
+	lastAim:      {base: 40, once: true, told: "set out on one last voyage to %s, and did it"},
 }
 
 // repeats is what the first, second, third and fourth deed of a kind are

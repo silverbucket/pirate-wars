@@ -96,6 +96,7 @@ type GameState struct {
 	wreckage       lostCargo
 	sunk           []lostCargo // What ships you sank left behind.
 	loss           lossPlan
+	lastVoyage     lastVoyage
 	order          fleetOrder
 	companyPage    companyPage
 	heroIndex      int
@@ -359,6 +360,7 @@ func (gs *GameState) processTick() {
 		gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: msg})
 	}
 	gs.checkBlockade()
+	gs.checkLastVoyage()
 	gs.askOldShip()
 	gs.hearTitle()
 }

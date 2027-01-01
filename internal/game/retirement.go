@@ -23,6 +23,9 @@ func careerItem() keyItem {
 		if ViewType == world.ViewTypeLoss || gs.scene.Kind == defeatScene {
 			gs.ending = lostCareer
 		}
+		if gs.ending == sailingCareer {
+			gs.checkLastVoyage() // It may have been finished in port.
+		}
 		gs.notice = notice{}
 		ViewType = world.ViewTypeCareer
 	}}
@@ -44,12 +47,13 @@ func (gs *GameState) retirementReason() string {
 }
 
 func (gs *GameState) retire() {
-	if ViewType != world.ViewTypeCareer || gs.ending != sailingCareer || gs.retirementReason() != "" {
+	if gs.scene.Kind != ashoreScene || gs.ending != sailingCareer || gs.retirementReason() != "" {
 		return
 	}
 	gs.ending = retiredCareer
 	port := gs.adjacentDockTown()
 	gs.record(logEntry{Event: "Retired from command", PortID: port.GetID()})
+	gs.startScene(scene{Kind: endingScene})
 }
 
 func (gs *GameState) nextCareer(same bool) {
@@ -67,7 +71,8 @@ func (gs *GameState) nextCareer(same bool) {
 func careerKeyMap() KeyMap {
 	return KeyMap{
 		logItem(), deedsItem(),
-		{key: []string{"Y"}, label: "Retire", exec: (*GameState).retire},
+		{key: []string{"Y"}, label: "Come ashore", exec: (*GameState).considerAshore},
+		{key: []string{"R"}, label: "Read your ending", exec: (*GameState).readEnding},
 		{key: []string{"S"}, label: "Same seed", exec: func(gs *GameState) { gs.nextCareer(true) }},
 		{key: []string{"N"}, label: "New seed", exec: func(gs *GameState) { gs.nextCareer(false) }},
 		{key: []string{"Escape"}, label: "Back", exec: func(gs *GameState) {
@@ -173,17 +178,23 @@ func (gs *GameState) careerScreen() overlayScreen {
 	}
 	actions := []overlayAction{{label: "Log (G)", style: btnInfo, do: func() { logItem().exec(gs) }}, {label: "Deeds (D)", style: btnInfo, do: func() { deedsItem().exec(gs) }}}
 	if gs.ending == sailingCareer {
+		if v := gs.ownLastVoyage(); v.Kind != "" {
+			rows = append(rows, overlayRow{text: gs.lastVoyageStatus(v)})
+		}
 		reason := gs.retirementReason()
 		detail := reason
 		if reason == "" {
-			detail = "Retire at " + gs.adjacentDockTown().GetName() + "? This ends your career and leaves your last save intact."
+			detail = "You could come ashore for good at " + gs.adjacentDockTown().GetName() + ". See how you’d be remembered before you decide."
 		}
 		rows = append(rows, overlayRow{text: detail})
-		actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeVoyage }}, overlayAction{label: "Retire (Y)", style: btnWarn, disabled: reason != "", disabledReason: reason, do: gs.retire})
+		actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = world.ViewTypeVoyage }}, overlayAction{label: "Come ashore (Y)", style: btnInfo, disabled: reason != "", disabledReason: reason, do: gs.considerAshore})
 	} else {
 		rows = append(rows, overlayRow{text: "Create a new captain on this chart or try a new seed. Your last save is untouched."})
 		if gs.ending == lostCareer {
 			actions = append(actions, overlayAction{label: "Back (Esc)", style: btnGhost, do: func() { ViewType = gs.lossView() }})
+		}
+		if gs.ending == retiredCareer {
+			actions = append(actions, overlayAction{label: "Read again (R)", style: btnInfo, do: gs.readEnding})
 		}
 		actions = append(actions, overlayAction{label: "Same seed (S)", style: btnPrimary, do: func() { gs.nextCareer(true) }}, overlayAction{label: "New seed (N)", style: btnInfo, do: func() { gs.nextCareer(false) }})
 	}
