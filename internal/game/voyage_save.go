@@ -558,7 +558,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	}
 	gs.coasting = s.Coasting
 	gs.markedLead = s.Mark
-	if s.HunterMark != nil && !validMark(*s.HunterMark, s.Tick) {
+	if s.HunterMark != nil && !gs.validMark(*s.HunterMark) {
 		return nil, errInvalidVoyage
 	}
 	gs.hunterMark = s.HunterMark

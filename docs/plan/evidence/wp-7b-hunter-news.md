@@ -30,7 +30,7 @@ In the first run I marked the spot and put to sea. Two days later the Resolute c
 ## Rules worth knowing
 
 - Each port uses the newest sighting that ships have brought to it. An older report never replaces a newer mark on your chart.
-- The mark lifts when you learn the hunt is over, or when you clear the chart. Marking also writes the sighting in the captain's log.
+- The mark lifts when you learn the hunt is over, or when you clear the chart. Coming close enough to read her name as she sails home counts as learning it. If she gives up out of sight, the port goes on repeating the old news with its date. Marking also writes the sighting in the captain's log.
 - The mark is one optional field in the save. The format number is unchanged.
 
 The sightings in these runs were staged: a trader was given the sighting and docked with it. WP-7's own test covers traders spotting her and carrying the news.

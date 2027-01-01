@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -40,7 +41,7 @@ func (gs *GameState) hearOfHunter(port *town.Town, days int, off common.Coordina
 		hunterAt(gs, spot, ship.Brig)
 	}
 	carrier := gs.npcs.GetList()[gs.hunt.Seen].GetID()
-	gs.addSighting(sighting{Ship: hunterID, Hunt: 1, Name: gs.hunter.label, Flag: gs.hunter.flag, Hull: gs.hunter.Hull, At: at, Heading: common.FacingN,
+	gs.addSighting(sighting{Ship: hunterID, Hunt: gs.hunt.Sent, Name: gs.hunter.label, Flag: gs.hunter.flag, Hull: gs.hunter.Hull, At: at, Heading: common.FacingN,
 		Tick: max(0, gs.clock.CurrentTick()-days*economy.TicksPerDay), Carriers: map[string]bool{carrier: true}})
 	gs.exchangeSightings([]npc.PortCall{{Ship: carrier, Port: port.GetID()}})
 	w, _ := gs.hunterNewsAt(port.GetID())
@@ -183,11 +184,18 @@ func TestHunterMarkStaysWhereSheWasSeen(t *testing.T) {
 	if old, err := s.restore(gs.logger); err != nil || old.hunterMark != nil {
 		t.Fatal("a save without a mark should load", err)
 	}
-	bad := mark
-	bad.Tick = gs.clock.CurrentTick() + 1
-	s.HunterMark = &bad
-	if _, err := s.restore(gs.logger); err == nil {
-		t.Fatal("accepted a sighting from the future")
+	for what, spoil := range map[string]func(*hunterSighting){
+		"a sighting from the future": func(w *hunterSighting) { w.Tick = gs.clock.CurrentTick() + 1 },
+		"a hunter never sent":        func(w *hunterSighting) { w.Hunt = gs.hunt.Sent + 1 },
+		"no nation":                  func(w *hunterSighting) { w.Flag = "" },
+		"a hull hunters don't use":   func(w *hunterSighting) { w.Hull = ship.Sloop },
+	} {
+		bad := mark
+		spoil(&bad)
+		s.HunterMark = &bad
+		if _, err := s.restore(gs.logger); err == nil {
+			t.Error("accepted", what)
+		}
 	}
 }
 
@@ -212,5 +220,49 @@ func TestHunterMarkLiftsWhenTheHuntEnds(t *testing.T) {
 	gs.recallHunter()
 	if gs.hunterMark != nil || gs.hunterVisit() {
 		t.Fatal("still warning of a hunt that is over", gs.hunterMark)
+	}
+}
+
+// She may give up where nobody can tell. The port goes on warning you until you
+// meet her on the way home, close enough to read her name.
+func TestSeeingTheHunterGoHomeEndsTheWarning(t *testing.T) {
+	for _, d := range []int{flagRange, flagRange + 1} {
+		gs, ports := leagueOffice(t, 60)
+		gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
+		visitLeague(gs, ports[0])
+		touch(t, gs, markSighting)
+		gs.closeDock()
+		gs.standDown("")
+		if gs.hunterMark == nil {
+			t.Fatal("the mark gave away that she has quit")
+		}
+		at := clearOfLand(gs, rand.New(rand.NewPCG(3, 3)), 12)
+		gs.player.SetPos(at)
+		gs.hunter.SetPos(common.Coordinates{X: at.X + d, Y: at.Y})
+		gs.hunterTick(true)
+		_, heard := gs.hunterNewsAt(ports[0].GetID())
+		if seen := d <= flagRange; heard == seen || (gs.hunterMark == nil) != seen {
+			t.Fatalf("%d tiles away: port heard %v, mark %v", d, heard, gs.hunterMark)
+		}
+	}
+}
+
+func TestSecondHunterReplacesTheMark(t *testing.T) {
+	gs, ports := leagueOffice(t, 60)
+	gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
+	visitLeague(gs, ports[0])
+	touch(t, gs, markSighting)
+	spot := gs.hunter.GetPos()
+	gs.hunter = nil // The first went home unseen.
+	hunterAt(gs, spot, ship.Frigate).label = "Constable"
+	gs.hearOfHunter(ports[0], 1, common.Coordinates{X: -9, Y: 12})
+	visitLeague(gs, ports[0])
+	checkAudienceFit(t, gs)
+	if b := gs.buttons[0]; !b.enabled || !strings.Contains(b.hint, "replaces your mark for Resolute") {
+		t.Fatal(b)
+	}
+	touch(t, gs, markSighting)
+	if m := gs.hunterMark; m.Name != "Constable" || m.Hunt != 2 {
+		t.Fatal(m)
 	}
 }

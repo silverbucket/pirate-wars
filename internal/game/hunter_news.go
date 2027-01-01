@@ -9,10 +9,11 @@ import (
 	"pirate-wars/internal/ship"
 )
 
-// validMark checks the sighting on the captain's chart. It is a copy, so it
-// stays where she was seen.
-func validMark(w hunterSighting, tick int) bool {
-	return w.Hunt != 0 && w.Name != "" && w.Hull <= ship.Frigate && common.Inbounds(w.At) && w.Heading >= common.FacingN && w.Heading <= common.FacingNW && w.Tick >= 0 && w.Tick <= tick
+// validMark checks the sighting on the captain's chart, as strictly as the
+// record it was copied from.
+func (gs *GameState) validMark(w hunterSighting) bool {
+	return w.Hunt >= 1 && w.Hunt <= gs.hunt.Sent && w.Name != "" && rivalFlag(w.Flag) != "" && (w.Hull == ship.Brig || w.Hull == ship.Frigate) &&
+		common.Inbounds(w.At) && w.Heading >= common.FacingN && w.Heading <= common.FacingNW && w.Tick >= 0 && w.Tick <= gs.clock.CurrentTick()
 }
 
 // leagueAlly says whether the league trusts you enough to warn you here.

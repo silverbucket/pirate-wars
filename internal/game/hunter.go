@@ -318,6 +318,9 @@ func (gs *GameState) hunterSailsHome(atSea bool) {
 	if h.foe != "" {
 		return // You lost to her. She stays until the court has you.
 	}
+	if atSea && gs.hunterRange() <= flagRange {
+		gs.dropHunterNews() // You can read her name and see her going home.
+	}
 	if h.tell && time.Since(gs.notice.shownAt) > noticeDuration {
 		h.tell = false
 		gs.setNotice(h.calledOff())
