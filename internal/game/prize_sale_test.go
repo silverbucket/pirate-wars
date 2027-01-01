@@ -440,3 +440,44 @@ func TestPrizeSaleFillWatchForLetter(t *testing.T) {
 		t.Fatal("signed for a different fee", gs.job)
 	}
 }
+
+// Carrying only the mail or sending Tern off first must not hide the
+// missing watch. She hasn't cast off yet, so she can still lend hands.
+func TestPrizeSaleFillWatchWithoutCargo(t *testing.T) {
+	for name, orders := range map[string][]string{"mail only": nil, "Tern waits": {"J", "J"}, "Tern returns": {"J", "Q"}} {
+		t.Run(name, func(t *testing.T) {
+			keepView(t)
+			gs := atTitle(t, t.TempDir(), 42)
+			if err := gs.openTrial("../../docs/plan/evidence/tern-trade.sav"); err != nil {
+				t.Fatal(err)
+			}
+			press(gs, append([]string{"Enter", "Y", "B", "Enter"}, orders...)...)
+			tern := gs.shownShip()
+			sale, order, all := tern.Sale, tern.Order, gs.company.Hands
+			said := gs.ships.departure + gs.ships.hungry
+			if !strings.Contains(said, "Good Intent needs 3 more hands and Constant Anne needs 2") || !strings.Contains(said, "pays 14g instead of 2g") {
+				t.Fatal("expected the short ships and both fees", said)
+			}
+			if strings.Contains(said, "Tern’s passage would take") != (orders != nil) {
+				t.Fatal("only a departing ship loses time by lending hands", said)
+			}
+			sail, ok := buttonRect(gs, "Sail with the 2g letter to Cape Finch (E)")
+			r, can := buttonRect(gs, "Fill both watches for 14g (3)")
+			if !ok || !can {
+				t.Fatal("expected to fill the watches or sail short")
+			}
+			clickOn(gs, r)
+			clickOn(gs, r)
+			if gs.mailGuard() != 2 || tern.Hands != 1 || gs.company.Hands != all || tern.Sale != sale || tern.Order != order || gs.job.accepted || gs.course.Active {
+				t.Fatal("expected only the hands to move", tern, gs.job)
+			}
+			if again, _ := buttonRect(gs, "Sail with the 14g letter to Cape Finch (E)"); again != sail {
+				t.Fatal("the order to sail moved", sail, again)
+			}
+			clickOn(gs, sail)
+			if !gs.course.Active || gs.letterPayout(gs.job) != 14 || gs.job.guard != 2 {
+				t.Fatal("signed for a different fee", gs.job)
+			}
+		})
+	}
+}

@@ -20,12 +20,15 @@ type watchPlan struct {
 	moved  int
 	fee    int
 	days   int
+	delay  string // What a departing ship gives up by lending her hands.
 }
 
 // Fill the flagship first because her watch earns the first fee, then the
 // escort who needs the fewest hands. Ships staying at the quay lend hands
-// before anyone who sails. Price the result with the usual letter
-// rules on a copy, so the offer and the signature always agree.
+// before anyone who sails. The ship on screen can strip her own watch before
+// she casts off for a buyer, but only as a last resort since it slows her.
+// Price the result with the usual letter rules on a copy, so the offer and
+// the signature always agree.
 func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan) {
 	if m.letter.legacy || !guardShip(gs.flagship) {
 		return
@@ -67,14 +70,17 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 	}
 
 	// Ships at the quay can lend everyone. The one on screen goes first.
+	const sailing = 2 // Keeps her own full watch.
 	lends := func(h *fleetHold) int {
 		switch {
-		case h.prize == p:
+		case h.prize == p && p.Order == berthed:
 			return 0
 		case h.prize != nil && h.prize.Order == berthed:
 			return 1
+		case h.prize == p && p.Order == toPort:
+			return 3
 		}
-		return 2
+		return sailing
 	}
 	donors := slices.Clone(f)
 	slices.SortStableFunc(donors, func(a, b *fleetHold) int { return lends(a) - lends(b) })
@@ -84,7 +90,7 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 		for i, h := range donors {
 			start[i] = h.fit
 			spare := h.spare()
-			if lends(h) < 2 {
+			if lends(h) != sailing {
 				spare = h.fit - h.keep
 			}
 			n := min(need, spare)
@@ -127,8 +133,12 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 		after.prizes[i] = &c
 	}
 	after.crewShips(crew)
-	if next, ok := after.quayLetter(after.prizeByID(p.ID)); ok && next.fee > m.fee {
+	q := after.prizeByID(p.ID)
+	if next, ok := after.letterTo(q, m.letter.destination); ok && next.fee > m.fee {
 		plan.crew, plan.fee, plan.days = crew, next.fee, next.passage.Days
+		if was, now := gs.passageDays(p), after.passageDays(q); p.Order == toPort && was > 0 && now > was {
+			plan.delay = fmt.Sprintf(" %s’s passage would take %d days, not %d.", p.Name, now, was)
+		}
 	}
 	return
 }
@@ -143,8 +153,9 @@ func (gs *GameState) crewShips(crew map[string]int) {
 }
 
 // Name the short ships, then say what the move is worth. Long ship names
-// give up the arrival first so the order below never covers the words.
-func (w watchPlan) advice(fee, days int, dest string) string {
+// give up the arrival first so the order below never covers the words. A
+// departing ship's delay is never dropped. It moves below the ships instead.
+func (w watchPlan) advice(fee, days int, dest string) (words, below string) {
 	say := func(arrival string) string {
 		words := "“" + strings.Join(w.short, " and ") + " to keep watch"
 		if w.crew == nil {
@@ -163,11 +174,12 @@ func (w watchPlan) advice(fee, days int, dest string) string {
 	if w.crew != nil && w.days < days {
 		arrival = fmt.Sprintf(" We’d reach %s in %d days, not %d.", dest, w.days, days)
 	}
-	words := say(arrival)
-	if len(wrapTextPixels(words, fleetOfferWidth, gfx.FaceBody())) > 4 {
-		words = say("")
+	for _, more := range []string{w.delay + arrival, w.delay} {
+		if words = say(more); len(wrapTextPixels(words, fleetOfferWidth, gfx.FaceBody())) <= 4 {
+			return words, ""
+		}
 	}
-	return words
+	return say(""), strings.TrimSpace(w.delay)
 }
 
 func (w watchPlan) order() string {
