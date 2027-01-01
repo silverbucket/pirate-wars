@@ -332,13 +332,13 @@ func (gs *GameState) drawCutterSight(dst *ebiten.Image) {
 	}
 	at, player := gs.world.LastShipCenter(c), gs.world.LastShipCenter(gs.player)
 	area := overlayRegion().Inset(12)
-	if !at.In(area.Inset(24)) {
+	aboard := at.In(area.Inset(24))
+	if !aboard {
 		at, _ = gs.edgePoint(c.GetPos(), image.Pt(118, 84))
-		drawChase(dst, at, player, false)
-		return
 	}
-	drawChase(dst, at, player, true)
-	if !gs.canExamine(c.GetPos()) {
+	drawChase(dst, at, player, aboard)
+	// A ship farther off has a lookout's board.
+	if !gs.canExamine(c.GetPos()) || slices.ContainsFunc(gs.sighted.sails, func(s sail) bool { return s.id == c.GetID() }) {
 		return
 	}
 	f := gfx.FaceMedium()
@@ -346,7 +346,7 @@ func (gs *GameState) drawCutterSight(dst *ebiten.Image) {
 	width := gfx.TextWidthFace(title, f) + 24
 	left := max(area.Min.X, min(at.X-width/2, area.Max.X-width))
 	top := at.Y - 68
-	if top < area.Min.Y || at.Y > player.Y && at.Y+68 <= area.Max.Y {
+	if top < area.Min.Y || aboard && at.Y > player.Y && at.Y+68 <= area.Max.Y {
 		top = at.Y + 38
 	}
 	r := clearOf(image.Rect(left, top, left+width, top+30), gs.sailBoards())

@@ -49,16 +49,31 @@ func (gs *GameState) hunterView(d int) entities.AvatarReadOnly {
 	return gs.hunter
 }
 
-func (gs *GameState) hunterAdvice(a, b string) string {
+// lossCourse is how far off the wind to sail to lose her, in compass points
+// from downwind. She's slower than you close to the wind, but while she's
+// upwind that takes you to her, so reach past her first.
+func (gs *GameState) lossCourse() int {
+	d, you, her := common.FacingToDelta(gs.wind.Facing), gs.player.GetPos(), gs.hunter.GetPos()
+	if d.X*(her.X-you.X)+d.Y*(her.Y-you.Y) < 0 {
+		return 2
+	}
+	return 3
+}
+
+func (gs *GameState) hunterAdvice() string {
 	h := gs.hunter
 	if h.Blind > 0 {
-		return "She can’t see you. Stay out of sight for another " + economy.CountDays(economy.Days(hunterBlind-h.Blind)) + "."
+		return "She can’t see you. Stay hidden for " + economy.CountDays(economy.Days(hunterBlind-h.Blind)) + " more."
 	}
-	note := fmt.Sprintf("Steer %s or %s. She can’t sail as close to the wind. She gives up in %s.", a, b, economy.CountDays(economy.Days(hunterPatience-h.Chased)))
+	off := gs.lossCourse()
+	why := "where you’re faster"
 	if h.Hull == ship.Frigate {
-		note = fmt.Sprintf("Steer %s or %s, or cross shoals. She needs deep water. She gives up in %s.", a, b, economy.CountDays(economy.Days(hunterPatience-h.Chased)))
+		why = "or over shoals"
+	} else if off == 2 {
+		why = "to get past her"
 	}
-	return note
+	side := func(n int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, n)) }
+	return fmt.Sprintf("Steer %s or %s, %s. She gives up in %s.", side(off), side(-off), why, economy.CountDays(economy.Days(hunterPatience-h.Chased)))
 }
 
 // drawHunterSight names a hunter in sight who isn't after you at the moment.
@@ -220,8 +235,9 @@ func (gs *GameState) leaveHunter() {
 	}
 }
 
-// wantedRow warns a captain ashore before any hunter is in sight.
-func (gs *GameState) wantedRow() (overlayRow, bool) {
+// wantedBill warns a captain ashore before any hunter is in sight. It says who
+// wants you and what they send.
+func (gs *GameState) wantedBill() (who, sends string) {
 	var flags []string
 	worst := 0
 	for i, f := range common.Flags {
@@ -231,15 +247,16 @@ func (gs *GameState) wantedRow() (overlayRow, bool) {
 		}
 	}
 	if len(flags) == 0 {
-		return overlayRow{}, false
+		return "", ""
 	}
 	hull := "a brig"
 	if worst >= frigateCharges {
 		hull = "a brig or a frigate"
 	}
-	return overlayRow{kind: rowCallout, icon: flagIcon,
-		text:    "Wanted by the " + strings.Join(flags, " and ") + " navy",
-		subtext: "Once their ports hear where you are, they’ll send " + hull + " to arrest you. Harbours also note the course you set as you leave.",
-		detail:  "Make peace at the buoy of a port that has shut you out. A year without a new crime takes 10 off your infamy.",
-	}, true
+	last := len(flags) - 1
+	who = flags[last] + " navy"
+	if last > 0 {
+		who = strings.Join(flags[:last], ", ") + " and " + flags[last] + " navies"
+	}
+	return "Wanted by the " + who, "Once their ports hear where you are, they’ll send " + hull + " to arrest you."
 }

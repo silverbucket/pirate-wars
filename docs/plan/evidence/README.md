@@ -15,6 +15,7 @@ Kept so later work doesn't have to rediscover it. Everything here was made on 25
 | [os-5-pirates.md](os-5-pirates.md) | OS-5 three pirates, how often you meet one and freight income | 40 matched starts, 20 charts of voyages and 12 simulated years |
 | [os-6-specialities.md](os-6-specialities.md) | OS-6 what each far port is known for and what the fittings are worth | 100 charts, 20 charts of voyages and 400 fights |
 | [tp-10-people.md](tp-10-people.md) | TP-10 one regard for officers and captains, and how old trust converts | 164 careers from the build before |
+| [wp-7-hunters.md](wp-7-hunters.md) | WP-7 navy hunters, escape odds and how often they find you | Playable save and screenshots |
 | [wp-6-escort.md](wp-6-escort.md) | WP-6 naval protection | Crane breaks off as England changes partners |
 | [wp-5-letters.md](wp-5-letters.md) | WP-5 rival fronts and proof | Take a bounty with or without a letter |
 | [wp-4-friends.md](wp-4-friends.md) | WP-4 personal regard and national standing | A French friend and a closed Spanish harbour |

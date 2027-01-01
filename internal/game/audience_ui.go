@@ -157,7 +157,7 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 	} else {
 		// Once the bargain is settled, show its practical effect at this quay.
 		ornament(dst, x+354, y+352, 324)
-		drawTextCentered(dst, "On these waters", x+354, y+386, menuHeadingSmall, menuGold)
+		heading := "On these waters"
 		flag := gs.dockTown.GetFlag()
 		status := "No navy guards this harbour. Sail under your own protection."
 		if state := gs.WarState(flag); state.Partner != "" {
@@ -168,6 +168,10 @@ func (gs *GameState) drawAudienceSpeech(dst *ebiten.Image) {
 				status += " If pirates chase you here, the watch won’t send help."
 			}
 		}
+		if who, sends := gs.wantedBill(); who != "" {
+			heading, status = who, sends+" Harbours note the course you set as you leave. If you change it at sea, she’ll look in the wrong place."
+		}
+		drawTextCentered(dst, heading, x+354, y+386, menuHeadingSmall, menuGold)
 		for i, line := range wrapTextPixels(status, 580, gfx.FaceStory()) {
 			drawTextCentered(dst, line, x+354, y+442+27*i, gfx.FaceStory(), colorText)
 		}

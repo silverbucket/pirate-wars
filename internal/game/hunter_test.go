@@ -112,26 +112,14 @@ func TestSloopCanLoseTheBrig(t *testing.T) {
 	run := func(gs *GameState) common.Facing {
 		return bestHeading(gs, func(f common.Facing) float64 { return awayFrom(gs, f) })
 	}
-	// With her to windward, a captain reaches across her bow before beating up.
-	judge := func(gs *GameState) common.Facing {
+	// What the helm card says, on whichever side leads away from her.
+	advised := func(gs *GameState) common.Facing {
+		off := gs.lossCourse()
 		return bestHeading(gs, func(f common.Facing) float64 {
-			you, her := gs.player.GetPos(), gs.hunter.GetPos()
-			yx, yy, hx, hy := float64(you.X), float64(you.Y), float64(her.X), float64(her.Y)
-			d, v := common.FacingToDelta(f), gs.sailingCfg.EffectiveSpeed(f, sailing.SailFull, gs.wind)
-			cfg := gs.hunterSailing()
-			near := math.Inf(1)
-			for range 50 {
-				yx, yy = yx+float64(d.X)*v, yy+float64(d.Y)*v
-				best, bx, by := math.Inf(1), hx, hy
-				for g := common.FacingN; g <= common.FacingNW; g++ {
-					e, w := common.FacingToDelta(g), cfg.EffectiveSpeed(g, sailing.SailFull, gs.wind)
-					if r := math.Hypot(hx+float64(e.X)*w-yx, hy+float64(e.Y)*w-yy); r < best {
-						best, bx, by = r, hx+float64(e.X)*w, hy+float64(e.Y)*w
-					}
-				}
-				hx, hy, near = bx, by, min(near, best)
+			if common.FacingSeparation(f, gs.wind.Facing) != off {
+				return awayFrom(gs, f) - 10
 			}
-			return 10*near + math.Hypot(hx-yx, hy-yy)
+			return awayFrom(gs, f)
 		})
 	}
 	const n = 60
@@ -140,7 +128,7 @@ func TestSloopCanLoseTheBrig(t *testing.T) {
 	start.setPirates()
 	start.pirates, start.pirate = nil, nil
 	saved := start.snapshot()
-	for name, helm := range map[string]func(*GameState) common.Facing{"hold": hold, "run": run, "judge": judge} {
+	for name, helm := range map[string]func(*GameState) common.Facing{"hold": hold, "run": run, "advised": advised} {
 		rng := rand.New(rand.NewPCG(7, 7))
 		for range n {
 			ViewType = world.ViewTypeMainMap
@@ -178,7 +166,7 @@ func TestSloopCanLoseTheBrig(t *testing.T) {
 		}
 	}
 	t.Logf("of %d, escaped: %v", n, escaped)
-	if escaped["judge"] < n*13/20 || max(escaped["run"], escaped["hold"]) > n/2 {
+	if escaped["advised"] < n*13/20 || max(escaped["run"], escaped["hold"]) > n/2 {
 		t.Errorf("sailing well should decide it, got %v", escaped)
 	}
 }
@@ -670,9 +658,28 @@ func TestWarrantsFitThePage(t *testing.T) {
 			fitsSpeaker(t, gs)
 		}
 	}
-	for _, msg := range []string{"The Belle Justice, a French navy frigate, is hunting you · Sail close to the wind to lose her · Space to resume", "The Perseverancia has lost sight of you · She’ll search along your last heading, so change course"} {
+	for _, msg := range []string{"The Belle Justice, a French navy frigate, is hunting you · Sail across the wind or closer to lose her · Space to resume", "The Perseverancia has lost sight of you · She’ll search along your last heading, so change course"} {
 		if w := gfx.TextWidthFace(msg, gfx.FaceHeading()); w > overlayRegion().Dx() {
 			t.Errorf("%d wide: %s", w, msg)
+		}
+	}
+	for _, f := range common.Flags[1:] {
+		outlaw(gs, f.Name, 75)
+	}
+	gs.dockTown = portOf(gs, "Pirate")
+	for _, r := range gs.standingRows() {
+		if w := gfx.TextWidthFace(r.text, gfx.FaceStory()); w > 975 {
+			t.Errorf("%d wide in the ledger: %s", w, r.text)
+		}
+	}
+	gs.dockTown = nil
+	// The helm card shows two lines of this width.
+	for f := range common.FacingNW + 1 {
+		for i := range 4 {
+			gs.wind.Facing, gs.hunter.Hull, gs.hunter.Blind, gs.hunter.Chased = f, []ship.HullID{ship.Brig, ship.Frigate}[i/2], i%2, 0
+			if note := gs.hunterAdvice(); len(wrapTextPixels(note, 180, gfx.FaceSmall())) > 2 {
+				t.Errorf("too long for the helm card: %s", note)
+			}
 		}
 	}
 }

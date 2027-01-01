@@ -380,7 +380,7 @@ func (gs *GameState) drawLookout(dst *ebiten.Image, focus entities.ViewableEntit
 		if c := gs.chaser(); c == gs.cutter {
 			note = fmt.Sprintf("Beam reach %s / %s · Escape at %d tiles or in %s", beam(2), beam(-2), escapeRange, economy.CountDays(economy.Days(chaseLimit-c.ticks)))
 		} else {
-			note = gs.hunterAdvice(beam(3), beam(-3))
+			note = gs.hunterAdvice()
 		}
 	} else if gs.pursuit.Waiting > 0 {
 		title, detail, icon = "Colours struck", "Waiting "+economy.CountDays(economy.Days(gs.pursuit.Waiting)), flagIcon

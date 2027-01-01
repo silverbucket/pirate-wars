@@ -117,9 +117,6 @@ func (gs *GameState) standingRows() []overlayRow {
 		here.text += " · " + title
 	}
 	rows = append(rows, here)
-	if row, ok := gs.wantedRow(); ok {
-		rows = append(rows, row)
-	}
 	var pair []tableCol
 	for _, f := range common.Flags {
 		if f.Name == local {
@@ -145,5 +142,11 @@ func (gs *GameState) standingRows() []overlayRow {
 			pair = nil
 		}
 	}
-	return append(rows, overlayRow{text: "At −50 a port turns you away. At +60 with a navy or its ally, its patrols can protect you."})
+	rows = append(rows, overlayRow{text: "At −50 a port turns you away. At +60 with a navy or its ally, its patrols can protect you."})
+	if who, sends := gs.wantedBill(); who != "" {
+		rows = append(rows, overlayRow{kind: rowSection, text: who},
+			overlayRow{text: sends},
+			overlayRow{text: "Make peace at the buoy of one of their ports to end it. A year without crime also takes 10 off your infamy."})
+	}
+	return rows
 }
