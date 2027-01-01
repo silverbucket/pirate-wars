@@ -2,11 +2,16 @@ package game
 
 import (
 	"fmt"
+	"image"
+	"math"
 	"slices"
 	"strings"
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/gfx"
+	"pirate-wars/internal/world"
+
+	"github.com/hajimehoshi/ebiten/v2"
 )
 
 // The navigator's plan for a letter that pays less while we sail short.
@@ -18,8 +23,15 @@ type watchPlan struct {
 	filled []string       // In the same order as short.
 	from   string         // The only ship lending hands, if there's just one.
 	moved  int
+	trips  []watchTrip // Who rows where.
 	fee    int
 	days   int
+}
+
+// A flagship has no ID.
+type watchTrip struct {
+	from, to, lender string
+	hands            int
 }
 
 // Fill the flagship first because her watch earns the first fee, then the
@@ -103,6 +115,7 @@ func (gs *GameState) planMailWatch(p *prizeShip, m fleetMeeting) (plan watchPlan
 			if n := start[i] - h.fit; n > 0 {
 				lent[name(h)] += n
 				plan.moved += n
+				plan.trips = append(plan.trips, watchTrip{h.id, to.id, name(h), n})
 			}
 		}
 		to.fit = to.watch
@@ -195,7 +208,9 @@ func (gs *GameState) fillMailWatch() {
 	leaving := p.Hands - w.crew[p.ID]
 	gs.crewShips(w.crew)
 	v := &gs.ships
-	v.said, v.boats = "", nil
+	v.said = ""
+	v.clearMoved()
+	v.boats = nil
 	watch := "has a full watch"
 	if len(w.filled) > 1 {
 		watch = "have full watches"
@@ -206,10 +221,74 @@ func (gs *GameState) fillMailWatch() {
 	} else if leaving > 0 {
 		v.moved += fmt.Sprintf(" %s has %s left.", p.Name, countHands(p.Hands))
 	}
+	// The ship on screen says what she has left. Name anyone else who lent.
+	var others []string
+	hands := 0
+	for _, t := range w.trips {
+		if t.to != "" && t.to != p.ID {
+			v.escort, v.joined = t.to, v.joined+t.hands
+		}
+		if t.from != p.ID {
+			hands += t.hands
+			if !slices.Contains(others, t.lender) {
+				others = append(others, t.lender)
+			}
+		}
+	}
+	if hands > 0 {
+		v.moved += " " + countHands(hands) + " came from " + strings.Join(others, " and ") + "."
+	}
 	if gs.settings.ReducedMotion {
 		return
 	}
-	for i := range leaving {
-		v.boats = append(v.boats, longboat{at: -boatGap * float64(i)})
+	for _, t := range w.trips {
+		from, to := boatSide(t.from, t.to, p.ID), boatSide(t.to, t.from, p.ID)
+		if t.from != "" && t.from != p.ID {
+			// A lender out of view sends her boats in from the right. Don't
+			// row them past the escort, as if she were the one lending.
+			if from = beyondMoor; t.to == "" && v.escort != "" {
+				continue
+			}
+		}
+		for range t.hands {
+			v.launch(from, to)
+		}
 	}
+}
+
+// Boats between the two big hulls cross amidships. Every other boat rows
+// astern of them, where the escort waits.
+func boatSide(ship, other, shown string) image.Point {
+	between := (ship == "" || ship == shown) && (other == "" || other == shown)
+	switch {
+	case ship == "" && between:
+		return yourSide
+	case ship == shown && between:
+		return herSide
+	case ship == "":
+		return yourStern
+	case ship == shown:
+		return herStern
+	case other != "" && other != shown:
+		return escortMoor.Add(image.Pt(44, 0))
+	}
+	return escortMoor.Sub(image.Pt(44, 0))
+}
+
+// The escort waits beside the ship on screen until the next order, so the
+// captain can see who took the hands even with the boats turned off.
+func (gs *GameState) watchedEscort() *prizeShip {
+	if gs.ships.moved == "" || gs.ships.escort == "" {
+		return nil
+	}
+	return gs.prizeByID(gs.ships.escort)
+}
+
+func (gs *GameState) drawWatchedEscort(dst *ebiten.Image, p *prizeShip, look world.DuelLook) {
+	gs.ships.scene.Hull(dst, world.DuelHull{Class: strings.ToLower(p.Vessel.Specs().Name), Flag: 0x13798b,
+		X: float64(escortMoor.X), Y: float64(escortMoor.Y), Heading: math.Pi / 2, Scale: 1.35}, look)
+	const x, w = 1000, 244
+	drawCard(dst, image.Rect(x-12, 241, 1256, 283), 8, nrgba(5, 23, 30, 230), colorBrassDim)
+	drawTextFace(dst, truncateText("Escort · "+p.Name, w, gfx.FaceHeading()), x, 244, gfx.FaceHeading(), menuGold)
+	drawTextFace(dst, countHands(gs.ships.joined)+" came aboard. Her watch is full.", x, 263, gfx.FaceMedium(), colorGood)
 }

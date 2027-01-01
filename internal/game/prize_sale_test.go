@@ -1,6 +1,8 @@
 package game
 
 import (
+	"image"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -438,5 +440,63 @@ func TestPrizeSaleFillWatchForLetter(t *testing.T) {
 	clickWatch(t, gs, "Sail with the 13g letter")
 	if !gs.course.Active || gs.letterPayout(gs.job) != 13 || gs.job.guard != 2 {
 		t.Fatal("signed for a different fee", gs.job)
+	}
+}
+
+// Boats row from the ships that lent hands to the ships that took them, and
+// the escort stays in view until the next order. The hands move at once,
+// whether or not we watch.
+func TestPrizeSaleFilledWatchShowsWhoLent(t *testing.T) {
+	keepView(t)
+	type crossing struct{ from, to image.Point }
+	escortNear, escortFar := image.Pt(1146, 303), image.Pt(1234, 303)
+	for _, c := range []struct {
+		name                            string
+		flagship, escort, shown, beyond int
+		joined                          int
+		boats                           map[crossing]int
+	}{
+		{"flagship only", 13, 8, 4, 0, 0, map[crossing]int{{herSide, yourSide}: 3}},
+		{"escort only", 16, 6, 3, 0, 2, map[crossing]int{{herStern, escortNear}: 2}},
+		{"both", 13, 6, 6, 0, 2, map[crossing]int{{herSide, yourSide}: 3, {herStern, escortNear}: 2}},
+		{"flagship lends", 19, 6, 0, 0, 2, map[crossing]int{{yourStern, escortNear}: 2}},
+		{"another ship fills the flagship", 13, 8, 0, 9, 0, map[crossing]int{{beyondMoor, yourStern}: 3}},
+		{"another ship fills both", 13, 6, 0, 9, 2, map[crossing]int{{beyondMoor, escortFar}: 2}},
+	} {
+		for _, still := range []bool{false, true} {
+			gs := atTitle(t, t.TempDir(), 42)
+			if err := gs.openTrial("../../docs/plan/evidence/tern-trade.sav"); err != nil {
+				t.Fatal(err)
+			}
+			press(gs, "Enter", "Y", "J", "I")
+			gs.settings.ReducedMotion = still
+			tern := gs.shownShip()
+			escort := gs.prizes[slices.IndexFunc(gs.prizes, func(p *prizeShip) bool { return p.Order == withYou })]
+			unicorn := *tern
+			unicorn.ID, unicorn.Name, unicorn.Hands = "ship-unicorn", "Unicorn", c.beyond
+			gs.prizes = append(gs.prizes, &unicorn)
+			escort.Hands, tern.Hands = c.escort, c.shown
+			gs.company.Hands = c.flagship + c.escort + c.shown + c.beyond
+			gs.countPrizeHands()
+			press(gs, "3")
+
+			boats := map[crossing]int{}
+			for _, b := range gs.ships.boats {
+				boats[crossing{b.from, b.to}]++
+			}
+			if still {
+				c.boats = map[crossing]int{}
+			}
+			if !maps.Equal(boats, c.boats) || gs.ships.joined != c.joined || (gs.watchedEscort() == escort) != (c.joined > 0) {
+				t.Error(c.name, still, "wrong boats or escort", boats, gs.ships.joined, gs.ships.moved)
+			}
+			if named := strings.Contains(gs.ships.moved, "came from Unicorn"); named != (c.beyond > 0) {
+				t.Error(c.name, "expected the lender out of view by name", gs.ships.moved)
+			}
+			press(gs, "Right")
+			if gs.watchedEscort() != nil {
+				t.Error(c.name, "the next order must clear the escort")
+			}
+		}
 	}
 }

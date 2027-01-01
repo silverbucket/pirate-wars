@@ -1,18 +1,18 @@
 # Which ship is short of hands?
 
-**1 January 2027 · Opus approved [round 2](#round-2).** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. Press **B**, **Enter** to spread the crew across three ships. The letter to Cape Finch drops from 13g to 1g. Your navigator now names the ships that need hands and offers to fill their watches. Press **3** to agree, then **E** to sail.
+**1 January 2027 · Opus approved [round 2](#round-2).** Run `make play-tern-trade`. Press **Enter**, **Y**, **J**, **I** to dock at Tern Haven and buy 15 barrels of rum on Good Intent. Press **B**, **Enter** to spread the crew across three ships. The letter to Cape Finch drops from 13g to 1g. Your navigator now names the ships that need hands and offers to fill their watches. Press **3** to agree and [see who takes the hands](#round-3--see-who-takes-the-hands), then **E** to sail.
 
 Falk Johnson is the navigator in this save. Whoever holds the post in your career says the same words.
 
 ## Council review
 
-Opus is the only reviewer for this feature, at the owner’s request.
+Opus reviewed rounds 1 and 2. Grok 4.7 reviewed round 3, at the owner’s request.
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
 | Opus | 8/10 | 9/10 |
 
-In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2), which Opus approved at `0ebf4fd9`. Its one remaining note is that Constant Anne is out of view when two of the hands go to her, so only the words say where they went.
+In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2), which Opus approved at `0ebf4fd9`. Its one remaining note is that Constant Anne is out of view when two of the hands go to her, so only the words say where they went. [Round 3](#round-3--see-who-takes-the-hands) brings her into view. Grok reviewed round 3 at `3c7f97ea` and found nothing that must be fixed. It noted that the new test checked where boats left from but not where they went, so the test now checks both.
 
 ## Before · a580b995
 
@@ -63,6 +63,30 @@ After pressing **3**, press **K**, **H** to promote a sailor, then **Escape** tw
 ![The message about full watches is gone. Falk offers one hand from Tern for the 13g letter.](fleet-readiness/r2-promoted.webp)
 
 A second ship tied up at the quay now lends all her hands too. In a probe with four hands on her and none on Tern, the order filled Good Intent’s watch and quoted 13g.
+
+## Round 3 · See who takes the hands
+
+Constant Anne used to be out of view when two hands went to her. Now she lies astern of Tern, the boats row to her and her card says what happened. She stays there until your next order. If you own a trading sloop, this covers her card until then.
+
+![Three boats row to Good Intent and two to Constant Anne. Her card says her watch is full.](fleet-readiness/r3-both.webp)
+
+After pressing **3** you can still press **E** straight away. The boats don’t hold you up.
+
+If only Good Intent is short, every boat goes to her and Constant Anne stays out of view. If only Constant Anne is short, no boats go to Good Intent.
+
+![Three boats row to Good Intent. No escort is shown.](fleet-readiness/r3-flagship.webp)
+
+![Two boats row from Tern to Constant Anne.](fleet-readiness/r3-escort.webp)
+
+If a ship out of view lends the hands, her boats come in from the right and the words name her. No boats leave Tern. When she fills both watches, only the boats for Constant Anne are drawn. The others would have to row past Constant Anne and look like hers.
+
+![Unicorn’s boats reach Constant Anne from the right. The words say 5 hands came from Unicorn.](fleet-readiness/r3-beyond.webp)
+
+With reduced motion there are no boats. Constant Anne and her card appear at once.
+
+![Constant Anne has a full watch with reduced motion on.](fleet-readiness/r3-still.webp)
+
+I played these in the game window with the test voyage. For the flagship-only and Unicorn pictures I set the crew numbers directly, and added Unicorn. I also played hands lent by Good Intent, a brig as escort, ship names of up to 26 letters, the timber offer with boats still crossing, and both orders by mouse. Nothing overlapped. The offer’s words now stay above the boats.
 
 ## How the order works
 

@@ -1196,7 +1196,7 @@ func shipShots() []shotSpec {
 		}},
 		{name: "ships-crossing", setup: func(gs *GameState) {
 			take(gs, ship.Brig)
-			gs.ships.boats = []longboat{{true, .2}, {true, .55}, {false, .4}}
+			gs.ships.boats = []longboat{{yourSide, herSide, 87}, {yourSide, herSide, 240}, {herSide, yourSide, 174}}
 		}},
 		{name: "ships-company", setup: func(gs *GameState) { gs.keepCompany(take(gs, ship.Merchantman)) }},
 		{name: "ships-muster", setup: func(gs *GameState) {

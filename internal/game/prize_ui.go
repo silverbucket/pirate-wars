@@ -31,6 +31,8 @@ type shipsView struct {
 	loaded    coastalLot // Last flagship purchase, including while considering another.
 	departure string     // Navigator's offer for that load.
 	moved     string     // Which watches the captain just filled.
+	escort    string     // The ship out of view who took some of those hands.
+	joined    int        // How many she took.
 	hungry    string     // When we run short on that crossing.
 	boarding  string     // Taken in the fight on screen, to show once it closes.
 	back      int
@@ -47,13 +49,14 @@ type shipsView struct {
 
 // longboat carries one hand across. The hand already counts where they're going.
 type longboat struct {
-	toHer bool
-	at    float64 // From -1 for a boat still waiting its turn to 1 landed.
+	from, to image.Point
+	gone     float64 // Pixels rowed. Less than 0 while it waits its turn.
 }
 
 const (
-	rowTime    = 70. // Updates a crossing takes.
-	boatGap    = .22 // Between two boats, as a share of the crossing.
+	rowTime    = 70. // Updates a crossing takes between two big hulls.
+	rowWidth   = 436.
+	boatGap    = 96. // Pixels between two boats.
 	shipsWater = 470
 	handsInRow = 25
 )
@@ -64,6 +67,13 @@ var (
 	herCard       = image.Rect(652, 480, 1256, 664)
 	yourMoor      = image.Pt(360, 202)
 	herMoor       = image.Pt(920, 202)
+	// Boats leave from a ship's side, not her deck.
+	yourSide   = image.Pt(422, 228)
+	herSide    = image.Pt(858, 228)
+	yourStern  = image.Pt(400, 303)
+	herStern   = image.Pt(945, 303)
+	escortMoor = image.Pt(1190, 303)
+	beyondMoor = image.Pt(1300, 303)
 )
 
 func (gs *GameState) openFirstShip() {
@@ -81,7 +91,26 @@ func (gs *GameState) openFirstShip() {
 }
 
 func (v *shipsView) clearReceipt() {
-	v.receipt, v.loaded, v.departure, v.moved = "", coastalLot{}, "", ""
+	v.receipt, v.loaded, v.departure = "", coastalLot{}, ""
+	v.clearMoved()
+}
+
+// The next order clears the last one's boats and the escort they rowed to.
+func (v *shipsView) clearMoved() {
+	if v.moved != "" {
+		v.moved, v.escort, v.joined, v.boats = "", "", 0, nil
+	}
+}
+
+// launch queues a boat behind any others leaving the same place.
+func (v *shipsView) launch(from, to image.Point) {
+	gone := 0.
+	for _, b := range v.boats {
+		if b.from == from {
+			gone = min(gone, b.gone-boatGap)
+		}
+	}
+	v.boats = append(v.boats, longboat{from: from, to: to, gone: gone})
 }
 
 func (gs *GameState) openShips(p *prizeShip) {
@@ -97,7 +126,8 @@ func (gs *GameState) showShips(p *prizeShip) {
 		}
 	}
 	gs.ships.candidate = 0
-	gs.ships.id, gs.ships.said, gs.ships.moved, gs.ships.boats, gs.armed = p.ID, "", "", nil, ""
+	gs.ships.clearMoved()
+	gs.ships.id, gs.ships.said, gs.ships.boats, gs.armed = p.ID, "", nil, ""
 	gs.slowDown()
 	ViewType = world.ViewTypeShips
 }
@@ -177,15 +207,15 @@ func rowHands(n int) func(*GameState) {
 			gs.ships.said = gs.moveHandsReason(p, n)
 			return
 		}
-		gs.ships.moved = ""
+		gs.ships.clearMoved()
 		if gs.settings.ReducedMotion {
 			return
 		}
-		at := 0.
-		for _, b := range gs.ships.boats {
-			at = min(at, b.at-boatGap)
+		if n > 0 {
+			gs.ships.launch(yourSide, herSide)
+		} else {
+			gs.ships.launch(herSide, yourSide)
 		}
-		gs.ships.boats = append(gs.ships.boats, longboat{toHer: n > 0, at: at})
 	}
 }
 
@@ -223,7 +253,8 @@ func splitOrder(fight bool) func(*GameState) {
 		gs.ships.said = reason
 		if reason == "" {
 			gs.moveHands(p, n)
-			gs.ships.moved, gs.ships.boats = "", nil
+			gs.ships.clearMoved()
+			gs.ships.boats = nil
 		}
 	}
 }
@@ -243,7 +274,8 @@ func (gs *GameState) shipsKeyMap() KeyMap {
 		{key: []string{"E"}, label: "Take letter and sail", exec: func(gs *GameState) { gs.sailToMeet(true) }},
 		{key: []string{"U"}, label: "Meet ship", exec: func(gs *GameState) { gs.sailToMeet(false) }},
 		{key: []string{"K"}, label: "Manage crew", exec: func(gs *GameState) {
-			gs.armed, gs.ships.said, gs.ships.moved = "", "", ""
+			gs.armed, gs.ships.said = "", ""
+			gs.ships.clearMoved()
 			gs.openCrew()
 		}},
 		{key: []string{"O"}, label: "Prize captain", exec: shipOrder((*GameState).appointReason, (*GameState).changePrizeCaptain)},
@@ -592,9 +624,9 @@ func (gs *GameState) tickShips() {
 		v.clock += 1. / 60
 	}
 	for i := range v.boats {
-		v.boats[i].at += 1 / rowTime
+		v.boats[i].gone += rowWidth / rowTime
 	}
-	v.boats = slices.DeleteFunc(v.boats, func(b longboat) bool { return b.at >= 1 })
+	v.boats = slices.DeleteFunc(v.boats, func(b longboat) bool { return b.gone >= b.length() })
 }
 
 // Only plot when orders change. The sea stands still in the fleet view.
@@ -818,6 +850,10 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 	drawMooring(water, top, herCard, "Prize · "+p.Name, p.Vessel, p.roundsAboard(), prizeDuty, hers, menuGold)
 	v.scene.Hull(water, world.DuelHull{Class: class(gs.flagship), Flag: 0x13798b, X: float64(yourMoor.X), Y: float64(yourMoor.Y), Canvas: 0, Scale: 3.8}, look)
 	if near {
+		// Row under the cards and the hulls so nothing covers the words.
+		for _, b := range v.boats {
+			drawLongboat(water, b)
+		}
 		if gs.armed == "trade "+p.ID {
 			terms := v.offer.terms
 			if plan := v.offer.returnPlan; plan.reason != "" {
@@ -847,8 +883,8 @@ func (gs *GameState) drawAlongside(water *ebiten.Image, p *prizeShip, look world
 			canvas = .4
 		}
 		v.scene.Hull(water, world.DuelHull{Class: class(p.Vessel), Flag: 0x13798b, X: float64(herMoor.X), Y: float64(herMoor.Y), Canvas: canvas, Scale: 3.8}, look)
-		for _, b := range v.boats {
-			drawLongboat(water, b)
+		if e := gs.watchedEscort(); e != nil {
+			gs.drawWatchedEscort(water, e, look)
 		}
 	} else {
 		reason := gs.alongsideReason(p)
@@ -1303,19 +1339,19 @@ func drawSailor(dst *ebiten.Image, cell image.Rectangle, shirt color.Color, aboa
 	fillRoundedRect(dst, image.Rect(int(cx)-6, cell.Min.Y+3, int(cx)+6, cell.Min.Y+9), 3, nrgba(194, 47, 42, 255))
 }
 
-// drawLongboat rows one hand between the hulls.
+func (b longboat) length() float64 { return math.Abs(float64(b.to.X - b.from.X)) }
+
+// drawLongboat rows one hand between two ships.
 func drawLongboat(dst *ebiten.Image, b longboat) {
-	if b.at < 0 {
+	if b.gone < 0 {
 		return
 	}
-	from, to, way := yourMoor, herMoor, float32(1)
-	if !b.toHer {
-		from, to, way = herMoor, yourMoor, -1
+	way := float32(1)
+	if b.to.X < b.from.X {
+		way = -1
 	}
-	const clear = 62 // Leave from the ship's side, not her deck.
-	x := float32(from.X) + way*clear + (float32(to.X-from.X)-2*way*clear)*float32(b.at)
-	y := float32(from.Y) + 26 + 3*float32(math.Sin(b.at*18))
-	drawRowboat(dst, x, y, way, b.at)
+	at := b.gone / rowWidth // Oars keep the same stroke on every crossing.
+	drawRowboat(dst, float32(b.from.X)+way*float32(b.gone), float32(b.from.Y)+3*float32(math.Sin(at*18)), way, at)
 }
 
 func drawRowboat(dst *ebiten.Image, x, y, way float32, at float64) {
