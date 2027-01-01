@@ -316,6 +316,25 @@ func TestPardonEndsOnlyThatNationsWarning(t *testing.T) {
 	}
 }
 
+// A quiet year can end a nation's interest in you, but nobody tells you so.
+func TestQuietYearLeavesTheMark(t *testing.T) {
+	gs, ports := leagueOffice(t, 60)
+	gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
+	visitLeague(gs, ports[0])
+	touch(t, gs, markSighting)
+	gs.closeDock()
+	gs.hunter = nil // She went home unseen.
+	gs.relations[factionIndex("English")].Infamy = brigCharges - 10
+	gs.totalInfamy()
+	gs.hunterTick(true)
+	if gs.wanted() || gs.hunterMark == nil {
+		t.Fatal("the mark gave away that she has quit", gs.wanted())
+	}
+	if next := reloaded(t, gs); next.hunterMark == nil {
+		t.Fatal("reloading lost the mark")
+	}
+}
+
 func TestDamagedHunterSightingIsRefused(t *testing.T) {
 	gs, ports := leagueOffice(t, 60)
 	gs.hearOfHunter(ports[0], 9, common.Coordinates{X: -14, Y: 16})
