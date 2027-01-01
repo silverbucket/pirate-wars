@@ -561,6 +561,47 @@ func TestPirateRunBelongsToTheLoadThatMadeIt(t *testing.T) {
 	}
 }
 
+func TestPassageStaysWithItsCargo(t *testing.T) {
+	gs, p := captainTrial(t)
+	port := gs.adjacentDockTown()
+	hold := gs.plainHold()
+	sell := func() {
+		t.Helper()
+		gs.hold.Cargo.Remove(economy.GoodRum, hold)
+		gs.record(logEntry{Event: "Rescue debt · 5g of 20g withheld · 0g left"}) // Logged before the sale.
+		gs.record(logEntry{Event: soldCargo, PortID: port.GetID(), Good: economy.GoodRum, Quantity: hold, Gold: 6 * hold})
+		gs.closeSale()
+		if countFeats(gs, pirateRun) != 0 {
+			t.Fatal("other rum was paid for the passage")
+		}
+	}
+	load := func() {
+		gs.hold.Cargo.Set(economy.GoodRum, hold)
+		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -5 * hold})
+	}
+	load()
+	gs.progress.Fame.Ran = gs.hold.Cargo.Manifest()
+	p.Cargo = economy.Manifest{}
+	gs.giveGoods(p)
+	moved := p.Cargo[economy.GoodRum]
+	if moved == 0 || gs.progress.Fame.Ran[economy.GoodRum] != hold-moved {
+		t.Fatalf("moved %d of %d, %s", moved, hold, gs.giveGoodsReason(p))
+	}
+	load()
+	sell()
+
+	load()
+	gs.progress.Fame.Ran = gs.hold.Cargo.Manifest()
+	p.Cargo = economy.Manifest{economy.GoodRum: hold}
+	gs.openShips(p)
+	was := gs.flagship
+	gs.takeCommand(p)
+	if gs.flagship == was && gs.hold.Cargo.Amount(economy.GoodRum) != hold {
+		t.Fatal("still on the old ship")
+	}
+	sell()
+}
+
 func TestLostCargoLeavesNoCost(t *testing.T) {
 	gs := renownVoyage()
 	hold := gs.plainHold()
@@ -657,6 +698,10 @@ func TestOlderLetterFindsTheShipItCovered(t *testing.T) {
 		for _, gone := range []bool{false, true} {
 			gs := renownVoyage()
 			lawful, robbed := &gs.npcs.GetList()[0], &gs.npcs.GetList()[1]
+			// The first letter went on a captain you then let go.
+			gs.record(logEntry{Event: "English letter #1 · One demand · French −10"})
+			gs.record(logEntry{Event: "Trader yields · English commission used · French −12 on receipt", Witness: "Let Go"})
+			gs.record(logEntry{Event: "English letter #2 · One demand · French −10"})
 			if strings.HasPrefix(string(line.Event), "Sloop") {
 				line.Event = logEvent("Sloop · 4 rum · Letter spent · French −12 if reported · " + lawful.GetName())
 			} else {
@@ -669,7 +714,7 @@ func TestOlderLetterFindsTheShipItCovered(t *testing.T) {
 			gs.clock.Tick()
 			gs.rememberSeizure(robbed)
 			gs.clock.Tick()
-			gs.record(logEntry{Event: "English prize confirmed · Letter #1 · Standing +10"})
+			gs.record(logEntry{Event: "English prize confirmed · Letter #2 · Standing +10"})
 			s := gs.snapshot()
 			s.Progress.Fame = fame{}
 			old, err := s.restore(gs.logger)

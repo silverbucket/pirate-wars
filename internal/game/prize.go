@@ -652,6 +652,7 @@ func (gs *GameState) giveGoods(p *prizeShip) {
 		p.Stolen[g] += hot
 	}
 	gs.checkContrabandLot()
+	gs.trimRan()
 }
 
 func (gs *GameState) commandReason(p *prizeShip) string {
@@ -710,6 +711,7 @@ func (gs *GameState) takeCommand(p *prizeShip) {
 		gs.hold.Cargo.Set(g, was.Cargo[g])
 		gs.hold.Cargo.SetStolen(g, was.Stolen[g])
 	}
+	gs.progress.Fame.Ran = economy.Manifest{} // That load is on your old ship now.
 	gs.flagName, gs.flagship, c.Capstan = was.Name, was.Vessel, was.Capstan
 	gs.stowHold()
 	gs.checkContrabandLot()

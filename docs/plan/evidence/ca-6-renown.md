@@ -52,6 +52,8 @@ CodeRabbit reviewed `6540f762` and raised 13 minor points. All are fixed. The sc
 
 Its follow-up found four gaps in those fixes, also closed. Grok 4.7 then found two more in older saves. A letter prize could go to the wrong captain when a second ship was robbed before the proof reached port; the ledger names who each letter's demand was made to, so that now decides it. Cargo already aboard forgot its cost, so selling it earned nothing; the cost now comes from the ledger.
 
+Grok's next look found three narrower cases, each fixed with a test. A letter used on a captain you let go could take the next letter's prize, so letters are now matched by number. Goods moved to another ship, or left behind on your old one when you changed ships, no longer lend their passage through pirate waters to other goods.
+
 I then retired a captain in Chromium at 1280×800, from a save with two patents, a partner and four officers commanding ships. By keyboard: **Enter**, **V**, **C**, **Y**. The partner's ending, every captain and the buttons all fit.
 
 ![A retired captain with a partner and four officers commanding ships](ca-6-retired.webp)

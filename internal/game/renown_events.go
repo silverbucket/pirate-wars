@@ -259,6 +259,8 @@ func (s portSale) claims(name string) []claim {
 // followTrade reads the ledger as each line is written.
 func (gs *GameState) followTrade(e logEntry) {
 	switch e.Event {
+	case storedCargo:
+		gs.trimRan()
 	case boughtCargo:
 		gs.noteCost(e.Good, e.Quantity, -e.Gold)
 	case soldCargo, smuggledCargo:
@@ -369,12 +371,19 @@ func (gs *GameState) wellLaden() bool {
 	return 4*gs.hold.Cargo.Used() >= 3*(gs.plainHold()+gs.flagship.Fittings.Special.Space())
 }
 
-// forgetLostGoods drops what you paid for goods you no longer hold. Otherwise
-// the next plunder would pass for a purchase. A lost load hasn't made its run.
-func (gs *GameState) forgetLostGoods() {
+// trimRan runs when goods go ashore or to another ship, before others can take
+// their place. The same good bought in port hasn't made the passage. Never call
+// it between a sale and its ledger line.
+func (gs *GameState) trimRan() {
 	for g, n := range gs.progress.Fame.Ran {
 		gs.progress.Fame.Ran[g] = min(n, gs.hold.Cargo.Amount(economy.Good(g)))
 	}
+}
+
+// forgetLostGoods drops what you paid for goods you no longer hold. Otherwise
+// the next plunder would pass for a purchase. A lost load hasn't made its run.
+func (gs *GameState) forgetLostGoods() {
+	gs.trimRan()
 	for g := range gs.progress.Fame.Costs {
 		c := &gs.progress.Fame.Costs[g]
 		if c.Units == 0 {

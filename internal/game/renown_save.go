@@ -2,6 +2,7 @@ package game
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -164,20 +165,17 @@ func bountyName(line string) (string, bool) {
 	return name, ok
 }
 
-// letterDemand finds whose cargo a ledger line says you demanded under a letter,
-// and who issued it. Each letter covers one demand.
-func letterDemand(e logEntry) (issuer, name string) {
+// letterDemand finds whose cargo a ledger line says you demanded under a letter.
+// Each letter covers one demand.
+func letterDemand(e logEntry) string {
 	line := strings.Split(string(e.Event), " · ")
-	if len(line) > 1 && line[0] == "Trader yields" {
-		if issuer, ok := strings.CutSuffix(line[1], " commission used"); ok {
-			return issuer, e.Witness
-		}
+	if len(line) > 1 && line[0] == "Trader yields" && strings.HasSuffix(line[1], " commission used") {
+		return e.Witness
 	}
 	if len(line) == 5 && line[0] == "Sloop" && line[1] != "Refused" && line[2] == "Letter spent" {
-		victim, _, _ := strings.Cut(line[3], " ")
-		return rivalFlag(victim), line[4]
+		return line[4]
 	}
-	return "", ""
+	return ""
 }
 
 func pirateClaim(name string) claim {
@@ -218,11 +216,17 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 		}
 		sale = portSale{}
 	}
-	demands := map[string][]string{} // By issuer, oldest first.
+	letter := 0                 // The last one signed, if the log goes back that far.
+	demands := map[int]string{} // Whose cargo each letter was used on.
+	var unnumbered []string     // Made under a letter signed before the log begins.
 	for _, e := range gs.history {
 		line := string(e.Event)
-		if issuer, name := letterDemand(e); name != "" {
-			demands[issuer] = append(demands[issuer], name)
+		if _, rest, ok := strings.Cut(line, " letter #"); ok && strings.Contains(rest, " · One demand · ") {
+			fmt.Sscan(rest, &letter)
+		} else if name := letterDemand(e); name != "" && letter > 0 {
+			demands[letter] = name
+		} else if name != "" {
+			unnumbered = append(unnumbered, name)
 		}
 		switch e.Event {
 		case boughtCargo:
@@ -250,20 +254,22 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 			// Its seizure was lawful, so it isn't a pirate's prize as well.
 			who, bounty := rest, false
 			// The line doesn't say whose ship it was, but the demand does.
-			at := -1
-			for i, name := range demands[flag] {
-				at = slices.IndexFunc(taken, func(s seizure) bool { return s.tick <= e.Tick && s.name == name })
-				if at >= 0 {
-					demands[flag] = slices.Delete(demands[flag], i, i+1)
-					break
-				}
+			find := func(name string) int {
+				return slices.IndexFunc(taken, func(s seizure) bool { return s.tick <= e.Tick && s.name == name })
 			}
-			if at < 0 && len(demands[flag]) > 0 {
-				// The save no longer remembers them, but the ledger does.
-				who = demands[flag][0]
-				bounty = slices.Contains(bounties, who)
-				demands[flag] = demands[flag][1:]
-			} else if at < 0 {
+			at, number := -1, 0
+			fmt.Sscan(rest, &number)
+			if name := demands[number]; name != "" {
+				who, bounty = name, slices.Contains(bounties, name) // In case the save forgot them.
+				at = find(name)
+			} else if len(unnumbered) > 0 {
+				for i, name := range unnumbered {
+					if at = find(name); at >= 0 {
+						unnumbered = slices.Delete(unnumbered, i, i+1)
+						break
+					}
+				}
+			} else {
 				// The demand has left the log. A bounty is the likeliest, then the latest.
 				for i, s := range taken {
 					if s.tick <= e.Tick && (at < 0 || s.bounty || !taken[at].bounty) {
