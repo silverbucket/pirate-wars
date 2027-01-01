@@ -191,7 +191,7 @@ func (gs *GameState) snapshot() voyageSave {
 		quay := gs.quay
 		s.Quay = &quay
 	}
-	if gs.inScene() && gs.scene.Kind != wordScene { // A loaded voyage starts at sea, not on the quay.
+	if gs.inScene() && gs.scene.Kind != wordScene && gs.scene.Kind != ashoreScene { // A loaded voyage starts at sea, not on the quay.
 		open := gs.scene.clone()
 		s.Scene = &open
 	}

@@ -116,6 +116,10 @@ func (gs *GameState) sceneScript() (sceneScript, bool) {
 		return sceneScript{1, (*GameState).crewWarningPage, func(*GameState) bool { return true }}, true
 	case wordScene:
 		return sceneScript{1, (*GameState).wordPage, neverSaved}, true
+	case ashoreScene:
+		return sceneScript{1, (*GameState).ashorePage, neverSaved}, true
+	case endingScene:
+		return sceneScript{1, (*GameState).endingPage, neverSaved}, true
 	case wreckAsk:
 		return sceneScript{1, (*GameState).wreckAskPage, (*GameState).validWreckScene}, true
 	case askBeach:
@@ -264,6 +268,10 @@ func (gs *GameState) sceneKey(name string) bool {
 		}
 		return true
 	}
+	if gs.scene.Kind == ashoreScene && name == "Escape" {
+		gs.leaveScene()
+		return true
+	}
 	if len(p.holds) > 0 {
 		return gs.transferKey(p, name)
 	}
@@ -303,8 +311,8 @@ func (gs *GameState) sceneKey(name string) bool {
 		return true
 	case step == 0:
 		step = 1
-		if gs.scene.Kind == pilotScene && len(gs.scene.Answers) == 0 {
-			current = len(p.choices) - 2 // Repeated Enter can only return to the quay.
+		if gs.scene.Kind == pilotScene && len(gs.scene.Answers) == 0 || gs.scene.Kind == ashoreScene {
+			current = len(p.choices) - 2 // Repeated Enter can only turn back.
 		}
 	case current < 0 && step < 0:
 		current = 0
