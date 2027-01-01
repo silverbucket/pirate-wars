@@ -67,7 +67,10 @@ func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship imag
 	vector.DrawFilledCircle(screen, px, py, 13, nrgba(238, 207, 126, 52), true)
 	vector.StrokeCircle(screen, px, py, 10, 2.5, colorBgDeep, true)
 	vector.StrokeCircle(screen, px, py, 9, 1.8, colorBrassBright, true)
+	drawMarkLabel(screen, chart, point, ship, name, colorBrassBright)
+}
 
+func drawMarkLabel(screen *ebiten.Image, chart image.Rectangle, point, ship image.Point, name string, ink color.Color) {
 	f := gfx.FaceHeading()
 	w := gfx.TextWidthFace(name, f) + 22
 	h := gfx.TextHeightFace(f) + 12
@@ -86,8 +89,8 @@ func drawChartMark(screen *ebiten.Image, chart image.Rectangle, point, ship imag
 		}
 		drawDropShadow(screen, label, 6)
 		fillRoundedRect(screen, label, 6, colorNoticeBg)
-		strokeRoundedRect(screen, label, 6, 1.2, colorBrassBright)
-		drawTextFace(screen, name, origin.X+11, origin.Y+(h-gfx.TextHeightFace(f))/2, f, colorBrassBright)
+		strokeRoundedRect(screen, label, 6, 1.2, ink)
+		drawTextFace(screen, name, origin.X+11, origin.Y+(h-gfx.TextHeightFace(f))/2, f, ink)
 		return
 	}
 }

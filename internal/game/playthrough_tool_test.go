@@ -193,6 +193,17 @@ func (p *playthrough) Update() error {
 			}
 		}
 		p.changeStanding(near.GetFlag(), -60)
+	case "league": // league:60 lies off the nearest league port with that standing.
+		var score int
+		fmt.Sscan(arg, &score)
+		port := p.leaguePorts()[0]
+		layAlongside(p.GameState, port)
+		p.changeStanding("Pirate", score-p.standing("Pirate").Score)
+	case "hunter": // hunter:days,dx,dy gives that port word of a hunter.
+		var days, dx, dy int
+		fmt.Sscanf(arg, "%d,%d,%d", &days, &dx, &dy)
+		port := p.leaguePorts()[0]
+		p.hearOfHunter(port, days, common.Coordinates{X: dx, Y: dy})
 	case "stolen":
 		for _, g := range economy.AllGoods {
 			p.hold.Cargo.SetStolen(g, p.hold.Cargo.Amount(g))

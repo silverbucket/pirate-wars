@@ -45,6 +45,9 @@ func (gs *GameState) audienceSpeech() audienceSpeech {
 	if gs.watchVisit() {
 		return gs.watchSpeech()
 	}
+	if gs.hunterVisit() {
+		return gs.hunterSpeech()
+	}
 	s := gs.campaignSpeech()
 	p := gs.dockTown
 	if gs.officeOrders() || gs.termsAt(p) {
@@ -88,7 +91,7 @@ func (gs *GameState) campaignSpeech() audienceSpeech {
 	war := gs.WarState(flag)
 	f := gs.diplomacy.front(flag)
 	if f == nil {
-		return audienceSpeech{"A free harbour", "The crowns can fight over who owns the sea. Here we buy what comes off it. No king’s seal on my desk, Captain.", "You can sell captured cargo here. If you want permission to take cargo from enemy ships, ask for a letter of marque at a port whose nation is at war.", skullIcon}
+		return gs.leagueSpeech()
 	}
 	if gs.witnessOffer(f) {
 		return gs.witnessSpeech(f)
@@ -342,6 +345,9 @@ func (gs *GameState) audienceButtons() []button {
 	}
 	if gs.watchVisit() {
 		return gs.watchButtons()
+	}
+	if gs.hunterVisit() {
+		return gs.hunterButtons()
 	}
 	flag := gs.dockTown.GetFlag()
 	intercept := gs.canDiscussIntercept()

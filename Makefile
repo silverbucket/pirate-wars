@@ -76,6 +76,10 @@ play-crown-reef play-bitter-bay:
 play-flank:
 	go run . -trial docs/plan/evidence/wp-8-convoy.sav
 
+.PHONY: play-hunter-news
+play-hunter-news:
+	go run . -trial docs/plan/evidence/wp-7b-hunter-news.sav
+
 .PHONY: play-patrol
 play-patrol:
 	go run . -trial docs/plan/evidence/wp-8-patrol.sav

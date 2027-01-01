@@ -766,13 +766,14 @@ func miniMapKeyMap() KeyMap {
 			cat:   KeyCatAction,
 			label: "Clear chart",
 			barEnabled: func(m *GameState) bool {
-				return m.markedLead.TownID != "" || len(m.course.Points) > 0 || m.course.PortID != "" || m.chartCursor != nil
+				return m.markedLead.TownID != "" || len(m.course.Points) > 0 || m.course.PortID != "" || m.chartCursor != nil || m.hunterMark != nil
 			},
 			disabledReason: "No course or destination marked.",
 			exec: func(m *GameState) {
 				m.chartCursor = nil
 				m.clearCourse()
 				m.markedLead = tavern.Rumor{}
+				m.hunterMark = nil
 			},
 		},
 		quitItem(),

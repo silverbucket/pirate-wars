@@ -84,6 +84,7 @@ func (gs *GameState) hunterNewsAt(port string) (hunterSighting, bool) {
 
 // dropHunterNews follows the end of a hunt you know about.
 func (gs *GameState) dropHunterNews() {
+	gs.hunterMark = nil
 	gs.hunt.Sightings = slices.DeleteFunc(gs.hunt.Sightings, func(s sighting) bool { return s.Ship == hunterID })
 }
 
@@ -118,7 +119,7 @@ func (gs *GameState) leadAt(p *town.Town) (lead, bool) {
 // need to be close enough to read a name. Nobody bothers unless you're wanted.
 func (gs *GameState) keepWatch(atSea bool) {
 	if !gs.wanted() && gs.hunter == nil {
-		gs.hunt.Sightings = nil
+		gs.hunt.Sightings, gs.hunterMark = nil, nil
 		return
 	}
 	look := func(s sighting) {

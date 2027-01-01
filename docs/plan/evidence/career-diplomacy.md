@@ -4,7 +4,7 @@
 
 **Next voyage.** Follow the captain from Needle Rock to the next employer. Check what happens if the destination changes hands or its government calls a truce before arrival. Can the captain tell who will honour the offer and where to go next? Use the settlement lane’s existing decisions and leave port ownership with that lane.
 
-**Handoff for the pirate league.** Telling league allies where a hunter was last seen is now [WP-7b in the plan](../06-world-people.md#hunter-news-at-the-league). It waits for WP-7, which will put the hunters to sea and record who sighted them.
+**Handoff for the pirate league.** Telling league allies where a hunter was last seen is now [WP-7b in the plan](../06-world-people.md#hunter-news-at-the-league). It is [playable](wp-7b-hunter-news.md).
 
 Ask [the Dutch watch at Rum Harbour](dutch-watch.md) to cover your departure, then sail beside the patrol. Try [the sailmakers of Port Indigo](french-relief.md) to hear the French account of a search. See [why Pym wants the powder](#why-pym-wants-the-powder) for the revised visit and before-and-after screenshots. Try [the sailing orders at Needle Rock](#the-sailing-orders-at-needle-rock) to hunt a French ship as England’s ally. Start with [the May visit](#after-the-governors-sign) to see what the truce changed. Play [Cordelia’s statement](#cordelias-statement) to decide whose account of a blockade crossing goes to the governors. Try the [Cape Finch pursuit](#the-cape-finch-pursuit) to see a Spanish patrol come to your aid. In [Three days to peace](#three-days-to-peace) you can earn that protection yourself. See [the dialogue changes](#what-the-collector-means) and [the patrol range experiment](#how-far-the-watch-can-help).
 
