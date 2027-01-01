@@ -100,6 +100,11 @@ play-renown:
 	@echo "Press Enter to raise the strongbox, then Space to sail. Press Enter until the navigator has finished. V then C opens your career, and D lists your deeds."
 	go run . -trial docs/plan/evidence/ca-6-renown.sav
 
+.PHONY: play-ashore
+play-ashore:
+	@echo "Press V, C, then Y to think about coming ashore. Name a last voyage, or stop and read your ending."
+	go run . -trial docs/plan/evidence/ca-7-ashore.sav
+
 .PHONY: play-campaign
 play-campaign:
 	go run . -trial docs/plan/evidence/coral-campaign.sav

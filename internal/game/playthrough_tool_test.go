@@ -268,6 +268,11 @@ func TestMain(m *testing.M) {
 	gs.months.remaining = 0
 	gs.settings.ReducedMotion = os.Getenv("PLAY_STILL") != ""
 	gs.saves.dir = filepath.Join(home, "pirate-wars")
+	if path := os.Getenv("PLAY_SAVE"); path != "" { // Start from a trial save.
+		if err := gs.openTrial(path); err != nil {
+			panic(err)
+		}
+	}
 	gs.refreshCareers()
 	gs.refreshActionBar()
 	ebiten.SetWindowSize(toolWindow())
