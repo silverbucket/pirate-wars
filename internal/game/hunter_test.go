@@ -872,7 +872,7 @@ func TestPrizeWaitsForAHunter(t *testing.T) {
 	at := gs.player.GetPos()
 	berth := common.Coordinates{X: at.X + 5, Y: at.Y}
 	next, last := common.Coordinates{X: at.X + 6, Y: at.Y}, common.Coordinates{X: at.X + 7, Y: at.Y}
-	p := &prizeShip{ID: gs.shipIDs.Next(), Name: "Prize", Vessel: ship.New(ship.Sloop), Order: toPort, Port: portOf(gs, "French").GetID(), Position: berth, Route: []common.Coordinates{next, last}, Progress: 1, Waited: prizeWait}
+	p := &prizeShip{ID: gs.shipIDs.Next(), Name: "Prize", Vessel: ship.New(ship.Sloop), Order: toPort, Port: portOf(gs, "French").GetID(), Position: berth, Route: []common.Coordinates{next, last}, Progress: 1, Waited: prizeWait, Hands: 1}
 	gs.prizes = append(gs.prizes, p)
 	h := hunterAt(gs, next, ship.Brig)
 	for range 2 * prizeWait {
@@ -880,6 +880,11 @@ func TestPrizeWaitsForAHunter(t *testing.T) {
 	}
 	if p.Position != berth || p.Waited != prizeWait {
 		t.Fatalf("sailed into the hunter: %+v", p)
+	}
+	gs = reloadScene(t, gs)
+	p, h = gs.prizes[0], gs.hunter
+	if p.Position != berth || p.Waited != prizeWait || h.GetPos() != next {
+		t.Fatalf("changed on reload: %+v, hunter at %v", p, h.GetPos())
 	}
 	h.SetPos(common.Coordinates{X: at.X + 6, Y: at.Y + 3})
 	gs.sailPrize(p)
