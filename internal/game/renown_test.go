@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	rules "pirate-wars/internal/battle"
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/people"
 	"pirate-wars/internal/world"
 
 	"go.uber.org/zap"
@@ -428,6 +430,57 @@ func TestOlderDeedsKnowTheSamePeople(t *testing.T) {
 	if old.worth(claim{letterPrize, captainKey(n), ""}) != 0 || old.worth(claim{beatPirate, "p-1/Silas Crane", ""}) != 0 || old.worth(claim{beatPirate, "p-1/Anne Crane", ""}) != 8 {
 		t.Fatal("the same person would count twice")
 	}
+}
+
+// Loading forgets a stranger whose ship is gone, but not what you did to them.
+func TestOlderDeedsOutliveTheShip(t *testing.T) {
+	gs := renownVoyage()
+	gs.clock.Tick()
+	taken, saved := gs.npcs.GetList()[0], gs.npcs.GetList()[1]
+	gs.rememberSeizure(&taken)
+	gs.skipper(&saved).Please(gs.memory(people.Rescued), 20)
+	officer := gs.company.hero(0)
+	officer.FavorDone, officer.AmbitionDone, officer.XP = true, true, 3
+	gs.npcs.Remove(taken.GetID())
+	gs.npcs.Remove(saved.GetID())
+
+	check := func(s voyageSave) {
+		t.Helper()
+		old, err := s.restore(gs.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if countFeats(old, prize) != 1 || countFeats(old, savedCaptain) != 1 || countFeats(old, friendsStory) != 1 {
+			t.Fatal(old.feats())
+		}
+		if old.worth(claim{prize, captainKey(&taken), ""}) != 0 || old.worth(claim{savedCaptain, captainKey(&saved), ""}) != 0 {
+			t.Fatal("the same captain would count twice")
+		}
+		for _, f := range old.feats() {
+			if f.Tick != 1 || f.Old {
+				t.Fatalf("lost the date of %+v", f)
+			}
+		}
+	}
+	line := officer.Name + " · " + ambitionResults[officer.goal()] + " · +1 XP"
+	gs.record(logEntry{Event: logEvent(line + " · Regard +10")})
+	s := gs.snapshot()
+	s.Progress.Fame = fame{}
+	check(s)
+
+	// The same career as the builds before format 12 wrote it.
+	gs.history[len(gs.history)-1].Event = logEvent(line + " and trust")
+	s = gs.snapshot()
+	s.Progress.Fame = fame{}
+	body, err := json.Marshal(map[string]any{"Regard": map[string]oldRelationship{
+		taken.GetID(): {Name: taken.GetName(), Score: -25, Seized: 2},
+		saved.GetID(): {Name: saved.GetName(), Score: 20, Rescued: 2},
+		"another":     {Name: "Somebody Else", Captain: 1, Score: -25, Seized: 2},
+	}})
+	if err != nil || !s.readOldPeople(body) {
+		t.Fatal("could not read the old records", err)
+	}
+	check(s)
 }
 
 func TestChartCountsOnceTheDeedOpens(t *testing.T) {

@@ -2,16 +2,18 @@ package game
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
 	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
+	"pirate-wars/internal/people"
 )
 
 // restoreFame checks a saved name. A career from before renown has none, so it
 // is credited once with what its save can prove.
-func (gs *GameState) restoreFame() bool {
+func (gs *GameState) restoreFame(met []metCaptain) bool {
 	f := &gs.progress.Fame
 	if f.Kept {
 		if f.Sale.Port != "" && gs.towns.GetByID(f.Sale.Port) == nil {
@@ -20,7 +22,7 @@ func (gs *GameState) restoreFame() bool {
 		return f.valid(&gs.company, gs.clock.CurrentTick())
 	}
 	*f = fame{Kept: true}
-	gs.creditPast()
+	gs.creditPast(met)
 	if gs.company.Command.ID != 0 {
 		// Nothing says which captain did these. Don't pay for them next tick.
 		f.Before = gs.alreadyTrue()
@@ -35,7 +37,7 @@ type past struct {
 	undated bool
 }
 
-func (gs *GameState) creditPast() {
+func (gs *GameState) creditPast(met []metCaptain) {
 	var deeds []past
 	took, heir := -1, gs.company.Command.ID != 0
 	for _, m := range gs.company.Memorial {
@@ -50,9 +52,9 @@ func (gs *GameState) creditPast() {
 		}
 	}
 	// A fact without a date could belong to an earlier captain.
-	known := func(event string, c claim) {
+	known := func(c claim, events ...string) {
 		for _, e := range gs.history {
-			if string(e.Event) == event {
+			if slices.Contains(events, string(e.Event)) {
 				dated(e.Tick, c)
 				return
 			}
@@ -65,10 +67,10 @@ func (gs *GameState) creditPast() {
 	for i := range gs.wrecks {
 		w := &gs.wrecks[i]
 		if w.recovered {
-			known("Wreck off "+gs.towns.GetByID(w.port).GetName(), gs.wreckClaim(w))
+			known(gs.wreckClaim(w), "Wreck off "+gs.towns.GetByID(w.port).GetName())
 		}
 		if l := w.light; l != nil && l.visited {
-			known(l.name+" · Coast surveyed", claim{chartedCoast, w.port, l.name})
+			known(claim{chartedCoast, w.port, l.name}, l.name+" · Coast surveyed")
 			if l.cache != nil && l.cache.opened && !heir {
 				deeds = append(deeds, past{claims: []claim{gs.chestClaim(w)}, undated: true})
 			}
@@ -91,13 +93,14 @@ func (gs *GameState) creditPast() {
 	}
 	for _, o := range gs.company.people() {
 		if o.AmbitionDone {
-			known(o.Name+" · "+ambitionResults[o.goal()]+" · +1 XP and trust", storyClaim(o))
+			line := o.Name + " · " + ambitionResults[o.goal()] + " · +1 XP"
+			known(storyClaim(o), line+" · Regard +10", line+" and trust") // Logs before format 12 say trust.
 		}
 	}
 	if s := gs.siege; s.Port != "" && !gs.siegePending() && s.helped() {
 		dated(s.Deadline, reliefClaim(gs.towns.GetByID(s.Port), s.Deadline))
 	}
-	gs.pastFromLog(dated)
+	gs.pastFromLog(met, dated)
 	for _, q := range gs.quiet {
 		if !slices.ContainsFunc(deeds, func(p past) bool { return p.claims[0] == pirateClaim(q.Beaten) }) {
 			dated(q.Due-quietTime, pirateClaim(q.Beaten))
@@ -123,28 +126,53 @@ func (gs *GameState) creditPast() {
 	}
 }
 
+// metCaptain is a captain at sea the save remembers. Dates count from one.
+type metCaptain struct {
+	ship, name      string
+	rescued, seized int
+}
+
+// metCaptains reads the saved records, because loading forgets strangers whose
+// ships are gone. Before format 12 they were kept under each ship.
+func (s *voyageSave) metCaptains(captain int) []metCaptain {
+	var met []metCaptain
+	for _, id := range slices.Sorted(maps.Keys(s.oldRegard)) {
+		if r := s.oldRegard[id]; r.Captain == captain {
+			met = append(met, metCaptain{id, r.Name, r.Rescued, r.Seized})
+		}
+	}
+	if s.oldRegard != nil || s.People == nil {
+		return met
+	}
+	for _, p := range s.People.People {
+		m := metCaptain{ship: cmp.Or(p.Ship, p.ID), name: p.Name, rescued: p.Rescued}
+		if p.Injury.What == people.Seized {
+			m.seized = p.Injury.Tick
+		}
+		met = append(met, m)
+	}
+	return met
+}
+
 func pirateClaim(name string) claim {
 	return claim{beatPirate, name, name}
 }
 
 // pastFromLog reads the last 1,500 ledger lines. Their wording is part of the
 // save, so change a line here as well if you ever change it there.
-func (gs *GameState) pastFromLog(dated func(int, ...claim)) {
+func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	type seizure struct {
 		tick     int
 		id, name string
 	}
 	var taken []seizure
-	for id, r := range gs.regard {
-		if r.Captain != gs.company.Command.ID {
-			continue
+	for _, m := range met {
+		who := m.ship + "/" + m.name
+		if m.rescued > 0 {
+			dated(m.rescued-1, claim{savedCaptain, who, m.name})
 		}
-		who, name := id+"/"+r.Name, r.Name
-		if r.Rescued > 0 {
-			dated(r.Rescued-1, claim{savedCaptain, who, name})
-		}
-		if r.Seized > 0 && !slices.ContainsFunc(gs.papers.Receipts, func(p prizeReceipt) bool { return p.Ship == id }) {
-			taken = append(taken, seizure{r.Seized - 1, who, name})
+		if m.seized > 0 && !slices.ContainsFunc(gs.papers.Receipts, func(p prizeReceipt) bool { return p.Ship == m.ship }) {
+			taken = append(taken, seizure{m.seized - 1, who, m.name})
 		}
 	}
 	slices.SortFunc(taken, func(a, b seizure) int { return cmp.Or(cmp.Compare(a.tick, b.tick), cmp.Compare(a.id, b.id)) })

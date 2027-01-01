@@ -46,6 +46,8 @@ Wrecks, lighthouses, chests, charted waters, allies, officers' finished stories,
 
 Grok 4.7 reviewed `506e1c47` and found four scoring bugs: a helped siege never scored, a bounty under a letter scored twice, a successor was paid again for old charts, and older saves named people differently from live play. All four are fixed, each with a test. Its second look confirmed those fixes and found one more case: an older save could credit a successor with a deed from the day the last captain died. That is fixed and tested too.
 
+The branch then moved onto TP-10 and save format 12. Saves from before format 12 are credited from their old records of captains at sea, so nobody is lost when TP-10 converts them. A format 12 save from before this step is credited from TP-10's book, which drops a captain once you take or sink their ship, so that one seizure can't be proved.
+
 ## Not checked
 
 - Whether testers name a deed or a number, and whether they grind. That is this step's stop rule.

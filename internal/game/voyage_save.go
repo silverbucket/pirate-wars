@@ -32,6 +32,8 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	oldRegard map[string]oldRelationship // From saves before format 12, to credit old deeds.
+
 	Accords       []portAccord   `json:",omitempty"`
 	Imports       map[string]int `json:",omitempty"`
 	Diplomacy     diplomacy
@@ -683,7 +685,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	if s.Hooks == nil {
 		gs.launchPirates()
 	}
-	if !gs.restoreFame() {
+	if !gs.restoreFame(s.metCaptains(gs.company.Command.ID)) {
 		return nil, errInvalidVoyage
 	}
 	return gs, nil
