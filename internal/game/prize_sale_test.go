@@ -443,22 +443,25 @@ func TestPrizeSaleFillWatchForLetter(t *testing.T) {
 	}
 }
 
-// Boats leave only the ships that lent hands, and the escort stays in view
-// until the next order. The hands move at once, whether or not we watch.
+// Boats row from the ships that lent hands to the ships that took them, and
+// the escort stays in view until the next order. The hands move at once,
+// whether or not we watch.
 func TestPrizeSaleFilledWatchShowsWhoLent(t *testing.T) {
 	keepView(t)
+	type crossing struct{ from, to image.Point }
+	escortNear, escortFar := image.Pt(1146, 303), image.Pt(1234, 303)
 	for _, c := range []struct {
 		name                            string
 		flagship, escort, shown, beyond int
 		joined                          int
-		boats                           map[image.Point]int
+		boats                           map[crossing]int
 	}{
-		{"flagship only", 13, 8, 4, 0, 0, map[image.Point]int{herSide: 3}},
-		{"escort only", 16, 6, 3, 0, 2, map[image.Point]int{herStern: 2}},
-		{"both", 13, 6, 6, 0, 2, map[image.Point]int{herSide: 3, herStern: 2}},
-		{"flagship lends", 19, 6, 0, 0, 2, map[image.Point]int{yourStern: 2}},
-		{"another ship fills the flagship", 13, 8, 0, 9, 0, map[image.Point]int{beyondMoor: 3}},
-		{"another ship fills both", 13, 6, 0, 9, 2, map[image.Point]int{beyondMoor: 2}},
+		{"flagship only", 13, 8, 4, 0, 0, map[crossing]int{{herSide, yourSide}: 3}},
+		{"escort only", 16, 6, 3, 0, 2, map[crossing]int{{herStern, escortNear}: 2}},
+		{"both", 13, 6, 6, 0, 2, map[crossing]int{{herSide, yourSide}: 3, {herStern, escortNear}: 2}},
+		{"flagship lends", 19, 6, 0, 0, 2, map[crossing]int{{yourStern, escortNear}: 2}},
+		{"another ship fills the flagship", 13, 8, 0, 9, 0, map[crossing]int{{beyondMoor, yourStern}: 3}},
+		{"another ship fills both", 13, 6, 0, 9, 2, map[crossing]int{{beyondMoor, escortFar}: 2}},
 	} {
 		for _, still := range []bool{false, true} {
 			gs := atTitle(t, t.TempDir(), 42)
@@ -477,12 +480,12 @@ func TestPrizeSaleFilledWatchShowsWhoLent(t *testing.T) {
 			gs.countPrizeHands()
 			press(gs, "3")
 
-			boats := map[image.Point]int{}
+			boats := map[crossing]int{}
 			for _, b := range gs.ships.boats {
-				boats[b.from]++
+				boats[crossing{b.from, b.to}]++
 			}
 			if still {
-				c.boats = map[image.Point]int{}
+				c.boats = map[crossing]int{}
 			}
 			if !maps.Equal(boats, c.boats) || gs.ships.joined != c.joined || (gs.watchedEscort() == escort) != (c.joined > 0) {
 				t.Error(c.name, still, "wrong boats or escort", boats, gs.ships.joined, gs.ships.moved)

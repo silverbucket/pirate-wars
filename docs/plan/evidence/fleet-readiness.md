@@ -6,13 +6,13 @@ Falk Johnson is the navigator in this save. Whoever holds the post in your caree
 
 ## Council review
 
-Opus is the only reviewer for this feature, at the owner’s request.
+Opus reviewed rounds 1 and 2. Grok 4.7 reviewed round 3, at the owner’s request.
 
 | Reviewer | Round 1 | Round 2 |
 | --- | ---: | ---: |
 | Opus | 8/10 | 9/10 |
 
-In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2), which Opus approved at `0ebf4fd9`. Its one remaining note is that Constant Anne is out of view when two of the hands go to her, so only the words say where they went. [Round 3](#round-3--see-who-takes-the-hands) brings her into view. Opus has not reviewed round 3.
+In round 1 Opus found that promoting a sailor after filling the watches left the old “full watches” message on screen. It also found that a second ship tied up at the quay would not lend her whole crew. Both are fixed in [round 2](#round-2), which Opus approved at `0ebf4fd9`. Its one remaining note is that Constant Anne is out of view when two of the hands go to her, so only the words say where they went. [Round 3](#round-3--see-who-takes-the-hands) brings her into view. Grok reviewed round 3 at `3c7f97ea` and found nothing that must be fixed. It noted that the new test checked where boats left from but not where they went, so the test now checks both.
 
 ## Before · a580b995
 
