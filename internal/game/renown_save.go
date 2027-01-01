@@ -211,7 +211,8 @@ func (gs *GameState) pastFromLog(met []metCaptain, dated func(int, ...claim)) {
 	var costs [economy.GoodCount]goodCost
 	var sale portSale
 	settle := func() {
-		if p := gs.towns.GetByID(sale.Port); p != nil && sale.Paid-sale.Cost >= 150 {
+		paid, cost := sale.earned()
+		if p := gs.towns.GetByID(sale.Port); p != nil && paid-cost >= 150 {
 			dated(sale.Tick, claim{richVoyage, "", p.GetName()})
 		}
 		sale = portSale{}

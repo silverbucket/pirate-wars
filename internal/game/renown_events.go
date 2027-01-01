@@ -165,8 +165,8 @@ func (gs *GameState) allied(flag string) {
 // provedPrizes counts letter prizes once their proof is home.
 func (gs *GameState) provedPrizes(proved []prizeReceipt) {
 	for _, r := range proved {
-		// A bounty on the same cargo is told when you collect it. Nobody admires
-		// taking a ship you let go within the year.
+		// A bounty on the same cargo is told when you collect it. Nor does
+		// every prize impress. See registerPrize.
 		if r.Told || r.Ship == gs.bounty.Ship && r.Shipment == gs.bounty.Shipment {
 			continue
 		}
@@ -231,13 +231,33 @@ type goodCost struct{ Units, Gold int }
 type portSale struct {
 	Port       string
 	Tick, Hold int
-	Goods      economy.Manifest `json:",omitzero"` // What you had paid for.
-	Cost, Paid int
-	Ran        economy.Manifest `json:",omitzero"` // The part that came through pirate waters.
+	Goods      economy.Manifest       `json:",omitzero"` // What you had paid for.
+	Cost       [economy.GoodCount]int `json:",omitzero"` // What it cost you.
+	Sold       economy.Manifest       `json:",omitzero"` // Everything, plunder too.
+	Paid       [economy.GoodCount]int `json:",omitzero"` // For everything.
+	Ran        economy.Manifest       `json:",omitzero"` // The part that came through pirate waters.
+}
+
+// earned is what you got for the goods you had paid for, and what they cost. A
+// price falls as you sell, so plunder of the same good shares it evenly, however
+// you split the sale.
+func (s portSale) earned() (paid, cost int) {
+	for g, own := range s.Goods {
+		if own > 0 {
+			paid += s.Paid[g] * own / s.Sold[g]
+			cost += s.Cost[g]
+		}
+	}
+	return paid, cost
 }
 
 func (s portSale) valid(tick int) bool {
-	return s.Tick >= 0 && s.Tick <= tick && s.Hold >= 0 && !slices.ContainsFunc(s.Goods[:], negative) && !slices.ContainsFunc(s.Ran[:], negative) && s.Cost >= 0 && s.Paid >= 0 && (s.Port != "" || s == portSale{})
+	for g, own := range s.Goods {
+		if own < 0 || own > s.Sold[g] {
+			return false
+		}
+	}
+	return s.Tick >= 0 && s.Tick <= tick && s.Hold >= 0 && !slices.ContainsFunc(s.Ran[:], negative) && !slices.ContainsFunc(s.Cost[:], negative) && !slices.ContainsFunc(s.Paid[:], negative) && (s.Port != "" || s == portSale{})
 }
 
 // Timber and medicine fill a hold with fewer pieces, so this counts space.
@@ -246,13 +266,14 @@ func (s portSale) full(m economy.Manifest) bool { return s.Hold > 0 && 4*m.Used(
 // claims needs goods you paid for. Selling plunder is not a trader's deed.
 func (s portSale) claims(name string) []claim {
 	var c []claim
-	if s.full(s.Goods) && 5*s.Paid >= 6*s.Cost {
+	paid, cost := s.earned()
+	if s.full(s.Goods) && 5*paid >= 6*cost {
 		c = append(c, claim{fullHold, "", name})
 	}
-	if s.full(s.Ran) && s.Paid > s.Cost {
+	if s.full(s.Ran) && paid > cost {
 		c = append(c, claim{pirateRun, "", name})
 	}
-	if s.Paid-s.Cost >= 150 {
+	if paid-cost >= 150 {
 		c = append(c, claim{richVoyage, "", name})
 	}
 	return c
@@ -290,7 +311,9 @@ func (gs *GameState) noteSale(port string, g economy.Good, units, paid, hold, ti
 		return
 	}
 	if f.Sale.Port != port || f.Sale.Tick != tick {
-		gs.closeSale()
+		var leaving economy.Manifest // This lot is out of the hold already.
+		leaving[g] = units
+		gs.settleSale(leaving)
 		f.Sale = portSale{Port: port, Tick: tick}
 	}
 	f.Sale.Hold = max(f.Sale.Hold, hold)
@@ -300,8 +323,9 @@ func (gs *GameState) noteSale(port string, g economy.Good, units, paid, hold, ti
 	f.Sale.add(g, &f.Costs[g], units, paid)
 }
 
-// add counts only the units you paid for.
 func (s *portSale) add(g economy.Good, c *goodCost, units, paid int) {
+	s.Sold[g] += units
+	s.Paid[g] += max(0, paid)
 	own := min(units, c.Units)
 	if own == 0 {
 		return
@@ -309,11 +333,14 @@ func (s *portSale) add(g economy.Good, c *goodCost, units, paid int) {
 	cost := c.Gold * own / c.Units
 	c.Units, c.Gold = c.Units-own, c.Gold-cost
 	s.Goods[g] += own
-	s.Cost, s.Paid = s.Cost+cost, s.Paid+max(0, paid)*own/units
+	s.Cost[g] += cost
 }
 
 // closeSale counts a finished call.
-func (gs *GameState) closeSale() {
+func (gs *GameState) closeSale() { gs.settleSale(economy.Manifest{}) }
+
+// settleSale takes goods sold since that call, which you still held then.
+func (gs *GameState) settleSale(leaving economy.Manifest) {
 	f := &gs.progress.Fame
 	s := f.Sale
 	f.Sale = portSale{}
@@ -322,7 +349,17 @@ func (gs *GameState) closeSale() {
 		return
 	}
 	if claims := s.claims(p.GetName()); len(claims) > 0 {
-		gs.happened(Deed{Kind: cargoSold, Port: s.Port, Amount: s.Paid - s.Cost, Claims: claims})
+		paid, cost := s.earned()
+		gs.happened(Deed{Kind: cargoSold, Port: s.Port, Amount: paid - cost, Claims: claims})
+		return
+	}
+	// One crate of rum is like another. If you still have some put by, this sale
+	// may have been plunder, so what you paid waits for the rest.
+	for i, own := range s.Goods {
+		g := economy.Good(i)
+		if n := min(own, gs.goodsHeld(g)+leaving[g]-gs.progress.Fame.Costs[g].Units); n > 0 {
+			gs.noteCost(g, n, s.Cost[g]*n/own)
+		}
 	}
 }
 

@@ -16,7 +16,7 @@ type prizeReceipt struct {
 	Taken                  bool
 	Campaign               int    `json:",omitempty"`
 	Captain                string `json:",omitempty"` // Who had her then. The ship can be gone before the proof is home.
-	Told                   bool   `json:",omitempty"` // It earns no renown of its own. Its bounty did, or you had let her go within the year.
+	Told                   bool   `json:",omitempty"` // It earns no renown of its own. Its bounty did, or nobody was impressed.
 }
 type papers struct {
 	Serial   int
@@ -44,7 +44,9 @@ func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
 	}
 	gs.papers.Receipts = append(gs.papers.Receipts, prizeReceipt{
 		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder), Captain: n.GetName(),
-		Told: gs.letGoThisYear(n)}) // Decided now, since the proof can take a year to reach port.
+		// Nobody admires a ship you had just let go, or one two sizes smaller. Decided
+		// now, since the proof can take a year to reach port. A raid is your sloop's.
+		Told: gs.letGoThisYear(n) || !taken && !gs.notable(n.Condition().Hull)})
 }
 
 // lawfulPrize reports whether a letter of marque covers what you take from

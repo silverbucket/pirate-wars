@@ -576,7 +576,7 @@ func TestRescueDebtDoesNotHideAProfit(t *testing.T) {
 		t.Fatal("the purse got", paid)
 	}
 	sale := gs.progress.Fame.Sale
-	if sale.Paid != 72 || len(sale.claims("")) != 2 {
+	if paid, _ := sale.earned(); paid != 72 || len(sale.claims("")) != 2 {
 		t.Fatalf("a 20%% profit looked like %+v", sale)
 	}
 
@@ -825,6 +825,65 @@ func TestFirstTaskDoneOnTheLastDayCounts(t *testing.T) {
 	all := gs.progress.Fame.Feats
 	if gs.company.Command.ID == 0 || len(all) != 1 || all[0].Kind != firstAim || all[0].By != 0 {
 		t.Fatalf("captain %d, %+v", gs.company.Command.ID, all)
+	}
+}
+
+func TestPlunderLeavesStoredGoodsTheirDeed(t *testing.T) {
+	for _, sameCall := range []bool{true, false} {
+		gs := renownVoyage()
+		port := gs.towns.GetTowns()[0].GetID()
+		hold := gs.plainHold()
+		sell := func(gold int) {
+			gs.hold.Cargo.Remove(economy.GoodRum, hold)
+			gs.record(logEntry{Event: soldCargo, PortID: port, Good: economy.GoodRum, Quantity: hold, Gold: gold})
+		}
+		gs.record(logEntry{Event: boughtCargo, Good: economy.GoodRum, Quantity: hold, Gold: -100})
+		gs.home.Goods[economy.GoodRum] = hold // Put by at home.
+		gs.hold.Cargo.Set(economy.GoodRum, hold)
+		sell(110) // Plunder.
+		if !sameCall {
+			gs.closeSale()
+			if countFeats(gs, fullHold) != 0 {
+				t.Fatal("a 10% profit counted")
+			}
+		}
+		gs.home.Goods[economy.GoodRum] = 0
+		gs.hold.Cargo.Set(economy.GoodRum, hold)
+		sell(150)
+		gs.closeSale()
+		if countFeats(gs, fullHold) != 1 {
+			t.Fatalf("same call %v: the rum you bought earned nothing", sameCall)
+		}
+		if c := gs.progress.Fame.Costs[economy.GoodRum]; c != (goodCost{}) {
+			t.Fatal("one load can earn twice", c)
+		}
+	}
+}
+
+func TestSplittingASaleChangesNothing(t *testing.T) {
+	price := func(unit int) int { return 8 - unit/5 } // It falls as you sell.
+	whole, split := portSale{Port: "a"}, portSale{Port: "a"}
+	a, b := goodCost{15, 75}, goodCost{15, 75}
+	total := 0
+	for i := range 20 {
+		total += price(i)
+		split.add(economy.GoodRum, &a, 1, price(i))
+	}
+	whole.add(economy.GoodRum, &b, 20, total)
+	if whole != split || !whole.valid(0) {
+		t.Fatalf("one lot %+v, twenty %+v", whole, split)
+	}
+}
+
+func TestLetterPrizeTwoSizesSmallerIsNoDeed(t *testing.T) {
+	for _, raid := range []bool{false, true} {
+		gs := renownVoyage()
+		n := gs.npcs.GetList()[0]
+		gs.flagship.Hull = n.Condition().Hull + 2
+		gs.registerPrize(&n, "English", raid)
+		if told := gs.papers.Receipts[0].Told; told == raid {
+			t.Fatalf("sloop's raid %v, told %v", raid, told)
+		}
 	}
 }
 
