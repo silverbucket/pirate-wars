@@ -60,20 +60,25 @@ func (gs *GameState) lossCourse() int {
 	return 3
 }
 
+// lossHeadings is "Steer northwest or southwest".
+func (gs *GameState) lossHeadings() string {
+	off := gs.lossCourse()
+	side := func(n int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, n)) }
+	return "Steer " + side(off) + " or " + side(-off)
+}
+
 func (gs *GameState) hunterAdvice() string {
 	h := gs.hunter
 	if h.Blind > 0 {
 		return "She can’t see you. Stay hidden for " + economy.CountDays(economy.Days(hunterBlind-h.Blind)) + " more."
 	}
-	off := gs.lossCourse()
 	why := "where you’re faster"
 	if h.Hull == ship.Frigate {
 		why = "or over shoals"
-	} else if off == 2 {
+	} else if gs.lossCourse() == 2 {
 		why = "to get past her"
 	}
-	side := func(n int) string { return common.FacingLabel(common.RotateFacing(gs.wind.Facing, n)) }
-	return fmt.Sprintf("Steer %s or %s, %s. She gives up in %s.", side(off), side(-off), why, economy.CountDays(economy.Days(hunterPatience-h.Chased)))
+	return fmt.Sprintf("%s, %s. She gives up in %s.", gs.lossHeadings(), why, economy.CountDays(economy.Days(hunterPatience-h.Chased)))
 }
 
 // drawHunterSight names a hunter in sight who isn't after you at the moment.

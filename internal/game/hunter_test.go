@@ -510,6 +510,38 @@ func TestFightingAHunter(t *testing.T) {
 	}
 }
 
+// A frigate can fight over shoals, but a save with her left on one won't load.
+func TestFrigateLeavesTheShoalsAfterAFight(t *testing.T) {
+	for _, outcome := range []rules.Outcome{"", rules.Struck} {
+		gs := heldByHunter(t, ship.Frigate)
+		touch(t, gs, "Fight")
+		var shoal common.Coordinates
+		for x := range common.WorldCols {
+			for y := range common.WorldRows {
+				at := common.Coordinates{X: x, Y: y}
+				if gs.world.InOcean(at) && !gs.world.DeepApproach(at) && gs.world.InOcean(common.Coordinates{X: x + 1, Y: y}) {
+					shoal = at
+				}
+			}
+		}
+		if shoal == (common.Coordinates{}) {
+			t.Fatal("no shoal")
+		}
+		endBattle(gs, func(you, them *rules.After) {
+			them.Position = rules.Vec{X: (float64(shoal.X) + .5) * rules.CellSize, Y: (float64(shoal.Y) + .5) * rules.CellSize}
+			you.Position = them.Position
+			you.Position.X += rules.CellSize
+			if outcome != "" {
+				you.Outcome = outcome
+			}
+		})
+		if gs.hunter == nil || !gs.hullPasses(ship.Frigate, gs.hunter.GetPos()) {
+			t.Fatalf("aground %+v", gs.hunter)
+		}
+		reloadScene(t, gs)
+	}
+}
+
 func TestPeaceRecallsTheHunter(t *testing.T) {
 	for name, peace := range map[string]func(*GameState){
 		"amnesty": func(gs *GameState) { gs.settleAmnesty("English") },
@@ -658,7 +690,7 @@ func TestWarrantsFitThePage(t *testing.T) {
 			fitsSpeaker(t, gs)
 		}
 	}
-	for _, msg := range []string{"The Belle Justice, a French navy frigate, is hunting you · Sail across the wind or closer to lose her · Space to resume", "The Perseverancia has lost sight of you · She’ll search along your last heading, so change course"} {
+	for _, msg := range []string{"The Belle Justice, a French navy frigate, is hunting you · Steer NW or SW to lose her · Space to resume", "The Perseverancia has lost sight of you · She’ll search along your last heading, so change course"} {
 		if w := gfx.TextWidthFace(msg, gfx.FaceHeading()); w > overlayRegion().Dx() {
 			t.Errorf("%d wide: %s", w, msg)
 		}

@@ -220,7 +220,7 @@ func (gs *GameState) hunterTurns() {
 	msg := fmt.Sprintf("%s, %s, is hunting you", h.title(), h.described())
 	msg = strings.ToUpper(msg[:1]) + msg[1:]
 	gs.record(logEntry{Event: logEvent(msg)})
-	gs.interrupt(Stop{Reason: stopHostile, Level: stopPause, Text: msg + " · Sail across the wind or closer to lose her", logged: true})
+	gs.interrupt(Stop{Reason: stopHostile, Level: stopPause, Text: msg + " · " + gs.lossHeadings() + " to lose her", logged: true})
 }
 
 // described is "an English navy brig".

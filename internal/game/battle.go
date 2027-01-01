@@ -494,6 +494,9 @@ func (gs *GameState) partShips(foe *npc.Npc, you, them rules.After) {
 				if id == gs.player.GetID() && gs.needsChannel() && !gs.world.DeepApproach(p) {
 					continue
 				}
+				if gs.hunterFoe(id) && !gs.hullPasses(gs.hunter.Hull, p) {
+					continue // A frigate fights over shoals but can't stay there.
+				}
 				if d < near && common.Inbounds(p) && gs.world.IsPassableByBoat(p) && gs.world.InOcean(p) && !taken.IsOccupied(p, id) {
 					best, near = p, d
 				}
