@@ -1,9 +1,7 @@
 package game
 
 import (
-	"cmp"
 	"fmt"
-	"slices"
 	"strconv"
 
 	"pirate-wars/internal/common"
@@ -91,9 +89,14 @@ func (gs *GameState) unfinished() []lastVoyage {
 	if best >= 0 {
 		out = append(out, lastVoyage{Kind: lastPatent, Target: common.Flags[best].Name, Name: common.Flags[best].Name})
 	}
-	if len(gs.pirates) > 0 { // Whoever you saw last.
-		p := slices.MaxFunc(gs.pirates, func(a, b *pirateState) int { return cmp.Compare(a.SightTick, b.SightTick) })
-		out = append(out, lastVoyage{Kind: lastPirate, Target: p.Ship.GetID(), Name: p.Ship.GetName()})
+	var seen *pirateState // Whoever you saw last. Nobody swears to beat a stranger.
+	for _, p := range gs.pirates {
+		if p.SightTick >= 0 && (seen == nil || p.SightTick > seen.SightTick) {
+			seen = p
+		}
+	}
+	if seen != nil {
+		out = append(out, lastVoyage{Kind: lastPirate, Target: seen.Ship.GetID(), Name: seen.Ship.GetName()})
 	}
 	return out
 }
@@ -115,7 +118,8 @@ func (gs *GameState) lastVoyageGone(v lastVoyage) bool {
 	case v.Kind == "" || v.Done != 0:
 		return false
 	case v.Kind == lastStory:
-		return gs.lastFriend(v) == nil
+		h := gs.lastFriend(v)
+		return h == nil || h == &gs.company.Former.Hero && !h.AmbitionDone // They left for good.
 	case v.Kind == lastPirate:
 		return !v.Won && gs.pirateNamed(v.Target) == nil
 	}
@@ -159,7 +163,7 @@ func (gs *GameState) checkLastVoyage() {
 	gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: "Your last voyage is done. Come ashore at any open port (V, C) when you’re ready."})
 }
 
-// beatLastPirate runs when you beat the pirate in hand.
+// beatLastPirate runs when you beat the pirate in hand and your ship still floats.
 func (gs *GameState) beatLastPirate() {
 	if v := gs.ownLastVoyage(); v.Kind == lastPirate && v.Done == 0 && v.Target == gs.pirate.Ship.GetID() {
 		gs.lastVoyage.Won = true

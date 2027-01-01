@@ -249,7 +249,7 @@ The retirement page shows the ending's title, what you'd leave unfinished, and t
 | Your house | Banked gold: under 100, 100–499, 500–1,499, 1,500+ |
 | Last line | Your last voyage, your offer, or your greatest loss |
 
-**Built in CA-7.** The question comes first. It shows the title you'd be remembered by and what you'd leave unfinished, and turning back is the default. You can name one last voyage at a time: an officer's unfinished story, your own lost ship, a pirate captain you know by name, or a nation's patent. It pays 40 renown once in a career. If its target is lost, the game says so and you can name another. The house is graded on purse and bank together, less wages and debts, so a captain who never banked isn't called poor. Offers wait for CA-8, endings by death for CA-9, and the chronicle for CA-10.
+**Built in CA-7.** The question comes first. It shows the title you'd be remembered by and what you'd leave unfinished, and turning back is the default. You can name one last voyage at a time: an officer's unfinished story, your own lost ship, a pirate you have sighted, or a nation's patent. It pays 40 renown once in a career. If its target is lost, the game says so and you can name another. The house is graded on purse and bank together, less wages and debts, so a captain who never banked isn't called poor. Offers wait for CA-8, endings by death for CA-9, and the chronicle for CA-10.
 
 First build: 4 openings × 2 reputations, 5 track lines, 4 house lines, 6 people lines. About 25 short pieces. Every line must point to something that happened.
 

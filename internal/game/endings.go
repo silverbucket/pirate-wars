@@ -167,15 +167,19 @@ func (s lifeStory) table() string {
 	case warmMate:
 		return s.Mate + " comes to supper on Sundays and still calls you Captain."
 	case civilMate:
-		return s.Mate + " found another ship before the month was out, and writes when there’s something to say."
+		return "Once you were ashore, " + s.Mate + " signed on with another ship, and writes when there’s something to say."
 	case bitterMate:
-		return s.Mate + " left without a word, and hasn’t sent one since."
+		return "The day you came ashore, " + s.Mate + " walked away without a word, and hasn’t sent one since."
 	}
 	return "You had no officers left to see you off, so you carried your own sea chest."
 }
 
-// company is one person from outside the crew, the friend first.
+// company is a friend and an enemy from outside the crew, when there are any.
 func (s lifeStory) company() string {
+	return strings.TrimSpace(s.friend() + " " + s.enemy())
+}
+
+func (s lifeStory) friend() string {
 	switch {
 	case s.Friend != "" && s.FriendBy == savedShip:
 		return s.Friend + ", whose ship you saved, sends a cask every new year."
@@ -183,6 +187,12 @@ func (s lifeStory) company() string {
 		return s.Friend + ", who kept a cargo because of you, salutes your window on the way in."
 	case s.Friend != "":
 		return s.Friend + " salutes your window on the way in."
+	}
+	return ""
+}
+
+func (s lifeStory) enemy() string {
+	switch {
 	case s.Enemy != "" && s.Robbed:
 		return s.Enemy + " still tells people what you stole, and the cargo gets bigger every year."
 	case s.Enemy != "":
@@ -203,7 +213,7 @@ func (s lifeStory) lastLine() string {
 	case v.Done != 0:
 		return "On your last voyage the " + v.Name + " made you Harbour Protector. The paper hangs by your door."
 	case s.LastGone:
-		return "You meant to " + v.errand() + " before you stopped. Somebody else’s story got there first."
+		return "You meant to " + v.errand() + " before you stopped, but it was never to be."
 	case v.Kind != "":
 		return "You meant to " + v.errand() + " before you stopped. Some evenings you still take out the chart."
 	case s.Dead != "":

@@ -66,7 +66,8 @@ func TestEveryEndingIsComplete(t *testing.T) {
 	for g := range storyErrands {
 		lasts = append(lasts, lastVoyage{Kind: lastStory, Name: long, Goal: ambitionGoal(g)})
 	}
-	strangers := []lifeStory{{}, {Friend: long}, {Friend: long, FriendBy: savedShip}, {Friend: long, FriendBy: sparedCargo}, {Enemy: long}, {Enemy: long, Robbed: true}}
+	strangers := []lifeStory{{}, {Friend: long}, {Friend: long, FriendBy: savedShip}, {Friend: long, FriendBy: sparedCargo}, {Enemy: long}, {Enemy: long, Robbed: true},
+		{Friend: long, FriendBy: sparedCargo, Enemy: long, Robbed: true}}
 	for _, s := range strangers {
 		for _, v := range lasts {
 			for end := range 3 {
@@ -126,8 +127,9 @@ func TestEndingOnlyClaimsWhatHappened(t *testing.T) {
 			gs.remember(trader.GetID(), r, 0)
 			gs.creditRescue(trader)
 		}, trader.GetName() + ", whose ship you saved"},
+		{"an enemy beside a friend", func() { gs.rememberSeizure(&gs.npcs.GetList()[1]) }, gs.npcs.GetList()[1].GetName() + " still tells people what you stole"},
 		{"loyal officer", func() { gs.company.Officers[0].PayTrust = 3 }, "comes to supper"},
-		{"bitter officer", func() { gs.company.Officers[0].PayTrust = -4 }, "left without a word"},
+		{"bitter officer", func() { gs.company.Officers[0].PayTrust = -4 }, "The day you came ashore, " + gs.company.Officers[0].Name + " walked away"},
 		{"a deed", func() { earn(gs, quietPrize, "Ann Lee") }, "as a pirate. People still tell how you took a prize from Ann Lee without firing a shot"},
 		{"a name", func() {
 			for i, k := range []featKind{pirateRun, richVoyage, relievedPort, fullHold} {

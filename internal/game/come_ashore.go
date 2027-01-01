@@ -58,7 +58,7 @@ func (gs *GameState) ashorePage() scenePage {
 	}
 	if v.Done == 0 {
 		for _, u := range gs.unfinished() {
-			if u.same(v) || len(p.choices) == 3 {
+			if u.same(v) {
 				continue
 			}
 			p.choices = append(p.choices, sceneChoice{id: string(u.Kind), label: "One last voyage, to " + u.errand(), note: gs.errandNote(u), stay: true, do: func() {

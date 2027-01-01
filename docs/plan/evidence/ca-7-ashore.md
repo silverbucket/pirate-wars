@@ -1,6 +1,6 @@
 # Coming ashore
 
-1 January 2027. CA-7 on top of CA-6 (`506e1c47`). Go tests and scripted play in the desktop game's own window. No person has played it yet.
+1 January 2027. CA-7 on top of CA-6 (`734508a5`). Go tests and scripted play in the desktop game's own window. No person has played it yet.
 
 ## Try it in five minutes
 
@@ -43,6 +43,8 @@ Steering home by hand took several tries in the script, because the wind blows f
 - Every title, opening, way of life, house, companion and last line, for captains and successors: complete, with no unfilled names, and short enough for the page.
 - An ending only claims what the career holds. Thirteen kinds of claim are each absent before their event and present after it.
 - Each kind of last voyage can be named, finished and saved. It pays 40 once, and a lost target is reported.
+- A pirate last voyage counts only if your own ship survives the battle. An officer who leaves for good can't be one any more.
+- All four errands fit the question, and the career page knows when one was finished in port.
 - The trial save plays from the question to the ending.
 - Saves without a last voyage still load.
 

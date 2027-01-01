@@ -23,6 +23,9 @@ func careerItem() keyItem {
 		if ViewType == world.ViewTypeLoss || gs.scene.Kind == defeatScene {
 			gs.ending = lostCareer
 		}
+		if gs.ending == sailingCareer {
+			gs.checkLastVoyage() // It may have been finished in port.
+		}
 		gs.notice = notice{}
 		ViewType = world.ViewTypeCareer
 	}}
