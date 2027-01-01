@@ -737,3 +737,73 @@ func TestHunterAsksPassingShips(t *testing.T) {
 		t.Fatalf("sailing to %v, want %v", h.Goal, s.At)
 	}
 }
+
+// A crew's news sinks with their ship, and the save must not name them.
+func TestLosingAWitnessKeepsTheSave(t *testing.T) {
+	gs, _ := wantedAtSea(t, 40)
+	if !gs.launchPirate(0) {
+		t.Fatal("no pirate")
+	}
+	trader, pirate := gs.npcs.GetList()[0].GetID(), gs.pirates[0].Ship.GetID()
+	gs.npcs.GetByID(trader).SetPos(common.Coordinates{X: gs.player.GetPos().X + 2, Y: gs.player.GetPos().Y})
+	gs.pirates[0].Ship.SetPos(common.Coordinates{X: gs.player.GetPos().X - 2, Y: gs.player.GetPos().Y})
+	gs.keepWatch(true)
+	for _, id := range []string{trader, pirate} {
+		if !slices.ContainsFunc(gs.hunt.Sightings, func(s sighting) bool { return s.Carriers[id] }) {
+			t.Fatalf("%s saw nothing: %+v", id, gs.hunt.Sightings)
+		}
+	}
+	check := func(lost string) {
+		t.Helper()
+		if slices.ContainsFunc(gs.hunt.Sightings, func(s sighting) bool { return s.Carriers[lost] }) {
+			t.Fatal("a lost ship still carries news")
+		}
+		if _, err := gs.snapshot().restore(gs.logger); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gs.loseTrader(gs.npcs.GetByID(trader))
+	check(trader)
+	gs.pirate = gs.pirates[0]
+	gs.losePirate()
+	check(pirate)
+}
+
+func TestFrigateKeepsToDeepWaterGoingHome(t *testing.T) {
+	gs, _ := wantedAtSea(t, 0)
+	home := 0
+	for i, ports := 0, gs.towns.GetTowns(); i < len(ports); i++ {
+		p := &ports[i]
+		f := factionIndex(p.GetFlag())
+		if rivalFlag(p.GetFlag()) == "" || !hasDeepQuay(p) {
+			continue
+		}
+		berth, ok := gs.hunterBerth(p, ship.Frigate, false)
+		if !ok {
+			continue
+		}
+		// Sail out a way first, then turn for home with the player in sight.
+		gs.hunt.Sent = 1
+		gs.hunter = newHunter(berth, common.Flags[f], "Resolute", hunterOrders{Hull: ship.Frigate, Post: p.GetID(), Mode: hunterSail})
+		h := gs.hunter
+		goal, _ := gs.nearestWater(ship.Frigate, common.Coordinates{X: gs.world.Sea().Side / 2, Y: gs.world.Sea().Side / 2})
+		for range 150 {
+			gs.hunterCourse(goal)
+		}
+		h.Mode = hunterHome
+		for n := 0; n < homeLimit && gs.hunter != nil; n++ {
+			gs.player.SetPos(common.Coordinates{X: h.GetPos().X, Y: h.GetPos().Y + 2})
+			gs.hunterTick(true)
+			if gs.hunter != nil && !gs.hullPasses(ship.Frigate, h.GetPos()) {
+				t.Fatalf("aground off %s at %v", p.GetName(), h.GetPos())
+			}
+		}
+		if p.Alongside(h.GetPos()) {
+			home++
+		}
+	}
+	if home == 0 {
+		t.Fatal("no frigate reached her port")
+	}
+	t.Log("reached port:", home)
+}

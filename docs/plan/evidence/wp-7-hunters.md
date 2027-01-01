@@ -40,6 +40,8 @@ Playing found four faults that the tests had missed, all fixed:
 - **No name.** Her label vanished when she was close but just outside the view.
 - **Off the page.** The wanted notice ran off the port ledger. It now has its own lines there, and the port office says it first.
 
+A code review then found two ways to write a save that wouldn't load: sinking a ship whose crew had seen you, and a frigate crossing shoals on her way home. Both are fixed, and each has a test that failed before the fix.
+
 ## Can a sloop lose her?
 
 This was the stop rule for the 70 tier. Each row is 60 starts in open water on seed 42, 11 tiles apart, with random bearing and wind. All turns go through the helm.

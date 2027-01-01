@@ -213,6 +213,15 @@ func (gs *GameState) forgetSightings(subject, carrier string) {
 	}
 }
 
+// loseSightings takes what a lost ship's crew saw down with her. A save can't
+// name a witness who no longer sails.
+func (gs *GameState) loseSightings(carrier string) {
+	gs.hunt.Sightings = slices.DeleteFunc(gs.hunt.Sightings, func(s sighting) bool {
+		delete(s.Carriers, carrier)
+		return len(s.Carriers) == 0 && s.Heard == 0
+	})
+}
+
 // exchangeSightings works like the mail. Every arrival reports before any
 // ship takes on news, and each leaves with the newest the port has.
 func (gs *GameState) exchangeSightings(calls []npc.PortCall) {

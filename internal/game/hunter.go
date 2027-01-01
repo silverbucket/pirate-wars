@@ -323,10 +323,7 @@ func (gs *GameState) hunterSailsHome(atSea bool) {
 		gs.hunter = nil
 		return
 	}
-	cfg := gs.hunterPassage()
-	if next, ok := gs.portStep(hunterID, h.GetPos(), port, gs.buildOccupancy(), cfg); ok {
-		gs.hunterMoves(next, cfg)
-	}
+	gs.hunterCourse(port.GetPos(), port.GetPositions()...)
 }
 
 // Warships carry more canvas than you do and fly downwind. They can't point as
@@ -355,12 +352,13 @@ func (gs *GameState) hullPasses(hull ship.HullID, at common.Coordinates) bool {
 	return gs.world.InOcean(at)
 }
 
-// hunterCourse follows the coast to a place, whatever lies between.
-func (gs *GameState) hunterCourse(goal common.Coordinates) bool {
+// hunterCourse follows the coast to a place, whatever lies between. She never
+// crosses water too shallow for her. A port is every tile of its quay.
+func (gs *GameState) hunterCourse(goal common.Coordinates, quay ...common.Coordinates) bool {
 	h := gs.hunter
 	if h.route == nil || h.routeGoal != goal {
 		h.route, h.routeGoal = new(pirateRoute), goal
-		h.route.flood([]common.Coordinates{goal}, func(at common.Coordinates) bool { return gs.hullPasses(h.Hull, at) })
+		h.route.flood(append([]common.Coordinates{goal}, quay...), func(at common.Coordinates) bool { return gs.hullPasses(h.Hull, at) })
 	}
 	if h.route.distance[common.CoordToKey(h.GetPos())] == 0 {
 		return false
