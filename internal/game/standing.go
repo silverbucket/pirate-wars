@@ -99,6 +99,7 @@ func (gs *GameState) decideStanding(flag string, delta int, office string) {
 			gs.recallHunter()
 		}
 	}
+	gs.allied(flag)
 }
 
 func (gs *GameState) relayDecisions(calls []npc.PortCall) {

@@ -102,6 +102,15 @@ func TestSloopRaid(t *testing.T) {
 	if gs.hold.Cargo.Amount(economy.GoodRum) != 10 || gs.fleet.Destination != "" {
 		t.Fatal("recalled prize must unload once")
 	}
+	if r := gs.papers.Receipts; len(r) != 1 || r[0].Told {
+		t.Fatal("an ordinary raid should earn renown", r)
+	}
+	reload(before)
+	gs.skipper(gs.npcs.GetByID(after.Fleet.RaidShip)).Released = gs.clock.CurrentTick() + 1
+	gs.processTick()
+	if r := gs.papers.Receipts; len(r) != 1 || !r[0].Told {
+		t.Fatal("raiding a ship you just let go should earn none", r)
+	}
 	reload(before)
 	gs.company.SloopHands = 0
 	gs.processTick()

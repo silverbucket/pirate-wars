@@ -57,6 +57,7 @@ func (gs *GameState) loseCaptain() {
 		return
 	}
 	gs.resolvePromises(noPromise)
+	gs.inheritFame()
 	next := *h
 	i := slices.Index(c.Officers, next)
 	c.Officers = slices.Delete(c.Officers, i, i+1)
@@ -76,7 +77,4 @@ func (gs *GameState) loseCaptain() {
 	msg := fmt.Sprintf("%s takes command · First mate vacant", c.Captain)
 	gs.record(logEntry{Event: logEvent(msg)})
 	gs.interrupt(Stop{Reason: stopLoss, Text: msg})
-	if gs.careerProgress() >= goalFor(c.Profile.Background).target {
-		gs.unlockHardship()
-	}
 }

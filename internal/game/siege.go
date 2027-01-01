@@ -175,6 +175,9 @@ func (gs *GameState) settleSiege() {
 	} else if s.helped() {
 		gs.commend(p.GetFlag(), reliefStanding)
 	}
+	if s.helped() {
+		gs.relieved(p)
+	}
 	if !s.held() {
 		p.Occupy(rivalFlag(p.GetFlag()))
 		delete(gs.offices.Posts, s.Port)

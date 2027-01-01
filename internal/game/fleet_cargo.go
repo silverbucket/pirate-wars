@@ -147,9 +147,17 @@ func (gs *GameState) plannedHolds() cargoFleet {
 }
 
 func (f cargoFleet) commit(gs *GameState) {
+	gs.dropLost()
 	for _, h := range f {
 		p := h.prize
 		if p == nil {
+			// A crate moved away and back never left. Stolen ones aren't yours to count.
+			was := gs.hold.Cargo
+			for g, n := range was.Bought() {
+				good := economy.Good(g)
+				left := was.Amount(good) - was.Stolen(good) - h.hold.Amount(good) + h.hold.Stolen(good)
+				h.hold.SetBought(good, n-max(0, left))
+			}
 			gs.hold.Cargo = h.hold
 			gs.trackLetterCargo()
 			continue
@@ -161,6 +169,8 @@ func (f cargoFleet) commit(gs *GameState) {
 		}
 		gs.checkSaleLoad(p)
 	}
+	gs.movedOut()
+	gs.tookAboard()
 	gs.countPrizeHands()
 	gs.checkContrabandLot()
 }
@@ -348,7 +358,7 @@ func (gs *GameState) cargoPage() scenePage {
 		done.do = func() {
 			// A barrel can move out and back. Only the final hold matters.
 			// Commit after returning so a cancelled sale stays visible.
-			if f[0].hold != gs.hold.Cargo {
+			if !f[0].hold.SameGoods(gs.hold.Cargo) {
 				gs.ships.clearReceipt()
 			}
 			gs.closeCargo()

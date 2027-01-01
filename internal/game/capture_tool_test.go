@@ -959,6 +959,9 @@ func TestMain(m *testing.M) {
 			{name: "career-fleet-order", setup: trial("R", "H", "T")},
 		}
 	}
+	if strings.HasPrefix(os.Getenv("CAPTURE_ONLY"), "renown-") {
+		runner.shots = renownShots(dir)
+	}
 	if strings.HasPrefix(os.Getenv("CAPTURE_ONLY"), "cf-6") {
 		runner.shots = shipmentShots(filepath.Join(dir, "trial-saves"))
 	}

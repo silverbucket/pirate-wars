@@ -38,7 +38,7 @@ func TestCaptainCareerAcrossReload(t *testing.T) {
 		}
 		keys("Enter", "Escape")
 		if gs.careerProgress() != i {
-			t.Fatalf("delivery %d: %s", i, gs.ambitionStatus())
+			t.Fatalf("delivery %d: %s", i, gs.nextAim())
 		}
 		save := gs.snapshot()
 		// Existing voyages may have the old narrative ambition.
@@ -55,19 +55,19 @@ func TestCaptainCareerAcrossReload(t *testing.T) {
 		}
 	}
 	keys("Enter", "Escape", "V")
-	if !strings.Contains(gs.ambitionRow().text, "Fleet courier") {
-		t.Fatal(gs.ambitionStatus())
+	if row := gs.fameCard(); !strings.Contains(row.subtext, "carried three sealed letters") || gs.renown() < 10 {
+		t.Fatal(row.text, row.subtext)
 	}
 	gs.voyageScreen()
 	gs.captainScreen()
 	earned := 0
 	for _, e := range gs.history {
-		if e.Event == "Title earned · Fleet courier" {
+		if strings.HasPrefix(string(e.Event), "You carried three sealed letters safely") {
 			earned++
 		}
 	}
 	if earned != 1 {
-		t.Fatalf("recorded title %d times", earned)
+		t.Fatalf("told the first deed %d times", earned)
 	}
 }
 

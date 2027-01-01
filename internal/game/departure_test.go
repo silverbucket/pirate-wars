@@ -61,7 +61,7 @@ func TestEarnedChallengeSurvivesOlderSaveAndRestart(t *testing.T) {
 	}
 	gs.company.Profile.setBackground(0)
 	gs.company.Deliveries = 3
-	gs.recognizeAmbition(2)
+	gs.checkAim()
 	if err := gs.loadVoyage(path); err != nil || !gs.unlocks.hardship {
 		t.Fatal("older save removed unlock")
 	}

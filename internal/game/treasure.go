@@ -122,6 +122,7 @@ func (gs *GameState) dig(c *treasure) {
 	c.opened = true
 	paid := gs.creditGold(chestGold)
 	gs.record(logEntry{Event: "Buried treasure", Gold: paid})
+	gs.dugUp(c)
 	gs.setNotice(fmt.Sprintf("Silver chest · +%dg · Enter to explore inland", paid))
 }
 

@@ -14,7 +14,9 @@ type prizeReceipt struct {
 	Serial, Deed, Shipment int
 	Issuer, Ship           string
 	Taken                  bool
-	Campaign               int `json:",omitempty"`
+	Campaign               int    `json:",omitempty"`
+	Captain                string `json:",omitempty"` // Who had her then. The ship can be gone before the proof is home.
+	Told                   bool   `json:",omitempty"` // It earns no renown of its own. Its bounty did, or nobody was impressed.
 }
 type papers struct {
 	Serial   int
@@ -41,7 +43,10 @@ func (gs *GameState) registerPrize(n *npc.Npc, issuer string, taken bool) {
 		powder = n.TraderGood() == economy.GoodPowder
 	}
 	gs.papers.Receipts = append(gs.papers.Receipts, prizeReceipt{
-		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder)})
+		Serial: gs.papers.Serial, Deed: gs.progress.LastDeed, Shipment: n.Shipment(), Issuer: issuer, Ship: n.GetID(), Taken: taken, Campaign: gs.proofStamp(issuer, powder), Captain: n.GetName(),
+		// Nobody admires a ship you had just let go, or one two sizes smaller. Decided
+		// now, since the proof can take a year to reach port. A raid is your sloop's.
+		Told: gs.letGoThisYear(n) || !taken && !gs.notable(n.Condition().Hull)})
 }
 
 // lawfulPrize reports whether a letter of marque covers what you take from
@@ -91,10 +96,13 @@ func (gs *GameState) expireReceipts() {
 
 func (gs *GameState) returnProof() {
 	flag := gs.dockTown.GetFlag()
+	var proved []prizeReceipt
+	defer func() { gs.provedPrizes(proved) }()
 	gs.papers.Receipts = slices.DeleteFunc(gs.papers.Receipts, func(r prizeReceipt) bool {
 		if !r.Taken || r.Issuer != flag {
 			return false
 		}
+		proved = append(proved, r)
 		gs.changeStanding(flag, 10)
 		gs.honour(flag)
 		gs.fileEvidence(r)

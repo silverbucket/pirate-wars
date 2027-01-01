@@ -1,26 +1,29 @@
 package game
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
-// All five ambitions use permanent evidence already kept by the voyage.
-// Loading a captain who sailed before ambitions existed credits past work.
-type careerGoal struct {
-	title, task, hint string
-	target            int
+// A captain's past gives them something to do first. It is the first deed
+// people can talk about. The tallies were kept long before renown was.
+type firstGoal struct {
+	task, hint, told string
+	target           int
 }
 
-func goalFor(background string) careerGoal {
+func goalFor(background string) firstGoal {
 	switch background {
 	case "Merchant":
-		return careerGoal{"Merchant prince", "Sell goods at 3 different ports.", "Use the merchant exchange at three ports. Each port counts once.", 3}
+		return firstGoal{"Sell goods at 3 different ports.", "Use the merchant exchange. Each port counts once.", "traded in three ports", 3}
 	case "Smuggler":
-		return careerGoal{"Ghost of the quay", "Sell 2 contraband lots.", "Bring the goods named in the tavern with a letter. Find the buyer on arrival.", 2}
+		return firstGoal{"Sell 2 contraband lots.", "Tavern letters name the goods wanted. Find the buyer on arrival.", "landed two loads of contraband", 2}
 	case "Explorer":
-		return careerGoal{"Master chartmaker", "Survey 2 lighthouse coasts.", "Salvage wrecks for bearings, then sail alongside each lighthouse.", 2}
+		return firstGoal{"Survey 2 lighthouse coasts.", "Wrecks hold the bearings. Sail up to each lighthouse.", "charted two lighthouse coasts", 2}
 	case "Shipwreck survivor":
-		return careerGoal{"Salvage master", "Recover 2 wreck strongboxes.", "Ask at different taverns. Furl beside a wreck and press Enter.", 2}
+		return firstGoal{"Recover 2 wreck strongboxes.", "Ask in taverns. Furl beside a wreck and press Enter.", "raised two strongboxes from the deep", 2}
 	default:
-		return careerGoal{"Fleet courier", "Deliver 3 sealed letters.", "Accept a letter in port and dock at its destination.", 3}
+		return firstGoal{"Deliver 3 sealed letters.", "Accept a letter in port and dock at its destination.", "carried three sealed letters safely", 3}
 	}
 }
 
@@ -47,35 +50,63 @@ func (gs *GameState) careerProgress() int {
 	}
 }
 
-func (gs *GameState) ambitionStatus() string {
-	goal := goalFor(gs.company.Profile.Background)
-	n := gs.careerProgress()
-	if n >= goal.target {
-		return "Earned · " + goal.title + " · " + goal.task
-	}
-	return fmt.Sprintf("Ambition %d/%d · %s", n, goal.target, goal.task)
+// Whoever takes over already has a name aboard. Only the founder proves
+// themselves this way, so an heir never gets credit for a past captain's work.
+func (gs *GameState) firstAimOpen() bool {
+	return gs.company.Command.ID == 0 && gs.worth(claim{Kind: firstAim}) > 0
 }
 
-func (gs *GameState) ambitionRow() overlayRow {
+func (gs *GameState) checkAim() {
 	goal := goalFor(gs.company.Profile.Background)
-	row := overlayRow{kind: rowCallout, icon: hatIcon, text: gs.ambitionStatus(), subtext: goal.hint}
-	row.buttons = []overlayAction{{label: "Career (C)", style: btnInfo, do: func() { careerItem().exec(gs) }}}
-	if gs.careerProgress() >= goal.target {
-		row.accentColor = colorGood
-		row.subtext = "Hardship start unlocked. Keep sailing or retire in port."
+	if gs.careerProgress() >= goal.target && gs.firstAimOpen() {
+		gs.happened(Deed{Kind: metAim, Claims: []claim{{firstAim, "", goal.told}}})
 	}
-	return row
+	if gs.earnedHardship() {
+		gs.unlockHardship()
+	}
 }
 
-// Compare both sides of the action. Selling twice in one port or revisiting
-// a surveyed coast cannot award the same title twice.
-func (gs *GameState) recognizeAmbition(before int) {
-	goal := goalFor(gs.company.Profile.Background)
-	if before >= goal.target || gs.careerProgress() < goal.target {
-		return
+func (gs *GameState) earnedHardship() bool {
+	return titleTier(gs.renown()) >= captain || gs.careerProgress() >= goalFor(gs.company.Profile.Background).target
+}
+
+func (gs *GameState) allWatersTold() bool {
+	n := 0
+	for z := homeWaters; z <= pirateWaters; z++ {
+		if gs.worth(claim{Kind: chartedWaters, Who: strconv.Itoa(int(z))}) == 0 {
+			n++
+		}
 	}
-	gs.unlockHardship()
-	msg := "Title earned · " + goal.title
-	gs.record(logEntry{Event: logEvent(msg)})
-	gs.setNotice(msg + " · V for career")
+	return n == int(pirateWaters)
+}
+
+// nextAim offers one thing to try. It names a deed, never a price, so the
+// list of what pays stays out of sight.
+func (gs *GameState) nextAim() string {
+	if goal := goalFor(gs.company.Profile.Background); gs.firstAimOpen() {
+		return fmt.Sprintf("%s You have done %d of %d. %s", goal.task, min(gs.careerProgress(), goal.target), goal.target, goal.hint)
+	}
+	best, found := featKind(""), false
+	rank := func(k featKind) [3]int {
+		r, own := featRules[k], 1
+		if r.track == gs.calling() && r.track != friendship {
+			own = 0
+		}
+		if r.track == friendship {
+			own = 2
+		}
+		return [3]int{own, r.base, int(r.track)}
+	}
+	for k, r := range featRules {
+		if k == chartedWaters && gs.allWatersTold() || r.aim == "" || gs.worth(claim{Kind: k}) == 0 {
+			continue
+		}
+		if a, b := rank(k), rank(best); !found || a[0] < b[0] || a[0] == b[0] && (a[1] < b[1] || a[1] == b[1] && (a[2] < b[2] || a[2] == b[2] && k < best)) {
+			best, found = k, true
+		}
+	}
+	if !found {
+		return "There is little left for you to prove."
+	}
+	return "To be better known: " + featRules[best].aim
 }

@@ -424,8 +424,8 @@ func (gs *GameState) captainScreen() overlayScreen {
 	if c.hasGlass() {
 		glass = "Your spyglass examines ships up to 10 tiles away. It shows cargo and hands."
 	}
-	rows := []overlayRow{card, {kind: rowSection, text: "What you want"},
-		{kind: rowCallout, height: 58, icon: hatIcon, text: gs.ambitionStatus(), subtext: goalFor(p.Background).hint}}
+	rows := []overlayRow{card, {kind: rowSection, text: "Your name"},
+		{kind: rowCallout, height: 58, icon: hatIcon, text: gs.fameStatus(), subtext: gs.nextAim()}}
 	if p.TreatBy != 0 {
 		rows = append(rows, gs.treatmentRow(p))
 	}

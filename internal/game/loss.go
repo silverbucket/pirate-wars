@@ -83,6 +83,7 @@ func (gs *GameState) acceptRescue(buy bool) {
 		gs.banked -= 40
 	}
 	gs.hold.Cargo = economy.NewCargoHold(gs.economyCfg.CargoCapacity)
+	gs.forgetLostGoods()
 	lost := gs.hold.Gold
 	gs.hold.Gold = 0
 	gs.record(logEntry{Event: logEvent(fmt.Sprintf("Ship lost · %dg paid ashore", l.cost)), Gold: -lost})
@@ -117,6 +118,7 @@ func (gs *GameState) finishRescue() {
 		gs.months.remaining = 1
 		return
 	}
+	gs.progress.Fame.Lost = true
 	l := gs.loss
 	gs.loss = lossPlan{}
 	gs.ending, gs.foundered = sailingCareer, false

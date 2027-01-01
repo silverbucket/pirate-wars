@@ -196,11 +196,12 @@ func (gs *GameState) buyLot(good economy.Good, qty int) {
 // the flagship's heaviest load since signing for the mail.
 func (gs *GameState) loadPurchase(hold *economy.CargoHold, good economy.Good, n int) {
 	before := gs.hold.Gold
+	gs.dropLost()
 	if bought := economy.BuyFromTown(gs.dockTown.Market(), hold, &gs.hold.Gold, gs.economyCfg, good, n); bought > 0 {
 		gs.siegeTrade(gs.dockTown.GetID(), good, -bought)
 		gs.lineSale(good, -bought)
 		gs.tradeReceipt = fmt.Sprintf("You bought %s for %d gold.", storesOf(good, bought), before-gs.hold.Gold)
-		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before})
+		gs.record(logEntry{Event: boughtCargo, Good: good, Quantity: bought, Gold: gs.hold.Gold - before, afar: hold != &gs.hold.Cargo})
 	}
 }
 
@@ -229,6 +230,8 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 	if gs.stolenInSale(good, n) > 0 && !gs.sneakPast() {
 		return
 	}
+	defer gs.checkAim()
+	gs.dropLost()
 	stolen := gs.hold.Cargo.Stolen(good)
 	// A market batch can include extra goods. Credit the run only for
 	// its own units, priced first on the same curve as the whole sale.
@@ -240,7 +243,6 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 	}
 	proceeds, sold := 0, 0
 	sell := func() { sold = economy.SellToTown(market, &gs.hold.Cargo, &proceeds, gs.economyCfg, good, n) }
-	defer gs.recognizeAmbition(gs.careerProgress())
 	relief := gs.siege.Run.Ship != "" && gs.siegePending() && gs.dockTown.GetID() == gs.siege.Port && good == economy.GoodPowder
 	if gs.atCustoms() || relief || delivering {
 		gs.ownFirst(good, sell)
@@ -269,7 +271,7 @@ func (gs *GameState) sellLot(good economy.Good, qty int) {
 func (gs *GameState) completeSale(port string, good economy.Good, sold, proceeds int) int {
 	gs.landImports(port, sold)
 	paid := gs.creditSale(proceeds)
-	gs.record(logEntry{Event: soldCargo, PortID: port, Good: good, Quantity: sold, Gold: paid})
+	gs.record(logEntry{Event: soldCargo, PortID: port, Good: good, Quantity: sold, Gold: paid, gross: proceeds})
 	if sold >= 3 {
 		switch good {
 		case economy.GoodRum:
@@ -597,6 +599,7 @@ func (gs *GameState) closeDock() {
 	if gs.askBeforeLeavingKit(gs.closeDock) {
 		return
 	}
+	gs.countPortCall()
 	gs.contrabandOpen = false
 	gs.provisionOnDeparture()
 	gs.rememberPort()

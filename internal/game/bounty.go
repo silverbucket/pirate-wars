@@ -235,6 +235,7 @@ func (gs *GameState) collectBounty() {
 		msg = fmt.Sprintf("As Spain’s ally, you collected %d gold here for taking %s’s cargo.", paid, name)
 	}
 	gs.record(logEntry{Event: logEvent(event), Gold: paid, PortID: gs.dockTown.GetID()})
+	gs.finishedCommission(name)
 	gs.clearBountyMark()
 	gs.bounty = bounty{}
 	gs.setNotice(msg)

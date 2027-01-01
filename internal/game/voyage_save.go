@@ -32,6 +32,8 @@ type savedProgress struct {
 }
 
 type voyageSave struct {
+	oldRegard map[string]oldRelationship // From saves before format 12, to credit old deeds.
+
 	Accords       []portAccord   `json:",omitempty"`
 	Imports       map[string]int `json:",omitempty"`
 	Diplomacy     diplomacy
@@ -152,6 +154,9 @@ func (gs *GameState) snapshot() voyageSave {
 	stores := gs.stores
 	progress := gs.progress
 	progress.SalePorts = slices.Clone(progress.SalePorts)
+	progress.Fame = progress.Fame.clone()
+	progress.Fame.Kept = true
+	progress.Fame.dropLost(&gs.hold.Cargo)
 	s := voyageSave{
 		Diplomacy: gs.diplomacy,
 		Siege:     gs.siege,
@@ -586,6 +591,7 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 		gs.company.Deliveries = p.Deliveries
 		gs.progress = p.careerTotals
 		gs.progress.SalePorts = slices.Clone(p.SalePorts)
+		gs.progress.Fame = p.Fame.clone()
 	}
 	if !gs.restoreNews(s.News, s.Sightings) || !gs.restoreMail(s.Mail) || !gs.restoreProfiles() || !gs.restorePeople(s.People, s.Defending) {
 		return nil, errInvalidVoyage
@@ -679,6 +685,9 @@ func (s voyageSave) restore(logger *zap.SugaredLogger) (*GameState, error) {
 	gs.paused = true
 	if s.Hooks == nil {
 		gs.launchPirates()
+	}
+	if !gs.restoreFame(s.metCaptains(gs.company.Command.ID)) {
+		return nil, errInvalidVoyage
 	}
 	return gs, nil
 }

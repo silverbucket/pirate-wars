@@ -15,7 +15,7 @@ func sailmakersVoyage(t *testing.T, local bool) *GameState {
 	gs := powderCrossing(t)
 	gs.changeStanding("French", 40)
 	gs.hold.Cargo.Add(economy.GoodCloth, 1)
-	gs.history = nil
+	gs.history, gs.progress.Fame = nil, fame{}
 	gs.clock = economy.ClockAt(9 * economy.TicksPerMonth)
 	goal := gs.reliefPort()
 	layAlongside(gs, goal)

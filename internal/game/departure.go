@@ -44,7 +44,7 @@ func (gs *GameState) replaceVoyage(next *GameState) {
 	next.storageNote = gs.storageNote
 	next.saves = careerSaves{dir: gs.saves.dir}
 	*gs = *next
-	if gs.careerProgress() >= goalFor(gs.company.Profile.Background).target {
+	if gs.earnedHardship() {
 		gs.unlockHardship()
 	}
 }
@@ -79,7 +79,7 @@ func (gs *GameState) outfit(d departure) outfit {
 
 func (gs *GameState) startBlock(d departure) string {
 	if d == hardshipStart && !gs.unlocks.hardship {
-		return "Earn a career title to unlock this challenge."
+		return "Earn the title of Captain, or finish a captain’s first task, to unlock this."
 	}
 	if gs.outfit(d).gold < 0 {
 		return "Not enough starting gold."

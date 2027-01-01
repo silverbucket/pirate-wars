@@ -18,6 +18,9 @@ type Deed struct {
 	Victim, Authority string
 	At                common.Coordinates
 	Amount            int
+
+	Event  string  // Deeds from one battle share it and count once for renown.
+	Claims []claim // What this could count as. See renown.go.
 }
 
 // Dock actions take place between ticks and settle before another action
@@ -28,7 +31,11 @@ func (gs *GameState) happened(d Deed) {
 	}
 	gs.progress.LastDeed++
 	d.ID, d.Tick = gs.progress.LastDeed, gs.clock.CurrentTick()
+	d.Event = gs.event
 	gs.deeds = append(gs.deeds, d)
+	if len(d.Claims) > 0 {
+		gs.talk = append(gs.talk, d)
+	}
 	if !gs.collectStops {
 		gs.finishDeeds()
 	}
@@ -63,6 +70,7 @@ func (gs *GameState) finishDeeds() {
 			}
 		}
 	}
+	gs.readRenown()
 	gs.deeds = gs.deeds[:0]
 	gs.readingDeeds = false
 }
@@ -72,6 +80,7 @@ type careerTotals struct {
 	LastDeed  int
 	SalePorts []string
 	Smuggled  int
+	Fame      fame
 }
 
 func (p *careerTotals) trade(e logEntry) {

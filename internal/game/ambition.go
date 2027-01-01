@@ -78,11 +78,16 @@ func (gs *GameState) fulfill(o *officer, goal ambitionGoal) bool {
 	gs.kindness(o, people.Ambition, ambitionRegard)
 	o.XP++
 	gs.record(logEntry{Event: logEvent(o.Name + " · " + ambitionResults[goal] + " · +1 XP · Regard +10")})
+	gs.happened(Deed{Kind: storyFinished, Claims: []claim{storyClaim(o)}})
 	return true
 }
 
 // achieve credits every officer aboard who shares this goal.
+// Together they make one story. Another goal met that day is another.
 func (gs *GameState) achieve(goal ambitionGoal) {
+	if gs.event == "" {
+		defer gs.oneEvent(fmt.Sprintf("promise %d", goal))()
+	}
 	for i := range gs.company.Officers {
 		gs.fulfill(gs.company.hero(i), goal)
 	}

@@ -491,7 +491,13 @@ func TestFightingAHunter(t *testing.T) {
 				if gs.hunter != nil || gs.npcs.GetByID(id) != nil || (prize != nil) != (outcome == rules.Captured) || prize != nil && prize.Vessel.Hull != hull {
 					t.Fatalf("hunter %v, prize %+v", gs.hunter, prize)
 				}
-				reloadScene(t, gs)
+				before := gs.renown()
+				if f := gs.feats(); len(f) != 1 || f[0].Kind != beatNavy || before != 25 {
+					t.Fatalf("beating her earned %d from %+v", before, f)
+				}
+				if again := reloadScene(t, gs); again.renown() != before {
+					t.Fatalf("reload changed renown to %d", again.renown())
+				}
 			})
 		}
 		t.Run(hull.Specs().Name+" lost", func(t *testing.T) {

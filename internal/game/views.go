@@ -26,7 +26,7 @@ func menuView(title string, keys func() KeyMap, panel func(*GameState) overlaySc
 
 // Bind after package initialization because key handlers can rebuild the bar,
 // which in turn looks up the active view.
-var views [world.ViewTypeOffshore + 1]viewSpec
+var views [world.ViewTypeDeeds + 1]viewSpec
 
 func init() {
 	views = [len(views)]viewSpec{
@@ -51,6 +51,7 @@ func init() {
 		world.ViewTypeCreator:     menuView("Create captain", creatorKeyMap, (*GameState).creatorScreen),
 		world.ViewTypeCareers:     menuView("Captains", careersKeyMap, (*GameState).careersScreen),
 		world.ViewTypeCareer:      menuView("Career", careerKeyMap, (*GameState).careerScreen),
+		world.ViewTypeDeeds:       menuView("Your deeds", deedsKeyMap, (*GameState).deedsScreen),
 		world.ViewTypeMutiny:      menuView("Mutiny", mutinyKeyMap, (*GameState).mutinyScreen),
 		world.ViewTypeLoss:        menuView("Voyage lost", lossKeyMap, (*GameState).lossScreen),
 		world.ViewTypeLog:         menuView("Captain's log", logKeyMap, (*GameState).logScreen),

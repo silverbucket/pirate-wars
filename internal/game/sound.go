@@ -139,7 +139,7 @@ func (gs *GameState) soundscape() (soundscape, bool) {
 		}
 	case world.ViewTypeLoss:
 		return onWater("lost-ship", 0.4), true
-	case world.ViewTypeCareer:
+	case world.ViewTypeCareer, world.ViewTypeDeeds:
 		switch gs.ending {
 		case retiredCareer:
 			return soundscape{"retirement", "harbour", 0.6, harbourNoise}, true

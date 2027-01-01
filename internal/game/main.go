@@ -59,6 +59,10 @@ type GameState struct {
 	yearPreview              *yearAshore
 	deeds                    []Deed
 	readingDeeds             bool
+	event                    string // See oneEvent.
+	talk                     []Deed // Waiting to be told. See readRenown.
+	deedNews                 deedNews
+	deedPage                 int
 	progress                 careerTotals
 	guided                   bool // A first career, which opens on the short quay.
 	quay                     quayMemory
@@ -356,6 +360,7 @@ func (gs *GameState) processTick() {
 	}
 	gs.checkBlockade()
 	gs.askOldShip()
+	gs.hearTitle()
 }
 
 // Calendar and markets precede wind, orders, movement and contacts.
@@ -369,6 +374,7 @@ func (gs *GameState) worldTick() {
 	gs.collectStops = true
 	defer gs.finishStops()
 	defer gs.finishDeeds()
+	defer gs.watchRenown()
 	ashore := gs.months.remaining > 0
 	warned := !ashore && gs.inSquall(gs.player.GetPos(), gs.squallWarningRange())
 	gs.calendarAndMarkets()
@@ -654,6 +660,7 @@ func (gs *GameState) Draw(screen *ebiten.Image) {
 	if harbourPort != nil {
 		drawHarbour(screen, gs.harbourName(harbourPort))
 	}
+	gs.drawDeedNews(screen)
 	gs.drawNotice(screen)
 	if debugOverlayVisible {
 		gs.drawDebugOverlay(screen)

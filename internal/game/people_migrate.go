@@ -36,6 +36,9 @@ func (s *voyageSave) readOldPeople(body []byte) bool {
 	if json.Unmarshal(body, &old) != nil {
 		return false
 	}
+	if s.oldRegard = old.Regard; s.oldRegard == nil {
+		s.oldRegard = map[string]oldRelationship{}
+	}
 	if s.Company == nil {
 		return true // The seeded crew stands in.
 	}

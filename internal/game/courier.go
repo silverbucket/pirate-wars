@@ -33,7 +33,7 @@ func (gs *GameState) updateCourier() {
 		if gs.job.destination != gs.dockTown.GetID() {
 			return
 		}
-		defer gs.recognizeAmbition(gs.careerProgress())
+		defer gs.checkAim()
 		gs.checkMailGuard()
 		if gs.job.lostGuard > 0 {
 			gs.guardLoss = gs.job.guardLoss(gs.job.lostGuard)

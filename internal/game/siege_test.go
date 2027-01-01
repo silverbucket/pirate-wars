@@ -101,6 +101,9 @@ func TestSiege(t *testing.T) {
 			if path == "wait" {
 				want, score, stock = "English", -10, 3
 			}
+			if got := countFeats(gs, relievedPort); (got == 1) != (path != "wait") {
+				t.Fatalf("%s: %d deeds for the siege", path, got)
+			}
 			if !gs.siegeDispatch() || gs.siege.helped() != (path != "wait") || gs.siege.Landed != (path == "escort") {
 				t.Fatalf("wrong recognition for %s: %+v", path, gs.siege)
 			}
@@ -112,6 +115,14 @@ func TestSiege(t *testing.T) {
 			next, err := gs.snapshot().restore(gs.logger)
 			if err != nil || next.siege != gs.siege || next.markedPort().GetFlag() != want || next.portScore(next.markedPort()) != score || next.markedPort().Market().Stock(economy.GoodPowder) != 18 {
 				t.Fatal("changing stock after decision or reloading changed history", err)
+			}
+			if next.renown() != gs.renown() || len(next.deedNews.lines) != 0 {
+				t.Fatal("loading told the story again")
+			}
+			s := gs.snapshot()
+			s.Progress.Fame = fame{}
+			if old, err := s.restore(gs.logger); err != nil || countFeats(old, relievedPort) != countFeats(gs, relievedPort) {
+				t.Fatal("an older save forgot the siege", err)
 			}
 		})
 	}

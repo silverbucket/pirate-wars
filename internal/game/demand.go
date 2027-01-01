@@ -124,6 +124,7 @@ func (gs *GameState) takePrize(share bool) {
 
 func (gs *GameState) finishClaim(ship *npc.Npc, tookPowder bool) {
 	leftPowder := !gs.inScene() && !tookPowder && gs.needsPowder(gs.receiptFor(ship))
+	gs.tookPrize(ship)
 	gs.confirmPrize(ship, tookPowder)
 	gs.rememberSeizure(ship)
 	if !gs.inScene() {

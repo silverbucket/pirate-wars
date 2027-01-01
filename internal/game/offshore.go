@@ -289,9 +289,11 @@ func (gs *GameState) launchBoat() {
 	}
 	slices.Reverse(back)
 	if !o.Buy {
+		gs.dropLost()
 		for i, n := range o.load() {
 			p.Cargo[i] = gs.hold.Cargo.Remove(economy.Good(i), n)
 		}
+		gs.movedOut()
 		gs.checkCargoPlan()
 	}
 	p.Order, p.Port, p.Route, p.Waited, p.Progress = toPort, port.GetID(), route, 0, 0
@@ -332,7 +334,6 @@ func (gs *GameState) finishLeg(p *prizeShip) {
 			gs.siegeTrade(p.Port, economy.GoodPowder, -p.Cargo[economy.GoodPowder])
 		} else {
 			r.Traded = p.goods()
-			defer gs.recognizeAmbition(gs.careerProgress())
 			for i, n := range p.Cargo {
 				if n > 0 {
 					good := economy.Good(i)
