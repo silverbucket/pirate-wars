@@ -40,7 +40,7 @@ func (gs *GameState) retirementReason() string {
 		return "Sail to an open port to retire."
 	case gs.portClosed(port):
 		return "This port is closed. Find another harbour."
-	case gs.chaser() != nil:
+	case gs.chaser() != nil && !(gs.dockTown != nil && gs.mustStop()): // At the last port, the patrol stays outside.
 		return "Lose the patrol before retiring."
 	}
 	return ""
@@ -188,6 +188,9 @@ func (gs *GameState) careerScreen() overlayScreen {
 		}
 		if o := gs.standingOffer(); gs.lastDay() != 0 {
 			detail = gs.lastYearLine()
+			if o.Kind != noOffer {
+				rows = append(rows, overlayRow{text: gs.offerLine(o)})
+			}
 		} else if o.Kind != noOffer {
 			detail = gs.offerLine(o)
 		}

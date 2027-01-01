@@ -336,7 +336,7 @@ func TestSeasonAshore(t *testing.T) {
 	if passed := gs.clock.CurrentTick() - tick; passed < 720 || passed > 800 {
 		t.Fatalf("%d ticks passed", passed)
 	}
-	if gs.flagship.H != 100 || gs.flagship.S != 100 || gs.flagship.G != 100 || c.Wounded+c.Sick != 0 || gs.stores.Morale != 70 || c.Experience != xp+5 || c.Profile.TreatBy != 0 || c.Profile.Health != 80 {
+	if gs.flagship.H != 100 || gs.flagship.S != 100 || gs.flagship.G != 100 || c.Wounded+c.Sick != 0 || gs.stores.Morale != 70 || c.Experience != xp+5 || c.Profile.TreatBy != 0 || c.Profile.Health != 100 {
 		t.Fatalf("after the season: %+v morale %d health %d experience %.0f", gs.flagship, gs.stores.Morale, c.Profile.Health, c.Experience)
 	}
 	if gs.stores.Food != food || gs.hold.Gold > gold-4 || gs.hold.Gold < gold-4 || gs.player.GetPos() != at || gs.captainAge() != 34 {

@@ -124,7 +124,7 @@ func (gs *GameState) giftNote(g gift) string {
 		}
 		return fmt.Sprintf("Once a year, a captain at +%d regard writes with today’s\nprices at %d ports. %s", closeRegard, friendPorts, who)
 	case longMemory:
-		return "Your chart notes say what each port\nusually runs short of."
+		return "Mark a port on your chart to see\nwhat it usually runs short of."
 	}
 	return ""
 }
@@ -143,7 +143,7 @@ func (gs *GameState) giftLine(g gift) string {
 	case oldFriend:
 		return fmt.Sprintf("Once a year, a friend at +%d regard writes with prices at %d ports.", closeRegard, friendPorts)
 	}
-	return "Your chart notes say what each port usually runs short of."
+	return "Mark a port on your chart to see what it usually runs short of."
 }
 
 func (k mark) cost() string {

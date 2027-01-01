@@ -51,6 +51,14 @@ func (gs *GameState) tellLastYear() {
 	gs.interrupt(Stop{Reason: stopNews, Level: stopPause, Text: fmt.Sprintf("You’re %d. %s", gs.captainAge(), gs.lastYearLine())})
 }
 
+// stopAtPort ends the career of a captain whose years are up, however they came
+// to be in port: docking, a season ashore or a rescue.
+func (gs *GameState) stopAtPort() {
+	if ViewType == world.ViewTypeDock && gs.dockTown != nil && !gs.inScene() && gs.mustStop() && gs.retirementReason() == "" {
+		gs.startScene(scene{Kind: ashoreScene})
+	}
+}
+
 // stopPort is where your friends would have you stop: here, or the nearest
 // port that lets you in.
 func (gs *GameState) stopPort() (port *town.Town, here bool) {

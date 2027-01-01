@@ -511,6 +511,7 @@ func (gs *GameState) Update() error {
 	} else {
 		gs.handleInput()
 	}
+	gs.stopAtPort()
 	if gs.yearPreview != nil {
 		preview := gs.yearPreview.voyage
 		// Keep each month visible for at least ten updates in practice.

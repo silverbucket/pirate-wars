@@ -108,11 +108,8 @@ func (gs *GameState) newOffer(port *town.Town) offer {
 // hearAshore runs when you dock: first whether the years are up, then whether
 // somebody has a place for you.
 func (gs *GameState) hearAshore() {
+	gs.stopAtPort()
 	if ViewType != world.ViewTypeDock || gs.dockTown == nil || gs.inScene() || gs.retirementReason() != "" {
-		return
-	}
-	if gs.mustStop() {
-		gs.startScene(scene{Kind: ashoreScene})
 		return
 	}
 	if gs.dueDecade() >= 0 { // The birthday comes before the offer.

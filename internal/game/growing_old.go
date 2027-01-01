@@ -6,6 +6,7 @@ import (
 
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/sailing"
+	"pirate-wars/internal/town"
 )
 
 // Each decade gives a gift, and from 40 it leaves a mark. The captain picks
@@ -210,4 +211,12 @@ func (gs *GameState) nextWind() (sailing.Wind, bool) {
 func (gs *GameState) windShiftDays() int {
 	period := max(1, gs.sailingCfg.WindDriftTicks)
 	return economy.Days(period - gs.clock.CurrentTick()%period)
+}
+
+// usualShortage is what a long memory adds to a marked port's note.
+func (gs *GameState) usualShortage(port *town.Town) string {
+	if !gs.company.Profile.hasGift(longMemory) {
+		return ""
+	}
+	return "Usually short of " + lowerFirst(port.Industry().Demand.Label()) + ". "
 }

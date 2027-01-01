@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"pirate-wars/internal/common"
 	"pirate-wars/internal/economy"
 	"pirate-wars/internal/world"
 )
@@ -145,6 +146,11 @@ func TestTheSeaEndsAtSixtyFive(t *testing.T) {
 	if page := gs.currentScenePage(); gs.scene.Kind != ashoreScene || len(page.choices) != 1 || page.choices[0].id != "ashore" {
 		t.Fatalf("%q offers %d choices", page.title, len(page.choices))
 	}
+	gs.sceneAge = 10000
+	press(gs, "Escape")
+	if gs.scene.Kind != ashoreScene {
+		t.Fatal("Escape got past the end")
+	}
 	chooseDecade(t, gs, "ashore")
 	if gs.ending != retiredCareer || gs.scene.Kind != endingScene || len(gs.currentScenePage().lines) != 3 {
 		t.Fatal("no full ending")
@@ -200,5 +206,75 @@ func TestSendOffAtSixty(t *testing.T) {
 	chooseDecade(t, gs, "sail")
 	if gs.inScene() || gs.dueDecade() != -1 {
 		t.Fatal("sailing on didn't settle it")
+	}
+}
+
+// However a captain past their last day comes to be in port, they stop there.
+func TestEveryWayIntoPortEndsTheLastYear(t *testing.T) {
+	ready := func(months int) *GameState {
+		gs := agedVoyage(t, 64)
+		gs.company.Profile.Decades = settledLife()
+		gs.company.Profile.LastYear = gs.clock.CurrentTick() + 1
+		advanceTreaties(gs, 44*economy.MonthsPerYear+months)
+		gs.pirate, gs.pirates, gs.navy = nil, nil, nil
+		return gs
+	}
+	stopped := func(name string, gs *GameState) {
+		t.Helper()
+		gs.stopAtPort()
+		if gs.scene.Kind != ashoreScene || len(gs.currentScenePage().choices) != 1 {
+			t.Fatalf("%s: in port at %d with scene %q", name, gs.captainAge(), gs.scene.Kind)
+		}
+		chooseDecade(t, gs, "ashore")
+		if gs.ending != retiredCareer {
+			t.Fatalf("%s: still sailing", name)
+		}
+	}
+
+	gs := ready(10)
+	gs.flagship.H = 50
+	gs.openDock(gs.adjacentDockTown())
+	if gs.stopAtPort(); gs.inScene() {
+		t.Fatal("stopped two months early")
+	}
+	press(gs, "S", "D")
+	for gs.months.remaining > 0 {
+		gs.advanceMonths(240)
+	}
+	gs.sceneAge = 10000
+	press(gs, "Enter")
+	stopped("lay-up", gs)
+
+	gs = ready(12)
+	gs.loss = lossPlan{months: 1, pending: true, cause: "Shipwreck"}
+	gs.finishRescue()
+	stopped("rescue", gs)
+
+	gs = ready(12)
+	gs.cutter = newPatrol(gs.player.GetPos(), common.Flags[1])
+	if gs.chaser() == nil {
+		t.Fatal("nobody is chasing")
+	}
+	gs.openDock(gs.adjacentDockTown())
+	stopped("chased", gs)
+}
+
+func TestLongMemoryAndKnownFace(t *testing.T) {
+	gs := agedVoyage(t, 50)
+	port := gs.adjacentDockTown()
+	if gs.usualShortage(port) != "" {
+		t.Fatal("no gift, no note")
+	}
+	gs.company.Profile.Decades = settledLife()
+	if got := gs.usualShortage(port); got != "Usually short of "+lowerFirst(port.Industry().Demand.Label())+". " {
+		t.Fatalf("%q", got)
+	}
+	other := newVoyage(gs.logger, 42)
+	if len(other.pirates) == 0 {
+		t.Fatal("no pirates to meet")
+	}
+	other.company.Profile.Decades[0].Gift = knownFace
+	if r := other.relationWith(other.pirates[0].Ship); r.Regard != 0 {
+		t.Fatalf("a pirate starts at %d", r.Regard)
 	}
 }

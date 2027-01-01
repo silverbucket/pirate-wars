@@ -69,9 +69,9 @@ func (gs *GameState) seasonReason() string {
 func (gs *GameState) seasonRow() overlayRow {
 	reason := gs.seasonReason()
 	r := overlayRow{kind: rowCallout, icon: anchorIcon, text: fmt.Sprintf("Three months ashore. You’ll be %d when you sail.", gs.seasonAge()),
-		subtext: fmt.Sprintf("Everything mended, every hand healed and morale at %d or better.", seasonMorale)}
+		subtext: fmt.Sprintf("Everything mended, every wound healed and morale at %d or better.", seasonMorale)}
 	if gain := gs.seasonGain(); gain >= 1 {
-		r.subtext = fmt.Sprintf("Everything mended, every hand healed, morale at %d or better. The hands gain %.0f experience.", seasonMorale, gain)
+		r.subtext = fmt.Sprintf("Everything mended, every wound healed, morale at %d or better. The hands gain %.0f experience.", seasonMorale, gain)
 	}
 	if gs.seasonAge() == gs.captainAge() {
 		r.text = fmt.Sprintf("Three months ashore. You’ll still be %d when you sail.", gs.seasonAge())
@@ -134,8 +134,10 @@ func (gs *GameState) finishSeason() {
 	c.Wounded, c.Sick, c.MissedMeal = 0, 0, false
 	u.Morale = max(u.Morale, seasonMorale)
 	u.Trouble, u.Warned = crewTrouble{}, crewWarned{}
-	for range seasonMonths {
-		gs.recoverLeaders()
+	c.Profile.Health = c.Profile.maxHealth()
+	for i := range c.Officers {
+		h := c.hero(i)
+		h.Profile.Health = h.Profile.maxHealth()
 	}
 	gs.learn(gs.seasonGain())
 	gs.season.grew = c.Experience - gs.season.grade

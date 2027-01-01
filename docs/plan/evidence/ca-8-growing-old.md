@@ -1,6 +1,6 @@
 # Growing old
 
-1 January 2027. CA-8 on top of CA-7 (`3f4a4f04`). Go tests and scripted play in the desktop game's own window, by keyboard and by mouse. No person has played it yet.
+1 January 2027. CA-8 on top of CA-7 (`2f7427fb`). Go tests and scripted play in the desktop game's own window, by keyboard and by mouse. No person has played it yet.
 
 ## Try it in under ten minutes
 
@@ -41,7 +41,7 @@ Both records are staged. The sea around them really ran for 20 and 45 years.
 - 200 ticks of sailing and a purchase come out the same with every mark as with none.
 - Each gift does what its note says. The forecast wind is the wind that comes.
 - Offers come only from someone earned, stand two years, and come again after three. Only stopping at the offer's own port changes the ending.
-- Nobody is stopped without a year's warning, including a career loaded at 70.
+- Nobody is stopped without a year's warning, including a career loaded at 70. After it, docking, a lay-up, a rescue and a patrol outside all lead to the same end, and Escape doesn't get past it.
 - A lay-up mends, heals, drills and ages, and can't be saved half way.
 
 Checked once by script, not kept as a test: 66 of the 68 older saves in the repository load and save again. The other two are refused for their chart version, as they were before.

@@ -275,7 +275,7 @@ func (gs *GameState) sceneKey(name string) bool {
 		}
 		return true
 	}
-	if gs.scene.Kind == ashoreScene && name == "Escape" {
+	if gs.scene.Kind == ashoreScene && name == "Escape" && !gs.mustStop() {
 		gs.leaveScene()
 		return true
 	}
